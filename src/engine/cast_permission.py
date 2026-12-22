@@ -40,6 +40,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Optional, Union
 
+from . import faults
 from .types import (
     Event, EventType, GameState, GameObject,
     Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult,
@@ -290,11 +291,9 @@ def query_cast_permission(
         try:
             if not interceptor.filter(event, state):
                 continue
-        except Exception:
-            continue
-        try:
             result = interceptor.handler(event, state)
         except Exception:
+            faults.tripped(state, interceptor.source, "ability")
             continue
         if not result or not result.transformed_event:
             continue

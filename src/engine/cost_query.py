@@ -45,6 +45,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from . import faults
 from .types import (
     Event, EventType, GameObject, GameState,
     Interceptor, InterceptorPriority,
@@ -153,7 +154,11 @@ def get_effective_mana_cost(
         # cap further reductions, etc.
         ev = event.copy()
         ev.payload[REDUCTION_KEY] = total_reduction
-        result = interceptor.handler(ev, state)
+        try:
+            result = interceptor.handler(ev, state)
+        except Exception:
+            faults.tripped(state, interceptor.source, "ability")
+            continue
         if result and result.transformed_event:
             new_total = result.transformed_event.payload.get(REDUCTION_KEY, total_reduction)
             try:
@@ -169,6 +174,7 @@ def _is_cost_query(interceptor: Interceptor, event: Event, state: GameState) -> 
     try:
         return bool(interceptor.filter(event, state))
     except Exception:
+        faults.tripped(state, interceptor.source, "ability")
         return False
 
 
@@ -246,6 +252,7 @@ def get_effective_activation_cost(
         try:
             result = interceptor.handler(ev, state)
         except Exception:
+            faults.tripped(state, interceptor.source, "ability")
             continue
         if result and result.transformed_event:
             new_total = result.transformed_event.payload.get(REDUCTION_KEY, total_reduction)
@@ -262,4 +269,5 @@ def _is_activation_query(interceptor: Interceptor, event: Event, state: GameStat
     try:
         return bool(interceptor.filter(event, state))
     except Exception:
+        faults.tripped(state, interceptor.source, "ability")
         return False

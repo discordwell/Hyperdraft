@@ -1672,6 +1672,8 @@ class GameState:
     # in src/engine/stack.py — ordered by APNAP and pushed onto the stack
     # as TriggeredStackItem entries.
     pending_triggers: list = field(default_factory=list)
+    # The effects that were skipped because a card's code tripped (``faults.Fault``), oldest first.
+    faults: list = field(default_factory=list)
 
     # Turn tracking
     active_player: Optional[str] = None

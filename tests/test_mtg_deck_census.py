@@ -80,7 +80,7 @@ The gaps:
   opponent, as each target where one is legal (as `Target`s, as the port and
   the cast's own target choice hand them); each choice the cast asks (an
   additional cost) takes its first options; then the top of the stack
-  resolves (`StackManager.resolve_top`, with `HYPERDRAFT_STRICT_STACK` set,
+  resolves (`StackManager.resolve_top`, a resolve that raises failing the test,
   so a resolve that raises fails the census instead of hiding its ask).
 - `mana_condition`: a text mana ability whose "Activate only if" clause is not
   one of the three forms the engine reads ("you control a(n) X [or a(n) Y]",
@@ -119,7 +119,6 @@ from __future__ import annotations
 import ast
 import asyncio
 import inspect
-import os
 import re
 import textwrap
 from collections import Counter
@@ -475,15 +474,7 @@ def resolution_choice(card_def):
         game.submit_choice(choice.id, choice.player, picked)
     top = game.stack.items[-1] if game.stack.items else None
     assert top is not None and getattr(top, "card_id", None) == card.id, f"{card_def.name} did not reach the stack"
-    strict = os.environ.get("HYPERDRAFT_STRICT_STACK")
-    os.environ["HYPERDRAFT_STRICT_STACK"] = "1"  # a resolve that raises would hide its ask: fail on it
-    try:
-        game.stack.resolve_top()
-    finally:
-        if strict is None:
-            del os.environ["HYPERDRAFT_STRICT_STACK"]
-        else:
-            os.environ["HYPERDRAFT_STRICT_STACK"] = strict
+    game.stack.resolve_top()
     choice = game.state.pending_choice
     accepted = {oid for req in _requirements(card_def, game.state, you.id, chosen)
                 for oid in targeting.get_legal_targets(req, card, you.id)}

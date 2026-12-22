@@ -25,6 +25,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
+from . import faults
 from .types import (
     CardType,
     Event,
@@ -122,12 +123,7 @@ def create_emblem(
     # the emblem id (not the PW id) and its ``duration`` is forced to
     # ``"forever"`` so neither the planeswalker leaving play nor end-of-turn
     # cleanup will sweep it.
-    interceptors: list[Interceptor] = []
-    try:
-        interceptors = static_effects_fn(emblem, state) or []
-    except Exception:
-        interceptors = []
-
+    interceptors: list[Interceptor] = faults.effect(state, source_id, "emblem", static_effects_fn, emblem, state)
     for interceptor in interceptors:
         # Ensure the interceptor is properly tagged. Cards may forget to set
         # source/controller; default them to the emblem.
@@ -138,10 +134,7 @@ def create_emblem(
         # Force forever so cleanup_departed_interceptors / EOT sweeps skip it.
         interceptor.duration = "forever"
         # Stamp a fresh timestamp so layer ordering reflects creation time.
-        try:
-            interceptor.timestamp = state.next_timestamp()
-        except Exception:
-            interceptor.timestamp = 0
+        interceptor.timestamp = state.next_timestamp()
 
         state.interceptors[interceptor.id] = interceptor
         emblem.interceptor_ids.append(interceptor.id)
@@ -289,6 +282,7 @@ def make_emblem_damage_target_react(
         try:
             return bool(event_filter(event, state, emblem))
         except Exception:
+            faults.tripped(state, emblem.id, "emblem")
             return False
 
     def _enumerate_any_targets(state: GameState) -> list[str]:

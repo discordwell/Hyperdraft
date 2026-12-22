@@ -5,6 +5,7 @@ import random
 
 import pytest
 
+from src.engine.types import EventType, Interceptor, InterceptorPriority, ZoneType
 from src.table.game import GAME_IDS, Setup, table_game
 from src.table.match import Match, agreed
 
@@ -108,7 +109,30 @@ def test_steps_only_grow_and_each_has_a_board(game):
     assert all(s.board for s in match.steps)
 
 
+def test_an_effect_that_trips_is_skipped_and_the_player_is_told_which_card(monkeypatch):
+    """The move stands, the game goes on, and a step names the card. In a test the same card raises."""
+    match = begin("hearthstone", 17)
+    while match.foe_step():
+        pass
+    state = match.game.state
+    turn = state.turn_number
+    card = next(o for o in state.objects.values() if o.zone == ZoneType.HAND and o.owner == match.you)
+    broken = Interceptor(id="broken", source=card.id, controller=match.you, priority=InterceptorPriority.REACT,
+                         filter=lambda event, state: event.type == EventType.TURN_END, handler=lambda event, state: 1 / 0,
+                         duration="forever")
+    state.interceptors[broken.id] = broken
+    end = next(a for a in enabled(match) if a.kind == "end_turn")
+    with pytest.raises(ZeroDivisionError):
+        match.act(end.id)
+    monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
+    assert match.act(end.id) is None
+    told = [s for s in match.steps if s.kind == "fault"]
+    assert len(told) == 1 and card.name in told[0].label and "ZeroDivisionError" in match.faults[0]["trace"]
+    assert match.game.state.turn_number == turn + 1
+
+
 def test_a_broken_card_is_told_taken_back_and_not_offered_again(monkeypatch):
+    monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
     match = begin("hearthstone", 17)
     rng = random.Random(0)
     while True:
@@ -129,6 +153,7 @@ def test_a_broken_card_is_told_taken_back_and_not_offered_again(monkeypatch):
 
 
 def test_a_match_with_nothing_left_that_works_ends_and_nobody_lost(monkeypatch):
+    monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
     match = begin("cats", 17)
     while match.foe_step():
         pass

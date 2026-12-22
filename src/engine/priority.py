@@ -681,10 +681,7 @@ class PrioritySystem:
         if divide_amount is not None:
             # Resolve callable budgets (X-cost) at prompt time.
             if callable(divide_amount):
-                try:
-                    total_amount = int(divide_amount(self.state, action.player_id) or 0)
-                except Exception:
-                    total_amount = 0
+                total_amount = int(divide_amount(self.state, action.player_id) or 0)
             else:
                 total_amount = int(divide_amount or 0)
 
@@ -947,10 +944,7 @@ class PrioritySystem:
         divide_amount = getattr(req, "divide_amount", None)
         if divide_amount is not None:
             if callable(divide_amount):
-                try:
-                    total_amount = int(divide_amount(self.state, action.player_id) or 0)
-                except Exception:
-                    total_amount = 0
+                total_amount = int(divide_amount(self.state, action.player_id) or 0)
             else:
                 total_amount = int(divide_amount or 0)
 
@@ -1109,12 +1103,9 @@ class PrioritySystem:
         _x = int(getattr(action, 'x_value', 0) or 0)
         _effective_cost = None
         if ability.mana_cost is not None:
-            try:
-                _effective_cost = get_effective_activation_cost(
-                    ability, source, action.player_id, self.state,
-                )
-            except Exception:
-                _effective_cost = ability.mana_cost
+            _effective_cost = get_effective_activation_cost(
+                ability, source, action.player_id, self.state,
+            )
         waterbend = getattr(ability, 'waterbend', False) and _effective_cost is not None
         if not can_pay_activation(
             ability, source, self.state, action.player_id,
@@ -1178,12 +1169,9 @@ class PrioritySystem:
                     flat.extend(group)
                 else:
                     flat.append(group)
-            try:
-                if _accepts_x:
-                    return list(_effect_fn(obj, st, flat, x_value=_x) or [])
-                return list(_effect_fn(obj, st, flat) or [])
-            except Exception:
-                return []
+            if _accepts_x:
+                return list(_effect_fn(obj, st, flat, x_value=_x) or [])
+            return list(_effect_fn(obj, st, flat) or [])
 
         if self.stack:
             self.stack.push(StackItem(
@@ -2718,12 +2706,9 @@ class PrioritySystem:
             # actions surface; the player will pick X when they activate).
             effective_cost = None
             if ability.mana_cost is not None:
-                try:
-                    effective_cost = get_effective_activation_cost(
-                        ability, obj, player_id, self.state,
-                    )
-                except Exception:
-                    effective_cost = ability.mana_cost
+                effective_cost = get_effective_activation_cost(
+                    ability, obj, player_id, self.state,
+                )
                 if getattr(ability, 'waterbend', False):
                     effective_cost = self._waterbend_offer_cost(player_id, effective_cost,
                                                                   obj.id if ability.requires_tap else None)
@@ -2788,12 +2773,9 @@ class PrioritySystem:
                 continue
             effective_cost = None
             if mirror_view.mana_cost is not None:
-                try:
-                    effective_cost = get_effective_activation_cost(
-                        mirror_view, obj, player_id, self.state,
-                    )
-                except Exception:
-                    effective_cost = mirror_view.mana_cost
+                effective_cost = get_effective_activation_cost(
+                    mirror_view, obj, player_id, self.state,
+                )
             if not can_pay_activation(
                 mirror_view, obj, self.state, player_id,
                 mana_system=self.mana_system,
@@ -4541,12 +4523,9 @@ class PrioritySystem:
                 _x = int(getattr(action, 'x_value', 0) or 0)
                 _effective_cost = None
                 if mirror_view.mana_cost is not None:
-                    try:
-                        _effective_cost = get_effective_activation_cost(
-                            mirror_view, source, action.player_id, self.state,
-                        )
-                    except Exception:
-                        _effective_cost = mirror_view.mana_cost
+                    _effective_cost = get_effective_activation_cost(
+                        mirror_view, source, action.player_id, self.state,
+                    )
                 # Legality applies to the *mimic* (source) — its tap state,
                 # its summoning sickness, its counters, its mana.
                 if not can_pay_activation(
@@ -4595,12 +4574,9 @@ class PrioritySystem:
                             flat.extend(group)
                         else:
                             flat.append(group)
-                    try:
-                        if _accepts_x:
-                            return list(_effect_fn(obj, st, flat, x_value=_x) or [])
-                        return list(_effect_fn(obj, st, flat) or [])
-                    except Exception:
-                        return []
+                    if _accepts_x:
+                        return list(_effect_fn(obj, st, flat, x_value=_x) or [])
+                    return list(_effect_fn(obj, st, flat) or [])
 
                 if self.stack:
                     self.stack.push(StackItem(
@@ -5203,12 +5179,8 @@ class PrioritySystem:
             return
         if self.stack is None:
             return
-        try:
-            from .stack import process_pending_triggers
-            process_pending_triggers(self.state, self.stack)
-        except Exception:
-            # Defensive: don't let a malformed trigger crash the priority loop.
-            pass
+        from .stack import process_pending_triggers
+        process_pending_triggers(self.state, self.stack)
 
     def _is_game_over(self) -> bool:
         """Check if the game is over."""

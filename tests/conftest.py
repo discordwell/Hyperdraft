@@ -32,6 +32,9 @@ TESTS = Path(__file__).resolve().parent
 # site refuses them by default is tests/server/test_no_agents_for_visitors.py's to show.
 os.environ.setdefault("HYPERDRAFT_SERVER_AGENTS", "on")
 
+# A card whose code trips fails the test that met it; in a match it is skipped and told (src/engine/faults.py).
+os.environ.setdefault("HYPERDRAFT_STRICT", "1")
+
 GAMES = ("mtg", "hearthstone", "pokemon", "yugioh", "cats", "clankers", "depths", "finance", "minecraft", "scp")
 DOMAINS = (*GAMES, "deckbuilder", "shared")
 

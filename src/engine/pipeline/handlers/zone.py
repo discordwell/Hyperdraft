@@ -5,6 +5,7 @@ SACRIFICE, EXILE, CREATE_TOKEN, TAP/UNTAP, RETURN_TO_HAND/BOUNCE.
 
 from typing import Optional
 
+from ...abilities import register_abilities
 from ...types import (
     Event, EventType, GameState, ZoneType, CardType, Color,
 )
@@ -280,18 +281,8 @@ def _handle_object_created(event: Event, state: GameState):
     # see a vanilla 2/2 even on the same tick. We import lazily to avoid the
     # interceptor-helpers -> pipeline.zone circular import.
     if enters_face_down and zone_type == ZoneType.BATTLEFIELD:
-        try:
-            from src.cards.interceptor_helpers import _face_down_query_interceptors
-            face_down_interceptors = _face_down_query_interceptors(created)
-            for interceptor in face_down_interceptors:
-                interceptor.timestamp = state.next_timestamp()
-                state.interceptors[interceptor.id] = interceptor
-                created.interceptor_ids.append(interceptor.id)
-        except Exception:
-            # Don't break OBJECT_CREATED if helpers aren't loadable in this
-            # context (e.g. early bootstrapping). Card-side scripts can still
-            # call make_face_down_setup() directly.
-            pass
+        from src.cards.interceptor_helpers import _face_down_query_interceptors
+        register_abilities(created, state, lambda obj, _state: _face_down_query_interceptors(obj))
 
     # Add to zone list if we can resolve a key.
     zone_key = None
@@ -323,15 +314,7 @@ def _handle_object_created(event: Event, state: GameState):
         and inherited_card_def is not None
         and getattr(inherited_card_def, 'setup_interceptors', None)
     ):
-        try:
-            new_interceptors = inherited_card_def.setup_interceptors(created, state) or []
-            for interceptor in new_interceptors:
-                interceptor.timestamp = state.next_timestamp()
-                state.interceptors[interceptor.id] = interceptor
-                created.interceptor_ids.append(interceptor.id)
-        except Exception:
-            # Defensive: never let a card's setup_interceptors break OBJECT_CREATED.
-            pass
+        register_abilities(created, state, inherited_card_def.setup_interceptors)
 
     # Surface created id/zone for downstream triggers/tests.
     event.payload['object_id'] = obj_id
@@ -350,10 +333,7 @@ def _run_graveyard_setup(obj, state: GameState) -> None:
     gy_setup = getattr(obj.card_def, 'setup_in_graveyard', None) if obj.card_def else None
     if not callable(gy_setup):
         return
-    for interceptor in gy_setup(obj, state) or []:
-        interceptor.timestamp = state.next_timestamp()
-        state.interceptors[interceptor.id] = interceptor
-        obj.interceptor_ids.append(interceptor.id)
+    register_abilities(obj, state, gy_setup)
 
 
 def _board_index(objects: list[str], controller: Optional[str], slot: int, state: GameState) -> int:
@@ -549,11 +529,7 @@ def _handle_zone_change(event: Event, state: GameState):
     if to_zone_type == ZoneType.BATTLEFIELD and obj.card_def:
         if obj.card_def.setup_interceptors and not obj.interceptor_ids:
             # Run setup with the current object state (post-type-changes)
-            new_interceptors = obj.card_def.setup_interceptors(obj, state) or []
-            for interceptor in new_interceptors:
-                interceptor.timestamp = state.next_timestamp()
-                state.interceptors[interceptor.id] = interceptor
-                obj.interceptor_ids.append(interceptor.id)
+            register_abilities(obj, state, obj.card_def.setup_interceptors)
 
     if to_zone_type == ZoneType.GRAVEYARD:
         _run_graveyard_setup(obj, state)
@@ -564,11 +540,7 @@ def _handle_zone_change(event: Event, state: GameState):
     if to_zone_type == ZoneType.HAND and obj.card_def:
         hand_setup = getattr(obj.card_def, 'setup_in_hand', None)
         if callable(hand_setup):
-            new_interceptors = hand_setup(obj, state) or []
-            for interceptor in new_interceptors:
-                interceptor.timestamp = state.next_timestamp()
-                state.interceptors[interceptor.id] = interceptor
-                obj.interceptor_ids.append(interceptor.id)
+            register_abilities(obj, state, hand_setup)
 
 
 def _handle_tap(event: Event, state: GameState):
@@ -796,11 +768,7 @@ def _handle_create_token(event: Event, state: GameState):
         # Run setup_interceptors if provided in token payload
         setup_fn = token_data.get('setup_interceptors')
         if setup_fn:
-            interceptors = setup_fn(token, state)
-            for interceptor in (interceptors or []):
-                interceptor.timestamp = state.next_timestamp()
-                state.interceptors[interceptor.id] = interceptor
-                token.interceptor_ids.append(interceptor.id)
+            register_abilities(token, state, setup_fn)
 
     # Make created token IDs available to REACT interceptors on this event.
     if created_ids:

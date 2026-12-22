@@ -23,6 +23,7 @@ X is this creature's power").
 
 from typing import Callable, Optional, Union
 
+from . import faults
 from .types import (
     Event,
     EventType,
@@ -50,6 +51,7 @@ def _resolve_amount(amount: AmountSource, obj: GameObject, state: GameState) -> 
         try:
             value = amount(obj, state)
         except Exception:
+            faults.tripped(state, obj.id, "ability")
             value = 0
     else:
         value = int(amount or 0)
