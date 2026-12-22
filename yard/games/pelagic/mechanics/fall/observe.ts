@@ -13,7 +13,7 @@ import { COLOUR_WORD, COLOURS, FALL_EV, parsePayload } from "../types.ts";
 import { actText, howText } from "../how.ts";
 import { ahead } from "./ahead.ts";
 import type { ShownStrike } from "./block.ts";
-import { kinBlocks, shownStrikes, strikesOn } from "./block.ts";
+import { kinBlocks, strikesOn } from "./block.ts";
 import { cardOf, caseOf, faceAt, foeOf, idOf, wholeCost } from "./data.ts";
 import { canBlock, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { TURNED, fallIntentHidden, frenziesFrom, risesAt, secondOf, stageNow } from "./foes.ts";
@@ -617,7 +617,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     grown: Object.fromEntries(Object.entries(s.foes).flatMap(([uid, f]) => (f.growth > 0 ? [[uid, f.growth]] : []))),
     arrivals: arrivalsOf(es, s),
     strikes: strikes.map((x) => ({ ref: x.ref, foe: Number(x.foe), says: strikeName(x.ref, es), n: x.hidden === true ? null : x.amount, flags: x.flags as readonly HitFlag[], guards: followers.filter((f) => f.guards === x.ref).map((f) => f.id) })),
-    heeds: proposed !== null && ownHeeds(es, s) && !sameStrikes(strikes, shownStrikes(es)) ,
+    heeds: proposed !== null && ownHeeds(es, s) && !sameStrikes(strikes, strikesOn(es, s, [])) ,
     unblocked: crowd !== undefined && striking >= crowd.n! ? (game.content.relics[relicId(idOf(crowd.key))]?.name ?? null) : null,
     blocks: met.map((b): BlockView => ({ ...b, kinName: kinName(b.kin), strikerName: followers.find((f) => f.id === b.striker)?.name ?? "a follower" })),
     eats: end?.eats ?? [],
