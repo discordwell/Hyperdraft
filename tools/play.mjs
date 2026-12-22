@@ -70,7 +70,8 @@ for (; n < Number(count); n++) {
     const own = page.locator(`.t-choice-one[data-move="${q(m.id)}"]`), b = await own.count() ? own : page.locator('.t-choice-one').filter({ hasText: m.label }), any = page.locator('.t-choice-one'); const c = await b.count() ? b.first() : any.first(); if (await c.count()) { await c.click(); await wait(200); if ((await now()).last === s.last) await c.click().catch(() => {}) } }
   else if (m.source && from) {
     const goals = to.length ? to : [await free()]; last = goals[0]
-    if (touch) { // tap it, then each spot twice: the first shows, the second does
+    if (touch && !to.length && /^(pick|choose|promote|drop)$/.test(m.kind)) { await tap(from); await wait(420); if (fresh) await shot(name + '-held'); if ((await now()).last === s.last) await tap((await thing(m.source)) ?? from) } // it is only marked; the same again takes it
+    else if (touch) { // tap it, then each spot twice: the first shows, the second does
       await tap(from); await wait(260); if (fresh) await shot(name + '-held')
       if (to.length || !(await page.locator('.t-choice').count())) for (const [i, g0] of goals.entries()) { const g = last = to.length ? (await spots(m))[i] ?? g0 : await free(); await tap(g); await wait(to.length ? 420 : 0); if (fresh && to.length) await shot(name + '-aim'); if (to.length && (await now()).last === s.last && !(await page.locator('.t-choice-one').count())) await tap(g); await wait(150) }
     } else {
@@ -83,7 +84,7 @@ for (; n < Number(count); n++) {
   } else if (!m.source && to.length && !to.includes(null)) { for (const g of to) { await tap(g); await wait(420); if (fresh) await shot(name + '-aim'); if ((await now()).last === s.last) await tap(g); await wait(150) } }
   else if (await page.locator('.t-controls .t-end:not([data-quiet])').count() && /end|pass|done/.test(m.kind)) { await page.locator('.t-controls .t-end').click({ timeout: 4000 }).catch(async () => { tell('something lies over the end button'); await shot(name + '-covered'); await page.locator('.t-controls .t-end').click({ force: true }) }); way = 'end' }
   else { const known = page.locator(`[data-move="${q(m.id)}"], [data-own-touch][aria-label="${q(m.label)}"]`), own = await known.count() ? known : page.locator('.t-board .t-button:not(.t-undo):not(.t-end)').filter({ hasText: m.label }), asked = page.locator('.t-asked .t-choice-one'); way = await own.count() ? 'button' : 'panel'
-    const b = way === 'button' ? own.first() : asked.first(); if (fresh) await shot(name + '-panel'); if (await b.count()) { await b.click(); await wait(300); if ((await now()).last === s.last) await b.click().catch(() => {}) } }
+    const b = way === 'button' ? own.first() : asked.first(); if (fresh) await shot(name + '-panel'); if (await b.count()) { const hit = async () => { const r = await b.boundingBox().catch(() => null); if (r) await tap({ x: r.x + r.width / 2, y: r.y + r.height / 2 }) }; await hit(); await wait(400); if ((await now()).last === s.last) await hit() } } // a finger, not the tool's click: that one refuses a button on a card that has nothing else to do
   if (way === 'panel') tell(`only in the frame's panel: ${m.kind}`)
   for (let i = 0; i < 20 && (await now()).last === s.last; i++) await wait(100)
   if ((await now()).last === s.last) { tell(`could not be made on the board: ${m.kind} (${m.label})${from === null && m.source ? ', its card is not on the board' : ''}${to.includes(null) ? ', its place or target is not on the board' : ''}`); await shot(name + '-stuck'); if (process.env.WHY) console.log(m.label, JSON.stringify({ from, to, last }), last && await page.evaluate((p) => document.elementsFromPoint(p.x, p.y).map((e) => e.className).slice(0, 5).join(' < '), last))

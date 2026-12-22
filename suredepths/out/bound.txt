@@ -1,0 +1,8 @@
+BAD 2 > 0 34 [('Flagship Fenris', 2, True, False, False), ('Wolf Cub', 2, True, False, False), ('Hammerhead', 2, True, False, True), ('Pack Leader', 2, False, True, False)] ['Wolfpack Doctrine', 'Wolfpack Doctrine', 'Wolf Admiral'] 1 1 [] 3
+BAD 2 > 0 85 [('Flagship Fenris', 2, True, False, False), ('Wolf Cub', 2, True, False, False), ('Hammerhead', 1, True, False, False)] ['Wolfpack Doctrine', 'Wolfpack Doctrine', 'Wolf Admiral', 'Pack Leader'] 8 0 [] 3
+BAD 2 > 0 85 [('Flagship Fenris', 2, True, False, False), ('Wolf Cub', 2, True, False, False), ('Hammerhead', 0, True, False, True)] ['Wolfpack Doctrine', 'Wolfpack Doctrine', 'Wolf Admiral', 'Pack Leader'] 8 0 [] 3
+BAD 2 > 0 86 [('Flagship Fenris', 2, True, False, False), ('Wolf Cub', 2, True, False, False), ('Hammerhead', 0, True, False, True), ('Pack Leader', 1, True, True, False)] ['Wolfpack Doctrine', 'Wolfpack Doctrine', 'Wolf Admiral'] 5 0 [] 3
+BAD 2 > 0 49 [('Flagship Fenris', 2, True, False, False), ('Wolf Cub', 2, True, False, False), ('Hammerhead', 0, True, False, True), ('Pack Leader', 1, True, True, False)] ['Wolfpack Doctrine', 'Wolf Admiral'] 2 0 ['Wolfpack Doctrine'] 3
+BAD 2 > 0 45 [('Flagship Fenris', 2, True, False, False), ('Wolf Cub', 2, False, False, False), ('Hammerhead', 0, True, False, True), ('Pack Leader', 1, True, True, False)] ['Wolfpack Doctrine', 'Wolf Admiral'] 2 0 ['Wolfpack Doctrine'] 3
+BAD 2 > 0 38 [('Flagship Fenris', 2, False, False, False), ('Wolf Cub', 2, False, False, False), ('Hammerhead', 0, True, False, True), ('Pack Leader', 1, True, True, False)] ['Wolfpack Doctrine', 'Wolf Admiral'] 2 0 ['Wolfpack Doctrine'] 3
+481884 positions, exceeded 340 lab bound exceeded 35 looser than the lab bound by -2.266034979372629

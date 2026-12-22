@@ -5,7 +5,7 @@ import src.ai.minecraft.oracle as O
 from count import win
 def one(a):
     kind, x, i, K, level = a
-    w, _ = list(replay(x))[i]; me = w.me; got = 0; th = []; ends = []
+    w, _ = list(replay(x))[i]; me = w.me; got = 0; th = []; ends = []; plans = 0
     for k in range(K):
         c = w.copy(); acts, t = turn(Lab(level, 9000 + k), c); th.append(t); ends.append(acts)
         if kind == "sure": got += c.over == me
@@ -18,7 +18,7 @@ if __name__ == "__main__":
     for l in open(A[2]):
         r = json.loads(l)
         if r["sure"]: jobs.append(("sure", games[r["seed"]], r["i"], K, level)); ln[r["seed"], r["i"]] = len(r["sure"])
-        elif r.get("escape"): jobs.append(("dead", games[r["seed"]], r["i"], K, level))
+        elif r.get("dead") and r.get("escape") or r.get("passing") and "dead" in r and not r["dead"]: jobs.append(("dead", games[r["seed"]], r["i"], K, level))
     with mp.Pool(int(A[3]), maxtasksperchild=20) as p: res = p.map(one, jobs, 1)
     for kind in ("sure", "dead"):
         v = [r for r in res if r[0] == kind]; th = [t for r in v for t in r[4]]

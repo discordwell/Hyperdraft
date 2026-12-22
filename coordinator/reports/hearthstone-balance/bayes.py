@@ -18,9 +18,9 @@ SIX = {'Warlock', 'Paladin', 'Hunter', 'Shaman', 'Mage', 'Priest'}
 rows = []  # level, a, b, mods, wins of a, n
 for i, l in enumerate(OLD):
     for j, x in enumerate(l.split()):
-        if i < j: n = 50 if 'Rogue' in (C[i], C[j]) else 145 if {C[i], C[j]} <= SIX else 80; rows.append(('H', C[i], C[j], (), n * float(x) / 100, n))
+        if i < j: n = 20 if 'Rogue' in (C[i], C[j]) else 145 if {C[i], C[j]} <= SIX else 80; rows.append(('H', C[i], C[j], (), n * float(x) / 100, n))
 T = collections.defaultdict(lambda: [0, 0]); skip = {'flat', 'altar', 'heart', 'swing'}
-FILES = [(p, 'S' if re.match(r'S\d|V', os.path.basename(p)) else 'H') for p in sorted(glob.glob('/tmp/hsb/[ASTUVWXYZ][0-9]*-w*.txt')) if os.path.basename(p)[:2] not in ('A1', 'A2')]
+FILES = [(p, 'S' if re.match(r'S\d|V', os.path.basename(p)) else 'H') for p in sorted(glob.glob('/tmp/hsb/[ASTUVWXYZ][0-9]*-w*.txt'))]
 for p, lv in FILES:
     for l in open(p):
         if l.startswith('RAW'):

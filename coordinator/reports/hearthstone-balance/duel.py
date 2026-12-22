@@ -4,7 +4,7 @@ A, B = sys.argv[1:3]
 R = [r for p in sys.argv[3:] for l in open(p) if l.startswith('EARLY') for r in json.loads(l[6:]) if {r[0], r[1]} == {A, B}]
 def show(x):
     T = {k: collections.defaultdict(lambda: [0, 0]) for k in ('play', 'burn')}; n = w = 0
-    for a, b, won, ea, eb, st in R:
+    for a, b, won, ea, eb, st, *_ in R:
         i = 0 if a == x else 1; v = won == i; n += 1; w += v
         for c, (p, q, _) in st[i].items():
             for k, z in (('play', p), ('burn', q)):

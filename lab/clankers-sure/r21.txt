@@ -1,0 +1,3 @@
+1787 positions 108 won by the counter
+ 1500 found 99 missed 9 only here 8 | ms mean 7.22 p99 240.5 max 370.7 (47, 14, 'bulwark')
+ 3000 found 105 missed 3 only here 10 | ms mean 11.84 p99 347.1 max 898.5 (14, 14, 'bulwark')
