@@ -4,7 +4,7 @@
 // before. The Work fired the card at that tier, and its face in the hand said its own: the kept tier was the one thing
 // about the card the screen never showed until it was laid. Keld's Stamp's Picks too: their words said the tier they
 // fire at and no dig, and their faces said their own tier and a dig. Held here: in the hand, a card's face shows the
-// tier it fires at laid alone on the first block, and the face's words say why.
+// tier it fires at laid alone on the first free block, and the face's words say why.
 
 import { describe, expect, it } from "vitest";
 import type { CardFaceView, CaseId, GameState, RelicId } from "../../../../packages/core/src/index.ts";
@@ -39,6 +39,12 @@ function fight(cards: readonly KindKey[], relics: readonly string[] = []): GameS
   return s;
 }
 
+/** The fight's course. */
+function courseOf(s: GameState): CourseState {
+  if (s.screen.screen !== "encounter") throw new Error("no fight");
+  return s.screen.enc.mech![COURSE] as unknown as CourseState;
+}
+
 /** The hand's card of kind `k`, as the hand draws it. */
 function inHand(s: GameState, k: KindKey): CardFaceView & { readonly uid: number } {
   const o = observe(game, s);
@@ -61,15 +67,17 @@ function shownAndFired(s: GameState, k: KindKey): { readonly shown: number; read
   const c = inHand(s, k);
   const f = faceOf(c, c.uid as number, observe(game, s));
   const shown = Number(/\{glyph:tier\}(\d+)/.exec(f.face.text)?.[1] ?? NaN);
-  const p = preview(game, s, payloadOf([{ uid: c.uid as number, at: 0 }]));
+  // The first block nothing stands on: Keld's Mark keeps its own (2026-12-22).
+  const standing = courseOf(s).built.map((b) => b.at);
+  const at = [0, 1, 2, 3].find((b) => !standing.includes(b))!;
+  const p = preview(game, s, payloadOf([{ uid: c.uid as number, at }]));
   const fired = p?.fires.find((x) => x.uid === (c.uid as number))?.tier ?? NaN;
   return { shown, fired, line: f.face.text, words: f.said.line };
 }
 
 /** The tiers the fight keeps for an edge: its own, and every edge's (Keld's Mark). */
 const keptOf = (s: GameState, uid: number): number => {
-  if (s.screen.screen !== "encounter") return 0;
-  const c = s.screen.enc.mech![COURSE] as unknown as CourseState;
+  const c = courseOf(s);
   return (c.kept?.[String(uid)] ?? 0) + (c.edgeUp ?? 0);
 };
 
