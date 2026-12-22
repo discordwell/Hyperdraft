@@ -132,14 +132,17 @@ const quay: Place = { plate: "bg/case/a_truck_off_pier_nine_act1", mirror: false
 /** In the cab, seen through its window (the art manifest's `cab_window`, a clipped draw: screen A4, 2026-12-05). */
 const IN_THE_CAB: Mark = { x: 0.495, lift: 0.16 };
 /** How much higher the water is each turn, and so how much more it costs. */
-const RISES = 3;
+const RISES = 4;
+/** What a bottle of the rye under the bread fetches, and how many of them came loose. */
+const BOTTLE = 3, BOTTLES = 8;
 const risingWater = action("rising_water", "Rising water", [damage({ base: 0, per: RISES, of: { count: "turn" } }, { target: player })], "water");
 
 /**
  * Cold water and a glovebox. Encounter v2 6.6, staged by hand (batch B4, 2026-12-04): no enemies, so attacks cannot be
  * played (rule 71); the cold water costs health every turn, and more once the cab door is open and it floods in (rule 139). The
  * driver is in the cab, a bystander (rule 184), and comes up the ladder with Augie. The glovebox's ten dollars take a
- * book the ladder also wants: the greed in the case. No fight path (lint 19).
+ * book the ladder also wants, and there was rye under the bread: whatever he spends that nothing asks for comes up as a
+ * bottle, so that every turn he can be out of the water he can stay in it for more. No fight path (lint 19).
  */
 export const truckOffThePier: CaseDef = {
   id: TRUCK_OFF_THE_PIER, name: "A Truck Off Pier Nine", act: 1, tier: "normal", street: true,
@@ -153,7 +156,9 @@ export const truckOffThePier: CaseDef = {
   // The cold water of the harbour Augie stands in, at the foot of the quay wall right of the truck, clear of it and of
   // him (screen A4, 2026-12-05: art top-up 2's plate puts the water in front of the wall, not by the ship's hull).
   scene: { name: "The Lake", at: 0.75, pattern: cycle([], [risingWater]) },
-  mech: says(`The water's rising: ${2 * RISES} next turn, and ${RISES} more every turn.`, `The water: ${RISES} more every turn`),
+  mech: says(`The water costs you ${RISES} more every turn. Each symbol no step takes fishes a bottle out of it: ${BOTTLE} gold, ${BOTTLES} bottles.`, "A spare symbol is a bottle", {
+    rule: { id: "the_bottles", pays: BOTTLE, bottles: BOTTLES },
+  }),
   // In order: the door before the man inside it, and the man before the ladder.
   beats: [
     // In the room: Augie wrenches at the cab door against the water, the driver slumped in the cab's window at his right.

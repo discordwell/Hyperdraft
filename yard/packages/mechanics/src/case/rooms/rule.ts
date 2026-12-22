@@ -48,6 +48,8 @@ export type RoomRule<S extends Json = Json> = {
   readonly stepFilled?: (es: EncSim, s: S, step: StepKey) => void;
   /** A symbol has been bought onto a step (../buy.ts), and stands there; what that fills has not filled yet. */
   readonly bought?: (es: EncSim, s: S, step: StepKey) => void;
+  /** This many of the turn's symbols and wilds were lost: no step could take them, and nothing holds them. */
+  readonly wasted?: (es: EncSim, s: S, n: number) => void;
   /** What a move of theirs or a step tells the rule, by the `ev` of its `{ op: "mech", id: "case", ev, n }`: what comes of it, and its words, a clause. */
   readonly hears?: Readonly<Record<string, { readonly apply: (es: EncSim, s: S, n: number, by: EnemyUid | null) => void; readonly text: (n: number) => string }>>;
   /** What `value` counts goes out of the case with a win: gold, a card gone for good, somebody who owes you. Absent: it is this fight's alone, and a case won is worth the same whatever the room was like. */

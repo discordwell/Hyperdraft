@@ -888,10 +888,16 @@ describe("the old cases, each with a line of its own (fights.md 6)", () => {
     expect([see(s).paying?.now.gold, see(end(noir, s, [])).paying?.now.gold]).toEqual([36, 30]);
   });
 
-  it("A Truck Off Pier Nine: the water costs 3 more every turn", () => {
-    const two = end(noir, at("a_truck_off_pier_nine_act1", LONG), []);
+  it("A Truck Off Pier Nine: the water costs 4 more every turn, and a symbol no step takes is a bottle, until there are no more", () => {
+    const CASE = "a_truck_off_pier_nine_act1";
+    const two = end(noir, at(CASE, LONG), []);
     const three = end(noir, two, []);
-    expect([see(two).incoming.total, see(three).incoming.total, see(end(noir, three, [])).incoming.total]).toEqual([6, 9, 12]);
+    expect([see(two).incoming.total, see(three).incoming.total, see(end(noir, three, [])).incoming.total]).toEqual([8, 12, 16]);
+    // Lips: the cab door asks for a boot or a key.
+    const s = at(CASE, Array<string>(40).fill("sweet_talk"));
+    const fished = (from: GameState) => end(noir, from, enc(from).piles.hand.slice(0, 2).map((x) => x.uid)).run.gold - from.run.gold;
+    expect(fished(s)).toBe(6);
+    expect(fished(edit(s, (c) => { enc(c).mech = { ...enc(c).mech, case: { out: 7 } }; }))).toBe(3);
   });
 
   it("The Paddy Wagon: 8 gold stops a bull's swing", () => {
