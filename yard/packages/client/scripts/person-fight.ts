@@ -6,10 +6,11 @@
 //                        called. For someone who only stands by (`person.<id>`), the first case that is drawn with that painting
 //   fight-<id>-blow.png  only with BLOW=yes, for it takes minutes: the moment his blow lands, or his own move where he strikes nobody
 //
+// With no arguments it lists everyone who fights or stands by in a case and has no body yet, and which of them are painted.
 // SIZE=844x390 draws another window. The client must have been built (pnpm client:build --game four-dollars).
 
 import { spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
@@ -27,6 +28,18 @@ const client = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const [out = "fights", ...ids] = process.argv.slice(2);
 const [width = 1728, height = 934] = (process.env["SIZE"] ?? "1728x934").split("x").map(Number);
 const port = Number(process.env["YARD_SHEET_PORT"] ?? 9727);
+
+if (process.argv.length === 2) {
+  const { folder } = JSON.parse(readFileSync(join(client, "art/paintings.json"), "utf8")) as { folder: string };
+  const { cases, enemies } = noir.content;
+  const fighters = Object.keys(enemies).map((e) => [artIdOf(e), `char.${artIdOf(e)}.idle`] as const);
+  const standers = Object.values(cases).flatMap((c) => (c.people ?? []).map((p) => [figureIn(String(c.id), p), `person.${figureIn(String(c.id), p)}`] as const));
+  for (const [id, painting] of new Map([...fighters, ...standers])) {
+    if (existsSync(join(client, "src/stage/cast", `${id}.json`))) continue;
+    console.log(painting, existsSync(join(client, "../../..", folder, `${painting}.webp`)) ? "is painted" : "has no painting");
+  }
+  process.exit();
+}
 mkdirSync(out, { recursive: true });
 
 /** The cases someone fights in, soonest met first: those he opens before those he joins later, or is called into by another. */
