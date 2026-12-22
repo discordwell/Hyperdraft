@@ -58,6 +58,7 @@ Shared by all three: `board/` (the table, the scene, the voyage, the refresher),
 - Her Shadow: the middle card of an offer costs the full side something in 82 of 100 offers, the small ships in all, but the deck that crushes in only 33: it is the weakest and still wants anything. This turn only wins 20 and 38 of 100 of the two fights in the middle and none of the last two, and no voyage; what wins there is the Torpedo and the Fighters. The bare first deck and a Laden Freighter can stay beside each other forever. The deck Dead Weight loses the last two fights. The counting tool is `shadow/count.mjs`.
 - Nobody has listened to the sound.
 - Speed, measured once on the owner's own screen at double density: the board and a turn take the card 4 of 17 milliseconds, so there is room for much more of her. In the first lamp, from the first light on, the card says 40 and single pictures take 50: something there is heavy.
+- How large she looks, asked blind of people who had never seen her: 3500 to 4000 m at the full sharpness of the screen (800 before her town became a city), 800 to 1000 from an arm's length, and 120 on a page shrunk to less than half, because the foes look like small propeller planes. They are drawn again as long ships next (`pieces/boats.js`, `pieces/hulls.js`).
 - The asleep ship's town is plainer than the instrument's.
 
 ## What comes next
