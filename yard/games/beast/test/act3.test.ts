@@ -456,37 +456,40 @@ describe("the Doorman's doors", () => {
     expect(most).toBe(1);
   });
 
-  it("lets no one in on the turn of his three hits, nor on two turns running", () => {
-    const t = ACT_THREE_THINGS.gate_two;
-    const lets = (m: (typeof t.moves)[number]): boolean => m.cage?.ev === "call" || m.cage?.ev === "open";
-    const round = [...t.opener!, ...t.moves, ...t.moves];
-    expect(round.filter((m) => lets(m) && m.times > 1)).toEqual([]);
-    expect(round.filter((m, i) => lets(m) && round[i + 1] !== undefined && lets(round[i + 1]!))).toEqual([]);
-  });
-
-  // 2026-12-22: with a guest in at the end of its first turn, decks that came with 45 health or more died on his second to
-  // fifth turn with most of his nerve up.
-  it("stands alone for his second form's first two turns, and lets the first in line in on the third", () => {
-    let s = second(WALKED.slice(0, 1));
-    const out: number[] = [];
-    for (let turn = 0; turn < 3; turn++) {
+  // Regression (the players' runs, 2026-12-22): he hit on every turn, on the turns he let one in too, and no turn said the
+  // next one's hit. In 75 Hard fights at real doors, 35 of the 45 lost ones ended on a turn no play could have saved.
+  it("hits every other turn in his second form, for just what was over his head the turn before, and lets one in only on the turns between", () => {
+    // Four cards over, so that his count and the bag are both in what he says.
+    let s = shutAndEnd(gateFight([], Array.from({ length: FREE_CARDS - 6 }, () => "duck")), [ONE]).state;
+    const turns: { readonly says: number | null; readonly took: number; readonly came: number }[] = [];
+    for (let turn = 0; turn < 7; turn++) {
+      // Alone each time, so that what is lost is his.
+      s = structuredClone(cageThese(s, []));
+      const him = sim(s).enc.enemies.find((e) => e.enemy === CHAIN.risen)!;
+      sim(s).enc.enemies = [him];
+      sim(s).enc.player.block = 0;
       sim(s).run.hp = 70;
-      s = actTold(cageThese(s, []), "endTurn:press").state;
-      out.push(board(s).length);
+      const screen = observe(joined, s).screen;
+      const parts = screen.view === "encounter" ? screen.enemies[0]!.intent!.parts : [];
+      const says = parts.flatMap((p) => (p.part === "mech" && p.ev === "winds" ? [p.n] : []))[0] ?? null;
+      const next = actTold(s, "endTurn:press").state;
+      turns.push({ says, took: 70 - next.run.hp, came: board(next).length - 1 });
+      s = next;
     }
-    expect(out).toEqual([1, 1, 2]);
+    expect(turns.map((t) => [t.says !== null, t.took > 0, t.came])).toEqual([0, 1, 2, 3, 4, 5, 6].map((i) => [i % 2 === 1, i % 2 === 0, i === 1 || i === 3 ? 1 : 0]));
+    for (const [i, t] of turns.entries()) if (t.says !== null && turns[i + 1] !== undefined) expect(turns[i + 1]!.took).toBe(t.says);
+    // 9 and 11 as written, 4 for the bag, and 2 for each turn he has stood there.
+    expect([turns[2]!.took, turns[4]!.took]).toEqual([9 + 4 + 4, 11 + 4 + 8]);
   });
 
   it("has more nerve in his second form than in his first", () => {
     expect(ACT_THREE_THINGS.gate_two.nerve).toBeGreaterThan(ACT_THREE_THINGS.gate_one.nerve);
   });
 
-  // 2026-12-22: his three hits came round again on his sixth turn, 42 with his count and three cards over, and no Block held
-  // that. What comes round now is one hit at a time, and the hard one swings back on him where it is blocked.
-  it("hits three times in his opening only, and then goes round between letting one in and the door that swings back", () => {
+  // 2026-12-22: the bag and his count landed on each of his three hits, 42 in all with three cards over, and no Block held that.
+  it("has no move of more than one hit in his second form, and each of its hits swings back on him where it is blocked", () => {
     const { opener, moves } = ACT_THREE_THINGS.gate_two;
-    expect(opener!.filter((m) => m.times > 1)).toHaveLength(1);
-    expect(moves.map((m) => [m.times, m.cage?.ev])).toEqual([[1, "open"], [1, "swing"]]);
+    expect([...opener!, ...moves].filter((m) => m.hit > 0).map((m) => [m.times, m.cage?.ev])).toEqual([[1, "swing"], [1, "swing"], [1, "swing"]]);
   });
 });
 
