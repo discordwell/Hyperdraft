@@ -7,16 +7,18 @@ import type { Act } from "../../skin/palette.ts";
 import { p as C } from "../../skin/palette.ts";
 import type { Motion } from "../../skin/poses.ts";
 import { FIG } from "../shape.tsx";
+import type { Fish } from "./board.ts";
 import type { Figure } from "./cast.ts";
 import { drawFlat } from "./cast.ts";
 import type { Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth, swimway } from "./measure.ts";
 import { IN_INK, blinded, eyeOn, flash, out, pooled, scald, veil } from "./cloud.ts";
-import type { G } from "./skin-paint.ts";
+import type { Deed, G } from "./skin-paint.ts";
 import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, rim, shut, sign, stillWater, sting, strand, tentacle, threads } from "./skin-paint.ts";
 import type { Actor, Rope, Scene } from "./scene.ts";
 import { eyeAt } from "./size.ts";
-import { homes, postOf, width } from "./stand.ts";
+import { paintPale } from "./pale.ts";
+import { buttonAt, homes, postOf, width } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
 
@@ -212,10 +214,18 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
 
   // The two green buttons of the seabed (the owner, 2026-12-21: "when you drag your fish down you see two green buttons,
   // e.g. one for eat and one for the food-creation ability"), under the fish that is held over them. The second is Act's.
-  if (mood.down > 0.02 && mood.two && s.hand !== null) for (const kind of ["eat", "tend"] as const) {
+  // One that may not be pressed now is dim.
+  if (mood.down > 0.02 && mood.two) for (const kind of ["eat", "act"] as const) {
     const q = seabedButton(s, kind);
-    greenButton(g, q.x, q.y, q.r, kind === "eat" ? "eat" : "stone", kind === "eat" && s.hand.order.kind === "e" ? 1 : 0, clock, clamp(mood.down));
+    const who = s.hand?.id ?? b.acting;
+    const f = b.fish.find((x) => x.id === who);
+    const on = kind === "act" ? s.hand?.act === true || s.hand === null : s.hand?.order.kind === "e" && !s.hand.act;
+    const can = kind === "act" ? f?.act?.can === true : f !== undefined && (f.order.kind === "e" || s.may(f.id, { kind: "e" }));
+    greenButton(g, q.x, q.y, q.r, kind === "eat" ? "eat" : deedOf(f?.act ?? null), on && can ? 1 : 0, clock, clamp(mood.down) * (can ? 1 : 0.36));
   }
+
+  // Who would come with the card in the hand, and the kin still to come (pale.ts).
+  paintPale(g, s, act);
 
   // The shade under the heap, and under the fish in the hand.
   g.save();
@@ -437,9 +447,12 @@ function losses(g: G, s: Scene): void {
   for (const d of s.drops) loss(g, d.x, d.y, d.s, px, d.good ? WATER.foeLoss : LOSS, d.age / 1.1);
 }
 
+/** What an Act does, for its button's picture. */
+const deedOf = (act: Fish["act"]): Deed => (act?.asks != null ? "sink" : /\bsplits\b/.test(act?.does ?? "") ? "split" : "stone");
+
 /** Where a green button of the seabed stands now: it comes up to meet the fish. */
-export function seabedButton(s: Pick<Scene, "m" | "mood">, kind: "eat" | "tend"): Pt & { readonly r: number } {
+export function seabedButton(s: Pick<Scene, "m" | "mood">, kind: "eat" | "act"): Pt & { readonly r: number } {
   const { m, mood } = s;
-  const r = Math.max(50, 30 / m.k);
-  return { x: m.food.x + (kind === "eat" ? -1 : 1) * lerp(20, r + 66, mood.down), y: lerp(m.food.y + 80, Math.min(m.food.y - 28, m.H - r - 14), mood.down), r };
+  const up = buttonAt(m, kind);
+  return { x: lerp(m.food.x + (kind === "eat" ? -20 : 20), up.x, mood.down), y: lerp(m.food.y + 80, up.y, mood.down), r: up.r };
 }
