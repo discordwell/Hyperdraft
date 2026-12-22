@@ -356,7 +356,7 @@ function PhoneCaptions(props: { readonly r: Rect; readonly said: readonly { read
                 {x.by}
               </span>
             )}
-            <span data-words="line"><Words text={x.text} /></span>
+            <span data-words="line">{x.text}</span>
           </span>
         ))}
       </p>

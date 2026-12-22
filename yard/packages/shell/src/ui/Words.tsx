@@ -1,6 +1,7 @@
-// <Words>: any sentence the shell draws for a player (a card's rules, a popout's line, an introduction, a caption),
-// with the game's terms marked (the YARD kit's design 2.2; game.ts `GameWords.terms`). Each term is found by the wiki's
-// registry and drawn `[data-term="<id>"]`. A game that gives no terms gets its sentence back as plain text, not a node
+// <Words>: any sentence of a game's rules the shell draws for a player (a card's rules, a popout's line, a reason), with
+// the game's terms marked (the YARD kit's design 2.2; game.ts `GameWords.terms`). A line of the story (Caption.tsx, an
+// introduction) is no such sentence and is drawn as text: its "door" is a door, not the game's term. Each term is found
+// by the wiki's registry and drawn `[data-term="<id>"]`. A game that gives no terms gets its sentence back as plain text, not a node
 // more (cards still mark their keywords as they always did: Card.tsx `RulesText`).
 //
 // How a term answers (the kit's GRAMMAR.md, its seven rules; ui/Tip.tsx keeps the chain):
