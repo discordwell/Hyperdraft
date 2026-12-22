@@ -25,9 +25,11 @@ async function listsOf(folder: string | null): Promise<Lists> {
   const keys = Object.keys(JSON.parse(readFileSync(ledger, "utf8")) as Record<string, string>).filter((k) => files.has(k));
   const poses: Record<string, string[]> = {};
   for (const [kind, id, pose] of keys.map((k) => k.split("."))) if (kind === "char") (poses[id!] ??= []).push(pose!);
-  for (const id of Object.keys(poses)) if (poses[id]!.includes("idle")) poses[id]!.sort(IDLE_FIRST); else delete poses[id];
+  // Somebody painted in one pose alone (under a towel in a barber's chair) has a body there and nowhere else: he is no figure who can stand.
+  const only = Object.fromEntries(Object.entries(poses).filter(([, l]) => !l.includes("idle")));
+  for (const id of Object.keys(poses)) if (only[id] === undefined) poses[id]!.sort(IDLE_FIRST); else delete poses[id];
   const people = keys.filter((k) => k.startsWith("person.")).map((k) => k.slice("person.".length));
-  return { poses, people, faces: [...new Set([...Object.keys(poses), ...people])].filter((id) => files.has(`bust.${id}`)).sort(), bodies: bodied(poses, people) };
+  return { poses, people, faces: [...new Set([...Object.keys(poses), ...people])].filter((id) => files.has(`bust.${id}`)).sort(), bodies: bodied({ ...poses, ...only }, people) };
 }
 
 const bodied = (poses: Lists["poses"], people: Lists["people"]): string[] => {

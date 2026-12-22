@@ -145,8 +145,8 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   ...NO,
   eaten: { svg: pen("M20 10.5V20H5V4h7.500a3 3 0 0 0 1.500 4 3 3 0 0 0 4 1.500 2.500 2.500 0 0 0 2 1Z", 2.2) + dot(17.5, 4.5, 1.3) + dot(20.5, 6.800, 1), title: "Eaten next" },
   worm: { svg: pen("M3 19c2.500-4 4.500-4 6 0s4 3.500 5-1-2-6-1-9.500 5-4.500 7-2", 3.4) + dot(20.2, 5.4, 1.2), title: "Eaten for good if you play it first" },
-  put_by: { svg: pen("M4 11h16v9H4z") + pen("M4 11l2.500-6h11l2.500 6") + pen("M12 13v5M9.500 15.600L12 18l2.500-2.400", 2.2), title: "Put by for the next fight" },
-  stamped: { svg: pen("M5 20h14") + pen("M6 16.500h12v-2.500l-4-1.500 1-6a3 3 0 0 0-6 0l1 6-4 1.500z", 2.2), title: "Free" },
+  put_by: { svg: pen("M4 11h16v9H4z") + pen("M4 11l2.500-6h11l2.500 6") + pen("M12 13v5M9.500 15.600L12 18l2.500-2.400", 2.2), title: "Left in your hand, it waits, and goes off once more for every turn it does" },
+  stamped: { svg: pen("M5 20h14") + pen("M6 16.500h12v-2.500l-4-1.500 1-6a3 3 0 0 0-6 0l1 6-4 1.500z", 2.2), title: "Made out again by the Inspector" },
   chip: { svg: pen("M3.500 4h17l-4 7h-9z", 2.2) + pen("M7.500 13.500l2.200 3 2.300-3 2.300 3 2.200-3", 2.2) + pen("M12 19v2M7 18.500l-1.500 2M17 18.500l1.500 2", 2.2), title: "Out of the Wood Chipper: one free play, then it's gone" },
   whistled: { svg: pen("M3 11h9.5a4.5 4.5 0 1 1-4.3 5.8H3z", 2) + pen("M15 6.5l2-3M18.5 8.5l3-1.5M19 12h2.5", 1.6), title: "Whistled" },
   // ---- intents, by the parties' wants and acts ----

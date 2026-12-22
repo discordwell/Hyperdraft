@@ -177,6 +177,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return progressSteps(enc.progress).reduce((n, s) => n + s.placed, 0);
     case "drinksThisEncounter":
       return enc.drinks ?? 0;
+    case "timesPlayed":
+      return enc.timesPlayed?.[c.card] ?? 0;
     case "dealt":
       return (c.over === true ? enc.turnState.over : enc.turnState.dealt) ?? 0;
     case "onEnemies":
@@ -270,6 +272,8 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     case "targetDefeated":
       // Rule 70: the card chose a target, and it is no longer on the board (killed or fled, rule 58).
       return ctx.target !== null && !es.enc.enemies.some((e) => e.uid === ctx.target);
+    case "targetAtMost":
+      return es.enc.enemies.some((e) => e.uid === ctx.target && e.hp <= evalAmount(es, cond.health, ctx));
     case "targetHurt":
       return es.enc.enemies.some((e) => e.uid === ctx.target && e.hp * 2 <= e.maxHp);
     case "targetAboutToAttack":

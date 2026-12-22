@@ -271,6 +271,8 @@ function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, frigh
   const met = meets(s, port, ctx, th, fright, own);
   const n = met - (fits - lands);
   if (n <= 0) return;
+  // What a card itself frightens wakes in a room one hand long; its noise wakes nothing (one-hand.ts).
+  if (own && how.most === undefined && s.oneHand !== undefined && !s.oneHand.woken.includes(uid)) s.oneHand.woken.push(uid);
   const took = th.left > 0 && lands > 0 ? port.loseNerve(uid, lands) : 0;
   const past = lands - took;
   const by = how.by ?? [];
@@ -842,11 +844,6 @@ export function find(s: CageState, port: CagePort, aim: ThingView): void {
  */
 function aimAt(s: CageState, port: CagePort, ctx: RuleCtx, aim: ThingView): void {
   find(s, port, aim);
-  // A4 r3 (the act-one author, LN703, LN716): it must not be looked at (SCP-096). It is no prize: no bait reads it.
-  if ((aim.shy ?? 0) > 0) {
-    port.count(aim.uid, aim.shy ?? 0);
-    port.emit("faced", aim.shy ?? 0, aim.uid);
-  }
   // Megaphone names itself where its Fright lands, before the chassis names the card (T5 r9, looker-screen S5). B4:
   // its copies this turn stack, each his Hype more.
   const hype = hypeRead(s, ctx);
@@ -1090,8 +1087,8 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
 /** A thing loses its next move for good, one that only his look held back too (cage/foes/scp_173.ts); false when it had none to lose. */
 function takeMove(s: CageState, port: CagePort, uid: number): boolean {
   const me = s.foes?.[uid];
-  if (me?.watched !== true) return port.hesitate(uid);
-  delete me.watched;
+  if (me?.lostBy !== "watched") return port.hesitate(uid);
+  delete me.lostBy;
   return true;
 }
 

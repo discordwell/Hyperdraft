@@ -220,7 +220,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
   const { onInspect } = props;
   const optional = props.optional === true;
   const lost = t.life?.lost === true;
-  const tone = lost ? "lost" : t.state === "done" ? "done" : t.state === "open" ? "now" : "wait";
+  const tone = lost ? "lost" : t.over ? "over" : t.state === "done" ? "done" : t.state === "open" ? "now" : "wait";
   // A step drawn under a tap's height (a crowded band fits its width) is pressed as a tap on a phone (.enc-tile is positioned).
   const pad = useTapPad(true);
   return (
@@ -251,7 +251,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
     >
       {lost ? (
         <EnemyFace enemy={t.life!.rises} act={m.act} size={34 * u} />
-      ) : t.state === "done" ? (
+      ) : t.state === "done" && !t.over ? (
         <Sym name="tick" size={32 * u} />
       ) : (
         <>
@@ -264,7 +264,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
               </Fragment>
             ))}
           </div>
-          {t.tab.length > 0 && <Tab parts={t.tab} act={m.act} u={u} />}
+          {t.tab.length > 0 && !t.over && <Tab parts={t.tab} act={m.act} u={u} />}
           {t.state === "open" && typeof t.life?.left === "number" && (
             // The next to go, and what can still be dealt him before that.
             <span className="enc-tab enc-tab-life" data-life-left={t.life.left}>

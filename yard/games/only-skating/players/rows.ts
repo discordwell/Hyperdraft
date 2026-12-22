@@ -146,9 +146,10 @@ const keyOf = new Map(Object.keys(FIGHTS).map((k) => [k.replace(/-/g, "_"), k]))
 /** A fight of more turns than this ends for nobody (Crawlers who call more as fast as three cards fell them, and no hit past her Block): the run is over there, not won. */
 const ENDLESS = 100;
 
-export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row)): Run {
+/** `from`: the run taken up where it stands there, not from its start; the row then has the fights after it alone. */
+export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row), from?: GameState): Run {
   const t0 = Date.now();
-  let state: GameState = newRun(game, { seed: seed(runSeed), difficulty: "hard" });
+  let state: GameState = from ?? newRun(game, { seed: seed(runSeed), difficulty: "hard" });
   bot.reset();
   const fights: [string, number, number, number, number][] = [];
   let open: [string, number, number, number, number] | null = null;
