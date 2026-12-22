@@ -1,4 +1,4 @@
-// The music in a game's build for the site's shelf (tracks.ts): made bed by bed from downloads kept once, each bed that
+// The music in a game's build for the site's shelf (site-beds.ts): made bed by bed from downloads kept once, each bed that
 // cannot be made named with its reason while the rest are made. The whole build of a game with tracks, their files in
 // the folder it writes, is tested in harness/test/shelf-build.test.ts.
 //
@@ -12,8 +12,8 @@ import { clientOf, gameIds, readManifest } from "../../packages/core/node/manife
 import { testDir } from "../../packages/tmp/src/test.ts";
 import type { AudioTable, Bed } from "./report.ts";
 import { loadAudio } from "./report.ts";
-import type { RunBuild } from "./tracks.ts";
-import { bedsLacking, makeBeds } from "./tracks.ts";
+import type { RunBuild } from "./site-beds.ts";
+import { bedsLacking, makeBeds } from "./site-beds.ts";
 
 const sha = (s: string): string => createHash("sha256").update(s).digest("hex");
 const bed = (id: string): Bed => ({ id, file: `the-${id}`, title: id, author: "Someone", licence: "CC0 1.0", evidence: `https://example.org/${id}`, source: `https://example.org/${id}.ogg`, sha256: sha(`${id}'s bytes`), bus: "music", seconds: 60 });

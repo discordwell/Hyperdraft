@@ -4,7 +4,7 @@
 //
 // It builds the game's wiki, its music and its client, copies the client's build to <dir>, its cover beside it, and
 // writes <dir>/entry.json: what the shelf shows and what the site checks, read from the manifest and from this very build.
-// The music is every bed the game's audio table names (tools/audio/tracks.ts), made before the client that takes the
+// The music is every bed the game's audio table names (tools/audio/site-beds.ts), made before the client that takes the
 // files, and looked for in <dir> after. A bed that cannot be made is said on its own lines and holds nothing back. Its
 // download is kept in the folder YARD_AUDIO_CACHE names, which build-yard.sh sets for a copy out of git, else in this
 // checkout's own.
@@ -32,7 +32,7 @@ import { formsOf } from "../../packages/shell/node/load.ts";
 import { type Form, FORMS, smallestFor } from "../../packages/shell/src/layout/screens.ts";
 import { RUNLOG_FORMAT } from "../../packages/protocol/src/index.ts";
 import { loadAudio } from "../../tools/audio/report.ts";
-import { bedsLacking, makeBeds } from "../../tools/audio/tracks.ts";
+import { bedsLacking, makeBeds } from "../../tools/audio/site-beds.ts";
 import { loadGame } from "./check.ts";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
