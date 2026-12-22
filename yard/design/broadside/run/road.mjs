@@ -81,7 +81,8 @@ export function road(toy) {
     const next = s.want.next ?? s.ordered, to = afters(s, next), after = to.includes(s.want.after) ? s.want.after : to.length === 1 ? to[0] : null
     return { next, nexts: nexts(s), after, afters: to, back: s.ordered !== null && next !== s.ordered, set: (next !== null || !nexts(s).length) && (after !== null || !to.length) }
   }
-  const gets = (s, id) => { s.deck = [...s.deck, id]; s.taken = [...s.taken, id] }
+  /** A card for the deck. It is in the first hand of the next fight, and the last one she learned is what a lost road leaves in the drawer. */
+  const gets = (s, id) => { s.deck = [...s.deck, id]; s.taken = [...s.taken, id]; s.learned = id }
   const mend = (s, n) => { s.lights = Math.min(s.of, s.lights + n) }
   const petitions = (s, n) => { s.deck = [...s.deck, ...Array(n).fill('petition')] }
   const drill = (s, id) => { s.deck = [...without(s.deck, id), drilled(id)]; if (s.taken.includes(id)) s.taken = [...without(s.taken, id), drilled(id)] }
@@ -219,7 +220,7 @@ export function road(toy) {
   /** drawer: the last card the last captain learned. people: who is aboard already. */
   function start(seed, hard = 'hard', { drawer = null, people = 0 } = {}) {
     const deck = [...(toy.VOYAGE?.deck ?? Object.values(toy.DECKS)[0])], of = LIGHTS[hard][HARBOR]
-    const s = { v: VERSION, seed, hard, place: 'stop', at: 0, way: [], ordered: null, chart: charted(seed), here: null, want: {}, deck, parts: [], ways: [], lights: of, of, goodwill: START.goodwill, people, luck: LUCK.old.start, promises: [], struck: 0, next: [], taken: [], met: {}, fight: null, fighting: null, log: [], end: null }
+    const s = { v: VERSION, seed, hard, place: 'stop', at: 0, way: [], ordered: null, chart: charted(seed), here: null, want: {}, deck, parts: [], ways: [], lights: of, of, goodwill: START.goodwill, people, luck: LUCK.old.start, promises: [], struck: 0, next: [], taken: [], met: {}, fight: null, fighting: null, log: [], learned: null, end: null }
     const die = dice(seed, 'desk'), { offer: laid } = START
     s.here = { offer: offer(s, die, laid), drawer: drawer && isCard(drawer) ? drawer : null }
     return s

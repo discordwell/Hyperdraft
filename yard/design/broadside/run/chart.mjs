@@ -1,6 +1,5 @@
 // One seed, one chart. Lanes she can always go straight on in, and water to cross over by. What stands on it is dealt from the table and never rolled.
 // `node chart.mjs [seed]` draws the three charts of a run; `node chart.mjs passes [seeds]` counts what one way through them can meet.
-import { fileURLToPath } from 'node:url'
 import { dice } from './dice.mjs'
 import { POOLS, ROADS, RUNNING } from './table.mjs'
 
@@ -63,14 +62,15 @@ function filled(kinds, R, die, gone) {
   }))
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('passes')) {
+const asked = globalThis.process?.argv?.[1]?.endsWith('/chart.mjs') // from the command line, and not by a page, which has this file too
+if (asked && process.argv.includes('passes')) {
   const runs = +process.argv.at(-1) || 100, to = (n) => (n / runs).toFixed(1)
   for (const [road, R] of ROADS.entries()) {
     const got = {}
     for (const seed of range(runs)) for (const [kind, n] of Object.entries(passes(chart(seed, road)))) for (const k in n) { got[kind] ??= { least: 0, mean: 0, most: 0 }; got[kind][k] += n[k] }
     console.log(`${R.name}. The least, the mean and the most a way passes, over ${runs} charts: ${Object.entries(got).map(([kind, n]) => `${kind} ${to(n.least)}, ${to(n.mean)}, ${to(n.most)}`).join('; ')}`)
   }
-} else if (process.argv[1] === fileURLToPath(import.meta.url)) {
+} else if (asked) {
   const mark = { fight: 'fight', hard: 'HARD', hail: 'hail', wreck: 'wreck', quiet: 'quiet', works: 'Works' }, wide = mark.fight.length + 1
   for (const road of range(ROADS.length)) {
     const c = chart(process.argv.at(-1), road), lines = [`${c.end.toUpperCase()}`]
