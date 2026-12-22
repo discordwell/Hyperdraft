@@ -5,6 +5,8 @@
 one before. Taken up again, a match is played from its moves; when that does not come to the very position that was
 written, the rules have changed, and it goes on from the position instead.
 
+The first stays for good. The second goes a day after the match is over.
+
 A match with a guest has a third small file named after the guest's code, which says which match it sits in. Only the
 server writes these files, and a name from outside becomes a path only when it is an id or a code and nothing else."""
 from __future__ import annotations
@@ -26,15 +28,14 @@ from src.table.match import Match, Stale, Standing, Step
 log = logging.getLogger(__name__)
 
 FOLDER = Path(os.environ.get("HYPERDRAFT_TABLE_DIR", "storage/table"))
-KEEP_S = 14 * 24 * 3600
-KEEP_MOST = 4000  # matches; beyond them those nobody has touched for longest go
-TIDY_S = 600
+STEPS_S = 24 * 3600
+SWEEP_S = 3600
 _ID = re.compile(r"[0-9a-f]{12,32}")
 _CODE = re.compile(r"[0-9A-Z]{4}-[0-9A-Z]{4}")
 _writing = threading.Lock()
 #: How many steps of each reader are in a match's file, for the matches this process has written.
 _told: "weakref.WeakKeyDictionary[Match, tuple[Path, dict[str, int]]]" = weakref.WeakKeyDictionary()
-_tidied = 0.0
+_swept = -SWEEP_S
 
 
 def _path(match_id: str, folder: Optional[Path] = None) -> Optional[Path]:
@@ -168,20 +169,19 @@ def _changed(was: Any, changes: Any) -> Any:
 
 
 # ── what goes ────────────────────────────────────────────────────────────────
-def tidy(now: Optional[float] = None, folder: Optional[Path] = None) -> int:
-    """Drop the matches nobody has touched for two weeks, and the oldest where there are too many."""
+def sweep(now: Optional[float] = None, folder: Optional[Path] = None) -> int:
+    """Drop the steps of matches that have been over for a day: they only say what was on the screen. The setup and the moves of
+    every match stay for good."""
     now, dropped = now or time.time(), 0
-    files = sorted(((path.stat().st_mtime, path) for path in (folder or FOLDER).glob("*.json")), reverse=True)
-    for n, (touched, path) in enumerate(files):
-        if now - touched > KEEP_S or n >= KEEP_MOST:
-            path.unlink(missing_ok=True)
-            path.with_suffix(".steps").unlink(missing_ok=True)
+    for steps in (folder or FOLDER).glob("*.steps"):
+        if now - steps.stat().st_mtime > STEPS_S and (record := _record(steps.stem, folder)) and record["over"]:
+            steps.unlink(missing_ok=True)
             dropped += 1
     return dropped
 
 
-def tidy_now_and_then() -> None:
-    global _tidied
-    if time.monotonic() - _tidied > TIDY_S:
-        _tidied = time.monotonic()
-        tidy()
+def sweep_now_and_then() -> None:
+    global _swept
+    if time.monotonic() - _swept > SWEEP_S:
+        _swept = time.monotonic()
+        sweep()

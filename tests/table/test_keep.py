@@ -5,6 +5,7 @@ import importlib
 import inspect
 import json
 import random
+import time
 
 import pytest
 
@@ -134,3 +135,15 @@ def test_a_step_that_was_only_half_written_is_not_missed(tmp_path):
     walk(again, rng, 2)
     store.save(again, tmp_path)
     assert seen(store.load(match.id, tmp_path)[0]) == seen(again)
+
+
+def test_what_somebody_played_is_never_deleted(tmp_path):
+    over, on = begin("cats", 8), begin("cats", 9)
+    over.id = "1" * 16
+    over.concede()
+    for match in (over, on):
+        store.save(match, tmp_path)
+    assert store.sweep(folder=tmp_path) == 0
+    assert store.sweep(time.time() + 365 * 24 * 3600, tmp_path) == 1
+    assert sorted(p.name for p in tmp_path.iterdir()) == [f"{on.id}.json", f"{on.id}.steps", f"{over.id}.json"]
+    assert store.load(over.id, tmp_path)[0].ended == over.ended
