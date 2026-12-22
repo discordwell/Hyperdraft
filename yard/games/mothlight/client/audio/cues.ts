@@ -17,7 +17,7 @@ import { enemyId, weightOf } from "../table.tsx";
 import { climb, struck } from "./light.ts";
 import { hz } from "./kit.ts";
 import type { SoundName } from "./table.ts";
-import { voiceOf } from "./voices.ts";
+import { GOING, voiceOf } from "./voices.ts";
 
 /** A sound asked for by a name the table has. */
 export type Ask = SoundAsk & { readonly sound: SoundName };
@@ -100,6 +100,12 @@ function hurt(e: Event<"hit">, at: At): Ask[] {
 function low(e: Event<"hp">, at: At): Ask[] {
   if (e.unit.unit !== "player" || e.delta >= 0 || e.after <= 0 || share(e.after, at) >= LOW) return [];
   return [{ sound: "hurt.low", after: 600, gain: share(e.after - e.delta, at) >= LOW ? 0 : -6 }];
+}
+
+/** Foe `def` heard: `rate` over its own, `gain` under a blow. */
+function call(def: string, gain: number, rate = 1): Ask[] {
+  const own = voiceOf(def);
+  return own === null ? [] : [{ sound: own.sound, rate: own.rate * rate, gain }];
 }
 
 /** The figure the wick asks grows a note for each fight in a row it was kept through. */
@@ -190,13 +196,16 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "mech":
       if (e.by !== "wick") return [];
       return e.ev === "carried" ? [{ sound: "lantern.carried", dip: 4 }] : e.ev === "catch" ? caught(e, within, at) : [];
-    case "arrived":
-      return [{ sound: voiceOf(e.def, weightOf(e.def)), gain: -2 }];
+    case "arrived": {
+      // A slow frame may bring several of a kind at once, and the shell plays one sound once in 40 ms: each is heard.
+      const kin = within[0] === undefined ? [] : flat(within[0]).filter((x) => x.e === "arrived" && x.def === e.def);
+      return call(e.def, -2).map((a) => ({ ...a, after: 45 * Math.max(0, kin.indexOf(e)) }));
+    }
     case "defeated": {
       const foe = foeOf(e.enemy, at);
       // A keeper that comes back as something else has not fallen yet: its great fall is for the fight's end.
       if (foe !== null && weightOf(foe) === "boss" && fightOf(at.obs) === null) return [{ sound: "keeper.falls", dip: 10, alone: 4000 }];
-      return [{ sound: "foe.falls" }, ...(foe === null ? [] : [{ sound: voiceOf(foe, weightOf(foe)), rate: 0.72, gain: -5 }])];
+      return [{ sound: "foe.falls" }, ...(foe === null ? [] : call(foe, -5, GOING))];
     }
     case "encounterStarted":
       return [{ sound: (fightOf(at.obs)?.enemies ?? []).some((x) => weightOf(x.enemy) !== "medium") ? "fight.hard" : "fight.begins", dip: 4 }];
@@ -235,7 +244,7 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
   if (cue.block.block !== "enemyAct") return [];
   const who = seen.find((b) => b.beat === "turn")?.who;
   const foe = (fightOf(at.before)?.enemies ?? []).find((e) => enemyId(e.uid) === who);
-  return foe === undefined || !speaks(foe.uid, at) ? [] : [{ sound: voiceOf(foe.enemy, weightOf(foe.enemy)), gain: -5 }];
+  return foe === undefined || !speaks(foe.uid, at) ? [] : call(foe.enemy, -5);
 }
 
 /** The stage's cue table with its sounds. */
