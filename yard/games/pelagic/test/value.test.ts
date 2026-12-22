@@ -1,0 +1,101 @@
+// What a position, a card and a keepsake are worth to the players that search and draft (mechanics/fall/value.ts), held to
+// what anyone who plays well would say of two positions side by side; and what a card does, learned by doing it once.
+
+import { describe, expect, it } from "vitest";
+import { game } from "../content/index.ts";
+import { NAMED_CARDS } from "../content/cards.ts";
+import { cardOf, idOf } from "../mechanics/fall/data.ts";
+import { deedsOf, keepsakeYield, priceOf } from "../mechanics/fall/middling.ts";
+import { fallCardWorth, fallValue } from "../mechanics/fall/value.ts";
+import { DECKS } from "../players/decks.ts";
+import { playFight } from "../players/record.ts";
+import { flagsOf, searcher } from "../players/search.ts";
+import { packWith } from "./helpers/fight.ts";
+import type { Given } from "./helpers/water.ts";
+import { Water } from "./helpers/water.ts";
+import type { CardId, RelicId } from "../../../packages/core/src/index.ts";
+
+const every = packWith();
+/** A middling position; each case changes one thing of it. */
+const BASE: Given = { floor: ["grouper", "rockfish"], hand: ["wreckfish"], sources: ["source-glow", "source-drift", "source-heat"], food: 2, health: 40, hunt: "a1-shark" };
+const worth = (given: Given, change: (w: Water) => void = () => {}): number => {
+  const w = new Water({ ...BASE, ...given }, every);
+  change(w);
+  return fallValue(w.es, w.s, 1) - 0.6 * w.es.enc.enemies.reduce((n, e) => n + e.hp, 0) - 4 * w.es.enc.enemies.length;
+};
+
+describe("a position's worth", () => {
+  const better: readonly (readonly [string, Given, Given])[] = [
+    ["a body that has grown is worth more than one that has not", { floor: ["grouper^3", "rockfish"] }, {}],
+    ["one more body is worth something", { floor: ["grouper", "rockfish", "grouper"] }, {}],
+    ["a hunter nearer its end is worth more", { health: 25 }, {}],
+    ["Sting on the hunter is worth something", { stung: 4 }, {}],
+    ["a kin beside the hunter costs her", {}, { kin: ["kin-squid-1"] }],
+    ["a laid source is worth more than none", { sources: ["source-glow", "source-drift", "source-heat", "source-glow"] }, { sources: ["source-glow", "source-drift"] }],
+    ["a card in the hand is worth something", { hand: ["rockfish"] }, { hand: [] }],
+    ["food is worth more to one who eats well than none", { floor: ["sea-cucumber", "rockfish"], food: 6 }, { floor: ["sea-cucumber", "rockfish"], food: 0 }],
+  ];
+  it.each(better)("%s", (_, more, less) => {
+    expect(worth(more)).toBeGreaterThan(worth(less));
+  });
+
+  it("a card her sources cannot pay for soon is worth less in her hand than one they can", () => {
+    expect(worth({ hand: ["wreckfish"], sources: ["source-glow", "source-drift", "source-heat", "source-glow"] }) - worth({ hand: [], sources: ["source-glow", "source-drift", "source-heat", "source-glow"] })).toBeGreaterThan(
+      worth({ hand: ["wreckfish"], sources: ["source-glow"] }) - worth({ hand: [], sources: ["source-glow"] }),
+    );
+  });
+
+  it("a trick held in an arm that pays each turn is worth something", () => {
+    const held = (w: Water): void => void w.s.kept.push({ card: 1, key: idOf("false-bottom"), tier: 0, num: 0 });
+    expect(worth({ hand: ["little-fry", "krill"] }, held)).toBeGreaterThan(worth({ hand: ["little-fry", "krill"] }));
+  });
+
+  it("reads and never changes the fight", () => {
+    const w = new Water(BASE, every);
+    const before = JSON.stringify(w.state);
+    const v = fallValue(w.es, w.s, 1);
+    expect(fallValue(w.es, w.s, 1)).toBe(v);
+    expect(JSON.stringify(w.state)).toBe(before);
+  });
+});
+
+describe("what a card does, learned by doing it", () => {
+  it("every card there is, plain and practised, can be learned, and prices to a number", () => {
+    for (const key of Object.keys(NAMED_CARDS))
+      for (const tier of [0, 1]) {
+        const d = deedsOf(every, idOf(key), tier, "beside");
+        for (const y of [d.played, d.strikes, d.guards, d.sinks]) expect(Number.isFinite(priceOf(y)), `${key}${tier === 1 ? "+" : ""}`).toBe(true);
+        expect(Number.isFinite(fallCardWorth(every, idOf(key) as CardId, tier === 1)), key).toBe(true);
+      }
+  });
+
+  it("reads a card's own words: a burn, a draw, a body that comes with it, one that answers a blow", () => {
+    expect(deedsOf(every, "boil_up", 0, "alone").played.hunter).toBeGreaterThanOrEqual(6);
+    expect(deedsOf(every, "little_fry", 0, "alone").played).toMatchObject({ cards: 1, bodies: 1 });
+    expect(deedsOf(every, "rockfish", 0, "alone").guards.hunter).toBe(1);
+    expect(deedsOf(every, "grenadier", 0, "beside").strikes.power).toBeGreaterThan(0);
+  });
+
+  it("a hit goes to a kin where there is one, and to the hunter where there is none; it is no growth of hers", () => {
+    expect(deedsOf(every, "nip", 0, "beside").played).toMatchObject({ kills: 1, bodies: 0, power: 0 });
+    expect(deedsOf(every, "nip", 0, "alone").played).toMatchObject({ hunter: 2, kills: 0, bodies: 0, power: 0 });
+  });
+
+  it("a practised card is worth no less than the plain one, over all the pack", () => {
+    const offered = Object.keys(game.content.cards).filter((k) => cardOf(game, k) !== null && cardOf(game, k)!.kind !== "source");
+    const worse = offered.filter((k) => fallCardWorth(game, k as CardId, true) < fallCardWorth(game, k as CardId, false) - 2);
+    expect(worse).toEqual([]);
+  });
+
+  it("every keepsake prices to a number", () => {
+    for (const r of Object.keys(every.content.relics)) expect(Number.isFinite(priceOf(keepsakeYield(every, r as RelicId, "beside"))), r).toBe(true);
+  });
+});
+
+describe("the searching bot", () => {
+  it("plays a first fight with the starter to its end and wins it", { timeout: 120_000 }, () => {
+    const r = playFight(game, searcher(game, flagsOf(["--beam", "4", "--nodes", "30"])), { fight: "a1-first-fangs", deck: DECKS["starter"]!, seed: 11 });
+    expect(r.won).toBe(true);
+    expect(r.hpEnd).toBeGreaterThan(60);
+  });
+});
