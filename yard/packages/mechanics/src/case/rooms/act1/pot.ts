@@ -31,7 +31,7 @@ export const potRule: RoomRule<Table | null> = {
   id: "the_pot",
   hooks: { turnStart: antes },
   turnAhead: antes,
-  counts: (_es, s, of) => (s === null ? 0 : of === TENS_IN_THE_POT ? Math.floor(s.pot / 10) : s.pot),
+  counter: (_es, s, of) => (s === null ? 0 : of === TENS_IN_THE_POT ? Math.floor(s.pot / 10) : s.pot),
   hears: { pot: { apply: (es, s, n) => {
     if (s === null) return;
     const pot = grown(es, s.pot, n);

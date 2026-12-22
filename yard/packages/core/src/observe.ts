@@ -31,7 +31,7 @@ import { hasFlag } from "./run/flags.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, Json } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -464,9 +464,12 @@ export type EncounterView = {
   /**
    * Rule 13: the energy each of your turns starts with, as the rules stand for you now: the economy's 3 plus the
    * energyPerTurn statics in force (Gin Mill's 1), never below 0. Under energyCarry (V34e) a turn gains this on top of
-   * what rule 17 kept (`energyCarry`). The screen's "3/3" is `energy` over this.
+   * what rule 17 kept (`energyCarry`), as it does where a fight has one store of it (mechanic.ts `keepsEnergy`), and
+   * there only the statics count: 0. The screen's "3/3" is `energy` over this.
    */
   readonly energyPerTurn: number;
+  /** One store of energy for the whole fight: `energyPerTurn` is what a turn adds to it, not what it starts with. */
+  readonly oneStore?: true;
   /** Rule 80: the drinks in you now. */
   readonly drunk: number;
   /** Rules 81, 165-172: what your Drunk does: its chances, the debuff, the refusal at the cap, and the next turn's. */
@@ -572,7 +575,7 @@ export type EncounterView = {
   readonly floorOff: boolean;
   /** Rule 160: the cards played this turn against the limit ("Plays this turn: 20 of 30"), shown only from economy.playsPerTurn.shownFrom plays on; null before. */
   readonly plays: { readonly played: number; readonly limit: number; readonly text: string } | null;
-  /** V34e: the energy rule 17 would keep if you ended your turn now, or null without energyCarry. */
+  /** V34e: the energy you would keep if you ended your turn now, or null where a turn's end takes it all. */
   readonly energyCarry: number | null;
   /**
    * Rule 154: what the coming enemy turn will do to you if you end your turn
@@ -1478,7 +1481,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     turn: enc.turn,
     energy: enc.player.energy,
     // As engine/turn.ts startPlayerTurn sets it (protocol/test/truth/turn-energy.test.ts holds the two together).
-    energyPerTurn: Math.max(0, game.content.economy.energy + staticTotal(es, "energyPerTurn")),
+    energyPerTurn: Math.max(0, (mechKeepsEnergy(es) ? 0 : game.content.economy.energy) + staticTotal(es, "energyPerTurn")),
+    ...(mechKeepsEnergy(es) ? { oneStore: true as const } : {}),
     drunk: enc.player.drunk,
     drinking: drinkingView(es, fc, hidden),
     spendLimit: spendLimit(es),
@@ -1556,7 +1560,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     bothSpends: enc.turnState.bothPlayed.map(cview),
     floorOff: enc.turnState.placed,
     plays: playsView(game, enc.turnState.played),
-    energyCarry: hasStatic(es, "energyCarry") ? Math.min(enc.player.energy, energyCarryCap(es)) : null,
+    energyCarry: mechKeepsEnergy(es) ? enc.player.energy : hasStatic(es, "energyCarry") ? Math.min(enc.player.energy, energyCarryCap(es)) : null,
     // Each hit meets your Block as it stands then.
     incoming: {
       total: fc.hits,

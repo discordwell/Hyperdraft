@@ -127,11 +127,14 @@ const from = (least: number, most: number): Growth => ({ days: [2, 9], healthBps
 export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { readonly grows?: Growth }>> = {
   // All in one turn, with a watchman on his rounds. Out of ten cards.
   the_old_mans_last_box: { asks: 1.17 }, ten_cards: { asks: 1.08 },
+  // A line that lasts one turn. The number is in the line that is read before the first card.
+  the_night_exchange: { asks: 1 }, the_judges_private_bottle: { asks: 1 },
   // Full rooms: a turn more in them costs a third of your health.
   rosa_hears_things: { asks: 1 }, the_breakwater_light: { asks: 1, grows: from(10000, 15000) }, knock_three_times: { asks: 1.1 }, nobody_move: { asks: 1.15 },
   down_number_nine: { asks: 1, grows: from(8000, 12000) }, on_the_book: { asks: 1.1, grows: from(10000, 16000) }, the_wire_chief: { asks: 1.15 },
   the_leagues_free_clinic: { asks: 1 }, forty_men_at_the_pay_window: { asks: 1 }, the_undertaker: { asks: 1.1 },
   // A strong deck is through these before anybody has swung twice.
+  coffee_on_the_picket_line_act2: { grows: from(15000, 23000) },
   the_powder_shed: { asks: 1.25 }, one_of_each: { asks: 1.4 }, the_funhouse: { asks: 1.5, grows: from(13000, 18000) }, around_the_block: { asks: 1.4 },
   // Five witnesses are turns enough.
   pruitt_against_the_ashworth_trust: { asks: 1.15 },

@@ -39,18 +39,18 @@ export type CaseRules = { readonly says?: Says; readonly gold?: GoldForSymbols; 
  */
 export type RoomRule<S extends Json = Json> = {
   readonly id: string;
-  readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "cardPlayed" | "turnEnd" | "blockComing">>;
+  readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "cardPlayed" | "cardDone" | "statusApplied" | "turnEnd" | "blockComing">>;
   /** The turn's symbols and wilds before they are put on the case and its optional step: what goes on to them is what is returned. */
   readonly tries?: (es: EncSim, s: S, pool: Pool) => Pool;
   /** The turn's cards are spent, for these symbols as they counted, and nobody has acted yet. */
   readonly pitched?: (es: EncSim, s: S, symbols: readonly CardSymbol[]) => void;
   /** A step of the case has filled, the optional one too, and what it does as it fills is done; the case may have more to come. */
   readonly stepFilled?: (es: EncSim, s: S, step: StepKey) => void;
-  /** A number the rule keeps, for whatever amount reads `{ count: "mech", id: "case", of }`: a swing, what the case pays. `of` is its words too ("and 1 more for each 10 in the pot"). Changes nothing. */
-  readonly counts?: (es: EncSim, s: S, of: string, ctx: EffectCtx) => number;
   /** What a move of theirs or a step tells the rule, by the `ev` of its `{ op: "mech", id: "case", ev, n }`: what comes of it, and its words, a clause. */
   readonly hears?: Readonly<Record<string, { readonly apply: (es: EncSim, s: S, n: number, by: EnemyUid | null) => void; readonly text: (n: number) => string }>>;
-} & Partial<Pick<Mechanic<S>, "turnAhead" | "canPlay" | "draw" | "spendLimit" | "keepsBlock" | "foesKeepBlock" | "keepsHand" | "symbolsOf" | "foes" | "value" | "observe" | "narrate">>;
+  /** Every step has filled, and the case is not over yet: somebody has a last word. The rule closes it with `closeNow` (../steps.ts). */
+  readonly holds?: (es: EncSim, s: S) => boolean;
+} & Partial<Pick<Mechanic<S>, "turnAhead" | "canPlay" | "draw" | "spendLimit" | "keepsEnergy" | "keepsBlock" | "foesKeepBlock" | "keepsHand" | "symbolsOf" | "foes" | "counter" | "value" | "observe" | "narrate">>;
 
 /** What a rule remembers through its fight, as the `s` its hooks are given. */
 export function keep(es: EncSim, s: Json): void {

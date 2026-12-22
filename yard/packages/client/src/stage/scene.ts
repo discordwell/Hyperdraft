@@ -34,7 +34,7 @@ export type StageActor = {
   readonly slotWidth: number;
   /** He lies beaten and will get up (core engine/down.ts). */
   readonly down?: true;
-  /** Out of the light, in a case where only the one in it can be hit (its `in_the_dark` trait): drawn dark. */
+  /** Out of the light, by one of the traits that say so (`DARK`): drawn dark. */
   readonly dark?: true;
   /** He is painted sitting, and only waits this turn: he sits. Absent while the screen shows nothing of what he does next: he stays as he is. */
   readonly sits?: boolean;
@@ -179,6 +179,8 @@ export function standingOf(enc: EncounterView): Standing {
 
 /** Where a told wave with no way stands while its tell shows: at the picture's right edge, which it comes in by (core's `waveMark` null). */
 const EDGE: Mark = 0.95;
+/** The traits that put a man out of the light: the lamp is not on him, or the picture is running and he can't see you. */
+const DARK: ReadonlySet<string> = new Set(["in_the_dark", "cant_see_you"]);
 
 /**
  * The bystanders and the waiting figures as the stage stands them: a step upstage of the fight line, at their spots,
@@ -397,7 +399,7 @@ export function sceneOf(i: SceneInput): StageScene {
       const def = i.kindOf(e.uid);
       const role = def === null ? "minion" : (content.enemies[def as EnemyId]?.role ?? "minion");
       const id = i.drawnAs(e.uid) ?? def ?? "goon";
-      return { uid: e.uid, id, role, feet: e.feet ?? { x: 0, y: 0 }, height: e.height ?? layout.augie.height, slotWidth: e.slot?.w ?? 100, ...(e.down ? { down: true as const } : {}), ...(i.enc.enemies.some((x) => x.uid === e.uid && x.traits?.some((t) => t.id === "in_the_dark")) ? { dark: true as const } : {}), ...(e.down ? {} : sits(e.uid, id)) };
+      return { uid: e.uid, id, role, feet: e.feet ?? { x: 0, y: 0 }, height: e.height ?? layout.augie.height, slotWidth: e.slot?.w ?? 100, ...(e.down ? { down: true as const } : {}), ...(i.enc.enemies.some((x) => x.uid === e.uid && x.traits?.some((t) => DARK.has(t.id))) ? { dark: true as const } : {}), ...(e.down ? {} : sits(e.uid, id)) };
     }),
     people: wadeIn(standers.people, look, layout.picture),
     waiting: standers.waiting,

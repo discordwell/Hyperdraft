@@ -33,7 +33,7 @@ export const swayRule: RoomRule<Pole | null> = {
     turnStart: (es, s) => { if (s === null) keep(es, { sway: 0 }); },
     cardPlayed: (es, s, card) => { if (defOf(es.game, es.run, card).type === "attack") shake(es, s, 1); },
   },
-  counts: (_es, s) => s?.sway ?? 0,
+  counter: (_es, s) => s?.sway ?? 0,
   hears: { sway: { apply: (es, s, n) => shake(es, s, n), text: (n) => `shake the pole, ${n} Sway` } },
   observe: (es, s) => ({ sway: s?.sway ?? 0, left: { n: dataOf(es).falls - (s?.sway ?? 0), of: dataOf(es).falls } }),
   narrate: (now) => {
