@@ -7,6 +7,7 @@ const card = (id, tone, more = {}) => { const { name, text, goes } = given.cards
 const foe = (id, more = {}) => { const { name, text, piece } = given.foes[id]; return { name, text, piece, ...more } }
 const { turn } = given
 
+const LEE = 'Hides behind a Freighter on its side, and does not shoot from there.'
 export const PEOPLE = given.said
 export const WHERE = given.where.paragraphs.map(({ title, text }) => ({ title, text: text.replace('timer is 0', 'timer says now') }))
 export const LESSONS = given.lessons
@@ -26,7 +27,7 @@ export const WORDS = {
   parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, text: given.parts[was].text }])),
   kinds: {
     her: { name: 'She', text: 'Five guns a side. None at her ends.' },
-    toll: foe('tollBoat', { piece: 'layer' }) /* five fighters cannot be seen at this height */, fireboat: foe('fireBoat'), pilot: foe('chaser'), torpedoer: foe('torpedoBoat'),
+    toll: foe('tollBoat', { piece: 'layer', text: `${given.foes.tollBoat.text} ${LEE}` }) /* five fighters cannot be seen at this height */, fireboat: foe('fireBoat'), pilot: foe('chaser'), torpedoer: foe('torpedoBoat', { text: `${given.foes.torpedoBoat.text} ${LEE}` }),
     breaker: foe('freighter', { text: given.foes.freighter.text.replace('2 spaces a turn', '1 space a turn') }),
     torpedo: { name: given.things['their torpedo'].name, text: given.things['their torpedo'].text.replace('Runs 2 spaces a turn and hits', 'Reaches her at the end of next turn and hits'), piece: 'torpedo' },
     barge: { name: given.cards.tug.name, text: given.cards.tug.text, piece: 'tugs' },

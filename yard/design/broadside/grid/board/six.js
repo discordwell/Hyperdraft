@@ -22,9 +22,9 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
       const here = me.sides[i].cells.map((c) => sc.g.spin(sub(c, me.at), -me.face)), ready = s.on.filter((c) => !c.fresh && !c.mute).length, full = ready >= here.length, can = open?.has(s.side), aim = over === s.side
       // A side that is told to fire has room again: what is laid there now lies over what will be gone.
       for (let k = 0; k < Math.max(here.length, s.on.length); k++) {
-        const c = here[k % here.length], more = k >= here.length, q = s.on[k], gone = q && k >= s.on.length - (lost[s.side] ?? 0), tone = q ? cards[q.id]?.tone ?? GOLD : null, at = sc.poly(c, 0.84), ring = (w, color, a, of = at) => { for (let j = 0; j < of.length; j++) p.line([of[j], of[(j + 1) % of.length]], w, color, a, { y: y + 0.4 }) }
+        const c = here[k % here.length], more = k >= here.length, q = s.on[k], gone = q && k >= s.on.length - (lost[s.side] ?? 0), tone = q ? cards[q.id]?.tone ?? GOLD : null, at = sc.poly(c, 0.84), ring = (w, color, a, of = at, dash = 0) => { for (let j = 0; j < of.length; j++) p.line([of[j], of[(j + 1) % of.length]], w, color, a, { y: y + 0.4, dash }) }
         if (!q) { if (can) p.poly(at, '#0b111c', 0.42, y); ring(1.5, WHITE, can ? 0.9 : 0.3) }
-        else if (q.fresh) { if (!more) p.poly(at, '#0b111c', 0.55, y); p.poly(sc.poly(c, 0.5), tone, 0.95, y + 0.2); ring(2.2, YOU, 0.9, more ? sc.poly(c, 0.5) : at) }
+        else if (q.fresh) { if (!more) p.poly(at, '#0b111c', 0.55, y); p.poly(sc.poly(c, 0.5), tone, 0.95, y + 0.2); ring(2.4, '#9fb2d2', 1, more ? sc.poly(c, 0.5) : at, 7) }
         else { const lit = s.fires ? WHITE : full ? GOLD : YOU; p.poly(at, lit, s.fires ? 0.5 : 0.2, y); ring(3, lit, 1); p.poly(sc.poly(c, 0.52), tone, 0.9, y + 0.2) }
         if (gone) { const of = more ? sc.poly(c, 0.5) : at; p.poly(of, '#5a0713', 0.62, y + 0.5); for (const [a, b] of [[0, 3], [2, 5]]) p.line([of[a], of[b]], 4, HARM, 1, { y: y + 0.8 }) }
         if (!more && (can || aim || warm(hot, s.side))) ring(aim ? 5 : warm(hot, s.side) ? 4 : 2.2, aim || warm(hot, s.side) ? WHITE : YOU, 1)
@@ -35,7 +35,8 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
       // They fire first, so what a side brings is what is left on it then.
       const on = loads[i].on, all = on.slice(0, Math.max(0, on.length - (lost[s.side] ?? 0))).filter((c) => !c.fresh && !c.mute), left = all.length, full = left === s.cells.length
       if (left > 0) tag(mid(s.cells.slice(0, Math.min(3, on.indexOf(all.at(-1)) + 1))), sc.UP, `${all.reduce((n, c) => n + (c.n ?? 1), 0) * (full ? 2 : 1)}${full ? '<i>full, double</i>' : ''}`, `brings${loads[i].fires ? ' fires' : ''}`)
-      on.forEach((c, k) => { const w = cards[c.id], at = s.cells[k % s.cells.length]; if (c.fresh) tag(sc.flat(at), sc.UP, `<i>new</i>${w?.short ? esc(w.short) : ''}`, 'fresh'); else if (w?.short) tag(sc.flat(at), sc.UP, `${esc(w.short)}${c.left ? ` ${c.left}` : ''}`, `fresh name${c.fresh ? '' : ' low'}`) })
+      // Gold counts now, dark and dashed counts from next turn, as in Full Side. What a named card will count is only known then.
+      on.forEach((c, k) => { const w = cards[c.id], at = s.cells[k % s.cells.length]; if (c.fresh) tag(sc.flat(at), sc.UP, w?.short ? `<i>${esc(w.short)}</i>${c.left ?? ''}` : c.n ?? 1, `waits${w?.short ? ' name' : ''}${k % 2 ? ' odd' : ''}`); else if (w?.short) tag(sc.flat(at), sc.UP, `${esc(w.short)}${c.left ? ` ${c.left}` : ''}`, `fresh name${c.fresh ? '' : ' low'}`) })
     })
   }
   const mid = (cells) => { let x = 0, z = 0; for (const c of cells) { const [a, b] = sc.flat(c); x += a; z += b } return [x / cells.length, z / cells.length] }
