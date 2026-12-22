@@ -81,7 +81,7 @@ for (const id of wanted) {
   }
   const recipe = RECIPES[id] ?? {};
   // A roguelike's box is up to 800 wide on the shelf, a card game's 340: each is saved at a size that is sharp there.
-  const [viewport, wide] = game.kind === 'roguelike' ? [{ width: 1200, height: 750 }, 1280] : [{ width: 1180, height: 738 }, 720];
+  const [viewport, wide] = game.kind === 'roguelike' ? [{ width: 1200, height: 750 }, 1280] : [{ width: 1120, height: 700 }, 720];
   const context = await browser.newContext({ viewport: recipe.window ?? viewport, deviceScaleFactor: 1.5 });
   await context.route(/runlog/, (route) => route.abort());
   const page = await context.newPage();

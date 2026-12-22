@@ -14,6 +14,7 @@
 
 .shelf-mast {
   display: flex;
+  justify-content: space-between;
   padding: 18px 0 0;
   font: 500 12px/1 var(--font-mono);
   letter-spacing: .14em;
@@ -68,6 +69,8 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 18px;
 }
+
+.shelf-small[data-many] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 
 .shelf-box {
   display: grid;
@@ -182,19 +185,20 @@
 .shelf button:focus-visible { outline: 3px solid var(--plasma); outline-offset: 2px; }
 
 @media (max-width: 1180px) {
-  .shelf-small { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .shelf-small, .shelf-small[data-many] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 900px) {
   .shelf-big .shelf-box,
   .shelf-big .shelf-half { grid-column: span 3; }
-  .shelf-small { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shelf-small, .shelf-small[data-many] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 700px) {
   .shelf-mast { padding-top: 14px; }
   .shelf-head { padding: 8px 0 12px; }
   .shelf-big { gap: 16px; }
+  .shelf-big[aria-busy="true"] { min-height: 310vh; }
   .shelf-big .shelf-box,
   .shelf-big .shelf-half { grid-column: 1 / -1; }
   .shelf-big .shelf-picture { aspect-ratio: 16 / 9; }
@@ -231,7 +235,8 @@
 
 .shelf-old .shelf-picture { grid-column: auto; border: 1px solid var(--ink); }
 .shelf-old h1 { margin: 0; font-size: 56px; line-height: 1; }
-.shelf-old p { font-size: 17px; line-height: 1.45; color: var(--ink-2); }
+.shelf-old p { margin: 10px 0 0; font-size: 17px; line-height: 1.45; color: var(--ink-2); }
+.shelf-old .shelf-faces img { object-position: 50% 15%; }
 .shelf-old label { display: block; margin-top: 14px; font-size: 14px; color: var(--ink-2); }
 .shelf-old select { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 0 10px; font: 500 16px var(--font-sans); color: var(--ink); background: var(--paper); border: 1px solid var(--ink); }
 .shelf-levels { display: flex; margin: 18px 0; }
