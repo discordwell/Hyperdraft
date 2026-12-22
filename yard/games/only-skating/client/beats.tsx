@@ -73,8 +73,8 @@ export const HOLD = {
   chews: 620,
   /** A Bailiff comes in for a debt, said over the stage as he walks in. */
   bailiff: 900,
-  /** The Bailiff she has just paid off comes over to her side, said over the stage. */
-  turned: 1500,
+  /** The Bailiff she has just paid off crosses the whole stage to her side, what he hits for stamped on him, said over it. */
+  turned: 2200,
   /** One on her side hits. */
   helps: 260,
   /**
@@ -129,7 +129,7 @@ const foeWeight = (enemy: string): Weight => sceneWeight(enemy);
  * stands, a thrown bottle a throw, a long reach or the earth brought down a sweep from its place; the rest walk up
  * and strike (a bite bites).
  */
-const SWING: Readonly<Record<HowDone, Swing>> = { fist: "blow", knife: "blow", club: "blow", hook: "blow", bite: "bite", bottle: "throw", gun: "shot", flame: "shot", water: "throw", earth: "sweep", reach: "sweep" };
+const SWING: Readonly<Record<HowDone, Swing>> = { fist: "blow", knife: "blow", club: "blow", hook: "blow", hatchet: "blow", bite: "bite", bottle: "throw", gun: "shot", flame: "shot", water: "throw", earth: "sweep", reach: "sweep" };
 
 /** Where the chassis's zones are drawn (shape.tsx `ZONE`). `resolving` is drawn nowhere. */
 const ZONE_OF: Readonly<Partial<Record<Zone, string>>> = { hand: ZONE.hand, unseen: ZONE.draw, window: ZONE.draw, discard: ZONE.discard, exhausted: ZONE.exhausted, deck: ZONE.deck, habits: ZONE.inPlay };
@@ -601,7 +601,8 @@ function debtBeats(e: Mech, at: At): readonly Beat[] {
     case DEBT_EV.bailiff:
       return [hold(HOLD.bailiff, at.level)];
     case DEBT_EV.turned:
-      return [{ beat: "pose", who: FIG.yours(e.n), pose: LAND_POSE, as: "move" }, hold(HOLD.turned, at.level)];
+      // In from where he fell, past all of them, to stand behind her.
+      return [{ beat: "arrive", who: FIG.yours(e.n), from: "right" }, hold(HOLD.turned, at.level)];
     case DEBT_EV.helps:
       return e.about?.foe === undefined ? [] : [{ beat: "attack", who: FIG.yours(e.n), at: [FIG.foe(e.about.foe)], hits: 1, swing: "blow", weight: "medium" }, hold(HOLD.helps, at.level)];
     case DEBT_EV.letGo:

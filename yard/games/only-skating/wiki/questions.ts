@@ -461,7 +461,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "parts-ask",
       q: "What do the parts ask of my deck?",
-      a: "Each works with some cards and not others. Under a part you're offered is your deck, drawn small, with the cards it works with lit and counted. One of the three always suits what you have.",
+      a: "Some are for one kind of card. Under one of those is your deck, drawn small, with the cards it works with lit and counted. The rest ask nothing of any one card. Of three you're offered, one always suits what you have.",
       also: [
         "What do parts want from my deck?", "Which part should I take?", "Which part should I pick?", "Which part should I choose?", "Which part is best?", "Which parts are good?", "How do I choose a part?", "How do I pick a part?", "How do I know which part to take?", "How do I know if a part is good?", "What are the little cards under a part?", "What do the lit cards mean?",
         "What are the lit cards under a part?", "Which board part should I take?", "What part should I take?",

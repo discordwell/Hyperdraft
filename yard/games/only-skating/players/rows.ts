@@ -11,6 +11,9 @@
 //   kind: she takes every card of her own until she has `KIND_FIRST`, and in a deck of one kind of trick she passes a card
 //   of another. A plan (the long ride, the slam, the purse) bars none: it is made of tricks of every kind.
 //
+// What one part does to a run is any of these rows with the part named after it, over the same seeds: `careful+wood_chipper`
+// finds it in the first parts she is offered, in place of one of them, and takes it; `careful-wood_chipper` never has it.
+//
 //   node games/only-skating/players/rows.ts --rows blind,habits,careful --runs 60 [--from 0] [--workers 4] --out rows.jsonl
 //   node games/only-skating/players/rows.ts --read rows.jsonl [more.jsonl]
 //
@@ -20,14 +23,15 @@
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import type { GameState, LegalAction, Observation } from "../../../packages/core/src/index.ts";
-import { compareRiskWrites, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import type { GameState, LegalAction, Observation, RelicId } from "../../../packages/core/src/index.ts";
+import { actionKey, compareRiskWrites, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import type { Bot, BotSpec, Decision, PublicModel } from "../../../packages/sim/src/index.ts";
 import { makeBot, parseFlags, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { game } from "../content/index.ts";
-import { FIGHTS, STARTER } from "../content/keys.ts";
-import { debtRunOf } from "../mechanics/state.ts";
+import { FIGHTS, PART_KEYS, STARTER, part } from "../content/keys.ts";
+import type { PartKey } from "../content/keys.ts";
+import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { playerFlags } from "./forks.ts";
 
@@ -56,7 +60,18 @@ export type Run = {
   /** The dark gods' offers she met, and each gift she took: the act she took it in, and the act its debt was paid in. */
   readonly offers?: number;
   readonly gifts?: readonly (readonly [id: string, took: number, paid: number | null])[];
+  /** How many times over each fight's last landing could have won all of it, and the coin in her purse after it; the cards she fed the Wood Chipper. */
+  readonly overs?: readonly (readonly [fight: string, over: number, coin: number])[];
+  readonly fed?: readonly string[];
 };
+
+/** A row's player, and the part it is given (`gives`) or never has. */
+type Arm = { readonly player: string; readonly part: RelicId | null; readonly gives: boolean };
+export function armOf(row: string): Arm {
+  const m = /^([a-z]+)(?:([+-])([a-z_]+))?$/.exec(row);
+  if (m === null || !(ROWS as readonly string[]).includes(m[1]!) || (m[3] !== undefined && !(PART_KEYS as readonly string[]).includes(m[3]))) throw new Error(`no row ${row}: ${ROWS.join(", ")}, or one of them with a part, as careful+wood_chipper or careful-wood_chipper`);
+  return { player: m[1]!, part: m[3] === undefined ? null : part(m[3] as PartKey), gives: m[2] === "+" };
+}
 
 const kindCards = new Map(DECK_KINDS.map((k) => [k.id, new Set<string>(k.cards)]));
 const anyKind = new Set<string>(DECK_KINDS.flatMap((k) => k.cards as readonly string[]));
@@ -95,9 +110,35 @@ function specOf(row: string): BotSpec {
   return parseFlags(["--game", "only-skating", ...playerFlags("reference"), ...QUICK, ...extra]).spec;
 }
 
+/** A player who is never offered one part. */
+class WithoutBot implements Bot {
+  readonly name: string;
+  private readonly inner: Bot;
+  private readonly part: RelicId;
+  constructor(inner: Bot, without: RelicId) {
+    this.inner = inner;
+    this.part = without;
+    this.name = `${inner.name}, no ${without}`;
+  }
+  reset(): void {
+    this.inner.reset();
+  }
+  decide(obs: Observation, model: PublicModel): Decision {
+    return this.inner.decide({ ...obs, legal: obs.legal.filter(({ action: a }) => (a.t !== "takeRelic" && a.t !== "buyRelic") || a.relic !== this.part) }, model);
+  }
+}
+
 export const playerOf = (row: string): Bot => {
-  const inner = makeBot(game, specOf(row));
-  return kindCards.has(row) ? new KindBot(inner, row) : inner;
+  const { player, part: named, gives } = armOf(row);
+  const inner = makeBot(game, specOf(player));
+  const bot = kindCards.has(player) ? new KindBot(inner, player) : inner;
+  return named === null || gives ? bot : new WithoutBot(bot, named);
+};
+
+/** The parts she is offered now, or null. */
+const partsOffered = (state: GameState): readonly RelicId[] | null => {
+  const head = state.screen.screen === "reward" ? state.screen.queue[0] : undefined;
+  return head?.choice === "prizeRelic" || head?.choice === "eliteRelic" || head?.choice === "bossRelic" ? head.options : null;
 };
 
 const keyOf = new Map(Object.keys(FIGHTS).map((k) => [k.replace(/-/g, "_"), k]));
@@ -105,9 +146,10 @@ const keyOf = new Map(Object.keys(FIGHTS).map((k) => [k.replace(/-/g, "_"), k]))
 /** A fight of more turns than this ends for nobody (Crawlers who call more as fast as three cards fell them, and no hit past her Block): the run is over there, not won. */
 const ENDLESS = 100;
 
-export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row)): Run {
+/** `from`: the run taken up where it stands there, not from its start; the row then has the fights after it alone. */
+export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row), from?: GameState): Run {
   const t0 = Date.now();
-  let state: GameState = newRun(game, { seed: seed(runSeed), difficulty: "hard" });
+  let state: GameState = from ?? newRun(game, { seed: seed(runSeed), difficulty: "hard" });
   bot.reset();
   const fights: [string, number, number, number, number][] = [];
   let open: [string, number, number, number, number] | null = null;
@@ -115,6 +157,10 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row)):
   const deckOf = (): string[] => Object.values(state.run.deck).filter((c) => c.lifetime === "run").map((c) => `${c.card}${c.tier > 0 ? "+" : ""}`);
   const began: [number, string[], string[]][] = [];
   const paid = new Map<number, number>();
+  const overs: [string, number, number][] = [];
+  const fed: string[] = [];
+  const arm = armOf(row);
+  let owes = arm.gives ? arm.part : null;
   for (let i = 0; i < 20_000; i++) {
     const s = state.screen;
     if (s.screen === "encounter" && open === null) open = [keyOf.get(s.enc.caseId as string) ?? (s.enc.caseId as string), state.run.hp, 0, 0, debtRunOf(state.run)?.owed.length ?? 0];
@@ -122,8 +168,16 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row)):
       won = (s as { readonly result?: string }).result === "won";
       break;
     }
-    const legal = legalAction(game, state, bot.decide(observe(game, state), publicModel(game, state)).key);
+    const parts = owes === null ? null : partsOffered(state);
+    if (owes !== null && parts !== null && parts.length > 0) {
+      state = structuredClone(state);
+      (partsOffered(state) as RelicId[]).splice(0, 1, owes);
+    }
+    const legal = legalAction(game, state, owes !== null && parts !== null && parts.length > 0 ? actionKey({ t: "takeRelic", relic: owes }) : bot.decide(observe(game, state), publicModel(game, state)).key);
     if (legal === null) throw new Error("the player chose what is not legal");
+    if (legal.action.t === "takeRelic" && legal.action.relic === owes) owes = null;
+    const eaten = /^mech:line:feed:(\d+)$/.exec(legal.key as string);
+    if (eaten !== null) fed.push(Object.entries(state.run.deck).find(([uid]) => uid === eaten[1])![1].card as string);
     if (legal.action.t === "endTurn" && open !== null && ++open[3] > ENDLESS) {
       fights.push(open);
       break;
@@ -138,13 +192,15 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row)):
     for (const id of debtRunOf(state.run)?.letGo ?? []) if (!paid.has(id)) paid.set(id, state.run.act);
     if (open !== null && state.screen.screen !== "encounter") {
       open[2] = Math.max(0, state.run.hp);
+      const over = lineRunOf(state.run)?.over;
+      if (over !== undefined && over !== null && state.run.hp > 0) overs.push([open[0], over, state.run.gold]);
       fights.push(open);
       open = null;
     }
   }
   const gods = debtRunOf(state.run);
   const gifts = (gods?.blessings ?? []).map((b): [string, number, number | null] => [b.id, b.act, paid.get(b.debt) ?? null]);
-  return { row, seed: runSeed, won, act: state.run.act, fights, deck: deckOf(), parts: [...state.run.relics], began, gold: state.run.gold, secs: (Date.now() - t0) / 1000, maxHp: state.run.maxHp, offers: (gods?.offers ?? []).filter((o) => o.shown > 0).length, gifts };
+  return { row, seed: runSeed, won, act: state.run.act, fights, deck: deckOf(), parts: [...state.run.relics], began, gold: state.run.gold, secs: (Date.now() - t0) / 1000, maxHp: state.run.maxHp, offers: (gods?.offers ?? []).filter((o) => o.shown > 0).length, gifts, overs, ...(fed.length === 0 ? {} : { fed }) };
 }
 
 // ---- the page ----------------------------------------------------------------------------------------------------------
@@ -227,7 +283,7 @@ if (!isMainThread && (workerData as { readonly rows?: true } | null)?.rows === t
     const out = arg("--out") ?? "rows.jsonl";
     const had = new Set(readRuns([out]).map((r) => `${r.row}:${r.seed}`));
     const rows = (arg("--rows") ?? "blind,habits,careful").split(",");
-    for (const r of rows) if (!(ROWS as readonly string[]).includes(r)) throw new Error(`no row ${r}: ${ROWS.join(", ")}`);
+    for (const r of rows) armOf(r);
     const jobs = seedsOf("dev", Number(arg("--runs") ?? 60), Number(arg("--from") ?? 0)).flatMap((runSeed) => rows.map((row) => ({ row, runSeed }))).filter((j) => !had.has(`${j.row}:${j.runSeed}`));
     const threads = Math.min(Number(arg("--workers") ?? 4), jobs.length);
     await Promise.all(

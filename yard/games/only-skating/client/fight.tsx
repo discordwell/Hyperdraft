@@ -338,8 +338,8 @@ const framerOf = (o: SkateObs, uid: number): string => (o.screen.view === "encou
 /**
  * What a card in hand is stamped with now, or null. A trick that would score nothing: of the last one's kind on a turn
  * that pays nothing for that (`LineView.stale`), or the one the undercity hushes. A trick of the kind a sign forbids: what
- * it costs her. The card that is eaten if she ends her turn with it. And what whoever came up with her does to it: put by
- * for the next fight, eaten for good if she plays it now, or free. And what came out of the Wood Chipper: free, once.
+ * it costs her. The card that is eaten if she ends her turn with it. And what whoever came up with her does to it: how
+ * often it goes off for having waited, that it will wait if she ends her turn now, eaten for good if she plays it now, or made out again by the Inspector. And what came out of the Wood Chipper: free, once.
  */
 export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, mech: FightMech | null, locals = false): Stamp | null {
   // Blood Tape: what it takes of her health, since her energy is short.
@@ -358,9 +358,10 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
   if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null };
   if (mech.line.chipper?.chips.includes(h.uid as number) === true) return { glyph: "chip", says: "Free" };
   const with_ = mech.line.company;
+  if (with_.waits?.uid === (h.uid as number)) return { glyph: "put_by", says: `\u00d7${with_.waits.turns + 1}` };
   if (with_.takes === (h.uid as number)) return { glyph: "put_by", says: null };
   if (with_.feeds) return { glyph: "worm", says: null };
-  return with_.free.includes(h.uid as number) && def?.type !== "junk" ? { glyph: "stamped", says: "Free" } : null;
+  return with_.stamped.includes(h.uid as number) && def?.type !== "junk" ? { glyph: "stamped", says: with_.fresh.includes(h.uid as number) ? "Free" : null } : null;
 }
 
 /** What the parts she holds, on this fight's ground, change of a card in her hand. */

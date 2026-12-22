@@ -12,6 +12,7 @@
 // Everything else here is a pure function of a fact file. The verdicts below are the graphics loop's own checks
 // (hooks/checks.ts) read from facts: `loops/facts.ts` holds each equal to the live page's on every frame it draws.
 
+import { coming } from "@yard/core";
 import type { WordKind } from "./hooks/words.ts";
 import { MAX_AT_REST, RUN_TARGETS, runTarget } from "./hooks/words.ts";
 
@@ -623,8 +624,8 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     { sel: "[data-energy]", read: (_, t) => [{ field: "energy", shown: first(t), engine: num(enc?.["energy"]) }] },
     { sel: "[data-heart-tag]", read: (_, t) => {
       // The loss is drawn "−12"; what is unknown makes it a floor ("−12+"), which the engine's afterBlock does not equal.
-      const inc = enc?.["incoming"] as { afterBlock: number; unknown: unknown[] } | undefined;
-      return [{ field: "heart tag", shown: first(t), engine: inc === undefined || pendingObs !== null || inc.unknown.length > 0 ? null : inc.afterBlock }];
+      const inc = enc?.["incoming"] as { total: number; afterBlock: number; early?: { total: number; afterBlock: number }; unknown: unknown[] } | undefined;
+      return [{ field: "heart tag", shown: first(t), engine: inc === undefined || pendingObs !== null || inc.unknown.length > 0 ? null : coming(inc).afterBlock }];
     } },
     { sel: "[data-enemy-uid] [data-enemy-hp]", read: (el, t) => [{ field: `enemy ${uidAt(el, "[data-enemy-uid]", "data-enemy-uid")} hp`, shown: first(t), engine: enemyOf(el)?.hp ?? null }] },
     { sel: "[data-enemy-uid] [data-enemy-block]", read: (el, t) => [{ field: `enemy ${uidAt(el, "[data-enemy-uid]", "data-enemy-uid")} block`, shown: first(t), engine: enemyOf(el)?.block ?? null }] },

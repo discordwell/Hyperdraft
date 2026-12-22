@@ -65,7 +65,7 @@ const designed: Record<string, readonly [string, string]> = {
   long_way_round: ["Whenever you scry, draw 1 card.", "Costs 0. Whenever you scry, draw 1 card."],
   dead_to_rights: ["Whenever you scry, gain 2 Grit.", "Costs 0. Whenever you scry, gain 2 Grit."],
   crime_scene: ["Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust.", "Costs 0. Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust."],
-  jimmy: ["Deal 3 damage twice, and again for each Paired card in your hand.", "Deal 3 damage twice, and twice more for each Paired card in your hand."],
+  jimmy: ["The cards you spent last turn come back to your hand, Paired.", "The cards you spent last turn come back to your hand, Paired, and cost nothing until you use them."],
   inside_job: ["The next card you play this turn has Both. Draw 1 card.", "Every card you play this turn has Both. Draw 1 card. Exhaust."],
   under_the_table: ["Your spend limit is 1 lower this turn. Gain 2 energy. Draw 2 cards. Exhaust.", "Gain 2 energy. Draw 2 cards. Exhaust."],
   rainy_day_fund: ["At the end of your turn, gain 3 Block for each energy you have.", "Costs 0. At the end of your turn, gain 3 Block for each energy you have."],
@@ -212,19 +212,6 @@ describe("Fixer", () => {
     const s = end(g, setHand(withCard("sleeve_card"), [2, 1, 3, 4, 5]));
     expect(hand(s)[0]).toBe(1);
     expect(where(s, 2)).toBe("discard");
-  });
-
-  // 2026-12-06, BRIEF 5.10: the Fixer's first Attack.
-  it.each([
-    [false, [], [3, 3]],
-    [false, [1, 3, 4], [3, 3, 3, 3]],
-    [true, [], [3, 3]],
-    [true, [1, 3, 4], [3, 3, 3, 3, 3, 3]],
-  ])("Jimmy (upgraded %s) with Paired %j hits %j: its own Pairing does not count", (up, paired, h) => {
-    const s = setHand(withCard("jimmy", up), [1, 2, 3, 4, 5], paired);
-    const r = act(g, s, { t: "play", card: cardUid(1), target: 1 as never });
-    expect(flatEvents(r.events).filter((e) => e.e === "hit").map((e) => e["amount"])).toEqual(h);
-    expect(p(r.state).energy).toBe(2);
   });
 
   it("Inside Job draws 1, and the next card played has Both, its symbols spent outside the limit", () => {

@@ -28,12 +28,12 @@ import { decayOf, spinTimes } from "./bar.ts";
 import { crowdAdds, deckTricks, ofTheCall } from "./crowd.ts";
 import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
 import { lineOf, lineRunOf } from "../state.ts";
-import { NO_COMPANY, companyWorth, lineStarts, noCompany, putWorth } from "./company.ts";
+import { NO_COMPANY, companyWorth, lineStarts, noCompany, waitsAdds, waitsWorth } from "./company.ts";
 import type { Prices } from "./effects.ts";
 import { ACTS, COUNTS, clausesOf, fxWorth } from "./effects.ts";
 import { lineDeckWorth } from "./deck.ts";
-import { heldOf } from "./fit.ts";
-import { getsUpWith, secondPart } from "./habits.ts";
+import { cardsFor, heldOf } from "./fit.ts";
+import { getsUpWith, ownFoes } from "./habits.ts";
 import { landingOf } from "./landing.ts";
 import type { UsualFight } from "./parts.ts";
 import { PART_ROWS, partKey } from "./parts.ts";
@@ -93,6 +93,15 @@ export function nextHand(es: EncSim, energy: number, more = 0): NextHand {
     for (const k of KINDS) bar[k] += share * s[k];
   }
   return { tricks, plain, bar };
+}
+
+/** That hand with the card Lost Property holds for her, which goes off as often as it has waited and once. */
+function withWaiting(es: EncSim, s: LineState, hand: NextHand): NextHand {
+  const w = waitsAdds(es, s);
+  if (w === null) return hand;
+  const bar = { ...hand.bar } as Bar;
+  for (const k of KINDS) bar[k] += w.bar[k];
+  return { tricks: hand.tricks + w.tricks, plain: hand.plain + w.plain, bar };
 }
 
 // ---- a landing next turn -------------------------------------------------------------------------------------------------
@@ -196,7 +205,7 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   const handFresh = nextHand(es, energy);
   // What a clause owes her next turn, for better or worse, and the wipe-out's energy.
   const owed = s.next.energy - wipe.energy;
-  const handOpen = owed !== 0 || s.next.draw !== 0 ? nextHand(es, energy + owed, s.next.draw) : handFresh;
+  const handOpen = withWaiting(es, s, owed !== 0 || s.next.draw !== 0 ? nextHand(es, energy + owed, s.next.draw) : handFresh);
   const open = landsNext(es, s, s.trickPoints, s.plainPoints, barAtStart(es, s), handOpen);
   const plain = landsNext(es, fresh, 0, 0, fresh.bar, handFresh);
   // A Grip's worth: the wipe-out it saves on the share of turns she rides, the energy at what a turn's landing is worth.
@@ -235,7 +244,7 @@ const FIGHTS_AHEAD = 7;
 function companyGives(es: EncSim, s: LineState): number {
   const w = usualFight(lineTuning(es.game));
   const before = lineRunOf(es.run)?.company ?? NO_COMPANY;
-  return FIGHTS_AHEAD * companyWorth(es, s, before, w) + putWorth(es, s, w);
+  return FIGHTS_AHEAD * companyWorth(es, s, before, w) + waitsWorth(es, s, w);
 }
 
 /** What the fight has cost the run beside her health, in health: coin her cards took, and the cards the Wood Chipper and the worms did, by what they were to her deck: a gain where the deck is better without it; less what whoever came up with her has done for the fights after it. */
@@ -250,22 +259,14 @@ function takenOut(es: EncSim, s: LineState): number {
 
 /** The most health taken off the case's own foes so far, over their health (promise 40): never falls; a mend or an arrival does not lower it. */
 export function lineProgress(es: EncSim, s: LineState): number {
-  const kase = caseDef(es.game.content, es.enc.caseId);
   let start = 0;
   let taken = 0;
-  es.enc.arrived.forEach((origin, i) => {
-    const m = /^s(\d+)$/.exec(origin);
-    const slot = m === null ? undefined : kase.enemies[Number(m[1])];
-    if (slot === undefined) return;
-    const on = es.enc.enemies.find((e) => (e.uid as number) === i + 1);
-    const max = on?.maxHp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy));
-    if (max <= 0) return;
+  for (const { uid, max, back, on } of ownFoes(es)) {
     // One that gets back up has that health to lose too, and has lost all of its first once it is up.
-    const back = secondPart(es.game, slot.enemy, max);
-    const up = on !== undefined && s.gotUp.includes(i + 1);
+    const up = on !== undefined && s.gotUp.includes(uid);
     start += max + back;
-    taken += on === undefined ? max + back : up ? max + Math.max(0, back - on.hp) : Math.min(max, Math.max(s.mostTaken[i] ?? 0, max - Math.max(0, on.hp)));
-  });
+    taken += on === undefined ? max + back : up ? max + Math.max(0, back - on.hp) : Math.min(max, Math.max(s.mostTaken[uid - 1] ?? 0, max - Math.max(0, on.hp)));
+  }
   return start <= 0 ? 0 : Math.min(1, taken / start);
 }
 
@@ -398,8 +399,8 @@ export function lineRelicWorth(game: Game, relic: RelicId, deck?: readonly DeckC
   const row = PART_ROWS[key];
   const held = deck === undefined ? null : heldOf(deck);
   const usual = PART_SCALE * row.worth(usualFight(t), t.parts, t, held);
-  if (held === null || row.works === undefined || held.size === 0) return usual;
-  const share = held.cards.filter((c) => row.works!(c, held)).length / held.size;
+  if (held === null || (row.works ?? row.suits) === undefined || held.size === 0) return usual;
+  const share = cardsFor(key, held) / held.size;
   return usual * Math.min(MOST_FIT, share / (row.wants ?? USUAL_FIT));
 }
 const USUAL_FIT = 0.3;

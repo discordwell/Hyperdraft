@@ -11,7 +11,8 @@
 
 import type { EnemyDef, Game, WikiData } from "@yard/core";
 import { mechFoeBody, modulesOf, pluralOf, relicText, relicWord, rulesOf, wordsOf } from "@yard/core";
-import { foeHealth, foeOrder, foeRules, healthBy } from "./behaviour.ts";
+import type { Called } from "./behaviour.ts";
+import { foeHealth, foeOrder, foeRules, healthBy, sameOnHard } from "./behaviour.ts";
 import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
 import { findHits, nameMatchers } from "./match.ts";
@@ -58,7 +59,9 @@ export function spoilerFoe(game: Game, def: EnemyDef, from: number = foldsFrom(g
  */
 function foeText(game: Game, d: EnemyDef, health: string, own: AskOwn): string {
   const move = (m: ReturnType<typeof foeMoves>[number]): string => `${m.name}: ${moveDoes(m.name, m.text)}.${m.hard === null ? "" : ` On Hard: ${moveDoes(m.name, m.hard)}.`}`;
-  const { first, moves, after } = placed(own.parts?.(d.id) ?? []);
+  const parts = own.parts?.(d.id) ?? [];
+  const { first, moves, after } = placed(parts);
+  const same = sameOnHard(game, d, parts);
   const lines = (parts: readonly OwnPart[]): string[] => parts.flatMap((p) => p.lines);
   const body = mechFoeBody(game, d.id);
   const { regular, hard, byDay } = foeHealth(game, d);
@@ -69,6 +72,7 @@ function foeText(game: Game, d: EnemyDef, health: string, own: AskOwn): string {
     ...(moves.length > 0 ? lines(moves) : [foeOrder(game, d, own.called), ...foeMoves(game, d).map(move)]),
     ...foeRules(game, d),
     ...lines(after),
+    ...(same === null ? [] : [same]),
   ].join("\n");
 }
 
@@ -95,8 +99,8 @@ export function askBuild(s: string): string {
 export type AskOwn = {
   /** Its own parts of a foe's page, by the foe's id (own.ts `enemyParts`: what its module's data says of it). */
   readonly parts?: (enemyId: string) => readonly OwnPart[];
-  /** Its words for the moves a fight itself sets (own.ts `OwnLines.called`). */
-  readonly called?: string;
+  /** When the moves come that only a fight itself sets (own.ts `OwnLines.called`). */
+  readonly called?: Called;
   /** The first act whose foes the file holds back (`foldsFrom`), and whether the last act's are in no part of it. */
   readonly foldsFrom?: number;
   readonly lastAct?: "left out";
