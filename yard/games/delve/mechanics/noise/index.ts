@@ -431,7 +431,7 @@ function drawsView(es: EncSim, n: NoiseFight): DrawsView | null {
 export const drawsWords = (d: DrawsView): string =>
   `${d.own ? "None of the fight's own foes" : "No foe"} has fallen or lost a quarter of its health in ${d.still} turns. ${d.turns <= 1 ? "Next turn" : `In ${d.turns} turns`} the dark draws in: every foe gains Rise ${d.rise}, then twice as much each turn, until one has.`;
 
-function arrivalView(game: Game, run: RunState, kind: string, level: number): ArrivalView {
+export function arrivalView(game: Game, run: RunState, kind: string, level: number): ArrivalView {
   const w = weightOf(game, run, kind, level);
   return { kind, name: enemyDef(game.content, enemyId(kind)).name, level, hp: w.hp, rise: w.rise };
 }

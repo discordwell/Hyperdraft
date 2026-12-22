@@ -5,7 +5,8 @@
 import type { Game, RunState } from "../../../../packages/core/src/index.ts";
 import type { NoiseRun } from "../types.ts";
 import { NOISE } from "../types.ts";
-import { arrivalCost, bossOf, caseNoise } from "./index.ts";
+import type { ArrivalView } from "./index.ts";
+import { arrivalCost, arrivalView, bossOf, caseNoise } from "./index.ts";
 import { noiseTuning } from "./tuning.ts";
 
 const countOf = (run: RunState): NoiseRun => {
@@ -13,13 +14,26 @@ const countOf = (run: RunState): NoiseRun => {
   return r !== null && r.act === run.act ? r : { act: run.act, count: 0 };
 };
 
-/** The act's count as a page shows it: the noise toward the next level, what a level takes, and the level the next fight opens at by it. */
-export type ActCount = { readonly heard: number; readonly of: number; readonly level: number };
+/** Who the act's noise sends: the kind its boss's fight says, or null where that fight says none. */
+function sends(game: Game, run: Pick<RunState, "act">): string | null {
+  const boss = bossOf(game, run);
+  const own = boss === undefined ? null : caseNoise(boss);
+  return own === null || "fault" in own ? null : own.sends;
+}
 
-export function actCount(game: Game, run: RunState): ActCount {
+/**
+ * The act's count as a page shows it: the noise toward the next level and what a level takes; and the first a later fight
+ * would wake by it, as heavy as he comes now and as he comes a level higher.
+ */
+export type ActCount = { readonly heard: number; readonly of: number; readonly now: ArrivalView; readonly then: ArrivalView };
+
+export function actCount(game: Game, run: RunState): ActCount | null {
   const { unit, actStep } = noiseTuning(game);
   const { count } = countOf(run);
-  return { heard: (count % (actStep * unit)) / unit, of: actStep, level: Math.floor(count / (actStep * unit)) };
+  const kind = sends(game, run);
+  if (kind === null) return null;
+  const level = 1 + Math.floor(count / (actStep * unit));
+  return { heard: (count % (actStep * unit)) / unit, of: actStep, now: arrivalView(game, run, kind, level), then: arrivalView(game, run, kind, level + 1) };
 }
 
 /** The act hears `noises` more. */
@@ -54,7 +68,6 @@ export function fightsAhead(game: Game, run: Pick<RunState, "map">): number {
 
 /** What one noise on the act's count costs the run: its share of a level, and a level brings each fight still ahead one arrival more. */
 export function actNoisePrice(game: Game, run: RunState): number {
-  const boss = bossOf(game, run);
-  const own = boss === undefined ? null : caseNoise(boss);
-  return own === null || "fault" in own ? 0 : (arrivalPrice(game, run, own.sends, 1) * fightsAhead(game, run)) / noiseTuning(game).actStep;
+  const kind = sends(game, run);
+  return kind === null ? 0 : (arrivalPrice(game, run, kind, 1) * fightsAhead(game, run)) / noiseTuning(game).actStep;
 }

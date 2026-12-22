@@ -63,7 +63,9 @@ export function digAt(run: Pick<RunState, "act">, drawn: Seed, stop: string, key
   return { key, def, site: siteOf(def, face), stop, dug };
 }
 
-const openAt = (d: Dig, at: number, dug: readonly number[]): boolean => d.site.kinds[at] === "open" || dug.includes(at);
+/** Open space: what stood open, a block broken, and the hollow left by one that woke and went on ahead. */
+export const openAt = (d: Dig, at: number, dug: readonly number[]): boolean =>
+  d.site.kinds[at] === "open" || dug.includes(at) || (d.def.woken.k === "waits" && d.site.sleepers.some((s) => s.at === at && eyes(d, s, dug) >= d.def.wakes));
 
 /** The blocks a swing reaches: each that touches open space. */
 export const reach = (d: Dig, dug: readonly number[] = d.dug): number[] =>

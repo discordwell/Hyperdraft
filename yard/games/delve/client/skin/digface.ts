@@ -1,0 +1,186 @@
+// The rock an event is dug in (2026-12-22; mechanics/course/digsite.ts), cut open so that every block of it is seen: her
+// blocks in the place's course stone, the mass round them that no pick opens darker and without a joint, the sky over it.
+// It is drawn front on, so a block's face is its button; where a block is gone its neighbours show their tops and sides.
+
+import type { Kind } from "../../mechanics/course/digsite.ts";
+import type { Place } from "../shape.tsx";
+import { GROUND, INK as I, tone } from "../skin.tsx";
+import { Raster, noise } from "./voxels.ts";
+
+/** A block's side, in cells. */
+export const SIDE = 24;
+/** How far back the open part goes. */
+const DEEP = 12;
+
+/** One asleep in the rock, or what he is awake: which of them he is, and how many of his eyes are open. */
+export type Sleep = {
+  readonly who: "stone" | "biter";
+  readonly eyes: 0 | 1 | 2;
+  /** He is awake and stays: his head is out over the way past him, toward this side. */
+  readonly out: -1 | 0 | 1;
+  /** Where he looks: her place from his, in blocks. */
+  readonly look: readonly [x: number, y: number];
+};
+
+export type CutBlock = {
+  readonly kind: Kind;
+  /** What the prize is, on its block. */
+  readonly prize?: "lamp" | "chest";
+  readonly sleep?: Sleep;
+  /** Nothing stands here now. */
+  readonly open: boolean;
+  /** A swing reaches it. */
+  readonly near: boolean;
+};
+
+/** A face to draw: its blocks row by row from the top left, the block her lamp is at, and where the face stands in the picture, in cells. */
+export type Cut = {
+  readonly place: Place;
+  readonly w: number;
+  readonly h: number;
+  readonly blocks: readonly CutBlock[];
+  readonly lamp: number | null;
+  /** The cell she stands in where nothing is under it: a board holds her. */
+  readonly ledge: number | null;
+  /** The picture, and the face's left side and foot in it. */
+  readonly wide: number;
+  readonly high: number;
+  readonly left: number;
+  readonly foot: number;
+  /** The rock over the face's top row, up to the grass. */
+  readonly over: number;
+};
+
+/** Splinters of gold in a block's face: few and small while it stands behind another, more once it is reached. */
+function gold(r: Raster, x: number, y: number, near: boolean, seed: number) {
+  const spots = [[4, 5, 6, 4], [13, 12, 7, 5], [5, 15, 5, 4], [15, 4, 5, 3], [10, 8, 3, 3]] as const;
+  for (const [i, [a, b, w, h]] of spots.entries()) {
+    if (!near && i % 2 === 1) continue;
+    const k = near ? 1 : 0.6;
+    const at = (seed >> i) % 3;
+    r.box(x + a + at, y + b, -2, Math.ceil(w * k), Math.ceil(h * k), 3, I.crown, "steel", near ? 2 : 0, seed + i);
+    r.fill(x + a + at + 1, y + b + Math.ceil(h * k) - 2, 1, 1, I.flame);
+  }
+}
+
+/** The Lampstone in the rock: a cut stone of light in a dark bed. */
+function heart(r: Raster, x: number, y: number) {
+  r.box(x + 2, y + 2, -1, 19, 19, 4, I.coal, "rock", -3, 3);
+  r.box(x + 4, y + 4, -4, 14, 14, 5, I.amber, "glass", -7, 1);
+  r.box(x + 7, y + 6, -5, 8, 10, 3, I.lamp, "glass", -5, 2);
+  for (const [a, b] of [[0, 9], [20, 12], [9, 0], [13, 20]] as const) r.box(x + a, y + b, -3, 3, 3, 3, I.amber, "glass", -6, a);
+}
+
+/** The corner of a chest, out of the rock it lies in. */
+function chest(r: Raster, x: number, y: number) {
+  r.box(x + 1, y + 1, -1, 22, 20, 3, I.coal, "rock", 0, 5);
+  r.box(x + 3, y + 2, -6, 18, 10, 8, I.oak, "grain", 3, 1);
+  r.box(x + 2, y + 12, -7, 20, 6, 9, I.wood, "grain", 1, 2);
+  for (const a of [4, 17]) r.box(x + a, y + 2, -8, 3, 16, 2, I.brass, "steel", 2, a);
+  r.box(x + 9, y + 9, -9, 6, 6, 3, I.crown, "steel", 3, 4);
+  r.fill(x + 11, y + 11, 2, 2, I.key);
+}
+
+/** An eye, eight cells wide: shut, a line under a lid; open, big and lit, its pupil on her. */
+function eye(r: Raster, x: number, y: number, open: boolean, lit: string, lid: string, [lx, ly]: readonly [number, number]) {
+  if (!open) {
+    r.fill(x, y + 1, 8, 5, tone(lid, -2));
+    r.fill(x, y + 1, 8, 2, I.coal);
+    return;
+  }
+  const n = Math.hypot(lx, ly) || 1;
+  r.fill(x - 1, y - 1, 10, 9, I.coal);
+  r.fill(x, y, 8, 7, lit);
+  r.fill(x, y + 6, 8, 1, I.moon);
+  r.fill(x + 2 + Math.round((2.4 * lx) / n), y + 2 + Math.round((1.8 * ly) / n), 4, 4, I.coal);
+  r.fill(x + 3 + Math.round((2.4 * lx) / n), y + 4 + Math.round((1.8 * ly) / n), 1, 1, I.rime);
+}
+
+/** One asleep in his hollow. A Fieldstone, slate under a cap of turf; or a thing of the walls, dark, with a jaw. */
+function sleeper(r: Raster, x: number, y: number, s: Sleep) {
+  if (s.who === "stone") {
+    r.box(x + 2, y, 0, 20, 17, 8, I.slate, "bed", -2, 3);
+    r.box(x + 1, y + 13, -2, 22, 4, 10, I.slateDeep, "rock", 1, 5);
+    r.box(x + 3, y + 17, -1, 18, 4, 9, I.turf, "leaf", 0, 2);
+    r.box(x, y, -2, 6, 6, 7, I.slateDeep, "rock", 0, 1);
+    r.box(x + 18, y, -2, 6, 6, 7, I.slateDeep, "rock", 0, 4);
+    for (const side of [0, 1] as const) eye(r, x + 3 + side * 10, y + 6, s.eyes > side, I.lamp, I.slate, s.look);
+    return;
+  }
+  const at = x + 1 + s.out * 9;
+  r.box(at, y + 4, 0, 21, 14, 8, I.shellDeep, "hide", 0, 3);
+  for (const a of [2, 9, 16]) r.box(at + a, y + 18, 1, 4, 3, 5, I.shell, "steel", 0, a);
+  r.box(at, y + 1, s.eyes > 1 ? -1 : 0, 21, 4, 8, I.shellDeep, "hide", -3, 1);
+  if (s.eyes > 1) {
+    r.fill(at + 1, y + 1, 19, 4, I.coal);
+    for (let i = 0; i < 5; i++) {
+      r.fill(at + 2 + i * 4, y + 3, 2, 2, I.rime);
+      r.fill(at + 4 + i * 4, y + 1, 1, 2, I.rime);
+    }
+  }
+  for (const side of [0, 1] as const) eye(r, at + 1 + side * 11, y + 8, s.eyes > side, I.moss, I.shellDeep, s.look);
+}
+
+/** A block's joint: a dark line at its foot and its right, a light one at its top. */
+function joint(r: Raster, x: number, y: number, ink: string, near: boolean) {
+  r.fill(x, y, SIDE, 1, tone(ink, -7));
+  r.fill(x + SIDE - 1, y, 1, SIDE, tone(ink, -7));
+  if (near) r.fill(x + 1, y + SIDE - 1, SIDE - 2, 1, tone(ink, 3));
+}
+
+export function cut(c: Cut): Raster {
+  const g = GROUND[c.place];
+  const r = new Raster(c.wide, c.high);
+  const top = c.foot + c.h * SIDE + c.over;
+  // The night over the ground, and beyond it a ridge.
+  r.fill(0, 0, c.wide, c.high, g.sky);
+  if (c.place === "fell") {
+    for (let i = 0; i < c.wide / 4; i++) r.fill(noise(i, 5) % c.wide, top + 8 + (noise(i) % Math.max(1, c.high - top - 8)), 1, 1, i % 5 ? I.mist : I.moon);
+    for (let x = -12; x < c.wide; x += 10) r.box(x, top - 12, DEEP + 4, 11, 16 + (noise(x, 23) % 12), 8, g.far, "bed", -3, x);
+  }
+  const x0 = c.left, y0 = c.foot;
+  const px = (at: number) => x0 + (at % c.w) * SIDE;
+  const py = (at: number) => y0 + (c.h - 1 - Math.floor(at / c.w)) * SIDE;
+  for (const [at, b] of c.blocks.entries()) if (b.prize === "lamp" && !b.open) r.lamp(px(at) + SIDE / 2, py(at) + SIDE / 2, -8, c.blocks[at]!.near ? 34 : 30);
+  if (c.lamp !== null) r.lamp(px(c.lamp) + SIDE / 2, py(c.lamp) + SIDE * 0.7, -8, 46);
+  // The mass: beds of the place's rock from the grass down, a block at a time so its texture never repeats in rows.
+  const beds = [g.strata[0]?.[0] ?? g.under, g.under, g.strata[1]?.[0] ?? g.under];
+  const bedAt = (y: number) => beds[Math.min(beds.length - 1, Math.floor((top - y - 1) / (SIDE * 2)))]!;
+  const inFace = (x: number, y: number) => x >= x0 && x < x0 + c.w * SIDE && y >= y0 && y < y0 + c.h * SIDE;
+  for (let y = y0 - Math.ceil(y0 / SIDE) * SIDE; y < top; y += SIDE)
+    for (let x = x0 - Math.ceil(x0 / SIDE) * SIDE; x < c.wide; x += SIDE) {
+      if (inFace(x + 1, y + 1)) continue;
+      const seed = noise(x, y, 7);
+      const bed = bedAt(y);
+      r.box(x, y, 0, SIDE, Math.min(SIDE, top - y), DEEP, bed, seed % 3 ? "bed" : "rock", -3 - (seed % 2), seed);
+      if (seed % 4 === 0) r.box(x + (seed % 13), y + (seed % 11), -2, 7, 5, 3, bed, "rock", -1, seed);
+    }
+  if (c.place === "fell")
+    for (let x = -4; x < c.wide; x += 6) {
+      const seed = noise(x, 31);
+      r.box(x, top - 2, -1, 7, 4, DEEP + 2, I.turf, "leaf", -1, seed);
+      r.box(x + (seed % 4), top - 5, -1, 3, 4, 2, I.turf, "leaf", -3, seed);
+    }
+  // Her blocks.
+  for (const [at, b] of c.blocks.entries()) {
+    const x = px(at), y = py(at), seed = noise(at, 3);
+    if (b.kind === "solid") {
+      r.box(x, y, 0, SIDE, SIDE, DEEP, bedAt(y), seed % 3 ? "bed" : "rock", -3 - (seed % 2), seed);
+      continue;
+    }
+    if (b.open || b.kind === "sleeper") {
+      r.box(x, y, DEEP, SIDE, SIDE, 2, g.under, "rock", b.open ? -6 : -8, seed);
+      if (!b.open && b.sleep !== undefined) sleeper(r, x, y, b.sleep);
+      continue;
+    }
+    r.box(x, y, 0, SIDE, SIDE, DEEP, g.course, "rock", b.near ? 0 : -3, seed);
+    joint(r, x, y, g.course, b.near);
+    if (b.kind === "gold") gold(r, x, y, b.near, seed);
+    if (b.kind === "prize") (b.prize === "chest" ? chest : heart)(r, x, y);
+  }
+  if (c.ledge !== null) {
+    r.box(px(c.ledge), py(c.ledge) - 3, 0, SIDE, 3, DEEP, I.wood, "grain", 0, 2);
+    for (const a of [2, SIDE - 5]) r.box(px(c.ledge) + a, py(c.ledge) - 7, 1, 3, 4, 3, I.oak, "grain", -1, a);
+  }
+  return r;
+}

@@ -5,8 +5,15 @@
 import type { Game, GameState, RunState } from "../../../packages/core/src/index.ts";
 import type { EventHost } from "../content/events.ts";
 import { betOf, walksOn } from "../content/events.ts";
-import { choicePayload, eventHere, getsWords, priceWords, saidAt, shortfall } from "../mechanics/course/events.ts";
+import { getWord } from "../mechanics/course/changes.ts";
+import type { Dig, Kind, Shown } from "../mechanics/course/digsite.ts";
+import { awake, eyes, nextRoom, openAt, outPayload, reach, shows, swingAt, swingPayload, wayOut } from "../mechanics/course/digsite.ts";
+import { choicePayload, digOf, eventHere, getsWords, priceWords, saidAt, shortfall } from "../mechanics/course/events.ts";
+import type { ActCount } from "../mechanics/noise/act.ts";
+import { actCount } from "../mechanics/noise/act.ts";
+import type { ArrivalView } from "../mechanics/noise/index.ts";
 import { COURSE } from "../mechanics/types.ts";
+import { firstBlock, standsAt } from "./digwalk.ts";
 
 /** One choice of an event as its page draws it: its words, what it costs and gives, why it cannot be taken now. */
 export type EventChoiceView = {
@@ -23,6 +30,40 @@ export type EventChoiceView = {
   readonly bet: boolean;
 };
 
+/** A block of an event that is dug, as its page draws it. */
+export type DigBlock = {
+  readonly kind: Kind;
+  /** Nothing stands here: it was open, she broke it, or who slept here has gone. */
+  readonly open: boolean;
+  /** The swing at it, while one reaches it: the course's act, its noise, and how many it stirs and wakes. */
+  readonly swing: { readonly payload: string; readonly noise: number; readonly stirs: number; readonly wakes: number } | null;
+  /** What it holds as she can tell, and in words ("11 gold", "a Lampstone"); null for plain stone. */
+  readonly holds: Shown;
+  readonly words: string | null;
+};
+
+/** One asleep in the rock, or awake: his block, how many of the swings that wake him he has heard, and how many wake him. */
+export type DigSleeper = { readonly at: number; readonly heard: number; readonly of: number; readonly awake: boolean };
+
+/** The site of an event that is dug (mechanics/course/digsite.ts), as its page draws it. */
+export type DigView = {
+  readonly key: Dig["key"];
+  readonly w: number;
+  readonly h: number;
+  readonly blocks: readonly DigBlock[];
+  readonly dug: readonly number[];
+  readonly sleepers: readonly DigSleeper[];
+  /** Where Wren stands, and before the first swing the block that stands out. */
+  readonly her: number;
+  readonly first: number | null;
+  /** The act's count of noise. */
+  readonly noise: ActCount | null;
+  /** The way out: its act, and what it costs now. */
+  readonly out: { readonly payload: string; readonly climb: boolean; readonly noise: number; readonly hp: number };
+  /** What one that wakes does: he goes ahead (`who`: he who waits in the next room once one more has woken), or bites for so much. */
+  readonly woken: { readonly k: "waits"; readonly who: ArrivalView } | { readonly k: "bites"; readonly hp: number };
+};
+
 /** An event the run stands at: its name, who keeps it, its way in, its choices, and once one is taken what it did. */
 export type EventPage = {
   readonly id: string;
@@ -35,7 +76,37 @@ export type EventPage = {
   readonly chose: number | null;
   /** What was said as the choice taken fell; null while it waits on one. */
   readonly said: string | null;
+  /** The site, at an event that is dug: it has no choices. */
+  readonly dig?: DigView;
 };
+
+function digView(game: Game, run: RunState, d: Dig, event: string): DigView {
+  const near = new Set(reach(d));
+  const up = new Set(awake(d));
+  const gone = new Set(d.def.woken.k === "waits" ? d.site.sleepers.flatMap((s, i) => (up.has(i) ? [s.at] : [])) : []);
+  const first = d.dug.length === 0 ? firstBlock(d.site, [...near]) : null;
+  const words = (x: Shown): string | null => (x === null ? null : x.k === "between" ? `${x.from} to ${x.to} gold` : getWord(game, run, x));
+  const { woken } = d.def;
+  const who = nextRoom(game, run, d);
+  return {
+    key: d.key,
+    w: d.site.w,
+    h: d.site.h,
+    blocks: d.site.kinds.map((kind, at): DigBlock => {
+      const open = kind === "open" || d.dug.includes(at) || gone.has(at);
+      const s = near.has(at) ? swingAt(game, run, d, at) : null;
+      const holds = open ? null : shows(game, run, d, at);
+      return { kind, open, holds, words: words(holds), swing: s === null ? null : { payload: swingPayload(event, at), noise: s.noise, stirs: s.stirs.length - s.wakes.length, wakes: s.wakes.length } };
+    }),
+    dug: d.dug,
+    sleepers: d.site.sleepers.map((s, i) => ({ at: s.at, heard: eyes(d, s), of: d.def.wakes, awake: up.has(i) })),
+    her: standsAt(d.site, (at, dug) => openAt(d, at, dug), firstBlock(d.site, reach(d, [])), d.dug),
+    first,
+    noise: actCount(game, run),
+    out: { payload: outPayload(event), climb: d.def.climb && d.dug.length > 0, ...wayOut(run, d) },
+    woken: woken.k === "bites" || who === null ? { k: "bites", hp: woken.k === "bites" ? woken.hp[run.act - 1]! : 0 } : { k: "waits", who },
+  };
+}
 
 /**
  * Why a run cannot take a choice, as a person says it: the part of its price it cannot pay, or what its gamble may take
@@ -67,6 +138,7 @@ export function eventPage(game: Game, inner: GameState): EventPage | null {
   const here = eventHere(game, run, r);
   if (here === null || here.met?.on === true) return null;
   const d = here.def;
+  const site = digOf(run, here);
   return {
     id: d.id,
     name: d.name,
@@ -78,5 +150,6 @@ export function eventPage(game: Game, inner: GameState): EventPage | null {
     }),
     chose: here.met?.choice ?? null,
     said: saidAt(here),
+    ...(site === null ? {} : { dig: digView(game, run, site, d.id) }),
   };
 }
