@@ -12,9 +12,9 @@ import type { EncSim, EnemyUid, TurnEnd } from "../../../../packages/core/src/in
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { Cause, FallPayload, FallState, Follower } from "../types.ts";
 import { FALL_EV, parsePayload } from "../types.ts";
-import { blocksNow, hitsKin, strikePower, throughLoss, together } from "./block.ts";
+import { FIRST, blocksNow, goesThrough, hitsKin, strikePower, throughLoss, together } from "./block.ts";
 import { FALL_SOURCE, foeCause, foeData, foeTakes, huntBegins, ruleCause } from "./foes.ts";
-import { anyStatic, byId, foeMark, gulpOf, has, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
+import { anyStatic, byId, foeMark, gulpOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, atOnce, happen, hurtFrom, oneThing, tell } from "./queue.ts";
@@ -26,7 +26,7 @@ import { sting } from "./verbs/mark.ts";
 const byJoined = (a: Follower, b: Follower): number => a.joined - b.joined;
 
 /** The followers with an order of this kind that still stand, in the order they joined. */
-const ordered = (s: FallState, kind: "s" | "e" | "r"): readonly Follower[] => {
+const ordered = (s: FallState, kind: "s" | "e" | "g" | "r"): readonly Follower[] => {
   const ids = new Set(s.orders.filter((o) => o.kind === kind).map((o) => o.follower));
   return s.followers.filter((f) => ids.has(f.id)).sort(byJoined);
 };
@@ -42,6 +42,7 @@ const fit = (es: EncSim, s: FallState, f: Follower): boolean => es.enc.outcome =
 
 /** It sets out on a strike: it gulps, and does what it does as it strikes, before the strike lands. Returns whether it still can. */
 function setsOut(es: EncSim, s: FallState, f: Follower, cause: Cause): boolean {
+  s.flags[FIRST] ??= f.id;
   const n = gulpOf(es, s, f);
   if (n > 0) oneThing(es, s, () => gulp(es, s, f, n, cause, "gulp"));
   if (fit(es, s, f)) atOnce(es, s, { what: "strikes", who: { f: f.id }, n: 1, cause });
@@ -64,13 +65,13 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
       const by = { e: kin.uid } as const;
       const back = o.unhurt === true ? null : Math.max(0, kinPower(es, s, kin) - staticOf(es, s, f, "shell"));
       const room = Math.max(0, leftOf(es, s, f));
-      past = has(es, s, f, "through") ? Math.max(0, power - (foe?.shell ?? 0) - kin.hp - throughLoss(fallTuning(es.game), 0)) : 0;
+      past = goesThrough(es, s, f) ? Math.max(0, power - (foe?.shell ?? 0) - kin.hp - throughLoss(fallTuning(es.game), 0)) : 0;
       hitsKin(es, s, f, kin, power, true);
       if (back !== null) {
         f.damage += back;
         const kins = foeCause(es, kin.uid);
         hurtFrom(f, kins);
-        tell(es, FALL_EV.hurt, Math.min(back, room), { who, foe: by, cause: kins });
+        tell(es, s, FALL_EV.hurt, Math.min(back, room), { who, foe: by, cause: kins });
         if ((foe?.threads ?? 0) > 0) sting(es, s, f, foe!.threads!, kins, by);
         happen(es, s, { what: "struck", who, n: back, foe: by, cause: kins });
       }
@@ -80,7 +81,7 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
     const lost = foeTakes(es, s, hunter, past, FALL_SOURCE);
     if (lost <= 0) return;
     const own = { who, foe: { e: hunter }, cause } as const;
-    tell(es, FALL_EV.strike, lost, own);
+    tell(es, s, FALL_EV.strike, lost, own);
     happen(es, s, { what: "hurts", n: lost, ...own, ...(kin === null ? {} : { blocked: true }) });
   });
 }
@@ -88,7 +89,7 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
 /** The kin blocks: it is told, and has blocked this turn. */
 function blocks(es: EncSim, s: FallState, kin: EnemyUid, f: Follower): void {
   foeMark(s, kin).blocked = true;
-  tell(es, FALL_EV.block, f.id, { who: { f: f.id }, foe: { e: kin }, cause: ruleCause("block") });
+  tell(es, s, FALL_EV.block, f.id, { who: { f: f.id }, foe: { e: kin }, cause: ruleCause("block") });
 }
 
 /**
@@ -147,6 +148,15 @@ function strikes(es: EncSim, s: FallState, out: ReadonlySet<number>, before: Rea
   }
 }
 
+/** With the Gizzard Stone those that guard or eat gulp too, once the strikers have. */
+function restGulps(es: EncSim, s: FallState): void {
+  if (keepsakeStatic(es, s, "gulp_any") <= 0) return;
+  for (const f of [...ordered(s, "e"), ...ordered(s, "g")].sort(byJoined)) {
+    const n = gulpOf(es, s, f);
+    if (n > 0 && fit(es, s, f)) oneThing(es, s, () => gulp(es, s, f, n, ruleCause("gulp"), "gulp"));
+  }
+}
+
 const NONE: FallPayload = { orders: [], spend: [] };
 
 /** The module's `hooks.turnEnd`. */
@@ -161,12 +171,13 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   const pairs = blocksNow(es, s, strikersOf(s), { together: together(s) });
   for (const b of pairs) blocks(es, s, b.kin as EnemyUid, byId(s, b.striker)!);
   strikes(es, s, out, new Map(pairs.map((b) => [b.striker, b.kin as EnemyUid])));
+  restGulps(es, s);
   if (es.enc.outcome !== null) return;
 
   happen(es, s, { what: "ends", who: null, n: 0, cause: ruleCause("ends") });
   for (const f of ordered(s, "r")) {
     if (!fit(es, s, f)) continue;
-    tell(es, FALL_EV.rise, f.id, { who: { f: f.id }, cause: ruleCause("rise") });
+    tell(es, s, FALL_EV.rise, f.id, { who: { f: f.id }, cause: ruleCause("rise") });
     oneThing(es, s, () => lift(es, s, f, ruleCause("rise")));
   }
   if (es.enc.outcome !== null) return;
