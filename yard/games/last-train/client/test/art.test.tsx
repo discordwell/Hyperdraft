@@ -12,7 +12,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameShape, Skin } from "../../../../packages/shell/src/game.ts";
-import { SAVE_REFUSED } from "../../../../packages/shell/src/game.ts";
+import { SAVE_REFUSED, introScreens } from "../../../../packages/shell/src/game.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { NO_PAST } from "../../../../packages/shell/src/session/past.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -32,6 +32,7 @@ import { FINAL_DIR, readSizesFile, sizeFaults, sizesFile, webpSize } from "../..
 import { FRAMES, SCREENS, jobsOf, missingScreens } from "../../art/screens.ts";
 import { FINAL_NAMES, HERO_ART, LOGO, aspectOf, art, figureUrl, finalUrl, paintedId, stage, standInKind } from "../art.tsx";
 import { SHELL_GLYPHS, glyphs } from "../glyphs.tsx";
+import { INTRO } from "../intro.ts";
 import { GLYPHS, type Model } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
 import { ALL_INKS, INK, NIGHT, PAINT, RARITY, nightLine, skins } from "../skin.tsx";
@@ -440,6 +441,16 @@ describe("the skin", () => {
       .filter((rel) => !/(^|\/)skin[^/]*\.tsx?$/.test(rel) && !/(^|\/)skin\//.test(rel))
       .flatMap((rel) => readFileSync(join(YARD, rel), "utf8").split("\n").flatMap((line, i) => (COLOUR.test(line) ? [`${rel}:${i + 1}: ${line.trim()}`] : [])));
     expect(bad).toEqual([]);
+  });
+});
+
+describe("the introduction's paintings", () => {
+  // Regression (2026-12-22, the live build at his window): the first one is wider than the plate, and its frame cut the first cow's tail off.
+  it("each stand in a frame of their own shape", () => {
+    for (const x of introScreens(INTRO)) {
+      const size = webpSize(readFileSync(join(FINALS_DIR, `${x.picture!.replace("/", ".")}.webp`)))!;
+      expect(x.aspect ?? 1672 / 941, x.picture!).toBeCloseTo(size.w / size.h, 2);
+    }
   });
 });
 
