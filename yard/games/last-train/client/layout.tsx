@@ -10,8 +10,7 @@
 // alongside stands with its plate under its feet; the hand's band, the bottom 214 px.
 
 import type { DesignBox, Point, Rect } from "../../../packages/shell/src/game.ts";
-import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
-import { handRow } from "../../../packages/shell/src/ui/hand.ts";
+import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { game } from "../content/index.ts";
 import type { FoeData } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
@@ -155,17 +154,14 @@ export const HAND_X = 150;
  * 1.08 px past its box; at 226 they stand 126, a width the face table measures (art/faces.ts `WIDTHS`).
  */
 export const END_COLUMN = 226;
-/** The slots the hand's row always shows. */
-export const SLOTS = 5;
 /**
- * A hand card's size: the tallest the band's 214 px holds, and the widest that keeps the shell's narrow face (under 136,
- * its thinner frame and smaller cost disc), so a card's text keeps at least three quarters of its picture (faces.ts).
- * Regression (early slice, verifier r1 finding 1): at the template's 120 by 170, seventeen of Last Train's thirty-two
- * cards, whose faces say a Play and a Couple, cut their picture to a strip or to nothing (Steam Hammer, Bellows,
- * Scalding Jet, Open Her Up, Cinder). At 134 by 196 one face keeps half its picture (Firebox Blast+, its title on two
- * lines) and every other three quarters or more.
+ * A hand card's size (faces.ts): the tallest the band's 214 px holds. Regression (early slice, verifier r1 finding 1): at
+ * the template's 120 by 170, seventeen of Last Train's thirty-two cards, whose faces say a Play and a Couple, cut their
+ * picture to a strip or to nothing. At 134 by 196 one face keeps half its picture and every other three quarters or more.
  */
 export const SLOT = { w: 134, h: 196, gap: 10 } as const;
+/** The hand's row: its cards whole while their words, a Play and a Couple, read at 14 px; else their names and marks. */
+export const HAND_LAY: HandLay = { h: SLOT.h, w: 168, whole: 150 };
 /** The hand's row: its top under the band's edge, room under it for a picked card's outline. */
 const HAND_TOP = 8;
 const HAND_H = 200;
@@ -419,7 +415,6 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     heat: { x: heatAt.x - COUNT.w / 2, y: heatAt.y - COUNT.h / 2, w: COUNT.w, h: COUNT.h },
     drag: { x: Math.min(W - EDGE - COUNT.w, dragAt.x - COUNT.w / 2), y: dragAt.y - COUNT.h / 2, w: COUNT.w, h: COUNT.h },
     hand,
-    slots: (n: number): readonly HandSlot[] => handRow(n, hand.w, SLOT, SLOT.gap, SLOTS),
     counters: { x: 0, y: bandTop, w: HAND_X, h: BAND },
     endColumn: { x: W - END_COLUMN, y: bandTop, w: END_COLUMN, h: BAND },
   };

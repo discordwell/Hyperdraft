@@ -233,8 +233,7 @@ export function refusal(m: Pick<Model, "obs" | "shown" | "view" | "legal">, card
  * A hand card's tooltip where it can go nowhere now: why, and a way on that asks the wiki about it. The words as they are
  * for one that can. Regression (the kit, 2026-12-22): it said "It can't be played or laid now." and not what it lacked.
  */
-export function useWhyNot(card: HandCard, words: TipWords): TipWords {
-  const m = useSnap().model as Model;
+export function whyNot(m: Model, card: HandCard, words: TipWords): TipWords {
   if (playsOf(m.legal, card.uid).length + laysOf(m.legal, card.uid).length > 0) return words;
   const line = refusal(m, card);
   return { ...words, line, more: { label: "Why?", go: () => openWhy(line, `Play ${card.name}`) } };

@@ -76,7 +76,7 @@ describe("the cards in the wiki", () => {
     const phone = onPhone("fight-aboard", PHONES[1]!, "touch");
     const hand = presentedHand(phone.model)!.hand.map((c) => c.name);
     expect(hand.length).toBeGreaterThan(0);
-    expect(small(phone.markup, /<button[^>]* data-tab="/g).map((x) => plain(x ?? ""))).toEqual(hand);
+    expect(small(phone.markup, /<span[^>]* data-tab="/g).map((x) => plain(x ?? ""))).toEqual(hand);
     for (const drawn of [phone, drawnAt("fight-aboard", { w: 1440, h: 900 }, "desk")]) expect(small(drawn.markup, /<span[^>]* data-card-zone="car:/g)).toEqual(["Brace"]);
   });
 });

@@ -1,209 +1,78 @@
-// The fight's band and hand on a phone (the YARD kit, last-train-phone, 2026-12-19), in the rects phone/fight.tsx
-// computes. The hand is a row of name tabs: a tap on a tab picks the card up and opens its sheet over the bar (its face
-// and its whole words), and every place the card can go is ringed on the stage under it, the next tap there plays or
-// lays it; a tap on a card that can't go anywhere now only opens its sheet. A tab slid up onto a foe, a flatcar or the
-// open ground plays it or lays it there, as the desk's drag does; let go on the open ground, a card with one foe to go
-// to is played at it, and a card with more places is picked up, its places ringed. A hold on a tab says its words (the
-// shell's tooltips: a hold on what acts, a tap on what only explains).
-//
-// Chosen over a hold that shows the face: a tap on a tab must pick the card up (a finger's way to aim, LN503), so the
-// face is shown by that same tap, in a sheet that leaves the targets live under it; a hold keeps the tooltip's place
-// (GRAMMAR.md: the hold on a card is never taken for anything else).
+// The fight's band on a phone (the YARD kit, last-train-phone, 2026-12-19), in the rects phone/fight.tsx computes, and how
+// the shell's hand (ui/hand/Hand.tsx) looks on one: a row of name tabs, and the card read or picked up in a sheet over the
+// bar (its face and its whole words) that leaves its places live under it.
 
-import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useSyncExternalStore } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
-import type { ActionKey, Legal, Rect } from "../../../../packages/shell/src/game.ts";
-import type { Says } from "../../../../packages/shell/src/page.ts";
+import type { ActionKey, Rect } from "../../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { CardOf, CardPage } from "../../../../packages/shell/src/ui/card/page.tsx";
-import { drags, designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import type { CardState } from "../../../../packages/shell/src/ui/hand/Hand.tsx";
+import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
+import type { HandCard as Held } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/PlayHere.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { useWhyNot } from "../wiki.tsx";
-import type { Shape } from "../shape.tsx";
-import { CONTROL, DROP, VALUE, ZONE, faceOf } from "../shape.tsx";
+import { CONTROL, VALUE, ZONE, faceOf } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
-import { dropKey, laysOf, playsOf } from "../table.tsx";
 import type { PhoneTrainLayout } from "./fight.tsx";
-import { SHEET_RULES_PX, SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_PAD, phoneCardSheet, phoneHandTabs, sheetHolds } from "./fight.tsx";
+import { SHEET_RULES_PX, SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_PAD, phoneCardSheet, sheetHolds } from "./fight.tsx";
 import { TAP, TEXT_LEAST, lineH } from "./rect.tsx";
-import { CHOOSE_LINE } from "./words.tsx";
-
-// ---- what a drop means on a phone ------------------------------------------------------------------------------------
-
-/** What a hand card let go on a drop does on a phone: an action, the card picked up, or nothing (it springs back). */
-export type PhoneDrop = { readonly t: "act"; readonly key: ActionKey } | { readonly t: "aim" } | { readonly t: "none" };
-
-/**
- * A card with a foe to be played at, when one foe is all it can be played at and it has no flatcar to go to: its one
- * play, which a drop anywhere on the open ground makes (the client template's `soleTargetPlay`, LN503).
- */
-export function soleTargetPlay(legal: readonly Legal<Shape>[], card: number): ActionKey | null {
-  const plays = playsOf(legal, card);
-  return plays.length === 1 && plays[0]!.target !== null && laysOf(legal, card).length === 0 ? plays[0]!.key : null;
-}
-
-/**
- * What a hand card let go on `target` (a `data-drop`, or null) does on a phone: the desk's drop (table.tsx `dropKey`: a
- * lay on its flatcar, a play at its foe, a play with no foe wherever on the stage); on the open ground, a card with one
- * foe and nowhere else to go is played at it, and a card with places to go is picked up, its places ringed for a tap.
- * Regression (LN503): a card with a foe slid up onto the open stage sprang back, though a finger cannot always find a
- * foe's small box at 712 by 300.
- */
-export function phoneDrop(legal: readonly Legal<Shape>[], card: number, target: string | null): PhoneDrop {
-  const key = dropKey(legal, card, target);
-  if (key !== null) return { t: "act", key };
-  if (target !== DROP.stage) return { t: "none" };
-  const sole = soleTargetPlay(legal, card);
-  if (sole !== null) return { t: "act", key: sole };
-  return playsOf(legal, card).length + laysOf(legal, card).length > 0 ? { t: "aim" } : { t: "none" };
-}
-
-/** Every place a held card can go (a `data-drop` other than the open ground), by name. */
-export function heldDrops(legal: readonly Legal<Shape>[], card: number, drops: readonly { readonly name: string; readonly rect: Rect }[]): readonly { readonly name: string; readonly rect: Rect }[] {
-  return drops.filter((d) => d.name !== DROP.stage && dropKey(legal, card, d.name) !== null);
-}
-
-/** The hand card being slid now, or null: read as its uid alone, so a move of the finger draws nothing again. */
-export function draggedFromHand(): number | null {
-  const d = drags.get();
-  return d !== null && d.from === ZONE.hand ? d.uid : null;
-}
-
-/** The hand card being slid now (`draggedFromHand`), drawn again only when it changes. */
-export const useDragged = (): number | null => useSyncExternalStore(drags.subscribe, draggedFromHand, draggedFromHand);
-
-/**
- * Every place the card held (slid, or picked up) can go, ringed while it is held, so the screen shows where it can go
- * (LN503); the one under the finger is ringed brighter by the desk's DropRing.
- */
-export function HeldRings(props: { readonly drops: readonly { readonly name: string; readonly rect: Rect }[] }) {
-  return (
-    <>
-      {props.drops.map((d) => (
-        <span key={d.name} data-held-ring={d.name} aria-hidden="true" style={{ ...at(d.rect), pointerEvents: "none", zIndex: "var(--z-live)", borderRadius: 6, border: "2px dashed var(--game-ring)", boxShadow: "0 0 6px var(--game-ring)" }} />
-      ))}
-    </>
-  );
-}
 
 // ---- the hand: a row of name tabs ------------------------------------------------------------------------------------
 
 /** The ghost a slid tab carries: a small card standing over the finger, so the finger hides none of it. */
 export const TAB_GHOST = { w: 88, h: 128 } as const;
 
-/** What a tab needs of its card: the card, whether it can go anywhere, its words, its cost mark's claim, its choice. */
-export type TabCard = {
-  readonly card: HandCard;
-  /** It can be played or laid now (a tap picks it up); else a tap only shows it. */
-  readonly can: boolean;
-  /** While the engine waits on a choice from the hand: the choice's key for this card (a tap makes it), or null. */
-  readonly chosen: ActionKey | null;
-  readonly line: string;
-  readonly says: Says | null;
-};
+/** The tabs' places as the hand's row takes them. */
+export const tabSpots = (slots: readonly Rect[]): readonly HandSpot[] => slots.map((r) => ({ ...r, narrow: true, inSight: r.w }));
 
 /**
- * A hand card's tab: its cost in a disc and its name, whole; a tap picks it up or shows it, a slide plays or lays it. The
- * disc is the boiler gauge's face with its figures (bone and plum: what a card costs is the gauge's energy).
- * Regression (last-train-phone verify r1, zoom.mjs): the cost was bone on the gauge's bone face, and no cost could be read
- * on a phone, neither on a tab nor on the sheet.
+ * A hand card's tab: its cost in a disc and its name, whole. The disc is the boiler gauge's face with its figures (bone
+ * and plum: what a card costs is the gauge's energy). Regression (last-train-phone verify r1, zoom.mjs): the cost was
+ * bone on the gauge's bone face, and no cost could be read on a phone, neither on a tab nor on the sheet.
  */
-function Tab(props: { readonly t: TabCard; readonly r: Rect; readonly px: number; readonly lines: number; readonly aimed: boolean; readonly choosing: boolean; readonly pan: boolean; readonly onTap: () => void; readonly onDown: ((e: PointerEvent<HTMLElement>, ghost: Rect) => void) | undefined }) {
-  const { t, r } = props;
-  const why = useWhyNot(t.card, { title: t.card.name, line: t.line });
-  // Regression (the kit, 2026-12-22): a card the game asked you to choose said it can't be played or laid now.
-  const tip = useTip(props.choosing ? { title: t.card.name, line: t.chosen === null ? CHOOSE_LINE.no : CHOOSE_LINE.yes } : why);
+export function Tab(props: CardState & { readonly card: Held; readonly spot: HandSpot; readonly px: number; readonly lines: number }) {
+  const { card, up } = props;
+  const { face } = card;
+  const asked = card.answer !== undefined;
   const style: CSSProperties = {
-    ...at(r),
+    width: props.spot.w,
+    height: props.spot.h,
     boxSizing: "border-box",
     padding: `0 ${TAB_PAD}px`,
-    margin: 0,
-    minWidth: 0,
-    minHeight: 0,
     borderRadius: 6,
-    border: `${TAB_BORDER}px solid ${props.aimed ? "var(--game-ring)" : "var(--line)"}`,
-    background: props.aimed ? "var(--game-ring)" : "var(--plate)",
-    color: props.aimed ? "var(--ink)" : "var(--on-plate)",
-    opacity: props.choosing ? (t.chosen === null ? 0.55 : 1) : t.can ? 1 : 0.62,
-    transform: props.aimed ? "translateY(-4px)" : undefined,
+    border: `${TAB_BORDER}px solid ${up ? "var(--game-ring)" : "var(--line)"}`,
+    background: up ? "var(--game-ring)" : "var(--plate)",
+    color: up ? "var(--ink)" : "var(--on-plate)",
+    opacity: props.playable ? 1 : asked ? 0.55 : 0.62,
+    transform: up ? "translateY(-4px)" : undefined,
     transition: "transform var(--t-fast)",
-    // A card a finger can drag takes no pan of the browser's, in a row that scrolls too: its drag slides the row (the
-    // shell's ui/drag.ts `handRow`).
-    touchAction: props.pan && props.onDown === undefined ? "pan-x" : "none",
     display: "flex",
     alignItems: "center",
     gap: TAB_GAP,
     textTransform: "none",
     overflow: "hidden",
   };
-  const words = (
-    <>
+  return (
+    <span data-card-uid={face.uid} data-card-zone={ZONE.hand} data-tab="" data-selected={up ? "true" : undefined} {...(card.says == null ? {} : saysAttrs(card.says))} style={style}>
       <span aria-hidden="true" className="display" style={{ flex: "none", width: TAB_COST, height: TAB_COST, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 12, lineHeight: 1, background: "var(--game-gauge)", color: "var(--game-needle)", border: "1px solid var(--line)", position: "relative" }}>
-        {t.card.cost ?? ""}
-        {!t.can && !props.choosing && t.card.cost !== null && (
+        {face.cost ?? ""}
+        {!props.playable && !asked && face.cost !== null && (
           <svg data-cant-play="" aria-hidden="true" width={TAB_COST} height={TAB_COST} viewBox="0 0 24 24" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
             <line x1={3} y1={21} x2={21} y2={3} style={{ stroke: "var(--game-devil)", strokeWidth: 3.5, strokeLinecap: "round" }} />
           </svg>
         )}
       </span>
       <span className="display" style={{ flex: 1, minWidth: 0, fontSize: props.px, lineHeight: `${lineH(props.px)}px`, textAlign: "left", textTransform: "uppercase", display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "normal", wordBreak: "normal", hyphens: "none" }}>
-        {t.card.name}
+        {face.title}
       </span>
-      <CardOf face={faceOf(t.card)} />
-    </>
-  );
-  const attrs = { "data-card-uid": String(t.card.uid), "data-card-zone": ZONE.hand, "data-tab": "", ...(t.says === null ? {} : saysAttrs(t.says)) };
-  if (props.choosing)
-    return (
-      <ActionButton actionKey={t.chosen} tip={tip} style={style} attrs={attrs}>
-        {words}
-      </ActionButton>
-    );
-  return (
-    <button
-      type="button"
-      {...tip}
-      {...attrs}
-      data-control="aim"
-      aria-label={t.card.name}
-      aria-pressed={props.aimed}
-      data-selected={props.aimed ? "true" : undefined}
-      data-cant={t.can ? undefined : "true"}
-      onPointerDown={(e) => {
-        tip.onPointerDown?.(e);
-        if (props.onDown === undefined) return;
-        const b = designRect(e.currentTarget);
-        props.onDown(e, { x: b.x + b.w / 2 - TAB_GHOST.w / 2, y: b.y - TAB_GHOST.h - 8, w: TAB_GHOST.w, h: TAB_GHOST.h });
-      }}
-      onClick={props.onTap}
-      style={style}
-    >
-      {words}
-    </button>
-  );
-}
-
-/**
- * The hand's row of tabs in `row` (the layout's `phone.tabs`, or `phone.tabsWide` where HIGHBALL's place stands empty);
- * a row too long for its room scrolls along by finger.
- */
-export function PhoneHand(props: { readonly row: Rect; readonly cards: readonly TabCard[]; readonly aim: number | null; readonly choosing: boolean; readonly onTap: (uid: number) => void; readonly onDown: (uid: number) => ((e: PointerEvent<HTMLElement>, ghost: Rect) => void) | undefined }) {
-  const tabs = phoneHandTabs(props.row, props.cards.map((c) => c.card.name));
-  return (
-    <div data-zone={ZONE.hand} style={{ ...at(props.row), overflowX: tabs.scrolls ? "auto" : "visible", overflowY: "hidden", overscrollBehavior: "contain", zIndex: "var(--z-live)" }}>
-      <div style={{ position: "relative", width: tabs.scrolls ? tabs.span : "100%", height: "100%" }}>
-        {props.cards.map((c, i) => (
-          <Tab key={c.card.uid} t={c} r={tabs.slots[i]!} px={tabs.px} lines={tabs.lines} aimed={props.aim === c.card.uid} choosing={props.choosing} pan={tabs.scrolls} onTap={() => props.onTap(c.card.uid)} onDown={props.onDown(c.card.uid)} />
-        ))}
-      </div>
-    </div>
+      <CardOf face={face} />
+    </span>
   );
 }
 

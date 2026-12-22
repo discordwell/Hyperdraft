@@ -22,7 +22,8 @@
 import type { Action, CardFaceView, EndingPanel, GameEvent, GameState, Observation, PayloadFire, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
-import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
+import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
+import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
 import type { TrainView } from "../mechanics/train/words.ts";
 import type { FoeData, Lay, Paint, Trouble } from "../mechanics/types.ts";
@@ -373,6 +374,22 @@ export function cardKind(o: Observation, uid: number): string | null {
   return c === undefined ? null : String(c.card);
 }
 
+const MARKS: readonly MarkRule[] = [
+  { find: /(\d+) (?:more )?damage(?: (three) times)?/, glyph: "hit", text: (m) => `${m[1]}${m[2] === undefined ? "" : "×3"}` },
+  { find: /(\d+) Block/, glyph: "guard" },
+  { find: /(?:gain|generate) (\d+) Heat/i, glyph: "heat" },
+  { find: /draw (\d+|a) card/i, glyph: "draw", text: (m) => (m[1] === "a" ? "1" : m[1]!) },
+  { find: /gain (\d+) energy/, glyph: "energy" },
+  { find: /fires? (?:your|both|every)|run again|activate/i, glyph: "fire" },
+];
+
+/** What a card gives played, and under it what its car gives coupled, for a hand too large for the words. */
+function marksIn(text: string): NonNullable<CardFace["marks"]> {
+  const [play = "", couple] = text.split(/Couple: /);
+  const coupled = couple === undefined ? [] : marksOf(couple, MARKS, 2);
+  return [...marksOf(play, MARKS, 2), ...coupled.map((row) => [{ glyph: "couple" }, ...row])];
+}
+
 /**
  * A card's face as the shell's frame draws it, with its picture (`card/<kind>`, the art table's key for the final
  * `card.<kind>`): the client template's `faceOf`, which every page that draws a card uses. An offered card (no uid) takes
@@ -393,6 +410,7 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     glyph: c.type === "attack" ? "hit" : c.type === "junk" ? "junk" : "guard",
     cost: c.cost,
     upgraded: plus > 0,
+    marks: marksIn(c.text),
   };
 }
 
@@ -441,7 +459,6 @@ export type TrainLayout = {
   readonly heat: Rect;
   readonly drag: Rect;
   readonly hand: Rect;
-  slots(n: number): readonly HandSlot[];
   /** The band's left column (the pressure gauge, the piles, the Cinders) and its right one (UNDO, HIGHBALL, END TURN). */
   readonly counters: Rect;
   readonly endColumn: Rect;

@@ -40,7 +40,7 @@ class NowStore {
 export const handNow = new NowStore();
 
 /** A part of what the hand holds now, drawn again when that part changes: `pick` gives a value `Object.is` can compare. */
-export function useHandNow<T extends string | number | boolean | null | HandNow>(pick: (now: HandNow | null) => T): T {
+export function useHandNow<T extends string | number | boolean | null | undefined | HandNow>(pick: (now: HandNow | null) => T): T {
   const read = () => pick(handNow.get());
   return useSyncExternalStore(handNow.subscribe, read, read);
 }

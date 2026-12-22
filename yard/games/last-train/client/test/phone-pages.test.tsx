@@ -62,13 +62,14 @@ describe("the fight on a phone", () => {
         const l = layoutOfModel(model, box, aspectOf)!;
         if (!isPhoneLayout(l)) throw new Error("not a phone layout");
         const hand = presentedHand(model)!.hand;
-        const tabs = tagsWith(markup, { "data-tab": null, "data-card-zone": ZONE.hand });
-        expect(tabs.length, `${id} ${size.w}x${size.h}`).toBe(hand.length);
-        for (const t of tabs) {
+        expect(tagsWith(markup, { "data-tab": null, "data-card-zone": ZONE.hand }).length, `${id} ${size.w}x${size.h}`).toBe(hand.length);
+        for (const t of tagsWith(markup, { "data-hand-card": null })) {
           const r = boxOf(t);
           expect(Math.min(r.w, r.h), `${id} ${size.w}x${size.h} ${t}`).toBeGreaterThanOrEqual(TAP);
         }
-        for (const h of hand) expect(markup).toContain(`aria-label="${esc(h.name)}"`);
+        // Its name alone, or what Enter on it does, for a card with one way to go.
+        const labels = tagsWith(markup, { "data-fan": "hand" }).map((t) => attr(t, "aria-label") ?? "");
+        hand.forEach((h, i) => expect(labels[i], `${id} ${size.w}x${size.h}`).toContain(esc(h.name)));
         const end = tagsWith(markup, { "data-control": CONTROL.endTurn });
         const done = tagsWith(markup, { "data-control": CONTROL.done });
         expect(end.length + done.length, id).toBe(1);
@@ -76,7 +77,8 @@ describe("the fight on a phone", () => {
         expect(r.x + r.w).toBeGreaterThan(size.w - 20);
         expect(r.y + r.h).toBeGreaterThan(size.h - 20);
         // The desk's band, its fanned cards and their peek are not drawn on a phone.
-        expect(tagsWith(markup, { "data-fan": "hand" })).toEqual([]);
+        expect(tagsWith(markup, { "data-card-spine": null })).toEqual([]);
+        expect(tagsWith(markup, { "data-peek": null })).toEqual([]);
         expect(tagsWith(markup, { "data-region": "band" }).length).toBe(1);
       }
   });
@@ -141,14 +143,17 @@ describe("the fight on a phone", () => {
       const places = [...tagsWith(markup, { "data-control": "aim-at" }), ...tagsWith(markup, { "data-control": "lay-here" })];
       expect(intents.length).toBeGreaterThan(0);
       expect(places.length).toBeGreaterThan(0);
-      for (const p of places) for (const i of intents) expect(z(p), `${size.w}x${size.h}`).toBeGreaterThan(z(i));
+      // The places stand in one layer of the hand's, drawn after the table.
+      const layer = tagsWith(markup.slice(markup.indexOf("data-hand=")), {}).find((t) => t.includes("z-index:"))!;
+      expect(markup.indexOf(places[0]!)).toBeGreaterThan(markup.indexOf(layer));
+      for (const i of intents) expect(z(layer), `${size.w}x${size.h}`).toBeGreaterThan(z(i));
     }
   });
 
   it("says a finger's gesture to touch and the desk's to a mouse", () => {
     const mouse = onPhone("fight", PHONES[1]!, "mouse").markup;
     const touch = onPhone("fight", PHONES[1]!, "touch").markup;
-    const lines = (m: string) => tagsWith(m, { "data-tab": null }).map((t) => attr(t, "data-tip-line") ?? "");
+    const lines = (m: string) => tagsWith(m, { "data-fan": "hand" }).map((t) => attr(t, "data-tip-line") ?? "");
     expect(lines(mouse).some((x) => x.startsWith("Drag it"))).toBe(true);
     expect(lines(touch).some((x) => x.startsWith("Tap it"))).toBe(true);
     expect(lines(touch).some((x) => x.includes("Drag it"))).toBe(false);
@@ -348,7 +353,7 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
     for (const f of ["fight", id])
       for (const size of PHONES) {
         const { markup } = onPhone(f, size, "touch");
-        const discs = [...markup.matchAll(/<button [^>]*data-tab=""[^>]*>(<span [^>]*>)/g)].map((m) => m[1]!);
+        const discs = [...markup.matchAll(/<span [^>]*data-tab=""[^>]*>(<span [^>]*>)/g)].map((m) => m[1]!);
         const face = markup.indexOf("data-sheet-face");
         if (f === id) discs.push(/<span [^>]*border-radius:50%[^>]*>/.exec(markup.slice(face))![0]);
         expect(discs.length, `${f} ${size.w}x${size.h}`).toBeGreaterThan(1);
@@ -385,9 +390,9 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
         expect(zone.length).toBe(1);
         const row = boxOf(zone[0]!);
         expect(styleOf(zone[0]!, "overflow-x"), `${id} ${size.w}x${size.h}`).not.toBe("auto");
-        for (const t of tagsWith(markup, { "data-tab": null, "data-card-zone": ZONE.hand })) {
+        for (const t of tagsWith(markup, { "data-hand-card": null })) {
           const r = boxOf(t);
-          expect(r.x >= 0 && r.x + r.w <= row.w + 0.5, `${id} ${size.w}x${size.h}: ${attr(t, "aria-label")} at ${r.x}+${r.w} in ${row.w}`).toBe(true);
+          expect(r.x >= 0 && r.x + r.w <= row.w + 0.5, `${id} ${size.w}x${size.h}: ${attr(t, "data-hand-card")} at ${r.x}+${r.w} in ${row.w}`).toBe(true);
         }
       }
     expect(checked).toBeGreaterThan(10);

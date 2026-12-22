@@ -1,8 +1,7 @@
-// The hand as this client lays it (the shell's ui/hand.ts `handRow`, through layout.tsx `trainLayout`'s `slots`): a
-// hand of the largest size the game can hold (its content's `economy.handCap`) stands inside the hand's row at every
-// size of the grid, each card whole and wide enough to read its name or a spine wide enough for its cost and glyph, and
-// a spine with a name's room in sight keeps its name (asks T7-fan-names, T7-names-width). A slot a played card left
-// draws nothing (ask T7-hand-wells). The client template's hand test, on this client's fight page (fight.tsx), drawn
+// The hand as this client lays it (the shell's ui/hand/lay.ts at layout.tsx `HAND_LAY`): a hand of the largest size the
+// game can hold (its content's `economy.handCap`) stands inside the hand's row at every size of the grid, and a card
+// with a name's room in sight keeps its name (asks T7-fan-names, T7-names-width). A slot a played card left draws
+// nothing (ask T7-hand-wells). The client template's hand test, on this client's fight page (fight.tsx), drawn
 // from fights the pack deals through an engine of the test's own over core's `observe` (not engine.tsx). From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/hand.test.tsx --maxWorkers 2
 
@@ -15,7 +14,7 @@ import type { ActionKey, DesignBox, GameClient, GameShape } from "../../../../pa
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { SPINE_LEAST, WHOLE_LEAST } from "../../../../packages/shell/src/ui/hand.ts";
+import { layHand } from "../../../../packages/shell/src/ui/hand/lay.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
@@ -23,7 +22,7 @@ import type { TrainState } from "../../mechanics/types.ts";
 import { art, aspectOf, stage } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
-import { trainLayout } from "../layout.tsx";
+import { HAND_LAY, trainLayout } from "../layout.tsx";
 import type { AshView, LtObs, LtState, LtView, Model, Shape, TrainView } from "../shape.tsx";
 import { skins } from "../skin.tsx";
 
@@ -97,55 +96,28 @@ const box = (w: number, h: number): DesignBox => {
 };
 
 describe("a hand of the most cards the game holds", () => {
-  it("stands inside its row at every size of the grid, each card read by its name or its spine", () => {
+  it("stands inside its row at every size of the grid, between the counters and END TURN", () => {
     const most = game.content.economy.handCap;
     for (const [w, h] of SIZE_GRID) {
       const l = trainLayout(box(w, h), { flatcars: 3, cars: {}, foes: [] }, aspectOf);
-      const slots = l.slots(most);
       const at = `${most} cards at ${w}x${h}`;
-      expect(slots.length, at).toBeGreaterThanOrEqual(most);
-      for (const s of slots) {
+      for (const s of layHand(most, l.hand.w, HAND_LAY)) {
         expect(s.x, at).toBeGreaterThanOrEqual(0);
         expect(s.x + s.w, at).toBeLessThanOrEqual(l.hand.w + 0.5);
-        if (s.spine) expect(s.inSight, at).toBeGreaterThanOrEqual(SPINE_LEAST - 1);
-        else expect(s.w, at).toBeGreaterThanOrEqual(Math.min(WHOLE_LEAST, slots.length === 1 ? s.w : WHOLE_LEAST));
       }
-      // Whole cards never lie one over another, and the row stands between the counters and END TURN.
-      const whole = slots.filter((s) => !s.spine);
-      for (let i = 1; i < whole.length; i++) if (!slots[i - 1]!.spine) expect(whole[i]!.x, at).toBeGreaterThanOrEqual(whole[i - 1]!.x + whole[i - 1]!.w - 0.5);
       expect(l.hand.x, at).toBeGreaterThanOrEqual(l.counters.x + l.counters.w);
       expect(l.hand.x + l.hand.w, at).toBeLessThanOrEqual(l.endColumn.x + 0.5);
     }
   });
 
-  it("keeps a spine's name where its step leaves a name's room in sight, and leaves it to the peek where it does not", () => {
-    const named = (n: number): { readonly spines: number; readonly named: number } => {
-      const m = drawn(withHand(fight, n), box(1024, 768));
-      const spines = (m.match(/data-card-spine=""/g) ?? []).length;
-      const hidden = (m.match(/visibility:hidden"><span data-card-name="true"/g) ?? []).length;
-      return { spines, named: spines - hidden };
-    };
-    const eight = named(8);
-    expect(eight.spines).toBeGreaterThan(0);
-    expect(eight.named).toBe(eight.spines);
-    const fifteen = named(15);
-    expect(fifteen.spines).toBeGreaterThan(0);
-    expect(fifteen.named).toBe(0);
+  it("names every card with a name's room in sight, and leaves the names of a tight fan to the look", () => {
+    const named = (n: number): number => (drawn(withHand(fight, n), box(1024, 768)).match(/data-card-name="true"/g) ?? []).length;
+    expect(named(8)).toBe(8);
+    expect(named(15)).toBe(1);
   });
-});
 
-// T7 r1, the gate's screen.clipping: at 1024 by 768 a hand of five stood 124 px faces, and Cowcatcher's name ran
-// 1.08 px past its box (the shell's fit kept it, the walker cut it; ask T7-name-slack). A hand of five stands whole faces
-// at least 126 px wide, a width the face table measures, at every size of the grid.
-describe("a hand of five", () => {
-  it("stands whole faces at least 126 px wide at every size of the grid", () => {
-    for (const [w, h] of SIZE_GRID) {
-      const slots = trainLayout(box(w, h), { flatcars: 3, cars: {}, foes: [] }, aspectOf).slots(5);
-      for (const s of slots) {
-        expect(s.spine, `${w}x${h}`).toBe(false);
-        expect(s.w, `${w}x${h}`).toBeGreaterThanOrEqual(126);
-      }
-    }
+  it("draws a hand of five whole, with its rules, at 1440 by 900", () => {
+    expect((drawn(withHand(fight, 5), box(1440, 900)).match(/data-words="rules"/g) ?? []).length).toBe(5);
   });
 });
 

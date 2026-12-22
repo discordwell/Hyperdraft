@@ -17,9 +17,10 @@ import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import { moveDoes } from "../../../packages/wiki/src/said.ts";
 import { hasOwnCar } from "./art.tsx";
 import { DROP_UNDER, INTENT, trainLayout } from "./layout.tsx";
+import type { Place, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { isPhoneLayout, phoneFoeDrop, phoneTrainLayout } from "./phone/fight.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Model, Paint, Shape, TrainLayout } from "./shape.tsx";
-import { ART, DROP, FIG, cardKind, layKey, liftKey, pageObs, troubleOf } from "./shape.tsx";
+import { ART, DROP, FIG, cardKind, liftKey, pageObs, troubleOf } from "./shape.tsx";
 
 export const HERO: FigureId = FIG.hero;
 export const enemyId = FIG.foe;
@@ -179,6 +180,19 @@ export function foeDrop(l: Pick<TrainLayout, "cars" | "rail" | "foes" | "engine"
 /** Every drop of the page in the order it is drawn (the last drawn takes a point two share): the stage, the flatcars, the foes. */
 export function dropsOf(l: TrainLayout): readonly { readonly name: string; readonly rect: Rect }[] {
   return [{ name: DROP.stage, rect: stageDrop(l) }, ...l.cars.map((c) => ({ name: DROP.flatcar(c.flatcar), rect: c.drop })), ...l.foes.map((f) => ({ name: DROP.foe(f.uid), rect: isPhoneLayout(l) ? phoneFoeDrop(l, f) : foeDrop(l, f) }))];
+}
+
+/**
+ * The places of the table a hand card can go besides the open ground: each flatcar, where only a card let go right on it
+ * or pressed onto it is laid, and each foe. `card`: the name of the card held.
+ */
+export function placesOf(l: TrainLayout, card: string, foeName: (uid: number) => string): readonly Place[] {
+  return dropsOf(l).flatMap((d): readonly Place[] => {
+    const car = l.cars.find((c) => DROP.flatcar(c.flatcar) === d.name);
+    if (car !== undefined) return [{ ...d, says: `flatcar ${car.flatcar}`, exact: true, line: `Lay ${card} here. It couples on when you end the turn.` }];
+    const foe = l.foes.find((f) => DROP.foe(f.uid) === d.name);
+    return foe === undefined ? [] : [{ ...d, says: foeName(foe.uid) }];
+  });
 }
 
 // ---- plates, statuses and intents ---------------------------------------------------------------------------------
@@ -414,12 +428,6 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
   });
 }
 
-/** The lay of a card on a flatcar, where it is legal now. */
-export function layOf(legal: readonly Legal<Shape>[], card: number, flatcar: number): ActionKey | null {
-  const key = layKey({ card, flatcar });
-  return legal.find((l) => l.key === key)?.key ?? null;
-}
-
 /** The flatcars a hand card can be laid on now. */
 export function laysOf(legal: readonly Legal<Shape>[], card: number): readonly { readonly key: ActionKey; readonly flatcar: number }[] {
   return legal.flatMap((l) => (l.action.t === "lay" && l.action.card === card ? [{ key: l.key, flatcar: l.action.flatcar }] : []));
@@ -436,15 +444,12 @@ export function endsOf(legal: readonly Legal<Shape>[]): { readonly endTurn: Acti
   return { endTurn: ends.find((e) => !e.hb)?.key ?? null, highball: ends.find((e) => e.hb)?.key ?? null };
 }
 
-/**
- * What a drop of a hand card means: the lay on that flatcar, the play at that foe, and a play with no target wherever
- * on the stage it is dropped, a foe's place included (as the client template's); null for none.
- */
-export function dropKey(legal: readonly Legal<Shape>[], card: number, target: string | null): ActionKey | null {
-  if (target === null) return null;
-  const flat = /^flatcar:([1-9][0-9]*)$/.exec(target);
-  if (flat !== null) return layOf(legal, card, Number(flat[1]));
-  return playsOf(legal, card).find((p) => (p.target === null ? true : DROP.foe(p.target) === target))?.key ?? null;
+/** Every way a hand card can go now: played at its foe or on the open ground, or laid on a flatcar. */
+export function waysOf(legal: readonly Legal<Shape>[], uid: number): readonly Way[] {
+  const plays = playsOf(legal, uid).map((p): Way => ({ key: p.key, at: p.target === null ? DROP.stage : DROP.foe(p.target) }));
+  // The press takes the card out of the hand onto its flatcar.
+  const lays = laysOf(legal, uid).map((x): Way => ({ key: x.key, at: DROP.flatcar(x.flatcar), claims: { what: "leaves", of: `card:${uid}`, n: null, on: [x.key] } }));
+  return [...plays, ...lays];
 }
 
 /** A car's spot by flatcar. */

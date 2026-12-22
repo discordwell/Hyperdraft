@@ -301,6 +301,16 @@ export function Hand(props: HandProps) {
   });
   useLayoutEffect(() => takeHandKeys((e) => latest.current.key(e)), []);
   useLayoutEffect(() => () => handNow.set(null), []);
+  // A card dragged and let go in a flick is a fling to Chromium, which then makes no click of the next tap: that tap is lost.
+  // A finger's moves on a card that can be dragged are the page's alone, so the browser finds no fling in them.
+  useLayoutEffect(() => {
+    const el = root.current;
+    const keep = (e: TouchEvent) => {
+      if (e.cancelable && e.target instanceof Element && e.target.closest<HTMLElement>("[data-hand-card]")?.style.touchAction === "none") e.preventDefault();
+    };
+    el?.addEventListener("touchmove", keep, { passive: false });
+    return () => el?.removeEventListener("touchmove", keep);
+  }, []);
 
   // A pointer left standing on a card reads nothing while the keys are in use.
   const ownLook = typeof props.look === "function";
@@ -417,7 +427,7 @@ export function Hand(props: HandProps) {
               onBlur={() => setFocus((f) => (f === c.uid ? null : f))}
               onPointerDown={press(c)}
               onClick={click(c)}
-              style={{ position: "absolute", left: s.x, top: s.y - (isUp ? rise : 0), width: s.w, height: s.h, zIndex: i + 1, pointerEvents: "auto", touchAction: "none", ...(drag === c.uid ? { opacity: 0.35 } : {}) }}
+              style={{ position: "absolute", left: s.x, top: s.y - (isUp ? rise : 0), width: s.w, height: s.h, zIndex: i + 1, pointerEvents: "auto", touchAction: scrolls && (c.answer !== undefined || !lifts(c)) ? "pan-x" : "none", ...(drag === c.uid ? { opacity: 0.35 } : {}) }}
             >
               <CardControl card={c} how={howSaid(c, wanted(c), isUp)} isUp={isUp} looked={looks(s)}>
                 {faceIn(c, s)}

@@ -202,7 +202,6 @@ describe("the train's layout", () => {
       const a = trainLayout(box, input, aspectOf);
       const b = trainLayout(box, structuredClone(input), aspectOf);
       expect(JSON.stringify(b)).toBe(JSON.stringify(a));
-      expect(b.slots(7)).toEqual(a.slots(7));
     }
   });
 
