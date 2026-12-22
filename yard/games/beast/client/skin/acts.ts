@@ -190,7 +190,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   dinner_gong: { motion: "bang", hand: "gong", size: 1.2, stand: "end", fly: "rings" },
 
   // ---- Hard's junk: his video is stuck
-  buffering: { motion: "wave", hand: "spinner", fly: "none" },
+  buffering: { motion: "hush", hand: "spinner" },
 };
 
 /** What a group's cards share, for a card with no row yet: a new card stands in with it until it has its own. */
