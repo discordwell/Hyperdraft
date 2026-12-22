@@ -7,13 +7,14 @@ Handles the combat phase:
 - Combat Damage (with first strike split)
 - End of Combat
 
-Uses simplified Foundations-era rules where damage assignment
-no longer requires ordering blockers first.
+An attacker's damage among several blockers is its controller's to divide
+(``divide_damage``; ``CombatState.damage_order`` when they chose).
 """
 
 from collections import Counter
 import inspect
 from dataclasses import dataclass, field
+from itertools import combinations
 from typing import Callable, Optional, TYPE_CHECKING
 
 from .types import (
@@ -72,6 +73,9 @@ class CombatState:
     # Which attackers are blocked
     blocked_attackers: set[str] = field(default_factory=set)
 
+    # The order an attacker's controller chose to strike its blockers in; without one, ``divide_damage`` picks
+    damage_order: dict[str, list[str]] = field(default_factory=dict)
+
     # Damage assignments
     attacker_damage: dict[str, DamageAssignment] = field(default_factory=dict)
     blocker_damage: dict[str, DamageAssignment] = field(default_factory=dict)
@@ -79,6 +83,36 @@ class CombatState:
     # Tracking
     combat_damage_dealt: bool = False
     first_strike_damage_dealt: bool = False
+
+
+def divide_damage(power: int, blockers: list[tuple[int, int]], ordered: bool = False) -> list[int]:
+    """How an attacker's damage falls on its blockers, each given as (lethal damage, worth): the amounts, in order.
+
+    The attacking player divides it as they choose (CR 510.1c). ``ordered``: they chose, and each blocker in turn
+    takes lethal damage while it lasts. Otherwise the blockers killed are those worth most together (on a tie, for
+    less damage, then the earlier ones). What is left falls on the first one still standing; damage beyond lethal
+    for all of them is not given out: a trampler's goes on to the player, any other's changes nothing."""
+    lethal = [need for need, _ in blockers]
+    if ordered or sum(lethal) <= power:
+        killed: set[int] = set()
+        left = power
+        for i, need in enumerate(lethal):
+            if need > left:
+                break
+            killed.add(i)
+            left -= need
+    else:
+        few = range(len(blockers)) if len(blockers) <= 10 else sorted(
+            range(len(blockers)), key=lambda i: -blockers[i][1] / max(1, lethal[i]))[:10]
+        fits = (picked for n in range(len(few) + 1) for picked in combinations(few, n)
+                if sum(lethal[i] for i in picked) <= power)
+        killed = set(max(fits, key=lambda picked: (sum(blockers[i][1] for i in picked), -sum(lethal[i] for i in picked))))
+        left = power - sum(lethal[i] for i in killed)
+    amounts = [need if i in killed else 0 for i, need in enumerate(lethal)]
+    standing = next((i for i in range(len(blockers)) if i not in killed), None)
+    if standing is not None:
+        amounts[standing] = left
+    return amounts
 
 
 class CombatManager:
@@ -388,14 +422,7 @@ class CombatManager:
                     if bid in self.state.objects
                     and self.state.objects[bid].zone == ZoneType.BATTLEFIELD
                 ]
-                if has_ability(attacker, 'trample', self.state):
-                    assignments = self._trample_assignment(
-                        attacker, blockers, attacker_decl.defending_player_id, power
-                    )
-                elif blockers:
-                    assignments = self._get_attacker_damage_assignment(blockers, power)
-                else:
-                    assignments = []
+                assignments = self._damage_among(attacker, blockers, attacker_decl.defending_player_id, power)
 
                 for target_id, amount in assignments:
                     if amount > 0:
@@ -744,61 +771,31 @@ class CombatManager:
         # Default: no blocks
         return []
 
-    def _get_attacker_damage_assignment(
-        self,
-        blocker_ids: list[str],
-        power: int
+    def lethal_damage(self, attacker: GameObject, blocker: GameObject) -> int:
+        """What ``attacker`` must assign to kill ``blocker``: its toughness less the damage on it, or 1 from an
+        attacker with deathtouch (CR 702.2c)."""
+        lethal = max(0, get_toughness(blocker, self.state) - blocker.state.damage)
+        return min(lethal, 1) if has_ability(attacker, 'deathtouch', self.state) else lethal
+
+    def _damage_among(
+        self, attacker: GameObject, blocker_ids: list[str], defender_id: str, power: int
     ) -> list[tuple[str, int]]:
-        """Damage assignment for an attacker without trample among its blockers.
-
-        The attacking player may divide the damage as they choose (CR 510.1c);
-        an even split, the remainder to the first blocker, is one legal choice.
-        """
-        if len(blocker_ids) == 1:
-            # Single blocker gets all damage
-            return [(blocker_ids[0], power)]
-
-        per_blocker = power // len(blocker_ids)
-        remainder = power % len(blocker_ids)
-
-        assignments = [(bid, per_blocker) for bid in blocker_ids]
-        if remainder > 0:
-            # Give remainder to first blocker
-            assignments[0] = (assignments[0][0], assignments[0][1] + remainder)
-
-        return assignments
-
-    def _trample_assignment(
-        self,
-        attacker: GameObject,
-        blocker_ids: list[str],
-        defender_id: str,
-        power: int
-    ) -> list[tuple[str, int]]:
-        """Trample (CR 702.19b): lethal damage to each blocker in block order,
-        the rest to the player or planeswalker attacked.
-
-        Lethal is toughness minus damage already marked, or 1 when the
-        attacker has deathtouch (CR 702.2c). A blocker that has left the
-        battlefield needs none, so a trampler whose blockers are all gone
-        deals all its damage to the defender (CR 702.19e).
-        """
-        deathtouch = has_ability(attacker, 'deathtouch', self.state)
-        assignments = []
-        left = power
-        for blocker_id in blocker_ids:
-            blocker = self.state.objects.get(blocker_id)
-            if not blocker or blocker.zone != ZoneType.BATTLEFIELD:
-                continue
-            lethal = max(0, get_toughness(blocker, self.state) - blocker.state.damage)
-            if deathtouch:
-                lethal = min(lethal, 1)
-            amount = min(lethal, left)
-            assignments.append((blocker_id, amount))
-            left -= amount
-        if left > 0:
-            assignments.append((defender_id, left))
-        return assignments
+        """A blocked attacker's damage among the blockers still there (``divide_damage``). With trample
+        (CR 702.19b) what is beyond lethal for all of them goes to the player or planeswalker attacked."""
+        chosen = self.combat_state.damage_order.get(attacker.id)
+        if chosen:
+            blocker_ids = sorted(blocker_ids, key=lambda bid: chosen.index(bid) if bid in chosen else len(chosen))
+        blockers = [self.state.objects[bid] for bid in blocker_ids]
+        facts = [(self.lethal_damage(attacker, b),
+                  0 if has_ability(b, 'indestructible', self.state)
+                  else max(0, get_power(b, self.state)) + get_toughness(b, self.state)) for b in blockers]
+        amounts = divide_damage(power, facts, ordered=bool(chosen))
+        spare = power - sum(amounts)
+        if has_ability(attacker, 'trample', self.state):
+            return [*zip(blocker_ids, amounts), (defender_id, spare)]
+        if amounts:
+            amounts[0] += spare
+        return list(zip(blocker_ids, amounts))
 
     # Combat query helpers
 

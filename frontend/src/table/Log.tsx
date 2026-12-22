@@ -65,7 +65,7 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
             <li key={s.n}>
               {head && <h3>{head}</h3>}
               <button
-                type="button" data-by={s.by ?? 'table'} data-kind={s.kind} aria-current={s === step ? 'step' : undefined}
+                type="button" data-by={s.by ?? 'table'} data-kind={s.kind} data-look={s.source ?? undefined} aria-current={s === step ? 'step' : undefined}
                 onClick={() => {
                   table.revisit(s.n === steps.length - 1 ? null : s.n);
                   if (window.innerWidth < 700) onClose();

@@ -40,7 +40,7 @@ def enabled(match: Match) -> list:
     return [a for a in match.legal() if not a.disabled_reason]
 
 
-def walk(match: Match, rng: random.Random, moves: int, each=lambda match, move: None) -> None:
+def walk(match: Match, rng: random.Random, moves: int, each=lambda match, move: None, after=lambda match: None) -> None:
     for _ in range(moves):
         while match.foe_step():
             pass
@@ -49,25 +49,27 @@ def walk(match: Match, rng: random.Random, moves: int, each=lambda match, move: 
         move = rng.choice(enabled(match))
         each(match, move)
         assert match.act(move.id) is None
+        after(match)
 
 
 @pytest.mark.parametrize("game", GAMES)
 def test_a_preview_is_what_happens(game):
     """The board shown for a move is the board after it, wherever nothing hidden decides it."""
-    rng, seen = random.Random(1), []
+    shown, sure = {}, 0
 
     def look(match, move):
-        shown = match.preview(move.id)
+        shown.clear()
+        shown.update(match.preview(move.id), move=move.label)
         assert shown["ok"], shown
-        if shown["sure"]:
-            before = len(match.steps)
-            seen.append((match, move, shown["board"], before))
 
-    match = begin(game, 5)
-    walk(match, rng, 40, look)
-    assert seen
-    for m, move, board, step in seen:
-        assert m.steps[step].board == board, f"{game}: {move.label} was shown as something else"
+    def compare(match):
+        nonlocal sure
+        if shown["sure"]:
+            sure += 1
+            assert match.steps[-1].board == shown["board"], f"{game}: {shown['move']} was shown as something else"
+
+    walk(begin(game, 5), random.Random(1), 40, look, compare)
+    assert sure
 
 
 @pytest.mark.parametrize("game", GAMES)
@@ -161,19 +163,21 @@ def test_every_move_says_what_it_is(game, seed):
     for _ in range(120):
         if match.ended is not None:
             break
-        hand = match.rules.hand  # as a person holding this seat reads them
-        moves = [a for a in hand.legal(match.game, hand.decision(match.game)) if not a.disabled_reason]
+        moves = [a for a in match.legal(match.mover) if not a.disabled_reason]
+        if match.mover != match.you:  # our bot's own list: nobody reads it
+            match.act(rng.choice(moves).id, match.mover)
+            continue
         cards = match.board(seat=match.mover)["cards"]
 
         def same(ids) -> list:  # two copies of one card are one thing to a reader
-            return [cards.get(i, {}).get("name", i) if isinstance(i, str) else i for i in ids]
+            return [(cards.get(i) or {}).get("name", "a card of the deck") if isinstance(i, str) else i for i in ids]
 
         told: dict[str, list] = {}
         for a in moves:
-            does = same([a.kind, a.source, *a.targets, *a.modes, a.placement, a.x])
+            does = [a.kind, a.placement, a.x, *a.modes, *same([a.source, *a.targets])]
             assert told.setdefault(a.label, does) == does, f"{game}: one name for two moves: {a.label}: {told[a.label]}, {does}"
         for a in moves:
             assert any(c.isalpha() for c in a.label), a
             assert not re.search(r"\bc[0-9a-f]{7}\b", a.label), a
-            assert a.source or a.targets or len([b for b in moves if b.kind == a.kind]) < 5, f"{game}: touches nothing: {a}"
+            assert a.source or a.targets or a.placement or len([b for b in moves if b.kind == a.kind]) < 5, f"{game}: touches nothing: {a}"
         match.act(rng.choice(match.legal(match.mover)).id, match.mover)

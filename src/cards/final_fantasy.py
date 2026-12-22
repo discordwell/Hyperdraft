@@ -5646,7 +5646,8 @@ SUMMON_PRIMAL_GARUDA = make_creature(
 )
 
 def _ultima_resolve(targets, state):
-    """Destroy all artifacts and creatures. (End-the-turn effect not modeled.)"""
+    """Destroy all artifacts and creatures. End the turn (the turn's driver does that: src/ai/mtg/port.py)."""
+    state.turn_data['end_the_turn'] = True
     events: list[Event] = []
     for obj in state.objects.values():
         if obj.zone != ZoneType.BATTLEFIELD:
