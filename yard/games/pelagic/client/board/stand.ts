@@ -30,7 +30,7 @@ export function homes(kin: readonly Kin[], m: Measure): ReadonlyMap<number, Pt> 
   // One that lies turned now and will strike when it wakes stands taller than a row: they go two deep.
   const deep = n > 3 || (n > 1 && strikes.some((k) => k.tapped));
   const pitch = n < 2 ? 0 : Math.min(92, 216 / (n - 1));
-  strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : 176) : 0), y: y((n < 2 ? 436 : 474 - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
+  strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : 176) : 0), y: y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
   // Eaters along the seabed, a second row over the first past three of them, its place under who strikes taken last.
   const eat = m.phone ? 208 : 178;
   eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + (i < 3 ? i * eat : ((i + 1) % 3) * eat + 40), y: y(i < 3 ? 604 : 494) }));
