@@ -1,6 +1,6 @@
 // What a figure is drawn with, for a screen that cannot show the bodies: strokes and fills on a square of 256, y down.
 
-import { gold, ink, ivory, palettes, pigments, shine } from "../skin-sprites.ts";
+import { gold, ink, ivory, palettes, pigments, shine } from "../../skin-sprites.ts";
 
 /** One foe drawn, facing left: striking, hurt, or neither. */
 export type Drawing = (strike: boolean, hurt: boolean) => string;

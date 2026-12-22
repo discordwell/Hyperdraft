@@ -1,9 +1,9 @@
 import { copper, gold, ink, ivory, shine } from "./skin-sprites.ts";
 import { bodyOf } from "./skin/bodies.ts";
-import { choir } from "./drawings/choir.ts";
-import { dark } from "./drawings/dark.ts";
-import { harbour } from "./drawings/harbour.ts";
-import { brass, deep, group, lamp, line, oval, pair, paints, path, repeat, shell, silk, star } from "./drawings/pencil.ts";
+import { choir } from "./skin/drawings/choir.ts";
+import { dark } from "./skin/drawings/dark.ts";
+import { harbour } from "./skin/drawings/harbour.ts";
+import { brass, deep, group, lamp, line, oval, pair, paints, path, repeat, shell, silk, star } from "./skin/drawings/pencil.ts";
 
 function pip(pose: string) {
   const hurt = pose === "hit", casting = pose === "play", strike = pose === "attack";

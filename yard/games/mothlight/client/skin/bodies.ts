@@ -1,6 +1,6 @@
 export type Body = "crab" | "jelly" | "gull" | "ray" | "boss";
 
-/** The later foes have bodies of their own (foes/) and drawings (../drawings/); what they still take from these five is a voice. */
+/** The later foes have bodies of their own (foes/) and drawings (drawings/); what they still take from these five is a voice. */
 const SOUNDS: Readonly<Record<string, Body>> = {
   post: "ray", clam: "crab", sprat: "jelly", puff: "ray", seal: "ray", port: "jelly", star: "crab", snuff: "gull",
   wax: "jelly", leech: "ray", beadle: "gull", stone: "gull", effigy: "crab", chorister: "jelly", pane: "ray", window: "ray", cantor: "gull",
