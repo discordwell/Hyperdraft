@@ -24,7 +24,7 @@ import { ASH, TRAIN } from "../../mechanics/types.ts";
 import { beatBoss, fightTrain, take, toNextAct, winFight } from "../helpers/chart-walk.ts";
 import { addCard, fakeCtx, fakeFight, onFlatcar } from "../helpers/fake-port.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
-import { DROVE, TOWN, actOf, c, can, car, couples, end, events, fightOf, fires, forecast, healthOf, many, now, play, seen } from "../helpers/proof.ts";
+import { DROVE, TOWN, actOf, c, can, canLayOver, car, couples, end, events, fightOf, fires, forecast, healthOf, heat, layOver, many, now, play, seen } from "../helpers/proof.ts";
 import type { Sign } from "../helpers/signs.ts";
 import { signsOf } from "../helpers/signs.ts";
 
@@ -49,6 +49,7 @@ function blow(k: FoeKey, turn: number): number {
 /** The model's first hit, on the turn after the Town builds it. */
 const STAMP = blow("town_model", 1);
 const BUTT = actOf("headbutt", "coupled", "hit").n;
+const SHOVEL = actOf("coal_shovel", "coupled", "heat").n;
 const HEADBUTT = actOf("headbutt", "played", "hit").n;
 const HEADBUTT_BETTER = actOf("headbutt", "played", "hit", 1).n;
 const BRACE = actOf("brace", "played", "block").n;
@@ -403,6 +404,28 @@ export const PROOFS: Proofs = {
       },
     ],
   },
+  "turn-left": {
+    says: "fact",
+    shows: `With a Headbutt coupled the Drovers' second number is ${BUTT} below their health, which is what they have after the next pass. With ${BUTT} health left they are under the skull, and the pass wins the fight.`,
+    run: async () => {
+      const fought = (hp: number): GameState => {
+        const s = buildExampleState(game, fightOf("a3_drovers", DROVE, [c("Head", "headbutt"), ...spare(9)]));
+        if (s.screen.screen !== "encounter") throw new Error("the Drovers' fight has no fight");
+        const { state: laid } = take(s, `endTurn:${s.screen.enc.piles.hand[0]!.uid}@1,${s.screen.enc.piles.hand[1]!.uid}@2`);
+        if (laid.screen.screen !== "encounter") throw new Error("the Headbutt won the fight");
+        const { enc } = laid.screen;
+        return { ...laid, screen: { ...laid.screen, enc: { ...enc, enemies: enc.enemies.map((e) => ({ ...e, hp })) } } };
+      };
+      const ended = (s: GameState): GameState => take(s, "endTurn:").state;
+      const well = fought(50);
+      expect((await signsOf(well)).left(1)).toEqual({ n: 50 - BUTT, skull: false });
+      const next = ended(well);
+      expect(next.screen.screen === "encounter" && next.screen.enc.enemies[0]!.hp).toBe(50 - BUTT);
+      const low = fought(BUTT);
+      expect((await signsOf(low)).left(1)).toEqual({ n: 0, skull: true });
+      expect(ended(low).screen.screen).not.toBe("encounter");
+    },
+  },
   "turn-last-foe": {
     says: "no",
     shows: "Firebox Blast couples and fells the Yard Bull: the fight is won and his Bull Rush never lands. With 6 Heat less he is left standing, and it lands.",
@@ -618,7 +641,7 @@ export const PROOFS: Proofs = {
   },
   "uncouple-how": {
     says: "yes",
-    shows: "Cut Loose takes the rear one of two carriages off, and its card is in the hand. With Swing Coupling a card can be laid on each of three carriages, and the card it is laid on is in the discard pile next turn. Without it, on none.",
+    shows: "Cut Loose takes the rear one of two carriages off, and its card is in the hand. With Swing Coupling a card can be laid on each of three carriages, and the card it is laid on is back in the hand. Without it, on none.",
     plays: [
       {
         setup: fightOf("a2_town", TOWN, [c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spare(3), c("Cut", "cut_loose"), ...spare(9, 4)]),
@@ -626,11 +649,11 @@ export const PROOFS: Proofs = {
       },
       ...([1, 2, 3] as const).map((on): Play => ({
         setup: fightOf("a2_town", TOWN, [...many("Head", "headbutt", 3), ...spare(2), c("Shovel", "coal_shovel"), ...spare(9, 3)], bolted("swing_coupling")),
-        script: [end("{Head1}@1,{Head2}@2,{Head3}@3"), end(`{Shovel}@${on}`), now(car(on, "coal_shovel"), pile("discard", "Spare1", "Spare2", "Spare3", "Spare4", "Spare5", "Spare6", `Head${on}`))],
+        script: [end("{Head1}@1,{Head2}@2,{Head3}@3"), layOver("Shovel", on), now(car(on, "coal_shovel"), { check: "hand", is: ["Spare3", "Spare4", "Spare5", "Spare6", `Head${on}`] })],
       })),
       {
         setup: fightOf("a2_town", TOWN, [...many("Head", "headbutt", 3), ...spare(2), c("Shovel", "coal_shovel"), ...spare(9, 3)]),
-        script: [end("{Head1}@1,{Head2}@2,{Head3}@3"), now(can("{Shovel}@1", false), can("{Shovel}@2", false), can("{Shovel}@3", false))],
+        script: [end("{Head1}@1,{Head2}@2,{Head3}@3"), now(...([1, 2, 3] as const).flatMap((on) => [can(`{Shovel}@${on}`, false), canLayOver("Shovel", on, false)]))],
       },
     ],
   },
@@ -652,22 +675,58 @@ export const PROOFS: Proofs = {
       },
     ],
   },
-  "uncouple-swing": {
-    says: "no",
-    shows: `With Swing Coupling a Rivet Gun is laid on a Headbutt: the Headbutt is in the discard pile as the next turn starts. Laid on a Cinder, the Cinder burns for ${ash.burn}.`,
+  "uncouple-relay": {
+    says: "yes",
+    shows: "A Coal Shovel makes its Heat in the pass. Cut Loose takes it off, and laid again it makes its Heat once more as the turn ends. Behind a Headbutt laid again the same way a Flywheel hits for one repeat, and behind one laid for the first time for none.",
     plays: [
       {
+        setup: fightOf("a2_town", TOWN, [c("Shovel", "coal_shovel"), ...spare(4), c("Cut", "cut_loose"), ...spare(9, 5)]),
+        script: [end("{Shovel}@1"), now(seen("heat", 2 * SHOVEL)), play("Cut"), now(car(1, null)), end("{Shovel}@1"), now(events(couples("Shovel", 1), ...fires("Shovel", 1, [heat("Shovel", 1, SHOVEL)]), "build:2", ...fires("Shovel", 1, [heat("Shovel", 1, SHOVEL)]), "run:1"), seen("heat", 4 * SHOVEL))],
+      },
+      ...([true, false] as const).map((again): Play => ({
+        setup: fightOf("a2_town", TOWN, [c("Head", "headbutt"), ...spare(4), c("Cut", "cut_loose"), c("Fly", "flywheel"), c("New", "headbutt"), ...spare(7, 5)]),
+        script: [
+          end("{Head}@1"),
+          play("Cut"),
+          end(`{${again ? "Head" : "New"}}@1,{Fly}@2`),
+          now(events(...[couples(again ? "Head" : "New", 1), couples("Fly", 2)], ...fires(again ? "Head" : "New", 1, [], BUTT), ...fires("Fly", 2, [], again ? actOf("flywheel", "coupled", "hitPer").n : 0), "build:2", ...fires(again ? "Head" : "New", 1, [], BUTT), ...fires("Fly", 2), "run:2")),
+        ],
+      })),
+    ],
+  },
+  "uncouple-swing": {
+    says: "yes",
+    shows: `With Swing Coupling a Rivet Gun is laid on a Headbutt. The Headbutt is in the hand at once: it can be played for its cost, or laid on flatcar 2. A Cinder comes back the same way, and burns for ${ash.burn} if it is still in the hand as the turn ends.`,
+    plays: [
+      ...([false, true] as const).map((laid): Play => ({
         setup: fightOf("a2_town", TOWN, [c("Head", "headbutt"), ...spare(4), c("Rivet", "rivet_gun"), ...spare(9, 5)], bolted("swing_coupling")),
         script: [
           end("{Head}@1"),
-          now(can("{Rivet}@1", true), canPlay("Head", false)),
-          end("{Rivet}@1"),
-          now(car(1, "rivet_gun"), canPlay("Head", false), pile("discard", "Spare1", "Spare2", "Spare3", "Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Head"), hp(HP - STAMP)),
+          now(canPlay("Head", false)),
+          layOver("Rivet", 1),
+          now(car(1, "rivet_gun"), canPlay("Head", true), energy(eco.energy - KINDS.rivet_gun.cost[0])),
+          ...(laid ? [end("{Head}@2"), now(car(1, "rivet_gun"), car(2, "headbutt"))] : [play("Head", "Town"), now(energy(eco.energy - KINDS.rivet_gun.cost[0] - KINDS.headbutt.cost[0]), foeHp("Town", healthOf("company_town") - BUTT - HEADBUTT))]),
         ],
-      },
+      })),
       {
         setup: fightOf("a2_town", TOWN, [...cinders(1), ...spare(4), c("Rivet", "rivet_gun"), ...spare(9, 5)], bolted("swing_coupling")),
-        script: [end("{Ash1}@1"), now(hp(HP)), end("{Rivet}@1"), now(ashEvents(`burned:${ash.burn}/Ash1`), hp(HP - STAMP - ash.burn))],
+        script: [end("{Ash1}@1"), now(hp(HP)), layOver("Rivet", 1), now({ check: "hand", is: ["Spare5", "Spare6", "Spare7", "Spare8", "Ash1"] }), end(), now(ashEvents(`burned:${ash.burn}/Ash1`), hp(HP - STAMP - ash.burn))],
+      },
+    ],
+  },
+  "swing-when": {
+    says: "fact",
+    shows: "A Coal Shovel laid on the carriage on flatcar 2 makes no Heat until the turn ends. Then the Headbutt laid on flatcar 1 activates, the Shovel after it, and the Headbutt laid on flatcar 3 last.",
+    plays: [
+      {
+        setup: fightOf("a2_town", TOWN, [...spare(5), c("Shovel", "coal_shovel"), ...many("Head", "headbutt", 2), ...spare(7, 6)], bolted("swing_coupling")),
+        script: [
+          end("{Spare1}@2"),
+          layOver("Shovel", 2),
+          now(car(2, "coal_shovel"), seen("heat", 0)),
+          end("{Head1}@1,{Head2}@3"),
+          now(events(couples("Head1", 1), couples("Head2", 3), ...fires("Head1", 1, [], BUTT), ...fires("Shovel", 2, [heat("Shovel", 2, SHOVEL)]), ...fires("Head2", 3, [], BUTT), "build:2", ...fires("Head1", 1, [], BUTT), ...fires("Shovel", 2, [heat("Shovel", 2, SHOVEL)]), ...fires("Head2", 3, [], BUTT), "run:3")),
+        ],
       },
     ],
   },
@@ -747,7 +806,7 @@ export const PROOFS: Proofs = {
   },
   "aboard-off": {
     says: "fact",
-    shows: "A Rustler on the rear carriage is hit in the pass before the Heeler beside the train. Felled, his carriage works in the next pass. Cut Loose takes that carriage off, and his next hit is yours. The Brand Inspector stands on the front one, and Cut Loose takes the other.",
+    shows: "A Rustler on the rear carriage is hit in the pass before the Heeler beside the train. Felled, his carriage works in the next pass. Cut Loose takes that carriage off, and his next hit is yours. The Brand Inspector stands on the front one, and Cut Loose takes the other. A card laid on his carriage with Swing Coupling leaves him nothing to stand on: it works, and his next hit is yours.",
     plays: [
       {
         setup: fightOf("a1_rustlers", RUSTLERS, [c("Head", "headbutt"), c("Rear", "headbutt"), ...spare(3), ...KILLER, ...spare(6, 4)]),
@@ -773,6 +832,17 @@ export const PROOFS: Proofs = {
       {
         setup: fightOf("a1_inspector", INSPECTOR, [c("Head", "headbutt"), c("Rear", "headbutt"), ...spare(3), c("Cut", "cut_loose"), ...spare(9, 4)]),
         script: [end("{Head}@1,{Rear}@2"), now(boarded(1, true)), play("Cut"), now(car(1, "headbutt"), car(2, null), boarded(1, true))],
+      },
+      {
+        setup: fightOf("a1_inspector", INSPECTOR, [c("Head", "headbutt"), ...spare(4), c("Shovel", "coal_shovel"), ...spare(9, 5)], bolted("swing_coupling")),
+        script: [
+          end("{Head}@1"),
+          now(boarded(1, true), sits(1, "boarder"), hp(HP)),
+          layOver("Shovel", 1),
+          now(boarded(1, false), sits(1, null)),
+          end(),
+          now(events(...fires("Shovel", 1, [heat("Shovel", 1, SHOVEL)]), ...fires("Shovel", 1, [heat("Shovel", 1, SHOVEL)]), "run:1"), hp(HP - blow("brand_inspector", 2)), car(1, "coal_shovel")),
+        ],
       },
     ],
   },

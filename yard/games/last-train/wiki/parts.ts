@@ -72,7 +72,7 @@ export function foeParts(id: string): OwnPart[] {
     lines.push(`Each card its hook holds gives ${inside(FOES.hangman.name)} ${t.hangmanStep} Strength.`);
     lines.push("Beat it, and every card it holds drops into your discard pile.");
   }
-  if (d.role === "hangman") lines.push(`${foe.name} takes your back car late in Act ${foe.act}. Beat it, and the back car comes home.`);
+  if (d.role === "hangman") lines.push(`${foe.name} takes a flatcar off your train late in Act ${foe.act}. Beat it, and the flatcar comes back.`);
   return [{ title: "On the line", lines }];
 }
 
@@ -93,7 +93,7 @@ export function fightParts(id: string): OwnPart[] {
       lines: [
         ...(data === undefined || c.tier === "boss" ? [] : [`The map marks this fight “${markOf(data.trouble)}”.`]),
         ...who,
-        ...(data?.bringsBackCar === true ? ["Win, and your back car comes home."] : []),
+        ...(data?.bringsBackCar === true ? ["Win, and the flatcar it took comes back."] : []),
       ],
     },
   ];
@@ -146,7 +146,7 @@ export function runParts(): OwnPart[] {
         `The first row is always a fight. The last is always Water.`,
         `Each act has ${counted("pickup")} Pick-ups. Acts ${and(HARD_ACTS.map(String))} have ${counted("hard")} hard fights each. Act ${OFFER_ACT} has The Offer.`,
         `On row ${rowOf("a1-switch")} of Act 1 you get one flatcar, whichever stop you take.`,
-        `On row ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes your back car. You are one flatcar short until you beat it.`,
+        `On row ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes a flatcar off your train. It comes back when you beat it.`,
       ],
     },
     {

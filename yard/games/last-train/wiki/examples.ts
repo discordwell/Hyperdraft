@@ -124,7 +124,7 @@ function carriedSaid(path: string, is: Json): string | null {
     case "flatcars":
       return `Your train has ${count(is as number, "flatcar")} for the run.`;
     case "backCar":
-      return is === "home" ? "Your back car is on the train." : "The Hangman has your back car.";
+      return is === "home" ? "Your train has all its flatcars." : "The Hangman Express has one of your flatcars.";
     default:
       return null;
   }

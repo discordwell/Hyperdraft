@@ -97,7 +97,7 @@ const NONE: Says = {};
 const TALLY_TERMS: Readonly<Record<Tally, TermId>> = { repeatsRun: T.repeat, repeatsTurn: T.repeat, drawnPast: T.pastHand, named: T.intent, cinders: T.cinder };
 /** What a listening carriage hears, by what it hears (`Hears`). */
 const HEARS_TERMS: Readonly<Record<Hears, readonly TermId[]>> = { carHit: [], thirdDraw: [], thirdPast: [T.pastHand], carHeat: [T.heat], lost: [T.loose] };
-/** A carriage activated by a card: a repeat (Flywheel counts it). */
+/** A carriage activated on top of the pass: a repeat, once it has activated this turn (mechanics/train/run.ts `fireCar`), whether a card, a bell or a highball does it. */
 const ACTIVATES: Says = { makes: [T.activate, T.repeat] };
 
 /** What one act makes and reads, by its kind (mechanics/types.ts `Act` says what each does). */
@@ -120,7 +120,7 @@ const ACT_TERMS: { readonly [K in ActKind]: (a: Extract<Act, { readonly do: K }>
   swap: (a) => (a.fire ? ACTIVATES : NONE),
   loose: () => ({ makes: [T.loose] }),
   uncouple: (a) => joined([{ makes: [T.uncouple] }, ...(a.then ?? []).map(saysOf)]),
-  highball: () => ({ makes: [T.highball, T.cinder], reads: [T.drag] }),
+  highball: () => ({ makes: [T.highball, T.cinder, T.repeat], reads: [T.drag] }),
   aim: () => ({ makes: [T.aim] }),
   burn: (a) => joined([{ reads: [T.cinder, T.ash] }, ...a.each.map(saysOf), ...(a.else ?? []).map(saysOf)]),
   throw: () => ({ makes: [T.cinder, T.ash] }),
@@ -303,10 +303,10 @@ export const terms: GameTerms = {
       short: `Put a card from your hand on a free flatcar. It costs the number on the card, and never less than ${t.layFloor}. It couples when you end your turn.`,
       page: [
         "Drag the card onto a free flatcar, or tap the card and then the flatcar.",
-        `You can lay a card on a flatcar that already has one only with ${fit("swing_coupling")}.`,
+        `With ${fit("swing_coupling")} you can lay a card on a carriage too. It couples at once and activates when you end your turn, and the old card is back in your hand to use this turn.`,
         `Laying costs the same as playing, but never less than ${t.layFloor}: a card that costs 0 to play costs ${t.layFloor} to lay. With ${fit("flying_switch")} the card you lay nearest the locomotive each turn is free.`,
         "Until you end your turn you can take it back, and its energy with it.",
-        "When you end your turn the card couples and activates at once.",
+        "When you end your turn the card couples and activates, before the foes act.",
       ],
       rules: ["train.lay", "train.whistle"],
     }),
@@ -345,7 +345,7 @@ export const terms: GameTerms = {
       forms: ["[Aa]ctivate[sd]?", "[Aa]ctivating", "[Aa]ctivations?", "[Ff]ire[sd]?(?! Brand)", "[Ff]iring"],
       short: "The carriage does its Couple line now. It costs no energy.",
       page: [
-        "A carriage activates as it couples, once in each pass, and once more in a highball.",
+        "A carriage activates as you end the turn you laid it, once in each pass, and once more in a highball.",
         "Some cards activate a carriage again, on top of its own turn.",
         "A carriage a foe stands on can't be activated.",
         "All that one card sets off is a chain. In one chain a card can't activate the same carriage twice, so two cards that activate each other soon stop.",
@@ -357,8 +357,12 @@ export const terms: GameTerms = {
       name: "repeat activation",
       kind: "keyword",
       forms: ["repeat activations?", "repeat fires?"],
-      short: `Each time a card or ${fit("brass_bell")} activates a carriage, on top of the carriage's own turn.`,
-      page: ["A carriage's own turn in the pass is no repeat, and neither is its turn in a highball.", `${card("flywheel")} hits harder for each one.`],
+      short: "Each time a carriage activates again in the same turn.",
+      page: [
+        `It doesn't matter what sets it off: a card, ${fit("brass_bell")} and a highball all count.`,
+        "The first time a carriage activates in a turn is no repeat, even when a card sets it off.",
+        `${card("flywheel")} hits harder for each one.`,
+      ],
       rules: ["train.again"],
     }),
     row({
@@ -566,7 +570,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["[Uu]ncouple[sd]?", "[Uu]ncoupling"],
       short: "Take a carriage off your train and put its card back in your hand.",
-      page: ["Its flatcar is free again, and you can play the card or lay it somewhere else, for its cost.", `With ${fit("swing_coupling")} you can lay a card on a carriage, and the old card comes off as you end your turn. It is discarded with your hand.`],
+      page: ["You can play the card this turn, or lay it again, for its cost.", `With ${fit("swing_coupling")} you can lay a card on a carriage. The old card is back in your hand at once.`],
       rules: ["train.leaves"],
     }),
     row({
@@ -797,11 +801,12 @@ export const terms: GameTerms = {
     }),
     row({
       id: T.backCar,
-      name: "back car",
+      name: "back carriage",
       kind: "term",
-      forms: ["(?<=[Yy]our )back car", "(?<=[Tt]he )back car"],
+      // The scenes say "back carriage" and the rule "back car". "The back carriage" in a later act's scene is the last of the train, not this one.
+      forms: ["(?<=[Yy]our )back (?:car|carriage)", "(?<=[Tt]he )back car"],
       short: `Late in Act 1 ${inside(foe("hangman"))} takes one flatcar off your train. Beat that foe and the flatcar comes back.`,
-      page: ["Until then your train is one flatcar short in every fight."],
+      page: ["Until then your train is one flatcar short in every fight.", "None of your cards go with it."],
       rules: ["train.back-car"],
     }),
     row({
@@ -850,7 +855,7 @@ export const terms: GameTerms = {
     [`t:${T.aim}`]: ["shoot", "shoot at", "target", "targets", "targeting", "who do they hit", "choose who", "attack first", "hit first"],
     [`t:${T.strength}`]: ["getting stronger", "stronger", "hits harder", "hitting harder", "damage goes up"],
     [`t:${T.hook}`]: ["stole my card", "steals my card", "stole my carriage", "took my card", "took my carriage", "takes my carriage"],
-    [`t:${T.rear}`]: ["last carriage", "last car", "back carriage"],
+    [`t:${T.rear}`]: ["last carriage", "last car"],
     [`t:${T.front}`]: ["first carriage", "first car"],
     [`t:${T.smoke}`]: ["hidden intent", "can't see what", "question mark", "fog"],
     [`t:${T.colour}`]: ["color", "colors", "yellow", "blue", "green", "cream", "white", "lilac", "purple"],
