@@ -18,10 +18,12 @@ export function SaysLine(props: { readonly m: EncounterModel }) {
   const says = saysOf(m);
   if (says === null || m.enc.turn > 1) return null;
   const l = m.layout;
+  // Cards they hold of yours stand over their plates (Holds.tsx): the line goes above them.
+  const held = m.enc.enemies.some((e) => (e.holds?.length ?? 0) > 0) ? (l.phone === true ? 22 : 32 * l.u) : 0;
   // The phone's hand is narrow, so the line runs on to the picture's right edge; it starts where the hand does, clear of the piles.
   const across = l.phone === true ? { x: l.hand.x, w: l.backdrop.x + l.backdrop.w - l.hand.x } : l.hand;
   return (
-    <div data-region="says" style={{ position: "absolute", left: across.x, width: across.w, bottom: l.backdrop.h - (l.playerPlate.y - 6 * l.u), display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 1 }}>
+    <div data-region="says" style={{ position: "absolute", left: across.x, width: across.w, bottom: l.backdrop.h - (l.playerPlate.y - 6 * l.u) + held, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 1 }}>
       <span role="note" className="enc-says" style={{ fontSize: 25 * l.u }}>
         {says.line}
       </span>

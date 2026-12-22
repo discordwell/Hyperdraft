@@ -11,15 +11,24 @@ import { toHandOrDiscard, toTaken } from "./zones.ts";
 /** What this one holds of yours, or everybody with no one named, in the order taken. */
 export const heldBy = (es: Pick<EncSim, "enc">, by?: EnemyUid): readonly CardUid[] => (es.enc.taken ?? []).filter((t) => by === undefined || t.by === by).map((t) => t.card);
 
-/** The cards of your hand by what is printed on them, the dearest first and of two alike the one further left. Junk is no use to anybody, and what you have just got back you hold on to. */
-export function dearestFirst(es: EncSim): CardUid[] {
+/** Cards of yours by what is printed on them, the dearest first and of two alike the one named first: your hand's, or `of`. Junk is no use to anybody, and what you have just got back you hold on to. */
+export function dearestFirst(es: EncSim, of: readonly CardUid[] = es.enc.piles.hand.filter((h) => h.free !== true).map((h) => h.uid)): CardUid[] {
   const cost = (uid: CardUid): number => faceOf(es.game, es.run, uid)?.cost ?? 0;
-  return es.enc.piles.hand.filter((h) => h.free !== true).map((h) => h.uid).filter((uid) => defOf(es.game, es.run, uid).type !== "junk").sort((a, b) => cost(b) - cost(a));
+  return of.filter((uid) => defOf(es.game, es.run, uid).type !== "junk").sort((a, b) => cost(b) - cost(a));
 }
 
-/** He takes this card, from wherever it is. */
-export function takeCard(es: EncSim, card: CardUid, by: EnemyUid): void {
-  toTaken(es, card, by);
+/** He takes this card, from wherever it is; `keeps`: and it leaves the deck as the case closes, if he still has it then. */
+export function takeCard(es: EncSim, card: CardUid, by: EnemyUid, keeps = false): void {
+  toTaken(es, card, by, keeps);
+}
+
+/** The cards somebody took to keep, as the case closes: out of the deck for good. */
+export function loseKept(es: EncSim): void {
+  for (const t of es.enc.taken ?? []) {
+    if (t.keeps !== true || es.run.deck[t.card] === undefined) continue;
+    delete es.run.deck[t.card];
+    es.log.emit({ e: "cardRemoved", card: t.card });
+  }
 }
 
 /** What he holds comes back to your hand, or what everybody holds with no one named: free, and there until you use it. */

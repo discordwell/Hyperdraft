@@ -57,7 +57,7 @@ export const croupier: Fight = {
       story: { channel: "phone" },
     },
   ],
-  spot: { district: "crown_hill", spot: [0.44, 0.36] },
+  spot: { district: "crown_hill", spot: [0.65, 0.16] },
   story: {
     speaker: "bust/cobbler", head: "bust/valentine_orr", knows: ["flats"],
     cracked: ["I got the shop back. He even stamped the deed for me. It was my stamp."],

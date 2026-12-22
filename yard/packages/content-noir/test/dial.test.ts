@@ -41,7 +41,7 @@ describe("the dial", () => {
 
   // The owner: "find the cards that are over-tuned by themselves and make them a little bit less so."
   it("3. Jimmy hits 3 a time (4 upgraded)", () => {
-    expect(faces("jimmy")).toEqual(["Deal 3 damage twice, plus once for each Paired card in your hand.", "Deal 4 damage twice, plus once for each Paired card in your hand."]);
+    expect(faces("jimmy")).toEqual(["Deal 3 damage twice, and again for each Paired card in your hand.", "Deal 4 damage twice, and again for each Paired card in your hand."]);
   });
 
   // The owner: "consistent double card rewards for elites ... having two makes elites really good."

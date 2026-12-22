@@ -229,6 +229,8 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     for (const s of w.enemies) counts.set(s.enemy, (counts.get(s.enemy) ?? 0) + 1);
     const who = andList([...counts].map(([enemy, n]) => enemyCount(tc, enemy as never, n)));
     const flags = w.enemies.flatMap((s) => (s.ifFlag === undefined ? [] : [`the ${enemyName(game, s.enemy)} ${slotWhen(game, s.ifFlag)}`]));
+    const fists = w.enemies.flatMap((s) => (s.ifFists === undefined ? [] : [s.ifFists]));
+    if (fists.length > 0) flags.push(`${fists.length === 1 ? "" : "each "}only if you have closed ${andList(fists.map(String)).replace(" and ", " or ")} ordinary cases by beating everybody`);
     const cap = w.upTo === undefined ? "" : `, none once ${w.upTo} of its kind stand (rule 55)`;
     // Rule 182's growth, where the game has one (Tuning.lastWaveGrows; Her Mark 5): what repeats with no step filled grows.
     const grows = game.content.tuning.lastWaveGrows;
@@ -663,7 +665,7 @@ export function paysText(game: Game, c: CaseDef): string {
   }
   // A case that pays by how it ends (CaseDef.pays) says each way in place of its tier's money and card.
   if (c.pays !== undefined) {
-    const ways = c.pays.map((way) => `${way.says}: ${[...money(way.gold), ...(way.relic === true ? [`1 common ${relicWord(w)}`] : []), ...(way.card ? [`1 of ${n} cards, ${skip}`] : []), ...(way.owes === undefined ? [] : [`${favorDef(game.content, way.owes).name} owes you one`])].join(" and ") || "nothing"}`);
+    const ways = c.pays.map((way) => `${way.says}: ${[...money(way.gold), ...(way.each === undefined ? [] : [`${way.each.gold} ${gold} for each ordinary case you closed by beating everybody (at least ${way.each.of.atLeast}, at most ${way.each.of.atMost})`]), ...(way.relic === true ? [`1 common ${relicWord(w)}`] : []), ...(way.card ? [`1 of ${n} cards, ${skip}`] : []), ...(way.owes === undefined ? [] : [`${favorDef(game.content, way.owes).name} owes you one`])].join(" and ") || "nothing"}`);
     return `${[...ways, ...heal].join("; ")} (rules 96 and 100)`;
   }
   // One relic offered is one relic, not a choice of one.

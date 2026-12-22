@@ -1,6 +1,6 @@
 // The `changeIntent` operation (bible part 1 section 8). Unit: operations and text (U2).
 // Execute: Rule 56: each named enemy's shown intent becomes Hesitate; its pattern cursor is untouched. The Scene's never (rule 49).
-// Text, for example: change an enemy's intent to Hesitate; change every enemy's intent to Hesitate (V17)
+// Text, for example: make an enemy Hesitate; make every enemy Hesitate (V17)
 
 import type { ActionId, EnemyUid } from "../ids.ts";
 import type { EncSim, OpModule } from "../rules.ts";
@@ -39,6 +39,6 @@ export const changeIntent: OpModule<"changeIntent"> = {
   },
   text(op, tc) {
     const whose = op.target.sel === "allEnemies" ? "every enemy" : op.target.sel === "named" ? namedPhrase(tc, op.target, "every") : "an enemy";
-    return `change ${whose}'s intent to Hesitate`;
+    return `make ${whose} Hesitate`;
   },
 };

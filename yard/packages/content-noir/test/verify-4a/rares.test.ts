@@ -71,7 +71,7 @@ describe("rare cards", () => {
     expect(hand(s)).toEqual([7, 6, 5, 4, 3]);
   });
 
-  // "Whenever you apply a status to an enemy, deal 5 damage to it." (2026-12-06: 4, cost 1; extra loose 5)
+  // "Each time you apply a status to an enemy, deal 5 damage to it." (2026-12-06: 4, cost 1; extra loose 5)
   it("Con Artist: Get Under His Skin applies two statuses, so 10 damage (not an attack, so Exposed adds nothing)", () => {
     let s = begin("v4_two", ["con_artist", "get_under_his_skin"]);
     s = play(play(s, 1), 2, 1);
@@ -96,7 +96,7 @@ describe("rare cards", () => {
     expect(my(s, "bleeding")).toBe(0);
   });
 
-  // "Change every enemy's intent to Hesitate. Exhaust."
+  // "Make every enemy Hesitate. Exhaust."
   it("Everybody Freeze: three Biters do nothing this enemy turn, then bite again next turn", () => {
     let s = begin("v4_biters", ["everybody_freeze"], { hp: 70 });
     s = play(s, 1);
@@ -124,7 +124,7 @@ describe("rare cards", () => {
     expect(paired(s).length).toBe(5);
   });
 
-  // "At the start of your turn, draw cards equal to the number of Paired cards in your hand." (2026-12-06)
+  // "Each turn, after you draw your hand, draw 1 card for each Paired card in it." (2026-12-06)
   it("On the Payroll: a turn-2 hand with two Paired cards draws 2 more", () => {
     const s = end(play(begin("v4_post", ["on_the_payroll", "f_none", "f_none", "f_none", "f_none"], { pad: ["f_key", "f_key", "f_boot", "f_lens", "f_lips", "f_none", "f_none", "f_none"] }), 1));
     expect(paired(s)).toEqual([6, 7]);
@@ -189,7 +189,7 @@ describe("rare cards", () => {
     expect(placed(t)).toEqual([5]);
   });
 
-  // "Both. Deal 8 damage."
+  // "Deal 8 damage. Has Both."
   it("Smoking Gun: 8 damage, and its boot and lens are placed with two spent cards (4 kinds: Hunch)", () => {
     let s = begin("v4_post", ["smoking_gun", "f_lips", "f_key", "f_none", "f_none"]);
     s = play(s, 1, 1);
