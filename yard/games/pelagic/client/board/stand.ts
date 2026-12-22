@@ -173,7 +173,8 @@ export function laneWays(lanes: readonly Lane[], at: ReadonlyMap<number, Pt>, m:
   const list = lanes
     .map((lane) => {
       const p = lane.ref === "h" ? null : at.get(lane.foe);
-      const S: Pt = p === undefined || p === null ? { x: m.hunter.x - Math.min(176, hunter.w * 0.48), y: m.hunter.y + 92 } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
+      // On a phone a little higher: its number is written as large there, and stands clear of his life.
+      const S: Pt = p === undefined || p === null ? { x: m.hunter.x - Math.min(176, hunter.w * 0.48), y: m.hunter.y + (m.phone ? 70 : 92) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
       return { lane, S };
     })
     .sort((a, b) => a.S.y - b.S.y);

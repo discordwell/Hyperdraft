@@ -249,7 +249,7 @@ describe("a fish held where it may not act", () => {
         const feeds = f.order.kind === "e" || scene.may(f.id, { kind: "e" }) || scene.may(f.id, { kind: "t" });
         no(say({ x: u.food.x - 80, y: u.food.y }), f.fresh ? "new" : feeds ? null : "empty", "over the seabed");
         no(say(u.wait), null, "behind Maren");
-        for (const l of scene.lanes.values()) no(say(along(l.way.way, l.way.way.len * 0.6)), l.way.lane.hidden ? "dark" : null, "before a strike");
+        for (const l of scene.lanes.values()) no(say(along(l.way.way, l.way.way.len * 0.5)), l.way.lane.hidden ? "dark" : null, "before a strike");
       }
     }
     for (const why of ["new", "dark", "empty"]) expect(met.get(why) ?? 0, why).toBeGreaterThan(0);
@@ -265,7 +265,8 @@ describe("a fish held where it may not act", () => {
     live.take(f.id, null, { touch: false, stuck: false });
     live.carry(along(lane.way.way, lane.way.way.len * 0.6));
     expect(live.said()).toBeNull();
-    live.drop();
+    // It is let go into no other order: not the last place it passed over on its way.
+    expect(live.drop()?.order).toEqual(f.order);
     expect(live.said()?.text).toBe(REFUSED.dark);
     live.leave();
   });

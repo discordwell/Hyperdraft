@@ -4,7 +4,7 @@
 //
 // The water is the page's whole width, the hand flat along its foot, and what ends the turn at the lower right: the
 // sources, the ink, UNDO over END TURN, and between them what this turn comes to when it wins or kills. On a phone the
-// same stand in one band a finger high, each a finger's size, and the hand rests as its cards' heads.
+// same stand in one band a finger high, each a finger's size, and the hand's cards are pictures with their cost, name and numbers.
 
 import type { CardFaceView, EncounterView, EnemyView, IntentView, Observation, PartView, Statuses } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Intent, IntentChip, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";

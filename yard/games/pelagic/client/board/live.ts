@@ -176,12 +176,13 @@ class Live {
     h.y = Math.max(30, Math.min(m.H - 44, p.y));
     s.touched = s.clock;
     const was = h.order;
-    const now = placeAt(s, h, f, was);
+    h.refused = refusedAt(s, h, f);
+    // Where it is refused it takes no other order either, the one it last passed over among them: let go, it goes back.
+    const now = h.refused === null ? placeAt(s, h, f, was) : { order: f.order, side: h.side };
     if (now !== null) {
       h.order = now.order;
       h.side = now.side;
     }
-    h.refused = refusedAt(s, h, f);
     if (h.refused !== null) {
       if (h.no === 0) h.no = 1;
     } else h.no = 0;

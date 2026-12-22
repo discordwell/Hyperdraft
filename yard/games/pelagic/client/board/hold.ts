@@ -51,8 +51,9 @@ export function refusedAt(s: Scene, p: Pt, f: Fish): Refusal | null {
   if (f.fresh && ((x > m.zone.l && y < m.zone.b) || bed)) return "new";
   if (bed) return f.order.kind === "e" || f.order.kind === "t" || s.may(f.id, { kind: "e" }) || s.may(f.id, { kind: "t" }) ? null : "empty";
   if (y < m.zone.b || x < m.maren.x + 96) return null;
-  for (const l of s.lanes.values()) if (l.way.lane.hidden && x < l.way.way.pts[0]!.x + 90 && nearWay(l.way.way, p) < 44) return "dark";
-  return null;
+  // The strike it is nearest to, where that one is dark.
+  const near = [...s.lanes.values()].filter((l) => x < l.way.way.pts[0]!.x + 90).map((l) => ({ dark: l.way.lane.hidden, d: nearWay(l.way.way, p) })).sort((a, b) => a.d - b.d)[0];
+  return near !== undefined && near.dark && near.d < 52 ? "dark" : null;
 }
 
 /** Where in the attack zone, or on which side of the food, a fish was let go. */

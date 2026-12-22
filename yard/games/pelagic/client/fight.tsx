@@ -9,7 +9,7 @@
 // right click or a hold (LN2064a: those show a card's upgrades, the shell's own).
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import type { EnemyView } from "../../../packages/core/src/index.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { deckSaid } from "../mechanics/fall/words.ts";
@@ -370,7 +370,7 @@ function Verdict(props: { readonly verdict: Board["verdict"]; readonly doubt: bo
   const tip = useTip({ title: v?.words ?? "This turn", line: v?.line ?? "Nothing ends this turn." });
   if (v === null) return null;
   return (
-    <div {...tip} data-region="verdict" data-verdict={props.verdict!} role="status" className="display" style={{ ...at(props.rect), ...v.look, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, boxSizing: "border-box", border: "2.5px solid", borderRadius: 12, fontSize: 27, fontWeight: 850, lineHeight: 1, letterSpacing: 0.6, whiteSpace: "nowrap" }}>
+    <div {...tip} data-region="verdict" data-verdict={props.verdict!} role="status" className="display" style={{ ...at(props.rect), ...v.look, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, boxSizing: "border-box", border: "2.5px solid", borderRadius: 12, fontSize: props.doubt ? 21 : 26, fontWeight: 850, lineHeight: 1, letterSpacing: 0.6, whiteSpace: "nowrap" }}>
       <Glyph name={props.verdict === "dies" ? "dies" : "strike"} size={24} />
       {v.words}
       {props.doubt && <Glyph name="hidden" size={20} />}
@@ -762,7 +762,7 @@ export function Fight(props: Props) {
 
       {/* ---- the piles, the limit and the hand */}
       {!phone && piles}
-      {/* Its own stacking context: the fan's order and the peek over it stay under the page's panels, drawers and tips. A
+      {/* Its own stacking context: the cards' order and the peek over them stay under the page's panels, drawers and tips. A
           phone's hand too long for a finger's step on each card scrolls along. */}
       <div data-zone={ZONE.hand} onScroll={(e) => setScrolled(e.currentTarget.scrollLeft)} style={{ ...at(l.hand), isolation: "isolate", ...(handScrolls ? { overflowX: "auto", overflowY: "hidden" } : {}) }}>
         {slots.map((r, i) => {
@@ -777,8 +777,9 @@ export function Fight(props: Props) {
           const marked = spending && t?.spend?.marked.includes(h.uid) === true;
           const plays = choice === null && !spending ? playsOf(m.legal, h.uid) : [];
           const says = choice !== null ? choiceSays(h.uid, chosen) : playSays(h.uid, plays);
-          // What no play takes now is shaded, and says why when it is pressed or pulled at.
-          const idle = t !== null && choice === null && !spending && plays.length === 0;
+          // What no play takes now is shaded, and says why when it is pressed or pulled at; while END TURN plays, that is
+          // every card, and those she can play light up as her turn starts.
+          const idle = choice === null && !spending && (t === null || plays.length === 0);
           const face = <Card face={faceOf(h, h.uid)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice !== null ? chosen !== null : spending ? spendKey !== null : h.playable} kindWord={false} tips={!r.brief} selected={aim === h.uid || marked} brief={r.brief ? true : r.less ? "cut" : false} onPointerDown={plays.length > 0 ? dragCard(h.uid) : idle ? refuse(h) : undefined} />;
           const one = soleTargetPlay(plays);
           const free = plays.length > 0 && !aims(plays) ? freePlay(plays) : null;
@@ -799,7 +800,7 @@ export function Fight(props: Props) {
               {face}
             </AimButton>
           );
-          // A fanned card shows its whole face when pointed at or focused (the peek); a touch picks it first, so a finger
+          // A small card shows its whole face when pointed at or focused (the peek); a touch picks it first, so a finger
           // sees the card; no touch plays it. A press on a card picks it up here: its foe, or the stage, is pressed next.
           return (
             <div

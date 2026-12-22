@@ -126,6 +126,30 @@ for (const form of (["desk", "phone"] as const).filter((x) => o.form === undefin
     await page.evaluate((x: unknown) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(x), s0 as unknown);
     await still(page);
     await page.waitForTimeout(300);
+    // A card nothing plays now says why: pressed on a desk, over it; tapped on a phone, on its own face, which a tap puts
+    // back. No drag beside the cards selects the page's words (Pelagic's screen, 2026-12-22).
+    const idle = "[data-slot]:has([data-shade])";
+    const shaded = (await page.locator(idle).count()) === 0 ? null : await mid(idle);
+    if (shaded !== null) {
+      await press(shaded);
+      const why = touch ? '[data-peek] [data-words="why"]' : '[data-region="refused"]';
+      const said = await page.waitForSelector(why, { timeout: 3000 }).then((e) => e.textContent(), () => null);
+      if (said === null || said.trim() === "") fault(form, n, "a card that can't be played said nothing");
+      else count(`${form} refused`);
+      if (touch) {
+        await press((await mid("[data-peek]"))!);
+        await page.waitForTimeout(120);
+        if ((await page.locator("[data-peek]").count()) !== 0) fault(form, n, "a tap on the picked card did not put it back");
+      }
+    }
+    if (!touch) {
+      await page.mouse.move(1290, 900);
+      await page.mouse.down();
+      await page.mouse.move(500, 300, { steps: 6 });
+      await page.mouse.up();
+      const chosen = await page.evaluate(() => getSelection()?.toString() ?? "");
+      if (chosen !== "") fault(form, n, "a drag selected", chosen.slice(0, 60));
+    }
     let s = s0;
     const fish = (engine.observe(s).screen as unknown as { mech: { fall: { followers: { id: number }[] } } }).mech.fall.followers;
     for (const [i, x] of fish.entries()) {
