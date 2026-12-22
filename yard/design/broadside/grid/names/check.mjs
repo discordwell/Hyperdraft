@@ -22,6 +22,8 @@ function check() {
   // words of the driving test, and words that are somebody else's
   const gone = /\b(honk\w*|horns?|couriers?|big rigs?|tailgaters?|bumpers?|scooters?|pizza|ice cream|shells?|grudges?|hull|gas|driver\w*|street|road|gloria|nails|bare|cells?)\b/i
   const theirs = /\b(gothic|cathedral|choir|relics?|hymns?|void\w*|barge|all ahead full|burn retros|come to new heading|lock on|reload ordnance|brace for impact)\b/i
+  // the captain's Order Book has names already: Stand, Astern, Set Her Over, Let Go the Anchor
+  const book = new Map(JSON.parse(readFileSync(new URL('../orders/book.json', import.meta.url), 'utf8')).pages.map(p => [p.id, p.name || p.title]))
   const pieces = new Set([...drawn, 'mines'])
   for (const toy of TOYS) {
     const j = read(toy)
@@ -29,6 +31,7 @@ function check() {
       const at = `${toy} ${c.name}`, before = byId.get(id), other = byName.get(c.name)
       if (before && before.name !== c.name) say(`${at}: the same thing is called ${before.name} in ${before.toy}`)
       if (before && before.piece !== c.piece) say(`${at}: piece ${c.piece}, but ${before.piece} in ${before.toy}`)
+      if (book.has(id) && !book.get(id).includes(c.name)) say(`${at}: the Order Book calls it ${book.get(id)}`)
       if (other && other !== id) say(`${at}: the name also belongs to ${other}`)
       byId.set(id, before || { ...c, toy }); byName.set(c.name, id)
       if (c.piece !== null && !pieces.has(c.piece)) say(`${at}: there is no piece ${c.piece}`)

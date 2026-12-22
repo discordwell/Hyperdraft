@@ -55,7 +55,7 @@
     "crossPassage": { "was": "Cross Passage", "name": "Cross Passage", "text": "When one side fires, the ready gun across the passage fires too, and counts.", "piece": "twin" },
     "flightDeck": { "was": "Flight Deck", "name": "Flight Deck", "text": "Small ships come home to your hand. The two guns beside it hold no cards.", "piece": "hangar" },
     "bellows": { "was": "Magazine", "name": "Bellows", "text": "Beside it, cards are ready at once, and a hit costs lights too.", "piece": null },
-    "bowThruster": { "was": "Anchor", "name": "Bow Thruster", "text": "Once a fight, an order: she swings this turn. Next turn no loaded card is ready.", "piece": "thruster" },
+    "anchor": { "was": "Anchor", "name": "Anchor", "text": "Once a fight, an order: she swings around it this turn. Next turn no card is ready.", "piece": "anchor" },
     "secondEngine": { "was": "Second Engine", "name": "Second Engine", "text": "An order: everything beside her slides two guns astern. Not while the wheel is over.", "piece": "thruster" }
   },
   "foes": {
@@ -110,7 +110,6 @@
     "Cross Passage: does the gun across fire along its own row or out of the firing side? The design does not say. I would let it fire along its own row, and let the page show it.",
     "Flight Deck: when does a small ship come home? The design does not say, and without it the card is a guess.",
     "The swing: does she swing before or after the foes fire and move? The page shows it, but the rule should say it.",
-    "Freighter: does it hit once, or again and again once it lies beside her?",
-    "Bow Thruster and Second Engine use the same piece. One belongs at the bow and one at the stern, so they do not meet."
+    "Freighter: does it hit once, or again and again once it lies beside her?"
   ]
 }

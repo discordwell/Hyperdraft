@@ -4,7 +4,7 @@
 // place of one that matters less, an equal one waits until the first could be read, and what has waited too long is not
 // said at all. No line is said twice in a fight, and a run uses all of them before it says one again.
 
-const WEIGHT = { given: 1, begun: 2, done: 3, quiet: 0, lit: 2, bump: 2, aboard: 3, dark: 4, stopped: 9, lamp: 9 }
+const WEIGHT = { given: 1, begun: 2, done: 3, quiet: 0, lit: 2, bump: 2, aboard: 3, knocked: 3, dark: 4, last: 8, stopped: 9, lamp: 9 }
 const STAND = 700        // how long any line stays, so that it can be read at a glance
 const PATIENCE = { given: 1500, begun: 2600, done: 2600, report: 2600 }
 

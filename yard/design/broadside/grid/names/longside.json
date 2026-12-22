@@ -61,10 +61,10 @@
   },
   "manoeuvres": {
     "secondEngine": { "was": "Floor It", "name": "Second Engine", "cost": 1, "text": "Three ahead. A ship beside her passes four guns.", "piece": "thruster" },
-    "anchor": { "was": "Emergency Stop", "name": "Anchor", "cost": 1, "text": "She does not go ahead. A ship beside her meets one gun.", "piece": "anchor" },
+    "stand": { "was": "Emergency Stop", "name": "Stand", "cost": 1, "text": "She stands still this turn. A ship beside her meets one gun.", "piece": "anchor" },
     "astern": { "was": "Back It Up", "name": "Astern", "cost": 1, "text": "She goes back. A ship beside her passes from stern to bow.", "piece": null },
     "over": { "was": "Parallel Park", "name": "Set Her Over", "cost": 1, "text": "A whole lane sideways. Everybody there is pushed out.", "piece": "thruster" },
-    "bowThruster": { "was": "Handbrake Turn", "name": "Bow Thruster", "cost": 1, "text": "She swings this turn. Nothing fires this turn.", "piece": "thruster" }
+    "anchor": { "was": "Handbrake Turn", "name": "Anchor", "cost": 1, "text": "She swings around it this turn. Nothing fires this turn.", "piece": "anchor" }
   },
   "foes": {
     "tollBoat": { "was": "Courier", "name": "Toll Boat", "size": 1, "text": "Stops at the nearest open gun and hits it.", "asks": "Which gun do you leave open?", "piece": "fighters" },
