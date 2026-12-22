@@ -396,7 +396,7 @@ export const terms: GameTerms = {
       forms: ["Drag(?! (?:it|the card|a card|onto|up))"],
       short: "Your rearmost carriages, as many as your Drag, sit out each pass. A highball clears it.",
       page: [
-        "Foes lay it on your train, and it adds up: with 2 Drag your last two carriages do nothing in the pass.",
+        "Foes put it on your train, and it adds up: with 2 Drag your last two carriages do nothing in the pass.",
         "It counts carriages, not flatcars. A dead carriage counts as one.",
         "It never wears off. A highball clears all of it, and so does beating every foe ahead and alongside.",
         "It holds the pass only. It never stops a highball, a card as it couples, or a carriage that a card you play activates.",
@@ -413,7 +413,7 @@ export const terms: GameTerms = {
         `Call it as you end your turn. It costs ${t.highball} energy, or ${t.biggerWhistle} with ${fit("bigger_whistle")}.`,
         "It runs after the cards you laid have coupled, and before the foes act.",
         "Every carriage activates in order, Drag or no Drag, and then all your Drag is gone. A carriage a foe stands on still sits out.",
-        "Drag a foe lays after the highball, in that same turn, holds your next pass.",
+        "Drag a foe adds after the highball, in that same turn, holds your next pass.",
         `Each carriage that ran throws one Cinder onto your next draw. ${fit("spark_arrestor")} throws ${numberWord(ash.arrestor)} fewer.`,
         `Playing ${card("open_her_up")} is a highball too: at once, for the card's own cost.`,
       ],
@@ -610,7 +610,7 @@ export const terms: GameTerms = {
       short: "A foe in front of your train. Most lay Drag on you, so your rearmost carriages sit out each pass.",
       page: [
         `${foesAt("ahead")} stand ahead. They lay Drag, and their hits land on you, not on your carriages.`,
-        `The models of ${inside(foe("company_town"))} stand ahead too. They lay no Drag, and every other hit of theirs lands on your rear carriage.`,
+        `The models of ${inside(foe("company_town"))} stand ahead too. They add no Drag, and every other hit of theirs lands on your rear carriage.`,
         "Your carriages hit a foe ahead before one alongside.",
         "Drag stays until you highball, or until no foe is left ahead or alongside.",
       ],
