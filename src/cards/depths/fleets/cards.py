@@ -238,7 +238,9 @@ def _scan(sea, boat):
 RECON_DRONE = _boat("Recon Drone", 1, 1, 1, "At the start of your turn, it finds the shallowest dark boat at the Surface or Periscope.",
                     floor=SURFACE, keys="drone, homing, aircraft", art="recon_drone", on={"start": _scan}, worth=1.5)
 ESCORT_FRIGATE = _boat("Escort Frigate", 2, 1, 5, floor=SURFACE, keys="tether, homing", art="escort_frigate", worth=1.0)
-PATROL_BOMBER = _boat("Patrol Bomber", 2, 3, 1, floor=SURFACE, keys="homing, aircraft", art="patrol_bomber")
+PATROL_BOMBER = _boat("Patrol Bomber", 2, 3, 1, "When it fires, the enemy loses {n} Sonar.", n=1, floor=SURFACE,
+                      keys="homing, aircraft", art="patrol_bomber", worth=0.5,
+                      on={"fire": lambda sea, boat, target, n: sea.gain(_foe(boat), sonar=-n)})
 LIGHT_CARRIER = _boat("Light Carrier", 3, 1, 5, "At the start of your turn, launch a Drone.", floor=SURFACE,
                       art="light_carrier_shoho", on={"start": lambda sea, boat: _drones(sea, boat.side, 1)}, worth=3.0)
 HUNTER_KILLER = _boat("Hunter-Killer", 4, 4, 5, "When you find a boat, it takes {n} damage.", n=2, floor=SURFACE,
