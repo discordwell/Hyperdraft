@@ -59,8 +59,8 @@ export function edgeOf(b: Pick<Board, "comes" | "hunter" | "turn">, m: Measure):
   const size = (letter(m, 16, 11.5) / m.k) * 1.42;
   const x = m.W - 38;
   const n = comes.reduce((a, c) => a + c.kin.length, 0);
-  // Clear of what is said under his life.
-  const top = m.y(336) + (m.phone ? 34 : 0) + (b.hunter?.view?.second != null ? 34 : 0);
+  // Clear of what is said under his life, a rule of his own among it.
+  const top = m.y(!m.phone && b.hunter?.own != null ? 440 : 336) + (m.phone ? 34 : 0) + (b.hunter?.view?.second != null ? 34 : 0);
   const foot = m.H - 12;
   // As many as there are stand in what height there is.
   const each = Math.min(50, (foot - top - comes.length * (size + 6)) / Math.max(1, n));

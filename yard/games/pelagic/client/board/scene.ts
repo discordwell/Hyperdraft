@@ -262,9 +262,11 @@ export class Scene {
   set(board: Board, first = false): void {
     const was = this.board;
     const key = `${board.key}/${board.turn}/${board.playing ? "" : "p"}`;
-    const turned = first || board.key !== was.key || board.turn !== was.turn || (was.playing && !board.playing);
+    // A turn before the last one is another fight's, at the same place of the map too.
+    const another = first || board.key !== was.key || board.turn < was.turn;
+    const turned = another || board.turn !== was.turn || (was.playing && !board.playing);
     this.board = board;
-    if (first || board.key !== was.key) {
+    if (another) {
       this.actors.clear();
       this.ropes.clear();
       this.lanes.clear();
