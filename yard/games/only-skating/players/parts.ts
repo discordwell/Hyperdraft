@@ -6,7 +6,8 @@
 //   nice -n 12 node games/only-skating/players/parts.ts --hard --runs 25 --from 0 [--deal 3] [--habits bold] [--relic key] [any sim flag] > a.json
 //   node games/only-skating/players/parts.ts --read a.json b.json ...
 //
-// `--deal N`: each run starts with N parts of the pack, dealt by its seed. One process plays its runs one after another.
+// `--deal N`: each run starts with N parts of the pack, dealt by its seed. `--acts N`: a run stops as it comes to the act
+// after N (Act 4's crowd takes the test player minutes a turn). One process plays its runs one after another.
 
 import { readFileSync } from "node:fs";
 import type { Game, GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
@@ -51,7 +52,10 @@ function dealt(n: number, seed: number): PartKey[] {
   return Array.from({ length: n }, (_, i) => open[((seed * n + i) * step) % open.length]!);
 }
 
-function measure(game: Game, args: readonly string[], deal: number): Read {
+/** Thrown out of a run that has come as far as it was asked to. */
+const FAR_ENOUGH = Symbol("far enough");
+
+function measure(game: Game, args: readonly string[], deal: number, acts: number): Read {
   const flags = parseFlags(["--game", "only-skating", ...args]);
   const g = applyOverrides(game, flags.overrides);
   const bot = makeBot(g, flags.spec);
@@ -68,6 +72,7 @@ function measure(game: Game, args: readonly string[], deal: number): Read {
       inFight.add(k);
     };
     const onStep = (seen: StepSeen): void => {
+      if (seen.after.run.act > acts) throw FAR_ENOUGH;
       for (const r of seen.after.run.relics) {
         const k = partKey(r);
         if (k !== null) held.add(k);
@@ -89,7 +94,8 @@ function measure(game: Game, args: readonly string[], deal: number): Read {
         inFight = new Set();
       }
     };
-    const row = playMeasuredRun(g, seed, bot, emptyStats(), { difficulty: flags.difficulty, cap: 20_000, tier0: "off", relics: [...(flags.overrides.relics ?? []), ...dealt(deal, flags.from + i)], cards: flags.overrides.cards ?? [], onStep });
+    const from = Date.now();
+    const row = far(() => playMeasuredRun(g, seed, bot, emptyStats(), { difficulty: flags.difficulty, cap: 20_000, tier0: "off", relics: [...(flags.overrides.relics ?? []), ...dealt(deal, flags.from + i)], cards: flags.overrides.cards ?? [], onStep })) ?? { act: acts + 1, result: "far" as const, seconds: (Date.now() - from) / 1000 };
     read.runs += 1;
     read.act[row.act] = (read.act[row.act] ?? 0) + (row.result === "won" ? 0 : 1);
     if (row.result === "won") read.won += 1;
@@ -104,11 +110,21 @@ function measure(game: Game, args: readonly string[], deal: number): Read {
   return read;
 }
 
+/** The run, or null where it stopped because it had come far enough. */
+function far<T>(run: () => T): T | null {
+  try {
+    return run();
+  } catch (e) {
+    if (e === FAR_ENOUGH) return null;
+    throw e;
+  }
+}
+
 function table(files: readonly string[]): void {
   const all = files.map((f) => JSON.parse(readFileSync(f, "utf8")) as Read);
   const sum = (f: (r: Read) => number): number => all.reduce((n, r) => n + f(r), 0);
   const runs = sum((r) => r.runs);
-  console.log(`${runs} runs, ${sum((r) => r.won)} won; the rest ended in act ${[1, 2, 3, 4].map((a) => `${a}: ${sum((r) => r.act[a] ?? 0)}`).join(", ")}; ${(sum((r) => r.seconds) / runs).toFixed(0)} s a run`);
+  console.log(`${runs} runs, ${sum((r) => r.won)} won; the rest ended in, or were stopped at, act ${[1, 2, 3, 4].map((a) => `${a}: ${sum((r) => r.act[a] ?? 0)}`).join(", ")}; ${(sum((r) => r.seconds) / runs).toFixed(0)} s a run`);
   console.log("part                  runs  seen in  fights  seen in  times  a fight  each  won");
   for (const k of PART_KEYS) {
     const of = (f: keyof Held): number => sum((r) => r.parts[k]?.[f] ?? 0);
@@ -120,7 +136,11 @@ function table(files: readonly string[]): void {
 const args = process.argv.slice(2);
 if (args[0] === "--read") table(args.slice(1));
 else {
-  const at = args.indexOf("--deal");
-  const deal = at < 0 ? 0 : Number(args[at + 1]);
-  console.log(JSON.stringify(measure(pack, at < 0 ? args : [...args.slice(0, at), ...args.slice(at + 2)], deal)));
+  /** A flag of this file's own, taken out of what the simulator reads. */
+  const own = (flag: string, none: number): number => {
+    const at = args.indexOf(flag);
+    return at < 0 ? none : Number(args.splice(at, 2)[1]);
+  };
+  const [deal, acts] = [own("--deal", 0), own("--acts", 4)];
+  console.log(JSON.stringify(measure(pack, args, deal, acts)));
 }
