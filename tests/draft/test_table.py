@@ -225,3 +225,37 @@ def test_who_was_sent_to_attack_may_leave_before_the_attack():
         assert [lane["attacker"] for lane in t.fight["lanes"]] == [t.named("Soul Warden")], use
         t.do("go:attack")
         assert t.game.g.att == [t.named("Soul Warden")]
+
+
+def test_the_cards_a_scry_looks_at_are_seen_together_and_settled_with_one_answer():
+    """The first was asked about before the second was seen, and which goes on top was a third question."""
+    t = Table(Scene(hand=["Faerie Seer"], library=["Island", "Mulldrifter"]).cast("Faerie Seer"))
+    while t.board["ask"]["prompt"] != "Scry":
+        t.do(next(iter(t.moves())))
+    assert [t.board["cards"][i]["name"] for i in t.board["you"]["top"]] == ["Island", "Mulldrifter"]
+    assert sorted(m.label for m in t.moves().values()) == [
+        "Leave Island on top and put Mulldrifter on the bottom", "Leave Island, then Mulldrifter on top",
+        "Leave Mulldrifter on top and put Island on the bottom", "Leave Mulldrifter, then Island on top",
+        "Put Island and Mulldrifter on the bottom"]
+    for m in t.moves().values():
+        assert GAME.heard(t.game, m) == f"Scry: {len(m.targets)} on top, {2 - len(m.targets)} on the bottom"
+    t.do("Leave Mulldrifter, then Island on top")
+    assert t.board["ask"]["kind"] == "main" and [t.board["cards"][i]["name"] for i in t.board["you"]["top"]] == ["Mulldrifter", "Island"]
+
+
+def test_two_cards_alike_leave_only_how_many_to_ask():
+    t = Table(Scene(hand=["Faerie Seer"], library=["Island", "Island"]).cast("Faerie Seer"))
+    while t.board["ask"]["prompt"] != "Scry":
+        t.do(next(iter(t.moves())))
+    assert [len(m.targets) for m in t.moves().values()] == [2, 1, 0]
+
+
+@pytest.mark.parametrize("said, top", [(("top", "top", 1), ["Swamp", "Island"]), (("bottom", "top"), ["Swamp", "Plains"])])
+def test_a_match_left_at_the_old_question_goes_on(said, top):
+    """Before 2026-12-22 the cards were asked about one by one, and a match may have been left there."""
+    s = Scene(hand=["Faerie Seer"], library=["Island", "Swamp"]).cast("Faerie Seer")
+    looked, ask = s.ask.options[0][1], s.g.ask
+    s.g.ask = D.Ask(0, "choice", (("top", looked[0]), ("bottom", looked[0])), "Scry", looked[0], (*ask.resume[:2], ()))
+    for word in said:
+        s.do(("pick", looked[word] if isinstance(word, int) else next(o for o in s.ask.options if o[0] == word)))
+    assert s.ask.kind == "main" and s.names("lib")[:2] == top

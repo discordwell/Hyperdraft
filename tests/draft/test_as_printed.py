@@ -124,9 +124,8 @@ def test_the_bot_answers_what_it_is_asked():
 
 def test_the_bot_does_not_keep_an_eighth_land_on_top():
     s = Scene(hand=["Faerie Seer"], library=["Plains", "Mulldrifter"], colours="WU", lands=7).cast("Faerie Seer")
-    bot = Player(0, "hard", random.Random(1))
-    assert bot.move(s.g)[1][0] == "bottom"
-    assert bot.move(s.do(bot.move(s.g)).g)[1][0] == "top"
+    s.do(Player(0, "hard", random.Random(1)).move(s.g))
+    assert s.names("lib")[0] == "Mulldrifter" and s.names("lib")[-1] == "Plains"
 
 
 def test_the_bot_helps_its_own_side():

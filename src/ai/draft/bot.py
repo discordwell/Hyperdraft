@@ -175,9 +175,13 @@ class Mind:
 
     @staticmethod
     def looked_at(h: D.Game, a: D.Ask) -> Any:
-        """Whether the card on top is one to draw, or which of two sooner."""
+        """Whether the card on top is one to draw, or which of several and which sooner."""
         if a.prompt == "Which on top?":
             return max(a.options, key=lambda i: wanted(h, a.seat, i))
+        if a.options[0][0] == "scry":
+            seen = {i: wanted(h, a.seat, i) for i in a.options[0][1]}
+            order = sorted((i for i in seen if seen[i] >= DRAWN), key=lambda i: -seen[i])
+            return next(o for o in a.options if [D.alike(h, i) for i in o[1]] == [D.alike(h, i) for i in order])
         stay, away = a.options
         return stay if wanted(h, a.seat, stay[1]) >= DRAWN else away
 
