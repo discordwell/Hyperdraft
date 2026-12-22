@@ -47,6 +47,7 @@ import { armsOut, colourAt, dropOn, giveInk, keyOver, markedOf, namesOf, ridesOf
 import { Ink, inkPainter } from "./ink.tsx";
 import { StoneToken, StonesChoice } from "./stones.tsx";
 import { armSlot } from "./board/ink/painter.ts";
+import { GANG_DRAWER } from "./gang.tsx";
 import { SpentRow } from "./spent.tsx";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
@@ -181,13 +182,19 @@ export function PileMark(props: { readonly kind: PileKind; readonly size: number
  */
 const PILE_SAID: Record<PileKind, string> = { unseen: "still to draw", spent: "in the spent pile", out: "on the floor" };
 
-/** A pile of cards, drawn as its own mark and its count. */
-function Pile(props: { readonly kind: PileKind; readonly zone: string; readonly n: number | null; readonly title: string; readonly line: string; readonly size: number; readonly thing?: string }) {
-  const said = props.n === null ? {} : { said: `${props.n} ${props.n === 1 ? "card" : "cards"} ${PILE_SAID[props.kind]}` };
+/** A pile of cards, drawn as its own mark and its count; with `onOpen`, a press opens its cards (piles.tsx). */
+function Pile(props: { readonly kind: PileKind; readonly zone: string; readonly n: number | null; readonly title: string; readonly line: string; readonly size: number; readonly thing?: string; readonly onOpen?: () => void }) {
+  const { kind, n, size, onOpen } = props;
+  const said = n === null ? props.title : `${n} ${n === 1 ? "card" : "cards"} ${PILE_SAID[kind]}`;
+  const tip = useTip({ title: props.title, line: props.line }, props.thing === undefined ? {} : { page: props.thing });
+  const phone = useForm() === "phone";
+  const mark = <PileMark kind={kind} size={Math.round(size * 1.3)} />;
+  if (onOpen === undefined) return <Count n={n} title={props.title} line={props.line} zone={props.zone} size={size} said={said} {...(props.thing === undefined ? {} : { thing: props.thing })}>{mark}</Count>;
   return (
-    <Count n={props.n} title={props.title} line={props.line} zone={props.zone} size={props.size} {...said} {...(props.thing === undefined ? {} : { thing: props.thing })}>
-      <PileMark kind={props.kind} size={Math.round(props.size * 1.3)} />
-    </Count>
+    <button type="button" {...tip} onClick={onOpen} data-zone={props.zone} data-control={`pile-${kind}`} aria-label={said} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: size, lineHeight: 1, padding: 0, border: "none", background: "transparent", minWidth: phone ? PHONE.tap : 0, minHeight: phone ? PHONE.tap : 0, justifyContent: phone ? "center" : "flex-start" }}>
+      {mark}
+      {n !== null && <span>{n}</span>}
+    </button>
   );
 }
 
@@ -771,10 +778,11 @@ export function Fight(props: Props) {
   // The piles and the hand's limit, each with its own mark: in the band's left column on a desk; in the run bar's middle
   // on a phone, each a tap's size (LN4011).
   const pileSize = phone ? 16 : 20;
+  const openPiles = (): void => void send({ kind: "drawer", open: GANG_DRAWER });
   const piles = (
     <div data-region="piles" className={phone ? "row" : "col"} style={{ ...(l.piles === null ? {} : at(l.piles)), gap: phone ? 4 : 12, alignItems: phone ? "center" : "flex-start", flexWrap: "nowrap" }}>
-      <Pile kind="unseen" zone={ZONE.draw} n={hands.draw} title="Still to draw" line={`The cards you have not drawn yet, face down. ${deckSaid(fallTuning(game))}`} size={pileSize} thing={THING.term(TERM.draw)} />
-      <Pile kind="spent" zone={ZONE.discard} n={hands.discard} title="Spent pile" line="The cards you have played or spent this fight." size={pileSize} thing={THING.term(TERM.spent)} />
+      <Pile kind="unseen" zone={ZONE.draw} n={hands.draw} title="Still to draw" line={`The cards you have not drawn yet, face down. ${deckSaid(fallTuning(game))}`} size={pileSize} thing={THING.term(TERM.draw)} onOpen={openPiles} />
+      <Pile kind="spent" zone={ZONE.discard} n={hands.discard} title="Spent pile" line="The cards you have played or spent this fight." size={pileSize} thing={THING.term(TERM.spent)} onOpen={openPiles} />
       {exhausted > 0 && <Pile kind="out" zone={ZONE.exhausted} n={exhausted} title="On the floor" line="The cards you have laid this fight: the followers standing and the sources." size={pileSize} thing={THING.term(TERM.floor)} />}
       <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={{ ...CHIP, padding: "2px 6px" }}>
         <span aria-hidden="true">≤</span>
