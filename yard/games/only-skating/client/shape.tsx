@@ -33,7 +33,8 @@ import type { Action, CardFaceView, EndTurnPlan, GameEvent, GameState, HubView, 
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
-import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, LineView, SpotShape } from "../mechanics/types.ts";
+import type { PartPop } from "./pops.tsx";
+import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, SpotShape } from "../mechanics/types.ts";
 import { BLESSINGS_OF, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { PartyId } from "../bible/story.ts";
 import { parties } from "../bible/story.ts";
@@ -162,8 +163,8 @@ export type FightMech = { readonly line: LineView; readonly debt: DebtView };
  */
 export type Said = { readonly ev: "letGo" | "seen" | "bailiff" | "cut"; readonly n: number };
 
-/** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, and when it began on which replay's clock. */
-export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number };
+/** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
+export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing };
 
 /** What the gods answer when the last act on their offer took a blessing (by its god: `gods/taken/<kind>`) or walked on (`gods/refused/act-<n>`). */
 export type Answer = { readonly t: "taken"; readonly god: Kind } | { readonly t: "refused" };
@@ -180,10 +181,11 @@ export type SeamPicture = { readonly picture: string | null; readonly lines: rea
  * from the last: core keeps a seam in the step's log alone. `won`: the coin the fight the step won paid, said on its
  * reward pages (a hard fight's part and then its card) until a step leaves them. `cut`: the most health the gods took
  * as that fight was won, for each debt left unpaid (the debt's `debt.cut`), said with it. `fired`: the card that did
- * something last in the step replayed (the line's `fired`), for its plaque or its chip to light. `greeted`: the golden
+ * something last in the step replayed (the line's `fired`), for its plaque or its chip to light; `pops`: the parts of hers
+ * that did, the last few. `greeted`: the golden
  * hand is on the stage (line/hand.ts), and nothing is said over it.
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly greeted?: boolean };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -216,6 +218,8 @@ export type Model = {
   readonly greeted?: boolean;
   /** The card that did something last in the step replayed (`Local.fired`). */
   readonly fired?: Fired | null;
+  /** The parts of hers that did something last (`pops.tsx`). */
+  readonly pops?: readonly PartPop[];
   readonly shell: ShellState;
 };
 
@@ -300,6 +304,12 @@ export function placeOfFight(act: number, caseId: string): FightPlace {
   if (FIGHTS[key]?.under === true) return "undercity";
   return act <= 1 ? "holy-ground" : act === 2 ? "no-mans-land" : "deep-end";
 }
+
+/** Is she on the undercity's road: the stop she stands at is one of its own. */
+export const isUnder = (o: Pick<Observation, "run"> | null): boolean => o?.run.map?.stops.some((s) => s.id === o.run.map?.at && s.detour === true) === true;
+
+/** The picture of where she is, behind a page between fights: the undercity's drain while she is down there, else her act's. */
+export const plateNow = (o: Pick<Observation, "run"> | null): string => (isUnder(o) ? PLATE.undercity : (o?.run.act ?? 1) >= 4 ? PLATE["pump-room"] : ART.plate(o?.run.act ?? 1));
 
 /** A point as shares of the stage's rect, from its top left. */
 export type Share = { readonly x: number; readonly y: number };

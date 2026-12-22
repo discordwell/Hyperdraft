@@ -473,7 +473,7 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
   const eco = tc.game.content.economy;
   const w = wordsOf(tc.game);
   const delta = mod.delta ?? 0;
-  const base: Record<Exclude<EconomyField, "leadLifespan">, number> = {
+  const base: Pick<Record<EconomyField, number>, "offerSize" | "studyUpgrades" | "offDutyPerAct" | "healAfterCase"> = {
     offerSize: eco.offerSize,
     studyUpgrades: eco.studyUpgrades,
     offDutyPerAct: eco.offDutyPerAct,
@@ -489,6 +489,14 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
       const value = mod.set ?? base.studyUpgrades + delta;
       return `${w.dayOffName.study} upgrades ${plural(value, "card", "cards")}, not ${base.studyUpgrades}.`;
     }
+    case "wholeOffer":
+      return "You take every card of a reward, or none.";
+    case "fixCopies":
+      return "A card made better takes every copy of it along.";
+    case "passRemoves":
+      return "When you pass a card reward, take a card out of your deck.";
+    case "noRest":
+      return "You cannot rest.";
     case "leadLifespan":
       return `Leads stay open ${plural(Math.abs(delta), "day", "days")} ${delta < 0 ? "shorter" : "longer"}.`;
     case "offDutyPerAct":

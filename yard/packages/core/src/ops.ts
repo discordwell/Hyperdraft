@@ -490,7 +490,7 @@ export type StaticMod =
   | { readonly mod: "drinkScries"; readonly n: number };
 
 /** V32: the run numbers a relic may change. */
-export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase";
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "noRest";
 
 export type StaticModKind = StaticMod["mod"];
 
