@@ -13,38 +13,16 @@
 # them. A page a player has open goes on: the version it came from stays for some days (src/server/shelf.py).
 # One game that fails leaves the others to go on, and what was live of it live.
 #
-# The host and its folder are deploy.sh's own (its SSH_HOST=, REMOTE_DIR= and SITE_NAME= lines, which DEPLOY_SSH_HOST
-# and DEPLOY_REMOTE_PATH override as for a deploy), so no host is written anywhere else. Other settings:
+# Which host and folder: there.sh. Other settings:
 #   PUBLISH_REF    whose pins (default origin/main, fetched first)
-#   PUBLISH_TO     the published folder: host:/folder, or a folder on this machine (the tests, local-site.sh)
 #   PUBLISH_SITE   where to read it back; "none" does not
 #   and build-yard.sh's YARD_MUSIC and YARD_SHELF_CACHE
 #
 # The first game's client reads its pictures from the host's art-runs. When its pin names a folder that is not whole
 # there, this seeds it first (make seed-yard-art); YARD_ART=optional publishes without.
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-HERE="${ROOT}/scripts/roguelike"
-eval "$(grep -E '^(SSH_HOST|REMOTE_DIR|SITE_NAME)=' "${ROOT}/deploy.sh")"
+. "$(dirname "$0")/there.sh"
 REF="${PUBLISH_REF:-origin/main}"
-TO="${PUBLISH_TO:-${SSH_HOST}:${REMOTE_DIR}/storage/roguelike}"
-SITE="${PUBLISH_SITE:-https://${SITE_NAME}}"
-HOST=""
-SHELF="$(case "${TO}" in /*) echo "${TO}" ;; *) echo "${PWD}/${TO}" ;; esac)"
-if [[ "${TO}" =~ ^([^/:]+):(/.*)$ ]]; then
-  HOST="${BASH_REMATCH[1]}"
-  SHELF="${BASH_REMATCH[2]}"
-fi
-
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/yard-publish.XXXXXX")"
-# One ssh connection for the whole run. Its socket's path must be short, which TMPDIR's on a Mac is not.
-PIPE="$(mktemp -d /tmp/yp.XXXXXX)"
-SSH="ssh -o BatchMode=yes -o ConnectTimeout=10 -o ControlMaster=auto -o ControlPath=${PIPE}/c -o ControlPersist=60"
-trap '[ -z "${HOST}" ] || ${SSH} -O exit "${HOST}" >/dev/null 2>&1 || true; rm -rf "${WORK}" "${PIPE}"' EXIT
-
-# A command on the machine that holds the published folder. The arguments are ids, versions and paths of our own.
-there() { if [ -n "${HOST}" ]; then ${SSH} "${HOST}" "$(printf '%q ' "$@")"; else "$@"; fi; }
-step() { there python3 - "$@" < "${HERE}/published.py"; }
 
 fetch() {
   case "${REF}" in

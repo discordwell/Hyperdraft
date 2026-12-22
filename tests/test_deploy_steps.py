@@ -10,6 +10,8 @@ stops the deploy with the old site up.
 import subprocess
 from pathlib import Path
 
+from roguelike_shelf import put
+
 ROOT = Path(__file__).resolve().parents[1]
 POINTER = "version https://git-lfs.github.com/spec/v1\noid sha256:00\nsize 1\n"
 
@@ -93,16 +95,29 @@ exit 0
 """
 
 
-def compose_up(tmp_path: Path, build: str = "ok", up: str = "ok", ps: str = "ok") -> tuple[subprocess.CompletedProcess, list[str]]:
+def compose_up(tmp_path: Path, build: str = "ok", up: str = "ok", ps: str = "ok", published: bool = True) -> tuple[subprocess.CompletedProcess, list[str]]:
     docker = tmp_path / "docker"
     docker.write_text(FAKE_DOCKER)
     docker.chmod(0o755)
     state = tmp_path / "state"
     state.write_text("old0123456789ab\n")
-    env = {**subprocess.os.environ, "DOCKER": str(docker), "FAKE_STATE": str(state), "FAKE_BUILD": build, "FAKE_UP": up, "FAKE_PS": ps, "COMPOSE_BUILD_TIMEOUT": "2", "COMPOSE_UP_TIMEOUT": "2", "COMPOSE_PS_TIMEOUT": "2"}
-    r = subprocess.run(["bash", str(ROOT / "scripts" / "deploy" / "compose-up.sh"), "-f", "docker-compose.prod.yml", "-p", "hyperdraft"], env=env, capture_output=True, text=True, timeout=60)
-    calls = (tmp_path / "state.calls").read_text().splitlines()
+    # The tree as deployed, with a game published in it, and no site answering yet.
+    (tmp_path / "scripts").symlink_to(ROOT / "scripts")
+    if published:
+        put(tmp_path / "storage" / "roguelike", "beast")
+    env = {**subprocess.os.environ, "COMPOSE_SITE": "http://127.0.0.1:9", "DOCKER": str(docker), "FAKE_STATE": str(state), "FAKE_BUILD": build, "FAKE_UP": up, "FAKE_PS": ps, "COMPOSE_BUILD_TIMEOUT": "2", "COMPOSE_UP_TIMEOUT": "2", "COMPOSE_PS_TIMEOUT": "2"}
+    r = subprocess.run(["bash", str(ROOT / "scripts" / "deploy" / "compose-up.sh"), "-f", "docker-compose.prod.yml", "-p", "hyperdraft"], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60)
+    calls = (tmp_path / "state.calls").read_text().splitlines() if (tmp_path / "state.calls").exists() else []
     return r, calls
+
+
+# The image holds no roguelikes since 2026-12-21. A deploy of it to a host whose published folder is still empty, by
+# this deploy.sh or by an older checkout's, would bring the site up with none of the seven.
+def test_a_host_with_no_published_roguelikes_keeps_its_old_site(tmp_path):
+    r, calls = compose_up(tmp_path, published=False)
+    assert r.returncode == 1 and calls == []
+    assert "no game is published" in r.stderr
+    assert "Nothing was built or replaced" in r.stdout and "scripts/roguelike/first-switch.sh" in r.stdout
 
 
 def test_a_build_that_hangs_is_stopped_and_the_old_site_stays_up(tmp_path):

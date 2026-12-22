@@ -60,7 +60,7 @@ class Main:
         git(self.repo, "remote", "add", "origin", str(self.origin))
         scripts = self.repo / "scripts" / "roguelike"
         scripts.mkdir(parents=True)
-        for f in ("publish.sh", "published.py", "check-art.sh"):
+        for f in ("publish.sh", "there.sh", "published.py", "check-art.sh"):
             shutil.copy(ROOT / "scripts" / "roguelike" / f, scripts / f)
         (scripts / "build-yard.sh").write_text(FAKE_BUILD)
         (scripts / "build-yard.sh").chmod(0o755)
