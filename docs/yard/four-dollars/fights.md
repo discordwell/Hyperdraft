@@ -1285,7 +1285,9 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | Coffee on the Picket Line | *Six cups in the pot.* | One a turn: drink it (heal 3), or hand it to a picket (8 Block). Three left at the close is a hot tip |
 | The Dead Cart | *The cart keeps rolling.* | It reaches the gate as T6 ends, and then the case asks 3 more. With the driver down it stands still for two turns |
 
-Glass Plates, cracked, also pays a favor (Emil Ostrow, section 8). The Man in the Rain is the best fight in Act 3 today: touch nothing but the numbers above. The Ragman, Hale at Sluice Gate Nine and the Ashworth House keep their fights.
+Glass Plates, cracked, also pays a favor (Emil Ostrow, section 8). The Man in the Rain is the best fight in Act 3 today: touch nothing but the numbers above. The Ragman and Hale at Sluice Gate Nine keep their fights.
+
+**The Ashworth House hits back.** *The house hits you every turn, 4 harder each time:* 8 on turn 2, 12 on turn 3, on up, before the glass and behind it, in place of the 7 and 4 Bleeding every other turn. It was the cheapest of the three last cases (0 to 4 health for a careful deck, 20 blind), and with everybody beaten nothing in it hurt, so the last step could wait for ever. Now, on Hard, days 9 to 11: 14 played carefully (3 fights), 30 by the middle player (9), 38 blind (14, three of them lost), in five to seven turns.
 
 **The old elites.** Every elite breaks one habit, and no two the same one. The lead says it in a line ("Leave him alone and he counts your money").
 
