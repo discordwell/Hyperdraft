@@ -8,6 +8,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 from scipy import ndimage as nd
 
+from props import giants, props
+
 GAME = Path(__file__).resolve().parents[1]
 ART = GAME.parents[2] / "art-runs/yard-last-train/final/night-line"
 OUT = ART / "land"
@@ -250,24 +252,6 @@ def low_country(cuts, bg):
     alpha *= np.sin(np.linspace(0,np.pi,len(mist)))[:,None]**2
     cuts.strip("mist", rgba(mist,nd.gaussian_filter(alpha,2)*.17))
     cuts.strip("sky", pixels(loop(sky,96)))
-    herd = Image.new("L", (840, 420))
-    hd = ImageDraw.Draw(herd)
-    def cow(cx, base, size):
-        hd.ellipse((cx - .45*size, base - .82*size, cx + .38*size, base - .31*size), fill=210)
-        hd.ellipse((cx + .22*size, base - .72*size, cx + .6*size, base - .42*size), fill=210)
-        hd.polygon([(cx + .53*size, base - .68*size), (cx + .8*size, base - .78*size),
-                    (cx + .7*size, base - .49*size), (cx + .46*size, base - .42*size)], fill=210)
-        for leg in (-.27, .16):
-            hd.line((cx + leg*size, base - .38*size, cx + (leg - .04)*size, base), fill=190, width=10)
-        hd.line((cx - .4*size, base - .68*size, cx - .68*size, base - .92*size), fill=170, width=7)
-        hd.line((cx + .52*size, base - .61*size, cx + .73*size, base - .86*size), fill=170, width=6)
-    for cx, base, size in [(116, 325, 122), (340, 350, 142), (588, 326, 112), (742, 357, 128)]:
-        cow(cx, base, size)
-    herd = herd.filter(ImageFilter.GaussianBlur(7)).resize((420, 210), Image.Resampling.LANCZOS)
-    tone = np.mean(bg[95:190], axis=(0, 1)) * .46
-    rgb = np.empty((210, 420, 3), dtype=np.float32)
-    rgb[:] = tone
-    cuts.add("giant", rgba(rgb, np.asarray(herd, dtype=np.float32) / 255 * .48))
     trees(cuts, bg)
 
 
@@ -333,14 +317,24 @@ def skyline(bg, points, holes=()):
     return piece.crop(piece.getbbox())
 
 
+# The Steerworks' evening from the top of its sky to the ground, as it is painted clear of the sun.
+EVENING = ((30,40,56,84,96),(76,108,142,172,182),(156,182,198,208,212))
+
+
 def works(cuts,bg):
     # Preserve the painted cloud bank while filling the sun's cutout.
     sky = bg[:RAIL].copy()
+    # The sun stands still in a picture of its own (`light`): out of the strip that goes by, it leaves the evening behind the
+    # chimneys and the smoke before it.
     r = np.hypot(X[:RAIL]-831,Y[:RAIL]-337)
-    source = bg[:RAIL,1120:1240]
-    u = np.int32(np.mod(np.arange(W), source.shape[1]))
-    fill = source[:,u]
-    sky = blend(sky, fill, ramp((171-r)/4) * ramp((r-157)/18))
+    y = Y[:RAIL]
+    evening = np.stack([np.interp(y,[0,110,190,300,366],v) for v in EVENING],-1)
+    lime = ramp((sky[...,1] - sky[...,2] + 14)/34)
+    sky = blend(sky, evening, lime * ramp((186-r)/6) * .96)
+    # Its bright line goes, and the glow round it, wherever the sky itself is seen: neither a wall nor smoke.
+    line = ramp((6-abs(r-171))/3) * ramp((sky[...,1]-evening[...,1]+34)/18)
+    clear = ramp((sky[...,1]-evening[...,1]+38)/16) * ramp((evening[...,0]+74-sky[...,0])/20)
+    sky = blend(sky, evening, np.maximum(line, clear * ramp((r-160)/8) * ramp((330-r)/110)))
     sky = loop(sky,96)
     cuts.strip("sky",pixels(sky))
     r = np.hypot(X[:RAIL]-831,Y[:RAIL]-337)
@@ -403,7 +397,6 @@ def works(cuts,bg):
         (1003,266),(1005,286),(1016,286),(1016,301),(979,301),(979,286),(990,286),
         (991,237),(977,247),(947,281),(952,366),(903,366)],
         [(895,215,1020,355,190),(911,232,993,350,158),(978,240,1015,285,163)])
-    cuts.add("giant", crane.resize((360, 430), Image.Resampling.LANCZOS))
     near = Image.new("RGBA",(2*W,250))
     near.paste(Image.fromarray(np.uint8(np.tile(bg[358:366],(1,2,1)))),(0,242))
     for piece, x, w, h, reverse in [
@@ -553,80 +546,6 @@ def trestle(cuts):
             beam(bolt-2,13,bolt+2,13,4,INK["steel"])
     im = im.resize((w+200,70),Image.Resampling.LANCZOS).crop((100,0,w+100,70))
     cuts.strip("track",im,[(2.5,2),(6,4),(13,8),(27,12)])
-
-
-def ground_life(cuts, bg):
-    # Large, sparse silhouettes keep the open ground alive without making a pattern.
-    def canvas(w, h):
-        return Image.new("RGBA", (w * 3, h * 3))
-
-    def line(draw, points, fill, width=3):
-        draw.line([(3 * x, 3 * y) for x, y in points], fill=fill, width=width * 3, joint="curve")
-
-    def finish(im):
-        return im.resize((im.width // 3, im.height // 3), Image.Resampling.LANCZOS)
-
-    if cuts.act == 1:
-        boulder = canvas(210, 92)
-        d = ImageDraw.Draw(boulder)
-        d.polygon([(3*x, 3*y) for x,y in [(8,74),(35,43),(78,30),(121,38),(160,55),(195,79),(195,88),(8,88)]], fill=INK["plumLight"], outline=INK["plumDeep"], width=9)
-        line(d, [(35,67),(81,46),(119,53),(159,72)], INK["wash"], 3)
-        line(d, [(20,84),(58,72),(108,77),(180,85)], INK["plumDeep"], 3)
-        cuts.add("big0", finish(boulder))
-        sign = canvas(164, 120)
-        d = ImageDraw.Draw(sign)
-        d.rounded_rectangle((48,24,432,201), radius=21, fill=INK["slate"], outline=INK["plumDeep"], width=12)
-        d.rectangle((63,42,417,183), fill=INK["slateDeep"], outline=INK["plumLight"], width=6)
-        line(d, [(240,201),(240,360)], INK["plumDeep"], 13)
-        line(d, [(240,201),(240,360)], INK["soot"], 7)
-        cuts.add("big1", finish(sign))
-        rib = canvas(188, 92)
-        d = ImageDraw.Draw(rib)
-        line(d, [(20,72),(168,72)], INK["plumDeep"], 5)
-        for x in (35,62,89,116,143):
-            line(d, [(x,72),(x-18,28),(x-12,9)], INK["plumLight"], 6)
-            line(d, [(x,72),(x+18,28),(x+12,9)], INK["plumLight"], 6)
-        cuts.add("big2", finish(rib))
-    elif cuts.act == 2:
-        slag = canvas(200, 82)
-        d = ImageDraw.Draw(slag)
-        d.polygon([(3*x,3*y) for x,y in [(8,74),(25,43),(63,51),(92,23),(131,47),(164,30),(194,74)]], fill=INK["slateDeep"], outline=INK["plumDeep"], width=9)
-        for x,y,w in [(35,49,18),(72,36,26),(111,53,22),(153,45,16)]:
-            d.ellipse((3*(x-w/2),3*(y-w/3),3*(x+w/2),3*(y+w/3)), fill=INK["soot"], outline=INK["plumLight"], width=5)
-        cuts.add("big0", finish(slag))
-        pipe = canvas(190, 88)
-        d = ImageDraw.Draw(pipe)
-        line(d, [(12,67),(55,67),(81,42),(173,42)], INK["plumDeep"], 17)
-        line(d, [(12,67),(55,67),(81,42),(173,42)], INK["steel"], 9)
-        d.ellipse((3*3,3*57,3*22,3*76), fill=INK["slate"], outline=INK["plumDeep"], width=6)
-        d.ellipse((3*163,3*32,3*186,3*55), fill=INK["slate"], outline=INK["plumDeep"], width=6)
-        cuts.add("big1", finish(pipe))
-        puddle = canvas(200, 65)
-        d = ImageDraw.Draw(puddle)
-        d.ellipse((12,48,588,180), fill=INK["brim"], outline=INK["plumDeep"], width=9)
-        d.ellipse((45,65,555,156), fill=INK["lemon"], outline=INK["brim"], width=5)
-        cuts.add("big2", finish(puddle))
-    else:
-        boulder = canvas(210, 92)
-        d = ImageDraw.Draw(boulder)
-        d.polygon([(3*x,3*y) for x,y in [(8,78),(41,41),(93,28),(141,42),(195,76),(195,88),(8,88)]], fill=INK["plumLight"], outline=INK["plumDeep"], width=9)
-        line(d, [(28,75),(81,48),(128,61),(183,78)], INK["wash"], 3)
-        line(d, [(16,88),(75,76),(142,82),(193,88)], INK["plumDeep"], 3)
-        cuts.add("big0", finish(boulder))
-        cracks = canvas(196, 90)
-        d = ImageDraw.Draw(cracks)
-        line(d, [(8,61),(39,55),(66,65),(98,47),(127,56),(183,43)], INK["plumDeep"], 5)
-        line(d, [(39,55),(44,28),(63,11)], INK["lime"], 3)
-        line(d, [(98,47),(95,18),(111,6)], INK["lime"], 3)
-        line(d, [(127,56),(145,31),(174,20)], INK["lime"], 3)
-        cuts.add("big1", finish(cracks))
-        cart = canvas(200, 104)
-        d = ImageDraw.Draw(cart)
-        d.polygon([(27,33),(170,33),(185,78),(14,78)], fill=INK["soot"], outline=INK["plumDeep"], width=9)
-        line(d, [(28,34),(55,12),(166,21),(170,34)], INK["plumLight"], 6)
-        for x in (47,151):
-            d.ellipse((3*(x-15),3*68,3*(x+15),3*98), fill=INK["slate"], outline=INK["plumDeep"], width=7)
-        cuts.add("big2", finish(cart))
 
 
 class Paint:
@@ -787,7 +706,9 @@ def build(act, name):
     else:
         trestle(cuts)
     side_track(cuts)
-    ground_life(cuts, bg)
+    # The big things on the open ground, and what goes by in the haze.
+    for key, im in {**props(ART, act), **giants(ART, act)}.items():
+        cuts.add(key, im)
     wayside(cuts,bg)
     return cuts.pack()
 

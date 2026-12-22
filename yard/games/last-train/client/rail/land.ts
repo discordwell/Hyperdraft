@@ -137,6 +137,8 @@ function strip(program: GlProgram, image: HTMLImageElement, levels: Cuts["strips
   };
 }
 
+const smooth = (u: number): number => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+
 function hash(n: number): number {
   let x = Math.imul(n ^ (n >>> 16), 0x7feb352d);
   x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
@@ -187,38 +189,89 @@ function stones(layer: Container, frames: Record<string, Texture>) {
   };
 }
 
+/** The big things on the open ground (art/props.py): one every few seconds, never one twice running. */
 function landmarks(layer: Container, frames: Record<string, Texture>) {
-  const names = Object.keys(frames).filter((key) => key.startsWith("big"));
-  const pool = Array.from({ length: 8 }, () => {
-    const s = layer.addChild(new Sprite(frames[names[0]!]));
-    s.anchor.set(.5, .86);
+  const things = Object.keys(frames).filter((key) => key.startsWith("big")).map((key) => frames[key]!);
+  const pool = Array.from({ length: 5 }, () => {
+    const s = layer.addChild(new Sprite(things[0]));
+    s.anchor.set(.5, .97);
     s.visible = false;
     return s;
   });
-  return (g: Going) => {
+  // Which stands at place `i`: the draw before it left out.
+  const pick = (i: number): number => Math.floor(hash(i + 912) * things.length);
+  const at = (i: number): number => (pick(i) === pick(i - 1) ? (pick(i) + 1 + (i & 1)) % things.length : pick(i));
+  return (g: Going, side: number) => {
     let used = 0;
     const mid = middle(g);
-    const rowMax = g.page === "fight" ? Math.max(g.rail + 40, g.view.height - BAND - 5) : g.view.height - 5;
-    const step = 1730;
-    const span = (mid - g.view.left) / Math.max(.25, g.scale) + 260;
-    const first = Math.floor((-span - g.way) / step);
+    const foot = g.view.height - (g.page === "fight" ? BAND : 0);
+    const step = 1560;
+    const span = (mid - g.view.left) / g.scale + 700;
     const last = Math.ceil((span - g.way) / step);
-    for (let i = first; i <= last && used < pool.length; i++) {
-      if (hash(i + 661) < .26) continue;
-      const row = .48 + .4 * hash(i + 773);
+    // Where the ground is a strip, nothing this big has room.
+    for (let i = Math.floor((-span - g.way) / step); foot - g.rail > 200 && i <= last && used < pool.length; i++) {
+      if (hash(i + 661) < .2) continue;
+      const texture = things[at(i)]!;
+      // Behind the foes and off the second track, if one is there; further up the ground the smaller.
+      const row = .34 + .3 * hash(i + 773);
+      const y = g.rail + row * (g.view.height - g.rail);
+      if (side > 0 && y > side - 24) continue;
       const k = g.scale * (1 + row * DEPTH);
-      const x = mid + (g.way + (i + hash(i + 804)) * step) * k;
-      const y = Math.min(rowMax, g.rail + row * (g.view.height - g.rail));
-      if (x < g.view.left - 260 * k || x > g.view.right + 260 * k) continue;
+      const size = k * (.34 + hash(i + 1017) * .1);
+      const x = mid + (g.way + (i + hash(i + 804) * .8) * step) * k;
+      const half = texture.width * size * (1 + g.rush) * .5;
+      if (x < g.view.left - half || x > g.view.right + half) continue;
       const s = pool[used++]!;
-      s.texture = frames[names[Math.floor(hash(i + 912) * names.length)]!]!;
-      const size = k * (.75 + hash(i + 1017) * .55);
+      s.texture = texture;
       s.position.set(x, y);
-      s.scale.set((i & 1 ? -1 : 1) * size * (1 + g.rush * .55), size);
-      s.alpha = .66 - .54 * g.rush;
+      s.scale.set((i & 1 ? -1 : 1) * size * (1 + g.rush * .5), size);
+      s.alpha = 1 - .62 * g.rush;
       s.visible = true;
     }
     for (; used < pool.length; ++used) pool[used]!.visible = false;
+  };
+}
+
+/** Where the sky starts under the page's bar. */
+const SKY_TOP = 54;
+/** How often something enormous goes by in the haze, how long it is there, and how thick it stands at most. */
+const GIANT = { every: 41000, first: 12000, lasts: 16000, alpha: .68 } as const;
+
+/** Which giant is out now, and how far on its way (0 to 1; 0 while there is none). */
+function looming(g: Going): { readonly lap: number; readonly u: number } {
+  const lap = Math.floor(g.clock / GIANT.every);
+  const u = (g.clock - lap * GIANT.every - GIANT.first - hash(lap + 71) * 9000) / GIANT.lasts;
+  return { lap, u: g.moving && u < 1 && g.rail - SKY_TOP > 180 ? Math.max(0, u) : 0 };
+}
+/** It comes out of the haze and goes back into it. */
+const thickness = (u: number): number => smooth(Math.min(u, 1 - u) * 3.4);
+
+/** Enormous silhouettes moving through the smoke (the owner's pitch, BRIEF 5.37; built 2026-12-21): the drover, the hoist, the rider. */
+function giants(layer: Container, art: Sheet, act: Act) {
+  const pool = cutouts(layer, 2);
+  const body = act === 3 ? art["rider0"]! : art["giant"]!;
+  const load = art["load"];
+  return (g: Going, haze: number) => {
+    const { lap, u } = looming(g);
+    // As tall as the sky under the page's bar, its foot behind the country; none over the map's strip of land.
+    const { view, rail } = g;
+    const tall = rail - SKY_TOP;
+    if (u > 0) {
+      const w = view.right - view.left;
+      // It comes out of the haze over the cars, is passed slowly, and is gone.
+      const x = view.left + w * (.42 + .14 * hash(lap + 5) + .2 * u);
+      const thick = GIANT.alpha * haze * thickness(u);
+      const k = tall / (body.height * (act === 3 ? 1.08 : .9));
+      const step = act === 2 ? 0 : Math.sin(g.clock / 420);
+      const y = SKY_TOP + body.height * k * .5 + 4 * step * k;
+      pool.put(body, x, y, k, k, thick, act === 2 ? 0 : .008 * Math.cos(g.clock / 420));
+      if (load) {
+        const swing = .05 * Math.sin(g.clock / 1300);
+        const reach = load.height * k * .5;
+        pool.put(load, x + 170 * k - reach * Math.sin(swing), y - 236 * k + reach * Math.cos(swing), k, k, thick, swing);
+      }
+    }
+    pool.end();
   };
 }
 
@@ -288,11 +341,11 @@ function horizon(act: Act, back: Container, art: Sheet, add: Add) {
   const mist = act !== 2 ? add("mist") : null;
   const distant = cutouts(back, act === 2 ? 260 : 0);
   const far = add("far");
+  const giant = giants(back, art, act);
   const bridge = cutouts(back, act === 3 ? 64 : 0);
   const plumes = cutouts(back, act === 2 ? 180 : 0);
   const near = add("near");
   const lights = cutouts(back, 30);
-  const giants = cutouts(back, 2);
   const { torches, stacks, fires } = table[act]!;
   const flames = fires.map((_, i) => art[`blaze${i}`]!);
   const puffs = [art["puff0"]!,art["puff1"]!,art["puff2"]!];
@@ -306,6 +359,8 @@ function horizon(act: Act, back: Container, art: Sheet, add: Add) {
     if (act === 2) ghosts.put(art["light"]!, mid, rail - 157 * air, air);
     const period = 1770;
     const start = mid + ((way * .034) % period - 836) * air;
+    // The riders in the clouds give way to one who comes nearer.
+    const thin = 1 - .85 * thickness(looming(g).u);
     for (let base = start - period * air * 3; act !== 2 && base < view.right; base += period * air) {
       if (base < view.left - period * air) continue;
       for (let i = 0; i < 3; ++i) {
@@ -314,28 +369,17 @@ function horizon(act: Act, back: Container, art: Sheet, add: Add) {
         const x = base + (i === 0 ? (act === 3 ? 797 : 589) : i === 1 ? 1420 : 159) * air;
         const y = top + (i === 0 ? (act === 3 ? 174 : 157) : i === 1 ? 163 : 202) * air;
         ghosts.put(art[i === 1 && act === 1 ? "rider1" : "rider0"]!, x, y + 3 * k * Math.sin(phase),
-          k, k, i === 0 ? 1 : i === 1 ? .83 : .58, .012 * Math.cos(phase));
+          k, k, (i === 0 ? 1 : i === 1 ? .83 : .58) * thin, .012 * Math.cos(phase));
       }
     }
     if (act === 1) ghosts.put(art["light"]!, mid + (view.right - view.left) * .16, rail - 190 * air, air);
     ghosts.end();
-    const giantArt = art["giant"] ?? art["rider0"];
-    const giantPhase = g.clock % 30000;
-    if (g.moving && giantArt !== undefined && giantPhase > 23500 && giantPhase < 29500) {
-      const u = (giantPhase - 23500) / 6000;
-      const travel = view.right - view.left + giantArt.width * 1.4;
-      const x = act === 1
-        ? view.right + giantArt.width * .7 - u * travel
-        : view.left - giantArt.width * .7 + u * travel;
-      const s = act === 2 ? 1.45 * air : 1.25 * air;
-      giants.put(giantArt, x, rail - giantArt.height * s * .82, s, s, .12 + .12 * Math.sin(u * Math.PI));
-    }
-    giants.end();
     mist?.draw(g, rail - 242 * air, mist.height * air, air, 540 - .05 * way);
     const farScale = .81 + .19 * scale;
     const farShift = 836 - .119 * way;
     if (act === 2) chimneys(g, distant, puffs, stacks, farScale, far.width, farShift, true);
     far.draw(g, rail - far.height * farScale, far.height * farScale, farScale, farShift, rush);
+    giant(g, 1 - .6 * rush);
     if (act === 3) {
       const s = farScale;
       const start = mid - (farShift % far.width) * s;
@@ -443,24 +487,29 @@ function wayside(act: Act, back: Container, front: Container, art: Sheet, add: A
   };
 }
 
-function sideTrack(g: Going, track: ReturnType<typeof strip>, foes: readonly import("./parts.ts").Standing[], mid: number, alpha: number): number {
-  let y = Number.POSITIVE_INFINITY;
-  for (const f of foes) {
-    const gait = cachedGait(f.art);
-    const wheels = f.art === "enemy/hangman" || f.art === "enemy/hook_car";
-    if (f.id !== g.engine.id && (gait === "trolley" || (gait === "wheels" && wheels)) && f.y > g.rail + 40) y = Math.min(y, f.y);
-  }
-  const target = Number.isFinite(y) ? .9 : 0;
-  const step = g.moving ? Math.min(1, Math.max(0, g.dt) / 180) : 1;
-  alpha += (target - alpha) * step;
-  track.mesh.alpha = alpha;
-  track.mesh.visible = alpha > .004;
-  if (!Number.isFinite(y)) return alpha;
-  const row = Math.max(0, Math.min(1, (y - g.rail) / Math.max(1, g.view.height - g.rail)));
-  const k = g.scale * (1 + row * DEPTH);
-  const blur = Math.min(3.2, Math.max(0, 1.2 * g.rush + Math.log2(1 + g.speed * Math.max(16.67, g.dt) / 7)));
-  track.draw(g, y - 1 * k, track.height * k, k, mid / k - g.way, blur);
-  return alpha;
+/** A track of its own under those who roll beside the train; `lay` answers the row it lies on, 0 while there is none. */
+function sideTrack(track: ReturnType<typeof strip>) {
+  let alpha = 0;
+  let y = 0;
+  return (g: Going): number => {
+    let under = Number.POSITIVE_INFINITY;
+    for (const f of g.standing) {
+      const gait = cachedGait(f.art);
+      const rails = gait === "trolley" || f.art === "enemy/hangman" || f.art === "enemy/hook_car";
+      if (rails && f.y > g.rail + 40) under = Math.min(under, f.y);
+    }
+    const wanted = Number.isFinite(under);
+    // It lies still under wheels that dip at its joints, and goes on by as it fades when the last has gone.
+    if (wanted && (alpha < .02 || Math.abs(under - y) > 5)) y = under;
+    alpha += ((wanted ? .9 : 0) - alpha) * (g.moving ? Math.min(1, g.dt / 180) : 1);
+    track.mesh.alpha = alpha;
+    track.mesh.visible = alpha > .004;
+    if (!track.mesh.visible) return 0;
+    const k = g.scale * (1 + DEPTH * (y - g.rail) / (g.view.height - g.rail));
+    const blur = Math.min(3.2, 1.2 * g.rush + Math.log2(1 + g.speed * Math.max(16.67, g.dt) / 7));
+    track.draw(g, y - k, track.height * k, k, middle(g) / k - g.way, blur);
+    return y;
+  };
 }
 
 function country(act: Act, images: Images, program: GlProgram) {
@@ -487,7 +536,7 @@ function country(act: Act, images: Images, program: GlProgram) {
   const side = strip(program, images["side-track"]!, strips["side-track"]!);
   layers.push(side);
   back.addChild(side.mesh);
-  let sideAlpha = 0;
+  const beside = sideTrack(side);
   const rim = act === 3 ? add("rim") : null;
   return {
     act, back, front,
@@ -497,12 +546,11 @@ function country(act: Act, images: Images, program: GlProgram) {
       passing(g);
       floor.draw(g, rail, view.height - rail, scale, 836 - way, rush, DEPTH, true);
       ground(g);
-      big(g);
+      big(g, beside(g));
       if (gorge) gorge.draw(g, rail, gorge.height * scale, .43 + .57 * scale, 836 - .534 * way, rush);
       const travel = g.speed * Math.max(16.67, g.dt);
       const blur = Math.min(4, Math.max(4 * rush, Math.log2(1 + travel / 7.8)));
       track.draw(g, rail, scale * track.height, scale, middle(g) / scale - way, blur);
-      sideAlpha = sideTrack(g, side, g.standing, middle(g), sideAlpha);
       if (rim) rim.draw(g, rail, rim.height * scale, .43 + .57 * scale, 836 - .534 * way, rush);
     },
     destroy() {
