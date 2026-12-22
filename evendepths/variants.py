@@ -29,6 +29,10 @@ def den2(): swap("silent", COLD_LAYER=2, LISTENING_POST=3, MAGNETIC_MINE=1, DIES
 def hk3(): swap("carrier", HUNTER_KILLER=3, PATROL_BOMBER=1)
 def cp3(): swap("deep", CHARGE_PATTERN=3, TWIN_SCREWS=1)
 def cp4(): number("CHARGE_PATTERN", "play", 4)
+def adm5(): alter("WOLF_ADMIRAL", torpedoes=5)
+def deep3(): swap("deep", CHARGE_PATTERN=3, TWIN_SCREWS=1, DEEP_LURKER=3, SALVAGE_DIVER=1)
+def cp1t(): alter("CHARGE_PATTERN", torpedoes=1)
+def sil3(): swap("silent", LISTENING_POST=3, MAGNETIC_MINE=1, RUBBER_DECOY=2, OPERATIONAL_BRIEF=1)
 def cold(): swap("silent", COLD_LAYER=2, MAGNETIC_MINE=1)
 def bath(): swap("deep", BATHYSCAPHE=3, TWIN_SCREWS=1)
 

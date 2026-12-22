@@ -70,7 +70,7 @@ if __name__ == "__main__":
     use = ALL if pairs == "all" else [p for p in ALL if pairs in p] if pairs in NAMES else [tuple(p.split("-")) for p in pairs.split(",")]
     assert all(p in ALL for p in use), use
     have = {(tuple(r["d"]), r["seed"]) for r in rows([out])}; t0 = time.time()
-    jobs = (((a, b), s, lv) for n in range(300) for p in use for a, b in (p, p[::-1]) for s in [seed + n] if ((a, b), s) not in have)
+    jobs = (((a, b), s, lv) for n in range(3000 if "regular" in lv[0] or "plays=" in lv[0] else 400) for p in use for a, b in (p, p[::-1]) for s in [seed + n] if ((a, b), s) not in have)
     with mp.Pool(procs, maxtasksperchild=20) as pool, open(at(out), "a") as f:
         for r in pool.imap_unordered(match, jobs):
             f.write(json.dumps(r) + "\n"); f.flush()

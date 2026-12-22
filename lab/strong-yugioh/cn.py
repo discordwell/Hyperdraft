@@ -12,9 +12,9 @@ NAMES = sorted(DECKS)
 class Think:
     """What `think` does with so many seconds of one core: the lines, each played on in the same deals, the worse half out each round; its first line is played up to
     what it turns up or what they answer."""
-    def __init__(self, seat, rng, sec=.5, ahead=3, count=8, old=0, share=.33, sampled=40, firsts=3, step=24, sure=1, lost=0, tiny=0, look=2, names=0, plain=0):
+    def __init__(self, seat, rng, sec=.5, ahead=3, count=8, old=0, share=.33, sampled=120, firsts=4, step=40, grow=1, sure=1, lost=0, tiny=0, look=2, names=0, plain=0):
         self.me, self.rng, self.sec, self.ahead, self.count, self.old, self.share = seat, rng, float(sec), int(ahead), int(count), int(old), float(share)
-        self.kw = dict(sampled=int(sampled), firsts=int(firsts), step=int(step)); self.sure = int(sure); self.lost = int(lost); self.tiny = int(tiny); self.look = int(look); self.names = float(names); self.plain = bool(int(plain)); self.plan = []; self.n = [0, 0, 0]; self.at = None
+        self.kw = dict(sampled=int(sampled), firsts=int(firsts), step=int(step), grow=bool(int(grow))); self.sure = int(sure); self.lost = int(lost); self.tiny = int(tiny); self.look = int(look); self.names = float(names); self.plain = bool(int(plain)); self.plan = []; self.n = [0, 0, 0]; self.at = None
     def __call__(self, d):
         me, legal = self.me, Y.moves(d, every=True)
         if self.at != (d.turn, d.active): self.plan = []

@@ -1,0 +1,1006 @@
+######## seed 50001 Vulture Fund v Bear Raid, Vulture begins, winner Vulture on turn 11
+     Vulture keep
+     Bear keep
+== t1 Vulture rate 1 tape [1, 1, 3, 1]
+   Vulture: 40 cash 1 hand ['Chapter Eleven', 'Magpie', 'Dead Cat Bounce', 'Short Sale', 'Night Owl', 'Dead Cat Bounce']
+      
+   Bear: 40 cash 0 hand ['Weasel', 'Night Owl', 'Black Swan', 'Compound Interest', 'Night Owl', 'Margin Call', 'Forced Sale']
+      
+     Vulture end
+== t2 Bear rate 1 tape [1, 1, 3, 1]
+   Vulture: 40 cash 1 hand ['Chapter Eleven', 'Magpie', 'Dead Cat Bounce', 'Short Sale', 'Night Owl', 'Dead Cat Bounce']
+      
+   Bear: 40 cash 1 hand ['Weasel', 'Night Owl', 'Black Swan', 'Compound Interest', 'Night Owl', 'Margin Call', 'Forced Sale', 'Weasel']
+      
+     Bear end
+== t3 Vulture rate 1 tape [1, 3, 1, 0]
+   Vulture: 40 cash 2 hand ['Chapter Eleven', 'Magpie', 'Dead Cat Bounce', 'Short Sale', 'Night Owl', 'Dead Cat Bounce', 'Lemmings']
+      
+   Bear: 40 cash 1 hand ['Weasel', 'Night Owl', 'Black Swan', 'Compound Interest', 'Night Owl', 'Margin Call', 'Forced Sale', 'Weasel']
+      
+     Vulture play Magpie ()
+     Vulture end
+== t4 Bear rate 1 tape [1, 3, 1, 0]
+   Vulture: 40 cash 0 hand ['Chapter Eleven', 'Dead Cat Bounce', 'Short Sale', 'Night Owl', 'Dead Cat Bounce', 'Lemmings']
+      [Magpie 2/2 D0/1 new]
+   Bear: 40 cash 2 hand ['Weasel', 'Night Owl', 'Black Swan', 'Compound Interest', 'Night Owl', 'Margin Call', 'Forced Sale', 'Weasel', 'Hedgehog']
+      
+     Bear play Hedgehog ()
+     Bear end
+== t5 Vulture rate 3 tape [3, 1, 0, 0]
+   Vulture: 40 cash 3 hand ['Chapter Eleven', 'Dead Cat Bounce', 'Short Sale', 'Night Owl', 'Dead Cat Bounce', 'Lemmings', 'Lemmings']
+      [Magpie 2/2 D0/1]
+   Bear: 40 cash 0 hand ['Weasel', 'Night Owl', 'Black Swan', 'Compound Interest', 'Night Owl', 'Margin Call', 'Forced Sale', 'Weasel']
+      [Hedgehog 1/4 D0/1 new]
+     Vulture play Lemmings ()
+     Vulture borrow Magpie 1
+     Vulture play Chapter Eleven (Magpie)
+     Vulture end
+== t6 Bear rate 3 tape [3, 1, 0, 0]
+   Vulture: 40 cash 0 hand ['Dead Cat Bounce', 'Short Sale', 'Night Owl', 'Dead Cat Bounce', 'Lemmings', 'Hyena']
+      [Lemming 1/1 new] [Lemming 1/1 new] [Lemming 1/1 new] [Magpie 2/2 D0/1 new]
+   Bear: 40 cash 3 hand ['Weasel', 'Night Owl', 'Black Swan', 'Compound Interest', 'Night Owl', 'Margin Call', 'Forced Sale', 'Weasel', 'Forced Sale']
+      [Hedgehog 1/4 D0/1]
+     Bear play Night Owl ()
+     Bear borrow Hedgehog 1
+     Bear send Hedgehog
+     Bear fight
+     Vulture done  ->Vulture -2 attack
+     Bear borrow Night Owl 1
+     Bear play Compound Interest ()
+     Bear end  ->Bear -6 rate
+== t7 Vulture rate 1 tape [1, 0, 0, 2]
+   Vulture: 38 cash 4 hand ['Dead Cat Bounce', 'Short Sale', 'Night Owl', 'Dead Cat Bounce', 'Lemmings', 'Hyena', 'Foreclose']
+      [Lemming 1/1] [Lemming 1/1] [Lemming 1/1] [Magpie 2/2 D0/1]
+   Bear: 34 cash 0 hand ['Weasel', 'Black Swan', 'Night Owl', 'Margin Call', 'Forced Sale', 'Weasel', 'Forced Sale', 'Bloodhound']
+      [Hedgehog 2/4 D1/1 z] [Night Owl 3/3 D1/2 new] [Compound Interest 0/0 new]
+     Vulture play Hyena ()
+     Vulture play Short Sale (Hedgehog)  ->Bear -1 due
+     Vulture send Lemming
+     Vulture send Lemming
+     Vulture send Lemming
+     Vulture fight
+     Bear block Night Owl Lemming
+     Bear done  ->Bear -1 attack; Bear -1 attack; Bear -2 Hyena
+     Vulture borrow Hyena 1
+     Vulture borrow Magpie 1
+     Vulture play Lemmings ()
+     Vulture end  ->Vulture -2 rate
+== t8 Bear rate 1 tape [1, 0, 0, 2]
+   Vulture: 36 cash 0 hand ['Dead Cat Bounce', 'Night Owl', 'Dead Cat Bounce', 'Foreclose']
+      [Lemming 3/1 D2/0 z] [Lemming 1/1 z] [Magpie 3/2 D1/1] [Hyena 4/3 D1/2 new] [Lemming 1/1 new] [Lemming 1/1 new] [Lemming 1/1 new]
+   Bear: 29 cash 4 hand ['Weasel', 'Black Swan', 'Night Owl', 'Margin Call', 'Forced Sale', 'Weasel', 'Forced Sale', 'Bloodhound', 'Black Swan']
+      [Night Owl 3/3 D1/2] [Compound Interest 0/0]
+     Bear play Forced Sale (Hyena)  ->Vulture -1 due
+     Bear borrow Night Owl 1
+     Bear play Weasel (Magpie)
+     Bear send Night Owl
+     Bear fight
+     Vulture block Lemming Night Owl
+     Vulture done
+     Bear end  ->Bear -2 rate
+== t9 Vulture rate 0 tape [0, 0, 2, 1]
+   Vulture: 35 cash 5 hand ['Dead Cat Bounce', 'Night Owl', 'Dead Cat Bounce', 'Foreclose', 'Phoenix']
+      [Lemming 3/1 D2/0] [Lemming 1/1] [Magpie 3/2 D1/1] [Lemming 1/1] [Lemming 1/1]
+   Bear: 27 cash 0 hand ['Black Swan', 'Night Owl', 'Margin Call', 'Weasel', 'Forced Sale', 'Bloodhound', 'Black Swan']
+      [Night Owl 4/3 D2/2 z] [Weasel 2/3 D0/1 new] [Compound Interest 0/0]
+     Vulture play Phoenix ()
+     Vulture send Phoenix
+     Vulture send Lemming
+     Vulture send Lemming
+     Vulture send Lemming
+     Vulture send Lemming
+     Vulture fight
+     Bear block Weasel Lemming
+     Bear done  ->Bear -4 attack; Bear -3 attack; Bear -1 attack; Bear -1 attack
+     Vulture borrow Phoenix 3
+     Vulture play Night Owl ()
+     Vulture borrow Night Owl 1
+     Vulture repay Lemming 1
+     Vulture use Magpie (Lemming)  ->Vulture -1 due
+     Vulture end
+== t10 Bear rate 0 tape [0, 0, 2, 1]
+   Vulture: 34 cash 0 hand ['Dead Cat Bounce', 'Dead Cat Bounce', 'Foreclose', 'Zombie Company', 'Forced Sale']
+      [Lemming 3/1 D2/0 z] [Magpie 3/2 D1/1] [Lemming 1/1 z] [Phoenix 7/3 D3/3 z new] [Night Owl 3/3 D1/2 new]
+   Bear: 18 cash 5 hand ['Black Swan', 'Night Owl', 'Margin Call', 'Weasel', 'Forced Sale', 'Bloodhound', 'Black Swan', 'Bear Cub']
+      [Night Owl 4/3 D2/2] [Weasel 2/3 D0/1] [Compound Interest 0/0]
+     Bear play Night Owl ()
+     Bear play Margin Call ()  ->Vulture -2 due; Vulture -3 due
+     Bear play Short Sale (Magpie)  ->Vulture -1 due; Vulture -4 Weasel
+     Bear borrow Weasel 1
+     Bear send Night Owl
+     Bear send Weasel
+     Bear fight
+     Vulture block Night Owl Weasel
+     Vulture done  ->Vulture -4 attack; Vulture -1 due; Bear -1 due
+     Bear borrow Night Owl 2
+     Bear play Bloodhound (Lemming)
+     Bear borrow Bloodhound 1
+     Bear repay Night Owl 1
+     Bear end
+== t11 Vulture rate 0 tape [0, 2, 1, 2]
+   Vulture: 19 cash 5 hand ['Dead Cat Bounce', 'Dead Cat Bounce', 'Foreclose', 'Zombie Company', 'Forced Sale', 'Phoenix', 'Crash']
+      
+   Bear: 17 cash 0 hand ['Black Swan', 'Weasel', 'Forced Sale', 'Black Swan', 'Bear Cub']
+      [Night Owl 3/3 D1/2 z] [Night Owl 4/3 D2/2 new] [Bloodhound 4/3 D1/2 new] [Compound Interest 0/0]
+     Vulture play Zombie Company ()
+     Vulture borrow Zombie Company 6
+     Vulture play Dead Cat Bounce (Hyena)
+     Vulture play Dead Cat Bounce (Night Owl)
+     Vulture borrow Night Owl 2
+     Vulture play Phoenix ()
+     Vulture borrow Phoenix 3
+     Vulture play Forced Sale (Night Owl)  ->Bear -2 due
+     Vulture borrow Hyena 2
+     Vulture play Foreclose (Zombie Company)  ->Bear -6 Zombie Company; Bear -2 Hyena
+     Vulture send Hyena
+     Vulture send Night Owl
+     Vulture send Phoenix
+     Vulture fight
+     Bear block Bloodhound Night Owl
+     Bear done  ->Bear -5 attack; Bear -7 attack; Vulture -2 due; Bear -2 Hyena; Bear -1 due
+WINNER Vulture 11 [17, -8]
+######## seed 50008 Bear Raid v Vulture Fund, Vulture begins, winner Bear on turn 23
+     Vulture keep
+     Bear keep
+== t1 Vulture rate 1 tape [1, 1, 1, 0]
+   Bear: 40 cash 0 hand ['Bear Cub', 'Night Owl', 'Bear Market', 'Foreclose', 'Downgrade', 'Black Swan', 'Foreclose']
+      
+   Vulture: 40 cash 1 hand ['Estate Sale', 'Phoenix', 'Dead Cat Bounce', 'Crash', 'Vulture', 'Forced Sale']
+      
+     Vulture end
+== t2 Bear rate 1 tape [1, 1, 1, 0]
+   Bear: 40 cash 1 hand ['Bear Cub', 'Night Owl', 'Bear Market', 'Foreclose', 'Downgrade', 'Black Swan', 'Foreclose', 'Margin Call']
+      
+   Vulture: 40 cash 1 hand ['Estate Sale', 'Phoenix', 'Dead Cat Bounce', 'Crash', 'Vulture', 'Forced Sale']
+      
+     Bear play Bear Cub ()
+     Bear end
+== t3 Vulture rate 1 tape [1, 1, 0, 2]
+   Bear: 40 cash 0 hand ['Night Owl', 'Bear Market', 'Foreclose', 'Downgrade', 'Black Swan', 'Foreclose', 'Margin Call']
+      [Bear Cub 1/3 new]
+   Vulture: 40 cash 2 hand ['Estate Sale', 'Phoenix', 'Dead Cat Bounce', 'Crash', 'Vulture', 'Forced Sale', 'Dead Cat Bounce']
+      
+     Vulture play Estate Sale ()
+     Vulture end
+== t4 Bear rate 1 tape [1, 1, 0, 2]
+   Bear: 40 cash 2 hand ['Night Owl', 'Bear Market', 'Foreclose', 'Downgrade', 'Black Swan', 'Foreclose', 'Margin Call', 'Weasel']
+      [Bear Cub 1/3]
+   Vulture: 40 cash 0 hand ['Phoenix', 'Dead Cat Bounce', 'Crash', 'Vulture', 'Forced Sale', 'Dead Cat Bounce']
+      [Estate Sale 0/0 new]
+     Bear play Bear Market ()
+     Bear send Bear Cub
+     Bear fight  ->Vulture -1 attack
+     Bear end
+== t5 Vulture rate 1 tape [1, 0, 2, 0]
+   Bear: 40 cash 0 hand ['Night Owl', 'Foreclose', 'Downgrade', 'Black Swan', 'Foreclose', 'Margin Call', 'Weasel']
+      [Bear Cub 1/3 z] [Bear Market 0/0 new]
+   Vulture: 39 cash 3 hand ['Phoenix', 'Dead Cat Bounce', 'Crash', 'Vulture', 'Forced Sale', 'Dead Cat Bounce', 'Hyena']
+      [Estate Sale 0/0]
+     Vulture play Hyena ()
+     Vulture end
+== t6 Bear rate 1 tape [1, 0, 2, 0]
+   Bear: 40 cash 3 hand ['Night Owl', 'Foreclose', 'Downgrade', 'Black Swan', 'Foreclose', 'Margin Call', 'Weasel', 'Forced Sale']
+      [Bear Cub 1/3] [Bear Market 0/0]
+   Vulture: 39 cash 0 hand ['Phoenix', 'Dead Cat Bounce', 'Crash', 'Vulture', 'Forced Sale', 'Dead Cat Bounce']
+      [Hyena 1/3 D0/2 new] [Estate Sale 0/0]
+     Bear play Forced Sale (Hyena)
+     Bear send Bear Cub
+     Bear fight  ->Vulture -1 attack
+     Bear end
+== t7 Vulture rate 0 tape [0, 2, 0, 1]
+   Bear: 40 cash 0 hand ['Night Owl', 'Foreclose', 'Downgrade', 'Black Swan', 'Foreclose', 'Margin Call', 'Weasel']
+      [Bear Cub 1/3 z] [Bear Market 0/0]
+   Vulture: 38 cash 4 hand ['Phoenix', 'Dead Cat Bounce', 'Crash', 'Vulture', 'Forced Sale', 'Dead Cat Bounce', 'Phoenix', 'Short Sale']
+      [Estate Sale 0/0]
+     Vulture play Dead Cat Bounce (Hyena)
+     Vulture borrow Hyena 1
+     Vulture play Vulture ()
+     Vulture borrow Hyena 1
+     Vulture send Hyena
+     Vulture fight  ->Bear -5 attack
+     Vulture end  ->Vulture -2 due
+== t8 Bear rate 0 tape [0, 2, 0, 1]
+   Bear: 35 cash 4 hand ['Night Owl', 'Foreclose', 'Downgrade', 'Black Swan', 'Foreclose', 'Margin Call', 'Weasel', 'Toxic Loan']
+      [Bear Cub 1/3] [Bear Market 0/0]
+   Vulture: 36 cash 1 hand ['Phoenix', 'Crash', 'Forced Sale', 'Dead Cat Bounce', 'Phoenix', 'Short Sale', 'Magpie']
+      [Vulture 1/4 D0/2 new] [Estate Sale 0/0]
+     Bear play Toxic Loan (Vulture)
+     Bear play Night Owl ()
+     Bear borrow Night Owl 2
+     Bear play Weasel (Vulture)
+     Bear borrow Weasel 1
+     Bear play Foreclose (Vulture)  ->Vulture -3 due; Vulture -4 Weasel
+     Bear send Bear Cub
+     Bear fight  ->Vulture -1 attack
+     Bear end
+== t9 Vulture rate 2 tape [2, 0, 1, 3]
+   Bear: 35 cash 0 hand ['Downgrade', 'Black Swan', 'Foreclose', 'Margin Call', 'Grizzly', 'Weasel']
+      [Bear Cub 1/3 z] [Night Owl 4/3 D2/2 new] [Weasel 3/3 D1/1 new] [Bear Market 0/0]
+   Vulture: 28 cash 5 hand ['Phoenix', 'Crash', 'Forced Sale', 'Dead Cat Bounce', 'Phoenix', 'Short Sale', 'Magpie', 'Lemmings', 'Cockroach']
+      [Estate Sale 0/0]
+     Vulture play Cockroach ()
+     Vulture play Crash ()  ->Bear -2 due; Bear -1 due
+     Vulture end
+== t10 Bear rate 2 tape [2, 0, 1, 3]
+   Bear: 32 cash 5 hand ['Downgrade', 'Black Swan', 'Foreclose', 'Margin Call', 'Grizzly', 'Weasel', 'Downgrade']
+      [Bear Market 0/0]
+   Vulture: 28 cash 0 hand ['Phoenix', 'Forced Sale', 'Dead Cat Bounce', 'Phoenix', 'Short Sale', 'Magpie', 'Lemmings', 'Night Owl']
+      [Baby Roach 0/1 new] [Estate Sale 0/0]
+     Bear play Grizzly ()
+     Bear end
+== t11 Vulture rate 0 tape [0, 1, 3, 2]
+   Bear: 32 cash 0 hand ['Downgrade', 'Black Swan', 'Foreclose', 'Margin Call', 'Weasel', 'Downgrade']
+      [Grizzly 5/5 D0/3 new] [Bear Market 0/0]
+   Vulture: 28 cash 5 hand ['Phoenix', 'Forced Sale', 'Dead Cat Bounce', 'Phoenix', 'Short Sale', 'Magpie', 'Lemmings', 'Night Owl', 'Short Sale']
+      [Baby Roach 0/1] [Estate Sale 0/0]
+     Vulture play Forced Sale (Grizzly)
+     Vulture play Dead Cat Bounce (Hyena)
+     Vulture borrow Hyena 2
+     Vulture send Hyena
+     Vulture fight  ->Bear -5 attack
+     Vulture play Magpie ()
+     Vulture end  ->Vulture -2 due
+== t12 Bear rate 0 tape [0, 1, 3, 2]
+   Bear: 27 cash 5 hand ['Downgrade', 'Black Swan', 'Foreclose', 'Margin Call', 'Weasel', 'Downgrade', 'Black Swan']
+      [Bear Market 0/0]
+   Vulture: 26 cash 0 hand ['Phoenix', 'Phoenix', 'Short Sale', 'Lemmings', 'Night Owl', 'Short Sale', 'Chapter Eleven']
+      [Baby Roach 0/1] [Magpie 0/2 D0/1 new] [Estate Sale 0/0]
+     Bear play Weasel (Baby Roach)
+     Bear borrow Weasel 1
+     Bear end
+== t13 Vulture rate 1 tape [1, 3, 2, 1]
+   Bear: 27 cash 4 hand ['Downgrade', 'Black Swan', 'Foreclose', 'Margin Call', 'Downgrade', 'Black Swan']
+      [Weasel 3/3 D1/1 new] [Bear Market 0/0]
+   Vulture: 26 cash 5 hand ['Phoenix', 'Phoenix', 'Short Sale', 'Lemmings', 'Night Owl', 'Short Sale', 'Chapter Eleven', 'Magpie']
+      [Baby Roach 0/1] [Magpie 0/2 D0/1] [Estate Sale 0/0]
+     Vulture play Short Sale (Weasel)  ->Bear -1 due
+     Vulture use Magpie (Baby Roach)
+     Vulture borrow Magpie 1
+     Vulture send Magpie
+     Vulture fight  ->Bear -3 attack
+     Vulture play Magpie ()
+     Vulture play Chapter Eleven (Magpie)
+     Vulture borrow Magpie 1
+     Vulture borrow Magpie 1
+     Vulture play Night Owl ()
+     Vulture borrow Night Owl 1
+     Vulture end  ->Vulture -3 rate
+== t14 Bear rate 1 tape [1, 3, 2, 1]
+   Bear: 23 cash 5 hand ['Downgrade', 'Black Swan', 'Foreclose', 'Margin Call', 'Downgrade', 'Black Swan', 'Rate Hike']
+      [Bear Market 0/0]
+   Vulture: 23 cash 1 hand ['Phoenix', 'Phoenix', 'Lemmings', 'Short Sale', 'Night Owl', 'Lemmings', 'Zombie Company', 'Crash']
+      [Magpie 3/2 D1/1 new] [Magpie 3/2 D1/1 new] [Night Owl 3/3 D1/2 new] [Estate Sale 0/0]
+     Bear play Black Swan ()  ->Vulture -1 due; Vulture -1 due; Vulture -1 due
+     Bear end
+== t15 Vulture rate 3 tape [3, 2, 1, 0]
+   Bear: 23 cash 0 hand ['Downgrade', 'Foreclose', 'Margin Call', 'Downgrade', 'Black Swan', 'Rate Hike']
+      [Black Swan 4/4 new] [Bear Market 0/0]
+   Vulture: 20 cash 5 hand ['Phoenix', 'Phoenix', 'Lemmings', 'Short Sale', 'Night Owl', 'Lemmings', 'Zombie Company', 'Crash', 'Estate Sale']
+      [Estate Sale 0/0]
+     Vulture play Night Owl ()
+     Vulture play Estate Sale ()
+     Vulture end
+== t16 Bear rate 3 tape [3, 2, 1, 0]
+   Bear: 23 cash 5 hand ['Downgrade', 'Foreclose', 'Margin Call', 'Downgrade', 'Black Swan', 'Rate Hike', 'Compound Interest']
+      [Black Swan 4/4] [Bear Market 0/0]
+   Vulture: 20 cash 0 hand ['Phoenix', 'Phoenix', 'Lemmings', 'Short Sale', 'Lemmings', 'Zombie Company', 'Crash', 'Vulture']
+      [Night Owl 0/3 D0/2 new] [Estate Sale 0/0] [Estate Sale 0/0 new]
+     Bear send Black Swan
+     Bear fight
+     Vulture done  ->Vulture -4 attack
+     Bear play Compound Interest ()
+     Bear end
+== t17 Vulture rate 2 tape [2, 1, 0, 3]
+   Bear: 23 cash 3 hand ['Downgrade', 'Foreclose', 'Margin Call', 'Downgrade', 'Black Swan', 'Rate Hike']
+      [Black Swan 4/4 z] [Bear Market 0/0] [Compound Interest 0/0 new]
+   Vulture: 16 cash 5 hand ['Phoenix', 'Phoenix', 'Lemmings', 'Short Sale', 'Lemmings', 'Zombie Company', 'Crash', 'Vulture', 'Zombie Company']
+      [Night Owl 0/3 D0/2] [Estate Sale 0/0] [Estate Sale 0/0]
+     Vulture play Lemmings ()
+     Vulture play Vulture ()
+     Vulture borrow Night Owl 1
+     Vulture send Night Owl
+     Vulture fight  ->Bear -3 attack
+     Vulture end  ->Vulture -2 rate
+== t18 Bear rate 2 tape [2, 1, 0, 3]
+   Bear: 20 cash 5 hand ['Downgrade', 'Foreclose', 'Margin Call', 'Downgrade', 'Black Swan', 'Rate Hike', 'Hedgehog']
+      [Black Swan 4/4] [Bear Market 0/0] [Compound Interest 0/0]
+   Vulture: 14 cash 1 hand ['Phoenix', 'Phoenix', 'Short Sale', 'Lemmings', 'Zombie Company', 'Crash', 'Zombie Company']
+      [Night Owl 3/3 D1/2 z] [Lemming 3/1 D2/0 new] [Lemming 0/1 new] [Lemming 0/1 new] [Vulture 0/3 D0/2 new] [Estate Sale 0/0] [Estate Sale 0/0]
+     Bear play Margin Call ()  ->Vulture -2 due
+     Bear play Hedgehog ()
+     Bear end
+== t19 Vulture rate 1 tape [1, 0, 3, 1]
+   Bear: 20 cash 2 hand ['Downgrade', 'Foreclose', 'Downgrade', 'Black Swan', 'Rate Hike']
+      [Black Swan 4/4] [Hedgehog 1/4 D0/1 new] [Bear Market 0/0] [Compound Interest 0/0]
+   Vulture: 12 cash 5 hand ['Phoenix', 'Phoenix', 'Short Sale', 'Lemmings', 'Zombie Company', 'Crash', 'Zombie Company', 'Cockroach', 'Chapter Eleven']
+      [Night Owl 3/3 D1/2] [Lemming 0/1] [Lemming 0/1] [Vulture 1/4 D0/2] [Estate Sale 0/0] [Estate Sale 0/0]
+     Vulture play Zombie Company ()
+     Vulture borrow Vulture 1
+     Vulture play Cockroach ()
+     Vulture repay Night Owl 1
+     Vulture borrow Zombie Company 1
+     Vulture end  ->Vulture -2 rate
+== t20 Bear rate 1 tape [1, 0, 3, 1]
+   Bear: 20 cash 5 hand ['Downgrade', 'Foreclose', 'Downgrade', 'Black Swan', 'Rate Hike', 'Bloodhound']
+      [Black Swan 4/4] [Hedgehog 1/4 D0/1] [Bear Market 0/0] [Compound Interest 0/0]
+   Vulture: 10 cash 1 hand ['Phoenix', 'Phoenix', 'Short Sale', 'Lemmings', 'Crash', 'Zombie Company', 'Chapter Eleven']
+      [Night Owl 4/3 D2/2] [Lemming 0/1] [Lemming 0/1] [Vulture 4/4 D1/2] [Zombie Company 4/4 D1/6 new] [Cockroach 0/1 new] [Estate Sale 0/0] [Estate Sale 0/0]
+     Bear play Black Swan ()  ->Vulture -2 due; Vulture -1 due; Bear -1 Zombie Company
+     Bear send Black Swan
+     Bear send Hedgehog
+     Bear fight
+     Vulture block Lemming Black Swan
+     Vulture block Lemming Hedgehog
+     Vulture done
+     Bear end  ->Vulture -1 dry
+== t21 Vulture rate 0 tape [0, 3, 1, 0]
+   Bear: 19 cash 0 hand ['Downgrade', 'Foreclose', 'Downgrade', 'Rate Hike', 'Bloodhound']
+      [Black Swan 4/4 z] [Hedgehog 1/4 D0/1 z] [Black Swan 4/4 new] [Bear Market 0/0] [Compound Interest 0/0]
+   Vulture: 6 cash 5 hand ['Phoenix', 'Phoenix', 'Short Sale', 'Lemmings', 'Crash', 'Zombie Company', 'Chapter Eleven', 'Foreclose', 'Default']
+      [Cockroach 0/1] [Estate Sale 0/0] [Estate Sale 0/0]
+     Vulture play Zombie Company ()
+     Vulture borrow Zombie Company 1
+     Vulture play Lemmings ()
+     Vulture end
+== t22 Bear rate 0 tape [0, 3, 1, 0]
+   Bear: 19 cash 5 hand ['Downgrade', 'Foreclose', 'Downgrade', 'Rate Hike', 'Bloodhound', 'Hedgehog']
+      [Black Swan 4/4] [Hedgehog 1/4 D0/1] [Black Swan 4/4] [Bear Market 0/0] [Compound Interest 0/0]
+   Vulture: 6 cash 0 hand ['Phoenix', 'Phoenix', 'Short Sale', 'Crash', 'Chapter Eleven', 'Foreclose', 'Default']
+      [Cockroach 3/1 D2/0] [Zombie Company 4/4 D1/6 new] [Lemming 0/1 new] [Lemming 0/1 new] [Lemming 0/1 new] [Estate Sale 0/0] [Estate Sale 0/0]
+     Bear play Bloodhound (Lemming)  ->Vulture -2 dry; Vulture -3 dry
+     Bear end  ->Vulture -4 dry
+WINNER Bear 23 [19, -3]
+######## seed 50015 Vulture Fund v Bear Raid, Bear begins, winner Vulture on turn 18
+     Bear keep
+     Vulture keep
+== t1 Bear rate 1 tape [1, 1, 2, 1]
+   Vulture: 40 cash 0 hand ['Forced Sale', 'Estate Sale', 'Vulture', 'Chapter Eleven', 'Night Owl', 'Hyena', 'Cockroach']
+      
+   Bear: 40 cash 1 hand ['Bloodhound', 'Compound Interest', 'Downgrade', 'Foreclose', 'Short Sale', 'Black Swan']
+      
+     Bear end
+== t2 Vulture rate 1 tape [1, 1, 2, 1]
+   Vulture: 40 cash 1 hand ['Forced Sale', 'Estate Sale', 'Vulture', 'Chapter Eleven', 'Night Owl', 'Hyena', 'Cockroach', 'Default']
+      
+   Bear: 40 cash 1 hand ['Bloodhound', 'Compound Interest', 'Downgrade', 'Foreclose', 'Short Sale', 'Black Swan']
+      
+     Vulture play Cockroach ()
+     Vulture end
+== t3 Bear rate 1 tape [1, 2, 1, 3]
+   Vulture: 40 cash 0 hand ['Forced Sale', 'Estate Sale', 'Vulture', 'Chapter Eleven', 'Night Owl', 'Hyena', 'Default']
+      [Cockroach 1/1 new]
+   Bear: 40 cash 2 hand ['Bloodhound', 'Compound Interest', 'Downgrade', 'Foreclose', 'Short Sale', 'Black Swan', 'Margin Call']
+      
+     Bear play Compound Interest ()
+     Bear end
+== t4 Vulture rate 1 tape [1, 2, 1, 3]
+   Vulture: 40 cash 2 hand ['Forced Sale', 'Estate Sale', 'Vulture', 'Chapter Eleven', 'Night Owl', 'Hyena', 'Default', 'Magpie']
+      [Cockroach 1/1]
+   Bear: 40 cash 0 hand ['Bloodhound', 'Downgrade', 'Foreclose', 'Short Sale', 'Black Swan', 'Margin Call']
+      [Compound Interest 0/0 new]
+     Vulture play Magpie ()
+     Vulture send Cockroach
+     Vulture fight  ->Bear -1 attack
+     Vulture end
+== t5 Bear rate 2 tape [2, 1, 3, 0]
+   Vulture: 40 cash 0 hand ['Forced Sale', 'Estate Sale', 'Vulture', 'Chapter Eleven', 'Night Owl', 'Hyena', 'Default']
+      [Cockroach 1/1 z] [Magpie 4/2 D2/1 new]
+   Bear: 39 cash 3 hand ['Bloodhound', 'Downgrade', 'Foreclose', 'Short Sale', 'Black Swan', 'Margin Call', 'Bear Market']
+      [Compound Interest 0/0]
+     Bear play Bloodhound (Magpie)  ->Vulture -2 due
+     Bear end
+== t6 Vulture rate 2 tape [2, 1, 3, 0]
+   Vulture: 38 cash 3 hand ['Forced Sale', 'Estate Sale', 'Vulture', 'Chapter Eleven', 'Night Owl', 'Hyena', 'Default', 'Magpie']
+      [Cockroach 1/1]
+   Bear: 39 cash 0 hand ['Downgrade', 'Foreclose', 'Short Sale', 'Black Swan', 'Margin Call', 'Bear Market']
+      [Bloodhound 3/3 D0/2 new] [Compound Interest 0/0]
+     Vulture play Hyena ()
+     Vulture send Cockroach
+     Vulture fight
+     Bear done  ->Bear -1 attack
+     Vulture borrow Hyena 1
+     Vulture play Default (Cockroach)  ->Bear -2 Hyena; Bear -2 Default
+     Vulture end  ->Vulture -2 rate
+== t7 Bear rate 1 tape [1, 3, 0, 1]
+   Vulture: 36 cash 0 hand ['Forced Sale', 'Estate Sale', 'Vulture', 'Chapter Eleven', 'Night Owl', 'Magpie']
+      [Hyena 4/3 D1/2 new] [Baby Roach 3/1 D2/0 new]
+   Bear: 34 cash 4 hand ['Downgrade', 'Foreclose', 'Short Sale', 'Black Swan', 'Margin Call', 'Bear Market', 'Hedgehog']
+      [Bloodhound 3/3 D0/2] [Compound Interest 0/0]
+     Bear play Short Sale (Hyena)  ->Vulture -1 due
+     Bear play Downgrade (Baby Roach)
+     Bear send Bloodhound
+     Bear fight
+     Vulture block Baby Roach Bloodhound
+     Vulture done  ->Vulture -2 due
+     Bear play Bear Market ()
+     Bear end
+== t8 Vulture rate 1 tape [1, 3, 0, 1]
+   Vulture: 33 cash 4 hand ['Forced Sale', 'Estate Sale', 'Vulture', 'Chapter Eleven', 'Night Owl', 'Magpie', 'Crash']
+      
+   Bear: 34 cash 0 hand ['Foreclose', 'Black Swan', 'Margin Call', 'Hedgehog']
+      [Bloodhound 3/3 D0/2 z] [Compound Interest 0/0] [Bear Market 0/0 new]
+     Vulture play Vulture ()
+     Vulture borrow Vulture 2
+     Vulture play Chapter Eleven (Vulture)
+     Vulture borrow Vulture 2
+     Vulture play Magpie ()
+     Vulture borrow Magpie 1
+     Vulture play Estate Sale ()
+     Vulture end  ->Vulture -3 rate
+== t9 Bear rate 3 tape [3, 0, 1, 0]
+   Vulture: 30 cash 0 hand ['Forced Sale', 'Night Owl', 'Crash', 'Cockroach']
+      [Vulture 4/3 D2/2 new] [Magpie 3/2 D1/1 new] [Estate Sale 0/0 new]
+   Bear: 34 cash 5 hand ['Foreclose', 'Black Swan', 'Margin Call', 'Hedgehog', 'Hedgehog']
+      [Bloodhound 3/3 D0/2] [Compound Interest 0/0] [Bear Market 0/0]
+     Bear play Black Swan ()  ->Vulture -2 due; Vulture -1 due
+     Bear send Bloodhound
+     Bear fight  ->Vulture -3 attack
+     Bear end
+== t10 Vulture rate 3 tape [3, 0, 1, 0]
+   Vulture: 24 cash 5 hand ['Forced Sale', 'Night Owl', 'Crash', 'Cockroach', 'Night Owl', 'Estate Sale']
+      [Estate Sale 0/0]
+   Bear: 34 cash 0 hand ['Foreclose', 'Margin Call', 'Hedgehog', 'Hedgehog']
+      [Bloodhound 3/3 D0/2 z] [Black Swan 4/4 new] [Compound Interest 0/0] [Bear Market 0/0]
+     Vulture play Cockroach ()
+     Vulture play Forced Sale (Black Swan)
+     Vulture end
+== t11 Bear rate 0 tape [0, 1, 0, 1]
+   Vulture: 24 cash 1 hand ['Night Owl', 'Crash', 'Night Owl', 'Estate Sale']
+      [Cockroach 3/1 D2/0 new] [Estate Sale 0/0]
+   Bear: 34 cash 5 hand ['Foreclose', 'Margin Call', 'Hedgehog', 'Hedgehog', 'Downgrade']
+      [Bloodhound 3/3 D0/2] [Compound Interest 0/0] [Bear Market 0/0]
+     Bear play Downgrade (Cockroach)
+     Bear send Bloodhound
+     Bear fight
+     Vulture block Cockroach Bloodhound
+     Vulture done  ->Vulture -2 due
+     Bear play Hedgehog ()
+     Bear play Hedgehog ()
+     Bear end
+== t12 Vulture rate 0 tape [0, 1, 0, 1]
+   Vulture: 22 cash 5 hand ['Night Owl', 'Crash', 'Night Owl', 'Estate Sale', 'Default', 'Short Sale']
+      [Baby Roach 0/1] [Estate Sale 0/0]
+   Bear: 34 cash 0 hand ['Foreclose', 'Margin Call']
+      [Bloodhound 3/3 D0/2 z] [Hedgehog 1/4 D0/1 new] [Hedgehog 1/4 D0/1 new] [Compound Interest 0/0] [Bear Market 0/0]
+     Vulture play Night Owl ()
+     Vulture borrow Night Owl 2
+     Vulture play Default (Night Owl)  ->Bear -4 Default
+     Vulture play Vulture ()
+     Vulture borrow Vulture 2
+     Vulture play Lemmings ()
+     Vulture end
+== t13 Bear rate 1 tape [1, 0, 1, 0]
+   Vulture: 22 cash 0 hand ['Crash', 'Night Owl', 'Estate Sale', 'Short Sale']
+      [Baby Roach 3/1 D2/0] [Vulture 4/3 D2/2 new] [Lemming 0/1 new] [Lemming 0/1 new] [Lemming 0/1 new] [Estate Sale 0/0]
+   Bear: 30 cash 5 hand ['Foreclose', 'Margin Call', 'Bear Market']
+      [Bloodhound 3/3 D0/2] [Hedgehog 1/4 D0/1] [Hedgehog 1/4 D0/1] [Compound Interest 0/0] [Bear Market 0/0]
+     Bear play Bear Market ()
+     Bear send Hedgehog
+     Bear send Hedgehog
+     Bear fight
+     Vulture block Lemming Hedgehog
+     Vulture done  ->Vulture -1 attack
+     Bear end
+== t14 Vulture rate 1 tape [1, 0, 1, 0]
+   Vulture: 21 cash 5 hand ['Crash', 'Night Owl', 'Estate Sale', 'Short Sale', 'Crash', 'Dead Cat Bounce']
+      [Baby Roach 3/1 D2/0] [Vulture 5/4 D2/2] [Lemming 0/1] [Lemming 0/1] [Estate Sale 0/0]
+   Bear: 30 cash 3 hand ['Foreclose', 'Margin Call']
+      [Bloodhound 3/3 D0/2] [Hedgehog 1/4 D0/1 z] [Hedgehog 1/4 D0/1 z] [Compound Interest 0/0] [Bear Market 0/0] [Bear Market 0/0 new]
+     Vulture send Vulture
+     Vulture fight
+     Bear block Bloodhound Vulture
+     Bear done
+     Vulture play Estate Sale ()
+     Vulture play Dead Cat Bounce (Magpie)
+     Vulture use Magpie (Baby Roach)  ->Vulture -2 due
+     Vulture borrow Magpie 1
+     Vulture repay Vulture 2
+     Vulture end  ->Vulture -1 due
+== t15 Bear rate 0 tape [0, 1, 0, 0]
+   Vulture: 18 cash 0 hand ['Crash', 'Night Owl', 'Short Sale', 'Crash', 'Phoenix', 'Short Sale', 'Forced Sale']
+      [Vulture 8/7 D2/2 z] [Lemming 0/1] [Lemming 0/1] [Estate Sale 0/0] [Estate Sale 0/0 new]
+   Bear: 30 cash 5 hand ['Foreclose', 'Margin Call', 'Weasel']
+      [Hedgehog 1/4 D0/1] [Hedgehog 1/4 D0/1] [Compound Interest 0/0] [Bear Market 0/0] [Bear Market 0/0]
+     Bear play Weasel (Lemming)
+     Bear send Hedgehog
+     Bear send Hedgehog
+     Bear fight
+     Vulture block Lemming Hedgehog
+     Vulture done  ->Vulture -1 attack
+     Bear end
+== t16 Vulture rate 0 tape [0, 1, 0, 0]
+   Vulture: 17 cash 5 hand ['Crash', 'Night Owl', 'Short Sale', 'Crash', 'Phoenix', 'Short Sale', 'Forced Sale', 'Zombie Company', 'Foreclose']
+      [Vulture 9/8 D2/2] [Lemming 0/1] [Estate Sale 0/0] [Estate Sale 0/0]
+   Bear: 30 cash 3 hand ['Foreclose', 'Margin Call']
+      [Hedgehog 1/4 D0/1 z] [Hedgehog 1/4 D0/1 z] [Weasel 2/3 D0/1 new] [Compound Interest 0/0] [Bear Market 0/0] [Bear Market 0/0]
+     Vulture play Zombie Company ()
+     Vulture send Vulture
+     Vulture fight
+     Bear block Weasel Vulture
+     Bear done
+     Vulture borrow Zombie Company 2
+     Vulture play Forced Sale (Hedgehog)
+     Vulture borrow Zombie Company 3
+     Vulture repay Vulture 1
+     Vulture play Short Sale (Hedgehog)
+     Vulture play Short Sale (Hedgehog)
+     Vulture borrow Zombie Company 1
+     Vulture end
+== t17 Bear rate 1 tape [1, 0, 0, 2]
+   Vulture: 17 cash 1 hand ['Crash', 'Night Owl', 'Crash', 'Phoenix', 'Foreclose']
+      [Vulture 11/11 D1/2 z] [Lemming 3/1 D2/0] [Zombie Company 9/4 D6/6 new] [Estate Sale 0/0] [Estate Sale 0/0]
+   Bear: 30 cash 5 hand ['Foreclose', 'Margin Call', 'Margin Call']
+      [Compound Interest 0/0] [Bear Market 0/0] [Bear Market 0/0]
+     Bear play Margin Call ()  ->Vulture -2 due; Bear -6 Zombie Company
+     Bear end
+== t18 Vulture rate 1 tape [1, 0, 0, 2]
+   Vulture: 15 cash 5 hand ['Crash', 'Night Owl', 'Crash', 'Phoenix', 'Foreclose', 'Dead Cat Bounce', 'Zombie Company', 'Phoenix']
+      [Vulture 13/13 D1/2] [Estate Sale 0/0] [Estate Sale 0/0]
+   Bear: 24 cash 4 hand ['Foreclose', 'Margin Call']
+      [Compound Interest 0/0] [Bear Market 0/0] [Bear Market 0/0]
+     Vulture play Dead Cat Bounce (Zombie Company)
+     Vulture borrow Zombie Company 6
+     Vulture play Zombie Company ()
+     Vulture borrow Zombie Company 6
+     Vulture play Foreclose (Zombie Company)  ->Bear -6 Zombie Company; Vulture -1 dry
+     Vulture send Vulture
+     Vulture send Zombie Company
+     Vulture fight  ->Bear -14 attack; Bear -9 attack
+WINNER Vulture 18 [14, -5]
+######## seed 50022 Bear Raid v Vulture Fund, Bear begins, winner Vulture on turn 18
+     Bear keep
+     Vulture keep
+== t1 Bear rate 1 tape [1, 1, 1, 2]
+   Bear: 40 cash 1 hand ['Bear Cub', 'Bloodhound', 'Grizzly', 'Night Owl', 'Margin Call', 'Foreclose']
+      
+   Vulture: 40 cash 0 hand ['Foreclose', 'Magpie', 'Vulture', 'Magpie', 'Night Owl', 'Default', 'Dead Cat Bounce']
+      
+     Bear play Bear Cub ()
+     Bear end
+== t2 Vulture rate 1 tape [1, 1, 1, 2]
+   Bear: 40 cash 0 hand ['Bloodhound', 'Grizzly', 'Night Owl', 'Margin Call', 'Foreclose']
+      [Bear Cub 1/3 new]
+   Vulture: 40 cash 1 hand ['Foreclose', 'Magpie', 'Vulture', 'Magpie', 'Night Owl', 'Default', 'Dead Cat Bounce', 'Cockroach']
+      
+     Vulture play Cockroach ()
+     Vulture end
+== t3 Bear rate 1 tape [1, 1, 2, 0]
+   Bear: 40 cash 2 hand ['Bloodhound', 'Grizzly', 'Night Owl', 'Margin Call', 'Foreclose', 'Hedgehog']
+      [Bear Cub 1/3]
+   Vulture: 40 cash 0 hand ['Foreclose', 'Magpie', 'Vulture', 'Magpie', 'Night Owl', 'Default', 'Dead Cat Bounce']
+      [Cockroach 1/1 new]
+     Bear play Hedgehog ()
+     Bear send Bear Cub
+     Bear fight
+     Vulture done  ->Vulture -1 attack
+     Bear end
+== t4 Vulture rate 1 tape [1, 1, 2, 0]
+   Bear: 40 cash 0 hand ['Bloodhound', 'Grizzly', 'Night Owl', 'Margin Call', 'Foreclose']
+      [Bear Cub 1/3 z] [Hedgehog 1/4 D0/1 new]
+   Vulture: 39 cash 2 hand ['Foreclose', 'Magpie', 'Vulture', 'Magpie', 'Night Owl', 'Default', 'Dead Cat Bounce', 'Lemmings']
+      [Cockroach 1/1]
+     Vulture play Magpie ()
+     Vulture end
+== t5 Bear rate 1 tape [1, 2, 0, 0]
+   Bear: 40 cash 3 hand ['Bloodhound', 'Grizzly', 'Night Owl', 'Margin Call', 'Foreclose', 'Short Sale']
+      [Bear Cub 1/3] [Hedgehog 1/4 D0/1]
+   Vulture: 39 cash 0 hand ['Foreclose', 'Vulture', 'Magpie', 'Night Owl', 'Default', 'Dead Cat Bounce', 'Lemmings']
+      [Cockroach 1/1] [Magpie 2/2 D0/1 new]
+     Bear play Night Owl ()
+     Bear borrow Night Owl 2
+     Bear play Bear Market ()
+     Bear send Hedgehog
+     Bear fight
+     Vulture done  ->Vulture -1 attack
+     Bear end  ->Bear -2 rate
+== t6 Vulture rate 1 tape [1, 2, 0, 0]
+   Bear: 38 cash 0 hand ['Bloodhound', 'Grizzly', 'Margin Call', 'Foreclose', 'Short Sale']
+      [Bear Cub 1/3] [Hedgehog 1/4 D0/1 z] [Night Owl 4/3 D2/2 new] [Bear Market 0/0 new]
+   Vulture: 38 cash 3 hand ['Foreclose', 'Vulture', 'Magpie', 'Night Owl', 'Default', 'Dead Cat Bounce', 'Lemmings', 'Forced Sale']
+      [Cockroach 0/1] [Magpie 0/2 D0/1]
+     Vulture play Vulture ()
+     Vulture borrow Magpie 1
+     Vulture send Magpie
+     Vulture fight
+     Bear done  ->Bear -3 attack
+     Vulture borrow Vulture 1
+     Vulture play Magpie ()
+     Vulture borrow Magpie 1
+     Vulture play Default (Cockroach)  ->Bear -2 Default
+     Vulture end  ->Vulture -3 rate
+== t7 Bear rate 2 tape [2, 0, 0, 3]
+   Bear: 33 cash 4 hand ['Bloodhound', 'Grizzly', 'Margin Call', 'Foreclose', 'Short Sale', 'Weasel']
+      [Bear Cub 3/3] [Hedgehog 1/4 D0/1] [Night Owl 4/3 D2/2] [Bear Market 0/0]
+   Vulture: 35 cash 0 hand ['Foreclose', 'Night Owl', 'Dead Cat Bounce', 'Lemmings', 'Forced Sale']
+      [Magpie 3/2 D1/1 z] [Vulture 4/4 D1/2 new] [Magpie 3/2 D1/1 new] [Baby Roach 0/1 new]
+     Bear play Weasel (Vulture)
+     Bear play Short Sale (Vulture)  ->Vulture -1 due; Vulture -4 Weasel
+     Bear send Bear Cub
+     Bear send Hedgehog
+     Bear send Night Owl
+     Bear fight
+     Vulture block Baby Roach Night Owl
+     Vulture done  ->Vulture -3 attack; Vulture -1 attack
+     Bear borrow Hedgehog 1
+     Bear borrow Weasel 1
+     Bear play Bloodhound (Magpie)  ->Vulture -1 due
+     Bear end  ->Bear -8 rate
+== t8 Vulture rate 2 tape [2, 0, 0, 3]
+   Bear: 25 cash 0 hand ['Grizzly', 'Margin Call', 'Foreclose']
+      [Bear Cub 3/3 z] [Hedgehog 2/4 D1/1 z] [Night Owl 4/3 D2/2 z] [Weasel 3/3 D1/1 new] [Bloodhound 3/3 D0/2 new] [Bear Market 0/0]
+   Vulture: 25 cash 4 hand ['Foreclose', 'Night Owl', 'Dead Cat Bounce', 'Lemmings', 'Forced Sale', 'Short Sale']
+      [Magpie 3/2 D1/1]
+     Vulture play Lemmings ()
+     Vulture play Short Sale (Hedgehog)  ->Bear -1 due
+     Vulture repay Magpie 1
+     Vulture use Magpie (Lemming)
+     Vulture borrow Magpie 1
+     Vulture send Magpie
+     Vulture fight
+     Bear done  ->Bear -3 attack
+     Vulture end  ->Vulture -2 rate
+== t9 Bear rate 0 tape [0, 0, 3, 1]
+   Bear: 21 cash 5 hand ['Grizzly', 'Margin Call', 'Foreclose', 'Bloodhound']
+      [Bear Cub 3/3] [Night Owl 4/3 D2/2] [Weasel 3/3 D1/1] [Bloodhound 3/3 D0/2] [Bear Market 0/0]
+   Vulture: 23 cash 1 hand ['Foreclose', 'Night Owl', 'Dead Cat Bounce', 'Forced Sale', 'Estate Sale']
+      [Magpie 3/2 D1/1 z] [Lemming 0/1 new] [Lemming 0/1 new]
+     Bear play Grizzly ()
+     Bear send Bear Cub
+     Bear send Night Owl
+     Bear send Weasel
+     Bear send Bloodhound
+     Bear fight
+     Vulture done  ->Vulture -3 attack; Vulture -4 attack; Vulture -3 attack; Vulture -3 attack
+     Bear borrow Grizzly 3
+     Bear play Bloodhound (Magpie)  ->Vulture -1 due; Vulture -3 Grizzly
+     Bear borrow Bloodhound 1
+     Bear repay Night Owl 1
+     Bear end
+== t10 Vulture rate 0 tape [0, 0, 3, 1]
+   Bear: 21 cash 0 hand ['Margin Call', 'Foreclose']
+      [Bear Cub 1/3 z] [Night Owl 3/3 D1/2 z] [Weasel 3/3 D1/1 z] [Bloodhound 4/3 D1/2 z] [Grizzly 8/5 D3/3 new] [Bloodhound 3/3 D0/2 new] [Bear Market 0/0]
+   Vulture: 6 cash 5 hand ['Foreclose', 'Night Owl', 'Dead Cat Bounce', 'Forced Sale', 'Estate Sale', 'Crash']
+      [Lemming 0/1] [Lemming 0/1]
+     Vulture play Foreclose (Grizzly)  ->Bear -3 due
+     Vulture play Crash ()  ->Bear -1 due; Bear -1 due; Bear -1 due
+     Vulture end
+== t11 Bear rate 0 tape [0, 3, 1, 2]
+   Bear: 15 cash 5 hand ['Margin Call', 'Foreclose', 'Downgrade']
+      [Bear Market 0/0]
+   Vulture: 6 cash 0 hand ['Night Owl', 'Dead Cat Bounce', 'Forced Sale', 'Estate Sale']
+      
+     Bear end
+== t12 Vulture rate 0 tape [0, 3, 1, 2]
+   Bear: 15 cash 5 hand ['Margin Call', 'Foreclose', 'Downgrade']
+      [Bear Market 0/0]
+   Vulture: 6 cash 5 hand ['Night Owl', 'Dead Cat Bounce', 'Forced Sale', 'Estate Sale', 'Crash']
+      
+     Vulture play Estate Sale ()
+     Vulture play Night Owl ()
+     Vulture borrow Night Owl 2
+     Vulture play Dead Cat Bounce (Magpie)
+     Vulture borrow Magpie 1
+     Vulture send Magpie
+     Vulture fight  ->Bear -3 attack
+     Vulture use Magpie (Night Owl)  ->Vulture -2 due
+     Vulture play Cockroach ()
+     Vulture end  ->Vulture -1 due
+== t13 Bear rate 3 tape [3, 1, 2, 0]
+   Bear: 12 cash 5 hand ['Margin Call', 'Foreclose', 'Downgrade', 'Bear Cub']
+      [Bear Market 0/0]
+   Vulture: 3 cash 0 hand ['Forced Sale', 'Crash', 'Night Owl', 'Estate Sale']
+      [Cockroach 0/1 new] [Estate Sale 0/0 new]
+     Bear play Bear Cub ()
+     Bear end
+== t14 Vulture rate 3 tape [3, 1, 2, 0]
+   Bear: 12 cash 4 hand ['Margin Call', 'Foreclose', 'Downgrade']
+      [Bear Cub 1/3 new] [Bear Market 0/0]
+   Vulture: 3 cash 5 hand ['Forced Sale', 'Crash', 'Night Owl', 'Estate Sale', 'Phoenix']
+      [Cockroach 0/1] [Estate Sale 0/0]
+     Vulture play Night Owl ()
+     Vulture play Estate Sale ()
+     Vulture end
+== t15 Bear rate 1 tape [1, 2, 0, 3]
+   Bear: 12 cash 5 hand ['Margin Call', 'Foreclose', 'Downgrade', 'Compound Interest']
+      [Bear Cub 1/3] [Bear Market 0/0]
+   Vulture: 3 cash 0 hand ['Forced Sale', 'Crash', 'Phoenix', 'Vulture']
+      [Cockroach 0/1] [Night Owl 0/3 D0/2 new] [Estate Sale 0/0] [Estate Sale 0/0 new]
+     Bear play Compound Interest ()
+     Bear end
+== t16 Vulture rate 1 tape [1, 2, 0, 3]
+   Bear: 12 cash 3 hand ['Margin Call', 'Foreclose', 'Downgrade']
+      [Bear Cub 1/3] [Bear Market 0/0] [Compound Interest 0/0 new]
+   Vulture: 3 cash 5 hand ['Forced Sale', 'Crash', 'Phoenix', 'Vulture', 'Short Sale']
+      [Cockroach 0/1] [Night Owl 0/3 D0/2] [Estate Sale 0/0] [Estate Sale 0/0]
+     Vulture play Vulture ()
+     Vulture play Short Sale (Cockroach)
+     Vulture borrow Vulture 1
+     Vulture play Chapter Eleven (Vulture)
+     Vulture borrow Night Owl 2
+     Vulture play Default (Night Owl)  ->Bear -4 Default
+     Vulture end
+== t17 Bear rate 2 tape [2, 0, 3, 1]
+   Bear: 8 cash 5 hand ['Margin Call', 'Foreclose', 'Downgrade', 'Foreclose']
+      [Bear Cub 3/3] [Bear Market 0/0] [Compound Interest 0/0]
+   Vulture: 3 cash 1 hand ['Forced Sale', 'Crash', 'Phoenix', 'Hyena']
+      [Baby Roach 0/1 new] [Vulture 5/4 D2/2 new] [Estate Sale 0/0] [Estate Sale 0/0]
+     Bear play Downgrade (Vulture)
+     Bear send Bear Cub
+     Bear fight
+     Vulture block Vulture Bear Cub
+     Vulture done
+     Bear play Margin Call ()  ->Vulture -2 due
+     Bear end
+== t18 Vulture rate 2 tape [2, 0, 3, 1]
+   Bear: 8 cash 3 hand ['Foreclose', 'Foreclose']
+      [Bear Cub 1/3 z] [Bear Market 0/0] [Compound Interest 0/0]
+   Vulture: 1 cash 5 hand ['Forced Sale', 'Crash', 'Phoenix', 'Hyena', 'Chapter Eleven', 'Dead Cat Bounce', 'Phoenix']
+      [Baby Roach 0/1] [Estate Sale 0/0] [Estate Sale 0/0]
+     Vulture play Dead Cat Bounce (Night Owl)
+     Vulture borrow Night Owl 2
+     Vulture play Phoenix ()
+     Vulture borrow Phoenix 3
+     Vulture send Baby Roach
+     Vulture send Night Owl
+     Vulture send Phoenix
+     Vulture fight  ->Bear -4 attack; Bear -7 attack
+WINNER Vulture 18 [-3, 1]
+######## seed 50029 Vulture Fund v Bear Raid, Vulture begins, winner Vulture on turn 21
+     Vulture keep
+     Bear keep
+== t1 Vulture rate 1 tape [1, 1, 0, 1]
+   Vulture: 40 cash 1 hand ['Zombie Company', 'Chapter Eleven', 'Night Owl', 'Hyena', 'Crash', 'Estate Sale']
+      
+   Bear: 40 cash 0 hand ['Bear Market', 'Hedgehog', 'Forced Sale', 'Bear Cub', 'Margin Call', 'Bear Market', 'Bloodhound']
+      
+     Vulture end
+== t2 Bear rate 1 tape [1, 1, 0, 1]
+   Vulture: 40 cash 1 hand ['Zombie Company', 'Chapter Eleven', 'Night Owl', 'Hyena', 'Crash', 'Estate Sale']
+      
+   Bear: 40 cash 1 hand ['Bear Market', 'Hedgehog', 'Forced Sale', 'Bear Cub', 'Margin Call', 'Bear Market', 'Bloodhound', 'Grizzly']
+      
+     Bear play Bear Cub ()
+     Bear end
+== t3 Vulture rate 1 tape [1, 0, 1, 1]
+   Vulture: 40 cash 2 hand ['Zombie Company', 'Chapter Eleven', 'Night Owl', 'Hyena', 'Crash', 'Estate Sale', 'Vulture']
+      
+   Bear: 40 cash 0 hand ['Bear Market', 'Hedgehog', 'Forced Sale', 'Margin Call', 'Bear Market', 'Bloodhound', 'Grizzly']
+      [Bear Cub 1/3 new]
+     Vulture play Estate Sale ()
+     Vulture end
+== t4 Bear rate 1 tape [1, 0, 1, 1]
+   Vulture: 40 cash 0 hand ['Zombie Company', 'Chapter Eleven', 'Night Owl', 'Hyena', 'Crash', 'Vulture']
+      [Estate Sale 0/0 new]
+   Bear: 40 cash 2 hand ['Bear Market', 'Hedgehog', 'Forced Sale', 'Margin Call', 'Bear Market', 'Bloodhound', 'Grizzly', 'Downgrade']
+      [Bear Cub 1/3]
+     Bear play Hedgehog ()
+     Bear send Bear Cub
+     Bear fight  ->Vulture -1 attack
+     Bear end
+== t5 Vulture rate 0 tape [0, 1, 1, 3]
+   Vulture: 39 cash 3 hand ['Zombie Company', 'Chapter Eleven', 'Night Owl', 'Hyena', 'Crash', 'Vulture', 'Magpie']
+      [Estate Sale 0/0]
+   Bear: 40 cash 0 hand ['Bear Market', 'Forced Sale', 'Margin Call', 'Bear Market', 'Bloodhound', 'Grizzly', 'Downgrade']
+      [Bear Cub 1/3 z] [Hedgehog 1/4 D0/1 new]
+     Vulture play Vulture ()
+     Vulture borrow Vulture 2
+     Vulture play Magpie ()
+     Vulture borrow Magpie 1
+     Vulture end
+== t6 Bear rate 0 tape [0, 1, 1, 3]
+   Vulture: 39 cash 1 hand ['Zombie Company', 'Chapter Eleven', 'Night Owl', 'Hyena', 'Crash']
+      [Vulture 4/3 D2/2 new] [Magpie 3/2 D1/1 new] [Estate Sale 0/0]
+   Bear: 40 cash 3 hand ['Bear Market', 'Forced Sale', 'Margin Call', 'Bear Market', 'Bloodhound', 'Grizzly', 'Downgrade', 'Forced Sale']
+      [Bear Cub 3/3] [Hedgehog 1/4 D0/1]
+     Bear play Bloodhound (Vulture)  ->Vulture -2 due
+     Bear borrow Hedgehog 1
+     Bear send Bear Cub
+     Bear send Hedgehog
+     Bear fight
+     Vulture done  ->Vulture -3 attack; Vulture -2 attack
+     Bear borrow Bloodhound 2
+     Bear play Bear Market ()
+     Bear play Downgrade (Magpie)
+     Bear end
+== t7 Vulture rate 1 tape [1, 1, 3, 0]
+   Vulture: 32 cash 4 hand ['Zombie Company', 'Chapter Eleven', 'Night Owl', 'Hyena', 'Crash', 'Cockroach', 'Default']
+      [Magpie 0/2 D1/0] [Estate Sale 0/0]
+   Bear: 40 cash 0 hand ['Forced Sale', 'Margin Call', 'Bear Market', 'Grizzly', 'Forced Sale']
+      [Bear Cub 3/3 z] [Hedgehog 2/4 D1/1 z] [Bloodhound 5/3 D2/2 new] [Bear Market 0/0 new]
+     Vulture play Hyena ()
+     Vulture play Cockroach ()
+     Vulture use Magpie (Cockroach)  ->Bear -2 Hyena
+     Vulture borrow Hyena 2
+     Vulture play Chapter Eleven (Hyena)
+     Vulture borrow Hyena 2
+     Vulture play Default (Magpie)  ->Bear -2 Hyena; Bear -3 Default
+     Vulture play Cockroach ()
+     Vulture end  ->Vulture -2 rate
+== t8 Bear rate 1 tape [1, 1, 3, 0]
+   Vulture: 30 cash 0 hand ['Zombie Company', 'Night Owl', 'Crash', 'Crash', 'Magpie']
+      [Baby Roach 0/1 new] [Hyena 5/3 D2/2 new] [Cockroach 0/1 new] [Estate Sale 0/0]
+   Bear: 33 cash 4 hand ['Forced Sale', 'Margin Call', 'Bear Market', 'Grizzly', 'Forced Sale', 'Short Sale']
+      [Bear Cub 3/3] [Hedgehog 2/4 D1/1] [Bloodhound 5/3 D2/2] [Bear Market 0/0]
+     Bear play Short Sale (Hyena)  ->Vulture -2 due
+     Bear send Bear Cub
+     Bear send Hedgehog
+     Bear send Bloodhound
+     Bear fight
+     Vulture block Baby Roach Bloodhound
+     Vulture block Cockroach Hedgehog
+     Vulture done  ->Vulture -1 attack
+     Bear repay Bloodhound 2
+     Bear repay Hedgehog 1
+     Bear end
+== t9 Vulture rate 1 tape [1, 3, 0, 2]
+   Vulture: 27 cash 5 hand ['Zombie Company', 'Night Owl', 'Crash', 'Crash', 'Magpie', 'Short Sale', 'Short Sale']
+      [Baby Roach 0/1] [Estate Sale 0/0]
+   Bear: 33 cash 0 hand ['Forced Sale', 'Margin Call', 'Bear Market', 'Grizzly', 'Forced Sale']
+      [Bear Cub 1/3 z] [Hedgehog 1/4 D0/1 z] [Bloodhound 3/3 D0/2 z] [Bear Market 0/0]
+     Vulture play Zombie Company ()
+     Vulture borrow Zombie Company 1
+     Vulture play Magpie ()
+     Vulture end  ->Vulture -1 rate
+== t10 Bear rate 1 tape [1, 3, 0, 2]
+   Vulture: 26 cash 0 hand ['Night Owl', 'Crash', 'Crash', 'Short Sale', 'Short Sale']
+      [Baby Roach 0/1] [Zombie Company 4/4 D1/6 new] [Magpie 0/2 D0/1 new] [Estate Sale 0/0]
+   Bear: 33 cash 5 hand ['Forced Sale', 'Margin Call', 'Bear Market', 'Grizzly', 'Forced Sale', 'Night Owl']
+      [Bear Cub 3/3] [Hedgehog 1/4 D0/1] [Bloodhound 3/3 D0/2] [Bear Market 0/0]
+     Bear play Grizzly ()
+     Bear borrow Bloodhound 2
+     Bear send Bloodhound
+     Bear fight
+     Vulture block Baby Roach Bloodhound
+     Vulture done  ->Vulture -3 Grizzly
+     Bear borrow Grizzly 1
+     Bear play Forced Sale (Zombie Company)  ->Bear -1 Zombie Company; Vulture -3 Grizzly
+     Bear end  ->Bear -3 rate
+== t11 Vulture rate 3 tape [3, 0, 2, 1]
+   Vulture: 20 cash 5 hand ['Night Owl', 'Crash', 'Crash', 'Short Sale', 'Short Sale', 'Foreclose', 'Dead Cat Bounce']
+      [Magpie 0/2 D0/1] [Estate Sale 0/0]
+   Bear: 29 cash 0 hand ['Margin Call', 'Bear Market', 'Forced Sale', 'Night Owl']
+      [Bear Cub 1/3] [Hedgehog 1/4 D0/1] [Bloodhound 5/3 D2/2 z] [Grizzly 6/5 D1/3 new] [Bear Market 0/0]
+     Vulture play Short Sale (Grizzly)
+     Vulture play Short Sale (Grizzly)  ->Bear -1 due
+     Vulture play Dead Cat Bounce (Zombie Company)
+     Vulture borrow Zombie Company 6
+     Vulture send Zombie Company
+     Vulture fight
+     Bear block Bear Cub Zombie Company
+     Bear done
+     Vulture use Magpie (Zombie Company)  ->Bear -6 Zombie Company
+     Vulture play Vulture ()
+     Vulture play Dead Cat Bounce (Zombie Company)
+     Vulture borrow Zombie Company 6
+     Vulture play Night Owl ()
+     Vulture play Phoenix ()
+     Vulture end  ->Bear -6 Zombie Company
+== t12 Bear rate 3 tape [3, 0, 2, 1]
+   Vulture: 20 cash 0 hand ['Crash', 'Crash', 'Foreclose']
+      [Magpie 0/2 D0/1] [Vulture 1/4 D0/2 new] [Night Owl 0/3 D0/2 new] [Phoenix 2/3 D0/3 new] [Estate Sale 0/0]
+   Bear: 16 cash 5 hand ['Margin Call', 'Bear Market', 'Forced Sale', 'Night Owl', 'Short Sale']
+      [Hedgehog 1/4 D0/1] [Bloodhound 5/3 D2/2] [Bear Market 0/0]
+     Bear play Night Owl ()
+     Bear repay Bloodhound 1
+     Bear send Bloodhound
+     Bear fight
+     Vulture block Magpie Bloodhound
+     Vulture done
+     Bear repay Bloodhound 1
+     Bear end
+== t13 Vulture rate 0 tape [0, 2, 1, 0]
+   Vulture: 20 cash 5 hand ['Crash', 'Crash', 'Foreclose', 'Lemmings', 'Night Owl']
+      [Vulture 2/5 D0/2] [Night Owl 0/3 D0/2] [Phoenix 2/3 D0/3] [Estate Sale 0/0]
+   Bear: 16 cash 0 hand ['Margin Call', 'Bear Market', 'Forced Sale', 'Short Sale', 'Compound Interest']
+      [Hedgehog 1/4 D0/1] [Bloodhound 3/3 D0/2 z] [Night Owl 2/3 D0/2 new] [Bear Market 0/0]
+     Vulture borrow Vulture 2
+     Vulture send Vulture
+     Vulture fight
+     Bear block Night Owl Vulture
+     Bear done
+     Vulture play Night Owl ()
+     Vulture play Chapter Eleven (Night Owl)
+     Vulture play Estate Sale ()
+     Vulture borrow Night Owl 1
+     Vulture borrow Night Owl 1
+     Vulture borrow Phoenix 3
+     Vulture play Phoenix ()
+     Vulture borrow Phoenix 1
+     Vulture end
+== t14 Bear rate 0 tape [0, 2, 1, 0]
+   Vulture: 20 cash 1 hand ['Crash', 'Crash', 'Foreclose', 'Lemmings']
+      [Vulture 7/6 D2/2 z] [Phoenix 7/3 D3/3] [Night Owl 3/3 D1/2 new] [Night Owl 3/3 D1/2 new] [Phoenix 5/3 D1/3 new] [Estate Sale 0/0] [Estate Sale 0/0 new]
+   Bear: 16 cash 5 hand ['Margin Call', 'Bear Market', 'Forced Sale', 'Short Sale', 'Compound Interest', 'Toxic Loan']
+      [Hedgehog 1/4 D0/1] [Bloodhound 3/3 D0/2] [Bear Market 0/0]
+     Bear play Forced Sale (Vulture)  ->Vulture -2 due
+     Bear play Toxic Loan (Phoenix)
+     Bear play Margin Call ()  ->Vulture -3 due; Vulture -4 due
+     Bear borrow Hedgehog 1
+     Bear play Short Sale (Night Owl)  ->Vulture -1 due
+     Bear send Hedgehog
+     Bear fight
+     Vulture block Night Owl Hedgehog
+     Vulture done  ->Vulture -1 due
+     Bear borrow Bloodhound 2
+     Bear play Compound Interest ()
+     Bear end
+== t15 Vulture rate 2 tape [2, 1, 0, 3]
+   Vulture: 9 cash 5 hand ['Crash', 'Crash', 'Foreclose', 'Lemmings', 'Forced Sale', 'Lemmings', 'Phoenix', 'Phoenix', 'Forced Sale']
+      [Estate Sale 0/0] [Estate Sale 0/0]
+   Bear: 16 cash 0 hand ['Bear Market', 'Weasel']
+      [Hedgehog 2/4 D1/1 z] [Bloodhound 5/3 D2/2] [Bear Market 0/0] [Compound Interest 0/0 new]
+     Vulture play Crash ()  ->Bear -2 due
+     Vulture end
+== t16 Bear rate 2 tape [2, 1, 0, 3]
+   Vulture: 9 cash 1 hand ['Crash', 'Foreclose', 'Lemmings', 'Forced Sale', 'Lemmings', 'Phoenix', 'Phoenix', 'Forced Sale']
+      [Estate Sale 0/0] [Estate Sale 0/0]
+   Bear: 14 cash 5 hand ['Bear Market', 'Weasel', 'Rate Hike']
+      [Hedgehog 2/4 D1/1] [Bear Market 0/0] [Compound Interest 0/0]
+     Bear send Hedgehog
+     Bear fight  ->Vulture -2 attack
+     Bear repay Hedgehog 1
+     Bear play Weasel ()
+     Bear play Bear Market ()
+     Bear end
+== t17 Vulture rate 1 tape [1, 0, 3, 1]
+   Vulture: 7 cash 5 hand ['Crash', 'Foreclose', 'Lemmings', 'Forced Sale', 'Lemmings', 'Phoenix', 'Phoenix', 'Forced Sale', 'Default']
+      [Estate Sale 0/0] [Estate Sale 0/0]
+   Bear: 14 cash 0 hand ['Rate Hike']
+      [Hedgehog 1/4 D0/1 z] [Weasel 2/3 D0/1 new] [Bear Market 0/0] [Compound Interest 0/0] [Bear Market 0/0 new]
+     Vulture play Lemmings ()
+     Vulture play Forced Sale (Hedgehog)
+     Vulture end
+== t18 Bear rate 1 tape [1, 0, 3, 1]
+   Vulture: 7 cash 0 hand ['Crash', 'Foreclose', 'Lemmings', 'Phoenix', 'Phoenix', 'Forced Sale', 'Default']
+      [Lemming 3/1 D2/0 new] [Lemming 0/1 new] [Lemming 0/1 new] [Estate Sale 0/0] [Estate Sale 0/0]
+   Bear: 14 cash 5 hand ['Rate Hike', 'Weasel']
+      [Weasel 2/3 D0/1] [Bear Market 0/0] [Compound Interest 0/0] [Bear Market 0/0]
+     Bear play Weasel (Lemming)
+     Bear send Weasel
+     Bear fight
+     Vulture done  ->Vulture -2 attack
+     Bear end
+== t19 Vulture rate 0 tape [0, 3, 1, 2]
+   Vulture: 5 cash 5 hand ['Crash', 'Foreclose', 'Lemmings', 'Phoenix', 'Phoenix', 'Forced Sale', 'Default', 'Zombie Company']
+      [Lemming 3/1 D2/0] [Lemming 0/1] [Lemming 0/1] [Estate Sale 0/0] [Estate Sale 0/0]
+   Bear: 14 cash 3 hand ['Rate Hike']
+      [Weasel 2/3 D0/1 z] [Weasel 2/3 D0/1 new] [Bear Market 0/0] [Compound Interest 0/0] [Bear Market 0/0]
+     Vulture play Phoenix ()
+     Vulture borrow Phoenix 2
+     Vulture send Phoenix
+     Vulture fight
+     Bear block Weasel Phoenix
+     Bear done
+     Vulture repay Lemming 2
+     Vulture end
+== t20 Bear rate 0 tape [0, 3, 1, 2]
+   Vulture: 5 cash 0 hand ['Crash', 'Foreclose', 'Lemmings', 'Phoenix', 'Forced Sale', 'Default', 'Zombie Company']
+      [Lemming 3/1 D2/0] [Lemming 0/1] [Lemming 0/1] [Phoenix 6/3 D2/3 z new] [Estate Sale 0/0] [Estate Sale 0/0]
+   Bear: 14 cash 5 hand ['Rate Hike', 'Foreclose']
+      [Weasel 2/3 D0/1] [Bear Market 0/0] [Compound Interest 0/0] [Bear Market 0/0]
+     Bear send Weasel
+     Bear fight
+     Vulture done  ->Vulture -2 attack
+     Bear play Rate Hike ()
+     Bear end  ->Vulture -1 dry
+== t21 Vulture rate 5 tape [3, 1, 2, 0]
+   Vulture: 2 cash 5 hand ['Crash', 'Foreclose', 'Lemmings', 'Phoenix', 'Forced Sale', 'Default', 'Zombie Company']
+      [Lemming 3/1 D2/0] [Lemming 0/1] [Lemming 0/1] [Phoenix 6/3 D2/3] [Estate Sale 0/0] [Estate Sale 0/0]
+   Bear: 14 cash 5 hand ['Foreclose']
+      [Weasel 2/3 D0/1 z] [Bear Market 0/0] [Compound Interest 0/0] [Bear Market 0/0]
+     Vulture play Zombie Company ()
+     Vulture borrow Zombie Company 6
+     Vulture repay Phoenix 1
+     Vulture borrow Phoenix 2
+     Vulture repay Phoenix 1
+     Vulture borrow Phoenix 1
+     Vulture play Phoenix ()
+     Vulture borrow Phoenix 3
+     Vulture send Lemming
+     Vulture send Lemming
+     Vulture send Lemming
+     Vulture send Phoenix
+     Vulture send Phoenix
+     Vulture fight  ->Bear -3 attack; Bear -7 attack; Bear -7 attack
+WINNER Vulture 21 [2, -3]
