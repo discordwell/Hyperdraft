@@ -590,6 +590,8 @@ export type EncounterState = {
   rack?: { readonly favor: FavorId; readonly card: CardUid }[];
   /** The case closes and pays nothing (`getOut`, or a rival who got there first); absent otherwise. */
   unpaid?: true;
+  /** Relics somebody here has tagged (ops.ts TagOp), in the order tagged: off for this fight. Absent: none. */
+  tagged?: RelicId[];
   /** Cuffs closed on you (ops.ts CuffOp); the second ends the fight. Absent: none. */
   cuffs?: number;
   /** The fight cost you a day: you wake with so much more health. */

@@ -179,8 +179,9 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
           {/* The phone's fight bar has room for the first relic and the count: the drawer shows them all (verify r1:
               seven relics ran the bar's Menu past the window and its Relics under the case band). */}
           {(props.compact === true ? run.relics.slice(0, 1) : run.relics).map((r) => (
-            <span key={r.relic} data-relic-id={r.relic} title={r.name} style={{ width: 24, height: 24 }}>
+            <span key={r.relic} data-relic-id={r.relic} data-off={r.off} title={r.off === true ? `${r.name}: tagged, and off for this fight` : r.name} style={{ position: "relative", width: 24, height: 24 }}>
               <Art assetKey={`relic/${r.relic}`} act={run.act} fit="contain" />
+              {r.off === true && <Sym name="tag" size={18} style={{ position: "absolute", right: -5, bottom: -5, color: "var(--spot-on-ink)" }} />}
             </span>
           ))}
           {props.compact === true && run.relics.length > 1 && <span data-relic-count={run.relics.length}>{run.relics.length}</span>}

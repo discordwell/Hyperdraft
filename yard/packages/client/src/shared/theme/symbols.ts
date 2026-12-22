@@ -247,6 +247,22 @@ export const SYMBOLS = {
     title: "Leaves",
     line: "Walks out of the fight.",
   },
+  energy: {
+    family: "reward",
+    // The burst the energy stands in, small.
+    svg: `<path d="M12 1.4 14.4 7l5.2-3.2-2.4 5.6 6 1-5 3.4 4 4.8-6-.8.6 6-4.4-4.2L10 24l-1.4-5.8L3 20.4l2.6-5.6L.6 12l5.8-1.8L4 4.6l5.4 2.6Z"/>`,
+    name: "Energy",
+    title: "Energy next turn",
+    line: "It comes at the start of your next turn, on top of what you have.",
+  },
+  tag: {
+    family: "attack",
+    // A pawn tag on its string.
+    svg: `<path d="M9.4 6.4 15 4.6l7 7.2-8.2 9.6-9-6.6Z"/><circle cx="12.4" cy="9" r="1.7" ${CUT(1.6)}/><path d="M12 8.6C8.4 3.6 4.6 2.2 1.8 4.4" ${S} stroke-width="2"/>`,
+    name: "A tag",
+    title: "Tags a relic",
+    line: "Your newest relic without a tag is off for this fight.",
+  },
   cuff: {
     family: "board",
     // Two open rings on a chain, the near one's jaw up: about to close.
@@ -620,11 +636,11 @@ export const SYMBOL_NAMES = Object.keys(SYMBOLS) as SymbolName[];
  */
 export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** An intent chip, its riders, a room chip, the tell, an on-fill tab. */
-  intent: ["fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "advance", "rewrite", "swap", "heal", "clue", "coin"],
+  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "advance", "rewrite", "swap", "heal", "clue", "coin"],
   /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
   status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
   /** A step tile, its on-fill tab and the band's joins. */
-  tile: ["boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first"],
+  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first"],
   /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
   card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "dead", "refused"],
   /** The table: the piles, the spend slots (an opened one's plus), what a spend holds (the chevron) or adds (the wild), a Both card's link, undo. */
@@ -665,6 +681,11 @@ export function partSymbol(p: PartView): SymbolName {
       return "flee";
     case "cuff":
       return "cuff";
+    case "energy":
+      return "energy";
+    case "tag":
+    case "untag":
+      return "tag";
     case "junk":
       return "junk";
     case "card":
