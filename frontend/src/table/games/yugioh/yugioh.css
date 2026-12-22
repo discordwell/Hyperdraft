@@ -18,7 +18,7 @@
 .yg-bank { fill: rgb(24 28 52 / .34); }
 .yg-pits g[data-side=foe] .yg-bed { fill: rgb(9 32 34 / .3); }
 .yg-pits g[data-open] .yg-bed { fill: rgb(20 22 48 / .55); stroke: var(--yg-gold); stroke-width: 2.5; }
-.yg-cords path { fill: none; stroke-width: calc(9 * var(--s)); stroke-linecap: round; stroke: #6d2b6b; opacity: .8; }
+.yg-cords path { fill: none; stroke-width: calc(9 * var(--s)); stroke-linecap: round; stroke: #6d2b6b; opacity: .8; transition: opacity .16s; }
 .yg-cords path[data-tone=spell] { stroke: #17706d; }
 
 /* ---- a block */

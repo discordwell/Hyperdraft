@@ -66,12 +66,24 @@ export function Ruin() {
       return Math.hypot(r.left + r.width / 2 - base.left - x, r.top + r.height / 2 - base.top - y);
     };
     const blocks = [...here.querySelectorAll<HTMLElement>(`.yg-block[data-side=${who}]`)].map((el) => ({ el, far: far(el) })).sort((a, b) => a.far - b.far);
+    // The cord between a card and the monster it holds goes with the first of the two.
+    const cords = (el: HTMLElement) => here.querySelectorAll<SVGElement>(`.yg-cords path[data-ties~="${el.dataset.thing}"]`);
+    const loose = (el: HTMLElement) => cords(el).forEach((c) => { c.style.opacity = '0'; });
     const each = Math.min(150, ALL_WITHIN / Math.max(1, blocks.length));
-    const timers = shown ? blocks.map(({ el }, i) => setTimeout(() => fall(el), FIRST + i * each)) : [];
-    if (!shown) for (const { el } of blocks) el.style.visibility = 'hidden';
+    const timers = shown ? blocks.map(({ el }, i) => setTimeout(() => {
+      loose(el);
+      fall(el);
+    }, FIRST + i * each)) : [];
+    if (!shown) for (const { el } of blocks) {
+      loose(el);
+      el.style.visibility = 'hidden';
+    }
     return () => {
       timers.forEach(clearTimeout);
-      for (const { el } of blocks) el.style.visibility = '';
+      for (const { el } of blocks) {
+        cords(el).forEach((c) => { c.style.opacity = ''; });
+        el.style.visibility = '';
+      }
     };
   }, [who]); // eslint-disable-line react-hooks/exhaustive-deps
   const [x, y] = who ? court.project(court.life[who].x, 0, court.life[who].z) : [0, 0], water = court.project(0, 0, 0)[1];
