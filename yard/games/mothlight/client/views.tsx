@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { useCallback, useState } from "react";
 import { game } from "../content/index.ts";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
@@ -12,7 +11,7 @@ import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { Model, Shape } from "./engine.tsx";
@@ -122,73 +121,49 @@ function Rest(props: Dressed) {
   );
 }
 
-/** The market, and over it the deck to take a card out of (the shell's TakeOut), which leaves the page under it out of reach. */
 function Fence(props: Dressed) {
-  const [taking, setTaking] = useState(false);
-  const shut = useCallback(() => setTaking(false), []);
   const o = pageObs(props.model);
   const { legal } = props.model;
   if (o === null || o.screen.view !== "fence") return <Shore {...props} region="fence" bar={<Bar {...props} />} />;
-  const shop = o.screen;
+  const { cards, removalUsed, removalPrice } = o.screen;
   const u = unitOf(props.box);
   const phone = props.box.form === "phone";
-  const cards = o.run.deck.map((c) => ({ uid: c.uid as number, face: faceOf(c), key: keyOf(legal, (a) => a.t === "removeCard" && a.card === c.uid), why: c.type === "junk" ? `${c.name} never leaves your deck.` : c.type === "attack" ? "It's your last attack." : null }));
-  const can = cards.some((c) => c.key !== null);
-  const open = taking && can;
+  const room = roomOf(props.box, false);
+  const gap = Math.max(10, 26 * u);
+  // One whole row of the deck under the cards for sale, the rest a scroll away; on a phone the two scroll as one page.
+  const upper = removalUsed ? room.h : Math.max(room.h * 0.5, room.h - gap - 292);
+  const fit = (n: number, h: number, under = 0) => (phone ? { ...fitCards(n, { w: room.w, h: 0 }, u, true, under), scrolls: false } : fitCards(n, { w: room.w, h }, u, false, under));
   return (
-    <>
-      <div inert={open} style={{ display: "contents" }}>
-        <Shore
-          {...props}
-          region="fence"
-          quiet
-          wide
-          bar={<Bar {...props} />}
-          head="Market"
-          foot={
-            <>
-              {!shop.removalUsed && <OpenDeck price={shop.removalPrice} gold={o.run.gold} can={can} onOpen={() => setTaking(true)} />}
-              {legal.filter((l) => l.action.t === "leaveFence").map((l) => <OnButton key={l.key} k={l.key} moveOn="leave">Leave</OnButton>)}
-            </>
-          }
-        >
-          <Deal
-            zone="shop"
-            fit={fitCards(Math.max(1, shop.cards.length), roomOf(props.box, false), u, phone, Math.max(22, 40 * u))}
-            cards={shop.cards.map((c, i) => ({
-              face: faceOf(c.card, 2000 + i),
-              k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card),
-              under: <span className="tag">{c.sold ? "Sold" : <><Glyph name="gold" size={Math.max(14, Math.round(24 * u))} />{c.price}</>}</span>,
-            }))}
-          />
-        </Shore>
-      </div>
-      {open && (
-        <TakeOut
-          top={framedOf(props.dress, props.box, o)?.bar ?? BAR_H}
-          zone="remove"
-          cards={cards}
-          words={{ ask: "Remove which card?", gone: "It's gone for the rest of the run.", take: "Remove it" }}
-          price={<><Glyph name="gold" size={20} />{shop.removalPrice}</>}
-          onBack={shut}
+    <Shore {...props} region="fence" quiet wide bar={<Bar {...props} />} head="Market" foot={legal.filter((l) => l.action.t === "leaveFence").map((l) => <OnButton key={l.key} k={l.key} moveOn="leave">Leave</OnButton>)}>
+      <div className="market" data-scrolls={phone ? "" : undefined}>
+        <Deal
+          zone="shop"
+          fit={fit(Math.max(1, cards.length), upper, Math.max(22, 40 * u))}
+          cards={cards.map((c, i) => ({
+            face: faceOf(c.card, 2000 + i),
+            k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card),
+            under: <span className="tag">{c.sold ? "Sold" : <><Glyph name="gold" size={Math.max(14, Math.round(24 * u))} />{c.price}</>}</span>,
+          }))}
         />
-      )}
-    </>
+        {!removalUsed && (
+          <>
+            <Price n={removalPrice} />
+            <Deal zone="remove" fit={fit(o.run.deck.length, room.h - upper - 2 * gap - 24)} cards={o.run.deck.map((c) => ({ face: faceOf(c), k: keyOf(legal, (a) => a.t === "removeCard" && a.card === c.uid) }))} />
+          </>
+        )}
+      </div>
+    </Shore>
   );
 }
 
-/** Opens the deck to take a card out of, with what that costs. */
-function OpenDeck(props: { readonly price: number; readonly gold: number; readonly can: boolean; readonly onOpen: () => void }) {
-  const { price } = props;
-  const line = props.can ? "Pick a card of your deck to take it out." : props.gold < price ? `You have ${props.gold} gold.` : "No card of your deck can go.";
+function Price(props: { readonly n: number }) {
+  const tip = useTip({ title: `Remove a card: ${props.n} gold`, line: "Pick a card of your deck to take it out." });
   return (
-    <TipButton words={{ title: `Remove a card: ${price} gold`, line }} data-control={TAKE_OUT.open} className="quiet" disabled={!props.can} onClick={props.onOpen}>
-      <span className="priced">
-        Remove a card
-        <Glyph name="gold" size={20} />
-        {price}
-      </span>
-    </TipButton>
+    <span {...tip} role="img" aria-label={`Remove a card for ${props.n} gold`} className="tag" style={{ margin: 0, flex: "none" }}>
+      Remove a card
+      <Glyph name="gold" size={20} />
+      <span>{props.n}</span>
+    </span>
   );
 }
 

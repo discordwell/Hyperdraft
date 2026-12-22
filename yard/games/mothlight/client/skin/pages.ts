@@ -136,17 +136,15 @@ ${fireInks}
 .deal-card > .deal-face { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .shore button.deal-card:disabled { opacity: 1; }
 .shore button.deal-card:disabled .deal-face { filter: brightness(0.62) saturate(0.7); }
+.market { display: flex; flex-direction: column; align-items: center; gap: ${u(20, 10)}; width: 100%; max-height: 100%; min-height: 0; }
+.market > .deal { min-height: 0; }
+.market > .deal:first-child { flex: none; }
+.market[data-scrolls] { overflow-y: auto; scrollbar-width: none; }
+.market[data-scrolls] > .deal { flex: none; max-height: none; }
 @media (hover: hover) {
   .shore button.deal-card:not(:disabled):hover { transform: translateY(${u(-10)}); filter: drop-shadow(0 0 ${u(26)} rgba(${LAMP}, 0.55)); z-index: 1; }
 }
 .tag { display: flex; align-items: center; justify-content: center; gap: ${u(6, 3)}; margin-top: ${u(10, 4)}; font-family: var(--font-display); font-size: ${u(26, 15)}; line-height: 1; }
-.priced { display: inline-flex; align-items: center; gap: ${u(8, 5)}; }
-
-/* The deck opened to take a card out (the shell's TakeOut): its ways on as the pages' own */
-[data-region="take-out"] button:is([data-control="take-out"], [data-control="back"]) { border-radius: 999px; min-height: 46px; padding: 0 24px; font-size: 19px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); }
-[data-region="take-out"] button[data-control="take-out"] { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; }
-[data-region="take-out"] button[data-control="take-out"]:hover { background: #ffe0a4; }
-[data-region="take-out"] button[data-control="back"]:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
 
 /* Setting out: Pip on the quay, and how hard */
 .setting-out { display: flex; align-items: flex-end; justify-content: center; gap: ${u(90, 20)}; width: 100%; }
