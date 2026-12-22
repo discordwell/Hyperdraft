@@ -143,6 +143,16 @@ describe("a Work as it is replayed", () => {
     expect(shade(turned + 1)).toEqual([{ block: 0, to: 2 }]);
   });
 
+  it("takes the shade away as the shield comes down, and says so before Work", () => {
+    const f = foeFight([{ key: "bearer", move: "Bash" }], ["pick"], { hard: true, len: 6, lit: true, before: (es, c) => void (c.foes = { [es.enc.enemies[0]!.uid]: { ask: "bearer", from: 3, to: 5 } } as never) });
+    const s: DelveState = { inner: f.s, row: laysOf(f) };
+    const obs = engine.observe(s), turn = (obs.inner.screen as { readonly turn: number }).turn, { signs } = obs.turn!.after;
+    const lowered = signs.findIndex((x) => x.kind === "lowers");
+    const kinds = (done: number) => signsOf({ obs, shown: null, view: { ...engine.present(s), signs: signs.slice(0, done).map((sign) => ({ turn, sign })) } }).map((x) => x.kind);
+    expect([kinds(0), signs[lowered]?.on]).toEqual([expect.arrayContaining(["covers", "lowers"]), { block: 3, to: 5 }]);
+    expect(kinds(lowered + 1)).not.toContain("covers");
+  });
+
   // 2026-12-22, the coordinator: the ore a Digger takes has to be seen to leave, with the seam's count going down as it does.
   it("counts the seam down as her Pick digs, and again as the Digger does", () => {
     const f = foeFight([{ key: "noonman" }], [null, null, null, "pick"], { meadow: true });
