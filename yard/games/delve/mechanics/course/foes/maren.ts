@@ -20,4 +20,5 @@ export const maren: Foe = {
       }
     }
   },
+  pushes: true,
 };

@@ -761,7 +761,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   const foes = standing(m);
   const lamp = lightFired(m);
   const unlitOnFell = (uid: number) => place === "fell" && !lamp && course?.foes.find((f) => f.uid === uid)?.lit === false;
-  const told = { will: o.turn?.after.signs ?? [], done: stillDone(m) };
+  const told = { will: o.turn?.after.signs ?? [], done: stillDone(m), fist: course?.foes.find((f) => f.ask === "stowe") };
   const by = mender(m), fallen = lying(m);
   // What each foe holds or does by its own rule (foe-looks.ts), on its figure.
   const artOf = (e: (typeof foes)[number]): string => {
