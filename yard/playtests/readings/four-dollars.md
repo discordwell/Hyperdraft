@@ -1,11 +1,10 @@
-# Harrow, 1931: the build of 22 December 2026, 17:57 (678dd4907), read by 20:07
+# Harrow, 1931: the build of 22 December 2026, evening (03dfd675b), read by 22:43
 
-- **Newer builds have gone live since,** the last at 20:05; this page is about the one of 17:57. The next one its lead names is read next.
-- **On Hard the strongest test player won 24 of 35 runs, so 52 to 81 in 100.** The player with a person's habits won 21 of 36, so 42 to 73.
-- **It is somewhat harder than the build before it** (3b0f10a14): on the same starts the two together won 41 of 64 where they won 49. That much could be luck once in seven or eight times; what the rooms cost is not luck.
-- **Act 1's bosses cost twice what they did:** Captain Royce 20 health (8 before), The Ragman's Loft 15 (9 before). They ended one run of seventy.
-- **The hard fights of Acts 2 and 3 cost 10 and 11 health,** where they cost 6 and 5. Ordinary fights cost 4, as before.
-- **The Quiet House (Act 3, hard) is the dearest room of the game:** 26 health, and it ended 4 of the 25 runs that met it. Pour Night (Act 2) costs 15 where it cost 4.
-- **The last act ends most runs, and The Midnight Incline most of all:** 6 of the 22 that met it, none of 23 before. Lost runs ended in Act 1: 1, Act 2: 9, Act 3: 16.
-- **New rooms:** Yes or No, Mr. Sloane takes 13 health, Visiting Hours and The League's Free Clinic 10, The Wire Chief and Fingers Farrow Wants Your Best 4 to 5.
-- How: 71 runs on Hard from forty starts by two test players that see only what a player sees. Kinds of deck were not forced, and Regular was not played.
+- **The build that is live since 22:38 (14a2cc4ad) has the same fights.** Seven of them have their own room pictures now, and one mistake that hurt only our test players is mended.
+- **On Hard the strongest test player won 22 of 37 runs, so 43 to 74 in 100.** The player with a person's habits won 15 of 36, so 28 to 58.
+- **It is harder than the build of 17:57:** on the same starts the two together won 34 of 65 where they won 42. That much is luck about once in ten times.
+- **Act 2's ordinary fights cost twice what they did,** 8 health where they cost 4, and nine runs ended in them. The Roxy takes 26, The Old Man's Last Box 17, Both Sides of the Street 16, and that one ended 4 of the 30 runs that met it.
+- **Election Night is the boss of Act 2 to fear:** it ended 6 of 26, where it ended 1 of 25. The Midnight Incline is the one of Act 3, 6 of 19.
+- **Act 3's hard fights got gentler:** 6 health where they took 12. Act 1 loses nobody.
+- **Five lost runs ended in The Toll on Hill Road for a reason that is not the game's:** the build told our test players a finished fight there was worth less than an open one, so they never closed it. Without those five it is 22 of 36 and 15 of 32.
+- How: 73 runs on Hard from forty starts by two test players that see only what a player sees. Seven long ones are not in. Kinds of deck were not forced, and Regular was not played.
