@@ -94,7 +94,7 @@ function Page(props: { readonly table: Table }) {
 
         <Mana table={t} rect={l.sources} size={phone ? 16 : 28} phone={phone} />
         {l.verdict !== null && verdict !== null && <Verdict verdict={verdict} rect={l.verdict} />}
-        <button type="button" className="display" data-control="undo" disabled={undo === null || !t.resting} onClick={() => t.undo()} style={{ ...at(l.undo), ...CHIP, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, lineHeight: 1, textTransform: "none", cursor: undo === null ? "default" : "pointer", opacity: undo === null ? 0.55 : 1 }}>
+        <button type="button" className="display" data-control="undo" disabled={undo === null || (!t.resting && !over)} onClick={() => t.undo()} style={{ ...at(l.undo), ...CHIP, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, lineHeight: 1, textTransform: "none", cursor: undo === null ? "default" : "pointer", opacity: undo === null ? 0.55 : 1 }}>
           <span style={{ fontSize: phone ? 13 : 16, display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6 }}>
             <svg width={phone ? 14 : 18} height={phone ? 14 : 18} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none" }}><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round" }} /></svg>
             UNDO
