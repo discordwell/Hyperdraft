@@ -28,6 +28,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { unavailable } from "../../../packages/shell/src/cinema/available.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
+import { GLYPH_WINDOW } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Card } from "./pictured.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
@@ -65,14 +66,14 @@ import { DeckItem } from "./bag.tsx";
 import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand, WasCut } from "./shape.tsx";
-import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, thingFigure } from "./shape.tsx";
+import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "./shape.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
-import { CutStamp, FiledTab, OVER_IT, TypedKey, WishMark, cutOf, endsHeld, landsOn, missedBy, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
+import { CutStamp, FiledTab, OVER_IT, StaysNote, TypedKey, WishMark, cutOf, endsHeld, landsOn, missedBy, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
 import { CHALK, Loud, TAG_ABOVE, TAG_OVER } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, betOf, cageOf, cagedOf, cellGroups, caughtByEvery, chipNumber, comingOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, holdsPrize, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, signAfter, withTaken, pageObs, pickOf, presentedHand, revealed, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown, slotOf, cardNumbers, cardGlyph } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, betOf, cageOf, cagedOf, cellGroups, caughtByEvery, chipNumber, comingOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, loudBesideTitle, loudFace, movesLine, signAfter, withTaken, pageObs, pickOf, presentedHand, revealed, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown, slotOf, cardNumbers, cardGlyph } from "./table.tsx";
 import { NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneFight } from "./phone/play.tsx";
@@ -731,41 +732,60 @@ function chipWidth(x: FaceMark, small: boolean): number {
 }
 
 /**
- * A bare face's marks (its numbers, its Loud chip, its copies) packed into rows across `w`, in order, at one size: the
- * rows, and how tall they stand. A chip wider than the face alone still takes a row of its own.
+ * A bare face's marks (its numbers, its Loud chip, its copies) packed into rows across `w`, each in the first row with room for
+ * it, at one size: the rows, and how tall they stand. A chip wider than the face alone still takes a row of its own.
  */
 export function packMarks(marks: readonly FaceMark[], w: number, small: boolean): { readonly rows: readonly (readonly FaceMark[])[]; readonly tall: number } {
   const room = w - 4;
   const gap = small ? 2 : NARROW_CHIP_GAP;
   const rows: FaceMark[][] = [];
-  let at = room + 1;
+  const at: number[] = [];
   for (const x of marks) {
     const cw = chipWidth(x, small);
-    if (rows.length > 0 && at + gap + cw <= room) {
-      rows[rows.length - 1]!.push(x);
-      at += gap + cw;
+    const r = at.findIndex((was) => was + gap + cw <= room);
+    if (r >= 0) {
+      rows[r]!.push(x);
+      at[r]! += gap + cw;
     } else {
       rows.push([x]);
-      at = cw;
+      at.push(cw);
     }
   }
   const tall = rows.length === 0 ? 0 : rows.length * (small ? CHIP_H.small : CHIP_H.whole) + (rows.length - 1) * MARKS_GAP;
   return { rows, tall };
 }
 
+/** Where a bare face's picture stands, uncut, in px down the face. */
+export type PictureAt = { readonly top: number; readonly foot: number };
+
 /**
  * How a bare face draws its marks under its name, whose box ends `nameFoot` px down the face `h` tall: all of them whole,
  * then small; then without the Loud chip; then its copies alone; else none. What is left off is behind the face's hover,
  * as its rules are. The name is what a row of the deck is picked by, so it is never covered.
+ *
+ * Nor is the picture (`pic`): the marks go small to stand clear of it, then it gives them its foot (`window`, how tall it
+ * is left), and where that leaves too little to tell it by, it is not drawn. Regression (the player of whole runs,
+ * 2026-12-22): "4" and "5" lay over the pictures of the deck list.
  */
-export function bareMarks(marks: readonly FaceMark[], w: number, h: number, nameFoot: number): { readonly small: boolean; readonly rows: ReturnType<typeof packMarks>["rows"] } | null {
+export function bareMarks(marks: readonly FaceMark[], w: number, h: number, nameFoot: number, pic: PictureAt | null = null): { readonly small: boolean; readonly rows: ReturnType<typeof packMarks>["rows"]; readonly window: number } | null {
+  const foot = (tall: number): number => h - MARKS_FOOT - tall - MARKS_CLEAR;
+  const clear = Math.max(nameFoot, pic?.foot ?? 0);
+  for (const small of [false, true]) {
+    const p = packMarks(marks, w, small);
+    if (foot(p.tall) >= clear) return { small, rows: p.rows, window: clear - (pic?.top ?? 0) };
+  }
+  if (pic !== null) {
+    const p = packMarks(marks, w, true);
+    const window = foot(p.tall) - pic.top;
+    if (window >= GLYPH_WINDOW) return { small: true, rows: p.rows, window };
+  }
   const quiet = marks.filter((x) => !("loud" in x));
   const copies = marks.filter((x) => "copies" in x);
   for (const set of [marks, quiet, copies]) {
     if (set.length === 0) continue;
     for (const small of [false, true]) {
       const p = packMarks(set, w, small);
-      if (h - MARKS_FOOT - p.tall >= nameFoot + MARKS_CLEAR) return { small, rows: p.rows };
+      if (foot(p.tall) >= nameFoot) return { small, rows: p.rows, window: 0 };
     }
   }
   return null;
@@ -780,13 +800,9 @@ export function bareMarks(marks: readonly FaceMark[], w: number, h: number, name
  * Loud chip of their own, and on a face whose name took three lines they covered it ("Jump Scare" and "Hello,
  * Everybody!" on Nan's deck row at 1280 by 720; most names with a deck of 30 at 1024 by 768).
  */
-export function FaceNumbers(props: { readonly numbers: readonly CardNumber[]; readonly w: number; readonly h: number; readonly loud: CardFace | null; readonly nameFoot: number; readonly copies?: number }) {
-  const labels = useSnap().shell.settings.labels;
-  const loud = props.loud?.cost ?? null;
-  const all: FaceMark[] = [...props.numbers, ...(loud === null ? [] : [{ loud }]), ...(props.copies === undefined || props.copies < 2 ? [] : [{ copies: props.copies }])];
-  // With NAMES on, the Loud chip's name stands under it: its row stands that much taller.
-  const marks = bareMarks(all, props.w, props.h - (labels && loud !== null ? 12 : 0), props.nameFoot);
-  if (marks === null || marks.rows.length === 0) return null;
+export function FaceNumbers(props: { readonly marks: NonNullable<ReturnType<typeof bareMarks>>; readonly loud: CardFace | null }) {
+  const { marks } = props;
+  if (marks.rows.length === 0) return null;
   return (
     <span data-face-numbers="" data-marks-small={marks.small ? "" : undefined} style={{ position: "absolute", left: 0, right: 0, bottom: MARKS_FOOT, display: "flex", flexDirection: "column", alignItems: "center", gap: MARKS_GAP, pointerEvents: "none", color: "var(--on-card)" }}>
       {marks.rows.map((row, r) => (
@@ -1983,6 +1999,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const coming = comingOf(m);
   const total = (cage?.caged ?? caged.length) + enc.enemies.length + coming.length;
   const over = (uid: number) => (on: boolean) => setOverThing((x) => (on ? uid : x === uid ? null : x));
+  // The card that would stay in his hand, after the card held where one is.
+  const keeper = keeperOf(o);
+  const keeps = (preview ?? shownTurn)?.kept ?? [];
   const landed = forfeitLanded(o, dare, v?.turn ?? enc.turn);
   const ahead = aheadUp(o, v?.turn ?? enc.turn);
   const heroModel = heroPlate(o, enc, v, hp);
@@ -2088,7 +2107,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const shown = enemyShown(e, v);
         const caught = t.stand === "cage" && caughtByEvery(shownTurn, uid);
         // A card held that changes its next move shows the sign it would have: SCP-173's crossed out, SCP-096's higher.
-        const sign = signAfter(shown, aimedAt(uid)?.move, holdsPrize(x));
+        const sign = signAfter(shown, aimedAt(uid)?.move, lostBy(x));
         // The card held's play on this thing: a click on its plate plays it, as a click on its figure does.
         const plateKey = t.stand === "loose" ? (aimKeys.find((k) => k.target === uid)?.key ?? null) : null;
         // The button takes the hover over the whole plate. Its tip describes this target even before the pointer moves.
@@ -2109,7 +2128,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {/* Its own hover keeps off its sign (`data-tip-clear`), which a card held changes as he points at it. */}
             {t.stand !== "cage" && (
               <div data-tip-clear="" style={{ position: "absolute", left: s.intent.x, top: s.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
-                <IntentRow figure={t.figure} intent={withTaken(intentOf(sign.enemy, caught, played, cage?.waiting, sign.prized), shownTurn, uid, preview)} u={1} style={sign.style} />
+                <IntentRow figure={t.figure} intent={withTaken(intentOf(sign.enemy, caught, played, cage?.waiting, sign.lost), shownTurn, uid, preview)} u={1} style={sign.style} />
               </div>
             )}
             {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c), OVER_IT)} play={play} />}
@@ -2123,7 +2142,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         top={Math.min(l.cage.y - 6, ...l.things.flatMap((t) => (t.stand === "cage" ? [l.stands.get(t.figure)!.intent.y] : [])))}
         rows={l.things.flatMap((t) => {
           const e = t.stand === "cage" ? things.find((x) => (x.uid as unknown as number) === t.uid) : undefined;
-          return e === undefined ? [] : [{ figure: t.figure, intent: withTaken(intentOf(enemyShown(e, v), caughtByEvery(shownTurn, t.uid), played, cage?.waiting, holdsPrize(lineOf(cage, t.uid))), shownTurn, t.uid, preview) }];
+          return e === undefined ? [] : [{ figure: t.figure, intent: withTaken(intentOf(enemyShown(e, v), caughtByEvery(shownTurn, t.uid), played, cage?.waiting, lostBy(lineOf(cage, t.uid))), shownTurn, t.uid, preview) }];
         })}
       />
       {said.length > 0 && <Captions {...captionsAt(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said)} />}
@@ -2249,6 +2268,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 {cage?.better?.includes(h.uid) === true && <BetterMark name={h.name} />}
                 {wish !== null && <WishMark wish={wish} name={h.name} />}
                 {types?.card === h.uid && <TypedKey n={types.n} times={types.times} size={r.spine ? 28 : 44} style={{ left: r.spine ? 0 : 6, top: r.spine ? r.h * 0.5 : r.h * 0.51 - 46 }} />}
+                {keeper !== null && keeps.includes(h.uid) && <StaysNote by={keeper} filed={filed} w={r.spine ? r.inSight : r.w} size={28} />}
                 {cut !== null && <CutStamp n={cut.n ?? 0} w={r.spine ? r.inSight : r.w} h={r.h} spine={r.spine} />}
                 {r.spine && <SpineMarks face={whole} numbers={handNumbers(o, h)} inSight={r.inSight} w={r.w} h={r.h} />}
               </div>
