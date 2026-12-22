@@ -8,12 +8,12 @@
 // of the lost card becomes a draw of another card of the deck, so a card counts by how far its worth stands above the mean
 // of the cards there; the worth is the run policy's own, the one it takes, buys and removes cards by. Either way a starter
 // that drags the deck down is a gain to lose and a chosen card a loss, and a card that came in for good is the same sum
-// the other way round.
+// the other way round. How many fights a card stands for is reasoned, not measured: that a price helps is measured.
 //
-// It is the search's to charge: a module that counts such a card in its own `value` or `wonValue` has it charged twice.
+// A game may count such a card itself, in what its modules make of a won fight. There a leaf adds nothing (`counted`).
 
-import type { CardInstance, EncSim, Game, Sym } from "@yard/core";
-import { SYMBOLS, modulesOf } from "@yard/core";
+import type { CardInstance, EncSim, Game, RunState, Sym } from "@yard/core";
+import { SYMBOLS, mechValue, mechWonValue, modulesOf } from "@yard/core";
 import type { DeckChange } from "./deck-change.ts";
 import { deckChange } from "./deck-change.ts";
 import { runPolicyFor } from "./own-table.ts";
@@ -56,12 +56,44 @@ const FIGHTS = 2;
 /** What a deck is worth, in health a fight, as the game's modules say it; undefined where none does. A build from before core had the name says none. */
 const deckWorthOf = (game: Game) => modulesOf(game).find((m) => m.deckWorth !== undefined)?.deckWorth;
 
-/** What the cards this fight has taken out of the run's deck for good, or put into it, are worth to the fights to come, in health; 0 where it did neither. */
+const isNone = ({ gone, came }: DeckChange): boolean => gone.length === 0 && came.length === 0;
+
+/**
+ * What a leaf of the search adds for the cards this fight has taken out of the run's deck for good, or put into it: their
+ * worth to the fights to come, in health; 0 where it did neither, or where the game's own modules count them.
+ */
 export function lastingValue(es: EncSim): number {
   const change = deckChange(es);
-  if (change.gone.length === 0 && change.came.length === 0) return 0;
-  return actsToCome(es) * (wholeDeck(es, change) ?? byTheCard(es, change));
+  return isNone(change) || counted(es, change) ? 0 : worthOf(es, change);
 }
+
+/**
+ * The same for a whole fight, for a reader that hears no module: from the last position in the fight and the run it left,
+ * so that a card the last play took counts too.
+ */
+export function lastingOver(last: EncSim, left: RunState): number {
+  const deck = { ...last.run.deck, ...left.deck };
+  for (const c of Object.values(last.run.deck)) if (c.lifetime === "run" && left.deck[c.uid] === undefined) deck[c.uid] = { ...c, lifetime: "encounter" };
+  const es = { ...last, run: { ...last.run, deck } };
+  const change = deckChange(es);
+  return isNone(change) ? 0 : worthOf(es, change);
+}
+
+/**
+ * Whether the game's modules count the change themselves: what they make of a won fight moves when the deck is put back as
+ * the fight found it. A module that charges a sum that does not depend on the deck is not seen.
+ */
+function counted(es: EncSim, { gone, came }: DeckChange): boolean {
+  const deck = { ...es.run.deck };
+  for (const c of gone) deck[c.uid] = { ...c, lifetime: "run" };
+  for (const c of came) deck[c.uid] = { ...c, lifetime: "encounter" };
+  const run = { ...es.run, deck };
+  return Math.abs(wonWorth(es) - wonWorth({ ...es, run, state: { ...es.state, run } })) > 1e-9;
+}
+
+const wonWorth = (es: EncSim): number => mechWonValue(es) ?? mechValue(es);
+
+const worthOf = (es: EncSim, change: DeckChange): number => actsToCome(es) * (wholeDeck(es, change) ?? byTheCard(es, change));
 
 /** The change of the deck's worth over an act's fights, by what a module says the whole deck is worth; undefined where none does. */
 function wholeDeck(es: EncSim, { gone, came }: DeckChange): number | undefined {

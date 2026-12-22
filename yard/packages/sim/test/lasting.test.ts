@@ -3,7 +3,7 @@
 // search saw one fight, opened with its best card, and had lost half of those it chose by the run's end.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EncSim, Game, GameState, Mechanic } from "@yard/core";
+import type { CardUid, EncSim, EnemyDef, Game, GameState, Mechanic } from "@yard/core";
 import { caseId, cloneState, createCard, gainPlace, legalAction, legalActions, loseForRun, newRun, observe, playCard, seed, step } from "@yard/core";
 import { LOOKAHEAD_DEFAULTS, defaultsFor, encounterState, evaluate, makeBot, nodeKey, optionValues, outcomeKey, publicModel, rolloutBot, simIn } from "../src/index.ts";
 import { lastingValue } from "../src/lasting.ts";
@@ -21,6 +21,9 @@ const chipping: Game = (() => {
   };
   return { ...twoActs, rules: { ...twoActs.rules, mechanics: { ...twoActs.rules.mechanics, defining: { ...twoActs.rules.mechanics.defining, playedTo } } } } as Game;
 })();
+
+/** The game with each of its foes changed so. */
+const withFoes = (game: Game, change: (e: EnemyDef) => EnemyDef): Game => ({ ...game, content: { ...game.content, enemies: Object.fromEntries(Object.entries(game.content.enemies).map(([id, e]) => [id, change(e)])) } });
 
 /** The first turn of a fight on this hand ("+" after a bettered card), the foe and the player at these healths, with so much energy. */
 function turn(game: Game, hand: readonly string[], at: { readonly foe: number; readonly hp: number; readonly energy: number }): GameState {
@@ -68,6 +71,25 @@ describe("a fight that takes the first card played out of the run's deck", () =>
     expect(opens(chipping, turn(chipping, HAND, { foe: 13, hp: 60, energy: 3 }))).toEqual(["strike", "heavy"]);
     // The foe strikes for 6 and cannot be felled this turn.
     expect(opens(chipping, turn(chipping, ["strike", "guard+"], { foe: 100, hp: 3, energy: 1 }))).toEqual(["guard+"]);
+  });
+
+  it("is opened with the good card where that keeps off a hard blow, and with the poor one where the blow is light", () => {
+    // Energy for one card, and Guard+ keeps off up to 8.
+    const opening = (blow: number): string[] => {
+      const game = withFoes(chipping, (e) => ({ ...e, pattern: { ...e.pattern, actions: e.pattern.actions.map((a) => ({ ...a, effect: [{ op: "attack", amount: blow, times: 1 }] })) } }) as unknown as EnemyDef);
+      return opens(game, turn(game, ["strike", "guard+"], { foe: 100, hp: 60, energy: 1 }));
+    };
+    expect(opening(10)).toEqual(["guard+"]);
+    expect(opening(3)).toEqual(["strike"]);
+  });
+
+  it("is charged by the search only where the game's own modules do not count the card", () => {
+    // This game's own count is small and the other way round: a strike held is worth more to it than the heavy card.
+    const { defining } = chipping.rules.mechanics;
+    const own: Mechanic["wonValue"] = (es) => Object.values(es.run.deck).reduce((n, c) => n + (c.lifetime !== "run" ? 0 : c.card === ("scaffold_strike" as never) ? 0.5 : 0.1), 0);
+    const game = { ...chipping, rules: { ...chipping.rules, mechanics: { ...chipping.rules.mechanics, defining: { ...defining, value: own, wonValue: own } } } } as Game;
+    expect(opens(game, turn(game, HAND, { foe: 13, hp: 60, energy: 3 }))).toEqual(["heavy", "strike"]);
+    for (const foe of [100, 12]) for (const card of [0, 1]) expect(lastingValue(after(game, turn(game, HAND, { foe, hp: 60, energy: 3 }), [card]))).toBe(0);
   });
 
   it("goes by what the whole deck is worth where a module of the game says that, whatever the card prints", () => {
@@ -144,15 +166,16 @@ describe("a fight that leaves the run's deck as it was", () => {
 });
 
 describe("a choice between fights weighed by playing on", () => {
-  it("counts what the fights on the way did to the deck for good, beside the health they left", () => {
+  it.each([["on an early play", 30], ["on the play that wins the fight", 1]])("counts what the fights on the way did to the deck for good, beside the health they left: a card lost %s", (_when, hp) => {
     // Every fight takes one card for good, the same one whatever is played: here a bettered card, there a plain one.
     const losing = (which: "good" | "poor"): Game => {
-      const playedTo: Mechanic["playedTo"] = (es) => {
+      const { defining } = twoActs.rules.mechanics;
+      const cardPlayed: Mechanic["hooks"]["cardPlayed"] = (es) => {
         const cards = Object.values(es.run.deck);
         if (cards.every((c) => c.lifetime === "run")) loseForRun(es, cards.find((c) => c.tier === (which === "good" ? 1 : 0) && es.enc.piles.resolving !== c.uid)!.uid);
-        return null;
       };
-      return { ...twoActs, rules: { ...twoActs.rules, mechanics: { ...twoActs.rules.mechanics, defining: { ...twoActs.rules.mechanics.defining, playedTo } } } } as Game;
+      const game = { ...twoActs, rules: { ...twoActs.rules, mechanics: { ...twoActs.rules.mechanics, defining: { ...defining, hooks: { ...defining.hooks, cardPlayed } } } } } as Game;
+      return withFoes(game, (e) => ({ ...e, hp }));
     };
     const mean = (which: "good" | "poor"): number => {
       const game = losing(which);
