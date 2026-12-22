@@ -6,13 +6,15 @@ import { describe, expect, it } from "vitest";
 import type { Beat, FigureId } from "../../../../packages/shell/src/game.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
+import { cardData } from "../../mechanics/course/data.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { paceOf } from "../plays.ts";
 import { planOf, type ActBeat, type Plan } from "../plan.ts";
+import { COURSE } from "../../mechanics/types.ts";
 import type { DelveState } from "../shape.tsx";
 import { HERO, KEY } from "../shape.tsx";
-import { ACTS, moveOf } from "../skin/acts.ts";
+import { ACTS, SETS, moveOf } from "../skin/acts.ts";
 import { Actor, type Ground } from "../skin/actor.ts";
 import { modelOf } from "../skin/cast.ts";
 import { MOTIONS, poseAt } from "../skin/motions.ts";
@@ -43,6 +45,12 @@ describe("the table of acts", () => {
     expect(Object.keys(MOTIONS).filter((m) => !used.has(m as keyof typeof MOTIONS))).toEqual([]);
   });
 
+  it("has an act of its own for the fire of each card that works only once the row has fired", () => {
+    const later = pool.filter((id) => cardData(game, id)?.ops.some((op) => "after" in op && op.after === true));
+    expect(later.length).toBeGreaterThan(0);
+    expect(Object.keys(SETS).sort()).toEqual(later.sort());
+  });
+
   it("tells every motion from every other where its blow lands", () => {
     const at = Object.entries(MOTIONS).map(([name, m]) => [name, poseAt(m, .5), poseAt(m, .3)] as const);
     const near: string[] = [];
@@ -62,8 +70,8 @@ function ground(of: (id: FigureId) => keyof typeof wolves): Ground {
 
 type Seen = { readonly t: number; readonly dur: number; readonly beats: readonly Beat[] };
 /** A Work of `cards` laid from block 0, as the replay delivers it. */
-function work(cards: readonly string[]): readonly Seen[] {
-  let s: DelveState = firstFight(2734);
+function work(cards: readonly string[], from: DelveState = firstFight(2734)): readonly Seen[] {
+  let s = from;
   for (const card of cards) {
     const o = engine.observe(s), enc = o.inner.screen;
     if (enc.view !== "encounter") throw new Error("no fight");
@@ -136,6 +144,18 @@ describe("Wren in her row", () => {
     // 4 ms of her fastest stride, in the stage's pixels.
     expect(farthest).toBeGreaterThan(2);
     expect(farthest).toBeLessThan(40);
+  });
+
+  // Found on the joined game, 2026-12-22: Burst the Vein's hits, which come once the whole row has fired, were read as
+  // the blows of the last card to fire, so a lamp held up struck every foe for ten.
+  it("strikes a blow that comes after the row in the act of the card that deals it", () => {
+    const s = structuredClone(firstFight(2734)), { run, screen } = s.inner;
+    if (screen.screen !== "encounter") throw new Error("no fight");
+    const brace = screen.enc.piles.hand.map((h) => run.deck[h.uid]!).find((c) => (c.card as string) === "delve_brace")!;
+    Object.assign(brace, { card: "delve_burst" });
+    Object.assign(screen.enc.mech![COURSE]!, { beyond: 3 });
+    const acts = actsOf(work(["Burst the Vein", "Pick"], s)).map(({ act }) => [act.pose, act.plan.sets === true, act.plan.blows.length > 0]);
+    expect(acts).toEqual([["delve_burst", true, false], ["delve_pick", false, true], ["delve_burst", false, true]]);
   });
 
   it("gives each act of a long row less of a way in than one of a short row", () => {

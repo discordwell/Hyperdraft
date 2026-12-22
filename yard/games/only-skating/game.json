@@ -30,7 +30,8 @@
       "yard/games/only-skating/content/index.ts",
       "yard/games/only-skating/test/story.test.ts",
       "yard/games/only-skating/test/map.test.ts",
-      "yard/games/only-skating/look/**"
+      "yard/games/only-skating/look/**",
+      "yard/games/only-skating/wiki/terms.ts"
     ],
     "words": [
       "yard/games/only-skating/game.json"

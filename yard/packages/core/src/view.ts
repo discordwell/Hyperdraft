@@ -372,6 +372,17 @@ export function foldEvents(view: View, events: readonly EventBlock[], table: Sta
 }
 
 /**
+ * `foldEvents` for a view a player holds (engine/public-sample.ts `playerView`): its draw pile stays in uid order, since
+ * its order is hidden, wherever an event puts a card in it. Regression (2026-12-21): a card put on the bottom of the
+ * pile, or a spent pile shuffled under the cards left in it, was folded in at its true place, so the page's view of the
+ * pile parted from the engine's until the next step.
+ */
+export function foldPlayerEvents(view: View, events: readonly EventBlock[], table: StatusTable = CLASSIC_STATUSES): View {
+  const v = foldEvents(view, events, table);
+  return v.encounter === null ? v : { ...v, encounter: { ...v.encounter, unseen: [...v.encounter.unseen].sort((a, b) => a - b) } };
+}
+
+/**
  * Folds the events that come before the last block of kind `stop`, depth
  * first; with no such block, folds them all. The example runner reads the
  * moment after an enemy turn this way (examples/types.ts `afterEnemyTurn`).

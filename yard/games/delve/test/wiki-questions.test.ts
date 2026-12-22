@@ -188,6 +188,9 @@ class Fight {
   get gold(): number {
     return this.s.run.gold;
   }
+  get deckSize(): number {
+    return Object.keys(this.s.run.deck).length;
+  }
 }
 
 const fight = (deck: readonly Card[], setup?: Setup): Fight => new Fight(deck, setup);
@@ -601,14 +604,14 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "skip-pays": {
     says: "fact",
-    shows: "a fight won with Wren hurt: Skip says some health and some gold, and pays that; with Wren whole it says the gold alone, and pays that",
+    shows: "a fight won with Wren hurt, and with her whole: Skip says no pay, and after it the health, the gold and the deck are what they were",
     play: () => {
       for (const hp of [HP - 40, HP]) {
         const f = fight(["pick"], { foes: [FRAIL], hp }).work("pick@1");
-        const [health, gold, says] = [f.hp, f.gold, f.skipSays!];
-        expect([says.health > 0, says.gold > 0]).toEqual([hp < HP, true]);
+        const before = [f.hp, f.gold, f.deckSize];
+        expect(f.skipSays).toBeNull();
         f.skip();
-        expect([f.hp - health, f.gold - gold]).toEqual([says.health, says.gold]);
+        expect([f.hp, f.gold, f.deckSize]).toEqual(before);
       }
     },
   },

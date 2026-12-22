@@ -1,6 +1,6 @@
 // The bold player (2026-12-22): any player of the sim with three habits of a strong person laid on top, so a game can be
-// tuned for the person who plays it. The searching players rest when hurt, go round a hard fight and pass a gift with a
-// catch. Logged play does the other three things, and the shares below are sized to it:
+// tuned for the person who plays it. A searching player weighs these three by its own table, and may heal at nearly every
+// rest or go round every hard fight. Logged play does the opposite, and the shares below are sized to it:
 //
 //   rest  at a stop that offers a heal or better cards, it makes cards better (94 of 114 rests)
 //   hard  with a hard fight and an easier way both open, it takes the hard fight (93 of 108 forks)
@@ -15,7 +15,10 @@ import type { Game, LegalAction, Observation } from "@yard/core";
 import { modulesOf } from "@yard/core";
 import type { Bot, Decision } from "./bots.ts";
 import type { PublicModel } from "./model.ts";
-import { stopActs } from "./run-policy.ts";
+import * as runPolicy from "../src/run-policy.ts";
+
+/** The build's own `stopActs`. A build from before it has no act that stands in a rest's place, so there are none to find (this is a kit file, kit.ts). */
+const stopActs = (obs: Observation): Observation["legal"] => (runPolicy as { readonly stopActs?: typeof runPolicy.stopActs }).stopActs?.(obs) ?? [];
 
 /** The three decisions the habits are about. */
 export type Habit = "rest" | "hard" | "gift";

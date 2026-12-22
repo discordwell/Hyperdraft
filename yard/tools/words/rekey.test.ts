@@ -12,7 +12,7 @@ import type { SectionEntry, SectionName } from "./section-file.ts";
 const F = "yard/packages/client/src/run/hub/Margin.tsx";
 const G = "yard/packages/client/src/run/Ledger.tsx";
 
-const row = (key: string, text: string, opts: { kind?: Kind; act?: 1 | 2 | 3 | null; status?: Row["status"] } = {}): Row => ({
+const row = (key: string, text: string, opts: { kind?: Kind; act?: 1 | 2 | 3 | 4 | null; status?: Row["status"] } = {}): Row => ({
   key,
   text,
   words: text.split(" ").length,

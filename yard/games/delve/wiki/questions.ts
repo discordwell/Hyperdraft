@@ -376,8 +376,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "skip-pays",
       q: "What do I get for skipping a card?",
-      a: "Skipping the cards a fight offers pays some gold, and a little health if you have lost any. Skip says how much before you press it.",
-      also: ["What happens if I skip the cards?", "Why did I get health for skipping?", "Why did I get gold for skipping?", "What does Skip for mean?", "What do I get if I take no card?", "Why would I skip a card?"],
+      a: "Skipping pays nothing, and your deck stays as it is. Skip when none of the cards helps it: a card you don't want still takes a place in your hand.",
+      also: ["What happens if I skip the cards?", "What do I get if I take no card?", "Do I get anything for skipping?", "Why would I skip a card?", "Should I skip a card?"],
     },
   ],
   "u:course.first-hand": [

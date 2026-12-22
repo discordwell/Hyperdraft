@@ -11,6 +11,7 @@ import { RECORD_NOTICE } from "../../../protocol/src/runlog/words.ts";
 import type { Difficulty } from "../game.ts";
 import { PHONE } from "../theme/css.ts";
 import { TipButton } from "../ui/Button.tsx";
+import { GivesUp, StreakLine } from "../ui/Past.tsx";
 import { useTip } from "../ui/Tip.tsx";
 import { useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
@@ -18,8 +19,11 @@ import { useSnap, useStore } from "./context.tsx";
 /** What Hard does, where the game does not say (GameWords.hard). */
 export const HARD_LINE = "Harder fights and less healing.";
 
-const difficulties = (hard: string): readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] => [
-  { v: "regular", label: "REGULAR", title: "Regular", line: "Play at normal difficulty." },
+/** What Regular is, where the game does not say (GameWords.regular). */
+export const REGULAR_LINE = "Play at normal difficulty.";
+
+const difficulties = (regular: string, hard: string): readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] => [
+  { v: "regular", label: "REGULAR", title: "Regular", line: regular },
   { v: "hard", label: "HARD", title: "Hard", line: hard },
 ];
 
@@ -46,10 +50,11 @@ export function NewRun() {
     <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: phone ? 12 : 18, padding: phone ? PHONE.edge : 24 }}>
       <h2 style={{ fontSize: "var(--fs-xl)" }}>{store.game.words.title}</h2>
       <div className="row" role="radiogroup" aria-label="Difficulty" style={{ gap: 10 }}>
-        {difficulties(store.game.words.hard ?? HARD_LINE).map((d) => (
+        {difficulties(store.game.words.regular ?? REGULAR_LINE, store.game.words.hard ?? HARD_LINE).map((d) => (
           <DifficultyButton key={d.v} d={d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} />
         ))}
       </div>
+      <StreakLine difficulty={difficulty} />
       {store.inTuning && variants.length > 1 && (
         <div className="row" role="radiogroup" aria-label="Tuning" style={{ gap: 10 }}>
           {variants.map((v) => (
@@ -65,12 +70,8 @@ export function NewRun() {
           {RECORD_NOTICE}
         </p>
       )}
-      {/* A new run takes the saved run's place (ask T7-title-pages): said before START, not after. */}
-      {snap.shell.save.kind === "ok" && (
-        <p className="small" data-region="replaces-save" style={{ margin: 0, maxWidth: "36em", textAlign: "center" }}>
-          Starting a new run gives up the run you have saved.
-        </p>
-      )}
+      {/* A new run takes the saved run's place (ask T7-title-pages), and ends his wins in a row: said before START, not after. */}
+      <GivesUp />
       <div className="row" style={{ gap: 10 }}>
         <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => store.send({ kind: "title" })}>
           BACK
