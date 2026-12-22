@@ -119,6 +119,29 @@ const plates = (): Promise<{ readonly now: Readonly<Record<string, number>>; rea
     for (const e of document.querySelectorAll<HTMLElement>("[data-after-of]")) if (e.dataset["afterOf"]! in now) after[e.dataset["afterOf"]!] = e.dataset["after"]!;
     return { now, after };
   });
+const GRIP = "[data-lever-grip]";
+/**
+ * The first turn is ended by the lever's own handle: taken and let go, it must pull nothing; pulled to the words END TURN,
+ * the turn ends. Regression (2026-12-22): Chrome gave a finger's press on the handle to END TURN, the nearest thing that
+ * hears a click, so taking hold of it ended the turn and pulling it did nothing. Only a real browser does that.
+ */
+async function pullEnd(): Promise<boolean> {
+  const box = await page.evaluate((s) => document.querySelector(s)?.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number } | undefined, GRIP);
+  const end = await at(END);
+  if (box === undefined || end === null) return false;
+  const grip = { x: box.x + box.width * 0.2, y: box.y + box.height / 2 };
+  const turning = async (): Promise<boolean> => (await at(END)) === null;
+  await hand.press(grip);
+  await rest(600);
+  if (await turning()) broken.push("a press on the lever's handle ended the turn");
+  else {
+    await hand.drag(grip, end, async () => (await rest(200), shot("lever-in-hand")));
+    await rest(300);
+    if (!(await turning())) broken.push("the lever's handle, pulled to END TURN, did not end the turn");
+  }
+  say("  the lever pulled by its handle");
+  return turning();
+}
 /** What the page promised as the last turn was ended, and every promise that did not come true. */
 let promised: Readonly<Record<string, string>> | null = null;
 const broken: string[] = [];
@@ -217,7 +240,7 @@ for (let turn = 1; turn <= MOST_TURNS && !over; turn++) {
     if (next !== undefined) await play("Headbutt", next);
     await shot(`turn-${turn}-played`);
     promised = (await plates()).after;
-    if (await press(END)) {
+    if ((first && (await pullEnd())) || (await press(END))) {
       await rest(900);
       await shot(`turn-${turn}-ends`);
     }

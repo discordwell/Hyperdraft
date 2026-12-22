@@ -19,7 +19,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { Difficulty, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useParts, useStore } from "../../../packages/shell/src/app/context.tsx";
-import { HARD_LINE } from "../../../packages/shell/src/app/NewRun.tsx";
+import { HARD_LINE, REGULAR_LINE } from "../../../packages/shell/src/app/NewRun.tsx";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -168,7 +168,7 @@ function Poster(props: { readonly W: number; readonly H: number; readonly alt: s
 
 /** What each difficulty says behind a hover (the shell's new-run page's words; Hard's, the game's own). */
 export const difficulties = (hard: string): readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] => [
-  { v: "regular", label: "REGULAR", title: "Regular", line: "Play at normal difficulty." },
+  { v: "regular", label: "REGULAR", title: "Regular", line: REGULAR_LINE },
   { v: "hard", label: "HARD", title: "Hard", line: hard },
 ];
 

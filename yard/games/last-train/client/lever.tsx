@@ -118,8 +118,8 @@ const teeth = ((): string => {
   return `M${xy(pt(r0, -8))}L${xy(pt(r1, -8))}${cuts.join("")}A${r1} ${r1} 0 0 1 ${xy(pt(r1, 100))}L${xy(pt(r0, 100))}A${r0} ${r0} 0 0 0 ${xy(pt(r0, -8))}Z`;
 })();
 
-/** How far the arm must have come for a notch to take it when it is let go. */
-const TAKES: Readonly<Record<Notch, number>> = { end: 22, highball: 50, wide: 77 };
+/** How far the arm must have come for a notch to take it when it is let go: a little way into the notch's face, so that the word under the hand is the notch it goes to. */
+const TAKES: Readonly<Record<Notch, number>> = { end: 15, highball: 43, wide: 68 };
 /** The furthest a hand brings the arm: short of the last stop, which it goes over to by itself; before a strap, to the strap. */
 const REACH = 86;
 /** The notch an arm let go at `a` degrees goes to; null where it falls home. */
@@ -430,6 +430,9 @@ const Arm = () => (
   </>
 );
 
+/** A browser gives a finger's press to the nearest thing that hears a click, though the finger lies on something else: the grip hears one, and does nothing with it, so that End turn is not given the press. */
+const GRIPS = (): void => {};
+
 /** How far a mouse moves, in the window's pixels, before it has come to a notch again after its last press. */
 const MOVED = 3;
 
@@ -599,7 +602,7 @@ export function Lever(props: LeverProps) {
       {/* The casting takes a press that no notch takes: while the turn plays it hurries the turn, and pulls nothing. Its own
           outline, no box round it: UNDO stands in the corner over its shoulder. */}
       <span aria-hidden="true" data-lever-takes="" style={over(HIT.casting, place)} />
-      <span aria-hidden="true" data-lever-takes="" data-lever-grip="" {...(phone || held ? {} : tip)} onPointerDown={(e) => (phone ? undefined : tip.onPointerDown(e), take(e))} onPointerMove={drag} onPointerUp={(e) => letGo(e, true)} onPointerCancel={(e) => letGo(e, false)} onLostPointerCapture={(e) => letGo(e, false)} style={{ ...over(HIT.arm, place), touchAction: "none", cursor: held ? "grabbing" : live ? "grab" : undefined, pointerEvents: live ? "auto" : "none" }} />
+      <span aria-hidden="true" data-lever-takes="" data-lever-grip="" {...(phone || held ? {} : tip)} onPointerDown={(e) => (phone ? undefined : tip.onPointerDown(e), take(e))} onPointerMove={drag} onPointerUp={(e) => letGo(e, true)} onPointerCancel={(e) => letGo(e, false)} onLostPointerCapture={(e) => letGo(e, false)} onClick={GRIPS} style={{ ...over(HIT.arm, place), touchAction: "none", cursor: held ? "grabbing" : live ? "grab" : undefined, pointerEvents: live ? "auto" : "none" }} />
       {NOTCHES.map((n) => (
         <NotchButton key={n} notch={n} face={notches[n]} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={(e) => press.current === null || Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > MOVED || e.pointerType !== "mouse"} onRest={props.onRest} onRead={props.onRead} onKnock={() => play(knock(angle.current, (strapped === "highball" ? ENDS.end : ENDS.highball) - 9), null)} />
       ))}

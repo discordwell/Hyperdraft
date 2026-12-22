@@ -29,6 +29,7 @@ import { Stage, loadFigures, stagePart } from "./stage/Stage.tsx";
 import { createReplayer } from "./stage/timeline.ts";
 import { installSkin } from "./theme/css.ts";
 import { installTouchPage } from "./theme/touch.ts";
+import { focusQuietly } from "./ui/Tip.tsx";
 import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
 
@@ -167,7 +168,7 @@ const goneOn = new Promise<void>((on) => {
 const root = document.getElementById("root");
 if (root === null) throw new Error("no #root");
 void ready.then(() => {
-  // The title that stood before the script (app/early.ts) gives way in one draw, and what he pressed on it is done.
+  // The page that stood before the script (app/early.ts) gives way in one draw, and what he pressed on it is done.
   const left = takeEarly(root);
   flushSync(() =>
     createRoot(root).render(
@@ -178,6 +179,6 @@ void ready.then(() => {
       </StoreContext.Provider>,
     ),
   );
-  doLeft(root, left);
+  doLeft(root, left, flushSync, focusQuietly);
   void behind(parts, () => Promise.race([quiet(), goneOn])).then(wantPages);
 });

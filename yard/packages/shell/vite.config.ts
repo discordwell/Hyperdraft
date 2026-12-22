@@ -1,6 +1,6 @@
 // The shell's build (docs/yard/harness/X5-shell.md): one game a build, named by YARD_GAME (`pnpm client:build --game
 // <id>` sets it), whose manifest's `client` is a module the shell draws. The page imports that module as
-// `virtual:yard-game` and nothing else names the game. Output: dist/<id>/, every URL relative, so the build serves from
+// `virtual:yard-game` and nothing else names the game. Output: dist/<id>/ (or YARD_BUILD_INTO, bin/build.ts `buildClient`), every URL relative, so the build serves from
 // any path (`/roguelike/<id>/`).
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
@@ -112,7 +112,7 @@ function titleFirst(m: Manifest, copies: Copies): Plugin {
           const file = address.replace(/^\/@fs/, "").replace(/\?.*$/, "");
           return files.get(sent.get(file) ?? file) ?? null;
         };
-        const title = await earlyTitle(m, hasPlan(m), urlOf);
+        const title = await earlyTitle(m, { planned: hasPlan(m), records: !["", "off"].includes(process.env["VITE_YARD_RUNLOG"] ?? "runlog"), urlOf });
         if ("none" in title) {
           console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`);
           return html;
@@ -187,5 +187,5 @@ export default defineConfig({
   resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
   server: { port: 4318, strictPort: true, fs: { allow: [YARD] } },
   preview: { port: 4318, strictPort: true },
-  build: { outDir: `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES }, output: { chunkFileNames: plainName, codeSplitting: { groups: LIBRARIES } } } },
+  build: { outDir: process.env["YARD_BUILD_INTO"] ?? `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES }, output: { chunkFileNames: plainName, codeSplitting: { groups: LIBRARIES } } } },
 });

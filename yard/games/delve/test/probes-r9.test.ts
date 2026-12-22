@@ -77,7 +77,8 @@ function strongRowAt(leaf: Leaf, st: GameState): string[] {
 
 describe("R1: the strong player lays a card that lifts the cards to its right before them (LN89, LN90)", () => {
   // The mason, Hard, dev seed 1000003, its first Work that laid a Fold right of a wall: "wall, Fold, wall, Lampstone,
-  // Pick". Laid first, the Fold makes the wall built under it strike at once (rule course.fold-strike).
+  // Pick". Laid first, the Fold stands as the walls after it are laid, and each gives the wall it is laid next to
+  // health to strike for (rule course.fold-strike).
   it("R1: where it laid a wall, then Raise the Fold, it lays the Fold before the walls", () => {
     const { row, state } = saved("r9-fold-first");
     expect(row.slice(0, 2)).toEqual(["wall@0", "fold@1"]);

@@ -30,6 +30,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe}'s spear answers ${at}${for_}.`;
     case "bite":
       return `${foe} bites at ${at}${for_}.`;
+    case "snaps":
+      return s.n === 0 ? `${foe} snaps back at ${at}. Your Guard takes it.` : `${foe} snaps back at ${at}, and ${n} gets past your Guard.`;
     case "pick":
       return `${foe}'s pick fires on ${at}${for_}.`;
     case "stops":
@@ -38,8 +40,22 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${at} takes ${n} from ${foe} and no more. The coil ends there.`;
     case "sticks":
       return `${at} sticks in ${foe}.`;
+    case "splits":
+      return `${foe} splits.`;
+    case "rolls":
+      return "card" in on ? `${foe} rolls into ${at}${for_}.` : `${foe} rolls down ${at} at you${for_}.`;
+    case "digs":
+      return `${foe} digs ${n} ore out of your seam.`;
+    case "loosens":
+      return `${foe} shakes ${n} ore loose into the seam.`;
     case "throws":
       return `${foe} throws down ${at}.`;
+    case "cracks":
+      return `${foe} goes under, and ${at} cracks.`;
+    case "bursts":
+      return `${foe} comes up through ${at}.`;
+    case "gnaws":
+      return `${foe} brings down ${at}.`;
     case "pushes":
       return `${foe} pushes ${at}.`;
     case "takes":
@@ -48,6 +64,10 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} eats ${at}'s light.`;
     case "stretch":
       return `${foe}'s shock runs ${at}${for_}.`;
+    case "drops":
+      return `${foe} drops on you${for_} as it falls.`;
+    case "runs":
+      return `${foe}'s last shock runs ${at}${for_}.`;
     case "calls":
       return "foe" in on && on.foe === s.foe ? `${foe} calls another in.` : `${foe} calls ${at}.`;
     case "raises":
@@ -58,6 +78,10 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${at} shakes a light out of ${foe}'s sack.`;
     case "turns":
       return `${foe} turns his shield to ${at}.`;
+    case "lowers":
+      return `${foe} lowers his shield.`;
+    case "rounds":
+      return `${foe} goes to the back of the ring.`;
     case "hands":
       return `${foe} hands what he held to ${at}.`;
     case "gives":

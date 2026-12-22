@@ -145,9 +145,10 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   const answer = e === null && amount > 0 ? runBeforeBlock(es, { amount, attack, flags, source }) : { pass: amount, block: true };
   if (answer.to !== undefined) return dealHit(es, source, null, { unit: "enemy", uid: answer.to }, answer.pass, false, flags);
   const passed = answer.pass;
+  const dealt = answer.amount ?? amount;
   const block = e === null ? es.enc.player.block : e.block;
   const absorbed = answer.block ? Math.min(block, passed) : 0;
-  es.log.emit(passed === amount ? { e: "hit", target, amount, attack, absorbed } : { e: "hit", target, amount, attack, absorbed, taken: amount - passed });
+  if (dealt > 0 || amount === 0) es.log.emit(passed === dealt ? { e: "hit", target, amount: dealt, attack, absorbed } : { e: "hit", target, amount: dealt, attack, absorbed, taken: dealt - passed });
   if (absorbed > 0) {
     if (e === null) es.enc.player.block -= absorbed;
     else e.block -= absorbed;
@@ -214,14 +215,16 @@ export function loseBlock(es: EncSim, unit: UnitRef, n: number): number {
 
 /**
  * Moves a foe to place `to` in the line, the others keeping their order (ask delve A3-move-foe: the farthest to the
- * front); the board's order is where it stands, as each foe's rolls and a card's "front" read it. Nothing for a foe no
- * longer on the board.
+ * front), and says so (`moved`); the board's order is where it stands, as each foe's rolls and a card's "front" read it.
+ * Nothing for a foe no longer on the board, or there already.
  */
 export function moveEnemy(es: EncSim, uid: EnemyUid, to: number): void {
   const from = es.enc.enemies.findIndex((x) => x.uid === uid);
-  if (from === -1) return;
+  const at = Math.max(0, Math.min(to, es.enc.enemies.length - 1));
+  if (from === -1 || from === at) return;
   const [e] = es.enc.enemies.splice(from, 1);
-  es.enc.enemies.splice(Math.max(0, Math.min(to, es.enc.enemies.length)), 0, e!);
+  es.enc.enemies.splice(at, 0, e!);
+  es.log.emit({ e: "moved", enemy: uid, at });
 }
 
 /**

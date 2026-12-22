@@ -46,15 +46,15 @@ describe("act three's encounters", () => {
     expect(cageCheck(joined)).toEqual([]);
   });
 
-  it("hold ordinary rooms, Hard rooms and the boss, together and in order, three to six things in the act's own rooms", () => {
+  it("hold ordinary rooms, Hard rooms and the boss, together and in order, two to five things in the act's own rooms", () => {
     expect([...new Set(ACT_THREE.cases.map((c) => c.tier))].sort()).toEqual(["boss", "elite", "normal"]);
     expect(ACT_THREE.cases.some((c) => c.waves.length === 0 && c.enemies.length > 1)).toBe(true);
     expect(ACT_THREE.cases.filter((c) => c.waves.length > 0).every((c) => c.waves.every((w) => w.turn === null && w.via !== undefined && c.place.ways.some((x) => x.id === w.via)))).toBe(true);
-    // Three on the board at most (ask G2-gate-row); a Fight room of the pool holds four to six (synthesis 12.5), or three
-    // where one of them asks for the whole room: the Extra Dog's and the Flagpole's (2026-12-22, the common things' questions).
+    // Three on the board at most (ask G2-gate-row). A Fight room of the pool held four to six (synthesis 12.5) until
+    // 2026-12-22, when its price went from its company to its things' rules: two to five now.
     expect(ACT_THREE.cases.filter((c) => c.enemies.length > 3).map((c) => c.id)).toEqual([]);
     const fights = ACT_THREE_PIECES.filter((p) => p.kind === "fight").map(pieceCaseId);
-    expect(ACT_THREE.cases.filter((c) => fights.includes(c.id)).map((c) => allOf(c).length).filter((n) => n < 3 || n > 6)).toEqual([]);
+    expect(ACT_THREE.cases.filter((c) => fights.includes(c.id)).map((c) => allOf(c).length).filter((n) => n < 2 || n > 5)).toEqual([]);
   });
 
   it("use each of the act's own kinds, each named once, and list every thing and person for the art plan", () => {
@@ -477,10 +477,16 @@ describe("the Doorman's doors", () => {
     expect(out).toEqual([1, 1, 2]);
   });
 
-  it("is the biggest thing in his act in both forms, the second the bigger", () => {
-    const most = Math.max(...ACT_THREE_THING_KEYS.filter((k) => ACT_THREE_THINGS[k].role === "elite").map((k) => ACT_THREE_THINGS[k].nerve));
-    expect(ACT_THREE_THINGS.gate_one.nerve).toBeGreaterThan(most);
+  it("has more nerve in his second form than in his first", () => {
     expect(ACT_THREE_THINGS.gate_two.nerve).toBeGreaterThan(ACT_THREE_THINGS.gate_one.nerve);
+  });
+
+  // 2026-12-22: his three hits came round again on his sixth turn, 42 with his count and three cards over, and no Block held
+  // that. What comes round now is one hit at a time, and the hard one swings back on him where it is blocked.
+  it("hits three times in his opening only, and then goes round between letting one in and the door that swings back", () => {
+    const { opener, moves } = ACT_THREE_THINGS.gate_two;
+    expect(opener!.filter((m) => m.times > 1)).toHaveLength(1);
+    expect(moves.map((m) => [m.times, m.cage?.ev])).toEqual([[1, "open"], [1, "swing"]]);
   });
 });
 
