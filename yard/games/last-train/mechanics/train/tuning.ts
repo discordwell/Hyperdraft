@@ -15,6 +15,7 @@ export const TRAIN_TUNING: TrainTuning = {
   firesAtCoupling: true,
   // 3.4, 14 decision 4, fork F2.
   highball: 2,
+  highballPer: 0,
   // Wide open is a highball and a fire: 1 more. At 2 more it needs a turn saved for, and is pulled a third as often.
   wideOpen: 1,
   // What a carriage that burns up does to every foe.

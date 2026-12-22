@@ -47,6 +47,9 @@ export type TurnRecord = {
   readonly played: number;
   readonly laid: readonly string[];
   readonly lever: Lever;
+  /** The kinds played this turn, and the foes' health taken from the pass that opened it to the one its lever made. */
+  readonly cards?: readonly string[];
+  readonly dealt?: number;
   /** Ending every turn from here with nothing played: "won" or "lost"; null where it was not read (the fight had reached it). */
   readonly idle: "won" | "lost" | null;
 };
@@ -304,6 +307,8 @@ type Track = {
   played: number;
   idle: "won" | "lost" | null;
   reached: boolean;
+  cards: string[];
+  turnDealt: number;
   dealt: number;
   carDealt: number;
   block: number;
@@ -333,7 +338,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
   const trouble = ((def as { readonly mech?: Readonly<Record<string, unknown>> }).mech?.[TRAIN] as CaseData | undefined)?.trouble ?? null;
   const probe = o.probe ?? true;
   const cap = o.cap ?? TURN_CAP;
-  const t: Track = { turn: 0, hp: 0, share: 0, cars: 0, flatcars: 0, drag: 0, heat: 0, played: 0, idle: null, reached: false, dealt: 0, carDealt: 0, block: 0, lost: 0, relaid: 0, lostCards: new Set(), hooked: [], turns: [] };
+  const t: Track = { turn: 0, hp: 0, share: 0, cars: 0, flatcars: 0, drag: 0, heat: 0, played: 0, idle: null, reached: false, cards: [], turnDealt: 0, dealt: 0, carDealt: 0, block: 0, lost: 0, relaid: 0, lostCards: new Set(), hooked: [], turns: [] };
   const record = (won: boolean, capped: boolean, hpEnd: number): FightRecord => ({
     tag: meta.tag, fight: caseId as string, act: def.act, tier: def.tier as FightRecord["tier"], trouble, deck: meta.deck, player: meta.player, seed: meta.seed,
     flatcars: trainOf(start)?.flatcars ?? 0, won, capped, hpStart: start.run.hp, hpEnd, dealt: t.dealt, carDealt: t.carDealt, block: t.block, lost: t.lost, relaid: t.relaid, hooked: t.hooked, turns: t.turns,
@@ -343,7 +348,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
   let laid: string[] = [];
   let lever: Lever = "end";
   const close = (): void => {
-    if (t.turn > 0) t.turns.push({ turn: t.turn, hp: t.hp, share: t.share, cars: t.cars, flatcars: t.flatcars, drag: t.drag, heat: t.heat, played: t.played, laid, lever, idle: t.idle });
+    if (t.turn > 0) t.turns.push({ turn: t.turn, hp: t.hp, share: t.share, cars: t.cars, flatcars: t.flatcars, drag: t.drag, heat: t.heat, played: t.played, laid, lever, cards: t.cards, dealt: t.turnDealt, idle: t.idle });
   };
   for (let i = 0; i < DECISION_CAP; i++) {
     if (state.screen.screen !== "encounter") throw new Error(`playFight: the fight left its screen with no end (${state.screen.screen})`);
@@ -356,7 +361,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
     if (enc.turn !== t.turn && enc.pending === null) {
       close();
       const s = trainOf(state);
-      Object.assign(t, { turn: enc.turn, hp: state.run.hp, share: foesShare(state), cars: carsOf(s).size, flatcars: s?.flatcars ?? 0, drag: s?.drag ?? 0, heat: s?.heat ?? 0, played: 0, idle: null });
+      Object.assign(t, { turn: enc.turn, hp: state.run.hp, share: foesShare(state), cars: carsOf(s).size, flatcars: s?.flatcars ?? 0, drag: s?.drag ?? 0, heat: s?.heat ?? 0, played: 0, cards: [], idle: null });
       laid = [];
       lever = "end";
       if (probe && !t.reached) {
@@ -366,7 +371,10 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
     }
     const legal = decided(seat, state);
     const a = legal.action;
-    if (a.t === "play") t.played++;
+    if (a.t === "play") {
+      t.played++;
+      t.cards.push(kindOf(state.run, a.card));
+    }
     if (a.t === "endTurn" && enc.pending === null) {
       const w = parsePayload(a.payload);
       laid = (w?.lays ?? []).map((l) => kindOf(state.run, l.card));
@@ -386,9 +394,18 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
     }
     for (const uid of read.hooked) t.hooked.push(kindOf(state.run, uid));
     const ended = endedIn(events);
+    // What a step does after the next turn has begun is that turn's: its pass.
+    const next = events.findIndex((e) => e.e === "turnStarted");
+    const mine = next === -1 ? events : events.slice(0, next);
+    t.turnDealt += dealtIn(mine);
     if (ended !== null) {
       close();
       return { record: record(ended === "victory", false, ended === "victory" ? hpAfterFight(events, state.run.hp) : 0), end: r.state };
+    }
+    if (next !== -1) {
+      close();
+      t.turn = 0;
+      t.turnDealt = dealtIn(events.slice(next));
     }
     state = r.state;
   }
