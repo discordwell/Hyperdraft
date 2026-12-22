@@ -458,6 +458,13 @@ def test_after_hours():
     assert capital(f)[1] < after
 
 
+def test_pump_and_dump():
+    f = table([("Fox", 2)], hand=["Pump and Dump"])
+    n = f.attack(at(f, "Fox"))
+    do(f, "play", "Pump and Dump", "Fox")
+    assert at(f, "Fox") is None and capital(f) == (28, 30 - n)
+
+
 def test_stock_split():
     f = table([("Fox", 2)], hand=["Stock Split"])
     do(f, "play", "Stock Split", "Fox")
