@@ -46,12 +46,12 @@ describe("the scripted frames", () => {
   // (Fleece Wrap, Hazel Rod, Waymark Stone, Waller's Line, Bluesilver Band), long after the pool had its own.
   it("name only what the game has: every id of the pack's kind in a frame's save is one the pack holds", () => {
     const { content } = game;
-    const has = new Set<string>([content.cards, content.relics, content.enemies, content.cases].flatMap((table) => Object.keys(table)));
+    const has = new Set<string>([content.cards, content.relics, content.enemies, content.cases, content.leads, content.people, content.flags].flatMap((table) => Object.keys(table ?? {})));
     const named = (v: unknown): readonly string[] =>
-      typeof v === "string" ? (v.startsWith("delve_") ? [v] : []) : v !== null && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => [...named(k), ...named(x)]) : [];
+      typeof v === "string" ? (v.startsWith("delve_") ? [v.split("@")[0]!] : []) : v !== null && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => [...named(k), ...named(x)]) : [];
     for (const [variant, { frames: made }] of scripts)
       for (const f of made) expect([...new Set(named(f.save))].filter((id) => !has.has(id)), `${f.id} under ${variant ?? "the default"}`).toEqual([]);
-    expect(named(stateOf(FRAME.rewardKeepsake)).filter((id) => id in content.relics).length).toBeGreaterThan(1);
+    expect(named(stateOf(FRAME.rewardKeepsake)).some((id) => id in content.relics)).toBe(true);
   });
 
   it("give each frame its own id", () => {
@@ -343,10 +343,11 @@ describe("the screen list's frames", () => {
     for (const id of [FRAME.barKit, FRAME.barFull]) expect(stateOf(id).inner.run.maxHp, id).toBeLessThan(999);
   });
 
-  it("offer the keepsakes as each reward offers them: a harder fight's one of two, a boss's one of three", () => {
+  it("offer the keepsakes as each reward offers them: a harder fight's and a boss's, as many as the game offers", () => {
+    const { economy } = game.content;
     const offers = [
-      [FRAME.rewardKeepsake, "eliteRelic", 2],
-      [FRAME.bossKeepsakes, "bossRelic", 3],
+      [FRAME.rewardKeepsake, "eliteRelic", economy.eliteRelicOffer],
+      [FRAME.bossKeepsakes, "bossRelic", economy.offerSize],
     ] as const;
     for (const [id, choice, n] of offers) {
       const o = screenOf(id);

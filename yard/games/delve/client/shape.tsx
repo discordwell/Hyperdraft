@@ -801,7 +801,7 @@ export const FRAME = {
   deckPeek: "deck-peek",
   fightPeek: "fight-peek",
   rewardPeek: "reward-peek",
-  /** A harder fight's reward offering one of two keepsakes before its card. */
+  /** A harder fight's reward offering a keepsake before its card. */
   rewardKeepsake: "reward-keepsake",
   /** After a boss: one of three keepsakes. */
   bossKeepsakes: "boss-keepsakes",

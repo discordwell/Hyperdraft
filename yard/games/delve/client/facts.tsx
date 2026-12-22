@@ -717,7 +717,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         continue;
       }
       if (s.inner.screen.screen === "reward") {
-        // A keepsake choice comes first (A3 r1): a harder fight's one of two and the boss's one of three, each a frame as
+        // A keepsake choice comes first (A3 r1): a harder fight's and the boss's, each a frame as
         // the run opens it. The frames after it are of the reward's card choice, where it names what comes next.
         const offer = s.inner.screen.queue[0]?.choice;
         const offers = offer === "eliteRelic" ? FRAME.rewardKeepsake : offer === "bossRelic" ? FRAME.bossKeepsakes : null;
