@@ -135,6 +135,28 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
     });
   });
 
+  describe("Behind the Bars", () => {
+    it("every bar up is Block too, or every two at its plain face, and they all stay up", () => {
+      for (const [tier, bars, got] of [[0, 0, 4], [0, 21, 14], [1, 0, 4], [1, 21, 25]] as const) {
+        const { s, uids: [u] } = table("moths", [["behind", tier]], (_es, c) => void (c.bars = bars));
+        const after = play(s, u!).state;
+        expect([block(after), cageIn(after).bars]).toEqual([got, bars]);
+      }
+    });
+    // The two feed each other: the Block it gives is what Carry the Set turns into bars, which it counts again.
+    it("with Carry the Set twice over in one turn, each better, at 20 bars and at 40", () => {
+      for (const [bars, steps] of [[20, [[24, 20], [0, 51], [55, 51], [0, 113]]], [40, [[44, 40], [0, 91], [95, 91], [0, 193]]]] as const) {
+        const { s, uids } = table("moths", [["behind", 1], ["carry_set", 1], ["behind", 1], ["carry_set", 1]], (_es, c) => void (c.bars = bars));
+        let now = s;
+        const seen = uids.map((u) => {
+          now = play(now, u).state;
+          return [block(now), cageIn(now).bars];
+        });
+        expect(seen).toEqual(steps);
+      }
+    });
+  });
+
   it("Check the Locks: a card for the turn, one or two more for each cell shut, and 3 bars a card", () => {
     for (const [tier, cells, cards] of [[0, 0, 1], [0, 2, 3], [1, 0, 1], [1, 2, 5]] as const) {
       const { s, uids: [u] } = table("eyes", [["check_locks", tier]], (_es, c) => void c.cells.push(...Array.from({ length: cells }, () => cell("moth"))));
@@ -328,7 +350,7 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
       expect(says("eyes", "check_locks", 1, cells(2))).toBe("Draw a card, and 2 more for each cell shut this fight (5 now). Put up 3 bars for each card this draws (15 now). Quiet.");
       expect(says("eyes", "squeeze_in", 0, inside(0))).toBe("Put up as many bars as the push in the cage, and 3 more (14 now). Used up. Quiet.");
       expect(says("mixed", "cage_match", 0, inside(0, 0, 0))).toContain("gain that much Block (5 now). Quiet.");
-      expect(says("mixed", "cage_match", 1, inside(0, 0, 0))).toContain("gain that much Block (9 now). Do it again until only one still pushes. Quiet.");
+      expect(says("mixed", "cage_match", 1, inside(0, 0, 0))).toContain("gain that much Block (9 now). Do it again until only one pushes. Quiet.");
       expect(says("mixed", "cage_match", 0, inside(0))).toContain("(0 now)");
       expect(says("mixed", "slam", 1, both(inside(0), (_es, c) => void (c.bars = 11)))).toContain("(6 now)");
     });

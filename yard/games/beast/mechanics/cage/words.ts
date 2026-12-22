@@ -264,8 +264,8 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
       return "double your bars";
     case "rattle":
       return `take down ${shareOfBars(k)}, and every loose thing takes that much Fright`;
-    case "behind":
-      return `take down ${shareOfBars(k)}, and gain that much ${said.block}`;
+    case "blockByBars":
+      return `gain 1 ${said.block} for ${everyOf(k, num, EVERY.blockByBars)}`;
     // A3 r2 (TT-4): Second Camera reads his Hype twice, so a card comes for every half as much.
     case "drawByHype":
       return `draw a card for every ${said.held.has("second_camera") ? Math.max(1, Math.ceil(k / TROPHY_NUMBERS.second_camera.times)) : num} Hype`;
@@ -332,6 +332,20 @@ const MORE: Readonly<Record<string, { readonly floor: string; readonly each: str
   scareByLost: { floor: "scare", each: "for each point its hits lose" },
   hypeByMarks: { floor: "hype", each: "for each kind of mark on it" },
 };
+
+/**
+ * The readers that give 1 for every so many of what they count, said with the floor before them: "and 1 more for every 5
+ * things you have shut in this run". What one of them is, and what more are.
+ */
+type Every = { readonly floor: string; readonly one: string; readonly many: string };
+const EVERY = {
+  blockByBars: { floor: "block", one: "bar up", many: "bars up" },
+  barsByCaught: { floor: "bars", one: "thing you have shut in this run", many: "things you have shut in this run" },
+  drawByCalm: { floor: "draw", one: "panic calmed", many: "panic calmed" },
+  // Double Dare's floor of Hype and what the cage's push adds (2026-12-22).
+  hypeByPush: { floor: "hype", one: "point the cage pushes", many: "the cage pushes" },
+} as const satisfies Readonly<Record<string, Every>>;
+const everyOf = (k: number, num: string, e: Every): string => (k === 1 ? `each ${e.one}` : `every ${num} ${e.many}`);
 
 /** The words that take off what the reader before them counted, said in its sentence. */
 const CASHED: Readonly<Record<string, { readonly by: string; readonly says: string }>> = {
@@ -498,6 +512,13 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       [last.floor, last.op] = [last.op, i];
       continue;
     }
+    const every = (EVERY as Readonly<Record<string, Every>>)[op.ev];
+    if (every !== undefined && last !== undefined && last.ev === every.floor) {
+      last.text = `${last.text}, and 1 more for ${everyOf(k, q(() => ""), every)}`;
+      last.ev = op.ev;
+      [last.floor, last.op] = [last.op, i];
+      continue;
+    }
     const joined = last === undefined ? null : (familyOf(op.ev)?.joins?.(op.ev as never, k, q, last, said) ?? null);
     if (joined !== null) {
       last!.text = joined;
@@ -548,13 +569,6 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       last.op = i;
       continue;
     }
-    // Double Dare's floor of Hype and what the cage's push adds (2026-12-22).
-    if (op.ev === "hypeByPush" && last !== undefined && last.ev === "hype") {
-      last.text = `${last.text}, and 1 more for every ${q(() => "")} the cage pushes`;
-      last.ev = op.ev;
-      [last.floor, last.op] = [last.op, i];
-      continue;
-    }
     // 2026-12-22: where a card's Fright stops, said with it, and what Make Some Noise!'s better face takes from its rule.
     if (op.ev === "stopAtNerve" && last !== undefined) {
       last.stops = `, but ${aimedCard ? "never past its nerve" : "none past its nerve"}`;
@@ -571,12 +585,6 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       last.text = `${last.text}, and ${q(() => "")} more`;
       last.ev = op.ev;
       last.floor = i;
-      continue;
-    }
-    if (op.ev === "barsByCaught" && last !== undefined && last.ev === "bars") {
-      last.text = `${last.text}, and 1 more for every ${q(() => "")} things you have shut in this run`;
-      last.ev = op.ev;
-      [last.floor, last.op] = [last.op, i];
       continue;
     }
     // Scaffolding's better face: its rule, with its own bars at every door in place of the other copies'.
@@ -596,12 +604,6 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     // What a calm pays, said with the floor before it: Hold Still's bars, Quiet on Set!'s card (LN743).
     if (op.ev === "barsByCalm" && last !== undefined && last.ev === "bars") {
       last.text = `${last.text}, and as many more as ${shareOf(k, "the panic calmed")}`;
-      last.ev = op.ev;
-      [last.floor, last.op] = [last.op, i];
-      continue;
-    }
-    if (op.ev === "drawByCalm" && last !== undefined && last.ev === "draw") {
-      last.text = `${last.text}, and 1 more for every ${q(() => "")} panic calmed`;
       last.ev = op.ev;
       [last.floor, last.op] = [last.op, i];
       continue;

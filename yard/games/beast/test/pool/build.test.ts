@@ -237,8 +237,8 @@ describe("P-build: the words", () => {
       not_you: ["The thing in the cage that pushes least goes back out at half its nerve. Put up 4 bars. Quiet.", "The thing in the cage that pushes least goes back out 1 short of its nerve. Put up 4 bars. Quiet."],
       carry_set: ["Put up 7 bars. Turn half your Block into bars. Loud 1.", "Put up 7 bars. Turn all your Block into bars. Loud 1."],
       cage_match: [
-        "Put up 6 bars. The two things in the cage that push hardest fight: take the weaker one's push off both, this turn, and gain that much Block. Quiet.",
-        "Put up 6 bars. The two things in the cage that push hardest fight: take the weaker one's push off both, this turn, and gain that much Block. Do it again until only one still pushes. Quiet.",
+        "Put up 6 bars. The two in the cage that push hardest fight: take the weaker one's push off both, this turn, and gain that much Block. Quiet.",
+        "Put up 6 bars. The two in the cage that push hardest fight: take the weaker one's push off both, this turn, and gain that much Block. Do it again until only one pushes. Quiet.",
       ],
       deluxe_cage: [
         "For the rest of the fight, every card that puts up bars puts up half again as many. Put up 4 bars. Used up. Quiet.",

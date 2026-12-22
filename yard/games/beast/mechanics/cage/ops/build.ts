@@ -376,9 +376,9 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
     case "releaseNear":
       return `the thing in the cage that pushes least goes back out ${num} short of its nerve`;
     case "brawl":
-      return `the two things in the cage that push hardest fight: take the weaker one's push off both, this turn, and gain that much ${said.block}`;
+      return `the two in the cage that push hardest fight: take the weaker one's push off both, this turn, and gain that much ${said.block}`;
     case "brawlOn":
-      return `the two things in the cage that push hardest fight: take the weaker one's push off both, this turn, and gain that much ${said.block}. Do it again until only one still pushes`;
+      return `the two in the cage that push hardest fight: take the weaker one's push off both, this turn, and gain that much ${said.block}. Do it again until only one pushes`;
     case "drawByCells":
       return `draw a card, and ${num} more for each cell shut this fight`;
     case "barsByDrew":

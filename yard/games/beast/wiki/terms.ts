@@ -140,7 +140,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   barsByNoise: { makes: [T.bars], reads: [T.noise] },
   double: { makes: [T.bars], reads: [T.bars] },
   rattle: scare(T.bars),
-  behind: { makes: [T.block], reads: [T.bars] },
+  blockByBars: { makes: [T.block], reads: [T.bars] },
   drawByHype: { reads: [T.hype] },
   barsByPush: { makes: [T.bars], reads: [T.push] },
   drawByHeads: { reads: [T.guest] },

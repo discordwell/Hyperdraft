@@ -248,10 +248,10 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     expect([moved(s, after, thingAt(s, 0)), cageIn(after).bars, cageIn(after).panic]).toEqual([down, 20 - down, {}]);
   },
   behind: (t) => {
+    // Twenty bars: 10 more Block, or a Block for each at its better face, and every bar still up.
     const { s, uid } = one("eyes", "behind", t, (_es, c) => void (c.bars = 20));
     const after = play(s, uid).state;
-    const down = Math.floor((20 * num("behind", t, "behind")) / 100);
-    expect([cageIn(after).bars, block(after) - block(s)]).toEqual([20 - down, down]);
+    expect([cageIn(after).bars, block(after) - block(s)]).toEqual([20, num("behind", t, "block") + [10, 20][t]!]);
   },
   check_locks: (t) => {
     const { s, uid } = one("eyes_alone", "check_locks", t, (_es, c) => void c.cells.push(...[1, 2].map((heads) => ({ heads, kinds: ["moth"], classes: ["safe" as const], row: 0, hundred: false }))), { filler: 10 });

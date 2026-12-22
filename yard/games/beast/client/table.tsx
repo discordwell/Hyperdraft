@@ -888,7 +888,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   barsByPush: { glyph: "bars", bare: true },
   barsByClasses: { glyph: "bars" },
   double: { glyph: "bars", bare: true },
-  behind: { glyph: "block", bare: true },
+  blockByBars: { glyph: "block", per: "bars", as: "every" },
   cooldown: { glyph: "block", per: "hype" },
   hype: { glyph: "hype" },
   // A loose thing and On Camera have no glyph to count by: their number shows where it is known, in a fight.
