@@ -1,0 +1,46 @@
+# The players that prove a toy
+
+One tool plays any toy of the grid, on squares or hexes, and says in about a minute whether a dull plan wins it.
+
+    node yard/design/broadside/grid/players/table.mjs <toy>             the table; <toy> is a folder with a rules.mjs, or that file
+    node yard/design/broadside/grid/players/tell.mjs <toy> --who THREE --lineup <id> --seed 4      one fight, turn by turn, on a drawn board
+
+## What a toy gives: `rules.mjs`
+
+A plain JavaScript module that runs in the page and in node. States are plain JSON; no clock, and no chance outside the seed.
+
+```js
+export const GRID = 'square'                    // or 'hex'. A cell is [x, y], y down; on hexes [q, r], axial, pointed top
+export const LINEUPS = [{ id, name }]           // the fights: foes that ask different things
+export function start(seed, lineup, difficulty) // -> state. difficulty: 'hard' | 'regular'
+export function legal(state)                    // -> [{ key, kind, text }], some 40 at most, 'end' always among them. kind: 'helm' for an order
+                                                //    that moves or turns her, 'take' for a choice of a card or part (with its `build`), 'end', or your own word
+export function step(state, key)                // -> { state, events }. Never changes its input. 'end' plays everything up to your next choice
+export function over(state)                     // -> null | 'won' | 'lost'
+export function see(state)                      // -> what a player sees, below
+export function guess(state, seed)              // -> the same state, with what a player cannot know (dice, draw pile) dealt again
+export function now(state)                      // -> the same state, but from here on her orders take effect the turn they are given
+```
+
+`see(state)`:
+
+```js
+{ turn: 4,
+  me: { cells: [[x, y], ...], facing: [dx, dy], hull, hullMax,        // every cell she takes; facing is one step ahead
+        shields: { bow, port, starboard, stern },                     // what each side still stops
+        ready: { port: true, starboard: false },                      // the sides that would fire
+        orders: [{ text: 'wheel to port', in: 2 }] },                 // under way: 1 happens at the next 'end', 2 at the one after
+  foes: [{ id: 'f1', kind: 'ram', cells, facing, hull, hullMax }],    // only those still afloat
+  small: [{ id: 's1', kind: 'corvette', mine: true, cells }] }        // small ships and torpedoes of both sides
+```
+
+`events`, of which the table reads three; add any others for your page:
+
+```js
+{ t: 'use', id: 'fulltank' }                              // a card was played, a part worked, a small ship of hers acted: id is its name, not its number
+{ t: 'hit', by: 'fulltank', to: 'f1', dmg: 12, stopped: 4 } // by: that same name, or a foe's id; to: 'me', a foe's or a small ship's id; dmg came off the hull
+{ t: 'side', side: 'port', hits: 2 }                      // a full side of hers fired, and hit so many ships; 0 when it hit nothing
+```
+
+Three things that make the players honest: **no log in the state** (two ways to the same position must be the same state); **the delay is a number
+in the state**, so that `now` is one line; and `step` at 10,000 a second or faster, because THREE plays some thousand turns for each it makes.
