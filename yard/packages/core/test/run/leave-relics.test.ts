@@ -28,7 +28,7 @@ describe("a relic choice", () => {
 // Regression (from play, 2026-12-22): a run was offered, after its second boss, the relic it had passed over after its
 // first, with others of the bosses' still unseen. `Economy.leftLast` draws what was left last.
 describe("a relic offered and left", () => {
-  const last: Game = { ...any, content: { ...any.content, economy: { ...any.content.economy, leftLast: true } } };
+  const last: Game = { ...game, content: { ...game.content, economy: { ...game.content.economy, leftLast: true } } };
   const bosses = Object.values(game.content.relics).filter((r) => r.rarity === "boss").map((r) => r.id);
   const key = rngKeys.bossRelics(2);
   const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -70,8 +70,8 @@ describe("a relic offered and left", () => {
   it("is drawn as any other in a game that does not say so, and with nothing left the draw is the same in both", () => {
     const left = bosses.slice(0, 3);
     const offers = SEEDS.map((n) => {
-      const { options, before } = next(any, n, left);
-      expect(options, `seed ${n}`).toEqual(drawnAsEver(any, before));
+      const { options, before } = next(game, n, left);
+      expect(options, `seed ${n}`).toEqual(drawnAsEver(game, before));
       const none = next(last, n, []);
       expect(none.options, `seed ${n}`).toEqual(drawnAsEver(last, none.before));
       return options;
