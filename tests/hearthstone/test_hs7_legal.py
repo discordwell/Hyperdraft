@@ -24,7 +24,7 @@ from src.engine.hearthstone_play import attack, hero_power_refusal, minion_count
 from src.engine.hearthstone_targets import spec_of
 from src.engine.types import CardType
 
-from tests.ai.hearthstone import puzzle_setup
+from tests.hearthstone import puzzle_setup
 from tests.time_bounds import Meter
 
 HALF_TURNS = 14

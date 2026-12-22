@@ -21,8 +21,7 @@ The rules
    the torpedo crosses, the target too, may take it and fire back. A boat fired *dark* must be looked at first.
 7. A launched boat can guard at once. It fires and moves from its side's next turn on.
 8. Each turn brings 1 card, ``TORPEDOES`` and ``SONAR``; what is not spent is kept, up to ``CAP`` of each.
-9. **The light sinks one depth every ``LIGHT_EVERY`` rounds.** What lies in the light is seen by everybody, and each
-   depth of light brings both sides 1 more Torpedo a turn.
+9. **The light sinks one depth every ``LIGHT_EVERY`` rounds.** What lies in the light is seen by everybody.
 """
 from __future__ import annotations
 
@@ -35,16 +34,19 @@ FLAG_IDS = ("f0", "f1")  # the two Flagships, by side
 DEPTH_NAMES = ("Surface", "Periscope", "Mid", "Deep", "Crush")
 
 FLAG_STARTS = MID
-TORPEDOES = 2      # a turn, and DAWN_TORPEDOES more for each depth the light has sunk
-DAWN_TORPEDOES = 1
+TORPEDOES = 3      # a turn
 SONAR = 2
 CAP = 10
-HAND = 4           # cards dealt; the side that goes second gets SECOND_CARDS and SECOND_SONAR more
+HAND = 4           # cards dealt; the side that goes second starts with more of everything
 SECOND_CARDS = 1
+SECOND_TORPEDOES = 1
 SECOND_SONAR = 1
 HAND_FULL = 10     # nobody draws past this
 ROOM = 6           # boats of one side at one depth
 LIGHT_EVERY = 3    # rounds
+
+AMBUSH = 2         # power of an Ambush boat while it is dark
+RAID = 2           # and of a Coastal Raider at the Surface
 
 BOAT, ORDER, STANDING, MINE = "boat", "order", "standing", "mine"
 
@@ -114,9 +116,9 @@ class Boat:
     """A boat, a mine or a decoy in the water."""
 
     __slots__ = ("id", "card", "side", "depth", "damage", "found", "known", "loaded", "fresh", "moved", "extra",
-                 "burst", "contact")
+                 "since", "contact")
 
-    def __init__(self, id: str, card: Card, side: int, depth: int, contact: int):
+    def __init__(self, id: str, card: Card, side: int, depth: int, contact: int, since: int):
         self.id, self.card, self.side, self.depth, self.contact = id, card, side, depth, contact
         self.damage = 0
         self.found = False   # the enemy has found it (it may also be seen because it lies in the light)
@@ -125,13 +127,13 @@ class Boat:
         self.fresh = True    # launched this turn
         self.moved = False
         self.extra = 0       # power for good
-        self.burst = 0       # power until the end of the turn
+        self.since = since   # the turn it was launched
 
     def copy(self) -> "Boat":
         new = Boat.__new__(Boat)
         new.id, new.card, new.side, new.depth, new.contact = self.id, self.card, self.side, self.depth, self.contact
         new.damage, new.found, new.known, new.loaded = self.damage, self.found, self.known, self.loaded
-        new.fresh, new.moved, new.extra, new.burst = self.fresh, self.moved, self.extra, self.burst
+        new.fresh, new.moved, new.extra, new.since = self.fresh, self.moved, self.extra, self.since
         return new
 
     @property
@@ -169,7 +171,7 @@ class Side:
 
 
 class Sea:
-    __slots__ = ("sides", "boats", "turn", "active", "shot", "winner", "cause", "light", "shift", "dark_layers",
+    __slots__ = ("sides", "boats", "turn", "active", "shot", "winner", "cause", "light", "shift", "cold",
                  "flares", "tokens", "auras", "lit", "events")
 
     def copy(self) -> "Sea":
@@ -178,7 +180,7 @@ class Sea:
         new.sides = [self.sides[0].copy(), self.sides[1].copy()]
         new.boats = {i: b.copy() for i, b in self.boats.items()}
         new.turn, new.active, new.shot, new.winner, new.cause = self.turn, self.active, self.shot, self.winner, self.cause
-        new.light, new.shift, new.dark_layers, new.flares = self.light, self.shift, self.dark_layers, self.flares
+        new.light, new.shift, new.cold, new.flares = self.light, self.shift, self.cold, self.flares
         new.tokens, new.auras, new.lit, new.events = self.tokens, self.auras, self.lit, None
         return new
 
@@ -203,29 +205,29 @@ class Sea:
 
     def price(self, boat: Boat) -> int:
         """The Sonar it costs the other side to look at this boat."""
-        price = max(1, boat.depth - self.light)
+        price = max(1, boat.depth - self.light) + 2 * sum(1 for cold in self.cold if cold == (boat.depth, boat.side))
         for other in self.boats.values():
             if other.side == boat.side:
                 if "jammer" in other.card.keys and other is not boat:
                     price += 1
             elif "keen" in other.card.keys:
                 price -= 1
-        return max(0, price)
+        return max(1, price)
 
     def dive_price(self, boat: Boat) -> int:
         return 1
 
     def power(self, boat: Boat) -> int:
         card, side = boat.card, self.sides[boat.side]
-        power = card.power + boat.extra + boat.burst
+        power = card.power + boat.extra
         keys = card.keys
         if keys:
             if "raider" in keys and boat.depth == SURFACE:
-                power += 2
+                power += RAID
             if "pressure" in keys:
                 power += boat.depth
             if "ambush" in keys and not self.seen(boat):
-                power += 2
+                power += AMBUSH
         if side.shots and boat.side == self.active and ("pack" in keys or self.standing(boat.side, "all pack")):
             power += side.shots
         for owner, source, aura in self.auras:
@@ -286,10 +288,11 @@ class Sea:
 
     def happen(self, moment: str, boat: Boat, *more: Any) -> None:
         """A boat's own effect at this moment, if it has one: launch, start, end, fire, hit flagship, kill, sunk,
-        found, finds, dive, rise."""
+        found, finds, visitor (an enemy boat came to its depth), dive, rise."""
         effect = boat.card.on.get(moment)
         if effect is not None:
-            boat.known = True  # it did what only this card does
+            if "secret" not in boat.card.keys:
+                boat.known = True  # it did what only this card does
             effect(self, boat, *more)
 
     def draw(self, side: int, n: int = 1) -> None:
@@ -354,11 +357,9 @@ class Sea:
             if other.side != boat.side and boat.id in self.boats:
                 self.happen("finds", other, boat)
 
-    def hide(self, boat: Boat, forget: bool = False) -> None:
-        """Out of sight, unless it lies in the light. ``forget``: the enemy no longer knows which card it is."""
+    def hide(self, boat: Boat) -> None:
+        """Out of sight, unless it lies in the light."""
         boat.found = False
-        if forget and not self.lit[boat.depth] and not boat.card.shows:
-            boat.known = False
 
     def load(self, boat: Boat) -> None:
         if not boat.loaded:
@@ -373,7 +374,7 @@ class Sea:
             self.tokens += 1
             id = f"t{self.tokens}"
         self.sides[side].contacts += 1
-        boat = self.boats[id] = Boat(id, card, side, depth, self.sides[side].contacts)
+        boat = self.boats[id] = Boat(id, card, side, depth, self.sides[side].contacts, self.turn)
         if card.aura is not None:
             self._gather_auras()
         boat.known = card.shows
@@ -403,12 +404,9 @@ class Sea:
             boat.known = True
         if boat.card.kind != BOAT:
             return
-        for mine in [b for b in self.boats.values() if b.card.kind == MINE and b.side != boat.side and b.depth == boat.depth]:
+        for other in [b for b in self.boats.values() if b.side != boat.side and b.depth == boat.depth]:
             if boat.id in self.boats:
-                mine.known = True
-                self.tell("mine", target=mine.id, by=boat.id)
-                self.take_out(mine)
-                self.happen("mine", mine, boat)
+                self.happen("visitor", other, boat)
 
     def relight(self) -> None:
         """Work out which depths are lit: the light's own, plus flares, minus cold layers."""
@@ -416,8 +414,8 @@ class Sea:
         if light != self.light:
             self.light = light
             self.tell("light", depth=light)
-        flares = {depth for depth, _ in self.flares}
-        self.lit = tuple(d in flares or (d <= light and d not in self.dark_layers) for d in DEPTHS)
+        flares, cold = {depth for depth, _ in self.flares}, {depth for depth, _ in self.cold}
+        self.lit = tuple(d in flares or (d <= light and d not in cold) for d in DEPTHS)
         for boat in self.boats.values():
             if self.lit[boat.depth]:
                 boat.known = True
@@ -436,7 +434,7 @@ class Sea:
         for boat in self.boats.values():
             if boat.side == me:
                 boat.loaded, boat.fresh, boat.moved = True, False, False
-        self.gain(me, TORPEDOES + DAWN_TORPEDOES * self.light, SONAR)
+        self.gain(me, TORPEDOES, SONAR)
         self.draw(me)
         self._each("start", me)
 
@@ -451,8 +449,6 @@ class Sea:
 
     def _end(self) -> None:
         self._each("end", self.active)
-        for boat in self.boats.values():
-            boat.burst = 0
         if self.winner is None:
             self.active, self.turn = 1 - self.active, self.turn + 1
             self.begin()
@@ -511,17 +507,17 @@ def new_sea(fleets: tuple[Any, Any], seed: int) -> Sea:
     sea = Sea()
     sea.sides, sea.boats = [Side(), Side()], {}
     sea.turn, sea.active, sea.shot, sea.winner, sea.cause = 1, 0, None, None, ""
-    sea.light, sea.shift, sea.dark_layers, sea.flares = SURFACE, 0, frozenset(), ()
+    sea.light, sea.shift, sea.cold, sea.flares = SURFACE, 0, (), ()
     sea.tokens, sea.auras, sea.lit, sea.events = 0, (), (True, False, False, False, False), None
     for i, fleet in enumerate(fleets):
         side, cards = sea.sides[i], list(fleet.cards)
         rng.shuffle(cards)
         # An id says when a card was dealt, never which card it is.
         side.library = [Held(f"{'ab'[i]}{n}", card) for n, card in zip(range(len(cards), 0, -1), cards)]
-        flag = sea.boats[FLAG_IDS[i]] = Boat(FLAG_IDS[i], fleet.flagship, i, FLAG_STARTS, 0)
+        flag = sea.boats[FLAG_IDS[i]] = Boat(FLAG_IDS[i], fleet.flagship, i, FLAG_STARTS, 0, 0)
         flag.known, flag.fresh = True, False
         sea.draw(i, HAND + (SECOND_CARDS if i else 0))
-    sea.sides[1].sonar = SECOND_SONAR
+    sea.sides[1].torpedoes, sea.sides[1].sonar = SECOND_TORPEDOES, SECOND_SONAR
     sea.begin()
     return sea
 

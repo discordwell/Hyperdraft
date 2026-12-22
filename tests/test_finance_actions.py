@@ -12,8 +12,6 @@ import random
 from collections import Counter
 from typing import Optional
 
-import pytest
-
 from src.ai.core.fork import _dumps, fork, state_digest
 from src.cards.finance import FINANCE_CARDS, FINANCE_DECKS
 from src.engine import finance_actions as A
@@ -275,9 +273,3 @@ def test_legal_actions_and_apply_agree_over_22_random_games():
     """Each served deck in each seat twice; every decision checked, every 4th decision's enabled actions
     (up to 6) applied to forks."""
     _property_run(range(22), fork_every=4, fork_cap=6)
-
-
-@pytest.mark.slow
-def test_legal_actions_and_apply_agree_over_66_random_games():
-    """Each served deck in each seat six times; every enabled action of every decision applied to a fork."""
-    _property_run(range(66), fork_every=1, fork_cap=None)

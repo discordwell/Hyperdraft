@@ -5,8 +5,9 @@ The paintings are PNGs of 1 to 3 MB. Each width is made once and kept beside the
 
 ``/api/pic/ygo/<number>.jpg`` is a Yu-Gi-Oh! card's picture and ``/api/pic/pokemon/<card>`` the scan of a Pokémon card.
 Those are not ours to keep in the repository: each is fetched the first time a card of the table asks for it, and kept
-beside the made ones. So are Magic's, from Scryfall: ``/api/pic/mtg/art/Shock`` is the painting,
-``/api/pic/mtg/face/Shock`` the whole card (``scryfall.py``).
+beside the made ones. So are Magic's, from Scryfall (``scryfall.py``): ``/api/pic/mtg/art/Shock`` is the painting,
+``/api/pic/mtg/face/Shock`` the whole card, and ``/api/pic/cube/art/<id>`` the painting of one printing, for the cards
+of the draft cube.
 """
 from __future__ import annotations
 
@@ -85,10 +86,20 @@ def _fetch(which: str, name: str) -> Path | None:
     return kept
 
 
+@functools.lru_cache(maxsize=1)
+def _cube_printings() -> frozenset[str]:
+    """The printings the draft cube's cards show: nothing else is fetched."""
+    from src.cards.cube import CARDS
+
+    return frozenset(card.picture for card in CARDS.values())
+
+
 def _find(which: str, name: str) -> Path | None:
+    kind, _, card = name.partition("/")
     if which == "mtg":
-        kind, _, card = name.partition("/")
         return scryfall.find(kind, card, MADE / "mtg")
+    if which == "cube":
+        return scryfall.printing(kind, card, MADE / "mtg") if card in _cube_printings() else None
     if which in FETCHED:
         return _fetch(which, name)
     for folder in SETS.get(which, ()):
@@ -102,7 +113,7 @@ def _make(source: Path, width: int) -> Path:
     from PIL import Image
 
     stat = source.stat()
-    where = source.relative_to(ROOT if source.is_relative_to(ROOT) else MADE)
+    where = next((source.relative_to(folder) for folder in (ROOT, MADE) if source.is_relative_to(folder)), source)
     key = hashlib.sha256(f"{where}|{stat.st_size}|{int(stat.st_mtime)}|{width}".encode()).hexdigest()[:24]
     made = MADE / f"{key}.webp"
     if not made.is_file():

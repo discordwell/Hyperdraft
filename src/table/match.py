@@ -449,6 +449,8 @@ class Match:
             raise Stale(f"the match was over before {move_id}")
         port = self._port(d.seat)
         move = next((a for a in port.legal(self.game, port.decision(self.game)) if a.id == move_id), None)
+        if move is None and hasattr(port, "named"):  # one of too many attacks or blocks to write out
+            move = port.named(self.game, move_id)
         if move is None:
             raise Stale(f"{move_id} is not a move after {len(self.moves)} moves")
         if self._take(move, d.seat) is not None:

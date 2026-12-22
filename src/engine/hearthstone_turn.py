@@ -70,7 +70,7 @@ class HearthstoneTurnManager(TurnManager):
         player is set, the turn number raised, the turn start emitted, the draw
         phase run (mana, the draw or fatigue) and, unless that ended the game,
         the main phase started. Synchronous, so a fork of a game can play a
-        turn on without the async loop (``src/ai/hearthstone/port.py``).
+        turn on without the async loop.
         """
         events = []
 
