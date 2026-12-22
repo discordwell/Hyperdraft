@@ -193,10 +193,11 @@ export type CardLine = {
  * - `mark` (the Bought): her next landing is a fifth smaller;
  * - `load`, `wages` (the Pay Wagon): her coin into its strongbox; its health for each foe its act called in;
  * - `heckle` (the Mummers' critic): on her next turn a trick of the same kind as the one before it scores nothing;
- * - `frame` (the Attendants' framer): the best trick of a riding line scores only when she lands on him, while he stands.
+ * - `frame` (the Attendants' framer): the best trick of a riding line scores only when she lands on him, while he stands;
+ * - `collect` (the Receiver, and its arm out of Velvet): the Block she has left goes on that foe, who wears it.
  */
-export type LineFoeEv = "polish" | "rope" | "grab" | "whistle" | "net" | "fee" | "sand" | "eat" | "seize" | "penance" | "mark" | "load" | "wages" | "heckle" | "frame";
-export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "rope", "grab", "whistle", "net", "fee", "sand", "eat", "seize", "penance", "mark", "load", "wages", "heckle", "frame"];
+export type LineFoeEv = "polish" | "rope" | "grab" | "whistle" | "net" | "fee" | "sand" | "eat" | "seize" | "penance" | "mark" | "load" | "wages" | "heckle" | "frame" | "collect";
+export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "rope", "grab", "whistle", "net", "fee", "sand", "eat", "seize", "penance", "mark", "load", "wages", "heckle", "frame", "collect"];
 
 /** A foe's word to the debt: `sign` (the Oathless), Sign Here into her hand for the fight (core `addCard`, temporary). */
 export type DebtFoeEv = "sign";
@@ -230,11 +231,14 @@ export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velve
  * - `hush` (Quiet Please): her `n`th trick of each turn scores nothing;
  * - `unimpressed` (the Inspector): a landing under `n` does nothing to it;
  * - `keeps` (Lost Property): it takes the last card left in her hand as her turn ends, `n` at most, until it falls;
- * - `signs` (Old No): each turn a sign against the kind she played most in her last; each trick of that kind hits her for `n`.
+ * - `signs` (Old No): each turn a sign against the kind she played most in her last; each trick of that kind hits her for `n`;
+ * - `interest` (the Receiver): its hits are `n` more every turn, from its arm's first out of Velvet at 1 (`line/park.ts`).
+ *
+ * `hard`: its number on Hard, where that is another.
  */
-export type HabitKey = "worms" | "upLate" | "hush" | "unimpressed" | "keeps" | "signs";
-export const HABIT_KEYS: readonly HabitKey[] = ["worms", "upLate", "hush", "unimpressed", "keeps", "signs"];
-export type FoeHabit = { readonly does: HabitKey; readonly n: number };
+export type HabitKey = "worms" | "upLate" | "hush" | "unimpressed" | "keeps" | "signs" | "interest";
+export const HABIT_KEYS: readonly HabitKey[] = ["worms", "upLate", "hush", "unimpressed", "keeps", "signs", "interest"];
+export type FoeHabit = { readonly does: HabitKey; readonly n: number; readonly hard?: number };
 /** A Bailiff's debt data, `mech.debt` on his definition: the god whose coin he collects in (2.8). */
 export type FoeDebt = { readonly god: Kind };
 
@@ -330,6 +334,8 @@ export type LineState = {
   mostTaken: number[];
   /** The Receiver has stood up (promise 31). */
   receiver: boolean;
+  /** Her turns begun with the Receiver at her, in Velvet at 1 or out of her: what its hits grow by (`park.ts`). */
+  reached: number;
   /** She has landed the 8x4 in this fight (`payload.ts` `skateFor` reads it: half of what earns the secret ending). */
   doubled: boolean;
   /** Landings this fight (Hunger, the codex arm's: her first landing in a fight). */
@@ -561,10 +567,12 @@ export type EndPrice = {
   readonly closingHit: number;
   readonly held: number;
   readonly godTrick: GodTrick | null;
+  /** The Block she would have left that the Receiver, or its arm, takes. */
+  readonly collected: number;
 };
 
-/** A landing on one foe with its words (2.3, promise 3): "17 × 1.5 = 25. The Kick lets one go." */
-export type LandPrice = { readonly payload: string; readonly foe: number; readonly words: string; readonly landing: Landing; readonly letsGo: number; readonly goesOn: boolean };
+/** A landing on one foe with its words (2.3, promise 3): "17 × 1.5 = 25. The Kick lets one go." `brings`: it lands on Velvet at 1, and the Receiver comes out of her. `goesOn`: her turn goes on after it. */
+export type LandPrice = { readonly payload: string; readonly foe: number; readonly words: string; readonly landing: Landing; readonly letsGo: number; readonly brings: boolean; readonly goesOn: boolean };
 
 /**
  * The Management's hold on her now: the spins its worms take off each landing; which trick of a turn scores nothing and

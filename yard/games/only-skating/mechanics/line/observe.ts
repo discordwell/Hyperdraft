@@ -23,7 +23,9 @@ import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "
 import { barLanded, holds } from "./bar.ts";
 import { readerNow, staleKind } from "./cardop.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
+import { FOE_EV } from "./foes.ts";
 import { managementNow, shrugsOff } from "./habits.ts";
+import { heldUp } from "./park.ts";
 import { counted, landingOf, standsAt } from "./landing.ts";
 import { landable, landsFree, rideRefusal, skateFor } from "./payload.ts";
 import { closingHit } from "./ride.ts";
@@ -131,7 +133,9 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const words: string[] = [`${sumWords(landing)}.`];
   if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);
   const target = es.enc.enemies.find((e) => (e.uid as number) === foe);
-  if (target !== undefined && !landing.fells.includes(foe)) words.push(shrugsOff(es, target.uid, landing.deals) ? `${capitalize(foeName(es, target))} is not impressed.` : `${capitalize(foeName(es, target))} stands at ${standsAt(es, target.uid, landing.deals)}.`);
+  const brings = heldUp(es)?.uid === target?.uid && target !== undefined;
+  if (brings) words.push("What's in her comes out.");
+  else if (target !== undefined && !landing.fells.includes(foe)) words.push(shrugsOff(es, target.uid, landing.deals) ? `${capitalize(foeName(es, target))} is not impressed.` : `${capitalize(foeName(es, target))} stands at ${standsAt(es, target.uid, landing.deals)}.`);
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
   const hand = handFor(es, s);
   if (hand !== null) words.push(handWords(hand));
@@ -139,7 +143,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   if (gone !== "") words.push(gone);
   const goesOn = landsFree(es, s);
   if (goesOn) words.push("Your turn goes on.");
-  return { payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length, goesOn };
+  return { payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length, brings, goesOn };
 }
 
 /** A foe by uid as the screen names it, or "a foe" once it is off the board. */
@@ -205,7 +209,7 @@ function rideCopy(es: EncSim, payload: string): RideCopy {
 
 /** A price that says only `words`: no end of the turn now, or a ride she may not take. */
 function quietPrice(payload: string, words: string): EndPrice {
-  return { payload, words, takes: 0, grip: 0, wipeOut: false, decay: emptyBar(), closingHit: 0, held: 0, godTrick: null };
+  return { payload, words, takes: 0, grip: 0, wipeOut: false, decay: emptyBar(), closingHit: 0, held: 0, godTrick: null, collected: 0 };
 }
 
 /** What comes off the bar between two states, by kind. */
@@ -249,6 +253,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const held = mid.held;
   const landed = c.heard.filter((h) => h.ev === LINE_EV.heldLanded).reduce((n, h) => n + h.n, 0);
   const lost = s.cards.filter((x) => !mid.cards.some((y) => y.uid === x.uid));
+  const collected = c.heard.filter((h) => h.ev === FOE_EV.collected).reduce((n, h) => n + h.n, 0);
 
   const words: string[] = [];
   const hit = wiped ? takes - atStart : takes;
@@ -260,6 +265,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   words.push(`Ride on: ${health}${grip}.`);
   if (closing > 0 && holds(es, "pit_pass")) words.push(`Every foe takes ${closing * lineTuning(es.game).parts.pitTimes}.`);
   if (taken > 0) words.push(`Their turn takes ${taken} Grip.`);
+  if (collected > 0) words.push(`You have ${collected} Block to spare, and it's taken.`);
   if (lost.length > 0) words.push(`The line loses ${andList(lost.map((x) => cardName(es, x.uid)))}.`);
   if (mid.noSaves && mid.bar.flip > 0) words.push("Your flips save nothing this turn.");
   const trick = godTrickWords(mid.riding, Math.max(0, held - s.held), held);
@@ -267,7 +273,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   if (landed > 0) words.push(`The ${landed} hanging lands on you.`);
   const off = barWords(decay);
   if (off !== "") words.push(`Decay takes ${off}.`);
-  return { payload, words: words.join(" "), takes, grip: taken + spent, wipeOut: wiped, decay, closingHit: closing, held, godTrick: mid.riding };
+  return { payload, words: words.join(" "), takes, grip: taken + spent, wipeOut: wiped, decay, closingHit: closing, held, godTrick: mid.riding, collected };
 }
 
 // ---- the view -------------------------------------------------------------------------------------------------------------
