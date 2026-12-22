@@ -9,8 +9,8 @@
 //   any foe of Act 2 or after. test/terms.test.ts holds the file to that.
 // - The client reads this file, and so does Node: it imports no .tsx.
 
-import type { CardDef, RelicDef, Statuses } from "../../../packages/core/src/index.ts";
-import { cardTextAt, computeHit, goldRange, relicId } from "../../../packages/core/src/index.ts";
+import type { CardDef, StaticMod, Statuses, Trigger } from "../../../packages/core/src/index.ts";
+import { cardTextAt, computeHit, goldRange } from "../../../packages/core/src/index.ts";
 import type { AskRule, GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
@@ -23,6 +23,7 @@ import type { CardData, CountOf, Does, Happened, Rule } from "../mechanics/kinds
 import { WICK } from "../mechanics/kinds.ts";
 import { reachOf } from "../mechanics/road.ts";
 import { WICK_TUNING, carryRule, flameOf, wickRule } from "../mechanics/wick.ts";
+import { QUESTIONS } from "./questions.ts";
 
 /** Every term's id. A status's is the status's own id: Flame's is `grit`. */
 export const T = {
@@ -168,7 +169,6 @@ export const reading: RoleReading = {
     { ref: { kind: "card", id: cardKey("tonight") }, term: T.flame, why: "it gives it as the next turn starts" },
     { ref: { kind: "card", id: cardKey("breakers") }, term: T.block, why: "upgraded, it gives it back as the next turn starts" },
     { ref: { kind: "card", id: cardKey("anchor") }, term: T.block, why: "it gives it when Flame comes, which the probe's one play doesn't bring" },
-    { ref: { kind: "trophy", id: relicId("moth_table") }, term: T.block, why: "it gives it for what is set for next turn, which the replayed hands never set" },
   ],
 };
 const roles = rolesOf(game, reading);
@@ -179,11 +179,33 @@ const eco = game.content.economy;
 const { spark, carry } = WICK_TUNING;
 const cardOf = (key: string): CardDef => game.content.cards[cardKey(key)]!;
 const card = (key: string): string => cardOf(key).name;
-const relicOf = (key: string): RelicDef => game.content.relics[relicId(`moth_${key}`)]!;
-const relic = (key: string): string => relicOf(key).name;
-/** The number of a relic's standing rule. */
-const ruleOf = (key: string, of: Rule): number => (relicOf(key).passives.statics.find((s) => s.mod === "mech" && s.of === of) as { readonly n: number }).n;
-const KEEPS = Math.max(...relicOf("jar").passives.statics.flatMap((s) => (s.mod === "energyCarry" ? [s.cap] : [])));
+/**
+ * The relics that do something, each with its number, found by what they do and not by their keys: the lead changes the
+ * relics, and a line here goes with the relic it tells of.
+ */
+type Found = { readonly name: string; readonly n: number };
+const found = (does: (x: StaticMod | Trigger) => number | null): readonly Found[] =>
+  Object.values(game.content.relics).flatMap((d) => {
+    const n = [...d.passives.statics, ...d.passives.triggers].map(does).find((x) => x !== null);
+    return n == null ? [] : [{ name: d.name, n }];
+  });
+const ruled = (of: Rule): readonly Found[] => found((x) => ("mod" in x && x.mod === "mech" && x.of === of ? x.n : null));
+/** A line for each of them, and none where no relic does it. */
+const each = (xs: readonly Found[], line: (name: string, n: number) => string): string[] => xs.map((x) => line(x.name, x.n));
+const RELICS = {
+  asOne: ruled("asOne"),
+  fee: ruled("fee"),
+  neverLit: ruled("neverLit"),
+  star: ruled("star"),
+  stone: ruled("stone"),
+  gaff: ruled("gaff"),
+  keepsEnergy: found((x) => ("mod" in x && x.mod === "energyCarry" ? x.cap : null)),
+  /** 0: on foes alone. */
+  marksStay: found((x) => ("mod" in x && x.mod === "statusesStay" ? (x.side === undefined ? 1 : 0) : null)),
+  /** 0: the leftmost card alone. */
+  keepsHand: found((x) => ("mod" in x && x.mod === "endOfTurnKeep" ? (x.which === "all" ? 1 : 0) : null)),
+  heals: found((x) => ("on" in x && x.on === "caseClosed" ? (x.effect.flatMap((o) => (o.op === "heal" && typeof o.amount === "number" ? [o.amount] : []))[0] ?? null) : null)),
+} as const;
 const DRAW = game.content.tuning.draw;
 const fireflySays = cardTextAt({ game, combat: null }, cardOf("firefly"), 0);
 
@@ -255,7 +277,7 @@ export const terms: GameTerms = {
       forms: ["Flame"],
       short: "Each one adds 1 damage to every attack hit this fight.",
       page: [
-        "It never wears off, and it is gone when the fight ends.",
+        "It adds up, and there is no most. It never wears off, and it is gone when the fight ends.",
         `A card that hits several times adds it to each hit: with ${spark} Flame, 3 damage 3 times does ${hits(3, { grit: spark })} each time.`,
         "It is added before Exposed and Shaken change the hit.",
         "Every card's damage takes it, and so does damage a card sets for next turn. Damage from a Power or a relic is the number written.",
@@ -276,9 +298,11 @@ export const terms: GameTerms = {
       short: `End your turn with exactly 1 energy and the wick lights: you gain ${spark} Flame.`,
       page: [
         "It can light once a turn, as you end it. With any other energy it stays dark.",
-        `With ${card("smoulder")}, 0 energy counts as 1. With ${relic("wick")}, 2 does.`,
+        `With ${card("smoulder")}, 0 energy counts as 1.`,
+        ...each(RELICS.asOne, (it, n) => `With the ${it}, ${n} does.`),
         "It lights before anything else that happens at the end of your turn, so that counts the new Flame.",
-        `The energy is then gone like the rest, unless you hold the ${relic("jar")}.`,
+        "The energy is then gone like the rest.",
+        ...each(RELICS.keepsEnergy, (it) => `The ${it} keeps it.`),
         "The Flame lasts for the rest of the fight.",
       ],
       rules: ["wick.spark"],
@@ -293,7 +317,8 @@ export const terms: GameTerms = {
       page: [
         "It can happen many times in a turn: each time your energy comes to 1 again, by paying for a card, by gaining energy or by spending it.",
         "The energy a turn starts with doesn't count.",
-        `With ${card("smoulder")}, 0 energy counts too. With ${relic("wick")}, 2 does.`,
+        `With ${card("smoulder")}, 0 energy counts too.`,
+        ...each(RELICS.asOne, (it, n) => `With the ${it}, ${n} does.`),
         `By itself it does nothing. These answer it or count it: ${readers(T.catches)}.`,
         "What answers it waits until the card you are playing has done all it says. Relics come first, then Powers.",
         "A card that counts this turn's catches counts the one its own cost made.",
@@ -316,8 +341,10 @@ export const terms: GameTerms = {
         "If the last foe falls after your turn has ended, what counts is the energy you ended it with.",
         `A win that adds a light also shows more of the chart: ${word(reachOf(1))} rows ahead with one light, and one row more for each light after.`,
         "What it has shown on the chart stays shown when it goes out.",
-        `${card("cover")}, ${relic("flame")} and ${relic("fee")} can keep it lit after another win. ${relic("dark")} never lets it stay lit.`,
-        `The lantern you choose as you set out is a relic. It works whether your lantern is lit or dark.`,
+        `${card("cover")} keeps it lit after any win.`,
+        ...each(RELICS.fee, (it, n) => `${it} keeps it lit too, for ${n} gold.`),
+        ...each(RELICS.neverLit, (it) => `The ${it} never lets it stay lit.`),
+        `The ${word(lanterns.length)} relics you choose from as you set out are called lanterns too: ${and(lanterns.map((l) => l.name))}. They are other things, and work whether your own lantern is lit or dark.`,
       ],
       rules: ["wick.carry"],
       glyph: "lantern",
@@ -329,16 +356,18 @@ export const terms: GameTerms = {
       forms: ["(?<=\\b(?:[Aa]|[Ee]ach|[Ee]very|[Nn]o|one|two|three|\\d+|more) )lights?(?= (?:in|out|after|and|or|as)\\b|[.,:])", "(?<=your )lights"],
       short: `One for each fight in a row won with exactly 1 energy left. Each gives ${carry} Flame as the next fight starts.`,
       page: [
+        "Win with any other energy and every light goes out, however many there were.",
         `So one, two and three lights start a fight with ${and([1, 2, 3].map((n) => String(flameOf(n))))} Flame.`,
-        `There is no most, but the ${relic("star")} holds no more than ${ruleOf("star", "star")}.`,
+        "There is no most.",
+        ...each(RELICS.star, (it, n) => `With the ${it} your lantern holds ${n} at most.`),
         "A card can put lights out in the middle of a fight. The Flame they gave you stays, but the lights are gone after the fight too.",
         `When you win, the first of these that holds sets the lights of the next fight.`,
-        `You hold the ${relic("dark")}: none.`,
+        ...each(RELICS.neverLit, (it) => `You hold the ${it}: none.`),
         `You have exactly 1 energy left, or you played an upgraded ${card("cover")}: one more than you have now.`,
-        `You played ${card("cover")}, or you hold ${relic("flame")} and have 0 energy left: as many as you have now.`,
-        `You hold ${relic("fee")}, your lantern is lit and you have ${ruleOf("fee", "fee")} gold: as many as you have now, for ${ruleOf("fee", "fee")} gold.`,
+        `You played ${card("cover")}: as many as you have now.`,
+        ...each(RELICS.fee, (it, n) => `You hold ${it}, your lantern is lit and you have ${n} gold: as many as you have now, for ${n} gold.`),
         "None of these: none.",
-        `Resting with a ${relic("stone")} adds ${ruleOf("stone", "stone")}.`,
+        ...each(RELICS.stone, (it, n) => `Resting with a ${it} adds ${n}.`),
       ],
       rules: ["wick.carry"],
       glyph: "lantern",
@@ -351,10 +380,11 @@ export const terms: GameTerms = {
       short: `What cards cost to play. You start each turn with ${eco.energy}.`,
       page: [
         "What you don't use is gone when your turn ends.",
-        `With the ${relic("jar")} it is kept, up to ${KEEPS}, and added to the ${eco.energy} of your next turn.`,
+        ...each(RELICS.keepsEnergy, (it, n) => `With the ${it} it is kept, up to ${n}, and added to the ${eco.energy} of your next turn.`),
         "“With 1 energy left” means what is left once you have paid for the card. So does “for each energy left”.",
         "End your turn with exactly 1 and the wick lights. Win the fight with exactly 1 and your lantern stays lit.",
-        `With ${card("smoulder")}, 0 counts as 1, and with ${relic("wick")}, 2 does. That holds for the wick, for your lantern and for every card that says “with 1 energy left”.`,
+        ...each(RELICS.asOne, (it, n) => `With the ${it}, ${n} counts as 1.`),
+        `With ${card("smoulder")}, 0 counts as 1. That holds for the wick, for your lantern and for every card that says “with 1 energy left”.`,
       ],
       rules: ["wick.spark", "wick.carry"],
       glyph: "energy",
@@ -476,8 +506,9 @@ export const terms: GameTerms = {
         "A card marks a foe once for each kind it puts on, even if it puts that kind on twice.",
         "What a Power or a relic puts on a foe is a mark on it, but no card has marked it then.",
         `These answer a card that marks a foe: ${readersOn("marked")}.`,
-        `${card("drift")} moves your marks to a foe. When a foe falls, the ${relic("gaff")} gives its marks to another.`,
-        `With the ${relic("crown")} no mark wears off, on foes or on you.`,
+        `${card("drift")} moves your marks to a foe.`,
+        ...each(RELICS.gaff, (it) => `When a foe falls, the ${it} gives its marks to another.`),
+        ...each(RELICS.marksStay, (it, all) => (all ? `With the ${it} no mark wears off, on foes or on you.` : `With the ${it} no mark on a foe wears off. Your own still do.`)),
         "Every mark is gone when the fight ends.",
       ],
       rules: [],
@@ -605,7 +636,8 @@ export const terms: GameTerms = {
         `You still draw ${word(DRAW)} cards next turn. It counts toward the ${eco.handCap} your hand can hold.`,
         "You can keep it turn after turn.",
         "“For each turn it stayed” counts the ends of your turns it was in your hand for, whatever kept it there. It starts again from 0 when the card leaves your hand.",
-        `The ${relic("coat")} keeps your whole hand each turn, the ${relic("hook")} its leftmost card, and ${card("still")} your whole hand once.`,
+        `${card("still")} keeps your whole hand once.`,
+        ...each(RELICS.keepsHand, (it, all) => `The ${it} keeps ${all ? "your whole hand" : "the leftmost card of your hand"} each turn.`),
       ],
       rules: [],
       canonical: "retain",
@@ -679,11 +711,12 @@ export const terms: GameTerms = {
       id: T.turnStart,
       name: "start of your turn",
       kind: "term",
-      forms: ["start of your turn", "[Ee]ach turn starts"],
+      forms: ["start of your turn", "[Ee]ach turn starts", "On turn 1(?=,)"],
       short: `Your Block clears, your energy is ${eco.energy} again and you draw ${DRAW} cards.`,
       page: [
         "In order: your Block clears, you bleed, your energy comes back, you draw, your relics work, your Powers work, and then what was set for this turn.",
         "On turn 1 the Flame of a lit lantern comes first.",
+        "A relic that says “On turn 1” works once in each fight, after you have drawn.",
       ],
       rules: [],
     }),
@@ -785,9 +818,9 @@ export const terms: GameTerms = {
       name: "upgrade",
       kind: "term",
       forms: ["[Uu]pgraded?", "[Uu]pgrades"],
-      short: "A better version of a card, with a + after its name. A cove upgrades one card.",
+      short: "A better version of a card, with a + after its name. A cove upgrades one card, and each card can be upgraded once.",
       page: [
-        "Each card can be upgraded once, for the rest of the run.",
+        "It stays upgraded for the rest of the run.",
         "Right-click a card to see what it becomes. On a touch screen, hold it.",
         `A card you are offered may be upgraded already: ${pct(eco.upgradedOfferByAct[1]!)} of them in Act 2 and ${pct(eco.upgradedOfferByAct[2]!)} in Act 3.`,
       ],
@@ -801,12 +834,12 @@ export const terms: GameTerms = {
       name: "relic",
       kind: "term",
       forms: ["[Rr]elics?"],
-      short: "A thing that works in every fight for the rest of the run. You can hold any number.",
+      short: "A thing that works in every fight for the rest of the run. Hard fights, wrecks, shops and bosses have them.",
       page: [
         `As you set out you choose one of ${word(game.content.firstChoice!.drawRelics ?? lanterns.length)} lanterns. There are ${word(lanterns.length)}: ${and(lanterns.map((l) => l.name))}.`,
         `A hard fight offers ${word(eco.eliteRelicOffer)}, a wreck two, and a shop sells ${word(eco.fence.relics)}.`,
         `A boss leaves ${word(eco.offerSize)} that are found nowhere else, and you take one.`,
-        "You never find one you hold already.",
+        "You can hold any number, and you never find one you hold already.",
       ],
       rules: [],
       glyph: "relic",
@@ -821,6 +854,7 @@ export const terms: GameTerms = {
       page: [
         `You start with ${eco.maxHp}. It isn't filled up between fights.`,
         `You heal ${eco.healAfterCase.regular} after each fight, ${pct(eco.restHeal)} of your max health when you rest at a cove, and ${pct(eco.bossHealMissing.regular)} of what you have lost after a boss.`,
+        ...each(RELICS.heals, (it, n) => `The ${it} heals ${n} more after every fight you win.`),
         `On Hard a fight heals ${eco.healAfterCase.hard === 0 ? "nothing" : eco.healAfterCase.hard}, and a boss ${pct(eco.bossHealMissing.hard)} of what you have lost.`,
       ],
       rules: [],
@@ -858,9 +892,9 @@ export const terms: GameTerms = {
       name: "fight",
       kind: "term",
       forms: ["(?<=[Aa]fter (?:a|each) )fight"],
-      short: "Beat every foe to win it.",
+      short: `Beat every foe to win it. You get gold, and one card of ${word(eco.offerSize)} if you want it.`,
       page: [
-        `It pays ${pays("normal")} gold and offers ${word(eco.offerSize)} cards. Take one, or none.`,
+        `It pays ${pays("normal")} gold.`,
         `You heal ${eco.healAfterCase.regular} after it, and ${eco.healAfterCase.hard === 0 ? "nothing" : eco.healAfterCase.hard} on Hard.`,
         "Win it with exactly 1 energy left and your lantern stays lit.",
         "Block, Flame, marks and burned cards are over with the fight. Lost health is not.",
@@ -892,7 +926,8 @@ export const terms: GameTerms = {
         `Resting heals ${pct(eco.restHeal)} of your max health: ${MENDED} with ${eco.maxHp}.`,
         `Or make ${word(eco.studyUpgrades)} card better, for the rest of the run.`,
         "You do one of the two, then sail on.",
-        `Your lantern stays as it is, but for the ${relic("stone")}, which puts lights in it when you rest.`,
+        "Your lantern stays as it is.",
+        ...each(RELICS.stone, (it, n) => `With a ${it}, resting puts ${n} lights in it.`),
       ],
       rules: [],
       glyph: "rest",
@@ -968,4 +1003,101 @@ export const terms: GameTerms = {
       rules: [],
     }),
   ],
+  questions: QUESTIONS,
+  // What a player asks in no word of the game's: each page's first line is its answer.
+  pages: [
+    {
+      id: "win",
+      title: "Winning a run",
+      text: [
+        `Light all ${word(game.content.acts.length)} beacons. A boss waits at each, at the end of a chart.`,
+        "If your health comes to 0, the run is over.",
+      ].join("\n"),
+      asks: ["do I win", "how to win", "win the game", "win this game", "win the run", "win a run", "beat the game", "beat this game", "goal", "point of the game", "objective", "supposed to do", "game over"],
+    },
+    {
+      id: "play-card",
+      title: "Playing a card",
+      text: [
+        "Drag it onto a foe, or press it and then press the foe. One that needs no foe goes on the sea.",
+        "It costs the energy in its corner. When you have played what you want, press End turn.",
+        "A foe's next move is shown over its head.",
+      ].join("\n"),
+      asks: ["play a card", "use a card", "playing a card", "play cards", "target a foe", "choose a target", "pick a target"],
+    },
+    {
+      id: "healing",
+      title: "Healing",
+      text: [
+        `Rest at a cove, and you heal ${pct(eco.restHeal)} of your max health. You also heal ${eco.healAfterCase.regular} after each fight, but ${eco.healAfterCase.hard === 0 ? "nothing" : eco.healAfterCase.hard} on Hard.`,
+        `After a boss you heal ${pct(eco.bossHealMissing.regular)} of the health you have lost, or ${pct(eco.bossHealMissing.hard)} on Hard.`,
+        ...each(RELICS.heals, (it, n) => `The ${it} heals ${n} more after every fight you win.`),
+      ].join("\n"),
+      asks: ["heal", "healing", "health back", "recover", "regain health", "restore health"],
+    },
+    {
+      id: "remove-card",
+      title: "Taking a card out of your deck",
+      text: [
+        `A shop burns one card a visit out of your deck for good. It costs ${eco.removal.base} gold the first time and ${eco.removal.step} more each time after.`,
+        `It won't take ${HARD_JUNK}, or your last attack.`,
+        "A card burned in a fight is back in your deck for the next one.",
+      ].join("\n"),
+      asks: ["remove a card", "remove cards", "delete a card", "get rid of a card", "get rid of a bad card", "get rid of cards", "bad card", "thin my deck", "smaller deck"],
+    },
+    {
+      id: "see-upgrade",
+      title: "Seeing an upgrade",
+      text: ["Right-click a card and it shows what it becomes. On a touch screen, hold it.", "A cove upgrades one card."].join("\n"),
+      asks: ["see an upgrade", "see the upgrade", "see upgrades", "preview", "upgraded card does", "upgraded card do", "card becomes"],
+    },
+  ],
+  /**
+   * The words a player brings for a page before they know the game's own (registry.ts `GameTerms.asks`). Each says its
+   * page and no other.
+   */
+  asks: {
+    [`t:${T.flame}`]: ["strength", "fire", "more damage", "hit harder", "damage boost", "attack bonus", "stronger", "flames"],
+    [`t:${T.wick}`]: ["save energy", "saving energy", "save one energy", "save 1 energy", "candle", "end my turn with 1", "end on 1"],
+    [`t:${T.catches}`]: ["wick catching", "catch", "catches", "caught"],
+    [`t:${T.lantern}`]: ["lamp", "stay lit", "stays lit", "goes out", "go out", "went out", "win with 1", "win with exactly 1", "left when I win", "energy when I win"],
+    [`t:${T.light}`]: ["streak", "lights", "win streak"],
+    [`t:${T.energy}`]: ["mana", "action points", "energy points", "cost of a card", "how much energy"],
+    [`t:${T.spend}`]: ["spend energy", "spend all my energy", "x cost", "cost x"],
+    [`t:${T.block}`]: ["shield", "shields", "armor", "armour", "defend", "defense", "defence", "protect", "guard"],
+    [`t:${T.exposed}`]: ["vulnerable", "takes more damage", "take more damage"],
+    [`t:${T.shaken}`]: ["weak", "weakness", "weakened", "deals less damage", "deal less damage"],
+    [`t:${T.bleeding}`]: ["poison", "poisoned", "damage over time", "bleed", "bleeds", "blood"],
+    [`t:${T.mark}`]: ["debuff", "debuffs", "status effect", "status effects", "statuses", "conditions"],
+    [`t:${T.hesitate}`]: ["stun", "stunned", "freeze", "frozen", "skip a turn", "skips its turn", "foe from attacking", "enemy from attacking", "foe from moving", "stop a foe", "stop an enemy"],
+    [`t:${T.power}`]: ["habit", "habits", "permanent", "enchantment", "aura", "stays in play"],
+    [`t:${T.junk}`]: ["useless card", "unplayable", "curse", "curses", "can't be played", "cannot be played", "card I can't play", "cards I can't play", "can't play this card", "clogging my deck"],
+    [`t:${T.firefly}`]: ["bug", "moth card", "free attack"],
+    [`t:${T.stays}`]: ["retain", "keep a card", "keep my hand", "keep cards", "hold a card", "hold on to a card"],
+    [`t:${T.burn}`]: ["exhaust", "exhausted", "banish", "exile", "removed from the fight", "burning"],
+    [`t:${T.twice}`]: ["double", "doubled", "replay", "copy a card", "play a card twice"],
+    [`t:${T.free}`]: ["free", "free card", "free cards", "discount", "cheaper", "zero cost", "0 cost", "cost less", "costs less", "reduce the cost"],
+    [`t:${T.played}`]: ["combo", "cards played", "how many cards I played", "how many cards can I play"],
+    [`t:${T.turnStart}`]: ["beginning of my turn", "new turn", "first turn", "when my turn starts"],
+    [`t:${T.turnEnd}`]: ["turn order", "order of events", "when do foes act", "when do enemies act", "after my turn", "finish my turn"],
+    [`t:${T.later}`]: ["delay", "delayed", "later", "future turn", "next turn list"],
+    [`t:${T.intent}`]: ["telegraph", "what will the foe do", "next move", "number over", "number above", "over its head", "above its head", "enemy's head", "foe's head"],
+    [`t:${T.hand}`]: ["hand size", "how many cards can I hold", "how many cards do I draw", "max hand"],
+    [`t:${T.drawPile}`]: ["reshuffle", "shuffle", "run out of cards", "no cards left to draw", "deck runs out"],
+    [`t:${T.discard}`]: ["discard", "discarded", "graveyard", "used cards"],
+    [`t:${T.deck}`]: ["my cards", "all my cards", "starting cards", "starter deck", "starting deck", "deck size"],
+    [`t:${T.upgrade}`]: ["improve a card", "make a card better", "better card", "plus", "smith"],
+    [`t:${T.relic}`]: ["artifact", "artifacts", "trinket", "trinkets", "item", "items", "equipment"],
+    [`t:${T.health}`]: ["hp", "life", "hit points", "die", "dying", "lose the run"],
+    [`t:${T.gold}`]: ["money", "coins", "cash", "currency", "get paid"],
+    [`t:${T.chart}`]: ["map", "route", "path", "where can I go", "which way", "where do I go"],
+    [`t:${T.fight}`]: ["reward", "rewards", "win a fight", "after a fight", "skip the card", "card reward", "more cards", "new cards", "new card", "get cards", "find cards"],
+    [`t:${T.hardFight}`]: ["elite", "elites", "skull"],
+    [`t:${T.cove}`]: ["campfire", "rest site", "rest", "camp", "bonfire"],
+    [`t:${T.shop}`]: ["store", "merchant", "vendor", "buy"],
+    [`t:${T.wreck}`]: ["treasure", "chest", "loot"],
+    [`t:${T.dark}`]: ["event", "events", "mystery", "question mark", "unknown stop", "hidden stop", "see ahead", "how far can I see"],
+    [`t:${T.beacon}`]: ["lighthouse", "end of the act", "next act", "last fight"],
+    [`t:${T.hard}`]: ["difficulty", "hard mode", "harder", "regular", "easy"],
+  },
 };

@@ -717,6 +717,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.hype", text: "Hype is yours. It never falls but by a card that spends it, and only the cards and trophies that name it read it." },
   // TT-0.4 (A3 r1): no card is named here; the cards that read it say so.
   { id: "cage.big-noise", text: `The big noise is the Loud of every card of Loud ${t0.bigLoud} or more played this turn, as it landed, and the cards that name it read it. It is gone when the turn ends.` },
+  { id: "cage.winds", text: "A thing that winds up hits nobody that turn. Its sign says what it hits for on the next." },
   { id: "cage.hider", text: "A hider's intent shows from the moment a card is aimed at it. A card's Loud alone does not find it." },
   // A4 r3 (the act-one author; LN703, LN716): each famous SCP keeps what it is known for as its rule.
   { id: "cage.still", text: "SCP-173 cannot move while you look at it: a card aimed at it takes its next move. A card's Loud alone is not a look." },
@@ -1584,6 +1585,8 @@ export function enemyOpText(ev: string, n: number): string {
       return `if none of it gets past your Block, it swings back on him: ${n} Fright`;
     case "burn":
       return "burns open the last cell you shut";
+    case "winds":
+      return `winds up, and hits for ${n} next turn`;
     // A4 r3 (the act-three author; LN711): a spider entity's Derealizing.
     case "fade":
       return "does not attack: unless it is in a cell when this turn ends, it fades out of this world";

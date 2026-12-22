@@ -13,7 +13,7 @@ const cuts = (t: Told): (number | undefined)[] => t.signs.filter((x) => x.kind =
 const block = (f: FoeFight): number => read(f.s, f.game).enc.player.block;
 
 describe("the Clerk", () => {
-  it.each([[false, 1], [true, 2]] as const)("cuts him at once for a card out of order: 1, and 2 on Hard (hard %s)", (hard, n) => {
+  it.each([[false, 1], [true, 3]] as const)("cuts him at once for a card out of order: 1, and 3 on Hard (hard %s)", (hard, n) => {
     const f = foeFight(["clerk", "security"], ["put_up_bars", "encore"], { hard });
     const first = playIn(f, 0);
     expect(cuts(first)).toEqual([]);
@@ -42,9 +42,9 @@ describe("the Clerk", () => {
 
   it("cuts once the card is done, so a Block card covers its own", () => {
     const g = playIn(playIn(foeFight(["clerk", "security"], ["put_up_bars", "duck"], { hard: true }), 0), 1);
-    expect([cuts(g), g.s.run.hp]).toEqual([[2], 70]);
+    expect([cuts(g), g.s.run.hp]).toEqual([[3], 70]);
     const free = playIn(foeFight(["clerk", "security"], ["duck"], { hard: true }), 0);
-    expect(block(g)).toBe(block(free) - 2);
+    expect(block(g)).toBe(block(free) - 3);
   });
 
   it("each turn starts a new pile", () => {
@@ -72,13 +72,13 @@ describe("the Clerk", () => {
     const f = foeFight(["clerk", "security"], ["put_up_bars", "duck"], { hard: true });
     const starred = edit(f.s, (es) => void Object.assign(es.enc.enemies[0]!.statuses, { starstruck: 1 }), f.game);
     const soft = playIn(playIn({ ...f, s: starred }, 0), 1);
-    expect([cuts(soft), hits(soft)]).toEqual([[2], [2]]);
+    expect([cuts(soft), hits(soft)]).toEqual([[3], [3]]);
     const burst = press(foeFight([{ key: "clerk", in: true }, "security"], [], { hard: true, pile: ["put_up_bars", "duck", "duck", "duck", "duck"] })).after;
     expect(lineOf(burst, 0).out).toBe(1);
     const es = read(burst.s, burst.game);
     const held = (kind: string) => es.enc.piles.hand.find((h) => es.run.deck[h.uid]!.card === `beast_${kind}`)!.uid;
     const hard = playIn(playIn({ ...burst, hand: [held("put_up_bars"), held("duck")] }, 0), 1);
-    expect([cuts(hard), hits(hard)]).toEqual([[2], [2]]);
+    expect([cuts(hard), hits(hard)]).toEqual([[3], [3]]);
   });
 
   it("a cut can end the run, and the fight stops there", () => {

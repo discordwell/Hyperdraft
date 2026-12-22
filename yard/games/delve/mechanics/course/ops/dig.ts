@@ -174,14 +174,14 @@ export const FOE_HP_AT_LEAF = 0.6;
 /** The seam ore a Work digs at the leaf: D at the place's own tier, up to the ore left, at `DIG_SHARE`. */
 const oreAWork = (c: CourseState, t: CourseTuning): number => DIG_SHARE * Math.min(c.seam.ore, digAt(t, placeIndex(c.place) + 1));
 
-/** What the lode's term reads of the leaf's board (value.ts `Board`): the foes, and M at the place's own tier. */
-export type LodeBoard = { readonly foes: number; readonly m: number };
+/** What the lode's term reads of the leaf's board: the foes, and what a Burst of the Vein deals each for `n` ore at the place's own tier. */
+export type LodeBoard = { readonly foes: number; readonly deals: (n: number) => number };
 
 /**
  * The lode's term at a search's leaf (value.ts `courseValue` adds it, as it adds Drive Home's and Temper's; the
  * integrator joins it, results/A3/r1/p1/author-8-p-lode.md): what the ore beyond counted so far, and each Mother Lode
- * standing's second count on the seam ore the fight's Works will still dig, add to the Bursts of the Vein to come, an M
- * on every foe a count. `burstShare` is the share of turns the deck draws a card whose `hitPer` reads `oreBeyond`
+ * standing's second count on the seam ore the fight's Works will still dig, add to the Bursts of the Vein to come, on
+ * every foe, over what each deals for the ore of its own Work alone. `burstShare` is the share of turns the deck draws a card whose `hitPer` reads `oreBeyond`
  * (value.ts `drawShare`), so a deck with no Burst pays nothing for the count, nor for a Mother Lode. Unweighted: value.ts
  * gives it its weight, as `DRIVE_TERM`. Measured on the meadow's first fight, 30 seeds, the strong player (P-lode's
  * report): Mother Lode alone, priced by a worth of its own, was laid in 8 and lost 6 of them; with this term at a quarter
@@ -192,7 +192,8 @@ export function lodeTerm(c: CourseState, t: CourseTuning, data: (card: string) =
   if (burstShare <= 0 || horizon <= 0) return 0;
   const mothers = c.built.reduce((a, x) => data(x.card).ops.reduce((n, op) => (op.op === "oreAgain" ? n + stepsAt(op.n, x.tier) : n), a), 0);
   const again = mothers * Math.min(c.seam.ore, horizon * oreAWork(c, t));
-  return horizon * burstShare * FOE_HP_AT_LEAF * b.m * b.foes * (oreBeyondOf(c) + again);
+  const dug = oreAWork(c, t);
+  return horizon * burstShare * FOE_HP_AT_LEAF * b.foes * (b.deals(dug + oreBeyondOf(c) + again) - b.deals(dug));
 }
 
 // ---- the ops --------------------------------------------------------------------------------------------------------
