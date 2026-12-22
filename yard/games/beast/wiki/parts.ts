@@ -5,6 +5,7 @@
 // Every figure is read from the pack: the economy, the map's kinds, the cage's step pay and each thing's cage data.
 
 import type { CaseDef, EnemyDef, Game, RunState } from "../../../packages/core/src/index.ts";
+import { orList } from "../../../packages/core/src/index.ts";
 import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
 import { ruleOf, saysOf } from "../mechanics/cage/foes/index.ts";
@@ -241,7 +242,9 @@ export function runParts(game: Game): OwnPart[] {
   const storeSays = store !== undefined && store.does.does === "prize" ? `A ${store.word} stop holds no fight: it offers a choice of ${store.does.relics ?? 0} trophies, and you take one or leave both.` : null;
   const first = game.content.firstChoice;
   const nanHas = first?.relics?.length ?? 0;
-  const nan = first === undefined || nanHas === 0 ? null : `After your first fight, Nan offers ${first.drawRelics ?? nanHas} of her ${nanHas} trophies, drawn at random. Take one, or leave them.`;
+  const sure = (first?.sureRelics ?? []).map((id) => game.content.relics[id]!.name);
+  const always = sure.length === 0 ? "" : ` At least one of them is ${orList(sure)}, which help any deck.`;
+  const nan = first === undefined || nanHas === 0 ? null : `After your first fight, Nan offers ${first.drawRelics ?? nanHas} of her ${nanHas} trophies, drawn at random.${always} Take one, or leave them.`;
   const starter = game.content.starterDeck;
   const counts = new Map<string, number>();
   for (const id of starter) counts.set(id, (counts.get(id) ?? 0) + 1);
