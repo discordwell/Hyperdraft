@@ -9,4 +9,5 @@ const says = (cause: string) => beat({ what: 'workshop', side: 'foe', amount: 2,
 it('what a card takes off a workshop is told as that card, not as overtime', () => {
   expect(says('Riot Mortar')).toMatch(/Riot Mortar/);
   expect(says('overtime')).toMatch(/Overtime/);
+  expect(says('Riot Mortar')).toMatch(/their workshop/);
 });

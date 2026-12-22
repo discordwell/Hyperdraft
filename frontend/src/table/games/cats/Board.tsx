@@ -12,7 +12,7 @@ import { layoutOf, poseAt, type Area, type HouseAt, type Layout } from './layout
 import { PlainRoom } from './Plain';
 import { BOWL_BOX } from './paint/signs';
 import { betOf, covered } from './bets';
-import { Paper, PlaceSign, Rivals, Score, Token } from './Signs';
+import { Paper, Patch, PlaceSign, Rivals, Score, Token } from './Signs';
 import { Stander, Z, isLong, numberOf, useSpots } from './Stage';
 import { PLACES, type CatCard, type CatsBoard, type Mark, type Part, type PlaceName, type Trick, type Who } from './types';
 
@@ -176,10 +176,11 @@ function Head({ who, house, board, s, mine, over }: { who: Who; house: HouseAt; 
 
 /** What the trick is about, between the two cats: the place, and which number wins it. */
 function Sill({ at, board, over, bout, stands }: { at: Layout; board: CatsBoard; over: PlaceName | null; bout: CatBeat | null; stands: Set<string> }) {
-  const { hold, table } = usePlay<CatsBoard>(), { trick, phase } = board, under = !hold && covered(board), bet = betOf(board, hold, over), rivals = bet?.rivals ?? under;
+  const { hold, table } = usePlay<CatsBoard>(), { trick, phase } = board, under = !hold && covered(board), bet = betOf(board, hold, over), rivals = trick?.by === 'foe' && !trick.covered ? null : bet?.rivals ?? under;
   const held = hold?.source ? board.cards[hold.source] : undefined;
   const mine = table.yours, leads = phase === 'lead' && hold !== null, place = trick ? trick.place : leads ? over : null;
   const size = (at.phone ? 58 : 92) * at.s, best = trick && bestOf(trick, board);
+  const low = trick ? trick.smaller_wins : leads && over !== null && held?.breed === 'scrappy', walks = bout?.home ? board.cards[bout.home] : undefined;
   let head: string | null = null, line: string | null = null, tie = false;
   if (bout && trick) line = whyWon(trick, board);
   else if (trick && phase === 'answer') [line, tie] = [trick.smaller_wins === null ? null : trick.smaller_wins ? 'Smaller number wins' : 'Bigger number wins', trick.smaller_wins !== null];
@@ -194,7 +195,7 @@ function Sill({ at, board, over, bout, stands }: { at: Layout; board: CatsBoard;
       <span className="cats-stake" data-small={trick?.smaller_wins ? '' : undefined} style={{ ...areaOf(at.stake), zIndex: Z.sill }}>
         {(place || (trick && phase === 'answer')) && <Token key={place ?? '?'} place={place} size={size} />}
         {head && <b>{head}</b>}
-        {line && <span>{line}{tie && <small>a tie goes to the lead</small>}</span>}
+        {line && <span>{low && <Patch of="scrappy" size={size * 0.34} />}{line}{tie && <small>a tie goes to the lead</small>}{walks && <small>{walks.breed === 'fluffy' && <Patch of="fluffy" size={size * 0.24} />}{walks.name} goes home</small>}</span>}
       </span>
       {rivals && !trick?.answer && <Rivals rivals={rivals} box={at.rivals[trick?.covered ? 'covered' : 'open']} blanket={!!trick?.covered} held={hold !== null} />}
       {bout && best?.breed === 'scrappy' && (
@@ -206,7 +207,7 @@ function Sill({ at, board, over, bout, stands }: { at: Layout; board: CatsBoard;
       {trick?.covered && !trick.lead && <span className="cats-under"><Drawing name="blanket" u={at.standU * at.s} style={{ left: at.stand[trick.by].x, top: at.stand[trick.by].y, zIndex: Z.stand }} /></span>}
       {trick && phase === 'answer' && (['foe', 'you'] as const).filter((who) => { const id = who === trick.by ? trick.lead : trick.answer; return id == null || stands.has(id); }).map((who) => <Words key={who} who={who} at={at} board={board} trick={trick} />)}
       {held && mine && (phase === 'answer' ? !trick?.answer : !at.phone) && (
-        <Said card={held} at={at} who="you" parts={board.marks[hold!.source!]?.parts ?? []}>{outcome(board.marks[hold!.source!])}</Said>
+        <Said card={held} at={at} who="you" lead={phase === 'lead'} parts={board.marks[hold!.source!]?.parts ?? []}>{outcome(board.marks[hold!.source!])}</Said>
       )}
     </>
   );
@@ -217,15 +218,16 @@ const bestOf = (trick: Trick, board: CatsBoard): CatCard | undefined => board.ca
 
 const PARTS: Record<string, string> = { power: 'power', breed: 'leads', couch: 'couch', house: 'house', next: 'gift' };
 
-/** A paper stands on the sill and grows upwards. */
-const paperAt = ({ x, y, w, h }: Area): CSSProperties => ({ left: x, top: y + h, width: w, minHeight: h, translate: '0 -100%', zIndex: Z.sill });
+/** A paper stands on the sill, before the cat it speaks of, whose tail may be long, and grows upwards. */
+const paperAt = ({ x, y, w, h }: Area): CSSProperties => ({ left: x, top: y + h, width: w, minHeight: h, translate: '0 -100%', zIndex: Z.words });
 
 /** What a cat on the sill says, and what its number is made of. */
-function Said({ card, who, at, parts, children }: { card: CatCard; who: Who; at: Layout; parts: Part[]; children?: ReactNode }) {
+function Said({ card, who, at, lead, parts, children }: { card: CatCard; who: Who; at: Layout; lead: boolean; parts: Part[]; children?: ReactNode }) {
   return (
     <Paper className="cats-words" style={paperAt(at.words[who])}>
       <b data-long={isLong(card.name)}>{card.name}</b>
       <span>{at.phone ? card.short : card.text}</span>
+      <span className="cats-kind" data-idle={!lead && card.breed !== 'fluffy' ? '' : undefined}><Patch of={card.breed} size={(at.phone ? 15 : 22) * at.s} />{card.breed_short}</span>
       {(children || (!at.phone && parts.length > 1)) && (
         <small>{!at.phone && parts.length > 1 && parts.map(([what, n]) => (what === 'number' ? `${n}` : `${n > 0 ? '+' : '−'}${Math.abs(n)} ${PARTS[what] ?? what}`)).join('  ')} {children}</small>
       )}
@@ -235,7 +237,7 @@ function Said({ card, who, at, parts, children }: { card: CatCard; who: Who; at:
 
 function Words({ who, at, board, trick }: { who: Who; at: Layout; board: CatsBoard; trick: Trick }) {
   const lead = trick.by === who, id = lead ? trick.lead : trick.answer, card = id ? board.cards[id] : undefined;
-  if (card) return <Said card={card} who={who} at={at} parts={(lead ? trick.parts : trick.answer_parts) ?? []} />;
+  if (card) return <Said card={card} who={who} at={at} lead={lead} parts={(lead ? trick.parts : trick.answer_parts) ?? []} />;
   return null; // under a blanket: `Rivals` shows who it may be
 }
 
@@ -270,7 +272,7 @@ function Ribbon({ at, board }: { at: Layout; board: CatsBoard }) {
   if (!card || card.kind !== 'cat' || (hold && board.phase === 'answer')) return null; // there it says it on the sill
   return (
     <div className="cats-ribbon" style={{ top: at.sill.y + at.sill.h + 2, zIndex: Z.tools }}>
-      <b>{card.name}</b> {card.text} <i>{card.breed_text}</i>
+      <b>{card.name}</b> {card.text} <i><Patch of={card.breed} size={20} />{card.breed_text}</i>
     </div>
   );
 }
