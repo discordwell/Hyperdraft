@@ -98,6 +98,11 @@ export type TextCtx = {
    * Unset: an enemy or Scene source in combat means "it", anything else "you".
    */
   readonly voice?: "you" | "it";
+  /**
+   * A card in your hand: a counted number keeps its rule beside it ("Draw 2 cards (1 for each enemy about to attack)"),
+   * so the card says what it grows with and not only what it comes to now.
+   */
+  readonly inHand?: true;
 };
 
 /** One hit as it landed: its target, the amount before Block, and the target's statuses as it landed. */
