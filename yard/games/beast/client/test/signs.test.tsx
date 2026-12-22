@@ -95,7 +95,7 @@ describe("the Quiet Thing's hush", () => {
 
 describe("the Gatehouse Guard's step", () => {
   it("bends the aim to him, and the card lands there; an aim at a guard goes straight", () => {
-    const f = foeFight(["gate_guard", "kennel_dog", "gate_guard"], ["surprise"], { bars: 12 });
+    const f = foeFight(["gate_guard", "monitor", "gate_guard"], ["surprise"], { bars: 12 });
     const plays = turnOf(f.game, f.s)!.previews;
     const at = (i: number) => landsOn(plays[`play:${f.hand[0]}:e${f.things[i]}`] ?? null);
     expect([0, 1, 2].map(at)).toEqual([null, { from: f.things[1], to: f.things[0] }, null]);
