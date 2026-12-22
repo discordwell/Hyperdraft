@@ -6,6 +6,7 @@ import { board, lessons, where } from './lessons.mjs'
 import { PARTS } from './core.mjs'
 import { NOTES, WORDS } from './words.mjs'
 import { future } from '../board/future.js'
+import { beaten, sail, take } from '../board/voyage.js'
 
 const has = (s, k) => rules.legal(s).some((q) => q.key === k)
 /** A fight played at random; `each` sees every state and the key pressed in it. */
@@ -78,6 +79,17 @@ test('a lifted card is taken by a bay or refused with a reason', () => { // 22 D
     const keys = rules.legal(s), at = (c) => String(c)
     for (const c of s.hand) { const taken = new Set(keys.filter((k) => k.card === c.uid && k.to.own).flatMap((k) => k.to.own.map(at))), no = new Map(rules.refuses(s, c.uid).map((r) => [at(r.to.own), r.why])); for (const b of rules.see(s).me.bays) for (const q of b.cells) assert.ok(taken.has(at(q)) !== no.has(at(q)), `${c.id} on bay ${b.bay}`) }
   }, 1)
+})
+test('what the next turns cost is told before, and it is what they cost', () => { // 22 December: "The turn after: nothing" stood there, that turn brought two hits of 4, and she was lost
+  const s = { ...board([['laden', 6, 9, 3, { count: 0 }], ['laden', 6, 2, 1, { count: 0 }]], { orders: 2 }), lights: 7 }, two = rules.losses(s)[1]
+  assert.deepEqual(two.sides.map((q) => [q.side, q.n]).sort(), [['port', 4], ['starboard', 4]]); assert.equal(two.lost, true); assert.equal(rules.over(run(s, ['end', 'end'])), 'lost')
+  everyFight((q) => { let at = q; for (const turn of rules.losses(q)) { const r = rules.step(at, 'end'), hit = r.events.reduce((n, e) => n + (e.t === 'hit' && e.to === 'me' ? e.dmg : 0), 0); if (rules.over(r.state) === 'lost') { assert.ok(turn.lost); return } assert.equal(turn.n, hit); at = r.state; if (rules.over(at)) return } }, 1)
+})
+test('a card for a foe says of every other foe why it cannot go there', () => { // 22 December: a ferry that did not light up took the press and said nothing
+  everyFight((s) => { for (const id of ['winch', 'fighters']) { if (s.steam) return; const q = { ...s, hand: [{ uid: 'x', id }], orders: 2 }, to = new Set(rules.legal(q).filter((k) => k.card).map((k) => k.to.id)), no = new Map(rules.refuses(q, 'x').filter((r) => r.to.cell).map((r) => [String(r.to.cell), r.why])); for (const f of rules.see(q).foes) for (const c of f.cells) assert.ok(to.has(f.id) !== no.has(String(c)), `${id} on ${f.kind}`) } }, 1)
+})
+test('no voyage offers the same three cards twice', () => { // 22 December: a fresh player got the same three in another order
+  for (let seed = 1; seed < 60; seed++) { const v = sail(rules, seed), end = { ...rules.start(1, 'morning'), lights: 9 }, one = beaten(rules, v, end), two = beaten(rules, take(one, one.offer.cards[0], null), end); assert.ok(two.offer.cards.length === 3 && !two.offer.cards.some((c) => one.offer.cards.includes(c)), `${one.offer.cards} then ${two.offer.cards}`) }
 })
 test('whom she comes down on is told even on the turn she is lost', () => { // 22 December: a fresh player took it that small ships cannot be crushed
   const s = { ...board([['toll', 11, 6, 2, { held: 2, aims: 1 }], ['freighter', 1, 8, 2]]), lights: 1 }, crushed = (q) => rules.step(q, 'end').events.filter((e) => e.why === 'crushed').length

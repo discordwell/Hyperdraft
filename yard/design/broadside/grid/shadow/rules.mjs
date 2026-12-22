@@ -24,7 +24,7 @@ export const DECKS = {
  *  No Hook: the first deck has the one that matters (without it she wins 18 of the last fights and not 45), and more of it was the best card in every deck (22 December). */
 export const VOYAGE = {
   fights: ['morning', ['ferries', 'depot'], ['convoy', 'last']], mends: 1,
-  cards: [['roll', 'hands', 'breath', 'echo'], ['deep', 'winch'], ['escort', 'tug']], copies: 2,
+  cards: [['roll', 'hands', 'breath', 'echo'], ['deep', 'winch'], ['escort', 'tug']], copies: 2, fresh: 1, // no card lies there twice: the second offer was the same three as the first (a fresh player, 2026-12-22)
   parts: [{ id: 'telegraph', moves: true }, { id: 'bowTugs', moves: true }, { id: 'breech' }, { id: 'grapnels' }],
 }
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
@@ -55,8 +55,13 @@ export function refuses(s, uid) {
     : id === 'anchor' ? (marksOf(s, c.id).length ? null : s.helm ? 'The wheel is over already' : 'She is told to fire') : CARDS[id].now || id === 'fighters' ? (marksOf(s, c.id).length ? `This goes ${WORDS.cards[id].goes.replace(/^On/, 'on')}` : 'Nobody here for this now')
     : isShip(id) && id !== 'tug' ? inWay(s, g, b) : s.bays[b] ? 'Loaded already' : null)
   for (let b = 0; b < 6; b++) { const why = says(b); if (why) for (const at of [...outer(s, b), ...(isShip(id) ? beside(s, b) : [])]) out.push({ to: { own: at }, why, ...(isShip(id) && id !== 'tug' && s.orders && { cell: berth(s, b) }) }) }
+  // and whom it cannot go to: a ferry that did not light up took the press and said nothing (a fresh player, 2026-12-22)
+  if (id === 'winch' || id === 'fighters') { const to = marksOf(s, c.id), no = (q, why) => { for (const at of cellsOf(q)) out.push({ to: { cell: at }, why }) }
+    for (const f of s.foes) if (s.orders < costs(id, c.id) || !to.includes(fid(f))) no(f, s.orders < costs(id, c.id) ? 'No orders left' : id === 'fighters' ? 'Too large for Fighters' : f.pulled ? 'Pulled this turn already' : !FOES[f.kind].go ? 'It is moored: no Winch moves it' : near(s, f) ? 'It lies beside her already' : 'Something lies in its way')
+    for (const q of s.late) if (!q.from) no(q, 'It is not here yet') }
   return told(s, out)
 }
+const near = (s, f) => { const hers = B.cells({ shape: 'her', at: [s.x, s.y], face: s.face }); return cellsOf(f).some(([x, y]) => hers.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) === 1)) }
 export function legal(s) {
   const keys = [{ key: 'end', kind: 'end', text: 'End turn' }]
   if (s.over) return keys
@@ -90,7 +95,7 @@ export function see(s) {
   if (s.fire) orders.push({ text: 'every loaded bay fires', in: 1 })
   const ready = (q) => !!s.fire && [0, 1, 2].some((i) => count(s, q + i) > 0)
   return told(s, {
-    turn: s.turn, crew: [s.orders, RULES.orders], hand: s.hand.map((c) => (asNow(s, c.id) === c.id ? c : { ...c, as: { text: NOTES.asTug, goes: WORDS.cards.tug.goes } })), note: s.dark === 1 ? NOTES.dark : s.leave ? NOTES[s.alone > RULES.alone ? (s.big > 1 ? 'leaveSpent' : 'leaveLast') : s.foes.some((f) => f.kind === 'depot') ? 'leaveDepot' : 'leave'] : s.strung > 0 && s.strung === s.turn - 1 ? /* the first chain of a voyage only: later it would play for him (the lead, 2026-12-22) */ NOTES[s.chains[0]?.kind] : s.low === s.turn && canHide(s) ? NOTES.brink : s.steam ? NOTES.steam : s.warned === s.turn ? NOTES.wake : undefined, piles: { draw: s.deck.length, spent: s.pile.length }, steam: !!s.steam,
+    turn: s.turn, crew: [s.orders, RULES.orders], hand: s.hand.map((c) => (asNow(s, c.id) === c.id ? c : { ...c, as: { text: NOTES.asTug, goes: WORDS.cards.tug.goes } })), note: s.dark === 1 ? NOTES.dark : s.leave ? NOTES[s.alone > RULES.alone ? (s.big > 1 ? 'leaveSpent' : 'leaveLast') : s.foes.some((f) => f.kind === 'depot') ? 'leaveDepot' : 'leave'] : s.strung > 0 && s.strung === s.turn - 1 ? /* the first chain of a voyage only: later it would play for him (the lead, 2026-12-22) */ NOTES[s.chains[0]?.kind] : s.low === s.turn && canHide(s) ? NOTES.brink : s.steam ? NOTES.steam : s.warned === s.turn ? NOTES.wake : undefined, piles: { draw: s.deck.length, spent: s.pile.length, note: s.hand.length && !over(s) ? NOTES.thrown : '' }, steam: !!s.steam,
     me: {
       id: 'me', kind: 'her', n: 0, at: [s.x, s.y], face: s.face, facing: [...B.dirs[s.face]], cells: B.cells(me).map((c) => [...c]), hull: Math.max(0, s.lights), hullMax: s.lightsMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },
       parts: s.parts.map((id) => ({ id, on: STANDS[id].slice(0, 2), piece: STANDS[id][2] })), speed: s.speed,
@@ -101,15 +106,30 @@ export function see(s) {
     foes: s.foes.map((f) => ({ ...bodyOf(f), aims: !!f.aims, held: f.held || f.pulled, quiet: !!f.quiet, again: s.healed === s.turn ? f.had : 0, wake: inWake(s, f), line: lineOf(f, g).map((l) => l.cells), fires: FOES[f.kind].every === 1 ? 1 : ((1 - f.count + FOES[f.kind].every) % FOES[f.kind].every) + 1 })),
     small: [...s.boats.map(smallOf), ...s.torps.map(smallOf), ...s.tugs.map((q, b) => q && tugOf(s, b)).filter(Boolean)],
     falls: s.chains.map((c) => ({ id: `c${c.by}.${s.turn + c.in}` /* the same from turn to turn */, by: `f${c.by}`, kind: c.kind, in: c.in, n: c.n, cells: c.cells, at: c.mid })),
-    comes: s.late.filter((q) => !q.from).map((q) => ({ kind: q.kind, in: Math.max(1, q.t - s.turn + 1), cells: cellsOf(q), size: FOES[q.kind].size })),
+    comes: s.late.filter((q) => !q.from).map((q) => ({ id: `late.${q.kind}.${q.x}.${q.y}`, kind: q.kind, in: Math.max(1, q.t - s.turn + 1), cells: cellsOf(q), size: FOES[q.kind].size })),
   })
 }
 /** The same turn if she had lights enough to come through it: whom she comes down on is true even when she is lost first. */
-export const afloat = (s) => ({ ...s, lights: 99 })
+export const afloat = (s) => ({ ...s, lights: 99, lightsMax: 199 })
 /** The same turn if none of her Bombers lay before a bay: do they keep it from firing? */
 export const cleared = (s) => ({ ...s, boats: [] })
-/** What comes down on her where she lies now, in lights. */
-export const falls = (s) => { const lies = B.nums({ shape: 'her', at: [s.x, s.y], face: s.face }); return s.chains.filter((c) => c.in === 1 && c.cells.some(([x, y]) => lies.includes(y * W + x))).reduce((n, c) => n + c.n, 0) }
+/** What this END and the ones after it do to her as things stand, summed for each side: [{ sides: [{ side, n, by: [kind], out: [card] }], n, lost }]. She is taken to come through each, so that a turn that sinks her does not hide the next.
+ *  (A fresh player, 2026-12-22: "The turn after: nothing" stood there, that turn brought two hits of 4, and she was lost.) */
+export function losses(from, far = 3) {
+  const out = []; let s = afloat(from), left = from.lights
+  for (let i = 0; i < far && !over(s); i++) {
+    const kind = new Map(s.foes.map((f) => [fid(f), f.kind])), [dx, dy] = B.dirs[s.face], me = [s.x + s.ox, s.y + s.oy], sides = new Map(), r = step(s, 'end')
+    for (const e of r.events) if (e.t === 'hit' && e.to === 'me') {
+      const side = e.past === 'falls' ? `falls.${kind.get(e.by)}` : e.bay >= 0 ? (e.bay < 3 ? 'port' : 'starboard') : (e.cell[0] - me[0]) * dx + (e.cell[1] - me[1]) * dy > 0 ? 'bow' : 'stern'
+      const q = sides.get(side) ?? { side, n: 0, by: [], out: [] }; sides.set(side, q); q.n += e.dmg; if (e.dmg) q.by.push(kind.get(e.by) ?? 'torpedo'); if (e.lost) q.out.push(...(e.side ? e.side.map((b) => s.bays[b]?.card ?? e.card) : [e.card]))
+    }
+    const all = [...sides.values()], n = all.reduce((a, q) => a + q.n, 0), lost = left > 0 && left - n <= 0
+    left += lost || left <= 0 ? -n : r.state.lights - s.lights; out.push({ sides: all, n, lost }); s = r.state
+  }
+  return out
+}
+/** What the next END costs her where she lies now, in lights. */
+export const falls = (s) => losses(s, 1)[0]?.n ?? 0
 /** Which side of her everybody lies on: the rows beside the wheel. */
 export const before = (s) => Object.fromEntries(s.foes.map((f) => { const [dx, dy] = B.dirs[s.face], { at: [x, y] } = bodyOf(f), t = (x - s.x) * dx + (y - s.y) * dy, o = (y - s.y) * dx - (x - s.x) * dy; return [fid(f), [Math.abs(t) < 4 ? (o < 0 ? 'port' : 'starboard') : t > 0 ? 'bow' : 'stern']] }))
 const look = (s, b) => (s.steam ? 'shut' : !s.bays[b] ? 'open' : s.fire ? 'ready' : 'loaded')
