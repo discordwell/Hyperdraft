@@ -12,6 +12,7 @@ import type { ActionKey, DesignBox, Route, ViewProps, Views } from "../../../pac
 import { SCENE_OVER, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
@@ -20,6 +21,7 @@ import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
+import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
@@ -31,6 +33,7 @@ import type { LtObs, Model, Shape, Straight, Won } from "./shape.tsx";
 import { ACT_CARD, CONTROL, ZONE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
+import { AGAIN } from "./ran.ts";
 import { castName, closingOf } from "./said.ts";
 import { phoneDrawerFace, phoneRestNote, phoneSeamPanel } from "./phone/pages.tsx";
 import { TAP as PHONE_TAP } from "./phone/rect.tsx";
@@ -651,7 +654,14 @@ export function wonLines(): readonly Said[] {
   return lines.map((l) => ({ by: castName(l.by), text: l.text }));
 }
 
-/** The run's end, won or lost, with the run bar still up; TITLE goes back to the title. */
+/** What an ending's page holds besides its picture, at its most: the heading or what beat her, the lines, the runs, the ways on. */
+const ENDING_REST = 440;
+
+/**
+ * The run's end, won or lost, with the run bar still up: what beat her, what the run did to his wins in a row, and one
+ * main control that starts the next run on the difficulty just played (2026-12-22); the other difficulty and the title
+ * quieter beside it.
+ */
 export function Ending(props: Props) {
   const o = pageObs(props.model)?.inner;
   const won = o?.screen.view === "over" && o.screen.result === "won";
@@ -665,9 +675,9 @@ export function Ending(props: Props) {
         { by: castName("player"), text: bible("loss/answer") },
       ];
   const title = won ? (story.scenes.find((s) => s.key === "a3-end")?.title ?? "") : "";
-  const w = Math.min(720, props.box.size.w - 96);
-  const h = Math.round(w / 2);
   const { w: W, h: H } = props.box.size;
+  const h = Math.round(Math.min(360, (W - 96) / 2, H - BAR_H - ENDING_REST));
+  const w = 2 * h;
   return (
     <>
     {/* The line where the run ended, dimmed under the page (early slice, verifier r1 finding 6: a lost run ended on one
@@ -692,9 +702,16 @@ export function Ending(props: Props) {
         </span>
       )}
       <Lines lines={lines} />
-      <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })}>
-        TITLE
-      </TipButton>
+      <BeatBy />
+      <EndLine style={{ fontSize: "var(--fs-lg)" }} />
+      <LastRuns />
+      {o !== undefined && <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} />}
+      <div className="row" style={{ gap: 10 }}>
+        <ChooseButton send={props.send} />
+        <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title." }} data-control={CONTROL.toTitle} data-move-on="title" style={QUIET} onClick={() => props.send({ kind: "title" })}>
+          TITLE
+        </TipButton>
+      </div>
     </Page>
     </>
   );

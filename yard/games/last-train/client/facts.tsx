@@ -70,8 +70,10 @@ const held = (s: Readonly<Record<string, number>>): Record<string, number> => Ob
 export const facts: FactsTable<Shape> = {
   // The client template's budgets but two; the fight's is the owner's, from the targets, never the game's. The water
   // tower's page is the chart with the heal and the stoker's line over it, so it takes the chart's 40; an ending says
-  // its two lines of the story by their speakers (Devil and Daisy, Clinker and Daisy), so it takes delve's 20.
-  budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 40, ending: 20 },
+  // its two lines of the story by their speakers (Devil and Daisy, Clinker and Daisy), so it takes delve's 20. His wins in
+  // a row (2026-12-22) are 8 words more on the title and 14 on the new-run page with what a new run gives up; an ending
+  // says them, what beat her and the two ways to another run in 18 more.
+  budgets: { title: 24, newRun: 30, run: 40, reward: 30, service: 40, rest: 40, ending: 38 },
   // What a play paid, from its step's log: the first energy event, a payment when it takes energy. A card that gives
   // energy back (Blowdown, the Dining Car) would otherwise read as costing what it nets, and its cost mark as untrue.
   paid: (field, log) => {
