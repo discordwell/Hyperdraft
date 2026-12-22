@@ -28,6 +28,7 @@ The old session code (`src/server/session.py`, `modes/`, `routes/match.py`) stil
 9. **One step, one thing.** A move that sets several things going (a spell that resolves, blocks and then damage) hands them out through `TableGame.during`, each with the board as it stood: the client shows them one after another without knowing the game.
 10. **A position is never changed, only replaced.** A move is made in a copy, which becomes `Match.now` when all of it is worked out. Whoever is looking (a page, a bot, an AI thinking for ten seconds) keeps a whole position whatever arrives meanwhile. So a bot or a board must not write into the game it is given.
 11. **Every move made can be found again.** A bot's move is on its port's list, or the port knows it by `named(game, id)` (one of too many attacks, a set of cards picked in another order). Anything else is not made.
+12. **A bot is on the clock.** Its `clock` is None where nobody waits (a measured match) and is set by the table (`src/table/patience.py`): it stops thinking about a move when its level's seconds are up by that clock. The clock runs faster the longer the person has waited, so a turn of many moves stays short.
 
 ## The board
 

@@ -41,6 +41,8 @@ export default defineGame<FinanceBoard>({
     ].filter(Boolean).join('\n'),
     terms: [...(card.keywords ?? []).map((k) => ({ fast: 'Fast', slips: 'Slips past', tramples: 'Tramples', insured: 'Insured' })[k] ?? ''), ...termsIn(card), ...(card.credit ? ['Debt'] : [])],
   }),
+  reminder: ({ you: { rate, bill } }) => (bill > 0 ? null : rate > 0 ? `Each Debt costs ${rate} today` : 'Debt costs nothing today'), // what it comes to hangs on the bell
+  emptyDeck: 'Every draw from an empty library costs Capital: 1, then 2, then 3.',
   intro: [
     { title: 'Borrow on your Traders', text: 'Every Debt is 1 Cash now and 1 more Attack. If the Trader dies, you pay its Debt.', picture: <BorrowScreen /> },
     { title: 'The bill comes with the weather', text: 'End your turn and each Debt costs the day’s Rate. You can see the next three days.', picture: <BillScreen /> },

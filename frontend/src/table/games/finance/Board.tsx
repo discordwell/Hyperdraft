@@ -59,7 +59,7 @@ function Till({ pumping }: { pumping: boolean }) {
         <Fitted name="handle" className="fi-handle" /><Fitted name="pump" />
         <small data-now={air ? '' : undefined}>Borrow</small>
       </Place>
-      <Pile of="you.library" label="Your library" className="fi-pile"><Crate />{board.you.library < 4 && <span className="fi-dry" title={`With no card left to draw you lose ${board.you.empty_draw_costs} Capital`}><Slip>{board.you.library ? '!' : minus(-board.you.empty_draw_costs)}</Slip></span>}</Pile>
+      <Pile of="you.library" label="Your library" className="fi-pile"><Crate />{board.you.library === 0 && <span className="fi-dry" title={`With no card left to draw you lose ${board.you.empty_draw_costs} Capital`}><Slip>{minus(-board.you.empty_draw_costs)}</Slip></span>}</Pile>
       <Pile of="you.discard" label="Your discard" className="fi-pile"><Scraps /></Pile>
     </div>
   );

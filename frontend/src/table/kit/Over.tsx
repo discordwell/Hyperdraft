@@ -191,6 +191,15 @@ function Said({ words, good, at }: { words: string; good?: boolean; at: string[]
   return <>{spots.map((p, i) => <span key={i} ref={within} className="t-float" data-way={good ? 'good' : 'bad'} style={{ left: p.x, top: p.y }}>{words}</span>)}</>;
 }
 
+/** Stands a box of words over what it is about, or in the middle, and inside the window. */
+function place(box: HTMLElement, at: DOMRect | undefined) {
+  const { offsetWidth: w, offsetHeight: h } = box;
+  const x = at ? at.left + at.width / 2 : window.innerWidth / 2;
+  const y = at ? at.top - h - 10 : window.innerHeight * 0.4;
+  box.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, x - w / 2))}px`;
+  box.style.top = `${Math.max(48, y)}px`;
+}
+
 /** A few words where they are needed: why a thing cannot be used, or that a card did not work. */
 export function Notes() {
   const { notes, el, pointer } = usePlay();
@@ -200,18 +209,28 @@ export function Notes() {
     if (!box || !notes) return;
     const p = pointer.current;
     const at = notes.at === POINTER ? new DOMRect(p.x, p.y - 12, 0, 0) : notes.at ? el(notes.at)?.getBoundingClientRect() : undefined;
-    const w = box.offsetWidth;
-    const h = box.offsetHeight;
-    const x = at ? at.left + at.width / 2 : window.innerWidth / 2;
-    const y = at ? at.top - h - 10 : window.innerHeight * 0.4;
-    box.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, x - w / 2))}px`;
-    box.style.top = `${Math.max(48, y)}px`;
+    place(box, at);
   }, [notes, el, pointer]);
   return (
     <div role="status" aria-live="polite">
       {notes && <div ref={own} key={notes.n} className="t-note">{notes.words}</div>}
     </div>
   );
+}
+
+/** A move that takes the last card of a deck says so where that deck lies. */
+export function LastCards() {
+  const { preview, keys, el } = usePlay();
+  const own = useRef<HTMLDivElement>(null);
+  const [zone] = !preview ? [] : keys().filter((key) => {
+    const change = /^zone:.*(library|deck)$/i.test(key) ? preview.change(key.slice(5)) : null;
+    return change?.to === 0 && Number(change.from) > 0;
+  });
+  useLayoutEffect(() => {
+    const box = own.current, at = zone && el(zone)?.getBoundingClientRect();
+    if (box && at) place(box, at);
+  }, [zone, el]);
+  return zone ? <div ref={own} className="t-note" data-forecast="">Takes the last card</div> : null;
 }
 
 /** Says that it is your turn, once, and gets out of the way. */

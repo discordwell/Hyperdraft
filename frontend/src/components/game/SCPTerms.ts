@@ -4,7 +4,7 @@
  * win in words. SCP-9's wiki glossary becomes the one source of these sentences; until then this
  * file is.
  */
-import type { SCPTargets } from '../../hooks/useSCPGame';
+import type { SCPTargets } from './SCPState';
 
 export type SCPTerm =
   | 'Funding' | 'Cells' | 'actions' | 'hand' | 'deck' | 'discard' | 'heat' | 'threshold' | 'Value'
@@ -91,20 +91,6 @@ export const SCP_ICONS = {
   identity: '♛',
   'face-down': '▮',
 } as const;
-
-/** The log's SCP icon keys (src/server/modes/scp.py), laid over the kit's by ActionLog's `icons` prop. */
-export const SCP_LOG_ICONS: Readonly<Record<string, string>> = {
-  advance: SCP_ICONS.heat,
-  contain: '🔒',
-  run: '➤',
-  layer: SCP_ICONS.barrier,
-  free: '🔓',
-  trap: SCP_ICONS.trap,
-  expose: SCP_ICONS.exposed,
-  breach: '☢',
-  gain: SCP_ICONS.money,
-  win: SCP_ICONS.identity,
-};
 
 /** The engine's win reason in words. */
 export function causeOf(winReason: string | null, targets: SCPTargets): string | null {

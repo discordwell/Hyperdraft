@@ -34,7 +34,7 @@ crew("king", "The Volunteer King", "eth/eth-hero-d-0001-volunteer-king",
      _way=lambda s, c, d, p: s.cards[d].door == SHOT, _go=lambda s, c, d: (s.lose_from_table(c), s.passed(d, False)))
 crew("noname", "Agent No-Name", "acw/acw-hero-agent-no-name", "", cost=1, breaks=(ALARM,), power=3)
 crew("lucid", "Agent Lucid Marr", "oar/oar-hero-agent-lucid-marr",
-     "Breaking an alarm, she sees what lies in the cell.", cost=2, breaks=(ALARM,), power=2, _did_break=_peeks_behind)
+     "Breaking an alarm, she sees what is in the cell.", cost=2, breaks=(ALARM,), power=2, _did_break=_peeks_behind)
 crew("defector", "The Defector in Blue", "goi/goi-hero-the-defector-in-blue", "Breaks every kind of door.", cost=3,
      breaks=(WALL, SHOT, ALARM), power=1)
 crew("helix", "Rook Team Helix", "kbo/kbo-hero-rook-team-helix",
@@ -65,7 +65,7 @@ def _sell(s, c, x):
 
 
 gear("halokey", "The Halo Key", "szb/szb-halo-key-anomaly",
-     "When you break the last door of a cell, you see what lies behind it.", cost=2, _broken=_light_under_the_door)
+     "When you break the last door of a cell, you see what is behind it.", cost=2, _broken=_light_under_the_door)
 gear("borrowedlock", "The Borrowed Lock", "szb/szb-borrowed-lock-anomaly", "Throw it away to walk past one closed door.",
      cost=1, _way=lambda s, c, d, p: True, _go=_spend_lock)
 gear("motorcade", "The Quiet Motorcade", "szb/szb-quiet-motorcade-anomaly",
@@ -202,7 +202,7 @@ job("oracle", "The Counterfeit Oracle", "goi/goi-counterfeit-oracle-anomaly",
     "Break into a cell. If it holds a lie, nothing burns and its heat is yours as money.", cost=0,
     _targets=lambda s, c: s.laid(), _play=_called)
 job("photograph", "The Leaked Photograph", "goi/goi-public-leak-cell-anomaly",
-    "Look at a cell: what lies in it and every door before it.", cost=0,
+    "Look at a cell: what is in it and every door before it.", cost=0,
     _targets=_unseen, _play=_survey)
 job("embassy", "The Anomalous Embassy", "goi/goi-anomalous-embassy-anomaly",
     "One of the crew comes straight from your deck to the table. You pay for them.", cost=0,
