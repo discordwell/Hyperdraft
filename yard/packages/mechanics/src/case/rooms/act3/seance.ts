@@ -5,7 +5,7 @@
 import type { ActionId, EncSim, EnemyUid } from "@yard/core";
 import { defeatEnemy, rngKeys, showEnemyIntent, shuffled } from "@yard/core";
 import { didDeed } from "../../deeds.ts";
-import { keep, roomOf } from "../rule.ts";
+import { keep, roomOf, ruledFoes } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
 /** The case's numbers: how many are dead, what all of them but one do every turn, everything anybody does, and what one of the living takes with him. */
@@ -14,7 +14,7 @@ const numbers = (es: EncSim): Numbers => roomOf(es).rule as unknown as Numbers;
 
 /** What the table has shown: who sat down, what each did last, and who has done two things, so is alive. */
 type Seen = { readonly five: readonly EnemyUid[]; readonly was: { readonly [uid: string]: ActionId }; readonly living: readonly EnemyUid[] };
-const seen = (es: EncSim, s: unknown): Seen => (s as Seen | null) ?? { five: es.enc.enemies.map((e) => e.uid), was: {}, living: [] };
+const seen = (es: EncSim, s: unknown): Seen => (s as Seen | null) ?? { five: ruledFoes(es).map((e) => e.uid), was: {}, living: [] };
 
 /**
  * The five in the order they were dealt, the dead first. It is worked out when it is asked for and kept nowhere, so a test
@@ -47,14 +47,14 @@ export const seanceRule: RoomRule = {
         for (const uid of s.five) showEnemyIntent(es, uid, 2);
         return;
       }
-      const now = es.enc.enemies.flatMap((e) => (e.intent === null ? [] : [[e.uid, e.intent.action] as const]));
+      const now = es.enc.enemies.filter((e) => s.five.includes(e.uid)).flatMap((e) => (e.intent === null ? [] : [[e.uid, e.intent.action] as const]));
       const living = now.filter(([uid, a]) => s.was[uid] !== undefined && s.was[uid] !== a && !s.living.includes(uid)).map(([uid]) => uid);
       keep(es, { five: s.five, was: { ...s.was, ...Object.fromEntries(now) }, living: [...s.living, ...living] });
     },
   },
   foes: {
     // Asked as a turn ends, for the turn to come.
-    move: (es, s, foe) => act(es, seen(es, s), foe, es.enc.turn + 1),
+    move: (es, s, foe, picked) => (seen(es, s).five.includes(foe) ? act(es, seen(es, s), foe, es.enc.turn + 1) : picked),
     answered: (es, was, foe) => {
       const s = seen(es, was);
       const dead = dealt(es, s).indexOf(foe) < numbers(es).dead;

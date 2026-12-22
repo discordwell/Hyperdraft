@@ -885,7 +885,7 @@ A strong turn is about 90 damage or 28 Block, and still 2 or 3 symbols. Everybod
 All three carry the same beat: Ashworth is served, and steps back into a mirror.
 
 #### 50. The Wake for Augie Sloane
-Doyle and Sons, Cable Street · plate `case/ashworth_study`, a cloth over the big mirror, a coffin on trestles
+Doyle and Sons, Cable Street · a room of its own, `case/the_wake_for_augie_sloane`
 
 *Five mourners hold your five best cards, and you choose who to ask first.*
 
@@ -901,7 +901,7 @@ The Ledger had your obituary this morning. The League has paid for the flowers a
 - **Built** 2026-12-22. At 40 health, 3 and 5 symbols and everybody standing on T4 it was over in two turns for nothing, whoever played. At these numbers 6 played carefully (5 fights), 6 looking one turn ahead (5), 28 blind (10, two of them lost), in about four turns, four in five by beating everybody.
 
 #### 51. Five Chairs
-The barber shop at the Harrow Club · plate `case/the_civic_improvement_ball`, its mirrors facing each other down the room
+The barber shop at the Harrow Club · a room of its own, `case/five_chairs`
 
 *Five men under hot towels, and one of them is Ashworth.*
 
@@ -1106,7 +1106,7 @@ Lieutenant Strand has a warrant, and he hates it. He wants you in a cell until m
 
 - **Says:** "Attack, or tell him nothing, and he closes a cuff. Two, and you sleep in a cell."
 - **Who:** Strand, 260, never swings. T1 he takes his hat off. After that, on any turn you play an Attack or put nothing on *Tell him*, he closes a cuff. With one on, you pitch one card a turn. The second ends the case: you wake up in the cell, 20 health better and a day later. A Masked Guest comes out of the mirror behind him every turn (46, 12 each), until three stand there. He never turns round.
-- **Asks:** *Tell him*, lips or book 15. Each exhibit you carry fills 1. When it fills, he turns round.
+- **Asks:** *Tell him*, lips or book 15. Each exhibit you carry fills 1, up to 9: with fourteen of them to find, he would else turn round before you spoke. When it fills, he turns round.
 - **Pays:** Strand owes you one, and his is the best favor in the game. No gold.
 - **If you put him down:** it says so on the lead. A Flatfoot joins every ordinary case for the rest of the act.
 - **Asks you:** is a day and 20 health really losing?
