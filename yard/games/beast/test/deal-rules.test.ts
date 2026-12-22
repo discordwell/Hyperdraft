@@ -1,0 +1,175 @@
+// What each deal does in a fight and between two (mechanics/cage/deals.ts, deals/): played through the engine on the
+// pack a run under the deal plays.
+
+import { describe, expect, it } from "vitest";
+import type { CardUid, EnemyUid, Game, GameState } from "../../../packages/core/src/index.ts";
+import { createLog, deckCards, gameForRun, newRun, relicPool, rewardCards, rulesOf, seed, startEncounter } from "../../../packages/core/src/index.ts";
+import { pieceCaseId } from "../content/fights.ts";
+import { game } from "../content/index.ts";
+import type { KindKey } from "../mechanics/cage/cards.ts";
+import { KIND_KEYS, STARTER, kindId } from "../mechanics/cage/cards.ts";
+import { cageCheck } from "../mechanics/cage/data.ts";
+import { cageCardText } from "../mechanics/cage/words.ts";
+import { cageEvents, cageIn, deckOf, edit, endTurn, handKinds, inHand, play, putIn, read, toHand, won } from "./helpers/cage-fixture.ts";
+
+type Deal = "enormous-trousers" | "same-again-porridge" | "back-to-front-earmuffs";
+
+/** A run under a deal, `more` in its deck, and the game it plays. */
+function runOf(deal: Deal, more: readonly KindKey[] = []): { readonly dealt: Game; readonly state: GameState } {
+  const state = newRun(game, { seed: seed(1), difficulty: "hard", tuning: `deal-${deal}` });
+  let next = Math.max(...Object.keys(state.run.deck).map(Number));
+  for (const k of more) state.run.deck[(next += 1) as CardUid] = { ...Object.values(state.run.deck)[0]!, uid: next as CardUid, card: kindId(k), tier: 0 };
+  state.run.nextCardUid = next + 1;
+  return { dealt: gameForRun(game, state.run), state };
+}
+
+/** The run's next fight, in Act 1's room of this key. */
+function fightIn(dealt: Game, from: GameState, room: string): GameState {
+  const state = structuredClone(from);
+  startEncounter({ game: dealt, state, log: createLog(false) }, { caseId: pieceCaseId({ key: room }), soured: false, street: null });
+  return state;
+}
+
+/** Plays the first card of a kind he holds, on the `at`-th thing still on the board where the card is aimed. */
+function playOne(dealt: Game, s: GameState, k: KindKey, at: number | null = null): ReturnType<typeof play> {
+  const e = at === null ? null : (read(s, dealt).enc.enemies[at]!.uid as EnemyUid);
+  return play(s, inHand(s, k, dealt)[0]!, e, dealt);
+}
+
+/** Plays several in order and hands back the state after. */
+const playAll = (dealt: Game, s: GameState, cards: readonly (readonly [KindKey, number?])[]): GameState => cards.reduce((at, [k, on]) => playOne(dealt, at, k, on ?? null).state, s);
+
+const words = (dealt: Game, k: KindKey, tier = 0): string => cageCardText(dealt, dealt.content.cards[kindId(k)]!, tier)!;
+
+describe.each(["enormous-trousers", "same-again-porridge", "back-to-front-earmuffs"] as const)("%s", (deal) => {
+  it("plays a pack its own check passes, with words on every card", () => {
+    const { dealt } = runOf(deal);
+    expect(cageCheck(dealt)).toEqual([]);
+    for (const k of KIND_KEYS) for (const tier of [0, 1]) expect(words(dealt, k, tier).length, k).toBeGreaterThan(0);
+  });
+});
+
+describe("Enormous Trousers", () => {
+  const deal = "enormous-trousers";
+
+  it("the whole deck is the first hand, copies side by side, and five cards may be played", () => {
+    const { dealt, state } = runOf(deal);
+    const s = fightIn(dealt, state, "moths");
+    expect(handKinds(s, dealt).filter((k) => STARTER.includes(k as KindKey))).toEqual(STARTER);
+    expect(inHand(s, "surprise", dealt)).toHaveLength(4);
+    // Three moths at 8 nerve on Hard, one Surprise! each, and two Put Up Bars cover their push of 12: won before anything moves.
+    const five = playAll(dealt, s, [["surprise", 0], ["surprise", 1], ["surprise", 2], ["put_up_bars"], ["put_up_bars"]]);
+    expect(() => playOne(dealt, five, "duck")).toThrow(/not legal/);
+    expect(won(endTurn(five, "press", dealt).state)).toBe(true);
+  });
+
+  it("what is played stays played into the next fight, and comes back when nothing held can be played", () => {
+    const { dealt, state } = runOf(deal);
+    const first = playAll(dealt, fightIn(dealt, state, "moths"), [["surprise", 0], ["surprise", 1], ["surprise", 2], ["put_up_bars"], ["put_up_bars"]]);
+    const between = endTurn(first, "press", dealt).state;
+    const second = fightIn(dealt, between, "guards");
+    expect(handKinds(second, dealt).filter((k) => STARTER.includes(k as KindKey))).toEqual(["surprise", "put_up_bars", "duck", "duck", "hello"]);
+    expect(read(second, dealt).enc.piles.discard).toHaveLength(5);
+    // Four of the five: one is left, so nothing comes back.
+    const four = playAll(dealt, second, [["surprise", 0], ["put_up_bars"], ["duck"], ["duck"]]);
+    const kept = endTurn(four, "press", dealt).state;
+    expect(handKinds(kept, dealt).filter((k) => STARTER.includes(k as KindKey))).toEqual(["hello"]);
+    // The last of them: the next turn starts with the whole deck.
+    const last = endTurn(playOne(dealt, kept, "hello").state, "press", dealt);
+    expect(cageEvents(last.events)).toContain("back:10");
+    expect(handKinds(last.state, dealt).filter((k) => STARTER.includes(k as KindKey))).toEqual(STARTER);
+  });
+
+  it("a deck of nine never gets a card back before the rest is gone", () => {
+    const { dealt, state } = runOf(deal);
+    for (const c of deckCards(state.run)) if (c.card === kindId("hello") || !STARTER.map(kindId).includes(c.card)) delete state.run.deck[c.uid];
+    const s = playAll(dealt, fightIn(dealt, state, "guards"), [["put_up_bars"], ["put_up_bars"], ["put_up_bars"], ["duck"], ["duck"]]);
+    expect(handKinds(endTurn(s, "press", dealt).state, dealt)).toEqual(["surprise", "surprise", "surprise", "surprise"]);
+  });
+
+  it("a card draws nothing and says nothing of drawing", () => {
+    const { dealt, state } = runOf(deal, ["musical_chairs"]);
+    const s = playAll(dealt, fightIn(dealt, state, "moths"), [["duck"]]);
+    const after = playOne(dealt, s, "musical_chairs").state;
+    expect(read(after, dealt).enc.piles.discard).toHaveLength(2);
+    expect(words(dealt, "musical_chairs")).not.toMatch(/draw/i);
+  });
+});
+
+describe("Same Again Porridge", () => {
+  const deal = "same-again-porridge";
+
+  it("the four starters do twice as much and are no louder, and Duck leaves a quarter", () => {
+    const { dealt } = runOf(deal);
+    expect(words(dealt, "surprise")).toBe("Frighten a thing 10. Loud 1.");
+    expect(words(dealt, "put_up_bars", 1)).toBe("Put up 18 bars. Quiet.");
+    expect(words(dealt, "hello", 1)).toBe("Frighten every loose thing 4, and 2 more for each loose thing. Loud 2.");
+    expect(words(dealt, "duck")).toContain("a quarter of what it was");
+    expect(rulesOf(dealt, dealt.rules.mechanics.defining).find((r) => r.id === "cage.panic")!.text).toContain("Duck leaves each thing a quarter of its panic");
+  });
+
+  it("a found card says it is gone for good, is gone once played, and the next starter is made better", () => {
+    const { dealt, state } = runOf(deal, ["jump_scare"]);
+    expect(words(dealt, "jump_scare")).toContain("Gone for good. Loud 3.");
+    const found = deckOf(state, "jump_scare")[0]!;
+    const s = edit(fightIn(dealt, state, "guards"), (es) => {
+      toHand(es, found);
+      for (const k of ["put_up_bars", "duck"] as const) toHand(es, deckOf(state, k)[0]!);
+    }, dealt);
+    const gone = play(s, found, read(s, dealt).enc.enemies[0]!.uid, dealt);
+    expect(cageEvents(gone.events)).toContain("gone:1");
+    const bars = deckOf(state, "put_up_bars")[0]!;
+    const better = play(gone.state, bars, null, dealt).state;
+    // It is played as it was, and is better from then on; the one after it is not.
+    expect(cageIn(better, dealt).bars).toBe(12);
+    expect(better.run.deck[bars]!.tier).toBe(1);
+    const next = play(better, deckOf(state, "duck")[0]!, null, dealt).state;
+    expect(next.run.deck[deckOf(state, "duck")[0]!]!.tier).toBe(0);
+  });
+
+  it("a found card that wins the fight is out of the deck, and the next fight's first starter is made better", () => {
+    const { dealt, state } = runOf(deal, ["hundred_days"]);
+    const found = deckOf(state, "hundred_days")[0]!;
+    const s = edit(fightIn(dealt, state, "padded"), (es, c) => {
+      toHand(es, found);
+      putIn(es, c, es.enc.enemies[0]!.uid);
+    }, dealt);
+    const after = play(s, found, null, dealt).state;
+    expect(won(after)).toBe(true);
+    expect(deckOf(after, "hundred_days")).toEqual([]);
+    const next = fightIn(dealt, after, "moths");
+    const first = read(next, dealt).enc.piles.hand.map((h) => h.uid).find((u) => next.run.deck[u]!.card === kindId("put_up_bars") || next.run.deck[u]!.card === kindId("duck"))!;
+    expect(play(next, first, null, dealt).state.run.deck[first]!.tier).toBe(1);
+  });
+});
+
+describe("Back-to-Front Earmuffs", () => {
+  const { dealt, state } = runOf("back-to-front-earmuffs");
+
+  it("every quiet card is Loud 3 and every loud card is quiet, at both tiers", () => {
+    for (const k of KIND_KEYS) {
+      for (const tier of [0, 1]) {
+        const plain = cageCardText(game, game.content.cards[kindId(k)]!, tier)!;
+        expect(words(dealt, k, tier), k).toMatch(/ Quiet\.$| Loud \d+\.$|^Loud \d+\.$|^Quiet\.$/);
+        expect(words(dealt, k, tier).endsWith("Loud 3."), k).toBe(plain.endsWith("Quiet."));
+      }
+    }
+  });
+
+  it("the first hand of a fight still holds a Block card", () => {
+    for (const room of ["moths", "guards", "drain"]) expect(handKinds(fightIn(dealt, state, room), dealt)).toContain("duck");
+  });
+});
+
+describe("what a deal keeps out", () => {
+  it("is offered nowhere, and is nothing in a plain run", () => {
+    for (const deal of ["enormous-trousers", "back-to-front-earmuffs"] as const) {
+      const { dealt, state } = runOf(deal);
+      const out = new Set(dealt.content.notOffered);
+      expect(out.size).toBeGreaterThan(0);
+      expect(relicPool(dealt, state.run, ["common", "uncommon", "rare", "boss"]).filter((r) => out.has(r))).toEqual([]);
+      expect(rewardCards(dealt).filter((c) => out.has(c.id))).toEqual([]);
+    }
+    expect(game.content.notOffered).toBeUndefined();
+  });
+});

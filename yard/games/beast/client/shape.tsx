@@ -426,6 +426,8 @@ export const VALUE = {
   draw: "draw",
   discard: "discard",
   played: "played",
+  /** The cards he can still play this turn, under a deal that sets how many (fight.tsx `playsLeft`). */
+  playsLeft: "plays-left",
   exhausted: "exhausted",
   /** Cards in the Cardboard Box until his next turn. */
   box: "box",
@@ -775,6 +777,8 @@ export type PastVideo = {
   readonly caged: readonly string[];
   /** The hard rooms it walked past (the bar's count): caught at the gate on a won run. */
   readonly left: number;
+  /** The sponsor's deal it was shot under, by its id (deals/<id>.ts); absent with none. */
+  readonly deal?: string;
 };
 
 /**

@@ -34,7 +34,9 @@ import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import { DealOffer, RUN_DEAL_H, RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
+import { DEALS_DRESS } from "./deals.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -45,9 +47,12 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { endLine } from "../../../packages/shell/src/session/past.ts";
 import { art, pictureReady, warmPictures } from "./art.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
@@ -1541,6 +1546,9 @@ export const ENDING_TIPS = {
 /** The ending's one press to the next run, by how this one ended (ui/Again.tsx says the difficulty after it). */
 export const AGAIN_WORDS = { won: "Next video", lost: "Shoot it again" } as const;
 
+/** Words over the ending's picture: his page's paper on its ground, as its captions are. */
+const SAID_OVER: CSSProperties = { padding: "4px 12px", borderRadius: 8, background: "var(--ground)", color: "var(--paper)", fontSize: "var(--fs-lg)", lineHeight: 1.3 };
+
 /** The ending's main control: his paper with his pink round it, as the page marks a thing chosen; the others stay quiet beside it. */
 const MAIN: CSSProperties = { flex: "none", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--focus)" };
 /** On a phone the ending's controls share a column 290 px wide: small letters, the main one a row of its own on the last page. */
@@ -1683,11 +1691,16 @@ function Ending(props: Dressed) {
   // looker-screen 4, 2026-12-17): it stood in small letters at the card's foot under an empty band of lines, a third of
   // the screen at 2560 wide.
   const wonCard = won && last && page.lines.length === 0;
-  const lines: readonly Said[] = wonCard ? [{ by: null, text: WON_WORDS }] : page.lines;
+  const offer = useEndingOffer(won, o?.run.difficulty ?? "regular") && last;
+  // What the run did to his wins in a row (the owner, 2026-12-22: "I want to try streaking on these runs."): under the end
+  // card's words; on a lost run's pages, and on a phone whose deals cover those words, over the picture's foot.
+  const end = useStore().ended()?.end ?? null;
+  const row = end === null ? null : endLine(end);
+  const lines: readonly Said[] = wonCard ? (offer && phone ? [] : [WON_WORDS, ...(row === null ? [] : [row])].map((text) => ({ by: null, text }))) : page.lines;
   const ends = phone ? PHONE_ENDS : undefined;
   // The next run is one press from any page of a lost ending, and from a won run's end card, always at the row's right end,
   // so it holds still while the player goes on through a lost run's two pages (2026-12-22).
-  const again = o !== null && <AgainButton label={won ? AGAIN_WORDS.won : AGAIN_WORDS.lost} difficulty={o.run.difficulty} send={props.send} style={{ ...MAIN, ...ends, ...(phone ? { flex: last ? "1 0 100%" : "1.4 1 0" } : {}) }} />;
+  const again = o !== null && <AgainButton label={won ? AGAIN_WORDS.won : AGAIN_WORDS.lost} difficulty={o.run.difficulty} send={props.send} noDeal={offer} style={{ ...MAIN, ...ends, ...(phone ? { flex: last ? "1 0 100%" : "1.4 1 0" } : {}) }} />;
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
       <Bar {...props} />
@@ -1705,12 +1718,13 @@ function Ending(props: Dressed) {
                   </span>
                 )}
                 {won && o !== null && <GateCaught o={o} />}
+                {!phone && <RunDeal />}
               </span>
               <span className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
                 <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...ends }} onClick={() => props.send({ kind: "title" })}>
                   TITLE SCREEN
                 </TipButton>
-                <ChooseButton send={props.send} style={ends} />
+                <ChooseButton send={props.send} deals={!offer} style={ends} />
                 {again}
               </span>
             </>
@@ -1733,7 +1747,10 @@ function Ending(props: Dressed) {
           )}
         </div>
       </SceneWindow>
-      {last && o !== null && o.block.length > 0 && <PinnedBlock block={o.block} rect={rect} rows={rows} style={hidden} />}
+      {(!won || (offer && phone)) && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? 12 : endingFoot(rows) + 14), ...SAID_OVER, ...hidden }} />}
+      {last && o !== null && o.block.length > 0 && !(offer && phone) && <PinnedBlock block={o.block} rect={rect} rows={rows} style={hidden} />}
+      {/* After a win on Hard he holds out the next videos' contracts, over the picture's foot; on a phone, over all of it. */}
+      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + 8, height: 164 } : { bottom: props.box.size.h - rect.y - rect.h + endingFoot(rows) + 20, height: 268 }) }} />}
     </div>
   );
 }
@@ -1786,23 +1803,26 @@ function RaisedToggle(props: { readonly on: boolean; readonly send: Props["send"
 
 function Deck(props: Props) {
   const o = props.model.obs;
+  const dealt = o?.run.tuning?.deal !== undefined;
   const groups = deckGroups(o?.run.deck ?? []);
   // On a phone, the cards as tabs a finger's size (phone/views.tsx).
   if (props.box.form === "phone") {
     const anyRaised = groups.some(({ card: c }) => raisedOf(c, c.uid, o) !== null);
     return (
       <>
+        <RunDeal />
         {anyRaised && <RaisedToggle on={props.model.raised === true} send={props.send} />}
         <PhoneCardTabs cards={groups} o={o} w={drawerBodyW(props.box.size)} zone={ZONE.deck} shown={props.model.raised === true} />
       </>
     );
   }
-  const size = deckFit(groups.length, props.box.size.h);
+  const size = deckFit(groups.length, props.box.size.h - (dealt ? RUN_DEAL_H : 0));
   const on = props.model.raised === true;
   // The toggle stands only where some card has a raised face to show: with none it would change nothing.
   const any = groups.some(({ card: c }) => raisedOf(c, c.uid, o) !== null);
   return (
     <>
+      <RunDeal />
       {any && <RaisedToggle on={on} send={props.send} />}
       {/* Every face hangs its rarity tag over its top since starters wear one too (G2 r2 p0): the first row keeps the tag's
           room under the toggle. */}
@@ -2014,6 +2034,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     rest: null,
     services: { fence: byForm(Shop, PhoneShop), study: byForm(Study, PhoneStudy) },
     ending: at(Ending),
+    deals: DEALS_DRESS,
     // G2: past videos and the Site's book, opened from the cover (history.tsx).
     drawers: { [DRAWER.deck]: Deck, [DRAWER.map]: MapDrawer, [DRAWER.videos]: Videos, [DRAWER.book]: Book, [DRAWER.draw]: DrawDrawer, [DRAWER.discard]: DiscardDrawer },
     route,

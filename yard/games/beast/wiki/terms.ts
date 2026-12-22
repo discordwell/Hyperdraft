@@ -9,7 +9,7 @@
 // - A status's page says how a player comes by it in the lines `makerLines` writes from the reading.
 
 import type { CardDef, Game, RelicDef } from "../../../packages/core/src/index.ts";
-import { topTier } from "../../../packages/core/src/index.ts";
+import { dealsOf, topTier } from "../../../packages/core/src/index.ts";
 import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading, Side, Unseen, Way } from "../../../packages/wiki/src/roles.ts";
@@ -71,6 +71,7 @@ export const T = {
   trophy: "trophy",
   hard: "hard",
   bonus: "bonus",
+  sponsor: "sponsor",
 } as const;
 type TermId = (typeof T)[keyof typeof T];
 
@@ -1073,6 +1074,16 @@ export const terms: GameTerms = {
         "A thumbs up beside you in a fight means the room has a bonus. Its words say what to do and what it pays: a little health, a little prize money, one more card to pick, or the name of a fight ahead. Some ask for the room's prize money in return.",
         "Missing a bonus costs nothing.",
       ],
+      rules: [],
+    }),
+    // The deals (deals/): each says its own face here, as on every page.
+    row({
+      id: T.sponsor,
+      name: "Sponsor",
+      kind: "term",
+      forms: ["[Ss]ponsors?"],
+      short: "A deal you can take as you start a run on Hard: a gift with a catch, and both last the whole run.",
+      page: ["Win a run on Hard, and sponsors' deals are laid out each time you start one on Hard. You take one or none.", "A deal is a gift with a catch, and both last the whole run.", ...dealsOf(game).map((d) => `${d.name}: ${d.face}`)],
       rules: [],
     }),
   ],

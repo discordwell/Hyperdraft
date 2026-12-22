@@ -14,6 +14,7 @@ import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { outOfBox, usedUp } from "./box.ts";
+import { holdsWholeDeck } from "./deals.ts";
 import { hidersIn, thingDataOf } from "./data.ts";
 import { cageTuning } from "./tuning.ts";
 import { cageSay } from "./words.ts";
@@ -164,6 +165,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     },
     count: (uid, n) => touch(n > 0 && find(uid) !== undefined),
     draw: (n) => {
+      if (holdsWholeDeck(es.game)) return 0;
       touch(n > 0);
       return Math.max(0, n);
     },
@@ -253,7 +255,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       if (n > 0 && find(uid) !== undefined) changeStacks(es, enemyUnit(uid), COUNTED, n);
     },
     draw: (n) => {
-      const got = n > 0 ? drawBelowPutBack(es, n) : 0;
+      const got = n > 0 && !holdsWholeDeck(es.game) ? drawBelowPutBack(es, n) : 0;
       const s = es.enc.mech?.[CAGE] as unknown as CageState | undefined;
       if (s !== undefined) s.drawn += got;
       return got;
