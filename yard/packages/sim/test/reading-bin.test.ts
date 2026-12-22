@@ -93,6 +93,14 @@ describe.skipIf(!COMMITTED)("reading", () => {
     expect(its.filter((f) => f.startsWith("plain-strongest-quick-"))).not.toEqual([]);
   });
 
+  it("a reading that ended before it had drawn enough to name a card draws on when it is given more time", async () => {
+    mkdirSync(join(dir, "g"));
+    writeFileSync(join(dir, "g/pilot.json"), JSON.stringify({ quick: false, runs: 3, strongestAlone: 0, quickAlone: 0, times: 1 }));
+    writeFileSync(join(dir, "g/design.json"), JSON.stringify({ who: "strongest", cards: [], size: 1 }));
+    expect(await reading("g", 0.25)).toMatchObject({ code: 0 });
+    expect(readdirSync(join(dir, "g")).filter((f) => f.startsWith("drawn-"))).not.toEqual([]);
+  });
+
   it("writes no page where no run was played, and says so", async () => {
     const r = await reading("b", 0);
     expect(r.code).toBe(1);

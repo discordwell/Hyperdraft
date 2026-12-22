@@ -174,7 +174,9 @@ if (whose?.before === undefined) writeWhole(file("of.json"), JSON.stringify({ ga
 
 const given: Chunk[] = jsonLines<Chunk>("given.jsonl");
 let pilot: Pilot | null = readJson<Pilot>("pilot.json");
-let settled: Design | null = readJson<Design>("design.json");
+const settledBefore = readJson<Design>("design.json");
+/** What the set runs try. Where nothing drawn named a card it is asked anew: a reading begun again with more time has more to draw. */
+let settled: Design | null = settledBefore?.cards.length === 0 ? null : settledBefore;
 const builtOn = (c: string): string => git(REPO, ["log", "-1", "--format=%cs", c]).trim();
 if (last !== null && last.commit !== commit) {
   writeWhole(file("last.json"), JSON.stringify(last));
