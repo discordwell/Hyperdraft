@@ -421,7 +421,7 @@ export function arrive(f: Fight, who: readonly Arrival[]): void {
 export const manaOf = (sources: readonly Source[]): Fight["mana"] => Object.fromEntries(COLOURS.map((c) => [c, sources.filter((s) => s.colours.includes(c)).length])) as Fight["mana"];
 
 /** The same shuffle for the same turn. */
-function shuffled<T>(xs: readonly T[], seed: number): T[] {
+export function shuffled<T>(xs: readonly T[], seed: number): T[] {
   const out = [...xs];
   let s = seed * 7919 + 17;
   for (let i = out.length - 1; i > 0; i--) {

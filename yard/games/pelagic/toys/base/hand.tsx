@@ -90,7 +90,8 @@ export function Cards(props: { readonly table: Table; readonly box: DesignBox; r
         let b = bodies.current.get(uid);
         const i = cards.findIndex((c) => c.uid === uid);
         const held = q.held?.card.uid === uid;
-        if (b === undefined) bodies.current.set(uid, (b = { x: deck.x, y: deck.y, s: 0.35, rot: -0.3, a: 0, vx: 0, vy: 0, gone: null, born: clock.current + 0.07 * Math.max(0, i % 6) }));
+        const from = b === undefined ? (q.toy.bornAt?.(q, uid) ?? null) : null;
+        if (b === undefined) bodies.current.set(uid, (b = { ...(from === null ? { x: deck.x, y: deck.y, s: 0.35, rot: -0.3 } : { x: layout.stage.x + from.x * k, y: layout.stage.y + from.y * k, s: from.s, rot: from.rot }), a: 0, vx: 0, vy: 0, gone: null, born: clock.current + 0.07 * Math.max(0, i % 6) }));
         if (clock.current < b.born) {
           el.style.opacity = "0";
           continue;
@@ -147,7 +148,9 @@ export function Cards(props: { readonly table: Table; readonly box: DesignBox; r
   }, []);
 
   const down = (card: Held) => (e: ReactPointer<HTMLDivElement>): void => {
-    if (e.button !== 0 || !e.isPrimary || !t.resting || t.held !== null || live.scene?.hand != null) return;
+    if (e.button !== 0 || !e.isPrimary || t.held !== null || live.scene?.hand != null) return;
+    t.finish();
+    if (!t.resting) return;
     const touch = e.pointerType !== "mouse";
     const app = e.currentTarget.closest<HTMLElement>("[data-region=app]")!;
     const toPage = (p: { readonly clientX: number; readonly clientY: number }): Pt => {

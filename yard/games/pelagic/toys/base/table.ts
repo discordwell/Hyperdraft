@@ -73,13 +73,20 @@ export type Toy<X> = {
   readonly sees?: (t: Table<X>, e: Happened, s: Scene) => void;
   /** Said in a creature's plate after its numbers; and the page's own layer over everything but `front`. */
   readonly tail?: (t: Table<X>, fig: FigureId, v: View) => ReactNode;
+  /** How what a way did plays out, in place of one thing after another (`score`); the next card taken hold of ends it at once. */
+  readonly play?: (t: Table<X>, way: Way<X>, from: Fight<X>, run: Run<X>) => { readonly cues: Cue[]; readonly end: number } | undefined;
+  /** A follower let go over the cards' band: the fight after it; null: it may not. */
+  readonly home?: (f: Fight<X>, id: number) => Fight<X> | null;
+  /** Where a card that comes to the hand comes from; null: the deck. */
+  readonly bornAt?: (t: Table<X>, uid: number) => Pose | null;
   readonly page?: (p: { readonly table: Table<X>; readonly view: View; readonly water: Rect; readonly measure: Measure }) => ReactNode;
 };
 
 export type InHand<X> = { readonly card: Held; /** Where it was taken from: the hand, or out of an arm. */ readonly from: "hand" | "out"; at: Pt; readonly touch: boolean; way: Way<X> | null; run: Run<X> | null; readonly since: number };
 /** What plays out now: what the way was, since when, and what is still to come. */
-export type Playing<X> = { readonly key: string; readonly from: Fight<X>; readonly to: Fight<X>; readonly events: readonly Happened[]; readonly passed: readonly Fish[]; readonly since: number; lives: { maren: number; hunter: number; food: number }; readonly cues: Cue[]; readonly end: number };
-type Cue = { readonly at: number; readonly run: (s: Scene) => void };
+export type Playing<X> = { readonly key: string; readonly from: Fight<X>; readonly to: Fight<X>; readonly events: readonly Happened[]; readonly passed: readonly Fish[]; readonly since: number; lives: { maren: number; hunter: number; food: number }; readonly cues: Cue[]; readonly end: number; /** The toy's own (`Toy.play`). */ readonly own?: true };
+/** Something that happens `at` seconds after it was let go. */
+export type Cue = { readonly at: number; readonly run: (s: Scene) => void };
 
 /** The beats' lengths, in ms (client/beats.tsx). */
 const MS = { eat: 210, lunge: 380, land: 340, die: 90, hunt: 60, wind: 520, struck: 260, home: 160, over: 700 } as const;
@@ -99,6 +106,8 @@ export class Table<X = unknown> {
   measure: Measure | null = null;
   /** The card a tap has raised to be read, on a phone. */
   raised: number | null = null;
+  /** The follower in the hand that is over the cards' band, where the toy takes it (`Toy.home`). */
+  homing: number | null = null;
   private fast = 1;
   private view: { readonly key: readonly unknown[]; readonly v: View } | null = null;
   private readonly pages = new Set<() => void>();
@@ -187,6 +196,14 @@ export class Table<X = unknown> {
     this.step((x ?? own!.fish.find((q, i) => q !== this.fight.fish[i]))?.name ?? "", own ?? withOrder(this.fight, id, o));
     this.tell();
   }
+  /** A follower let go over the cards' band (`Toy.home`). */
+  sendHome(id: number): void {
+    this.homing = null;
+    const f = this.toy.home?.(this.fight, id) ?? null;
+    if (f === null || f === this.fight) return;
+    this.step(this.fight.fish.find((q) => q.id === id)!.name, f);
+    this.tell();
+  }
   may = (id: number, o: OrderChoice): boolean => {
     const own = this.resting ? this.toy.allows?.(this.fight, id, o) : undefined;
     if (own !== undefined) return own;
@@ -263,6 +280,12 @@ export class Table<X = unknown> {
     const from = this.fight;
     this.step(way.word, run.f);
     this.did = { key: way.key, at: this.clock };
+    const own = this.toy.play?.(this, way, from, run);
+    if (own !== undefined) {
+      this.fast = 1;
+      this.playing = { key: way.key, from, to: run.f, events: run.events, passed: run.passed, since: this.clock, lives: { maren: from.maren.hp, hunter: from.hunter.hp, food: from.food }, ...own, own: true };
+      return;
+    }
     if (run.events.some((e) => e.t !== "join") || way.lead !== undefined) this.play(way.key, from, run, way.lead ?? 0);
   }
 
@@ -292,6 +315,14 @@ export class Table<X = unknown> {
   /** A press while something plays hurries it. */
   hurry(): void {
     if (this.playing !== null) this.fast = FAST;
+  }
+  /** What plays out the toy's own way is done at once, for the next card. */
+  finish(): void {
+    const { playing: p } = this;
+    if (p?.own !== true || live.scene === null) return;
+    for (const c of p.cues.splice(0)) c.run(live.scene);
+    this.playing = null;
+    this.tell();
   }
   /** The stage's step: how much of its time has gone, hurried or not. */
   step_(dt: number): number {

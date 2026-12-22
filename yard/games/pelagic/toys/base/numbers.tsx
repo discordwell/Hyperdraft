@@ -106,7 +106,11 @@ export function Numbers(props: { readonly table: Table; readonly view: View; rea
   const latest = useRef(props);
   latest.current = props;
   // The scene takes what the page draws, before the browser paints either.
-  useLayoutEffect(() => live.show(b, u, t.may));
+  useLayoutEffect(() => {
+    live.show(b, u, t.may);
+    // A number never stands a frame where its animal is not.
+    live.ride();
+  });
   useLayoutEffect(() => () => live.leave(), []);
 
   const onWater = (e: { readonly clientX: number; readonly clientY: number }): Pt => {
@@ -127,6 +131,11 @@ export function Numbers(props: { readonly table: Table; readonly view: View; rea
     live.take(f.id, { x: a.x, y: a.y }, { touch, stuck: false });
     const carry = (ev: PointerEvent): void => {
       const p = onWater(ev);
+      const home = p.y > latest.current.measure.H + 4 && (t.toy.home?.(t.fight, f.id) ?? null) !== null ? f.id : null;
+      if (home !== t.homing) {
+        t.homing = home;
+        t.tell();
+      }
       const t0 = Math.min(1, (performance.now() - start.at) / 220);
       live.carry({ x: p.x + off.x * (1 - 0.6 * t0), y: p.y + off.y * (1 - 0.6 * t0) - (touch ? t0 * overFinger(latest.current.measure) : 0) });
     };
@@ -147,11 +156,16 @@ export function Numbers(props: { readonly table: Table; readonly view: View; rea
       swallowReleaseClick();
       if (!moved) return void live.drop(true);
       carry(ev);
+      if (t.homing !== null) {
+        live.drop(true);
+        return t.sendHome(f.id);
+      }
       const d = live.drop();
       if (d !== null) t.order(d.fish, d.order);
     };
     const lost = (): void => {
       stop();
+      t.homing = null;
       live.drop(true);
     };
     window.addEventListener("pointermove", move, true);
