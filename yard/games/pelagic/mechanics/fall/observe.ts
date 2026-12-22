@@ -8,7 +8,7 @@
 import type { CardUid, EncSim, EnemyState, EnemyUid, GameState, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
 import { andList, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
-import type { Ahead, Ask, BlockWhy, CardKind, Colour, FallState, Follower, HitFlag, KeywordName, KinBlock, ManaCost, ManaPool, Order, OrderKind, StingAhead, StrikeRef, Thing, ToldOf } from "../types.ts";
+import type { Ahead, Ask, BlockWhy, CardKind, Colour, FallState, Follower, HitFlag, KeywordName, KinBlock, ManaCost, ManaPool, Order, OrderKind, StingAhead, StrikeRef, Thing, ToldOf, Who } from "../types.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV, parsePayload } from "../types.ts";
 import { actText, howText } from "../how.ts";
 import { ahead } from "./ahead.ts";
@@ -264,6 +264,10 @@ export type FallView = {
   readonly ends: "victory" | "loss" | null;
   /** What her followers' Sting will take as her next turn starts, for the orders shown, and who sinks of it. */
   readonly stings: readonly StingAhead[];
+  /** What the orders shown make of the hunter's rule by the end of its turn, whom of hers it swallows, and who sinks and joins its kin (`EndView`). */
+  readonly ownAfter: OwnView | null;
+  readonly swallows: readonly number[];
+  readonly crosses: readonly number[];
   /** The payload the game proposes for this turn's end, while it is her turn; null after. */
   readonly proposed: string | null;
   /** Kit pieces waiting for a place on a full floor, by name. */
@@ -496,8 +500,15 @@ const showsEat = (es: EncSim, e: EnemyState): boolean => {
   return act !== undefined && act.effect.some((op) => op.op === "mech" && op.ev === "eat");
 };
 
-/** What an end of the turn comes to: who will eat, what is left of the food, what Maren loses by then, and whom of hers a Sting still waits for. */
-export type EndView = { readonly eats: readonly EatView[]; readonly left: number; readonly reaches: number; readonly ends: "victory" | "loss" | null; readonly stings: readonly StingAhead[] };
+/**
+ * What an end of the turn comes to: who will eat, what is left of the food, what Maren loses by then, and whom of hers a Sting
+ * still waits for. `own`: the hunter's rule as it stands then, or null where it has none or is gone. `swallows`: whom of hers it
+ * swallows. `crosses`: who sinks and is one of its kin after that.
+ */
+export type EndView = {
+  readonly eats: readonly EatView[]; readonly left: number; readonly reaches: number; readonly ends: "victory" | "loss" | null; readonly stings: readonly StingAhead[];
+  readonly own: OwnView | null; readonly swallows: readonly number[]; readonly crosses: readonly number[];
+};
 
 /**
  * What comes of it if she ends the turn on this payload: read off the turn run ahead, so what her own side eats, drops
@@ -520,7 +531,12 @@ export function endOf(es: EncSim, a: Ahead<GameState>): EndView | null {
     if (n === 0 && (left === null || then.enc.outcome !== null)) return [];
     return [{ foe: Number(e.uid), name: enemyDef(es.game.content, e.enemy).name, n, body: left !== null && isKin(then, left) ? { power: kinPower(then, after, left), toughness: left.maxHp } : null, growth: after.foes[String(e.uid)]?.growth ?? 0 }];
   });
-  return { eats, left: after.fall, reaches: Math.max(0, es.run.hp - then.run.hp), ends: then.enc.outcome, stings: a.stings };
+  const hers = (who: Who | undefined): readonly number[] => (who !== undefined && "f" in who ? [who.f] : []);
+  return {
+    eats, left: after.fall, reaches: Math.max(0, es.run.hp - then.run.hp), ends: then.enc.outcome, stings: a.stings, own: ownShown(then, after),
+    swallows: a.told.flatMap((t) => (t.ev === FALL_EV.swallowed ? hers(t.who) : [])),
+    crosses: a.told.flatMap((t) => (t.ev === FALL_EV.arrives ? hers(t.foe) : [])),
+  };
 }
 
 export function fallView(es: EncSim, s: FallState): FallView {
@@ -572,6 +588,9 @@ export function fallView(es: EncSim, s: FallState): FallView {
     reaches: end?.reaches ?? null,
     ends: end?.ends ?? null,
     stings: end?.stings ?? [],
+    ownAfter: end?.own ?? null,
+    swallows: end?.swallows ?? [],
+    crosses: end?.crosses ?? [],
     proposed,
     kitWaiting: s.kitWaiting.map((k) => creatureName(game, k)),
     deeds: fightDeeds(es).map((d) => ({ says: deedSaid(game, d), pays: t.deedPays, now: deedDone(s, d) })),
@@ -667,6 +686,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   void words;
   const v = view as unknown as FallView;
   const mine = new Map(v.followers.flatMap((f) => [f, ...f.guests]).map((f) => [f.id, f.name]));
+  const named = (ids: readonly number[]): string => andList(ids.map((id) => `${mine.get(id) ?? "one of yours"} ${id}`));
   const lines: string[] = [...hunterLines(v)];
   for (const x of v.strikes) {
     const guards = x.guards.length === 0 ? "nothing guards it" : `guarded by ${andList(x.guards.map((id) => `${mine.get(id) ?? "follower"} ${id}`))}`;
@@ -677,6 +697,8 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   lines.push(`The fall: ${v.fall} food${v.putDown > 0 ? `, ${v.putDown} of it dropped by you this turn` : ""}.`);
   const ends = [
     ...(v.reaches === null ? [] : [v.ends === "victory" ? "you win." : `${v.reaches === 0 ? "nothing" : `${v.reaches} damage`} will reach you${v.ends === "loss" ? ", and you go down" : v.hunter?.dark === true ? " beside what the dark hides" : ""}.`]),
+    ...(v.swallows.length === 0 ? [] : [`The hunter swallows ${named(v.swallows)}${v.ownAfter?.count == null ? "" : `, and holds ${v.ownAfter.count.n} of ${v.ownAfter.count.of} ${v.ownAfter.count.what}`}.`]),
+    ...(v.crosses.length === 0 ? [] : [`What is left of ${named(v.crosses)} joins the hunt.`]),
     ...v.eats.map((e) => eatSaid(e, v.hunter?.uid ?? null)),
     ...(v.eats.length === 0 ? [] : [`${v.fallAfter === 0 ? "None" : v.fallAfter} of the food will be left.`]),
     ...(v.stings.length === 0 ? [] : [`As your next turn starts, ${andList(v.stings.map((x) => `${mine.get(x.follower) ?? "one of yours"} ${x.follower} takes ${x.n} from its Sting${x.sinks ? " and sinks" : ""}`))}.`]),
