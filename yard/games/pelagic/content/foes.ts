@@ -1,175 +1,270 @@
-// The hunts' foes (T4 unit hunts, 2026-12-19): a hunter for each of the twenty fights of content/keys.ts and the six
-// kinds of kin, as data in the fall's shapes (`FallFoe` on `mech.fall`; docs/yard/pelagic/mechanic/synthesis.md 10,
-// draft-2 9.1 and 9.2). The page gives the shark's numbers (synthesis 9: 24 health, Strike 5 Through, Eat 3, Strike 7
-// Through) and the ring's moves (10: Eat 2, a strike, a wait); every other number is the T3 simulation's case table
-// (round 2's fixer, `foeCase`), as the architect's plan says: a hunter's health its case's at the simulation's 0.8, a
-// kin's its toughness, a kin's strike its power, each foe's moves in the simulation's order, round and round. The
-// hunters' strikes, and what a hunter opens on, are since the ink's (`HUNTER_SPECS`, 2026-12-21).
+// The hunts' foes: a hunter for each fight and the six kinds of kin, as data the fall reads (`mech.fall`, types.ts
+// `FallFoe`) and as core's actions. The rules: docs/yard/pelagic/anew/rules.md 2, 5 and 9.
 //
-// The simulation's words are the fall's: its feed is Eat, its swallow Gape, its lure Beckon, its "at light" At glow,
-// its twice core's `times: 2`. A hunter's `power` is what its strikes come to on the turns it strikes (their mean,
-// rounded), which the fall's value reads as its strike a turn (value.ts).
+// The numbers here are Hard's. On Regular a hunter has 0.85 of the health and each of its strikes is 1 less (`EASIER`); a
+// kin is a creature, and its body is the same on both.
 //
-// One kind of squid stands in five fights (the contract's six kinds of kin; the simulation sized them 2/1 to 3/3):
-// it is 2/2 and shows Strike 2, Wait, Eat 2, round and round. Section 10's ring strikes 3: that wants a squid of its own
-// (see the unit's report).
-//
-// No foe's first move in a fight is an Eat, a Called kin's included (the owner, 2026-12-22: "on your first turn they're
-// already eating ... you're not getting that food"): a follower that joins is new and cannot eat, so food that lies there
-// as a fight opens was the hunt's alone. Section 10's ring ate first over the whale's 20.
-//
-// A kin's moves say when it can block (2026-12-21, the owner: "just do it the Magic way!"): one that strikes or eats is
-// tapped in her next turn, and one that waits is not. So a squid can block one turn in three, a thread, a light, a
-// bristlemouth and an isopod every other turn, and a hagfish, which always eats or strikes, only as its fight opens.
+// A hunter's turn is its place in `turns`: turn 1 it circles, from turn 2 it hunts, and the turn after the last of them it
+// frenzies, `frenzy` round and round, every strike `grows` more each turn. So the turn its frenzy begins is written once,
+// by how many turns stand before it. Nothing skips a turn of a hunter's.
 
 import type { ActionDef, EnemyDef, Json, Op } from "../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
 import { idOf } from "../mechanics/fall/data.ts";
-import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
-import type { Family, FallFoe, FoeEv, HitFlag } from "../mechanics/types.ts";
+import type { Family, FallFoe, HitFlag } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { FIGHTS, KIN, hunterOf } from "./keys.ts";
 
 export type Kin = (typeof KIN)[number];
 export type FightKey = (typeof FIGHTS)[number]["key"];
+export type ActNumber = 1 | 2 | 3;
 
-/** A foe's id in the content tables: its key as a content id (data.ts `idOf`). */
+/** A foe's id in the content tables, from its key. */
 export const foeId = (key: string) => enemyId(idOf(key));
+/** A kind of kin as it stands in an act: each act has its own body for it. */
+export const kinKey = (kin: Kin, act: ActNumber): string => `${kin}-${act}`;
 
-// ---- the hunt's moves ------------------------------------------------------------------------------------------------
+// ---- what a foe does in a turn ----------------------------------------------------------------------------------------
 
-/** An action's id from its parts: lowercase, words joined by `_` (At glow is `at_glow`). */
-const moveId = (...parts: readonly (string | number)[]) => actionId(parts.map((p) => String(p).replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)).join("_"));
+type Strike = { readonly does: "strike"; readonly n: number; readonly flags: readonly HitFlag[] };
+type Move = Strike | { readonly does: "eat" | "grow" | "rake"; readonly n: number };
+type Word = Exclude<HitFlag, "light" | "heavy">;
+export type Turn = readonly [Move, ...Move[]];
 
-type How = NonNullable<ActionDef["how"]>;
+/** A light strike goes Through; a heavy one stops at a guard unless it says so. */
+const light = (n: number, ...words: Word[]): Strike => ({ does: "strike", n, flags: ["light", "through", ...words] });
+const heavy = (n: number, ...words: Word[]): Strike => ({ does: "strike", n, flags: ["heavy", ...words] });
+const eat = (n: number): Move => ({ does: "eat", n });
+const grow = (n: number): Move => ({ does: "grow", n });
+const rake = (n: number): Move => ({ does: "rake", n });
 
-const strikeOf = (n: number, times: 1 | 2, flags: readonly HitFlag[], how: How): ActionDef => ({
-  id: moveId("strike", n, ...(times === 2 ? ["twice"] : []), ...flags),
-  name: "Strike",
-  effect: [flags.length === 0 ? { op: "attack", amount: n, times } : { op: "attack", amount: n, times, flags: [...flags] }],
-  how,
-});
-/** Strike `n`, with its hit words. */
-const strike = (n: number, ...flags: HitFlag[]): ActionDef => strikeOf(n, 1, flags, "bite");
-/** Strike `n` with arms or threads, not teeth. */
-const reach = (n: number, ...flags: HitFlag[]): ActionDef => strikeOf(n, 1, flags, "reach");
-/** Strike `n` Twice. */
-const twice = (n: number, ...flags: HitFlag[]): ActionDef => strikeOf(n, 2, flags, "bite");
+// ---- the kin ------------------------------------------------------------------------------------------------------------
 
-const fallOp = (ev: FoeEv, n: number): Op => ({ op: "mech", id: FALL, ev, n });
-const eat = (n: number): ActionDef => ({ id: moveId("eat", n), name: "Eat", effect: [fallOp("eat", n)] });
-const grow = (n: number): ActionDef => ({ id: moveId("grow", n), name: "Grow", effect: [fallOp("grow", n)] });
-/** Wait: it does nothing, so it stands untapped in her next turn and may block there. */
-const wait: ActionDef = { id: moveId("wait"), name: "Wait", effect: [fallOp("wait", 0)] };
-/** Call: one kin of this kind joins the hunt, while fewer than the floor's six stand (promise 30). */
-const call = (kin: Kin): ActionDef => ({ id: moveId("call"), name: "Call", effect: [{ op: "summon", enemy: foeId(kin), count: 1, upTo: FALL_TUNING.floor }] });
+type KinMove = "strike" | "wait" | { readonly eat: number };
+type KinSpec = {
+  readonly name: string;
+  readonly family: Family;
+  /** Power and toughness in Acts 1, 2 and 3. */
+  readonly bodies: readonly [Body, Body, Body];
+  /** What it does, round and round, from the first turn it may. It strikes for its power. */
+  readonly moves: readonly [KinMove, ...KinMove[]];
+  readonly threads?: number;
+  readonly shell?: number;
+  readonly how?: ActionDef["how"];
+};
+type Body = readonly [power: number, toughness: number];
 
-type Moves = readonly [ActionDef, ...ActionDef[]];
+export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
+  "kin-squid": { name: "Squid", family: "flashes", bodies: [[2, 2], [2, 3], [3, 3]], moves: ["strike", "wait", { eat: 2 }], how: "reach" },
+  // What it hits, or what hits it, is Stung 2.
+  "kin-thread": { name: "Thread", family: "threads", bodies: [[1, 3], [2, 3], [3, 4]], moves: ["wait", "strike"], threads: 2, how: "reach" },
+  "kin-light": { name: "Little Light", family: "lure", bodies: [[1, 2], [2, 3], [3, 3]], moves: ["strike", "wait"] },
+  // It strikes every turn, so it never blocks.
+  "kin-drawn": { name: "Lightfish", family: "lure", bodies: [[1, 1], [2, 2], [3, 2]], moves: ["strike", "strike"] },
+  "kin-hagfish": { name: "Hagfish", family: "slime", bodies: [[2, 2], [2, 3], [3, 4]], moves: ["strike", { eat: 1 }] },
+  // Each hit on it is 1 smaller.
+  "kin-isopod": { name: "Isopod", family: "legs", bodies: [[1, 4], [2, 5], [2, 6]], moves: ["wait", "strike"], shell: 1 },
+};
 
-/** What a hunter's strikes come to on the turns it strikes: their mean, rounded (a Twice counts both hits). */
-export function strikePowerOf(moves: readonly ActionDef[]): number {
-  const strikes = moves.flatMap((m) => m.effect.flatMap((op) => (op.op === "attack" && typeof op.amount === "number" && typeof op.times === "number" ? [op.amount * op.times] : [])));
-  return strikes.length === 0 ? 0 : Math.round(strikes.reduce((a, b) => a + b, 0) / strikes.length);
+// ---- the hunters ----------------------------------------------------------------------------------------------------------
+
+type HunterSpec = {
+  readonly name: string;
+  readonly health: number;
+  /** Its strikes' numbers show only while the floor glows. */
+  readonly dark?: true;
+  readonly turns: readonly [Turn, ...Turn[]];
+  readonly frenzy: readonly [Turn, ...Turn[]];
+  /** How much stronger each strike is with each frenzied turn: 1 where nothing is said. */
+  readonly grows?: number;
+  readonly how?: ActionDef["how"];
+};
+
+/** Each fight's hunter. Above each, what it asks of her deck. */
+export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
+  // ---- Act 1, the Blue
+  // Bodies to stop many small strikes.
+  "a1-first-stragglers": { name: "Pack Squid", health: 22, how: "reach",
+    turns: [[grow(1)], [light(2)], [heavy(5)], [light(3)], [heavy(6)]],
+    frenzy: [[light(3), heavy(7)]] },
+  // One strong striker: many small ones are stung.
+  "a1-first-threads": { name: "Jelly", health: 22, how: "reach",
+    turns: [[grow(1)], [light(3)], [light(3, "sting")], [heavy(7)], [light(4, "sting")]],
+    frenzy: [[light(4), heavy(7)]] },
+  // Guards early: it comes alone and fast.
+  "a1-first-fangs": { name: "Lancetfish", health: 26,
+    turns: [[grow(1)], [light(4)], [heavy(8)], [light(4)], [heavy(9)]],
+    frenzy: [[light(5), heavy(9)]] },
+  // A way past guards that sting.
+  "a1-long": { name: "The Long One", health: 38, how: "reach",
+    turns: [[grow(1)], [light(3, "sting")], [heavy(8)], [light(4, "sting")], [heavy(9)], [light(5, "sting")]],
+    frenzy: [[light(5, "sting"), heavy(10)]] },
+  // Eat the food before it does.
+  "a1-shark": { name: "Blue Shark", health: 46,
+    turns: [[grow(1)], [light(5)], [heavy(10)], [eat(3), light(3)], [heavy(11, "through")], [light(6)]],
+    frenzy: [[light(6), heavy(12)]] },
+  // An answer to a full pack.
+  "a1-biggest": { name: "Carmine's Biggest", health: 38, how: "reach",
+    turns: [[grow(1)], [light(3)], [heavy(9)], [light(4)], [heavy(10)], [light(4), heavy(6)]],
+    frenzy: [[light(5), heavy(10)]] },
+  // Two strikes a turn, so two guards.
+  "boss-1": { name: "Broadbill", health: 70,
+    turns: [[grow(1)], [light(4)], [light(4), light(4)], [heavy(11)], [light(5), light(5)], [heavy(13, "through")]],
+    frenzy: [[light(5), light(5)], [heavy(14)]] },
+  // ---- Act 2, the Sparks
+  // A small body you can spare: it calls the smallest in front of it.
+  "a2-first-lamp": { name: "Dragonfish", health: 60, dark: true,
+    turns: [[grow(1)], [heavy(8, "beckon")], [light(5), heavy(6)], [heavy(12)], [light(6)]],
+    frenzy: [[light(6), heavy(12, "beckon")]] },
+  // Do not count on your dead: they leave nothing.
+  "a2-first-teeth": { name: "Daggertooth", health: 66,
+    turns: [[grow(1)], [light(6)], [heavy(13, "gape")], [light(7)], [heavy(14, "gape")]],
+    frenzy: [[light(7), heavy(13, "gape")]] },
+  // An answer to a pack that eats what you drop.
+  "a2-first-cold": { name: "Cold Squid", health: 58, how: "reach",
+    turns: [[grow(1)], [light(4)], [heavy(9)], [light(5)], [heavy(10)]],
+    frenzy: [[light(5), heavy(11)]] },
+  // Bodies with more than 2 toughness, and speed: it frenzies on turn 5.
+  "a2-fangtooth": { name: "Fangtooth", health: 92,
+    turns: [[grow(1)], [light(6)], [heavy(13)], [rake(2), light(6)]],
+    frenzy: [[light(8), heavy(12)], [rake(2), heavy(15)]] },
+  // Guards you can afford to lose.
+  "a2-red": { name: "Stoplight Loosejaw", health: 90, dark: true,
+    turns: [[grow(1)], [heavy(10, "beckon")], [light(7)], [heavy(14)], [light(7), heavy(8, "beckon")], [heavy(15)]],
+    frenzy: [[light(8), heavy(14)]] },
+  // Many guards: one wall is not enough.
+  "a2-giant": { name: "The Long Arms", health: 98, dark: true, how: "reach",
+    turns: [[grow(1)], [light(4), light(4)], [light(4), light(4), light(4)], [heavy(12)], [light(5), light(5), light(5)], [heavy(14, "through")]],
+    frenzy: [[light(5), light(5), light(5), light(5)]] },
+  // An answer to a new kin every other turn, and to a mouth that leaves nothing.
+  "boss-2": { name: "Auntie Glim", health: 150,
+    turns: [[grow(1)], [light(6)], [heavy(13, "gape")], [light(7), heavy(8, "beckon")], [heavy(15, "gape")], [light(8)]],
+    frenzy: [[light(8), heavy(15, "gape")]] },
+  // ---- Act 3, the Bottom
+  // Use your food at once: it is soon gone.
+  "a3-first-slime": { name: "Hagfish Knot", health: 100,
+    turns: [[grow(1)], [light(7)], [eat(4), heavy(14)], [light(8)], [heavy(17)]],
+    frenzy: [[light(8), heavy(16)]], grows: 2 },
+  // One big hit, not many small ones.
+  "a3-first-shells": { name: "Giant Isopod", health: 108,
+    turns: [[grow(1)], [heavy(12)], [light(8)], [heavy(18)], [light(9), heavy(10)]],
+    frenzy: [[light(9), heavy(17)]], grows: 2 },
+  // An answer to a pack from the first turn.
+  "a3-first-frozen": { name: "Frozen Squid", health: 98, how: "reach",
+    turns: [[grow(1)], [light(6)], [heavy(15)], [light(7), heavy(8)], [heavy(17)]],
+    frenzy: [[light(8), heavy(16)]], grows: 2 },
+  // A finish before it has fed.
+  "a3-unfed": { name: "The One That Hasn't Eaten", health: 150,
+    turns: [[grow(1)], [light(8)], [heavy(17, "gape")], [eat(6), light(8)], [heavy(19, "gape")], [light(10)]],
+    frenzy: [[light(10), heavy(19, "gape")]], grows: 2 },
+  // Many guards, or thick ones.
+  "a3-spider": { name: "Long Legs", health: 140, how: "reach",
+    turns: [[grow(1)], [light(7), light(7)], [heavy(16)], [light(8), light(8)], [heavy(18, "through")], [light(8), light(8), light(8)]],
+    frenzy: [[light(9), light(9), heavy(14)]], grows: 2 },
+  // A finish, twice.
+  "boss-3": { name: "Carmine", health: 150, how: "reach",
+    turns: [[grow(1)], [light(7)], [heavy(16)], [eat(4), light(9)], [heavy(20)], [light(10), heavy(12)]],
+    frenzy: [[light(10), heavy(18)]], grows: 2 },
+  // His second body (`second: { health: 90, each: 10 }` in `mech.fall`) waits for its own step: until then he falls once.
+};
+
+// ---- as core holds them -----------------------------------------------------------------------------------------------
+
+/** What Regular takes off Hard's numbers: a hunter's health in hundredths, and each of its strikes. */
+export const EASIER = { health: 85, strike: 1 } as const;
+
+const opOf = (m: Move, less: number): Op =>
+  m.does === "strike" ? { op: "attack", amount: Math.max(1, m.n - less), times: 1, flags: [...m.flags] } : { op: "mech", id: FALL, ev: m.does, n: m.n };
+
+const COUNT = ["", "", "Two strikes", "Three strikes", "Four strikes"] as const;
+const NAME = { eat: "Eat", grow: "Grow", rake: "Rake" } as const;
+
+function nameOf(turn: readonly Move[]): string {
+  const strikes = turn.filter((m) => m.does === "strike").length;
+  const others = turn.flatMap((m) => (m.does === "strike" ? [] : [NAME[m.does]]));
+  const parts = [...others, ...(strikes === 0 ? [] : [COUNT[strikes] || "Strike"])];
+  return parts.map((p, i) => (i === 0 ? p : p.toLowerCase())).join(" and ");
 }
 
-/** A foe whose moves come round in the order given, after the one it opens on (`opens`, or none); a move met twice is one action named twice in the order. */
-function foe(key: string, name: string, role: EnemyDef["role"], hp: number, data: FallFoe, moves: Moves, acts: EnemyDef["acts"], opens: ActionDef | null = null): EnemyDef {
-  const all: Moves = opens === null ? moves : [moves[0], ...moves.slice(1), opens];
-  const actions: Moves = [all[0], ...all.slice(1).filter((m, i) => !all.slice(0, i + 1).some((o) => o.id === m.id))];
+function actionOf(id: string, turn: readonly Move[], how: ActionDef["how"] = "bite"): ActionDef {
+  const strikes = turn.some((m) => m.does === "strike");
   return {
-    id: foeId(key),
-    name,
-    acts,
-    role,
-    hp,
-    pattern: { actions, opener: opens === null ? [] : [opens.id], then: { kind: "cycle", order: [moves[0].id, ...moves.slice(1).map((m) => m.id)] }, swaps: [] },
+    id: actionId(id),
+    name: nameOf(turn),
+    effect: turn.map((m) => opOf(m, EASIER.strike)),
+    ...(strikes ? { hardEffect: turn.map((m) => opOf(m, 0)), how } : {}),
+  };
+}
+
+/** What a hunter's strikes come to on a turn it hunts and strikes, on Hard: their mean, rounded. The search reads it as its power. */
+export function strikePowerOf(turns: readonly Turn[]): number {
+  const sums = turns.flatMap((t) => {
+    const strikes = t.flatMap((m) => (m.does === "strike" ? [m.n] : []));
+    return strikes.length === 0 ? [] : [strikes.reduce((a, b) => a + b, 0)];
+  });
+  return sums.length === 0 ? 0 : Math.round(sums.reduce((a, b) => a + b, 0) / sums.length);
+}
+
+const ROLE = { normal: "regular", elite: "elite", boss: "boss" } as const satisfies Readonly<Record<(typeof FIGHTS)[number]["tier"], EnemyDef["role"]>>;
+
+function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
+  const h = HUNTER_SPECS[fight.key];
+  if (h === undefined) throw new Error(`no hunter for the fight ${fight.key}`);
+  const opener = h.turns.map((t, i) => actionOf(`turn_${i + 1}`, t, h.how));
+  const frenzy = h.frenzy.map((t, i) => actionOf(`frenzy_${i + 1}`, t, h.how));
+  // A turn that eats and strikes, over an empty fall: the strike alone.
+  const dry = [...h.turns.map((t, i) => [`turn_${i + 1}_dry`, t] as const), ...h.frenzy.map((t, i) => [`frenzy_${i + 1}_dry`, t] as const)].flatMap(([id, t]) => {
+    const rest = t.filter((m) => m.does !== "eat");
+    return rest.length === t.length || rest.length === 0 ? [] : [actionOf(id, rest, h.how)];
+  });
+  const [first, ...others] = [...opener, ...frenzy, ...dry];
+  const [round, ...rounds] = frenzy.map((a) => a.id);
+  const data: FallFoe = {
+    role: "hunter",
+    family: fight.family,
+    power: strikePowerOf(h.turns),
+    ...(h.dark === true ? { dark: true } : {}),
+    stages: { hunts: 2, frenzies: h.turns.length + 1, grow: h.grows ?? 1 },
+  };
+  return {
+    id: foeId(hunterOf(fight.key)),
+    name: h.name,
+    acts: [fight.act],
+    role: ROLE[fight.tier],
+    hp: Math.round((h.health * EASIER.health) / 100),
+    hardBaseHp: h.health,
+    pattern: { actions: [first!, ...others], opener: opener.map((a) => a.id), then: { kind: "cycle", order: [round!, ...rounds] }, swaps: [] },
     triggers: [],
     mech: { [FALL]: data as unknown as Json },
   };
 }
 
-// ---- the kin (14.5: six kinds) -------------------------------------------------------------------------------------------
+const WAIT: ActionDef = { id: actionId("wait"), name: "Wait", effect: [{ op: "mech", id: FALL, ev: "wait", n: 0 }] };
 
-type KinSpec = { readonly name: string; readonly family: Family; readonly power: number; readonly toughness: number; readonly stings?: true; readonly moves: (power: number) => Moves; readonly acts: EnemyDef["acts"] };
+/** A kin's action. Its Wait stands among its actions even where its round has none: it is what it shows on turn 1. */
+function kinAction(m: KinMove, power: number, how: ActionDef["how"] = "bite"): ActionDef {
+  if (m === "wait") return WAIT;
+  if (m === "strike") return { id: actionId("strike"), name: "Strike", effect: [{ op: "attack", amount: power, times: 1 }], how };
+  return { id: actionId("eat"), name: "Eat", effect: [{ op: "mech", id: FALL, ev: "eat", n: m.eat }] };
+}
 
-/** The six kinds of kin. A kin strikes for its power (`foesCheck`); its health is its toughness. */
-export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
-  // Carmine's pack (flashes): the stragglers, his biggest's, the cold and frozen packs, and his ring.
-  "kin-squid": { name: "Squid", family: "flashes", power: 2, toughness: 2, moves: (p) => [reach(p), wait, eat(2)], acts: [1, 2, 3] },
-  // The stingers' threads: whatever a thread touches dies.
-  "kin-thread": { name: "Thread", family: "threads", power: 1, toughness: 3, stings: true, moves: (p) => [wait, reach(p)], acts: [1] },
-  // The small lights beside the lure hunters.
-  "kin-light": { name: "Little Light", family: "lure", power: 2, toughness: 2, moves: (p) => [strike(p), wait], acts: [2] },
-  // The fish Auntie Glim's light draws in: she Calls them, none stands as her fight opens.
-  "kin-drawn": { name: "Bristlemouth", family: "lure", power: 2, toughness: 2, moves: (p) => [strike(p), wait], acts: [2] },
-  // The scavengers: they strike, then eat what fell.
-  "kin-hagfish": { name: "Hagfish", family: "slime", power: 2, toughness: 2, moves: (p) => [strike(p), eat(1)], acts: [3] },
-  // Shell and legs: slow, hard to kill, a blocker first.
-  "kin-isopod": { name: "Isopod", family: "legs", power: 1, toughness: 5, moves: (p) => [wait, strike(p)], acts: [3] },
-};
+function kinFoe(kin: Kin, act: ActNumber): EnemyDef {
+  const k = KIN_SPECS[kin];
+  const [power, toughness] = k.bodies[act - 1]!;
+  const [first, ...more] = k.moves.map((m) => kinAction(m, power, k.how));
+  const others = [...more, WAIT].filter((a, i, all) => a.id !== first!.id && all.findIndex((b) => b.id === a.id) === i);
+  const data: FallFoe = { role: "kin", family: k.family, power, ...(k.threads === undefined ? {} : { threads: k.threads }), ...(k.shell === undefined ? {} : { shell: k.shell }) };
+  return {
+    id: foeId(kinKey(kin, act)),
+    name: k.name,
+    acts: [act],
+    role: "regular",
+    hp: toughness,
+    pattern: { actions: [first!, ...others], opener: [], then: { kind: "cycle", order: [first!.id, ...more.map((a) => a.id)] }, swaps: [] },
+    triggers: [],
+    mech: { [FALL]: data as unknown as Json },
+  };
+}
 
-const kinFoe = (key: Kin): EnemyDef => {
-  const k = KIN_SPECS[key];
-  const data: FallFoe = k.stings === undefined ? { role: "kin", family: k.family, power: k.power } : { role: "kin", family: k.family, power: k.power, stings: k.stings };
-  return foe(key, k.name, "regular", k.toughness, data, k.moves(k.power), k.acts);
-};
-
-// ---- the hunters (10; one a fight) -----------------------------------------------------------------------------------
-
-type HunterSpec = { readonly name: string; readonly hp: number; readonly dark?: true; readonly moves: Moves };
-
-/**
- * Each fight's hunter: its name, its health, whether it is dark (a lure's or the eye's: its strike shows its number only
- * while the floor glows, promise 24), and its moves in order. Names are the animals the story's scenes show.
- *
- * They make room for the ink (2026-12-21). The owner: "taking unavoidable T1 damage feels bad"; "the first ink should be
- * completely invincible". So a hunter whose first move would be a strike or an Eat opens on a Grow instead (`OPENS`), and once a
- * round of its moves it strikes big: the biggest of its strikes goes Through, which one small guard cannot stop, and its
- * intent says so. The strikes are the ink's check's start, 2 more on each and 4 more again on the biggest (2 on each hit
- * of a Twice), measured before the draw brought her a source each turn and before the kin tapped: the balance sets them.
- */
-export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
-  // ---- Act 1, the Blue ----
-  "a1-first-stragglers": { name: "Pack Squid", hp: 10, moves: [call("kin-squid"), reach(4), reach(10, "through")] },
-  "a1-first-threads": { name: "Jelly", hp: 11, moves: [reach(4), eat(2), reach(9, "through")] },
-  // "A long silver fish with a tall sail on its back" (the story's opening).
-  "a1-first-fangs": { name: "Lancetfish", hp: 12, moves: [strike(5, "through"), strike(10, "through"), eat(2)] },
-  "a1-long": { name: "The Long One", hp: 19, moves: [reach(6), call("kin-thread"), reach(11, "through")] },
-  // Section 9's example fight plays it at its first numbers (test/example.test.ts).
-  "a1-shark": { name: "Blue Shark", hp: 24, moves: [strike(7, "through"), eat(3), strike(13, "through")] },
-  "a1-biggest": { name: "Carmine's Biggest", hp: 21, moves: [reach(8), call("kin-squid"), reach(12, "through")] },
-  "boss-1": { name: "Broadbill", hp: 32, moves: [strike(7, "through"), twice(8, "through"), grow(1), strike(8, "through")] },
-  // ---- Act 2, the Sparks ----
-  "a2-first-lamp": { name: "Dragonfish", hp: 18, dark: true, moves: [strike(6, "beckon"), strike(11, "through"), eat(2)] },
-  "a2-first-teeth": { name: "Daggertooth", hp: 19, moves: [strike(11, "gape", "through"), eat(3), strike(6)] },
-  "a2-first-cold": { name: "Cold Squid", hp: 16, moves: [reach(6), call("kin-squid"), reach(10, "through")] },
-  "a2-fangtooth": { name: "Fangtooth", hp: 29, moves: [strike(13, "gape", "through"), strike(8, "through"), eat(3)] },
-  "a2-red": { name: "Stoplight Loosejaw", hp: 27, dark: true, moves: [strike(9, "beckon"), strike(13, "through"), call("kin-light")] },
-  "a2-giant": { name: "The Long Arms", hp: 35, dark: true, moves: [reach(16, "atGlow", "through"), reach(6, "through"), reach(10, "atGlow"), grow(1)] },
-  "boss-2": { name: "Auntie Glim", hp: 56, moves: [strike(10, "beckon"), call("kin-drawn"), strike(15, "gape", "through"), eat(3)] },
-  // ---- Act 3, the Bottom ----
-  "a3-first-slime": { name: "Hagfish Knot", hp: 16, moves: [eat(4), strike(12, "through"), eat(3)] },
-  "a3-first-shells": { name: "Giant Isopod", hp: 24, moves: [strike(8), eat(3), strike(12, "through")] },
-  "a3-first-frozen": { name: "Frozen Squid", hp: 19, moves: [reach(7), call("kin-squid"), reach(12, "through")] },
-  "a3-unfed": { name: "The One That Hasn't Eaten", hp: 40, moves: [strike(11, "gape"), eat(6), strike(16, "through")] },
-  "a3-spider": { name: "Long Legs", hp: 35, moves: [reach(10, "through"), reach(14, "through"), eat(3)] },
-  // On the whale: he Calls his ring first, then strikes, Eats, strikes.
-  "boss-3": { name: "Carmine", hp: 72, moves: [call("kin-squid"), reach(10), eat(4), reach(16, "through")] },
-};
-
-/** What a hunter opens on where its round of moves would begin with a strike or an Eat. */
-const OPENS: ActionDef = grow(1);
-const needsOpener = ([first]: Moves): boolean => first.effect.some((op) => op.op === "attack" || (op.op === "mech" && op.ev === "eat"));
-
-const ROLE = { normal: "regular", elite: "elite", boss: "boss" } as const satisfies Readonly<Record<(typeof FIGHTS)[number]["tier"], EnemyDef["role"]>>;
-
-const hunterFoe = (fight: (typeof FIGHTS)[number]): EnemyDef => {
-  const h = HUNTER_SPECS[fight.key];
-  if (h === undefined) throw new Error(`no hunter for the fight ${fight.key}`);
-  const power = strikePowerOf(h.moves);
-  const data: FallFoe = h.dark === true ? { role: "hunter", family: fight.family, power, dark: true } : { role: "hunter", family: fight.family, power };
-  return foe(hunterOf(fight.key), h.name, ROLE[fight.tier], h.hp, data, h.moves, [fight.act], needsOpener(h.moves) ? OPENS : null);
-};
-
-/** The 26 foes (14.5), in content/keys.ts's order: a hunter for each fight, then the six kin. */
-export const FOE_DEFS: readonly EnemyDef[] = [...FIGHTS.map(hunterFoe), ...KIN.map(kinFoe)];
+/** Every foe: a hunter for each fight, then each kind of kin in each act's body. */
+export const FOE_DEFS: readonly EnemyDef[] = [...FIGHTS.map(hunterFoe), ...KIN.flatMap((k) => ([1, 2, 3] as const).map((a) => kinFoe(k, a)))];
