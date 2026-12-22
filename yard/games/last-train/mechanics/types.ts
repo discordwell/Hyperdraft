@@ -154,6 +154,9 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "devil" | "herd";
  *   with her for the rest of the run.
  * - `calls`: the foe its `call` brings, one at a time. `then`: the foe that comes in its place once it has fallen and no
  *   foe stands (the Devil, aboard), with what that foe starts with. One a fight.
+ * - `keeps`: the foe its `hook` takes carriages for: it holds what it took until it falls, and that foe has Strength for
+ *   each held (`hangmanStep`). A foe with the part `hook` holds what it took for the `hangman`, and says no `keeps`.
+ * - `clings`: while it stands on a carriage, a card from the hand can't fell it, only leave it at 1 health.
  */
 export type FoeData = {
   readonly at: Trouble;
@@ -167,6 +170,8 @@ export type FoeData = {
   readonly herd?: { readonly stampede: number; readonly spared: number };
   readonly calls?: { readonly foe: string; readonly hp: number; readonly hard?: number };
   readonly then?: { readonly foe: string; readonly hp: number; readonly hard?: number; readonly strength?: number };
+  readonly keeps?: string;
+  readonly clings?: true;
 };
 
 /** A case's train data: its trouble mark (L23, ask T2-trouble-mark for the chart), and the boss fight whose close brings the back car home (LN286). */
@@ -186,7 +191,7 @@ export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest
  * An enemy's word to the train: the `ev` of `{ op: "mech", id: "train", ev, n }`, n a whole number. Each has one row
  * (train/foe-words/): what it does, its clause in the intent, the carriages it brackets, and what the forecast says of it.
  * - `drag`: lay n Drag. `board:<car>`: board the named car, or the nearest without a boarder (n unused, 0).
- * - `hook`: the hook takes the rearmost car's card onto the hook (n unused). `pull`: the Devil pulls off the car that hurt
+ * - `hook`: the foe's hook takes the rearmost car's card, and holds it until it falls (n unused). `pull`: the Devil pulls off the car that hurt
  *   him most last run, its card to the discard pile (n unused).
  * - `town`: the Company Town's move: fewer than `townModels` of its models standing, it builds the next out of its own
  *   health, else (or with too little left for it) it shells Daisy and the rearmost car for n each. Its words say both, so
@@ -612,8 +617,8 @@ export type TrainPort = {
   readonly uses: (word: Hears | StandingName) => boolean;
   /** Whether the fight is over (won or lost): every act stops. */
   readonly over: () => boolean;
-  /** A hit on a foe, by a card or a fitting (the log credits it). Returns the health it took. */
-  readonly hit: (foe: number, n: number, by: By, attack: boolean) => number;
+  /** A hit on a foe, by a card or a fitting (the log credits it). `spares`: it can't fell it, only leave it at 1 health. Returns the health it took. */
+  readonly hit: (foe: number, n: number, by: By, attack: boolean, spares?: boolean) => number;
   readonly gainBlock: (n: number) => void;
   readonly loseBlock: (n: number) => void;
   /** Draws up to n cards. */

@@ -26,7 +26,7 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `later`, `laterEnergy`: the cards and the energy the train gave as the turn ended (`n`), there next turn.
  * - `boiler`: Runaway Boiler's clause (`n` the damage, which the chassis's line after it says).
  * - `loose`, `uncouple`, `hook`, `pull`, `board`: a carriage taken off or boarded (`about` its card and carriage).
- * - `drag`: Drag laid (`n`); `drop`: the Hook Car falls (`n` the cards it dropped); `build`: the Company Town's next
+ * - `drag`: Drag laid (`n`); `drop`: a hook falls (`n` the cards it dropped); `build`: the Company Town's next
  *   model (`n` the models built); `sendOff`: a boss falls and what it brought goes with it (`n` how many).
  * - `heat`: a card or a carriage made Heat (`n` the Heat added), about the card.
  * - `swap`: two carriages change places (`about` the one nearer the locomotive, `n` the other's number).
@@ -65,8 +65,8 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   boiler: () => "The Runaway Boiler burns you.",
   loose: (ev, _w, card) => (named(ev, card) ? `Carriage ${flatcarOf(ev)} is destroyed, and ${card} goes to your discard pile.` : `${carOf(ev)} is destroyed.`),
   uncouple: (ev, _w, card) => (named(ev, card) ? `${card} is uncoupled from carriage ${flatcarOf(ev)}.` : `${carOf(ev)} is uncoupled.`),
-  hook: (ev, _w, card) => (named(ev, card) ? `The Hangman's hook takes ${card} from carriage ${flatcarOf(ev)}.` : `The Hangman's hook takes ${flatcarOf(ev) === null ? "your back carriage" : `carriage ${flatcarOf(ev)}`}.`),
-  drop: (ev) => `The Hook Car falls, and ${ev.n === 1 ? "its card drops" : `its ${ev.n} cards drop`} into your discard pile.`,
+  hook: (ev, _w, card) => (named(ev, card) ? `The hook takes ${card} from carriage ${flatcarOf(ev)}.` : `The hook takes ${flatcarOf(ev) === null ? "your back carriage" : `carriage ${flatcarOf(ev)}`}.`),
+  drop: (ev) => `The hook falls, and ${ev.n === 1 ? "its card drops" : `its ${ev.n} cards drop`} into your discard pile.`,
   pull: (ev, _w, card) => (named(ev, card) ? `The Devil pulls ${card} off carriage ${flatcarOf(ev)}.` : `The Devil pulls ${flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} off the train.`),
   board: (ev) => `A foe climbs onto ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}.`,
   drag: (ev) => `${ev.n} more Drag on your train.`,

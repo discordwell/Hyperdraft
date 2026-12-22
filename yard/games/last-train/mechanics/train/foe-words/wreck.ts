@@ -7,6 +7,7 @@ import { foeOwn } from "../foes.ts";
 import { happens } from "../hear.ts";
 import { reaches } from "../holds.ts";
 import { leave, newChain } from "../run.ts";
+import { TRAIN_TUNING } from "../tuning.ts";
 import { boardsAt, foesCar, metCars } from "./cars.ts";
 import { FIRST_WORDS } from "./first.ts";
 import type { FoeTrait, FoeTraitRow, FoeWord, FoeWordRow, Said } from "./rows.ts";
@@ -92,7 +93,7 @@ export const WRECK_WORDS: Readonly<Record<Extract<FoeWord, "tip" | "cut" | "kick
   },
 };
 
-export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "calls" | "then">, FoeTraitRow>> = {
+export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "calls" | "then" | "keeps">, FoeTraitRow>> = {
   mad: { says: ({ mad }) => `When another of its kind falls it goes mad, and gains ${mad} Strength.` },
   herd: {
     says: ({ herd }) =>
@@ -100,4 +101,5 @@ export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "c
   },
   calls: { says: ({ calls }, nameOf) => `It can call in ${nameOf(calls!.foe)} with ${calls!.hp} health, one at a time.` },
   then: { says: ({ then }, nameOf) => `When it falls the fight goes on: ${nameOf(then!.foe)} comes in its place with ${then!.hp} health${then!.strength === undefined ? "" : ` and ${then!.strength} Strength`}.` },
+  keeps: { says: ({ keeps }, nameOf) => `It holds each carriage it takes until it falls, and ${nameOf(keeps!)} has ${TRAIN_TUNING.hangmanStep} more Strength for each one held.` },
 };

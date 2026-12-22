@@ -93,6 +93,8 @@ const FOE: Readonly<Record<Exclude<keyof FoeData, "at">, readonly [(x: unknown) 
   herd: [(x) => isObj(x) && some(x["stampede"]) && some(x["spared"]), "a stampede and the cows that are spared"],
   calls: [OTHER, "a foe and a health of 1 or more"],
   then: [OTHER, "a foe and a health of 1 or more"],
+  keeps: [(x) => typeof x === "string", "a foe"],
+  clings: [(x) => x === true, "true"],
 };
 
 /** Why a foe's train data does not parse, or null. */
@@ -235,8 +237,8 @@ function enemyFaults(game: Game, def: EnemyDef): MechFault[] {
   const problem = foeDataProblem(def.mech?.[TRAIN]);
   if (problem !== null) out.push(fault("foe-data", `${path}.mech.${TRAIN}`, `${def.name}: ${problem}`));
   else {
-    const { town, calls, then } = foeData(def)!;
-    const others = [["town-model", "town.model", town?.model, "builds"], ["foe-other", "calls.foe", calls?.foe, "calls"], ["foe-other", "then.foe", then?.foe, "becomes"]] as const;
+    const { town, calls, then, keeps } = foeData(def)!;
+    const others = [["town-model", "town.model", town?.model, "builds"], ["foe-other", "calls.foe", calls?.foe, "calls"], ["foe-other", "then.foe", then?.foe, "becomes"], ["foe-other", "keeps", keeps, "keeps carriages for"]] as const;
     for (const [code, where, foe, does] of others) if (foe !== undefined && game.content.enemies[foe as EnemyId] === undefined) out.push(fault(code, `${path}.mech.${TRAIN}.${where}`, `${def.name} ${does} ${foe}, which is no enemy of the game`));
   }
   for (const action of def.pattern.actions) {

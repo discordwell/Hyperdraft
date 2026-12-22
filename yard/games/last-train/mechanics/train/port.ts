@@ -257,7 +257,10 @@ export function portOf(es: EncSim): TrainPort {
       return said.words.has(word);
     },
     over: () => es.enc.outcome !== null,
-    hit: (foe, n, by, attack) => dealHit(es, sourceOf(by, attack), player, enemy(foe), n, attack),
+    hit: (foe, n, by, attack, spares) => {
+      const e = spares === true ? es.enc.enemies.find((x) => x.uid === foe) : undefined;
+      return dealHit(es, sourceOf(by, attack), player, enemy(foe), n, attack, [], e === undefined ? undefined : e.hp - 1 + e.block);
+    },
     gainBlock: (n) => addBlock(es, player, n),
     loseBlock: (n) => void loseBlock(es, player, n),
     draw: (n): Drew => {
