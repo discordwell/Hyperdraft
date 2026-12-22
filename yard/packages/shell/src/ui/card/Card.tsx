@@ -77,7 +77,7 @@ export type CardProps = {
    */
   readonly pick?: boolean | undefined;
   /**
-   * The size its words are kept at or over, in px of the page's design, while the picture window has height to give them
+   * The size its words are kept at or over, in px of the page's design, where the picture window's height can buy it
    * (`fitText`): for a card read at arm's length, in a hand drawn large. Absent: the words step down to the smallest size
    * first, and the window gives its height after.
    */
@@ -330,14 +330,14 @@ export function wordsPast(text: HTMLElement, sides: "all" | "across" = "all"): n
  * with the window cut to each step in turn (`fits` false when none fits). Measured on the drawn elements by trying each size on them and put back, so
  * a face takes one more render however many sizes it tries. The answer is the same from whichever step the face is drawn at now.
  *
- * `least` (CardProps.textLeast) keeps the words at that size or over while the window has height to give: the window is
- * cut before the words go under it, and past the last of the window they step down as they always did.
+ * `least` (CardProps.textLeast) keeps the words at that size or over: the window is cut before the words go under it.
+ * Words that do not fit at that size with the whole window gone are fitted as if it had not been asked. Regression
+ * (delve's Landslide+, 2026-12-22): a line too wide at 14 px on any window lost its picture and was drawn at 13 all the same.
  */
 export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number, sizes: readonly number[] = TEXT_SIZES, least = 0): Pick<Fit, "text" | "art"> & { readonly fits: boolean } {
   const was = { size: text.style.fontSize, line: text.style.lineHeight, h: pic.style.height, gap: pic.style.marginBottom };
   const last = sizes.length - 1;
-  const kept = Math.max(0, sizes.filter((n) => n >= least).length - 1);
-  const lastArt = ART_STEPS.length - 1;
+  const kept = least === 0 ? last : Math.max(0, sizes.filter((n) => n >= least).length - 1);
   try {
     for (let art = 0; art < ART_STEPS.length; art++) {
       // Each step is measured as the face draws it: the window's height and the gap under it (`windowGap`). Regression
@@ -348,12 +348,13 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
       pic.style.height = `${height}px`;
       pic.style.marginBottom = `${windowGap(height)}px`;
       text.style.lineHeight = String(art > 0 ? LINE.cut : LINE.whole);
-      for (let i = art === 0 ? 0 : kept; i <= (art === lastArt ? last : kept); i++) {
+      for (let i = art === 0 ? 0 : kept; i <= kept; i++) {
         text.style.fontSize = `${sizes[i]}px`;
         if (wordsFit(text)) return { text: i, art, fits: true };
       }
     }
-    return { text: last, art: lastArt, fits: false };
+    if (kept < last) return fitText(text, pic, windowAt, sizes);
+    return { text: last, art: ART_STEPS.length - 1, fits: false };
   } finally {
     text.style.fontSize = was.size;
     text.style.lineHeight = was.line;

@@ -13,7 +13,7 @@ import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { FALLEN_ROLES, LIKED_MOST, fallenIn } from "../../art/fallen.ts";
 import { figureReach } from "../art.tsx";
 import type { Floor } from "../fallen.tsx";
-import { FallenSpots, ROWS_UP, SEEN_LEAST, fallenCarried, fallenFigures, fallenPlaces, fallenShares, viewerLine } from "../fallen.tsx";
+import { FallenSpots, ROWS_UP, SEEN_LEAST, fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares, viewerLine } from "../fallen.tsx";
 import type { Fallen } from "../shape.tsx";
 import { ART, fallenFigure } from "../shape.tsx";
 
@@ -106,7 +106,31 @@ const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y 
 const covered = (b: Rect, standing: readonly Rect[]) => standing.reduce((a, r) => a + Math.max(0, Math.min(b.x + b.w, r.x + r.w) - Math.max(b.x, r.x)) * Math.max(0, Math.min(b.y + b.h, r.y + r.h) - Math.max(b.y, r.y)), 0) / (b.w * b.h);
 const upOf = (b: Rect) => (GROUND - b.y - b.h) / TALL;
 
-describe("the bodies on the floor (fallen.tsx)", () => {
+describe("the desk's column of the fallen (fallen.tsx)", () => {
+  it("lays each at the row's far end on the front of the floor, one behind another, each showing at least half of itself", () => {
+    const placed = fallenLaid([person(1, 0.1), person(2, 0.5), person(3, 0.9)], FLOOR, { right: 1400, w: 180 });
+    expect(placed.map((p) => p.figure)).toEqual([1, 2, 3].map(fallenFigure));
+    const boxes = placed.map((p) => p.box);
+    for (const b of boxes) expect([b.x >= 1400 - 180, b.x + b.w <= 1400]).toEqual([true, true]);
+    // The last at his feet's line, drawn over the ones behind it.
+    expect(upOf(boxes[2]!)).toBeCloseTo(0.02, 2);
+    boxes.forEach((b, i) => expect(covered(b, boxes.slice(i + 1).slice(0, 1))).toBeLessThanOrEqual(1 - SEEN_LEAST));
+  });
+
+  it("takes only what the things can spare, and lays nobody in a room too small to make him out", () => {
+    const lines = 3 * 172;
+    // A row with all its things want and room over: a body at its longest. One a little short: a smaller body.
+    expect(fallenColumn(TALL, 1200, lines, 800)).toBeCloseTo(0.55 * TALL + 12, 5);
+    const tight = fallenColumn(TALL, 800, lines, 800);
+    expect(tight).toBeLessThanOrEqual(0.15 * 800);
+    expect(fallenLaid([person(1, 0.5)], FLOOR, { right: 1400, w: tight })).toHaveLength(1);
+    // Too short: no column, and the things keep their whole room.
+    expect(fallenColumn(TALL, 600, lines, 800)).toBe(0);
+    expect(fallenLaid([person(1, 0.5)], FLOOR, { right: 1400, w: 0 })).toEqual([]);
+  });
+});
+
+describe("the bodies on a phone's floor (fallen.tsx)", () => {
   it("lays each inside the stage, behind the fighters' line, on no other body, out of the open cage and clear of what stands where the floor has room", () => {
     const fallen = [person(1, 0.06), person(2, 0.5), person(3, 0.94)];
     const placed = fallenPlaces(fallen, FLOOR);
