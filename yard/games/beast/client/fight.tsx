@@ -47,6 +47,8 @@ import { foePage } from "./wiki.tsx";
 import { game } from "../content/index.ts";
 import { eatsPorridge, holdsWholeDeck } from "../mechanics/cage/deals.ts";
 import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
+import { filedAs } from "../mechanics/cage/foes/clerk.ts";
+import { signText } from "../mechanics/cage/foes/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensSmudgeSvg, look, onLens } from "./art.tsx";
@@ -60,7 +62,7 @@ import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, thingFigure } from "./shape.tsx";
 import type { Signed } from "./signs.tsx";
-import { landsOn, Signs, sureOf } from "./signs.tsx";
+import { CutStamp, FiledTab, cutOf, landsOn, Signs, sureOf } from "./signs.tsx";
 import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
@@ -1074,8 +1076,8 @@ function DareNoWin(props: { readonly bet: number; readonly left: number }) {
  * A card aimed at one of several things: a click picks it and a click on a thing plays it there, or it is dragged onto
  * the thing; its tooltip says so. Regression (screen.tip-every-control, round 1, 2026-12-12): it anchored no tooltip.
  */
-function AimCard(props: { readonly name: string; readonly disabled: boolean; readonly selected: boolean; readonly onClick: () => void; readonly raise: Raised | null; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
-  const tip = useSaid({ title: `Play ${props.name}`, line: raiseLine(props.selected ? "Now click the thing to play it on." : "Drag it onto a loose thing, or click it and then the thing.", props.raise) }, { anchor: () => handTipAnchor() });
+function AimCard(props: { readonly name: string; readonly now: string | null; readonly disabled: boolean; readonly selected: boolean; readonly onClick: () => void; readonly raise: Raised | null; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+  const tip = useSaid({ title: `Play ${props.name}`, line: raiseLine(`${props.now === null ? "" : `${props.now} `}${props.selected ? "Now click the thing to play it on." : "Drag it onto a loose thing, or click it and then the thing."}`, props.raise) }, { anchor: () => handTipAnchor() });
   return (
     <UiButton control="aim" label={props.name} tip={tip} disabled={props.disabled} selected={props.selected} onClick={props.onClick} style={props.style} attrs={props.attrs}>
       {props.children}
@@ -1435,6 +1437,22 @@ export function keepPlaces(prev: Places | null, turn: string, hand: readonly num
   }
   return { turn, at: spots };
 }
+
+/**
+ * The places of a hand that lies A to Z, as a loose Clerk files it (mechanics/cage/foes/clerk.ts `filedAs`; 2026-12-22):
+ * the cards still to be dealt have theirs from the first. A card played leaves its place empty, as `keepPlaces` leaves
+ * it, and a card drawn has the whole hand laid afresh round it.
+ */
+export function filedPlaces(prev: Places | null, turn: string, cards: readonly { readonly uid: number; readonly name: string }[]): Places {
+  if (prev !== null && prev.turn === turn && cards.every((c) => prev.at.has(c.uid))) return prev;
+  const once = cards.filter((c, i) => cards.findIndex((x) => x.uid === c.uid) === i);
+  const by = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+  return { turn, at: new Map([...once].sort((a, b) => by(filedAs(a.name), filedAs(b.name))).map((c, i) => [c.uid, i])) };
+}
+
+/** Whether the hand lies A to Z: a Clerk is loose. It lies so until the turn ends once it has, though he runs in. */
+export const filesHand = (cage: CageView | null, prev: Places | null, turn: string): boolean => cage?.things.some((x) => !x.inCage && x.foe?.ask === "clerk") === true || prev?.turn === filedKey(turn);
+export const filedKey = (turn: string): string => `${turn}:filed`;
 
 /**
  * The card pointed at, while it is still in the hand as drawn: a card that leaves the hand fires no pointer-leave, so its
@@ -1858,7 +1876,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const hero = l.stands.get(HERO)!;
   // The hand's places this turn (`keepPlaces`): a played card's slot stays empty, so nothing slides under the pointer.
   const turnKey = placesKey(m.shell.session, enc.case.id as string, v?.turn ?? 0);
-  const kept = keepPlaces(places.current, turnKey, held.hand.map((x) => x.uid));
+  const filed = filesHand(cage, places.current, turnKey);
+  const toCome = encounterOf(m.obs);
+  const kept = filed ? filedPlaces(places.current, filedKey(turnKey), [...held.hand, ...(toCome !== null && toCome.turn === (v?.turn ?? enc.turn) ? toCome.hand : [])]) : keepPlaces(places.current, turnKey, held.hand.map((x) => x.uid));
   places.current = kept;
   // The row is as long as the turn's hand was, so a card played at its end does not re-centre the rest; and while the
   // turn's hand is dealt, as long as the hand it is dealt to, so the row is laid once and nothing slides as each card
@@ -2030,6 +2050,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <RoomSpot width={band.width} words={roomWords(total, cage?.caged ?? caged.length, inCage, coming.length)} />
         {/* Its own stacking context: the fan's order and the peek over it stay under the page's panels, drawers and tips. */}
         <div data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x - l.window.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>
+          {filed && slots[0] !== undefined && <FiledTab x={slots[0].x} />}
           {slots.map((r, i) => {
             const h = inSlot[i];
             const spot = { position: "absolute", left: r.x, top: r.y - (i === liftAt ? PICK_LIFT : 0), width: r.w, height: r.h, zIndex: i + 1 } as const;
@@ -2040,6 +2061,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const playable = choice === null ? h.playable : chosen !== null;
             const says = choice === null ? playSays(h, plays, enc) : choiceSays(h.uid, chosen);
+            // What a loose Clerk would cut him for it (signs.tsx `CutStamp`), with the thing it is held over where there is one.
+            const cut = cutOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null), h.uid);
+            const does = cut === null ? null : signText(cut, (u) => things.find((x) => (x.uid as unknown as number) === u)?.name ?? "It", () => h.name);
             const narrowCard = r.w < SLOT.w && !r.spine;
             const whole = faceOf(h, h.uid, o);
             const down = plays.length > 0 ? startCardDrag(h.uid) : undefined;
@@ -2085,11 +2109,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
               // The keyboard's one step (LN503, 2026-12-19): Enter plays a card with one play at once, a card that takes
               // a thing with one thing to go to among them. A card with a choice of things is picked up by Enter
               // (`AimCard`).
-              <OneWayCard name={h.name} actionKey={plays[0]!.key} picked={aim === h.uid} on={plays[0]!.target === null ? null : (enc.enemies.find((e) => (e.uid as unknown as number) === plays[0]!.target)?.name ?? null)} now={plays[0]!.target === null ? playNow(cage, pickOf(o, h), nowTurn?.previews[plays[0]!.key] ?? null) : null} raise={raise} style={style} attrs={fan}>
+              <OneWayCard name={h.name} actionKey={plays[0]!.key} picked={aim === h.uid} on={plays[0]!.target === null ? null : (enc.enemies.find((e) => (e.uid as unknown as number) === plays[0]!.target)?.name ?? null)} now={[does, plays[0]!.target === null ? playNow(cage, pickOf(o, h), nowTurn?.previews[plays[0]!.key] ?? null) : null].filter((x) => x !== null).join(" ") || null} raise={raise} style={style} attrs={fan}>
                 {face}
               </OneWayCard>
             ) : (
-              <AimCard name={h.name} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => pickCard(h.uid)} raise={raise} style={style} attrs={fan}>
+              <AimCard name={h.name} now={does} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => pickCard(h.uid)} raise={raise} style={style} attrs={fan}>
                 {face}
               </AimCard>
             );
@@ -2125,6 +2149,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   {control}
                 </RaisedFace>
                 {cage?.better?.includes(h.uid) === true && <BetterMark name={h.name} />}
+                {cut !== null && <CutStamp n={cut.n ?? 0} w={r.spine ? r.inSight : r.w} h={r.h} spine={r.spine} />}
                 {r.spine && <SpineMarks face={whole} numbers={handNumbers(o, h)} inSight={r.inSight} w={r.w} h={r.h} />}
               </div>
             );

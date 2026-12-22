@@ -231,3 +231,37 @@ export function Signs(props: SignsProps) {
     </>
   );
 }
+
+/** What the Clerks loose now would cut him for a card, all of them together, of its plays as they would go; null for a card in order. One that runs the Clerk in is cut on its other plays alone. */
+export function cutOf(plays: readonly (PlayPreview | null)[], card: number): FoeSign | null {
+  const cuts = plays.map((p) => (p?.does ?? []).filter((s) => s.kind === "cuts" && "card" in s.on && s.on.card === card));
+  const all = cuts.map((of) => of.reduce((n, s) => n + (s.n ?? 0), 0));
+  const most = all.indexOf(Math.max(0, ...all));
+  return all[most] === undefined || all[most] === 0 ? null : { ...cuts[most]![0]!, n: all[most]! };
+}
+
+/** The Clerk's red stamp on a card out of order, with what he cuts him for. The card's own hover says it in words. */
+export function CutStamp(props: { readonly n: number; readonly w: number; readonly h: number; readonly spine: boolean }) {
+  const small = props.spine || props.w < 110;
+  const w = small ? Math.min(44, props.w - 4) : 92;
+  const h = small ? 28 : 50;
+  const px = small ? 17 : 32;
+  return (
+    <span data-cut={String(props.n)} data-preview="" aria-hidden="true" className="display" style={{ position: "absolute", left: small ? 2 : (props.w - w) / 2, top: props.h * 0.3 - h / 2, width: w, height: h, boxSizing: "border-box", padding: 3, borderRadius: 6, border: `3px solid ${PALETTE.greaseRed}`, background: "color-mix(in srgb, var(--chip) 88%, transparent)", color: PALETTE.greaseRed, transform: "rotate(-11deg)", pointerEvents: "none" }}>
+      <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: small ? 1 : 4, width: "100%", height: "100%", boxSizing: "border-box", border: `1.5px solid ${PALETTE.greaseRed}`, borderRadius: 3, fontSize: px, lineHeight: 1 }}>
+        <Glyph name="hit" size={px} />
+        {props.n}
+      </span>
+    </span>
+  );
+}
+
+/** By a hand the Clerk has filed: it lies A to Z. */
+export function FiledTab(props: { readonly x: number }) {
+  const tip = useTip({ title: "Your hand is in order", line: "It lies from A to Z while a Clerk is loose, as he files it: letters alone, without A, An or The in front." });
+  return (
+    <span {...tip} data-hand-filed="" role="img" aria-label="Your hand lies from A to Z" className="display" style={{ position: "absolute", left: props.x - 20, top: -13, zIndex: 60, display: "inline-flex", alignItems: "center", height: 24, padding: "0 7px", borderRadius: 4, border: `2px solid ${PALETTE.greaseRed}`, background: "var(--chip)", color: PALETTE.greaseRed, fontSize: 15, lineHeight: 1, whiteSpace: "nowrap", transform: "rotate(-4deg)" }}>
+      A TO Z
+    </span>
+  );
+}

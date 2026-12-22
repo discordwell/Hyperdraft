@@ -16,6 +16,7 @@ import { foeFight, lineOf, playIn, press } from "../../test/helpers/foe-fight.ts
 import client from "../index.tsx";
 import { turnOf } from "../turn.tsx";
 import { landsOn } from "../signs.tsx";
+import { filedPlaces, filesHand } from "../fight.tsx";
 import type { Shape } from "../shape.tsx";
 
 /** The fight's page, with a card of the hand held (its place in it as it was given) or none. */
@@ -102,5 +103,46 @@ describe("the Gatehouse Guard's step", () => {
     const g = playIn(f, 0, 1);
     // Surprise! is 5 and a noise of 1: all of it on him, the noise alone on the rest.
     expect([0, 1, 2].map((i) => lineOf(g, i).fright)).toEqual([6, 1, 1]);
+  });
+});
+
+describe("a loose Clerk's order", () => {
+  const f = foeFight(["clerk", "kennel_dog"], ["surprise", "hello", "duck", "put_up_bars"], { bars: 8 });
+  /** The hand as the page lays it, left to right, each card's place in it as it was given. */
+  const laid = (g: FoeFight, markup: string): readonly number[] => {
+    const zone = markup.slice(markup.indexOf('data-zone="hand"'));
+    return [...zone.matchAll(/data-card-uid="(\d+)"/g)].map((x) => g.hand.findIndex((u) => (u as unknown as number) === Number(x[1]))).filter((x) => x >= 0);
+  };
+  /** The cards with his stamp, by their place in the hand as it was given, each with its number. */
+  const cuts = (g: FoeFight, markup: string) => laid(g, markup).length === 0 ? [] : [...markup.matchAll(/data-card-uid="(\d+)"|data-cut="(\d+)"/g)].reduce<{ readonly at: number; readonly out: (readonly [number, number])[] }>((a, x) => (x[1] !== undefined ? { ...a, at: g.hand.findIndex((u) => (u as unknown as number) === Number(x[1])) } : { ...a, out: [...a.out, [a.at, Number(x[2])] as const] }), { at: -1, out: [] }).out;
+
+  it("lays the hand from A to Z while he is loose, and in the order dealt with none", () => {
+    // Duck, Hello, Everybody!, Put Up Bars, Surprise!
+    expect(laid(f, page(f))).toEqual([2, 1, 3, 0]);
+    const none = foeFight([{ key: "clerk", in: true }, "kennel_dog"], ["surprise", "hello", "duck", "put_up_bars"], { bars: 8 });
+    expect(laid(none, page(none))).toEqual([0, 1, 2, 3]);
+  });
+
+  it("stamps each card that would be cut with what he then hits for, and none on the first card of a turn", () => {
+    expect(cuts(f, page(f))).toEqual([]);
+    const g = playIn(f, 1);
+    // After Hello, Everybody! only Duck is out of order.
+    expect(cuts(g, page(g))).toEqual([[2, 1]]);
+    const { hp } = g.s.run;
+    expect([2, 3].map((i) => hp - playIn(g, i).s.run.hp)).toEqual([1, 0]);
+    // Two Clerks: one stamp, both cuts.
+    const two = playIn(foeFight(["clerk", "clerk"], ["hello", "duck"], { bars: 8 }), 0);
+    expect(cuts(two, page(two))).toEqual([[1, 2]]);
+    expect(two.s.run.hp - playIn(two, 1).s.run.hp).toBe(2);
+  });
+
+  it("keeps a played card's place empty, lays the hand afresh round a card drawn, and stays filed until the turn ends", () => {
+    const cards = [{ uid: 1, name: "Surprise!" }, { uid: 2, name: "The Bullhorn" }, { uid: 3, name: "Duck" }];
+    const first = filedPlaces(null, "t:filed", cards);
+    expect([2, 3, 1].map((u) => first.at.get(u))).toEqual([0, 1, 2]);
+    expect(filedPlaces(first, "t:filed", cards.filter((c) => c.uid !== 3))).toBe(first);
+    const drawn = filedPlaces(first, "t:filed", [cards[0]!, cards[1]!, { uid: 4, name: "Encore" }]);
+    expect([...drawn.at]).toEqual([[2, 0], [4, 1], [1, 2]]);
+    expect([filesHand(null, first, "t"), filesHand(null, first, "u"), filesHand(null, null, "t")]).toEqual([true, false, false]);
   });
 });
