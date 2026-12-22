@@ -23,7 +23,7 @@ import { game } from "../content/index.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import type { Look } from "./shape.tsx";
 import { ART, SEVEN_TWENTY, heroGodsOf } from "./shape.tsx";
-import { Theatre } from "./skin/theatre.tsx";
+import { Theatre } from "./skin/site.tsx";
 import { SPANS } from "./spans.ts";
 import { FIGURE_POSES, figureId, mapPage, posesOf, standIn, standInOrMissing } from "./standins.tsx";
 

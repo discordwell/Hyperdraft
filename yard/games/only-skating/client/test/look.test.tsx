@@ -112,8 +112,10 @@ function balanced(svg: string): boolean {
 }
 
 describe("the stage", () => {
-  it("is the look's Theatre, with the 2D stage as its fallback (LN369, LN527)", () => {
-    expect(stage.renderer).toBe(Theatre);
+  it("is the look's Theatre, with the 2D stage as its fallback (LN369, LN527)", async () => {
+    const part = stage.renderer?.part;
+    await part?.want();
+    expect(part?.now().it).toMatchObject({ Theatre });
     expect(STYLE).toBe("vigil");
   });
 
