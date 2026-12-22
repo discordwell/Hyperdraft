@@ -332,9 +332,18 @@ export type StepDef = {
    * of them lies beaten. While one lies there a symbol counts as `down` of them. Absent: a plain step.
    */
   readonly payroll?: Payroll;
+  /** The step is somebody's life, and some of the enemy's health is theirs (`Life`). Absent: a plain step. */
+  readonly life?: Life;
   /** Rules 141, 193: more start progress, after startProgress's; the step's whole start stays capped at its size. Absent: none. */
   readonly startFrom?: readonly StartFrom[];
 };
+
+/**
+ * Somebody he lives on (StepDef `life`): `each` of this enemy's full health is theirs, on top of his own, and what you deal
+ * him comes out of theirs first, one of them after another in the case's order. Fill the step and they go home with their
+ * `each`; let his health fall past it first and the step is lost: it asks nothing more, and they get up as `rises`.
+ */
+export type Life = { readonly enemy: EnemyId; readonly each: number; readonly rises: EnemyId };
 
 /** Whom a step pays off (StepDef `payroll`), what one costs, and what a symbol is worth while one of them lies beaten. */
 export type Payroll = { readonly enemy: EnemyId; readonly each: number; readonly down: number };
@@ -544,6 +553,10 @@ export type EnemySlot = {
   readonly ifFlag?: FlagId;
   /** It stands there from the start but sits out the enemies' first turn, as one just in does (rule 54). The first wave's only. */
   readonly late?: true;
+  /** The move of its order it opens on (delve, 2026-12-22: of three alike that come in together each opens on another); absent, the first. */
+  readonly opensOn?: ActionId;
+  /** It starts this many moves into its pattern, the opener's counted: two of one kind start a move apart. The first wave's only; absent, none. */
+  readonly skip?: number;
 };
 
 export type CaseTier = "normal" | "elite" | "boss";
@@ -635,6 +648,8 @@ export type CaseDef = {
   readonly pays?: NonEmpty<PayWay>;
   /** Happens when the case closes, before rewards ("sets letter_found unless the letter burned"). */
   readonly onClose: Effect;
+  /** The lit windows somebody here lives on, one for each of these steps, which goes dark as it fills: what the `litWindows` count reads, and what stands lit in the picture. */
+  readonly windows?: NonEmpty<StepKey>;
   /** Somebody in the room who is not an enemy at heart: beat them, and the case pays no relic. */
   readonly spare?: EnemyId;
   /** Rule 96: joins the board after the rewards. */
@@ -849,8 +864,8 @@ export type FenceDef = {
   readonly fixed?: number;
   readonly fixedMarkup?: Bps;
   /**
-   * How many of the first shelf's `cards`, its first slots, are attacks; absent, none is asked for (a
-   * player's run of a game, 2026-12-22: his first two shops sold no card that hits).
+   * How many of the first shelf's `cards`, its first slots, are attacks; absent, none is asked for (Last Train, a
+   * player's run, 2026-12-22: his first two shops sold no card that hits).
    */
   readonly attacks?: number;
   /**
@@ -1252,10 +1267,12 @@ export type MapRules = {
    * one-way hop between other stops is taken at once either way. "rooms": every stop that is the one way on from a stop
    * the player has stood on this act, so the map is shown before each room after the act's first (beast LN676,
    * 2026-12-20: "the player sees the map before each room"); the act's first stop is still taken as the act opens.
+   * "acted": the one way on that a module's act on the board leaves, so the act ends on the map it was done on (delve,
+   * 2026-12-22: a player's forge raise on the map started the next fight by itself).
    * Absent: every stop with one way on and nothing else to do before it is taken at once (WORDS.md rule 8). (delve
    * ADDENDUM 10 item 7, 2026-12-19.)
    */
-  readonly waits?: readonly ("last" | "idle" | "rooms")[];
+  readonly waits?: readonly ("last" | "idle" | "rooms" | "acted")[];
   /**
    * How an act after the first opens (only-skating T2 round 5, 2026-12-20; B5.14-seams: "instead of going from a force
    * battle to a force battle"). With "fork", a first row every path runs through (`spacing.through[0]`) whose kind deals
@@ -1400,7 +1417,8 @@ export type Content = {
    * A run on a map goes on by its own rule (run/map.ts). The same holds after a step between fights that leaves one way
    * on (asks delve A1-fence-one-choice, G2-fence-one-way, G2-fence-buy): a buy or a removal at the Fence that leaves
    * nothing to pay for leaves it (run/fence.ts), on a map always and on the lead board where this says "on". A
-   * module's act on a map's board that leaves one way travels on (run/days.ts, G2-after-raise).
+   * module's act on a map's board that leaves one way travels on (run/days.ts, G2-after-raise), unless the map's
+   * `waits` says "acted".
    */
   readonly oneWay?: "on";
   /**

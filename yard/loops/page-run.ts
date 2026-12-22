@@ -2,7 +2,8 @@
 // for it (packages/shell/gfx/drive.ts), as `pnpm full` makes them (whole.ts). It asks less than that test does, and is
 // what a stage's end asks of the page (harness/run/playable.ts): does it load, does it take what it offers, is there
 // always a way on, does it end? A number the page shows that the engine does not hold, or an error it logs and gets
-// past, is printed and holds nothing.
+// past, is printed and holds nothing. So is a record the site's store of people's runs would refuse, or one that does not
+// play again (run-store.ts).
 //
 // The run is a weak player's (the sim's greedy one, by the engine's own bridge; where that bridge fails it, one that
 // picks from what the engine offers), on the first of SEEDS seeds whose run on the engine alone wins its first fight and
@@ -35,6 +36,7 @@ import type { Door, E, Pick, S } from "./own-player.ts";
 import { anyPick, fightOf, lastPick, legalOf, shortPick } from "./own-player.ts";
 import { ownGame } from "./own-walk.ts";
 import { enginePlayer } from "./player.ts";
+import { openRunStore } from "./run-store.ts";
 import { MACHINE_EXIT, loopGame, needClient } from "./steps.ts";
 import { type Browser, type Client, type Win, kindOf, pastPanels, plantRefusedAction, revisionOf, sizeOf, startRun } from "./whole.ts";
 
@@ -124,7 +126,8 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   const ctx = await browser.newContext({ viewport: sizeOf(SIZE) });
   ctx.setDefaultTimeout(WAIT_MS);
   const page = await ctx.newPage();
-  await page.route("**/runlog", (route) => route.fulfill({ status: 204 }));
+  const kept = await openRunStore();
+  await page.route("**/runlog", async (route) => route.fulfill({ status: await kept.take(route.request().postData()) }));
   const flat = own && (await drawsSlowly(browser));
   if (flat) await page.addInitScript(no3d);
   if (plant === "refused-action") await page.addInitScript(plantRefusedAction);
@@ -254,7 +257,10 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
         const ended = e.ended(r.log);
         if (ended !== null) {
           const k = await kindOf(page);
-          return k === "ending" ? { n, hooked, result: ended, logged, finding: null } : await found("stuck", `the run ${ended} and no ending is drawn`);
+          if (k !== "ending") return await found("stuck", `the run ${ended} and no ending is drawn`);
+          const wrong = await kept.judge(client, s);
+          if (wrong !== null) logged.push(wrong);
+          return { n, hooked, result: ended, logged, finding: null, kept: wrong === null };
         }
         const d = own ? await parts() : null;
         if (d !== null) {
@@ -270,10 +276,11 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
     return await found("stuck", words(x));
   } finally {
     await ctx.close();
+    kept.close();
   }
 }
 /** How the run went in the page: its actions, how it ended, what the page logged, and what stopped it. */
-type Played = { readonly n: number; /** Of those, the ones taken through the page's hook. */ readonly hooked: number; readonly result: string | null; readonly logged: readonly string[]; readonly finding: PageFinding | null };
+type Played = { readonly n: number; /** Of those, the ones taken through the page's hook. */ readonly hooked: number; readonly result: string | null; readonly logged: readonly string[]; readonly finding: PageFinding | null; /** Whether its record was taken by the site's store and played again. */ readonly kept?: boolean };
 
 async function main(argv: readonly string[]): Promise<number> {
   const m = loopGame(argv);
@@ -321,7 +328,7 @@ async function main(argv: readonly string[]): Promise<number> {
       }
       try {
         const p = await play(browser, server.url, client, run.seed, run.newPick, flag("--plant") ?? null, own);
-        return write({ game: m.id, seed: run.seed, said: `a run played in a browser: ${p.result ?? (p.finding === null ? "still going" : "not finished")} in ${p.n} actions (${run.said}${p.hooked === 0 ? "" : `; ${p.hooked} of them by the page's hook, its page naming no control for them`})${waited < 3 ? "" : `, after ${waited} s of waiting for another's browser to close`}`, finding: p.finding, logged: p.logged });
+        return write({ game: m.id, seed: run.seed, said: `a run played in a browser: ${p.result ?? (p.finding === null ? "still going" : "not finished")} in ${p.n} actions (${run.said}${p.hooked === 0 ? "" : `; ${p.hooked} of them by the page's hook, its page naming no control for them`})${p.kept === true ? ", its record taken by the site's store and played again from it" : ""}${waited < 3 ? "" : `, after ${waited} s of waiting for another's browser to close`}`, finding: p.finding, logged: p.logged });
       } finally {
         await browser.close();
       }

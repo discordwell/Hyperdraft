@@ -1,4 +1,4 @@
-// The probe pack's statuses (T4 unit pack, round 2; synthesis 8.5, 13.1; content/keys.ts): the three the cage writes,
+// The probe pack's statuses (T4 unit pack, round 2; synthesis 8.5, 13.1; content/keys.ts): the four the cage writes,
 // each a behaviour from core's list (core statuses.ts).
 //
 // - Cornered: a thing that got out of the cage hits harder for each time it got out, until it is caged (2.6). Core's
@@ -11,6 +11,8 @@
 // - The Counting Man's count: every hit after a move he makes or loses lands harder (12.4). Core's `hitBonus`, never
 //   ticking, under the classic Grit key, so the turn search's leaf reads it as the hit bonus it is (sim eval.ts
 //   `statusValue`).
+// - The bag: what the Doorman makes of a deck past the cards he lets in free (mechanics/cage/bag.ts). Core's `hitBonus`,
+//   never ticking, and no card takes it off.
 //
 // Spooked, a prize, Hiding and the pool's marks (Jittery, Creeped Out, Special Guest, On Camera) are the cage's marks,
 // not statuses (types.ts `CageState`): core's four behaviours hold none that only marks. Round 1's Shaken and Riled are
@@ -26,7 +28,7 @@ import type { StatusDef, StatusKey, StatusTable } from "../../../packages/core/s
 import type { Kind } from "../mechanics/cage/cards.ts";
 import { KINDS } from "../mechanics/cage/cards.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { COUNTED, CORNERED, STARSTRUCK } from "./keys.ts";
+import { BAG, COUNTED, CORNERED, STARSTRUCK } from "./keys.ts";
 
 /** The share a basis-point factor says, as a person says it: "half again", "a quarter". */
 export function share(bps: number): string {
@@ -91,9 +93,10 @@ export function statusTable(kinds: readonly Kind[] = Object.values(KINDS) as Kin
     // The Counting Man's count (12.4; LN74: the last boss threatens on his own turns and ramps, never idles). A3 r1: Lose
     // Count takes it off, so its note no longer says it never comes down.
     { id: COUNTED, behaviour: "hitBonus", ticks: "never", name: "Counted", note: note(COUNTED, "Counted: every hit lands harder by the count.") },
+    { id: BAG, behaviour: "hitBonus", ticks: "never", name: "Your bag", note: note(BAG, "Your bag: he looked in it, and every hit lands 1 harder for each card past the ones he lets in free.") },
   ];
   return own;
 }
 
-/** The game's status table: the cage's three. */
+/** The game's status table: the cage's four. */
 export const STATUSES: StatusTable = statusTable();

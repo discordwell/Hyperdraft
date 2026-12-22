@@ -60,7 +60,7 @@ export const ACT3_SCENES: Scene[] = [
       say("surveyor", "It's too dim down there to tell what anything's about to do."),
     ],
   },
-  // The middle, a row every road runs through: two miners first, then a mender comes for the stone.
+  // The middle, a row every road runs through: a miner first, then another comes for the stone with a mender.
   {
     key: "a3.mid", act: 3, day: 6, slot: "midpoint", title: "The Keystone", fight: true,
     names: { people: ["surveyor", "villain"] }, objects: ["obj.fixed"], states: ["kit.fixed"],

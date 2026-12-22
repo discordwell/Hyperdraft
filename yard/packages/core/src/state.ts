@@ -271,8 +271,10 @@ export type PlayerCombat = {
 
 /** Where a pattern is. Rule 56: a changed intent does not move it. */
 export type PatternCursor = {
-  /** Actions the pattern has chosen so far, opener included. */
+  /** Actions the pattern has chosen so far, opener included, and those it was past as it came in (`from`). */
   taken: number;
+  /** The place in its order it opened on, from 0 (content `EnemySlot.opensOn`); absent, the first. */
+  from?: number;
   /** The previous random pick, for "never twice in a row". */
   lastPick: ActionId | null;
   /** The pick before `lastPick`, so the shown intent can be rolled again as it was (publicSample under hideIntents). */
@@ -299,7 +301,8 @@ export type EnemyState = {
   /** Rule 142. */
   readonly ownStep: StepKey | null;
   hp: number;
-  readonly maxHp: number;
+  /** Changed only as somebody he lives on leaves him (engine/lives.ts). */
+  maxHp: number;
   block: number;
   statuses: Statuses;
   cursor: PatternCursor;
@@ -339,7 +342,10 @@ export type StepState = {
   def: StepDef;
   /** Symbols placed on its symbol goal (rule 34). */
   placed: number;
+  /** Nothing more is asked of it: it is filled, or lost. */
   filled: boolean;
+  /** Somebody's life (StepDef `life`) that his health fell past before their step was filled; absent otherwise. */
+  lost?: true;
   /** Rules 141, 193: what gave it its start as the encounter started, in order, each once; absent when nothing did. */
   readonly startedBy?: readonly StartSource[];
 };

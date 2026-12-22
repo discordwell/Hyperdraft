@@ -72,7 +72,7 @@ export const PALETTE = {
   plumLight: "#AA80B0",
   /** The guards' grease pencil: a deep slate. */
   grease: "#283E5C",
-  /** The guards' red pencil: the ring round a Hard room's cross on the plan, and nothing else (packet section 4). */
+  /** The guards' red pencil: the ring round a Hard room's cross on the plan, (packet section 4), and since 2026-12-22 the Clerk's stamp (signs.tsx), the coordinator's word. */
   greaseRed: "#CE3440",
   /** The plan's print: slate-blue lines on pale paper. */
   print: "#4660AA",
@@ -239,9 +239,16 @@ export const TAG_INK: Readonly<Record<CardFace["rarity"], string>> = { starter: 
 export const TAG_ABOVE = 14;
 
 /**
+ * How far it reaches down over the card: its border and no further. Regression (the fresh player, 2026-12-22): it reached
+ * 12 px in, over the last letters of the names (THUMBNAIL, OVER YOUR) of a card made better or taken out.
+ */
+export const TAG_OVER = 4;
+const TAG_H = TAG_ABOVE + TAG_OVER;
+
+/**
  * The punched tag (packet section 3): a paper tag hung on its string from the card's top edge near its right corner,
- * with one, two or three holes, a starter's and a card's never offered with none. It hangs above the title bar, so it
- * covers no word on the card.
+ * with one, two or three holes, a starter's and a card's never offered with none. It ends over the card's border, so it
+ * covers no letter of its name.
  */
 function Tag(props: { readonly face: CardFace }) {
   const r = props.face.rarity;
@@ -249,11 +256,11 @@ function Tag(props: { readonly face: CardFace }) {
   const words = TAG_WORDS[r];
   const tip = useTip(words, { focusable: false });
   const ink = TAG_INK[r];
-  const hole = (i: number) => <circle key={i} cx={7} cy={8 + i * 5} r={1.6} fill={PALETTE.ink} />;
+  const hole = (i: number) => <circle key={i} cx={7} cy={5 + i * 4.4} r={1.5} fill={PALETTE.ink} />;
   return (
-    <span {...tip} data-rarity-mark={r} role="img" aria-label={words.title} style={{ position: "absolute", right: 12, top: -TAG_ABOVE, width: 14, height: 26, zIndex: 1 }}>
-      <svg width={14} height={26} viewBox="0 0 14 26" style={{ display: "block", overflow: "visible" }} aria-hidden="true">
-        <path d="M1 3.5L7 0.6L13 3.5V21.5L7 25.2L1 21.5Z" fill={ink} stroke={PALETTE.ink} strokeWidth={1.2} strokeLinejoin="round" />
+    <span {...tip} data-rarity-mark={r} role="img" aria-label={words.title} style={{ position: "absolute", right: 12, top: -TAG_ABOVE, width: 14, height: TAG_H, zIndex: 1 }}>
+      <svg width={14} height={TAG_H} viewBox={`0 0 14 ${TAG_H}`} style={{ display: "block", overflow: "visible" }} aria-hidden="true">
+        <path d={`M1 3.5L7 0.6L13 3.5V${TAG_H - 3.4}L7 ${TAG_H - 0.6}L1 ${TAG_H - 3.4}Z`} fill={ink} stroke={PALETTE.ink} strokeWidth={1.2} strokeLinejoin="round" />
         {Array.from({ length: holes }, (_, i) => hole(i))}
       </svg>
     </span>

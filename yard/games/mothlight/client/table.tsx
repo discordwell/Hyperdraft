@@ -2,7 +2,7 @@ import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, P
 import { cardLabel, passivesText } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
-import { handRow } from "../../../packages/shell/src/ui/hand.ts";
+import { roomyRow } from "../../../packages/shell/src/ui/hand.ts";
 import { game } from "../content/index.ts";
 import type { FoesView, Mark } from "../mechanics/foes.ts";
 
@@ -30,6 +30,8 @@ export const END_W = END_COLUMN - 40;
 
 export const SLOTS = 5;
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
+/** The most a card in hand grows to where the row has room for it: five stand at it on a wide window, ten are as before. */
+const SLOT_MOST = { w: 156, h: 186 } as const;
 
 const PLATE_W = 230;
 
@@ -69,7 +71,7 @@ export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { r
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
     // Long rules such as Tinderbox need a full face. Fan larger hands and
     // expose each full card on hover, touch or keyboard focus.
-    slots: (count) => handRow(count, w - HAND_X - END_COLUMN, SLOT, SLOT.gap, SLOTS, { wholeLeast: 96 }),
+    slots: (count) => roomyRow(count, w - HAND_X - END_COLUMN, SLOT, SLOT_MOST, SLOT.gap, SLOTS, { wholeLeast: 96 }),
     figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), from + (i + 0.5) * spacing, foeHeight, plateW))],
   };
 }

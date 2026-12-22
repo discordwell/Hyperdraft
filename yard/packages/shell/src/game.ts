@@ -1038,6 +1038,8 @@ export type PlateModel = {
    * draws that part striped. Absent: none.
    */
   readonly soon?: { readonly hp: number; readonly loses: number };
+  /** The health in each part its bar is cut into, counted from none (delve's Lake Serpent and its coils). Absent: one bar, uncut. */
+  readonly part?: number;
 };
 
 // ---------------------------------------------------------------------------
@@ -1468,6 +1470,11 @@ export type GameClient<G extends GameShape> = {
    * (`DesignBox.bleed`) and does not clip. Absent: the box is clipped, and the page's ground stands round it.
    */
   readonly bleeds?: boolean;
+  /**
+   * How long a control that moves the game on stands in the open before it takes a press, in ms (ui/settle.ts): a click
+   * meant for what stood there before goes nowhere. Absent: it takes one at once, as it always did.
+   */
+  readonly settleMs?: number;
   /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended

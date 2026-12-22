@@ -124,17 +124,35 @@ export const ACTING = "button, a[href], [data-control], [role=button], [data-act
  * (a disabled control does nothing on a tap, so a tap reads why: touch rule 4).
  */
 export function actsOf(el: Element, acts?: boolean): boolean {
+  // A thing picked up is waiting for a place: a click anywhere in that place is the place's, on whatever stands there.
+  if (el.closest?.(`[${TAKES_CLICKS}]`) != null && !refuses(el)) return true;
+  if (el.closest?.(`[${TAP_WHOLE}]`) != null) return true;
   const said = acts ?? (el.getAttribute(TIP_ACTS) === null ? undefined : el.getAttribute(TIP_ACTS) === "true");
   if (said !== undefined) return said;
   if (!el.matches(ACTING)) return false;
   return !refuses(el);
 }
 
+/**
+ * On a control a finger presses whole: a tap anywhere on it is the control's, on a mark or a word with an explanation of
+ * its own too, which opens on a hold. Regression (the Beast's shop, webkit by finger, 2026-12-22): a tap on a card of the
+ * deck opened for a card to take out read the card, and picked nothing.
+ */
+export const TAP_WHOLE = "data-tap-whole";
+
 /** Whether an anchor is a control that does nothing now (disabled): its words say why. */
 const refuses = (el: Element): boolean => (el as Partial<HTMLButtonElement>).disabled === true || el.getAttribute?.("aria-disabled") === "true";
 
 /** The attribute an anchor carries where it says whether it acts (`useTip`'s `acts`); none where it leaves it to its kind. */
 const TIP_ACTS = "data-tip-acts";
+
+/**
+ * On a part of the page that takes every click in it for itself while it stands there: a room, while a card that goes
+ * anywhere in it is picked up. What explains itself in there opens no page by a click or a tap; it still says its words on
+ * a hover or a hold. Regression (the Beast's fresh player, 2026-12-22): a card for every thing, picked up and then
+ * clicked on a thing, opened the thing's page and was not played.
+ */
+export const TAKES_CLICKS = "data-takes-clicks";
 
 /** Where the tooltips listen: the window and the document (the page's, or a test's). */
 export type TipsOn = { readonly win: EventTarget | null; readonly doc: EventTarget | null };
@@ -672,6 +690,23 @@ export class Tips {
   private disarm(): void {
     if (this.hoverTimer !== null) clearTimeout(this.hoverTimer);
     this.hoverTimer = null;
+  }
+  /**
+   * The part of the page that holds the open explanation's anchor scrolled (`over`: whether `el` is in what scrolled).
+   * One only shown closes: its anchor went from under the mouse (peek look: one stayed put over Study's grid after the
+   * grid scrolled). A held one stays, as rule 2 says, and is laid out again beside its anchor. Regression (the kit,
+   * 2026-12-22): the wheel over a deck closed the card held there, and so did the last of a finger's own scroll, which
+   * reaches the page after the hold that ended it.
+   */
+  scrolled(over: (el: HTMLElement) => boolean): void {
+    const o = this.open;
+    if (o === null || !over(o.el)) return;
+    if (!o.pinned) {
+      this.clear();
+      return;
+    }
+    this.open = { ...o };
+    this.emit();
   }
   /** Closes whatever is open, as a screen change or a press does. */
   clear(): void {
@@ -1421,13 +1456,9 @@ export function TipLayer() {
   const [, resized] = useState(0);
   const watched = useRef<{ readonly ro: ResizeObserver; readonly els: Set<Element> } | null>(null);
   useEffect(() => () => watched.current?.ro.disconnect(), []);
-  // A scroll that moves the anchor from under its tooltip closes it (peek look: one stayed put over Study's grid after
-  // the grid scrolled). A scroll elsewhere (a log running on, an explanation's own) leaves it.
+  // A scroll that moves the anchor (`Tips.scrolled`). A scroll elsewhere (a log running on, an explanation's own) leaves it.
   useEffect(() => {
-    const scrolled = (e: Event) => {
-      const el = tips.get()?.el;
-      if (el !== undefined && (e.target === document || (e.target instanceof Node && e.target.contains(el)))) tips.clear();
-    };
+    const scrolled = (e: Event) => tips.scrolled((el) => e.target === document || (e.target instanceof Node && e.target.contains(el)));
     window.addEventListener("scroll", scrolled, { capture: true, passive: true });
     return () => window.removeEventListener("scroll", scrolled, { capture: true });
   }, []);
