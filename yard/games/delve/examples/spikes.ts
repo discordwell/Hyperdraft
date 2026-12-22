@@ -6,7 +6,7 @@
 //
 // Every number below is what the pack's own cards and foes give through the real `step` (a stone card's size is 5, a
 // bluesilver one's 8, lake-iron 12, roots-metal 24, then 10 more a tier: mechanics/course/tuning.ts `magnitude`). The
-// roads' fights are the Lamp-thief's (STILL): his first move reaches past walls, his second breaks them. Each road's count rising is played
+// roads' fights are a Lamp-eater's (STILL), whose hits all pass the walls. Each road's count rising is played
 // where its own rule is: the Cairn's in drive-home and count-rises, the Fold's in fold-strike (one counted wall, then
 // two, in one row), Temper's in temper-row (two edges, one on the face).
 
@@ -32,8 +32,8 @@ const picks = (foes: readonly string[], turns: readonly number[], action: Action
 // 2026-12-22: on Regular, as the pack's other examples are, so a foe's growth on Hard (content/hard.ts) moves none of them.
 const base = { difficulty: "regular", hp: 70, gold: 0, relics: [], flags: [] } as const;
 
-/** A still target: the Lamp-thief's fight, one foe of 420 health who moves nothing on the course. (The Mason, 2026-12-22, pushes what stands on it.) */
-const STILL = { ...base, case: fightId(306), picks: [], enemies: { M: 1 } } as const;
+/** A foe that moves nothing of hers while no light of hers stands: the first Lamp-eater's fight, one foe of 138 health. (The Mason, 2026-12-22, pushes what stands on the course.) */
+const STILL = { ...base, case: fightId(17), picks: [], enemies: { M: 1 } } as const;
 
 // course.spike, played twice: Struck Lode adds one to its number each time it fires, and fires with nothing laid.
 const SPIKE_GROWS: ModuleExample = {
@@ -83,13 +83,13 @@ const DRIVE_HOME: ModuleExample = {
     shuffles: [["DriveA", "DriveB", "BraceA", "CairnA", "BraceB", "CairnB", "BraceC"], ["DriveB", "DriveA", "BraceA", "BraceB", "BraceC"]],
   },
   script: [
-    { expect: [{ check: "enemyHp", enemy: "M", is: 420 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 138 }] },
     // One Cairn to its left: 2 hits, a tier up at bluesilver, 8 each. CairnB, laid to its right, does not count yet.
     { act: { do: "endTurn", payload: "{CairnA}@0,{DriveA}@1,{CairnB}@2" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 404 }, { check: "forecast", payload: "{DriveB}@3", fires: ["CairnA@0:1", "CairnB@2:2", "DriveB@3:3"] }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 122 }, { check: "forecast", payload: "{DriveB}@3", fires: ["CairnA@0:1", "CairnB@2:2", "DriveB@3:3"] }] },
     // Two Cairns standing: 4 hits, two tiers up at lake-iron, 12 each: 48.
     { act: { do: "endTurn", payload: "{DriveB}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 356 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 74 }] },
   ],
 };
 
@@ -100,7 +100,9 @@ const COUNT_RISES: ModuleExample = {
   title: "Each Cairn adds more to Drive Home than the one before: 2 hits with one, 4 with two, 7 with three",
   teaches: [],
   setup: {
+    // The Lamp-thief's fight: 232 in all is more than an Eater has.
     ...STILL,
+    case: fightId(306),
     deck: [card("CairnA", "cairn"), card("CairnB", "cairn"), card("CairnC", "cairn"), card("DriveA", "drive"), card("DriveB", "drive"), card("DriveC", "drive"), ...braces(1)],
     shuffles: [
       ["DriveA", "CairnC", "DriveB", "DriveC", "BraceA", "CairnA", "CairnB"],
@@ -111,14 +113,14 @@ const COUNT_RISES: ModuleExample = {
   script: [
     // One Cairn: 2 hits at bluesilver, 16.
     { act: { do: "endTurn", payload: "{CairnA}@0,{DriveA}@1" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 404 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 364 }] },
     // Two: 4 hits at lake-iron, 48.
     { act: { do: "endTurn", payload: "{CairnB}@2,{DriveB}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 356 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 316 }] },
     // Three, all to its left: 7 hits at roots-metal, 168.
     { expect: [{ check: "forecast", payload: "{CairnC}@1,{DriveC}@3", fires: ["CairnA@0:1", "CairnC@1:2", "CairnB@2:3", "DriveC@3:4"] }] },
     { act: { do: "endTurn", payload: "{CairnC}@1,{DriveC}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 188 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 148 }] },
   ],
 };
 
@@ -131,32 +133,29 @@ const FOLD_STRIKE: ModuleExample = {
   teaches: [],
   setup: {
     ...STILL,
-    deck: [card("Fold", "fold"), card("WallA", "wall"), card("WallB", "wall"), card("WallC", "wall"), card("WallD", "wall"), ...braces(2)],
-    shuffles: [["Fold", "WallA", "WallB", "WallC", "WallD", "BraceA", "BraceB"], ["WallD", "BraceA", "BraceB"]],
+    deck: [card("Fold", "fold"), card("WallA", "wall"), card("WallB", "wall"), card("WallC", "wall"), ...braces(2)],
+    shuffles: [["Fold", "WallA", "WallB", "WallC", "BraceA", "BraceB"], ["WallC", "BraceA", "BraceB"]],
   },
   script: [
-    // Built in order: hits of 5, 10 and 20, 35 in all.
-    { act: { do: "endTurn", payload: "{Fold}@0,{WallA}@1,{WallB}@2,{WallC}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 385 }, { check: "observed", id: "course", at: "blocks.3.stands.health", is: 10 }] },
-    // Three walls standing, three steps: the Fold and each wall gain 5 + 15 and hit for 20. A fourth built after them
-    // makes six steps and hits at once for 5 + 30: 80 and 35, 115 in all. Then his Cosh of 22
-    // batters WallD, WallC and 4 of WallB at twice the strike.
-    { act: { do: "endTurn", payload: "{WallD}@4" } },
+    // Built in order: hits of 5 and 10.
+    { act: { do: "endTurn", payload: "{Fold}@0,{WallA}@1,{WallB}@2" } },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 123 }, { check: "observed", id: "course", at: "blocks.2.stands.health", is: 10 }] },
+    // Two walls standing, one step: the Fold and each wall gain 5 + 5 and hit for 10. A third built after them makes
+    // three steps and hits at once for 5 + 15: 30 and 20.
+    { act: { do: "endTurn", payload: "{WallC}@3" } },
     {
       expect: [
         {
           check: "events",
           id: "course",
           are: [
-            "fired:1@0/Fold", "rang:1@0/Fold", "mended:20@0/Fold",
-            "fired:1@1/WallA", "mended:20@1/WallA",
-            "fired:1@2/WallB", "mended:20@2/WallB",
-            "fired:1@3/WallC", "mended:20@3/WallC",
-            "fired:1@4/WallD", "built:1@4/WallD",
-            "walled:10@4/WallD", "broke:1@4/WallD", "walled:30@3/WallC", "broke:1@3/WallC", "walled:4@2/WallB",
+            "fired:1@0/Fold", "rang:1@0/Fold", "mended:10@0/Fold",
+            "fired:1@1/WallA", "mended:10@1/WallA",
+            "fired:1@2/WallB", "mended:10@2/WallB",
+            "fired:1@3/WallC", "built:1@3/WallC",
           ],
         },
-        { check: "enemyHp", enemy: "M", is: 270 },
+        { check: "enemyHp", enemy: "M", is: 73 },
       ],
     },
   ],
@@ -174,8 +173,7 @@ const FOLD_TWO: ModuleExample = {
     shuffles: [["FoldA", "WallA", "WallB", "FoldB", "BraceA", "BraceB", "BraceC"], ["BraceA", "BraceB", "BraceC"]],
   },
   script: [
-    // A4 (2026-12-18): the walls and both Folds in one Work, so the Thief's Cosh, his second move, comes after the Work
-    // the example reads. The walls fire before the Folds to their right stand; both Folds are built, and both ring.
+    // The walls and both Folds in one Work. The walls fire before the Folds to their right stand; both Folds are built, and both ring.
     { act: { do: "endTurn", payload: "{WallA}@0,{WallB}@1,{FoldA}@2,{FoldB}@3" } },
     {
       expect: [
@@ -184,8 +182,7 @@ const FOLD_TWO: ModuleExample = {
       ],
     },
     // Two drystone walls, one step: every wall gains both Folds' sizes, 8 and 5, on its own mend: 18 for a stone wall,
-    // 21 for the bluesilver Fold. Each hits for all it gains. Then his Cosh of 22 batters
-    // FoldB flat and 16 off FoldA.
+    // 21 for the bluesilver Fold. Each hits for all it gains.
     { act: { do: "endTurn", payload: "" } },
     {
       expect: [
@@ -197,10 +194,9 @@ const FOLD_TWO: ModuleExample = {
             "fired:1@1/WallB", "mended:18@1/WallB",
             "fired:2@2/FoldA", "rang:1@2/FoldA", "mended:21@2/FoldA",
             "fired:1@3/FoldB", "rang:1@3/FoldB", "mended:18@3/FoldB",
-            "walled:28@3/FoldB", "flat:1@3/FoldB", "walled:16@2/FoldA",
           ],
         },
-        { check: "enemyHp", enemy: "M", is: 345 },
+        { check: "enemyHp", enemy: "M", is: 63 },
       ],
     },
   ],
@@ -228,13 +224,13 @@ const TEMPER_ROW: ModuleExample = {
     { expect: [{ check: "observed", id: "course", at: "blocks.0.stands.name", is: "Temper" }, { check: "observed", id: "course", at: "blocks.0.free", is: false }] },
     // Two edges to its right, one of them stone: 4 tiers up each. The bluesilver Pick fires at tier 6, the stone one at 5.
     { act: { do: "endTurn", payload: "{PickW}@1,{PickS}@2" } },
-    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:6@1/PickW", "fired:5@2/PickS"] }, { check: "enemyHp", enemy: "M", is: 336 }] },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:6@1/PickW", "fired:5@2/PickS"] }, { check: "enemyHp", enemy: "M", is: 54 }] },
     // Two edges, one of them on the face: 4 tiers up. One hits; the other digs the seam's 8 ore.
     { act: { do: "endTurn", payload: "{PickX}@1,{PickY}@5" } },
     {
       expect: [
         { check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:6@1/PickX", "fired:6@5/PickY", "dug:8@5/PickY"] },
-        { check: "enemyHp", enemy: "M", is: 288 },
+        { check: "enemyHp", enemy: "M", is: 6 },
         { check: "observed", id: "course", at: "dug", is: 8 },
       ],
     },
@@ -265,7 +261,7 @@ const TEMPER_SET: ModuleExample = {
     {
       expect: [
         { check: "events", id: "course", are: ["fired:2@0/PickW", "fired:1@1/Temper", "built:1@1/Temper", "rang:1@1/Temper", "fired:6@2/PickX", "fired:6@3/PickY"] },
-        { check: "enemyHp", enemy: "M", is: 316 },
+        { check: "enemyHp", enemy: "M", is: 34 },
       ],
     },
   ],
@@ -292,7 +288,7 @@ const TEMPER_FORECAST: ModuleExample = {
       ],
     },
     { act: { do: "endTurn", payload: "{PickW}@1,{PickX}@2" } },
-    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:6@1/PickW", "fired:6@2/PickX"] }, { check: "enemyHp", enemy: "M", is: 324 }] },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:6@1/PickW", "fired:6@2/PickX"] }, { check: "enemyHp", enemy: "M", is: 42 }] },
   ],
 };
 
