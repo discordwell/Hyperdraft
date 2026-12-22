@@ -48,14 +48,14 @@ def test_a_game_slow_to_play_out_never_keeps_an_ai_waiting_past_its_call(a_play_
     from src.server.main import app
     from src.table.game import table_game
     asleep = threading.Event()
-    monkeypatch.setattr(table_game("cats"), "play_out", lambda *_: asleep.wait(a_play_out) or 0.5, raising=False)
+    monkeypatch.setattr(table_game("kindling"), "play_out", lambda *_: asleep.wait(a_play_out) or 0.5, raising=False)
     monkeypatch.setattr(store, "FOLDER", tmp_path)
     monkeypatch.setattr(guests, "CALL_S", 4.0)
     monkeypatch.setattr(guests, "WAIT_S", 2.0)
     monkeypatch.setattr(guests, "GLANCE_S", 1.0)
     try:
         with TestClient(app) as client:
-            page = client.post("/api/table", json={"game": "cats", "guest": "you", "level": "regular", "seed": 5}).json()
+            page = client.post("/api/table", json={"game": "kindling", "guest": "you", "level": "regular", "seed": 5}).json()
             began = time.monotonic()
             said = client.post("/mcp", headers={"accept": "application/json, text/event-stream"}, json={
                 "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
