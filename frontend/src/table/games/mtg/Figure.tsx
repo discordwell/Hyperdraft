@@ -59,8 +59,15 @@ export function Figure({ id, ghost, spot, dyes, doom, size, fights, worn = [] }:
         {worn.length > 0 && <span className="ty-worn">{worn.map((o) => <Badge key={o} id={o} />)}</span>}
       </span>
       {air && <Cloud />}
+      <Chosen id={id} />
     </Thing>
   );
+}
+
+/** The sign on one of several that are chosen: another click takes it back. */
+export function Chosen({ id }: { id: string }) {
+  const { ask } = usePlay<MagicBoard>().board;
+  return ask?.kind !== 'divide' && ask?.picked.includes(id) ? <b className="ty-chosen" aria-label="Chosen">✓</b> : null;
 }
 
 /** An aura or a weapon it wears: a round of its painting at its shoulder. */
