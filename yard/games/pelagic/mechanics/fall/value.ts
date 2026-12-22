@@ -80,10 +80,15 @@ type Held = { readonly cost: number; readonly pips: Partial<Record<Colour, numbe
 /** The middling card of what she will draw. */
 type Mean = { readonly sources: number; readonly left: number; readonly cost: number; readonly bodies: number; readonly power: number; readonly toughness: number; readonly played: Yield; readonly stands: Deeds | null };
 
+/** The body a hunter rises in when it falls, and the health each kin still beside it adds. */
+type Rises = { readonly health: number; readonly each: number };
+/** The body this hunter has still to rise in, or null. */
+const risesOf = (es: EncSim, s: FallState, hunter: EnemyState): Rises | null => (s.risen ? null : (foeOf(es.game, hunter.enemy)?.second ?? null));
+
 type Ahead = {
   readonly health: number;
   readonly turn: number;
-  readonly hunter: { readonly health: number; readonly growth: number; readonly sting: number; readonly pattern: Pattern; readonly taken: number; readonly frenzies: number; readonly grow: number };
+  readonly hunter: { readonly health: number; readonly growth: number; readonly sting: number; readonly pattern: Pattern; readonly taken: number; readonly frenzies: number; readonly grow: number; readonly rises: Rises | null };
   readonly kin: readonly Kin[];
   readonly coming: Readonly<Record<string, readonly string[]>>;
   readonly mine: readonly Body[];
@@ -185,7 +190,8 @@ const YIELDS = Object.keys(NOTHING) as (keyof Yield)[];
 function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
   const foe = foeOf(es.game, hunter.enemy);
   const mark = foeRead(s, hunter.uid);
-  const coming = caseOf(es.game, es.enc.caseId).arrivals ?? {};
+  // None comes once the hunter has risen.
+  const coming = s.risen ? {} : (caseOf(es.game, es.enc.caseId).arrivals ?? {});
   const kin: With = kinOf(es).length > 0 || Object.keys(coming).some((t) => Number(t) > es.enc.turn) ? "beside" : "alone";
   const mean = meanOf(es, kin);
   const colours: Record<Colour, number> = { glow: 0, drift: 0, heat: 0 };
@@ -214,7 +220,7 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
     health: es.run.hp, turn: es.enc.turn,
     hunter: {
       health: hunter.hp, growth: mark.growth + (s.flags["turn.ate"] ?? 0), sting: mark.stung, pattern: patternRead(es, hunter.enemy), taken: hunter.cursor.taken,
-      frenzies: foe?.stages?.frenzies ?? 99, grow: foe?.stages?.grow ?? 1,
+      frenzies: foe?.stages?.frenzies ?? 99, grow: foe?.stages?.grow ?? 1, rises: risesOf(es, s, hunter),
     },
     kin: kinOf(es).map((e) => ({ power: kinPower(es, s, e), health: e.maxHp, pattern: patternRead(es, e.enemy), taken: e.cursor.taken, tapped: foeRead(s, e.uid).tapped, shell: foeOf(es.game, e.enemy)?.shell ?? 0 })),
     coming,
@@ -249,6 +255,8 @@ export type Outlook = { readonly health: number; readonly turns: number };
 function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
   let lost = 0;
   let hunter = a.hunter.health;
+  let rises = a.hunter.rises;
+  let comes = a.coming;
   let growth = a.hunter.growth;
   let sting = a.hunter.sting;
   let dealt = 0;
@@ -322,7 +330,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
   for (let k = 1; k <= TURNS; k++) {
     const turn = a.turn + k;
     // Her turn starts.
-    for (const key of a.coming[String(turn)] ?? []) {
+    for (const key of comes[String(turn)] ?? []) {
       const e = enemyDef(es.game.content, enemyId(idOf(key)));
       const f = foeOf(es.game, e.id);
       if (kin.length < a.floor) kin.push({ power: f?.power ?? 1, health: e.hp, pattern: patternRead(es, e.id), taken: 0, tapped: false, shell: f?.shell ?? 0 });
@@ -404,7 +412,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
     // How long the fight still goes on, as her floor stands.
     let force = 0;
     for (const b of mine) force += b.power;
-    const rounds = Math.min(5, Math.max(0.5, hunter / Math.max(2, force)));
+    const rounds = Math.min(5, Math.max(0.5, (hunter + (rises?.health ?? 0)) / Math.max(2, force)));
     const dear = 1 + 8 / Math.max(5, a.health - lost);
 
     // The young eat, and so does one for whom growing pays better than its strike.
@@ -483,8 +491,15 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
     sting = Math.max(0, sting - 1);
     hunter -= hits;
     dealt += hits;
+    if (rises !== null && hunter <= 0) {
+      hunter = rises.health + rises.each * kin.length;
+      rises = null;
+      comes = {};
+      kin.length = 0;
+      sting = 0;
+    }
     const doubt = 1.5 + 0.12 * dealt;
-    alive = Math.min(alive, Math.max(0, Math.min(1, 0.5 + hunter / (2 * doubt))));
+    if (rises === null) alive = Math.min(alive, Math.max(0, Math.min(1, 0.5 + hunter / (2 * doubt))));
     if (alive <= 0) break;
     turns += alive;
     lost += alive * (Math.max(0, through - Math.max(0, kept)) - Math.min(0, kept) + PER_TURN);
@@ -505,7 +520,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
       x.health += took;
     }
   }
-  if (alive > 0) lost += alive * (5 + 0.3 * Math.max(0, hunter));
+  if (alive > 0) lost += alive * (5 + 0.3 * (Math.max(0, hunter) + (rises === null ? 0 : rises.health + rises.each * kin.length)));
   return { health: a.health - lost, turns };
 }
 const small = (power: number, toughness: number): Body => ({ power, toughness, young: 0, whole: null, printed: power, deeds: null, stung: 0, fresh: true, busy: false });
@@ -552,6 +567,8 @@ export function fallValue(es: EncSim, s: FallState, runWorth?: number): number {
 /** What lies there, counted up in health: the hunter's health, the kin, her bodies, the food, her sources and her hand. */
 function counted(es: EncSim, s: FallState, hunter: EnemyState): number {
   let v = 0.2 * s.fall + 2 * s.sources.length + es.enc.piles.hand.length - 0.3 * hunter.hp;
+  const rises = risesOf(es, s, hunter);
+  if (rises !== null) v -= 0.3 * (rises.health + rises.each * kinOf(es).length);
   for (const e of kinOf(es)) v -= 1.4 * kinPower(es, s, e);
   for (const f of s.followers) v += 1 + 1.8 * powerOf(es, s, f) + 0.5 * toughnessOf(es, s, f);
   return v;
@@ -563,11 +580,12 @@ export function fallWonValue(es: EncSim, s: FallState, runWorth?: number): numbe
   return done * fallTuning(es.game).deedPays * CATCH * (runWorth ?? 1);
 }
 
-/** The hunter's health lost, as a share. */
-export function fallProgress(es: EncSim, _s: FallState): number {
+/** The hunter's health lost, as a share; one that rises again has lost half when it does. */
+export function fallProgress(es: EncSim, s: FallState): number {
   const hunter = es.enc.enemies.find((e) => foeOf(es.game, e.enemy)?.role === "hunter");
-  if (hunter !== undefined) return hunter.maxHp <= 0 ? 1 : Math.min(1, Math.max(0, 1 - Math.max(0, hunter.hp) / hunter.maxHp));
-  return es.enc.defeated.some((d) => foeOf(es.game, d.enemy)?.role === "hunter") ? 1 : 0;
+  if (hunter === undefined) return es.enc.defeated.some((d) => foeOf(es.game, d.enemy)?.role === "hunter") ? 1 : 0;
+  const lost = hunter.maxHp <= 0 ? 1 : Math.min(1, Math.max(0, 1 - Math.max(0, hunter.hp) / hunter.maxHp));
+  return foeOf(es.game, hunter.enemy)?.second === undefined ? lost : (lost + (s.risen ? 1 : 0)) / 2;
 }
 
 /** A card's worth to the run policy: one play of it, in health. */
