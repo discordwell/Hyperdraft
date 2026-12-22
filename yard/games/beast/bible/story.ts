@@ -160,14 +160,12 @@ const act1: Scene[] = [
     ],
   },
   // Act 1's cold opens: a run sees one. Each is the first fight, on his own block, before there is a plan to choose on.
-  { key: "a1-first-guards", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Two Guards", fight: true,
-    opening: host("Two night guards have come round the corner with nets, and they want me back in my cell."),
-    lines: [host("You first.")],
-    close: host("Both guards are shut in, and one of them wants his net back.") },
-  { key: "a1-first-chairs", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Two Chairs", fight: true,
-    opening: host("Two office chairs are rolling after me down the block, side by side, and a night guard is riding one."), close: host("Both chairs are shut in, and they've stopped rolling.") },
+  { key: "a1-first-catcher", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "The Moth Catcher", fight: true,
+    opening: host("There's a moth as big as a dog on my block, and a night guard's coming after it with a net."), close: host("The moth's shut in, and so is the guard, and I've hung his net on the door.") },
   { key: "a1-first-drains", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "The Drains", fight: true,
-    opening: host("A night guard's been asleep in his chair over the drains all night. He's just woken up, and so has the chair."), close: host("The guard's shut in. The chair went back to sleep.") },
+    opening: host("A night guard's asleep on the floor by the drains, and his chair has come after me without him."), close: host("The guard's shut in, two doors down from his chair, and he's asleep again.") },
+  { key: "a1-first-wheels", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Loose Wheels", fight: true,
+    opening: host("Two office chairs are rolling down the block at me, side by side, and there's nobody in either of them."), close: host("Both chairs are shut in, and I can still hear them rolling.") },
   {
     // 9, the reference's run start: the run's opening choice, three things Nan has kept. It is the one home scene between
     // the first fight and the plan. The guard post at the end of his block is empty, and its plan comes off the wall.
@@ -264,7 +262,7 @@ const act1: Scene[] = [
     ],
   },
 
-  // Act 1's pool (19). Ruth is with him from row 3 on, so a piece of row 4 or later may give her a line; Gus is met at
+  // Act 1's pool (21). Ruth is with him from row 3 on, so a piece of row 4 or later may give her a line; Gus is met at
   // the midpoint and no piece has him. A piece names only what the spine has shown by its row, or shows it itself. A way
   // out is true whether or not the run takes the optional step, and however the fight is won: it claims no cell shared or
   // kept apart, no days on a door, and nothing got away, for a fight is won only by shutting every thing in (A1 r1,
@@ -274,6 +272,8 @@ const act1: Scene[] = [
     host("This man's been reading the paper in his cell for eleven years. A moth as big as a dog just got in.", { dates: [{ since: "tenant.in", years: 11 }] }),
     host("The moth's in a cage. I've shut his door for him, and he waved."),
     { lines: [host("You're my favourite.")], optional: { name: "Stay for tea", pays: [{ kind: "heal" }] } }),
+  fight("a1-guards", 1, 2, "Two Guards", host("Two night guards have come round the corner with nets, and they want me back in my cell."), host("Both guards are shut in, and one of them wants his net back."),
+    { lines: [host("You first.")], optional: { name: "Keep the nets", pays: [{ kind: "gold" }] } }),
   fight("a1-moths", 1, 2, "Hall Moths", host("There are moths as big as dogs on my block, and they're going for every light."), host("Every moth's in a cage, and they're all still looking at the light."),
     { optional: { name: "Leave a light on for them", pays: [{ kind: "gold" }] } }),
   fight("a1-drain", 1, 2, "The Drain", host("There are grey hands coming up out of the drain in my floor, feeling for ankles, and a moth has come to watch."), host("One of them found my ankle. They're all shut in now, and I've put the grate back on."),
@@ -282,7 +282,9 @@ const act1: Scene[] = [
     { optional: { name: "Cage it with the coats still on", pays: [{ kind: "card" }] } }),
   fight("a1-laundry", 1, 2, "The Laundry", host("Every dryer in the laundry is still going round, and moths are coming out of all of them."), host("The dryers are stopping, one by one."),
     { optional: { name: "Go through the pockets", pays: [{ kind: "gold" }] } }),
-  { ...fight("a1-third-chair", 1, 6, "The Third Chair", host("There were three chairs. This one's angry about the other two, and a night guard is riding it."), host("It's got the cell across from them, where it can glare at them.")), slot: "follow-up", follows: "a1-first-chairs" },
+  fight("a1-chairs", 1, 3, "Two Chairs", host("Two office chairs are rolling after me down the block, side by side, and a night guard is riding one."), host("Both chairs are shut in, and they've stopped rolling."),
+    { optional: { name: "Ride one to its cell", pays: [{ kind: "gold" }] } }),
+  { ...fight("a1-third-chair", 1, 6, "The Third Chair", host("There were three chairs. This one's angry about the other two, and a night guard is riding it."), host("It's got the cell across from them, where it can glare at them.")), slot: "follow-up", follows: "a1-chairs" },
   // The plan's guard posts are its first row and its tenth, so these guards hold the boiler room. Three, two and then one
   // (four hit 44 a turn, past Act 1's rooms; T5 r1, F7).
   fight("a1-barricade", 1, 3, "The Barricade", host("Three night guards have barricaded themselves in the boiler room with a moth round their lamp, and every net they've got is pointed at the door."), host("They're all shut in, and one of them wants to keep his helmet on."),

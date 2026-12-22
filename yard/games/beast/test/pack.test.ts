@@ -15,7 +15,7 @@ import * as pack from "../content/index.ts";
 import { PREFIX, game } from "../content/index.ts";
 import { CORNERED, BAG, COUNTED, FIGHT_KEYS, FIGHT_TIERS, STARSTRUCK, THING_KEYS, fightId, thingId, trophyId } from "../content/keys.ts";
 import type { FightKey, ThingKey } from "../content/keys.ts";
-import { ACT_ENEMIES } from "../content/fights.ts";
+import { ACT_ENEMIES, pieceCaseId } from "../content/fights.ts";
 import { PLAN } from "../content/map.ts";
 import { NAN_DRAWS, NAN_TEN, TROPHIES } from "../content/relics.ts";
 import { CARDS as POOL_CARDS } from "../content/pool/skeleton.ts";
@@ -155,7 +155,7 @@ describe("the probe pack", () => {
       expect([f, c?.enemies.map((s) => s.enemy), c?.tier, c?.beats]).toEqual([f, SIM_FIGHTS[f].map(thingId), FIGHT_TIERS[f], []]);
     }
     // Act 1's cold opens and boss are the measured fights; the later acts' are their own (A4: three acts).
-    const opens = [fightId("guards"), fightId("chairs"), fightId("drains")];
+    const opens = ["catcher", "drains", "wheels"].map((key) => pieceCaseId({ key }));
     expect(game.content.acts.map((a) => a.act)).toEqual([1, 2, 3]);
     expect([game.content.acts[0].coldOpens, game.content.acts[0].boss.fallback]).toEqual([opens, fightId("boss")]);
     // The plan's first row deals each act's cold opens, and no other.

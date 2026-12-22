@@ -41,10 +41,12 @@ export type ActOneStep = {
 
 export const ACT_ONE_STEPS: readonly ActOneStep[] = [
   { piece: "tenant", name: "Stay for tea", does: "Shut the moth in without it once getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "heal" } },
+  { piece: "guards", name: "Keep the nets", does: "Shut both guards in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "gold" } },
   { piece: "moths", name: "Leave a light on for them", does: "Shut all three moths in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "gold" } },
   { piece: "drain", name: "Shake hands on it", does: "Shut the hands and the moth in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
   { piece: "coat_rack", name: "Cage it with the coats still on", does: "Shut the chair and its coats in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
   { piece: "laundry", name: "Go through the pockets", does: "Shut every moth in without one getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "gold" } },
+  { piece: "chairs", name: "Ride one to its cell", does: "Shut a chair in before the guard.", judge: { judge: "first", thing: "chair" }, pays: { kind: "gold" } },
   { piece: "barricade", name: "Leave them an enormous tip", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "tip" } },
   { piece: "prizes", name: "Take the lot", does: "Shut both heaps of shoes in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
   { piece: "showers", name: "Wash the night off", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "heal" } },

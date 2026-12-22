@@ -165,7 +165,7 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
   const pools = kindPools(game, 1, PLAN);
 
   it("deals the cold opens from three, the middle room and the guard post from one each, and the Hard rooms from the three", () => {
-    expect(pools.get("open")).toEqual([fightId("guards"), fightId("chairs"), fightId("drains")]);
+    expect(pools.get("open")).toEqual(["catcher", "drains", "wheels"].map((key) => pieceCaseId({ key })));
     expect(ACT_ONE.act.coldOpens).toEqual(pools.get("open"));
     expect(pools.get("middle")!.map((c) => caseOf(c).name)).toEqual(["The Night Shift's Lockers"]);
     expect(pools.get("post")!.map((c) => caseOf(c).name)).toEqual(["Cell Nine"]);

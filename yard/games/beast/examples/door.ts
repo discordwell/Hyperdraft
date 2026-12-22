@@ -571,9 +571,10 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       end(),
       {
         expect: [
-          events("shut:1", "taken:12", "paid:5"),
+          events("shut:1", "taken:12", "paid:5", "step:1"),
           { check: "ended", result: "victory" },
-          { check: "gold", is: 5 },
+          // 5 for the two cells, and 5 for the room's bonus: a chair in before the guard.
+          { check: "gold", is: 10 },
           { check: "carried", id: CAGE, at: "cells.0.heads", is: 2 },
           { check: "carried", id: CAGE, at: "cells.1.heads", is: 1 },
         ],

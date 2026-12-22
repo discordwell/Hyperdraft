@@ -491,6 +491,8 @@ export function breakPreview(x: CageThing, pv: ThingPreview["preview"], calming 
   if (runsIn && pv.fright === x.nerve && pv.panic === 0) {
     return { mark: "exact", title: "Exact break", line: `Right on its nerve at ${pv.fright} Fright. It runs into your cage without panic.` };
   }
+  // It goes in on another's heels, short of its own nerve (Hall Moth, 2026-12-22).
+  if (runsIn && pv.fright < x.nerve) return { mark: "runs", title: "Runs in too", line: `It goes into your cage right behind another, with no panic, and pushes on the bars with ${pv.push}.` };
   if (added > 0) {
     const where = runsIn ? "It runs into your cage" : x.inCage ? "It's already in your cage" : "It waits outside your cage";
     return { mark: "panic", added, title: `${added} more panic`, line: `${where}. At ${pv.fright} Fright it has ${pv.panic} panic and ${runsIn || x.inCage ? "pushes" : "will push"} on the bars with ${pv.push}.` };
@@ -533,6 +535,7 @@ function BreakPreview({ thing: x, preview: pv, compact, calming }: ThingPreview 
           {!compact && <span style={{ fontSize: 12, fontWeight: 700 }}>Exact</span>}
         </>
       )}
+      {mark === "runs" && <Glyph name="runs" size={18} />}
       {mark === "panic" && (
         <span style={{ display: "inline-flex", alignItems: "center" }}>
           <Glyph name="panic" size={18} />+<span data-value-of={VALUE.panicAdded(fig)}>{outcome.added}</span>

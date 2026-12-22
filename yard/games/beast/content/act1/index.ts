@@ -13,7 +13,7 @@
 //
 // Casts (2026-12-22): each common thing asks a question of its own now (mechanics/cage/foes), so a room's cast is its
 // question. The run's first fight is one where nothing breaks "a thing runs in at its nerve" before he has learnt it:
-// Hall Moths and Drain Hands start on row 2. The Rat Swarm stands in one room, the last guard post.
+// Hall Moths and Drain Hands start on row 2, and so do Two Guards, for what they cost. The Rat Swarm stands in one room, the last guard post.
 //
 // The Hard rooms (A4 r3, the act-one author, 2026-12-21; LN703, LN729, LN730, LN738): SCP-173 before the middle room,
 // its own row 3 (the bible's day 4), so the plan (content/map.ts `counts.hard.before`) stands it one or two rows before
@@ -118,20 +118,30 @@ const DRYERS: Way = { id: wayId("dryers"), at: { x: 0.95, lift: 0.1 } };
 /** The way the showers' last hands come up by: a plughole in the floor behind the first two. */
 const PLUGHOLE: Way = { id: wayId("plughole"), at: 0.8 };
 
+/** Where the guard at the drains has been asleep: the floor beside them. */
+const DRAINS_FLOOR: Way = { id: wayId("drains_floor"), at: 0.8 };
+/** The way the guard with the net comes by: the far end of the block. */
+const BLOCK_END: Way = { id: wayId("block_end"), at: 0.95 };
+/** The way the swarm comes in by: a hole in the back wall of Cell Nine. */
+const CELL_WALL: Way = { id: wayId("cell_wall"), at: 0.9 };
 /** The way the last guard and his moth come in by: the door at the back of the boiler room. */
 const BOILER_DOOR: Way = { id: wayId("boiler_door"), at: 0.95 };
 
 /** Act 1's pieces, in the bible's order. A piece's own row is the bible's day less one (`ACT_ONE.caseRows`). */
 export const ACT_ONE_PIECES: readonly Piece[] = [
-  // The cold opens, one a run: his own block, the first fight, before Ruth is back. Together. A new player's first is the
-  // first listed.
-  { key: "guards", scene: "a1-first-guards", kind: "open", things: ["guard", "guard"] },
-  // The guard riding the front chair, the second chair beside it.
-  { key: "chairs", scene: "a1-first-chairs", kind: "open", things: ["chair", "chair", "guard"] },
-  // The chair he slept in, and the guard behind it.
-  { key: "drains", scene: "a1-first-drains", kind: "open", things: ["chair", "guard"] },
+  // The cold opens, one a run: his own block, the first fight, before Ruth is back. A new player's first is the first
+  // listed. Each comes at him with one thing, or two small ones, so that the first turn can be won without a scratch
+  // (2026-12-22: the two guards together hit for 12 before he could do anything, and cost a careful player 9 health on
+  // Hard with the starting deck; these cost 2 to 4).
+  // In order: the moth, then the guard who came after it.
+  { key: "catcher", scene: "a1-first-catcher", kind: "open", things: ["moth"], then: { things: ["guard"], via: BLOCK_END } },
+  // In order: the chair he slept in, then the guard, who wakes up as it goes.
+  { key: "drains", scene: "a1-first-drains", kind: "open", things: ["chair"], then: { things: ["guard"], via: DRAINS_FLOOR } },
+  // Two chairs, side by side.
+  { key: "wheels", scene: "a1-first-wheels", kind: "open", things: ["chair", "chair"] },
 
   // Row 2 (the bible's day 2): before Ruth is back, so no one stands behind him.
+  { key: "guards", scene: "a1-guards", kind: "fight", things: ["guard", "guard"] },
   { key: "moths", scene: "a1-moths", kind: "fight", things: ["moth", "moth", "moth"] },
   // The hands at the drain, the moth over them at the light.
   { key: "drain", scene: "a1-drain", kind: "fight", things: ["hands", "hands", "moth"] },
@@ -143,6 +153,8 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "laundry", scene: "a1-laundry", kind: "fight", things: ["moth", "moth"], then: { things: ["moth"], via: DRYERS } },
 
   // Row 3 on: Ruth is back, behind him.
+  // The guard riding the front chair, the second chair beside it.
+  { key: "chairs", scene: "a1-chairs", kind: "fight", things: ["chair", "chair", "guard"], people: [RUTH_BEHIND] },
   // In order: two guards, then the third out of the back of the boiler room with the moth from their lamp.
   { key: "barricade", scene: "a1-barricade", kind: "fight", things: ["guard", "guard"], then: { things: ["guard", "moth"], via: BOILER_DOOR }, people: [RUTH_BEHIND] },
   // Two heaps of left shoes hopping out of the cupboard.
@@ -177,8 +189,9 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "gym", scene: "a1-gym", kind: "fight", things: ["guard", "shoes", "shoes"], people: [RUTH_BEHIND] },
   // The thing in the old wing, alone at its bars.
   { key: "years", scene: "a1-years", kind: "odd", things: ["old_wing"], people: [RUTH_BEHIND] },
-  // The last guard post, by Cell Nine: what moved into the Grey Man's empty cell.
-  { key: "cell_nine", scene: "a1-late", kind: "post", things: ["hands", "hands", "rats"], people: [RUTH_BEHIND] },
+  // The last guard post, by Cell Nine: what moved into the Grey Man's empty cell. In order: the hands, then the swarm out
+  // of the wall behind them (2026-12-22: the three at once hit for 21 on the first turn, whatever he did).
+  { key: "cell_nine", scene: "a1-late", kind: "post", things: ["hands", "hands"], then: { things: ["rats"], via: CELL_WALL }, people: [RUTH_BEHIND] },
   // The stair: the Grey Man at the end of the block, alone; Ruth behind him. 2026-12-22: two hall moths stood with him, so
   // the room asked three things at once (the crowd, his count, his field), and it cost more health than any other of the
   // act. On the boards a careful player on Hard brings to his door, 76% won with the moths and 96% without, for 37 and 26
