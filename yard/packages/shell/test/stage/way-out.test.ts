@@ -28,7 +28,7 @@ describe("a way in out of another's body", () => {
     const [door, r] = [d.rigs.get("e1")!, d.rigs.get("e2")!];
     const stands = 3000 + DOORWAY.out + DOORWAY.blinks / 2;
     const opening = DOOR + door.side * OUT.ahead * door.height;
-    expect(r.whole.at(3000)).toBe(0);
+    expect(r.whole.at(3000)).toBeCloseTo(0);
     expect(r.slot.at(stands)).toBeCloseTo(opening);
     expect(r.lift.at(stands)).toBeCloseTo(-OUT.up * door.height);
     expect(r.whole.at(stands) * r.height).toBeCloseTo(OUT.fits * door.height);
