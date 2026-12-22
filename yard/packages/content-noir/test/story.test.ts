@@ -398,7 +398,7 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
     Trust: or(inAct(3), only(POLICY_WRITER)),
     // Coyle and Dunne: Act 2's men. Act 1 no longer names them: story v3 C1's close took the Dunne people out of the
     // Ragman's last words.
-    Pops: inAct(1),
+    Pops: inAct(1), Lund: inAct(3),
     // The new Act 2 fights' own people.
     Fitch: inAct(2), Zucker: inAct(2), Cleo: inAct(2),
     Miss: inAct(2), Vera: inAct(2), Toole: inAct(2), Agnes: inAct(2), Bloor: inAct(2), Lonnie: inAct(2), Pike: inAct(2), Halfhand: inAct(2), Rusk: inAct(2), Tom: inAct(2),
@@ -410,7 +410,7 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
 
 /** The recurring cast (story section 7), Harrow's places and institutions, and ordinary words that open a sentence. */
 const KNOWN = new Set(`
-  Day Five What Twice
+  Day Five What Twice Say Club
   Augie Benny Colonel Lusk Doc Dot Hale Hales Ambrose Mayor Ida Pruitt Rosa Quill Tuesday Old Ragman Feld
   Anchor Athenaeum Bell Gilded Cable Street City Hall Crown Hill Line LINE CROWN Cut Flats Fourth Fulton Kessler Viaduct Lantern Row
   Savings Bank Ninth Pier Nine Sluice Gate Tar Harrow Ledger League Civic Improvement County Marne Canadian French Brothers B C L
