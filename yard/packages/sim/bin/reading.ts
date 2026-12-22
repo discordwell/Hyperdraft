@@ -5,7 +5,7 @@
 //
 //   --commit SHA    the build (default: the one origin/main hosts); --tree: this checkout as it stands
 //   --before SHA    the build to say what changed since, played on the same seeds (default: the one origin/main hosted
-//                   before; none: say nothing of it)
+//                   before it; none: say nothing of it). A rows folder keeps to the one it was begun with
 //   --minutes M     the time it plays for, all told, from its first worker slot (default 35). 0: read the rows that are there and play nothing
 //   --workers W     runs at once, at most (default: the machine's worker slots): fewer while other jobs want theirs
 //   --rows DIR      where the rows go. A reading stopped half way goes on from them, with the time it had left
@@ -29,7 +29,7 @@ import { factsOf, gaveUp, kitOf, knownFrom, pilotOf, sameGame } from "../src/rea
 import type { Chunk, Design } from "../src/reading-plan.ts";
 import { SHAPE, deckKinds, design, flagsOf, next } from "../src/reading-plan.ts";
 import { page } from "../src/reading-words.ts";
-import { brought, releases } from "../src/readings-watch.ts";
+import { brought, hostedBefore } from "../src/readings-watch.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
@@ -63,6 +63,9 @@ if (process.send !== undefined) {
   process.channel?.unref();
 }
 
+const file = (name: string): string => join(rowsDir, name);
+const readJson = <T>(name: string): T | null => (existsSync(file(name)) ? (JSON.parse(readFileSync(file(name), "utf8")) as T) : null);
+
 // ---- the build -----------------------------------------------------------------------------------------------------
 
 const tree = args.has("tree");
@@ -72,8 +75,11 @@ function fail(why: string): never {
 }
 const asked = tree ? "HEAD" : (args.get("commit") ?? (JSON.parse(git(REPO, ["show", `${HOSTED}:yard/games/${game}/release.json`])) as { commit: string }).commit);
 const commit = brought(REPO, "origin", asked) ?? fail(`no commit ${asked} here or at origin`);
-/** The build before: hosted before this one, or the hosted one where this one is not hosted. */
-const beforeAsked = args.get("before") ?? releases(REPO, HOSTED, game).find((c) => c !== commit) ?? "none";
+const whose = readJson<{ readonly game: string; readonly commit: string; readonly before?: string }>("of.json");
+if (whose !== null && !tree && (whose.game !== game || whose.commit !== commit)) throw new Error(`${need("rows")} holds rows of ${whose.game} ${whose.commit.slice(0, 9)}: give this build a folder of its own`);
+/** The build before. The runs of it that are there already were of the one they were begun with, whatever has been hosted since. */
+const beforeAsked = whose?.before ?? args.get("before") ?? hostedBefore(REPO, HOSTED, game, commit) ?? "none";
+if (!beforeAsked.startsWith(args.get("before") ?? "")) console.error(`the rows there were begun beside ${beforeAsked.slice(0, 9)}, so the page says what changed since that one`);
 const before = beforeAsked === "none" ? null : brought(REPO, "origin", beforeAsked);
 const kept = tree ? { yard: YARD } : keptBuild({ repo: REPO, commit, yard: YARD });
 if ("why" in kept) throw new Error(kept.why);
@@ -111,8 +117,6 @@ const kinds: readonly DeckKind[] = stated.length > 0 ? stated : (deckKinds(conte
 
 // ---- what has been played ------------------------------------------------------------------------------------------
 
-const file = (name: string): string => join(rowsDir, name);
-const readJson = <T>(name: string): T | null => (existsSync(file(name)) ? (JSON.parse(readFileSync(file(name), "utf8")) as T) : null);
 /** Whole or not at all: a reader never finds half a file. */
 function writeWhole(path: string, text: string): void {
   mkdirSync(dirname(path), { recursive: true });
@@ -133,9 +137,7 @@ const jsonLines = <T>(name: string): T[] =>
         })
     : [];
 
-const whose = readJson<{ readonly game: string; readonly commit: string }>("of.json");
-if (whose === null) writeWhole(file("of.json"), JSON.stringify({ game, commit }));
-else if (!tree && (whose.game !== game || whose.commit !== commit)) throw new Error(`${need("rows")} holds rows of ${whose.game} ${whose.commit.slice(0, 9)}: give this build a folder of its own`);
+if (whose?.before === undefined) writeWhole(file("of.json"), JSON.stringify({ game, commit, before: before ?? beforeAsked }));
 
 const given: Chunk[] = jsonLines<Chunk>("given.jsonl");
 let pilot: Pilot | null = readJson<Pilot>("pilot.json");
