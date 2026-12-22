@@ -53,7 +53,7 @@ export function cageScales(game: Game, card: CardDef): readonly ScalesCount[] {
     for (const op of face.effect) {
       if (op.op !== "mech" || op.id !== CAGE) continue;
       const count = GROWS_WITH[op.ev] ?? pool[op.ev];
-      if (count !== undefined) read.add(count);
+      if (count !== undefined) for (const c of [count].flat()) read.add(c);
     }
   return SCALES_COUNTS.filter((c) => read.has(c));
 }

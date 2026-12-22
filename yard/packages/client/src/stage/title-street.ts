@@ -131,7 +131,7 @@ function painted(u: Record<string, THREE.IUniform>, map: THREE.Texture, on: read
           cone *= exp(-6.0 * pow(max(0.0, up - 0.16), 2.0) * 10.0);
           float falls = 0.5 + 0.5 * abs(dot(normalize(vFace), way / far));
           // The lit sign has light enough of its own.
-          float light = uBeam * cone * falls * (1.0 - 0.92 * his()) * (1.0 - 0.75 * smoothstep(0.4, 0.85, c.g)) * 22.0 / (12.0 + far);
+          float light = uBeam * cone * falls * (1.0 - 0.92 * his()) * (1.0 - smoothstep(0.35, 0.8, c.g)) * 22.0 / (12.0 + far);
           lit += light * (c.rgb * vec3(1.8, 1.95, 1.7) + vec3(0.17, 0.115, 0.085));
         }
         gl_FragColor = vec4(lit, c.a);

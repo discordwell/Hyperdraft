@@ -22,6 +22,7 @@ import type { CardId, CardUid, EncSim, Game, RelicId, RunState, StatusKey } from
 import { applyStatus, createCard, emitMech, gainPlace, loseHp, starterTier, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { KeepsakeKey } from "../../content/pool/skeleton.ts";
 import type { Built, CourseCardData, CourseState, LaidCard, NoiseState, Size, WallData, WorkPort, WorkRules } from "../types.ts";
+import { setOn } from "./age.ts";
 import { fedCount, isWall } from "./ops/counts.ts";
 import { countedEdges, edgeAt } from "./ops/edges.ts";
 import type { WorkCtx } from "./ops/family.ts";
@@ -476,6 +477,7 @@ export function standMade(es: EncSim, c: CourseState, card: string, at: number):
   const thing: Built = { uid, card, tier, at, width: at < 0 ? 0 : 1, health, flat: false, n: 0 };
   const i = c.built.findIndex((b) => b.at > at);
   c.built.splice(i === -1 ? c.built.length : i, 0, thing);
+  setOn(c, uid);
   return uid;
 }
 

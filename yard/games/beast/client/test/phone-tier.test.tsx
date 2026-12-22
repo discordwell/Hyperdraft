@@ -112,7 +112,7 @@ describe("the phone's reward page after a floor's boss", () => {
 
 describe("the phone's reward page after a plain fight", () => {
   it("draws the cells' pay alone", () => {
-    const state = wonIn("guards");
+    const state = wonIn("drain");
     for (const size of PHONE_SIZES) {
       const markup = phonePage(state, size);
       expect(markup, `${size.w}x${size.h}`).toContain("data-paid=");

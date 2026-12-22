@@ -98,7 +98,7 @@ const NO_HUB: HubManifest = { map: null, office: null, shops: {} };
 export function personEntry(who: string): ManifestPerson | undefined {
   // By the painting he stands in: a guest painted as a fighter too (Ma Mulcahy) is measured among those.
   const [kind, name] = (rows.get(`person/${who}`)?.file ?? "").split(".");
-  return manifest?.people[who] ?? (name === undefined ? undefined : kind === "char" ? manifest?.characters[name] : manifest?.people[name]) ?? manifest?.people[WEARS[who] ?? ""];
+  return (name === undefined ? undefined : kind === "char" ? manifest?.characters[name] : manifest?.people[name]) ?? manifest?.people[who] ?? manifest?.people[WEARS[who] ?? ""];
 }
 
 /** The file a key's own painting is, or its parent's where it has none on disk, without its ending. */

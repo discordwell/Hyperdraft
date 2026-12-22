@@ -1045,7 +1045,7 @@ export class Store {
     this.shownObs = r.before;
     if (r.before.screen.view === "encounter") this.lastEncounterObs = r.before.screen;
     if (r.after.screen.view === "encounter") this.lastEncounterObs = r.after.screen;
-    this.status = r.leftScript ? "You're on your own now. The rats will keep coming." : null;
+    this.status = null;
     this.announce = r.lines;
     this.lastEvents = r.replay.events;
     this.room9 = r.runEnded === "lost";

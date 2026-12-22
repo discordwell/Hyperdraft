@@ -591,6 +591,8 @@ export type EnemySlot = {
   readonly opensOn?: ActionId;
   /** It starts this many moves into its pattern, the opener's counted: two of one kind start a move apart. The first wave's only; absent, none. */
   readonly skip?: number;
+  /** Moves of its kind it makes once, in this order, before its own order begins (the Beast, 2026-12-22: the room says who winds up first, and its order says nothing of it); absent, none. */
+  readonly opensWith?: readonly ActionId[];
 };
 
 export type CaseTier = "normal" | "elite" | "boss";
@@ -917,7 +919,7 @@ export type SecondShelf = {
 
 /**
  * The shop's stock (rule 126): `cards` on its first shelf, `halfPrice` of them at half price, `relics`, and a second shelf
- * where the game gives one. `stays`: "open", the shop stays open after a buy or a removal that leaves nothing to pay for,
+ * where the game gives one. `trays`: nothing is sold alone. `stays`: "open", the shop stays open after a buy or a removal that leaves nothing to pay for,
  * until the player leaves it (delve ADDENDUM-15 item 3, 2026-12-20). Absent: such a step leaves it, on a map always and on
  * the lead board where the content says `oneWay` (run/fence.ts `leaveIfOneWay`).
  */
@@ -928,6 +930,13 @@ export type FenceDef = {
   readonly ownRelics?: number;
   readonly halfPrice: number;
   readonly secondShelf?: SecondShelf;
+  /**
+   * The shop sells trays, two things on each, bought whole or not at all: every relic and every card of the second shelf
+   * with one of the first shelf's `cards` beside it, which is then sold no other way. A tray costs what the dearer of its
+   * two would, and `halfPrice` counts trays. `kinds`: the kind of a card that has one, for no tray holds two cards of one
+   * kind (stated here and not read off `Game.deckKinds`, which moves no content hash: what a shop sells must).
+   */
+  readonly trays?: { readonly kinds: Readonly<Record<string, string>> };
   readonly stays?: "open";
   /** "none": this shop takes no card out of the deck. Absent: one a visit, for `Economy.removal`'s price. */
   readonly removal?: "none";

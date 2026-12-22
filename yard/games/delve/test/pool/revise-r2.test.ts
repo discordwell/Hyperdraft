@@ -19,7 +19,7 @@ const edge = { card: "pool_edge", data: { kind: "edge" as const, ops: [{ op: "hi
 const cast = move("cast", { op: "spread", at: "next" });
 const wallCard = { card: "pool_wall", data: { kind: "stands" as const, feeds: "wall" as const, ops: [], wall: { health: size(2), mend: size(1) } } };
 const fold = { card: "pool_fold", data: { kind: "spike" as const, ops: [{ op: "foldMend" as const, who: "front" as const, count: "wall" as const, from: 2 }], wall: { health: size(2), mend: size(1) }, spike: { grows: 0, ring: "ring" as const } } };
-const topple = move("topple", { op: "topple", who: "front", more: size(0) });
+const topple = move("topple", { op: "topple", who: "front", again: 0 });
 const brittle = stands("brittle", { op: "statusOnHits", at: "right", status: "cracks", stacks: size(2), from: 1 });
 
 describe("A3 r2: strikes after Cast the Light, and the block a strike names (the true-text C1, C2)", () => {
@@ -67,17 +67,17 @@ describe("A3 r2: the quarry's standing appliers need a foe already cracked (bold
 // or "raised"), and the Anvil lifts the edges to its right while it stands: test/pool/edge.test.ts holds both.
 
 describe("A3 r2: Tailings Heap is a wall (the true-text C6)", () => {
-  it("Topple throws a heap down with the walls and hits for its health too", () => {
+  it("Topple throws a heap down with the walls, and each hits for its health too", () => {
     const heap = { card: "pool_heap", data: { kind: "stands" as const, feeds: "wall" as const, ops: [], wall: { health: size(0), mend: size(0), healthPer: { count: "oreDug" as const, per: size(1) } } } };
     const { f, c } = workOnce([laid(4, topple, 2)], { foes: [{ hp: 999 }], cards: [wallCard, heap], course: { built: [built(1, wallCard, 0, { health: 10 }), built(2, heap, 1, { health: 7 })] } });
     // The wall mends M as it fires to Topple's left; the heap mends nothing.
-    expect([hitsBy(f.calls, 4), c.built.length]).toEqual([[10 + M() + 7], 0]);
+    expect([hitsBy(f.calls, 4), c.built.length]).toEqual([[10 + M() + 7, 10 + M() + 7], 0]);
   });
 });
 
 // The fire census's Tier 0 check (packages/sim/src/bot.ts): a step's events, folded on the view before it, are the view
-// after it. Hook's core moveEnemy moves a foe with no event, and the check failed on 85 of 114 steps that laid it, so Hook
-// is held out (ask A3-move-foe-event); every card this round brought in keeps the check.
+// after it. Hook failed it on 85 of 114 steps that laid it, as core's moveEnemy moved a foe with no event; core says
+// `moved` since 2026-12-22 (packages/core/test/engine/module-verbs.test.ts). Every card this round brought in keeps the check.
 describe("A3 r2: a step that lays a card this round brought in adds up to its state (Tier 0)", () => {
   it("Dig In, Counterweight, Break Guard, the Anvil, Long Shift, Mother Lode, Ore Cart, Moonstone, Hail of Stones and the quarry's appliers", () => {
     const bad: string[] = [];
@@ -100,7 +100,7 @@ describe("A3 r2: a step that lays a card this round brought in adds up to its st
     expect(bad).toEqual([]);
   });
 
-  it("Hook is held out of the pack while moveEnemy moves a foe with no event", () => {
+  it("Hook is not in the pack yet, though core says `moved` now", () => {
     expect(game.content.cards[kindId("hook" as never)]).toBeUndefined();
   });
 });
