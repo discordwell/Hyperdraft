@@ -6,7 +6,7 @@ You have something against every defence. Creeper and Ravager go through walls, 
 
 ## What to keep
 
-A Creeper for their biggest mob or thickest column, never for a bare one. TNT Blast for the Bed or a Beacon. Blood Moon for a day turn when their squares are unlit and you have two monsters to pay for.
+A Creeper for their biggest mob or thickest column, never for a bare one. TNT Blast for a cracked Bed or a Beacon. Blood Moon for a day turn when their squares are unlit and you have two monsters to pay for.
 
 ## Lines
 
@@ -14,7 +14,7 @@ Skeleton Archer may shoot past a guard at any mob in its lane: take the tired wo
 
 Phantom strikes for two more once their Bed is gone, so break the Bed first and send it after.
 
-Creeper Ambush puts a 6 damage charge on any empty square, lit or not: beside the Bed it is the Bed, or it is 6 to the face.
+Creeper Ambush puts a 6 damage charge on any empty square, lit or not: beside the Bed it is the whole Bed, or it is 6 to the face.
 
 Ravager grows with every block destroyed, theirs or yours: let Creeper strike first.
 

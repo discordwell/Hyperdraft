@@ -900,7 +900,7 @@ def _settle(w: World) -> None:
                 down.append((seat, "killed"))
                 continue
             _leave(w, rest)
-            s.hp, s.deaths = rest.card.atk or HEALTH, s.deaths + 1
+            s.hp, s.deaths = HEALTH, s.deaths + 1
             for slot in range(len(SLOTS)):
                 _drop(w, seat, slot)
             note(w, "wake", seat=seat, bed=rest.id)

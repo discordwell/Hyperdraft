@@ -24,8 +24,8 @@ from src.engine.minecraft_core import BLOCK, BUILDING, FOLK, MONSTER, World
 WIN = 1e6
 
 W = {
-    "atk": 0.94, "hp": 0.56, "card": 0.8, "mat": 1.47, "mat_much": 0.12, "health": 0.42, "low": 16.0, "bed": 3.8,
-    "bedhp": 0.8, "wall": 0.22, "torch": 0.2, "depth": 0.6, "next": 0.7, "later": 0.7, "threat": 0.55, "deadly_threat": 8.0,
+    "atk": 0.94, "hp": 0.56, "card": 0.8, "mat": 1.47, "mat_much": 0.12, "health": 0.42, "low": 16.0, "bed": 3.4,
+    "bedhp": 0.6, "wall": 0.22, "torch": 0.2, "depth": 0.6, "next": 0.7, "later": 0.7, "threat": 0.55, "deadly_threat": 8.0,
     "building": 0.9, "oil": 0.75, "gear": 1.0, "inside": 1.0, "worker": 0.8, "dark": 1.5, "darks": 0.1, "burn": 0.35,
     "frozen": 0.5, "guard": 0.6, "out": 1.0, "prowl": 0.5,
 }
@@ -82,7 +82,7 @@ def value(w: World, me: int) -> float:
             side[s] += W["torch"] if spec.name == "Torch" else W["wall"] * m.hp
         else:
             if "bed" in spec.keys:
-                side[s] += (W["bed"] + W["bedhp"] * min(4, m.hp)) * (0.6 if spec.atk else 1.0)
+                side[s] += W["bed"] + W["bedhp"] * m.hp
             else:
                 side[s] += (SPECIAL.get(spec.name, 1.0 + sum(spec.cost)) * W["building"]) * (0.5 + 0.5 * m.hp / m.top)
     much, mat = W["mat_much"], W["mat"]
@@ -189,7 +189,7 @@ class Level:
     ahead: int = 1  # quick turns played out after the line: the other side's answer, one's own next turn...
 
 
-LEVELS = {"hard": Level(8, 8, 2), "regular": Level(3, 0, 0)}
+LEVELS = {"hard": Level(12, 12, 4), "regular": Level(3, 0, 0)}
 
 
 SECONDS = {"hard": 3.0, "regular": 1.0}  # at the table, where a person waits
