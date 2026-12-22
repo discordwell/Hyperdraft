@@ -161,7 +161,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   // The first follower to sink each turn comes back to your hand as your next turn starts, and costs 1 less.
   "torn-sail": [[{ floor: ["rockfish", "goatfish"], hand: ["cannonball", "cannonball"], deck: ["nip", "scraps", "krill"] }, (w) => w.cast("cannonball", { name: ["rockfish"] }).cast("cannonball", { name: ["goatfish"] }).end().cast("rockfish"), { paid: 1, hand: ["nip", "scraps"] }]],
   // The first kin you Dazzle each fight joins you.
-  "scrap-of-glims-light": [[{ hand: ["bomber-worm"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-squid-1" }), { floor: ["bomber-worm 1/2", "kin 2/2"], kin: ["kin-isopod-1 1/4"] }]],
+  "scrap-of-glims-light": [[{ hand: ["bomber-worm"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-squid-1" }), { floor: ["bomber-worm 1/2", "kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"] }]],
   // The kin block your smallest strikers first.
   "glims-rod": [[{ floor: ["wreckfish", "fry"], kin: ["kin-isopod-1"] }, (w) => w.end([["wreckfish", "s"], ["fry", "s"]]), { dealt: 4 }]],
 };

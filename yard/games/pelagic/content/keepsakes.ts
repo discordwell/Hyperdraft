@@ -1,10 +1,16 @@
 // The keepsakes: things Maren keeps for the run, each changing a rule. A keepsake's lines are the cards' own
 // (mechanics/fall/lines.ts); `fight:`, `won:` and `run:` lines are read outside a turn. The pack makes each a relic whose
-// `mech` is its rule. One that waits for a part of the game not there yet is marked so, and is in no offer.
+// `mech` is its rule. One that waits for a part of the game not there yet says for what, and is in no offer until it comes.
 
 import type { ActNo, RelicDef } from "../../../packages/core/src/index.ts";
+import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
 import type { Keepsake } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
+import type { Step } from "./pool/form.ts";
+import { STEPS_IN } from "./pool.ts";
+
+/** A step of the pool (content/pool.ts), cards kept at home (`FallTuning.collection`), or a line between fights the run does not read yet. */
+type Waits = Step | "home" | "run";
 
 export type NamedKeepsake = {
   readonly name: string;
@@ -13,25 +19,25 @@ export type NamedKeepsake = {
   /** The act whose boss alone gives it. */
   readonly act?: ActNo;
   /** What the game must have before it is offered. */
-  readonly waits?: string;
+  readonly waits?: Waits;
 };
 
 const keepsake = (name: string, rarity: RelicDef["rarity"], text: string, ...rule: readonly string[]): NamedKeepsake => ({ name, rarity, data: { [FALL]: { rule, text } } });
 const boss = (act: ActNo, name: string, text: string, ...rule: readonly string[]): NamedKeepsake => ({ ...keepsake(name, "boss", text, ...rule), act });
-const waits = (what: string, k: NamedKeepsake): NamedKeepsake => ({ ...k, waits: what });
+const waits = (what: Waits, k: NamedKeepsake): NamedKeepsake => ({ ...k, waits: what });
 
 export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   // ---- the run ---------------------------------------------------------------------------------------------------
 
   "mussel-shell": keepsake("Mussel Shell", "common", "+8 most health.", "run: maxhp+8"),
-  "small-net": waits("a deck that can leave cards at home", keepsake("Small Net", "common", "Your deck may be two cards smaller.", "run: least-2")),
+  "small-net": waits("run", keepsake("Small Net", "common", "Your deck may be two cards smaller.", "run: least-2")),
   "fishing-float": keepsake("Fishing Float", "common", "As a fight opens, look at the top four cards of your deck and take one.", "fight: look(4)"),
   "tide-table": keepsake("Tide Table", "common", "On your fourth turn of each fight, draw three more cards.", "starts if turn==4: draw(3)"),
   "ships-bell": keepsake("Ship's Bell", "common", "The first follower you cast each fight costs 1 less and is Quick.", "static first_less: 1"),
-  spyglass: waits("an offer of four", keepsake("Spyglass", "uncommon", "Each offer shows a fourth card, one that goes with the deck you have.", "run: offer+1 leaning")),
-  purse: waits("a practice for passing", keepsake("Purse", "uncommon", "Every third time you pass a card, practise one of your cards.", "run: passes%3==0: practise(1)")),
+  spyglass: waits("run", keepsake("Spyglass", "uncommon", "Each offer shows a fourth card, one that goes with the deck you have.", "run: offer+1 leaning")),
+  purse: waits("run", keepsake("Purse", "uncommon", "Every third time you pass a card, practise one of your cards.", "run: passes%3==0: practise(1)")),
   "manganese-heart": keepsake("Manganese Heart", "uncommon", "On your first turn you can lay two sources.", "starts if turn==1: morelay(1)"),
-  "twin-shells": waits("a card taken twice", keepsake("Twin Shells", "rare", "The first card you take in each act comes twice.", "run: firsttake twice")),
+  "twin-shells": waits("run", keepsake("Twin Shells", "rare", "The first card you take in each act comes twice.", "run: firsttake twice")),
   "sailors-ledger": keepsake("Sailor's Ledger", "rare", "As your turn ends, each mana you leave unspent heals Maren 1, up to 10 a fight.", "ends: heal(unspent,10)"),
 
   // ---- many small ones -------------------------------------------------------------------------------------------
@@ -59,7 +65,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "sunken-log": keepsake("Sunken Log", "uncommon", "A follower told to eat takes up to 4 food, not 2.", "static eat: 4"),
   // The owner, 2026-12-21: "All followers gain Gulp 2.", his whole sentence.
   "hollow-stone": keepsake("Hollow Stone", "rare", "All followers gain Gulp 2.", "static all_gulp: 2"),
-  "whale-tooth": waits("growth kept from fight to fight", keepsake("Whale Tooth", "rare", "Your biggest follower keeps half of what it has grown for the next fight it joins.", "won: carry(big,0.5)")),
+  "whale-tooth": waits(5, keepsake("Whale Tooth", "rare", "Your biggest follower keeps half of what it has grown for the next fight it joins.", "won: carry(big,0.5)")),
   "crossed-spines": keepsake("Crossed Spines", "rare", "The first time each follower grows in a turn, the hunter takes 1.", "grows yours each: hit(hunter,1)"),
 
   // ---- fire ------------------------------------------------------------------------------------------------------
@@ -75,7 +81,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "glass-bottle": keepsake("Glass Bottle", "common", "The first follower to sink each fight leaves 3 more food.", "sinks yours oncefight: drop(3)"),
   "picked-bones": keepsake("Picked Bones", "common", "Your followers leave 1 more food when they sink.", "sinks yours: drop(1)"),
   "rusty-bell": keepsake("Rusty Bell", "common", "The first time a follower sinks each turn, the hunter takes 3.", "sinks yours once: hit(hunter,3)"),
-  "whale-rib": waits("a deck that can leave cards at home", keepsake("Whale Rib", "uncommon", "Each fight starts with the two dearest followers you left at home in your spent pile.", "fight: homebones(2)")),
+  "whale-rib": waits("home", keepsake("Whale Rib", "uncommon", "Each fight starts with the two dearest followers you left at home in your spent pile.", "fight: homebones(2)")),
   "rib-cage": keepsake("Rib Cage", "uncommon", "Followers that join from your spent pile are Quick and have grown 2.", "static fromspent: 2"),
   "bit-of-amber": keepsake("Bit of Amber", "uncommon", "Once a fight, as your turn starts, the biggest follower to sink last round joins again.", "starts oncefight: amber()"),
   "grave-goods": keepsake("Grave Goods", "rare", "When four followers have sunk in a fight, you have one more mana each turn for that fight.", "sinks yours if n==4: stone(1)"),
@@ -85,7 +91,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "spiny-shell": keepsake("Spiny Shell", "common", "The first follower hit each round deals its power to the hunter.", "struck yours once: hit(hunter,pw(sub))"),
   "iron-filings": keepsake("Iron Filings", "uncommon", "After a round in which none of your guards sank, each of them grows 1.", "survives: growguards(1)"),
   "loose-spine": keepsake("Loose Spine", "uncommon", "What strikes one of your guards is Stung 1.", "struck yours: sting(it,1)"),
-  "jar-of-stings": waits("the cards that sting", keepsake("Jar of Stings", "rare", "Whenever a foe is Stung, it is Stung 1 more.", "static sting_more: 1")),
+  "jar-of-stings": waits(4, keepsake("Jar of Stings", "rare", "Whenever a foe is Stung, it is Stung 1 more.", "static sting_more: 1")),
 
   // ---- ink and tricks --------------------------------------------------------------------------------------------
 
@@ -104,8 +110,8 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "cracked-stone": keepsake("Cracked Stone", "uncommon", "When you lay a source, each foe takes 1.", "lays: hit(foes,1)"),
   driftwood: keepsake("Driftwood", "uncommon", "When one of your sources sinks, take it back to your hand.", "sourcesinks: sourceback()"),
   cairn: keepsake("Cairn", "rare", "You can lay two sources a turn.", "static lays: 1"),
-  "mooring-rope": waits("guests", keepsake("Mooring Rope", "common", "A follower with a guest has +0/+2.", "static host_tough: 2")),
-  "rent-book": waits("guests", keepsake("Rent Book", "rare", "A follower with two guests strikes once more.", "static two_guests: 1")),
+  "mooring-rope": waits(4, keepsake("Mooring Rope", "common", "A follower with a guest has +0/+2.", "static host_tough: 2")),
+  "rent-book": waits(4, keepsake("Rent Book", "rare", "A follower with two guests strikes once more.", "static two_guests: 1")),
   "leather-trunk": keepsake("Leather Trunk", "uncommon", "Your Young need 2 less food to grow up.", "static young_less: 2"),
   ambergris: keepsake("Ambergris", "uncommon", "The first time each turn a follower hits the hunter for 6 or more, draw two cards.", "hurts yours if n>=6 and it is hunter once: draw(2)"),
   "twin-pearl": keepsake("Twin Pearl", "rare", "The first follower you cast each fight that costs 5 or more joins with a twin.", "static twin: 5"),
@@ -118,8 +124,10 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "glims-rod": boss(2, "Glim's Rod", "The kin block your smallest strikers first.", "static kin_small: 1"),
 };
 
-/** The keepsakes in the game: every one that waits for nothing. */
-export const SLICE_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = Object.fromEntries(Object.entries(NAMED_KEEPSAKES).filter(([, k]) => k.waits === undefined));
+const here = (w: Waits | undefined): boolean => w === undefined || (w === "home" ? FALL_TUNING.collection : w !== "run" && STEPS_IN.includes(w));
+
+/** The keepsakes in the game: every one that waits for nothing more. */
+export const SLICE_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = Object.fromEntries(Object.entries(NAMED_KEEPSAKES).filter(([, k]) => here(k.waits)));
 
 /** What core itself reads of a keepsake: the most health its `run: maxhp+N` line adds as she gets it. */
 export function keepsakeCore(data: NamedKeepsake["data"]): Pick<RelicDef, "maxHp"> {
