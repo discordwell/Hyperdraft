@@ -1,0 +1,189 @@
+"""The wiki of Depths: the rules with their small questions, the words, every card with its picture, the four fleets.
+
+`build()` reads the core (`src/engine/depths_core.py`) and the cards and fleets (`src/cards/depths/fleets/`). Every number
+comes through a `{NAME}` slot out of `constants()`. The keywords are the ones the board shows on hover
+(`frontend/src/table/games/depths/terms.json`); `tests/table/test_depths_wiki.py` holds the two together and plays what
+the manual says.
+"""
+
+from __future__ import annotations
+
+from src.cards.depths.fleets import CARDS, FLEETS, KEYWORDS
+from src.engine import depths_core as C
+from src.engine.depths_core import DEPTH_NAMES, Card
+
+from . import render, schema
+
+_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+_TOLD = "tests/table/test_depths_wiki.py::"
+_MODULE = "src.cards.depths.fleets.cards"
+SHARED = "In more than one fleet"
+
+
+def constants() -> dict[str, object]:
+    hull, = {f.flagship.hull for f in FLEETS.values()}
+    deck, = {len(f.cards) for f in FLEETS.values()}
+    return {
+        "DEPTHS": _WORDS[len(C.DEPTHS)], "NAMES": f"{', '.join(DEPTH_NAMES[:-1])} and {DEPTH_NAMES[-1]}", "ROOM": _WORDS[C.ROOM],
+        "LIGHT_EVERY": _WORDS[C.LIGHT_EVERY], "TOP": DEPTH_NAMES[C.SURFACE], "BOTTOM": DEPTH_NAMES[C.CRUSH], "ALL_LIT": C.CRUSH * C.LIGHT_EVERY + 1,
+        "TORPEDOES": C.TORPEDOES, "SONAR": C.SONAR, "CAP": C.CAP, "HAND_FULL": _WORDS[C.HAND_FULL], "DEALT_FIRST": _WORDS[C.HAND],
+        "DEALT_SECOND": _WORDS[C.HAND + C.SECOND_CARDS], "MORE_TORPEDOES": C.SECOND_TORPEDOES, "MORE_SONAR": C.SECOND_SONAR,
+        "HULL": hull, "DECK": deck, "STARTS": DEPTH_NAMES[C.FLAG_STARTS], "ONE": 1,
+    }
+
+
+# id, heading, paragraphs, questions, the test that plays it
+MANUAL = (
+    ("dark", "Dark and seen", (
+        "You cannot shoot what you cannot see. An enemy boat you have not found is a dark shape: you see how deep it lies and what was paid "
+        "for it, and nothing else.",
+        "You see a boat when you look at it, when it fires or guards, and when it lies in the light. It stays seen until it dives.",
+        "To look costs {ONE} Sonar for each depth between the boat and the light.",
+    ), (
+        ("Do they see my boats?", "By the same rules. An eye on your boat is open while they see it, and shut while it is dark to them."),
+        ("A boat I found has dived. Do I still know which one it is?", "Yes. The shape keeps its name, but you cannot fire at it before you have found it again."),
+        ("How does a boat hide at the lowest depth it can reach?", "It must rise first, and dive on a later turn."),
+        ("Does a dive hide a boat that is still in the light?", "No. It must go below the light."),
+        ("Can I look on their turn?", "Only at a boat that has just fired at you from the dark."),
+        ("Are some boats never a secret?", "Yes. A boat that changes others around it, as Pack Leader does, is known from the start. It is still dark, "
+         "and cannot be fired at, until it is seen."),
+    ), "test_dark_and_seen_as_the_wiki_tells_it"),
+    ("light", "The water and the light", (
+        "The sea has {DEPTHS} depths: {NAMES}. The light begins at the {TOP} and sinks one depth every {LIGHT_EVERY} rounds.",
+        "Both sides see everything that lies in the light. The deeper the light comes, the less it costs to look below it.",
+    ), (
+        ("What is a round?", "One turn of each side."),
+        ("Does the light reach the bottom?", "In round {ALL_LIT}, unless a card holds it up. From then on nothing can hide."),
+        ("Can the light come back up?", "By one card: Nightfall."),
+        ("How many boats fit at one depth?", "{ROOM} of yours, and {ROOM} of theirs."),
+    ), "test_the_light_as_the_wiki_tells_it"),
+    ("turn", "A turn", (
+        "You draw a card, get {TORPEDOES} Torpedoes and {SONAR} Sonar, and each of your boats loads a torpedo. Then do as much as you can pay for, in any "
+        "order: launch boats, play orders, move, look, fire.",
+        "What you do not spend you keep, up to {CAP} of each.",
+    ), (
+        ("What if my hand is full?", "It holds {HAND_FULL} cards. While it is full you draw nothing, and the card stays in your deck."),
+        ("What if my deck is empty?", "Nothing happens. You play on with what you have."),
+    ), "test_a_turn_as_the_wiki_tells_it"),
+    ("launch", "Boats and orders", (
+        "A boat is launched at a depth its card can reach. From your next turn on it moves and fires. It can guard at once.",
+        "An order does what it says and is gone. A standing order stays, and works for as long as the match goes on.",
+    ), (
+        ("What do they see when I launch a boat?", "A dark shape, its depth and its price. In the light they see the boat."),
+        ("Do they see which order I play?", "Yes."),
+        ("Can a standing order be taken away?", "No."),
+        ("What if a card must choose something and there is nothing to choose?", "A boat is launched all the same, and the rest does not happen. An order cannot be played."),
+        ("Is a mine a boat?", "It lies in the water as a dark shape, and can be found and fired at. It does not move, fire or guard."),
+    ), "test_boats_and_orders_as_the_wiki_tells_it"),
+    ("moving", "Rising and diving", (
+        "Once a turn each boat can go one depth up or down. To rise is free. To dive costs {ONE} Sonar, and makes the boat dark again.",
+    ), (
+        ("Can a boat move and fire in one turn?", "Yes, in either order. One that fires and then dives is dark again."),
+        ("Does a boat that rises go dark?", "No. If it was seen, it is still seen."),
+        ("Can every boat go down to {BOTTOM}?", "No. The card says how high and how deep it can go."),
+    ), "test_rising_and_diving_as_the_wiki_tells_it"),
+    ("firing", "Firing", (
+        "A boat holds one torpedo. It can fire at any enemy boat you see, at any depth. The torpedo hits with the boat’s power, {ONE} less for each depth "
+        "between the two.",
+        "A boat that fires is seen.",
+    ), (
+        ("When does it load again?", "At the start of your next turn."),
+        ("What if the distance takes all of its power?", "Then it cannot fire at that boat."),
+        ("Does damage go away?", "Only when a card repairs it."),
+        ("Can it fire in the turn it is launched?", "Only with Quick."),
+    ), "test_firing_as_the_wiki_tells_it"),
+    ("guarding", "Guarding", (
+        "A torpedo that comes at one of your boats can be taken by another. The guard must lie at a depth the torpedo passes, from the boat that fired to the "
+        "one it is meant for, and it must be loaded.",
+        "The guard is hit in place of the other. At the same moment it fires back, and that uses up its torpedo.",
+    ), (
+        ("Can the boat that is fired at guard itself?", "Yes, if it is loaded. It is hit, and fires back."),
+        ("How hard is the guard hit?", "With the power that is left at its own depth. What it fires back loses {ONE} for each depth too."),
+        ("Can two boats guard against one torpedo?", "No, one."),
+        ("Can a boat guard that fired on my turn?", "Not before it has loaded again, at the start of your next turn."),
+        ("Can a dark boat guard?", "Yes, and it is seen then."),
+        ("What if I do not see who fired?", "A Silent boat can fire and stay dark. You must pay to look at it before anybody can guard."),
+        ("Can anybody guard against the shot of a guard?", "No."),
+    ), "test_guarding_as_the_wiki_tells_it"),
+    ("winning", "Winning", (
+        "Sink the enemy Flagship. It has {HULL} hull, and is a boat like the others: it hides, moves, fires and guards.",
+    ), (
+        ("What if both Flagships sink in one exchange of fire?", "The side that fired first wins."),
+        ("Do I see their Flagship at the start?", "You know that it lies at {STARTS}. To fire at it you must find it."),
+    ), "test_winning_as_the_wiki_tells_it"),
+    ("start", "The start", (
+        "Chance says who begins. That side is dealt {DEALT_FIRST} cards, the other {DEALT_SECOND}, with {MORE_TORPEDOES} Torpedo and {MORE_SONAR} Sonar more. "
+        "Both Flagships lie at {STARTS}.",
+        "A fleet is a Flagship and {DECK} cards.",
+    ), (), "test_the_start_as_the_wiki_tells_it"),
+)
+
+_DARK, _LIGHT, _TURN, _LAUNCH, _, _FIRING, _GUARDING, _WINNING, _START = (section[4] for section in MANUAL)
+GLOSSARY = (
+    ("Torpedoes", "What boats and orders cost. {TORPEDOES} more each turn, up to {CAP}.", _TURN),
+    ("Sonar", "What it costs to look and to dive. {SONAR} more each turn, up to {CAP}.", _TURN),
+    ("Dark", "Not seen by the other side. Nobody can fire at it.", _DARK),
+    ("Look", "Pay Sonar to see a dark boat: {ONE} for each depth between it and the light.", _DARK),
+    ("Find", "See a boat that was dark. It stays seen until it dives.", _DARK),
+    ("Light", "Everything in it is seen by both sides. It sinks one depth every {LIGHT_EVERY} rounds.", _LIGHT),
+    ("Load", "Put a torpedo in the tube. Each boat loads at the start of its side’s turn.", _FIRING),
+    ("Power", "How hard its torpedo hits at its own depth.", _FIRING),
+    ("Hull", "How much damage it can take before it sinks.", _FIRING),
+    ("Guard", "Take a torpedo in place of another boat, and fire back.", _GUARDING),
+    ("Flagship", "The boat you must not lose.", _WINNING),
+    ("Standing order", "Stays for the rest of the match.", _LAUNCH),
+)
+KEYWORD_TEST = "test_the_words_on_boats_as_the_wiki_tells_it"
+
+_KINDS = {C.BOAT: "Boat", C.ORDER: "Order", C.STANDING: "Standing order", C.MINE: "Mine"}
+
+
+def _key(card: Card) -> schema.CardKey:
+    return schema.CardKey(module=_MODULE, name=card.name)
+
+
+def _price(card: Card) -> str:
+    """As the board says it, and draws it: "3 Torpedoes and 1 Sonar"."""
+    said = [f"{card.torpedoes} {'Torpedo' if card.torpedoes == 1 else 'Torpedoes'}"] if card.torpedoes else []
+    return " and ".join([*said, f"{card.sonar} Sonar"] if card.sonar else said) or "Free"
+
+
+def _card(card: Card, group: str) -> schema.WikiCard:
+    flag = "flagship" in card.keys
+    floats = card.kind in (C.BOAT, C.MINE)
+    where = "" if not floats else f"{DEPTH_NAMES[card.top]} only" if card.top == card.floor else f"{DEPTH_NAMES[card.top]} to {DEPTH_NAMES[card.floor]}"
+    apart = flag or "token" in card.keys
+    return render.card(
+        _MODULE, card.name, apart=apart, rules_text=card.text, cost=None if apart else _price(card),
+        type_line=" · ".join(filter(None, ("Flagship" if flag else _KINDS[card.kind], where))),
+        face_stats={**({"Power": card.power} if card.kind == C.BOAT else {}), **({"Hull": card.hull} if floats else {})},
+        icons=[name for key, (name, _) in KEYWORDS.items() if key in card.keys], art=card.art, group=group)
+
+
+def _served() -> list[tuple[Card, str]]:
+    """What the page shows, fleet by fleet: the Flagship, its cards by price, what they bring into play; what several fleets hold comes last."""
+    homes: dict[str, list[str]] = {}
+    for fleet in FLEETS.values():
+        for card in (fleet.flagship, *(card for card, _ in fleet.list)):
+            homes.setdefault(card.name, []).append(fleet.name)
+    homes["Drone"] = [FLEETS["carrier"].name]
+    order = [*(f.name for f in FLEETS.values()), SHARED]
+    shown = [(CARDS[name], at[0] if len(at) == 1 else SHARED) for name, at in homes.items()]
+    return sorted(shown, key=lambda cg: (order.index(cg[1]), "flagship" not in cg[0].keys, "token" in cg[0].keys, cg[0].torpedoes + cg[0].sonar, cg[0].name))
+
+
+def build() -> schema.WikiPayload:
+    numbers = constants()
+    cards = [_card(card, group) for card, group in _served()]
+    return schema.WikiPayload(
+        game="depths",
+        title="Depths",
+        rules_version=render.rules_version(numbers, cards),
+        manual=[render.section(numbers, id, heading, paragraphs, _TOLD + proof, questions)
+                for id, heading, paragraphs, questions, proof in MANUAL],
+        glossary=[*(render.glossary_entry(numbers, term, sentence, _TOLD + proof) for term, sentence, proof in GLOSSARY),
+                  *(schema.GlossaryEntry(term=name, icon=None, sentence=says, proof=_TOLD + KEYWORD_TEST) for name, says in KEYWORDS.values())],
+        cards=cards,
+        decks=[render.deck(f.name, {_key(card): n for card, n in sorted(f.list, key=lambda cn: cn[0].torpedoes + cn[0].sonar)},
+                           line=f"{f.line} {f.flagship.name}{': ' + f.flagship.text if f.flagship.text else '.'}", art=f.art) for f in FLEETS.values()],
+    )

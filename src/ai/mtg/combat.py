@@ -114,8 +114,9 @@ can attack on its own turn (untapped by then, damage gone), at the attacker or
 at its planeswalkers (at most ``CRACK_AT_WALKERS`` creatures at planeswalkers),
 into the attacker's creatures still untapped (those that stayed home, and
 attackers with vigilance), which block by ``best_blocks``. The defender
-picks the crack-back that scores best for it; the attack's value is its score
-less what the crack-back loses it, and no further turn is looked at. Ties go to
+picks the crack-back that scores best for it; the attack's value is its score,
+and what attacking brings beside the fight (``Unit.gift``), less what the
+crack-back loses it, and no further turn is looked at. Ties go to
 the attack that sends fewer creatures, then to the earlier one. Its pruning
 (``plan_attack``) is minimax with alpha-beta cutoffs and needs a zero-sum score
 as well: ``score(o, attacker) == -score(o, defender)``.
@@ -171,6 +172,7 @@ class Unit:
     stops_gain: bool = False    # no player gains life while it is on the battlefield
     later: Optional[tuple] = None   # (power, toughness) on the next turn, when they differ from now
     leaves: bool = False        # no creature of its controller's by the next turn (warped, or a land for this turn only)
+    gift: float = 0.0           # what attacking with it brings beside the fight, in the score's currency (``worth.gift``)
 
     @cached_property
     def fighter(self) -> tuple:
@@ -181,7 +183,7 @@ class Unit:
     def kind(self) -> tuple:
         """Everything but its id: units of one kind are interchangeable."""
         return (self.fighter, self.value, self.can_attack, self.can_block, self.attacks_next_turn, self.lizard,
-                self.ping, self.stops_gain, self.later, self.leaves)
+                self.ping, self.stops_gain, self.later, self.leaves, self.gift)
 
 
 @dataclass(frozen=True)
@@ -265,6 +267,7 @@ def snapshot_of(game, attacking_seat: str) -> Snapshot:
                 stops_gain=obj.name in STOPS_LIFE_GAIN,
                 later=worth.after_this_turn(obj, power, toughness),
                 leaves=oid in animated or is_warp_pending(obj),
+                gift=0.0 if declared or obj.controller != attacking_seat else worth.gift(obj, state),
             ))
         elif is_planeswalker(obj):
             walkers.append((oid, obj.controller, get_loyalty(obj)))
@@ -953,7 +956,7 @@ class AttackPlan:
     attacks: Attack
     blocks: Blocks              # the defender's reply
     outcome: Outcome
-    value: float                # the attack's score for the attacker, less the crack-back's loss
+    value: float                # the attack's score for the attacker and its gifts, less the crack-back's loss
     crack_back: Optional[tuple]  # (attacks, blocks, outcome) of the defender's next attack, if any
     tried: int                  # attack assignments enumerated
     solved: int                 # of those, the ones whose blocks were searched
@@ -1004,17 +1007,18 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score, work: Optional
     solver = _BlockSolver(snapshot, score, budget)
     assignments = list(itertools.islice(
         _attack_assignments([u.id for u in able], attack_targets(snapshot)), MAX_ATTACKS))
+    gifts = [sum(snapshot.by_id[a].gift for a, _ in attacks) for attacks in assignments]
     unblocked = [resolve(snapshot, attacks, ()) for attacks in assignments]
     # Each attack is worth no more than what the defender's greedy reply leaves it.
     ceiling = [min(score(outcome, snapshot.attacker),
-                   score(solver.plan(attacks, stop=_ANY, value_only=True, ranked=True).outcome, snapshot.attacker))
-               for attacks, outcome in zip(assignments, unblocked)]
+                   score(solver.plan(attacks, stop=_ANY, value_only=True, ranked=True).outcome, snapshot.attacker)) + extra
+               for attacks, outcome, extra in zip(assignments, unblocked, gifts)]
     order = [0] + sorted(range(1, len(assignments)), key=lambda i: (-ceiling[i], len(assignments[i]), i))
     best: Optional[tuple] = None     # (value, size, index, reply, crack)
     solved = crack_backs = 0
     for index in order:
         attacks = assignments[index]
-        size = len(attacks)
+        size, extra = len(attacks), gifts[index]
         cannot = None
         if best is not None:
             if _below(ceiling[index], best[0]):
@@ -1024,10 +1028,10 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score, work: Optional
                 break
             loses_ties = not (size < best[1] or (size == best[1] and index < best[2]))
 
-            def cannot(value: float, alpha: float = best[0], strict: bool = loses_ties) -> bool:
+            def cannot(value: float, alpha: float = best[0] - extra, strict: bool = loses_ties) -> bool:
                 return _below(value, alpha) or (strict and _close(value, alpha))
 
-            if cannot(ceiling[index]):
+            if cannot(ceiling[index] - extra):
                 continue
             doom = _doom_bound(snapshot, attacks, unblocked[index], score, budget)
             if doom is _OUT:
@@ -1053,6 +1057,7 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score, work: Optional
                 continue
             if found is not None:
                 value, crack = found[0], found[1:]
+        value += extra
         if best is None:
             stay = value
         if best is None or _better(value, size, best[0], best[1]) or (

@@ -33,7 +33,7 @@ export function tell(step: Pick<Step<MagicBoard>, 'label' | 'by'>): string {
   return verb ? said.replace(verb[0], verb[1]) : `· ${said}`;
 }
 
-export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'markWord' | 'asking' | 'modeName' | 'dies'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'dies'> = {
   terms: TERMS,
   signs: withSigns,
   about: (card) => ({
@@ -53,7 +53,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
   banner: (board) => (board.ask?.kind === 'block' ? 'They attack' : board.active === 'foe' || board.ask?.kind === 'mulligan' ? null : 'Your turn'),
   endMove,
   endWord,
-  markWord: () => 'This one',
+  pickWord: () => 'This one',
   asking: (board) => board.ask?.source ?? null,
   modeName: (move, board) => {
     const card = board.cards[move.source ?? ''], mode = card?.modes?.[move.modes[0]];
