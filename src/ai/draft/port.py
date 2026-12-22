@@ -183,13 +183,8 @@ def apart(moves: list[Action]) -> list[Action]:
 
 
 def _side_by_side(moves: list[Action]) -> list[Action]:
-    """A card that can do more than one thing now (attack or use an ability, two abilities) has a place for each ability,
-    "use:0", so that the hand says which is meant."""
-    what: dict[str, set[str]] = {}
-    for a in moves:
-        if a.source is not None:
-            what.setdefault(a.source, set()).add(_use(a) or a.kind)
-    return [replace(a, placement=use, modes=()) if (use := _use(a)) and len(what[a.source]) > 1 else a for a in moves]
+    """Each ability of a card has a place of its own, "use:0": the hand says which is meant, and that it is not an attack."""
+    return [replace(a, placement=use, modes=()) if (use := _use(a)) else a for a in moves]
 
 
 def _use(a: Action) -> Optional[str]:

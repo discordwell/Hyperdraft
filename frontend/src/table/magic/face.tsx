@@ -1,7 +1,7 @@
 /** A card as it is printed: the real one. In a hand its cost stands at the edge that is always in view. */
 import type { FaceProps } from '../module';
 import { CardBack, Painting } from '../kit';
-import { Cost, frameOf } from './mana';
+import { Cost, Pip, frameOf, landColour } from './mana';
 import { drawn, type Card } from './shape';
 
 const WIDTH = { tiny: 80, hand: 190, unit: 190, large: 320 } as const;
@@ -12,6 +12,14 @@ export const known = (card: Card | undefined): card is Card => typeof card?.name
 export function Face({ card, size }: FaceProps<Card>) {
   if (!known(card)) return <CardBack className="mx-back" />;
   if (size === 'tiny') return <div className="mx-tiny" data-frame={frameOf(card)}><Painting art={drawn(card.art)} width={WIDTH.tiny} /></div>;
+  const land = size === 'large' ? null : landColour(card.name);
+  if (land) {
+    return (
+      <div className="mx-face" data-size={size} data-frame="L">
+        <span className="mx-landcard"><Painting art={drawn(card.art)} width={WIDTH[size]} alt={card.name} /><Pip of={land} /><b>{card.name}</b></span>
+      </div>
+    );
+  }
   return (
     <div className="mx-face" data-size={size} data-frame={frameOf(card)}>
       <Painting art={drawn(card.face)} width={WIDTH[size]} alt={card.name}>

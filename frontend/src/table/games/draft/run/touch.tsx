@@ -2,7 +2,7 @@
  * Cards in the hand on the pages of a draft: a tap does the usual thing with a card, a drag carries it to a place, resting
  * on it or pressing it long holds it up to be read. A card is marked with `data-card` (its name), a place with `data-drop`.
  */
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { splitAtTerms } from '../../../kit/Words';
 import { MagicFace, magic, withSigns } from '../../../magic';
 import type { PackCard } from './api';
@@ -22,7 +22,8 @@ export const useCarried = () => useContext(Carry);
 
 export function Cards({ cards, onTap, onDrop, children, className }: {
   cards: Record<string, PackCard>;
-  onTap: (name: string) => void;
+  /** 'read': the tap means only that it is wanted closer. */
+  onTap: (name: string) => 'read' | void;
   onDrop: (name: string, place: string) => void;
   children: ReactNode;
   className?: string;
@@ -36,7 +37,7 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
 
   useEffect(() => {
     const el = root.current!;
-    let press: { name: string; el: HTMLElement; x: number; y: number; touch: boolean; still: boolean } | null = null;
+    let press: { name: string; el: HTMLElement; x: number; y: number; leafs: boolean } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const cardAt = (t: EventTarget | null) => (t as Element | null)?.closest?.<HTMLElement>('[data-card]') ?? null;
     const placeAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop]')?.dataset.drop ?? null;
@@ -53,7 +54,7 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
       if (live.current.read) setRead(null);
       if (!at) return;
       const touch = e.pointerType !== 'mouse';
-      press = { name: at.dataset.card!, el: at, x: e.clientX, y: e.clientY, touch, still: at.closest('[data-leaf]') !== null && touch };
+      press = { name: at.dataset.card!, el: at, x: e.clientX, y: e.clientY, leafs: touch && at.closest('[data-leaf]') !== null };
       if (touch) {
         timer = setTimeout(() => {
           if (!press) return;
@@ -68,7 +69,7 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
       if (!live.current.carried) {
         if (far <= SLACK) return;
         clearTimeout(timer);
-        if (press.still && Math.abs(e.clientX - press.x) > (e.clientY - press.y) * 0.9) { // the finger leafs through the pack
+        if (press.leafs && Math.abs(e.clientX - press.x) > (e.clientY - press.y) * 0.9) { // the finger leafs through the pack
           press = null;
           return;
         }
@@ -92,14 +93,14 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
       if (carrying) {
         const place = placeAt(e.clientX, e.clientY);
         if (place !== null) live.current.onDrop(was.name, place);
-      } else live.current.onTap(was.name);
+      } else if (live.current.onTap(was.name) === 'read') setRead({ name: was.name, at: was.el.getBoundingClientRect(), pinned: true });
     };
     const over = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || e.buttons) return;
       clearTimeout(timer);
       const at = cardAt(e.target);
       if (live.current.read && !live.current.read.pinned && live.current.read.name !== at?.dataset.card) setRead(null);
-      if (at && !live.current.read?.pinned) timer = setTimeout(() => at.isConnected && setRead({ name: at.dataset.card!, at: at.getBoundingClientRect(), pinned: false }), HOVER_MS);
+      if (at && !live.current.read?.pinned) timer = setTimeout(() => at.isConnected && setRead({ name: at.dataset.card!, at: at.getBoundingClientRect(), pinned: false }), at.clientWidth > 200 ? 3 * HOVER_MS / 2 : HOVER_MS);
     };
     const menu = (e: MouseEvent) => {
       const at = cardAt(e.target);
@@ -160,6 +161,7 @@ function Reading({ card, at, pinned, onClose }: { card: PackCard; at: DOMRect; p
   const about = magic.about!(card, card.name, null as never);
   const terms = magic.terms!;
   const words = useMemo(() => [...new Set([...(about.terms ?? []), ...splitAtTerms(about.text ?? '', Object.keys(terms)).flatMap((p) => (p.term ? [p.term] : []))])], [about, terms]);
+  const plain = !pinned && at.width > 200; // it can be read where it lies: only what its words mean stands beside it
   useLayoutEffect(() => {
     const box = own.current!;
     const { offsetWidth: w, offsetHeight: h } = box;
@@ -171,7 +173,7 @@ function Reading({ card, at, pinned, onClose }: { card: PackCard; at: DOMRect; p
   return (
     <>
       {pinned && <div className="t-shade" onPointerDown={(e) => { e.stopPropagation(); onClose(); }} />}
-      <div ref={own} className="dr-reading" data-pinned={pinned ? '' : undefined} role="tooltip">
+      <div ref={own} className="dr-reading" data-pinned={pinned ? '' : undefined} data-words={plain ? '' : undefined} role="tooltip">
         <div className="dr-reading-face"><MagicFace id={card.name} card={card} size="large" /></div>
         <div className="dr-reading-words">
           <strong>{card.name}</strong><small>{card.line}</small>
@@ -183,35 +185,70 @@ function Reading({ card, at, pinned, onClose }: { card: PackCard; at: DOMRect; p
   );
 }
 
-/** Whatever is marked `data-glide` slides from where it stood to where it stands; what is new comes from `from`. */
-export function useGlide(root: RefObject<HTMLElement>, from?: () => DOMRect | null): void {
-  const stood = useRef(new Map<string, DOMRect>());
-  const quiet = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/**
+ * Whatever is marked `data-glide` slides from where it stood to where it stands whenever `at` changes. What is new comes
+ * out of `from`, one after the other.
+ */
+export function useGlide(root: RefObject<HTMLElement>, at: string, from: () => DOMRect | null): void {
+  const stood = useRef<Map<string, DOMRect> | null>(null);
+  const source = useRef(from);
+  source.current = from;
   useLayoutEffect(() => {
+    const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const now = new Map<string, DOMRect>();
-    const start = from?.() ?? null;
+    const start = stood.current ? source.current() : null;
     let nth = 0;
     root.current?.querySelectorAll<HTMLElement>('[data-glide]').forEach((el) => {
       const key = el.dataset.glide!;
+      const running = el.getAnimations().filter((a) => a.id === 'glide');
+      const midway = running.length ? el.getBoundingClientRect() : undefined;
+      running.forEach((a) => a.cancel());
       const to = el.getBoundingClientRect();
       now.set(key, to);
-      const was = stood.current.get(key) ?? start;
-      if (quiet || !was || !to.width || typeof el.animate !== 'function') return;
+      const known = stood.current?.get(key);
+      const was = midway ?? known ?? start;
+      if (quiet || !was || !to.width) return;
       const [dx, dy, s] = [was.left + was.width / 2 - to.left - to.width / 2, was.top + was.height / 2 - to.top - to.height / 2, was.width / to.width];
       if (Math.hypot(dx, dy) < 2 && Math.abs(s - 1) < 0.02) return;
-      const fresh = !stood.current.has(key);
-      el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})`, zIndex: 30 }, { transform: 'none', zIndex: 30 }],
-        { duration: fresh ? 420 : 300, delay: fresh ? 24 * nth++ : 0, easing: 'cubic-bezier(.2,.75,.2,1)', fill: 'backwards' });
+      const own = el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})`, zIndex: 30 }, { transform: 'none', zIndex: 30 }],
+        { duration: known ? 300 : 440, delay: known ? 0 : 26 * nth++, easing: 'cubic-bezier(.2,.75,.2,1)', fill: 'backwards' });
+      own.id = 'glide';
     });
     stood.current = now;
-  });
+  }, [root, at]);
 }
 
-/** Say it once React has painted. */
-export const useLater = () => {
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-  return useCallback((ms: number, then: () => void) => {
-    timers.current.push(setTimeout(then, ms));
+/** The room an element has. */
+export function useRoom(own: RefObject<HTMLElement>): { w: number; h: number } {
+  const [room, setRoom] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = own.current!;
+    const measure = () => setRoom((was) => (was.w === el.clientWidth && was.h === el.clientHeight ? was : { w: el.clientWidth, h: el.clientHeight }));
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [own]);
+  return room;
+}
+
+/** How wide `n` cards can be so that all lie in the room, side by side in as many rows as serve them best. */
+export function fit(n: number, w: number, h: number, gap: number, most: number): { width: number; across: number } {
+  let best = { width: 0, across: 1 };
+  for (let rows = 1; rows <= n; rows++) {
+    const across = Math.ceil(n / rows);
+    const width = Math.floor(Math.min(most, (w - gap * (across - 1)) / across, (h - gap * (rows - 1)) / rows / 1.3934));
+    if (width > best.width) best = { width, across };
+  }
+  return best;
+}
+
+export const usePhone = (): boolean => {
+  const [is, setIs] = useState(() => innerWidth <= 700);
+  useEffect(() => {
+    const look = () => setIs(innerWidth <= 700);
+    addEventListener('resize', look);
+    return () => removeEventListener('resize', look);
   }, []);
+  return is;
 };

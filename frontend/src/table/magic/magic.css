@@ -26,6 +26,9 @@
 [data-frame=W] { --edge: var(--edge-W); } [data-frame=U] { --edge: var(--edge-U); } [data-frame=B] { --edge: var(--edge-B); } [data-frame=R] { --edge: var(--edge-R); }
 [data-frame=G] { --edge: var(--edge-G); } [data-frame=M] { --edge: var(--edge-M); } [data-frame=C] { --edge: var(--edge-C); } [data-frame=L] { --edge: var(--edge-L); }
 [data-frame] > .mx-unit-in, .mx-tiny[data-frame], .mx-tab[data-frame], .mx-ability[data-frame] { --edge: inherit; }
+.mx-landcard { position: absolute; inset: 0; display: block; overflow: hidden; border: 3.5cqw solid #17130f; border-radius: 4.6cqw; box-shadow: 0 1cqw 3cqw rgb(20 16 24 / .45); }
+.mx-landcard .mx-pip { position: absolute; left: 4cqw; top: 4cqw; font-size: 20cqw; }
+.mx-landcard b { position: absolute; left: 0; right: 0; bottom: 0; padding: 26cqw 6cqw 5cqw; background: linear-gradient(transparent, rgb(12 10 8 / .78)); color: #fff; font: 800 13cqw/1 var(--t-font); }
 .mx-tiny { width: 100%; aspect-ratio: 5 / 7; overflow: hidden; border: 3px solid var(--edge); border-radius: 5px; }
 .mx-back { width: 100%; }
 .t-face.mx-back .t-face-in { --t-frame: #3a2f45; border-width: 4cqw; background: radial-gradient(ellipse 58% 62% at 50% 50%, #b98f52 0 38%, #6b4a34 40% 60%, #3a2f45 62%); }
@@ -85,7 +88,7 @@
 .mx[data-fight] .mx-heaps .t-pile { width: 4.6cqh; }
 .mx-heaps .t-pile-count { font-size: 15px; background: var(--mx-ink); color: #fff; }
 
-.mx-backs { position: absolute; top: -34px; left: 50%; display: flex; transform: translateX(-50%); z-index: 2; pointer-events: none; }
+.mx-backs { position: absolute; top: -26px; right: calc(var(--right) + 4px); display: flex; z-index: 2; pointer-events: none; }
 .mx-backs > .mx-back { width: 52px; margin: 0 -8px; }
 .mx-backs > .t-thing { pointer-events: auto; }
 
@@ -160,9 +163,11 @@
 .mx-small.t-button { flex: 1; min-height: 36px; padding: 0 8px; background: rgb(255 253 246 / .75); color: var(--mx-ink); font-size: 14px; white-space: nowrap; }
 .mx-stop.t-button { flex: none; width: 40px; filter: grayscale(1); opacity: .7; } .mx-stop.mx-on.t-button { background: #fff; filter: none; opacity: 1; box-shadow: 0 0 0 3px var(--t-accent); }
 .mx-buttons .t-end { min-height: 58px; font-size: 20px; line-height: 1.1; }
-.mx-asked { left: 50%; bottom: calc(100% - (var(--far) + 2 * var(--row) + var(--mid) + var(--near)) + 6px); z-index: 13; display: flex; align-items: center; gap: 14px; max-width: min(760px, 94cqw); padding: 10px 20px 10px 10px; border-radius: 14px; background: var(--mx-paper); box-shadow: 0 10px 34px rgb(20 14 30 / .35); transform: translateX(-50%); }
+/* On the line between the two sides, where it covers nothing that can be the answer; in a fight, just over the hand. */
+.mx-asked { left: 50%; bottom: calc(100% - (var(--far) + var(--row) + var(--mid) / 2)); translate: 0 50%; z-index: 13; display: flex; align-items: center; gap: 14px; max-width: min(760px, 94cqw); padding: 7px 20px 7px 8px; border-radius: 14px; background: var(--mx-paper); box-shadow: 0 10px 34px rgb(20 14 30 / .35); transform: translateX(-50%); }
+.mx[data-fight] .mx-asked, .mx-asked[data-kind=mulligan] { translate: none; bottom: calc(100% - (var(--far) + 2 * var(--row) + var(--mid) + var(--near)) - 6px); }
 .mx-asked p { font: 700 20px/1.25 var(--t-font); }
-.mx-asked-from { flex: none; width: 84px; height: 62px; overflow: hidden; border-radius: 8px; }
+.mx-asked-from { flex: none; width: 62px; height: 46px; overflow: hidden; border-radius: 8px; }
 .mx-answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .mx-answers .t-button { background: #ece7da; color: var(--mx-ink); } .mx-answers .t-main { background: var(--t-accent); color: var(--t-accent-ink); }
 .mx-asked[data-kind=mulligan] { padding: 14px 20px; } .mx-asked[data-kind=mulligan] .mx-answers { margin: 0; } .mx-asked[data-kind=mulligan] .t-button { min-height: 54px; font-size: 19px; }
 
@@ -179,7 +184,7 @@
 @media (max-width: 700px) {
   .mx-mat { left: 4px; right: 4px; border-radius: 14px; }
   .mx-tie i { top: -22px; height: 44px; }
-  .mx { --gap: 5px; --rail: 74px; --right: 74px; --t-card-w: 86px; --far: 10cqh; --row: 17.5cqh; --mid: 4cqh; --near: 10cqh; }
+  .mx { --gap: 5px; --rail: 74px; --right: 74px; --t-card-w: 108px; --far: 10cqh; --row: 18.4cqh; --mid: 4cqh; --near: 10cqh; }
   .mx[data-fight] { --far: 7.5cqh; --row: 10cqh; --mid: 34cqh; --near: 7.5cqh; }
   .mx-player { padding-left: 10px; } .mx-player .mx-who { left: 10px; font-size: 12px; }
   .mx-life, .mx[data-fight] .mx-life { font-size: 44px; gap: 4px; }
@@ -188,7 +193,7 @@
   .mx-mana { left: calc(var(--rail) + 2px); padding: 2px 6px; font-size: 16px; } .mx-mana .mx-pip { font-size: 12px; }
   .mx-heaps { gap: 8px; padding: 4px 10px 4px 0; } .mx-heaps .t-pile { width: 27px; } .mx[data-fight] .mx-heaps .t-pile { width: 24px; }
   .mx-heaps .t-pile-count { min-width: 18px; padding: 1px 4px; font-size: 11px; }
-  .mx-backs { top: -30px; } .mx-backs > .mx-back { width: 32px; margin: 0 -6px; }
+  .mx-backs { top: -30px; right: auto; left: 50%; transform: translateX(-50%); } .mx-backs > .mx-back { width: 32px; margin: 0 -6px; }
   .mx-row { --w: min(calc((var(--row) - 12px) * 1.1), calc((100cqw - 10px) / var(--n) - var(--gap))); }
   .mx-unit { aspect-ratio: 1.1; border-radius: 8px; }
   .mx-lanes { --w: min(calc((var(--mid) / 2 - 8px) * 1.1), calc((100cqw - 14px) / var(--n) - 8px)); gap: 8px; }

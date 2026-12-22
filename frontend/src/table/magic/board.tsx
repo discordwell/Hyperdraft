@@ -260,7 +260,7 @@ function Asked() {
   );
 }
 
-const SHORT: Record<string, string> = { keep: 'Keep', mulligan: 'New hand, one card fewer', '["pick",true]': 'Yes', '["pick",false]': 'No', '["pick",null]': 'None' };
+const SHORT: Record<string, string> = { '["pick",true]': 'Yes', '["pick",false]': 'No', '["pick",null]': 'None' };
 const answerOf = (m: Move): ReactNode => SHORT[m.kind] ?? SHORT[m.id] ?? m.label;
 
 const BESIDE = ['send_all', 'combat', 'end'];

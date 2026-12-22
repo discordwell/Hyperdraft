@@ -2,6 +2,8 @@ import { defineGame } from '../../module';
 import { MagicFace, MagicTable, magic, type MagicBoard } from '../../magic';
 import { DoorTop, Picture } from './door';
 import { intro } from './intro';
+import { runOf } from './run/api';
+import { RunPage } from './run/RunPage';
 import './draft.css';
 
 export default defineGame<MagicBoard>({
@@ -19,6 +21,8 @@ export default defineGame<MagicBoard>({
   Face: MagicFace,
   Picture,
   DoorTop,
+  Run: RunPage,
+  after: (page) => (page.run ? { to: runOf(page.run), word: 'Back to the table' } : null),
   wiki: true,
   intro,
 });

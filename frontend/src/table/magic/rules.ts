@@ -12,7 +12,7 @@ const endMove = (moves: Move[]): Move | undefined => first(moves, 'attack') ?? f
 function endWord(move: Move): string {
   if (move.kind === 'attack') return move.attackers.length ? `Attack with ${move.attackers.length}` : 'No attack';
   if (move.kind === 'block') return move.blocks.length ? 'Block' : 'No blocks';
-  return move.kind === 'end' ? 'End turn' : move.label;
+  return move.kind === 'end' ? 'End turn' : /^Let .* happen$/.test(move.label) ? 'Let it happen' : move.label;
 }
 
 const VERBS: [RegExp, string][] = [

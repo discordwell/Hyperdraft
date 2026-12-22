@@ -121,5 +121,6 @@ export const unkeep = (): void => {
 export function whereOf(run: Run): string {
   if (run.phase === 'pick') return `Pack ${run.round} of ${run.rounds}, ${run.pool.length} cards taken`;
   const [won, lost] = run.record;
+  if (run.phase === 'over') return `Over, ${won}–${lost}`;
   return run.matches.length ? `${won}–${lost}, match ${Math.min(3, won + lost + 1)} of 3` : 'The deck';
 }

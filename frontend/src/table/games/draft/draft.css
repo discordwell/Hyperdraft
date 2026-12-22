@@ -1,2 +1,3 @@
 /* The table four people draft at: pale boards beside a window. */
-.t-table[data-game=draft] { background: #d3c9b6 url('./table.webp') center / cover; font-feature-settings: 'lnum', 'kern'; }
+.t-table[data-game=draft] { background: #d3c9b6 url('./table.webp') center / cover; }
+.t-table[data-game=draft], .t-table[data-game=draft] * { font-feature-settings: 'lnum', 'kern'; word-spacing: .07em; }

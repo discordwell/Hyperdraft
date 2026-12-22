@@ -1,5 +1,53 @@
+/** The two screens that say what it is: the packs going round, and a fight laid out. Each is a small moving picture. */
+import type { CSSProperties, ReactNode } from 'react';
 import type { Screen } from '../../module';
+import { Painting, Skull } from '../../kit';
+import './intro.css';
+
+const PACK = [
+  'ea23111b-ccc1-4d5c-a9d2-9db14c728820', '44f19fe3-7a17-4c45-adfa-590f73dfebfa', '1b2ecf55-c1cc-4b28-b7ce-e1b25305155e', '28667c8b-d02c-4e57-a050-1549207b65d1',
+  'a97cfefa-ade7-49f6-b2aa-1118b9db4935', '3277ad99-5682-4baa-b106-de15721876a6', '62090c97-7e3e-4854-bc44-c4a900133ec5',
+];
+const TAKEN = [2, 5];
+
+const Passing = () => (
+  <div className="di di-pass" aria-hidden>
+    <b className="di-ada">Ada</b><i className="di-arrow">←</i>
+    <div className="di-pack">
+      {PACK.map((id, i) => {
+        const k = TAKEN.indexOf(i);
+        return <span key={id} data-taken={k < 0 ? undefined : k} style={{ '--k': i - 3 } as CSSProperties}><Painting art={`cube/face/${id}`} width={190} /></span>;
+      })}
+    </div>
+    <div className="di-mine">Yours</div>
+  </div>
+);
+
+function Unit({ art, name, of, pt, falls }: { art: string; name: string; of: string; pt: [number, number]; falls?: boolean }) {
+  return (
+    <span className="mx-unit" data-frame={of}>
+      <span className="mx-unit-in"><Painting art={`cube/art/${art}`} width={320} /><span className="mx-name">{name}</span><span className="mx-pt">{pt[0]}<i>/</i>{pt[1]}</span></span>
+      {falls && <span className="mx-skull"><Skull /></span>}
+    </span>
+  );
+}
+
+const Fight = (): ReactNode => (
+  <div className="di di-fight" aria-hidden>
+    <div className="mx-lane" data-by="you">
+      <span className="mx-through"><i /><b>5</b></span>
+      <Unit art="28667c8b-d02c-4e57-a050-1549207b65d1" name="Thragtusk" of="G" pt={[5, 3]} />
+    </div>
+    <div className="mx-lane" data-by="you">
+      <Unit art="b979d70e-d514-420f-886c-f60e2bb1861f" name="Gravedigger" of="B" pt={[2, 2]} falls />
+      <span className="mx-tie"><i /></span>
+      <Unit art="92e78cec-aaf9-4fe8-887b-b7e356d63315" name="Siege-Gang" of="R" pt={[2, 2]} falls />
+    </div>
+    <div className="di-life"><b>13</b><em>8</em></div>
+  </div>
+);
+
 export const intro: readonly [Screen, Screen] = [
-  { title: 'Take two, pass the rest', text: 'Everybody opens a pack, takes two cards and passes it on.', picture: null },
-  { title: 'Play the three', text: 'Build forty cards and play each of them once.', picture: null },
+  { title: 'Take two, pass the rest', text: 'All four open a pack, take two cards and hand on what is left. After three packs you have the makings of a deck.', picture: <Passing /> },
+  { title: 'Then play all three', text: 'Send creatures forward or put them in the way: who falls and what gets through shows before you agree. Beat somebody, and take a card out of their deck.', picture: <Fight /> },
 ];
