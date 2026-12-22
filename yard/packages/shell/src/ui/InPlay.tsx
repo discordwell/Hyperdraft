@@ -37,7 +37,7 @@ function Plaque(props: { readonly face: CardFace; readonly uids: readonly number
   const room: CSSProperties = phone ? pressRoom({ w, h: PLAQUE_H }) : {};
   return (
     <span {...tip} data-in-play={face.id} data-card-uid={uids[0]} data-card-zone={props.zone} role="img" aria-label={`${name}, in play: ${face.text}`} style={{ display: "inline-flex", pointerEvents: "auto", ...room }}>
-      <span className="display" style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, height: PLAQUE_H, minWidth: phone ? w : 0, padding: phone ? "0 4px" : "0 10px 0 6px", boxSizing: "border-box", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-base) solid var(--chip-frame)", borderRadius: 4, fontSize: "var(--fs-md)", lineHeight: 1, whiteSpace: "nowrap" }}>
+      <span className="display" style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, height: PLAQUE_H, minWidth: phone ? w : 0, padding: phone ? "0 4px" : "0 10px 0 6px", boxSizing: "border-box", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: 4, fontSize: "var(--fs-md)", lineHeight: 1, whiteSpace: "nowrap" }}>
         {face.glyph !== null && <Glyph name={face.glyph} size={20} />}
         {!phone && <span>{name}</span>}
         {uids.length > 1 && <span>×{uids.length}</span>}

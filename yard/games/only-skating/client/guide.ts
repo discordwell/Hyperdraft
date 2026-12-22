@@ -6,7 +6,7 @@
 import type { TutorialSeen, TutorialStep } from "../../../packages/shell/src/game.ts";
 import { NEWCOMER, fight } from "../content/keys.ts";
 import { game } from "../content/index.ts";
-import { END_TURN } from "./line.tsx";
+import { LAND as LAND_WORD, RIDE_ON } from "./line.tsx";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, SEL, ZONE, mechOf, readEnd } from "./shape.tsx";
 import { encounterOf } from "./table.tsx";
@@ -33,21 +33,21 @@ const LAND = "[data-land]";
 /** The foes' numbers and intents, which the words never stand on. */
 const FOES = "[data-plate-of], [data-intent-of], [data-land]";
 const by = game.words?.hero ?? "Scuff";
-const RIDE_WORD = END_TURN.toUpperCase();
+const RIDE_WORD = RIDE_ON.toUpperCase();
 
 export const tutorial: readonly TutorialStep<Shape>[] = [
-  { id: "trick", by, says: (s) => `${press(s)} a trick. It goes on my line.`, at: HAND, clear: FOES, when: here, done: (s) => tricks(s) > 0 || ended(s) !== null },
+  { id: "trick", by, says: (s) => `${press(s)} a trick, then the stage. It goes on my line.`, at: HAND, clear: FOES, when: here, done: (s) => tricks(s) > 0 || ended(s) !== null },
   { id: "stack", by, says: () => "Now another. The whole line is one big hit.", at: HAND, clear: FOES, when: here, done: (s) => energy(s) === 0 || tricks(s) > 2 || ended(s) !== null },
   {
     id: "ride",
     by,
-    says: (s) => (newBoots(s) ? `They're still doing up their boots. ${RIDE_WORD} and I ride on. The line stays.` : `${RIDE_WORD} and I ride on. The line stays, but they get a go at me.`),
+    says: (s) => (newBoots(s) ? `They're still doing up their boots. ${RIDE_WORD}: the line stays.` : `${RIDE_WORD}: the line stays, but they get a go at me.`),
     at: RIDE,
     clear: FOES,
     when: here,
     done: (s) => ended(s) !== null,
   },
   { id: "add", by, says: (s) => (newBoots(s) ? "Boots are on. They hit this turn, so make it bigger." : "Make it bigger."), at: HAND, clear: FOES, when: here, done: (s) => energy(s) === 0 || (turn(s) > 2 && ended(s) !== null) },
-  { id: "land", by, says: () => "Now land it on one of them. All of it, at once.", at: LAND, clear: FOES, when: here, done: (s) => ended(s) === "land" },
+  { id: "land", by, says: () => `Now ${LAND_WORD.toUpperCase()} it on one of them. All of it, at once.`, at: LAND, clear: FOES, when: here, done: (s) => ended(s) === "land" },
   { id: "choice", by, says: () => "That's all there is to it. Ride to make it bigger, land before it hurts.", at: RIDE, clear: FOES, when: here, done: (s) => tricks(s) > 0 },
 ];

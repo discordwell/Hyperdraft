@@ -534,8 +534,11 @@ export type Beat =
   | { readonly beat: "turn"; readonly who: FigureId | null }
   /** A wind-up and a lunge, a throw or a shot toward `at`, `hits` times. */
   | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight }
-  /** A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. */
-  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null }
+  /**
+   * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
+   * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
+   */
+  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number }
   | { readonly beat: "guard"; readonly who: FigureId; readonly amount: number }
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /** A status stamp slams onto the figure and drops to its plate. */
@@ -556,8 +559,11 @@ export type Beat =
   | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string }
   /** The picture changes: a dip to dark while the stage is set again. */
   | { readonly beat: "cut" }
-  /** The game's own moment, with no motion of the shell's: time for its view to show something. */
-  | { readonly beat: "hold"; readonly ms: number };
+  /**
+   * The game's own moment, with no motion of the shell's: time for its view to show something. `press`: a press while it
+   * holds goes straight to its end, and what follows it is still seen.
+   */
+  | { readonly beat: "hold"; readonly ms: number; readonly press?: "ends" };
 
 export type BeatKind = Beat["beat"];
 

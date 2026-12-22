@@ -201,6 +201,9 @@ export const MAP: MapRules = {
   // A road meets each fight once in an act (B5.27-map-made; the T4 verifier's finding 1: 17 of 20 runs fought one fight
   // twice in an act, at a follow-up's stop that dealt a piece the map held and where a kind's pool came round again).
   once: true,
+  // No two fights side by side on a row have the same foes, nor two one after the other on a road, two pieces with the
+  // same room among them (the Stair and the Knees are both two Sisters).
+  apart: true,
   // Acts 2 and 3 open on their page, with each of the act's first fights a stop of row 0 (T2 round 5, 2026-12-20; the
   // story's seams, `story.seams`: the page is the safe place between an act's opening and its first fight). Until then
   // row 0 was one stop in every act, and core goes straight on from a page with one way on, so the fight after a boss

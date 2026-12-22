@@ -271,7 +271,7 @@ describe("the sticker during a landing's replay", () => {
     const tag = tagsWith(m, "data-control").find((x) => x.value === CONTROL.endTurn)!.tag;
     expect(tag).toContain(`data-action-key="${newest.obs!.turn!.sticker}"`);
     expect(tag).not.toContain("disabled");
-    expect(stickerWords(m)).toBe("End turn");
+    expect(stickerWords(m)).toContain("Ride on");
   });
 });
 

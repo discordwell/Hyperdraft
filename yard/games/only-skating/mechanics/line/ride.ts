@@ -21,8 +21,8 @@ import { blessingWorks } from "../state.ts";
 import type { LineState } from "../types.ts";
 import { LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, blessingSize, decayOf, rideTrickOf } from "./bar.ts";
-import { fire, loseHealth, spendGrip } from "./effects.ts";
-import { foesAtRide, foesAtTurnStart, foesBeforeBlock } from "./foes.ts";
+import { addPoints, fire, loseHealth, spendGrip, standing, stood } from "./effects.ts";
+import { FOE_STATUS, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
 import { LINE_SOURCE } from "./landing.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -82,6 +82,14 @@ export function rideOn(es: EncSim, s: LineState): void {
   s.riding = trick;
   const hit = closingHit(es, s);
   if (!allJustIn(es)) s.closing += 1;
+  // Hangtime: they close in on her line, not on her.
+  if (hit > 0 && standing(es, s, "hang") > 0) {
+    addPoints(s, null, hit);
+    stood(es, s, "hang");
+    emitMech(es, LINE, LINE_EV.rode, 0);
+    if (es.enc.outcome === null) foesAtRide(es, s);
+    return;
+  }
   if (trick === "deadHang") {
     s.held += hit;
     emitMech(es, LINE, LINE_EV.rode, 0);
@@ -121,7 +129,8 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
     }
     if (es.enc.outcome !== null) return;
     const size = barSize(s.bar);
-    applyDecay(s, decayOf(es, s));
+    const decay = decayOf(es, s);
+    applyDecay(s, decay);
     const lost = size - barSize(s.bar);
     if (lost > 0) emitMech(es, LINE, LINE_EV.decayed, lost);
   }
@@ -139,6 +148,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   // Foresight (the Catch's, session): she starts every turn with 1 Grip more.
   if (blessingWorks(es, "foresight")) s.grip += debtTuning(es.game).blessings.foresight?.["grip"] ?? 0;
   foesAtTurnStart(es, s);
+  for (const e of es.enc.enemies) setStacks(es, e, FOE_STATUS.yanked, 0);
   fire(es, s, "turn");
 }
 
@@ -160,6 +170,7 @@ export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
   // A foe's hit is heard whether her Block stopped it or not; the health it took, by what rides with her.
   if (hit.source.src === "enemy") fire(es, s, "hit", { foe: hit.source.enemy });
   if (lost <= 0) return;
+  s.scratched = true;
   fire(es, s, "hurt", { lost });
   if (s.rode && s.cards.length > 0) s.tookOnRide = true;
   if (hit.flags.includes(dueFlag("flip"))) s.noSaves = true;

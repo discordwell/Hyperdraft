@@ -161,6 +161,9 @@ export type FightMech = { readonly line: LineView; readonly debt: DebtView };
  */
 export type Said = { readonly ev: "letGo" | "seen" | "bailiff" | "cut"; readonly n: number };
 
+/** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, and when it began on which replay's clock. */
+export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number };
+
 /** What the gods answer when the last act on their offer took a blessing (by its god: `gods/taken/<kind>`) or walked on (`gods/refused/act-<n>`). */
 export type Answer = { readonly t: "taken"; readonly god: Kind } | { readonly t: "refused" };
 
@@ -178,7 +181,7 @@ export type SeamPicture = { readonly picture: string | null; readonly lines: rea
  * as that fight was won, for each debt left unpaid (the debt's `debt.cut`), said with it. `fired`: the card that did
  * something last in the step replayed (the line's `fired`), for its plaque or its chip to light.
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -200,6 +203,7 @@ export type Model = {
   readonly rest: { readonly heal: number } | null;
   readonly scene: number;
   readonly said?: Said | null;
+  readonly landed?: Landed | null;
   readonly answer?: Answer | null;
   readonly seam?: readonly SeamPicture[] | null;
   readonly won?: number | null;
@@ -384,6 +388,7 @@ export const DROP = {
 /** Named controls (`data-control`). `line` is the line under her feet: the drag that lands it starts there. */
 export const CONTROL = {
   endTurn: "end-turn",
+  playHere: "play-here",
   line: "line",
   deck: "deck",
   map: "map",
@@ -431,7 +436,7 @@ export const VALUE = {
 /**
  * The glyphs the client draws (glyphs.tsx gives every one, in the packet's line; no part draws a name not here). The
  * shell's plates draw a status by its id, so the pack's status ids are here (content/keys.ts `STATUS`: `dues`; line/foes.ts
- * `FOE_STATUS`: `strongbox`, `lantern`, `oath`, `cue`), and her marks (`grabbed`, `roped`, `whistled`, `marked`). Each kind of trick has one symbol everywhere it is shown (LN617): on a
+ * `FOE_STATUS`: `strongbox`, `lantern`, `oath`, `cue`, `yanked`), and her marks (`grabbed`, `roped`, `whistled`, `marked`). Each kind of trick has one symbol everywhere it is shown (LN617): on a
  * card, on the bar, on a spot, on its god's blessings and its Bailiff (`god-<kind>`, the kind's symbol cut as the gods'
  * crack).
  */
@@ -439,11 +444,11 @@ export const GLYPHS = [
   // the run bar, the piles and the shell's parts
   "health", "gold", "deck", "map", "energy", "draw", "discard", "relic", "guard", "hit", "arrive", "flee", "junk", "act", "upgrade", "rest", "prize", "last", "unknown", "elite",
   // the line: the four kinds, one more of any other kind (a Hat Trick's), a card of none, Grip, the closing-in hit, what Dead Hang holds, decay, a wipe-out, an Ultimate
-  "line", "spin", "grind", "hands", "flip", "otherkind", "plain", "grip", "closing", "held", "decay", "wipeout", "ultimate", "land", "ride", "skate", "sand", "seized",
+  "line", "trick", "spin", "grind", "hands", "flip", "otherkind", "plain", "grip", "closing", "held", "decay", "wipeout", "ultimate", "land", "ride", "skate", "sand", "seized",
   // the gods: a debt is a crack, a blessing its god's mark
   "debt", "god-spin", "god-grind", "god-hands", "god-flip",
   // statuses on a foe, and her marks
-  "strongbox", "dues", "lantern", "oath", "grabbed", "roped", "whistled", "marked",
+  "strongbox", "dues", "lantern", "oath", "yanked", "grabbed", "roped", "whistled", "marked",
   // intents, by the parties' wants (packet section 4) and their acts
   "sack", "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "wages",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)

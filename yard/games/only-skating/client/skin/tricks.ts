@@ -19,7 +19,9 @@ export type Trick = {
   readonly grind: Grind | null;
   /** How high she goes, in her own heights. */
   readonly air: number;
-  readonly act: 'trick' | 'plant' | 'brace' | 'look' | 'nod' | 'slide' | 'raise' | 'bail';
+  readonly act: 'trick' | 'plant' | 'brace' | 'look' | 'nod' | 'slide' | 'raise' | 'bail' | 'slam';
+  /** Done as one of a landing's line: only the heart of it, on the spot. */
+  readonly inLine?: boolean;
   /** How long it takes, in ms, the way back to her place and all. */
   readonly ms: number;
 };
@@ -125,6 +127,9 @@ const forms = {
   // Curled round the board, one hand on it and the other flung up.
   grab: [[-6, 38, 0], -.62, .44, [2, 15, 0], .16, -.3, [-34, 104, 0], [34, 104, 0]],
   slide: [[-7, 33, 0], -.2, .2, [0, ROLLING-3, 0], 0, 0, [-50, 66, 6], [43, 60, -4]],
+  // Wound up over the board, and driven down through it.
+  fly: [[-3, 52, 0], -.42, .3, [4, 19, 0], .34, 0, [-46, 96, -2], [36, 102, 3]],
+  stomp: [[-12, 44, 0], .34, .5, [12, 15, 0], -.3, 0, [-48, 74, 0], [20, 88, 6]],
   land: [[-6, 28, 0], -.56, .42, [0, ROLLING, 0], 0, 0, [-34, 24, 16], [36, 30, 4]],
 } satisfies Record<string, Ride>;
 type Form = keyof typeof forms;
@@ -167,6 +172,11 @@ export const ROLL: Stance = { ...REST, ride: forms.roll };
 
 /** The stance of a trick at `at` of its length, 0 to 1: the trick, then the way back to her place. */
 export function stanceOf(t: Trick, at: number): Stance {
+  if (t.act === 'slam') return stomp(t, clamp(at));
+  if (t.inLine) {
+    const held = t.act === 'trick' || t.act === 'plant', s = body(t, held ? mix(.13, .8, clamp(at)) : mix(.12, .7, clamp(at)));
+    return { ...s, at: [0, s.at[1]] };
+  }
   const u = clamp(at/(1-BACK)), done = body(t, u), home = 1-past(at, 1-BACK*1.3, 1);
   return home === 1 ? done : { ...done, at: [done.at[0]*home, done.at[1]] };
 }
@@ -175,6 +185,7 @@ function body(t: Trick, u: number): Stance {
     case 'trick': return t.grind === null ? inTheAir(t, u) : onTheRail(t, t.grind, u);
     case 'plant': return onOneHand(t, u);
     case 'bail': return offTheBoard(u);
+    case 'slam': return stomp(t, u);
     default: return standing(t.act, u);
   }
 }
@@ -249,6 +260,24 @@ function standing(act: 'brace' | 'look' | 'nod' | 'slide' | 'raise', u: number):
     s.loose = up; s.feet = 4.5; s.left = { on: [-19, -1, 7], w: up }; s.right = { on: [19, -1, 7], w: up };
   }
   return s;
+}
+
+/** A landing's blow comes down this far through it. */
+export const SLAM_LANDS = .5;
+
+/** The blow of a landing `force` of the way to the biggest: how high she goes for it, and how many times round. */
+export function slamOf(force: number, seven20: boolean): Trick {
+  return { ...PLAIN, act: 'slam', turns: seven20 ? 2 : force > .5 ? 1 : 0, air: .3+.32*force };
+}
+
+/** Up with the board under her knees, down on it with all her weight, off again, and home. */
+function stomp(t: Trick, u: number): Stance {
+  const hitAt = SLAM_LANDS, up = Math.sin(Math.PI/2*clamp(u/(hitAt*.62))), down = clamp((u-hitAt*.62)/(hitAt*.38))**2, off = clamp((u-hitAt)/.16);
+  const ride = copy(through([[0, 'crouch'], [.12, 'pop'], [.3, 'fly'], [hitAt-.06, 'fly'], [hitAt, 'stomp'], [hitAt+.07, 'stomp'], [hitAt+.2, 'land'], [.8, 'land'], [1, 'roll']], u));
+  const top = t.air*TALL, chest = .26*TALL;
+  const y = u < hitAt ? mix(top*up, chest, down) : chest*(1-off*off)+10*Math.sin(Math.PI*off);
+  return { ...REST, ride, at: [0, y], turn: -full*t.turns*past(u, .1, hitAt-.03), swoosh: t.turns ? held(u, .1, .2, hitAt-.02, hitAt+.12) : 0,
+    thud: u < hitAt+.16 ? 0 : 1-clamp((u-hitAt-.16)/.3) };
 }
 
 /** She comes off, goes down, and gets back on. */

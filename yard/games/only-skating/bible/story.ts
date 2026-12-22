@@ -772,7 +772,9 @@ export const story: Bible = {
     { path: "page/key/rest", text: "Rest", story: false },
     { path: "page/key/shop", text: "Shop", story: false },
     { path: "page/key/boss", text: "Boss", story: false },
-    { path: "fight/end-turn", text: "End turn", story: false },
+    // The turn's two ends, each on its button with what it does.
+    { path: "fight/end-on-a-foe", text: "Land", story: false },
+    { path: "fight/end-turn", text: "Ride on", story: false },
     // The secret ending's control (LN622), beside the landing, only when its condition holds. A skating verb. Its path
     // names its role, redeeming Velvet in place of the last hit, so its words, still open (synthesis 15), change here.
     { path: "fight/redeem", text: "Skate with her", story: false },

@@ -253,14 +253,14 @@ describe("promise 4: what the Ride on button shows their turn would take is what
     expect(price.held).toBe(0);
   });
 
-  it("promise 4: with nothing in the line the button is End turn, and they close in all the same", () => {
+  it("promise 4: with nothing in the line she can only ride on, and they close in all the same", () => {
     const s = plantHand(fixture, fightOf(fixture, FX.rail, STARTER), ["brace", "brace"], 3);
     const covered = playAll(fixture, s, ["brace", "brace"]);
     const price = ridesAsShown(fixture, covered);
-    expect(price.words).toBe("End turn: they close in for 2.");
+    expect(price.words).toBe("Ride on: they close in for 2.");
     expect(price.takes).toBe(0);
     const bare = ridesAsShown(fixture, s);
-    expect(bare.words).toBe("End turn: they close in for 2, and you take 8.");
+    expect(bare.words).toBe("Ride on: they close in for 2, and you take 8.");
   });
 
   it("promise 4: Death Grip's first wipe-out costs nothing, and the button says so", () => {
