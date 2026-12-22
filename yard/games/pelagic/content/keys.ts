@@ -61,6 +61,18 @@ export const hunterOf = (fight: string): string => `hunter-${fight}`;
 
 /** Who comes to the whale: followers with no card, on Maren's side as Carmine's fight opens (content/kit.ts). */
 export const KIT = ["kit-first", "kit-freed", "kit-sparks", "kit-deserter", "kit-deserter-late", "kit-unfed", "kit-pigs"] as const;
+export type KitPiece = (typeof KIT)[number];
+
+/** How many bodies each piece stands as. */
+export const KIT_BODIES: Readonly<Record<KitPiece, number>> = {
+  "kit-first": 3,
+  "kit-freed": 1,
+  "kit-sparks": 1,
+  "kit-deserter": 1,
+  "kit-deserter-late": 1,
+  "kit-unfed": 1,
+  "kit-pigs": 2,
+};
 
 // ---- statuses: what stands on a foe for all to see ---------------------------------------------------------------------------
 
