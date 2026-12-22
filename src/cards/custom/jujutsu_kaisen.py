@@ -179,37 +179,6 @@ def make_binding_vow(source_obj: GameObject, life_cost: int, power_bonus: int, t
     return [make_cursed_energy(source_obj, life_cost, vow_effect)]
 
 
-def make_domain_expansion_aura(source_obj: GameObject, effect_filter: Callable[[GameObject, GameState], bool],
-                                power_mod: int = 0, toughness_mod: int = 0,
-                                keywords: list[str] = None) -> list[Interceptor]:
-    """
-    Domain Expansion static effects for enchantments.
-    """
-    # This remains using interceptors as it's a complex set-specific mechanic
-    from src.cards.interceptor_helpers import make_static_pt_boost, make_keyword_grant
-    interceptors = []
-    if power_mod != 0 or toughness_mod != 0:
-        interceptors.extend(make_static_pt_boost(source_obj, power_mod, toughness_mod, effect_filter))
-    if keywords:
-        interceptors.append(make_keyword_grant(source_obj, keywords, effect_filter))
-    return interceptors
-
-
-def make_reverse_cursed_technique(source_obj: GameObject, heal_amount: int) -> Interceptor:
-    """
-    Reverse Cursed Technique - When this creature deals combat damage, gain that much life.
-    """
-    from src.cards.interceptor_helpers import make_damage_trigger
-    def damage_effect(event: Event, state: GameState) -> list[Event]:
-        amount = event.payload.get('amount', 0)
-        return [Event(
-            type=EventType.LIFE_CHANGE,
-            payload={'player': source_obj.controller, 'amount': heal_amount if heal_amount else amount},
-            source=source_obj.id
-        )]
-    return make_damage_trigger(source_obj, damage_effect, combat_only=True)
-
-
 
 # =============================================================================
 # MIGRATED SETUP_INTERCEPTORS FUNCTIONS
@@ -276,11 +245,6 @@ def _jujutsu_first_year_setup_migrated(obj, state):
         return [Event(type=EventType.LIFE_CHANGE,
                       payload={'player': obj.controller, 'amount': 2},
                       source=obj.id, controller=obj.controller)]
-    return [_ih.make_etb_trigger(obj, effect)]
-
-def _holy_ward_monk_setup_migrated(obj, state):
-    def effect(event, st):
-        return []
     return [_ih.make_etb_trigger(obj, effect)]
 
 def _technique_analyst_setup_migrated(obj, state):
@@ -370,24 +334,6 @@ def _aoi_todo_setup_migrated(obj, state):
                       payload={'object_id': obj.id, 'counter_type': '+1/+1'},
                       source=obj.id, controller=obj.controller)]
     return [_ih.make_attack_trigger(obj, effect)]
-
-def _yuji_itadori_setup_migrated(obj, state):
-    def attack_effect(event, st):
-        return [Event(type=EventType.DAMAGE,
-                      payload={'target': opp, 'amount': 1, 'source': obj.id},
-                      source=obj.id, controller=obj.controller)
-                for opp in _ih.all_opponents(obj, st)]
-    out = [_ih.make_attack_trigger(obj, attack_effect)]
-    # Preserve the Binding Vow interceptor from the original setup.
-    out.extend(yuji_itadori_setup(obj, state))
-    return out
-
-def _ryomen_sukuna_setup_migrated(obj, state):
-    def etb(event, st):
-        return []
-    out = [_ih.make_etb_trigger(obj, etb)]
-    out.extend(ryomen_sukuna_setup(obj, state))
-    return out
 
 def _mahito_setup_migrated(obj, state):
     def to_creature_filter(event, st, src):
@@ -518,28 +464,6 @@ def _divine_dog_totality_setup_migrated(obj, state):
                 for opp in _ih.all_opponents(obj, st)]
     return [_ih.make_attack_trigger(obj, effect)]
 
-def _rabbit_escape_setup_migrated(obj, state):
-    def effect(event, st):
-        return [Event(type=EventType.OBJECT_CREATED,
-                      payload={'token': True, 'name': 'Shikigami Rabbit',
-                               'power': 1, 'toughness': 1,
-                               'colors': {Color.GREEN},
-                               'subtypes': {'Shikigami', 'Rabbit'},
-                               'keywords': [], 'controller': obj.controller},
-                      source=obj.id, controller=obj.controller)
-                for _ in range(3)]
-    return [_ih.make_etb_trigger(obj, effect)]
-
-def _divine_dog_white_setup_migrated(obj, state):
-    def effect(event, st):
-        return []
-    return [_ih.make_etb_trigger(obj, effect)]
-
-def _divine_dog_black_setup_migrated(obj, state):
-    def effect(event, st):
-        return []
-    return [_ih.make_death_trigger(obj, effect)]
-
 def _max_elephant_setup_migrated(obj, state):
     def effect(event, st):
         return [Event(type=EventType.DAMAGE,
@@ -578,10 +502,6 @@ def _tiger_funeral_setup_migrated(obj, state):
                       payload={'player': obj.controller},
                       source=obj.id, controller=obj.controller)]
     return [_ih.make_death_trigger(obj, effect)]
-
-def _reverse_technique_master_setup_migrated(obj, state):
-    # Preserve original Reverse Cursed Technique healing
-    return reverse_technique_master_setup(obj, state)
 
 def _curse_collector_setup_migrated(obj, state):
     def trigger_filter(event, st, src):
@@ -625,11 +545,6 @@ def _domain_observer_setup_migrated(obj, state):
                       source=obj.id, controller=obj.controller)]
     return [_ih.make_etb_trigger(obj, effect, filter_fn=trigger_filter)]
 
-def _curse_cycle_spirit_setup_migrated(obj, state):
-    def effect(event, st):
-        return []
-    return [_ih.make_death_trigger(obj, effect)]
-
 def _technique_inheritance_setup_migrated(obj, state):
     def trigger_filter(event, st, src):
         if event.type != EventType.ZONE_CHANGE: return False
@@ -645,11 +560,6 @@ def _technique_inheritance_setup_migrated(obj, state):
                       payload={'player': obj.controller},
                       source=obj.id, controller=obj.controller)]
     return [_ih.make_death_trigger(obj, effect, filter_fn=trigger_filter)]
-
-def _finger_guardian_setup_migrated(obj, state):
-    def effect(event, st):
-        return []
-    return [_ih.make_etb_trigger(obj, effect)]
 
 def _malevolent_shrine_setup_migrated(obj, state):
     def effect(event, st):
@@ -868,33 +778,11 @@ def _binding_contract_setup(obj, state):
 # New / redesigned setup functions (quality pass)
 # -----------------------------------------------------------------------------
 
-def _satoru_gojo_setup(obj, state):
-    """Limitless - Gojo and other Sorcerers you control have hexproof."""
-    def filt(target, st):
-        if target.controller != obj.controller:
-            return False
-        if CardType.CREATURE not in target.characteristics.types:
-            return False
-        return "Sorcerer" in target.characteristics.subtypes
-    return [_ih.make_keyword_grant(obj, ["hexproof"], filt)]
-
-
 def _toge_inumaki_setup(obj, state):
     """Cursed Speech - attack trigger deals 2 damage to each opponent (word attack)."""
     def effect(event, st):
         return [Event(type=EventType.DAMAGE,
                       payload={'target': opp, 'amount': 2, 'source': obj.id,
-                               'is_combat': False},
-                      source=obj.id, controller=obj.controller)
-                for opp in _ih.all_opponents(obj, st)]
-    return [_ih.make_attack_trigger(obj, effect)]
-
-
-def _kento_nanami_setup(obj, state):
-    """Ratio Technique - attack trigger, deals 3 bonus damage to defending player."""
-    def effect(event, st):
-        return [Event(type=EventType.DAMAGE,
-                      payload={'target': opp, 'amount': 3, 'source': obj.id,
                                'is_combat': False},
                       source=obj.id, controller=obj.controller)
                 for opp in _ih.all_opponents(obj, st)]
@@ -919,15 +807,6 @@ def _maki_zenin_setup(obj, state):
     return _ih.make_static_pt_boost(
         obj, 1, 1, _ih.other_creatures_with_subtype(obj, "Warrior")
     )
-
-
-def _naobito_zenin_setup(obj, state):
-    """Projection Sorcery - attack trigger untaps Naobito (extra attacks simulated as counter)."""
-    def effect(event, st):
-        return [Event(type=EventType.COUNTER_ADDED,
-                      payload={'object_id': obj.id, 'counter_type': '+1/+1'},
-                      source=obj.id, controller=obj.controller)]
-    return [_ih.make_attack_trigger(obj, effect)]
 
 
 def _forest_spirit_curse_setup(obj, state):
@@ -1039,17 +918,6 @@ def _kenjaku_setup(obj, state):
     return [_ih.make_death_trigger(obj, effect, filter_fn=trigger_filter)]
 
 
-def _rika_orimoto_setup(obj, state):
-    """Cursed Queen - attack trigger deals 2 damage to each opponent (curse manifestation)."""
-    def effect(event, st):
-        return [Event(type=EventType.DAMAGE,
-                      payload={'target': opp, 'amount': 2, 'source': obj.id,
-                               'is_combat': False},
-                      source=obj.id, controller=obj.controller)
-                for opp in _ih.all_opponents(obj, st)]
-    return [_ih.make_attack_trigger(obj, effect)]
-
-
 def _mei_mei_setup(obj, state):
     """Crow Controller - attack trigger draws a card."""
     def effect(event, st):
@@ -1152,24 +1020,6 @@ def _binding_oath_enforcer_setup(obj, state):
     return interceptors
 
 
-def _cursed_corpse_setup(obj, state):
-    """Cursed Corpse - 2/2 colorless Construct, has haste (kept vanilla P/T)."""
-    return []
-
-
-def _hakari_kinji_setup(obj, state):
-    """Jackpot - when Hakari attacks, flip a coin. On heads, untap Hakari and put +1/+1 counter.
-    We simulate by putting a +1/+1 counter (the coin always lands heads in our simplified model)."""
-    def effect(event, st):
-        return [Event(type=EventType.COUNTER_ADDED,
-                      payload={'object_id': obj.id, 'counter_type': '+1/+1'},
-                      source=obj.id, controller=obj.controller),
-                Event(type=EventType.UNTAP,
-                      payload={'object_id': obj.id},
-                      source=obj.id, controller=obj.controller)]
-    return [_ih.make_attack_trigger(obj, effect)]
-
-
 def _kashimo_setup(obj, state):
     """Duelist - whenever Kashimo deals combat damage, put a +1/+1 counter on him."""
     def effect(event, st):
@@ -1179,20 +1029,6 @@ def _kashimo_setup(obj, state):
     return [_ih.make_damage_trigger(obj, effect, combat_only=True)]
 
 
-def _angel_hana_kurusu_setup(obj, state):
-    """Reverse effects - ETB each opponent loses 3 life; you gain 3 life."""
-    def effect(event, st):
-        events = [Event(type=EventType.LIFE_CHANGE,
-                        payload={'player': opp, 'amount': -3},
-                        source=obj.id, controller=obj.controller)
-                  for opp in _ih.all_opponents(obj, st)]
-        events.append(Event(type=EventType.LIFE_CHANGE,
-                            payload={'player': obj.controller, 'amount': 3},
-                            source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
-
-
 def _tengen_setup(obj, state):
     """Barrier - Sorcerer creatures you control have vigilance and +0/+2."""
     interceptors = []
@@ -1200,18 +1036,6 @@ def _tengen_setup(obj, state):
     interceptors.extend(_ih.make_static_pt_boost(obj, 0, 2, filt))
     interceptors.append(_ih.make_keyword_grant(obj, ["vigilance"], filt))
     return interceptors
-
-
-def _gojo_unsealed_setup(obj, state):
-    """Hollow Purple - ETB deals 5 damage to each opponent and exiles target creature-ish
-    (we use damage-to-opp only; exile tokens fire as an OBJECT_DESTROYED on each nonhexproof opp creature)."""
-    def effect(event, st):
-        events = [Event(type=EventType.LIFE_CHANGE,
-                        payload={'player': opp, 'amount': -5},
-                        source=obj.id, controller=obj.controller)
-                  for opp in _ih.all_opponents(obj, st)]
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
 
 
 def _shoko_ieri_setup(obj, state):
@@ -1226,17 +1050,6 @@ def _shoko_ieri_setup(obj, state):
         obj, 0, 1, _ih.other_creatures_with_subtype(obj, "Sorcerer")
     ))
     return interceptors
-
-
-def _yuki_tsukumo_setup(obj, state):
-    """Star Rage - ETB deals damage to each opponent equal to number of cards in your hand (simulate: 4 damage flat)."""
-    def effect(event, st):
-        return [Event(type=EventType.DAMAGE,
-                      payload={'target': opp, 'amount': 4, 'source': obj.id,
-                               'is_combat': False},
-                      source=obj.id, controller=obj.controller)
-                for opp in _ih.all_opponents(obj, st)]
-    return [_ih.make_etb_trigger(obj, effect)]
 
 
 def _sorcerer_commander_setup(obj, state):
@@ -2924,10 +2737,6 @@ GUARDIAN_SHIKIGAMI = _make_creature_with_keywords(
 )
 
 
-def reverse_technique_master_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Reverse Cursed Technique healing"""
-    return [make_reverse_cursed_technique(obj, 0)]
-
 REVERSE_TECHNIQUE_MASTER = _make_creature_with_keywords(
     name="Reverse Technique Master",
     power=2, toughness=4,
@@ -2936,7 +2745,6 @@ REVERSE_TECHNIQUE_MASTER = _make_creature_with_keywords(
     subtypes={"Human", "Sorcerer"},
     keywords=['Lifelink'],
     text='Lifelink',
-    setup_interceptors=_reverse_technique_master_setup_migrated,
 )
 
 
@@ -3338,10 +3146,6 @@ SIMPLE_DOMAIN_MASTER = make_creature(
 # =============================================================================
 
 # --- Legendary Creatures ---
-
-def ryomen_sukuna_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """King of Curses - Binding Vow for power boost"""
-    return make_binding_vow(obj, 3, 4, 0)
 
 RYOMEN_SUKUNA = _make_creature_with_keywords(
     name="Ryomen Sukuna, King of Curses",

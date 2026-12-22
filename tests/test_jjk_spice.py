@@ -410,19 +410,21 @@ def test_cursed_object_collection_scales_with_grave_curses():
 
 
 def test_cursed_object_collection_menace_on_attach():
-    """Equipped creature gains menace."""
+    """Equipped creature gains menace. Guardian Shikigami prints no menace
+    (Jujutsu Trainee prints it, and the engine reads printed keywords since
+    ENG-ZONE, wave 2)."""
     print("\n=== Cursed Object Collection: menace ===")
     game = Game()
     p1 = game.add_player("Alice")
     coc = _put_on_battlefield(game, p1, "Cursed Object Collection")
-    trainee = _put_on_battlefield(game, p1, "Jujutsu Trainee")
-    assert not has_ability(trainee, 'menace', game.state)
+    shikigami = _put_on_battlefield(game, p1, "Guardian Shikigami")
+    assert not has_ability(shikigami, 'menace', game.state)
     game.emit(Event(
         type=EventType.ATTACH,
-        payload={'object_id': coc.id, 'target_id': trainee.id},
+        payload={'object_id': coc.id, 'target_id': shikigami.id},
         source=coc.id,
     ))
-    assert has_ability(trainee, 'menace', game.state), (
+    assert has_ability(shikigami, 'menace', game.state), (
         "Expected menace after attach"
     )
 
