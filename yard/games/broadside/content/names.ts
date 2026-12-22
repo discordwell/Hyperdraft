@@ -19,6 +19,8 @@ export const CARD_NAMES: Record<keyof typeof CARDS, string> = {
   decoy: "Fake Left", recall: "Forgot Something", renew: "Extra Credit", dare: "Game of Chicken",
   floor: "Floor It", short: "Short Stop", donut: "Donuts", about: "U-Turn", plow: "Hit and Run",
   blind: "Blind Spot", grudge: "Remember Me", echo: "What He Said", over: "Write-Off", litter: "Litterbug", taste: "Taste of Your Own", feud: "Not My Fault",
+  rear: "Rear Window", hello: "Nice to Meet You", parts: "Spare Parts", blare: "Turn It Up", record: "Bad Reputation", sweep: "Lost and Found", fuse: "Short Fuse",
+  zone: "School Zone", hang: "Getting the Hang of It", witness: "Eyewitness", ditch: "Ditch It", wide: "Swing Wide", seat: "Hot Seat",
   hook: "Tow Rope", chain: "High Beams", lookout: "Look Both Ways", answer: "Car Alarm", tip: "Insurance Claim",
   leak: "Unpaid Ticket", ballast: "Parking Ticket", bag: "The Bag", yellow: "Gloria's Ticket",
 };

@@ -5,6 +5,7 @@ import { type Timed, makeTurn, timeline } from "../client/board/turn.js";
 import { book, fight } from "../content/index.ts";
 import type { Ev } from "../fight/index.ts";
 import { loose, pick } from "../rules/dice.ts";
+import { act, road } from "./road.ts";
 
 const groups = Object.keys(book.groups).filter((id) => book.groups[id]?.act === 1);
 const cards = Object.keys(book.cards).filter((id) => book.cards[id]?.rarity !== "curse");
@@ -68,4 +69,13 @@ test("every hull goes down in the order the rules took it down, and a wreck come
     for (const e of ev) expect(e.z ?? 0, `${group} ${seed} ${e.t}`).toBeLessThanOrEqual(total);
   }
   expect(hits).toBeGreaterThan(50);
+});
+
+// Regression (2026-12-22): a card that quiets a driver said `side: "all"` of the driver, and the turn that played looked for that side
+// on your own ship: the page broke in the last fight of a run.
+test("what you do says from which of your four sides it comes, and never a side of the other ship", () => {
+  const sides = ["port", "starboard", "bow", "stern"];
+  for (const group of groups) for (const seed of [1, 2, 3, 4, 5, 6]) for (const events of turnsOf(group, seed)) for (const e of events) if (e.by === "me" && e.side !== undefined) expect(sides, `${group} ${seed} ${e.t}`).toContain(e.side);
+  const quiet = act(road([{ kind: "sunday", hp: 60, x: 3, y: 2, plan: { len: 0, turn: 0 } }], ["chain"]), "sail:6:0", "load:c0:starboard", "end").events.filter((e) => e.t === "mute");
+  expect(quiet).toMatchObject([{ by: "me", side: "starboard", quiet: "port" }]);
 });
