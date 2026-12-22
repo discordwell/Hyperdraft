@@ -142,10 +142,11 @@ function Deck({ deck, cards, phone, count }: { deck: Lists; cards: Record<string
   const room = useRoom(own);
   const carried = useCarried();
   const over = carried?.over === 'deck' && !deck.spells.includes(carried.name) ? carried.name : null;
+  const width = phone ? (room.w - 20) / 6 : Math.min(206, (room.w - 60) / 6);
   return (
     <section className="dr-deck" data-drop="deck" data-over={over ? '' : undefined}>
       <header>{count}</header>
-      <div ref={own} className="dr-deck-cards"><Stacks names={deck.spells} cards={cards} ghost={over} width={phone ? (room.w - 20) / 6 : Math.min(206, (room.w - 60) / 6)} height={room.h - (phone ? 34 : 170)} /></div>
+      <div ref={own} className="dr-deck-cards"><Stacks names={deck.spells} cards={cards} ghost={over} width={width} height={room.h - (phone ? 34 : width * 1.24)} /></div>
     </section>
   );
 }
