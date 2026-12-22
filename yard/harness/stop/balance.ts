@@ -321,11 +321,16 @@ export function runReader(r: Reader, start: GameState) {
         const seen = new Set<string>();
         for (const l of legal) {
           if (l.action.t === "takeCard" || l.action.t === "buyCard") {
-            const n = (game.content.cards as Readonly<Record<string, { readonly name: string } | undefined>>)[l.action.card]?.name ?? l.action.card;
-            const p = picks.get(`card:${n}`) ?? { kind: "card" as const, name: n, offered: 0, taken: 0 };
-            p.offered++;
-            if (l === taken) p.taken++;
-            picks.set(`card:${n}`, p);
+            const { t, card } = l.action;
+            const choice = before.screen.screen === "reward" ? before.screen.queue[0] : undefined;
+            const partner = t === "takeCard" && choice?.choice === "card" ? choice.options.find((o) => o.card === card)?.partner : undefined;
+            for (const id of partner === undefined ? [card] : [card, partner.card]) {
+              const n = (game.content.cards as Readonly<Record<string, { readonly name: string } | undefined>>)[id]?.name ?? id;
+              const p = picks.get(`card:${n}`) ?? { kind: "card" as const, name: n, offered: 0, taken: 0 };
+              p.offered++;
+              if (l === taken) p.taken++;
+              picks.set(`card:${n}`, p);
+            }
             continue;
           }
           if (l.action.t === "takeRelic" || l.action.t === "buyRelic") {

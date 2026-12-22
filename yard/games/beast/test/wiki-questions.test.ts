@@ -431,9 +431,9 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "hype-get": {
     says: "fact",
-    shows: "Hype Man gives 5, Turn It Up and Wait For It 3 each, and Go Viral makes 11 into 22. Surprise! gives none on a thing that is not On Camera, and 1 on one that is.",
+    shows: "Hype Man gives 4 with one thing loose, Turn It Up and Wait For It 3 each, and Go Viral makes 10 into 20. Surprise! gives none on a thing that is not On Camera, and 1 on one that is.",
     plays: [
-      { setup: fight(room("a2_white_room"), { Big: 1 }, [card("Man", "hype_man"), card("Up", "turn_it_up"), card("Wait", "wait_for_it"), card("Viral", "go_viral"), ...some(6, "Duck", "duck")]), script: [play("Man"), now(seen("hype", 5)), play("Wait"), now(seen("hype", 8)), play("Up"), now(seen("hype", 11)), play("Viral"), now(seen("hype", 22))] },
+      { setup: fight(room("a2_white_room"), { Big: 1 }, [card("Man", "hype_man"), card("Up", "turn_it_up"), card("Wait", "wait_for_it"), card("Viral", "go_viral"), ...some(6, "Duck", "duck")]), script: [play("Man"), now(seen("hype", 4)), play("Wait"), now(seen("hype", 7)), play("Up"), now(seen("hype", 10)), play("Viral"), now(seen("hype", 20))] },
       { setup: fight(room("a2_white_room"), { Big: 1 }, [...some(2, "Surprise", "surprise"), card("Face", "thumbnail"), card("Up", "wait_for_it"), card("Duck", "duck")]), script: [play("Up"), play("Surprise1", "Big"), now(seen("hype", 3)), play("Face", "Big"), now(seen("hype", 4)), play("Surprise2", "Big"), now(seen("hype", 5))] },
     ],
   },

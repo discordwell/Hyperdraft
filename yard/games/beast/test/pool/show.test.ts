@@ -460,7 +460,7 @@ describe("the Show's words, as the cage renders them", () => {
     expect(text("superfan")).toBe("For the rest of the fight, each card that gives Hype is Loud 1 more for each Hype it gives. Gain 2 Hype. Used up. Loud 2.");
     // The cards round's better faces, 2026-12-22.
     expect(text("hype_man", 1)).toBe("Gain 2 Hype, and 3 more for each loose thing. Loud 3.");
-    expect(text("like_sub", 1)).toBe("Put every loose thing On Camera: each card whose Fright or Loud reaches one gives you 1 Hype for each On Camera on it. Gain 1 Hype for each On Camera out there. Loud 2.");
+    expect(text("like_sub", 1)).toBe("Put every loose thing On Camera, and gain 1 Hype for each On Camera out there. Loud 2.");
     expect(text("live_stream", 1)).toBe("For the rest of the fight, at each turn's start, gain 1 Hype, and 1 more for each On Camera on a loose thing. Gain 2 Hype. Used up. Loud 1.");
     expect(text("superfan", 1)).toBe("For the rest of the fight, each card that gives Hype gives 1 more, and is Loud 1 more for each Hype it gives. Gain 2 Hype. Used up. Loud 2.");
     expect(text("reaction_shot", 1)).toBe("Gain 5 Block. Gain 2 Hype. Gain Hype equal to one and a half times the panic in the cage, then calm the cage. Quiet.");

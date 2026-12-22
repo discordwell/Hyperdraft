@@ -19,20 +19,14 @@ import { toExhausted } from "../../../../packages/core/src/index.ts";
 // ---- the noise rule --------------------------------------------------------------------------------------------------
 
 /** The cards that are their noise, or multiply it: the only ones whose better face may be louder. */
-const LOUDER: readonly KindKey[] = ["lights_out", "make_noise", "mic_drop", "hello"];
-/**
- * Cards whose two faces differ in noise alone, so the plain face's Loud would leave them one card: each waits on a better
- * face that needs a new word (the round's part 2e). The leave ends by itself as that face is written.
- */
-const WAITS: readonly KindKey[] = ["conga_line"];
-
+const LOUDER: readonly KindKey[] = ["lights_out", "make_noise", "mic_drop"];
 const all = Object.entries(KINDS) as unknown as readonly (readonly [KindKey, Kind])[];
 const sameActs = (k: Kind): boolean => JSON.stringify(k.base.ops) === JSON.stringify(k.upgraded.ops);
 
 /** The cards that break the rule, each as "key: plain Loud/better Loud". */
 const noiseFaults = (cards: readonly (readonly [KindKey, Kind])[]): string[] =>
   cards
-    .filter(([key, k]) => (k.upgraded.loud < k.base.loud && !(WAITS.includes(key) && sameActs(k))) || (k.upgraded.loud > k.base.loud && !LOUDER.includes(key)))
+    .filter(([key, k]) => k.upgraded.loud < k.base.loud || (k.upgraded.loud > k.base.loud && !LOUDER.includes(key)))
     .map(([key, k]) => `${key}: Loud ${k.base.loud}/${k.upgraded.loud}`);
 
 describe("a card is as loud on its better face as on its plain one", () => {
@@ -44,7 +38,7 @@ describe("a card is as loud on its better face as on its plain one", () => {
     expect(all.filter(([, k]) => sameActs(k) && k.base.loud === k.upgraded.loud).map(([key]) => key)).toEqual([]);
   });
 
-  it("break: a quieter Selfie, a louder one, and a waiting card whose new face is quieter are each caught", () => {
+  it("break: a quieter Selfie, a louder one, and a card whose better face is quieter are each caught", () => {
     const but = (key: KindKey, upgraded: Partial<KindFace>, base: Partial<KindFace> = {}): readonly [KindKey, Kind] => {
       const k = KINDS[key] as Kind;
       return [key, { ...k, base: { ...k.base, ...base }, upgraded: { ...k.upgraded, ...upgraded } }];
@@ -88,6 +82,7 @@ const READS = {
   noise: (s: GameState) => cageIn(s).noise,
   bars: (s: GameState) => cageIn(s).bars,
   block: (s: GameState) => read(s).enc.player.block,
+  health: (s: GameState) => read(s).run.hp,
   panic: (s: GameState) => Object.values(cageIn(s).panic).reduce((a, b) => a + b, 0),
   cells: (s: GameState) => cageIn(s).cells.length,
   hand: (s: GameState) => read(s).enc.piles.hand.length,
@@ -110,10 +105,10 @@ const ROWS: readonly Row[] = [
   { card: "peekaboo", plain: { him: 1 + 2 + 3 }, better: { him: 1 + 2 + 3 + 4 } },
   { card: "shout_out", from: { stars: 2, creep: 3, prized: true }, plain: { him: 5 + 1, hype: 1 + 2 * 3 }, better: { him: 5 + 1, hype: 1 + 3 * 3 } },
   { card: "trick_or_treat", plain: { him: 2 * 2, creep: 2 }, better: { him: 2 * 2, creep: 3 } },
-  { card: "slam", from: { caged: [0], bars: 4 }, plain: { him: 4 + 3, cells: 1 }, better: { him: 6 + 3, cells: 1 } },
+  { card: "slam", from: { caged: [0], bars: 4 }, plain: { him: 4 + 3, cells: 1 }, better: { him: 4 + 2 + 3, cells: 1 } },
   { card: "hundred_days", from: { caged: [5, 3] }, plain: { cells: 1, panic: 3, hand: 0 }, better: { cells: 1, panic: 0, hand: 0 } },
   { card: "cut_to_black", from: { caged: [0] }, plain: { him: 8 + 1, panic: 1 }, better: { him: 11 + 1, panic: 1 } },
-  { card: "final_round", from: { caged: [0], bars: 4 }, plain: { him: 1, cells: 1, block: 0 }, better: { him: 1, cells: 1, block: 5 } },
+  { card: "final_round", from: { caged: [0], bars: 1 }, plain: { him: 1, cells: 1, health: 70 - 3 * 2 }, better: { him: 1, cells: 1, health: 70 - 3 } },
   // The Show.
   { card: "thumbnail", from: { hype: 5 }, plain: { him: 5 + 1, block: 5, camera: 1, hype: 5 + 1 }, better: { him: 5 + 1, block: 5, camera: 2, hype: 5 + 2 } },
   { card: "unboxing", from: { hype: 5 }, plain: { him: 6 + 3 * 5 + 1 }, better: { him: 6 + 4 * 5 + 1 } },
@@ -149,9 +144,9 @@ const ROWS: readonly Row[] = [
   { card: "nightmare_fuel", from: { caged: [0, 0], bars: 20 }, then: ["door"], plain: { creep: 2, cells: 1 }, better: { creep: 3, cells: 1 } },
   { card: "double_feature", plain: { him: 1, creep: 1 }, better: { him: 1, creep: 3 } },
   // The Crowd.
-  { card: "plus_one", plain: { him: 5 + 1, guest: 1 }, better: { him: 5 + 1, guest: 2 } },
+  { card: "plus_one", plain: { him: 5 + 1, guest: 1 }, better: { him: 5 + 4 + 1, guest: 1 } },
   { card: "lean_in_hard", from: { caged: [0, 0] }, plain: { bars: 6, block: 2 * 2 }, better: { bars: 6, block: 4 * 2 } },
-  { card: "squeeze_in", from: { caged: [4] }, plain: { bars: 4 + 4 + 3 }, better: { bars: 12 + 3 } },
+  { card: "squeeze_in", from: { caged: [4] }, plain: { bars: 4 + 4 + 3, used: 1 }, better: { bars: 4 + 4 + 3, used: 0 } },
   { card: "mixed_company", from: { caged: [0, 0] }, plain: { bars: 3 + 6 }, better: { bars: 3 + 9 } },
   { card: "peer_pressure", from: { caged: [0, 0] }, plain: { him: 2 + 3 * 2 }, better: { him: 2 + 5 * 2 } },
   { card: "group_photo", from: { caged: [0, 0] }, plain: { hype: 1 + 2 * 2 }, better: { hype: 1 + 3 * 2 } },
@@ -175,7 +170,7 @@ const ROWS: readonly Row[] = [
   // It gives away the four spare cards, draws as many or one more, and is as loud as that.
   { card: "jumble_sale", plain: { used: 4, hand: 4, him: 4, noise: 4 }, better: { used: 4, hand: 5, him: 4, noise: 4 } },
   { card: "quiet_set", from: { caged: [8] }, then: ["lights_out", "lights_out"], plain: { panic: 5, him: 5, hand: 2 }, better: { panic: 0, him: 0, hand: 2 } },
-  { card: "knitted", plain: { him: 1, creep: 3, guest: 1 }, better: { him: 1, creep: 3, guest: 2 } },
+  { card: "knitted", plain: { him: 1, creep: 3, guest: 1 }, better: { him: 1, creep: 3 + 2, guest: 1 } },
 ];
 
 /** Cards of the hand a give-away takes, beside the row's own. */

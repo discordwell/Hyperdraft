@@ -229,7 +229,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hype-get",
       q: "How do I get more Hype?",
-      a: `Cards give you Hype: ${cardName("hype_man")} gives ${hypeOf("hype_man")}, ${cardName("turn_it_up")} and ${cardName("wait_for_it")} give ${hypeOf("turn_it_up")}, and ${cardName("go_viral")} doubles what you have. A thing On Camera gives you Hype each time a card frightens it.`,
+      a: `Cards give you Hype: ${cardName("hype_man")} gives ${hypeOf("hype_man")}, and ${cardSays("hype_man", "hypeByLoose")} more for each loose thing, ${cardName("turn_it_up")} and ${cardName("wait_for_it")} give ${hypeOf("turn_it_up")}, and ${cardName("go_viral")} doubles what you have. A thing On Camera gives you Hype each time a card frightens it.`,
       also: ["Which cards give Hype?", "How do I build Hype?"],
     },
   ],

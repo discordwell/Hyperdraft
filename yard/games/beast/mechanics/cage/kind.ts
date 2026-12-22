@@ -37,8 +37,8 @@ export type KindOp =
   | { readonly scry: number }
   | { readonly giveAway: number };
 
-/** One face: what it does, and its Loud number (0: quiet). */
-export type KindFace = { readonly ops: readonly KindOp[]; readonly loud: number };
+/** One face: what it does, and its Loud number (0: quiet). `again`: on a used-up card, this face is not used up as it is played (Squeeze In's better one, which its own word uses up on its second play). */
+export type KindFace = { readonly ops: readonly KindOp[]; readonly loud: number; readonly again?: true };
 
 /**
  * A card kind (synthesis 4; A3 r1 synthesis 5). `aimed`: the card is aimed at a thing (its first operation is `aimed`).
@@ -79,5 +79,7 @@ export const betTight = (n: number): KindOp => ({ bet: n, as: "betTight" });
 export const hits = (times: number, ...ops: KindOp[]): readonly KindOp[] => Array.from({ length: times }, (_, i) => (i === 0 ? ops : [c("aimAgain"), ...ops])).flat();
 /** A face: its Loud number, then its operations. */
 export const face = (loud: number, ...ops: KindOp[]): KindFace => ({ ops, loud });
+/** A used-up card's face that its play does not use up. */
+export const again = (f: KindFace): KindFace => ({ ...f, again: true });
 /** Half again, at least one more: the size of a better number. */
 export const up = (n: number): number => n + Math.max(1, Math.round(n / 2));

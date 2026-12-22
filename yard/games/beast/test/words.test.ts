@@ -96,8 +96,8 @@ describe("a card's words, read from its operations", () => {
       surprise: ["Frighten a thing 5. Loud 1.", "Frighten a thing 8. Loud 1."],
       put_up_bars: ["Put up 6 bars. Quiet.", "Put up 9 bars. Quiet."],
       duck: ["Gain 5 Block. Calm the cage halfway: each thing's panic is halved, rounded down. Quiet.", "Gain 8 Block. Calm the cage halfway: each thing's panic is halved, rounded down. Quiet."],
-      // T5 r9 (looker-rules finding 2): its Loud under the big line at its base face; its better face is big.
-      hello: ["Frighten every loose thing 2. Loud 2.", "Frighten every loose thing 2. Loud 4."],
+      // T5 r9 (looker-rules finding 2): its Loud under the big line, at both faces since 2026-12-22.
+      hello: ["Frighten every loose thing 2. Loud 2.", "Frighten every loose thing 2, and 1 more for each loose thing. Loud 2."],
     };
     for (const [k, [base, up]] of Object.entries(want)) expect([k, textAt(k as KindKey, 0), textAt(k as KindKey, 1)]).toEqual([k, base, up]);
   });
@@ -119,7 +119,9 @@ describe("a card's words, read from its operations", () => {
     for (const k of KEYS)
       for (const tier of [0, 1]) {
         const text = textAt(k, tier);
-        if ("usedUp" in KINDS[k]) expect([k, tier, text.endsWith(`Used up. ${loudSaid(faceOf(k, tier).loud)}`)]).toEqual([k, tier, true]);
+        // Squeeze In's better face says when instead (2026-12-22).
+        if (k === "squeeze_in" && tier === 1) expect(text.endsWith("It is used up the second time you play it. Quiet.")).toBe(true);
+        else if ("usedUp" in KINDS[k]) expect([k, tier, text.endsWith(`Used up. ${loudSaid(faceOf(k, tier).loud)}`)]).toEqual([k, tier, true]);
         else expect([k, tier, text]).toEqual([k, tier, expect.not.stringContaining("Used up")]);
       }
   });
@@ -390,6 +392,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
   return {
     things: () => things,
     loseNerve: () => 0,
+    useUpCard: () => {},
     restoreNerve: () => {},
     cage: () => {},
     count: () => {},

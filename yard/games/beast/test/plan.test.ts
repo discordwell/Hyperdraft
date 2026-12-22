@@ -55,9 +55,9 @@ describe("the plan against the pack", () => {
     // A3 r2: Feedback Loop (judge-bold B19) is a trophy more, and Thumbnail Face reads a count, a scaler more; its
     // referee's G2 adds Everything Must Go, a trophy more. A5 (2026-12-19, LN538): Nan's own 4 cards.
     // 2026-12-21 (LN743): the four found calms that paid nothing pay by the panic they take off, four scalers more.
-    // 2026-12-22: Selfie's better face reads Starstruck, a scaler more.
-    // The cards round: Hype Man, Like and Subscribe, Encore, Gift Card and Double Dare, and part 2c's five (bible/plan.ts `DECIDED`), ten more.
-    expect([plan.counts["cards"], plan.counts["relics"], plan.counts["scalers"]]).toEqual([129 - 3, 62 - 4, 72 - 1]);
+    // 2026-12-22: Selfie's better face reads Starstruck, a scaler more; the cards round's parts 2c, 2d and 2e, five, five
+    // and four more (bible/plan.ts `DECIDED`).
+    expect([plan.counts["cards"], plan.counts["relics"], plan.counts["scalers"]]).toEqual([129 - 3, 62 - 4, 76 - 1]);
     expect(waitingIn(c)).toEqual([]);
   });
 

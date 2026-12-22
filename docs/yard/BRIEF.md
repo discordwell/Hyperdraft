@@ -4667,3 +4667,175 @@ machine, with workers it asks for. The session he talks to takes each
 request, gives it a number, hands it to a lead and answers for it.
 Hosting, deploys and toys need no judgment and go by a script. Work that
 is running runs to its end where it is; only new work starts the new way.
+
+### 5.99 What he told Codex, 2026-12-11 to 12-20 (copied here 2026-12-22)
+
+He typed these to another agent and none had reached this brief, so the
+games built after them were built without them.
+
+**For every game**
+
+> having the explanation of the main mechanic, the "end your turn on 1
+> energy to gain," felt very good. (12-11)
+
+> But add the thing about the explanation of idiosyncratic mechanics at
+> the beginning. (12-11)
+
+> If I pick a card I should be able to drop it back in my hand unless I've
+> moved it into the play area (because sometimes I will click on a card
+> and I don't actually want to play it). This is in Mothlight but it goes
+> for all the games as well. Something like a block card: I need to drag
+> it fully to make it clear that I want to play, instead of releasing it
+> back into my hand just because I'm clicking. (12-12)
+
+> it had every attack animated. The train should be animated. You should
+> see it moving along and not just, like, "oh, you guy swipes at the other
+> guy," or he pops out a thing. He actually positions himself and you see,
+> in full 3D, him just taking a swing or doing something that represents
+> the attack. (12-13)
+
+> I'm talking about capes that fucking flap and look like they're flapping
+> in the wind, like a game where you're riding a bicycle. You're showing
+> the character pedaling and they're flipping, doing backflips and shit.
+> Real impressive-looking voxel worlds with water reflections. You don't
+> have to do everything. Graphics is not about throwing in the most
+> impressive shit and calling it a day (12-14)
+
+> I want to try streaking on these runs. (12-11)
+
+> Easy games can be fun but in this case it felt like too little of a
+> challenge. (12-11)
+
+> Losses at bosses is fine. Bosses are supposed to be hard. (12-12)
+
+> You want to give players powerful options because getting powerful is fun
+> but you also want to sort of scale the enemies around the expectation
+> that the player Is getting more powerful. [...] if you get very good at
+> deck building, you don't want to make it so the player is getting
+> creamed (unless they have an absolutely turbo start and just ultra greed
+> everything). (12-11)
+
+> one of the cards is like, "Cost 1 energy, draw 2 cards, gain 1 energy."
+> This is effectively a "gain, draw 1 card for no cost," which is quite
+> powerful. The only reason not to take it is if there's some sort of a
+> time eater or enemy mechanic that explicitly penalizes you for card
+> play. (12-11)
+
+> There's no reason to do weaker bots. [...] You just want to be as strong
+> and as optimized as possible. And yes I intentionally play greedy because
+> that is generally the strategy. Generally you want to play as greedily
+> as you can get away with because higher risk, higher reward. (12-11)
+
+> Each description should feature a short description of the theming and
+> key mechanic. (12-12, on the shelf)
+
+> You used a lot of words and a lot of cutscenes to introduce a character
+> that I don't really give a shit about. (12-12)
+
+> All this stuff needs to be pushed, committed, and sent to GitHub. (12-12)
+
+**Mothlight**
+
+> If I'm winning turn one, I don't need the Wick mechanic. (12-11)
+
+> So this game has the same problem as the first iterations of the other
+> roguelites I had claude build: not enough cards, not enough mechanical
+> variety (though the artifacts are sufficiently powerful). [...] keep
+> improving Mothlight until the gameplay quality is on par with the other
+> Yard games (12-20)
+
+**Harrow, 1931**
+
+> You can probably buff up the characters because some of them are kind of
+> generic-looking (12-12) [...] Honestly I like the 3D. Just have one and
+> just have it be the 3D one that you made. I think that's the best.
+> (12-12, later, and it holds)
+
+**The shelf's lines, his own words and never to be changed**
+
+> Delve!: Night one: You built a house but *somebody* keeps sending
+> monsters to blow it up. Dig deep in this mining and card positioning
+> roguelike.
+
+> Everybody Back In: You're SCP-9538, the Beast of YouTube. A mass
+> containment breach just ruined day 99 of "100 Days Inside a Top-Secret
+> Facility."
+
+**Only Skating**
+
+> I do feel that the emphasis on 720 is just overinterpreting something
+> that I said as if this needs to be a key design choice [...] really I
+> want the core to just be a roguelike skate game (12-13)
+
+> It's called "show, don't tell" but I want it to really fucking show.
+> (12-13)
+
+> the most gnarly cosmic horror shit from the 80s and all of it is out to
+> get you because they all hate fun. [...] You just have to have a
+> creepy-ass robed alien humanoid that's made of fucking worms, okay?
+> (12-13, on the undercity)
+
+> a divine golden hand reaches out and gives you a high five, okay, or
+> that fist bump thing. [...] it should happen a couple times in a run or,
+> if you're explicitly doing a super trick-heavy run, it happens more
+> often. (12-13)
+
+> Actually maybe just leave the mechanics to Claude. (12-13)
+
+He also asked for figures taken from another company's game. That is not
+carried over: this world's people are our own (5.39).
+
+Read as, for every game:
+- **A click or a tap never spends a card.** A full drag plays it, or a
+  second act on the target. Let go over the hand and it goes back.
+- **The odd rule is said at the start**, with its number, before the first
+  choice it touches, and a short reminder stays by the button.
+- **Every card's blow is seen.** The figure goes there and does that
+  thing. One hop or one lunge for every card is not done.
+- **The game remembers a streak** and shows it.
+- **His power stays and the foes grow** in Acts 2 and 3; losing at a boss
+  is fine; Act 1 stays where it is.
+- **A thing he names is one of a kind.** The 720 and the time eater each
+  stand for a class. Build the class.
+- **The shelf says who you are and then the main rule**, in a line or two,
+  with a picture of today's game.
+- **What is finished is on the site the same day**, and what he tells any
+  agent is in this brief the same day.
+
+### 5.100 Student Driver: a grid, slow heavy ships, small ships, and a ship he builds (2026-12-22)
+
+> The new one: I will be playing all these games, eventually. It's actually great that we have all these updates. For the battleship game I like either a hexagonal or rectangular grid rather than continuous. I like the slower more ponderous combat vibes
+>
+> I like the idea of having secondary ships, so fighters, corvettes, bombers, that kind of thing, torpedoes.
+>
+> Basically I'm thinking of the voidship combat in Rogue Trader. There are a couple of challenges. One of these is that I feel that I have decent intuition for card games and I don't necessarily have a decent intuition for positioning games. I'd like a strategy that isn't just "move it so you're not being shot at and you can shoot at them, rinse and repeat," or like fighter combat, where you're just trying to circle behind the other guy's tail and just turn faster, turn faster.
+>
+> It's totally fine for you to find sort of mechanics other people have found and just give me a refresher on how they work before playing the game (or to just design mechanics that feel good and play well).
+>
+> And then these are still deck builders. This one, it might be worth having things where you can build the ship in ways that are not playable cards. Upgrade cards or something.
+
+A little later the same day, and it stands above the rest:
+
+> The thing about this versus the other games: I want to capture the
+> feeling of being in command of something that's almost unimaginably
+> huge, powerful, ponderous.
+
+> Eventually you can gain more mobility options but you start ponderous
+
+Read as: the board is a grid, hexes or squares. A turn is one big
+decision about a heavy ship that keeps going. Small ships and torpedoes
+are pieces on the board. Two dull plans must lose: hide and shoot, and
+circle to the tail. He reads cards well and positions badly, so where a
+ship stands is told in the language of cards (a board, blockers, a thing
+that pays later), and a mechanic taken from another game comes with a
+short playable refresher before the first fight. Beside the deck there is
+the ship: parts bolted to the hull, a kind of reward of their own, never
+drawn. Mechanics may come from other games; names, characters and looks
+may not (5.93).
+
+The feeling comes first: she is huge beside everything else, her strength
+is never in doubt, and what she does is decided turns before it happens.
+How she moves is something a run earns, never the day's gift.
+
+For every game: **a borrowed mechanic is welcome when the game teaches it
+first**, in a few playable moves, and not in a page of words.

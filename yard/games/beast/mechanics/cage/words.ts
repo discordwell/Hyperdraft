@@ -30,6 +30,7 @@ import { story } from "../../bible/story.ts";
 import { GIVEAWAY_TROPHIES, givenBy } from "./ops/giveaway.ts";
 import { cageOps, trophiesOf } from "./data.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
+import { boutsNow, doorBars } from "./ops/build.ts";
 import { guestTip } from "./ops/crowd.ts";
 import { CREEPED_TIP, asFright } from "./ops/dread.ts";
 import { jitteryTip } from "./ops/marks.ts";
@@ -39,7 +40,7 @@ import { cagePort } from "./port.ts";
 import { partLeft } from "./parts.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
-import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, pickLock, pickRunners, pushOf, short, spareShare, spookedOn } from "./rules.ts";
+import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, kitOf, pickLock, pickRunners, pushOf, short, spareShare, spookedOn } from "./rules.ts";
 import { CAGE_POOL, CAGE_TUNING, burstFright, cageTuning, popperRule } from "./tuning.ts";
 
 // ---- numbers, fractions and lists as a person says them -----------------------------------------------------------
@@ -253,8 +254,6 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
       return `take down ${shareOfBars(k)}, and every loose thing takes that much Fright`;
     case "behind":
       return `take down ${shareOfBars(k)}, and gain that much ${said.block}`;
-    case "drawByBars":
-      return `draw a card for every ${q(barsNoun)}`;
     // A3 r2 (TT-4): Second Camera reads his Hype twice, so a card comes for every half as much.
     case "drawByHype":
       return `draw a card for every ${said.held.has("second_camera") ? Math.max(1, Math.ceil(k / TROPHY_NUMBERS.second_camera.times)) : num} Hype`;
@@ -307,6 +306,10 @@ const MORE: Readonly<Record<string, { readonly floor: string; readonly each: str
   scareByUsed: { floor: "scare", each: "for each card used up this fight" },
   // A3 r2 (judge-bold B21): Peer Pressure's floor and its heads, one clause.
   scareByHeads: { floor: "scare", each: "for each head in the cage" },
+  scareByLoose: { floor: "scareLoose", each: "for each loose thing" },
+  scareByShut: { floor: "scareLoose", each: "for each head shut in" },
+  scareByGuests: { floor: "scare", each: "for each Special Guest, loose or caged" },
+  creepByGuests: { floor: "creep", each: "for each Special Guest, loose or caged" },
   // 2026-12-22: the marks' and the aims' readers.
   scareByStatuses: { floor: "scare", each: "for each kind of mark on it" },
   scareByStar: { floor: "scare", each: "for each Starstruck on it" },
@@ -510,11 +513,38 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       last.op = i;
       continue;
     }
+    // Like and Subscribe's better face (2026-12-22): what On Camera pays is its word's own tip, so the whole face fits its box.
+    if (op.ev === "hypeByCamera" && last !== undefined && last.ev === "onCameraLoose") {
+      last.text = `${last.text.split(":")[0]!}, and ${clauseOf(op.ev, k, q, who, said)}`;
+      last.ev = op.ev;
+      last.op = i;
+      continue;
+    }
     // Double Dare's floor of Hype and what the cage's push adds (2026-12-22).
     if (op.ev === "hypeByPush" && last !== undefined && last.ev === "hype") {
       last.text = `${last.text}, and 1 more for every ${q(() => "")} the cage pushes`;
       last.ev = op.ev;
       [last.floor, last.op] = [last.op, i];
+      continue;
+    }
+    // Its push of bars first, so it does not open as Put Up Bars does: "as many bars as the push in the cage, and 3 more".
+    if (op.ev === "bars" && last !== undefined && last.ev === "barsByPush") {
+      last.text = `${last.text}, and ${q(() => "")} more`;
+      last.ev = op.ev;
+      last.floor = i;
+      continue;
+    }
+    if (op.ev === "barsByCaught" && last !== undefined && last.ev === "bars") {
+      last.text = `${last.text}, and 1 more for every ${q(() => "")} things you have shut in this run`;
+      last.ev = op.ev;
+      [last.floor, last.op] = [last.op, i];
+      continue;
+    }
+    // Scaffolding's better face: its rule, with its own bars at every door in place of the other copies'.
+    if (op.ev === "scaffoldMore" && last !== undefined && last.ev === "scaffold") {
+      last.text = `for the rest of the fight, a shut door takes only the bars it needs, and puts up ${q(() => "")} more`;
+      last.ev = op.ev;
+      last.op = i;
       continue;
     }
     // Lights Flicker's stack and its cash-in, one sentence, so its last words stay on the card in a full hand.
@@ -554,11 +584,12 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
   const said = clausesOf(game, card, tier, held);
   if (said === null) return null;
   const { face, lead, body, loud } = said;
-  // The number a count makes now, at the end of its clause: "Gain 1 Block for each Hype (6 now)."
+  // The number a count makes now, at the end of its clause: "Gain 1 Block for each Hype (6 now)." Cage Match's
+  // better face counts before it says "Do it again".
   const read = now === undefined ? null : amountsNow(face, now);
   const numbered = body.map((b) => {
     const amount = read?.(b) ?? null;
-    return amount === null ? b.text : `${b.text} (${amount.n} now)`;
+    return amount === null ? b.text : b.text.replace(/(?=\. Do it again)|$/, ` (${amount.n} now)`);
   });
   const sentences = [...lead, ...numbered].map(sentence);
   if (face.keywords.includes("exhaust")) sentences.push("Used up.");
@@ -782,7 +813,6 @@ export const IDLE_SAID: Readonly<Record<IdleWhy, string>> = {
   emptyCage: "The cage is empty: there is nothing in it to read.",
   noPanic: "Nothing in the cage is past its nerve: there is no panic to read.",
   noPush: "Nothing in the cage pushes: there is no push to read.",
-  fewBars: "Too few bars are up to draw a card.",
   noBars: "No bars are up: there are none to take down or double.",
   noHype: "You have no Hype to read.",
   // T5 r9 (looker-rules 1, looker-screen S2, looker-first-timer F1): Turn It Up below its Hype said there was none.
@@ -872,6 +902,8 @@ export type DoorForecast = {
   readonly holdOff: number | null;
   /** The bars a door that shuts as the turn ends takes (T5 r7, F1); 0 where none shuts. */
   readonly takes: number;
+  /** The bars a held door would leave up, where it leaves any (Measure Twice's better face, 2026-12-22); absent with none. */
+  readonly leaves?: number;
 };
 
 /** The door's forecast from the cage and the board, read through the rules. */
@@ -883,7 +915,8 @@ export function doorForecast(s: CageState, port: CagePort, ctx: RuleCtx): DoorFo
   const holdOff = heads > 0 && by > 0 && hold === null && ctx.t.door === "held" ? holdPrice(s, port, ctx) : null;
   // As rules.ts `door` takes them (`barsLeftBy`): every bar, or all but the share of the surplus it keeps.
   const takes = press !== "shut" ? 0 : s.bars - barsLeftBy(s, ctx, { held: false, mid: false }, cagePush(s, port, ctx), s.bars);
-  return { heads, short: by, press, hold, holdOff, takes };
+  const leaves = hold === null ? 0 : barsLeftBy(s, ctx, { held: true, mid: false }, cagePush(s, port, ctx), s.bars);
+  return { heads, short: by, press, hold, holdOff, takes, ...(leaves > 0 ? { leaves } : {}) };
 }
 
 /** What ending the turn does in a fight now, or null before the cage keeps a state (the dare reads it: T5 r7, S6). `spare`: the bars past the push, which a bet on a tight door reads (2026-12-22). */
@@ -1049,6 +1082,12 @@ export type CageView = {
     /** The thing Last One In would take with it where the one in his hand is made better and takes two; absent where none fits. */
     readonly runNext?: number;
     readonly lockOne: number | null;
+    /**
+     * Who Cage Match would set on each other now, at its plain face (`brawl`) and its better one (`brawlOn`), the hardest
+     * pusher first; empty where fewer than two push, absent while no such card is in his hand.
+     */
+    readonly brawl?: readonly number[];
+    readonly brawlOn?: readonly number[];
   };
   /** The numbers the hand's counts make now, by card (now.ts): its words say them, and a narrow face shows them. Absent with none. */
   readonly now?: Readonly<Record<string, readonly AmountNow[]>>;
@@ -1157,7 +1196,7 @@ export function cageView(
   // What is down, said as the copies down make it (A3 r1, B2 to B5: copies stack), each in a card's words.
   const p = s.powers;
   const fight: string[] = [
-    p.scaffold > 0 ? `a shut door takes only the bars it needs${p.scaffold > 1 ? `, and puts up ${CAGE_POOL.scaffoldBars * (p.scaffold - 1)} bars` : ""}` : null,
+    p.scaffold > 0 ? `a shut door takes only the bars it needs${doorBars(s) > 0 ? `, and puts up ${doorBars(s)} more` : ""}` : null,
     p.echo > 0 ? clauseOf("echo", p.echo, () => String(p.echo), "it", said) : null,
     p.wild > 0 ? clauseOf("wild", p.wild, () => String(p.wild), "it", said) : null,
     p.amp > 0 ? `every Loud number of ${ctx.t.bigLoud} or more counts ${moreTimes(p.amp)}` : null,
@@ -1171,6 +1210,7 @@ export function cageView(
   const pool = poolShown(s, ctx, say);
   fight.push(...pool.fight);
   turn.push(...pool.turn);
+  const fighters = (on: boolean): readonly number[] => [...new Set(boutsNow(s, kitOf(s, port, ctx), on).flatMap((b) => b.two.map((th) => th.uid)))];
   return {
     bars: s.bars,
     push: cagePush(s, port, ctx),
@@ -1184,7 +1224,7 @@ export function cageView(
     padlock: ctx.r.padlock && spareShare(s, ctx) < 100,
     padded: ctx.r.padded,
     chalk: s.chalk.ready + s.chalk.pending,
-    picks: { runNow: runNow ?? null, ...(runNext === undefined ? {} : { runNext }), lockOne: hand.has("lockOne") ? pickLock(s, port, ctx) : null },
+    picks: { runNow: runNow ?? null, ...(runNext === undefined ? {} : { runNext }), lockOne: hand.has("lockOne") ? pickLock(s, port, ctx) : null, ...(hand.has("brawl") ? { brawl: fighters(false) } : {}), ...(hand.has("brawlOn") ? { brawlOn: fighters(true) } : {}) },
     cells: s.cells.length,
     caged: s.cells.reduce((a, c) => a + c.heads, 0),
     things: lines,
@@ -1310,8 +1350,8 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
     const off = v.door.holdOff === null ? "" : `; holding the door would cost ${v.door.holdOff}, the last of your health`;
     // Spare Key named where it sets the price (T5 r9, looker-screen S5).
     const key = v.spareKey === null ? "" : `, ${v.spareKey} a bar under Spare Key`;
-    // A held door shuts with the bars short, so its cell takes every bar (rules.ts `short`, `door`), said as a burst's is.
-    const held = `hold the door (take ${v.door.hold}${key})${v.bars === 0 ? "" : ", and the cell takes every bar"}`;
+    // A held door shuts with the bars short, so its cell takes every bar (rules.ts `short`, `door`) but those a card keeps.
+    const held = `hold the door (take ${v.door.hold}${key})${takes(v.bars - (v.door.leaves ?? 0))}`;
     lines.push(`  End of turn: ${v.door.hold === null ? burst : `${held}, or ${burst}`}${off}.`);
   }
   if (v.hype !== null) lines.push(`  Hype: ${v.hype}.`);
@@ -1323,6 +1363,8 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   const name = (uid: number): string => v.things.find((x) => x.uid === uid)?.name ?? `thing ${uid}`;
   if (v.picks.runNow !== null) lines.push(`  Last One In would run ${name(v.picks.runNow)}${v.picks.runNext === undefined ? "" : ` and ${name(v.picks.runNext)}`} into the cage.`);
   if (v.picks.lockOne !== null) lines.push(`  A Hundred Days would shut ${name(v.picks.lockOne)} in a cell of its own.`);
+  for (const who of new Set([v.picks.brawl, v.picks.brawlOn].flatMap((x) => (x === undefined ? [] : [x.map(name).join("\n")]))))
+    lines.push(who === "" ? "  Cage Match would do nothing now: it needs two in the cage that push." : `  Cage Match would set ${nameList(who.split("\n"))} on each other.`);
   if (v.cells > 0) lines.push(`  Shut in this fight: ${v.caged}, in ${numberWord(v.cells)} ${v.cells === 1 ? "cell" : "cells"}.`);
   for (const x of v.things) lines.push(`  ${thingLine(x)}`);
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, what it asks and pays, or where it stands.

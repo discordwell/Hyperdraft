@@ -128,7 +128,7 @@ function promise5(end: EndFn): void {
   const r = fakeRoom([at(MOTH), at(GUARD), MOTH], { inside: [1, 2], s: { bars: 20 }, row: 4 });
   const res = end(r.s, r.port, "press", r.ctx);
   expect(res.shut).toEqual([1, 2]);
-  expect(res.mark).toEqual({ kind: "door", heads: 2, held: false, mid: false });
+  expect(res.mark).toEqual({ kind: "door", heads: 2, held: false, mid: false, spare: 11 });
   expect(r.caged).toEqual([[1, 2]]);
   expect(r.s.cells).toEqual([{ heads: 2, kinds: ["moth", "guard"], classes: ["safe", "euclid"], row: 4, hundred: false }]);
   expect(r.s.bars).toBe(0);
@@ -465,7 +465,7 @@ describe("LN249's rules", () => {
     const r = fakeRoom([at(MOTH), at(MOTH), BIG], { inside: [1, 2], s: { bars: 8 } });
     playFace(r, F.slam, null);
     expect(r.caged).toEqual([[1, 2]]);
-    expect(r.s.marks).toEqual([{ kind: "door", heads: 2, held: false, mid: true }]);
+    expect(r.s.marks).toEqual([{ kind: "door", heads: 2, held: false, mid: true, spare: 0 }]);
     expect([r.s.bars, r.s.inCage]).toEqual([0, []]);
     // Its noise lands after the door, on what is left.
     expect(r.fright(3)).toBe(3);
@@ -518,7 +518,7 @@ describe("LN248: a door is marked before the chassis cages anyone", () => {
     two.s.bars = 10;
     endOfTurn(two.s, two.port, "press", two.ctx);
     expect([two.caged, two.atCage.map((x) => x.marks)]).toEqual([[[1, 2], [3]], [1, 2]]);
-    expect(two.s.marks).toEqual([{ kind: "door", heads: 2, held: false, mid: true }, { kind: "door", heads: 1, held: false, mid: false }]);
+    expect(two.s.marks).toEqual([{ kind: "door", heads: 2, held: false, mid: true, spare: 0 }, { kind: "door", heads: 1, held: false, mid: false, spare: 4 }]);
   });
 });
 
@@ -743,11 +743,9 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
     expect(r.s.bars).toBe(26 + 10);
     applyCardEv(r.s, r.port, "scareByPush", 50, 3, r.ctx);
     expect(r.fright(3)).toBe(5);
-    applyCardEv(r.s, r.port, "drawByBars", 8, null, r.ctx);
-    expect(r.hero.hand).toBe(2 + 4);
     applyCardEv(r.s, r.port, "double", 0, null, r.ctx);
     expect(r.s.bars).toBe(72);
-    expect(r.s.drawn).toBe(6);
+    expect(r.s.drawn).toBe(2);
   });
 
   it("Previously On draws one and one more for each card a card has drawn him this turn", () => {

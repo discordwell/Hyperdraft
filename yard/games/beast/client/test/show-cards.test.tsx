@@ -21,7 +21,6 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import type { CageState } from "../../mechanics/types.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
-import { packRun } from "../acts.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
@@ -53,7 +52,7 @@ function pageOf(s: GameState, w = 1280, h = 800): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(JSON.parse(JSON.stringify(s)) as BeastState);
-  const b = boxFor({ w, h });
+  const b = boxFor({ w, h }, h < 500 ? "phone" : undefined);
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
 }
@@ -78,7 +77,7 @@ describe("a dare on bars to spare", () => {
 
 describe("bars a won dare leaves for the next fight", () => {
   it("stand in the bar between fights, and nothing does where none wait", () => {
-    const run = packRun({ seed: 1, difficulty: "regular", variant: null });
+    const run = client.frames.scripted("as-decided").find((f) => f.id === "run-4a")!.save as GameState;
     const waits = JSON.parse(JSON.stringify(run)) as GameState & { run: { mech?: Record<string, unknown> } };
     waits.run.mech = { ...(waits.run.mech ?? {}), [DARE]: { owed: [], ahead: 14 } };
     expect(pageOf(waits)).toContain('aria-label="14 bars for your next fight"');
@@ -90,7 +89,7 @@ describe("bars a won dare leaves for the next fight", () => {
     (s.run as unknown as { mech: Record<string, unknown> }).mech = { ...(s.run.mech ?? {}), [DARE]: { owed: [], ahead: 14 } };
     for (const [w, h] of SIZES) {
       expect(pageOf(s, w, h), `${w}x${h}`).toContain('data-bars-ahead="14"');
-      expect(pageOf(press(s, "endTurn:hold"), w, h), `${w}x${h}, turn 2`).not.toContain("data-bars-ahead");
+      expect(pageOf(press(s, "endTurn:press"), w, h), `${w}x${h}, turn 2`).not.toContain("data-bars-ahead");
     }
   });
 });
@@ -122,7 +121,7 @@ describe("The Front Row", () => {
     let s = room([["front_row", 0], ["hype_man", 0], ...REST]);
     s = press(s, `play:${uidOf(s, "front_row")}`);
     const hype = cageState(s).hype;
-    const r = step(game, s, { t: "play", card: uidOf(s, "hype_man") } as never, { events: true });
+    const r = step(game, s, { t: "play", card: uidOf(s, "hype_man"), target: null } as never, { events: true });
     if (!r.ok) throw new Error("refused");
     const flat = (b: readonly EventBlock[]): { readonly e: string; readonly amount?: number }[] => b.flatMap((x) => ("children" in x ? flat(x.children as never) : [x as never]));
     const blocks = flat(r.events as readonly EventBlock[]).filter((e) => e.e === "block");
