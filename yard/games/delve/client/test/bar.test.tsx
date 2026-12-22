@@ -23,13 +23,13 @@ import { EVENTS } from "../../content/events.ts";
 import { KIT, KIT_DOES, KIT_FLAGS } from "../../content/kit.ts";
 import { GOLD_LINE, KEEPSAKES_SHOWN, TopBar } from "../bar.tsx";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import { Stats } from "../stats.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, DRAWER, HERO, VALUE, keepsakeArt } from "../shape.tsx";
 import { HOSTS } from "../views.tsx";
 import { obsOf, toLastAct } from "./deep-run.ts";
+import { script } from "./scripted.ts";
 
 // ---- a run played by the pack's rules ------------------------------------------------------------------------------
 

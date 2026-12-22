@@ -26,6 +26,7 @@ import { masked } from "./masked.ts";
 import { moth } from "./moth.ts";
 import { oldWing } from "./old_wing.ts";
 import { patient } from "./patient.ts";
+import { scp914 } from "./scp_914.ts";
 import { quiet } from "./quiet.ts";
 import { rats } from "./rats.ts";
 import { runner } from "./runner.ts";
@@ -78,6 +79,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   tapper,
   twin,
   old_wing: oldWing,
+  scp_914: scp914,
   scp_173: scp173,
   scp_096: scp096,
 };

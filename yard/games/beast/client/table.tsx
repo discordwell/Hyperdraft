@@ -28,6 +28,7 @@ import { game } from "../content/index.ts";
 import { BAG, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { keyOf } from "../mechanics/cage/foes/index.ts";
+import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
@@ -687,6 +688,10 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return x.foe?.shutsAim === true ? "order" : null;
         case "vents":
           return x.foe?.misses === true ? "hides" : null;
+        case "scp_914": {
+          const move = enc.enemies.find((e) => e.uid === uid)?.intent;
+          return move == null || move.hesitate ? null : move.name === EVEN ? "ajar" : move.name === COPIES ? "gapes" : null;
+        }
         // They hold the next loose one behind them, and the bear whoever pushes hardest in there with it.
         case "hands":
           return !x.inCage && row.slice(row.indexOf(x) + 1).some((y) => !y.inCage) ? "holds" : null;
@@ -1430,7 +1435,7 @@ export function movesLine(enemy: string, g: Game = game): string | null {
 export function traitsLine(enemy: string, g: Game = game): string | null {
   const traits = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy]?.traits ?? [];
   if (traits.length === 0) return null;
-  return traits.map((t, i) => `${t.name}: ${t.says}${i < traits.length - 1 && !/[.!?]$/.test(t.says) ? "." : ""}`).join(" ");
+  return traits.map((t, i) => `${t.name}: ${t.says}${i < traits.length - 1 && !/[.!?]"?$/.test(t.says) ? "." : ""}`).join(" ");
 }
 
 /** Whether every end of the turn offered now shuts a thing in (it is caught whatever he picks): its intent is the cage. */

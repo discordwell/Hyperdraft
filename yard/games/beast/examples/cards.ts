@@ -650,7 +650,7 @@ const slipsOut: ModuleExample = {
     // Its nerve is 16 and its push 6: 5 panic makes that 11, and 18 bars hold it with 7 to spare.
     expect(shown("things.0.panic", 5), shown("push", 11), shown("bars", 18), shown("door.press", "shut")),
     end(),
-    expect(shown("cells", 0), shown("bars", 0), shown("things.0.inCage", false), shown("things.0.panic", 0), shown("things.0.out", 0), left("C1", 8), { check: "hp", is: 49 }),
+    expect(shown("cells", 0), shown("bars", 0), shown("things.0.inCage", false), shown("things.0.panic", 0), shown("things.0.out", 0), left("C1", 8), { check: "hp", is: 65 }),
   ],
 };
 

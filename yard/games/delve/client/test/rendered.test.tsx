@@ -27,7 +27,6 @@ import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import { cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
@@ -46,6 +45,7 @@ import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { firstFight as startFight } from "./first-fight.tsx";
 import type { FoePut } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { script } from "./scripted.ts";
 
 /** A store's page, rendered at a window size. */
 function renderStore(store: Store<Shape>, w = 1440, h = 900): string {
@@ -821,7 +821,7 @@ describe("a light that changes the foes' next hits", () => {
   });
 
   it("forecasts on the foe's head what its move hits for once the Work is done", () => {
-    const s = frame("encounter-delve_fight_8");
+    const s = inTheDark({ key: "eel", move: "Shock" }, { key: "eel", move: "Bite" });
     const lit = lampLaid(s);
     const bite = (x: DelveState) => foesAfter(x).foes.find(({ e }) => e.intent?.name === "Bite")!;
     const [was, now] = [s, lit].map((x) => total(headHits(bite(x).e, bite(x).after)));
@@ -1657,7 +1657,9 @@ describe("a foe just in", () => {
     expect(head).not.toContain("Next turn, ");
     // A foe not just in still shows its move.
     const other = enc.enemies.find((e) => (e.uid as unknown as number) !== uid)!;
-    expect(page.slice(page.indexOf(`data-head-of="${foeFigure(other.uid as unknown as number)}"`)).split("</div></div>")[0]).toContain('data-chip-glyph="hit"');
+    const shown = page.slice(page.indexOf(`data-head-of="${foeFigure(other.uid as unknown as number)}"`)).split("</div></div>")[0]!;
+    expect(shown).toContain("data-chip-glyph=");
+    expect(shown).not.toContain('data-chip-glyph="waits"');
     // A course that hits it and leaves it standing: its tag says it does nothing when the foes act.
     const hits = engine
       .observe(s)

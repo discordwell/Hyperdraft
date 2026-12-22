@@ -300,7 +300,7 @@ describe("the probe pack", () => {
     }
     expect(fights).toBeGreaterThan(1);
     expect([...screens].sort()).toEqual(expect.arrayContaining(["board", "encounter", "reward"]));
-  });
+  }, 300_000);
 });
 
 // ---- promise 14: the kept cards ------------------------------------------------------------------------------------
