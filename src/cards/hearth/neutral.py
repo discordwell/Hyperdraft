@@ -41,13 +41,8 @@ minion(N, "smoke_drinker", "Smoke Drinker", 2, 1, 4, "After either player burns 
        "kamigawa/devouring_greed", on={"burned": lambda g, me, m, seat, info: g.buff(m, 1)}, worth=1.5)
 
 
-def _keeper(g, me, m, seat, info):
-    if seat == me:
-        g.sides[me].free_burns += 1
-
-
 minion(N, "hearth_keeper", "Hearth Keeper", 4, 3, 5, "You may burn a second card each turn.", "kamigawa/karma",
-       play=lambda g, me, m, t: _keeper(g, me, m, me, None), on={"start": _keeper}, worth=1)
+       on={"burns": 1}, worth=1)
 
 minion(N, "cellar_scorpion", "Cellar Scorpion", 3, 1, 3, "Rush. Poison.", "ravnica/sluiceway_scorpion", "Rush Poison")
 

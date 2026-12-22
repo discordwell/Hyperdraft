@@ -94,7 +94,7 @@ def _marshal(g, me, m, seat, info):
 
 def _rally(g, me, m, t):
     for x in retainers(g, me):
-        x.kw |= 2 | 8
+        x.kw |= 2
 
 
 minion(P, "field_marshal", "The Field Marshal", 6, 5, 5, "Your Retainers have Rush and arrive with Shield.",

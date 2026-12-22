@@ -55,6 +55,7 @@ class Level:
 
 LEVELS = {
     "hard": Level(width=14, nodes=1400, finals=8, worlds=3, answer=90, ceiling=3.0),
+    "lab": Level(width=6, nodes=250, finals=4, worlds=2, answer=40, ceiling=1.0),
     "regular": Level(width=3, nodes=90, finals=1, worlds=1, answer=0, ceiling=1.0),
 }
 
@@ -260,11 +261,12 @@ def moves(g: Game) -> list[Move]:
 
 
 def _digest(g: Game) -> tuple:
+    """Equal for two positions of one turn that are the same but for the order of the moves that led there."""
     out = []
     for s in g.sides:
-        out.append((s.life, s.armor, s.mana, s.power_used, s.tended, s.free_burns, s.swings, s.hero_atk, s.blade[0],
-                    s.blade[1], s.dim, s.dimmed, len(s.deck), s.played, s.melted, tuple(sorted(c.id for c in s.hand)),
-                    tuple(sorted((x.card.id, x.down) for x in s.hearth)), tuple(sorted(_twin(m) for m in s.board))))
+        out.append((s.life, s.armor, s.mana, s.power_used, s.tended, s.extra_burns, s.swings, s.hero_atk, *s.blade, s.dim,
+                    s.dimmed, len(s.deck), s.played, s.melted, tuple([c.id for c in s.hand]), tuple(s.hearth),
+                    tuple([(m.id, m.key, m.atk, m.hp, m.kw, m.temp, m.sick, m.swings, m.frozen) for m in s.board])))
     ask = g.ask
     out.append((g.active, ask and (ask.source, ask.note, ask.ids)))
     return tuple(out)
@@ -277,11 +279,38 @@ class _Line:
         self.game, self.moves, self.score, self.open = game, moves, score, open
 
 
+def _answered(g: Game, me: int, known: Optional[frozenset], line: tuple, keep: int = 3) -> list[tuple[Game, tuple]]:
+    """``g`` with every question it puts to ``me`` answered, the ``keep`` best ways; as it is when there is none. A card
+    that asks is judged by what comes of it, not by the half of it that is done when it asks. ``line`` grows by the
+    answers up to the first thing that is turned up; what is answered after that is a guess for the judging."""
+    if g.ask is None or g.ask.seat != me:
+        return [(g, line)]
+    keep = 1 if g.blind else keep
+    front, done = [(g, line)], []
+    while front:
+        nxt = []
+        for at, made in front:
+            for mv in moves(at):
+                g = at.clone()
+                g.do(mv)
+                g.blind = g.blind or at.blind
+                (done if g.over or g.ask is None or g.ask.seat != me else nxt).append((g, made if at.blind else made + (mv,)))
+        if len(nxt) > keep:
+            nxt.sort(key=lambda x: -value(x[0], me, known))
+            del nxt[keep:]
+        front = nxt
+    if len(done) > keep:
+        done.sort(key=lambda x: -value(x[0], me, known))
+        del done[keep:]
+    return done
+
+
 def _search(root: Game, me: int, width: int, nodes: int, known: Optional[frozenset],
             late: Callable[[], bool]) -> list[_Line]:
     """Lines of ``me``'s turn from ``root``, best first; every one may be ended where it stops."""
-    front = [_Line(root, (), value(root, me, known), True)]
-    done = [front[0]]
+    asked = root.ask is not None
+    done = [] if asked else [_Line(root, (), value(root, me, known), True)]
+    front = [_Line(root, (), 0.0, True)]
     seen = {_digest(root)}
     left = nodes
     while front and left > 0:
@@ -296,26 +325,27 @@ def _search(root: Game, me: int, width: int, nodes: int, known: Optional[frozens
                 left -= 1
                 g = line.game.clone()
                 g.do(mv)
-                key = _digest(g)
-                if key in seen:
-                    continue
-                seen.add(key)
-                score = value(g, me, known)
                 more = line.moves + (mv,)
-                if g.over:
-                    if g.winner == me:
-                        return [_Line(g, more, WIN, False)]
-                    done.append(_Line(g, more, score, False))
-                    continue
-                if g.blind:  # what comes next hangs on what was turned up: the mana left is worth something
-                    s = g.sides[me]
+                for g, more in _answered(g, me, known, more):
+                    key = _digest(g)
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    score = value(g, me, known)
+                    if g.over:
+                        if g.winner == me:
+                            return [_Line(g, more, WIN, False)]
+                        done.append(_Line(g, more, score, False))
+                        continue
+                    if g.blind:  # what comes next hangs on what was turned up: the mana left is worth something
+                        s = g.sides[me]
+                        if g.active == me:
+                            score += MANA_LEFT * min(s.mana, 1 + 2 * len(s.hand))
+                        done.append(_Line(g, more, score, False))
+                        continue
                     if g.active == me:
-                        score += MANA_LEFT * min(s.mana, 1 + 2 * len(s.hand))
-                    done.append(_Line(g, more, score, False))
-                    continue
-                if g.ask is None and g.active == me:
-                    done.append(_Line(g, more, score, True))
-                nxt.append(_Line(g, more, score, True))
+                        done.append(_Line(g, more, score, True))
+                    nxt.append(_Line(g, more, score, True))
             if left <= 0:
                 break
         nxt.sort(key=lambda x: -x.score)
@@ -328,7 +358,8 @@ def _finish(g: Game, me: int, level: Level, known: Optional[frozenset], rng: ran
     """The worth of ending the turn here, once the enemy has answered."""
     if g.over:
         return value(g, me, known)
-    if not level.answer or g.ask is not None:
+    g = _answered(g, me, known, (), 1)[0][0]
+    if not level.answer or g.over:
         return value(g, me, known)
     s = g.sides[me]
     bonus = MANA_LEFT * min(s.mana, 1 + 2 * len(s.hand)) if g.blind and g.active == me else 0.0
@@ -447,8 +478,9 @@ def quick(g: Game, until: int) -> Game:
             if mv.kind == "end":
                 continue
             after = g.clone()
-            after.blind = False
             after.do(mv)
+            if g.ask is None:
+                after = _answered(after, me, hand, (), 1)[0][0]
             worth = value(after, me, hand) + (0.5 if after.blind and after.active == me else 0.0)
             if worth > top:
                 best, top = after, worth
