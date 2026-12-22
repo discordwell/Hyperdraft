@@ -850,7 +850,7 @@ export function rewardAction(sim: Sim, action: Action): void {
       putIn(sim, thing.card, screen.later.length);
       settleRun(sim, "card");
     }
-  } else if (head.choice !== "card" && action.t === "takeRelic") {
+  } else if (head.choice !== "card" && head.choice !== "thing" && action.t === "takeRelic") {
     if (!head.options.includes(action.relic)) throw new Error(`relic ${action.relic} is not offered`);
     giveRelic(sim, action.relic);
   } else if (head.choice === "card" && action.t === "skipCard") {
