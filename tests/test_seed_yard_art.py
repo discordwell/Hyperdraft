@@ -4,7 +4,7 @@ Regression (2026-12-09, the one tuning's deploy): the production host's
 /opt/hyperdraft is an rsync with no .git. The seed ran `git lfs install
 --local` and `git lfs smudge` there, and git-lfs refuses both outside a
 repository ("Not in a Git repository."), so a pinned art folder could not be
-seeded and deploy.sh's step 4 stopped. The script now smudges in a scratch
+seeded and the deploy stopped. The script now smudges in a scratch
 repository that holds only the host's .lfsconfig.
 
 The stand-in `git-lfs` here behaves as the real one does on the point that

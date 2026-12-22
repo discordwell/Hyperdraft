@@ -1,1 +1,1 @@
-"""Hearthstone's bot on the shared core (PLAN §1.2): the port, the evaluation, the bot and the ladder entry."""
+"""Hearthstone for the table and the bots: the port over ``src.engine.hearthstone_core``, and the bot."""

@@ -7,6 +7,7 @@ the higher levels the best few are looked at again after the other seat's own be
 from __future__ import annotations
 
 import itertools
+import math
 import random
 from dataclasses import dataclass
 from typing import Callable, Optional
@@ -24,6 +25,8 @@ class Level:
     answer_nodes: int   # positions looked at in that turn
     worlds: int         # deals of the hidden cards the answers are read in
     ahead: int = 1      # turns played on after one's own: the other seat's answer, one's own next, ...
+    finals: int = 0     # the best lines that are then played on to the end of the match (0: none) ...
+    matches: int = 0    # ... and how often each of the last two is
 
 
 STEP = 0.04             # of two lines that end alike, the shorter: nobody carries a Debt from one Trader to another for fun
@@ -234,6 +237,31 @@ def answered(f: Floor, seat: int, level: Level, w: Weights = WEIGHTS) -> float:
         if g.winner is None:
             C.apply(g, ("end",))
     return worth(g, seat, w)
+
+
+PASSING = Level(width=1, nodes=14, answers=0, answer_nodes=0, worlds=1)
+
+
+def play_out(f: Floor, seat: int, turns: int = 24, w: Weights = WEIGHTS) -> float:
+    """Play on from ``f``, both sides taking the first good line they see: 1.0 when ``seat`` wins, 0.0 when it loses,
+    and a guess at its chance when nobody has after ``turns`` turns. A few milliseconds a match."""
+    last = f.turn + turns
+    while f.winner is None and f.turn < last:
+        if f.ask is not None:
+            C.apply(f, ("pick", max(range(len(f.ask.options)), key=lambda i: f.ask.options[i][1].cost)))
+        elif f.phase == "deal":
+            C.apply(f, ("keep",))
+        elif f.phase == "block":
+            answer_block(f, w)
+        else:
+            for cid in list(f.sent):
+                C.apply(f, ("back", cid))
+            f = plan(f, f.active, PASSING, w)[0].floor
+            if f.winner is None:
+                C.apply(f, ("end",))
+    if f.winner is not None:
+        return float(f.winner == seat)
+    return 1 / (1 + math.exp(-worth(f, seat, w) / 12))
 
 
 def redeal(f: Floor, seat: int, rng: random.Random) -> None:

@@ -203,7 +203,7 @@ ollama pull qwen2.5:3b
 
 Contributor and agent-specific guidance — coding style, card-implementation patterns, testing conventions, and the session-memory convention (`claudepad.md`) — lives in `CLAUDE.md` at the repo root.
 
-Deployment is handled by `deploy.sh` (rsync + systemd on an OVH VPS behind Caddy). The production service is `hyperdraft.discordwell.com`.
+`deploy.sh` deploys the server and the card games (rsync and docker compose, behind Caddy). `scripts/roguelike/publish.sh <id>` publishes a roguelike in seconds, with no deploy and no restart. The production service is `hyperdraft.discordwell.com`.
 
 ## License
 
