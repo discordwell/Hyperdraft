@@ -596,8 +596,8 @@ export const terms: GameTerms = {
         "A card that frightens a thing gives it that much Fright, and a card's Loud gives everything not shut in that much Fright.",
         "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it.",
         "Fright past a thing's nerve is panic.",
-        // W1 r1, looker-rules F6: two things' own moves take Fright off too (SCP-914's, SCP-3125's).
-        "Fright falls when the cage is calmed or bursts, when a card lets a thing out, and when a thing's own rule or move takes it off.",
+        // W1 r1, looker-rules F6: a thing's own move takes Fright off too (SCP-3125's), and so does a rule (the Quiet Thing's).
+        "Fright falls when the cage is calmed or bursts, when a thing gets out some other way, and when a thing's own rule or move takes it off.",
       ],
       rules: ["cage.nerve", "cage.loud", "cage.run-in", "cage.panic"],
     }),
@@ -714,8 +714,9 @@ export const terms: GameTerms = {
         "Everything in the cage gets out at half its nerve, rounded down, with no panic, and Cornered.",
         "On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you.",
         "Bars it does not break stay up.",
+        "A few things get out without a burst. Each says how on it, and none is Cornered for it.",
       ],
-      rules: ["cage.short", "cage.cornered"],
+      rules: ["cage.short", "cage.cornered", "cage.out"],
     }),
     row({
       id: T.field,
@@ -990,9 +991,9 @@ export const terms: GameTerms = {
       name: "Cornered",
       kind: "status",
       forms: ["Cornered"],
-      short: "It got out when the cage burst. Each of its hits lands half again as hard for each time it got out, until it is caged.",
+      short: "It got out when the cage burst. Each of its hits lands half again as hard for each burst it got out in, until it is caged.",
       // W1 r1, looker-rules F14: the number beside Cornered on the screen is what it adds to the thing's next hit.
-      page: ["A burst lets everything in the cage out Cornered.", "A Cornered thing hits half again as hard for each time it got out of the cage, until it is caged.", "The number the screen shows beside it is how much more its next hit does.", ...madeLines("Cornered", T.cornered)],
+      page: ["A burst lets everything in the cage out Cornered.", "A Cornered thing hits half again as hard for each burst it got out in, until it is caged.", "The number the screen shows beside it is how much more its next hit does.", ...madeLines("Cornered", T.cornered)],
       rules: ["cage.cornered", "cage.short"],
     }),
     row({
