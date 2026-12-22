@@ -31,7 +31,9 @@ import { Descent, RewardRoom, TraderRoom, minePhoneStyle, mineStyle } from "./sk
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import { DealOffer, RUN_DEAL_H, RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
+import { DEALS_DRESS } from "./deals.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -996,17 +998,19 @@ function Ending(props: Props) {
   const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
   const tip = useTip({ title: "Back to the title", line: "Leave the ending." });
   const creditsTip = useTip({ title: "Credits", line: "Who made the game." });
+  const offer = useEndingOffer(won, o?.inner.run.difficulty ?? "regular");
   if (o === null) return <Page {...props} region="ending">{null}</Page>;
+  const phone = props.box.form === "phone";
   const toTitle = (
     <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" style={QUIET} onClick={() => props.send({ kind: "title" })}>
       Back to the title
     </button>
   );
   const ways = (more: ReactNode = null) => (
-    <div className="col" style={{ gap: props.box.form === "phone" ? 10 : 14, alignItems: "center" }}>
-      <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} />
+    <div className={offer && phone ? "row" : "col"} style={{ gap: phone ? 10 : 14, alignItems: "center", justifyContent: "center" }}>
+      <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} noDeal={offer} />
       <div className="row" style={{ gap: 10, justifyContent: "center" }}>
-        <ChooseButton send={props.send} />
+        <ChooseButton send={props.send} deals={!offer} />
         {more}
         {toTitle}
       </div>
@@ -1028,6 +1032,7 @@ function Ending(props: Props) {
           <div className="row" style={{ gap: 32, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
             {took !== null && <Took took={took} />}
             <Depth o={o} />
+            <RunDeal />
           </div>
           {ways()}
         </div>
@@ -1054,7 +1059,14 @@ function Ending(props: Props) {
       <Backdrop artKey={HOUSE_ART} box={props.box} />
       <div data-ending="won" style={slab}>
         {heading(ENDING.won)}
-        <Counts o={o} />
+        {/* The King's next wagers, after a win on Hard; a phone has no room for the run's counts beside them. */}
+        {!(offer && phone) && (
+          <div className="row" style={{ gap: 28, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
+            <Counts o={o} />
+            <RunDeal />
+          </div>
+        )}
+        {offer && <DealOffer send={props.send} none={false} style={{ alignSelf: "stretch", minHeight: phone ? 168 : 250 }} />}
         {ways(
           <button type="button" {...creditsTip} data-control={CONTROL.credits} data-move-on="credits" style={QUIET} onClick={() => props.send({ kind: "local", msg: { t: "credits" } })}>
             Credits
@@ -1076,7 +1088,12 @@ const DRAWER_HEAD = 72;
 function Deck(props: Props) {
   const o = props.model.obs;
   if (o === null) return null;
-  return <CardList cards={o.inner.run.deck} o={o.inner} />;
+  return (
+    <>
+      <RunDeal />
+      <CardList cards={o.inner.run.deck} o={o.inner} under={o.inner.run.tuning?.deal === undefined ? 0 : RUN_DEAL_H} />
+    </>
+  );
 }
 
 /**
@@ -1084,9 +1101,9 @@ function Deck(props: Props) {
  * a phone they scroll in the drawer's own box, whose strip says more is below (the shell's ScrollMore). Regression
  * (delve-wiki, 2026-12-21; chromium at 932 by 430, Names on, the deck opened in a fight): in a box of their own inside
  * the drawer's, the drawer's box never overflowed while a card's words crossed its foot, and ScrollMore's room at the
- * foot flipped every render (React's error 185): the page went blank.
+ * foot flipped every render (React's error 185): the page went blank. `under`: what stands over the box in the drawer, in px.
  */
-function CardList(props: { readonly cards: readonly CardView[]; readonly o: Observation; readonly none?: string }) {
+function CardList(props: { readonly cards: readonly CardView[]; readonly o: Observation; readonly none?: string; readonly under?: number }) {
   const phone = useForm() === "phone";
   if (props.cards.length === 0 && props.none !== undefined)
     return (
@@ -1095,7 +1112,7 @@ function CardList(props: { readonly cards: readonly CardView[]; readonly o: Obse
       </p>
     );
   return (
-    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(2, ${CARD.w}px)`, gap: 8, marginTop: 8, justifyContent: "center", ...(phone ? {} : { maxHeight: `calc(100% - ${DRAWER_HEAD}px)`, overflowY: "auto", overflowX: "hidden" }), paddingBottom: 4 }}>
+    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(2, ${CARD.w}px)`, gap: 8, marginTop: 8, justifyContent: "center", ...(phone ? {} : { maxHeight: `calc(100% - ${DRAWER_HEAD + (props.under ?? 0)}px)`, overflowY: "auto", overflowX: "hidden" }), paddingBottom: 4 }}>
       {props.cards.map((c) => (
         <DeckCard key={c.uid} card={c} o={props.o} />
       ))}
@@ -1834,6 +1851,7 @@ export const views: Views<Shape> = {
   rest: byForm(Rest, PhoneRest),
   services: { fence: byForm(Trader, PhoneTrader), event: byForm(EventPage, PhoneEvent) },
   ending: Ending,
+  deals: DEALS_DRESS,
   // G2 (the architect, 2026-12-12): the statistics drawer is stats.tsx's, opened from the run bar (DRAWER.stats).
   drawers: { [DRAWER.deck]: inDrawer(Deck), [DRAWER.draw]: inDrawer(DrawPile), [DRAWER.discard]: inDrawer(DiscardPile), [DRAWER.stats]: inDrawer(Stats) },
   route,

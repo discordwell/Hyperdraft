@@ -7,7 +7,7 @@
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
 import type { CardDef, Content, Economy, Game, JunkCardDef, Words } from "../../../packages/core/src/index.ts";
-import { cardId, indexById } from "../../../packages/core/src/index.ts";
+import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { KIND_KEYS, STARTER, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { cage } from "../mechanics/cage/index.ts";
@@ -23,6 +23,7 @@ import { NAN_DRAWS, NAN_TEN, RELICS } from "./relics.ts";
 import { STARSTRUCK_BPS, STATUSES } from "./statuses.ts";
 import { ENEMIES } from "./things.ts";
 import { beastTunings } from "../variants/index.ts";
+import { DEALS } from "../deals/index.ts";
 
 export { PREFIX };
 // The rules' examples (A1; bible/rules.json): the text game plays one by `--example <id>`, test/examples.test.ts runs each.
@@ -257,6 +258,6 @@ const words: Partial<Words> = {
 
 /**
  * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the cage and the
- * dare, and the variants (variants/: as decided).
+ * dare, the variants (variants/: as decided) and the deals (deals/).
  */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: cage, risk: dare } }, tunings: beastTunings(content), statuses: STATUSES, words };
+export const game: Game = { content, rules: { ...rules, mechanics: { defining: cage, risk: dare } }, tunings: withDeals(beastTunings(content), DEALS), statuses: STATUSES, words };

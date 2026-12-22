@@ -5,12 +5,15 @@
 // from the page's address, the saved run's, or the game's default (ShellState.variant). Otherwise a variant is played by
 // the page's address (`?variant=`) alone, for the harness's own tests. START begins the run; BACK returns to the title.
 // A browser that never started a recorded run of the game is told, once, that runs are recorded.
+// Hard shows the game's deals (ui/Deals.tsx, 2026-12-22) on their wall, and to a player who has won on Hard lays three of
+// them out in START's place: a press on one starts the run with it, and the way on with none stands beside them.
 
 import { useState } from "react";
 import { RECORD_NOTICE } from "../../../protocol/src/runlog/words.ts";
 import type { Difficulty } from "../game.ts";
 import { PHONE } from "../theme/css.ts";
 import { TipButton } from "../ui/Button.tsx";
+import { DealOffer, DealWall } from "../ui/Deals.tsx";
 import { useTip } from "../ui/Tip.tsx";
 import { useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
@@ -42,14 +45,34 @@ export function NewRun() {
   const [variant, setVariant] = useState<string | null>(snap.shell.variant);
   // On a phone the page is a few hundred px high: the same column, closer.
   const phone = useForm() === "phone";
+  const hard = difficulty === "hard";
+  const laid = hard && (store.dealsNow()?.offered.length ?? 0) > 0;
+  const back = (
+    <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => store.send({ kind: "title" })}>
+      BACK
+    </TipButton>
+  );
+  const how = (
+    <div className="row" role="radiogroup" aria-label="Difficulty" style={{ gap: 10 }}>
+      {difficulties(store.game.words.hard ?? HARD_LINE).map((d) => (
+        <DifficultyButton key={d.v} d={d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} />
+      ))}
+    </div>
+  );
   return (
-    <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: phone ? 12 : 18, padding: phone ? PHONE.edge : 24 }}>
-      <h2 style={{ fontSize: "var(--fs-xl)" }}>{store.game.words.title}</h2>
-      <div className="row" role="radiogroup" aria-label="Difficulty" style={{ gap: 10 }}>
-        {difficulties(store.game.words.hard ?? HARD_LINE).map((d) => (
-          <DifficultyButton key={d.v} d={d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} />
-        ))}
-      </div>
+    <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: phone ? 12 : 18, padding: phone ? PHONE.edge : 24, boxSizing: "border-box" }}>
+      {/* A phone has no room for the title over the deals: the way back stands beside how hard. */}
+      {laid && phone ? (
+        <div className="row" style={{ gap: 10, alignSelf: "stretch" }}>
+          {back}
+          {how}
+        </div>
+      ) : (
+        <>
+          <h2 style={{ fontSize: "var(--fs-xl)" }}>{store.game.words.title}</h2>
+          {how}
+        </>
+      )}
       {store.inTuning && variants.length > 1 && (
         <div className="row" role="radiogroup" aria-label="Tuning" style={{ gap: 10 }}>
           {variants.map((v) => (
@@ -71,14 +94,18 @@ export function NewRun() {
           Starting a new run gives up the run you have saved.
         </p>
       )}
-      <div className="row" style={{ gap: 10 }}>
-        <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => store.send({ kind: "title" })}>
-          BACK
-        </TipButton>
-        <TipButton words={{ title: "Start", line: `Begin the run on ${difficulty === "hard" ? "Hard" : "Regular"}.` }} data-control="start" data-move-on="start" onClick={() => store.send({ kind: "newRun", difficulty, variant })}>
-          START
-        </TipButton>
-      </div>
+      {laid && <DealOffer send={store.send} style={{ alignSelf: "stretch", minHeight: phone ? 196 : 280 }} />}
+      {hard && <DealWall />}
+      {!(laid && phone) && (
+        <div className="row" style={{ gap: 10 }}>
+          {back}
+          {!laid && (
+            <TipButton words={{ title: "Start", line: `Begin the run on ${hard ? "Hard" : "Regular"}.` }} data-control="start" data-move-on="start" onClick={() => store.send({ kind: "newRun", difficulty, variant })}>
+              START
+            </TipButton>
+          )}
+        </div>
+      )}
     </div>
   );
 }

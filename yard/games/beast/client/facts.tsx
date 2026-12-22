@@ -24,10 +24,10 @@
 // the frames' own finished runs. Every page reads content through the run's own game (acts.ts `gameOf`, `gameAt`).
 
 import type { CardId, CaseDef, EnemyView, Game, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, createLog, endTurnPlan, finishEndedEncounters, newRun, observe, seed, startEncounter, step, travel } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, createLog, dealsOf, endTurnPlan, finishEndedEncounters, newRun, observe, seed, startEncounter, stateUnder, step, travel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FactsTable, FigureFacts, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
 import { introScreens } from "../../../packages/shell/src/game.ts";
-import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { DEALS_TAG, INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import type { FightKey } from "../content/keys.ts";
@@ -1276,6 +1276,22 @@ export function script(variant: string | null = null): { readonly frames: readon
       { id: FRAME.video, tags: [`drawer:${DRAWER.videos}`, HISTORY_TAG, `${VIDEO_TAG}:${history.videos.length - 1}`], save: null },
       { id: FRAME.book, tags: [`drawer:${DRAWER.book}`, HISTORY_TAG], save: null },
     );
+  });
+
+  // His sponsors (deals.tsx; 2026-12-22), as a player who has won on Hard meets them: the contracts on the new-run page,
+  // a run that plays one, its lost ending, and the end card of a run won on Hard under another.
+  moment("the sponsors", () => {
+    const [first, second] = dealsOf(game);
+    if (first === undefined) return;
+    out.push({ id: "new-run-deals", tags: ["page:newRun", DEALS_TAG], save: null });
+    const opened = pastScenes(engine.newRun({ seed: RUN_SEED, difficulty: "hard", variant: first.tuning }, engine.profiles.fresh));
+    push("fight-deal", opened);
+    push("fight-deal-deck", opened, ["drawer:deck"]);
+    for (const [from, id, deal, tags] of [["ending-lost", "ending-lost-deal", first, []], [FRAME.endCard, "ending-won-deals", second ?? first, [DEALS_TAG]]] as const) {
+      const f = out.find((x) => x.id === from);
+      if (f === undefined) throw new Missed(`no frame ${from} to draw under a deal`);
+      out.push({ id, tags: [...f.tags, ...tags], save: stateUnder(game, f.save as S, deal.tuning, "hard") });
+    }
   });
 
   for (const name of COMPOSED) if (!out.some((f) => f.tags.includes(composeTag(name as Composed)))) missed.push(`compose:${name}: no frame`);

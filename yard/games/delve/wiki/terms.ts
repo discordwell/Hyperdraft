@@ -11,6 +11,7 @@
 // - No term says "worked": the Work is the turn's act and nothing else (LN449).
 
 import type { CardDef, Game, RelicDef } from "../../../packages/core/src/index.ts";
+import { dealsOf } from "../../../packages/core/src/index.ts";
 import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading, Side, Unseen, Way } from "../../../packages/wiki/src/roles.ts";
@@ -71,6 +72,7 @@ export const T = {
   cracks: CRACKS as string,
   undermined: UNDERMINED as string,
   blinded: BLINDED as string,
+  wager: "wager",
 } as const;
 type TermId = (typeof T)[keyof typeof T];
 
@@ -920,6 +922,16 @@ export const terms: GameTerms = {
       canonical: "gold",
       short: "The run's money. Fights pay it, and the Trader takes it.",
       page: ["Fights pay gold.", MORE_GOLD, "The Trader sells cards and keepsakes for it, and takes a card out of your deck for it."],
+      rules: [],
+    }),
+    // The deals (deals/): each says its own face here, as on every page.
+    row({
+      id: T.wager,
+      name: "wager",
+      kind: "term",
+      forms: ["[Ww]agers?"],
+      short: "A deal with the King Under you can take as you start a run on Hard: a gift with a catch, and both last the whole run.",
+      page: ["Win a run on Hard, and the King Under lays out wagers each time you start one on Hard. You take one or none.", "A wager is a gift with a catch, and both last the whole run.", ...dealsOf(game).map((d) => `${d.name}: ${d.face}`)],
       rules: [],
     }),
     row({

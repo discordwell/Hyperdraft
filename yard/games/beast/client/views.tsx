@@ -34,7 +34,9 @@ import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import { DealOffer, RUN_DEAL_H, RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
+import { DEALS_DRESS } from "./deals.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -1687,7 +1689,8 @@ function Ending(props: Dressed) {
   const ends = phone ? PHONE_ENDS : undefined;
   // The next run is one press from any page of a lost ending, and from a won run's end card, always at the row's right end,
   // so it holds still while the player goes on through a lost run's two pages (2026-12-22).
-  const again = o !== null && <AgainButton label={won ? AGAIN_WORDS.won : AGAIN_WORDS.lost} difficulty={o.run.difficulty} send={props.send} style={{ ...MAIN, ...ends, ...(phone ? { flex: last ? "1 0 100%" : "1.4 1 0" } : {}) }} />;
+  const offer = useEndingOffer(won, o?.run.difficulty ?? "regular") && last;
+  const again = o !== null && <AgainButton label={won ? AGAIN_WORDS.won : AGAIN_WORDS.lost} difficulty={o.run.difficulty} send={props.send} noDeal={offer} style={{ ...MAIN, ...ends, ...(phone ? { flex: last ? "1 0 100%" : "1.4 1 0" } : {}) }} />;
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
       <Bar {...props} />
@@ -1705,12 +1708,13 @@ function Ending(props: Dressed) {
                   </span>
                 )}
                 {won && o !== null && <GateCaught o={o} />}
+                {!phone && <RunDeal />}
               </span>
               <span className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
                 <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...ends }} onClick={() => props.send({ kind: "title" })}>
                   TITLE SCREEN
                 </TipButton>
-                <ChooseButton send={props.send} style={ends} />
+                <ChooseButton send={props.send} deals={!offer} style={ends} />
                 {again}
               </span>
             </>
@@ -1733,7 +1737,9 @@ function Ending(props: Dressed) {
           )}
         </div>
       </SceneWindow>
-      {last && o !== null && o.block.length > 0 && <PinnedBlock block={o.block} rect={rect} rows={rows} style={hidden} />}
+      {last && o !== null && o.block.length > 0 && !(offer && phone) && <PinnedBlock block={o.block} rect={rect} rows={rows} style={hidden} />}
+      {/* After a win on Hard he holds out the next videos' contracts, over the picture's foot; on a phone, over all of it. */}
+      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + 10, height: 172 } : { bottom: props.box.size.h - rect.y - rect.h + endingFoot(rows) + 20, height: 268 }) }} />}
     </div>
   );
 }
@@ -1786,23 +1792,26 @@ function RaisedToggle(props: { readonly on: boolean; readonly send: Props["send"
 
 function Deck(props: Props) {
   const o = props.model.obs;
+  const dealt = o?.run.tuning?.deal !== undefined;
   const groups = deckGroups(o?.run.deck ?? []);
   // On a phone, the cards as tabs a finger's size (phone/views.tsx).
   if (props.box.form === "phone") {
     const anyRaised = groups.some(({ card: c }) => raisedOf(c, c.uid, o) !== null);
     return (
       <>
+        <RunDeal />
         {anyRaised && <RaisedToggle on={props.model.raised === true} send={props.send} />}
         <PhoneCardTabs cards={groups} o={o} w={drawerBodyW(props.box.size)} zone={ZONE.deck} shown={props.model.raised === true} />
       </>
     );
   }
-  const size = deckFit(groups.length, props.box.size.h);
+  const size = deckFit(groups.length, props.box.size.h - (dealt ? RUN_DEAL_H : 0));
   const on = props.model.raised === true;
   // The toggle stands only where some card has a raised face to show: with none it would change nothing.
   const any = groups.some(({ card: c }) => raisedOf(c, c.uid, o) !== null);
   return (
     <>
+      <RunDeal />
       {any && <RaisedToggle on={on} send={props.send} />}
       {/* Every face hangs its rarity tag over its top since starters wear one too (G2 r2 p0): the first row keeps the tag's
           room under the toggle. */}
@@ -2014,6 +2023,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     rest: null,
     services: { fence: byForm(Shop, PhoneShop), study: byForm(Study, PhoneStudy) },
     ending: at(Ending),
+    deals: DEALS_DRESS,
     // G2: past videos and the Site's book, opened from the cover (history.tsx).
     drawers: { [DRAWER.deck]: Deck, [DRAWER.map]: MapDrawer, [DRAWER.videos]: Videos, [DRAWER.book]: Book, [DRAWER.draw]: DrawDrawer, [DRAWER.discard]: DiscardDrawer },
     route,

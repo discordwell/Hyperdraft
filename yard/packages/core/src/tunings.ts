@@ -32,6 +32,8 @@ export type NamedTuning = {
   readonly about: string;
   /** Dotted content paths ("cards.bad_temper.base.cost") and the value each takes. The default's is empty. */
   readonly sets: Readonly<Record<string, TuningValue>>;
+  /** A deal the player takes at a run's start, by its id (deals.ts), and not a tuning of the game: `title` is its name, `about` its face. */
+  readonly deal?: string;
 };
 
 /**
@@ -106,11 +108,11 @@ export function tuningFaults(base: Content, t: NamedTuning): string[] {
   return out;
 }
 
-/** The content under a tuning. Fails on any of tuningFaults. */
+/** The content under a tuning; under a deal, it names the deal (`Content.deal`). Fails on any of tuningFaults. */
 export function applyTuning(base: Content, t: NamedTuning): Content {
   const faults = tuningFaults(base, t);
   if (faults.length > 0) throw new Error(`tuning ${t.name} does not apply:\n  ${faults.join("\n  ")}`);
-  let content: unknown = base;
+  let content: unknown = t.deal === undefined ? base : { ...base, deal: t.deal };
   for (const [path, value] of Object.entries(t.sets)) content = setContentPath(content, path.split("."), value);
   return content as Content;
 }
@@ -154,6 +156,13 @@ export function withNamedTuning(game: Game, name: TuningName): Game {
 export function runTuning(game: Game): { readonly tuning?: TuningName } {
   const name = tuningOf(game);
   return name === null || name === defaultTuning(game) ? {} : { tuning: name };
+}
+
+/** A run's state as it would stand under the named tuning (null for the default) on that difficulty: for a page drawn of a run nobody played. */
+export function stateUnder(game: Game, state: GameState, tuning: TuningName | null, difficulty: RunState["difficulty"]): GameState {
+  const { tuning: _was, ...run } = state.run;
+  const under = gameForRun(game, tuning === null ? {} : { tuning });
+  return { ...state, contentHash: contentHash(under.content), run: { ...run, difficulty, ...runTuning(under) } };
 }
 
 /** The game a run plays under: the game under the tuning its state names (the default when it names none). */
