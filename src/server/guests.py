@@ -29,7 +29,7 @@ from src.table.thinking import think as think_it_over
 
 ADDRESS = "/mcp"
 WAIT_S = 45.0  # an app gives up on a tool that says nothing for a minute
-THINK_S = 6.0
+THINK_S = 8.0
 _thinking = asyncio.Semaphore(int(os.environ.get("HYPERDRAFT_GUEST_THINKERS", "2")))
 
 INSTRUCTIONS = """Hyperdraft: card games you can play against a person or a bot, in a seat of your own.
@@ -157,14 +157,22 @@ async def try_moves(code: Code, moves: Moves) -> str:
 
 
 @server.tool(annotations=READS, structured_output=False, meta=READY)
-async def think(code: Code) -> str:
-    """Our search's best lines for your turn with what each leads to, the other side's likely answers, whether they can
-    win next turn, and which cards they may hold. Takes some seconds."""
+async def think(
+    code: Code,
+    lines: Annotated[Optional[list[list[str]]], Field(description="Lines of your own, at most 4, to be weighed beside ours: each a list of moves as in `try_moves`")] = None,
+) -> str:
+    """The best lines for your turn: how often each wins when played on many times against the hands they may hold, what
+    it leads to, their likely answers, whether they can win next turn, and which cards they may hold. Takes some seconds."""
     async def do(seated: table.Seated, chair: Seat) -> str:
         if not chair.mine:
             return "It is not your move."
+        own, wrong = [], []
+        for line in (lines or [])[:4]:
+            ids, stop = await asyncio.to_thread(chair.meant, line)
+            own += [tuple(seated.match.ahead(ids, chair.seat)["moves"])] if ids else []
+            wrong += [f"Of your line {len(own) + (not ids)}: {stop}"] if stop else []
         async with _thinking:
-            return await asyncio.to_thread(think_it_over, chair, THINK_S)
+            return "\n".join([*wrong, await asyncio.to_thread(think_it_over, chair, THINK_S, own)])
     return await _at_the_table(code, do)
 
 
