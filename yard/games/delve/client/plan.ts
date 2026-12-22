@@ -1,0 +1,36 @@
+// What the fight's stage is told of a card's act besides its name: the beat that names the card (packages/shell/src/game.ts
+// Beat "pose") carries these facts of the course with it, which the shell passes on and does not read. beats.tsx writes
+// them off the log (plays.ts), and skin/actor.ts plays them.
+
+import type { Beat, FigureId, StageScene } from "../../../packages/shell/src/game.ts";
+
+/** Where a card acts: the middle of its blocks (a card two wide has a half), or null beside the course. */
+export type Spot = number | null;
+
+export type Plan = {
+  readonly spot: Spot;
+  /** Ms at Normal from the beat to the moment the card does its work, where no blow of its own says when. */
+  readonly lead: number;
+  /** Whom it is done to, first first. */
+  readonly on: readonly FigureId[];
+  /** Whom each of its blows lands on, in the order they land. */
+  readonly blows: readonly FigureId[];
+  /** The ore it digs off the face, 0 for a card that digs none now, and the ore's metal. */
+  readonly digs: number;
+  readonly metal: string | null;
+  /** It does nothing yet: its work comes once the whole row has fired, in an act of its own. */
+  readonly sets?: boolean;
+  /** Which of its fires in a row this is, from 1. */
+  readonly nth: number;
+  /** It stood on the course before this Work: it is tended, not built again. */
+  readonly stood: boolean;
+  /** The card that acts next in this Work, or null after the last. */
+  readonly then: { readonly card: string; readonly spot: Spot; readonly digs: boolean; readonly sets?: boolean; readonly on: FigureId | null } | null;
+};
+
+export type ActBeat = Extract<Beat, { readonly beat: "pose" }> & { readonly plan: Plan };
+export const planOf = (b: Beat): Plan | null => (b.beat === "pose" && "plan" in b ? (b as ActBeat).plan : null);
+
+/** The scene with the middle of each block of the course, across the stage in its own pixels. */
+export type CourseScene = StageScene & { readonly spots: readonly number[] };
+export const spotsOf = (s: StageScene): readonly number[] => (s as Partial<CourseScene>).spots ?? [];
