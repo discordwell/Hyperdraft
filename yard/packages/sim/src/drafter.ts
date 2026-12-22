@@ -8,6 +8,8 @@ import { readFileSync } from "node:fs";
 import type { Action, ActionKey, Difficulty, Game, Observation } from "@yard/core";
 import { contentHash } from "@yard/core";
 import { mix, unit } from "./model.ts";
+import type { RunWeights } from "./policy.ts";
+import { moneyInHealth } from "./policy.ts";
 
 /** What taking one card does to one deck, in the table's unit, paired by seed. */
 export type CardLift = {
@@ -47,6 +49,11 @@ export type LiftTable = {
   readonly player: string;
   /** The lifts' unit: "points of runs won", "HP a fight". */
   readonly unit: string;
+  /**
+   * What one point of health kept is worth in that unit, so the drafter prices what passing a card pays (core `passPay`).
+   * Absent, in a table written before 2026-12-22: a pass is priced at nothing.
+   */
+  readonly health?: number;
   readonly contexts: readonly LiftContext[];
 };
 
@@ -56,8 +63,8 @@ export type LiftTable = {
 /**
  * Who takes a card at a reward, over any player's run policy: "none" skips every card; "first" takes the first offered
  * (the offer's order is the game's roll); "random" takes one card offered at random with chance `take`, else skips;
- * "lift" takes the offered card whose measured lift on the deck it has is highest, when its interval is above 0, else
- * skips. A module's acts between fights listed on the same screen come first, as the run policy takes them.
+ * "lift" takes the offered card whose measured lift on the deck it has is highest, when its interval is above what
+ * passing pays (0 where it pays nothing), else skips. A module's acts between fights listed on the same screen come first, as the run policy takes them.
  */
 export type DraftSpec =
   | { readonly kind: "none" }
@@ -120,9 +127,10 @@ export function startedRoutes(table: LiftTable, plain: LiftContext | null, deck:
 
 /**
  * The drafter's answer on a card reward: the key of the card it takes, or the skip. Null when the screen is no card
- * reward, or when the run policy's first choice there is not about the card (a module's act between fights).
+ * reward, or when the run policy's first choice there is not about the card (a module's act between fights). `w`: the run
+ * policy's weights, which price the money a pass pays in health.
  */
-export function draftKey(d: Drafter, obs: Observation, first: ActionKey, key: number): ActionKey | null {
+export function draftKey(d: Drafter, obs: Observation, first: ActionKey, key: number, w: RunWeights): ActionKey | null {
   if (obs.screen.view !== "reward" || obs.screen.choice.choice !== "card") return null;
   if (!first.startsWith("takeCard:") && first !== "skipCard") return null;
   const offered = obs.legal.filter((l) => l.action.t === "takeCard");
@@ -143,11 +151,13 @@ export function draftKey(d: Drafter, obs: Observation, first: ActionKey, key: nu
       const deck = obs.run.deck.map((c) => c.card);
       const ctx = nearestContext(d.table!, deck);
       const started = startedRoutes(d.table!, ctx, deck);
+      const pay = obs.screen.choice.pass;
+      const passed = pay === undefined ? 0 : (d.table!.health ?? 0) * (pay.health + pay.gold * moneyInHealth(w, obs.run.maxHp));
       let best: { readonly key: ActionKey; readonly lift: number } | null = null;
       for (const o of offered) {
         const card = (o.action as Extract<Action, { t: "takeCard" }>).card;
         for (const l of [ctx?.cards[card], ...started.map((r) => r.cards[card])]) {
-          if (l === undefined || !(l.lo > 0)) continue;
+          if (l === undefined || !(l.lo > passed)) continue;
           if (best === null || l.lift > best.lift) best = { key: o.key, lift: l.lift };
         }
       }

@@ -6,7 +6,7 @@
 // standard error over runs, so a candidate is read against the players in
 // the players' own units.
 
-import type { Action, CaseTier, FenceCard, FenceStock, Game } from "@yard/core";
+import type { Action, CaseTier, FenceCard, FenceStock, Game, PassPay } from "@yard/core";
 import { cardsForSale } from "@yard/core";
 import type { BoardInput, Features, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
 import { CARD_FEATURES, SIGNS, boardFeatures, dot, printedShares, rewardFeatures } from "./policy.ts";
@@ -43,6 +43,8 @@ export type CardPick = {
   readonly deck: readonly (readonly [string, boolean])[];
   readonly options: readonly (readonly [string, boolean])[];
   readonly pick: number | null;
+  /** What passing it paid (core `passPay`) and the most health the run could have; absent where a pass paid nothing. */
+  readonly pass?: { readonly pay: PassPay; readonly maxHp: number };
 };
 
 /** A card on sale at a Fence visit: card id, upgraded, price, and "second" for a card on the second shelf (LN538). */
@@ -225,7 +227,7 @@ export type PickRow = { readonly xs: readonly Features[]; readonly chosen: numbe
 
 export function pickRows(game: Game, runs: readonly PlayerRun[], rates: PlayRates): PickRow[] {
   return runs.flatMap((r) =>
-    r.picks.map((p) => ({ xs: rewardFeatures(game, p.deck, p.day, p.options, rates), chosen: p.pick ?? p.options.length })),
+    r.picks.map((p) => ({ xs: rewardFeatures(game, p.deck, p.day, p.options, rates, p.pass), chosen: p.pick ?? p.options.length })),
   );
 }
 

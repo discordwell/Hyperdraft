@@ -44,7 +44,7 @@
 // often it was drawn and played (from the run's own stats, harness.ts).
 
 import type { Action, CardUid, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource, WaveWhy } from "@yard/core";
-import { cloneState, createLog, drunkFree, encSim, legalActions, payloadsOf, progressSteps, staysAtZero, step, willMiss } from "@yard/core";
+import { cloneState, createLog, drunkFree, encSim, legalActions, passPay, payloadsOf, progressSteps, staysAtZero, step, willMiss } from "@yard/core";
 import type { RunRow, Stats } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
 import type { StepSeen } from "./harness.ts";
@@ -710,7 +710,8 @@ export class FightLog {
     if (s.screen === "reward" && s.queue[0]?.choice === "card" && (action.t === "takeCard" || action.t === "skipCard")) {
       const options = s.queue[0].options.map((o) => [o.card, o.tier > 0] as const);
       const deck = Object.values(before.run.deck).map((c) => [c.card, c.tier > 0] as const);
-      this.picks.push({ day: before.run.day, hp: before.run.hp, after: this.lastTier, deck, options, pick: action.t === "skipCard" ? null : options.findIndex(([c]) => c === action.card) });
+      const pay = passPay(this.game, before.run, s.queue[0]);
+      this.picks.push({ day: before.run.day, hp: before.run.hp, after: this.lastTier, deck, options, pick: action.t === "skipCard" ? null : options.findIndex(([c]) => c === action.card), ...(pay === null ? {} : { pass: { pay, maxHp: before.run.maxHp } }) });
     }
     if (s.screen !== "fence") {
       this.visit = null;
