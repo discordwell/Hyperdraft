@@ -61,7 +61,7 @@ const check: Check = {
   gameRows: true,
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a standing card not drawn; the game plays" },
+  side: { is: "advice", why: "a standing card not drawn; the game plays" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.installed-card-unseen"],
   needs:

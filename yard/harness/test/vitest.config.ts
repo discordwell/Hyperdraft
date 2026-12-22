@@ -12,5 +12,6 @@ export default defineConfig({
     root: fileURLToPath(new URL(".", import.meta.url)),
     include: ["*.test.ts", "../scaffold/test/*.test.ts"],
     testTimeout: 60_000,
+    hookTimeout: 60_000,
   },
 });

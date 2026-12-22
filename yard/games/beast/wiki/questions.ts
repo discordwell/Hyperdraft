@@ -15,7 +15,7 @@
 // ask that the hosted ask refused or answered thinly, or that its page answered wrongly (the same day).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
-import { acts, actsNamed, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardNerve, hardPays, hardTrophies, healsAFight, manyHits, numberWord, readMakes, removal, restHeals, share } from "./pack.ts";
+import { acts, actsNamed, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardNerve, hardPays, hardTrophies, healsAFight, manyHits, numberWord, readMakes, removal, restHeals, share, skipPays } from "./pack.ts";
 
 /** The Fright the example of a thing's line has: any number short of its nerve. */
 const SOME_FRIGHT = 10;
@@ -255,6 +255,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "How do I get more prize money?",
       a: `You get more prize money by shutting several things in one cell: one thing pays ${cellOf(1)}, two pay ${cellOf(2)}, three pay ${cellOf(3)} and four pay ${cellOf(4)}. Hard fights, bosses and won dares pay more on top.`,
       also: ["How do I make money?", "How do I earn gold?", "Why did that fight pay so little?"],
+    },
+    {
+      id: "skip-pays",
+      q: "What do I get for skipping a card?",
+      a: `Skipping the cards a fight offers pays ${skipPays.gold} prize money, and up to ${skipPays.health} health if you have lost any. The button says what it pays before you press it.`,
+      also: ["What happens if I skip the cards?", "Why did I get health for skipping?", "What does SKIP FOR mean?", "What do I get if I take no card?", "Why would I skip a card?"],
     },
   ],
   "t:cornered": [
