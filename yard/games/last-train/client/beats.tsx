@@ -260,6 +260,14 @@ const landed = (g: Extract<GameEvent, { e: "hit" }>): Beat => {
   return { beat: "hit", who: whoOf(g.target), amount: through > 0 ? through : g.amount, blocked: g.amount > 0 && through <= 0, by: null };
 };
 
+/** A hit of a carriage's second activation or a later one is heard under those of its first, and each carriage's a little apart: forty blows in three seconds are a rattle, not forty blows. */
+function hurried(b: Beat, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
+  const car = within.at(-1);
+  if (car?.block !== BLOCK.car || b.beat !== "hit" || b.blocked || wins(car, within.slice(0, -1), at)) return [];
+  const times = timesBefore(car, within.slice(0, -1), at);
+  return times === 0 ? [] : [heard("hit.attack", { rate: 0.92 + 0.035 * (Number(car.label) % 7), gain: times === 1 ? -4 : -7 })];
+}
+
 /** What each foe takes of one blow, as one number: a Powder Car's own blast and its burning up land together. */
 function allTaken(hits: readonly Extract<GameEvent, { e: "hit" }>[]): readonly Beat[] {
   const by = new Map<FigureId, Extract<GameEvent, { e: "hit" }>>();
@@ -373,7 +381,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       // A carriage's burning up shows its hits itself, on every foe at once.
       if (inBurnUp(e, within.at(-1))) return [];
       if ((g.taken ?? 0) > 0) return g.absorbed > 0 ? [{ beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null }, { beat: "hold", ms: 200 }] : [];
-      return [landed(g)];
+      return [landed(g), ...hurried(landed(g), within, at)];
     }
     case "block":
       return g.delta > 0 ? [{ beat: "guard", who: whoOf(g.unit), amount: g.delta }] : [];
