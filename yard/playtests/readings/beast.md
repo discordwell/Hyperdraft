@@ -1,4 +1,4 @@
-# Everybody Back In: the build of 22 December 2026, 08:46 (4c45a3e7a), read by 09:15
+# Everybody Back In: the build of 22 December 2026, 08:46 (4c45a3e7a), read by 09:10
 
 - **It plays as the build of 08:03 (27bc6686e), as far as our players can show.** On the same 34 seeds the strongest won 0.3 fights a run more (0.3 fewer to 0.8 more), the player with a person's habits 0.2 fewer. The cards that changed are the Show's and the Volume's, and our players nearly always leave those (Hype Man 0 of 133 offers, Turn It Up 3 of 126 on the build of 07:12). So this says nothing yet of whether the Show got better; each of the six kinds of deck is being forced now, 40 runs each, and the answer comes on this page.
 - **On Hard the test players hardly win: the strongest 2 of 40 runs, the player with habits none of 40.** Take the rate lightly. In this game the test player plays its cards well and chooses its decks badly, so a person who knows the cards wins more often. Where runs end, and what a fight takes, is the part to trust.

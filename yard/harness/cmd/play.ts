@@ -20,7 +20,7 @@ import { bundleServer } from "../../tools/play-server/bundle.ts";
 import { DEFAULT_LOGS, PLAY_FILE, playGameOf } from "../../tools/play-server/serve.ts";
 import { type Serving, servedFolder, servingNow, startServing } from "../run/serving.ts";
 
-export const about = "build a game as this checkout holds it and serve it (--live: a saved change shows at once; --text: in the terminal)";
+export const about = "--game <id> [--live | --text]: build a game as this checkout holds it and serve it (--live: a saved change shows at once; --text: in the terminal)";
 
 const YARD = fileURLToPath(new URL("../../", import.meta.url));
 const PORT = 4840;

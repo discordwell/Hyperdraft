@@ -70,11 +70,13 @@ export const useLater = <T>(part: Later<T>): Now<T> => useSyncExternalStore(part
 
 const NONE = () => () => {};
 
+const useSaid = (part: Later<unknown> | null, says: () => boolean): boolean => useSyncExternalStore(part?.subscribe ?? NONE, says, says);
+
 /** Whether a part is still on its way: not here, and not given up on. Null: nothing to wait for. */
-export function useComingPart(part: Later<unknown> | null): boolean {
-  const coming = () => part !== null && part.now().it === null && !part.now().lost;
-  return useSyncExternalStore(part?.subscribe ?? NONE, coming, coming);
-}
+export const useComingPart = (part: Later<unknown> | null): boolean => useSaid(part, () => part !== null && part.now().it === null && !part.now().lost);
+
+/** Whether a part was given up on. */
+export const useLostPart = (part: Later<unknown> | null): boolean => useSaid(part, () => part !== null && part.now().lost);
 
 /**
  * Fetches the parts one after another, nearest first, each once nothing the page draws is still on its way: a picture
