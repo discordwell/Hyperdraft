@@ -15,7 +15,7 @@ import { engine } from "../engine.tsx";
 import type { DelveEvent, DelveObs, DelveState, DelveView, Laid } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 import type { Sign, SignKind } from "../signs.tsx";
-import { SIGN, blowsOf, each, namesOn, rimePath, signsAt, signsListed, signsNow, signsOf, signsOn, tagOf } from "../signs.tsx";
+import { SIGN, blowsOf, each, namesOn, rimePath, seamTaken, signsAt, signsListed, signsNow, signsOf, signsOn, tagOf } from "../signs.tsx";
 import { courseNow, courseOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 
@@ -151,6 +151,25 @@ describe("a Work as it is replayed", () => {
     const kinds = (done: number) => signsOf({ obs, shown: null, view: { ...engine.present(s), signs: signs.slice(0, done).map((sign) => ({ turn, sign })) } }).map((x) => x.kind);
     expect([kinds(0), signs[lowered]?.on]).toEqual([expect.arrayContaining(["covers", "lowers"]), { block: 3, to: 5 }]);
     expect(kinds(lowered + 1)).not.toContain("covers");
+  });
+
+  it("marks on the seam the ore the Mason's Break will shake loose, in her green, and counts the seam up as it does", () => {
+    const f = foeFight([{ key: "maren", move: "Break" }], [], { hard: true });
+    const s: DelveState = { inner: f.s, row: [] };
+    const shown = engine.observe(s), last = courseOf(shown)!.len - 1;
+    expect(seamTaken(signsOn(signsOf({ obs: shown, shown: null, view: engine.present(s) })), last)).toBe(-4);
+    expect(SIGN.loosens.good).toBe(true);
+    const r = engine.step(s, KEY.work);
+    if (!r.ok) throw new Error(r.reason);
+    const obs = engine.observe(r.state);
+    let view = engine.present(s);
+    const from = courseNow({ obs, shown, view })!.seam.ore;
+    for (const e of told(engine.shown(r.log, shown, obs))) {
+      view = engine.fold(view, e);
+      if (view.seam !== undefined) break;
+    }
+    expect(courseNow({ obs, shown, view })!.seam.ore).toBe(from + 4);
+    expect(courseOf(obs)!.seam.ore).toBe(from + 4);
   });
 
   // 2026-12-22, the coordinator: the ore a Digger takes has to be seen to leave, with the seam's count going down as it does.

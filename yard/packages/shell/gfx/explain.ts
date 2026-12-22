@@ -335,13 +335,16 @@ export async function rightClickHolds(page: Page, opts: ExplainOpts = {}): Promi
     const w = window as unknown as Win;
     if (w.__lastMenu !== undefined) return;
     w.__lastMenu = null;
-    window.addEventListener("contextmenu", (e) => void (w.__lastMenu = e.defaultPrevented));
+    // Read once the page is through with it, on its way in: a page may keep the menu shut and let the event go no further
+    // (the Beast's card, whose right click stands the better one beside it).
+    window.addEventListener("contextmenu", (e) => void setTimeout(() => (w.__lastMenu = e.defaultPrevented)), { capture: true });
   });
   const menuShut = () => page.evaluate(() => (window as unknown as Win).__lastMenu ?? null);
   await eachSpot([...(await spotsOf(page, "word", limit, opts.seen)), ...(await spotsOf(page, "thing", limit, opts.seen)), ...(await spotsOf(page, "pick", limit, opts.seen))], faults, opts, async (s) => {
     await rest(page, empty);
     const p = await pointOf(page, s);
     if (p === null) return;
+    await page.evaluate(() => ((window as unknown as Win).__lastMenu = null));
     await page.mouse.click(p.x, p.y, { button: "right" });
     await page.waitForTimeout(150);
     const c = await chain(page);
