@@ -21,6 +21,7 @@ import { patient } from "./patient.ts";
 import { quiet } from "./quiet.ts";
 import { runner } from "./runner.ts";
 import { kennelDog } from "./kennel_dog.ts";
+import { labRat } from "./lab_rat.ts";
 import { security } from "./security.ts";
 import { specimen } from "./specimen.ts";
 import { stormArm } from "./storm_arm.ts";
@@ -49,6 +50,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   storm_arm: stormArm,
   runner,
   kennel_dog: kennelDog,
+  lab_rat: labRat,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */
@@ -241,8 +243,11 @@ export function foesWalk(p: PointCtx): void {
     const asked: string[] = [];
     each(p, k, (hook, x) => {
       if (x.th.justIn === true || inCage.includes(x.uid) || x.inside) return;
+      const inside = s.inCage.length;
       hook(x, { inCage, nth: asked.filter((ask) => ask === x.me.ask).length });
       asked.push(x.me.ask);
+      // What a noise ran in has been told by its run-in (rules.ts `runIn`).
+      if (k === "walks" && s.inCage.length > inside) foesRanIn(p);
     });
   }
 }

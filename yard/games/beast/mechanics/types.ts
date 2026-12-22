@@ -929,15 +929,16 @@ export type OutKind = (typeof OUT_KINDS)[number];
 export const ACT_KINDS = [
   "cuts",
   "sits",
+  "types",
+  "barks",
+  "forgets",
   "takes",
   "givesBack",
   "burns",
-  "types",
   "eatsInside",
   "eatsOutside",
   "stepsIn",
   "tomorrow",
-  "barks",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 

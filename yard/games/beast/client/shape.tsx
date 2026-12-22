@@ -556,17 +556,18 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   stepsOver: "burst",
   cuts: "hit",
   sits: "lost",
+  types: "loud",
+  barks: "loud",
+  forgets: "calm",
   pulled: "burst",
   squeezed: "burst",
   takes: "net",
   givesBack: "draw",
   burns: "cell",
-  types: "loud",
   eatsInside: "quiet",
   eatsOutside: "quiet",
   stepsIn: "block",
   tomorrow: "waits",
-  barks: "loud",
 };
 /** A pool family's mark's chip, by its count's id (`FamilyMark.id`). */
 export const FAMILY_GLYPH: Readonly<Record<FamilyMark["id"], GlyphName>> = { creeped: "creeped", jittery: "jittery", onCamera: "onCamera", guest: "guest" };

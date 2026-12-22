@@ -34,7 +34,6 @@ export type FoeCtx = PointCtx &
     readonly strike: (amount: number) => void;
     /** What that hit comes to before his Block, with what is on it now: the number its sign says. */
     readonly blowOf: (amount: number) => number;
-
     /** It shows this move of its own from now, by name, and makes it at its turn. For the turns to come, `shows`. */
     readonly show: (move: string) => void;
   };
