@@ -3,10 +3,12 @@
 // played from here.
 
 import type { CardFaceView } from "@yard/core";
+import type { CaseView } from "@yard/mechanics";
 import type { Rect } from "../shared/layout/screens.ts";
 import { PHONE } from "../shared/layout/phone.ts";
 import { BAR, Card } from "../shared/ui/card/Card.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
+import { NameLabel } from "../shared/ui/NameUnder.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { cardWords } from "../shared/ui/card/words.ts";
 import type { EncounterModel } from "./model.ts";
@@ -24,6 +26,8 @@ export function FaceUp(props: { readonly m: EncounterModel }) {
   const { m } = props;
   const cards = m.pv.window.slice(0, m.enc.faceUp ?? 0);
   if (cards.length === 0 || m.enc.pending?.choice === "scryPlace") return null;
+  // What the fight's own rule does to the first of them as the turn ends (mechanics case/rooms, `now.fate`).
+  const fate = ((m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly fate?: string } | null | undefined)?.fate ?? null;
   const mid = m.layout.midStage;
   const phone = m.layout.phone === true;
   if (phone && cards.length > 1) {
@@ -50,6 +54,7 @@ export function FaceUp(props: { readonly m: EncounterModel }) {
         return face === null ? null : (
           <div key={uid} data-face-up={i} style={at({ x: x + i * (w + GAP), y, w, h }, { zIndex: 1 })}>
             <Card face={face} act={m.act} w={w} h={h} tips typeWord={false} />
+            {i === 0 && fate !== null && <NameLabel who="face-up" name={fate} size={Math.max(13, 15 * m.layout.u)} style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translate(-50%, -6px)" }} />}
           </div>
         );
       })}
