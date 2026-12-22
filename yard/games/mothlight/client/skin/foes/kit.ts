@@ -44,6 +44,8 @@ export const wine: Finish = ["#8c2b34", 0.24, 0.38, 0.05];
 export const teal: Finish = ["#6ccdbf", 0.22, 0.32, 0.12];
 export const blue: Finish = ["#338ec4", 0.28, 0.29, 0.08];
 export const deep: Finish = ["#192d64", 0.32, 0.37, 0.05];
+/** Moonlight, for eyes: it goes out with them. */
+export const moon: Finish = ["#e6eeff", 0.1, 0.2, 1.1, EYES];
 export const violet: Finish = ["#6a3ba6", 0.28, 0.29, 0.08];
 export const dusk: Finish = ["#211639", 0.32, 0.37, 0.05];
 
@@ -64,23 +66,28 @@ export function wardrobe(act: number) {
   };
 }
 
-/** Enamel, brass and light. `ragged`: it can be worn through (`thin`), as cloth and dark are. */
+/** What is painted with this lamp has the kit's `hole` cut through it. */
+export const PIERCED = 11;
+
+/** Enamel, brass and light. `ragged`: it can be worn through (`thin`), as cloth and dark are, and have a hole burned in it. */
 function enamel(ragged: boolean, inside: boolean) {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, side: inside || ragged ? THREE.DoubleSide : THREE.FrontSide });
-  const lamps = { value: Array.from({ length: LAMPS }, () => 1) }, flash = { value: 0 }, thin = { value: 0 }, clock = { value: 0 };
+  const lamps = { value: Array.from({ length: LAMPS }, () => 1) }, flash = { value: 0 }, thin = { value: 0 }, clock = { value: 0 }, hole = { value: new THREE.Vector3() };
   material.customProgramCacheKey = () => (ragged ? "foe-ragged" : "foe");
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { lamps, flash, thin, clock });
-    shader.vertexShader = `attribute vec4 finish; uniform float lamps[${LAMPS}]; varying vec3 coating; ${ragged ? "varying vec3 weft;" : ""}\n${shader.vertexShader}`
+    Object.assign(shader.uniforms, { lamps, flash, thin, clock, hole });
+    shader.vertexShader = `attribute vec4 finish; uniform float lamps[${LAMPS}]; varying vec3 coating; ${ragged ? "varying vec4 weft;" : ""}\n${shader.vertexShader}`
       .replace("#include <begin_vertex>", `#include <begin_vertex>
-        coating = vec3(finish.xy, finish.z * lamps[int(finish.w + .5)]);${ragged ? "weft = position;" : ""}`);
+        coating = vec3(finish.xy, finish.z * lamps[int(finish.w + .5)]);${ragged ? "weft = vec4(position, step(10.5, finish.w));" : ""}`);
     shader.fragmentShader = `varying vec3 coating; uniform float flash;
-      ${ragged ? `varying vec3 weft; uniform float thin, clock;
+      ${ragged ? `varying vec4 weft; uniform float thin, clock; uniform vec3 hole;
       float knit(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec4 k = vec4(1., 57., 113., 0.); float n = dot(i, k.xyz);
         vec4 a = fract(sin(vec4(n, n + 1., n + 57., n + 58.)) * 43758.5453), b = fract(sin(vec4(n + 113., n + 114., n + 170., n + 171.)) * 43758.5453);
         vec4 c = mix(a, b, f.z); vec2 d = mix(c.xy, c.zw, f.y); return mix(d.x, d.y, f.x); }` : ""}\n${shader.fragmentShader}`
       .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
-        ${ragged ? "float worn = thin > .001 ? knit(weft * .11 + vec3(0., -clock * .5, 0.)) * .66 + knit(weft * .27) * .34 - thin : 1.; if (worn < 0.) discard;" : ""}`)
+        ${ragged ? `float worn = thin > .001 ? knit(weft.xyz * .11 + vec3(0., -clock * .5, 0.)) * .66 + knit(weft.xyz * .27) * .34 - thin : 1.;
+        float burned = hole.z * weft.w > .01 ? length(weft.xy - hole.xy) / hole.z - .78 - .44 * knit(vec3(weft.xy * .22, clock * .7)) : 1.;
+        if (min(worn, burned) < 0.) discard;` : ""}`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = coating.y;")
       .replace("#include <metalnessmap_fragment>", "float metalnessFactor = coating.x;")
       .replace("#include <opaque_fragment>", `
@@ -94,11 +101,11 @@ function enamel(ragged: boolean, inside: boolean) {
         float shine = (1. - coating.y) * (1. - coating.y);
         vec3 night = mix(vec3(.012, .03, .06), vec3(.2, .36, .6), smoothstep(-.25, .95, away.y)) + vec3(1., .98, .9) * 1.5 * pow(max(dot(away, vec3(-.5, .75, .433)), 0.), 22.);
         outgoingLight += mix(vec3(.12), vColor.rgb * 1.5, coating.x) * night * shine;
-        ${ragged ? "outgoingLight += vColor.rgb * 1.6 * thin * (1. - smoothstep(0., .07, worn));" : ""}
+        ${ragged ? "outgoingLight += vColor.rgb * 1.6 * thin * (1. - smoothstep(0., .07, worn)) + vec3(1., .72, .3) * 1.5 * pow(1. - smoothstep(0., .5, burned), 2.);" : ""}
         outgoingLight = mix(outgoingLight, vec3(1.9, 0.63, 0.45) + 0.32 * outgoingLight, flash);
         #include <opaque_fragment>`);
   };
-  return { material, lamps: lamps.value, flash, thin, clock };
+  return { material, lamps: lamps.value, flash, thin, clock, hole: hole.value };
 }
 
 const parsed = new Map<string, THREE.Color>();
@@ -188,6 +195,15 @@ export class Part extends THREE.Group {
       this.plume(paint, 0.5, [x, y, z, size * 0.24], [x, y + size * side, z, 0]);
       this.plume(paint, 0.5, [x, y, z, size * 0.2], [x + size * 0.72 * side, y, z, 0]);
     }
+  }
+
+  /** A waning moon, `full` 0 to 1, its horns turned by `turn` from pointing left. */
+  crescent(paint: Paint, x: number, y: number, z: number, radius: number, full = 0.4, turn = 0, thick = radius * 0.4) {
+    const N = 26, bow = (1 - 2 * full) * radius, at = (k: number, w: number): P2 => { const a = PI / 2 - (k / N) * PI, px = w * cos(a), py = radius * sin(a); return [x + px * cos(turn) - py * sin(turn), y + px * sin(turn) + py * cos(turn)]; };
+    const rim: P2[] = [];
+    for (let k = 0; k <= N; k++) rim.push(at(k, radius));
+    for (let k = N - 1; k > 0; k--) rim.push(at(k, bow));
+    this.slab(paint, rim.reverse(), z + thick / 2, thick, thick * 0.3);
   }
 
   /** A surface by its own rule: `at` gives the point for `u` across and `v` down, each 0 to 1. `round`: its two sides meet. */
@@ -315,6 +331,8 @@ function makeKit(act: number, options: { readonly ragged: boolean; readonly insi
     lamps: skin.lamps,
     /** How far it is worn through, for a body made `ragged`: 0 whole, 1 gone. */
     thin: skin.thin,
+    /** And the hole in it: where, and how wide. */
+    hole: skin.hole,
     /** How tall it stands, as a share of its place; how wide it may be, and how far over the water it floats, in its own heights. */
     tall: 1, wide: 1.34, float: 0,
     /** One of its own units as a share of its height, once it is put together. */

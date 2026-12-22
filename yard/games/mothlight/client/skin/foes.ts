@@ -2,25 +2,35 @@
 
 import { bodyOf } from "./bodies.ts";
 import { acolyte } from "./foes/acolyte.ts";
+import { angler } from "./foes/angler.ts";
 import { beadle } from "./foes/beadle.ts";
 import { greatBell } from "./foes/bell.ts";
 import { bellows } from "./foes/bellows.ts";
 import { bollard } from "./foes/bollard.ts";
 import { chorister } from "./foes/chorister.ts";
 import { clam } from "./foes/clam.ts";
+import { deadLight, deadLightLit, keeper } from "./foes/deadlight.ts";
+import { deadweight } from "./foes/deadweight.ts";
+import { dial } from "./foes/dial.ts";
+import { droplet } from "./foes/droplet.ts";
+import { diamondRing, lastDark, totality } from "./foes/eclipse.ts";
 import { effigy } from "./foes/effigy.ts";
 import { first } from "./foes/first.ts";
 import { gargoyle } from "./foes/gargoyle.ts";
+import { gloam } from "./foes/gloam.ts";
 import type { Build, Model } from "./foes/kit.ts";
 import { assemble } from "./foes/kit.ts";
 import { port, starboard } from "./foes/lamps.ts";
+import { lamprey } from "./foes/lamprey.ts";
 import { leech } from "./foes/leech.ts";
+import { mourner } from "./foes/mourner.ts";
 import { organ, pipeEel } from "./foes/organ.ts";
 import { organist } from "./foes/organist.ts";
 import { precentor } from "./foes/precentor.ts";
 import { seal } from "./foes/seal.ts";
 import { snuffer } from "./foes/snuffer.ts";
 import { sprat } from "./foes/sprat.ts";
+import { urchin } from "./foes/urchin.ts";
 import { pane, rose } from "./foes/window.ts";
 
 type Made = Build | { readonly build: Build; readonly ragged?: boolean; readonly inside?: boolean };
@@ -32,6 +42,10 @@ const BODIES: Readonly<Record<string, Made>> = {
   effigy: { build: effigy, inside: true }, chorister: { build: chorister, inside: true }, window: rose, pane: { build: pane, inside: true },
   cantor: { build: precentor, inside: true }, bell: { build: greatBell, inside: true },
   organ, pipe: { build: pipeEel, inside: true }, organist: { build: organist, inside: true },
+  drop: droplet, angler: { build: angler, inside: true }, gloam: { build: gloam, ragged: true }, urchin,
+  weight: { build: deadweight, inside: true }, lamprey: { build: lamprey, inside: true }, dial: { build: dial, inside: true }, mourner: { build: mourner, inside: true },
+  ring: diamondRing, total: totality, last: { build: lastDark, ragged: true },
+  light: { build: deadLight, inside: true }, keeper: { build: keeper, inside: true }, lit: { build: deadLightLit, inside: true },
 };
 
 export function makeFoe(key: string): Model {
