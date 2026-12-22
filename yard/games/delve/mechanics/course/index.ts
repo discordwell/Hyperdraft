@@ -6,7 +6,7 @@
 // words and its events' words (words.ts), and rime as an enemy's word. Owned by the T4 unit "course"; where the
 // document's words leave a case open it follows docs/yard/delve/mechanic/synthesis/sim.ts.
 
-import type { CardUid, EncSim, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, FoeRules, Game, HitAnswer, IncomingHit, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
 import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, starterTier, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, FeedKind, Place, WallStruck } from "../types.ts";
 import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
@@ -18,6 +18,7 @@ import { SWING_NOISE } from "../../content/digs.ts";
 import { forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf, withFree } from "./forge.ts";
 import { atPoint, keptRow, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
+import { offersKeepsake } from "./offers.ts";
 import { isLight, isLit, isOtherWall, isWall, lightsLit, lightsOf, onCourse } from "./ops/counts.ts";
 import { canDig, digsOf } from "./ops/dig.ts";
 import { countedCard, edgeBarWords } from "./ops/edges.ts";
@@ -26,6 +27,7 @@ import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnSt
 import { courseCounts } from "./counts.ts";
 import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, saysOf, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
+import { passesOn, takesAdrift } from "./passon.ts";
 import { cardName, coursePort, emitAbout, foeName, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
@@ -35,7 +37,7 @@ import { reachesSeam, sizeAt, standingTier } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
 import { courseValue, courseWonValue } from "./value.ts";
 import type { BlockView, CourseView } from "./words.ts";
-import { cardText, courseLines, fixedNumbers, numberWord, oreText, tell, tierName, timesWord } from "./words.ts";
+import { cardText, courseLines, digOnHealthWords, fixedNumbers, numberWord, oreText, tell, tierName, timesWord } from "./words.ts";
 import { faceOf, freeBlocks, lit, tierAt, work } from "./work.ts";
 
 const st = (s: Json): CourseState => s as unknown as CourseState;
@@ -130,14 +132,21 @@ function countFallen(es: EncSim, c: CourseState): void {
 function ravenous(es: EncSim, c: CourseState, t: CourseTuning): void {
   if (c.place !== "salt" || !statusTableOf(es.game).some((d) => d.id === RAVENOUS)) return;
   const all = lit(c, dataFn(es.game));
-  // Keepsake point `ravenous` (Hard Hat): the stacks the dark gives a night thing.
-  const stacks = atPoint("ravenous", { es, c, n: t.ravenous });
   for (const e of es.enc.enemies) {
-    const want = !all && isNight(es.game, e.enemy) ? stacks : 0;
+    const want = !all && isNight(es.game, e.enemy) ? t.ravenous : 0;
     const have = (e.statuses as Readonly<Record<string, number>>)[RAVENOUS] ?? 0;
     if (want !== have) changeStacks(es, { unit: "enemy", uid: e.uid }, RAVENOUS, want - have);
   }
 }
+
+/** A foe's attack as it lands now: as its own rule sizes it (course/foes `blow`), then as keepsake point `foeSize` leaves each hit (Hard Hat, Leather Apron). */
+const foeAttack: NonNullable<FoeRules["attack"]> = (es, s, foe, as) => {
+  const c = st(s);
+  const own = FOE_RULES.attack!(es, s, foe, as);
+  const { amount, times } = own ?? as;
+  const left = atPoint("foeSize", { es, c, n: amount, unlit: !foeLit(es, c, foe), past: as.flags.includes("reach") && !behindWalls(c) });
+  return left === amount ? own : { amount: left, times };
+};
 
 /** The words of an enemy's hit words (types.ts HitFlag), shown with its intent: what each does to the course (rule course.guard-first, 2.8). */
 function hitWords(game: Game, flag: string, at?: { readonly es: EncSim; readonly enemy: number }): string | null {
@@ -434,7 +443,7 @@ function observe(es: EncSim, s: Json): Json {
       front: e.uid === frontOf(es),
       lit: foeLit(es, c, e.uid),
       night: isNight(es.game, e.enemy),
-      snaps: snapsOf(es.game, e.enemy),
+      snaps: atPoint("snap", { es, c, n: snapsOf(es.game, e.enemy) }),
       ...(snapsPast(e.enemy) ? { snapsPast: true } : {}),
       // 2026-12-22: what a foe that asks a question of its own holds and marks (course/foes).
       ...askOf(c, e.uid),
@@ -566,10 +575,10 @@ const RULES: readonly MechRule[] = [
   { id: "course.face-covered", text: "A thing built on the last block covers the face: nothing digs the seam while it stands there." },
   // LN117 (2026-12-11, the maintainer; LN45 (3)): what a harder fight pays, read off the tuning (`harderOre`).
   { id: "course.harder-pay", text: `A harder fight, when it is won, pays ore beyond what was dug there, in its place's metal: ${COURSE_TUNING.harderOre[0]} on the meadow, ${COURSE_TUNING.harderOre[1]} in the caves, ${COURSE_TUNING.harderOre[2]} in the Old Country, about one raise at the forge.` },
-  // 2026-12-22 (digon.ts), read off the tuning (`digOnOre`, `digOnMost`, `digOnLevels`).
-  { id: "course.dig-on", text: `After a fight won, but not the act's boss's, Wren may dig on: ${COURSE_TUNING.digOnOre[0]} ore of the place's metal on the meadow, ${COURSE_TUNING.digOnOre[1]} in the caves, ${COURSE_TUNING.digOnOre[2]} in the Old Country. Each time, one of what that fight's noise sends goes ahead to wait with the act's boss, or makes the one who waits there come ${COURSE_TUNING.digOnLevels} levels heavier. She may dig on ${timesWord(COURSE_TUNING.digOnMost)} after a fight, until she goes on.` },
+  // 2026-12-22 (digon.ts), read off the tuning (`digOnOre`, `digOnMost`, `digOnHealth`).
+  { id: "course.dig-on", text: `After a fight won, but not the act's boss's, Wren may dig on, at most ${timesWord(COURSE_TUNING.digOnMost)} before she goes on: ${COURSE_TUNING.digOnOre[0]} ore of the place's metal each time on the meadow, ${COURSE_TUNING.digOnOre[1]} in the caves, ${COURSE_TUNING.digOnOre[2]} in the Old Country. One of what that fight's noise sends then waits with the act's boss, never more than one, and each dig gives it more health: ${digOnHealthWords(COURSE_TUNING, 0)} on the meadow, ${digOnHealthWords(COURSE_TUNING, 1)} in the caves, ${digOnHealthWords(COURSE_TUNING, 2)} in the Old Country.` },
   // 2026-12-22 (digsite.ts), read off content/digs.ts (`SWING_NOISE`).
-  { id: "course.dig-event", text: `At some Events Wren digs. Each swing breaks one block that touches open space, gives her what the block holds, and makes ${SWING_NOISE} noise on the act's count. Things sleep in the rock. One wakes once it has heard the swings its page shows, and then waits in her next fight, or bites as she climbs out. A loose stone falls on her once the block under it is gone. She may stop after any swing, and climbing out of a hole makes noise too.` },
+  { id: "course.dig-event", text: `At some Events Wren digs. Each swing breaks one block that touches open space, gives her what the block holds, and makes ${SWING_NOISE} noise on the act's count. Something in the rock may wake, once it has heard the swings its page shows: then it waits in her next fight, or bites as she climbs out. A loose stone falls on her once the block under it is gone. She may stop after any swing, and climbing out of a hole makes noise too.` },
   // Raises while the ore lasts (LN43; forge.ts `forgeMenu`), read off the tuning's prices (`forgeOre`) and its seams'
   // metals (`seamMetal`).
   { id: "course.forge", text: forgeRule(COURSE_TUNING) },
@@ -662,6 +671,7 @@ export const course: Mechanic = {
       handTopple(es);
       if (c.rime.n > 0 && es.enc.turn > c.rime.until) c.rime = { n: 0, until: 0 };
       foesEnter(es, c);
+      takesAdrift(es, c);
       strikeFromBehind(es, c);
       blocksBack(es, c);
       // The row's marks (Sand the Blocks, Get Behind the Wall) hold until Wren's next turn starts, and what the foes' turn
@@ -694,7 +704,9 @@ export const course: Mechanic = {
         if (at === FROM_HAND) markLent(es, c, uid);
         port.fired(at, uid, tier, times);
       };
+      c.atWork = true;
       work(c, laid, { ...port, built, fired }, r);
+      delete c.atWork;
       layFelled(es, c);
       // Keepsake point `workEnd`: the rings the keepsakes make once the Work is done (Ever-Lit Stone, Stone Annex, ...).
       atPoint("workEnd", { es, c, n: 0, row: laid });
@@ -785,7 +797,20 @@ export const course: Mechanic = {
   tierWord: tierName,
   // A4 r3 (2026-12-19; LN469, LN480): the event the run stands at, else the forge (events.ts).
   hub: courseHub,
-  foes: FOE_RULES,
+  foes: {
+    ...FOE_RULES,
+    attack: foeAttack,
+    came: (es, s, foe) => {
+      FOE_RULES.came!(es, s, foe);
+      takesAdrift(es, st(s), foe);
+    },
+    gone: (es, s, foe, was) => {
+      FOE_RULES.gone!(es, s, foe, was);
+      passesOn(es, st(s), was);
+    },
+  },
+  // 2026-12-22, from play: no keepsake is offered that can do nothing from here on (offers.ts).
+  offersRelic: offersKeepsake,
   // Words alone: what it says is done by the foe's own rule (course/foes).
   enemyOp: { apply: () => {}, text: (ev) => ASIDE_TEXT[ev] ?? ev },
   hitWords,

@@ -367,7 +367,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Dig on, if you dare",
-        text: `After a fight won, but not the act's boss's, the face stands open, and you may dig on for more ore. What wakes waits with the act's boss. Where one waits already it grows instead: each dig gives it ${(COURSE.digOnLevels * NOISE.hpPerLevel) / 100}% of the health it began with, and makes each of its hits ${COURSE.digOnLevels * NOISE.hitPerLevel} harder.`,
+        text: `After a fight won, but not the act's boss's, the face stands open, and you may dig on for more ore. What wakes waits with the act's boss. One waits at most, and each dig gives it more health, the third after a fight the most.`,
         rules: rules("course.dig-on"),
       },
       {

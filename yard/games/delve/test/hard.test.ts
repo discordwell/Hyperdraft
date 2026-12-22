@@ -55,6 +55,8 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   // Lifted by her row to the most it can be, his Rise in it.
   household: { Pick: (_n, _rise, on) => onEither(MINERS_PICK.most, on) },
   hound: {},
+  // Its Break is less for the ore she digs, and never more than its move says.
+  maren: {},
   // Two of them together strike half as hard.
   hungry: {},
 };

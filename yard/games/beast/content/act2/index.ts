@@ -78,6 +78,8 @@ export type Piece = {
   readonly then?: { readonly things: NonEmpty<ActTwoThingKey>; readonly via: Way };
   /** What the first wave's callers call in, in the order their moves call them (the case's `mech.cage.calls`). */
   readonly calls?: NonEmpty<ActTwoThingKey>;
+  /** Its calls bring one in each time they are made, or never (`CaseData.again`). */
+  readonly again?: true;
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly ActTwoThingKey[];
   /** The things that ask nothing of their own in it (mechanics/types.ts `CaseData.plain`). */
@@ -115,10 +117,11 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // The thing at the head of the table, whose first move calls a clerk to the meeting. 2026-12-22: no clerk from the start.
   // On Hard the room ended 8 of the 23 runs that met it; on the same decks it costs 6 health where it cost 16.
   { key: "a2_meeting", scene: "a2-meeting", kind: "fight", things: ["head"], calls: ["clerk"] },
-  // Row 3. In order: two clerks at their desks, then one more out of the back office. 2026-12-22: three at once and then
-  // Security. On Hard the room ended 6 of the 17 runs that met it; on the same decks it costs 5 health where it cost
-  // 17, and 14 with the three at once and no Security, most of that on the first turn.
-  { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["clerk", "clerk"], then: { things: ["clerk"], via: BACK_OFFICE } },
+  // Row 3. In order: a clerk at his desk and one of Lab Two's rats, then one more clerk out of the back office.
+  // 2026-12-22: three clerks at once and then Security; on Hard the room ended 6 of the 17 runs that met it, and cost 17
+  // health on the same decks. Then two clerks and a third, which was the Filing Room's fight over again a row later. With
+  // the rat, what he starts on it he has to finish today, and in the clerk's order. It costs 7.
+  { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["clerk", "lab_rat"], then: { things: ["clerk"], via: BACK_OFFICE } },
   // Four of Lab Four's small things, which go in by twos (mechanics/cage/foes/specimen.ts).
   { key: "a2_lab", scene: "a2-lab", kind: "fight", things: ["specimen", "specimen", "specimen", "specimen"] },
   // The thing in the white room with its tally, and one of Lab Four's small things come to wait with it.
@@ -138,8 +141,9 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_burned", scene: "a2-burned", kind: "fight", things: ["specimen", "masked", "specimen"] },
   // The Hard rooms (A4 r3, 2026-12-21; LN703, LN729, LN730): three famous SCPs, one before the middle room and two after
   // it, by their own rows (content/map.ts `PLAN.counts.hard.before`).
-  // Before it (the bible's day 4, own row 3): SCP-914 and the wrong copy walking out of it; on 1:1 it puts out one more.
-  { key: "a2_clockworks", scene: "a2-clockworks", kind: "hard", things: ["scp_914", "copy"], calls: ["copy"] },
+  // Before it (the bible's day 4, own row 3): SCP-914 and the wrong copy walking out of it. 2026-12-22: on 1:1 it puts out
+  // one more only where he aimed at it that turn (mechanics/cage/foes/scp_914.ts); one came on turn 1 whatever he played.
+  { key: "a2_clockworks", scene: "a2-clockworks", kind: "hard", things: ["scp_914", "copy"], calls: ["copy"], again: true },
   // After it (row 7): SCP-049 and one of his patients; his second move cures one more, who joins the fight.
   { key: "a2_surgery", scene: "a2-surgery", kind: "hard", things: ["scp_049", "patient"], calls: ["patient"] },
   // SCP-106, alone, rotting the bars off the cage.
@@ -193,6 +197,7 @@ function caseOf(p: Piece): CaseDef {
     ...(p.hides === undefined ? {} : { hides: p.hides.map(actTwoThingId) }),
     ...(p.plain === undefined ? {} : { plain: p.plain.map(actTwoThingId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(actTwoThingId) }),
+    ...(p.again === undefined ? {} : { again: p.again }),
     ...(step === undefined ? {} : { step: cageStep(step, actTwoThingId) }),
   };
   const marks = marksOf(p);
@@ -278,7 +283,7 @@ const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
 
 // ---- the scenes by row ------------------------------------------------------------------------------------------------
 
-/** A scene's lines as its pictures: one picture, its lines two at a time (`EndingSays` holds at most two). */
+/** A scene's lines as its pictures: one picture, its lines two at a time (`EndingSays` holds at most two). A key ending in `.after` is the room once its fight is over. */
 function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
   const out: EndingSlot[] = [];
   for (let i = 0; i < lines.length; i += 2) {
@@ -328,7 +333,7 @@ const SCENES: readonly RowScene[] = [
     const s = sceneOf(p.scene);
     const before: RowScene = { id: s.key, act: ACT, row: rowOf(s), panels: panelsOf(s.key, beforeTheFight(s)) };
     const after = afterTheFight(s);
-    return after.length === 0 ? [before] : [before, { id: `${s.key}-after`, act: ACT, row: rowOf(s) + 1, panels: panelsOf(s.key, after) }];
+    return after.length === 0 ? [before] : [before, { id: `${s.key}-after`, act: ACT, row: rowOf(s) + 1, panels: panelsOf(`${s.key}.after`, after) }];
   }),
 ].sort((a, b) => a.row - b.row);
 

@@ -111,8 +111,11 @@ const unitsOf = (x: FireCtx, who: Who | "self"): StatusUnit[] => (who === "self"
 function carryFall(x: StandCtx, op: OpOf<"carryStatus">, foe: FoeRef, held: Readonly<Partial<Record<StatusWord, number>>>): void {
   const n = held[op.status] ?? 0;
   if (n <= 0 || x.port.foes().includes(foe)) return;
-  const front = x.front(x.thing);
-  if (front !== undefined) x.port.status(front, op.status, n, x.thing.uid);
+  const front = x.front(x.thing) ?? x.port.foes()[0];
+  if (front !== undefined) {
+    if (op.status === "cracks") x.port.emit("passedOn", n, { card: x.thing.uid, foe: front });
+    x.port.status(front, op.status, n, x.thing.uid);
+  } else if (op.status === "cracks" && !x.port.over()) x.c.adrift = { n: (x.c.adrift?.n ?? 0) + n, by: x.thing.uid };
 }
 
 /** After a tick: each carrier standing acts on the foes the tick felled (they fell to no hit, so the strike's riders did not). */
@@ -343,14 +346,15 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     scales: () => [],
   },
   // S8, a rider (Fault Line): while it stands, a foe that falls in the Work (to a card's hit or tick) holding the status
-  // gives the new front foe its stacks. A foe its own turn-start tick fells falls outside the Work, and its words say so.
+  // gives the new front foe its stacks. 2026-12-22: passon.ts does it for every other fall, and for the next to come in
+  // where none stands; until then this road's own way to fell a foe, its Cracks as its turn starts, lost them all.
   carryStatus: {
     part: "P-quarry",
     fields: { status: is.status, to: is.word("front") },
     fire: () => undefined,
     onFall: (op, x, foe, held) => carryFall(x, op, foe, held),
     // A3 r2 (the true-text C12): the front foe gains them, also when a foe behind it fell.
-    words: (op) => `when your Work fells a foe that holds ${statusName(op.status)}, the front foe gains them`,
+    words: (op) => `when a foe that holds ${statusName(op.status)} falls, the front foe gains them, or the next to come if none stands`,
     // What it carries waits on a foe falling with the status on it while another stands: a share of one foe's worth.
     worth: (op, _n, _thing, r) => (r.b.foes > 1 ? stacksWorth(op.status, r.b.m, 1, false, r) / 2 : 0),
     scales: () => [],

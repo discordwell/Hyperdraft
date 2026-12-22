@@ -39,7 +39,7 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
-import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAKES_CLICKS, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
@@ -62,7 +62,8 @@ import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK, TIMELINE_H } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
 import { gameAt } from "./acts.ts";
-import { DeckItem } from "./bag.tsx";
+import { DeckItem, deckCount } from "./bag.tsx";
+import { DeskBar } from "./desk-bar.tsx";
 import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand, WasCut } from "./shape.tsx";
@@ -132,9 +133,16 @@ export function costSays(h: HandCard, plays: readonly { readonly key: ActionKey 
  * 2026-12-14): this game spends no energy, so the cost mark said nothing, and every play's control drew no claim the page
  * could be held to (74 plays across the scripted frames).
  */
-export function playSays(h: HandCard, plays: readonly { readonly key: ActionKey }[], enc: { readonly unused?: readonly string[] }): Says | null {
+export function playSays(h: HandCard, plays: readonly { readonly key: ActionKey }[], enc: { readonly unused?: readonly string[] }, turn: CageTurn | null): Says | null {
   if (plays.length === 0) return null;
-  return costSays(h, plays, enc) ?? { what: "leaves", of: `card:${h.uid}`, n: null, on: plays.map((p) => p.key) };
+  // Regression (2026-12-22): the Thing in Gold hands his first card of the turn back, and the card was said to leave the
+  // hand all the same. Where only some of a card's plays come back, it says what the others do.
+  const back = (key: ActionKey): boolean => {
+    const wish = wishOf(turn?.previews[key]?.does ?? [], h.uid);
+    return wish !== null && "back" in wish;
+  };
+  const gone = plays.filter((p) => !back(p.key));
+  return costSays(h, plays, enc) ?? { what: gone.length === 0 ? "stays" : "leaves", of: `card:${h.uid}`, n: null, on: (gone.length === 0 ? plays : gone).map((p) => p.key) };
 }
 
 /**
@@ -231,23 +239,23 @@ function trophyRoom(shelf: HTMLElement): number | null {
 /**
  * The trophies the run holds, in the run bar (on every page): each a small picture that says its name and what it does
  * when pointed at, as many as the bar has room for, and the rest in one chip that names each behind its hover. Fitted
- * before the page is painted, and again when the bar's width changes.
+ * before the page is painted, and again when the bar's width changes. The bar keeps the chip its room (desk-bar.tsx).
  */
 export function Held(props: { readonly o: Observation }) {
   const relics = props.o.run.relics;
   const ref = useRef<HTMLSpanElement>(null);
   const [shown, setShown] = useState(relics.length);
+  const fit = () => {
+    const room = ref.current === null ? null : trophyRoom(ref.current);
+    if (room !== null) setShown(trophiesShown(relics.length, room));
+  };
+  // After every draw: a wider count beside them ("17/25" to "28 +3") leaves them less.
+  useLayoutEffect(fit);
   useLayoutEffect(() => {
-    const shelf = ref.current;
-    if (shelf === null) return;
-    const fit = () => {
-      const room = trophyRoom(shelf);
-      if (room !== null) setShown(trophiesShown(relics.length, room));
-    };
-    fit();
-    if (typeof ResizeObserver === "undefined" || shelf.parentElement === null) return;
+    const row = ref.current?.parentElement ?? null;
+    if (typeof ResizeObserver === "undefined" || row === null) return;
     const watch = new ResizeObserver(fit);
-    watch.observe(shelf.parentElement);
+    watch.observe(row);
     return () => watch.disconnect();
   }, [relics.length]);
   if (relics.length === 0) return null;
@@ -2018,9 +2026,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const shutting = l.things.some((t) => t.stand === "cage" && caged.some((c) => c.uid === t.uid));
   return (
     <div data-region="fight" style={PAGE}>
-      <RunBar
+      <DeskBar
+        o={o}
+        dress={dress}
+        act={chapterAct(m)}
+        w={l.bar.w}
         style={{ ...at(l.bar) }}
-        {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o, chapterAct(m)) })}
+        counts={[o.run.gold, behindCount(gameAt(o), o)]}
+        deck={deckCount(o, true)}
         left={<BarItem glyph="prize" n={o.run.gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: PRIZE_LINE }} />}
         right={
           <>
@@ -2030,7 +2043,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: MAP_LINE }} />}
           </>
         }
-        variant={o.run.tuning?.name ?? null}
       />
       {/* The picture darkened toward its foot, as a player's is (LN26): dress, under every line and intent. */}
       {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}
@@ -2164,7 +2176,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as unknown as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const playable = choice === null ? h.playable : chosen !== null;
-            const says = choice === null ? playSays(h, plays, enc) : choiceSays(h.uid, chosen);
+            const says = choice === null ? playSays(h, plays, enc, nowTurn) : choiceSays(h.uid, chosen);
             // What a loose Clerk would cut him for it (signs.tsx `CutStamp`), with the thing it is held over where there is one.
             const cut = cutOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null), h.uid);
             const own = cardSays(shownTurn, sureOf(plays.map((k) => nowTurn?.previews[k.key] ?? null)), () => h.name);

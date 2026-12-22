@@ -71,11 +71,11 @@ describe("a laid card shows what it counts in the Work as laid", () => {
     const x = laid([["burst", 0], ["pick", 3]]);
     const took = x.o.turn!.dug[x.row[1]!.uid]!.reduce((a, b) => a + b, 0);
     expect(took).toBeGreaterThan(0);
-    // 2 for the first ore at stone, and 2 more for each after it than for the one before.
-    expect(x.text(0)).toContain(`{glyph:hit}${took * (took + 1)}`);
+    // The ore it shakes loose itself, then what the Pick took: 2 for the first at stone, and 2 more for each after it than for the one before.
+    expect(x.text(0)).toContain(`{glyph:hit}${(took + 1) * (took + 2)}`);
     expect(x.o.turn!.idle).toEqual([]);
     const none = laid([["burst", 0]]);
-    expect([none.o.turn!.idle.map((i) => i.why), none.text(0).includes("{glyph:hit}0")]).toEqual([["empty"], true]);
+    expect([none.o.turn!.idle, /\{glyph:hit\}2(?!\d)/.test(none.text(0))]).toEqual([[], true]);
   });
   it("Night Eyes shows all the tiers the next card gains", () => {
     const x = laid([["eyes", 0, 3], ["brace", 1]]);
@@ -152,11 +152,10 @@ describe("Glowworm Jar beside the course wears the lights it is", () => {
 describe("with a Hard Hat the dark's marks say what it no longer does", () => {
   const foe = { uid: 2, name: "Starving Wolf", front: false, lit: false, night: true, snaps: 0 };
   const said = (place: Place, hat: boolean) => marksOf(foe, place, null, hat).map((m) => m.tip.line).join(" ");
-  it("in the meadow and the salt; the Old Country's says the same with it and without", () => {
-    expect([said("fell", false).includes("only a wall stops its hits"), said("fell", true)]).toEqual([true, expect.stringContaining("your Guard meets its hits")]);
+  it("in the meadow, the caves and the Old Country, each hit deals less, and the meadow's meet Guard", () => {
+    expect([said("fell", false).includes("only a wall stops its hits"), said("fell", true)]).toEqual([true, expect.stringContaining("your Guard meets them")]);
     expect(said("fell", true)).not.toContain("only a wall");
-    expect(said("salt", true)).not.toMatch(/deal more|is Ravenous/);
-    expect(said("hall", true)).toBe(said("hall", false));
+    for (const place of ["fell", "salt", "hall"] as const) expect([place, said(place, false).includes("3 less"), said(place, true).includes("3 less")]).toEqual([place, false, true]);
   });
 });
 

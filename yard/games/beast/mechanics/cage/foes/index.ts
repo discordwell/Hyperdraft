@@ -26,6 +26,7 @@ import { masked } from "./masked.ts";
 import { moth } from "./moth.ts";
 import { oldWing } from "./old_wing.ts";
 import { patient } from "./patient.ts";
+import { scp914 } from "./scp_914.ts";
 import { quiet } from "./quiet.ts";
 import { rats } from "./rats.ts";
 import { runner } from "./runner.ts";
@@ -78,6 +79,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   tapper,
   twin,
   old_wing: oldWing,
+  scp_914: scp914,
   scp_173: scp173,
   scp_096: scp096,
 };
@@ -241,6 +243,12 @@ export function foesReach(p: PointCtx, card: CardInfo, at: number): readonly num
 export function foeMisses(s: CageState, uid: number): boolean {
   const a = asking(s).find((y) => y.uid === uid);
   return a?.foe.misses?.(selfOf(s, a)) === true;
+}
+
+/** Whether a thing's own rule lets him play no card he aims now (`Foe.shuts`). */
+export function foeShutsAim(s: CageState, uid: number): boolean {
+  const a = asking(s).find((y) => y.uid === uid);
+  return (a?.foe.shuts?.(selfOf(s, a), { aimed: true }) ?? null) !== null;
 }
 
 /** Who keeps a thing out of the cage now, by uid: itself by its own rule, or another, which is the one told where both do. Null where nothing does. */
