@@ -54,10 +54,18 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const goes = [on(8), ...(t?.after.me.cells ?? []), ...them.map((q) => t?.paths.get(q.id)?.at(-1)).filter(Boolean)]
     sc.hold(v.me, [...them.map((q) => ({ at: q.at, pad: phone ? [16, 28, 16, 28] : [28, 40, 84, 46] })), ...goes.map((at) => ({ at, pad: phone ? [8, 8, 8, 8] : [16, 14, 16, 14] }))], s) // under a foe or over it stands its number, with its name to the right
   }
+  /** Nobody lies under the cards or the buttons: when the picture has come to rest it moves over as far as her own place in it allows. (A fresh player, 2026-12-22: the Depot Ship behind Undo and End turn.) */
+  function aside() {
+    if (!rules.OPEN || wide || busy) return
+    const [x, y] = sc.aside, pad = phone ? 8 : 12, box = (cells, h) => { const p = cells.map((c) => sc.px(sc.flat(c), h)); return { left: Math.min(...p.map((q) => q[0])) - x - pad, right: Math.max(...p.map((q) => q[0])) - x + pad, top: Math.min(...p.map((q) => q[1])) - y - pad, bottom: Math.max(...p.map((q) => q[1])) - y + pad } }
+    const rect = (q) => [...root.querySelectorAll(q)].map((e) => e.getBoundingClientRect()).filter((r) => r.width), on = (b, r) => b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top, right = rect('.tb-left > *'), up = rect('.tb-right > *, .tb-hand .card'); let dx = 0, dy = 0
+    for (const q of [...V.foes, ...(V.small ?? []).filter((q) => !q.mine)]) { const b = box(q.cells, 0); for (const r of up) if (on(b, r)) dy = Math.min(dy, r.top - b.bottom); for (const r of right) if (on(b, r)) dx = Math.max(dx, r.right - b.left) }
+    const me = box(V.me.cells, sc.UP), over = Math.max(0, ...rect('.tb-top > *').map((r) => r.bottom)); sc.lean([Math.min(dx, innerWidth * 0.12), Math.max(dy, Math.min(0, over - me.top + 2 * pad))])
+  }
   /** What stands now: read once after every change. */
   const dealt = (state) => rowsOf(rules, state)
   function refresh() {
-    V = rules.see(S); legal = rules.over(S) ? [] : rules.legal(S).filter((k) => !guide || guide.only(k.key)); F = rules.over(S) ? null : future(rules, S); now = rules.over(S) || V.me.sides ? {} : sides(rules, S); peek = null; gaze = null; held = null
+    V = rules.see(S); legal = rules.over(S) ? [] : rules.legal(S).filter((k) => !guide || guide.only(k.key)); F = rules.over(S) ? null : future(rules, S); now = rules.over(S) || V.me.sides ? {} : sides(rules, S); peek = null; gaze = null; held = null; no = null; going = true
     D = base = rules.over(S) || !rules.deals ? [] : dealt(S)
     for (const k of legal) if (!k.card && k.kind !== 'end' && k.kind !== 'take' && !(V.me.sides && k.to?.side)) { const i = standing.findIndex((q) => q.key === k.key); if (i < 0) standing.push(k); else standing[i] = k }
     standing.sort((a, b) => ORDER.indexOf(keyOf(a)) - ORDER.indexOf(keyOf(b)))
@@ -208,8 +216,10 @@ export function mountTable(root, toy, words = {}, given = {}) {
     for (const q of V.me.on ?? []) tag(sc.flat(q.cell), sc.UP, `${esc(cards[q.id]?.short ?? cards[q.id]?.name ?? q.id)}${q.n != null ? `<b>${q.n}</b>` : ''}`, 'on')
     if (!busy) for (const q of [...V.foes, ...(V.small ?? [])]) tag(sc.flat(q.at), -14, q.hull, `hp${q.mine ? ' mine' : ''}${focus && focus !== q.id ? ' dim' : ''}`)
     options.marks?.(api, f) // a toy's own marks, over the table's
-    if (drag || lifted) { spots().forEach((t) => lit(t, peek?.key === t.key)); if (no) { outline(no.cell ? low : high, [no.cell ?? no.at], HARM, 1, { w: 4, y: no.cell ? 1 : sc.UP + 0.8, wash: 0.25 }); if (lifted) tag(sc.flat(no.at), sc.UP + 20, `<span>${esc(no.why)}</span>`, 'whynot') } }
+    aims.clear(); if (drag || lifted) for (const t of spots()) { lit(t, peek?.key === t.key); if (t.who) { const e = tag(mid(t.cells), 4, `<span>${esc(kinds[t.who.kind]?.name ?? '')}</span>`, 'aim', true); if (e.dataset.rim) aims.set(t.key, e); else e.remove() } }
+    if (no) { if (!no.goes) outline(no.cell ? low : high, [no.cell ?? no.at], HARM, 1, { w: 4, y: no.cell ? 1 : sc.UP + 0.8, wash: 0.25 }); if (!drag) tag(sc.flat(no.at), sc.UP + 20, `<span>${esc(no.why)}</span>`, 'whynot') }
     low.done(); high.done(); grounded(); for (const e of tags.children) if (e.rim) place(e) // a toy's marks may have written on a button and made it higher
+    options.rests?.(api)
   }
   function sheet(shot, k, side) {
     for (const l of shot.lines) for (const c of l.cells) sc.low.poly(sc.poly(c, 0.96), GOLD, k, 0.35)
@@ -226,7 +236,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
       const t = k.to ?? {}
       if (t.cell) return { key: k.key, cells: [t.cell], pts: [sc.px(sc.flat(t.cell))] }
       if (t.own) { const cells = Array.isArray(t.own[0]) ? t.own : [t.own]; return { key: k.key, own: true, cells, pts: [...cells.map((c) => sc.px(sc.flat(c), sc.UP)), ...(t.beside ?? []).map((c) => sc.px(sc.flat(c)))] } }
-      if (t.id) { const q = bodies(V).find((b) => b.id === t.id); return { key: k.key, cells: q.cells, own: q.id === 'me', pts: q.cells.map((c) => sc.px(sc.flat(c))) } }
+      if (t.id) { const q = bodies(V).find((b) => b.id === t.id); return { key: k.key, who: q.id === 'me' ? null : q, cells: q.cells, own: q.id === 'me', pts: q.cells.map((c) => sc.px(sc.flat(c))) } }
       if (t.side && V.me.sides) { const q = V.me.sides.find((s) => s.side === t.side), i = V.me.sides.indexOf(q), [a, b] = sc.g.dirs[(((V.me.face - i) % 6) + 6) % 6], mine = q.cells[i % 3 ? 1 : 0]; return { key: k.key, side: t.side, pts: [...q.cells.map((c) => sc.px(sc.flat(c), sc.UP)), ...[1, 2].map((n) => sc.px(sc.flat([mine[0] + a * n, mine[1] + b * n])))] } }
       if (t.side) { const cells = sc.rim(V.me.cells).filter((e) => sideOf(e.face) === t.side).flatMap(({ cell, face }) => [1, 2].map((n) => walk(sc.g, cell, face, n))).filter((c, i, all) => all.findIndex((d) => same(c, d)) === i && !hers(c)); return { key: k.key, cells, side: t.side, pts: cells.map((c) => sc.px(sc.flat(c))) } }
       if (t.wheel !== undefined) { const [x, z, f] = bow(V.me), pts = [0.3, 0.6, 0.9].map((u) => { const [cx, cz] = sc.flat(V.me.at), r = Math.hypot(x - cx, z - cz) + sc.S * (t.wheel ? 0.9 : 2.9 + 2 * u), q = f + t.wheel * u; return [cx + Math.cos(q) * r, cz + Math.sin(q) * r] }), b = left.querySelector(`[data-wheel="${t.wheel}"]`)?.getBoundingClientRect(); if (gaze === null || !arrows.has(t.wheel)) arrows.set(t.wheel, pts.map((p) => sc.px(p))); return { key: k.key, wheel: pts, box: b, deal: D.findIndex((d) => d.wheel === t.wheel), pts: [...arrows.get(t.wheel), ...(b ? [[b.x + b.width / 2, b.y + b.height / 2]] : [])] } }
@@ -238,17 +248,22 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (t.cells) { for (const c of t.cells) p.poly(sc.poly(c, 0.9), YOU, k, y); outline(p, t.cells, on ? WHITE : YOU, 0.95, { w: on ? 3.4 : 2, y: y + 0.3 }) }
     if (t.wheel) { sc.low.line(t.wheel, on ? 12 : 7, on ? WHITE : YOU, 0.9); const [a, b] = t.wheel.slice(-2); sc.low.tip(b, Math.atan2(b[1] - a[1], b[0] - a[0]), on ? 40 : 30, on ? WHITE : YOU, 1) }
   }
+  const aims = new Map() // whom the card in hand can go to and who lies outside the picture: named at the rim, and the name takes the card (a fresh player, 2026-12-22: Fighters were lit and nobody was seen for them)
   const arrows = new Map() // where the wheel's places are on the glass: they stay under the pointer while the picture moves to the future it points at
   /** The place under the finger, if there is one near enough. Where the toy `refuses` the card and that is nearer, it is no place but says why: { why, at }. */
   function under(x, y, reach = phone ? 46 : 44) {
     let best = null, d = reach
     for (const r of rules.refuses?.(S, drag?.uid ?? lifted) ?? []) { const at = r.to.own ?? r.to.cell, p = sc.px(sc.flat(at), r.to.own ? sc.UP : 0), k = Math.hypot(p[0] - x, p[1] - y); if (k < d) { d = k; best = { why: r.why, at, cell: r.cell } } }
     const row = spots().find((t) => t.box && x >= t.box.x && x <= t.box.right && y >= t.box.y && y <= t.box.bottom); if (row) return row
+    for (const [key, e] of aims) { const q = e.getBoundingClientRect(); if (x > q.left - 10 && x < q.right + 10 && y > q.top - 10 && y < q.bottom + 10) return spots().find((t) => t.key === key) }
     for (const t of spots()) { if (t.board && y < hand.getBoundingClientRect().top - 10) return t; for (const p of t.pts) { const k = Math.hypot(p[0] - x, p[1] - y); if (k < d) { d = k; best = t } } }
     return best
   }
   /** Why the card in hand cannot go where it is held: said while it is there, and who lies in the way is marked. (A fresh player, 2026-12-22: a Torpedo that is dragged and cannot go says nothing.) */
+  let going = false // the picture moves, or something new stands in it
   let no = null; function tell(t) { const r = t?.why ? t : null; if (no?.why === r?.why && String(no?.at) === String(r?.at)) return; no = r; ghost.dataset.why = r?.why ?? ''; draw() }
+  /** After the card went back it stands there a while longer. (A fresh player, 2026-12-22, saw no word of it while it rose and went in a second.) */
+  const stays = (t) => { no = t; setTimeout(() => { if (no === t) { no = null; draw() } }, 2600) }
   function look(key) {
     if ((peek?.key ?? null) === (key ?? null)) return
     const t = key && D.length > 1 && spots().find((q) => q.key === key && q.deal > 0)
@@ -404,8 +419,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const drop = (e) => {
     if (!drag || e.pointerId !== drag.id) return
     const d = drag, held = d.moved && e.type === 'pointerup', on = held ? under(e.clientX, e.clientY) : null, near = held && !on && e.clientY < hand.getBoundingClientRect().top - 10 ? under(e.clientX, e.clientY, 1e4) : null // dropped where no place is: the nearest one says why, or what the card goes on
-    const t = near?.pts ? { why: cards[[...V.hand, ...(V.fleet ?? [])].find((c) => c.uid === d.uid)?.id]?.goes, at: near.cells?.[0] ?? V.me.at } : on ?? near; no = null; drag = null; ghost.classList.remove('on', 'over'); d.el.classList.remove('away')
-    if (t?.why) fly(t.at, esc(t.why), 'why')
+    const t = near?.pts ? { goes: true, why: cards[[...V.hand, ...(V.fleet ?? [])].find((c) => c.uid === d.uid)?.id]?.goes, at: near.cells?.[0] ?? V.me.at } : on ?? near; no = null; drag = null; ghost.classList.remove('on', 'over'); d.el.classList.remove('away')
+    if (t?.why) stays(t)
     else if (t?.key) { peek = null; gaze = null; press(t.key); return }
     if (gaze !== null) look3(null)
     peek = null; lifted = d.moved || d.was ? null : d.uid; hand.querySelectorAll('.card').forEach((c) => c.classList.toggle('up', c.dataset.uid === lifted)); cost(); way(); draw()
@@ -415,7 +430,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (skip()) return
     if (!lifted) hurry()
     // The second press is the place of a lifted card. With none lifted, a press on a side that is ready tells it to fire, and the next one to hold.
-    if (lifted) { const t = under(e.clientX, e.clientY); if (t?.why) { if (!no) fly(t.at, esc(t.why), 'why'); return } if (t) { press(t.key); return } } // under a mouse the reason stands there already
+    if (lifted) { const t = under(e.clientX, e.clientY); if (t?.why) { if (!no) { stays(t); draw() } return } if (t) { press(t.key); return } } // under a mouse the reason stands there already
     else if (V.me.sides) { const on = sideAt(e.clientX, e.clientY), k = on && legal.find((q) => q.to?.side === on && !q.card); if (e.pointerType === 'touch') { hot = on; about() } if (k) { press(k.key); return } if (on) { draw(); return } }
     if (lifted) { lifted = null; hand.querySelectorAll('.up').forEach((c) => c.classList.remove('up')); draw() } if (e.pointerType === 'touch') point(whoAt(e.clientX, e.clientY))
   })
@@ -434,9 +449,9 @@ export function mountTable(root, toy, words = {}, given = {}) {
   addEventListener('resize', layout)
   const beat = pulse(); for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, beat.stir, true)
   const tick = async (t) => {
-    requestAnimationFrame(tick); const steps = beat.steps(t, busy || plays > 0 || !sc.still || !!meter); if (!steps.length) return
+    requestAnimationFrame(tick); const steps = beat.steps(t, busy || plays > 0 || !sc.still || going || !!meter); if (!steps.length) return
     let moved = false; meter?.before(t); for (const [i, dt] of steps.entries()) { if (i) for (let k = 0; k < 9; k++) await null /* whoever waited for that step begins the next thing now, and not a picture later */; if (S && sc.tick(dt, i === steps.length - 1)) moved = true }
-    if (moved) for (const e of tags.children) place(e); meter?.after()
+    if (moved) { for (const e of tags.children) place(e); going = true } else if (going) { going = false; options.rests?.(api); aside() } meter?.after()
   }
   const api = { draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, choice, scene: sc, spots, root, tag, fly, outline }
   const was = options.state ? null : paused(); if (was) { const { ship, ...rest } = was.choice; Object.assign(choice, rest); trip = was.trip ?? null }

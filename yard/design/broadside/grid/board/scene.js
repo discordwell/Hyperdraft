@@ -154,9 +154,17 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     const look = (d, dx, dy) => { cam.aspect = W / H; cam.near = d * 0.12; cam.far = d * 6 + 3000; cam.position.set(0, Math.sin(pitch) * d, Math.cos(pitch) * d); cam.lookAt(0, 0, 0); cam.setViewOffset(W, H, dx, dy, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); const p = ends.map((e) => px(e)); return [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))] }
     let lo = 200, hi = 9000
     for (let i = 0; i < 30; i++) { const d = (lo + hi) / 2, [a, b, c, e] = look(d, 0, 0); if (c - a > box[2] - box[0] || e - b > box[3] - box[1]) lo = d; else hi = d }
-    const [a, b, c, e] = look(hi, 0, 0); look(hi, (a + c) / 2 - (box[0] + box[2]) / 2, (b + e) / 2 - (box[1] + box[3]) / 2)
+    const [a, b, c, e] = look(hi, 0, 0); base = [(a + c) / 2 - (box[0] + box[2]) / 2, (b + e) / 2 - (box[1] + box[3]) / 2]; look(hi, base[0] - aside[0], base[1] - aside[1])
     if (B.open || B.turns) { eye.far = hi; stand(); return sky() }
     space.aim(cam, 0, 0, Math.max(B.wide, B.deep) * 0.62, { far: 0.3, w: W, h: H, px: 1 })
+  }
+  /** The whole picture moves over by so many pixels, so that nobody lies under a button: x to the right, y down. Only where the camera keeps its distance. */
+  let base = [0, 0], aside = [0, 0], leans = null
+  function lean(to, s = 0.5) { if (!B?.open || wants || Math.hypot(to[0] - (leans?.to ?? aside)[0], to[1] - (leans?.to ?? aside)[1]) < 2) return; leans = { from: aside, to, t0: clock, t1: clock + s } }
+  function leaning() {
+    if (!leans) return false
+    const k = slowly((clock - leans.t0) / (leans.t1 - leans.t0)); aside = [0, 1].map((i) => leans.from[i] + (leans.to[i] - leans.from[i]) * k)
+    cam.setViewOffset(W, H, base[0] - aside[0], base[1] - aside[1], W, H); cam.updateProjectionMatrix(); if (clock >= leans.t1) { leans = null; sky() } return true
   }
   function resize(w, h, free) { W = w; H = h; box = free; R.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, phone ? 2 : 1.5)); R.setSize(w, h, false); fit() }
 
@@ -290,7 +298,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     for (const w of [...waits]) if (clock >= w.t) { waits.delete(w); w.go() }
     for (const l of loose) { const u = l.ease((clock - l.t0) / (l.t1 - l.t0)), [x, z] = l.arc ? l.arc(u) : [l.a[0] + (l.b[0] - l.a[0]) * u, l.a[1] + (l.b[1] - l.a[1]) * u]; pose(l.p, l.turn ? { x, z, turn: l.turn[0] + l.turn[1] * u } : { x, z }); if (clock >= l.t1) loose.delete(l) }
     for (const p of on.values()) if (p.act && p.act.t0 != null) p.act.t0 -= dt * ((p.rate ?? 1) - 1)
-    const moved = follow(dt)
+    const moved = [follow(dt), leaning()].some(Boolean)
     sea.tick(clock, ship.SEA ?? 0.02); ship.frame(cam, clock); for (const p of on.values()) if (p.rides?.turn !== undefined && !p.act) aboard(p)
     pieces.frame(cam, clock); boats.frame(cam, clock, on.get('me'), sea.feel); if (show) space.render(cam); return moved
   }
@@ -299,7 +307,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     lend: (make) => { home(); guest = make({ R, cam, space, ship, her: on.get('me') }) }, home,
     /** The next time everybody is put where they belong, the picture stands there at once. */
     stands: () => { eye.new = !!(B?.open || B?.turns) },
-    cast: (on) => { ship.cast?.(on); sea.water(on) }, lamps: (on) => ship.lamps?.(on), jolt, falls, sound: (name) => sound(name, on.get('me')), field, open, hold, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear?.(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
+    cast: (on) => { ship.cast?.(on); sea.water(on) }, lamps: (on) => ship.lamps?.(on), jolt, falls, sound: (name) => sound(name, on.get('me')), field, open, hold, lean, get aside() { return aside }, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear?.(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
     edge: (c, f) => { const p = poly(c); return [p[f], p[(f + 1) % g.turns]] },
     where: (id) => { const p = on.get(id); return p ? [p.position.x, p.position.z] : null },
     near: (pt, list) => { let best = null, d = Infinity; for (const c of list) { const [x, y] = px(flat(c.at), c.h ?? 0), k = Math.hypot(x - pt[0], y - pt[1]); if (k < d) { d = k; best = c } } return best && { ...best, d } },
