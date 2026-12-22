@@ -2,9 +2,34 @@
 // of the game's state for the stage; what the theatre is told is this and the beats.
 
 import type { DesignBox, StageFigure, StageScene } from "../../../../packages/shell/src/game.ts";
+import type { EncounterView, EnemyView } from "../../../../packages/core/src/index.ts";
+import { viewOf } from "../../mechanics/moult.ts";
 import type { Model } from "../engine.tsx";
-import { HERO, encounterOf, enemyId, layoutOf, weightOf } from "../table.tsx";
+import { HERO, encounterOf, enemyId, layoutOf, standing, weightOf } from "../table.tsx";
 import type { Layout } from "../table.tsx";
+import { beastOf } from "./beasts.ts";
+import { PICTURES } from "./pictures.ts";
+import { numbered } from "./told.ts";
+
+/** The ground a fight is on, by who is in it; the wood for everybody else. */
+const GROUNDS: Readonly<Record<string, string>> = { antlion: "sand-pit", stag: "fallen-oak", hornet: "hollow-beech", wallfish: "chalk-hole" };
+export function groundOf(enc: EncounterView): string {
+  const own = `ground/${enc.enemies.map((e) => GROUNDS[e.enemy as string]).find((g) => g !== undefined) ?? "hanger-wood"}`;
+  return PICTURES[own] === undefined ? "ground/hanger-wood" : own;
+}
+
+/** The picture a beast waits in: by the move it shows, and by what is left of it. */
+function waits(e: EnemyView): string {
+  const live = (id: string): number | undefined => (e.traits ?? []).find((t) => t.id === id)?.n;
+  const own = e.intent === null ? undefined : beastOf(e.enemy as string).holds?.[e.intent.action as string];
+  if (e.enemy === "corpse_carrier") {
+    const left = live("bodiesLeft") ?? 0;
+    return left === 0 ? "bare" : left <= 2 ? "half" : "";
+  }
+  if (e.enemy === "squire" && (e.traits ?? []).some((t) => t.id === "cast")) return "dressed";
+  if (e.enemy === "ked" && (e.traits ?? []).some((t) => t.id === "on")) return "on";
+  return own ?? "";
+}
 
 /** `framed`: the window the page stands in, for a game with a frame (fight.tsx `framedOf`). */
 export function sceneOf(m: Model, box: DesignBox, framed: { readonly window: Layout["window"]; readonly bar: number } | null): StageScene | null {
@@ -12,14 +37,20 @@ export function sceneOf(m: Model, box: DesignBox, framed: { readonly window: Lay
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
   const v = m.view?.encounter ?? null;
-  const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
-  const l = layoutOf(box, enemies.map((e) => e.uid), framed);
+  const enemies = standing(enc, v);
+  const l = layoutOf(box, enc, enemies, framed);
+  const she = viewOf(enc);
+  const shell = v?.block ?? enc.block;
+  const fight = numbered(`${o.run.act}:${o.run.day}:${enc.case.id}`);
   return {
     rect: l.stage,
-    backdrop: `bg/${enc.case.id}`,
+    backdrop: groundOf(enc),
     figures: l.figures.map((f): StageFigure => {
       const e = enemies.find((x) => enemyId(x.uid) === f.id);
-      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: f.id === HERO ? "right" : "left", feet: { x: f.feet.x - l.stage.x, y: f.feet.y - l.stage.y }, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false };
+      const mood: Record<string, number> = e === undefined
+        ? { fight, soft: shell === 0 && v !== null && v.turn > 0 ? 1 : 0, moults: she?.moults ?? 0, cast: she?.cast ?? 0, stand: she?.stand?.hp ?? 0 }
+        : { pose: numbered(waits(e)), next: numbered(e.intent === null ? "-" : `${e.uid}:${e.intent.action as string}`) };
+      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: f.id === HERO ? "right" : "left", feet: { x: f.feet.x - l.stage.x, y: f.feet.y - l.stage.y }, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, mood };
     }),
     acting: null,
     bandTop: l.bandTop,

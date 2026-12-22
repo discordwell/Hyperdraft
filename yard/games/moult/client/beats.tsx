@@ -1,91 +1,129 @@
-// What each cue of the chassis's log means on the screen, in the shell's words (packages/shell/src/game.ts `Beat`):
-// a play is the hero's pose and a blow at its targets; an enemy's act moves the light to it and its blows land on the
-// hero; Block, statuses, healing, arrivals and falls are the shell's beats; the page cuts where the fight starts or
-// ends, the day turns or the run ends. The stage and the replay read these, never the engine's events.
+// What each cue of the chassis's log means on the screen, in the shell's words (packages/shell/src/game.ts `Beat`) and in
+// this stage's own (`own`, stage/company.ts): a card is a blow of its own at its victims, a beast's move one of its own
+// at her; what her shell and the beasts' rules say happened is a thing seen on the figure it happened to. The page cuts
+// where the fight starts or ends, the day turns or the run ends. The stage and the replay read these, never the events.
 //
-// A play is the pose of the figure that acts for its card, named by the card's art slug (a stage with a move for that
-// card plays it; the 2D stage shows its `play` pose), then its attack (game.ts Beat "pose"; the 3D stage's contract).
-//
-// An attack is set on the cue of the block it is made in (the play, the enemy's act), before its hits: the replay holds
-// that cue until the first hit lands, so the figure winds up and strikes. Set on the hit's own cue it never wound up
-// (ask T7-template-beats). A hit pops what reached health, and is `blocked` when Block and a module took all of it. A
-// figure's weight is read from the step's first observation where the step felled it.
+// A blow is set on the cue of the block it is struck in, and holds the replay for as long as it takes to land
+// (stage/blows.ts `lead`), so the first hit's number comes as the claw does. What comes after it (standing locked, going
+// home) runs on under the cues that follow, and is in nobody's way. A hit pops what reached health, and is `blocked` when
+// Shell and a module took all of it.
 
 import type { GameEvent, UnitRef, Zone } from "../../../packages/core/src/index.ts";
-import type { Beat, Block, Cue, CueTable, FigureId } from "../../../packages/shell/src/game.ts";
+import type { Beat, Block, Cue, CueTable, FigureId, Weight } from "../../../packages/shell/src/game.ts";
 import type { Shape } from "./engine.tsx";
+import type { Blow } from "./stage/blows.ts";
+import { lead } from "./stage/blows.ts";
+import { MOULT, cardBlow, cardWord, moveBlow, moveWord } from "./stage/told.ts";
+import type { Move } from "./stage/told.ts";
+import { viewOf } from "../mechanics/moult.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
+type Within = readonly Block<GameEvent>[];
 
 const ZONE: Readonly<Partial<Record<Zone, string>>> = { hand: "hand", unseen: "draw", window: "draw", discard: "discard", exhausted: "exhausted", deck: "deck" };
+const fightOf = (o: At["obs"] | undefined) => (o?.screen.view === "encounter" ? o.screen : null);
 
 /** Who acts in an `enemyAct` block: the k-th enemy of the row as the enemy turn stands (the core runs one a row, left to right). */
-function actorOf(block: Block<GameEvent>, within: readonly Block<GameEvent>[], at: At): FigureId | null {
+function actorOf(block: Block<GameEvent>, within: Within, at: At): number | null {
   const turn = within.at(-1);
   const acts = turn?.children.filter((c): c is Block<GameEvent> => "children" in c && c.block === "enemyAct") ?? [];
-  const k = acts.indexOf(block);
   const row = at.view.encounter?.enemies ?? [];
-  const e = row[Math.max(0, k)] ?? row.at(-1);
-  return e === undefined ? null : enemyId(e.uid);
+  return (row[Math.max(0, acts.indexOf(block))] ?? row.at(-1))?.uid ?? null;
 }
+const foeAt = (uid: number, at: At) => [at.before, at.obs].flatMap((o) => fightOf(o)?.enemies ?? []).find((e) => e.uid === uid) ?? null;
 
 const whoOf = (u: UnitRef): FigureId => (u.unit === "player" ? HERO : enemyId(u.uid));
 
-/**
- * A figure's weight, read where it stands: the step's first observation, then its last. A foe the step felled is gone
- * from the last (a boss felled by the blow that ends its fight would fall as a man, and the page cut to the reward
- * mid-fall).
- */
-function weightAt(who: FigureId, at: At) {
-  if (who === HERO) return "medium" as const;
+/** A figure's weight, read where it stands: the step's first observation, then its last. */
+function weightAt(who: FigureId, at: At): Weight {
   for (const o of [at.before, at.obs]) {
-    const e = o?.screen.view === "encounter" ? o.screen.enemies.find((x) => enemyId(x.uid) === who) : undefined;
+    const e = fightOf(o)?.enemies.find((x) => enemyId(x.uid) === who);
     if (e !== undefined) return weightOf(e.enemy);
   }
-  return "medium" as const;
+  return "medium";
 }
-
-/**
- * The card a play block plays: the card that leaves the hand in it, faced from the step's first observation, else the
- * run's deck. Null where neither names it.
- */
-function playedCard(block: Block<GameEvent>, at: At): string | null {
-  const moved = flat(block).find((e): e is Extract<GameEvent, { readonly e: "cardMoved" }> => e.e === "cardMoved" && e.from === "hand");
-  if (moved === undefined) return null;
-  const hand = at.before?.screen.view === "encounter" ? at.before.screen.hand : [];
-  const face = hand.find((h) => h.uid === moved.card) ?? (at.before ?? at.obs)?.run.deck.find((c) => c.uid === moved.card);
-  return face?.card ?? null;
-}
-
-/** A card's art slug: its picture's key (`card/<id>`, art.tsx) without `card/`. A game whose cards are drawn by another key says so here. */
-export const artSlug = (card: string): string => card;
-
-/** The figure that acts for a play: the hero. A game whose card acts from a figure of its own (a car its card made) names that figure here. */
-export const playActor = (_card: string | null, _at: At): FigureId => HERO;
 
 /** Every event of a block, depth first. */
 const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x ? x.children.flatMap(flat) : [x]);
+type Hit = Extract<GameEvent, { readonly e: "hit" }>;
+const hitsIn = (b: Block<GameEvent>): Hit[] => flat(b).filter((e): e is Hit => e.e === "hit");
+const reached = (e: Hit): number => e.amount - (e.taken ?? 0) - e.absorbed;
 
-/** The attack hits made in a block, as the figures they land on, in order. */
-const struck = (block: Block<GameEvent>): FigureId[] => flat(block).flatMap((e) => (e.e === "hit" && e.attack ? [whoOf(e.target)] : []));
-
-/** The attack a block makes, set on its start: at whom, how many hits. Null for a block that lands none. */
-function attackOf(who: FigureId, hits: readonly FigureId[], at: At): Beat | null {
-  if (hits.length === 0) return null;
-  return { beat: "attack", who, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: weightAt(who, at) };
+/**
+ * The card a play block plays: the card that leaves the hand in it, faced from the step's first observation (a jar from
+ * her rack), else the run's deck. Null where neither names it.
+ */
+function playedCard(block: Block<GameEvent>, at: At): string | null {
+  const moved = flat(block).find((e): e is Extract<GameEvent, { readonly e: "cardMoved" }> => e.e === "cardMoved" && e.to === "resolving");
+  if (moved === undefined) return null;
+  const fight = fightOf(at.before);
+  const face = fight?.hand.find((h) => h.uid === moved.card) ?? fight?.rack?.find((r) => r.card.uid === moved.card)?.card ?? (at.before ?? at.obs)?.run.deck.find((c) => c.uid === moved.card);
+  return face?.card ?? null;
 }
 
-function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] {
+/** The blow a hit was struck with: what the block it is in began. */
+function blowOf(within: Within, at: At): Blow | null {
+  for (const b of within) {
+    if (b.block === "trigger") return null;
+    if (b.block === "play") {
+      const card = playedCard(b, at);
+      return card === null ? null : cardBlow(card);
+    }
+    if (b.block === "enemyAct") {
+      const m = moveIn(b, within.slice(within.indexOf(b) + 1), at);
+      return m === null ? null : moveBlow(m.move);
+    }
+  }
+  return null;
+}
+
+/** What the foe of an `enemyAct` block does in it. */
+function moveIn(block: Block<GameEvent>, within: Within, at: At): { readonly uid: number; readonly move: Move } | null {
+  const uid = actorOf(block, within, at);
+  const e = uid === null ? null : foeAt(uid, at);
+  if (uid === null || e === null) return null;
+  const hits = hitsIn(block).filter((h) => h.target.unit === "player" && h.attack);
+  return { uid, move: { foe: e.enemy as string, move: (e.intent?.action as string | undefined) ?? "", hits: hits.length, most: hits.reduce((n, h) => Math.max(n, h.amount), 0), through: hits.some((h) => reached(h) > 0) } };
+}
+
+const own = (move: string, who: FigureId, ms = 0, more: { readonly to?: FigureId; readonly n?: number } = {}): Beat => ({ beat: "own", move, who, ms, ...more });
+
+/** What Moult's own rules and the beasts' say has happened, as the stage shows it. */
+function told(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
+  if (e.by !== "moult") return [];
+  const uid = (e.about as { readonly foe?: number } | undefined)?.foe;
+  const foe = uid === undefined ? null : enemyId(uid);
+  const still = at.level === "off";
+  switch (e.ev) {
+    case "moult": {
+      const again = (viewOf(fightOf(at.before) ?? {})?.moults ?? 0) > 0;
+      return [own(again ? "moult" : "moult.first", HERO, still ? 0 : (again ? MOULT.again : MOULT.first).holds, { n: e.n })];
+    }
+    case "smelt": return foe === null ? [] : [own("smelt", foe, 0)];
+    case "limb": case "pinch": return e.ev === "limb" ? [own("limb", HERO, 0)] : [];
+    case "stood": return [own("stood", HERO, still ? 0 : 200)];
+    case "castHit": return [own("castHit", HERO, still ? 0 : 160, { n: e.n })];
+    case "castBroken": return [own("castBroken", HERO, still ? 0 : 200)];
+    case "toppled": return [own("toppled", HERO, still ? 0 : 290, foe === null ? {} : { to: foe })];
+    case "ate": return [own("ate", HERO, still ? 0 : 300)];
+    case "bodyOff": return foe === null ? [] : [own("body", foe, 0)];
+    case "shuts": case "opens": case "climbs": case "halfCast": case "topples": return foe === null ? [] : [own("stir", foe, still ? 0 : 160)];
+    default: return [];
+  }
+}
+
+function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
   switch (e.e) {
     case "hit": {
-      // What reached health pops; all of it taken by Block and a module's share is a blocked hit (core's `absorbed` is
-      // at most the amount, so a hit was never seen blocked when it read `amount === 0`).
-      const through = e.amount - (e.taken ?? 0) - e.absorbed;
-      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null }];
+      // All of it taken by Shell and a module's share is a blocked hit (core's `absorbed` is at most the amount).
+      const through = reached(e), blow = blowOf(within, at), force = blow?.force ?? 0;
+      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: force >= 0.7 ? "heavy" : force >= 0.35 ? "medium" : null, ...(force >= 0.75 ? { force: (force - 0.7) * 1.6 } : {}) }];
     }
     case "block":
-      return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
+      if (e.delta > 0) return [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }];
+      // The last of it knocked off: she is bare from here, or its own is broken.
+      return e.after > 0 || !within.some((b) => b.block === "enemyTurn" || b.block === "play") ? [] : [own(e.unit.unit === "player" ? "bare" : "broken", whoOf(e.unit))];
     case "status":
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
@@ -99,6 +137,8 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       const to = ZONE[e.to];
       return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
     }
+    case "mech":
+      return told(e, at);
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
     case "encounterStarted":
@@ -112,21 +152,21 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
 }
 
 export const cues: CueTable<Shape> = {
-  beats: (cue, at) => {
-    if (cue.t === "event") return eventBeats(cue.event, cue, at);
+  beats: (cue: Cue<GameEvent>, at) => {
+    if (cue.t === "event") return eventBeats(cue.event, cue.within, at);
     if (cue.t !== "block" || cue.edge !== "start") return [];
-    const b = cue.block;
+    const b = cue.block, still = at.level === "off";
     if (b.block === "play") {
       const card = playedCard(b, at);
-      const who = playActor(card, at);
-      const blow = attackOf(who, struck(b).filter((w) => w !== HERO), at);
-      return [{ beat: "pose", who, pose: card === null ? "play" : artSlug(card), as: "play" }, ...(blow === null ? [] : [blow])];
+      if (card === null) return [];
+      const first = hitsIn(b).find((h) => h.target.unit === "enemy");
+      const blow = cardBlow(card);
+      return [own(cardWord(card), HERO, still ? 0 : blow.mark === "none" || first !== undefined ? lead(blow) : 0, first === undefined ? {} : { to: whoOf(first.target) })];
     }
     if (b.block === "enemyAct") {
-      const who = actorOf(cue.block, cue.within, at);
-      if (who === null) return [];
-      const blow = attackOf(who, struck(b).filter((w) => w === HERO), at);
-      return [{ beat: "turn", who }, ...(blow === null ? [] : [blow])];
+      const m = moveIn(b, cue.within, at);
+      if (m === null) return [];
+      return [{ beat: "turn", who: enemyId(m.uid) }, own(moveWord(m.move), enemyId(m.uid), still ? 0 : lead(moveBlow(m.move)), { to: HERO })];
     }
     return [];
   },

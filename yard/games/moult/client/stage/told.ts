@@ -1,0 +1,62 @@
+// The words the cue table (beats.tsx) and the theatre (company.ts) share: the names of the moves that only this game's
+// stage knows (game.ts Beat "own"), and how a card's or a beast's blow is found.
+
+import type { ActionCardDef, CardDef } from "../../../../packages/core/src/index.ts";
+import { opsIn } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
+import type { Does } from "./blows.ts";
+import { blowOf } from "./blows.ts";
+import type { Blow } from "./blows.ts";
+import { moveOf } from "./beasts.ts";
+
+/** What a card's words do, once for each. */
+const known = new Map<string, Blow>();
+/** The blow a card is played with. */
+export function cardBlow(card: string): Blow {
+  const had = known.get(card);
+  if (had !== undefined) return had;
+  const def = (game.content.cards as Readonly<Record<string, CardDef | undefined>>)[card];
+  const ops = def === undefined || def.type === "junk" || def.type === "habit" ? [] : opsIn((def as ActionCardDef).base.effect);
+  let hits = 0, most = 0, everyone = false, shell = 0;
+  for (const op of ops) {
+    if (op.op === "damage") {
+      const n = typeof op.amount === "number" ? op.amount : op.amount.base;
+      const times = typeof op.times === "number" ? op.times : 1;
+      hits += times;
+      most = Math.max(most, n);
+      everyone ||= op.target.sel === "allEnemies";
+    } else if (op.op === "block") shell += 1;
+  }
+  const does: Does = { hits, most, cost: def === undefined || def.type === "junk" ? 0 : ((def as ActionCardDef).base.cost ?? 0), everyone, shell };
+  const blow = blowOf(card, does);
+  known.set(card, blow);
+  return blow;
+}
+
+/** A beast's move as one word, and read back: `hits` it lands, the greatest of them, and whether any of it reaches her. */
+export type Move = { readonly foe: string; readonly move: string; readonly hits: number; readonly most: number; readonly through: boolean };
+export const moveWord = (m: Move): string => `act:${m.foe}/${m.move}/${m.hits}/${m.most}/${m.through ? 1 : 0}`;
+export function readMove(word: string): Move | null {
+  if (!word.startsWith("act:")) return null;
+  const [foe = "", move = "", hits = "0", most = "0", through = "0"] = word.slice(4).split("/");
+  return { foe, move, hits: Number(hits), most: Number(most), through: through === "1" };
+}
+export const moveBlow = (m: Move): Blow => moveOf(m.foe, m.move, m.hits, m.most);
+export const cardWord = (card: string): string => `blow:${card}`;
+
+/** The moult, ms at normal speed, the first of a fight and every one after it: her figure and its sounds are one timing (CUES.md). */
+export const MOULT = {
+  first: { splits: 330, out: 860, round: 1080, home: 1500, holds: 1180 },
+  again: { splits: 110, out: 250, round: 300, home: 500, holds: 330 },
+} as const;
+export type Moulting = (typeof MOULT)["first" | "again"];
+/** How much bigger than her first shell she is after so many moults: an eighth at the first, a little more with each. */
+export const grown = (moults: number): number => (moults <= 0 ? 1 : Math.min(1.26, 1.125 + 0.028 * (moults - 1)));
+
+/** Words for what a figure stands in, carried to the stage as numbers (game.ts `StageFigure.mood`). */
+const words: string[] = [""];
+export function numbered(word: string): number {
+  const at = words.indexOf(word);
+  return at >= 0 ? at : words.push(word) - 1;
+}
+export const wordAt = (n: number | undefined): string => words[n ?? 0] ?? "";

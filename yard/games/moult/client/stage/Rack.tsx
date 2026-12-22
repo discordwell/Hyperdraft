@@ -67,7 +67,7 @@ export function EmptyPlaces(props: { readonly places: readonly Rect[]; readonly 
   return (
     <span {...tip} data-region="rack" role="img" aria-label={`Jars, ${props.full} of ${PLACES}`}>
       {props.places.slice(props.full).map((p) => (
-        <span key={p.y} style={{ ...at(p), boxSizing: "border-box", border: "2px dashed color-mix(in srgb, var(--paper) 38%, transparent)" }} />
+        <span key={p.y} style={{ ...at(p), boxSizing: "border-box", border: "2px dashed color-mix(in srgb, var(--paper) 60%, transparent)", background: "color-mix(in srgb, var(--ink) 42%, transparent)" }} />
       ))}
     </span>
   );

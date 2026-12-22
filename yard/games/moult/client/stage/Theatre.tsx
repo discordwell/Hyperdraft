@@ -1,6 +1,147 @@
-// The theatre (packages/shell/src/game.ts `Theatre`): the fight as it is seen.
+// The fight's stage: the painted ground and every figure on one canvas, driven by the replay's cues. Who does what is
+// company.ts; how it is painted is paint.ts, or flat.ts where the browser has no WebGL.
 
-import type { Theatre as ShellTheatre } from "../../../../packages/shell/src/game.ts";
-import { StandardStage } from "../../../../packages/shell/src/stage/Stage.tsx";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { StageProbe, StageProps, Theatre as ShellTheatre } from "../../../../packages/shell/src/game.ts";
+import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
+import { StageClock } from "../../../../packages/shell/src/stage/driver.ts";
+import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
+import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
+import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
+import { SHARP } from "../../../../packages/shell/src/stage/resolution.ts";
+import { Company } from "./company.ts";
+import { flatPainter } from "./flat.ts";
+import type { Ground, Painter } from "./paint.ts";
+import { painter } from "./paint.ts";
+import { PICTURES } from "./pictures.ts";
 
-export const Theatre: ShellTheatre = StandardStage;
+/** The most pixels one frame is painted in, and the most for one design px: past it nothing in the pictures is finer. */
+const PIXELS_MOST = 3_200_000, PER_MOST = 2;
+/** Between two pictures of a stage where everybody only breathes. */
+const IDLE_MS = 32;
+
+/** The plate laid over the page: its path under the figures' feet, its foot past the page's. */
+export function groundAt(pic: string, w: number, feet: number): Ground {
+  const def = PICTURES[pic] ?? { w: 1536, h: 1024 };
+  const high = (w * def.h) / def.w;
+  return { pic, x: 0, y: feet - high * 0.83, w, h: high };
+}
+
+function Stage(props: StageProps) {
+  const latest = useRef(props);
+  latest.current = props;
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [flat, setFlat] = useState(unavailable);
+  const update = useRef<() => void>(() => undefined);
+  useLayoutEffect(() => {
+    const surface = canvas.current;
+    if (surface === null) return;
+    const { clock, replay } = latest.current;
+    let paint: Painter;
+    try {
+      paint = flat ? flatPainter(surface, () => end.ask()) : painter(surface, () => end.ask());
+    } catch (error) {
+      console.warn("The stage is painted without WebGL", error);
+      setFlat(true);
+      return;
+    }
+    const time = new StageClock(clock, replay), company = new Company();
+    let active = true, renders = 0, drawn = -1000, facts: StageProbe, ids = "", told = Number.NEGATIVE_INFINITY;
+    const tell = (now: number): void => {
+      const here = company.present(now), key = here.join("|");
+      if (key === ids) return;
+      ids = key;
+      told = clock.now();
+      latest.current.onPresent(here);
+    };
+    const draw = (): void => {
+      end.drew();
+      const p = latest.current, now = time.now();
+      const { w, h } = p.scene.rect;
+      company.still = levelOf(p.motion()) === "off";
+      const dpr = typeof devicePixelRatio === "number" ? devicePixelRatio : 1;
+      const per = SHARP * Math.min(PER_MOST, dpr * p.scale, Math.sqrt(PIXELS_MOST / (w * h)));
+      paint.size(w, h, per);
+      const feet = p.scene.figures.find((f) => f.id === "player")?.feet.y ?? h * 0.8;
+      const moving = company.moving(now);
+      const seen = company.at(p.frozen && p.holding?.() !== true && !moving ? 0 : now);
+      paint.draw(seen, groundAt(p.scene.backdrop, w, feet), now);
+      drawn = clock.now();
+      facts = {
+        t: now, acting: company.acting() === null ? null : [company.acting()!], moving, renders: ++renders,
+        figures: seen.looks.filter((l) => p.scene.figures.some((f) => f.id === l.who)).map((l) => {
+          const def = PICTURES[l.pic], high = (def?.tall ?? 1) * l.tall, wide = def === undefined ? high : (high * def.w) / def.h;
+          return { id: l.who, pose: l.pic, x: l.x, y: l.y, place: l.x, skew: l.s.lean, rotation: l.s.rot, rise: l.s.y * l.tall, flash: l.flash > 0, alpha: 1, box: { x: l.x - wide / 2, y: l.y - high, w: wide, h: high } };
+        }),
+      } as unknown as StageProbe;
+      tell(now);
+    };
+    const safely = (): void => {
+      if (!active) return;
+      try { draw(); } catch (error) {
+        active = false;
+        console.warn("The stage is painted without WebGL", error);
+        setFlat(true);
+      }
+    };
+    const end = frameEnd(safely);
+    const graphics = flat ? null : graphicsOf(surface, clock, safely);
+    replay.setReach(() => 0);
+    replay.setGoing((who, how) => company.going(who, how === "flee"));
+    replay.setPlaced(() => {
+      const now = time.now();
+      tell(now);
+      return company.placed(now) && (levelOf(latest.current.motion()) === "off" || clock.now() - told >= 260);
+    });
+    const unsubscribe = replay.subscribe((d) => {
+      if (d.snap) company.snap();
+      else if (d.beats.length > 0) {
+        const { t, dur } = time.of(d);
+        for (const b of d.beats) company.beat(b, t, dur);
+      }
+      end.ask();
+    });
+    update.current = () => {
+      const p = latest.current;
+      company.still = levelOf(p.motion()) === "off";
+      company.place(p.scene, time.now(), replay.progress() !== null);
+      if (p.frozen && p.holding?.() !== true) company.snap();
+      for (const f of p.scene.figures) {
+        const dir = f.art === "hero" ? "hero/" : `foe/${f.art.slice(6).replaceAll("_", "-")}/`;
+        for (const pic of Object.keys(PICTURES)) if (pic.startsWith(dir)) paint.want(pic);
+      }
+      paint.want("cast/stand");
+      safely();
+    };
+    update.current();
+    latest.current.onApi({ ready: () => paint.ready(), probe: () => { end.settle(); return facts; }, draw: safely });
+    clock.loop(() => {
+      if (!active) return false;
+      if (graphics?.gone() === true) { setFlat(true); return false; }
+      const p = latest.current;
+      if (company.moving(time.now()) || facts.moving || (!p.frozen && !company.still && clock.now() - drawn >= IDLE_MS)) end.ask();
+      return active;
+    });
+    if (typeof window !== "undefined" && new URLSearchParams(location.search).has("hooks")) (window as unknown as { __moultStage?: unknown }).__moultStage = { work: () => paint.work() };
+    return () => {
+      active = false;
+      graphics?.stop();
+      unsubscribe();
+      replay.setReach(null);
+      replay.setGoing(null);
+      replay.setPlaced(null);
+      latest.current.onApi(null);
+      update.current = () => undefined;
+      paint.destroy();
+    };
+  }, [flat]);
+  useLayoutEffect(() => { update.current(); }, [props.scene, props.scale, props.form]);
+  const { rect } = props.scene;
+  return (
+    <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: "hidden" }}>
+      <canvas key={flat ? "flat" : "webgl"} ref={canvas} data-stage={flat ? "flat" : "webgl"} style={{ display: "block", width: "100%", height: "100%" }} />
+    </div>
+  );
+}
+
+export const Theatre: ShellTheatre = Stage;

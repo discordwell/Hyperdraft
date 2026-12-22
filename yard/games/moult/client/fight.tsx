@@ -33,14 +33,13 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Dress } from "./dress.tsx";
 import type { Shape, Tried } from "./engine.tsx";
-import { isStandIn } from "./art.tsx";
 import { Counts } from "./counts.tsx";
 import type { Layout, Placed } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import { viewOf } from "../mechanics/moult.ts";
-import { Shelled } from "./stage/Moult.tsx";
+import { BIG, Shelled } from "./stage/Moult.tsx";
 import { EmptyPlaces, JarFace, jarCard, rackPlaces, spotIn } from "./stage/Rack.tsx";
-import { BAR_H, HAND_LAY, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand, traitChips } from "./table.tsx";
+import { BAR_H, HAND_LAY, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand, standing, traitChips } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -77,13 +76,13 @@ export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
 }
 
 /** A glyph and its number; a number not known yet (null: the fight's first turn has not begun) is left blank, never 0. */
-function Counter(props: { readonly glyph: string; readonly n: number | null; readonly of?: number; readonly onOpen?: () => void; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone?: string }) {
+function Counter(props: { readonly glyph: string; readonly n: number | null; readonly of?: number; readonly onOpen?: () => void; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone?: string; readonly big?: boolean }) {
   const tip = useTip({ title: props.title, line: props.line });
   return (
-    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
-      <Glyph name={props.glyph} size={26} />
+    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.big === true ? BIG : "var(--fs-xl)", lineHeight: 1 }}>
+      <Glyph name={props.glyph} size={props.big === true ? 24 : 22} />
       {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.valueOf}>{props.n}</span>}
-      {props.of !== undefined && <span style={{ opacity: 0.6, marginLeft: -4 }}>/{props.of}</span>}
+      {props.of !== undefined && <span style={{ opacity: 0.6, marginLeft: -4, fontSize: "var(--fs-lg)", alignSelf: "flex-end", paddingBottom: 3 }}>/{props.of}</span>}
       {props.onOpen !== undefined && <button type="button" data-control={`open-${props.zone}`} aria-label={`Open the ${props.title.toLowerCase()}`} onClick={props.onOpen} style={{ position: "absolute", inset: 0, background: "transparent", border: "none", minHeight: 0, minWidth: 0, cursor: "pointer" }} />}
     </span>
   );
@@ -107,12 +106,6 @@ function FigureTip(props: { readonly name: string; readonly line: string; readon
 /** What the held card would do to a foe: its health after, or that it falls. */
 function PlaySays(props: { readonly hp: number; readonly after: number; readonly x: number; readonly y: number }) {
   return <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>{props.after <= 0 ? "Falls" : <>{props.hp} &rarr; {props.after}</>}</span>;
-}
-
-/** A stand-in figure's name, across its chest: every foe is the same figure until it has its own picture, and then this goes. */
-function StandInName(props: { readonly name: string; readonly of: Placed }) {
-  const { feet, height } = props.of;
-  return <span data-words="stand-in" aria-hidden="true" className="display" style={{ position: "absolute", left: feet.x, top: feet.y - height * 0.52, transform: "translate(-50%, -50%)", maxWidth: props.of.plate.w, padding: "2px 10px", textAlign: "center", fontSize: "var(--fs-lg)", background: "var(--ink)", color: "var(--paper)", borderRadius: 6, zIndex: "var(--z-live)", pointerEvents: "none" }}>{props.name}</span>;
 }
 
 /** A card in the hand as the shell draws it: up, it stands out of its row; one that can't be played has its cost struck through. */
@@ -169,8 +162,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const v = m.view?.encounter ?? null;
   // Until the replay has folded the fight's start in (a step that cuts to the fight through another cut: a day ends,
   // then its first fight), nothing of it is dealt: no enemy stands, the hand is empty and the numbers are blank.
-  const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
-  const l = layoutOf(box, enemies.map((e) => e.uid), framedOf(dress, box, o));
+  const enemies = standing(enc, v);
+  const l = layoutOf(box, enc, enemies, framedOf(dress, box, o));
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   const end = endTurnKey(m.legal);
@@ -233,23 +226,22 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         );
       })}
       <Counts counts={((o as Tried).counts ?? []).filter((c) => shell === null || c.id !== "holds")} at={hero.intent} />
-      {enemies.map((e) => (isStandIn(`enemy/${e.enemy}`) ? <StandInName key={e.uid} name={e.name} of={placed(enemyId(e.uid))} /> : null))}
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       <div
         data-region="band"
         style={
           dress === null
-            ? { position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }
+            ? { position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, pointerEvents: "none" }
             : { position: "absolute", left: l.window.x, width: l.window.w, top: l.bandTop, height: l.window.y + l.window.h - l.bandTop, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)", borderBottomLeftRadius: dress.frame.radius, borderBottomRightRadius: dress.frame.radius }
         }
       >
-        <div className="col" style={{ position: "absolute", left: 20, top: 24, gap: 14 }}>
+        <div className="col plate" style={{ position: "absolute", left: 12, top: 18, width: 92, height: 186, boxSizing: "border-box", padding: "8px 6px", justifyContent: "space-between", pointerEvents: "auto" }}>
           {/* X4b: a game with no energy pool shows none (core chassis.ts unusedParts, the observation's `unused`). */}
-          {enc.unused?.includes("energy") === true ? null : <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} of={enc.energyPerTurn} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" />}
+          {enc.unused?.includes("energy") === true ? null : <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} of={enc.energyPerTurn} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" big />}
           <Counter glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" onOpen={() => send({ kind: "drawer", open: "draw" })} />
           <Counter glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" onOpen={() => send({ kind: "drawer", open: "discard" })} />
         </div>
-        <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10 }}>
+        <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10, pointerEvents: "auto" }}>
           <UndoButton />
           {done !== null ? (
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>

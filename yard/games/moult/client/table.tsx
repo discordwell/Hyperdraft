@@ -13,6 +13,8 @@ import { game } from "../content/index.ts";
 import type { Count } from "./engine.tsx";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
 import { glyphOf, spokenText, terms } from "./pack.tsx";
+import { tallOf } from "./stage/outline.ts";
+import { PICTURES } from "./stage/pictures.ts";
 
 export const HERO: FigureId = "player";
 export const enemyId = (uid: number): FigureId => `e${uid}`;
@@ -57,48 +59,82 @@ const MARKS: readonly MarkRule[] = [
 ];
 
 const PLATE_W = 230;
-/** Between two enemies' plates, and between the last and the box's edge. */
-const GAP = 12;
+/** The narrowest a foe's plate reads at, and what is left between two and at the page's edge. */
+const PLATE_LEAST = 132;
+const GAP = 10;
 const EDGE = 16;
+/** Her height, a share of the page's: the measure every beast is sized against (stage/pictures.ts `TALL`). */
+const HERO_TALL = 0.455;
 
 /** The run bar's height on a page with no dress. */
 export const BAR_H = 36;
 
+/** Who stands in the fight as the page shows it: until the replay has folded the fight's start in, nobody. */
+export function standing(enc: EncounterView, v: View["encounter"] | null): readonly EnemyView[] {
+  return enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
+}
+
+type Foe = { readonly uid: number; readonly enemy: string };
+/** The foes a fight began with, by its case: each keeps its place when another falls. */
+const began = (caseId: string): readonly Foe[] => ((game.content.cases as Readonly<Record<string, { readonly enemies: readonly { readonly enemy: string }[] } | undefined>>)[caseId]?.enemies ?? []).map((e, i) => ({ uid: i + 1, enemy: e.enemy }));
+/** How wide a beast is for its height, by its picture at rest. */
+function girth(enemy: string): number {
+  const p = PICTURES[`foe/${enemy.replaceAll("_", "-")}/rest`];
+  return p === undefined ? 1.4 : (p.w / p.h) * p.tall;
+}
+
 /**
- * The fight's layout for a box and the enemies standing now, left to right. `framed`: the window the page stands in and
- * the bar's height over it, for a game with a frame (dress.tsx); without one, the whole page under the bar.
+ * The fight's layout for a box and the foes standing now, left to right. `framed`: the window the page stands in and
+ * the bar's height over it, for a game with a frame (dress.tsx); without one, the whole page under the bar. The stage
+ * is all of the window: the hand lies on its ground.
  */
-export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
+export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly EnemyView[], framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
   const { w: W, h: H } = box.size;
   const bar: Rect = { x: 0, y: 0, w: W, h: framed?.bar ?? BAR_H };
   const win: Rect = framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
   const { w } = win;
   const bandTop = win.y + win.h - 214;
-  const stage: Rect = { x: win.x, y: win.y, w, h: bandTop - win.y - 96 };
-  const ground = stage.y + stage.h - 8;
-  const place = (id: FigureId, x: number, height: number, plateW: number): Placed => ({
+  const ground = bandTop - 84;
+  const she = Math.round(win.h * HERO_TALL);
+  const place = (id: FigureId, x: number, height: number, plateW: number, deep = 0): Placed => ({
     id,
-    feet: { x, y: ground },
-    height,
-    plate: { x: Math.round(x - plateW / 2), y: ground + 10, w: Math.round(plateW), h: 76 },
-    intent: { x, y: ground - height - 12 },
+    feet: { x: Math.round(x), y: ground + deep },
+    height: Math.round(height),
+    plate: { x: Math.round(x - plateW / 2), y: ground + 10, w: Math.round(plateW), h: 74 },
+    intent: { x: Math.round(x), y: Math.max(win.y + 44, ground + deep - height - 12) },
   });
-  // The enemies share the stage's right part, side by side: their plates narrow to fit, whole inside the box.
-  const n = Math.max(1, enemies.length);
-  const from = win.x + w * 0.42;
-  const to = win.x + w - EDGE;
-  const plateW = Math.min(PLATE_W, (to - from - GAP * (n - 1)) / n);
-  const first = from + (to - from - (n * plateW + (n - 1) * GAP)) / 2 + plateW / 2;
+  const from = win.x + w * 0.43, room = win.x + w - EDGE - from;
+  // Everyone the fight began with has a place, and keeps it; more come in between, and the fallen give theirs up only for want of room.
+  const start = began(enc.case.id as string), alive = foes.map((e): Foe => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
+  const all = [...start, ...alive.filter((e) => !start.some((x) => x.uid === e.uid))];
+  const least = (row: readonly Foe[]) => row.length * (PLATE_LEAST + GAP);
+  const row = least(all) <= room ? all : alive;
+  const top = ground - win.y - 52;
+  const sized = row.map((e) => {
+    const height = Math.min(top, she * tallOf(e.enemy));
+    return { ...e, height, wide: Math.max(PLATE_LEAST, height * girth(e.enemy)) };
+  });
+  // Beasts stand a little one behind the other; past that all of them are drawn smaller.
+  const lap = row.length > 1 ? 0.84 : 1;
+  const k = Math.min(1, room / Math.max(1, sized.reduce((n, e) => n + e.wide * lap, 0) + GAP * (row.length - 1)));
+  const used = sized.reduce((n, e) => n + e.wide * lap * k, 0) + GAP * (row.length - 1);
+  let x = from + (room - used) * (row.length === 1 ? 0.55 : 0.6);
+  const placed = new Map<number, Placed>();
+  sized.forEach((e, i) => {
+    const slot = e.wide * lap * k;
+    placed.set(e.uid, place(enemyId(e.uid), x + slot / 2, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), row.length > 1 && i % 2 === 1 ? -14 : 0));
+    x += slot + GAP;
+  });
   return {
     bar,
     window: win,
-    stage,
+    stage: { x: win.x, y: win.y, w, h: win.h },
     bandTop,
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
     rack: { x: win.x + RACK_X, y: bandTop + 18, w: RACK_W, h: 186 },
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
-    shell: { x: win.x + 16, y: ground - 74, w: Math.min(200, w * 0.2 - PLATE_W / 2 - 28), h: 160 },
-    figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), first + i * (plateW + GAP), Math.min(280, stage.h * 0.72), plateW))],
+    shell: { x: win.x + 16, y: ground - 78, w: Math.min(200, w * 0.24 - PLATE_W / 2 - 24), h: 160 },
+    figures: [place(HERO, win.x + w * 0.255, she, PLATE_W), ...foes.map((e) => placed.get(e.uid as unknown as number)!)],
   };
 }
 

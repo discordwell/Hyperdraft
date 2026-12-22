@@ -4,14 +4,18 @@
 export type Pic = { readonly url: string; readonly w: number; readonly h: number; readonly foot: readonly [number, number]; readonly tall: number };
 
 export const PICTURES: Readonly<Record<string, Pic>> = {
+  "cast/stand": { url: new URL("../pictures/cast/stand.webp", import.meta.url).href, w: 685, h: 832, foot: [0.421, 0.999], tall: 0.968 },
   "foe/corpse-carrier/rest": { url: new URL("../pictures/foe/corpse-carrier/rest.webp", import.meta.url).href, w: 1231, h: 817, foot: [0.497, 0.999], tall: 1 },
   "foe/sexton/rest": { url: new URL("../pictures/foe/sexton/rest.webp", import.meta.url).href, w: 1249, h: 619, foot: [0.55, 0.999], tall: 1 },
   "foe/stag/rest": { url: new URL("../pictures/foe/stag/rest.webp", import.meta.url).href, w: 1299, h: 1002, foot: [0.559, 0.999], tall: 1 },
   "ground/hanger-wood": { url: new URL("../pictures/ground/hanger-wood.webp", import.meta.url).href, w: 1536, h: 1024, foot: [0.5, 1], tall: 1 },
   "hero/crush": { url: new URL("../pictures/hero/crush.webp", import.meta.url).href, w: 1018, h: 669, foot: [0.484, 0.999], tall: 0.778 },
   "hero/guard": { url: new URL("../pictures/hero/guard.webp", import.meta.url).href, w: 717, h: 828, foot: [0.5, 0.999], tall: 0.962 },
+  "hero/hurt": { url: new URL("../pictures/hero/hurt.webp", import.meta.url).href, w: 791, h: 859, foot: [0.41, 0.999], tall: 0.998 },
   "hero/idle": { url: new URL("../pictures/hero/idle.webp", import.meta.url).href, w: 794, h: 860, foot: [0.5, 0.999], tall: 1 },
   "hero/jab": { url: new URL("../pictures/hero/jab.webp", import.meta.url).href, w: 783, h: 856, foot: [0.403, 0.999], tall: 0.995 },
+  "hero/out": { url: new URL("../pictures/hero/out.webp", import.meta.url).href, w: 907, h: 670, foot: [0.473, 0.999], tall: 0.779 },
+  "hero/soft": { url: new URL("../pictures/hero/soft.webp", import.meta.url).href, w: 779, h: 866, foot: [0.5, 0.999], tall: 1.007 },
   "hero/windup": { url: new URL("../pictures/hero/windup.webp", import.meta.url).href, w: 907, h: 711, foot: [0.527, 0.999], tall: 0.827 },
 };
 

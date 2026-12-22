@@ -14,6 +14,9 @@ import type { MoultView } from "../../mechanics/moult.ts";
 import type { Shape } from "../engine.tsx";
 import { MOULT_KEY } from "./keys.ts";
 
+/** The two numbers of a turn, her Shell and her energy, are the largest on the page and the same size. */
+export const BIG = 42;
+
 const said = (id: string): string => RULES.find((r) => r.id === id)?.text ?? "";
 
 /** What a moult now does to the fight, in words: what it gives, who turns on her, and what ending the turn then costs. */
@@ -106,10 +109,10 @@ export function ShellGauge(props: { readonly view: MoultView; readonly shell: nu
   return (
     <span {...tip} data-region="shell" role="img" aria-label={`Shell ${shell} of ${v.holds}`} style={{ display: "flex", flexDirection: "column", gap: 3, ...props.style }}>
       <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
-        <span style={{ fontSize: "var(--fs-sm)" }}>{v.soft && shell === 0 ? "Soft" : "Shell"}</span>
-        <span className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1 }}>
+        <span style={{ fontSize: "var(--fs-lg)" }}>{v.soft && shell === 0 ? "Soft" : "Shell"}</span>
+        <span className="display" style={{ fontSize: BIG, lineHeight: 0.9, whiteSpace: "nowrap" }}>
           <span data-value-of={props.field}>{shell}</span>
-          <span style={{ opacity: 0.65, fontSize: "var(--fs-md)" }}> of {holds}</span>
+          <span style={{ opacity: 0.65, fontSize: "var(--fs-lg)" }}> of {holds}</span>
         </span>
       </span>
       <span aria-hidden="true" style={{ position: "relative", height: 10, borderRadius: 3, overflow: "hidden", border: "var(--stroke-hair) solid var(--line)", backgroundImage: `repeating-linear-gradient(90deg, transparent 0 calc(${(100 * 5) / Math.max(5, holds)}% - 1px), var(--line) calc(${(100 * 5) / Math.max(5, holds)}% - 1px) ${(100 * 5) / Math.max(5, holds)}%)` }}>
