@@ -3,18 +3,36 @@ import * as T from 'three'
 import type { Made } from './make.ts'
 import { p, sequence } from '../palette.ts'
 import type { Rig } from '../poses.ts'
-import { eye, type Joint, type Knot, type XY } from '../sculpt.ts'
+import { eye, type Joint, type Knot, type V, type XY } from '../sculpt.ts'
 
-const { sin, cos, PI, max, min } = Math
+const { sin, cos, PI, max, min, abs } = Math
 
 /** A fin's outline drawn as one soft curve through its points. */
 const soft = (points: XY[]) => new T.CatmullRomCurve3(points.map(([x, y]) => new T.Vector3(x, y, 0)), true)
   .getPoints(points.length * 2).slice(0, -1).map((v): XY => [v.x, v.y])
 
+/** A shade between two of the palette's colours. */
+const blend = (a: string, b: string, k: number) => '#' + new T.Color(a).lerp(new T.Color(b), k).getHexString()
+
+/** A body with its girth drawn as smoothly through its knots as its middle is. */
+function plump(path: Knot[], n: number): Knot[] {
+  const line = new T.CatmullRomCurve3(path.map(([x, y, z]) => new T.Vector3(x, y, z)))
+  const thick = new T.CatmullRomCurve3(path.map(([, , , r, deep], i) => new T.Vector3(i, r, deep ?? r)))
+  return Array.from({ length: n + 1 }, (_, i): Knot => {
+    const at = line.getPoint(i / n), g = thick.getPoint(i / n)
+    return [at.x, at.y, at.z, max(.1, g.y), max(.1, g.z)]
+  })
+}
+
+/** The middle height, the half height and the half depth of a body made along x, at a place on it. */
+const girth = (body: readonly Knot[]) => (x: number) => {
+  const i = max(1, body.findIndex(k => k[0] >= x)), a = body[i - 1]!, b = body[i]!, u = (x - a[0]) / (b[0] - a[0])
+  return [1, 3, 4].map(k => T.MathUtils.lerp(a[k] ?? a[3], b[k] ?? b[3], u)) as [mid: number, high: number, thick: number]
+}
+
 /** The near side of a body made along x: how far it comes toward us at a place on it. */
 const flank = (body: readonly Knot[]) => (x: number, y: number) => {
-  const i = max(1, body.findIndex(k => k[0] >= x)), a = body[i - 1]!, b = body[i]!, u = (x - a[0]) / (b[0] - a[0])
-  const [mid, high, thick] = [1, 3, 4].map(k => T.MathUtils.lerp(a[k] ?? a[3], b[k] ?? b[3], u)) as [number, number, number]
+  const [mid, high, thick] = girth(body)(x)
   return thick * Math.sqrt(max(0, 1 - ((y - mid) / high) ** 2))
 }
 
@@ -33,55 +51,87 @@ function lengths(from: Joint, color: string, belly: string, radii: readonly (rea
 // The packet's palette has no blue, and this light is known by it.
 const alarm = '#76c4f4'
 
-// A wheel seen from above. The one long arm trails; to strike, the wheel turns and throws it over the top. Struck, it
-// opens to us with its whole ring of lights running round.
-function alarmJelly({ body, moves }: Rig) {
-  const count = 20, wheel = body.joint(12, 6), step = 2 * PI / count
-  wheel.fin(p.red, Array.from({ length: count * 4 }, (_, i): XY => {
-    const a = i * step / 4, r = [33, 39.4, 41, 39.4][i % 4]!
-    return [r * cos(a), r * sin(a)]
-  }), -1.4, 3)
-  wheel.oval(p.cloak, 0, 0, 0, 33, 33, 6)
-  wheel.oval(p.wine, 0, 0, 3, 21.4, 21.4, 5)
-  wheel.oval(p.red, 0, 0, 5, 18, 18, 8)
-  for (let i = 0; i < 14; i++) {
-    const a = i * PI / 7, c = cos(a), s = sin(a)
-    wheel.tube(p.cloak, [[11 * c, 11 * s, 11, .2], [15 * c, 15 * s, 9, 1.5], [20 * c, 20 * s, 5.4, 1.2]], 0, undefined, 1)
+/** A round body turned about y, its outline from the foot up. */
+const turned = (j: Joint, color: string, line: XY[], under?: string) =>
+  j.paint(new T.LatheGeometry(line.map(([r, y]) => new T.Vector2(r, y)), j.detail ? 44 : 16), color, 0, under)
+
+/** A thin sheet by its place across (0 to 1) and down (0 to 1), with its lining. */
+function sheet(j: Joint, color: string, lining: string, across: number, down: number, at: (u: number, v: number) => V) {
+  const cols = j.detail ? across * 2 : across, rows = j.detail ? down * 2 : down, points: number[] = [], faces: number[] = []
+  for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) {
+    const n = points.length / 3
+    points.push(...at(c / cols, r / rows))
+    if (r && c) faces.push(n - cols - 2, n - cols - 1, n, n - cols - 2, n, n - 1)
   }
-  // Each fifth light is lit together. They are modelled small and set large, for a small oval costs an eighth of a big one.
-  const large = 1.76, lit = Array.from({ length: 5 }, () => wheel.joint())
-  for (const ring of lit) ring.scale.setScalar(large)
-  const fringe = Array.from({ length: 4 }, () => wheel.joint())
+  for (const [ink, index] of [[color, faces], [lining, faces.toReversed()]] as const) {
+    const g = new T.BufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+    g.setIndex(index)
+    g.computeVertexNormals()
+    j.paint(g, ink)
+  }
+}
+
+// A crowned bell with its ring of lights in the groove. The one long arm trails; to strike, the bell turns and throws it
+// over the top. Struck, it opens to us with its whole ring of lights running round.
+function alarmJelly({ body, moves }: Rig) {
+  const count = 14, step = 2 * PI / count, glassy = blend(p.red, p.pink, .5), hem = blend(p.red, p.pink, .16)
+  const bell = body.joint(14, 10)
+  turned(bell, glassy, [[20, 2], [22.4, 7], [23, 13], [21.6, 20], [18, 26.6], [12.4, 31.6], [6, 34.4], [0, 35.2]], p.red)
+  // Its red stomach, seen through the crown: soft lobes round the foot of it.
+  for (const [a, y, r] of [[-.92, 10.6, 10.4], [0, 13, 11.6], [.92, 10.6, 10.4]] as const) {
+    bell.oval(p.red, 15 * sin(a), y, 15 * cos(a), r, r * 1.1, r, 0, 0, p.wine)
+  }
+  bell.tube(p.foam, [[-15.4, 15, 15, .1], [-14.4, 22.6, 12.4, 1.4], [-9.6, 29, 8.6, .1]], 1)
+  // The floor of the groove.
+  const groove = bell.joint(0, 5)
+  groove.rotation.x = -PI / 2
+  groove.fin(p.wine, Array.from({ length: 28 }, (_, i): XY => [26 * cos(i * PI / 14), 26 * sin(i * PI / 14)]), 0, 1.6)
+  // The skirt hangs from the groove in soft lappets, joined for the upper half of their length.
+  for (let i = 0; i < count; i++) sheet(bell, hem, p.wine, 4, 5, (u, v) => {
+    // Smooth where two lappets join, and notched only at the hem.
+    const a = (i + u) * step, w = v - .3 * v ** 4 * (1 - sin(PI * u) ** .7)
+    const r = 23 + 17.6 * sin(w * 1.9) ** .8 + 2.6 * v * sin(PI * u) ** 2
+    return [r * cos(a), 6 - 23 * w ** 1.7, r * sin(a)]
+  })
+  // Each fifth light is lit together: its white heart comes out of the blue.
+  const lit = Array.from({ length: 5 }, () => bell.joint())
   for (let i = 0; i < count; i++) {
-    const a = i * step, c = cos(a), s = sin(a)
-    wheel.oval(p.cloak, 28 * c, 28 * s, 2, 6.6, 3.9, 5, a)
-    wheel.oval(alarm, 28 * c, 28 * s, 6.6, 2.5, 2.5, 1.4, 0, 1)
-    lit[i % 5]!.oval(alarm, 28 * c / large, 28 * s / large, 4, 2.5, 2.5, .8, 0, 1)
-    lit[i % 5]!.oval(p.foam, 28 * c / large, 28 * s / large, 4.6, 1.4, 1.4, .7, 0, 1)
-    const b = a + step / 2, x = cos(b), y = sin(b), long = 38 + 9 * sin(i * 2.4)
-    fringe[Math.floor(i * 4 / count)]!.tube(p.pink, [[34 * x, 34 * y, -1, 1.6], [44 * x, 44 * y, -6, 1.3],
-      [47 * x, 47 * y, -long * .5, 1], [43 * x + 3, 43 * y, -long, .1]], 0, undefined, 3)
+    const a = (i + .5) * step, c = cos(a), s = sin(a)
+    bell.oval(alarm, 28.6 * c, 6.6, 28.6 * s, 4.7, 4.3, 4.7, 0, 1)
+    lit[i % 5]!.oval(p.foam, 31 * c, 8.8, 31 * s, 2.55, 2.5, 2.55, 0, 1)
+  }
+  const fringe = Array.from({ length: 4 }, () => bell.joint(0, -9))
+  for (let i = 0; i < count; i++) {
+    const a = i * step + .1, x = cos(a), z = sin(a), long = 46 + 9 * sin(i * 2.4)
+    fringe[i % 4]!.tube(i % 2 ? glassy : p.pink, [[34 * x, 2, 34 * z, 2.6], [36 * x + 1.5, -long * .26, 36 * z, 2.5],
+      [35 * x - 3.5, -long * .54, 35 * z, 2.1], [34 * x - 2, -long * .8, 34 * z, 1.5], [34 * x - 8, -long, 34 * z, .3]], 0, undefined, 4)
   }
   const arm = body.joint()
-  const links = lengths(arm, p.red, p.red, [[3.8, 3.8], [3.7, 3.7], [3.5, 3.5], [3.2, 3.2], [2.8, 2.8], [2.4, 2.4], [2, 2], [1.7, 1.7], [.3, .3]], 17)
-  links.forEach((link, i) => { for (const x of [-4, -11]) link.oval(p.pink, x, -1, 2.8 - i * .3, 1.9 - i * .1, 1.9 - i * .1, 1.2) })
+  const links = lengths(arm, p.red, p.red, [[4.8, 4.8], [4.7, 4.7], [4.4, 4.4], [4.1, 4.1], [3.7, 3.7], [3.2, 3.2], [2.7, 2.7], [2.1, 2.1], [.4, .4]], 15)
+  links.forEach((link, i) => { for (const x of [-4, -11]) link.oval(p.pink, x, -1, 3.5 - i * .32, 2.1 - i * .12, 2.1 - i * .12, 1.3) })
+  const hub = new T.Vector3()
   moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
-    const live = 1 - sink, turn = .3 * coil - 3.1 * strike, at = 3.34 + turn, tilt = -.92 + .5 * recoil - .5 * sink
-    wheel.rotation.set(tilt, 0, turn)
-    const wide = 1 - .05 * breath - .12 * coil + .12 * recoil - .34 * sink
-    wheel.scale.set(wide, wide, 1 + .1 * breath + .3 * coil - .2 * recoil + 1.2 * sink)
+    const live = 1 - sink, pulse = sin(t * 1.9) * live, thrown = T.MathUtils.smoothstep(strike, 0, 1)
+    bell.rotation.set(.5 + .62 * recoil - .3 * sink, 0, -.3 - .16 * coil + .52 * strike + .3 * recoil)
+    const wide = 1 + .05 * pulse - .14 * coil + .1 * strike + .1 * recoil - .3 * sink
+    bell.scale.set(wide, 1 - .05 * pulse + .16 * coil - .06 * strike - .22 * recoil, wide)
     lit.forEach((ring, k) => {
-      const runs = max(recoil, .4 * strike)
-      ring.position.z = 5 * (runs * cos(t * 9 - k * 2 * PI / 5) + (1 - runs) * .3 * cos(t * 1.2 - k * 2 * PI / 5) - .4 * (1 - runs)) - 9 * sink
+      const runs = max(recoil, .5 * strike), on = max(strike, .5 + .5 * cos(t * (1.6 + 8 * runs) - k * 2 * PI / 5))
+      ring.scale.setScalar(.88 + .12 * on * live)
     })
-    fringe.forEach((f, k) => { f.scale.set(1, 1, 1 + .12 * sin(t * 1.7 - k) * live + .3 * coil - .5 * recoil) })
-    arm.position.set(12 + 35 * wide * cos(at), 6 + 35 * wide * sin(at) * cos(tilt), 35 * sin(at) * sin(tilt) - 2)
-    arm.rotation.z = turn + .25 + .1 * breath + .55 * strike - .4 * recoil - .5 * sink
+    fringe.forEach((f, k) => {
+      f.rotation.z = .07 * sin(t * 1.9 - 1.1 + k * .6) * live - .3 * strike + .2 * coil
+      f.scale.set(1 - .06 * pulse, 1 + .06 * pulse + .16 * strike - .16 * coil - .4 * recoil, 1)
+    })
+    // The arm grows from the back of the hem, and goes behind the bell to the front of it.
+    const at = PI - PI * thrown
+    hub.set(36 * cos(at), -4, -36 * sin(at)).multiply(bell.scale).applyEuler(bell.rotation).add(bell.position)
+    arm.position.copy(hub)
+    arm.rotation.z = .72 + .1 * breath - 3.52 * thrown + .5 * coil - .2 * recoil + .5 * sink
     links.forEach((link, i) => {
-      if (i) link.rotation.z = .26 * sin(t * 1.5 - i * .95 + 2) * live * (1 - .6 * strike) + .8 * strike * (1 - strike) + .3 * recoil - .16 * coil
+      if (i) link.rotation.z = (.3 * sin(t * 1.5 - i * .95 + 2) * live - .12 * live) * (1 - .8 * thrown) + 1.3 * thrown * (1 - thrown) + .24 * recoil - .2 * coil
     })
-    body.rotation.z += -.34 - .3 * recoil
-    body.rotation.y += .4 * recoil
     body.position.y += 40 * leave
   })
 }
@@ -115,9 +165,10 @@ function orangeRoughy({ body, moves }: Rig) {
   }
   const paddle = body.joint(0, -8, 16)
   paddle.fin(rust, soft([[4, 3], [-8, 6], [-24, 3], [-31, -5], [-22, -11], [-8, -9], [3, -5]]), 0, 2)
-  for (let i = -1; i < 3; i++) paddle.tube(ember, [[0, -i * 1.4, 1.4, 1.2], [-25 + i * i * .8, -1 - i * 3.4, 1.4, .3]], 0, undefined, 1)
+  for (let i = -1; i < 3; i++) paddle.tube(ember, [[2, -i * 1.2, 1.2, .3], [-6, -.2 - i * 1.9, 1.4, 1.2], [-25 + i * i * .8, -1 - i * 3.4, 1.4, .3]], 0, undefined, 2)
   // The skull is one plate of bone, spurred along the gill, with a ridge run out from it under the eye to the lip.
-  const plate: Knot[] = [[-9, 1, 0, 34, 17.6], [0, 0, 0, 32, 18.4], [9, -2, 0, 26.4, 17.6], [17, -5, 0, 18, 15], [23, -8, 0, 10.6, 10], [26.6, -10, 0, 3.6, 4], [27.4, -10, 0, .1]]
+  // Its back edge is tucked in under the shoulders, so the nape has no step.
+  const plate: Knot[] = [[-19, 1.6, 0, 28, 12], [-9, 1, 0, 33.6, 17.4], [0, 0, 0, 32, 18.4], [9, -2, 0, 26.4, 17.6], [17, -5, 0, 18, 15], [23, -8, 0, 10.6, 10], [26.6, -10, 0, 3.6, 4], [27.4, -10, 0, .1]]
   const skull = body.joint(21, 3), face = flank(plate)
   skull.tube(ember, plate, 0, ember, 3)
   const jaw = body.joint(20, -13)
@@ -159,11 +210,14 @@ function viperfish({ body, moves }: Rig) {
   const skull = trunk.joint(0, 1), jaw = trunk.joint(-2, -4)
   skull.fin(p.wine, [[-6, -2], [4, 1], [27, 5], [18, -4], [6, -9]], 0, 5)
   jaw.fin(p.wine, [[-4, -3], [12, -3], [30, -1], [16, 5], [4, 8]], 0, 5)
-  skull.tube(coat, [[-13, -1, 0, 9.4, 7], [-4, 1.4, 0, 11, 8.6], [6, 4, 0, 11, 9.4], [16, 5.6, 0, 8.6, 8.6], [25, 5.6, 0, 5.2, 6], [31, 5, 0, 2.8, 3.4], [33, 4.6, 0, .2]], 0, belly, 3)
+  skull.tube(coat, [[-12, 0, 0, 3, 3], [-7, .4, 0, 8.4, 6.6], [-1, 2, 0, 10.8, 8.6], [6, 4, 0, 11, 9.4], [16, 5.6, 0, 8.6, 8.6], [25, 5.6, 0, 5.2, 6], [31, 5, 0, 2.8, 3.4], [33, 4.6, 0, .2]], 0, belly, 3)
   eye(skull, 11, 7.6, 8, 6.2, p.heat)
-  jaw.tube(coat, [[-6, 1, 0, 5, 6], [6, -5, 0, 5, 7.4], [20, -7, 0, 4.2, 7], [32, -4, 0, 3.4, 4.6], [38, 0, 0, 1.6, 2], [39, 1, 0, .2]], 0, belly, 3)
-  const fang = (j: Joint, x: number, y: number, z: number, long: number, r: number) =>
+  jaw.tube(coat, [[-13, 3, 0, 2, 2], [-5, .6, 0, 5, 6], [6, -5, 0, 5, 7.4], [20, -7, 0, 4.2, 7], [32, -4, 0, 3.4, 4.6], [38, 0, 0, 1.6, 2], [39, 1, 0, .2]], 0, belly, 3)
+  // Each fang stands in a swelling of the gum.
+  const fang = (j: Joint, x: number, y: number, z: number, long: number, r: number) => {
+    j.oval(coat, x, y - .02 * long, z - .3, r * 2.3, r * 1.2, r * 1.4, j === jaw ? -.1 : 0)
     j.tube(p.foam, [[x, y, z, r], [x + 3, y + long * .36, z + 1.4, r * .86], [x + 1, y + long * .72, z + 1.6, r * .56], [x - 5, y + long, z + .6, .05]], 0, undefined, 3)
+  }
   fang(jaw, 34, -2, 2.6, 42, 2.5)
   fang(jaw, 24, -5, 5.6, 24, 2)
   fang(jaw, 14, -5, 7, 14, 1.6)
@@ -214,13 +268,14 @@ function frilledShark({ body, moves }: Rig) {
   const head = neck.joint(2)
   const jaw = head.joint(0, -4)
   head.fin(p.wine, [[-4, 0], [28, 2], [20, -3], [4, -6]], 0, 7)
-  jaw.fin(p.wine, [[-4, -2], [26, -1], [14, 4], [2, 5]], 0, 7)
-  head.tube(coat, [[-8, 1, 0, 8.8, 8.4], [4, 3, 0, 8.6, 10], [14, 4, 0, 7, 10], [24, 4, 0, 4.8, 8.4], [31, 3.4, 0, 2.6, 5.4], [33, 3, 0, .2]], 0, coat, 3)
-  jaw.tube(coat, [[-8, 1, 0, 7.4, 8.4], [4, -2, 0, 5.8, 9.6], [14, -2.4, 0, 4.4, 9.4], [23, -1, 0, 3, 7.4], [30, 1, 0, 1.4, 4], [31, 1.4, 0, .2]], 0, belly, 3)
+  jaw.fin(p.wine, [[-4, -2], [20, -1], [13, 3], [2, 5]], 0, 6)
+  head.tube(coat, [[-15, -.6, 0, 4.4, 4], [-8, 0, 0, 8.6, 7.8], [-1, 1.4, 0, 9, 9], [5, 3, 0, 8.4, 10], [14, 4, 0, 7, 10], [24, 4, 0, 4.8, 8.4], [31, 3.4, 0, 2.6, 5.4], [33, 3, 0, .2]], 0, coat, 3)
+  jaw.tube(coat, [[-13, 3, 0, 3, 3], [-6, 1.4, 0, 6.6, 7.8], [4, -2, 0, 5.8, 9.6], [14, -2.4, 0, 4.4, 9.4], [23, -1, 0, 3, 7.4], [30, 1, 0, 1.4, 4], [31, 1.4, 0, .2]], 0, belly, 3)
   for (let i = 0; i < 9; i++) {
     const x = 5 + i * 2.8, z = 10.4 - .011 * (x - 4) ** 2
     head.tube(p.foam, [[x, .6, z, 1.3], [x - 1.4, -5, z - .4, .05]], 0, undefined, 1)
-    jaw.tube(p.foam, [[x - 1, 0, z - 1, 1.3], [x - 2.4, 5.4, z - 1.4, .05]], 0, undefined, 1)
+    // The lower ones stand in the gaps of the upper.
+    if (i < 8) jaw.tube(p.foam, [[x + .8, 0, z - 1.2, 1.3], [x - .4, 4.6, z - 1.6, .05]], 0, undefined, 1)
   }
   eye(head, 13, 7.4, 8.4, 4.6, p.leaf)
   moves.push(({ t, strike, coil, recoil, sink, leave }) => {
@@ -238,26 +293,32 @@ function frilledShark({ body, moves }: Rig) {
 
 // The moon of the pool, and the one warm fish: it does not swim with its tail, it beats its wings.
 function opah({ body, moves }: Rig) {
-  const disc: Knot[] = Array.from({ length: 19 }, (_, i): Knot => {
-    const u = i / 18, r = 3.4 + 35 * max(0, sin(PI * min(1, .03 + u * .97))) ** .62
-    return [-40 + 80 * u, 1 - 5 * max(0, u - .5) ** 2 * 4, 0, u === 1 ? .2 : r, u === 1 ? .2 : 2 + r * .32]
-  })
+  // A moon with a short stalk to its tail.
+  const disc = plump([[-49, 1, 0, 3.6, 2.4], [-43, 1, 0, 5, 3.2], [-37, 1, 0, 10, 5.4], [-29, 1, 0, 22, 9], [-18, 1, 0, 32.6, 12], [-4, 1, 0, 38, 14], [10, .4, 0, 37, 14], [22, -.8, 0, 30, 12.6], [32, -2.6, 0, 19, 9.4], [38, -4, 0, 9, 6], [40.6, -4.6, 0, 3, 3], [41.4, -4.8, 0, .1]], 20)
+  const vane = blend(p.red, p.wine, .55)
   body.tube(p.pink, disc, 0, p.red, 2)
   const on = flank(disc), rand = sequence(41)
-  const tail = body.joint(-38, 1)
-  tail.fin(p.red, soft([[4, 4], [-6, 9], [-18, 30], [-24, 32], [-17, 8], [-14, 0], [-17, -8], [-24, -32], [-18, -30], [-6, -9], [4, -4]]), 0, 2)
+  const tail = body.joint(-44, 1)
+  tail.fin(p.red, soft([[6, 3.4], [-4, 5.6], [-13, 15], [-21, 27], [-28, 34], [-24, 19], [-18, 6], [-16, 0], [-18, -6], [-24, -19], [-28, -34], [-21, -27], [-13, -15], [-4, -5.6], [6, -3.4]]), 0, 1.8)
+  for (const k of [-1, 1]) for (let i = 0; i < 3; i++) {
+    tail.tube(vane, [[-3, k * (1.6 + i * 1.2), 1.1, .5], [-10 - i * .6, k * (3.4 + i * 4.2), 1.2, 1], [-17 - i * 2.8, k * (5.4 + i * 8.6), 1, .3]], 0, undefined, 2)
+  }
   // Its white spots, sown in turns like a sunflower's so that none run together.
   for (let i = 1; i < 26; i++) {
-    const x = 31 * Math.sqrt(i / 26) * cos(i * 2.4) - 3, y = 31 * Math.sqrt(i / 26) * sin(i * 2.4) + 1, r = 1.7 + 1.3 * rand()
-    if (Math.hypot(x - 26, y - 4) > 11) body.oval(p.foam, x, y, on(x, y) + .1, r, r, .8, 0, 1)
+    const x = 31 * Math.sqrt(i / 26) * cos(i * 2.4) - 3, y = 31 * Math.sqrt(i / 26) * sin(i * 2.4) + 1, r = 1.7 + 1.3 * rand(), near = on(x, y)
+    if (Math.hypot(x - 26, y - 4) > 11 && near > 5) body.oval(p.foam, x * .97, y * .97, near - .5 * r, r * 1.14, r * 1.14, r, 0, 1)
   }
   body.tube(p.red, [[32, -7, 7, .4], [37, -6.6, 5, 1.6], [40.6, -5, 0, 1.6]], 0, undefined, 2)
   eye(body, 26, 4, 11.4, 7, p.heat)
   const fins = [[body.joint(12, 32), 1], [body.joint(6, -34), -1]] as const
-  for (const [fin, s] of fins) fin.fin(p.red, soft([[8, -5 * s], [3, 8 * s], [-10, 20 * s], [-32, 29 * s], [-22, 15 * s], [-18, 3 * s], [-32, -8 * s], [-12, -9 * s]]), 0, 2)
+  for (const [fin, s] of fins) {
+    fin.fin(p.red, soft([[8, -5 * s], [3, 8 * s], [-10, 20 * s], [-32, 29 * s], [-22, 15 * s], [-18, 3 * s], [-32, -8 * s], [-12, -9 * s]]), 0, 1.8)
+    for (let i = 0; i < 4; i++) fin.tube(vane, [[3 - i * 5, -3 * s, 1.1, 1.2], [-7 - i * 2.5, (9.4 - i * 2.2) * s, 1.2, 1], [-20 + i * 1.2, (19 - i * 4.5) * s, 1, .3]], 0, undefined, 2)
+  }
   const wing = body.joint(6, -2, 15.4)
   wing.rotation.y = .2
-  wing.fin(p.red, soft([[5, 3], [-10, 7], [-30, 14], [-52, 30], [-44, 10], [-26, -4], [-8, -8], [3, -5]]), 0, 2)
+  wing.fin(p.red, soft([[6, -1], [2, 4], [-10, 8], [-30, 15], [-53, 31], [-44, 10], [-26, -4], [-8, -8], [2, -6]]), 0, 1.8)
+  for (let i = 0; i < 4; i++) wing.tube(vane, [[-1, 1.4 - i * 1.8, 1.1, .6], [-20, 7 - i * 3.8, 1.3, 1.1], [-43 + i * 5, 20 - i * 7, 1.2, .3]], 0, undefined, 2)
   moves.push(({ t, strike, coil, recoil, sink, leave }) => {
     const live = 1 - sink, beat = sin(t * 2.6) * live
     wing.rotation.z = -.1 - .4 * beat - .8 * coil + 1.3 * strike + .4 * recoil
@@ -271,12 +332,15 @@ function opah({ body, moves }: Rig) {
   })
 }
 
-// It fills itself with water and holds it. A blow is the whole of it swelling at you; hit, it loses the lot.
+// It fills itself with water and holds it. To strike it gulps: it springs off its hands, round as a buoy, with its mouth
+// wide open at you. Hit, it loses the lot.
 function coffinfish({ body, moves }: Rig) {
   const bag = body.joint(), coat = p.pink, web = p.rose, on = (x: number, y: number) => 25 * Math.sqrt(max(0, 1 - (x / 28) ** 2 - (y / 25) ** 2))
   bag.oval(coat, 0, 0, 0, 28, 25, 25, 0, 0, p.lure)
   for (const [x, y, r] of [[-14, 12, 3.6], [-4, 18, 3], [-18, 1, 2.8], [-6, 5, 4], [-10, -9, 3.2], [4, -4, 2.6], [5, 10, 2.4], [-22, 9, 2.2], [-1, -14, 2.6]] as const) {
-    bag.oval(p.heat, x, y, on(x, y), r, r, .9)
+    // A ball sunk in the skin, so that each spot is round wherever the skin turns.
+    const deep = 1 - .033 * r
+    bag.oval(p.heat, x * deep, y * deep, on(x, y) * deep, r * 1.24)
   }
   const tail = body.joint(-24, -2)
   tail.tube(coat, [[8, 0, 0, 12], [-3, -1, 0, 8], [-14, 0, 0, 5, 4], [-20, 0, 0, 3.4]], 0, p.lure, 3)
@@ -284,8 +348,14 @@ function coffinfish({ body, moves }: Rig) {
   for (let i = -1; i < 2; i++) tail.tube(coat, [[-16, i * 1.6, 1.4, 1.2], [-34, i * 6.6, 1.4, .4]], 0, undefined, 1)
   const face = body.joint()
   eye(face, 14, 16.4, 17.4, 6.8, p.hunt)
-  face.tube(p.wine, [[11, -4, 23, .4], [19, 3, 18, 1.8], [25, 7, 10, 2], [27.6, 8, 0, 1.6]], 0, undefined, 3)
-  face.tube(p.lure, [[12, -7, 23, .6], [20, -.6, 17.6, 2.2], [26, 3.6, 9, 2.4], [28.6, 4.6, 0, 1.8]], 0, undefined, 3)
+  const sulk = face.joint(), gulp = face.joint(20.4, -7, 13.6)
+  sulk.tube(p.wine, [[11, -4, 23, .4], [19, 3, 18, 1.8], [25, 7, 10, 2], [27.6, 8, 0, 1.6]], 0, undefined, 3)
+  sulk.tube(p.lure, [[12, -7, 23, .6], [20, -.6, 17.6, 2.2], [26, 3.6, 9, 2.4], [28.6, 4.6, 0, 1.8]], 0, undefined, 3)
+  // The mouth it gulps with: a ring of lip round the dark, facing the way the front of it faces.
+  gulp.rotation.y = .9
+  gulp.oval(p.wine, 0, 0, 0, 13, 13, 4)
+  gulp.oval(p.pupil, 0, 1, 2.4, 9, 9, 2.6)
+  gulp.paint(new T.TorusGeometry(12.6, 3.4, 12, 30).translate(0, 0, 2), p.lure)
   face.tube(web, [[20, 20, 4, 2.2], [25, 25, 5, 1.5], [31, 26, 6, 1.4]], 0, undefined, 3)
   face.oval(p.foam, 32, 25, 6, 3.4, 3, 3)
   const hands = ([[-7, -16, 20, 0, 1], [14, -18, 13, PI, .74], [6, -17, -14, PI, .9]] as const).map(([x, y, z, beat, k]) => {
@@ -303,31 +373,45 @@ function coffinfish({ body, moves }: Rig) {
   for (const [x, y, r] of [[8, 0, 4], [18, 4, 6], [20, -7, 5], [32, 1, 5], [40, 8, 3], [42, -5, 2.4]] as const) puff.oval(p.foam, x, y, y, r, r, r, 0, 0, p.hunt)
   moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
     const live = 1 - sink
-    const full = 1 + .05 * breath * live + .5 * strike - .14 * coil, flat = 1 - .36 * recoil - .4 * sink
-    bag.scale.set(full * (1 + .1 * recoil), full * flat, full)
-    bag.position.y = 10 * strike
+    const full = 1 + .05 * breath * live + .36 * strike - .1 * coil, flat = 1 - .36 * recoil - .4 * sink - .22 * coil
+    bag.scale.set(full * (1 + .1 * recoil + .14 * coil), full * flat, full)
+    bag.position.y = 5 * strike - 5 * coil
     face.scale.setScalar(full)
-    face.position.set(2 * recoil, 10 * strike - 7 * recoil - 7 * sink, 0)
-    tail.position.x = -24 - 12 * strike
-    tail.rotation.z = .06 * breath + .3 * strike - .2 * recoil
+    face.position.set(2 * recoil + 3 * coil, 5 * strike - 7 * recoil - 7 * sink - 9 * coil, 0)
+    sulk.visible = strike < .1
+    gulp.visible = !sulk.visible
+    gulp.scale.set(gulp.visible ? .7 + .3 * strike : 0, gulp.visible ? strike : 0, 1)
+    tail.position.x = -24 - 9 * strike
+    tail.position.y = -2 + 4 * strike - 4 * coil
+    tail.rotation.z = .06 * breath + .1 * strike - .2 * recoil
     tail.rotation.y = .3 * sin(t * 1.4) * live
     for (const { hand, beat, x, y, z } of hands) {
-      hand.position.set(x * (1 + .2 * strike), y - 4 * strike, z * (1 + .3 * strike))
-      hand.rotation.z = .3 * sin(t * 1.4 + beat) * live + .6 * strike - .3 * recoil
+      hand.position.set(x * (1 + .3 * strike), y - 2 * strike + 2 * coil, z * (1 + .4 * strike))
+      hand.rotation.z = .3 * sin(t * 1.4 + beat) * live * (1 - strike) - 1.1 * strike + .3 * coil - .3 * recoil
     }
     puff.visible = recoil > .02
     puff.position.set(26, 0, 6)
     puff.scale.setScalar(max(.01, recoil))
-    body.position.y += -4 * coil
+    body.position.y += 7 * strike
+    body.rotation.z += .5 * strike - .28 * coil
+    body.rotation.y -= .24 * strike
     body.position.x -= 60 * leave
   })
 }
 
 // A barreleye with a mirror for a sole. It rears up and turns the light on whoever threw it.
 function mirrorbelly({ body, moves }: Rig) {
-  const coat = p.iris, trunk: Knot[] = [[-40, -5, 0, 3.4, 2.6], [-32, -4.4, 0, 5, 4], [-22, -1, 0, 9.5, 6.5], [-10, 2, 0, 13.6, 9], [4, 4, 0, 15.6, 10.5], [16, 3, 0, 14, 10.5], [26, -1, 0, 9.6, 8.5], [34, -4, 0, 5.4, 5], [39, -5, 0, 3, 3], [41, -5, 0, .2]]
+  const coat = p.iris, trunk: Knot[] = [[-41, -7, 0, 3.2, 2.4], [-32, -5.6, 0, 5, 4], [-22, -1.6, 0, 9.5, 6.5], [-10, 2, 0, 13.6, 9], [4, 4, 0, 15.6, 10.5], [16, 3, 0, 14, 10.5], [26, -1.6, 0, 9.6, 8.5], [34, -6, 0, 5.6, 5], [39.4, -8.6, 0, 3, 3], [41.6, -9, 0, .2]]
   body.tube(coat, trunk, 0, p.moss, 3)
-  const tail = body.joint(-37, -5)
+  // The mirror lies aslant, its near edge the higher. Below the middle the flanks run out to that edge, and close over it.
+  const slant = 1.12, foot = -13.4, wide = (x: number) => 15 * max(0, 1 - abs(x / 40) ** 2.6) ** .7, at = girth(trunk)
+  body.deform((x, y, z) => {
+    const [mid, high] = at(T.MathUtils.clamp(x, -41, 41.6)), low = (mid - y) / high
+    if (low <= 0 || abs(x) >= 40) return [x, y, z]
+    const edge = wide(x) * sin(slant), u = min(1, low / .7), v = max(0, low - .7) / .3
+    return [x, T.MathUtils.lerp(mid, foot + edge / Math.tan(slant), u), T.MathUtils.lerp(z, Math.sign(z) * edge, u * u) * (1 - v)]
+  })
+  const tail = body.joint(-38, -7)
   tail.fin(p.moss, [[4, 3], [-6, 7], [-18, 17], [-22, 15], [-13, 0], [-22, -15], [-18, -17], [-6, -7], [4, -3]], 0, 1.6)
   body.fin(p.moss, soft([[-11, 11], [-19, 20], [-29, 22], [-30, 12], [-29, 2]]), 0, 1.6)
   const on = flank(trunk)
@@ -338,15 +422,19 @@ function mirrorbelly({ body, moves }: Rig) {
   body.tube(p.moss, [[27, -7, 7.6, .3], [34, -6.4, 5, 1.2], [40, -5.4, 0, 1]], 0, undefined, 3)
   // Two barrels, side by side, looking straight up out of the crown.
   for (const [x, z] of [[13, -6], [18, 6]] as const) {
-    body.tube(coat, [[x - 2, 2, z - 2, 9], [x - .6, 11, z, 7.6], [x, 17, z + .6, 7]], 0, coat, 2)
+    body.tube(coat, [[x - 3, -7, 0, 5], [x - 2.4, 2, z * .2, 8.4], [x - .6, 11, z, 7.8], [x, 17, z + .6, 7]], 0, coat, 2)
     eye(body, x + .4, 19.4, z + 3.4, 6.8, p.leaf)
   }
-  const paddle = body.joint(6, -2, 11)
+  const paddle = body.joint(4, -1, 12.6)
   paddle.fin(p.moss, soft([[3, 2], [-10, 4], [-24, 2], [-14, -5], [2, -4]]), 0, 1.4)
-  const sole = body.joint(-1, -15)
-  sole.rotation.x = 1.12
-  sole.fin(p.moss, soft([[42, 0], [32, 12], [8, 17], [-18, 15], [-36, 8], [-40, 0], [-36, -8], [-18, -15], [8, -17], [32, -12]]), -2, 2)
-  sole.fin(p.hunt, soft([[38, 0], [29, 9.6], [7, 14], [-17, 12.4], [-33, 6.4], [-36, 0], [-33, -6.4], [-17, -12.4], [7, -14], [29, -9.6]]), -.4, 2, 1)
+  const sole = body.joint(0, foot)
+  sole.rotation.x = slant
+  const oblong = (k: number): XY[] => [1, -1].flatMap(s => Array.from({ length: 14 }, (_, i): XY => {
+    const x = -40 * s * cos(i * PI / 14)
+    return [x * k, s * wide(x) * k]
+  }))
+  sole.fin(p.moss, oblong(1), -1, 1.4)
+  sole.fin(p.hunt, oblong(.94), -.2, 1.6, 1)
   for (const [x, w] of [[18, 7], [4, 2.4], [-14, 5]] as const) sole.fin(p.foam, [[x - 6, -11], [x - 6 + w, -11], [x + 6 + w, 10.6], [x + 6, 10.6]], .8, 1.6, 1)
   // What the mirror throws back: one sheet of light, standing out from it, its edge in rays.
   const flash = sole.joint(0, 0, 2)
