@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from src.ai.cat_house.port import PORT, cat_id, covered, heard
+from src.ai.cat_house.port import PORT, cat_id, covered, heard, move_of
 from src.cards.cats.house import CATS, DECKS, HEADS
 from src.engine import cat_house as E
 from src.table.game import Setup
@@ -285,7 +285,7 @@ def test_powers_that_ask_leave_the_choice_to_the_winner():
     t.trick("sneaky:2", "couch", "sneaky:1")  # a cat from their deck fights for the hand that holds it
     assert t.at(1, "couch") == {"sneaky:1", "sneaky:2"}
     fed = Table("earl", "sneaky:9", their_lies="sneaky:1@bowl sneaky:2@bowl sneaky:3@bowl").trick("earl", "couch", "sneaky:9")
-    assert fed.choose("earl", "bowl").scores == (0, -5) and fed.at(0, "couch") == set()
+    assert fed.choose("earl").scores == (0, -5) and fed.at(0, "couch") == set()
 
 
 def test_the_prima_donna_leads_again():
@@ -349,3 +349,16 @@ def test_every_board_and_every_look_ahead_can_be_told_in_words():
         if match.legal():
             match.act(rng.choice(match.legal()).id)
     assert unsure
+
+
+@pytest.mark.parametrize("deck", DECKS)
+def test_every_move_a_player_is_offered_can_be_made(deck):
+    """The Bedraggled Earl offered to send both cats to their bowl, and the move was refused."""
+    for seed, other in enumerate(DECKS):
+        a, b = DECKS[deck], DECKS[other]
+        h, rng = E.deal(((a.head, a.cats), (b.head, b.cats)), seed), random.Random(seed)
+        while (d := PORT.decision(h)) is not None:
+            moves = PORT.legal(h, d)
+            assert len({m.id for m in moves}) == len({m.label for m in moves}) == len(moves)
+            assert [move_of(h, m) for m in moves] == E.legal(h)
+            assert PORT.apply(h, rng.choice(moves)).ok

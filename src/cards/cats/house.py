@@ -199,7 +199,7 @@ class EatsNextDoor(Power):
     offers = ("Send them to their bowl", "Take them home")
 
     def asks(self, h, t):
-        return [PASS, 4 * t.best + BOWL]
+        return [PASS, 4 * t.best]
 
     def chose(self, h, t, move):
         for cat in (t.other, t.best):
