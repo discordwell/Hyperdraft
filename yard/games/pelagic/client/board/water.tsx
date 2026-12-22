@@ -48,7 +48,7 @@ import type { Pin } from "./pins.ts";
 import { plateH, restPins } from "./pins.ts";
 import { small as smaller } from "./saddle.ts";
 import type { Corner } from "./stings.ts";
-import { FIRST_CORNER, markSize, stingCorners } from "./stings.ts";
+import { FIRST_CORNER, markSize, stagesAt, stingCorners } from "./stings.ts";
 import type { LaneWay, Rest } from "./stand.ts";
 import { buttonAt, byHunter, fishSize, ghostsAt, guardSpot, hunterSize, hunterTag, kinSize, lies, restOf, roomy, statusesOn } from "./stand.ts";
 
@@ -937,12 +937,12 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   );
   return (
     <>
-      <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} tip={tip as unknown as Record<string, unknown>}><Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, bottom: "calc(100% - 4px)" }} /></Life>
-      <div style={{ position: "absolute", left: kx, top: u.hunterBar.y * u.k + size * 0.95, transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
+      <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} tip={tip as unknown as Record<string, unknown>}><Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
+      <div style={{ position: "absolute", top: stagesAt(u).t, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
         {v !== null && <Stages v={v} eats={h.eats} size={letter(u, 16, 11.5)} />}
         {!u.phone && intents}
       </div>
-      {v?.second != null && <SecondBody second={v.second} size={letter(u, 14.5, 11)} top={u.hunterBar.y * u.k + size * 0.95 + letter(u, 16, 11.5) * 1.6 + 4} />}
+      {v?.second != null && <SecondBody second={v.second} size={letter(u, 14.5, 11)} top={u.phone ? 4 : u.hunterBar.y * u.k + size * 0.95 + letter(u, 16, 11.5) * 1.6 + 4} />}
       {u.phone && intents !== null && <div style={{ position: "absolute", left: kx - lifeBox(u, { moves: true, doubt: false, marks: 0 }).w / 2 - 6, top: u.hunterBar.y * u.k, transform: "translate(-100%, -50%)", zIndex: 3 }}>{intents}</div>}
     </>
   );
@@ -987,7 +987,7 @@ function Stages(props: { readonly v: HunterView; readonly eats: EatView | null; 
   );
 }
 
-/** That it rises again when it falls, before it does: at what health, and what each kin still standing adds. */
+/** On a phone at the top of the water, off the kin that crowd up to its life. That it rises again when it falls, before it does: at what health, and what each kin still standing adds. */
 const SecondBody = (props: { readonly second: NonNullable<HunterView["second"]>; readonly size: number; readonly top: number }) => (
   <span data-region="second-body" className="display" style={{ ...ROW, position: "absolute", right: 8, top: props.top, zIndex: 3, height: "1.55em", fontSize: props.size, fontWeight: 700, background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)" }}>
     {`Rises again at ${props.second.health}, +${props.second.each} for each kin standing`}

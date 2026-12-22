@@ -28,7 +28,7 @@ import type { Measure, Pt } from "../board/measure.ts";
 import { along, letter, lifeBox, lifeLeft, measureOf } from "../board/measure.ts";
 import { plateH, restPins } from "../board/pins.ts";
 import { Scene } from "../board/scene.ts";
-import { markAt, markSize, platesAt, stingCorners } from "../board/stings.ts";
+import { markAt, markSize, platesAt, stagesAt, stingCorners } from "../board/stings.ts";
 import { attackers, fishScale, fishSize, guardSpot, hunterTag, kinSize, lies, restOf } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
@@ -476,6 +476,7 @@ describe("where everyone stands", () => {
           if (left < 0 || left + box_.w > u.W * u.k) faults.push(`${form} ${w}x${h}: the life of the ${what} stands past the page's edge`);
           add(what, { x: (left + box_.w / 2) / u.k, y: p.y }, box_.w, box_.h);
         }
+        if (b.hunter !== null) rects.push({ what: "the hunter's stages", ...stagesAt(u) });
         // Each of the hunter's strikes: the second's number stood on its life (Pelagic's screen, 2026-12-22). With its marks a
         // strike's number is wider still, for which a small phone has no room beside a sixth kin that waits.
         for (const [ref, l] of rest.ways) if (typeof ref === "string") add(`the hunter's strike ${ref}`, along(l.way, hunterTag(marked, u)), px * (form === "phone" ? 2.4 : 1.16 * (2 + l.lane.flags.length)), px * 1.6);
