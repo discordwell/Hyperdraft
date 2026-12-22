@@ -1,7 +1,7 @@
 /* The court. `--s` is a unit of it in pixels (Board.tsx); a block's box and its faces come from layout.ts. */
 @font-face { font-family: Nib; src: url('./nib.woff2') format('woff2'); font-display: block; }
 
-.yg, .yg-piece {
+.yg, .yg-piece, .yg-story {
   --yg-bone: #f3ecdf; --yg-ink: #1c2140; --yg-red: #b8202f; --yg-blue: #1f3585; --yg-chip: #f6eedd; --yg-gold: #f0bf4c;
 }
 .yg { position: absolute; inset: 0; }
@@ -421,6 +421,7 @@
 .yg[data-phone] .yg-corner .yg-controls { height: 100%; gap: 8px; }
 .yg[data-phone] .yg-danger, .yg[data-phone] .yg-life[data-side=foe] .yg-danger { left: 0; top: auto; bottom: -16px; font-size: 20px; }
 .yg[data-phone] .yg-danger:not(.yg-more) small { display: none; }
+.yg[data-phone] .yg-life[data-side=foe] .yg-danger { bottom: -21px; }
 .yg[data-phone] .yg-life[data-side=you] .yg-more { left: 104px; bottom: -26px; }
 .yg[data-phone] .yg-stance { padding: 9px 12px; transform: translate(-50%, -100%); font-size: 25px; }
 .yg[data-phone] .yg-life:has(.yg-danger) { z-index: 3; }
@@ -447,6 +448,27 @@
 .yg[data-phone] .yg-tray { top: 0; width: calc(100% - 12px); max-height: calc(var(--yg-room) - 16px); padding: 12px; transform: translate(-50%, 6px); }
 .yg[data-phone] .yg-tray-head { flex-wrap: wrap; gap: 4px 12px; }
 .yg[data-phone] .yg-tray-head > span:not(.yg-tray-ways) { order: 1; flex-basis: 100%; }
+
+/* ---- the match in one picture, on its last page. The blue is a lighter one than the board's, to stand as a line. */
+.yg-story { --you: #3a5bc4; --foe: #b8202f; width: 100%; }
+.yg-story-said { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 4px; font-size: 15px; }
+.yg-story-said span { border-bottom: 3px solid var(--foe); }
+.yg-story-said span[data-side=you] { border-color: var(--you); }
+.yg-story-said b { display: inline-block; min-width: 2.1em; font: 400 24px/1 Nib, var(--t-font); text-align: right; }
+.yg-story-said small { font-size: 14px; opacity: .75; }
+.yg-story svg { display: block; width: 100%; overflow: visible; cursor: pointer; touch-action: pan-y; }
+.yg-story-floor { stroke: rgb(28 33 64 / .28); }
+.yg-story-near { stroke: rgb(28 33 64 / .45); }
+.yg-story-life { fill: none; stroke: var(--foe); stroke-width: 2.4; stroke-linejoin: round; }
+.yg-story-dot { fill: var(--foe); stroke: #f7f1e3; stroke-width: 2; }
+.yg-story-life[data-side=you] { stroke: var(--you); }
+.yg-story-dot[data-side=you] { fill: var(--you); }
+.yg-story-blows { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
+.yg-story-blows button { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: start; gap: 0 10px; padding: 6px 10px 7px 6px; border: 0; background: rgb(28 33 64 / .07); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.yg-story-blows button:hover { background: rgb(28 33 64 / .15); }
+.yg-story-face { grid-row: span 2; width: 44px; }
+.yg-story-blows b { align-self: end; font: 400 23px/1 Nib, var(--t-font); }
+.yg-story-blows small { align-self: start; font-size: 12.5px; }
 
 /* ---- pictures outside a match */
 .yg-piece { position: relative; display: block; overflow: hidden; max-width: none; flex: none; }
