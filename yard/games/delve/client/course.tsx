@@ -36,7 +36,7 @@ import { look } from "./art.tsx";
 import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
 import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import { emptyChips, sandWords } from "./left.tsx";
-import { FoeThings, GONE, LEAVES, MOVED_CSS, doneTo, goesBy, headsOver, movedBy, type DoneTo } from "./foe-things.tsx";
+import { CREEPS, FoeThings, GONE, LEAVES, MOVED_CSS, doneTo, goesBy, headsOver, movedBy, type DoneTo } from "./foe-things.tsx";
 import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft } from "./table.tsx";
 import { HAND_WIDEST, PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsLook, stillDone, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
@@ -170,6 +170,8 @@ function Block(props: {
       {/* On a phone the block's tap reaches over its marks' row, which takes no press: one target a finger's size. */}
       {phone && held === null && !props.covered && <span data-block-reach={b.at} aria-hidden="true" style={{ position: "absolute", left: 0, top: -c.marks, width: cell.w, height: c.marks }} />}
       <Drawing drawn={look.block({ index: b.at, place: pl, face: b.face ? tierMaterial(course.seam.metal) : null, frozen: b.rime })} r={face} />
+      {/* The frost is on it from the moment the Thaw blows (2026-12-22): it came off as his turn began, and was back with hers. */}
+      {!b.rime && props.done.frozen.has(b.at) && <span data-creeps={b.at} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", ...CREEPS }}><Drawing drawn={look.block({ index: b.at, place: pl, face: b.face ? tierMaterial(course.seam.metal) : null, frozen: true })} r={face} /></span>}
       {/* The noise heard, a part ring included where a ring makes one and a half (ask T5-ring-half). */}
       {props.noise !== null && <Drawing drawn={look.rings(props.noise.heard, props.noise.of, pl)} r={{ x: -c.gap, y: face.y - c.gap, w: face.w + 2 * c.gap, h: face.h + 2 * c.gap }} />}
       {s !== null && built !== null && (

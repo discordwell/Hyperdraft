@@ -73,6 +73,7 @@ const DOING: Readonly<Record<string, Partial<Blow>>> = {
   // The Den Mother low and ready to snap. The Bear: its head comes up, it shows its teeth, and its front comes off the
   // ground; no higher than its number hangs.
   bristles: { low: 3, tilt: -7, nod: 6, jaw: 4, reach: -2, stride: 12 },
+  cold: { nod: -6, jaw: 1 },
   "hears-1": { nod: 12, reach: -1, low: 1 },
   "hears-2": { tilt: 11, rise: -4, low: 3, jaw: 4, stride: 14 },
   "hears-3": { tilt: 26, nod: -14, rise: -6, reach: -2, low: 4, jaw: 6, stride: 34 },
@@ -380,6 +381,8 @@ function muzzle(m: Model, id: string, p: Creature, s: Stance) {
     b(I.coal, -4,-s.jaw,0, 9,s.jaw+1,5);
     b(p.accent, -4,-s.jaw-2,-1, 9,2,6, grain);
     for (const x of [-4,-1,2]) b(I.rime, x,-s.jaw,-2, 1,2,1);
+    // Its breath, ready to go out over the blocks.
+    if (s.doing === "cold") for (const [x,y,z,w] of [[-9,-4,0,2],[-13,-7,2,3],[-17,-5,-1,2],[-10,-9,-2,2],[-20,-9,1,2],[-15,-11,0,1.5]] as const) b(w === 2 ? I.azure : I.ice, x,y,z, w,w,w, "glass");
   }
 }
 

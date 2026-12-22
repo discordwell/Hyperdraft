@@ -6,7 +6,7 @@
 // tips backward; below 0 they come down at her.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { DIGS_SEAM, ROLLS_INTO, STOPPED, TAKES_TOLL } from "../foe-looks.ts";
+import { DIGS_SEAM, FREEZES, ROLLS_INTO, STOPPED, TAKES_TOLL } from "../foe-looks.ts";
 import { poseAt, type Motion } from "./motions.ts";
 
 export type Blow = {
@@ -66,6 +66,9 @@ const BLOWS = {
   /** Its pick goes over its shoulder, down into the seam at its feet, and is wrenched out. */
   dig: { keys: [[0,STILL],[.3,{arm:150,wrist:-160,tilt:14,low:0},out],[.5,{arm:34,wrist:-140,tilt:-36,low:4,rise:-3,stride:20},fall],[.6,{arm:42,wrist:-120,tilt:-30}],[.76,{arm:96,wrist:-150,tilt:12,low:0,stride:0},out],[1,STILL]] },
 
+  /** Its head goes back as it draws breath, and down and out as it blows, from one side to the other. */
+  breathe: { keys: [[0,STILL],[.34,{tilt:5,nod:13,reach:3,rise:0,jaw:1},out],[.5,{tilt:-9,nod:-16,reach:-5,rise:-1,low:1,jaw:5},fall],[.62,{nod:-24}],[.74,{nod:-10}],[.84,{nod:-20,jaw:5,tilt:-8,reach:-5}],[1,STILL]] },
+
   /** A standing stone goes as one is walked along by hand: up on one corner, round on it, and down on the other. */
   grind: { keys: [[0,STILL],[.1,{tilt:9,low:1}],[.28,{tilt:-8,up:2,low:0,stride:18}],[.46,{tilt:8,up:0,stride:-18}],[.64,{tilt:-8,up:2,stride:18}],[.82,{tilt:6,up:0,stride:-12}],[.92,{tilt:0,low:2,stride:0}],[1,STILL]] },
   shuffle: { keys: [[0,STILL],[.34,{tilt:-8,up:2,stride:18}],[.62,{tilt:6,up:0,stride:-12}],[.86,{tilt:0,low:2,stride:0}],[1,STILL]] },
@@ -98,6 +101,7 @@ export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; reado
   [TAKES_TOLL]: { blow: "pocket", held: 1 },
   [STOPPED]: { blow: "jar", held: 1 },
   [ROLLS_INTO]: { blow: "tumble", held: .5 },
+  [FREEZES]: { blow: "breathe", held: .8 },
   [DIGS_SEAM]: { blow: "dig", held: .66, short: .55 },
 };
 

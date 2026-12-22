@@ -7,7 +7,7 @@ import type { FoeSign } from "../../mechanics/types.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { DIGS_SEAM, ROLLS_INTO, ROUNDS, SPILLS, STOPPED, doingOf } from "../foe-looks.ts";
+import { COLD_TO, DIGS_SEAM, FREEZES, ROLLS_INTO, ROUNDS, SPILLS, STOPPED, doingOf } from "../foe-looks.ts";
 import { coilEnd } from "../coils.tsx";
 import { doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -201,6 +201,20 @@ describe("what a foe holds or does on the stage", () => {
     const { beats } = flights({ inner: f.s, row: f.uids.map((uid, at) => ({ uid: uid as unknown as number, at })) });
     const told = beats.flatMap((b): unknown[] => (b.beat === "own" && b.move === ROUNDS ? [["round", b.who]] : b.beat === "hit" && b.who !== HERO ? [["hit", b.who]] : b.beat === "pose" && b.pose === "delve_pick" ? ["pick"] : []));
     expect(told).toEqual(["pick", ["hit", who[0]], ["round", who[0]], "pick", ["hit", who[1]], ["round", who[1]]]);
+  });
+
+  // Regression (2026-12-22, seen on the page): the frost came off a block as the Thaw's turn began, and was back with her next.
+  it("has the Thaw blow on every block that struck it before it strikes, and keeps the frost there until her turn has it", () => {
+    const f = foeFight([{ key: "thaw" }], ["pick", null, "pick"], { lit: true, len: 4 }), who = foeFigure(f.foes[0]!);
+    const { laid } = flights({ inner: f.s, row: [0, 2].map((at) => ({ uid: f.uids[at]! as unknown as number, at })) });
+    const blows = laid.find((c) => c.beats.some((b) => b.beat === "own" && b.move === FREEZES))!, strikes = laid.find((c) => c.beats.some((b) => b.beat === "attack" && b.who === who))!;
+    const frozen = (c: (typeof laid)[number]) => [...doneTo(foesDid({ obs: null, shown: null, view: c.view } as never)).frozen];
+    expect(blows.beats.flatMap((b) => (b.beat === "own" && b.move === COLD_TO ? [b.n] : []))).toEqual([0, 2]);
+    expect([frozen(blows), frozen(strikes)]).toEqual([[], [0, 2]]);
+    expect(laid.find((c) => frozen(c).length > 0)!.at - blows.at, "none before its breath is out").toBeGreaterThanOrEqual(blows.dur);
+    expect(frozen(laid.findLast((c) => c.beats.some((b) => b.beat === "hit" && b.who === HERO))!)).toEqual([0, 2]);
+    expect(does({ ask: "thaw" }, { will: [sign("frost")] })).toBe("cold");
+    expect(does({ ask: "thaw" }, { will: [sign("frost")], done: [sign("frost")] })).toBeNull();
   });
 
   it("keeps the card that sticks in a stone there, and gives back what it held once her third splits it", () => {

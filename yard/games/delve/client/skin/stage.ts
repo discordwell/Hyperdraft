@@ -6,7 +6,7 @@ import type { Clock, Replayer, StageCue, StageProbe, StageScene, StageTable } fr
 import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
-import { GETS_UP, ROUNDS, SPILLS, STOPPED } from "../foe-looks.ts";
+import { COLD_TO, GETS_UP, ROUNDS, SPILLS, STOPPED } from "../foe-looks.ts";
 import { planOf, rowOf, spotsOf } from "../plan.ts";
 import { HERO } from "../shape.tsx";
 import type { Lighting } from "../skin.tsx";
@@ -15,7 +15,7 @@ import type { Stamp } from "./batch.ts";
 import { blowsOf, figure, figureAspect, modelOf, plain, tallOf } from "./cast.ts";
 import { BEHIND, Foes, NEARER, OWN_MOVES, passes, type Blow } from "./foes.ts";
 import { contact, drawFigure, shadow, surface } from "./paint.ts";
-import { drawPieces, looseOre, type Spilt, type View } from "./pieces.ts";
+import { coldBreath, drawPieces, looseOre, type Cold, type Spilt, type View } from "./pieces.ts";
 import { room, unitOf } from "./rooms.ts";
 import { Model, cached } from "./voxels.ts";
 import { wren } from "./wren.ts";
@@ -50,6 +50,8 @@ export class FightStage {
   private readonly rounds = new Map<string, { readonly from: number; readonly t0: number; readonly t1: number }>();
   /** What felled foes had on their backs, on its way to her. */
   private spilt: Spilt[] = [];
+  /** The Thaw's breath, on its way to each block it freezes. */
+  private cold: Cold[] = [];
   private scene: StageScene;
   private background: HTMLCanvasElement | null = null;
   private behind = "";
@@ -108,6 +110,7 @@ export class FightStage {
     this.rising.clear();
     this.rounds.clear();
     this.spilt = [];
+    this.cold = [];
   }
 
   /** A cue of the replay: the director's figures take its beats, and Wren her acts. */
@@ -124,6 +127,7 @@ export class FightStage {
       const own = b.beat === "own" ? OWN_MOVES[b.move] : undefined;
       if (b.beat === "own" && own !== undefined) this.foes.takes(b.who, own.blow, t, dur/own.held, b.n === undefined ? undefined : this.wayTo(b.who, b.n, own));
       if (b.beat === "own" && b.move === ROUNDS) this.turnRing(b.who, t, dur);
+      if (b.beat === "own" && b.move === COLD_TO && b.n !== undefined) this.breathe(b.who, b.n, t, dur);
       if (b.beat === "own" && b.move === SPILLS) this.spill(b.who, b.n ?? 0, t, dur);
       if ((b.beat !== "attack" && b.beat !== "hit") || b.who === HERO) continue;
       const rig = driver.director.rigs.get(b.who);
@@ -187,6 +191,12 @@ export class FightStage {
     return { x: r.from+(rig.slot.final()-r.from)*on, behind: Math.sin(Math.PI*u) };
   }
 
+  /** Cold from `who`'s mouth to the block `n`: it blows once its breath is drawn. */
+  private breathe(who: string, n: number, t: number, ms: number) {
+    const rig = this.driver.director.rigs.get(who), to = spotsOf(this.scene)[n];
+    if (rig !== undefined && to !== undefined) this.cold.push({ x: rig.slot.final()-rig.height*figureAspect(rig.art)*.5, y: rig.feetY-rig.height*.3, to, t0: t+ms*.5, t1: t+ms*1.15 });
+  }
+
   /** What `who` carried comes out of the creel on its back. */
   private spill(who: string, n: number, t: number, dur: number) {
     const rig = this.driver.director.rigs.get(who);
@@ -196,7 +206,7 @@ export class FightStage {
   /** Whether anything on the stage moves, or may still. */
   moving(): boolean {
     const t = this.driver.time.now();
-    return this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || [...this.rounds.values()].some(r => t < r.t1) || this.spilt.some(o => t < o.t1) || [...this.rising.values()].some(r => t < r.t1);
+    return this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || [...this.rounds.values()].some(r => t < r.t1) || [...this.spilt, ...this.cold].some(o => t < o.t1) || [...this.rising.values()].some(r => t < r.t1);
   }
   /** Whether every figure stands in its own place. */
   placed(): boolean {
@@ -256,6 +266,8 @@ export class FightStage {
       if (lively) drawPieces(view, actor, "front");
       contact(stamp, figures, acting ? director.fx.filter(f => f.kind !== "throw") : director.fx, now);
       if (lively) drawPieces(view, actor, "over");
+      this.cold = this.cold.filter(o => now < o.t1);
+      for (const o of this.cold) coldBreath(view, o);
       this.spilt = this.spilt.filter(o => now < o.t1);
       for (const o of this.spilt) looseOre(view, o, acting ? actor.x(now) : hero?.slot.final() ?? 0, view.floor-(hero?.height ?? 300)*.42);
     }

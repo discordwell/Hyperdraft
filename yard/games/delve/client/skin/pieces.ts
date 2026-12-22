@@ -338,6 +338,19 @@ export function looseOre(v: View, o: Spilt, to: number, bag: number) {
   }
 }
 
+/** Cold on its way from a mouth at (`x`, `y`) to the block at `to`, from `t0` to `t1`. */
+export type Cold = { readonly x: number; readonly y: number; readonly to: number; readonly t0: number; readonly t1: number };
+/** It rolls down and spreads as it goes, and is off the stage's foot over the block. */
+export function coldBreath(v: View, o: Cold) {
+  const n = 22, cell = v.k*v.unit;
+  for (let i = 0; i < n; i++) {
+    const late = .5*i/n, u = ((v.t-o.t0)/(o.t1-o.t0)-late)/(1-late);
+    if (u <= 0 || u >= 1) continue;
+    const a = chance(i, 5)-.5, b = chance(i, 9), on = 1-(1-u)**1.7, wide = (4+14*on)*cell;
+    chip(v, i%3 === 0 ? I.rime : i%3 === 1 ? I.ice : I.azure, [o.x+(o.to-o.x)*on+a*wide, o.y+(v.h+3*cell-o.y)*u**1.5+(b-.5)*wide*.5], 2+Math.round(b*2+on*2), .9-.4*u);
+  }
+}
+
 function crack(v: View, r: Running, actor: Actor, p: Of<"crack">, since: number) {
   if (since < 0) return;
   const foes = targets(r, actor), from = r.move.stand === "foe" ? r.mark-6*actor.ground.cell : r.mark;

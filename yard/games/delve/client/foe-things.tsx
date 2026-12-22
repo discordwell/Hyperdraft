@@ -77,28 +77,31 @@ function stonesNow(course: Pick<CourseView, "blocks">, signs: readonly FoeSign[]
 }
 
 /** What the foes have done so far to her things and her blocks: how far the Mason has pushed each thing, what is taken or eaten or stuck in one of them, what is thrown down, and the blocks carried off. */
-export type DoneTo = { readonly pushed: ReadonlyMap<number, number>; readonly gone: ReadonlySet<number>; readonly thrown: ReadonlySet<number>; readonly blocks: ReadonlySet<number>; /** What a rock rolls into: it jolts as the rock gets there. */ readonly rolledAt: ReadonlySet<number> };
+export type DoneTo = { readonly pushed: ReadonlyMap<number, number>; readonly gone: ReadonlySet<number>; readonly thrown: ReadonlySet<number>; readonly blocks: ReadonlySet<number>; /** What a rock rolls into: it jolts as the rock gets there. */ readonly rolledAt: ReadonlySet<number>; /** The blocks frozen for her next turn. */ readonly frozen: ReadonlySet<number> };
 
 export function doneTo(signs: readonly FoeSign[]): DoneTo {
-  const pushed = new Map<number, number>(), gone = new Set<number>(), thrown = new Set<number>(), blocks = new Set<number>(), rolledAt = new Set<number>();
+  const pushed = new Map<number, number>(), gone = new Set<number>(), thrown = new Set<number>(), blocks = new Set<number>(), rolledAt = new Set<number>(), frozen = new Set<number>();
   for (const { kind, on } of signs) {
     if (kind === "pushes" && "card" in on) pushed.set(on.card, (pushed.get(on.card) ?? 0) + 1);
     if ((kind === "throws" || kind === "gnaws") && "card" in on) thrown.add(on.card);
+    if (kind === "frost" && "block" in on) frozen.add(on.block);
     if (kind === "rolls" && "card" in on) rolledAt.add(on.card);
     if (kind !== "takes" && kind !== "eats" && kind !== "sticks") continue;
     if ("card" in on) gone.add(on.card);
     if ("light" in on) gone.add(on.light);
     if ("block" in on) blocks.add(on.block);
   }
-  return { pushed, gone, thrown, blocks, rolledAt };
+  return { pushed, gone, thrown, blocks, rolledAt, frozen };
 }
 
 /** How a thing or a block goes as it is pushed along, thrown down or carried off, over the shell's own time for a small move; at once with motion off. */
-export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}@keyframes delve-ore{from{transform:none;opacity:1}70%{opacity:1}}@keyframes delve-jolts{0%{transform:translate(10px,-6px);filter:brightness(2.2)}45%{transform:translate(-5px,2px)}}@keyframes delve-loose{from{transform:translate(0,-90%) scale(.6)}}`;
+export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}@keyframes delve-ore{from{transform:none;opacity:1}70%{opacity:1}}@keyframes delve-jolts{0%{transform:translate(10px,-6px);filter:brightness(2.2)}45%{transform:translate(-5px,2px)}}@keyframes delve-creeps{from{clip-path:inset(-20% -20% -20% 100%)}}@keyframes delve-loose{from{transform:translate(0,-90%) scale(.6)}}`;
 export const movedBy = (px: number): CSSProperties => (px === 0 ? {} : { transform: `translateX(${px}px)`, animation: "delve-moved var(--t-slow) ease-in-out" });
 export const GONE: CSSProperties = { opacity: 0, animation: "delve-gone var(--t-slow) ease-in" };
 /** Off its block to the right and down, the way the Mason's push and a thrown thing both go. */
 const THROWN: CSSProperties = { opacity: 0, transform: "translate(72%, 120%) rotate(24deg)", animation: "delve-thrown var(--t-slow) ease-in" };
+/** Frost as it creeps over a block from the foes' side, where the Thaw's breath comes from. It stays until her next turn has it for its own. */
+export const CREEPS: CSSProperties = { clipPath: "inset(-20%)", animation: "delve-creeps var(--t-slow) ease-out" };
 /** A wall as a rock rolls into it. */
 const JOLTED: CSSProperties = { animation: "delve-jolts var(--t-slow) ease-out" };
 /** Ore a Digger has dug, on its way out of the seam to the foes' side (2026-12-22, the coordinator: "a thing the player sees leave"). */

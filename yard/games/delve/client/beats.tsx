@@ -29,7 +29,7 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { DIGS_SEAM, GETS_UP, ROLLS_INTO, ROUNDS, SPILLS, STOPPED, TAKES_TOLL } from "./foe-looks.ts";
+import { COLD_TO, DIGS_SEAM, FREEZES, GETS_UP, ROLLS_INTO, ROUNDS, SPILLS, STOPPED, TAKES_TOLL } from "./foe-looks.ts";
 import { playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, ZONE, foeFigure, turnIn } from "./shape.tsx";
@@ -76,6 +76,10 @@ const HOLD = {
   rolls: 420,
   /** A Digger is at the seam, and its pick is in it; a felled one's ore goes to her (2026-12-22). */
   digs: 560,
+  /** From one of the things a foe's act opens with to the next (2026-12-22). */
+  next: 70,
+  /** The Thaw has drawn breath and blown, and its cold is on the blocks (2026-12-22). */
+  freezes: 640,
   /** A Standing Stone is at the back of the ring, and the next one faces her (2026-12-22). */
   rounds: 460,
   spills: 480,
@@ -220,18 +224,32 @@ function actDef(uid: number, act: Block<DelveEvent>, at: At): EnemyDef | undefin
 /** The block a rock faced as the Work began. */
 const facedBy = (foe: number, at: At): number => courseOf(at.before ?? at.obs)?.foes.find((f) => f.uid === foe)?.at ?? 0;
 
+/** Every sign a foe's act tells, in order. */
+const signsOf = (act: Block<DelveEvent>): readonly FoeSign[] => flat(act).flatMap((e) => (e.e === "mech" ? signIn(e) ?? [] : []));
+
 /**
  * What a foe's own rule has it do in its act before any blow (2026-12-22): a rock rolls to the block it faces, into what
- * stands there, and a Digger digs the seam. The sign itself comes as it is done, so what the page shows of it does too.
+ * stands there, a Digger digs the seam, and the Thaw blows cold on the blocks that struck it. The sign itself comes as it
+ * is done, so what the page shows of it does too. Null for a foe whose act starts with its blow.
  */
-function goesFirst(act: Block<DelveEvent>, at: At): Beat | null {
+function goesFirst(act: Block<DelveEvent>, at: At): readonly Beat[] | null {
   if ("level" in at && at.level === "off") return null;
-  for (const e of flat(act)) {
-    const sign = e.e === "mech" ? signIn(e) : null;
-    if (sign?.kind === "digs" && "block" in sign.on) return { beat: "own", move: DIGS_SEAM, who: foeFigure(sign.foe), n: sign.on.block, ms: HOLD.digs };
-    if (sign?.kind === "rolls" && "card" in sign.on) return { beat: "own", move: ROLLS_INTO, who: foeFigure(sign.foe), n: facedBy(sign.foe, at), ms: HOLD.rolls };
+  const signs = signsOf(act);
+  for (const { kind, foe, on } of signs) {
+    const who = foeFigure(foe);
+    if (kind === "digs" && "block" in on) return [{ beat: "own", move: DIGS_SEAM, who, n: on.block, ms: HOLD.digs }];
+    if (kind === "rolls" && "card" in on) return [{ beat: "own", move: ROLLS_INTO, who, n: facedBy(foe, at), ms: HOLD.rolls }];
+    if (kind === "frost") return [{ beat: "own", move: FREEZES, who, ms: HOLD.freezes }, ...signs.flatMap((s): Beat[] => (s.kind === "frost" && "block" in s.on ? [{ beat: "own", move: COLD_TO, who, n: s.on.block, ms: HOLD.freezes }] : []))];
   }
   return null;
+}
+/** The signs a foe's act opens with, after which it strikes. */
+const OPENS: ReadonlySet<string> = new Set(["digs", "frost"]);
+/** Each comes a moment after the one before it, once what goes first is done; the last starts its blow, from where it is by then. */
+function opened(act: Block<DelveEvent>, sign: FoeSign, at: At): readonly Beat[] {
+  if (signsOf(act).findLast((s) => OPENS.has(s.kind)) !== sign) return [{ beat: "hold", ms: HOLD.next }];
+  const blow = strikesIn(act, sign.foe, at);
+  return blow.length === 0 ? [{ beat: "hold", ms: HOLD.moves }] : blow;
 }
 
 /**
@@ -242,7 +260,7 @@ function actBeats(act: Block<DelveEvent>, within: readonly Block<DelveEvent>[], 
   const uid = actorOf(act, within, at);
   if (uid === null) return [];
   const first = goesFirst(act, at);
-  return [{ beat: "turn", who: foeFigure(uid) }, ...(first === null ? strikesIn(act, uid, at) : [first])];
+  return [{ beat: "turn", who: foeFigure(uid) }, ...(first ?? strikesIn(act, uid, at))];
 }
 function strikesIn(act: Block<DelveEvent>, uid: number, at: At): readonly Beat[] {
   const who = foeFigure(uid);
@@ -363,9 +381,8 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
     const after = list[i + 1], then = after === undefined || isBlock(after) || after.e !== "mech" ? null : signIn(after);
     return then !== null && then.foe === sign.foe && MOVES.has(then.kind) ? [] : [{ beat: "hold", ms: HOLD.moves }];
   }
-  // It is at the seam by now, and its blow comes from there.
   const act = cue.within.at(-1);
-  if (sign.kind === "digs") return act === undefined || goesFirst(act, at) === null ? [{ beat: "hold", ms: HOLD.moves }] : strikesIn(act, sign.foe, at);
+  if (OPENS.has(sign.kind)) return act === undefined || goesFirst(act, at) === null ? [{ beat: "hold", ms: HOLD.moves }] : opened(act, sign, at);
   if (stoppedBy(e) !== null) return takesNothing(sign.foe, at);
   if (sign.kind === "rounds") return [{ beat: "own", move: ROUNDS, who: foeFigure(sign.foe), ms: "level" in at && at.level === "off" ? 0 : HOLD.rounds }];
   if (!strikes(sign)) return [];
