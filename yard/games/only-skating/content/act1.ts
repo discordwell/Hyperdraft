@@ -225,14 +225,14 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
 /**
  * The kinds each fight's spot wears, by its page key: its shape's first (types.ts `SHAPE_KIND`, story 6.9: rail and
  * ledges grind, ramp flip, bowl and floor spin, stairs and gap Hands), and a second on most of them (LN616, the owner,
- * 2026-12-19: "more skate parks should be double"; 33 of the page's 44 fights and bosses wear two). The second is
+ * 2026-12-19: "more skate parks should be double"; 45 of the page's 57 fights and bosses wear two). The second is
  * chosen so each act's spots wear every kind several times over, since an act's own shapes lean one way (Act 1's are
  * stairs and rails, Hands and grind, so its seconds are mostly spin and flip). Where the T3 session attempt's
  * simulation gave the same fight a kind (attempts/session/rules.json `spots_by_fight`), the second is that kind. The
  * Last Park wears all four, its shape's first (LN616: "the final skate park has bonuses for every type").
  */
 export const SPOT_KINDS: Readonly<Record<string, readonly Kind[]>> = {
-  // Act 1: firsts Hands 8, grind 7, flip 2, spin 1; worn in all, Hands 9, grind 7, spin 7, flip 7.
+  // Act 1: firsts Hands 8, grind 8, flip 3, spin 2; worn in all, Hands 10, grind 10, spin 8, flip 8.
   "a1-first-boots": ["hands", "spin"],
   "a1-new-boots": ["hands", "spin"],
   "a1-first-shrine": ["hands", "flip"],
@@ -245,16 +245,19 @@ export const SPOT_KINDS: Readonly<Record<string, readonly Kind[]>> = {
   "a1-rite": ["grind"],
   "a1-poster": ["flip", "spin"],
   "a1-bells": ["flip"],
+  "a1-curfew": ["grind", "hands"],
+  "a1-shares": ["flip", "grind"],
   "a1-example": ["grind", "spin"],
   "a1-walker": ["grind"],
   "a1-orders": ["hands", "flip"],
   "a1-again": ["grind"],
   "a1-marble": ["spin", "flip"],
   "a1-label": ["grind"],
+  "a1-statue": ["spin", "grind"],
   "a1-bridge": ["hands", "flip"],
   // The Pay Wagon runs on the Carver's power (story `gods.spin.bought`).
   "a1-boss": ["hands", "spin"],
-  // Act 2: firsts spin 6, flip 4, grind 3, Hands 1; worn in all, flip 8, spin 6, grind 6, Hands 5.
+  // Act 2: firsts spin 6, flip 4, grind 4, Hands 3; worn in all, flip 8, grind 8, Hands 8, spin 7.
   "a2-first-scouts": ["flip", "hands"],
   "a2-first-swarm": ["flip", "grind"],
   "a2-trench": ["flip"],
@@ -263,20 +266,29 @@ export const SPOT_KINDS: Readonly<Record<string, readonly Kind[]>> = {
   "a2-bowl": ["spin", "grind"],
   "a2-air": ["spin", "hands"],
   "a2-debt": ["flip", "hands"],
+  "a2-gravy": ["grind", "hands"],
+  "a2-fees": ["hands", "spin"],
   "a2-larder": ["grind"],
   "a2-hunt": ["spin", "hands"],
   "a2-pots": ["spin", "flip"],
+  "a2-rubble": ["hands", "grind"],
   "a2-gap": ["hands", "flip"],
   "a2-road": ["spin", "grind"],
   // The Cook's cleaver is the Kick's (story `gods.flip.bought`).
   "a2-boss": ["spin", "flip"],
-  // Act 3: firsts spin 4, grind 3, flip 3, Hands 2; worn in all, flip 7, spin 6, grind 5, Hands 4.
+  // Act 3: firsts spin 6, grind 5, flip 4, Hands 3; worn in all, grind 9, flip 9, spin 9, Hands 7.
   "a3-first-brooms": ["grind", "flip"],
   "a3-first-play": ["flip", "hands"],
   "a3-ledges": ["grind", "flip"],
   "a3-seen": ["grind"],
   "a3-masks": ["spin", "hands"],
   "a3-ditch": ["flip", "spin"],
+  "a3-review": ["spin", "flip"],
+  "a3-hook": ["grind", "hands"],
+  "a3-blind": ["grind", "spin"],
+  "a3-next": ["spin", "hands"],
+  "a3-bids": ["hands", "grind"],
+  "a3-private": ["flip", "grind"],
   "a3-oath": ["spin", "grind"],
   "a3-early": ["spin", "flip"],
   "a3-rewrite": ["flip"],
@@ -328,6 +340,8 @@ const VOICES: Readonly<Record<string, readonly FoeKey[]>> = {
   restless: ["bought"],
   hunter: ["huntsman"],
   clown: ["mummer"],
+  reviewer: ["critic"],
+  hanger: ["framer"],
   turncoat: ["oathless"],
   seer: ["seer"],
   taker: ["bailiff_spin", "bailiff_grind", "bailiff_hands", "bailiff_flip"],
@@ -478,12 +492,15 @@ export const ACT1_ROOMS: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a1-rite": ["wright", "wright"], // shrine's party
   "a1-poster": ["provost", "trooper"], // wanted
   "a1-bells": ["trooper", "trooper", "sergeant"], // bell_tower
+  "a1-curfew": ["provost", "sister"], // his whistle ends her ride, and each trick she plays to land is a blow of hers
+  "a1-shares": ["wright", "trooper", "trooper"], // he holds a trick of hers behind two who hit harder together
   "a1-example": ["marshal"], // the_provost
   "a1-walker": ["shrine_walker"], // walking_cathedral
   "a1-orders": ["knight_captain"], // the_unbending
   "a1-again": ["trooper", "trooper", "sergeant"], // pressed_men's party
   "a1-marble": ["attendant", "attendant"], // nave
   "a1-label": ["attendant", "attendant"], // spoken_for
+  "a1-statue": ["knight", "attendant"], // a wall that asks for one big line, and polish that shortens a long one
   "a1-bridge": ["knight"], // closed_bridge
   "a1-boss": ["pay_wagon"], // pay_wagon
 };

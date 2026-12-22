@@ -156,6 +156,24 @@ describe("the probe pack", () => {
     expect([...gods].sort()).toEqual([...KINDS].sort());
   });
 
+  // A reviewer of the played game saw the same fight on two stops of one row, and met the same room twice running.
+  it("shows no two fights with the same foes on a row of 200 maps an act, nor one after the other on any road", () => {
+    const foes = (k: string): string => c.cases[k as keyof typeof c.cases]!.enemies.map((e) => e.enemy as string).sort().join(" ");
+    const repeats: string[] = [];
+    for (let n = 1; n <= 200; n++)
+      for (const act of [1, 2, 3] as const) {
+        const map = makeMap(game, { ...initialRun(game, { seed: seed(n * 7919), difficulty: n % 2 === 0 ? "regular" : "hard" }), act }, act);
+        const at = new Map(map.stops.map((s) => [s.id as string, s]));
+        const next = (id: string): (typeof map.stops)[number][] => at.get(id)!.to.flatMap((t) => (at.get(t)!.case === null ? next(t) : [at.get(t)!]));
+        for (const s of map.stops) {
+          if (s.case === null) continue;
+          const near = [...map.stops.filter((x) => x.row === s.row && x.col > s.col && x.case !== null), ...next(s.id)];
+          for (const x of near) if (foes(x.case!) === foes(s.case)) repeats.push(`seed ${n} act ${act}: ${s.id} ${s.case} and ${x.id} ${x.case}`);
+        }
+      }
+    expect(repeats).toEqual([]);
+  });
+
   it("deals the Last Park as Act 4's boss alone, and from no other act (LN613)", () => {
     const park = fight("a4-park");
     expect(c.cases[park]?.tier).toBe("boss");

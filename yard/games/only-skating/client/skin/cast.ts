@@ -14,7 +14,7 @@ import { buildAt, weather, finish, crack, group, box, egg, loft, rod, ring, both
 import { payWagon } from './world.ts';
 import { P, random, step as defaultStep, type Step } from './palette.ts';
 import { beast, human, bell, skull } from './heads.ts';
-import { board, cart, wheel, glaive, hammer, rifle, cleaver, hook, blackSword, pistolAndWhistle } from './props.ts';
+import { board, cart, wheel, glaive, pictureFrame, hammer, rifle, cleaver, hook, blackSword, pistolAndWhistle } from './props.ts';
 import { dress } from './costume.ts';
 import { ride, swing, blend, type Move } from './poses.ts';
 import { TALL, type Stance } from './tricks.ts';
@@ -34,7 +34,7 @@ import { TALL, type Stance } from './tricks.ts';
 export const aliases: Record<string, string> = {
   holder: 'receiver', villain: 'velvet', mentor: 'wheels', hero: 'scuff', player: 'scuff', trooper: 'levy', sergeant: 'levy', grimshaw: 'levy', front_trooper: 'levy', deep_trooper: 'levy',
   knight: 'unbending', knight_captain: 'unbending', oathless: 'unbending', crater_attendant: 'attendant',
-  deep_attendant: 'attendant', lord: 'alabaster', brute: 'greedygut', cook: 'greedygut',
+  deep_attendant: 'attendant', framer: 'attendant', lord: 'alabaster', brute: 'greedygut', cook: 'greedygut',
   // T4 r4 (2026-12-20): the pack's foe ids since its Bailiff became one a god (LN617) and the Last Park's rails' Bailiffs
   // (LN633) stand as the built Bailiff; his god's sign on him is the look's to draw.
   bailiff_spin: 'bailiff', bailiff_grind: 'bailiff', bailiff_hands: 'bailiff', bailiff_flip: 'bailiff', rails_bailiff: 'bailiff',
@@ -81,7 +81,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
     knight = id === 'unbending', brute = id === 'greedygut', devil = id === 'bailiff', levy = id === 'levy', heavy = knight || brute;
   const sergeant = raw === 'sergeant';
   const dye = dyes[id] ?? P.slate, variant = raw === 'grimshaw' || raw === 'front_trooper';
-  const cap = raw === 'deep_attendant', sore = raw === 'deep_trooper';
+  const cap = raw === 'deep_attendant' || raw === 'framer', sore = raw === 'deep_trooper';
   const root = new T.Group(), base = group(root, 0, -.5, 0), body = group(base), head = group(body);
   root.name = key; head.name='crown';
   base.scale.setScalar(1/(knight ? 101 : brute ? 100 : devil ? 110 : dealer ? 100 : scuff ? 94 : old ? 98 : 97));
@@ -126,7 +126,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
   if (dealer) deck!.scale.setScalar(.98);
   if (old) cart(base).position.set(-64, 0, 0);
   const weapon = group(base), second = group(base);
-  if (guard) glaive(weapon);
+  if (guard) (raw==='framer' ? pictureFrame : glaive)(weapon);
   if (knight) (raw==='oathless' ? blackSword : hammer)(weapon);
   if(raw==='cook') crack(weapon,[[-22,32,3],[-15,36,3],[-14,32,3],[-7,28,3],[-9,23,3],[2,18,3]],1.19);
   if (sergeant) tolley(coat,head,weapon,second);

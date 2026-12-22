@@ -132,7 +132,7 @@ describe("what a player sees of the gods", () => {
     expect(ids(codex)).toEqual(expect.arrayContaining(["debt.offer", "debt.price", "debt.line", "debt.toll"]));
     expect(ids(codex)).not.toContain("debt.back");
     const bailiff = (t: DebtTuning) => debtRules(t).find((r) => r.id === "debt.bailiff")!.text;
-    expect(bailiff(DEBT_TUNING)).toContain("30, 60, 120 or 180 health");
+    expect(bailiff({ ...DEBT_TUNING, bailiff: { ...DEBT_TUNING.bailiff, hp: [30, 60, 120, 180] } })).toContain("30, 60, 120 or 180 health");
     expect(bailiff({ ...DEBT_TUNING, bailiff: { ...DEBT_TUNING.bailiff, hp: [20, 60, 120, 180] } })).toContain("20, 60, 120 or 180 health");
     // LN637: Hold is no rule word any more, and nothing is Speed.
     for (const r of [...debtRules(DEBT_TUNING), ...debtRules(codex)]) {

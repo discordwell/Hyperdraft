@@ -192,12 +192,12 @@ describe("the fights each kind deals (story 7)", () => {
     expect([...FIRSTS].sort()).toEqual(pageKeys((k) => FIGHTS[k]!.first));
     expect([...HARD].sort()).toEqual(pageKeys((k) => page[k]!.stop === "hard-fight"));
     const follows = story.scenes.filter((s) => s.follows !== undefined).map((s) => s.key);
-    expect(follows).toHaveLength(6);
+    expect(follows).toHaveLength(7);
     expect([...AGAIN].sort()).toEqual(byKey(follows));
     expect([...PLAIN].sort()).toEqual(pageKeys((k) => page[k]!.stop === "fight" && !FIGHTS[k]!.first && k !== NEWCOMER && !follows.includes(k)));
   });
 
-  it("deals a follow-up only after its first piece, the story's six pairs, on a stop dealt as it is entered", () => {
+  it("deals a follow-up only after its first piece, the story's seven pairs, on a stop dealt as it is entered", () => {
     expect(FOLLOWS).toEqual(Object.fromEntries(story.scenes.filter((s) => s.follows !== undefined).map((s) => [fight(s.key), fight(s.follows!)])));
     expect(MAP.follows).toBe(FOLLOWS);
     expect(MAP.kinds["again"]!.dealt).toBe("entered");
@@ -226,6 +226,8 @@ describe("the fights each kind deals (story 7)", () => {
   it("meets each fight once on a road: no stop holds a case its road met, and a follow-up's stop deals a fresh piece while one may stand there", () => {
     expect(MAP.once).toBe(true);
     const twice: string[] = [];
+    // This game's fights open on nobody (the pack fills them), so each is its own foes, as core reads it.
+    const foesIn = (c: string): string => game.content.cases[c as keyof typeof game.content.cases]!.enemies.map((e) => e.enemy as string).sort().join(" ") || c;
     for (const [n, a, map] of MAPS) {
       const byId = new Map(map.stops.map((s) => [s.id, s]));
       const pool = kindPools(game, a, MAP).get("again")!;
@@ -248,6 +250,7 @@ describe("the fights each kind deals (story 7)", () => {
         let run = initialRun(game, { seed: seed(n), difficulty: "regular" });
         let m: MapState = { ...map, taken: [], dealt: {} };
         const met = new Set<string>();
+        let last: string | null = null;
         // Pieces a follow-up's stop dealt with none fresh that may stand there: the act's pieces at its row are all met or
         // ahead, so the road meets one again where the pool runs out, and nowhere else.
         const forced = new Set<string>();
@@ -259,11 +262,16 @@ describe("the fights each kind deals (story 7)", () => {
             c = dealOnEntry(game, run, m, s)!;
             m = { ...m, dealt: { ...m.dealt, [id]: c } };
             const later = ahead(id);
-            const fresh = pool.filter((x) => (OWN_ROWS[x] ?? 0) <= s.row && (FOLLOWS[x] === undefined || run.closed.includes(FOLLOWS[x]!)) && !met.has(x) && !later.has(x));
+            // A piece with the foes she has just fought, or meets next, is no fresh one (`MapRules.apart`).
+            const next = (t: string): string[] => (byId.get(t)!.case === null ? byId.get(t)!.to.flatMap(next) : [byId.get(t)!.case!]);
+            const near = new Set([...(last === null ? [] : [last]), ...s.to.flatMap(next)].map(foesIn));
+            const fresh = pool.filter((x) => !near.has(foesIn(x)) && (OWN_ROWS[x] ?? 0) <= s.row && (FOLLOWS[x] === undefined || run.closed.includes(FOLLOWS[x]!)) && !met.has(x) && !later.has(x));
             if ((met.has(c) || later.has(c)) && fresh.length > 0) twice.push(`seed ${n} act ${a} ${road.join(">")}: ${id} deals ${c}, and ${fresh[0]} was fresh`);
             if (fresh.length === 0) forced.add(c);
           } else if (c !== null && met.has(c) && !forced.has(c)) twice.push(`seed ${n} act ${a} ${road.join(">")}: ${id} holds ${c} again`);
           if (c === null) continue;
+          if (last !== null && foesIn(last) === foesIn(c)) twice.push(`seed ${n} act ${a} ${road.join(">")}: ${id} holds ${c}, the foes of ${last} just fought`);
+          last = c;
           met.add(c);
           run = { ...run, closed: [...run.closed, c] };
         }

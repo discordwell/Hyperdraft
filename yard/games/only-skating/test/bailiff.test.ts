@@ -9,7 +9,7 @@ import { caseId, defeatEnemies, endTurnThroughEnemyTurn, finishEncounter } from 
 import { DUES, bailiffSize, faceHit } from "../mechanics/debt/bailiff.ts";
 import { debt } from "../mechanics/debt/index.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
-import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
+import { DEBT_TUNING, debtTuning } from "../mechanics/debt/tuning.ts";
 import type { BlessingId, DebtRun, DebtState, Kind } from "../mechanics/types.ts";
 import { DEBT, KINDS } from "../mechanics/types.ts";
 import { debtIn, endTurn, fightOf, flat, lineIn, nextFight, play, read } from "./helpers/fight.ts";
@@ -149,10 +149,10 @@ describe("a Bailiff's size (promise 45)", () => {
 
   it("promise 45: he is sized by the act of the fight, and the Last Park is Act 4", () => {
     const at = (act: 1 | 2 | 3) => bailiffsOn(fixture, fightOf(fixture, FX.rail, ["ollie", "ollie", "ollie", "ollie", "ollie"], { act, debt: owing("grind") }))[0]!;
-    expect([1, 2, 3].map((a) => at(a as 1 | 2 | 3).hp)).toEqual(DEBT_TUNING.bailiff.hp.slice(0, 3));
-    expect([1, 2, 3].map((a) => hitOf(fixture, at(a as 1 | 2 | 3)))).toEqual(DEBT_TUNING.bailiff.hit.slice(0, 3));
+    expect([1, 2, 3].map((a) => at(a as 1 | 2 | 3).hp)).toEqual(debtTuning(fixture).bailiff.hp.slice(0, 3));
+    expect([1, 2, 3].map((a) => hitOf(fixture, at(a as 1 | 2 | 3)))).toEqual(debtTuning(fixture).bailiff.hit.slice(0, 3));
     const park = fightOf(fixture, FX.park, ["ollie", "ollie", "ollie", "ollie", "ollie"], { act: 4, debt: owing("grind") });
-    expect(bailiffOf(fixture, park, "grind")!.hp).toBe(DEBT_TUNING.bailiff.hp[3]);
+    expect(bailiffOf(fixture, park, "grind")!.hp).toBe(debtTuning(fixture).bailiff.hp[3]);
   });
 
   it("promise 45: his hit doubles each turn he stands", () => {
