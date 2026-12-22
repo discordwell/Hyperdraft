@@ -63,6 +63,7 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a2-first-lamp": { name: "A Little Lamp", kin: { 1: "kin-light", 3: "kin-light" } },
   "a2-first-teeth": { name: "Teeth That Don't Fit", kin: {} },
   "a2-first-cold": { name: "Cold Squid", kin: { 1: "kin-squid", 2: "kin-squid", 4: "kin-squid" } },
+  "a2-seal": { name: "Don't Wake It", kin: { 1: "kin-light", 2: "kin-light", 3: "kin-light" } },
   "a2-fangtooth": { name: "Fangtooth", kin: {} },
   "a2-red": { name: "A Red Light", kin: { 1: "kin-light", 3: "kin-light", 5: "kin-light" } },
   "a2-giant": { name: "The Long Arms", kin: {} },

@@ -57,6 +57,7 @@ const rake = (n: number): Move => ({ does: "rake", n });
 /** It hits each follower that struck this turn. */
 const tail = (n: number): Move => ({ does: "tail", n });
 const rest = (called: string): Move => ({ does: "rest", n: 0, called });
+const rested = (called: string): Turn => [rest(called)];
 
 // ---- the kin ------------------------------------------------------------------------------------------------------------
 
@@ -98,6 +99,8 @@ type HunterSpec = {
   /** Its own rule. One that is `fewer` writes each strike of a turn once here: how often it is made is the rule's. */
   readonly own?: OwnRule;
   readonly turns: readonly [Turn, ...Turn[]];
+  /** Of one that `sleeps`: what it does from the turn it wakes, round and round until its frenzy. Its `turns` are its sleep. */
+  readonly awake?: readonly [Turn, ...Turn[]];
   /** What it does round and round once it frenzies; every strike of it goes Through, said or not. */
   readonly frenzy: readonly [Turn, ...Turn[]];
   /** How much stronger each strike is with each frenzied turn: 1 where nothing is said. */
@@ -183,6 +186,12 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   "a2-first-cold": { name: "Cold Squid", health: 51, how: "reach",
     turns: [[grow(1)], [light(4), light(3)], [heavy(9), light(2)], [light(5), light(3)], [heavy(10), light(2)]],
     frenzy: [[light(4), light(2), heavy(8)]] },
+  // When to wake it: her floor grows while it sleeps, and so does the light round it. (Nothing grows on turn 1.)
+  "a2-seal": { name: "Hooded Seal", health: 68,
+    own: { word: "sleeps", until: 5, turns: 4, says: "It sleeps until something hurts it, or until turn 5." },
+    turns: [rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep")],
+    awake: [[heavy(12), light(4)], [light(7), light(4)], [heavy(12), light(4)], [light(8), light(5)]],
+    frenzy: [[light(7), heavy(11)]] },
   // Bodies with more than 2 toughness, and speed: it frenzies on turn 5.
   "a2-fangtooth": { name: "Fangtooth", health: 75,
     turns: [[grow(1)], [light(5), light(3)], [heavy(11)], [rake(2), light(5), light(2)]],
@@ -277,7 +286,9 @@ function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
   const opener = h.turns.map((t, i) => actionOf(`turn_${i + 1}`, made(t, most), h.how));
   const frenzy = raging.map((t, i) => actionOf(`frenzy_${i + 1}`, made(t, most), h.how));
   const written = [...h.turns.map((t, i) => [`turn_${i + 1}`, t] as const), ...raging.map((t, i) => [`frenzy_${i + 1}`, t] as const)];
-  const forms = most === 1 ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
+  // One that sleeps: whichever turn it wakes on, the turns it has awake.
+  const woken = h.turns.flatMap((_, i) => (i === 0 ? [] : (h.awake ?? []).map((t, k) => actionOf(`turn_${i + 1}_w${k + 1}`, t, h.how))));
+  const forms = most === 1 ? woken : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
   // A turn that eats and strikes, over an empty fall: the strike alone.
   const dry = written.flatMap(([id, t]) => {
     const left = t.filter((m) => m.does !== "eat");
@@ -288,11 +299,11 @@ function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
   const data: FallFoe = {
     role: "hunter",
     family: fight.family,
-    power: strikePowerOf(h.turns.map((t) => made(t, most))),
+    power: strikePowerOf((h.awake ?? h.turns).map((t) => made(t, most))),
     ...(h.dark === true ? { dark: true } : {}),
     ...(h.second === undefined ? {} : { second: h.second }),
     ...(own === undefined ? {} : { own }),
-    stages: { hunts: 2, frenzies: h.turns.length + 1, grow: h.grows ?? 1 },
+    stages: { hunts: own?.word === "sleeps" ? own.until : 2, frenzies: h.turns.length + 1, grow: h.grows ?? 1 },
   };
   return {
     id: foeId(hunterOf(fight.key)),

@@ -313,15 +313,17 @@ export type FallFoe = {
  * - `leaves`: once it has eaten `at` food it swims away, and that is a hunt won.
  * - `ring`: each turn after the first closes one of her places, down to `least`.
  * - `told`: its turns say it themselves (a dive, a tail), and the fall does nothing more.
+ * - `sleeps`: it does nothing until something hurts it, or until turn `until`; then come its `turns` waking turns, round and round.
  */
 export type OwnRule = { readonly says: string } & (
   | { readonly word: "fewer"; readonly each: number }
   | { readonly word: "leaves"; readonly at: number }
   | { readonly word: "ring"; readonly least: number }
   | { readonly word: "told" }
+  | { readonly word: "sleeps"; readonly until: number; readonly turns: number }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
  * is a hunter's quiet turn; `tail` hits each follower that struck this turn, a hit and no strike as a Rake is.
@@ -425,6 +427,7 @@ export const FALL_EV = {
   fewer: "fewer", // it has health for fewer strikes than it showed; n: how many are left
   away: "away", // it swims away, and the hunt is won; n: the food it has eaten
   ring: "ring", // its ring closes one of her places; n: how many are left
+  wakes: "wakes", // the hunter that slept is awake; n: the first turn it strikes on
   stage: "stage", // the hunter's stage begins; n: 1 circles, 2 hunts, 3 frenzies
   arrives: "arrives", // kin that the case said would come; n: 1; about.foe
   second: "second", // Carmine's second body rises; n: its health

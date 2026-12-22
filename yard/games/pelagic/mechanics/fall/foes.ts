@@ -401,7 +401,7 @@ export function foesCheck(game: Game): readonly MechFault[] {
       const ops = opsIn([...a.effect, ...(a.hardEffect ?? [])]);
       if (foe.role === "hunter" && !a.id.endsWith("_dry") && holds(a, (op) => isFall(op, "eat")) && holds(a, (op) => op.op === "attack") && !actions.some((x) => x.id === `${a.id}_dry`))
         out.push(fault("fall.dry", path, `${e.name}'s ${a.name} eats and strikes and has no ${a.id}_dry, the same without its Eat, to show over an empty fall`));
-      const forms = foe.own === undefined || a.id !== turnOf(a.id) || !holds(a, (op) => op.op === "attack") ? [] : ownForms(e, foe.own);
+      const forms = foe.own === undefined || a.id !== turnOf(a.id) ? [] : ownForms(e, foe.own, a);
       for (const form of forms) if (!actions.some((x) => x.id === `${a.id}_${form}`)) out.push(fault("fall.form", path, `${e.name}'s own rule may ask for ${a.id}_${form}, and it has none`));
       for (const op of ops) {
         if (op.op === "attack") {
