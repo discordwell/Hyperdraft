@@ -1,0 +1,51 @@
+# Depths
+
+Two fleets in five depths of water. **You cannot shoot what you cannot see.**
+
+You win by sinking the enemy Flagship. It has 25 hull, it lies somewhere in the water like every other boat, and it can fire, dive, hide and guard.
+
+## The rules
+
+**The water** has five depths: Surface, Periscope, Mid, Deep, Crush. Each side has room for 6 boats at each. A boat's card says which depths it can reach. Both Flagships start at Mid and can go down to Deep; Flagship Leviathan can go down to Crush.
+
+**Dark or seen.** A boat the enemy has not found is a dark shape. The enemy sees the depth it lies at and the price that was paid for it, not what it is. Nobody can aim at a dark boat. What makes it seen:
+
+- The enemy **looks** at it. That costs 1 Sonar for each depth between it and the light, at least 1.
+- It fires, or it guards.
+- It lies in the light.
+
+A boat that was found stays seen until it **dives**. At the lowest depth it can reach a boat has nowhere to dive: to hide again it must come up first.
+
+**Your turn.** You draw a card and get 2 Sonar and 2 Torpedoes, and 1 more Torpedo for each depth the light has sunk. What you do not spend is kept, up to 10 of each. Then, in any order and as often as you can pay:
+
+- **Launch** a boat at a depth it can reach, or play an order. A launched boat can guard at once; it moves and fires from your next turn on.
+- **Move** a boat one depth, once a turn each. Rising is free. Diving costs 1 Sonar.
+- **Look** at a dark boat.
+- **Fire.** A boat holds one torpedo and gets a new one at the start of your turn. It hits for the boat's power, 1 less for each depth between the two.
+
+**Guarding.** A shot can be taken by a boat it passes: one that lies at a depth from the shooter's to the target's, those two included, and still has its torpedo. The guard takes the damage in place of the target and fires back at the same moment. A boat that fired on its own turn has no torpedo left to guard with until its next turn.
+
+**The light** sinks one depth every 3 rounds, for both sides. Everything in it is seen, and looking below it gets cheaper.
+
+The side that goes second starts with 1 more card and 1 more Sonar. Nobody holds more than 10 cards; an empty deck costs nothing.
+
+### Keywords
+
+| Keyword | What it does |
+|---|---|
+| Pack | +1 power for each shot your side has already fired this turn |
+| Silent | Pay 1 Sonar as it fires, and it stays dark: nobody can guard before they have found it |
+| Homing | Its torpedo loses nothing to distance |
+| Ambush | +2 power while it is dark |
+| Quick | Fires on the turn it is launched |
+| Ram | Damage left over when it sinks a boat hits the enemy Flagship |
+| Escort | Guarding does not use up its torpedo |
+| Cover | Guards against any shot, whatever depths it crosses |
+| Pressure | +1 power for each depth it lies below the Surface |
+
+## What a turn asks of you
+
+- Whether to pay to look, and at which shape: its depth and its price are what you know of it.
+- Which boats fire, which stay loaded to guard, and in what order: each guard stops one shot.
+- Whether to come closer and hit harder, or to stay far and be hard to reach.
+- What to do with the last Sonar: look, or dive and be gone.

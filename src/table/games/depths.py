@@ -82,8 +82,9 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
                 "wreck": [held(h) for h in s.wreck], "shots": s.shots, "unguarded": s.unanswerable}
 
     flares = {depth for depth, _ in sea.flares}
-    depths = [{"name": DEPTH_NAMES[d], "lit": sea.lit[d], "look": 0 if sea.lit[d] else max(1, d - sea.light),
-               "cold": d in sea.dark_layers, "flare": d in flares} for d in C.DEPTHS]
+    cold = [["you" if side == me else "foe" for depth, side in sea.cold if depth == d] for d in C.DEPTHS]
+    depths = [{"name": DEPTH_NAMES[d], "lit": sea.lit[d], "look": 0 if sea.lit[d] else max(1, d - sea.light) + 2 * cold[d].count("foe"),
+               "cold": cold[d], "flare": d in flares} for d in C.DEPTHS]
     return {"turn": sea.turn, "round": sea.round, "active": "you" if sea.active == me else "foe", "depths": depths,
             "light": sea.light, "light_sinks_in": C.LIGHT_EVERY - (sea.round - 1) % C.LIGHT_EVERY if sea.light < C.CRUSH else None,
             "room": C.ROOM, "cap": C.CAP, "you": side(me), "foe": side(1 - me), "shot": _shot(sea, me), "cards": cards}
