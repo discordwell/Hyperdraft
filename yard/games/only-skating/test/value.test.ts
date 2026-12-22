@@ -13,7 +13,8 @@ import { PRIOR_RATES, PRIOR_WEIGHTS, dot, evaluate, makeBot, publicModel, relicF
 import contractCheck from "../../../harness/checks/mechanic/contract.check.ts";
 import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
 import { plan } from "../bible/plan.ts";
-import { PART_KEYS, part } from "../content/keys.ts";
+import { game as pack } from "../content/index.ts";
+import { PART_KEYS, STARTER as PACK_STARTER, card, part } from "../content/keys.ts";
 import { line } from "../mechanics/line/index.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { BLOCK_HP, FOE_HP, dueAtStart, lineCardWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue, nextHand } from "../mechanics/line/value.ts";
@@ -21,6 +22,7 @@ import type { LineState } from "../mechanics/types.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
 import { act, edit, endTurn, fightOf, inHand, mechEvents, play, read } from "./helpers/fight.ts";
 import { FIXTURE_CARDS, FOE, FX, PLAIN_STARTER, fixture, foesOn, lineState, plantHand, withContent, withLine } from "./helpers/fixture.ts";
+import { testFight, withTestFoes } from "./helpers/foes.ts";
 
 // The leaf's examples read a deck that prints nothing they did not put there: the starter before LN661 (T5 r7).
 const STARTER = PLAIN_STARTER;
@@ -221,6 +223,28 @@ describe("the line's value at a search's leaf", () => {
 });
 
 // ---- value: by behaviour ------------------------------------------------------------------------------------------------
+
+// The core's own worth for a card that stays in play counts the turns a case's steps have left, and this game's fights
+// have no steps: the searching player held every Style to be worth nothing and never put one in play until the line
+// said what one is worth (`lineHabitWorth`).
+describe("a Style in the searching player's hands", () => {
+  const styled = withTestFoes(pack);
+  const HAND = ["grudge", "ollie", "ollie", "nose_grab", "take_the_hit"] as const;
+  const against = (game: Game, hp: number): GameState =>
+    edit(game, plantHand(game, fightOf(game, testFight("bite"), [...PACK_STARTER, "grudge", "take_the_hit"]), HAND, 3), (es) => {
+      for (const e of es.enc.enemies) e.hp = e.maxHp = hp;
+    });
+  const puts = (game: Game, hp: number): boolean => turnOf(game, against(game, hp)).keys.includes(card("grudge"));
+
+  it("goes in play against a foe that will stand for turns, and stays in hand against one this turn fells", () => {
+    expect([puts(styled, 300), puts(styled, 8)]).toEqual([true, false]);
+  });
+  it("break: with no worth from the line it never goes in play", () => {
+    const { habitWorth: _, ...rest } = styled.rules.mechanics.defining;
+    const blindToStyles: Game = { ...styled, rules: { ...styled.rules, mechanics: { ...styled.rules.mechanics, defining: rest as Mechanic } } };
+    expect(puts(blindToStyles, 300)).toBe(false);
+  });
+});
 
 /** The turn the searching player plays from `s`: the card keys it played, then its end. */
 function turnOf(game: Game, s: GameState): { readonly keys: readonly string[]; readonly end: string; readonly state: GameState } {
