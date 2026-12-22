@@ -11,7 +11,7 @@
 .dr-shutter { background: linear-gradient(90deg, rgb(5 20 40 / .45), rgb(255 255 240 / .12) 35%, rgb(5 20 40 / .35)), repeating-linear-gradient(#2b7681 0, #1a5b67 5px, #0c3a47 9px 10px); }
 .dr-pane[data-shut] .dr-shutter { transform: none; transition-duration: .16s; }
 .dr-blind { bottom: 10%; border-bottom: 4px solid #f0e2c0; background: repeating-linear-gradient(90deg, rgb(150 190 240 / .13) 0 4px, transparent 4px 7px, rgb(8 14 40 / .16) 7px 10px), linear-gradient(#1d3767, #31538f); box-shadow: 0 6px 5px rgb(16 14 50 / .35); }
-.dr-pane[data-blind] .dr-blind { transform: none; }
+.dr-pane[data-blind] .dr-blind { transform: none; } .dr-pane[data-blind=half] .dr-blind { transform: translateY(-46%); }
 .dr-pane > .dr-count { position: absolute; left: 50%; top: 9%; transform: translateX(-50%); font-size: 40px; line-height: 0; color: #fffaf0; }
 .dr-pane > .mx-pip { position: absolute; left: 50%; bottom: 9px; transform: translateX(-50%); font-size: 19px; }
 

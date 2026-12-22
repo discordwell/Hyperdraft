@@ -1,7 +1,8 @@
 import { defineGame } from '../../module';
-import { MagicFace, MagicTable, magic, type MagicBoard } from '../../magic';
+import { MagicFace, magic, magicTable, type MagicBoard } from '../../magic';
 import { DoorTop, Picture } from './door';
 import { intro } from './intro';
+import { diningCar } from './match';
 import { runOf } from './run/api';
 import { RunPage } from './run/RunPage';
 import './draft.css';
@@ -17,7 +18,7 @@ export default defineGame<MagicBoard>({
     '--t-good': '#0c7a4c', '--t-bad': '#c22a25', '--t-can': '#0f9a62', '--t-aim': '#d5302c',
     '--t-font': "'Jost', 'Futura', 'Century Gothic', 'URW Gothic', sans-serif",
   },
-  Board: MagicTable,
+  Board: magicTable(diningCar),
   Face: MagicFace,
   Picture,
   DoorTop,

@@ -375,7 +375,7 @@ function Heaps({ who, side }: { who: Who; side: Side }) {
   const [back] = useState(() => <CardBack className="mx-back" />);
   return (
     <div className="mx-heaps" data-who={who}>
-      <Pile of={`${who}.library`} label={`${whose} library`}>{back}</Pile>
+      <Pile of={`${who}.library`} label={`${whose} library${side.library <= 5 ? '. Whoever has to draw and cannot loses the game' : ''}`} className={side.library <= 5 ? 'mx-low' : ''}>{back}</Pile>
       <Pile of={`${who}.graveyard`} label={`${whose} graveyard`} className="mx-grave" />
       {side.exile.length > 0 && <Pile of={`${who}.exile`} label={`${whose} exiled cards`} className="mx-exile" />}
     </div>

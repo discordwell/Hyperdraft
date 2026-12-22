@@ -188,8 +188,8 @@ function Reading({ card, at, pinned, onClose }: { card: PackCard; at: DOMRect; p
 }
 
 /**
- * Whatever is marked `data-glide` slides from where it stood to where it stands whenever `at` changes. What is new comes
- * out of `from`, one after the other.
+ * Whatever is marked `data-glide` slides from where it stood to where it stands whenever `at` changes. What is new is laid
+ * down in its own place, one after the other, a little from the side of `from`: nothing passes over its neighbours.
  */
 export function useGlide(root: RefObject<HTMLElement>, at: string, from: () => DOMRect | null): void {
   const stood = useRef<Map<string, DOMRect> | null>(null);
@@ -207,13 +207,18 @@ export function useGlide(root: RefObject<HTMLElement>, at: string, from: () => D
       running.forEach((a) => a.cancel());
       const to = el.getBoundingClientRect();
       now.set(key, to);
-      const known = stood.current?.get(key);
-      const was = midway ?? known ?? start;
-      if (quiet || !was || !to.width) return;
-      const [dx, dy, s] = [was.left + was.width / 2 - to.left - to.width / 2, was.top + was.height / 2 - to.top - to.height / 2, was.width / to.width];
-      if (Math.hypot(dx, dy) < 2 && Math.abs(s - 1) < 0.02) return;
-      const own = el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})`, zIndex: 30 }, { transform: 'none', zIndex: 30 }],
-        { duration: known ? 300 : 440, delay: known ? 0 : 26 * nth++, easing: 'cubic-bezier(.2,.75,.2,1)', fill: 'backwards' });
+      const was = midway ?? stood.current?.get(key);
+      if (quiet || !to.width || (!was && !start)) return;
+      const off = (r: DOMRect) => [r.left + r.width / 2 - to.left - to.width / 2, r.top + r.height / 2 - to.top - to.height / 2];
+      let own: Animation;
+      if (was) {
+        const [dx, dy] = off(was), s = was.width / to.width;
+        if (Math.hypot(dx, dy) < 2 && Math.abs(s - 1) < 0.02) return;
+        own = el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})`, zIndex: 30 }, { transform: 'none', zIndex: 30 }], { duration: 300, easing: 'cubic-bezier(.2,.75,.2,1)', fill: 'backwards' });
+      } else {
+        const [dx, dy] = off(start!), k = 60 / Math.max(60, Math.hypot(dx, dy));
+        own = el.animate([{ transform: `translate(${dx * k}px, ${dy * k}px) scale(.94)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: 24 * nth++, easing: 'cubic-bezier(.2,.75,.2,1)', fill: 'backwards' });
+      }
       own.id = 'glide';
     });
     stood.current = now;

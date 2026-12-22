@@ -40,15 +40,14 @@ export function DoorTop() {
         <h2>Three packs, four players</h2>
         <p>Take two cards, pass the rest. Build a deck of forty and play Ada, Bruno and Cleo. Beat one, and take a card of theirs.</p>
         <div className="dr-door-ways">
-          {left && <Link className="t-button t-continue" to={runOf(left.id)}><b>Go on</b> <span>{left.at}</span></Link>}
-          <button type="button" className="t-button t-main dr-door-go" disabled={state === 'busy'} onClick={begin}>{left ? 'A new draft' : 'Open the packs'}</button>
+          {left && <Link className="t-button t-main t-continue" to={runOf(left.id)}><b>Go on</b> <span>{left.at}</span></Link>}
+          <button type="button" className={`t-button dr-door-go ${left ? '' : 't-main'}`} disabled={state === 'busy'} onClick={begin}>{left ? 'A new draft' : 'Open the packs'}</button>
           <div className="t-level" role="radiogroup" aria-label="How well they play">
             {LEVELS.map(([l, word]) => <button key={l} type="button" role="radio" aria-checked={l === level} className="t-button" onClick={() => setLevel(l)}>{word}</button>)}
           </div>
         </div>
         {state === 'failed' && <p role="alert">The draft did not open. Try again.</p>}
       </div>
-      <h3>Or play a deck that is ready</h3>
     </section>
   );
 }

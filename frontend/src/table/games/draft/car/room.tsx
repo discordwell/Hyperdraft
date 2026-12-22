@@ -15,6 +15,13 @@ const mix = (a: string, b: string, t: number) => {
   return `#${A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
 };
 
+/** Where an element stands in `room`, whatever flight it is on. */
+function placeIn(el: HTMLElement, room: Element): { x: number; y: number; w: number; h: number } {
+  let x = 0, y = 0;
+  for (let e: HTMLElement | null = el; e && e !== room; e = e.offsetParent as HTMLElement | null) { x += e.offsetLeft; y += e.offsetTop; }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+}
+
 // ---- the countries go by: one clock for every pane on the page
 interface View { of: Colour; canvas: HTMLCanvasElement; x: number; u: number }
 const views = new Set<View>();
@@ -49,8 +56,8 @@ function Country({ of }: { of: Colour }) {
     const canvas = own.current!, pane = canvas.closest<HTMLElement>('[data-pane]')!;
     const view: View = { of, canvas, x: 0, u: 0.5 };
     const look = () => {
-      const row = pane.parentElement?.closest<HTMLElement>('[data-panes]') ?? pane.parentElement!;
-      view.x = pane.getBoundingClientRect().left - row.getBoundingClientRect().left;
+      const row = pane.closest<HTMLElement>('[data-panes]') ?? pane.parentElement!;
+      view.x = placeIn(pane, document.body).x - placeIn(row, document.body).x;
       view.u = Math.min(1, view.x / Math.max(1, row.clientWidth));
       paint(view, START + (quiet() ? 0 : performance.now() / 1000));
     };
@@ -66,8 +73,8 @@ function Country({ of }: { of: Colour }) {
   return <canvas ref={own} />;
 }
 
-/** `of`: the country in it, null while it is shuttered. `count` and `sign` are painted on the glass. */
-export function Pane({ of, blind = false, count, sign = false, style, children }: { of: Colour | null; blind?: boolean; count?: number; sign?: boolean; style?: CSSProperties; children?: ReactNode }) {
+/** `of`: the country in it, null while it is shuttered. `blind`: down, or half down where it would come down. `count` and `sign` are painted on the glass. */
+export function Pane({ of, blind = false, count, sign = false, style, children }: { of: Colour | null; blind?: boolean | 'half'; count?: number; sign?: boolean; style?: CSSProperties; children?: ReactNode }) {
   const [seen, setSeen] = useState(of);
   useEffect(() => { // another country: the shutter falls, and opens on it
     if (of === null || of === seen) return;
@@ -75,7 +82,7 @@ export function Pane({ of, blind = false, count, sign = false, style, children }
     return () => clearTimeout(timer);
   }, [of, seen]);
   return (
-    <span className="dr-pane" data-pane="" data-of={of ?? undefined} data-lit={of && !blind ? '' : undefined} data-blind={blind ? '' : undefined} data-shut={of === null || of !== seen ? '' : undefined} style={style}>
+    <span className="dr-pane" data-pane="" data-of={of ?? undefined} data-lit={!of || blind === true ? 0 : blind ? 0.45 : 1} data-blind={blind === true ? '' : blind || undefined} data-shut={of === null || of !== seen ? '' : undefined} style={style}>
       <i className="dr-glass">{seen && <Country of={seen} />}<i className="dr-blind" /><i className="dr-shutter" /></i>
       {of && count !== undefined && <b className="dr-count"><Num of={count} rim="#14243c" /></b>}
       {of && sign && <Pip of={of} />}
@@ -86,9 +93,11 @@ export function Pane({ of, blind = false, count, sign = false, style, children }
 
 // ---- the cloth, and the light on it
 const ROUGH = 4; // the light is soft: one pixel for four by four
-function drawLight(g: CanvasRenderingContext2D, w: number, h: number, sill: number, panes: { x: number; w: number; lit: number }[]) {
-  const sun = -0.92 * h, far = (h - sun) / (sill - sun), middle = w * 0.53, soft = w < 700 ? 4 : 11;
-  const cast = (x: number) => middle + (x - middle) * far;
+/** A window: its sill, and how far down (or up) the cloth its light falls. */
+interface Sill { y: number; end: number; up: boolean }
+interface Beam { x: number; w: number; lit: number; from: Sill }
+function drawLight(g: CanvasRenderingContext2D, w: number, h: number, beams: Beam[]) {
+  const middle = w * 0.53, soft = w < 700 ? 4 : 11;
   g.setTransform(1 / ROUGH, 0, 0, 1 / ROUGH, 0, 0);
   g.globalAlpha = 1;
   const shade = g.createLinearGradient(0, 0, w, 0);
@@ -97,31 +106,35 @@ function drawLight(g: CanvasRenderingContext2D, w: number, h: number, sill: numb
   shade.addColorStop(1, '#c2a4ce');
   g.fillStyle = shade;
   g.fillRect(0, 0, w, h);
-  for (const p of panes) {
+  for (const p of beams) {
     if (p.lit < 0.01) continue;
+    const { y, end, up } = p.from;
+    const sun = up ? y + 0.92 * h : y - 1.1 * h, far = (end - sun) / (y - sun);
+    const cast = (x: number) => middle + (x - middle) * far;
     const near = mix('#fffceb', '#ffe6c8', Math.min(1, p.x / w));
-    const fall = g.createLinearGradient(0, sill, 0, h);
+    const fall = g.createLinearGradient(0, y, 0, end);
     fall.addColorStop(0, near);
     fall.addColorStop(0.6, near);
-    fall.addColorStop(1, `${near}99`);
+    fall.addColorStop(1, `${near}${Math.abs(end - y) < h * 0.6 ? '30' : '99'}`);
     g.fillStyle = fall;
     for (const [o, a] of [[1, 0.25], [0.4, 0.33], [-0.2, 0.5], [-0.8, 1]]) { // its edge grows softer the further it falls
       g.globalAlpha = p.lit * a;
       g.beginPath();
-      g.moveTo(p.x - o, sill);
-      g.lineTo(p.x + p.w + o, sill);
-      g.lineTo(cast(p.x + p.w) + o * soft, h);
-      g.lineTo(cast(p.x) - o * soft, h);
+      g.moveTo(p.x - o, y);
+      g.lineTo(p.x + p.w + o, y);
+      g.lineTo(cast(p.x + p.w) + o * soft, end);
+      g.lineTo(cast(p.x) - o * soft, end);
       g.closePath();
       g.fill();
     }
   }
 }
 
-function drawCloth(g: CanvasRenderingContext2D, w: number, h: number, sill: number, runner: boolean, k: number) {
+/** The cloth between `sill` and `foot`; `runner`: where a woven band lies across it. */
+function drawCloth(g: CanvasRenderingContext2D, w: number, sill: number, h: number, runner: number | null, k: number) {
   const phone = w < 700;
   g.setTransform(k, 0, 0, k, 0, 0);
-  g.clearRect(0, 0, w, h);
+  g.clearRect(0, 0, g.canvas.width, g.canvas.height);
   g.fillStyle = vgrad(g, sill, sill + 26, 'rgba(50,36,90,.42)', 'rgba(50,36,90,0)');
   g.fillRect(0, sill, w, 26);
   const crease = (x: number, y: number, cw: number, ch: number) => { // it was ironed and folded
@@ -132,20 +145,20 @@ function drawCloth(g: CanvasRenderingContext2D, w: number, h: number, sill: numb
     else g.fillRect(x, y - 13, cw, 26);
   };
   for (const x of phone ? [0.333, 0.667] : [0.138, 0.32, 0.68, 0.862]) crease(w * x, sill, 1, h - sill);
-  if (!phone) crease(0, h * 0.75, w, 1);
-  if (runner) { // damask, white in white, between two woven lines
+  if (!phone && runner === null) crease(0, h * 0.75, w, 1);
+  if (runner !== null) { // damask, white in white, between two woven lines
     const fan = (x: number, y: number, r: number) => {
       for (const [q, lw] of [[1, 2.2], [0.72, 1.6], [0.46, 1.6], [0.2, 3]]) {
         g.lineWidth = lw;
         for (const [c, o] of [['rgba(255,255,255,.55)', 0], ['rgba(66,52,120,.19)', 1.6]] as const) { g.strokeStyle = c; g.beginPath(); g.arc(x, y + o, r * q, Math.PI, 0); g.stroke(); }
       }
     };
-    const r = phone ? 15 : 29, y = sill + (h - sill) * 0.42, half = phone ? 18 : 34;
+    const r = phone ? 15 : 24, y = runner, half = phone ? 14 : 23;
     g.save();
     g.beginPath();
     g.rect(0, y - half, w, 2 * half);
     g.clip();
-    for (let j = 0; j < 5; j++) for (let x = (j % 2) * r; x < w + r; x += 2 * r) fan(x, y - half + r * 0.5 + j * r * 0.8, r);
+    for (let j = 0; j < 4; j++) for (let x = (j % 2) * r; x < w + r; x += 2 * r) fan(x, y - half + r * 0.5 + j * r * 0.8, r);
     g.restore();
     g.fillStyle = 'rgba(38,72,130,.7)';
     g.fillRect(0, y - half, w, 2);
@@ -182,51 +195,46 @@ function drawCloth(g: CanvasRenderingContext2D, w: number, h: number, sill: numb
   g.restore();
 }
 
-/** Lies behind everything in the place it is put into. `at` says when the light may have changed. */
+/** Lies behind everything in the place it is put into. `at` says when the light may have changed. `runner`: a woven band across the middle. */
 export function Cloth({ at, runner = false }: { at: string; runner?: boolean }) {
   const light = useRef<HTMLCanvasElement>(null);
   const cloth = useRef<HTMLCanvasElement>(null);
-  const lit = useRef<number[]>([]);
   const again = useRef<(jump: boolean) => void>(() => undefined);
   useLayoutEffect(() => {
     const room = cloth.current!.parentElement!;
-    let frame = 0;
-    const panes = () => {
-      const from = room.getBoundingClientRect();
-      return [...room.querySelectorAll<HTMLElement>('[data-pane]')].map((el) => {
-        const r = el.getBoundingClientRect();
-        return { x: r.left - from.left, w: r.width, lit: el.dataset.lit === undefined ? 0 : 1 };
-      });
-    };
-    const sill = () => {
-      const w = room.querySelector('[data-window]');
-      return w ? w.getBoundingClientRect().bottom - room.getBoundingClientRect().top : 0;
-    };
+    let frame = 0, laid = '', lit: number[] = [];
     again.current = (jump) => {
+      const w = room.clientWidth, h = room.clientHeight, k = Math.min(devicePixelRatio || 1, 2);
+      if (!w || !h) return;
+      const windows = [...room.querySelectorAll<HTMLElement>('[data-window]')].map((el) => ({ el, up: el.dataset.window === 'up', ...placeIn(el, room) }));
+      const top = windows.find((o) => !o.up), low = windows.find((o) => o.up);
+      const sill = top ? top.y + top.h : 0, foot = low ? low.y : h;
+      const now = [w, h, k, sill, foot].join();
+      if (now !== laid) {
+        laid = now;
+        Object.assign(light.current!, { width: Math.ceil(w / ROUGH), height: Math.ceil(h / ROUGH) });
+        Object.assign(cloth.current!, { width: Math.round(w * k), height: Math.round(h * k) });
+        drawCloth(cloth.current!.getContext('2d')!, w, sill, foot, runner ? (sill + foot) / 2 : null, k);
+        jump = true;
+      }
+      const goal: Beam[] = windows.flatMap(({ el, up }) => {
+        const from: Sill = { up, y: up ? foot : sill, end: low && top ? (sill + foot) / 2 : up ? sill : h };
+        return [...el.querySelectorAll<HTMLElement>('[data-pane]')].map((pane) => ({ ...placeIn(pane, room), from, lit: Number(pane.dataset.lit ?? 0) }));
+      });
       cancelAnimationFrame(frame);
-      const goal = panes(), was = lit.current, start = performance.now(), s = sill();
-      const g = light.current!.getContext('2d')!;
-      const step = (now: number) => {
-        const p = jump || quiet() ? 1 : Math.min(1, Math.max(0, now - start) / 420);
-        lit.current = goal.map((one, i) => (was[i] ?? 0) + (one.lit - (was[i] ?? 0)) * p);
-        drawLight(g, room.clientWidth, room.clientHeight, s, goal.map((one, i) => ({ ...one, lit: lit.current[i] })));
+      const was = lit, start = performance.now(), g = light.current!.getContext('2d')!;
+      const step = (time: number) => {
+        const p = jump || quiet() ? 1 : Math.min(1, Math.max(0, time - start) / 420);
+        lit = goal.map((one, i) => (was[i] ?? 0) + (one.lit - (was[i] ?? 0)) * p);
+        drawLight(g, w, h, goal.map((one, i) => ({ ...one, lit: lit[i] })));
         if (p < 1) frame = requestAnimationFrame(step);
       };
       step(start);
     };
-    const size = () => {
-      const w = room.clientWidth, h = room.clientHeight, k = Math.min(devicePixelRatio || 1, 2);
-      if (!w || !h) return;
-      Object.assign(light.current!, { width: Math.ceil(w / ROUGH), height: Math.ceil(h / ROUGH) });
-      Object.assign(cloth.current!, { width: Math.round(w * k), height: Math.round(h * k) });
-      drawCloth(cloth.current!.getContext('2d')!, w, h, sill(), runner, k);
-      again.current(true);
-    };
-    const watch = new ResizeObserver(size);
+    const watch = new ResizeObserver(() => again.current(true));
     watch.observe(room);
     return () => { watch.disconnect(); cancelAnimationFrame(frame); };
   }, [runner]);
   useLayoutEffect(() => again.current(false), [at]);
   return <><canvas ref={light} className="dr-light" aria-hidden /><canvas ref={cloth} className="dr-cloth" aria-hidden /></>;
 }
-
