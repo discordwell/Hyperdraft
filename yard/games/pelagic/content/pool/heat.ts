@@ -110,12 +110,12 @@ export const HEAT: Cards = {
     name: "Spout", rarity: "common", step: 3, builds: ["vent", "ink"],
     cost: cost(0, "heat"),
     plain: {
-      text: "Vent 2. If that was the last of the food, draw a card.",
-      rule: ["cast: vent(2); draw(1 if food==0 and lastvent else 0)"],
+      text: "Drop 1 food, then Vent 2. If that was the last of the food, draw a card.",
+      rule: ["cast: drop(1); vent(2); draw(1 if food==0 and lastvent else 0)"],
     },
     practised: {
-      text: "Vent 2, and 2 more for each time you Vented before it this turn. If that was the last of the food, draw a card.",
-      rule: ["cast: vent(2+2*vented); draw(1 if food==0 and lastvent else 0)"],
+      text: "Drop 1 food, then Vent 2, and 2 more for each time you Vented before it this turn. If that was the last of the food, draw a card.",
+      rule: ["cast: drop(1); vent(2+2*vented); draw(1 if food==0 and lastvent else 0)"],
     },
   }),
 
