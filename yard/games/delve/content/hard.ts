@@ -6,8 +6,9 @@
 // no health. Regular keeps its foes: they were the same on both, and a player who plays every card as the hand lays it
 // wins 38% of Regular runs, so a growth both shared would have made Regular the hard one.
 //
-// The foes of Acts 2 and 3 have a question each since the foes' round (2026-12-22), and they grow in health alone: six
-// fights in ten were over within two turns, before the question was asked twice. Core plays a
+// The foes of Acts 2 and 3 have a question each since the foes' round (2026-12-22). They grow in health, since six fights
+// in ten were over within two turns, before the question was asked twice; those of act two in what they hit for as well,
+// and four of act three hit for less, where two or three strike together (`hits`). Core plays a
 // move's `hardEffect` on Hard in place of its `effect`, and a foe's `hardBaseHp` in place of its `hp` (an elite's and a
 // boss's then take `economy.hard.eliteBossHp` too). The measures behind each number are beside its act below.
 
@@ -74,24 +75,26 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
 
   // ---- act two. The Eel's and the Shell-Beast's questions are what makes them hard, so they grow least. The Serpent is
   // six coils of 40 and the Horn-blower stands behind a Watch: as they are.
-  eel: { health: 1.4 },
+  // What its Shock hits for on each block is its rule's (mechanics/course/foes/eel.ts `SHOCK`).
+  eel: { health: 1.4, hits: 1.25, moves: { Shock: { hits: 1 } } },
   shell: { health: 1.4 },
-  crawler: { health: 1.7 },
-  watch: { health: 1.9 },
-  hod: { health: 2 },
-  climber: { health: 2 },
+  crawler: { health: 1.7, hits: 1.25 },
+  watch: { health: 1.9, hits: 1.25 },
+  hod: { health: 2, hits: 1.25 },
+  climber: { health: 2, hits: 1.2 },
   foreman: { health: 1.6 },
   maren: { health: 1.6 },
 
-  // ---- act three, and the King's Miner, whom the horn calls into act two as well. The Lamp-thief grows least for his
-  // question, the Hound for being what the noise wakes.
-  household: { health: 2.5 },
-  tender: { health: 2.2 },
-  tender2: { health: 2.5 },
+  // ---- act three, and the King's Miner, whom the horn calls into act two as well. Where two or three strike at once
+  // (the Miners, a Mender behind one, the Shield-bearer and his) they hit for about what they do on Regular. The
+  // Lamp-thief grows least for his question, the Shield-bearer for his rule, the Hound for being what the noise wakes.
+  household: { health: 2.5, hits: 0.8 },
+  tender: { health: 2.2, hits: 0.67 },
+  tender2: { health: 1.6, hits: 0.67 },
   hungry: { health: 2 },
   hound: { health: 2 },
   thief: { health: 1.8 },
-  bearer: { health: 2.5 },
+  bearer: { health: 1.6, hits: 0.7 },
   hallminer: { health: 1.9 },
   stowe: { health: 2.2 },
 };

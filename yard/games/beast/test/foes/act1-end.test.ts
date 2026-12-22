@@ -102,7 +102,7 @@ describe("the Thing in the Old Wing", () => {
 
 describe("the Third Chair", () => {
   for (const hard of [false, true]) {
-    const n = hard ? 12 : 8;
+    const n = hard ? 8 : 5;
     it(`rams him for ${n} at once as a door shuts without it, on ${hard ? "Hard" : "Regular"}, Cornered or Starstruck or not`, () => {
       const f = foeFight(["third_chair", { key: "moth", in: true }], ["duck"], { bars: 4, hard });
       const night = asShown(f);
@@ -117,7 +117,7 @@ describe("the Third Chair", () => {
     const f = foeFight(["third_chair", { key: "moth", in: true }], ["hundred_days"], { bars: 0 });
     expect(asShown(f, "hold").signs.map((s) => s.kind)).toEqual(["rams"]);
     const g = playIn(f, 0);
-    expect([g.signs.map((s) => s.kind), f.s.run.hp - g.s.run.hp]).toEqual([["rams"], 8]);
+    expect([g.signs.map((s) => s.kind), f.s.run.hp - g.s.run.hp]).toEqual([["rams"], 5]);
     expect(asShown(g).signs).toEqual([]);
     const both = foeFight([{ key: "third_chair", in: true }, { key: "moth", in: true }], [], { bars: 9 });
     expect(asShown(both)).toMatchObject({ does: "shut", heads: 2, signs: [] });
