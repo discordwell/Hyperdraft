@@ -3,8 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
 import { lanternOf } from "../mechanics/wick.ts";
-import { offerTier, relicId, relicPool, rewardCards } from "../../../packages/core/src/index.ts";
-import { mechFits } from "../../../packages/core/src/mechanic.ts";
+import { mechOfferCards, offerTier, relicId, relicPool, rewardCards } from "../../../packages/core/src/index.ts";
 import { rest } from "../../../packages/core/src/run/off-duty.ts";
 import { createLog } from "../../../packages/core/src/index.ts";
 import { begin, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says } from "./table.ts";
@@ -82,7 +81,9 @@ describe("1. Lights", () => {
 
   it("offers a Dark Lantern run nothing that needs a light", () => {
     const { run } = fight(FILL, { relics: ["dark"] });
-    const cards = rewardCards(game).filter((c) => !mechFits(game, run, { card: c.id })).map((c) => c.name);
+    const all = rewardCards(game);
+    const offered = mechOfferCards(game, run, all);
+    const cards = all.filter((c) => !offered.includes(c)).map((c) => c.name);
     expect(cards.sort()).toEqual(["Burn Both Ends", "Cover the Lamp", "Lightkeeper"]);
     const pool = (relics: string[]) => relicPool(game, fight(FILL, { relics }).run, ["common", "uncommon", "rare", "boss"]);
     expect(pool(["jar"]).filter((r) => !pool(["dark"]).includes(r)).map((r) => game.content.relics[r]!.name).sort())

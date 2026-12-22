@@ -14,7 +14,7 @@ import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGUR
 import { looks } from "../../assets/acts/index.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
-import { HUB_ART } from "./draw/hub.ts";
+import { HUB_ART } from "./hub-art.ts";
 
 /**
  * `person`: a bystander's full figure (rule 184), one image, standing in the picture and never in the fight. `duty`: an
@@ -90,6 +90,9 @@ const POSE_FILE: Readonly<Record<string, Readonly<Record<string, string>>>> = { 
 
 /** A painted figure's id in the finals' manifest (`characters`), for an enemy painted under another id. */
 export const artIdOf = (id: string): string => ART_OF[id] ?? id;
+
+/** The painting of an enemy in a pose, without its ending. */
+export const enemyFile = (id: string, pose: string): string => `char.${artIdOf(id)}.${POSE_FILE[artIdOf(id)]?.[pose] ?? pose}`;
 
 /** A plate content names that is another plate's picture (the build's ask 12: Ashworth's gate is the Act 3 painting). */
 const PLATE_ALIAS: Readonly<Record<string, string>> = { "bg/case/ashworths_gate": "bg/act/3" };
@@ -243,7 +246,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
     for (const pose of poses) {
       const from = DERIVED_ENEMY[def.id];
       const art = ART_OF[def.id];
-      const file = `char.${art ?? def.id}.${POSE_FILE[art ?? def.id]?.[pose] ?? pose}`;
+      const file = enemyFile(def.id, pose);
       rows.push(row({ key: `char/${def.id}/${pose}`, kind: "char", contentId: def.id, pose, file, parent: from !== undefined ? `char/${from}/${pose}` : art !== undefined ? `char/${art}/${pose}` : null, standin: enemyStandin(def, pose), facing: "left", poseScale: 1, role: def.role, act: def.acts[0] ?? 1 }));
     }
     // The Debtor's own figures, one per person it is shown as (cast.ts CAST_FIGURES; art top-up 3), drawn only where
@@ -268,7 +271,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
     // Acts 2 and 3 stage a case on the plate content names (a district, an Act 1 picture reused, the Bell for Benny's
     // envelope): its picture is that plate's. Act 1 keeps its settings, where a district case has a picture of its own.
     const named = PLATE_ALIAS[c.place.plate] ?? c.place.plate;
-    const parent = c.act > 1 ? (named === `bg/case/${c.id}` ? null : named) : s.place === "district" ? `bg/district/${s.district}` : null;
+    const parent = c.act > 1 ? (named === `bg/case/${c.id}` ? null : named) : s.place === "district" ? `bg/district/${s.district}` : named.startsWith("bg/case/") && named !== `bg/case/${c.id}` ? named : null;
     rows.push(row({ key: `bg/case/${c.id}`, kind: "bgCase", contentId: c.id, file: `bg.case.${c.id}`, parent, standin: casePlateStandin(c.id, c.act), facing: "right", poseScale: 1, role: null, act: c.act }));
   }
   // The plates content names that are no case's own (Under Crown Hill, both its forms'; Ashworth's gate, the Act 3 painting).
@@ -373,6 +376,8 @@ export type ArtStatus = {
   readonly real: Readonly<Record<string, string>>;
   /** Stand-ins present, by stand-in name, with the act recolours (`_red`, `_green`) as their own names. */
   readonly standins: Readonly<Record<string, string>>;
+  /** Each real file's name in a build: a hash of the painting it was made from and how (scripts/pictures.ts). The build's alone. */
+  readonly made?: Readonly<Record<string, string>>;
 };
 
 /** A character's entry in the finals' manifest.json (tools/art/finals.ts `CharacterEntry`). */

@@ -21,13 +21,14 @@ import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, CardMark, DesignBox, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { SOFT_HYPHEN, syllables } from "../../../packages/shell/src/ui/card/name.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
-import { handRow } from "../../../packages/shell/src/ui/hand.ts";
+import { roomyRow } from "../../../packages/shell/src/ui/hand.ts";
 import { game } from "../content/index.ts";
 import { FOES } from "../content/keys.ts";
 import { debtHitWords } from "../mechanics/debt/observe.ts";
 import { DEBT, GOD_TRICK_OF, type ManagementView } from "../mechanics/types.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { cardLineOf, kindOf } from "../mechanics/line/data.ts";
+import type { Her } from "../mechanics/line/glance.ts";
 import { glanceOf } from "../mechanics/line/glance.ts";
 import { lineHitWords } from "../mechanics/line/foes.ts";
 import { debtMeans, godName, owedWords } from "./offer.tsx";
@@ -51,6 +52,13 @@ export const END_W = 236;
 /** The slots the hand always lays, and a slot's size: a card's. */
 export const SLOTS = 5;
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
+/**
+ * The most a slot grows to where the row has the room (the shell's ui/hand.ts `roomyRow`): the owner's window, 1728 by 934,
+ * stands a hand of seven at it. As tall as the band holds, a picked card raised over it included.
+ */
+export const SLOT_MOST = { w: 160, h: 186 } as const;
+/** The least size the words of a grown hand card are drawn at (Card `textLeast`): a hand is read without being pointed at. */
+export const HAND_WORDS = 14;
 
 /** Room over the tallest head for its intent's row. */
 const INTENT_ROOM = 48;
@@ -389,7 +397,7 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
       };
     }),
     line: { x: EDGE, y: plateY + PLATE_H + UNDER.line, w: Math.round(W * LINE_TO) - EDGE, h: LINE_H },
-    hand: { x: COUNTERS_W, y: bandTop + 14, w: W - COUNTERS_W - END_W, h: SLOT.h + 8 },
+    hand: { x: COUNTERS_W, y: bandTop + 6, w: W - COUNTERS_W - END_W, h: SLOT_MOST.h + 8 },
     counters: { x: 0, y: bandTop, w: COUNTERS_W, h: BAND_H },
     endColumn: { x: W - END_W, y: bandTop, w: END_W, h: BAND_H },
   } satisfies FightLayout;
@@ -416,9 +424,10 @@ export const saidUnder = (r: Rect, n: number): Rect => (n === 0 ? r : { ...r, y:
 
 /**
  * The hand's slots for a hand of `n`, inside the layout's `hand` (at least SLOTS, so the hand stands the same each turn):
- * side by side while they fit, else fanned, each card but the last drawn by its spine (the shell's ui/hand.ts).
+ * side by side while they fit, as large as the row has room for, else fanned, each card but the last drawn by its spine
+ * (the shell's ui/hand.ts).
  */
-export const slotsOf = (l: FightLayout, n: number): readonly HandSlot[] => handRow(n, l.hand.w, SLOT, SLOT.gap, SLOTS, { wholeLeast: CARD_W_LEAST });
+export const slotsOf = (l: FightLayout, n: number): readonly HandSlot[] => roomyRow(n, l.hand.w, SLOT, SLOT_MOST, SLOT.gap, SLOTS, { wholeLeast: CARD_W_LEAST });
 
 /**
  * A hand card's least width side by side: the widest word of a card's name in the pool ("Boardslide", 61.4 px at the
@@ -543,7 +552,7 @@ export const sceneOf: SceneOf = (m, box) => {
 // ---- the hand -----------------------------------------------------------------------------------------------------------
 
 /** A card in the hand as the page draws it: its face, and whether it can be played now. */
-export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean };
+export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean; readonly health?: number };
 
 /**
  * The hand and its piles as the replay has folded them (the presented view): a card leaves the hand when its discard
@@ -609,10 +618,10 @@ export function cardGlyph(c: Pick<CardFaceView, "type" | "card">): GlyphName {
  * on the first row what it puts on the line, as the line's own sticker of it reads; under it its Block, its cards and
  * its energy, and "…" where there is more to it than these say.
  */
-export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier">): readonly (readonly CardMark[])[] {
+export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier">, her?: Her): readonly (readonly CardMark[])[] {
   const def = game.content.cards[c.card as keyof typeof game.content.cards];
   if (def === undefined) return [[{ glyph: cardGlyph(c) }]];
-  const g = glanceOf(game, def, c.tier);
+  const g = glanceOf(game, def, c.tier, her);
   const kinds = g.line?.symbols ?? [];
   const icons: CardMark[] = kinds.length > 0 ? kinds.map((k) => ({ glyph: kindGlyph(k) })) : g.line !== null ? [{ glyph: "plain" }] : c.type === "habit" || c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
   const line = [...icons, ...(g.line !== null && g.line.points > 0 ? [{ text: `+${g.line.points}` }] : [])];
@@ -635,7 +644,7 @@ export function faceKind(c: Pick<CardFaceView, "type" | "card">): string {
  * `tierMark` says: by the game's word in the title, or by its "+" marks, the last of them the frame's own mark. Its
  * picture is the art run's where one is painted (look's `cardArt`), else its kind's glyph.
  */
-export const faceOf: FaceOf = (c, uid = c.uid ?? 0) => {
+export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?: Her): ReturnType<FaceOf> => {
   const { word, plus } = c.tierMark;
   const face = {
     uid,
@@ -647,7 +656,7 @@ export const faceOf: FaceOf = (c, uid = c.uid ?? 0) => {
     rarity: c.rarity,
     art: look.cardArt(c.card as string),
     glyph: cardGlyph(c),
-    marks: cardMarks(c),
+    marks: cardMarks(c, her),
     cost: c.cost,
     upgraded: plus > 0,
   } satisfies CardFace;
@@ -823,9 +832,11 @@ export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   wages: "wages",
   heckle: "heckled",
   frame: "framed",
+  aim: "aim",
+  collect: "collect",
 };
 /** The words whose number a player reads on the chip: how much, how many tricks, the points the net waits for. The rest are a glyph alone. */
-export const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "net", "fee", "sand", "penance", "load", "squeeze", "wages"]);
+export const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "net", "fee", "sand", "penance", "load", "squeeze", "wages", "aim"]);
 
 /**
  * What a hit carries by the time it lands, which its number counts: the Ridden a ride would stamp on it (the pack's
@@ -871,7 +882,7 @@ export function traitWords(e: Pick<EnemyView, "traits">): string {
 }
 
 /** One part of an intent as a chip, with its own words: the action's name and what this part does, never the others'; a hit's with the foe's traits after it. */
-function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = ""): IntentChip {
+function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = "", spare = 0): IntentChip {
   const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit": {
@@ -899,6 +910,8 @@ function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = ""):
     case "junk":
       return { glyph: "junk", n: null, times: 1, tip: said(`puts ${p.name} in your ${p.to === "discard" ? "discard pile" : "draw pile"}`) };
     case "mech":
+      // The Block she would have to spare if she rode on now is the number on the chip that takes it.
+      if (p.ev === "collect") return { glyph: "collect", n: spare > 0 ? spare : null, times: 1, tip: `${said(p.text)}${spare > 0 ? ` Ride on now, and that's ${spare}.` : ""}` };
       return { glyph: MECH_GLYPH[p.ev] ?? "unknown", n: MECH_NUMBERED.has(p.ev) ? p.n : null, times: 1, tip: said(p.text) };
     default:
       return { glyph: "unknown", n: null, times: 1, tip: i.text };
@@ -910,13 +923,14 @@ function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = ""):
  * Forewarned on a ridden line, or every intent hidden). Null for a foe with none. The facts give the same chips as the
  * state's (facts.tsx `figures`), so the held glyph is the drawn one.
  */
-export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden">): Intent | null {
+export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" | "mech">): Intent | null {
   if (enc.intentsHidden || e.intentHidden === true) return { chips: [], unread: true };
   if (e.intent === null) return null;
   const party = partyOf(e.enemy as string);
   const i = e.intent;
   const traits = traitWords(e);
-  const chips = i.parts.map((p) => chipOf(p, i, party, traits));
+  const spare = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.collected ?? 0;
+  const chips = i.parts.map((p) => chipOf(p, i, party, traits, spare));
   // A foe just in sits out the coming turn (core rule 54): its move shown is the one after. A waiting mark stands first
   // and each chip says so, so it is not read as this turn's hit (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 10).
   if (!e.justIn) return { chips, unread: false };

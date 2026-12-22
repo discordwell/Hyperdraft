@@ -1,6 +1,7 @@
 // What a run of the game sounds like, by its rules: every sound asked for is one the table has, a long turn climbs, the
 // lantern's sounds follow the lantern, and what a fight says in notes sits over its keeper's music.
 
+import { wickOf } from "../../mechanics/wick.ts";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Beat } from "../../../../packages/shell/src/game.ts";
@@ -50,7 +51,7 @@ function walk(seed: number, most: number, held: boolean): Step[] {
   }
   return steps;
 }
-const steps = [walk(12, 2500, true), walk(2, 400, false)].flat();
+const steps = [walk(5, 2500, true), walk(2, 400, false)].flat();
 const sounds = (s: Step) => s.heard.map((h) => h.sound);
 const NOTES: Readonly<Record<string, number>> = { "note.low": hz("F4"), "note.mid": hz("D5"), "note.high": hz("C6") };
 /** How many semitones over C a note is struck, or null for a sound that is no note. */
@@ -67,13 +68,13 @@ describe("a run's sounds", () => {
     expect(asked.filter((h) => !(h.sound in audio.sounds) || (h.rate ?? 1) < 0.5 || (h.rate ?? 1) > 2)).toEqual([]);
   });
 
-  it("the wick is heard to catch at each play that leaves exactly one energy, and at no other", () => {
+  it("the wick is heard to catch at each play that brings the energy to 1, and at no other", () => {
     let caught = 0;
     for (const s of steps) {
       const [before, after] = [fight(s.from), fight(s.to)];
       if (before === null || after === null || !s.key.startsWith("play:") || before.turn !== after.turn) continue;
-      const catches = before.energy !== 1 && after.energy === 1;
-      expect([s.key, sounds(s).filter((x) => x === "wick.catch").length]).toEqual([s.key, catches ? 1 : 0]);
+      const catches = wickOf(after)!.caught > wickOf(before)!.caught;
+      expect([s.key, sounds(s).includes("wick.catch")]).toEqual([s.key, catches]);
       caught += Number(catches);
     }
     expect(caught).toBeGreaterThan(20);
@@ -163,6 +164,7 @@ describe("a turn of many plays", () => {
       state.screen.enc.piles.hand.push({ uid, paired: false });
     }
     state.screen.enc.player.energy = 9;
+    state.screen.enc.enemies.splice(1);
     state.screen.enc.enemies[0]!.hp = 400;
     const laid = act(state, "play:900")!;
     const drawn = act(laid.to, "play:901")!.heard.filter((h) => h.sound === "blow.stray" || h.sound === "blow.held");

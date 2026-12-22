@@ -29,7 +29,7 @@ const rows = s.cards.flatMap((c) => {
   return [{ card: c.card, worth: m, se: sd / Math.sqrt(f.length) }];
 });
 const deck = s.starter.map((card) => ({ card, upgraded: false }));
-const fit = worthFit(game, rows, deck, botOptions(flags.spec).run, names);
+const fit = worthFit(game, rows, deck, botOptions(flags.spec, game).run, names);
 console.log(`worth fit: ${fit.n} cards of ${path} (content ${s.contentHash}); ${fit.scale.toFixed(4)} health a fight per point of the table's score`);
 for (const k of names) {
   const [lo, hi] = fit.intervals[k]!;

@@ -84,38 +84,38 @@ const intents = (v: EncounterView) => v.enemies.map((e) => [e.uid, e.intent?.tex
 const bite = (perHit: number) => [{ part: "hit", how: "bite", hits: 1, perHit, byThen: [] }];
 
 describe("observing the wine cellar", () => {
-  it("rule 47: turn 1 shows three rats biting for 2 and the Scene's arrival; incoming 6", () => {
+  it("turn 1 shows what three rats will do on turn 2 and the Scene's arrival; nothing incoming", () => {
     const v = encounter(observe(noir, after(0)));
     expect(intents(v)).toEqual([
-      [1, "Bite 2", bite(2)],
-      [2, "Bite 2", bite(2)],
-      [3, "Bite 2", bite(2)],
+      [1, "Bite 3", bite(3)],
+      [2, "Bite 3", bite(3)],
+      [3, "Bite 3", bite(3)],
     ]);
     expect(v.scene.intent?.text).toBe("1 Sewer Rat arrives");
-    expect(v.incoming).toEqual({ total: 6, afterBlock: 6, bySource: [1, 2, 3].map((actor) => ({ actor, total: 2, afterBlock: 2 })), unknown: [] });
+    expect(v.incoming).toEqual({ total: 0, afterBlock: 0, bySource: [], unknown: [] });
   });
 
-  it("rule 47: turn 2 starts with incoming 4; after Sweet Talk's 2 Shaken R4 shows Bite 1, and Duck's 5 Block stops it", () => {
+  it("rule 47: turn 2 starts with incoming 6; after Sweet Talk's 2 Shaken R4 shows Bite 2, and Duck's 5 Block stops it", () => {
     const start = encounter(observe(noir, after(3)));
     expect(start.turn).toBe(2);
-    expect(start.incoming).toMatchObject({ total: 4, afterBlock: 4 });
+    expect(start.incoming).toMatchObject({ total: 6, afterBlock: 6 });
     // Jab B on R3, Duck B, Sweet Talk on R4.
     const end = encounter(observe(noir, after(6)));
-    expect(intents(end)).toEqual([[4, "Bite 1", bite(1)]]);
+    expect(intents(end)).toEqual([[4, "Bite 2", bite(2)]]);
     expect(end.block).toBe(5);
     // Duck's Block takes R4's one hit.
-    expect(end.incoming).toEqual({ total: 1, afterBlock: 0, bySource: [{ actor: 4, total: 1, afterBlock: 0 }], unknown: [] });
+    expect(end.incoming).toEqual({ total: 2, afterBlock: 0, bySource: [{ actor: 4, total: 2, afterBlock: 0 }], unknown: [] });
   });
 
-  it("rule 47: turn 3 shows R4 still Shaken (Bite 1) beside two fresh rats", () => {
+  it("rule 47: turn 3 shows R4 still Shaken (Bite 2) beside two fresh rats", () => {
     const v = encounter(observe(noir, after(7)));
     expect(v.turn).toBe(3);
     expect(intents(v)).toEqual([
-      [4, "Bite 1", bite(1)],
-      [5, "Bite 2", bite(2)],
-      [6, "Bite 2", bite(2)],
+      [4, "Bite 2", bite(2)],
+      [5, "Bite 3", bite(3)],
+      [6, "Bite 3", bite(3)],
     ]);
-    expect(v.incoming).toEqual({ total: 5, afterBlock: 5, bySource: [{ actor: 4, total: 1, afterBlock: 1 }, { actor: 5, total: 2, afterBlock: 2 }, { actor: 6, total: 2, afterBlock: 2 }], unknown: [] });
+    expect(v.incoming).toEqual({ total: 8, afterBlock: 8, bySource: [{ actor: 4, total: 2, afterBlock: 2 }, { actor: 5, total: 3, afterBlock: 3 }, { actor: 6, total: 3, afterBlock: 3 }], unknown: [] });
   });
 
   it("rules 85-88: the window is on screen during and after a scry, and the draw takes its front (line B's Snoop)", () => {

@@ -12,10 +12,16 @@ import { CAGE } from "../types.ts";
 /** The cards in the box now. */
 export const boxed = (es: EncSim): readonly CardUid[] => (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.fam?.turn?.box ?? [];
 
-/** The cards used up this fight: core's exhausted pile, less the box. */
+/** The cards the things on the board took from him (cage/foes `FoeState.holds`; 2026-12-22), kept as the box's are. */
+export const taken = (es: EncSim): readonly CardUid[] => Object.values((es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.foes ?? {}).flatMap((x) => (x.holds ?? []) as readonly CardUid[]);
+
+/** The cards in no pile of his that are not used up: the box's and those taken. */
+export const heldBack = (es: EncSim): readonly CardUid[] => [...boxed(es), ...taken(es)];
+
+/** The cards used up this fight: core's exhausted pile, less those held back. */
 export function usedUp(es: EncSim): readonly CardUid[] {
-  const box = boxed(es);
-  return box.length === 0 ? es.enc.piles.exhausted : es.enc.piles.exhausted.filter((uid) => !box.includes(uid));
+  const back = heldBack(es);
+  return back.length === 0 ? es.enc.piles.exhausted : es.enc.piles.exhausted.filter((uid) => !back.includes(uid));
 }
 
 /** A card of his hand goes in the box. */

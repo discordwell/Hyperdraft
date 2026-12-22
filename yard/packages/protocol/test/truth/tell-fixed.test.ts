@@ -55,7 +55,7 @@ describe("rule 179: the tell names who comes, fixed as it first shows", () => {
   });
 
   it("Cable Street: the class's tell shows two Pickpockets up to three though three stand, and talking Stanley out lets one in", () => {
-    let s = start(noir, { case: "the_school_on_cable_street", deck: Array<string>(12).fill("sweet_talk"), hp: 400 });
+    let s = start(noir, { case: "the_school_on_cable_street", flags: ["word_out", "ragman_paying"], deck: Array<string>(12).fill("sweet_talk"), hp: 400 });
     s = edit(s, (c) => {
       const e = enc(c);
       const [past, talk] = progressSteps(e.progress);

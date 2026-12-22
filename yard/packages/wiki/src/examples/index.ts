@@ -16,12 +16,13 @@ import { ASHWORTH_STUDY, BIG_SAL_OFFICE, CASE_FILE, DUCK, GUMSHOE, JAB, NINTH_ST
 const CROSS_REFERENCE = cardId("cross_reference");
 const MARK = cardId("mark");
 const KNUCKLE_UP = cardId("knuckle_up");
+const PAYDAY = cardId("payday");
 const BOURBON = cardId("bourbon");
 const BATHTUB_GIN = cardId("bathtub_gin");
 const SMOKING_GUN = cardId("smoking_gun");
 const ACE_IN_THE_HOLE = cardId("ace_in_the_hole");
 
-const regular = { difficulty: "regular", hp: 70, gold: 99, relics: [], flags: [] } as const;
+const regular = { difficulty: "regular", hp: 70, gold: 99, relics: [], flags: [], acting: true } as const;
 const card = (label: string, id: typeof JAB) => ({ label, card: id, upgraded: false });
 const endTurn = (...spend: string[]) => ({ act: { do: "endTurn", spend, optionalFirst: false } }) as const;
 const play = (c: string, target: string | null = null) => ({ act: { do: "play", card: c, target } }) as const;
@@ -46,16 +47,16 @@ const gritAndShaken: Example = {
     {
       expect: [
         // tune-attrition (2026-12-05): the Mugger swings from his first turn and gains 2 Grit each time (ruling 17).
-        { check: "intent", actor: "Mugger", is: "Swing: 3 damage and gains 2 Grit" },
-        { check: "intent", actor: "Pickpocket", is: "Jostle 5" },
-        { check: "incoming", is: 8 },
+        { check: "intent", actor: "Mugger", is: "Swing: 4 damage and gains 2 Grit" },
+        { check: "intent", actor: "Pickpocket", is: "Jostle 6" },
+        { check: "incoming", is: 10 },
       ],
     },
     play("DuckA"),
     { expect: [{ check: "block", is: 5 }] },
     // The Swing's 3 and 2 of the Jostle's 5 go into the Block; the Mugger's Grit is 2 after his swing.
     endTurn(),
-    { afterEnemyTurn: [{ check: "hp", is: 67 }, { check: "block", is: 0 }, { check: "status", unit: "Mugger", status: "grit", is: 2 }] },
+    { afterEnemyTurn: [{ check: "hp", is: 65 }, { check: "block", is: 0 }, { check: "status", unit: "Mugger", status: "grit", is: 2 }] },
     {
       expect: [
         { check: "turn", is: 2 },
@@ -63,18 +64,18 @@ const gritAndShaken: Example = {
         { check: "hand", is: ["SweetTalk", "Jab", "DuckA", "DuckB", "Snoop"] },
         { check: "paired", are: ["DuckA", "DuckB"] },
         // 3 plus his 2 Grit (rules 47, 73).
-        { check: "intent", actor: "Mugger", is: "Swing: 5 damage and gains 2 Grit" },
+        { check: "intent", actor: "Mugger", is: "Swing: 6 damage and gains 2 Grit" },
         { check: "intent", actor: "Pickpocket", is: "Duck Away: gains 6 Block" },
-        { check: "incoming", is: 5 },
+        { check: "incoming", is: 6 },
       ],
     },
     // Shaken takes a third off after the Grit: 5 x 2/3 = 3.33, rounded down (rule 75).
     play("SweetTalk", "Mugger"),
-    { expect: [{ check: "status", unit: "Mugger", status: "shaken", is: 2 }, { check: "intent", actor: "Mugger", is: "Swing: 3 damage and gains 2 Grit" }, { check: "incoming", is: 3 }] },
+    { expect: [{ check: "status", unit: "Mugger", status: "shaken", is: 2 }, { check: "intent", actor: "Mugger", is: "Swing: 4 damage and gains 2 Grit" }, { check: "incoming", is: 4 }] },
     endTurn(),
-    { afterEnemyTurn: [{ check: "hp", is: 64 }, { check: "status", unit: "Mugger", status: "shaken", is: 1 }] },
+    { afterEnemyTurn: [{ check: "hp", is: 61 }, { check: "status", unit: "Mugger", status: "shaken", is: 1 }] },
     // His Grit is 4 now: 7 x 2/3 = 4.67, rounded down.
-    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Mugger", is: "Swing: 4 damage and gains 2 Grit" }] },
+    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Mugger", is: "Swing: 5 damage and gains 2 Grit" }] },
   ],
 };
 
@@ -108,37 +109,37 @@ const exposedRounding: Example = {
     {
       expect: [
         { check: "enemies", are: ["Goon"] },
-        { check: "intent", actor: "Goon", is: "Grab: 3 damage and 2 Exposed on you" },
+        { check: "intent", actor: "Goon", is: "Grab: 4 damage and 2 Exposed on you" },
         { check: "intent", actor: "scene", is: "none" },
-        { check: "incoming", is: 3 },
+        { check: "incoming", is: 4 },
       ],
     },
     // Two keys fill Talk terms, whose on-fill calls the next wave: Big Sal stands at once, showing his Shakedown, but he
     // came in during your turn, so he is just in and sits this enemy turn out (rules 54, 138, 176; the owner, 2026-12-06,
     // BRIEF 5.8: "they should not attack right away"). Only his boy's grab lands: 3, and 2 Exposed on you.
     endTurn("DuckA", "DuckB"),
-    { afterEnemyTurn: [{ check: "hp", is: 67 }, { check: "status", unit: "player", status: "exposed", is: 2 }, { check: "enemies", are: ["Goon", "Sal"] }] },
+    { afterEnemyTurn: [{ check: "hp", is: 66 }, { check: "status", unit: "player", status: "exposed", is: 2 }, { check: "enemies", are: ["Goon", "Sal"] }] },
     {
       expect: [
         { check: "turn", is: 2 },
         { check: "status", unit: "player", status: "exposed", is: 2 },
         // Your Exposed drops to 1 at the end of your turn, before they act, and still counts: 8 x 1.5 = 12, and 7 x 1.5 =
         // 10.5, rounded down (rules 47, 65, 74, 76).
-        { check: "intent", actor: "Sal", is: "Shakedown 12" },
-        { check: "intent", actor: "Goon", is: "Punch 10" },
-        { check: "incoming", is: 22 },
+        { check: "intent", actor: "Sal", is: "Shakedown 15" },
+        { check: "intent", actor: "Goon", is: "Punch 13" },
+        { check: "incoming", is: 28 },
       ],
     },
     endTurn(),
-    { afterEnemyTurn: [{ check: "hp", is: 45 }, { check: "status", unit: "player", status: "exposed", is: 1 }, { check: "enemies", are: ["Goon", "Sal"] }] },
+    { afterEnemyTurn: [{ check: "hp", is: 38 }, { check: "status", unit: "player", status: "exposed", is: 1 }, { check: "enemies", are: ["Goon", "Sal"] }] },
     // Your last stack of Exposed drops at the end of turn 3, before the enemies act, so the intent shows 7 again (rule 47).
     // His boy already stands, so Call the Boys brings none (rule 55): it does nothing, and shows so with 0 (rule 155).
     {
       expect: [
         { check: "turn", is: 3 },
-        { check: "intent", actor: "Goon", is: "Punch 7" },
+        { check: "intent", actor: "Goon", is: "Punch 9" },
         { check: "intent", actor: "Sal", is: "Call the Boys: 1 Goon arrives, up to 1 Goon (does nothing now)" },
-        { check: "incoming", is: 7 },
+        { check: "incoming", is: 9 },
       ],
     },
   ],
@@ -166,18 +167,18 @@ const hunchAndFloor: Example = {
     enemies: {},
   },
   script: [
-    { expect: [{ check: "intent", actor: "scene", is: "Smoke: 5 damage to you" }, { check: "incoming", is: 5 }] },
+    { expect: [{ check: "intent", actor: "scene", is: "Smoke: 6 damage to you" }, { check: "incoming", is: 6 }] },
     // Lens, key, book and lips: a Hunch's wild. Lens and lips find her; the key and the wild go on the door; the book is lost.
     endTurn("CrossRef", "SweetTalk"),
-    { afterEnemyTurn: [{ check: "case", steps: ["done", [2, 3], [0, 3]] }, { check: "hp", is: 65 }] },
-    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["Snoop", "CaseFile", "Jab", "CrossRef", "SweetTalk"] }, { check: "intent", actor: "scene", is: "Smoke: 5 damage to you" }] },
+    { afterEnemyTurn: [{ check: "case", steps: ["done", [2, 3], [0, 3]] }, { check: "hp", is: 64 }] },
+    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["Snoop", "CaseFile", "Jab", "CrossRef", "SweetTalk"] }, { check: "intent", actor: "scene", is: "Smoke: 6 damage to you" }] },
     // Lens, lens and book fit no open step: the Floor's wild opens the door, and the fire through it burns 8 at once.
     endTurn("Snoop", "CaseFile"),
-    { afterEnemyTurn: [{ check: "case", steps: ["done", "done", [0, 3]] }, { check: "hp", is: 57 }] },
-    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "scene", is: "Flames: 8 damage to you" }, { check: "incoming", is: 8 }] },
+    { afterEnemyTurn: [{ check: "case", steps: ["done", "done", [0, 3]] }, { check: "hp", is: 54 }] },
+    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "scene", is: "Flames: 10 damage to you" }, { check: "incoming", is: 10 }] },
     // Boot, lens, key and book: another Hunch, and its wild is the window's third (tune-attrition, 2026-12-05: it asks 3).
     endTurn("Jab", "CrossRef"),
-    { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 3 }, { check: "hp", is: 62 }, { check: "gold", is: 114 }] },
+    { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 3 }, { check: "hp", is: 59 }, { check: "gold", is: 116 }] },
   ],
 };
 
@@ -189,10 +190,10 @@ const bleedingAndExhaust: Example = {
   setup: {
     ...regular,
     case: NINTH_STREET,
-    deck: [card("SizeHimUp", MARK), card("KnuckleUp", KNUCKLE_UP), card("Jab", JAB), card("DuckA", DUCK), card("DuckB", DUCK)],
+    deck: [card("SizeHimUp", MARK), card("KnuckleUp", KNUCKLE_UP), card("Payday", PAYDAY), card("DuckA", DUCK), card("DuckB", DUCK)],
     shuffles: [
-      ["SizeHimUp", "KnuckleUp", "Jab", "DuckA", "DuckB"],
-      ["SizeHimUp", "Jab", "DuckA", "DuckB"],
+      ["SizeHimUp", "KnuckleUp", "Payday", "DuckA", "DuckB"],
+      ["SizeHimUp", "KnuckleUp", "DuckA", "DuckB"],
     ],
     picks: [],
     enemies: { Mugger: 1, Pickpocket: 2 },
@@ -200,10 +201,11 @@ const bleedingAndExhaust: Example = {
   script: [
     play("SizeHimUp", "Pickpocket"),
     play("KnuckleUp"),
-    { expect: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 5 }, { check: "status", unit: "player", status: "grit", is: 3 }] },
+    play("Payday"),
+    { expect: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 6 }, { check: "status", unit: "player", status: "grit", is: 3 }] },
     endTurn(),
-    { afterEnemyTurn: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 4 }, { check: "hp", is: 62 }] },
-    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["SizeHimUp", "Jab", "DuckA", "DuckB"] }, { check: "status", unit: "player", status: "grit", is: 3 }] },
+    { afterEnemyTurn: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 5 }, { check: "hp", is: 60 }] },
+    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["SizeHimUp", "KnuckleUp", "DuckA", "DuckB"] }, { check: "status", unit: "player", status: "grit", is: 3 }] },
   ],
 };
 

@@ -1,0 +1,29 @@
+// The game's later parts (later.tsx), in the order a new run meets them. The first script is the title's (main.tsx), the
+// second the game itself, its store and rules with the new run's page (game.tsx).
+
+import { loadFaces } from "../ui/fonts.ts";
+import { later } from "./later.tsx";
+
+const faces = (): Promise<void> => (typeof document === "undefined" || document.fonts === undefined ? Promise.resolve() : loadFaces(document.fonts));
+
+/** The figure and the street on the title: the 3D library and the cast. */
+export const TITLE_WORLD = later(() => import("../../stage/cinema.ts"));
+/** The fight's page, with every face its words are measured in. */
+export const FIGHT = later(async () => {
+  const [fight] = await Promise.all([import("../../encounter/fight.ts"), faces()]);
+  return fight;
+});
+/** The run's opening over its first fight. */
+export const OPENING = later(() => import("../../run/hub/Prologue.tsx"));
+/** The pictures drawn in code (assets/drawings.ts). */
+export const DRAWINGS = later(() => import("../assets/drawings.ts"));
+/** The fight's stage: the 2D library over the 3D one, with the renderer's own parts, which it asks for only as it opens. */
+export const STAGE = later(async () => {
+  const [stage] = await Promise.all([import("../../stage/app.ts"), import("../../stage/parts.ts")]);
+  return stage;
+});
+/** Every screen between fights, the drawers, and what stands over the run. */
+export const BETWEEN = later(async () => {
+  const [run] = await Promise.all([import("../../run/between.ts"), faces()]);
+  return run;
+});

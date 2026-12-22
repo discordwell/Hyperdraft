@@ -7,14 +7,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { WaitingInks } from "../src/app/waiting.ts";
 import { Waiting } from "../src/app/waiting.ts";
 
-/** The element the app draws into, as a game's `index.html` writes it. */
+/** The element the app draws into, and the page's own title, as a game's `index.html` writes them. */
 const ROOT = '<div id="root"></div>';
+const NAME = "<title></title>";
 
 /** The waiting page's markup: whole in itself, for nothing else has loaded when it is read. */
 export const waitingPage = (title: string, inks: WaitingInks): string => renderToStaticMarkup(createElement(Waiting, { title, inks, at: "fixed" }));
 
-/** A game's page with the waiting page in it. A page with no empty root is refused: the game would open on nothing. */
+/** A game's page with the waiting page in it, under the game's name in the browser's tab. A page with no empty root is refused: the game would open on nothing. */
 export function withWaitingPage(html: string, title: string, inks: WaitingInks): string {
   if (!html.includes(ROOT)) throw new Error(`the page has no ${ROOT} to put the waiting page in`);
-  return html.replace(ROOT, () => `<div id="root">${waitingPage(title, inks)}</div>`);
+  const named = renderToStaticMarkup(createElement("title", null, title));
+  return html.replace(ROOT, () => `<div id="root">${waitingPage(title, inks)}</div>`).replace(NAME, () => named);
 }

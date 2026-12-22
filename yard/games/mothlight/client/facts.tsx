@@ -177,11 +177,15 @@ function choiceFrames(g: Game, push: (id: string, s: GameState) => void) {
     return result;
   };
   /** The first fight, drawing `cards` in this order. */
-  const fightWith = (cards: readonly string[]) => play(newRun(g, {
-    seed: seed(1), difficulty: "hard", coldOpen,
-    deck: cards.map(key => ({ card: cardKey(key), upgraded: false })),
-    forced: { [shuffle]: { forced: "order", uids: cards.map((_, i) => cardUid(i + 1)) } },
-  }), "takeRelic:moth_flint");
+  const fightWith = (cards: readonly string[]) => {
+    const state = play(newRun(g, {
+      seed: seed(1), difficulty: "hard",
+      deck: cards.map(key => ({ card: cardKey(key), upgraded: false })),
+      forced: { [shuffle]: { forced: "order", uids: cards.map((_, i) => cardUid(i + 1)) } },
+    }), "takeRelic:moth_flint");
+    startEncounter({ game: g, state, log: createLog(false) }, { caseId: coldOpen, soured: false, street: null });
+    return state;
+  };
   const fight = fightWith(["anchor", "dusk", "kiln", "soundings", "soot", "fold", "shellback", "beam", "wake", "dust"]);
   const choose = play(fight, "play:3");
   push("fight-choice", choose);
@@ -233,7 +237,6 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         seen.add(id);
         push(id, s);
         if (enemies === 1) push("fight-deck", s, ["drawer:deck"]);
-        if (enemies === 1 && o.run.map !== undefined) push("fight-map", s, ["drawer:map"]);
         if (enemies === 1) push("fight-hand-15", withHand(s, 15));
         if (enemies === 2) {
           push("fight-statuses", withEncounter(s, (enc) => {

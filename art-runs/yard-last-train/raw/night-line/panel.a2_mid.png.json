@@ -1,0 +1,32 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/panel.a2_mid.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows Daisy, a brown-and-white dairy cow, the second shows the Devil, a very tall gentleman in shirtsleeves and a wide hat, the third shows the locomotive, the fourth shows three cows of the herd. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nSide-on at night in the Devil's steelworks: an iron-blue sky with white steam, cranes and chimneys in iron-blue silhouette and furnace mouths burning blue-white. a long slate-blue steam locomotive with raspberry-pink driving wheels runs toward screen-left on its rails with two flat cars behind it, and on the flat cars stands a small herd of real cattle, black and white, grey and brown, close together. A brown-and-white dairy cow with a lemon-yellow ear tag stands on the engine's open footplate, looking back at the rider. Beside the flat cars, large at the right of the picture, a very tall gentleman in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat, rides his huge charcoal horse at an easy gallop toward screen-left, and points at the cattle with one long finger, counting them, no longer smiling. Every person, animal and train is on four legs, on two feet or on rails, whole and inside the middle band of the picture: above them only sky and below them only ground. The cattle are all real cattle, on four legs.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.engine.idle.png",
+   "sha256": "a38dd798629b04d468e435007778d19066d1356ab7bd6b65985d2f63dcc49772"
+  },
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.herd.idle.png",
+   "sha256": "ebed03b447130199cb34633664e613bf3607479e96c839a9510f879a8d22864a"
+  },
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.villain.idle.png",
+   "sha256": "94c1fae297f9734f0d4b11fee0e0b71bf840f74d63d2f9b1a339308d887f787e"
+  },
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/sheet.player.png",
+   "sha256": "6bc7a22f838294ade443d530c0c6b023ec301b5f4f4f088a73904bdbf2e07724"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "b447ee541f5c0e98d2d62c5ce8a05375c1a023d996f0dbab9ed7e5aa3d1e1276",
+ "generation_id": "26f7500a-c041-43d1-ac7e-116678faf3ad",
+ "session_rollout": "~/.codex/sessions/2026/12/22/rollout-2026-12-22T02-17-30-01a29d0a-a608-73b0-818f-2e23e58fda63.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a29d0a-a608-73b0-818f-2e23e58fda63/exec-1b422845-1b19-4fce-b12e-306cf0c649cd.png",
+ "wall_seconds": 128.6,
+ "tool_seconds": 75.9
+}

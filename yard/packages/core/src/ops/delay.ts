@@ -15,12 +15,15 @@ function later(tc: TextCtx): TextCtx {
   return tc.combat === null ? tc : { ...tc, combat: { ...tc.combat, countsUnknown: true } };
 }
 
+const NAMED_TWICE = new RegExp("(spend limit is \\d+ (?:higher|lower)) this turn");
+
 export const delay: OpModule<"delay"> = {
   execute(op, ctx, es) {
     setForLater(es, op, ctx);
   },
   text(op, tc) {
     // It happens next turn, so a count in it is read then: it prints as its rule.
-    return `${(op.turns ?? 1) > 1 ? `each of your next ${op.turns} turns` : "next turn"}, ${clauses(later(tc), op.effect)}`;
+    // "Next turn, your spend limit is 1 higher": the turn is named once.
+    return `${(op.turns ?? 1) > 1 ? `each of your next ${op.turns} turns` : "next turn"}, ${clauses(later(tc), op.effect).replace(NAMED_TWICE, "$1")}`;
   },
 };

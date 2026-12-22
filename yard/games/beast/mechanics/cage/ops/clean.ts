@@ -105,10 +105,10 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
 
 // ---- the points ------------------------------------------------------------------------------------------------------
 
-/** Fright a loose thing could not take lands on the loose thing furthest from its nerve (`frighten` sends it on again from there); with none that can take any, it is gone. */
+/** Fright past a loose thing's nerve lands on the loose thing furthest from its nerve (`frighten` sends it on again from there); with none that can take any, it is gone. */
 function passOn({ s, port, kit, th, over }: PointCtx & { readonly th: ThingView; readonly over: number }): void {
   let to: ThingView | undefined;
-  const lands = (x: ThingView): number => Math.min(kit.takes(x, over), partLeft(s, x));
+  const lands = (x: ThingView): number => Math.min(kit.takes(x, over, true), partLeft(s, x));
   for (const x of kit.loose()) if (x.uid !== th.uid && lands(x) > 0 && (to === undefined || x.left > to.left)) to = x;
   if (to === undefined) return;
   port.emit("clean:over", lands(to), to.uid);
@@ -139,7 +139,8 @@ const at: Points = {
     return says(card, "stopAtNerve") || says(card, "passOver") ? Math.min(room, th.left) : room;
   },
   frightened: (p) => {
-    if (p.over > 0 && says(p.port.card(), "passOver")) passOn(p);
+    // A thing that sends such Fright on by a rule of its own (the Office Chair) does it first, and nothing is left for the card.
+    if (p.over > 0 && says(p.port.card(), "passOver") && !p.kit.sendsOn(p.th.uid, p.over, p.by ?? [])) passOn(p);
     stop(p);
   },
   noisePanic: ({ s, card, big, rough }) => {

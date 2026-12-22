@@ -29,7 +29,7 @@
 // repository does not hold, or whose build is older than the reader, stays refused.
 //
 // --from DIR      also read this folder (repeatable); YARD_HUMAN_RUNS, a list split by ":", adds folders the same way
-// --players a,b   who plays each person's start: sim skills (expert, mid, newcomer, careless, greedy) or a bot kind
+// --players a,b   who plays each person's start: sim skills (expert, greedy) or a bot kind
 //                 (random, greedy, t2); the first is the reference. Default: expert
 // --lab PATH      the lab report whose best build is the search's best (report.json, or a folder holding one); default:
 //                 the newest under packages/discover/out for this game; `none` reads no lab

@@ -68,6 +68,34 @@ describe("the sim's players on the probe pack", () => {
     });
 });
 
+// Velvet stood at 1 for ever before a player who only covered up (test/park.test.ts), and this file never finished.
+describe("no boss fight goes on for ever", () => {
+  /** The starter through a boss, by one who plays each Brace and nothing else, and lands on anyone but the boss while others stand. */
+  function stalled(f: string, difficulty: "regular" | "hard"): number {
+    const deck = STARTER.map((k) => ({ card: card(k), upgraded: false, tier: 0 }));
+    let s = encounterState(game, { caseId: fight(f), difficulty, soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, DEV[0]!);
+    let turn = 0;
+    while (s.screen.screen === "encounter" && turn <= 60) {
+      turn = read(game, s).enc.turn;
+      const legal = legalActions(game, s);
+      const es = read(game, s);
+      const boss = es.enc.enemies.find((e) => game.content.enemies[e.enemy]!.role === "boss")?.uid as number | undefined;
+      const others = es.enc.enemies.filter((e) => (e.uid as number) !== boss).map((e) => `endTurn:land:${e.uid}`);
+      const brace = legal.find((l) => l.action.t === "play" && es.run.deck[l.action.card]?.card === card("brace"));
+      const trick = others.length === 0 ? undefined : legal.find((l) => l.action.t === "play");
+      const l = brace ?? trick ?? legal.find((x) => others.includes(x.key)) ?? legal.find((x) => x.key === "endTurn:ride") ?? legal.find((x) => x.action.t === "endTurn")!;
+      const r = step(game, s, l.action);
+      if (!r.ok) throw new Error(`a legal action was refused: ${r.rejected.reason}`);
+      s = r.state;
+    }
+    return turn;
+  }
+  for (const f of FIGHT_KEYS.filter((k) => FIGHTS[k]!.tier === "boss"))
+    it(`${f}: a starter deck that only covers up and never lands on the boss is brought to an end`, () => {
+      for (const difficulty of ["regular", "hard"] as const) expect(stalled(f, difficulty), difficulty).toBeLessThan(40);
+    });
+});
+
 describe("the gate's check, mechanic.contract, on the probe pack", () => {
   const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "", contentHash: "", commit: "", load: 0 };
   const ctx: Ctx = { gameId: "only-skating", plan, root: YARD, stamp, workers: 1, plant: null };

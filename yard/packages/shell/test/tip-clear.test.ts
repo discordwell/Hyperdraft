@@ -25,6 +25,24 @@ describe("a tooltip's place", () => {
     expect(at).not.toEqual({ x: 430, y: 532 });
   });
 
+  // Regression (last-train, 2026-12-21): the words of the fight's second button, at the page's right edge under a foe's
+  // plate, stood over the plate, whose number after the turn is what the button changes, or over the button below it.
+  it("stands beside its anchor where above covers a part kept clear, before it covers what stands below", () => {
+    const plate = { x: 700, y: 480, w: 300, h: 60 };
+    const anchor = { x: 860, y: 560, w: 150, h: 50 };
+    const at = placeTip(anchor, { w: 260, h: 120 }, ROOM, [plate]);
+    expect(at).toEqual({ x: anchor.x - 8 - 260, y: anchor.y });
+  });
+
+  // Regression (a player's run of last-train, 2026-12-22): a finger held on HIGHBALL opened its words over the foes'
+  // plates, whose health after a highball is what the finger was asking.
+  it("stands along the top of a phone's short box where nowhere by its anchor is clear", () => {
+    const plates = { x: 340, y: 108, w: 400, h: 96 };
+    const hand = { x: 180, y: 216, w: 440, h: 120 };
+    const at = placeTip({ x: 640, y: 288, w: 100, h: 44 }, { w: 300, h: 92 }, { w: 750, h: 340 }, [plates, hand]);
+    expect(at).toEqual({ x: 442, y: 8 });
+  });
+
   // Regression (the Beast's first player, shot 0100, 2026-12-22): the plates' row over the hand was kept clear, the box ends
   // under the hand, and the tooltip that says how to play a card stood on that card's words.
   it("stands over what is kept clear rather than on its own anchor or on the cards beside it", () => {

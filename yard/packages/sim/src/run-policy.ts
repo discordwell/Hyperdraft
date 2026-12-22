@@ -3,7 +3,8 @@
 // features (policy.ts), read from the Observation and the content's data
 // (public: the wiki prints every card), never the state. The weights and the
 // play rates are a table that `pnpm sim:fit` fits to lookahead labels and
-// writes to policy/run-policy.json, which the bots load; `--policy PATH`
+// writes to policy/run-policy.json, which the bots load on the game it was
+// fitted on (own-table.ts says what they load on another); `--policy PATH`
 // loads another, `--run name=N` overrides one weight.
 //
 // Variants (auto-balance rec 2): `archetype` prefers one symbol's cards;
@@ -13,18 +14,20 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { Game, HubActs, Observation, Prices, Sym } from "@yard/core";
-import { cardsForSale, facesTaken } from "@yard/core";
+import type { Game, HubActs, Observation, Sym } from "@yard/core";
+import { facesTaken } from "@yard/core";
 import TABLE from "../policy/run-policy.json" with { type: "json" };
 import type { Features, PlayRates, PolicyTable, RunPolicy, RunWeights } from "./policy.ts";
 import { STOP_ACT, cardFeatures, deckOf, deckShares, dot, optionFeatures, ratesIn } from "./policy.ts";
 import { mixString } from "./model.ts";
+import { deckPolicy, usesDeckEngine } from "./deck-policy.ts";
+import { runPolicyFor } from "./own-table.ts";
 
 
-/** The table the bots play by default, as the last `pnpm sim:fit` wrote it. */
+/** The table the bots play by default on the game it was fitted on, as the last `pnpm sim:fit` wrote it. */
 export const RUN_TABLE: PolicyTable = TABLE as PolicyTable;
 export const RUN_WEIGHTS: RunWeights = RUN_TABLE.weights;
-export const RUN_POLICY: RunPolicy = { weights: RUN_TABLE.weights, rates: RUN_TABLE.rates, ownPrices: true, ...(RUN_TABLE.readsDeck === true ? { readsDeck: true } : {}) };
+export const RUN_POLICY: RunPolicy = { weights: RUN_TABLE.weights, rates: RUN_TABLE.rates, deckOverrides: {}, ...(RUN_TABLE.readsDeck === true ? { readsDeck: true } : {}) };
 
 /**
  * The weights the fit pulls toward where its labels say little (so a feature
@@ -174,11 +177,11 @@ function deckWorth(w: RunWeights, obs: Observation, cards: readonly string[]): n
 }
 
 /** Every legal action outside an encounter, scored; the policy takes the best. */
-export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy = RUN_POLICY, v: RunVariant = NO_VARIANT): Scored[] {
-  const p = policy;
-  const w = p.weights;
-  const deck = obs.run.deck.map(({ card, upgraded }) => ({ card, upgraded }));
-  const prices = policy.ownPrices === true ? (game.rules.mechanics.defining.prices?.(game, deck, obs.run.relics.map((r) => r.relic), obs.run.act) ?? null) : null;
+export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy = runPolicyFor(game), v: RunVariant = NO_VARIANT): Scored[] {
+  const strategic = policy.deckOverrides !== undefined && (obs.screen.view === "reward" || obs.screen.view === "fence" || obs.screen.view === "study")
+    && usesDeckEngine(game);
+  const p = strategic ? deckPolicy(game, obs, { weights: PRIOR_WEIGHTS, rates: PRIOR_RATES }) : policy;
+  const w = strategic ? { ...p.weights, ...policy.deckOverrides } : p.weights;
   if (obs.screen.view === "study") {
     // Every upgrade adds numbers, so the best difference is taken; finishing scores below any upgrade. Each is priced in
     // the deck the run holds (policy.ts deckRates).
@@ -189,8 +192,7 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
       if (a.t !== "upgrade") return { legal, score: 0 };
       const card = obs.run.deck.find((c) => c.uid === a.card);
       if (card === undefined || card.type === "junk") return { legal, score: -1 };
-      const diff = prices !== null ? prices.card(card.card, true) - prices.card(card.card, false)
-        : dot(w, cardFeatures(game, card.card, true, rates, shares)) - dot(w, cardFeatures(game, card.card, false, rates, shares));
+      const diff = dot(w, cardFeatures(game, card.card, true, rates, shares)) - dot(w, cardFeatures(game, card.card, false, rates, shares));
       const first = v.upgradeFirst !== undefined && (v.upgradeFirst.has(card.card) || v.upgradeFirst.has(card.type));
       return { legal, score: 1000 + diff + (first ? UPGRADE_FIRST : 0) };
     });
@@ -213,7 +215,7 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
     }
     const item = itemOf(obs, legal.action);
     const named = (of: ReadonlySet<string>): boolean => item !== null && item.ids.some((id) => of.has(id));
-    let score = (prices === null ? null : priced(prices, obs, legal.action)) ?? dot(w, x);
+    let score = dot(w, strategic && legal.action.t === "takeCard" ? { ...x, take: item?.ids.length ?? 1 } : x);
     if (item !== null && !item.removing) {
       if (item.card) score += deckWorth(w, obs, item.ids);
       const { archetype, line } = v;
@@ -226,29 +228,6 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
     if (v.archetype !== null && item !== null && !item.card && !named(v.omit) && !named(v.prefer) && item.ids.some((id) => relicText(obs, id).toLowerCase().includes(v.archetype!))) score += w["home"] ?? 0;
     return { legal, score };
   });
-}
-
-/** An action's score by the prices the game's own module gives (core Mechanic.prices), or null for one they say nothing of. */
-function priced(prices: Prices, obs: Observation, a: Observation["legal"][number]["action"]): number | null {
-  const s = obs.screen;
-  const upgraded = (card: string): boolean =>
-    s.view === "reward" && s.choice.choice === "card" ? s.choice.options.find((o) => o.card === card)?.upgraded === true
-      : s.view === "fence" && cardsForSale(s).some((c) => c.slot.card.card === card && !c.slot.sold && c.slot.card.upgraded);
-  if (a.t === "skipCard") return 0;
-  if (a.t === "takeCard") return prices.card(a.card, upgraded(a.card));
-  if (a.t === "takeRelic") return prices.relic(a.relic);
-  if (s.view !== "fence") return null;
-  if (a.t === "buyCard") {
-    const price = cardsForSale(s).find((c) => c.slot.card.card === a.card && !c.slot.sold)?.slot.price;
-    return price === undefined ? null : prices.card(a.card, upgraded(a.card)) - prices.gold * price;
-  }
-  if (a.t === "buyRelic") {
-    const price = s.relics.find((r) => r.relic === a.relic && !r.sold)?.price;
-    return price === undefined ? null : prices.relic(a.relic) - prices.gold * price;
-  }
-  if (a.t !== "removeCard") return null;
-  const card = obs.run.deck.find((c) => c.uid === a.card);
-  return card === undefined ? null : -prices.card(card.card, card.upgraded) - prices.gold * s.removalPrice;
 }
 
 /** A relic's text as the screen offering it prints it. */
@@ -331,7 +310,7 @@ function archetypeBonus(game: Game, card: string, archetype: Sym, w: RunWeights)
 }
 
 /** The features of every legal action, for the fit and the tests. */
-export function runFeatures(game: Game, obs: Observation, p: RunPolicy = RUN_POLICY): { key: string; x: Features }[] {
+export function runFeatures(game: Game, obs: Observation, p: RunPolicy = runPolicyFor(game)): { key: string; x: Features }[] {
   return optionFeatures(game, obs, p).map(({ legal, x }) => ({ key: legal.key, x }));
 }
 
@@ -343,7 +322,7 @@ const isRelic = (s: Scored) => s.legal.action.t === "takeRelic" || s.legal.actio
  * relics on offer: the pick follows what the offer holds, not the order it was
  * rolled in, and no relic is favoured by its name (review R27).
  */
-export function runChoice(game: Game, obs: Observation, p: RunPolicy = RUN_POLICY, v: RunVariant = NO_VARIANT): Scored[] {
+export function runChoice(game: Game, obs: Observation, p: RunPolicy = runPolicyFor(game), v: RunVariant = NO_VARIANT): Scored[] {
   const scored = scoreRunActions(game, obs, p, v);
   const offer = scored.filter(isRelic).map((s) => s.legal.key).sort().join(" ");
   // Among equal scores: relics before anything else (so the order is total), relics by the hash, the rest as listed.

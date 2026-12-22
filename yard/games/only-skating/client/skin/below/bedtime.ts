@@ -1,277 +1,216 @@
 import * as T from 'three';
 import { sculpt } from '../sculpt.ts';
-import { mesh } from '../materials.ts';
-import { P } from '../palette.ts';
-import { ease, flesh, once, reach, skinned, type Figure } from './kit.ts';
 import type { Pt } from '../materials.ts';
+import { ballOf, block, ease, eyeSkin, flesh, inOpen, lerp, lidOf, lidSkin, once, reach, skinned, type Figure } from './kit.ts';
+import { foot, foreArm, holding, pointing, shin, SKINS, sleeve, upperArm } from './people.ts';
 
-/** Bedtime is a grandfather clock that grew a mouth, a cap, and a great many legs. */
-const TALL = 118;
-const UP = new T.Vector3(0, 1, 0);
+/**
+ * Bedtime: the clock in the hall, come down in its nightcap with a candle to see who is still up. Its face is a mouth,
+ * with a tooth at every hour; its pendulum is an eye; and it goes about on four bare feet. It dies by going to bed.
+ */
 
-const caseSkin = () => flesh({
-  dye: 0x59635b, deep: 0x21131b, wet: .48,
-  mark: `
-    // The green case has old varnish, tide marks, and a black split down its belly.
-    float grain=texture2D(grit,Q.xy*.027+Q.z*vec2(.014,-.011)).g-.5;
-    float tide=smoothstep(0.,1.,sin(Q.y*.075+grain*3.)*.5+.5)*smoothstep(4.,35.,Q.y);
-    float seam=1.-smoothstep(.0,1.3,abs(Q.x));
-    dye=mix(dye,vec3(.20,.12,.14),seam*.78);
-    dye*=.86+grain*.35;
-    dye=mix(dye,vec3(.24,.20,.17),tide*.18);
-    float wetline=smoothstep(.63,.84,texture2D(grit,Q.xz*.018+.37).r);
-    dye=mix(dye,vec3(.29,.18,.16),wetline*.16);
-  `,
-  bend: `
-    // It is never quite still, and the blow makes the tall case ring like a bell.
-    float shiver=(h*1.4+dead*(1.-dead)*2.2)*sin(time*31.+Q.y*.32);
-    p.x+=shiver*.35;
-    p.z+=sin(time*1.7+Q.y*.06)*.42*(1.-dead);
-  `,
+const TALL = 134;
+/** Its three boxes, from the floor: the foot, the waist with the pendulum in it, the hood with the face on it. */
+const BASE = { y: 19, h: 17, w: 35, d: 22 }, WAIST = { y: 36, h: 41, w: 26, d: 17 }, HOOD = { y: 77, h: 32, w: 35, d: 22 };
+const FACE: Pt = [0, 93, HOOD.d/2+.4], RIM = 14.6, HOLE = 10.2;
+
+/** Old varnish: a dark red wood with the grain up it, lighter where hands have been, bloomed with damp at the foot. */
+const wood = once(() => flesh({ dye: 0xa9572c, deep: 0x200a0d, wet: .85, mark: `
+  float side=abs(N.x)>.8?Q.z:Q.x;
+  float wave=texture2D(grit,vec2(side*.045,Q.y*.006)).r,line=texture2D(grit,vec2(side*.21+wave*.4,Q.y*.012)).g;
+  dye*=.5+.95*line; dye=mix(dye,dye*vec3(1.5,1.35,1.1),smoothstep(.52,.62,wave)*.6);
+  dye=mix(dye,vec3(.3,.42,.33),smoothstep(.55,.68,texture2D(grit,Q.xy*.02+Q.z*.01).b)*.4*(1.-smoothstep(20.,60.,high)));` }));
+const brass = once(() => flesh({ dye: 0xd6a044, deep: 0x3f1f16, wet: .9, mark: `dye*=.62+.65*texture2D(grit,Q.xy*.05+Q.z*.03).r;` }));
+const iron = once(() => flesh({ dye: 0x17141b, deep: 0x050408, wet: .9 }));
+const dark = once(() => flesh({ dye: 0x230910, deep: 0x040103, wet: .3, mark: `dye*=.15+1.*smoothstep(.3,1.,length(Q.xy));` }));
+const gumSkin = once(() => flesh({ dye: 0xb8324c, deep: 0x3a0716, wet: 1, mark: `dye*=.65+.7*texture2D(grit,Q.xy*.05+Q.z*.03).r;` }));
+const bone = once(() => flesh({ dye: 0xf3e8c6, deep: 0x8a5a34, wet: .8, mark: `dye=mix(vec3(.55,.36,.16),dye,smoothstep(-.5,3.,Q.y));` }));
+/** White enamel, crazed, with the hours on it in black. */
+const enamel = once(() => flesh({ dye: 0xf3ecd6, deep: 0x7d6a58, wet: .75, mark: `
+  float turn=atan(Q.x,Q.y)/6.2831853*12.,hour=floor(turn+.5),from=(turn-hour)*length(Q.xy)*.5236,r=length(Q.xy);
+  float many=1.+mod(hour+11.,3.),bars=0.;
+  for(int i=0;i<3;i++){ float k=float(i); if(k<many) bars=max(bars,1.-smoothstep(.3,.42,abs(from-(k-(many-1.)*.5)*1.15))); }
+  bars*=smoothstep(10.9,11.1,r)*(1.-smoothstep(13.4,13.6,r));
+  float crack=smoothstep(.035,.0,abs(texture2D(grit,Q.xy*.028).r-.5));
+  dye=mix(dye,vec3(.36,.24,.16),crack*.55); dye*=.8+.35*texture2D(grit,Q.xy*.02+.4).g;
+  dye=mix(dye,vec3(.03,.02,.03),bars); lamp=dye*.1;` }));
+const capSkin = once(() => flesh({ dye: 0xe9e2d0, deep: 0x4a3c4c, wet: .12, mark: `
+  float round_=Q.x*.34+Q.y*.94;
+  dye=mix(dye,vec3(.25,.37,.68),smoothstep(-.12,.12,sin(round_*.98)));
+  dye*=.74+.45*texture2D(grit,Q.xy*.03+Q.z*.02).r;` }));
+const wool = once(() => flesh({ dye: 0xe8443a, deep: 0x55101a, wet: .05, mark: `dye*=.6+.75*texture2D(grit,Q.xy*.16+Q.z*.1).g;` }));
+const wax = once(() => flesh({ dye: 0xf4e6bd, deep: 0xb07a44, wet: .8 }));
+const shirt = once(() => flesh({ dye: 0xe9e2d0, deep: 0x4a3c4c, wet: .1, mark: `dye=mix(dye,vec3(.25,.37,.68),smoothstep(.2,.4,sin(atan(Q.x,Q.z)*7.)));dye*=.74+.45*texture2D(grit,Q.xy*.03).r;` }));
+
+const box = (b: typeof BASE) => block(b.w, b.h, b.d, 1.2);
+const base = box(BASE), waist = box(WAIST), hood = box(HOOD);
+const ledge = block(39, 3, 26, 1.1), step = block(31, 3, 21, 1.1);
+/** The round top of the hood. */
+const arch = once(() => inOpen(new T.CylinderGeometry(15.2, 15.2, 21, 30, 1, false, -Math.PI/2, Math.PI).rotateX(-Math.PI/2)));
+const archRim = once(() => inOpen(new T.TorusGeometry(15.6, 1.5, 9, 30, Math.PI)));
+const post = once(() => inOpen(new T.CylinderGeometry(1.5, 1.7, 27, 12))), knob = once(() => inOpen(new T.SphereGeometry(2.6, 14, 10)));
+const ring = once(() => inOpen(new T.RingGeometry(HOLE-.6, RIM, 60))), hoop = once(() => inOpen(new T.TorusGeometry(RIM+.3, 1.25, 10, 48)));
+const gum = once(() => sculpt({ k: 2.6, of: Array.from({ length: 12 }, (_, i) => {
+  const a = i/12*Math.PI*2, b = (i+1)/12*Math.PI*2, r = HOLE;
+  return { a: [Math.sin(a)*r, Math.cos(a)*r, 0] as Pt, b: [Math.sin(b)*r, Math.cos(b)*r, 0] as Pt, ra: 2.1, rb: 1.6 };
+}) }, { cell: .95, shade: 4 }));
+/** A tooth for an hour, its root at the origin and its point up along y. */
+const fang = once(() => sculpt({ k: 2, of: [{ a: [0, 0, 0], b: [0, 7.6, .9], ra: 2, rb: .45 }, { at: [0, .4, 0], r: [2.2, 1.9, 1.8] }] }, { cell: .62, shade: 3 }));
+/** A hand of the clock: a stem and a leaf, black, up along y. */
+const pointer = (long: number, wide: number) => once(() => {
+  const s = new T.Shape();
+  s.moveTo(-.55, -3); s.lineTo(.55, -3); s.lineTo(.5, long*.52); s.quadraticCurveTo(wide, long*.62, wide*.9, long*.74); s.quadraticCurveTo(wide*.5, long*.86, 0, long);
+  s.quadraticCurveTo(-wide*.5, long*.86, -wide*.9, long*.74); s.quadraticCurveTo(-wide, long*.62, -.5, long*.52);
+  return inOpen(new T.ExtrudeGeometry(s, { depth: .7, bevelEnabled: true, bevelSize: .2, bevelThickness: .2, bevelSegments: 1, curveSegments: 8 }));
 });
-const lipSkin = () => flesh({
-  dye: 0x9b3f53, deep: 0x260813, wet: .95,
-  mark: `
-    float vein=texture2D(grit,Q.xy*.044+Q.z*.02).b-.5;
-    dye*=.86+vein*.33;
-    dye+=vec3(.16,.025,.035)*smoothstep(.12,.48,vein);
-  `,
+const hourHand = pointer(8.4, 2.4), minuteHand = pointer(12.6, 1.9);
+const cap = once(() => sculpt({ k: 6, of: [
+  { at: [0, 0, 0], r: [16, 5.6, 11.4] }, { a: [-1, 4, 0], b: [8, 15, 0], ra: 11.5, rb: 7.6 }, { a: [8, 15, 0], b: [21, 14, 2], ra: 7.6, rb: 4.8 }, { a: [21, 14, 2], b: [28, 1, 4], ra: 4.8, rb: 2.4 },
+] }, { cell: 1.4, shade: 8, carve: (x, y, z) => Math.sin(x*.55+y*.4)*.45+Math.sin(z*.6+y*.7)*.3 }));
+const brim = once(() => sculpt({ k: 4, of: Array.from({ length: 14 }, (_, i) => {
+  const at = (k: number): Pt => [Math.sin(k/14*Math.PI*2)*16.4, Math.sin(k*2.1)*.5, Math.cos(k/14*Math.PI*2)*11.6];
+  return { a: at(i), b: at(i+1), ra: 2.7, rb: 2.7 };
+}) }, { cell: 1.2, shade: 5 }));
+const dish = once(() => inOpen(new T.CylinderGeometry(6, 4.4, 1.6, 20))), stick = once(() => inOpen(new T.CylinderGeometry(1.7, 1.9, 15, 12)));
+const drip = once(() => sculpt({ k: 1.4, of: [{ a: [1.5, 0, .6], b: [1.8, -6, .8], ra: .8, rb: .9 }, { a: [-1.2, 0, 1.2], b: [-1.5, -4, 1.4], ra: .7, rb: .8 }, { at: [0, 0, 0], r: [2, 1, 2] }] }, { cell: .55, shade: 2 }));
+const tongueOfFire = once(() => new T.SphereGeometry(1, 14, 12).translate(0, .8, 0));
+const flameSkin = once(() => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+  vertexShader: `varying vec3 Q,N; void main(){ Q=position; N=normalMatrix*normal; vec3 p=position; float up=max(0.,p.y); p.xz*=1.-smoothstep(.4,1.9,up)*.85; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
+  fragmentShader: `varying vec3 Q,N; void main(){ float in_=pow(abs(normalize(N).z),1.4); gl_FragColor=vec4(mix(vec3(1.,.32,.06),vec3(1.,.93,.62),in_)*(.55+.9*in_),in_); }` }));
+/** The light it gives: a soft round of it, on nothing. */
+const glowSkin = once(() => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { much: { value: 1 } },
+  vertexShader: `varying vec2 q; void main(){ q=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform float much; varying vec2 q; void main(){ float d=max(0.,1.-length(q)); gl_FragColor=vec4(1.,.52,.16,d*d*.55*much); }` }));
+const glow = once(() => new T.PlaneGeometry(1, 1)), coil = once(() => {
+  const at = Array.from({ length: 90 }, (_, i) => new T.Vector3(Math.cos(i*.62)*2.6, i*.17, Math.sin(i*.62)*2.6));
+  return inOpen(new T.TubeGeometry(new T.CatmullRomCurve3(at), 180, .42, 6));
 });
-const limbSkin = () => flesh({ dye: 0x714451, deep: 0x210b16, wet: .72,
-  mark: `float bruise=texture2D(grit,Q.yz*.024+.2).b-.5; dye*=.82+bruise*.45;` });
-const capSkin = () => flesh({ dye: 0x394764, deep: 0x161424, wet: .3,
-  mark: `float stain=smoothstep(.08,.32,texture2D(grit,Q.xy*.018+vec2(.2)).r-.5); dye=mix(dye,vec3(.18,.10,.17),stain*.42);` });
+const LOOK = once(() => eyeSkin(0xc98a1e));
 
-/** A half clock case. Separate halves let the final stroke split the case open. */
-const shell = (side: -1 | 1) => once(() => sculpt({ k: 5, of: [
-  { a: [0, 10, 0], b: [0, 94, 0], ra: 15.6, rb: 14.1 },
-  { at: [0, 97, 0], r: [15.1, 9.2, 10.6] },
-  { at: [0, 14, 0], r: [15.4, 7.2, 10.5] },
-] }, {
-  cell: 2.05, shade: 8,
-  carve: (x, y, z) => .34*Math.sin(y*.34+Math.atan2(x,z)*4.) + .22*Math.sin(z*.6-y*.07),
-  cut: (x) => side*x + .72,
-}));
-
-const cap = once(() => sculpt({ k: 5, of: [
-  { at: [0, 105, 0], r: [15.4, 8.1, 11.2] },
-  { a: [9, 107, 1], b: [14, 94, 0], ra: 5.6, rb: 4.2 },
-  { a: [14, 94, 0], b: [23, 82, 0], ra: 4.2, rb: 2.25 },
-] }, { cell: 1.85, shade: 7,
-  carve: (x, y, z) => .42*Math.sin(y*.47+Math.atan2(x,z)*3.) + .2*Math.sin(z*.8),
-}));
-
-const armUpper = once(() => sculpt({ k: 3, of: [{ a: [0, 0, 0], b: [0, 27, 0], ra: 4.3, rb: 3.4 }] }, { cell: 1.5, shade: 6, carve: (x, y) => .28*Math.sin(y*.55+x) }));
-const armLower = once(() => sculpt({ k: 3, of: [{ a: [0, 0, 0], b: [0, 27, 0], ra: 3.6, rb: 2.35 }] }, { cell: 1.5, shade: 6, carve: (x, y) => .24*Math.sin(y*.72+x*1.7) }));
-const legUpper = once(() => sculpt({ k: 3, of: [{ a: [0, 0, 0], b: [0, 18, 0], ra: 3.15, rb: 2.45 }] }, { cell: 1.45, shade: 5 }));
-const legLower = once(() => sculpt({ k: 3, of: [{ a: [0, 0, 0], b: [0, 18, 0], ra: 2.6, rb: 1.7 }] }, { cell: 1.45, shade: 5, carve: (x, y) => .22*Math.sin(y*.9+x) }));
-const hook = once(() => sculpt({ k: 3, of: [
-  { a: [0, 0, 0], b: [0, 3.5, 2.5], ra: 1.8, rb: 1.5 },
-  { a: [0, 3.5, 2.5], b: [-4.5, 3.4, 4.3], ra: 1.5, rb: 1.0 },
-] }, { cell: 1.4, shade: 5 }));
-const tongue = once(() => sculpt({ k: 4, of: [
-  { a: [0, 0, 0], b: [0, 13, 0], ra: 1.55, rb: .72 },
-  { at: [0, 13, 0], r: [1.55, 2.5, 1.2] },
-] }, { cell: 1.35, shade: 5, carve: (x, y) => .18*Math.sin(y*1.1+x*2.) }));
-
-const rigidSphere = once(() => new T.SphereGeometry(1, 18, 12));
-const pendulumRod = once(() => new T.CylinderGeometry(1.05, 1.25, 24, 9));
-const candleRod = once(() => new T.CylinderGeometry(1.25, 1.7, 12, 10));
-const candleBase = once(() => new T.CylinderGeometry(3.2, 3.8, 1.7, 10));
-const tooth = once(() => new T.ConeGeometry(2.05, 9.2, 8));
-const sidePost = once(() => new T.CylinderGeometry(2.0, 2.35, 76, 10));
-const spring = once(() => new T.TorusGeometry(2.7, .62, 7, 14));
-const topTrim = once(() => new T.BoxGeometry(13, 3.1, 17));
-const baseTrim = once(() => new T.BoxGeometry(13, 3.2, 17));
-const innerRimGeo = once(() => new T.TorusGeometry(13.7, 1.0, 8, 28));
-const bellyRimGeo = once(() => new T.TorusGeometry(8.6, 1.5, 8, 22));
-const flameGeo = once(() => new T.ConeGeometry(2.8, 8.5, 10));
-const flameCoreGeo = once(() => new T.ConeGeometry(1.4, 5.3, 9));
-
-/** A torus with an open side, used so the mouth can come apart with the case. */
-const lipArc = (side: -1 | 1) => once(() => {
-  const major = 13.8, tube = 2.8, nu = 18, nv = 10;
-  const start = side < 0 ? Math.PI/2 : -Math.PI/2;
-  const end = side < 0 ? Math.PI*1.5 : Math.PI/2;
-  const pos: number[] = [], norm: number[] = [], index: number[] = [];
-  for (let i = 0; i <= nu; i++) {
-    const u = start+(end-start)*i/nu, cu = Math.cos(u), su = Math.sin(u);
-    for (let j = 0; j < nv; j++) {
-      const v = j/nv*Math.PI*2, cv = Math.cos(v), sv = Math.sin(v), rr = major+tube*cv;
-      pos.push(rr*cu, rr*su, tube*sv);
-      norm.push(cv*cu, cv*su, sv);
-    }
-  }
-  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
-    const a = i*nv+j, b = i*nv+(j+1)%nv, c = (i+1)*nv+j, d = (i+1)*nv+(j+1)%nv;
-    index.push(a,b,c,b,d,c);
-  }
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(pos,3));
-  g.setAttribute('normal', new T.Float32BufferAttribute(norm,3));
-  g.setIndex(index);
-  return g;
-});
-
-type Leg = { root: T.Group; upper: T.Mesh; lower: T.Mesh; foot: T.Mesh; joint: T.Mesh; x: number; z: number; phase: number; side: number };
-type Tooth = { mesh: T.Mesh; x: number; y: number; z: number; q: T.Quaternion };
+/** Its four feet, where each stands. */
+const FEET: readonly Pt[] = [[-14, 0, 9], [-4.5, 0, 12], [7, 0, 11], [15, 0, 5]];
 
 export const bedtime = { tall: TALL, make(rank: number): Figure {
-  const root = new T.Group(), turned = new T.Group(), body = new T.Group();
-  // The clock turns toward the skater at left while leaving the face broad to the viewer.
-  turned.rotation.y = -.5;
-  root.add(turned); turned.add(body);
+  const root = new T.Group(), fall = new T.Group(), turned = new T.Group(), body = new T.Group(), legs = new T.Group();
+  // It goes over the way it was facing, about the corner of its own foot.
+  const HINGE = -20;
+  root.add(fall); fall.position.x = HINGE; fall.add(turned); turned.position.x = -HINGE; turned.rotation.y = -.5; turned.add(body, legs);
 
-  const caseMaterial = caseSkin(), lipMaterial = lipSkin(), limbMaterial = limbSkin(), capMaterial = capSkin();
-  const left = new T.Group(), right = new T.Group();
-  body.add(left, right);
-  skinned(left, shell(-1)(), caseMaterial); skinned(right, shell(1)(), caseMaterial);
-  // Brass-coloured side rails make the silhouette read as a clock at stage distance.
-  mesh(left, P.bronze, sidePost(), -14.2, 55, 4.6);
-  mesh(right, P.bronze, sidePost(), 14.2, 55, 4.6);
-  mesh(left, P.rubbed, topTrim(), -7.2, 96, 1.6);
-  mesh(right, P.rubbed, topTrim(), 7.2, 96, 1.6);
-  mesh(left, P.brass, baseTrim(), -7.2, 12.5, 2.0);
-  mesh(right, P.brass, baseTrim(), 7.2, 12.5, 2.0);
+  for (const [b, g] of [[BASE, base], [WAIST, waist], [HOOD, hood]] as const) skinned(body, g(), wood(), 0, b.y+b.h/2, 0);
+  skinned(body, ledge(), wood(), 0, BASE.y+BASE.h, 0); skinned(body, step(), wood(), 0, WAIST.y+3.6, 0);
+  skinned(body, step(), wood(), 0, HOOD.y-3.4, 0); skinned(body, ledge(), wood(), 0, HOOD.y, 0); skinned(body, ledge(), wood(), 0, HOOD.y+HOOD.h, 0);
+  skinned(body, arch(), wood(), 0, HOOD.y+HOOD.h, 0); skinned(body, archRim(), brass(), 0, HOOD.y+HOOD.h+.6, HOOD.d/2-.4);
+  for (const x of [-15.6, 15.6]) { skinned(body, post(), brass(), x, HOOD.y+HOOD.h/2, HOOD.d/2+1.4); skinned(body, knob(), brass(), x*1.08, HOOD.y+HOOD.h+4, HOOD.d/2-1); }
 
-  const mouth = new T.Group();
-  body.add(mouth); mouth.position.set(0, 78, 12.4);
-  const lipLeft = new T.Group(), lipRight = new T.Group();
-  lipLeft.add(skinned(lipLeft, lipArc(-1)(), lipMaterial));
-  lipRight.add(skinned(lipRight, lipArc(1)(), lipMaterial));
-  mouth.add(lipLeft, lipRight);
-  const hollow = mesh(mouth, P.fissure, rigidSphere(), 0, 0, -.85);
-  hollow.scale.set(13.8, 15.8, 1.3);
-  const innerRim = mesh(mouth, P.lip, innerRimGeo(), 0, 0, .7);
-  innerRim.scale.y = 1.14;
+  // The window in its waist, and what swings there.
+  const well = skinned(body, ballOf(), dark(), 0, WAIST.y+21, WAIST.d/2-1.2); well.scale.set(9.4, 16.4, 2.4);
+  const frame = skinned(body, once(() => inOpen(new T.TorusGeometry(10, 1.1, 9, 40)))(), brass(), 0, WAIST.y+21, WAIST.d/2+.6); frame.scale.y = 1.68;
+  const swing = new T.Group(); swing.position.set(0, WAIST.y+37, WAIST.d/2+1.4); body.add(swing);
+  skinned(swing, once(() => inOpen(new T.CylinderGeometry(.55, .55, 19, 7)))(), brass(), 0, -9.5, 0);
+  const bob = new T.Group(); bob.position.y = -23; swing.add(bob); bob.scale.setScalar(5.7);
+  const ball = skinned(bob, ballOf(), LOOK()), upper = skinned(bob, lidOf(), lidSkin()), lower = skinned(bob, lidOf(), lidSkin());
 
-  const teeth = new T.Group(); mouth.add(teeth);
-  const toothList: Tooth[] = [];
-  for (let i = 0; i < 12; i++) {
-    const a = i/12*Math.PI*2, x = Math.sin(a)*15.2, y = Math.cos(a)*16.6, z = 2.2;
-    const m = mesh(teeth, P.bone, tooth(), x, y, z);
-    m.quaternion.setFromUnitVectors(UP, new T.Vector3(-Math.sin(a), -Math.cos(a), 0));
-    toothList.push({ mesh: m, x, y, z, q: m.quaternion.clone() });
-  }
+  // The face.
+  const face = new T.Group(); face.position.set(...FACE); body.add(face);
+  const throat = skinned(face, ballOf(), dark(), 0, 0, -.6); throat.scale.set(HOLE+.6, HOLE+.6, 1.6);
+  skinned(face, ring(), enamel(), 0, 0, 1.2); skinned(face, hoop(), brass(), 0, 0, .9);
+  const lips = skinned(face, gum(), gumSkin(), 0, 0, 1.1);
+  const teeth = Array.from({ length: 12 }, (_, i) => {
+    const a = i/12*Math.PI*2, set = new T.Group(), hinge = new T.Group();
+    // Turned to point at the middle; the hinge opens it out of the face.
+    set.rotation.z = Math.PI-a; set.position.set(Math.sin(a)*(HOLE+.4), Math.cos(a)*(HOLE+.4), 1.6); set.add(hinge); face.add(set);
+    const m = skinned(hinge, fang(), bone()); m.scale.setScalar(i%3 === 0 ? 1.12 : .86);
+    return hinge;
+  });
+  const hands = new T.Group(); hands.position.z = 3.6; face.add(hands);
+  const hour = skinned(hands, hourHand(), iron()), minute = skinned(hands, minuteHand(), iron(), 0, 0, .9); skinned(hands, knob(), brass(), 0, 0, .8).scale.setScalar(.62);
 
-  const hands = new T.Group(); mouth.add(hands);
-  const handA = new T.Group(), handB = new T.Group();
-  hands.add(handA, handB);
-  skinned(handA, tongue(), limbMaterial); skinned(handB, tongue(), limbMaterial);
-  handA.rotation.z = -.35; handB.rotation.z = 1.82; handB.scale.set(.78, .86, .82);
-  const handKnuckle = mesh(hands, P.lip, rigidSphere(), 0, 0, 2.9); handKnuckle.scale.set(2.1, 2.1, 1.3);
+  const night = new T.Group(); body.add(night);
+  skinned(night, cap(), capSkin()); skinned(night, brim(), wool(), 0, -3, 0);
+  const pom = skinned(night, ballOf(), wool(), 28.5, -3, 4); pom.scale.setScalar(4.6);
 
-  // The belly is an open, wet cavity with its pendulum organ hanging through it.
-  const belly = new T.Group(); body.add(belly); belly.position.set(0, 48, 11.4);
-  const bellyHole = mesh(belly, P.fissure, rigidSphere(), 0, 0, -.8); bellyHole.scale.set(8.5, 20.5, 1.25);
-  const bellyRim = mesh(belly, P.lip, bellyRimGeo(), 0, 0, .4); bellyRim.scale.y = 2.25;
-  const pendulum = new T.Group(); body.add(pendulum); pendulum.position.set(0, 67, 14.1);
-  mesh(pendulum, P.vein, pendulumRod(), 0, -12, 0);
-  const bob = mesh(pendulum, P.lip, rigidSphere(), 0, -24, 0); bob.scale.set(4.8, 5.4, 2.8);
+  const limb = (who: number) => {
+    const a = new T.Group(), b = new T.Group(), h = new T.Group();
+    body.add(a, b, h);
+    skinned(a, upperArm(), SKINS[who]!()); skinned(a, sleeve(), shirt()); skinned(b, foreArm(), SKINS[who]!());
+    return { a, b, h };
+  };
+  const near = limb(0), far = limb(0);
+  skinned(near.h, pointing(), SKINS[0]!()); skinned(far.h, holding(), SKINS[0]!());
+  const candle = new T.Group(); body.add(candle);
+  skinned(candle, stick(), brass(), 0, 0, 0).scale.set(.72, .7, .72); skinned(candle, dish(), brass(), 0, 7, 0);
+  skinned(candle, stick(), wax(), 0, 14, 0); skinned(candle, drip(), wax(), 0, 21, 0);
+  const flame = new T.Mesh(tongueOfFire(), flameSkin()); flame.position.y = 23; candle.add(flame);
+  const light = new T.Mesh(glow(), glowSkin().clone()); light.position.set(0, 26, 3); light.scale.setScalar(74); candle.add(light);
 
-  // Six hooked legs are enough to make the clock look precarious before the close-up reveals more joints.
-  const legs: Leg[] = [];
-  const legSpecs: readonly [number, number][] = [[-15,11],[-8,14],[8,14],[15,11],[-13,-2],[13,-2]];
-  for (let i = 0; i < legSpecs.length; i++) {
-    const [x,z] = legSpecs[i]!, g = new T.Group(); body.add(g);
-    const a = skinned(g, legUpper(), limbMaterial), b = skinned(g, legLower(), limbMaterial), f = skinned(g, hook(), limbMaterial);
-    const joint = mesh(g, P.lip, rigidSphere(), 0, 0, 0); joint.scale.setScalar(2.15);
-    legs.push({ root:g, upper:a, lower:b, foot:f, joint, x, z, phase:i*1.73, side:x<0?-1:1 });
-  }
+  const feet = FEET.map((at, i) => {
+    const leg = new T.Group(), sole = new T.Group();
+    legs.add(leg, sole); skinned(leg, shin(), SKINS[i%2 === 0 ? 0 : 2]!()); skinned(sole, foot(), SKINS[i%2 === 0 ? 0 : 2]!());
+    sole.rotation.y = -.35+i*.22; if (i > 1) sole.scale.x = -1;
+    return { leg, sole, at };
+  });
+  const springs = [0, 1, 2].map((i) => { const m = skinned(body, coil(), brass()); m.visible = false; return { m, i }; });
 
-  // A single long arm keeps the only warm light in the undercity aloft.
-  const arm = new T.Group(); body.add(arm);
-  const armA = skinned(arm, armUpper(), limbMaterial), armB = skinned(arm, armLower(), limbMaterial);
-  const palm = mesh(arm, P.lip, rigidSphere(), 0, 0, 0); palm.scale.set(3.2,3.8,3.0);
-  const candle = new T.Group(); arm.add(candle);
-  mesh(candle, P.brass, candleBase(), 0, 0, 0);
-  mesh(candle, P.brass, candleRod(), 0, 6.3, 0);
-  const flame = new T.Mesh(flameGeo(), new T.MeshBasicMaterial({ color: 0xff6428 })); candle.add(flame); flame.position.set(0,14.1,0);
-  const flameCore = new T.Mesh(flameCoreGeo(), new T.MeshBasicMaterial({ color: 0xffffb0 })); candle.add(flameCore); flameCore.position.set(0,15.3,.35);
-  flame.rotation.z = .08;
-
-  const capGroup = new T.Group(); body.add(capGroup);
-  skinned(capGroup, cap(), capMaterial);
-  const bobble = mesh(capGroup, P.dusk, rigidSphere(), 24, 80, 0); bobble.scale.setScalar(3.6);
-
-  // Loose springs stay hidden in the case until the twelve-stroke death animation.
-  const bursts = [new T.Group(), new T.Group(), new T.Group()];
-  bursts.forEach((g) => body.add(g));
-  bursts.forEach((g, i) => { const s = mesh(g, P.brass, spring(), 0, 0, 0); s.rotation.x = Math.PI/2+i*.2; });
-
-  const sway = rank * 2.17;
+  const sway = rank*2.17;
   return { root, pose({ time, attack: k, hit, dying: dead }) {
-    const collapse = ease(.34, .98, dead), capDrop = ease(.50, .90, dead);
-    const pulse = Math.sin(dead*Math.PI*24), shake = pulse*(1-ease(.74,1,dead))*(1-ease(0,.34,dead));
-    const breath = Math.sin(time*1.57+sway) + .25*Math.sin(time*3.71+sway*.4);
-    const alive = 1-collapse;
-    body.position.set(-2.3*breath*alive - 9.5*k + 10.5*hit, -4*collapse, 2.2*k - 5.5*hit);
-    body.rotation.set((.025*breath-.19*k+.24*hit+shake*.045)*alive, 0, (.035*Math.sin(time*.83+sway)+.28*hit)*alive);
+    // It strikes, and shakes at each stroke; it blows its candle out; its knees go; it goes over, and is asleep.
+    const strikes = dead > 0 && dead < .34 ? Math.abs(Math.sin(dead/.34*Math.PI*4)) : 0, out = ease(.33, .37, dead);
+    const over = Math.min(1, Math.max(0, (dead-.46)/.24)), down = over*over, bump = Math.sin(Math.PI*Math.min(1, Math.max(0, (dead-.7)/.09)))*.06;
+    const asleep = ease(.7, .84, dead), up = 1-ease(0, .06, dead), t = time*1.9+sway, tick = Math.sign(Math.sin(time*3.1+sway))*Math.min(1, Math.abs(Math.sin(time*3.1+sway))*3);
+    const lunge = k*k;
 
-    // The two case halves shudder on each stroke, then fall apart and flatten.
-    left.position.set(-.2-10*collapse-shake*1.5, -5*collapse, 0);
-    right.position.set(.2+10*collapse+shake*1.5, -5*collapse, 0);
-    left.rotation.z = (-.015+shake*.035)*alive - .62*collapse;
-    right.rotation.z = (.015-shake*.035)*alive + .62*collapse;
-    left.scale.set(1, 1-.82*collapse, 1); right.scale.set(1, 1-.82*collapse, 1);
+    fall.rotation.z = (Math.PI/2)*down-bump;
+    fall.position.y = 1.5*Math.sin(Math.PI*over);
+    // It rocks from foot to foot with the tick.
+    const rock = .022*tick*up;
+    body.position.set(-9*lunge+6*hit+strikes*(Math.sin(time*60)*.9), .7*Math.abs(tick)*up-4*lunge-2*hit-5*ease(.36, .48, dead), 5*lunge-4*hit);
+    body.rotation.set(.3*lunge-.17*hit, 0, rock+.1*lunge*.6-.1*hit+strikes*.02*Math.sin(time*47));
 
-    // The mouth lunges toward the skater and grows beyond the case before it snaps shut.
-    const bite = Math.max(k, hit*.35);
-    mouth.position.set(-5.4*k+4.5*hit, 78-5.3*k-60*collapse, 12.4+4*k+4*collapse);
-    mouth.rotation.z = (-.18*k-.28*hit+shake*.12) * alive - dead*dead*2.2*Math.PI;
-    mouth.scale.set(1+.72*k, (1+.62*k)*(1-.65*collapse), 1);
-    lipLeft.position.set(-.45*collapse, 0, 0); lipRight.position.set(.45*collapse, 0, 0);
-    lipLeft.rotation.z = -.22*collapse; lipRight.rotation.z = .22*collapse;
-    innerRim.scale.y = (1.14+1.05* bite)*(1-.75*collapse);
-    hollow.scale.set(13.8*(1+.72*k), 15.8*(1+.75*bite)*(1-.66*collapse), 1.3);
-    handA.rotation.z = -.35 + .45*k - 3.4*hit - dead*dead*18*Math.PI;
-    handB.rotation.z = 1.82 - .5*k + 3.1*hit + dead*dead*15*Math.PI;
-    hands.scale.set(1, 1-.6*collapse, 1);
+    // The mouth: nearly shut on its teeth while it waits, wide and out of its frame to bite.
+    const gape = Math.max(lunge, .5*strikes, .12+.07*Math.sin(t*.8)*up)*(1-asleep)+.05*asleep;
+    face.scale.setScalar(1+.34*lunge+.05*strikes); face.position.z = FACE[2]+6*lunge; face.rotation.z = .12*lunge*Math.sin(time*30);
+    throat.position.z = -.6-1*lunge; lips.scale.setScalar(1+.05*gape);
+    teeth.forEach((h, i) => { h.rotation.x = lerp(.12, 1.25, gape)+.1*Math.sin(time*5+i*1.9)*(1-asleep)*(.3+gape); });
+    // Ten past ten; round and round when it bites; back when it is hit; at the end, midnight.
+    const race = lunge*5+strikes*2-hit*4;
+    hour.rotation.z = lerp(1.05-race*.4+.02*tick, 0, ease(0, .3, dead)); minute.rotation.z = lerp(-1.05-race+.05*tick, Math.PI*-6, ease(0, .3, dead));
 
-    for (let i = 0; i < toothList.length; i++) {
-      const t = toothList[i]!, out = ease(.38,.78,dead), len = Math.hypot(t.x,t.y)||1;
-      const dx=t.x/len, dy=t.y/len;
-      t.mesh.position.set(t.x + dx*out*(5+18*out), t.y + dy*out*(5+18*out), t.z + out*(i%2?4:-2));
-      t.mesh.quaternion.copy(t.q); t.mesh.rotateZ((i%2?1:-1)*out*1.7);
-      t.mesh.scale.setScalar(1+.25*out);
-    }
+    swing.rotation.z = (.3*Math.sin(time*3.1+sway)*(1-hit)*up+.5*hit*Math.sin(time*26)+strikes*.4*Math.sin(time*21))*(1-asleep)-Math.PI*.12*down;
+    const nap = (.55+.12*Math.sin(t*.5))*(1-lunge)*(1-strikes), shut = Math.max(hit, asleep, Math.sin(t*.41)**24);
+    ball.rotation.set(.06, -.35-.15*lunge, 0);
+    upper.rotation.x = lerp(-1.05+nap, 0, shut); lower.rotation.x = Math.PI+lerp(.85, 0, shut);
 
-    const pendSwing = Math.sin(time*4.6+sway)*.38 + .12*Math.sin(time*9.1);
-    pendulum.position.set(0, 67-57*collapse, 14.1+3*k);
-    pendulum.rotation.z = pendSwing + .45*k + shake*.2;
-    pendulum.scale.set(1, 1-.64*collapse, 1);
-    belly.position.y = 48-38*collapse; belly.scale.set(1,1-.72*collapse,1);
+    // The cap jumps at each stroke, and comes down over its face when it is in bed.
+    night.position.set(-1+2*lunge, HOOD.y+HOOD.h+15.4+5*strikes+4*hit-7*asleep, -.5+4*asleep);
+    night.rotation.set(-.05+.16*lunge-.2*hit+.3*asleep, 0, -.1+.04*Math.sin(t*.7)-.12*lunge+.12*hit);
+    pom.position.set(28.5+1.2*Math.sin(t*1.3), -3-1.4*Math.abs(Math.sin(t*1.3)), 4);
 
-    for (const leg of legs) {
-      const twitch = Math.sin(time*3.2+leg.phase)*.75*alive;
-      const anchor: Pt = [leg.x+twitch, 20*alive+2, leg.z];
-      const elbow: Pt = [leg.x*1.08+twitch*1.7, 9*alive+1.2, leg.z+2.2];
-      const foot: Pt = [leg.x*1.18+leg.side*2.2+twitch*2, 2.1, leg.z+5.3];
-      reach(leg.upper, anchor, elbow, 18); reach(leg.lower, elbow, foot, 18);
-      leg.joint.position.set(...elbow);
-      leg.foot.position.set(...foot); leg.foot.scale.set(leg.side < 0 ? 1 : -1,1,1);
-      leg.root.rotation.z = .03*Math.sin(time*1.1+leg.phase)*alive;
-    }
+    // One hand sends her to bed. The other has the candle.
+    const bed = ease(.5, .7, dead);
+    const point: Pt = [lerp(-39-14*lunge+9*hit, 1, bed), lerp(74+4*Math.sin(t)+8*lunge+16*hit, 58, bed), lerp(18+7*lunge, 20, bed)];
+    const start: Pt = [-15, 71, 4], elbow: Pt = [lerp((start[0]+point[0])/2-3, -13, bed), (start[1]+point[1])/2-lerp(9, 1, lunge), lerp(9, 21, bed)];
+    reach(near.a, start, elbow, 27); reach(near.b, elbow, point, 27); near.h.position.set(...point); near.h.quaternion.copy(near.b.quaternion); near.h.rotateX(.2+.25*Math.max(0, Math.sin(t*2.2))*up); near.h.scale.setScalar(1.05);
+    const held: Pt = [34+3*hit-4*lunge, 82+1.6*Math.sin(t+1)-6*hit-14*ease(.36, .5, dead), 13], arm: Pt = [15, 71, 3], crook: Pt = [29, 62, 5];
+    reach(far.a, arm, crook, 27); reach(far.b, crook, [held[0], held[1]-1, held[2]-7], 27); far.h.position.set(...held);
+    const level = -body.rotation.z;
+    candle.position.set(...held); candle.rotation.set(-.25*lunge, 0, level+.16*hit*Math.sin(time*18)); far.h.rotation.copy(candle.rotation);
+    const flick = (1+.1*Math.sin(time*13.7+sway)+.07*Math.sin(time*29))*(1-out);
+    flame.visible = light.visible = out < 1;
+    flame.scale.set(2.5*flick, 4.6*flick*(1+.12*Math.sin(time*8)), 2.5*flick); flame.rotation.z = .2*lunge+.12*Math.sin(time*7);
+    (light.material as T.ShaderMaterial).uniforms['much']!.value = flick;
 
-    const shoulder: Pt = [13, 81*alive+5, 1];
-    const elbow: Pt = [20-17*k+4*hit, 94-9*k-17*collapse, 4+5*k];
-    const hand: Pt = [23-21*k+6*hit, 101-18*k-76*collapse, 5+6*k];
-    reach(armA, shoulder, elbow, 27); reach(armB, elbow, hand, 27);
-    palm.position.set(...hand); palm.quaternion.copy(armB.quaternion);
-    arm.position.set(0,0,0); arm.rotation.z = (.06*Math.sin(time*1.3+sway)-.22*k+.24*hit+shake*.15)*alive; arm.scale.set(1,1-.62*collapse,1);
-    candle.position.set(hand[0], hand[1], hand[2]); candle.rotation.z = -.08-.2*k+.4*hit+shake*.2;
-    const flick = 1+.12*Math.sin(time*13.7+sway)+.06*Math.sin(time*29.); flame.scale.set(flick, flick*(1+.12*Math.sin(time*8.)), flick); flame.position.y=14.1+.4*Math.sin(time*11.);
-    flameCore.scale.set(.9*flick, .9*flick, .9*flick); flameCore.position.y=15.3+.3*Math.sin(time*14.);
-
-    capGroup.position.set(0, -65*capDrop, 1.5*hit+18*capDrop);
-    capGroup.rotation.set((.05*Math.sin(time*1.2+sway)+.5*k+.1*hit)*(1-capDrop), 0, (-.13+.12*Math.sin(time*.71+sway)-.28*k+.18*hit)*(1-capDrop));
-    capGroup.scale.set(1, 1-.25*capDrop, 1);
-    bobble.rotation.z = .04*Math.sin(time*2.3+sway);
-
-    for (let i = 0; i < bursts.length; i++) {
-      const g = bursts[i]!, out = ease(.43,.72,dead), s = i-1;
-      g.position.set(s*18*out, 44-72*out+s*8*out, 12+22*out);
-      g.rotation.set(out*(i+1), out*2*s, out*3.1*s); g.scale.setScalar(out*(1-out*.25));
+    feet.forEach(({ leg, sole, at }, i) => {
+      const lift = Math.max(0, tick*(i%2 ? 1 : -1))*2.4*up*(1-k)*(1-hit), kick = asleep*Math.max(0, Math.sin(time*2.3+i*2))**10;
+      const heel: Pt = [at[0]-2*lunge, at[1]+lift, at[2]+(i < 2 ? 2 : 0)*lunge];
+      sole.position.set(...heel); sole.rotation.x = -.12*lift-.5*asleep-.5*kick;
+      // The toes tap.
+      const hip: Pt = [at[0]*.78+body.position.x*.7, BASE.y+3+body.position.y, at[2]*.45];
+      reach(leg, [heel[0], heel[1]+7, heel[2]-1], hip, 20);
+    });
+    for (const { m, i } of springs) {
+      const go = ease(.06+i*.09, .16+i*.09, dead), wob = Math.sin(time*(17+i*3))*(1-ease(.4, .8, dead));
+      m.visible = go > 0; m.position.set([18, 14, 6][i]!, [94, 50, 112][i]!, [4, 5, 9][i]!);
+      m.rotation.set(.4*wob, 0, [-1.05, -1.3, -.5][i]!+.35*wob); m.scale.set(1, .2+1.1*go+.2*wob*go, 1);
     }
   } };
 } };

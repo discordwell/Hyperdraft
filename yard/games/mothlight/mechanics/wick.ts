@@ -11,7 +11,9 @@ import {
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
 import { WICK } from "./kinds.ts";
 import { cardWords, lineWords } from "./words.ts";
-import { leftStanding, pricesOf } from "./worth.ts";
+import { deckWorth, leftStanding, relicInDeck } from "./worth.ts";
+import type { Road, Waiting } from "./road.ts";
+import { carriedWords, closeFight, drawBy, energyBy, hub, openFight, sees, waitingIn } from "./road.ts";
 
 /**
  * `spark`: Flame for ending a turn on energy that counts as 1. `carry`: Flame the next fight starts with for each light;
@@ -22,8 +24,8 @@ export const wickRule = "End your turn with exactly 1 energy to gain 2 Flame: +2
 export const carryRule = "Win a fight with exactly 1 energy left and your lantern stays lit: start the next one with 2 Flame, and 2 more for each win like it in a row. Miss once and it goes out.";
 const options = () => [""];
 
-/** What the run keeps: the lantern's lights, what the last fight did to them, and the Block a Limpet holds. */
-export type Lantern = { readonly lit: number; readonly last: "lit" | "kept" | "out" | "dark" | null; readonly block?: number };
+/** What the run keeps: the lantern's lights, what the last fight did to them, the Block a Limpet holds, and the road (mechanics/road.ts). */
+export type Lantern = { readonly lit: number; readonly last: "lit" | "kept" | "out" | "dark" | null; readonly block?: number; readonly road?: Road };
 
 /**
  * What the fight's page shows of it: the lights and what one more would give, the energy that counts as 1 (`ones`), what
@@ -64,6 +66,8 @@ type Play = {
 
 export type Fight = {
   lit: number;
+  /** What the road left waiting in it. */
+  readonly waiting: readonly Waiting[];
   /** The energy the last turn ended on. */
   ended?: number;
   cover: number;
@@ -390,32 +394,31 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   id: WICK, role: "defining", secondWay: false, writes: ["statuses"], tuning: {},
   rules: [{ id: "wick.spark", text: wickRule }, { id: "wick.carry", text: carryRule }], check: () => [],
   init: (es, run) => ({
-    lit: run?.lit ?? 0, cover: 0, deck: Object.values(es.run.deck).filter((c) => c.lifetime !== "encounter").length, brighter: 0, watched: 0, set: false, raft: 0, hold: false, wave: 0, twice: 0,
+    lit: run?.lit ?? 0, waiting: waitingIn(es, run), cover: 0, deck: Object.values(es.run.deck).filter((c) => c.lifetime !== "encounter").length, brighter: 0, watched: 0, set: false, raft: 0, hold: false, wave: 0, twice: 0,
     stayed: {}, plays: 0, lastPlays: 99, caught: 0, drawn: 0, free: 0, struck: { hit: false, hurt: false }, play: noPlay(), burning: [], queue: [], reacting: false, now: null,
   }) as unknown as Fight & Json,
+  hub, sees,
+  draw: (es, s, chassis) => (es.enc.turn === 1 ? Math.max(0, chassis + drawBy(s.waiting)) : chassis),
   run: {
     init: () => ({ lit: 0, last: null }),
     close(es, s, run) {
-      if (s === null || es.enc.outcome !== "victory") return { ...run, lit: 0, last: run.lit > 0 ? "out" : "dark" };
+      if (s === null || es.enc.outcome !== "victory") return { ...run, block: 0, lit: 0, last: run.lit > 0 ? "out" : "dark", road: closeFight(es, run, 0) };
       const { lit, last, pays } = lightsAfter(es, s);
       if (pays > 0) gainGold(es, -pays);
       if (holds(es, "chart")) createCard(es.run, key("soot"), 0, "run", gainPlace(es.state));
-      return { lit, last, ...(holds(es, "limpet") && es.enc.player.block > 0 ? { block: es.enc.player.block } : {}) };
+      return { lit, last, road: closeFight(es, run, last === "lit" ? lit : 0), ...(holds(es, "limpet") && es.enc.player.block > 0 ? { block: es.enc.player.block } : {}) };
     },
-    carried: (game, run) => (run.lit === 0 ? null : `lantern lit: next fight starts with ${flameOf(run.lit, game)} Flame`),
+    carried: (game, run) => [...(run.lit === 0 ? [] : [`lantern lit: next fight starts with ${flameOf(run.lit, game)} Flame`]), ...carriedWords(run)].join("; ") || null,
     settle(sim, run, after) {
       const lights = after === "rest" ? heldRule(sim.game, sim.state.run, "stone") : null;
       return lights === null ? run : { ...run, lit: Math.min(run.lit + lights, heldRule(sim.game, sim.state.run, "star") ?? Infinity), last: "lit" };
     },
   },
-  fits: (game, run, _r, what) => {
-    if (heldRule(game, run, "neverLit") === null) return true;
-    const data = "card" in what ? dataOf(game.content.cards[what.card]!) : (relicDef(game.content, what.relic).mech as { readonly [WICK]?: { readonly light?: true } } | undefined)?.[WICK];
-    return data?.light !== true;
-  },
+  offersCard: (game, run, card) => heldRule(game, run, "neverLit") === null || dataOf(game.content.cards[card]!)?.light !== true,
+  offersRelic: (game, run, relic) => heldRule(game, run, "neverLit") === null || (relicDef(game.content, relic).mech as { readonly [WICK]?: { readonly light?: true } } | undefined)?.[WICK]?.light !== true,
   offerTier: (game, run, r, tier) => (r !== null && r.lit > 0 && heldRule(game, run, "reading") !== null ? Math.max(tier, 1) : tier),
   face: lensed,
-  prices: pricesOf,
+  deckWorth, relicInDeck,
   value: (es, s) => {
     const lights = tuned(es.game).carry > 0;
     if (es.enc.outcome === "victory") return lights ? worth(lightsAfter(es, s).lit) : 0;
@@ -492,12 +495,16 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       if (!rules(es, "third").includes(1)) s.plays = 0;
       Object.assign(s, { caught: 0, drawn: 0, free: 0, wave: 0, twice: 0, hold: false, raft: Math.max(0, s.raft - 1), play: noPlay() });
       if (turn !== 1) return;
+      openFight(es, s.waiting);
       const block = lanternOf(es.run).block ?? 0;
       if (block > 0) addBlock(es, PLAYER, block, { src: "relic", relic: relicId("moth_shell") });
       const flame = flameOf(s.lit, es.game);
       if (flame === 0) return;
       emitMech(es, WICK, "carried", flame, () => `Your lantern is still lit. ${flame} Flame.`);
       kindle(es, flame);
+    },
+    afterDraw(es, s) {
+      if (es.enc.turn === 1) es.enc.player.energy += energyBy(s.waiting);
     },
     cardDrawn(es, s, card) {
       s.drawn += 1;
@@ -532,7 +539,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       later(es, s, { ev: "block", n });
       if (by?.src === "card") later(es, s, { ev: "cardBlock", n });
     },
-    cardPlayed(es, s, card) {
+    cardDone(es, s, card) {
       const { cost: paid, habits } = s.play;
       s.plays += 1;
       delete s.stayed[card];

@@ -136,10 +136,10 @@ describe("the balance read of a scratch game", () => {
     expect(text).toMatch(/^Scaffold \w+ dealt \d+% of all your damage, and \d+% in run \d\./m);
   });
 
-  // BRIEF 5.78: the build's own test players each play from each run's own start (the shipped expert, the census's
+  // BRIEF 5.78: the build's own test players each play from each run's own start (the shipped expert, the measuring
   // player, the ladder's search), and his runs are set beside the strongest of them, named.
   it("plays the build's test players from each run's own start, and compares with the strongest, named", () => {
-    expect(read.players.map((p) => p.name)).toEqual(["the shipped expert", "the census's player", "the search"]);
+    expect(read.players.map((p) => p.name)).toEqual(["the shipped expert", "the measuring player", "the search"]);
     expect(read.tried).toBe(2);
     for (const r of read.runs) {
       expect("reach" in r.reference).toBe(true);
@@ -176,7 +176,7 @@ describe("the balance read of a scratch game", () => {
       expect(part("your-play")).toMatch(/^<section id="your-play"><h2>Your play<\/h2><p>Two runs on Hard: /);
       expect(part("your-play")).toContain("<details><summary>The rest, run by run</summary><h3>How far each run got</h3>");
       expect(part("your-play")).toContain("<h3>Where your damage came from</h3>");
-      expect(part("your-play")).toMatch(/<p>The strongest test player \((the shipped expert|the census's player|the search)\) won \w+ of your two starts; /);
+      expect(part("your-play")).toMatch(/<p>The strongest test player \((the shipped expert|the measuring player|the search)\) won \w+ of your two starts; /);
       expect(part("your-play")).toContain("<h3>Against the strongest test player, on your own starts</h3>");
       expect(part("maintainer")).toMatch(/The strongest test player: [^<]+ \(--bot /);
       expect(part("your-play")).not.toContain("r-balance-");
@@ -190,8 +190,8 @@ describe("the balance read of a scratch game", () => {
 });
 
 describe("the strongest test player (BRIEF 5.78)", () => {
-  // The owner's Pelagic runs were set beside the ladder's search, which won 1 of his 11 starts, where the shipped expert
-  // won 8: the reading compared him with a weak player and did not say which. Here the players tried are given (the
+  // A person's runs were once set beside the ladder's search, where the shipped expert won far more from the same starts:
+  // the reading compared the person with a weak player and did not say which. Here the players tried are given (the
   // command never gives them): random play first, the search after it, and the search again with its flags reordered.
   const dir = testDir("yard-balance-strongest-");
   afterAll(() => rmSync(dir, { recursive: true, force: true }));

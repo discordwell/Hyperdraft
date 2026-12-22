@@ -1,4 +1,4 @@
-// The way to the next run (the owner's play, 2026-12-22: 73 of 89 starts on Hard, three presses each): the new-run page
+// The way to the next run (2026-12-22: the next run was three presses away, each time): the new-run page
 // opens on the difficulty this browser started last, and an ending's one control starts the next run at once on the
 // difficulty just played, without the run's introduction.
 

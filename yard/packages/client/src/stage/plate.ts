@@ -9,7 +9,6 @@
 import type { Sprite } from "pixi.js";
 import { Texture } from "pixi.js";
 import { resolveAsset } from "../shared/assets/resolve.ts";
-import { tinyAt } from "../shared/assets/tiny.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import { pixiColor, skin } from "../shared/theme/skin.ts";
@@ -25,12 +24,6 @@ const here = new Set<string>();
 
 /** Whether a place's painting has come. */
 export const plateHere = (key: string, act: number): boolean => here.has(`${key}@${act}`);
-
-/** A place's small copy, inside the build (shared/assets/tiny.ts), or null for a place drawn in code. */
-export function tinyOf(key: string, act: number): string | null {
-  const r = resolveAsset(key, act);
-  return r?.status === "real" ? tinyAt(r.url) : null;
-}
 
 export function loadPlate(key: string, act: number): Promise<Plate | null> {
   const cacheKey = `${key}@${act}`;

@@ -5,6 +5,7 @@ import { act3Def } from "./act.ts";
 import { act3VariantCases } from "./cases.ts";
 import { act3City } from "./city.ts";
 import { act3Boss, act3Elites, act3Enemies } from "./enemies.ts";
+import { fightsPack } from "./fights/index.ts";
 import { act3Flags } from "./flags.ts";
 import { act3LeadBringers, act3LeadHooks, act3LeadPictures } from "./hooks.ts";
 import { houseCases } from "./house.ts";
@@ -15,15 +16,18 @@ import { act3StreetCases, act3StreetLeads } from "./street.ts";
 
 export const act3: ActPack = {
   act: act3Def,
-  enemies: [...act3Enemies, ...act3Elites, ...act3Boss],
-  cases: [...act3SpineCases, ...act3VariantCases, ...act3StreetCases, ...houseCases],
-  leads: [...act3Leads, ...act3StreetLeads],
-  people: act3People,
-  flags: act3Flags,
-  cards: [],
-  relics: [],
-  hooks: { says: act3LeadHooks, by: act3LeadBringers, pictures: act3LeadPictures, corners: {} },
-  city: act3City,
+  enemies: [...act3Enemies, ...act3Elites, ...act3Boss, ...fightsPack.enemies],
+  cases: [...act3SpineCases, ...act3VariantCases, ...act3StreetCases, ...houseCases, ...fightsPack.cases],
+  leads: [...act3Leads, ...act3StreetLeads, ...fightsPack.leads],
+  people: [...act3People, ...fightsPack.people],
+  flags: [...act3Flags, ...fightsPack.flags],
+  cards: fightsPack.cards,
+  relics: fightsPack.relics,
+  hooks: {
+    says: { ...act3LeadHooks, ...fightsPack.hooks.says }, by: { ...act3LeadBringers, ...fightsPack.hooks.by },
+    pictures: { ...act3LeadPictures, ...fightsPack.hooks.pictures }, corners: {},
+  },
+  city: { where: { ...act3City.where, ...fightsPack.city.where }, contact: { ...act3City.contact, ...fightsPack.city.contact } },
 };
 
 export * from "./cases.ts";

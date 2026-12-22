@@ -40,8 +40,8 @@ function credited(s: GameState, key: string): Record<string, number> {
   return out;
 }
 
-describe("a car's hits are its card's", () => {
-  it("two Headbutts laid at the whistle fire, and the log credits every point they take to Headbutt, none to no card", () => {
+describe("a carriage's hits are its card's", () => {
+  it("two Headbutts laid at the whistle activate, and the log credits every point they take to Headbutt, none to no card", () => {
     // The hand: Headbutt (uid 1), Headbutt (2), Rivet Gun (11), Brace (6), Brace (7); Headbutt laid on flatcar 1, Rivet Gun on 2.
     const deck: readonly CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "brace", "brace", "brace", "brace", "brace", "rivet_gun"];
     const s = gang(deck, [0, 1, 10, 5, 6, 2, 3, 4, 7, 8, 9]);

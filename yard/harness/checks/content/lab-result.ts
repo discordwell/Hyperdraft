@@ -1,4 +1,4 @@
-// A whole-run measure's result as a check reads it (the dud census, the growth measure and the boss reading; harness
+// A whole-run measure's result as a check reads it (the growth measure, the pool census and the boss reading; harness
 // unit HS-B): `pnpm discover:<tool> --game <id>` writes `<runs>/<game>/lab/<tool>.json`. A result that is missing, of
 // other content, another engine or other players, or that left a card of the game unread is a fault by name: a check
 // that read nothing has not passed. When the gate reads the game itself and the result is not the tree's, the check
@@ -15,7 +15,7 @@ import { HARNESS_UNREAD, inlineMeasureBarred } from "../../run/verdict.ts";
 import type { Ctx, Fault, Game, RowId, Stamp } from "../types.ts";
 
 /**
- * A measure a check found missing or stale inside `advance`, which makes none in line (harness unit HY, gap 1a: a census
+ * A measure a check found missing or stale inside `advance`, which makes none in line (harness unit HY, gap 1a: one
  * made there ran five hours on 2026-12-14, printing nothing, with no clean way to stop it). The gate's measures job made
  * the gate's measures before its checks ran; one still missing is the job's, so the check reads nothing and holds its
  * stage with no round (run/verdict.ts HARNESS_UNREAD). A check run by hand still makes what it lacks.
@@ -24,7 +24,7 @@ export function notMadeInLine(what: string, path: string): Fault {
   return { code: HARNESS_UNREAD, path, message: `nothing examined: the harness cannot read ${what}: its gate's measures job did not make it for this tree, and advance makes no measure in line`, row: null, fix: null };
 }
 
-export type LabTool = "census" | "growth" | "boss" | "pool-seen" | "cruise";
+export type LabTool = "growth" | "boss" | "pool-seen";
 
 /** What every such result carries for its stamp. */
 export type Stamped = { readonly tool: string; readonly contentHash: string; readonly engineHash: string; readonly playerHash: string; readonly difficulty: string; readonly players: readonly { readonly name: string; readonly what: string }[]; readonly seeds: { readonly pool: string; readonly from: number; readonly runs: number } };
@@ -84,7 +84,7 @@ export async function readLab<T extends Stamped>(game: Game, ctx: Ctx, tool: Lab
   let r: T;
   try {
     r = JSON.parse(readFileSync(file, "utf8")) as T;
-    // The census and the growth measure keep each arm's runs packed as rows of numbers, each with its stamps.
+    // The growth measure keeps each arm's runs packed as rows of numbers, each with its stamps.
     const arms = (r as { readonly arms?: unknown }).arms;
     if (Array.isArray(arms)) {
       const { unpackStamped } = await import("../../../packages/discover/src/arm-standing.ts");
@@ -161,8 +161,8 @@ export type Trust = {
 export const trustFaults = (t: Trust | null): Fault[] => (t?.notMade === true ? [notMadeInLine("the reading of whether the measuring player is the cause", t.shown)] : []);
 
 /**
- * Makes the reading of whether the census's strongest player is the cause, where the checks read it (`pnpm sim:cause`
- * with the ladder's top rung as the census plays it, on Hard, over the census's runs), its log beside it. About a minute
+ * Makes the reading of whether the measuring player is the cause, where the checks read it (`pnpm sim:cause` with the
+ * ladder's top rung on Hard, over the measures' runs), its log beside it. About a minute
  * on the second game (200 runs, two workers, 2026-12-11).
  */
 export async function makePlayerCause(ctx: Ctx): Promise<void> {
@@ -213,13 +213,13 @@ export async function codeStale(r: { readonly code?: CodeStamp }, root: string, 
   return null;
 }
 
-/** The census's strongest player as the ladder states it: its measuring player (packages/discover/bin/players.ts censusPlayers). */
+/** The measures' player as the ladder states it: its measuring player (packages/discover/bin/players.ts censusPlayers). */
 export const censusPlayerFlags = async (m: Manifest): Promise<readonly string[] | null> => {
   const { measuringRung } = await import("../../jobs/ladder.ts");
   return measuringRung(m)?.flags ?? null;
 };
 
-/** The player-cause reading's command from yard/: the census's player on Hard over the census's runs, written to `out`. */
+/** The player-cause reading's command from yard/: the measuring player on Hard over the measures' runs, written to `out`. */
 export const causeArgv = (gameId: string, flags: readonly string[], workers: string, out: string): string[] => [CAUSE_BIN, "--game", gameId, ...flags, "--hard", "--runs", String(LIMITS["census.runs"].value), "--workers", workers, "--out", out];
 
 /** The player-cause reading's tool from yard/ (`pnpm sim:cause`): breadth first on a budget (harness unit ID). */
@@ -227,8 +227,8 @@ export const CAUSE_BIN = "packages/discover/bin/cause.ts";
 
 /**
  * The reading of whether the measuring player is the cause, made first when the gate reads the game itself and the
- * reading is missing or of other content, as a gate makes the census it reads (WHY.md ask 1's check: the HS check,
- * 2026-12-11, found that no stage made it, so the second game's census was acted on though its player won no run).
+ * reading is missing or of other content (WHY.md ask 1's check: the HS check, 2026-12-11, found that no stage made it,
+ * so the second game's measures were acted on though their player won no run).
  */
 export async function readOrMakeTrust(ctx: Ctx, game: Game, make: (ctx: Ctx) => Promise<void> = makePlayerCause): Promise<Trust | null> {
   const t = await playerTrust(ctx, game);
@@ -245,7 +245,7 @@ export async function readOrMakeTrust(ctx: Ctx, game: Game, make: (ctx: Ctx) => 
 
 /**
  * The reading of whether the measuring player is the cause (ledger LN90: "a measure taken by a player who misses such a
- * play is not trusted until the play is mended"), when the game has one: a census, growth or boss reading by a player
+ * play is not trusted until the play is mended"), when the game has one: a growth or boss reading by a player
  * the reading names the cause is untrusted, never passed and never failed. Null when there is none.
  */
 export async function playerTrust(ctx: Ctx, game: Game): Promise<Trust | null> {
@@ -293,7 +293,7 @@ const shareHigh = (won: number, runs: number): number => {
  * measure's `full` sample: the runs it read and how far that goes, or null. On the full sample (or more) the limit is
  * a count, as set. On fewer runs, a measure on a budget (harness unit ID; the IB check, refuted claim 5) the limit is
  * the same share of the full sample, and a sample says the player wins under it only when the top of the share's 95%
- * interval is under it: delve's budgeted census read its starter win 1 of 20 where its full sample reads 7 of 200, and
+ * interval is under it: a budgeted measure read delve's starter win 1 of 20 where the full sample reads 7 of 200, and
  * 1 of 20 cannot tell a share of 3.5% from one of 1%.
  */
 export function fewWins(won: number, runs: number, full: number = runs): string | null {
@@ -314,7 +314,7 @@ export function winsUnsettled(won: number, runs: number, full: number): string |
 /**
  * Why a measure read where its measuring player wins too little is untrusted, or null (the HT check's "Not held" 3: on
  * the second game's build every player lost every run by act 2, and every measure was still read and printed): `won` of
- * `runs` at the measure's own point (a run's end for the census, the act's boss it reads for the growth measure), of a
+ * `runs` at the measure's own point (a run's end, or the act's boss the growth measure reads), of a
  * measure whose full sample is `full` runs (`fewWins`). Under `measure.least-wins` every arm loses there, and no
  * difference it reads is the card's or the way of growing's.
  */

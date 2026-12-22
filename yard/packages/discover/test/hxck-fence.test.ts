@@ -9,7 +9,7 @@ import { ProgressFile, STOP_LEAST_S, STUCK_LEAST_S, UNFENCED_S, UNFENCED_STOP_S 
 
 function clocked(): { readonly p: ProgressFile; readonly at: (s: number) => void } {
   let t = 5_000_000;
-  const p = new ProgressFile({ file: null, tool: "discover:census", game: "fixture", heartbeatMs: 0, now: () => t });
+  const p = new ProgressFile({ file: null, tool: "discover:growth", game: "fixture", heartbeatMs: 0, now: () => t });
   return { p, at: (s: number) => void (t = 5_000_000 + s * 1000) };
 }
 const chunk = (key: string) => ({ key, arm: "starter", seeds: [3, 3] as const, replay: "node packages/discover/bin/chunks.ts one y.json" });

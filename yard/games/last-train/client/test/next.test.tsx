@@ -23,17 +23,16 @@ const at = (list: readonly (string | null)[], url: string | null): number => {
 describe("the pictures that come next", () => {
   it("before a run: the introduction, the first day's fight, the starting cards, then the offers, then the act's other foes", () => {
     const list = nextPictures(null);
-    // The Devil's desk is a drawing that stands four of the game's pictures in it: they come with the introduction too.
     const intro = INTRO.screens!.flatMap((s) => filesOf(art, s.picture));
-    expect(intro).toContain(finalUrl("char.villain.idle"));
+    expect(intro).toEqual(["panel.intro_road", "panel.devil_desk", "panel.devil_rides_up"].map((f) => finalUrl(f)));
     expect(list.filter((u) => u !== null).slice(0, intro.length)).toEqual(intro);
     const starter = game.content.starterDeck.map((c) => at(list, art.picture(`card/${String(c)}`)));
-    const scene = [art.picture(backdropOf(1)), figureUrl(ART.hero, "idle"), figureUrl(ART.engine, "idle"), figureUrl(ART.foe("yard_bull"), "idle")].map((u) => at(list, u));
+    const scene = [art.picture(backdropOf(1)), figureUrl(ART.hero, "idle"), figureUrl(ART.engine, "idle"), figureUrl(ART.foe("heeler"), "idle")].map((u) => at(list, u));
     expect(Math.max(...scene)).toBeLessThan(Math.min(...starter));
     const offer = at(list, art.picture("card/coal_shovel"));
     expect(Math.max(...starter)).toBeLessThan(offer);
     expect(offer).toBeLessThan(at(list, figureUrl(ART.foe("hangman"), "idle")));
-    expect(at(list, figureUrl(ART.foe("heeler"), "idle"))).toBeLessThan(at(list, figureUrl(ART.foe("hangman"), "idle")));
+    expect(at(list, figureUrl(ART.foe("yard_bull"), "idle"))).toBeLessThan(at(list, figureUrl(ART.foe("hangman"), "idle")));
   });
 
   it("in a run: its own act's place and foes, and the deck it carries, before any other act's; no introduction first", () => {
@@ -43,6 +42,18 @@ describe("the pictures that come next", () => {
     expect(ram).toBeLessThan(at(list, art.picture("card/headbutt")));
     expect(at(list, figureUrl(ART.foe("rail_gang"), "idle"))).toBeLessThan(ram);
     expect(at(list, figureUrl(ART.foe("company_town"), "idle"))).toBeLessThan(at(list, art.picture(backdropOf(1))));
+  });
+
+  // Regression (2026-12-22, the two lines joined): the land and the wheels were in no list, so on a slow line a fight
+  // opened on a train with no wheels in front of an empty night.
+  it("counts the land of the act and the train's wheels with its place, before the cards", () => {
+    const list = nextPictures(runOn(2, ["ram"]));
+    const file = (part: string): number => list.findIndex((u) => u?.includes(part) === true);
+    for (const part of ["land/2-near", "land/2-floor", "gear/running", "gear/horses"]) {
+      expect(file(part), part).toBeGreaterThanOrEqual(0);
+      expect(file(part), part).toBeLessThan(at(list, art.picture("card/ram")));
+    }
+    expect(file("land/3-near")).toBeGreaterThan(at(list, art.picture("card/ram")));
   });
 
   it("names every final in the end", () => {

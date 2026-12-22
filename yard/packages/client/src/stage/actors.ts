@@ -15,7 +15,7 @@
 import { ColorMatrixFilter, Container, Graphics, MeshPlane, Sprite, Texture } from "pixi.js";
 import { artManifest, catalogRow, leftFacing, morePoses, morePoseUrl, personEntry, resolveAsset } from "../shared/assets/resolve.ts";
 import { ahead } from "../shared/assets/ahead.ts";
-import { artIdOf } from "../shared/assets/catalog.ts";
+import { artIdOf, enemyFile } from "../shared/assets/catalog.ts";
 import { shapeAt } from "../shared/assets/shapes.ts";
 import type { ManifestPerson } from "../shared/assets/catalog.ts";
 import { AUGIE_POSES, BOSS_POSES, ENEMY_POSES } from "../shared/assets/catalog.ts";
@@ -29,7 +29,7 @@ import type { Spot } from "./effects.ts";
 import { towardMatrix } from "./effects.ts";
 import { SHADE } from "./figure-shade.ts";
 import { tieFilter } from "./tie.ts";
-import type { Body, Sample } from "./rig.ts";
+import type { Body, Sample, Stride } from "./rig.ts";
 import { deformAt } from "./rig.ts";
 
 /** A pose's texture and where its figure sits in it, in texture pixels. */
@@ -153,7 +153,11 @@ export function posesOf(id: string, role: string): readonly string[] {
 
 /** The file of a figure's painting in `pose`, without its ending. */
 export function paintingFile(id: string, role: string, pose: string): string {
-  return role === "person" ? `person.${id}` : `char.${artIdOf(id)}.${pose}`;
+  if (role !== "person") return enemyFile(id, pose);
+  const row = catalogRow(`person/${id}`);
+  // Someone who stands by with no painting of his own (Benny at the Gilded Bell) is the man he fights as, at rest.
+  const as = row === null || row.parent === null || personEntry(id) !== undefined ? null : catalogRow(row.parent);
+  return as?.file ?? row?.file ?? `person.${id}`;
 }
 
 const INK = pixiColor(skin.color.ink);
@@ -273,6 +277,10 @@ export type Stance = {
   readonly lean: number;
   readonly turn: number;
   readonly body: Body | null;
+  /** On the way back to rest from another painting: how much of the way is left, 1 to 0. A body bends out of it (body.ts); a painting leans. */
+  readonly from: { readonly left: number } | null;
+  /** Where he is in his walk (rig.ts `strideAt`). */
+  readonly stride?: Stride | null;
 };
 
 /** The top middle of a painting's head (the alpha's top), from its feet, at `k` of its pixels: `x` toward the screen's right, `up` above the feet. */
@@ -649,22 +657,27 @@ export class ActorView {
   }
 
   /** Asks once, as each painting lands, for the 3D body made from it (body.ts), which is placed by the painting's feet. */
-  askBodies(ask: (file: string, feet: { readonly x: number; readonly y: number }) => void): void {
+  askBodies(ask: (file: string, feet: { readonly x: number; readonly y: number }) => void, role = ""): void {
     for (const [pose, art] of this.arts) {
       if (this.asked.has(pose) || art.status !== "real") continue;
       this.asked.add(pose);
-      ask(paintingFile(this.id, "", pose), { x: art.placed?.anchor ?? art.feetX, y: art.placed?.baseline ?? art.bottom });
+      ask(paintingFile(this.id, role, pose), { x: art.placed?.anchor ?? art.feetX, y: art.placed?.baseline ?? art.bottom });
     }
   }
 
-  /** How its painting stands this frame, or null until it loads. */
-  stance(r: Rig, s: Sample): Stance | null {
-    const pose = this.arts.has(s.pose) ? s.pose : "idle";
+  /**
+   * How its painting stands this frame, or null until it loads. `body` says of a file whether a body can be drawn from it:
+   * a fighter with one keeps his rest pose until a blow's has come, and comes back to rest by his joints.
+   */
+  stance(r: Rig, s: Sample, body?: (file: string) => boolean): Stance | null {
+    const can = this.arts.has(s.pose) && (body === undefined || body(paintingFile(this.id, r.role, s.pose)));
+    const pose = can ? s.pose : "idle";
+    const solid = body?.(paintingFile(this.id, r.role, pose)) === true;
     const art = this.arts.get(pose) ?? this.idle;
     const k = this.scaleOf(r);
     if (art === null || k === 0) return null;
     const ks = k * art.poseScale;
-    const back = this.returning(s, art, k);
+    const back = solid ? { lean: 0, sy: 1, dx: 0 } : this.returning(s, art, k);
     return {
       id: this.id,
       file: paintingFile(this.id, r.role, pose),
@@ -679,6 +692,8 @@ export class ActorView {
       lean: s.skew + back.lean,
       turn: s.rotation,
       body: s.drain > 0 ? null : s.body,
+      from: s.from === null || s.drain > 0 ? null : { left: s.from.left },
+      stride: s.stride ?? null,
     };
   }
 

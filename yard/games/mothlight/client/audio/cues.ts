@@ -109,13 +109,18 @@ function energy(e: Event<"energy">, within: Within, at: At): Ask[] {
   const play = blockOf(within, "play");
   if (play === null || flat(play).filter((x) => x.e === "energy").at(-1) !== e) return [];
   const before = fightOf(at.before)?.energy ?? null;
-  if (isOne(e.after, at) && !isOne(before, at)) {
-    const lit = Math.min(ASKED.length, at.obs?.lantern.lit ?? 0);
-    const more = ASKED.slice(0, lit).map((n, i): Ask => ({ ...struck(hz(n)), gain: -5 - i, after: 290 + 115 * i }));
-    return [{ sound: "wick.catch", dip: 5 }, ...more];
-  }
+  // The wick says itself that it catches (`caught`).
+  if (isOne(e.after, at)) return [];
   if (e.after === 0 && isOne(before, at)) return [{ sound: "wick.out" }];
   return e.delta > 0 ? [{ sound: "flame.up", rate: 1.3, gain: -8 }] : [];
+}
+
+/** Each time the wick catches; the figure it asks is heard once a play. */
+function caught(e: Event<"mech">, within: Within, at: At): Ask[] {
+  const play = blockOf(within, "play");
+  if (play !== null && flat(play).find((x) => x.e === "mech" && x.ev === "catch") !== e) return [{ sound: "wick.catch" }];
+  const lit = Math.min(ASKED.length, at.obs?.lantern.lit ?? 0);
+  return [{ sound: "wick.catch", dip: 5 }, ...ASKED.slice(0, lit).map((n, i): Ask => ({ ...struck(hz(n)), gain: -5 - i, after: 290 + 115 * i }))];
 }
 
 function status(e: Event<"status">, within: Within): Ask[] {
@@ -183,7 +188,8 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "intent":
       return e.hesitate && blockOf(within, "play") !== null ? [{ sound: "hush" }] : [];
     case "mech":
-      return e.by === "wick" && e.ev === "carried" ? [{ sound: "lantern.carried", dip: 4 }] : [];
+      if (e.by !== "wick") return [];
+      return e.ev === "carried" ? [{ sound: "lantern.carried", dip: 4 }] : e.ev === "catch" ? caught(e, within, at) : [];
     case "arrived":
       return [{ sound: voiceOf(e.def, weightOf(e.def)), gain: -2 }];
     case "defeated": {

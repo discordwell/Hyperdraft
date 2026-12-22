@@ -52,9 +52,10 @@ it("Hard's foes have more health than Regular's, in every fight", () => {
 it.each([0, 1, 2])("checks the wick before the oil jar carries %i energy", energy => {
   let state = at("regular", 1, "moth_1_shore", ["moth_jar"]);
   for (const key of ["play:1:e1", "play:6", "play:9"].slice(0, 3 - energy)) state = play(state, key);
+  const flame = 0;
   const next = play(state, "endTurn:");
   expect(play(JSON.parse(JSON.stringify(state)), "endTurn:")).toEqual(next);
-  expect(observe(game, next).screen).toMatchObject({ view: "encounter", energy: 3 + energy, statuses: { grit: energy === 1 ? 2 : 0 } });
+  expect(observe(game, next).screen).toMatchObject({ view: "encounter", energy: 3 + energy, statuses: { grit: flame + (energy === 1 ? 2 : 0) } });
 });
 
 it("closes each elite and beacon when the last enemy falls, whatever comes up in its place", () => {

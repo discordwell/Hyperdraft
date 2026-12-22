@@ -117,7 +117,7 @@ export function PageRules(props: { readonly stop?: boolean; readonly plan?: bool
   if (!rules && !plan) return null;
   const m = phone ? PHONE.edge : 12;
   return (
-    <div data-region="page-rules" style={{ position: "absolute", top: m, right: m, zIndex: "var(--z-live)", display: "flex", gap: 8 }}>
+    <div data-region="page-rules" style={{ position: "absolute", top: m, right: m, zIndex: "var(--z-live)" }}>
       {plan && (
         <TipButton words={PLAN_TIP} data-control="plan" onClick={() => openWiki(PLAN_PAGE)}>
           PLAN A RUN

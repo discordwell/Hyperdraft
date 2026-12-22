@@ -35,7 +35,9 @@ describe("F1: a scry bonus that holds only while its condition does", () => {
   const SHOT_GLASS = relic("f1_shot_glass", [{ mod: "scryBonus", n: 2, when: atLeast({ count: "drunk" }, 2) }]);
   /** Shiner, from the plan: "If 3 or more cards in your hand are Paired, whenever you scry, scry 2 more." */
   const SHINER = relic("f1_shiner", [{ mod: "scryBonus", n: 2, when: atLeast({ count: "pairedInHand" }, 3) }]);
-  const g = gameWith({ cases: [POST_CASE], relics: [SHOT_GLASS, SHINER] });
+  /** A choice, and then a scry. */
+  const SIFT = skill("f1_sift", ["lens"], [{ op: "exhaustFromHand", n: 2 }, { op: "scry", n: 5 }], 1);
+  const g = gameWith({ cases: [POST_CASE], cards: [SIFT], relics: [SHOT_GLASS, SHINER] });
   const withGlass = () => start(g, { case: "forms_post", deck: deck("snoop", "shot_of_rye"), relics: ["f1_shot_glass"] });
 
   it("Shot Glass: Snoop scries 3 below Drunk 2 and 5 at Drunk 2, and the hand says so", () => {
@@ -77,7 +79,7 @@ describe("F1: a scry bonus that holds only while its condition does", () => {
   // The doubled pool's review (2026-12-20): a scry printed after a choice left out Shot Glass's 2, which the play then
   // revealed: "Scry 4. Scry 2." and 4 and 4.
   it("Shot Glass: a scry after a choice still shows its 2 at Drunk 2, since only a Drink moves the Drunk it reads", () => {
-    const s = drunk(start(g, { case: "forms_post", deck: ["second_look", "throw_out_the_duds", ...Array<string>(20).fill("jab")], relics: ["f1_shot_glass"] }), 2);
+    const s = drunk(start(g, { case: "forms_post", deck: ["second_look", "f1_sift", ...Array<string>(20).fill("jab")], relics: ["f1_shot_glass"] }), 2);
     expect(handText(g, s, 1)).toBe("Scry 4. Scry 4.");
     const first = play(g, s, 1);
     expect(revealed(first)).toBe(4);

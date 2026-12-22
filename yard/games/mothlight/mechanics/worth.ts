@@ -1,11 +1,9 @@
 // What the players that measure the game make of a deck and of a turn that has ended. Nothing a person sees reads it.
 
-import type { Amount, CardId, Effect, EncSim, Game, Prices, RelicId } from "../../../packages/core/src/index.ts";
+import type { Amount, CardId, DeckCard, Effect, EncSim, Game, RelicId } from "../../../packages/core/src/index.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { CARDS, RELICS } from "./measured.ts";
 
-/** The price of a gold piece, in health a fight. */
-const GOLD = 0.03;
 /** This many cards of a kind make a deck of that kind, and a card of it is worth what it is worth there. */
 const PLAN = 5;
 /** What another copy of a card is worth beside the one before it; of a Power, whose rule is often in play already. */
@@ -16,30 +14,33 @@ const BESIDE: Readonly<Record<string, number>> = { fee: 1.5, stone: 0.8, shell: 
 
 const short = (id: string): string => id.slice("moth_".length);
 
-/** Prices in health a fight, as players/worth.ts measured them (measured.ts), between a deck of no plan and one of the card's kind. */
-export function pricesOf(game: Game, deck: readonly { readonly card: CardId; readonly upgraded: boolean }[], _relics: readonly RelicId[], _act: number): Prices {
-  const share = DECK_KINDS.map((k) => Math.min(1, deck.filter((c) => k.cards.includes(c.card)).length / PLAN));
-  return {
-    gold: GOLD,
-    card(id, upgraded) {
-      const row = CARDS[short(id)];
-      if (row === undefined) return 0;
-      const up = upgraded && row.length > 1 ? 1 : 0;
-      const mine = Math.max(0, ...DECK_KINDS.map((k, i) => (k.cards.includes(id) ? share[i]! : 0)));
-      const one = row[up]! + ((row[up + 2] ?? row[up]!) - row[up]!) * mine;
-      const held = deck.filter((c) => c.card === id).length;
-      return one > 0 ? one * (game.content.cards[id]!.type === "habit" ? POWER_AGAIN : AGAIN) ** held : one;
-    },
-    relic(id) {
-      const row = RELICS[short(id)];
-      if (row === undefined) return 0;
-      const [none = 0, ...kinds] = row;
-      const most = Math.max(0.01, ...share);
-      const total = share.reduce((n, x) => n + x, 0);
-      // The deck is as much of a plan as the kind it holds most of, and that plan is of the kinds it holds.
-      return none * (1 - most) + (total === 0 ? 0 : (most * kinds.reduce((n, g, i) => n + g * share[i]!, 0)) / total) + (BESIDE[short(id)] ?? 0);
-    },
-  };
+/** How much of each kind a deck is, from 0 to 1. */
+const kindsIn = (deck: readonly DeckCard[]): number[] => DECK_KINDS.map((k) => Math.min(1, deck.filter((c) => k.cards.includes(c.card)).length / PLAN));
+
+/** The health a fight a deck's cards are worth to it, as players/worth.ts measured them: between a deck of no plan and one of a card's kind. */
+export function deckWorth(game: Game, deck: readonly DeckCard[]): number {
+  const kinds = kindsIn(deck);
+  const held = new Map<CardId, number>();
+  return deck.reduce((sum, { card, upgraded }) => {
+    const row = CARDS[short(card)];
+    if (row === undefined) return sum;
+    const up = upgraded && row.length > 1 ? 1 : 0;
+    const share = Math.max(0, ...DECK_KINDS.map((k, i) => (k.cards.includes(card) ? kinds[i]! : 0)));
+    const one = row[up]! + ((row[up + 2] ?? row[up]!) - row[up]!) * share;
+    const before = held.get(card) ?? 0;
+    held.set(card, before + 1);
+    return sum + (one > 0 ? one * (game.content.cards[card]!.type === "habit" ? POWER_AGAIN : AGAIN) ** before : one);
+  }, 0);
+}
+
+/** The same of a relic: in a deck of no plan, and in one of each kind the deck is made of. */
+export function relicInDeck(_game: Game, relic: RelicId, deck: readonly DeckCard[]): number {
+  const [none = 0, ...each] = RELICS[short(relic)] ?? [];
+  const kinds = kindsIn(deck);
+  const most = Math.max(...kinds);
+  const total = kinds.reduce((n, x) => n + x, 0);
+  const inKind = total === 0 ? 0 : each.reduce((n, gain, i) => n + gain * kinds[i]!, 0) / total;
+  return none * (1 - most) + inKind * most + (BESIDE[short(relic)] ?? 0);
 }
 
 /** A health of a foe's, as the searching player counts it (sim eval.ts `enemyHp`), and what it already counts for a stack of Bleeding. */

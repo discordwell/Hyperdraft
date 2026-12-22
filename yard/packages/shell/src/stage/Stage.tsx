@@ -13,7 +13,8 @@
 
 import type { ErrorInfo, ReactNode } from "react";
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Rect, StageCue, StageProps, StageTable } from "../game.ts";
+import type { StageCue, StageProps, StageScene, StageTable } from "../game.ts";
+import type { ShellParts } from "../app/context.tsx";
 import type { Later } from "../app/later.ts";
 import { later, useLater, useLostPart } from "../app/later.ts";
 import { unavailable } from "../cinema/available.ts";
@@ -78,6 +79,12 @@ class TheatreFallback extends Component<{ readonly fallback: ReactNode; readonly
   }
 }
 
+/** Loads the pictures of figures the canvas will stand (`ShellParts.load`), once the canvas is here to keep them. */
+export const loadFigures: NonNullable<ShellParts["load"]> = (game, figures) => {
+  if (stagePart(game.stage) !== CANVAS) return;
+  void CANVAS.want().then(() => CANVAS.now().it?.loadFigures(game, figures));
+};
+
 /** The 2D stage: its canvas once it is here, the page's own drawing of the scene until then and where it will not come. */
 export function StandardStage(props: StageProps) {
   const [alone] = useState(inPage);
@@ -89,17 +96,18 @@ export function StandardStage(props: StageProps) {
   if (canvas.it !== null) return <canvas.it.CanvasStage {...props} />;
   // At motion off nothing walks in: the figures stand in their places from the first frame.
   return (
-    <StageBox at={props.scene.rect}>
-      <StageUnder scene={props.scene} table={props.table} art={props.art} tokens={props.tokens} figures={levelOf(props.motion()) === "off"} />
+    <StageBox scene={props.scene} bleed={props.bleed}>
+      <StageUnder scene={props.scene} table={props.table} art={props.art} tokens={props.tokens} figures={levelOf(props.motion()) === "off"} {...props.bleed} />
     </StageBox>
   );
 }
 
-/** Where the stage stands on the page. */
-export function StageBox(props: { readonly at: Rect; readonly children: ReactNode }) {
-  const { at } = props;
+/** Where the stage stands on the page: the scene's box, and what it bleeds past its sides (`StageProps.bleed`). */
+export function StageBox(props: { readonly scene: StageScene; readonly bleed: StageProps["bleed"]; readonly children: ReactNode }) {
+  const { rect, hidden } = props.scene;
+  const { left, right } = props.bleed ?? { left: 0, right: 0 };
   return (
-    <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, overflow: "hidden" }}>
+    <div data-region={hidden === true ? undefined : "stage"} aria-hidden="true" style={{ position: "absolute", left: rect.x - left, top: rect.y, width: left + rect.w + right, height: rect.h, overflow: "hidden" }}>
       {props.children}
     </div>
   );
@@ -112,8 +120,8 @@ export function StageInPage(props: StageProps) {
   useEffect(() => latest.current.onApi(null), []);
   useLayoutEffect(() => latest.current.onPresent(props.scene.figures.map((f) => f.id)), [props.scene]);
   return (
-    <StageBox at={props.scene.rect}>
-      <StageFallback scene={props.scene} table={props.table} art={props.art} tokens={props.tokens} />
+    <StageBox scene={props.scene} bleed={props.bleed}>
+      <StageFallback scene={props.scene} table={props.table} art={props.art} tokens={props.tokens} {...props.bleed} />
     </StageBox>
   );
 }

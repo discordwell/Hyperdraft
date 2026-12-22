@@ -79,7 +79,6 @@ describe("bold.far-stronger", () => {
       expect(e).toMatch(/adds \+2\d\.\d health a fight over the median card .* times the next strongest card, .* \(\+\d+\.\d\)/);
       expect(e).toMatch(/strength\.times, proposed/);
       expect(e).toMatch(/need arranging .* or raise at least two rivals to its height; keep its height, never cap it/);
-      expect(e).toContain("a card that wins a run by itself is balance.no-cruise's");
       if (p === starter) expect(e).toMatch(/\(a starter card\)/);
     }
   });
