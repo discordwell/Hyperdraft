@@ -61,7 +61,7 @@ function side(s) {
   for (; s.shot >= N && s.shot < N + 4 && e >= g.turrets + (s.shot - N) * g.apart; s.shot++) { const m = her.turrets[s.shot - N]; for (const z of [-66, 0, 66]) { const a = m.localToWorld(V3(560, 104, z)), b = m.localToWorld(V3(680, 116, z)); go(b, b.clone().sub(a).normalize(), 2.6, m.position.x + z * 4) } }
   if (e >= g.guns && !s.row) { s.row = true; const c = Math.cos(sim.h), q = Math.sin(sim.h), i = gone++ % U.uGoneA.value.length, x = MID; s.c = c; s.q = q; s.x0 = sim.x + c * x - q * FAR; s.z0 = sim.z + q * x + c * FAR; U.uGoneA.value[i].set(s.x0, s.z0, LONG, WIDE); U.uGoneB.value[i].set(c, q, t + 0.35, N * g.each); s.end = t }
   for (const l of s.land) if (!l.done && t >= l.at) { l.done = true; const u = Math.max(-LONG, Math.min(LONG, l.x - MID)), w = (r() - 0.5) * 2 * WIDE * 0.8, p = V3(s.x0 + s.c * u - s.q * w, ICE, s.z0 + s.q * u + s.c * w); fx.burst(t, p, 0.6 + 0.4 * l.k); lights.push({ p: p.setY(ICE + 90), t, k: 3 * l.k, reach: 200, c: '#ffe9cf' }); if (!quiet) S.land(0.4 + 0.4 * l.k, lateOf(p)); if (small.on && Math.hypot(dart.position.x - p.x, dart.position.z - p.z) < 420) sunk() }
-  if (!s.said && e > g.over + 1.2) { s.said = true; say(pick('done')) }
+  if (!s.said && e > g.over + 1.2) { s.said = true; tell('done') }
 }
 
 // the small ship: ahead of her from port to starboard under her bow, then down her side and away
@@ -74,7 +74,7 @@ function boat() { if (!small.on) { if (t >= small.next) launch(); return } small
 
 /** one step of the world */
 function tick() {
-  was = { x: sim.x, z: sim.z, h: sim.h }; const v0 = sim.v; step(sim); t = sim.t; for (const s of sides) side(s); while (sides.length && t > sides[0].at + SIDE.shut) sides.shift()
+  was = { x: sim.x, z: sim.z, h: sim.h }; const v0 = sim.v, last = sim.orders.at(-1); step(sim); t = sim.t; if (last && !sim.orders.length) tell(last.turn ? 'round' : 'there'); for (const s of sides) side(s); while (sides.length && t > sides[0].at + SIDE.shut) sides.shift()
   held = sides.reduce((m, s) => Math.max(m, s.held ?? 0), 0); boat()
   // she leans out of a turn and back from her own guns, and swings on when it is over: one swing in thirteen seconds
   const w = 0.48; lean.v += ((sim.w * 0.62 - lean.a) * w * w - 2 * 0.10 * w * lean.v) * DT; lean.a += lean.v * DT; lean.q += ((-(sim.v - v0) / DT * 0.00035 - lean.p) * w * w - 2 * 0.12 * w * lean.q) * DT; lean.p += lean.q * DT; if (!quiet && Math.abs(lean.v) > 0.011 && t > (tick.g ?? 0)) { tick.g = t + 5; S.groan(Math.min(1.4, Math.abs(lean.v) * 70)) }
@@ -83,15 +83,18 @@ function tick() {
 }
 const busy = () => sim.orders.length > 0 || sides.some((s) => t < s.at + SIDE.over + 1)
 /** Space or a tap: the end of whatever is happening, at once; no order is lost */
-function end() { if (!busy()) return; quiet = true; let n = 0; const guns = sides.some((s) => t < s.at + SIDE.turrets); while (busy() && n++ < 9000) tick(); for (let i = 0; i < 90; i++) tick(); quiet = false; Object.assign(eye, { x: sim.x, z: sim.z, h: sim.h, jolt: 0 }); if (guns) S.gun(1.2, 0); replan() }
+function end() { if (!busy()) return; quiet = true; let n = 0; const guns = sides.some((s) => t < s.at + SIDE.turrets); while (busy() && n++ < 9000) tick(); for (let i = 0; i < 90; i++) tick(); quiet = false; Object.assign(eye, { x: sim.x, z: sim.z, h: sim.h, jolt: 0 }); if (guns) S.gun(1.2, 0); replan(); if (tale) say(pick(tale)); tale = null }
 
 // ---------------------------------------------------------------- orders and the people who carry them out
 const LINES = {
   first: [['h', 'One engine in twelve, sir. The others are asleep.'], ['c', 'Then we shall go quietly.']],
   port: [['h', 'Wheel to port.'], ['h', 'Port. She has heard.'], ['h', 'Port it is. Mind the orchards.']], star: [['h', 'Wheel to starboard.'], ['h', 'Starboard. Give her a moment.'], ['h', 'Starboard it is.']], ahead: [['h', 'Ahead.'], ['h', 'Ahead. The tugs are leaning.'], ['h', 'Ahead it is. Slowly, there are swans.']],
   fire: [['g', 'Full side. Doors.'], ['g', 'Full side. Wake the lower gallery.'], ['g', 'Full side. Cover your ears, all villages.']], again: [['g', 'And again, when they are loaded.']], done: [['g', 'The row is gone, sir.'], ['g', 'Gone, sir. One window broken. Ours.'], ['g', 'Nothing left to hit, sir.']],
+  round: [['h', 'She is round, sir.'], ['h', 'Round, and steady.'], ['h', 'She has turned. The cows have not noticed.']], there: [['h', 'There, sir. She has moved.'], ['h', 'That is far enough, she says.'], ['h', 'There. All chimneys still standing.']],
   knock: [['v', 'The gardens heard a small noise.'], ['v', 'Something touched us. It has stopped.'], ['v', 'Did anyone drop a cup?']] }, PITCH = { h: 104, g: 78, c: 122, v: 176 }, turnOf = {}
 const pick = (k) => { const l = LINES[k], i = turnOf[k] = ((turnOf[k] ?? -1) + 1) % l.length; return l[i] }, line = document.querySelector('#say'); let hush = 0
+/** what has just ended is said when it ends; skipped to the end, only the last of it is said */
+let tale = null; const tell = (k) => { if (quiet) tale = k; else say(pick(k)) }
 function say([who, text]) { if (quiet) return; line.textContent = text; line.classList.add('on'); clearTimeout(hush); hush = setTimeout(() => line.classList.remove('on'), 1600 + text.length * 62); S.say(text, PITCH[who]) }
 let think = null, seen = 0, lit = 0; const replan = () => { marks.set(ahead(sim, think)); plan = sim.orders.length }; let plan = 0
 function give(k) { S.wake(); if (k === 'fire') { const wait = sides.some((s) => t < s.at + SIDE.over); S.bell(3, 74); fire(); say(pick(wait ? 'again' : 'fire')); birds.up?.(1); scared = t } else { S.bell(k === 'ahead' ? 2 : 1); order(sim, k); say(pick(k)); seen = t; think = null; replan() } const b = document.querySelector(`[data-k=${k}]`); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 260) }
@@ -107,6 +110,6 @@ function draw() {
   dark(); while (lights.length && t - lights[0].t > 1.6) lights.shift(); const L8 = lights.map((q) => ({ ...q, now: q.k * Math.exp(-(t - q.t) * 3.4) })).filter((q) => q.now > 0.05).sort((a, b) => b.now - a.now).slice(0, 8); for (const q of L8) flash(q.p, q.c, q.now, q.reach)
   const want = think || sim.orders.length || t - seen < 2.5 ? 1 : 0; lit += (want - lit) * 0.12; marks.show(lit); fx.flush(); look(); fin.render(scene, cam, { expo: +(Q.get('expo') ?? 1) / (1 + 0.42 * smooth(0.25, 0.95, Math.cos(eye.h) * SUN.z - Math.sin(eye.h) * SUN.x)) }) }
 addEventListener('resize', () => { size(); draw() }); size(); for (let i = 0; i < 6; i++) tick(); launch(0.345); place(); draw(); say(LINES.first[0]); setTimeout(() => { if (!sim.orders.length && !sides.length) say(LINES.first[1]) }, 4600)
-window.awe = { draw, VIEW, her, U, cam, fin, R, SUN, sim, small, launch, give, end, busy, lean, eye, step(d) { for (let i = 0; i < Math.round(d / DT); i++) tick(); lit = think || sim.orders.length ? 1 : 0; draw() }, get t() { return t }, get info() { return { ...fin.info, body: her.tris, ...her.count } } }
+window.awe = { S, draw, VIEW, her, U, cam, fin, R, SUN, sim, small, launch, give, end, busy, lean, eye, step(d) { for (let i = 0; i < Math.round(d / DT); i++) tick(); lit = think || sim.orders.length ? 1 : 0; draw() }, get t() { return t }, get info() { return { ...fin.info, body: her.tris, ...her.count } } }
 if (!still) { let last = 0, owe = 0; const f = (n) => { requestAnimationFrame(f); owe += Math.min(0.12, (n - last) / 1000); last = n; while (owe >= DT) { tick(); owe -= DT } part = owe / DT; S.engine(Math.min(1, Math.abs(sim.v) / 150 + Math.abs(sim.w) * 8), held); draw() }; requestAnimationFrame(f) }
 void sheer

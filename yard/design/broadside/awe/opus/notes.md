@@ -18,3 +18,6 @@
 - A full side removes one row of the ring as long as the side that fired, and the turrets end it.
 - Everything runs in steps of a thirtieth of a second, so Space takes them all at once and loses no order.
 - The exposure closes a little when the sun is full on her side; without it she burned out.
+- A flash is drawn after its own smoke; the other way round the smoke hid its white core.
+- Sound was rendered offline and measured: bell peaks at 0.44, the row of guns at 0.6, the turrets at 0.86. Nobody has listened to it yet.
+- The last thing to end is said when it ends, and after Space only that; "Ahead." used to stay on the screen after she had arrived.
