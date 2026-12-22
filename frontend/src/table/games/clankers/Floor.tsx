@@ -7,7 +7,7 @@ import { cutOf, hangOf } from './art';
 import { styleOf, type Blow } from './beat';
 import type { Foreseen } from './foresee';
 import { across, sizeOf, type Hall, type Lying, type Spot } from './layout';
-import { Chains, Cutout, Duo, Machine, Pips, Tags, partsOf, usePartMarks } from './Machine';
+import { Chains, Cutout, Duo, Machine, Pips, Tags, partsOf, usePart } from './Machine';
 import { Digits, Live, Sign } from './signs';
 import { isPart, shopOf, type Card, type Clankers, type Robot } from './types';
 
@@ -17,7 +17,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who }: {
   id: string; board: Clankers; spot: Spot; hall: Hall; seen: Foreseen; ghost?: boolean; who: Who;
 }) {
   const play = usePlay<Clankers>();
-  const marks = usePartMarks();
+  const part = usePart();
   const { table, hold, aim, asked } = play;
   const robot = (board.cards[id] ?? play.preview?.board.cards[id]) as Robot | undefined;
   const beat = table.beat as (typeof table.beat & Blow) | null;
@@ -53,7 +53,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who }: {
       style={{ left: px(spot.x) - box.w / 2, top: px(spot.y - lift) - box.h, width: box.w, height: box.h, '--row': Math.round(spot.y), '--go': `${near.toFixed(0)}px`, '--go-y': `${goY.toFixed(0)}px`, '--way': way } as CSSProperties}
     >
       {hangs && !ghost && <span className="clk-chains"><Chains spots={[-0.2, 0.2].map((d) => ({ x: box.w * (0.5 + d), top: px(hall.girder) - (px(spot.y - lift) - box.h), bottom: box.h * 0.22 }))} /></span>}
-      <span className="clk-fig"><Machine robot={robot} parts={parts} w={box.w} h={box.h} way={way} lost={seen.lost} part={ghost ? undefined : marks} /></span>
+      <span className="clk-fig"><Machine robot={robot} parts={parts} w={box.w} h={box.h} way={way} lost={seen.lost} part={ghost ? undefined : part} /></span>
       <span className="clk-marks">
         <Tags robot={robot} parts={parts} w={box.w} h={box.h} way={way} tag={px(tag)} lost={seen.lost} />
         <span className="clk-sums" style={{ fontSize: px(spot.r), '--spread': `${spot.spread}em`, top: box.h + px(lift) - px(phone ? 3 : 6) } as CSSProperties}>

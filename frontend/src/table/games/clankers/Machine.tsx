@@ -1,6 +1,6 @@
 /** A robot as it is built: its painting cut out, and every part another painting bolted on in the order it was welded. */
-import type { CSSProperties, ReactNode } from 'react';
-import { usePlay, pic } from '../../kit';
+import { Fragment, type CSSProperties, type ReactNode } from 'react';
+import { Thing, usePlay, pic } from '../../kit';
 import { bodyOf, cutOf, hangOf, type Mount } from './art';
 import { isPart, type Card, type Clankers, type Robot } from './types';
 import { Sign, SMALL_HEX, SMALL_SAW } from './signs';
@@ -79,8 +79,8 @@ export interface MachineProps {
   tag?: number;
   /** Parts a hit is about to take off. */
   lost?: ReadonlySet<string>;
-  /** Marks each part for the frame. */
-  part?: (id: string) => { ref?: (el: HTMLElement | null) => void } & Record<string, unknown>;
+  /** What each part is wrapped in; default a plain box. */
+  part?: (id: string, box: { className: string; style: CSSProperties; 'data-lost'?: string }, inside: ReactNode) => ReactNode;
 }
 
 /** The figure alone: chassis, shadow and parts. */
@@ -93,14 +93,11 @@ export function Machine({ robot, parts, w, h, way, unit = 'px', lost, part }: Ma
       <span className="clk-whole">
       {body.cart && <Cart w={w} h={h} unit={unit} />}
       <Cutout card={robot} flip={flip} className="clk-body" />
-      {bolted(robot, parts, w, h, way).map((p) => (
-        <span
-          key={p.id} className="clk-part" data-lost={lost?.has(p.id) ? '' : undefined} {...part?.(p.id)}
-          style={{ left: u(p.x - p.w / 2), top: u(p.y - p.h / 2), width: u(p.w), height: u(p.h) }}
-        >
-          <Cutout card={p.card} turn={p.turn} flip={p.flip} />
-        </span>
-      ))}
+      {bolted(robot, parts, w, h, way).map((p) => {
+        const box = { className: 'clk-part', 'data-lost': lost?.has(p.id) ? '' : undefined, style: { left: u(p.x - p.w / 2), top: u(p.y - p.h / 2), width: u(p.w), height: u(p.h) } };
+        const inside = <Cutout card={p.card} turn={p.turn} flip={p.flip} />;
+        return <Fragment key={p.id}>{part ? part(p.id, box, inside) : <span {...box}>{inside}</span>}</Fragment>;
+      })}
       </span>
     </>
   );
@@ -175,8 +172,11 @@ export function Chains({ spots }: { spots: { x: number; top: number; bottom: num
   return spots.map(({ x, top, bottom }, i) => <i key={i} className="clk-chain" style={{ left: x, top, height: Math.max(0, bottom - top) }} />);
 }
 
-/** A thing's part of the frame's marks: hover tells what it says. */
-export function usePartMarks(): (id: string) => { ref: (el: HTMLElement | null) => void; 'data-look': string } {
-  const { bind } = usePlay();
-  return (id) => ({ ref: bind(`thing:${id}`), 'data-look': id });
+/** A part on a robot in play: one that can be moved, chosen or taken off is a thing of its own; the others only tell what they are. */
+export function usePart(): MachineProps['part'] {
+  const { bind, standing } = usePlay();
+  return (id, box, inside) => {
+    const now = standing(id);
+    return now === null || now === 'no' ? <span {...box} ref={bind(`thing:${id}`)} data-look={id}>{inside}</span> : <Thing {...box} id={id}>{inside}</Thing>;
+  };
 }

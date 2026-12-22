@@ -46,6 +46,11 @@
 .clk-fig > .clk-cast, .clk-machine > .clk-cast, .clk-stands > .clk-cast, .clk-shown > .clk-cast { position: absolute; inset: 0; top: 0; transform-origin: 50% 97%; scale: 1.04 -.3; opacity: .42; pointer-events: none; }
 .clk-cart { overflow: visible; }
 .clk-part > .clk-cut { filter: drop-shadow(0 calc(var(--s, 1) * 4px) calc(var(--s, 1) * 3px) rgb(30 24 32 / .45)); }
+.clk .clk-part { position: absolute; z-index: auto; }
+.clk-part[data-can=use] { cursor: grab; }
+.clk-part[data-can=spot] > .clk-cut { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); cursor: pointer; }
+.clk-part:is([data-aimed], [data-held]) > .clk-cut { filter: drop-shadow(2.5px 0 0 #fffdf4) drop-shadow(-2.5px 0 0 #fffdf4) drop-shadow(0 2.5px 0 #fffdf4) drop-shadow(0 -2.5px 0 #fffdf4) drop-shadow(0 0 8px #fffdf4); }
+@media (hover: hover) { .clk-part[data-can=use]:hover > .clk-cut { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); } }
 .clk-part[data-lost] > .clk-cut { filter: drop-shadow(0 0 1px #fffdf4) drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 1px #fffdf4); opacity: .82; }
 .clk-chains { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
 .clk-marks { position: absolute; inset: 0; z-index: calc(1000 + var(--row)); pointer-events: none; }
@@ -120,7 +125,7 @@
 .clk-core .clk-shop { z-index: 1900; }
 .clk-core > .clk-box, .clk-core > .clk-ai, .clk-core > .clk-front-box { z-index: 5; }
 .clk-core[data-hit] { animation: clk-hit .4s; }
-.clk-if { position: absolute; top: 1.7em; left: 0; translate: -50% 0; padding: .3em .7em .34em; border-radius: .3em; background: #2a2624; color: #fffdf4; font-size: max(13px, .36em); font-weight: 600; line-height: 1.1; white-space: nowrap; }
+.clk-if { position: absolute; top: 1.95em; z-index: 2; left: 0; translate: -50% 0; padding: .3em .7em .34em; border-radius: .3em; background: #2a2624; color: #fffdf4; font-size: max(13px, .36em); font-weight: 600; line-height: 1.1; white-space: nowrap; }
 .clk-core[data-can=spot] .clk-ai { filter: drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 3px #fffdf4); cursor: pointer; }
 .clk-core[data-aimed] .clk-ai { filter: drop-shadow(0 0 3px #fffdf4) drop-shadow(0 0 3px #fffdf4) drop-shadow(0 0 12px #fffdf4); }
 .clk-store { z-index: 6; display: flex; gap: .5em; transform: translate(0, -50%); line-height: 0; }

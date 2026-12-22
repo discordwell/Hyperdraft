@@ -1,13 +1,7 @@
 {
-  "exhausted": "It cannot attack, and it cannot block, until it is ready again at the start of its owner's turn.",
-  "ready": "It can attack this turn, or stand in the way in the other side's turn.",
-  "yard": "The strip between the two workshops. What comes off a robot falls there, as good as new. On your turn you may weld any part of it for 1 compute.",
-  "chassis": "The robot itself, inside all its parts. It is hit last. When it has no body left, the robot breaks.",
-  "outermost": "The part that was welded on last. It is hit first.",
-  "mount": "A place for one part. A part that takes two mounts needs two of them.",
-  "mounts": "Places for parts, one for each. A part that takes two mounts needs two of them.",
-  "drone": "A part that can also be built alone, for 1 more. Alone it is a small robot that may attack at once. Once a turn it may climb onto a robot of yours, or off one.",
-  "drones": "Parts that can also be built alone, for 1 more. Alone a drone is a small robot that may attack at once. Once a turn it may climb onto a robot of yours, or off one.",
-  "workshop": "What each side defends. At nothing it has lost.",
-  "compute": "What everything costs. You get 2 on your first turn and one more each turn, up to 10. What you do not spend is gone."
+ "outermost": "The part that was welded on last. It is hit first.",
+ "mounts": "Room for parts on a chassis. Each part takes one, a few big guns take two.",
+ "yard": "The strip between the workshops, where everything lies that came off a robot. On your turn you may weld any of it for 1 compute.",
+ "exhaust": "It can neither attack nor block until its owner’s next turn begins.",
+ "exhausted": "It can neither attack nor block until its owner’s next turn begins."
 }
