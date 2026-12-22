@@ -1348,7 +1348,9 @@ export type Detour = { readonly act: ActNo; readonly from: number; readonly road
  * rows before `row`, at least `least` and at most `most`; the rest stand from `row` on (beast LN729, the owner,
  * 2026-12-21: "one elite before the midpoint choke / then 2 after"). `then`: from each of them some way on meets a stop
  * of `kind` before the row `before`, so whoever a hard fight has hurt can mend before the next room every route runs
- * through (beast, 2026-12-22: three hard rooms in four led to the last guard post with no Rest on any way).
+ * through (beast, 2026-12-22: three hard rooms in four led to the last guard post with no Rest on any way). `chosen`: no
+ * stop leads to it alone, so whoever has just been hurt can go another way (beast, 2026-12-22: nine of the eleven runs
+ * that ended in one hard room had walked into it from the room before, with 1 to 29 health).
  */
 export type KindCount = {
   readonly least?: number;
@@ -1356,6 +1358,7 @@ export type KindCount = {
   readonly ways?: number;
   readonly before?: { readonly row: number; readonly least?: number; readonly most?: number };
   readonly then?: { readonly kind: StopKind; readonly before: number };
+  readonly chosen?: true;
 };
 
 /**

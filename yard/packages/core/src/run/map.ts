@@ -372,8 +372,11 @@ function meetCounts(
     if (sp.notTwice.includes(k) && (parents(r, c).some((p) => kinds[r - 1]![p] === k) || children(r, c).some((x) => kinds[r + 1]![x] === k))) return false;
     // A kind another must follow before a row (`KindCount.then`) stands no later than two rows before it.
     if (r + 1 >= (counts[k]?.then?.before ?? Infinity)) return false;
+    if (counts[k]?.chosen === true && !byChoice(k, r, c)) return false;
     return ways[r]![c]! >= (counts[k]?.ways ?? 0);
   };
+  /** Whether every stop with a path to it has another way on, to another kind (`KindCount.chosen`). */
+  const byChoice = (k: StopKind, r: number, c: number): boolean => parents(r, c).every((p) => to[r - 1]![p]!.some((x) => x !== c && kinds[r]![x] !== k));
   const pick = <T>(xs: readonly T[]): T => xs[roll(xs.length)]!;
   /** What a counted stop becomes: the plain fight where it fits, else a kind no count names that fits. */
   const other = (r: number, c: number): StopKind | null => {
@@ -385,7 +388,7 @@ function meetCounts(
     if (k !== null) kinds[r]![c] = k;
   };
   for (const [k, n] of Object.entries(counts).sort(([a], [b]) => a.localeCompare(b))) {
-    for (const [r, c] of at(k)) if (ways[r]![c]! < (n.ways ?? 0) || r + 1 >= (n.then?.before ?? Infinity)) leave(r, c);
+    for (const [r, c] of at(k)) if (ways[r]![c]! < (n.ways ?? 0) || r + 1 >= (n.then?.before ?? Infinity) || (n.chosen === true && !byChoice(k, r, c))) leave(r, c);
     // The rows the count is met on: the whole map, or with `before` the rows before its row and the rows from it, each
     // with its own share of the count.
     for (const zone of countZones(n, rules.rows)) {
@@ -550,6 +553,7 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
       const of = map.stops.filter((s) => s.kind === k);
       if (n.least !== undefined && of.length < n.least) out.push(`the map holds ${of.length} ${k}, fewer than ${n.least}`);
       if (n.most !== undefined && of.length > n.most) out.push(`the map holds ${of.length} ${k}, more than ${n.most}`);
+      if (n.chosen === true) for (const s of map.stops) if (s.to.length > 0 && s.to.every((t) => byId.get(t)?.kind === k)) out.push(`${s.id} leads to a ${k} and nowhere else`);
       const b = n.before;
       const early = b === undefined ? 0 : of.filter((s) => s.row < b.row).length;
       if (b?.least !== undefined && early < b.least) out.push(`the map holds ${early} ${k} before row ${b.row + 1}, fewer than ${b.least}`);
