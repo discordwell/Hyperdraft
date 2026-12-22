@@ -11,7 +11,7 @@ import random
 from dataclasses import asdict, dataclass, field
 from typing import Any, Optional
 
-from src.ai.draft.drafter import EYES, SPELLS, Drafter, best_deck, whole
+from src.ai.draft.drafter import COLOURS, EYES, SPELLS, Drafter, best_deck, whole
 from src.cards.cube import BASICS, CUBE, colour_of
 from src.cards.cube.plans import PLANS
 from src.engine import draft_core as D
@@ -50,7 +50,9 @@ class Drafting:
     """A run with its table standing where the picks have brought it."""
 
     def __init__(self, run: Run):
-        """Raises ``Refused`` when today's packs are not the ones the picks were made from."""
+        """Raises ``Refused`` when today's packs are not the ones the picks were made from, or a card has left them since."""
+        if any(name not in COLOURS for pool in run.pools or () for name in pool):
+            raise Refused("Some of these cards are not in the packs any more.")
         self.run, self.eye = run, EYES[run.level]        # how the three others look at a card
         self.packs: list[list[str]] = []        # what lay in front of the person at each pick so far
         self.pod: Optional[R.Pod] = None if run.pools else R.Pod(
