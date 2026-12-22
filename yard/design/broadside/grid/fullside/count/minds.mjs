@@ -8,27 +8,32 @@ import * as C from '../core.mjs'
 const said = (s, k, ok) => { if (ok) s.log = [...(s.log ?? []), k]; return ok }
 const M = { ...C,
   dist: (p) => { const z = C.zone(p); return z === 'corner' ? 99 : C.ring(p) - 3 },
-  lay: (s, card, S, g, x) => { if (card === 'torpedo' && S !== 'L' && S !== 'R') return false; const c = s.hand.find((q) => q.id === card && q.free) ?? s.hand.find((q) => q.id === card); return said(s, x === undefined ? `card:${c?.uid}:${S}${g}` : card === 'tow' ? `card:${c?.uid}:#${x}:${g}` : `card:${c?.uid}:#${x}`, C.lay(s, s.hand.indexOf(c), S, g, x)) },
+  lay: (s, card, S, g, x) => { if (card === 'torpedo' && S !== 'L' && S !== 'R') return false; const c = s.hand.find((q) => q.id === card && M.free(s, q)) ?? s.hand.find((q) => q.id === card); return said(s, x === undefined ? `card:${c?.uid}:${S}${g}` : card === 'tow' ? `card:${c?.uid}:#${x}:${g}` : `card:${c?.uid}:#${x}`, C.lay(s, s.hand.indexOf(c), S, g, x)) },
   fire: (s, S) => said(s, `fire:${S === 'L' ? 'port' : 'starboard'}`, C.fire(s, S)),
-  wheel: (s, o, how) => said(s, how === 'engine' ? 'fires' : `${how ?? 'wheel'}:${o === 'left' ? -1 : 1}`, C.wheel(s, o === 'left' ? -1 : 1, how === 'engine' ? 'fires' : how)),
+  wheel: (s, o, how) => said(s, how ? 'fires' : `wheel:${o === 'left' ? -1 : 1}`, C.wheel(s, o === 'left' ? -1 : 1, how && 'fires')),
 }
 
 // ---------------------------------------------------------------- the players
 let noise = 1; const nr = () => (noise = (noise * 1664525 + 1013904223) >>> 0) / 4294967296; // the players' own dice, never the fight's
+/** The dice begin with the fight, so that the same fight goes the same way whatever was played before it, and two cards are compared on the same dice. (Until 2026-12-22 13:30 they ran on from one fight into the next.) */
+export const dice = (s) => { noise = (s.seed ^ 0x5bd1e995) >>> 0 }
 const foes = s => s.pieces.filter(p => p.side === 'foe' && p.kind !== 'torpedo'), S2 = 'LR'.split(''), G5 = [0, 1, 2, 3, 4], shoots = c => c && M.CARDS[c.card].shoots;
 const loaded = (s, S) => s.guns[S].filter(Boolean).length;
 function hot(s) { const h = {}, add = (S, g, n) => { if (g >= 0 && g < 5) h[S + g] = (h[S + g] || 0) + n; }; for (const a of M.shots(s)) if (!a.p.fighters) for (const [S, g] of a.hits) if (S) add(S, g, a.hits.length > 2 ? 1 : 2);
   for (const p of s.pieces) { if (p.kind === 'torpedo' && p.side === 'foe' && Math.abs(p.f) <= 3 && p.dl) for (const d of [-1, 0, 1]) add(p.dl > 0 ? 'L' : 'R', 2 - p.f + d, 2); if (p.kind === 'breaker' && Math.abs(p.l) === 4 && p.f === 0) for (const g of [1, 2, 3]) add(p.l < 0 ? 'L' : 'R', g, 2); } return h; }
 function ahead(s) { const t = M.clone(s); M.end(t); const n = { at: [] }; if (!t.over) { for (const S of S2) for (const g of G5) { const x = M.inLane(t, S, g)[0]; if (x) n[S + g] = x.side === 'foe' ? 1 : .3; } n.at = foes(t).map(p => [M.zone(p), p.f, p.l, p.needs, M.dist(p)]); } return n; } // where everybody will be, if she does no more
+// What a card that fires will count when it is ready. (Until 2026-12-22 12:45 the players laid a Grit that counted nothing as gladly as one that counted 4, and a Hard Over whether she was about to swing or not.)
+const nextTurn = (s, c) => (c === 'double' ? (s.helm?.in === 1 ? 3 : 1) : c === 'grudge' ? Math.min(5, s.lost) : 1);
 function layBy(s, w, H, N) { // one way to spend the orders: ships first if this way likes them, then guns by their worth under its weights
-  if (w.ship) for (const c of s.hand.flatMap(c => Array(c.free ?? 1).fill(c.id)).sort(() => nr() - .5)) { if (!M.CARDS[c].ship || !(s.orders || s.hand.some(q => q.id === c && q.free)) || nr() > w.ship) continue;
-    if (c === 'fighters') { const t = s.pieces.filter(p => p.kind === 'torpedo' && p.side === 'foe')[0] || M.shots(s).filter(a => a.hits.length && !a.p.fighters).sort((a, b) => b.hits.length - a.hits.length)[0]?.p; if (t) M.lay(s, c, s.parts.includes('deck') ? s.parts.indexOf('deck') : 0, 0, t.id); }
+  if (w.ship) for (const c of s.hand.flatMap(c => Array(c.free ?? 1).fill(c.id)).sort(() => nr() - .5)) { if (!M.CARDS[c].ship || !(s.orders || s.hand.some(q => q.id === c && M.free(s, q))) || nr() > w.ship) continue;
+    if (c === 'fighters') { const t = s.pieces.filter(p => p.kind === 'torpedo' && p.side === 'foe')[0] || M.shots(s).filter(a => a.hits.length && !a.p.fighters).sort((a, b) => b.hits.length - a.hits.length)[0]?.p
+      || (s.hand.some(q => q.own) && foes(s).filter(p => !p.fighters && M.FOES[p.kind].shot !== 'crash').sort((a, b) => a.wait - b.wait || M.FOES[b.kind].most - M.FOES[a.kind].most)[0]); if (t) M.lay(s, c, s.parts.includes('deck') ? s.parts.indexOf('deck') : 0, 0, t.id); }
     else if (c === 'bombers') { const t = foes(s).filter(p => !p.bombers && !G5.some(g => S2.some(S => M.inLane(s, S, g)[0] === p))).sort((a, b) => (b.needs === 4) - (a.needs === 4) || (M.zone(b) === 'back') - (M.zone(a) === 'back') || nr() - .5)[0]; if (t) M.lay(s, c, s.parts.includes('deck') ? s.parts.indexOf('deck') : 0, 0, t.id); }
     else if (c === 'torpedo') { const t = N.at.filter(a => a[0] !== 'corner' && (a[4] <= 2 || nr() < .3)).sort((a, b) => b[3] - a[3])[0]; if (t) M.lay(s, c, t[0], t[0] === 'L' || t[0] === 'R' ? 2 - t[1] : t[2] + 1); }
     else { const k = S2.flatMap(S => G5.map(g => [S, g])).filter(([S, g]) => !shoots(s.guns[S][g])).sort((a, b) => (H[b.join('')] || 0) - (H[a.join('')] || 0) || nr() - .5)[0]; if (k) M.lay(s, c, k[0], k[1]); } }
-  const guns = []; for (const S of S2) for (const g of G5) if (!s.guns[S][g] && !s.open[S + g] && s.parts[g] !== 'deck') { const k = S + g; guns.push([(H[k] || 0) * w.block + (N[k] || 0) * w.aim + (S === 'L' ? w.left : -w.left) + loaded(s, S) * w.full + nr() * w.any, S, g, k]); }
+  const guns = []; for (const S of S2) for (const g of G5) if (!s.guns[S][g] && !s.open[S + g]) { const k = S + g; guns.push([(H[k] || 0) * w.block + (N[k] || 0) * w.aim + (S === 'L' ? w.left : -w.left) + loaded(s, S) * w.full + nr() * w.any, S, g, k]); }
   guns.sort((a, b) => b[0] - a[0]);
-  for (const [, S, g, k] of guns) { if (!s.orders) break; const like = c => { const C = M.CARDS[c]; if (C.ship || C.now) return -9; return nr() * .3 + (H[k] ? (C.bites ? 3 : C.holds ? 2 : C.shoots ? (c === 'shell' ? .5 : -.5) : .2) : 0) + (N[k] ? (C.shoots ? 1 : -1) : C.shoots ? 0 : .8) + (c === 'shell' ? 0 : .4); }; const c = s.hand.map(c => c.id).sort((a, b) => like(b) - like(a))[0]; if (c && like(c) > -5) M.lay(s, c, S, g); } }
+  for (const [, S, g, k] of guns) { if (!s.orders && !s.hand.some(q => M.free(s, q))) break; const like = c => { const C = M.CARDS[c]; if (C.ship || C.now) return -9; return nr() * .3 + (H[k] ? (C.bites ? 3 : C.holds ? 2 : C.shoots ? (c === 'shell' ? .5 : -.5) : .2) : 0) + (N[k] ? (C.shoots ? 1 : -1) : C.shoots ? 0 : .8) + (c === 'shell' ? 0 : .4) + (nextTurn(s, c) - 1) * .5; }; const c = s.hand.filter(q => s.orders || M.free(s, q)).map(c => c.id).sort((a, b) => like(b) - like(a))[0]; if (c && like(c) > -5) M.lay(s, c, S, g); } }
 const WAYS = [{ block: 3, aim: 1 }, { aim: 3 }, { block: 1, aim: 3, ship: .6 }, { block: 3, aim: 1, ship: 1 }, { block: 1, aim: 1, left: 4 }, { block: 1, aim: 1, left: -4 }, { block: .5, aim: .5, full: 2 }, { any: 3 }, { block: 1, aim: 1, any: 2, ship: .5 }, { aim: 1, any: 3, ship: 1 }].map(w => ({ block: 0, aim: 0, left: 0, full: 0, any: .1, ship: 0, ...w }));
 const couldHit = (s, S) => { const n = M.count(s, S); return s.guns[S].some((c, g) => { const p = c?.ready && shoots(c) && M.inLane(s, S, g)[0]; return p && p.side === 'foe' && n >= p.needs; }); }; // would firing this side now wreck anybody?
 const nowOnly = s => { const n = { at: foes(s).map(p => [M.zone(p), p.f, p.l, p.needs, M.dist(p)]) }; for (const S of S2) for (const g of G5) if (M.inLane(s, S, g)[0]?.side === 'foe') n[S + g] = 1; return n; };
@@ -37,11 +42,13 @@ export function options(s, helms = ['ahead', 'left', 'right'], only, blind) {
   // The wheel is put over first and then she fires: with a card that looks at the wheel that is another shot, and without one it is the same. (Until 2026-12-22 10:00 the players fired first, and never saw it.)
   for (const [z, towed] of starts) for (const h of towed ? [['L'], ['R']] : [[], ['L'], ['R'], ['L', 'R']]) {
     if (only === 'full' && h.some(S => !s.guns[S].every(c => c?.ready))) continue;
-    const turns = helms.flatMap(o => o === 'ahead' ? [[o]] : [[o], ...(z.parts.includes('anchor') && !z.anchored ? [[o, 'anchor']] : [])]); if (z.parts.includes('fires') && helms.length > 1) turns.push(['ahead', 'engine']);
-    for (const [o, how] of turns) { const c = M.clone(z); if ((o !== 'ahead' || how) && !M.wheel(c, o, how)) continue;
+    const turns = helms.map(o => [o]); if (z.parts.includes('fires') && z.ran !== z.turn) turns.push(...turns.map(([o]) => [o, 'engine']));
+    for (const [o, how] of turns) { const c = M.clone(z); if (o !== 'ahead' && !M.wheel(c, o)) continue; if (how && !M.wheel(c, o, how)) continue;
       if (only === 'at once' && S2.some(S => !h.includes(S) && couldHit(c, S))) continue;
       if (!h.every(S => M.fire(c, S))) continue; if (c.over) { out.push({ s: c, fire: h, order: how || o }); continue; }
-      const H = hot(c), N = blind ? nowOnly(c) : ahead(c); for (const w of WAYS) { const b = M.clone(c); layBy(b, w, H, N); out.push({ s: b, fire: h, order: how || o }); } } }
+      const H = hot(c), N = blind ? nowOnly(c) : ahead(c); for (const w of WAYS) { const b = M.clone(c); layBy(b, w, H, N); out.push({ s: b, fire: h, order: how || o });
+        // What lies in the Bellows is ready at once, so a side may fire after it is laid. (Until 2026-12-22 12:40 no player saw that, and the part counted for nothing.)
+        if (b.parts[1] === 'magazine') for (const S of S2) if (!h.includes(S) && b.guns[S][1]?.ready && !c.guns[S][1] && couldHit(b, S)) { const d = M.clone(b); if (M.fire(d, S)) out.push({ s: d, fire: [...h, S], order: how || o }); } } } }
   return out; }
 const foeHull = s => foes(s).reduce((a, p) => a + (p.needs + 1) - (p.bombers ? 2 : 0), 0) + s.late.reduce((a, e) => a + M.FOES[e.kind].needs + 1, 0);
 export function worth(s) { if (s.over === 'won') return 1000 + s.hull * 10; if (s.over) return -1000; let v = s.hull * (s.hard ? 4 : 1.6) - foeHull(s) * 2.6; for (const S of S2) { const n = M.count(s, S); v += Math.min(n, 9) * n * .22; } return v - s.out.length * 1.1 + s.pieces.filter(p => p.side === 'mine').length * .6; }
@@ -63,6 +70,11 @@ function plain(s) {
   const near = foes(s).sort((a, z) => M.dist(a) - M.dist(z))[0], full = loaded(s, 'L') >= loaded(s, 'R') ? 'L' : 'R', z = (o) => { const [t] = turned({ ...s, pieces: [near] }, o).pieces; return t.l < 0 ? 'L' : 'R' };
   return three(s, { depth: 1, helms: [z('left') === full ? 'left' : 'right'] });
 }
+/** CARELESS: fires what would wreck somebody, lays the rest anywhere, and turns when nobody is beside her. Where even this one loses nothing any more, nothing can go wrong. */
+function careless(s) {
+  const a = M.clone(s); for (const S of S2) if (!a.over && couldHit(a, S)) M.fire(a, S); if (a.over) return a
+  if (!a.helm && !foes(a).some((p) => 'LR'.includes(M.zone(p)))) M.wheel(a, 'left')
+  layBy(a, { block: 0, aim: 0, left: 0, full: 0, any: 3, ship: .5 }, hot(a), { at: [] }); return a }
 /** LOOP: the way to abuse a Roll Call, if there is one. She never turns. A side with a Roll Call fires to call everybody home, and they all go out again; what orders are left load that side. */
 function loop(s) {
   const a = M.clone(s), side = ['L', 'R'].map((S) => [S, a.guns[S].filter((c) => c?.card === 'lamp').length * 9 + loaded(a, S)]).sort((p, q) => q[1] - p[1])[0][0]
@@ -71,5 +83,5 @@ function loop(s) {
   const other = side === 'L' ? 'R' : 'L'; if (couldHit(a, other)) M.fire(a, other); if (a.over) return a
   const H = hot(a); for (const id of ['lamp', 'shell']) if (id === 'lamp' ? !a.guns[side].some((c) => c?.card === 'lamp') : !a.guns[side].some((c) => shoots(c))) for (const g of G5) if (a.hand.some((c) => c.id === id) && M.lay(a, id, side, g)) break
   layBy(a, { block: 3, aim: 1, left: side === 'L' ? 1 : -1, full: 0, any: .1, ship: 1 }, H, ahead(a)); return a }
-export const PLAYERS = { PLAIN: plain, LOOP: loop, THREE: s => three(s), HIDE: s => hide(s), TAIL: tail, NEXT: s => hide(s, true), PARK: s => park(s, false), SPIN: s => park(s, true), WHIRL: s => greedy(s, !s.helm ? 'left' : 'ahead'),
+export const PLAYERS = { PLAIN: plain, LOOP: loop, CARELESS: careless, THREE: s => three(s), HIDE: s => hide(s), TAIL: tail, NEXT: s => hide(s, true), PARK: s => park(s, false), SPIN: s => park(s, true), WHIRL: s => greedy(s, !s.helm ? 'left' : 'ahead'),
   ONLYFULL: s => three(s, { only: 'full' }), ATONCE: s => three(s, { only: 'at once' }), ATEASE: s => three(s, { depth: 1 }), NOWHEEL: s => three(s, { helms: ['ahead'] }), TWO: s => three(s, { depth: 2 }) };
