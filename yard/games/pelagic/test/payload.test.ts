@@ -25,6 +25,12 @@ describe("the orders", () => {
     expect(["1:s", "1:e", "3:s", "3:g>h", "4:s"].map((x) => refused(g, s, x) !== null)).toEqual([true, true, true, true, true]);
   });
 
+  it("a ghost of the ink eats nothing: no order to eat, and none proposed", () => {
+    const [g, s] = at(h, { fall: 5, floor: [body(0, 3, { key: "ghost" })] });
+    expect(refused(g, s, "1:e")).not.toBeNull();
+    expect(fallEndTurn.menu(read(g, s)).filter((p) => p.includes(":e"))).toEqual([]);
+  });
+
   it("a guard names a strike the hunt shows", () => {
     const [g, s] = at(h, { floor: [body(1, 1)] });
     const kin = foeAt(g, s, 1)!.uid as number;

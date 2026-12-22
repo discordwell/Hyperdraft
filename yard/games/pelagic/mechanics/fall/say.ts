@@ -13,7 +13,7 @@ import { actText, howText, isRefused, parseAct, parseHow } from "../how.ts";
 import type { Cause, Colour, FallState, How, Thing, Told, Way, Who } from "../types.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV } from "../types.ts";
 import { idOf } from "./data.ts";
-import { byId, powerOf, theHunter, topOf, toughnessOf } from "./floor.ts";
+import { byId, isKin, kinPower, powerOf, theHunter, topOf, toughnessOf } from "./floor.ts";
 import type { FallView } from "./observe.ts";
 import { kitName } from "./run.ts";
 
@@ -35,6 +35,12 @@ const cardSaid = (es: EncSim, uid: number): string => {
   const inst = es.run.deck[uid as CardUid];
   const def = inst === undefined ? undefined : es.game.content.cards[inst.card];
   return inst === undefined || def === undefined ? `card #${uid}` : cardOnScreen(es.game, def, inst.tier, uid as CardUid);
+};
+
+/** A card by its name alone, as a sentence of the log names it. */
+const cardName = (es: EncSim, uid: number): string => {
+  const inst = es.run.deck[uid as CardUid];
+  return inst === undefined ? "a card" : (es.game.content.cards[inst.card]?.name ?? "a card");
 };
 
 const foeSaid = (es: EncSim, uid: number): string => {
@@ -82,7 +88,7 @@ function thingTyped(typed: string, at: TypedAt): Named | null {
   const want = plain(typed);
   const mine = v.followers.flatMap((f) => [f, ...f.guests]);
   const thing = (t: Thing["t"], id: number): Named => ({ t: "thing", thing: { t, id } });
-  const laid = v.sources.find((x) => want === `#${x.card}` || want === plain(`${x.name} #${x.card}`));
+  const laid = v.sources.find((x) => want === `#${x.card}` || want.replace(/ \([a-z]+\)/, "") === plain(`${x.name} #${x.card}`));
   if (laid !== undefined) return thing("s", laid.card);
   if (want.includes("#")) {
     const uid = at.card(typed);
@@ -108,15 +114,20 @@ const JOINING: ReadonlySet<string> = new Set(["and", "on", "at", "with", "for", 
 /** The words that say how: kept, for the reader to see where they stood. */
 const HOW: ReadonlySet<string> = new Set(["young", "aboard", "onto", "acts", "act"]);
 
+const nowhere = (words: readonly string[]): Refused => ({ refused: `"${words.join(" ")}" is not on the floor, in your hand, in your spent pile or among your sources` });
+
 /** What is typed, as the things it names in order: at each place the longest run of words that names one. */
 function scan(typed: string, at: TypedAt): readonly Named[] | Refused {
-  const words = typed.replace(/([,+()]|->)/g, " $1 ").split(/\s+/).filter((w) => w !== "" && w !== "(" && w !== ")");
+  // A colour stands in brackets, and so does a card's tier, which is part of its name.
+  const words = typed.replace(/\((glow|drift|heat)\)/gi, " $1 ").replace(/([,+]|->)/g, " $1 ").split(/\s+/).filter((w) => w !== "");
   const out: Named[] = [];
   for (let i = 0; i < words.length; ) {
     let next = 0;
     for (let j = words.length; j > i && next === 0; j--) {
       const named = thingTyped(words.slice(i, j).join(" "), at);
       if (named === null) continue;
+      // "Bosun 9" where no Bosun is 9 names nobody, not Bosun and then a 9.
+      if (/^\d+$/.test(words[j] ?? "")) return nowhere(words.slice(i, j + 1));
       out.push(named);
       next = j;
     }
@@ -128,7 +139,7 @@ function scan(typed: string, at: TypedAt): readonly Named[] | Refused {
       else if (!JOINING.has(word)) {
         // The name as it was meant: up to the next word that joins.
         const end = words.findIndex((w, k) => k > i && (JOINING.has(w.toLowerCase()) || HOW.has(w.toLowerCase())));
-        return { refused: `"${words.slice(i, end < 0 ? words.length : end).join(" ")}" is not on the floor, in your hand, in your spent pile or among your sources` };
+        return nowhere(words.slice(i, end < 0 ? words.length : end));
       }
       next = i + 1;
     }
@@ -203,6 +214,9 @@ export function readAct(typed: string, at: TypedAt): string | Refused | null {
 
 // ---- what happened, a sentence each --------------------------------------------------------------------------------------------
 
+/** A foe in a sentence of the log: the hunter by what it is, a kin by its name and number. */
+const foeNamed = (es: EncSim, uid: number): string => (theHunter(es) === uid ? "The hunter" : foeSaid(es, uid));
+
 /** What set an event off, by name; null for a rule of the game, which needs no saying. */
 function causeSaid(es: EncSim, s: FallState, c: Cause): string | null {
   switch (c.by) {
@@ -211,7 +225,7 @@ function causeSaid(es: EncSim, s: FallState, c: Cause): string | null {
     case "keepsake":
       return es.game.content.relics[relicId(idOf(c.key))]?.name ?? c.key;
     case "foe":
-      return c.id === undefined ? "The hunt" : foeSaid(es, c.id);
+      return c.id === undefined ? "The hunt" : foeNamed(es, c.id);
     case "follower":
       return c.id === undefined ? creatureName(es.game, c.key) : `${creatureName(es.game, c.key)} ${c.id}`;
     case "card":
@@ -225,19 +239,21 @@ function whoSaid(es: EncSim, s: FallState, t: Told): string {
   if (w === undefined) return "";
   if ("f" in w) return byId(s, w.f) === null && t.was !== undefined ? `${creatureName(es.game, t.was.key)} ${w.f}` : followerSaid(es, s, w.f);
   if ("e" in w) {
-    if (enemyByUid(es, w.e as EnemyUid) !== null) return theHunter(es) === w.e ? "The hunter" : foeSaid(es, w.e);
+    if (enemyByUid(es, w.e as EnemyUid) !== null) return foeNamed(es, w.e);
     return t.was === undefined ? `Foe ${w.e}` : `${enemyDef(es.game.content, idOf(t.was.key) as never)?.name ?? "A kin"} ${w.e}`;
   }
   return cardSaid(es, w.c);
 }
 
-/** "4/5": a follower's body now, or null for one that has gone. */
+/** "4/5": a creature's body now, or null for one that has gone, and for the hunter, which has none. */
 function bodyNow(es: EncSim, s: FallState, w: Who | undefined): string | null {
+  if (w !== undefined && "e" in w) {
+    const e = enemyByUid(es, w.e as EnemyUid);
+    return e === null || !isKin(es, e) ? null : `${kinPower(es, s, e)}/${e.hp}`;
+  }
   const f = w !== undefined && "f" in w ? byId(s, w.f) : null;
   return f === null ? null : `${powerOf(es, s, topOf(s, f))}/${toughnessOf(es, s, topOf(s, f)) - topOf(s, f).damage}`;
 }
-
-const food = (n: number): string => (n === 0 ? "no food" : `${n} food`);
 
 /** What an event says, without its cause; "" for one that is only a sound. */
 function sentenceOf(es: EncSim, s: FallState, t: Told): string {
@@ -248,7 +264,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.join:
       return `${who} joins your floor${now === null ? "" : `, ${now}`}`;
     case FALL_EV.sink:
-      return `${who} sinks and leaves ${food(n)}`;
+      // The food it leaves is an event of its own, right after.
+      return n === 0 ? `${who} sinks and leaves no food` : `${who} sinks`;
     case FALL_EV.leave:
       return t.was?.card === null ? `${who} is gone` : `${who} goes back to your hand`;
     case FALL_EV.room:
@@ -260,11 +277,11 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.grow:
       return `${who} grows ${n}${now === null ? "" : `, to ${now}`}`;
     case FALL_EV.pump:
-      return `${who} has ${n >= 0 ? "+" : ""}${n} power this turn${now === null ? "" : `, ${now}`}`;
+      return `${who === "" ? "each of your followers" : who} has ${n >= 0 ? "+" : ""}${n} power this turn${now === null ? "" : `, ${now}`}`;
     case FALL_EV.drop:
-      return `${food(n)} into the fall`;
+      return `${n} food into the fall`;
     case FALL_EV.vent:
-      return `${food(n)} burns`;
+      return `${n} food burns`;
     case FALL_EV.hit:
       return `${who} takes ${n}`;
     case FALL_EV.hurt:
@@ -276,11 +293,11 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.dazzle:
       return `${who} is Dazzled`;
     case FALL_EV.mana:
-      return `${n} mana`;
+      return `you gain ${n} mana`;
     case FALL_EV.lay:
-      return `${cardSaid(es, n)} is laid`;
+      return `${cardName(es, n)} is laid`;
     case FALL_EV.unlay:
-      return `${cardSaid(es, n)} is no longer laid`;
+      return `${cardName(es, n)} is no longer laid`;
     case FALL_EV.look:
       return `you look at ${n === 1 ? "the top card" : `the top ${n} cards`} of your deck`;
     case FALL_EV.act:
@@ -288,19 +305,19 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.ink:
       return `you ink, the ${ordinal(n)} time this fight`;
     case FALL_EV.cloud:
-      return `${cardSaid(es, n)} goes into the ink`;
+      return `${cardName(es, n)} goes into the ink`;
     case FALL_EV.stones:
       return `your stones: ${andList((s.stones.colours ?? []).map((c) => COLOUR_WORD[c]))}`;
     case FALL_EV.arm:
-      return `${cardSaid(es, n)} stays in your arms`;
+      return `${cardName(es, n)} stays in your arms`;
     case FALL_EV.aside:
-      return `${cardSaid(es, n)} is set aside`;
+      return `${cardName(es, n)} is set aside`;
     case FALL_EV.grown:
       return `${who} is grown${now === null ? "" : `, ${now}`}`;
     case FALL_EV.sounds:
       return "";
     case FALL_EV.spend:
-      return `${cardSaid(es, n)} is given up: your hand is over its limit`;
+      return `${cardName(es, n)} is given up: your hand is over its limit`;
     case FALL_EV.block:
       return `${t.foe === undefined ? who : foeFrom(es, t.foe)} blocks ${followerSaid(es, s, n)}`;
     case FALL_EV.strike:
@@ -314,15 +331,15 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.rise:
       return `${who} rises to your hand`;
     case FALL_EV.huntEats:
-      return `${foeOfTold(es, t, who)} eats ${n}`;
+      return `${foeOfTold(es, t, who)} eats ${n}${now === null ? "" : ` and is ${now}`}`;
     case FALL_EV.huntGrows:
-      return `${foeOfTold(es, t, who)} Grows ${n}`;
+      return `${foeOfTold(es, t, who)} Grows ${n}${now === null ? "" : ` and is ${now}`}`;
     case FALL_EV.stays:
       return `${foeOfTold(es, t, who)} waits, and can block`;
     case FALL_EV.stage:
       return `the hunter ${STAGE_WORD[n] ?? "goes on"}`;
     case FALL_EV.arrives:
-      return `${foeOfTold(es, t, who)} arrives`;
+      return `${foeOfTold(es, t, who)} arrives${now === null ? "" : `, ${now}`}`;
     case FALL_EV.second:
       return `he eats his own and rises again, at ${n}`;
     case FALL_EV.flee:
@@ -334,17 +351,16 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
 export const STAGE_WORD: Readonly<Record<number, string>> = { 1: "circles", 2: "hunts", 3: "frenzies" };
 
 const ordinal = (n: number): string => ["", "first", "second", "third", "fourth", "fifth", "sixth"][n] ?? `${n}th`;
-const foeFrom = (es: EncSim, w: Who): string => ("e" in w ? foeSaid(es, w.e) : "a foe");
+const foeFrom = (es: EncSim, w: Who): string => ("e" in w ? foeNamed(es, w.e) : "a foe");
 const foeOfTold = (es: EncSim, t: Told, who: string): string => (who !== "" ? who : t.foe === undefined ? "A foe" : foeFrom(es, t.foe));
 
 /** An event in a sentence, led by what set it off where that is something else: "King Crab 4: the hunter takes 3."; "" for one with nothing to say, which core leaves out. */
 export function saidOf(es: EncSim, s: FallState, t: Told): string {
   const said = sentenceOf(es, s, t);
   if (said === "") return "";
-  const own = t.who !== undefined && ((t.cause.by === "follower" && "f" in t.who && t.cause.id === t.who.f) || (t.cause.by === "foe" && "e" in t.who && t.cause.id === t.who.e));
-  // A card that brings its own follower on to the floor is said once.
-  const itself = t.ev === FALL_EV.join && t.cause.by === "card" && t.who !== undefined && "f" in t.who && byId(s, t.who.f)?.key === t.cause.key;
-  const cause = own || itself ? null : causeSaid(es, s, t.cause);
-  const line = cause === null ? said : `${cause}: ${said.replace(/^The hunter/, "the hunter")}`;
+  const cause = causeSaid(es, s, t.cause);
+  // A cause the sentence names already is said once: "Whisk 8 joins your floor", never "Whisk: Whisk 8 joins".
+  const named = cause !== null && said.toLowerCase().split(cause.toLowerCase()).slice(1).some((after) => !/^\d/.test(after));
+  const line = cause === null || named ? said : `${cause}: ${said.replace(/^The hunter/, "the hunter")}`;
   return `${line.charAt(0).toUpperCase()}${line.slice(1)}.`;
 }

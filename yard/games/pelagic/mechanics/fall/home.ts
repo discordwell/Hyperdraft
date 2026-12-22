@@ -4,9 +4,10 @@
 //
 // `FallRun.cast` has a row for every such card from the moment it is placed, so one without a row has just been taken.
 
-import type { CardInstance, Game, RunState, SettingOffer } from "../../../../packages/core/src/index.ts";
-import { cardDef, deckCards, gainedOnTheWay } from "../../../../packages/core/src/index.ts";
+import type { CardInstance, Game, RunState, SettingOffer, Sim } from "../../../../packages/core/src/index.ts";
+import { cardDef, deckCards, emitMech, gainedOnTheWay } from "../../../../packages/core/src/index.ts";
 import type { FallRun } from "../types.ts";
+import { FALL } from "../types.ts";
 import { cardOf } from "./data.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -59,8 +60,18 @@ export function placed(game: Game, run: RunState, r: FallRun): FallRun {
   return { ...r, home: [...home].sort((a, b) => a - b), cast };
 }
 
+const nameOf = (game: Game, c: CardInstance): string => `${cardDef(game.content, c.card).name}${c.tier > 0 ? "+" : ""}`;
+
 const HOME = "home";
 const DOWN = "down";
+
+/** Says who went home and who came back since `before`: she took a card, and another left the deck for it. */
+export function tellHome(sim: Sim, before: FallRun, after: FallRun): void {
+  for (const c of owned(sim.state.run)) {
+    const [was, is] = [before.home.includes(c.uid), after.home.includes(c.uid)];
+    if (was !== is) emitMech(sim, FALL, is ? HOME : DOWN, c.uid, () => (is ? `${nameOf(sim.game, c)} stays at home from here on.` : `${nameOf(sim.game, c)} is in the deck again.`));
+  }
+}
 
 /** Each card she can leave at home or put back, as a setting between fights. */
 export function homeMenu(game: Game, run: RunState, r: FallRun): SettingOffer[] {
@@ -68,7 +79,7 @@ export function homeMenu(game: Game, run: RunState, r: FallRun): SettingOffer[] 
   const all = owned(run).filter((c) => canStay(game, c));
   const spare = all.filter((c) => counts(game, c) && !r.home.includes(c.uid)).length > leastIn(game, run.act);
   return all.flatMap((c): SettingOffer[] => {
-    const name = `${cardDef(game.content, c.card).name}${c.tier > 0 ? "+" : ""}`;
+    const name = nameOf(game, c);
     const now = `cast ${castOf(r, c)} ${castOf(r, c) === 1 ? "time" : "times"}`;
     if (r.home.includes(c.uid)) return [{ payload: `${DOWN}:${c.uid}`, name: `Put ${name} in the deck`, now }];
     return spare || !counts(game, c) ? [{ payload: `${HOME}:${c.uid}`, name: `Leave ${name} at home`, now }] : [];

@@ -6,7 +6,7 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { observe } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import type { FallView } from "../mechanics/fall/observe.ts";
-import { eatsAhead } from "../mechanics/fall/observe.ts";
+import { endAhead } from "../mechanics/fall/observe.ts";
 import { FALL } from "../mechanics/types.ts";
 import { endTurn, fallIn, read } from "./helpers/fight.ts";
 import type { TestHunt } from "./helpers/hunt.ts";
@@ -26,11 +26,11 @@ const lines = (g: typeof pack, s: GameState): readonly string[] => screen(g, s).
 describe("who will eat, before it eats", () => {
   const g = hunt({ turns: [[wait], [strike(4, "through")], [strike(4)]], kin: { squid: { power: 2, toughness: 3, moves: [[eat(2)]] }, crab: { power: 1, toughness: 1, moves: [[eat(2)]] } }, comes: { 1: ["squid", "crab"] } });
   const s = stage(g, { fall: 5, floor: [{ power: 1, toughness: 4 }, { power: 1, toughness: 4 }] });
-  const ahead = (payload: string) => eatsAhead(read(g, s), payload)!;
+  const ahead = (payload: string) => endAhead(read(g, s), payload)!;
 
   it("says how much each gets, what it will be and what is left, for the orders as they stand", () => {
     const [, squid, crab] = [0, 1, 2].map((i) => Number(foeAt(g, s, i)!.uid));
-    expect(ahead("")).toEqual({ eats: [{ foe: squid, name: "Test squid", n: 2, body: { power: 4, toughness: 5 }, growth: 2 }, { foe: crab, name: "Test crab", n: 2, body: { power: 3, toughness: 3 }, growth: 2 }], left: 1 });
+    expect(ahead("")).toEqual({ eats: [{ foe: squid, name: "Test squid", n: 2, body: { power: 4, toughness: 5 }, growth: 2 }, { foe: crab, name: "Test crab", n: 2, body: { power: 3, toughness: 3 }, growth: 2 }], left: 1, reaches: 4 });
     // Two of hers eat first, and one food is left for the kin.
     const less = ahead("1:e,2:e");
     expect([less.eats.map((e) => e.n), less.left]).toEqual([[1, 0], 0]);
@@ -43,13 +43,14 @@ describe("who will eat, before it eats", () => {
       const ate = toldIn(then.events).filter((t) => t.ev === "hunt-eats" && t.n > 0);
       expect(ate.map((t) => [(t.who as { readonly e: number }).e, t.n]), payload).toEqual(said.eats.filter((e) => e.n > 0).map((e) => [e.foe, e.n]));
       expect(fallIn(g, then.state).fall, payload).toBe(said.left);
+      expect(s.run.hp - then.state.run.hp, payload).toBe(said.reaches);
     }
   });
 
   it("stands on the screen for the orders the game proposes, in the player's words, and tells him to do nothing", () => {
     const v = view(g, s);
-    expect({ eats: v.eats, left: v.fallAfter }).toEqual(ahead(v.proposed!));
-    const line = lines(g, s).find((l) => l.startsWith("If the turn ends as set here"))!;
+    expect({ eats: v.eats, left: v.fallAfter, reaches: v.reaches }).toEqual(ahead(v.proposed!));
+    const line = lines(g, s).find((l) => l.startsWith("If you end the turn on the orders shown"))!;
     for (const e of v.eats) expect(line).toContain(e.n === 0 ? "there will be no food left for it" : `${e.name} ${e.foe} will eat ${e.n} food and be ${e.body!.power}/${e.body!.toughness}`);
     expect(line).not.toMatch(/should|could|before it|so that/);
   });

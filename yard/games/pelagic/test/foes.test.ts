@@ -39,7 +39,7 @@ describe("the hunter", () => {
     }
   });
 
-  it("over an empty fall it shows the same strikes without its Eat; over food it eats first and its strikes grow", () => {
+  it("over an empty fall it shows the same strikes without its Eat; over food it eats, and is stronger by it from the next turn on", () => {
     const h: TestHunt = { turns: [[wait], [eat(3), strike(4, "heavy")], [eat(3), strike(4, "heavy")]] };
     const [g, dry] = at(h);
     const eats = (s: GameState): number => toldIn(endTurn(g, s).events).filter((t) => t.ev === "hunt-eats").length;
@@ -47,7 +47,7 @@ describe("the hunter", () => {
     // What it is to eat is settled as her turn starts, so the food is put there a turn before.
     const [g2, fed] = at({ ...h, fall: 5 });
     const after = endTurn(g2, fed).state;
-    expect([fallIn(g2, after).fall, fed.run.hp - after.run.hp]).toEqual([2, 7]);
+    expect([amounts(g2, fed), fallIn(g2, after).fall, fed.run.hp - after.run.hp, amounts(g2, after)]).toEqual([[4], 2, 4, [7]]);
   });
 
   it("a Rake hits every follower at once, and each guard still stands or not before the strike comes", () => {
