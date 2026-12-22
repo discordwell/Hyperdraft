@@ -38,6 +38,7 @@ import { keepsakeId } from "../mechanics/course/keepsakes.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import { FROM_HAND } from "../mechanics/types.ts";
 import { cutFace, cutFaceBlock, figureAspect, look } from "./art.tsx";
+import { INK } from "./skin.tsx";
 import { TopBar } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
 import { Chip, Course, rowFace, useDragged, workPressed } from "./course.tsx";
@@ -1134,7 +1135,13 @@ function CutFace(props: { readonly place: Place; readonly l: FightLayout }) {
   const h = Math.max(0, l.size.h - top);
   const block = cutFaceBlock(l.stage);
   const svg = useMemo(() => cutFace(props.place, block)({ w, h }), [props.place, block, w, h]);
-  return <div data-region="ground" aria-hidden="true" style={{ position: "absolute", left: 0, top, width: w, height: h, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: svg }} />;
+  return (
+    <div data-region="ground" aria-hidden="true" style={{ position: "absolute", left: 0, top, width: w, height: h, pointerEvents: "none" }}>
+      <div dangerouslySetInnerHTML={{ __html: svg }} />
+      {/* The hall's lamps go out over it as well (skin/theatre.tsx), under all that is read. */}
+      <div data-dusk="" style={{ position: "absolute", inset: 0, background: INK.coal, opacity: 0 }} />
+    </div>
+  );
 }
 
 export function Fight(props: Props) {
