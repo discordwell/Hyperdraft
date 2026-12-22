@@ -13,7 +13,7 @@ import { loadPose } from "../../../../packages/shell/src/stage/actors.ts";
 import type { CowSheet } from "./cow-cuts.ts";
 import { CELL, FOOT, TALL, cowSheet } from "./cow-cuts.ts";
 import type { Outline, Outlines } from "./outline.ts";
-import { topAt } from "./outline.ts";
+import { onStage, topAt } from "./outline.ts";
 import type { Aboard, Going, Standing } from "./parts.ts";
 import { seed } from "./smoke.ts";
 
@@ -32,18 +32,16 @@ const SEATS: readonly Seat[] = [
 ];
 /** The coats in the order they come aboard, so no two alike stand together. */
 const COATS = [0, 1, 4, 2, 3] as const;
-/** Where one stands in the cab: in px of the engine's drawing, and whether the engine is before her. */
+/** Where one stands in the cab: in px of the engine's drawing (char.engine.idle) from its corner, and whether the engine is before her. */
 const CAB: readonly { readonly x: number; readonly y: number; readonly behind: boolean }[] = [
-  { x: 1105, y: 302, behind: true },
-  { x: 1352, y: 296, behind: true },
-  { x: 838, y: 302, behind: true },
-  { x: 1000, y: 80, behind: false },
-  { x: 1452, y: 312, behind: true },
-  { x: 1240, y: 318, behind: true },
-  { x: 846, y: 84, behind: false },
+  { x: 1099, y: 296, behind: true },
+  { x: 1346, y: 290, behind: true },
+  { x: 832, y: 296, behind: true },
+  { x: 994, y: 74, behind: false },
+  { x: 1446, y: 306, behind: true },
+  { x: 1234, y: 312, behind: true },
+  { x: 840, y: 78, behind: false },
 ];
-/** The engine's drawing (char.engine.idle): its box. */
-const ENGINE = { x: 6, y: 6, w: 1535, h: 496 } as const;
 /** From this many on, a crowd. */
 const CROWD = 6;
 /** How many are drawn for `n` aboard, with `seats` to stand in. */
@@ -316,12 +314,12 @@ export class Cows {
 
   private inCab(h: Herd, g: Going): void {
     const e = g.engine;
-    const k = e.h / ENGINE.h;
+    const o = this.outlines.of(e.art);
+    if (o === null) return;
     const size = 0.31 * e.h;
     h.cows.forEach((cow, i) => {
       const seat = CAB[i]!;
-      const x = e.x - e.w / 2 + ((seat.x - ENGINE.x) / ENGINE.w) * e.w;
-      const y = e.y - e.h + (seat.y - ENGINE.y) * k;
+      const { x, y } = onStage(o, e, seat.x, seat.y);
       if (this.flies(cow, h, g, x, y, size)) return;
       cow.x = x;
       cow.y = y;

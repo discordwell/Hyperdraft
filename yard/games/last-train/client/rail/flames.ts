@@ -37,6 +37,8 @@ uniform vec4 uWorldColorAlpha;
 uniform vec4 uFire;
 // How many tongues there are along it, how much of each end is bare, how soon it thins out under its line, how far it is blown off its deck.
 uniform vec4 uTongues;
+// In its third: how thick it burns where no tongue stands.
+uniform vec4 uShape;
 float peak(float n) { return 1.0 - abs(2.0 * n - 1.0); }
 void main() {
   float u = vAt.x;
@@ -51,7 +53,7 @@ void main() {
   float b = peak(texture(uNoise, p * vec2(2.3, 1.7) + vec2(0.37, -t * 0.19)).r);
   float n = a * 0.72 + b * 0.28;
   float ends = smoothstep(0.0, uTongues.y, u) * smoothstep(1.0, 1.0 - uTongues.y, u);
-  float full = mix(-0.2, 0.1, uFire.w);
+  float full = mix(-0.2, 0.1, uFire.w) + uShape.z;
   float h = (1.3 * pow(n, 1.8) + full) * ends * uFire.z - up;
   h += min(v, 0.0) * uTongues.z;
   // Blown off its deck: it empties from its foot up, and what is left of it is in the air.
@@ -177,6 +179,27 @@ export class Kit {
   readonly flame = GlProgram.from({ vertex: VERTEX, fragment: FLAME, name: "train-flame" });
   readonly scorch = GlProgram.from({ vertex: SHEET, fragment: SCORCH, name: "train-scorch" });
   private readonly beds = new Map<Outline, Beds>();
+  private readonly parts = new Map<Outline, Geometry>();
+
+  /** A part of a drawing, to be lit alone: from `left` to `right` along it, and down to `low` of its height. Each drawing is asked for one. */
+  part(o: Outline, left: number, right: number, low: number): Geometry {
+    let p = this.parts.get(o);
+    if (p === undefined) {
+      const { width: w, height: h, feetX, bottom, top } = o.art;
+      const x0 = o.art.left + left * o.long;
+      const x1 = o.art.left + right * o.long;
+      const y1 = bottom - low * (bottom - top);
+      p = new Geometry({
+        attributes: {
+          aPosition: { buffer: new Float32Array([x0 - feetX, -bottom, x1 - feetX, -bottom, x1 - feetX, y1 - bottom, x0 - feetX, y1 - bottom]), format: "float32x2" },
+          aUV: { buffer: new Float32Array([x0 / w, 0, x1 / w, 0, x1 / w, y1 / h, x0 / w, y1 / h]), format: "float32x2" },
+        },
+        indexBuffer: new Uint16Array([0, 1, 2, 0, 2, 3]),
+      });
+      this.parts.set(o, p);
+    }
+    return p;
+  }
 
   bed(o: Outline): Beds {
     let b = this.beds.get(o);
@@ -186,6 +209,7 @@ export class Kit {
 
   destroy(): void {
     for (const b of this.beds.values()) for (const g of [b.over, b.deck, b.sheet]) g.destroy(true);
+    for (const p of this.parts.values()) p.destroy(true);
     this.noise.destroy(true);
   }
 }
@@ -216,9 +240,9 @@ export class Flames {
     this.mesh.position.set(x, y);
   }
 
-  set(t: number, own: number, on: number, hot: number, high: number, lean: number, many: number, bare: number, sinks: number, blown = 0): void {
+  set(t: number, own: number, on: number, hot: number, high: number, lean: number, many: number, bare: number, sinks: number, blown = 0, thick = 0): void {
     this.fire.set([t, own, on, hot]);
-    this.shape.set([high, lean, 0, 0]);
+    this.shape.set([high, lean, thick, 0]);
     this.tongues.set([many, bare, sinks, blown]);
     this.group.update();
   }

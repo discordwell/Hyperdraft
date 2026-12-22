@@ -25,6 +25,7 @@ import { smokeAtlas } from "./smoke-atlas.ts";
 import { makeSmoke } from "./smoke.ts";
 import { Travel } from "./travel.ts";
 import { Under } from "./under.ts";
+import { Wide } from "./wide.ts";
 
 /** The camera's drawing back as a fight opens: how near it starts at most, and how long it takes, by the train's length. */
 const OPEN = { nearest: 1.9, least: 1.16, ms: 900, car: 95 } as const;
@@ -68,12 +69,13 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const kit = new Kit();
   const fires = new Fires(outlines, atlas, kit);
   const cows = new Cows(art, outlines);
+  const wide = new Wide(outlines, atlas, kit);
   const back = new Container();
   const front = new Container();
   const under = new Under();
   const pass = new Pass();
-  back.addChild(land.back, light.root, under.root, smoke.back, fires.back, cows.back, pass.back);
-  front.addChild(pass.front, fires.front, cows.front, land.front, smoke.front);
+  back.addChild(land.back, light.root, under.root, smoke.back, wide.back, fires.back, cows.back, pass.back);
+  front.addChild(pass.front, fires.front, cows.front, wide.front, land.front, smoke.front);
   /** Each figure's own layer, parted: its drawing as its fire has it, its running gear, the flames on it, who rides it. */
   const layers = new WeakMap<Container, { readonly burned: Container; readonly gear: Container; readonly flames: Container; readonly herd: Container }>();
 
@@ -126,6 +128,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       if (running.page !== "fight" || was.fight !== running.fight) {
         fires.clear();
         cows.clear();
+        wide.settle();
       }
       const stands = now || was.page !== "fight" || was.fight !== running.fight;
       fires.place(aboard.loads, travel.clock, stands);
@@ -155,6 +158,14 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       } else if (b.cue === "ran") {
         travel.ran();
         pass.ran(travel.clock);
+        wide.over(travel.clock);
+      } else if (b.cue === "wide") {
+        wide.start(travel.clock);
+        travel.whistle();
+        ride.jolt(-6);
+      } else if (b.cue === "light" && b.who !== undefined) {
+        wide.light(b.who, travel.clock);
+        ride.kick(b.who, place(b.who) ?? 0, 4);
       } else if (b.cue === "burnUp" && b.who !== undefined) {
         fires.burnUp(b.who, travel.clock);
         ride.kick(b.who, place(b.who) ?? 0, 9);
@@ -171,6 +182,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       pass.ran(travel.clock);
       fires.settle();
       cows.settle();
+      wide.settle();
     },
     frame(f: SceneryFrame) {
       if (scene === null) return;
@@ -214,7 +226,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       land.draw(going);
       under.draw(going, (id) => place(id) !== null);
       pass.draw(going);
-      night = fires.draw(going, light);
+      night = Math.max(fires.draw(going, light), wide.draw(going, light));
       cows.draw(going, (card) => fires.hotOf(card));
       light.draw(going, night);
       smoke.draw(going);
@@ -232,6 +244,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       }
       const whole = gear.dress(who, at, on.gear, going);
       fires.dress(who, at.art, at.pose, on.burned, on.flames, layer.pivot);
+      wide.dress(who, FIG.engine, at.art, on.burned, layer.pivot);
       cows.dress(who, on.herd, layer.pivot);
       return whole;
     },
@@ -242,6 +255,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       smoke.destroy();
       fires.destroy();
       cows.destroy();
+      wide.destroy();
       kit.destroy();
       light.destroy();
       atlas.destroy();

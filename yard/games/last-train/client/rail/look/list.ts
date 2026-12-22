@@ -26,7 +26,16 @@ const left = (n: number, gone: number): Readonly<Record<number, number>> => Obje
 const burns = (cars: readonly string[], n: number, ms: number): NonNullable<Shot["steps"]> =>
   Array.from({ length: n }, (_, i) => ({ beats: [{ beat: "scenery", cue: "burnUp", who: `car:${i + 1}`, ms }], then: { cars: but(cars, i + 1), alight: left(cars.length, i + 1) } }));
 
+/** The lever at Wide open, and the train catching front to back. */
+const wide = (n: number, ms: number): NonNullable<Shot["steps"]> => [
+  { beats: [{ beat: "scenery", cue: "wide", ms: 340 }] },
+  ...Array.from({ length: n }, (_, i) => ({ beats: [{ beat: "scenery", cue: "light", who: `car:${i + 1}`, ms }], then: { alight: Object.fromEntries(Array.from({ length: i + 1 }, (_, j) => [j + 1, 2])) } })),
+  { beats: [{ beat: "scenery", cue: "highball", ms: 480 }] },
+];
+
 export const SHOTS: readonly Shot[] = [
+  { name: "wide-5", spec: { act: 1, cars: FIVE, heat: 8 }, clip: [0, 0, 1728, 520], steps: wide(5, 80), at: [0, 67, 133, 200, 267, 333, 433, 533, 633, 733, 900, 1200, 1600, 2000], cols: 2 },
+  { name: "wide-near", spec: { act: 2, cars: THREE, heat: 8 }, clip: [0, 0, 860, 440], steps: wide(3, 80), at: [67, 133, 200, 267, 333, 467, 733, 1300], cols: 2, sharp: 1 },
   { name: "cows-5", spec: { act: 1, cars: FIVE, cows: { 1: 1, 2: 2, 3: 3, 4: 5, 5: 9 } } },
   { name: "cows-near", spec: { act: 1, cars: FIVE, cows: { 1: 1, 2: 2, 3: 3, 4: 5, 5: 9 } }, clip: [440, 130, 1280, 330], sharp: 2 },
   { name: "cows-8", spec: { act: 2, cars: EIGHT, cows: { 1: 1, 2: 3, 4: 7, 5: 2, 7: 4, 8: 6 } } },

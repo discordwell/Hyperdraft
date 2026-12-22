@@ -58,6 +58,12 @@ export class Outlines {
   }
 }
 
+/** A point of a drawing on the stage, for a figure standing so: `x` px from the drawing's left end, `y` from its top. */
+export function onStage(o: Outline, at: { readonly x: number; readonly y: number; readonly h: number }, x: number, y: number): { readonly x: number; readonly y: number } {
+  const k = at.h / (o.art.bottom - o.art.top);
+  return { x: at.x + k * (o.left + x), y: at.y - at.h + k * y };
+}
+
 /** How high it stands at `u` (0 to 1) of the way along. */
 export function topAt(o: Outline, u: number): number {
   const x = Math.max(0, Math.min(COLS, u * COLS));
