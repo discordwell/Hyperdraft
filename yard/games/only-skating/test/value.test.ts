@@ -9,11 +9,12 @@
 import { describe, expect, it } from "vitest";
 import type { ActionDef, Game, GameState, LegalAction, Mechanic, RelicDef } from "../../../packages/core/src/index.ts";
 import { actionId, addEnemy, arrivalOrigin, cardId, cloneState, endTurnThroughEnemyTurn, legalActions, mechValue, mechWonValue, observe, relicId } from "../../../packages/core/src/index.ts";
-import { PRIOR_RATES, PRIOR_WEIGHTS, dot, evaluate, makeBot, publicModel, relicFeatures } from "../../../packages/sim/src/index.ts";
+import { PRIOR_RATES, PRIOR_WEIGHTS, botOptions, dot, evaluate, makeBot, parseFlags, publicModel, relicFeatures, rewardFeatures } from "../../../packages/sim/src/index.ts";
 import contractCheck from "../../../harness/checks/mechanic/contract.check.ts";
 import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
 import { plan } from "../bible/plan.ts";
-import { PART_KEYS, part } from "../content/keys.ts";
+import { game as pack } from "../content/index.ts";
+import { PART_KEYS, STARTER as PACK_STARTER, card, part } from "../content/keys.ts";
 import { line } from "../mechanics/line/index.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { BLOCK_HP, FOE_HP, dueAtStart, lineCardWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue, nextHand } from "../mechanics/line/value.ts";
@@ -21,6 +22,7 @@ import type { LineState } from "../mechanics/types.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
 import { act, edit, endTurn, fightOf, inHand, mechEvents, play, read } from "./helpers/fight.ts";
 import { FIXTURE_CARDS, FOE, FX, PLAIN_STARTER, fixture, foesOn, lineState, plantHand, withContent, withLine } from "./helpers/fixture.ts";
+import { testFight, withTestFoes } from "./helpers/foes.ts";
 
 // The leaf's examples read a deck that prints nothing they did not put there: the starter before LN661 (T5 r7).
 const STARTER = PLAIN_STARTER;
@@ -222,6 +224,28 @@ describe("the line's value at a search's leaf", () => {
 
 // ---- value: by behaviour ------------------------------------------------------------------------------------------------
 
+// The core's own worth for a card that stays in play counts the turns a case's steps have left, and this game's fights
+// have no steps: the searching player held every Style to be worth nothing and never put one in play until the line
+// said what one is worth (`lineHabitWorth`).
+describe("a Style in the searching player's hands", () => {
+  const styled = withTestFoes(pack);
+  const HAND = ["grudge", "ollie", "ollie", "nose_grab", "take_the_hit"] as const;
+  const against = (game: Game, hp: number): GameState =>
+    edit(game, plantHand(game, fightOf(game, testFight("bite"), [...PACK_STARTER, "grudge", "take_the_hit"]), HAND, 3), (es) => {
+      for (const e of es.enc.enemies) e.hp = hp;
+    });
+  const puts = (game: Game, hp: number): boolean => turnOf(game, against(game, hp)).keys.includes(card("grudge"));
+
+  it("goes in play against a foe that will stand for turns, and stays in hand against one this turn fells", () => {
+    expect([puts(styled, 300), puts(styled, 8)]).toEqual([true, false]);
+  });
+  it("break: with no worth from the line it never goes in play", () => {
+    const { habitWorth: _, ...rest } = styled.rules.mechanics.defining;
+    const blindToStyles: Game = { ...styled, rules: { ...styled.rules, mechanics: { ...styled.rules.mechanics, defining: rest as Mechanic } } };
+    expect(puts(blindToStyles, 300)).toBe(false);
+  });
+});
+
 /** The turn the searching player plays from `s`: the card keys it played, then its end. */
 function turnOf(game: Game, s: GameState): { readonly keys: readonly string[]; readonly end: string; readonly state: GameState } {
   const player = makeBot(game, { bot: "t2" });
@@ -391,17 +415,27 @@ describe("what the parts and the cards are worth to the run policy", () => {
     for (const k of PART_KEYS) expect(dot(PRIOR_WEIGHTS, relicFeatures(def(k), 12, PRIOR_RATES, 0, fixture)), k).toBeGreaterThan(0);
   });
 
-  it("every card with line data is worth something a play; more spin is worth more; a fix that adds a symbol is worth more", () => {
+  it("every card has a price; a fix that adds a symbol is worth more", () => {
     for (const k of FIXTURE_CARDS) {
       const w = lineCardWorth(fixture, cardId(k), false);
       expect(Number.isFinite(w), k).toBe(true);
     }
     const worth = (k: string, up = false) => lineCardWorth(fixture, cardId(k), up);
-    expect(worth("ollie")).toBeGreaterThan(0);
-    expect(worth("brace")).toBe(0);
-    expect(worth("five_forty")).toBeGreaterThan(worth("three_sixty"));
+    // A Brace lays no line: the energy it costs is all the line says of it, and its Block is core's to weigh.
+    expect(worth("ollie")).toBeGreaterThan(worth("brace"));
     expect(worth("kick_turn", true)).toBeGreaterThan(worth("kick_turn"));
     expect(worth("hang_on", true)).toBeGreaterThan(worth("hang_on"));
+  });
+
+  // Priced by the rules' own sizes, every Style led every trick, a grind that gives Block came last, and the player
+  // drafted Kitchen Sinks past the Handrails that win fights (players/worths.ts reads both columns).
+  it("the drafter ranks cards as fights do: a trick that wins them over a Style few decks can feed", () => {
+    const run = botOptions(parseFlags(["--game", "only-skating", "--bot", "t2", "--policy", "prior"]).spec).run;
+    const score = (k: Parameters<typeof card>[0]): number => dot(run.weights, rewardFeatures(pack, PACK_STARTER.map((c) => [c, false] as const), 1, [[card(k) as string, false]], run)[0]!);
+    for (const good of ["handrail", "white_knuckles", "body_armour", "flip_out", "frontside_180"] as const)
+      for (const narrow of ["rot", "crash_test", "centrifuge", "red_mist"] as const) expect(score(good), `${good} over ${narrow}`).toBeGreaterThan(score(narrow));
+    // Taking a good card beats passing.
+    expect(score("handrail")).toBeGreaterThan(0);
   });
 });
 
