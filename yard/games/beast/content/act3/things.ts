@@ -138,19 +138,22 @@ export const ELITE_TURN = 250;
 
 /**
  * What answering the Doorman pays (the Hard tuning, 2026-12-22): the Fright of his door swinging back on him where his
- * Block takes the whole move, and of each thing he let in that is shut in, short of running him in either way. The same for
+ * Block takes the whole move, and of each thing he let in that is shut in, which stops short of running him in. The same for
  * every deck, so a deck of five cards a turn has a road through his nerve and a drawing deck gains little by it.
  * 2026-12-22, later: 65 a swing (45 before), so the fight is shorter with his nerve as it was. In 44 Hard fights at real
- * doors with 45 health or more, 35 won (33 at 45 Fright), in 8.3 turns (9.1).
+ * doors with 45 health or more, 35 won (33 at 45 Fright), in 8.3 turns (9.1). Then a swing that takes the last of his nerve
+ * shuts him in: in 63 of those fights he stood at 1 nerve on 35 turns, each asking for one more scare and nothing else.
  */
 export const DOOR_SWINGS = 65;
 export const ALL_ONE = 75;
 /** His second form's nerve in three: "Past, present, future, all are one in me" (LN696). */
 const DOORMAN_PARTS = 3;
-/** The turn his little door stands open: the first in his line comes in, while fewer than three things are out (the row a fight's screen lays), and he hits nobody, his next hit over his head. */
-const doorOpen = (name: string, next: Move): Move => ({ ...windsFor(name, next), lets: 3 });
-const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 9, 1, swing(DOOR_SWINGS));
-const EVERY_DOOR = move("Every Door at Once", "reach", 11, 1, swing(DOOR_SWINGS));
+/** The things out at which his door lets nobody more in: the row a fight's screen lays. */
+const OUT_MOST = 3;
+/** The turn his little door stands open: the first in his line comes in, while fewer than three things are out, and he hits nobody, his next hit over his head. */
+const doorOpen = (name: string, next: Move): Move => ({ ...windsFor(name, next), lets: OUT_MOST });
+const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 14, 1, swing(DOOR_SWINGS));
+const EVERY_DOOR = move("Every Door at Once", "reach", 16, 1, swing(DOOR_SWINGS));
 const STAB_DOWN = move("Stab Down", "club", 14);
 
 /** The card that shuts the hardest pusher in the cage in a cell of its own, whatever the bars (its name, as the pool gives it). */
@@ -265,12 +268,17 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // before its own turn, and 35 of the 45 lost fights ended on a turn past saving. Now he hits nobody on the turn he lets
   // one in, and what his next hit comes to, his count and the bag in it, is over his head for that whole turn; and Past,
   // Present, Future is one hit of 9 (three of 1 before), since the bag and his count landed on each of the three.
+  // 2026-12-22, later (the coordinator, on the test players' 32 fights there, 6 of them ended by Every Door at Once with a
+  // guest's own hit beside it: "he must not get any easier", and shorter, "each turn different"): he and what he let in take
+  // turns (`takeTurns`). That alone took a third of the fight's sting out, so his hits are 14 and 16 (9 and 11 before), what
+  // he let in counts as high as he does, and Ring for Service lets the first in, so the turn between is theirs from the start.
   gate_two: {
     name: "The Doorman Unlocked", role: "boss", nerve: 210, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, parts: DOORMAN_PARTS, bag: FREE_CARDS,
-    opener: [move("Ring for Service", "reach", 5, 1, swing(DOOR_SWINGS)), doorOpen("Key to Every Lock", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
+    opener: [{ ...move("Ring for Service", "reach", 5, 1, swing(DOOR_SWINGS)), lets: OUT_MOST }, doorOpen("Key to Every Lock", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
     moves: [doorOpen("All Doors Open", EVERY_DOOR), EVERY_DOOR],
     traits: [
       { name: "All Are One", says: `Shut in anything he let in, and he takes ${ALL_ONE} Fright, short of running him in.` },
+      { name: "One at a Time", says: "On a turn he hits, what he let in makes no move. On the turn between, it does, and it counts as high as he does: each of its hits lands harder by his count." },
       { name: "Three Parts", says: "Your cards take at most one part of his nerve a turn." },
       bagTrait(FREE_CARDS),
       HUNDRED_DAYS_ON.gate_two,

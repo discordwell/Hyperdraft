@@ -41,7 +41,7 @@ import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, f
 import { atTheDoor } from "./foes/forecast.ts";
 import { pointOf } from "./point.ts";
 import { cagePort, cardInfo, dryPort, moveIdOf, moveNamed, quietBlock, woundNow } from "./port.ts";
-import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, frightenShort, kitOf, pickLock, pickRunners, shareFloor, turnStartRules, find, wholeOf } from "./rules.ts";
+import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, frightenShort, shutByItsDoor, kitOf, pickLock, pickRunners, shareFloor, turnStartRules, find, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { cageScales } from "./scales.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
@@ -110,9 +110,11 @@ function letThrough(es: EncSim, s: CageState): void {
 /**
  * The gate's After you (12.4, A4; the Porter's until the Doorman took his place, LN696, and his second form's now): the
  * next thing waiting at the gate comes through while fewer than `n` things are on the board (nothing is in the cage on
- * the things' turn, promise 9, so every one is loose). It never opens the cage.
+ * the things' turn, promise 9, so every one is loose). It never opens the cage. Where his own door has just shut on him
+ * (`swing`, a move before its end), it lets nobody in.
  */
-function open(es: EncSim, s: CageState, n: number): void {
+function open(es: EncSim, s: CageState, n: number, by: EnemyUid | null): void {
+  if (by !== null && !es.enc.enemies.some((e) => e.uid === by)) return;
   if (es.enc.enemies.length < n) letThrough(es, s);
 }
 
@@ -140,11 +142,20 @@ function swings(es: EncSim, by: EnemyUid): boolean {
 
 /**
  * The Doorman's own door (the Hard tuning, 2026-12-22), said after his move's hits: where none of them got past his Block
- * or his bars (`beforeBlock` marks one that does, `through`), it swings back on him for `n` Fright.
+ * or his bars (`beforeBlock` marks one that does, `through`), it swings back on him for `n` Fright. At the last of his
+ * nerve it shuts on him, and he is in, whatever the bars. 2026-12-22: it stopped 1 short of his nerve, and in 63 Hard
+ * fights he stood at that 1 nerve on 35 turns, each a turn with nothing new to answer.
  */
 function swing(es: EncSim, s: CageState, n: number, by: EnemyUid | null): void {
   if (by === null || (s.through ?? []).includes(by)) return;
   const port = cagePort(es, null);
+  const him = port.things().find((th) => th.uid === by);
+  if (him !== undefined && him.left <= n) {
+    port.emit("swung", him.left, by);
+    shutByItsDoor(s, port, ruleCtx(es), by);
+    afterDoors(es, s);
+    return;
+  }
   const lands = frightenShort(s, port, ruleCtx(es), by, n);
   if (lands > 0) port.emit("swung", lands, by);
 }
@@ -260,7 +271,7 @@ function holdRefusal(es: EncSim): string {
  */
 function call(es: EncSim, s: CageState, n: number): void {
   const data = caseDataOf(es.game, es.enc.caseId);
-  if (data.queue === true) return open(es, s, OPEN_MOST);
+  if (data.queue === true) return open(es, s, OPEN_MOST, null);
   const enemy = (data.calls ?? [])[n];
   if (enemy === undefined || (s.called.includes(n) && data.again !== true)) return;
   if (data.again === true) s.written++;
@@ -509,7 +520,7 @@ export const cage: Mechanic = {
         return;
       }
       if (ev === "call") return call(es, st, n);
-      if (ev === "open") return open(es, st, n);
+      if (ev === "open") return open(es, st, n, by);
       if (ev === "forget") return forget(es, st, n, by);
       if (ev === "swing") return swing(es, st, n, by);
       if (ev === "burn") {

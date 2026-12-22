@@ -227,10 +227,33 @@ function toTheDoor(flags: readonly string[] = [], extra: readonly string[] = [])
 const OWN = [foeId("gate_guard"), foeId("fence_walker")] as readonly string[];
 
 describe("the front gate", () => {
-  it("lines up every Hard room walked past, the last walked past first, each room's first thing", () => {
+  const firstOf = (flag: string): string => joined.content.cases[Object.entries(joined.content.map!.passed!).find(([, x]) => x === flag)![0] as CaseId]!.enemies[0]!.enemy;
+
+  // Regression (the test players' 32 Hard fights, 2026-12-22): the last walked past came in first, and SCP-682 stood there in 21 of them.
+  it("puts each thing walked past in one of the first four places of its line, so none comes in first in most runs", () => {
+    // Every way to walk past two or three of each act's three Hard rooms, in every order.
+    const orders = (xs: readonly string[]): string[][] => (xs.length === 0 ? [[]] : xs.flatMap((x, i) => orders(xs.filter((_, k) => k !== i)).map((o) => [x, ...o])));
+    const past = (xs: readonly string[]): string[][] => [xs, ...xs.map((_, i) => xs.filter((__, k) => k !== i))].flatMap(orders);
+    const acts = [0, 3, 6].map((i) => past(WALKED.slice(i, i + 3)));
+    const first = new Map<string, number>();
+    let runs = 0;
+    for (const a of acts[0]!) for (const b of acts[1]!) for (const c of acts[2]!) {
+      const line = queueOf(joined, [...a, ...b, ...c]);
+      expect(line.length).toBe(a.length + b.length + c.length);
+      // The last walked past has one of the first four places, and it moved nobody past another.
+      expect(line.indexOf(firstOf(c.at(-1)!))).toBeLessThan(4);
+      expect(line.filter((e) => e !== firstOf(c.at(-1)!))).toEqual(queueOf(joined, [...a, ...b, ...c.slice(0, -1)]));
+      first.set(line[0]!, (first.get(line[0]!) ?? 0) + 1);
+      runs++;
+    }
+    expect(first.size).toBe(WALKED.length);
+    expect(Math.max(...first.values()) / runs).toBeLessThan(0.3);
+  });
+
+  it("lines up every Hard room walked past, each room's first thing", () => {
     const flags = [WALKED[3]!, WALKED[0]!, WALKED[4]!];
     const want = queueOf(joined, flags);
-    expect(want).toEqual([...flags].reverse().map((f) => joined.content.cases[Object.entries(joined.content.map!.passed!).find(([, x]) => x === f)![0] as CaseId]!.enemies[0]!.enemy));
+    expect([...want].sort()).toEqual(flags.map(firstOf).sort());
     const s = gateFight(flags);
     expect(cageOf(s).waiting).toEqual([...want, ...OWN]);
     // Written from the start, so progress never falls as they come (promise 23): the Doorman, his two calls, the queue,
@@ -373,10 +396,11 @@ describe("the Doorman's doors", () => {
     }
     return s;
   };
-  /** Ends the turn with this much Block and nothing in the cage. */
-  const endWith = (s: GameState, block: number) => {
+  /** Ends the turn with this much Block, this many bars and nothing in the cage. */
+  const endWith = (s: GameState, block: number, bars = 999) => {
     const c = cageThese(s, []);
     sim(c).enc.player.block = block;
+    cageOf(c).bars = bars;
     return actTold(c, "endTurn:press");
   };
 
@@ -389,10 +413,46 @@ describe("the Doorman's doors", () => {
     const through = endWith(s, hit - 1);
     expect(nerveOf(through.state, ONE)).toBe(nerveOf(s, ONE));
     expect(said(through.events).some((x) => x.ev === "swung")).toBe(false);
-    // Promise 3: never his last point, so he never waits past his nerve through the things' turn.
-    const low = structuredClone(s);
-    sim(low).enc.enemies[0]!.hp = 9;
-    expect(nerveOf(endWith(low, hit).state, ONE)).toBe(1);
+  });
+
+  // Regression (2026-12-22): the door stopped 1 short of shutting him in. In 63 Hard fights at real doors he stood at that
+  // 1 nerve on 35 turns, and each of them asked for one more scare and nothing else.
+  it("shuts on him where it takes the last of his nerve, whatever the bars, in either form", () => {
+    const at = (s: GameState, nerve: number): GameState => {
+      const c = structuredClone(s);
+      sim(c).enc.enemies[0]!.hp = nerve;
+      return c;
+    };
+    const first = endWith(at(gateFight([]), DOOR_SWINGS), 40, 3);
+    expect(board(first.state)).toEqual([CHAIN.risen]);
+    expect(cageOf(first.state).cells.map((c) => [c.kinds, c.hundred])).toEqual([[[ONE], false]]);
+    expect(cageOf(first.state).bars).toBe(3);
+    expect(nerveOf(endWith(at(gateFight([]), DOOR_SWINGS + 1), 40).state, ONE)).toBe(1);
+    // A hit that gets through swings nothing back.
+    expect(board(endWith(at(gateFight([]), 1), 0).state)).toEqual([ONE]);
+    // His second form's own door ends his fight.
+    expect(board(endWith(at(second(), DOOR_SWINGS), 40, 3).state)).toEqual([CHAIN.door]);
+  });
+
+  // Regression (the test players' 32 Hard fights, 2026-12-22): Every Door at Once landed with a guest's own hit beside it, and 6 of the 23 lost ended there.
+  it("takes turns with what he let in: on a turn he hits, each of them waits, and on the turn between it moves and counts as high as he does", () => {
+    let s = firstIn(second(WALKED.slice(0, 1)));
+    const countOf = (e: { readonly statuses: unknown }): number => (e.statuses as Record<string, number>)[COUNTED] ?? 0;
+    const seen: (readonly [hits: boolean, waits: boolean])[] = [];
+    for (let turn = 0; turn < 4; turn++) {
+      s = structuredClone(cageThese(s, []));
+      sim(s).run.hp = 70;
+      sim(s).enc.player.block = 0;
+      const screen = observe(joined, s).screen;
+      const his = screen.view === "encounter" ? screen.enemies[0]!.intent!.parts.flatMap((p) => (p.part === "hit" ? [p.perHit] : [])) : [];
+      const [him, ...guests] = sim(s).enc.enemies;
+      seen.push([his.length > 0, guests.every((e) => e.intent!.hesitate)]);
+      if (his.length === 0) expect(guests.map(countOf)).toEqual(guests.map(() => countOf(him!)));
+      expect(renderObservation(observe(joined, s)).includes("Waits its turn: the Doorman hits this turn, so it makes no move.")).toBe(his.length > 0);
+      s = actTold(s, "endTurn:press").state;
+      if (his.length > 0) expect(70 - s.run.hp).toBe(his[0]);
+    }
+    expect(seen).toEqual([[false, false], [true, true], [false, false], [true, true]]);
   });
 
   it("frightens his second form for each thing he let in that is shut in, and never for his own first cell", () => {
@@ -403,7 +463,7 @@ describe("the Doorman's doors", () => {
     const r = shutAndEnd(called, [foeId("gate_guard")]);
     const paid = (ev: string): number => r.events.reduce((n, e) => n + (e.e === "mech" && e.ev === ev ? e.n : 0), 0);
     expect(paid("allOne")).toBe(ALL_ONE);
-    // His fourth turn is the door that swings back on him where the Block takes it whole.
+    // On a turn he hits, his own door swings back on him beside it where the Block takes it whole.
     expect(nerveOf(called, CHAIN.risen) - nerveOf(r.state, CHAIN.risen)).toBe(ALL_ONE + paid("swung"));
   });
 
@@ -459,9 +519,9 @@ describe("the Doorman's doors", () => {
 
   // Regression (the players' runs, 2026-12-22): he hit on every turn, on the turns he let one in too, and no turn said the
   // next one's hit. In 75 Hard fights at real doors, 35 of the 45 lost ones ended on a turn no play could have saved.
-  it("hits every other turn in his second form, for just what was over his head the turn before, and lets one in only on the turns between", () => {
-    // Four cards over, so that his count and the bag are both in what he says.
-    let s = shutAndEnd(gateFight([], Array.from({ length: FREE_CARDS - 6 }, () => "duck")), [ONE]).state;
+  it("hits every other turn in his second form, for just what was over his head the turn before, and lets one in as he rings and on the turns between", () => {
+    // Four cards over, so that his count and the bag are both in what he says; one walked past, so that three wait in line.
+    let s = shutAndEnd(gateFight(WALKED.slice(0, 1), Array.from({ length: FREE_CARDS - 6 }, () => "duck")), [ONE]).state;
     const turns: { readonly says: number | null; readonly took: number; readonly came: number }[] = [];
     for (let turn = 0; turn < 7; turn++) {
       // Alone each time, so that what is lost is his.
@@ -477,10 +537,10 @@ describe("the Doorman's doors", () => {
       turns.push({ says, took: 70 - next.run.hp, came: board(next).length - 1 });
       s = next;
     }
-    expect(turns.map((t) => [t.says !== null, t.took > 0, t.came])).toEqual([0, 1, 2, 3, 4, 5, 6].map((i) => [i % 2 === 1, i % 2 === 0, i === 1 || i === 3 ? 1 : 0]));
+    expect(turns.map((t) => [t.says !== null, t.took > 0, t.came])).toEqual([0, 1, 2, 3, 4, 5, 6].map((i) => [i % 2 === 1, i % 2 === 0, i === 0 || i === 1 || i === 3 ? 1 : 0]));
     for (const [i, t] of turns.entries()) if (t.says !== null && turns[i + 1] !== undefined) expect(turns[i + 1]!.took).toBe(t.says);
-    // 9 and 11 as written, 4 for the bag, and 2 for each turn he has stood there.
-    expect([turns[2]!.took, turns[4]!.took]).toEqual([9 + 4 + 4, 11 + 4 + 8]);
+    // 14 and 16 as written, 4 for the bag, and 2 for each turn he has stood there.
+    expect([turns[2]!.took, turns[4]!.took]).toEqual([14 + 4 + 4, 16 + 4 + 8]);
   });
 
   it("has more nerve in his second form than in his first", () => {

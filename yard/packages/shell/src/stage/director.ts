@@ -11,7 +11,7 @@
 // the stage up with the replay. The owner, 2026-12-07 (BRIEF 5.16): figures idle lightly, react when hit, and move when
 // they attack.
 
-import type { Beat, FallHow, FigureId, StageFigure, StageScene, StageTable, Swing, Weight } from "../game.ts";
+import type { Beat, FallHow, FigureId, StageFigure, StageScene, StageTable, Swing, WayOut, Weight } from "../game.ts";
 import type { AttackBeat } from "./beats.ts";
 import { Strikes, melee } from "./beats.ts";
 import { Channel, Steps, ease, strides } from "./motion.ts";
@@ -19,7 +19,7 @@ import { CLASS } from "./classes.ts";
 import { VALUE } from "./light.ts";
 import type { IdleSeed, Sample, SampleOpts } from "./rig.ts";
 import { STAND_IN_LEAN, hash01, idleSeed, sample, shakeAt, smooth } from "./rig.ts";
-import { GETS_UP_MS, GOES_DOWN, MOVE_MS } from "./timing.ts";
+import { DOORWAY, GETS_UP_MS, GOES_DOWN, MOVE_MS } from "./timing.ts";
 import { ACT_LEAD, FORCE_PAUSE, MOTION, heavyBlow, hitPause, stepOutMs } from "./weight.ts";
 import { ARRIVE_FADE_MS } from "../ui/presence.ts";
 import type { Carry } from "./scenery.ts";
@@ -308,6 +308,8 @@ export type Rig = {
   readonly dy: Channel;
   /** A multiplier on its size. */
   readonly grow: Channel;
+  /** How much of its size it has come out at, from its feet up: 1 but for one stepping out of a way (`stepOut`). */
+  readonly whole: Channel;
   /**
    * Its value, 1 as drawn: a bystander a little darker, a waiting figure a fifth, an arrival brightening as it walks
    * in.
@@ -457,6 +459,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     pool: new Channel(0),
     dy: new Channel(0),
     grow: new Channel(1),
+    whole: new Channel(1),
     value: new Channel(1),
     rim: new Channel(0),
     alpha: new Channel(1),
@@ -508,7 +511,7 @@ function moves(r: Rig): readonly Channel[] {
 
 /** Every channel a rig has. */
 function channels(r: Rig): readonly Channel[] {
-  return [r.slot, ...moves(r), r.drain, r.split, r.pool, r.dy, r.grow, r.value, r.rim, r.turn, r.alpha];
+  return [r.slot, ...moves(r), r.drain, r.split, r.pool, r.dy, r.grow, r.whole, r.value, r.rim, r.turn, r.alpha];
 }
 
 /** A figure's value at rest by its part in the picture: a figure down stays in full colour. */
@@ -541,7 +544,7 @@ export class Director {
    */
   dips = true;
   /** Arrivals whose beat landed before the scene placed the figure (the beat lands before React renders). */
-  private readonly arrivals = new Map<FigureId, { readonly t: number; readonly from: "left" | "right" | "floor" }>();
+  private readonly arrivals = new Map<FigureId, { readonly t: number; readonly from: "left" | "right" | "floor"; readonly out: WayOut | undefined }>();
   /** Who stands in the light now, and who the scene says stands in it at rest. */
   private light: FigureId | null = null;
   private acting: FigureId | null = null;
@@ -712,7 +715,7 @@ export class Director {
           this.lieDown(r);
           r.alpha.place(0);
           this.getUp(r, arrival.t);
-        } else this.walkIn(r, x, arrival.t, arrival.from);
+        } else this.walkIn(r, x, arrival.t, arrival.from, arrival.out);
       } else if (!this.placedOnce && this.enters && !this.reduced && !this.snapped) {
         // A fight's start: each fighter walks in from its own side, never standing there before the first frame.
         this.walkIn(r, x, t, f.faces === "right" ? "left" : "right");
@@ -960,9 +963,14 @@ export class Director {
     this.walkIn(r, r.slot.final(), t, r.side === 1 ? "left" : "right");
   }
 
-  private walkIn(r: Rig, x: number, t: number, from: "left" | "right"): void {
+  private walkIn(r: Rig, x: number, t: number, from: "left" | "right", out?: WayOut): void {
     if (this.reduced || r.looks.enters === "stands") {
       r.slot.place(x);
+      return;
+    }
+    const door = out === undefined ? undefined : this.rigs.get(out.of);
+    if (out !== undefined && door !== undefined) {
+      this.stepOut(r, x, t, door, out);
       return;
     }
     const start = from === "left" ? -this.bleed.left - r.height * 0.6 : this.width + this.bleed.right + r.height * 0.6;
@@ -991,6 +999,26 @@ export class Director {
     // Out of the dark and into the light.
     r.value.set(t, VALUE.waiting).to(t, beat.brighten, 1, ease.inOut);
     r.pool.set(t, 0).to(t + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
+  }
+
+  /**
+   * It steps out of a way open on another's body (`WayOut`), once that one stands: small in the opening, two blinks at
+   * the light, then down to the floor and to its place, at its own size as it gets there.
+   */
+  private stepOut(r: Rig, x: number, t: number, door: Rig, out: WayOut): void {
+    const opens = Math.max(t, door.slot.endsAt());
+    const goes = opens + DOORWAY.out + DOORWAY.blinks;
+    const start = door.slot.final() + door.side * out.ahead * door.height;
+    const ms = Math.max(beat.walk, walkMs(x - start, this.width));
+    const steps = Math.max(1, Math.round(ms / this.strideMs(r)));
+    r.slot.place(start);
+    r.slot.to(goes, ms, x, strides(steps));
+    r.lift.set(t, -out.up * door.height).to(goes, ms * 0.4, 0, ease.soft);
+    r.whole.set(t, 0).to(opens, DOORWAY.out, Math.min(1, (out.fits * door.height) / r.height), ease.snap).to(goes, ms, 1, ease.inOut);
+    for (const k of [0, 1]) r.squash.set(opens + DOORWAY.out + (k * DOORWAY.blinks) / 2, 0.12).to(opens + DOORWAY.out + (k * DOORWAY.blinks) / 2, DOORWAY.blinks / 3, 0, ease.out);
+    this.stride(r, goes, ms, steps);
+    this.dust(r, goes + ms, r.weight === "small" ? 0.5 : 0.8);
+    r.pool.set(t, 0).to(goes + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
   }
 
   // ---------------------------------------------------------------------------
@@ -1035,7 +1063,7 @@ export class Director {
         this.status(b.who, b.delta, t);
         return;
       case "arrive":
-        this.arrive(b.who, b.from, t);
+        this.arrive(b.who, b.from, t, b.out);
         return;
       case "defeat":
         this.defeat(b.who, b.how, t);
@@ -1967,10 +1995,10 @@ export class Director {
    * figure already walking in (a fight's start) goes on walking, never sent back to the edge. From the floor, one that
    * fell gets up where it lies.
    */
-  arrive(who: FigureId, from: "left" | "right" | "floor", t: number): void {
+  arrive(who: FigureId, from: "left" | "right" | "floor", t: number, out?: WayOut): void {
     const r = this.rigs.get(who);
     if (r === undefined) {
-      this.arrivals.set(who, { t, from });
+      this.arrivals.set(who, { t, from, out });
       return;
     }
     if (from === "floor") {
@@ -1978,7 +2006,7 @@ export class Director {
       return;
     }
     if (!r.slot.still(t)) return;
-    this.walkIn(r, r.slot.final(), t, from);
+    this.walkIn(r, r.slot.final(), t, from, out);
   }
 
   /**
@@ -2360,7 +2388,7 @@ export class Director {
         continue;
       }
       r.slot.place(r.slot.final());
-      for (const c of [...moves(r), r.drain, r.split, r.dy, r.grow]) c.reset();
+      for (const c of [...moves(r), r.drain, r.split, r.dy, r.grow, r.whole]) c.reset();
       r.value.place(valueOf(r.kind) * (r.kind === "fighter" ? r.bright : 1));
       r.rim.place(r.rim.final());
       r.turn.place(r.turn.final());
