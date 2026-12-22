@@ -243,7 +243,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   }
 
   return {
-    lend: (make) => { home(); guest = make({ R, cam, space, ship, her: on.get('me') }) },
+    lend: (make) => { home(); guest = make({ R, cam, space, ship, her: on.get('me') }) }, home,
     /** The next time everybody is put where they belong, the picture stands there at once. */
     stands: () => { eye.new = !!(B?.open || B?.turns) },
     cast: (on) => ship.cast?.(on), jolt, sound: (name) => sound(name, on.get('me')), field, open, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear?.(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },

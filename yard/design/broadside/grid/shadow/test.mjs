@@ -12,7 +12,7 @@ function play(seed, lineup, deck, each) {
   let s = rules.start(seed, lineup, 'hard', deck), n = seed
   for (let i = 0; i < 90 && !rules.over(s); i++) { const keys = rules.legal(s); n = (n * 48271) % 2147483647; const { key } = keys[n % 3 ? n % keys.length : 0], to = rules.step(s, key); each(s, key, to); s = to.state }
 }
-const everyFight = (f, seeds = 3) => { for (const { id } of rules.LINEUPS) for (const deck of Object.keys(rules.DECKS)) for (let seed = 1; seed <= seeds; seed++) play(seed, id, deck, f) }
+const everyFight = (f, seeds = 3) => { for (const { id } of rules.LINEUPS) for (const deck of [...Object.keys(rules.DECKS), ...rules.VOYAGE.parts.map(({ id: part }) => ({ deck: rules.DECKS.first, parts: [part], lights: 9 }))]) for (let seed = 1; seed <= seeds; seed++) play(seed, id, deck, f) }
 const run = (s, keys) => keys.reduce((q, k) => { assert.ok(has(q, k), k); return rules.step(q, k).state }, s)
 
 test('a lesson is solved by its right move and by no other', () => {
@@ -69,4 +69,14 @@ test('the board has no edge: she goes on for ever, and on the board nobody jumps
   let s = board([['depot', 9, 0, 1]]); const x = rules.see(s).me.at[0]; s.lights = 99
   for (let i = 0; i < 40; i++) s = rules.step(s, 'end').state
   assert.equal(rules.see(s).me.at[0] - x, 80)
+})
+test('a lifted card is taken by a bay or refused with a reason', () => { // 22 December: a fresh player laid a Tug on a bay that had one, and nothing was said
+  everyFight((s) => {
+    const keys = rules.legal(s), at = (c) => String(c)
+    for (const c of s.hand) { const taken = new Set(keys.filter((k) => k.card === c.uid && k.to.own).flatMap((k) => k.to.own.map(at))), no = new Map(rules.refuses(s, c.uid).map((r) => [at(r.to.own), r.why])); for (const b of rules.see(s).me.bays) for (const q of b.cells) assert.ok(taken.has(at(q)) !== no.has(at(q)), `${c.id} on bay ${b.bay}`) }
+  }, 1)
+})
+test('whom she comes down on is told even on the turn she is lost', () => { // 22 December: a fresh player took it that small ships cannot be crushed
+  const s = { ...board([['toll', 11, 6, 2, { held: 2, aims: 1 }], ['freighter', 1, 8, 2]]), lights: 1 }, crushed = (q) => rules.step(q, 'end').events.filter((e) => e.why === 'crushed').length
+  assert.equal(rules.over(rules.step(s, 'end').state), 'lost'); assert.equal(crushed(s), 0); assert.equal(crushed(rules.afloat(s)), 1)
 })

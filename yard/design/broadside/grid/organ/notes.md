@@ -17,3 +17,6 @@
 - The instrument is tuned a second after the page opens, silent, so that its first note is not late.
 - Heard in both toys, played in real time: a card laid -34 to -41 dB, three guns -24, a hit -20, a volley -19 at its loudest.
 - Her light on the ice follows one round outline (`beside` in `look.js`), has a little noise in it, and goes out beside a dark district.
+- Two scales of one ship. `uClose` in `look.js` is 1 where the eye stands in her town (the first lamp, the start of the first look) and 0 in the fights: old metal, floors, small windows, less gold from the sky. `body.near()` brings the fine town, `near()` in `her.js` runs it down to 0 on the way back.
+- `uNight` is only the first lamp's: her lights are cold in it. The first look is night by `uHush`, so her lamps stay warm and she arrives in the light of the fight. `morning.js` has what of her is only seen from close by: her people, and the lip of a great pipe.
+- In the first look she stands where the fight has put her and only the eye moves. The one seam is the change of town, and it goes under the last picture.

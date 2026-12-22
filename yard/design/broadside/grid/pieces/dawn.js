@@ -5,6 +5,7 @@ import * as T from 'three'
 import { clamp, GLSL, lerp, smooth, U } from '../organ/look.js'
 import { body, sunAt } from './hulls.js'
 import { voice } from '../organ/voice.js'
+import { left, without } from '../board/without.js'
 
 /** The seconds from the press. Her deepest pipe speaks first, a part more every `each`, then all of it is whole and grows; it stops. Nothing. The lamp takes; the eye rises from the ice at her stern until it looks down the length of her; the pipe that plays the hour; the morning is at her bow, and at her stern. */
 export const WHEN = { first: 0.6, each: 0.30, whole: 2.7, stop: 5.2, takes: 7.2, up: 7.7, hour: 9.2, bow: 10.6, stern: 19.0, says: 19.4, end: 23.6 }
@@ -31,7 +32,7 @@ const COMMON = /* glsl */`${GLSL}
 `
 
 /** the sky and what hangs in it, behind everything, and drawn after everything solid: it is the dearest thing in the picture, and is worked out only where one sees it */
-function sky(own) {
+export function sky(own) {
   const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: own, depthWrite: false, toneMapped: false,
     vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = vec4(position.xy, 1.0, 1.0); }',
     fragmentShader: /* glsl */`varying vec2 v; uniform mat4 uBack; ${COMMON}
@@ -88,11 +89,11 @@ function sheet(own) {
 }
 
 /** Whoever lives on her: they come out where the morning has come, and stand at the rail. One point is a few of them. list: [door, rail] as [x, y, z] each */
-function folk(own, list) {
+export function folk(own, list) {
   const n = list.length, P = new Float32Array(n * 3), A = new Float32Array(n * 4), g = new T.BufferGeometry(), r = (i, k) => { const s = Math.sin(i * 91.7 + k * 47.3) * 43758.5; return s - Math.floor(s) }; list.forEach(([d, e], i) => { P.set(d, i * 3); A.set([e[0] - d[0], e[2] - d[2], r(i, 1), r(i, 2)], i * 4) }); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('go', new T.BufferAttribute(A, 4))
   const m = new T.Points(g, new T.ShaderMaterial({ uniforms: own, toneMapped: false, transparent: true, depthWrite: false,
     vertexShader: `attribute vec4 go; varying vec4 vC; uniform float uWalk; ${COMMON} void main(){ vec4 w = modelMatrix*vec4(position, 1.0); float since = (dot(w.xz, uMorn.xy) - uMorn.z)/uWalk - 0.3 - go.z*go.z*4.0, k = smoothstep(0.0, 2.2 + go.w*2.0, since); w.x += go.x*k; w.z += go.y*k + 0.08*sin(uT*0.7 + go.w*40.0)*k;
-      float c = go.w*7.0; vec3 coat = c < 1.0 ? vec3(0.75, 0.20, 0.16) : c < 2.0 ? vec3(0.16, 0.26, 0.52) : c < 3.0 ? vec3(0.86, 0.66, 0.26) : c < 4.0 ? vec3(0.90, 0.86, 0.80) : c < 5.0 ? vec3(0.22, 0.40, 0.34) : vec3(0.14, 0.12, 0.16); vC = vec4(finish(haze(coat*(vec3(0.24, 0.28, 0.42) + MORNING*1.5), length(cameraPosition - w.xyz))), smoothstep(0.0, 0.3, since)); vec4 v = viewMatrix*w; v.xyz *= 0.997; gl_PointSize = clamp(uPx*0.16/-v.z, 1.5, 7.0); gl_Position = since > 0.0 ? projectionMatrix*v : vec4(2.0, 2.0, 2.0, 1.0); }`,
+      float c = go.w*7.0; vec3 coat = c < 1.0 ? vec3(0.75, 0.20, 0.16) : c < 2.0 ? vec3(0.16, 0.26, 0.52) : c < 3.0 ? vec3(0.86, 0.66, 0.26) : c < 4.0 ? vec3(0.90, 0.86, 0.80) : c < 5.0 ? vec3(0.22, 0.40, 0.34) : vec3(0.14, 0.12, 0.16); vC = vec4(finish(haze(coat*(uNight <= 0.0 ? vec3(1.0, 0.66, 0.36)*0.45 : vec3(0.24, 0.28, 0.42) + MORNING*1.5), length(cameraPosition - w.xyz))), smoothstep(0.0, 0.3, since)); vec4 v = viewMatrix*w; v.xyz *= 0.997; gl_PointSize = clamp(uPx*0.16/-v.z, 1.5, 7.0); gl_Position = since > 0.0 ? projectionMatrix*v : vec4(2.0, 2.0, 2.0, 1.0); }`,
     fragmentShader: 'varying vec4 vC; void main(){ vec2 q = gl_PointCoord - 0.5; if(dot(q, q) > 0.25) discard; gl_FragColor = vC; }' })); m.frustumCulled = false; m.renderOrder = 3; return m
 }
 
@@ -106,14 +107,17 @@ function friends() {
   all.shine = (night) => { for (const g of all.children) g.dress({ uRim: night, uDark: night > 0.5 ? 1 : 0 }) }; return all
 }
 
+/** what sky, sheet and folk ask for, as it is at night with no lamp in the sky */
+export const night = () => ({ ...U, uBack: { value: new T.Matrix4() }, uBall: { value: BALL }, uBig: { value: 1 }, uSpark: { value: new T.Vector3(0, 0, 1) }, uLampOn: { value: new T.Vector4() }, uPart: { value: new Float32Array(7).fill(-1) }, uStop: { value: 0 }, uShed: { value: 0 }, uWalk: { value: 50 } })
+
 /** the scene on the stage of the board: { frame(dt), leave() } and what the page can ask of it */
 function stage({ R, cam, space, ship, her }) {
-  const own = { ...U, uBack: { value: new T.Matrix4() }, uBall: { value: BALL }, uBig: { value: BIG }, uSpark: { value: new T.Vector3(-0.10, -0.06, 1).applyAxisAngle(new T.Vector3(0, 1, 0), -ANGLE).normalize() }, uLampOn: { value: new T.Vector4() }, uPart: { value: new Float32Array(7).fill(-1) }, uStop: { value: 0 }, uShed: { value: 0 }, uWalk: { value: 50 } }
+  const own = night(); own.uBig.value = BIG; own.uSpark.value.set(-0.10, -0.06, 1).applyAxisAngle(new T.Vector3(0, 1, 0), -ANGLE).normalize()
   const { scene, sun } = space, was = { fov: cam.fov, sun: sun.position.clone(), to: sun.target.position.clone(), box: { ...sun.shadow.camera }, ground: scene.background, seen: scene.children.map((o) => [o, o.visible]), at: { ...her.at0 } }
   const mine = new Set(ship.stays?.() ?? []); for (const o of scene.children) if (o !== her && !o.isLight && o !== sun.target && !mine.has(o)) o.visible = false
   const by = friends(), set = [sky(own), sheet(own), by, ...(ship.folk ? [folk(own, ship.folk())] : [])]; scene.add(...set); scene.background = null
-  ship.pose(her, { x: 0, z: 0, turn: 0 }); her.visible = true
-  const c = sun.shadow.camera, fine = (n) => { if (sun.shadow.mapSize.x === n) return; sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null }; was.map = sun.shadow.mapSize.x; if (was.map >= 2048) fine(4096); was.auto = sun.shadow.autoUpdate; sun.shadow.autoUpdate = false; let due = 0, ratio = was.ratio = R.getPixelRatio(), slow = [], last = 0 // nothing that throws a shadow moves by more than a breath: half of all there is to draw, twice a second instead of every time
+  ship.pose(her, { x: 0, z: 0, turn: 0 }); her.visible = true;
+  const c = sun.shadow.camera, fine = (n) => { if (sun.shadow.mapSize.x === n) return; sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null }; was.map = sun.shadow.mapSize.x; if (was.map >= 2048) fine(4096); was.auto = sun.shadow.autoUpdate; sun.shadow.autoUpdate = false; let cast = null, ratio = was.ratio = R.getPixelRatio(), slow = [], last = 0
   sun.target.position.set(-10, 0, 14); sun.position.copy(sun.target.position).addScaledVector(LIGHT, 900); sun.target.updateMatrixWorld(); Object.assign(c, { left: -170, right: 170, top: 130, bottom: -130, near: 500, far: 1500 }); c.updateProjectionMatrix()
   const W = WHEN, eye = {}, eyes = { ...EYE, ...ship.eyes }, half = TO.x * 172 + 40
   /** where the morning is, along the way to the lamp: it comes over the ice fast, walks down her, and goes on */
@@ -133,10 +137,14 @@ function stage({ R, cam, space, ship, her }) {
     const sing = smooth(W.first, W.whole, T1) * (1 - smooth(W.stop, W.stop + 0.5, T1)), hush = smooth(0, W.first, T1) * (1 - smooth(W.takes, W.takes + 1, T1))
     ship.dawn?.(her, { night: 1, glow, guns: 1 - smooth(W.stop + 0.6, W.takes + 0.4, t), sing, house: 0.62 * (1 - 0.72 * hush) + 0.4 * sing, lamp: 0.8 * (1 - 0.7 * hush) + 0.5 * sing, age, day, since: (x) => (x * TO.x - s) / pace, lights: by.lights(Math.max(0, t) + 20, day) })
   }
-  /** A machine that is slow in the dark draws fewer pixels before anything has begun: 24 pictures are looked at, and never fewer pixels than the page has */
-  const ease = (t) => { const now = performance.now(), d = now - last; last = now; if (t >= W.takes || ratio <= 1 || d > 400) return; slow.push(d); if (slow.length < 24) return; const mid = slow.sort((a, b) => a - b)[12]; slow = []; if (mid > 22) R.setPixelRatio(ratio = Math.max(1, ratio * 0.8)) }
-  return { at, eyes, frame(clock, t) { ease(t); sun.updateMatrixWorld(); if (clock >= due || clock < due - 1) { due = clock + 0.5; sun.shadow.needsUpdate = true } ship.frame(cam, clock); R.render(scene, cam) },
-    leave() { if (ratio !== was.ratio) R.setPixelRatio(was.ratio); for (const o of set) { o.removeFromParent(); o.traverse((m) => { if (o !== by) m.geometry?.dispose(); m.material?.dispose() }) } fine(was.map); sun.shadow.autoUpdate = was.auto; sun.shadow.needsUpdate = true; for (const [o, v] of was.seen) o.visible = v; scene.background = was.ground; cam.fov = was.fov; sun.position.copy(was.sun); sun.target.position.copy(was.to); const { left, right, top, bottom, near, far } = was.box; Object.assign(c, { left, right, top, bottom, near, far }); c.updateProjectionMatrix(); U.uNight.value = 0; ship.dawn?.(her, null); ship.pose(her, was.at) } }
+  /** A machine that is slow draws fewer pixels: in the dark before anything has begun, and once more while the eye rises, for she fills the picture then and costs most, and nobody sees the step in what moves. 24 pictures are looked at, and never fewer pixels than the page has */
+  const ease = (t) => { const now = performance.now(), d = now - last; last = now; if ((t >= W.takes && t < W.up) || t > W.bow + 1.4 || ratio <= 1 || d > 400) { slow = []; return } slow.push(d); if (slow.length < 24) return; const mid = slow.sort((a, b) => a - b)[12]; slow = []; if (mid > 22) R.setPixelRatio(ratio = Math.max(1, ratio * 0.8)) }
+  /** Her shadows are half of all there is to draw, and only the lamp throws them. So they are painted twice: with the first picture, and when her guns are in and the morning is still beyond the ice. Nothing that throws one moves after that */
+  const shadows = (t) => { const now = t > W.takes + 0.45; if (now !== cast) sun.shadow.needsUpdate = true; cast = now }
+  /** what the address leaves out, so that what it costs can be told: ../board/without.js */
+  const leave = () => { sun.castShadow = !without('shadow'); set[0].visible = !without('sky'); set[1].visible = !without('ice'); if (set[3]) set[3].visible = !without('crowd'); her.traverse((o) => { if (o.name && without(o.name)) o.visible = false }) }
+  return { at, eyes, frame(clock, t) { ease(t); sun.updateMatrixWorld(); ship.frame(cam, clock); shadows(t); if (left.size) leave(); R.render(scene, cam) },
+    leave() { if (ratio !== was.ratio) R.setPixelRatio(was.ratio); for (const o of set) { o.removeFromParent(); o.traverse((m) => { if (o !== by) m.geometry?.dispose(); m.material?.dispose() }) } fine(was.map); sun.castShadow = true; sun.shadow.autoUpdate = was.auto; sun.shadow.needsUpdate = true; for (const [o, v] of was.seen) o.visible = v; scene.background = was.ground; cam.fov = was.fov; sun.position.copy(was.sun); sun.target.position.copy(was.to); const { left, right, top, bottom, near, far } = was.box; Object.assign(c, { left, right, top, bottom, near, far }); c.updateProjectionMatrix(); U.uNight.value = 0; ship.dawn?.(her, null); ship.pose(her, was.at) } }
 }
 
 /** The first lamp, on the table's own page. Nothing happens until he presses, and nothing says what will. */
