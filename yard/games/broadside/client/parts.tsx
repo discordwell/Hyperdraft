@@ -123,7 +123,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       {props.behind === undefined ? <Place box={box} name="street" road={roadOf(model.obs?.act ?? 1)} /> : props.behind}
       <Bar box={box} model={model} send={send} />
       <main className="bs-main">{props.children}</main>
-      <Voices story={model.obs?.story ?? null} />
+      <Voices story={model.obs?.story ?? null} fight={props.at === "fight"} />
       <footer className="bs-corner">{props.at !== "end" && <Undo />}{props.corner}</footer>
     </div>
   );

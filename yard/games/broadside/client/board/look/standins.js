@@ -65,3 +65,12 @@ export const tanker = (hull) => plain('tanker', { hull, l: 2.9, w: 1.3, deck: 1.
   g.at(-2.75, 2.05, 0, [0, 0, -Math.PI / 2], () => { g.with(chrome, () => g.lathe([[0, 0], [0.75, 0.05], [1.12, 0.35], [1.12, 3.55], [0.75, 3.85], [0, 3.9]], 22)); g.with('#ff3348', { r: 0.3 }, () => g.lathe([[1.16, 1.35], [1.16, 2.45]], 22)); g.with({ c: '#ffd21f', g: 1.4, d: 0 }, () => { g.lathe([[1.18, 1.2], [1.18, 1.38]], 22); g.lathe([[1.18, 2.42], [1.18, 2.6]], 22) }) })
   g.with({ c: '#ffb03c', g: 2.8, d: 0 }, () => { g.at(-0.85, 3.2, 0, () => g.lathe([[0, 0], [0.42, 0.1], [0.5, 0.35], [0.26, 0.75], [0, 1.25]], 10)) })
 } })
+
+/** Repo Man: a tow truck: a boom out over the stern, a great hook on it, and a cab that looks the other way */
+export const repo = (hull) => plain('repo', { hull, l: 2.4, w: 1.3, deck: 1.2, cab: 1.1, cabHigh: 1.2, nose: 0.5, guns: 0, high: 3.6,
+  lamps: [{ kind: 'beacon', p: [1.1, 2.6, 0], r: 0.3, dir: [0, 1, 0] }],
+  top: (g) => {
+    g.with('#ffd21f', { r: 0.35 }, () => { for (const s of [-1, 1]) g.bar([-0.2, 1.2, s * 0.7], [-2.9, 3.3, s * 0.18], 0.16, 6); g.box(-0.2, 1.2, 0, 0.5, 0.45, 1.7, { bev: 0.06 }) })
+    g.with(DARKER, { r: 0.4 }, () => g.bar([-2.9, 3.3, 0], [-2.95, 1.9, 0], 0.05, 5))
+    g.with(chrome, () => { let p = [-2.95, 1.95, 0]; for (let i = 1; i <= 7; i++) { const a = i / 7 * 4.4, q = [-2.95 - 0.5 + Math.cos(a) * 0.5, 1.95 - Math.sin(a) * 0.55, 0]; g.bar(p, q, 0.12, 6); p = q } })
+  } })

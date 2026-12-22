@@ -2,6 +2,7 @@
 //
 //   node players/run.ts [--runs 200] [--seed 1] [--wheel person|strong] [--habits owner|careful] [--difficulty hard|regular]
 //                       [--workers 2] [--seconds 55] [--json file] [--try '{"FOES.trailer.guns.0.hit":11}'] [--brief 1] [--keep file]
+//                       [--pairs 4]: every fourth run's hard fights and bosses are fought again with the starter deck; 0 for none
 //
 // Seeds are played from the first on, and no new run starts after --seconds, so a table always comes. The person at the
 // wheel (wheel.ts) with the owner's habits (captain.ts) is the one the numbers are set by; the strong one is the ceiling.
@@ -112,7 +113,7 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
 // ---------------------------------------------------------------------------
 // The command.
 
-type Job = { readonly who: Who; readonly difficulty: Difficulty; readonly first: number; readonly runs: number; readonly step: number; readonly until: number; readonly tried: string };
+type Job = { readonly who: Who; readonly difficulty: Difficulty; readonly first: number; readonly runs: number; readonly step: number; readonly until: number; readonly tried: string; readonly pairs: number };
 type Done = { readonly played: readonly Played[]; readonly pairs: readonly Pair[] };
 
 /** Every `step`th seed from the first, until the runs or the time are used up; then what the decks came to, against the starter. */
@@ -123,8 +124,8 @@ function work(job: Job): Done {
   for (let i = 0; i < job.runs && Date.now() < job.until; i += job.step) {
     const p = play(job.first + i, job.difficulty, pilot(job.who, job.first + i));
     played.push(p);
-    // The strong player thinks long: a third of its runs say enough.
-    if (job.who.wheel === "person" || i % 3 === 0) pairs.push(...againstStarter(p, job.who.wheel));
+    // The starter deck fights long, and longer than the runs take: some of them say enough.
+    if (job.pairs > 0 && i % job.pairs === 0) pairs.push(...againstStarter(p, job.who.wheel));
   }
   return { played, pairs };
 }
@@ -134,9 +135,9 @@ const flag = (name: string, or: string): string => {
   return i < 0 ? or : (process.argv[i + 1] ?? or);
 };
 
-export async function many(who: Who, o: { readonly runs: number; readonly seed: number; readonly difficulty: Difficulty; readonly workers: number; readonly seconds: number; readonly tried: string }): Promise<Done> {
+export async function many(who: Who, o: { readonly runs: number; readonly seed: number; readonly difficulty: Difficulty; readonly workers: number; readonly seconds: number; readonly tried: string; readonly pairs: number }): Promise<Done> {
   const until = Date.now() + o.seconds * 1000;
-  const jobs = Array.from({ length: Math.min(o.workers, o.runs) }, (_, i): Job => ({ who, difficulty: o.difficulty, first: o.seed + i, runs: o.runs - i, step: o.workers, until, tried: o.tried }));
+  const jobs = Array.from({ length: Math.min(o.workers, o.runs) }, (_, i): Job => ({ who, difficulty: o.difficulty, first: o.seed + i, runs: o.runs - i, step: o.workers, until, tried: o.tried, pairs: o.pairs }));
   const done = await Promise.all(jobs.map((job) => new Promise<Done>((good, bad) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: job });
     w.once("message", good);
@@ -151,7 +152,7 @@ else if (import.meta.main) {
   const who: Who = { wheel: flag("wheel", "person") as Wheel, habits: flag("habits", "owner") as Habits };
   const strong = who.wheel === "strong";
   const { played, pairs } = await many(who, {
-    tried: flag("try", ""), runs: Number(flag("runs", strong ? "40" : "200")), seed: Number(flag("seed", "1")), difficulty: flag("difficulty", "hard") as Difficulty,
+    tried: flag("try", ""), pairs: Number(flag("pairs", "4")), runs: Number(flag("runs", strong ? "40" : "200")), seed: Number(flag("seed", "1")), difficulty: flag("difficulty", "hard") as Difficulty,
     workers: Math.min(availableParallelism(), Number(flag("workers", "2"))), seconds: Number(flag("seconds", strong ? "45" : "55")),
   });
   const table = tableOf(played, pairs);

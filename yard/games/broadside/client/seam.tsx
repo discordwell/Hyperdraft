@@ -10,7 +10,7 @@ import { actName } from "./engine.ts";
 import { Go, Page, type Props, isPhone } from "./parts.tsx";
 import { Face } from "./people.tsx";
 import { Picture } from "./pictures.tsx";
-import { roadOf, still } from "./stop.tsx";
+import { Behind, still } from "./stop.tsx";
 import type { Facts, Mouth } from "./stops/stage.js";
 import { takePictures } from "./stops/stage.js";
 
@@ -97,7 +97,7 @@ export function SeamPage(props: Props) {
   const [up, all] = useTurns(panels, drawn);
   if (page === undefined || !("at" in page) || page.at !== "seam") return null;
   return (
-    <Page {...props} at="seam" behind={<div className="st-under" data-road={roadOf(act + 1)} />} corner={<Go actionKey="on" quiet={!all}>{actName(act + 1)}</Go>}>
+    <Page {...props} at="seam" behind={<Behind act={act + 1} />} corner={<Go actionKey="on" quiet={!all}>{actName(act + 1)}</Go>}>
       <Panels box={box} panels={panels} up={up} onDrawn={setDrawn} />
       {page.mends > 0 && <b className="sm-mend"><Picture name="hammer" size={isPhone(box) ? 24 : 38} />+{page.mends}<small>hull</small></b>}
     </Page>

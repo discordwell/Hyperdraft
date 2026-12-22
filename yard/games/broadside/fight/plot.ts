@@ -40,7 +40,7 @@ export function covers(b: Drive, r: number, u: Gun, x: number, y: number, size: 
   return abeam(b, x, y) >= 0 && beside.side === (u.side === "port" ? 0 : 1) && beside.gap - size <= far;
 }
 /** The guns of a driver that can honk this turn. */
-export const bearing = (f: Foe, k: Kind): readonly Gun[] => (f.open === 0 ? [] : k.guns.filter((u) => u.side === "touch" || (u.side === "round" ? f.mute === 0 : (f.mute & bit(u.side)) === 0)));
+export const bearing = (f: Foe, k: Kind): readonly Gun[] => (f.open === 0 || f.has !== undefined ? [] : k.guns.filter((u) => u.side === "touch" || (u.side === "round" ? f.mute === 0 : (f.mute & bit(u.side)) === 0)));
 
 /** The course of a driver that follows: flat out, on the bend that leads to a place. */
 export function chase(f: Foe, k: Kind, x: number, y: number): Plan {
@@ -107,6 +107,10 @@ export function plot(s: Fight, kinds: Readonly<Record<string, Kind>>, wheel: Whe
       done.set(f.id, { x: f.x, y: f.y });
       continue;
     }
+    if (k.wish === "slide") {
+      f.plan = { len: k.run[1], turn: 0, bounce: 1 };
+      continue;
+    }
     if (answers(k)) {
       f.plan = answer(f, k, g, s.plan);
       continue;
@@ -114,9 +118,10 @@ export function plot(s: Fight, kinds: Readonly<Record<string, Kind>>, wheel: Whe
     const lead = k.chain !== undefined;
     // A long ship quickens as it loses its parts.
     const lost = k.chain ? k.chain - chain.length : 0;
-    const most = k.run[1] + 0.5 * lost;
-    const lo = Math.max(k.run[0] + 0.4 * lost, f.len - 2);
-    const hi = Math.max(lo, Math.min(most, f.len + 2));
+    // With a card on its hook it is slow.
+    const most = f.has === undefined ? k.run[1] + 0.5 * lost : k.run[0];
+    const lo = f.has === undefined ? Math.max(k.run[0] + 0.4 * lost, f.len - 2) : most;
+    const hi = f.has === undefined ? Math.max(lo, Math.min(most, f.len + 2)) : lo;
     const hits = (b: Drive, i: number): boolean => (lead ? chain.some((part, c) => bearing(part, kindOf(part)).some((u) => covers(PARTS[c]!, kindOf(part).r, u, GX[i]!, GY[i]!, K.BODY))) : bearing(f, k).some((u) => covers(b, k.r, u, GX[i]!, GY[i]!, K.BODY)));
     let best = -1e9;
     let plan: Plan = { len: lo, turn: 0 };
@@ -139,6 +144,7 @@ export function plot(s: Fight, kinds: Readonly<Record<string, Kind>>, wheel: Whe
 
 /** How well a course suits a driver. */
 function like(s: Fight, kinds: Readonly<Record<string, Kind>>, f: Foe, k: Kind, b: Drive, chain: readonly Foe[] | null, g: { x: number; y: number; c: number; s: number }, hits: (b: Drive, i: number) => boolean, done: ReadonlyMap<string, { x: number; y: number }>): number {
+  if (f.has !== undefined) return rim(b.x[b.n]!, b.y[b.n]!) * 20;
   const ex = b.x[b.n]!;
   const ey = b.y[b.n]!;
   const eh = b.h[b.n]!;
@@ -173,7 +179,7 @@ function like(s: Fight, kinds: Readonly<Record<string, Kind>>, f: Foe, k: Kind, 
     for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - g.x, b.y[i]! - g.y) < Math.hypot(b.x[m]! - g.x, b.y[m]! - g.y)) m = i;
     v += (b.n - m) * b.ds * 0.6 - Math.hypot(b.x[m]! - g.x, b.y[m]! - g.y) * 1.5;
   } else if (k.wish === "curl") v += -Math.abs(d - want) * 0.8 - (d < 1.8 ? 6 : 0);
-  if (d < k.r + K.BODY + 0.3 && !k.plow) v -= 8;
+  if (d < k.r + K.BODY + 0.3 && k.wish !== "plow") v -= 8;
   for (const o of s.foes) {
     if (o === f) continue;
     const ok = kinds[o.kind] as Kind;
@@ -190,7 +196,7 @@ function like(s: Fight, kinds: Readonly<Record<string, Kind>>, f: Foe, k: Kind, 
     }
   }
   for (const m of s.mines) if (!m.mine) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - m.x, b.y[i]! - m.y) < k.r + 0.35) { v -= 5; break; }
-  if (!k.plow) for (const q of s.blocks) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - q.x, b.y[i]! - q.y) < k.r + q.r) { v -= 12; break; }
+  if (k.wish !== "plow") for (const q of s.blocks) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - q.x, b.y[i]! - q.y) < k.r + q.r) { v -= 12; break; }
   return v;
 }
 

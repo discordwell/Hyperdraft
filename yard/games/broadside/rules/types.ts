@@ -18,6 +18,8 @@ export type Rules = Record<string, number> & {
   /** What taking none of them pays. */
   passGold: number;
   passHull: number;
+  /** What the crew repairs after every fight won. */
+  crew: number;
   /** What shops ask, as a share of the printed price. */
   price: number;
   /** What a dock's repair gives, as a share of the usual. */
@@ -149,6 +151,8 @@ export type Ask =
       readonly from: OfferFrom;
       /** Already in hand: the page only shows them. */
       readonly gold: number;
+      /** What the crew has repaired. */
+      readonly mended: number;
       readonly gained: string | null;
       /** One of these cards, or none; null when there is nothing to answer. */
       cards: readonly CardOffer[] | null;
