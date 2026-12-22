@@ -7,7 +7,6 @@ import {
 } from "../../../packages/core/src/index.ts";
 import type { CountOf } from "./kinds.ts";
 import { WICK } from "./kinds.ts";
-import { lightShared } from "./deals.ts";
 
 /** Who comes after a boss that falls: `held` where you still hold energy as it falls, `spent` where you hold none. */
 export type Rise = readonly EnemyId[] | { readonly held: readonly EnemyId[]; readonly spent: readonly EnemyId[] };
@@ -35,6 +34,7 @@ export type Trait =
   | { readonly is: "asleep"; readonly action: ActionId }
   | { readonly is: "mends" }
   | { readonly is: "eats"; readonly n: number }
+  | { readonly is: "dims" }
   | { readonly is: "mourns"; readonly n: number }
   | { readonly is: "leads" }
   | { readonly is: "answers"; readonly attack: Readonly<Record<ActionId, ActionId>> }
@@ -78,8 +78,8 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   flinches: { title: "Flinches", says: (t) => `Loses its move if it loses ${t.n} health in your turn.` },
   counts: { title: "Counts", says: (t) => `Every ${t.every}th card you play, it hits you for ${t.hit}.` },
   thief: { title: "Thief", says: () => "Drops what it took when it falls." },
-  drinks: { title: "Drinks light", says: (t) => `Hits ${t.n} harder for each energy you end your turn with.` },
-  fears: { title: "Fears light", says: () => "Hits half as hard if you end your turn with energy left." },
+  drinks: { title: "Drinks light", says: (t) => `Hits ${t.n} harder for each energy you end your turn with. The number it shows counts what you hold now.` },
+  fears: { title: "Fears light", says: () => "Hits half as hard if you end your turn with energy left. The number it shows counts what you hold now." },
   tolls: { title: "Tolls", says: (t) => `Hits ${t.n} harder for each card left in your hand.` },
   twin: { title: "Twin", says: (t) => `If it stands when your turn ends, its fallen twin gets up with ${t.n} health.` },
   rights: { title: "Rights itself", says: (t) => `Falls for good if you hold exactly 1 energy. If not, it gets up once with ${t.n} health.` },
@@ -91,11 +91,12 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   asleep: { title: "Asleep", says: () => "Sleeps until it is hit. Wakes when it is alone." },
   mends: { title: "Mends", says: () => "Mends what its hits take from you." },
   eats: { title: "Eats Flame", says: (t) => `Each hit that hurts you takes ${t.n} of your Flame and burns with it.` },
+  dims: { title: "Puts out Flame", says: () => "As each of your turns starts, half your Flame goes out." },
   mourns: { title: "Mourns", says: (t) => `Gains ${t.n} Flame each time another enemy falls.` },
   leads: { title: "Leads", says: () => "When it falls, the others leave." },
   answers: { title: "Answers", says: () => "Does one thing if your last card was an attack, another if it was not." },
   dial: { title: "Turns", says: () => "Each card you play turns it to its next move." },
-  returns: { title: "Comes back", says: (t) => t.says },
+  returns: { title: "Comes back", says: (t) => `${t.says} Nothing hurts what comes until your next turn.` },
 };
 
 /** A trait in words, for the foe's page and the text game. */
@@ -130,12 +131,6 @@ const lastInHand = (es: EncSim): CardUid | null => es.enc.piles.hand.at(-1)?.uid
 const cardName = (es: EncSim, uid: CardUid): string => cardDef(es.game.content, es.run.deck[uid]!.card).name;
 const nameOf = (es: EncSim, id: EnemyId): string => enemyDef(es.game.content, id).name;
 const rises = (r: Rise, held: boolean): readonly EnemyId[] => ("held" in r ? (held ? r.held : r.spent) : r);
-
-/** The Flame every foe of this fight starts with: what the dark gives it, or its share of a lantern that every win lights. */
-function startsWith(es: EncSim): number {
-  const { lit } = es.enc.mech?.[WICK] as { readonly lit: number };
-  return lit > 0 ? lightShared(es.game, lit) : (es.game.content.cases[es.enc.caseId]?.mech?.["foes"] as Room | undefined)?.dark ?? 0;
-}
 
 /** The move its pattern chose for this turn, before anything you did. */
 function chosen(p: PatternDef, taken: number): ActionId {
@@ -196,7 +191,7 @@ function rise(es: EncSim, s: Fight): void {
   }
 }
 
-const RISING = "Nothing hurts it until your next turn.";
+const RISING = "Nothing hurts it until your next turn. It makes its move all the same.";
 function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
   const mine = read(es, s, e);
   const mark = (t: Trait, n: number | null, says?: string): Mark[] => {
@@ -231,6 +226,8 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return mine.n === 0 ? mark(t, null) : [];
       case "spines": case "twin": case "eats": case "mourns":
         return mark(t, t.n);
+      case "dims":
+        return mark(t, Math.floor(es.enc.player.statuses.grit / 2));
       case "rights":
         return s.righted.includes(e.enemy) ? [] : mark(t, onOne(es) ? 0 : t.n);
       case "falls":
@@ -247,7 +244,8 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return mark(t, null, `If your last card is an attack: ${move(t.attack[base] ?? base)}. If not: ${move(base)}.`);
       }
       case "dial":
-        return mark(t, null, `Each card you play turns it to its next move. Next: ${move(chosen(pattern, e.cursor.taken + s.plays))}.`);
+        // Every move ahead, in order: the round is what a turn is counted by.
+        return mark(t, null, `Each card you play turns it to its next move. Next: ${Array.from({ length: pattern.then.kind === "cycle" ? pattern.then.order.length - 1 : 1 }, (_, i) => move(chosen(pattern, e.cursor.taken + s.plays + i))).join(". Then: ")}.`);
       case "thief": {
         const has = s.took[e.uid] ?? [];
         if (has.length > 0) return mark(t, has.length, `Has your ${has.map((c) => cardName(es, c)).join(", ")}. It drops it when it falls.`);
@@ -418,9 +416,11 @@ const mechanic: Mechanic<Fight & Json> = {
 
   hooks: {
     turnStart(es, s) {
-      const flame = es.enc.turn === 1 ? startsWith(es) : 0;
-      if (flame > 0) for (const e of es.enc.enemies) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", flame, { source: { src: "case" }, target: null, subject: null, paired: false });
-      Object.assign(s, { plays: 0, last: null, aimed: false, rising: [], over: null });
+      const room = es.enc.turn === 1 ? (es.game.content.cases[es.enc.caseId]?.mech?.["foes"] as Room | undefined) : undefined;
+      if (room !== undefined && (es.enc.mech?.[WICK] as { readonly lit: number }).lit === 0) for (const e of es.enc.enemies) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", room.dark, { source: { src: "case" }, target: null, subject: null, paired: false });
+      const gone = es.enc.turn > 1 && es.enc.enemies.some((e) => traitOf(es, e, "dims") !== undefined) ? Math.floor(es.enc.player.statuses.grit / 2) : 0;
+      if (gone > 0) changeStacks(es, { unit: "player" }, "grit", -gone);
+      Object.assign(s, { plays: 0, last: null, aimed: false, over: null });
       for (const e of es.enc.enemies) {
         const mine = own(es, s, e);
         mine.hits = 0;
@@ -429,6 +429,10 @@ const mechanic: Mechanic<Fight & Json> = {
         if (traitOf(es, e, "asleep") !== undefined && es.enc.enemies.length === 1) mine.n = 1;
       }
       show(es, s);
+    },
+    /** One that rose last turn stands from the first card on: what lands by itself as your turn begins, or as you draw, does not reach it (a first player, 2026-12-22: two forms of the last boss fell before a card was played). */
+    afterDraw(_es, s) {
+      s.rising = [];
     },
     cardDone(es, s, card, target) {
       s.plays += 1;

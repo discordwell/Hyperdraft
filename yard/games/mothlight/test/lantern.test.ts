@@ -46,7 +46,7 @@ const flame = (state: GameState) => {
   return s.statuses["grit"] ?? 0;
 };
 
-it("a fight won on exactly one energy keeps the lantern lit, two Flame more each time, and any other win puts it out", () => {
+it("a fight won on exactly one energy keeps the lantern lit, two Flame and one more each time after, and any other win puts it out", () => {
   // Three energy: two plays leave one, one play leaves two, three leave none.
   const lit = play(start(fresh("1_shore"), "1_shore", 5), "play:4", "play:1:e1");
   expect(lanternOf(lit.run)).toMatchObject({ lit: 1, last: "lit" });
@@ -54,7 +54,7 @@ it("a fight won on exactly one energy keeps the lantern lit, two Flame more each
   expect(flame(second)).toBe(2);
   const twice = play(second, "play:4", "play:1:e1");
   expect(lanternOf(twice.run)).toMatchObject({ lit: 2, last: "lit" });
-  expect(flame(start(structuredClone(twice), "1_deep"))).toBe(4);
+  expect(flame(start(structuredClone(twice), "1_deep"))).toBe(3);
   for (const plays of [["play:1:e1"], ["play:4", "play:5", "play:1:e1"]]) {
     const out = play(start(structuredClone(twice), "1_deep", 5), ...plays);
     expect(lanternOf(out.run)).toMatchObject({ lit: 0, last: "out" });
@@ -101,7 +101,7 @@ it("a move that exposes you first shows the hit it will really deal", () => {
 
 // Three people who had never seen the game won their first Hard runs with 16 to 28 Flame at the start of every fight of
 // Act 3, and no foe there had a turn (2026-12-22). A streak is the act's now: its beacon takes the lights.
-it("a beacon takes the lights a win would have kept, for max health, and the next act begins dark", () => {
+it("a beacon takes the lights a win would have kept but one, for max health, and the next act begins with that one", () => {
   const boss = (act: ActNo) => String(game.content.acts.find((a) => a.act === act)!.boss.fallback).replace("moth_", "");
   const at = (act: ActNo, lit: number) => {
     const s = fresh(boss(act));
@@ -114,10 +114,9 @@ it("a beacon takes the lights a win would have kept, for max health, and the nex
   if (lights.view !== "encounter") throw new Error(lights.view);
   expect(wickOf(lights)).toMatchObject({ beacon: 2, won: { last: "out", gave: 0 } });
   const won = play(one, "play:4", "play:1:e1");
-  expect(lanternOf(won.run)).toMatchObject({ lit: 0, last: "given", gave: 8 });
+  expect(lanternOf(won.run)).toMatchObject({ lit: 1, last: "given", gave: 8 });
   expect(won.run.maxHp - one.run.maxHp).toBe(8);
   expect(won.run.hp).toBeGreaterThanOrEqual(48);
-  expect(observe(game, won).run.carried).toBeUndefined();
   // The Buoy King gets up again from a blow that leaves other than 1.
   const up = play(at(1, 3), "play:1:e1");
   if (up.screen.screen === "encounter") up.screen.enc.enemies[0]!.hp = 1;

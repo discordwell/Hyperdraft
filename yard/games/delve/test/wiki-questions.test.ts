@@ -699,7 +699,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "dig-at-an-event": {
-    says: "no",
+    says: "fact",
     shows: "a well dug to its bottom: each block held the gold the page said, and the way out took the health it said; the digging and the climb together were a whole level of the act's count, and the first a later fight wakes comes heavier for it",
     play: () => {
       const [run] = atDigs("well", 1, 1);

@@ -18,7 +18,7 @@ import { coreRoles, makerLines, rolesOf } from "../../../packages/wiki/src/roles
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import { lanterns } from "../content/relics.ts";
-import { road, wreck } from "../content/road.ts";
+import { BED, road, wreck } from "../content/road.ts";
 import type { CardData, CountOf, Does, Happened, Rule } from "../mechanics/kinds.ts";
 import { WICK } from "../mechanics/kinds.ts";
 import { reachOf } from "../mechanics/road.ts";
@@ -176,7 +176,7 @@ const roles = rolesOf(game, reading);
 // ---- the game's numbers and names ----------------------------------------------------------------------------------------
 
 const eco = game.content.economy;
-const { spark, carry } = WICK_TUNING;
+const { spark, carry, more } = WICK_TUNING;
 const cardOf = (key: string): CardDef => game.content.cards[cardKey(key)]!;
 const card = (key: string): string => cardOf(key).name;
 /**
@@ -285,7 +285,7 @@ export const terms: GameTerms = {
         "It is added before Exposed and Shaken change the hit.",
         "Every card's damage takes it, and so does damage a card sets for next turn. Damage from a Power or a relic is the number written.",
         `To gain it, end your turn with exactly 1 energy: the wick lights, and you gain ${spark}.`,
-        `Each light in your lantern gives you ${carry} as a fight starts.`,
+        `A lit lantern gives you ${carry} as a fight starts, and ${more} more for each light after the first.`,
         ...given(T.flame, "Flame"),
         "A foe can have it too. Then each hit of its attacks does that much more.",
       ],
@@ -320,7 +320,7 @@ export const terms: GameTerms = {
       page: [
         "It can happen many times in a turn: each time your energy comes to 1 again, by paying for a card, by gaining energy or by spending it.",
         "The energy a turn starts with doesn't count.",
-        `With ${card("smoulder")}, 0 energy counts too.`,
+        `With ${card("smoulder")}, 0 energy counts too, and until it is upgraded, each time you come to it a ${card("shadow")} goes on your draw pile.`,
         ...each(RELICS.asOne, (it, n) => `With the ${it}, ${n} does.`),
         `By itself it does nothing. These answer it or count it: ${readers(T.catches)}.`,
         "What answers it waits until the card you are playing has done all it says. Relics come first, then Powers.",
@@ -336,7 +336,7 @@ export const terms: GameTerms = {
       name: "lantern",
       kind: "keyword",
       forms: ["[Ll]anterns?"],
-      short: `Win a fight with exactly 1 energy left and it stays lit: the next fight starts with ${carry} Flame, and ${carry} more for each win like it in a row.`,
+      short: `Win a fight with exactly 1 energy left and it stays lit: the next fight starts with ${carry} Flame, and ${more} more for each win like it in a row.`,
       page: [
         "It is lit with one light or more in it, and dark with none. You set out with it dark.",
         "Win with any other energy and it goes out, and the count starts again from the first.",
@@ -345,7 +345,7 @@ export const terms: GameTerms = {
         "If the last foe falls after your turn has ended, what counts is the energy you ended it with.",
         `A win that adds a light also shows more of the chart: ${word(reachOf(1))} rows ahead with one light, and one row more for each light after.`,
         "What it has shown on the chart stays shown when it goes out.",
-        `Win at a beacon with exactly 1 energy left and the beacon takes its lights, the new one too: ${WICK_TUNING.beacon} max health for each. You begin the next act with it dark.`,
+        `Win at a beacon with exactly 1 energy left and gain ${WICK_TUNING.beacon} max health for each light, the new one too. Then all but one go out.`,
         `${card("cover")} keeps it lit after any win.`,
         ...each(RELICS.fee, (it, n) => `${it} keeps it lit too, for ${n} gold.`),
         ...each(RELICS.neverLit, (it) => `The ${it} never lets it stay lit.`),
@@ -359,7 +359,7 @@ export const terms: GameTerms = {
       name: "light",
       kind: "keyword",
       forms: ["(?<=\\b(?:[Aa]|[Ee]ach|[Ee]very|[Nn]o|one|two|three|\\d+|more) )lights?(?= (?:in|out|after|and|or|as)\\b|[.,:])", "(?<=your )lights"],
-      short: `One for each fight in a row won with exactly 1 energy left. Each gives ${carry} Flame as the next fight starts.`,
+      short: `One for each fight in a row won with exactly 1 energy left. The first gives ${carry} Flame as the next fight starts, and each after it ${more} more.`,
       page: [
         "Win with any other energy and every light goes out, however many there were.",
         `So one, two and three lights start a fight with ${and([1, 2, 3].map((n) => String(flameOf(n))))} Flame.`,
@@ -524,7 +524,7 @@ export const terms: GameTerms = {
       name: "loses its next move",
       kind: "keyword",
       forms: ["loses its next move", "[Nn]o foe moves(?: this turn)?", "Hesitates?"],
-      short: "It loses its next move.",
+      short: "It does nothing on its next turn.",
       page: [
         "The move over its head is lost, not put off: next turn it shows the one after it.",
         "It still bleeds, and its Block still clears.",
@@ -540,7 +540,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["[Aa]ttack cards?"],
       short: "Each hit benefits from Flame and can be changed by Exposed or Shaken.",
-      page: ["A card is an attack if it deals damage, or if it puts a mark on the one foe you aim it at.", "After you play it, it goes to the discard pile unless it burns."],
+      page: ["A card is an attack if it says “deal” damage. One that only puts marks on a foe is a skill.", "After you play it, it goes to the discard pile unless it burns."],
       rules: [],
       glyph: "hit",
     }),
@@ -676,7 +676,7 @@ export const terms: GameTerms = {
       short: "The card does all it says two times. You pay for it once.",
       page: [
         "It is one card played, and it burns once. What it does when it burns happens twice.",
-        "Twice is the most, however many things ask for it.",
+        `Twice is the most, however many things ask for it. ${card("twins")} waits for a card that wouldn't happen twice without it.`,
         "The second time goes to the same foe. If that one has fallen, it goes to the foe with the most health.",
         "“With 1 energy left” is read again the second time.",
         "A Power that happens twice is in play twice for this fight.",
@@ -859,7 +859,7 @@ export const terms: GameTerms = {
       short: "At 0 the run is over. A foe falls when its own is gone.",
       page: [
         `You start with ${eco.maxHp}. It isn't filled up between fights.`,
-        `You heal ${eco.healAfterCase.regular} after each fight, ${pct(eco.restHeal)} of your max health when you rest at a cove, and ${pct(eco.bossHealMissing.regular)} of what you have lost after a boss.`,
+        `You heal ${eco.healAfterCase.regular} after each fight, ${pct(eco.restHeal)} of your max health when you rest at a cove, all of it in a warm bed for ${BED.base} gold or more, and ${pct(eco.bossHealMissing.regular)} of what you have lost after a boss.`,
         ...each(RELICS.heals, (it, n) => `The ${it} heals ${n} more after every fight you win.`),
         `On Hard a fight heals ${eco.healAfterCase.hard === 0 ? "nothing" : eco.healAfterCase.hard}, and a boss ${pct(eco.bossHealMissing.hard)} of what you have lost.`,
       ],
@@ -927,11 +927,12 @@ export const terms: GameTerms = {
       name: "cove",
       kind: "term",
       forms: ["[Cc]oves?", "Resting"],
-      short: "A quiet stop. Rest to heal, or upgrade a card.",
+      short: "A quiet stop. Rest to heal, pay for a warm bed, or upgrade a card.",
       page: [
         `Resting heals ${pct(eco.restHeal)} of your max health: ${MENDED} with ${eco.maxHp}.`,
+        `A warm bed heals you to full. The first costs ${BED.base} gold, and each one after it ${BED.step} more.`,
         `Or make ${word(eco.studyUpgrades)} card better, for the rest of the run.`,
-        "You do one of the two, then sail on.",
+        "You do one of the three, then sail on.",
         "Your lantern stays as it is.",
         ...each(RELICS.stone, (it, n) => `With a ${it}, resting puts ${n} lights in it.`),
       ],
@@ -989,7 +990,7 @@ export const terms: GameTerms = {
         `There are ${word(game.content.acts.length)}, one at the end of each act. Light them all and you have won.`,
         `It pays ${pays("boss")} gold, one of ${word(eco.offerSize)} rare cards and one of ${word(eco.offerSize)} relics found nowhere else. The last one ends the run instead.`,
         `Before the next act you heal ${pct(eco.bossHealMissing.regular)} of the health you have lost, or ${pct(eco.bossHealMissing.hard)} on Hard.`,
-        `Win it with exactly 1 energy left and it takes every light in your lantern: ${WICK_TUNING.beacon} max health for each, and as much healed.`,
+        `Win it with exactly 1 energy left and gain ${WICK_TUNING.beacon} max health for each light in your lantern, and as much healed. Then all but one go out.`,
       ],
       rules: ["wick.beacon"],
       glyph: "last",
@@ -1047,7 +1048,7 @@ export const terms: GameTerms = {
       id: "healing",
       title: "Healing",
       text: [
-        `Rest at a cove, and you heal ${pct(eco.restHeal)} of your max health. You also heal ${eco.healAfterCase.regular} after each fight, but ${eco.healAfterCase.hard === 0 ? "nothing" : eco.healAfterCase.hard} on Hard.`,
+        `Rest at a cove, and you heal ${pct(eco.restHeal)} of your max health, or pay ${BED.base} gold or more there and heal to full. You also heal ${eco.healAfterCase.regular} after each fight, but ${eco.healAfterCase.hard === 0 ? "nothing" : eco.healAfterCase.hard} on Hard.`,
         `After a boss you heal ${pct(eco.bossHealMissing.regular)} of the health you have lost, or ${pct(eco.bossHealMissing.hard)} on Hard.`,
         ...each(RELICS.heals, (it, n) => `The ${it} heals ${n} more after every fight you win.`),
       ].join("\n"),
