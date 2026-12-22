@@ -174,6 +174,14 @@ export const FOES = {
   shrine_walker: { party: "priests", act: 1, kind: "hard", sim: "cathedral" },
   knight_captain: { party: "knights", act: 1, kind: "hard", sim: "unbending" },
   pay_wagon: { party: "conscripts", act: 1, kind: "boss", sim: "pay_wagon" },
+  // The undercity, Act 1's side road. The simulation knew none of them.
+  many: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  handful: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  bedtime: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  quiet: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  inspector: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  lost: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  old_no: { party: "undercity", act: 1, kind: "hard", sim: "none" },
   // Act 2, No Man's Land
   brute: { party: "brutes", act: 2, kind: "plain", sim: "greedygut" },
   crawler: { party: "swarm", act: 2, kind: "plain", sim: "teeming" },
@@ -223,7 +231,12 @@ export type FightSpec = {
   readonly spot: SpotShape;
   readonly first: boolean;
   readonly newcomer?: true;
+  /** It stands on the undercity's side road alone (content/map.ts `UNDER`), and pays double (act1.ts `UNDER_PAYS`). */
+  readonly under?: true;
 };
+
+/** The fight at the undercity's way in. */
+export const UNDER_DOOR = "a1-under-robe";
 
 /** The fight a new player's very first run opens on. */
 export const NEWCOMER = "a1-new-boots";
@@ -242,7 +255,7 @@ const BOSSES: Readonly<Record<string, FightSpec>> = {
 /** Every fight of the probe, by its key: the story's page, then the bosses. */
 export const FIGHTS: Readonly<Record<string, FightSpec>> = {
   ...Object.fromEntries(
-    Object.entries(page).map(([key, p]) => [key, { act: actOf(key), tier: p.stop === "hard-fight" ? "elite" : "normal", party: p.party, spot: p.spot, first: key.includes("-first-"), ...(key === NEWCOMER ? { newcomer: true as const } : {}) } satisfies FightSpec]),
+    Object.entries(page).map(([key, p]) => [key, { act: actOf(key), tier: p.stop === "hard-fight" ? "elite" : "normal", party: p.party, spot: p.spot, first: key.includes("-first-"), ...(key === NEWCOMER ? { newcomer: true as const } : {}), ...(p.under === true ? { under: true as const } : {}) } satisfies FightSpec]),
   ),
   ...BOSSES,
 };
@@ -255,8 +268,8 @@ export const fight = (k: string): CaseId => {
 
 // ---- the map's stops (story 6.2; 10) ---------------------------------------------------------------------------------------
 
-/** The page's kinds of stop (core `MapRules.kinds`; the boss is core's `last`). `first`: an act's first fight, one of two or three. */
-export const STOP_KINDS = ["first", "fight", "hard", "stash", "rest", "shop"] as const;
+/** The page's kinds of stop (core `MapRules.kinds`; the boss is core's `last`). `first`: an act's first fight, one of two or three; `door`, `under` and `under_hard`: the undercity's first fight, its fights and its hard fight, on its side road alone. */
+export const STOP_KINDS = ["first", "fight", "hard", "stash", "rest", "shop", "door", "under", "under_hard"] as const;
 export type StopKey = (typeof STOP_KINDS)[number];
 
 // ---- statuses (11.4) -----------------------------------------------------------------------------------------------------------

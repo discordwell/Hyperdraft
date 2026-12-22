@@ -22,6 +22,7 @@ import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineSt
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { readerNow, staleKind } from "./cardop.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
+import { managementNow, shrugsOff } from "./habits.ts";
 import { counted, landingOf, standsAt } from "./landing.ts";
 import { landable, rideRefusal, skateFor } from "./payload.ts";
 import { closingHit } from "./ride.ts";
@@ -129,7 +130,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const words: string[] = [`${sumWords(landing)}.`];
   if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);
   const target = es.enc.enemies.find((e) => (e.uid as number) === foe);
-  if (target !== undefined && !landing.fells.includes(foe)) words.push(`${capitalize(foeName(es, target))} stands at ${standsAt(es, target.uid, landing.deals)}.`);
+  if (target !== undefined && !landing.fells.includes(foe)) words.push(shrugsOff(es, target.uid, landing.deals) ? `${capitalize(foeName(es, target))} is not impressed.` : `${capitalize(foeName(es, target))} stands at ${standsAt(es, target.uid, landing.deals)}.`);
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
   const hand = handFor(es, s);
   if (hand !== null) words.push(handWords(hand));
@@ -283,6 +284,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     spot: { shape: s.spot.shape, kinds: [...s.spot.kinds], ultimate: s.spot.ultimate, bonus: s.spot.bonus },
     marks: { grabbedBy: s.grabbedBy, roped: s.roped, whistled: s.whistled, sand: s.sand, marked: s.marked, heckled: s.heckled },
     stale: open ? staleKind(es, s) : null,
+    management: managementNow(es, s),
     tricksThisTurn: s.tricksThisTurn,
     lands: open && s.cards.length > 0 ? landable(es, s).map((foe) => landPrice(es, s, foe as EnemyUid as number)) : [],
     ride: ridePrice(es, s),
@@ -321,6 +323,10 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   if (v.marks.sand > 0) out.push(`  Sand: your next landing deals ${v.marks.sand} less.`);
   if (v.marks.marked) out.push(`  Marked: your next landing is ${shareWord(0.2)} smaller.`);
   if (v.marks.heckled) out.push("  Heckled: a trick of the same kind as the one before it scores nothing this turn.");
+  const m = v.management;
+  if (m.worms > 0) out.push(`  Worms in your bearings: ${m.worms === 1 ? "one spin" : `${m.worms} spins`} of your landing ${m.worms === 1 ? "counts" : "count"} for nothing.`);
+  if (m.hush?.next === true) out.push("  Shh: the next trick scores nothing.");
+  if (m.sign !== null) out.push(`  The sign says NO ${KIND_WORD[m.sign.kind].many.toUpperCase()}: each one hits you for ${m.sign.hits}.`);
   for (const c of v.cards) if (c.framed !== undefined) out.push(`  In a frame: ${c.name} scores only if you land on the foe who has it.`);
   if (v.tricksThisTurn > 0) out.push(`  Tricks this turn: ${v.tricksThisTurn}.`);
   if (v.ride.words !== "") out.push(`  ${v.ride.words}`);

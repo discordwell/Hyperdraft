@@ -17,6 +17,7 @@ import { game } from "../content/index.ts";
 import type { Shape, Tried } from "./engine.tsx";
 import { engine } from "./engine.tsx";
 import { behindCount } from "./behind.ts";
+import { eventOf } from "./event.tsx";
 import { HERO, enemyId } from "./table.tsx";
 
 /** `scene:<n>`: a frame of a scene the run plays, with n of its pictures gone on from (views.tsx `SceneOver`). */
@@ -258,6 +259,14 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
       const prize = o.legal.find((l) => l.action.t === "travel" && kinds[o.run.map!.stops.find((x) => x.id === (l.action as { stop: string }).stop)?.kind ?? ""]?.does.does === "prize");
       const at = prize === undefined || seen.has("reward-relic") ? null : after(g, s, prize.action);
       if (at !== null) relicFrames(pastScenes(at));
+      // Each event a stop on the way holds, once.
+      for (const l of o.legal) {
+        const there = l.action.t === "travel" ? after(g, s, l.action) : null;
+        const id = there === null ? null : (eventOf({ obs: observe(g, pastScenes(there)) as Tried, shown: null })?.def.id ?? null);
+        if (id === null || seen.has(`event-${id}`)) continue;
+        seen.add(`event-${id}`);
+        push(`event-${id}`, pastScenes(there!));
+      }
     } else if (v === "board") {
       // Each row of the run layer by what its cells hold; from the row of days off, each cell taken.
       const kinds = [...new Set(o.legal.map((l) => l.action.t))].sort().join("+");

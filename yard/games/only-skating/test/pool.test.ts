@@ -205,3 +205,16 @@ describe("the parts", () => {
     }
   });
 });
+
+describe("the six kinds of deck", () => {
+  it("each hold enough of the offers to be drafted on purpose, and only cards an offer deals", async () => {
+    const { game } = await import("../content/index.ts");
+    const { deckKindsOf } = await import("../../../packages/core/src/index.ts");
+    const kinds = deckKindsOf(game);
+    expect(kinds.map((k) => k.id)).toEqual(["spin", "grind", "hands", "flip", "ride", "groove"]);
+    for (const k of kinds) {
+      expect([k.id, k.cards.length >= 8]).toEqual([k.id, true]);
+      expect(k.cards.filter((c) => ["starter", "special"].includes(game.content.cards[c]!.rarity))).toEqual([]);
+    }
+  });
+});

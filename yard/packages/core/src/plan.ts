@@ -39,6 +39,7 @@ import type { PartView } from "./parts.ts";
 import { partsOf, zeroed } from "./parts.ts";
 import { waitingSlots, waveMark } from "./stage.ts";
 import { toldWave, waveSlots, waveSlotsAt } from "./engine/waves.ts";
+import { hereOf } from "./engine/down.ts";
 import { openBeatIndex } from "./query.ts";
 import type { ArrivalView } from "./parts.ts";
 import type { TextCtx } from "./rules.ts";
@@ -247,7 +248,7 @@ export function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null
   }
   const kase = caseDef(es.game.content, es.enc.caseId);
   const cap = kase.waves[wave]!.upTo;
-  const standing = (enemy: EnemyId) => es.enc.enemies.filter((e) => e.enemy === enemy).length;
+  const standing = (enemy: EnemyId) => hereOf(es, enemy);
   const cuts = cap !== undefined && (comes.length < slots.length || arrivals.some((a) => standing(a.enemy) + a.count > cap));
   const upTo = cuts ? cap : null;
   const tc: TextCtx = { game: es.game, combat: null };
