@@ -1,0 +1,207 @@
+// Plays a game's runs and tells which of its written lines and pictures each one showed: whole runs by the players there
+// are, on the game's own engine, every page between the fights drawn in Node (packages/shell/node/drawn.tsx). Several
+// threads share the runs, and none begins one past the time there is, so an answer always comes.
+
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
+import type { Manifest } from "../../packages/core/node/manifest.ts";
+import { packUrl } from "../../packages/core/node/manifest.ts";
+import type { Drawer, DrawnRun, Run } from "../../packages/shell/node/drawn-types.ts";
+import type { E, S } from "../../loops/own-player.ts";
+import { anyPick, doorOf, doorPick } from "../../loops/own-player.ts";
+import type { Pilot } from "../../loops/own-walk.ts";
+import type { Game, GameState } from "../../packages/core/src/index.ts";
+import { gameForRun, legalActions } from "../../packages/core/src/index.ts";
+import { greedyPolicy, rand } from "../../packages/sim/src/index.ts";
+import { finder, picturesFrom, saidIn } from "./seen.ts";
+
+/**
+ * Who plays. `whole`: a run that goes its whole way. `fights`: one whose fights are drawn turn by turn too. `plain`: a run
+ * nobody helps, which is lost as runs are. `any`: whatever is offered.
+ */
+export type Who = "whole" | "fights" | "plain" | "any";
+export type Job = { readonly who: Who; readonly seed: number; readonly difficulty: "regular" | "hard" };
+/** What one run showed: each line by its place in the list, and how many times it came; the pictures its pages held, and those the rules only named to a page. */
+export type Shown = Job & Omit<DrawnRun, "end"> & { readonly end: DrawnRun["end"] | "stopped"; readonly why: string | null; readonly lines: readonly (readonly [line: number, times: number])[]; readonly pictures: readonly string[]; readonly named: readonly string[] };
+
+export type Played = {
+  readonly runs: readonly Shown[];
+  /** What stands there whoever plays: on the title, in the introduction, in the drawers. */
+  readonly standing: ReadonlySet<number>;
+  readonly standingPictures: ReadonlySet<string>;
+  /** The lines too short to look for. */
+  readonly tooShort: ReadonlySet<number>;
+  /** The functions of the game that ran here (marked.ts `siteOf`). */
+  readonly ran: ReadonlySet<string>;
+  /** The kinds of page that do not draw in Node, and why. */
+  readonly undrawn: ReadonlyMap<string, string>;
+  /** Who played, in words, and how long it took. */
+  readonly by: string;
+  readonly seconds: number;
+};
+
+type Given = { readonly met: true; readonly manifest: Manifest; readonly texts: readonly string[]; readonly pictures: readonly string[]; readonly runs: number; readonly next: SharedArrayBuffer; readonly until: number };
+type Told = { readonly run: Shown } | { readonly done: { readonly standing: readonly number[]; readonly pictures: readonly string[]; readonly tooShort: readonly number[]; readonly ran: readonly string[]; readonly undrawn: readonly (readonly [string, string])[]; readonly by: string } };
+
+/** A run longer than this is going round in circles. */
+const CAP = 6_000;
+/** The turns after which a whole run on core keeps one foe only: a game whose foes do not die at no health would go on for long. */
+const LONG = 4;
+const DRAWN = join(import.meta.dirname, "../../packages/shell/node/drawn.tsx");
+
+type Player = Players & { readonly said: string };
+type Players = { readonly jobs: readonly Who[]; readonly play: (who: Who, seed: number) => Pick<Run, "next" | "alone"> };
+
+/**
+ * A game on core has no player that wins as a person does, and its fights are dear to play. So most of its runs go their
+ * whole way on foes at their last health and a hero who is guarded and healed at each action: they tell of all that stands
+ * between the fights, and of each fight as it begins and ends. Every tenth goes through whole fights, healed, and every
+ * tenth is played with no help and is lost where it is lost.
+ */
+export function corePlayer(e: E, pack: Game): Player {
+  const bridge = e.pack;
+  const inner = (s: S): GameState => (bridge === undefined ? s : bridge.state(s)) as GameState;
+  const outer = (s: GameState): S => (bridge?.enter === undefined ? s : bridge.enter(s));
+  const armed = (s: GameState, who: Who): GameState => {
+    if (who === "plain") return s;
+    const run = { ...s.run, hp: s.run.maxHp };
+    if (who === "fights" || s.screen.screen !== "encounter") return { ...s, run };
+    const { enc } = s.screen;
+    return { ...s, run, screen: { ...s.screen, enc: { ...enc, player: { ...enc.player, block: 999 }, enemies: (enc.turn > LONG ? enc.enemies.slice(0, 1) : enc.enemies).map((f) => ({ ...f, hp: Math.min(f.hp, 1) })) } } };
+  };
+  return {
+    said: "eight in ten past foes at one health, one in ten through whole fights with the hero healed at each action, one in ten with no help; any choice is taken between fights",
+    jobs: ["whole", "whole", "whole", "fights", "whole", "whole", "whole", "whole", "plain", "whole"],
+    play(who, seed) {
+      const r = rand(seed);
+      const any = anyPick(e, seed);
+      const fights = (s: S): boolean => inner(s).screen.screen === "encounter";
+      return {
+        next(s) {
+          if (!fights(s)) return any(s);
+          const p = inner(s);
+          const g = gameForRun(pack, p.run);
+          const { key } = greedyPolicy(r, legalActions(g, p), p, g);
+          return bridge === undefined ? [key] : bridge.route(s, [key]);
+        },
+        alone: {
+          fight: fights,
+          arm: (s) => outer(armed(inner(s), who)),
+          turns: who !== "whole",
+        },
+      };
+    },
+  };
+}
+
+/** The players of a game with rules of its own: its pilot, else one that looks an action ahead; and one that takes whatever is offered. */
+async function ownPlayer(m: Manifest, e: E): Promise<Player> {
+  const pack = ((await import(packUrl(m))) as Readonly<Record<string, unknown>>)[m.pack.export];
+  const file = join(m.root, "yard/games", m.id, "players/run.ts");
+  const pilot = existsSync(file) ? ((await import(pathToFileURL(file).href)) as { readonly pilot?: unknown }).pilot : undefined;
+  const door = doorOf(pack);
+  const jobs: Who[] = ["whole", "whole", "any"];
+  if (typeof pilot === "function")
+    return {
+      said: "two in three by its own pilot, one in three by a player that takes whatever is offered",
+      jobs,
+      play(who, seed) {
+        if (who === "any") return { next: anyPick(e, seed) };
+        const next = (pilot as Pilot)();
+        return { next: (s) => [next(s)] };
+      },
+    };
+  return { said: door === null ? "by a player that takes whatever is offered" : "two in three by a player that looks an action ahead, one in three by one that takes whatever is offered", jobs, play: (who, seed) => ({ next: who === "any" || door === null ? anyPick(e, seed) : doorPick(e, door, seed) }) };
+}
+
+async function work(g: Given): Promise<void> {
+  const say = (t: Told): void => parentPort!.postMessage(t);
+  const m = g.manifest;
+  const [{ loadClientWith }, { marks, portals, readsStores }, { parser }] = await Promise.all([import("../../packages/shell/node/load.ts"), import("../../packages/shell/node/marked.ts"), import("../../packages/shell/node/ast.ts")]);
+  readsStores();
+  const home = `${join(m.root, "yard/games", m.id)}/`;
+  const { plugin, ran } = marks(await parser(), (p) => p.startsWith(home));
+  type Mod = { readonly Drawing: new (game: unknown) => Drawer };
+  const { client, other } = await loadClientWith<Mod>(m, DRAWN, undefined, [portals(), plugin]);
+  const e = client.engine as unknown as E;
+  const player = m.rules === "own" ? await ownPlayer(m, e) : corePlayer(e, ((await import(packUrl(m))) as Readonly<Record<string, Game>>)[m.pack.export]!);
+  const drawing = new other.Drawing(client);
+  const { find, none } = finder(g.texts);
+  const shown = picturesFrom(g.pictures);
+
+  const standing = new Set<number>();
+  const pictures = new Set<string>();
+  drawing.standing((text) => {
+    for (const l of find(saidIn(text))) standing.add(l);
+    for (const p of shown.held(text)) pictures.add(p);
+  });
+  const next = new Int32Array(g.next);
+  for (;;) {
+    const i = Atomics.add(next, 0, 1);
+    if (i >= g.runs || Date.now() > g.until) break;
+    const job: Job = { who: player.jobs[i % player.jobs.length]!, seed: i + 1, difficulty: i % 2 === 0 ? "regular" : "hard" };
+    const times = new Map<number, number>();
+    const seen = new Set<string>();
+    const named = new Set<string>();
+    // A line that stands on from page to page came once: it comes again when a page between did not have it.
+    let page = 0;
+    const lastAt = new Map<number, number>();
+    const play = player.play(job.who, job.seed);
+    let end: DrawnRun | null = null;
+    let why: string | null = null;
+    try {
+      end = drawing.run({ ...play, seed: job.seed, difficulty: job.difficulty, until: performance.now() + Math.max(0, g.until - Date.now()), cap: CAP }, (text, where) => {
+        if (where === "the state" || where === "fight, told") for (const p of shown.named(text)) named.add(p);
+        if (where === "the state") return;
+        if (where !== "the log" && where !== "fight, told") page++;
+        for (const l of find(saidIn(text))) {
+          const at = lastAt.get(l);
+          if (at === undefined || at < page - 1) times.set(l, (times.get(l) ?? 0) + 1);
+          lastAt.set(l, page);
+        }
+        for (const p of shown.held(text)) seen.add(p);
+      });
+    } catch (x) {
+      why = x instanceof Error ? x.message.split("\n")[0]! : String(x);
+    }
+    say({ run: { ...job, actions: end?.actions ?? 0, pages: end?.pages ?? page, fights: end?.fights ?? 0, end: end?.end ?? "stopped", why, lines: [...times], pictures: [...seen], named: [...named].filter((p) => !seen.has(p)) } });
+  }
+  say({ done: { standing: [...standing], pictures: [...pictures], tooShort: [...none], ran: ran(), undrawn: [...drawing.failed], by: player.said } });
+}
+
+if (!isMainThread && (workerData as Given | null)?.met === true) await work(workerData as Given);
+
+export async function playRuns(o: { readonly manifest: Manifest; readonly texts: readonly string[]; readonly pictures: readonly string[]; readonly runs: number; readonly workers: number; readonly seconds: number; readonly heard?: (n: number) => void }): Promise<Played> {
+  const next = new SharedArrayBuffer(4);
+  const began = Date.now();
+  const until = began + o.seconds * 1000;
+  const runs: Shown[] = [];
+  const [standing, standingPictures, tooShort, ran, undrawn] = [new Set<number>(), new Set<string>(), new Set<number>(), new Set<string>(), new Map<string, string>()];
+  let by = "";
+  await Promise.all(
+    Array.from({ length: Math.min(o.workers, o.runs) }, () => new Promise<void>((good, bad) => {
+      const given: Given = { met: true, manifest: o.manifest, texts: o.texts, pictures: o.pictures, runs: o.runs, next, until };
+      const w = new Worker(new URL(import.meta.url), { workerData: given, env: { ...process.env, NODE_ENV: "production" } });
+      w.on("message", (t: Told) => {
+        if ("run" in t) {
+          runs.push(t.run);
+          o.heard?.(runs.length);
+          return;
+        }
+        for (const x of t.done.standing) standing.add(x);
+        for (const x of t.done.pictures) standingPictures.add(x);
+        for (const x of t.done.tooShort) tooShort.add(x);
+        for (const x of t.done.ran) ran.add(x);
+        for (const [k, v] of t.done.undrawn) undrawn.set(k, v);
+        by = t.done.by;
+        good();
+        // Its game may hold a timer that never ends.
+        void w.terminate();
+      });
+      w.once("error", bad);
+    })),
+  );
+  return { runs: runs.sort((a, b) => a.seed - b.seed), standing, standingPictures, tooShort, ran, undrawn, by, seconds: Math.round((Date.now() - began) / 1000) };
+}
