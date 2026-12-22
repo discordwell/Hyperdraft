@@ -35,15 +35,15 @@ function modelOf(s: LtState): Model {
   return { obs, shown: null, view: engine.present(s), legal: obs.legal, aim: null, rest: null, seamAt: 0, shell: undefined as never };
 }
 
-describe("the cars a foe's intent names", () => {
-  it("are said by the train's view and bracketed on the stage, each by its car's figure", () => {
+describe("the carriages a foe's intent names", () => {
+  it("are said by the train's view and bracketed on the stage, each by its carriage's figure", () => {
     const s = named("fight-train", [2, 1]);
     const m = modelOf(s);
     expect(m.obs!.fight!.train.named).toEqual([1, 2]);
     expect(stageScene(m, box)?.marked).toEqual([FIG.car(1), FIG.car(2)]);
   });
 
-  it("bracket none when the intents name none, and no flatcar the train does not have", () => {
+  it("bracket none when the intents name none, and no carriage the train does not have", () => {
     expect(stageScene(modelOf(named("fight-train", [])), box)?.marked).toBeUndefined();
     expect(stageScene(modelOf(named("fight-train", [1, 99])), box)?.marked).toEqual([FIG.car(1)]);
   });

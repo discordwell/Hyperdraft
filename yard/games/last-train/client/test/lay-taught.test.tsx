@@ -48,18 +48,18 @@ const unescape = (s: string): string => s.replace(/&#x27;|&#39;/g, "'").replace(
 describe("the first fight teaches how a card is laid", () => {
   const m = drawn("fight");
 
-  it("says on each hand card that a drag plays it and a drag onto a free flatcar lays it", () => {
+  it("says on each hand card that a drag plays it and a drag onto a empty carriage lays it", () => {
     const tips = [...m.matchAll(/data-tip="([^"]*)" data-tip-line="([^"]*)"[^>]*data-fan="hand"/g)].map((x) => unescape(x[2]!));
     // T7 r1 integrator: no press alone plays a card (the shell's hand and drag specs), so no tooltip says one does; a
     // press picks it up and a press on its target plays it (T7 r1 p1, first-timer 3).
     expect(tips.filter((t) => /\bpress it to play\b/i.test(t))).toEqual([]);
     const hand = tips.filter((t) => /^Drag it (up|onto .+), or press it and then .+, to play it\./.test(t));
     expect(hand.length).toBeGreaterThan(0);
-    for (const t of hand) expect(t).toContain("Or put it on a free flatcar the same way: it couples on when you end the turn");
+    for (const t of hand) expect(t).toContain("Or put it on a empty carriage the same way: it couples on when you end the turn");
   });
 
-  it("gives each free flatcar a tooltip that says how a card gets there", () => {
-    const free = [...m.matchAll(/<span[^>]*data-tip="(Flatcar \d+: free)" data-tip-line="([^"]*)"[^>]*data-free-flatcar="\d+"/g)];
+  it("gives each empty carriage a tooltip that says how a card gets there", () => {
+    const free = [...m.matchAll(/<span[^>]*data-tip="(Carriage \d+: free)" data-tip-line="([^"]*)"[^>]*data-free-flatcar="\d+"/g)];
     expect(free.length).toBeGreaterThan(0);
     for (const x of free) expect(unescape(x[2]!)).toContain("Drag a card from your hand onto it");
   });
@@ -80,18 +80,18 @@ describe("a highball played from the hand", () => {
     expect(playsHighball("headbutt", 0)).toBe(false);
   });
 
-  it("says how many cars it runs now, and that cards laid this turn couple after it", () => {
+  it("says how many carriages it runs now, and that cards laid this turn couple after it", () => {
     const line = (p: { target: string | null; lays: number; highball: boolean; coupled: number }) => handLine({ ...p, plays: 1, aimed: false });
     expect(line({ target: null, lays: 1, highball: true, coupled: 0 })).toContain("Its highball runs no car: none is coupled yet. Cards laid this turn couple on after it");
-    expect(line({ target: "Yard Bull", lays: 1, highball: false, coupled: 0 })).toBe("Drag it onto Yard Bull, or press it and then Yard Bull, to play it. Or put it on a free flatcar the same way: it couples on when you end the turn and fires by itself every turn.");
+    expect(line({ target: "Yard Bull", lays: 1, highball: false, coupled: 0 })).toBe("Drag it onto Yard Bull, or press it and then Yard Bull, to play it. Or put it on a empty carriage the same way: it couples on when you end the turn and activates by itself every turn.");
   });
 
   // Regression (T7 r2 looker-rules 3): the card's tooltip and its keyword left out the Cinder each car it runs throws,
   // and the keyword gave the whistle's cost and time alone, which a highball from the hand does not have.
-  it("says the Cinder each car it runs throws, and its word's page says what a card's own highball costs and when it runs", () => {
+  it("says the Cinder each carriage it runs throws, and its word's page says what a card's own highball costs and when it runs", () => {
     const line = (coupled: number) => handLine({ target: null, lays: 0, highball: true, coupled, plays: 1, aimed: false });
-    expect(line(2)).toContain("Its highball runs the 2 cars coupled now, and each throws a Cinder onto your next draw.");
-    expect(line(1)).toContain("Its highball runs the car coupled now, and it throws a Cinder onto your next draw.");
+    expect(line(2)).toContain("Its highball runs the 2 carriages coupled now, and each throws a Cinder onto your next draw.");
+    expect(line(1)).toContain("Its highball runs the carriage coupled now, and it throws a Cinder onto your next draw.");
     expect(said("highball")).toContain("Each carriage that ran throws one Cinder onto your next draw.");
     expect(said("highball")).toContain(`It costs ${trainTuning(game).highball} energy`);
     expect(said("highball")).toContain("Playing Open Her Up is a highball too: at once, for the card's own cost.");
@@ -100,13 +100,13 @@ describe("a highball played from the hand", () => {
 
 // Regression (T7 r2 first-timer 10): a Cinder's and the Ear Tag's tooltips said their car fires by itself every turn.
 describe("a junk card laid", () => {
-  it("says it couples on as a dead car that fires nothing", () => {
+  it("says it couples on as a dead carriage that activates nothing", () => {
     expect(deadCar("cinder")).toBe(true);
     expect(deadCar("ear_tag")).toBe(true);
     expect(deadCar("headbutt")).toBe(false);
     const line = handLine({ target: null, lays: 1, highball: false, coupled: 0, plays: 0, aimed: false, dead: true });
     expect(line).toBe("Drag it onto a free flatcar, or press it and then the flatcar: it couples on when you end the turn as a dead car. It fires nothing, and it stays out of your draw for the rest of the fight.");
-    expect(line).not.toContain("fires by itself");
+    expect(line).not.toContain("activates by itself");
   });
 });
 

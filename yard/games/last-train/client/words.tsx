@@ -6,8 +6,8 @@ import { terms } from "../wiki/terms.ts";
 
 /** What each kind of card means, by the kind's word as a face shows it: its kind tag's tooltip. */
 export const KINDS: Readonly<Record<string, string>> = {
-  attack: "Play it at a foe, or lay it on a flatcar to fire each pass.",
-  skill: "Play it for what it does, or lay it on a flatcar to work each pass.",
+  attack: "Play it at a foe, or lay it on a carriage to activate each pass.",
+  skill: "Play it for what it does, or lay it on a carriage to work each pass.",
   junk: "It can't be played. It takes a place in your hand.",
 };
 

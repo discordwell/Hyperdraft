@@ -238,13 +238,13 @@ const HOOK_STEP = trainTuning(game).hangmanStep;
  */
 // T7 r2's cold read: "hooks your rear car off the train, and ... hits 3 harder for each car on the hook" did not read
 // cold (3 of 3 readers): "the car on the hook" was not known. Said by what the player saw: the car taken off.
-export const HOOK_LINE = `takes your rear car off the train. ${cap(roleName("hangman", "the Hangman Express"))} hits ${HOOK_STEP} harder for each car it takes, until ${roleName("hook", "the Hook Car")} falls`;
+export const HOOK_LINE = `takes your rear carriage off the train. ${cap(roleName("hangman", "the Hangman Express"))} hits ${HOOK_STEP} harder for each carriage it takes, until ${roleName("hook", "the Hook Car")} falls`;
 
 /** What the cards on the hook do, said where the hook car shows them (fight.tsx `HookLoad`). */
 export function hookedLine(names: readonly string[]): { readonly title: string; readonly line: string } {
   const hangman = roleName("hangman", "the Hangman Express");
   const engine = hangman.charAt(0).toUpperCase() + hangman.slice(1);
-  return { title: `Taken by the hook: ${names.join(", ")}`, line: `${engine} hits ${HOOK_STEP} harder for each car the hook has taken. Fell ${roleName("hook", "the Hook Car")}, and ${names.length === 1 ? "the card drops" : "the cards drop"} into your discard pile.` };
+  return { title: `Taken by the hook: ${names.join(", ")}`, line: `${engine} hits ${HOOK_STEP} harder for each carriage the hook has taken. Fell ${roleName("hook", "the Hook Car")}, and ${names.length === 1 ? "the card drops" : "the cards drop"} into your discard pile.` };
 }
 
 /**
@@ -256,7 +256,7 @@ export function trainLine(ev: string, n: number, text: string): string {
   if (ev === "drag") return `adds ${n} Drag to your train`;
   if (ev === "hook") return HOOK_LINE;
   const board = /^boards your (.+) car$/.exec(text);
-  if (ev.startsWith("board:") && board !== null) return `it climbs onto your ${board[1]} car`;
+  if (ev.startsWith("board:") && board !== null) return `it climbs onto your ${board[1]} carriage`;
   return text;
 }
 
@@ -264,7 +264,7 @@ export function trainLine(ev: string, n: number, text: string): string {
 export function carAimed(flags: readonly string[] | undefined): string | null {
   const f = (flags ?? []).find((x) => x.startsWith("car:"));
   if (f === undefined) return null;
-  return f === "car:rear" ? "your rear car" : f === "car:front" ? "your front car" : f === "car:third" ? "your third car" : f === "car:mine" ? "the car it stands on" : "one of your cars";
+  return f === "car:rear" ? "your rear carriage" : f === "car:front" ? "your front carriage" : f === "car:third" ? "your third carriage" : f === "car:mine" ? "the carriage it stands on" : "one of your carriages";
 }
 
 /** What a Drag does, where the turn does not say which carriages it will hold. */
@@ -349,7 +349,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   const hp = p?.hp ?? e.hp;
   // T7 r2's cold read: "Its next move is hidden." did not read cold (2 of 3).
   const next = e.intent === null ? "" : hidden ? " You can't see what it does next." : ` Next: ${e.intent.text}.`;
-  const hooked = foeRole(String(e.enemy)) === "hangman" && hook.length > 0 ? ` ${HOOK_STEP * hook.length} of it is for the ${hook.length === 1 ? "car" : `${hook.length} cars`} its hook took.` : "";
+  const hooked = foeRole(String(e.enemy)) === "hangman" && hook.length > 0 ? ` ${HOOK_STEP * hook.length} of it is for the ${hook.length === 1 ? "carriage" : `${hook.length} carriages`} its hook took.` : "";
   const statuses = statusChips(p?.statuses ?? e.statuses).map((c) => (hooked !== "" && addsToHits(c.glyph) ? { ...c, tip: `${c.tip}${hooked}` } : c));
   const uid = e.uid as unknown as number;
   const after = foeAfter(turn, uid, e.hp);

@@ -49,7 +49,7 @@ function* fights(): Generator<{ readonly name: string; readonly input: LayoutInp
           const place: FoePlace = at === "aboard" ? { at, flatcar: end === "front" ? 1 + aboard++ : flatcars - aboard++ } : { at };
           return { uid: i + 1, kind, place };
         });
-        yield { name: `${name} on ${flatcars} flatcars, boarders at the ${end}`, input: { flatcars, cars: {}, foes } };
+        yield { name: `${name} on ${flatcars} carriages, boarders at the ${end}`, input: { flatcars, cars: {}, foes } };
       }
 }
 
@@ -167,7 +167,7 @@ describe("the fight on a phone", () => {
     for (const size of PHONE_SIZES) expect(plain(phoneTrainLayout(box(size), input, aspectOf))).toEqual(plain(phoneTrainLayout(box(size), structuredClone(input), aspectOf)));
   });
 
-  it("keeps the train's cars a finger's width apart, their chips side by side", () => {
+  it("keeps the train's carriages a finger's width apart, their chips side by side", () => {
     const l = phoneTrainLayout(box({ w: 712, h: 300 }), { flatcars: 10, cars: {}, foes: [] }, aspectOf);
     const step = l.cars[1]!.chip.x - l.cars[0]!.chip.x;
     expect(step).toBeGreaterThanOrEqual(TAP);

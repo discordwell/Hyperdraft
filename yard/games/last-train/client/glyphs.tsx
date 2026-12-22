@@ -42,7 +42,7 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   drag: { svg: `${ring(12, 14, 6.5)}${dot(12, 14, 1.8)}${fill("M3 4h7l-1.2 5H4.2Z")}${line("M6.5 9l1.5 2.5")}`, title: "Drag" },
   // A Cinder: a clinker lump with an ember in it.
   cinder: { svg: `${fill("M5 16l2-6 5-3 6 2 2 6-4 4H8Z")}<path d="M11 13.5l2-1.5 1.5 1.8-1.8 1.4Z" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.55"/>`, title: "Cinder" },
-  flatcar: { svg: `${FLATCAR}${line("M4 15v-3M20 15v-3", 1.8)}`, title: "Flatcar" },
+  flatcar: { svg: `${FLATCAR}${line("M4 15v-3M20 15v-3", 1.8)}`, title: "Carriage" },
   // Couple: two knuckles locked.
   couple: { svg: line("M2 12h6.5a2.5 2.5 0 0 1 0 5H6M22 12h-6.5a2.5 2.5 0 0 0 0-5H18M8.5 12h7"), title: "Couple" },
   // END TURN is the engine's whistle (L61): its bell and its cord.
@@ -56,7 +56,7 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   hit: { svg: line("M4 20L18 6M13 4h7v7M7 13l4 4"), title: "Hit" },
   // A hit on a car: the blow coming down on a flatcar (T7 r2 first-timer 1: a hit that takes a car looked the same as one
   // on Daisy).
-  "car-hit": { svg: `${FLATCAR}${line("M6 3l7 7M9 10h4V6")}`, title: "Hits a car" },
+  "car-hit": { svg: `${FLATCAR}${line("M6 3l7 7M9 10h4V6")}`, title: "Hits a carriage" },
   guard: { svg: fill("M12 2L21 5.5V12c0 5-4 9-9 10C7 21 3 17 3 12V5.5Z"), title: "Block" },
   grit: { svg: fill("M7 21v-4.5L4 13V8.5l3-1.5V4.5a1.5 1.5 0 0 1 3 0V7h1V3.5a1.5 1.5 0 0 1 3 0V7h1V4.5a1.5 1.5 0 0 1 3 0V7h.5a1.5 1.5 0 0 1 1.5 1.5V13l-3 3.5V21Z"), title: "Strength" },
   arrive: { svg: line("M21 12H8M13 6l-6 6 6 6M3 4v16"), title: "Arrives" },

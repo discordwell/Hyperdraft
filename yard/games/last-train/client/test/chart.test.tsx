@@ -232,13 +232,13 @@ describe("the act's chart", () => {
   });
 
   // A1 r1: a Pick-up is a stop of the chart, entered as the run travels on; its step comes back to the chart.
-  it("says the Pick-up just made under the map, a flatcar picked up or the fare paid at the cap", () => {
+  it("says the Pick-up just made under the map, a carriage picked up or the fare paid at the cap", () => {
     for (const n of [4, 0]) {
       const html = draw(modelOf(ways, { picked: n }));
       expect(html).toContain('data-region="picked"');
       expect(unescape(html)).toContain(`aria-label="${pickedWords(n).title}"`);
     }
-    expect(pickedWords(4).title).toBe("A flatcar picked up: 4 now");
+    expect(pickedWords(4).title).toBe("A carriage picked up: 4 now");
   });
 
   it("says nothing a player reads in the workshop's words", () => {

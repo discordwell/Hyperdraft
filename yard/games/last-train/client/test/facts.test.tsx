@@ -43,7 +43,7 @@ const frame = (id: string): LtState => {
 };
 
 describe("the facts of a fight", () => {
-  it("place a card marked to lay on its flatcar, and show energy less what the marked lays cost", () => {
+  it("place a card marked to lay on its carriage, and show energy less what the marked lays cost", () => {
     const s = frame("fight-lay");
     const o = obsOf(s);
     const [lay] = s.lays;
@@ -57,7 +57,7 @@ describe("the facts of a fight", () => {
     expect(Object.values(facts.where!(o)).some((p) => p.startsWith("car:"))).toBe(false);
   });
 
-  it("place each coupled card in its car, and a spent card apart from them", () => {
+  it("place each coupled card in its carriage, and a spent card apart from them", () => {
     const o = obsOf(frame("fight-train"));
     const where = facts.where!(o);
     const cars = o.fight!.train.flatcars.filter((f) => f.card !== null);

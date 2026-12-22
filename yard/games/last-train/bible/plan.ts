@@ -22,31 +22,31 @@ import { story } from "./story.ts";
  * LN218, LN215: `engine.promise-examples` holds each such row to a promise that names it; the A1 architect, 2026-12-20).
  */
 export const PROMISES = [
-  "Every card in hand can be played, or laid on any free flatcar, for the same cost and never less than 1 (LN214).",
+  "Every card in hand can be played, or laid on any empty carriage, for the same cost and never less than 1 (LN214).",
   "A laid card is only marked until the whistle: naming it in the end of the turn changes nothing of the fight before the whistle, and an end of the turn without it couples nothing.",
-  "At the whistle the laid cards couple and each fires once, in flatcar order.",
+  "At the whistle the laid cards couple and each activates once, in carriage order.",
   "A coupled card is out of the draw for the fight and back in the deck after it (LN218).",
-  "At each turn's start, after the draw, every coupled car fires once, from flatcar 1 to the last, and a card a car draws lands in this turn's hand (LN215).",
-  "A car a boarder stands on does not fire. The rearmost coupled cars, as many as the Drag, do not fire.",
+  "At each turn's start, after the draw, every coupled carriage activates once, from carriage 1 to the last, and a card a carriage draws lands in this turn's hand (LN215).",
+  "A carriage a boarder stands on does not activate. The rearmost coupled carriages, as many as the Drag, do not activate.",
   // T5 r1 closed fork chain on `loop`: an activated fire may activate others, and every chain still ends.
-  "An activation fires a car at that moment; in one chain a card sets a given car firing at most once, and a car a Coupling Rod fired fires no Coupling Rod.",
+  "An activation activates a carriage at that moment; in one chain a card sets a given carriage activating at most once, and a carriage a Coupling Rod activated activates no Coupling Rod.",
   "Heat stays between turns and costs nothing by itself; a spender with too little Heat spends none.",
   "A highball costs 2 energy, runs the whole train again at the whistle, ignores Drag and clears it.",
-  "A highball's Cinders, one for each car that ran in it, are on top of the next draw. A Cinder in the hand at the whistle burns away and costs 2 health at the next turn's start. Cinders are gone when the fight ends.",
+  "A highball's Cinders, one for each carriage that ran in it, are on top of the next draw. A Cinder in the hand at the whistle burns away and costs 2 health at the next turn's start. Cinders are gone when the fight ends.",
   "The ash changes nothing of the train: it bills only through the draw pile, an exhaust and a loss of health.",
   // T5 r1 finding 3: a car takes at most what it holds, so a cheap car no longer cancels a hit of any size.
-  "A hit on a car meets Block; if any of it passes, the car takes up to its Hold of it and is knocked loose, its card goes to the discard pile, and Daisy takes the rest.",
-  "Dead Man's Switch fires every other car when it is knocked loose, hooked or uncoupled.",
+  "A hit on a carriage meets Block; if any of it passes, the carriage takes up to its Hold of it and is knocked loose, its card goes to the discard pile, and Daisy takes the rest.",
+  "Dead Man's Switch activates every other carriage when it is knocked loose, hooked or uncoupled.",
   "Each of the owner's eight does what his words say when coupled, and its Coupled face reads his words.",
-  "No rule fires on an announced turn, and no count on the screen counts down.",
-  "What the whistle will fire is shown before it is blown, and the whistle fires that.",
-  "Lingering earns nothing: Heat, Cinders, Drag and the cars are gone when the fight ends, and nothing pays for its length.",
-  "Every state a foe can drive the train into has an answer the player always holds: Drag, a highball; a boarder, the train's hits; a car lost, its card comes round again; the hook, its car's fall; the Company Town's models, an attack played at the Town.",
+  "No rule activates on an announced turn, and no count on the screen counts down.",
+  "What the whistle will activate is shown before it is blown, and the whistle activates that.",
+  "Lingering earns nothing: Heat, Cinders, Drag and the carriages are gone when the fight ends, and nothing pays for its length.",
+  "Every state a foe can drive the train into has an answer the player always holds: Drag, a highball; a boarder, the train's hits; a carriage lost, its card comes round again; the hook, its carriage's fall; the Company Town's models, an attack played at the Town.",
   "A hidden intent shows once its foe is hit this turn.",
   "Felling the Company Town ends the fight: its models leave with it.",
-  "A Berth's card starts each fight on top of the draw pile and couples free on its flatcar after the first draw, so its car runs on turn 1.",
-  "A Pick-up brings one flatcar, to the cap of eight; at the cap its riders pay scrip instead.",
-  "From the scene The Back Car until the Hangman Express is beaten, the train is a flatcar short.",
+  "A Berth's card starts each fight on top of the draw pile and couples free on its carriage after the first draw, so its carriage runs on turn 1.",
+  "A Pick-up brings one carriage, to the cap of eight; at the cap its riders pay scrip instead.",
+  "From the scene The Back Carriage until the Hangman Express is beaten, the train is a carriage short.",
   "The Offer pays the shop's price for the card left on the siding, and the card is gone for the run.",
 ] as const;
 
@@ -58,10 +58,10 @@ export const PROMISES = [
  */
 const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUNTS], string | RegExp>> = {
   [SCALE_COUNTS.heat]: /\bspend (?:all|half) (?:of )?your Heat\b|\bdouble your Heat\b/i,
-  [SCALE_COUNTS.heatAhead]: "if the car ahead of it made Heat this pass",
-  [SCALE_COUNTS.repeats]: /\bfor each repeat fire\b/i,
+  [SCALE_COUNTS.heatAhead]: "if the carriage ahead of it made Heat this pass",
+  [SCALE_COUNTS.repeats]: /\bfor each repeat\b/i,
   [SCALE_COUNTS.drawnPast]: "for each card drawn this turn past your hand",
-  [SCALE_COUNTS.named]: "for each car a foe's intent names",
+  [SCALE_COUNTS.named]: "for each carriage a foe's intent names",
   [SCALE_COUNTS.cinders]: /\bburn every Cinder in your hand\b|\bfor each Cinder in your hand\b/i,
   [SCALE_COUNTS.block]: /\blose all your Block\b/i,
 };
@@ -91,10 +91,10 @@ export const plan: Plan = {
   mechanics: { defining: "train", risk: "ash" },
   // Section 7: four systems that multiply.
   growth: [
-    "the deck: cards taken, bought and removed, each a better car than a starter",
+    "the deck: cards taken, bought and removed, each a better carriage than a starter",
     "tiers: Water raises a card a tier, both faces",
-    "the train's length: one flatcar a Pick-up, three to eight",
-    "fittings: bolted on the locomotive, the caboose or a flatcar",
+    "the train's length: one carriage a Pick-up, three to eight",
+    "fittings: bolted on the locomotive, the caboose or a carriage",
   ],
   scalesSaid: SCALES_SAID,
   // Section 8.1: four routes.

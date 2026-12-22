@@ -138,7 +138,7 @@ const DIAL_NAME: CSSProperties = { position: "absolute", left: 0, right: 0, top:
  * page's markup the same; the dial now is never painted again, and a turned layer draws the same every time.
  */
 function Gauge(props: { readonly n: number | null; readonly full: number }) {
-  const tip = useTip({ title: props.n === null ? "Energy" : `Energy ${props.n}`, line: "The boiler's pressure: what you have left this turn to play cards and lay them on flatcars." });
+  const tip = useTip({ title: props.n === null ? "Energy" : `Energy ${props.n}`, line: "The boiler's pressure: what you have left this turn to play cards and lay them on carriages." });
   const form = useForm();
   const labels = useSnap().shell.settings.labels;
   const phoneNamed = form === "phone" && labels;
@@ -223,17 +223,17 @@ export function playsHighball(card: string, tier: number): boolean {
  */
 export function handLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly highball: boolean; readonly coupled: number; readonly aimed: boolean; readonly dead?: boolean; readonly touch?: boolean }): string {
   // Regression (T7 r2 first-timer 10): a Cinder's and the Ear Tag's tooltips promised a car that fires every turn.
-  const couples = p.dead === true ? "it couples on when you end the turn as a dead car. It fires nothing, and it stays out of your draw for the rest of the fight." : "it couples on when you end the turn and fires by itself every turn.";
+  const couples = p.dead === true ? "it couples on when you end the turn as a dead carriage. It activates nothing, and it stays out of your draw for the rest of the fight." : "it couples on when you end the turn and activates by itself every turn.";
   // Regression (T7 r2 looker-rules 3): Open Her Up's tooltip never said the Cinder each car it runs throws.
-  const cars = p.coupled === 0 ? "no car: none is coupled yet" : `the ${p.coupled === 1 ? "car" : `${p.coupled} cars`} coupled now, and ${p.coupled === 1 ? "it throws a Cinder" : "each throws a Cinder"} onto your next draw`;
+  const cars = p.coupled === 0 ? "nothing: no card is coupled yet" : `the ${p.coupled === 1 ? "carriage" : `${p.coupled} carriages`} coupled now, and ${p.coupled === 1 ? "it throws a Cinder" : "each throws a Cinder"} onto your next draw`;
   const highball = p.highball ? ` Its highball runs ${cars}. Cards laid this turn couple on after it, when you end the turn.` : "";
   // A finger's words name a tap (phone/words.tsx); a mouse's and the keys' are the desk's as they were.
   if (p.touch === true) return touchHandLine(p, couples, highball);
   if (p.plays === 0 && p.lays === 0) return "It can't be played or laid now.";
   const at = p.plays === 0 ? null : p.target ?? "the open ground";
-  if (p.aimed) return `Now press ${at ?? "a free flatcar"}${at !== null && p.lays > 0 ? " or a free flatcar" : ""}, or press it again to put it back.`;
+  if (p.aimed) return `Now press ${at ?? "an empty carriage"}${at !== null && p.lays > 0 ? " or an empty carriage" : ""}, or press it again to put it back.`;
   const play = at === null ? "" : p.target === null ? "Drag it up, or press it and then the open ground, to play it." : `Drag it onto ${at}, or press it and then ${at}, to play it.`;
-  const lay = p.lays === 0 ? "" : at === null ? `Drag it onto a free flatcar, or press it and then the flatcar: ${couples}` : ` Or put it on a free flatcar the same way: ${couples}`;
+  const lay = p.lays === 0 ? "" : at === null ? `Drag it onto an empty carriage, or press it and then the carriage: ${couples}` : ` Or put it on an empty carriage the same way: ${couples}`;
   return `${play}${lay}${highball}`;
 }
 
@@ -242,7 +242,7 @@ export function handLine(p: { readonly plays: number; readonly target: string | 
  * hand (early slice, verifier r1 finding 2: a flatcar had no tooltip, and with one foe a card's flatcars were never shown).
  */
 function FreeFlatcar(props: { readonly flatcar: number; readonly rect: Rect; readonly lit: boolean }) {
-  const tip = useTip({ title: `Flatcar ${props.flatcar}: free`, line: freeFlatcarLine(useInputKind()) }, { focusable: false });
+  const tip = useTip({ title: `Carriage ${props.flatcar}: empty`, line: freeFlatcarLine(useInputKind()) }, { focusable: false });
   return <span {...tip} data-free-flatcar={props.flatcar} data-lit={props.lit ? "true" : undefined} style={{ ...at(props.rect), borderRadius: 4, border: props.lit ? "2px dashed var(--game-ring)" : "2px solid transparent", boxShadow: props.lit ? "0 0 8px var(--game-ring)" : undefined }} />;
 }
 
@@ -254,7 +254,7 @@ function FreeFlatcar(props: { readonly flatcar: number; readonly rect: Rect; rea
 export function lostLine(l: Lost, card: string, onHook = true): { readonly title: string; readonly line: string } {
   const who = l.by ?? "";
   const how = l.how === "hook" ? `${who === "" ? "Hooked" : `${who} hooked it`} off the back of the train. ${onHook ? `${card} rides with the hook until it falls.` : `The hook fell, and ${card} dropped into your discard pile.`}` : l.how === "pull" ? `${who === "" ? "Pulled" : `${who} pulled it`} off the train. ${card} went to your discard pile.` : `${who === "" ? "Knocked" : `${who} knocked it`} loose: a hit got past your Block. ${card} went to your discard pile.`;
-  return { title: `Flatcar ${l.flatcar}: car lost`, line: how };
+  return { title: `Carriage ${l.flatcar}: carriage lost`, line: how };
 }
 
 /** The glyph a car taken off is marked with: the hook, the pull, or the blow that knocked it loose. */
@@ -268,7 +268,7 @@ const LOST_GLYPH: Readonly<Record<Lost["how"], string>> = { hook: "hook", pull: 
 function LostCar(props: { readonly lost: Lost; readonly card: string; readonly onHook: boolean; readonly rect: Rect }) {
   const tip = useTip(lostLine(props.lost, props.card, props.onHook), { focusable: false });
   return (
-    <span {...tip} data-lost-car={props.lost.flatcar} role="img" aria-label={`Flatcar ${props.lost.flatcar}: car lost`} style={{ ...at(props.rect), zIndex: "var(--z-live)", display: "grid", placeItems: "center", borderRadius: 4, background: "var(--plate)", border: "2px dashed var(--line)", opacity: 0.9 }}>
+    <span {...tip} data-lost-car={props.lost.flatcar} role="img" aria-label={`Carriage ${props.lost.flatcar}: carriage lost`} style={{ ...at(props.rect), zIndex: "var(--z-live)", display: "grid", placeItems: "center", borderRadius: 4, background: "var(--plate)", border: "2px dashed var(--line)", opacity: 0.9 }}>
       <Glyph name={LOST_GLYPH[props.lost.how]} size={Math.max(16, Math.round(props.rect.h * 0.6))} />
     </span>
   );
@@ -425,8 +425,8 @@ function Rests(props: { readonly onRest: (on: boolean) => void; readonly childre
 /** A card coupled on its flatcar: its small face over its car, its name and what its car does as its tooltip. */
 function CoupledChip(props: { readonly f: FlatcarCards; readonly card: TrainCard; readonly rect: Rect; readonly boarder: string | null; readonly work: string; readonly held: "now" | "then" | null; readonly onRest: (on: boolean) => void }) {
   const { f, card } = props;
-  const on = props.boarder === null ? "" : ` ${props.boarder} stands on it: a hit on this car that gets past your Block knocks it loose.`;
-  const line = `${card.line === "" ? `Coupled on flatcar ${f.flatcar}.` : `Flatcar ${f.flatcar}. ${card.line}`}${on}`;
+  const on = props.boarder === null ? "" : ` ${props.boarder} stands on it: a hit on this carriage that gets past your Block knocks it loose.`;
+  const line = `${card.line === "" ? `Coupled on carriage ${f.flatcar}.` : `Carriage ${f.flatcar}. ${card.line}`}${on}`;
   const then = props.held === "then" ? " Drag will hold it from next turn's pass." : "";
   const tip = useTip({ title: card.name, line: `${line}${then}${props.work}` }, { focusable: false });
   return (
@@ -445,7 +445,7 @@ function CoupledChip(props: { readonly f: FlatcarCards; readonly card: TrainCard
  * its face said "Swap two carriages. Activate both."; at the whistle it swapped nothing and activated car 2 alone.
  */
 export function markedLine(flatcar: number, does: string, kind: InputKind = "mouse"): string {
-  return `Couples on flatcar ${flatcar} when you end the turn.${does === "" ? "" : ` Once coupled: ${does}`} ${kind === "touch" ? TAKE_BACK.touch : TAKE_BACK.mouse}`;
+  return `Couples on carriage ${flatcar} when you end the turn.${does === "" ? "" : ` Once coupled: ${does}`} ${kind === "touch" ? TAKE_BACK.touch : TAKE_BACK.mouse}`;
 }
 
 /** A card marked to lay on its flatcar at the whistle: its small face, which takes it back to the hand when pressed. */
@@ -471,7 +471,7 @@ function MarkedChip(props: { readonly f: FlatcarCards; readonly card: TrainCard 
 const OVER_LIVE: CSSProperties = { zIndex: "calc(var(--z-live) + 1)" };
 
 function LayHere(props: { readonly name: string; readonly uid: number; readonly flatcar: number; readonly actionKey: ActionKey; readonly rect: Rect; readonly over?: boolean; readonly onRest: (on: boolean) => void }) {
-  const tip = useTip({ title: `Flatcar ${props.flatcar}`, line: `Lay ${props.name} here. It couples on when you end the turn.` });
+  const tip = useTip({ title: `Carriage ${props.flatcar}`, line: `Lay ${props.name} here. It couples on when you end the turn.` });
   // The press takes the card out of the hand onto its flatcar (page.says-true named this control with no claim).
   const says = saysAttrs({ what: "leaves", of: `card:${props.uid}`, n: null, on: [props.actionKey] });
   return (
@@ -568,7 +568,7 @@ function FallsMark(props: { readonly uid: number; readonly rect: Rect }) {
  * cars coupled now, from the back. Regression (T7 r1 p1, first-timer 7): it said "your rearmost cars", and with one card
  * on flatcar 1 Drag 2 stopped that car, behind the tender, which read as a fault.
  */
-export const DRAG_LINE = "That many of your coupled cars, counted from the back, sit out every pass, turn after turn, until a highball clears it.";
+export const DRAG_LINE = "That many of your coupled carriages, counted from the back, sit out every pass, turn after turn, until a highball clears it.";
 
 /** What a count comes to by the player's next choice, after the count: "▸ 4". */
 function Then(props: { readonly of: string; readonly text: string }) {
@@ -610,10 +610,10 @@ const FIRES_AT_COUPLING = trainTuning(game).firesAtCoupling;
  * slice, verifier r3 finding 2): it said the cars fire in order and then the foes act, so a Brace car's Block was looked
  * for before a hit that came first.
  */
-export const END_TURN_LINE = `Blow the whistle: the cards you laid couple on${FIRES_AT_COUPLING ? " and fire once" : ""}, then the foes act. The whole train runs as your next turn starts, after the draw.`;
+export const END_TURN_LINE = `Blow the whistle: the cards you laid couple on${FIRES_AT_COUPLING ? " and activate once" : ""}, then the foes act. The whole train runs as your next turn starts, after the draw.`;
 
 /** What HIGHBALL does, in the same order: the lays, then the whole train again now, ignoring the Drag and clearing it, then the foes. */
-export const HIGHBALL_LINE = `End the turn flat out: the cards you laid couple on${FIRES_AT_COUPLING ? " and fire" : ""}, then the whole train runs again before the foes act, and the Drag is gone.`;
+export const HIGHBALL_LINE = `End the turn flat out: the cards you laid couple on${FIRES_AT_COUPLING ? " and activate" : ""}, then the whole train runs again before the foes act, and the Drag is gone.`;
 
 /** Its words with the Cinders it throws this turn. Regression (two players' looks, 2026-12-21): "It can throw Cinders", where the number is known. */
 export const highballLine = (cinders: number): string => `${HIGHBALL_LINE} ${cinders === 0 ? "It throws no Cinder onto your next draw." : cinders === 1 ? "It throws 1 Cinder onto your next draw." : `It throws ${cinders} Cinders onto your next draw.`}`;
@@ -878,7 +878,7 @@ export function Fight(props: Props) {
         const spot = l.cars[x.flatcar - 1];
         return spot === undefined ? null : <LayHere key={x.flatcar} name={aimedName} uid={aim!} flatcar={x.flatcar} actionKey={x.key} rect={spot.drop} over={phone !== null} onRest={(on) => setPointedLay((n) => (on ? x.flatcar : n === x.flatcar ? null : n))} />;
       })}
-      {fight !== null && v !== null && <TrainCount glyph="heat" n={v.turn === 0 ? 0 : fight.train.heat} valueOf={VALUE.heat} rect={l.heat} after={turn === null ? null : countAfter(fight.train.heat, turn.heat)} ink="var(--game-heat)" title="Heat" line="The firebox's heat. Some cars make it, and some spend it to hit harder." />}
+      {fight !== null && v !== null && <TrainCount glyph="heat" n={v.turn === 0 ? 0 : fight.train.heat} valueOf={VALUE.heat} rect={l.heat} after={turn === null ? null : countAfter(fight.train.heat, turn.heat)} ink="var(--game-heat)" title="Heat" line="The firebox's heat. Some carriages make it, and some spend it to hit harder." />}
       {/* A picked card's foes, each a press that plays it there (on a phone its plate too: HELD_AT_RULE). */}
       {aim !== null &&
         drops.flatMap((d) => {
@@ -931,7 +931,7 @@ export function Fight(props: Props) {
             <Counter glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
           </span>
           {turn !== null && turn.cinders > 0 && <CindersComing n={turn.cinders} />}
-          {fight !== null && fight.ash !== null && fight.ash.cinders > 0 && <Counter glyph="cinder" glyphInk="var(--game-cinder)" n={fight.ash.cinders} title="Cinders" line="Cinders thrown onto your draw. A Cinder can't be played; it can be laid as a dead car." valueOf={VALUE.cinders} />}
+          {fight !== null && fight.ash !== null && fight.ash.cinders > 0 && <Counter glyph="cinder" glyphInk="var(--game-cinder)" n={fight.ash.cinders} title="Cinders" line="Cinders thrown onto your draw. A Cinder can't be played; it can be laid as a dead carriage." valueOf={VALUE.cinders} />}
         </div>
         {/* Its own stacking context: the fan's order and the peek over it stay under the page's panels, drawers and tips. */}
         <div data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>
@@ -1084,7 +1084,7 @@ function PhoneParts(props: {
       </GroundCount>
       {props.cinders !== null && (
         <GroundCount r={p.piles[2]}>
-          <Counter style={PILE_FILL} glyph="cinder" glyphInk="var(--game-cinder)" n={props.cinders} title="Cinders" line="Cinders thrown onto your draw. A Cinder can't be played; it can be laid as a dead car." valueOf={VALUE.cinders} />
+          <Counter style={PILE_FILL} glyph="cinder" glyphInk="var(--game-cinder)" n={props.cinders} title="Cinders" line="Cinders thrown onto your draw. A Cinder can't be played; it can be laid as a dead carriage." valueOf={VALUE.cinders} />
         </GroundCount>
       )}
       <PhoneHand row={props.choice !== null || props.highball !== null ? p.tabs : p.tabsWide} cards={props.cards} aim={props.aim} choosing={props.choice !== null} onTap={props.onTap} onDown={props.onDown} />

@@ -230,7 +230,7 @@ function PhoneBerth(props: { readonly berth: readonly BerthItem[]; readonly o: N
           const c = props.o.run.deck.find((x) => (x.uid as unknown as number) === b.card);
           const name = c?.name ?? "this card";
           return (
-            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Put ${name} on flatcar ${b.flatcar}`, line: "It rides there in every fight from now on, coupled free from the first turn." }}>
+            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Put ${name} on carriage ${b.flatcar}`, line: "It rides there in every fight from now on, coupled free from the first turn." }}>
               {c !== undefined && <Card face={faceOf(c)} w={PHONE_FACE.w} h={PHONE_FACE.h} zone="berth" kindWord={false} />}
             </BerthCard>
           );

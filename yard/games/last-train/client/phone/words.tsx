@@ -7,12 +7,12 @@ import type { InputKind } from "../../../../packages/shell/src/app/input.ts";
 /** A free flatcar's words: how a card is put on it, and what it does there. */
 export const FREE_FLATCAR_LINE = {
   mouse: "Drag a card from your hand onto it.",
-  touch: "Tap a card in your hand, then this flatcar, or slide the card onto it.",
+  touch: "Tap a card in your hand, then this carriage, or slide the card onto it.",
 } as const;
 
 /** A free flatcar's tooltip line for the hand that plays. */
 export function freeFlatcarLine(kind: InputKind): string {
-  return `${kind === "touch" ? FREE_FLATCAR_LINE.touch : FREE_FLATCAR_LINE.mouse} The card couples on when you end the turn, then fires by itself as each turn starts, from the engine back.`;
+  return `${kind === "touch" ? FREE_FLATCAR_LINE.touch : FREE_FLATCAR_LINE.mouse} The card couples on when you end the turn, then activates by itself as each turn starts, from the engine back.`;
 }
 
 /** A marked card's way back to the hand. */
@@ -31,8 +31,8 @@ export const CHOOSE_LINE = { yes: "Tap it to choose it.", no: "You can't choose 
 export function touchHandLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly aimed: boolean }, couples: string, highball: string): string {
   if (p.plays === 0 && p.lays === 0) return "It can't be played or laid now.";
   const at = p.plays === 0 ? null : p.target ?? "the open ground";
-  if (p.aimed) return `Now tap ${at ?? "a free flatcar"}${at !== null && p.lays > 0 ? " or a free flatcar" : ""}, or tap the card again to put it back.`;
+  if (p.aimed) return `Now tap ${at ?? "an empty carriage"}${at !== null && p.lays > 0 ? " or an empty carriage" : ""}, or tap the card again to put it back.`;
   const play = at === null ? "" : `Tap it, then ${at}, to play it, or slide it there.`;
-  const lay = p.lays === 0 ? "" : at === null ? `Tap it, then a free flatcar, or slide it there: ${couples}` : ` Or put it on a free flatcar the same way: ${couples}`;
+  const lay = p.lays === 0 ? "" : at === null ? `Tap it, then an empty carriage, or slide it there: ${couples}` : ` Or put it on an empty carriage the same way: ${couples}`;
   return `${play}${lay}${highball}`;
 }

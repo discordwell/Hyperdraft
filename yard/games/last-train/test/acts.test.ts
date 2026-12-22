@@ -133,8 +133,8 @@ describe("promise 14: each of the owner's eight does what his words say when cou
 // swap): at an end of the train a Coupling Rod swapped nothing and activated one car, so the owner's "Swap two carriages.
 // Activate both." failed there. At an end it swaps the two cars nearest it and activates both, wherever two other cars
 // stand; with one other car it swaps nothing and activates that one.
-describe("promise 14: Coupling Rod at an end of the train swaps the two cars nearest it and activates both", () => {
-  it("promise 14: on the front car, beside Brace and Headbutt, it swaps them and activates both, and each still has its turn", () => {
+describe("promise 14: Coupling Rod at an end of the train swaps the two carriages nearest it and activates both", () => {
+  it("promise 14: on the front carriage, beside Brace and Headbutt, it swaps them and activates both, and each still has its turn", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "coupling_rod");
     car(ctx, f, 2, 2, "brace");
@@ -145,7 +145,7 @@ describe("promise 14: Coupling Rod at an end of the train swaps the two cars nea
     expect([hp(f), hitsBy(f, 3), ctx.s.run.repeats]).toEqual([71, [2, 2], 2]);
   });
 
-  it("promise 14: on the rear car it swaps the two cars ahead of it, after their turns, and activates both", () => {
+  it("promise 14: on the rear carriage it swaps the two carriages ahead of it, after their turns, and activates both", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "brace");
     car(ctx, f, 2, 2, "headbutt");
@@ -158,7 +158,7 @@ describe("promise 14: Coupling Rod at an end of the train swaps the two cars nea
   // Regression (found with the rule above): a rod fired the two flatcars it swapped by number, after the first one's
   // fire; when that fire was a second rod's, which swapped again, the first rod's next fire landed on whatever stood on
   // the flatcar then, here the first rod itself. "Activate both" fires the two cars it swapped, where they stand.
-  it("two rods side by side: the second, fired onto the front car, swaps the two nearest it, and the first still activates the two cars it swapped", () => {
+  it("two rods side by side: the second, activated onto the front carriage, swaps the two nearest it, and the first still activates the two carriages it swapped", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "coal_shovel");
     car(ctx, f, 2, 2, "coupling_rod");
@@ -172,7 +172,7 @@ describe("promise 14: Coupling Rod at an end of the train swaps the two cars nea
     expect([ctx.s.cars, ctx.s.heat]).toEqual([{ 1: 3, 2: 1, 3: 2, 4: 4 }, 6]);
   });
 
-  it("with one other car it swaps nothing and activates that one", () => {
+  it("with one other carriage it swaps nothing and activates that one", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "coupling_rod");
     car(ctx, f, 2, 2, "headbutt");
@@ -185,7 +185,7 @@ describe("promise 14: Coupling Rod at an end of the train swaps the two cars nea
   // Regression (A1 r1 examples-train finding 2): a swap was never told, so the narration said nothing of two cars changing
   // places and the page's fold kept each car on its old flatcar. Each swap is a `swap` event, about the nearer flatcar,
   // n the other, before the fires it sets off.
-  it("tells each swap, the nearer flatcar and the other, before the cars it activates fire", () => {
+  it("tells each swap, the nearer carriage and the other, before the carriages it activates activate", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "brace");
     car(ctx, f, 2, 2, "coupling_rod");
@@ -230,7 +230,7 @@ describe("the acts of a Played face", () => {
     expect([hp(f, 100), hp(f, 101), ctx.s.heat]).toEqual([20, 65, 0]);
   });
 
-  it("blasts all the Heat, and a car half of it rounded down", () => {
+  it("blasts all the Heat, and a carriage half of it rounded down", () => {
     const { f, ctx } = fight();
     ctx.s.heat = 5;
     playCard(ctx, held(f, 1, "firebox_blast"), 100);
@@ -241,7 +241,7 @@ describe("the acts of a Played face", () => {
     expect([ctx.s.heat, hp(f)]).toEqual([3, 54]);
   });
 
-  it("rams with all its Block, or with the Block the car loses and none without it", () => {
+  it("rams with all its Block, or with the Block the carriage loses and none without it", () => {
     const { f, ctx } = fight();
     f.block = 10;
     playCard(ctx, held(f, 1, "ram"), 100);
@@ -255,7 +255,7 @@ describe("the acts of a Played face", () => {
     expect([f.block, hp(f)]).toEqual([1, 49]);
   });
 
-  it("reads its tallies: repeat fires this turn, cards drawn past the hand, cars named, Cinders in hand", () => {
+  it("reads its tallies: repeats this turn, cards drawn past the hand, carriages named, Cinders in hand", () => {
     const { f, ctx } = fight();
     ctx.s.turn.repeats = 2;
     playCard(ctx, held(f, 1, "flywheel"), 100);
@@ -308,7 +308,7 @@ describe("the acts of a Played face", () => {
     expect([ctx.s.aim, hp(f, 100), hp(f, 101)]).toEqual([101, 75, 18]);
   });
 
-  it("highballs from the hand: every car runs, Drag is gone, and the ash will hear it", () => {
+  it("highballs from the hand: every carriage runs, Drag is gone, and the ash will hear it", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "coal_shovel");
     car(ctx, f, 2, 2, "headbutt");
@@ -317,7 +317,7 @@ describe("the acts of a Played face", () => {
     expect([ctx.s.heat, hp(f), ctx.s.drag, ctx.s.turn.highballs, f.energy]).toEqual([2, 73, 0, [2], 3]);
   });
 
-  it("fires the rearmost car, knocks it loose, swaps the ends, and uncouples it to the hand", () => {
+  it("activates the rearmost carriage, knocks it loose, swaps the ends, and uncouples it to the hand", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "coal_shovel");
     car(ctx, f, 3, 2, "headbutt");
@@ -333,7 +333,7 @@ describe("the acts of a Played face", () => {
 
   // T4 r1 verifier, finding 12: Cut Loose cost 0 and gave its energy with no car to uncouple, free energy on an empty
   // train. Its energy comes with the car it takes off, at both tiers, and its words say so.
-  it("gives Cut Loose's energy only when a car comes off", () => {
+  it("gives Cut Loose's energy only when a carriage comes off", () => {
     for (const tier of [0, 1] as const) {
       const { f, ctx } = fight();
       const energy = f.energy;
@@ -343,7 +343,7 @@ describe("the acts of a Played face", () => {
       playCard(ctx, held(f, 10, "cut_loose", tier), null);
       expect([ctx.s.cars, f.hand.includes(1), f.energy - energy]).toEqual([{}, true, tier + 1]);
     }
-    expect(faceWords(DATA.get("cut_loose")!.played[0], "played")).toBe("Uncouple your rearmost car to your hand. If you do, gain 1 energy.");
+    expect(faceWords(DATA.get("cut_loose")!.played[0], "played")).toBe("Uncouple your rearmost carriage to your hand. If you do, gain 1 energy.");
   });
 });
 
@@ -377,7 +377,7 @@ describe("the acts of a Coupled face", () => {
     }
   });
 
-  it("makes Heat: Bellows reads the car ahead, Big Stack lifts the first car's, Stoker's Pride hears the others", () => {
+  it("makes Heat: Bellows reads the carriage ahead, Big Stack lifts the first carriage's, Stoker's Pride hears the others", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "brace");
     car(ctx, f, 2, 2, "bellows");
@@ -394,7 +394,7 @@ describe("the acts of a Coupled face", () => {
 
   // T4 r1 verifier, finding 3: reading the car behind passed the test above, where Stoker's Pride behind had made Heat
   // too. Here only the car behind has made Heat when Bellows fires, so only the car ahead's reading gives 1.
-  it("Bellows reads the car ahead of it, not the car behind", () => {
+  it("Bellows reads the carriage ahead of it, not the carriage behind", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "coal_shovel");
     car(ctx, f, 2, 2, "brace");
@@ -433,7 +433,7 @@ describe("the acts of a Coupled face", () => {
     expect([ctx.s.weakest, hp(f, 100)]).toEqual([false, 73]);
   });
 
-  it("uncouples the car behind it to the hand, and the run goes on without it", () => {
+  it("uncouples the carriage behind it to the hand, and the run goes on without it", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "cut_loose");
     car(ctx, f, 3, 2, "headbutt");
@@ -442,7 +442,7 @@ describe("the acts of a Coupled face", () => {
   });
 
   // Fork hopper, closed on `every` by T5 r1: the coupled Ash Hopper burns every Cinder in the hand each pass.
-  it("burns every Cinder in the hand a fire, and throws for the ash", () => {
+  it("burns every Cinder in the hand a activate, and throws for the ash", () => {
     const { f, ctx } = fight();
     held(f, 10, "cinder");
     held(f, 11, "cinder");
@@ -452,7 +452,7 @@ describe("the acts of a Coupled face", () => {
     expect([hp(f), f.burned, ctx.s.turn.thrown, f.energy]).toEqual([55, [10, 11], 1, 4]);
   });
 
-  it("draws once for each car's fire that dealt damage, never for a played card's", () => {
+  it("draws once for each carriage's activate that dealt damage, never for a played card's", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "headbutt");
     car(ctx, f, 2, 2, "rivet_gun");
@@ -463,7 +463,7 @@ describe("the acts of a Coupled face", () => {
     expect(drew(f)).toBe(2);
   });
 
-  it("hears the third card past the hand under the dining-car fork's other arm", () => {
+  it("hears the third card past the hand under the dining-carriage fork's other arm", () => {
     const { f, ctx } = fight();
     const dining = withCoupled("dining_car", [{ do: "on", hears: "thirdPast", then: [{ do: "energy", n: 1 }] }]);
     const c = { ...ctx, data: (k: string) => (k === "dining_car" ? dining : ctx.data(k)) };
