@@ -6,7 +6,7 @@ import { table as server } from './api';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { leftMatches } from './memory';
 import type { GameModule } from './module';
-import type { Deck, GameOnTable, Level } from './types';
+import type { Deck, GameOnTable, Level, Who } from './types';
 import { Painting } from './kit/face';
 
 const WORDS: Record<Level, string> = { regular: 'Regular', hard: 'Hard' };
@@ -37,6 +37,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   const [you, setYou] = useState(served.first.you);
   const [foe, setFoe] = useState(served.first.foe);
   const [level, setLevel] = useState<Level>('regular');
+  const [guest, setGuest] = useState<Who | null>(null);
   const [state, setState] = useState<'ready' | 'busy' | 'failed'>('ready');
   const left = leftMatches()[game.id];
   const decks = useMemo(() => new Map(served.decks.map((d) => [d.id, d])), [served]);
@@ -53,7 +54,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   };
   const play = () => {
     setState('busy');
-    server.open({ game: game.id, deck: you, foe_deck: foe, level }).then((page) => go(playOf(page.id)), () => setState('failed'));
+    server.open({ game: game.id, deck: you, foe_deck: foe, level, guest: guest ?? undefined }).then((page) => go(playOf(page.id)), () => setState('failed'));
   };
   const { Picture, DoorTop } = game;
   return (
@@ -68,7 +69,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
       </header>
       {DoorTop && <div className="t-door-top"><DoorTop /></div>}
       <section className="t-door-seats">
-        <Seat title="You play" decks={served.decks} chosen={you} onPick={(d) => pick('you', d)} game={game} />
+        <Seat title={guest === 'you' ? 'Your AI plays' : 'You play'} decks={served.decks} chosen={you} onPick={(d) => pick('you', d)} game={game} />
         <span className="t-door-v" aria-hidden>v</span>
         <Seat title="Against" decks={served.decks} chosen={foe} onPick={(d) => pick('foe', d)} game={game} />
       </section>
@@ -80,9 +81,13 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
         )}
         <div className="t-level" role="radiogroup" aria-label="How well it plays">
           {served.levels.map((l) => (
-            <button key={l} type="button" role="radio" aria-checked={l === level} className="t-button" onClick={() => setLevel(l)}>{WORDS[l]}</button>
+            <button key={l} type="button" role="radio" aria-checked={guest !== 'foe' && l === level} className="t-button" onClick={() => { setLevel(l); if (guest === 'foe') setGuest(null); }}>{WORDS[l]}</button>
           ))}
+          <button type="button" role="radio" aria-checked={guest === 'foe'} className="t-button" title="Claude or another AI, on your own account" onClick={() => setGuest(guest === 'foe' ? null : 'foe')}>Your own AI</button>
         </div>
+        {guest !== 'foe' && (
+          <label className="t-watch"><input type="checkbox" checked={guest === 'you'} onChange={(e) => setGuest(e.target.checked ? 'you' : null)} /> My AI plays, I watch</label>
+        )}
         <button type="button" className="t-button t-main t-start" disabled={state === 'busy'} onClick={play}>Play</button>
         {state === 'failed' && <p role="alert">The match did not open. Try again.</p>}
       </footer>

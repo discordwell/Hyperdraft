@@ -3,12 +3,13 @@ import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import type { GameModule } from './module';
 import type { Board, Page, Step } from './types';
 import type { Table } from './useTable';
+import { across } from './Guest';
 import { Sheet } from './kit/Sheet';
 
 export type Teller = (step: Step, before: Board) => ReactNode;
 
 export function teller(game: GameModule, page: Omit<Page, 'steps'> | null): Teller {
-  const name = (who: string) => (who === 'you' ? 'You' : page?.decks.foe.name ?? 'The other side');
+  const name = (who: string) => (who === 'you' ? (page?.watch ? page.guest?.name ?? 'Your AI' : 'You') : page ? across(page) : 'The other side');
   return (step, before) => {
     if (step.by === null) return step.label;
     const said = game.tell?.(step, before, name) ?? step.label;
