@@ -434,6 +434,19 @@ export class Stage {
     return b ? this.centre(b) : null;
   }
 
+  /** The middle of a boat once it lies still in its place. */
+  berth(id: string): XY | null {
+    const b = this.bodies.get(id);
+    const pose = this.view?.poses.get(id);
+    if (!b || !pose) return null;
+    const at = this.home(pose);
+    if (pose.ahead) at.x += this.ahead(b);
+    return { x: at.x, y: at.y + (b.hull.mid - this.anchor({ ...b, y: at.y })) * this.high(b) };
+  }
+
+  /** How far a boat that can step in comes forward. */
+  private ahead = (b: Body): number => (b.who === 'you' ? 1 : -1) * (this.view!.m.phone ? 10 : 24);
+
   /** The torpedo that is being pulled, or the one that hangs. */
   tipAt(): XY | null {
     return this.tip ?? this.torpedoes.find((o) => o.hold !== null)?.p ?? null;
@@ -526,7 +539,7 @@ export class Stage {
           at.x += clamp((pointer.x - at.x) * 0.12, -30, 30);
           k = 260;
         } else if (held.depth !== null) at.y = mix(at.y, held.depth ? m.band[held.depth] : m.water, 0.4);
-      } else if (pose?.ahead) at.x += dir * (m.phone ? 10 : 24);
+      } else if (pose?.ahead) at.x += this.ahead(b);
       if (b.sinking !== null) {
         b.sinking += dt * 0.62;
         at.y = b.y + 60;
