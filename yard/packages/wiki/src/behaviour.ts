@@ -187,7 +187,7 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   claims.push(...changed.claims);
   // Hard's own sizes of a move (core `ActionDef.hardEffect`), said once after the pattern, whose order they share.
   // Regression (2026-12-22): a page gave Regular's hits alone, so a player on Hard read a number no foe hit for.
-  const hard = pattern.actions.flatMap((a) => hardMove(game, a, actor) ?? []);
+  const hard = movesOf(pattern).flatMap((a) => hardMove(game, a, actor) ?? []);
   if (hard.length > 0) sentences.push(["On Hard: ", ...hard.flatMap((p, i): Part[] => (i === 0 ? [p] : ["; ", p])), "."]);
   return { sentences, claims, swapsBack: changed.swapsBack };
 }
@@ -255,6 +255,12 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
   const setByFight = pattern.actions.filter((a) => !told.has(a.id) && !swapped.has(a.id));
   if (actor === "enemy" && setByFight.length > 0) sentences.push(["When the fight calls for it, instead: ", ...setByFight.flatMap((a, i): Part[] => [...(i === 0 ? [] : ["; or "]), part(a.id)]), "."]);
   return { sentences, claims, swapsBack };
+}
+
+/** A pattern's moves, each once: two ids that name one move (an old id a save may still hold, 2026-12-22) are one. */
+export function movesOf(pattern: PatternDef): readonly ActionDef[] {
+  const same = (a: ActionDef, b: ActionDef): boolean => a.name === b.name && JSON.stringify(a.effect) === JSON.stringify(b.effect);
+  return pattern.actions.filter((a, i, all) => all.findIndex((b) => same(a, b)) === i);
 }
 
 /** A move as Hard plays it, where its words differ from Regular's; null where they are the same. */

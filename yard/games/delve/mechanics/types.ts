@@ -677,6 +677,8 @@ export type FoesInWork = {
   /** A card laid on a stone, or on several, has broken them; `spent`, it digs none and does not fire. */
   readonly broke: (stones: readonly { readonly block: number; readonly foe: FoeRef }[], card: number, spent: boolean) => void;
   readonly lets: (foe: FoeRef, hit: FoeHit) => number;
+  /** The most the hit may land for, the foe's statuses and its Guard in it. */
+  readonly most: (foe: FoeRef, hit: FoeHit) => number;
   readonly landed: (foe: FoeRef, hit: FoeHit, dealt: Dealt) => void;
   /** A card took Guard off a foe with no hit (Break Guard). */
   readonly stripped: (foe: FoeRef, by: { readonly card: number; readonly block: number; readonly width: number }, guard: number) => void;
@@ -853,8 +855,8 @@ export type BasePort = {
   readonly snaps: (foe: FoeRef) => number;
   /** The foe snaps back at Wren for `amount`: a hit of its own, through her Guard (core `dealHit` from the enemy). */
   readonly snap: (foe: FoeRef, amount: number) => void;
-  /** A card's hit on a foe (core `dealHit`, an attack), and what it dealt; null for a hit not made. */
-  readonly hit: (card: number, foe: FoeRef, amount: number) => Dealt | null;
+  /** A card's hit on a foe (core `dealHit`, an attack), landing for no more than `most`, and what it dealt; null for a hit not made. */
+  readonly hit: (card: number, foe: FoeRef, amount: number, most?: number) => Dealt | null;
   /** Wren gains Guard (core `addBlock`). */
   readonly guard: (amount: number) => void;
   /**

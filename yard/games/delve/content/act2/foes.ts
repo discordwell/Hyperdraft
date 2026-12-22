@@ -32,7 +32,7 @@ type Part =
   /** Guard for every foe of one kind in the room (the hod-carrier shoring up the watch beside him). */
   | { readonly k: "shore"; readonly foe: Called; readonly n: Num }
   | { readonly k: "rise"; readonly n: Num }
-  /** One foe called in, up to `upTo` of its kind standing (null: no top); never two at once (B5.13-summons). */
+  /** One foe called in, right in front of its caller, up to `upTo` of its kind standing (null: no top); never two at once (B5.13-summons). */
   | { readonly k: "call"; readonly foe: Called; readonly upTo: number | null };
 
 const hit = (n: Num, times = 1, ...flags: HitFlag[]): Part => ({ k: "hit", n, times, flags });
@@ -61,11 +61,14 @@ export type ActTwoFoe = {
   readonly weights?: readonly number[];
   /** A move made once, before the cycle starts. */
   readonly opener?: Move;
-  /** The cycle's order by the moves' places in `moves`, where it is not their listed order (the moves keep their ids). */
+  /** The cycle's order by the moves' places in `moves`, where it is not their listed order (the moves keep their ids). A move it leaves out is one the foe's own rule makes (mechanics/course/foes). */
   readonly order?: readonly number[];
 };
 
 // ---- the act's foes ------------------------------------------------------------------------------------------------
+
+/** The Foreman's blow at her walls, which two of his ids name (below). */
+const DRIVE = move("Drive", "club", batter([14, 22]));
 
 export const FOES_TWO = {
   // 2026-12-22 (the foes' round): every other turn it asks where the row breaks (course/foes/eel.ts). Its moves keep
@@ -79,7 +82,9 @@ export const FOES_TWO = {
   crawler: { name: "Crawler", hp: [33, 38], night: true, role: "regular", moves: [move("Bite", "bite", hit([10, 15])), move("Skitter", "bite", hit([5, 7], 3)), move("Drop", "earth", hit([16, 24]))], order: [0, 1] },
   // 2026-12-22 (the foes' round): his spear is in the Work now (course/foes/watch.ts), so his Thrust is a second Strike in its place.
   watch: { name: "Stair Watch", hp: [65, 75], night: false, role: "regular", moves: [move("Strike", "club", hit([13, 20])), move("Strike", "club", hit([13, 20])), move("Hold the Stair", null, guard(12), rise([0, 2]))] },
-  serpent: { name: "Lake Serpent", hp: 180, night: true, role: "elite", moves: [move("Coil", null, guard(12), rise(3)), move("Strike", "bite", hit(24)), move("Thrash", "water", batter(10, 2)), move("Lunge", "reach", reach(13))] },
+  // 2026-12-22 (the foes' round): its health is six coils, and one card takes it no further than the end of one
+  // (course/foes/serpent.ts). Its moves keep their places, so a saved fight's intent is still one of them.
+  serpent: { name: "Lake Serpent", hp: [180, 240], night: true, role: "elite", moves: [move("Coil", null, guard(12), rise([3, 4])), move("Strike", "bite", hit([24, 38])), move("Thrash", "water", batter([10, 15], 2)), move("Lunge", "reach", reach([14, 22]))], order: [1, 2, 0, 3] },
   // The Mason (boss): he calls his watch, and a mason knows where a wall gives. Draft, 2026-12-18 (A4, fights.first-turn
   // and LN74): he opens by setting a stone, Guard and a raise that lands on his next blow, where he opened on two spear
   // thrusts past every wall (14 twice, reach), the first turn the T5 r9 reading found every opening hand lost to. Then
@@ -90,28 +95,40 @@ export const FOES_TWO = {
   // found walls that hold took his Break whole, so a Stand set up a blow that never landed and a watch called in died
   // before it struck (29% of 24 turns did nothing against Raise the Fold, 70% of 10 against Feather and Plug and
   // Tinker's Kit; with Stand's jab alone, 25% of 142 overall). His four moves keep their ids; their order, the opener,
-  // Stand's Rise and the two jabs are new.
+  // Stand's Rise and the two jabs are new. 2026-12-22 (the foes' round): each turn he pushes what stands on block 1
+  // (course/foes/maren.ts), and he strikes as he opens.
   maren: {
-    name: "The Mason", hp: 300, night: false, role: "boss",
-    opener: move("Set a Stone", null, guard(16), rise(3)),
-    moves: [move("Spear", "reach", reach(12, 2)), move("Call the Watch", "reach", call("watch"), reach(6)), move("Stand and Jab", "reach", guard(24), rise(4), reach(6)), move("Break", "club", batter(26))],
+    name: "The Mason", hp: [355, 431], night: false, role: "boss",
+    opener: move("First Step", "club", hit([8, 12]), guard(16), rise([2, 3])),
+    moves: [
+      move("Spear", "reach", reach([11, 15], 2)),
+      move("Call the Watch", "reach", reach([6, 8]), call("watch", 1)),
+      move("Stand and Jab", "reach", reach([6, 8]), guard(24), rise([3, 4])),
+      move("Break", "club", batter([25, 38])),
+    ],
     order: [3, 0, 1, 2],
   },
   // New, 2026-12-18 (A4, story 7.2, The Scaffold: "The Mason's crew is hauling stone up a scaffold"). The crew's
   // hod-carrier shores up the watch beside him (core's gainBlock gives Guard to itself, the foe to its left or a kind),
   // then tips his load of stone onto Wren's walls.
-  hod: { name: "Hod-carrier", hp: 40, night: false, role: "regular", moves: [move("Shore Up", null, shore("watch", 10)), move("Tip the Hod", "earth", batter(9))] },
+  // 2026-12-22 (the foes' round): on both his moves he drops a stone on each block she left empty (course/foes/hod.ts).
+  hod: { name: "Hod-carrier", hp: [50, 57], night: false, role: "regular", moves: [move("Shore Up", null, shore("watch", 10)), move("Tip the Hod", "earth", batter([9, 14]))], order: [1, 0] },
   // New, 2026-12-18 (A4, story 7.2, The Ravine: "Things are climbing out of a crack in the cave floor, deeper than your
   // light"). A night thing of the caves: long arms that grab past a wall, then claw.
-  climber: { name: "Ravine Climber", hp: 26, night: true, role: "regular", moves: [move("Grab", "reach", reach(6)), move("Claw", "bite", hit(5, 2))] },
+  // 2026-12-22 (the foes' round): it Grabs, and in a turn something of hers has hit it, it Scratches
+  // (course/foes/climber.ts).
+  climber: { name: "Ravine Climber", hp: [42, 48], night: true, role: "regular", moves: [move("Grab", "reach", reach([15, 24])), move("Scratch", "bite", hit([8, 12]))], order: [0] },
   // New, 2026-12-18 (A4, story 7.2, The Mason's Foreman: "with a hammer as big as you are"). The act's second harder
-  // fight (story 12: its pool fights are A4's to build). He hefts his hammer first (Guard and a raise that lands on the
-  // next blow), drives it into a wall, sweeps it twice, and bellows for the watch.
+  // fight (story 12: its pool fights are A4's to build). He drives his hammer into a wall, sweeps it over them, and
+  // bellows for the watch.
   foreman: {
     // A4 r1 (the integrator): "Foreman", as the act's other harder foe is "Lake Serpent", so his fight's name, The
     // Foreman, is not his own again on its lead (LN27 (2): a lead's text repeated its title).
-    name: "Foreman", hp: 150, night: false, role: "elite",
-    moves: [move("Heft the Hammer", null, guard(10), rise(3)), move("Drive", "club", batter(18)), move("Sweep", "club", hit(9, 2)), move("Bellow", null, call("watch"))],
+    name: "Foreman", hp: [188, 249], night: false, role: "elite",
+    // 2026-12-22 (the foes' round): the cards she lays say how often each of the three lands (course/foes/foreman.ts). The
+    // first place was his Heft, so a fight saved as he hefted goes on with his Drive.
+    moves: [DRIVE, DRIVE, move("Sweep", "reach", reach([9, 14])), move("Bellow", "club", hit([9, 14]), rise([2, 3]), call("watch", 1))],
+    order: [1, 2, 3],
   },
 } as const satisfies Record<string, ActTwoFoe>;
 
@@ -163,7 +180,7 @@ function ops(parts: readonly Part[], size: Scale, on: Difficulty): Op[] {
         // A Rise of nothing is no part: a hold that raises on Hard alone.
         return onEither(p.n, on) === 0 ? [] : [{ op: "applyStatus", status: RISE, stacks: onEither(p.n, on), target: { sel: "self" } }];
       case "call":
-        return [{ op: "summon", enemy: foeIdTwo(p.foe), count: 1, upTo: p.upTo }];
+        return [{ op: "summon", enemy: foeIdTwo(p.foe), count: 1, upTo: p.upTo, before: true }];
     }
   });
 }
