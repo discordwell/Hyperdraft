@@ -169,6 +169,7 @@
 .mx-asked p { font: 700 20px/1.25 var(--t-font); }
 .mx-asked-from { flex: none; width: 62px; height: 46px; overflow: hidden; border-radius: 8px; }
 .mx-answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .mx-answers .t-button { background: #ece7da; color: var(--mx-ink); } .mx-answers .t-main { background: var(--t-accent); color: var(--t-accent-ink); }
+.mx-new-hand { display: grid; } .mx-new-hand small { font-weight: 500; font-size: 13px; }
 .mx-asked[data-kind=mulligan] { padding: 14px 20px; } .mx-asked[data-kind=mulligan] .mx-answers { margin: 0; } .mx-asked[data-kind=mulligan] .t-button { min-height: 54px; font-size: 19px; }
 
 .mx-uses { z-index: 60; display: flex; gap: 8px; visibility: hidden; }
