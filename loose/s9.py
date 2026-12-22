@@ -1,0 +1,3 @@
+exec(open('~/lab/printed-1/sc.py').read())
+m=scene("Bounce with counters", {"board":[("Ouroboroid",{"counters":{"+1/+1":3}}),"Llanowar Elves","Restless Reef"]+L(6,"Island")+L(4,"Forest"),"hand":["Marang River Regent"]},{"board":[("Ouroboroid",{"counters":{"+1/+1":3}}),("Demon Wall",{"counters":{"+1/+1":2}})]+L(6)},["Cast Marang River Regent",])
+m=scene("Bounce with counters", {"board":[("Ouroboroid",{"counters":{"+1/+1":3}}),"Llanowar Elves","Restless Reef"]+L(6,"Island")+L(4,"Forest"),"hand":["Marang River Regent"]},{"board":[("Ouroboroid",{"counters":{"+1/+1":3}}),("Demon Wall",{"counters":{"+1/+1":2}})]+L(6)},["~Cast Marang River Regent","Choose your Ouro",bd,"Choose their Demon","Cast Ouro"])

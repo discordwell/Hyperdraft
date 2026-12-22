@@ -1,0 +1,13 @@
+exec(open('~/lab/printed-1/sc.py').read())
+scene("Tunnel unblockable, foe pumps", {"board":["Escape Tunnel","Sazh's Chocobo",("Llanowar Elves",{"counters":{"+1/+1":2}})]+L(3)},{"board":["Demon Wall","Llanowar Elves"]},["Escape Tunnel on your Sazh","Attack them with Sazh","Declare"])
+scene("Earthbent land dies", {"hand":["Badgermole Cub"],"board":L(3)},{"hand":["Requiting Hex","Bitter Triumph"],"board":L(4,"Swamp"),"life":10},["~Cast Badgermole Cub","Choose your Forest (3","Attack them with Forest","Declare"],bot=["Requiting Hex on their Forest","Requiting Hex on your Forest"])
+scene("Mightform landfall", {"hand":["Mightform Harmonizer","Forest","Forest"],"board":["Llanowar Elves",("Sazh's Chocobo",{"counters":{"+1/+1":2}})]+L(5)},{},["~Cast Mightform Harmonizer","Play Forest","Choose your Sazh","Attack them with Sazh","Declare","End turn"])
+m=scene("Mightform warp", {"hand":["Mightform Harmonizer","Forest","Forest"],"board":["Llanowar Elves",("Sazh's Chocobo",{"counters":{"+1/+1":2}})]+L(3)},{},[bd])
+scene("Mightform warp", {"hand":["Mightform Harmonizer","Forest","Forest"],"board":["Llanowar Elves",("Sazh's Chocobo",{"counters":{"+1/+1":2}})]+L(3)},{},["Cast Mightform Harmonizer","Play Forest","End turn","End turn"])
+scene("Nursery cost", {"hand":["Sapling Nursery"],"board":L(5)+["Ba Sing Se"]},{},[bd])
+scene("Nursery cost 4 forest", {"hand":["Sapling Nursery"],"board":L(4)},{},[bd])
+scene("Nursery cost with breeding", {"hand":["Sapling Nursery"],"board":L(4)+["Overgrown Tomb"]},{},[bd])
+V=["Forest","Vivien Reid","Llanowar Elves","Swamp","Forest","Forest"]
+scene("Vivien +1", {"hand":["Vivien Reid"],"board":L(5),"library":V},{"board":["Nova Hellkite","Demon Wall"]},["~Cast Vivien Reid","~Vivien Reid: +1","Choose your Llanowar"])
+scene("Vivien -3", {"hand":["Vivien Reid"],"board":L(5),"library":V},{"board":["Nova Hellkite","Demon Wall","Llanowar Elves","Unholy Annex"]},["Cast Vivien Reid","Vivien Reid on their Nova"])
+scene("Vivien -8", {"board":[("Vivien Reid",{"counters":{"loyalty":9}}),"Llanowar Elves"]+L(5),"hand":["Llanowar Elves"],"library":V},{"board":["Nova Hellkite","Demon Wall","Llanowar Elves","Unholy Annex"]},["Vivien Reid: -8","Cast Llanowar"])

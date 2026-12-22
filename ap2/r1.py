@@ -1,0 +1,13 @@
+from real import *
+print("######## Hired Claw + Bashtronaut")
+r=Real(["Mountain"]*4+["Hired Claw","Burnout Bashtronaut","Hired Claw","Mountain","Shock","Mountain"],["Forest"]*7+["Llanowar Elves"],wants=["Cast Llanowar Elves"], fill="Mountain", ffill="Forest")
+r.to(1); r.do("Play Mountain"); r.do("Cast Hired Claw"); r.do("End turn")
+r.do("Play Mountain"); r.do("Cast Burnout"); r.do("Cast Hired Claw"); r.show()
+r.do("Attack them with Hired Claw",look=True); r.do("Declare",look=True)
+r.do("End turn"); r.show()
+r.do("Play Mountain")
+r.do("Attack with everything"); r.show(moves=False); r.do("Declare",look=True)
+r.do("Hired Claw",look=True)
+r.do("Hired Claw",look=True)
+r.do("Burnout",look=True)
+r.do("End turn"); r.show()

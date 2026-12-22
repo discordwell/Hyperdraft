@@ -1,0 +1,1225 @@
+370 matches, 0 stale
+## Thraben Inspector: in 66 decks, 30 on the table
+   answer Who is hit first?: their creature: reach 2, used 2
+   cast hand: reach 39, used 34
+   on enters 0: fired 41, resolved 41, nothing came of it 0
+## Soul Warden: in 66 decks, 23 on the table
+   cast hand: reach 31, used 23
+   on enters 0: fired 177, resolved 177, nothing came of it 0
+## Healer's Hawk: in 66 decks, 29 on the table
+   cast free: reach 1, used 1
+   cast hand: reach 36, used 29
+## Boros Elite: in 66 decks, 29 on the table
+   cast hand: reach 51, used 30
+   on attacks 0 Battalion: fired 21, resolved 21, nothing came of it 0
+## Ajani's Pridemate: in 65 decks, 24 on the table
+   answer Who is hit first?: their creature: reach 2, used 2
+   cast hand: reach 70, used 25
+   on gain 0: fired 39, resolved 39, nothing came of it 0
+## Adanto Vanguard: in 66 decks, 15 on the table
+   act 0 Pay 4 life: indestructible: reach 113, used 10
+   cast free: reach 1, used 1
+   cast hand: reach 28, used 14
+   stat 0: 25 turns
+## Kor Skyfisher: in 66 decks, 23 on the table
+   answer Return a permanent you control: own creature: reach 27, used 6
+   answer Return a permanent you control: own land: reach 27, used 21
+   answer Return a permanent you control: own other: reach 4, used 0
+   cast hand: reach 34, used 25
+   on enters 0: fired 27, resolved 27, nothing came of it 0
+## Selfless Spirit: in 67 decks, 20 on the table
+   act 0 Sacrifice: your team is indestructible: reach 81, used 6
+   cast free: reach 1, used 1
+   cast hand: reach 42, used 20
+## Charming Prince: in 65 decks, 24 on the table
+   answer A creature of yours leaves until the end step: None: reach 21, used 17
+   answer A creature of yours leaves until the end step: own creature: reach 21, used 4
+   answer Choose one: Gain 3 life: reach 26, used 26
+   answer Choose one: Scry 2: reach 26, used 0
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 36, used 25
+   on enters 0: fired 30, resolved 30, nothing came of it 0
+   other: _return: fired 4, resolved 4, nothing 0
+## Flickerwisp: in 67 decks, 21 on the table
+   answer Another target permanent: own creature: reach 17, used 3
+   answer Another target permanent: own land: reach 23, used 7
+   answer Another target permanent: own other: reach 4, used 0
+   answer Another target permanent: their creature: reach 17, used 8
+   answer Another target permanent: their land: reach 23, used 4
+   answer Another target permanent: their other: reach 5, used 1
+   cast hand: reach 38, used 21
+   on enters 0: fired 23, resolved 23, nothing came of it 0
+   other: _return: fired 22, resolved 22, nothing 4
+## Blade Splicer: in 67 decks, 30 on the table
+   cast free: reach 1, used 1
+   cast hand: reach 33, used 29
+   on enters 0: fired 38, resolved 38, nothing came of it 0
+   stat 0: 160 turns
+## Banisher Priest: in 66 decks, 26 on the table
+   answer Target creature an opponent controls: their creature: reach 19, used 19
+   cast hand: reach 54, used 28
+   on enters 0: fired 27, resolved 27, nothing came of it 1
+## Angel of Vitality: in 66 decks, 24 on the table
+   cast hand: reach 64, used 24
+   stat 0: 31 turns
+## Abzan Falconer: in 65 decks, 14 on the table
+   act 0 Outlast: reach 21, used 4
+   cast hand: reach 54, used 14
+   stat 0: 37 turns
+## Inspiring Overseer: in 66 decks, 25 on the table
+   cast free: reach 1, used 1
+   cast hand: reach 42, used 26
+   on enters 0: fired 31, resolved 31, nothing came of it 0
+## Restoration Angel: in 66 decks, 27 on the table
+   answer A creature of yours that is no Angel: None: reach 26, used 2
+   answer A creature of yours that is no Angel: own creature: reach 26, used 24
+   cast hand: reach 30, used 27
+   on enters 0: fired 31, resolved 31, nothing came of it 7
+## Hero of Bladehold: in 66 decks, 20 on the table
+   cast hand: reach 31, used 20
+   on attacks 0: fired 17, resolved 17, nothing came of it 0
+   on attacks 1: fired 17, resolved 17, nothing came of it 0
+## Cloudgoat Ranger: in 66 decks, 16 on the table
+   act 0 Tap three Kithkin: +2/+0 and flying: reach 32, used 9
+   cast hand: reach 23, used 16
+   on enters 0: fired 21, resolved 21, nothing came of it 0
+## Archangel of Thune: in 65 decks, 19 on the table
+   cast hand: reach 24, used 19
+   on gain 0: fired 39, resolved 34, nothing came of it 0
+## Condemn: in 63 decks, 0 on the table
+   cast hand: reach 46, used 16
+   resolved 16, nothing came of it 0
+## Ephemerate: in 65 decks, 0 on the table
+   answer Cast Ephemerate free?: None: reach 20, used 3
+   answer Cast Ephemerate free?: cast: reach 20, used 17
+   cast hand: reach 58, used 26
+   other: Rebound: fired 23, resolved 23, nothing 6
+   resolved 43, nothing came of it 1
+## Journey to Nowhere: in 64 decks, 23 on the table
+   answer Target creature: own creature: reach 15, used 1
+   answer Target creature: their creature: reach 15, used 14
+   cast hand: reach 57, used 23
+   on enters 0: fired 23, resolved 23, nothing came of it 2
+## Raise the Alarm: in 65 decks, 0 on the table
+   cast hand: reach 64, used 30
+   resolved 30, nothing came of it 30
+## Valorous Stance: in 64 decks, 0 on the table
+   cast hand / Destroy: reach 33, used 8
+   cast hand / Indestructible: reach 62, used 3
+   resolved 11, nothing came of it 0
+## Glorious Anthem: in 66 decks, 17 on the table
+   cast hand: reach 52, used 17
+   stat 0: 112 turns
+## Unbreakable Formation: in 65 decks, 0 on the table
+   cast hand: reach 50, used 15
+   resolved 15, nothing came of it 0
+## Fumigate: in 65 decks, 0 on the table
+   cast hand: reach 63, used 13
+   resolved 13, nothing came of it 1
+## Seeker of the Way: in 66 decks, 24 on the table
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 35, used 24
+   on cast 0: fired 14, resolved 14, nothing came of it 0
+   on cast 1 Prowess: fired 14, resolved 14, nothing came of it 0
+## Attended Knight: in 66 decks, 31 on the table
+   cast free: reach 1, used 1
+   cast hand: reach 49, used 30
+   on enters 0: fired 38, resolved 38, nothing came of it 0
+## Wall of Omens: in 65 decks, 18 on the table
+   cast hand: reach 20, used 18
+   on enters 0: fired 19, resolved 19, nothing came of it 0
+## Luminarch Aspirant: in 65 decks, 25 on the table
+   answer Target creature you control: own creature: reach 68, used 68
+   cast hand: reach 42, used 26
+   on combat 0: fired 87, resolved 87, nothing came of it 1
+## Swords to Plowshares: in 65 decks, 0 on the table
+   cast hand: reach 74, used 26
+   resolved 26, nothing came of it 0
+## Sunlance: in 65 decks, 0 on the table
+   cast hand: reach 47, used 18
+   resolved 18, nothing came of it 1
+## Angel of Invention: in 66 decks, 19 on the table
+   answer Fabricate 2: Two +1/+1 counters: reach 18, used 8
+   answer Fabricate 2: Two Servos: reach 18, used 10
+   cast hand: reach 20, used 19
+   on enters 0: fired 19, resolved 19, nothing came of it 0
+   stat 0: 70 turns
+## Eyes in the Skies: in 65 decks, 0 on the table
+   answer Populate: one more of: own creature: reach 4, used 4
+   cast hand: reach 37, used 18
+   resolved 18, nothing came of it 18
+## Lone Missionary: in 67 decks, 26 on the table
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 50, used 29
+   on enters 0: fired 35, resolved 35, nothing came of it 0
+## Faerie Seer: in 66 decks, 20 on the table
+   answer Scry: bottom: reach 42, used 10
+   answer Scry: top: reach 42, used 32
+   answer Which on top?: lib: reach 13, used 13
+   cast hand: reach 32, used 21
+   on enters 0: fired 21, resolved 21, nothing came of it 21
+## Cloudfin Raptor: in 66 decks, 33 on the table
+   cast free: reach 1, used 1
+   cast hand: reach 50, used 35
+   on enters 0 Evolve: fired 71, resolved 71, nothing came of it 7
+## Pteramander: in 65 decks, 22 on the table
+   act 0 Adapt 4: reach 3, used 3
+   cast free: reach 1, used 1
+   cast hand: reach 43, used 27
+## Looter il-Kor: in 67 decks, 22 on the table
+   answer Discard: hand: reach 44, used 44
+   cast hand: reach 51, used 29
+   on hits player 0: fired 58, resolved 57, nothing came of it 0
+## Thrummingbird: in 66 decks, 24 on the table
+   cast hand: reach 48, used 23
+   on hits player 0: fired 32, resolved 32, nothing came of it 22
+## Augur of Bolas: in 66 decks, 25 on the table
+   answer Take an instant or sorcery: None: reach 7, used 0
+   answer Take an instant or sorcery: lib: reach 7, used 7
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 32, used 23
+   on enters 0: fired 29, resolved 29, nothing came of it 22
+## Ninja of the Deep Hours: in 66 decks, 16 on the table
+   act 0 Ninjutsu: reach 13, used 10
+   answer Draw a card?: False: reach 27, used 0
+   answer Draw a card?: True: reach 27, used 27
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 38, used 6
+   on hits player 0: fired 27, resolved 27, nothing came of it 0
+## Prosperous Thief: in 66 decks, 21 on the table
+   act 0 Ninjutsu: reach 10, used 8
+   cast hand: reach 36, used 15
+   on combat hits 0: fired 20, resolved 20, nothing came of it 0
+## Man-o'-War: in 68 decks, 25 on the table
+   answer Target creature: own creature: reach 29, used 1
+   answer Target creature: their creature: reach 29, used 28
+   cast hand: reach 41, used 25
+   on enters 0: fired 29, resolved 29, nothing came of it 1
+## Pestermite: in 66 decks, 23 on the table
+   answer Tap or untap a permanent: None: reach 25, used 0
+   answer Tap or untap a permanent: own creature: reach 25, used 2
+   answer Tap or untap a permanent: own land: reach 25, used 9
+   answer Tap or untap a permanent: own other: reach 3, used 0
+   answer Tap or untap a permanent: their creature: reach 20, used 11
+   answer Tap or untap a permanent: their land: reach 25, used 3
+   answer Tap or untap a permanent: their other: reach 8, used 0
+   cast hand: reach 45, used 24
+   on enters 0: fired 25, resolved 25, nothing came of it 2
+## Archaeomancer: in 66 decks, 11 on the table
+   answer An instant or sorcery in your graveyard: grave: reach 1, used 1
+   cast hand: reach 35, used 11
+   on enters 0: fired 8, resolved 8, nothing came of it 0
+## Murmuring Mystic: in 65 decks, 18 on the table
+   cast hand: reach 80, used 18
+   on cast 0: fired 3, resolved 3, nothing came of it 0
+## Phantasmal Dragon: in 66 decks, 17 on the table
+   cast hand: reach 24, used 17
+   on targeted 0: fired 13, resolved 13, nothing came of it 1
+## Sower of Temptation: in 66 decks, 23 on the table
+   answer Target creature: own creature: reach 27, used 0
+   answer Target creature: their creature: reach 27, used 27
+   cast hand: reach 27, used 24
+   on enters 0: fired 27, resolved 27, nothing came of it 2
+## Mulldrifter: in 65 decks, 20 on the table
+   cast evoke: reach 53, used 13
+   cast hand: reach 23, used 15
+   on enters 0: fired 29, resolved 29, nothing came of it 0
+   other: Evoke: fired 13, resolved 13, nothing 1
+## Keiga, the Tide Star: in 65 decks, 10 on the table
+   answer Target creature: their creature: reach 1, used 1
+   cast hand: reach 22, used 10
+   on dies 0: fired 1, resolved 1, nothing came of it 0
+## Rapid Hybridization: in 65 decks, 0 on the table
+   cast hand: reach 89, used 21
+   resolved 24, nothing came of it 1
+## Mana Leak: in 65 decks, 0 on the table
+   cast hand: reach 9, used 7
+   resolved 7, nothing came of it 0
+## Into the Roil: in 63 decks, 0 on the table
+   cast hand / kicked: reach 26, used 5
+   cast hand / unkicked: reach 52, used 17
+   resolved 22, nothing came of it 0
+## Exclude: in 65 decks, 0 on the table
+   cast hand: reach 17, used 17
+   resolved 17, nothing came of it 0
+## Claustrophobia: in 63 decks, 14 on the table
+   cast hand: reach 32, used 14
+   on enters 0: fired 15, resolved 15, nothing came of it 3
+## Chart a Course: in 64 decks, 0 on the table
+   answer Discard: hand: reach 21, used 21
+   cast hand: reach 58, used 27
+   resolved 28, nothing came of it 0
+## Curiosity: in 63 decks, 24 on the table
+   answer Draw a card?: False: reach 44, used 0
+   answer Draw a card?: True: reach 44, used 44
+   cast hand: reach 53, used 24
+   on hits player 0: fired 45, resolved 44, nothing came of it 0
+## Cloudkin Seer: in 66 decks, 28 on the table
+   cast hand: reach 47, used 30
+   on enters 0: fired 32, resolved 32, nothing came of it 0
+## Spectral Sailor: in 66 decks, 24 on the table
+   act 0 Draw a card: reach 43, used 19
+   cast hand: reach 39, used 29
+## Moon-Circuit Hacker: in 66 decks, 34 on the table
+   act 0 Ninjutsu: reach 12, used 9
+   answer Discard: hand: reach 13, used 13
+   answer Draw a card?: False: reach 35, used 13
+   answer Draw a card?: True: reach 35, used 22
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 46, used 28
+   on hits player 0: fired 35, resolved 35, nothing came of it 13
+## Moonsnare Specialist: in 66 decks, 25 on the table
+   act 0 Ninjutsu: reach 13, used 9
+   answer Return a creature to hand: None: reach 34, used 0
+   answer Return a creature to hand: own creature: reach 34, used 0
+   answer Return a creature to hand: their creature: reach 34, used 34
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 45, used 18
+   on enters 0: fired 34, resolved 34, nothing came of it 3
+## Slither Blade: in 66 decks, 24 on the table
+   cast hand: reach 39, used 30
+## Whirler Rogue: in 66 decks, 29 on the table
+   act 0 Tap two artifacts: cannot be blocked: reach 70, used 25
+   answer Tap an artifact: own creature: reach 11, used 9
+   answer Tap an artifact: own other: reach 4, used 3
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 43, used 30
+   on enters 0: fired 34, resolved 34, nothing came of it 0
+## Control Magic: in 65 decks, 26 on the table
+   cast free: reach 1, used 1
+   cast hand: reach 46, used 25
+## Serendib Efreet: in 68 decks, 19 on the table
+   cast hand: reach 38, used 21
+   on upkeep 0: fired 41, resolved 41, nothing came of it 0
+## Frost Lynx: in 66 decks, 29 on the table
+   answer Target creature an opponent controls: their creature: reach 19, used 19
+   answer Who is hit first?: their creature: reach 3, used 3
+   cast hand: reach 74, used 30
+   on enters 0: fired 27, resolved 27, nothing came of it 5
+## Mist-Syndicate Naga: in 66 decks, 64 on the table
+   act 0 Ninjutsu: reach 19, used 15
+   cast hand: reach 52, used 18
+   on hits player 0: fired 32, resolved 32, nothing came of it 0
+## Cloudreader Sphinx: in 67 decks, 18 on the table
+   answer Scry: bottom: reach 46, used 13
+   answer Scry: top: reach 46, used 33
+   answer Which on top?: lib: reach 13, used 13
+   cast hand: reach 63, used 20
+   on enters 0: fired 23, resolved 23, nothing came of it 23
+## Treasure Cruise: in 64 decks, 0 on the table
+   answer Delve: exile a card: None: reach 8, used 0
+   answer Delve: exile a card: grave: reach 36, used 36
+   cast free: reach 1, used 1
+   cast hand: reach 23, used 10
+   resolved 11, nothing came of it 0
+## Tetsuko Umezawa, Fugitive: in 66 decks, 26 on the table
+   cast hand: reach 55, used 27
+## Carrion Feeder: in 65 decks, 27 on the table
+   act 0 Sacrifice a creature: +1/+1 counter: reach 175, used 38
+   answer Sacrifice: own creature: reach 37, used 37
+   cast hand: reach 38, used 28
+   act 0: nothing came of it 3 of 38
+## Changeling Outcast: in 65 decks, 24 on the table
+   cast hand: reach 39, used 31
+## Blood Artist: in 65 decks, 28 on the table
+   answer Target player: foe: reach 92, used 92
+   answer Target player: me: reach 92, used 0
+   cast hand: reach 44, used 31
+   on dies 0: fired 92, resolved 90, nothing came of it 0
+## Shambling Ghast: in 66 decks, 23 on the table
+   answer -1/-1 on a creature of theirs: None: reach 11, used 5
+   answer -1/-1 on a creature of theirs: their creature: reach 11, used 6
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 32, used 28
+   on dies 0: fired 13, resolved 13, nothing came of it 0
+## Reassembling Skeleton: in 65 decks, 17 on the table
+   act 0 Return it to the battlefield tapped: reach 23, used 17
+   cast hand: reach 34, used 16
+## Vampire Nighthawk: in 66 decks, 21 on the table
+   cast hand: reach 29, used 21
+## Hypnotic Specter: in 66 decks, 22 on the table
+   cast hand: reach 45, used 23
+   on hits player 0: fired 22, resolved 21, nothing came of it 6
+## Gorging Vulture: in 66 decks, 27 on the table
+   cast hand: reach 68, used 28
+   on enters 0: fired 30, resolved 30, nothing came of it 0
+## Midnight Reaper: in 66 decks, 23 on the table
+   cast free: reach 1, used 1
+   cast hand: reach 54, used 25
+   on dies 0: fired 35, resolved 33, nothing came of it 0
+## Phyrexian Rager: in 66 decks, 16 on the table
+   cast hand: reach 39, used 17
+   on enters 0: fired 19, resolved 19, nothing came of it 0
+## Cemetery Reaper: in 67 decks, 20 on the table
+   act 0 Exile a creature card: a Zombie: reach 29, used 18
+   cast hand: reach 55, used 21
+   stat 0: 60 turns
+## Ravenous Chupacabra: in 66 decks, 24 on the table
+   answer Target creature an opponent controls: their creature: reach 21, used 21
+   cast hand: reach 32, used 26
+   on enters 0: fired 26, resolved 26, nothing came of it 0
+## Gatekeeper of Malakir: in 65 decks, 21 on the table
+   answer Sacrifice a creature: own creature: reach 7, used 7
+   answer Target player: foe: reach 10, used 10
+   answer Target player: me: reach 10, used 0
+   cast hand / kicked: reach 14, used 10
+   cast hand / unkicked: reach 34, used 15
+   on enters 0: fired 10, resolved 10, nothing came of it 0
+## Gray Merchant of Asphodel: in 66 decks, 13 on the table
+   cast hand: reach 20, used 12
+   on enters 0: fired 13, resolved 13, nothing came of it 0
+## Okiba-Gang Shinobi: in 66 decks, 12 on the table
+   act 0 Ninjutsu: reach 8, used 5
+   answer Discard: hand: reach 10, used 10
+   cast hand: reach 31, used 7
+   on hits player 0: fired 6, resolved 6, nothing came of it 0
+## Throat Slitter: in 66 decks, 21 on the table
+   act 0 Ninjutsu: reach 24, used 16
+   answer Target nonblack creature of theirs: their creature: reach 10, used 10
+   cast hand: reach 48, used 5
+   on hits player 0: fired 17, resolved 17, nothing came of it 1
+## Gurmag Angler: in 67 decks, 22 on the table
+   answer Delve: exile a card: None: reach 34, used 0
+   answer Delve: exile a card: grave: reach 78, used 78
+   cast hand: reach 32, used 24
+## Grave Titan: in 66 decks, 17 on the table
+   cast hand: reach 20, used 18
+   on enters 0: fired 19, resolved 19, nothing came of it 0
+   on attacks 0: fired 13, resolved 13, nothing came of it 0
+## Fatal Push: in 64 decks, 0 on the table
+   cast hand: reach 32, used 16
+   resolved 16, nothing came of it 2
+## Tragic Slip: in 65 decks, 0 on the table
+   cast hand: reach 77, used 23
+   resolved 23, nothing came of it 1
+## Village Rites: in 64 decks, 0 on the table
+   answer Sacrifice: own creature: reach 11, used 11
+   cast hand: reach 30, used 14
+   resolved 14, nothing came of it 0
+## Doom Blade: in 63 decks, 0 on the table
+   cast hand: reach 61, used 28
+   resolved 28, nothing came of it 0
+## Vicious Offering: in 64 decks, 0 on the table
+   answer Sacrifice: own creature: reach 5, used 5
+   cast hand / kicked: reach 45, used 6
+   cast hand / unkicked: reach 58, used 16
+   resolved 22, nothing came of it 1
+## Unearth: in 66 decks, 0 on the table
+   act 0 Cycle: reach 32, used 10
+   cast hand: reach 12, used 7
+   resolved 7, nothing came of it 7
+## Night's Whisper: in 63 decks, 0 on the table
+   cast hand: reach 35, used 20
+   resolved 20, nothing came of it 0
+## Victimize: in 65 decks, 0 on the table
+   answer Sacrifice a creature: own creature: reach 8, used 8
+   cast hand: reach 42, used 16
+   resolved 16, nothing came of it 0
+## Vraska's Contempt: in 64 decks, 0 on the table
+   cast hand: reach 38, used 24
+   resolved 24, nothing came of it 0
+## Dauthi Marauder: in 66 decks, 24 on the table
+   cast hand: reach 34, used 26
+## Dokuchi Silencer: in 66 decks, 21 on the table
+   act 0 Ninjutsu: reach 6, used 6
+   answer Destroy: their creature: reach 3, used 3
+   answer Discard a creature card to destroy a creature of theirs?: None: reach 13, used 7
+   answer Discard a creature card to destroy a creature of theirs?: hand: reach 13, used 6
+   cast hand: reach 44, used 19
+   on hits player 0: fired 19, resolved 19, nothing came of it 13
+## Typhoid Rats: in 66 decks, 27 on the table
+   cast hand: reach 31, used 29
+## Stitcher's Supplier: in 66 decks, 16 on the table
+   cast hand: reach 24, used 16
+   on enters 0: fired 16, resolved 16, nothing came of it 0
+   on dies 0: fired 11, resolved 11, nothing came of it 0
+## Ophiomancer: in 67 decks, 22 on the table
+   cast hand: reach 36, used 23
+   on upkeep 0: fired 32, resolved 32, nothing came of it 0
+## Liliana's Specter: in 65 decks, 26 on the table
+   answer Discard: hand: reach 22, used 22
+   cast hand: reach 45, used 28
+   on enters 0: fired 29, resolved 29, nothing came of it 4
+## Reanimate: in 64 decks, 0 on the table
+   cast hand: reach 36, used 17
+   resolved 17, nothing came of it 0
+## Bone Splinters: in 64 decks, 0 on the table
+   answer Sacrifice: own creature: reach 11, used 11
+   cast hand: reach 46, used 20
+   resolved 20, nothing came of it 0
+## Kokusho, the Evening Star: in 66 decks, 11 on the table
+   cast hand: reach 20, used 11
+   on dies 0: fired 5, resolved 5, nothing came of it 0
+## Monastery Swiftspear: in 65 decks, 16 on the table
+   cast hand: reach 23, used 16
+   on cast 0 Prowess: fired 17, resolved 17, nothing came of it 0
+## Mogg Fanatic: in 66 decks, 22 on the table
+   act 0 Sacrifice: 1 damage: reach 64, used 21
+   cast hand: reach 35, used 22
+   act 0: nothing came of it 1 of 21
+## Goblin Bushwhacker: in 66 decks, 24 on the table
+   answer Riot: riot: reach 1, used 1
+   cast hand / kicked: reach 36, used 16
+   cast hand / unkicked: reach 62, used 8
+   on enters 0: fired 16, resolved 16, nothing came of it 0
+## Young Pyromancer: in 65 decks, 23 on the table
+   cast hand: reach 47, used 23
+   on cast 0: fired 14, resolved 14, nothing came of it 0
+## Electrostatic Infantry: in 65 decks, 21 on the table
+   cast hand: reach 49, used 22
+   on cast 0: fired 10, resolved 10, nothing came of it 0
+## Kari Zev, Skyship Raider: in 66 decks, 26 on the table
+   cast hand: reach 38, used 29
+   on attacks 0: fired 38, resolved 38, nothing came of it 0
+   other: _gone: fired 33, resolved 33, nothing 7
+## Bloodrage Brawler: in 66 decks, 24 on the table
+   answer Discard: hand: reach 16, used 16
+   answer Riot: riot: reach 1, used 1
+   answer Who is hit first?: their creature: reach 1, used 1
+   answer Who is hit next?: their creature: reach 1, used 1
+   cast hand: reach 42, used 27
+   on enters 0: fired 28, resolved 28, nothing came of it 5
+## Viashino Pyromancer: in 65 decks, 23 on the table
+   answer Target player: foe: reach 24, used 24
+   answer Target player: me: reach 24, used 0
+   cast hand: reach 30, used 22
+   on enters 0: fired 24, resolved 24, nothing came of it 0
+## Legion Warboss: in 66 decks, 24 on the table
+   answer Mentor: an attacker with less power: own creature: reach 12, used 12
+   answer Riot: riot: reach 1, used 1
+   answer Who is hit first?: their creature: reach 2, used 2
+   cast hand: reach 42, used 24
+   on combat 0: fired 63, resolved 63, nothing came of it 0
+   on attacks 0: fired 16, resolved 16, nothing came of it 0
+## Guttersnipe: in 65 decks, 11 on the table
+   cast hand: reach 28, used 11
+   on cast 0: fired 5, resolved 5, nothing came of it 0
+## Keldon Raider: in 66 decks, 15 on the table
+   answer Discard a card to draw one?: None: reach 15, used 0
+   answer Discard a card to draw one?: hand: reach 15, used 15
+   cast free: reach 1, used 1
+   cast hand: reach 22, used 14
+   on enters 0: fired 15, resolved 15, nothing came of it 0
+## Flametongue Kavu: in 65 decks, 16 on the table
+   answer Target creature: own creature: reach 17, used 0
+   answer Target creature: their creature: reach 17, used 17
+   answer Who is hit first?: their creature: reach 1, used 1
+   answer Who is hit next?: their creature: reach 1, used 1
+   cast hand: reach 29, used 18
+   on enters 0: fired 18, resolved 18, nothing came of it 0
+## Beetleback Chief: in 65 decks, 13 on the table
+   cast hand: reach 26, used 13
+   on enters 0: fired 13, resolved 13, nothing came of it 0
+## Siege-Gang Commander: in 65 decks, 14 on the table
+   act 0 Sacrifice a Goblin: 2 damage: reach 16, used 7
+   answer Sacrifice a Goblin: own creature: reach 6, used 6
+   cast hand: reach 19, used 15
+   on enters 0: fired 17, resolved 17, nothing came of it 0
+## Charging Monstrosaur: in 66 decks, 21 on the table
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 24, used 21
+## Zealous Conscripts: in 65 decks, 20 on the table
+   answer Target permanent: own creature: reach 23, used 1
+   answer Target permanent: own land: reach 23, used 4
+   answer Target permanent: own other: reach 4, used 0
+   answer Target permanent: their creature: reach 23, used 18
+   answer Target permanent: their land: reach 23, used 0
+   answer Target permanent: their other: reach 8, used 0
+   cast hand: reach 37, used 22
+   on enters 0: fired 23, resolved 23, nothing came of it 0
+## Glorybringer: in 66 decks, 12 on the table
+   answer Exert: 4 damage to a creature of theirs: None: reach 15, used 1
+   answer Exert: 4 damage to a creature of theirs: their creature: reach 15, used 14
+   cast hand: reach 16, used 13
+   on attacks 0: fired 18, resolved 18, nothing came of it 4
+## Burst Lightning: in 64 decks, 0 on the table
+   cast hand / kicked: reach 21, used 1
+   cast hand / unkicked: reach 130, used 32
+   resolved 34, nothing came of it 3
+## Flame Slash: in 63 decks, 0 on the table
+   cast hand: reach 31, used 21
+   resolved 22, nothing came of it 0
+## Arc Trail: in 63 decks, 0 on the table
+   cast hand: reach 49, used 17
+   resolved 17, nothing came of it 0
+## Fling: in 64 decks, 0 on the table
+   answer Sacrifice: own creature: reach 8, used 8
+   cast hand: reach 61, used 13
+   resolved 13, nothing came of it 2
+## Claim the Firstborn: in 64 decks, 0 on the table
+   cast hand: reach 57, used 17
+   resolved 17, nothing came of it 0
+## Hordeling Outburst: in 63 decks, 0 on the table
+   cast hand: reach 25, used 16
+   resolved 16, nothing came of it 16
+## Faithless Looting: in 63 decks, 0 on the table
+   answer Discard: hand: reach 44, used 44
+   cast flashback: reach 29, used 10
+   cast hand: reach 38, used 14
+   resolved 24, nothing came of it 0
+## Goblin Bombardment: in 65 decks, 19 on the table
+   act 0 Sacrifice a creature: 1 damage: reach 109, used 66
+   answer Sacrifice: own creature: reach 46, used 46
+   cast hand: reach 62, used 18
+## Temur Battle Rage: in 64 decks, 0 on the table
+   cast hand: reach 126, used 12
+   resolved 11, nothing came of it 0
+## Banefire: in 63 decks, 0 on the table
+   cast hand / X: reach 44, used 19
+   resolved 19, nothing came of it 0
+## Impact Tremors: in 64 decks, 17 on the table
+   cast hand: reach 28, used 17
+   on enters 0: fired 95, resolved 95, nothing came of it 0
+## Goblin Instigator: in 65 decks, 25 on the table
+   answer Riot: riot: reach 1, used 1
+   cast hand: reach 43, used 26
+   on enters 0: fired 26, resolved 26, nothing came of it 0
+## Thermo-Alchemist: in 66 decks, 25 on the table
+   act 0 1 damage to them: reach 71, used 69
+   cast hand: reach 56, used 24
+   on cast 0: fired 25, resolved 25, nothing came of it 7
+## Lightning Bolt: in 65 decks, 0 on the table
+   cast hand: reach 66, used 29
+   resolved 29, nothing came of it 0
+## Fiery Cannonade: in 64 decks, 0 on the table
+   cast free: reach 1, used 1
+   cast hand: reach 97, used 13
+   resolved 15, nothing came of it 0
+## Pia and Kiran Nalaar: in 66 decks, 20 on the table
+   act 0 Sacrifice an artifact: 2 damage: reach 32, used 12
+   answer Riot: riot: reach 1, used 1
+   answer Sacrifice an artifact: own creature: reach 4, used 4
+   cast hand: reach 33, used 21
+   on enters 0: fired 20, resolved 20, nothing came of it 0
+   act 0: nothing came of it 1 of 12
+## Hellrider: in 65 decks, 18 on the table
+   cast hand: reach 38, used 19
+   on attacks 0: fired 41, resolved 38, nothing came of it 0
+## Kiln Fiend: in 65 decks, 23 on the table
+   cast hand: reach 39, used 23
+   on cast 0: fired 21, resolved 21, nothing came of it 0
+## Burning Sun's Avatar: in 65 decks, 12 on the table
+   answer 3 damage to a creature too: None: reach 16, used 0
+   answer 3 damage to a creature too: own creature: reach 16, used 2
+   answer 3 damage to a creature too: their creature: reach 14, used 14
+   cast hand: reach 18, used 14
+   on enters 0: fired 16, resolved 16, nothing came of it 0
+## Llanowar Elves: in 65 decks, 21 on the table
+   cast hand: reach 32, used 23
+## Experiment One: in 66 decks, 25 on the table
+   act 0 Remove two counters: regenerate: reach 50, used 3
+   cast hand: reach 40, used 25
+   on enters 0 Evolve: fired 34, resolved 34, nothing came of it 3
+   act 0: nothing came of it 3 of 3
+## Sakura-Tribe Elder: in 66 decks, 23 on the table
+   act 0 Sacrifice: find a basic land: reach 30, used 22
+   answer Find a basic land: lib: reach 22, used 22
+   answer Riot: riot: reach 1, used 1
+   cast hand: reach 30, used 20
+## Imperious Perfect: in 66 decks, 15 on the table
+   act 0 Create an Elf Warrior: reach 32, used 17
+   cast hand: reach 49, used 15
+   stat 0: 72 turns
+## Elvish Visionary: in 66 decks, 17 on the table
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 36, used 16
+   on enters 0: fired 19, resolved 19, nothing came of it 0
+## Scavenging Ooze: in 65 decks, 18 on the table
+   act 0 Exile a card: reach 46, used 49
+   answer Who is hit first?: their creature: reach 2, used 2
+   cast hand: reach 40, used 17
+   act 0: nothing came of it 1 of 49
+## Strangleroot Geist: in 65 decks, 24 on the table
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 37, used 25
+   other: Undying: fired 11, resolved 11, nothing 0
+## Eternal Witness: in 65 decks, 18 on the table
+   answer A card in your graveyard: None: reach 16, used 0
+   answer A card in your graveyard: grave: reach 16, used 16
+   cast hand: reach 63, used 19
+   on enters 0: fired 19, resolved 19, nothing came of it 3
+## Thrashing Brontodon: in 65 decks, 20 on the table
+   act 0 Sacrifice: destroy an artifact or enchantment: reach 40, used 4
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 41, used 22
+## Rishkar, Peema Renegade: in 66 decks, 28 on the table
+   answer +1/+1 counter on up to two creatures: None: reach 55, used 2
+   answer +1/+1 counter on up to two creatures: own creature: reach 53, used 52
+   answer +1/+1 counter on up to two creatures: their creature: reach 52, used 1
+   answer Riot: riot: reach 1, used 1
+   cast hand: reach 37, used 29
+   on enters 0: fired 28, resolved 28, nothing came of it 0
+## Splinterfright: in 65 decks, 16 on the table
+   answer Riot: riot: reach 1, used 1
+   cast hand: reach 65, used 17
+   on upkeep 0: fired 19, resolved 19, nothing came of it 0
+## Steel Leaf Champion: in 65 decks, 24 on the table
+   answer Riot: riot: reach 1, used 1
+   cast hand: reach 31, used 23
+## Penumbra Spider: in 65 decks, 17 on the table
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 40, used 19
+   on dies 0: fired 4, resolved 4, nothing came of it 0
+## Briarhorn: in 66 decks, 26 on the table
+   answer Target creature: own creature: reach 26, used 21
+   answer Target creature: their creature: reach 23, used 5
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast evoke: reach 104, used 4
+   cast hand: reach 50, used 23
+   on enters 0: fired 26, resolved 26, nothing came of it 1
+   other: Evoke: fired 4, resolved 4, nothing 0
+## Armorcraft Judge: in 67 decks, 20 on the table
+   answer Riot: riot: reach 1, used 1
+   answer Who is hit first?: their creature: reach 3, used 3
+   cast hand: reach 39, used 20
+   on enters 0: fired 20, resolved 20, nothing came of it 11
+## Kessig Cagebreakers: in 65 decks, 17 on the table
+   answer Riot: riot: reach 1, used 1
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 40, used 18
+   on attacks 0: fired 12, resolved 12, nothing came of it 3
+## Thragtusk: in 66 decks, 16 on the table
+   answer Riot: riot: reach 3, used 3
+   cast hand: reach 27, used 18
+   on enters 0: fired 18, resolved 18, nothing came of it 0
+   on leaves 0: fired 11, resolved 11, nothing came of it 0
+## Verdurous Gearhulk: in 66 decks, 25 on the table
+   answer Counter 1 of 4 goes on: own creature: reach 23, used 23
+   answer Counter 2 of 4 goes on: own creature: reach 23, used 23
+   answer Counter 3 of 4 goes on: own creature: reach 23, used 23
+   answer Counter 4 of 4 goes on: own creature: reach 23, used 23
+   cast hand: reach 30, used 26
+   on enters 0: fired 27, resolved 27, nothing came of it 0
+## Rancor: in 67 decks, 27 on the table
+   cast hand: reach 89, used 53
+   on leaves 0: fired 28, resolved 28, nothing came of it 0
+   stat 0: 185 turns
+## Prey Upon: in 65 decks, 0 on the table
+   cast hand: reach 41, used 24
+   resolved 24, nothing came of it 1
+## Ram Through: in 64 decks, 0 on the table
+   cast hand: reach 37, used 21
+   resolved 22, nothing came of it 2
+## Travel Preparations: in 63 decks, 0 on the table
+   cast flashback: reach 7, used 5
+   cast flashback / 0 targets: reach 7, used 0
+   cast flashback / 1 targets: reach 7, used 1
+   cast hand: reach 35, used 13
+   cast hand / 0 targets: reach 49, used 0
+   cast hand / 1 targets: reach 38, used 4
+   resolved 23, nothing came of it 0
+## Overrun: in 65 decks, 0 on the table
+   cast hand: reach 53, used 16
+   resolved 16, nothing came of it 0
+## Ravenous Baloth: in 66 decks, 11 on the table
+   act 0 Sacrifice a Beast: gain 4 life: reach 36, used 6
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 17, used 11
+## Managorger Hydra: in 65 decks, 21 on the table
+   cast hand: reach 89, used 22
+   on cast 0: fired 101, resolved 101, nothing came of it 0
+## Call of the Herd: in 64 decks, 0 on the table
+   cast flashback: reach 39, used 18
+   cast hand: reach 51, used 24
+   resolved 42, nothing came of it 42
+## Thornweald Archer: in 65 decks, 23 on the table
+   cast hand: reach 33, used 22
+## Merfolk Branchwalker: in 65 decks, 30 on the table
+   answer Explore: grave: reach 18, used 1
+   answer Explore: top: reach 18, used 17
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 51, used 31
+   on enters 0: fired 34, resolved 34, nothing came of it 0
+## Jadelight Ranger: in 67 decks, 16 on the table
+   answer Explore: grave: reach 24, used 0
+   answer Explore: top: reach 24, used 24
+   cast hand: reach 28, used 17
+   on enters 0: fired 17, resolved 17, nothing came of it 0
+## Deadbridge Goliath: in 66 decks, 17 on the table
+   act 0 Scavenge: reach 5, used 4
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 25, used 18
+## Renegade Krasis: in 66 decks, 21 on the table
+   answer Riot: riot: reach 1, used 1
+   answer Who is hit first?: their creature: reach 2, used 2
+   cast hand: reach 57, used 21
+   on evolved 0: fired 10, resolved 10, nothing came of it 4
+   on enters 0 Evolve: fired 10, resolved 10, nothing came of it 0
+## Crocanura: in 65 decks, 23 on the table
+   answer Riot: riot: reach 1, used 1
+   answer Who is hit first?: their creature: reach 2, used 2
+   cast hand: reach 44, used 23
+   on enters 0 Evolve: fired 29, resolved 29, nothing came of it 0
+## Elephant Guide: in 65 decks, 18 on the table
+   cast hand: reach 33, used 18
+   on dies 0: fired 5, resolved 5, nothing came of it 0
+   stat 0: 94 turns
+## Epic Confrontation: in 64 decks, 0 on the table
+   cast hand: reach 30, used 20
+   resolved 20, nothing came of it 0
+## Tireless Tracker: in 64 decks, 22 on the table
+   cast hand: reach 37, used 21
+   on enters 0: fired 32, resolved 32, nothing came of it 0
+   on sacrificed 0: fired 22, resolved 22, nothing came of it 0
+## Affectionate Indrik: in 66 decks, 17 on the table
+   answer It fights a creature of theirs: None: reach 17, used 0
+   answer It fights a creature of theirs: their creature: reach 17, used 17
+   answer Riot: riot: reach 1, used 1
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 25, used 17
+   on enters 0: fired 17, resolved 17, nothing came of it 1
+## Soulherder: in 78 decks, 24 on the table
+   answer Another creature of yours leaves and returns: None: reach 45, used 0
+   answer Another creature of yours leaves and returns: own creature: reach 45, used 45
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 67, used 24
+   on exiled 0: fired 68, resolved 68, nothing came of it 0
+   on end 0: fired 47, resolved 47, nothing came of it 2
+## Cloudblazer: in 80 decks, 18 on the table
+   cast free: reach 1, used 1
+   cast hand: reach 34, used 19
+   on enters 0: fired 31, resolved 31, nothing came of it 0
+## Brago, King Eternal: in 79 decks, 26 on the table
+   answer Claustrophobia goes on: own creature: reach 1, used 0
+   answer Claustrophobia goes on: their creature: reach 1, used 1
+   answer Curiosity goes on: own creature: reach 2, used 0
+   answer Curiosity goes on: their creature: reach 2, used 2
+   answer Leaves and returns: None: reach 134, used 27
+   answer Leaves and returns: own creature: reach 129, used 99
+   answer Leaves and returns: own other: reach 52, used 8
+   cast hand: reach 48, used 27
+   on hits player 0: fired 35, resolved 35, nothing came of it 1
+## Ingenious Infiltrator: in 70 decks, 27 on the table
+   act 0 Ninjutsu: reach 16, used 15
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 51, used 13
+   on hits player 0: fired 40, resolved 38, nothing came of it 0
+## Baleful Strix: in 71 decks, 15 on the table
+   cast hand: reach 22, used 19
+   on enters 0: fired 19, resolved 19, nothing came of it 0
+## Fallen Shinobi: in 71 decks, 20 on the table
+   act 0 Ninjutsu: reach 12, used 9
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 27, used 11
+   on hits player 0: fired 12, resolved 12, nothing came of it 12
+## Mayhem Devil: in 67 decks, 16 on the table
+   answer Any target: foe: reach 16, used 9
+   answer Any target: me: reach 16, used 0
+   answer Any target: own creature: reach 16, used 0
+   answer Any target: their creature: reach 16, used 7
+   cast hand: reach 46, used 18
+   on sacrificed 0: fired 16, resolved 16, nothing came of it 0
+## Judith, the Scourge Diva: in 67 decks, 16 on the table
+   answer Any target: foe: reach 23, used 14
+   answer Any target: me: reach 23, used 0
+   answer Any target: own creature: reach 18, used 0
+   answer Any target: their creature: reach 22, used 9
+   cast hand: reach 33, used 18
+   on dies 0: fired 23, resolved 23, nothing came of it 0
+   stat 0: 72 turns
+## Terminate: in 67 decks, 0 on the table
+   cast hand: reach 58, used 24
+   resolved 24, nothing came of it 0
+## Leafkin Avenger: in 55 decks, 13 on the table
+   act 0 Add {G} for each creature with power 4 or more: reach 28, used 18
+   act 1 Damage equal to its power: reach 8, used 5
+   answer Riot: riot: reach 1, used 1
+   cast hand: reach 35, used 16
+## Bloodbraid Elf: in 55 decks, 16 on the table
+   answer Cast Bloodrage Brawler free?: None: reach 1, used 0
+   answer Cast Bloodrage Brawler free?: cast: reach 1, used 1
+   answer Cast Burst Lightning free?: None: reach 1, used 0
+   answer Cast Burst Lightning free?: cast: reach 1, used 1
+   answer Cast Domri's Ambush free?: None: reach 3, used 0
+   answer Cast Domri's Ambush free?: cast: reach 3, used 3
+   answer Cast Fiery Cannonade free?: None: reach 1, used 0
+   answer Cast Fiery Cannonade free?: cast: reach 1, used 1
+   answer Cast Flame Slash free?: None: reach 1, used 0
+   answer Cast Flame Slash free?: cast: reach 1, used 1
+   answer Cast Goblin Bombardment free?: None: reach 1, used 0
+   answer Cast Goblin Bombardment free?: cast: reach 1, used 1
+   answer Cast Renegade Krasis free?: None: reach 1, used 0
+   answer Cast Renegade Krasis free?: cast: reach 1, used 1
+   answer Cast Rhythm of the Wild free?: None: reach 1, used 0
+   answer Cast Rhythm of the Wild free?: cast: reach 1, used 1
+   answer Cast Sakura-Tribe Elder free?: None: reach 2, used 0
+   answer Cast Sakura-Tribe Elder free?: cast: reach 2, used 2
+   answer Cast Scavenging Ooze free?: None: reach 1, used 0
+   answer Cast Scavenging Ooze free?: cast: reach 1, used 1
+   answer Cast Steel Leaf Champion free?: None: reach 1, used 0
+   answer Cast Steel Leaf Champion free?: cast: reach 1, used 1
+   answer Cast Strangleroot Geist free?: None: reach 1, used 0
+   answer Cast Strangleroot Geist free?: cast: reach 1, used 1
+   answer Cast Viashino Pyromancer free?: None: reach 1, used 0
+   answer Cast Viashino Pyromancer free?: cast: reach 1, used 1
+   answer Riot: riot: reach 4, used 4
+   cast hand: reach 26, used 16
+   other: Cascade: fired 16, resolved 16, nothing 0
+## Ghor-Clan Rampager: in 53 decks, 10 on the table
+   act 0 Bloodrush: +4/+4 and trample: reach 4, used 0
+   answer Riot: riot: reach 1, used 1
+   cast hand: reach 23, used 11
+## Good-Fortune Unicorn: in 68 decks, 18 on the table
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 52, used 22
+   on enters 0: fired 41, resolved 41, nothing came of it 0
+## Selesnya Charm: in 64 decks, 0 on the table
+   cast hand / +2/+2 and trample: reach 47, used 6
+   cast hand / Create a Knight: reach 54, used 24
+   cast hand / Exile: reach 13, used 1
+   resolved 31, nothing came of it 24
+## Armadillo Cloak: in 66 decks, 26 on the table
+   cast hand: reach 50, used 26
+   on deals damage 0: fired 44, resolved 44, nothing came of it 0
+   stat 0: 117 turns
+## Indulging Patrician: in 65 decks, 20 on the table
+   cast hand: reach 29, used 23
+   on end 0: fired 9, resolved 9, nothing came of it 0
+## Mortify: in 65 decks, 0 on the table
+   cast hand: reach 45, used 27
+   resolved 27, nothing came of it 1
+## Ayli, Eternal Pilgrim: in 65 decks, 18 on the table
+   act 0 Sacrifice another creature: gain life: reach 57, used 17
+   answer Sacrifice: own creature: reach 17, used 17
+   cast hand: reach 20, used 18
+   act 1 Sacrifice another creature: exile: NEVER IN REACH
+## Crackling Drake: in 61 decks, 9 on the table
+   cast hand: reach 19, used 9
+   on enters 0: fired 9, resolved 9, nothing came of it 0
+## Balmor, Battlemage Captain: in 60 decks, 26 on the table
+   cast hand: reach 50, used 28
+   on cast 0: fired 20, resolved 20, nothing came of it 0
+## Electrolyze: in 60 decks, 0 on the table
+   cast hand / 1 and 1: reach 40, used 14
+   cast hand / 2 damage: reach 40, used 13
+   resolved 27, nothing came of it 1
+## Lotleth Troll: in 71 decks, 27 on the table
+   act 0 Discard a creature card: +1/+1 counter: reach 77, used 67
+   act 1 Regenerate: reach 80, used 10
+   answer Discard a creature card: hand: reach 40, used 40
+   cast hand: reach 41, used 28
+   act 1: nothing came of it 10 of 10
+## Jarad, Golgari Lich Lord: in 72 decks, 16 on the table
+   act 0 Sacrifice another creature: they lose life equal to its power: reach 25, used 10
+   act 1 Sacrifice a Swamp and a Forest: back to your hand: reach 48, used 5
+   answer Sacrifice a Forest: own land: reach 3, used 3
+   answer Sacrifice a Swamp: own land: reach 3, used 3
+   answer Sacrifice: own creature: reach 6, used 6
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 34, used 19
+## Heroic Reinforcements: in 66 decks, 0 on the table
+   cast hand: reach 45, used 23
+   resolved 23, nothing came of it 0
+## Lightning Helix: in 65 decks, 0 on the table
+   cast hand: reach 28, used 19
+   resolved 19, nothing came of it 0
+## Figure of Destiny: in 68 decks, 22 on the table
+   act 0 Becomes 2/2: reach 26, used 22
+   act 1 Becomes 4/4: reach 26, used 18
+   act 2 Becomes 8/8 with flying and first strike: reach 7, used 5
+   cast hand: reach 34, used 25
+   act 0: nothing came of it 22 of 22
+   act 1: nothing came of it 18 of 18
+   act 2: nothing came of it 5 of 5
+## Shambleshark: in 82 decks, 34 on the table
+   answer Who is hit first?: their creature: reach 3, used 3
+   cast hand: reach 53, used 32
+   on enters 0 Evolve: fired 44, resolved 44, nothing came of it 0
+## Shardless Agent: in 81 decks, 23 on the table
+   answer Cast Augur of Bolas free?: None: reach 2, used 0
+   answer Cast Augur of Bolas free?: cast: reach 2, used 2
+   answer Cast Chart a Course free?: None: reach 1, used 0
+   answer Cast Chart a Course free?: cast: reach 1, used 1
+   answer Cast Cloudfin Raptor free?: None: reach 2, used 0
+   answer Cast Cloudfin Raptor free?: cast: reach 2, used 2
+   answer Cast Elvish Visionary free?: None: reach 1, used 0
+   answer Cast Elvish Visionary free?: cast: reach 1, used 1
+   answer Cast Experiment One free?: None: reach 1, used 0
+   answer Cast Experiment One free?: cast: reach 1, used 1
+   answer Cast Perilous Myr free?: None: reach 2, used 0
+   answer Cast Perilous Myr free?: cast: reach 2, used 2
+   answer Cast Ram Through free?: None: reach 1, used 0
+   answer Cast Ram Through free?: cast: reach 1, used 1
+   answer Cast Rapid Hybridization free?: None: reach 3, used 0
+   answer Cast Rapid Hybridization free?: cast: reach 3, used 3
+   answer Cast Sakura-Tribe Elder free?: None: reach 1, used 0
+   answer Cast Sakura-Tribe Elder free?: cast: reach 1, used 1
+   answer Cast Shambleshark free?: None: reach 6, used 0
+   answer Cast Shambleshark free?: cast: reach 6, used 6
+   answer Cast Thornweald Archer free?: None: reach 2, used 0
+   answer Cast Thornweald Archer free?: cast: reach 2, used 2
+   answer Cast Thrummingbird free?: None: reach 1, used 0
+   answer Cast Thrummingbird free?: cast: reach 1, used 1
+   answer Who is hit first?: their creature: reach 2, used 2
+   cast hand: reach 46, used 25
+   other: Cascade: fired 25, resolved 25, nothing 2
+## Zegana, Utopian Speaker: in 83 decks, 30 on the table
+   act 0 Adapt 4: reach 17, used 6
+   answer Who is hit first?: their creature: reach 1, used 1
+   answer Who is hit next?: their creature: reach 1, used 1
+   cast hand: reach 57, used 32
+   on enters 0: fired 15, resolved 15, nothing came of it 0
+   stat 0: 72 turns
+## Reflector Mage: in 79 decks, 36 on the table
+   answer Target creature an opponent controls: their creature: reach 27, used 27
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast free: reach 2, used 2
+   cast hand: reach 50, used 34
+   on enters 0: fired 46, resolved 46, nothing came of it 0
+## Silver-Fur Master: in 70 decks, 27 on the table
+   act 0 Ninjutsu: reach 5, used 2
+   cast hand: reach 44, used 25
+   stat 0: 83 turns
+## Falkenrath Aristocrat: in 68 decks, 15 on the table
+   act 0 Sacrifice a creature: indestructible: reach 56, used 7
+   answer Sacrifice: own creature: reach 7, used 7
+   cast hand: reach 26, used 15
+## Domri's Ambush: in 55 decks, 0 on the table
+   cast hand: reach 31, used 16
+   resolved 19, nothing came of it 0
+## Conclave Mentor: in 67 decks, 20 on the table
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 32, used 20
+   on dies 0: fired 12, resolved 12, nothing came of it 1
+## Cruel Celebrant: in 65 decks, 23 on the table
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 43, used 23
+   on dies 0: fired 65, resolved 63, nothing came of it 0
+## Sprite Dragon: in 62 decks, 18 on the table
+   cast hand: reach 25, used 19
+   on cast 0: fired 18, resolved 18, nothing came of it 0
+## Putrefy: in 69 decks, 0 on the table
+   cast hand: reach 40, used 23
+   resolved 23, nothing came of it 1
+## Dreg Mangler: in 71 decks, 22 on the table
+   act 0 Scavenge: reach 19, used 8
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 30, used 24
+## Boros Charm: in 67 decks, 0 on the table
+   cast hand / 4 damage: reach 40, used 24
+   cast hand / Double strike: reach 36, used 0
+   cast hand / Yours are indestructible: reach 40, used 0
+   resolved 24, nothing came of it 0
+## Master Biomancer: in 82 decks, 25 on the table
+   cast hand: reach 59, used 25
+## Bonesplitter: in 66 decks, 17 on the table
+   act 0 Equip: reach 57, used 46
+   cast hand: reach 20, used 17
+   stat 0: 125 turns
+   act 0: nothing came of it 46 of 46
+## Skullclamp: in 68 decks, 24 on the table
+   act 0 Equip: reach 95, used 103
+   cast hand: reach 41, used 24
+   on dies 0: fired 55, resolved 54, nothing came of it 0
+   stat 0: 120 turns
+   act 0: nothing came of it 103 of 103
+## Loxodon Warhammer: in 66 decks, 26 on the table
+   act 0 Equip: reach 85, used 61
+   cast hand: reach 64, used 26
+   stat 0: 142 turns
+   act 0: nothing came of it 61 of 61
+## Bottle Gnomes: in 67 decks, 23 on the table
+   act 0 Sacrifice: gain 3 life: reach 71, used 17
+   answer Riot: riot: reach 1, used 1
+   cast free: reach 1, used 1
+   cast hand: reach 75, used 22
+## Perilous Myr: in 66 decks, 19 on the table
+   answer Any target: foe: reach 13, used 3
+   answer Any target: me: reach 13, used 0
+   answer Any target: own creature: reach 10, used 0
+   answer Any target: their creature: reach 13, used 10
+   cast hand: reach 42, used 17
+   on dies 0: fired 13, resolved 13, nothing came of it 2
+## Solemn Simulacrum: in 67 decks, 14 on the table
+   answer Draw a card?: False: reach 6, used 0
+   answer Draw a card?: True: reach 6, used 6
+   answer Find a basic land: lib: reach 14, used 14
+   answer Search for a basic land?: False: reach 14, used 0
+   answer Search for a basic land?: True: reach 14, used 14
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 55, used 14
+   on enters 0: fired 14, resolved 14, nothing came of it 0
+   on dies 0: fired 6, resolved 6, nothing came of it 0
+## Hangarback Walker: in 67 decks, 24 on the table
+   act 0 +1/+1 counter: reach 52, used 18
+   cast hand / X: reach 44, used 25
+   on dies 0: fired 14, resolved 13, nothing came of it 0
+## Triskelion: in 67 decks, 21 on the table
+   act 0 Remove a counter: 1 damage: reach 35, used 53
+   cast hand: reach 32, used 21
+   act 0: nothing came of it 2 of 53
+## Smuggler's Copter: in 65 decks, 24 on the table
+   act 0 Crew: reach 102, used 52
+   answer Crew: tap a creature: own creature: reach 40, used 40
+   answer Discard: hand: reach 16, used 16
+   answer Draw a card, then discard one?: False: reach 39, used 17
+   answer Draw a card, then discard one?: True: reach 39, used 22
+   cast hand: reach 48, used 24
+   on attacks 0: fired 33, resolved 33, nothing came of it 16
+   on blocks 0: fired 6, resolved 6, nothing came of it 1
+   act 0: nothing came of it 52 of 52
+## Ornithopter: in 67 decks, 25 on the table
+   cast hand: reach 28, used 28
+## Pilgrim's Eye: in 67 decks, 25 on the table
+   answer Find a basic land: lib: reach 29, used 29
+   answer Search for a basic land?: False: reach 30, used 0
+   answer Search for a basic land?: True: reach 30, used 30
+   cast hand: reach 69, used 26
+   on enters 0: fired 30, resolved 30, nothing came of it 0
+## Filigree Familiar: in 67 decks, 17 on the table
+   cast hand: reach 39, used 17
+   on enters 0: fired 17, resolved 17, nothing came of it 0
+   on dies 0: fired 9, resolved 9, nothing came of it 0
+## Alloy Myr: in 66 decks, 18 on the table
+   cast hand: reach 64, used 19
+## Vulshok Morningstar: in 67 decks, 22 on the table
+   act 0 Equip: reach 63, used 39
+   cast hand: reach 48, used 22
+   stat 0: 118 turns
+   act 0: nothing came of it 39 of 39
+## Sylvok Lifestaff: in 66 decks, 26 on the table
+   act 0 Equip: reach 91, used 84
+   cast hand: reach 115, used 26
+   on dies 0: fired 17, resolved 17, nothing came of it 0
+   stat 0: 189 turns
+   act 0: nothing came of it 84 of 84
+## Walking Ballista: in 67 decks, 22 on the table
+   act 0 Remove a counter: 1 damage: reach 56, used 31
+   act 1 +1/+1 counter: reach 9, used 1
+   cast hand / X: reach 47, used 25
+## Juggernaut: in 67 decks, 19 on the table
+   cast free: reach 1, used 1
+   cast hand: reach 30, used 18
+## Burnished Hart: in 66 decks, 20 on the table
+   act 0 Sacrifice: find two basic lands: reach 41, used 4
+   answer Find a basic land: lib: reach 4, used 4
+   answer Find a second one: lib: reach 4, used 4
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 62, used 20
+## Myr Battlesphere: in 67 decks, 10 on the table
+   cast hand: reach 11, used 10
+   on enters 0: fired 10, resolved 10, nothing came of it 0
+   on attacks 0: fired 6, resolved 6, nothing came of it 6
+## Meteor Golem: in 66 decks, 7 on the table
+   answer Target nonland permanent of theirs: their creature: reach 7, used 7
+   answer Target nonland permanent of theirs: their other: reach 4, used 0
+   cast hand: reach 11, used 7
+   on enters 0: fired 7, resolved 7, nothing came of it 1
+## Marauding Blight-Priest: in 67 decks, 19 on the table
+   cast hand: reach 40, used 22
+   on gain 0: fired 20, resolved 20, nothing came of it 0
+## Gravedigger: in 66 decks, 20 on the table
+   answer A creature card in your graveyard: None: reach 17, used 0
+   answer A creature card in your graveyard: grave: reach 17, used 17
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 49, used 20
+   on enters 0: fired 21, resolved 21, nothing came of it 4
+## Disciple of Bolas: in 66 decks, 20 on the table
+   answer Sacrifice another creature: own creature: reach 13, used 13
+   cast hand: reach 47, used 19
+   on enters 0: fired 21, resolved 21, nothing came of it 2
+## Read the Bones: in 64 decks, 0 on the table
+   answer Scry: bottom: reach 32, used 11
+   answer Scry: top: reach 32, used 21
+   answer Which on top?: lib: reach 7, used 7
+   cast hand: reach 51, used 16
+   resolved 16, nothing came of it 0
+## Satyr Wayfinder: in 66 decks, 22 on the table
+   answer Take a land: None: reach 20, used 0
+   answer Take a land: lib: reach 20, used 20
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 44, used 22
+   on enters 0: fired 24, resolved 24, nothing came of it 0
+## Reclamation Sage: in 65 decks, 21 on the table
+   answer Destroy an artifact or enchantment: None: reach 17, used 3
+   answer Destroy an artifact or enchantment: own creature: reach 2, used 0
+   answer Destroy an artifact or enchantment: own other: reach 4, used 0
+   answer Destroy an artifact or enchantment: their creature: reach 8, used 8
+   answer Destroy an artifact or enchantment: their other: reach 7, used 6
+   answer Riot: riot: reach 1, used 1
+   cast hand: reach 62, used 22
+   on enters 0: fired 22, resolved 22, nothing came of it 8
+## Briarpack Alpha: in 66 decks, 16 on the table
+   answer Target creature: own creature: reach 16, used 11
+   answer Target creature: their creature: reach 16, used 5
+   answer Who is hit first?: their creature: reach 1, used 1
+   cast hand: reach 23, used 16
+   on enters 0: fired 16, resolved 16, nothing came of it 0
+## Garruk's Uprising: in 64 decks, 13 on the table
+   cast hand: reach 50, used 13
+   on enters 0: fired 9, resolved 9, nothing came of it 0
+   on enters 1: fired 7, resolved 7, nothing came of it 0
+   stat 0: 68 turns
+## Hardened Scales: in 63 decks, 6 on the table
+   cast hand: reach 57, used 6
+## Nessian Asp: in 66 decks, 17 on the table
+   act 0 Monstrosity 4: reach 10, used 4
+   answer Riot: riot: reach 2, used 2
+   answer Who is hit first?: their creature: reach 1, used 1
+   answer Who is hit next?: their creature: reach 1, used 1
+   cast hand: reach 30, used 17
+## Beast Within: in 65 decks, 0 on the table
+   cast hand: reach 110, used 19
+   resolved 19, nothing came of it 2
+## Rhythm of the Wild: in 53 decks, 15 on the table
+   cast hand: reach 45, used 14
+## Rhizome Lurcher: in 70 decks, 16 on the table
+   cast hand: reach 35, used 16
+## Izoni, Thousand-Eyed: in 72 decks, 9 on the table
+   act 0 Sacrifice another creature: draw a card: reach 22, used 10
+   answer Sacrifice: own creature: reach 9, used 9
+   cast hand: reach 13, used 8
+   on enters 0: fired 9, resolved 9, nothing came of it 1
+## Fathom Mage: in 80 decks, 10 on the table
+   answer Draw a card?: False: reach 5, used 0
+   answer Draw a card?: True: reach 5, used 5
+   cast hand: reach 59, used 9
+   on counters 0: fired 5, resolved 5, nothing came of it 0
+   on enters 0 Evolve: fired 5, resolved 5, nothing came of it 0
+## Blightning: in 65 decks, 0 on the table
+   answer Discard: hand: reach 28, used 28
+   cast hand: reach 35, used 17
+   resolved 17, nothing came of it 0
+## Glowspore Shaman: in 72 decks, 16 on the table
+   answer A land goes on top of your library: None: reach 13, used 0
+   answer A land goes on top of your library: grave: reach 13, used 13
+   cast hand: reach 40, used 16
+   on enters 0: fired 16, resolved 16, nothing came of it 0
+## Skyknight Legionnaire: in 68 decks, 24 on the table
+   cast hand: reach 47, used 24
+## Clue: in 0 decks, 73 on the table
+   act 0 Sacrifice: draw a card: reach 137, used 60
+## Soldier: in 0 decks, 180 on the table
+   answer Who is hit first?: their creature: reach 2, used 2
+## Kithkin Soldier: in 0 decks, 63 on the table
+## Phyrexian Golem: in 0 decks, 39 on the table
+   answer Who is hit first?: their creature: reach 1, used 1
+## Bird Illusion: in 0 decks, 3 on the table
+## Frog Lizard: in 0 decks, 23 on the table
+   answer Who is hit first?: their creature: reach 1, used 1
+## Treasure: in 0 decks, 27 on the table
+## Zombie: in 0 decks, 82 on the table
+   answer Who is hit first?: their creature: reach 1, used 1
+   answer Who is hit next?: their creature: reach 1, used 1
+## Goblin: in 0 decks, 214 on the table
+   answer Who is hit first?: their creature: reach 1, used 1
+## Ragavan: in 0 decks, 29 on the table
+## Elemental: in 0 decks, 15 on the table
+## Spider: in 0 decks, 3 on the table
+## Wolf: in 0 decks, 22 on the table
+   answer Who is hit first?: their creature: reach 1, used 1
+## Beast: in 0 decks, 28 on the table
+   answer Who is hit first?: their creature: reach 3, used 3
+   answer Who is hit next?: their creature: reach 2, used 2
+## Elephant: in 0 decks, 47 on the table
+   answer Who is hit first?: their creature: reach 2, used 2
+## Knight: in 0 decks, 24 on the table
+## Thopter: in 0 decks, 134 on the table
+## Servo: in 0 decks, 22 on the table
+   answer Who is hit first?: their creature: reach 1, used 1
+## Snake: in 0 decks, 32 on the table
+## Myr: in 0 decks, 40 on the table
+   answer Who is hit first?: their creature: reach 3, used 3
+## Bird: in 0 decks, 32 on the table
+## Elf Warrior: in 0 decks, 17 on the table
+## Insect: in 0 decks, 21 on the table

@@ -1,0 +1,16 @@
+from real import *
+P=["Plains"]*6+["Island"]*4
+D=lambda r:r.do([l for l in r.labels()][0].split("  x")[0])
+print("--- explore: nonland (choice), land")
+r=Laid(dict(hand=["Get Lost","Demon Wall"],board=P+["Demon Wall","Hired Claw"],library=["Shock","Plains","Shock","Sear"]),dict(board=["Demon Wall"]))
+r.do("Cast Get Lost on your Hired Claw"); D(r); print(r.labels()); r.show(False); r.do(r.labels()[-1]); D(r); r.show(False)
+print("--- Get Lost fizzles: they sacrifice Iceberg in reply -> no Maps")
+r=Laid(dict(hand=["Get Lost"],board=P),dict(board=["Aang's Iceberg"]+["Plains"]*3),wants=["Aang's Iceberg: Wa"])
+r.do("Cast Get Lost"); r.show(False)
+print("--- Restless Anchorage: enters tapped, animates, attacks, Map; end of turn; twice animated; sorcery removal")
+r=Laid(dict(hand=["Restless Anchorage"],board=P+["Restless Anchorage","Demon Wall"]),dict(board=["Demon Wall"]))
+r.do("Play Restless"); print(cardline(next(c for c in r.m.board()["cards"].values() if c["name"]=="Restless Anchorage" and c.get("tapped")),0))
+r.do("Restless Anchorage: {1}"); r.show()
+r.do("Go to combat") if any(l.startswith("Go to") for l in r.labels()) else r.do("Attack them with Restless"); print(r.labels()); r.do("Attack them with Restless") ; r.do("Declare"); r.show()
+while r.m.board()["ask"]["kind"]!="main": r.do(r.labels()[-1])
+r.show(False); r.do("End turn"); r.show(False)

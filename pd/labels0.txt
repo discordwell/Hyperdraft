@@ -1,0 +1,370 @@
+ODD [('Play Forest (N)', 1)]
+Ajani's Pridemate | Cast Ajani's Pridemate
+Domri's Ambush | Cast Domri's Ambush → your Zealous Conscripts and their Young Pyromancer
+Garruk's Uprising | Cast Garruk's Uprising
+Healer's Hawk | Cast Healer's Hawk
+Man-o'-War | Cast Man-o'-War
+Night's Whisper | Cast Night's Whisper
+Pilgrim's Eye | Cast Pilgrim's Eye
+Smuggler's Copter | Smuggler's Copter: Crew
+Smuggler's Copter | Cast Smuggler's Copter
+Vraska's Contempt | Cast Vraska's Contempt → their Lotleth Troll
+Adanto Vanguard | Adanto Vanguard: Pay 4 life: indestructible
+Adanto Vanguard | Cast Adanto Vanguard
+Affectionate Indrik | Cast Affectionate Indrik
+Alloy Myr | Cast Alloy Myr
+Angel of Invention | Cast Angel of Invention
+Angel of Vitality | Cast Angel of Vitality
+Arc Trail | Cast Arc Trail → them and you
+Archaeomancer | Cast Archaeomancer
+Archangel of Thune | Cast Archangel of Thune
+Armadillo Cloak | Cast Armadillo Cloak → your Conclave Mentor
+Armorcraft Judge | Cast Armorcraft Judge
+Attended Knight | Cast Attended Knight
+Augur of Bolas | Cast Augur of Bolas
+Baleful Strix | Cast Baleful Strix
+Balmor, Battlemage Captain | Cast Balmor, Battlemage Captain
+Banefire | Cast Banefire with X = 1 → them
+Banisher Priest | Cast Banisher Priest
+Beast Within | Cast Beast Within → your Forest
+Beetleback Chief | Cast Beetleback Chief
+Bloodrage Brawler | Cast Bloodrage Brawler
+Bonesplitter | Bonesplitter: Equip → your Scavenging Ooze
+Bonesplitter | Cast Bonesplitter
+Boros Charm | Cast Boros Charm (4 damage) → them
+Boros Charm | Cast Boros Charm (yours are indestructible)
+Boros Charm | Cast Boros Charm (double strike) → their Cloudfin Raptor
+Boros Elite | Cast Boros Elite
+Bottle Gnomes | Bottle Gnomes: Sacrifice: gain 3 life
+Bottle Gnomes | Cast Bottle Gnomes
+Brago, King Eternal | Cast Brago, King Eternal
+Briarhorn | Cast Briarhorn for its evoke cost
+Briarhorn | Cast Briarhorn
+Briarpack Alpha | Cast Briarpack Alpha
+Burst Lightning | Cast Burst Lightning → them
+Burst Lightning | Cast Burst Lightning with kicker → them
+Call of the Herd | Flash back Call of the Herd
+Call of the Herd | Cast Call of the Herd
+Carrion Feeder | Carrion Feeder: Sacrifice a creature: +1/+1 counter
+Carrion Feeder | Cast Carrion Feeder
+Cemetery Reaper | Cemetery Reaper: Exile a creature card: a Zombie → Jadelight Ranger in their graveyard
+Cemetery Reaper | Cast Cemetery Reaper
+Changeling Outcast | Cast Changeling Outcast
+Claim the Firstborn | Cast Claim the Firstborn → your Boros Elite
+Cloudblazer | Cast Cloudblazer
+Cloudfin Raptor | Cast Cloudfin Raptor free
+Cloudfin Raptor | Cast Cloudfin Raptor
+Cloudgoat Ranger | Cloudgoat Ranger: Tap three Kithkin: +2/+0 and flying
+Cloudgoat Ranger | Cast Cloudgoat Ranger
+Cloudkin Seer | Cast Cloudkin Seer
+Cloudreader Sphinx | Cast Cloudreader Sphinx
+Clue | Clue: Sacrifice: draw a card
+Conclave Mentor | Cast Conclave Mentor
+Condemn | Cast Condemn → their 2nd Goblin
+Curiosity | Cast Curiosity → their Llanowar Elves
+Dauthi Marauder | Cast Dauthi Marauder
+Deadbridge Goliath | Deadbridge Goliath in your graveyard: Scavenge → your Zegana, Utopian Speaker
+Deadbridge Goliath | Cast Deadbridge Goliath
+Disciple of Bolas | Cast Disciple of Bolas
+Doom Blade | Cast Doom Blade → their Elephant
+Electrostatic Infantry | Cast Electrostatic Infantry
+Elephant Guide | Cast Elephant Guide → your Scavenging Ooze
+Ephemerate | Cast Ephemerate → your Reflector Mage
+Eternal Witness | Cast Eternal Witness
+Exclude | Cast Exclude → Marauding Blight-Priest
+Experiment One | Cast Experiment One
+Eyes in the Skies | Cast Eyes in the Skies
+Faithless Looting | Flash back Faithless Looting
+Faithless Looting | Cast Faithless Looting
+Falkenrath Aristocrat | Falkenrath Aristocrat: Sacrifice a creature: indestructible
+Falkenrath Aristocrat | Cast Falkenrath Aristocrat
+Fallen Shinobi | Fallen Shinobi: Ninjutsu → your 2nd Zombie
+Fallen Shinobi | Cast Fallen Shinobi
+Fatal Push | Cast Fatal Push → their Figure of Destiny
+Fathom Mage | Cast Fathom Mage
+Fiery Cannonade | Cast Fiery Cannonade
+Figure of Destiny | Figure of Destiny: Becomes 2/2
+Figure of Destiny | Figure of Destiny: Becomes 4/4
+Figure of Destiny | Cast Figure of Destiny
+Flame Slash | Cast Flame Slash → their Boros Elite
+Flametongue Kavu | Cast Flametongue Kavu
+Fling | Cast Fling → them
+Frost Lynx | Cast Frost Lynx
+Glorious Anthem | Cast Glorious Anthem
+Goblin Bushwhacker | Cast Goblin Bushwhacker
+Goblin Bushwhacker | Cast Goblin Bushwhacker with kicker
+Goblin Instigator | Cast Goblin Instigator
+Good-Fortune Unicorn | Cast Good-Fortune Unicorn
+Grave Titan | Cast Grave Titan
+Gray Merchant of Asphodel | Cast Gray Merchant of Asphodel
+Gurmag Angler | Cast Gurmag Angler
+Guttersnipe | Cast Guttersnipe
+Hangarback Walker | Hangarback Walker: +1/+1 counter
+Hangarback Walker | Cast Hangarback Walker with X = 1
+Hellrider | Cast Hellrider
+Hero of Bladehold | Cast Hero of Bladehold
+Hordeling Outburst | Cast Hordeling Outburst
+Hypnotic Specter | Cast Hypnotic Specter
+Impact Tremors | Cast Impact Tremors
+Imperious Perfect | Cast Imperious Perfect
+Ingenious Infiltrator | Cast Ingenious Infiltrator
+Jadelight Ranger | Cast Jadelight Ranger
+Journey to Nowhere | Cast Journey to Nowhere
+Judith, the Scourge Diva | Cast Judith, the Scourge Diva
+Juggernaut | Cast Juggernaut
+Kari Zev, Skyship Raider | Cast Kari Zev, Skyship Raider
+Keiga, the Tide Star | Cast Keiga, the Tide Star
+Kessig Cagebreakers | Cast Kessig Cagebreakers
+Kiln Fiend | Cast Kiln Fiend
+Kokusho, the Evening Star | Cast Kokusho, the Evening Star
+Kor Skyfisher | Cast Kor Skyfisher
+Leafkin Avenger | Leafkin Avenger: Damage equal to its power → them
+Leafkin Avenger | Cast Leafkin Avenger
+Leafkin Avenger | Leafkin Avenger: Add {G} for each creature with power 4 or more
+Legion Warboss | Cast Legion Warboss
+Lightning Bolt | Cast Lightning Bolt → them
+Llanowar Elves | Cast Llanowar Elves
+Lone Missionary | Cast Lone Missionary
+Looter il-Kor | Cast Looter il-Kor
+Lotleth Troll | Lotleth Troll: Discard a creature card: +1/+1 counter
+Lotleth Troll | Lotleth Troll: Regenerate
+Lotleth Troll | Cast Lotleth Troll
+Loxodon Warhammer | Loxodon Warhammer: Equip → your Scavenging Ooze
+Loxodon Warhammer | Cast Loxodon Warhammer
+Luminarch Aspirant | Cast Luminarch Aspirant
+Marauding Blight-Priest | Cast Marauding Blight-Priest
+Master Biomancer | Cast Master Biomancer
+Mayhem Devil | Cast Mayhem Devil
+Midnight Reaper | Cast Midnight Reaper
+Mist-Syndicate Naga | Cast Mist-Syndicate Naga
+Mogg Fanatic | Mogg Fanatic: Sacrifice: 1 damage → them
+Mogg Fanatic | Cast Mogg Fanatic
+Monastery Swiftspear | Cast Monastery Swiftspear
+Moon-Circuit Hacker | Moon-Circuit Hacker: Ninjutsu → your Sower of Temptation
+Moon-Circuit Hacker | Cast Moon-Circuit Hacker
+Moonsnare Specialist | Cast Moonsnare Specialist
+Mulldrifter | Cast Mulldrifter for its evoke cost
+Mulldrifter | Cast Mulldrifter
+Murmuring Mystic | Cast Murmuring Mystic
+Myr Battlesphere | Cast Myr Battlesphere
+Ninja of the Deep Hours | Ninja of the Deep Hours: Ninjutsu → your Carrion Feeder
+Ninja of the Deep Hours | Cast Ninja of the Deep Hours
+Okiba-Gang Shinobi | Okiba-Gang Shinobi: Ninjutsu → your Dauthi Marauder
+Okiba-Gang Shinobi | Cast Okiba-Gang Shinobi
+Ornithopter | Cast Ornithopter
+Overrun | Cast Overrun
+Penumbra Spider | Cast Penumbra Spider
+Perilous Myr | Cast Perilous Myr
+Pestermite | Cast Pestermite
+Phantasmal Dragon | Cast Phantasmal Dragon
+Phyrexian Rager | Cast Phyrexian Rager
+Pia and Kiran Nalaar | Pia and Kiran Nalaar: Sacrifice an artifact: 2 damage → them
+Pia and Kiran Nalaar | Cast Pia and Kiran Nalaar
+Prey Upon | Cast Prey Upon → your Thragtusk and their Beast
+Pteramander | Cast Pteramander
+Raise the Alarm | Cast Raise the Alarm
+Rapid Hybridization | Cast Rapid Hybridization → their Boros Elite
+Ravenous Chupacabra | Cast Ravenous Chupacabra
+Read the Bones | Cast Read the Bones
+Reanimate | Cast Reanimate → Viashino Pyromancer in their graveyard
+Reclamation Sage | Cast Reclamation Sage
+Reflector Mage | Cast Reflector Mage
+Renegade Krasis | Cast Renegade Krasis
+Restoration Angel | Cast Restoration Angel
+Rhythm of the Wild | Cast Rhythm of the Wild free
+Rhythm of the Wild | Cast Rhythm of the Wild
+Rishkar, Peema Renegade | Cast Rishkar, Peema Renegade
+Satyr Wayfinder | Cast Satyr Wayfinder
+Scavenging Ooze | Scavenging Ooze: Exile a card → Kor Skyfisher in their graveyard
+Scavenging Ooze | Cast Scavenging Ooze
+Seeker of the Way | Cast Seeker of the Way
+Selesnya Charm | Cast Selesnya Charm (+2/+2 and trample) → your Beast
+Selesnya Charm | Cast Selesnya Charm (exile) → their Thragtusk
+Selesnya Charm | Cast Selesnya Charm (create a knight)
+Selfless Spirit | Selfless Spirit: Sacrifice: your team is indestructible
+Selfless Spirit | Cast Selfless Spirit free
+Selfless Spirit | Cast Selfless Spirit
+Serendib Efreet | Cast Serendib Efreet
+Shambleshark | Cast Shambleshark
+Shambling Ghast | Cast Shambling Ghast
+Shardless Agent | Cast Shardless Agent
+Siege-Gang Commander | Cast Siege-Gang Commander
+Silver-Fur Master | Silver-Fur Master: Ninjutsu → your Fallen Shinobi
+Silver-Fur Master | Cast Silver-Fur Master
+Skullclamp | Skullclamp: Equip → your Perilous Myr
+Skullclamp | Cast Skullclamp
+Skyknight Legionnaire | Cast Skyknight Legionnaire
+Solemn Simulacrum | Cast Solemn Simulacrum
+Soul Warden | Cast Soul Warden
+Soulherder | Cast Soulherder
+Sower of Temptation | Cast Sower of Temptation
+Spectral Sailor | Cast Spectral Sailor
+Splinterfright | Cast Splinterfright
+Steel Leaf Champion | Cast Steel Leaf Champion
+Strangleroot Geist | Cast Strangleroot Geist
+Sunlance | Cast Sunlance → their Monastery Swiftspear
+Temur Battle Rage | Cast Temur Battle Rage → their Boros Elite
+Terminate | Cast Terminate → their Jadelight Ranger
+Tetsuko Umezawa, Fugitive | Cast Tetsuko Umezawa, Fugitive
+Thermo-Alchemist | Cast Thermo-Alchemist
+Thornweald Archer | Cast Thornweald Archer
+Thraben Inspector | Cast Thraben Inspector
+Thragtusk | Cast Thragtusk
+Thrashing Brontodon | Thrashing Brontodon: Sacrifice: destroy an artifact or enchantment → their Smuggler's Copter
+Thrashing Brontodon | Cast Thrashing Brontodon
+Throat Slitter | Cast Throat Slitter
+Thrummingbird | Cast Thrummingbird
+Tireless Tracker | Cast Tireless Tracker
+Tragic Slip | Cast Tragic Slip → their Experiment One
+Travel Preparations | Cast Travel Preparations → your Cloudfin Raptor and their Luminarch Aspirant
+Treasure Cruise | Cast Treasure Cruise
+Triskelion | Triskelion: Remove a counter: 1 damage → them
+Triskelion | Cast Triskelion
+Typhoid Rats | Cast Typhoid Rats
+Unbreakable Formation | Cast Unbreakable Formation
+Unearth | Unearth: Cycle
+Unearth | Cast Unearth → Hypnotic Specter in your graveyard
+Valorous Stance | Cast Valorous Stance (indestructible) → their Spectral Sailor
+Valorous Stance | Cast Valorous Stance (destroy) → your Scavenging Ooze
+Verdurous Gearhulk | Cast Verdurous Gearhulk
+Viashino Pyromancer | Cast Viashino Pyromancer
+Vicious Offering | Cast Vicious Offering → their Monastery Swiftspear
+Vicious Offering | Cast Vicious Offering, sacrificing a creature → their Monastery Swiftspear
+Village Rites | Cast Village Rites
+Vulshok Morningstar | Vulshok Morningstar: Equip → your Ninja of the Deep Hours
+Vulshok Morningstar | Cast Vulshok Morningstar
+Wall of Omens | Cast Wall of Omens
+Whirler Rogue | Whirler Rogue: Tap two artifacts: cannot be blocked → your Ninja of the Deep Hours
+Whirler Rogue | Cast Whirler Rogue
+Young Pyromancer | Cast Young Pyromancer free
+Young Pyromancer | Cast Young Pyromancer
+Zealous Conscripts | Cast Zealous Conscripts
+Zegana, Utopian Speaker | Zegana, Utopian Speaker: Adapt 4
+Zegana, Utopian Speaker | Cast Zegana, Utopian Speaker
+---- questions
+Garruk's Uprising | respond | pass | Let Garruk's Uprising happen
+Healer's Hawk | respond | pass | Let Healer's Hawk happen
+Man-o'-War | Target creature | some | Man-o'-War → their Llanowar Elves
+Pilgrim's Eye | Find a basic land | some | Find a basic land: Island
+Pilgrim's Eye | Search for a basic land? | false | Pilgrim's Eye: don't
+Pilgrim's Eye | Search for a basic land? | true | Pilgrim's Eye: search for a basic land
+Pilgrim's Eye | respond | pass | Let Pilgrim's Eye happen
+Smuggler's Copter | Crew: tap a creature | some | Crew: tap a creature: your Cloudfin Raptor
+Smuggler's Copter | Discard | some | Discard: Treasure Cruise
+Smuggler's Copter | Draw a card, then discard one? | false | Smuggler's Copter: don't
+Smuggler's Copter | Draw a card, then discard one? | true | Smuggler's Copter: draw a card, then discard one
+Smuggler's Copter | respond | pass | Let Smuggler's Copter's ability happen
+ | Put a card on the bottom | some | Put a card on the bottom: Plains
+ | respond | pass | On to the damage
+Affectionate Indrik | It fights a creature of theirs | none | Affectionate Indrik: no more
+Affectionate Indrik | It fights a creature of theirs | some | Affectionate Indrik → their Master Biomancer
+Angel of Invention | Fabricate 2 | some | Angel of Invention: Two +1/+1 counters
+Arc Trail | respond | pass | Let Arc Trail happen
+Armadillo Cloak | respond | pass | Let Armadillo Cloak happen
+Attended Knight | respond | pass | Let Attended Knight happen
+Augur of Bolas | Take an instant or sorcery | none | Augur of Bolas: no more
+Augur of Bolas | Take an instant or sorcery | some | Take an instant or sorcery: Sunlance
+Balmor, Battlemage Captain | respond | pass | Let Balmor, Battlemage Captain happen
+Banisher Priest | Target creature an opponent controls | some | Banisher Priest → their Looter il-Kor
+Boros Charm | respond | pass | Let Boros Charm happen
+Boros Elite | respond | pass | Let Boros Elite's ability happen
+Brago, King Eternal | Leaves and returns | none | Brago, King Eternal: no more
+Brago, King Eternal | Leaves and returns | some | Brago, King Eternal → your Augur of Bolas
+Briarpack Alpha | Target creature | some | Briarpack Alpha → your Jadelight Ranger
+Call of the Herd | respond | pass | Let Call of the Herd happen
+Carrion Feeder | Sacrifice | some | Sacrifice: your Ninja of the Deep Hours
+Cloudfin Raptor | respond | pass | Let Cloudfin Raptor's ability happen
+Cloudgoat Ranger | respond | pass | Let Cloudgoat Ranger happen
+Ephemerate | Cast Ephemerate free? | false | Cast Ephemerate free → your Soulherder
+Ephemerate | Cast Ephemerate free? | none | Ephemerate: no more
+Eternal Witness | A card in your graveyard | none | Eternal Witness: no more
+Eternal Witness | A card in your graveyard | some | Eternal Witness → Beast Within in your graveyard
+Faithless Looting | Discard | some | Discard: Island
+Faithless Looting | respond | pass | Let Faithless Looting happen
+Falkenrath Aristocrat | Sacrifice | some | Sacrifice: your Hangarback Walker
+Fathom Mage | Draw a card? | false | Fathom Mage: don't
+Fathom Mage | Draw a card? | true | Fathom Mage: draw a card
+Flame Slash | respond | pass | Let Flame Slash happen
+Flametongue Kavu | Target creature | some | Flametongue Kavu → your Boros Elite
+Fling | Sacrifice | some | Sacrifice: your Zealous Conscripts
+Frost Lynx | Target creature an opponent controls | some | Frost Lynx → their Sower of Temptation
+Goblin Instigator | respond | pass | Let Goblin Instigator happen
+Grave Titan | respond | pass | Let Grave Titan's ability happen
+Gurmag Angler | Delve: exile a card | some | Delve: exile a card: Ravenous Chupacabra in your graveyard
+Hardened Scales | Cast Hardened Scales free? | false | Cast Hardened Scales free
+Hardened Scales | Cast Hardened Scales free? | none | Hardened Scales: no more
+Hypnotic Specter | respond | pass | Let Hypnotic Specter happen
+Imperious Perfect | Explore | some | Leave Imperious Perfect on top
+Jadelight Ranger | respond | pass | Let Jadelight Ranger happen
+Journey to Nowhere | Target creature | some | Journey to Nowhere → your Beast
+Kessig Cagebreakers | Riot | some | Kessig Cagebreakers: counter
+Kessig Cagebreakers | respond | pass | Let Kessig Cagebreakers happen
+Kor Skyfisher | Return a permanent you control | some | Return a permanent you control: your Plains
+Kor Skyfisher | respond | pass | Let Kor Skyfisher happen
+Leafkin Avenger | Riot | some | Leafkin Avenger: counter
+Legion Warboss | respond | pass | Let Legion Warboss happen
+Looter il-Kor | Discard | some | Discard: Grave Titan
+Lotleth Troll | Discard a creature card | some | Discard a creature card: Verdurous Gearhulk
+Luminarch Aspirant | respond | pass | Let Luminarch Aspirant happen
+Luminarch Aspirant | Target creature you control | some | Luminarch Aspirant → your Sower of Temptation
+Marauding Blight-Priest | respond | pass | Let Marauding Blight-Priest happen
+Mist-Syndicate Naga | respond | pass | Let Mist-Syndicate Naga happen
+Moon-Circuit Hacker | respond | pass | Let Moon-Circuit Hacker happen
+Moonsnare Specialist | Return a creature to hand | none | Moonsnare Specialist: no more
+Moonsnare Specialist | Return a creature to hand | some | Moonsnare Specialist → your Cemetery Reaper
+Mulldrifter | respond | pass | Let Mulldrifter happen
+Ninja of the Deep Hours | Draw a card? | false | Ninja of the Deep Hours: don't
+Ninja of the Deep Hours | Draw a card? | true | Ninja of the Deep Hours: draw a card
+Okiba-Gang Shinobi | Discard | some | Discard: Kessig Cagebreakers
+Ornithopter | respond | pass | Let Ornithopter happen
+Penumbra Spider | respond | pass | Let Penumbra Spider happen
+Perilous Myr | Any target | some | Perilous Myr → them
+Pestermite | Tap or untap a permanent | none | Pestermite: no more
+Pestermite | Tap or untap a permanent | some | Pestermite → their Plains
+Plains | Scry | some | Leave Plains on top
+Rapid Hybridization | respond | pass | Let Rapid Hybridization happen
+Ravenous Chupacabra | Target creature an opponent controls | some | Ravenous Chupacabra → their Goblin Instigator
+Reflector Mage | Target creature an opponent controls | some | Reflector Mage → their Monastery Swiftspear
+Restoration Angel | respond | pass | Let Restoration Angel happen
+Restoration Angel | A creature of yours that is no Angel | none | Restoration Angel: no more
+Restoration Angel | A creature of yours that is no Angel | some | Restoration Angel → your Wall of Omens
+Rishkar, Peema Renegade | respond | pass | Let Rishkar, Peema Renegade happen
+Rishkar, Peema Renegade | +1/+1 counter on up to two creatures | none | Rishkar, Peema Renegade: no more
+Rishkar, Peema Renegade | +1/+1 counter on up to two creatures | some | Rishkar, Peema Renegade → their Ninja of the Deep Hours
+Selfless Spirit | Scry | some | Leave Selfless Spirit on top
+Selfless Spirit | respond | pass | Let Selfless Spirit happen
+Shambleshark | Cast Shambleshark free? | false | Cast Shambleshark free
+Shambleshark | Cast Shambleshark free? | none | Shambleshark: no more
+Shambleshark | respond | pass | Let Shambleshark happen
+Silver-Fur Master | Riot | some | Silver-Fur Master: counter
+Solemn Simulacrum | Draw a card? | false | Solemn Simulacrum: don't
+Solemn Simulacrum | Draw a card? | true | Solemn Simulacrum: draw a card
+Solemn Simulacrum | Find a basic land | some | Find a basic land: Island
+Solemn Simulacrum | Search for a basic land? | false | Solemn Simulacrum: don't
+Solemn Simulacrum | Search for a basic land? | true | Solemn Simulacrum: search for a basic land
+Soulherder | Another creature of yours leaves and returns | none | Soulherder: no more
+Soulherder | Another creature of yours leaves and returns | some | Soulherder → your Reflector Mage
+Sower of Temptation | Riot | some | Sower of Temptation: counter
+Sower of Temptation | Target creature | some | Sower of Temptation → their Cemetery Reaper
+Swamp | Scry | some | Leave Swamp on top
+Terminate | respond | pass | Let Terminate happen
+Tetsuko Umezawa, Fugitive | respond | pass | Let Tetsuko Umezawa, Fugitive happen
+Thornweald Archer | Explore | some | Leave Thornweald Archer on top
+Thornweald Archer | Riot | some | Thornweald Archer: counter
+Thornweald Archer | respond | pass | Let Thornweald Archer happen
+Thraben Inspector | respond | pass | Let Thraben Inspector happen
+Thrashing Brontodon | respond | pass | Let Thrashing Brontodon happen
+Treasure Cruise | Delve: exile a card | none | Treasure Cruise: no more
+Treasure Cruise | Delve: exile a card | some | Delve: exile a card: Tragic Slip in your graveyard
+Verdurous Gearhulk | Counter 1 of 4 goes on | some | Counter 1 of 4 goes on: your Jadelight Ranger
+Verdurous Gearhulk | Counter 2 of 4 goes on | some | Counter 2 of 4 goes on: your Jadelight Ranger
+Verdurous Gearhulk | Counter 3 of 4 goes on | some | Counter 3 of 4 goes on: your Jadelight Ranger
+Verdurous Gearhulk | Counter 4 of 4 goes on | some | Counter 4 of 4 goes on: your Jadelight Ranger
+Verdurous Gearhulk | respond | pass | Let Verdurous Gearhulk happen
+Viashino Pyromancer | Target player | some | Viashino Pyromancer → them
+Village Rites | Sacrifice | some | Sacrifice: your Cemetery Reaper
+Vulshok Morningstar | Scry | some | Leave Vulshok Morningstar on top
+Vulshok Morningstar | respond | pass | Let Vulshok Morningstar happen
+Wall of Omens | respond | pass | Let Wall of Omens's ability happen
+Whirler Rogue | respond | pass | Let Whirler Rogue happen
+Zealous Conscripts | Target permanent | some | Zealous Conscripts → your Forest

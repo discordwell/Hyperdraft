@@ -1,9 +1,4 @@
-import sys; sys.path.insert(0,'$LEAD/reports/hearthstone')
-from sim import *
-import cProfile,pstats
-def run():
-    n=0
-    for s in range(3):
-        play(CLASSES[s],CLASSES[s+4],s,[B.Bot(0,'hard',random.Random(1)),B.Bot(1,'hard',random.Random(2))])
-t=time.time(); run(); print('plain',time.time()-t)
-p=cProfile.Profile(); p.runcall(run); pstats.Stats(p).sort_stats('tottime').print_stats(22)
+import sys, cProfile, pstats
+sys.argv = ["x", "~/wt/server-look-2", "25", "9"]
+cProfile.run(open("$LEAD/reports/look/build9-twins.py").read(), "/tmp/p.out")
+pstats.Stats("/tmp/p.out").sort_stats("cumtime").print_stats(45)

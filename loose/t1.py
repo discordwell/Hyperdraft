@@ -1,8 +1,13 @@
-import sys; sys.path.insert(0,'$LEAD/reports/hearthstone')
-from sim import *
-import cProfile,pstats
-def go():
-    for i,(a,b) in enumerate([('Mage','Warrior'),('Hunter','Paladin'),('Rogue','Priest'),('Shaman','Druid'),('Warlock','Mage')]):
-        t=time.time(); bots=[B.Bot(0,FAST,random.Random(i)),B.Bot(1,FAST,random.Random(i+9))]
-        g=play(a,b,i,bots); print(a,b,g.winner,g.turn,g.cause,[ (s.life,len(s.hearth),len(s.hand)) for s in g.sides],round(time.time()-t,2))
-p=cProfile.Profile(); p.runcall(go); pstats.Stats(p).sort_stats('tottime').print_stats(18)
+import os,sys
+os.environ["HYPERDRAFT_STRICT"]="1"
+sys.path.insert(0,'~/wt/printed-mtg-1')
+from tests.table.mtg_table import *
+m=table({"board":["Swamp"]*8,"hand":["Unholy Annex","Unholy Annex"]},{})
+print(labels(m))
+b=m.board(); print({k:v for k,v in b["cards"][b["you"]["hand"][0]].items() if k!="text"})
+mv=[a for a in m.legal() if "Ritual" in a.label][0]; print(mv)
+p=m.preview(mv.id); print(p.keys()); nb=p["board"]; print([nb["cards"][i]["name"] for i in nb["you"]["creatures"]+nb["you"]["others"]])
+do(m,"Cast Ritual Chamber"); print([ (s.kind,s.label) for s in m.steps])
+b=m.board(); print([(b["cards"][i]["name"],b["cards"][i].get("value"),b["cards"][i].get("room")) for i in b["you"]["creatures"]+b["you"]["others"]])
+print(labels(m))
+do(m,"Ritual Chamber: "); print([ (s.kind,s.label) for s in m.steps][-3:]); print(labels(m), names(m,"you","others"), names(m,"you","creatures"))

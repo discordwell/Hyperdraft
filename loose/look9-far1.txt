@@ -1,0 +1,7 @@
+mtg sc64_2026_02_02_7th_ub_netdeck,azorius_simulacrum_netdeck 7 twins, 28 hand cards changed, 21 lines, {'main': 5, 'respond': 1, 'mulligan': 1} with hand abilities: {'Harvester of Misery': 1} ; different words: 0
+mtg sc64_2026_02_02_7th_ub_netdeck,azorius_simulacrum_netdeck 8 twins, 35 hand cards changed, 21 lines, {'main': 5, 'choice': 3} with hand abilities: {'Harvester of Misery': 3} ; different words: 0
+mtg  6 twins, 24 hand cards changed, 18 lines, {'main': 5, 'mulligan': 1} with hand abilities: {'Marang River Regent': 1} ; different words: 0
+mtg leak 4 twins, 8 hand cards changed, 15 lines, {'main': 3, 'mulligan': 1} with hand abilities: {'Marang River Regent': 1} ; different words: 0
+mtg sc64_2026_02_02_7th_ub_netdeck,azorius_simulacrum_netdeck 8 twins, 33 hand cards changed, 19 lines, {'main': 4, 'choice': 1, 'mulligan': 2, 'target': 1} with hand abilities: {'Marang River Regent': 1, 'Harvester of Misery': 1} ; different words: 0
+mtg  6 twins, 21 hand cards changed, 14 lines, {'respond': 2, 'main': 4} with hand abilities: {} ; different words: 0
+mtg  7 twins, 24 hand cards changed, 23 lines, {'main': 4, 'choice': 2, 'mulligan': 1} with hand abilities: {'Harvester of Misery': 1} ; different words: 0
