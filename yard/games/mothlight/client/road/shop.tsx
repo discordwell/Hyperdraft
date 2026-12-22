@@ -9,13 +9,15 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { faceOf } from "../table.tsx";
 import { PickCard } from "./dark.tsx";
-import { Place, Quiet, pictureOf, RelicPicture, wideOf } from "./place.tsx";
-import { night, roadStyle, shadowText } from "./skin/look.ts";
+import { Place, pictureOf, RelicPicture, wideOf } from "./place.tsx";
+import { roadStyle, shadowText } from "./skin/look.ts";
 
 export function Shop(props: { readonly box: DesignBox; readonly act: number; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[]; readonly legal: readonly { readonly key: ActionKey; readonly action: { readonly t: string } }[] }) {
   const { stock, gold } = props;
   const wide = wideOf(props.box), k = wide / 1728;
   const [burning, setBurning] = useState(false);
+  /** The fire's price stands on its button once it has been asked. */
+  const [asked, setAsked] = useState(false);
   const has = (key: string): string | null => (props.legal.some(l => l.key === key) ? key : null);
   const may = props.deck.filter(c => has(`removeCard:${c.uid}`) !== null);
   const short = gold < stock.removalPrice;
@@ -37,29 +39,17 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; rea
         </ActionButton>
       ))}
       {!stock.removalUsed && (
-        <TipButton words={{ title: "Burn a card", line: "Take one card out of your deck for good." }} className="road-answer" data-control="burn" disabled={may.length === 0 && !short} onClick={() => setBurning(true)} style={{ position: "absolute", width: 236, left: 1572 * k - 118, top: 640, textAlign: "center" }}>
-          <strong className="display" style={{ fontSize: 25, fontWeight: 600 }}>Burn a card</strong>
+        <TipButton words={{ title: "Burn a card", line: asked && short ? "You cannot pay for it." : "Take one card out of your deck for good." }} className="road-answer" data-control="burn" disabled={(may.length === 0 && !short) || (asked && short)} onClick={() => { setAsked(true); setBurning(!short); }} style={{ position: "absolute", width: 236, left: 1572 * k - 118, top: 640, textAlign: "center" }}>
+          <strong className="display" style={{ display: "block", fontSize: 25, fontWeight: 600 }}>Burn a card</strong>
+          {asked && <Price n={stock.removalPrice} short={short} />}
         </TipButton>
       )}
       <ActionButton actionKey={has("leaveFence")} className="road-quiet" control="leave" moveOn="leave" style={{ position: "absolute", right: 54, bottom: 40, fontSize: 21 }}>Sail on</ActionButton>
-      {burning && !stock.removalUsed && (short
-        ? <TooDear price={stock.removalPrice} gold={gold} back={() => setBurning(false)} />
-        : <PickCard title={`Burn a card for ${stock.removalPrice} gold`} cards={may} wide={wide} keyFor={uid => `removeCard:${uid}`} back={() => setBurning(false)} />)}
+      {burning && !stock.removalUsed && <PickCard title={`Burn a card for ${stock.removalPrice} gold`} cards={may} wide={wide} keyFor={uid => `removeCard:${uid}`} back={() => setBurning(false)} />}
     </Place>
   );
 }
 
 function Price(props: { readonly n: number; readonly short: boolean }) {
   return <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 7, marginTop: 8, fontSize: 24, color: props.short ? "var(--dim)" : "var(--warm)", textShadow: shadowText }}><Glyph name="gold" size={22} />{props.n}</span>;
-}
-
-function TooDear(props: { readonly price: number; readonly gold: number; readonly back: () => void }) {
-  return (
-    <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: night(0.7) }} onClick={props.back}>
-      <div style={{ display: "grid", gap: 20, justifyItems: "center" }}>
-        <p className="display" style={{ margin: 0, fontSize: 34 }}>It costs {props.price} gold. You have {props.gold}.</p>
-        <Quiet name="Back" control="back" onClick={props.back} />
-      </div>
-    </div>
-  );
 }

@@ -1190,6 +1190,11 @@ export type MapSpacing = {
   readonly first: readonly StopKind[];
   /** The kinds the row before the last fight holds. Default: every `rest` kind (none: any kind). */
   readonly beforeLast: readonly StopKind[];
+  /**
+   * A kind of that row every way can still end on: each stop of the row before it leads to one, and a stop that leads to
+   * more than one stop there leads to something else as well, so the last fork is a choice. Default: none is asked for.
+   */
+  readonly lastFork?: StopKind;
   /** Kinds never met twice in a row along a path. Default: every kind but the plain fights. */
   readonly notTwice: readonly StopKind[];
   /** The first row a kind may stand on, by kind. Default: harder fights and rests from row 2, shops and studies from row 1. */

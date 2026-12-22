@@ -7,14 +7,13 @@ import type { CardView } from "../../../../packages/core/src/index.ts";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
-import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { faceOf } from "../table.tsx";
 import { Place, Quiet, pictureOf, RelicPicture, wideOf } from "./place.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
 import type { AnswerView, ChoiceView, LineView } from "./view.ts";
 
-const GLYPH: Readonly<Record<LineView["icon"], string>> = { gold: "gold", health: "health", most: "health", lantern: "lantern", dark: "lantern-out", card: "deck", relic: "relic", soot: "junk", burn: "grit", better: "upgrade", sail: "map", foe: "bleeding", wings: "draw" };
+const GLYPH: Readonly<Record<LineView["icon"], string>> = { gold: "gold", health: "health", most: "health", lantern: "lantern", dark: "lantern-out", card: "deck", relic: "relic", soot: "junk", burn: "exhausted", better: "upgrade", sail: "map", bleeding: "bleeding", flame: "grit", wings: "draw" };
 const keyOf = (answer: string, card?: number): string => `mech:wick:${answer}${card === undefined ? "" : `:${card}`}`;
 
 export function Dark(props: { readonly box: DesignBox; readonly act: number; readonly choice: ChoiceView; readonly deck: readonly CardView[] }) {
@@ -44,18 +43,17 @@ function AnswerRow({ answer, ask }: { readonly answer: AnswerView; readonly ask:
   /** One thing to carry away is named by what it is. */
   const found = answer.lines.length === 1 ? relic : undefined;
   const says = found === undefined ? answer.says : `Take ${found.name}`;
-  const tip = useTip({ title: says, line: "", extra: card === undefined ? undefined : { key: `${card.card}${card.upgraded}`, node: <Card face={faceOf(card, 0)} w={200} h={280} zone="shown" /> } });
-  const body = <span style={{ display: "grid", gridTemplateColumns: card !== undefined ? "1fr 146px" : relic !== undefined ? "1fr 92px" : "1fr", gap: 16, alignItems: "center" }}>
+  const body = <span style={{ display: "grid", gridTemplateColumns: card !== undefined ? "1fr 168px" : relic !== undefined ? "1fr 92px" : "1fr", gap: 16, alignItems: "center" }}>
     <span style={{ display: "grid", gap: 6 }}>
       <strong className="display" style={{ fontSize: 25, lineHeight: 1.1, fontWeight: 600 }}>{says}</strong>
-      {found !== undefined ? <span style={{ fontSize: 19, lineHeight: 1.32 }}><RulesText text={found.text} size={16} tips={false} /></span> : answer.lines.map(l => <Line key={l.text} line={l} />)}
+      {found !== undefined ? <span style={{ fontSize: 19, lineHeight: 1.32 }}><RulesText text={found.text} size={16} tips /></span> : answer.lines.map(l => <Line key={l.text} line={l} />)}
       {answer.not !== null && <em style={{ fontSize: 17, color: "var(--danger)" }}>{answer.not}.</em>}
     </span>
     {relic !== undefined && <RelicPicture relic={relic.relic} size={92} />}
-    {card !== undefined && <span style={{ pointerEvents: "none", margin: "-4px 0" }}><Card face={faceOf(card, 0)} w={146} h={204} zone="shown" /></span>}
+    {card !== undefined && <span style={{ margin: "-4px 0" }}><Card face={faceOf(card, 0)} w={168} h={235} zone="shown" tips /></span>}
   </span>;
-  if (answer.burns !== null && answer.not === null) return <button type="button" {...tip} className="road-answer" data-control={`ask-${answer.id}`} onClick={ask}>{body}</button>;
-  return <ActionButton actionKey={answer.not === null ? keyOf(answer.id) : null} className="road-answer" control={`answer-${answer.id}`} tip={tip} moveOn="answer">{body}</ActionButton>;
+  if (answer.burns !== null && answer.not === null) return <button type="button" className="road-answer" data-control={`ask-${answer.id}`} onClick={ask}>{body}</button>;
+  return <ActionButton actionKey={answer.not === null ? keyOf(answer.id) : null} className="road-answer" control={`answer-${answer.id}`} tip={null} moveOn="answer">{body}</ActionButton>;
 }
 
 function Line({ line }: { readonly line: LineView }) {
@@ -64,7 +62,7 @@ function Line({ line }: { readonly line: LineView }) {
   return (
     <span style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 10, fontSize: 19, lineHeight: 1.32, alignItems: "start" }}>
       <span style={{ ...ink, paddingTop: 2 }}><Glyph name={GLYPH[line.icon]} size={20} /></span>
-      <span style={ink}>{line.text}{more !== undefined && <span style={{ display: "block", fontSize: 16, color: "var(--soft)" }}><RulesText text={more} size={14} tips={false} /></span>}</span>
+      <span style={ink}><RulesText text={line.text} size={16} tips />{more !== undefined && <span style={{ display: "block", fontSize: 16, color: "var(--soft)" }}><RulesText text={more} size={14} tips /></span>}</span>
     </span>
   );
 }

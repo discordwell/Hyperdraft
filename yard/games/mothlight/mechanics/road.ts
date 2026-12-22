@@ -4,7 +4,7 @@
 
 import type { ActNo, CardDef, CardInstance, CardUid, EncSim, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, applyStatus, bossCase, caseDef, createCard, deckCards, drawFrom, drive, emitMech, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth, nextStops,
+  LAST_STOP, applyStatus, bossCase, caseDef, createCard, deckCards, drawFrom, drive, emitMech, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
   raiseMostHealth, raiseTier, relicPool, removableAt, rngKeys, rowOf, seed, shuffled, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import { ashCards } from "../content/cards/ash.ts";
@@ -30,8 +30,8 @@ export type Passed = { readonly kind: string; readonly row: number; readonly col
 export type Road = {
   /** The farthest row of the act's chart the lantern has shown: what has been seen stays seen. */
   readonly seen: { readonly act: number; readonly row: number };
-  /** The answer given at each stop. */
-  readonly done: readonly { readonly act: number; readonly stop: string; readonly choice: string; readonly answer: string }[];
+  /** The answer given at each stop. `ways`: where the stop led before the answer opened the whole next row; the chart stays drawn by them. */
+  readonly done: readonly { readonly act: number; readonly stop: string; readonly choice: string; readonly answer: string; readonly ways?: readonly string[] }[];
   readonly omens: readonly Waiting[];
   /** The way through each act whose beacon is lit. */
   readonly way: readonly { readonly act: number; readonly stops: readonly Passed[] }[];
@@ -67,6 +67,14 @@ function chartSeed(map: MapState): Seed {
   let h = 0x811c9dc5;
   for (const s of map.stops) for (const c of `${s.id}:${s.kind}:${s.case ?? ""};`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
   return seed(h);
+}
+
+/** What the act's chart is drawn from: a number of its own and the ways it was made with, so no answer moves a stop or an island. */
+export function chartDrawn(run: Pick<RunState, "map" | "mech">): { readonly seed: number; readonly ways: readonly (readonly [string, string])[] } {
+  const map = run.map;
+  if (map === undefined) return { seed: 0, ways: [] };
+  const opened = roadOf(run).done.filter(d => d.act === map.act);
+  return { seed: chartSeed(map), ways: map.stops.flatMap(s => (opened.find(d => d.stop === s.id)?.ways ?? s.to).map(to => [s.id, to] as const)) };
 }
 
 /** The choice at a stop of the chart; null at a stop that asks nothing. Row by row through the act's choices, so a way meets none twice while any is left. */
@@ -129,10 +137,11 @@ function relicGiven(game: Game, run: RunState, stop: MapStop, change: Extract<Ch
 // ---- saying it ---------------------------------------------------------------------------------------------------
 
 /** One line of an answer. `cost`: it takes something. `card`, `relic`: what it names, for the page to show. */
-export type Told = { readonly cost: boolean; readonly icon: "gold" | "health" | "most" | "lantern" | "dark" | "card" | "relic" | "soot" | "burn" | "better" | "sail" | "foe" | "wings"; readonly text: string; readonly card?: { readonly id: string; readonly tier: number }; readonly relic?: string };
+export type Told = { readonly cost: boolean; readonly icon: "gold" | "health" | "most" | "lantern" | "dark" | "card" | "relic" | "soot" | "burn" | "better" | "sail" | "bleeding" | "flame" | "wings"; readonly text: string; readonly card?: { readonly id: string; readonly tier: number }; readonly relic?: string };
 
 const list = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`);
 const cards = (n: number): string => (n === 1 ? "card" : "cards");
+const fights = (n: number): string => (n === 1 ? "one fight" : `${n} fights in a row`);
 
 function omenTold(game: Game, run: RunState, omen: Omen): Told[] {
   const { foes = {}, you = {} } = omen;
@@ -141,9 +150,9 @@ function omenTold(game: Game, run: RunState, omen: Omen): Told[] {
   const who = boss ?? "each foe";
   const told: Told[] = [];
   const say = (cost: boolean, icon: Told["icon"], text: string) => told.push({ cost, icon, text });
-  if (foes.bleeding !== undefined) say(false, "foe", boss !== null ? `${boss} starts with ${foes.bleeding} Bleeding` : `${when}, ${who} starts with ${foes.bleeding} Bleeding`);
-  if (foes.flame !== undefined) say(true, "foe", boss !== null ? `${boss} starts with ${foes.flame} Flame` : `${when}, ${who} starts with ${foes.flame} Flame`);
-  if (you.flame !== undefined) say(false, "lantern", `${when}, you start with ${you.flame} more Flame`);
+  if (foes.bleeding !== undefined) say(false, "bleeding", boss !== null ? `${boss} starts with ${foes.bleeding} Bleeding` : `${when}, ${who} starts with ${foes.bleeding} Bleeding`);
+  if (foes.flame !== undefined) say(true, "flame", boss !== null ? `${boss} starts with ${foes.flame} Flame` : `${when}, ${who} starts with ${foes.flame} Flame`);
+  if (you.flame !== undefined) say(false, "flame", `${when}, you start with ${you.flame} more Flame`);
   if (you.energy !== undefined) say(false, "wings", `${when}, you start with ${you.energy} more energy`);
   if (you.draw !== undefined) say(you.draw < 0, "wings", `${when}, you draw ${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`);
   return told;
@@ -159,7 +168,7 @@ export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, c
     case "mostHealth": return [{ cost: change.n < 0, icon: "most", text: `${change.n < 0 ? "Lose" : "Gain"} ${Math.abs(change.n)} max health` }];
     case "lantern": return [{ cost: false, icon: "lantern", text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
     case "lanternOut": return [
-      { cost: true, icon: "dark", text: "Your lantern goes out" },
+      { cost: true, icon: "dark", text: lit < (change.least ?? 1) ? `Put out a lantern lit for ${fights(change.least ?? 1)}` : `Your lantern goes out, and its ${flameOf(lit, game)} Flame with it` },
       ...(change.goldEach === undefined ? [] : [{ cost: false, icon: "gold" as const, text: `Gain ${change.goldEach * lit} gold: ${change.goldEach} for each fight in a row it has burned` }]),
     ];
     case "card": {
@@ -182,23 +191,33 @@ export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, c
   }
 }
 
-/** Why the run cannot do this now, in the page's words; null when it can. */
-function barred(game: Game, run: RunState, r: Json | null, stop: MapStop, change: Change): string | null {
+/** Why the run cannot do this now, in the page's words; null when it can. `idle`: nothing stands in its way, and nothing would come of it. */
+function barred(game: Game, run: RunState, r: Json | null, stop: MapStop, change: Change): { readonly why: string; readonly idle?: true } | null {
+  const lit = litIn(r);
   switch (change.do) {
-    case "gold": return change.n < 0 && run.gold < -change.n ? `You have ${run.gold} gold` : null;
-    case "allGold": return run.gold < change.least ? `They want at least ${change.least} gold` : null;
+    case "gold": return change.n < 0 && run.gold < -change.n ? { why: `You have ${run.gold} gold` } : null;
+    case "allGold": return run.gold < change.least ? { why: `They want at least ${change.least} gold` } : null;
     case "health":
-      if (change.n !== "all" && change.n < 0) return run.hp <= -change.n ? "You would not live through it" : null;
-      return run.hp >= run.maxHp ? "You are not hurt" : null;
-    case "mostHealth": return run.maxHp + change.n < 20 ? "There is too little of you left" : null;
-    case "lanternOut": return litIn(r) === 0 ? "Your lantern is already out" : null;
-    case "relic": return relicGiven(game, run, stop, change) === null ? "Nothing is left to find" : null;
-    case "burn": return burnable(game, run, change.good === true).length === 0 ? "You have no card for it" : null;
+      if (change.n !== "all" && change.n < 0) return run.hp <= -change.n ? { why: "You would not live through it" } : null;
+      return run.hp >= run.maxHp ? { why: "You are not hurt", idle: true } : null;
+    case "mostHealth": return run.maxHp + change.n < 20 ? { why: "There is too little of you left" } : null;
+    case "lanternOut": return lit === 0 ? { why: "Your lantern is already out" } : lit < (change.least ?? 1) ? { why: `Yours has been lit for ${fights(lit)}` } : null;
+    case "relic": return relicGiven(game, run, stop, change) === null ? { why: "Nothing is left to find", idle: true } : null;
+    case "burn": return burnable(game, run, change.good === true).length === 0 ? { why: "You have no card for it" } : null;
     case "better":
-    case "everyBetter": return bettered(game, run, stop, change).length === 0 ? "Those are all upgraded" : null;
-    case "sail": return rowOf(run.map!, stop.row + 1).length <= nextStops(run.map!).length ? "You can reach every stop already" : null;
+    case "everyBetter": return bettered(game, run, stop, change).length === 0 ? { why: "Those are all upgraded", idle: true } : null;
+    case "sail": return rowOf(run.map!, stop.row + 1).length <= stop.to.length ? { why: "You can reach every stop already", idle: true } : null;
     default: return null;
   }
+}
+
+/** What an answer comes to for this run now: why it cannot be given, and the changes it makes; what would do nothing is left out unless all it gives would. */
+function comesTo(game: Game, run: RunState, r: Json | null, stop: MapStop, answer: Answer): { readonly not: string | null; readonly does: readonly Change[] } {
+  const parts = answer.does.map(change => ({ change, bar: barred(game, run, r, stop, change), gives: told(game, run, r, stop, change).some(line => !line.cost) }));
+  const gifts = parts.filter(part => part.gives);
+  const vain = gifts.length > 0 && gifts.every(part => part.bar?.idle === true);
+  const bar = parts.find(part => part.bar !== null && part.bar.idle !== true)?.bar ?? (vain ? gifts[0]!.bar : null);
+  return { not: bar?.why ?? null, does: parts.filter(part => bar !== null || part.bar === null).map(part => part.change) };
 }
 
 /** An answer as the page shows it: its lines, why it cannot be given now, and whether it asks for a card (and which will do). */
@@ -207,10 +226,10 @@ export type AnswerView = { readonly id: string; readonly says: string; readonly 
 export function answersAt(game: Game, run: RunState, r: Json | null, stop: MapStop, choice: Omit<Choice, "act">): AnswerView[] {
   return choice.answers.map(answer => {
     const burn = answer.does.find(change => change.do === "burn");
+    const { not, does } = comesTo(game, run, r, stop, answer);
     return {
-      id: answer.id, says: answer.says,
-      lines: answer.does.flatMap(change => told(game, run, r, stop, change)),
-      not: answer.does.map(change => barred(game, run, r, stop, change)).find(why => why !== null) ?? null,
+      id: answer.id, says: answer.says, not,
+      lines: does.flatMap(change => told(game, run, r, stop, change)),
       burns: burn === undefined ? null : burnable(game, run, burn.good === true).map(card => card.uid),
     };
   });
@@ -267,7 +286,7 @@ export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
   const { stop, choice } = here;
   const offers = answersAt(game, run, r, stop, choice).flatMap((view, i) => {
     if (view.not !== null) return [];
-    const does = choice.answers[i]!.does;
+    const { does } = comesTo(game, run, r, stop, choice.answers[i]!);
     const say = (cost: boolean): string => view.lines.filter(line => line.cost === cost).map(line => line.text).join(", ") || "nothing";
     const offer = (card: CardInstance | null) => ({
       worth: does.reduce((sum, change) => sum + worth(game, run, r, stop, change, card), 0),
@@ -337,10 +356,11 @@ export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
   const answer: Answer | undefined = choice.answers.find(a => a.id === id);
   const burned = uid === undefined ? null : Object.values(run.deck).find(card => String(card.uid) === uid)!.uid;
   const seen = shown(run, r);
+  const does = answer === undefined ? [] : comesTo(sim.game, run, r, stop, answer).does;
   let next: Lantern = { ...(r as Lantern) };
-  for (const change of answer?.does ?? []) next = give(sim, next, stop, choice.name, change, burned);
+  for (const change of does) next = give(sim, next, stop, choice.name, change, burned);
   const road = roadIn(next);
-  return { ...next, road: { ...road, seen, best: Math.max(road.best, next.lit), done: [...road.done, { act: run.act, stop: stop.id, choice: choice.id, answer: id! }] } };
+  return { ...next, road: { ...road, seen, best: Math.max(road.best, next.lit), done: [...road.done, { act: run.act, stop: stop.id, choice: choice.id, answer: id!, ...(does.some(change => change.do === "sail") ? { ways: stop.to } : {}) }] } };
 }
 
 /** What the lantern has shown by now, kept before its light changes. */
