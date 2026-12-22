@@ -176,12 +176,13 @@ export function mountTable(root, toy, words = {}, given = {}) {
       if (!peek && !drag && !lifted) for (const [side, { shot }] of Object.entries(now)) if (shot) sheet(shot, 0.075 * one('me'), side)
       // who fires, in which order, at which cells. What lands on one cell is one number, and two that begin in one cell stand side by side
       const nos = new Map(), lands = new Map(), add = (m, c, v) => { const k = String(c); if (!m.has(k)) m.set(k, { c, all: [] }); m.get(k).all.push(v) }
+      const told = a.shots.filter((s) => s.guns || s.hits.some((h) => h.to === 'me')), no = (s) => (told.length > 1 ? told.indexOf(s) + 1 : 0) // the order says something only when two of them hit
       for (const s of a.shots) {
         const k = one(s.by), harm = s.mine ? GOLD : HARM
-        if (s.guns) { sheet(s, 0.24 * k); add(nos, s.lines[s.lines.length >> 1].cells[0] ?? s.lines[s.lines.length >> 1].from, { n: s.n, mine: true, k }); continue }
+        if (s.guns) { sheet(s, 0.24 * k); if (no(s)) add(nos, s.lines[s.lines.length >> 1].cells[0] ?? s.lines[s.lines.length >> 1].from, { n: no(s), mine: true, k }); continue }
         const l = s.lines[0], end = l.at ? l.cells.findIndex((c) => same(c, l.at)) : l.cells.length
         l.cells.forEach((c, i) => { const on = hers(c) && (a.after.me.cells.some((q) => same(q, c)) || i <= end), p = on ? high : low; p.poly(sc.poly(c, 0.94), harm, (i <= end ? 0.3 : 0.1) * k, on ? sc.UP : 0.4); if (on && !s.mine) p.hatch(sc.poly(c, 0.94), harm, (i <= end ? 0.9 : 0.35) * k, sc.UP + 0.2) })
-        if (l.cells.length) add(nos, l.cells[0], { n: s.n, mine: s.mine, k })
+        if (l.cells.length && no(s)) add(nos, l.cells[0], { n: no(s), mine: s.mine, k })
         for (const h of s.hits) if (h.to === 'me') { const c = h.cell ?? l.at, by = sc.where(s.by); add(lands, c, { ...h, k, beyond: !!by && sc.px(by)[1] < sc.px(sc.flat(c))[1] }) }
       }
       for (const h of a.bumps) if (h.to === 'me' && h.cell) add(lands, h.cell, { ...h, k: 1 })
