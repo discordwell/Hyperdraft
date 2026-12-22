@@ -115,7 +115,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Applejack", "Gain 7 Block. Drink.", "Gain 7 Block. Your Block stays next turn. Drink."],
     ["Rotgut", "Gain 2 energy. If your Drunk is 3 or more, gain 2 more energy. Drink 2.", "Gain 2 energy. If your Drunk is 3 or more, gain 2 more energy and draw 2 cards. Drink 2."],
     ["Black Coffee", "Draw 1 card, plus 1 for each Drunk you have. Your Drunk becomes 0. Exhaust.", "Costs 0. Draw 1 card, plus 1 for each Drunk you have. Your Drunk becomes 0. Exhaust."],
-    ["Walk It Off", "Gain 7 Block. Shake off your Exposed, Shaken and Bleeding.", "Gain 7 Block. Put your Exposed, Shaken and Bleeding on every enemy."],
+    ["Walk It Off", "Gain 7 Block. Shake off your Exposed, Shaken and Bleeding.", "Gain 9 Block. Put your Exposed, Shaken and Bleeding on every enemy."],
     ["Brass Tacks", "Deal 10 damage. If this defeats the target, draw 1 card.", "Deal 10 damage. If there is only one enemy, deal 10 damage again. If this defeats the target, draw 1 card."],
     ["Off the Books", "Fill 1 on the optional step. Exhaust.", "Fill 1 on the optional step."],
     ["Fire Escape", "Gain 5 Block. The cards left in your hand stay when this turn ends.", "Costs 0. Gain 5 Block. The cards left in your hand stay when this turn ends."],
@@ -128,7 +128,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ],
     ["Lucky Break", "Draw 1 card.", "Draw 1 card."],
     ["Beat Him to It", "Take 2 boxes off the rival's meter. Draw 2 cards.", "If the rival's meter is not full, take 2 boxes off it. Otherwise, Fill 1. Draw 2 cards."],
-    ["Closing In", "Deal 5 damage, plus 5 for each filled step.", "Pocket. Deal 5 damage, plus 5 for each filled step."],
+    ["Closing In", "Deal 6 damage. Whenever a step fills, this comes back to your hand and costs nothing until you use it.", "Deal 6 damage to all enemies. Whenever a step fills, this comes back to your hand and costs nothing until you use it."],
     ["Night Owl", "Draw 1 card. Spent: next turn, gain 1 energy.", "Draw 1 card. Spent: next turn, gain 1 energy and draw 1 card."],
     ["Old Partner", "At the end of your turn, if you have 1 or more energy, Fill 1.", "Costs 1. At the end of your turn, if you have 1 or more energy, Fill 1."],
     // The doubled pool's (2026-12-19), written from cardText and upgradeText as they print (T4).
@@ -137,12 +137,12 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Bender", "Deal 4 damage, and again for each Drink card you played this turn. Drink.", "Deal 4 damage, and again for each Drink card you've played this case. Drink."],
     ["Firewater", "Exhaust up to 2 cards from your hand. Gain 2 energy. Drink 2.", "Exhaust up to 2 cards from your hand. Deal 5 damage to all enemies for each card Exhausted this turn. Gain 2 energy. Drink 2."],
     ["Last Call", "Gain 1 energy, plus 1 for each Drink card you played this turn. Drink. Exhaust.", "Gain 1 energy, plus 1 for each Drink card you played this turn. Drink."],
-    ["Moonshine", "Gain energy equal to your Drunk. Draw 2 cards. Drink 2. Exhaust.", "Gain energy equal to your Drunk. Draw 1 card for each Drunk you have. Drink 2. Exhaust."],
+    ["Moonshine", "Gain energy equal to your Drunk. Draw 2 cards. Drink 2. Exhaust.", "Drink 2. Gain energy equal to your Drunk. Draw 1 card for each Drunk you have. Exhaust."],
     ["Roundhouse", "Deal 6 damage to all enemies. Spent: gain 4 Block.", "Deal 6 damage to all enemies. Apply 1 Exposed to all enemies. Spent: gain 4 Block."],
     ["Burn the Letter", "Draw 3 cards. Exhaust.", "Draw 3 cards. You may Exhaust a card from your hand. Exhaust."],
     ["Clipping", "Put a card from your hand on top of your draw pile. Gain 5 Block.", "Put a card from your hand on top of your draw pile. Gain 5 Block. Spent: gain 8 Block."],
-    ["Run For It", "Gain 12 Block. Exhaust.", "Gain 12 Block. Next turn, gain 6 Block. Exhaust."],
-    ["Dig In", "Gain Block equal to your Block.", "Gain 5 Block. Gain Block equal to your Block."],
+    ["Run For It", "Gain 15 Block. Next turn, lose 1 energy.", "Costs 0. Gain 15 Block. Next turn, lose 1 energy."],
+    ["Dig In", "Gain 4 Block, plus 8 for each Dig In you've played this case.", "Gain 4 Block, plus 8 for each Dig In you've played this case. This goes on top of your draw pile."],
     ["Clean Slate", "Exhaust up to 2 cards from your hand. Your spend limit is 1 higher this turn.", "Exhaust up to 2 cards from your hand. Draw 1 card. Your spend limit is 1 higher this turn."],
     ["Forty Winks", "Gain 6 Block. Spent: your Drunk drops by 2.", "Gain 6 Block. Spent: your Drunk drops by 2 and you gain 6 Block."],
     ["On a Roll", "If you played 3 or more cards this turn, gain 1 energy and draw 2 cards.", "Draw 1 card. If you played 3 or more cards this turn, gain 1 energy and draw 2 cards."],
@@ -292,8 +292,8 @@ describe("commons", () => {
     expect(handSize(play(game, begin("n_post", ["black_coffee"]), 1))).toBe(4 + 1);
   });
 
-  it.each(["walk_it_off", up("walk_it_off")])("Walk It Off gains 7 Block", (card) => {
-    expect(e(play(game, begin("n_post", [card]), 1)).player.block).toBe(7);
+  it.each([["walk_it_off", 7], [up("walk_it_off"), 9]] as const)("Walk It Off %o gains %i Block", (card, n) => {
+    expect(e(play(game, begin("n_post", [card]), 1)).player.block).toBe(n);
   });
 
   it("Brass Tacks draws 1 card when its 8 damage defeats the target", () => {
@@ -403,19 +403,6 @@ describe("uncommons", () => {
 
   it("Beat Him to It with no rival still draws 2", () => {
     expect(handSize(play(game, begin("n_post", ["beat_him_to_it"]), 1))).toBe(4 + 2);
-  });
-
-  it("Closing In deals 5 plus 5 for each filled step, and upgraded waits in the pocket", () => {
-    expect(enemyHp(play(game, begin("n_lips2", ["closing_in"]), 1, 1), 1)).toBe(200 - 5);
-    // Turn 1 spends two lips cards onto the two lips steps; turn 2 draws Closing In.
-    const twoFilled = (card: DeckEntry) => {
-      const s = start(game, { case: "n_lips2", deck: ["n_lips", "n_lips", "n_book", "n_book", "n_book", card, ...pad] });
-      return end(game, s, [1, 2]);
-    };
-    const s = twoFilled("closing_in");
-    expect(caseShape(s)).toEqual(["done", "done", "0/40"]);
-    expect(enemyHp(play(game, s, 6, 1), 1)).toBe(200 - 15);
-    expect(e(end(game, begin("n_lips2", [up("closing_in")]))).piles.hand[0]?.uid).toBe(1);
   });
 
   it("Night Owl played draws 1 and stores nothing", () => {
@@ -588,12 +575,12 @@ describe("the doubled pool's drinks", () => {
     expect([me(second).energy, me(second).drunk, e(second).piles.exhausted]).toEqual([3 + 2 + 2, 2, []]);
   });
 
-  it("Moonshine gains energy equal to your Drunk before its own Drink 2, draws 2 and Exhausts; upgraded, draws 1 for each Drunk", () => {
+  it("Moonshine gains energy equal to your Drunk before its own Drink 2, draws 2 and Exhausts; upgraded, drinks first and draws 1 for each Drunk", () => {
     const s = play(game, setDrunk(begin("n_post", ["moonshine"]), 4), 1);
     expect([me(s).energy, handSize(s), me(s).drunk, e(s).piles.exhausted]).toEqual([3 + 4, 4 + 2, 6, [1]]);
     expect(me(play(game, begin("n_post", ["moonshine"]), 1)).energy).toBe(3);
     const u = play(game, setDrunk(begin("n_post", [up("moonshine")]), 4), 1);
-    expect([me(u).energy, handSize(u), me(u).drunk, e(u).piles.exhausted]).toEqual([7, 4 + 4, 6, [1]]);
+    expect([me(u).energy, handSize(u), me(u).drunk, e(u).piles.exhausted]).toEqual([3 + 6, 4 + 6, 6, [1]]);
   });
 });
 
@@ -637,17 +624,11 @@ describe("the doubled pool's other neutral cards", () => {
     expect(end(game, begin("n_hitter", ["clipping"]), [1]).run.hp).toBe(70 - 10);
   });
 
-  it("Run For It gains 12 Block and Exhausts itself; upgraded, 6 Block more as the next turn starts", () => {
-    const s = play(game, begin("n_post", ["run_for_it"]), 1);
-    expect([me(s).block, me(s).energy, e(s).piles.exhausted]).toEqual([12, 2, [1]]);
-    expect(me(end(game, s)).block).toBe(0);
-    const u = end(game, play(game, begin("n_post", [up("run_for_it")]), 1));
-    expect([e(u).turn, me(u).block, e(u).piles.exhausted]).toEqual([2, 6, [1]]);
-  });
-
-  it("Dig In doubles your Block; upgraded, it gains 5 first and then doubles", () => {
-    expect([0, 7].map((b) => me(play(game, withBlock(begin("n_post", ["dig_in"]), b), 1)).block)).toEqual([0, 14]);
-    expect([0, 7].map((b) => me(play(game, withBlock(begin("n_post", [up("dig_in")]), b), 1)).block)).toEqual([10, 24]);
+  it.each([["run_for_it", 2], [up("run_for_it"), 3]] as const)("Run For It gains 15 Block and the next turn has 1 energy fewer; upgraded, it costs 0", (card, left) => {
+    const s = play(game, begin("n_post", [card]), 1);
+    expect([me(s).block, me(s).energy, e(s).piles.exhausted]).toEqual([15, left, []]);
+    const after = end(game, s);
+    expect([me(after).block, me(after).energy, me(end(game, after)).energy]).toEqual([0, 2, 3]);
   });
 
   it("Clean Slate Exhausts up to 2 and raises this turn's spend limit by 1, for no energy; upgraded, it draws 1 between", () => {
@@ -724,7 +705,7 @@ describe("the doubled pool's other neutral cards", () => {
   });
 
   it("Up in Smoke deals 2 to every enemy at the start of each turn for each card Exhausted this case", () => {
-    let s = play(game, play(game, begin("n_posts", ["up_in_smoke", "run_for_it"]), 1), 2);
+    let s = play(game, play(game, begin("n_posts", ["up_in_smoke", "burn_the_letter"]), 1), 2);
     expect([e(s).piles.habits, e(s).piles.exhausted, enemyHp(s, 1)]).toEqual([[1], [2], 200]);
     s = end(game, s);
     expect([enemyHp(s, 1), enemyHp(s, 2)]).toEqual([198, 198]);

@@ -4,8 +4,7 @@
 import type { CardFaceView, CardId, CaseId, Game, GameState, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, bossCase, caseAt, enemyDef, offerView, relicView, stopAt } from "../../../../packages/core/src/index.ts";
 import type { AnswerView as Answers, Passed, Told } from "../../mechanics/road.ts";
-import { answersAt, carriedWords, chartDrawn, choiceAt, choiceHere, lightRow, reachOf, roadOf, sees, wayOf } from "../../mechanics/road.ts";
-import { lightShared } from "../../mechanics/deals.ts";
+import { answersAt, bedPrice, carriedWords, chartDrawn, choiceAt, choiceHere, lightRow, reachOf, roadOf, sees, wayOf } from "../../mechanics/road.ts";
 import { heldRule, lanternOf } from "../../mechanics/wick.ts";
 
 /** An answer's line with the card or the relic it names, whole, so the page can show it. */
@@ -19,8 +18,6 @@ export type RoadView = {
   readonly reach: number;
   /** A relic keeps the lantern from ever staying lit. */
   readonly never: boolean;
-  /** The Flame a lit lantern gives the next foes, under the deal that shares it. */
-  readonly shared: number;
   /** What this act's chart is drawn from, the same from its first look to its last. */
   readonly drawn: { readonly seed: number; readonly ways: readonly (readonly [string, string])[] };
   readonly omens: readonly string[];
@@ -32,6 +29,8 @@ export type RoadView = {
   /** The acts gone through and the one under way. */
   readonly way: readonly WayView[];
   readonly best: number;
+  /** What a warm bed asks now. */
+  readonly bed: number;
   /** Who won the last fight, on a run that is lost: their ids, which their pictures go by, and their names. */
   readonly lostTo: { readonly foes: readonly string[]; readonly names: readonly string[] } | null;
 };
@@ -58,7 +57,7 @@ export function roadView(game: Game, state: GameState): RoadView {
   });
   const last = run.lastEncounter;
   return {
-    row: lightRow(run, r), reach: reachOf(lanternOf(run).lit), never: heldRule(game, run, "neverLit") !== null, shared: lightShared(game, lanternOf(run).lit), drawn: chartDrawn(run), omens: carriedWords(r),
+    row: lightRow(run, r), reach: reachOf(lanternOf(run).lit), never: heldRule(game, run, "neverLit") !== null, drawn: chartDrawn(run), omens: carriedWords(r, state.screen.screen !== "encounter" ? null : here?.kind === LAST_STOP ? "beacon" : "before"),
     choice: choosing === null || here === null ? null : {
       stop: here.id, kind: here.kind === "wreck" ? "wreck" : "dark", id: choosing.choice.id, name: choosing.choice.name, lines: choosing.choice.lines,
       answers: answersAt(game, run, r, here, choosing.choice).map(answer => ({ ...answer, lines: answer.lines.map(({ card, relic, ...line }): LineView => ({
@@ -69,7 +68,7 @@ export function roadView(game: Game, state: GameState): RoadView {
     },
     foes: Object.fromEntries(waits.map(([stop, fight]) => [stop, names(game, fight)])),
     dark: Object.fromEntries((map?.stops ?? []).flatMap(stop => { const choice = stop.kind === "dark" && sees(game, run, r, stop) ? choiceAt(run, stop) : null; return choice === null ? [] : [[stop.id, choice.id]]; })),
-    way: wayView(game, run), best: roadOf(run).best,
+    way: wayView(game, run), best: roadOf(run).best, bed: bedPrice(r),
     lostTo: state.screen.screen === "over" && run.hp <= 0 && last !== null ? { foes: [...new Set(game.content.cases[last.case]?.enemies.map(slot => slot.enemy))], names: names(game, last.case) } : null,
   };
 }

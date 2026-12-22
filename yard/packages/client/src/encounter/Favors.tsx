@@ -103,12 +103,12 @@ function Raised(props: { readonly m: EncounterModel; readonly face: HandCardView
       <Card face={face} act={m.act} w={card.w} h={card.h} trueSize uid={face.uid as CardUid} playable={face.playable} tips typeWord={false} />
       <div data-card-controls={face.uid} data-words="prompt" style={{ display: "flex", marginTop: 4, height: foot - 4 }}>
         {control.kind === "play" && (
-          <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1 }}>
+          <ActionButton actionKey={control.key} style={{ flex: 1 }}>
             ASK ▲
           </ActionButton>
         )}
         {control.kind === "playOn" && (
-          <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1, whiteSpace: "nowrap" }}>
+          <ActionButton actionKey={control.key} style={{ flex: 1, whiteSpace: "nowrap" }}>
             {m.enemyName(control.target).toUpperCase()} ▲
           </ActionButton>
         )}

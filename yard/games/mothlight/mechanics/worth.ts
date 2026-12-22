@@ -13,10 +13,11 @@ const POWER_AGAIN = 0.4;
 const BESIDE: Readonly<Record<string, number>> = { fee: 1, stone: 1, reading: 2, chart: -2 };
 /**
  * Set by hand, in place of the table (2026-12-22): what these saved in fights with the decks that whole runs hold. The bench
- * gives a relic of energy or cards several times as much, and a relic that costs a card a turn ten times.
+ * gives a relic of energy or cards several times as much, and a relic that costs a card a turn ten times. A lantern that is
+ * never lit costs runs since foes feed on the dark: 11 of 43 won with it, 22 of 47 with another (test player, 2026-12-22).
  */
 const BY_HAND: Readonly<Record<string, number>> = {
-  dark: 6.1, star: 6.1, shell: 5.8, chart: 5.8, flint: 5.7, chime: 3.9, warmnest: 3.8, fireflyjar: 3.7, candle: 3.5, owl: 2.9, spyglass: 2.6, tide: 2.6,
+  dark: 3, star: 6.1, shell: 5.8, chart: 5.8, flint: 5.7, chime: 3.9, warmnest: 3.8, fireflyjar: 3.7, candle: 1.5, owl: 2.9, spyglass: 2.6, tide: 2.6,
   trimmer: 2.5, kite: 2.4, wick: 2.4, whale: 2.3, vane: 2.3, storm: 2.1, honey: 2, rope: 2, bell: 1.9, coat: 1.8, hook: 1.8, paper: 1.6, flame: 1.5, ashpan: 1.4,
   dial: 1.3, clock: 1.2, coal: 1, jar: 1, crown: 1, porch: 0.8, lens: 0.8, table: 0.8, lamp: 0.5,
 };

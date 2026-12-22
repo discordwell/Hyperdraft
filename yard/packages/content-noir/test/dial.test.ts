@@ -15,8 +15,8 @@ const faces = (id: string) => [cardText(tc, def(id), false), upgradeText(tc, def
 describe("the dial", () => {
   // The owner: "Making the starting card upgrades double their effects is only adding fuel to that fire."
   it("1. no starter's upgrade doubles its base (a 1 steps to 2, the only whole number between)", () => {
-    expect(faces("jab")).toEqual(["Deal 6 damage.", "Deal 6 damage. This goes back to your hand."]);
-    expect(faces("duck")).toEqual(["Gain 5 Block.", "Gain 5 Block. Next turn, gain 1 energy."]);
+    expect(faces("jab")).toEqual(["Deal 6 damage.", "Deal 8 damage. This goes back to your hand."]);
+    expect(faces("duck")).toEqual(["Gain 5 Block.", "Gain 7 Block. Next turn, gain 1 energy."]);
     expect(faces("gumshoe")).toEqual(["Deal 4 damage. Gain 4 Block.", "Deal 7 damage. Gain Block equal to the damage dealt."]);
     expect(faces("snoop")).toEqual(["Scry 3. Draw 1 card.", "Scry 3. Draw 1 card that costs nothing and stays in your hand until you use it."]);
     expect(faces("sweet_talk")).toEqual(["Apply 2 Shaken.", "Apply 2 Shaken."]);
@@ -38,11 +38,6 @@ describe("the dial", () => {
       "Gain 1 Grit, plus 1 for each Drunk you have. Double your Grit. Exhaust.",
       "Gain 1 Grit, plus 1 for each Drunk you have. Double your Grit. Gain 1 energy. Exhaust.",
     ]);
-  });
-
-  // The owner: "find the cards that are over-tuned by themselves and make them a little bit less so."
-  it("3. Jimmy hits 3 a time (4 upgraded)", () => {
-    expect(faces("jimmy")).toEqual(["Deal 3 damage twice, and again for each Paired card in your hand.", "Deal 3 damage twice, and twice more for each Paired card in your hand."]);
   });
 
   // The owner: "consistent double card rewards for elites ... having two makes elites really good."

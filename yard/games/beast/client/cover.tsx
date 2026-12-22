@@ -134,12 +134,14 @@ function HowHardCard(props: ViewProps<Shape> & { readonly paper: CSSProperties; 
         <RecordNotice style={LEFT} />
         <GivesUp style={LEFT} />
         <div style={{ display: "flex", alignItems: "center", gap: phone ? 12 : 18 }}>
-          <PlayDisc words={{ title: "Start", line: `Begin the run on ${hard ? "Hard" : "Regular"}${signs ? ", with no sponsor" : ""}.` }} control="start" phone={phone} onClick={() => props.send(signs ? { kind: "newRun", difficulty, variant: store.withoutDeal(), again: true } : { kind: "newRun", difficulty, variant })}>
-            START
-          </PlayDisc>
-          <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => props.send({ kind: "title" })}>
-            BACK
-          </TipButton>
+          <div data-tip-clear="" style={{ display: "flex", alignItems: "center", gap: phone ? 12 : 18 }}>
+            <PlayDisc words={{ title: "Start", line: `Begin the run on ${hard ? "Hard" : "Regular"}${signs ? ", with no sponsor" : ""}.` }} control="start" phone={phone} onClick={() => props.send(signs ? { kind: "newRun", difficulty, variant: store.withoutDeal(), again: true } : { kind: "newRun", difficulty, variant })}>
+              START
+            </PlayDisc>
+            <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => props.send({ kind: "title" })}>
+              BACK
+            </TipButton>
+          </div>
           <div style={{ marginLeft: "auto" }}>
             <DealWall shown={hard} />
           </div>

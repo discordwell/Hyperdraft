@@ -30,7 +30,7 @@
 
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId } from "../../../packages/shell/src/art/seed.ts";
-import type { FallenRole, Look } from "./shape.tsx";
+import type { CageBent, FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
 import { box, chalk, ellipse, eye, flat, inked, n, poly, stroke, svg } from "./ink.ts";
 import type { RoomSet } from "./sets.ts";
@@ -1380,28 +1380,51 @@ const cell: Drawn = (size) => {
  * the cell's flat steel base and top, the hinge post and three thick upright bars across its front with wide gaps
  * (never mesh across a figure), and its gate swung open on its hinge at the right, so the room can run in; his pink tag
  * hangs from the top. Each part takes the one ink line. The door shuts as the turn ends (the cell drawn over a caught
- * figure, `cell`, is the same cage with its gate to).
+ * figure, `cell`, is the same cage with its gate to). `bent`: with more in it than its bars hold (door.tsx `CageBars`).
  */
-const openCage: Drawn = (size) => {
+const openCage = (size: Size, bent: CageBent = { bow: 0, gate: 1 }): string => {
   const { w, h } = size;
   const lw = Math.max(1.5, w * 0.014);
   const rail = Math.max(5, h * 0.07);
   const bar = Math.max(5, w * 0.075);
   // The body takes the left four fifths; the gate stands open in the last fifth.
   const bw = w * 0.8;
-  const top = inked(box(lw, lw, bw - 2 * lw, rail), PALETTE.steel, lw);
+  // Bowed, each bar's middle goes out from the cage's own, the outer ones furthest, and the top goes up over them.
+  const lift = -h * 0.1 * bent.bow;
+  const top = inked(bent.bow === 0 ? box(lw, lw, bw - 2 * lw, rail) : `M${n(lw)} ${n(lw)}Q${n(bw / 2)} ${n(lw + 2 * lift)} ${n(bw - lw)} ${n(lw)}v${n(rail)}Q${n(bw / 2)} ${n(lw + rail + 2 * lift)} ${n(lw)} ${n(lw + rail)}Z`, PALETTE.steel, lw);
   const base = inked(box(lw, h - rail - lw, bw - 2 * lw, rail), PALETTE.steelDark, lw);
-  const bars = [0.08, 0.36, 0.64, 0.94].map((f) => inked(box(bw * f - bar / 2, rail + lw, bar, h - 2 * rail - 2 * lw), PALETTE.steel, lw)).join("");
+  const bars = [0.08, 0.36, 0.64, 0.94].map((f) => {
+    const [x, y, high] = [bw * f - bar / 2, rail + lw, h - 2 * rail - 2 * lw];
+    if (bent.bow === 0) return inked(box(x, y, bar, high), PALETTE.steel, lw);
+    const out = 2 * bw * 0.32 * (f - 0.5) * bent.bow, up = lift * 4 * f * (1 - f);
+    return inked(`M${n(x)} ${n(y + up)}Q${n(x + out)} ${n(y + high / 2)} ${n(x)} ${n(y + high)}h${n(bar)}Q${n(x + bar + out)} ${n(y + high / 2)} ${n(x + bar)} ${n(y + up)}Z`, PALETTE.steel, lw);
+  }).join("");
   // The gate, hinged on the last post and swung out toward the viewer: drawn narrow and leaning, its two bars and rails.
   const hx = bw * 0.94 + bar / 2;
-  const gx = w - lw;
-  const gate =
+  const gx = hx + (w - lw - hx) * Math.max(0.12, bent.gate ?? 0);
+  const gate = bent.gate === null ? "" :
     inked(poly([[hx, rail + lw], [gx, rail * 0.4 + lw], [gx, h - rail * 0.4 - lw], [hx, h - rail - lw]]), PALETTE.steelDark, lw) +
     inked(poly([[hx + (gx - hx) * 0.3, rail * 0.82 + lw], [hx + (gx - hx) * 0.5, rail * 0.7 + lw], [hx + (gx - hx) * 0.5, h - rail * 0.7 - lw], [hx + (gx - hx) * 0.3, h - rail * 0.82 - lw]]), PALETTE.steel, lw);
   const sx = bw * 0.5;
   const string = stroke(`M${n(sx)} ${n(rail + lw)}L${n(sx + w * 0.02)} ${n(rail + h * 0.12)}`, PALETTE.ink, Math.max(1, lw * 0.7));
   const tag = inked(poly([[sx - w * 0.05, rail + h * 0.12], [sx + w * 0.09, rail + h * 0.12], [sx + w * 0.09, rail + h * 0.22], [sx - w * 0.05, rail + h * 0.22]]), PALETTE.pink, lw);
-  return svg(size, `<g data-cage="open">${bars + top + base + gate + string + tag}</g>`, `0 0 ${n(w)} ${n(h)}`, "none");
+  return svg(size, `<g data-cage="open">${bars + top + base + gate + string + tag}</g>`, `0 0 ${n(w)} ${n(h)}`, "none", bent.bow !== 0);
+};
+
+/** The star that goes off behind what a full cage pays (pay.tsx `CountPay`): his pink, in the one ink line. */
+const star: Drawn = (size) => {
+  const r = Math.min(size.w, size.h) / 2;
+  const points = Array.from({ length: 24 }, (_, i): readonly [number, number] => { const far = i % 2 === 0 ? 0.97 : 0.62, a = (i * Math.PI) / 12; return [r + r * far * Math.cos(a), r + r * far * Math.sin(a)]; });
+  return svg(size, inked(poly(points), PALETTE.pink, 3));
+};
+
+/** The open cage's gate by itself, seen from the front: what flies off as the cage bursts (door.tsx `CageBars`). */
+const gate: Drawn = (size) => {
+  const { w, h } = size;
+  const lw = Math.max(1.5, w * 0.03), post = Math.max(4, w * 0.16);
+  const bars = [0.35, 0.65].map((f) => inked(box(w * f - post / 2, post, post, h - 2 * post), PALETTE.steel, lw)).join("");
+  const frame = [box(lw, lw, w - 2 * lw, post), box(lw, h - post - lw, w - 2 * lw, post), box(lw, lw, post, h - 2 * lw), box(w - post - lw, lw, post, h - 2 * lw)].map((d) => inked(d, PALETTE.steelDark, lw)).join("");
+  return svg(size, bars + frame, `0 0 ${n(w)} ${n(h)}`, "none");
 };
 
 /**
@@ -1599,6 +1622,8 @@ export const look: Look = {
       ? CONTAINMENT
       : roomOf(caseId) ?? actPlateOf(caseId) ?? ART.hall,
   cage: openCage,
+  gate,
+  star,
   cell,
   cagePainted: (figure) => cagePainted(figure),
   tally,

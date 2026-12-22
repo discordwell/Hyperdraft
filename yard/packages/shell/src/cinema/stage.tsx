@@ -67,6 +67,7 @@ export function makeStage(style:Cinema) {
             force = Math.max(force,effect.force ?? 0);
             jolt = Math.max(jolt,(effect.force ?? 0) * power);
           }
+          if (effect.kind === "jolt") jolt = Math.max(jolt,effect.force * power);
           if (effect.kind === "guard") guard = Math.max(guard,power);
         }
         const size = rig.height * UNIT;

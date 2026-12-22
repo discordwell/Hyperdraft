@@ -47,6 +47,18 @@ describe("a figure whose defeat stays", () => {
         expect(m.driver.director.lit()).not.toBe("caged");
       });
 
+  // 2026-12-22: a fall a game built up to lights the stage and pushes it in, as a hit with force does, and not at reduced motion.
+  it("goes down with the whole stage where its beat says so, and with none of it otherwise", () => {
+    const jolts = (force: number | undefined, reduced = false): readonly number[] => {
+      const d = new Director(tableEnv(fixtureTable({ looks: { duelist: { hit: "flash", defeat: "stays" } } })));
+      d.reduced = reduced;
+      d.place(scene([{ id: "e1", x: 1000 }]), 0);
+      d.beat({ beat: "defeat", who: "e1", how: "fall", weight: "medium", ...(force === undefined ? {} : { force }) }, 100, 400);
+      return d.fx.flatMap((f) => (f.kind === "jolt" ? [f.force] : []));
+    };
+    expect([jolts(undefined), jolts(0.75), jolts(0.75, true)]).toEqual([[], [0.75], []]);
+  });
+
   it("is drawn down from the first frame when the scene names it down (a save opened mid-fight)", () => {
     const d = new Director(tableEnv(fixtureTable({ looks: { duelist: { hit: "flash", defeat: "stays" }, blob: { hit: "flash", defeat: "stays" } } })));
     d.place(scene([{ id: "caged", x: 760, kind: "down" }, { id: "blob", art: "blob", x: 1000, kind: "down" }, { id: "e1", x: 1200 }]), 0);

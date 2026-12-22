@@ -44,21 +44,27 @@ import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { cardFxOf, cardLineOf, isPlain, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { clauseWords } from "../mechanics/line/effects.ts";
+import { ENOUGH_SAYS } from "../mechanics/line/ride.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { RunBar } from "./bar.tsx";
 import { HandFace } from "./hand-face.tsx";
 import type { LineChip } from "./line.tsx";
+import { Chipper, feedOf } from "./chipper.tsx";
 import { CrowdAsk, CrowdSign } from "./crowd.tsx";
 import { PartPops, SentMark } from "./pops.tsx";
+import { Companion } from "./quits.tsx";
+import { TurnedUp } from "./trace.tsx";
 import { FallenWords, FoePlate } from "./fallen.tsx";
 import { LandingCount } from "./sum.tsx";
-import { LINE_UID, LandMark, Line, NextIn, SkateMark, Sticker, bibleWord, featTerm, landRect, landings, lineFace, offWords, skateEnd } from "./line.tsx";
+import { LINE_UID, LandMark, Line, NextIn, SEEN_LINE, SkateMark, Sticker, bibleWord, featTerm, landRect, landings, lineFace, offWords, skateEnd } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
 import { HandStamp } from "./line.tsx";
 import { godName } from "./offer.tsx";
+import { Yours } from "./yours.tsx";
 import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { PartKey } from "../content/keys.ts";
+import { KINDS } from "../mechanics/types.ts";
 import type { HandCard } from "./table.tsx";
 import { BAR_H, SLOT_MOST, encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, overFallen, placeIn, placeOf, presentedHand, saidRect, saidUnder, slotsOf, standing } from "./table.tsx";
 
@@ -107,12 +113,13 @@ export type CardClick = { readonly t: "pick" } | { readonly t: "show" } | { read
  * A pointer's click on a hand card (`Fight`), from what the press was. A click or a tap never spends a card (the owner,
  * 2026-12-12, BRIEF 5.99: "sometimes I will click on a card and I don't actually want to play it"): it picks the card up,
  * or puts it back, and a second click on the foe or the stage plays it (`StageTake`), as a drag does. A press that lifted
- * the card into a drag clicks nothing, and a finger's tap on a spine shows its card.
+ * the card into a drag clicks nothing, and a finger's tap on a spine shows its card. `feeds`: the Wood Chipper would take
+ * it, whether or not it can be played.
  */
-export function clickOnCard(c: { readonly lifted: boolean; readonly touch: boolean; readonly spine: boolean; readonly aimed: boolean; readonly plays: readonly { readonly key: ActionKey; readonly target: number | null }[] }): CardClick {
+export function clickOnCard(c: { readonly lifted: boolean; readonly touch: boolean; readonly spine: boolean; readonly aimed: boolean; readonly feeds?: boolean; readonly plays: readonly { readonly key: ActionKey; readonly target: number | null }[] }): CardClick {
   if (c.lifted) return { t: "none" };
   if (c.touch && c.spine && !c.aimed) return { t: "show" };
-  return c.plays.length > 0 ? { t: "pick" } : { t: "none" };
+  return c.plays.length > 0 || c.feeds === true ? { t: "pick" } : { t: "none" };
 }
 
 /**
@@ -235,10 +242,10 @@ function Wheel(props: { readonly n: number | null }) {
  * says so. With one foe to be for (`one`, its play there), Enter plays it at once, as the keys did before a click
  * picked it up: its button takes the keys alone, and its slot in the hand takes a pointer's click (`Fight`).
  */
-function AimButton(props: { readonly card: HandCard; readonly plays: number; readonly one: ActionKey | null; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+function AimButton(props: { readonly card: HandCard; readonly plays: number; readonly feeds: boolean; readonly one: ActionKey | null; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
   // A card nothing ever plays (Hard's Pebble) is not "can't be played now" (the first-timer's found 17).
   const never = props.card.type === "junk";
-  const tip = useTip({ title: props.card.name, line: props.plays === 0 ? (never ? "Nothing plays it. It only takes a place in your hand." : "It can't be played now.") : props.aimed ? "Now click the one it's for, or click it again to put it back." : AIM_LINE });
+  const tip = useTip({ title: props.card.name, line: props.plays === 0 && props.feeds ? FEED_LINE : props.plays === 0 ? (never ? "Nothing plays it. It only takes a place in your hand." : "It can't be played now.") : props.aimed ? "Now click the one it's for, or click it again to put it back." : AIM_LINE });
   if (props.one !== null)
     return (
       <ActionButton keyboardOnly actionKey={props.one} control="aim" tip={tip} style={props.style} attrs={props.aimed ? { ...props.attrs, "data-selected": "true" } : props.attrs}>
@@ -248,11 +255,14 @@ function AimButton(props: { readonly card: HandCard; readonly plays: number; rea
   // A card that cannot be played now is no aim: `aim` names a card picked up for its foe, which the explanation walker
   // presses as one (explain.spec.ts; the integrator, T7 r5: a card too dear wore it and its click picked nothing up).
   return (
-    <UiButton control={props.plays === 0 ? "hand-card" : "aim"} label={props.card.name} disabled={props.plays === 0} selected={props.aimed} onClick={props.onPick} style={props.style} attrs={props.attrs} tip={tip}>
+    <UiButton control={props.plays === 0 && !props.feeds ? "hand-card" : "aim"} label={props.card.name} disabled={props.plays === 0 && !props.feeds} selected={props.aimed} onClick={props.onPick} style={props.style} attrs={props.attrs} tip={tip}>
       {props.children}
     </UiButton>
   );
 }
+
+/** A card that can't be played now but may be fed to the Wood Chipper. */
+export const FEED_LINE = "It can't be played now, but the Wood Chipper would eat it.";
 
 /** What a card with a foe to pick says: the click that picks it up, and the drag. */
 export const AIM_LINE = "Click it, then click the one it's for. Or drag it onto them.";
@@ -328,7 +338,8 @@ const framerOf = (o: SkateObs, uid: number): string => (o.screen.view === "encou
 /**
  * What a card in hand is stamped with now, or null. A trick that would score nothing: of the last one's kind on a turn
  * that pays nothing for that (`LineView.stale`), or the one the undercity hushes. A trick of the kind a sign forbids: what
- * it costs her. The card that is eaten if she ends her turn with it.
+ * it costs her. The card that is eaten if she ends her turn with it. And what whoever came up with her does to it: put by
+ * for the next fight, eaten for good if she plays it now, or free. And what came out of the Wood Chipper: free, once.
  */
 export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, mech: FightMech | null, locals = false): Stamp | null {
   // Blood Tape: what it takes of her health, since her energy is short.
@@ -344,7 +355,12 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
     if (m.hush?.next === true) return { glyph: "hush", says: "0" };
     if (stale !== null && kind === stale) return { glyph: "heckled", says: "0" };
   }
-  return m.eats === (h.uid as number) ? { glyph: "eaten", says: null } : null;
+  if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null };
+  if (mech.line.chipper?.chips.includes(h.uid as number) === true) return { glyph: "chip", says: "Free" };
+  const with_ = mech.line.company;
+  if (with_.takes === (h.uid as number)) return { glyph: "put_by", says: null };
+  if (with_.feeds) return { glyph: "worm", says: null };
+  return with_.free.includes(h.uid as number) && def?.type !== "junk" ? { glyph: "stamped", says: "Free" } : null;
 }
 
 /** What the parts she holds, on this fight's ground, change of a card in her hand. */
@@ -356,16 +372,13 @@ export function lineChips(v: LineView, o: SkateObs): LineChip[] {
     const held = o.run.deck.find((d) => (d.uid as number) === c.uid);
     const def = held === undefined ? undefined : game.content.cards[held.card as keyof typeof game.content.cards];
     const does = def === undefined ? null : cardFxOf(def);
-    const says = (does?.fx[held!.tier > 0 ? 1 : 0] ?? []).filter((x) => x.on !== "play").map((x) => clauseWords(x, false, lineTuning(game).bargain));
+    const says = (does?.fx[held!.tier > 0 ? 1 : 0] ?? []).filter((x) => x.on !== "play").map((x) => clauseWords(x, false));
     return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, kind: def === undefined ? null : (kindOf(def) ?? (c.plain ? null : (v.spot.kinds[0] ?? null))), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }) };
   });
 }
 
 /** Who says the gods' moments: the dark gods say their own lines; the rest is the telling's own. */
 export const GODS = "The dark gods";
-
-/** What the gods say when a feat they have seen lets nothing go (LN569; the bible's `gods/seen`). */
-export const SEEN_LINE = bibleWord("gods/seen", "we've seen that.");
 
 /**
  * A moment of the gods as a line said over the stage, in a person's words (T7 r1 p1 fixer, 2026-12-15; the lookers'
@@ -383,12 +396,16 @@ export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] 
       const god = mech?.debt.owed.find((d) => d.id === said.n)?.god ?? null;
       return [{ by: null, text: god === null ? "A Bailiff has come for what you owe." : `${godName(god).charAt(0).toUpperCase()}${godName(god).slice(1)}'s Bailiff has come for what you owe.` }];
     }
-    case "cut":
-      return [{ by: null, text: `The gods take ${said.n} of your most health for what you left unpaid.` }];
+    case "turned": {
+      const name = godName(KINDS[said.n]!);
+      return [{ by: null, text: `${name.charAt(0).toUpperCase()}${name.slice(1)}'s Bailiff fights for you now.` }];
+    }
     case "hangs":
       return [...lastWords("villain"), { by: null, text: PARK_RULE.hangs }];
     case "receiver":
       return [...lastWords("holder"), { by: null, text: PARK_RULE.receiver }];
+    case "enough":
+      return ENOUGH_SAYS.map((text) => ({ by: null, text }));
   }
 }
 
@@ -489,6 +506,7 @@ export function Fight(props: Props) {
   const l = layoutFor(box, laid);
   const mech = mechOf(o);
   const crowd = mech?.line.crowd ?? null;
+  const chipper = mech?.line.chipper ?? null;
   const opening = openingLines(enc, mech?.line ?? null);
   const name = (uid: number): string => laid.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
   const act = (key: ActionKey) => send({ kind: "act", key });
@@ -515,7 +533,7 @@ export function Fight(props: Props) {
   // focused. No finger's tap on a fanned card's spine plays it (the shell's hand,
   // gfx/input/hand.spec.ts): the first shows it.
   const pick = (uid: number) => {
-    if (playsOf(m.legal, uid).length > 0) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
+    if (playsOf(m.legal, uid).length > 0 || feedOf(m.legal, uid) !== null) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
   };
   const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
     startDrag({
@@ -525,6 +543,11 @@ export function Fight(props: Props) {
       card: designRect(e.currentTarget),
       blocked,
       onDrop: (card, target) => {
+        if (target === DROP.chipper) {
+          const feed = feedOf(m.legal, card);
+          if (feed !== null) act(feed);
+          return feed === null ? "none" : "taken";
+        }
         const plays = playsOf(m.legal, card);
         const key = playAt(plays, target);
         if (key !== null) {
@@ -557,12 +580,13 @@ export function Fight(props: Props) {
     >
       <RunBar model={m} send={send} rect={{ x: 0, y: 0, w: box.size.w, h: BAR_H }} />
       {/* The stage takes a card dropped on no one: a play with no target. Lit while such a card is held (LN503). */}
-      <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none", boxSizing: "border-box", ...stageDropLook(stageLit, over !== null) }} />
+      <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none", boxSizing: "border-box", ...stageDropLook(stageLit, over !== null && over !== DROP.chipper) }} />
       {(() => {
         const hero = heroPlate(o, enc, v, mech, o.gods);
         return <FigureAnchor name={game.words?.hero ?? "You"} line={hero.tip ?? ""} page={hero.page} rect={figureRect(l.hero.feet, l.hero.height, l.hero.plate.y)} figure={hero.figure} />;
       })()}
       <Plate plate={heroPlate(o, enc, v, mech, o.gods)} name={game.words?.hero ?? "You"} rect={l.hero.plate} style={OWN_LAYER} />
+      {mech !== null && <Yours yours={mech.debt.yours} layout={l} />}
       {foes.map((e) => {
         const uid = e.uid as number;
         const f = placeOf(l, uid);
@@ -595,6 +619,8 @@ export function Fight(props: Props) {
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} />}
       {mech !== null && <Line line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} feat={featTerm(mech.line, o.run.act, placeIn(enc, o.run.act) === "last-park")} />}
       {mech !== null && dealt && <NextIn next={mech.line.next} style={{ right: 16, top: BAR_H + 10 }} />}
+      {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} />}
+      {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} />}
       {crowd !== null && dealt && <CrowdSign crowd={crowd} style={{ left: l.line.x + l.line.w + 14, top: l.line.y }} />}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.02 }} />
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.72 }} />
@@ -611,6 +637,11 @@ export function Fight(props: Props) {
         </div>
       )}
       {crowd !== null && dealt && <CrowdAsk crowd={crowd} says={wholeLine(enc.stage.line)} rect={l.stage} />}
+      {crowd !== null && dealt && (
+        <div style={{ ...at(l.stage), zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>
+          <TurnedUp o={o} w={l.stage.w} h={l.stage.h} side="right" />
+        </div>
+      )}
       <div data-region="band" style={{ position: "absolute", ...band, background: "var(--ink)", color: "var(--paper)", borderTop: "var(--stroke-base) solid var(--line)" }}>
         <div style={{ position: "absolute", left: 0, top: 14, width: l.counters.w, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
           <Wheel n={dealt ? (presented?.energy ?? null) : null} />
@@ -630,11 +661,12 @@ export function Fight(props: Props) {
             const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
+            const feeds = choice === null && feedOf(m.legal, h.uid) !== null;
             const stamp = stampOf(h, mech, holdsPart(o, "locals_only"));
             const drawn = faceOf(h, h.uid, herOf(o, mech));
             const face = (
               <>
-                <HandFace face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice === null ? costSays(drawn, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
+                <HandFace face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice === null ? costSays(drawn, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
                 {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.36)} />}
               </>
             );
@@ -651,7 +683,7 @@ export function Fight(props: Props) {
                   {face}
                 </PlayButton>
               ) : (
-                <AimButton card={h} plays={plays.length} one={one} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style} attrs={fan}>
+                <AimButton card={h} plays={plays.length} feeds={feeds} one={one} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style} attrs={fan}>
                   {face}
                 </AimButton>
               );
@@ -673,7 +705,7 @@ export function Fight(props: Props) {
                 onClickCapture={(e) => {
                   // The keys' press is the button's own (Enter); a choice from the hand is its button's.
                   if (e.detail === 0 || choice !== null) return;
-                  const did = clickOnCard({ lifted: liftedSincePress.current, touch: touched.current, spine: r.spine, aimed: aim === h.uid, plays });
+                  const did = clickOnCard({ lifted: liftedSincePress.current, touch: touched.current, spine: r.spine, aimed: aim === h.uid, plays, feeds });
                   liftedSincePress.current = false;
                   e.preventDefault();
                   e.stopPropagation();

@@ -2,9 +2,9 @@
 
 import type { FallenFoe, MechanicId, PlayedTo } from "../mechanic.ts";
 import { aimedTo, initEncMech, mechAct, mechAimable, mechKeepsUp, mechPlayedTo, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
-import type { ActionId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
-import type { ActNo, CardFace, CastRef, EnemyDef, Mark, PatternSwap } from "../content.ts";
+import type { ActNo, CardFace, CastRef, Content, EnemyDef, Mark, PatternSwap } from "../content.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
 import type { DefeatHow } from "../events.ts";
 import { lendCaseCards } from "./deals.ts";
@@ -14,7 +14,7 @@ import { freshTurnState } from "../state.ts";
 import type { Effect, OpKind } from "../ops.ts";
 import { encounterKey, rngKeys } from "../rng-keys.ts";
 import type { RngKey } from "../rng-keys.ts";
-import { rollFrom } from "../rng.ts";
+import { rollFrom, shuffled } from "../rng.ts";
 import { noStatuses, statusTableOf } from "../statuses.ts";
 import { caseDef, defOf, enemyByUid, enemyDef, encSim, faceOf, momentOf, touchable } from "./lookup.ts";
 import { effectiveCase, enemyMaxHp } from "../run/difficulty.ts";
@@ -178,7 +178,11 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   log.open("encounterStart", def.name);
   // Rule 95: the opening line, if any, is said first.
   log.emit({ e: "encounterStarted", case: start.caseId, beats: trackBeats(enc.progress), meter: meterView(enc.progress), augie: enc.stage.augie, opening: def.opening });
-  def.enemies.forEach((slot, i) => {
+  const dealt = def.enemies.flatMap((slot, i) => (slot.dealt === true ? [i] : []));
+  const places = shuffled(run.seed, rngKeys.places(key), dealt);
+  def.enemies.forEach((at, seat) => {
+    const i = at.dealt === true ? places[dealt.indexOf(seat)]! : seat;
+    const slot = def.enemies[i]!;
     if (!slotComes(run, slot)) return;
     // Rule 129: a case's enemy is named by its slot, which a slot its flag leaves empty does not renumber.
     newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep, from: null, ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }), ...(slot.skip === undefined ? {} : { skip: slot.skip }), ...(slot.opensWith === undefined ? {} : { opensWith: slot.opensWith }) });
@@ -448,6 +452,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
     }
   }
   es.enc.turnState.played += 1;
+  if (countsItself(es.game.content, def.id)) es.enc.timesPlayed = { ...es.enc.timesPlayed, [def.id]: (es.enc.timesPlayed?.[def.id] ?? 0) + 1 };
   // Ask T3-played-out: under it, a shuffle this turn leaves the card in the discard pile (zones.ts shuffleDiscardIntoDraw).
   // One the module sent back to the hand or the draw pile is not out: it can be played again (beast, 2026-12-22).
   const back = piles.hand.some((h) => h.uid === uid) || piles.window.includes(uid);
@@ -464,6 +469,17 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   if (ctx.misses === true) fireHook(es, { on: "cardMissed", card: uid, target: ctx.target });
   markMargin(es, uid);
   runCardDone(es, uid, ctx.target);
+}
+
+/** The cards whose plays some card counts (the `timesPlayed` count), read once a content. */
+const counted = new WeakMap<Content, ReadonlySet<string>>();
+function countsItself(content: Content, card: CardId): boolean {
+  let ids = counted.get(content);
+  if (ids === undefined) {
+    const found = JSON.stringify(Object.values(content.cards)).split('"count":"timesPlayed","card":"').slice(1);
+    counted.set(content, (ids = new Set(found.map((x) => x.slice(0, x.indexOf('"'))))));
+  }
+  return ids.has(card);
 }
 
 /** Whether an effect holds an operation of this kind anywhere, `if` branches included. */

@@ -728,14 +728,16 @@ export function Heading(props: { readonly glyph: GlyphName; readonly words: stri
 }
 
 /** A reward page's heading by what it offers: a card, a fight's trophy, a boss's, or the Stores' trophy (no fight's). */
-export function rewardHeading(o: (Observation & { readonly wonLast?: string | null }) | null): { readonly glyph: GlyphName; readonly words: string } | null {
+export function rewardHeading(o: (Observation & { readonly wonLast?: string | null; readonly cardsNext?: number }) | null): { readonly glyph: GlyphName; readonly words: string } | null {
   if (o === null || o.screen.view !== "reward") return null;
   // Nan's three things, the run's own first choice (LN125, content `firstChoice`): under the game's words for it, never
   // as a fight's reward or the Stores'.
   const opening = wordsOf(gameAt(o)).opening;
   if (o.screen.opening === true && opening !== undefined) return { glyph: "trophy", words: opening };
   const c = o.screen.choice.choice;
-  if (c === "card") return { glyph: "deck", words: "Pick a card" };
+  // Regression (a first-time player, One Wish, 2026-12-22): its bonus paid a second page of cards, and he read the first as
+  // the bonus not paid.
+  if (c === "card") return { glyph: "deck", words: (o.cardsNext ?? 0) > 0 ? `Pick 1, then ${o.cardsNext} more` : "Pick a card" };
   // One trophy offered is taken or left, not picked (the looker-rules, T7 r4, 2026-12-12: "pick a trophy" over one).
   const one = o.screen.choice.options.length === 1;
   const pick = one ? "a trophy" : "pick a trophy";
@@ -1078,7 +1080,7 @@ export function takeOutOfferTip(offer: TakeOutState, n: number, gold: number, go
   const title = `Take a card out: ${n} prize money`;
   if (offer === "used") return { title: takenOutWords(gone), line: "Nan takes one card out a visit, and she has." };
   if (offer === "short") return { title, line: `${notNow(false, n, gold)} Nan takes one card of your deck out for good.` };
-  if (offer === "none") return { title, line: "Nan keeps every card of your deck in: every deck needs them." };
+  if (offer === "none") return { title, line: "There is no card in your deck that Nan can take out." };
   return { title, line: "Opens your deck. Pick the card Nan takes out for good, or go back with nothing taken." };
 }
 
@@ -1164,8 +1166,9 @@ export const TAKE_OUT_WORDS = {
   gone: "It's gone for good.",
   take: "Take it out",
   // The owner, LN169 (1), LN185 (2): "say on the shop page why Duck is not on the take-out list". At rest, and each card
-  // says its own (`keptWhy`).
-  stays: "Greyed cards stay in: every deck needs them.",
+  // says its own (`keptWhy`), at rest no reason that is not every one's. Regression (a first-time player, 2026-12-22): "every deck
+  // needs them" stood over a greyed Buffering, which no deck needs.
+  stays: "Greyed cards stay in.",
 } as const;
 
 /**
@@ -1189,7 +1192,7 @@ export function keptWhy(card: Pick<CardFaceView, "card">, k: ActionKey | null, a
   if (def?.kept !== undefined && def.kept !== false) return KEPT_WHY[card.card as string] ?? "Nan keeps your last one in: every deck needs it.";
   // Core rule 126: never his last card aimed at a thing (the chassis's last Attack).
   if (def?.type === "attack") return "Nan keeps it in your deck: it's the last card you can aim at a thing.";
-  return "Nan keeps it in your deck: every deck needs it.";
+  return "It stays in your deck for good.";
 }
 
 /** What the take-out's offer says once it is done: the card by name where the page saw it go. */

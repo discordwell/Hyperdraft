@@ -17,10 +17,13 @@ import { SCREEN_SEED, andList, capitalize, cardLabel, cloneState, defOf, encSim,
 import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
-import { featsInput, lineOf } from "../state.ts";
+import { bailiffsStanding, featsInput, lineOf } from "../state.ts";
 import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
+import { yoursHits } from "../debt/bailiff.ts";
 import { barLanded, holds } from "./bar.ts";
+import { takesNow } from "./company.ts";
+import { chipperView } from "./chipper.ts";
 import { crowdView } from "./crowd.ts";
 import { readerNow, staleKind } from "./cardop.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
@@ -30,7 +33,7 @@ import { timesOf } from "./bar.ts";
 import { counted, landingOf, standsAt, timesNow } from "./landing.ts";
 import { heldUp } from "./park.ts";
 import { hatCoin, landable, landsFree, rideRefusal, skateFor } from "./payload.ts";
-import { closingHit, ledgerSends } from "./ride.ts";
+import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, ledgerSends } from "./ride.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
 
@@ -110,7 +113,7 @@ function sumWords(l: Landing): string {
   for (const i of l.items) {
     const times = i.words.trim().startsWith("×");
     if (i.what === "seven20") seven20 = true;
-    else if (open && (i.what === "tricks" || i.what === "plain" || i.what === "spin" || i.what === "codex" || (i.what === "part" && !times))) {
+    else if (open && (i.what === "tricks" || i.what === "plain" || i.what === "spin" || (i.what === "part" && !times))) {
       sum = i.what === "tricks" ? i.n : i.what === "spin" ? sum * i.n : sum + i.n;
       sums.push(i.words.trim());
     } else if (i.what === "mark" || i.what === "sand") {
@@ -144,11 +147,24 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   if (hand !== null) words.push(handWords(hand));
   const gone = letGoWords(settled, (id) => owed.get(id) ?? null);
   if (gone !== "") words.push(gone);
+  words.push(...yoursWords(es, s, landing, settled));
   const thrown = hatCoin(es, landing);
   if (thrown > 0) words.push(`${thrown} coin in the hat.`);
   const goesOn = landsFree(es, s);
+  const cleared = landing.up.length === 0 && landing.fells.length === es.enc.enemies.length;
+  const anyway = goesOn || cleared ? 0 : closesAnyway(es, s);
+  if (anyway > 0) words.push(`They close in for ${anyway} all the same.`);
   if (goesOn) words.push("Your turn goes on.");
   return { payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length, brings, goesOn };
+}
+
+/** What the Bailiffs on her side add once a landing has settled, while a foe is left for them to hit. */
+function yoursWords(es: EncSim, s: LineState, landing: Landing, settled: Settlement): string[] {
+  const paying = settled.letGo.map((d) => d.debt);
+  const left = es.enc.enemies.some((e) => e.hp > 0 && !landing.fells.includes(e.uid) && !bailiffsStanding(es).some((b) => paying.includes(b.debt) && b.uid === e.uid));
+  const mine = left ? yoursHits(es, barLanded(es, s.bar), paying).filter((b) => b.hits > 0) : [];
+  const n = mine.reduce((a, b) => a + b.hits, 0);
+  return mine.length === 0 ? [] : [mine.length === 1 ? `${capitalize(godName(mine[0]!.god))}'s Bailiff hits for ${n} more.` : `Your ${mine.length} Bailiffs hit for ${n} more.`];
 }
 
 /** Of the foes a landing fells, those with a second part: who gets back up, and what comes back at her; or that he is kept down. */
@@ -329,7 +345,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     bar: { ...s.bar },
     lead: leadOf(s.bar),
     grip: s.grip,
-    closing: { turns: s.closing, next: closingHit(es, s) },
+    closing: { turns: s.closing, next: closingHit(es, s), anyway: hadEnough(es) },
     held: s.held,
     spot: { shape: s.spot.shape, kinds: [...s.spot.kinds], ultimate: s.spot.ultimate, bonus: s.spot.bonus },
     marks: { grabbedBy: s.grabbedBy, roped: s.roped, whistled: s.whistled, sand: s.sand, marked: s.marked, heckled: s.heckled },
@@ -339,6 +355,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     next: nextIn(es),
     tricksThisTurn: s.tricksThisTurn,
     crowd: crowdView(es, s),
+    chipper: chipperView(es, s),
     lands: open && s.cards.length > 0 ? landable(es, s).map((foe) => landPrice(es, s, foe as EnemyUid as number)) : [],
     ride: ridePrice(es, s),
     // The payload of Skate with her while it is listed (promise 32), so a screen shows the control and takes it.
@@ -346,6 +363,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     counter: counter.words,
     missing: counter.missing,
     notches: s.notches,
+    company: { eaten: s.company.eaten, feeds: (s.plays ?? 0) === 0 && holds(es, "can_of_worms"), best: s.company.best, free: [...s.company.stamped, ...s.company.free], put: s.company.put.length, takes: takesNow(es) },
     sent: es.enc.enemies.flatMap((e) => {
       const to = e.hp > 0 ? ledgerSends(es, e.uid) : null;
       return to === null ? [] : [{ from: e.uid as number, to: to as number }];
@@ -371,7 +389,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   const bar = barWords(v.bar);
   out.push(`  The bar: ${bar === "" ? "empty" : bar}.${v.lead === null ? "" : ` ${capitalize(KIND_WORD[v.lead].many)} lead.`}`);
   if (v.grip > 0) out.push(`  Grip: ${v.grip}.`);
-  out.push(`  Closing in: the next hit is ${figure(v.closing.next)}${v.closing.turns > 0 ? `, ${v.closing.turns === 1 ? "1 turn" : `${v.closing.turns} turns`} since you landed` : ""}.`);
+  out.push(`  Closing in: the next hit is ${figure(v.closing.next)}${v.closing.turns > 0 ? `, ${v.closing.turns === 1 ? "1 turn" : `${v.closing.turns} turns`} since you landed` : ""}.${v.closing.anyway ? " They've had enough: a landing no longer keeps them off." : ""}`);
   if (v.held > 0) out.push(`  Hanging: ${v.held}.`);
   const kinds = andList(v.spot.kinds.map((k) => KIND_WORD[k].many));
   out.push(`  The spot: ${SPOT_WORDS[v.spot.shape]}, for ${kinds}.${v.spot.ultimate ? " The Ultimate bonus." : ""}${v.spot.bonus ? "" : " Its bonus is eaten."}`);
@@ -417,6 +435,12 @@ export function lineTell(ev: MechEvent, words: Words): string | null {
       return `A golden hand comes down: a ${GREETING[handAt(LINE_TUNING, ev.n)?.greeting ?? "high_five"]}.`;
     case LINE_EV.rode:
       return ev.n > 0 ? `They close in for ${ev.n}.` : "They close in.";
+    case LINE_EV.closedIn:
+      return ev.n > 0 ? `They close in anyway, for ${ev.n}.` : "They close in anyway.";
+    case LINE_EV.enough:
+      return ENOUGH_SAYS.join(" ");
+    case LINE_EV.fed:
+      return `The Wood Chipper eats it, and ${ev.n} come out.`;
     case LINE_EV.held:
       return `${GOD_TRICK_NAME.deadHang}: ${ev.n} hanging.`;
     case LINE_EV.heldLanded:

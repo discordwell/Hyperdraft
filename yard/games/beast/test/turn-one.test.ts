@@ -1,5 +1,5 @@
-// Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22), in Act 3's two first ones and in Over the Fence
-// (content/act3 `Piece.hitFirst`): how much may hit on it, and that what a thing winds up for is what it then does.
+// Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22), in Act 3's two first ones, First One Out and
+// Over the Fence (content/act3 `Piece.hitFirst`, `Piece.twoOnTwo`): how much may hit on it, and that what a thing winds up for is what it then does.
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, EncounterView, GameState } from "../../../packages/core/src/index.ts";
@@ -112,6 +112,21 @@ describe.each(["regular", "hard"] as const)("First One Out on %s", (difficulty) 
       s = endTurn(s);
     }
     expect(seen).toEqual([["Squeeze Past", 8, null], ["Heave Itself Up", 0, 15], ["Roll Over", 15, null]]);
+  });
+});
+
+// 2026-12-22: a room where a run lost most of its health on turn two, as everything in it struck together.
+describe.each(["regular", "hard"] as const)("one after the other on %s", (difficulty) => {
+  it.each([
+    ["barricade", [0, 15, 21]],
+  ] as const)("%s has one more thing strike each turn", (key, hits) => {
+    const came: number[] = [];
+    let s = enter(key, difficulty);
+    for (let t = 0; t < 3; t++) {
+      came.push(signs(s).reduce((n, x) => n + x.hits, 0));
+      s = endTurn(s);
+    }
+    expect(came).toEqual(hits);
   });
 });
 

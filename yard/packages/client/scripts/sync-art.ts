@@ -29,7 +29,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { noir } from "@yard/content-noir";
 import type { ArtStatus } from "../src/shared/assets/catalog.ts";
-import { SMALL_NAME } from "../src/shared/assets/carried.ts";
+import { FACE_NAME, SMALL_NAME } from "../src/shared/assets/carried.ts";
 import { skin } from "../src/shared/theme/skin.ts";
 import { writeArrived } from "./arrived.ts";
 import type { Named, Paintings } from "./paintings.ts";
@@ -72,6 +72,7 @@ const listText = (p: Paintings): string => `{\n "folder": ${JSON.stringify(p.fol
 const finals = finalsDir();
 const wroteArrived = await writeArrived(finals);
 const { buildCatalog, catalogSource, parseManifest } = await import("../src/shared/assets/catalog.ts");
+const { HEADS } = await import("../src/shared/assets/heads.ts");
 const rows = buildCatalog(noir.content);
 const gen = join(client, "src/shared/assets/catalog.gen.ts");
 const wroteGen = writeIfChanged(gen, catalogSource(rows));
@@ -124,7 +125,7 @@ let made: Readonly<Record<string, string>> = {};
 let pictures = "";
 if (got !== null) {
   const { press, close } = lazyPress();
-  const placed = await placePictures(got.list, out, cache, press);
+  const placed = await placePictures(got.list, out, cache, HEADS, press);
   const tables = await writeTables(got.list, join(client, "src/shared/assets"), press);
   await close();
   Object.assign(real, placed.files);
@@ -160,7 +161,7 @@ for (const f of readdirSync(join(out, "standin"))) if (!keepStandin.has(f)) rmSy
 
 const status: ArtStatus = { style, source: got === null ? null : finals === null ? list!.folder : relative(repo, finals), real, standins, made };
 writeFileSync(join(out, "status.json"), `${JSON.stringify(status, null, 1)}\n`);
-const counts = { real: Object.keys(real).filter((f) => !f.endsWith(`.${SMALL_NAME}`)).length, standin: rows.filter((r) => real[r.file] === undefined && r.standin !== null && standins[r.standin] !== undefined).length };
+const counts = { real: Object.keys(real).filter((f) => ![SMALL_NAME, FACE_NAME].some((n) => f.endsWith(`.${n}`))).length, standin: rows.filter((r) => real[r.file] === undefined && r.standin !== null && standins[r.standin] !== undefined).length };
 console.log(
   `art ${style}: ${rows.length} keys, ${counts.real} real from ${status.source ?? "nowhere"}${manifestOk ? " with its manifest" : ", no manifest"}, ${counts.standin} on stand-ins, ${rows.length - counts.real - counts.standin} drawn${wroteGen ? "; catalog.gen.ts updated" : ""}${wroteArrived ? "; arrived.gen.ts updated" : ""}${pictures}`,
 );

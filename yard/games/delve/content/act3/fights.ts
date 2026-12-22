@@ -83,7 +83,9 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   { n: 18, slot: "pool", kind: "normal", name: "The Menders' Yard", scene: "a3.yard", foes: ["household", "household", "tender"], turnOne: { 1: { opensOn: actionId("household_3") } }, gives: "dew" },
   // A weak caller behind a strong foe (B5.13-weak-caller): a Miner in front, the Horn-blower behind him calling more. Its
   // seam is a metal softer than the act's, as in act two, so more of her Picks can answer him (2026-12-22).
-  { n: 302, slot: "pool", kind: "normal", name: "The Horn Hall", scene: "a3.horns", foes: ["household", "hornblower"], gives: "song", seam: { metal: 3, ore: 10 } },
+  // 2026-12-22 (the first turn): he calls or Jabs from turn two. The Miner's pick beside a Jab was 30 on Hard, three
+  // quarters of what the room cost.
+  { n: 302, slot: "pool", kind: "normal", name: "The Horn Hall", scene: "a3.horns", foes: ["household", "hornblower"], turnOne: { 1: "waits" }, gives: "song", seam: { metal: 3, ore: 10 } },
   // The fountain's guard, in order: a Miner and the Toll-taker behind him (2026-12-22: the good card played answers the
   // one, the good card left in the hand pays the other), then a Lamp-eater alone. A second Miner came in with it until
   // the first dug under her wall (mechanics/course/foes/household.ts): over 70 Hard fights with the decks players had

@@ -25,6 +25,7 @@ import { OfferFan, cellRow, fullestOf } from "../offer.tsx";
 import { Leaving, Mores } from "../one-hand.tsx";
 import { CagePay, payTip } from "../pay.tsx";
 import type { BeastObs, BeastState, CageView, PlayPreview } from "../shape.tsx";
+import { rewardHeading } from "../views.tsx";
 
 const DECK: readonly KindKey[] = [...Array.from({ length: 6 }, () => "surprise" as const), "put_up_bars", "put_up_bars", "put_up_bars", "hello"];
 
@@ -214,6 +215,20 @@ describe("a room one hand long, before he ends the turn", () => {
     expect(tops(400)).toEqual(["500", "500"]);
     expect(new Set(tops(60)).size).toBe(2);
   });
+});
+
+// Regression (a first-time player, One Wish, 2026-12-22): its bonus paid a second page of cards, and nothing on the first said
+// so: he read his bonus as not paid.
+it("says on the first page of cards that a bonus pays a second, and no more once it has come", () => {
+  const s = played(start("moths", 2)).at(-1)!;
+  if (s.screen.screen !== "reward") throw new Error(`the fight ends on ${s.screen.screen}`);
+  expect(rewardHeading(seen(s))?.words).toBe("Pick a card");
+  const paid = cloneState(s);
+  if (paid.screen.screen === "reward") paid.screen.later = [{ choice: "card", key: "a bonus" as never, tier: "normal" }];
+  expect(rewardHeading(seen(paid))?.words).toBe("Pick 1, then 1 more");
+  const next = after(paid, seen(paid).legal.find((l) => l.action.t === "takeCard")!);
+  expect(next.screen.screen).toBe("reward");
+  expect(rewardHeading(seen(next))?.words).toBe("Pick a card");
 });
 
 describe("the cards a won fight gives", () => {

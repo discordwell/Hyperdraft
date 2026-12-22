@@ -105,6 +105,9 @@ function driveDownTo(es: EncSim, floor: number): void {
     frame.next += 1;
     execute(es, op, frame.ctx);
   }
+  // What is pushed while a choice waits for its answer comes after it: it waits under the stack the choice holds.
+  const waits = es.enc.pending;
+  if (waits !== null && es.stack.length > 0) es.enc.pending = { ...waits, stack: [...es.stack.splice(0), ...waits.stack] };
 }
 
 function execute(es: EncSim, op: Op, ctx: EffectCtx): void {
@@ -174,6 +177,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return progressSteps(enc.progress).reduce((n, s) => n + s.placed, 0);
     case "drinksThisEncounter":
       return enc.drinks ?? 0;
+    case "timesPlayed":
+      return enc.timesPlayed?.[c.card] ?? 0;
     case "dealt":
       return (c.over === true ? enc.turnState.over : enc.turnState.dealt) ?? 0;
     case "onEnemies":
@@ -267,6 +272,8 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     case "targetDefeated":
       // Rule 70: the card chose a target, and it is no longer on the board (killed or fled, rule 58).
       return ctx.target !== null && !es.enc.enemies.some((e) => e.uid === ctx.target);
+    case "targetAtMost":
+      return es.enc.enemies.some((e) => e.uid === ctx.target && e.hp <= evalAmount(es, cond.health, ctx));
     case "targetHurt":
       return es.enc.enemies.some((e) => e.uid === ctx.target && e.hp * 2 <= e.maxHp);
     case "targetAboutToAttack":

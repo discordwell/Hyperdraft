@@ -12,8 +12,8 @@
 //
 // WORKSHOP is the folder the bodies are made with (packages/client/tools/relief/person.sh says what is in it): its Python,
 // the model that finds a face, and the one that reads a figure's relief, which is written too. Checked and said for each: a
-// clean cut-out, the whole figure in the frame, where the light comes from and which way he looks. --look draws a sheet of
-// what was made, to look at.
+// clean cut-out, the whole figure in the frame, where the light comes from and which way he looks. A pose is finished at the
+// size its head says. --look draws a sheet of what was made, to look at.
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -37,6 +37,10 @@ type Seen = {
   readonly looks: "left" | "right" | "front" | null;
   /** The face: its middle and the side of the square a bust of it fills, in the raw picture's pixels; null with no face found. */
   readonly face: readonly [number, number, number] | null;
+  /** How large the head is in the raw picture, in any one measure, and how sure the model is of the face (0 to 1). */
+  readonly big: readonly [number, number] | null;
+  /** The first and the last column with any of him in it; null for a room. */
+  readonly across: readonly [number, number] | null;
 };
 
 /** What it says of a finished figure: where the light falls from, and his face on the canvas (x, y, the radius of its disc; shares of its width, height and height). */
@@ -73,11 +77,34 @@ const WIPES: Readonly<Record<string, readonly (readonly (readonly [number, numbe
     [[5, 259], [329, 259], [329, 419], [307, 437], [282, 442], [215, 464], [117, 500], [111, 500], [105, 498], [72, 500], [60, 506], [56, 516], [56, 524], [5, 524]],
     [[13, 541], [47, 541], [59, 561], [69, 588], [69, 609], [13, 612]],
   ],
+  "char.julian_voorhees.seated": [[[80, 1129], [225, 1129], [225, 1192], [80, 1192]]],
   "char.ma_mulcahy.idle": [[[78, 48], [119, 48], [117, 60], [100, 76], [92, 83], [78, 86]]],
 };
 
+/**
+ * How much larger a pose is to be finished than the painter drew it beside the standing picture, by eye: a head in a
+ * towel, a beast's, or one thrown back. Every other pose is sized by its face (`sizeOf`).
+ */
+const SIZES: Readonly<Record<string, number>> = {
+  // The four chairs of one room, by the head and by each other.
+  "char.bishop_carrow.towel": 1.25,
+  "char.commissioner_haig.towel": 1,
+  "char.judge_amory.towel": 1,
+  "char.mr_lindauer.towel": 1.2,
+  "char.ma_mulcahy.attack": 1.2,
+  "char.victor.attack": 1.1,
+};
+/**
+ * Whoever sits with his weight behind his feet stands on the middle of himself and his chair, not of his feet, or he
+ * would sit beside his own plate and under the next one's: where that is across the picture of him, from its left side.
+ */
+const SITS: Readonly<Record<string, number>> = { "char.julian_voorhees.seated": 0.5, "char.voorhees_cousin_2.seated": 0.45 };
+/** From where on a face is surely found, and a difference in size that is one: the model's own reading wavers by a twentieth. */
+const SURE = 0.65;
+const SAME = 0.06;
+
 /** An enemy who was asked for as a bystander, looking right: he is taken in as the fighter he is, turned round. */
-const FIGHTERS: Readonly<Record<string, string>> = { "person.jimmy_zelenko": "char.jimmy_zelenko.idle" };
+const FIGHTERS: Readonly<Record<string, string>> = { "person.jimmy_zelenko": "char.jimmy_zelenko.idle", "person.the_tollman": "char.the_tollman.idle", "person.judge_birdsall": "char.judge_birdsall.idle" };
 
 const args = process.argv.slice(2);
 const after = (flag: string): string[] => args.flatMap((a, i) => (args[i - 1] === flag ? [a] : []));
@@ -159,6 +186,21 @@ try {
     return { key: key.replaceAll(".", "/"), kind: k, contentId: k === "bgCase" ? key.slice("bg.case.".length) : id, pose: kind === "char" ? pose! : null, file: key, parent: null, facing: kind === "char" ? "left" : "right" };
   });
   const height = (key: string) => ({ share: (asks.get(key)?.drawn_height ?? ORDINARY) / ORDINARY, why: "the ask list's drawn_height" });
+  /**
+   * How many times larger than the painter drew it a pose is finished, so that the head is as large as the standing
+   * one's: every picture is painted to fill its frame, so whoever sits, lies or lunges comes in another size.
+   */
+  const sizeOf = (key: string): number | null => {
+    if (SIZES[key] !== undefined) return SIZES[key];
+    const [idle, pose] = [seen.get(`char.${personOf(key)}.idle`)?.big, seen.get(key)!.big];
+    if (idle == null || pose == null || idle[1] < SURE || pose[1] < SURE) return null;
+    const k = idle[0] / pose[0];
+    return Math.abs(k - 1) < SAME ? 1 : Math.round(k * 100) / 100;
+  };
+  const poses = todo.filter((k) => k.startsWith("char.") && !k.endsWith(".idle"));
+  const unsized = poses.filter((k) => sizeOf(k) === null);
+  for (const k of unsized) console.log(`  !! ${k}: no face to size him by: stand him beside his idle and give his size in SIZES (arrivals.ts)`);
+  const drawnScale = Object.fromEntries(poses.flatMap((k) => ((sizeOf(k) ?? 1) === 1 ? [] : [[k.replaceAll(".", "/"), { ratio: 1 / sizeOf(k)!, raw: createHash("sha256").update(readFileSync(join(rawDir, `${k}.png`))).digest("hex").slice(0, 12), why: "his head beside the standing one's" }]])));
   const table: FinalsTable = {
     styles: null,
     rows: () => rows,
@@ -180,7 +222,8 @@ try {
       ? { left: Math.round(0.55 * tall), right: Math.round(0.5 * tall), above: Math.round(1.1 * tall), below: 4 }
       : { left: c.anchor, right: c.canvas[0] - c.anchor, above: c.baseline, below: c.canvas[1] - c.baseline };
   };
-  const rep = makeFinals({ table, style: STYLE, from: rawDir, out, room });
+  const feet = Object.fromEntries(todo.flatMap((k) => { const [at, across] = [SITS[k], seen.get(k)!.across]; return at === undefined || across === null ? [] : [[k.replaceAll(".", "/"), across[0] + at * (across[1] - across[0])]]; }));
+  const rep = makeFinals({ table, style: STYLE, from: rawDir, out, room, drawnScale, feet });
   for (const w of rep.warnings) console.log(`  !! ${w}`);
 
   // A face for everyone who stands: from his idle, or his one painting, unless his portrait itself has come.
@@ -232,6 +275,7 @@ try {
       const want = key.startsWith("char.") ? "left" : "right";
       const l = stood.get(key)?.light;
       said.push(`${s.pieces} piece${s.pieces === 1 ? "" : "s"}`, s.touches.length === 0 ? "whole" : `!! CUT at the ${s.touches.join(" and ")}`, s.looks === null ? "no face" : s.looks === want ? `looks ${s.looks}` : `!! looks ${s.looks}, asked ${want}`);
+      if (poses.includes(key)) said.push(`x${sizeOf(key) ?? "1 (not sized)"} of his size as painted`);
       if (l !== undefined) said.push(/^above|left/.test(l) ? `light from ${l}` : `!! light from ${l}`);
     }
     console.log(`  ${key} (${a.style}): ${said.join(", ") || "in"}`);

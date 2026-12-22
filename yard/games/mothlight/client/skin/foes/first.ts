@@ -64,6 +64,11 @@ export const first = (kind: Body): Build => (kit) => {
       }
       cap.ring(ivory, 0, 11, 0, 19, 1, true);
       cap.star(0, 6, 24, 7);
+      // The cap turns a third with every card played, always onward, and its star faces you when the claw is next.
+      kit.moves(({ tell }: Now) => {
+        const at = [0, 1, 2].map((i) => [tell(`next${i}`), (i - 2) * PI * 2 / 3] as const);
+        cap.rotation.y = Math.atan2(at.reduce((n, [on, a]) => n + on * sin(a), 0), at.reduce((n, [on, a]) => n + on * cos(a), 0));
+      });
     } else if (act === 2) {
       for (let index = -2; index <= 2; index++) {
         const coral = joint(body, index * 10, 10 - index * index, index % 2 * 6);
