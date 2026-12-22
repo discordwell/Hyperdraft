@@ -143,7 +143,7 @@ export function plan(parts: readonly Part[], seed: number, memory: Map<string, r
       S.sac(p(0, 0.2, 0), F.f, F.n, 0.34 * z, 0.14 * z, 0.2 * z, { is: 'wet', layer: LAYER.CUT, k: 0.12 });
     } else {
       const T = tools(G);
-      if (own) own.draw(T, G); else m.grow(G);
+      if (own) { own.draw(T, G); if (own.metal && bay !== null) T.grip(); } else m.grow(G);
       const way = part.way ?? ((part.level ?? 0) > 0 && own ? (own.metal ? 'metal' : 'own') : undefined);
       if (way) further(T, G, way, part.level ?? 1);
     }

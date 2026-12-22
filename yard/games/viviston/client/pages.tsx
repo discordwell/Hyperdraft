@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Observation } from "../rules/observe.ts";
 import type { CardInDeck, CardOffer } from "../rules/types.ts";
-import { painted, useArmPicture } from "./art.ts";
+import { painted } from "./art.ts";
 import { Holding } from "./holding.tsx";
 import { StoryPage } from "./story.tsx";
 import { Hide, PartCard, PartTile } from "./card.tsx";
@@ -141,7 +141,7 @@ export function ArmPage(props: Props) {
   );
 }
 function ArmCard({ kind, w, h }: { readonly kind: string; readonly w: number; readonly h: number }) {
-  const url = useArmPicture(kind);
+  const url = painted(`arm/${kind}`);
   return (
     <span className="hf-card hf-arm" data-family="grown" style={{ width: w, height: h, fontSize: h < 200 ? 12.5 : 17 }}>
       <Hide family="grown" id={kind} w={w} h={h} pic={{ url, w, h: h * 0.58 }} />

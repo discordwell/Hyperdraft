@@ -318,7 +318,7 @@ export class Stage {
     const to = this.under(this.mouse, who), text = to === null || to === handOf(v, who)?.on ? null : this.o.rules.refuses(v, who, to);
     if (to !== null && text !== null && text !== "") { this.refusal = { what: "", at: to, text }; this.o.say({ t: "refused", id: to }); }
   }
-  private send(key: string): void { if (!this.busy && this.shown?.legal.has(key) === true) this.o.act(key); }
+  private send(key: string): void { if (this.busy || this.shown?.legal.has(key) !== true) return; if (key !== "end") learnt("move"); this.o.act(key); }
   /** Somebody is there: nothing needs showing. */
   private stir(): void { this.sat = 0; if (this.lesson !== null && this.now - this.lesson.from > 0.4) this.lesson = null; }
   /** The line of teaching has been read. */
@@ -595,8 +595,10 @@ export class Stage {
       if (this.o.her.place("rib:0") === null) { t.fillStyle = c; t.beginPath(); t.moveTo(p.x - a * 1.15, p.y); t.quadraticCurveTo(p.x - a * 0.2, p.y - b * 1.7, p.x + a * 1.15, p.y - b * 0.2); t.quadraticCurveTo(p.x + a * 0.1, p.y + b * 1.8, p.x - a * 1.15, p.y); t.fill(); }
       write(t, w.n, p.x, p.y, 38 * z);
       if (events !== null) {
-        if (bleeds > 0) { drop(t, p.x + 50 * z, p.y + 44 * z, 9 * z); write(t, `−${bleeds}`, p.x + 64 * z, p.y + 45 * z, 28 * z, "#ff9384", "left"); if (!this.o.calm && Math.random() < 0.012 * bleeds) this.add({ k: "drops", x: p.x, y: p.y + b, n: 1, from: this.now, life: 0.9 }); }
-        else write(t, "shut", p.x + 46 * z, p.y + 44 * z, 22 * z, C.good, "left");
+        // To the right of it, or under the hands where three or more take that room.
+        const many = handsOn(v, `w${r}`).length > 2, x = p.x + (many ? -14 : 50) * z, y = p.y + (many ? 102 : 45) * z;
+        if (bleeds > 0) { drop(t, x, y - z, 9 * z); write(t, `−${bleeds}`, x + 14 * z, y, 28 * z, "#ff9384", "left"); if (!this.o.calm && Math.random() < 0.012 * bleeds) this.add({ k: "drops", x: p.x, y: p.y + b, n: 1, from: this.now, life: 0.9 }); }
+        else write(t, "shut", x - 4 * z, y, 22 * z, C.good, "left");
       }
     }
     if (adds > 0) {
@@ -697,9 +699,9 @@ export class Stage {
     if (this.lesson === null) return;
     const { move, from } = this.lesson, q = (this.now - from) / 2.6, a = this.p(move.who), b = this.spot(move), z = this.z;
     if (q >= 2 || b === null) { learnt("move"); this.lesson = null; return; }
-    const at = ease(((q % 1) - 0.15) / 0.6), x = a.x + (b.x - a.x) * at, y = a.y + (b.y - a.y) * at - 60 * z * Math.sin(at * Math.PI), fade = Math.min(1, (q % 1) * 8, (1 - (q % 1)) * 6);
+    const at = ease(((q % 1) - 0.15) / 0.6), x = a.x + (b.x - a.x) * at, y = a.y + (b.y + 26 * z - a.y) * at - 60 * z * Math.sin(at * Math.PI), fade = Math.min(1, (q % 1) * 8, (1 - (q % 1)) * 6);
     t.save(); t.globalAlpha = fade; t.strokeStyle = C.lamp; t.lineWidth = 5 * z; t.lineCap = "round"; t.setLineDash([3 * z, 12 * z]);
-    t.beginPath(); for (let i = 0; i <= 20; i++) { const u = (at * i) / 20; t.lineTo(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u - 60 * z * Math.sin(u * Math.PI)); } t.stroke(); t.setLineDash([]);
+    t.beginPath(); for (let i = 0; i <= 20; i++) { const u = (at * i) / 20; t.lineTo(a.x + (b.x - a.x) * u, a.y + (b.y + 26 * z - a.y) * u - 60 * z * Math.sin(u * Math.PI)); } t.stroke(); t.setLineDash([]);
     // A pointing hand, plain, as pointers are drawn.
     t.translate(x, y); t.scale(1.7 * z, 1.7 * z); t.fillStyle = "#fff9ee"; t.strokeStyle = "#1c1710"; t.lineWidth = 1.6;
     t.beginPath(); t.moveTo(0, 0); t.bezierCurveTo(3, -2, 5, 0, 5, 3); t.lineTo(5, 11); t.bezierCurveTo(9, 9, 11, 11, 11, 13); t.bezierCurveTo(14, 12, 16, 14, 16, 16); t.bezierCurveTo(19, 15, 21, 17, 21, 20); t.lineTo(20, 28); t.bezierCurveTo(19, 34, 5, 35, 1, 30); t.lineTo(-7, 20); t.bezierCurveTo(-8, 17, -5, 16, -3, 18); t.lineTo(-1, 20); t.lineTo(-2, 3); t.bezierCurveTo(-2, 1, -1, 0, 0, 0); t.closePath(); t.fill(); t.stroke();
@@ -712,7 +714,7 @@ export class Stage {
     const keeps = this.o.rules.keeps(at).flatMap((id) => { const q = thingOf(at, id) ?? thingOf(v, id); return q === undefined ? [] : [q]; }), crates = keeps.filter((q) => q.kind === "crate"), rest = keeps.filter((q) => q.kind !== "crate");
     t.save(); t.translate(48 * z, y + 40 * z); box(t, 0, 44 * z); t.restore();
     write(t, crates.length, 78 * z, y + 41 * z, 28 * z, C.chalk, "left");
-    rest.forEach((q, i) => { t.save(); t.translate((146 + 62 * i) * z, y + 42 * z); if (q.kind === "plate") plate(t, 24 * z); else if (q.kind === "shell") shell(t, 15 * z, this.now); else { if (won) { t.shadowColor = C.lamp; t.shadowBlur = 18 * z; } const im = this.hulls === null ? null : piece(q.of ?? "picket", q.id); if (im !== null) t.drawImage(im, -34 * z, -28 * z, 68 * z, 56 * z); else wreck(t, q.of ?? "pike", 27 * z); } t.restore(); });
+    rest.forEach((q, i) => { t.save(); t.translate((154 + 76 * (i % 3)) * z, y + (42 + 62 * Math.floor(i / 3)) * z); if (q.kind === "plate") plate(t, 24 * z); else if (q.kind === "shell") shell(t, 15 * z, this.now); else { if (won) { t.shadowColor = C.lamp; t.shadowBlur = 18 * z; } const im = this.hulls === null ? null : piece(q.of ?? "picket", q.id); if (im !== null) t.drawImage(im, -50 * z, -41 * z, 100 * z, 82 * z); else wreck(t, q.of ?? "pike", 27 * z); } t.restore(); });
   }
   private effects(t: CanvasRenderingContext2D): void {
     const z = this.z;

@@ -41,7 +41,7 @@ describe("Half a Bridge", () => {
     expect([hull(after, "f1"), hull(after, "f2")]).toEqual([96, 96]);
   });
   it("Whole Bridge: from a foe that nobody holds, too", () => {
-    const thrown = (way: string): State => press(board({ hand: [`halfABridge${way}`, "palm"], foes: [{}, {}], crates: 1 }), "grab:a0:f1", "grab:a1:c0", "end", "throw:c0:f2");
+    const thrown = (way: string): State => press(board({ hand: [`halfABridge${way}:2`, "palm"], foes: [{}, {}], crates: 1 }), "grab:a0:f1", "grab:a1:c0", "end", "throw:c0:f2");
     expect(hull(thrown(""), "f1")).toBe(98);
     expect(hull(thrown("+own"), "f1")).toBe(98 - 7);
   });
@@ -71,7 +71,7 @@ describe("Somebody's Anchor", () => {
     expect(hull(after, "f1")).toBe(100 - 2 * (3 + 3 + 7));
   });
   it("Dropped Anchor: every hand of it now holds that foe, and what hung there drifts", () => {
-    const after = press(board({ hand: ["somebodysAnchor+metal", "palm"], foes: [{}], crates: 1 }), "grab:a1:c0", "grab:a0:a1", "end", "use:a0:f1");
+    const after = press(board({ hand: ["somebodysAnchor+metal:4", "palm"], foes: [{}], crates: 1 }), "grab:a1:c0", "grab:a0:a1", "end", "use:a0:f1");
     expect(hull(after, "f1")).toBe(90);
     expect([arm(after, "a0")?.on, arm(after, "a1")?.on]).toEqual(["f1", "f1"]);
     expect(thing(after, "c0")?.left).not.toBeNull();
@@ -105,9 +105,9 @@ describe("Still Ticking", () => {
 describe("Captain's Chair", () => {
   const shots = [{ rib: 0, n: 9 }];
   it("a caught foe in it fires at the weakest, itself when it is alone", () => {
-    const two = press(board({ hand: ["captainsChair"], foes: [{ pull: 4, shots }, { hull: 50 }] }), "grab:a0:f1", "end");
+    const two = press(board({ hand: ["captainsChair:4"], foes: [{ pull: 4, shots }, { hull: 50 }] }), "grab:a0:f1", "end");
     expect([hull(two, "f1"), hull(two, "f2"), wounds(two)[0]]).toEqual([96, 41, 0]);
-    expect(hull(press(board({ hand: ["captainsChair"], foes: [{ pull: 4, shots }] }), "grab:a0:f1", "end"), "f1")).toBe(100 - 4 - 9);
+    expect(hull(press(board({ hand: ["captainsChair:4"], foes: [{ pull: 4, shots }] }), "grab:a0:f1", "end"), "f1")).toBe(100 - 4 - 9);
   });
   it("a foe it holds that is not caught fires as it always did", () => {
     const after = press(board({ hand: ["captainsChair"], foes: [{ shots }, { hull: 50 }] }), "grab:a0:f1", "end");
@@ -192,7 +192,7 @@ describe("Polite Cough", () => {
     expect(hull(press(board({ hand: ["politeCough+own", "palm"], foes: [{}] }), "grab:a0:f1", "grab:a1:f1", "end"), "f1")).toBe(100 - 4 * 2 - 3);
   });
   it("Pardon Me: a different foe each time, and round again", () => {
-    const after = (n: number): (number | undefined)[] => { const t = press(board({ hand: ["politeCough+metal"], foes: Array.from({ length: n }, () => ({})) }), "grab:a0:f2", "end"); return foes(t).map((id) => hull(t, id)); };
+    const after = (n: number): (number | undefined)[] => { const t = press(board({ hand: ["politeCough+metal:2"], foes: Array.from({ length: n }, () => ({})) }), "grab:a0:f2", "end"); return foes(t).map((id) => hull(t, id)); };
     expect(after(3)).toEqual([98, 98, 98]);
     expect(after(2)).toEqual([98, 96]);
   });
@@ -209,7 +209,7 @@ describe("Sunday Best", () => {
     expect([hull(after, "f1"), thing(after, "c0")?.n]).toEqual([90, 7]);
   });
   it("a hit sent back tires it by one more, so it slips; Spit and Polish: it does not", () => {
-    const after = (way: string, n: number) => arm(press(board({ hand: [`sundayBest${way}`], foes: [{ shots: n ? [{ rib: 0, n }] : [] }], crates: 1 }), "grab:a0:c0", "end"), "a0");
+    const after = (way: string, n: number) => arm(press(board({ hand: [`sundayBest${way}:2`], foes: [{ shots: n ? [{ rib: 0, n }] : [] }], crates: 1 }), "grab:a0:c0", "end"), "a0");
     expect([after("", 0)?.grip, after("+own", 9)?.grip, after("+own", 9)?.on]).toEqual([1, 1, "c0"]);
     expect(after("", 9)?.on ?? null).toBeNull();
   });
@@ -220,7 +220,7 @@ describe("Sunday Best", () => {
   });
   it("Hall of Mirrors sends back as many as it has grip, though it holds nothing", () => {
     const at = (way: string): (number | undefined)[] => {
-      const s = press(board({ hand: [`sundayBest+${way}`, "palm", "palm", "palm"], foes: [{ shots: [0, 1, 3].map((rib) => ({ rib, n: 5 })) }], crates: 3 }), "grab:a1:c0", "grab:a2:c1", "grab:a3:c2", "end");
+      const s = press(board({ hand: [`sundayBest+${way}:2`, "palm", "palm", "palm"], foes: [{ shots: [0, 1, 3].map((rib) => ({ rib, n: 5 })) }], crates: 3 }), "grab:a1:c0", "grab:a2:c1", "grab:a3:c2", "end");
       return [hull(s, "f1"), ...["c0", "c1", "c2"].map((id) => thing(s, id)?.n)];
     };
     expect(at("metal")).toEqual([90, 7, 7, 2]);
@@ -234,7 +234,7 @@ describe("The Good Silver", () => {
     expect(hull(cut(""), "f1")).toBe(100 - 3 * (2 + 3) - (2 + 3));
   });
   it("Forty Knives: and more for each before it", () => {
-    expect(hull(cut("+own"), "f1")).toBe(100 - 5 - 6 - 7 - 8);
+    expect(hull(cut("+own"), "f1")).toBe(100 - 5 - 7 - 9 - 11);
   });
   it("Carving: each hurt takes one off its pull", () => {
     expect(cut("+metal").foes[0]?.pull).toBe(26);
@@ -257,7 +257,7 @@ describe("Fish Slice", () => {
     expect([paid(s), s.earned.length]).toEqual([4, 1]);
   });
   it("Off the Bone: what it squeezes off drifts as a shell", () => {
-    const s = press(board({ hand: ["fishSlice+metal", "palm"], foes: [{}] }), "grab:a0:f1", "end");
+    const s = press(board({ hand: ["fishSlice+metal:4", "palm"], foes: [{}] }), "grab:a0:f1", "end");
     expect([hull(s, "f1"), s.things.map((x) => [x.kind, x.n])]).toEqual([96, [["shell", 4]]]);
   });
 });
@@ -445,15 +445,15 @@ describe("where parts are found", () => {
 
 describe("grown both ways", () => {
   it("does each part of it once", () => {
-    const anchor = press(board({ hand: ["somebodysAnchor+both", "palm", "palm"], foes: [{}], crates: 1 }), "grab:a2:c0", "grab:a1:a2", "grab:a0:a1", "end", "use:a0:f1");
+    const anchor = press(board({ hand: ["somebodysAnchor+both:4", "palm", "palm"], foes: [{}], crates: 1 }), "grab:a2:c0", "grab:a1:a2", "grab:a0:a1", "end", "use:a0:f1");
     expect([hull(anchor, "f1"), ask(anchor).holders("f1").length]).toEqual([100 - 2 * 13, 3]);
-    const pump = press(board({ hand: ["bilgePump+both"], foes: [{}], crates: 2, blood: 5, wounds: { 2: 20 } }), "grab:a0:w2", "end");
+    const pump = press(board({ hand: ["bilgePump+both:3"], foes: [{}], crates: 2, blood: 5, wounds: { 2: 20 } }), "grab:a0:w2", "end");
     expect([pump.blood, hull(pump, "f1"), back(pump)]).toEqual([7, 93, 1]);
-    const cough = press(board({ hand: ["politeCough+both", "palm"], foes: [{}, {}] }), "grab:a0:f1", "grab:a1:f1", "end");
+    const cough = press(board({ hand: ["politeCough+both:2", "palm"], foes: [{}, {}] }), "grab:a0:f1", "grab:a1:f1", "end");
     expect([hull(cough, "f1"), hull(cough, "f2")]).toEqual([100 - 4 - 3, 96]);
-    const gift = press(board({ hand: ["afterYou+both"], foes: [{}], crates: 1 }), "grab:a0:c0", "end", "use:a0:f1", "end", "end");
+    const gift = press(board({ hand: ["afterYou+both:2"], foes: [{}], crates: 1 }), "grab:a0:c0", "end", "use:a0:f1", "end", "end");
     expect(hull(gift, "f1")).toBe(93);
-    const organ = press(board({ hand: ["churchOrgan+both", "palm"], foes: [{ hull: 21 }], crates: 5 }), "grab:a0:c0", "grab:a1:c1", "end", "throw:c0:f1");
+    const organ = press(board({ hand: ["churchOrgan+both:4", "palm"], foes: [{ hull: 21 }], crates: 5 }), "grab:a0:c0", "grab:a1:c1", "end", "throw:c0:f1");
     expect([organ.foes.length, back(organ), arm(organ, "a1")?.on]).toEqual([0, 1, "c1"]);
   });
 });

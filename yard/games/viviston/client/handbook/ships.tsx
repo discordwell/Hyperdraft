@@ -8,7 +8,7 @@ import { ACTS, actsOf, groupsWith, rankOf } from "../../wiki/pages.ts";
 import { besideLast, book, calledBy, nameOf, sheetOf } from "../../wiki/source.ts";
 import { standing } from "../../wiki/waters.ts";
 import { SHIPS_SAY, STOPS_SAY, oneIn, percent, words } from "../../wiki/words.ts";
-import { Mark } from "../marks.tsx";
+import { FoeShape, Mark } from "../marks.tsx";
 import { ARM_IDS } from "./people.tsx";
 import { Shut } from "./stops.tsx";
 import { CHARTS, Chance, Crew, Far, FoeArt, Leaf, PersonArt, Say, To, useWaters } from "./bits.tsx";
@@ -82,7 +82,7 @@ export function ShipPage({ id }: { readonly id: string }) {
     <article className="hb-page" data-kind="foe">
       <header className="hb-foe-head">
         <FoeArt id={id} w={560} />
-        <div><h1>{nameOf(id)}</h1><p>{besideLast(id) ? SHIPS_SAY.besideLast : `${SHIPS_SAY.one[rank]}, ${acts.map((a) => ACTS[a - 1]).join(", ")}`}</p>{sheet.looks !== null && <p>{sheet.looks}</p>}</div>
+        <div><span className="hb-foe-pic hb-on-chart"><FoeShape id={id} w={104} /><small>{SHIPS_SAY.onChart}</small></span><h1>{nameOf(id)}</h1><p>{besideLast(id) ? SHIPS_SAY.besideLast : `${SHIPS_SAY.one[rank]}, ${acts.map((a) => ACTS[a - 1]).join(", ")}`}</p>{sheet.looks !== null && <p>{sheet.looks}</p>}</div>
       </header>
       <Does id={id} />
       <section>

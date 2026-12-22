@@ -20,7 +20,7 @@ export const K = know(BOOK);
 export type OnBoard = { readonly kind?: string; readonly hull?: number; readonly pull?: number; readonly acts?: readonly Act[]; readonly caught?: true };
 export type Lying = { readonly kind: ThingKind; readonly n?: number; readonly of?: string; /** The hand that holds it. */ readonly in?: string; readonly rib?: number; /** It stands there with no hand on it. */ readonly stands?: true };
 export type Board = {
-  /** "whip", "whip+own", "whip+metal", "whip+both": they are a0, a1, ... */
+  /** "whip", "whip+own", "whip+metal", "whip+both": they are a0, a1, ... "whip:2" has a grip of 2 whatever the card says: for a test of what it does, not of its number. */
   readonly hand: readonly string[];
   /** Under them in the deck, numbered on. The last is drawn first. */
   readonly deck?: readonly string[];
@@ -48,13 +48,15 @@ export type Board = {
 };
 
 export function board(o: Board): State {
-  const cards = [...o.hand, ...(o.gone ?? []), ...(o.deck ?? [])].map((x) => { const [id = "", way] = x.split("+"); return { uid: null, id, way: (way ?? null) as Way | "both" | null }; });
+  const said = [...o.hand, ...(o.gone ?? []), ...(o.deck ?? [])].map((x) => x.split(":"));
+  const cards = said.map(([x = ""]) => { const [id = "", way] = x.split("+"); return { uid: null, id, way: (way ?? null) as Way | "both" | null }; });
   const f = new Fight(K, lay({
     seed: o.seed ?? 1, group: "", act: 1, rank: "fight", foes: [], deck: cards, people: (o.people ?? []).map((id) => ({ id, counts: {} })), places: o.places ?? ["plain", "plain", "plain", "plain", "plain"],
     blood: o.blood ?? 70, max: 70, containers: o.crates ?? 0, lights: o.lights ?? 40, city: o.city ?? 0, hits: 1, begins: [], carry: o.carry ?? {},
   }));
   const { s } = f;
   s.turn = o.turn ?? 1;
+  s.deck = s.deck.map((c, i) => { const grip = said[i]?.[1]; return grip === undefined ? c : { ...c, plus: Number(grip) - f.def(c).grip }; });
   o.hand.forEach((_, i) => f.fetch(s.deck.find((c) => c.id === `a${i}`) as State["deck"][number]));
   s.gone = s.deck.splice(0, o.gone?.length ?? 0);
   for (const x of o.foes ?? []) {

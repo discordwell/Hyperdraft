@@ -7,9 +7,7 @@ import { entryAt } from "../../wiki/pages.ts";
 import { TITLE } from "../../wiki/source.ts";
 import { BOOK } from "../../wiki/words.ts";
 import { installSkin } from "../../../../packages/shell/src/theme/css.ts";
-import { drawnBy } from "../art.ts";
 import { CSS } from "../css.ts";
-import { createShip } from "../ship.ts";
 import { skins } from "../theme.ts";
 import { Book } from "./book.tsx";
 import { BOOK_CSS } from "./css.ts";
@@ -35,8 +33,4 @@ installSkin(skin);
 const css = document.createElement("style");
 css.textContent = CSS + BOOK_CSS;
 document.head.append(css);
-// She is drawn for a part's page. Where the browser cannot, the page goes without.
-try {
-  drawnBy(createShip(document.createElement("canvas"), { still: true }));
-} catch { /* no picture of her */ }
 void skin.fonts.load(document.fonts).finally(() => createRoot(document.getElementById("root") as HTMLElement).render(<Site />));

@@ -64,13 +64,13 @@ export const handsToYourself = foe({
 
 /** A turret of the row: nothing hurts it while a smaller one stands. Can you do small things first? */
 const ROW = ["turretA", "turretB", "turretC", "turretD", "knowYourStation"];
-const turret = (act: 0 | 2, hull: number, pull: number, wreck: number, hit: number, frees?: string) => foe({
+const turret = (act: 0 | 2, hull: number, pull: number, wreck: number, hit: number, frees?: string, text = "Can't be hurt while a smaller one stands.") => foe({
   act, hull, pull, wreck, parts: CARRIES.knowYourStation, ...(frees ? { frees } : {}), n: { hit },
-  text: "Can't be hurt while a smaller one stands.",
+  text,
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
   on: { hurts: (c, f, _n, x) => (c.s.foes.some((g) => ROW.includes(g.kind) && ROW.indexOf(g.kind) < ROW.indexOf(f.kind)) ? 0 : x) },
 });
-export const turretA = turret(0, 8, 3, 3, 2);
+export const turretA = turret(0, 8, 3, 3, 2, undefined, "This one first.");
 export const turretB = turret(0, 12, 5, 4, 3);
 export const turretC = turret(0, 16, 7, 5, 4);
 export const turretD = turret(0, 22, 9, 6, 5);
@@ -108,7 +108,7 @@ export const leastSaid = foe({
 /** When do you change hands? */
 export const lightsOutAtNine = foe({
   act: 3, hull: 84, pull: 17, wreck: 14, parts: CARRIES.lightsOutAtNine, frees: "bashir", n: { first: 8, big: 16, small: 8, turns: 1 },
-  text: "Puts the hand that's held on longest to sleep: it lets go, and is no use next turn. One that's only just taken hold is safe.",
+  text: "Puts the hand that's held on longest to sleep: it lets go, and is no use next turn. A new hold is safe.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     return [{ t: "snuff" }, ...(turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)])];
@@ -128,7 +128,7 @@ export const lightsOutAtNine = foe({
 /** What can you finish in two turns? */
 export const wipeYourFeet = foe({
   act: 3, hull: 110, pull: 20, wreck: 14, parts: CARRIES.wipeYourFeet, frees: "colin", n: { first: 10, big: 20, small: 11 },
-  text: "Every second turn it tidies up, even if it's caught: our hands all let go, and our containers go back where they were.",
+  text: "Every second turn, even caught, it tidies up: every hand lets go, and our containers go back.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn % 2 === 0) return [shot(n.small), { t: "tidy", always: true }];
@@ -149,17 +149,16 @@ export const wipeYourFeet = foe({
 /** What can you do when you can't do that? */
 export const weDontDoThatHere = foe({
   act: 3, hull: 84, pull: 16, wreck: 14, parts: CARRIES.weDontDoThatHere, frees: "esperanza", n: { first: 9, big: 16, small: 7, rules: 3 },
-  text: "Forbids one thing a turn: throwing, then taking hold of it, then squeezing it. Then throwing again.",
+  text: "Forbids one thing a turn, in this order: throwing, taking hold of it, squeezing it.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
-    // The notice it puts up tonight is tomorrow's.
-    const notice: Act = { t: turn % n.rules === 1 ? "noHolding" : turn % n.rules === 2 ? "noSqueezing" : "noThrowing", always: true };
+    const notice: Act = { t: turn % n.rules === 1 ? "noThrowing" : turn % n.rules === 2 ? "noHolding" : "noSqueezing", always: true };
     return [notice, ...(turn === 1 ? [shot(n.first)] : turn % 2 === 0 ? [shot(n.small), shot(n.small)] : [shot(n.big)])];
   },
   does: {
-    noThrowing: { text: "Next turn, no throwing.", run: () => {} },
-    noHolding: { text: "Next turn, no taking hold of it.", run: () => {} },
-    noSqueezing: { text: "Next turn, no squeezing.", run: () => {} },
+    noThrowing: { text: "No throwing this turn. Next turn, no taking hold of it.", run: () => {} },
+    noHolding: { text: "No taking hold of it this turn. Next turn, no squeezing.", run: () => {} },
+    noSqueezing: { text: "No squeezing this turn. Next turn, no throwing.", run: () => {} },
   },
   on: {
     forbids: (c, f, n, act) => (c.s.turn % n.rules === 1 ? act.verb === "throw" || act.verb === "strike" : c.s.turn % n.rules === 2 && (act.verb === "grab" || act.verb === "pass") && act.on === f.id),

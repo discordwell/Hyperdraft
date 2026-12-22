@@ -177,8 +177,9 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], racks: readonly Ra
     for (let i = 0; i < 3; i++) { const c = B.at(FORE + 1.15 + 0.4 * i, (1.24 - 0.04 * i) * s, 1.0), n = unit([0.05, 0.3, s]), z = 1 - 0.22 * i; S.ring(c, n, [0.35, 1, 0], 0.13 * z, 0.05 * z, { squash: 1.5, k: 0.09 }); S.sac(c, n, [0.35, 1, 0], 0.16, 0.17 * z, 0.09 * z, { is: 'wet', layer: LAYER.CUT, k: 0.06 }); }
     // a small old eye
     const ex = nose - lerp(2.45, 3.1, hd), E = B.at(ex, 1.36 * s, 0.975), N = unit([0.18, 0.12, s]);
-    S.sac(E, N, [0, 1, 0], 0.1, 0.105 + 0.03 * hd, 0.125 + 0.04 * hd, { is: 'wet', layer: LAYER.INNER, k: 0.025, ink: 1, glow: 0.12 * hd });
-    for (const [d, w] of [[0.095, 0.05], [-0.095, 0.045], [0.18, 0.035], [-0.17, 0.03], [0.26, 0.024]] as const) S.tube([B.at(ex + 0.3, (1.36 - d * 0.2) * s, 0.995), B.at(ex + 0.12, (1.36 - d * 0.95) * s, 1.012), B.at(ex - 0.1, (1.36 - d) * s, 1.012), B.at(ex - 0.36, (1.36 - d * 0.1) * s, 0.995)], [0.014, w, w, 0.012], { k: 0.05, layer: LAYER.INNER, fine: 4 });
+    S.sac(E, N, [0, 1, 0], 0.07, 0.11 + 0.03 * hd, 0.16 + 0.04 * hd, { is: 'wet', layer: LAYER.CUT, k: 0.05 });
+    S.ball(add(E, mul(N, -0.045)), N, [0, 1, 0], 0.13 + 0.03 * hd, 0.135 + 0.04 * hd, 0.15 + 0.04 * hd, { is: 'wet', ink: 1, glow: 0.12 * hd });
+    for (const [d, w] of [[0.125, 0.062], [-0.12, 0.055], [0.225, 0.045], [-0.21, 0.036], [0.31, 0.028]] as const) S.tube([B.at(ex + 0.3, (1.36 - d * 0.2) * s, 0.995), B.at(ex + 0.12, (1.36 - d * 0.95) * s, 1.012), B.at(ex - 0.1, (1.36 - d) * s, 1.012), B.at(ex - 0.36, (1.36 - d * 0.1) * s, 0.995)], [0.014, w, w, 0.012], { k: 0.05, layer: LAYER.INNER, fine: 4 });
     // windows: somebody is home
     for (let i = 0; i < 40; i++) { const x = nose - 2.6 - i * 0.29, p = B.at(x, (0.47 + 0.03 * Math.sin(i * 0.9) + (i % 3 === 1 ? 0.09 : 0)) * s, 0.995); if ((i * 7) % 5 !== 0) S.sac(p, unit([0, 0.8, s]), [1, 0, 0], 0.035, 0.045, 0.035, { is: 'wet', glow: 1, k: 0.012, layer: LAYER.INNER }); }
     // small fins, before and behind

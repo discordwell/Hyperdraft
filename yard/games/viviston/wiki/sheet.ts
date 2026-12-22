@@ -11,8 +11,8 @@ import { FOE_SAYS } from "./words.ts";
 const TURNS = 24, ROUND = 6, THROWS = 24;
 const RIBS = 5, ROW = 4;
 
-const standsAt = (kind: string, k: FoeKind, slot: number, hull: number): SeenFoe => ({
-  id: "f1", kind, hull, max: k.hull, pull: k.pull, slot, rib: null, tame: false, acts: [], bleeds: 0, still: 0, kept: 0, turns: 0, lost: 0, has: [], weak: 0, most: 0, next: null, memo: {},
+const standsAt = (kind: string, k: FoeKind, slot: number, hull: number, recalls: () => void): SeenFoe => ({
+  id: "f1", kind, hull, max: k.hull, pull: k.pull, slot, rib: null, tame: false, acts: [], bleeds: 0, still: 0, kept: 0, turns: 0, lost: 0, has: [], weak: 0, most: 0, next: null, memo: new Proxy({}, { get: () => recalls() }),
 } satisfies Partial<SeenFoe> as unknown as SeenFoe);
 /** What a plan may look at when nothing has happened yet: no hand holds anything, and every other question is answered with nothing. */
 const nobody = (f: SeenFoe, turn: number): C => {
@@ -44,10 +44,11 @@ function sayActs(k: FoeKind, acts: readonly Act[], share: number, name: (id: str
   return [...said].map(([x, times], i) => { const line = times > 1 ? FOE_SAYS.acts.times(times, x) : x; return i === 0 ? line : line.charAt(0).toLowerCase() + line.slice(1); }).join(", ") || FOE_SAYS.acts.none;
 }
 
-type Asked = { readonly words: Readonly<Record<Difficulty, string>>; readonly key: string; readonly aims: boolean; readonly once: boolean; /** What being caught does not stop, but for a scrape, which has a word of its own. */ readonly still: readonly string[] };
+type Asked = { readonly words: Readonly<Record<Difficulty, string>>; readonly key: string; readonly aims: boolean; readonly once: boolean; /** Its plan goes by what has happened to it. */ readonly minds: boolean; /** What being caught does not stop, but for a scrape, which has a word of its own. */ readonly still: readonly string[] };
 /** What it does on a turn, and how often each if the dice choose. */
 function asked(kind: string, k: FoeKind, slot: number, hull: number, turn: number, shares: Readonly<Record<Difficulty, number>>, name: (id: string) => string): Asked {
-  const f = standsAt(kind, k, slot, hull), c = nobody(f, turn);
+  let minds = false;
+  const f = standsAt(kind, k, slot, hull, () => { minds = true; }), c = nobody(f, turn);
   const still = new Set<string>();
   const seen = new Map<string, { n: number; words: Record<Difficulty, string>; once: boolean; aims: boolean }>();
   for (let i = 0; i < THROWS; i++) {
@@ -61,7 +62,7 @@ function asked(kind: string, k: FoeKind, slot: number, hull: number, turn: numbe
   }
   const all = [...seen.values()];
   const say = (d: Difficulty): string => (all.length === 1 ? (all[0]?.words[d] ?? "") : FOE_SAYS.either(all.map((a) => a.words[d])));
-  return { words: { hard: say("hard"), regular: say("regular") }, key: [...seen.keys()].sort().join("|"), aims: all.some((a) => a.aims), once: all.some((a) => a.once), still: [...still] };
+  return { words: { hard: say("hard"), regular: say("regular") }, key: [...seen.keys()].sort().join("|"), aims: all.some((a) => a.aims), once: all.some((a) => a.once), minds, still: [...still] };
 }
 
 function roundOf(turns: readonly Asked[], hangs: string | null): Round {
@@ -72,8 +73,8 @@ function roundOf(turns: readonly Asked[], hangs: string | null): Round {
   const comesRound = (from: number, every: number): boolean => turns.every((t, i) => i < from + every || t.key === turns[i - every]?.key);
   for (let from = 0; from <= ROUND; from++) for (let every = 1; every <= ROUND; every++) {
     if (!comesRound(from, every)) continue;
-    const moves: Move[] = turns.slice(0, from + every).map((t, i) => ({ words: t.words, when: i < from ? FOE_SAYS.turn(i + 1) : every === 1 ? (from === 0 ? FOE_SAYS.each : FOE_SAYS.after(from)) : FOE_SAYS.turns(i + 1, every) }));
-    return { if: hangs, moves, picks: `${FOE_SAYS.picks(from, every)}${aims}` };
+    const moves: Move[] = turns.slice(0, from + every).map((t, i) => ({ words: t.words, when: i < from ? FOE_SAYS.turn(i + 1) : every === 1 ? (from === 0 ? (t.minds ? FOE_SAYS.arrives : FOE_SAYS.each) : FOE_SAYS.after(from)) : FOE_SAYS.turns(i + 1, every) }));
+    return { if: hangs, moves, picks: `${turns.some((t) => t.minds) ? FOE_SAYS.minds : FOE_SAYS.picks(from, every)}${aims}` };
   }
   return { if: hangs, moves: turns.slice(0, ROUND).map((t, i) => ({ words: t.words, when: FOE_SAYS.turn(i + 1) })), picks: `${FOE_SAYS.noRound}${aims}` };
 }

@@ -69,7 +69,7 @@ export function PersonPage({ id }: { readonly id: string }) {
           {after.length > 0 && <Shut says={STOPS_SAY.shut.after}>{signalRows(after)}</Shut>}
         </>}
         <Exactly line={EXACT_PEOPLE[id]} more={RULED_PEOPLE[id]} own={`r:${id}`} />
-      </section><OnHer of={id} maybe={{ is: "person", id }} /></div>
+      </section><OnHer id={id} /></div>
     </article>
   );
 }
@@ -84,7 +84,7 @@ export function ArmPage({ id }: { readonly id: string }) {
         <p><Say text={PEOPLE_SAY.armsLine(Math.min(3, ARM_IDS.length))} /> {PEOPLE_SAY.armOnce}</p>
         <ul><li><To to="t:boss" className="hb-from-stop"><Mark name="her" size={30} /><b>{ACT_NAMES[bossOf(id) - 1]}</b></To><Chance p={Math.min(1, 3 / kindsOf(bossOf(id)))} /><span>{PEOPLE_SAY.armShown}: {bosses.filter((f) => actsOf(f).includes(bossOf(id))).map(nameOf).join(", ")}</span></li></ul>
         <Exactly line={EXACT_ARMS[id]} more={RULED_ARMS[id]} own={`a:${id}`} />
-      </section><OnHer of={id} maybe={{ is: "arm", kind: id }} /></div>
+      </section></div>
     </article>
   );
 }

@@ -14,37 +14,39 @@ import type { Arm, State } from "./types.ts";
 
 /** In points of blood. A wreck feeds her or is a part; a container buys a third of a part; a light is a day. */
 export const WORTH = {
-  won: 60, wreck: 9, crate: 4, light: 3, turn: 2,
+  won: 60, wreck: 9, crate: 4, light: 3, turn: 1.6,
   /** A wound still open: it bleeds that much again before a hand has closed it. */
-  wound: 2.05,
+  wound: 2.2,
   /** The same for grip that is on one: so much less of it will bleed. */
-  tend: 1.05,
+  tend: 1.03,
   /** A foe: that it is there, each point of its hull, and each point of its largest shot while nothing keeps it from firing. */
-  foe: 4.6, hull: 0.92, shot: 0.5,
+  foe: 4.3, hull: 0.79, shot: 0.27,
   /** Grip that is on a foe goes on squeezing, one less each turn: this share of all the hull that comes to. */
-  grip: 0.5,
+  grip: 0.41,
   /** What is in the air over her, for each point of it. */
-  shell: 0.43,
+  shell: 0.33,
   /** What is in her hands but may not be when it ends, as a share. */
-  held: 0.56, adrift: 0.27,
+  held: 0.57, adrift: 0.44,
   /** A hand that a foe has fast, or that is out. */
-  stuck: 6.7,
+  stuck: 7.8,
   /** A place that is free when the next turn begins: a new hand, with its act and all its grip. */
-  free: 3.5,
+  free: 3.9,
   /** The same for an empty hand that has stayed, by its grip: one that is drawn has 3 as a rule. */
-  stayed: 1,
+  stayed: 0.65,
   /** Each grip a hand of hers has gained for the fight, wherever it lies. */
-  gained: 1,
+  gained: 0.83,
   /** What a foe is known to fire next turn, for each point. */
-  soon: 0.38,
+  soon: 0.35,
   /** What it fires this turn at a rib that nobody knows, for each point: no forecast shows it. */
-  blind: 2,
+  blind: 2.27,
   /** Each length, up to `lengths`, of what has to be hauled in or shifted before a foe can be reached. */
-  haul: 6, lengths: 10,
+  haul: 5.6, lengths: 10,
   /** So much more do hull and lengths weigh for each turn since the city began to go dark, as a share. */
   hurry: 0.05,
   /** A thing or a caught foe that stands before a rib. */
-  cover: 0.87,
+  cover: 1.09,
+  /** A hand that could have acted this turn and did not: that act is gone, whatever the hand is worth tomorrow. */
+  idle: 0,
 } as const;
 
 /** How good this is for her, in points of blood, best asked of a turn that has ended (`forecast`). */
@@ -120,7 +122,7 @@ function dusk(k: Known, s: State): number {
   f.peek = true;
   f.night();
   if (f.s.over === null) f.late();
-  return value(k, f.s);
+  return value(k, f.s) - (f.s.over === null ? WORTH.idle * s.arms.filter((a) => a.on === null && !a.acted && !a.limp && a.stuck === null && a.out <= 0).length : 0);
 }
 /** Whether some hand has words for letting go: then a drop may be the best thing to do. */
 const answersDrops = (f: Fight): boolean => f.s.arms.some((a) => [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => d.on.letGo !== undefined || d.on.otherLetGo !== undefined));

@@ -23,7 +23,7 @@ vec3 room(vec3 r, float rough){
   vec4 s = vec4(dot(q, up*.88+eye*.47), dot(q, up*.57-eye*.82), dot(q, up*.26+eye*.966), dot(q, -up*.62+eye*.78))/l;
   s = exp((s-1.)/w)*sqrt(.0035/w)*smoothstep(1.,.80-rough*.4,abs(x))*mix(1., smoothstep(.0,.035+rough*.25,abs(x-.12)), .8-min(.8,rough*1.6));
   vec3 base = mix(C(.10,.11,.15), C(.30,.36,.42), .5+.5*dot(r,up));
-  return base*.55 + vec3(1.,.97,.92)*s.x*10. + vec3(.50,.80,1.)*s.y*9. + vec3(.86,.94,1.)*s.z*4.5 + vec3(.22,.62,.56)*s.w*5.;
+  return base*.55 + vec3(1.,.97,.92)*s.x*10. + vec3(.50,.80,1.)*s.y*9. + vec3(.86,.94,1.)*s.z*1.7 + vec3(.22,.62,.56)*s.w*2.8;
 }
 vec3 amb(vec3 n){ float h = .5+.5*dot(n,up); return mix(C(.25,.24,.34), C(.50,.57,.66), h)*.80 + C(.35,.55,.62)*.35*pow(sat(-dot(n,eye)*.5+.5),2.); }
 float D(float nh, float a){ float a2=a*a, d=nh*nh*(a2-1.)+1.; return a2/(3.1416*d*d); }
@@ -228,7 +228,7 @@ void main(){
   float so = sat(ao*1.15); so *= so;
   col += (spec(N,V,keyDir,rough,f0)*KEY*sh + spec(N,V,rimDir,rough,f0)*RIM*so) * .9;
   col += room(R,rough)*fres(f0,nv,rough)*so*mix(.75,.8,metal);
-  float gr = .125;
+  float gr = .145;
   col += gloss*((spec(Nw,V,keyDir,gr,vec3(.04))*KEY*sh*.8 + spec(Nw,V,rimDir,gr,vec3(.04))*RIM*so*.7) + room(Rw,gr)*fres(vec3(.05),dot(Nw,V),gr)*so*1.15);
 
   // ---- light of her own

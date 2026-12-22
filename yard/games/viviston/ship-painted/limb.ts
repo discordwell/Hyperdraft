@@ -40,7 +40,7 @@ const HAND_V = `${SCREEN}
 in vec2 at;uniform vec4 seat;/* the wrist x, y, pixels for one picture, turn */uniform vec4 wrists;/* open x, y, shut x, y */uniform float shut,flip,grow;uniform vec2 curl;uniform float palmY;out vec2 a,b;out float reach;out vec2 loc;
 void main(){vec2 l=vec2(at.x*1.5-.75,at.y*1.25-.12);loc=l;float f=clamp((l.y-palmY)/(.95-palmY),0.,1.);reach=f;
  /* the two pictures are drawn towards each other: the open fingers come in as the shut ones go out */
- vec2 lo=l,ls=l;float s=shut,t=1.-shut;lo.y=l.y;lo.y=palmY*min(1.,l.y/palmY)+max(0.,l.y-palmY)*(1.+.75*s*f);lo.x=l.x*(1.+.8*s*f);ls.y=palmY*min(1.,l.y/palmY)+max(0.,l.y-palmY)*(1.-.32*t*f);ls.x=l.x*(1.-.30*t*f);
+ vec2 lo=l,ls=l;float s=shut,t=1.-shut;lo.y=l.y;lo.y=palmY*min(1.,l.y/palmY)+max(0.,l.y-palmY)*(1.+.28*s*f);lo.x=l.x*(1.+.40*s*f);ls.y=palmY*min(1.,l.y/palmY)+max(0.,l.y-palmY)*(1.-.22*t*f);ls.x=l.x*(1.-.28*t*f);
  a=vec2(wrists.x+lo.x*flip,wrists.y-lo.y);b=vec2(wrists.z+ls.x*flip,wrists.w-ls.y);
  vec2 p=l;p.x+=curl.x*f*f*.5+curl.y*sin(f*3.)*.12;p*=grow;float c=cos(seat.w),z=sin(seat.w);p=vec2(c*p.x-z*p.y,z*p.x+c*p.y);gl_Position=onto(seat.xy+vec2(p.x,-p.y)*seat.z);}`;
 const HAND_F = `${NOISE}${LIGHT}
@@ -95,6 +95,8 @@ export class Limbs {
       m.c1x = pull(0, m.c1x, t1x, 70, 8.5); m.c1y = pull(1, m.c1y, t1y, 70, 8.5); m.c2x = pull(2, m.c2x, t2x, 150, 15); m.c2y = pull(3, m.c2y, t2y, 150, 15);
       const d = Math.atan2(Math.sin(aim - m.turn), Math.cos(aim - m.turn)); m.spin += s * (d * (130 + 420 * m.go) - m.spin * (13 + 21 * m.go)); m.turn += s * m.spin; m.shut += (a.shut - m.shut) * (1 - Math.exp(-s * 16));
     }
+    // While it is under way the arm is drawn out straight behind the hand: a slack one would roll up at its root.
+    const c1x = m.c1x + (a.root.x + ux * far * 0.36 - m.c1x) * quick, c1y = m.c1y + (rootY + uy * far * 0.36 - m.c1y) * quick;
     const vx = dt > 0 ? (a.palm.x - m.px) / dt : 0, vy = dt > 0 ? (a.palm.y - m.py) / dt : 0; m.px = a.palm.x; m.py = a.palm.y;
     const shake = a.tremble * still * a.size, jx = shake * 0.055 * (Math.sin(now * 71 + seed * 40) + Math.sin(now * 53 + seed * 17)), jy = shake * 0.055 * (Math.sin(now * 64 + seed * 23) + Math.sin(now * 47)), turn = m.turn + 0.035 * Math.sin(now * 0.8 + seed * 7) * still + shake * 0.0012 * Math.sin(now * 58);
     const sx = a.palm.x + jx + Math.sin(turn) * reach, sy = a.palm.y + jy + Math.cos(turn) * reach, ex = sx - Math.sin(turn) * 0.13 * px, ey = sy - Math.cos(turn) * 0.13 * px, bone = this.bone, pull = clamp((a.on === null ? 0.15 : 0.7) * (1 - a.limp) + a.tremble * 0.3);
@@ -104,7 +106,7 @@ export class Limbs {
     for (let i = 0; i < POINTS; i++) {
       const u = i / (POINTS - 1), q = 1 - u, b0 = q * q * q, b1 = 3 * q * q * u, b2 = 3 * q * u * u, b3 = u * u * u, mid = Math.sin(Math.PI * u) * u;
       const lag = mid * still * (a.size * 0.30 * Math.sin(now * 1.15 - u * 5 + seed * 20) + a.size * 0.14 * Math.sin(now * 2.05 - u * 9 + seed * 5)) + shake * 0.05 * Math.sin(now * 61 - u * 14) * mid;
-      const x = b0 * a.root.x + b1 * m.c1x + b2 * k2x + b3 * ex - uy * lag, y = b0 * rootY + b1 * m.c1y + b2 * k2y + b3 * ey + ux * lag;
+      const x = b0 * a.root.x + b1 * c1x + b2 * k2x + b3 * ex - uy * lag, y = b0 * rootY + b1 * c1y + b2 * k2y + b3 * ey + ux * lag;
       run += Math.hypot(x - lx, y - ly); lx = x; ly = y;
       const flare = 1 + 0.55 * Math.exp((-u * run0) / (a.size * 0.9)), taper = thick + (1 - thick) * Math.pow(u, 0.6), muscle = 1 + pull * (0.17 * Math.exp(-(((u - 0.72) / 0.12) ** 2)) + 0.13 * Math.exp(-(((u - 0.36) / 0.14) ** 2)) + 0.05 * Math.sin(now * 3.1 - u * 13)) - 0.05 * Math.sin(u * 9 + seed * 6);
       const r = wide * taper * (1 + (flare - 1) * (1 - u)) * (u > 0.97 ? 1 : muscle); bone.set([x, y, r, run / (wide * thick * 0.8)], i * 4);

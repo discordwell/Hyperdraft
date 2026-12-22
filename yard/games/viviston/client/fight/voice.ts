@@ -38,7 +38,8 @@ export function voice(e: Ev): void {
     case "knit": return e.left === 0 ? sound.seal() : sound.shut({ gain: -4 });
     // The Orders.
     case "ends": return n > 0 ? sound.bell({ gain: -4 }) : undefined;
-    case "enter": return sound.bell();
+    // Whoever comes in is announced; they are sorry to trouble her.
+    case "enter": return sound.chord();
     case "seize": return sound.leaves();
     case "stick": case "cut": case "act": return sound.clicks();
     case "dark": for (let i = 0; i < n; i++) sound.day({ after: i * LIGHT }); return;

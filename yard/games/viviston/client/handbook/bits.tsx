@@ -10,15 +10,12 @@ import { besideLast, book, nameOf, tongue } from "../../wiki/source.ts";
 import type { Water } from "../../wiki/waters.ts";
 import { sample } from "../../wiki/waters.ts";
 import { FAR_SAY, PARTS_SAY, TIP_SAY, percent } from "../../wiki/words.ts";
-import { painted, useWhole } from "../art.ts";
+import { painted } from "../art.ts";
 import { Grain, Grip } from "../card.tsx";
 import { faceOf, lineOf } from "../face.ts";
-import type { Maybe } from "../her.ts";
-import { withMaybe } from "../her.ts";
 import type { MarkName } from "../marks.tsx";
 import { Face, FoeShape, Hands, Mark, STOP_MARK } from "../marks.tsx";
 import { plated, skinned } from "../shapes.ts";
-import { STARTER_BODY } from "../start.ts";
 import { Plate } from "./plates.tsx";
 
 /** The bare id behind a page's. */
@@ -122,7 +119,14 @@ export function PartArt({ id, way = null }: { readonly id: string; readonly way?
 }
 const Drawn = ({ slot, children }: { readonly slot: string; readonly children: ReactNode }) => { const url = painted(slot); return url === null ? <>{children}</> : <img src={url} alt="" />; };
 export const PersonArt = ({ id, size }: { readonly id: string; readonly size: number }) => <span className="hb-face" style={{ width: size, height: size }}><Drawn slot={`face/${id}`}><Face id={id} size={size} /></Drawn></span>;
-export const FoeArt = ({ id, w }: { readonly id: string; readonly w: number }) => <Drawn slot={`foe/${id}`}><FoeShape id={id} w={w} /></Drawn>;
+/** The painted ships, by the file each lies in (ship-painted/prep.mjs makes them). */
+const SHIPS = import.meta.glob<string>(["../../art/foe/*.webp", "!../../art/foe/*.relief.webp", "!../../art/foe/stand-*.webp"], { eager: true, query: "?url", import: "default" });
+/** Narrower than this a painting says less than the outline, which is also what stands on the chart. */
+const PAINTING = 140;
+export function FoeArt({ id, w }: { readonly id: string; readonly w: number }) {
+  const url = w < PAINTING ? undefined : SHIPS[`../../art/foe/${id}.webp`];
+  return url === undefined ? <FoeShape id={id} w={w} /> : <img className="hb-painted" src={url} alt="" style={{ width: w, height: Math.round(w * 0.58) }} />;
+}
 
 const BOSS = Object.values(book.groups).find((g) => g.rank === "boss")?.foes[0] ?? "";
 export const stopMark = (kind: string): MarkName => STOP_MARK[kind as Exclude<StopKind, "fight" | "hard" | "boss">] ?? (kind === "hard" ? "lock" : "her");
@@ -179,9 +183,9 @@ export function Leaf({ id, way = null, w, linked = false }: { readonly id: strin
   );
 }
 
-/** Her with this on her, drawn as the game draws her; nothing until it is there. */
-export function OnHer({ of, maybe }: { readonly of: string; readonly maybe: Maybe }) {
-  const url = useWhole(`wiki:${maybe.is}:${of}`, () => withMaybe(STARTER_BODY, maybe).parts, 760, 380);
+/** What somebody has done to her, close; nothing where there is no picture of it. */
+export function OnHer({ id }: { readonly id: string }) {
+  const url = painted(`person/${id}`);
   return url === null ? null : <figure className="hb-on-her"><img src={url} alt="" /><figcaption>{PARTS_SAY.onHer}</figcaption></figure>;
 }
 

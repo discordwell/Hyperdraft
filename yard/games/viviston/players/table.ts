@@ -2,6 +2,8 @@
 
 import { book } from "../content/index.ts";
 import type { Rank, StopKind } from "../rules/types.ts";
+import { harderAt } from "../rules/siege.ts";
+import { KNOWN, type Learnt } from "./road.ts";
 import type { ActLog, Played } from "./run.ts";
 
 const RANKS: readonly Rank[] = ["fight", "hard", "boss"];
@@ -70,6 +72,21 @@ export function byGroup(played: readonly Played[]): string {
   }).sort((a, b) => a.act - b.act || RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank) || b.dies * 60 + mean(b.lost) - a.dies * 60 - mean(a.lost));
   return columns([["", "act", "rank", "met", "sinks her", "blood before", "takes when won", "low tenth, middle, high tenth", "turns", "wrecks held"],
     ...groups.map((g) => [g.group, `${g.act}`, g.rank, `${g.n}`, pct(g.dies), f1(g.from), f1(mean(g.lost)), spread(g.lost), f1(g.turns), `${f1(g.held)} of ${g.foes}`])]);
+}
+
+/** What the player who plans its way should know of fights (`road.ts`), from the runs it has just played. */
+export function learnt(played: readonly Played[]): Learnt {
+  const fights = played.flatMap((p) => p.fights);
+  const by = (rank: Rank, act: number) => fights.filter((f) => f.rank === rank && f.act === act);
+  // Where too few were fought, what was known stays.
+  const each = (what: "takes" | "tail", of: (xs: readonly Played["fights"][number][]) => number): Record<Rank, number[]> =>
+    Object.fromEntries(RANKS.map((r) => [r, [1, 2, 3].map((act) => (by(r, act).length < 20 ? (KNOWN[what][r][act - 1] as number) : Math.round(10 * of(by(r, act))) / 10))])) as Record<Rank, number[]>;
+  return {
+    takes: each("takes", (xs) => mean(xs.filter((f) => f.won).map((f) => f.from - f.to))),
+    // One more fight, half lost, is added: so that nothing is thought to be certain.
+    tail: each("tail", (xs) => mean(xs.map((f) => f.from)) / -Math.log((xs.filter((f) => !f.won).length + 0.5) / (xs.length + 1))),
+    harder: [1, 2, 3].map((act) => { const xs = fights.filter((f) => f.act === act); return xs.length < 20 ? (KNOWN.harder[act - 1] as number) : Math.round(10 * mean(xs.map((f) => harderAt(f.lights)))) / 10; }),
+  };
 }
 
 export function tableOf(played: readonly Played[]) {

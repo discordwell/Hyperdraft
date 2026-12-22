@@ -1,5 +1,6 @@
-// The wiki as one file beside the game: `node games/viviston/wiki/build.ts [--out DIR]` writes DIR/index.html, by
-// default into the wiki folder of the client's last build, where the shell's build has put ask.json.
+// The wiki as a page beside the game: `node games/viviston/wiki/build.ts [--out DIR]` writes DIR/index.html with its
+// pictures in DIR/pictures, by default into the wiki folder of the client's last build, where the shell's build has put
+// ask.json. Everything but the pictures is in the one file, and it opens from a disk as well as from a server.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -12,26 +13,31 @@ const GAME = resolve(import.meta.dirname, "..");
 const SHELL = resolve(GAME, "../../packages/shell");
 
 /** What is used of the shell's own bundler, which this folder has no copy of. */
-type Bundler = { build(config: object): Promise<{ readonly output: readonly { readonly type: string; readonly code?: string }[] }[]> };
+type Built = { readonly type: "chunk"; readonly code: string } | { readonly type: "asset"; readonly fileName: string; readonly source: string | Uint8Array };
+type Bundler = { build(config: object): Promise<{ readonly output: readonly Built[] }> };
 const from = async <T>(name: string): Promise<T> => (await import(pathToFileURL(createRequire(join(SHELL, "package.json")).resolve(name)).href)) as T;
 
 export async function buildHandbook(out: string): Promise<string> {
   const { build } = await from<Bundler>("vite");
   const { default: react } = await from<{ readonly default: () => object }>("@vitejs/plugin-react");
   const made = await build({
-    root: SHELL, configFile: false, logLevel: "warn", plugins: [react()],
-    resolve: { dedupe: ["react", "react-dom", "three"] },
+    root: SHELL, base: "./", configFile: false, logLevel: "warn", plugins: [react()],
+    resolve: { dedupe: ["react", "react-dom"] },
     define: { "process.env.NODE_ENV": '"production"' },
-    build: { write: false, target: "es2023", assetsInlineLimit: () => true, lib: { entry: join(GAME, "client/handbook/site.tsx"), formats: ["iife"], name: "handbook" } },
+    build: {
+      write: false, target: "es2023", copyPublicDir: false, assetsInlineLimit: (file: string) => !file.endsWith(".webp"),
+      rollupOptions: { input: join(GAME, "client/handbook/site.tsx"), output: { format: "iife", entryFileNames: "wiki.js", assetFileNames: "pictures/[name]-[hash][extname]" } },
+    },
   });
-  const code = made.flatMap((m) => m.output).map((o) => o.code ?? "").join("\n").replaceAll("</script", "<\\/script");
+  const code = made.output.map((o) => (o.type === "chunk" ? o.code : "")).join("\n").replaceAll("</script", "<\\/script");
   const html = `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${BOOK.title} · ${TITLE}</title><link rel="icon" href="data:,"></head>
 <body><div id="root"></div><script>${code}</script></body>
 </html>
 `;
-  mkdirSync(out, { recursive: true });
+  mkdirSync(join(out, "pictures"), { recursive: true });
+  for (const o of made.output) if (o.type === "asset") writeFileSync(join(out, o.fileName), o.source);
   const at = join(out, "index.html");
   writeFileSync(at, html);
   return at;

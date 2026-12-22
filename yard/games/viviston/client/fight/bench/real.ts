@@ -1,4 +1,4 @@
-// The fight itself behind the bench, from any position: ?real=picket,limpet&deck=palm,whip+own&arms=7&crates=16&turn=8&wounds=0:5,2:11&people=cook&lights=30
+// The fight itself behind the bench, from any position: ?real=picket,limpet&deck=palm,whip+own&arms=7&crates=16&turn=8&wounds=0:5,2:11&people=cook&lights=30&hulls=3,4
 
 import { STARTER } from "../../../content/cards.ts";
 import { book } from "../../../content/game.ts";
@@ -16,6 +16,8 @@ export function realFight(q: URLSearchParams): { readonly see: () => Fight; read
     people: list("people", "").map((id) => ({ id, counts: {} })), arms: Array.from({ length: +(q.get("arms") ?? 5) }, () => "plain"), blood: +(q.get("blood") ?? 70), bloodMax: 70, containers: crates, lights: +(q.get("lights") ?? 38), city: 0, rules: { foeHits: 1 } as never, begins: [], carry: {},
   });
   s = { ...s, turn: +(q.get("turn") ?? 1), wounds: s.wounds.map((w, i) => { const n = list("wounds", "").map((x) => x.split(":").map(Number)).find(([r]) => r === i)?.[1]; return n === undefined ? w : { ...w, n, was: n }; }) };
+  const hulls = list("hulls", "").map(Number);
+  if (hulls.length > 0) s = { ...s, foes: s.foes.map((f, i) => ({ ...f, hull: hulls[i] ?? f.hull })) };
   const before: State[] = [];
   return {
     see: () => door.see(s) as unknown as Fight, legal: () => door.legal(s).map((a) => a.key), crates,

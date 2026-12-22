@@ -70,7 +70,7 @@ describe("taken commons", () => {
     expect(arm(s, "a2").grip).toBe(2);
   });
   it("Dog Lead, Long Lead: it stands before the ribs on both sides, where nothing else does", () => {
-    const s = press(board({ hand: ["dogLead+own", "palm"], crates: 1, foes: [{}, { shots: [shot(0, 2), shot(1, 4), shot(2, 5), shot(3, 6)] }] }), "grab:a0:f1", "put:f1:1", "grab:a1:c0", "end");
+    const s = press(board({ hand: ["dogLead+own:3", "palm"], crates: 1, foes: [{}, { shots: [shot(0, 2), shot(1, 4), shot(2, 5), shot(3, 6)] }] }), "grab:a0:f1", "put:f1:1", "grab:a1:c0", "end");
     expect(hulls(s)[0]).toBe(100 - 3 - 4 - 5);
     expect(inHand(s, "a1")?.n).toBe(5);
     expect(s.wounds.map((w) => w.n)).toEqual([0, 0, 0, 6, 0]);
@@ -149,14 +149,14 @@ describe("taken commons", () => {
     expect(inPlay(s, "a0")).toBe(false);
   });
   it("Somebody's Front Door, On the Latch: a hit smaller than its grip is free", () => {
-    const s = press(board({ hand: ["frontDoor+own"], crates: 1, foes: [{ shots: [shot(0, 2), shot(0, 2), shot(0, 3)] }] }), "grab:a0:c0", "end");
+    const s = press(board({ hand: ["frontDoor+own:3"], crates: 1, foes: [{ shots: [shot(0, 2), shot(0, 2), shot(0, 3)] }] }), "grab:a0:c0", "end");
     expect(arm(s, "a0").grip).toBe(3 - 1 - 1);
     expect(inHand(s, "a0")?.n).toBe(7);
   });
   it("Somebody's Front Door, Tradesmen's Entrance: another hand on it pays", () => {
-    const s = press(board({ hand: ["frontDoor+metal", "palm"], crates: 1, foes: [{ shots: [shot(0, 20)] }] }), "grab:a0:c0", "grab:a1:c0", "end");
+    const s = press(board({ hand: ["frontDoor+metal:3", "palm"], crates: 1, foes: [{ shots: [shot(0, 20)] }] }), "grab:a0:c0", "grab:a1:c0", "end");
     expect([arm(s, "a0").grip, arm(s, "a1").grip]).toEqual([2, 1]);
-    expect(arm(press(board({ hand: ["frontDoor+metal"], crates: 1, foes: [{ shots: [shot(0, 20)] }] }), "grab:a0:c0", "end"), "a0").grip).toBe(1);
+    expect(arm(press(board({ hand: ["frontDoor+metal:3"], crates: 1, foes: [{ shots: [shot(0, 20)] }] }), "grab:a0:c0", "end"), "a0").grip).toBe(1);
   });
 
   it("Boot Scraper: hits for its grip, holds nothing, and is done", () => {
@@ -173,8 +173,8 @@ describe("taken commons", () => {
     expect(inHand(end(s), "a0")?.kind).toBe("wreck");
   });
   it("Boot Scraper, Both Boots: what is over goes on, each foe once", () => {
-    expect(hulls(press(board({ hand: ["bootScraper+metal"], foes: [{ hull: 2 }, { hull: 1 }, {}] }), "strike:a0:f1"))).toEqual([96]);
-    expect(hulls(press(board({ hand: ["bootScraper+metal"], foes: [{}, { hull: 2 }] }), "strike:a0:f2"))).toEqual([95]);
+    expect(hulls(press(board({ hand: ["bootScraper+metal:7"], foes: [{ hull: 2 }, { hull: 1 }, {}] }), "strike:a0:f1"))).toEqual([96]);
+    expect(hulls(press(board({ hand: ["bootScraper+metal:7"], foes: [{}, { hull: 2 }] }), "strike:a0:f2"))).toEqual([95]);
   });
 
   it("Letterbox: takes a shot out of the foe's plan and has it as a shell; not from a caught foe", () => {
@@ -289,7 +289,7 @@ describe("taken commons", () => {
     expect(s.things[0]).toMatchObject({ n: 3, rib: 3, stands: true });
   });
   it("Wrong Way Up, Live Ammunition: a caught foe goes in, and comes out loose", () => {
-    const s = press(board({ hand: ["wrongWayUp+metal"], foes: [{ pull: 2, hull: 30 }], wounds: { 3: 12 } }), "grab:a0:f1", "end", "throw:f1:w3");
+    const s = press(board({ hand: ["wrongWayUp+metal:3"], foes: [{ pull: 2, hull: 30 }], wounds: { 3: 12 } }), "grab:a0:f1", "end", "throw:f1:w3");
     expect(hulls(s)).toEqual([30 - 3 - 12]);
     expect(wound(s, 3)).toBe(0);
     expect(arm(s, "a0").on).toBe(null);
@@ -495,12 +495,12 @@ describe("taken uncommons", () => {
     expect(press(s, "grab:a0:c0", "end", "end", "end").wounds.map((w) => w.n)).toEqual([0, 3, 0, 3, 0]);
   });
   it("Tea Urn, Anything Wet: a wreck will do", () => {
-    const s = board({ hand: ["teaUrn+own", "palm"], drift: [["wreck", 6]] });
+    const s = board({ hand: ["teaUrn+own:3", "palm"], drift: [["wreck", 6]] });
     const t = press(s, `grab:a0:${s.things[0]?.id}`, "grab:a1:f1", "end");
     expect([inHand(t, "a0")?.n, arm(t, "a1").grip]).toEqual([3, 3]);
   });
   it("Tea Urn, Boils Over: the turn it is empty no foe acts", () => {
-    const s = press(board({ hand: ["teaUrn+metal"], crates: 1, foes: [{ shots: [shot(3, 2)] }, { shots: [shot(4, 2)] }] }), "grab:a0:c0", "end", "end");
+    const s = press(board({ hand: ["teaUrn+metal:3"], crates: 1, foes: [{ shots: [shot(3, 2)] }, { shots: [shot(4, 2)] }] }), "grab:a0:c0", "end", "end");
     expect([wound(s, 3), wound(s, 4)]).toEqual([2, 4]);
     expect([wound(end(s), 3), wound(end(s), 4)]).toEqual([2, 3]);
     expect([wound(end(end(s)), 3), wound(end(end(s)), 4)]).toEqual([4, 5]);
@@ -528,11 +528,11 @@ describe("taken uncommons", () => {
     expect(hulls(s)).toEqual([100, 91]);
   });
   it("Dinner Gong: it rings for her own shots at the foe it holds, and once for one at a rib; not for a throw", () => {
-    const s = board({ hand: ["dinnerGong", "palm", "sorryGun", "sling"], crates: 3, on: { a0: "f1", a1: "f1", a2: "c0", a3: "c1" }, foes: [{ pull: 5, shots: [] }, { shots: [shot(2, 4)] }] });
+    const s = board({ hand: ["dinnerGong:3", "palm", "sorryGun:2", "sling:2"], crates: 3, on: { a0: "f1", a1: "f1", a2: "c0", a3: "c1" }, foes: [{ pull: 5, shots: [] }, { shots: [shot(2, 4)] }] });
     expect(hulls(press(s, "drop:a3"))).toEqual([100 - 3 - 3, 100]);
-    expect(hulls(press(board({ hand: ["dinnerGong", "palm", "sling"], crates: 1, on: { a0: "f1", a1: "f1" } }), "grab:a2:c0", "throw:c0:f1"))).toEqual([93]);
-    expect(hulls(press(board({ hand: ["dinnerGong", "palm"], on: { a0: "f1", a1: "f1" }, foes: [{ pull: 5 }, { shots: [shot(2, 4)] }] }), "put:f1:2", "end"))).toEqual([100 - 6 - 4 - 3, 100]);
-    const chair = board({ hand: ["dinnerGong", "palm", "captainsChair"], on: { a0: "f1", a1: "f1", a2: "f2" }, foes: [{ hull: 50 }, { pull: 4, shots: [shot(2, 9)] }] });
+    expect(hulls(press(board({ hand: ["dinnerGong:3", "palm", "sling:2"], crates: 1, on: { a0: "f1", a1: "f1" } }), "grab:a2:c0", "throw:c0:f1"))).toEqual([93]);
+    expect(hulls(press(board({ hand: ["dinnerGong:3", "palm"], on: { a0: "f1", a1: "f1" }, foes: [{ pull: 5 }, { shots: [shot(2, 4)] }] }), "put:f1:2", "end"))).toEqual([100 - 6 - 4 - 3, 100]);
+    const chair = board({ hand: ["dinnerGong:3", "palm", "captainsChair:4"], on: { a0: "f1", a1: "f1", a2: "f2" }, foes: [{ hull: 50 }, { pull: 4, shots: [shot(2, 9)] }] });
     expect(hulls(press(chair, "end"))).toEqual([50 - 6 - 9 - 3, 100 - 4 - 4]);
   });
   it("Dinner Gong, Seconds: hands on wounds too, on the one the shot has just made", () => {

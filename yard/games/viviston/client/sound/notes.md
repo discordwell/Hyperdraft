@@ -47,3 +47,5 @@ Every call takes `{ after, gain, dip, rate }` last: ms from now, dB, dB the bed 
 - A bed is a score of records made in a worker (`press.ts`, `worker.ts`) and drawn at 24 kHz. Where there is no worker they are made on the page, one at a time.
 - Beds are 184 to 203 s and 20 LUFS under full scale, the quiet places 2 less (`LEVEL` in beds.ts: measure again after a change).
 - Every sound passes a shelf that takes 6 dB off its bottom before it is levelled: otherwise a gun was all sub and a laptop played nothing.
+- In a fight: a grip creaks as it presses, and a ship that is caught locks, strains its engine and is told to stop. A container bursts when it is no more (`gone`), whatever ended it; the hull it struck has a dent of its own. The bell is said as a turn ends in which somebody will fire, and not otherwise.
+- `Bench.gain` has no default target. It had one, and everything that only moves a number was heard as well: under each groan lay a bare reed.

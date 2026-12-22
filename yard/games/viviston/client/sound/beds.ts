@@ -498,53 +498,91 @@ const Q1 = 0.64;
 export const BOSS1 = 96 * 3 * Q1;
 export function boss1(ctx: BaseAudioContext, grown: number): void {
   const b = new Band(ctx, "boss1", BOSS1, LEVEL.boss1, "ribs", 0.45);
-  const { far, near } = her(Math.max(0.15, grown));
+  const { far, near } = her(mix(0.12, 1, grown));
   const crowd = b.pair(0.8, 0.5, 0.4);
   const few = b.pair(0.9, 0.7, 0.42);
   const spinet = b.seat(0.35, 0.7, 0.24);
   const organ = b.seat(0.15, 0.5, 0.3);
   const deck = b.seat(-0.1, 0.9, 0.2);
   const clock = b.seat(0.6, 0.6, 0.15);
-  const ground: readonly Chord[] = [Dm, C, Bb, A4, Gm, DmF, Eb, A];
   const bar = 3 * Q1;
-  // What each time round has: the spinet, its running notes, the organ, the feet, the clock, her chords.
-  const plan = [
-    [1, 0, 0, 0, 1, 0.08], [1, 0, 1, 1, 1, 0.12], [1, 1, 0, 1, 1, 0.17], [0, 0, 1, 1, 0, 0.23],
-    [1, 1, 1, 2, 1, 0.2], [0, 0, 0, 1, 1, 0.13], [1, 0, 1, 1, 1, 0.2], [1, 1, 0, 2, 1, 0.23],
-    [0, 0, 0, 0, 2, 0.1], [0, 0, 1, 2, 0, 0.26], [1, 1, 1, 2, 1, 0.27], [1, 0, 0, 1, 1, 0.16],
-  ] as const;
-  plan.forEach(([sp, run, org, feet, tick, pad], r) => {
-    ground.forEach((c, i) => {
-      const t = (r * 8 + i) * bar;
+  /** Their march; a bar left out of it, and two; what it is answered with; and hers, which is slower and pulls it down. */
+  const march: readonly Chord[] = [Dm, C, Bb, A4, Gm, DmF, Eb, A];
+  const less: readonly Chord[] = [Dm, C, Bb, A4, Gm, DmF, A];
+  const least: readonly Chord[] = [Dm, C, Bb, Gm, Eb, A];
+  const answer: readonly Chord[] = [DmF, Dm, C, C, Am, Gm, Bb, A9, Dm];
+  const pull: readonly Chord[] = [Dm, Dm, Bb, Bb, C, C, Am, Gm, A4, A];
+  // `step`: how the spinet goes (0 not at all, 1 long, short-long, 2 running, 3 only between the beats, 4 the other way up).
+  // `wrong`: how much goes wrong with it, 0 to 1. It is very sorry each time.
+  type Turn = { readonly ch: readonly Chord[]; readonly step: 0 | 1 | 2 | 3 | 4; readonly organ?: 1 | 2; readonly feet: 0 | 1 | 2; readonly tick: 0 | 1 | 2; readonly pad: number; readonly wrong: number };
+  const plan: readonly Turn[] = [
+    { ch: march, step: 1, feet: 0, tick: 1, pad: 0.08, wrong: 0 },
+    { ch: less, step: 1, organ: 1, feet: 1, tick: 1, pad: 0.12, wrong: 0 },
+    { ch: answer, step: 0, organ: 2, feet: 1, tick: 0, pad: 0.18, wrong: 0 },
+    { ch: least, step: 2, feet: 1, tick: 1, pad: 0.16, wrong: 0.15 },
+    { ch: pull, step: 0, feet: 1, tick: 0, pad: 0.25, wrong: 0 },
+    // They begin again, higher, as one repeats a thing to somebody hard of hearing.
+    { ch: [Gm, DmF, Eb, Dm, C, Bb, A4, A], step: 4, organ: 1, feet: 2, tick: 1, pad: 0.2, wrong: 0.35 },
+    { ch: [Dm, Dm, Bb, Bb, Gm, Gm, A4, A4], step: 0, feet: 0, tick: 2, pad: 0.12, wrong: 0.4 },
+    // A bar is played twice. Nobody mentions it.
+    { ch: [Dm, C, C, Bb, A4, Gm, DmF, A], step: 1, feet: 2, tick: 1, pad: 0.22, wrong: 0.6 },
+    { ch: answer, step: 3, organ: 2, feet: 2, tick: 1, pad: 0.24, wrong: 0.6 },
+    { ch: [Dm, Bb, C, Am, G, DF, A4, D], step: 0, organ: 1, feet: 2, tick: 0, pad: 0.29, wrong: 0 },
+    { ch: least, step: 4, feet: 1, tick: 1, pad: 0.18, wrong: 1 },
+    { ch: [Dm, C, Bb, Bb, Gm, Eb, A4, A4, A], step: 3, feet: 0, tick: 1, pad: 0.13, wrong: 0.9 },
+  ];
+  const starts: number[] = [];
+  let n0 = 0;
+  for (const { ch, step, organ: org = 0, feet, tick, pad, wrong } of plan) {
+    starts.push(n0);
+    /** A note of the spinet: now and then its neighbour first, and then, a little too soon after, itself. */
+    const play = (n: number, t: number, l: number): void => {
+      const luck = b.rng();
+      const at = t + wrong * b.between(0, 0.045);
+      if (luck < wrong * 0.17) {
+        b.hit("spinet", n + 1, at, l, spinet);
+        b.hit("spinet", n, at + 0.27, l * 0.7, spinet);
+      } else if (luck > 1 - wrong * 0.16) return;
+      else b.hit("spinet", n, at, l, spinet);
+    };
+    ch.forEach((c, i) => {
+      const t = (n0 + i) * bar;
       const root = c[0]! + (c[0]! < 36 ? 12 : 0);
       b.chord(c, t, bar, pad, crowd, far, 0.6, 0.9);
       b.hit("gut", root, t, 0.5, deck);
       if (feet > 1) b.hit("gut", root + 7, t + 2 * Q1, 0.28, deck);
-      if (sp === 1) {
+      const [lo, mid, hi] = [c[1]!, c[2]!, c[3]!];
+      if (step === 1) {
         // Long, short-long: one steps, and one waits.
-        b.hit("spinet", c[3]! + 12, t, 0.34, spinet);
-        b.hit("spinet", c[2]! + 12, t + Q1, 0.3, spinet);
-        b.hit("spinet", c[1]! + 12, t + Q1, 0.2, spinet);
-        if (i % 2 === 1) b.hit("spinet", c[3]! + 14, t + 2.5 * Q1, 0.18, spinet);
-      }
-      if (run === 1) for (let x = 0; x < 6; x++) b.hit("spinet", [c[1]!, c[2]!, c[3]!, c[2]! + 12, c[3]!, c[2]!][(x + i) % 6]! + (x % 2) * 0, t + (x * Q1) / 2, 0.15, spinet);
-      if (org === 1) for (const n of [c[1]!, c[2]!, c[3]!]) b.held("regal", n, t + Q1, Q1 * 1.8, 0.09, organ);
+        play(hi + 12, t, 0.34);
+        play(mid + 12, t + Q1, 0.3);
+        play(lo + 12, t + Q1, 0.2);
+        if (i % 2 === 1) play(hi + 14, t + 2.5 * Q1, 0.18);
+      } else if (step === 2) for (let x = 0; x < 6; x++) play([lo, mid, hi, mid + 12, hi, mid][(x + i) % 6]!, t + (x * Q1) / 2, 0.17);
+      else if (step === 3) for (const [x, n] of [[0.5, lo + 12], [1.5, mid + 12], [2.5, i % 2 === 0 ? hi + 12 : mid + 12]] as const) play(n, t + x * Q1, 0.24);
+      else if (step === 4) for (const [x, n] of [[0, lo + 12], [1, mid + 12], [1.5, hi + 12], [2, mid + 24]] as const) play(n, t + x * Q1, x === 0 ? 0.32 : 0.22);
+      if (org === 1) for (const n of [lo, mid, hi]) b.held("regal", n, t + Q1, Q1 * 1.8, 0.09, organ);
+      // The answer: the organ has a tune of its own, in steps, over the bar.
+      if (org === 2) for (const [x, n] of [[0, hi + 12], [1, hi + 10], [2, mid + 12]] as const) b.held("regal", x === 1 && (n % 12 === 8 || n % 12 === 1 || n % 12 === 3) ? n - 1 : n, t + x * Q1, Q1 * 0.9, 0.13, organ);
       if (feet > 0) b.hit("stomp", 0, t + Q1, 0.5, deck, 4);
       if (feet > 1) b.hit("stomp", 0, t, 0.34, deck, 4);
-      for (let x = 0; x < 3 * tick; x++) b.hit(x === 0 ? "clack" : "click", 0, t + (x * Q1) / tick, x === 0 ? 0.2 : 0.14, clock);
+      // The clock loses one, and has it back at once so that nobody need know.
+      const loses = wrong > 0.3 && i % 3 === 2 ? 1 + (i % 2) : -1;
+      for (let x = 0; x < 3 * tick; x++) if (x !== loses) b.hit(x === 0 ? "clack" : "click", 0, t + (x * Q1) / tick, x === 0 ? 0.2 : 0.14, clock);
+      if (loses > 0 && tick > 0) for (const late of [0.36, 0.5]) b.hit("click", 0, t + ((loses + late) * Q1) / tick, 0.15, clock);
     });
-    if (r % 3 === 2) b.hit("table", 86, (r * 8 + 8) * bar - Q1, 0.14, clock);
-  });
-  const sing = (song: Sung, round: number, loud: number, more: Partial<Hum> = {}): void => b.hum(song, round * 8 * bar, loud, few, { ...near({ vowel: "oo", loose: 0.07, ...more }), unit: (bar * 2) / 6 });
-  sing(HALF, 1, 0.5, { singers: 7 });
-  sing(up(HALF, -12), 3, 0.76, { low: 0 });
-  sing([[0, 62, 6], [6, 60, 6], [12, 58, 6], [18, 57, 6]], 4, 0.45, { singers: 10, vowel: "mm" });
-  sing(HALF, 5, 0.6, { singers: 14 });
-  sing(HIGHER, 7, 0.7);
-  sing([[0, 50, 11], [12, 46, 11]], 8, 0.5, { singers: 12, low: 0 });
-  sing(HALF, 9, 0.8, { vowel: "oh", singers: 26 });
+    n0 += ch.length;
+    if (n0 % 2 === 0) b.hit("table", wrong > 0.5 ? 85 : 86, n0 * bar - Q1, 0.14, clock);
+  }
+  const sing = (song: Sung, turn: number, loud: number, more: Partial<Hum> = {}, late = 0): void => b.hum(song, (starts[turn]! + late) * bar, loud, few, { ...near({ vowel: "oo", loose: 0.07, ...more }), unit: (bar * 2) / 6 });
+  sing(HALF, 2, 0.6, { singers: 9 });
+  sing(up(HALF, -12), 4, 0.78, { low: 0 });
+  sing([[0, 62, 11], [12, 58, 11]], 6, 0.5, { singers: 12, vowel: "oo" });
+  sing(HALF, 6, 0.55, { singers: 10 }, 2);
+  sing(up(HALF, -12), 8, 0.7, { low: 0.2 });
+  sing(HALF, 9, 0.84, { vowel: "ah", singers: 26 });
   sing(up(ALTO, -12), 9, 0.46, { singers: 12, low: 0 });
-  sing(up(HALF, -12), 10, 0.72, { low: 0, vowel: "oh" });
+  sing([[0, 57, 5], [6, 60, 5], [12, 62, 5]], 11, 0.45, { singers: 7 }, 3);
   b.water("deep", 0.1, 0.26, 6, b.pair(0.8, 1, 0));
   b.go();
 }
@@ -613,8 +651,9 @@ export function boss2(ctx: BaseAudioContext, grown: number): void {
 export const BOSS3 = 188;
 export function boss3(ctx: BaseAudioContext, grown: number): void {
   const b = new Band(ctx, "boss3", BOSS3, LEVEL.boss3, "ribs", 0.5);
-  const { far, near } = her(Math.max(0.7, grown));
-  const big: Mass = { ...far, vowel: "ah" };
+  // She is never small here; how large she can still get is heard.
+  const { far, near } = her(mix(0.35, 1, grown));
+  const big: Mass = { ...far, vowel: grown > 0.3 ? "ah" : "oh" };
   const crowd = b.pair(0.85, 0.5, 0.45);
   const few = b.pair(1, 0.66, 0.45);
   const city = [b.seat(0.35, 0.35, 0.65), b.seat(0.7, 0.3, 0.7)] as const;
@@ -672,9 +711,15 @@ export function boss3(ctx: BaseAudioContext, grown: number): void {
   sing(OTHER, 41, 0.84, { vowel: "ah" });
   sing(up(OTHER, -12), 41, 0.52, { low: 0, singers: 14 });
   fires(45, 5);
+  // What she has grown into: a second her under the first, then a third, and a heart that will not keep the clock's time.
+  if (grown > 0.3) for (const at of [9, 18, 37]) sing(up(HALF, -12), at, 0.56, { low: 0.6 });
+  if (grown > 0.6) for (const at of [22, 41]) sing(up(OTHER, -12), at, 0.5, { low: 0.7 });
+  if (grown > 0.9) for (const at of [13, 28, 33]) sing([[0, 45, 11], [12, 46, 5], [18, 45, 8]], at, 0.66, { low: 0.8, vowel: "ah" });
+  const chest = b.seat(-0.1, 0.9, 0.15);
+  if (grown > 0.3) for (let t = 13; t < b.secs - 2; t += mix(3.7, 2.3, grown)) b.hit("heart", 0, t, mix(0.1, 0.42, grown), chest);
   b.water("deep", 0.1, 0.26, 6, b.pair(0.8, 1, 0));
   const deep = b.seat(0.2, 0.3, 0.7);
-  for (let t = 14; t < b.secs - 6; t += b.between(18, 30)) b.note(whale(b), t, 0.32, deep, 0.7);
+  for (let t = 14; t < b.secs - 6; t += b.between(18, 30) * mix(1.3, 0.7, grown)) b.note(whale(b), t, mix(0.18, 0.4, grown), deep, mix(0.9, 0.66, grown));
   b.go();
 }
 
@@ -723,7 +768,7 @@ export function quiet(ctx: BaseAudioContext, grown: number): void {
 
 const PU = 0.29;
 export const PORT = 112 * 6 * PU;
-export function port(ctx: BaseAudioContext, _grown: number): void {
+export function port(ctx: BaseAudioContext, grown: number): void {
   const b = new Band(ctx, "port", PORT, LEVEL.port, "quay", 0.5);
   const across = (to: AudioNode): AudioNode => b.filter("lowpass", 2300, 0.5, b.filter("highpass", 150, 0.5, to));
   const right = b.seat(0.3, 0.75, 0.6, across);
@@ -776,10 +821,19 @@ export function port(ctx: BaseAudioContext, _grown: number): void {
   // The people on the quay, who hum the bit they are sure of.
   const crowd = b.pair(0.9, 0.35, 0.6);
   const { near } = her(0);
-  for (const k of [3, 8, 12]) b.hum(HALF, k * 8 * bar, 0.42, crowd, { ...near({ singers: 9, loose: 0.07, low: 0.5 }), unit: PU });
+  // Fewer of them, the more there is of her at the quay; and by then nobody whistles.
+  const brave = mix(1, 0.4, grown);
+  for (const k of [3, 8, 12]) b.hum(HALF, k * 8 * bar, 0.42 * brave, crowd, { ...near({ singers: Math.round(9 * brave), loose: 0.07, low: 0.5 }), unit: PU });
   for (const k of [5, 10]) b.hum(up(HALF, -12), k * 8 * bar, 0.42, crowd, { ...near({ singers: 6, loose: 0.09, low: 0, vowel: "oh" }), unit: PU });
-  whistle(b, HALF, 2 * 8 * bar, PU, 0.15, -0.6);
-  whistle(b, MAKESHIFT, 2 * 8 * bar + 4 * bar, PU, 0.15, -0.6);
+  if (grown < 0.9) whistle(b, HALF, 2 * 8 * bar, PU, 0.15 * brave, -0.6);
+  if (grown < 0.6) whistle(b, MAKESHIFT, 2 * 8 * bar + 4 * bar, PU, 0.15, -0.6);
+  // She, alongside, who has heard the tune often enough by now to join in, an octave down, and more of her each time.
+  if (grown > 0.3) {
+    const hers = her(grown);
+    const side = b.pair(0.7, 0.55, 0.5);
+    for (const k of grown > 0.6 ? [1, 5, 8, 10, 12] : [5, 10]) b.hum(up(HALF, -12), k * 8 * bar, mix(0.3, 0.62, grown), side, { ...hers.near({ vowel: "oo", loose: 0.1, low: mix(0.2, 0.6, grown) }), unit: PU });
+    for (const [k, c] of [[0, D], [2, G], [6, Em], [7, G], [11, C], [13, D]] as const) b.chord(c, k * 8 * bar, 7 * bar, mix(0.08, 0.2, grown), side, hers.far, 3, 3);
+  }
   b.chord([38, 50, 57], 0, 7 * bar, 0.16, crowd, { vowel: "mm", size: 1, apart: 18, air: 0.5 }, 3, 3);
   b.chord([43, 55, 62], 6 * 8 * bar, 8 * bar, 0.16, crowd, { vowel: "mm", size: 1, apart: 18, air: 0.5 }, 3, 3);
   b.chord([38, 57, 62], 13 * 8 * bar, 7.6 * bar, 0.16, crowd, { vowel: "mm", size: 1, apart: 18, air: 0.5 }, 3, 3);
@@ -792,6 +846,11 @@ export function port(ctx: BaseAudioContext, _grown: number): void {
   }
   b.water("open", 0.03, 0.09, 4, b.pair(0.9, 1, 0.1));
   b.water("deep", 0.05, 0.13, 7, b.pair(0.7, 1, 0));
+  if (grown > 0.3) {
+    const chest = b.seat(0, 0.9, 0.15);
+    for (let t = 5; t < b.secs - 2; t += mix(5.2, 3.6, grown)) b.hit("heart", 0, t, mix(0.1, 0.34, grown), chest);
+    hull(b, grown, mix(0.2, 0.6, grown), [9, 17]);
+  }
   b.go();
 }
 

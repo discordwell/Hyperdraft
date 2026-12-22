@@ -1,7 +1,7 @@
 // Whole runs, and one table that says what a run is like.
 //
-//   node players/run.ts [--runs 200] [--seed 1] [--difficulty hard|regular] [--day 14] [--container 5] [--part 2]
-//                       [--workers 2] [--seconds 55] [--json file] [--brief 1] [--try '{"NUMBERS.dark":6}'] [--who TWO] [--act1 TWO,KEEP]
+//   node players/run.ts [--runs 200] [--seed 1] [--difficulty hard|regular] [--day 14] [--container 16] [--part 2]
+//                       [--workers 2] [--seconds 55] [--json file] [--brief 1] [--learn 1] [--try '{"NUMBERS.dark":6}'] [--who TWO] [--act1 TWO,KEEP]
 //
 // Seeds are played from the first on, and no new run starts after --seconds, so a table always comes. The player sees
 // the whole chart and plans the stops it can afford (road.ts), fights one act at a time (fighter.ts) and weighs all
@@ -19,8 +19,8 @@ import type { CardInDeck, Difficulty, Rank, RunState, StopKind, Tally } from "..
 import { stopOf } from "../rules/chart.ts";
 import { choose, HABITS, type Habits } from "./captain.ts";
 import { type Fighter, fighter } from "./fighter.ts";
-import { plan, TAKES } from "./road.ts";
-import { byGroup, firstAct, tableOf } from "./table.ts";
+import { KNOWN, LEARNT, plan } from "./road.ts";
+import { byGroup, firstAct, learnt, tableOf } from "./table.ts";
 import { tryOut } from "./try.ts";
 
 /** One fight, as it went. */
@@ -56,7 +56,7 @@ export function pilot(habits: Habits = HABITS, who: Fighter = "QUICK", seed = 1)
 }
 /** How much more her fights have taken than such fights usually do; a run's first ones say little. */
 function harder(s: RunState): number {
-  const usual = s.story.reduce((sum, l) => sum + (l.what === "won" ? (TAKES[l.rank][l.act - 1] as number) + 3 * harderAt(s.lights) : 0), 0);
+  const usual = s.story.reduce((sum, l) => sum + (l.what === "won" ? (KNOWN.takes[l.rank][l.act - 1] as number) : 0), 0);
   return (s.tally.bloodLost + 40) / (usual + 40);
 }
 
@@ -171,6 +171,7 @@ else if (import.meta.main) {
     const table = tableOf(played);
     console.log(`${played.length} runs, ${difficulty}, a day worth ${habits.day} blood, in ${Math.round((Date.now() - began) / 1000)} s\n`);
     console.log(flag("brief", "") === "" ? table.text : table.brief);
+    if (flag("learn", "") !== "") writeFileSync(LEARNT, `${JSON.stringify(learnt(played), null, 1)}\n`);
     if (flag("json", "") !== "") writeFileSync(flag("json", ""), JSON.stringify(table.data, null, 1));
   }
 }

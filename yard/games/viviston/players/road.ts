@@ -1,16 +1,24 @@
 // How the test player picks its way: it has the whole chart before it, knows how many days each way takes, what lights
 // are left and how much blood it has, and plans the stops it can afford before the boss. It plans again at every stop.
 
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { book } from "../content/index.ts";
 import { freeRacks, healOf } from "../rules/reckon.ts";
 import { harderAt } from "../rules/siege.ts";
 import type { Rank, RunState, StopKind } from "../rules/types.ts";
 import type { Habits } from "./captain.ts";
 
-/** What a fight takes from her blood, by act: measured with this very player (`players/run.ts` prints it), so change it when the fight changes. */
-export const TAKES: Readonly<Record<Rank, readonly number[]>> = { fight: [7, 8, 14], hard: [12, 14, 20], boss: [22, 29, 45] };
-/** What each step of the siege adds to that, for a fight of a rank. */
-const TIGHTER: Readonly<Record<Rank, number>> = { fight: 3, hard: 4, boss: 5 };
+/**
+ * What fights did to this very player, by rank and act: `takes`, the blood a won one took; `tail`, how much blood she
+ * needs to live through one (she is lost with a chance of e to the minus blood over tail); `harder`, how far the siege
+ * had come by then. `players/run.ts --learn 1` writes it anew from the runs it played: do so when the foes have changed.
+ */
+export type Learnt = { readonly takes: Readonly<Record<Rank, readonly number[]>>; readonly tail: Readonly<Record<Rank, readonly number[]>>; readonly harder: readonly number[] };
+export const LEARNT = fileURLToPath(new URL("learnt.json", import.meta.url));
+export const KNOWN = JSON.parse(readFileSync(LEARNT, "utf8")) as Learnt;
+/** What each step of the siege adds to a fight of a rank. */
+const TIGHTER: Readonly<Record<Rank, number>> = { fight: 2, hard: 3, boss: 5 };
 /** What a stop is worth, in points of blood, before what it takes. */
 const GIVES: Readonly<Record<StopKind, number>> = { gate: 0, fight: 20, hard: 50, port: 30, quiet: 8, lifeboat: 42, graveyard: 32, signal: 14, boss: 0 };
 /** What being lost is worth, and coming to the boss with blood to spare. */
@@ -18,8 +26,7 @@ const LOST = -300;
 /** Plans looked at side by side. */
 const WIDE = 50;
 
-/** How likely she lives through something that usually takes `takes`. */
-const lives = (blood: number, takes: number): number => 1 / (1 + Math.exp(-(blood - takes * 1.35) / Math.max(2, takes * 0.22)));
+const lives = (blood: number, tail: number): number => 1 - Math.exp(-blood / Math.max(1, tail));
 
 type Plan = { readonly at: number; readonly been: number; readonly blood: number; readonly days: number; readonly alive: number; readonly worth: number; readonly stops: readonly number[]; readonly done: boolean };
 
@@ -57,8 +64,9 @@ export function plan(s: RunState, h: Habits, hard = 1): { readonly stops: readon
     let alive = p.alive;
     let worth = p.worth;
     if (kind === "fight" || kind === "hard" || kind === "boss") {
-      const takes = ((TAKES[kind][s.act - 1] as number) + TIGHTER[kind] * harderAt(s.lights - days)) * hard;
-      const lived = lives(blood, takes);
+      const usual = KNOWN.takes[kind][s.act - 1] as number;
+      const takes = Math.max(1, usual + TIGHTER[kind] * (harderAt(s.lights - days) - (KNOWN.harder[s.act - 1] as number))) * hard;
+      const lived = lives(blood, ((KNOWN.tail[kind][s.act - 1] as number) * takes) / Math.max(1, usual));
       worth += alive * (1 - lived) * LOST;
       alive *= lived;
       blood = Math.max(1, blood - takes);

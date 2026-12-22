@@ -5,7 +5,6 @@ import { CARDS } from "../content/cards.ts";
 import { ARMS } from "../content/arms.ts";
 import { PEOPLE } from "../content/people.ts";
 import type { CardInDeck, CardOffer, Held } from "../rules/types.ts";
-import { dealt } from "./shapes.ts";
 import type { Part } from "./ship.ts";
 import { KINDS } from "./ship.ts";
 
@@ -112,6 +111,3 @@ export function withMaybe(body: Body, maybe: Maybe): { readonly parts: Part[]; r
     }
   }
 }
-
-/** A thing alone, for its picture. */
-export const alone = (card: CardOffer): Part[] => [{ ...lookOf(card, "one"), at: 0.35 + dealt(card.id)() * 0.3, size: 1.6 }];

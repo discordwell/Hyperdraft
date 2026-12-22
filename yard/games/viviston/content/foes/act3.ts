@@ -7,7 +7,7 @@ import { graze, GRAZES } from "./common.ts";
 /** Whose trouble is it? */
 export const monitor = foe({
   act: 3, hull: 72, pull: 14, wreck: 9, parts: CARRIES.monitor, n: { every: 3, lights: 1, graze: 2 },
-  text: "Isn't shooting at us. Every third turn a light goes out in the city. The noise costs us {graze} blood a turn, held or not.",
+  text: "Shoots at the city: every {every:word} turns a light goes out. Scrapes us for {graze} a turn, even caught.",
   plan: (_f, turn, _roll, n) => [turn % n.every === 0 ? { t: "light", n: n.lights } : { t: "load", in: n.every - (turn % n.every) }, graze(n.graze)],
   does: GRAZES,
 });
@@ -15,7 +15,7 @@ export const monitor = foe({
 const open = (f: SeenFoe): boolean => f.memo["held"] === 1 || f.acts.some((a) => a.t === "shot");
 /** Do you wait for it, or leave a hand there? */
 export const oyster = foe({
-  act: 3, hull: 56, pull: 16, wreck: 9, parts: CARRIES.oyster, n: { hit: 18, every: 2 },
+  act: 3, hull: 56, pull: 16, wreck: 9, parts: CARRIES.oyster, n: { hit: 15, every: 2 },
   text: "Shut, it can't be hurt. It opens to fire, and stays open while there's a hand on it.",
   plan: (f, turn, roll, n) => [(turn + f.slot) % n.every === 0 ? { t: "shot", rib: roll(5), n: n.hit } : { t: "load", n: n.hit, in: 1 }],
   on: {
@@ -27,7 +27,7 @@ export const oyster = foe({
 /** What would you hold and not hurt? */
 export const hospital = foe({
   act: 3, hull: 48, pull: 11, wreck: 8, parts: CARRIES.hospital, n: { mend: 8 }, meek: true,
-  text: "Mends each of the others by {mend} a turn, unless it's caught. Holding it does it no harm.",
+  text: "Mends the others by {mend} a turn, unless it's caught. Our hands don't hurt it, and we needn't break it.",
   plan: (): readonly Act[] => [{ t: "nurse" }],
   does: { nurse: { text: "Mends the others.", run: (c, f, n) => { for (const g of c.s.foes.slice()) if (g.id !== f.id && g.kind !== f.kind && g.hull < g.max) c.mendFoe(g, Math.min(n.mend, g.max - g.hull)); } } },
   on: { squeezed: () => 0 },
@@ -36,7 +36,7 @@ export const hospital = foe({
 /** Do you shift it or work round it? */
 export const blockship = foe({
   act: 3, hull: 80, pull: 99, wreck: 10, parts: CARRIES.blockship, n: { hands: 3 }, meek: true, bars: 1,
-  text: "None of our hands can get past it. When {hands:word} haul on it at once, it's out of the way.",
+  text: "No hand gets past it. A throw does. It takes {hands:word} hands at once to haul it away, and we needn't.",
   plan: (): readonly Act[] => [{ t: "none" }],
   on: {
     canGrab: (_c, f, _n, g) => (g.id !== f.id && g.kind !== f.kind ? false : undefined),
@@ -48,7 +48,7 @@ export const blockship = foe({
 /** What are you saving, if not for this? */
 export const ram = foe({
   act: 3, hull: 80, pull: 17, wreck: 10, parts: CARRIES.ram, n: { hit: 40, turns: 3 },
-  text: "Takes {turns:word} turns to arrive, and then it's {hit} all at once. Put things in its way.",
+  text: "Comes in every {turns:word} turns, for {hit} all at once. Put things in its way.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit, in: n.turns - 1 }],
 });
 
@@ -56,7 +56,7 @@ export const ram = foe({
 const metIt = (c: C, f: SeenFoe): boolean => c.s.did.some((d) => d.verb !== "drop" && (d.on === f.id || d.at === f.id));
 export const duellist = foe({
   act: 3, hull: 50, pull: 8, wreck: 8, parts: CARRIES.duellist, n: { hit: 11, graze: 2 },
-  text: "Lets one hand a turn take hold of it or throw something at it, and no more. Scrapes {graze} blood off us a turn, held or not.",
+  text: "Lets one hand near it a turn, to take hold or to throw. Scrapes us for {graze} a turn, even caught.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,
   on: {
@@ -67,7 +67,7 @@ export const duellist = foe({
 
 /** Do you use them before it takes them? */
 export const lighter = foe({
-  act: 3, hull: 62, pull: 13, wreck: 8, parts: CARRIES.lighter, n: { hit: 9 },
+  act: 3, hull: 62, pull: 13, wreck: 8, parts: CARRIES.lighter, n: { hit: 7 },
   text: "Lifts a container off us every turn. Broken, it drops the lot.",
   plan: (_f, _turn, roll, n) => [{ t: "lift" }, { t: "shot", rib: roll(5), n: n.hit }],
 });

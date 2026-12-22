@@ -1,11 +1,10 @@
-// Pictures by id. A painted one is used where its file is: `client/art/<folder>/<id>.webp`, the folders `foe`, `face`,
-// `log`, `part`, `person` (what they grow on her), `arm`, `hand`, `ship` and
-// `sky` (`node client/art/bring.mjs <folder of paintings>` makes the files). Without one, a part
-// is drawn by the ship itself, alone and close, and everything else by `marks.tsx`.
+// Pictures by id: `../art/<folder>/<id>.webp`, the folders `part`, `person` (what they grow on her), `arm` and `ship`, all
+// made from the ship herself (`node ship/bake.mjs`), and `client/art/<folder>/<id>.webp`, the painted ones: `foe`, `face`,
+// `log`, `hand` and `sky` (`node client/art/bring.mjs <folder of paintings>` makes the files). A foe or a face without one
+// is drawn by `marks.tsx`.
 
 import { useEffect, useState } from "react";
 import type { CardOffer } from "../rules/types.ts";
-import { alone, lookOf } from "./her.ts";
 import type { Part, Ship } from "./ship.ts";
 
 const FILES = {
@@ -40,29 +39,16 @@ function still(key: string, parts: () => Part[], view: Parameters<Ship["still"]>
   return it;
 }
 
-function useStill(key: string | null, parts: () => Part[], view: Parameters<Ship["still"]>[1], w: number, h: number): string | null {
-  const [url, setUrl] = useState<string | null>(key === null ? null : (ready.get(key) ?? null));
+/** Her as these parts would leave her, drawn once and kept under this key. Null until it is there. */
+export function useWhole(name: string, parts: () => Part[], w: number, h: number): string | null {
+  const key = `${name}:${w}`;
+  const [url, setUrl] = useState<string | null>(ready.get(key) ?? null);
   useEffect(() => {
-    if (key === null) return;
     let live = true;
-    const had = ready.get(key);
-    if (had !== undefined) setUrl(had);
-    else still(key, parts, view, w, h).then((u) => live && setUrl(u), () => undefined);
+    still(key, parts, { from: "side", zoom: 1.02 }, w, h).then((u) => live && setUrl(u), () => undefined);
     return () => { live = false; };
   }, [key]);
   return url;
 }
-
-/** A part's picture: baked from the ship, or until it is, drawn by her now. Null until it is there. */
-export function usePartPicture(card: CardOffer): string | null {
-  const file = (card.way === null ? null : painted(`part/${card.id}-${card.way}`)) ?? painted(`part/${card.id}`);
-  const drawn = useStill(file === null ? `part:${card.id}:${card.way ?? ""}` : null, () => alone(card), { from: "close", part: "one", zoom: 1 }, 360, 280);
-  return file ?? drawn;
-}
-export function useArmPicture(kind: string): string | null {
-  const file = painted(`arm/${kind}`);
-  const drawn = useStill(file === null ? `arm:${kind}` : null, () => [{ ...lookOf({ id: kind, level: 0, way: null }, "one"), kind: "arm", at: 0.5, size: 1.6 }], { from: "close", part: "one" }, 360, 280);
-  return file ?? drawn;
-}
-/** All of her, drawn once; none for a null key. */
-export const useWhole = (key: string | null, parts: () => Part[], w: number, h: number): string | null => useStill(key === null ? null : `whole:${key}:${w}`, parts, { from: "side", zoom: 1.02 }, w, h);
+/** A part's picture, grown the way the card is where it has a way. Null for what is only words. */
+export const partPicture = ({ id, way }: Pick<CardOffer, "id" | "way">): string | null => (way === null ? null : painted(`part/${id}-${way}`)) ?? painted(`part/${id}`);

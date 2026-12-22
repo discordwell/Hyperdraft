@@ -2,26 +2,23 @@
 // and who is still aboard. Then once more.
 
 import { PICTURES } from "../story/seams.ts";
-import { painted, useWhole } from "./art.ts";
+import { painted } from "./art.ts";
 import { groupName, nameOf } from "./engine.ts";
 import { lineOf } from "./face.ts";
-import { partsOf } from "./her.ts";
 import { Face, Mark } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
 import { Page, isPhone } from "./parts.tsx";
 import { endOf } from "./say.ts";
-import { STARTER_BODY } from "./start.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CHART, END } from "./words.ts";
 
 export function EndPage(props: Props) {
   const { box, model, send } = props;
   const { obs } = model;
-  const drawn = useWhole(painted("ship/start") === null ? "start" : null, () => partsOf(STARTER_BODY), 900, 334);
   if (obs === null || !("at" in obs.page) || obs.page.at !== "end") return null;
   const phone = isPhone(box);
   const { w, h } = box.size;
-  const before = painted("ship/start") ?? drawn;
+  const before = painted("ship/start");
   const { won, arrived } = obs.page;
   const { tally } = obs;
   const home = obs.story.filter((l) => l.what === "home");

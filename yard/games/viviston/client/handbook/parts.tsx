@@ -14,7 +14,7 @@ import { PARTS_SAY, words } from "../../wiki/words.ts";
 import { Mark } from "../marks.tsx";
 import { Grain } from "../card.tsx";
 import { faceOf } from "../face.ts";
-import { Answers, Chance, Changed, FoeArt, Leaf, OnHer, PartArt, Say, To, Weighs, bare, stopMark } from "./bits.tsx";
+import { Answers, Chance, Changed, FoeArt, Leaf, PartArt, Say, To, Weighs, bare, stopMark } from "./bits.tsx";
 
 const { numbers, cards } = book;
 const ALL = PART_IDS;
@@ -144,7 +144,7 @@ export function PartPage({ id }: { readonly id: string }) {
   return (
     <article className="hb-page" data-kind="part">
       <header><h1>{nameOf(id)}</h1><p>{c.rarity === "burden" ? PARTS_SAY.made : `${PARTS_SAY.rarity[c.rarity]}. ${PARTS_SAY.family[c.family]}`}</p></header>
-      <div className="hb-first"><div className="hb-three">{ways.map((way) => <figure key={`${way}`}><Leaf id={id} way={way} w={262} linked /><figcaption>{PARTS_SAY.as[`${way}`]}</figcaption></figure>)}{ways.length === 1 && <p>{PARTS_SAY.same}</p>}</div><OnHer of={id} maybe={{ is: "card", card: { id, level: 0, way: null } }} /></div>
+      <div className="hb-first"><div className="hb-three">{ways.map((way) => <figure key={`${way}`}><Leaf id={id} way={way} w={300} linked /><figcaption>{PARTS_SAY.as[`${way}`]}</figcaption></figure>)}{ways.length === 1 && <p>{PARTS_SAY.same}</p>}</div></div>
       <Exactly id={id} />
       {c.rarity !== "burden" && <Sources id={id} />}
     </article>

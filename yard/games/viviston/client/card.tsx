@@ -4,7 +4,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useId, useMemo } from "react";
 import type { CardOffer, Family } from "../rules/types.ts";
-import { usePartPicture } from "./art.ts";
+import { partPicture } from "./art.ts";
 import type { PartFace } from "./face.ts";
 import { faceOf } from "./face.ts";
 import { Hand, Mark } from "./marks.tsx";
@@ -59,7 +59,7 @@ const Name = ({ face }: { readonly face: PartFace }) => <b className="hf-card-na
 /** A whole card. */
 export function PartCard({ card, w, foot, tall = TALL, wide = false }: { readonly card: CardOffer; readonly w: number; readonly foot?: ReactNode; readonly tall?: number; /** It lies on its side: the picture left, the words beside it. */ readonly wide?: boolean }) {
   const face = faceOf(card);
-  const url = usePartPicture(card);
+  const url = partPicture(card);
   const h = Math.round(w * tall);
   const long = face.text.length;
   if (wide) {
@@ -97,7 +97,7 @@ export const Grain = ({ rarity }: { readonly rarity: string }) => <i className="
 /** A part small: its picture, its name and its grip. */
 export function PartTile({ card, w }: { readonly card: CardOffer; readonly w: number }) {
   const face = faceOf(card);
-  const url = usePartPicture(card);
+  const url = partPicture(card);
   const h = Math.round(w * 1.02);
   return (
     <span className="hf-card hf-tile" data-family={face.family} data-card={card.id} style={{ width: w, height: h, fontSize: Math.max(11, w * 0.115) }}>

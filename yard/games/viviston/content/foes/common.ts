@@ -24,4 +24,4 @@ export function takesOrFires(c: C, f: SeenFoe, prey: SeenThing | undefined): voi
  * perfect turn would make free, so it stays small, and stands in the ship's own words.
  */
 export const graze = (n: number): Act => ({ t: "graze", n, always: true });
-export const GRAZES = { graze: { text: "Scrapes {n} blood off us.", run: (c: C, _f: SeenFoe, _n: never, act: Act): void => c.lose(act.n ?? 0) } } as const;
+export const GRAZES = { graze: { text: "Scrapes us for {n}.", run: (c: C, _f: SeenFoe, _n: never, act: Act): void => c.lose(act.n ?? 0) } } as const;

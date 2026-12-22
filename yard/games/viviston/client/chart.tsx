@@ -112,7 +112,7 @@ function Stop({ stop, at, phone, lit, live, onLook, touch }: { readonly stop: Se
   const name = stop.group === null ? STOPS[stop.kind].name : `${STOPS[stop.kind].name}: ${stop.foes.map((f) => nameOf(f.id)).join(", ")}`;
   const foe = boss ? (phone ? 78 : 158) : stop.kind === "hard" ? (phone ? 42 : 78) : phone ? 25 : 45;
   const drawn: ReactNode = stop.been ? <i className="hf-spent" /> : stop.group !== null ? (
-    <span className="hf-fleet" data-kind={stop.kind}>{stop.foes.map((f, i) => <FoeShape key={i} id={f.id} w={stop.foes.length === 1 ? foe : stop.kind === "fight" ? foe : foe * 0.72} />)}{stop.kind === "hard" && <Mark name="lock" size={phone ? 12 : 19} />}</span>
+    <span className="hf-fleet" data-kind={stop.kind} style={boss ? { maxWidth: foe * 1.05 } : undefined}>{stop.foes.map((f, i) => <FoeShape key={i} id={f.id} w={stop.foes.length === 1 || stop.kind === "fight" ? foe : !boss ? foe * 0.72 : i === 0 ? foe * 0.86 : foe * 0.24} />)}{stop.kind === "hard" && <Mark name="lock" size={phone ? 12 : 19} />}</span>
   ) : <span className="hf-buoy"><Mark name={STOP_MARK[stop.kind as keyof typeof STOP_MARK] as MarkName} size={phone ? 20 : 32} /></span>;
   const attrs = { "data-stop": stop.id, "data-kind": stop.kind, "data-been": String(stop.been), "data-lit": String(lit), "data-here": String(stop.here) };
   const style: CSSProperties = { left: at.x - w / 2, top: at.y - h / 2, width: w, height: h };

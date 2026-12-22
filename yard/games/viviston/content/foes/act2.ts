@@ -7,7 +7,7 @@ import { graze, GRAZES } from "./common.ts";
 /** Can you be in two places? */
 export const boom = foe({
   act: 2, hull: 40, pull: 10, wreck: 8, parts: CARRIES.boom, n: { hit: 8, graze: 1 },
-  text: "Gets back what it loses, unless its other half loses some in the same turn. Scrapes {graze} blood off us a turn, held or not.",
+  text: "Mends at once, unless its other half is hurt in the same turn. Scrapes us for {graze} a turn, even caught.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,
   on: {
@@ -21,7 +21,7 @@ export const boom = foe({
 /** Do you go for the one that isn't shooting? */
 export const bosun = foe({
   act: 2, hull: 34, pull: 8, wreck: 7, parts: CARRIES.bosun, n: { times: 2, graze: 1 },
-  text: "Has no gun. While nobody has caught it, everybody else shoots {times:times}. Scrapes {graze} blood off us a turn, held or not.",
+  text: "Until it's caught, everybody else shoots {times:times}. Scrapes us for {graze} a turn, even caught.",
   plan: (_f, _turn, _roll, n): readonly Act[] => [graze(n.graze)],
   does: GRAZES,
   on: {
@@ -38,7 +38,7 @@ export const bosun = foe({
 /** Which hand can you spare? */
 export const cutter = foe({
   act: 2, hull: 30, pull: 9, wreck: 6, parts: CARRIES.cutter, n: { turns: 1, graze: 1 },
-  text: "Cuts the hand with most grip: it lets go, and is no use next turn. Scrapes {graze} blood off us a turn, held or not.",
+  text: "Cuts the strongest hand that's holding: it lets go, and is no use next turn. Scrapes us for {graze} a turn, even caught.",
   plan: (_f, _turn, _roll, n): readonly Act[] => [{ t: "snip" }, graze(n.graze)],
   does: { ...GRAZES, snip: { text: "Cuts this hand.", run: (c, _f, n, act) => { const a = c.hand(act.id ?? null); if (a) { c.letGo(a); c.out(a, n.turns + 1); } } } },
   on: {
@@ -54,7 +54,7 @@ export const cutter = foe({
 /** What gets worse if you leave it? */
 export const kettle = foe({
   act: 2, hull: 46, pull: 11, wreck: 8, parts: CARRIES.kettle, n: { first: 5, times: 2, graze: 2 },
-  text: "Its shot is {times:times} as large after every turn that nobody has a hand on it. Scrapes {graze} blood off us a turn, held or not.",
+  text: "Its shot is {times:times} as large after a turn with no hand on it. Scrapes us for {graze} a turn, even caught.",
   plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: Number(f.memo["n"] ?? n.first) }, graze(n.graze)],
   does: GRAZES,
   on: { night: (c, f, n) => { if (c.holders(f.id).length === 0) c.memo(f, "n", Number(f.memo["n"] ?? n.first) * n.times); } },
@@ -86,8 +86,8 @@ export const bouncer = foe({
 
 /** Will you spend hands on yourself to hurt it? */
 export const tick = foe({
-  act: 2, hull: 42, pull: 10, wreck: 8, parts: CARRIES.tick, n: { hit: 8, graze: 2 },
-  text: "Mends by as much as our open wounds bleed. Scrapes {graze} blood off us a turn, held or not.",
+  act: 2, hull: 42, pull: 10, wreck: 8, parts: CARRIES.tick, n: { hit: 7, graze: 1 },
+  text: "Mends by as much as our open wounds bleed. Scrapes us for {graze} a turn, even caught.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,
   on: { after: (c, f) => { let red = 0; for (const r of c.openWounds()) red += c.s.wounds[r]?.n ?? 0; if (red > 0) c.mendFoe(f, Math.min(red, f.max - f.hull)); } },
@@ -105,7 +105,7 @@ function handBack(c: C, f: SeenFoe): void {
 /** What do you do about your own hand? */
 export const pressBoat = foe({
   act: 2, hull: 44, pull: 10, wreck: 8, parts: CARRIES.pressBoat, n: { hit: 8, graze: 2 },
-  text: "Takes our strongest hand and fires with its grip as well. Caught, it gives it back. Scrapes {graze} blood off us a turn, held or not.",
+  text: "Takes our strongest hand and fires with its grip as well. Caught, it gives it back. Scrapes us for {graze} a turn, even caught.",
   plan: (f, _turn, roll, n) => {
     const has = typeof f.memo["card"] === "string" && f.memo["card"] !== "";
     return [{ t: "shot", rib: roll(5), n: n.hit + (has ? Number(f.memo["grip"]) : 0) }, has ? { t: "none" } : { t: "press" }, graze(n.graze)];

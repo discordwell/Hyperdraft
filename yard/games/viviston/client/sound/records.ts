@@ -97,7 +97,7 @@ const INSTRUMENTS = {
     secs: 2.2,
     fill: (d, rng, n) => {
       const f = hz(n);
-      for (let k = 1; k <= 9; k++) ring(d, f * k * (1 + 0.0003 * k * k), (0.95 * Math.sin(k * 0.68)) / k ** 1.2, 2.2 / k ** 0.8, k === 1 ? 0 : 0.3 * k);
+      for (let k = 1; k <= 9; k++) ring(d, f * k * (1 + 0.0003 * k * k), ((k > 1 && k < 6 && f < 130 ? 1.7 : 1) * 0.95 * Math.sin(k * 0.68)) / k ** 1.2, 2.2 / k ** 0.8, k === 1 ? 0 : 0.3 * k);
       puff(d, rng, 0.3, 0.01, 500);
       ease(d, 0.007, 0.7);
     },
@@ -112,9 +112,11 @@ const INSTRUMENTS = {
         p += (2 * Math.PI * (47 + 48 * Math.exp(-t / 0.03))) / RATE;
         d[i] = Math.sin(p) * Math.exp(-t / 0.12) * 0.55;
       }
-      ring(d, 98, 0.2, 0.5);
-      ring(d, 147, 0.13, 0.34);
-      ring(d, 233, 0.06, 0.2);
+      ring(d, 98, 0.18, 0.5);
+      // Its octave, and the fifth over that: the feet of whoever listens on a laptop.
+      ring(d, 196, 0.24, 0.3);
+      ring(d, 294, 0.17, 0.22);
+      ring(d, 392, 0.07, 0.15);
       for (let i = 0; i < 14; i++) puff(d, rng, 0.42 * (0.4 + rng()), 0.013, 500 + rng() * 700, rng() * 0.04);
       ease(d, 0.002, 0.3);
     },
@@ -130,9 +132,10 @@ const INSTRUMENTS = {
           const t = (i - from) / RATE;
           p += (2 * Math.PI * (f + 26 * Math.exp(-t / 0.035))) / RATE;
           d[i]! += Math.sin(p) * l * Math.min(1, t / 0.018) * Math.exp(-t / 0.13);
-          d[i]! += Math.sin(p * 2.02) * l * 0.22 * Math.min(1, t / 0.018) * Math.exp(-t / 0.07);
+          const e = l * Math.min(1, t / 0.018) * Math.exp(-t / 0.1);
+          d[i]! += e * (0.3 * Math.sin(p * 2) + 0.3 * Math.sin(p * 3) + 0.26 * Math.sin(p * 4) + 0.14 * Math.sin(p * 6));
         }
-        puff(d, rng, l * 0.18, 0.03, 160, at);
+        puff(d, rng, l * 0.2, 0.03, 260, at);
       }
       ease(d, 0.01, 0.4);
     },
@@ -197,6 +200,8 @@ const INSTRUMENTS = {
       puff(d, rng, 2.6, 0.09, 85);
       puff(d, rng, 1.7, 0.35, 60, 0.06);
       puff(d, rng, 0.9, 0.5, 55, 0.75);
+      puff(d, rng, 0.9, 0.11, 330);
+      puff(d, rng, 0.36, 0.4, 240, 0.08);
       puff(d, rng, 0.25, 0.02, 500);
       ease(d, 0.004, 1.5);
     },
@@ -292,7 +297,7 @@ export function make(a: Ask): readonly Float32Array[] {
   const d = new Float32Array(Math.round(lasts(a) * RATE));
   if (a.of === "struck") (INSTRUMENTS[a.kind] as Made).fill(d, dice(seed), a.note, a.take);
   else if (a.of === "held") held(d, a.kind, a.note);
-  else if (a.of === "steady") for (const [k, l] of [[1, 0.5], [2, 0.36], [3, 0.24], [4, 0.1], [5, 0.075], [6, 0.03], [7, 0.028], [9, 0.012]] as const) ring(d, a.hz * k, l * 0.6, Number.POSITIVE_INFINITY, k);
+  else if (a.of === "steady") for (const [k, l] of [[1, 0.44], [2, 0.36], [3, 0.34], [4, 0.2], [6, 0.13], [5, 0.05], [8, 0.04], [9, 0.02]] as const) ring(d, a.hz * k, l * 0.6, Number.POSITIVE_INFINITY, k);
   else if (a.of === "whale") whale(d, a.note, a.path, a.secs);
   else wash(d, a.kind, dice(seed));
   return [d];
@@ -316,7 +321,7 @@ function whale(d: Float32Array, note: number, path: Points, secs: number): void 
     const x = (t - a) / (z - a);
     return u + (v - u) * x * x * (3 - 2 * x);
   };
-  for (const off of [-9, 8]) drawn(d, hz(note), [0.5, 0.42, 0.3, 0.16, 0.12, 0.09, 0.05, 0.03, 0.02], (t) => at(t) * 100 + off + 14 * Math.sin(t * 2.3 + off), (t) => 0.3 * Math.sin(Math.min(1, t / secs) * Math.PI) ** 1.4 * (0.8 + 0.2 * Math.sin(t * 9)));
+  for (const off of [-9, 8]) drawn(d, hz(note), [0.4, 0.42, 0.4, 0.3, 0.18, 0.16, 0.08, 0.05, 0.03], (t) => at(t) * 100 + off + 14 * Math.sin(t * 2.3 + off), (t) => 0.3 * Math.sin(Math.min(1, t / secs) * Math.PI) ** 1.4 * (0.8 + 0.2 * Math.sin(t * 9)));
 }
 
 function wash(d: Float32Array, kind: "deep" | "open", rng: Rng): void {

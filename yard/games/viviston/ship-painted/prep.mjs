@@ -135,17 +135,17 @@ const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = smooth
 const HANDS = ['plain', 'claw', 'clamp', 'maw', 'hook', 'seam', 'sling', 'tongue', 'coil', 'net', 'small', 'fist', 'eye', 'gun', 'shield', 'bell', 'jaw'];
 const painted = join(art, 'hand/arm-pale.webp'), skin = existsSync(painted) ? (() => { const { w, h, d } = load(painted, 640, 160), l = Float32Array.from({ length: w * h }, (_, i) => (0.3 * d[i * 4] + 0.55 * d[i * 4 + 1] + 0.15 * d[i * 4 + 2]) / 255), wide = blur(l, w, h, 26); return { w, h, l: l.map((x, i) => x / Math.max(0.05, wide[i])) }; })() : undefined;
 const lit = forge({ im, inflate, blur, RAMP, noise, smooth, clamp, skin });
-const even = (p, W, H) => {
+const even = (p, W, H, much = 1.04) => {
   const { w, h, d } = p, top = new Float32Array(w), low = new Float32Array(w); let a = 0, b = h - 1;
   for (let x = 0; x < w; x++) { let t = -1, l = -1; for (let y = 0; y < h; y++) if (d[(y * w + x) * 4 + 3] > 128) { if (t < 0) t = y; l = y; } if (t >= 0) { a = t; b = l; } top[x] = a; low[x] = b; }
   const T = blur(top, w, 1, 24), L = blur(low, w, 1, 24), out = new Uint8ClampedArray(W * H * 4);
-  for (let x = 0; x < W; x++) { const u = Math.min(w - 1, Math.round((x * w) / W)), m = (T[u] + L[u]) / 2, r = ((L[u] - T[u]) / 2) * 1.04; for (let y = 0; y < H; y++) { const v = clamp(Math.round(m + ((y + 0.5) / H * 2 - 1) * r), 0, h - 1); for (let k = 0; k < 4; k++) out[(y * W + x) * 4 + k] = d[(v * w + u) * 4 + k]; } }
+  for (let x = 0; x < W; x++) { const u = Math.min(w - 1, Math.round((x * w) / W)), m = (T[u] + L[u]) / 2, r = ((L[u] - T[u]) / 2) * much; for (let y = 0; y < H; y++) { const v = clamp(Math.round(m + ((y + 0.5) / H * 2 - 1) * r), 0, h - 1); for (let k = 0; k < 4; k++) out[(y * W + x) * 4 + k] = d[(v * w + u) * 4 + k]; } }
   return { w: W, h: H, d: out };
 };
 /** The forearm of the painted hand, laid along, and laid on again the other way round, so that arm and hand are one skin. */
 function forearm() {
   const src = load(found('hand', 'plain-open'), 1024, 1024), L = 372, H = 1024, p = { w: L, h: H, d: new Uint8ClampedArray(L * H * 4) }; for (let x = 0; x < L; x++) for (let y = 0; y < H; y++) for (let k = 0; k < 4; k++) p.d[(y * L + x) * 4 + k] = src.d[((H - 6 - x) * 1024 + y) * 4 + k];
-  const one = even(p, 580, 256), out = { w: 1024, h: 256, d: new Uint8ClampedArray(1024 * 256 * 4) };
+  const one = even(p, 580, 256, 0.90), out = { w: 1024, h: 256, d: new Uint8ClampedArray(1024 * 256 * 4) };
   for (let y = 0; y < 256; y++) for (let x = 0; x < 1024; x++) { const t = smooth(-0.12, 0.12, (x - 512) / 136 + (noise(x / 30, y / 22) - 0.5) * 0.9), a = (y * 580 + Math.min(579, x)) * 4, b = ((255 - y) * 580 + Math.min(579, 1023 - x)) * 4; for (let k = 0; k < 4; k++) out.d[(y * 1024 + x) * 4 + k] = one.d[a + k] * (1 - t) + one.d[b + k] * t; }
   return out;
 }
@@ -170,7 +170,7 @@ const painting = (name) => once(name, () => load(found('hand', name), S, S)), ar
 /** The wrist and the palm (x, y, half its width each), where the picture alone doesn't tell. */
 const SEAT = { coil: [0.47, 0.95, 0.12, 0.47, 0.40, 0.115] };
 const seatOf = (n) => { const p = painting(`${n}-open`); return (SEAT[n] ?? (() => { const { palm } = relief(copy(p)); return [...wristOf(p, palm), ...palm]; })()).map((x) => +x.toFixed(4)); };
-const make = found('hand', 'plain-open') !== null && found('hand', 'claw-open') !== null && found('hand', 'arm-dark') !== null ? () => hands({ P, plain: painting('plain-open'), claw: painting('claw-open'), dark: arm('arm-dark'), pale: arm('arm-pale'), metal: arm('arm-metal'), lit, grade, S, ball }) : null;
+const make = found('hand', 'plain-open') !== null && found('hand', 'claw-open') !== null && found('hand', 'clamp-open') !== null && found('hand', 'arm-dark') !== null ? () => hands({ P, plain: painting('plain-open'), claw: painting('claw-open'), clamp: painting('clamp-open'), dark: arm('arm-dark'), pale: arm('arm-pale'), metal: arm('arm-metal'), lit, grade, S, ball }) : null;
 for (const n of HANDS) for (const how of ['open', 'shut']) {
   const name = `${n}-${how}`; if (!wanted(name)) continue;
   if (found('hand', name) !== null) finish('hand', name, painting(name), { say: { painted: true, ...(how === 'open' ? { hand: seatOf(n) } : {}) } });
@@ -180,13 +180,13 @@ for (const n of HANDS) for (const how of ['open', 'shut']) {
 // ---- the Orders' ships: cut to their outline, hard things with flat faces and an edge
 const bordered = (p) => { const m = Math.round(Math.max(p.w, p.h) * 0.03) * 2, w = p.w + m * 2, h = p.h + m * 2, d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < p.h; y++) d.set(p.d.subarray(y * p.w * 4, (y + 1) * p.w * 4), ((y + m) * w + m) * 4); return { w, h, d }; };
 /** Where a painted ship fires from, in shares of the painting, when it isn't the point of its bow: that is always down on the left. */
-const GUNS = {};
+const GUNS = { picket: [0.346, 0.501], tagalong: [0.124, 0.177], bumboat: [0.099, 0.795], usualChannels: [0.545, 0.60] };
 const bow = ({ w, h, d }) => { let best = -1e9, at = [0, h - 1]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 200 && y * 0.6 - x > best) { best = y * 0.6 - x; at = [x, y]; } return [(at[0] + w * 0.012) / w, (at[1] - h * 0.012) / h]; };
 const foes = [...new Set(['webp/foe', 'foe'].flatMap((f) => (has(f) ? readdirSync(join(from, f)).map((x) => basename(x, x.endsWith('.png') ? '.png' : '.webp')) : [])))];
 for (const name of foes) {
   const file = found('foe', name); if (!wanted(name) || file === null) continue;
   const [w, h] = im([file, '-channel', 'A', '-threshold', '12%', '+channel', '-trim', '-format', '%w %h', 'info:']).toString().trim().split(' ').map(Number), at = im([file, '-channel', 'A', '-threshold', '12%', '+channel', '-trim', '-format', '%wx%h%O', 'info:']).toString().trim(), k = Math.min(1, (w > 1700 ? 900 : 700) / Math.max(w, h));
-  const W = Math.round((w * k) / 2) * 2, Hh = Math.round((h * k) / 2) * 2; const p = bordered(load(file, W, Hh, at)); finish('foe', name, p, { slab: 0.05, fine: 1.2, say: { painted: true, gun: (GUNS[name] ?? bow(p)).map((x) => +x.toFixed(4)) } });
+  const W = Math.round((w * k) / 2) * 2, Hh = Math.round((h * k) / 2) * 2; const p = bordered(load(file, W, Hh, at)); /* they are small on a dark board */ for (let i = 0; i < p.d.length; i++) if ((i & 3) !== 3) p.d[i] = 255 * (p.d[i] / 255) ** 0.78; finish('foe', name, p, { slab: 0.05, fine: 1.2, say: { painted: true, gun: (GUNS[name] ?? bow(p)).map((x) => +x.toFixed(4)) } });
 }
 for (const [name, [w, h, layers, gun]] of Object.entries(SHIPS)) if (wanted(name) && !foes.includes(name)) finish('foe', name, bordered(lit({ w, h, d: new Uint8ClampedArray(w * h * 4) }, layers)), { slab: 0.05, fine: 1.2, say: { stand: true, gun: gun.map((x, i) => { const m = Math.round(Math.max(w, h) * 0.03) * 2; return +((x + m) / ([w, h][i] + m * 2)).toFixed(4); }) } });
 if (has('concept/ship-2-changed.png') && has('concept/ship-3-horror.png') && (only.length === 0 || only.some((o) => 'stand-hull'.includes(o)))) {

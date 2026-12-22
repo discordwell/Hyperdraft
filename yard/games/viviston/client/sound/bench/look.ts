@@ -69,6 +69,12 @@ function numbers(x: Float32Array) {
   return { peak: Math.round(m.peak * 10) / 10, loud: Math.round(m.momentary * 10) / 10, sub: Math.round((100 * sub) / all), low: Math.round((100 * low) / all), high: Math.round((100 * high) / all), centre: Math.round(sum / all), ends: Math.round((end / RATE) * 100) / 100, click: `${Math.round(click)}@${clickAt.toFixed(2)}` };
 }
 
+/** What a laptop leaves of it: how much quieter it is, in LU, with nothing under 150 Hz. */
+function laptop(x: Float32Array): number {
+  let y = x; const w = (2 * Math.PI * 150) / RATE, c = Math.cos(w);
+  for (const q of [0.541, 1.307]) { const a = Math.sin(w) / (2 * q), n = 1 + a, b0 = (1 + c) / 2 / n, a1 = (-2 * c) / n, a2 = (1 - a) / n, o = new Float32Array(y.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < y.length; i++) { const v = y[i]!, r = b0 * (v - 2 * x1 + x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = r; o[i] = r; } y = o; }
+  return Math.round((meter(y).momentary - meter(x).momentary) * 10) / 10;
+}
 async function take(id: string, v: number): Promise<{ x: Float32Array; ms: number }> {
   const s = sounds[id]!; const t0 = performance.now();
   const c = new OfflineAudioContext(1, Math.ceil((RATE * s.ms) / 1000), RATE); s.draw(c, v);
@@ -81,7 +87,7 @@ async function take(id: string, v: number): Promise<{ x: Float32Array; ms: numbe
 async function sheet(ids: readonly string[], cols: number, secs = 0): Promise<unknown> {
   const c = canvas(); const g = c.getContext("2d")!; const rows = Math.ceil(ids.length / cols), W = Math.floor(c.width / cols), H = Math.floor(c.height / rows); const out: Record<string, unknown> = {};
   for (const [i, id] of ids.entries()) {
-    const [name, v = "0"] = id.split("#"); const { x, ms } = await take(name!, +v); const n = numbers(x); out[id] = { ...n, drew: ms };
+    const [name, v = "0"] = id.split("#"); const { x, ms } = await take(name!, +v); const n = numbers(x); out[id] = { ...n, laptop: laptop(x), drew: ms };
     const y = secs > 0 ? x.slice(0, 0) : x; const shown = secs > 0 ? new Float32Array(secs * RATE) : y; if (secs > 0) shown.set(x.subarray(0, shown.length));
     picture(g, shown, id, `${n.peak} dB pk, ${n.loud} LUFS, <80 ${n.sub}%, >4k ${n.high}%, ends ${n.ends}`, [(i % cols) * W, Math.floor(i / cols) * H, W - 4, H - 4], secs > 0 ? 0.5 : 0);
   }
@@ -130,7 +136,7 @@ function key(x: Float32Array): number { let on = 0, all = 0; for (let at = 0; at
 Object.assign(window, { sheet, hear, ids: () => Object.entries(sounds).map(([k, s]) => `${k} x${s.variants} ${s.ms}ms`), secs: () => Object.values(sounds).reduce((a, s) => a + (s.variants * s.ms) / 1000, 0) });
 /** Every bed's numbers and nothing drawn. */
 async function all(ids: readonly string[] = Object.keys(SOUND.beds)): Promise<unknown> {
-  const out: Record<string, unknown> = {}; for (const id of ids) { const { b, ms } = await bed(id); const l = b.getChannelData(0), r = b.getChannelData(1), x = new Float32Array(l.length); for (let i = 0; i < x.length; i++) x[i] = (l[i]! + r[i]!) / 2; const n = numbers(x), s = same(x); out[id] = { secs: Math.round(b.duration), loud: integrated(l, r), peak: n.peak, sub: n.sub, low: n.low, centre: n.centre, side: width(l, r), inKey: key(x), again: s.best, click: n.click, ms }; }
+  const out: Record<string, unknown> = {}; for (const id of ids) { const { b, ms } = await bed(id); const l = b.getChannelData(0), r = b.getChannelData(1), x = new Float32Array(l.length); for (let i = 0; i < x.length; i++) x[i] = (l[i]! + r[i]!) / 2; const n = numbers(x), s = same(x); out[id] = { secs: Math.round(b.duration), loud: integrated(l, r), peak: n.peak, laptop: laptop(x), sub: n.sub, low: n.low, centre: n.centre, side: width(l, r), inKey: key(x), again: s.best, click: n.click, ms }; }
   return out;
 }
 Object.assign(window, { all });

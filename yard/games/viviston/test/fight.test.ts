@@ -256,7 +256,7 @@ describe("found in play", () => {
   // 2026-12-22: a Boa's own turns count for catching, but its turn was counted after the hold was asked: never caught.
   it("a foe has been caught for as many turns as it was so when they ended", () => {
     const turns: (number | undefined)[] = [];
-    let s = board({ hand: ["boa"], foes: [{ hull: 90, pull: 5 }], on: { a0: "f1" } });
+    let s = board({ hand: ["boa:4"], foes: [{ hull: 90, pull: 5 }], on: { a0: "f1" } });
     for (let i = 0; i < 3; i++) turns.push((s = end(s)).foes[0]?.turns);
     expect(turns).toEqual([0, 1, 2]);
   });

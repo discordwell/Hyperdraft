@@ -77,6 +77,7 @@ export const FOE_SAYS = {
     return from === 0 ? `${which.charAt(0).toUpperCase()}${which.slice(1)}.` : `${from === 1 ? "The first turn" : `The first ${count(from)} turns`} as shown, then ${which}.`;
   },
   noRound: "It does not come round in the same order.", once: "It does this once, and nothing else.",
+  minds: "This is how it begins. The line at the top says what changes it.",
   aims: "Each rib is as likely as any other. The line shows which one before you act.",
   either: (ways: readonly string[]): string => ways.join(", or "),
   standing: (slots: readonly number[]): string => `Standing ${list(slots.map(nth), "or")} from the left`, low: "Once half of its hull is gone",
@@ -100,7 +101,7 @@ export const SHIPS_SAY = {
   far: "Days from the way in", nearest: "nearest", farthest: "farthest",
   holds: "Whom it holds", pool: (n: number): string => `One of the ${n} people who are locked up in named hard ships. They come aboard when it is beaten.`, stranger: "Somebody nobody has met yet.", bossHolds: "Somebody is locked up in it, and comes aboard when it is beaten.", who: "This shows who is locked up in it",
   pays: "What it pays", arm: (n: number): string => `One more arm, one of ${n} kinds.`,
-  besideLast: "It stands beside the last ship.", soft: "It can stand next to the way in.", shut: "This shows how the last ship fights",
+  onChart: "On the chart", besideLast: "It stands beside the last ship.", soft: "It can stand next to the way in.", shut: "This shows how the last ship fights",
 } as const;
 
 export const STOPS_SAY = {

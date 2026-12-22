@@ -21,12 +21,12 @@ function asks(e: PageEvent, before: Observation | null): readonly Ask[] {
     case "part": return e.what === "home" ? [{ sound: "home", dip: 6 }] : [{ sound: "grow", dip: 3, after: 180 }];
     case "person": return e.what === "aboard" ? [{ sound: "aboard", dip: 5 }] : [];
     case "arm": return [{ sound: "grow", dip: 3 }, { sound: "groan", after: 1400 }];
-    // The last of them is met by its one note.
-    case "fightBegun": return e.rank === "boss" && before?.act === 3 ? [{ sound: "dreadnought", dip: 5 }] : [{ sound: "bell" }];
+    // One who has a name is announced, as at a door; the last of them by its one note as well.
+    case "fightBegun": return e.rank !== "boss" ? [{ sound: "bell" }] : before?.act === 3 ? [{ sound: "chord", dip: 3 }, { sound: "dreadnought", dip: 5, after: 1700 }] : [{ sound: "chord", dip: 3 }];
     case "act": return [{ sound: "groan", dip: 3 }];
     default: return [];
   }
 }
 export const heard = (e: PageEvent, before: Observation | null): readonly Beat[] => asks(e, before).map((a): Beat => ({ beat: "sound", ...a }));
 /** What the shell has to have drawn for it. */
-export const HEARD = ["breath", "day", "eat", "seal", "leaves", "home", "grow", "aboard", "groan", "dreadnought", "bell"] as const satisfies readonly Sound[];
+export const HEARD = ["breath", "day", "eat", "seal", "leaves", "home", "grow", "aboard", "groan", "dreadnought", "bell", "chord"] as const satisfies readonly Sound[];

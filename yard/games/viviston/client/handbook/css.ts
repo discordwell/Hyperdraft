@@ -51,7 +51,7 @@ export const BOOK_CSS = `
 /* Pictures. */
 .hb-art { display: block; overflow: hidden; border-radius: 6px; background: ${T("chalk", 55)}; } .hb-art svg, .hb-art img, .hb-leaf-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .hb-face { display: block; flex: none; } .hb-face img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-.hb-foe-pic { color: #0f1317; display: block; } .hb-boxes { display: grid; gap: 1px; } .hb-boxes svg { width: 100%; display: block; }
+.hb-foe-pic { color: #0f1317; display: block; } .hb-painted { object-fit: contain; object-position: 0 60%; } .hb-on-chart { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; } .hb-boxes { display: grid; gap: 1px; } .hb-boxes svg { width: 100%; display: block; }
 .hb-leaf-art { position: absolute; left: 7%; top: 4.5%; overflow: hidden; mask-image: radial-gradient(74% 80% at 50% 48%, #000 66%, transparent 100%); } .hb-leaf-art svg { width: 100%; height: 100%; display: block; }
 .hb-leaf { filter: drop-shadow(0 4px 6px ${T("abyss", 30)}) !important; } .hb-leaf .hf-words em { font-style: normal; background: ${T("teal", 15)}; box-shadow: 0 0 0 2px ${T("teal", 15)}; border-radius: 2px; } .hb-leaf[data-family="taken"] .hf-words em { background: #a9e3d326; box-shadow: 0 0 0 2px #a9e3d326; }
 .hb-lift > * { transition: transform .13s; } .hb-lift:hover > * { transform: translateY(-5px) rotate(-.4deg); }

@@ -23,9 +23,12 @@ export function thud(b: Bench, at: number, from: number, to: number, secs: numbe
   line(g.gain, [[at, 0], [at + 0.006, loud], [at + secs * 0.35, loud * 0.4], [at + secs, 0]]);
   const o = b.osc("sine", from, at, at + secs + 0.01, g);
   fall(o.frequency, at, from, to, secs * 0.16);
-  const h = b.gain(0, out);
-  line(h.gain, [[at, 0], [at + 0.005, loud * 0.34], [at + secs * 0.5, 0]]);
-  fall(b.osc("triangle", from * 2.02, at, at + secs * 0.5 + 0.01, h).frequency, at, from * 2.02, to * 2.3, secs * 0.16);
+  // The octave, the fifth over it, and the octave again: what is left of it where nothing under 150 is played.
+  for (const [r, l, long, end] of [[2, 0.42, 0.8, 2.1], [3, 0.4, 0.7, 3.1], [4, 0.2, 0.5, 4.2]] as const) {
+    const h = b.gain(0, out);
+    line(h.gain, [[at, 0], [at + 0.005, loud * l], [at + secs * long * 0.4, loud * l * 0.45], [at + secs * long, 0]]);
+    fall(b.osc("sine", from * r, at, at + secs * long + 0.01, h).frequency, at, from * r, to * end, secs * 0.16);
+  }
   const s = b.gain(0, out);
   line(s.gain, [[at, 0], [at + 0.004, loud * 1.4], [at + 0.05, 0]]);
   b.noise(at, at + 0.06, b.filter("lowpass", from * 6, 0.7, s));
