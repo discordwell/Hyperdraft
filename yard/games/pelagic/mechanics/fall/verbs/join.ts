@@ -406,11 +406,11 @@ const kinBody = (es: EncSim, s: FallState, e: EnemyState): { readonly power: num
   return { power: foeOf(es.game, e.enemy)?.power ?? 0, toughness: e.maxHp - growth, growth };
 };
 /** A kin comes over: it stands with her, a follower like any other. */
-export function turnKin(es: EncSim, s: FallState, e: EnemyState, cause: Cause, quick = false): Follower | null {
+export function turnKin(es: EncSim, s: FallState, e: EnemyState, cause: Cause): Follower | null {
   if (!isKin(es, e) || !es.enc.enemies.includes(e)) return null;
   const { growth, ...body } = kinBody(es, s, e);
   defeatEnemies(es, [e.uid], "fled");
-  return join(es, s, { key: e.enemy, ...body }, { cause, growth, quick });
+  return join(es, s, { key: e.enemy, ...body }, { cause, growth });
 }
 
 /** A kin inside one of hers, by the follower's id: its content id and what it had grown. A flag, since it is on no floor and in no pile. */

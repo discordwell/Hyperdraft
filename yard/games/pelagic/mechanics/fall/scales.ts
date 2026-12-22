@@ -52,7 +52,7 @@ const EVENT_COUNT: Readonly<Record<string, string>> = { "sinks yours": "mysunk",
 /** A line's text cut in what it waits for ("joins other"), on what condition, and what it does. */
 type LineParts = { readonly head: string; readonly cond: string; readonly does: string };
 function partsOf(line: string): LineParts {
-  // "keep: smoker=1" is thrown as the trick is played; "keep: joins yours: ..." listens from an arm.
+  // "keep: smoker=burned" is thrown as the trick is played; "keep: joins yours: ..." listens from an arm.
   if (/^keep: \w+=/.test(line)) return { head: "cast", cond: "", does: line.slice("keep: ".length) };
   const text = line.replace(/^(?:keep:|spent|anywhere) /, "");
   const colon = text.indexOf(": ");
