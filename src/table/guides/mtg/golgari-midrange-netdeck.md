@@ -26,6 +26,10 @@ Two to four lands with green among them, and a play on turn one or two. Llanowar
 
 Kill the mana creatures early, and Ouroboroid as soon as you may. Its first trigger happens even if it dies in answer; the second is the one that beats you.
 
+## Against Mono-Green Landfall
+
+Earthbender Ascension beat you in all three matches lost here: from its fourth counter on, each land is a counter and trample for good, and with Mightform Harmonizer one attacker strikes for 15. The Bat takes it before anything else, and Maelstrom Pulse the first copy, or all of them at once. With three on the table it was too late: whatever was played next, that position was won one time in six.
+
 ## Against the control decks
 
 Annex, one creature at a time, Restless Cottage and the Sanctuary for attacks after a sweeper. Bat first, to see what they hold.
