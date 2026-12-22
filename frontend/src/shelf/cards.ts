@@ -27,7 +27,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'See who dies before you attack.', at: '2026-12-22T10:10:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'Hard sees your strike back.', at: '2026-12-22T10:02:00Z' } },
+    news: { said: 'You can drag a blocker back.', at: '2026-12-22T10:31:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'Hit the decoy, meet Blue-Eyes.', at: '2026-12-22T10:19:00Z' } },
