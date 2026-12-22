@@ -1,4 +1,4 @@
-// morning.js: what of her is only seen from close by, in the first lamp (../pieces/dawn.js): her people, and the lip of one of her great pipes, a hundred meters across, where some of them stand.
+// morning.js: what of her is only seen from close by, in the first lamp and the first look (../pieces/dawn.js, firstlook.js): her people, and the lip of one of her great pipes, a hundred meters across, where some of them stand.
 import * as T from 'three'
 import { DECK, DOMES, Geo, inside, LANTERNS, STREET } from './body.js'
 import { bodyMat, clamp, M, rng, wide } from './look.js'

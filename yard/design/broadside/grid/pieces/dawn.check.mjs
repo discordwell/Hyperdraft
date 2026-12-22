@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The first lamp on a built page: node dawn.check.mjs [toy or toy?ship=dam ...]. Exits 1 when something does not hold. Fifteen seconds for each.
+// The first lamp and the first look on a built page: node dawn.check.mjs [toy, toy?ship=dam, or one half of it: toy#dawn, toy#look ...]. Exits 1 when something does not hold. Half a minute for each half; two may run beside each other.
 // While it plays the stage is its own. A hand on the mouse, a key or another size of the window makes the table draw its board again, and nothing of that may be seen (reported 2026-12-22: Her Shadow's marks lay on the ice).
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -12,19 +12,39 @@ const here = dirname(fileURLToPath(import.meta.url)), cache = join(homedir(), '.
 const { chromium } = createRequire(join(here, '../../../../packages/shell/package.json'))('@playwright/test')
 const shell = existsSync(cache) ? readdirSync(cache).filter((d) => /^chromium/.test(d)).sort().reverse().flatMap((d) => readdirSync(join(cache, d)).flatMap((e) => ['chrome', 'chrome-headless-shell'].map((n) => join(cache, d, e, n)))).find(existsSync) : undefined
 const browser = await chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+
+/** how many things are drawn in one picture of what has the stage, t seconds into it. The fewest of three: shadows are not painted for every picture */
+const drawn = (page, which, t) => page.evaluate(async ([which, t]) => { table[which].at(t); let n = Infinity; for (let i = 0; i < 4; i++) { await new Promise(requestAnimationFrame); if (i > 0) n = Math.min(n, table.scene.info().calls) } return n }, [which, t])
+const hand = async (page) => { for (const [x, y] of [[200, 200], [330, 170], [420, 240], [300, 120]]) await page.mouse.move(x, y, { steps: 3 }) }
+
+const halves = {
+  /** the first lamp, in the dark before the press */
+  async dawn(page, at) {
+    await page.goto(`${at}#dawn`); await page.waitForFunction(() => window.table?.dawning)
+    const count = () => drawn(page, 'dawning', -1), before = await count()
+    await hand(page); assert.equal(await count(), before, 'after the mouse went over the ice')
+    await page.keyboard.press('Tab'); await page.keyboard.press('1'); assert.equal(await count(), before, 'after keys that choose a card')
+    await page.setViewportSize({ width: 800, height: 450 }); assert.equal(await count(), before, 'after the window took another size')
+    return before
+  },
+  /** the first look, among her people. What ends it leaves the board whole, under the board's own eye, and does there what it always does */
+  async look(page, at) {
+    await page.goto(`${at}#fight`); await page.waitForFunction(() => window.table?.state)
+    const begin = () => page.evaluate(() => { table.opening(true); return !!table.looking }), count = () => drawn(page, 'looking', 0.5)
+    const board = () => page.evaluate(async () => { for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame); const root = document.getElementById('table'); return { over: !table.looking && !root.classList.contains('looking'), up: root.querySelectorAll('.card.up').length, eye: table.scene.px([0, 0], 0).map(Math.round) } })
+    const { eye } = await board(); assert.ok(await begin()); const town = await count()
+    await hand(page); assert.equal(await count(), town, 'after the mouse went over the town'); await page.evaluate(() => table.draw()); assert.equal(await count(), town, 'after the table drew its board')
+    await page.keyboard.press('1'); assert.deepEqual(await board(), { over: true, up: 1, eye }, 'a key ends it and lifts its card'); await page.keyboard.press('1')
+    await begin(); const card = await page.locator('.card').first().boundingBox(); await page.mouse.click(card.x + card.width / 2, card.y + 12); assert.deepEqual(await board(), { over: true, up: 1, eye }, 'a press ends it and lifts the card under it'); await page.keyboard.press('Escape')
+    await begin(); await page.setViewportSize({ width: 800, height: 450 }); assert.ok((await board()).over, 'another size of the window ends it'); await page.setViewportSize({ width: 640, height: 360 }); assert.deepEqual(await board(), { over: true, up: 0, eye }, 'and the board is whole')
+    await page.emulateMedia({ reducedMotion: 'reduce' }); assert.equal(await begin(), false, 'it is not there for who asked for less motion')
+    return town
+  },
+}
 let wrong = 0
-for (const said of toys) {
-  const [toy, ship] = said.split('?')
-  const page = await browser.newPage({ viewport: { width: 640, height: 360 } }), errors = []; page.setDefaultTimeout(50000); page.on('pageerror', (e) => errors.push(e.message))
-  try {
-    await page.goto(`${pathToFileURL(join(here, '..', toy, 'index.html'))}${ship ? `?${ship}` : ''}#dawn`); await page.waitForFunction(() => window.table?.dawning)
-    /** how many things are drawn in one picture of the dark before the press */
-    const drawn = () => page.evaluate(async () => { table.dawning.at(-1); let n = Infinity; for (let i = 0; i < 6; i++) { await new Promise(requestAnimationFrame); if (i > 1) n = Math.min(n, table.scene.info().calls) } return n /* the fewest: her shadows are not painted for every picture */ }), before = await drawn()
-    for (const [x, y] of [[200, 200], [330, 170], [420, 240], [300, 120]]) await page.mouse.move(x, y, { steps: 3 }); assert.equal(await drawn(), before, 'after the mouse went over the ice')
-    await page.keyboard.press('Tab'); await page.keyboard.press('1'); assert.equal(await drawn(), before, 'after keys that choose a card')
-    await page.setViewportSize({ width: 800, height: 450 }); assert.equal(await drawn(), before, 'after the window took another size')
-    assert.deepEqual(errors, []); console.log(`${said}: holds, ${before} things drawn`)
-  } catch (e) { wrong++; console.log(`${said}: ${e.message}`) }
+for (const said of toys) for (const half of said.includes('#') ? [said.split('#')[1]] : Object.keys(halves)) {
+  const [toy, ship] = said.split('#')[0].split('?'), page = await browser.newPage({ viewport: { width: 640, height: 360 } }), errors = [], name = `${said.split('#')[0]}#${half}`; page.setDefaultTimeout(50000); page.on('pageerror', (e) => errors.push(e.message))
+  try { const n = await halves[half](page, `${pathToFileURL(join(here, '..', toy, 'index.html'))}${ship ? `?${ship}` : ''}`); assert.deepEqual(errors, []); console.log(`${name}: holds, ${n} things drawn`) } catch (e) { wrong++; console.log(`${name}: ${e.message}`) }
   await page.close()
 }
 await browser.close(); process.exit(wrong ? 1 : 0)

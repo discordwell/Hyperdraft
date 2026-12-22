@@ -113,4 +113,4 @@ const SEEN = 'broadside.fullside.refresher', seen = (set) => { try { if (set) lo
 const led = (show) => (t) => { const stood = t.guided ? null : t.state; show(t, () => { seen(true); t.begin(stood) }) }
 const options = { marks, land, refresher: led((t, back) => refresher(t, lessons, back, [['Where to be', () => pictures(t, 'Where to be', where, back)]])), where: led((t, back) => pictures(t, 'Where to be', where, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
-if (!seen() && !/fight|dawn/.test(location.hash)) options.refresher(table)
+if (!seen() && !/fight|dawn|look/.test(location.hash)) options.refresher(table)
