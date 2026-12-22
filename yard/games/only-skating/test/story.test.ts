@@ -9,6 +9,7 @@ import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { RULES, fromBible, linesOf } from "../../../packages/lint/src/story/index.ts";
 import { gods, page, parties, story, tips } from "../bible/story.ts";
 import { game } from "../content/index.ts";
+import { NEWCOMER } from "../content/keys.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 
@@ -258,17 +259,19 @@ describe("the lines written again in round 2 (LN494)", () => {
   // to the build with every string, and the fourth to being the shortest act, with both its endings counted. The twelve
   // fights added on 2026-12-22 (the map ran out of them) have a line of ten words each over that.
   it("says less than the build did in its three acts, and least in the fourth (WORDS rule 5)", () => {
-    const toldIn = (act: number) => story.scenes.filter((s) => s.act === act).flatMap((s) => linesOf(s).map((l) => l.text)).filter((t) => t !== "");
+    // The fight that teaches is told once in a player's life (content/keys.ts `NEWCOMER`), so it is not in a run's count.
+    const once = story.scenes.filter((s) => s.key === NEWCOMER).flatMap((s) => linesOf(s)).filter((l) => l.text !== "").length;
+    const toldIn = (act: number) => story.scenes.filter((s) => s.act === act && s.key !== NEWCOMER).flatMap((s) => linesOf(s).map((l) => l.text)).filter((t) => t !== "");
     const three = [...[1, 2, 3].flatMap(toldIn), ...strings.filter((t) => t.story).map((t) => t.text)];
     expect(three.length).toBeLessThan(BUILD.lines * 0.85 + 12);
     expect(three.reduce((n, t) => n + words(t), 0)).toBeLessThan(BUILD.words * 0.8 + 12 * 10);
     expect(toldIn(4).length).toBeLessThan(Math.min(...[1, 2, 3].map((a) => toldIn(a).length)));
-    expect(told.length).toBeLessThan(BUILD.lines);
+    expect(told.length - once).toBeLessThan(BUILD.lines);
   });
 
   // A retort after every fight is a sting on every line: most ways out are pictures, and Scuff has the last word after few.
   it("gives Scuff the last word after few fights, and most ways out to the picture", () => {
-    const fights = story.scenes.filter((s) => s.fight === true);
+    const fights = story.scenes.filter((s) => s.fight === true && s.key !== NEWCOMER);
     const hers = fights.filter((s) => s.close?.by === "player" && s.close.text !== "");
     const pictures = fights.filter((s) => s.close?.text === "");
     expect(hers.length).toBeLessThanOrEqual(fights.length / 8);

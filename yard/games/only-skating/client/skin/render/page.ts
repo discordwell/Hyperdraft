@@ -15,9 +15,10 @@ import { stage, expose, portrait, portraitWindow } from '../stage.ts';
 import { skaterPoses, type Move } from '../poses.ts';
 import { CHANGES_AT_FIGHT, SCREEN_SIZES, SHOWN_ONLY } from './sizes.ts';
 import { drawTheatre, theatreShots } from './theatre.ts';
+import { drawStrip, stripShots } from './strip.ts';
 import { runScenes } from '../scenes.ts';
 import { shop, mapSpread } from '../workshop.ts';
-type Kind = 'figure' | 'place' | 'relic' | 'panel' | 'screen' | 'scene' | 'theatre';
+type Kind = 'figure' | 'place' | 'relic' | 'panel' | 'screen' | 'scene' | 'theatre' | 'strip';
 type Shot = { id: string; file: string; kind: Kind; width: number; height: number; transparent: boolean; mask: boolean };
 const shots: Shot[] = [];
 function add(id: string, kind: Kind, width = 2560, height = 1440) {
@@ -63,6 +64,8 @@ for(const [w,h] of SCREEN_SIZES) {
 }
 // The Theatre on the client's own layout, through the shell's 3D stage route (render/theatre.ts): read, never kept.
 for (const t of theatreShots()) add(t.id, 'theatre', t.width, t.height);
+// A moment of the stage at chosen instants (render/strip.ts).
+for (const t of stripShots()) add(t.id, 'strip', t.width, t.height);
 const root = document.getElementById('root')!;
 const r = new T.WebGLRenderer({ alpha: true, antialias: false, preserveDrawingBuffer: true });
 const pics: Record<string, string> = {};
@@ -87,6 +90,7 @@ function changesAtFightSize(s: ReturnType<typeof stage>) {
 async function draw(id: string, { mask }: { mask: boolean }) {
   await Promise.all(['League Gothic','Courier Prime','Source Serif 4'].map(name=>document.fonts.load('18px "'+name+'"')));
   const shot = shots.find(x => x.id === id)!;
+  if (shot.kind === 'strip') { await drawStrip(root, id); await frame(); await frame(); return; }
   if (shot.kind === 'theatre') { await drawTheatre(root, id); await frame(); await frame(); return; }
   const s = stage(shot.width, shot.height, id.includes('beyond')?'beyond':'asked');
   root.replaceChildren(r.domElement);

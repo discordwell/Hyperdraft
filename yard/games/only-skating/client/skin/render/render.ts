@@ -14,7 +14,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { ROOT, openStudio } from "./studio.ts";
 
-type Kind = "figure" | "place" | "relic" | "panel" | "screen" | "scene" | "theatre";
+type Kind = "figure" | "place" | "relic" | "panel" | "screen" | "scene" | "theatre" | "strip";
 type Shot = { readonly id: string; readonly file: string; readonly kind: Kind; readonly width: number; readonly height: number; readonly transparent: boolean; readonly mask: boolean };
 
 function arg(name: string): string | null {
@@ -29,7 +29,7 @@ const ONLY = list(arg("only"));
 const KINDS = list(arg("kinds"));
 const TIMEOUT_MS = Number(arg("timeout") ?? "240") * 1000;
 
-const FOLDER: Readonly<Record<Kind, string>> = { figure: "final", place: "final", relic: "final", panel: "final", screen: "screens", scene: "scenes", theatre: "theatre" };
+const FOLDER: Readonly<Record<Kind, string>> = { figure: "final", place: "final", relic: "final", panel: "final", screen: "screens", scene: "scenes", theatre: "theatre", strip: "strip" };
 
 mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, ".gitignore"), "# Working renders stay on disk and are not committed (LN526); the kept ones are copied out by keep.py.\n*\n");

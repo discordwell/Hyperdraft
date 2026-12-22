@@ -4,9 +4,11 @@ import { makeStage } from '../../../../packages/shell/src/cinema/stage.tsx';
 import { DRAWN_SHARE, FEET_DROP, heroGodsOf } from '../shape.tsx';
 import { isParty } from './parties.ts';
 import { makeCast } from './cast.ts';
+import { goldenHand } from './golden.ts';
 import { marksOf } from './marks.ts';
-import { plays, trickFor } from './plays.ts';
-import { ROLL, TALL, betweenStances, stanceOf, type Stance } from './tricks.ts';
+import { FIVE_OVER, plays, trickFor } from './plays.ts';
+import { mix } from './poses.ts';
+import { ROLL, TALL, betweenStances, isFive, stanceOf, type Five, type Stance } from './tricks.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 
@@ -24,7 +26,18 @@ function fightCast(key: string, mode: Step, rank: number) {
   root.add(rig.root);
   rig.root.scale.setScalar(scale);
   rig.root.position.y = FEET_DROP - .53 / DRAWN_SHARE - idle.min.y * scale;
-  return heroGodsOf(key) ? { ...rig, root, plays, ...skating(rig, scale) } : { ...rig, root };
+  if (!heroGodsOf(key)) return { ...rig, root };
+  // The golden hand stands in her units on her own ground, and comes and goes with her.
+  const golden = goldenHand(), ground = new Group();
+  ground.scale.setScalar(scale/TALL);
+  ground.position.y = rig.root.position.y - .5*scale;
+  ground.add(golden.root);
+  root.add(ground);
+  const front = (five: Five | null, at: number, time: number) => {
+    rig.root.position.z = ground.position.z = five ? 2.2 : 0;
+    golden.show(five, at, time);
+  };
+  return { ...rig, root, plays, ...skating(rig, scale, front) };
 }
 
 /** How much of a trick goes by, and how long she takes after one cut short, before nothing is left of the pose she was in. */
@@ -34,22 +47,28 @@ const INTO = .11, INTO_NEXT = .3, CUT_SHORT = .22;
  * Scuff on the stage: rolling, or in the middle of the trick a beat named. A trick begins from however she was drawn
  * last, so one played on top of another goes on from it, and one cut short comes down.
  */
-function skating(rig: ReturnType<typeof makeCast>, scale: number): Pick<Cast, 'animate'> {
+function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five: Five | null, at: number, time: number) => void): Pick<Cast, 'animate'> {
   const marks = marksOf(rig.root), size = scale/TALL;
-  let last: { stance: Stance; time: number } | null = null, from: Stance = ROLL, began = Number.NaN;
+  let last: { stance: Stance; time: number } | null = null, from: Stance = ROLL, began = Number.NaN, met: { readonly five: Five; at: number; readonly left?: number } | null = null;
   return {
     animate(time, attack, hit, act) {
       let stance: Stance | null = null;
       if (act) {
         if (act.began !== began) { began = act.began; from = last?.stance ?? ROLL; }
-        const trick = trickFor(act.name), own = stanceOf(trick, act.at), into = trick.inLine ? INTO_NEXT : INTO;
-        stance = act.at < into ? betweenStances(from, own, act.at/into) : own;
+        const trick = trickFor(act.name), rest = act.name === FIVE_OVER ? met : null;
+        // The golden hand's moment run off: from where it stood to its end, however soon it was cut.
+        if (rest) met = { five: rest.five, left: rest.left ?? rest.at, at: mix(rest.left ?? rest.at, 1, act.at) };
+        else met = isFive(act.name) ? { five: act.name, at: act.at } : null;
+        const own = met ? stanceOf(trickFor(met.five), met.at) : stanceOf(trick, act.at), into = trick.inLine ? INTO_NEXT : INTO;
+        stance = act.at < into && !rest ? betweenStances(from, own, act.at/into) : own;
         last = { stance, time };
       } else if (last) {
         const since = (time-last.time)/CUT_SHORT;
         if (hit === 0 && since >= 0 && since < 1 && time > 0) stance = betweenStances(last.stance, ROLL, since*since*(3-2*since));
         else last = null;
       }
+      if (!act) met = null;
+      golden(met?.five ?? null, met?.at ?? 0, time);
       rig.pose('roll', time, attack, hit, stance);
       if (!stance) { marks.clear(); return; }
       // Sparks fly by the trick's own clock where the page's stands still.
