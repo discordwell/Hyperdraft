@@ -114,8 +114,73 @@ const DRAGGED: CSSProperties = { touchAction: "none" };
  */
 const MARK = { text: 19, icon: 22, iconLeast: 14, gap: 3, apart: 8, least: 30 } as const;
 
-/** `CardFace.marks` in their box: a row each, centred, a row's icons drawn as large as they all fit. */
-function Marks(props: { readonly rows: readonly (readonly CardMark[])[]; readonly left: number; readonly top: number; readonly w: number; readonly bottom: number }) {
+/**
+ * A spine's small picture on a phone, beside its marks: drawn where a spine's own width in sight is `from` or more (the
+ * least a hand of five leaves each card on the narrowest phone of the grid, 750 by 340), never narrower than `least` nor
+ * wider than `most` of its height, `gap` from the marks, whose icons stay `icon` or more. A game's lead asked
+ * for one (2026-12-22): a phone's hand showed no card's picture until the card was picked up.
+ */
+const SPINE_PICTURE = { from: 76, least: 32, most: 0.9, gap: 4, icon: 16 } as const;
+
+/** How a spine lays its picture and its marks: the picture's width, and the marks one over another (`stacked`) or in their rows, their icons `icon` px. */
+export type SpineLay = { readonly picture: number; readonly stacked: boolean; readonly icon: number };
+
+/** A row of marks as its parts: how many icons, its widest words' px and all its words' px. */
+const rowParts = (row: readonly CardMark[]) => {
+  const words = row.flatMap((m) => (m.text === undefined ? [] : [m.text.length * MARK.text * 0.6]));
+  return { icons: row.filter((m) => m.glyph !== undefined).length, texts: words.length, widest: Math.max(0, ...words), words: words.reduce((a, b) => a + b, 0), parts: row.reduce((n, m) => n + (m.glyph === undefined ? 0 : 1) + (m.text === undefined ? 0 : 1), 0) };
+};
+
+/**
+ * How a spine `room` px wide and `tall` px high under its name lays a small picture beside its marks, or null where it has
+ * no room for one and draws its marks alone. One over another, an icon and its number take the least of its width; where
+ * the height does not hold them so, they keep their rows.
+ */
+export function spineLay(rows: readonly (readonly CardMark[])[], room: number, tall: number): SpineLay | null {
+  if (room < SPINE_PICTURE.from) return null;
+  const all = rows.map(rowParts);
+  const sum = (of: (r: (typeof all)[number]) => number): number => all.reduce((n, r) => n + of(r), 0);
+  const most = Math.floor(tall * SPINE_PICTURE.most);
+  const fits = (icon: number, marks: number, stacked: boolean): SpineLay | null => {
+    const picture = Math.min(most, Math.floor(room - SPINE_PICTURE.gap - marks));
+    return icon >= SPINE_PICTURE.icon && picture >= SPINE_PICTURE.least ? { picture, stacked, icon } : null;
+  };
+  const icons = sum((r) => r.icons);
+  const over = icons === 0 ? MARK.icon : Math.min(MARK.icon, Math.floor((tall - sum((r) => r.texts) * MARK.text - MARK.gap * (sum((r) => r.parts) - 1)) / icons));
+  const stacked = fits(over, Math.max(icons === 0 ? 0 : over, ...all.map((r) => r.widest)), true);
+  if (stacked !== null) return stacked;
+  const beside = Math.min(MARK.icon, ...all.map((r) => (r.icons === 0 ? MARK.icon : Math.floor((room - SPINE_PICTURE.gap - SPINE_PICTURE.least - r.words - MARK.gap * (r.parts - 1)) / r.icons))));
+  return fits(beside, Math.max(...all.map((r) => r.words + r.icons * beside + MARK.gap * (r.parts - 1))), false);
+}
+
+/** `CardFace.marks` in their box: a row each, centred, a row's icons drawn as large as they all fit; beside a picture, as `lay` says. */
+function Marks(props: { readonly rows: readonly (readonly CardMark[])[]; readonly left: number; readonly top: number; readonly w: number; readonly bottom: number; readonly lay: SpineLay | null }) {
+  const { lay } = props;
+  if (lay !== null) {
+    const one = (m: CardMark, k: string): ReactNode => (
+      <Fragment key={k}>
+        {m.glyph !== undefined && <Glyph name={m.glyph} size={lay.icon} />}
+        {m.text !== undefined && (
+          <span className="display" style={{ fontSize: MARK.text, lineHeight: 1 }}>
+            {m.text}
+          </span>
+        )}
+      </Fragment>
+    );
+    return (
+      <div data-card-marks="" aria-hidden="true" style={{ position: "absolute", left: props.left, width: props.w, top: props.top, bottom: props.bottom, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: lay.stacked ? "center" : "space-evenly", gap: MARK.gap, pointerEvents: "none" }}>
+        {props.rows.map((row, i) =>
+          lay.stacked ? (
+            row.map((m, k) => one(m, `${i}.${k}`))
+          ) : (
+            <span key={i} style={{ display: "flex", alignItems: "center", gap: MARK.gap }}>
+              {row.map((m, k) => one(m, `${k}`))}
+            </span>
+          ),
+        )}
+      </div>
+    );
+  }
   return (
     <div data-card-marks="" aria-hidden="true" style={{ position: "absolute", left: props.left, width: props.w, top: props.top, bottom: props.bottom, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-evenly", pointerEvents: "none" }}>
       {props.rows.map((row, i) => {
@@ -631,6 +696,10 @@ export function Card(props: CardProps) {
   const given = props.spine === true && f.marks !== undefined && marksIn - 2 * pad >= MARK.least ? f.marks : null;
   const band = slots?.band === undefined ? 0 : narrow ? 26 : 30;
   const disc = narrow ? 22 : 26;
+  // A spine's marks stand under its name or its cost, and on a phone, where they leave the width, beside its picture.
+  const underName = pad + (named === null ? disc : Math.max(disc, 32)) + 2;
+  const lay = phone && given !== null && f.art !== null ? spineLay(given, marksIn - 2 * pad, h - underName - pad) : null;
+  const picture = lay === null ? 0 : lay.picture + SPINE_PICTURE.gap;
   const nameStep = names[now.name]!;
   const textSize = sizes[now.text] ?? sizes[sizes.length - 1]!;
   const artW = w - 2 * pad;
@@ -728,7 +797,12 @@ export function Card(props: CardProps) {
         </div>
       )}
       {/* A spine with room for it: what the card gives, under its name or its cost, where the game says it (CardFace.marks). */}
-      {given !== null && <Marks rows={given} left={pad} top={pad + (named === null ? disc + 2 : Math.max(disc, 32) + 2)} w={marksIn - 2 * pad} bottom={pad} />}
+      {given !== null && f.art !== null && lay !== null && (
+        <div data-spine-picture="" className="card-window" style={{ position: "absolute", left: pad, top: underName, bottom: pad, width: lay.picture, overflow: "hidden", borderRadius: 2, pointerEvents: "none" }}>
+          <Art artKey={f.art} w={artW} h={Math.round(artW / 2)} />
+        </div>
+      )}
+      {given !== null && <Marks rows={given} left={pad + picture} top={underName} w={marksIn - 2 * pad - picture} bottom={pad} lay={lay} />}
       {/* A spine: under the cost, the card's glyph, on the card's own ink, where the fan leaves it in sight. */}
       {props.spine === true && f.glyph !== null && given === null && (
         <span data-card-spine="" style={{ position: "absolute", left: pad, top: pad + disc + 10, width: disc, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
