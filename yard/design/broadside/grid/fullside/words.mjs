@@ -5,7 +5,7 @@ import { SEAT } from './core.mjs'
 import { seat } from './seat.mjs'
 
 const RED = '#a4492f', GREEN = '#4f7f63', BLUE = '#3f6fa8', GOLD = '#9a7424', VIOLET = '#6a58a6'
-const card = (id, tone, more = {}) => { const { name, text, goes } = given.cards[id]; return { name, text, goes, tone, ...more } }
+const card = (id, tone, more = {}) => { const { name, text, goes } = given.cards[id]; return { name, text, goes, tone, pic: id, ...more } }
 const foe = (id, more = {}) => { const { name, text, piece } = given.foes[id]; return { name, text, piece, ...more } }
 const { turn } = given
 
@@ -44,14 +44,14 @@ export const WORDS = {
     shell: card('charge', RED), shutter: card('shutter', GREEN, { text: 'Takes two hits. Does not fire, but counts 1 when another gun of its side does.' }), // the lead, 2026-12-22: "alone on a side the number is 0: say when it counts"
     barge: card('tug', BLUE, { text: 'Costs no order. Takes two hits for one gun, or a Freighter\'s whole blow. That gun cannot fire.' }),
     // the rules of these six changed on 2026-12-22, so that a card can be passed: README.md
-    double: card('hardOver', RED, { short: 'Over', text: 'Counts 1, and 3 on the turn after she swings. Costs no order while the wheel is over.' }), // the lead named it, 2026-12-22: what a helmsman says when the wheel is as far as it goes
-    breath: card('heldBreath', RED, { short: 'Breath', text: 'Counts 1, and 2 more for each turn it waits, up to 7. It stops nothing of a hit.' }),
-    lamp: card('rollCall', GOLD, { short: 'Calls', text: 'Counts 0. When its side fires, all small ships, lost ones too, come back, free this turn. Once a fight.' }), // the lead's card, 2026-12-22: "every small ship that is out or was lost this fight comes back to your hand"
-    grudge: card('grit', RED, { text: 'Counts 1 for each card knocked out this fight, up to 5.' }), trap: card('trapdoor', VIOLET, { short: 'Trap', text: 'Counts 0. Whoever knocks it out is hit for 5. Costs no order in a gun a foe stands before.' }),
-    fighters: card('fighters', BLUE, { text: "Take a foe's next shot, or a torpedo of theirs. After a loss, the next cost 2 orders." }), bombers: card('bombers', BLUE, { goes: 'On one no gun faces', text: 'Next turn, hit a foe no gun faces for 4, and 1 for each other small ship out. Come home.' }), tow: card('winch', VIOLET, { goes: 'Along her side', text: 'Costs no order. Pull a foe beside you one or two guns along, either way.' }),
+    double: card('hardOver', RED, { short: 'Over', text: 'Counts 1, after a swing 2, or 4 with a Held Breath on its side. Free while the wheel is over.' }), // the lead named it, 2026-12-22: what a helmsman says when the wheel is as far as it goes
+    breath: card('heldBreath', RED, { short: 'Breath', text: 'Counts 1. Grows by 1 a turn, or 2 with a Hard Over on its side, up to 7. Stops no hit.' }),
+    lamp: card('rollCall', GOLD, { short: 'Calls', text: 'Its side fires: all small ships come back free, even lost ones. Once a fight. Free if one is away.' }), // the lead's card, 2026-12-22: "every small ship that is out or was lost this fight comes back to your hand"
+    grudge: card('grit', RED, { text: 'Counts 1 for each card knocked out this fight, up to 5, and 2 more for each Trapdoor.' }), trap: card('trapdoor', VIOLET, { short: 'Trap', text: 'Counts 0. Whoever knocks it out is hit for 5. Costs no order in a gun a foe stands before.' }),
+    fighters: card('fighters', BLUE, { text: "Take a foe's next shot, or a torpedo of theirs. After a loss, the next cost 2 orders." }), bombers: card('bombers', BLUE, { goes: 'On one no gun faces', text: 'Next turn, hit a foe no gun faces for 4, and 2 more for each other small ship out. Come home.' }), tow: card('winch', VIOLET, { goes: 'Along her side', text: 'Costs no order. Pull a foe beside you one or two guns along, either way.' }),
     torpedo: card('torpedo', VIOLET, { text: 'Runs 3 spaces a turn. Hits what it meets for 1 more than the number of the side it left.', goes: 'From a ready side' }),
   },
-  parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, text: SITS[id] ?? given.parts[was].text }])),
+  parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, pic: was, text: SITS[id] ?? given.parts[was].text }])),
   seat,
   kinds: {
     her: { name: 'She', text: 'Five guns a side. None at her ends.' },

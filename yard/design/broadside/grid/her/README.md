@@ -7,7 +7,8 @@
 - `pose(p, { x, z, turn, hurt })` at once; `hurt` is the part of her hull that is lost, 0 to 1: her twelve districts go dark one by one.
 - `play(p, 'fire' | 'move' | 'turn' | 'hit', o)` sets `p.act = { len, f(t), end }`; the table drops it or sets `p.rate`, so smoke and light must live on without it.
 - `arm(p, { port, starboard, bow, stern }, { quiet })` each a list from the bow of `'shut' | 'open' | 'loaded' | 'ready'`: five to a side, or as many as `guns` says. A toy with six sides says them by name, three each: `bow`, `port bow`, `port stern`, `stern`, `starboard stern`, `starboard bow` (`../board/guns.js`). `quiet`: a player only looks at what may come, so she shows it and is not heard.
-- `struck(p, [x, z], { harm, part })` a shot lands on her there; `part` of her hull goes with it. `drop(p)` she is taken off. `frame(camera, seconds)` before every picture.
+- `struck(p, [x, z], { harm, part, over, held })` a shot lands on her there; `part` of her hull goes with it, and her lights go out one after another from that place (`after(j)`, `fails` in `../pieces/hurt.js`). `held`: a gun or a Tug took it. It gives `{ x, y, z, out }`, the place and the lights it puts out, for `hurt.js` to draw. A ship that gives nothing is hit without a picture. `stands(p)`: somebody wanted to see the end, so whatever has struck her is over. `drop(p)` she is taken off. `frame(camera, seconds)` before every picture.
+- `sit(p, { full, shots, dark, house, hush, close, mute })`, `now()`, `ground()` and `points(n)`: only a ship that has them gives the cards their pictures. `sit` poses her for one picture and returns what puts her back.
 
 `node board/build.mjs her/look` writes `look/index.html`, the sample fight with this ship.
 

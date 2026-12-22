@@ -7,6 +7,7 @@ import { Plumes, STANDS } from './plume.js'
 import { BOATS, body, chips, clamp, COLD, CRACK, FLOE, ice, LANE, LEAD, lerp, PLOUGH, POOL, rnd, SHADE, SIZE, smooth, sunAt, WAKE, WARM } from './hulls.js'
 import { calm } from '../her/weight.js'
 import * as blows from './blows.js'
+import * as hurt from './hurt.js'
 
 /** what the rules of the toys call them -> which ship that is */
 export const OF = { toll: 'toll', tollBoat: 'toll', pilot: 'chaser', chaser: 'chaser', breaker: 'freighter', freighter: 'freighter', laden: 'freighter', icebreaker: 'icebreaker', fireboat: 'fireboat', torpedoer: 'torpedoboat', torpedoBoat: 'torpedoboat', minelayer: 'minelayer', mine: 'mine', torpedo: 'torpedo', barge: 'tug', tug: 'tug', tugs: 'tug', ferry: 'ferry', depot: 'depot', bombers: 'bombers', hulk: 'hulk' }
@@ -15,10 +16,10 @@ export const has = (kind) => kind in BOATS
 export const FLY = 0.55, NEXT = 0.34
 
 const S = 50, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), quick = (q) => { q = clamp(q); return 1 - (1 - q) ** 3 }, bump = (t) => (t <= 0 || t >= 1 ? 0 : Math.sin(t * Math.PI)), tint = new Map(), rgb = (c) => { if (!tint.has(c)) tint.set(c, new T.Color(c)); const q = tint.get(c); return [q.r, q.g, q.b] }
-const all = new Set(); let light, sea, bits, plumes, space, size = 1, shine = 1, clock = 0, shots = [], left = [], halves = [], broken = [], her = null, look = V()
+let all = new Set(); let light, sea, bits, plumes, space, size = 1, shine = 1, clock = 0, shots = [], left = [], halves = [], broken = [], her = null, look = V()
 
 /** On a phone a cell is less than half as wide, so there they are drawn larger than they are, and in more light */
-export function begin(s, { phone = false } = {}) { space = s; size = SIZE * (phone ? 1.4 : 1); shine = phone ? 1.6 : 1; light = new Light({ glows: 500, streaks: 700, marks: 1, bits: 1 }); sea = ice(); bits = chips(400); plumes = new Plumes({ steps: phone ? 10 : 22 }); space.scene.add(sea, bits, light, plumes); blows.begin(space, { phone, calm }) }
+export function begin(s, { phone = false } = {}) { space = s; size = SIZE * (phone ? 1.4 : 1); shine = phone ? 1.6 : 1; light = new Light({ glows: 500, streaks: 700, marks: 1, bits: 1 }); sea = ice(); bits = chips(400); plumes = new Plumes({ steps: phone ? 10 : 22 }); space.scene.add(sea, bits, light, plumes); blows.begin(space, { phone, calm }); hurt.begin(space, { phone, calm }) }
 export function make(kind, { side = 'them', square = S, seed = all.size } = {}) {
   const p = new T.Group(), it = BOATS[kind]; p.sway = new T.Group(); p.add(p.sway); p.hull = body(kind); p.sway.add(p.hull)
   if (kind === 'torpedoboat') { p.slug = body('slug'); p.slug.position.y = 0.7; p.sway.add(p.slug) }
@@ -126,12 +127,12 @@ function roll(e) {
 }
 
 // ---------------------------------------------------------------- one picture
-const pricks = [], prick = (w, l, k = 1) => pricks.push({ w, l, k, t0: clock })
-export function frame(camera, seconds, she = null, feel = null) {
+let pricks = []; const prick = (w, l, k = 1) => pricks.push({ w, l, k, t0: clock })
+export function frame(camera, seconds, she = null, feel = null, also = null) {
   const dt = clamp(seconds - clock, 0, 0.1); clock = seconds; her = she; look = camera.position; sunAt(plumes.material.uniforms.uSun.value.copy(space.sun.position).sub(space.sun.target.position).normalize()); light.begin(); sea.k = plumes.k = 0; bits.count = 0
   for (const p of all) { step(p); if (p.parent) { rock(p, feel?.(p.position.x, p.position.z)); lie(p, dt) } }
   shots = shots.filter(fly); left = left.filter(drift); halves = halves.filter(roll); broken = broken.filter(closing); for (let i = pricks.length; i--;) if (!pricked(pricks[i])) pricks.splice(i, 1)
-  blows.frame(seconds, { light, mark, plumes, flank, she: her }); light.end(seconds); sea.end(seconds); plumes.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0
+  blows.frame(seconds, { light, mark, plumes, flank, she: her }); hurt.frame(seconds, { light, mark, she: her }); also?.({ light, mark, plumes, plate }); light.end(seconds); sea.end(seconds); plumes.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0
 }
 const mark = (x, z, l, w, a, kind, more, seed, c, k) => { if (k > 0.004) sea.put([x, z, l, w], [a, kind, more, seed], [...rgb(c), k]) }
 /** whether her pipes can stand before it: it lies on the far side of her, and near */
@@ -180,3 +181,8 @@ function fly(e) {
 }
 /** where it lands on her: a point, a few sparks, and that is all */
 function pricked({ w, l, k, t0 }) { const t = clock - t0, u = t / 0.5; if (u > 1) return false; light.glow(w, 13 * k * (1 - 0.5 * u), '#ffffff', (1 - u) ** 2 * 1.4); light.glow(w, 26 * k, l.drive, 0.8 * (1 - u) ** 2, { core: 0 }); for (let i = 0; i < 6; i++) { const a = rnd(i, t0) * 6.28, r = 16 * k * quick(u) * (0.5 + 0.5 * rnd(i, 3)), d = V(Math.cos(a), 0.8, Math.sin(a)); light.streak(w.clone().addScaledVector(d, r * 0.7), w.clone().addScaledVector(d, r), 0.9, l.lamp, (1 - u) * 0.9, 0.3) } return true }
+/** For a picture that is not of the board (cards.js): while `draw` runs nobody is here but who is made in it. Then the board is as it was */
+export function alone(draw) {
+  const was = [all, shots, left, halves, broken, pricks, her, look, clock], g = [...all].map((p) => [p, p.visible]); for (const [p] of g) p.visible = false
+  all = new Set(); shots = []; left = []; halves = []; broken = []; pricks = []; try { return draw() } finally { for (const p of [...all]) drop(p); [all, shots, left, halves, broken, pricks, her, look, clock] = was; for (const [p, v] of g) p.visible = v }
+}

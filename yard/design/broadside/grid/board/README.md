@@ -42,8 +42,12 @@ Everything in `../players/README.md`, and of that:
 way through the air; `gunbarge` or `shell`, a gun ahead whose shot goes along `cells` from end to end. `id` has to stay the same from turn to turn: Her Shadow takes who sends it and the turn it lands in. When it is there, the rules say
 `{ t: 'shot', id, cells, at, falls: that id }`, whether she lies there or not, and the hits after it as ever: with a hit on her it closes on her, without one on empty ice. If its sender is gone first, it sinks back. What the page paints and writes on the cells is the toy's own.
 
+**What it does to her** (`../pieces/hurt.js`). Everything comes from the hit itself: `dmg` says how many lights burst, `cell` where that begins, `card` with no `dmg` that a gun or a Tug holds it, `card` with `dmg` that it holds a part, `lost` that it was the last it could take. A blow that was told begins in the middle of what it met.
+
 **When a picture is drawn** (`pulse.js`). On a card that keeps up, at every picture of the screen. On a machine that needs more than a fifth of a second for one, the clock goes on by itself in steps of a tenth, so a turn lasts as long as anywhere and is
 shown in fewer pictures; and three seconds after the last stir, while nothing goes on, a picture is drawn only after five times what it needs. Whatever changes the board has to go through `draw()` in `table.js`, or be a press or a move of the pointer: that is what stirs it.
+
+**The pictures on the cards** (`faces.js`, `../pieces/cards.js`). They are drawn after the board stands, one at a time while nothing goes on, those in the hand first, and kept as `--pic` in the page's own style under `[data-pic]`: no turn draws one again. Until its picture is there a card is a plain one in the color of its kind, and it stays so with a ship that has no `sit` (`../her/README.md`).
 
 Keys: 1 to 9 lift a card, arrows choose its place, Enter plays it. A, D wheel. W ahead. Q, E sides. Enter ends the turn. Z undoes. Space shows the end. M sound. Escape menu.
 A click or a tap on a card only lifts it; the next one on a lit place lays it there, and anywhere else puts it back. For the look, change `scene.js` or `dress` of `../pieces`; nothing else draws.
@@ -101,10 +105,12 @@ steeply it looks down (0.9 without it). While she swings nothing is previewed (`
 | | |
 |---|---|
 | `fights` | one entry for each fight: the id of a line-up, or a list of ids of which the voyage's seed picks one. The first is played with the starting deck |
-| `cards` | the ids that can be offered. After each fight but the last, three of them lie there, and None beside them |
+| `cards` | the ids that can be offered. After each fight but the last, three of them lie there, and None beside them. |
 | `parts` | `[{ id, moves }]`. Before the last fight three lie there, and one has to be taken. One of the three is always a part with `moves: true`, a new way to move |
 | `mends` | how many lights come back between two fights (0 without it), or `{ regular, hard }` |
-| `copies` | optional: a card is taken so many times. What was taken is handed to `start` as `taken`; `words.offer` is the line over the cards |
+| `copies` | optional: how many come with a card, for all alike or `{ any: 2, drill: 1 }`, and the card says it ("One of it"). What was taken is handed to `start` as `taken`; `words.offer` is the line over the cards |
+| `fresh` | optional: a card that has lain in an offer does not come again, whether she took it or left it. With `copies` the same card twice is four of one kind; in Full Side it won 35 of 100 last fights, another card of its plan 62, a wrong one 37. A player of Six Sides was offered twice what they had left lying. A pool needs as many cards as there are offers |
+| `words.cards[id].when` | optional: when one wants it. It stands under the card in an offer, and nowhere else |
 | `words.seat` | not in VOYAGE but in the words: `(id, has) => svg`, her from above with the place of that part lit, for a toy where a part sits somewhere. The page shows it beside the three parts while one is pointed at or chosen |
 | `deck` | the ids of the starting deck, if it is not the first of `DECKS` |
 

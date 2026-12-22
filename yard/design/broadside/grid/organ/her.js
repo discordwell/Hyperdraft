@@ -7,6 +7,7 @@ import { gallery } from './morning.js'
 import { curtains, splinters } from './stops.js'
 import { tune, voice } from './voice.js'
 import { weather } from './weather.js'
+import { after, fails, FIRST, STEP } from '../pieces/hurt.js'
 import { calm, late } from '../her/weight.js'
 import { without } from '../board/without.js'
 export { folk } from './morning.js'
@@ -23,7 +24,7 @@ let phone = false, floor, space, light, air, clock = 0, she = null
 export function begin(s, o = {}) {
   phone = !!o.phone; U.uFine.value = phone || without('windows') ? 0 : 1
   space = s; s.covered = true /* the ice lies under all of the picture */; s.dir.copy(SUN); s.sun.color.set('#ffd9b0'); s.sun.intensity = 3.6; s.scene.children.find((c) => c.isHemisphereLight).color.set('#7d8fc4')
-  s.sun.shadow.autoUpdate = false; light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); air = weather({ phone }); s.scene.add(floor = ice(), curtains(), splinters(), light); if (air.steam) s.scene.add(air.steam); globalThis.setTimeout(tune, 900)
+  s.sun.shadow.autoUpdate = false; light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); air = weather({ phone }); s.scene.add(floor = ice(), ...[curtains(), splinters()].map((m) => Object.assign(m, { name: 'spout' })), light); if (air.steam) s.scene.add(air.steam); globalThis.setTimeout(tune, 900)
 }
 /** The seconds of a side of n guns. A few guns are a short breath; all of them are the hush, the chord and the quiet after it. */
 export const pace = (n, some) => ({ first: some ? lerp(0.4, 0.8, clamp((n - 1) / 4)) : 0.8, span: Math.min(2.6, some ? 0.12 + 0.22 * n : 0.4 + 0.22 * n), rest: 0.5 + 0.16 * Math.min(n, 5), len: -1 })
@@ -38,7 +39,7 @@ function layout(p, load) {
   p.of = new Map(); for (const g of p.body.pipes) p.of.set(g, near(g)); for (const g of p.body.guns) { const q = near(g); p.of.set(g, q && (g.end || Math.abs(q.x - g.x0) <= 25.1) ? q : null) } // the pipes past the last gun are that gun's too; the trumpets are only where a row begins
   /* a notch between two parts, so that they can be counted: not between seven, for then they are one side and nobody counts */
   const notch = (g) => { const q = p.of.get(g); if (!q || q.n > 6) return 0; const c = g.end ? g.u * 75 : g.x, m = g.end ? q.z : q.x, d = Math.abs(c - m); return p.parts.some((o) => o !== q && o.end === q.end && o.s === q.s && Math.sign((g.end ? o.z : o.x) - m) === Math.sign(c - m)) && Math.abs(d - 25) < (g.end ? 2.6 : g.main ? g.R * 1.03 : g.R) ? 0.62 : 0 }
-  p.laid = (p.laid ?? 0) + 1; p.body.stand((g) => (g.end && !p.of.get(g) ? 1 : Math.max(notch(g), ...p.bolted.map((b) => (Math.abs(g.x - b.x) < 25 && Math.abs(g.z - b.z) < 25 ? 0.93 : 0)))))
+  p.laid = (p.laid ?? 0) + 1; p.body.stand(p.down = (g) => (g.end && !p.of.get(g) ? 1 : Math.max(notch(g), ...p.bolted.map((b) => (Math.abs(g.x - b.x) < 25 && Math.abs(g.z - b.z) < 25 ? 0.93 : 0)))))
 }
 function fill(p, load, quiet) {
   const shape = Object.entries(load).map(([k, l]) => `${k}${l.length}`).join() + p.bolted.map((b) => `${b.x},${b.z}`).join()
@@ -52,7 +53,7 @@ const part7 = (q) => (q.end ? (q.end > 0 ? q.i % 2 : 6 - q.i % 2) : Math.round(c
 // ---------------------------------------------------------------- she herself
 export function make(kind, { side = 'you', square = S } = {}) {
   const p = new T.Group(), b = build({ fine: !phone && !without('town') }); p.sway = new T.Group(); p.sway.name = 'her'; p.add(p.sway); p.sway.add(b.all); p.rotation.order = 'YXZ'
-  Object.assign(p, { kind, side, square, u: square / S, body: b, queue: Promise.resolve(), bolted: [], blows: [], fired: [], heel: 0, heelV: 0, gaze: 0, gazeV: 0, spin: 0, lit: new Float32Array(LIGHTS).fill(1), shown: new Float32Array(LIGHTS).fill(1), woke: -99, dark: [], house: [1, 1], lamp: 1, slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
+  Object.assign(p, { kind, side, square, u: square / S, body: b, queue: Promise.resolve(), bolted: [], blows: [], fired: [], heel: 0, heelV: 0, gaze: 0, gazeV: 0, spin: 0, lit: new Float32Array(LIGHTS).fill(1), shown: new Float32Array(LIGHTS).fill(1), woke: -99, deep: 0, dark: [], house: [1, 1], lamp: 1, slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
   p.air = air; p.scale.setScalar(p.u); fill(p, { port: Array(7).fill(1), starboard: Array(7).fill(1) }); she = p; return p
 }
 export function pose(p, o = {}) { Object.assign(p.at0, o); if (o.hurt != null) burn(p, whole(o.hurt)); return put(p) }
@@ -69,12 +70,17 @@ const whole = (hurt) => clamp(Math.ceil(LIGHTS * (1 - hurt) - 1e-6), 0, LIGHTS)
 function burn(p, n) { p.at0.lights = n; while (p.dark.length > LIGHTS - n) p.dark.pop(); for (const i of [5, 11, 0, 6, 4, 10, 1, 7, 3, 9, 2, 8]) if (p.dark.length < LIGHTS - n && !p.dark.includes(i)) p.dark.push(i) }
 /** the district nearest to a place on her that still has its light */
 const nearest = (p, x, z) => LANTERNS.map((l, i) => [Math.hypot(l.x - x, l.z - z), i]).filter(([, i]) => !p.dark.includes(i)).sort((a, b) => a[0] - b[0])[0]?.[1]
-/** Something lands on her. It is told beside whatever she is doing, for she may be going or turning. over: it is what she runs over, and she does not notice: only the light goes out */
-export function struck(p, at, { harm = true, part = 1 / LIGHTS, over = false } = {}) {
+/** Something lands on her. It is told beside whatever she is doing, for she may be going or turning. over: it is what she runs over, and she does not notice: only the light goes out. held: a gun or a Tug has taken it.
+ *  Gives where it was, and which lights it puts out one after another, for ../pieces/hurt.js. */
+export function struck(p, at, { harm = true, part = 1 / LIGHTS, over = false, held = false } = {}) {
   const [x, z] = own(p, at), gone = []; if (harm) p.at0.hurt += part
   for (let n = p.at0.lights - whole(p.at0.hurt); n > 0; n--) { const k = nearest(p, x, z); if (k == null) break; p.dark.push(k); gone.push(k); p.at0.lights-- }
-  if (gone.length) voice.out(Math.sign(z)); else voice.knock(Math.sign(z)); p.blows.push({ gone, x, z, t0: clock, k: over ? 0 : harm ? 1 : 0.5 })
+  const n = gone.length, side = Math.sign(z); if (n) voice.out(side, n, FIRST, STEP); else voice[held ? 'held' : 'knock'](side); if (!over) p.heelV -= side * 0.013 * (n || 0.5) // all of her gives way to it, slowly
+  p.blows.push({ gone, x, z, t0: clock, k: over ? 0 : harm ? Math.sqrt(n || 0.5) : 0.4, held }); return { x, z, y: DECK + 4, out: gone.map((i) => LANTERNS[i]) }
 }
+
+/** somebody wanted to see the end: whatever has struck her is over */
+export const stands = (p) => { p.blows = [] }
 
 // ---------------------------------------------------------------- the motions: each gives { len, f(t), end }
 const DO = {
@@ -130,6 +136,20 @@ export function near(p, k) {
   if (p.close === undefined) { p.body.near(true); p.put = [...p.children, ...p.sway.children].filter((c) => c !== p.sway && c !== p.body.all && c.visible); for (const c of p.put) c.visible = false; p.sway.add(p.lip ??= gallery()); p.lip.come({ since: () => 99 }, clock) } p.close = k; if (!phone) p.body.posts(k)
 }
 
+/** the second it is for her, and how many points of the picture a unit is at a distance of one: for a picture that is not the board's */
+export const now = () => clock, points = (n) => { U.uPx.value = n }
+/** For one picture off the board (../pieces/cards.js) she is as it says there, and then as she was. full(part): how full a part of a side is, 0 to 1 (seven to a side, x along her, s 1 starboard); shots: [{ x, s, far, age }] guns that have just spoken (mute: only their light on her and on the ice);
+ *  dark: districts that are out; house: how bright her rooms are; close: how near she is seen, as in the first look. Nothing here goes by the clock, so it can be done between two pictures of the fight. Gives back what undoes it */
+export function sit(p, { full = () => 1, shots = [], dark = [], house = 1, hush = 0, close = 1, mute = false } = {}) {
+  const own1 = ['parts', 'of', 'fired', 'dark', 'blows', 'act', 'bolted', 'shape', 'told', 'laid', 'down', 'woke', 'deep', 'lamp', 'heel', 'gaze', 'spin', 'hush', 'fill', 'dim', 'dims', 'close', 'lit', 'shown', 'house', 'late'], was = own1.map((k) => p[k]), u = { hush: U.uHush.value, close: U.uClose.value, fine: U.uFine.value, gun: U.uGun.value.map((v) => v.clone()), line: U.uLine.value.map((v) => v.clone()) }
+  const off = p.sway.children.filter((c) => c.ship === p && c.at0), rest = p.children.filter((c) => c !== p.sway && c.visible); for (const c of off) p.sway.remove(c); for (const c of rest) c.visible = false
+  Object.assign(p, { parts: [], bolted: [], blows: [], shape: '', told: true, act: null, close: undefined, woke: -99, deep: 0, lamp: house, heel: 0, gaze: 0, spin: 0, late: null, dark: [...dark], lit: Float32Array.from({ length: LIGHTS }, (_, i) => (dark.includes(i) ? 0 : 1)), shown: new Float32Array(LIGHTS), house: [house, house], fired: [] })
+  fill(p, { port: Array(7).fill(1), starboard: Array(7).fill(1) }, true); for (const q of p.parts) { q.air = q.want = full(q); q.shot = -99 }
+  shots.forEach(({ x, s = 1, far = 120, age = 0.1 }, k) => { const q = p.parts.find((q) => q.s === s && Math.abs(q.x - x) <= 25), l = [...world(p, x, s * S), ...world(p, x, s * (S + far))]; if (q) { q.shot = clock - age; q.air = 0 } U.uGun.value[k].set(x, s * 62); U.uLine.value[k].set(...l); p.fired[k] = { s, end: 0, x, q, l, t0: clock - age, hung: true, guns: mute ? [] : p.body.guns.filter((g) => g.s === s && Math.abs(g.x0 - x) <= 25.1) } })
+  p.act = { t0: clock, len: Infinity, f: () => put(p, { dims: [house, house], dim: house }) }; U.uHush.value = hush; U.uClose.value = close; U.uFine.value = 1; p.body.round(true)
+  return () => { own1.forEach((k, i) => { p[k] = was[i] }); U.uHush.value = u.hush; U.uClose.value = u.close; U.uFine.value = u.fine; u.gun.forEach((v, i) => U.uGun.value[i].copy(v)); u.line.forEach((v, i) => U.uLine.value[i].copy(v)); for (const c of off) p.sway.add(c); for (const c of rest) c.visible = true; p.body.round(false); p.body.stand(p.down); put(p) }
+}
+
 // ---------------------------------------------------------------- one picture
 export function frame(camera, seconds) {
   const dt = clamp(seconds - clock, 0, 0.1), m = camera.matrixWorld.elements, { sun, scene } = space; clock = seconds; U.uT.value = seconds; U.uOn.value = she ? 1 : 0
@@ -150,9 +170,9 @@ function step(p) { const a = p.act; if (!a) return put(p); a.t0 ??= clock; const
 function live(p, dt) {
   const on = p.sway.children.filter((c) => c.ship === p && c.at0); if (on.length !== p.bolted.length || on.some((c, i) => p.bolted[i].part !== c)) { p.bolted = on.map((part) => ({ part, x: part.at0.x, z: part.at0.z })); const l = {}; for (const q of p.parts) (l[q.side] ??= [])[q.i] = q.want; fill(p, l) }
   step(p); sway(p, late(p, dt), dt); const m = p.dawn; if (m) { p.dim = p.lamp = m.lamp; p.dims = [m.house, m.house]; p.house = [m.house, m.house]; p.hush = 0 } else if (!p.at0.lights) p.dim = 0; p.lamp += ((awake ? p.dim : 0) - p.lamp) * (1 - Math.exp(-dt * 7))
-  p.blows = p.blows.filter((b) => { const t = clock - b.t0; p.sway.rotation.x -= Math.sign(b.z) * 0.014 * b.k * Math.exp(-t * 3) * Math.sin(t * 11); return t <= 1.3 }); p.updateMatrixWorld(true); U.uShip.value.copy(p.matrixWorld); U.uInv.value.copy(p.matrixWorld).invert()
+  p.blows = p.blows.filter((b) => { const t = clock - b.t0; if (!calm) { p.sway.rotation.x -= Math.sign(b.z) * 0.009 * b.k * Math.exp(-t * 3) * Math.sin(t * 13); p.sway.position.z -= Math.sign(b.z) * 1.5 * b.k * b.k * smooth(0, 0.25, t) * (1 - smooth(0.4, 3, t)) } return t <= 3 }); p.updateMatrixWorld(true); U.uShip.value.copy(p.matrixWorld); U.uInv.value.copy(p.matrixWorld).invert()
   for (const i of [0, 1]) { const to = awake ? p.dims?.[i] ?? 1 : 0; p.house[i] += (to - p.house[i]) * (1 - Math.exp(-dt * (to < p.house[i] ? 9 : 3))) } U.uHouse.value.set(...p.house); U.uHush.value += (p.hush - U.uHush.value) * (1 - Math.exp(-dt * (p.hush ? 5 : 1.4))); if (p.close) U.uHush.value = 0.92 * p.close /* down there it is night: her own lamps are most of the light */
-  for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)), b = blow ? clock - blow.t0 : 9; p.lit[i] = off ? (b < 0.8 ? (Math.sin(b * 43) + Math.sin(b * 71) > 0 ? 0.9 * (1 - b) : 0.05) : Math.max(0, p.lit[i] - dt * 2)) : Math.min(1, p.lit[i] + dt * 1.5) } if (p.dims) p.woke = clock; if (!m) for (let i = 0; i < LIGHTS; i++) p.shown[i] = p.lit[i] * (p.dims ? 1 : smooth(0, 0.6, clock - p.woke - RANK[i] * 0.12)); else p.shown.set(p.lit) /* after a side they come back one after the other, from her bow */; U.uLit.value.set(p.shown)
+  for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)); p.lit[i] = blow ? fails(clock - blow.t0 - after(blow.gone.indexOf(i)), i) : off ? Math.max(0, p.lit[i] - dt * 2) : Math.min(1, p.lit[i] + dt * 1.5) } if (p.dims) { p.woke = clock; p.deep = p.hush } if (!m) for (let i = 0; i < LIGHTS; i++) p.shown[i] = p.lit[i] * (p.dims ? 1 : lerp(1, smooth(0, 0.6, clock - p.woke - RANK[i] * 0.12), p.deep)); else p.shown.set(p.lit) /* after a side they come back one after the other, from her bow; a gun or two do not put them out: dark is what she has lost */; const few = U.uFew.value = m ? 0 : smooth(6.4, 2.4, p.lit.reduce((a, k) => a + Math.min(1, k), 0)); if (few) for (let i = 0; i < LIGHTS; i++) p.shown[i] *= 1 - few * 0.30 * (0.5 + 0.5 * Math.sin(clock * (2.1 + 0.37 * i) + i * 2)) ** 2 /* the last of them waver */; U.uLit.value.set(p.shown); if (m) U.uLives.value.fill(1); else U.uLives.value.set(p.lit)
   for (const q of p.parts) { if (!p.told && q.want < 1 && clock > q.back) { q.want = 1; voice.breath(part7(q), 1, q.s) } q.air += (q.want - q.air) * (1 - Math.exp(-dt * 2.4)) }
   p.body.breathe((g) => { const q = p.of.get(g), air1 = q && (p.fill ? Math.min(q.air, p.fill(q, g.end ? 0.5 : clamp((q.x + 25 - g.x) / 50))) : q.air); if (m) return g.end || q ? [g.L ? (g.end ? 0 : m.guns) : 1, m.age(q ? part7(q) : g.end > 0 ? 0 : 6)] : [0, -1]; return q ? [air1 * (1 - 0.8 * (p.close ?? 0)), clock - q.shot > 6 ? -1 : clock - q.shot] : g.end ? null : [0, -1] })
   U.uBeam.value.set(m ? p.look : p.gaze, p.lamp); U.uRun.value += (p.run - U.uRun.value) * (1 - Math.exp(-dt * 3)); shine(p); air.tick(p, dt, light, U.uHush.value)
@@ -167,10 +187,9 @@ function sway(p, rate, dt) {
 function trail(p, x, y, z, w, k) { if (Math.abs(p.spin) < 0.10 || p.dawn || phone) return; const a = -p.spin * 0.34, c = Math.cos(a), n = Math.sin(a), at = (u, v) => p.sway.localToWorld(V(u, y, v)); light.streak(at(x * c - z * n, x * n + z * c), at(x, z), w, WARM, k * clamp(Math.abs(p.spin)), 1) }
 /** what is brighter than a surface can be: her lamp, her twelve lights, the mouths of her guns and the shots that leave them */
 function shine(p) {
-  const at = (x, y, z) => p.sway.localToWorld(V(x, y, z)), m = p.dawn, a = m ? U.uCrook.value : 0, w = m ? at(148 + (LAMP[0] - 148) * 1.6 * Math.cos(a), 26 + (LAMP[1] - 26) * 1.6, (148 - LAMP[0]) * 1.6 * Math.sin(a)) : at(LAMP[0], LAMP[1], 0), small = m ? 0.5 : 1 - 0.6 * (p.close ?? 0); const tone = m ? COLD : WARM, k0 = p.lamp * (m ? 1 - 0.8 * m.day(LAMP[0]) : 1); light.glow(w, 46 * small, tone, 0.75 * k0, { halo: 0.7, core: 0 }); light.glow(w, 15 * small, m ? '#e6f0ff' : '#ffe2b4', Math.min(1, k0))
-  LANTERNS.forEach((l, i) => { const k = p.shown[i] * p.house[l.z > 0 ? 0 : 1] * (m ? 1 - m.day(l.x) : 1); light.glow(at(l.x, l.y, l.z), 17 * small, tone, 0.55 * k, { halo: 0.8, core: 0 }); light.glow(at(l.x, l.y, l.z), 8 * small, m ? '#e6f0ff' : '#ffe6bd', k); trail(p, l.x, l.y, l.z, 3.4, 0.5 * k) }); trail(p, LAMP[0], LAMP[1], 0, 7, 0.8 * k0)
+  const at = (x, y, z) => p.sway.localToWorld(V(x, y, z)), m = p.dawn, a = m ? U.uCrook.value : 0, w = m ? at(148 + (LAMP[0] - 148) * 1.6 * Math.cos(a), 26 + (LAMP[1] - 26) * 1.6, (148 - LAMP[0]) * 1.6 * Math.sin(a)) : at(LAMP[0], LAMP[1], 0), small = m ? 0.5 : 1 - 0.6 * (p.close ?? 0); const tone = m ? COLD : WARM, few = U.uFew.value, k0 = p.lamp * (m ? 1 - 0.8 * m.day(LAMP[0]) : 1 - 0.55 * few); light.glow(w, 46 * small, tone, 0.75 * k0, { halo: 0.7, core: 0 }); light.glow(w, 15 * small, m ? '#e6f0ff' : '#ffe2b4', Math.min(1, k0))
+  LANTERNS.forEach((l, i) => { const k = p.shown[i] * p.house[l.z > 0 ? 0 : 1] * (m ? 1 - m.day(l.x) : 1) * (1 + p.blows.reduce((a, b) => a + (b.held ? 2.4 * bump((clock - b.t0 - 0.1 - Math.hypot(l.x - b.x, l.z - b.z) / 420) / 0.55) : 0), 0)); /* what is held all of her answers, from there to her ends */ light.glow(at(l.x, l.y, l.z), (17 + 12 * few) * small, tone, 0.55 * k, { halo: 0.8, core: 0 }); light.glow(at(l.x, l.y, l.z), 8 * small, m ? '#e6f0ff' : '#ffe6bd', k); trail(p, l.x, l.y, l.z, 3.4, 0.5 * k) }); trail(p, LAMP[0], LAMP[1], 0, 7, 0.8 * k0)
   for (const [x, y, z, r, k] of m?.lights ?? []) light.glow(V(x, y, z), r, '#dcecff', k, { halo: 0.6 })
-  for (const b of p.blows) { const m = at(b.x, 24, b.z), k = b.k * Math.max(0, 1 - (clock - b.t0) / 0.5) ** 2; light.glow(m, 26, '#ffffff', k * 0.9); light.glow(m, 48, '#8fb4ff', k * 0.45, { core: 0 }) }
   let used = 0; for (let k = 0; k < SHOTS; k++) { const e = p.fired[k], age = e ? clock - e.t0 : -1, on = age >= 0 && age < 14; U.uShot.value[k] = on ? age : -1; if (on) used = k + 1; if (!e || age > 0.9) continue
     const a = V(e.l[0], 0, e.l[1]), b = V(e.l[2], 0, e.l[3]), d = b.clone().sub(a).normalize(); e.guns.forEach((g, i) => { const s = age - (i % 5) * 0.028; if (s < 0) return; const m = at(g.x + g.dir[0] * g.L * 0.5, g.y, g.z + g.dir[1] * g.L * 0.5), f = Math.max(0, 1 - s / 0.5) ** 2; m.addScaledVector(d, 6); light.streak(m.clone().addScaledVector(d, 8 + 30 * (1 - f)), m, 5, HOT, f * 1.3, 1.7); light.glow(m, 20, WARM, f * 0.8, { core: 0 }); light.glow(m, 8, '#fff0d8', f)
       if (i % 2) return; const q = s / 0.24, off = m.clone().sub(a); off.addScaledVector(d, -off.dot(d)); if (q < 1.5) { const far = b.clone().addScaledVector(d, 20).add(off), from = m.clone().lerp(far, clamp(q - 0.45)), to = m.clone().lerp(far, clamp(q)); light.streak(from, to, 2.2, '#ffe0b0', 1, 0.2) } }) }

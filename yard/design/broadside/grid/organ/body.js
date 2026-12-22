@@ -149,6 +149,8 @@ export function build({ fine: always = false } = {}) {
       if (always) { const half = put(facingGeo(), 'BLOCK FACING', F.blocks.length, false) /* on the board a point of the shadow is as large as a house */; settle({ blocks: F.blocks.map((b, i) => [...b, (i * 0.618034) % 1]).sort((a, b) => b[2] - a[2]) /* the eye of the board is to starboard */, trees: [] }, half); fine.push(half) } for (const m of fine) m.name = 'town' }
     if (fine) { const [trees, whole, half] = fine; trees.visible = on || always; whole.visible = on; if (half) half.visible = !on } for (const m of plain) m.visible = !on }
   all.add(lamps(P)); stand(); breathe(() => [1, -1]); near(false)
+  /** on: a pipe is round, for an eye that is close to it and nothing else of the near view: ../pieces/cards.js */
+  const round1 = (on) => { for (const m of [mb, ml, mg]) m.geometry = m.rounds[on ? 1 : 0] }
   const count = (m) => (m.geometry.index.count / 3) * (m.isInstancedMesh ? m.count : 1), tris = Math.round(all.children.filter((m) => m.isMesh).reduce((n, m) => n + count(m), 0))
-  return { all, stand, breathe, near, posts, guns: G, pipes: P, tris }
+  return { all, stand, breathe, near, round: round1, posts, guns: G, pipes: P, tris }
 }
