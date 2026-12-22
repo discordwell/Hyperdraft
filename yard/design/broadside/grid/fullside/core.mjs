@@ -14,15 +14,16 @@ export const FOES = {
   breaker: { needs: 5, load: 0, shot: 'crash', wide: 1 }, // picks her emptier side and comes on, one cell a turn
   torpedoer: { needs: 3, load: 3, shot: 'torpedo' }, // far out on her emptier side
 }
-/** count: what a card adds to its side's number. A gun that shoots hits for the whole number of its side. */
+/** count: what a card adds to its side's number. A gun that shoots hits for the whole number of its side. open: it stops no hit, so the hit costs lights too.
+ *  Every reward is meant to be strong in its place and worse than a Charge out of it, so that a card can be passed (the owner, 2026-12-22: "adding a card that's kind of mid is a cost"). How far that holds, counted: README.md. */
 export const CARDS = {
   shell: { count: () => 1, shoots: 1 },
   shutter: { count: () => 1, holds: 2 },
-  double: { count: () => 2, shoots: 1 },
-  breath: { count: (s, c) => 1 + c.waited, shoots: 1 },
-  lamp: { count: (s) => ships(s) },
-  grudge: { count: (s, c) => 1 + s.lost - c.since, shoots: 1 },
-  trap: { count: () => 1, bites: 5 },
+  double: { count: () => 2, shoots: 1, open: 1 },
+  breath: { count: (s, c) => Math.min(6, 1 + c.waited), shoots: 1, open: 1 },
+  lamp: { count: (s) => ships(s), open: 1 },
+  grudge: { count: (s) => Math.min(5, s.lost), shoots: 1 },
+  trap: { count: () => 0, bites: 5 },
   barge: { ship: 1 }, fighters: { ship: 1 }, bombers: { ship: 1 }, torpedo: { ship: 1 }, tow: { now: 1 },
 }
 export const START = [...Array(8).fill('shell'), 'shutter', 'shutter', 'barge', 'barge']
@@ -116,7 +117,7 @@ function hit(s, p, n, by, cell_ = at(s, p)) {
 /** A loaded gun takes the hit whole and its card is out for this fight; an open one lets it into her hull. */
 function hitGun(s, S, g, n, by, who) {
   if (g < 0 || g > 4 || s.over) return
-  const c = S && s.guns[S][g], into = !c || s.parts[g] === 'magazine', where = S ? gunCell(s, S, g) : cell(s, 2 - g, 0)
+  const c = S && s.guns[S][g], into = !c || s.parts[g] === 'magazine' || CARDS[c.card].open, where = S ? gunCell(s, S, g) : cell(s, 2 - g, 0)
   if (into) s.hull -= n
   let lost = null
   if (c && --c.holds <= 0) { lost = c.card; s.guns[S][g] = null; s.out.push(c.card); s.lost++ }
@@ -155,18 +156,17 @@ export function lay(s, i, S, g, x) {
     s.next++; s.pieces.push(p); say({ t: 'use', id: card }); say({ t: 'new', piece: bodyOf(s, p) })
   } else {
     if (s.guns[S][g] || s.open[S + g] || s.parts[g] === 'deck') return false
-    s.guns[S][g] = { card, ready: s.parts[g] === 'magazine', holds: C.holds ?? 1, waited: 0, since: s.lost }; say({ t: 'use', id: card })
+    s.guns[S][g] = { card, ready: s.parts[g] === 'magazine', holds: C.holds ?? 1, waited: 0 }; say({ t: 'use', id: card })
   }
   s.hand.splice(i, 1); s.orders--
   return true
 }
 
-/** Whether a side can fire: a card that only counts does not fire by itself. */
-export const fires = (s, S) => s.guns[S].some((c) => c?.ready && CARDS[c.card].shoots)
 /** The guns across her that fire with this side, through a Cross Passage. */
 const across = (s, S) => s.parts.map((p, g) => { const c = s.guns[other[S]][g]; return p === 'passage' && c?.ready && CARDS[c.card].shoots && [other[S], g, c] }).filter(Boolean)
-/** How strong each shot is if this side fires now; 0 if it cannot. */
-export const strength = (s, S) => (fires(s, S) ? count(s, S) + across(s, S).reduce((n, [, , c]) => n + value(s, c), 0) : 0)
+/** How strong each shot is if this side fires now; 0 if it cannot: a card that only counts does not fire by itself. */
+export const strength = (s, S) => (s.guns[S].some((c) => c?.ready && CARDS[c.card].shoots) ? count(s, S) + across(s, S).reduce((n, [, , c]) => n + value(s, c), 0) : 0)
+export const fires = (s, S) => strength(s, S) > 0
 /** Every ready gun of the side fires, bow first, each as strong as the whole side; what a wreck leaves of a shot flies on. Then those guns stand open; a card that does not fire has counted, and stays.
  *  (The design's model spends that one too. Counted 2026-12-22: the dull ones win as little as before, NEXT 12 of 42 and not 5, and the three toys keep one rule.) */
 export function fire(s, S) {
@@ -320,7 +320,7 @@ export function end(s) {
   if (s.helm) say({ t: 'order', is: s.helm.in > 1 ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in - 1 })
   for (const a of shots(s)) if (s.pieces.includes(a.p) && !s.over) shoot(s, a)
   if (s.over) return s
-  for (const p of s.pieces.slice()) if (p.bombers && --p.due <= 0) { const n = ships(s) + 1; p.bombers = 0; home(s, 'bombers'); say({ t: 'shot', id: 'me', cells: [], at: at(s, p) }); hit(s, p, n, 'bombers') }
+  for (const p of s.pieces.slice()) if (p.bombers && --p.due <= 0) { const n = ships(s) + 1; p.bombers = 0; home(s, 'bombers', !s.parts.includes('deck')); say({ t: 'shot', id: 'me', cells: [], at: at(s, p) }); hit(s, p, n, 'bombers') }
   for (const p of heavyLast(s)) if (s.pieces.includes(p) && !s.over) go(s, p)
   if (s.over) return s
   if (s.now?.back) for (const p of s.pieces.slice()) if (beside(zone(p)) && p.kind !== 'barge') { const [f, l] = room(s, p, p.f - s.now.back, p.l); p.f = f; p.l = l; if (p.kind === 'fireboat') p.row = Math.max(-1, Math.min(2, f)); say({ t: 'go', id: name(p), at: at(s, p) }) }
