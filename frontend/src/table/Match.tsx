@@ -138,7 +138,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
               onIntro={() => setPanel('intro')}
             />
           )}
-          {empty && <Connect words={guestWords(page.guest!.code)} onLeave={() => go(doorOf(game.id))} />}
+          {empty && <Connect words={guestWords(page.guest!.code!)} onLeave={() => go(doorOf(game.id))} />}
           {panel === 'intro' && !empty && <Intro game={game} onClose={closeIntro} />}
           {ended === 'told' && over && (
             <End

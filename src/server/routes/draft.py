@@ -61,11 +61,16 @@ def _load(run_id: str) -> Drafting:
             log.warning("draft %s cannot be read: %r", run_id, why)
             raise HTTPException(status_code=410, detail="The cards have changed since this draft began.")
         _save(drafting.run)     # with its packs, when it was begun before they were kept
-        _open[run_id] = drafting
-        while len(_open) > 200:
-            _open.popitem(last=False)
+        _keep_open(drafting)
     _open.move_to_end(run_id)
     return drafting
+
+
+def _keep_open(drafting: Drafting) -> None:
+    """In memory, for as long as two hundred others have not been asked about since."""
+    _open[drafting.run.id] = drafting
+    while len(_open) > 200:
+        _open.popitem(last=False)
 
 
 async def _settle(drafting: Drafting) -> None:
@@ -83,6 +88,10 @@ async def _settle(drafting: Drafting) -> None:
                 run.matches.pop()
                 await asyncio.to_thread(_save, run)
             elif over is not None:
+                if seated.guest is not None:        # what it noted there is its notes from here on
+                    guest, there = _guest_of(drafting), seated.guest.guest
+                    guest.name, guest.notes = there.name, there.notes
+                    run.guest = guest.kept()
                 await asyncio.to_thread(drafting.ended, over.winner == seated.match.you)
                 await asyncio.to_thread(_save, run)
 
@@ -162,7 +171,8 @@ async def begin(ask: Begin) -> dict[str, Any]:
 async def open_run(ask: Begin) -> Drafting:
     seed = ask.seed if ask.seed is not None else random.SystemRandom().getrandbits(31)
     run = Run(uuid.uuid4().hex[:16], seed, ask.level, guest=Guest(new_code()).kept() if ask.guest else None)
-    drafting = _open[run.id] = await asyncio.to_thread(Drafting, run)
+    drafting = await asyncio.to_thread(Drafting, run)
+    _keep_open(drafting)
     await asyncio.to_thread(_save, run)
     if run.guest:
         await asyncio.to_thread(store.sit, run.guest["code"], draft=run.id)
