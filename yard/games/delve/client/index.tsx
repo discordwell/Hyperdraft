@@ -142,6 +142,9 @@ export default defineGame<Shape>({
   forms: ["desk", "phone"],
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
   fillsWindow: true,
+  // A page that changes under his hand takes no press there at first (the shell's ui/settle.ts). Regression (a fresh
+  // player, 2026-12-22): a keepsake taken, the cards came up where it had stood, and his next click took one unread.
+  settleMs: 500,
   runSaid,
   // The title's mine and Wren at its mouth, on a phone held upright: the scene is painted at any shape.
   cover: { scene: Descent },

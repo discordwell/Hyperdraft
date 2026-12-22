@@ -214,7 +214,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
         return all.filter((f) => litFoe(f, all));
       case "night":
         return all.filter((f) => port.night(f));
-      // A3 r1 S44: the foes that arrived this fight (the noise's record, through the port: Ambush).
+      // A3 r1 S44: the foes that came in this fight (Ambush).
       case "arrived": {
         const came = new Set(port.arrived());
         return all.filter((f) => came.has(f));
@@ -550,7 +550,12 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     const front = (by?: Placed): FoeRef | undefined => (by === undefined ? frontFrom(...aim) : x.front(by));
     const at = (built: Built | null, fresh: boolean): FireCtx => ({
       ...x,
-      foes: (who, by) => foesOf(b >= 0 && w.spread[b] === true ? "every" : who, ...(by === undefined ? aim : from(by))),
+      foes: (who, by) => {
+        const named = b >= 0 && w.spread[b] === true ? "every" : who;
+        const found = foesOf(named, ...(by === undefined ? aim : from(by)));
+        if (named === "lit" || named === "night" || named === "arrived") port.counts?.(s.uid, named, found.length);
+        return found;
+      },
       front,
       count: (count, self) => {
         const n = countOf({ ...x, front }, count, self);
@@ -834,6 +839,7 @@ export function tierAt(c: CourseState, card: LaidCard, r: WorkRules, before: rea
   const port: WorkPort = {
     foes: () => [],
     night: () => false,
+    arrived: () => [],
     snaps: () => 0,
     snap: none,
     hit: () => null,

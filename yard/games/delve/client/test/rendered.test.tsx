@@ -967,6 +967,22 @@ describe("a card held over a card laid", () => {
     // It stands over the lift: later in the page, on a higher layer.
     expect(over.slice(0, 200)).toContain("z-index:3");
   });
+
+  // Regression (a fresh player, 2026-12-22): a keepsake taken, the cards came up where it had stood, and his next click
+  // took one unread. What comes up under his hand waits before it takes a press (the shell's ui/settle.ts), and the
+  // place for the card he has just picked does not.
+  it("takes no press on what has just come up, but for the places of a card picked", () => {
+    expect(client.settleMs).toBeGreaterThanOrEqual(350);
+    const s = firstFight();
+    const lay = engine.observe(s).legal.find((x) => x.action.t === "lay")!;
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(s);
+    store.send({ kind: "local", msg: { t: "aim", card: (lay.action as { readonly card: number }).card } });
+    const places = renderStore(store).match(/<button[^>]*data-action-key="lay:[^>]*>/g) ?? [];
+    expect(places.length).toBeGreaterThan(0);
+    for (const b of places) expect(b).toContain("data-at-once");
+  });
 });
 
 describe("a night thing's mark on the Fell", () => {

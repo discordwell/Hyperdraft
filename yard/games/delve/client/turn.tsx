@@ -21,6 +21,7 @@ import { handStays } from "../mechanics/course/ops/row.ts";
 import { stepsAt } from "../mechanics/course/tiers.ts";
 import { harmsNone } from "../mechanics/course/deals.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
+import { kindNamed } from "../mechanics/course/who.ts";
 import { work } from "../mechanics/course/work.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
@@ -310,14 +311,17 @@ export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[]
 }
 
 /**
- * Whether all a card does is by counts, and every one read 0: a wall's whole health may be by a count (Tailings Heap), and
+ * Whether all a card does is by counts, and every one read 0, or to a kind of foe it found none of: a wall's whole health may be by a count (Tailings Heap), and
  * Clear the Rubble's junk is among the hand it counts.
  */
 function countsNothing(data: CourseCardData, counted: Counted | undefined): boolean {
   if (counted === undefined) return false;
   const wall = data.wall;
   if (wall !== undefined && (wall.healthPer === undefined || counted[wall.healthPer.count] !== 0 || wall.health.m + wall.health.plus > 0)) return false;
-  return data.ops.every((op) => op.op === "exhaustJunk" || ((op.op === "hitPer" || op.op === "guardPer" || op.op === "statusPer") && counted[op.count] === 0));
+  return data.ops.every((op) => {
+    const kind = kindNamed(op);
+    return op.op === "exhaustJunk" || ((op.op === "hitPer" || op.op === "guardPer" || op.op === "statusPer") && counted[op.count] === 0) || (kind !== null && counted[kind] === 0);
+  });
 }
 
 /**
@@ -338,6 +342,25 @@ function emptyOf(game: Game, inner: GameState, p: Preview | null): Idle[] {
     const spent = data.ops.some((op) => op.op === "mend") && lost + wallsLost === 0;
     const throws = data.ops.some((op) => op.op === "fireHand" || op.op === "edgesFromHand") && !p!.fires.some((y) => y.at === FROM_HAND);
     if (spent || throws || countsNothing(data, p!.counts[x.uid])) out.push({ at: x.at, uid: x.uid, why: "empty" });
+  }
+  return out;
+}
+
+/**
+ * How many foes each card left in the hand would find of the kind it names (types.ts `FoeKind`), by its uid: laid now, on
+ * the last block the row leaves it, so past the lights laid before it, or alone where the row leaves it none. A card is
+ * absent that names no kind, and one the fight would be over before.
+ */
+function wouldFind(game: Game, inner: GameState, row: readonly Laid[], hand: readonly number[], len: number): Record<number, Counted> {
+  const out: Record<number, Counted> = {};
+  for (const uid of hand) {
+    const id = inner.run.deck[uid as keyof GameState["run"]["deck"]]?.card;
+    const kinds = (id === undefined ? null : cardData(game, id))?.ops.flatMap((op) => kindNamed(op) ?? []) ?? [];
+    if (kinds.length === 0) continue;
+    const blocks = Array.from({ length: len }, (_, k) => len - 1 - k);
+    const laid = [row, []].flatMap((r) => blocks.map((at) => withCard(r, { uid, at }))).find((r) => takes(game, inner, r));
+    const read = laid === undefined ? undefined : preview(game, inner, payloadOf(laid))?.counts[uid];
+    if (read !== undefined) out[uid] = Object.fromEntries(kinds.flatMap((k) => (read[k] === undefined ? [] : [[k, read[k]]])));
   }
   return out;
 }
@@ -554,7 +577,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all") => {
     widths,
     fires,
     idle: [...idleOf(said, fires, row), ...emptyOf(game, inner, said)],
-    counted: said?.counts ?? {},
+    counted: { ...said?.counts, ...wouldFind(game, inner, row, hand.filter((uid) => !laid.has(uid)), course.len) },
     dealt: dealtOf(said),
     guards: guardsOf(said),
     dug: dugOf(said),
