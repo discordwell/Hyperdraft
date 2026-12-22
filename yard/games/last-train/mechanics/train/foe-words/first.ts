@@ -4,8 +4,9 @@
 import type { FoeCar, FoeView, TrainCtx } from "../../types.ts";
 import { at } from "../../types.ts";
 import { byRole, foeOwn } from "../foes.ts";
+import { happens } from "../hear.ts";
 import { holding } from "../holds.ts";
-import { LIT_BY_FOE, leave, light } from "../run.ts";
+import { LIT_BY_FOE, leave, light, newChain, standing } from "../run.ts";
 import { TRAIN_TUNING } from "../tuning.ts";
 import { FOE_CAR, boardsAt, foesCar } from "./cars.ts";
 import type { FoeTrait, FoeTraitRow, FoeWord, FoeWordRow, Said } from "./rows.ts";
@@ -14,10 +15,13 @@ function board(ctx: TrainCtx, { by, car }: Said): void {
   if (by === null) return;
   const { s } = ctx;
   const flatcar = boardsAt(ctx, car ?? "rear", by);
+  const stood = foesCar(ctx, "mine", by);
   for (const k of Object.keys(s.boarders)) if (s.boarders[k] === by) delete s.boarders[k];
   if (flatcar === null) return;
   s.boarders[at(flatcar)] = by;
   ctx.port.emit("board", 0, { flatcar, foe: by });
+  // One that stays where it stood has climbed onto nothing.
+  if (stood !== flatcar) happens(ctx, "boarded", { card: s.cars[at(flatcar)]!, flatcar, foe: by }, newChain("hand"));
 }
 
 function hook(ctx: TrainCtx): void {
@@ -55,7 +59,8 @@ function town(ctx: TrainCtx, { n, by }: Said): void {
     return;
   }
   ctx.port.foeHit(by, n, []);
-  ctx.port.foeHit(by, n, ["car:rear"]);
+  // An answer to the first shell can fell it.
+  if (standing(ctx, by)) ctx.port.foeHit(by, n, ["car:rear"]);
 }
 
 /** A verb and "alight" around a carriage's name: the long name goes last. */

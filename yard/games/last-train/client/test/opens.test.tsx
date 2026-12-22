@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { firstFight } from "../facts.tsx";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { createCard, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
+import { createCard, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, LogEntry } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, WAIT_MOST_MS, sendOf } from "../../../../packages/shell/src/app/store.ts";
@@ -19,8 +19,10 @@ import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { card, fight as fightId, fitting } from "../../content/keys.ts";
+import type { Act } from "../../mechanics/types.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
 import { beatBoss, take, walkTo, winFight } from "../../test/helpers/chart-walk.ts";
+import { gameWith } from "../../test/helpers/own-cards.ts";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
 import { seamPictures } from "../pages.tsx";
@@ -286,6 +288,34 @@ describe("a foe's blow on a carriage", () => {
     expect(loose).toBeGreaterThan(soak);
     const through = blow.amount - blow.absorbed - blow.taken;
     expect(events.filter((e) => e.e === "through").map((e) => (e as { n: number }).n)).toEqual(through > 0 ? [through] : []);
+  });
+});
+
+describe("the Rail Gang's hit on her, with a carriage that meets it", () => {
+  /** Its number, and what the page is told of it: a Cowhand of these acts laid, and the turn ended. No card of the pack does either yet. */
+  const blow = (coupled: readonly Act[]): { readonly n: number; readonly events: readonly LtEvent[] } => {
+    const own = gameWith({ cowhand: { coupled } }, {}, game);
+    const s = structuredClone(fightStart(own, { caseId: fightId("a2_gang"), deck: Array.from({ length: 5 }, () => ({ card: card("cowhand"), tier: 0 as const })), relics: [], hp: 80, maxHp: 80, flatcars: 5, seed: 3 })) as GameState;
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    const r = step(own, s, { t: "endTurn", payload: `${s.screen.enc.piles.hand[0]!.uid}@1` });
+    if (!r.ok) throw new Error(r.rejected.reason);
+    const seen = (x: GameState) => ({ inner: observe(own, x) }) as Parameters<typeof client.engine.shown>[1];
+    const events = flat(client.engine.shown(r.events as never, seen(s), seen(r.state)) as readonly LogEntry<LtEvent>[]);
+    const at = events.findIndex((e) => e.e === "hit" && (e as { target: { unit: string } }).target.unit === "player");
+    return { n: (events[at] as unknown as { amount: number }).amount, events: events.slice(at) };
+  };
+  const named = (events: readonly LtEvent[], ...names: string[]) => events.map((e) => (e.e === "mech" ? (e as { ev: string }).ev : e.e)).filter((n) => names.includes(n));
+
+  it("that lands 4 softer, tells what reaches her and no carriage's part in it", () => {
+    const { n, events } = blow([{ do: "while", what: "softer", n: 4 }]);
+    expect(events.filter((e) => e.e === "through")).toEqual([{ e: "through", n: n - 4 }]);
+    expect(named(events, "soak", "saved", "loose")).toEqual([]);
+  });
+
+  it("that a carriage takes whole, tells what the carriage takes, then its going, and nothing on her", () => {
+    const { n, events } = blow([{ do: "while", what: "saves" }]);
+    expect(events.filter((e) => e.e === "soak")).toEqual([{ e: "soak", flatcar: 1, n }]);
+    expect(named(events, "soak", "saved", "through")).toEqual(["soak", "saved"]);
   });
 });
 

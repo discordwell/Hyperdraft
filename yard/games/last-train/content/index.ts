@@ -98,6 +98,8 @@ const tuning: TrainGameTuning = {
   waveOffset: 0,
   topTier: 1,
   starterTier: 0,
+  // Rattled takes a quarter off a foe's hits, as its words say; the chassis's own takes a third.
+  shakenBps: 7500,
   mech: { train: TRAIN_TUNING, ash: ASH_TUNING },
 };
 

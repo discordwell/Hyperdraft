@@ -77,6 +77,8 @@ const SHOT = { n: numberOn("buckshot", "coupled", "hit"), times: actOn("buckshot
 const PUNCH = numberOn("headbutt", "played", "hit");
 /** A hit on a Flagged foe: half again as much, the odd half lost (core's `takesMore`). */
 const flagged = (n: number): number => Math.floor(n * 1.5);
+/** A Rattled foe's hit: a quarter less, what is over a whole number lost (core's `dealsLess`). */
+const rattled = (n: number): number => Math.floor(n * 0.75);
 const HARD_JUNK = game.content.cards[game.content.hardJunk]!.name;
 const WIDE = t.highball + t.wideOpen;
 /** What a Highball costs, and Wide open, with and without Bigger Whistle. */
@@ -645,6 +647,21 @@ export const terms: GameTerms = {
       rules: ["train.flagged"],
     }),
     row({
+      id: T.rattled,
+      name: "Rattled",
+      kind: "status",
+      forms: ["Rattled?"],
+      short: "The foe's hits deal a quarter less, for as many turns as it says.",
+      page: [
+        `Its hit of 8 does ${rattled(8)}. Anything over a whole number is lost: its hit of 10 does ${rattled(10)}.`,
+        "It counts for every hit of the foe's, on you and on a carriage.",
+        `The number over the foe already counts it. Only ${inside(foe("company_town"))}'s shells are shown at their full number, and deal a quarter less.`,
+        "Rattled for 2 turns is this turn and the next. A turn is counted once the foes have acted.",
+        "Rattle the foe again, and the turns add up.",
+      ],
+      rules: ["train.rattled"],
+    }),
+    row({
       id: T.hook,
       name: "hook",
       kind: "term",
@@ -888,6 +905,7 @@ export const terms: GameTerms = {
     [`t:${T.inWay}`]: ["shielded", "guarding", "protected by", "bodyguard", "can't reach"],
     [`t:${T.strength}`]: ["getting stronger", "stronger", "hits harder", "hitting harder", "damage goes up"],
     [`t:${T.flagged}`]: ["flag", "flags", "vulnerable", "exposed", "takes more damage"],
+    [`t:${T.rattled}`]: ["rattle", "rattles", "weak", "weaken", "weakened", "shaken", "hits softer", "deals less damage"],
     [`t:${T.hook}`]: ["stole my card", "steals my card", "stole my carriage", "took my card", "took my carriage", "takes my carriage"],
     [`t:${T.rear}`]: ["last carriage", "last car", "rear carriage"],
     [`t:${T.front}`]: ["first carriage", "first car"],

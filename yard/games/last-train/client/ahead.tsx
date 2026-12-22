@@ -217,17 +217,17 @@ export function WorkLines(props: { readonly lines: readonly { readonly from: Poi
 
 // ---- what comes at her ------------------------------------------------------------------------------------------------
 
-/** One row of the working of what comes at Daisy: a hit, what the boiler or the Cinders burn, or what her own cards cost her. */
-export type ComesRow = { readonly from: string; readonly glyph: string; readonly amount: number; readonly blocked: number; readonly car: FoeHit["car"]; readonly reached: number };
+/** One row of the working of what comes at Daisy: a hit as it lands, what the boiler or the Cinders burn, or what her own cards cost her. */
+export type ComesRow = { readonly from: string; readonly glyph: string; readonly amount: number; readonly blocked: number; readonly cars: FoeHit["cars"]; readonly reached: number };
 
 /** Every loss the turn brings, in the order it comes. */
 export function comesOf(a: TurnAhead, foe: (uid: number) => string): readonly ComesRow[] {
   const d = a.daisy;
   return [
-    ...(d.own > 0 ? [{ from: "Your cards", glyph: "health", amount: d.own, blocked: 0, car: null, reached: d.own }] : []),
-    ...(d.boiler > 0 ? [{ from: "Boiler", glyph: "heat", amount: d.boiler, blocked: 0, car: null, reached: d.boiler }] : []),
-    ...(d.cinders > 0 ? [{ from: "Cinders", glyph: "cinder", amount: d.cinders, blocked: 0, car: null, reached: d.cinders }] : []),
-    ...a.acts.flatMap((x) => x.hits.map((h) => ({ from: foe(x.foe), glyph: h.car === null ? "hit" : "car-hit", amount: h.amount, blocked: h.blocked, car: h.car, reached: h.reached }))),
+    ...(d.own > 0 ? [{ from: "Your cards", glyph: "health", amount: d.own, blocked: 0, cars: [], reached: d.own }] : []),
+    ...(d.boiler > 0 ? [{ from: "Boiler", glyph: "heat", amount: d.boiler, blocked: 0, cars: [], reached: d.boiler }] : []),
+    ...(d.cinders > 0 ? [{ from: "Cinders", glyph: "cinder", amount: d.cinders, blocked: 0, cars: [], reached: d.cinders }] : []),
+    ...a.acts.flatMap((x) => x.hits.map((h) => ({ from: foe(x.foe), glyph: h.cars.length === 0 ? "hit" : "car-hit", amount: h.amount - h.none, blocked: h.blocked, cars: h.cars, reached: h.reached }))),
   ];
 }
 
@@ -237,14 +237,17 @@ export const COMES = { w: 400, row: 24, pad: 8 } as const;
 export const comesWidth = (rows: readonly ComesRow[]): number => Math.min(COMES.w, Math.max(90, ...rows.map((r) => r.from.length * 8.4)) + 34 * 3 + 64 + 4 * 6 + 22);
 export const comesHeight = (rows: number): number => (rows === 0 ? 0 : COMES.row * (rows + 1) + 2 * COMES.pad);
 
+/** What the carriages took of a hit between them. */
+const tookOf = (r: ComesRow): number => r.cars.reduce((n, c) => n + c.n, 0);
+
 /** The most rows drawn; the rest are summed in a last one. */
 export const COMES_MOST = 6;
 export const comesFit = (rows: readonly ComesRow[]): readonly ComesRow[] =>
-  rows.length <= COMES_MOST ? rows : [...rows.slice(0, COMES_MOST - 1), rows.slice(COMES_MOST - 1).reduce((s, r) => ({ from: "The rest", glyph: "hit", amount: s.amount + r.amount, blocked: s.blocked + r.blocked, car: null, reached: s.reached + r.reached }))];
+  rows.length <= COMES_MOST ? rows : [...rows.slice(0, COMES_MOST - 1), rows.slice(COMES_MOST - 1).reduce((s, r) => ({ from: "The rest", glyph: "hit", amount: s.amount + r.amount, blocked: s.blocked + r.blocked, cars: [...s.cars, ...r.cars], reached: s.reached + r.reached }))];
 
 /**
- * What comes at Daisy, hit by hit: the hit, what her Block takes of it first, what a carriage takes and is lost for, and
- * what is left for her.
+ * What comes at Daisy, hit by hit: the hit, what her Block takes of it first, what each carriage it reaches takes, and what
+ * is left for her.
  */
 export function Comes(props: { readonly rows: readonly ComesRow[]; readonly rect: { readonly x: number; readonly y: number; readonly w: number } }) {
   const rows = comesFit(props.rows);
@@ -264,7 +267,7 @@ export function ComesTable(props: { readonly rows: readonly ComesRow[]; readonly
   const head: CSSProperties = { display: "inline-flex", justifyContent: "flex-end", alignItems: "center" };
   const dim = (x: number): CSSProperties => (x === 0 ? { opacity: 0.35 } : {});
   return (
-    <div role="table" aria-label="What comes at Daisy this turn" style={{ display: "grid", gridTemplateColumns: `minmax(${props.least}px, max-content) ${n}px ${n}px ${px * 4}px ${n}px`, columnGap: 6, gridAutoRows: props.row, alignItems: "center", fontSize: px, lineHeight: 1 }}>
+    <div role="table" aria-label="What comes at Daisy this turn" style={{ display: "grid", gridTemplateColumns: `minmax(${props.least}px, max-content) ${n}px ${n}px minmax(${px * 4}px, max-content) ${n}px`, columnGap: 6, gridAutoRows: props.row, alignItems: "center", fontSize: px, lineHeight: 1 }}>
       <span />
       <span style={head}><Glyph name="hit" size={px} title="The hit" /></span>
       <span style={head}><Glyph name="guard" size={px} title="Block takes" /></span>
@@ -275,7 +278,7 @@ export function ComesTable(props: { readonly rows: readonly ComesRow[]; readonly
           <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.from}</span>
           <span style={cell}>{r.amount}</span>
           <span style={{ ...cell, ...dim(r.blocked) }}>{r.blocked}</span>
-          <span style={{ ...cell, ...dim(r.car?.took ?? 0) }}>{r.car === null ? "0" : <><small style={{ opacity: 0.75 }}>no. {r.car.flatcar} </small>{r.car.took}</>}</span>
+          <span style={{ ...cell, ...dim(tookOf(r)) }}>{r.cars.length === 0 ? "0" : <><small style={{ opacity: 0.75 }}>no. {r.cars.map((c) => c.flatcar).join(", ")} </small>{tookOf(r)}</>}</span>
           <span style={{ ...cell, fontWeight: 700, ...dim(r.reached) }}>{r.reached}</span>
         </span>
       ))}

@@ -12,9 +12,10 @@ import { TRAIN } from "../../mechanics/types.ts";
 import { aspectOf } from "../art.tsx";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { STRENGTH } from "../../content/foes.ts";
+import { RATTLED, STRENGTH } from "../../content/foes.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
 import { hookLoadRect, lostLine } from "../fight.tsx";
+import { glyphs } from "../glyphs.tsx";
 import { enemyPlate, hookedLine, trainLine } from "../table.tsx";
 import { trainLayout } from "../layout.tsx";
 import type { LtEvent, Shape } from "../shape.tsx";
@@ -47,6 +48,14 @@ describe("the Hangman's hook", () => {
 
   it("says on its intent what the cards it holds do to the engine, by the train's tuning", () => {
     expect(trainLine("hook", 0, "hooks your back carriage")).toBe(`takes your back carriage off the train. The Hangman Express hits ${step} harder for each carriage it takes, until the Hook Car falls`);
+  });
+
+  // Regression: the plate had no picture for Rattled, and read its turns as damage: "deals that much less".
+  it("says of a Rattled foe that its hits deal a quarter less for that many turns, with a picture of its own", () => {
+    const heeler = { uid: 2, enemy: "heeler", name: "Heeler", hp: 20, maxHp: 20, block: 0, statuses: { [RATTLED]: 2 }, intent: null } as unknown as EnemyView;
+    const [chip, ...more] = enemyPlate(heeler, null, false, []).statuses;
+    expect([chip!.n, chip!.tip, more.length]).toEqual([2, "Each of its hits deals a quarter less, for that many turns.", 0]);
+    expect(glyphs[chip!.glyph as keyof typeof glyphs]?.title).toBe("Rattled");
   });
 
   it("says on the engine's Strength how much of it the hook gives", () => {

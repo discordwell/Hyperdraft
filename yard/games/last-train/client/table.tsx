@@ -198,7 +198,7 @@ export function dropsOf(l: TrainLayout): readonly { readonly name: string; reado
 const STATUS_LINE: Readonly<Record<string, string>> = {
   hitBonus: "Each of its hits deals that much more.",
   takesMore: "Every hit on it deals half again as much, for that many turns.",
-  dealsLess: "Each of its hits deals that much less.",
+  dealsLess: "Each of its hits deals a quarter less, for that many turns.",
   overTime: "Loses that much health each turn.",
 };
 

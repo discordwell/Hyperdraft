@@ -36,7 +36,7 @@
 // - A Flagged foe takes the game's more of every hit while the Flag lasts.
 // - Block at the share of the foes' hits the train's Block meets (`blockShare`: the next turn's against the shown hits
 //   and a later turn's against their hits on average, alike), of the price the leaf charges for what the runs leave of
-//   the foes' health: a train that meets every hit makes the rest of the fight cost nothing.
+//   the foes' health: a train that meets every hit makes the rest of the fight cost next to nothing (`MOST_MET`).
 // - The health the turns cost: Runaway Boiler's clause on the Heat left as a turn ends, and the Cinders the next hand
 //   holds, burned as it ends unless a car burns them first; never more than Daisy has.
 // - What the fight carries into the run is nothing under the built arms (promise 17: lingering earns nothing), so
@@ -132,10 +132,16 @@ export function extraPlays(h: HandRates, energy: number, cards: number): number 
   return Math.max(0, Math.min(fromEnergy + fromCards, h.draw + cards - h.plays));
 }
 
+/**
+ * The most of the foes' hits a Block counts as meeting. Regression: a train that met every hit made a foe's health cost
+ * nothing at all, so the measuring player ended turn after turn and felled nobody (turn 745 in one fight).
+ */
+export const MOST_MET = 0.9;
+
 /** The share of the foes' hits a Block meets: of the shown hits, or of their hits on average when none is shown. */
 export function blockShare(block: number, hits: number, typicalHits: number): number {
   const of = hits > 0 ? hits : typicalHits;
-  return of > 0 ? Math.min(1, Math.max(0, block) / of) : 0;
+  return of > 0 ? Math.min(MOST_MET, Math.max(0, block) / of) : 0;
 }
 
 /**

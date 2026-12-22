@@ -24,7 +24,8 @@
 // - **A listener** hears a thing once for each time it happens, once it has happened: carriages first, front to back as
 //   they stood then, then what cards played have left (in the order played), then the fittings (in the order got). It
 //   hears whatever its carriage does, but not while the carriage sits out the pass under way (Drag, a foe aboard). Even
-//   then it hears its own loss, and the foe that climbs onto it. An answer activates nothing, but for five words' answers:
+//   then it hears its own loss, and the foe that climbs onto it. A carriage that a foe's hit destroys has heard that hit,
+//   unless a foe stood on it. An answer activates nothing, but for five words' answers:
 //   under `lost`, `shuffled`, `played`, `coupled` and `turnEnd` it may, and then it is the root of a chain of its own, and
 //   nothing its answer sets off is heard by it again until that chain is done.
 // - **What holds** holds while its card is coupled: Drag, a foe aboard and a pass sat out change nothing. A card laid this
@@ -41,7 +42,9 @@
 //   carriages that couple again after them, cards with the draw; then the pass, unless it was promised away.
 // - **A foe's hit** lands in this order: `noHits`, which leaves nothing of it; `softer`; the carriage it names, or the
 //   `decoy`; your Block; what gets past that meets `saves`, then the carriage (`takesAll`, `safe`, `holds`, `carHolds`, or
-//   it takes 10 and is destroyed); and the rest is Daisy's. Then it is heard: `stopped`, `struck`, `foeHits`.
+//   it takes 10 and is destroyed); and the rest is Daisy's. Then it is heard: `stopped`, `struck`, `foeHits`. A carriage
+//   that can't be destroyed `saves` nobody. If what a carriage does as it goes wins the fight, the rest of the hit is
+//   nothing, and a foe that falls to an answer lands no second hit.
 // - **A fight that ends in the middle** (the last foe falls, or Daisy does) stops everything: the act under way deals no
 //   further hit, and no later act, listener, carriage or fire does anything. `won` is heard after.
 // - **An empty train.** A name reaches nobody (`rear`, `front`, `all`): the act does nothing, a `destroy`'s `then` is not
@@ -271,7 +274,7 @@ export type Lasts = { readonly till?: Till; readonly uses?: number };
  *   as big for each of a tally; `equal`: a share of what you have (`bps` in ten thousand, rounded down) is the number, `n`
  *   more; `fells`: done once if a hit of it fells a foe.
  * - `flag`, `rattle`: a foe takes half again as much, or deals a quarter less, for n turns. `strength`: it gains n (or
- *   loses). `throwOff`: a foe standing on a carriage is thrown off it.
+ *   loses). `throwOff`: a foe standing on a carriage is thrown off it. A played card whose foe has fallen throws nobody.
  * To Daisy:
  * - `block`, `draw`, `energy`, `heal`, `loseHealth` (it can fell her), `scrip` (money).
  * Heat:

@@ -31,6 +31,10 @@ export const MEANS = { foes: 1.6, heat: 4, block: 6, cinders: 0.4 } as const;
 export const ONE_MORE = 3;
 /** A foe Flagged for a turn: half again a typical turn's damage to it. */
 export const FLAGGED = 3;
+/** A foe Rattled for a turn: a quarter of a typical turn's hits from it. */
+export const RATTLED = 2;
+/** A foe's Strength: 1 more on each of its hits for the rest of the fight. */
+export const STRENGTH = 2.5;
 /** A cow aboard: 1 more on each later activation, on a carriage whose face prints a number. */
 export const COW = 2;
 /** A carriage set alight: an activation more on each of two passes, and its damage as it burns up, less the carriage lost. */

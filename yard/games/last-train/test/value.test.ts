@@ -28,11 +28,14 @@ import { ctxOf } from "../mechanics/train/port.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { nothingNext } from "../mechanics/train/turn.ts";
 import type { HandRates, Leaf } from "../mechanics/train/value.ts";
-import { FOE_ALIVE, FOE_HP, HORIZON, blockShare, extraPlays, leafOf, playRuns, runsWorth, trainValue } from "../mechanics/train/value.ts";
+import { FOE_ALIVE, FOE_HP, HORIZON, MOST_MET, blockShare, extraPlays, leafOf, playRuns, runsWorth, trainValue } from "../mechanics/train/value.ts";
 import type { TrainCtx, TrainRun, TrainState, TrainTuning, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
+import { hit, move } from "../content/foes/rows.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
 import { addCard, fakeCtx, fakeFight, fittingHolds, onFlatcar } from "./helpers/fake-port.ts";
+import { fightWith, gameWith } from "./helpers/own-cards.ts";
+import { gameOfFoes } from "./helpers/own-foes.ts";
 
 const YARD = new URL("../../../", import.meta.url).pathname;
 const DEV = seedsOf("dev", 1)[0]!;
@@ -141,10 +144,10 @@ describe("the train's value on a fake fight: each part priced by the train's own
   });
 
   it("Block at the share of the foes' hits the train's Block meets, the next turn's and a later one's alike, of the price of what the runs leave of their health", () => {
-    // Cowcatcher's 3 a run against a foe of 50 the train deals nothing to: half of 6, all of 3, a quarter of 12.
+    // Cowcatcher's 3 a run against a foe of 50 the train deals nothing to: half of 6, the most there is of 3, a quarter of 12.
     const cow = trainOn(["cowcatcher"], { hp: 50 }).ctx;
     expect(runsWorth(cow, leafWith({ hits: 6, typicalHits: 6 }))).toBeCloseTo(0.5 * FOE_HP * 50, 9);
-    expect(runsWorth(cow, leafWith({ hits: 3, typicalHits: 3 }))).toBeCloseTo(FOE_HP * 50, 9);
+    expect(runsWorth(cow, leafWith({ hits: 3, typicalHits: 3 }))).toBeCloseTo(MOST_MET * FOE_HP * 50, 9);
     expect(runsWorth(cow, leafWith({ hits: 0, typicalHits: 12 }))).toBeCloseTo(0.25 * FOE_HP * 50, 9);
     expect(runsWorth(cow, leafWith({ hits: 6, typicalHits: 12 }))).toBeCloseTo(0.375 * FOE_HP * 50, 9);
     expect(runsWorth(cow, leafWith({ hits: 0, typicalHits: 0 }))).toBe(0);
@@ -155,7 +158,7 @@ describe("the train's value on a fake fight: each part priced by the train's own
     expect([behind.share, ahead.share]).toEqual([0.125, 0.25]);
     expect([behind.runs[0]!.dmg, ahead.runs[0]!.dmg, ahead.runs[1]!.dmg]).toEqual([16, 0, 16]);
     expect(blockShare(3, 6, 99)).toBe(0.5);
-    expect(blockShare(9, 6, 99)).toBe(1);
+    expect(blockShare(9, 6, 99)).toBe(MOST_MET);
     expect(blockShare(-1, 6, 99)).toBe(0);
   });
 
@@ -564,6 +567,19 @@ describe("the train's value through the engine, on the probe pack", () => {
       );
     expect(leaf(100, 4)).toBeCloseTo(leaf(100, 16), 6);
     expect(leaf(84, 16)).toBeGreaterThan(leaf(100, 16) + FOE_HP * 12);
+  });
+});
+
+// Regression: with every hit met, a foe's health cost the leaf nothing, and it ended every turn with its hand full.
+describe("a player behind a train that meets every hit", () => {
+  it("still fells the foe: 40 health falls to a hand of Headbutts within 10 turns, by the greedy player and the reference one", () => {
+    const g = gameOfFoes({ steady: { name: "Hand", role: "regular", hp: 40, data: { at: "alongside" }, cycle: [move("Swing", "fist", [hit(6)])] } }, ["steady"], gameWith({ steam_hammer: { coupled: [{ do: "block", n: 20 }] } }));
+    for (const bot of ["greedy", "t2"] as const) {
+      let s = fightWith(g, { hand: ["headbutt", "headbutt", "headbutt", "brace"], cars: ["steam_hammer"], draw: ["headbutt", "headbutt"], foes: "second" }).s;
+      let turns = 0;
+      for (; turns < 10 && s.screen.screen === "encounter"; turns++) s = turnOf(g, s, { bot }).state;
+      expect(`${bot}: ${s.screen.screen}, ${s.run.hp} health`).toBe(`${bot}: reward, 80 health`);
+    }
   });
 });
 

@@ -166,6 +166,15 @@
       ]
     },
     {
+      "id": "train.rattled",
+      "by": "train",
+      "text": "A Rattled foe deals a quarter less with every hit, for as many turns as it says. Rattled for 2 turns is this turn and the next.",
+      "kind": "exact",
+      "examples": [
+        "rattled-two"
+      ]
+    },
+    {
       "id": "train.later",
       "by": "train",
       "text": "Nothing your train gives you is lost. Cards it draws and energy it gives as your turn ends are there as your next turn starts.",

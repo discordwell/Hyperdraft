@@ -332,11 +332,13 @@ const onDaisy = (x: LogEntry): boolean => !("block" in x) && (x.e === "block" ||
  * `soak`), the carriage knocked loose, and what is left for Daisy (a `through`). Core tells the carriage's leaving before
  * the hit. Regression (two players' looks, 2026-12-21): the carriage was gone, one number stood over Daisy, and nothing
  * showed that Block had been spent or that the carriage had taken anything. Where the carriage's leaving sets others off
- * and they change her Block, the leaving stays first, as it was, its `soak` before it.
+ * and they change her Block, the leaving stays first, as it was, its `soak` before it. Of a hit that goes on from one
+ * carriage into the next, the first of them soaks it all. Of a hit that was softened, or that a carriage took and stayed,
+ * no carriage leaves: her Block and what is left for her are told.
  */
 function soaks(entries: readonly LogEntry[]): LogEntry[] {
   const out: LogEntry[] = [];
-  // Where the carriage a hit knocks loose begins to leave: its card's move, then the train's `loose`.
+  // Where the first carriage a hit destroys begins to leave: its card's move, then the train's `loose` or `saved`.
   let leaving: { readonly at: number; readonly flatcar: number } | null = null;
   for (let i = 0; i < entries.length; i++) {
     const x = entries[i]!;
@@ -344,7 +346,7 @@ function soaks(entries: readonly LogEntry[]): LogEntry[] {
       out.push({ ...x, children: soaks(x.children) });
       continue;
     }
-    if (trainEvent(x) && x.ev === "loose") {
+    if (leaving === null && trainEvent(x) && (x.ev === "loose" || x.ev === "saved")) {
       const prev = out.at(-1);
       const flatcar = flatcarOf(x);
       const moved = prev !== undefined && !("block" in prev) && prev.e === "cardMoved" && prev.card === x.about?.card;
@@ -355,16 +357,16 @@ function soaks(entries: readonly LogEntry[]): LogEntry[] {
       continue;
     }
     const took = x.taken ?? 0;
-    if (took === 0 || leaving === null) {
+    if (took === 0) {
       out.push(x);
       leaving = null;
       continue;
     }
-    const left = out.splice(leaving.at);
-    const soak = { e: "soak", flatcar: leaving.flatcar, n: took } as unknown as GameEvent;
+    const left = leaving === null ? [] : out.splice(leaving.at);
+    const soak = leaving === null ? [] : [{ e: "soak", flatcar: leaving.flatcar, n: took } as unknown as GameEvent];
     const next = entries[i + 1];
     const spent = next !== undefined && !("block" in next) && next.e === "block" && next.unit.unit === "player" ? [next] : [];
-    out.push(...(left.some(onDaisy) ? [soak, ...left, x, ...spent] : [x, ...spent, soak, ...left]));
+    out.push(...(left.some(onDaisy) ? [...soak, ...left, x, ...spent] : [x, ...spent, ...soak, ...left]));
     i += spent.length;
     const through = x.amount - x.absorbed - took;
     if (through > 0) out.push({ e: "through", n: through } as unknown as GameEvent);
@@ -437,6 +439,7 @@ function foldTrain(v: LtView, e: GameEvent): Pick<LtView, "cars" | "boarders" | 
       return { cars: { ...cars, [at]: card }, boarders, lays: lays.filter((l) => l.card !== card) };
     }
     case "loose":
+    case "saved":
     case "burnUp":
     case "uncouple":
     case "hook":

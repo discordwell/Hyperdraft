@@ -75,8 +75,8 @@ export function lostBy(shown: Log<LtEvent>): Lost[] {
         continue;
       }
       const e = x as { e: string; by?: string; ev?: string; about?: { block?: number; card?: number } };
-      if (e.e !== "mech" || e.by !== TRAIN || (e.ev !== "loose" && e.ev !== "pull" && e.ev !== "hook") || e.about?.block === undefined) continue;
-      out.push({ flatcar: e.about.block + 1, card: e.about.card ?? null, how: e.ev, by });
+      if (e.e !== "mech" || e.by !== TRAIN || (e.ev !== "loose" && e.ev !== "saved" && e.ev !== "pull" && e.ev !== "hook") || e.about?.block === undefined) continue;
+      out.push({ flatcar: e.about.block + 1, card: e.about.card ?? null, how: e.ev === "saved" ? "loose" : e.ev, by });
     }
   };
   walk(shown, null);
