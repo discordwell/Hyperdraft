@@ -16,7 +16,8 @@ import { Words } from "../src/ui/Words.tsx";
 import { memoryStore } from "../src/session/save.ts";
 import { askFile, askModel, cutQuestion, forgetAskFile, hostedPage, parseAskFile, MOST_ASKED } from "../src/wiki/ask.ts";
 import { AnswerView, PageView, WordsIndex, modelDrawn } from "../src/wiki/Panel.tsx";
-import { answerLocal, howLine, rankPages, termPages } from "../src/wiki/search.ts";
+import { termPages } from "../src/wiki/pages.ts";
+import { answerLocal, howLine, rankPages } from "../src/wiki/search.ts";
 import { WikiStore } from "../src/wiki/store.ts";
 import type { GuideWhere } from "../src/wiki/Tutorial.tsx";
 import { guideAgain, guideAsked, guideFlagAt, guideKey, readGuide, stepAt, writeGuide } from "../src/wiki/Tutorial.tsx";
@@ -181,6 +182,13 @@ describe("the wiki panel's pages", () => {
     const m = render(testStore().store, createElement(WordsIndex, { pages: delve.pages, tap: 44 }));
     expect(tagsWith(m, { "data-wiki-link": "t:cracks" })).toHaveLength(1);
     expect(render(testStore().store, createElement(PageView, { id: "c:none", byId, tap: 44 }))).toContain("No page for that here.");
+  });
+
+  it("lists the words in the order the game gives them, the wiki file read or not", () => {
+    const game = { game: "tiny", terms: ["ravenous", "cracks", "rise"].map((id) => ({ id, name: id, kind: "status" as const, short: "", page: [], rules: [], makes: [], reads: [] })) };
+    const links = (pages: typeof delve.pages) => [...render(testStore().store, createElement(WordsIndex, { pages, terms: game, tap: 44 })).matchAll(/data-wiki-link="([^"]+)"/g)].map((x) => x[1]).slice(0, 3);
+    expect(links(termPages(game))).toEqual(["t:ravenous", "t:cracks", "t:rise"]);
+    expect(links(delve.pages)).toEqual(["t:ravenous", "t:cracks", "t:rise"]);
   });
 
   it("draws an answer as plain text, never markup, with the pages it rests on", () => {

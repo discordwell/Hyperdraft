@@ -40,16 +40,15 @@ const land = (n: number, x: Executed) => Math.floor(((n + x.before.grit) * (x.be
 type Want = { hits?: number[]; per?: (x: Executed) => number[]; status?: Record<string, number>; block?: number; grit?: number; arrive?: { enemy: string; upTo: number | null }; flee?: boolean; card?: string; meter?: number };
 // Keyed by the intents' names as the screen shows them: the words table's (BUILD-WORDS W1, 2026-12-09).
 const WANT: Record<string, Want> = {
-  // tune-attrition (2026-12-05): the regulars at hallway numbers; the Mugger gains 2 Grit with each Swing (ruling 17).
-  Shakedown: { hits: [8] }, Punch: { hits: [7] }, Bite: { hits: [2] }, Shove: { hits: [3] }, Swing: { hits: [3], grit: 2 }, Jostle: { hits: [5] }, Hook: { hits: [6] }, Bottle: { hits: [6] },
-  "Hooked Pole": { hits: [10] }, "Two Swings": { hits: [5, 5] },
-  Razor: { hits: [6], status: { bleeding: 2 } }, Grab: { hits: [3], status: { exposed: 2 } }, "Rap the Knuckles": { hits: [8], status: { shaken: 2 } }, Club: { hits: [11], status: { shaken: 2 } },
+  Shakedown: { hits: [10] }, Punch: { hits: [9] }, Bite: { hits: [3] }, Shove: { hits: [4] }, Swing: { hits: [4], grit: 2 }, Jostle: { hits: [6] }, Hook: { hits: [8] }, Bottle: { hits: [8] },
+  "Hooked Pole": { hits: [13] }, "Two Swings": { hits: [6, 6] },
+  Razor: { hits: [8], status: { bleeding: 2 } }, Grab: { hits: [4], status: { exposed: 2 } }, "Rap the Knuckles": { hits: [10], status: { shaken: 2 } }, Club: { hits: [14], status: { shaken: 2 } },
   Distract: { hits: [], status: { exposed: 2 } },
-  Collect: { per: (x) => Array(x.before.debtors).fill(4) },
+  Collect: { per: (x) => Array(x.before.debtors).fill(5) },
   // Extra loose (2026-12-06, BRIEF 5.11; the one tuning since 2026-12-08): each elite's Grit gain doubled, the Peacoat's 1
   // to 3, the Ragman's two 2.
-  "Count the Money": { hits: [], block: 10, grit: 4 }, "Duck Away": { hits: [], block: 6 }, "Hang Back": { hits: [], block: 8 }, "Laugh It Off": { hits: [], block: 12, grit: 3 },
-  "Hold Forth": { hits: [], block: 12, grit: 4 }, "Raise the Lantern": { hits: [], block: 8 }, "Two Hooks": { hits: [7, 7], grit: 2 },
+  "Count the Money": { hits: [], block: 10, grit: 3 }, "Duck Away": { hits: [], block: 6 }, "Hang Back": { hits: [], block: 8 }, "Laugh It Off": { hits: [], block: 12, grit: 2 },
+  "Hold Forth": { hits: [], block: 12, grit: 2 }, "Raise the Lantern": { hits: [], block: 8 }, "Two Hooks": { hits: [9, 9], grit: 2 },
   Swig: { hits: [], grit: 2, card: "sneaky_pete" },
   "Call the Boys": { hits: [], arrive: { enemy: "goon", upTo: 1 } }, Whistle: { hits: [], arrive: { enemy: "mack", upTo: 1 } },
   // tune-summons (2026-12-06; the owner, BRIEF 5.13): the Professor keeps 1 Pickpocket (was 2), the Ragman 2 Debtors (was 3).
@@ -107,19 +106,19 @@ function hpOf(fs: Fight[], enemy: string): Set<string> {
 describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
   const simple: [string, string, string[], string[], string[]][] = [
     // enemy, wiki sentence, opener, cycle, HP regular/hard
-    ["sewer_rat", "Every turn: Bite 2.", [], ["Bite"], ["regular:5", "hard:5"]],
-    ["debtor", "Every turn: Shove 3.", [], ["Shove"], ["regular:8", "hard:8"]],
-    ["jungle_buzzard", "Alternates Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand and Bottle 6, starting with Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand.", [], ["Swig", "Bottle"], ["regular:18", "hard:18"]],
-    ["mack", "Alternates Razor: 6 damage and 2 Bleeding on you and Hang Back: gains 8 Block, starting with Razor.", [], ["Razor", "Hang Back"], ["regular:18", "hard:18"]],
-    ["mugger", "Every turn: Swing: 3 damage and gains 2 Grit.", [], ["Swing"], ["regular:32", "hard:32"]],
-    ["pickpocket", "Always opens with Jostle 5, then alternates Duck Away: gains 6 Block and Jostle 5.", ["Jostle"], ["Duck Away", "Jostle"], ["regular:18", "hard:18"]],
-    ["ragpicker", "Alternates Hook 6 and Rags: adds a Bruise to your discard pile, starting with Hook 6.", [], ["Hook", "Rags"], ["regular:18", "hard:18"]],
+    ["sewer_rat", "Every turn: Bite 3.", [], ["Bite"], ["regular:5", "hard:5"]],
+    ["debtor", "Every turn: Shove 4.", [], ["Shove"], ["regular:8", "hard:8"]],
+    ["jungle_buzzard", "Alternates Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand and Bottle 8, starting with Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand.", [], ["Swig", "Bottle"], ["regular:18", "hard:18"]],
+    ["mack", "Alternates Razor: 8 damage and 2 Bleeding on you and Hang Back: gains 8 Block, starting with Razor.", [], ["Razor", "Hang Back"], ["regular:18", "hard:18"]],
+    ["mugger", "Every turn: Swing: 4 damage and gains 2 Grit.", [], ["Swing"], ["regular:32", "hard:32"]],
+    ["pickpocket", "Always opens with Jostle 6, then alternates Duck Away: gains 6 Block and Jostle 6.", ["Jostle"], ["Duck Away", "Jostle"], ["regular:18", "hard:18"]],
+    ["ragpicker", "Alternates Hook 8 and Rags: adds a Bruise to your discard pile, starting with Hook 8.", [], ["Hook", "Rags"], ["regular:18", "hard:18"]],
     ["butler", "Always opens with Feed the Fire: Advance 1, then Turn Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens, then Feed the Fire: Advance 1 every turn.", ["Feed the Fire", "Turn Down the Lamps"], ["Feed the Fire"], ["regular:18", "hard:18"]],
-    ["yard_bull", "Alternates Raise the Lantern: gains 8 Block and Club: 11 damage and 2 Shaken on you, starting with Raise the Lantern.", [], ["Raise the Lantern", "Club"], ["regular:24", "hard:24"]],
+    ["yard_bull", "Alternates Raise the Lantern: gains 8 Block and Club: 14 damage and 2 Shaken on you, starting with Raise the Lantern.", [], ["Raise the Lantern", "Club"], ["regular:24", "hard:24"]],
     ["nightbird", "Always opens with Whistle: 1 Mack arrives, up to 1 Mack, then Distract: 2 Exposed on you, then Whistle Again: 1 Mack arrives, up to 1 Mack, then Leave: flees.", ["Whistle", "Distract", "Whistle Again", "Leave"], ["(gone)"], ["regular:8", "hard:8"]],
-    ["big_sal", "Always opens with Shakedown 8, then repeats in order: Call the Boys, Count the Money, Shakedown 8.", ["Shakedown"], ["Call the Boys", "Count the Money", "Shakedown"], ["regular:72", "hard:80"]],
+    ["big_sal", "Always opens with Shakedown 10, then repeats in order: Call the Boys, Count the Money, Shakedown 10.", ["Shakedown"], ["Call the Boys", "Count the Money", "Shakedown"], ["regular:72", "hard:80"]],
     // The maintainer's ruling 2 (act1-rulings.md, 2026-12-04): "The Peacoat at 42 HP", resized by tune-fights (2026-12-06).
-    ["peacoat", "Alternates Two Swings 5x2 and Laugh It Off: gains 12 Block and 3 Grit, starting with Two Swings.", [], ["Two Swings", "Laugh It Off"], ["regular:70", "hard:77"]],
+    ["peacoat", "Alternates Two Swings 6x2 and Laugh It Off: gains 12 Block and 3 Grit, starting with Two Swings.", [], ["Two Swings", "Laugh It Off"], ["regular:70", "hard:77"]],
     // Batch B3 (2026-12-04): Hold Forth gains 1 Grit (lint 17), and the cycle starts at Rap the Knuckles.
     ["professor", "Repeats in order: Rap the Knuckles, Hold Forth, Class Is in Session.", [], ["Rap the Knuckles", "Hold Forth", "Class Is in Session"], ["regular:90", "hard:99"]],
   ];
@@ -135,7 +134,7 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
   }
 
   // Most cases bring their Goon only once the calendar has set its flags (rule 185), so these fights hold them.
-  it('goon: "Each turn it picks at random: Punch 7 (about 65%) or Grab (about 35%). It never uses Grab twice in a row."', () => {
+  it('goon: "Each turn it picks at random: Punch 9 (about 65%) or Grab (about 35%). It never uses Grab twice in a row."', () => {
     const fs = fights("goon", () => ["word_out", "ragman_paying"]);
     const seqs = seqsOf(fs, "goon");
     const twice = seqs.filter((s) => s.some((a, i) => i > 0 && a === "Grab" && s[i - 1] === "Grab"));
@@ -150,7 +149,7 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
 
   // The maintainer's ruling 1 (2026-12-04): after the read he fights instead of hiding. teeth (2026-12-06, BRIEF 5.10):
   // and after his first round he fights whether or not the debts are read.
-  it('ragman: opens with Call a Debtor (a Debtor, up to 2), Hooked Pole 10, Collect (4 per Debtor), Call Another Debtor (a Debtor, up to 2, and 2 Grit), then repeats Hooked Pole, Hooked Pole, Two Hooks (7 twice, 2 Grit); once "Read out their debts" fills, Two Hooks replaces Call Another Debtor and Hooked Pole replaces Collect', () => {
+  it('ragman: opens with Call a Debtor (a Debtor, up to 2), Hooked Pole 13, Collect (5 per Debtor), Call Another Debtor (a Debtor, up to 2, and 2 Grit), then repeats Hooked Pole, Hooked Pole, Two Hooks (9 twice, 2 Grit); once "Read out their debts" fills, Two Hooks replaces Call Another Debtor and Hooked Pole replaces Collect', () => {
     const fs = fights("ragman");
     let swapped = 0;
     const bad: string[] = [];

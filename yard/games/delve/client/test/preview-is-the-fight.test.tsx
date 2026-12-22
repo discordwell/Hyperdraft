@@ -10,8 +10,8 @@
 // card's face shows exactly the hits it deals.
 
 import { describe, expect, it } from "vitest";
-import type { CaseId, GameEvent, GameState, LogEntry, RelicId, StatusStacks } from "../../../../packages/core/src/index.ts";
-import { legalActions, observe, step } from "../../../../packages/core/src/index.ts";
+import type { CaseId, Game, GameEvent, GameState, LogEntry, RelicId, StatusStacks } from "../../../../packages/core/src/index.ts";
+import { dealsOf, deckCards, gameForRun, legalActions, newRun, observe, seed as runSeed, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { OWN_STATUSES } from "../../content/statuses.ts";
@@ -32,21 +32,21 @@ import { shown, strikes, strikesOnOneFoe } from "./strikes.ts";
 const flat = (l: readonly LogEntry[]): GameEvent[] => l.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 
 /** The hits the step deals the foes in its turn's end (its first block: the Work and the noise, before the foes act). */
-function dealtByStep(s: GameState, payload: string): number[] | null {
-  const r = step(game, s, { t: "endTurn", payload });
+function dealtByStep(s: GameState, payload: string, g: Game = game): number[] | null {
+  const r = step(g, s, { t: "endTurn", payload });
   if (!r.ok) return null;
   const end = r.events.find((b) => b.block === "endTurn");
   return end === undefined ? [] : flat(end.children).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [e.amount] : []));
 }
 
 /** Each laid card's face as the course draws it (course.tsx `LaidCard`), from the preview's own fires and hits. */
-function facesOf(s: GameState, payload: string, p: Preview): { readonly name: string; readonly uid: number; readonly text: string; readonly ops: readonly CourseOp[] }[] {
-  const o = observe(game, s);
+function facesOf(s: GameState, payload: string, p: Preview, g: Game = game): { readonly name: string; readonly uid: number; readonly text: string; readonly ops: readonly CourseOp[] }[] {
+  const o = observe(g, s);
   const dealt = dealtOf(p);
   return (rowOf(payload) ?? []).map((l) => {
     const c = o.run.deck.find((x) => (x.uid as unknown as number) === l.uid)!;
     const tiers = p.fires.filter((f) => f.uid === l.uid).map((f) => f.tier);
-    return { name: c.name, uid: l.uid, ops: cardData(game, c.card)?.ops ?? [], text: faceOf(c, l.uid, o, undefined, tiers.length === 0 ? undefined : Math.max(...tiers), undefined, null, dealt[l.uid] ?? []).face.text };
+    return { name: c.name, uid: l.uid, ops: cardData(g, c.card)?.ops ?? [], text: faceOf(c, l.uid, o, undefined, tiers.length === 0 ? undefined : Math.max(...tiers), undefined, null, dealt[l.uid] ?? []).face.text };
   });
 }
 
@@ -64,15 +64,15 @@ type Tally = { rows: number; hitRows: number; readonly wrong: string[]; readonly
  * previewed, worked by the step itself, and each laid card's face read; then the longest row is worked and the fight
  * goes on.
  */
-function sweep(t: Tally, label: string, deck: readonly KindKey[], tier: number, relics: readonly string[], caseId: string, seed: number): void {
+function sweep(t: Tally, label: string, deck: readonly KindKey[], tier: number, relics: readonly string[], caseId: string, seed: number, g: Game = game): void {
   const cards = deck.map((x) => ({ card: kindId(x) as never, upgraded: true, tier }));
-  let s = encounterState(game, { caseId: caseId as CaseId, difficulty: "hard", soured: false, deck: cards, relics: relics as RelicId[], flags: [], hp: 90 }, seed);
+  let s = encounterState(g, { caseId: caseId as CaseId, difficulty: "hard", soured: false, deck: cards, relics: relics as RelicId[], flags: [], hp: 90 }, seed);
   for (let turn = 0; turn < 3 && s.screen.screen === "encounter" && s.screen.enc.outcome === null; turn++) {
-    const pays = legalActions(game, s).flatMap((l) => (l.action.t === "endTurn" && l.action.payload !== "" ? [l.action.payload] : []));
+    const pays = legalActions(g, s).flatMap((l) => (l.action.t === "endTurn" && l.action.payload !== "" ? [l.action.payload] : []));
     const picked = [...pays].sort((a, b) => b.length - a.length || (a < b ? -1 : 1)).slice(0, 4);
     for (const payload of picked) {
-      const p = preview(game, s, payload);
-      const real = dealtByStep(s, payload);
+      const p = preview(g, s, payload);
+      const real = dealtByStep(s, payload, g);
       const where = `${label} t${tier} [${caseId}] ${relics.join()} row ${payload}`;
       if (p === null || real === null) {
         t.wrong.push(`${where}: the preview or the step refused a row the pack takes`);
@@ -81,7 +81,7 @@ function sweep(t: Tally, label: string, deck: readonly KindKey[], tier: number, 
       t.rows++;
       if (JSON.stringify(p.dealt.map((d) => d.amount)) !== JSON.stringify(real)) t.wrong.push(`${where}: previewed ${p.dealt.map((d) => d.amount)}, dealt ${real}`);
       const dealt = dealtOf(p);
-      for (const f of facesOf(s, payload, p)) {
+      for (const f of facesOf(s, payload, p, g)) {
         const mine = strikes(dealt[f.uid] ?? [], f.ops);
         if (JSON.stringify(shown(f.text)) !== JSON.stringify(mine)) t.wrong.push(`${where}: ${f.name}'s face ${f.text} shows ${shown(f.text)}, it deals ${mine}`);
       }
@@ -93,7 +93,7 @@ function sweep(t: Tally, label: string, deck: readonly KindKey[], tier: number, 
         for (const id of [...held(enc.player.statuses), ...enc.enemies.flatMap((e) => held(e.statuses))]) t.statuses.add(id);
       }
     }
-    const r = step(game, s, { t: "endTurn", payload: picked[0] ?? "" });
+    const r = step(g, s, { t: "endTurn", payload: picked[0] ?? "" });
     if (!r.ok) break;
     s = r.state;
   }
@@ -125,6 +125,18 @@ describe("the damage preview is the fight (LN446, LN457)", () => {
     expect(t.hitRows).toBeGreaterThan(t.rows / 8);
     expect(relics.filter((r) => !t.held.has(r))).toEqual([]);
     expect(HIT_STATUSES.filter((st) => !t.statuses.has(st))).toEqual([]);
+  });
+
+  it.each(dealsOf(game).map((d) => [d.id, d.tuning] as const))("a run under %s sees its Work as it will fall (2026-12-22)", (id, tuning) => {
+    const run = newRun(game, { seed: runSeed(1), difficulty: "hard", tuning }).run;
+    const dealt = gameForRun(game, run);
+    // Its own first deck, eight cards at a time, so each is laid beside others of it.
+    const deck = deckCards(run).flatMap((c) => (Object.keys(KINDS) as KindKey[]).filter((k) => kindId(k) === c.card));
+    const t: Tally = { rows: 0, hitRows: 0, wrong: [], held: new Set(), statuses: new Set() };
+    const cases = Object.values(game.content.cases).filter((c) => c.act === 1);
+    for (let i = 0; i < deck.length; i += 3) sweep(t, id, [...deck.slice(i), ...deck].slice(0, 8), 1, [], cases[i % cases.length]!.id, 7000 + i, dealt);
+    expect(t.wrong.slice(0, 12), `${t.wrong.length} wrong in ${t.rows} rows`).toEqual([]);
+    expect(t.hitRows).toBeGreaterThan(5);
   });
 
   // The instance the owner names (LN445): an edge the smith's cards fire more than once. Before the mend its face showed

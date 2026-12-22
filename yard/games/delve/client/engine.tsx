@@ -12,7 +12,7 @@
 // so no run a player plays or a reader replays meets one.
 
 import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, dealNamed, dealTable, foldEvents, gameForRun, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
@@ -22,6 +22,7 @@ import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
 import type { Came } from "../mechanics/course/names.ts";
 import { startsFire } from "../mechanics/course/forecast.ts";
 import { foeNames, namesIn } from "../mechanics/course/names.ts";
+import { oreWonBy, oreWonOf } from "../mechanics/course/ops/dig.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { Built, CourseRun, CourseState } from "../mechanics/types.ts";
@@ -35,6 +36,12 @@ import { putOf, takes, turnOf, waits, withCard } from "./turn.tsx";
 
 /** Delve's statuses: an arrival and a fight's start fold with every one of them at 0, as the pack's state holds them. */
 const STATUSES = statusTableOf(game);
+
+/** The ore the fight on now has won (shape.tsx `DelveView.ore`), none outside one. */
+function oreWonIn(s: GameState): number {
+  const course = s.screen.screen === "encounter" ? (s.screen.enc.mech?.[COURSE] as unknown as CourseState | undefined) : undefined;
+  return course === undefined ? 0 : oreWonOf(course);
+}
 
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
@@ -426,8 +433,8 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
  * test/fixtures/hosted-9f7b3f97c.
  */
 const RELEASED: readonly (readonly [variant: string | null, hashes: readonly string[]])[] = [
-  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d", "d1ac30d71588760b", "ebb4e98957cae3d8", "e965080e8569b903", "0a5cbc942eb3e307", "4458fca0446bfda1", "07d4740bbbdc9336", "eb5bd7e38d38419b", "dc4498bacb64a82b", "f4ea6938dd6d56ec"]],
-  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d", "615fbc0f65c93752", "048ca9d63c717e8e", "b0a699f70aa945f5", "e2f454dfb34e7104", "298271c14047a969", "671dc20f485d26de", "23b8b8302a0fca40", "5aad9d1d8abbfa46", "cb98fa3de2d4731c"]],
+  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d", "d1ac30d71588760b", "ebb4e98957cae3d8", "e965080e8569b903", "0a5cbc942eb3e307", "4458fca0446bfda1", "07d4740bbbdc9336", "eb5bd7e38d38419b", "dc4498bacb64a82b", "f4ea6938dd6d56ec", "f8ea50c97e6d107f"]],
+  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d", "615fbc0f65c93752", "048ca9d63c717e8e", "b0a699f70aa945f5", "e2f454dfb34e7104", "298271c14047a969", "671dc20f485d26de", "23b8b8302a0fca40", "5aad9d1d8abbfa46", "cb98fa3de2d4731c", "69b69f70cd1d2ee2"]],
 ];
 
 /**
@@ -439,7 +446,7 @@ const KELDS_BENCH: ReadonlySet<string> = new Set(["791f722418d71e91", "31d4ef022
 
 /** The head's content hash under a variant (null: the pack's own), or null for a variant the game does not have. */
 const headHash = (variant: string | null): string | null =>
-  variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null;
+  variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content);
 
 /**
  * Whether the pack holds every card, keepsake, foe and fight a saved run names. A save that names a thing since taken
@@ -532,10 +539,14 @@ export const engine: Engine<Shape> = {
   schema: SCHEMA * 100 + 2,
   contentHash: headHash,
   variants: VARIANTS,
+  deals: dealTable(game),
   migrateSave(raw, previous, current) {
-    const variant = RELEASED.find(([v, hashes]) => hashes.includes(previous) && headHash(v) === current)?.[0];
-    if (variant === undefined) return null;
     const state = raw as DelveState | null;
+    // A run with a deal goes on under the head's content, whatever build it was taken on: no build before deals wrote
+    // one, so nothing it names is carried but by `namesHeld`.
+    const deal = dealNamed(game, state?.inner?.run?.tuning)?.tuning;
+    const variant = deal !== undefined && headHash(deal) === current ? deal : RELEASED.find(([v, hashes]) => hashes.includes(previous) && headHash(v) === current)?.[0];
+    if (variant === undefined) return null;
     if (state?.inner?.contentHash !== previous || !state.inner.run || !Array.isArray(state.row)) return null;
     if (!namesHeld(gameForRun(game, variant === null ? {} : { tuning: variant }), state.inner)) return null;
     const inner = structuredClone(state.inner);
@@ -559,20 +570,23 @@ export const engine: Engine<Shape> = {
     const a = actionOf(s, key);
     return a === null ? { ok: false, reason: REFUSED } : stepOf(s, a);
   },
-  present: (s) => ({ inner: playerView(s.inner), row: s.row, fired: 0 }),
+  present: (s) => ({ inner: playerView(s.inner), row: s.row, fired: 0, ore: oreWonIn(s.inner) }),
   // A Work's fires count up as its replay folds them, and its last event, the row cleared, ends the count: the shell keeps
   // the folded view when a replay settles, so a count left standing hid the forecast on every later turn (T7 r1 p1
   // fixer, 2026-12-09: the lookers' worst finding).
   fold: (v, e) => {
     if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
     if (e.e === "mech" && e.by === COURSE && startsFire(e.ev)) return { ...v, fired: v.fired + 1 };
-    return { ...v, inner: foldEvents(v.inner, [{ block: "play", label: "", children: [e] }], STATUSES) };
+    if (e.e === "mech" && e.by === COURSE && oreWonBy(e.ev, e.n) > 0) return { ...v, ore: (v.ore ?? 0) + oreWonBy(e.ev, e.n) };
+    const inner = foldEvents(v.inner, [{ block: "play", label: "", children: [e] }], STATUSES);
+    return e.e === "encounterEnded" ? { ...v, inner, ore: 0 } : { ...v, inner };
   },
   // Every field of the view: the replay keeps the folded view when this finds nothing.
   differ: (a, b) => {
     const keys: string[] = (Object.keys(a.inner) as (keyof typeof a.inner)[]).filter((k) => JSON.stringify(a.inner[k]) !== JSON.stringify(b.inner[k]));
     if (JSON.stringify(a.row) !== JSON.stringify(b.row)) keys.push("row");
     if (a.fired !== b.fired) keys.push("fired");
+    if (a.ore !== b.ore) keys.push("ore");
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
   shown: shownOf,
@@ -603,11 +617,11 @@ export const engine: Engine<Shape> = {
     fresh: NEW_PROFILE,
     parse: (raw) => {
       const r = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Profile>;
-      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [] };
+      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [], ...(r.deals === undefined ? {} : { deals: parseDealBook(r.deals) }) };
     },
     // A cold open counts as seen once started, so abandoning the run for a new one does not deal it again (rule 150).
     started: (p, s) => (p.coldOpensSeen.includes(s.inner.run.coldOpen) ? p : { ...p, coldOpensSeen: [...p.coldOpensSeen, s.inner.run.coldOpen] }),
-    afterRun: (p, s) => profileAfterRun(p, s.inner),
+    afterRun: (p, s) => profileAfterRun(p, s.inner, game),
   },
   // A player of the pack reads `inner`. A turn it plays in a fight is its end of the turn with a row: here, the cards
   // laid now lifted, each card of its row laid left to right, then the Work. Every other key is the pack's own.
