@@ -27,7 +27,7 @@ A Debt you give is Attack for them. Poison Pill holds it back for one turn only:
 ## Against the other decks
 
 - Bull Run: a good match. Loan Shark early, Tripwire beside him, Undertow for the dear ones, and Whale when they are wide.
-- Bear Raid: hard. The Debt they lend you kills more than their attacks: repay it before Black Swan, and keep Audit for Compound Interest.
-- Old Money: hard, and long. They do not borrow and are in no hurry to attack, so half your traps wait in vain. An attack into a Monopoly costs rent: send few and big.
+- Bear Raid: even. The Debt they lend you kills more than their attacks: repay it before Black Swan, and keep Audit for Compound Interest.
+- Old Money: even, and long. They do not borrow and are in no hurry to attack, so half your traps wait in vain. An attack into a Monopoly costs rent: send few and big.
 - Vulture Fund: even. Whale sends their small ones home without killing them, and wins it when she comes.
-- Quick Money: hard. Whale and Undertow turn it; Piranhas are wasted on Traders that cost 1.
+- Quick Money: a little worse for you. Whale and Undertow turn it; Piranhas are wasted on Traders that cost 1.
