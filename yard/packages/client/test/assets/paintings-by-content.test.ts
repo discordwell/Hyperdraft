@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, expect, it } from "vitest";
-import { removeDir, tempDir } from "@yard/tmp";
+import { removeDir, tempDir } from "../../../tmp/src/index.ts";
 import { blobOf, paintingsByContent, sha } from "../../scripts/paintings.ts";
 
 const repo = tempDir("yard-paintings-");

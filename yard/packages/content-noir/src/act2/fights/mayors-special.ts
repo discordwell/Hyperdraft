@@ -64,7 +64,7 @@ export const mayorsSpecial: Fight = {
           at: 0.34, pose: "book", startProgress: [{ flag: PAYROLL_FIGURE, amount: 2 }], onFill: [fleeAll(BANDSMAN), fleeAll(LADY), fleeAll(WISHER)],
           line: { who: { by: "enemy", enemy: HALE }, says: "Mr. Ashworth has been very generous to this city." },
         }),
-        step("stop_the_train", "Stop the train", [symbols(4, "boot", "key")], { at: 0.12, pose: "key", faces: "left", startProgress: [{ flag: PLATES_READ, amount: 1 }] }),
+        step("stop_the_train", "Stop the train", [symbols(4, "boot", "key")], { at: 0.12, pose: "boot", faces: "left", startProgress: [{ flag: PLATES_READ, amount: 1 }] }),
         step("defeat_hale_on_the_special", "Defeat Mayor Hale", [defeat(HALE)], { at: 0.36, pose: "boot" }),
       ),
     ],
