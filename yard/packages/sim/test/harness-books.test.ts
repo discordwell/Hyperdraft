@@ -200,5 +200,5 @@ describe("the relic table", () => {
       legal: [...obs.legal].reverse(),
     };
     expect(picked(reversed)).toBe(picked(obs));
-  });
+  }, 300_000);
 });

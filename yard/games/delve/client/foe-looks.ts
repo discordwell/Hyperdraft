@@ -97,6 +97,13 @@ export const FREEZES = "freezes";
 export const COLD_TO = "cold-to";
 /** A Standing Stone her hit has just moved goes round behind the others to the back of the ring, and they each come a place nearer. */
 export const ROUNDS = "rounds";
+/**
+ * What a foe does as it falls, its fall and its blow in one (skin/last.ts): a Crawler lets go of the roof over Wren, a Lake
+ * Eel runs back along the blocks to her, and a Stair Watch throws his spear.
+ */
+export const LETS_GO = "lets-go";
+export const RUNS_BACK = "runs-back";
+export const HURLS = "hurls";
 /** What a felled Digger carried, `n` ore, tumbles out of its creel and goes to her. */
 export const SPILLS = "spills";
 /** The Cracks of one that fell run on along the ground to another (Fault Line): the beat's `who` is the fallen one, its `n` the uid of the one that has them now. */

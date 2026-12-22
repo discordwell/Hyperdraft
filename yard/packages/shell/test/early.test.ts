@@ -7,14 +7,14 @@ import { readManifest } from "../../core/node/manifest.ts";
 import type { EarlyTitle } from "../node/early.ts";
 import { pageOf, quietMarkup, scriptOf, titlesOf, withEarlyTitle } from "../node/early.ts";
 import { loadClientWith, shellGameIds } from "../node/load.ts";
-import type { EarlyTitles, Kept, Row } from "../src/app/early.ts";
-import { earlyMarkup, keptNow, leftStills, markupAt, standEarly } from "../src/app/early.ts";
+import type { Asked, EarlyTitles, Kept, Row } from "../src/app/early.ts";
+import { askedNow, earlyMarkup, keptNow, leftStills, markupAt, standEarly } from "../src/app/early.ts";
 import { Store } from "../src/app/store.ts";
 import type { GameClient, GameShape } from "../src/game.ts";
 import { KEY, storageKey } from "../src/game.ts";
 import { boxOf } from "../src/layout/screens.ts";
 import { NO_PAST, withRun } from "../src/session/past.ts";
-import { memoryStore, writePast, writeSettings, readSettings } from "../src/session/save.ts";
+import { memoryStore, readSettings, writeLast, writePast, writeSettings } from "../src/session/save.ts";
 import { ManualClock, fakeReplayer } from "./fixture/replayer.ts";
 import { tiny } from "./fixture/game.tsx";
 
@@ -23,6 +23,7 @@ const IN_A_BROWSER = ["broadside"];
 
 const DRAW = join(import.meta.dirname, "../src/app/early-draw.tsx");
 const NEW: Kept = { save: false, runs: 0, streak: false, device: null };
+const FIRST_RUN: Asked = { hard: false, save: false, streak: false, notice: false };
 const NUMBER = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
 
 /** Markup with what stands in for its pictures and the marks of his last runs out of it: a drawing is stretched to its place, and the marks are not shown. */
@@ -34,15 +35,15 @@ describe("the title before the script", () => {
     const { client, other } = await loadClientWith<typeof import("../src/app/early-draw.tsx"), GameClient<GameShape>>(m, DRAW);
     const seen = [[1728, 934], [1512, 860], [1366, 700], [1280, 720], [1024, 768], [1920, 970], [844, 390], [750, 340], [667, 331], [800, 360]] as const;
     // Each picture of it has a small copy, whose address is no place for the sizes between two boxes to be read.
-    const shown = other.shownOn(client, seen.flatMap(([w, h]) => {
+    const shown = other.shownOn([other.titleOf(client, NEW), other.newRunOf(client, FIRST_RUN)], seen.flatMap(([w, h]) => {
       const fit = boxOf({ w, h }, client.forms ?? [], undefined, client.fillsWindow === true);
       return fit.ok ? [fit.box] : [];
     }));
     const pictures = [...shown.pictures.keys()];
     const stills = Object.fromEntries([...pictures, ...shown.paintings.keys()].map((name, i) => [name, `data:image/webp;base64,UklGR${i}/1e5+20=`]));
-    const titles = titlesOf(client as never, other, m.title, false, stills, (address) => (pictures.includes(address) ? `./assets/${pictures.indexOf(address)}.webp` : null));
+    const titles = titlesOf(client as never, other, m.title, { records: true, urlOf: (address) => (pictures.includes(address) ? `./assets/${pictures.indexOf(address)}.webp` : null) }, stills);
     const stood = new Set<string>();
-    const kepts: readonly Kept[] = [NEW, { save: true, runs: 0, streak: false, device: null }, { save: true, runs: 3, streak: true, device: titles.device.length > 0 ? 0 : null }];
+    const kepts: readonly (Kept | Asked)[] = [{ ...FIRST_RUN, notice: true }, { ...FIRST_RUN, hard: true }, { ...FIRST_RUN, hard: true, save: true, streak: true }, NEW, { save: true, runs: 0, streak: false, device: null }, { save: true, runs: 3, streak: true, device: titles.device.length > 0 ? 0 : null }];
     let drawn = 0;
     for (const [w, h] of seen) {
       const fit = boxOf({ w, h }, titles.forms, undefined, titles.fills);
@@ -52,7 +53,7 @@ describe("the title before the script", () => {
         for (const [name, still] of Object.entries(stills)) if (html.includes(`url(&quot;${still}&quot;)`)) stood.add(name);
         const early = bare(html).replace(/^<div[^>]*>|<\/div>$/g, "");
         other.keepStills(stills);
-        const script = bare(quietMarkup(other.titleOf(client, kept)(fit.box)).text);
+        const script = bare(quietMarkup(("runs" in kept ? other.titleOf(client, kept) : other.newRunOf(client, kept))(fit.box)).text);
         const at = `${id} at ${w} by ${h}, ${JSON.stringify(kept)}`;
         expect(early.replace(NUMBER, "#"), at).toBe(script.replace(NUMBER, "#"));
         const [a, b] = [early, script].map((s) => s.match(NUMBER)!.map(Number));
@@ -129,6 +130,29 @@ describe("what a browser keeps, before the script can say", () => {
     expect(keptNow(titles, dressed)).toBeNull();
   });
 
+  it("opens the new-run page as the store does: on the difficulty he started last, with the run a new one gives up and his row of wins on that one", () => {
+    const records = { ...titles, deals: false, records: true };
+    const at = storage();
+    const asked = (t: EarlyTitles = records) => askedNow(t, at, keptNow(t, at)!);
+    // Someone new, on Regular, told that runs are recorded; not where the build records none, nor once he has a player's id or said no.
+    expect(asked()!()).toEqual({ ...FIRST_RUN, notice: true });
+    expect(asked({ ...records, records: false })!()).toEqual(FIRST_RUN);
+    writeSettings(at, game.ns, { ...readSettings(at, game.ns), record: false });
+    expect(asked()!()).toEqual(FIRST_RUN);
+    writeSettings(at, game.ns, { ...readSettings(at, game.ns), record: true });
+    at.setItem(storageKey(game.ns, KEY.player), "p-1");
+    expect(asked()!()).toEqual(FIRST_RUN);
+    // His last run was on Hard, where he has two wins in a row; Regular has none to say.
+    writeLast(played(at), game.ns, "hard");
+    const won = { won: true, difficulty: "hard" as const, at: null, where: null, by: null };
+    writePast(at, game.ns, withRun(withRun(NO_PAST, won).past, won).past);
+    expect(asked()!()).toEqual({ hard: true, save: true, streak: true, notice: false });
+    expect(asked()!(false)).toEqual({ hard: false, save: true, streak: false, notice: false });
+    // A win on Hard opens the deals, where the game has them: that page is the script's.
+    expect(asked({ ...records, deals: true })).toBeNull();
+    expect(askedNow({ ...records, deals: true }, storage(), NEW)).not.toBeNull();
+  });
+
   it("is his finished runs, whether his wins say anything, and what the game keeps on the device", () => {
     const at = storage();
     const run = (won: boolean) => ({ won, difficulty: "regular" as const, at: null, where: null, by: null });
@@ -152,7 +176,7 @@ describe("the small copies of its pictures", () => {
     vi.stubGlobal("localStorage", storage);
     vi.stubGlobal("location", { search: "" });
     vi.stubGlobal("document", { baseURI: "https://a.example/play/game/index.html" });
-    vi.stubGlobal("yardStills", undefined);
+    vi.stubGlobal("yardEarly", undefined);
     expect(leftStills()).toEqual({});
     standEarly({ ns: tiny.ns, skin: tiny.skin.skins[0].id, drawings: ["<svg/>", "data:image/webp;base64,AA=="], stills: { "./assets/hall-1.webp": 1 } } as unknown as EarlyTitles, null as unknown as HTMLElement);
     expect(leftStills()).toEqual({ "https://a.example/play/game/assets/hall-1.webp": "data:image/webp;base64,AA==" });
