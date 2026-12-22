@@ -1,7 +1,8 @@
 // A card taken out of the deck, for any game's shop, stop or event (the owner, 2026-12-19: "card removal (should only
 // show your deck when you click and should allow you to back out)"). The deck laid over the page: a press on a card only
-// picks it, the card then stands large beside what taking it out costs, and only the button under it takes it. Back,
-// Escape or a press outside shuts the deck with nothing taken and nothing paid. A card that stays in is dim and says why.
+// picks it, the card then stands large beside what taking it out costs, and only the button under it takes it. Until one
+// is picked its place stands empty over the same button, which says its price and takes nothing yet. Back, Escape or a
+// press outside shuts the deck with nothing taken and nothing paid. A card that stays in is dim and says why.
 // The page that opens it keeps it open or shut and puts itself out of reach (`inert`) under it; a game's gesture for the
 // removal names the ways in: `TAKE_OUT.open`, then `TAKE_OUT.pick(uid)`.
 
@@ -66,8 +67,8 @@ const HAND_REST = 2 * 18 + PHONE.tap + 3 * 6;
 const WIDE_REST = 18 + PHONE.tap + 2 * 6;
 const DESK_REST = 2 * 21 + 2 * 48 + 3 * 16;
 
-/** What a press inside lands on: the ask, the deck, the card picked with what stands under it, a control. Anywhere else is outside, and shuts the deck. */
-const INSIDE = "[data-take-out-ask], [data-take-out-deck], [data-take-out-picked], button";
+/** What a press inside lands on: the ask, the deck, the column of the picked card, a control. Anywhere else is outside, and shuts the deck. */
+const INSIDE = "[data-take-out-ask], [data-take-out-deck], [data-take-out-side], button";
 
 /** A picked card on a phone whose page is `h` tall under its bar, for a game whose cards say much: its column's whole width, and its height as far as the page lets it. */
 export const wideCard = (h: number): Size => ({ w: HAND.side, h: Math.min(Math.round((HAND.side * HAND.big.h) / HAND.big.w), h - 2 * HAND.edge - WIDE_REST) });
@@ -131,8 +132,9 @@ export function TakeOut(props: {
   const once = (e: MouseEvent<HTMLElement>) => {
     if (e.detail !== 0) swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp });
   };
-  const card = props.cards.find((c) => c.uid === picked) ?? null;
+  const going = props.cards.find((c) => c.uid === picked && c.key !== null) ?? null;
   const tip = useTip({ title: "Back", line: "Nothing is taken out and nothing is paid." });
+  const first = useTip({ title: props.words.take, line: "Pick a card first." });
   const draw = props.draw ?? ((c: TakeOutCard, at: TakeOutAt) => <Card face={c.face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} pick tips={at.inSight === at.w} spine={at.inSight < at.w} inSight={at.inSight} kindWord={false} />);
   const inDeck = (c: TakeOutCard, inSight: number) => {
     const strip = inSight < at.small.w;
@@ -197,29 +199,28 @@ export function TakeOut(props: {
               );
             })}
           </div>
-          <ScrollMore list={list} name="take-out-deck" />
+          <ScrollMore list={list} name="take-out-deck" bare />
         </div>
       </div>
-      <div className="col" {...(card === null ? {} : { "data-take-out-picked": "" })} style={{ flex: `0 0 ${at.side}px`, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 16, fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)" }}>
-        {card !== null && card.key !== null && (
-          <>
-            <span data-take-out-large="" style={{ display: "block", flex: "none", width: big.w * grown, height: big.h * grown }}>
-              <span style={{ display: "block", width: big.w, height: big.h, transformOrigin: "0 0", transform: `scale(${grown})` }}>{draw(card, { ...big, zone: `${props.zone}-picked`, large: true, selected: false, inSight: big.w })}</span>
-            </span>
-            <span style={{ textAlign: "center", lineHeight: phone ? "18px" : 1.3, ...(wide ? { whiteSpace: "nowrap" } : {}) }}>{props.words.gone}</span>
-            <span onClickCapture={once} style={{ display: "inline-flex", maxWidth: "100%" }}>
-              <ActionButton actionKey={card.key} control={TAKE_OUT.take} onPressed={() => props.onTaken?.(card.uid)} style={{ display: "inline-flex", alignItems: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(phone ? { fontSize: "var(--fs-md)", padding: "0 14px", minHeight: PHONE.tap } : {}) }}>
-                <span className="display">{props.words.take}</span>
-                {props.price}
-              </ActionButton>
-            </span>
-          </>
-        )}
+      <div className="col" data-take-out-side="" style={{ flex: `0 0 ${at.side}px`, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 16, fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)" }}>
+        <span {...(going === null ? { "data-take-out-place": "", "aria-hidden": true } : { "data-take-out-large": "" })} style={{ display: "block", flex: "none", boxSizing: "border-box", width: big.w * grown, height: big.h * grown, ...(going === null ? PLACE : {}) }}>
+          {going !== null && <span style={{ display: "block", width: big.w, height: big.h, transformOrigin: "0 0", transform: `scale(${grown})` }}>{draw(going, { ...big, zone: `${props.zone}-picked`, large: true, selected: false, inSight: big.w })}</span>}
+        </span>
+        <span style={{ textAlign: "center", lineHeight: phone ? "18px" : 1.3, ...(wide ? { whiteSpace: "nowrap" } : {}), ...(going === null ? { visibility: "hidden" } : {}) }}>{props.words.gone}</span>
+        <span onClickCapture={once} style={{ display: "inline-flex", maxWidth: "100%" }}>
+          <ActionButton actionKey={going?.key ?? null} {...(going === null ? { tip: first } : {})} control={TAKE_OUT.take} onPressed={() => going !== null && props.onTaken?.(going.uid)} style={{ display: "inline-flex", alignItems: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(phone ? { fontSize: "var(--fs-md)", padding: "0 14px", minHeight: PHONE.tap } : {}) }}>
+            <span className="display">{props.words.take}</span>
+            {props.price}
+          </ActionButton>
+        </span>
         {!phone && back}
       </div>
     </div>
   );
 }
+
+/** Where the picked card will stand: its outline and nothing in it, so no part of the column moves as one is picked. */
+const PLACE = { border: "2px dashed color-mix(in srgb, var(--on-back) 34%, transparent)", borderRadius: 12 } as const;
 
 const BARE = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
 

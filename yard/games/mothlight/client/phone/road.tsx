@@ -95,7 +95,7 @@ function Market(props: PageProps & { readonly act: number; readonly stock: Fence
   const burnKey = (uid: number) => keyOf(legal, (a) => a.t === "removeCard" && a.card === uid);
   const short = gold < stock.removalPrice;
   if (burning && !stock.removalUsed && !short)
-    return <BurnPage {...props} region="fence" ground={ground} title={`Burn a card for ${stock.removalPrice} gold`} deed={<>Burn it <Gold n={stock.removalPrice} /></>} cards={props.deck.filter((c) => burnKey(c.uid) !== null)} keyFor={burnKey} back={() => setBurning(false)} />;
+    return <BurnPage {...props} region="fence" ground={ground} title={`Remove a card for ${stock.removalPrice} gold`} deed={<>Remove it <Gold n={stock.removalPrice} /></>} cards={props.deck.filter((c) => burnKey(c.uid) !== null)} keyFor={burnKey} back={() => setBurning(false)} />;
   const relic = (id: string | null) => keyOf(legal, (a) => a.t === "buyRelic" && a.relic === id);
   const buying = stock.relics.find((r) => r.relic === picked && !r.sold);
   const leave = keyOf(legal, (a) => a.t === "leaveFence");
@@ -113,7 +113,7 @@ function Market(props: PageProps & { readonly act: number; readonly stock: Fence
       foot={
         <>
           {!stock.removalUsed && (
-            <button type="button" className="quiet" data-control="burn" onClick={() => setBurning(!burning)}>Burn a card</button>
+            <button type="button" className="quiet" data-control="burn" onClick={() => setBurning(!burning)}>Remove a card</button>
           )}
           {burning && !stock.removalUsed ? <span className="ph-dear">It costs {stock.removalPrice} gold. You have {gold}.</span> : buying !== undefined && relic(picked) !== null && <ActionButton actionKey={relic(picked)} className="go"><span className="ph-deed">Buy it <Gold n={buying.price} /></span></ActionButton>}
           {leave !== null && <OnButton k={leave} moveOn="leave">Sail on</OnButton>}
@@ -163,7 +163,7 @@ function PhoneDark(props: PageProps & { readonly act: number; readonly choice: C
   const answer = choice.answers.find((a) => a.id === picked) ?? null;
   const of = pictureOf(choice.id, props.act);
   if (answer !== null && asking)
-    return <BurnPage {...props} region="dark" ground={<Ground box={box} of={of} />} title={`${answer.says}: which card?`} deed="Burn it" cards={props.deck.filter((c) => answer.burns!.some((uid) => uid === c.uid))} keyFor={(uid) => keyOf(props.model.legal, (a) => a.t === "mech" && a.payload === `${answer.id}:${uid}`)} back={() => setAsking(false)} />;
+    return <BurnPage {...props} region="dark" ground={<Ground box={box} of={of} />} title={`${answer.says}: which card?`} deed="Remove it" cards={props.deck.filter((c) => answer.burns!.some((uid) => uid === c.uid))} keyFor={(uid) => keyOf(props.model.legal, (a) => a.t === "mech" && a.payload === `${answer.id}:${uid}`)} back={() => setAsking(false)} />;
   const card = answer?.lines.find((l) => l.card !== undefined)?.card;
   const none = choice.answers.every((a) => a.not !== null);
   const high = Math.min(250, box.size.h - 150);
