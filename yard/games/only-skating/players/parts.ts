@@ -46,7 +46,7 @@ function byRule({ before, after }: StepSeen): Partial<Record<PartKey, number>> {
 
 /** A number of parts dealt to a run by its seed, none twice, any part but those nothing gives. */
 function dealt(n: number, seed: number): PartKey[] {
-  const open = PART_KEYS.filter((k) => PARTS[k].from !== "gone");
+  const open = PART_KEYS;
   // A walk of the pack by a step that shares no factor with its size, so that each is dealt as often as the next.
   const step = 7;
   return Array.from({ length: n }, (_, i) => open[((seed * n + i) * step) % open.length]!);

@@ -65,6 +65,9 @@ upgrades change what multiplies. The pool is as large as its jobs.
 
 ## 3. Balance
 
+- **Two test players from the first table on:** one takes what looks best, as a newcomer does, and one knows what things are worth.
+  `pnpm yard heads --game X` says how far each gets on Hard, in about two minutes. The first sets Act 1, with strangers; the second sets
+  the last act. A game with rules of its own writes both in `players/run.ts` (`yard/games/README.md`).
 - **The players' lead reads every hosted build:** where runs end, for the strongest player and for one that takes every gift; what wins
   share; what is never taken; what a card taken blindly costs. Lines, never a gate.
 - **More than one way to win.** The reading forces each kind of deck and says how often it wins. Several must.
@@ -99,6 +102,9 @@ machine, one by mouse and one by finger find no dead end. Sound, rules inside, h
 
 A part is born in a game, built by whoever needs it. The owner of the shared folder lifts it when a second game wants it, switches it on in
 every game, and deletes the copies and the switch. A part a game must ask for is not done.
+
+What the shell and the rule book do for a new game, page by page, and the little the game writes for each:
+[shell/README.md](shell/README.md).
 
 Each game keeps its fight, its world, words, figures, music and endings, how its map and energy are drawn, the shape of its END TURN, and
 its shop and reward pages. **It keeps its economy too:** how many are offered, what is for sale and for what, how an artifact comes. No

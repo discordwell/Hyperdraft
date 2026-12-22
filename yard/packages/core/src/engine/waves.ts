@@ -159,6 +159,7 @@ export function checkCleared(es: EncSim): void {
     // boss waits for his people to stand.
     if (lying(es).length > 0 && (next === -1 ? enc.tier !== "normal" : enc.waves[next]!.due !== null && waveSlotsAt(es, next).length > 0)) return;
     if (next !== -1) {
+      if (def.waves[next]?.onItsTurn === true) return;
       if (def.waves[next]?.afterTurnEnd === true && definingTurnEnds()) return;
       bringIn(es, next, "cleared");
       continue;

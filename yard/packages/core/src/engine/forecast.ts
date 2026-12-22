@@ -49,7 +49,7 @@ import { encSim, enemyByUid, enemyDef, faceOf } from "./lookup.ts";
 import { HESITATE, actionDef, patternOf } from "./intents.ts";
 import { hasStatic } from "./triggers.ts";
 import type { PayloadFire } from "../mechanic.ts";
-import { mechHidesIntent, payloadsOf, runTurnStart } from "../mechanic.ts";
+import { mechHidesIntent, mechTurnAhead, payloadsOf, runTurnStart } from "../mechanic.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { endTurnThroughEnemyTurn, runTurnEnd } from "./turn.ts";
 import { SCREEN_SEED, isFoundOut, redrawPiles } from "./public-sample.ts";
@@ -218,6 +218,8 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
   if (plays) {
     const state = cloneState(es.state);
     redrawPiles(state, SCREEN_SEED);
+    // As much health missing as he really lacks, so a move that heals him (Bishop Carrow's) does here what it will do.
+    state.run.maxHp += UNHURT - state.run.hp;
     state.run.hp = UNHURT;
     let acting: Entry | null = null;
     let events = 0;
@@ -323,6 +325,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     if (sim.enc.outcome === null) {
       const later = encSim({ game: sim.game, state: cloneState(sim.state), log: quiet });
       decayStatuses(later, "player");
+      mechTurnAhead(later);
       for (const e of sim.enc.enemies) {
         const entry = enemies.get(e.uid);
         if (entry !== undefined && entry.justIn) {

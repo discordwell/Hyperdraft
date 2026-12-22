@@ -126,7 +126,7 @@ export const own: OwnPlan = {
       hidden: acts.map(waits),
     },
     dark: { name: "A choice", instead: true, gives: ["Two or three answers, each saying what it gives and what it costs."] },
-    ambush: { name: "An ambush", gives: [`Each foe starts with Flame: ${acts.map((act) => `${AMBUSH_FLAME[act]} in Act ${act}`).join(", ")}.`] },
+    ambush: { name: "An ambush", gives: [`Each foe starts with more Flame: ${acts.map((act) => `${AMBUSH_FLAME[act]} in Act ${act}`).join(", ")}.`] },
   },
   hidden: Object.fromEntries(acts.map((act) => [act, keepers(act)])),
   taken: "Not all that the dark water gives is counted, nor that a page's first card leans to your kind, and you carry no Dark Lantern, which is never offered what only a light is good for.",

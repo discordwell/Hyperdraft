@@ -133,6 +133,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   starstruck: { svg: inked("M11 2.6l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6-5-2.9-5 2.9 1.2-5.6L3 8.4l5.6-.6Z", PALETTE.lemon, 1.4) + line("M19.4 15.4v5M16.9 17.9h5", 1.6), title: "Starstruck" },
   // A prize he gave it, which it holds instead of its move: a wrapped box in his ribbon.
   gift: { svg: inked("M4 10h16v10.5H4Z", PALETTE.cream) + inked("M3 7h18v3H3Z", PALETTE.cream, 1.4) + inked("M10.8 7h2.4v13.5h-2.4Z", PALETTE.pink, 1) + line("M12 7c-1.6-3.6-6-3.2-4.4-.2M12 7c1.6-3.6 6-3.2 4.4-.2", 1.6), title: "Prize" },
+  // Asleep, in a room one hand long: three Zs, each bigger as they rise.
+  asleep: { svg: line("M3 15.4h4.4L3 20.6h4.6", 2) + line("M8.6 8.6h5.6l-5.6 6.8h5.9", 2.3) + line("M14.8 2.6h6.4l-6.4 7.6h6.8", 2.6), title: "Asleep" },
   hiding: { svg: inked(ellipse(8.6, 9.4, 3.2, 3.2), PALETTE.lilac, 1.4) + dot(7.4, 9, 0.9) + inked("M11 3h10v18H11Z", PALETTE.wall), title: "Hiding" },
   counted: { svg: [[5, 18], [10, 18], [10, 12.6], [15, 18], [15, 12.6], [15, 7.2], [20, 18], [20, 12.6], [20, 7.2]].map(([x, y]) => dot(x!, y!, 1.9)).join("") + line("M3 21.4h19", 1.4), title: "Counted" },
   // Creeped Out: a small ghost that stays on it, and lands with every turn's first card.
@@ -154,8 +156,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   call: { svg: line("M14 3h7v18h-7") + inked(PERSON(16.6, 0.66), PALETTE.lilac, 1.2) + line("M2.6 12h8.4M7.8 8.6L11.2 12l-3.4 3.4", 2.2), title: "Calls one in" },
   // The Doorman's door: his Block, and off it an arrow back the way the move came (the Hard tuning, 2026-12-22).
   swing: { svg: inked("M3 5l6-2 6 2v6c0 5-2.6 8-6 10-3.4-2-6-5-6-10Z", PALETTE.tileLight, 1.6) + line("M9 11.6h11.4M16.8 7.6l4 4-4 4", 2.4), title: "Swings back on him" },
-  // A nerve filled up again: the thing takes Fright off itself.
-  mend: { svg: line("M3.6 3h6.4v18H3.6Z") + solid("M3.6 7.4h6.4V21H3.6Z") + line("M17 20V5.6M12.9 9.8L17 5.6l4.1 4.2", 2.4), title: "Mends" },
+  // The scare's burst with an arrow going down: Fright coming off the thing.
+  mend: { svg: inked(burst(8, 7.8, 4.2, -Math.PI / 2, 9.2, 10.4), PALETTE.pink, 1.4) + line("M18.6 5v14M15.2 15.6l3.4 3.4 3.4-3.4", 2.2), title: "Fright off" },
   // A nerve in three parts, one of them gone.
   parts: { svg: line("M3 8h18v8H3ZM9 8v8M15 8v8", 1.8) + solid("M3 8h6v8H3Z", PALETTE.tileLight), title: "Nerve in parts" },
   lost: { svg: solid(burst(8, 8, 4)) + line("M3.4 3.4l17.2 17.2", 2.6) + line("M3.4 3.4l17.2 17.2", 1, PALETTE.paper), title: "Skips its move" },

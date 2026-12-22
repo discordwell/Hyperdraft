@@ -9,7 +9,7 @@ export const WICK = "wick";
 export type Does =
   /** The wick catches n more times. */
   | "catch"
-  /** Energy goes down to 1; `spent` is what went. */
+  /** Energy goes down to n; `spent` is what went. */
   | "spend"
   /** Burn cards of the hand: exactly n, up to n, or all of it. */
   | "burn" | "burnUpTo" | "burnHand"
@@ -39,6 +39,8 @@ export type Does =
 export type CountOf =
   /** 1 while the energy counts as 1; 1 while it does or there are 2 left. */
   | "spark" | "near"
+  /** 1 while a win now would light the lantern by its energy. */
+  | "wins"
   | "caught" | "spent" | "burnt" | "burntCost" | "burnedBy3" | "out" | "dropped"
   | "lights" | "keeper" | "stayed" | "doubled" | "lines" | "watched"
   /** The other cards of the hand; the draw pile; 1 while it is empty; drawn this turn; in the deck; how many the hand lacks to 5. */

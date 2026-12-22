@@ -5,7 +5,8 @@
 //   types   the pack's and the client's TypeScript projects compile, where the files that run are concerned: advice, once
 //           the other parts have played the game to its end all the same
 //   walk    whole runs by weak players, by the rules alone (packages/sim/bin/walk-run.ts)
-//   build   the client builds
+//   build   the page and the wiki build as the site builds them, from a copy out of git (site-copy.ts); where only the tree
+//           itself builds, that is said and its own build is played
 //   pages   the first pages of the page sweep draw (checks/page/pages.ts `firstPages`)
 //   run     one run is played in a browser to an ending (loops/page-run.ts)
 //   touch   each card is played once in a browser, and what it asks is answered (loops/touch.ts --asks): a run meets a
@@ -36,6 +37,7 @@ import type { FirstPages } from "./first-pages.ts";
 import type { Fault } from "./guard.ts";
 import { MODULE, moduleGraph } from "./modules.ts";
 import { type Timed, runTimed } from "./push.ts";
+import type { SiteBuilt } from "./site-copy.ts";
 
 /** One thing a person cannot get past. `what`: in words a builder can act on; `again`: the command that shows it once more. */
 export type Finding = { readonly kind: Unplayable; readonly where: string; readonly what: string; readonly again: string };
@@ -180,11 +182,21 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     return { findings: r.findings.map((f) => ({ kind: f.kind, where: f.where, what: f.what, again: f.again })), said: r.said, advice: [] };
   };
 
+  /** The site's own build of the game, once there is one. */
+  let site: string | null = null;
   const build = async (): Promise<PartOut> => {
-    const t = await run("build", node, ["packages/shell/bin/build.ts", "--game", m.id], limitMs);
+    const drawnByShell = MODULE.test(m.client!);
+    const t = await run("build", node, drawnByShell ? ["harness/run/site-copy.ts", "--game", m.id, "--out", join(scratch, "site"), "--report", outFile("build")] : ["packages/shell/bin/build.ts", "--game", m.id], limitMs);
     if (t.hung) return { machine: `the client's build ran past ${LIMITS["playable.part-minutes"].value} minutes` };
     const broke = machines(t);
     if (broke !== null) return { machine: broke };
+    const built = t.code === 0 ? read<SiteBuilt>("build") : null;
+    if (built !== null) {
+      site = built.site;
+      const lacking = built.lacking.length === 0 ? "" : `no commit holds ${built.lacking.slice(0, 5).join(", ")}${built.lacking.length > 5 ? ` and ${built.lacking.length - 5} more` : ""}`;
+      if (site === null) return { ...nothing("its client builds in this tree, and the site cannot build it"), advice: [{ code: "site.no-build", path: m.client!, message: `THE SITE CANNOT BUILD IT, though this tree can: ${[built.why, lacking].filter(Boolean).join("; ")}` }] };
+      return { ...nothing(`its client${m.wiki === undefined ? "" : " and its wiki"} built as the site builds`), advice: lacking === "" ? [] : [{ code: "site.lacks", path: `yard/games/${m.id}`, message: `git ignores files of the game, so the site never has them: ${lacking}` }] };
+    }
     return t.code === 0 ? nothing("its client builds") : { findings: [{ kind: "no-build", where: m.client!, what: `the client does not build: ${lastLines(t, 4)}`, again: `pnpm client:build --game ${m.id}` }], said: null, advice: [] };
   };
 
@@ -209,7 +221,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
 
   const browser = async (seed?: number): Promise<PartOut> => {
     rmSync(outFile("run"), { force: true });
-    const t = await run("run", node, ["loops/page-run.ts", "--game", m.id, "--out", outFile("run"), ...(seed === undefined ? [] : ["--seed", String(seed)])], limitMs);
+    const t = await run("run", node, ["loops/page-run.ts", "--game", m.id, "--out", outFile("run"), ...(site === null ? [] : ["--site", site]), ...(seed === undefined ? [] : ["--seed", String(seed)])], limitMs);
     if (t.hung) return { machine: `the run in a browser went past ${LIMITS["playable.part-minutes"].value} minutes` };
     const broke = machines(t);
     if (broke !== null) return { machine: broke };

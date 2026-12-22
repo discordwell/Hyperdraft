@@ -11,7 +11,7 @@
 import { describe, expect, it } from "vitest";
 import { forecastTurn } from "../../../packages/core/src/index.ts";
 import { creditNamedLoss } from "../../../packages/discover/src/strength.ts";
-import { cardFeatures, dot } from "../../../packages/sim/src/policy.ts";
+import { cardFeatures, dot, ratesIn } from "../../../packages/sim/src/policy.ts";
 import { PRIOR_RATES, PRIOR_WEIGHTS } from "../../../packages/sim/src/run-policy.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
@@ -44,7 +44,10 @@ describe("rules 4 (bold.far-stronger, ask T5-strength-credit): a landing names t
 });
 
 describe("rules 2 (LN90, ask T5-card-worth-check): the run policy sees what a trick does", () => {
-  const score = (k: CardKey, fixed = false): number => dot(PRIOR_WEIGHTS, cardFeatures(game, card(k), fixed, PRIOR_RATES, {} as never));
+  // Read as the run policy reads a card: in the deck it would join, here the starter's.
+  const starter = [...game.content.starterDeck].map((c, uid) => ({ uid, card: c, upgraded: false }));
+  const rates = ratesIn(game, { rates: PRIOR_RATES }, starter as never, []);
+  const score = (k: CardKey, fixed = false): number => dot(PRIOR_WEIGHTS, cardFeatures(game, card(k), fixed, rates, {} as never));
   const fix = (k: CardKey): number => score(k, true) - score(k);
 
   // The policy reads a trick's symbols: a fix that adds one is worth more than Brace's draw. (A fix that only draws, as

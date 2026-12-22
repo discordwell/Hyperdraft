@@ -61,8 +61,9 @@ function picksLaid(s: GameState): string {
   return `endTurn:${picks.slice(0, 4).map((u, i) => `${u}@${open[i]}`).join(",")}`;
 }
 
-// A4 (2026-12-18, asks T5-king-idles): the King is act three's (content/act3/foes.ts). He opens on Call the Rows, two
-// blows the shield takes, and a Hall Miner comes when none has empty arms, unless the horn stops him; each piece takes one part off a turn, never a whole turn.
+// A4 (2026-12-18, asks T5-king-idles): the King is act three's (content/act3/foes.ts). He opens on Call the Rows, and a
+// Hall Miner comes when none has empty arms, unless the horn stops him; his first blow is his second turn's (2026-12-22),
+// and the shield takes it. Each piece takes one part off a turn, never a whole turn.
 describe("promise 17: each keeper's thing takes one thing off the King's side", () => {
   it("promise 17: the menders' bucket (dew): his menders stop patching the King", () => {
     const mended = (pieces: readonly Piece[]) => {
@@ -77,7 +78,7 @@ describe("promise 17: each keeper's thing takes one thing off the King's side", 
 
   it("promise 17: the horn (song): nobody comes to carry for the King", () => {
     const rank = (pieces: readonly Piece[]) => enc(pass(kingAlone(pieces))).enemies.filter((e) => e.enemy === foeId("hallminer")).length;
-    // Turn 1 is his opener, his blows on the shield. He stands with nobody to carry for him, so one comes.
+    // Turn 1 is his opener. He stands with nobody to carry for him, so one comes.
     expect([rank(["warmth"]), rank(["warmth", "song"])]).toEqual([1, 0]);
   });
 
@@ -122,12 +123,17 @@ describe("promise 17: each keeper's thing takes one thing off the King's side", 
   });
 
   it("promise 17: the shield-bearer's shield (warmth): the King's first blow does nothing", () => {
+    // What his own first three turns take from a Wren who lays nothing: his first blow is on his second (2026-12-22).
     const lost = (pieces: readonly Piece[]) => {
-      const s = kingAlone(pieces);
-      return s.run.hp - pass(s).run.hp;
+      let s = kingAlone([...pieces, "song"]);
+      return [1, 2, 3].map(() => {
+        const was = s.run.hp;
+        s = pass(s);
+        return was - s.run.hp > 0;
+      });
     };
-    expect(lost(["warmth"])).toBe(0);
-    expect(lost([])).toBeGreaterThan(0);
+    expect(lost(["warmth"])).toEqual([false, false, true]);
+    expect(lost([])).toEqual([false, true, true]);
   });
 });
 
@@ -173,7 +179,9 @@ describe("the keepers' things in the King's words", () => {
   it("each of the King's moves says the thing that takes its part off, by name", () => {
     const bucket = `mends ${KING.mends}, unless you have the bucket the King's menders patch him with`;
     expect(said("Blow")).toMatch(new RegExp(`^\\d+ damage twice \\([^)]+\\) and ${bucket}$`));
-    expect(said("Call the Rows")).toMatch(new RegExp(`^\\d+ damage twice, unless you have the shield that takes the King's first blow, gains \\d+ Rise and ${bucket}$`));
+    // His first Call and his first Stand in the Dark are the opener's (2026-12-22): no blow, and the blow the shield takes.
+    expect(said("Call the Rows")).toMatch(new RegExp(`^gains \\d+ Rise and ${bucket}$`));
+    expect(said("Stand in the Dark")).toMatch(new RegExp(`^\\d+ damage \\([^)]+\\), unless you have the shield that takes the King's first blow, gains \\d+ Guard, \\d+ Rise and ${bucket}$`));
     for (const a of king.pattern.actions) expect(clauses(tc, a.effect), a.name).not.toMatch(/kit holds|morning|Stowe|dew|song|colour|warmth/);
   });
 });

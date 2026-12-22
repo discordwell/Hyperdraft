@@ -1,9 +1,9 @@
 // A card that takes a target, played every way (ledger LN503, the owner: a targeted card is played by click then click,
 // by a drag, by tap then tap, and by a finger's drag), in both browsers: on a fight of the game served whose hand card
-// picks up on a press (the template's AimButton; skipped where none does), the card is played on its target each way, and
-// while it is held (picked up, or mid-drag) the screen shows where it can go: a ring round the target that is not there
-// at rest, whatever of the page draws it. A card that goes anywhere on the stage picks up by a press too since LN4015
-// (ui/PlayHere.tsx); the hand pass plays those (../hand-walk.ts), and this one takes a card with a target.
+// picks up on a press (skipped where none does), the card is played on its target each way, and while it is held (picked
+// up, or mid-drag) the screen shows where it can go: a ring round the target that is not there at rest, whatever of the
+// page draws it. A card that goes anywhere on the stage picks up by a press too since LN4015 (ui/hand/Hand.tsx); the
+// hand pass plays those (../hand-walk.ts), and this one takes a card with a target.
 // Until 2026-12-22 it read the ring only as a solid outline on the foe's plate, so a game that rings the figure failed it
 // with every way working.
 

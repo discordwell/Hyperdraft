@@ -62,13 +62,13 @@ export function siteOf(def: Pick<DigDef, "hears" | "wakes" | "finds" | "arrow">,
   return { w, h, kinds, finds, sleepers: all.filter((at) => kinds[at] === "sleeper").map((at, i) => ({ at, hears: hears(at), wakes: def.wakes + (def.hears === "turns" ? i : 0) })) };
 }
 
-/** The site at a stop: its face, the blocks broken so far, in order, and who drew its arrow once she knows. */
-export type Dig = { readonly key: DigKey; readonly def: DigDef; readonly site: Site; readonly stop: string; readonly dug: readonly number[]; readonly drew?: Drew };
+/** The site at a stop: its face, the seed its face and gold are drawn by, the blocks broken so far, in order, and who drew its arrow once she knows. */
+export type Dig = { readonly key: DigKey; readonly def: DigDef; readonly site: Site; readonly drawn: Seed; readonly stop: string; readonly dug: readonly number[]; readonly drew?: Drew };
 
 export function digAt(run: Pick<RunState, "act">, drawn: Seed, stop: string, key: DigKey, dug: readonly number[], drew?: Drew): Dig {
   const def: DigDef = DIGS[key];
   const face = drawFrom(drawn, rngKeys.event(run.act, stop, "face"), 0, def.faces, (f) => f.join("/"))!;
-  return { key, def, site: siteOf(def, face), stop, dug, ...(drew === undefined ? {} : { drew }) };
+  return { key, def, site: siteOf(def, face), drawn, stop, dug, ...(drew === undefined ? {} : { drew }) };
 }
 
 /** Open space: what stood open, a block broken, a loose stone come down, and the hollow left by one that woke and went on ahead. */
@@ -110,7 +110,7 @@ export function holds(game: Game, run: RunState, d: Dig, at: number): Change | n
   const kind = d.site.kinds[at];
   if (kind === "gold" && d.def.gold !== undefined) {
     const [from, to] = d.def.gold(deepAt(d.site, at), run.act);
-    return { k: "gold", n: from + rollBelow(run.seed, rngKeys.event(run.act, d.stop, "gold"), at, to - from + 1) };
+    return { k: "gold", n: from + rollBelow(d.drawn, rngKeys.event(run.act, d.stop, "gold"), at, to - from + 1) };
   }
   if (kind === "arrow") return arrowIs(run, d) === "true" ? d.def.arrow!.gives : null;
   const gives = d.site.finds.get(at)?.gives ?? null;
@@ -156,7 +156,7 @@ export function eitherWay(game: Game, run: RunState, d: Dig, at: number): { read
 }
 
 /** Who goes to the next room for each one that wakes here, where what wakes goes on ahead, and how much heavier each after the first makes him. */
-export const waiter = (d: Dig): { readonly wait: Wait; readonly grows: number } | null => (d.def.woken.k === "waits" ? { wait: { kind: foeId(d.def.woken.foe), level: 1 }, grows: d.def.woken.grows } : null);
+export const waiter = (d: Dig): { readonly wait: Wait; readonly grows: number } | null => (d.def.woken.k === "waits" ? { wait: { kind: foeId(d.def.woken.foe), level: d.def.woken.level }, grows: d.def.woken.grows } : null);
 
 /** Who would stand in the next room once one more wakes here, or null where what wakes stays. */
 export function nextRoom(game: Game, run: RunState, d: Dig): ArrivalView | null {
@@ -177,18 +177,28 @@ function pricesOf(game: Game, run: RunState, d: Dig): Prices {
 }
 
 /**
+ * What each block's find is worth to the run, worked out once a block however many ways of digging come to it: what a
+ * block shows hangs on the swings taken, not on those a plan would take.
+ */
+function findWorths(game: Game, run: RunState, d: Dig): (at: number) => number {
+  const known = new Map<number, number>();
+  const of = (x: Shown): number => (x === null ? 0 : x.k === "between" ? worth(run, { k: "gold", n: (x.from + x.to) / 2 }) : worth(run, x));
+  return (at) => {
+    let v = known.get(at);
+    if (v === undefined) known.set(at, (v = of(shows(game, run, d, at))));
+    return v;
+  };
+}
+
+/**
  * What the site is worth to the run with these blocks broken, in the health the events' choices are weighed in
  * (changes.ts `worth`): what they gave, less the noise at the noise's own price, less what woke at the price of any
  * arrival, less the stones that fell and the way out. It reads only what the page shows: gold no open space touches
  * counts at its middle.
  */
-function standing(game: Game, run: RunState, d: Dig, dug: readonly number[], price: Prices): number {
+function standing(run: RunState, d: Dig, dug: readonly number[], price: Prices, holding: (at: number) => number): number {
   const out = wayOut(run, d, dug);
-  const got = dug.reduce((sum, at) => {
-    if (d.dug.includes(at)) return sum;
-    const x = shows(game, run, d, at);
-    return sum + (x === null ? 0 : x.k === "between" ? worth(run, { k: "gold", n: (x.from + x.to) / 2 }) : worth(run, x));
-  }, 0);
+  const got = dug.reduce((sum, at) => (d.dug.includes(at) ? sum : sum + holding(at)), 0);
   const fell = d.site.kinds.filter((k, at) => k === "loose" && !dug.includes(at) && openAt(d, at, dug)).length;
   return got + worth(run, { k: "hp", n: -out.hp - fell * (d.def.falls ?? 0) }) - price.noise * (dug.length * SWING_NOISE + out.noise) - price.waits(awake(d, dug).length);
 }
@@ -200,7 +210,8 @@ function standing(game: Game, run: RunState, d: Dig, dug: readonly number[], pri
 export function swingWorths(game: Game, run: RunState, d: Dig): ReadonlyMap<number, number> {
   const price = pricesOf(game, run, d);
   if (d.def.arrow !== undefined) return arrowWorths(run, d, d.def.arrow, reach(d), { noise: price.noise * SWING_NOISE, waits: price.waits(1) });
-  const now = standing(game, run, d, d.dug, price);
+  const holding = findWorths(game, run, d);
+  const now = standing(run, d, d.dug, price, holding);
   const best = new Map<number, number>();
   type Way = { readonly first: number; readonly dug: readonly number[]; readonly v: number };
   let ways: Way[] = [{ first: -1, dug: d.dug, v: now }];
@@ -212,7 +223,7 @@ export function swingWorths(game: Game, run: RunState, d: Dig): ReadonlyMap<numb
         const dug = [...way.dug, at];
         const id = `${first}:${[...dug].sort((a, b) => a - b).join()}`;
         if (next.has(id)) continue;
-        const v = standing(game, run, d, dug, price);
+        const v = standing(run, d, dug, price, holding);
         next.set(id, { first, dug, v });
         best.set(first, Math.max(best.get(first) ?? -Infinity, v - now));
       }

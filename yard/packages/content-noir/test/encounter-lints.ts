@@ -242,8 +242,12 @@ function namesItsSubject(content: Content, s: CaseDef["beats"][number]["steps"][
   return who !== undefined && who !== name && namesOf(name).test(who);
 }
 
+/** The cases whose steps are calls: whoever a step names is on the telephone, and nobody stands in the picture. */
+const ON_THE_TELEPHONE: ReadonlySet<string> = new Set(["the_night_exchange"]);
+
 /** Lint 20's first clause: a step that names a person who is not in the picture while its beat is open. */
 export function namedButNotDrawn(content: Content, c: CaseDef): string[] {
+  if (ON_THE_TELEPHONE.has(c.id)) return [];
   const out: string[] = [];
   const people = drawablePeople(content, c);
   c.beats.forEach((b, i) => {
@@ -269,6 +273,7 @@ const markX = (m: Mark): number => (typeof m === "number" ? m : m.x);
  * step worked with an enemy (`names`, or a Defeat way) faces right, where every enemy stands (lint 20's spots).
  */
 export function facingFaults(content: Content, c: CaseDef): string[] {
+  if (ON_THE_TELEPHONE.has(c.id)) return [];
   const out: string[] = [];
   const people = drawablePeople(content, c);
   c.beats.forEach((b, i) => {
