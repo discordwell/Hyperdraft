@@ -226,8 +226,8 @@ const STILL_CHORDS = ["Dm", "Dm", "Bb", "Bb", "Gm", "Gm", "A", "A"];
 const KING_FORM = [DANCE_CHORDS, DANCE_CHORDS, WRECK_CHORDS, DANCE_CHORDS, STILL_CHORDS, DANCE_CHORDS] as const;
 
 function king(ctx: BaseAudioContext): void {
-  const d = new Desk(ctx, 71, KING, { gain: 0.7, room: 2.4, dark: 2000, top: 5200 });
-  const pluck = strings(d, 1.1, 0.3);
+  const d = new Desk(ctx, 71, KING, { gain: -2, room: 2.4, dark: 2000, top: 3000 });
+  const pluck = strings(d, 1.1, 0.2);
   const low = d.place({ gain: -9, wet: -16 });
   const floor = d.place({ gain: -10, wet: -14 });
   const box = d.place({ gain: -12, pan: 0.22, wet: -9 });
@@ -279,7 +279,7 @@ function king(ctx: BaseAudioContext): void {
 
 /** The dance in earnest: the drum doubled, the strings shaking, a bell on every bar. */
 function kingLate(ctx: BaseAudioContext): void {
-  const d = new Desk(ctx, 73, KING, { gain: 3, room: 2.4, dark: 2000, top: 5600 });
+  const d = new Desk(ctx, 73, KING, { gain: 0, room: 2.4, dark: 2000, top: 3200 });
   const deep = drum(d, 104, 50, 0.6, 0.6);
   const tap = drum(d, 250, 170, 0.16, 1.4);
   const bell = d.struck(bellParts(hz("A4"), 1.8, 2.5), 2);
@@ -342,7 +342,7 @@ const BELL_CHORDS = [
 ] as const;
 
 function bells(ctx: BaseAudioContext): void {
-  const d = new Desk(ctx, 83, BELLS, { gain: 2.2, room: 4.6, dark: 1800, top: 4600 });
+  const d = new Desk(ctx, 83, BELLS, { gain: 0, room: 4.6, dark: 1800, top: 4600 });
   const blow = BELLS.seconds / BLOWS;
   const kept = PEAL.map((n, i) => d.struck(bellParts(hz(n), 1.3 + i * 0.2, 1), 1.9 + i * 0.25, 0.08));
   const places = PEAL.map((_, i) => d.place({ gain: -9, pan: -0.6 + i * 0.24, wet: -15 }));
@@ -372,7 +372,7 @@ function bells(ctx: BaseAudioContext): void {
 
 /** The Refrain: high voices carry the ferry's tune over the peal, and the great bell counts. */
 function bellsLate(ctx: BaseAudioContext): void {
-  const d = new Desk(ctx, 87, BELLS, { gain: -3.2, room: 4.6, dark: 2000, top: 4600 });
+  const d = new Desk(ctx, 87, BELLS, { gain: -5.5, room: 4.6, dark: 2000, top: 4600 });
   const span = BELLS.seconds / BELL_CHORDS.length;
   const blow = BELLS.seconds / BLOWS;
   const choir = d.place({ gain: -14, pan: 0.1, wet: -5 });
@@ -412,7 +412,7 @@ const OVER: readonly Line[] = [
 ];
 
 function dark(ctx: BaseAudioContext): void {
-  const d = new Desk(ctx, 91, DARK, { gain: -2.9, room: 5, dark: 1700, top: 4600 });
+  const d = new Desk(ctx, 91, DARK, { gain: -5.9, room: 5, dark: 1700, top: 4600 });
   const bar = 4 * DARK_BEAT;
   const glass = glasses(d, 1.5);
   const bass = d.place({ gain: -7, wet: -13 });
@@ -441,7 +441,7 @@ function dark(ctx: BaseAudioContext): void {
 }
 
 function darkLate(ctx: BaseAudioContext): void {
-  const d = new Desk(ctx, 97, DARK, { gain: -1, room: 5, dark: 1700, top: 5000 });
+  const d = new Desk(ctx, 97, DARK, { gain: -4, room: 5, dark: 1700, top: 5000 });
   const bar = 4 * DARK_BEAT;
   const deep = drum(d, 88, 42, 0.9, 0.5);
   const tap = drum(d, 190, 120, 0.2, 0.9);

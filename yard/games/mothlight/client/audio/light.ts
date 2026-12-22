@@ -45,7 +45,7 @@ export function climb(n: number): readonly (Struck & { readonly gain: number; re
 }
 
 const note = (f: number, dur: number) =>
-  fx("effects", Math.round(dur * 1000) + 250, -9, 2, (s) =>
+  fx("effects", Math.round(dur * 1000) + 250, -6, 2, (s) =>
     room(s, 0.9, 2600, -9, (d) => {
       glass(d, 0, f, dur);
       d.burst({ at: 0, dur: 0.03, type: "lowpass", freq: 500, attack: 0.002, peak: 0.16 });
@@ -58,7 +58,7 @@ export const LIGHT = {
   "note.high": note(hz("C6"), 0.6),
 
   // Exactly one energy left. A flint, the flame taking, and the figure's two notes with the warmth coming up under them.
-  "wick.catch": fx("effects", 2100, -5, 3, (s) =>
+  "wick.catch": fx("effects", 2100, -1, 3, (s) =>
     room(s, 1.6, 3000, -7, (d) => {
       d.burst({ at: 0, dur: 0.016, type: "bandpass", freq: d.vary(2600, 0.08), q: 1.1, attack: 0.001, peak: 0.16 });
       d.burst({ at: 0.03, dur: 0.012, type: "bandpass", freq: d.vary(2100, 0.08), q: 1.1, attack: 0.001, peak: 0.12 });

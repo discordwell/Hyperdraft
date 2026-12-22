@@ -67,9 +67,9 @@ function blow(e: Event<"hit">, within: Within, at: At): Ask[] {
   const through = e.amount - e.absorbed;
   if (e.amount > 0 && through <= 0) return [{ sound: "blow.held", rate: semitones(Math.min(6, k)), gain: -k }, { sound: `blow.${plan}`, rate, gain: -10 }];
   const gain = last ? 0 : -Math.min(5, 1.5 + 0.5 * k);
-  const out: Ask[] = [{ sound: `blow.${plan}`, rate, gain }];
+  const out: Ask[] = [{ sound: `blow.${plan}`, rate, gain, dip: last ? 4 : 2 }];
   const weight = through >= 70 ? "weight.3" : through >= 30 ? "weight.2" : through >= 14 ? "weight.1" : null;
-  if (weight !== null && (k === 0 || last)) out.push({ sound: weight, gain, dip: weight === "weight.3" ? 6 : weight === "weight.2" ? 3 : 0 });
+  if (weight !== null && (k === 0 || last)) out.push({ sound: weight, gain, dip: weight === "weight.3" ? 9 : weight === "weight.2" ? 6 : 4 });
   return out;
 }
 
@@ -79,8 +79,8 @@ function hurt(e: Event<"hit">, at: At): Ask[] {
   if (through <= 0) return e.amount > 0 ? [{ sound: "hurt.held", rate: semitones(-Math.min(5, e.amount / 5)) }] : [];
   const part = share(through, at);
   if (part >= 0.2) return [{ sound: "hurt.3", dip: 10 }];
-  if (part >= 0.08) return [{ sound: "hurt.2", rate: semitones(1.5 - 12 * (part - 0.08)), dip: 6 }];
-  return [{ sound: "hurt.1", rate: semitones(2 - 40 * part), dip: 2 }];
+  if (part >= 0.08) return [{ sound: "hurt.2", rate: semitones(1.5 - 12 * (part - 0.08)), dip: 7 }];
+  return [{ sound: "hurt.1", rate: semitones(2 - 40 * part), dip: 4 }];
 }
 
 /** Your health going under a quarter, or going down further from there. */

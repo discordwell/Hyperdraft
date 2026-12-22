@@ -26,38 +26,38 @@ function wings(s: Synth, at: number, beats: number, gap: number, freq: number, p
 
 export const BLOWS = {
   // The first ten cards: a beam of light, a tap of glass where it lands.
-  "blow.first": fx("effects", 420, -4, 3, (s) => {
+  "blow.first": fx("effects", 420, -1, 3, (s) => {
     s.burst({ at: 0, dur: 0.09, type: "bandpass", freq: s.vary(1500, 0.08), to: 600, q: 0.8, attack: 0.002, peak: 0.55 });
     thud(s, 0, 128, 0.16, 0.6);
     glass(s, 0.004, s.vary(740, 0.02), 0.32, 0.3);
   }),
   // The wick: a gout of flame.
-  "blow.wick": fx("effects", 520, -3, 3, (s) => {
+  "blow.wick": fx("effects", 520, 0, 3, (s) => {
     flame(s, 0, 0.46, 118, 0.8);
     s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 420, to: 1150, q: 0.7, attack: 0.035, peak: 0.95 });
     thud(s, 0.012, 112, 0.16, 0.4);
     embers(s, 0.03, 0.26, 9, 0.5);
   }),
   // The harbour wall: water with stone behind it.
-  "blow.wall": fx("effects", 620, -2, 3, (s) => {
+  "blow.wall": fx("effects", 620, 0, 3, (s) => {
     knock(s, 0, 236, 0.13, 0.9);
     thud(s, 0, 88, 0.24, 0.6);
     slosh(s, 0.015, 0.5, 1050, 340, 0.95, 5);
   }),
   // The ash: embers crushed.
-  "blow.ash": fx("effects", 540, -3, 3, (s) => {
+  "blow.ash": fx("effects", 540, 0, 3, (s) => {
     s.burst({ at: 0, dur: 0.16, type: "bandpass", freq: 780, to: 330, q: 0.6, attack: 0.002, peak: 1 });
     embers(s, 0, 0.42, 30, 1);
     thud(s, 0, 100, 0.18, 0.42);
   }),
   // The brine: a hook drawn through, wet.
-  "blow.brine": fx("effects", 480, -4, 3, (s) => {
+  "blow.brine": fx("effects", 480, -1, 3, (s) => {
     s.burst({ at: 0, dur: 0.11, type: "bandpass", freq: s.vary(2600, 0.07), to: 850, q: 1.6, attack: 0.012, peak: 0.6 });
     slosh(s, 0.05, 0.28, 1300, 420, 0.5, 5);
     thud(s, 0.045, 135, 0.13, 0.45);
   }),
   // The tide: it gathers, then lands.
-  "blow.tide": fx("effects", 760, -3, 3, (s) => {
+  "blow.tide": fx("effects", 760, 0, 3, (s) => {
     s.burst({ at: 0, dur: 0.6, type: "lowpass", freq: 1500, to: 300, q: 0.6, attack: 0.035, peak: 0.8 });
     s.burst({ at: 0, dur: 0.45, type: "bandpass", freq: 520, to: 330, q: 0.6, attack: 0.03, peak: 0.6 });
     thud(s, 0.02, 74, 0.34, 0.55);
@@ -65,23 +65,23 @@ export const BLOWS = {
     for (let i = 0; i < 4; i++) bubble(s, s.between(0.18, 0.55), s.between(300, 760), 0.1);
   }),
   // The wings: beaten air, and the tap at the end of it.
-  "blow.wing": fx("effects", 340, -5, 4, (s) => {
+  "blow.wing": fx("effects", 340, -2, 4, (s) => {
     wings(s, 0, 4, 0.034, 1700, 0.75);
     thud(s, 0.004, 158, 0.1, 0.5);
     s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(2300, 0.1), q: 1, attack: 0.0008, peak: 0.35 });
   }),
   // Flame or an effect of the fight itself, no card's.
-  "blow.stray": fx("effects", 300, -6, 3, (s) => {
+  "blow.stray": fx("effects", 300, -3, 3, (s) => {
     thud(s, 0, 132, 0.14, 0.7);
     s.burst({ at: 0, dur: 0.1, type: "bandpass", freq: 640, q: 0.6, attack: 0.002, peak: 1.4 });
   }),
 
   // How hard: laid under the blow, from 14 a hit, from 30 and from 70.
-  "weight.1": fx("effects", 380, -5, 2, (s) => {
+  "weight.1": fx("effects", 380, -3, 2, (s) => {
     thud(s, 0, 84, 0.28);
     s.burst({ at: 0, dur: 0.14, type: "bandpass", freq: 430, q: 0.6, attack: 0.002, peak: 1.5 });
   }),
-  "weight.2": fx("effects", 900, -2, 2, (s) =>
+  "weight.2": fx("effects", 900, -1, 2, (s) =>
     room(s, 0.9, 900, -7, (d) => {
       thud(d, 0, 66, 0.5);
       d.burst({ at: 0, dur: 0.26, type: "bandpass", freq: 450, to: 280, q: 0.6, attack: 0.002, peak: 2 });
@@ -95,13 +95,13 @@ export const BLOWS = {
     }),
   ),
   // A foe's Block takes it.
-  "blow.held": fx("effects", 260, -6, 3, (s) => {
-    knock(s, 0, 330, 0.12);
-    s.burst({ at: 0, dur: 0.05, type: "bandpass", freq: 1200, q: 0.8, attack: 0.001, peak: 0.3 });
+  "blow.held": fx("effects", 260, -2, 3, (s) => {
+    knock(s, 0, 420, 0.12);
+    s.burst({ at: 0, dur: 0.07, type: "bandpass", freq: 1500, to: 1000, q: 0.8, attack: 0.001, peak: 0.9 });
   }),
 
   // On you. The lantern swings on its ring; the harder it is, the lower it goes and the longer you hear it.
-  "hurt.1": fx("effects", 420, -3, 3, (s) => {
+  "hurt.1": fx("effects", 420, -1, 3, (s) => {
     thud(s, 0, 105, 0.22);
     s.burst({ at: 0, dur: 0.13, type: "bandpass", freq: 480, q: 0.6, attack: 0.001, peak: 1.8 });
     glass(s, 0.03, s.vary(610, 0.03), 0.2, 0.16);
@@ -119,23 +119,24 @@ export const BLOWS = {
       thud(d, 0, 58, 0.9, 1);
       thud(d, 0.03, 88, 0.4, 0.5);
       d.burst({ at: 0, dur: 0.45, type: "lowpass", freq: 640, to: 130, q: 0.7, attack: 0.001, peak: 0.7 });
-      d.burst({ at: 0, dur: 0.5, type: "bandpass", freq: 450, to: 280, q: 0.6, attack: 0.001, peak: 2.4 });
+      d.burst({ at: 0, dur: 0.5, type: "bandpass", freq: 450, to: 280, q: 0.6, attack: 0.001, peak: 3 });
+      d.burst({ at: 0, dur: 0.16, type: "bandpass", freq: 1250, to: 600, q: 0.7, attack: 0.001, peak: 1.6 });
       for (const [at, f] of [[0.06, 470], [0.16, 610], [0.3, 440], [0.52, 520]] as const) glass(d, at, d.vary(f, 0.03), 0.18, 0.1);
       warmth(d, 0.05, hz("D2"), 0.03, 1.5, 0.4);
     }),
   ),
   // Your Block takes all of it: silk and shell.
-  "hurt.held": fx("effects", 340, -5, 3, (s) => {
+  "hurt.held": fx("effects", 340, -2, 3, (s) => {
     knock(s, 0, 240, 0.16, 0.8);
     paper(s, 0, 0.12, 900, 400, 0.4);
   }),
   // Little health left: the heart, under the blow that took it there.
-  "hurt.low": fx("effects", 1700, -3, 1, (s) => {
+  "hurt.low": fx("effects", 1700, -1, 1, (s) => {
     for (const at of [0.35, 0.58, 1.18, 1.4]) thud(s, at, at < 0.5 || (at > 1 && at < 1.3) ? 62 : 54, 0.2, at < 1 ? 0.9 : 0.6);
   }),
 
   // Block: something drawn round you. A taller wall is a lower one.
-  block: fx("effects", 380, -7, 3, (s) => {
+  block: fx("effects", 380, -5, 3, (s) => {
     paper(s, 0, 0.14, 420, 980, 0.7);
     knock(s, 0.05, 262, 0.14, 0.55);
     warmth(s, 0.03, 262, 0.03, 0.3, 0.3);
@@ -149,17 +150,18 @@ export const BLOWS = {
   ),
 
   // Marks put on a foe, then on you.
-  "mark.bleed": fx("effects", 300, -9, 3, (s) => {
-    s.tone({ type: "sine", freq: s.vary(620, 0.06), to: 210, at: 0, dur: 0.11, attack: 0.002 });
-    bubble(s, 0.09, s.between(260, 420), 0.4);
-    bubble(s, 0.16, s.between(300, 520), 0.25);
+  "mark.bleed": fx("effects", 300, -1, 3, (s) => {
+    s.tone({ type: "triangle", freq: s.vary(980, 0.06), to: 330, at: 0, dur: 0.11, attack: 0.002 });
+    s.burst({ at: 0, dur: 0.06, type: "bandpass", freq: 1900, to: 1000, q: 1.2, attack: 0.002, peak: 1.1 });
+    bubble(s, 0.09, s.between(420, 640), 0.5);
+    bubble(s, 0.16, s.between(500, 800), 0.35);
   }),
   "mark.open": fx("effects", 420, -10, 2, (s) => {
     s.grains({ at: 0, span: 0.16, count: 10, dur: [0.003, 0.01], freq: [1300, 3000], q: 2.2, db: [-14, -4] });
     glass(s, 0.01, s.vary(1170, 0.03), 0.28, 0.4);
     glass(s, 0.05, s.vary(1244, 0.03), 0.22, 0.25);
   }),
-  "mark.shake": fx("effects", 460, -10, 2, (s) => {
+  "mark.shake": fx("effects", 460, -6, 2, (s) => {
     const o = s.osc("triangle", s.vary(294, 0.03), 0, 0.42, 247);
     const trem = s.ctx.createGain();
     const depth = s.ctx.createGain();
@@ -176,7 +178,7 @@ export const BLOWS = {
     }),
   ),
   // Bleeding taking its toll at a turn's start.
-  "bleed.toll": fx("effects", 420, -7, 3, (s) => {
+  "bleed.toll": fx("effects", 420, -5, 3, (s) => {
     for (let i = 0; i < 3; i++) s.tone({ type: "sine", freq: s.vary(480 - i * 70, 0.06), to: 170, at: i * 0.07, dur: 0.12, attack: 0.002, peak: 0.7 - i * 0.15 });
     thud(s, 0, 110, 0.14, 0.4);
   }),
