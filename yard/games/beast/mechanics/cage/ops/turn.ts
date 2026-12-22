@@ -260,8 +260,8 @@ const at: Points = {
 // ---- the words -----------------------------------------------------------------------------------------------------------
 
 const barsNoun = (n: number): string => (n === 1 ? "bar" : "bars");
-const PLAYED = "for each card you have played this turn, this one too";
-const DRAWN = "for each card you have drawn this turn after your five";
+const PLAYED = "for each card played this turn, this one too";
+const DRAWN = "for each card drawn after your five";
 const NEXT = "as your next turn starts";
 
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
@@ -294,11 +294,11 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "drawTraded":
       return `draw ${k === 1 ? "one" : num} more than you discarded`;
     case "box":
-      return `put ${k === 1 ? "a card" : `as many as ${num} cards`} from your hand in the box: next turn ${k === 1 ? "it comes" : "they come"} back, besides your five`;
+      return `put ${k === 1 ? "a card" : `as many as ${num} cards`} from your hand in the box: next turn ${k === 1 ? "it joins" : "they join"} your five`;
     case "hypeByLeft":
-      return `as your turn ends, gain ${num} Hype for each card left in your hand`;
+      return `as your turn ends, gain ${num} Hype for each card left in hand`;
     case "leftBack":
-      return "next turn they come back, besides your five";
+      return "next turn they join your five";
     case "creepByQuiet":
       return `give every loose thing Creeped Out 1, and 1 more for ${k === 1 ? "each quiet card" : `every ${num} quiet cards`} played before it this turn`;
     default:
@@ -326,7 +326,7 @@ function joins(ev: PoolCardEv, k: number, q: Quantity, last: Joined, said: Said)
     case "trade drawTraded":
       return `${last.text}, then draw ${k === 1 ? "one" : q(() => "")} more than that`;
     case "hype hypeByLeft":
-      return `${last.text}, and ${q(() => "")} more as your turn ends for each card left in your hand`;
+      return `${last.text}, and ${q(() => "")} more as your turn ends for each card left in hand`;
     case "block growBlock":
       return `${last.text}, then ${text(ev, k, q, "it", said)}`;
     case "block keepBlock":

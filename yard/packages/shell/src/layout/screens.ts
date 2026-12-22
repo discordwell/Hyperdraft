@@ -1,4 +1,4 @@
-// The design box every page shares (SPEC §3.1 `Layout`, §5.4; game.ts `DesignBox`): one pure
+// The design box every page shares (SPEC §3.1 `Layout`, §5.4; `DesignBox`): one pure
 // function from the viewport to a design box. Between 1024 by 768 and 1440 by
 // 900 the box is the viewport and rectangles interpolate; a side past that
 // range keeps its nearest in-range size and the box scales uniformly to fit the
@@ -8,11 +8,13 @@
 // and its plate never disagree. A game may also lay its pages out in a phone's
 // box (`Form`, `FORMS`, `boxOf`), the same rule over a phone's range, and may
 // ask for a desk box as wide as the window (`WIDEST`, `boxFor` `fills`).
+//
+// It imports page.ts alone, which imports nothing: a client of its own takes this file whole, and folders with no page
+// in them (a game's bible, the art tools) read it through that client with no DOM in their types.
 
-import type { DesignBox } from "../game.ts";
-import type { Rect, Size } from "../page.ts";
+import type { Point, Rect, Size } from "../page.ts";
 
-export type { DesignBox, Rect, Size };
+export type { Rect, Size };
 
 export const WIDE: Size = { w: 1440, h: 900 };
 export const NARROW: Size = { w: 1024, h: 768 };
@@ -33,6 +35,32 @@ export const MIN_SCALE = 0.6;
  * top of each layout function; the shell gives a game only the forms it lists.
  */
 export type Form = "desk" | "phone";
+
+/** The design box: its size in design pixels, and how it maps onto the window. */
+export type DesignBox = {
+  readonly size: Size;
+  readonly scale: number;
+  readonly offset: Point;
+  /**
+   * 0 at 1024 wide, 1 at 1440 (clamped), in the desk form: rectangles interpolate between their narrow and wide places.
+   * It says nothing of the width past 1440 (`GameClient.fillsWindow`): `size.w` does.
+   */
+  readonly fx: number;
+  /** 0 at 768 high, 1 at 900 (clamped). */
+  readonly fy: number;
+  /**
+   * The form it is laid out for: every box `boxFor` and `boxOf` make says it; absent means desk,
+   * so a box written out by hand (a test's) is a desk box. In the phone form `fx` and `fy` are 0 at its narrow size and 1
+   * at its wide (`FORMS.phone`), so `between()` works in either.
+   */
+  readonly form?: Form;
+  /**
+   * How far the window reaches past the box, in design px: at its sides for a game whose stage is drawn out to them
+   * (`StageTable.bleeds`), and above and below too in the phone form of one whose pages are (`GameClient.bleeds`), under
+   * a notch and a home bar: a place for scenery, where nothing is read or pressed. Absent: the box is all there is.
+   */
+  readonly bleed?: { readonly left: number; readonly right: number; readonly top?: number; readonly bottom?: number };
+};
 
 /** A form's range: the box is the viewport between `narrow` and `wide`, scales below `narrow` down to `minScale`, then asks. */
 export type FormRange = { readonly narrow: Size; readonly wide: Size; readonly minScale: number };

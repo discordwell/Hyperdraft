@@ -44,7 +44,7 @@
 // often it was drawn and played (from the run's own stats, harness.ts).
 
 import type { Action, CardUid, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource, WaveWhy } from "@yard/core";
-import { cloneState, createLog, drunkFree, encSim, gainedOnTheWay, passPay, payloadsOf, progressSteps, staysAtZero, step, willMiss } from "@yard/core";
+import { cloneState, createLog, drunkFree, encSim, faceSymbols, gainedOnTheWay, passPay, payloadsOf, progressSteps, staysAtZero, step, willMiss } from "@yard/core";
 import type { RunRow, Stats } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
 import type { StepSeen } from "./harness.ts";
@@ -167,7 +167,7 @@ export function fightBuild(game: Game, run: GameState["run"]): FightBuild {
     if (gainedOnTheWay(c)) added++;
     else starting++;
     if (c.tier > 0) upgraded++;
-    for (const s of def.symbols) if (s !== "wild") counts.set(s, (counts.get(s) ?? 0) + 1);
+    for (const s of faceSymbols(def, c.tier)) if (s !== "wild") counts.set(s, (counts.get(s) ?? 0) + 1);
   }
   const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
   const home = ranked.length === 0 || (ranked.length > 1 && ranked[0]![1] === ranked[1]![1]) ? null : ranked[0]![0];
@@ -684,8 +684,8 @@ export class FightLog {
     for (const h of enc.piles.hand) {
       if (h.dead !== true) continue;
       f.drink.deadCards[f.read]!++;
-      const def = this.game.content.cards[after.run.deck[h.uid]!.card];
-      f.drink.deadSymbols[f.read]! += def === undefined || def.type === "junk" ? 0 : def.symbols.length;
+      const { card, tier } = after.run.deck[h.uid]!, def = this.game.content.cards[card];
+      f.drink.deadSymbols[f.read]! += def === undefined ? 0 : faceSymbols(def, tier).length;
     }
   }
 

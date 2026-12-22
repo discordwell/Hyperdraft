@@ -11,11 +11,12 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { basename, join, relative } from "node:path";
 import type { Action, ActionKey, CardDef, CardId, CardUid, Difficulty, Game, GameState } from "@yard/core";
 import { legalAction, newRun, observe, seed as toSeed, step } from "@yard/core";
 import type { Bot, BotSpec, GameRef } from "@yard/sim";
 import { makeBot, publicModel } from "@yard/sim";
+import { flagsTakenUp } from "../../sim/src/strongest.ts";
 import { loadGame } from "./game.ts";
 import type { Est } from "./stats.ts";
 import { paired, rng } from "./stats.ts";
@@ -292,11 +293,16 @@ export function sourceHash(yardRoot: string, paths: readonly string[], ends: rea
  * Who played the runs: the sim's players and the run policy tables they read (packages/sim/policy: run-policy.json,
  * which they import, and prior.json and the others, which they read by name; named by no stamp before 2026-12-15, so a
  * refit there left every result standing), the runs by arm (this file, and what the lab reads of a game and of an
- * action), and a game's own players (its fitted run policy, `games/<id>/players/`). A result read by other players is
- * stale; a change to how a result is judged is not, since a check judges the runs again.
+ * action), a game's own players (its fitted run policy, `games/<id>/players/`), and the flags its measuring player takes
+ * up. Those flags alone, not the file they stand in (packages/sim/players): it is added to after every trial of any
+ * game. A result read by other players is stale; a change to how a result is judged is not, since a check judges the
+ * runs again.
  */
-export const playerHash = (yardRoot: string, gameDir: string | null): string =>
-  sourceHash(yardRoot, [join(yardRoot, "packages/sim/src"), join(yardRoot, "packages/sim/policy"), ...["census.ts", "game.ts", "harvest.ts"].map((f) => join(yardRoot, "packages/discover/src", f)), ...(gameDir === null ? [] : [join(gameDir, "players")])], [".ts", ".json"], PLAY_SILENT);
+export function playerHash(yardRoot: string, gameDir: string | null): string {
+  const code = sourceHash(yardRoot, [join(yardRoot, "packages/sim/src"), join(yardRoot, "packages/sim/policy"), ...["census.ts", "game.ts", "harvest.ts"].map((f) => join(yardRoot, "packages/discover/src", f)), ...(gameDir === null ? [] : [join(gameDir, "players")])], [".ts", ".json"], PLAY_SILENT);
+  const flags = gameDir === null ? [] : flagsTakenUp(yardRoot, basename(gameDir));
+  return flags.length === 0 ? code : createHash("sha256").update(`${code}\0${flags.join(" ")}`).digest("hex").slice(0, 16);
+}
 
 /**
  * The sim's files no play reads: a measure's progress and timing files (progress.ts). A change there leaves every

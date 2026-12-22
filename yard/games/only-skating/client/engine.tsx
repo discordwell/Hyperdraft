@@ -16,6 +16,7 @@ import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/p
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import type { Shape } from "./shape.tsx";
+import { traceIn } from "./trace.tsx";
 import { godsIn, seizedOf, turnIn } from "./turn.tsx";
 
 export type { Local, Model, Msg, Shape } from "./shape.tsx";
@@ -64,7 +65,8 @@ export const engine: Engine<Shape> = {
   observe: (state) => {
     const g = played(state);
     const obs = observe(g, state);
-    return { ...obs, turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), seized: seizedOf(state, obs) };
+    const trace = traceIn(g, state, obs);
+    return { ...obs, turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), seized: seizedOf(state, obs), ...(trace === null ? {} : { trace }) };
   },
   // Every end of the turn is offered, a landing on each foe and the ride among them: each is a control of its own
   // (shape.tsx `END`; every action offered has its control: packages/shell/gfx/run.ts).

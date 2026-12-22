@@ -26,7 +26,7 @@ describe("the plan of a run", () => {
 
   it("holds every blessing of the gods", () => {
     const t = debtTuning(game);
-    expect(plan.things.filter((x) => x.kind === "blessing").map((x) => x.name)).toEqual(blessingsOf(t.bargain, t).map((b) => b.name));
+    expect(plan.things.filter((x) => x.kind === "blessing").map((x) => x.name)).toEqual(blessingsOf(t).map((b) => b.name));
   });
 
   it("agrees with ten thousand runs down the usual way", () => {
