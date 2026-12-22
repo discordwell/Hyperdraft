@@ -196,14 +196,15 @@ export const slice: Slice<Shape> = {
     const picked = step.after.inner.screen.view !== "board" ? null : a?.t === "mech" && a.payload.startsWith(`${TRAIN_ACTS.buck}:`) ? (local.picked ?? null) : pickedBy(step.shown);
     const brief = briefBy(step.before, step.after, step.shown);
     const fallen = fallenBy(step.before, step.after, step.shown, local.fallen ?? [], brief);
-    return { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, before: step.before, ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(brief.length === 0 ? {} : { brief }), ...(whistle ? { ending: a.payload.endsWith(":wo") ? "wide" : a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.crew === undefined || whistle ? {} : { crew: local.crew }), ...(local.details === true ? { details: true } : {}) };
+    return { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, before: step.before, ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(brief.length === 0 ? {} : { brief }), ...(whistle ? { ending: a.payload.endsWith(":wo") ? "wide" : a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.crew === undefined ? {} : { crew: local.crew }), ...(local.details === true ? { details: true } : {}) };
   },
   onCue: (d, local) => (d.cue.t === "event" && d.cue.event.e === "words" ? { ...local, saying: { by: d.cue.event.by, text: d.cue.event.text } } : local),
   onSettle: (obs, local) => {
-    const { ending, saying, ...played } = local;
-    const crew = crewSays(obs);
-    const still = ending === undefined && saying === undefined ? local : played;
-    const at = crew === null || still.crew?.text === crew.text ? still : { ...still, crew };
+    const { ending, saying, crew: was, ...played } = local;
+    // The crew's line stands until END TURN has played out, then gives way to the next one, or to none. Regression
+    // (played, 2026-12-22): gone at the press, it uncovered the fight's opening line again while the turn played.
+    const crew = crewSays(obs) ?? (ending === undefined ? was : undefined);
+    const at = ending === undefined && saying === undefined && crew?.text === was?.text ? local : { ...played, ...(crew === undefined ? {} : { crew }) };
     return at.aim !== null && obs.inner.screen.view === "encounter" && obs.inner.screen.hand.some((h) => (h.uid as number) === at.aim) ? at : { ...at, aim: null };
   },
   cancel,

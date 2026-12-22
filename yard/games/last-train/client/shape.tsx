@@ -219,7 +219,7 @@ export type Local = {
   readonly ending?: Ending;
   /** What a foe says as it falls, while its fall plays (absent: nothing). */
   readonly saying?: { readonly by: string; readonly text: string };
-  /** What the crew say through this turn of a start's fight (start.tsx `crewSays`), until END TURN (absent: nothing). */
+  /** What the crew say through this turn of a start's fight (start.tsx `crewSays`), until its END TURN has played out (absent: nothing). */
   readonly crew?: { readonly by: string; readonly text: string };
   /** The working of the turn is shown on the board (ahead.tsx); this device keeps it across runs. Absent: the summary alone. */
   readonly details?: true;
@@ -381,6 +381,9 @@ export const DROP = {
   foe: (uid: number): string => `e${uid}`,
   flatcar: (flatcar: number): string => `flatcar:${flatcar}`,
 } as const;
+
+/** When the lever's arm strikes its last stop, in ms from the pull: the train answers Wide open then, and the stop is heard. */
+export const WIDE_STOP_MS = 660;
 
 /**
  * Named controls (`data-control`). The shop's way back from its open deck is the harness's way back (kit/harness-mend's

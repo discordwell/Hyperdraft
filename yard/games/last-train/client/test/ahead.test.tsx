@@ -17,7 +17,7 @@ import { fight as fightId, card, fitting } from "../../content/keys.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
-import { SIGHT, countAfter, shownAhead } from "../ahead.tsx";
+import { SIGHT, countAfter, shownAhead, workLine } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
@@ -215,5 +215,13 @@ describe("the turn the page shows", () => {
     const m = client.slice.model({ obs: step.after, shown: step.before, view: client.engine.present(s), legal: [], local, shell: { ...store.getSnapshot().shell, busy: true, replayKind: "other" }, profile: client.engine.profiles.fresh });
     expect(shownAhead(m, null, null, () => false)).toEqual(before);
     expect(client.slice.onSettle!(step.after, local).ending).toBeUndefined();
+  });
+});
+
+describe("what one carriage does, in its tooltip", () => {
+  const work = (when: "laid" | "pass", ...deals: number[]) => ({ card: 3, flatcar: 1, when, alight: false, deals: deals.map((n) => ({ foe: 1, n })), heat: 0, block: 0, draws: 0, energy: 0 });
+  // Regression (played, 2026-12-22): an alight carriage's two activations read "Next turn's pass: 3 … Next turn's pass: 4 …".
+  it("says a pass it activates twice in once, both activations in it", () => {
+    expect(workLine([work("laid", 2), work("pass", 3), work("pass", 4)], 3, () => "Heeler")).toBe(" As you end the turn: 2 to Heeler. Next turn's pass: 3 to Heeler, then 4 to Heeler.");
   });
 });
