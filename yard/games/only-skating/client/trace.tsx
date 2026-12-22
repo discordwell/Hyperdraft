@@ -11,6 +11,7 @@
 import type { ReactNode } from "react";
 import type { CardFaceView, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
 import { offerView } from "../../../packages/core/src/index.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { PartKey } from "../content/keys.ts";
 import { fight, part } from "../content/keys.ts";
@@ -24,7 +25,7 @@ type Who = Trace["who"];
 
 /** Each of them: the fight she met it in, the part it comes up as, its figure, how tall it stands (a share of the page's height), and its sign. */
 const BACK: Readonly<Record<Who, { readonly met: string; readonly quits?: PartKey; readonly figure: Figure; readonly tall: number; readonly says: string }>> = {
-  worms: { met: "a1-under-robe", quits: "can_of_worms", figure: FIGURES.handful, tall: 0.17, says: "Just browsing" },
+  worms: { met: "a1-under-robe", quits: "can_of_worms", figure: FIGURES.handful, tall: 0.2, says: "Just browsing" },
   lost: { met: "a1-under-hush", quits: "finders_keepers", figure: FIGURES.lost, tall: 0.3, says: "Yours?" },
   inspector: { met: "a1-under-safety", quits: "stamp_of_approval", figure: FIGURES.inspector, tall: 0.42, says: "Not up to code" },
   bedtime: { met: "a1-under-safety", figure: FIGURES.bedtime, tall: 0.46, says: "You're late" },
@@ -75,14 +76,15 @@ export function traceIn(g: Game, state: GameState, obs: Observation): Trace | nu
   return card === null ? { who } : { who, card };
 }
 
-/** Them, on the foot of a box `w` by `h`, at its left or its right, `foot` over it where something stands there. A picture, never a control. */
-export function TurnedUp(props: { readonly o: Observation | null; readonly w: number; readonly h: number; readonly side: "left" | "right"; readonly foot?: number }): ReactNode {
+/** Them, on the foot of a box `w` by `h`, at its left or its right, `foot` over it where something stands there; or in the row they are put in (`row`). A picture, never a control. */
+export function TurnedUp(props: { readonly o: Observation | null; readonly w: number; readonly h: number; readonly side: "left" | "right" | "row"; readonly foot?: number }): ReactNode {
+  const phone = useForm() === "phone";
   const trace = (props.o as SkateObs | null)?.trace;
   if (trace === undefined) return null;
   const { figure, tall: share, says } = BACK[trace.who];
-  const tall = props.h * share, phone = props.h < 500;
+  const tall = props.h * share;
   return (
-    <div data-region="turned-up" data-who={trace.who} aria-hidden="true" className="col" style={{ position: "absolute", [props.side]: props.w * 0.03, bottom: (props.foot ?? 0) + props.h * 0.03, alignItems: "center", gap: phone ? 3 : 8, pointerEvents: "none" }}>
+    <div data-region="turned-up" data-who={trace.who} aria-hidden="true" className="col" style={{ ...(props.side === "row" ? { alignSelf: "center" } : { position: "absolute", [props.side]: props.w * 0.03, bottom: (props.foot ?? 0) + props.h * 0.03 }), alignItems: "center", gap: phone ? 3 : 8, pointerEvents: "none" }}>
       <span className="display" style={{ ...SIGN, transform: "rotate(-3deg)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)" }}>{says}</span>
       <span style={{ position: "relative" }}>
         <Standing figure={figure} tall={tall} />
