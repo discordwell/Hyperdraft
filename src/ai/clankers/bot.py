@@ -503,6 +503,11 @@ class Bot:
     def _look(self, s: C.State) -> float:
         return self.judge.worth(s, self.me)
 
+    def sure(self, s: C.State) -> list[str]:
+        """A win of this turn that nothing hidden and no block can stop, up to its first attack; empty when it sees none."""
+        self._from = self.clock() if self.clock is not None else 0.0
+        return [] if C.to_move(s)[1] in ("block", "mulligan") else self._sure(s)
+
     def lines(self, s: C.State, most: int) -> list[list[str]]:
         """The best few ways to play the turn from this dealt position that come to different things, best first."""
         kind = C.to_move(s)[1]
@@ -513,8 +518,6 @@ class Bot:
                 C.do(w, m)
             return [[*back, "keep"], ["keep"]][:most if back else 1]
         self._from = self.clock() if self.clock is not None else 0.0
-        if kind != "block" and (sure := self._sure(s)):
-            return [sure]  # nothing else is worth a look
         found = self._plans(s) if kind != "block" else [] if s.blocks else self._blocks(s)
         best = self._unlike(s, found)
         if self.level.sure and best:

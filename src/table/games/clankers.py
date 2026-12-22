@@ -16,8 +16,11 @@ from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
-AHEAD, OPENING = 2, 6  # for how many turns a guest's line is played on, and an opening hand
-CROWD = 16  # robots on the floor from which on the quickest player does it: the other takes 30 to 100 ms a try there
+#: what of the board follows from the rest: an AI is not told when it changes
+UNSAID = frozenset({
+    "cost_on", "cost_alone", "turns_begun", "this_turn", "library", "workshop_if_they_all_strike_back", "called", "on", "layer", "outermost",
+    "mounts", "parts", "chassis_power", "chassis_body", "chassis_full_body", "power_from_others", "power_this_turn_only", "may_attack",
+    "why_it_may_not_attack", "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid"})
 PAINTED = {"Affection Module": "affectionexe_add_on"}  # the paintings that are not called what their card is
 
 
@@ -29,10 +32,6 @@ def picture(name: str) -> str:
 class Clankers(TableGame):
     id, name, port, hand = "clankers", "Clankers", PORT, HAND
     passing = {"State.log": []}
-    unsaid = frozenset({
-        "cost_on", "cost_alone", "turns_begun", "this_turn", "library", "workshop_if_they_all_strike_back", "called", "on", "layer", "outermost",
-        "mounts", "parts", "chassis_power", "chassis_body", "chassis_full_body", "power_from_others", "power_this_turn_only", "may_attack", "why_it_may_not_attack",
-        "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid"})
 
     def decks(self) -> list[Deck]:
         return [Deck(d.id, d.name, d.line, picture(d.face)) for d in C.decks().values()]
@@ -49,6 +48,12 @@ class Clankers(TableGame):
     def heard(self, game: ClankersGame, action: Action) -> str:
         """The other side does not hear which card of the opening hand goes back, and what is "their" to the one is "your" to it."""
         return "Puts a card back under the deck" if action.kind == "back under" else re.sub(r"\b[Tt]heirs?\b|\b[Yy]ours?\b", _turned, action.label)
+
+    def guessed(self, game: ClankersGame, action: Action) -> str:
+        return self.heard(game, action)
+
+    def changes(self, before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+        return telling.changes(before, after, UNSAID)
 
     def library(self, game: ClankersGame, seat: str) -> list[str]:
         s = game.state
@@ -186,45 +191,51 @@ class Clankers(TableGame):
     # ── what an AI at the table asks of our search ──────────────────────────
 
     def lines(self, game: ClankersGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
-        world = fork_for_seat(game, seat, PORT, random.Random(seed))
-        bot, out = Bot(seat, GUIDE, random.Random(seed)), []
-        bot.clock = time.monotonic  # it stops looking when Hard would
-        for line in bot.lines(world.state, 6):
-            then, moves = world.copied(), []
-            for m in line:
-                d = HAND.decision(then)  # of two cards alike the bots' port lists one, and a line may use both
-                move = next((a for a in HAND.legal(then, d) if a.id == m and not a.disabled_reason), None) if d and d.seat == seat else None
-                if move is None:
-                    break
-                moves.append(move)
-                if move.chance or not HAND.apply(then, move).ok:
-                    break
-            if moves and tuple(moves) not in out:
-                out.append(tuple(moves))
-        return out
+        world, bot = self._advised(game, seat, seed)
+        return list(dict.fromkeys(line for x in bot.lines(world.state, 6) if (line := self._spelled(world, seat, x))))
+
+    def sure(self, game: ClankersGame, seat: str, seed: int) -> Optional[tuple[Action, ...]]:
+        world, bot = self._advised(game, seat, seed)
+        return self._spelled(world, seat, bot.sure(world.state)) or None
+
+    def _advised(self, game: ClankersGame, seat: str, seed: int) -> tuple[ClankersGame, Bot]:
+        """A deal of what ``seat`` cannot see, and the bot that looks at it, for no longer than Hard would."""
+        bot = Bot(seat, GUIDE, random.Random(seed))
+        bot.clock = time.monotonic
+        return fork_for_seat(game, seat, PORT, random.Random(seed)), bot
+
+    def _spelled(self, world: ClankersGame, seat: str, line: Sequence[str]) -> tuple[Action, ...]:
+        """A line of the bot's in the moves of the person's port, up to the first that turns something up."""
+        then, moves = world.copied(), []
+        for m in line:
+            d = HAND.decision(then)  # of two cards alike the bots' port lists one, and a line may use both
+            move = next((a for a in HAND.legal(then, d) if a.id == m and not a.disabled_reason), None) if d and d.seat == seat else None
+            if move is None:
+                break
+            moves.append(move)
+            if move.chance or not HAND.apply(then, move).ok:
+                break
+        return tuple(moves)
 
     def play_out(self, game: ClankersGame, seat: str, seed: int) -> float:
         """The chance of ``seat`` once a quick player has gone on for both for some turns. To the end of the match it told the
         better line less often."""
-        return play_on(game.state, SEATS.index(seat), random.Random(seed), _until(game.state), _player(game.state))
+        return play_on(game.state, SEATS.index(seat), random.Random(seed), *_played_on(game.state))
 
     def try_line(self, game: ClankersGame, seat: str, line: Sequence[Action], seed: int) -> float:
         moves = [a.id for a in line]
         if SEND_ALL in moves:  # a move of the person's port alone
             return super().try_line(game, seat, line, seed)
         weigh = opened if game.state.phase == "mulligan" else tried
-        return weigh(game.state, SEATS.index(seat), moves, seed, _until(game.state), _player(game.state))
+        return weigh(game.state, SEATS.index(seat), moves, seed, *_played_on(game.state))
 
 
-def _player(s: C.State) -> Level:
-    """Who plays a line on for both sides."""
-    return QUICKER if len(s.seats[0].floor) + len(s.seats[1].floor) < CROWD else QUICKEST
-
-
-def _until(s: C.State) -> int:
-    """The turn at which a line played on is judged. Four turns told a little better than two, but late in a match, on a busy
-    machine, a guest then got three tries a line."""
-    return s.turn + (AHEAD if s.phase != "mulligan" else OPENING)
+def _played_on(s: C.State) -> tuple[int, Level]:
+    """Up to which turn a guest's line is played on before it is judged, and who plays both sides. Farther and better tells a
+    little more, but takes 20 to 100 ms once the floors fill: on a busy machine a line then got three tries."""
+    robots = len(s.seats[0].floor) + len(s.seats[1].floor)
+    ahead = 6 if s.phase == "mulligan" else 4 if robots < 3 else 2
+    return s.turn + ahead, QUICKER if robots < 10 else QUICKEST
 
 
 def _turned(whose: re.Match) -> str:

@@ -28,11 +28,11 @@ Containment Lattice holds a robot while it is outermost. They free it by welding
 
 ## Against each deck
 
-Forge has one robot worth hitting. Diagnostic Sweep holds it for a turn; Scrap Salvo knocks its gun off, and an Anvil Drone from the yard on your robot costs 1. Nothing is taken from a Carbon-Steel Drudge, and no program works on a robot behind a Tungsten Carapace: use the lance there.
+Forge has one robot worth hitting. Diagnostic Sweep holds it for a turn, and one in your first four turns wins two of three; Scrap Salvo knocks its gun off, and an Anvil Drone from the yard on your robot costs 1. Nothing is taken from a Carbon-Steel Drudge, and no program works on a robot behind a Tungsten Carapace: use the lance there.
 
-Mirth has many: keep Cascade for the turn with two programs before it, which breaks everything of 3 body. It is the card that decides this pairing. Joybomb is theirs.
+Mirth has many: keep Cascade for the turn with two programs before it, which breaks everything of 3 body. It is the card that decides this pairing: with one by your fourth turn you win four of five, without two of five. Joybomb is theirs.
 
-Bulwark takes your robots one by one from home and makes your programs dearer while a Vault Chassis is ready. Diagnostic Sweep on the Vault first, then the chain.
+Bulwark takes your robots one by one from home and makes your programs dearer while a Vault Chassis is ready. Diagnostic Sweep early, on whatever carries the most, and on the Vault before a chain.
 
 ## Traps
 

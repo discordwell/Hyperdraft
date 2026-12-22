@@ -26,7 +26,7 @@ While Foundryman stands, what they knock off your robots does not fall into the 
 
 ## Against each deck
 
-Ethos takes the outermost part with a program, hits the chassis past every part, and wins with your own Anvil Drone when you let it lie in the yard. Behind a Tungsten Carapace no program of theirs does anything to the robot: it is the best card you have there. What comes off a Carbon-Steel Drudge comes back to your hand, whoever took it.
+A Modular Railgun by your fourth turn wins seven of ten against Ethos, no Railgun three of ten. Ethos takes the outermost part with a program, hits the chassis past every part, and wins with your own Anvil Drone when you let it lie in the yard. Behind a Tungsten Carapace no program of theirs does anything to the robot: it is the best card you have there. What comes off a Carbon-Steel Drudge comes back to your hand, whoever took it.
 
 Mirth is a race. Joybomb is how they win it, so keep count from twenty points down.
 

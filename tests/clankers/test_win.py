@@ -1,5 +1,5 @@
-"""Hard and what lies open on the floor: a win this turn, and one of the other side's in its next. Both positions come from
-matches of Hard against itself."""
+"""Hard and what lies open on the floor: a win this turn, and one of the other side's in its next. The positions come from
+matches of Hard against itself, the last cut down to the robots that matter."""
 from __future__ import annotations
 
 import random
@@ -7,6 +7,7 @@ import random
 import pytest
 
 from src.ai.clankers.bot import HARD, Bot
+from src.ai.clankers.win import Danger, in_sight
 from src.engine import clankers_core as C
 from tests.clankers.test_rules import begun, give, stand
 
@@ -63,3 +64,26 @@ def test_hard_does_not_end_its_turn_dead_to_what_stands_across(seed):
         C.do(s, bots[i].move(s))
     C.do(s, ("end",))
     assert s.phase != "over"
+
+
+def test_a_turn_that_won_on_one_floor_may_end_the_match_on_another():
+    """Loop Engine runs Subroutine Cascade again, the Tinkerlings break, and Ethos walks in. Where a Joyful Walker stands, each
+    of them costs its workshop 1 and it is Ethos that falls: Hard, which tries what won before first, broke down there."""
+    def after_mirths_turn(*more: str) -> C.State:
+        s = floor(11, "mirth", "ethos")
+        s.seats[0].life, s.seats[1].life = 9, 1
+        for _ in range(8):
+            stand(s, 0, "Tinkerling")
+        for name in (*["Subroutine Core"] * 3, "Loop Engine"):
+            stand(s, 1, name)
+        s.seats[1].spent.append(give(s, 1, "Subroutine Cascade"))
+        s.seats[1].hand.clear()
+        for name in more:  # last: the others go by the same ids on both floors
+            stand(s, 0, name)
+        C.do(s, ("end",))
+        return in_sight(s, 0)
+
+    danger = Danger(1, HARD.sure, lambda: False)
+    assert danger.wins(after_mirths_turn())
+    assert danger.lines[0][0][0] == "act"
+    assert not danger.wins(after_mirths_turn("Joyful Walker"))
