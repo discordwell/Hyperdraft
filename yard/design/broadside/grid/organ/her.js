@@ -92,8 +92,8 @@ const DO = {
     /* She draws breath: what is ready goes down in all her pipes at once, and then they fill one after the other from her bow, and for a moment all of them stand there full */
     const turn = new Map(list.filter((e) => e.q && !e.again).map((e, i, l) => [e.q, i / Math.max(1, l.length)])), each = 1 / Math.max(1, turn.size), up = first * 0.92, fill = all < 0.3 ? undefined : (q, x, t) => { const i = turn.get(q); if (i == null) return 1; const at = 0.24 + (up - 0.24) * (i + each * x) * 0.80; return Math.max(1 - 0.9 * smooth(0, 0.20, t), smooth(at, at + (up - 0.24) * 0.20, t)) }
     return { len, f(t) {
-      list.forEach((e, i) => { if (e.gone || t < e.t) return; e.gone = true; e.t0 = clock - (t - e.t); p.heelV -= e.s * 0.030 * all / Math.max(5, n) * 5; const q = e.q; if (!e.again) { q.air = 0; q.want = 0; q.shot = e.t0; q.back = clock + 5 } U.uGun.value[e.k].set(e.end ? e.end * 161 : e.x, e.end ? 0 : e.s * 62); U.uLine.value[e.k].set(...e.l); p.fired[e.k] = e; voice.gun(q ? part7(q) : 3, e.s, last - e.t, i === n - 1, e.again) })
-      const push = smooth(first, first + span, t) * (1 - smooth(first + span * 0.9, len, t)), quiet = t < last + 1.15; put(p, { fill: fill && t < first ? (q, x) => fill(q, x, t) : undefined, dims: quiet ? dims : undefined, hush: quiet ? all : 0, kick: -way * 4 * push, dim: 1 - 0.75 * all * smooth(0, first + 0.05, t) * (1 - smooth(last + 1.1, last + 1.9, t)) }) } }
+      list.forEach((e, i) => { if (e.gone || t < e.t) return; e.gone = true; e.t0 = clock - (t - e.t); p.heelV -= e.s * 0.052 * all / Math.max(5, n) * 5; const q = e.q; if (!e.again) { q.air = 0; q.want = 0; q.shot = e.t0; q.back = clock + 5 } U.uGun.value[e.k].set(e.end ? e.end * 161 : e.x, e.end ? 0 : e.s * 62); U.uLine.value[e.k].set(...e.l); p.fired[e.k] = e; voice.gun(q ? part7(q) : 3, e.s, last - e.t, i === n - 1, e.again) })
+      const push = smooth(first, first + span, t) * (1 - smooth(first + span * 0.9, len, t)), quiet = t < last + 1.15; put(p, { fill: fill && t < first ? (q, x) => fill(q, x, t) : undefined, dims: quiet ? dims : undefined, hush: quiet ? all : 0, kick: -way * 7 * push, dim: 1 - 0.75 * all * smooth(0, first + 0.05, t) * (1 - smooth(last + 1.1, last + 1.9, t)) }) } }
   },
   /** slow to begin, the whole length of her. Her lamp looks first to where she will lie, and then she follows it */
   turn(p, { turn = p.at0.turn + Math.PI / 2 } = {}) { const a = p.at0.turn, d = wrap(turn - a), T1 = 3.4; voice.groan(T1); return { len: T1, end: { turn: wrap(turn) }, f: (t) => { const q = t / T1, e = slowly(q); put(p, { turn: a + d * e, look: d * (smooth(0, 0.36, q) - e), dim: 1 + 0.8 * bump(q), run: 0.4 * bump(q) }) } } },
@@ -148,7 +148,7 @@ function live(p, dt) {
 }
 /** What is heavy goes on by itself: she leans into a side and out of a swing and comes back when it is long over, and her lamp looks past the place where she stops */
 function sway(p, rate, dt) {
-  p.spin += (rate - p.spin) * (1 - Math.exp(-dt * 3)); const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n, to = clamp(-p.spin * 0.085, -0.075, 0.075)
+  p.spin += (rate - p.spin) * (1 - Math.exp(-dt * 3)); const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n, to = clamp(-p.spin * 0.14, -0.12, 0.12)
   for (let i = 0; i < n; i++) { p.heelV += (-3.2 * (p.heel - to) - 1.5 * p.heelV) * h; p.heel += p.heelV * h; p.gazeV += (15 * (p.look - p.gaze) - 4.2 * p.gazeV) * h; p.gaze += p.gazeV * h }
   p.sway.rotation.x += p.heel;
 }

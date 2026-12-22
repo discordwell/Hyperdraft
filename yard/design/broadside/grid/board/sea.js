@@ -14,7 +14,7 @@ const HEAD = /* glsl */`varying vec2 vP; uniform vec2 uAt; uniform float uT, uK;
   float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
   float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
   float crest(float e, float w){ return exp(-e*e/(w*w)) + 0.55*exp(-(e + w*3.2)*(e + w*3.2)/(w*w*0.8)) + 0.30*exp(-(e + w*5.8)*(e + w*5.8)/(w*w*0.6)); } // one swell and the two behind it
-  const vec3 ICE = vec3(0.66, 0.79, 1.0), DEEP = vec3(0.006, 0.013, 0.040);`
+  const vec3 ICE = vec3(0.66, 0.79, 1.0), DEEP = vec3(0.010, 0.040, 0.105);`
 const VERTEX = 'varying vec2 vP; uniform vec2 uAt; uniform float uWide, uK; void main(){ vec3 w = vec3(uAt.x, 0.0, uAt.y) + position*uWide; vP = w.xz; vec4 q = modelMatrix*vec4(w, 1.0); gl_Position = uK > 0.0 ? projectionMatrix*viewMatrix*q : vec4(2.0, 2.0, 2.0, 1.0); }'
 
 const SWING = /* glsl */`${HEAD} uniform float uFrom, uBy, uA, uLen, uWater, uLate; uniform vec2 uReach;
@@ -28,11 +28,11 @@ const SWING = /* glsl */`${HEAD} uniform float uFrom, uBy, uA, uLen, uWater, uLa
       if(w < -1.2 || w > B + 1.2) continue;
       float torn = r - reach + (n - 0.5)*22.0 + (n2 - 0.5)*7.0;
       // the water she has left: black, and what was ice before she came drifts in it, small beside her and in large pieces further off, and is dragged along behind her when she has stopped
-      float left = (w + b)/B; if(left > 0.0 && w < uA - b + 0.06){ float age = t - when(clamp(left, 0.0, 1.0))*uLen, open = smoothstep(5.0, -5.0, torn)*smoothstep(0.0, 0.10, left + (n - 0.5)*0.10)*smoothstep(0.06, -0.02, w - uA + b), shut = smoothstep(5.0, 12.5, age + (n - 0.5)*4.0);
-        float drag = 0.36*(1.0 - exp(-max(age, 0.0)*0.5)), c = cos(w - drag), s = sin(w - drag); vec2 g = r*vec2(c, s) + float(e)*300.0, big = plates(g/12.5), fine = plates(g/4.6 + 9.0); float gap = mix(0.30, 0.0, shut), miss = mix(0.52, 0.0, shut);
-        float ice1 = smoothstep(gap*0.75, gap*0.75 + 0.07, big.x)*step(miss, big.y), ice2 = smoothstep(gap, gap + 0.12, fine.x)*step(0.60 - 0.3*shut, fine.y), ice = max(ice1, ice2), rim = max(ice1*smoothstep(gap*0.75 + 0.20, gap*0.75 + 0.05, big.x), 0.7*ice2*smoothstep(gap + 0.4, gap + 0.1, fine.x))*(1.0 - shut);
+      float left = (w + b)/B; if(left > 0.0 && w < uA - b + 0.06){ float age = t - when(clamp(left, 0.0, 1.0))*uLen, open = smoothstep(5.0, -5.0, torn)*smoothstep(0.0, 0.10, left + (n - 0.5)*0.10)*smoothstep(0.06, -0.02, w - uA + b), shut = smoothstep(3.0, 9.5, age + (n - 0.5)*3.0);
+        float drag = 0.36*(1.0 - exp(-max(age, 0.0)*0.5)), c = cos(w - drag), s = sin(w - drag); vec2 g = r*vec2(c, s) + float(e)*300.0, big = plates(g/12.5), fine = plates(g/4.6 + 9.0); float gap = mix(0.34, 0.0, shut), miss = mix(0.46, 0.0, shut);
+        float ice1 = smoothstep(gap*0.75, gap*0.75 + 0.07, big.x)*step(miss, big.y), ice2 = smoothstep(gap, gap + 0.12, fine.x)*step(0.80 - 0.5*shut, fine.y), ice = max(ice1, ice2), rim = max(ice1*smoothstep(gap*0.75 + 0.20, gap*0.75 + 0.05, big.x), 0.7*ice2*smoothstep(gap + 0.4, gap + 0.1, fine.x))*(1.0 - shut);
         float rake = smoothstep(0.62, 0.95, soft(vec2(r*0.42, (w - drag)*3.0)))*exp(-max(age, 0.0)*0.45); // lines drawn out along the way she went
-        dark = max(dark, open*(1.0 - ice)*(1.0 - 0.5*shut)); a += open*(rim*0.20 + rake*0.30*(1.0 - ice)) + exp(-abs(torn)*0.20)*0.40*smoothstep(0.0, 0.12, left)*smoothstep(0.06, -0.02, w - uA + b)*exp(-max(age, 0.0)*0.22); }
+        dark = max(dark, open*(1.0 - ice)*(1.0 - 0.5*shut)); a += open*(rim*0.22 + ice*(0.13 + 0.10*fract(big.y*7.0))*(1.0 - shut) + rake*0.22*(1.0 - ice) + (1.0 - ice)*0.10*smoothstep(0.60, 0.90, soft(vec2(r*0.55 + n*4.0, (w - drag)*r*0.10 + t*0.25)))) + exp(-abs(torn)*0.20)*0.40*smoothstep(0.0, 0.12, left)*smoothstep(0.06, -0.02, w - uA + b)*exp(-max(age, 0.0)*0.22); }
       // before she stirs the ice lets her go: cracks run out from her flanks, and go on running before her while she comes
       float on = (w - uA - b)*r, goes = 1.0 - smoothstep(uLen*0.72, uLen*1.1, t), far = (8.0 + 58.0*smoothstep(-uLate, uLen*0.42, uT)*q)*goes; if(goes > 0.0 && on > -2.0 && on < far && q > 0.22 && q < 1.12){ vec2 k = plates(p/14.0 + 3.0); a += smoothstep(0.075, 0.015, k.x)*smoothstep(far, far*0.35, on + (k.y - 0.5)*24.0)*smoothstep(1.12, 0.98, q)*0.62*smoothstep(-uLate, -uLate + 0.25, uT); }
       // the ridge before her: everything that lay there
@@ -40,7 +40,7 @@ const SWING = /* glsl */`${HEAD} uniform float uFrom, uBy, uA, uLen, uWater, uLa
       // and the swell that goes on ahead of bow and stern when they are there already
       float then = clamp(w/B, 0.0, 1.0), s1 = when(then), t1 = uT - s1*uLen; if(t1 > 0.0 && then*B <= uA + 0.02){ float speed = 16.0*s1*s1*(1.0 - s1)*(1.0 - s1), d = r - reach - ${SWELL.toFixed(1)}*t1 + (n - 0.5)*15.0; a += crest(d, 5.0 + 1.6*t1)*step(reach*0.9, r)*speed*exp(-t1*0.50)*(0.25 + 0.95*smoothstep(0.30, 0.75, soft(vec2(w*9.0, r*0.02 - uT*0.4))))*smoothstep(-0.30, 0.10, w)*0.85; }
     }
-    dark *= uWater; a *= uK; dark *= uK; if(a + dark < 0.006) discard; gl_FragColor = vec4(ICE*a + DEEP*dark, clamp(dark*0.90 + a*0.35, 0.0, 1.0)); }`
+    dark *= uWater; a *= uK; dark *= uK; if(a + dark < 0.006) discard; gl_FragColor = vec4(ICE*a + DEEP*dark, clamp(dark*0.88 + a*0.35, 0.0, 1.0)); }`
 
 const SIDE = /* glsl */`${HEAD} uniform vec4 uRow; uniform vec2 uOut; uniform float uLate; uniform vec3 uFlash;
   void main(){ vec2 g = uRow.zw - uRow.xy, q = vP - uRow.xy; float l = max(dot(g, g), 1e-3), u = clamp(dot(q, g)/l, 0.0, 1.0); vec2 o = q - g*u; float d = length(o), out1 = dot(o/max(d, 1e-3), uOut), n = soft(vP/23.0), n2 = soft(vP/7.0 + 9.0);
