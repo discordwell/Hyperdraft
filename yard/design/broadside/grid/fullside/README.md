@@ -42,19 +42,20 @@ Somebody who had never seen the game won a whole voyage on Hard with 12 of 12 li
 So on Hard a loaded gun stops 1 of a hit. A hit of 2 costs 2 lights at an open gun and 1 at a loaded one, and the Chaser's shot of 1 at every gun is still stopped. Two more things come with it:
 
 - The first fight has two Fire Boats that stand on both sides from the start and shoot in the same turn. A Torpedo Boat and a second Chaser come at the end of turn 3. Nobody can lose a light on turn one.
-- Each fight in the middle has one Fire Boat more. It comes on the side she loads less, and its label says so.
+- Each of the other fights has one Fire Boat more. It comes on the side she loads less, and its label says so.
 
 Whole voyages, a card of one plan after each fight:
 
 | Player | Hard: come home | First fight | Second | Third | Regular: come home |
 |---|---|---|---|---|---|
-| THREE | 42 of 100 (72 voyages) | 86 won, 9.8 lights left | 82, 7.0 left | 59, 4.8 left | 92 (48) |
-| TWO | 4 (48) | 71 | 24 | 25 | |
-| NEXT | 1 (96) | 45 | 40 | 6 | 8 (96) |
-| PLAIN | 0 (96) | 28 | 11 | 0 | 3 (96) |
+| THREE | 43 of 100 (192 voyages) | 98 won, 10.0 lights left | 92, 8.1 left | 47, 5.1 left | 88 (48) |
+| TWO | 3 (96) | 74 | 37 | 12 | |
+| NEXT | 1 (96) | 46 | 50 | 5 | 13 (48) |
+| PLAIN | 0 (96) | 39 | 19 | 0 | 2 (48) |
 
-- With 4 lights back THREE brings home 51, with 2 it is 42. Before, the number changed nothing.
-- THREE weighs lights more on Hard than on Regular (4 against 1.6 in `worth`). With the old weight it brought home 38 to 50, with 4 about 54, with 7 it was 34, all with 4 lights back and an easier first fight. A bar for the strongest player has to be set against the best weight.
+- The three lower rows were counted without the Fire Boat of the last fight, so on Hard they are at most that. Regular was counted with a seventh Charge in place of the Winch.
+- THREE weighs lights more on Hard than on Regular (4 against 1.6 in `worth`). With the old weight it brought home fewer. A bar for the strongest player has to be set against the best weight.
+- A Toll Boat more in the first or the middle fights changed nothing: 53 to 56 of 100, against 53 without.
 - Tried and left: everybody loads one turn less (THREE still won 3 of 4 voyages), and one light through every loaded gun, whatever the hit (then the Chaser costs 5 whether the guns are loaded or not).
 
 `FOES=regular` before `count.mjs` or `sail.mjs` counts Regular. `half.mjs` counts on Regular's foes with 6 lights, as before.
