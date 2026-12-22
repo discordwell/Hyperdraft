@@ -16,7 +16,9 @@
 // share, the player rests.
 //
 // On a lead board the harder lead is the door, and a day off is the rest: a door that would pass after a rest has the
-// player rest first. A day off can be taken any day, so nothing there steers the player to one after a hard fight.
+// player rest first. A day off can be taken any day, so nothing there steers the player to one after a hard fight; and by
+// the second rule it is not spent on anything else while what comes after cannot be paid for without a rest and a lead
+// that can be paid for leaves it for a later day.
 //
 // The rules pick nothing themselves. They take the other ways out of the legal actions and the player under them chooses
 // among those left, so they sit on any player, and they touch nothing that is not a way or a rest. In an act whose numbers
@@ -241,7 +243,7 @@ class Prices {
 }
 
 /**
- * What the rules did on a screen: why, and the ways it closed. "rest": no other way on can be paid for. "back": the
+ * What the rules did on a screen: why, and the ways it closed. "rest": the rest is needed for the way on. "back": the
  * cheapest way to a rest after a hard fight. "door": toward the nearest hard fight whose door passes. "round": round the
  * hard fights.
  */
@@ -278,30 +280,32 @@ export function steerAt(game: Game, obs: Observation, numbers: RouteNumbers, rou
   if (at === null) return null;
   const p = new Prices(costs, numbers.reserve);
   const steer = (why: Steer["why"], open: readonly Way[]): Steer | null => (open.length === at.ways.length ? null : { why, closed: at.ways.filter((w) => !open.includes(w)).map((w) => w.key) });
-  const least = (of: (w: Way) => number): readonly Way[] | null => {
-    const each = at.ways.map(of);
-    const best = Math.min(...each);
-    return Number.isFinite(best) ? at.ways.filter((_, i) => each[i] === best) : null;
-  };
   const { hp } = obs.run;
   const travels = obs.legal.some((l) => l.action.t === "travel");
-  if (mayRest && !travels) {
-    const [rests, others] = [at.ways.filter((w) => w.step.t === "rest"), at.ways.filter((w) => w.step.t !== "rest")];
-    if (rests.length > 0 && hp + costs.rest <= costs.maxHp && !others.some((w) => p.passes(w, hp))) return steer("rest", rests);
+  let ways: readonly Way[] = at.ways;
+  if (mayRest && !travels && ways.some((w) => w.step.t === "rest")) {
+    const paid = ways.filter((w) => w.step.t !== "rest" && p.passes(w, hp));
+    if (paid.length > 0) ways = ways.filter((w) => w.step.t === "rest" || w.step.t === "fight" || paid.includes(w));
+    else if (hp + costs.rest <= costs.maxHp) return steer("rest", ways.filter((w) => w.step.t === "rest"));
   }
   // On a map, a stop's own choice between a rest and better cards is else the player's; and so is every way past a hard
   // fight with no price.
-  if (!doors || (obs.run.map !== undefined && !travels) || costs.hard === Infinity) return null;
+  if (!doors || (obs.run.map !== undefined && !travels) || costs.hard === Infinity) return steer("rest", ways);
+  const least = (of: (w: Way) => number): readonly Way[] | null => {
+    const each = ways.map(of);
+    const best = Math.min(...each);
+    return Number.isFinite(best) ? ways.filter((_, i) => each[i] === best) : null;
+  };
   if (hurtOnMap(game, obs)) {
     const back = least((w) => (isHard(w) ? Infinity : p.wayCost(w)));
     if (back !== null) return steer("back", back);
   }
   const toDoor = least((w) => p.nearest(w, hp));
   if (toDoor !== null) return steer("door", toDoor);
-  const round = at.ways.filter((w) => p.goesRound(w));
+  const round = ways.filter((w) => p.goesRound(w));
   if (round.length > 0) return steer("round", round);
-  const notYet = at.ways.filter((w) => !isHard(w));
-  return notYet.length > 0 ? steer("round", notYet) : null;
+  const notYet = ways.filter((w) => !isHard(w));
+  return steer("round", notYet.length > 0 ? notYet : ways);
 }
 
 /** `inner`, its ways steered by the rules of one of the ROUTES. */

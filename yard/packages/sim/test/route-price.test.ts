@@ -244,6 +244,17 @@ describe("on a lead board", () => {
     }
   });
 
+  it("on the routes that rest, keeps the last day off for a rest while the days to the boss cannot be paid for without one", () => {
+    // One day off, on day 5: six plain fights and the boss after it cost 85. Two: the other is there to rest on.
+    expect(open(board, onBoard(80, 1, 5), n, "rests")).toEqual([HARD, PLAIN, "offDuty:rest"].sort());
+    expect(open(board, onBoard(80, 2, 5), n, "rests")).toEqual([HARD, PLAIN, ...DAYS_OFF].sort());
+    // The day before the boss: it costs 25, and 20 stay in hand.
+    expect(open(board, onBoard(44, 1, 11), n, "rests")).toEqual(["offDuty:rest"]);
+    expect(open(board, onBoard(45, 1, 11), n, "rests")).toEqual([HARD, PLAIN, ...DAYS_OFF].sort());
+    expect(open(board, onBoard(80, 1, 5), n, "priced")).toEqual([HARD]);
+    expect(open(board, onBoard(49, 1, 5), n, "priced-rests")).toEqual([PLAIN, "offDuty:rest"].sort());
+  });
+
   it("with no day off left counts every day to the boss, and the boss", () => {
     // Day 10: the hard fight, day 11's plain one, the boss on 12: 30 + 10 + 25 + 20.
     expect(open(board, onBoard(80, 0, 10), numbersOf(act(30, 10, 20), "four-dollars"))).toEqual([HARD]);
