@@ -238,7 +238,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   // ---- the eight a player notices most ------------------------------------------------------------------------------------
   flat_bar: {
     works: (c) => costOf(c) >= 2,
-    says: (p) => `Every card costs ${p.flatCost}.`,
+    says: (p) => `Whatever a card costs, you pay ${p.flatCost}.`,
     did: (n) => `Costs ${n}`,
     // A hand of dear cards all played: about an energy a turn once she drafts for it.
     worth: (w) => w.turns * w.energy,
