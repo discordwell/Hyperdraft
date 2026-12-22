@@ -29,6 +29,7 @@ import { trainCheck } from "./data.ts";
 import { namerOf, parsePayload, trainPayloads } from "./payload.ts";
 import { aimMenu, aimPayload, aimProblem, aimedAt, setAim } from "./aim.ts";
 import { lay, layMenu, layName, layOf, layProblem, laysRead, lift, liftName, liftOf, liftProblem } from "./lays.ts";
+import { standsWith } from "./family/load.ts";
 import { cinderHit, costsLess, goesTo, healthFor } from "./family/play.ts";
 import { foesCar } from "./foe-words/cars.ts";
 import { endsTheFight, enemyOpApply, enemyOpText, settleFoes, smoked, standsAgain } from "./foes.ts";
@@ -237,7 +238,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   relicText: (game, relic) => relicWords(game, relic),
   scales: (game, card) => trainScales(game, card),
   counts: TRAIN_COUNTS,
-  observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s), carsAimed(es, s), holdsNow(ctxOf(es, s), "seeTwo")),
+  observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s), carsAimed(es, s), holdsNow(ctxOf(es, s), "seeTwo"), standsWith(ctxOf(es, s))),
   narrate: (view, words) => trainNarrate(view, words),
   tell: (ev, words) => trainTell(ev, words),
 };

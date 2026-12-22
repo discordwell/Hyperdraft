@@ -31,7 +31,8 @@ export function forEach(c: Count, w: Saying): string {
   if (row.each === null) return row.asks(1, w.face);
   const each = typeof row.each === "string" ? row.each : row.each[w.face];
   if (c.every !== undefined) return `for every ${c.every} ${row.many ?? `${each}s`}${c.up === true ? ", rounded up" : ""}`;
-  return each === "" ? "for each" : `for each ${each}`;
+  if (each === "") return "for each";
+  return each.startsWith("other ") ? `for every ${each}` : `for each ${each}`;
 }
 
 /**

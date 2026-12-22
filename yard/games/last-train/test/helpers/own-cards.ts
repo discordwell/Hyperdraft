@@ -31,7 +31,7 @@ export function gameWith(cards: Readonly<Partial<Record<CardKey, Sides>>>, fitti
     const changed = Object.entries(cards).map(([k, o]) => [card(k as CardKey), ownCardDef(c.cards[card(k as CardKey)]!, o)]);
     const bolted = Object.entries(fittings).map(([k, rules]) => {
       const def = c.relics[fitting(k as FittingKey)]!;
-      return [def.id, { ...def, mech: { [TRAIN]: { rules } as unknown as Json } } satisfies RelicDef];
+      return [def.id, { ...def, mech: { rules } as unknown as NonNullable<RelicDef["mech"]> } satisfies RelicDef];
     });
     return { ...c, cards: { ...c.cards, ...Object.fromEntries(changed) }, relics: { ...c.relics, ...Object.fromEntries(bolted) } };
   }, game);

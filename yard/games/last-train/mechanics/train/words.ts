@@ -27,11 +27,17 @@ import { cardData, dataOf } from "./data.ts";
 import { faceWords } from "./face.ts";
 import { ownAt, ownWords } from "./own.ts";
 import type { Face, Place } from "./rows.ts";
+import { numberWord } from "./say.ts";
 import { tierOf } from "./side.ts";
 import { TRAIN_TUNING, trainTuning } from "./tuning.ts";
 
-/** What an alight carriage says after its own words, or nothing. `ends`: how many of your turns' ends it has left. `works`: it will activate in the next pass. */
-export const aflame = (ends: number | undefined, works: boolean): string => (ends === undefined ? "" : ` Alight: it ${works ? "activates twice each pass, and " : ""}burns up as ${ends <= 1 ? "this turn" : "your next turn"} ends.`);
+/** What an alight carriage says after its own words, or nothing. `ends`: how many of your turns' ends it has left. `works`: it will activate in the next pass. `goesOut`: its fire goes out then, and it stays. */
+export function aflame(ends: number | undefined, works: boolean, goesOut = false): string {
+  if (ends === undefined) return "";
+  const when = ends <= 1 ? "as this turn ends" : ends === 2 ? "as your next turn ends" : `${numberWord(ends - 1)} turns from now`;
+  const then = goesOut ? `its fire goes out ${when}` : `${works ? "" : "it "}burns up ${when}`;
+  return ` Alight: ${works ? "it activates twice each pass, and " : ""}${then}.`;
+}
 
 /** The words of one side of a card at a tier: its own sentence where it has one, else its acts'. */
 function sideWords(d: CardData, side: Face, tier: 0 | 1, t: TrainTuning, a: AshTuning, place?: Place): string {
@@ -97,7 +103,7 @@ export function cardWords(game: Game, card: CardDef, tier: number, cinder: numbe
 /** A card's words where it stands on the train, or would: its Couple side at its tier, read at the place, and whether it is alight there; null for a card with no train data (a dead carriage). */
 export function carWords(game: Game, key: string, tier: number, place: Place): string | null {
   const d = dataOf(game)(key);
-  return d === null ? null : `${sideWords(d, "coupled", tierOf(tier), trainTuning(game), ashTuning(game), place)}${aflame(place.alight, true)}`;
+  return d === null ? null : `${sideWords(d, "coupled", tierOf(tier), trainTuning(game), ashTuning(game), place)}${aflame(place.alight, true, place.goesOut)}`;
 }
 
 /** A fitting's words: its own sentence where it has one, else its rules', as a carriage would say them. */
