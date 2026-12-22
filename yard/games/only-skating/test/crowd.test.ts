@@ -68,6 +68,13 @@ describe("the crowd at the Last Park", () => {
     expect(viewOf(landed).crowd).toMatchObject({ called: "flip", n: 0, adds: 0 });
   });
 
+  it("still counts a trick that stayed in the line from the last landing", () => {
+    const back = call(asked(["kickflip", "kickflip", "run_it_back"]), "flip");
+    const landed = endTurn(game, plays(back, ["kickflip", "kickflip", "run_it_back"]), `land:${read(game, back).enc.enemies[1]!.uid}`).state;
+    expect(viewOf(landed).cards).toHaveLength(2);
+    expect(viewOf(landed).crowd).toMatchObject({ called: "flip", n: 2, adds: crowdAdds(lineTuning(game), 2) });
+  });
+
   it("loses to the Receiver's reach a trick nobody called before one they did, and nothing on a line that landed", () => {
     const reach = (s: GameState, rode: boolean): string[] =>
       lineIn(game, edit(game, s, (es) => {
