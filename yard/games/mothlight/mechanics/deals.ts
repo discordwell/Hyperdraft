@@ -8,7 +8,7 @@ import { playsDeal } from "../../../packages/core/src/index.ts";
 export const everyCardTwice = (game: Game): boolean => playsDeal(game, "two-moons");
 
 /** Nothing Overboard: how many fewer cards a turn draws, after a fight's first. The number to turn. */
-export const FEWER = 3;
+export const FEWER = 2;
 /** Nothing Overboard: the whole hand stays as the turn ends. */
 export const handStays = (game: Game): boolean => playsDeal(game, "nothing-overboard");
 
