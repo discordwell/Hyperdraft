@@ -765,6 +765,11 @@ export type CardFace = {
   readonly id?: string;
   /** Its tier where the game has several (0 the card as dealt), for `GameClient.upgradesOf` to read back. */
   readonly tier?: number;
+  /**
+   * The card it was before a change the page is offering (an upgrade): the face marks the words that are new and a cost
+   * that is not the same. Absent, as everywhere but there: nothing is marked.
+   */
+  readonly was?: { readonly text: string; readonly cost: number | null };
 };
 
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
@@ -789,6 +794,12 @@ export type CardSlots = {
    * rarity marked by its corner alone (ask delve T7-card-metal).
    */
   readonly frame?: "rarity" | "game";
+  /**
+   * How large a held card's upgrades are drawn on a desk, in design px, for a game that offers its cards large; its
+   * explanation then stands beside the card where a side has room, so the two are read together. Absent: the shell's
+   * sizes, and the place of any explanation.
+   */
+  readonly upgrade?: { readonly w: number; readonly h: number };
 };
 
 export type IntentChip = {

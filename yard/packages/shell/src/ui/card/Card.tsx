@@ -8,7 +8,7 @@
 // The page contract (page.ts): `data-card` (its words count as a card's), `data-card-uid`, `data-card-zone`.
 
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
-import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFace, CardSlots } from "../../game.ts";
 import type { Says } from "../../page.ts";
 import { saysAttrs } from "../../page.ts";
@@ -24,6 +24,7 @@ import { InWord, TermWord, wordOnPage } from "../Words.tsx";
 import { EXPLANATION, ExplainContext } from "../explain.ts";
 import { cardPage } from "../../wiki/pages.ts";
 import { useTerms } from "../../wiki/terms.ts";
+import { wordDiff } from "./diff.ts";
 import { setCardFace } from "./faces.ts";
 import type { Keyword, TextPart } from "./keywords.ts";
 import { glyphGroups, textParts } from "./keywords.ts";
@@ -210,7 +211,27 @@ export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined):
   return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, w);
 }
 
-export function RulesText(props: { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined }) {
+export function RulesText(props: { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined }) {
+  const { was, ...rest } = props;
+  // Read against the words it had (`CardFace.was`): the new ones marked, the lost ones not drawn. A number and the word
+  // after it stay on one line, as they do unmarked (keywords.ts `wordParts`).
+  if (was !== undefined && was !== rest.text) {
+    const parts = wordDiff(was, rest.text).filter((p) => p.kind !== "old");
+    return (
+      <>
+        {parts.map((p, i) => (
+          <Fragment key={i}>
+            {i > 0 && (/\d$/.test(parts[i - 1]!.text) ? "\u00a0" : " ")}
+            {p.kind === "new" ? <mark className="card-new"><PlainRules {...rest} text={p.text} /></mark> : <PlainRules {...rest} text={p.text} />}
+          </Fragment>
+        ))}
+      </>
+    );
+  }
+  return <PlainRules {...rest} />;
+}
+
+function PlainRules(props: { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined }) {
   const store = useStore();
   const labels = useSnap().shell.settings.labels ? (props.names ?? "under") : null;
   const part = (p: TextPart, i: number | string): ReactNode =>
@@ -553,7 +574,7 @@ export function Card(props: CardProps) {
         </span>
       )
     ) : f.cost === null ? null : (
-      <span className="card-cost display" {...says} data-playable={knocked ? "false" : "true"} aria-label={`costs ${f.cost}${knocked ? ", cannot be played now" : ""}`} style={{ width: disc, height: disc, fontSize: narrow ? 17 : 20 }}>
+      <span className="card-cost display" {...says} data-playable={knocked ? "false" : "true"} data-new={f.was !== undefined && f.was.cost !== f.cost ? "" : undefined} aria-label={`costs ${f.cost}${knocked ? ", cannot be played now" : ""}`} style={{ width: disc, height: disc, fontSize: narrow ? 17 : 20 }}>
         {f.cost}
       </span>
     );
@@ -617,7 +638,7 @@ export function Card(props: CardProps) {
             above and below it, never one blank band at the foot (ask T7-card-text-fill). */}
         <div ref={textRef} className="card-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? LINE.cut : LINE.whole, overflow: "hidden", flex: 1, minHeight: 0, textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
           <div>
-            <RulesText text={f.text} size={textSize} tips={props.tips === true} names={now.names} />
+            <RulesText text={f.text} size={textSize} tips={props.tips === true} names={now.names} was={f.was?.text} />
           </div>
         </div>
       </div>

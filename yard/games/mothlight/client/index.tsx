@@ -16,7 +16,7 @@ import { glyphs } from "./glyphs.tsx";
 import { INTRO } from "./intro.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
-import { statusHelp } from "./table.tsx";
+import { statusHelp, upgradesOf } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -56,6 +56,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   skin: skins,
   art,
   glyphs,
+  fillsWindow: true,
+  upgradesOf,
   slice,
   cues,
   stage,

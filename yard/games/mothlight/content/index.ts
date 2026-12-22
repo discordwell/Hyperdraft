@@ -17,7 +17,7 @@ const tuning: Tuning & { readonly mech: { readonly wick: typeof WICK_TUNING } } 
 
 export const game: Game = {
   rules: { ...rules, mechanics: { defining: wick, risk: foes } }, statuses: CLASSIC_STATUSES.map(status => status.id === "grit" ? { ...status, name: "Flame" } : status),
-  words: { ...CHASSIS_WORDS, hero: "Pip", health: "health", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", opening: "Choose a lantern for the crossing." },
+  words: { ...CHASSIS_WORDS, hero: "Pip", health: "health", encounter: "fight", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", opening: "Choose a lantern for the crossing." },
   content: {
     name: "mothlight", acts, cards: indexById(cards), relics: indexById(relics), enemies: indexById(enemies), cases: indexById(fights), leads: indexById(leads), flags: {}, people: {},
     firstChoice: { at: "start", relics: lanterns.map(lantern => lantern.id) },
