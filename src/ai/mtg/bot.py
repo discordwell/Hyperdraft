@@ -41,7 +41,7 @@ reference machine): see ``BUDGETS``' comment for how each number was set.
 from __future__ import annotations
 
 import random
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from src.ai.core.budget import HARD_CEILING_S, Budget, tiers
 from src.ai.core.fork import Mold, fork_for_seat
@@ -114,6 +114,8 @@ class Bot:
     ``deck`` names the seat's served deck for its plan and mulligan rule; without it the bot finds it from the
     seat's own list at its first decision."""
 
+    clock: Optional[Callable[[], float]] = None  # the table's: a plan then stops at its ceiling
+
     def __init__(self, seat: str, difficulty: str, rng: random.Random, deck: Optional[str] = None):
         if difficulty not in TIERS:
             raise ValueError(f"Magic's bot plays {list(TIERS)}, not {difficulty!r}")
@@ -134,7 +136,7 @@ class Bot:
             self.seat, self.evaluation, BUDGETS[self.difficulty], self.rng, threat=self.threat, prior=prior,
             solvers={"attack": self.attack, "block": self.block, "respond": self.respond,
                      "target": self.one_world, "choice": self.one_world},
-            guard=lambda port: plans.SearchPort(port, self.seat, self.score))
+            guard=lambda port: plans.SearchPort(port, self.seat, self.score), clock=self.clock)
 
     def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
         if self.planner is None:
