@@ -609,7 +609,7 @@ const RULES: readonly MechRule[] = [
   },
   // The A3 r1 fixer (2026-12-12; fights.every-fight-ends): while only the noise's arrivals stand, nothing more wakes.
   // The A3 r2 fixer (LN291): and they grow bolder each turn they stand alone (`bolderAlone`).
-  { id: "noise.one-a-work", text: `One Work wakes one arrival, however many marks it passed. While ${allItHas(T.mostAtOnce)}, a mark wakes nothing; in the King's fight every Hall Miner counts, whoever called him. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes. At the start of each turn they stand alone, each gains Rise, one more each turn: 1, then 2, then 3.` },
+  { id: "noise.one-a-work", text: `One Work wakes one arrival, however many marks it passed. While ${allItHas(T.mostAtOnce)}, a mark wakes nothing; in the King's fight the men he calls count too. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes. At the start of each turn they stand alone, each gains Rise, one more each turn: 1, then 2, then 3.` },
   // 2026-12-22 (the players' reading: a fight that stood still for ever): `drawsIn`.
   {
     id: "noise.draws-in",

@@ -4,6 +4,7 @@
 // (noise.ts): each deck dealt in its listed order, a hand for every turn played.
 
 import type { ModuleExample } from "../../../packages/core/src/index.ts";
+import { KING } from "../content/act3/foes.ts";
 import { KIT } from "../content/kit.ts";
 import { DIG_ON } from "../mechanics/course/digon.ts";
 import { outPayload, swingPayload } from "../mechanics/course/digsite.ts";
@@ -149,9 +150,9 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
       enemies: { MinerA: 1, MinerB: 2, King: 3 },
     }),
     script: [
-      expect({ check: "enemyHp", enemy: "King", is: 640 }),
+      expect({ check: "enemyHp", enemy: "King", is: KING.hp[0] }),
       work("{Sledge}@0,{Brace1}@3,{Brace2}@4,{Brace3}@5"),
-      expect({ check: "enemyHp", enemy: "King", is: 625 }),
+      expect({ check: "enemyHp", enemy: "King", is: KING.hp[0] - 15 }),
     ],
   },
 ];
