@@ -331,7 +331,7 @@ function atBossOf(g: Game, state: GameState): { readonly atBoss?: AtBoss } {
 /** On the page after a fight won, the face she may dig on in (mechanics/course/digon.ts). */
 function faceOf(g: Game, state: GameState): { readonly face?: OpenFace } {
   const d = digOnHere(g, state.run, state.run.mech?.[COURSE] ?? null, hubAtOf(state) ?? undefined);
-  return d === null ? {} : { face: { ore: d.ore, metal: d.metal, more: d.more, made: d.made, left: d.left, boss: bossName(g, state.run) } };
+  return d === null ? {} : { face: { ore: d.ore, metal: d.metal, wait: d.wait, more: d.more, made: d.made, left: d.left, boss: bossName(g, state.run) } };
 }
 
 /** The ore a harder fight pays beyond what is dug in it (course/forge.ts `harderPay`), as the pages draw and say it; null for any other fight. */

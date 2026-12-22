@@ -311,7 +311,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Dig on, if you dare",
-        text: `After a fight won, but not the act's boss's, the face stands open. Dig on takes ${COURSE.digOnOre[0]} more ore from it on the meadow, ${COURSE.digOnOre[1]} in the caves and ${COURSE.digOnOre[2]} in the Old Country, and what the noise wakes goes on ahead to wait with the act's boss. You can do it ${COURSE.digOnMost} times after a fight, and each time after the first the one who waits comes heavier.`,
+        text: `After a fight won, but not the act's boss's, the face stands open. Dig on takes ${COURSE.digOnOre[0]} more ore from it on the meadow, ${COURSE.digOnOre[1]} in the caves and ${COURSE.digOnOre[2]} in the Old Country, and what the noise wakes goes on ahead to wait with the act's boss. You can do it ${COURSE.digOnMost} times after a fight. Where one waits already, that one grows instead: each dig gives it ${(COURSE.digOnLevels * NOISE.hpPerLevel) / 100}% of the health it began with, and makes each of its hits ${COURSE.digOnLevels * NOISE.hitPerLevel} harder.`,
         rules: rules("course.dig-on"),
       },
       {
