@@ -24,7 +24,7 @@ import { POOL, lineDataOf } from "../mechanics/line/cards.ts";
 import { spinTimes } from "../mechanics/line/bar.ts";
 import { line } from "../mechanics/line/index.ts";
 import { LINE_TUNING, lineTuning } from "../mechanics/line/tuning.ts";
-import { GOD_TRICK_NAME, kindCount, lineCardText, lineRelicText, lineRules, numberWord, partWords, rulesAt, shareWord, symbolWords, trickOpWords } from "../mechanics/line/words.ts";
+import { STYLE, GOD_TRICK_NAME, kindCount, lineCardText, lineRelicText, lineRules, numberWord, partWords, rulesAt, shareWord, symbolWords, trickOpWords } from "../mechanics/line/words.ts";
 import type { LineTuning } from "../mechanics/types.ts";
 import { ARMS } from "../mechanics/types.ts";
 import { read } from "./helpers/fight.ts";
@@ -104,7 +104,7 @@ function coreSaid(g: Game, c: CardDef, tier: number): string[] {
   if (c.type === "junk") return [];
   const face = tier > 0 ? c.upgraded : c.base;
   const ops = face.effect.filter((op) => !(op.op === "mech" && op.id === "line"));
-  return [...ops.flatMap((op) => sentences(effectText({ game: g, combat: null }, [op], face))), "Pocket.", "Both.", "Exhaust."];
+  return [...ops.flatMap((op) => sentences(effectText({ game: g, combat: null }, [op], face))), "Pocket.", "Both.", "Exhaust.", ...(c.type === "habit" ? [`${STYLE}.`] : [])];
 }
 
 /** The registry's words for each clause of a card at a tier (effects.ts), a sentence each. */
