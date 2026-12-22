@@ -59,6 +59,8 @@ export function struck(p, at, { harm = true, part = 1 / LIGHTS, over = false, he
   const gone = p.dark.slice(had), n = gone.length, lights = (o, wait, k, far) => { const q = p.sway.localToWorld(V(o.x, o.y, o.z)); fx.light(clock + wait, [q.x, q.y + 8, q.z], '#ff9a50', k, far, 0.9) }, here = { x: x / 20, y: 24, z: z / 20 }
   if (!over) { p.heelV -= side * 0.008 * (n || 0.5); p.shoveV -= side * 1.3 * n; lights(here, 0, 3 + Math.sqrt(n), 34 + 8 * n) } gone.forEach((d, j) => lights(lies(d), after(j), 3.2, 34)); p.blows.push({ gone, t0: clock }); return { ...here, out: gone.map(lies) }
 }
+/** somebody wanted to see the end: whatever has struck her is over */
+export const stands = (p) => { p.blows = [] }
 
 // ---- her motions
 const nothing = () => ({ len: 0.05, end: {}, f() {} })

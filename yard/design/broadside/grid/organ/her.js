@@ -79,6 +79,9 @@ export function struck(p, at, { harm = true, part = 1 / LIGHTS, over = false, he
   p.blows.push({ gone, x, z, t0: clock, k: over ? 0 : harm ? Math.sqrt(n || 0.5) : 0.4, held }); return { x, z, y: DECK + 4, out: gone.map((i) => LANTERNS[i]) }
 }
 
+/** somebody wanted to see the end: whatever has struck her is over */
+export const stands = (p) => { p.blows = [] }
+
 // ---------------------------------------------------------------- the motions: each gives { len, f(t), end }
 const DO = {
   /** All the stops. lines: [[from, to, side]] in the world, a gun's own cell and the last one it takes, for the guns that fire, from the bow. Without them every ready part of `side` fires `cells` far, straight out. */
