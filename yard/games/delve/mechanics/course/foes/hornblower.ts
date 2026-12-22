@@ -20,8 +20,11 @@ export const hornblower: Foe = {
   turns: true,
   readies: (x) => answer(x, 0),
   counted: (x, done) => answer(x, done.noise),
-  // The one he called stands right in front of him.
+  // The one he called stands right in front of him, with no move to show until the foes' turn is over. Nobody came where
+  // the forecast could not see the call (`ShownIntent.unseen`), or two Miners stood by then.
   after: (x) => {
-    if (x.move === CALL) x.sign("calls", { foe: x.es.enc.enemies[x.es.enc.enemies.findIndex((e) => e.uid === x.foe) - 1]!.uid });
+    const foes = x.es.enc.enemies;
+    const called = foes[foes.findIndex((e) => e.uid === x.foe) - 1];
+    if (x.move === CALL && called?.enemy === MINER && called.intent === null) x.sign("calls", { foe: called.uid });
   },
 };
