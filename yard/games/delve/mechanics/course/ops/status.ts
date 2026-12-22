@@ -155,7 +155,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     part: "P-quarry",
     fields: { who: is.who, status: is.status, count: is.counted, per: is.size },
     fire: (op, x) => {
-      const n = sizeAt(x.r.t, op.per, x.tier) * x.count(op.count, { built: x.self, end: x.end });
+      const n = sizeAt(x.r.t, op.per, x.tier) * x.count(op.count, { built: x.self });
       if (n <= 0) return;
       for (const f of x.foes(op.who)) x.port.status(f, op.status, n, x.s.uid);
     },

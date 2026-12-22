@@ -1,4 +1,4 @@
-// The walls and stones of the cards round (2026-12-22): Set the Foot, Standing Stone, Counting Stones, Through-Stone,
+// The walls and stones of the cards round (2026-12-22): Rocking Stone, Standing Stone, Counting Stones, Through-Stone,
 // Claim Cairn, Staggered Stones, Buttress, Gatepost, Get Behind the Wall, Rebuild, Lamp Niche, Dig In, Counterweight,
 // Brace the Door and Dovetail Gauge. Each is laid in a fight at every tier, wood to a tier past roots-metal, Work is
 // pressed, the foes act, and the board is read twice: as the Work leaves it and as Wren's next turn starts. Every press
@@ -137,7 +137,7 @@ const THREE: Fight = { on: "fx_three" };
 
 describe("the faces at stone", () => {
   it.each([
-    ["foot", "For this Work it counts as a Cairn, and so does everything else standing on the course, to the cards on its right. Width 1."],
+    ["foot", "Stays on its block. Hit the front foe once, for 5 for each Cairn standing on the course. It counts as a Cairn. As you lay it, the course gains a block and each turn's draw a card. Width 1."],
     ["standing", "Stays on its block. Guard 5. Half your Guard stays to your next turn. It counts as a Cairn. Width 1."],
     ["counting", "Stays on its block. It counts the cards you lay to its right: every fourth fires twice. It counts as a Cairn. Width 1."],
     ["throughstone", "Wall 10, +5 each fire. It counts as a Cairn. At 0 health it breaks. Width 1."],
@@ -163,31 +163,34 @@ describe("the faces at stone", () => {
   });
 });
 
-describe("Set the Foot", () => {
-  const OTHERS: readonly Put[] = [wall(5), ["buttress", 6], ["gatepost", 7]];
-  it("Drive Home after it counts it and everything that stands, and is lifted by the forge's tiers", () => {
-    // One for the foot and three for a wall, a Buttress and a Gatepost.
-    expect(by((t) => press([["foot", 0, { tier: t }], ["drive", 1]], { standing: OTHERS }), (b) => b.hurt[0])).toEqual(each((t) => (1 + rise(4)) * M(1 + L(t))));
-    expect(press([["drive", 0], ["foot", 1]], { standing: OTHERS }).hurt[0]).toBe(M(1));
+describe("Rocking Stone", () => {
+  /** How long the fight's course is; `set` gives it eight blocks. */
+  const long = (s: GameState): number => courseIn(s).len;
+  it("hits the front foe for M for each Cairn standing, itself one, as it is laid and at every Work after", () => {
+    expect(by((t) => press([["foot", 0, { tier: t }]]), (b) => b.hurt[0])).toEqual(each(M));
+    expect(press([["foot", 2]], { standing: [["cairn", 5], ["heaped", 6]] }).hurt[0]).toBe(4 * M(1));
+    // Standing already, with nothing laid; a wall is no Cairn.
+    expect(press([], { standing: [["foot", 0], ["standing", 1], wall(2)] }).hurt[0]).toBe(2 * M(1));
   });
-  it("a second one is one more, and what stands is not counted twice; a Cairn stays one", () => {
-    expect(press([["foot", 0], ["foot", 1], ["drive", 2]], { standing: OTHERS }).hurt[0]).toBe((1 + rise(5)) * M(1));
-    expect(press([["foot", 0], ["drive", 1]], { standing: [["heaped", 5], wall(6)] }).hurt[0]).toBe((1 + rise(4)) * M(1));
+  it("brings a block as it is laid, and no more at the Works after, so a course of four with it has four for other cards", () => {
+    const b = press([["foot", 0]]);
+    expect([long(b.worked), long(b.next)]).toEqual([9, 9]);
+    expect(long(end(b.next, "", b.uids).next)).toBe(9);
+    expect(long(press([["foot", 0], ["foot", 1]]).worked)).toBe(10);
+    expect(long(press([], { standing: [["foot", 0]] }).worked)).toBe(8);
   });
-  it("Stand Behind the Stones, Capstone and Read the Stones read the same count", () => {
-    expect(press([["foot", 0], ["behindstones", 1]], { standing: OTHERS }).guard).toBe((1 + rise(4)) * M(1));
-    // Capstone stands as it fires, so it counts itself.
-    expect(press([["foot", 0], ["capstone", 1], ["brace", 2]], { standing: OTHERS }).tiers[2]).toEqual([1 + 5]);
-    expect(press([["foot", 0], ["readstones", 1], ["brace", 2]], { standing: OTHERS }).tiers[2]).toEqual([1 + 1 + 4]);
+  it("the draw grows by a card with the course", () => {
+    const hand = (row: readonly Put[]): number => read(press(row).next).enc.piles.hand.length;
+    expect(hand([["foot", 0]]) - hand([["cairn", 0]])).toBe(1);
   });
-  it("Landslide throws and counts only the Cairns", () => {
-    const b = press([["foot", 0], ["landslide", 1]], { standing: [["cairn", 4], ...OTHERS] });
-    expect([b.hurt[0], b.health(4), b.health(5)]).toEqual([rise(1) * 2 * M(1), null, 100 + M(1) + D(1) * 0]);
+  it("Drive Home counts it, and one Rocking Stone counts the other", () => {
+    const b = press([["foot", 0], ["drive", 1]]);
+    expect(b.hurt[0]).toBe(M(1) + (1 + rise(1)) * M(1));
+    expect(press([], { standing: [["foot", 0], ["foot", 1]] }).hurt[0]).toBe(2 * 2 * M(1));
   });
-  it("it leaves no block, and the next Work's Drive Home counts none of it", () => {
-    const b = press([["foot", 0], ["drive", 1]], { standing: OTHERS });
-    expect(b.health(0)).toBeNull();
-    expect(courseCounts().find((c) => c.id === "cairns")!.read(read(b.worked), courseIn(b.worked) as never)).toBe(0);
+  it("Landslide throws it down with the rest, and the block it brought stays", () => {
+    const b = press([["foot", 0], ["landslide", 1]], { standing: [["cairn", 4]] });
+    expect([b.hurt[0], b.health(0), b.health(4), long(b.worked)]).toEqual([2 * M(1) + rise(2) * 2 * M(1), null, null, 9]);
   });
 });
 
@@ -574,10 +577,10 @@ describe("Dovetail Gauge", () => {
     const gloved = press([["pick", 0]], { game: pack, held: ["dovetail", "masongloves"], standing: walls });
     expect(gloved.hurt[0]).toBe(M(1) + 2);
   });
-  it("Landslide throws no wall that is no Cairn by its own words, and Set the Foot counts no wall twice", () => {
+  it("Landslide throws no wall that is no Cairn by its own words, and a Rocking Stone hits for the walls too", () => {
     const b = press([["landslide", 0]], { ...held, standing: [wall(4), ["throughstone", 5, { health: 10 }]] });
     expect([b.health(4) === null, b.health(5)]).toEqual([false, null]);
-    expect(press([["foot", 0], ["drive", 1]], { ...held, standing: [wall(4), wall(5)] }).hurt[0]).toBe((1 + rise(3)) * M(1));
+    expect(press([["foot", 0]], { ...held, standing: [wall(4), wall(5)] }).hurt[0]).toBe(3 * M(1));
   });
 });
 

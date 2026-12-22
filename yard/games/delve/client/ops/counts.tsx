@@ -80,10 +80,9 @@ export function countGlyph(count: Count): GlyphName {
 }
 
 /**
- * What a card counts as, on its face (`feeds`, S10 `feedsAs`, S14 `footing`), for table.tsx `faceLine` to draw beside its
- * ops: Waymark "{cairn}", Heaped Cairn "{cairn}×2", a wall that counts as a Cairn "{cairn}", Set the Foot
- * "{stands}={cairn}→→" (everything that stands, a Cairn for the cards to its right). A wall wears its own mark. Empty for
- * a card with none.
+ * What a card counts as, on its face (`feeds`, S10 `feedsAs`), for table.tsx `faceLine` to draw beside its ops: Waymark
+ * "{cairn}", Heaped Cairn "{cairn}×2", a wall that counts as a Cairn "{cairn}". A wall wears its own mark. Empty for a card
+ * with none.
  */
 export function fieldLine(d: CourseCardData, own: number): string {
   const parts: string[] = [];
@@ -92,6 +91,5 @@ export function fieldLine(d: CourseCardData, own: number): string {
   if (d.alsoCairn === true) parts.push(g("cairn"));
   // 2026-12-22 (Sledge): an edge that counts as more than one.
   if (d.edgesAs !== undefined) parts.push(`${g("edge")}×${d.edgesAs}`);
-  if (d.footing !== undefined) parts.push(`${g("stands")}=${g(countGlyph(d.footing satisfies FeedKind))}${RIGHT}`);
   return parts.join(" ");
 }

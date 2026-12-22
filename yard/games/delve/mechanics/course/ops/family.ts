@@ -179,8 +179,8 @@ export type WorkCtx = {
   readonly sized: (tier: Tier, size: Size) => (foe: FoeRef) => number;
   /** The blocks `at` names from a card whose last block is `end` (work.ts `reach`). Nothing points left. */
   readonly reach: (at: Where, end: number) => number[];
-  /** A count as the Work reads it now (ops/counts.ts `countOf`); `self` the thing that reads it, for `own` and `edges`. */
-  readonly count: (count: Count, self?: { readonly built: Built | null; readonly end: number }) => number;
+  /** A count as the Work reads it now (ops/counts.ts `countOf`); `self` the thing that reads it, for `own`. */
+  readonly count: (count: Count, self?: { readonly built: Built | null }) => number;
   /** The face's block, or null (work.ts `faceOf`). */
   readonly face: () => number | null;
 };

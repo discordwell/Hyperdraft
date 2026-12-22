@@ -53,7 +53,7 @@ export const NOISE_OPS: Family<"repeat" | "noise" | "hush" | "braceDoor"> = {
     fields: { at: is.word("next"), count: is.counted, climb: is.opt((v) => v === true) },
     // The extra fires are the Work's (`WorkScratch.extra`), as a Swing Through's are, so they stack with one.
     fire: (op, x) => {
-      const n = x.count(op.count, { built: x.self, end: x.end });
+      const n = x.count(op.count, { built: x.self });
       const k = op.climb === true ? climbed(n) : n;
       if (k <= 0) return;
       for (const b of x.reach(op.at, x.end)) x.w.extra[b]! += k;

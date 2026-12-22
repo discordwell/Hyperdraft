@@ -138,16 +138,13 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
 }
 
 /** The pool's card fields (A3 r1, types.ts `CourseCardData`), which `parseCardData` allows beside the course's own. */
-const POOL_CARD_FIELDS = ["feedsAs", "footing", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack", "body"] as const;
+const POOL_CARD_FIELDS = ["feedsAs", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack", "body"] as const;
 
 /** The pool's card fields parsed (A3 r1; each read by the family its type names). */
 function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: string[]): void {
   const feedsAs = v["feedsAs"];
   if (feedsAs !== undefined && !(isInt(feedsAs) && feedsAs >= 2) && !isSteps(feedsAs)) out.push(`${where}.feedsAs is a whole number from 2, its steps, or absent`);
   else if (feedsAs !== undefined && v["feeds"] === undefined) out.push(`${where}.feedsAs is on a card that feeds no kind`);
-  const footing = v["footing"];
-  if (footing !== undefined && !one(FEED_KINDS, footing)) out.push(`${where}.footing is not one of ${FEED_KINDS.join(", ")}`);
-  else if (footing !== undefined && kind !== "move") out.push(`${where}.footing is on a card that is not a move (${String(kind)}): a footing counts only for its Work`);
   for (const k of ["onBuild", "onFace"] as const) {
     const list = v[k];
     if (list === undefined) continue;

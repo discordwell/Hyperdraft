@@ -15,7 +15,7 @@ import { coursePort } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
 import { countEdges, edgesOn, onBlocks } from "../mechanics/course/ops/edges.ts";
 import { driveHits, foldCounted, foldGives, temperTiers } from "../mechanics/course/standing.ts";
-import { kindCount } from "../mechanics/course/ops/counts.ts";
+import { fedCount } from "../mechanics/course/ops/counts.ts";
 import { heldCards } from "../mechanics/course/foes/holds.ts";
 import { handStays } from "../mechanics/course/ops/row.ts";
 import { stepsAt } from "../mechanics/course/tiers.ts";
@@ -409,7 +409,7 @@ const scaleOpOf = (d: CourseCardData | null): ScaleOp | undefined => d?.ops.find
  * Work fires the card or leaves the course, so no rule of a count is copied here:
  *
  * - Drive Home: the Cairns standing as it fires (those built to its left this Work count, those to its right do not
- *   yet, and what a Set the Foot to its left has count as one), and its hits in sizes (`driveHits`);
+ *   yet), and its hits in sizes (`driveHits`);
  * - Raise the Fold: the other walls standing once the Work is done (`foldCounted`), and what it gives (`foldGives`);
  * - Temper: its tiers, the lift the Work gave it as it fired it (its number, promise 29), and the edges it read
  *   for that lift (`temperTiers`: every one from beside the course, those to its right from its block);
@@ -440,8 +440,8 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
   if (scalers.size === 0) return {};
   const edgesLaid = edgeSlots(c, r, laid);
   const out: Record<number, Scale> = {};
-  const drive = (op: Extract<ScaleOp, { readonly op: "hitStanding" }>, end: number): Scale => {
-    const count = kindCount({ c, row: laid, r }, op.count, { end });
+  const drive = (op: Extract<ScaleOp, { readonly op: "hitStanding" }>): Scale => {
+    const count = fedCount(c, r.data, op.count);
     return { op: "hitStanding", count, times: driveHits(op, count) };
   };
   const rang = new Set<number>();
@@ -459,7 +459,7 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
       },
       fired: (_at, uid) => {
         const s = scalers.get(uid);
-        if (s?.op.op === "hitStanding" && out[uid] === undefined) out[uid] = drive(s.op, s.end);
+        if (s?.op.op === "hitStanding" && out[uid] === undefined) out[uid] = drive(s.op);
         firedNow.add(uid);
       },
     },
@@ -471,7 +471,7 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
     switch (op.op) {
       case "hitStanding":
         // A Drive Home the Work never reaches, the fight over first, reads the course where the Work stopped.
-        out[uid] ??= drive(op, s.end);
+        out[uid] ??= drive(op);
         break;
       case "countLaid": {
         const b = c.built.find((x) => x.uid === uid);

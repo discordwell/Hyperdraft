@@ -985,8 +985,8 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   });
 
   // Promise 25's breaks (16.3; T3 rounds 3 to 5). Each names the case of the example that catches it.
-  // The integrator (2026-12-12): Drive Home reads its count through the one reader (S14, a footing counts).
-  const DRIVE = "const times = driveHits(op, x.count(op.count, { built: self, end }));";
+  // The integrator (2026-12-12): Drive Home reads its count through the one reader.
+  const DRIVE = "const times = driveHits(op, x.count(op.count, { built: self }));";
   /** Inline counts for a planted Drive Home: the Cairns standing, and every thing standing. */
   const CAIRNS = "c.built.filter((x) => x.at >= 0 && !x.flat && r.data(x.card).feeds === \"cairn\").length";
   const STANDING = "c.built.filter((x) => x.at >= 0 && !x.flat).length";
