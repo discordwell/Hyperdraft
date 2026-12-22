@@ -418,7 +418,6 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const intentAt = (x: number, bottom: number): Rect => ({ x: x - INTENT.w / 2, y: bottom - INTENT.h, w: INTENT.w, h: INTENT.h });
   /** A middle `x` for a thing `w` wide, moved in as little as keeps it inside the box's edges. */
   const inside = (x: number, w: number): number => Math.max(LO + w / 2, Math.min(HI - w / 2, x));
-  const meets = (a: Rect, b: Rect): boolean => a.x < rightOf(b) && b.x < rightOf(a) && a.y < bottomOf(b) && b.y < bottomOf(a);
   const rowPlates = [heroPlate, ...rowPlate.values(), ...[...rowChip.values()].map(chipBox)];
   const foeSpots: FoeSpot[] = foes.map((f) => {
     const p = f.place;
@@ -616,8 +615,10 @@ export const leverRim = (p: LeverPlace): Rect => ({ x: p.hub.x - LEVER.step * p.
 /** The box the lever's casting fills. */
 export const leverRect = (p: LeverPlace): Rect => ({ x: p.hub.x - LEVER.left * p.k, y: p.hub.y - LEVER.top * p.k, w: (LEVER.left + LEVER.right) * p.k, h: (LEVER.top + LEVER.foot) * p.k });
 
+/** Whether two rects overlap. */
+export const meets = (a: Rect, b: Rect): boolean => a.x < rightOf(b) && b.x < rightOf(a) && a.y < bottomOf(b) && b.y < bottomOf(a);
+
 /** The first of some places whole inside a box and clear of every rect drawn there, or null. */
 export function firstClear<T extends { readonly rect: Rect }>(places: readonly T[], taken: readonly Rect[], size: { readonly w: number; readonly h: number }): T | null {
-  const meets = (a: Rect, b: Rect): boolean => a.x < rightOf(b) && b.x < rightOf(a) && a.y < bottomOf(b) && b.y < bottomOf(a);
   return places.find(({ rect: r }) => r.x >= EDGE && r.y >= BAR_H + 2 && rightOf(r) <= size.w - EDGE && bottomOf(r) <= size.h && !taken.some((t) => meets(r, t))) ?? null;
 }

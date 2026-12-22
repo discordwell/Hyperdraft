@@ -18,7 +18,7 @@ import { card, fight as fightId, fitting } from "../../content/keys.ts";
 import { startState } from "../../content/starts.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
-import { shownAhead, workOf } from "../ahead.tsx";
+import { SIGHT, chipsAt, shownAhead, sightX, workOf } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import { client } from "../index.tsx";
@@ -29,6 +29,7 @@ import { CONTROL } from "../shape.tsx";
 import { aimsOf, endsOf, presentedHand } from "../table.tsx";
 import { readTaught } from "../taught.tsx";
 
+const placeOf = (kind: string) => (game.content.enemies as unknown as Record<string, { mech: { train: { at: "ahead" | "alongside" | "aboard" } } }>)[kind]!.mech.train.at;
 const NOTCHES: readonly Lever[] = ["end", "highball", "wide"];
 const KEY = { end: "endTurn", highball: "highball", wide: "wide" } as const;
 const CONTROLS = { end: CONTROL.endTurn, highball: CONTROL.highball, wide: CONTROL.wideOpen } as const;
@@ -186,7 +187,6 @@ describe("a notch of the lever", () => {
     const faults: string[] = [];
     const meets = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }): boolean => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
     const rooms: [string, readonly string[]][] = [...Object.entries(ROOMS).map(([k, v]) => [k, v as readonly FoeKey[]] as [string, readonly string[]]), ["a2_town with two models", ["company_town", "town_model", "town_model"]], ["three alongside", ["heeler", "heeler", "heeler"]]];
-    const placeOf = (kind: string) => ((game.content.enemies as unknown as Record<string, { mech: { train: { at: "ahead" | "alongside" | "aboard" } } }>)[kind]!.mech.train.at);
     for (const [w, h] of [[1024, 768], [1280, 720], [1440, 900], [1728, 934]] as const)
       for (const [name, kinds] of rooms)
         for (const flatcars of [3, 10]) {
@@ -241,6 +241,23 @@ describe("the sight", () => {
     expect((store.getSnapshot().model as Model).obs!.fight!.aim).toBe(m.obs!.fight!.aim);
   });
 
+  // Regression: at 1024 by 768 two dogs' intents stand over their plates' right half, and the sight lay on "1".
+  it("stands clear of what the foe means to do, on every plate of every fight", () => {
+    const faults: string[] = [];
+    const kinds = [...Object.values(ROOMS), ["heeler", "heeler", "heeler"], ["company_town", "town_model", "town_model"]] as readonly (readonly string[])[];
+    for (const [w, h] of [[1024, 768], [1280, 720], [1440, 900], [1728, 934]] as const)
+      for (const room of kinds)
+        for (const chips of [1, 2]) {
+          const l = trainLayout(boxOf(w, h), { flatcars: 5, cars: {}, foes: room.map((kind, i) => ({ uid: i + 1, kind, place: placeOf(kind) === "aboard" ? ({ at: "aboard", flatcar: 5 - i } as const) : ({ at: placeOf(kind) } as { at: "ahead" | "alongside" }) })) } as LayoutInput, aspectOf);
+          for (const f of l.foes) {
+            const at = chipsAt(f.intent, chips, 52);
+            const x = sightX(f.plate, at, f.art.includes("town_model"));
+            if (at.y + at.h > f.plate.y - 9 - SIGHT / 2 && at.y < f.plate.y && x + SIGHT / 2 > at.x + 0.5 && x - SIGHT / 2 < at.x + at.w - 0.5) faults.push(`${w}x${h} ${room.join(", ")}: ${f.id} with ${chips} chips`);
+          }
+        }
+    expect(faults).toEqual([]);
+  });
+
   it("is drawn on the foe it stands on, and every other foe the train can reach is a press; none while a card is held", () => {
     const s = slag();
     const [[, key]] = [...aimsOf(legalOf(s))] as [[number, ActionKey]];
@@ -249,6 +266,23 @@ describe("the sight", () => {
     expect(els.filter((e) => e.attrs["data-action-key"] === key).length).toBeGreaterThan(0);
     const held = presentedHand(modelOf(s))!.hand[0]!.uid;
     expect(drawn(s, (m) => ({ ...m, aim: held })).filter((e) => e.attrs["data-action-key"] === key)).toEqual([]);
+  });
+});
+
+describe("a card laid over a loaded carriage", () => {
+  // Regression: with Swing Coupling the card that was coupled there was not shown back in the hand.
+  it("puts the old one back in the hand", () => {
+    let s = start("a1_heelers", ["headbutt", "headbutt", "brace", "brace", "headbutt", "rivet_gun"], ["swing_coupling" as FittingKey]);
+    // Two coupled: the dogs go for the back one.
+    for (const car of ["@1", "@2"]) s = press(s, legalOf(s).find((l) => l.action.t === "lay" && l.key.endsWith(car))!.key);
+    s = press(s, endsOf(legalOf(s)).endTurn!);
+    const old = modelOf(s).obs!.fight!.train.flatcars[0]!.card!.uid;
+    const inHand = (at: LtState) => presentedHand(modelOf(at))!.hand.map((c) => c.uid as unknown as number);
+    expect(inHand(s)).not.toContain(old);
+    const over = legalOf(s).find((l) => l.action.t === "lay" && l.key.endsWith("@1"))!;
+    const after = press(s, over.key);
+    expect(inHand(after)).toContain(old);
+    expect(modelOf(after).obs!.fight!.train.flatcars[0]!.card?.uid).not.toBe(old);
   });
 });
 

@@ -49,12 +49,12 @@ import { rulesAt } from "../mechanics/train/words.ts";
 import type { Act } from "../mechanics/types.ts";
 import type { ComesRow, Held as HeldOver, Rest } from "./ahead.tsx";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
-import { BurntAfter, CarriageWork, Comes, GoneMark, InTheWay, NextTurn, NowBlock, NowHit, SIGHT, Sight, WorkLines, burntLine, comesHeight, comesOf, comesWidth, countAfter, cowsLine, goneAt, goneLine, neverActs, shownAhead, workLine, workOf } from "./ahead.tsx";
+import { BurntAfter, CarriageWork, Comes, GoneMark, InTheWay, NextTurn, NowBlock, NowHit, SIGHT, Sight, WorkLines, chipsAt, sightX, burntLine, comesHeight, comesOf, comesWidth, countAfter, cowsLine, goneAt, goneLine, neverActs, shownAhead, workLine, workOf } from "./ahead.tsx";
 import { aspectOf, hasOwnCar } from "./art.tsx";
 import { BAR_LAYER, FITTING } from "./chart.tsx";
 import { over as sceneOver } from "./pages.tsx";
 import type { LeverPlace } from "./layout.tsx";
-import { INTENT, NUMBER, SLOT, SLOT_WORDS, captionRoom, crateRect, firstClear, intentRect, leverPlace, leverRect, leverRim } from "./layout.tsx";
+import { EDGE, INTENT, NUMBER, SLOT, SLOT_WORDS, captionRoom, crateRect, firstClear, intentRect, leverPlace, leverRect, leverRim, meets } from "./layout.tsx";
 import type { NotchFace } from "./lever.tsx";
 import { Lever } from "./lever.tsx";
 import { GroundCount, HeldRings, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneHand, PhoneNotch, PhoneSheet, heldDrops, phoneDrop, useDragged } from "./phone/band.tsx";
@@ -923,7 +923,7 @@ export function Fight(props: Props) {
               <IntentRow figure={plate.figure} intent={plate.intent} u={phone === null ? 1 : PHONE.u} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
             </span>
             {never && <span aria-hidden="true" style={{ position: "absolute", left: f.intent.x - INTENT.w / 2, top: f.intent.y - INTENT.h / 2 + 2, width: INTENT.w, height: 4, borderRadius: 2, background: "var(--game-devil)", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }} />}
-            {(eyed || sighted === f.uid) && enc.enemies.length > 1 && stands(f.uid) && <Sight plate={f.plate} line={AIM_RULE} ghost={eyed ? "to" : rests?.on === "foe" && rests.sight === true ? "from" : null} press={phone === null ? SIGHT : PHONE.tap} />}
+            {(eyed || sighted === f.uid) && enc.enemies.length > 1 && stands(f.uid) && <Sight plate={f.plate} x={sightX(f.plate, chipsAt(f.intent, plate.intent?.chips.length ?? 1, phone === null ? 52 : PHONE.tap), WAY.has(String(e.enemy)))} line={AIM_RULE} ghost={eyed ? "to" : rests?.on === "foe" && rests.sight === true ? "from" : null} press={phone === null ? SIGHT : PHONE.tap} />}
             {WAY.has(String(e.enemy)) && <InTheWay plate={f.plate} line={WAY_RULE} press={phone === null ? SIGHT : PHONE.tap} />}
             {!m.shell.busy && <BurntAfter uid={f.uid} plate={f.plate} a={turn} u={phone === null ? 1 : PHONE.u} />}
             {now?.foes[String(f.uid)] !== undefined && <NowHit n={now.foes[String(f.uid)]!.took} sure={now.foes[String(f.uid)]!.sure} over={f.box} />}
@@ -1191,7 +1191,10 @@ function lessonsOf(p: { readonly told: readonly Lesson[]; readonly l: TrainLayou
       const rim = leverRim(p.lever);
       const wide = Math.min(w + 40, p.box.w - rim.x + 34);
       const high = tall(LEVER_LESSON, wide);
-      out.push({ lesson: "lever", line: LEVER_LESSON, rect: { x: p.box.w - 10 - wide, y: rim.y - 14 - high, w: wide, h: high }, points: { side: "down", at: wide - 64 } });
+      const over: Rect = { x: p.box.w - 10 - wide, y: rim.y - 14 - high, w: wide, h: high };
+      // Higher, where a foe's intent or plate stands beside the rim.
+      const under = p.l.foes.flatMap((f) => [f.plate, intentRect(f.intent)]).filter((r) => meets(r, over)).map((r) => r.y - 6 - high);
+      out.push({ lesson: "lever", line: LEVER_LESSON, rect: { ...over, y: Math.min(over.y, ...under) }, points: { side: "down", at: wide - 64 } });
     }
     if (p.phone !== null) return out;
   }
@@ -1199,16 +1202,21 @@ function lessonsOf(p: { readonly told: readonly Lesson[]; readonly l: TrainLayou
   const line = p.phone === null ? SIGHT_LESSON.mouse : SIGHT_LESSON.touch;
   const w = p.phone === null ? 168 : 140;
   const h = tall(line, w);
+  const rowW = Math.ceil(line.length * px * 0.5) + 24;
+  const taken = [...p.drawn, ...out.map((x) => x.rect), ...(p.lever === null ? [] : [leverRect(p.lever)])];
   for (const uid of p.aims) {
     const f = p.l.foes.find((x) => x.uid === uid);
     if (f === undefined) continue;
     const y = f.box.y + f.box.h * 0.3;
+    const rowX = Math.max(EDGE, Math.min(p.box.w - EDGE - rowW, f.feet.x - rowW / 2));
     const others = p.l.foes.filter((x) => x.uid !== uid).map((x) => x.box);
     const found = firstClear([
       { rect: { x: f.box.x - w - 12, y, w, h }, points: { side: "right", at: h / 2 - 8 } as Points },
       { rect: { x: f.box.x + f.box.w + 12, y, w, h }, points: { side: "left", at: h / 2 - 8 } as Points },
       { rect: { x: f.feet.x - w / 2, y: f.intent.y - INTENT.h - 14 - h, w, h }, points: { side: "down", at: w / 2 - 8 } as Points },
-    ], [...p.drawn, ...others, ...out.map((x) => x.rect), ...(p.lever === null ? [] : [leverRect(p.lever)])], p.box);
+    ], [...taken, ...others], p.box)
+      // Over the foes themselves, in one row, where the ground round them is full: a press goes through the line.
+      ?? firstClear([{ rect: { x: rowX, y: f.box.y + 2, w: rowW, h: px * 1.28 + 18 }, points: { side: "down", at: f.feet.x - rowX - 8 } as Points }], taken, p.box);
     if (found !== null) return [...out, { lesson: "sight", line, ...found }];
   }
   return out;

@@ -384,9 +384,11 @@ export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: nu
 
 /** How far over a plate's edge the middle of a mark on it stands: its foot clear of the health under it. */
 const EDGE_UP = 9;
-/** A mark on a plate's top edge, `press` px of room round it for the hand that plays. */
-const onEdge = (plate: Rect, side: "left" | "right", press: number): CSSProperties => ({
-  ...at({ x: (side === "right" ? plate.x + plate.w - SIGHT / 2 - 6 : plate.x + SIGHT / 2 + 6) - press / 2, y: plate.y - EDGE_UP - press / 2, w: press, h: press }),
+/** How far in from a plate's end the middle of a mark on its edge stands. */
+const EDGE_IN = 19;
+/** A mark on a plate's top edge, its middle at `x`, `press` px of room round it for the hand that plays. */
+const onEdge = (plate: Rect, x: number, press: number): CSSProperties => ({
+  ...at({ x: x - press / 2, y: plate.y - EDGE_UP - press / 2, w: press, h: press }),
   zIndex: "calc(var(--z-live) + 1)",
   display: "grid",
   placeItems: "center",
@@ -396,7 +398,7 @@ const onEdge = (plate: Rect, side: "left" | "right", press: number): CSSProperti
 export function InTheWay(props: { readonly plate: Rect; readonly line: string; readonly press: number }) {
   const tip = useTip({ title: "In the way", line: props.line }, { focusable: false });
   return (
-    <span {...tip} data-in-the-way="" role="img" aria-label="In the way" style={onEdge(props.plate, "left", props.press)}>
+    <span {...tip} data-in-the-way="" role="img" aria-label="In the way" style={onEdge(props.plate, props.plate.x + EDGE_IN, props.press)}>
       <span style={{ width: SIGHT, height: SIGHT, boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--on-plate)" }}>
         <Glyph name="in-the-way" size={18} />
       </span>
@@ -406,12 +408,27 @@ export function InTheWay(props: { readonly plate: Rect; readonly line: string; r
 
 /** The sight on the foe the carriages hit first, where there is more than one to hit. */
 export const SIGHT = 26;
+/** About what a foe's `n` intent chips fill over their point, as they are drawn, `w` px each. */
+export const chipsAt = (at: { readonly x: number; readonly y: number }, n: number, w: number): Rect => {
+  const all = n * w + (n - 1) * 5;
+  return { x: at.x - all / 2, y: at.y - 28, w: all, h: 28 };
+};
+
+/**
+ * Where on its plate's top edge the sight stands, clear of what the foe means to do (`intent`, as it is drawn) where that
+ * stands over the plate: at its right end, else its left (which the badge of a foe `inWay` has), else just past its right.
+ */
+export function sightX(plate: Rect, intent: Rect, inWay: boolean): number {
+  const right = plate.x + plate.w;
+  const clear = (x: number): boolean => x + SIGHT / 2 <= intent.x || x - SIGHT / 2 >= intent.x + intent.w || plate.y - EDGE_UP - SIGHT / 2 >= intent.y + intent.h || plate.y - EDGE_UP + SIGHT / 2 <= intent.y;
+  return [right - EDGE_IN, ...(inWay ? [] : [plate.x + EDGE_IN]), right + SIGHT / 2].find(clear) ?? right - EDGE_IN;
+}
 /** `ghost`: the foe rested on, where a press would set it (`to`), or the one it would leave (`from`). */
-export function Sight(props: { readonly plate: Rect; readonly line: string; readonly press: number; readonly ghost: "to" | "from" | null }) {
+export function Sight(props: { readonly plate: Rect; readonly x: number; readonly line: string; readonly press: number; readonly ghost: "to" | "from" | null }) {
   const tip = useTip({ title: "Your carriages hit this one first", line: props.line }, { focusable: false });
   const { ghost } = props;
   return (
-    <span {...(ghost === "to" ? {} : tip)} {...(ghost === "to" ? { "data-sight-to": "" } : { "data-sight": "" })} role="img" aria-label="Your carriages hit this one first" style={{ ...onEdge(props.plate, "right", props.press), ...(ghost === "to" ? { pointerEvents: "none" } : {}), opacity: ghost === "from" ? 0.45 : 1 }}>
+    <span {...(ghost === "to" ? {} : tip)} {...(ghost === "to" ? { "data-sight-to": "" } : { "data-sight": "" })} role="img" aria-label="Your carriages hit this one first" style={{ ...onEdge(props.plate, props.x, props.press), ...(ghost === "to" ? { pointerEvents: "none" } : {}), opacity: ghost === "from" ? 0.45 : 1 }}>
       <span style={{ width: SIGHT, height: SIGHT, boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--plate)", color: "var(--game-ring)", border: `2px ${ghost === "to" ? "dashed" : "solid"} var(--game-ring)` }}>
         <Glyph name="aim" size={18} />
       </span>
