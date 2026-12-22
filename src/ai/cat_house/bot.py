@@ -88,9 +88,9 @@ def search(h: E.House, me: int, looks: int, rng: random.Random, deadline: Option
             uncovers = None
             if w.phase is E.LEAD:
                 cat = move >> 2
-                if E.unseen(w, cat):
+                if E.unseen(w, cat, side):
                     seen_as = ("u", 3 if w.cats[cat].power.hides_place else move & 3)
-            elif w.phase is E.ANSWER and E.unseen(w, w.trick.lead):
+            elif w.phase is E.ANSWER and E.unseen(w, w.trick.lead, other):
                 uncovers = ("l", 4 * w.trick.lead + w.trick.place)
             play(w, move)
             if node is not None:
@@ -124,7 +124,7 @@ def _step(node: list, key: Any, walked: list) -> list:
 def _lean(h: E.House, side: int) -> float:
     left = max(0, E.ROUNDS - h.round + (h.phase == E.LEAD))
     return (E.score(h, side) - E.score(h, 1 - side)
-            + COUCH_LEAN * left * (E.couch(h, side) - E.couch(h, 1 - side)))
+            + COUCH_LEAN * left * (E.better(h, side) - E.better(h, 1 - side)))
 
 
 def _cost(h: E.House, move: int) -> float:

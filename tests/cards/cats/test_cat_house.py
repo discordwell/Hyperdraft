@@ -156,8 +156,9 @@ def test_a_cat_led_under_the_blanket_is_hidden_until_it_is_answered():
 # ── The heads ────────────────────────────────────────────────────────────────
 
 
-def test_karens_couch_is_worth_points_too():
-    assert Table("sneaky:5", "sneaky:4", lies="sneaky:1@couch sneaky:2@couch", heads=("karen", "nobody")).scores == (2, 0)
+def test_karens_couch_helps_twice():
+    assert fight("sneaky:5", "sneaky:9", lies="sneaky:1@couch sneaky:2@couch", heads=("karen", "nobody")) == 0
+    assert fight("sneaky:5", "sneaky:9", lies="sneaky:1@couch sneaky:2@couch") == 1
 
 
 def test_sir_reginalds_cats_get_up_for_the_sunbeam():
@@ -200,33 +201,19 @@ def beats(key: str, place: str = "sunbeam", leads: bool = True, **more) -> int:
 
 
 def test_powers_that_change_the_fight():
-    assert beats("bartholomew", "sunbeam") - beats("bartholomew", "bowl") == 4
-    assert beats("mittens", lies="sneaky:1@couch sneaky:2@couch") == beats("mittens") + 4
     assert beats("pillow", their_lies="sneaky:1@sunbeam") == beats("pillow") + 4
     assert beats("marshmallow", lies="sneaky:1@sunbeam sneaky:2@sunbeam") == beats("marshmallow") + 4
-    assert beats("delilah", their_lies="sneaky:1@couch sneaky:2@couch") == beats("delilah") - 2 + 2
-    assert beats("whispertoes") == 10 and beats("whispertoes", leads=False) < 3
+    assert fight("sneaky:5", "sneaky:4", their_lies="sneaky:1@couch sneaky:2@couch") == 1
+    assert fight("sneaky:5", "sneaky:4", their_lies="sneaky:1@couch sneaky:2@couch", lies="delilah@bowl") == 0
+    assert beats("whispertoes") == 11 and beats("whispertoes", leads=False) < 4
     assert beats("shadowloaf", leads=False) == 29  # anything that is 8 or better
     assert fight("sneaky:7", "shadowloaf") == 0
 
 
-def test_the_twin_is_one_better_than_whoever_she_meets():
-    assert fight("twin", "fluffy:9") == 0 and fight("fluffy:9", "twin") == 1
-    assert fight("fluffy:9", "twin", lies="sneaky:1@couch") == 0  # one better, but for the couch
-    assert fight("twin", "brigadier") == 1  # who does nothing for powers
-
-
 def test_one_tooth_is_enough_when_it_is_close():
     n = CATS["eduardo"].number
-    assert [fight(f"sneaky:{n + d}", "eduardo") for d in (2, 3)] == [1, 0]
-    assert [fight("eduardo", f"sneaky:{n + d}") for d in (-2, -3)] == [0, 1]  # he leads: the smaller wins but for that
-
-
-def test_the_last_cat_of_the_night_is_better():
-    n = CATS["pancake"].number
-    t = Table("pancake", f"sneaky:{n + 5}", round=10).trick("pancake", "couch", f"sneaky:{n + 5}")
-    assert "pancake" in t.at(0, "couch")
-    assert fight("pancake", f"sneaky:{n + 5}") == 1
+    assert [fight(f"sneaky:{n + d}", "eduardo") for d in (3, 4)] == [1, 0]
+    assert [fight("eduardo", f"sneaky:{n + d}") for d in (-3, -4)] == [0, 1]  # he leads: the smaller wins but for that
 
 
 def test_powers_that_pay():
@@ -235,7 +222,10 @@ def test_powers_that_pay():
     t = Table("pomf", "sneaky:1", lies="sneaky:2@sunbeam sneaky:3@sunbeam").trick("pomf", "sunbeam", "sneaky:1")
     assert t.h.bonus[0] == 2
     assert Table("sneaky:6", "sneaky:1", lies="landlord@bowl", their_lies="sneaky:2@couch sneaky:3@couch").scores[0] == 3 + 2
-    assert Table("sneaky:6", "sneaky:1", lies="loafington@sunbeam sneaky:2@sunbeam").scores[0] == 6
+    assert Table("sneaky:6", "sneaky:1", lies="mittens@couch sneaky:2@couch").scores[0] == 2
+    three = "loafington@sunbeam sneaky:2@sunbeam sneaky:3@sunbeam"
+    assert Table("sneaky:6", "sneaky:1", lies=three).scores[0] == 6
+    assert Table("sneaky:6", "sneaky:1", lies=three + " sneaky:4@sunbeam").scores[0] == 12
     assert Table("sneaky:6", "sneaky:1", lies="eclipse@sunbeam sneaky:2@sunbeam").scores[0] == 2
     assert Table("sneaky:6", "sneaky:1", lies="toby@sunbeam").scores[0] == 4
 
@@ -247,10 +237,14 @@ def test_powers_at_the_bowl():
     assert Table("sneaky:6", "sneaky:0", lies="hairball@bowl sneaky:1@bowl sneaky:2@bowl").scores[0] == -3
     both = Table("sneaky:6", "sneaky:0", lies="dinners@bowl", their_lies=four)
     assert both.scores == (3, -5)  # he eats at both houses, and one more is too many next door
+    twin = Table("sneaky:4", "sneaky:5", lies="twin@sunbeam")
+    assert twin.scores[0] == 2 and E.couch(twin.h, 0) == 1  # she is on the couch as well
 
 
 def test_powers_that_move_cats():
-    assert Table("sneaky:9", "crumpet").trick("sneaky:9", "sunbeam", "crumpet").at(0, "couch") == {"crumpet"}
+    assert Table("sneaky:9", "crumpet").trick("sneaky:9", "sunbeam", "crumpet").at(1, "couch") == {"crumpet"}
+    t = Table("bartholomew", "sneaky:1", later=("sneaky:3", "")).trick("bartholomew", "sunbeam", "sneaky:1")
+    assert t.at(0, "sunbeam") == {"bartholomew", "sneaky:1", "sneaky:3"} and t.h.library[0] == []
     t = Table("doctor", "sneaky:1", lies="sneaky:2@bowl sneaky:3@bowl").trick("doctor", "couch", "sneaky:1")
     assert t.at(0, "sunbeam") == {"sneaky:2", "sneaky:3"} and t.at(0, "couch") == {"doctor", "sneaky:1"}
     t = Table("carnage", "sneaky:1", their_lies="sneaky:2@couch sneaky:3@couch").trick("carnage", "couch", "sneaky:1")
@@ -280,6 +274,10 @@ def test_powers_that_ask_leave_the_choice_to_the_winner():
     t = Table("inkblot", "sneaky:1", lies="stranger@couch").trick("inkblot", "bowl", "sneaky:1")
     points = t.h.bonus[0]
     assert t.choose("stranger").at(0, "couch") == set() and t.h.bonus[0] > points
+    t = Table("pancake sneaky:4", "sneaky:1 sneaky:2", their_lies="").trick("pancake", "bowl", "sneaky:1").choose("sneaky:1")
+    assert sorted(t.h.cats[c].key for c in t.h.hand[0]) == ["sneaky:1", "sneaky:4"]
+    t.trick("sneaky:2", "couch", "sneaky:1")  # a cat from their deck fights for the hand that holds it
+    assert t.at(1, "couch") == {"sneaky:1", "sneaky:2"}
     fed = Table("earl", "sneaky:9", their_lies="sneaky:1@bowl sneaky:2@bowl sneaky:3@bowl").trick("earl", "couch", "sneaky:9")
     assert fed.choose("earl", "bowl").scores == (0, -5) and fed.at(0, "couch") == set()
 

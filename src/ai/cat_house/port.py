@@ -29,24 +29,25 @@ def cat_no(cid: str) -> int:
     return (int(cid[1]) - 1) * E.SIDE + int(cid[3:])
 
 
+def covered(h: E.House, me: int) -> bool:
+    """Whether the cat on the floor is under the blanket for this side."""
+    t = h.trick
+    return h.phase == E.ANSWER and h.leader != me and E.unseen(h, t.lead, h.leader) and not h.seen[me] >> t.lead & 1
+
+
 def shows_something(h: E.House, move: int) -> bool:
-    """Whether the move uncovers something its side cannot see now."""
+    """Whether the move uncovers something its side cannot see now: the cat under the blanket, a cat from a library, or
+    their hand."""
     side = E.to_move(h)
     if h.phase == E.LEAD:
         return False
-    if h.phase == E.ANSWER and E.unseen(h, h.trick.lead) and not h.seen[side] >> h.trick.lead & 1:
+    if covered(h, side):
         return True
     after = h.copy()
     E.play(after, move)
-    held = len(h.hand[side]) - (h.phase == E.ANSWER)
-    came_back = h.phase == E.ANSWER and move >> 2 in after.hand[side]
-    return len(after.hand[side]) - came_back > held or bool(after.seen[side] & ~h.seen[side] & ~_shown(h, after))
-
-
-def _shown(h: E.House, after: E.House) -> int:
-    """The cats both sides see anyway: the two on the floor (one may have gone back to its owner's hand)."""
-    t = h.trick
-    return sum(1 << c for c in {t.lead, t.answer, after.trick.answer} if c is not None)
+    in_view = {h.trick.lead, h.trick.answer, after.trick.answer, *(c for s in (0, 1) for c, _ in E.cats_at(h, s))}
+    return (len(after.library[0]) + len(after.library[1]) < len(h.library[0]) + len(h.library[1])
+            or any(after.seen[side] >> c & 1 and not h.seen[side] >> c & 1 and c not in in_view for c in after.hand[1 - side]))
 
 
 def action(h: E.House, move: int, open_: bool = False) -> Action:
@@ -54,7 +55,7 @@ def action(h: E.House, move: int, open_: bool = False) -> Action:
     phase, chance = h.phase, shows_something(h, move)
     if phase == E.LEAD:
         cat, place = move >> 2, E.PLACES[move & 3]
-        if E.unseen(h, cat) and not open_:
+        if E.unseen(h, cat, h.leader) and not open_:
             secret = h.cats[cat].power.hides_place
             return Action(f"lead:{cat_id(cat)}:{place}", "Someone under the blanket" + ("" if secret else f", for the {place}"),
                           "lead", placement=None if secret else place, chance=chance)
@@ -119,12 +120,12 @@ class CatsPort:
         """What the seat may see, as plain values."""
         h, me = game, SEATS.index(seat)
         t = h.trick
-        covered = h.phase == E.ANSWER and h.leader != me and E.unseen(h, t.lead) and not h.seen[me] >> t.lead & 1
-        secret = covered and h.cats[t.lead].power.hides_place
+        hidden = covered(h, me)
+        secret = hidden and h.cats[t.lead].power.hides_place
         ids = lambda cats: [cat_id(c) for c in cats]
         return View.of(seat, {
             "round": h.round, "phase": h.phase, "leader": SEATS[h.leader], "again": h.again,
-            "lead": None if t.lead is None or covered else cat_id(t.lead), "covered": covered,
+            "lead": None if t.lead is None or hidden else cat_id(t.lead), "covered": hidden,
             "place": None if t.place is None or secret else E.PLACES[t.place],
             "answer": None if t.answer is None else cat_id(t.answer),
             "hand": ids(sorted(h.hand[me])), "their_hand": len(h.hand[1 - me]),

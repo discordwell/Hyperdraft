@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from src.ai.cat_house import registry
-from src.ai.cat_house.port import HAND, PORT, SEATS, cat_id
+from src.ai.cat_house.port import HAND, PORT, SEATS, cat_id, covered
 from src.cards.cats.house import BREED_TEXT, DECKS
 from src.engine import cat_house as E
 from src.table.game import Dealt, Deck, Setup, TableGame
@@ -54,14 +54,14 @@ class Cats(TableGame):
             return cid
 
         def house(side: int) -> dict[str, Any]:
-            t, head, at = h.totals[side], h.heads[side], E.points(h, side)
+            t, head = h.totals[side], h.heads[side]
             hand = h.hand[side] if side == me else [c for c in h.hand[side] if h.seen[me] >> c & 1]
             return {"head": {"key": head.key, "name": head.name, "text": head.text},
                     "hand": [show(c) for c in hand], "hand_size": len(h.hand[side]), "library": len(h.library[side]),
                     **{E.PLACES[p]: [show(c) for c in h.lie[side][p]] for p in range(3)},
                     "counts": {E.PLACES[p]: t[p] for p in range(3)},
-                    "better": E.couch(h, side), "sun_each": E.sun_each(h, side), "holds": E.holds(h, side),
-                    "sick": E.sick(h, side), "next": h.next[side], "points": at, "score": E.score(h, side)}
+                    "better": E.better(h, side), "couch_better": E.couch(h, side), "sun_each": E.sun_each(h, side), "holds": E.holds(h, side),
+                    "sick": E.sick(h, side), "next": h.next[side], "points": E.points(h, side), "score": E.score(h, side)}
 
         return {"turn": min(h.round, E.ROUNDS), "rounds": E.ROUNDS, "phase": h.phase, "leader": WHO[h.leader != me],
                 "trick": self._trick(h, me, show), "marks": self._marks(h, me), "you": house(me), "foe": house(1 - me),
@@ -72,16 +72,16 @@ class Cats(TableGame):
         t = h.trick
         if t.lead is None or h.phase == E.OVER:
             return None
-        covered = _covered(h, me)
-        secret = covered and h.cats[t.lead].power.hides_place
+        hidden = covered(h, me)
+        secret = hidden and h.cats[t.lead].power.hides_place
         out: dict[str, Any] = {"by": WHO[h.leader != me], "place": None if secret else E.PLACES[t.place],
-                               "lead": None if covered else show(t.lead), "covered": covered,
-                               "blanket": E.unseen(h, t.lead),
-                               "smaller_wins": None if covered else E.low_wins(h, t.lead)}
+                               "lead": None if hidden else show(t.lead), "covered": hidden,
+                               "blanket": E.unseen(h, t.lead, h.leader),
+                               "smaller_wins": None if hidden else E.low_wins(h, t.lead)}
         if t.answer is None:
             why: list[tuple[str, int]] = []
-            out["number"] = None if covered else E.number(h, t.lead, t.place, True, why=why)
-            out["parts"] = [] if covered else why
+            out["number"] = None if hidden else E.number(h, t.lead, h.leader, t.place, True, why=why)
+            out["parts"] = why
             return out
         out |= {"answer": show(t.answer), "number": t.numbers[0], "answer_number": t.numbers[1],
                 "winner": WHO[t.winner != me], "why": t.why}
@@ -96,23 +96,17 @@ class Cats(TableGame):
         for cat in h.hand[me]:
             if h.phase == E.ANSWER and side == me:
                 t, why = h.trick, []
-                if _covered(h, me):
+                if covered(h, me):
                     known = None if h.cats[t.lead].power.hides_place else t.place
-                    n = None if known is None else E.number(h, cat, known, False, why=why)
+                    n = None if known is None else E.number(h, cat, me, known, False, why=why)
                     marks[cat_id(cat)] = {"number": n, "against": None, "wins": None, "why": None, "parts": why}
                     continue
                 leads, (theirs, mine), settled = E.compare(h, t.lead, cat, t.place)
-                E.number(h, cat, t.place, False, t.lead, why=why)
+                E.number(h, cat, me, t.place, False, t.lead, why=why)
                 marks[cat_id(cat)] = {"number": mine, "against": theirs, "wins": not leads, "why": settled, "parts": why}
             else:
-                marks[cat_id(cat)] = {E.PLACES[p]: E.number(h, cat, p, True) for p in range(3)}
+                marks[cat_id(cat)] = {E.PLACES[p]: E.number(h, cat, me, p, True) for p in range(3)}
         return marks
-
-
-def _covered(h: E.House, me: int) -> bool:
-    """Whether the cat on the floor is under the blanket for this side."""
-    t = h.trick
-    return (h.phase == E.ANSWER and h.leader != me and E.unseen(h, t.lead) and not h.seen[me] >> t.lead & 1)
 
 
 GAME = Cats()
