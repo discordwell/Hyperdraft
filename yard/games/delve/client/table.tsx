@@ -482,6 +482,9 @@ export function rosterOf(m: Pick<Model, "obs" | "shown">): readonly EnemyView[] 
   return [...enc.enemies, ...newest.enemies.filter((e) => !here.has(e.uid))].sort((a, b) => (a.uid as unknown as number) - (b.uid as unknown as number));
 }
 
+/** A kind of foe's name by its key in the pack, or null for one it lacks. */
+export const foeNamed = (enemy: string): string | null => game.content.enemies[enemy as keyof typeof game.content.enemies]?.name ?? null;
+
 /**
  * A foe of the page's fight by the one name it keeps there (DelveObs `foes`; ADDENDUM-16 item 2): as the log names it, on
  * its plate and its figure's hover. The plates named every wolf "Starving Wolf" while the log said "Starving Wolf 2".

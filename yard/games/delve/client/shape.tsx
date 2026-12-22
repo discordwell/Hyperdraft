@@ -28,7 +28,7 @@ import type { Counted, Fire, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeName } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
-import type { Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
+import type { FoeSign, Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
 import type { EventPage } from "./event.ts";
 
 export type { CourseView, Fire, Laid, NoiseView, OreByMetal, Place };
@@ -230,6 +230,8 @@ export type Outcome = {
   readonly came: readonly { readonly uid: number; readonly enemy: string; readonly hp: number; readonly block: number; readonly down: boolean; readonly struck: number }[];
   /** Every foe is down in the Work: the fight ends there. */
   readonly won: boolean;
+  /** What the foes' own rules do to Wren's things, in the Work, as it ends and in the foes' turn after it, in order (2026-12-22, course/foes; drawn by signs.tsx). */
+  readonly signs: readonly FoeSign[];
   /**
    * Each wall standing once the Work is done, by its block, with its health: a wall already standing is mended by its
    * fire, at the tier the row raises it to, and the page shows that before Work. `left`: the health the foes' shown hits

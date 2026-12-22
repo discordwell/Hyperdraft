@@ -47,7 +47,7 @@ import type { Listed } from "./phone/hand.tsx";
 import { listedWords, listsAttrs } from "./phone/hand.tsx";
 import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
 import { SignGround, SignMarks, SignTag, signsListed, signsOf, signsOn, tagOf, whoIn } from "./signs.tsx";
-import type { Bearer, FoeSign } from "./signs.tsx";
+import type { Bearer, Sign } from "./signs.tsx";
 import { cardPage, thingPage } from "./things.tsx";
 
 /**
@@ -783,7 +783,7 @@ function RowMarks(props: { readonly at: number; readonly len: number; readonly l
   const quietNames = useQuietNames(quiet);
   const anchor = quiet ? anchorOf(props.side ?? marksSide(props.at, props.len)) : { justifyContent: "center", transformOrigin: "center center" };
   return (
-    <div data-marks-at={props.at} data-tip-clear="" data-marks-scale={props.scale} aria-hidden={quiet || undefined} {...quietNames} style={{ ...place(marksAt(props.l.course, props.at)), display: "flex", flexWrap: "nowrap", justifyContent: anchor.justifyContent, alignItems: "center", gap: MARKS_GAP, overflow: "visible", whiteSpace: "nowrap", ...(props.scale < 1 ? { transform: `scale(${props.scale})`, transformOrigin: anchor.transformOrigin } : {}), ...(quiet ? { pointerEvents: "none" } : {}) }}>
+    <div data-marks-at={props.at} data-tip-clear="" data-marks-scale={props.scale} aria-hidden={quiet || undefined} {...quietNames} style={{ ...place(marksAt(props.l.course, props.at)), display: "flex", flexWrap: "nowrap", justifyContent: anchor.justifyContent, alignItems: "center", gap: MARKS_GAP, overflow: "visible", whiteSpace: "nowrap", zIndex: 4, ...(props.scale < 1 ? { transform: `scale(${props.scale})`, transformOrigin: anchor.transformOrigin } : {}), ...(quiet ? { pointerEvents: "none" } : {}) }}>
       {props.children}
     </div>
   );
@@ -836,7 +836,7 @@ function Badge(props: { readonly glyph: GlyphName | null; readonly n: number; re
 }
 
 /** One thing beside the course, in its slot: its drawing, its number where it grows, its count where it reads one. */
-function BesideItem(props: { readonly b: BesideShown; readonly r: Rect; readonly pl: Place; readonly lit: boolean; readonly words: TipWords; readonly quiet: boolean; readonly sign: FoeSign | null; readonly signs: readonly Listed[] }) {
+function BesideItem(props: { readonly b: BesideShown; readonly r: Rect; readonly pl: Place; readonly lit: boolean; readonly words: TipWords; readonly quiet: boolean; readonly sign: Sign | null; readonly signs: readonly Listed[] }) {
   const { b, r } = props;
   // Its card's page in the wiki.
   const tip = useTip(listedWords(props.words, props.signs), { focusable: false, page: b.card === null ? null : cardPage(b.card) });
@@ -1127,7 +1127,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {course.blocks.map((b) => (
         <Block key={b.at} b={b} o={o} course={course} l={l} aim={fired === 0 && !taken.has(b.at) ? held : null} turn={turn} lit={lit === b.at} covered={under.has(b.at)} noise={b.at === course.len - 1 ? rings : null} closes={wakes !== null} act={props.act} say={props.say} over={props.hands.over} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at) ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} signs={blockSigns(b.at, under.has(b.at) ? null : (b.stands?.uid ?? null))} coveredBy={under.has(b.at) ? coverName(b.at) : null} {...(seamOver?.at === b.at ? { seamOver: true } : {})} />
       ))}
-      <SignGround on={signs} course={l.course} len={course.len} full={new Set(bearers.flatMap((b) => Array.from({ length: b.width }, (_, i) => b.at + i)))} phone={phone} />
+      <SignGround on={signs} course={l.course} full={new Set(bearers.flatMap((b) => Array.from({ length: b.width }, (_, i) => b.at + i)))} phone={phone} />
       {rowAt.map((at) => {
         const mark = marks.get(at);
         const why = idle.find((x) => x.at === at);
@@ -1161,7 +1161,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {cards.map(({ laid: x, handled }) => (
         <LaidCard key={`laid-${x.uid}`} laid={x} o={o} turn={turn} l={l} listed={[...Array.from({ length: widthOf(x.uid) }, (_, i) => blockSigns(x.at + i, i === 0 ? x.uid : null)).flat(), ...coveredListed(x)]} handled={handled} onDown={fired === 0 && turn !== null ? props.hands.onDown?.(x.uid, x.at) : undefined} />
       ))}
-      <SignMarks on={signs} course={l.course} bearers={bearers} phone={phone} />
+      <SignMarks on={signs} course={l.course} bearers={bearers} phone={phone} slides={isPhone(l) && l.phone.scrolls} />
       {/* While a card is held, a laid card's blocks say whether they take it, as a free block does: a press there puts the
           card picked in that place and lifts nothing (T7 r3 fixer, 2026-12-09, looker-first-timer F7: a click on a full
           block with a card picked lifted the card laid there and let go of the one held). Under a drag only a refusal is
