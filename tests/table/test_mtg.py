@@ -137,6 +137,19 @@ def test_combat_damage_tells_each_attackers_blows_and_what_strikes_back():
     assert sum(n for b in damage.beats for _, _, n in b["blows"]) == 20 - damage.board["foe"]["life"]
 
 
+def test_nobody_is_hurt_yet_when_you_have_said_whom_it_strikes_first():
+    """The page counted those blows twice (2026-12-22)."""
+    match = table({"board": ["Sentinel of the Nameless City"]}, {"board": ["Badgermole Cub", "Llanowar Elves", "Formidable Speaker"]})
+    match.bots[match.board()["foe"]["id"]].decide = _all_block(match)
+    do(match, "Attack them with Sentinel")
+    do(match, "Declare the attack")
+    while (first := next((a for a in match.legal() if a.kind == "first"), None)) is not None:
+        assert match.act(first.id) is None
+    at = next(i for i, s in enumerate(match.steps) if s.kind == "damage")
+    before = match.steps[at - 1].board
+    assert before["combat"]["stage"] == "blocked" and not any(c.get("damage") for c in before["cards"].values())
+
+
 def test_nobody_is_hurt_yet_when_a_side_says_it_does_not_block():
     match = table({"board": ["Sentinel of the Nameless City"]}, {"board": ["Llanowar Elves"]})
     do(match, "Attack them with Sentinel")

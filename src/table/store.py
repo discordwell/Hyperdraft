@@ -95,7 +95,7 @@ def load(match_id: str, folder: Optional[Path] = None) -> Optional[tuple[Match, 
         return None
     setup, guest = _setup(record), record.get("guest")
     try:
-        match = Match.replay(match_id, setup, record["log"])
+        match = Match.replay(match_id, setup, record["log"] if "log" in record else record["moves"])
         if "steps" not in record or match.same(record):  # one begun before 2026-12-22 holds its moves and no more
             return match, guest
         why: object = "its moves lead elsewhere now"
