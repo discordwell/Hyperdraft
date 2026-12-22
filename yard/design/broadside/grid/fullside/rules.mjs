@@ -71,7 +71,7 @@ export function legal(s) {
   }
   if (s.orders > 0 && s.parts.includes('fires') && s.ran !== s.turn) keys.push({ key: 'fires', kind: 'helm', text: 'Second Engine' })
   const places = {}
-  for (const c of s.hand) if (s.orders > 0 || free(s, c)) { const kind = CARDS[c.id].ship || CARDS[c.id].now ? c.id : 'gun'; for (const [k, to] of (places[kind] ??= PLACES[kind](s))) keys.push({ key: `card:${c.uid}:${k}`, kind: 'card', text: NAMES[c.id], card: c.uid, to, undo: `${NAMES[c.id]}, ${where(s, k)}` }) }
+  for (const c of s.hand) if (s.orders > 0 || free(s, c)) { const kind = CARDS[c.id].ship || CARDS[c.id].now ? c.id : 'gun'; for (const [k, to] of (places[kind] ??= PLACES[kind](s))) if (s.orders > 0 || free(s, c, k[0], Number(k[1]))) keys.push({ key: `card:${c.uid}:${k}`, kind: 'card', text: NAMES[c.id], card: c.uid, to, undo: `${NAMES[c.id]}, ${where(s, k)}` }) }
   return keys
 }
 
@@ -122,7 +122,7 @@ export function meets(s, key) {
 /** Where a lifted card cannot go, and why. */
 export function refuses(s, uid) {
   const c = s.hand.find((q) => q.uid === uid); if (!c || CARDS[c.id].ship || CARDS[c.id].now) return []
-  return guns((S, g) => { const why = s.orders < 1 && !free(s, c) ? 'No orders left' : s.guns[S][g] ? 'Loaded already' : s.open[S + g] ? 'Fired: open until next turn' : null; return why && { to: { own: gunCell(s, S, g) }, why } })
+  return guns((S, g) => { const why = s.orders < 1 && !free(s, c, S, g) ? 'No orders left' : s.guns[S][g] ? 'Loaded already' : s.open[S + g] ? 'Fired: open until next turn' : null; return why && { to: { own: gunCell(s, S, g) }, why } })
 }
 /** What a foe takes off her when it fires, as everything stands: open guns before it, whoever stands between. */
 function threat(s, p) {
