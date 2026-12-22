@@ -132,8 +132,11 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
   const beside = (on) => (on.length === 2 && on.every((n) => n.includes(' ')) && on[0].split(' ')[0] === on[1].split(' ')[0] ? `<u data-side="${on.join()}">${on[0].split(' ')[0]}, both sides</u>` : on.map(side).join(' + '))
   /** most: so many lines, and how many more there are. */
   function says(d, most = 99, D = null) {
-    if (d.over) return `<li class="end">${d.over === 'won' ? 'The fight is won' : words.lost ?? 'She is lost'}</li>`
-    const f = facts(d, D), all = most === 99 ? [...f.first, ...f.rest] : f.first, more = f.first.length - most
+    if (d.over === 'won') return '<li class="end">The fight is won</li>'
+    // When she stops before the turn after, whatever the wheel does, that is said once, in the row of the turn she stops in; the three rows go on showing who would stand where (the lead, 2026-12-22).
+    const f = facts(d, D), ends = D?.length > 1 && D.slice(1).every((q) => q.over === 'lost')
+    if (d.over ? d.wheel === null || !ends : ends && d.wheel === null) f.first.unshift(`<li class="end">${d.over ? words.lost ?? 'She is lost' : words.stops ?? 'As things stand, she is lost then'}</li>`)
+    const all = most === 99 ? [...f.first, ...f.rest] : f.first, more = f.first.length - most
     return all.slice(0, most).join('') + (more > 0 ? `<li class="none">and ${more} more</li>` : '') || '<li class="none">Nobody before her sides</li>'
   }
   const NAMES = { null: 'Next turn', '-1': 'Port', 0: 'Ahead', 1: 'Starboard' }
