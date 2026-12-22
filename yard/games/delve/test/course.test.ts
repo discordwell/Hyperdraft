@@ -327,6 +327,12 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
       read(s, g).enc.enemies.forEach((e, i) => {
         const p = g.content.enemies[e.enemy]!.pattern;
         if (p.then.kind !== "cycle") return;
+        // One whose room gives it a move to make first (`EnemySlot.opensWith`) shows it, and its order has yet to start.
+        const roomGives = g.content.cases[id as keyof typeof g.content.cases]!.enemies[i]?.opensWith;
+        if (roomGives !== undefined) {
+          if (e.cursor.taken !== 0 || e.intent!.action !== roomGives[0]) off.push(`${id}: ${e.enemy} opens on ${e.intent!.action}, not on the move its room gives it`);
+          return;
+        }
         const order = [...p.opener, ...p.then.order];
         const first = opensOn(g, id, i) ?? firstMove(p);
         const shows = e.intent!.action;

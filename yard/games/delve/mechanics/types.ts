@@ -661,6 +661,8 @@ export type FoeState = {
   lying?: readonly number[];
   /** It carries a lamp, one of the lights lit while it stands (ops/counts.ts `lightsLit`). */
   lamp?: true;
+  /** Its weapon is still up this turn: nothing laid on its block `at` draws a blow. */
+  up?: true;
   /** What it alone reads, never shown. */
   own?: { readonly [key: string]: Json };
 };

@@ -83,7 +83,7 @@ export const FOES_TWO = {
   // of the move its order has.
   crawler: { name: "Crawler", hp: [33, 38], night: true, role: "regular", moves: [move("Bite", "bite", hit([10, 15])), move("Skitter", "bite", hit([5, 7], 3)), move("Drop", "earth", hit([16, 24]))], order: [0, 1] },
   // 2026-12-22 (the foes' round): his spear is in the Work now (course/foes/watch.ts), so his Thrust is a second Strike in its place.
-  watch: { name: "Stair Watch", hp: [65, 75], night: false, role: "regular", moves: [move("Strike", "club", hit([13, 20])), move("Strike", "club", hit([13, 20])), move("Hold the Stair", null, guard(12), rise([0, 2]))] },
+  watch: { name: "Stair Watch", hp: [65, 75], night: false, role: "regular", moves: [move("Strike", "club", hit([13, 20])), move("Strike", "club", hit([13, 20])), move("Hold the Stair", null, guard(12), rise([0, 2])), move("Lower the Spear", null, guard(12))], order: [0, 1, 2] },
   // 2026-12-22 (the foes' round): its health is six coils, and one card takes it no further than the end of one
   // (course/foes/serpent.ts). Its moves keep their places, so a saved fight's intent is still one of them.
   serpent: { name: "Lake Serpent", hp: [180, 240], night: true, role: "elite", moves: [move("Coil", null, guard(12), rise([3, 4])), move("Strike", "bite", hit([24, 38])), move("Thrash", "water", batter([10, 15], 2)), move("Lunge", "reach", reach([14, 22]))], order: [1, 2, 0, 3] },
@@ -223,17 +223,18 @@ export function sizedTwo(key: ActTwoKey, courseSize: Scale = SIZE_TWO): EnemyDef
   };
 }
 
-/** What the last foe of a fight's first wave does on the foes' first turn in place of the move it would open on: it sits the turn out, or opens on another move of its order. */
-export type FirstTurn = "waits" | { readonly opensOn: ActionId };
+/** What a foe of a fight's first wave does on the foes' first turn in place of the move it would open on: it sits the turn out, opens on another move of its order, or makes a move of its own first and then starts its order. */
+export type FirstTurn = "waits" | { readonly opensOn: ActionId } | { readonly opensWith: readonly [ActionId] };
 
 /** The foes of one wave, front first, each on the move it opens on: the second of two Eels on Bite, so that one of them shocks each turn (2026-12-22, the foes' critic: both at once took 66 of her health on the first). */
-export function slotsTwo(keys: readonly InActTwo[], last?: FirstTurn): readonly EnemySlot[] {
+export function slotsTwo(keys: readonly InActTwo[], turnOne: Readonly<Record<number, FirstTurn>> = {}): readonly EnemySlot[] {
   return keys.map((key, i) => {
     const f: ActTwoFoe | null = key === "household" || key === "hornblower" ? null : FOES_TWO[key];
     const order = f?.order ?? [];
     const nth = keys.slice(0, i).filter((k) => k === key).length % Math.max(1, order.length);
     const own = { enemy: foeIdTwo(key), cast: null, ownStep: null, ...(f?.opensApart !== true || nth === 0 ? {} : { opensOn: actionId(`${key}_${order[nth]! + 1}`) }) };
-    return last === undefined || i < keys.length - 1 ? own : { ...own, ...(last === "waits" ? { late: true } : last) };
+    const first = turnOne[i];
+    return first === undefined ? own : { ...own, ...(first === "waits" ? { late: true } : first) };
   });
 }
 

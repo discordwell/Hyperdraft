@@ -23,7 +23,7 @@ import { blockAt, cellAt, foeNameIn, foesDid, foeNamed, pageObs, rosterOf } from
  * Crawler over one, a pick laid in one, a Hound's head over one, a shield over a run of them, a stone left on one, and
  * the one a Fieldstone faces, and the one a Great Digger has cracked.
  */
-type Now = "lit" | "hangs" | "laid-pick" | "waits" | "covers" | "lies" | "faces" | "cracked";
+type Now = "lit" | "raised" | "hangs" | "laid-pick" | "waits" | "covers" | "lies" | "faces" | "cracked";
 /** The kinds the page draws: what a foe is doing now, and what it will do. */
 export type SignKind = FoeSign["kind"] | Now;
 /** One mark on something of hers: a foe's own sign, or what it is doing already. `away`: on a light the page does not show yet, one a foe still has. */
@@ -40,7 +40,7 @@ export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: r
     const kind = f.ask === undefined ? undefined : NOW[f.ask];
     if (kind === undefined) return [];
     if (kind === "covers") return f.from === undefined || f.to === undefined ? [] : [{ foe: f.uid, kind, on: { block: f.from, to: f.to } }];
-    return f.at === undefined ? [] : [{ foe: f.uid, kind, on: { block: f.at }, ...(f.n === undefined ? {} : { n: f.n }) }];
+    return f.at === undefined ? [] : [{ foe: f.uid, kind: kind === "lit" && f.up === true ? "raised" : kind, on: { block: f.at }, ...(f.n === undefined ? {} : { n: f.n }) }];
   }),
 ];
 const NOBODY = -1;
@@ -68,11 +68,11 @@ export function each(signs: readonly Sign[]): readonly Sign[] {
 }
 
 /** The sign that a thing of a foe's has gone to another place: the lamp's light, and the shade with the shield. */
-const MOVES_BY: { readonly [K in Now]?: FoeSign["kind"] } = { lit: "lamp", covers: "turns" };
+const MOVES_BY: { readonly [K in Now]?: FoeSign["kind"] } = { lit: "lamp", raised: "lamp", covers: "turns" };
 /** What a foe is doing there once `done` has happened: a lamp's light and a shield's shade go with it, and a pick, a bite and a stone are gone once they have struck or broken. */
 const nowAfter = (now: readonly Sign[], done: readonly FoeSign[]): readonly Sign[] =>
   now.flatMap((s) => {
-    if (done.some((d) => (s.kind !== "lit" && saidThere(s, d)) || (s.kind === "covers" && d.kind === "lowers" && d.foe === s.foe))) return [];
+    if (done.some((d) => (s.kind !== "lit" && s.kind !== "raised" && saidThere(s, d)) || (s.kind === "covers" && d.kind === "lowers" && d.foe === s.foe))) return [];
     const by = MOVES_BY[s.kind as Now];
     const moved = by === undefined ? undefined : done.findLast((d) => d.kind === by && d.foe === s.foe);
     return [moved === undefined ? s : { ...s, on: moved.on }];
@@ -173,6 +173,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   hangs: { as: "ground", glyph: "crawler", title: "Hangs here", rank: 22 },
   lamp: { as: "ground", glyph: "lit", title: "Lit next turn", rank: 4 },
   lit: { as: "ground", glyph: "lit", title: "In the lamplight", rank: 5 },
+  raised: { as: "ground", glyph: "lit", title: "In the lamplight", rank: 5 },
   covers: { as: "range", glyph: "stopped", title: "Under the shield", rank: 60 },
   lies: { as: "ground", glyph: "boulder", title: "A stone", rank: 26 },
   stretch: { as: "range", glyph: "bolt", title: "Shock", rank: 55, blow: true },
@@ -238,6 +239,7 @@ export const tagOf = (on: readonly Sign[] | undefined): Sign | null => on?.find(
 /** What a foe is doing there already, which the log has no line for; what it will do is said in the log's own words (`signText`). */
 const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   lit: (foe) => `A card laid here draws ${foe}'s spear once it has fired.`,
+  raised: (foe) => `${foe}'s spear is up this turn, so a card laid here draws nothing. From the next turn, a card in the lamplight draws it.`,
   hangs: (foe) => `${foe} hangs over this block. Only a card under it reaches it, or one that hits every foe.`,
   "laid-pick": (foe) => `${foe}'s pick lies here, so no card can. It won't strike this turn.`,
   waits: (foe) => `${foe} waits over this block. It won't bite this turn.`,
@@ -386,7 +388,7 @@ export function SignGround(props: { readonly on: SignsOn; readonly course: Cours
   }
   for (const [at, signs] of props.on.block)
     for (const s of signs) {
-      if (s.kind === "lit" || s.kind === "lamp") out.push(<Lamplight key={`${s.kind}-${s.foe}`} cell={cellAt(props.course, at)} next={s.kind === "lamp"} phone={props.phone} />);
+      if (s.kind === "lit" || s.kind === "raised" || s.kind === "lamp") out.push(<Lamplight key={`${s.kind}-${s.foe}`} cell={cellAt(props.course, at)} next={s.kind === "lamp"} phone={props.phone} />);
       // A block that something lies on wears that thing's own mark (the push that makes the room), and its hover says the stone.
       if (s.kind === "stone" && !props.full.has(at)) out.push(<FallingStone key={`stone-${at}`} face={blockAt(props.course, at)} />);
     }

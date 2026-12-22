@@ -1,7 +1,7 @@
 // The first turn of every fight on Hard (2026-12-22, as asked: "Unavoidable damage on the first turn feels bad", and a
 // new foe does not attack right away). In nine first hands of ten something she can lay costs her no health; a hand with
 // no answer in it now and then is the deck's own doing. Mend a room that breaks this by what a foe does first
-// (`opensApart`, a fight's `last`, its `order`), never by less health.
+// (`opensApart`, a fight's `turnOne`, its `order`), never by less health.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
