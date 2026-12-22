@@ -8,16 +8,18 @@
 import type { ArrivalView, AugiePose, CaseId, Content, EncounterView, EnemyId, Facing, IntentView, Mark, View } from "@yard/core";
 import { windowsLit } from "@yard/core";
 import type { PresentedStage } from "../shared/app/stage.ts";
-import { drawnPose, isReal, manifestOpenings, occludersOf, plateOf, rainsOn, wayOpening } from "../shared/assets/resolve.ts";
+import { drawnPose, isReal, manifestOpenings, morePoses, occludersOf, plateOf, rainsOn, wayOpening } from "../shared/assets/resolve.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import { enemyShare, personShare } from "../shared/layout/figures.ts";
 import type { Point, Rect } from "../shared/layout/screens.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
+import { enemyFile } from "../shared/assets/catalog.ts";
 import { figureIn } from "../shared/assets/figure-in.ts";
 import { faceOf } from "../shared/assets/heads.ts";
 import { PAINTED_IN, WAITING_FIGURES } from "../assets/cast.ts";
 import type { StageLook } from "./look.ts";
 import { lookOf } from "./look.ts";
+import { MADE } from "./made.ts";
 import { UPSTAGE, insidePolygon, markLift, markX, openingOnScreen, standAt, standInOpening } from "../shared/layout/stand.ts";
 
 export type StageActor = {
@@ -33,6 +35,8 @@ export type StageActor = {
   readonly down?: true;
   /** Out of the light, in a case where only the one in it can be hit (its `in_the_dark` trait): drawn dark. */
   readonly dark?: true;
+  /** He is painted sitting, and only waits this turn: he sits. Absent while the screen shows nothing of what he does next: he stays as he is. */
+  readonly sits?: boolean;
 };
 
 /**
@@ -130,6 +134,8 @@ export type SceneInput = {
   readonly stage: PresentedStage | null;
   /** The room's intent as presented (store `intents`' "scene"): who it brings in stands at its spot's opening. */
   readonly roomIntent: IntentView | null;
+  /** Everybody's intent as presented (store `intents`, by `e<uid>`), before the observation's. */
+  readonly intents: ReadonlyMap<string, IntentView | null>;
 };
 
 /**
@@ -137,6 +143,9 @@ export type SceneInput = {
  * room's spot (`scene.at`) with who its intent as presented brings in there (the cellar's drain: one or two rats).
  */
 export type Standing = Pick<PresentedStage, "place" | "people" | "waiting" | "tell"> & { readonly room: { readonly at: Mark | null; readonly arrivals: readonly ArrivalView[] } };
+
+/** Whether a figure is painted sitting too, and that painting has its body: he sits while he only waits (the mourners at the wake). */
+const sitsToWait = (figure: string): boolean => morePoses(figure).includes("seated") && MADE.includes(enemyFile(figure, "seated"));
 
 /** The room's intent as presented (its "scene" entry once an `intent` cue has landed), else the observation's. */
 export function roomIntentOf(snap: { readonly intents: ReadonlyMap<string, IntentView | null> }, enc: EncounterView): IntentView | null {
@@ -339,6 +348,11 @@ function clearOfFighters(layout: EncounterLayout, waiting: StageWaiting[], spots
  * the waiting figures behind them (`standersOf`).
  */
 export function sceneOf(i: SceneInput): StageScene {
+  const sits = (uid: number, figure: string): { readonly sits?: boolean } => {
+    if (!sitsToWait(figure)) return {};
+    const next = i.intents.has(`e${uid}`) ? i.intents.get(`e${uid}`)! : (i.enc.enemies.find((e) => e.uid === uid)?.intent ?? null);
+    return next === null ? {} : { sits: next.parts.length === 0 && !next.hesitate };
+  };
   const { layout, presented, enc, act, content } = i;
   const place = i.stage?.place ?? enc.stage.place;
   const plateKey = plateOf(place.plate, enc.case.id, act);
@@ -360,7 +374,8 @@ export function sceneOf(i: SceneInput): StageScene {
     enemies: [...presented.enemies.map((e, n) => ({ uid: e.uid, feet: layout.enemyFeet[n], height: layout.enemyHeights[n], slot: layout.enemySlots[n], down: false })), ...i.lying.map((d) => ({ uid: d.uid, feet: d.feet, height: d.height, slot: d.slot, down: true }))].map((e) => {
       const def = i.kindOf(e.uid);
       const role = def === null ? "minion" : (content.enemies[def as EnemyId]?.role ?? "minion");
-      return { uid: e.uid, id: i.drawnAs(e.uid) ?? def ?? "goon", role, feet: e.feet ?? { x: 0, y: 0 }, height: e.height ?? layout.augie.height, slotWidth: e.slot?.w ?? 100, ...(e.down ? { down: true as const } : {}), ...(i.enc.enemies.some((x) => x.uid === e.uid && x.traits?.some((t) => t.id === "in_the_dark")) ? { dark: true as const } : {}) };
+      const id = i.drawnAs(e.uid) ?? def ?? "goon";
+      return { uid: e.uid, id, role, feet: e.feet ?? { x: 0, y: 0 }, height: e.height ?? layout.augie.height, slotWidth: e.slot?.w ?? 100, ...(e.down ? { down: true as const } : {}), ...(i.enc.enemies.some((x) => x.uid === e.uid && x.traits?.some((t) => t.id === "in_the_dark")) ? { dark: true as const } : {}), ...(e.down ? {} : sits(e.uid, id)) };
     }),
     people: wadeIn(standers.people, look, layout.picture),
     waiting: standers.waiting,

@@ -2,7 +2,7 @@
 // upgraded. Units: operations and text (U2) renders; noir content (U6) encodes.
 
 import { describe, expect, it } from "vitest";
-import { cardDef, cardId, cardText, conditionText, flagId, relicDef, relicId, relicText, upgradeText } from "@yard/core";
+import { cardDef, cardId, cardText, conditionText, enemyCount, enemyId, flagId, relicDef, relicId, relicText, upgradeText } from "@yard/core";
 import { noir } from "../src/index.ts";
 
 const tc = { game: noir, combat: null };
@@ -69,4 +69,9 @@ describe("a flag's meaning reads as a clause inside a condition", () => {
     expect(conditionText(tc, { cond: "flag", flag: flagId("cufflink"), set: true })).toBe("if you took a cufflink off Mr. Ashworth's desk");
     expect(conditionText(tc, { cond: "flag", flag: flagId("letter_burned"), set: false })).toBe("unless the butler burned the letter");
   });
+});
+
+// More than one of a kind reads as a person says it: the line of who comes in read "2 Window Dummys".
+it.each([["window_dummy", "2 Window Dummies"], ["hollow_man", "2 Dead Men"], ["goon", "2 Goons"]])("two of %s read %s", (id, says) => {
+  expect(enemyCount(tc, enemyId(id), 2)).toBe(says);
 });
