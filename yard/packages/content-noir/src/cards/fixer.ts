@@ -48,8 +48,8 @@ export const fixerCards: readonly CardDef[] = [
   },
   {
     id: cardId("sleeve_card"), name: "Sleeve Card", rarity: "common", archetype: "fixer", type: "skill", symbols: ["key", "book"],
-    base: face(1, [block(perAttacker(6))], ["pocket"]),
-    upgraded: face(1, [block(perAttacker(9))], ["pocket"]),
+    base: face(1, [block(perAttacker(5))], ["pocket"]),
+    upgraded: face(1, [block(perAttacker(8))], ["pocket"]),
   },
   {
     // 2026-12-06, BRIEF 5.10 (scaling, in every deck): the Fixer's first Attack, paid for the Paired hand it holds and then

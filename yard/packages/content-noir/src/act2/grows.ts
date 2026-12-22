@@ -3,8 +3,8 @@
 
 import type { CaseDef, Growth } from "@yard/core";
 
-const ORDINARY: Growth = { days: [2, 9], healthBps: [12500, 17500] };
-const HARD: Growth = { days: [2, 9], healthBps: [10000, 18000] };
+const ORDINARY: Growth = { days: [2, 9], healthBps: [12500, 20000] };
+const HARD: Growth = { days: [2, 9], healthBps: [10000, 20000] };
 
 /** The case with its act's growth, unless it names its own. */
 export const growing = (c: CaseDef): CaseDef => (c.tier === "boss" ? c : { grows: c.tier === "elite" ? HARD : ORDINARY, ...c });

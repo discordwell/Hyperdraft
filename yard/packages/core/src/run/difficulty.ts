@@ -8,7 +8,7 @@ import type { RunState } from "../state.ts";
 import { caseDef } from "../engine/lookup.ts";
 import { caseSteps } from "../query.ts";
 import type { Bps } from "../math.ts";
-import { mulBps, mulBpsCeil } from "../math.ts";
+import { idiv, mulBps, mulBpsCeil } from "../math.ts";
 import { adjusted, economyValue } from "./economy.ts";
 
 /** The symbol way of a step, if it has one (rule 37 allows at most one). */
@@ -94,7 +94,7 @@ export function enemyMaxHp(game: HardHealth, run: Pick<RunState, "difficulty"> &
 export function grownBy(g: Growth, day: number): Bps {
   const [from, to] = g.days;
   const [least, most] = g.healthBps;
-  return day >= to ? most : day <= from ? least : least + Math.floor(((most - least) * (day - from)) / (to - from));
+  return day >= to ? most : day <= from ? least : least + idiv((most - least) * (day - from), to - from);
 }
 
 /** Rule 131, after the owned relics' leadLifespan changes (V32), which come before Hard's -1. */
