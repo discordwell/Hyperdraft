@@ -1,0 +1,171 @@
+/** What the frame draws over a board: the held card, the line to what it is aimed at, the opponent's move as it is announced, and notes. */
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { usePlay } from '../play';
+import { TABLE, thing } from './acting';
+import { copyOf } from './motion';
+import { CardBack } from './face';
+
+const middle = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+
+/** The held card under the pointer, or a line from it when what it asks for is a target. */
+export function Held() {
+  const play = usePlay();
+  const { hold, by, aim, asked, sent, el, pointer, ways } = play;
+  const card = useRef<HTMLDivElement>(null);
+  const source = hold?.source ?? null;
+  const targets = [...asked.spots.keys()].some((s) => s.startsWith('thing:')) || (sent && play.aim?.startsWith('thing:'));
+  const from = hold?.picked.length ? [...hold.picked].reverse().map(el).find((e) => e !== null) ?? null : null;
+  const lines = !!source && (targets || hold!.picked.length > 0);
+  const carried = !!source && !lines && by !== 'tap';
+
+  useLayoutEffect(() => {
+    const box = card.current;
+    if (!box) return;
+    box.replaceChildren();
+    const el0 = source === null ? null : el(thing(source));
+    if (!carried || !el0) return;
+    const copy = copyOf(el0);
+    copy.removeAttribute('style');
+    copy.className = `${el0.className} t-held-card`;
+    const w = el0.offsetWidth;
+    const h = el0.offsetHeight;
+    Object.assign(copy.style, { position: 'absolute', left: `${-w / 2}px`, top: `${-h / 2}px`, bottom: 'auto', width: `${w}px`, height: `${h}px`, margin: '0', transform: 'none' });
+    box.append(copy);
+  }, [source, carried, el]);
+
+  useEffect(() => {
+    if (!carried || sent) return;
+    const box = card.current;
+    let last = pointer.current?.x ?? 0;
+    let tilt = 0;
+    let frame = 0;
+    const put = () => {
+      const p = pointer.current;
+      if (box && p) {
+        tilt += (Math.max(-14, Math.min(14, (p.x - last) * 0.9)) - tilt) * 0.25;
+        last = p.x;
+        box.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${tilt.toFixed(2)}deg)`;
+      }
+      frame = requestAnimationFrame(put);
+    };
+    put();
+    return () => cancelAnimationFrame(frame);
+  }, [carried, sent, pointer]);
+
+  return (
+    <>
+      <div ref={card} className="t-held" data-aimed={aim ? '' : undefined} hidden={!carried} />
+      {lines && !ways && <Line from={() => (from ?? el(thing(source!)))?.getBoundingClientRect() ?? null}
+        to={() => (aim && aim !== TABLE ? el(aim)?.getBoundingClientRect() ?? null : null)} follow={!sent} sure={!!aim && aim !== TABLE} />}
+    </>
+  );
+}
+
+/** A line that swells from its start and ends in a point; it follows the pointer until it has an end. */
+function Line({ from, to, follow = false, sure = false }: {
+  from: () => DOMRect | null; to: () => DOMRect | null; follow?: boolean; sure?: boolean;
+}) {
+  const { pointer } = usePlay();
+  const path = useRef<SVGPathElement>(null);
+  const head = useRef<SVGCircleElement>(null);
+  const ends = useRef({ from, to });
+  ends.current = { from, to };
+  useEffect(() => {
+    let frame = 0;
+    const draw = () => {
+      const a0 = ends.current.from();
+      const b0 = ends.current.to();
+      const p = pointer.current;
+      if (a0 && (b0 || (follow && p && !p.touch) || (follow && p?.touch))) {
+        const a = middle(a0);
+        const b = b0 ? middle(b0) : { x: p!.x, y: p!.y };
+        const far = Math.hypot(b.x - a.x, b.y - a.y);
+        const ux = far ? (b.x - a.x) / far : 0;
+        const uy = far ? (b.y - a.y) / far : 0;
+        // out of the source's edge, up to the target's
+        const start = Math.min(far * 0.4, Math.min(a0.width, a0.height) * 0.42);
+        const s = { x: a.x + ux * start, y: a.y + uy * start };
+        const bend = Math.min(70, far * 0.16) * (b.x >= a.x ? -1 : 1);
+        const c = { x: (s.x + b.x) / 2 - uy * bend, y: (s.y + b.y) / 2 + ux * bend };
+        const w = Math.min(11, 4 + far / 90);
+        const nx = -uy * w;
+        const ny = ux * w;
+        path.current?.setAttribute('d',
+          `M${s.x} ${s.y}Q${c.x + nx} ${c.y + ny} ${b.x} ${b.y}Q${c.x - nx} ${c.y - ny} ${s.x} ${s.y}Z`);
+        head.current?.setAttribute('cx', String(b.x));
+        head.current?.setAttribute('cy', String(b.y));
+      }
+      frame = requestAnimationFrame(draw);
+    };
+    draw();
+    return () => cancelAnimationFrame(frame);
+  }, [follow, pointer]);
+  return (
+    <svg className="t-line" data-sure={sure ? '' : undefined} aria-hidden>
+      <path ref={path} />
+      <circle ref={head} r={sure ? 9 : 5} />
+    </svg>
+  );
+}
+
+/** The opponent's move over the board as it still stands: the card held up large, and a line to each thing it is aimed at. */
+export function Announce() {
+  const { table, board, game, el, zone } = usePlay();
+  const { coming } = table;
+  const card = useRef<HTMLDivElement>(null);
+  if (!coming) return null;
+  const id = coming.source;
+  const stands = id !== null && el(thing(id)) !== null;
+  const face = id === null ? undefined : coming.board.cards[id] ?? board.cards[id];
+  const { Face } = game;
+  const played = id !== null && !stands;
+  const spots = [...coming.targets.map(thing), ...(coming.placement !== null && !played ? [`place:${coming.placement}`] : [])];
+  void zone;
+  return (
+    <>
+      {played && (
+        <div ref={card} className="t-announce-card" key={coming.n}>
+          {face ? <Face id={id} card={face} size="large" /> : <CardBack />}
+        </div>
+      )}
+      {spots.map((spot) => (
+        <Line key={`${coming.n}${spot}`} sure to={() => el(spot)?.getBoundingClientRect() ?? null}
+          from={() => (played ? card.current : id !== null ? el(thing(id)) : el('foe'))?.getBoundingClientRect() ?? null} />
+      ))}
+    </>
+  );
+}
+
+/** A few words where they are needed: why a thing cannot be used, or that a card did not work. */
+export function Notes() {
+  const { notes, el } = usePlay();
+  const own = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = own.current;
+    if (!box || !notes) return;
+    const at = notes.at ? el(notes.at)?.getBoundingClientRect() : undefined;
+    const w = box.offsetWidth;
+    const h = box.offsetHeight;
+    const x = at ? at.left + at.width / 2 : window.innerWidth / 2;
+    const y = at ? at.top - h - 10 : window.innerHeight * 0.4;
+    box.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, x - w / 2))}px`;
+    box.style.top = `${Math.max(48, y)}px`;
+  }, [notes, el]);
+  return (
+    <div role="status" aria-live="polite">
+      {notes && <div ref={own} key={notes.n} className="t-note">{notes.words}</div>}
+    </div>
+  );
+}
+
+/** Says that it is your turn, once, and gets out of the way. */
+export function Banner({ words }: { words: string | null }) {
+  const [shown, setShown] = useState<{ words: string; n: number } | null>(null);
+  useEffect(() => {
+    if (!words) return;
+    setShown((was) => ({ words, n: (was?.n ?? 0) + 1 }));
+    const timer = setTimeout(() => setShown(null), 1300);
+    return () => clearTimeout(timer);
+  }, [words]);
+  return shown ? <div className="t-banner" key={shown.n} aria-live="polite"><span>{shown.words}</span></div> : null;
+}
