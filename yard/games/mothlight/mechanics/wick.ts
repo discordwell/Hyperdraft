@@ -484,7 +484,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       s.play.burntCost += Math.max(1, faceCost(es, card));
       toExhausted(es, card);
     },
-    words: (ev) => ({ pick: "Burn a card", done: ev === "burn" ? "" : "Burn no more" }),
+    words: (ev) => ({ pick: "burn", done: ev === "burn" ? "" : "burn no more" }),
     pick: (es, s, ev) => toBurn(es, s, ev === "burn"),
   },
   cardText: cardWords,
