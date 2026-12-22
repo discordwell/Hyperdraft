@@ -352,7 +352,7 @@ export const PROOFS: Proofs = {
   },
   "lay-back": {
     says: "yes",
-    shows: "A Headbutt laid on flatcar 1 is out of the hand and 1 energy is gone. Pressed there, it is back in the hand with its energy, and the page is as it was. Once the turn has ended it can't be taken back.",
+    shows: "A Headbutt laid on flatcar 1 is out of the hand and 1 energy is gone. Pressed there, it is back in the hand with its energy, and the page is as it was. Once the turn has ended it can't be taken back. One laid over it with Swing Coupling can't be pressed off, and UNDO takes it back.",
     run: async () => {
       const engine = await clientEngine();
       const after = (s: unknown, key: string): unknown => {
@@ -368,6 +368,12 @@ export const PROOFS: Proofs = {
       expect([on(start).fight.energy, on(laid).fight.energy, on(laid).lays, lifts(laid)]).toEqual([ENERGY, ENERGY - 1, [{ card: 1, flatcar: 1 }], ["lift:1"]]);
       expect(on(after(laid, "lift:1"))).toEqual(on(start));
       expect(lifts(after(laid, "endTurn:1@1"))).toEqual([]);
+      const swinging = { inner: buildExampleState(game, drovers([c("Head", "headbutt"), ...spares(14)], { relics: [fitting("swing_coupling")] })), lays: [], seam: [] };
+      const coupled = after(after(swinging, "lay:1@1"), "endTurn:1@1");
+      const over = engine.legal(engine.observe(coupled as never)).find((l) => /^lay:\d+@1$/.test(l.key as string));
+      const r = engine.step(coupled as never, over!.key);
+      if (!r.ok) throw new Error(`${over!.key as string}: ${r.reason}`);
+      expect([lifts(r.state), engine.undoable(r.action, r.log)]).toEqual([[], true]);
     },
   },
   "lay-zero": {
