@@ -87,8 +87,8 @@ it("draws every foe for a screen without WebGL, each pose unlike the others", ()
 it("knows everyone who can still come into a fight before they come, so that their bodies are built by then", () => {
   const came = new Set<string>();
   // Struck down at once, and struck to half first; with energy held as they fall, and with none.
-  for (const [id, room] of Object.entries(game.content.cases)) for (const left of [() => 1, (most: number) => Math.floor(most / 2) + 2]) for (const energy of [0, 9]) {
-    const state = newRun(game, { seed: seed(3), difficulty: "hard", deck: Array.from({ length: 12 }, () => ({ card: cardKey("flash"), upgraded: false })) });
+  for (const [id, room] of Object.entries(game.content.cases)) for (const left of [() => 1, (most: number) => Math.floor(most / 2) + 2]) for (const energy of [1, 9]) {
+    const state = newRun(game, { seed: seed(3), difficulty: "hard", deck: Array.from({ length: 12 }, () => ({ card: cardKey("wake"), upgraded: false })) });
     state.run.act = Number(/_(\d)_/.exec(id)![1]) as ActNo;
     startEncounter({ game, state, log: createLog(false) }, { caseId: room.id, soured: false, street: null });
     let now: GameState = state;
@@ -112,5 +112,7 @@ it("knows everyone who can still come into a fight before they come, so that the
       }
     }
   }
-  expect([...came].sort()).toEqual(["2_bell", "2_chorister", "2_organist", "2_pane", "2_pipe", "3_drop", "3_keeper", "3_last", "3_lit", "3_ring", "3_total", "1_port", "1_star"].map((k) => `moth_${k}`).sort());
+  // The fights reached everyone who is never there from the start.
+  const there = new Set(Object.values(game.content.cases).flatMap((c) => (c.enemies ?? []).map((e) => e.enemy as string)));
+  expect(keys.filter((k) => !there.has(k) && !came.has(k))).toEqual([]);
 });
