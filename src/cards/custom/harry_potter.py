@@ -39,7 +39,9 @@ from typing import Optional, Callable
 
 def count_instants_sorceries_cast(state: GameState, controller: str) -> int:
     """Count instants/sorceries cast this game by controller."""
-    return state.players.get(controller, {}).get('spells_cast_this_game', 0)
+    return sum(1 for event in state.event_log
+               if event.type == EventType.CAST and event.payload.get('caster') == controller
+               and {CardType.INSTANT, CardType.SORCERY} & set(event.payload.get('types', ())))
 
 
 def has_spell_mastery(state: GameState, controller: str) -> bool:

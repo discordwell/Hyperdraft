@@ -3,10 +3,14 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 
 const WIDTHS = [160, 320, 640, 1280];
 
-/** The address of a painting: "card/depths/submarine_fleet/x.png", "scp/...", "clankers/CLAN/..." (see `/api/pic`). */
+/**
+ * The address of a painting at about this width: "card/depths/submarine_fleet/x.png", "scp/...", "clankers/CLAN/..."
+ * (see `/api/pic`), or the whole address, as a game's rules send it.
+ */
 export function pic(art: string, width: number): string {
-  if (/^(https?:)?\//.test(art)) return art;
   const w = WIDTHS.find((x) => x >= width) ?? 1280;
+  if (art.startsWith('/api/pic/')) return `${art.replace(/\?.*/, '')}?w=${w}`;
+  if (/^(https?:)?\//.test(art)) return art;
   return `/api/pic/${art.split('/').map(encodeURIComponent).join('/')}?w=${w}`;
 }
 

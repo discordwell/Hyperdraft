@@ -8527,8 +8527,6 @@ AVATAR_TLA_CUSTOM_CARDS = {
     "Spirit Bomb": SPIRIT_BOMB,
 }
 
-print(f"Loaded {len(AVATAR_TLA_CUSTOM_CARDS)} Avatar: The Last Airbender cards")
-
 
 # =============================================================================
 # CARDS EXPORT

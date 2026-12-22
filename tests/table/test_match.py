@@ -115,6 +115,7 @@ def test_steps_only_grow_and_each_has_a_board(game):
 
 
 def test_a_broken_card_is_told_taken_back_and_not_offered_again(monkeypatch):
+    monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
     match = begin("hearthstone", 17)
     rng = random.Random(0)
     while True:
@@ -135,6 +136,7 @@ def test_a_broken_card_is_told_taken_back_and_not_offered_again(monkeypatch):
 
 
 def test_a_match_with_nothing_left_that_works_ends_and_nobody_lost(monkeypatch):
+    monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
     match = begin("cats", 17)
     while match.foe_step():
         pass
@@ -176,6 +178,9 @@ def test_every_move_says_what_it_is(game, seed):
         def same(ids) -> list:  # two copies of one card are one thing to a reader
             return [(cards.get(i) or {}).get("name", "a card of the deck") if isinstance(i, str) else i for i in ids]
 
+        def touches(a) -> bool:
+            return bool(a.source or a.targets or a.placement)
+
         told: dict[str, list] = {}
         for a in moves:
             does = [a.kind, a.placement, a.x, *a.modes, *same([a.source, *a.targets])]
@@ -183,5 +188,5 @@ def test_every_move_says_what_it_is(game, seed):
         for a in moves:
             assert any(c.isalpha() for c in a.label), a
             assert not re.search(r"\bc[0-9a-f]{7}\b", a.label), a
-            assert a.source or a.targets or a.placement or len([b for b in moves if b.kind == a.kind]) < 5, f"{game}: touches nothing: {a}"
+            assert touches(a) or len([b for b in moves if b.kind == a.kind and not touches(b)]) < 5, f"{game}: touches nothing: {a}"
         match.act(rng.choice(match.legal(match.mover)).id, match.mover)

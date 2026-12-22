@@ -410,12 +410,12 @@ def _resentful_revelation_resolve(targets, state):
     library = state.zones.get(f'library_{caster}')
     if library is None or len(library.objects) == 0:
         return []
-    top3 = list(library.objects[-3:])  # last items = top of library
+    top3 = list(library.objects[:3])
     if not top3:
         return []
     # Best-effort: keep the first (topmost) card; mill the rest.
     events: list[Event] = []
-    keep = top3[-1]
+    keep = top3[0]
     rest = [cid for cid in top3 if cid != keep]
     events.append(Event(
         type=EventType.ZONE_CHANGE,

@@ -1271,23 +1271,14 @@ def dispelling_exhale_resolve(targets: list, state: GameState) -> list[Event]:
     return events
 
 
-def spectral_denial_resolve(targets: list, state: GameState) -> list[Event]:
-    """Resolve Spectral Denial: Counter target spell unless controller pays {X}.
-
-    Phase 5b: target picking happens at cast time via ``target_requirements``.
-    """
-    caster_id, spell_id = _find_spell_on_stack(state, "Spectral Denial")
-    events: list[Event] = []
-    if not (targets and targets[0]):
-        return events
-    class _SyntheticChoice:
-        source_id = spell_id
-        player = caster_id
-    synth = _SyntheticChoice()
-    for t in targets[0]:
-        tid, is_player = normalize_target(t, state)
-        events.extend(_spectral_denial_execute(synth, [tid], state))
-    return events
+def spectral_denial_resolve(targets: list, state: GameState, x_value: int = 0) -> list[Event]:
+    """Spectral Denial: counter target spell unless its controller pays {X}."""
+    _, spell_id = _find_spell_on_stack(state, "Spectral Denial")
+    target = state.objects.get(normalize_target(targets[0][0], state)[0]) if targets and targets[0] else None
+    if target is None or target.zone != ZoneType.STACK:
+        return []
+    return counter_unless_paid(state, spell_id=target.id, payer=target.controller, source_id=spell_id,
+                               mana_cost=f"{{{x_value}}}")
 
 
 # =============================================================================
@@ -1733,8 +1724,13 @@ def ugin_eye_of_the_storms_setup(obj: GameObject, state: GameState) -> list[Inte
                 and (event.payload.get('caster') or event.controller) == obj.controller
                 and not event.payload.get('colors'))
 
-    def exile_on(event: Event, st: GameState) -> InterceptorResult:
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=exile_a_coloured_permanent(st))
+    def when(filter_fn, duration: str) -> Interceptor:
+        return Interceptor(
+            id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT, filter=filter_fn,
+            handler=lambda event, st: InterceptorResult(action=InterceptorAction.REACT,
+                                                        new_events=exile_a_coloured_permanent(st)),
+            duration=duration, is_triggered_ability=True, effect_fn=lambda event, st: exile_a_coloured_permanent(st),
+            description="Exile up to one coloured permanent")
 
     def plus_two(o: GameObject, st: GameState, targets) -> list[Event]:
         return [Event(type=EventType.LIFE_CHANGE, payload={'player': o.controller, 'amount': 3}, source=o.id),
@@ -1771,12 +1767,7 @@ def ugin_eye_of_the_storms_setup(obj: GameObject, state: GameState) -> list[Inte
     make_loyalty_ability(obj, cost=0, ability_id="0", effect_fn=zero, description="0: Add {C}{C}{C}.")
     make_loyalty_ability(obj, cost=-11, ability_id="-11", effect_fn=minus_eleven,
                          description="−11: Exile any number of colorless nonland cards from your library; cast them free this turn.")
-    return make_planeswalker_setup(obj, 7) + [
-        Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
-                    filter=this_cast, handler=exile_on, duration='forever'),
-        Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
-                    filter=colourless_cast, handler=exile_on, duration='while_on_battlefield'),
-    ]
+    return make_planeswalker_setup(obj, 7) + [when(this_cast, 'forever'), when(colourless_cast, 'while_on_battlefield')]
 
 
 UGIN_EYE_OF_THE_STORMS = make_planeswalker(
