@@ -92,6 +92,8 @@ describe("the Beast's acts", () => {
   it("is asked for his cards alone: a pose that is no card's keeps the stage's own blow", () => {
     const { plays } = inFight(HERO) as { plays?: (name: string) => boolean | "goes" };
     expect(CARDS.map((id) => plays?.(id)).every((x) => x === "goes")).toBe(true);
-    expect([plays?.("attack"), plays?.("play"), inFight("enemy/beast_moth")].map((x) => (typeof x === "object" ? "plays" in x : x))).toEqual([false, false, false]);
+    // Nor does a thing play one: its own acts are its rule's (foe-acts.ts).
+    const { plays: thing } = inFight("enemy/beast_moth");
+    expect([plays?.("attack"), plays?.("play"), ...["attack", "play", ...CARDS].map((x) => thing?.(x))].filter((x) => x !== false)).toEqual([]);
   });
 });

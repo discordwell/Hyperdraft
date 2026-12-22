@@ -1,6 +1,6 @@
 // The train in the run (unit module; mechanics/train/runstate.ts): the run's flatcars, the back car, the Berths chosen
-// between fights, and the train's acts at the chart's stops and in its row scenes (LN286): a Pick-up, The Back Car, The
-// Offer, each as the module's hub lists and takes it. test/chart.test.ts plays each on the pack's chart through `step`.
+// between fights, and the train's acts at the chart's stops and in its row scenes (LN286): a Pick-up, Buck's cards, The
+// Back Car, The Offer, each as the module's hub lists and takes it. test/chart.test.ts plays each on the pack's chart through `step`.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState, RunState } from "../../../packages/core/src/index.ts";
@@ -60,7 +60,7 @@ describe("the train in the run", () => {
     expect(long.enc.piles.hand.length).toBe(plain.enc.piles.hand.length - 1);
   });
 
-  it("promise 22: a Pick-up brings one carriage, to the cap of eight; at the cap its riders pay scrip instead", () => {
+  it("promise 22: a Pick-up brings one carriage, to the cap of eight; at the cap its riders pay money instead", () => {
     let r = fresh;
     const seen: number[] = [];
     while (r.flatcars < t.cap) {
@@ -217,9 +217,28 @@ describe("the train's acts at the chart's stops and in its scenes", () => {
     expect(() => trainHub.apply({ game: fixture, state: s, log: createLog(false) }, trainRunOf(s), "whistle")).toThrow(/no act/);
   });
 
-  it("prices a Berth's card and a Pick-up above nothing for the sim's players, and leaves The Offer to their rollouts", () => {
+  it("prices a Berth's card, a Pick-up and Buck's card above nothing for the sim's players, and leaves The Offer to their rollouts", () => {
     const worth = trainHub.leave!.worth!;
-    expect([worth(fixture, "berth_1:3") > 0, worth(fixture, TRAIN_ACTS.pickUp) > 0, worth(fixture, "offer:3")]).toEqual([true, true, 0]);
+    expect([worth(fixture, "berth_1:3") > 0, worth(fixture, TRAIN_ACTS.pickUp) > 0, worth(fixture, "buck:coal_shovel") > 0]).toEqual([true, true, true]);
+    expect([worth(fixture, "offer:3"), worth(fixture, "buck:pass")]).toEqual([0, 0]);
+  });
+
+  it("holds Buck's cards out on the board alone, before a Berth asks for its card, and takes no card he does not hold out", () => {
+    const s = onBoard(win(fightOf("first", SECTION_9, { fittings: ["berth_1"] })));
+    const sim = { game: fixture, state: s, log: createLog(false) };
+    applyHub(sim, "train", TRAIN_ACTS.buck);
+    const three = trainRunOf(s).gift!;
+    expect(three).toHaveLength(3);
+    expect(trainRunOf(s).flatcars).toBe(t.startFlatcars + 1);
+    const offers = trainHub.menu(fixture, s.run, trainRunOf(s));
+    expect(offers.map((o) => [o.payload, o.forced])).toEqual([...three, "pass"].map((k) => [`buck:${k}`, true]));
+    expect(trainHub.menu(fixture, s.run, trainRunOf(s), { screen: "reward", opening: false }).every((o) => o.payload.startsWith("berth_1:"))).toBe(true);
+    expect(() => trainHub.apply(sim, trainRunOf(s), "buck:headbutt")).toThrow(/holds out no headbutt/);
+    applyHub(sim, "train", `buck:${three[0]}`);
+    expect(trainRunOf(s).gift).toBeUndefined();
+    // Answered: his cards are taken once, and the Berth asks.
+    expect(() => trainHub.apply(sim, trainRunOf(s), `buck:${three[1]}`)).toThrow(/no act/);
+    expect(trainHub.menu(fixture, s.run, trainRunOf(s)).every((o) => o.payload.startsWith("berth_1:"))).toBe(true);
   });
 });
 

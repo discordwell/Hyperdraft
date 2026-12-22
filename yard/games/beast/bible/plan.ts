@@ -58,7 +58,7 @@ export const PROMISES = [
   "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize or Cut to Black takes a thing's move; a card that takes one is used up, and a boss that counts still counts the move he loses.",
   "What the screen shows before the end of the turn is what the end of the turn does.",
   "The fight is won only when the last thing is shut in.",
-  "He draws five cards a turn. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn.",
+  "He draws five cards a turn. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn, unless something gives it back to him.",
   "The first hand of a fight holds a quiet Block card when the deck has one.",
   "Put Up Bars, Duck and Hello, Everybody! are kept: Nan never takes the last of each out, and her page says why.",
   "A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it.",

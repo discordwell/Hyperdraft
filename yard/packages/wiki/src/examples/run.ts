@@ -358,7 +358,7 @@ export const coldOpenRoll: RunExample = {
   title: "The cold open, rolled",
   teaches: [161],
   setup: { difficulty: "regular", seed: 1, start: { at: "morning", day: 1 } },
-  script: [expect({ check: "day", is: 1 }, { check: "playing", case: caseId("somebodys_been_in_her_room") })],
+  script: [expect({ check: "day", is: 1 }, { check: "playing", case: caseId("box_forty_one") })],
 };
 
 /** With a profile, the first cold open you have not seen. */
@@ -374,7 +374,8 @@ export const coldOpenProfile: RunExample = {
 /**
  * The last boss's day with a thin kit (Her Mark 4c, R4): only the book, so two pieces come in as the boss case starts,
  * the missing kinds whose symbols the starting deck holds most. It holds 3 boots, 3 lenses, 3 keys and 2 lips: the bell
- * and the candle, by rule 1's order on the tie. The boss is then the house for the bell and the candle.
+ * and the candle, by rule 1's order on the tie. The boss is then the house for the bell and the candle. The act has three
+ * last cases, and this seed deals the house, the one that tops a kit up.
  */
 export const kitTopUp: RunExample = {
   kind: "run",

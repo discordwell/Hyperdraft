@@ -63,6 +63,13 @@ describe("the hand in a wide window", () => {
     expect([loudBesideTitle("Bump", w), loudBesideTitle("Jump Scare", w)]).toEqual([true, true]);
     expect([loudBesideTitle("Megaphone", w), loudBesideTitle("Everybody Back In", w)]).toEqual([false, false]);
   });
+
+  // Regression (every card laid in the hand at 1280 by 800, 2026-12-22): The Crowd Goes Wild read "The Crowd Goes".
+  it("takes it off a title of more lines than a narrow card's top holds beside it", () => {
+    const { w } = slotOf(boxAt(1280, 800).size);
+    expect(w).toBeLessThanOrEqual(SLOT.w);
+    expect([loudBesideTitle("The Crowd Goes Wild", w), loudBesideTitle("Go Viral", w), loudBesideTitle("Go Viral", w, true)]).toEqual([false, true, true]);
+  });
 });
 
 // Regression (the owner, of his first fight, 2026-12-22): "Click a card, then click a thing to frighten it." stood on the

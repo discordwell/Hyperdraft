@@ -4,6 +4,7 @@
 // into Cow Hell, Daisy with her ear tag), `panel.devil_desk` (the Devil at his desk at the road's foot) and `panel.devil_rides_up` (the Devil riding up beside the engine she has taken).
 
 import type { Intro } from "../../../packages/shell/src/game.ts";
+import { BAR_H } from "./layout.tsx";
 
 export const INTRO: Intro = {
   screens: [
@@ -12,7 +13,7 @@ export const INTRO: Intro = {
     // escaping Cow Hell."). Keep them as he said them. 2026-12-15 (T7 r1 p1, looker-rules 2): three screens, as the
     // bible's opening scene (a1-intro) is written, where two cut its middle: the Devil's desk, where he takes her name
     // and makes her lot nine hundred and four (the fact `villain.bought`, and the one line that names her).
-    { picture: "panel/intro_road", lines: ["You are a cow and you died in a slaughterhouse"] },
+    { picture: "panel/intro_road", aspect: 1672 / 856, lines: ["You are a cow and you died in a slaughterhouse"] },
     {
       picture: "panel/devil_desk",
       lines: ["and then, to add insult to injury, went to Cow Hell.", { by: "The Devil", text: "Name?" }, { by: "Daisy", text: "Daisy." }, { by: "The Devil", text: "Not down here. Down here you're lot nine hundred and four." }],
@@ -23,6 +24,7 @@ export const INTRO: Intro = {
       lines: ["And then you stole a train and now you're escaping Cow Hell.", { by: "The Devil", text: "That's my engine, ma'am. Step down, and we'll say no more about it." }],
     },
   ],
+  bar: BAR_H,
   who: "a cow called Daisy, dead and sent to Cow Hell",
   doing: "escaping Cow Hell on a train stolen from the Devil",
 };

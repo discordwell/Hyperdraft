@@ -49,8 +49,9 @@ import { encSim, enemyByUid, enemyDef, faceOf } from "./lookup.ts";
 import { HESITATE, actionDef, patternOf } from "./intents.ts";
 import { hasStatic } from "./triggers.ts";
 import type { PayloadFire } from "../mechanic.ts";
-import { mechHidesIntent, payloadsOf, runTurnEnd, runTurnStart } from "../mechanic.ts";
-import { endTurnThroughEnemyTurn } from "./turn.ts";
+import { mechHidesIntent, payloadsOf, runTurnStart } from "../mechanic.ts";
+import type { ActWatch } from "./enemy-turn.ts";
+import { endTurnThroughEnemyTurn, runTurnEnd } from "./turn.ts";
 import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
 import { toldWave } from "./waves.ts";
 import { hereOf } from "./down.ts";
@@ -175,7 +176,9 @@ export function intentAction(at: EncSim, actor: IntentActor, intent: ShownIntent
 
 /** The enemy turn that follows if you end your turn now with `opts.payload` (nothing by default). Changes nothing in `es`. */
 export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast {
-  const payload = opts.payload ?? payloadsOf(es.game).none(es);
+  const none = payloadsOf(es.game).none(es);
+  const payload = opts.payload ?? none;
+  const staged = payload !== none;
   // V34f: hideIntents hides every enemy's intent, read on the real state; ask T3-contract 6: a module hides one enemy's,
   // read on the real state for an enemy on the board now and on the copy for one that comes in.
   const allHidden = hasStatic(es, "hideIntents");
@@ -266,7 +269,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     sim.enc.pending = null;
     for (const e of sim.enc.enemies) if (hiddenNow.has(e.uid) && e.intent !== null) e.intent = { ...e.intent, unseen: true };
     let mark = { events: 0, swaps: 0 };
-    endTurnThroughEnemyTurn(sim, payload, (at, actor, moment) => {
+    const watch: ActWatch = (at, actor, moment) => {
       const arrived = actor.actor === "enemy" && brought.has(actor.uid);
       const entry = actor.actor === "scene" ? scene : (enemies.get(actor.uid) ?? arrivals.get(actor.uid));
       if (moment === "comes") {
@@ -279,8 +282,9 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
         const arrival = arrived && e !== null ? { origin: e.origin, from: brought.get(actor.uid) ?? null } : null;
         const snapshot: Entry = { actor, intent, at: encSim({ game: at.game, state: cloneState(at.state), log: quiet }), ran: false, didNothing: false, justIn: false, arrival, unknown, hits: 0, pastBlock: 0, came: true };
         // A move the end of the turn itself takes from it (a module's word on how she ended it): the intent stays the move it
-        // means to make, since she may end the turn another way. `hits` has nothing of it.
-        const meant = e === null || arrived || e.intent?.hesitate !== true ? null : (enemyByUid(es, e.uid)?.intent ?? null);
+        // means to make, since she may end the turn another way. `hits` has nothing of it. Of an end of turn chosen already
+        // (a spend staged), it shows what that end makes of it.
+        const meant = e === null || arrived || staged || e.intent?.hesitate !== true ? null : (enemyByUid(es, e.uid)?.intent ?? null);
         if (e !== null && meant !== null && !meant.hesitate) {
           snapshot.intent = enemyByUid(snapshot.at, e.uid)!.intent = { ...meant };
           snapshot.stopped = true;
@@ -294,13 +298,16 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
         mark = { events, swaps: at.enc.swaps.length };
       } else {
         acting = null;
-        // Rule 155: it did nothing if it changed nothing the log records and added no swap.
+        // Rule 155: it did nothing if it changed nothing the log records and added no swap. A move a foe's own rule stood
+        // in for was made there, maybe as the turn ended (delve's Stone Hound bites in the player's Work).
         if (entry !== undefined) {
           entry.ran = true;
-          entry.didNothing = events === mark.events && at.enc.swaps.length === mark.swaps;
+          entry.didNothing = moment === "ran" && events === mark.events && at.enc.swaps.length === mark.swaps;
         }
       }
-    }, opts.between);
+    };
+    // An end that leaves the turn going on is done, and then the turn is ended.
+    if (!endTurnThroughEnemyTurn(sim, payload, watch, opts.between) && sim.enc.outcome === null) endTurnThroughEnemyTurn(sim, payloadsOf(sim.game).none(sim), watch, opts.between);
     // Rule 39: won before the enemy turn began (the spend filled the last step, or a pass at the end of the turn).
     closes = !enemyTurn && sim.enc.outcome === "victory";
     // Rules 47 and 54: the enemies just in, on the board now or brought in by the end of your turn, sit the enemy turn

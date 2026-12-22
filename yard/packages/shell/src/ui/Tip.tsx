@@ -124,17 +124,35 @@ export const ACTING = "button, a[href], [data-control], [role=button], [data-act
  * (a disabled control does nothing on a tap, so a tap reads why: touch rule 4).
  */
 export function actsOf(el: Element, acts?: boolean): boolean {
+  // A thing picked up is waiting for a place: a click anywhere in that place is the place's, on whatever stands there.
+  if (el.closest?.(`[${TAKES_CLICKS}]`) != null && !refuses(el)) return true;
+  if (el.closest?.(`[${TAP_WHOLE}]`) != null) return true;
   const said = acts ?? (el.getAttribute(TIP_ACTS) === null ? undefined : el.getAttribute(TIP_ACTS) === "true");
   if (said !== undefined) return said;
   if (!el.matches(ACTING)) return false;
   return !refuses(el);
 }
 
+/**
+ * On a control a finger presses whole: a tap anywhere on it is the control's, on a mark or a word with an explanation of
+ * its own too, which opens on a hold. Regression (the Beast's shop, webkit by finger, 2026-12-22): a tap on a card of the
+ * deck opened for a card to take out read the card, and picked nothing.
+ */
+export const TAP_WHOLE = "data-tap-whole";
+
 /** Whether an anchor is a control that does nothing now (disabled): its words say why. */
 const refuses = (el: Element): boolean => (el as Partial<HTMLButtonElement>).disabled === true || el.getAttribute?.("aria-disabled") === "true";
 
 /** The attribute an anchor carries where it says whether it acts (`useTip`'s `acts`); none where it leaves it to its kind. */
 const TIP_ACTS = "data-tip-acts";
+
+/**
+ * On a part of the page that takes every click in it for itself while it stands there: a room, while a card that goes
+ * anywhere in it is picked up. What explains itself in there opens no page by a click or a tap; it still says its words on
+ * a hover or a hold. Regression (the Beast's fresh player, 2026-12-22): a card for every thing, picked up and then
+ * clicked on a thing, opened the thing's page and was not played.
+ */
+export const TAKES_CLICKS = "data-takes-clicks";
 
 /** Where the tooltips listen: the window and the document (the page's, or a test's). */
 export type TipsOn = { readonly win: EventTarget | null; readonly doc: EventTarget | null };
@@ -671,6 +689,23 @@ export class Tips {
     if (this.hoverTimer !== null) clearTimeout(this.hoverTimer);
     this.hoverTimer = null;
   }
+  /**
+   * The part of the page that holds the open explanation's anchor scrolled (`over`: whether `el` is in what scrolled).
+   * One only shown closes: its anchor went from under the mouse (peek look: one stayed put over Study's grid after the
+   * grid scrolled). A held one stays, as rule 2 says, and is laid out again beside its anchor. Regression (the kit,
+   * 2026-12-22): the wheel over a deck closed the card held there, and so did the last of a finger's own scroll, which
+   * reaches the page after the hold that ended it.
+   */
+  scrolled(over: (el: HTMLElement) => boolean): void {
+    const o = this.open;
+    if (o === null || !over(o.el)) return;
+    if (!o.pinned) {
+      this.clear();
+      return;
+    }
+    this.open = { ...o };
+    this.emit();
+  }
   /** Closes whatever is open, as a screen change or a press does. */
   clear(): void {
     if (this.open === null) return;
@@ -1134,8 +1169,15 @@ const UPGRADE_FACE: { readonly desk: readonly [FaceSize, ...FaceSize[]]; readonl
 /** The sizes for this form, the game's own (`CardSlots.upgrade`) on a desk. */
 const faceSizes = (phone: boolean, own: FaceSize | undefined): readonly [FaceSize, ...FaceSize[]] => (phone ? UPGRADE_FACE.phone : own !== undefined ? [own] : UPGRADE_FACE.desk);
 
-/** The size a held card's upgrades are drawn at, and what asks for the next larger one: undefined at the largest. */
-type Faces = { readonly at: number; readonly size: FaceSize; readonly larger: (() => void) | undefined };
+/**
+ * The size a held card's upgrades are laid out at, and what asks for the next larger one: undefined at the largest.
+ * `drawn`: how much larger they are drawn from there, to stand as the card itself does (`CardSlots.upgrade`); null for a
+ * game that leaves them to the shell.
+ */
+type Faces = { readonly at: number; readonly size: FaceSize; readonly drawn: number | null; readonly larger: (() => void) | undefined };
+
+/** How many times `own` a card `wide` screen px wide stands at, on a page drawn at `scale`: never less than once. */
+export const drawnAs = (own: { readonly w: number }, wide: number, scale: number): number => (wide > 0 && scale > 0 ? Math.max(1, wide / scale / own.w) : 1);
 
 /**
  * A card's upgrades in a row, all at the least size that holds every one's words whole; many tiers scroll inside the
@@ -1144,11 +1186,14 @@ type Faces = { readonly at: number; readonly size: FaceSize; readonly larger: ((
  */
 function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonly faces: Faces }) {
   const { size } = props.faces;
+  const drawn = props.faces.drawn ?? 1;
   return (
     <div data-upgrade-faces="" style={{ display: "flex", gap: 8, overflowX: "auto", overscrollBehavior: "contain", touchAction: "pan-x", paddingBottom: 2 }}>
       {props.ups.map((u, i) => (
-        <div key={i} data-upgrade={i + 1} style={{ flex: "none" }}>
-          <Card face={u} w={size.w} h={size.h} tips kindWord={false} onCut={props.faces.larger} />
+        <div key={i} data-upgrade={i + 1} style={{ flex: "none", ...(drawn === 1 ? {} : { width: size.w * drawn, height: size.h * drawn }) }}>
+          <div style={drawn === 1 ? undefined : { width: size.w, height: size.h, transform: `scale(${drawn})`, transformOrigin: "0 0" }}>
+            <Card face={u} w={size.w} h={size.h} tips kindWord={props.faces.drawn !== null} onCut={props.faces.larger} />
+          </div>
         </div>
       ))}
     </div>
@@ -1201,8 +1246,8 @@ const FINGER_HEAD: CSSProperties = { ...HEAD, flexWrap: "wrap", position: "stick
 const FINGER_TITLE: CSSProperties = { width: "min-content", flex: "1 0 auto", maxWidth: "100%", paddingTop: 6 };
 
 /** The widest an explanation stands: a card's shows its upgrades' faces side by side, up to three, at the size they are drawn. */
-function widthFor(face: CardFace | null, held: boolean, size: FaceSize): number {
-  return face === null || !held ? WIDTH : Math.max(WIDTH, 3 * size.w + 2 * 8 + 24);
+function widthFor(face: CardFace | null, held: boolean, faceW: number): number {
+  return face === null || !held ? WIDTH : Math.max(WIDTH, 3 * faceW + 2 * 8 + 24);
 }
 
 /**
@@ -1238,14 +1283,23 @@ function Explanation(props: {
   const of = card === null ? "" : `${card.face.title}|${card.face.text}`;
   const [grown, setGrown] = useState({ of: "", at: 0 });
   const at = grown.of === of ? grown.at : 0;
-  const sizes = faceSizes(props.phone, useContext(StoreContext)?.skin.card?.upgrade);
-  const faces: Faces = { at, size: sizes[Math.min(at, sizes.length - 1)] ?? sizes[0], larger: at + 1 < sizes.length ? () => setGrown({ of, at: at + 1 }) : undefined };
+  const own = useContext(StoreContext)?.skin.card?.upgrade;
+  const sizes = faceSizes(props.phone, own);
+  const scale = useContext(BoxContext)?.scale ?? 1;
+  const drawn = props.phone || own === undefined || card === null || !held ? null : drawnAs(own, card.el.getBoundingClientRect().width, scale);
+  // The card itself is marked while its upgrade stands beside it, for the game's own style of the page round the two.
+  const marked = drawn === null ? null : (card?.el ?? null);
+  useLayoutEffect(() => {
+    marked?.setAttribute("data-held-card", "");
+    return () => marked?.removeAttribute("data-held-card");
+  }, [marked]);
+  const faces: Faces = { at, drawn, size: sizes[Math.min(at, sizes.length - 1)] ?? sizes[0], larger: at + 1 < sizes.length ? () => setGrown({ of, at: at + 1 }) : undefined };
   const style: CSSProperties = {
     position: "absolute",
     left: props.place?.x ?? 0,
     top: props.place?.y ?? 0,
     visibility: props.place !== null ? "visible" : "hidden",
-    maxWidth: widthFor(card?.face ?? null, held, faces.size),
+    maxWidth: widthFor(card?.face ?? null, held, faces.size.w * (drawn ?? 1)),
     padding: `${PAD.y}px ${PAD.x}px`,
     zIndex: "var(--z-tip)",
     pointerEvents: "none",
@@ -1256,7 +1310,7 @@ function Explanation(props: {
     textTransform: "none",
     // Held: touchable and scrolling inside, never past the box's edges, with a firmer edge (rule 2: plain that it stays).
     ...(held
-      ? { pointerEvents: "auto", maxWidth: `min(${widthFor(card?.face ?? null, held, faces.size)}px, calc(100% - ${2 * GAP}px))`, maxHeight: `calc(100% - ${2 * GAP}px)`, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", outline: "2px solid var(--focus)", outlineOffset: 0 }
+      ? { pointerEvents: "auto", maxWidth: `min(${widthFor(card?.face ?? null, held, faces.size.w * (drawn ?? 1))}px, calc(100% - ${2 * GAP}px))`, maxHeight: `calc(100% - ${2 * GAP}px)`, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", outline: "2px solid var(--focus)", outlineOffset: 0 }
       : {}),
   };
   const title = (
@@ -1419,13 +1473,9 @@ export function TipLayer() {
   const [, resized] = useState(0);
   const watched = useRef<{ readonly ro: ResizeObserver; readonly els: Set<Element> } | null>(null);
   useEffect(() => () => watched.current?.ro.disconnect(), []);
-  // A scroll that moves the anchor from under its tooltip closes it (peek look: one stayed put over Study's grid after
-  // the grid scrolled). A scroll elsewhere (a log running on, an explanation's own) leaves it.
+  // A scroll that moves the anchor (`Tips.scrolled`). A scroll elsewhere (a log running on, an explanation's own) leaves it.
   useEffect(() => {
-    const scrolled = (e: Event) => {
-      const el = tips.get()?.el;
-      if (el !== undefined && (e.target === document || (e.target instanceof Node && e.target.contains(el)))) tips.clear();
-    };
+    const scrolled = (e: Event) => tips.scrolled((el) => e.target === document || (e.target instanceof Node && e.target.contains(el)));
     window.addEventListener("scroll", scrolled, { capture: true, passive: true });
     return () => window.removeEventListener("scroll", scrolled, { capture: true });
   }, []);
