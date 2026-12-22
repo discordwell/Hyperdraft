@@ -151,7 +151,7 @@ describe("the faces at stone", () => {
     ["niche", "The walls beside it hold a light for as long as they stand, and each gains 5 health for each light lit. Width 1."],
     ["digin", "Guard 2, then your Guard doubles. Width 1."],
     ["counterweight", "Guard 5. Hit the front foe for as much Guard as you have, and that Guard is spent. Width 1."],
-    ["door", "Guard 5 for each foe standing and each your noise has called. What it called comes a turn later, but only once. Width 1."],
+    ["door", "Guard 5 for each foe standing. What your noise woke comes in a turn later, but only once. Width 1."],
   ] as const)("%s", (key, face) => {
     expect(words(key)).toBe(face);
     for (const t of TIERS) expect(words(key, t).split(/\s+/).length, `${key} at ${t}`).toBeLessThanOrEqual(40);

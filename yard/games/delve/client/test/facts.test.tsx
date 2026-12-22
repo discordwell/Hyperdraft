@@ -189,12 +189,12 @@ describe("the scripted frames", () => {
     expect(course("fell-lit").beside.map((b) => b.name)).toEqual(["Lampstone"]);
     expect(course("fell-lit").lit).toBe(true);
     expect(fightOf("fell-lit").enemies.some((e) => e.intent?.hesitate === true)).toBe(true);
-    // The dig told of an arrival, and the wall still stands.
-    expect(obsOf("fell-told").turn!.noise!.told.length).toBeGreaterThan(0);
-    expect(course("fell-told").blocks.some((b) => b.stands?.wall === true)).toBe(true);
-    // The wall broken: no drystone wall stands; and the told wolf came in under the light and shied: it hesitates.
+    // The dig woke the wolf by the seam: it stands in front of the others, the hollow is empty, and the wall still stands.
+    expect(fightOf("fell-woken").enemies.map((e) => e.uid)[0]).toBe(Math.max(...fightOf("fell-woken").enemies.map((e) => e.uid as unknown as number)));
+    expect(obsOf("fell-woken").turn!.noise!.next).toBeNull();
+    expect(course("fell-woken").blocks.some((b) => b.stands?.wall === true)).toBe(true);
+    // The wall broken: no drystone wall stands.
     expect(course("fell-broken").blocks.some((b) => b.stands?.wall === true)).toBe(false);
-    expect(fightOf("fell-broken").enemies.some((e) => e.intent?.hesitate === true)).toBe(true);
     expect(course("fell-rime").blocks.some((b) => b.rime)).toBe(true);
     // A foe's moves in order (ask T3-moves-order): one read, its next move marked; one unread, its moves with none marked.
     const moves = fightOf(FRAME.moves).enemies;

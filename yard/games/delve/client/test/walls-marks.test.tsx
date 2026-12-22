@@ -128,10 +128,10 @@ describe("the walls' and stones' marks before Work", () => {
     const laid = act(s, KEY.lay(hand[0]!, 0));
     const page = render(laid);
     expect(page).toContain("data-held-back");
-    expect(page).toContain("Held back a turn, it gets here");
+    expect(page).toContain("Held back a turn, it comes in");
     const next = engine.observe(laid).turn!.after.noise!.told[0]!;
     const now = engine.observe(s).turn!.noise!.told[0]!;
-    expect([next.soonest, next.latest]).toEqual([now.soonest + 1, now.latest + 1]);
+    expect(next.turns).toBe(now.turns + 1);
   });
 
   it("a wall a Rebuild throws says it comes back, laid now or standing, and no chip gives it a health", () => {

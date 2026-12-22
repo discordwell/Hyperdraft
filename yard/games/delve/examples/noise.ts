@@ -1,7 +1,6 @@
-// The noise's examples (unit examples-noise, A1): what is heard, the marks, the tell and the arrival it bills, the
+// The noise's examples (unit examples-noise, A1): what is heard, the marks, the arrival they bill, the
 // level, a won fight, and the act's count. Owed, by id: noise-heard, noise-mark, noise-bill, one-a-work, noise-level,
-// noise-won, written-wave, act-count. An arrival's turn is the noise's own roll (`tellKey`): state it with
-// `setup.rolls`, "noise/{enc}/<turn>". Which rule each plays is bible/rules.json's.
+// noise-won, written-wave, act-count. Which rule each plays is bible/rules.json's.
 //
 // Each deck is dealt in the order it is listed (one shuffle, top first) and holds a hand for every turn the example
 // plays, so no later shuffle is rolled: a turn's hand is the next six cards on the meadow, seven in the caves, eight in
@@ -120,13 +119,15 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     id: "noise-held-back",
     title: "A Brace the Door keeps what its own Work wakes out until the next turn starts",
     teaches: [],
-    setup: fight(4, [card("Mattock", "mattock"), card("Door", "door"), ...cards("Brace", "brace", 10)], { enemies: { Bear: 1, Wolf: 2 } }),
+    setup: fight(3, [card("Mattock", "mattock"), card("Door", "door"), ...cards("Brace", "brace", 10)], { enemies: { DiggerA: 1, DiggerB: 2, Wolf: 3 }, picks: [{ actor: "Wolf", turn: 2, action: move("wolf", 1) }] }),
     script: [
       work("{Door}@0,{Brace1}@1,{Mattock}@2"),
-      expect(noiseSaid("marked:1", "arrived:1"), { check: "enemies", are: ["Wolf", "Bear"] }),
-      // Just in, he sits this foes' turn out too.
-      work(braces(2, 4)),
-      expect({ check: "hp", is: 0 }),
+      expect(noiseSaid("marked:1", "arrived:1"), { check: "enemies", are: ["Wolf", "DiggerA", "DiggerB"] }),
+      // The front Digger's 9 met Guard, and the other's 9 came past it, from the dark. Just in, the wolf sits the next
+      // foes' turn out too: the Diggers alone strike, 4 twice each.
+      expect({ check: "hp", is: 61 }),
+      work(""),
+      expect({ check: "hp", is: 45 }),
     ],
   },
   {
@@ -134,7 +135,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     id: "noise-mark",
     title: "At 3 noise the dark hears you: a mark, and the fight's noise level is one higher",
     teaches: [],
-    setup: fight(4, [card("PickA", "pick"), ...cards("Brace", "brace", 5), card("PickB", "pick"), ...cards("Brace", "brace", 5, 6)], { enemies: { Bear: 1 } }),
+    setup: fight(4, [card("PickA", "pick"), ...cards("Brace", "brace", 5, 1, 4), card("PickB", "pick"), ...cards("Brace", "brace", 5, 6, 4)], { enemies: { Bear: 1 } }),
     script: [
       expect(heard("heard", 0), heard("of", 3), heard("level", 0)),
       work(`${braces(1, 3)},{PickA}@3`),
@@ -149,17 +150,18 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     id: "noise-bill",
     title: "The Work that passes a mark brings in who sleeps by the seam, in front of the rest, and he first acts in the next turn's foes' turn",
     teaches: [],
-    setup: fight(4, [card("Mattock", "mattock"), ...cards("Brace", "brace", 23)], {
-      enemies: { Bear: 1, Wolf: 2 },
+    setup: fight(3, [card("Mattock", "mattock"), ...cards("Brace", "brace", 11)], {
+      enemies: { DiggerA: 1, DiggerB: 2, Wolf: 3 },
       picks: [{ actor: "Wolf", turn: 2, action: move("wolf", 1) }],
     }),
     script: [
       expect(heard("next.name", "Starving Wolf"), heard("next.level", 1)),
       work(`${braces(1, 2)},{Mattock}@2`),
-      // He came in as the Work ended, and the bear alone struck.
-      expect(noiseSaid("marked:1", "arrived:1"), { check: "enemies", are: ["Wolf", "Bear"] }, heard("next", null), { check: "hp", is: 0 }),
-      work(braces(6, 4)),
-      expect({ check: "hp", is: 0 }),
+      // He came in as the Work ended, and the Diggers alone struck, 9 each: behind him both stand in the dark, past Guard.
+      expect(noiseSaid("marked:1", "arrived:1"), { check: "enemies", are: ["Wolf", "DiggerA", "DiggerB"] }, heard("next", null), { check: "hp", is: 52 }),
+      // His bite for 8, and theirs, 4 twice each.
+      work(""),
+      expect({ check: "hp", is: 28 }),
     ],
   },
   {
@@ -228,33 +230,34 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     ],
   },
   {
-    // noise.won; promise 10. Roots-metal Picks: each of two fells a Digger, and a third digs the meadow's 4 ore.
+    // noise.won; promise 10. A roots-metal Pick fells a Digger; Swing Through fires a roots-metal Mattock twice on the
+    // face, which digs the meadow's 4 ore and then fells the other.
     id: "noise-won",
     title: "What the winning Work wakes goes on ahead to wait with the act's boss",
     teaches: [],
-    setup: fight(3, [card("PickA", "pick", 4), card("PickB", "pick", 4), card("PickC", "pick", 4), ...cards("Brace", "brace", 5)], {
+    setup: fight(3, [card("Pick", "pick", 4), card("Swing", "swing"), card("Mattock", "mattock", 4), ...cards("Brace", "brace", 5)], {
       enemies: { DiggerA: 1, DiggerB: 2 },
     }),
     script: [
-      work("{PickA}@0,{PickB}@1,{PickC}@3"),
+      work("{Pick}@0,{Swing}@1,{Mattock}@2"),
       // The empty room brought nothing in.
       expect({ check: "ended", result: "victory" }, noiseSaid("marked:1", "waits:1"), { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 1 } }),
     ],
   },
   {
     // Promise 10. Out of the Lake holds a third eel the cleared room brings in (rule 180). Roots-metal Mattocks fell an
-    // eel each; a third digs the seam's lake-iron as the last eel falls to a fourth.
+    // eel each; Swing Through fires a third twice on the face, which digs the seam's lake-iron and then fells the last.
     id: "written-wave",
     title: "A third eel still comes in when the first two fall; what the winning Work wakes waits with the act's boss",
     teaches: [],
-    setup: fight(8, [card("MattockA", "mattock", 4), card("MattockB", "mattock", 4), ...cards("Brace", "brace", 4, 1, 4), card("MattockC", "mattock", 4), card("MattockD", "mattock", 4), ...cards("Brace", "brace", 6, 5, 4)], {
+    setup: fight(8, [card("MattockA", "mattock", 4), card("MattockB", "mattock", 4), ...cards("Brace", "brace", 5, 1, 4), card("Swing", "swing"), card("MattockC", "mattock", 4), ...cards("Brace", "brace", 5, 6, 4)], {
       act: 2,
       enemies: { EelA: 1, EelB: 2, EelC: 3 },
     }),
     script: [
       work("{MattockA}@0,{MattockB}@2"),
       expect({ check: "enemies", are: ["EelC"] }, noiseSaid()),
-      work("{MattockC}@0,{MattockD}@3"),
+      work("{Swing}@2,{MattockC}@3"),
       expect({ check: "ended", result: "victory" }, noiseSaid("marked:2", "waits:1")),
     ],
   },
@@ -277,15 +280,15 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
   {
     // noise.act-count; promise 15. The second act, after 15 noise in the first: the count starts again. Light the Room
     // rings as it is built and again from beside the course (A3 r1, B3); a bluesilver Pick digs 3 lake-iron ore; a
-    // roots-metal Sledge fells the two Crawlers, and again the third, which the cleared room brings in (A4, 2026-12-18:
-    // Crawlers is two, then one).
+    // roots-metal Sledge fells the two Crawlers and the one the noise woke, and again the third, which the cleared room
+    // brings in (A4, 2026-12-18: Crawlers is two, then one).
     id: "act-count",
     title: "Everything heard goes on to the act's count, the ore dug and the rings, and the count starts again in a new act",
     teaches: [],
     setup: fight(10, [card("Room", "lightroom"), card("Pick", "pick", 2), ...cards("Brace", "brace", 5, 1, 4), card("Sledge", "sledge", 4), ...cards("Brace", "brace", 6, 6, 4)], {
       act: 2,
       mech: { [NOISE]: { act: 1, count: 150 } },
-      enemies: { CrawlerA: 1, CrawlerB: 2, CrawlerC: 3 },
+      enemies: { CrawlerA: 1, CrawlerB: 2, Woken: 3, CrawlerC: 4 },
       shuffles: [
         ["Room", "Pick", "Brace1", "Brace2", "Brace3", "Brace4", "Brace5", "Sledge", "Brace6", "Brace7", "Brace8", "Brace9", "Brace10", "Brace11"],
         ["Sledge", "Brace1", "Brace2", "Brace3", "Brace4", "Brace5", "Pick", "Brace6", "Brace7", "Brace8", "Brace9", "Brace10", "Brace11"],
@@ -298,7 +301,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       // 1 ring and 3 ore.
       expect(heard("heard", 1), heard("level", 1)),
       work(`{Sledge}@1,${braces(6, 1, 4)}`),
-      // The two fall, and the third comes in.
+      // All three fall, and the fight's own third comes in.
       expect({ check: "enemies", are: ["CrawlerC"] }),
       work(`{Sledge}@1,${braces(1, 1, 4)}`),
       // 1 more ring at each Work, then the fight is won: 6 noise heard, and 1 more for a fight won.

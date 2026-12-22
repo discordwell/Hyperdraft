@@ -120,10 +120,11 @@ function placeOf(cue: EventCue): { readonly list: Log<DelveEvent>; readonly i: n
   return { list, i: list.indexOf(cue.event) };
 }
 
-/** Whether the foe a cue brings in is who the noise of the Work just done woke: the noise says it next, before the next turn starts. */
+/** Whether the foe a cue brings in is who the noise of the Work just done woke: the noise says it as he comes in (one who waited comes in as a turn starts). */
 function wokenHere(cue: EventCue): boolean {
-  const { list, i } = placeOf(cue), next = list[i + 1];
-  return next !== undefined && !isBlock(next) && next.e === "mech" && next.by === "noise" && next.ev === "arrived" && !cue.within.some((b) => b.block === "turnStart");
+  const { list, i } = placeOf(cue);
+  const said = list.slice(i + 1).find((x) => !isBlock(x) && (x.e === "arrived" || isMech(x, "noise", "arrived")));
+  return said !== undefined && !isBlock(said) && said.e === "mech" && !cue.within.some((b) => b.block === "turnStart");
 }
 
 /** The events after a cue's event in its block, up to the next block of the course that fires. */

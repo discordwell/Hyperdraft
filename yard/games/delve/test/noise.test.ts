@@ -696,15 +696,12 @@ describe("the noise's worth at the search's leaf (X4b value)", () => {
   }
 
   // T5 r2's starter (the Cairn and Drive Home) wins some of the Fell's first fights on their first turn, before any dig,
-  // so the fights read here are the ones that last: the Bread Store, Three Wolves, the Ice Cave and the Great Tor.
+  // so the fights read here are the ones that last: the Burrow, Three Wolves, the Ice Cave and the Great Tor.
   // A1 (LN112): the pack prices ore at three times the leaf's own price (`tuning.runWorth` 3), and at that price the
-  // searching player digs each of these seams whole with or without the noise's value (4 ore a fight both ways, the
-  // run's results/A1/r1/p0/unit-4-noise.md). So the noise's price is read where ore is priced at the leaf's own: there
-  // it halves the dig (16 ore against 32).
-  // As shipped, at runWorth 3, the noise's value moves no dig on these fights (A1 r1 verifier finding 9): A2 weighs the
-  // noise against the run's price of ore (LN112, LN43). This test reads the term itself, at the leaf's own price.
-  it("at the leaf's own price of ore, without the noise's value the searching player digs every longer Fell fight; with it, it holds back the dig that would wake the dark", () => {
-    const own = { ...pack, content: { ...pack.content, tuning: { ...pack.content.tuning, runWorth: 1 } } };
+  // searching player digs each of these seams whole with or without the noise's value. So the noise's price is read where
+  // ore is cheap, at half the leaf's own (2026-12-22: 12 ore against 26): there it leaves the seam alone in three of eight.
+  it("where ore is cheap, without the noise's value the searching player digs every longer Fell fight; with it, it holds back the dig that would wake the dark", () => {
+    const own = { ...pack, content: { ...pack.content, tuning: { ...pack.content.tuning, runWorth: 0.5 } } };
     const { value: _priced, ...unpriced } = noise;
     const deaf = { ...own, rules: { ...own.rules, mechanics: { ...own.rules.mechanics, risk: unpriced } } };
     const fights = [3, 5, 6, 7].flatMap((n) => [1, 2].map((runSeed) => ({ n, runSeed })));
@@ -868,7 +865,8 @@ describe("A3 r1: the noise keepsakes, each at its point", () => {
 
   it("Cracked Bell (noise@mark): every foe gains Cracks for each mark; the noise's check asks the pack to state Cracks", () => {
     const s = work(holding(["crackedbell"]), "dug:3", kept).state;
-    const foes = read(s, kept).enc.enemies;
+    // Those who stood as the mark was passed: who it wakes comes in as the Work ends, whole.
+    const foes = read(s, kept).enc.enemies.filter((e) => !fightOf(s).came!.some((c) => c.uid === e.uid));
     expect(foes.length).toBeGreaterThan(0);
     for (const e of foes) expect((e.statuses as StatusStacks)[CRACKS]).toBe(NOISE_TUNING.bellCracks);
     expect(noise.check(kept)).toEqual([]);

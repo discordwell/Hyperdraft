@@ -267,6 +267,15 @@ export class FightStage {
     const off = rises ? this.foes.off(rig.who, t) : { x: 0, y: 0 };
     this.digging.set(who, { x: rig.slot.final()+off.x, y: rig.feetY+off.y, t0: rises ? t : t+ms*.46, t1: rises ? t+ms*.62 : t+ms, rises, ...(bare ? { bare } : {}) });
   }
+  /** Whether who the noise woke is still on its way out of the ground. */
+  comesUp(who: string): boolean {
+    const d = this.digging.get(who);
+    return this.waking.has(who) || (d?.bare === true && this.driver.time.now() < d.t1);
+  }
+  /** The figures in their places, whose plates and moves are shown: one that comes up out of the ground once it is out. */
+  present(): ReturnType<StageDriver["director"]["present"]> {
+    return this.driver.director.present(this.driver.time.now()).filter(who => !this.comesUp(who));
+  }
   /** Who the noise woke and the page has standing by now comes up where it stands; its beat may come before the page has it, or after. */
   private wakeUp() {
     for (const [who, { t, ms }] of this.waking) {
@@ -411,7 +420,7 @@ export class FightStage {
     }
     return {
       facts: { t: now, acting: director.lit(), figures, moving: director.moving(now) || lively, renders: ++this.renders },
-      ids: director.present(now),
+      ids: this.present(),
     };
   }
 
