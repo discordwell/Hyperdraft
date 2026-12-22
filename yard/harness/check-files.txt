@@ -20,7 +20,8 @@ harness/ledger/rows.json
 harness/ledger/check.ts
 harness/ledger/schema.ts
 
-# The check record: the registry's refusals and the verdict's rules (the least, a gate cannot be undecided).
+# The check record: the registry's refusals, which side of the line a check's finding is on, and the verdict's rules (the
+# least, a gate cannot be undecided).
 harness/checks/registry.ts
 harness/run/verdict.ts
 
@@ -28,11 +29,30 @@ harness/run/verdict.ts
 harness/checks/**
 harness/plants/**
 
-# The runner (N1): the stage graph's gates, fail edges and step-back bounds, and DESIGN 2.6's table, the loops' rules,
-# the halts and the grade. A game stage must not loosen either.
+# The runner (N1): the stage graph's edges and step-back bounds, the loops' rules, the halts and the grade. A game stage
+# must not loosen either.
 harness/graph.ts
 harness/run/state.ts
-# The records a gate makes for the tree it gates before its checks read them (HH-A): a stage must not let its gate read
+
+# Whether a game can be played through (DESIGN 2.6), the one question that holds a stage: what is asked and what counts
+# as an answer, the walk of whole runs, what of a census is a fight that cannot end, and the run and the pages it plays
+# in a browser.
+harness/run/playable.ts
+harness/run/first-pages.ts
+harness/cmd/playable.ts
+packages/sim/bin/walk-run.ts
+packages/sim/bin/census-problem.ts
+loops/page-run.ts
+
+# The reading of a landed commit: what of it is run, how a verdict is read, how far out a band is, the order findings are
+# listed in, whose each is, and what closes one.
+harness/run/reading.ts
+harness/run/seen.ts
+harness/run/gaps.ts
+harness/run/found.ts
+harness/run/in-flight.ts
+
+# The records made for the tree that is read before its checks read them (HH-A): a stage must not let its checks read
 # records of another tree, nor records other code made (HU-a: each record's stamp of the code that made it, and the
 # module graph its hash is read over).
 harness/run/records.ts
@@ -42,6 +62,7 @@ harness/run/modules.ts
 # Lanes and `stage end` (N2): what a lane may write, its loop and budget, and the git never-list; the diff's refusals
 # and the secrets list; only F7 moves a pin, with the owner's yes; the push's time limit and fault codes; stage end's
 # steps and the process rule.
+harness/run/procs.ts
 harness/run/lanes.ts
 harness/run/guard.ts
 harness/run/pin.ts
@@ -96,12 +117,9 @@ tools/art/check/rules.ts
 tools/art/check/measure.py
 tools/art/check/references/**
 
-# Fixtures for the backtest, and the reference game's figures the targets are read from.
-harness/fixtures/**
+# The reference game's figures the targets are read from.
 harness/reference/**
 
-# The anchor game. It is never tuned.
-packages/content-anchor/**
 
 # The word counter's targets: MAX_AT_REST for the fight screen and RUN_TARGETS for the other screens.
 packages/client/src/shared/hooks/words.ts
@@ -132,3 +150,7 @@ packages/shell/gfx/input/phone-walker.touch.spec.ts
 # phone stand-in's frame record.
 packages/shell/gfx/input/phone-play.touch.spec.ts
 packages/shell/gfx/input/phone-frames.touch.spec.ts
+# The hand pass (LN4015): every card of a fight's hand pressed twice, lifted and let go, and played by its two ways, with
+# its planted fault (a second click that plays the card), and the walker it uses.
+loops/hand-facts.ts
+packages/shell/gfx/hand-walk.ts

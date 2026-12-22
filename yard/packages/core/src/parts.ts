@@ -19,7 +19,7 @@ import { statusKit, statusTableOf } from "./statuses.ts";
 import type { EncSim } from "./rules.ts";
 import type { EffectCtx } from "./state.ts";
 import { arriving } from "./engine/forecast.ts";
-import { mechEnemyOpText } from "./mechanic.ts";
+import { foeDeals, mechEnemyOpText } from "./mechanic.ts";
 import { walkMove } from "./engine/walk.ts";
 import { waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
@@ -169,7 +169,8 @@ function partOf(at: PartsAt, op: Op): PartView | null {
       if (op.op === "attack" && ctx.source.src === "enemy" && actor === null) return { part: "hit", how: at.how, hits: 0, perHit: 0, byThen: [] };
       const hits = Math.max(0, evalAmount(es, op.times, ctx));
       const attack = isAttack(ctx.source, op.op);
-      const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, es.enc.player.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+      const base = evalAmount(es, op.amount, ctx);
+      const perHit = computeHit(op.op === "attack" ? foeDeals(es, ctx.source, base) : base, actor, es.enc.player.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
       const flags = op.op === "attack" && op.flags !== undefined && op.flags.length > 0 ? { flags: [...op.flags] } : {};
       return { part: "hit", how: at.how, hits, perHit: hits === 0 ? 0 : perHit, byThen: hits === 0 ? [] : byThen(at, actor, attack), ...flags };
     }
@@ -224,7 +225,7 @@ function partOf(at: PartsAt, op: Op): PartView | null {
     case "swapAction":
       return { part: "swap", actor: op.actor.actor === "scene" ? null : op.actor.enemy, from: op.from, to: op.to };
     case "call":
-      return { part: "call", arrivals: nextWave(es) };
+      return { part: "call", arrivals: op.upTo === undefined ? nextWave(es) : wavesUpTo(es, op.upTo) };
     case "setFlag":
       return { part: "flag", flag: op.flag, meaning: es.game.content.flags[op.flag]?.meaning ?? op.flag };
     case "reward":
@@ -324,6 +325,24 @@ function nextWave(es: EncSim): ArrivalView[] {
   const i = es.enc.waves.findIndex((w) => w.came === 0);
   const def = caseDef(es.game.content, es.enc.caseId).waves[i];
   return def === undefined ? [] : waveArrivals(es, waveSlots(es, i), def.upTo, false);
+}
+
+/** Who a call with `upTo` brings in now, wave after wave until `n` stand; with the room full, who is next, 0 of them. */
+function wavesUpTo(es: EncSim, n: number): ArrivalView[] {
+  const waves = caseDef(es.game.content, es.enc.caseId).waves;
+  const coming = es.enc.waves.flatMap((w, i) => (w.came === 0 ? [waveArrivals(es, waveSlots(es, i), waves[i]!.upTo, false)] : []));
+  const out: ArrivalView[] = [];
+  let standing = es.enc.enemies.length;
+  for (const wave of coming) {
+    if (standing >= n) break;
+    for (const a of wave) {
+      const at = out.findIndex((x) => x.enemy === a.enemy);
+      if (at === -1) out.push(a);
+      else out[at] = { ...out[at]!, count: out[at]!.count + a.count };
+      standing += a.count;
+    }
+  }
+  return out.length > 0 ? out : (coming[0] ?? []).map((a) => ({ ...a, count: 0 }));
 }
 
 /**

@@ -188,9 +188,9 @@ SARKIC_CULT = make_identity(
 
 BLACK_LODGE_CELL = make_identity(
     "Black Lodge Cell", scp.INSURGENCY,
-    text="Identity. Begin with 1 extra Cell; your mill effects trash +1 card each (deny the "
-         "Foundation its containment supply).",
+    text="Identity. Begin with 1 extra Cell; your mill effects trash +1 card each.",
     passive=_black_lodge_passive)
+BLACK_LODGE_CELL.flavor = "Deny the Foundation its containment supply."
 
 
 # ===========================================================================

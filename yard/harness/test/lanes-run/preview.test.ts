@@ -3,25 +3,26 @@
 // start ("T7 is not parked"), and the second game's map round, every gate check passing, failed its end on
 // `process.left` and was given a third look-fix round. Now:
 //
-//   - `pnpm yard play` started in a lane runs the server outside every checkout, prints its address and process, and
+//   - `pnpm yard stage-play` started in a lane runs the server outside every checkout, prints its address and process, and
 //     returns: the stage it started in ends, and a second run says the same server is serving;
-//   - a play server on a folder outside the lane, left in it by hand, holds the stage's end at its gate with the one
-//     command that stops it, opens no round, and the regate merges once it is stopped;
-//   - a stage whose lane is held by one cannot be parked, and the line says the command.
+//   - a play server on a folder outside the lane, left in it by hand, is named at the stage's end with the command that
+//     stops it, and the stage lands with it serving;
+//   - a stage whose lane it works in is parked, and it serves on.
 //
 // On scratch repositories with a bare remote (the dry run's).
 
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { afterAll, describe, expect, it } from "vitest";
 import { alive, laneWorktree, writeJson, yardDir } from "../../run/lanes.ts";
 import { copyRecordPath } from "../../run/play-copy.ts";
-import { checkpoint, endStage, parkStage, previewOutside, processesUnder, startStage, whereStage } from "../../run/stage.ts";
+import { checkpoint, endStage, parkStage, startStage, whereStage } from "../../run/stage.ts";
+import { previewOutside, processesUnder } from "../../run/procs.ts";
 import type { JournalRow } from "../../run/journal.ts";
 import { DryRun, drive } from "../dryrun/session.ts";
-import { CONFIG_DIR } from "../stage/scratch.ts";
+import { CONFIG_DIR, landed } from "../stage/scratch.ts";
 import { laneRepo } from "./repo.ts";
 import { YARD } from "../toy.ts";
 
@@ -56,7 +57,7 @@ const stopped = async (pid: number): Promise<void> => {
 };
 
 describe("a play preview", () => {
-  it("`yard play` started in a lane serves from outside every checkout, and the stage it started in ends", async () => {
+  it("`yard stage-play` started in a lane serves from outside every checkout, and the stage it started in ends", async () => {
     const s = laneRepo();
     removed.push(() => s.remove());
     const runs = join(s.root, "runs");
@@ -64,7 +65,7 @@ describe("a play preview", () => {
     expect(startStage(a).ok).toBe(true);
     const gameplay = laneWorktree(s.repo, "probe", "gameplay")!;
     const dir = plantCopy(s.repo, runs);
-    const play = () => spawnSync(process.execPath, [join(YARD, "harness/bin/yard.ts"), "play", "--game", "probe", "--runs", runs, "--repo", s.repo, "--port", "0", "--logs", join(s.root, "logs")], { cwd: join(gameplay, "yard"), encoding: "utf8", timeout: 120_000 });
+    const play = () => spawnSync(process.execPath, [join(YARD, "harness/bin/yard.ts"), "stage-play", "--game", "probe", "--runs", runs, "--repo", s.repo, "--port", "0", "--logs", join(s.root, "logs")], { cwd: join(gameplay, "yard"), encoding: "utf8", timeout: 120_000 });
     const r = play();
     expect(r.status, r.stderr).toBe(0);
     const url = / at (http:\/\/127\.0\.0\.1:\d+\/)/.exec(r.stdout)?.[1];
@@ -83,38 +84,29 @@ describe("a play preview", () => {
     // The stage's work ends with the preview still serving.
     writeFileSync(join(gameplay, "yard/packages/sim/src/pool-a3.ts"), "export const a3 = 1;\n");
     checkpoint({ ...a, unit: "a3", paths: ["yard/packages/sim/src"] });
-    const end = await endStage({ ...a, runs: null });
-    expect([end.state, end.faults]).toEqual(["merged", []]);
+    landed(await endStage({ ...a, runs: null }));
     expect(alive(pid)).toBe(true);
     await stopped(pid);
   });
 
-  it("a play server on a folder outside the lane holds the end at its gate with the command that stops it, opens no round, and merges on the regate", async () => {
+  it("a play server on a folder outside the lane is named at the end with the command that stops it, serves on, and holds nothing", async () => {
     const run = new DryRun({ name: "a preview in T1's lane", stops: [], verdicts: {}, work: {} });
     removed.push(() => run.remove());
-    run.lanes.loop("pass");
     const fails: string[] = [];
     await drive(run, (ok, what) => void (ok || fails.push(what)), () => run.state().stages["T1"]!.status === "running");
     const lane = whereStage({ repo: run.lanes.repo, game: "probe", stage: "T1" });
     const server = serveByHand(join(lane, "yard"), plantCopy(run.lanes.repo, run.runs), join(run.root, "logs"));
     await sleep(500);
-    const out = await drive(run, (ok, what) => void (ok || fails.push(what)), (o) => o.standing === "halted");
+    await drive(run, (ok, what) => void (ok || fails.push(what)), () => run.state().stages["T1"]!.status !== "running");
     expect(fails).toEqual([]);
-    const st = run.state();
-    expect(st.halt).toMatchObject({ reason: "machine", stage: "T1", round: 1 });
-    expect(st.halt!.message).toContain(`process.foreign: `);
-    expect(st.halt!.message).toContain(`a play server on a folder outside the lane, which no stage starts. \`kill ${server.pid}\` stops it`);
-    expect(st.halt!.message).toContain("No fix round is opened, since the work was not at fault.");
-    expect(out.lines.join("\n")).toContain('Once that process is stopped: pnpm yard advance --game probe --regate T1 --why "<what stopped the process>"');
-    expect([st.stages["T1"]!.status, st.stages["T1"]!.round, st.stages["T1"]!.loop.fix]).toEqual(["gating", 1, 0]);
+    expect(run.state().stages["T1"]).toMatchObject({ status: "done", round: 1 });
+    expect(readFileSync(join(run.dir, "results", "T1", "r1", "stage-end.log"), "utf8")).toMatch(new RegExp(`process ${server.pid} .* is not the stage's: it runs on\\. \`kill ${server.pid}\` stops it; \`pnpm yard stage-play --game probe\` serves a play copy from outside every lane`));
+    expect(alive(server.pid!)).toBe(true);
     expect(run.journal().filter((r: JournalRow) => r.event === "round" && r.stage === "T1")).toEqual([]);
-
     await stopped(server.pid!);
-    const again = await run.advance({ regate: { stage: "T1", why: "the preview was stopped" } });
-    expect(again.lines[0]).toBe("regated T1: round 1's gate read again (the preview was stopped); T1 is done (passed), with no round spent");
   });
 
-  it("a stage whose lane a play server holds is not parked, and the line says the command that stops it", async () => {
+  it("a stage whose lane a play server holds is parked, and the server serves on", async () => {
     const s = laneRepo();
     removed.push(() => s.remove());
     const a = { repo: s.repo, game: "probe", stage: "A3" };
@@ -122,12 +114,9 @@ describe("a play preview", () => {
     const gameplay = laneWorktree(s.repo, "probe", "gameplay")!;
     const server = serveByHand(join(gameplay, "yard"), plantCopy(s.repo, join(s.root, "runs")), join(s.root, "logs"));
     await sleep(500);
-    const refused = parkStage(a);
-    expect(refused.ok).toBe(false);
-    expect(refused.faults.map((f) => [f.code, f.path])).toEqual([["process.foreign", `pid ${server.pid}`]]);
-    expect(refused.faults[0]!.message).toContain(`\`kill ${server.pid}\` stops it; \`pnpm yard play --game probe\` serves the copy again from outside every lane`);
-    await stopped(server.pid!);
     expect(parkStage(a).ok).toBe(true);
+    expect(alive(server.pid!)).toBe(true);
+    await stopped(server.pid!);
   });
 
   it("a play server on the lane's own build is the stage's to close", () => {
@@ -135,7 +124,7 @@ describe("a play preview", () => {
     const own = { pid: 1, command: "node tools/play-server/serve.ts --dir packages/shell/dist/probe", where: "works in the lane", cwd: `${lane}/yard` };
     const copy = { pid: 2, command: "node /x/yard/tools/play-server/serve.ts --dir /repo/.git/yard/play/probe/stop-1", where: "works in the lane", cwd: `${lane}/yard` };
     const other = { pid: 3, command: "node tools/serve-something.ts --dir /elsewhere", where: "works in the lane", cwd: `${lane}/yard` };
-    // `yard play` as it ran before, serving the recorded copy in its own process; with --build it served the lane's tree.
+    // `yard stage-play` as it ran before, serving the recorded copy in its own process; with --build it served the lane's tree.
     const before = { pid: 4, command: "node harness/bin/yard.ts play --game probe --port 4876", where: "works in the lane", cwd: `${lane}/yard` };
     const built = { pid: 5, command: "node harness/bin/yard.ts play --game probe --build", where: "works in the lane", cwd: `${lane}/yard` };
     expect([own, copy, other, before, built].map((p) => previewOutside(p, [lane]))).toEqual([null, "/repo/.git/yard/play/probe/stop-1", null, "the stop's recorded play copy", null]);

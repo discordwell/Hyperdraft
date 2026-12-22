@@ -1,18 +1,21 @@
 // The forward model a search bot plays in (bible part 3 section 4: "Bots see
 // only what a player sees"). A bot never gets the true GameState. It gets a
-// PublicModel, which hands out determinized samples (core's publicSample,
-// which owns the list of hidden fields), every one keyed by a fingerprint of
-// public information. A
+// PublicModel, which hands out honest samples (core's publicSample, which owns
+// the list of hidden fields, with the map's unnamed cases dealt again:
+// honest-sample.ts), every one keyed by a fingerprint of public information. A
 // sample is therefore a function of what the player can see, and
-// test/hidden.test.ts checks that changing the seed or the unseen order never
-// changes a decision.
+// test/hidden.soak.test.ts checks that changing the seed or the unseen order
+// never changes a decision, test/honest-sample.test.ts that an unnamed stop's
+// case never does.
 //
 // Inside an encounter the bots step samples with core's exported engine
 // functions instead of `step`, which re-derives every legal action to check
 // the one given (the search only applies actions it enumerated itself).
 
-import type { Action, CardUid, EncSim, Game, GameState, StatusStacks, Statuses } from "@yard/core";
+import type { Action, CardUid, EncSim, Game, GameState, Seed, StatusStacks, Statuses } from "@yard/core";
 import { chooseCard, cloneState, createLog, doneChoosing, encSim, placeScried, playCard, progressSteps, publicSample, seed, statusTableOf } from "@yard/core";
+import { honestSample } from "./honest-sample.ts";
+import { restKey } from "./rest-key.ts";
 
 // ---------------------------------------------------------------------------
 // Keys
@@ -59,6 +62,8 @@ export function publicKey(state: GameState): number {
     for (const h of enc.piles.hand) parts.push(h.uid, h.paired ? 1 : 0);
     parts.push(-1, ...enc.piles.window, -2, ...enc.piles.discard, -3, ...enc.piles.exhausted);
     for (const e of enc.enemies) parts.push(e.uid, e.hp, e.block);
+    for (const d of enc.down ?? []) parts.push(-6, d.enemy.uid, d.up);
+    for (const f of enc.rack ?? []) parts.push(-7, f.card);
     for (const st of progressSteps(enc.progress)) parts.push(st.placed, st.filled ? 1 : 0);
     const choice = enc.pending?.choice;
     if (choice !== undefined) parts.push(-4, ...(choice.choice === "scryPlace" ? [...choice.revealed, -5, choice.shuffledAt ?? -1] : [choice.remaining]));
@@ -71,9 +76,15 @@ export function publicKey(state: GameState): number {
 // ---------------------------------------------------------------------------
 // Determinization
 
-/** A sample of the hidden parts keyed by `key`: core's publicSample, which owns the list of what is hidden. */
+const sampleSeed = (key: number): Seed => seed(mix(key, 0x5eed));
+
+/**
+ * A sample of what a fight hides keyed by `key`: core's publicSample, which owns the list of what is hidden, with the
+ * map's cases as they stand. Only for what reads nothing past the fight (a turn's search, planKey); every sample a bot
+ * is handed comes from publicModel.
+ */
 export function determinize(game: Game, state: GameState, key: number): GameState {
-  return publicSample(game, state, seed(mix(key, 0x5eed)));
+  return publicSample(game, state, sampleSeed(key));
 }
 
 /**
@@ -90,7 +101,7 @@ export type PublicModel = {
 
 export function publicModel(game: Game, truth: GameState): PublicModel {
   const key = publicKey(truth);
-  return { game, key, sample: (k) => determinize(game, truth, mix(key, k)) };
+  return { game, key, sample: (k) => honestSample(game, truth, sampleSeed(mix(key, k))) };
 }
 
 // ---------------------------------------------------------------------------
@@ -162,10 +173,11 @@ export function nodeKey(es: EncSim): string {
   if (o !== null) k += `o${o.placed}${o.filled ? "f" : ""}`;
   const m = enc.progress.meter;
   if (m !== null) k += `m${m.filled}`;
+  if (enc.rack !== undefined) k += `r${enc.rack.map((f) => f.card).join(",")}`;
   k += `|${ts.spendDelta},${enc.encounterSpendDelta},${ts.bothPlayed.join(".")},${ts.bothPaired.length},${ts.bothDead.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
   // The drinks played change what the rest of the turn does (Breath Mints); the marks are on the hand cards above.
   k += `|${ts.drinksPlayed}`;
-  return k;
+  return k + restKey(es);
 }
 
 /** The key of the one sample every planKey is read on. */
@@ -213,7 +225,7 @@ function statusKey(game: Game, s: Statuses): string {
  */
 export function outcomeKey(es: EncSim): string {
   const enc = es.enc;
-  if (enc.outcome === "victory") return `won|${es.run.hp}|${es.run.gold}|${es.run.flags.join(",")}|${enc.bonusRewards.length}`;
+  if (enc.outcome === "victory") return `won|${es.run.hp}|${es.run.gold}|${es.run.flags.join(",")}|${enc.bonusRewards.length}|${JSON.stringify((es.run as { mech?: unknown }).mech) ?? ""}`;
   if (enc.outcome === "loss" || es.run.hp <= 0) return "lost";
   const p = enc.player;
   const ts = enc.turnState;
@@ -229,11 +241,13 @@ export function outcomeKey(es: EncSim): string {
     .map((e) => `${e.enemy}:${e.hp}:${e.block}:${statusKey(es.game, e.statuses)}:${e.ownStep ?? ""}:${JSON.stringify(e.cursor)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}${e.justIn ? "j" : ""}`)
     .sort()
     .join(";");
+  if (enc.rack !== undefined) k += `;owed ${enc.rack.map((f) => f.favor).join(",")}`;
+  for (const d of enc.down ?? []) k += `;down ${d.enemy.enemy}:${d.enemy.maxHp}:${d.up}`;
   for (const st of progressSteps(enc.progress)) k += `${st.placed}${st.filled ? "f" : ""},`;
   const o = enc.progress.optional;
   if (o !== null) k += `o${o.placed}${o.filled ? "f" : ""}`;
   const m = enc.progress.meter;
   if (m !== null) k += `m${m.filled}`;
   k += `|${ts.spendDelta},${enc.encounterSpendDelta},${bag(ts.bothPlayed)},${ts.bothPaired.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
-  return k;
+  return k + restKey(es, true);
 }

@@ -28,6 +28,7 @@ import type { RunLogBox } from "./runlog.ts";
 import { marksOf } from "./marks.ts";
 import type { Told } from "@yard/content-noir";
 import { noirStory, toldFromState, toldOf } from "@yard/content-noir";
+import { plateKeyOf } from "../assets/resolve.ts";
 import type { Cutscene, CutsceneId } from "../app/seam.ts";
 import { flatEvents, sceneOf, scenesOf } from "../app/seam.ts";
 
@@ -192,16 +193,10 @@ export class Session {
     return sceneOf(this.game, this.state.run, id);
   }
 
-  /**
-   * Whether the run stands on a later act's day 1 before its first action there (rule 186): a save there opens on the
-   * cold open's fight with its name over it (W3). The journal's last action was taken in an earlier act (the boss's
-   * reward), or there is none.
-   */
-  onActsFirstDay(): boolean {
-    const run = this.state.run;
-    if (run.act === this.game.content.acts[0].act || run.day !== 1 || this.state.screen.screen !== "encounter") return false;
-    const last = this.journal.at(-1);
-    return last === undefined ? this.state.screen.enc.turn === 1 : last.act !== run.act;
+  /** The painted place of the fight just finished, which its reward is chosen in; null before the run's first ends. */
+  room(): string | null {
+    const last = this.state.run.lastEncounter;
+    return last === null ? null : plateKeyOf(last.case, this.state.run.act);
   }
 
   /** The picture the newest close scene stands on, or null. */
@@ -267,7 +262,7 @@ export class Session {
           who: { kind: "human" },
           commit: box.commit,
           startedAt: box.iso(),
-          setup: { seed: state.run.seed, difficulty: state.run.difficulty, coldOpen: state.run.coldOpen, ...(state.run.tuning === undefined ? {} : { tuning: state.run.tuning }), profile: { runsPlayed: init.profile.runsPlayed, coldOpensSeen: init.profile.coldOpensSeen } },
+          setup: { seed: state.run.seed, difficulty: state.run.difficulty, coldOpen: state.run.coldOpen, ...(state.run.deal === undefined ? {} : { deal: state.run.deal }), ...(state.run.tuning === undefined ? {} : { tuning: state.run.tuning }), profile: { runsPlayed: init.profile.runsPlayed, coldOpensSeen: init.profile.coldOpensSeen } },
           ...(init.client === undefined ? {} : { client: init.client }),
         },
         state,
@@ -611,7 +606,7 @@ function recorderFromJournal(game: Game, env: Envelope, box: RunLogBox): RunReco
     const r = env.state.run;
     const built = runLogFromActions(
       game,
-      { runId: box.newRunId(), playerId: box.playerId(), who: { kind: "human" }, commit: box.commit, startedAt: null, setup: { seed: r.seed, difficulty: r.difficulty, coldOpen: r.coldOpen, ...(r.tuning === undefined ? {} : { tuning: r.tuning }) } },
+      { runId: box.newRunId(), playerId: box.playerId(), who: { kind: "human" }, commit: box.commit, startedAt: null, setup: { seed: r.seed, difficulty: r.difficulty, coldOpen: r.coldOpen, ...(r.deal === undefined ? {} : { deal: r.deal }), ...(r.tuning === undefined ? {} : { tuning: r.tuning }) } },
       "save",
       env.journal.map((e) => ({ key: e.key })),
     );

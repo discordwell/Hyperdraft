@@ -53,6 +53,25 @@ export type Tally = "repeatsRun" | "repeatsTurn" | "drawnPast" | "named" | "cind
 export type CarName = "ahead" | "behind" | "rear" | "front";
 
 /**
+ * The flatcar a car name means among the coupled flatcars, from a car (`ahead`, `behind`) or for the train (`rear`,
+ * `front`), or null when there is none: the next car, not the next flatcar. The one rule the train's acts (run.ts
+ * `carAt`) and a car's words where it stands (train/words.ts `Place`) both read.
+ */
+export function carNamed(coupled: readonly number[], name: CarName, from: number | null): number | null {
+  const fs = [...coupled].sort((a, b) => a - b);
+  switch (name) {
+    case "front":
+      return fs[0] ?? null;
+    case "rear":
+      return fs[fs.length - 1] ?? null;
+    case "ahead":
+      return from === null ? null : (fs.filter((f) => f < from).pop() ?? null);
+    case "behind":
+      return from === null ? null : (fs.find((f) => f > from) ?? null);
+  }
+}
+
+/**
  * When a listening car hears (coupled faces only; a car that sits out a run hears nothing in it):
  * - `carHit`: a car's fire dealt damage (Salvage Crew: "Whenever a carriage deals damage");
  * - `thirdDraw`: the third card drawn this turn, the opening draw's included (Dining Car, as worded: 4, reading 3);
@@ -81,8 +100,8 @@ export type Hears = "carHit" | "thirdDraw" | "thirdPast" | "carHeat" | "lost";
  * - `spend`: spend `heat` Heat and do `then`; with too little, spend none and do `else` (none: nothing, 3.5).
  * The train:
  * - `fire`: the named car fires now, an activation (3.3). `fireAll`: every other car fires now, each an activation.
- * - `swap`: swap the train's front and rear cars (`ends`), or the cars either side of this one (`sides`); `fire`: each
- *   fires after, an activation.
+ * - `swap`: swap the train's front and rear cars (`ends`), or the cars either side of this one, or, at an end of the
+ *   train, the two nearest it (`sides`); `fire`: each fires after, an activation.
  * - `loose`: knock the named car loose (its card to the discard pile). `uncouple`: take it off to the hand or the
  *   discard pile, and only then do `then` (Cut Loose's energy: none comes with no car to take off). Either sets off
  *   what hears `lost`.
@@ -359,12 +378,6 @@ export type TrainTuning = {
   readonly ashPan: number;
   /** LN286: what a Pick-up's riders pay in scrip when the train is at its cap; whether the back car is taken (promise 23). */
   readonly pickUpAtCap: number;
-  /**
-   * Promise 22's Pick-ups until the chart's stops give them (A1; asks T2-scene-stop, T2-herd-count): a Pick-up as the
-   * fight that is the `after`th won in act `act` closes (T5 r1 finding 2: no Pick-up was reachable in play, so every
-   * played train kept three flatcars). A1 empties it once a stop picks up.
-   */
-  readonly pickUps: readonly { readonly act: number; readonly after: number }[];
   readonly backCar: "short" | "none";
 };
 

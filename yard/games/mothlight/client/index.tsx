@@ -2,10 +2,14 @@
 
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import type { LogEntry } from "../../../packages/core/src/index.ts";
+import { howFar, whatBeat } from "../../../packages/protocol/src/index.ts";
 import { art, stage } from "./art.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { cues } from "./beats.tsx";
+import { heard } from "./audio/cues.ts";
+import { audio } from "./audio/index.ts";
 import type { Shape } from "./engine.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
@@ -14,7 +18,7 @@ import { glyphs } from "./glyphs.tsx";
 import { INTRO } from "./intro.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
-import { statusHelp } from "./table.tsx";
+import { statusHelp, upgradesOf } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -30,6 +34,7 @@ export const clientWith = (dress: Dress | null): GameClient<Shape> => ({
 const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   id,
   ns: namespaceOf(id),
+  fillsWindow: true,
   words: {
     intro: INTRO,
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
@@ -53,8 +58,9 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   skin: skins,
   art,
   glyphs,
+  upgradesOf,
   slice,
-  cues,
+  cues: heard(cues),
   stage,
   gestures: (l, obs) => {
     const a = l.action;
@@ -64,8 +70,12 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   },
   frames,
   facts,
-  audio: null,
+  audio,
   hooks: null,
+  // What the browser remembers of a run (the shell's session/past.ts, 2026-12-22): the stops it made and what beat Pip.
+  runSaid: (o, end) => ({ where: howFar(o, { one: "stop", many: "stops" }), by: end === null ? null : whatBeat(end.shown as readonly LogEntry[], end.before) }),
+  // The title's coast, and Pip, on a phone held upright.
+  cover: { ground: "title", figure: "hero" },
 };
 
 export default defineGame<Shape>(clientWith(DRESS));

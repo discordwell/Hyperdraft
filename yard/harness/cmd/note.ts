@@ -81,8 +81,7 @@ const NARROWING = /\b(?:does|do|is for) (?:only |just )?one thing\b|\bone thing 
 /**
  * The warning for a note placed at a round under way whose words read as narrowing it, or null (the third game's slice,
  * 2026-12-11: LN42 said round 4 "does one thing", and its fixer left about twenty findings "Not taken (LN42)" on the
- * stage's last look round). A note adds work to a round and never narrows it; the gate refuses an open item that gives a
- * note as its reason (run/state.ts `noteExcuses`), so a narrowing note costs a fix round and saves nothing.
+ * stage's last look round). A note adds work to a round and never narrows it.
  */
 export function narrowingWarning(s: Pick<RunState, "stages">, row: { readonly id: string; readonly rule: string; readonly placed: string | null }): string | null {
   const said = NARROWING.exec(row.rule)?.[0];
@@ -90,7 +89,7 @@ export function narrowingWarning(s: Pick<RunState, "stages">, row: { readonly id
   const running = row.placed.split(/[,\s]+/).filter((x) => x in s.stages && ["ready", "running", "gating"].includes(s.stages[x]!.status));
   if (running.length === 0) return null;
   const at = running.map((x) => `${x} round ${s.stages[x]!.round}`).join(" and ");
-  return `${row.id} is placed at ${at}, which is under way, and reads as narrowing it ("${said}"). A note adds work to a round and never narrows it: its fixer still takes every finding, and an open item that gives a note as its reason fails the gate. To keep a finding for later, file what it waits on (an ask, a band) instead.`;
+  return `${row.id} is placed at ${at}, which is under way, and reads as narrowing it ("${said}"). A note adds work to a round and never narrows it: its fixer still takes every finding. To keep a finding for later, place a note of its own at the stage that takes it.`;
 }
 
 /**
@@ -141,7 +140,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   if (game === undefined || !/^[a-z0-9][a-z0-9-]*$/.test(game)) return usage();
   const dir = join(resolve(values.runs ?? join(YARD, "runs")), game);
   if (!existsSync(join(dir, "run.json"))) {
-    console.error(`yard note: no run at ${dir}; \`pnpm yard new\` starts one`);
+    console.error(`yard note: no run at ${dir}; \`pnpm yard stage-new\` starts one`);
     return 2;
   }
   const now = new Date(values.now ?? new Date().toISOString());

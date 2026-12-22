@@ -11,13 +11,15 @@
 // invariant failed on 85 of 114 steps that laid it; ask A3-move-foe-event). Its op is built and tested.
 
 import type { Kind } from "../../mechanics/course/kinds.ts";
-import { LIFT_NEXT } from "../../mechanics/course/tiers.ts";
+import { LIFT, LIFT_NEXT } from "../../mechanics/course/tiers.ts";
 
 const s = (m: number, plus = 0) => ({ m, plus });
+/** `d` times D, the smaller ladder: a number a large count multiplies. */
+const dig = (d: number) => ({ m: 0, plus: 0, d });
 
 export const NEUTRAL_KINDS = {
   swing: { name: "Swing Through", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "twice", at: "next" }, LIFT_NEXT] } },
-  grain: { name: "Read the Grain", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "tier", at: "right", n: 1 }] } },
+  grain: { name: "Read the Grain", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "climb", at: "right", last: LIFT }] } },
   // The referee's finding 10 (2026-12-12, P-neutral): its ring (`noise(1)`, the skeleton's `may`) is left off until it
   // is measured with the course's top removed (cap 1), as the bold critic's 4.2 asked: it read -1.9 with nothing arranged
   // before the ring was added.
@@ -32,7 +34,7 @@ export const NEUTRAL_KINDS = {
   // A3 r2 (bold R11; B13, B1.4-risk-relics): not used up, two rings a play: once a fight was the last spelling of a cap
   // the pool removed, and the late choice it leaves (fire the board twice, or lay another card in its block) is LN137's.
   longshift: { name: "Long Shift", width: 1, type: "skill", rarity: "rare", course: { kind: "move", ops: [{ op: "again", up: [0, 0, 0, 1, 1] }, { op: "noise", n: [2, 2, 1, 1, 0] }] } },
-  gap: { name: "Leave a Gap", width: 2, type: "skill", rarity: "rare", course: { kind: "move", ops: [{ op: "acrossGap" }] } },
+  gap: { name: "Leave a Gap", width: 1, type: "skill", rarity: "rare", course: { kind: "move", ops: [{ op: "acrossGap", up: LIFT }] } },
   // L28: a tier for each kind laid or standing this Work, of five; a bounded count, a limit that stays (the referee's 2.2).
   // 2026-12-12, P-neutral (B5.24-routes, LN70): counted from the third kind. The starter alone lays or keeps three of the
   // five (an edge, its Drystone Wall, its Lampstone), so counted from the first it lifted every card to its right three
@@ -44,32 +46,34 @@ export const NEUTRAL_KINDS = {
   // back from is defended. Taking no card, the reference with it added fought 0.61 more fights a run than with it as it
   // was [+0.13, +1.09] (dev[0..120)); as it was it read under a never-played card.
   barrow: { name: "Wheelbarrow", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "returnNext", at: "next" }, { op: "guard", size: s(1, 1) }] } },
-  aside: { name: "Set Aside", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "keep", n: 2 }] } },
-  wind: { name: "Second Wind", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "drawNext", n: 2 }] } },
+  aside: { name: "Set Aside", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "keep", n: [1, 2, 3, 4, 5] }] } },
+  wind: { name: "Second Wind", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "guard", size: s(1) }, { op: "drawNext", n: [2, 2, 3, 3, 4] }] } },
   // LN139 and the referee's finding 13: a power-up that keeps no place, at the draft's size; `bold.far-stronger` reads it
   // in the starter as dealt and in random drafts before its number moves.
   spit: { name: "Spit on Your Hands", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "status", who: "self", status: "rise", stacks: s(1) }] } },
   // A3 r2 (the sameness judge's M3: two hits on the front foe was Hammer's act as a move): two hits on every foe, an
   // act of its own, each lifted by Rise.
   hail: { name: "Hail of Stones", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "hits", who: "every", size: s(1), times: 2 }] } },
-  getbehind: { name: "Get Behind the Wall", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "reachToWalls" }] } },
-  salt: { name: "Sand the Blocks", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "thaw" }] } },
-  peg: { name: "Take Down a Peg", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "strip", who: "front", what: "rise" }] } },
-  sap: { name: "Sap", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "status", who: "front", status: "undermined", stacks: s(0, 3) }] } },
+  getbehind: { name: "Get Behind the Wall", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "guard", size: s(1) }, { op: "reachToWalls" }] } },
+  salt: { name: "Sand the Blocks", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "thaw" }, { op: "sand", n: [2, 2, 3, 4, 5] }] } },
+  // 2026-12-22: what it takes, Wren has, so it answers a foe that has climbed and starts her own; and it hits when none has.
+  peg: { name: "Take Down a Peg", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "strip", who: "front", what: "rise", gain: true }, { op: "hit", who: "front", size: s(1) }] } },
+  // 2026-12-22: the one card that reads how much a foe is Undermined, which Adze, Find the Grain and the Cold Chisel add to.
+  sap: { name: "Sap", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "status", who: "front", status: "undermined", stacks: s(0, 2) }, { op: "hitStatus", who: "front", status: "undermined", per: s(1), clear: false }] } },
   findgrain: { name: "Find the Grain", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "status", who: "every", status: "undermined", stacks: [1, 1, 2, 3, 4] }] } },
   // L28: a hit for each different status on the front foe; bounded by the statuses there are, a limit that stays.
   weakspot: { name: "Every Weak Spot", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "hitPerStatuses", who: "front", size: s(2) }] } },
-  door: { name: "Brace the Door", width: 2, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "guardPer", count: "foes", size: s(1) }] } },
+  door: { name: "Brace the Door", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "braceDoor", size: s(1) }] } },
   cavein: { name: "Cave-In", width: 3, type: "attack", rarity: "rare", course: { kind: "move", usedUp: true, ops: [{ op: "hit", who: "every", size: s(5) }, { op: "stone", who: "every", size: s(0) }, { op: "noise", n: 3 }] } },
   // Its fell is read off the hits family row makes (`hits`, once): a plain `hit` notes no fell for `oreOnFall`
   // (mechanics/course/ops/row.ts; the part's report asks the skeleton's shape to read `hits`).
   luckyfind: { name: "Lucky Find", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "hits", who: "front", size: s(1), times: 1 }, { op: "oreOnFall", n: 1 }] } },
   commission: { name: "Keld's Commission", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", usedUp: true, ops: [{ op: "guard", size: s(1) }, { op: "forgeFree" }] } },
   crust: { name: "Crust of Bread", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", usedUp: true, ops: [{ op: "mend", size: s(2) }] } },
-  clear: { name: "Clear the Rubble", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "exhaustJunk" }] } },
-  // A3 r2 (the critics B1 and R8; LN141): Guard kept and Guard spent. Dig In keeps Wren's Guard to her next turn;
+  clear: { name: "Clear the Rubble", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "hitPer", who: "every", count: "hand", per: dig(1) }, { op: "exhaustJunk" }] } },
+  // A3 r2 (the critics B1 and R8; LN141): Guard doubled and Guard spent (2026-12-22). Dig In doubles what Wren holds;
   // Counterweight spends it on a hit, so defence pays once, not twice. Break Guard answers a foe's Guard.
-  digin: { name: "Dig In", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "guard", size: s(1) }, { op: "guardStays" }] } },
-  counterweight: { name: "Counterweight", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "hitGuard", who: "front" }] } },
+  digin: { name: "Dig In", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "guard", size: { m: 0, plus: 0, d: 1 } }, { op: "doubleGuard" }] } },
+  counterweight: { name: "Counterweight", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "guard", size: s(1) }, { op: "hitGuard", who: "front" }] } },
   breakguard: { name: "Break Guard", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "strip", who: "front", what: "guard" }, { op: "hit", who: "front", size: s(1) }] } },
 } as const satisfies Record<string, Kind>;

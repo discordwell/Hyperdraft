@@ -1,8 +1,8 @@
 #!/bin/sh
 # Whether each roguelike's art folder is whole on this machine: the folders the release pins name
 # (scripts/roguelike/pinned-art.sh), each with the number of files git holds for it at the ref that deploys. A folder
-# is whole when it has at least that many files and none is still a Git LFS pointer. deploy.sh's step 4 runs this on
-# the production host, before anything there is replaced; `make seed-yard-art` is what makes a folder whole.
+# is whole when it has at least that many files and none is still a Git LFS pointer. publish.sh runs this on
+# the production host before the version that names the folder is live; `make seed-yard-art` is what makes a folder whole.
 #
 #   sh scripts/roguelike/check-art.sh <root> [<folder> <files>]...
 #

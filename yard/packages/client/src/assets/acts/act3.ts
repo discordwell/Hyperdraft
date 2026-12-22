@@ -1,0 +1,65 @@
+// Act 3's rooms, names and borrowed looks (look.ts).
+
+import { noir } from "@yard/content-noir";
+import type { ActLook } from "./look.ts";
+import { s } from "./look.ts";
+
+/** The last act's boss cases (rules 107, 193): one for each kit, as content's boss variants name them. */
+function houseCases(): readonly string[] {
+  const boss = noir.content.acts.at(-1)!.boss;
+  return [...new Set([...boss.variants.map((v) => v.case as string), boss.fallback as string])];
+}
+
+export const act3Look: ActLook = {
+  settings: {
+    the_civic_improvement_ball: s("crown_hill", "room", "hearth", "the Civic Improvement Ball in the Athenaeum's ballroom"),
+    the_reading_room: s("crown_hill", "room", "shelves", "the Athenaeum's reading room at night"),
+    // The Ashworth House (Her Mark 4c, C10): the last boss's ten forms, one for each kit, all in the chamber under Crown
+    // Hill where the Long Stair and the Spur were played.
+    ...Object.fromEntries(houseCases().map((id) => [id, s("crown_hill", "cellar", null, "the chamber under Crown Hill, before the glass")])),
+    the_man_in_the_rain: s("flats", "street", null, "under the Kessler Viaduct in the rain"),
+    the_lamplighters_round: s("flats", "street", null, "the rail yards on the lamplighter's round"),
+    stop_press: s("narrows", "room", "racks", "the Ledger's press room at the stop press"),
+    ashworths_mirrors: s("crown_hill", "room", "hearth", "Ashworth's house on the Hill, its mirrors"),
+    the_athenaeum_choir: s("crown_hill", "room", "bench", "the Athenaeum's choir loft"),
+    every_death_in_harrow: s("crown_hill", "room", "shelves", "the Recorder's office of every death in Harrow"),
+    the_shell_game_act3: s("flats", "street", "stand", "the corner of Cable and Ninth, after dark"),
+    rats_in_the_coal_cellar_act3: s("flats", "cellar", "chute", "a tenement coal cellar under the chute"),
+    a_truck_off_pier_nine_act3: s("narrows", "pier", "truck", "the end of Pier Nine over cold water"),
+    two_drunks_swinging_act3: s("narrows", "street", null, "the street outside the Anchor on Pier Nine"),
+    the_paddy_wagon_act3: s("flats", "street", "wagon", "a Flats street beside a police paddy wagon"),
+    the_dead_cart_act3: s("narrows", "pier", "cart", "Pier Nine, beside the dead cart"),
+    coffee_in_the_jungle_act3: s("flats", "street", null, "the hobo jungle under the Kessler Viaduct"),
+    the_last_car_up_the_hill_act3: s("flats", "street", "trolley", "the last trolley up the Hill"),
+  },
+  names: {
+    "the shell man": null,
+    "the muscle": null,
+    "the big one": null,
+    "the little one": null,
+    "the new man": null,
+    "a footman": null,
+    "the night porter": null,
+    "the man in the rain": null,
+    "the hearse man": null,
+    "a masked gentleman": null,
+    "the Forty-First": null,
+    "the back row": null,
+    "the night clerk": null,
+    "the undertaker's man": null,
+    "the chalker": null,
+    "the cart driver": null,
+    "the undertaker": null,
+    "the hymn-singer": null,
+  },
+  paintedAs: {
+    // Graves is Act 1's butler, the same man; Ashworth's Reflection is Ashworth's own poses, silvered by the stage
+    // (stage/figure-shade.ts; Her Mark 4c, rulings 11 and 12).
+    graves: "butler",
+    ashworths_reflection: "ashworth",
+  },
+  standsAs: {},
+  wears: {},
+  facesAs: {},
+  voices: [],
+};

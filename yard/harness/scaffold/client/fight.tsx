@@ -18,6 +18,7 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
@@ -28,7 +29,7 @@ import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Dress } from "./dress.tsx";
-import type { Shape } from "./engine.tsx";
+import type { Shape, Tried } from "./engine.tsx";
 import type { Layout, Placed } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import type { HandCard } from "./table.tsx";
@@ -108,12 +109,14 @@ export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
 }
 
 /** A glyph and its number; a number not known yet (null: the fight's first turn has not begun) is left blank, never 0. */
-function Counter(props: { readonly glyph: string; readonly n: number | null; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone?: string }) {
+function Counter(props: { readonly glyph: string; readonly n: number | null; readonly of?: number; readonly onOpen?: () => void; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone?: string }) {
   const tip = useTip({ title: props.title, line: props.line });
   return (
-    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
+    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
       <Glyph name={props.glyph} size={26} />
       {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.valueOf}>{props.n}</span>}
+      {props.of !== undefined && <span style={{ opacity: 0.6, marginLeft: -4 }}>/{props.of}</span>}
+      {props.onOpen !== undefined && <button type="button" data-control={`open-${props.zone}`} aria-label={`Open the ${props.title.toLowerCase()}`} onClick={props.onOpen} style={{ position: "absolute", inset: 0, background: "transparent", border: "none", minHeight: 0, minWidth: 0, cursor: "pointer" }} />}
     </span>
   );
 }
@@ -124,12 +127,24 @@ function Counter(props: { readonly glyph: string; readonly n: number | null; rea
  * stop.
  */
 function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number } }) {
-  const what = props.choice.choice === "topdeck" ? "ON TOP" : "EXHAUST";
+  const n = props.choice.remaining;
+  const cards = n === 1 ? "a card" : `${n} cards`;
   return (
-    <span data-region="choice" data-words="prompt" className="display" style={{ position: "absolute", right: 20, bottom: 100, fontSize: "var(--fs-lg)" }}>
-      {what} <span data-value-of="choice-left">{props.choice.remaining}</span>
+    <span data-region="choice" data-words="prompt" className="display" style={{ position: "absolute", left: 0, right: 0, top: -64, textAlign: "center", fontSize: "var(--fs-xl)", pointerEvents: "none" }}>
+      <span style={{ background: "var(--ink)", padding: "8px 20px", borderRadius: 8, border: "1px solid var(--focus)" }}>{props.choice.choice === "topdeck" ? `Put ${cards} on top of your draw pile` : `Exhaust ${cards}`}</span>
     </span>
   );
+}
+
+/** A foe where its figure stands: pointing at it says what its plate says. */
+function FigureTip(props: { readonly name: string; readonly line: string; readonly rect: Rect }) {
+  const tip = useTip({ title: props.name, line: props.line });
+  return <span {...tip} aria-hidden="true" style={at(props.rect)} />;
+}
+
+/** What the held card would do to a foe: its health after, or that it falls. */
+function PlaySays(props: { readonly hp: number; readonly after: number; readonly x: number; readonly y: number }) {
+  return <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>{props.after <= 0 ? "Falls" : <>{props.hp} &rarr; {props.after}</>}</span>;
 }
 
 /** The layout a page of the run stands in: its window and the dressed bar's height over it, or none. */
@@ -213,6 +228,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   const aim = m.aim;
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
+  const openKey = aimKeys.find((k) => k.target === null)?.key ?? null;
   const aimName = aim === null ? "" : (presentedHand(m)?.hand.find((x) => x.uid === aim)?.name ?? "the card");
   // The card held now, by a drag or picked up by a press: every target it can be played on is ringed while it is.
   const heldUid = dragged ?? aim;
@@ -225,7 +241,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // A card is played by a deliberate drop (on its target, or on the stage) or by Enter once focused, never by a press or
   // a touch alone (the shell's hand, gfx/input/hand.spec.ts): a press picks up a card with a target, one or more.
   const pick = (uid: number) => {
-    if (aims(playsOf(m.legal, uid))) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
+    if (playsOf(m.legal, uid).length > 0) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
   };
   const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
     startDrag({
@@ -277,7 +293,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       />
       {/* The stage takes a card dropped on no one: a play with no target. */}
       <div data-drop="stage" aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
-      <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />
+      {openKey !== null && <AimAt card={aimName} target="the open road" actionKey={openKey} rect={l.stage} />}
+      <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={null} phone={box.form === "phone"} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + 16, maxWidth: l.stage.w / 2 }} />
+      <Plate plate={heroPlate(o, enc, v, hp, choice === null && end !== null)} name="You" rect={hero.plate} />
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
         const key = aimKeys.find((k) => k.target === e.uid)?.key ?? null;
@@ -288,9 +306,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           <div key={e.uid}>
             {/* Where a card is dropped on this enemy: its figure on the stage down to its plate. */}
             <div data-drop={enemyId(e.uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
+            <FigureTip name={e.name} line={plate.tip ?? ""} rect={dropRect} />
             {key !== null && <AimAt card={aimName} target={e.name} actionKey={key} rect={dropRect} />}
             <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
             <Plate plate={plate} name={e.name} rect={f.plate} actionKey={key} style={ringed ? AIMED_LOOK : undefined} />
+            {heldFor.map((k) => ((o as Tried).tries?.[k.key as string]?.[e.uid] === undefined || (k.target !== null && k.target !== e.uid) || (o as Tried).tries![k.key as string]![e.uid] === e.hp ? null : <PlaySays key={k.key as string} hp={plate.hp} after={(o as Tried).tries![k.key as string]![e.uid]!} x={f.feet.x} y={f.plate.y - 44} />))}
           </div>
         );
       })}
@@ -305,9 +325,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       >
         <div className="col" style={{ position: "absolute", left: 20, top: 24, gap: 14 }}>
           {/* X4b: a game with no energy pool shows none (core chassis.ts unusedParts, the observation's `unused`). */}
-          {enc.unused?.includes("energy") === true ? null : <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" />}
-          <Counter glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" />
-          <Counter glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" />
+          {enc.unused?.includes("energy") === true ? null : <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} of={enc.energyPerTurn} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" />}
+          <Counter glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" onOpen={() => send({ kind: "drawer", open: "draw" })} />
+          <Counter glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" onOpen={() => send({ kind: "drawer", open: "discard" })} />
         </div>
         {/* Its own stacking context: the fan's order and the peek over it stay under the page's panels, drawers and tips. */}
         <div data-zone="hand" style={{ position: "absolute", left: l.hand.x - (dress === null ? 0 : l.window.x), top: 18, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>
@@ -351,7 +371,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 onBlur={() => setPeek((p) => (p === h.uid ? null : p))}
                 onPointerDownCapture={(e) => (touched.current = e.pointerType === "touch")}
                 onClickCapture={(e) => {
-                  if (e.detail !== 0 && one !== null) {
+                  if (e.detail !== 0 && (one !== null || plays.some((x) => x.target === null))) {
                     e.preventDefault();
                     e.stopPropagation();
                     pick(h.uid);

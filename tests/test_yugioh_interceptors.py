@@ -15,7 +15,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.engine.game import Game
 from src.engine.types import ZoneType, CardType, EventType, Event, Characteristics
-from src.engine.yugioh_spells import YugiohSpellTrapManager
 
 from src.cards.yugioh.ygo_starter import (
     BREAKER_THE_MAGICAL_WARRIOR, WITCH_OF_THE_BLACK_FOREST,
@@ -157,7 +156,6 @@ def test_ygo_send_to_gy_handler_moves_and_emits_only_sent():
 def test_raigeki_destroys_opponent_monsters_via_event():
     """Raigeki resolver still works after the event-handler refactor."""
     game, p1, p2 = make_test_game()
-    spell_mgr = YugiohSpellTrapManager(game.state)
 
     # 3 opponent monsters
     for cd in (CELTIC_GUARDIAN, BLUE_EYES_WHITE_DRAGON, DARK_MAGICIAN):
@@ -174,7 +172,8 @@ def test_raigeki_destroys_opponent_monsters_via_event():
         characteristics=Characteristics(types=set(RAIGEKI.characteristics.types)),
         card_def=RAIGEKI,
     )
-    spell_mgr.activate_spell(raigeki.id, p1.id)
+    game.turn_manager._execute_action(
+        p1.id, {'action_type': 'activate_spell', 'card_id': raigeki.id})
 
     # All opp monsters destroyed; our own untouched
     assert count_monsters(game, p2.id) == 0, "Raigeki must destroy all opponent monsters"

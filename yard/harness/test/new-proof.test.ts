@@ -1,33 +1,32 @@
-// `yard new`'s loop proof under load (harness unit HW): the proof ran `pnpm game` once at a load of 78 on 16 cores and
-// failed on two steps that passed alone. It now runs the loop with `--rerun-failed-alone` (loops/steps.ts
-// rerunFailures), and its evidence says the load it began at and each step that passed only alone. A stand-in loop here.
+// `yard stage-new` proves that the new game can be played through, as every stage's end will ask it, and not that the harness's
+// own tests are green: a red test on the trunk stops no new game (BRIEF 5.89). A stand-in for the command here.
 
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
+import { testDir } from "../../packages/tmp/src/test.ts";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { proveLoopAlone } from "../cmd/new.ts";
-import { testDir } from "../../packages/tmp/src/test.ts";
+import { provePlayable } from "../scaffold/prove.ts";
 
-const root = testDir("yard-hw-proof-");
+const root = testDir("yard-new-proof-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-function loop(name: string, body: string): string[] {
-  const file = join(root, `${name}.mjs`);
-  writeFileSync(file, `import { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(join(root, `${name}.args`))}, process.argv.slice(2).join(" "));\n${body}\n`);
+const standIn = (body: string): string[] => {
+  const file = join(root, "playable.mjs");
+  writeFileSync(file, body);
   return [process.execPath, file];
-}
+};
 
-describe("yard new's loop proof", () => {
-  it("runs the loop with every failed step run again alone, and says which passed only alone", () => {
-    const p = proveLoopAlone(root, "g", 2, loop("green", `console.log("FAIL fast tests (90.0 s): Tests 2 failed"); console.log("fast tests: a.test.ts failed under load, run again alone: passed alone in 3.0 s"); console.log("pnpm game: ok in 99.0 s");`));
-    expect(readFileSync(join(root, "green.args"), "utf8")).toBe("--game g --workers 2 --rerun-failed-alone");
-    expect(p.ok).toBe(true);
-    expect(p.evidence).toMatch(/^pnpm game --game g --workers 2, begun at a load of [\d.]+: pnpm game: ok in 99\.0 s; passed only alone: fast tests: a\.test\.ts failed under load, run again alone$/);
+describe("yard stage-new's proof of a game", () => {
+  it("is the playable test's own answer for that game, with its last line", () => {
+    const p = provePlayable(root, "g", standIn('console.log("  types: ok"); console.log("playable: " + process.argv.slice(2).join(" "));'));
+    expect(p).toEqual({ what: "the game can be played through", ok: true, evidence: "pnpm yard playable --game g: playable: --game g" });
   });
 
-  it("fails with the steps that failed alone too", () => {
-    const p = proveLoopAlone(root, "g", 2, loop("red", `console.log("FAIL art tool tests (14.2 s): Tests 1 failed"); console.log("pnpm game: 1 of 30 steps FAILED in 99.0 s"); process.exit(1);`));
-    expect(p.ok).toBe(false);
-    expect(p.evidence).toContain("; failed: art tool tests (14.2 s): Tests 1 failed");
+  it("fails with what a person cannot get past and the command that shows it, and where the machine did not let it answer", () => {
+    const red = provePlayable(root, "g", standIn('console.log("  the rules or a page throw: the shop: no such card\\n    see it: pnpm sim:walk --game g --seed 7"); console.log("NOT PLAYABLE: g"); process.exit(1);'));
+    expect(red.ok).toBe(false);
+    expect(red.evidence).toContain("the shop: no such card");
+    expect(red.evidence).toContain("see it: pnpm sim:walk --game g --seed 7");
+    expect(provePlayable(root, "g", standIn('console.log("not answered (the browser did not start): g"); process.exit(75);')).ok).toBe(false);
   });
 });

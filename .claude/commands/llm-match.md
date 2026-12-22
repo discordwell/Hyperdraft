@@ -28,8 +28,7 @@ Harness exits after writing the result JSON.
 ```
 
 The agents stay alive for the entire game — their context (system prompt
-brief + strategy doc) gets cached, so per-decision latency is much lower
-than the per-call shellout pattern in `clankers_llm_tournament.py`.
+brief + strategy doc) gets cached, so each decision is fast.
 
 ## Pre-flight
 

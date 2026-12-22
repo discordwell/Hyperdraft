@@ -7,11 +7,11 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { buildRefusal } from "../../cmd/play.ts";
+import { buildRefusal } from "../../cmd/stage-play.ts";
 import { commonDir } from "../../run/lanes.ts";
 import { clientImports, conesLacking, copyRecordPath, readCopy } from "../../run/play-copy.ts";
 import { checkpoint, copyStage, endStage, startStage } from "../../run/stage.ts";
-import { type Scratch, run, scratch, write } from "./scratch.ts";
+import { type Scratch, landed, run, scratch, write } from "./scratch.ts";
 
 const made: Scratch[] = [];
 afterAll(() => made.splice(0).forEach((s) => s.remove()));
@@ -57,10 +57,9 @@ describe("a stop's play copy", () => {
     startStage({ repo: s.repo, game: "demo", stage: "T7" });
     write(s.lanes["graphics"]!, "yard/games/demo/art/slice.md", "the slice\n");
     checkpoint({ repo: s.repo, game: "demo", stage: "T7", unit: "slice", paths: ["yard/games/demo/art/slice.md"] });
-    const r = await endStage({ repo: s.repo, game: "demo", stage: "T7", runs });
-    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+    const r = landed(await endStage({ repo: s.repo, game: "demo", stage: "T7", runs }));
     const said = r.lines.join("\n");
-    expect(said).toMatch(new RegExp(`the play copy for stop 1 is built at ${r.merged!.slice(0, 12)} in the graphics lane .*play/demo/stop-1.*\`pnpm yard play --game demo\` serves it`));
+    expect(said).toMatch(new RegExp(`the play copy for stop 1 is built at ${r.merged.slice(0, 12)} in the graphics lane .*play/demo/stop-1.*\`pnpm yard stage-play --game demo\` serves it`));
     expect(said).toContain("demo's client imports art-runs/yard-demo/final/print; the trunk's checkout lacks art-runs/yard-demo/final/print, so it serves the copy and cannot build the client until `git sparse-checkout add art-runs/yard-demo/final/print`");
 
     const copy = readCopy(join(runs, "demo"), 1)!;
@@ -88,21 +87,19 @@ describe("a stop's play copy", () => {
     startStage({ repo: s.repo, game: "demo", stage: "T7" });
     write(s.lanes["graphics"]!, "yard/games/demo/art/slice.md", "the slice\n");
     checkpoint({ repo: s.repo, game: "demo", stage: "T7", unit: "slice", paths: ["yard/games/demo/art/slice.md"] });
-    expect((await endStage({ repo: s.repo, game: "demo", stage: "T7", runs })).state).toBe("merged");
+    landed(await endStage({ repo: s.repo, game: "demo", stage: "T7", runs }));
     expect(readCopy(join(runs, "demo"), 1)?.stage).toBe("T7");
     startStage({ repo: s.repo, game: "demo", stage: "T5" });
     write(s.lanes["gameplay"]!, "yard/games/demo/content/tuned.md", "a card tuned\n");
     checkpoint({ repo: s.repo, game: "demo", stage: "T5", unit: "tuned", paths: ["yard/games/demo/content/tuned.md"] });
-    const t5 = await endStage({ repo: s.repo, game: "demo", stage: "T5", runs });
-    expect(t5.state, JSON.stringify(t5.faults)).toBe("merged");
-    expect(t5.lines.join("\n")).toMatch(new RegExp(`the play copy for stop 1 is built at ${t5.merged!.slice(0, 12)} in the gameplay lane`));
+    const t5 = landed(await endStage({ repo: s.repo, game: "demo", stage: "T5", runs }));
+expect(t5.lines.join("\n")).toMatch(new RegExp(`the play copy for stop 1 is built at ${t5.merged.slice(0, 12)} in the gameplay lane`));
     expect(readCopy(join(runs, "demo"), 1)).toMatchObject({ stage: "T5", commit: t5.merged });
     // A stage that changes nothing of the game's own files builds nothing.
     startStage({ repo: s.repo, game: "demo", stage: "A2" });
     write(s.lanes["gameplay"]!, "yard/packages/players/note.md", "a note\n");
     checkpoint({ repo: s.repo, game: "demo", stage: "A2", unit: "note", paths: ["yard/packages/players/note.md"] });
-    const a2 = await endStage({ repo: s.repo, game: "demo", stage: "A2", runs });
-    expect(a2.state, JSON.stringify(a2.faults)).toBe("merged");
+    const a2 = landed(await endStage({ repo: s.repo, game: "demo", stage: "A2", runs }));
     expect(a2.lines.join("\n")).not.toMatch(/play copy/);
     expect(readCopy(join(runs, "demo"), 1)?.stage).toBe("T5");
   });

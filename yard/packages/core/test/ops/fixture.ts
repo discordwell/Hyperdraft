@@ -149,6 +149,7 @@ export const ops: OpRegistry = {
   spendLimit: standIn<"spendLimit">((op) => `your spend limit is ${op.delta} higher this turn`),
   rewriteStep: standIn<"rewriteStep">(() => "rewrite step 2 to 3 of lens"),
   advance: standIn<"advance">((op) => `advance ${op.n}`),
+  anySymbol: standIn<"anySymbol">(() => "a step takes any symbol"),
   meter: standIn<"meter">((op) => `take ${op.n} boxes off the rival's meter`),
   drink: standIn<"drink">((op) => (op.n === 1 ? "drink" : `drink ${op.n}`)),
   setDrunk: standIn<"setDrunk">((op) => `your Drunk becomes ${op.n}`),

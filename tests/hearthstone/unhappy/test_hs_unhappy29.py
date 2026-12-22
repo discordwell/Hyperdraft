@@ -38,7 +38,7 @@ from src.cards.hearthstone.classic import (
 from src.cards.hearthstone.mage import ARCANE_MISSILES
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

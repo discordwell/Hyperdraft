@@ -4,6 +4,7 @@ import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Poi
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { game } from "../content/index.ts";
+import type { FoesView, Mark } from "../mechanics/foes.ts";
 
 export const HERO: FigureId = "hero";
 export const enemyId = (uid: number): FigureId => `e${uid}`;
@@ -126,6 +127,13 @@ export function statusChips(s: Statuses): StatusChip[] {
   return (Object.keys(s) as (keyof Statuses)[]).flatMap(k => s[k] > 0 ? [{ glyph: k, n: s[k], tip: tips[k] }] : []);
 }
 
+/** A foe's own rule on its plate, as the fight now stands (mechanics/foes.ts). */
+export const marksOf = (o: Observation | null, uid: number): readonly Mark[] => {
+  const enc = encounterOf(o);
+  return (enc?.mech?.["foes"] as unknown as FoesView | undefined)?.foes[uid] ?? [];
+};
+const markChips = (marks: readonly Mark[]): StatusChip[] => marks.map((m) => ({ glyph: `foe-${m.id}`, n: m.n ?? 0, tip: m.says, title: m.title, ...(m.n === null ? { shown: "none" as const } : {}) }));
+
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
 function chipOf(p: PartView, i: IntentView): IntentChip {
@@ -158,6 +166,8 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
       return { glyph: "junk", n: i.nothing === null ? 1 : 0, times: 1, tip: said(`puts 1 ${p.name} ${p.to === "discard" ? "in your discard pile" : "on top of your draw pile"}`) };
     case "card":
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
+    case "mech":
+      return { glyph: p.ev === "steal" ? "foe-thief" : "foe-asleep", n: null, times: 1, tip: said(p.text) };
     default:
       return { glyph: "act", n: null, times: 1, tip: i.text };
   }
@@ -176,14 +186,25 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
   return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null };
 }
 
-export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean): PlateModel {
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, marks: readonly Mark[] = []): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
-  return { figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: statusChips(p?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden) };
+  return { figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...markChips(marks), ...statusChips(p?.statuses ?? e.statuses)], intent: intentOf(e.intent, hidden), ...(marks.length === 0 ? {} : { tip: marks.map((m) => m.says).join(" ") }) };
+}
+
+const upgrades = new WeakMap<CardFace, NonNullable<CardFaceView["upgrade"]>>();
+
+/** What a card becomes, for the explanation a right click holds open: none for one upgraded already, nothing said of junk. */
+export function upgradesOf(face: CardFace): readonly CardFace[] | null {
+  if (face.kind === "junk") return null;
+  const up = upgrades.get(face);
+  return up === undefined ? [] : [{ ...face, upgraded: true, tier: 1, text: up.to.text, cost: up.to.cost, was: up.from }];
 }
 
 export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = c.uid ?? 0): CardFace {
   const { word, plus } = c.tierMark;
-  return {
+  const face: CardFace = {
+    id: c.card,
+    tier: c.tier,
     uid,
     title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
     text: c.text,
@@ -194,4 +215,6 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     cost: c.cost,
     upgraded: plus > 0,
   };
+  if (c.upgrade !== null) upgrades.set(face, c.upgrade);
+  return face;
 }

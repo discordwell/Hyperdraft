@@ -3,7 +3,7 @@
 const W = '/Users/discordwell/.paradev/worktrees/HYPERDRAFT'
 const H = `${MAIN}/docs/yard/harness`
 const META = `${W}/yard-meta`
-const MSGS = '/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/owner-messages.md'
+const MSGS = '<scratch>/owner-messages.md'
 const MEMORY = '/Users/discordwell/.claude/projects/-Users-discordwell-Projects-HYPERDRAFT/memory'
 const JOURNALS = '/Users/discordwell/.claude/projects/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/subagents/workflows'
 

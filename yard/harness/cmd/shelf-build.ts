@@ -1,9 +1,13 @@
 // `pnpm shelf:build --game <id> --out <dir>` (= `pnpm yard shelf-build`): one game's build for the site's shelf
-// (docs/yard/site/DESIGN.md 3.3). The site's build (scripts/roguelike/build-yard.sh) runs this in a copy of the commit a
+// (docs/yard/site/DESIGN.md 3.3). A publish (scripts/roguelike/publish.sh, build-yard.sh) runs this in a copy of the commit a
 // game's release pin names, so the steps that build a game travel with the game: the site's code names none of them.
 //
-// It builds the game's wiki and its client, copies the client's build to <dir>, its cover beside it, and writes
-// <dir>/entry.json: what the shelf shows and what the site checks, read from the manifest and from this very build.
+// It builds the game's wiki, its music and its client, copies the client's build to <dir>, its cover beside it, and
+// writes <dir>/entry.json: what the shelf shows and what the site checks, read from the manifest and from this very build.
+// The music is every bed the game's audio table names (tools/audio/site-beds.ts), made before the client that takes the
+// files, and looked for in <dir> after. A bed that cannot be made is said on its own lines and holds nothing back. Its
+// download is kept in the folder YARD_AUDIO_CACHE names, which build-yard.sh sets for a copy out of git, else in this
+// checkout's own.
 // A game's static wiki is hosted beside its page, in wiki/: the first game's client copies it into its own build
 // (packages/client/vite.config.ts), and a game the shell draws has it built here for it alone and put there after the
 // shell's build (`wikiInto`).
@@ -27,6 +31,8 @@ import { buildClient } from "../../packages/shell/bin/build.ts";
 import { formsOf } from "../../packages/shell/node/load.ts";
 import { type Form, FORMS, smallestFor } from "../../packages/shell/src/layout/screens.ts";
 import { RUNLOG_FORMAT } from "../../packages/protocol/src/index.ts";
+import { loadAudio } from "../../tools/audio/report.ts";
+import { bedsLacking, makeBeds } from "../../tools/audio/site-beds.ts";
 import { loadGame } from "./check.ts";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
@@ -35,7 +41,7 @@ export const about = "one game's build for the site's shelf: its client, wiki an
 /** Every difficulty, held to core's type: a new one fails to compile here until the shelf shows it. */
 const DIFFICULTIES = Object.keys({ regular: 0, hard: 0 } satisfies Record<Difficulty, 0>) as Difficulty[];
 
-/** What the shelf lists of one built game, and what the site checks of it (scripts/roguelike/games-json.mjs adds the pin). */
+/** What the shelf lists of one built game, and what the site checks of it (scripts/roguelike/published.py adds the pin). */
 export type ShelfEntry = {
   readonly id: string;
   /** The game a run log's header names: the content's name (core Content.name) for the first game's client, the id for a game the shell draws. */
@@ -55,7 +61,7 @@ export type ShelfEntry = {
   readonly saveKey: string;
   /**
    * What every key the game keeps in the browser starts with (its save, settings, player id, runs and outbox):
-   * localStorage is the whole site's, so the site's build refuses two games with one (scripts/roguelike/games-json.mjs).
+   * localStorage is the whole site's, so a publish refuses two games with one (scripts/roguelike/published.py).
    */
   readonly storage: string;
   /** The run log format the client sends (@yard/protocol RUNLOG_FORMAT). */
@@ -127,6 +133,9 @@ function wikiInto(id: string, yard: string, dir: string): void {
   }
 }
 
+/** The downloaded tracks of every game, kept between builds (scripts/roguelike/build-yard.sh, which has the same default). */
+const audioCache = (yard: string): string => resolve(process.env["YARD_AUDIO_CACHE"] ?? join(yard, "packages", "client", "node_modules", ".cache", "yard-audio"));
+
 /** Builds game `id` into `out` (replacing it) and returns its entry. */
 export async function shelfBuild(id: string, out: string): Promise<ShelfEntry> {
   const m = readManifest(id);
@@ -134,6 +143,9 @@ export async function shelfBuild(id: string, out: string): Promise<ShelfEntry> {
   const c = clientOf(m)!;
   const yard = join(m.root, "yard");
   if (m.wiki !== undefined && c.kind === "app") run("pnpm", ["-s", "wiki:build", "--game", id], yard);
+  // The first game's client makes its beds in its own build; a game the shell draws has them made here.
+  const audio = await loadAudio(m);
+  const unmade = audio === null || c.kind === "app" ? new Map<string, string>() : await makeBeds(audio, yard, audioCache(yard));
   await buildClient(m);
   const dist = join(m.root, c.dist);
   if (m.wiki !== undefined && c.kind === "shell") wikiInto(id, yard, join(dist, "wiki"));
@@ -153,6 +165,11 @@ export async function shelfBuild(id: string, out: string): Promise<ShelfEntry> {
   const screen = c.kind === "app" ? await screenOf(join(pathIn(m, c.dir), "src", "shared", "layout", "screens.ts")) : ((s) => ({ width: s.w, height: s.h }))(smallestFor(forms));
   const entry = shelfEntry(m, { game, format, screen, cover });
   writeFileSync(join(out, "entry.json"), `${JSON.stringify(entry, null, 1)}\n`);
+  if (audio !== null) {
+    const lacking = bedsLacking(audio, out);
+    console.log(`shelf: ${id}: ${audio.beds.length - lacking.length} of ${audio.beds.length} tracks are in the build`);
+    if (lacking.length > 0) console.error(["", `!! ${m.title} IS SILENT WHERE ${lacking.length === 1 ? "THIS TRACK PLAYS" : "THESE TRACKS PLAY"}: the build has no file of`, ...lacking.map((b) => `!!   ${b.id} ("${b.title}" by ${b.author}): ${unmade.get(b.id) ?? "the client's build made none, or left it out"}`), ""].join("\n"));
+  }
   return entry;
 }
 

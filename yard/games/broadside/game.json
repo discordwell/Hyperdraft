@@ -1,0 +1,8 @@
+{
+  "id": "broadside",
+  "title": "Student Driver",
+  "hook": "Take your driving test in a battleship. Load her sides with cards, steer her past the other drivers, and honk.",
+  "pack": { "module": "yard/games/broadside/content/index.ts", "export": "game" },
+  "rules": "own",
+  "client": "yard/games/broadside/client/index.tsx"
+}

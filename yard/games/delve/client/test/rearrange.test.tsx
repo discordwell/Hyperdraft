@@ -87,7 +87,8 @@ describe("how laid cards make room", () => {
 });
 
 /** The fights the frames stand in that wait on the player's row: open, crowded, frozen and full courses. */
-const fights = (): { readonly id: string; readonly s: DelveState }[] => script(null).frames.flatMap((f) => (f.save !== undefined && waits((f.save as DelveState).inner) ? [{ id: f.id, s: f.save as DelveState }] : []));
+let staged: readonly { readonly id: string; readonly s: DelveState }[] | null = null;
+const fights = () => (staged ??= script(null).frames.flatMap((f) => (f.save !== null && waits((f.save as DelveState).inner) ? [{ id: f.id, s: f.save as DelveState }] : [])));
 
 /** A seeded run of numbers under 1. */
 function rolls(seed: number): () => number {

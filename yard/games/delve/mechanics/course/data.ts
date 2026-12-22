@@ -6,8 +6,9 @@
 
 import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
 import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
-import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, TodayOp, WorkRules } from "../types.ts";
+import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, Tier, TodayOp, WorkRules } from "../types.ts";
 import { COUNTS, COURSE, DELVE_ARCHETYPES, EDGES, FEED_KINDS, PLACES, STATUS_WORDS } from "../types.ts";
+import { keptData } from "./keepsakes.ts";
 import { is, isSteps } from "./ops/family.ts";
 import { poolFields } from "./ops/index.ts";
 import type { RowWords, Span } from "./row.ts";
@@ -36,11 +37,11 @@ const one = <T extends string>(xs: readonly T[], v: Json | undefined): v is T =>
  * family's (ops/index.ts `poolFields`; A3 r1).
  */
 const OP_FIELDS: Readonly<Record<TodayOp["op"], Readonly<Record<string, (v: Json | undefined) => boolean>>>> = {
-  // A3 r1 S38: Crowbar's `overflow`.
-  hit: { who: (v) => one(WHO, v), size: is.size, overflow: (v) => v === undefined || v === true },
+  // A3 r1 S38: Crowbar's `overflow`; 2026-12-22: Hatchet's `refires`, Dazzle's `perStatus`.
+  hit: { who: (v) => one(WHO, v), size: is.size, overflow: is.opt(is.count), refires: is.opt((v) => v === true), perStatus: is.opt((v) => isObj(v) && one(STATUS_WORDS, v["status"]) && is.size(v["per"]) && Object.keys(v).length === 2) },
   hitStanding: { who: (v) => one(WHO, v), size: is.size, count: (v) => one(FEED_KINDS, v), base: (v) => isInt(v) && v >= 0 },
   // A3 r1 S15b: any count, and `per` a number or a Size.
-  hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNTS, v), per: (v) => isNum(v) || is.size(v) },
+  hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNTS, v), per: (v) => isNum(v) || is.size(v), after: (v) => v === undefined || v === true },
   guard: { size: is.size },
   tier: { at: (v) => one(WHERE, v), n: is.whole },
   twice: { at: (v) => one(WHERE, v) },
@@ -48,7 +49,7 @@ const OP_FIELDS: Readonly<Record<TodayOp["op"], Readonly<Record<string, (v: Json
   muffle: { at: (v) => one(WHERE, v) },
   topple: { who: (v) => one(WHO, v), more: is.size },
   stone: { who: (v) => one(WHO, v), size: is.size },
-  light: { n: is.opt((v) => is.whole(v) && !(isSteps(v) && (v as readonly number[]).includes(0))) },
+  light: { n: is.opt((v) => is.whole(v) && !(isSteps(v) && (v as readonly number[]).includes(0))), fallen: (v) => v === undefined || v === true },
   edgeTier: { count: (v) => v === EDGES },
   foldMend: { who: (v) => one(WHO, v), count: (v) => one(FEED_KINDS, v), from: (v) => isInt(v) && v >= 1 },
   loose: { n: is.whole },
@@ -134,7 +135,7 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
 }
 
 /** The pool's card fields (A3 r1, types.ts `CourseCardData`), which `parseCardData` allows beside the course's own. */
-const POOL_CARD_FIELDS = ["feedsAs", "footing", "onBuild", "deep", "onFace", "forgeStep"] as const;
+const POOL_CARD_FIELDS = ["feedsAs", "footing", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack"] as const;
 
 /** The pool's card fields parsed (A3 r1; each read by the family its type names). */
 function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: string[]): void {
@@ -155,6 +156,9 @@ function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: stri
   if (v["deep"] !== undefined && (v["deep"] !== true || v["digs"] === undefined)) out.push(`${where}.deep is true on a card that digs, or absent`);
   const step = v["forgeStep"];
   if (step !== undefined && !(isInt(step) && step >= 2)) out.push(`${where}.forgeStep is a whole number from 2, or absent`);
+  const edgesAs = v["edgesAs"];
+  if (edgesAs !== undefined && (kind !== "edge" || !(isInt(edgesAs) && edgesAs >= 2))) out.push(`${where}.edgesAs is a whole number from 2 on an edge, or absent`);
+  if (v["comesBack"] !== undefined && (v["comesBack"] !== true || kind === "stands" || kind === "spike" || v["usedUp"] === true)) out.push(`${where}.comesBack is true on a card that leaves its block and is not used up, or absent`);
 }
 
 /** S16's wall fields parsed (A3 r1, types.ts `WallData`). */
@@ -253,6 +257,15 @@ export function dataFn(game: Game): (card: string) => CourseCardData {
   };
 }
 
+/** `dataFn` as the keepsakes the run holds change it (keepsakes.ts `keptData`): what stands counts by this outside a Work too. */
+export function heldData(es: EncSim): (card: string) => CourseCardData {
+  const data = dataFn(es.game);
+  return (card) => keptData(es.run.relics, data(card), card);
+}
+
+/** A card's own metal in this fight: its tier in the deck, and the tiers higher it came back (Rebuild; `CourseState.raised`). */
+export const metalOf = (es: EncSim, uid: CardUid): Tier => (es.run.deck[uid]?.tier ?? 0) + (courseOf(es).raised?.[String(uid)] ?? 0);
+
 /** What the Work reads besides the state and the row (types.ts WorkRules). */
 export function workRules(game: Game, place: Place): WorkRules {
   return { place, t: courseTuning(game), data: dataFn(game), starterTier: starterTier(game) };
@@ -285,7 +298,7 @@ export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
     if (inst === undefined || t.dead.includes(inst.card)) continue;
     const data = cardData(es.game, inst.card);
     if (data === null) continue;
-    out.push({ uid: h.uid, card: inst.card, width: widthOf(es, h.uid, data, t), tier: inst.tier, kind: data.kind, digs: data.digs ?? 0 });
+    out.push({ uid: h.uid, card: inst.card, width: widthOf(es, h.uid, data, t), tier: metalOf(es, h.uid), kind: data.kind, digs: data.digs ?? 0 });
   }
   return out;
 }
@@ -344,7 +357,7 @@ export function laidCards(es: EncSim, row: readonly Laid[], t: CourseTuning): La
     const inst = es.run.deck[l.uid as CardUid];
     const data = inst === undefined ? null : cardData(es.game, inst.card);
     if (inst === undefined || data === null) throw new Error(`course: card ${l.uid} cannot be laid`);
-    return { uid: l.uid, at: l.at, card: inst.card, width: widthOf(es, inst.uid, data, t), tier: inst.tier, data };
+    return { uid: l.uid, at: l.at, card: inst.card, width: widthOf(es, inst.uid, data, t), tier: metalOf(es, inst.uid), data };
   });
 }
 

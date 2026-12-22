@@ -1,4 +1,4 @@
-// The owner's "this is wrong, go back" (`yard back`, DESIGN 1.4), proved on a fixture run. `yard new` starts the game in
+// The owner's "this is wrong, go back" (`yard back`, DESIGN 1.4), proved on a fixture run. `yard stage-new` starts the game in
 // a scratch repository with a bare remote and the game's own lanes, its runs folder in that repository; `advance` runs every
 // stage in its lane; each workflow is the real shape script in the stub runtime (brief/test/runtime.ts), with stub agents
 // that do what a brief says about the lane and the late notes; the checks are the dry run's scripted registry. No agent
@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type AdvanceOptions, type AdvanceOut, type Launch, advance as advanceRun } from "../../cmd/advance.ts";
 import { main as backMain } from "../../cmd/back.ts";
-import { newGame } from "../../cmd/new.ts";
+import { newGame } from "../../cmd/stage-new.ts";
 import { main as noteMain } from "../../cmd/note.ts";
 import { readLateNotes } from "../../brief/late-notes.ts";
 import { recordedJudge } from "../../intake/judge.ts";
@@ -27,6 +27,7 @@ import { readJournal } from "../../run/journal.ts";
 import { readState } from "../../run/state.ts";
 import { whereStage } from "../../run/stage.ts";
 import { type Call, StubClaude, briefOf } from "../../brief/test/runtime.ts";
+import { readHere } from "../dryrun/read-here.ts";
 import { scriptedHarness } from "../dryrun/registry.ts";
 import { CONFIG_DIR, run as git } from "../stage/scratch.ts";
 import { laneRepo, workInLane } from "./repo.ts";
@@ -69,7 +70,7 @@ async function quiet<T>(f: () => Promise<T>): Promise<{ readonly value: T; reado
   }
 }
 
-const options = (extra: Partial<AdvanceOptions> = {}): AdvanceOptions => ({ game: GAME, runs, repo: lanes.repo, harness: harness.dir, claude: stub.projects, now: at(hours), workers: 1, launched: [], resume: null, sent: [], blindDir: join(root, "blind"), ...extra });
+const options = (extra: Partial<AdvanceOptions> = {}): AdvanceOptions => ({ game: GAME, runs, repo: lanes.repo, harness: harness.dir, claude: stub.projects, now: at(hours), workers: 1, launched: [], resume: null, sent: [], blindDir: join(root, "blind"), read: readHere, ...extra });
 const advance = (extra: Partial<AdvanceOptions> = {}): Promise<AdvanceOut> => advanceRun(options(extra));
 const workflowOf = (l: Launch) => (l.line as { workflow: { scriptPath: string; args: Record<string, unknown> } }).workflow;
 const seatOf = (c: Call): string => c.label.split(":").slice(1).join(":");
@@ -150,7 +151,7 @@ async function toStop(max = 60): Promise<AdvanceOut> {
   for (let i = 0; i < max; i++) {
     const out = await turn();
     if (out.standing === "at a stop" || out.standing === "halted" || out.standing === "finished") return out;
-    if (out.standing === "waiting" && out.launches.length === 0 && out.judge.length === 0) throw new Error(`waiting with nothing out at ${at(hours)}: ${out.lines.join(" | ")}`);
+    if (out.standing === "waiting" && out.launches.length === 0) throw new Error(`waiting with nothing out at ${at(hours)}: ${out.lines.join(" | ")}`);
   }
   throw new Error("no stop reached");
 }
@@ -170,10 +171,10 @@ beforeAll(async () => {
   writeFileSync(join(root, "script.json"), "{}");
   harness.write("intake/carry.json", "{\n}\n");
   Object.assign(process.env, { YARD_WORKER_MD: worker, YARD_DRYRUN_STATE: join(dir, "state.json"), YARD_DRYRUN_SCRIPT: join(root, "script.json") });
-  // The run folder lives in the repository, as `yard new` keeps it: the scratch trunk's ignore line for it goes.
+  // The run folder lives in the repository, as `yard stage-new` keeps it: the scratch trunk's ignore line for it goes.
   writeFileSync(join(lanes.repo, ".gitignore"), "");
   git(lanes.repo, ["commit", "-qam", "runs are tracked"]);
-  // Git LFS for the art lines `yard new` proves with a test picture, as on a machine with `git lfs install`.
+  // Git LFS for the art lines `yard stage-new` proves with a test picture, as on a machine with `git lfs install`.
   for (const [k, v] of [["filter.lfs.clean", "git-lfs clean -- %f"], ["filter.lfs.smudge", "git-lfs smudge -- %f"], ["filter.lfs.process", "git-lfs filter-process"], ["filter.lfs.required", "true"]]) git(lanes.repo, ["config", k!, v!]);
   const said: string[] = [];
   const code = await newGame({
@@ -190,8 +191,6 @@ beforeAll(async () => {
     lanes: join(lanes.root, "lanes"),
     trunk: "main",
     now: at(0),
-    workers: 1,
-    skipLoop: true,
     volume: testVolume(root, 100 * GiB),
     prove: async () => [
       { what: "the pack compiles", ok: true, evidence: "a stand-in" },
@@ -199,12 +198,12 @@ beforeAll(async () => {
     ],
     say: (l) => void said.push(l),
   });
-  if (code !== 0) throw new Error(`yard new: ${said.join("\n")}`);
-  report.push("## yard new", "", ...said.map((l) => `    ${l}`), "");
+  if (code !== 0) throw new Error(`yard stage-new: ${said.join("\n")}`);
+  report.push("## yard stage-new", "", ...said.map((l) => `    ${l}`), "");
 }, 120_000);
 
 describe.skipIf(spawnSync("git", ["lfs", "version"]).status !== 0)("the owner sends a fixture run back to the story, keeping the mechanic", () => {
-  it("yard new, then intake through the first stop", async () => {
+  it("yard stage-new, then intake through the first stop", async () => {
     const out = await toStop();
     expect(out.standing).toBe("at a stop");
     const s = readState(dir);
@@ -322,7 +321,7 @@ describe.skipIf(spawnSync("git", ["lfs", "version"]).status !== 0)("the owner se
   });
 
   // LN384 (2026-12-15): no build is thrown away. Sent back to the mechanic while the slice builds, the slice only follows:
-  // its round goes on, its result is read and its gate is read, and its next round follows the mechanic.
+  // its round goes on, its result is read and it lands, and its next round follows the mechanic.
   it("a stage caught running that only follows keeps its round: its result is read, it merges, and its next round follows", async () => {
     // A kept word of the owner's placed on a stage already done: `yard note` says so too.
     // Sent back to the mechanic: a send-back to the probes no longer moves the slice, which follows the core mechanic and
@@ -341,14 +340,14 @@ describe.skipIf(spawnSync("git", ["lfs", "version"]).status !== 0)("the owner se
     await quiet(() => noteMain(["--game", GAME, "--runs", runs, "--now", at(hours), "--by", "owner", "--mark", "instruction", "--binding", "kept", "--placed", "T3", "The mechanic is read again, once more."]));
     const second = readLateNotes(dir).at(-1)!.id;
     const r = await quiet(() => backMain(["--game", GAME, "--runs", runs, "--repo", lanes.repo, "--to", "T3", "--note", second, "--now", at(hours)]));
-    expect(r.out).toMatch(new RegExp(`T7 +the slice: following: round ${caught!.round + 1} builds on round ${caught!.round} \\(running\\)\\..* It is running: its round goes on, its result is read and its gate is read, and the round it opens next follows\\.`));
+    expect(r.out).toMatch(new RegExp(`T7 +the slice: following: round ${caught!.round + 1} builds on round ${caught!.round} \\(running\\)\\..* It is running: its round goes on, its result is read and it lands, and the round it opens next follows\\.`));
     // Nothing of its round is committed from outside, set aside or marked unread: its agents are still at work.
     expect(readJournal(dir).filter((x) => x.key.startsWith(`back-checkpoint|T7|`) || x.key === `orphan|T7|r${caught!.round}`)).toEqual([]);
     expect(readJournal(dir).filter((x) => /will not be read/.test(String(x["what"] ?? "")))).toEqual([]);
     expect(git(lane, ["status", "--porcelain"])).toContain(path);
     expect(readState(dir).stages["T7"]).toMatchObject({ status: "running", round: caught!.round, run: `wf_held-T7-r${caught!.round}` });
     report.push("## A stage caught running", "", ...r.out.split("\n").map((l) => `    ${l}`), "");
-    // Its workflow returns: it is read, its gate is read, it merges, and its next round follows the mechanic.
+    // Its workflow returns: it is read, it lands, and its next round follows the mechanic.
     await release();
     const out = await toStop();
     expect(out.standing).toBe("at a stop");

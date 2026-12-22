@@ -5,6 +5,7 @@
 import { PHONE } from "../theme/css.ts";
 import { TipButton } from "../ui/Button.tsx";
 import { RULES_TIP, SETTINGS_TIP } from "../ui/RunBar.tsx";
+import { LastRuns, StreakLine } from "../ui/Past.tsx";
 import { SaveRefused } from "../ui/SaveRefused.tsx";
 import { openWiki } from "../wiki/store.ts";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../ui/Credits.tsx";
@@ -29,6 +30,13 @@ export function Title() {
         )}
       </p>
     );
+  // His wins in a row and his last runs (session/past.ts), for a browser that finished a run; nothing for a new one.
+  const past = store.past.last.length === 0 ? null : (
+    <div className={phone ? "row" : "col"} data-region="past" style={{ gap: phone ? PHONE.gap : 2, alignItems: "center", flexWrap: "nowrap", alignSelf: phone ? "flex-start" : "center" }}>
+      <StreakLine style={phone ? { fontSize: "var(--fs-sm)" } : undefined} />
+      <LastRuns />
+    </div>
+  );
   const controls = (
     <div className="col" style={{ gap: phone ? PHONE.gap : 10, alignItems: "stretch", minWidth: 240, marginTop: phone ? 0 : 12 }}>
       {save.kind === "ok" && (
@@ -39,6 +47,7 @@ export function Title() {
       <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control="new-run" data-move-on="new-run" onClick={() => store.send({ kind: "newRunPage" })}>
         NEW RUN
       </TipButton>
+      {!phone && past}
       <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         SETTINGS
       </TipButton>
@@ -63,6 +72,7 @@ export function Title() {
         <div className="col" style={{ flex: "1 1 0", maxWidth: 440, gap: 12 }}>
           <h1 style={{ fontSize: PHONE_TITLE, lineHeight: 1 }}>{words.title}</h1>
           {hook}
+          {past}
           {stale}
         </div>
         {controls}

@@ -12,7 +12,7 @@ import type { Bps } from "../math.ts";
 import { mulBps } from "../math.ts";
 import { enemyByUid } from "./lookup.ts";
 import { settle } from "./encounter.ts";
-import { runAfterHit, runBeforeBlock } from "../mechanic.ts";
+import { runAfterFoeHit, runAfterHit, runBeforeBlock, runBlockGained, runFoeHit } from "../mechanic.ts";
 
 /**
  * Rule 65's factors in basis points. Shaken cuts a third (rule 75; 2026-12-06, BRIEF 5.8, the owner: "Weaken, the
@@ -96,7 +96,8 @@ function takeHp(es: EncSim, unit: UnitRef, n: number, cause: "damage" | "bleedin
 /**
  * One hit: computeHit; on the player, each module's step before Block
  * (mechanic.ts runBeforeBlock, ask T3-contract 1), which may take part of it,
- * with the attack's `flags`, or send it past Block; Block absorbs the rest
+ * with the attack's `flags`, or send it past Block; on a foe, each module's
+ * `foeHit`, which says what of it lands; Block absorbs the rest
  * (rule 72); HP lost, events
  * `hit`/`block`/`hp`, then encounter.settle (rule 69). Returns the HP lost.
  */
@@ -105,8 +106,10 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   // Rule 70: a target that is gone takes nothing.
   if (isGone(es, target)) return 0;
   const attackerStatuses = attacker === null || isGone(es, attacker) ? null : statusesOfUnit(es, attacker);
-  const amount = computeHit(base, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  const thrown = computeHit(base, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
   const e = enemyOrNull(es, target);
+  const foe = e === null || thrown <= 0 ? null : { foe: e.uid, attack, source };
+  const amount = foe === null ? thrown : runFoeHit(es, { ...foe, amount: thrown });
   const answer = e === null && amount > 0 ? runBeforeBlock(es, { amount, attack, flags, source }) : { pass: amount, block: true };
   const passed = answer.pass;
   const block = e === null ? es.enc.player.block : e.block;
@@ -119,6 +122,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   }
   const lost = takeHp(es, target, passed - absorbed, "damage");
   if (e === null && amount > 0) runAfterHit(es, { amount, attack, flags, source });
+  if (foe !== null) runAfterFoeHit(es, { ...foe, amount, lost });
   settle(es);
   return lost;
 }
@@ -140,6 +144,7 @@ export function addBlock(es: EncSim, unit: UnitRef, n: number): void {
   if (e === null) es.enc.player.block += n;
   else e.block += n;
   es.log.emit({ e: "block", unit, delta: n, after: e === null ? es.enc.player.block : e.block });
+  if (e === null) runBlockGained(es, n);
 }
 
 /**

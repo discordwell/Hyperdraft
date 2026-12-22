@@ -4,14 +4,17 @@ import type { StageProps, StageProbe } from "../game.ts";
 import { StandardStage } from "../stage/Stage.tsx";
 import { StageDriver } from "../stage/driver.ts";
 import { levelOf } from "../stage/level.ts";
-/** How long a shown page waits for graphics the browser took away, and the most one frame of the wait counts, in ms. */
-const AWAY_MS = 4000, FRAME_MS = 100;
+import { graphicsOf } from "../stage/graphics.ts";
+import { FLASH_LIGHT } from "./skin.ts";
+/** One unit of a figure's model, and how far over its feet the model's middle stands, as shares of its height. */
+const UNIT = .92, MIDDLE = .53;
 
 export function makeStage(style:Cinema) {
   return function CinemaStage(props:StageProps) {
   const latest = useRef(props);
   latest.current = props;
   const canvas = useRef<HTMLCanvasElement>(null);
+  const flash = useRef<HTMLDivElement>(null);
   const [failed,fail] = useState(unavailable);
   const update = useRef<() => void>(() => {});
   const {rect,backdrop} = props.scene;
@@ -19,7 +22,9 @@ export function makeStage(style:Cinema) {
     const surface = canvas.current;
     if (failed || !surface) return;
     const {clock,replay,table} = latest.current;
-    const driver = new StageDriver(clock,replay,{poses:table.poses,looks:table.looks,pictured:()=>true});
+    const driver = new StageDriver(clock,replay,{poses:table.poses,looks:table.looks,pictured:()=>true,
+      plays:(who,name)=>scene.plays(who,name),
+      drawn:who=>{ const {low,high} = scene.body(who); return {unit:UNIT,foot:MIDDLE+low*UNIT,tall:(high-low)*UNIT}; }});
     const director = driver.director;
     director.enters = true;
     let scene:ReturnType<typeof world>;
@@ -39,30 +44,43 @@ export function makeStage(style:Cinema) {
       director.level = reduced ? "light" : level;
       director.prune(stamp);
       scene.size(current.scale,current.form ?? "desk");
+      // A blow built up to lights the whole stage and pushes it in for a moment.
+      let jolt = 0;
       const figures = [...director.rigs.values()].map(rig => {
         if (Number.isNaN(rig.born)) rig.born = stamp;
         const pose = director.sampleOf(rig,stamp,{now:stamp,reduced,idles:idle,level,scale:width/1440});
         const rise = (pose.body?.rise ?? 0) * rig.height;
-        const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp))/(rig.height*.62) + (pose.pose === "attack" ? .45 : pose.pose === "play" ? .32 : 0));
-        let hit = pose.flash ? 1 : 0, guard = 0;
+        // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it.
+        const move = director.actAt(rig,stamp);
+        const act = move && scene.plays(rig.who,move.name) ? move : null;
+        const lean = act ? 0 : pose.pose === "attack" ? .45 : pose.pose === "play" ? .32 : 0;
+        const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp))/(rig.height*.62) + lean);
+        let hit = pose.flash ? 1 : 0, guard = 0, force = 0;
         for (const effect of director.fx) {
           if (reduced || effect.who !== rig.who || stamp < effect.t0) continue;
           const power = (effect.t1-stamp)/(effect.t1-effect.t0);
-          if (effect.kind === "impact") hit = Math.max(hit,power);
+          if (effect.kind === "impact") {
+            hit = Math.max(hit,power);
+            force = Math.max(force,effect.force ?? 0);
+            jolt = Math.max(jolt,(effect.force ?? 0) * power);
+          }
           if (effect.kind === "guard") guard = Math.max(guard,power);
         }
-        const size = rig.height * .92;
+        const size = rig.height * UNIT;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
-        const up = (height/2-pose.y+rig.height*.53+rise-director.punchDownAt(stamp))*unit;
-        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value);
+        const up = (height/2-pose.y+rig.height*MIDDLE+rise-director.punchDownAt(stamp))*unit;
+        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp),force);
         group.scale.x *= pose.sx;
         group.scale.y *= pose.sy;
         if (rig.kind === "down") { group.scale.y *= .52; group.position.y -= size * unit * .24; }
         group.rotation.z = -pose.rotation-pose.skew*.45;
-        return {id:rig.who,pose:pose.pose,x:pose.x,y:pose.y,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,
-          box:{x:pose.x-size*.5,y:pose.y-size,w:size,h:size}};
+        const [across,aloft] = scene.stands(rig.who);
+        const x = pose.x+across*size, y = pose.y-aloft*size;
+        return {id:rig.who,pose:pose.pose,x,y,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,
+          box:{x:x-size*.5,y:y-size,w:size,h:size},...(act ? {act:{name:act.name,at:act.at}} : {})};
       });
-      scene.draw(time);
+      if (flash.current) flash.current.style.opacity = String(.62 * jolt * jolt);
+      scene.draw(time,jolt);
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
       const ids = director.present(stamp);
       if (presented !== ids.join("|")) { presented = ids.join("|"); current.onPresent(ids); }
@@ -73,38 +91,35 @@ export function makeStage(style:Cinema) {
       if (current.frozen && !current.holding?.()) director.snap();
       draw();
     };
-    // A phone takes the page's graphics away while another app is in front, and gives them back as the page returns: three
-    // asks for them (its renderer's own `webglcontextlost`) and builds the scene on them again. The painted stage takes
-    // over only where they stay away. Regression (the kit, 2026-12-22): one loss put the painted stage in this one's place
-    // for the rest of the run, though the browser had given the graphics back within the second.
-    let away = -1, seen = clock.now();
-    const lost = () => { away = 0; };
-    const back = () => { away = -1; draw(); };
-    surface.addEventListener("webglcontextlost",lost);
-    surface.addEventListener("webglcontextrestored",back);
+    // Outside React's own calls a throw reaches no boundary: the painted stage takes this one's place from here.
+    const drawn = () => {
+      if (!active) return;
+      try { draw(); }
+      catch (error) { active = false; console.warn("Using illustrated stage",error); fail(true); }
+    };
+    // The painted stage takes over only where the graphics the browser took stay away. Regression (the kit, 2026-12-22):
+    // one loss put the painted stage in this one's place for the rest of the run, though the browser had given the
+    // graphics back within the second.
+    const graphics = graphicsOf(surface,clock,drawn);
     replay.setReach((who,target) => director.reachMs(who,target));
     replay.setGoing((who,how,kill) => director.goingMs(who,how,kill));
     replay.setPlaced(() => director.placed(driver.time.now()));
-    const unsubscribe = replay.subscribe(cue => { driver.onCue(cue); draw(); });
+    const unsubscribe = replay.subscribe(cue => { driver.onCue(cue); drawn(); });
     update.current();
     latest.current.onApi({ready:async () => {},probe:()=>facts,draw});
     clock.loop(() => {
       if (!active) return false;
-      // Frames shown without the graphics, and not the time the page stood behind another app.
-      const now = clock.now();
-      if (away >= 0 && (away += Math.min(now - seen,FRAME_MS)) > AWAY_MS) { fail(true); return false; }
-      seen = now;
+      if (graphics.gone()) { fail(true); return false; }
       const moving = facts.moving || director.moving(driver.time.now());
       if (moving || (!latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= 32)) {
-        draw();
+        drawn();
         previous = clock.now();
       }
-      return true;
+      return active;
     });
     return () => {
       active = false;
-      surface.removeEventListener("webglcontextlost",lost);
-      surface.removeEventListener("webglcontextrestored",back);
+      graphics.stop();
       unsubscribe();
       replay.setReach(null);
       replay.setGoing(null);
@@ -118,6 +133,7 @@ export function makeStage(style:Cinema) {
   if (failed) return <StandardStage {...props} />;
   return <div data-region="stage" aria-hidden="true" style={{position:"absolute",left:rect.x,top:rect.y,width:rect.w,height:rect.h,overflow:"hidden"}}>
     <canvas ref={canvas} data-cinema="fight" data-coast={backdrop} style={{display:"block",width:"100%",height:"100%"}} />
+    <div ref={flash} style={{position:"absolute",inset:0,opacity:0,background:FLASH_LIGHT}} />
     <div style={{position:"absolute",inset:0,background:"linear-gradient(to top,#071529a0,transparent 12%),radial-gradient(ellipse at center,transparent 57%,#01071666)"}} />
   </div>;
 }

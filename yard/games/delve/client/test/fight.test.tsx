@@ -30,11 +30,11 @@ import { figureAspect, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
-import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextOf, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
+import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextOf, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
 import { script } from "../facts.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
-import { AWAY_LINE, LINE_LEAST, afterLine, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, refuser, waitingWords, watchAway } from "../fight.tsx";
+import { AWAY_LINE, LINE_LEAST, afterLine, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, openingShares, refuser, waitingWords, watchAway } from "../fight.tsx";
 import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
 import { DragStore } from "../../../../packages/shell/src/ui/drag.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -189,21 +189,23 @@ function firstFight(s = 1, kinds: readonly KindKey[] = []): { readonly state: Ga
 
 describe("the forecast over each block", () => {
   it("draws each block's tier and fire count from the forecast of the row as laid", () => {
-    // LN109's starter holds no Cairn and no Read the Grain: the first hand's first three cards are made them and a Pick.
-    const { state, obs } = firstFight(1, ["cairn", "grain", "pick"]);
+    // LN109's starter holds no Cairn and no Read the Grain: the first hand's first four cards are made them, a Pick and a Brace.
+    const { state, obs } = firstFight(1, ["cairn", "grain", "pick", "brace"]);
     expect(obs.screen.view).toBe("encounter");
     const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
     const uid = (name: string) => hand.find((c) => c.name === name)!.uid as unknown as number;
-    // A Cairn (every card to its right gains a tier), Read the Grain (the same, for this Work), then a Pick.
-    const payload = `${uid("Cairn")}@0,${uid("Read the Grain")}@1,${uid("Pick")}@2`;
+    // A Cairn lifts every card to its right by a tier. Read the Grain lifts the second card to its right by one, the third by
+    // two: the Pick right beside it gains nothing from it, the one after that does.
+    const payload = `${uid("Cairn")}@0,${uid("Read the Grain")}@1,${uid("Pick")}@2,${uid("Brace")}@3`;
     const fires = forecast(game, state, payload);
     expect(fires).not.toBeNull();
     const marks = marksByBlock(fireMarks(fires!));
     const own = hand.find((c) => c.name === "Pick")!.tier;
     expect(marks.get(0)).toMatchObject({ tier: own, times: 1 });
     expect(marks.get(1)).toMatchObject({ tier: own + 1, times: 1 });
-    expect(marks.get(2)).toMatchObject({ tier: own + 2, times: 1 });
-    expect(marks.has(3)).toBe(false);
+    expect(marks.get(2)).toMatchObject({ tier: own + 1, times: 1 });
+    expect(marks.get(3)).toMatchObject({ tier: own + 2, times: 1 });
+    expect(marks.has(4)).toBe(false);
   });
 
   it("counts a thing that fires twice, and gives it the tier of its last fire", () => {
@@ -700,6 +702,21 @@ describe("what waits past the light", () => {
       }
     });
 
+  // Regression (a player's notes on a Hard run, 2026-12-22): a Mender of the second wave stood behind the wolf the noise
+  // woke, and the wolf's chip, lifted by its place, lay on the Mender's.
+  for (const { name, box } of boxes)
+    it(`keeps a tall figure's chip clear of a short one's in front of it, at ${name}`, () => {
+      const kinds = ["delve_tender", "delve_wolf"].map((k) => figureAspect(look.figureArt(k)));
+      for (const told of [kinds, [...kinds].reverse()]) {
+        const l = fightLayout(box, [1, 2], 2, 4, 8, { foes: [wolf, wolf], told });
+        const [a, b] = l.told.map((f) => ({ x: f.intent.x - 60, y: f.intent.y - TOLD_CHIP_H, w: 120, h: TOLD_CHIP_H }));
+        expect(meet(a!, b!)).toBe(false);
+        // Each stands at its own figure's head, or over the chip that stands there.
+        for (const f of l.told) expect(f.intent.y).toBeLessThanOrEqual(f.feet.y - f.height);
+        expect(Math.max(...l.told.map((f) => f.intent.y + f.height - f.feet.y))).toBeGreaterThanOrEqual(-10);
+      }
+    });
+
   // T7 r3 fixer, 2026-12-09 (looker-first-timer F6): Wolves at the Fold's wave came in at the first Work's end with
   // nothing on the screen to say so, beside a wolf the dig had told.
   it("holds the foes of a wave the fight's tell says come in at this turn's end", () => {
@@ -734,9 +751,9 @@ describe("a waiting figure's words", () => {
   // T7 r3 fixer, 2026-12-09 (looker-rules 2): on a row that wins the fight, a told arrival's chip still said it comes in
   // next turn or the turn after; a won fight cancels it (2.10).
   it("says a row that ends the fight cancels what waits", () => {
-    for (const w of [wolf, { ...wolf, carried: true }, { ...wolf, id: "wave0", from: "wave" as const, hp: null }, { ...wolf, id: "wave0", from: "cleared" as const, hp: null }]) {
+    for (const w of [wolf, { ...wolf, carried: true }, { ...wolf, id: "wave0", from: "wave" as const }, { ...wolf, id: "wave0", from: "cleared" as const }]) {
       expect(waitingWords(w, true)).toBe("The course as laid ends the fight, so it never comes in.");
-      expect(waitingWords(w, false)).toMatch(/comes in/);
+      expect(waitingWords(w, false)).toMatch(/gets here|comes in/);
     }
   });
 });
@@ -759,8 +776,8 @@ describe("Names on a foe's plate", () => {
           const plate = f.plate;
           const line = statusLine(plate);
           const next = o.turn?.after.foes.find((x) => x.uid === (e.uid as unknown as number)) ?? null;
-          const after = next === null ? null : { hp: next.hp, block: next.block, down: next.down, lost: next.lost, hit: next.hit };
-          const items = foeLineItems(statusChips(e.statuses), marksOf(course?.foes.find((x) => x.uid === (e.uid as unknown as number)), place), after, true);
+          const after = next === null ? null : { hp: next.hp, block: next.block, down: next.down, lost: next.lost, hit: next.hit, back: next.back };
+          const items = foeLineItems(statusChips(e.statuses), marksOf(course?.foes.find((x) => x.uid === (e.uid as unknown as number)), place, null, false, { moves: reachingMoves(o.inner, e.enemy), held: false }), after, true);
           const u = lineScale(items, line, true);
           // Laid left to right in rows, each row a chip and a name under it: the rows stand inside the line.
           const widths = items.map((f) => f(u));
@@ -1044,6 +1061,13 @@ describe("a fight's opening", () => {
                 expect(b.x, at).toBeGreaterThanOrEqual(0);
                 expect(b.x + b.w, at).toBeLessThanOrEqual(l.rim.x);
                 expect(b.px, at).toBeGreaterThanOrEqual(18);
+                // With a line at the room's foot it stands at the top, clear of it, or the line waits for it to go
+                // (2026-12-22, 1728 by 934: the first fight's line lay over "Wolves at the Door").
+                if (openingShares(l, o)) {
+                  const over = openingBox(l, o, true);
+                  expect(over.y, at).toBe(openingRoom(l).y);
+                  expect(over.y + over.h + 120, `${at}: the line's room`).toBeLessThanOrEqual(openingRoom(l).y + openingRoom(l).h);
+                }
               }
             }
       // Where it stood: centred near the stage's top, it met the front foe's intent.
@@ -1060,15 +1084,15 @@ describe("an after tag's words", () => {
   // T7 r4 fixer, 2026-12-09 (looker-rules 1): a light changed each of an eel's two bites from 9 to 6, and the tag said
   // "Its move then hits you for 12"; (looker-rules 5) a row that ends the fight said "The foes act after that."
   it("says a move of several hits as its hits, and a winning row as the fight's end", () => {
-    const a = { hp: 50, block: 0, down: false, lost: false, hit: [{ n: 6, times: 2 }] };
+    const a = { hp: 50, block: 0, down: false, lost: false, hit: [{ n: 6, times: 2 }], back: [] };
     expect(afterLine(a)).toBe("50 health left. Its move then hits you 2 times for 6.");
-    const foe = { hp: 47, block: 0, down: false, lost: false, hit: null };
+    const foe = { hp: 47, block: 0, down: false, lost: false, hit: null, back: [] };
     expect(afterLine(foe, true)).not.toContain("foes act");
     expect(afterLine(foe, true)).toContain("This Work ends the fight.");
     expect(afterLine({ ...foe, hp: 0, down: true }, true)).not.toContain("foes act");
     expect(afterLine(foe, false)).toContain("The foes act after that.");
     // Wren's tag (ADDENDUM-13 item 1): a winning row says the fight ends, and never that the foes act.
-    const hero = { hp: 47, block: 0, snapped: 1, struck: 0, hits: 0, next: 47 };
+    const hero = { hp: 47, block: 0, snapped: 1, struck: 0, hits: 0, next: 47, kept: 0 };
     expect(nextLine(hero, 0, true)).not.toContain("foes");
     expect(nextLine(hero, 0, true)).toContain("This Work ends the fight.");
   });

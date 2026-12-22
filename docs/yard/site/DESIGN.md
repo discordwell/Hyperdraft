@@ -100,8 +100,8 @@ made for any other reason would publish each game's unfinished trunk head.
 
 ### 3.2 The data
 
-`build-yard.sh` writes `roguelike/games.json`, one entry a built game. The server serves exactly those games; the shelf
-and the front door read the same file.
+`scripts/roguelike/published.py` makes one row a published game (3.6). The server serves exactly those games at
+`/roguelike/games.json`; the shelf and the front door read it.
 
 | Field | From |
 |---|---|
@@ -109,29 +109,31 @@ and the front door read the same file.
 | `cover` | The manifest's new `cover`, a committed 16:10 picture, copied to `roguelike/<id>/cover.webp`. None: the title on a plain plate. |
 | `difficulties`, `screen`, `contentHash`, `saveKey`, `runlogFormat` | The game's own build: core's difficulties, the client's smallest window, `save-format.json`, the protocol's format. |
 | `commit`, `note` | The pin (`commit` as 8 hex, the form a run's header names). |
-| `art` | `{folder, style}`: the pin's folder and the manifest's style; null with no art. |
-| `date`, order | The pinned commit's date; games in the order their pins were first committed, so No. 01 is the first released. |
+| `art` | `{folder, style}`: the pin's folder and the manifest's style, for a client that reads its pictures as it starts; null for one that carries them in its build. |
+| `date`, order | The pinned commit's date; games in the order they were first published, so No. 01 is the first released. |
+| `version`, `published` | The build that is live and since when. |
 
-### 3.3 `build-yard.sh <ref> <out>`
+### 3.3 `build-yard.sh <ref> <out> <id>...`
 
-1. Each `yard/games/*/release.json` at `<ref>`: check the commit is here (else "fetch it"), archive `yard` and
-   `docs/yard` at it, `pnpm install`, and run that commit's own `pnpm -s shelf:build --game <id> --out <out>/<id>` with
+1. Each game's `yard/games/<id>/release.json` at `<ref>`: check the commit is here (else "fetch it"), archive `yard` and
+   `docs/yard` at it, `pnpm install`, and run that commit's own `pnpm -s shelf:build --game <id> --out <out>/<id>/build` with
    `VITE_YARD_COMMIT` set (fixes D1). `shelf:build` is new and lives in the yard workspace, so a game's build steps
    travel with the game. It refuses a manifest with no client, and writes the page, `save-format.json`, the wiki, the
-   audio, the cover and `entry.json`.
-2. The music check as today (`yard-beds-built.mjs`).
-3. `games.json` from the entries, the pins and the dates. The build fails on two games with one id or one save key, an
-   id in another game's `formerly`, or a `runlogFormat` the service does not read. The save key rule keeps D3 from
-   reaching a visitor.
-4. The runlog service (section 4), bundled from `<ref>`'s `yard/tools/play-server/hosted.ts` into
-   `<out>/_runlog/server.mjs`, with `service.json` naming the run log formats it reads. No game id starts with `_`.
+   audio, the cover and `entry.json`. The audio is every track the game's table names (`games/<id>/audio/table.ts`),
+   made before the client from downloads kept once in `YARD_AUDIO_CACHE`. A track that cannot be made is said on lines
+   that start with `!!`, and the build goes on (2026-12-22: two games were hosted silent and the build said nothing).
+2. The first game's own client has its music checked as today (`yard-beds-built.mjs`).
+3. A build is kept by its pin and settings, so only a moved pin is built.
+
+`build-runlog.sh <ref> <out>` bundles the runlog service (section 4) from `<ref>`'s `yard/tools/play-server/hosted.ts`
+into `<out>/server.mjs`, with `service.json` naming the run log formats it reads. `deploy.sh` puts it in the image.
 
 ### 3.4 The server and the page
 
-`roguelike.py` reads `games.json` at start, mounts each listed id as today, and serves the list at
-`/roguelike/games.json` uncached. An unlisted folder is not served. Each id in `formerly` answers 308 to the new path,
+`roguelike.py` serves each game in the published folder (3.6), asking the folder on every request, and the list at
+`/roguelike/games.json` uncached. A folder nothing names is not served. Each id in `formerly` answers 308 to the new path,
 subpath kept. Art comes from one read-only mount of the host's `art-runs`: `art/<style>/*` and its status for a game
-are read from its entry's `art` folder. The per-game mount in compose goes, and `make seed-yard-art` seeds every pin's
+are read from its row's `art` folder. The per-game mount in compose goes, and `make seed-yard-art` seeds every pin's
 folder.
 
 `Shelf.tsx` and the front door fetch the list and draw a row each: cover, title, hook, "Regular · Hard", the note, the
@@ -157,6 +159,31 @@ Story v3's S3 plans hand edits to `shelf.ts`, `build-yard.sh`, the Dockerfile, c
 and the Makefile, and says no redirect is needed because the path "has not shipped". It shipped on 2026-12-06. With
 this design S3 is the manifest alone.
 
+### 3.6 Publishing (2026-12-21)
+
+A roguelike is a finished static build, so publishing one is copying a folder. Until 2026-12-21 every game was built
+into the server's image: a deploy a game, minutes long, that answered 502 for a moment and ended every card match.
+
+```
+storage/roguelike/                    on the host, beside the deployed tree; mounted read-only at /app/shelf
+  live.json                           {"games": [row + "version" + "was": [the rows before, newest first]]}
+  <id>/<version>/version.json, build/
+```
+
+`scripts/roguelike/publish.sh <id>...` builds main's pin or takes it from the cache, sends the files that changed into
+`.incoming/`, checks the copy against its hashes, renames it into place and replaces `live.json` under a lock. It then
+reads the page, its scripts, its wiki and its questions back from the site. `--back <id>` makes the version before live
+again, `--off <id>` takes a game off, `--live` lists them, `--all` publishes every pin.
+
+- **A page open on an earlier version** asks for that build's files by their hashed names. The server finds them in the
+  versions in `was`, kept a week. Pages and JSON are the live version's alone.
+- **Refused:** a copy that is not whole; two games with one save key or storage prefix (D3); an id in another game's
+  `formerly`; a `runlogFormat` the deployed service does not read; a pin that moved while its build was made.
+- **`deploy.sh`** ships the server and the card games. It stops before it replaces anything when the published folder
+  lacks a game the site shows (`published.py ready`; `compose-up.sh` asks again, for deploys from older checkouts).
+- **The one switch:** `scripts/roguelike/first-switch.sh`, then `deploy.sh`. The script copies every game out of the
+  running container. `first-switch.sh --undo` starts the images from before.
+
 ## 4. Stat capture
 
 ### 4.1 The endpoint
@@ -177,7 +204,8 @@ check reach the whole path through port 8030.
 - `yard/tools/play-server/hosted.ts`: a `node:http` server that applies 4.2, then calls `makeRunlogStore(dir)` from
   `handler.ts`, unchanged. The dev and play servers keep using the handler directly.
 - Compose service `runlog`: the app's build, `node roguelike/_runlog/server.mjs`, the new named volume
-  `hyperdraft-yard-runs` at `/app/runs`, port 8031 inside the compose network only, `restart: unless-stopped`.
+  `hyperdraft-yard-runs` at `/app/runs`, the published folder for the builds it names, port 8031 inside the compose
+  network only, `restart: unless-stopped`.
 - `roguelike.py`: `POST /roguelike/{id}/runlog`, before the mounts. It streams the body through unbuffered (the
   service caps and drains it), passes `X-Forwarded-For` as received, answers what the service answers, answers 503
   when the service is down (the browser keeps the chunk), and logs nothing of the request.
@@ -212,7 +240,8 @@ thousands. `fetch-runs.sh` warns past 75%.
 
 - `runs/runlogs/<runId>.jsonl`: each run's lines exactly as sent. A new run is refused without its header, so every
   file starts with the header that names its build: `commit` (after D1), `contentHash`, `schema`, `tuning`.
-- `runs/builds.jsonl`: each build the service serves (id, content name, commit, date, content hashes), added at start.
+- `runs/builds.jsonl`: each build the site serves (id, content name, commit, date, content hashes), added at start and
+  whenever a publish changes the list.
 - `runs/today.json`.
 
 A header holds the build, the setup (seed, difficulty, cold open, how many runs came before), two random ids, start and
@@ -274,6 +303,24 @@ can send a well-formed chunk and only the replay checks one.
 Out: text to stdout and `runs.txt`; `runs.json` (every table with counts, and what was refused); `runs.html`, one
 static page of the tables and two bar charts with no outside scripts. Default `<first --from>/report/`, outside git.
 
+### One run at a time: `pnpm yard read-runs`
+
+`yard runs` reads everyone as numbers; `harness/cmd/read-runs.ts` reads each run a person played, soon after it is
+logged, whether or not they say so. It watches the fetched folder. A run that ended, or whose log has been still for ten
+minutes, gets a page: how it ended and where, health by fight, what was offered, taken and passed, rests and hard fights,
+a card held and looked at and never played, a choice still open where the run was left, the longest pauses. The
+strongest player and the player with habits then play from the same start on the same build, and their runs are set beside
+it (`--beside none` leaves them out). The pages go to `~/.yard/run-pages` or `--out`, never into a checkout. The command's
+own head lists its flags.
+
+A header names any build it likes, so a run is copied and run only on a build `builds.jsonl` names; where there is no
+such list, only on a commit on a branch of this repository or its origin. A run that could not be read and a test player
+that did not play are tried again after an hour, then two, then four. A card held and looked at and not played is said to
+stand out only while no other run read of that game has played it.
+
+It reads only what is on this machine: `fetch-runs.sh` (below) has to run on a schedule where the site's host can be
+reached, into the folder the watch reads.
+
 ## 6. Fetching
 
 `scripts/roguelike/fetch-runs.sh [DIR]` (default `$YARD_HOSTED_RUNS`, else `~/.yard/hosted-runs`):
@@ -291,8 +338,8 @@ Then `pnpm yard runs --from DIR/runlogs`. `--local` runs the same `docker compos
 
 ## 7. Test plan
 
-The lever: `scripts/roguelike/local-site.sh up|down [--volumes]` stages a ref as `deploy.sh` does, runs
-`build-yard.sh`, and starts `docker compose -p yard-site-test` with an override that publishes a local port and mounts
+The lever: `scripts/roguelike/local-site.sh up|down [--volumes]` stages a ref as `deploy.sh` does, publishes its
+games into the stage, and starts `docker compose -p yard-site-test` with an override that publishes a local port and mounts
 an empty art folder.
 
 1. **Unit, fast** (`pnpm game`, `ci_quick`, the frontend's tests): `hosted.test.ts` on every row of 4.2, in-process,

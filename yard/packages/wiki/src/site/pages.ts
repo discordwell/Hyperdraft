@@ -5,8 +5,8 @@
 // line that tells how a game's run works is the game's own (own.ts), and a
 // fight, health and a card that stays in play are named by its words table.
 
-import type { CardId, EnemyDef } from "@yard/core";
-import { andList, caseSlots, hasEnergyPool, orList, pluralOf, relicWord, wordsOf } from "@yard/core";
+import type { CardId, EnemyDef, FavorDef } from "@yard/core";
+import { RACK, andList, cardDef, cardTextAt, caseSlots, hasEnergyPool, mechFoeBody, orList, pluralOf, relicWord, wordsOf } from "@yard/core";
 import type { Part, Sentence } from "../behaviour.ts";
 import { plainSentence, traitLines } from "../behaviour.ts";
 import type { CaseFacts, FlagFacts } from "../cases.ts";
@@ -16,8 +16,10 @@ import type { ExampleView } from "../examples.ts";
 import type { Term } from "../glossary.ts";
 import { familiarLine, slugOf, termAnchor, termPath } from "../glossary.ts";
 import type { CardFacts, EnemyFacts, IntentIcon, Model, PersonFacts, RelicFacts } from "../model.ts";
-import { RARITY_ORDER, typeNames } from "../model.ts";
+import { RARITY_ORDER, relicRarity, typeNames } from "../model.ts";
 import type { Cite, OwnPart, OwnStop } from "../own.ts";
+import type { Question } from "../registry.ts";
+import { pageOf } from "../registry.ts";
 import type { Manual } from "../manual.ts";
 import type { Rule } from "../rules.ts";
 import { rulesInForce } from "../manual.ts";
@@ -57,6 +59,17 @@ function spoilerTitle(v: ExampleView): string {
 
 const exampleTitle = (v: ExampleView): string => (v.act === SPOILER_ACT ? spoilerTitle(v) : v.example.title);
 
+/** The questions a page answers, each with its answer; "" for none. */
+function askedList(model: Model, from: string, answered: readonly Question[], self?: string): string {
+  return answered.length === 0 ? "" : `<dl class="gl-asked">${answered.map((x) => `<dt>${rich(x.q, ro(model, from, self))}</dt><dd>${rich(x.a, ro(model, from, self))}</dd>`).join("")}</dl>`;
+}
+
+/** The questions of a page that is no term's, by its id (own.ts `pageQuestions`), under a heading where the page has room for one. */
+function askedOf(model: Model, from: string, page: string, self?: string, heading = ""): string {
+  const list = askedList(model, from, model.own.pageQuestions?.[page] ?? [], self);
+  return list === "" ? "" : `${heading === "" ? "" : `\n<h2>${esc(heading)}</h2>`}${list}`;
+}
+
 function ruleBlock(model: Model, from: string, r: Rule, self?: string, idPrefix = ""): string {
   const order = r.order ? '<span class="badge badge-order" title="It fixes what happens first">Timing</span>' : "";
   const all = (model.covers.get(r.n) ?? []).map((id) => model.examples.find((e) => e.example.id === id)).filter((v): v is ExampleView => v !== undefined);
@@ -64,8 +77,10 @@ function ruleBlock(model: Model, from: string, r: Rule, self?: string, idPrefix 
   // (W1 r1 p1, looker-rules F22: rule 4 had no "See it played").
   const open = all.filter((v) => v.act !== SPOILER_ACT);
   const shown = open.length === 0 ? all.slice(0, 1) : open;
+  // A rule's questions stand by it in its section, and not where the manual quotes it again.
+  const asked = r.id === undefined || from !== sectionPath(model.book, r.section) ? "" : askedOf(model, from, `u:${r.id}`);
   const see = shown.length === 0 ? "" : `<span class="rule-see">See it played: ${shown.slice(0, 2).map((v) => a(from, examplePath(v), esc(v.act === SPOILER_ACT ? `an Act ${SPOILER_ACT} example` : v.example.title))).join("; ")}</span>`;
-  return `<li class="rule${r.order ? " rule-order" : ""}" id="${idPrefix}rule-${r.n}"><span class="rule-n">${r.n}</span><div class="rule-body"><p>${order} ${rich(r.text, ro(model, from, self))}</p>${see === "" ? "" : `<p class="rule-meta">${see}</p>`}</div></li>`;
+  return `<li class="rule${r.order ? " rule-order" : ""}" id="${idPrefix}rule-${r.n}"><span class="rule-n">${r.n}</span><div class="rule-body"><p>${order} ${rich(r.text, ro(model, from, self))}</p>${see === "" ? "" : `<p class="rule-meta">${see}</p>`}${asked}</div></li>`;
 }
 
 function inForce(model: Model, ns: readonly number[]): Rule[] {
@@ -195,8 +210,7 @@ function glossaryPage(model: Model): string {
     // The mechanic's page, where the game's terms give one (own.ts `termPages`): its lines past the popout's own line.
     const page = (model.own.termPages?.[t.id] ?? []).filter((l) => l !== t.short);
     const lines = page.length === 0 ? "" : `<ul class="gl-page">${page.map((l) => `<li>${rich(l, ro(model, from, t.id))}</li>`).join("")}</ul>`;
-    const answered = model.own.termQuestions?.[t.id] ?? [];
-    const asked = answered.length === 0 ? "" : `<dl class="gl-asked">${answered.map((x) => `<dt>${rich(x.q, ro(model, from, t.id))}</dt><dd>${rich(x.a, ro(model, from, t.id))}</dd>`).join("")}</dl>`;
+    const asked = askedList(model, from, model.own.termQuestions?.[t.id] ?? [], t.id);
     return `<div class="gl-entry" id="${termAnchor(t)}"><dt>${t.glyph === undefined ? "" : glyph(t.glyph, "g gl-g")}<span class="gl-name">${esc(t.name)}</span> <span class="gl-kind">${KIND_ONE[t.kind]}</span></dt><dd><p>${rich(t.short, ro(model, from, t.id))}</p>${lines}${asked}<p class="gl-meta">${fam}${more.length === 0 ? "" : ` <span class="gl-more">${more.join(" · ")}</span>`}</p></dd></div>`;
   };
   // A kind with no term is no group and no jump (W1 r1, looker-screen 14: "Symbols" headed nothing).
@@ -279,9 +293,10 @@ const deckName = (model: Model, id: string): string => model.own.deckNames[id] ?
 
 /**
  * Whether the game's cards come in more than one deck: a game of one deck shows no deck, to filter by or on a card
- * (W1 r1, looker-rules F13: "Deck: Neutral" on every card of the third game).
+ * (W1 r1, looker-rules F13: "Deck: Neutral" on every card of the third game). The starting cards are no deck of their
+ * own: beside one pool they printed "Deck: Neutral" and "More Neutral cards" again (2026-12-22).
  */
-const manyDecks = (model: Model): boolean => new Set(model.cards.flatMap((c) => (c.def.type === "junk" ? [] : [c.def.archetype]))).size > 1;
+const manyDecks = (model: Model): boolean => new Set(model.cards.flatMap((c) => (c.def.type === "junk" || c.def.archetype === "starter" ? [] : [c.def.archetype]))).size > 1;
 
 function cardItem(model: Model, from: string, c: CardFacts): string {
   const d = c.def;
@@ -420,14 +435,17 @@ export function cardPage(model: Model, c: CardFacts): string {
   const views = model.examples.filter((v) => v.played.has(d.id) && v.act !== SPOILER_ACT);
   const body = `<div class="hero">
 <div class="card-pair${upgradeShows(c) ? "" : " card-one"}">${cardFace(model, from, c, false, false)}${upgradeShows(c) ? cardFace(model, from, c, true, false) : ""}</div>
-<div class="hero-side"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${c.tiers === null ? "" : `
+<div class="hero-side"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${c.tiers === null || oneTier(c.tiers) ? "" : `
 <h2>Tiers</h2>${tiersList(model, from, c.tiers)}`}
 ${termDefs === "" ? "" : `<h2>Keywords</h2><dl class="term-defs">${termDefs}</dl>`}</div>
-</div>
+</div>${askedOf(model, from, pageOf({ kind: "card", id: d.id }), `c:${c.slug}`, "Questions")}
 ${kin.length === 0 ? "" : `<h2>${d.type === "junk" ? "Other Junk" : one ? `More ${esc(d.rarity)} cards` : `More ${esc(deckName(model, d.archetype))} cards`}</h2><ul class="strip">${kin.map((k) => `<li>${a(from, cardPath(k), `${picture(k.art, "", "pic-thumb")}<span>${esc(k.def.name)}</span>`, "thumb", ` data-tip="c:${esc(k.slug)}"`)}</li>`).join("")}</ul>`}
 ${views.length === 0 ? "" : `<h2>Played in an example</h2><ul class="plain">${views.map((v) => `<li>${a(from, examplePath(v), esc(v.example.title))}</li>`).join("")}</ul>`}`;
   return page({ path: from, title: d.name, kind: `${c.typeName} card`, crumbs: [["index.html", "Wiki"], ["cards/index.html", "Cards"]], body });
 }
+
+/** Whether a card never changes: one name and one text at every tier. Its page said it reads the same "from" its name "to" its name. */
+const oneTier = (tiers: NonNullable<CardFacts["tiers"]>): boolean => tiers.every((t) => t.name === tiers[0]?.name && t.text === tiers[0]?.text);
 
 /**
  * A card's words at each tier, or one line where every tier reads the same (W1 r1 p1, looker-screen 4: Temper's page
@@ -459,7 +477,7 @@ function relicsIndex(model: Model): string {
   const controls = `<form class="filters" data-gallery-for="relics" onsubmit="return false">
 <button type="button" class="fold" aria-expanded="true">Filter and sort</button>
 <label class="f f-q">Find <input type="search" data-f="q" placeholder="name or text"></label>
-${select("rarity", "Rarity", rarities.map((r) => [r, cap(r)]))}
+${select("rarity", "Rarity", rarities.map((r) => [r, cap(relicRarity(r))]))}
 ${select("kw", "Keyword", kws.map((t) => [t.id, t.name]))}
 ${sortSelect([["rank", "Rarity"], ["name", "Name"]])}
 <output class="count" data-count></output>
@@ -475,10 +493,10 @@ function relicPage(model: Model, r: RelicFacts): string {
   const kin = model.relics.filter((x) => x.def.rarity === r.def.rarity && x !== r);
   const termDefs = r.terms.map((t) => `<dt>${termChip(model, from, t)}</dt><dd>${rich(t.short, ro(model, from, t.id))}</dd>`).join("");
   const body = `<div class="hero hero-figure">${picture(r.art, r.def.name, "pic-relic pic-big")}<div class="hero-side"><p class="big-text">${rich(r.text, roPlay(model, from))}</p>
-<dl class="facts"><dt>Rarity</dt><dd>${a(from, `relics/index.html?rarity=${r.def.rarity}`, esc(cap(r.def.rarity)))}</dd></dl>
-${termDefs === "" ? "" : `<h2>Keywords</h2><dl class="term-defs">${termDefs}</dl>`}</div></div>
-${kin.length === 0 ? "" : `<h2>More ${esc(r.def.rarity)} ${esc(relicsWord(model))}</h2><ul class="strip">${kin.map((k) => `<li>${a(from, relicPath(k), `${picture(k.art, "", "pic-thumb pic-relic")}<span>${esc(k.def.name)}</span>`, "thumb", ` data-tip="r:${esc(k.slug)}"`)}</li>`).join("")}</ul>`}`;
-  return page({ path: from, title: r.def.name, kind: `${cap(r.def.rarity)} ${relicOne(model)}`, crumbs: [["index.html", "Wiki"], ["relics/index.html", Relics(model)]], body });
+<dl class="facts"><dt>Rarity</dt><dd>${a(from, `relics/index.html?rarity=${r.def.rarity}`, esc(cap(relicRarity(r.def.rarity))))}</dd></dl>
+${termDefs === "" ? "" : `<h2>Keywords</h2><dl class="term-defs">${termDefs}</dl>`}</div></div>${askedOf(model, from, pageOf({ kind: "trophy", id: r.def.id }), `r:${r.slug}`, "Questions")}
+${kin.length === 0 ? "" : `<h2>More ${esc(relicRarity(r.def.rarity))} ${esc(relicsWord(model))}</h2><ul class="strip">${kin.map((k) => `<li>${a(from, relicPath(k), `${picture(k.art, "", "pic-thumb pic-relic")}<span>${esc(k.def.name)}</span>`, "thumb", ` data-tip="r:${esc(k.slug)}"`)}</li>`).join("")}</ul>`}`;
+  return page({ path: from, title: r.def.name, kind: `${cap(relicRarity(r.def.rarity))} ${relicOne(model)}`, crumbs: [["index.html", "Wiki"], ["relics/index.html", Relics(model)]], body });
 }
 
 // ---------------------------------------------------------------------------
@@ -547,7 +565,7 @@ function enemyPage(model: Model, e: EnemyFacts): string {
 <dl class="facts">
 <dt>Act</dt><dd>${d.acts.map((n) => a(from, `enemies/index.html?act=${n}`, `Act ${n}`)).join(", ")}</dd>
 <dt>Role</dt><dd>${esc(roleSaid(model.game, d.role))}</dd>
-<dt>${healthHead(model)}</dt><dd>${e.hpRegular}${hardText(model, e) === String(e.hpRegular) ? "" : `; on Hard ${esc(hardText(model, e))}`}</dd>
+${mechFoeBody(model.game, d.id) !== null ? `<dt>Body</dt><dd>${esc(mechFoeBody(model.game, d.id)!)}</dd>` : `<dt>${healthHead(model)}</dt><dd>${e.hpRegular}${hardText(model, e) === String(e.hpRegular) ? "" : `; on Hard ${esc(hardText(model, e))}`}</dd>`}
 </dl>
 <h2>Intents</h2>
 ${intentRows(model, from, e)}
@@ -555,7 +573,7 @@ ${intentRows(model, from, e)}
 ${drawnAs(model, from, e)}
 </div></div>
 <h2>What it does</h2>
-${sentencesHtml(model, from, e.behaviour.sentences)}${partsOf(model, from, traitsPart(d))}${partsOf(model, from, model.own.enemyParts?.(d.id) ?? [])}
+${sentencesHtml(model, from, e.behaviour.sentences)}${partsOf(model, from, traitsPart(d))}${partsOf(model, from, model.own.enemyParts?.(d.id) ?? [])}${askedOf(model, from, pageOf({ kind: "foe", id: d.id }), `e:${e.slug}`, "Questions")}
 ${metIn(model, from, e)}${basedOnLine(from, d.id)}`;
   return page({
     path: from,
@@ -597,7 +615,8 @@ let SPOILER_ACT = 3;
 
 /** The model's act hidden until asked (`SPOILER_ACT`), as the model marks its spoilers. */
 export function spoilerAct(model: Model): number {
-  return model.acts.length > 1 ? Math.max(...model.acts) : 0;
+  // A wiki that leaves its last act out holds nothing of it to fold.
+  return model.acts.length > 1 && model.leftOut === null ? Math.max(...model.acts) : 0;
 }
 
 function casePath(c: CaseFacts): string {
@@ -789,6 +808,20 @@ function inCases(model: Model, from: string, p: PersonFacts, cases: readonly Cas
   return andList([...open, ...later]);
 }
 
+/** What each favor does, act by act where the acts differ. */
+function favorText(model: Model, f: FavorDef): string {
+  const says = f.cards.map((c) => cardTextAt({ game: model.game, combat: null }, cardDef(model.game.content, c), 0));
+  return new Set(says).size === 1 ? says[0]! : says.map((t, i) => `Act ${i + 1}: ${t}`).join(" ");
+}
+
+/** Who may come to owe you one, and what each does when you ask. */
+function owedList(model: Model, from: string): string {
+  const all = Object.values(model.game.content.favors ?? {});
+  if (all.length === 0) return "";
+  const rows = all.map((f) => `<li id="owes-${esc(slugOf(f.id))}"><b>${esc(f.name)}</b> ${rich(favorText(model, f), ro(model, from))}</li>`).join("");
+  return `<h2>Who may owe you one</h2><p>Up to ${RACK} people can owe you at once. In a fight, on your turn, each does this once, for no energy.</p><ul class="owed">${rows}</ul>`;
+}
+
 function peoplePage(model: Model): string {
   const from = "people.html";
   const acts = [...new Set(model.people.map((p) => p.act))].sort();
@@ -810,7 +843,7 @@ function peoplePage(model: Model): string {
       return act === SPOILER_ACT ? spoiler(`Met first in Act ${act}: ${list.length} ${list.length === 1 ? "person" : "people"}.`, inner) : `<h2>Met in Act ${act}</h2>${inner}`;
     })
     .join("\n");
-  return page({ path: from, title: "People", crumbs: [["index.html", "Wiki"]], wide: true, lede: model.own.lines.people, body: groups });
+  return page({ path: from, title: "People", crumbs: [["index.html", "Wiki"]], wide: true, lede: model.own.lines.people, body: `${owedList(model, from)}${groups}` });
 }
 
 // ---------------------------------------------------------------------------
@@ -865,7 +898,7 @@ function examplePage(model: Model, v: ExampleView): string {
   const played = model.cards.filter((c) => v.played.has(c.def.id));
   const head = place === undefined ? "" : `<div class="hero hero-place"><div class="place">${picture(model.art.place(place.def.id), place.def.name, "pic-place")}</div><div class="hero-side"><dl class="facts"><dt>${cap(fightWord(model))}</dt><dd>${cases.map((c) => a(from, casePath(c), esc(caseLabel(model, c)), "ent", ` data-tip="k:${esc(c.slug)}"`)).join(", ")}</dd><dt>${rulesWord(model, v.example.teaches)}</dt><dd>${ruleRefs(model, from, v.example.teaches)}</dd></dl>${enemies.length === 0 ? "" : `<ul class="gallery enemies-grid small-grid">${enemies.map((e) => `<li>${enemyTile(model, from, e)}</li>`).join("")}</ul>`}</div></div>`;
   const cardsUsed = played.length === 0 ? "" : `<h3>Cards it plays or spends</h3><ul class="strip">${played.map((k) => `<li>${a(from, cardPath(k), `${picture(k.art, "", "pic-thumb")}<span>${esc(k.def.name)}</span>`, "thumb", ` data-tip="c:${esc(k.slug)}"`)}</li>`).join("")}</ul>`;
-  const inner = `${head === "" ? `<p>Shows rules ${ruleRefs(model, from, v.example.teaches)}.</p>` : head}
+  const inner = `${head === "" ? `<p>Shows ${rulesWord(model, v.example.teaches).toLowerCase()} ${ruleRefs(model, from, v.example.teaches)}.</p>` : head}
 <h2>Setup</h2>
 <p><strong>${r(v.where)}</strong></p>
 <ul class="setup">${v.setup.map((l) => `<li>${r(l)}</li>`).join("")}</ul>
@@ -1045,6 +1078,7 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
   for (const c of model.cases) add(casePath(c), casePage(model, c));
   if (model.flags.length > 0) add(flagsPath(), flagsPage(model));
   if (model.people.length > 0) add("people.html", peoplePage(model));
+  for (const f of Object.values(model.game.content.favors ?? {})) search.push({ t: `${f.name} owes you one`, k: "People", u: `people.html#owes-${slugOf(f.id)}`, x: favorText(model, f), m: "favor owes ask" });
   if ((model.own.runParts ?? []).length > 0) {
     add(RUN_PATH, runPage(model));
     search.push({ t: runTitle(model), k: "The run", u: RUN_PATH, x: "", m: (model.own.runParts ?? []).map((p) => p.title).join(" ") });
@@ -1061,7 +1095,7 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
   add("relics/index.html", relicsIndex(model));
   for (const r of model.relics) {
     add(relicPath(r), relicPage(model, r));
-    search.push({ t: r.def.name, k: `${cap(r.def.rarity)} ${relicOne(model)}`, u: relicPath(r), x: r.text });
+    search.push({ t: r.def.name, k: `${cap(relicRarity(r.def.rarity))} ${relicOne(model)}`, u: relicPath(r), x: r.text });
   }
   add("enemies/index.html", enemiesIndex(model));
   for (const e of model.enemies) {
@@ -1098,7 +1132,7 @@ export function tipsJs(model: Model): string {
     tips[`t:${t.id}`] = { n: t.name, k: t.kind === "status" ? "Status" : t.kind === "symbol" ? "Symbol" : t.kind === "keyword" ? "Keyword" : "Term", d: plain(t.short), f: familiarLine(t), ...(t.glyph === undefined ? {} : { g: t.glyph }), ...linked(t.short, t.id) };
   }
   for (const c of model.cards) tips[`c:${c.slug}`] = { n: c.def.name, k: `${c.typeName}${c.cost === null ? "" : ` · ${c.cost} energy`}`, d: c.text, ...linked(c.text, `c:${c.slug}`, true) };
-  for (const r of model.relics) tips[`r:${r.slug}`] = { n: r.def.name, k: `${cap(r.def.rarity)} ${relicOne(model)}`, d: r.text, ...linked(r.text, `r:${r.slug}`, true) };
+  for (const r of model.relics) tips[`r:${r.slug}`] = { n: r.def.name, k: `${cap(relicRarity(r.def.rarity))} ${relicOne(model)}`, d: r.text, ...linked(r.text, `r:${r.slug}`, true) };
   const fight = fightWord(model);
   for (const e of model.enemies) tips[`e:${e.slug}`] = e.spoiler ? { n: `Act ${SPOILER_ACT} enemy`, k: "Enemy", d: `Met in Act ${SPOILER_ACT}.` } : { n: e.def.name, k: `${roleSaid(model.game, e.def.role)} · ${hpSaid(model, e)}`, d: e.intents.map((i) => i.text).join(" · ") };
   for (const p of model.people) tips[`p:${p.slug}`] = { n: p.name, k: "Person", d: p.line ?? `In ${p.cases.length} ${fight}${p.cases.length === 1 ? "" : "s"}.` };

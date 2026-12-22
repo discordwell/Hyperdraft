@@ -1,14 +1,16 @@
 import { park, pump } from './collection.ts';
 import { batches } from './batches.ts';
-import { levels, terraces } from './terraces.ts';
+import { fightTerraces, levels, terraces } from './terraces.ts';
+import { PLATE, SET, type FightPlace } from '../shape.tsx';
 import { sentinels, batteries } from './monuments.ts';
 import * as T from 'three';
 import { P, random, step as defaultStep, type Step } from './palette.ts';
 import { buildAt, atmosphere, finish, group, mesh, box, egg, rod, ring, cord, loft, plate, weather, soot, type Pt } from './materials.ts';
 import { landing, fallout } from './landing.ts';
 import { horizon } from './sky.ts';
+import { undercity } from './undercity.ts';
 
-export const places = ['holy-ground', 'no-mans-land', 'deep-end', 'home', 'last-park', 'pump-room'] as const;
+export const places = ['holy-ground', 'no-mans-land', 'deep-end', 'home', 'last-park', 'pump-room', 'undercity'] as const;
 const screenVertex = `
 varying vec2 st;
 void main(){
@@ -795,10 +797,11 @@ function footlights(root: T.Group, act: number, beyond: boolean) {
 
 // Stub planes on a low, blunt landing hull. Far enough off that the
 // cabin ports are pinpricks even against a flare.
-function dropShips(root:T.Group,intro:boolean) {
+function dropShips(root:T.Group,intro:boolean,playing=false) {
   const ships=group(layer(root,-32));
   ships.name='future:drop-ship';
-  const column=intro?[[558,350,.83],[588,410,.63]]:
+  const column=playing ? [[0,410,1.34],[105,432,1.01],[188,452,.77]] :
+    intro?[[558,350,.83],[588,410,.63]]:
     [[-18,258,1],[91,312,.68],[182,346,.53]];
   for(const [x,y,scale] of column as Pt[]) {
     const hull=group(ships,x,y,0);
@@ -830,6 +833,26 @@ function dropShips(root:T.Group,intro:boolean) {
     });
     mesh(ships,light,new T.PlaneGeometry(73*scale,44*scale),x,y-18*scale,3);
   }
+  return ships;
+}
+
+// Cinema makes the world before it knows the size, then keeps it through
+// resizes. The first draw of a batch sees the new camera before Three
+// calculates its model-view matrix. Don't cull on the previous frame's fit.
+function fitView(root:T.Group, fit:(aspect:number)=>void) {
+  let last=0;
+  const resize:T.Mesh['onBeforeRender']=(_renderer,_scene,camera)=>{
+    if (!(camera instanceof T.PerspectiveCamera) || camera.aspect===last) return;
+    last=camera.aspect;
+    fit(last);
+    root.updateMatrixWorld(true);
+  };
+  root.traverse(o=>{
+    if(o instanceof T.Mesh) {
+      o.frustumCulled=false;
+      o.onBeforeRender=resize;
+    }
+  });
 }
 
 export function makeWorld(backdrop: string, title = false, step: Step = defaultStep, aspect=16/9) {
@@ -837,19 +860,46 @@ export function makeWorld(backdrop: string, title = false, step: Step = defaultS
 }
 function buildWorld(backdrop: string, title: boolean, step: Step, aspect:number) {
   const beyond = step==='beyond';
+  const fight=(Object.keys(SET) as FightPlace[]).find(place=>PLATE[place]===backdrop);
+  const playing=!!fight || backdrop===PLATE.home || backdrop===PLATE['pump-room'];
+  if(playing) backdrop=backdrop.replaceAll('/','.');
   const room=backdrop==='pump-room'||backdrop==='bg.park.pump';
   if(room||backdrop==='last-park'||backdrop==='bg.park.last'){
     const root=new T.Group();
-    if(room) pump(root,1000*aspect);
-    const reflect=room ? undefined : park(root,1000*aspect,beyond);
+    const width=playing?2200:1000*aspect;
+    if(room) pump(root,width);
+    const reflect=room ? undefined : park(root,width,beyond,playing);
     batches(root);
+    if(playing) {
+      const spans=new Set<T.IUniform>();
+      root.traverse(o=>{
+        if(o instanceof T.Mesh && o.material instanceof T.ShaderMaterial && o.material.uniforms['span'])
+          spans.add(o.material.uniforms['span']);
+      });
+      fitView(root,a=>{
+        root.scale.x=1000*a/width;
+        for(const span of spans) span.value=1000*a;
+      });
+    }
     return {root,reflect,animate(_time:number){}};
+  }
+  if(backdrop==='undercity'||backdrop==='bg.city.drain'){
+    const scene=new T.Group(), {drain,clock,wide}=undercity(scene), apron=fightTerraces(scene,'undercity');
+    finish(scene,1,step,true);
+    batches(scene,[drain,apron]);
+    // The drain is as wide as the stage is, and the deck across its mouth spans it (see the fights' aprons below).
+    fitView(scene,a=>{
+      drain.scale.x=wide.value=Math.max(1,a/1.9);
+      apron.scale.x=apron.scale.y*a/2;
+    });
+    return {root:scene,animate(time:number){clock.value=time;}};
   }
   const intro = backdrop === 'procession';
   const front = backdrop.includes('no-mans-land') || backdrop.includes('front');
   const inside = backdrop.includes('deep-end') || backdrop.includes('pool') || backdrop.includes('dome');
   const home = backdrop.endsWith('home') || backdrop.includes('rail') || title || backdrop === 'title';
-  const root = new T.Group(), clock = { value: 0 }, map = horizon(front, inside, home, intro, beyond);
+  const scene = new T.Group(), root = playing ? group(scene) : scene;
+  const clock = { value: 0 }, map = horizon(front, inside, home, intro, beyond);
   // The dome and the war sky use the same display-space dyes as the rest
   // of the set, also when Cinema paints straight to its canvas.
   const sky = new T.ShaderMaterial({
@@ -858,7 +908,8 @@ function buildWorld(backdrop: string, title: boolean, step: Step, aspect:number)
   });
   // The camera looks up past the steeples in the procession.
   mesh(layer(root, -76), sky, new T.PlaneGeometry(2600, intro ? 726 : 640), 0, intro ? 223 : 180);
-  if(intro || backdrop==='no-mans-land' || backdrop==='bg.front.trench') dropShips(root,intro);
+  const ships=intro || backdrop==='no-mans-land' || backdrop==='bg.front.trench'
+    ? dropShips(scene,intro,playing) : undefined;
   if (front) {
     frontLine(root);
     batteries(layer(root,-18),beyond);
@@ -873,15 +924,32 @@ function buildWorld(backdrop: string, title: boolean, step: Step, aspect:number)
   }
   const stair = !front && !inside && !home;
   if (stair && !intro) landing(root,beyond);
-  if (!inside) fallout(root, clock,beyond);
-  if (!intro) floor(root, map, front, inside, stair,beyond,home);
-  if (!intro && !home && !backdrop.startsWith('art/')) terraces(root,front?2:inside?3:1);
-  if (!intro && !title && !backdrop.startsWith('art/') && !backdrop.startsWith('bg.'))
-    footlights(root, home?0:front?2:inside?3:1, beyond);
-  finish(root,1,step,inside || front);
+  if (!inside) fallout(scene, clock,beyond);
+  if (!intro) floor(scene, map, front, inside, stair,beyond,home);
+  const apron=fight && fight!=='last-park' ? fightTerraces(scene,fight) : undefined;
+  if (!playing && !intro && !home && !backdrop.startsWith('art/')) terraces(root,front?2:inside?3:1);
+  if (!intro && !title && !backdrop.startsWith('art/') && (!backdrop.startsWith('bg.') || playing))
+    footlights(scene, home?0:front?2:inside?3:1, beyond);
+  finish(scene,1,step,inside || front);
   const rail=root.getObjectByName('oldest-rail');
-  batches(root,rail?[rail]:[]);
-  return { root, animate(time: number) { clock.value = time; } };
+  const joints:T.Object3D[]=rail?[rail]:[];
+  if(playing) joints.push(root);
+  if(apron) joints.push(apron);
+  batches(scene,joints);
+  if(playing) fitView(scene,a=>{
+    // Keep the city at its natural height. Open the sides of the panorama
+    // only once the camera sees past the outer bays.
+    root.scale.x=Math.max(1,a/2.18);
+    // On a desk the Cook's cleaver reaches the skyline. Fly over the
+    // left battery. On phones the line covers that part of the sky, so
+    // lead at 55.8% across, just past the longest line. The desk stage
+    // ends at 1440/528 and the shortest phone aspect is 712/242.
+    if(ships) ships.position.x=a>2.8 ? 58*a : -500;
+    // At the apron, scale.y already includes the camera distance (5 - z).
+    // Its model spans two view heights, so only the aspect ratio remains.
+    if(apron) apron.scale.x=apron.scale.y*a/2;
+  });
+  return { root:scene, animate(time: number) { clock.value = time; } };
 }
 
 export function patina(root: T.Group, strength = 1) {

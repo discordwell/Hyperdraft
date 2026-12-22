@@ -1,14 +1,16 @@
 // The template's pages (packages/shell/src/game.ts `Views`) on the chassis's screens: the run layer between fights (a
-// grid dug down through, grid.tsx, or the act's map), the fight (fight.tsx, over the stage), the reward, a rest, the two
-// services (the Fence and Study), the ending, the deck and map drawers, and a scene the run plays over any of them.
+// grid dug down through, grid.tsx, or the act's map), the fight (fight.tsx, over the stage), the reward, a rest, the
+// services (the Fence, Study and an event, event.tsx), the ending, the deck and map drawers, and a scene the run plays over any of them.
 // Plain pages from the shell's parts: a T7 replaces each with the game's own, one at a time. Every legal action has one
 // control on its page.
 
 import type { ReactNode } from "react";
+import { useCallback, useState } from "react";
 import type { CardFaceView, FenceView, Observation } from "../../../packages/core/src/index.ts";
 import { onMap } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import type { ActionKey, Legal, Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import { EndingParts } from "../../../packages/shell/src/app/Ending.tsx";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
@@ -17,12 +19,14 @@ import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { Model, Shape } from "./engine.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
+import { EventPage, eventOf } from "./event.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
 import { AheadRow, BehindItem, DigGrid, MARKS, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
@@ -31,8 +35,8 @@ import { LIFTS } from "./art.tsx";
 
 type Props = ViewProps<Shape>;
 
-const CARD = { w: 152, h: 212 } as const;
-const SMALL = { w: 96, h: 134 } as const;
+const CARD = { w: 200, h: 279 } as const;
+const SMALL = { w: 120, h: 167 } as const;
 
 /** The page's observation: the one presented (a step's first, until a cut). */
 const pageObs = (m: Model) => m.shown ?? m.obs;
@@ -76,6 +80,16 @@ export function Body(props: { readonly region: string; readonly children: ReactN
   return (
     <div data-region={props.region} className="col" style={{ position: "absolute", ...(w === null ? { left: 0, right: 0, top: 36, bottom: 0 } : { left: w.x, top: w.y, width: w.w, height: w.h }), alignItems: "center", justifyContent: "center", gap: 20, padding: 24 }}>
       {props.children}
+    </div>
+  );
+}
+
+/** What a page is for, in a few words, and a line under it. */
+function Heading(props: { readonly children: ReactNode; readonly line?: ReactNode }) {
+  return (
+    <div style={{ textAlign: "center" }}>
+      <h1 className="display" style={{ fontSize: "var(--fs-title)", margin: 0 }}>{props.children}</h1>
+      {props.line !== undefined && <p style={{ margin: "6px 0 0", fontSize: "var(--fs-lg)", opacity: 0.85 }}>{props.line}</p>}
     </div>
   );
 }
@@ -128,17 +142,24 @@ function nameOf(k: string): string {
 }
 
 /** Offered cards, each a button that takes it, drawn as the hand draws them. */
-export function Offered(props: { readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number }[]; readonly zone: string; readonly small?: boolean }) {
+export function Offered(props: { readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly sold?: boolean; readonly was?: CardFaceView }[]; readonly zone: string; readonly small?: boolean }) {
   // A few cards are drawn large; a whole deck small, in rows of a fixed width, so the page's controls stay on screen
   // and a new window size never moves a card to another row.
   const small = props.small === true || props.cards.length > 5;
   const size = small ? SMALL : CARD;
   return (
-    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: small ? 10 : 18, width: small ? (SMALL.w + 10) * 9 : undefined }}>
+    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: small ? 10 : 18, width: small ? (SMALL.w + 10) * 8 : undefined }}>
       {props.cards.map((c) => (
-        <ActionButton key={c.uid} actionKey={c.key} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
-          <Card face={faceOf(c.face, c.uid)} w={size.w} h={size.h} zone={props.zone} tips />
-        </ActionButton>
+        <span key={c.uid} className="col" style={{ alignItems: "center", gap: 6, opacity: c.sold === true ? 0.35 : 1 }}>
+          <ActionButton actionKey={c.key} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
+            <Card face={faceOf(c.face, c.uid)} w={size.w} h={size.h} zone={props.zone} tips />
+          </ActionButton>
+          {c.price !== undefined && (
+            <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", opacity: c.sold === true || c.key !== null ? 1 : 0.5 }}>
+              {c.sold === true ? "SOLD" : <><Glyph name="gold" size={20} />{c.price}</>}
+            </span>
+          )}
+        </span>
       ))}
     </div>
   );
@@ -210,6 +231,7 @@ function Reward(props: Dressed) {
     <>
       <Bar {...props} />
       <Body region="reward" window={windowOf(props)}>
+        <Heading>{choice?.choice === "card" ? "Take a card" : "Take one"}</Heading>
         {choice?.choice === "card" && <Offered zone="reward" cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
         {/* A relic offered (a harder fight's, a boss's, a prize's): its picture, name and what it does, the button that takes it. */}
         {relics.length > 0 && (
@@ -236,28 +258,65 @@ export function removalEnds(f: FenceView, gold: number): boolean {
   return !f.cards.some((c) => !c.sold && c.price <= left) && !f.relics.some((r) => !r.sold && r.price <= left);
 }
 
+/** The shop, and over it the deck to take a card out of (the shell's TakeOut), which leaves the page under it out of reach. */
 function Fence(props: Dressed) {
+  const [taking, setTaking] = useState(false);
+  const shut = useCallback(() => setTaking(false), []);
   const o = pageObs(props.model);
   const legal = props.model.legal;
+  if (o === null || o.screen.view !== "fence") return null;
+  const shop = o.screen;
   const buy = (card: string) => legal.find((l) => l.action.t === "buyCard" && l.action.card === card)?.key ?? null;
-  const remove = (uid: number) => legal.find((l) => l.action.t === "removeCard" && l.action.card === uid)?.key ?? null;
-  const removing = o !== null && o.screen.view === "fence" && !o.screen.removalUsed;
+  const remove = (uid: unknown) => legal.find((l) => l.action.t === "removeCard" && l.action.card === uid)?.key ?? null;
+  const can = !shop.removalUsed && o.run.gold >= shop.removalPrice;
+  const ends = can && removalEnds(shop, o.run.gold);
+  const open = taking && can;
   return (
     <>
-      <Bar {...props} />
-      <Body region="fence" window={windowOf(props)}>
-        {o?.screen.view === "fence" && <Offered zone="shop" cards={o.screen.cards.map((c, i) => ({ face: c.card, key: c.sold ? null : buy(c.card.card), uid: 2000 + i }))} />}
-        {/* A card of the deck taken out for gold: the deck drawn small, each card the button that removes it. */}
-        {removing && o.screen.view === "fence" && (
-          <div className="col" style={{ alignItems: "center", gap: 8 }}>
-            <Price n={o.screen.removalPrice} ends={removalEnds(o.screen, o.run.gold)} />
-            <Offered zone="remove" small cards={o.run.deck.map((c) => ({ face: c, key: remove(c.uid), uid: c.uid }))} />
+      <div inert={open} style={{ display: "contents" }}>
+        <Bar {...props} />
+        <Body region="fence" window={windowOf(props)}>
+          <Heading>Shop</Heading>
+          <Offered zone="shop" cards={shop.cards.map((c, i) => ({ face: c.card, key: c.sold ? null : buy(c.card.card), uid: 2000 + i, price: c.price, sold: c.sold }))} />
+          <div className="row" style={{ gap: 16, justifyContent: "center" }}>
+            <OpenDeck price={shop.removalPrice} can={can} used={shop.removalUsed} ends={ends} onOpen={() => setTaking(true)} />
+            <Actions legal={legal} except={(l) => l.action.t === "buyCard" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
           </div>
-        )}
-        <Actions legal={legal} except={(l) => l.action.t === "buyCard" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
-      </Body>
+        </Body>
+      </div>
+      {open && (
+        <TakeOut
+          top={framedOf(props.dress, props.box, o)?.bar ?? BAR_H}
+          zone="remove"
+          cards={o.run.deck.map((c) => ({ uid: c.uid, face: faceOf(c), key: remove(c.uid) }))}
+          words={{ ask: "Which one goes?", gone: ends ? "Gone for good. Nothing else here is in your reach, so your visit ends." : "Gone for the rest of the run.", take: "Take it out" }}
+          price={<><Glyph name="gold" size={18} />{shop.removalPrice}</>}
+          onBack={shut}
+        />
+      )}
     </>
   );
+}
+
+/** The card whose tile stands for this one's: the first like it. */
+export function tileOf(deck: readonly { readonly uid: unknown; readonly name: string; readonly text: string }[], uid: number): number {
+  const c = deck.find((x) => x.uid === uid);
+  return (deck.find((x) => x.name === c?.name && x.text === c?.text)?.uid as number | undefined) ?? uid;
+}
+
+/** Opens the deck to take a card out of: its price, and whether the visit ends with it. */
+function OpenDeck(props: { readonly price: number; readonly can: boolean; readonly used: boolean; readonly ends: boolean; readonly onOpen: () => void }) {
+  const tip = useTip({ title: `Take a card out: ${props.price} gold`, line: props.used ? "Done here once already." : !props.can ? "You can't pay for it." : props.ends ? "Then nothing here is left that you can pay for, so your visit ends." : "Look through your deck and pick one. Looking is free." });
+  return (
+    <UiButton control={TAKE_OUT.open} tip={tip} label={`Take a card out of your deck for ${props.price} gold`} disabled={!props.can} onClick={props.onOpen} {...(props.ends ? { attrs: { "data-removal-ends": "true" } } : {})}>
+      <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}><Glyph name="junk" size={20} />TAKE A CARD OUT <Glyph name="gold" size={18} />{props.price}</span>
+    </UiButton>
+  );
+}
+
+/** One of each card of a deck: like cards stand once. */
+function eachOnce<C extends { readonly name: string; readonly text: string }>(deck: readonly C[]): readonly C[] {
+  return deck.filter((c, i) => deck.findIndex((x) => x.name === c.name && x.text === c.text) === i);
 }
 
 /** What a removal costs: the gold glyph and the number, and, where it leaves nothing to pay for, that it ends the visit. */
@@ -285,7 +344,8 @@ function Study(props: Dressed) {
     <>
       <Bar {...props} />
       <Body region="study" window={windowOf(props)}>
-        {o?.screen.view === "study" && <Offered zone="study" cards={o.screen.upgrades.map((c) => ({ face: c, key: up(c.uid), uid: c.uid }))} />}
+        {o?.screen.view === "study" && <Heading line="Each is shown as it would be. Hold a card with the right button to see it as it is.">{o.screen.left === 1 ? "Upgrade a card" : `Upgrade ${o.screen.left} cards`}</Heading>}
+        {o?.screen.view === "study" && <Offered zone="study" cards={eachOnce(o.screen.upgrades).map((c) => ({ face: c, key: up(c.uid), uid: c.uid }))} />}
         {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
         <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
         {back && finish !== undefined && <ActionButton actionKey={finish.key}>BACK</ActionButton>}
@@ -294,16 +354,48 @@ function Study(props: Dressed) {
   );
 }
 
+/** Something on the road, and a choice with a price (event.tsx). */
+function Event(props: Dressed) {
+  const at = eventOf(props.model);
+  if (at === null) return null;
+  return (
+    <>
+      <Bar {...props} />
+      <Body region="event" window={windowOf(props)}>
+        <EventPage at={at} phone={props.box.form === "phone"} heading={(name, says) => <Heading line={says}>{name}</Heading>} />
+      </Body>
+    </>
+  );
+}
+
+/** What beat him, his wins in a row, one control for the next run and the way to the title: the shell's parts (app/Ending.tsx). */
 function Ending(props: Dressed) {
   const o = pageObs(props.model);
   const won = o?.screen.view === "over" && o.screen.result === "won";
   return (
     <Body region="ending" window={windowOf(props)}>
-      <h1 style={{ fontSize: "var(--fs-title)" }}>{won ? "WON" : "LOST"}</h1>
-      <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })}>
-        TITLE
-      </TipButton>
+      <EndingParts title={won ? "You won" : "You lost"} />
+      <div className="row" data-zone="ended" style={{ justifyContent: "center", gap: 10, maxWidth: Math.min((SMALL.w + 10) * 8, props.box.size.w - 48) }}>
+        {eachOnce(o?.run.deck ?? []).map((c) => <Card key={c.uid} face={faceOf(c)} w={SMALL.w} h={SMALL.h} zone="ended" tips />)}
+      </div>
     </Body>
+  );
+}
+
+/** A pile's cards, opened over the fight: the discards, or the cards still to come in no order. */
+function Pile(props: Props & { readonly of: "draw" | "discard" }) {
+  const o = props.model.obs;
+  const enc = encounterOf(o);
+  if (o === null || enc === null) return null;
+  const out = new Set([...enc.hand, ...enc.discard, ...enc.exhausted, ...enc.habits].map((c) => c.uid as unknown as number));
+  const cards = props.of === "discard" ? enc.discard : o.run.deck.filter((c) => !out.has(c.uid as unknown as number));
+  return (
+    <>
+      {props.of === "draw" && <p style={{ margin: "4px 0" }}>In no order.</p>}
+      <div className="row" data-zone={props.of} style={{ gap: 6, marginTop: 8 }}>
+        {[...cards].sort((a, b) => a.name.localeCompare(b.name)).map((c) => <Card key={c.uid} face={faceOf(c)} w={104} h={146} zone={props.of} kindWord={false} />)}
+      </div>
+    </>
   );
 }
 
@@ -349,7 +441,7 @@ function RestedOver(props: Dressed) {
   const rect = windowOf(props) ?? { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 };
   const tip = useTip({ title: "Go on", line: `You rested and healed ${heal}. Go on to what comes next.` });
   return (
-    <UiButton control="go-on" tip={tip} label={`You rest and heal ${heal}. Go on`} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "var(--back)", color: "var(--on-back)", border: "none", zIndex: "var(--z-dialog)" }}>
+    <UiButton control="go-on" tip={tip} label={`You rest and heal ${heal}. Go on`} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "var(--ground)", color: "var(--paper)", border: "none", zIndex: "var(--z-dialog)" }}>
       <span data-region="rested" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 12, fontSize: "var(--fs-title)" }}>
         <Glyph name="rest" size={64} />
         <span>+{heal}</span>
@@ -362,6 +454,7 @@ function RestedOver(props: Dressed) {
 /** Where the model says the page is: the presented observation's screen. */
 export function route(m: Model): Route {
   const v = pageObs(m)?.screen.view;
+  if (eventOf(m) !== null) return { view: "service", service: "event" };
   switch (v) {
     case "encounter":
       return { view: "fight" };
@@ -410,9 +503,9 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     fight: at(Fight),
     reward: at(Reward),
     rest: at(Rest),
-    services: { fence: at(Fence), study: at(Study) },
+    services: { fence: at(Fence), study: at(Study), event: at(Event) },
     ending: at(Ending),
-    drawers: { deck: Deck, map: MapDrawer },
+    drawers: { deck: Deck, map: MapDrawer, draw: (p) => <Pile {...p} of="draw" />, discard: (p) => <Pile {...p} of="discard" /> },
     route,
     // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
     over: (m) => (m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : m.rest !== null && route(m).view !== "rest" ? { name: "rested", view: at(RestedOver) } : null),
@@ -423,6 +516,12 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
 
 /** E ends the turn with nothing spent. */
 const keys: Views<Shape>["keys"] = (e, m, send) => {
+  // 1 to 9 pick up a card of the hand.
+  const nth = /^[1-9]$/.test(e.key) ? encounterOf(pageObs(m))?.hand[Number(e.key) - 1] : undefined;
+  if (nth !== undefined && route(m).view === "fight" && nth.playable) {
+    send({ kind: "local", msg: m.aim === (nth.uid as unknown as number) ? { t: "drop" } : { t: "aim", card: nth.uid as unknown as number } });
+    return true;
+  }
   const end = endTurnKey(m.legal);
   if (e.key.toLowerCase() === "e" && end !== null && route(m).view === "fight") {
     send({ kind: "act", key: end });
