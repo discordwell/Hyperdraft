@@ -33,7 +33,7 @@ export function costWords(cost: ManaCost): string {
   return parts.length === 0 ? "no cost" : parts.join(" + ");
 }
 
-/** A face's cost and kind beside its name: "1 Glow, 1/1 follower", "1 mana, trick", "source"; in her hand, what it costs now and the body it would join with. */
+/** A face's cost and kind beside its name: "1 Glow, 1/1 follower", "1 mana, trick", "source"; in her hand, what it costs now. One of the run's own cards has the body it would join with, wherever it is read. */
 export function fallCardHead(game: Game, card: CardDef, tier: number, now?: CardNow): string | null {
   const fc = cardOf(game, card.id);
   if (fc === null) return null;
@@ -44,9 +44,13 @@ export function fallCardHead(game: Game, card: CardDef, tier: number, now?: Card
   const cost = costWords(held === null ? face.cost : costNow(held.es, held.s, held.uid));
   if (face.body === undefined) return `${cost}, trick`;
   const young = face.keywords.some((k) => k.kw === "young") ? `, or ${held === null ? fallTuning(game).young : costNow(held.es, held.s, held.uid, true).generic} young;` : ",";
-  const grown = held === null ? 0 : grownBefore(held.es, held.s, held.uid);
+  const uid = now?.inHand ?? now?.card ?? null;
+  const grown = now === undefined || uid === null ? 0 : grownBefore(now.run, s, uid);
   return `${cost}${young} ${face.body.power + grown}/${face.body.toughness + grown} follower${grown > 0 ? `, grown ${grown}` : ""}`;
 }
+
+/** What a head says its card has grown (`fallCardHead`). */
+export const grownIn = (head: string): number => Number(/, grown (\d+)$/.exec(head)?.[1] ?? 0);
 
 type Counted = { readonly es: EncSim; readonly s: FallState; readonly card: CardUid };
 const onFloor = (s: FallState, key: string): number => s.followers.filter((f) => f.key === key).length;

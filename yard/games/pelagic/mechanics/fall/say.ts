@@ -259,7 +259,7 @@ function bodyNow(es: EncSim, s: FallState, w: Who | undefined): string | null {
   if (w !== undefined && "c" in w) {
     const card = cardByUid(es, w.c);
     const body = card === null ? undefined : faceAt(card.data, card.tier).body;
-    const grown = grownBefore(es, s, w.c);
+    const grown = grownBefore(es.run, s, w.c);
     return body === undefined ? null : `${body.power + grown}/${body.toughness + grown} in your hand`;
   }
   if (w !== undefined && "e" in w) {

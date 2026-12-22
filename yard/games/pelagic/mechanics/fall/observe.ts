@@ -451,7 +451,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
     fallPlays.problem(es, s, uid, { target: target as EnemyUid | null, how: howText({ way, things }) }) === null;
   const guest = face.keywords.some((k) => k.kw === "guest");
   const printed = face.body ?? null;
-  const grown = grownBefore(es, s, uid);
+  const grown = grownBefore(es.run, s, uid);
   const goes = printed === null ? null : whoGoes(es, s, { key: inst.card, size: printed.power + printed.toughness + 2 * grown });
   return {
     card: Number(uid),
