@@ -12,7 +12,7 @@
 // The copy reads nothing hidden, as `forecastTurn`'s does: the draw pile is drawn again from what is public, a foe
 // whose move is hidden makes none, and she cannot fall in it, so every hit counts.
 
-import type { CardUid, EncSim, EnemyState, EnemyUid, EventLog, GameEvent, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
+import type { AmountNow, CardUid, EncSim, EnemyState, EnemyUid, EventLog, GameEvent, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, andList, capitalize, cardLabel, cloneState, defOf, encSim, endTurnThroughEnemyTurn, intentHidden, redrawPiles, startPlayerTurn, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
@@ -362,7 +362,7 @@ export function lineTell(ev: MechEvent, words: Words): string | null {
   }
 }
 
-/** What a card in hand reads now (core `amountNow`): cardop.ts `readerNow`. */
-export function lineAmountNow(es: EncSim, s: LineState, card: CardUid): number | null {
+/** What a card in hand counts to now (core `amountNow`): cardop.ts `readerNow`. */
+export function lineAmountNow(es: EncSim, s: LineState, card: CardUid): AmountNow | null {
   return readerNow(es, s, card);
 }

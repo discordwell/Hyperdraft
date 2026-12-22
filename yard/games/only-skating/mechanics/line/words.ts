@@ -21,115 +21,54 @@ import type { ActionCardDef, Amount, CardDef, CardOpTextAt, Game, MechRule, Op, 
 import { andList, capitalize, effectText, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import { PART_KEYS, part } from "../../content/keys.ts";
-import type { Arm, CardAct, CardLine, GodTrick, Kind, LineTuning, Reader, Symbols } from "../types.ts";
+import type { Arm, CardAct, CardLine, Clause, LineTuning, Reader } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE } from "../types.ts";
 import { spinTimes } from "./bar.ts";
-import { cardLineOf } from "./data.ts";
-import { saidIn } from "./scales.ts";
+import { cardFxOf, cardLineOf } from "./data.ts";
+import { ACTS, clauseWords, countSaid, shareOf } from "./effects.ts";
+import { GOD_TRICK_NAME, KIND_WORD, figure, numberWord, shareWord, symbolWords } from "./say.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 
-// ---- small words ------------------------------------------------------------------------------------------------------
-
-/** A number as a card says it: a small whole number as a word, any other as digits. */
-export function numberWord(n: number): string {
-  return ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] ?? String(n);
-}
-
-/** Each kind's word, one and many ("a spin", "spins"; "Hands"). */
-export const KIND_WORD: Readonly<Record<Kind, { readonly one: string; readonly many: string }>> = {
-  spin: { one: "spin", many: "spins" },
-  grind: { one: "grind", many: "grinds" },
-  hands: { one: "Hands", many: "Hands" },
-  flip: { one: "flip", many: "flips" },
-};
-
-/** Each god trick's name (2.5): the 720, Last Rail, Dead Hang, Four Under. Names searched by unit pool (names.py). */
-export const GOD_TRICK_NAME: Readonly<Record<GodTrick, string>> = { seven20: "720", lastRail: "Last Rail", deadHang: "Dead Hang", fourUnder: "Four Under" };
-
-/** `n` symbols of a kind: "a spin", "two spins", "three Hands". */
-export function kindCount(k: Kind, n: number): string {
-  return n === 1 ? `a ${KIND_WORD[k].one}` : `${numberWord(n)} ${KIND_WORD[k].many}`;
-}
-
-/** Symbols as a list, `first`'s kind first and the rest in `KINDS` order ("a flip and a grind"); "" for none. */
-export function symbolWords(s: Symbols, first: Kind | null = null): string {
-  const order = first === null ? KINDS : [first, ...KINDS.filter((k) => k !== first)];
-  return andList(order.filter((k) => (s[k] ?? 0) > 0).map((k) => kindCount(k, s[k]!)));
-}
-
-/** A share as a person says it: "a tenth", "a fifth", "a quarter", "a third", "half"; any other as a per cent. */
-export function shareWord(x: number): string {
-  const near = (y: number): boolean => Math.abs(x - y) < 1e-9;
-  const said: readonly (readonly [number, string])[] = [
-    [0.1, "a tenth"],
-    [0.2, "a fifth"],
-    [0.25, "a quarter"],
-    [1 / 3, "a third"],
-    [0.4, "two fifths"],
-    [0.5, "half"],
-    [0.6, "three fifths"],
-    [2 / 3, "two thirds"],
-    [0.75, "three quarters"],
-  ];
-  return said.find(([y]) => near(y))?.[1] ?? `${Math.round(x * 100)}%`;
-}
+export { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord, symbolWords } from "./say.ts";
 
 /** A multiplier as the Land button shows it: "×1.25", "×4". */
 const times = (x: number): string => `×${Number(x.toFixed(2))}`;
-/** A number as it reads in a rule: at most two places ("0.5", "4.67"). */
-const figure = (x: number): string => String(Number(x.toFixed(2)));
 
 // ---- a card's words -----------------------------------------------------------------------------------------------------
 
 /** The tier's index in a card's line data: 0 at tier 0, 1 at every tier above (`ByTier`). */
 const at = (tier: number): 0 | 1 => (tier > 0 ? 1 : 0);
 
-/** A share of the Block of her grind tricks as a reader reads it: "the Block of your grind tricks", "half the Block of your grind tricks", "twice ...". */
-function blockShare(per: number): string {
-  const said = saidIn("grindBlock", "session");
-  if (per === 1) return said;
-  if (per === 2) return `twice ${said}`;
-  if (per > 1) return `${Number.isInteger(per) ? numberWord(per) : figure(per)} times ${said}`;
-  const share = shareWord(per);
-  return share === "half" ? `half ${said}` : `${share} of ${said}`;
-}
-
 /** The trick's sentences: its points (with a reader that pays points), its symbols, and a reader that pays Block. */
-function trickSentences(arm: Arm, d: CardLine, tier: number, n: number): string[] {
+function trickSentences(arm: Arm, d: Pick<CardLine, "kind" | "symbols" | "reader">, tier: number, n: number): string[] {
   const r: Reader | undefined = d.reader;
   const per = r?.per[at(tier)] ?? 0;
   const out: string[] = [];
   if (r !== undefined && r.pays === "points") {
-    if (r.count === "grindBlock") out.push(n > 0 ? `+${n} to the line, plus ${blockShare(per)}.` : `Add ${blockShare(per)} to the line.`);
-    else out.push(n > 0 ? `+${n} to the line, plus ${figure(per)} ${saidIn(r.count, arm)}.` : `+${figure(per)} to the line ${saidIn(r.count, arm)}.`);
+    if (r.count === "grindBlock") out.push(n > 0 ? `+${n} to the line, plus ${shareOf(per, countSaid("grindBlock", arm))}.` : `Add ${shareOf(per, countSaid("grindBlock", arm))} to the line.`);
+    else out.push(n > 0 ? `+${n} to the line, plus ${figure(per)} ${countSaid(r.count, arm)}.` : `+${figure(per)} to the line ${countSaid(r.count, arm)}.`);
   } else if (n !== 0) out.push(`+${n} to the line.`);
   const symbols = symbolWords(d.symbols[at(tier)], d.kind);
   if (symbols !== "") out.push(`${capitalize(symbols)}.`);
-  if (r !== undefined && r.pays === "block") out.push(r.count === "grindBlock" ? `Gain Block equal to ${blockShare(per)}.` : `Gain ${figure(per)} Block ${saidIn(r.count, arm)}.`);
+  if (r !== undefined && r.pays === "block") out.push(r.count === "grindBlock" ? `Gain Block equal to ${shareOf(per, countSaid("grindBlock", arm))}.` : `Gain ${figure(per)} Block ${countSaid(r.count, arm)}.`);
   return out;
 }
 
 /** A card act's clause (types.ts `CardAct`), `n` its operation's number. */
-function actClause(act: CardAct, n: number): string {
-  switch (act) {
-    case "windUp":
-      return `your next spin trick this turn puts ${n === 1 ? "one more spin" : `${numberWord(n)} more spins`} on the bar`;
-    case "scabOver":
-      // The words of Last Rail's own rule (`rulesAt`), so one thing is said one way.
-      return "your Block does not fall at the start of your next turn";
-    case "deathGrip":
-      return "your first wipe-out this fight costs nothing";
-  }
-}
+const actClause = (act: CardAct, n: number): string => ACTS[act].say(n, "", { act, n }, "play");
 
 const isAct = (ev: string): ev is CardAct => (CARD_ACTS as readonly string[]).includes(ev);
 
+/** The sentences of a card's clauses: what it does as it is played (`now`), or what it does later. */
+const fxSentences = (fx: readonly Clause[], now: boolean, style: boolean, arm: Arm): string[] => fx.filter((c) => (c.on === "play") === now).map((c) => clauseWords(c, style, arm));
+
 /** A card's words at a tier from its line data `d` and its face at that tier (`held`: the run's relics, for core's words). */
-export function dataWords(game: Game, card: ActionCardDef, d: CardLine, tier: number, held?: readonly string[]): string {
+export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "kind" | "symbols" | "reader" | "fx">, tier: number, held?: readonly string[]): string {
   const arm = lineTuning(game).bargain;
   const face = tier > 0 ? card.upgraded : card.base;
   const tc = { game, combat: null, ...(held === undefined ? {} : { relics: held }) };
   const out: string[] = [];
+  const fx = d.fx?.[at(tier)] ?? [];
   // A card act is said after the face's other operations ("Gain 6 Block. Your Block does not fall ..."): it acts on a
   // later moment of the turn, and none reads what the others did.
   const acts: string[] = [];
@@ -139,6 +78,10 @@ export function dataWords(game: Game, card: ActionCardDef, d: CardLine, tier: nu
         out.push(...trickSentences(arm, d, tier, op.n));
         continue;
       }
+      if (op.ev === "fx") {
+        out.push(...fxSentences(fx, true, false, arm));
+        continue;
+      }
       if (isAct(op.ev)) {
         acts.push(`${capitalize(actClause(op.ev, op.n))}.`);
         continue;
@@ -146,7 +89,7 @@ export function dataWords(game: Game, card: ActionCardDef, d: CardLine, tier: nu
     }
     out.push(effectText(tc, [op], face));
   }
-  out.push(...acts);
+  out.push(...acts, ...fxSentences(fx, false, false, arm));
   // Where the card goes is said first (B5.29-look-alike): past "+N to the line." two flips open alike, "A flip.", and
   // one that exhausts or stays in hand would read as the other until its last word. Core's keywords in core's words.
   const kept = [...(face.keywords.includes("both") ? ["Both."] : []), ...(face.keywords.includes("pocket") ? ["Pocket."] : [])];
@@ -154,10 +97,15 @@ export function dataWords(game: Game, card: ActionCardDef, d: CardLine, tier: nu
   return [...kept, ...leaves, ...out].filter((s) => s !== "").join(" ");
 }
 
-/** A card's words at a tier, for every card carrying `mech.line` (core `cardText`); null for any other card, which the chassis words. */
+/** What a card that stays in play is called: the first word on its face. */
+export const STYLE = "Style";
+
+/** A card's words at a tier, for every card carrying `mech.line` (core `cardText`), a Style's its clauses alone; null for any other card, which the chassis words. */
 export function lineCardText(game: Game, card: CardDef, tier: number, held?: readonly string[]): string | null {
-  if (card.type !== "attack" && card.type !== "skill") return null;
-  const d = cardLineOf(game, card);
+  if (card.type === "junk") return null;
+  const does = cardFxOf(card);
+  if (card.type === "habit") return does === null ? null : [`${STYLE}.`, ...does.fx[at(tier)].map((c) => clauseWords(c, true, lineTuning(game).bargain))].join(" ");
+  const d = cardLineOf(game, card) ?? (does === null ? null : { ...does, symbols: [{}, {}] as const });
   return d === null ? null : dataWords(game, card, d, tier, held);
 }
 
@@ -175,7 +123,7 @@ export function trickOpWords(ev: string, n: Amount, said: (noun: (n: number) => 
 /** A part's words by key at a tuning (6.3; synthesis 3 for the two the arms make differ), as the relic's `says`. */
 export function partWords(key: PartKey, t: LineTuning = LINE_TUNING): string {
   const p = t.parts;
-  const blessings = saidIn("blessings", t.bargain);
+  const blessings = countSaid("blessings", t.bargain);
   switch (key) {
     case "bell_metal_bearings":
       return `The second trick of a kind you play in a turn puts ${p.bellMetal === 1 ? "one more symbol" : `${numberWord(p.bellMetal)} more symbols`} of that kind on the bar.`;
@@ -205,7 +153,7 @@ export function partWords(key: PartKey, t: LineTuning = LINE_TUNING): string {
       return `Gain ${p.patchworkDeck} Block when you land three kinds or more.`;
     case "trench_wheels":
       // The codex arm's Trench Wheels doubles the length rule's pay for the turns the line rode (synthesis 3).
-      return t.bargain === "codex" ? "Your longest kind adds twice as much for each turn the line rode." : `Every landing deals ${p.trenchWheels} more ${saidIn("paidRides", t.bargain)}.`;
+      return t.bargain === "codex" ? "Your longest kind adds twice as much for each turn the line rode." : `Every landing deals ${p.trenchWheels} more ${countSaid("paidRides", t.bargain)}.`;
   }
 }
 
@@ -259,6 +207,8 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
   const kinds = andList(KINDS.map((k) => KIND_WORD[k].many));
   return [
     { id: "line.trick", text: `Playing a card deals nothing. It adds its points to the line. A trick also puts its symbols on the bar: ${kinds}. A card with no symbol is plain.` },
+    { id: "line.words", text: `What a card says after "Ride:" happens each time you ride with it in the line. What it says after "Land:" happens when you land it.` },
+    { id: "line.style", text: `A ${STYLE} is not a trick and joins no line. It stays in play until the fight ends, and does what it says each time.` },
     { id: "line.end", text: "You end your turn by landing the line on a foe or by riding on. With nothing in the line, ending your turn counts as riding on." },
     {
       id: "line.landing",

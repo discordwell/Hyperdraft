@@ -219,7 +219,7 @@ describe("finding 11 (LN546): no two cards a run offers play the same as dealt",
       const c = POOL[k];
       const at0 = <T,>(x: readonly [T, T] | undefined): T | null => (x === undefined ? null : x[0]);
       const symbols = Object.fromEntries(KINDS.map((kind) => [kind, at0(c.symbols)?.[kind] ?? 0]));
-      return JSON.stringify([at0(c.cost), at0(c.points), symbols, c.reader ?? null, c.acts ?? [], at0(c.block), at0(c.scry), at0(c.draw), at0(c.energy), at0(c.energyNext), at0(c.pocket)]);
+      return JSON.stringify([at0(c.cost), at0(c.points), symbols, c.reader ?? null, c.acts ?? [], at0(c.block), at0(c.scry), at0(c.draw), at0(c.energy), at0(c.energyNext), at0(c.pocket), at0(c.fx)]);
     };
     const offered = CARD_KEYS.filter((k) => POOL[k].rarity !== "starter");
     const seen = new Map<string, CardKey>();
