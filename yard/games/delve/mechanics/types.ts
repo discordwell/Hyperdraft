@@ -631,7 +631,7 @@ export type AtBlock = {
   readonly card: number | null;
   readonly width: number;
   readonly laid: boolean;
-  /** The tiers what lies to the left gives this block, and those Temper gives an edge in it. */
+  /** The tiers what lies to the left gives this block, and those an edge in it gains beside (Temper's, Keld's Mark's). */
   readonly gain: number;
   readonly edge: number;
   /** How many times what is laid here fires, as the Work has it so far. */

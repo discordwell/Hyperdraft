@@ -18,7 +18,7 @@ export const hound: Foe = {
   ],
   enters: (x) => {
     const taken = new Set(Object.values(x.c.foes ?? {}).flatMap((m) => (m.ask === x.me.ask && m.at !== undefined ? [m.at] : [])));
-    const at = (x.written ? [...FIRST, ...BROUGHT] : BROUGHT).find((b) => !taken.has(b));
+    const at = (x.written ? [...FIRST, ...BROUGHT] : BROUGHT).find((b) => b < x.c.len && !taken.has(b));
     // A sixth Hound has no block of its own, and bites in the foes' turn as any foe does.
     if (at !== undefined) x.me.at = at;
   },

@@ -71,6 +71,8 @@ type Foe = {
   readonly hp: Num;
   readonly role: "regular" | "elite" | "boss";
   readonly moves: readonly Move[];
+  /** Moves its own rule makes (mechanics/course/foes), never in its order. */
+  readonly asides?: readonly Move[];
   /** Odds for a foe that picks at random, one a move; absent: it cycles. */
   readonly weights?: readonly number[];
   /** A move made once, before the cycle starts. */
@@ -97,6 +99,9 @@ export const KING = {
 /** The King's call: one Hall Miner, while fewer than his cap stand, unless the kit holds the horn (story 7.4). */
 const kingsCall = (): Part => unless("song", call("hallminer", KING.rankCap));
 
+/** The pick the King's Miner lays on the course: what it strikes for, more a tier, and the most it can be (mechanics/course/foes/household.ts). */
+export const MINERS_PICK = { from: [12, 18], tier: [4, 6], most: [30, 40] } as const satisfies Record<string, Num>;
+
 // The King's Miner, the Menders, the Lamp-eater and the Stone Hound each ask one question of the row (2026-12-22, the
 // foes' design; mechanics/course/foes/), and their health and hits are sized to it, Regular and Hard side by side. A
 // foe's moves come in the order written.
@@ -106,6 +111,7 @@ const FOES = {
   household: {
     name: "King's Miner", hp: [90, 100], role: "regular", acts: [2, 3],
     moves: [move("Strike", "fist", hit([14, 20])), move("Two Blows", "fist", hit([8, 12], 2)), move("Close Ranks", null, guard(12), rise([0, 2]))],
+    asides: [move("Pick", "fist", hit(MINERS_PICK.from))],
   },
   tender: {
     name: "Mender", hp: [180, 200], role: "regular",
@@ -204,6 +210,7 @@ function actionOf(key: Act3Key, m: Move, i: number): ActionDef {
 function defOf(key: Act3Key): EnemyDef {
   const f: Foe = FOES[key];
   const actions = f.moves.map((m, i) => actionOf(key, m, i + 1));
+  const asides = (f.asides ?? []).map((m, i) => actionOf(key, m, f.moves.length + i + 1));
   const opener = f.opener === undefined ? [] : [actionOf(key, f.opener, 0)];
   const order = actions.map((a) => a.id) as [ActionDef["id"], ...ActionDef["id"][]];
   const then =
@@ -219,7 +226,7 @@ function defOf(key: Act3Key): EnemyDef {
     role: f.role,
     hp: onEither(f.hp, "regular"),
     ...(typeof f.hp === "number" ? {} : { hardBaseHp: hardBase(f.role, f.hp[1]) }),
-    pattern: { actions: [...opener, ...actions] as [ActionDef, ...ActionDef[]], opener: opener.map((a) => a.id), then, swaps: [] },
+    pattern: { actions: [...opener, ...actions, ...asides] as [ActionDef, ...ActionDef[]], opener: opener.map((a) => a.id), then, swaps: [] },
     triggers: [],
     mech: { course },
   };

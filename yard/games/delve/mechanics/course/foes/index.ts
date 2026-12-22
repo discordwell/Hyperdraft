@@ -14,10 +14,11 @@ import { cardName, foeName, stateOf } from "../port.ts";
 import { freeBlocks } from "../work.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { hound } from "./hound.ts";
+import { household } from "./household.ts";
 import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
-export const FOES: { readonly [key: string]: Foe } = { hound };
+export const FOES: { readonly [key: string]: Foe } = { hound, household };
 
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 
