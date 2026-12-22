@@ -24,9 +24,10 @@
 //
 // An enemy just in (rule 54: it came in during your turn, or the end of your
 // turn brings it in) takes no part in the enemy turn, so it adds nothing to
-// Incoming; its intent is its move in the turn after, and its numbers are
-// read on the copy as the enemy turn leaves it, with your Exposed and Shaken
-// dropped once more as your next turn ends (rule 47).
+// Incoming; its intent is its move in the turn after, as your next turn
+// opens with it, and its numbers are read on the copy as the enemy turn leaves
+// it, with your Exposed and Shaken dropped once more as your next turn ends
+// (rule 47).
 //
 // It reads nothing hidden: the copy's seed, forced rolls and unseen order are
 // drawn again from public information (public-sample.ts), and under
@@ -133,7 +134,10 @@ export type TurnForecast = {
    * part that is known. The next turn has begun once all that comes before its draw is done (turn.ts `openPlayerTurn`).
    */
   readonly lost: number;
-  /** Each foe as your next turn begins, by its id: everyone on the board now, and everyone who has come in by then. */
+  /**
+   * Each foe as your next turn begins, by its id: everyone on the board now, and everyone who comes in by the end of the
+   * enemy turn. One a module brings in as your next turn starts is its own to tell: when it comes may be a roll (delve).
+   */
   readonly foes: Readonly<Record<EnemyUid, FoeThen>>;
   /** What of it cannot be known, and why; empty when the numbers are what happens. */
   readonly unknown: readonly PlanUnknown[];
@@ -245,10 +249,10 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): TurnForecast {
   let bleedNext = 0;
   let lost = 0;
   const then: Record<EnemyUid, FoeThen> = {};
-  const standing = (at: EncSim): void => {
-    for (const e of at.enc.enemies) then[e.uid] = { hp: e.hp, block: e.block };
+  const standing = (at: EncSim, who: ReadonlySet<EnemyUid>): void => {
+    for (const e of at.enc.enemies) if (who.has(e.uid)) then[e.uid] = { hp: e.hp, block: e.block };
   };
-  standing(es);
+  standing(es, onBoard);
   let kept: readonly CardUid[] = es.enc.piles.hand.map((h) => h.uid);
   // The copy's encounter, once its enemy turn has run: who is still on the board, and whether the case closed.
   let ended: { readonly enemies: readonly { readonly uid: EnemyUid }[]; readonly outcome: unknown } | null = null;
@@ -354,23 +358,10 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): TurnForecast {
     // Rule 39: won before the enemy turn began (the spend filled the last step, or a pass at the end of the turn).
     closes = !enemyTurn && sim.enc.outcome === "victory";
     // Rules 47 and 54: the enemies just in, on the board now or brought in by the end of your turn, sit the enemy turn
-    // out, so the watch never met them; each one still standing as it ends shows the move it makes in the turn after,
-    // its numbers read there with your Exposed and Shaken dropped as your next turn ends.
-    if (sim.enc.outcome === null && (brought.size > 0 || sim.enc.enemies.some((e) => enemies.get(e.uid)?.justIn))) {
-      const later = encSim({ game: sim.game, state: cloneState(sim.state), log: quiet });
-      decayStatuses(later, "player");
-      for (const e of sim.enc.enemies) {
-        const entry = enemies.get(e.uid);
-        if (entry !== undefined && entry.justIn) {
-          enemies.set(e.uid, { ...entry, intent: hidden(later, e.uid) ? null : e.intent, at: later });
-          continue;
-        }
-        if (!brought.has(e.uid) || entry !== undefined) continue;
-        // An arrival's pick (rule 48) on the copy's public seed is not the real one, and under hideIntents no intent shows.
-        const unknown = hidden(later, e.uid) || pickedLast(later, e.uid);
-        arrivals.set(e.uid, { ...now({ actor: "enemy", uid: e.uid }, unknown ? null : e.intent, true), at: later, arrival: { origin: e.origin, from: brought.get(e.uid) ?? null }, unknown });
-      }
-    }
+    // out, so the watch never met them; the numbers of the move each makes in the turn after are read here, with your
+    // Exposed and Shaken dropped as your next turn ends.
+    const later = sim.enc.outcome === null && (brought.size > 0 || sim.enc.enemies.some((e) => enemies.get(e.uid)?.justIn)) ? encSim({ game: sim.game, state: cloneState(sim.state), log: quiet }) : null;
+    if (later !== null) decayStatuses(later, "player");
     ended = { enemies: [...sim.enc.enemies], outcome: sim.enc.outcome };
     met = drew;
     const nextDrunk = sim.enc.player.drunk;
@@ -381,9 +372,23 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): TurnForecast {
       opts.after?.(encSim({ game: sim.game, state: cloneState(sim.state), log }));
       openPlayerTurn(next);
     }
+    // Each just in that still stands shows that move as your next turn opens, where a room's own rule may stop it.
+    for (const e of later?.enc.enemies ?? []) {
+      const shows = (enemyByUid(sim, e.uid) ?? e).intent;
+      const move = shows === null ? null : { ...shows };
+      const entry = enemies.get(e.uid);
+      if (entry !== undefined && entry.justIn) {
+        enemies.set(e.uid, { ...entry, intent: hidden(later!, e.uid) ? null : move, at: later! });
+        continue;
+      }
+      if (!brought.has(e.uid) || entry !== undefined) continue;
+      // An arrival's pick (rule 48) on the copy's public seed is not the real one, and under hideIntents no intent shows.
+      const unknown = hidden(later!, e.uid) || pickedLast(later!, e.uid);
+      arrivals.set(e.uid, { ...now({ actor: "enemy", uid: e.uid }, unknown ? null : move, true), at: later!, arrival: { origin: e.origin, from: brought.get(e.uid) ?? null }, unknown });
+    }
     lost = es.run.hp + spare - sim.run.hp;
     for (const e of es.enc.enemies) then[e.uid] = { hp: 0, block: 0 };
-    standing(sim);
+    standing(sim, new Set(ended.enemies.map((e) => e.uid)));
     // The turn after is shown as it will read, Breath Mints' drop on a dry turn included, wherever it stands.
     if (ended.outcome === null) drunk = { next: nextDrunk, then: nextDrunk > 0 ? dryTurnDrunk(next) : 0 };
   }

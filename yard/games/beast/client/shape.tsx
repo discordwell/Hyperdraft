@@ -99,7 +99,13 @@ export type EndOffer = {
    * Measure Twice left every spare bar, and said the cell took only what it needed of bars Folding Chairs put up.
    */
   readonly cellBars: { readonly spare: number; readonly kept: number; readonly taken: number };
-  /** This end takes the last of his health, so the run ends: its press stepped on a copy, never told from a hidden move. */
+  /**
+   * All the health this end costs him by the start of his next turn, the one number under its control: what holding takes,
+   * the hits that reach him and a lost dare's forfeit (core's `EndTurnPlan.lost`). Where a hit cannot be known
+   * (`hits.unknown`), it is the part that can.
+   */
+  readonly lost: number;
+  /** This end takes the last of his health, so the run ends, never told from a hidden move. */
   readonly endsRun: boolean;
   /** The dares this end judges: each won one's pay, each lost one's forfeit (next turn's start), each owed at the next fight. */
   readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };
@@ -508,8 +514,8 @@ export const VALUE = {
   panicAfter: (fig: FigureId) => `panic-after:${fig}`,
   thingPush: (fig: FigureId) => `push:${fig}`,
   out: (fig: FigureId) => `out:${fig}`,
-  /** An end of the turn, by its payload: the health it takes, the things it lets out, the bars what got out breaks. */
-  takes: (p: EndPayload) => `takes:${p}`,
+  /** An end of the turn, by its payload: all the health it costs, the things it lets out, the bars what got out breaks. */
+  lost: (p: EndPayload) => `lost:${p}`,
   lets: (p: EndPayload) => `lets:${p}`,
   breaks: (p: EndPayload) => `breaks:${p}`,
   /** The bars an end with nothing in the cage leaves standing for his next turn (`EndOffer.barsLeft`). */
@@ -518,9 +524,8 @@ export const VALUE = {
   dareBet: (i: number) => `dare-bet:${i}`,
   dareForfeit: (i: number) => `dare-forfeit:${i}`,
   darePays: (i: number) => `dare-pays:${i}`,
-  /** The coming hits after the press: all of it, and what gets past his Block. */
+  /** The coming hits after the press, before his Block. */
   hits: "hits",
-  hitsPast: "hits-past",
   /** The cards in his hand he can play now, each free (`FreeCards`). */
   free: "free",
   /** Heads in his cells (`BeastObs.inCells`): the dress's bell, the subscribed. */

@@ -73,22 +73,10 @@ function breakersOf(state: GameState, o: Observation, inside: readonly number[])
 }
 
 /**
- * Whether an end takes the last of his health, so the run ends: its press stepped on a copy and the run lost there. A
- * part of the hits that cannot be known (a hidden move, a card not seen) never says so: the known part must end it.
- * Regression (T7 r10 p1, looker-screen 2, 2026-12-15): the boss's last END TURN said "they hit you for 8, and 3 gets
- * past your Block" at 2 health, and the run ended on the press with no word that it would.
- */
-export function endsRunOf(game: Game, state: GameState, l: LegalAction, known: { readonly takes: number; readonly afterBlock: number; readonly unknown: boolean }): boolean {
-  const r = step(game, state, l.action, { events: false });
-  const lost = r.ok && r.state.screen.screen === "over" && r.state.screen.result === "lost";
-  return lost && (!known.unknown || known.takes + known.afterBlock >= state.run.hp);
-}
-
-/**
  * One end of the turn, as its press would play it (core `endTurnPlan` on a copy): what the door does (the cage's `shut`
  * or `burst` event, nothing on an empty cage), the health a held door takes (its `held` event), who it shuts in or lets
  * out (everything in the cage as the door is judged), whether it clears the room, the hits after
- * it, the bars left standing, whether it ends the run, and the dares it judges. Null when the pack does not take this
+ * it, the bars left standing, all the health it costs him, and the dares it judges. Null when the pack does not take this
  * end now.
  */
 export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAction, cage: CageView): EndOffer | null {
@@ -126,7 +114,9 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     hits: { total, bars, breakers: breakersOf(state, o, inside), afterBlock, unknown },
     barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, (cage.door.then?.bars ?? cage.bars) - bars) : barsStanding(game, state, o, l, unknown, bars),
     cellBars: does === "shut" ? cellBarsOf(cage, mech) : NO_CELL_BARS,
-    endsRun: !p.closes && endsRunOf(game, state, l, { takes, afterBlock, unknown }),
+    lost: Math.max(0, p.lost),
+    // The known part of what it costs: a hidden move never says the run ends.
+    endsRun: !p.closes && p.lost >= state.run.hp,
     dare: { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") },
   };
 }

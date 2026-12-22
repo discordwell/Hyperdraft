@@ -86,7 +86,7 @@ function Stake({ o, enc, l }: { readonly o: MothObs; readonly enc: Encounter; re
 }
 
 function EndTurn({ o, enc, action, l }: { readonly o: MothObs; readonly enc: Encounter; readonly action: ActionKey | null; readonly l: PhoneFight }) {
-  const cost = costSaid(o.turnEnd ?? { hits: enc.incoming.afterBlock, bleeds: 0, candle: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
+  const cost = costSaid(o.turnEnd ?? { lost: enc.incoming.lost, hits: enc.incoming.afterBlock, bleeds: 0, candle: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
   const rule = wickOf(enc);
   const ones = rule?.ones ?? [1];
   const flame = rule?.spark ?? WICK_TUNING.spark;

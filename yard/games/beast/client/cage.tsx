@@ -770,6 +770,16 @@ export function dareSaid(d: EndOffer["dare"]): string[] {
   return out;
 }
 
+/**
+ * All the health an end costs, where more than one thing takes some: the number under its control. Nothing where one
+ * thing takes it all, which the end's own words say.
+ */
+export function lostLine(o: Pick<EndOffer, "lost" | "takes" | "hits" | "dare">): string {
+  const parts = [o.takes, o.hits.afterBlock, ...o.dare.lost].filter((n) => n > 0);
+  if (o.lost === 0 || (parts.length === 1 && parts[0] === o.lost)) return "";
+  return `In all you lose ${o.hits.unknown ? "at least " : ""}${o.lost} health.`;
+}
+
 /** The trophies held that change what a door or a burst does, as the cage's view says them (`CageView`). */
 export type DoorTrophies = Pick<CageView, "padded" | "padlock">;
 const NO_DOOR_TROPHIES: DoorTrophies = { padded: false, padlock: false };
@@ -793,6 +803,7 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, hold
   if (breaks !== "") out.push(breaks);
   if (!o.clears) out.push(hitsLine(o.hits, "Then they", o.endsRun));
   out.push(...dareSaid(o.dare));
+  if (lostLine(o) !== "") out.push(lostLine(o));
   if (o.payload === "press" && holdOff !== null) out.push(heldOffLine(holdOff));
   return out.join(" ");
 }
@@ -825,23 +836,32 @@ function Claimed(props: { readonly claims: readonly Says[]; readonly children: R
   );
 }
 
-/** The hits after an end, by its glyph: all of it, and what reaches his health past his Block (VALUE.hits, VALUE.hitsPast). */
-function HitsUnder(props: { readonly o: EndOffer; readonly fields: boolean }) {
-  const h = props.o.hits;
-  const ends = props.o.endsRun;
-  const tip = useTip({ title: ends ? "Hits coming: the run ends" : "Hits coming", line: hitsLine(h, "When the turn ends, they", ends) });
-  if (props.o.clears || (h.total === 0 && !h.unknown && !ends)) return null;
-  const blocked = h.afterBlock !== h.total;
-  const stopped = blocked && h.afterBlock === 0;
-  const f = (field: string): string | undefined => (props.fields ? field : undefined);
+/**
+ * The hits after an end, by their glyph, and the health the end costs him (`EndOffer.lost`), one number where they are
+ * the same. A held door's health stands on its own chip (`HoldDoor`), so its hits stand alone.
+ */
+function HitsUnder(props: { readonly o: EndOffer }) {
+  const { o } = props;
+  const h = o.hits;
+  const ends = o.endsRun;
+  const press = o.payload === "press";
+  const line = `${hitsLine(h, "When the turn ends, they", ends)} ${lostLine(o)}`.trim();
+  const tip = useTip({ title: ends ? "Hits coming: the run ends" : h.total === 0 && o.lost > 0 ? "Health you lose" : "Hits coming", line });
+  const lost = press ? o.lost : 0;
+  if (o.clears || (h.total === 0 && !h.unknown && !ends && lost === 0)) return null;
+  const one = press && lost === h.total;
   return (
-    <span {...tip} data-hits-after={props.o.payload} data-ends-run={ends ? "" : undefined} role="img" aria-label={hitsLine(h, "When the turn ends, they", ends)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 17, whiteSpace: "nowrap", flex: "none", ...(ends ? { ...WARN, padding: "0 5px", borderRadius: 12 } : {}) }}>
-      <Glyph name="hit" size={18} />
-      {blocked ? <span data-value-of={f(VALUE.hits)}>{h.total}</span> : <span data-value-of={f(VALUE.hitsPast)}>{h.afterBlock}</span>}
-      {stopped && <Glyph name="block" size={16} />}
-      {blocked && !stopped && (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: 2 }}>
-          <Glyph name="health" size={15} />−<span data-value-of={f(VALUE.hitsPast)}>{h.afterBlock}</span>
+    <span {...tip} data-hits-after={o.payload} data-ends-run={ends ? "" : undefined} role="img" aria-label={line} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 17, whiteSpace: "nowrap", flex: "none", ...(ends ? { ...WARN, padding: "0 5px", borderRadius: 12 } : {}) }}>
+      {(h.total > 0 || lost === 0) && (
+        <>
+          <Glyph name="hit" size={18} />
+          <span data-value-of={one ? VALUE.lost("press") : press ? VALUE.hits : undefined}>{h.total}</span>
+          {h.total > 0 && h.afterBlock === 0 && <Glyph name="block" size={16} />}
+        </>
+      )}
+      {!one && lost > 0 && (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: h.total > 0 ? 2 : 0 }}>
+          <Glyph name="health" size={15} />−<span data-value-of={VALUE.lost("press")}>{lost}</span>
         </span>
       )}
       {h.unknown && <span style={{ fontSize: "0.75em" }}>+?</span>}
@@ -880,7 +900,7 @@ function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies })
 }
 
 /** Whether an end's row under it draws anything: what its door does, or the hits after it. */
-export const underShown = (o: EndOffer): boolean => o.payload === "hold" || o.does !== "none" || o.barsLeft > 0 || (!o.clears && (o.hits.total > 0 || o.hits.unknown || o.endsRun));
+export const underShown = (o: EndOffer): boolean => o.payload === "hold" || o.does !== "none" || o.barsLeft > 0 || (!o.clears && (o.hits.total > 0 || o.hits.unknown || o.lost > 0));
 
 /**
  * What an end does, under its control, on a pill of its own, so the two ends' rows read as two and never as one line.
@@ -1056,7 +1076,7 @@ function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; reado
       </ActionButton>
       <EndUnder o={o}>
         <DoorUnder o={o} held={props.held} />
-        <HitsUnder o={o} fields />
+        <HitsUnder o={o} />
       </EndUnder>
     </div>
   );
@@ -1076,9 +1096,9 @@ function HoldDoor(props: { readonly o: EndOffer; readonly w: number; readonly h:
       </ActionButton>
       <EndUnder o={o}>
         <Claimed claims={endClaims(o)}>
-          <Count glyph="health" tone="warn" size={15} prefix="−" n={o.takes} field={VALUE.takes(o.payload)} attrs={{ "data-door-does": "hold" }} tip={{ title: `Holding the door takes ${o.takes} health`, line: `Block does not stop it. The door shuts on ${numberWord(o.caught.length)}: one cell, out of the fight.` }} />
+          <Count glyph="health" tone="warn" size={15} prefix="−" n={o.lost} field={VALUE.lost(o.payload)} attrs={{ "data-door-does": "hold" }} tip={{ title: `Holding the door takes ${o.takes} health`, line: `Block does not stop it. ${lostLine(o)} The door shuts on ${numberWord(o.caught.length)}: one cell, out of the fight.` }} />
         </Claimed>
-        <HitsUnder o={o} fields={false} />
+        <HitsUnder o={o} />
       </EndUnder>
     </div>
   );

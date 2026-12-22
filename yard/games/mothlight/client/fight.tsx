@@ -102,7 +102,7 @@ function askOf(choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonl
 
 /** The health ending the turn now costs, on the button that ends it. */
 export function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly short: string; readonly line: string } {
-  const lost = end.hits + end.bleeds + end.candle;
+  const lost = Math.max(0, end.lost);
   const parts = [...(end.candle > 0 ? [`${end.candle} from Black Candle`] : []), ...(end.hits > 0 ? [`${end.hits} from attacks after Block`] : []), ...(end.bleeds > 0 ? [`${end.bleeds} from Bleeding`] : [])];
   const least = unknown ? "at least " : "";
   if (lost >= hp) return { short: "You will fall", line: `You lose ${least}${lost} health: ${parts.join(", ")}. You have ${hp}.` };
@@ -110,7 +110,7 @@ export function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly
 }
 
 function EndTurn({ o, enc, action, dress }: { readonly o: Shape["obs"]; readonly enc: EncounterView; readonly action: ActionKey | null; readonly dress: Dress | null }) {
-  const cost = costSaid(o.turnEnd ?? { hits: enc.incoming.afterBlock, bleeds: 0, candle: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
+  const cost = costSaid(o.turnEnd ?? { lost: enc.incoming.lost, hits: enc.incoming.afterBlock, bleeds: 0, candle: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
   const rule = wickOf(enc);
   const ones = rule?.ones ?? [1];
   const flame = rule?.spark ?? WICK_TUNING.spark;

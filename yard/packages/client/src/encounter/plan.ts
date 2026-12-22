@@ -89,11 +89,11 @@ export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: 
 }
 
 /**
- * END TURN arms in two presses when ending the turn takes you to 0 HP (SPEC §6.8): the known part of the enemy turn
- * already does, or your Bleeding as the next turn starts finishes it.
+ * END TURN arms in two presses when ending the turn takes you to 0 HP (SPEC §6.8): the known part of what it costs you
+ * by the start of your next turn already does.
  */
 export function kills(plan: EndTurnPlan, hp: number): boolean {
-  return !plan.closes && plan.afterBlock + plan.bleedNext >= hp;
+  return !plan.closes && plan.lost >= hp;
 }
 
 /** A step's name as the forecast prints it ("2 THE LOOSE FLOORBOARD"), the optional step by its name. */

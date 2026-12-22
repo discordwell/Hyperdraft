@@ -39,7 +39,7 @@ import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { lensSmudgeSvg, look } from "../art.tsx";
 import { useCardPicture } from "../pictured.tsx";
-import { CagePlate, CageCounts, Count, DareChips, LandsOn, NerveParts, END_TURN_WORDS, HOLD_WORDS, useEndGate, endLine, frightLine, hitsLine, playNow, pushOfLine, CLASS_NAME, WARN, FreeCards, freeNow, signMarks } from "../cage.tsx";
+import { CagePlate, CageCounts, Count, DareChips, LandsOn, NerveParts, END_TURN_WORDS, HOLD_WORDS, useEndGate, endLine, frightLine, playNow, pushOfLine, CLASS_NAME, WARN, FreeCards, freeNow, signMarks } from "../cage.tsx";
 import { CHALK } from "../skin.tsx";
 import type { Dress } from "../dress.tsx";
 import { DiscFace } from "../dress.tsx";
@@ -859,7 +859,7 @@ function PhoneEnds(props: { readonly ends: CageTurn["ends"]; readonly free: numb
 function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly free: number; readonly r: Rect }) {
   const o = props.o;
   const isPress = o.payload === "press";
-  const tip = useTip({ title: o.name, line: `${endLine(o)} ${o.clears ? "" : hitsLine(o.hits, "When the turn ends, they", o.endsRun)}`.trim() });
+  const tip = useTip({ title: o.name, line: endLine(o) });
   const tall = props.r.h >= 80;
   const disc = Math.min(tall ? 44 : 32, props.r.h - 12);
   const marks = <EndMarks o={o} />;
@@ -877,15 +877,15 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly free:
   );
 }
 
-/** What an end does, as marks on its control (cage.tsx `EndUnder`): the door shut or the cage burst, the hits after it, a hold's health. */
+/** What an end does, as marks on its control (cage.tsx `EndUnder`): the door shut or the cage burst, the hits after it, the health it costs. */
 function EndMarks(props: { readonly o: CageTurn["ends"][number] }) {
   const o = props.o;
   const h = o.hits;
   const parts: ReactNode[] = [];
   if (o.payload === "hold")
     parts.push(
-      <span key="takes" style={{ display: "inline-flex", alignItems: "center" }}>
-        <Glyph name="health" size={12} />−<span data-value-of={VALUE.takes(o.payload)}>{o.takes}</span>
+      <span key="lost" style={{ display: "inline-flex", alignItems: "center" }}>
+        <Glyph name="health" size={12} />−<span data-value-of={VALUE.lost(o.payload)}>{o.lost}</span>
       </span>,
     );
   if (o.does === "none" && o.barsLeft > 0)
@@ -908,12 +908,20 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number] }) {
         <Glyph name="shut" size={12} />
       </span>,
     );
-  if (!o.clears && (h.total > 0 || h.unknown || o.endsRun))
+  const lost = o.payload === "press" ? o.lost : 0;
+  const one = lost === h.total;
+  if (!o.clears && (h.total > 0 || h.unknown))
     parts.push(
       <span key="hits" data-hits-after={o.payload} style={{ display: "inline-flex", alignItems: "center" }}>
         <Glyph name="hit" size={12} />
-        <span {...(o.payload === "press" ? { "data-value-of": h.afterBlock !== h.total ? VALUE.hits : VALUE.hitsPast } : {})}>{h.afterBlock !== h.total ? h.total : h.afterBlock}</span>
+        <span {...(o.payload === "press" ? { "data-value-of": one ? VALUE.lost("press") : VALUE.hits } : {})}>{h.total}</span>
         {h.unknown ? "+?" : ""}
+      </span>,
+    );
+  if (!o.clears && !one && lost > 0)
+    parts.push(
+      <span key="lost" style={{ display: "inline-flex", alignItems: "center" }}>
+        <Glyph name="health" size={12} />−<span data-value-of={VALUE.lost("press")}>{lost}</span>
       </span>,
     );
   if (parts.length === 0) return null;
