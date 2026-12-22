@@ -84,7 +84,6 @@ describe("the beast's terms where its pages draw them", () => {
       ...Object.values(game.content.cards).flatMap((d) => Array.from({ length: topTier(game) + 1 }, (_, t) => cardTextAt(tc, d, t))),
       ...Object.values(game.content.relics).map((d) => relicText(tc, d)),
       ...(game.statuses ?? []).map((d) => d.note ?? ""),
-      // A thing that counts his cards says so in its trait alone (2026-12-22).
       ...Object.values(game.content.enemies).flatMap((d) => (d.traits ?? []).flatMap((x) => [x.name, x.says])),
       ...terms.terms.flatMap((t) => t.page),
     ];
@@ -292,11 +291,11 @@ describe("the signs the answers name, as the pages draw them", () => {
   });
 
   it("the intent's page: two bars with a cross are a cut of so many bars", () => {
-    const s = roomWith("a2_burned", FIVE("duck"));
+    const s = roomWith("a2_rot", FIVE("duck"));
     const r = step(game, s, legalActions(game, s).find((l) => l.key === ("endTurn:press" as CoreKey))!.action, { events: false });
     if (!r.ok) throw new Error("the turn did not end");
     const cuts = [...page(r.state, DESK).matchAll(/data-chip-glyph="cut"[^>]*data-chip-n="(\d+)"|data-chip-n="(\d+)"[^>]*data-chip-glyph="cut"/g)].map((m) => m[1] ?? m[2]);
-    expect(cuts).toEqual(["3", "3"]);
+    expect(cuts).toEqual(["3"]);
   });
 
   // The proposed answer read "0/34" off the line; on a desk a thing with no Fright on it shows its 0 alone, and its nerve

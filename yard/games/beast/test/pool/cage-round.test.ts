@@ -91,7 +91,7 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
       const { s, uids: [u] } = table("mixed", [["cage_match", 0]], inside(0, 0, 0));
       expect(view(s).push).toBe(20);
       const r = play(s, u!);
-      expect([view(r.state).push, block(r.state)]).toEqual([10, 5]);
+      expect([view(r.state).push, block(r.state), cageIn(r.state).bars]).toEqual([10, 5, 6]);
       expect(cageEvents(r.events).filter((e) => e.startsWith("build:"))).toEqual(["build:brawl:5", "build:brawl:5"]);
       expect(usedUp(r.state, u!)).toBe(false);
     });
@@ -116,18 +116,18 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
       expect(b).toBe(a - 2 * Math.min(...first));
       // A cage that bursts leaves the room loose for another turn, and nothing is off their push then.
       const t = table("mixed", [["cage_match", 0]], inside(0, 0));
-      const next = endTurn(play(t.s, t.uids[0]!).state, "press").state;
+      const next = endTurn(edit(play(t.s, t.uids[0]!).state, (_es, c) => void (c.bars = 0)), "press").state;
       expect(view(edit(next, inside(0, 0))).push).toBe(16);
     });
-    it("on a cage with fewer than two in it nobody fights, and the page says why", () => {
+    it("on a cage with fewer than two in it nobody fights, and the page says why; its bars go up all the same", () => {
       for (const [change, says] of [[() => {}, "build:noBrawl:0"], [inside(0), "build:noBrawl:1"]] as const) {
         const { s, uids: [u] } = table("moths", [["cage_match", 0]], change);
         const r = play(s, u!);
-        expect([cageEvents(r.events).filter((e) => e.startsWith("build:")), block(r.state)]).toEqual([[says], 0]);
+        expect([cageEvents(r.events).filter((e) => e.startsWith("build:")), block(r.state), cageIn(r.state).bars]).toEqual([[says], 0, 6]);
       }
     });
     it("the bars that hold the door are the bars it now needs", () => {
-      const { s, uids: [u] } = table("mixed", [["cage_match", 0]], both(inside(0, 0, 0), (_es, c) => void (c.bars = 10)));
+      const { s, uids: [u] } = table("mixed", [["cage_match", 0]], both(inside(0, 0, 0), (_es, c) => void (c.bars = 4)));
       expect(view(s).door.press).toBe("burst");
       const after = play(s, u!).state;
       expect(view(after).door.press).toBe("shut");

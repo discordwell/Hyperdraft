@@ -1004,7 +1004,7 @@ function doneWords(c: Clause, arm: Arm, does: boolean): string {
     if (alone.act === "put" && alone.per === undefined) {
       puts.push(some(alone.n, alone.kind!));
       if (c.do[i + 1]?.act === "put" && (one || c.do[i + 1]!.per === undefined)) continue;
-      said.push(putSaid(andList(puts), "", c.on));
+      said.push(putSaid(KINDS.every((k, j) => puts[j] === some(1, k)) ? "one of each kind" : andList(puts), "", c.on));
       puts = [];
     } else said.push(i > 0 && alone.act === "points" ? doWords(alone, c, arm).replace(/^\+(\d+) /, "add $1 ") : doWords(alone, c, arm));
   }

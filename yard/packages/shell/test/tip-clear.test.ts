@@ -2,7 +2,7 @@
 // at 1024 by 768 the hand's end cards' tooltips stood over the pen's count and the draw pile their own forecast changes).
 
 import { describe, expect, it } from "vitest";
-import { placeTip } from "../src/ui/Tip.tsx";
+import { drawnAs, placeTip } from "../src/ui/Tip.tsx";
 
 const ROOM = { w: 1024, h: 768 };
 const TIP = { w: 240, h: 60 };
@@ -78,5 +78,13 @@ describe("a tooltip's place", () => {
       const all = { x: 0, y: 200, w: 1728, h: 734 };
       expect(placeTip(block(0), tip, room, [all])).toEqual(placeTip(block(0), tip, room));
     });
+  });
+});
+
+describe("the upgrade a held card shows, in a game that sets its size", () => {
+  it("is drawn as large as the card stands on the page, whatever the window's scale, and never smaller than it is laid out", () => {
+    expect(drawnAs({ w: 168 }, 336, 1)).toBe(2);
+    expect(drawnAs({ w: 168 }, 336, 2)).toBe(1);
+    expect(drawnAs({ w: 168 }, 120, 1)).toBe(1);
   });
 });

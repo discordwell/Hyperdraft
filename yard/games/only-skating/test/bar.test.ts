@@ -161,9 +161,9 @@ describe("decay", () => {
     expect(decayed({ grind: 1, flip: 3 }), "flips go no other way").toEqual({ takes: emptyBar(), flipsSpent: 1 });
   });
 
-  it("each flip saves one more at a flip spot, with Folded Deck and with Afterglow awake", () => {
+  it("each flip saves one more at a flip spot and with Afterglow awake, and with the Folded Deck nothing goes and no flip is spent", () => {
     expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.ramp)).toEqual({ takes: bar({ hands: 1 }), flipsSpent: 1 });
-    expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.ramp, { parts: ["folded_deck"] })).toEqual({ takes: emptyBar(), flipsSpent: 1 });
+    expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.ramp, { parts: ["folded_deck"] })).toEqual({ takes: emptyBar(), flipsSpent: 0 });
     expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.rail, { debt: holding(["afterglow"]) })).toEqual({ takes: bar({ hands: 1 }), flipsSpent: 1 });
   });
 

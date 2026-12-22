@@ -35,6 +35,20 @@ export function formDrawPile(es: EncSim): void {
 }
 
 /**
+ * Where a case plays with the coming cards face up (content CaseDef.faceUp), turns up as many as are short of it: at the
+ * fight's start, and wherever one has left the top of the pile. It shuffles nothing: with the pile out, none lies there.
+ */
+export function turnUp(es: EncSim): void {
+  const { piles, caseId } = es.enc;
+  const want = es.game.content.cases[caseId]?.faceUp ?? 0;
+  while (piles.window.length < want && piles.unseen.length > 0) {
+    const uid = piles.unseen.shift()!;
+    piles.window.push(uid);
+    es.log.emit({ e: "cardMoved", card: uid, from: "unseen", to: "window", index: piles.window.length - 1 });
+  }
+}
+
+/**
  * Draws up to n cards one at a time to the right end of the hand (rule 14):
  * front of the window first (rule 88); an empty draw pile shuffles the discard
  * pile in (rule 19) unless it is empty too, which ends the draw (rule 20); a
@@ -88,6 +102,7 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
     if (es.enc.shuffles !== shuffles) runShuffled(hooks);
     runHooks(hooks);
     if (es.enc.outcome !== null) break;
+    turnUp(es);
   }
   return drawn;
 }
