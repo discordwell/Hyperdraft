@@ -1,6 +1,5 @@
 // One seed, one chart. Lanes she can always go straight on in, and water to cross over by. What stands on it is dealt from the table and never rolled.
 // `node chart.mjs [seed]` draws the three charts of a run; `node chart.mjs passes [seeds]` counts what one way through them can meet.
-import { fileURLToPath } from 'node:url'
 import { dice } from './dice.mjs'
 import { POOLS, ROADS, RUNNING } from './table.mjs'
 
@@ -46,16 +45,31 @@ export function chart(seed, road, gone = []) {
   for (;;) {
     const cross = rows.slice(1).map(() => range(R.abreast - 1).map(() => (die() < R.crossings ? die.of([1, -1]) : 0)))
     const dealt = die.shuffle(bag), kinds = rows.map((r) => (free.includes(r) ? dealt.splice(0, R.abreast) : r === 0 ? Array(R.abreast).fill(R.first) : [...R.last]))
-    if (stands(kinds, { cross, rows: kinds }, R)) return { road: R.id, name: R.name, cross, rows: filled(kinds, R, die, gone), end: R.end }
+    if (stands(kinds, { cross, rows: kinds }, R)) return { road: R.id, name: R.name, cross, rows: filled(kinds, cross, R, die, gone), end: R.end }
   }
 }
+/** Whose fights they are, dealt like cards from a pile with as many of each trade: no two abreast are alike while there is another, and of a hundred such deals the one that mixes them best on every way. */
+function trades(kinds, cross, die) {
+  const lanes = kinds.map((row) => range(row.length).filter((l) => row[l] === 'fight')), all = lanes.flat().length
+  const met = [...new Set([...ways({ rows: kinds, cross })].map((way) => way.map((l, r) => (kinds[r][l] === 'fight' ? `${r}.${l}` : '')).filter(Boolean).join()))].map((way) => way.split(','))
+  let best = null, least = Infinity
+  for (const _ of range(100)) {
+    const from = die.of(range(POOLS.trades)), left = range(POOLS.trades).map((t) => range(all).filter((i) => (i + from) % POOLS.trades === t).length), dealt = {}
+    lanes.forEach((row, r) => {
+      const abreast = range(POOLS.trades).map(() => 0)
+      for (const l of die.shuffle(row)) { const [t] = die.shuffle(range(POOLS.trades)).sort((a, b) => abreast[a] - abreast[b] || left[b] - left[a]); abreast[t]++; left[t]--; dealt[`${r}.${l}`] = t }
+    })
+    const alike = met.map((way) => way.reduce((n, a, i) => n + way.filter((b, k) => k > i && dealt[b] === dealt[a]).length + (dealt[a] === dealt[way[i + 1]]), 0)), bad = Math.max(...alike) * met.length + alike.reduce((a, b) => a + b, 0)
+    if (bad < least) { least = bad; best = dealt }
+  }
+  return best
+}
 /** What each mark says besides its kind. */
-function filled(kinds, R, die, gone) {
-  const trades = range(POOLS.trades), machines = [...range(POOLS.machine.small).map((i) => `small ${i}`), ...range(POOLS.machine.great).map((i) => `great ${i}`)].filter((m) => !gone.includes(m))
-  const even = (n) => die.shuffle(range(n).map((i) => i % POOLS.trades)), soft = die.of(trades)
-  const deal = { fight: even(R.holds.fight), hard: die.shuffle(range(POOLS.hard[R.id])), machine: die.shuffle(machines), page: die.shuffle(R.pages), truth: die.shuffle(range(R.holds.hail).map((i) => i >= R.falseFlags)) }
-  return kinds.map((row, r) => row.map((kind) => {
-    if (kind === 'fight') return r === 0 && R.first ? { kind, trade: soft, soft: true } : { kind, trade: deal.fight.pop() }
+function filled(kinds, cross, R, die, gone) {
+  const whose = trades(kinds, cross, die), machines = [...range(POOLS.machine.small).map((i) => `small ${i}`), ...range(POOLS.machine.great).map((i) => `great ${i}`)].filter((m) => !gone.includes(m))
+  const deal = { hard: die.shuffle(range(POOLS.hard[R.id])), machine: die.shuffle(machines), page: die.shuffle(R.pages), truth: die.shuffle(range(R.holds.hail).map((i) => i >= R.falseFlags)) }
+  return kinds.map((row, r) => row.map((kind, l) => {
+    if (kind === 'fight') return { kind, trade: whose[`${r}.${l}`], ...(r === 0 && R.first && { soft: true }) }
     if (kind === 'hard') return { kind, who: deal.hard.pop(), machine: deal.machine.pop() }
     if (kind === 'works') return { kind, page: deal.page.pop() }
     if (kind === 'hail') return { kind, ship: die.of(range(POOLS.ship)), ...(R.falseFlags && { mark: 'flag', true: deal.truth.pop() }) }
@@ -63,14 +77,15 @@ function filled(kinds, R, die, gone) {
   }))
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('passes')) {
+const asked = globalThis.process?.argv?.[1]?.endsWith('/chart.mjs') // from the command line, and not by a page, which has this file too
+if (asked && process.argv.includes('passes')) {
   const runs = +process.argv.at(-1) || 100, to = (n) => (n / runs).toFixed(1)
   for (const [road, R] of ROADS.entries()) {
     const got = {}
     for (const seed of range(runs)) for (const [kind, n] of Object.entries(passes(chart(seed, road)))) for (const k in n) { got[kind] ??= { least: 0, mean: 0, most: 0 }; got[kind][k] += n[k] }
     console.log(`${R.name}. The least, the mean and the most a way passes, over ${runs} charts: ${Object.entries(got).map(([kind, n]) => `${kind} ${to(n.least)}, ${to(n.mean)}, ${to(n.most)}`).join('; ')}`)
   }
-} else if (process.argv[1] === fileURLToPath(import.meta.url)) {
+} else if (asked) {
   const mark = { fight: 'fight', hard: 'HARD', hail: 'hail', wreck: 'wreck', quiet: 'quiet', works: 'Works' }, wide = mark.fight.length + 1
   for (const road of range(ROADS.length)) {
     const c = chart(process.argv.at(-1), road), lines = [`${c.end.toUpperCase()}`]

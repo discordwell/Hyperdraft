@@ -53,11 +53,18 @@ export const WORKS = { machines: 3, price: { small: 40, great: 60 }, page: 30, s
 export const PAGES = { most: 2 }
 export const HALLS = {
   kitchens: { name: 'The Winter Kitchens', watches: 1, dearer: 10 },
-  loft: { name: 'The Choir Loft', orders: 1, mended: 0 },
+  loft: { name: 'The Bellows Loft', orders: 1, mended: 0 },
   signal: { name: 'The Signal Room', wheelNow: true, next: 'first' },
-  reading: { name: 'The Reading Room', shown: 5, must: true },
+  reading: { name: 'The Reading Room', shown: 5, none: { petition: 1 } }, // whoever takes none of the five
   stores: { name: 'The Long Stores', places: 2, price: 0.5, watches: -1 },
   nurseries: { name: 'The Night Nurseries', districts: 4, petition: 1 },
+}
+/**
+ * Whatever has a drawback can be left where it is, wherever it comes from: a fight, a captain, a wreck, an answer, a promise kept, a wall. This stands beside it as one more choice and says what stays as it is.
+ * It costs nothing and pays nothing, and what else belongs to the same answer or promise is given all the same.
+ */
+export const LEFT = {
+  order: 'No card. The deck stays as it is.', machine: 'No part. Her places stay as they are.', ship: 'They sail home. The deck stays as it is.', hall: 'No hall. Nothing aboard her changes.',
 }
 /** How the next fight begins harder: a price in kind. */
 export const NEXT = {
@@ -79,7 +86,7 @@ export const STOPS = {
   bell: { name: 'The Bell', road: 'harbor', at: 'first', choices: { desk: [{}, { desk: 1 }], drawer: [{}, { drawer: 1 }], leave: [{}, {}] } },
   sixBehind: { name: 'Six Behind One', road: 'harbor', at: 'hail', ship: 'tug', choices: { wait: [{ next: 'underWay' }, { promise: 'six' }], aboard: [{ petition: 1 }, { ship: 'tug' }], on: [{}, {}] } },
   yard: { name: "The Breaker's Yard", road: 'harbor', at: 'hail', ship: 'fighters', choices: { pay: [{ goodwill: 30 }, { machine: 'small' }], once: [{ districts: 2 }, { drill: 1 }], boy: [{ next: 'tailed' }, { ship: 'fighters' }], leave: [{}, { goodwill: 8 }] } },
-  mouth: { name: 'Two in the Mouth', road: 'harbor', at: 'hail', ship: 'third', choices: { grain: [{ next: 'tailed' }, { goodwill: 25 }], us: [{ petition: 1 }, { ship: 'third' }], wait: [{}, { districts: 1 }] } },
+  mouth: { name: 'Two in the Way', road: 'harbor', at: 'hail', ship: 'third', choices: { grain: [{ next: 'tailed' }, { goodwill: 25 }], us: [{ petition: 1 }, { ship: 'third' }], wait: [{}, { districts: 1 }] } },
   chain: { name: 'The Chain', road: 'harbor', at: 'last', choices: { boilers: [{ districts: 2 }, { promise: 'harbor' }], ask: [{ now: 'first' }, { order: 'seldom' }], on: [{}, {}] } },
   lane: { name: 'The Lane Behind', road: 'cracks', at: 'first', choices: { slow: [{ next: 'tailed' }, { promise: 'behind' }], tow: [{ districts: 1 }, { order: 'seldom' }], on: [{}, {}] } },
   byHand: { name: 'By Hand', road: 'cracks', at: 'hail', ship: 'third', choices: { beside: [{ next: 'turned' }, { drill: 1 }], aboard: [{ next: 'cold' }, { ship: 'third' }], tea: [{}, {}] } },
@@ -95,13 +102,13 @@ export const SHIPS = { tug: ['Tug', 'Tug', 'Tug'], fighters: ['Fighters', 'Fight
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`
 /** What the page says of prices and gains. (The lead, 2026-12-22: a turn's actions are called orders in the fights, so here they are card, rare card, part, small ship, district, goodwill. "An order" for a card is said only by people.) */
 const COSTS = {
-  districts: (n) => many(n, 'district'), goodwill: (n) => `${n} goodwill`, petition: () => 'A petition', carry: () => 'A place in the deck: the crate, which does nothing until it is handed over',
+  districts: (n) => many(n, 'district'), goodwill: (n) => `${n} goodwill`, petition: () => 'A petition: a card for the deck that does nothing', carry: () => 'A place in the deck: the crate, which does nothing until it is handed over',
   next: (how) => `The next fight: ${NEXT[how]}`, now: (how) => `This fight: ${NEXT[how]}`,
 }
 const GIVES = {
   districts: (n) => `${many(n, 'district')} back`, goodwill: (n) => `${n} goodwill`, drill: () => 'One card drilled, and you say which', order: (r) => (r === 'old' ? 'An old card' : 'A rare card'), machine: () => 'A part',
   ship: (id) => `${{ tug: 'A Tug comes', fighters: 'Fighters come', third: 'A small ship comes' }[id]} along`, fewer: () => 'One of them fewer in the last fight',
-  promise: (id) => `A promise, kept ${ROADS.find((r) => r.id === PROMISES[id].road).where}`, desk: () => 'One card of the three, drilled, in the first hand', drawer: () => 'The last card the last captain learned',
+  promise: (id) => { const { road, at, gives } = PROMISES[id], what = Object.entries(gives).map(([v, x]) => GIVES[v](x).replace(/^(A|An|One) /, (a) => a.toLowerCase())); return `A promise, kept at the ${at} stop ${ROADS.find((q) => q.id === road).where}: ${what.join(', and ')}` }, desk: () => 'One card of the three, drilled, in the first hand', drawer: () => 'The last card the last captain learned',
 }
 const said = (verbs, what) => { const all = Object.entries(what).map(([v, x]) => verbs[v](x)); return all.length ? `${all.join('. ')}.` : 'Nothing.' }
 /** A choice, or a promise kept, as the page says it. */
