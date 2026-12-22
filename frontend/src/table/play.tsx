@@ -4,7 +4,7 @@
  * Kit components only mark their elements (`data-thing`, `data-place`, `data-row`); one set of listeners on the board
  * turns pointer and keys into picks. So a drag, a tap, a phone and a keyboard all come through `give`, and `give` only
  * ever makes a move from the table's list. A press and release alone never makes one: it takes a thing up, puts it back, or
- * points an answer out, and a second act elsewhere does it.
+ * points an answer out, and a second act elsewhere does it. (A land that can only give mana gives it: Undo takes it back.)
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Here, POINTER, type Grip, type Look, type Note, type Play, type Preview } from './here';
@@ -13,12 +13,13 @@ import { PRESS_MS, dataset, useReading } from './reading';
 import type { Board, Move } from './types';
 import type { Table } from './useTable';
 import { changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
-import { NONE, TABLE, answer, hasThings, marksOnly, openTo, place, question, refusalOf, standingOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
+import { NONE, TABLE, answer, hasThings, marksOnly, openTo, place, question, refusalOf, refusedAt, standingOf, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
 const REST_MS = 60; // the pointer has come to rest: ask what the move would do
 const SLACK = 7; // px a finger or mouse may wander in a tap
 /** px a thing must have come from where it was taken up before letting go of it means anything. */
 const AWAY = { hand: 40, table: 20 };
+const UPWARD = 2.2; // how far a finger may go aside for each pixel up and still lift a card out of the hand
 const TWICE_MS = 350; // two clicks closer than this are one act
 const BESIDE = 'Choose what it goes for, or put it back';
 
@@ -44,6 +45,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [mark, setMark] = useState<Spot | null>(null); // the answer pointed out when nothing is held
   const [inHand, setInHand] = useState(true); // what is held comes from the hand
   const markedAt = useRef(0);
+  const refused = useRef<string | null>(null); // the thing under the pointer that what is held cannot be aimed at
   const taken = useRef<{ x: number; y: number } | null>(null); // where it was taken up, until it has been put somewhere
   const [rested, setRested] = useState<Move | null>(null);
   const [chosen, setWays] = useState<Move[] | null>(null);
@@ -85,6 +87,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
     return gap !== null && el(`row:${gap[1]}`) !== null;
   }, [el]);
 
+  const rest = useCallback((move: Move | null, was?: Move) => setRested((now) => (was && now !== was ? now : move)), []);
+
   const drop = useCallback(() => {
     setHold(null);
     setBy(null);
@@ -104,6 +108,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
   const counted = useRef(0);
   const note = useCallback((words: string | null, at: string | null = null) => setNotes(words === null ? null : { words, at, n: ++counted.current }), []);
+  useLayoutEffect(() => setNotes(null), [n]); // it was about the board before
   useEffect(() => {
     if (!notes) return;
     const timer = setTimeout(() => setNotes(null), 1600 + notes.words.length * 25);
@@ -242,10 +247,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const { hold: held, inHand: ofHand } = live.current;
     const { current: from } = taken;
     if (!held) return false;
-    return (from !== null && Math.hypot(x - from.x, y - from.y) < AWAY[ofHand ? 'hand' : 'table']) || dataset(document.elementFromPoint(x, y), 'thing') === held.source;
+    const under = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-thing]:not([data-ghost])'); // its ghost stands where it would go
+    return (from !== null && Math.hypot(x - from.x, y - from.y) < AWAY[ofHand ? 'hand' : 'table']) || under?.dataset.thing === held.source;
   }, []);
-  /** There, or over the hand: only what is lit under the point itself counts in the hand, and let go anywhere else there it is put back. */
-  const athome = useCallback((x: number, y: number): boolean => onself(x, y) || (live.current.hold !== null && within(els.current.get('hand'), x, y)), [onself]);
+  /** There, or over the hand or its buttons ("Put back"): only what is lit under the point itself counts there, and let go
+   * anywhere else there it is put back. A board that draws its own hand marks it with `data-hand`. */
+  const athome = useCallback((x: number, y: number): boolean => onself(x, y) || (live.current.hold !== null && (
+    within(els.current.get('hand'), x, y) || !!document.elementFromPoint(x, y)?.closest('[data-hand]:not([data-ghost]), .t-controls button'))), [onself]);
 
   /** The lit spot under a point; with `near`, the closest one within a fingertip. What is held and aimed at things finds
    * the nearest thing anyway: the gap between two units is no way to miss. */
@@ -308,16 +316,20 @@ export function PlayProvider({ game, table, children, strip, over }: {
       }
       return;
     }
-    if (id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null)) pick(id, touch ? 'tap' : 'click', { x, y });
+    const pays = id === null ? null : tapOf(s.moves, id);
+    if (pays) make(pays);
+    else if (id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null)) pick(id, touch ? 'tap' : 'click', { x, y });
     else if (athome(x, y)) drop();
-    else if (s.hold && hasThings(s.asked)) note(BESIDE, POINTER);
-    else {
+    else if (s.hold && hasThings(s.asked)) {
+      const why = id === null ? null : refusedAt(s.moves, s.hold, id);
+      note(why ?? BESIDE, why ? thing(id!) : POINTER);
+    } else {
       if (s.hold || s.aim || s.mark) drop();
       const why = id === null ? null : refusalOf(s.moves, id);
       if (why) note(why, thing(id!));
       else if (id !== null && touch && !s.hold) look(id, true);
     }
-  }, [drop, give, pick, note, look, spotAt, athome]);
+  }, [drop, give, make, pick, note, look, spotAt, athome]);
 
   useEffect(() => {
     if (!mount) return;
@@ -365,8 +377,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (Math.hypot(dx, dy) <= SLACK) return;
       clearTimeout(timer);
       if (s.by === 'drag') return;
-      // On a phone a finger slides along the hand to look through it, and up out of it to take the card.
-      const sliding = press.touch && press.hand && (Math.abs(dx) > -dy || dy > 0);
+      // On a phone a finger slides along the hand to look through it, and up out of it, even at a flat angle, to take the card.
+      const sliding = press.touch && press.hand && Math.abs(dx) > -dy * UPWARD;
       if (sliding) {
         press.slid = true;
         const over = dataset(document.elementFromPoint(x, y), 'thing');
@@ -389,7 +401,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const s = live.current;
       pull(e.clientX, e.clientY);
       if (live.current.by !== null && !s.ways && !s.sent && (live.current.by === 'drag' || !touch)) {
-        setAim(spotAt(e.clientX, e.clientY, live.current.by === 'drag'));
+        const spot = spotAt(e.clientX, e.clientY, live.current.by === 'drag');
+        setAim(spot);
+        // Held over what it cannot be aimed at, that says why.
+        const under = spot === null ? dataset(document.elementFromPoint(e.clientX, e.clientY), 'thing') : null;
+        const why = under !== null && s.hold ? refusedAt(s.moves, s.hold, under) : null;
+        if (why ? refused.current !== under : refused.current !== null) note(why, why ? thing(under!) : null);
+        refused.current = why ? under : null;
       } else if (!s.hold && !touch && !s.ways && s.table.yours) {
         const spot = s.asked.spots.size ? spotAt(e.clientX, e.clientY, false) : null;
         setAim(spot ?? s.mark);
@@ -403,8 +421,12 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (e.pointerType !== 'mouse') setRaised(null);
       const s = live.current;
       if (s.by === 'drag' && s.hold && !s.sent) {
-        const spot = spotAt(e.clientX, e.clientY, true);
-        if (spot !== null) {
+        const spot = spotAt(e.clientX, e.clientY, true), under = dataset(document.elementFromPoint(e.clientX, e.clientY), 'thing');
+        const why = spot === null && under !== null ? refusedAt(s.moves, s.hold, under) : null;
+        if (why) {
+          drop();
+          note(why, thing(under!));
+        } else if (spot !== null) {
           const held = document.querySelector('.t-held-card');
           if (held && s.hold.source) landed.current = { id: s.hold.source, rect: held.getBoundingClientRect() };
           give(spot);
@@ -420,6 +442,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       }
       if (!was) return;
       const target = was.slid ? document.elementFromPoint(e.clientX, e.clientY) : was.target;
+      if (was.slid && s.sent && was.id !== null) note('Your last move is still on its way', POINTER);
       if (was.slid && (!was.hand || dataset(target, 'hand') === null)) return; // slid along the hand, and let go in it
       tap(target, e.clientX, e.clientY, was.touch);
     };
@@ -435,6 +458,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'Escape' && (s.hold || s.looking || s.ways || s.mark)) {
         e.preventDefault();
+        clearTimeout(timer);
+        pressed.current = null; // a button still down no longer holds it
         drop();
         setLooking(null);
       } else if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && s.table.undo.can) {
@@ -512,8 +537,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : standingOf(moves, hold, id, asked)),
     open: (spot) => !sent && asked.spots.has(spot),
-    make, rest: setRested, drop, note, look, bind, el, keys, stands,
-  }), [game, table, board, zone, hold, by, sent, asked, aim, aimed, seen, ways, beside, marked, raised, looking, notes, moves, make, drop, note, look, bind, el, keys, stands]);
+    make, rest, drop, note, look, bind, el, keys, stands,
+  }), [game, table, board, zone, hold, by, sent, asked, aim, aimed, seen, ways, beside, marked, raised, looking, notes, moves, make, rest, drop, note, look, bind, el, keys, stands]);
 
   return (
     <Here.Provider value={value}>

@@ -105,6 +105,12 @@ export function waysOf(moves: readonly Move[], hold: Hold, asked: Question, inHa
 /** A move that only marks a card and can be made the other way again: a click makes it at once. Every other needs a second act. */
 export const marksOnly = (m: Move): boolean => /^(toss|mark|stop)$/.test(m.kind);
 
+/** What a click on a thing does at once: tap it for mana, when that is all it can do. Undo takes it back, and nothing is spent. */
+export function tapOf(moves: readonly Move[], id: string): Move | null {
+  const own = moves.filter((m) => m.source === id && can(m));
+  return own.length === 1 && own[0].kind === 'mana' ? own[0] : null;
+}
+
 /** What a thing on the board can be to the hand now. */
 export type Standing = 'use' | 'spot' | 'held' | 'no' | null;
 
@@ -123,6 +129,12 @@ export function refusalOf(moves: readonly Move[], id: string): string | null {
   if (!own.length || own.some(can)) return null;
   const whys = new Set(own.map((m) => m.why_not));
   return whys.size === 1 ? own[0].why_not : [...new Set(own.map((m) => `${m.label}: ${m.why_not!}`))].join('\n');
+}
+
+/** Why what is held cannot be aimed at this thing, where the game says so: "A Taunt stands in the way". */
+export function refusedAt(moves: readonly Move[], hold: Hold, id: string): string | null {
+  const at = [...hold.picked, thing(id)];
+  return moves.find((m) => !can(m) && m.source === hold.source && spotsOf(m).join() === at.join())?.why_not ?? null;
 }
 
 /** Moves that stand on no thing or place: end the turn, pass, yes and no. */

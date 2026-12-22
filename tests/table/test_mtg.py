@@ -144,6 +144,21 @@ def test_whatever_is_offered_beside_the_blocks_can_be_done():
     assert names(match, "foe", "graveyard") == ["Badgermole Cub"] and match.ask() == "block"
 
 
+def test_a_creature_killed_beside_the_blocks_is_out_of_the_fight():
+    """The dead attacker stood in its lane and could still be blocked, and a blocker placed before it stayed there (2026-12-22)."""
+    match = _attacked_with_an_answer_in_hand()
+    do(match, "Llanowar Elves blocks Badgermole Cub")
+    do(match, "Cast Shock on their Badgermole Cub")
+    fight = match.board()["combat"]
+    assert [match.board()["cards"][lane["attacker"]]["name"] for lane in fight["lanes"]] == ["Llanowar Elves"]
+    assert fight["lanes"][0]["blockers"] == [] and not any("Badgermole Cub" in a.label for a in match.legal())
+    do(match, "Llanowar Elves blocks Llanowar Elves")
+    do(match, "Declare the blocks")
+    while match.board()["active"] == "foe":
+        do(match, "Go on without")
+    assert match.board()["you"]["life"] == 20
+
+
 def test_blocks_declared_with_an_answer_in_hand_are_made():
     """They were dropped, and everything came through."""
     match = _attacked_with_an_answer_in_hand()
@@ -385,3 +400,20 @@ def test_a_copy_of_a_card_has_the_cards_picture():
     do(match, "Cast Three Steps Ahead on your Llanowar Elves")
     arts = [c["art"] for c in match.board()["cards"].values() if c["name"].startswith("Llanowar Elves")]
     assert len(arts) == 2 and len(set(arts)) == 1
+
+
+def test_a_rooms_second_door_opens_once():
+    """It could be paid for again and again, a 6/6 Demon each time (seen in a match of Jeskai against Golgari)."""
+    match = table({"board": ["Unholy Annex"] + ["Swamp"] * 10}, {})
+    door = next(l for l in labels(match) if "Ritual Chamber" in l)
+    do(match, door)
+    assert names(match, "you", "creatures") == ["Demon"] and not any("Ritual Chamber" in l for l in labels(match))
+
+
+def test_a_token_that_leaves_the_battlefield_is_gone():
+    """Returned to a hand, a Demon stayed there as a card."""
+    match = table({"board": ["Unholy Annex", "Island"] + ["Swamp"] * 5, "hand": ["Boomerang Basics"]}, {})
+    do(match, next(l for l in labels(match) if "Ritual Chamber" in l))
+    do(match, "Cast Boomerang Basics on your Demon")
+    assert not names(match, "you", "creatures") and "Demon" not in names(match, "you", "hand")
+    assert names(match, "you", "graveyard") == ["Boomerang Basics"]

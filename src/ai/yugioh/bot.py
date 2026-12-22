@@ -148,7 +148,7 @@ def play_on(world: Duel, seat: int, move: Move, luck: int, ahead: int, taught: b
     return judge.chance(n, seat) if taught else sense.worth(n, seat)
 
 
-HARD = Mind(tries=1200)
+HARD = Mind(tries=400)  # more change nothing: 1200 against 150 won 49 of 100
 REGULAR = Mind(tries=16, ahead=1, worlds=2, first=12.0, taught=False, unwary=True)  # sees to the end of the turn, no further
 SHORT = Mind(tries=60)  # for the later moves of a line that ``best_lines`` tells
 CEILING = {HARD: 3.0, REGULAR: 1.0}  # seconds, when a person waits
@@ -183,10 +183,12 @@ def best_lines(world: Any, seat: int, rng: random.Random, port: GamePort, out_of
                count: int = 3) -> list[tuple[Action, ...]]:
     """The best few ways to go on from here for ``seat``, each until it turns something up or another side is to move.
     ``world`` is a deal of what the seat cannot see."""
-    lines = []
+    lines: list[tuple[Action, ...]] = []
     firsts = weigh(world.duel, seat, rng, HARD, out_of_time)[:count]
     for first in firsts:
-        n, line, move = world.copied(), [], first
+        n = world.copied()
+        line: list[Action] = []
+        move: Optional[Move] = first
         while move is not None and len(line) < 20:
             action = next(a for a in port.legal(n, port.decision(n)) if a.id == move_id(move))
             line.append(action)

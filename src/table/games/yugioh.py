@@ -7,7 +7,7 @@ from typing import Any, Optional
 
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action, Result
-from src.ai.yugioh import registry, sense
+from src.ai.yugioh import judge, registry, sense
 from src.ai.yugioh.bot import best_lines
 from src.ai.yugioh.port import HAND, PORT, SEATS, heard
 from src.cards.yugioh.core_decks import DECKS

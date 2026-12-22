@@ -40,7 +40,7 @@ import { Timeline } from '../components/lab';
 import { PipelineView, type PipelineEvent, type PipelineStage } from '../components/lab';
 import { PKMGameView } from './PKMGameView';
 import { YGOGameView } from './YGOGameView';
-import { SCPGameView } from './SCPGameView';
+import { SCPBoard } from '../components/game/SCPBoard';
 import { matchAPI } from '../services/api';
 import type { CardData, LegalActionData, GameLogEntry, PlayerData } from '../types';
 import { DRAFT } from '../routes';
@@ -207,7 +207,7 @@ export function GameView() {
 
   useEffect(() => {
     if (gameState?.game_mode === 'depths' && matchId) {
-      navigate(`/game/${matchId}/depths`, { replace: true });
+      navigate(`/spectate/${matchId}`, { replace: true }); // it is played at its own table now; an old one can be watched
     }
   }, [gameState?.game_mode, matchId, navigate]);
 
@@ -648,7 +648,7 @@ export function GameView() {
   }
 
   if (gameState?.game_mode === 'scp') {
-    return <SCPGameView />;
+    return <SCPBoard gameState={gameState} />;
   }
 
   // Loading state

@@ -122,7 +122,9 @@ def spare(card: T, name: str, **nothing: Any) -> T:
     def on(thing: Any) -> bool:
         """Wrap what is on ``thing``; whether there was a function."""
         found = False
-        for field in getattr(thing, "__slots__", None) or list(getattr(thing, "__dict__", None) or thing.__dataclass_fields__):
+        # A class compiled with the cores (``scripts/compile_cores.py``) keeps no ``__dict__``: mypyc names its fields.
+        named = (getattr(thing, key, None) for key in ("__slots__", "__dataclass_fields__", "__mypyc_attrs__"))
+        for field in [f for f in next(filter(None, named), None) or vars(thing) if f != "__dict__"]:
             was = getattr(thing, field, None)
             now = spared(was, field)
             if now is not was:

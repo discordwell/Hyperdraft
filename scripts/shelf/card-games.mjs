@@ -1,7 +1,7 @@
 /** A card game's candidates: a match on SERVER from a fixed deal, played by a player that fills its board, photographed
  * at the start of each of its turns (`turn5`) and when it has done what it could (`turn5-played`). The strip along the
  * top is cut off: the picture is the board. */
-const ENDS = /end|pass|done/;
+const ENDS = /(^|_)(end|pass|done|keep)/;
 const BLOWS = /attack|strike|raid/;
 /** How many things lie on your side of the board: every id under `you` that is in no hand, pile or yard. */
 const inPlay = (board) => Object.entries(board?.you ?? {}).filter(([where]) => !/hand|grave|discard|deck|library|yard|pile|spent/.test(where))
@@ -38,7 +38,7 @@ async function packs(page, { seed, server, picks }) {
 }
 
 export async function cardGame(page, { id, recipe, server, all }) {
-  const { turns = [3, 4, 5, 6, 7, 8], level = 'regular', decks = {}, unready } = recipe;
+  const { turns = [3, 4, 5, 6, 7, 8], level = 'regular', decks = {}, unready, hide, full = inPlay } = recipe;
   const seed = Number(process.env.SEED ?? recipe.seed ?? 7);
   const ask = async (path, body) => {
     const answer = await fetch(`${server}/api/table${path}`, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -60,6 +60,7 @@ export async function cardGame(page, { id, recipe, server, all }) {
     await page.goto(`${server}/play/${match.id}`);
     await page.waitForSelector('.t-board [data-thing]', { state: 'attached', timeout: 90000 }); // the first of them may lie out of sight
     await page.mouse.move(2, 2);
+    if (hide) await page.addStyleTag({ content: `${hide} { visibility: hidden !important; }` });
     if (unready) await page.waitForFunction((some) => !document.querySelector(some), unready, { timeout: 90000 });
     const things = await page.evaluate(() => new Set([...document.querySelectorAll('.t-board [data-thing]')].map((t) => t.dataset.thing)).size);
     taken.push({ name, score: things, png: await settled(page.locator('.t-board')) });
@@ -81,10 +82,10 @@ export async function cardGame(page, { id, recipe, server, all }) {
         break;
       }
       const quiet = can.filter((m) => !ENDS.test(m.kind) && !BLOWS.test(m.kind)).slice(0, 24);
-      let best = null, most = inPlay(board());
+      let best = null, most = full(board());
       for (const m of quiet) {
         const seen = await ask(`/${match.id}/preview`, { move: m.id, at: match.last }).catch(() => null);
-        const now = inPlay(seen?.board ?? seen?.steps?.at(-1)?.board ?? board());
+        const now = full(seen?.board ?? seen?.steps?.at(-1)?.board ?? board());
         if (now > most) [best, most] = [m, now];
       }
       const end = can.find((m) => ENDS.test(m.kind));

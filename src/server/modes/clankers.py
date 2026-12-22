@@ -27,6 +27,7 @@ import asyncio
 import time
 from typing import TYPE_CHECKING, Any, Optional
 
+from src.server.bot_room import give_way
 from src.server.models import GameLogEntry
 
 from .base import ModeAdapter
@@ -213,6 +214,7 @@ class ClankersModeAdapter(ModeAdapter):
 
                 if session.spectator_delay_ms > 0:
                     await asyncio.sleep(session.spectator_delay_ms / 1000.0)
+                await give_way(session)
             return
 
         # human_vs_bot: broadcast initial state and return.

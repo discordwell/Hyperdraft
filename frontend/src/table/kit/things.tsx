@@ -164,16 +164,29 @@ const NEW_MS = 300; // the click that brought a button up, or the second half of
 /** A button for one move: resting on it previews it. Pressed and slid off, it does nothing. */
 export function MoveButton({ move, children, className = '', twice = false, autoFocus }: MoveButtonProps) {
   const play = usePlay();
-  const { rest, make, bind, aimed } = play;
+  const { rest, make, bind, aimed, pointer } = play;
   const touched = useRef(false);
   const [ready, setReady] = useState(false); // clicked once: again does it
   const born = useRef(0);
-  useLayoutEffect(() => { born.current = performance.now(); }, [move.label]);
-  useEffect(() => () => rest(null), [rest]);
+  const cameUnder = useRef<{ x: number; y: number } | null>(null); // where the pointer lay when this button took its place there
+  useLayoutEffect(() => {
+    born.current = performance.now();
+    cameUnder.current = { ...pointer.current! };
+  }, [move.label, pointer]);
+  const own = useRef(move);
+  own.current = move;
+  useEffect(() => () => rest(null, own.current), [rest]);
   useEffect(() => {
     if (aimed !== move) setReady(false);
   }, [aimed, move]);
   const off = move.why_not !== null;
+  /** The pointer rests on it once it has been moved there; a button that comes up under a still pointer is not looked at. */
+  const over = (e: { pointerType: string; clientX: number; clientY: number }) => {
+    const lay = cameUnder.current;
+    if (e.pointerType !== 'mouse' || off || (lay && Math.hypot(e.clientX - lay.x, e.clientY - lay.y) < 3)) return;
+    cameUnder.current = null;
+    rest(move);
+  };
   return (
     <button
       type="button"
@@ -183,7 +196,8 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       autoFocus={autoFocus}
       aria-disabled={off || undefined}
       data-aimed={aimed === move ? '' : undefined}
-      onPointerEnter={(e) => e.pointerType === 'mouse' && !off && rest(move)}
+      onPointerEnter={over}
+      onPointerMove={over}
       onPointerLeave={(e) => e.pointerType === 'mouse' && rest(null)}
       onPointerDown={(e) => {
         touched.current = e.pointerType !== 'mouse';
@@ -192,7 +206,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       onPointerUp={() => touched.current && !twice && rest(null)}
       onPointerCancel={() => rest(null)}
       onFocus={(e) => e.target.matches(':focus-visible') && !off && rest(move)}
-      onBlur={() => rest(null)}
+      onBlur={() => rest(null, move)}
       onClick={(e) => {
         if (e.detail > 0 && performance.now() - born.current < NEW_MS) return;
         if (off) play.note(move.why_not!, `move:${move.id}`);
@@ -203,12 +217,15 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       }}
     >
       {children ?? move.label}
-      {ready && twice === 'card' && <b className="t-again">{move.label}</b>}
+      {ready && (twice === 'card' ? <b className="t-again">{move.label}</b> : <small className="t-again-word">Tap again</small>)}
     </button>
   );
 }
 
-/** Undo and the button that ends the turn. Every board stands these by its hand; without them the frame does, in the corner. */
+const ENDS_TURN = /^end/;
+const labelOf = (move: Move) => move.label;
+
+/** Undo and the button that ends the turn, with the game's reminder over it. Every board stands these by its hand; without them the frame does, in the corner. */
 export function Controls({ children, className = '' }: { children?: ReactNode; className?: string }) {
   const { game, table, board, bind, asked, hold, marked, make, drop, sent, note } = usePlay();
   const own = useRef<HTMLDivElement>(null);
@@ -219,6 +236,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     return () => ref(null);
   }, [bind]);
   const end = (game.endMove ?? endMoveOf)(table.moves);
+  const reminder = end && ENDS_TURN.test(end.kind) ? typeof game.reminder === 'function' ? game.reminder(board) : game.reminder : null;
   const stop = hold?.picked.length && !sent && asked.whole.length === 1 && !asked.spots.has('table') ? asked.whole[0] : null;
   return (
     <div ref={own} className={`t-controls ${className}`}>
@@ -233,8 +251,8 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       {children}
       {stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>Done</button>
         : hold && !sent ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
-          : marked && !sent ? <button type="button" className="t-button t-end" onClick={() => make(marked)}>{marked.label}</button>
-          : end ? <MoveButton move={end} className="t-end">{(game.endWord ?? endWordOf)(end, board)}</MoveButton>
+          : marked && !sent ? <button type="button" className="t-button t-end" onClick={() => make(marked)}>{(game.pickWord ?? labelOf)(marked, board)}</button>
+          : end ? <MoveButton move={end} className="t-end">{(game.endWord ?? endWordOf)(end, board)}{reminder && <span className="t-reminder">{reminder}</span>}</MoveButton>
             : table.watching && (
               <button type="button" className="t-button t-end" data-quiet="" onClick={table.next}>{table.thinking ? 'Thinking' : 'Next'}</button>
             )}

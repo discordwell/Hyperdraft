@@ -95,6 +95,9 @@ class Clash:
 
     __slots__ = ("cost", "through", "blocks", "link", "lost", "killed")
 
+    def __init__(self, cost: float, through: int, blocks: tuple[tuple[str, str], ...], link: int, lost: set[str], killed: set[str]):
+        self.cost, self.through, self.blocks, self.link, self.lost, self.killed = cost, through, blocks, link, lost, killed
+
 
 def best_blocks(att: list[Unit], able: list[Unit], life: int, foe_life: int, known: Optional[dict] = None) -> Clash:
     """Blocks that leave the defender best off, by improving one blocker at a time from nothing blocked. ``known`` keeps
@@ -181,13 +184,10 @@ def best_blocks(att: list[Unit], able: list[Unit], life: int, foe_life: int, kno
                             best, better = score, True
                             settle(trial)
                             placed[b.id] = placed[c.id] = k
-    out = Clash()
-    out.cost = best
-    out.blocks = tuple((b.id, att[k].id) for k in range(n) for b in on[k] if not (att[k].f & MENACE and len(on[k]) == 1))
-    out.through, out.link = dmg, link
-    out.killed = {b.id for k in range(n) for b in fight(att[k], on[k])[2]} if n else set()
-    out.lost = {att[k].id for k in range(n) if on[k] and fight(att[k], on[k])[1]}
-    return out
+    return Clash(cost=best, through=dmg, link=link,
+                 blocks=tuple((b.id, att[k].id) for k in range(n) for b in on[k] if not (att[k].f & MENACE and len(on[k]) == 1)),
+                 lost={att[k].id for k in range(n) if on[k] and fight(att[k], on[k])[1]},
+                 killed={b.id for k in range(n) for b in fight(att[k], on[k])[2]})
 
 
 def ready_blockers(g: D.Game, seat: int, gone: Iterable[str] = ()) -> list[Unit]:

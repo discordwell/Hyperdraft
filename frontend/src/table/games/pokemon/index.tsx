@@ -4,7 +4,7 @@ import { slug } from '../../kit/Inspect';
 import { defineGame, type BoardProps, type FaceProps } from '../../module';
 import { Controls, Painting, Pile, Place, Thing, usePlay } from '../../kit';
 import type { Move, Step, Who } from '../../types';
-import { Asked, modeName } from './Asked';
+import { Asked, modeName, pickWord } from './Asked';
 import { beat } from './beat';
 import { Fx } from './Fx';
 import { PokemonHand } from './Hand';
@@ -68,7 +68,7 @@ function Front({ who, side }: { who: Who; side: Side }) {
         : side.face_down > 0 ? <span className="pk-down"><Back /></span> : <i className="pk-chalk" />}
     </>
   );
-  return who === 'you' ? <Place name="active" className="pk-front" data-who={who} label="Your Active Spot">{inside}</Place>
+  return who === 'you' ? <Place name="active" exact className="pk-front" data-who={who} label="Your Active Spot">{inside}</Place>
     : <div className="pk-front" data-who={who}>{inside}</div>;
 }
 
@@ -218,9 +218,11 @@ export default defineGame<PokemonBoard>({
       card.weakness && `Weak to ${card.weakness}.`, card.resistance && `Resists ${card.resistance}.`,
       card.kind === 'Pokémon' && (card.retreat ? `Retreats for ${card.retreat} Energy.` : 'Retreats for nothing.'),
     ].filter(Boolean).join('\n'),
+    announced: card.kind === 'Pokémon' || card.kind === 'Energy' ? null : undefined, // it goes onto the table, with its words
     wiki: `card-src-cards-pokemon-printed-cards-${slug(card.name)}`,
     terms: [(card.prizes ?? 1) > 1 ? 'ex' : '', card.tera ? 'Tera' : '', card.ace_spec ? 'ACE SPEC' : ''].filter(Boolean),
   }),
+  reminder: 'An attack ends your turn',
   intro: [
     {
       title: 'Energy stays, and one more comes each turn',
@@ -244,6 +246,7 @@ export default defineGame<PokemonBoard>({
   endMove: (moves: Move[]) => moves.find((m) => m.kind === 'end') ?? moves.find((m) => m.kind === 'stop'),
   endWord: (move) => (move.kind === 'stop' ? move.label : 'End turn'),
   modeName: (move, board) => modeName(move, board),
+  pickWord,
   cause: (over) => {
     if (over.cause === 'prizes') return over.won ? 'You took your last Prize card' : 'They took their last Prize card';
     if (over.cause === 'no_pokemon') return over.won ? 'They have no Pokémon left' : 'You have no Pokémon left';

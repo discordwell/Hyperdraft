@@ -9,10 +9,13 @@ interface Scrap { img: HTMLImageElement; at: Stood; from: number; to: number; dx
 const COLOURS = ['#ff7a5c', '#ffd23e', '#7fc4ff', '#ff9ad0', '#fff6e2'];
 const LIFE = 900;
 
-export function Sky({ rate, burst, stood }: { rate: number; burst: { ids: string[]; n: number } | null; stood: MutableRefObject<Map<string, Stood>> }) {
+/** `calm`: nothing falls while a card is held, or while the opening hand lies over the street. */
+export function Sky({ rate, burst, stood, calm }: { calm: boolean; rate: number; burst: { ids: string[]; n: number } | null; stood: MutableRefObject<Map<string, Stood>> }) {
   const own = useRef<HTMLCanvasElement>(null);
   const scraps = useRef<Scrap[]>([]);
   const wake = useRef<() => void>(() => {});
+  const quiet = useRef(calm);
+  useEffect(() => { quiet.current = calm; if (!calm) wake.current(); }, [calm]);
   useEffect(() => {
     if (!burst || still()) return;
     for (const id of burst.ids) {
@@ -34,12 +37,16 @@ export function Sky({ rate, burst, stood }: { rate: number; burst: { ids: string
     const g = c?.getContext?.('2d');
     if (!c || !g || still()) return;
     let frame = 0, last = 0;
-    const wet = rate >= 2;
+    const wet = rate >= 2, every = wet ? 66 : 90; // the whole street is drawn again each time, and a weak computer feels that
     const bits = Array.from({ length: wet ? (rate >= 3 ? 130 : 70) : 16 }, () => ({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random() * 0.6, k: Math.random() }));
     const draw = (now: number) => {
+      const flying = scraps.current.length > 0;
+      if (quiet.current && !flying) { frame = 0; return; }
+      frame = requestAnimationFrame(draw);
+      if (!flying && now - last < every) return;
       const w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
       if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
-      const dt = Math.min(50, now - last);
+      const dt = Math.min(100, now - last);
       last = now;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, w, h);
@@ -52,12 +59,12 @@ export function Sky({ rate, burst, stood }: { rate: number; burst: { ids: string
           b.x -= b.v * dt / 9000;
           if (b.y > 1) { b.y = -0.05; b.x = Math.random() * 1.05; }
           g.moveTo(b.x * w, b.y * h);
-          g.lineTo(b.x * w - 2.5, b.y * h + 15 * b.v);
+          g.lineTo(b.x * w - 4, b.y * h + 24 * b.v);
         }
         g.stroke();
       } else {
         bits.forEach((b, i) => {
-          b.y += b.v * dt / 15000;
+          b.y += b.v * dt / 24000;
           if (b.y > 1) { b.y = -0.03; b.x = Math.random(); }
           g.save();
           g.translate(b.x * w + Math.sin(now / 900 + i) * 14, b.y * h);
@@ -88,7 +95,6 @@ export function Sky({ rate, burst, stood }: { rate: number; burst: { ids: string
         g.drawImage(s.img, -sw / 2, -sh / 2, sw, sh);
         g.restore();
       }
-      frame = document.hidden ? 0 : requestAnimationFrame(draw);
     };
     const start = () => { if (!frame) { last = performance.now(); frame = requestAnimationFrame(draw); } };
     wake.current = start;

@@ -1,5 +1,5 @@
 /** The board as `src/table/games/finance.py` sends it. A previewed one has `Unsure` where something hidden decides: read numbers with `num`. */
-import { isUnsure, type Board, type Who } from '../../types';
+import { isUnsure, type Board, type Move, type Who } from '../../types';
 
 export type Kind = 'trader' | 'gear' | 'order' | 'hidden' | 'fixture';
 
@@ -63,6 +63,17 @@ export interface Day {
   /** What each side pays for a Debt that day; null: it has paid already. */
   your_rate: number | null;
   their_rate: number | null;
+}
+
+/** The board that a preview lets the street show already. Not at the end of the turn: what is asked there is today's bill,
+ *  and the board after it has turned to the next day and the next bill. */
+export const ahead = (preview: { move: Move; board?: unknown } | null | undefined): FinanceBoard | undefined =>
+  preview && preview.move.kind !== 'end' ? preview.board as FinanceBoard | undefined : undefined;
+
+/** The Rate that a day's flag shows: what is paid on it, when a card has moved it for everybody who has yet to pay. */
+export function rateOn(day: Day | undefined): number | null {
+  const paid = [num(day?.your_rate), num(day?.their_rate)].filter((r): r is number => r !== null);
+  return paid.length && paid.every((r) => r === paid[0]) ? paid[0] : num(day?.rate);
 }
 
 export interface Attack {
