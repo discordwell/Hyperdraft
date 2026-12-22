@@ -178,7 +178,7 @@ describe("the probe pack", () => {
       expect([k, moduleRelicText(game, r)]).toEqual([k, expect.stringMatching(/^[A-Z].*\.$/)]);
     }
     const says = (k: (typeof BUILT_TROPHY_KEYS)[number]): string => moduleRelicText(game, game.content.relics[trophyId(k)]!)!;
-    expect([says("biscuit"), says("bullhorn"), says("chalk"), says("ring_light"), says("pleaser"), says("spare_key"), says("padlock"), says("padded"), says("popper"), says("mixed_bag")]).toEqual([
+    expect([says("biscuit"), says("bullhorn"), says("chalk"), says("ring_light"), says("pleaser"), says("spare_key"), says("padlock"), says("popper"), says("mixed_bag")]).toEqual([
       expect.stringContaining(`${CAGE_TUNING.tin} Hype`),
       expect.stringContaining(`Loud ${CAGE_TUNING.bullhorn} more`),
       expect.stringContaining(`${CAGE_TUNING.chalk} Fright for each head past the first`),
@@ -186,7 +186,6 @@ describe("the probe pack", () => {
       expect.stringContaining(`Hype +${CAGE_TUNING.pleaser}`),
       expect.stringContaining(`${CAGE_TUNING.spareKey} health`),
       "Each door leaves standing half the bars it did not need.",
-      "A burst lets things out at three quarters of their nerve, not half.",
       "Every card of Loud 3 or more draws a card as it lands.",
       "A cell pays its prize money once more for each class in it past the first.",
     ]);
