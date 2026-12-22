@@ -489,7 +489,11 @@ export type Local = {
    * `TAKE_OUT.open`), shut by Back, Escape, a press outside or any step. Absent: shut.
    */
   readonly removing?: boolean;
+  /** What is pressed at the trader's to trade (2026-12-22, stall.tsx): a card of the pack, one of hers, or both, which stand side by side to be agreed to. Absent: nothing. */
+  readonly picked?: TradePick | null;
 };
+/** A card of the pack by its uid, and one of hers by its id. */
+export type TradePick = { readonly mine: number | null; readonly hers: string | null };
 /**
  * The title over a fight's stage as it opens: the act and its place when the step began an act ("Act two", "The
  * Salt"), or a boss's name; `n` counts openings, so each shows once.
@@ -519,6 +523,8 @@ export type Msg =
   | { readonly t: "credits" }
   // The deck opened at the trader's to take a card out, or shut with nothing taken.
   | { readonly t: "removing"; readonly open: boolean }
+  // A card pressed at the trader's to trade, or let go.
+  | { readonly t: "picked"; readonly pick: TradePick | null }
   // The bunk's list opened for one of its nights, or shut with the night still to spend; `pick`, a card of Keld's picked.
   | { readonly t: "night"; readonly open: NightWork | null; readonly pick?: number };
 
@@ -588,6 +594,7 @@ export type Model = {
   /** G2 r1 p1: as `Local`'s; absent: none. */
   readonly removed?: CardView | null;
   readonly removing?: boolean;
+  readonly picked?: TradePick | null;
   readonly shell: ShellState;
 };
 
