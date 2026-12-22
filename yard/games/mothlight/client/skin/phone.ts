@@ -63,13 +63,16 @@ const CSS = `
 /* The hand */
 .ph-slot { position: absolute; transition: transform 120ms ease-out; }
 .ph-slot[data-lifted] { transform: translateY(-${LIFT}px); }
-.ph-slot[data-lifted] .card { filter: drop-shadow(0 0 6px rgba(${LAMP}, 0.9)); }
+/* One thin ring: the shell's two, and a glow round them, lay over the name of the card before it. */
+.ph-slot[data-lifted] button[data-selected] { outline: none; }
+.ph-slot[data-lifted] .card { outline: 3px solid rgb(${LAMP}); outline-offset: -1px; }
 .ph-rest { position: absolute; left: 0; top: 0; bottom: 0; padding: 4px 4px 6px; display: flex; flex-direction: column; align-items: stretch; gap: 1px; color: var(--on-card); pointer-events: none; overflow: hidden; }
 .ph-slot .card > svg path + path { display: none; }
 .ph-cost { position: absolute; left: 3px; top: 3px; z-index: 1; min-width: 22px; height: 22px; padding: 0 3px; border-radius: 11px; display: grid; place-items: center; font-size: 16px; line-height: 1; background: #1c3f66; color: var(--paper); box-shadow: 0 0 0 2px var(--card); }
 .ph-cost:not([data-live]) { background: #6d7680; color: #d8dde0; }
 .ph-art { flex: 1 1 0; min-height: 0; overflow: hidden; border-radius: 5px 5px 3px 3px; }
-.ph-art img { object-position: 50% 40%; }
+/* What a picture is of stands in its middle: a little to the right, out from under the cost. */
+.ph-art img { object-position: calc(50% + 6px) 40%; }
 .ph-marks { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 5px; font-size: 15px; line-height: 17px; min-height: 17px; flex: none; }
 .ph-marks > span { flex: none; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 .ph-marks svg { color: #44607c; }

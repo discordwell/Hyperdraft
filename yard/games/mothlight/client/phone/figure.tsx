@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { EncounterView } from "../../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GlyphSet, PlateModel, Rect, StatusChip } from "../../../../packages/shell/src/game.ts";
+import { useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
@@ -19,7 +20,8 @@ import { listed } from "./words.tsx";
 const BLOCK = { own: "Absorbs damage before you lose health. Clears at the start of your turn.", foe: "Taken off a hit before health." } as const;
 
 const titled = (glyph: string): string => (glyphs as GlyphSet)[glyph]?.title ?? glyph;
-const named = (s: StatusChip): string => `${s.title ?? titled(s.glyph)}${s.shown === "none" ? "" : ` ${s.n}`}`;
+const worded = (s: StatusChip): string => s.title ?? titled(s.glyph);
+const named = (s: StatusChip): string => `${worded(s)}${s.shown === "none" ? "" : ` ${s.n}`}`;
 
 /** Everything that stands on a figure, a row each. */
 export function rowsOf(p: PlateModel): readonly Row[] {
@@ -40,8 +42,8 @@ export function setRows(enc: EncounterView): readonly Row[] {
  * How close a row of statuses is set so that it ends within its plate, a foe's third of a narrow sea, and how many of
  * them it then holds: the rest are a count at its end, and the press lists them all.
  */
-export function chipsIn(row: readonly StatusChip[], w: number): { readonly tight: "some" | "most" | undefined; readonly shown: number } {
-  const long = (each: number, n = row.length) => row.slice(0, n).reduce((sum, s) => sum + each + (s.shown === "none" ? 0 : 8 * String(s.n).length), 0);
+export function chipsIn(row: readonly StatusChip[], w: number, names = false): { readonly tight: "some" | "most" | undefined; readonly shown: number } {
+  const long = (each: number, n = row.length) => row.slice(0, n).reduce((sum, s) => sum + each + (names ? 7 * worded(s).length : 0) + (s.shown === "none" ? 0 : 8 * String(s.n).length), 0);
   if (long(28) <= w) return { tight: undefined, shown: row.length };
   if (long(19) <= w) return { tight: "some", shown: row.length };
   let shown = row.length;
@@ -51,7 +53,8 @@ export function chipsIn(row: readonly StatusChip[], w: number): { readonly tight
 
 export function PhonePlate({ plate: p, name, rect, more }: { readonly plate: PlateModel; readonly name: string; readonly rect: Rect; readonly more?: ReactNode }) {
   const arrived = useArrived(p.figure);
-  const { tight, shown } = chipsIn(p.statuses, rect.w);
+  const names = useSnap().shell.settings.labels;
+  const { tight, shown } = chipsIn(p.statuses, rect.w, names);
   return (
     <div data-plate-of={p.figure} data-plate-owner={p.owner} role="group" aria-label={`${name}, health ${p.hp} of ${p.maxHp}`} className="ph-plate" style={{ ...at(rect), ...arrivedStyle(arrived) }}>
       <span className="ph-health">
@@ -68,6 +71,7 @@ export function PhonePlate({ plate: p, name, rect, more }: { readonly plate: Pla
         {p.statuses.slice(0, shown).map((s) => (
           <span key={s.glyph} data-status-of={p.figure} data-status={s.glyph} role="img" aria-label={named(s)}>
             <Glyph name={s.glyph} size={15} />
+            {names && worded(s)}
             {s.shown !== "none" && <span>{s.n}</span>}
           </span>
         ))}

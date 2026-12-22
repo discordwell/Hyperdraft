@@ -2,7 +2,7 @@
 // room for; its whole rule is on the large card a tap brings (held.tsx).
 
 import type { PointerEvent } from "react";
-import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cardLabel } from "../../../../packages/core/src/index.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { CardFace } from "../../../../packages/shell/src/game.ts";
@@ -24,15 +24,20 @@ function restFace(card: HandCard): CardFace {
   return face;
 }
 
-/** How narrow a name may be pressed before its letters are too thin to read, and about how wide one of them is. */
-const NARROWEST = 0.7, LETTER = 6.1;
+/** How narrow a name may be pressed before its letters are too thin to read: past that its words are broken. */
+const NARROWEST = 0.76;
 
 const VOWEL = /[aeiouy]/i;
 /** Two letters a syllable opens with, and two that close one: no line ends between them. */
 const OPENS = /^([bcdfgkpt][lr]|s[chklmnptw]|[cpstw]h|tw)$/i, CLOSES = /^(ng|ck|gh)$/i;
 
+/** Words made of two that the rule under this would break elsewhere. */
+const MADE_OF: Readonly<Record<string, number>> = { Groundswell: 6, Shellback: 5, Breakers: 5, Breakwater: 5, Tinderbox: 6, Lightkeeper: 5, Soundings: 5, Mooring: 4 };
+
 /** A word broken once, as near its middle as it is said in two: Search-light, Tinder-box. */
 export function halved(word: string): string {
+  const made = MADE_OF[word.replace("+", "")];
+  if (made !== undefined) return `${word.slice(0, made)}\u00ad${word.slice(made)}`;
   let best = 0, off = Infinity;
   for (let i = 3; i <= word.length - 3; i++) {
     const [a, b, c] = [word[i - 1]!, word[i]!, word[i + 1]!];
@@ -58,14 +63,20 @@ function Rest({ card, width, live }: { readonly card: HandCard; readonly width: 
   const hidden = useSyncExternalStore(fx.subscribe, flying, flying);
   const title = cardLabel(card), words = title.split(" ");
   const name = useRef<HTMLSpanElement>(null);
-  const room = width - 8;
+  const room = width - 8, set = `${title} ${room}`;
+  const marks = marksOf(card.text), said = marks.map((m) => m.n).join();
+  // Two numbers one over the other leave the name two lines, or they would stand under the cost.
+  const stacked = width < 66 && marks.length > 1;
+  const [thin, setThin] = useState("");
+  const broken = thin === set;
   useLayoutEffect(() => {
     const el = name.current;
     if (el === null) return;
     el.style.transform = "";
-    if (el.scrollWidth > room) el.style.transform = `scaleX(${Math.max(NARROWEST, room / el.scrollWidth)})`;
-  }, [title, room]);
-  const marks = marksOf(card.text), said = marks.map((m) => m.n).join();
+    const press = room / el.scrollWidth;
+    if (press < NARROWEST && !broken && !(stacked && words.length > 1)) setThin(set);
+    else if (press < 1) el.style.transform = `scaleX(${press})`;
+  }, [set, room, broken, stacked, words.length]);
   const numbers = useRef<HTMLSpanElement>(null);
   // A number is pressed narrower until all of it is in sight: 10×23 cut by the next card would read 10×2.
   useLayoutEffect(() => {
@@ -90,7 +101,7 @@ function Rest({ card, width, live }: { readonly card: HandCard; readonly width: 
         )}
       </span>
       <span ref={name} data-spine-name="" className="display ph-name">
-        {words.length > 2 ? onTwo(words) : words.map((word) => (word.length * LETTER * NARROWEST > room ? halved(word) : word)).join(" ")}
+        {broken ? words.map(halved).join(" ") : words.length > 2 ? onTwo(words) : title}
       </span>
     </span>
   );

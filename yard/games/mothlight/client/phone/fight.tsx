@@ -108,7 +108,7 @@ function Choosing(props: { readonly left: number; readonly top: boolean; readonl
   return (
     <>
       {props.done !== null && (
-        <ActionButton actionKey={props.done} moveOn="done" control="done-choosing" className="ph-end" style={at(l.lantern)}>
+        <ActionButton actionKey={props.done} moveOn="done" control="done-choosing" className="ph-end" style={at({ ...l.lantern, x: l.lantern.x + 10, w: l.lantern.w - 10 })}>
           <b>Done</b>
         </ActionButton>
       )}
@@ -179,6 +179,8 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   };
 
   const slots = l.slots(hand.hand.length);
+  // With Names on an intent's names are a second line: it stands no higher, and lies a little over the foe's head.
+  const intentsFrom = m.shell.settings.labels ? l.bar.h + 38 : 0;
   const hero = heroPlate(o, enc, v, hp);
   const set = setRows(enc);
   const sea = { ...l.stage, x: l.stage.x + 4, w: l.stage.w - 8 };
@@ -209,7 +211,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         return (
           <div key={id} data-at-once="">
             {e !== undefined && <div data-drop={id} aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />}
-            {e !== undefined && <IntentRow figure={id} intent={then} u={0.86} joined={NO_PRESS} style={{ ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}), position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", minHeight: 0, margin: 0 }} />}
+            {e !== undefined && <IntentRow figure={id} intent={then} u={0.86} joined={NO_PRESS} style={{ ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}), position: "absolute", left: f.intent.x, top: Math.max(f.intent.y, intentsFrom), transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", minHeight: 0, margin: 0 }} />}
             <PhonePlate plate={plate} name={name} rect={f.plate} more={id !== HERO ? null : <SetChips habits={enc.habits.length} next={enc.nextTurn.length} />} />
             {id === HERO ? <Loss at={{ ...f, plate: { ...f.plate, x: f.plate.x + f.plate.w * 0.3, y: f.plate.y + 28 } }} n={tried?.you ?? 0} /> : taken != null && <Loss at={dragged === null ? f : { ...f, plate: { ...f.plate, y: f.intent.y + OVER_THUMB } }} n={taken.lost} falls={taken.falls} />}
             <Column figure={id} name={name} line={`Health ${plate.hp} of ${plate.maxHp}.`} rows={id === HERO ? [...rowsOf(plate), ...set] : rowsOf(plate)} rect={r} plays={takes ?? onSea} ringed={e !== undefined && goes.some((x) => x.target === e.uid)} />

@@ -9,13 +9,14 @@ import { makeMap, newRun, seed } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import type { Clock, DesignBox, GameClient, GameShape, Rect } from "../../../../packages/shell/src/game.ts";
+import type { Clock, DesignBox, GameClient, GameShape, Rect, StatusChip } from "../../../../packages/shell/src/game.ts";
 import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
-import { phoneSpots } from "../phone/chart.tsx";
+import { noteFrom, phoneSpots } from "../phone/chart.tsx";
 import { makeCalm } from "../phone/calm.ts";
+import { chipsIn } from "../phone/figure.tsx";
 import { halved } from "../phone/hand.tsx";
 import { phoneFight } from "../phone/layout.ts";
 import { marksOf } from "../phone/marks.ts";
@@ -41,6 +42,8 @@ describe("the fight on a phone", () => {
           expect.soft(Math.min(r.w, r.h) * box.scale, name).toBeGreaterThanOrEqual(43.9);
           expect.soft(r.x >= 0 && r.y >= 0 && r.x + r.w <= size.w && r.y + r.h <= size.h, `${name} in the window`).toBe(true);
         }
+        // Regression (2026-12-22): Undo stood 2 px over End turn on the smallest phone, and a thumb aimed at one pressed the other.
+        expect.soft((l.end.y - (l.undo.y + l.undo.h)) * box.scale, "Undo over End turn").toBeGreaterThanOrEqual(11);
         const beside = [l.energy, l.piles, l.undo, l.lantern, l.end, l.hand];
         for (const [i, a] of beside.entries()) for (const b of beside.slice(i + 1)) expect.soft(apart(a, b), JSON.stringify([a, b])).toBe(true);
         for (const [i, a] of l.columns.entries()) for (const b of l.columns.slice(i + 1)) expect.soft(apart(a.r, b.r)).toBe(true);
@@ -51,6 +54,37 @@ describe("the fight on a phone", () => {
       for (const [i, s] of slots.entries()) if (i > 0) expect((s.x - slots[i - 1]!.x) * box.scale).toBeGreaterThanOrEqual(44);
     });
   }
+});
+
+/** A foe with every status a foe may carry, all of them two figures long. */
+const laden = (n: number): StatusChip[] => ["grit", "exposed", "shaken", "bleeding", "guard", "later"].slice(0, n).map((glyph) => ({ glyph, n: 12, tip: "" }) as StatusChip);
+
+// Regression (2026-12-22): of four foes with four statuses each, the last status of one stood under the next one's first.
+it("sets a foe's statuses within its own plate, and counts those there is no room for", () => {
+  for (const [w, h] of PHONES) {
+    const box = phoneBox(w, h), plate = phoneFight(box, [1, 2, 3, 4]).figures[1]!.plate;
+    for (let n = 1; n <= 6; n++) {
+      const row = laden(n), { shown, tight } = chipsIn(row, plate.w);
+      expect(shown).toBeGreaterThan(0);
+      const each = tight === undefined ? 28 : tight === "some" ? 19 : 16;
+      expect(shown * (each + 16) + (shown < n ? 20 : 0), `${w} by ${h}, ${n} statuses`).toBeLessThanOrEqual(plate.w);
+    }
+  }
+  expect(chipsIn(laden(2), 210).shown).toBe(2);
+  expect(chipsIn(laden(2), 210).tight).toBeUndefined();
+});
+
+// Regression (2026-12-22): "+6 health" ran into the name of the stop under Pip.
+it("says what a rest gave where no stop and no word stands", () => {
+  const box = phoneBox(667, 375), pip = { x: 300, y: 180 };
+  const under = { at: { x: 300, y: 235 }, word: "Dark water" }, over = { at: { x: 300, y: 115 }, word: "Fight" };
+  const clear = (stops: readonly { readonly at: { x: number; y: number }; readonly word: string }[]) => {
+    const { left, top } = noteFrom(pip, "+6 health", stops, box), note = { x: pip.x + left - 40, y: pip.y + top, w: 80, h: 20 };
+    for (const { at, word } of stops) for (const r of [{ x: at.x - 18, y: at.y - 18, w: 36, h: 36 }, { x: at.x - word.length * 3.6, y: at.y + 20, w: word.length * 7.2, h: 18 }]) expect(apart(note, r), JSON.stringify([note, r])).toBe(true);
+  };
+  clear([under]);
+  clear([over]);
+  clear([under, over]);
 });
 
 describe("the chart on a phone", () => {

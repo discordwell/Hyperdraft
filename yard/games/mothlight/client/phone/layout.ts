@@ -57,7 +57,7 @@ export function phoneFight(box: DesignBox, enemies: readonly number[]): PhoneFig
   const left = 60, right = W < 800 ? 134 : 148;
   const hand: Rect = { x: EDGE + left + GAP, y: top, w: W - 2 * (EDGE + GAP) - left - right, h: card.h };
   const half = Math.round((card.h - 4) * 0.52);
-  const rx = W - EDGE - right, over = top - 7;
+  const rx = W - EDGE - right, over = Math.min(top - 7, H - FOOT - 2 * TAP - APART);
   const end = { h: Math.max(TAP, Math.min(64, H - FOOT - over - TAP - APART)) };
   return {
     bar: { x: 0, y: 0, w: W, h: STRIP },
