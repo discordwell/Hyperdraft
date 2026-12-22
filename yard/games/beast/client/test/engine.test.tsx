@@ -305,6 +305,9 @@ function afterPlay(a: Act, was: BeastObs) {
     bars: view.bars,
     push: view.push,
     pays: view.pays,
+    ...(view.offer === undefined ? {} : { offer: view.offer }),
+    // The cards a field took: none in this room.
+    takes: 0,
     door: view.door,
     // What a thing does by a rule of its own, as the card is played and as the turn then ends (mechanics/cage/foes): nothing in this room.
     does: [],
