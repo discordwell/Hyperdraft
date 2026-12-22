@@ -8,7 +8,7 @@
     "The wheel: she swings a quarter on the spot, at the end of next turn. One swing at a time.",
     "End the turn. Your small ships go first, then torpedoes. Then every foe that has aimed at you fires along its red line.",
     "A card takes the whole hit for its bay, and is knocked out. A hit on an open bay, the bow or the stern costs lights.",
-    "Her wake stays open behind her for the whole fight. A foe that fires from her wake hits past any card.",
+    "Her wake stays open behind her for the whole fight. A foe that fires from her wake hits past any card. Only a Tug stops it.",
     "Then the foes go to their pale places, out of her shadow if they can.",
     "Then she goes. What is still in her shadow is crushed, whatever its size.",
     "If you told her to fire, each loaded bay goes off at the first foe that comes past within four spaces, bow bay first. Then those cards are gone from the bays.",
@@ -19,7 +19,7 @@
   ],
   "words": [
     { "was": "her shadow", "name": "shadow", "means": "Every space she will cover this turn. What is still there when she comes is crushed." },
-    { "was": "new", "name": "wake", "means": "Every space she has left. It stays open water. A foe that fires from it hits past any card." },
+    { "was": "new", "name": "wake", "means": "Every space she has left. It stays open water. A foe that fires from it hits past any card. Only a Tug stops it." },
     { "was": "bay", "name": "bay", "means": "Some guns that are loaded together. She has three a side: bow, middle, stern. Each holds one card." },
     { "was": "Honk", "name": "fire", "means": "An order. Each loaded bay goes off when a foe comes past, as she moves." },
     { "was": "a full side", "name": "full side", "means": "A card on all three bays of a side. Each counts double and goes through everything." },
@@ -35,13 +35,15 @@
   "notes": {
     "steam": "She has just fired, and her bays are full of steam. No card goes in this turn. Any card can go out as a Tug.",
     "asTug": "Goes out as a Tug: takes two hits for its bay.",
-    "wake": "Her wake is open water. A foe that fires from it hits past any card."
+    "wake": "Her wake is open water. A foe that fires from it hits past any card. Only a Tug stops it."
   },
   "cards": {
     "charge": { "was": "Gun Deck", "name": "Charge", "text": "Counts 1.", "goes": "On an open bay", "piece": null },
     "doubleCharge": { "was": "new", "name": "Double Charge", "text": "Counts 2.", "goes": "On an open bay", "piece": null },
     "heldBreath": { "was": "Long Fuse", "name": "Held Breath", "text": "Counts 1, and 1 more for each turn it has waited on its bay.", "goes": "On an open bay", "piece": null },
     "allHands": { "was": "All Hands", "name": "All Hands", "text": "Counts 1 for each loaded bay on her other side.", "goes": "On an open bay", "piece": null },
+    "longRoll": { "was": "new", "name": "Long Roll", "text": "Counts 3. Fires only in a full side.", "goes": "On an open bay", "piece": null },
+    "escort": { "was": "new", "name": "Escort", "text": "Counts 1 for each small ship you have out.", "goes": "On an open bay", "piece": null },
     "echo": { "was": "Say Again", "name": "Echo", "text": "Copies the card on the next bay toward the bow.", "goes": "On an open bay", "piece": null },
     "gust": { "was": "Give Way", "name": "Gust", "text": "Counts 1 and pushes 3 spaces away. Each space it cannot go counts 1 more.", "goes": "On an open bay", "piece": null },
     "hook": { "was": "Hold Them There", "name": "Hook", "text": "Counts 1. What it meets cannot move for two turns.", "goes": "On an open bay", "piece": null },
@@ -53,10 +55,18 @@
     "bombers": { "was": "Bombers", "name": "Bombers", "text": "Go 4 spaces a turn to the biggest foe. Hit it for 2. Once a fight.", "goes": "Out of a bay", "small": true, "piece": "bomber" },
     "torpedo": { "was": "Torpedo", "name": "Torpedo", "text": "Runs 3 spaces a turn. Hits the first thing it meets for 4.", "goes": "Out of a bay", "small": true, "piece": "torpedo" }
   },
+  "parts": {
+    "telegraph": { "was": "Telegraph", "name": "Telegraph", "text": "An order, answered next turn: she goes one space more or less, from 1 to 3.", "piece": "thruster" },
+    "bowTugs": { "was": "Tugs at the Bow", "name": "Bow Tugs", "text": "The wheel can answer this turn. That takes both orders.", "piece": "claw" },
+    "breech": { "was": "Twin Breech", "name": "Twin Breech", "text": "Her middle bays count double. No Shutter and no Tug can cover them.", "piece": "twin" },
+    "vent": { "was": "new", "name": "Steam Vent", "text": "No steam after she fires. So no other card goes out as a Tug.", "piece": "plating" },
+    "barrels": { "was": "new", "name": "Long Barrels", "text": "Her guns reach 6 spaces, not 4. They miss what lies right beside her.", "piece": "turret" }
+  },
   "foes": {
     "tollBoat": { "was": "Gadfly", "name": "Toll Boat", "size": 1, "hits": 1, "text": "Goes for your small ships, then for a loaded bay. Hits for 1 every turn.", "asks": "What will you feed it?", "piece": "fighters" },
     "chaser": { "was": "Follower", "name": "Chaser", "size": 3, "hits": 2, "text": "Sits astern, where no card can take the hit. Hits for 2 every other turn.", "asks": "When do you swing?", "piece": "tow" },
     "freighter": { "was": "Opportunist", "name": "Freighter", "size": 4, "hits": 2, "text": "Comes at your emptier side. Hits it twice for 2, every other turn.", "asks": "Can you bring it to the side where you want it?", "piece": "rammer" },
+    "laden": { "was": "new", "name": "Laden Freighter", "size": 7, "hits": 2, "text": "A Freighter full of ice. Three Charges do not do it.", "asks": "What is your best side?", "piece": "rammer" },
     "chainFerry": { "was": "Long Gun", "name": "Chain Ferry", "size": 5, "hits": 6, "text": "Runs only along its own line. Hits for 6, or knocks out a whole side. Every other turn.", "asks": "Can you catch it on its line, and what will you show it?", "piece": "layer" },
     "depotShip": { "was": "Carrier", "name": "Depot Ship", "size": 5, "hits": 3, "text": "Never moves. Every other turn it sends a torpedo or a Toll Boat.", "asks": "How do you reach it?", "piece": "carrier" }
   },
@@ -65,8 +75,10 @@
   },
   "lineups": [
     { "id": "morning", "name": "One Freighter", "text": "Two Toll Boats, a Chaser and a Freighter.", "asks": "A first fight. Can you load the side they come to?" },
-    { "id": "ferries", "name": "The Chain Ferries", "text": "Two Chain Ferries, a Chaser, a Freighter, two Toll Boats.", "asks": "Can you be off their line when they fire, and on it when they cannot leave?" },
-    { "id": "depot", "name": "The Depot Ship", "text": "A Depot Ship that never moves, two Freighters, a Chaser, three Toll Boats.", "asks": "How soon can you be on top of it?" }
+    { "id": "ferries", "name": "The Chain Ferries", "text": "Two Chain Ferries, a Chaser, a Freighter, a Toll Boat.", "asks": "Can you be off their line when they fire, and on it when they cannot leave?" },
+    { "id": "depot", "name": "The Depot Ship", "text": "A Depot Ship that never moves, two Freighters, a Chaser, two Toll Boats.", "asks": "How soon can you be on top of it?" },
+    { "id": "convoy", "name": "The Winter Convoy", "text": "Three Laden Freighters, a Chaser, a Toll Boat.", "asks": "For a strong deck. What do you have that breaks a 7?" },
+    { "id": "last", "name": "The Last Depot", "text": "A Depot Ship, two Laden Freighters, a Chaser, two Toll Boats.", "asks": "For a strong deck. Which of them first, and which do you leave behind?" }
   ],
   "decks": [
     { "id": "first", "name": "First Watch", "text": "A little of everything." },
@@ -89,6 +101,6 @@
     { "title": "A loaded bay can still block.", "text": "Its card takes the next hit for her. Fire, and nothing is left there to take it." },
     { "title": "Steam is the turn you're tapped out.", "text": "Before you fire, look at who fires at her next turn. Only a Tug can stand in the way then." },
     { "title": "Load one side, show them the other.", "text": "Freighters come to the side with fewer cards. Meet them there with a Shutter while the far side fills." },
-    { "title": "Do not stay in your own wake.", "text": "A foe that fires from open water hits past any card. Go where the ice is whole." }
+    { "title": "Do not stay in your own wake.", "text": "A foe that fires from open water hits past any card, and only a Tug stops it. Go where the ice is whole." }
   ] }
 }

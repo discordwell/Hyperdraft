@@ -51,7 +51,10 @@ on top of the file; `../fullside/lessons.mjs` and `page.js` show it whole.
 
 A board without an edge: `export const OPEN = [9.6, 6.7]` in the rules, how many cells are seen ahead of her and abeam. The picture then goes with her and turns with her, a little late, so
 that her bow is always to the right and each of her sides is always in the same place. Cells may be any whole numbers,
-hexes or squares (`../shadow` is on squares). A label made with `tag(place, height, html, class, true)` is never
+hexes or squares (`../shadow` is on squares). **The hand keeps its places.** A card that is laid leaves its own place empty, and the others stay where they are, under the pointer and under their numbers, until the pointer has been in the hand
+again and left it with nothing, or the next turn begins. `refuses(state, uid)` gives the places that do not take a card, `[{ to: { own | cell }, why }]`: a press there says why. `to.beside` are more places on the board where the card may be dropped.
+
+A label made with `tag(place, height, html, class, true)` is never
 hidden: when its place is out of the picture or under a card, a button or the line over the hand, it stands beside that with `data-rim` (left, right, top, bottom), and `--to` is the way to its place. `.tight` and `.low`
 say that its words have no room beside it or under it. A third number in `OPEN` is the pitch, how steeply the picture looks down. Only a toy with `deals` keeps the wide column on the left.
 
@@ -82,19 +85,22 @@ steeply it looks down (0.9 without it). While she swings nothing is previewed (`
 and `start(seed, lineup, difficulty, deck)` where `deck` may also be `{ deck: [ids], parts: [ids], lights }`: what she has by now. `lights` is null before the first fight. Where a part stands on her deck is
 the toy's business. The names and texts come from `words.cards` and `words.parts` (`{ id: { name, text } }`). The page says what the deck is, and gives no advice. Undo ends there; closing the page ends the voyage.
 
+`options.first?.(table)` is called over the board that stands already, before every voyage and before the first single fight begun from the menu (`table.opening(voyage)`): the first look, `../pieces/firstlook.js`. A toy that wants none gives `first: null`.
 `options.dawn?.(table)` is called when the last fight is won, and awaited before the last page. `table.voyage` is `{ seed, leg, deck, parts, lights, offer }`, or null.
 Everything but the pages runs in node, so whole voyages can be counted: `sail`, `fight`, `beaten`, `take`.
 
 ## What the address of a toy can open
-- `#dawn` opens the first lamp at once (`../pieces/dawn.js`): the end of a won voyage. `#fight` opens a fight without the refresher.
-- `#speed`, alone or with another (`#dawn#speed`), puts a corner on the page that says how long a picture takes on that machine. A press copies it. `picture` is the time from one to the next, and never shorter than the screen allows;
+- `#dawn` opens the first lamp at once (`../pieces/dawn.js`): the end of a won voyage. `#look` opens the first look: her town at night, and the eye draws back until it is the board. `#fight` opens a fight without the refresher.
+- `#speed`, alone or with another (`#dawn#speed`), puts a line on the page, above End turn, that says how long a picture takes on that machine. A press unfolds the whole of it and copies it. `picture` is the time from one to the next, and never shorter than the screen allows;
   `worst` the longest; `script` what the page itself works; `card` what the graphics card works, which is the number to look at. `card?` means that the browser does not tell, and the page stops now and then to find out.
 
 A guest has the stage through `scene.lend(make)`: `make({ R, cam, space, ship, her })` gives `{ frame(dt, clock), leave() }`, and until the next fight only that is drawn. Whatever the table paints hangs in two groups
-which the guest hides, so it may paint as often as it likes. `../pieces/dawn.check.mjs` moves a mouse over the ice and counts what is drawn.
+which the guest hides, so it may paint as often as it likes. `../pieces/dawn.check.mjs` moves a mouse over the ice and counts what is drawn, in the first lamp (`sixsides#dawn`) and in the first look (`sixsides#look`).
+`scene.home()` gives the stage back. A guest puts back what it changed of the eye's lens, for the board sets only place and size; one that begins on the board, as the first look does, reads `cam` when it is lent.
 
 A ship takes part in the first lamp with `dawn(p, m)`: `m` is `{ night, glow, guns, sing, house, lamp, age(j), day(x), since(x), lights }` for the instant, or null when it is over. `folk()` gives where people come out and where they stand,
 `stays()` what else of hers is drawn, and `eyes` where the eye stands (`{ low, high }`, as `EYE` in dawn.js). All but `dawn` can be left out.
+In the first look with `near(p, k)`: `k` is 1 while the eye stands in her town and 0 at the board's eye, null when it is over. By it she brings her fine town and her night and hides what the fight has put on her. `eyes.first` is where the eye begins, `ground()` what of the ice is drawn.
 
 **Three rows at the wheel.** A toy without `deals` that exports `before(state)`, `{ f3: ['port'] }` with `port`, `starboard`, `bow` or `stern`, gets them: with the pointer on a wheel order, who will stand before
 which side the turn after, for port, for straight on and for starboard. On a phone the row of the order just given stands under it. What stands before her bow or her stern is dim: she has no guns there.

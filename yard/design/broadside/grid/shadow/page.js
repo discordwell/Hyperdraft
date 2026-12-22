@@ -65,10 +65,45 @@ function marks(t, future) {
     for (let k = -3; k <= 3; k++) sc.high.line([sc.flat(from(now.me, k - 0.5, o * 1.52)), sc.flat(from(now.me, k + 0.5, o * 1.52))], bold ? 10 : 6, holds ? GOLD : HARM, bold ? 1 : 0.7, { y: sc.UP + 0.4, dash: holds ? 0 : 9 })
     t.tag(sc.flat(from(now.me, -4.1, o * 1.5)), 0, holds ? 'full side:<br>each counts double' : 'no full side:<br>one is shot out first', `fullside${holds ? '' : ' broken'}`)
   }
-  for (const q of now.foes) foe(t, q, future)
+  // whom she comes down on is marked even when she is lost before she goes (a fresh player, 2026-12-22, took it that small ships cannot be crushed)
+  const goes = future.turns.at(-1).over === 'lost' ? coming(rules, rules.afloat(future.state), 2) : future
+  for (const q of now.foes) foe(t, q, future, goes)
   due(t, v)
   const open = v.me.wake.filter((w) => !has(v.me.cells, w)); if (open.length && v.note === NOTES.wake) t.tag(sc.flat(open.sort((a, b) => far(v.me, b) - far(v.me, a))[0]), 0, 'her wake', 'wake')
-  fires(t, v)
+  runs(t, future); fires(t, v); apart(t)
+}
+/** A Torpedo held over a bay: the line it will run, turn by turn, whom it meets there and when. Nobody has given another order by then. (A fresh player, 2026-12-22: "its path missed by one column each time".) */
+const WHEN = ['this turn', 'next turn', 'the turn after', 'in three turns']
+function runs(t, future) {
+  const mine = (v) => v.small.filter((q) => q.kind === 'torpedo' && q.mine), old = new Set(mine(t.seen).map((q) => q.id)), p = t.over && mine(future.seen).find((q) => !old.has(q.id)); if (!p) return
+  const { low } = t.scene, { turns } = coming(rules, rules.afloat(future.state), WHEN.length), step = (c, n) => [c[0] + p.facing[0] * n, c[1] + p.facing[1] * n]; let at = p.at, met = null
+  for (const [i, turn] of turns.entries()) {
+    const all = turn.events.filter((e) => e.id === p.id), hit = all.find((e) => e.t === 'held'), goes = all.filter((e) => e.t === 'go').map((e) => e.at), k = 1 - i * 0.2, end = hit ? step(goes.at(-1) ?? at, 1) : goes.at(-1) ?? at
+    for (const c of hit ? [...goes, end] : goes) low.poly(t.scene.poly(c, 0.5), GOLD, 0.34 * k, 0.6)
+    low.line([t.scene.flat(at), t.scene.flat(end)], 5, GOLD, k, { y: 0.8, dash: i ? 9 : 0 }); at = end
+    if (hit) { const q = turn.events.find((e) => e.t === 'hit' && e.by === 'torpedo' && e.to === hit.by); met = { by: hit.by, i, does: turn.gone.some((e) => e.id === hit.by) ? 'wrecks' : q?.size ? `${q.took} of ${q.size} for` : 'hits' }; break }
+    if (turn.gone.some((e) => e.id === p.id)) break
+  }
+  const who = met && (met.by === 'me' ? 'her' : kinds[turns[met.i].before.foes.find((q) => q.id === met.by)?.kind]?.name ?? 'a small ship')
+  low.tip(t.scene.flat(at), t.scene.face(p.face), 26, GOLD, 1); t.tag(t.scene.flat(at), 4, met ? `${met.does} ${who === 'her' ? 'her' : `the ${who}`}<br>${WHEN[met.i]}` : 'meets nobody', `runs${met ? '' : ' none'}`, true)
+}
+/** No two labels over each other: each stands on the first side of its foe where nothing else does. Whoever fires now chooses first. */
+const SIDES = ['up', 'down', 'east', 'west']
+function apart(t) {
+  const box = (e) => e.getBoundingClientRect(), over = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
+  const still = [...t.root.querySelectorAll('.tag:is(.chip,.hit)')].map(box), mid = t.scene.px(t.scene.flat(t.seen.me.at), t.scene.UP)[1]
+  for (const e of t.root.querySelectorAll('.tag.ns')) { const b = box(e), up = (b.top + b.bottom) / 2 < mid; let by = 0; for (const q of still) if (over({ left: b.left, right: b.right, top: b.top + by, bottom: b.bottom + by }, q)) by = up ? q.top - b.bottom - 1 : q.bottom - b.top + 1; e.style.translate = by ? `0 ${by.toFixed(0)}px` : '' } // the numbers of the shots give way outward
+  const all = [...t.root.querySelectorAll('.tag.needs:not([data-rim])')], taken = [...t.root.querySelectorAll('.tag:is(.hit,.ns,.chip,.runs,.when,.needs[data-rim])')].map(box)
+  const ships = t.seen.foes.map((q) => { const [x, y] = t.scene.px(t.scene.flat(q.at), 4), r = q.cells.length > 1 ? 20 : 12; return { left: x - r, right: x + r, top: y - r, bottom: y + r } })
+  for (const e of all.sort((a, b) => !!b.querySelector('.now') - !!a.querySelector('.now'))) {
+    const was = SIDES.find((c) => e.classList.contains(c)), at = was ? [was, ...SIDES.filter((c) => c !== was)] : [null, 'down', 'east', 'west'], h = e.offsetHeight + 3; let best = null
+    const put = ([side, by]) => { e.classList.remove(...SIDES); if (side) e.classList.add(side); e.style.marginTop = by ? `${by}px` : '' }
+    for (const spot of [...at.map((c) => [c, 0]), ...at.flatMap((c) => (c === 'down' ? [[c, h]] : c === 'east' || c === 'west' ? [[c, -h], [c, h]] : [[c, -h]]))]) {
+      put(spot); const b = box(e), bad = [...taken, ...ships].reduce((n, q) => n + over(b, q), 0) + (b.left < 4 || b.right > innerWidth - 4 || b.top < 4 ? 500 : 0)
+      if (!best || bad < best.bad - 20) best = { spot, bad, b }; if (bad < 20) break
+    }
+    put(best.spot); taken.push(best.b)
+  }
 }
 /** The bays whose cards are shot out this turn: before she fires. */
 const outOf = (hits) => new Set(hits.filter((h) => h.lost && h.card !== 'tug').flatMap((h) => h.side ?? [h.bay]))
@@ -85,12 +120,12 @@ function bay(t, me, c, v, hits = []) {
 /** Where a foe's words stand: away from her rail, where the marks of her bays are. */
 const outer = (t, q) => { const { me } = t.seen, [a, b] = me.facing, dx = q.at[0] - me.at[0], dy = q.at[1] - me.at[1], ahead = dx * a + dy * b, abeam = dy * a - dx * b; return Math.abs(ahead) < 4.5 ? (abeam < 0 ? 'up' : 'down') : ahead < 0 ? 'west' : 'east' }
 /** A foe: its size, when it fires, and what this turn does to it. */
-function foe(t, q, { turns: [next, later] }) {
-  const last = next.events.filter((e) => e.t === 'hit' && e.to === q.id).at(-1), gone = next.gone.find((e) => e.id === q.id && e.why !== 'left'), soon = !gone && later?.gone.find((e) => e.id === q.id && e.why === 'crushed')
+function foe(t, q, { turns: [next] }, { turns: [come, later] }) {
+  const last = next.events.filter((e) => e.t === 'hit' && e.to === q.id).at(-1), gone = next.gone.find((e) => e.id === q.id && e.why !== 'left') ?? come.gone.find((e) => e.id === q.id && e.why === 'crushed'), soon = !gone && later?.gone.find((e) => e.id === q.id && e.why === 'crushed')
   const under = gone?.why === 'crushed'
   if (under || soon) { for (const c of q.cells) t.scene.low.hatch(t.scene.poly(c), GOLD, under ? 0.9 : 0.4, 0.7); t.outline(t.scene.low, q.cells, GOLD, 1, under ? { w: 4, y: 0.8 } : { w: 3, dash: 8, y: 0.8 }) }
   const said = gone ? (under ? 'crushed' : 'wrecked') : soon ? 'crushed the turn after' : q.aims ? 'fires now' : q.fires === 1 ? '' : q.fires === 2 ? 'fires next turn' : `fires in ${q.fires - 1} turns`
-  const more = [!gone && q.wake && 'in her wake: past any card', q.held && `held ${q.held === 1 ? 'this turn' : 'for two turns'}`].filter(Boolean)
+  const more = [!gone && q.wake && 'in her wake: only a Tug stops it', q.held && `held ${q.held === 1 ? 'this turn' : 'for two turns'}`].filter(Boolean)
   t.tag(t.scene.flat(q.at), 4, `<b>${last && gone?.why !== 'crushed' ? `${last.took} of ${q.hull}` : q.hull}</b><span class="${gone || soon ? '' : q.aims ? 'now' : ''}">${said}${more.map((m) => `<em>${m}</em>`).join('')}</span><u>${kinds[q.kind].name}</u>`, `needs ${outer(t, q)}${gone ? ` lost ${gone.why}` : soon ? ' soon' : ''}`, true)
 }
 function due(t, v) {
@@ -102,7 +137,7 @@ let read = null
 function fires(t, v) {
   const b = root.querySelector('[data-key="fire"]'); if (!b) return
   const say = (text, cls = '') => { const k = b.querySelector('kbd'); b.className = `fire ${cls}`; b.replaceChildren(Object.assign(document.createElement('span'), { innerHTML: text }), k) }
-  if (b.disabled && !v.me.fires) return say('Fire')
+  if (!v.me.fires && !rules.legal(t.state).some((k) => k.key === 'fire')) return say('Fire')
   if (read?.state !== t.state) read = { state: t.state, turn: coming(rules, v.me.fires ? t.state : rules.step(t.state, 'fire').state, 1).turns[0] }
   const { turn } = read, lost = outOf(turn.shots.flatMap((s) => s.hits).concat(turn.bumps).filter((h) => h.to === 'me' && h.card)), out = v.me.bays.filter((c) => lost.has(c.bay) && c.n !== null).length
   const goes = new Set(turn.events.filter((e) => e.t === 'gun').map((e) => e.bay)).size, loaded = rules.left(t.state, lost).n.filter(Boolean).length, mine = (e) => turn.events.some((h) => h.t === 'hit' && h.to === e.id && (h.by === 'gust' || v.me.bays.some((c) => c.id === h.by)))
@@ -133,4 +168,4 @@ const led = (show) => (t) => { const stood = t.guided ? null : t.state; show(t, 
 const options = { marks, land, ahead, refresher: led((t, back) => refresher(t, lessons, back, [['Where to be', () => pictures(t, 'Where to be', where, back)]])), where: led((t, back) => pictures(t, 'Where to be', where, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
-if (!seen() && !/fight|dawn/.test(location.hash)) options.refresher(table)
+if (!seen() && !/fight|dawn|look/.test(location.hash)) options.refresher(table)

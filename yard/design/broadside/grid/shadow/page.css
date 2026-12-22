@@ -10,3 +10,5 @@
 .tag.needs u{display:none;text-decoration:none;font:600 15px/1 Barlow;color:#cfe0ff;text-shadow:0 0 5px #000,0 0 2px #000;align-items:center;gap:5px}.tag.needs[data-rim]{flex-direction:row}.tag.needs[data-rim] u{display:flex}.tag.needs[data-rim] span:empty{display:none}.tag.needs.low.down{translate:calc(50% + 30px) 0}
 .tag.needs[data-rim] u::after{content:'';border:7px solid transparent;border-left:12px solid #8db8ff;border-right:0;rotate:var(--to)}.tb .tag.needs[data-rim=right]{translate:-50% 0}.tb .tag.needs[data-rim=left]{translate:50% 0}.tb .tag.needs:is([data-rim=top],[data-rim=bottom]){translate:0 0}.tb .tag.needs.low.down{translate:calc(50% + 30px) 0}
 .tb.phone .tag.needs u{font-size:12px}.tb.phone .tb-way:not(.stands){display:none}.tb .tag.needs.tight{translate:0 -36px;flex-direction:row}
+.tag.runs{font:600 16px/1.15 Barlow;color:#ffe39a;text-align:center;text-shadow:0 0 5px #000,0 0 2px #000;translate:0 -34px}.tag.runs.none{color:#cfe0ff}.phone .tag.runs{font-size:12px;translate:0 -22px}
+.phone .tag.chip em{font-size:9.5px;padding:1px 2px}.phone .tag.chip.out em{display:none}
