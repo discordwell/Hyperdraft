@@ -190,6 +190,8 @@ export type FireCtx = WorkCtx & {
   readonly s: Slot;
   readonly b: number;
   readonly end: number;
+  /** The first and last block its hits set out from: its own, or the block a card of the hand is fired over (Edge on Edge). */
+  readonly aim: readonly [number, number];
   readonly tier: Tier;
   /** The thing it stands as, once built; null for a card that does not stand. */
   readonly self: Built | null;
@@ -206,8 +208,9 @@ export type FireCtx = WorkCtx & {
   /**
    * A card of the hand fires from it, `up` tiers higher (Bright as Day): on no block, so its words find no block beside it
    * and no seam is under it. It fires at its own metal, with the tiers it keeps and those the keepsakes give every card.
+   * `over` is the block it finds its foe from (2026-12-22, Edge on Edge: the last of its row); without one, the line alone.
    */
-  readonly fireFromHand: (card: InHand, up: Tier) => void;
+  readonly fireFromHand: (card: InHand, up: Tier, over?: number) => void;
 };
 
 /** A thing standing, as its rider sees the Work (`onHit`, `onFall`). */
