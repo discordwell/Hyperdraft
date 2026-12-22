@@ -4,12 +4,20 @@
 // alone. On the owner's line a hand of five is a second sooner.
 
 import { ahead } from "./ahead.ts";
-import { fileAt, nameOf, SMALL, SMALL_NAME } from "./carried.ts";
+import { FACE_NAME, fileAt, nameOf, SMALL, SMALL_NAME } from "./carried.ts";
 import { artBase, artStatus } from "./resolve.ts";
 
 /** Where the small copy of the picture at `url` is, or null for one with none. */
-export function smallCopyOf(url: string): string | null {
-  const file = artStatus().real[`${nameOf(url)}.${SMALL_NAME}`];
+export const smallCopyOf = (url: string): string | null => copyOf(url, SMALL_NAME);
+
+/**
+ * Where the face cut from the figure painted at `url` is: a square with the face's disc in its middle, half as wide; or
+ * null for one with none. In a fight the figure is a body, and the whole painting came only for the face on its plate.
+ */
+export const faceCopyOf = (url: string): string | null => copyOf(url, FACE_NAME);
+
+function copyOf(url: string, name: string): string | null {
+  const file = artStatus().real[`${nameOf(url)}.${name}`];
   return file === undefined ? null : fileAt(`${artBase()}${file}`);
 }
 

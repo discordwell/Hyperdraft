@@ -1756,11 +1756,11 @@ export function moneyInHealth(w: RunWeights, maxHp: number): number {
   return health > 0 ? Math.max(0, w["gold"] ?? 0) / health : 0;
 }
 
-/** The symbol shares of a deck given as card ids, read from each card's printed symbols. */
+/** The symbol shares of a deck given as card ids and whether each is upgraded, read from the symbols each shows. */
 export function printedShares(game: Game, deck: readonly (readonly [string, boolean])[]): Record<Sym, number> {
-  return sharesOf(deck.map(([id]) => {
+  return sharesOf(deck.map(([id, upgraded]) => {
     const d = game.content.cards[id as keyof typeof game.content.cards];
-    return d === undefined || d.type === "junk" ? [] : d.symbols;
+    return d === undefined ? [] : faceSymbols(d, upgraded ? 1 : 0);
   }));
 }
 

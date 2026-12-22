@@ -28,7 +28,7 @@ import { decayOf, spinTimes } from "./bar.ts";
 import { crowdAdds, deckTricks, ofTheCall } from "./crowd.ts";
 import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
 import { lineOf, lineRunOf } from "../state.ts";
-import { NO_COMPANY, companyWorth, noCompany, putWorth } from "./company.ts";
+import { NO_COMPANY, companyWorth, lineStarts, noCompany, putWorth } from "./company.ts";
 import type { Prices } from "./effects.ts";
 import { ACTS, COUNTS, clausesOf, fxWorth } from "./effects.ts";
 import { lineDeckWorth } from "./deck.ts";
@@ -178,9 +178,9 @@ export function dueAtStart(es: EncSim, s: LineState): { readonly grip: boolean; 
   return { grip: false, wipeOut: true, free: s.deathGrip.armed && !s.deathGrip.spent };
 }
 
-/** The line as a landing leaves it, for the same fight: no cards, points or symbols, the closing-in count back to 0. */
+/** The line as a landing leaves it, for the same fight: no cards or points, no symbols but the worms', the closing-in count back to 0. */
 function freshOf(s: LineState, t: LineTuning): LineState {
-  return { ...s, cards: [], trickPoints: 0, plainPoints: 0, bar: emptyBar(), closing: 0, held: 0, mult: 0, windUps: 0, ridden: 0, rode: false, riding: null, tookOnRide: false, grip: s.grip };
+  return { ...s, cards: [], trickPoints: 0, plainPoints: 0, bar: lineStarts(s.company), closing: 0, held: 0, mult: 0, windUps: 0, ridden: 0, rode: false, riding: null, tookOnRide: false, grip: s.grip };
 }
 
 /** The open line's worth at a leaf, in health. Reads the fight and the line, and writes nothing. */
@@ -198,7 +198,7 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   const owed = s.next.energy - wipe.energy;
   const handOpen = owed !== 0 || s.next.draw !== 0 ? nextHand(es, energy + owed, s.next.draw) : handFresh;
   const open = landsNext(es, s, s.trickPoints, s.plainPoints, barAtStart(es, s), handOpen);
-  const plain = landsNext(es, fresh, 0, 0, emptyBar(), handFresh);
+  const plain = landsNext(es, fresh, 0, 0, fresh.bar, handFresh);
   // A Grip's worth: the wipe-out it saves on the share of turns she rides, the energy at what a turn's landing is worth.
   const energyHp = (FOE_HP * plain) / Math.max(1, energy);
   const grip = RIDE_SHARE * (t.wipeOut.hp + t.wipeOut.energy * energyHp);
@@ -364,7 +364,7 @@ export function lineHabitWorth(es: EncSim, card: CardUid): number {
   const tier = (es.run.deck[card]?.tier ?? 0) > 0 ? 1 : 0;
   const s = lineOf(es);
   if (s === null) return 0;
-  const lands = landsNext(es, freshOf(s, t), 0, 0, emptyBar(), nextHand(es, es.game.content.economy.energy));
+  const lands = landsNext(es, freshOf(s, t), 0, 0, lineStarts(s.company), nextHand(es, es.game.content.economy.energy));
   const left = Math.min(2 * A_FIGHT.turns, Math.max(0, (standing(es) + toCome(es, s)) / Math.max(1, lands) - 1));
   return (STYLE_SHARE * FOE_HP * fxWorth(cardFxOf(def)?.fx[tier] ?? [], true, pricesOf(t)) * left) / A_FIGHT.turns;
 }

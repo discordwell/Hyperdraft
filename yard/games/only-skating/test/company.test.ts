@@ -29,7 +29,14 @@ function wins(s: GameState, keys: readonly string[]): GameState {
 const goesOn = (s: GameState): GameState => nextFight(game, s, fight(RAIL));
 
 describe("who came up with her", () => {
-  it("the Can of Worms eats the first card of a fight, and every fight after it starts with its symbols on the bar", () => {
+  it("the Can of Worms eats the first card of a fight, and every line after it starts with its symbols on the bar", () => {
+    // The next line of the same fight does, and eats no second card.
+    const again = edit(game, at(["can_of_worms"], ["five_forty", "ollie"]), (es) => void (es.enc.enemies[0]!.hp = 900));
+    const landed = endTurn(game, play(game, again, one(again, "five_forty")).state, `land:${firstFoe(again)}`).state;
+    expect(lineIn(game, landed).bar).toEqual({ spin: 3, grind: 0, hands: 0, flip: 0 });
+    const spun = plantHand(game, landed, ["kickflip"]);
+    expect(Object.keys(play(game, spun, one(spun, "kickflip")).state.run.deck)).toHaveLength(Object.keys(spun.run.deck).length);
+
     const s = at(["can_of_worms"], ["five_forty", "ollie"]);
     const [fed, kept] = [one(s, "five_forty"), one(s, "ollie")];
     const won = wins(s, ["five_forty", "ollie"]);

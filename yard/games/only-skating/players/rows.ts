@@ -91,7 +91,7 @@ class KindBot implements Bot {
 }
 
 function specOf(row: string): BotSpec {
-  const extra = row === "blind" ? ["--draft", "random:1"] : row === "bold" ? ["--habits", "bold"] : row === "habits" ? ["--habits", "full"] : row === "giftless" || row === "chosen" ? ["--habits", row] : [];
+  const extra = row === "blind" ? ["--draft", "random:1"] : row === "bold" ? ["--habits", "bold"] : row === "habits" ? ["--habits", "full"] : row === "giftless" ? ["--habits", "giftless"] : row === "chosen" ? ["--habits", "full-gift"] : [];
   return parseFlags(["--game", "only-skating", ...playerFlags("reference"), ...QUICK, ...extra]).spec;
 }
 
@@ -101,6 +101,9 @@ export const playerOf = (row: string): Bot => {
 };
 
 const keyOf = new Map(Object.keys(FIGHTS).map((k) => [k.replace(/-/g, "_"), k]));
+
+/** A fight of more turns than this ends for nobody (Crawlers who call more as fast as three cards fell them, and no hit past her Block): the run is over there, not won. */
+const ENDLESS = 100;
 
 export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row)): Run {
   const t0 = Date.now();
@@ -121,7 +124,10 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row)):
     }
     const legal = legalAction(game, state, bot.decide(observe(game, state), publicModel(game, state)).key);
     if (legal === null) throw new Error("the player chose what is not legal");
-    if (legal.action.t === "endTurn" && open !== null) open[3]++;
+    if (legal.action.t === "endTurn" && open !== null && ++open[3] > ENDLESS) {
+      fights.push(open);
+      break;
+    }
     const r = step(game, state, legal.action, { events: false });
     if (!r.ok) throw new Error("a legal action was rejected");
     if (r.state.run.act > state.run.act) {

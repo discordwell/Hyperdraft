@@ -16,7 +16,7 @@ import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/sr
 import { fallenIn } from "../art/fallen.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/relics.ts";
-import { trophiesOf } from "../mechanics/cage/data.ts";
+import { runRow, trophiesOf } from "../mechanics/cage/data.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import { stepOf } from "../mechanics/cage/steps.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
@@ -40,8 +40,8 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
 /**
  * Undo (SPEC §6.9): a play or a hand choice is undoable when its events revealed nothing: no card out of the unseen
  * pile or into `revealed`, no shuffle, no new move of a thing's, no arrival, no new turn, no end of the fight or the run.
- * A move lost shows nothing. Regression (a first-time player, 2026-12-22): no card aimed at SCP-173, which loses its next
- * move each time, could be taken back, "because it showed you something you hadn't seen".
+ * A move lost shows nothing, and nor does one it has back. Regression (a first-time player, 2026-12-22): no card aimed at
+ * SCP-173, which loses its next move each time, could be taken back, "because it showed you something you hadn't seen".
  */
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
 function reveals(e: GameEvent): boolean {
@@ -49,7 +49,7 @@ function reveals(e: GameEvent): boolean {
     case "cardMoved":
       return e.from === "unseen" || e.to === "revealed";
     case "intent":
-      return !e.hesitate;
+      return !e.hesitate && e.again !== true;
     case "shuffled":
     case "arrived":
     case "turnStarted":
@@ -87,22 +87,13 @@ function planRow(state: GameState): number {
 }
 
 /**
- * The run's row he stands on, as the cage chalks a cell's row (cage/port.ts `row`): every row of the acts before this
- * one, then the plan's row; 0 off the plan. A cell's days and the cells a fight shut read this one measure.
- */
-function runRow(state: GameState): number {
-  const row = planRow(state);
-  return row === 0 ? 0 : (state.run.act - 1) * (played(state).content.map?.rows ?? 0) + row;
-}
-
-/**
  * His block (synthesis 5, 12.2): every cell shut in an earlier fight, in order, each with a chalk mark for each row of
  * the run climbed since it was shut, across the acts' seams (ask G2-cell-act), and the hundred (`CageTuning.hundred`,
  * the owner's number, LN7) more for a cell A Hundred Days shut.
  */
 function blockOf(state: GameState): BlockCell[] {
   const run = state.run.mech?.[CAGE] as unknown as CageRun | undefined;
-  const now = runRow(state);
+  const now = runRow(played(state), state.run);
   const hundred = cageTuning(played(state)).hundred;
   return (run?.cells ?? []).map((c) => ({ heads: c.heads, kinds: [...c.kinds], classes: [...c.classes], days: Math.max(0, now - c.row) + (c.hundred ? hundred : 0), hundred: c.hundred }));
 }
@@ -153,7 +144,7 @@ function wonLastOf(state: GameState, o: Observation): string | null {
 function paidOf(state: GameState, o: Observation): Paid | undefined {
   if (wonLastOf(state, o) === null || (o.screen.view === "reward" && o.screen.opening === true)) return undefined;
   const cells = (state.run.mech?.[CAGE] as unknown as CageRun | undefined)?.cells ?? [];
-  const now = runRow(state);
+  const now = runRow(played(state), state.run);
   let at = cells.length;
   while (at > 0 && cells[at - 1]!.row === now) at--;
   const mixed = trophiesOf({ run: state.run } as never).mixed_bag;

@@ -4,7 +4,7 @@
 
 import type { Json, MechanicId } from "./mechanic.ts";
 import type { ActionId, CardId, CaseId, EnemyId, FavorId, FlagId, JobId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
-import type { Condition, DeckWork, Effect, Passives, RewardGrant, Trigger } from "./ops.ts";
+import type { Amount, Condition, DeckWork, Effect, Passives, RewardGrant, Trigger } from "./ops.ts";
 import type { CardSymbol, NonEmpty, Sym, Symbols } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
 import type { Bps } from "./math.ts";
@@ -40,6 +40,8 @@ export type CardFace = {
    * pitched. An empty one is a card that will not keep. Absent: it is discarded with the rest of the hand.
    */
   readonly held?: Effect;
+  /** Pitched, it is used up as it is when played, so it never comes round again: something handed over, or thrown. */
+  readonly once?: true;
   /** What the face shows at its foot, where that is not the card's own `symbols` (an upgrade that gives it one more). */
   readonly symbols?: Symbols;
 };
@@ -174,6 +176,8 @@ export type RelicDef = {
   readonly place?: RelicPlace;
   /** It is good for so many fights won, and gone after the last of them (run/worn.ts). Absent: it is kept. */
   readonly fights?: number;
+  /** It works in such a fight and in no other, and only such a fight counts against `fights`: "in your next hard case". Its triggers, that is; what it does to a run between fights it always does. */
+  readonly against?: CaseTier;
 };
 
 /**
@@ -421,8 +425,8 @@ export function grownStep(def: StepDef, g: StepGrowth, actor: DefeatTarget | nul
  */
 export type Mark = number | { readonly x: number; readonly lift: number };
 
-/** A plate in the art catalog: a case's own background or a district's. */
-export type PlateKey = `bg/case/${string}` | `bg/district/${string}`;
+/** A plate in the art catalog: a case's own background, a district's, or an act's. */
+export type PlateKey = `bg/case/${string}` | `bg/district/${string}` | `bg/act/${ActNo}`;
 
 /** A way into the picture (a window, a door, a drain): where a wave's tell stands and its enemies come in (rule 179). */
 export type Way = {
@@ -568,6 +572,8 @@ export type OptionalStepDef = {
   readonly reward: Effect;
   /** What filling it does by the case's own rule, a clause; its tile is named then, since it is no bonus on the side. */
   readonly does?: string;
+  /** It takes symbols only when the player puts it first, never what the case has no use for: filling it may be unwanted. */
+  readonly asked?: true;
 };
 
 /** Rules 60-62. */
@@ -599,6 +605,8 @@ export type EnemySlot = {
   readonly ifFlag?: FlagId;
   /** It is there only if the run has closed at least so many ordinary cases with its fists (RunState `byFists`). */
   readonly ifFists?: number;
+  /** It may stand at any of the places of the others so marked: who stands where is dealt with the fight. The first wave's only. */
+  readonly dealt?: true;
   /** It stands there from the start but sits out the enemies' first turn, as one just in does (rule 54). The first wave's only. */
   readonly late?: true;
   /** The move of its order it opens on (delve, 2026-12-22: of three alike that come in together each opens on another); absent, the first. */
@@ -642,6 +650,8 @@ export type WaveDef = {
    * strikes it.
    */
   readonly afterTurnEnd?: true;
+  /** It comes on its turn and no sooner: not into an empty room, and not a turn earlier on Hard or in a soured case. */
+  readonly onItsTurn?: true;
 };
 
 /**
@@ -654,6 +664,8 @@ export type PayWay = { readonly when: readonly Condition[]; readonly says: strin
   readonly each?: { readonly gold: number; readonly of: Grudges };
   /** What else comes with it. */
   readonly gives?: readonly RewardGrant[];
+  /** Its gold is counted from the room as the case closes (a pot, a bet that shrinks): no less and no more than `gold`, which is what the lead says. */
+  readonly counts?: Amount;
   /** Its gold was in your hand as you took the lead (a kind of lead's own way, `JobDef`), and the case pays none as it closes. */
   readonly upFront?: true };
 
@@ -1502,7 +1514,7 @@ export type FavorDef = {
 };
 
 /**
- * What an answer to a caller costs. `relic`: the one you got last; `holds`: a card put in the deck, `n` of it; `opens`: that
+ * What an answer to a caller costs. `relic`: the one you got last; `card`: the best you may lose, or whichever comes up; `holds`: a card put in the deck, `n` of it; `opens`: that
  * card taken out again; `days`: so many go by at once, each bringing what a day brings; `favor`: the one who has owed you
  * the longest owes you nothing.
  */
@@ -1510,6 +1522,7 @@ export type CallerPrice =
   | { readonly gold: number }
   | { readonly maxHp: number }
   | { readonly relic: "last" }
+  | { readonly card: "best" | "any" }
   | { readonly holds: CardId; readonly n?: number }
   | { readonly opens: CardId }
   | { readonly hp: number }
@@ -1521,7 +1534,7 @@ export type CallerPrice =
  * three cards come upgraded; `favors`: one of these, by the seed; `sends`: a man in this act's boss fight; `heal` "all":
  * everything; `relic`: this one, and about what a test player takes it to be worth; `piece`: the first of these the last
  * act's kit has none like; `leftBehind`: one of the best cards you were offered and left, better, or one of the relics;
- * `sets`: a mark on the run whose words are the answer's `later`; `tonight`: that fight at once, and the day is still
+ * `sets`: a mark on the run whose words are the answer's `later`, and what a test player takes it to be worth; `tonight`: that fight at once, and the day is still
  * yours after it.
  */
 export type CallerGift =
@@ -1539,7 +1552,7 @@ export type CallerGift =
   | { readonly relic: RelicId; readonly worth: number }
   | { readonly piece: NonEmpty<FindDef> }
   | { readonly leftBehind: "cards" | "relics" }
-  | { readonly sets: FlagId }
+  | { readonly sets: FlagId; readonly worth?: number }
   | { readonly tonight: CaseId };
 
 export type CallerWay = {
@@ -1560,8 +1573,8 @@ export type CallerDef = {
   /** The portrait he is drawn by (the client's art key). */
   readonly by: string;
   readonly says: string;
-  /** Who has nothing to offer you does not come: no relic, not that card in the deck, or that case closed already. */
-  readonly needs?: { readonly relic: true } | { readonly card: CardId } | { readonly open: CaseId };
+  /** Who has nothing to offer you does not come: no relic, not that card in the deck, that case closed already, or nobody under half health. */
+  readonly needs?: { readonly relic: true } | { readonly hurt: true } | { readonly card: CardId } | { readonly open: CaseId };
   /** He comes on that day, or the first morning after it, and not on one of `Callers.days`; `answered`: only if you gave that caller that answer before. */
   readonly on?: { readonly act: ActNo; readonly day: number; readonly answered?: { readonly caller: string; readonly way: string } };
   readonly ways: NonEmpty<CallerWay>;
