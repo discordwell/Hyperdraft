@@ -819,7 +819,9 @@ are now measured rather than guessed. Details and every run are in
   relic's features for the build against the risk its fight carries at the
   run's HP, read from the census's elite fights (no fixed HP line). `pnpm
   sim:bench` scores the builds a preset's runs leave on the same bench. `--policy PATH|NAME` plays by another table
-  (`policy/prior.json` holds the priors). Notes: `notes/bots-scorer.notes.md`.
+  (`policy/prior.json` holds the priors). A table belongs to the game it was fitted on, which it names (`fitted`): on
+  another game a player that names none plays by that game's `players/run-policy.json`, else by the priors, and one
+  named that is another game's is refused (`sim/src/own-table.ts`). Notes: `notes/bots-scorer.notes.md`.
 - **EVAL_WEIGHTS** are tuned on fights (`sim/src/fights.ts`,
   `sim/bin/tune-eval.ts`): encounter starts harvested from whole runs and
   replayed by each candidate from the same state, which removes the run-level
