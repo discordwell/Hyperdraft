@@ -177,7 +177,7 @@ def test_restless_cottage_makes_food_and_exiles_a_card_from_a_graveyard():
     t, _ = _creature_land_attacks("Restless Cottage", {"Swamp": 2, "Forest": 2}, [lambda choice: [choice.options[0]["id"]]],
                                   lambda t: t.card("Forest", ZoneType.GRAVEYARD, t.opp))
     assert t.life(t.opp) == 16 and t.graveyard(t.opp) == [] and [c.name for c in t.exile()] == ["Forest"]
-    assert [o.name for o in t.battlefield(t.you) if o.state.is_token] == ["Food Token"]
+    assert [o.name for o in t.battlefield(t.you) if o.state.is_token] == ["Food"]
 
 
 def test_demolition_field_trades_itself_for_a_nonbasic_and_both_players_fetch():

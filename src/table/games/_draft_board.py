@@ -6,7 +6,7 @@ from collections import Counter
 from typing import Any, Optional
 
 from src.ai.draft import combat
-from src.ai.draft.port import SEAT_INDEX, SEATS, DraftGame, way_words, ways
+from src.ai.draft.port import SEAT_INDEX, SEATS, DraftGame, still_placed, way_words, ways
 from src.ai.draft.words import Words, listed
 from src.engine import draft_core as D
 from src.table.game import Happening
@@ -199,11 +199,11 @@ def fight(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
     if not placing and not (g.step in FIGHTING and g.att):
         return None
     if placing:
-        stage, attackers, blocks = "placing", [a for a, _ in game.placed], []
+        stage, attackers, blocks = "placing", [a for a, _ in still_placed(game)], []
     else:
         attackers = list(g.att)
         stage = "done" if g.step == "end of combat" else "blocked" if any(g.blk.values()) or g.step not in ("attacked", "blocks") else "attacked"
-        blocks = [(b, a) for a, bs in g.blk.items() for b in bs] if stage != "attacked" else list(game.placed) if mine and g.active != me else []
+        blocks = [(b, a) for a, bs in g.blk.items() for b in bs] if stage != "attacked" else still_placed(game) if mine and g.active != me else []
     foe = SEATS[1 - g.active]
     lanes = [{"attacker": show(a), "at": foe, "blockers": [show(b) for b, x in blocks if x == a], "dies": False, "kills": [],
               "through": 0} for a in attackers]
