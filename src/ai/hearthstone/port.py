@@ -145,8 +145,8 @@ class HearthPort:
 
     @staticmethod
     def _place(g: Game, m: Move) -> Optional[str]:
-        """Where the card is put: into the ``hearth``, back into the ``hand``, onto the ``table``. A spell or a power with
-        a target goes straight to it."""
+        """Where the card is put: into the ``hearth``, back into the ``hand``, onto the ``table``. A spell with a target
+        goes straight to it."""
         if m.kind == "burn":
             return "hearth"
         if m.kind == "take":
@@ -154,8 +154,6 @@ class HearthPort:
         if m.kind == "play":
             d = CARDS[next(c.key for c in g.sides[g.active].hand if c.id == m.src)]
             return None if d.kind == SPELL and (m.target or d.target) else "table"
-        if m.kind == "power" and not m.target and m.option < 0:  # one with a choice asks for it at once
-            return "table"
         return None
 
     def _name(self, g: Game, id: int) -> str:
