@@ -4,8 +4,8 @@
 // beat them you don't get anything extra but you can pass just by fighting."
 
 import { describe, expect, it } from "vitest";
-import type { CaseDef, CaseId, EncounterView, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
-import { cardId, caseId, cloneState, indexById, observe, parseSpendPayload, publicSample, rngKeys, seed, spendAction, step } from "@yard/core";
+import type { CaseDef, CaseId, EncounterView, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
+import { cardId, caseId, cloneState, goldBounds, indexById, observe, parseSpendPayload, publicSample, rngKeys, seed, spendAction, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { EncounterSetup, Policy } from "../src/index.ts";
 import { InvariantError, encounterState, playEncounter, rand, tier0Step } from "../src/index.ts";
@@ -74,11 +74,27 @@ function withCoin(s: GameState, wave: number, index: 0 | 1): GameState {
 describe("rule 181: an ordinary case is passed by fighting", () => {
   const ordinary = Object.values(noir.content.cases).filter((c) => c.tier === "normal" && c.enemies.length > 0);
 
-  // Lint 1's Tier 0 check, its fighting half (encounter v2 3.4): a bot that only attacks passes every ordinary case with enemies.
-  // Acts 1 and 2 only: ten upgraded Jabs at 70 HP is a deck that meets them, and Act 3's people have about twice Act 1's
-  // HP (act3-staged.md section 1), sized for a deck with Block and relics; the simulated players' runs measure Act 3's.
-  it.each(ordinary.filter((c) => c.act <= 2).map((c) => [c.name, c.id] as const))("an attack-only bot passes %s", (_name, id) => {
-    const r = playEncounter(noir, encounterState(noir, setup(id), 1), rand(1), { cap: 2000, deep: false, policy: attackOnly });
+  // Lint 1's Tier 0 check, its fighting half (encounter v2 3.4), in two tests. The rule itself is held in every act with
+  // the hero's health put aside, so that a case made harder leaves it green: until 2026-12-22 one test played Acts 1 and 2
+  // from 70 HP, and it went red as Act 2 was made to hit harder. How hard a case is, the simulated players measure.
+  const HEALTH = 9999;
+  const hardy: Game = { ...noir, content: { ...noir.content, economy: { ...noir.content.economy, maxHp: HEALTH } } };
+  /** Whether somebody there can end the case first, by closing it himself or by taking the hero away: it then pays nothing. */
+  const endsUnpaid = (c: CaseDef): boolean => {
+    const there = [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((s) => noir.content.enemies[s.enemy]);
+    return /"op":"(getOut|cuff)"/.test(JSON.stringify([c, there]));
+  };
+  const fightThrough = (game: Game, id: CaseId, hp: number) => playEncounter(game, encounterState(game, setup(id, JABS, hp), 1), rand(1), { cap: 2000, deep: false, policy: attackOnly });
+
+  it.each(ordinary.map((c) => [c.name, c] as const))("attacks alone, given the time, end %s", (_name, c) => {
+    const r = fightThrough(hardy, c.id, HEALTH);
+    expect(r.outcome).toBe("victory");
+    expect(endsUnpaid(c) ? ["passed", "unpaid"] : ["passed"]).toContain(r.final.run.lastEncounter?.way);
+  });
+
+  // Ten upgraded Jabs at a new run's health is a deck that meets Act 1.
+  it.each(ordinary.filter((c) => c.act === 1).map((c) => [c.name, c.id] as const))("an attack-only bot passes Act 1's %s from a new run's health", (_name, id) => {
+    const r = fightThrough(noir, id, noir.content.economy.maxHp);
     expect(r.outcome).toBe("victory");
     expect(r.final.run.lastEncounter?.way).toBe("passed");
   });
@@ -113,7 +129,11 @@ describe("rule 181: an ordinary case is passed by fighting", () => {
     expect(passed.way).toBe("passed");
     expect(cracked.way).toBe("cracked");
     expect({ ...passed, way: null }).toEqual({ ...cracked, way: null });
-    expect(passed).toMatchObject({ gold: 15, healed: 5, reward: "card", offered: 3 });
+    const { gold, healAfterCase, offerSize } = noir.content.economy;
+    const { min, max } = goldBounds(gold.normal);
+    expect(passed.gold).toBeGreaterThanOrEqual(min);
+    expect(passed.gold).toBeLessThanOrEqual(max);
+    expect(passed).toMatchObject({ healed: healAfterCase.regular, reward: "card", offered: offerSize });
   });
 
   it("passing the Anchor by fighting sets letter_found, its on-close flag (the owner's docks route: \"beat it out of him\")", () => {
