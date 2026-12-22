@@ -296,11 +296,11 @@ const NO_AIMS: Aims = { foes: [], followers: [], cards: [], sources: [] };
 
 /**
  * What an ask may name now, one at a time, by the module's own refusal of each. `legal` is asked of a foe aimed at, or of
- * a thing named.
+ * a thing named; where she must name two (One Body), of it with any other beside it.
  */
 function aimsOf(es: EncSim, s: FallState, ask: Ask | undefined, legal: (target: number | null, things: readonly Thing[]) => boolean): Aims {
   if (ask === undefined) return NO_AIMS;
-  const one = (t: Thing["t"], ids: readonly number[]): number[] => ids.filter((id) => legal(null, [{ t, id }]));
+  const one = (t: Thing["t"], ids: readonly number[]): number[] => ids.filter((id) => (ask.least > 1 ? ids.some((other) => other !== id && legal(null, [{ t, id }, { t, id: other }])) : legal(null, [{ t, id }])));
   const foes = (): number[] => es.enc.enemies.map((e) => Number(e.uid)).filter((uid) => legal(uid, []));
   const mine = (): number[] => one("f", s.followers.flatMap((f) => [f, ...f.guests]).map((f) => f.id));
   switch (ask.of) {

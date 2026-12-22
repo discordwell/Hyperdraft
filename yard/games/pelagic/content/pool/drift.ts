@@ -467,12 +467,12 @@ export const DRIFT: Cards = {
     name: "Greenland Shark", animal: "greenland shark", rarity: "rare", step: 5, builds: ["gulp", "sting"],
     cost: cost(3, "drift"), body: [3, 5],
     plain: {
-      text: "Win a fight with it on your floor, and it grows 1 for the rest of the run.",
-      rule: ["won: rungrow(1)"],
+      text: "Win a fight with it on your floor, and it grows 2 for the rest of the run.",
+      rule: ["won: rungrow(2)"],
     },
     practised: {
-      text: "Win a fight with it on your floor, and it grows 1 for the rest of the run, or 3 if it struck the last blow.",
-      rule: ["won: rungrow(3 if lastblow else 1)"],
+      text: "Win a fight with it on your floor, and it grows 2 for the rest of the run, or 4 if it struck the last blow.",
+      rule: ["won: rungrow(4 if lastblow else 2)"],
     },
     fact: "Lives four hundred years. It is a hundred and fifty before it has young.",
   }),

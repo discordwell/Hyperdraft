@@ -72,10 +72,11 @@ export function staticOf(es: EncSim, s: FallState, f: Follower, name: string): n
 }
 /** Whether it never eats: a ghost of the ink, and one whose card says so. */
 export const eatsNothing = (es: EncSim, s: FallState, f: Follower): boolean => f.key === "ghost" || staticOf(es, s, f, "noeat") > 0;
-/** A static of the tricks she holds, added up: two of the same both work. */
-export function keptStatic(es: EncSim, s: FallState, name: string): number {
+/** A static of the tricks she holds, added up: two of the same both work. `of`: of these alone. */
+export function keptStatic(es: EncSim, s: FallState, name: string, of?: (k: Kept) => boolean): number {
   let n = 0;
   for (const k of s.kept) {
+    if (of?.(k) === false) continue;
     const fn = keptWords(es, k).armed?.[name];
     if (fn === undefined) continue;
     const c = new Ctx(es, s, NO_CAUSE);
@@ -120,11 +121,14 @@ export function borrowed(es: EncSim, s: FallState, f: Follower): ReadonlySet<Key
 /** The flag that says a follower with this keyword stood this fight. */
 export const HAD = "had ";
 
+/** What each keyword a body borrows adds to its power and its toughness. */
+const EACH_KEYWORD = 2;
+
 /** What its own words add to its power and its toughness ("+1/+1 for each other Bristlemouth"). */
 function wordsSize(es: EncSim, s: FallState, f: Follower): number {
   const st = wordsNow(es, f).statics;
   if (st === null) return 0;
-  return (st["size"] === undefined ? 0 : ownStatic(es, s, f, "size")) + (st["keywords"] === undefined ? 0 : borrowed(es, s, f).size);
+  return (st["size"] === undefined ? 0 : ownStatic(es, s, f, "size")) + (st["keywords"] === undefined ? 0 : EACH_KEYWORD * borrowed(es, s, f).size);
 }
 
 export function powerOf(es: EncSim, s: FallState, f: Follower): number {

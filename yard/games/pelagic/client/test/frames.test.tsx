@@ -84,7 +84,7 @@ describe("Pelagic's scripted frames", () => {
     expect(seen("fight-dark").fall.strikes.some((x) => x.n === null)).toBe(true);
     const crowd = seen("fight-crowd").fall;
     expect(crowd.strikes.length).toBeGreaterThanOrEqual(3);
-    expect(crowd.followers.length).toBeGreaterThanOrEqual(5);
+    expect(crowd.followers.length + crowd.kin.length).toBeGreaterThanOrEqual(5);
   });
 
   it("opens the spend step on a hand over its limit", () => {

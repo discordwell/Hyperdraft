@@ -12,6 +12,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { boardOf } from "../board/board.ts";
 import { engine } from "../engine.tsx";
 import { Fight, pressCard } from "../fight.tsx";
 import client from "../index.tsx";
@@ -23,12 +24,17 @@ import { ASKING, GUESTS, busyTurn, fallView, holding, playsToTry } from "./held.
 
 const start = busyTurn(engine);
 
-/** The page with the card picked up by a press. */
-function drawnHeld(s: PgState, uid: number): string {
+function storeOf(s: PgState): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(s);
   store.settleNow();
+  return store;
+}
+
+/** The page with the card picked up by a press. */
+function drawnHeld(s: PgState, uid: number): string {
+  const store = storeOf(s);
   store.send({ kind: "local", msg: pressCard(null, uid) });
   const m = store.getSnapshot().model;
   const b = boxFor({ w: 1440, h: 900 });
@@ -64,6 +70,19 @@ describe("a card that names something", () => {
             expect(d, `${key} by ${by}: ${drops.join(", ")}`).toEqual({ do: "act", key });
           }
       });
+
+  // One Body's second follower was drawn on the first one's back as the card came over it, and was gone from under the press (2026-12-22).
+  it("leaves each of hers in its one place while it is held over what it names", () => {
+    for (const id of ASKING)
+      for (const tier of [0, 1]) {
+        const { s, uid } = holding(start, id, tier);
+        const view = fallView(engine, s).hand.find((x) => x.card === uid)!;
+        for (const key of playsToTry(engine, s, view, playKey)) {
+          const figs = boardOf(storeOf(s).getSnapshot().model, { t: "key", key: key as never })!.fish.flatMap((f) => [f.fig, ...f.riders.map((g) => g.fig)]);
+          expect(figs.length, `${id}: ${key}`).toBe(new Set(figs).size);
+        }
+      }
+  });
 
   it("rings all it can name while it is up, and nothing else in the water or among the sources", () => {
     for (const id of ASKING) {

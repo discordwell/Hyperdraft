@@ -22,6 +22,9 @@ import { drop } from "./food.ts";
 import { gain } from "./ground.ts";
 import { hit } from "./strike.ts";
 
+/** The flag that says this card's follower sank this fight (Whale Fall). */
+export const SUNK = "sunk ";
+
 /** What joins: a card by its uid (from the hand or a pile: it leaves it), or a body with none. */
 export type Newcomer =
   | { readonly card: number; readonly young?: true }
@@ -103,7 +106,7 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
     f.young = o.needs ?? null;
   }
   f.growth = growth;
-  if (o.quick === true || (s.kept.length > 0 && keptStatic(es, s, "nightrise") >= 2)) f.quick = true;
+  if (o.quick === true || (s.kept.length > 0 && keptStatic(es, s, "nightrise") > 0)) f.quick = true;
   if (o.until !== undefined) f.until = o.until;
   stand(es, s, f, o.cause, o.host === undefined ? null : byId(s, o.host), o.named);
   return f;
@@ -200,6 +203,7 @@ function dies(es: EncSim, s: FallState, f: Follower, cause: Cause, to: "spent" |
   const who = { f: f.id };
   const was = lastOf(es, s, f);
   hasSunk(s, f);
+  if (f.card !== null && owns(es.run, "whale_fall")) s.flags[`${SUNK}${f.card}`] = 1;
   if (f.card !== null && holds(es.run, "bit_of_amber")) s.ledger.used[`${SANK}${f.card}`] = was.power + was.toughness;
   tell(es, s, FALL_EV.sink, food, { who, cause, was });
   drop(es, s, food, causeOf(f));
@@ -268,6 +272,8 @@ export function rejoin(es: EncSim, s: FallState, who: Follower, o: { readonly ca
   n.growth = o.growth === true || ownStatic(es, s, f, "keeps") > 0 ? f.growth : f.card === null || f.young !== null ? 0 : (s.memo[String(f.card)]?.growth ?? 0);
   if (f.card !== null) countJoin(es, s, f.card);
   sameBearer(s, f, n);
+  // It does what it was told as her turn ended all the same.
+  s.orders = s.orders.map((x) => (x.follower === f.id ? { ...x, follower: n.id } : x));
   goes(es, s, f, o.cause);
   stand(es, s, n, o.cause);
   return n;

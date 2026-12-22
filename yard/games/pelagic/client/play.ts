@@ -156,7 +156,9 @@ export function dropsFor(view: HandView, key: string, by: "drag" | "press"): rea
   // A card with things to name first stays up where it is dropped on open water; and a card of the hand is never dropped on,
   // only pressed: over the hand a card goes back to it.
   const up = by === "drag" && namesOf(view).length > 0 && (named.length === 0 || view.asks?.of === "hand") ? [DROP.stage] : [];
-  return [...up, ...named, ...(named.length === 0 || view.asks?.most !== 1 ? [DROP.stage] : [])];
+  // The last thing it can name plays it; short of that the water does.
+  const most = view.asks?.most ?? 0;
+  return [...up, ...named, ...(named.length === 0 || most === "any" || named.length < most ? [DROP.stage] : [])];
 }
 
 // ---- the ink ------------------------------------------------------------------------------------------------------------------

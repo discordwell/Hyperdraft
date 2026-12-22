@@ -25,7 +25,10 @@ describe("the odds the wiki gives", () => {
     expect(said.reduce((n, r) => n + r.bps, 0)).toBe(10000);
     for (const act of [1, 2] as const) {
       const all = pages(runIn(act), tier).flat();
-      for (const { what, bps } of said) expect(Math.abs(all.filter((c) => c.rarity === what.toLowerCase()).length / all.length - bps / 10000), `${what}, act ${act}`).toBeLessThan(0.03);
+      // In Act 1 one of the three starts a build and is never Rare: what would have been Rare there is Uncommon.
+      const moved = act === 1 && tier !== "boss" ? (said.find((r) => r.what === "Rare")?.bps ?? 0) / 3 : 0;
+      const now = { Common: 0, Uncommon: moved, Rare: -moved } as Record<string, number>;
+      for (const { what, bps } of said) expect(Math.abs(all.filter((c) => c.rarity === what.toLowerCase()).length / all.length - (bps + now[what]!) / 10000), `${what}, act ${act}`).toBeLessThan(0.03);
       expect(new Set(all.map((c) => c.rarity as string))).toEqual(new Set(said.map((r) => r.what.toLowerCase())));
     }
   });

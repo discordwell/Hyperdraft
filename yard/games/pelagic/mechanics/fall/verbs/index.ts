@@ -11,9 +11,7 @@ import { fallRunOf } from "../../state.ts";
 import type { Colour, FallState, Follower, Gives } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { cardByUid, wordsOf } from "../data.ts";
-import {
-  allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, smallest, sourcesOf, stands, topOf, toughnessOf, wordsNow,
-} from "../floor.ts";
+import { allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, keptWords, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, smallest, sourcesOf, stands, topOf, toughnessOf, wordsNow } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
 import { setsForth } from "../block.ts";
 import type { Body, CardRef, Ctx, Fn, Name, Verb } from "../lines.ts";
@@ -24,7 +22,7 @@ import { fallTuning } from "../tuning.ts";
 import { costOf, dearest, draw, handOf, kindOf, lies, look, moveCard, spentOf } from "./card.ts";
 import { drop, grow, gulp, vent } from "./food.ts";
 import { gain, lay, unlay } from "./ground.ts";
-import { SAVES, board, cheaper, comeBack, copy, fuse, join, lift, rejoin, sink, spit, swallow, turnKin } from "./join.ts";
+import { SAVES, SUNK, board, cheaper, comeBack, copy, fuse, join, lift, rejoin, sink, spit, swallow, turnKin } from "./join.ts";
 import { cash, dazzle, doubleSting, numb, sting } from "./mark.ts";
 import type { Hit } from "./strike.ts";
 import { double, hit, hurt, pump, strikeNow } from "./strike.ts";
@@ -86,6 +84,7 @@ export const NAMES: Readonly<Record<string, Name>> = {
   sources: count((c) => sourcesOf(c.s)),
   heat: count((c) => sourcesOf(c.s, "heat")),
   yours: count((c) => c.s.followers.length),
+  allgrown: count((c) => c.s.followers.reduce((n, f) => n + growthOf(c.s, f), 0)),
   room: count((c) => fallTuning(c.es.game).floor - c.s.followers.length),
   held: count((c) => Math.max(1, c.s.kept.length)),
   unspent: count((c) => c.s.mana.glow + c.s.mana.drift + c.s.mana.heat + c.s.mana.any + c.s.sources.filter((x) => !x.rested && x.colours.length === 2).length),
@@ -231,7 +230,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (uid !== null) raise(c, uid, quick);
   }),
   raise_sunk: v("quick", 0, (c, quick) => {
-    raiseEach(c, sunkCards(c).filter((uid) => (c.s.ledger.timesjoined[String(uid)] ?? 0) > 0), quick);
+    raiseEach(c, sunkCards(c).filter((uid) => c.s.flags[`${SUNK}${uid}`] === 1), quick);
   }),
   raise_small: v("most quick", 1, (c, most, quick) => {
     raiseEach(c, sunkCards(c).filter((uid) => costOf(c.es, uid) <= Number(most)), quick, (f) => (c.s.flags[`${RAISED}${f.id}`] = 1));
@@ -287,10 +286,12 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   spit: v("mine", 0, (c, hers) => void (me(c) !== null && spit(c.es, c.s, me(c)!, c.cause, Boolean(hers)))),
   turnkin: v("kin keep", 1, (c, x, keep) => {
-    const e = foe(x) !== null && isKin(c.es, foe(x)!) ? foe(x) : (kinBySize(c.es, c.s)[0] ?? null);
-    if (e === null) return;
-    if (keep) kinCard(c, e, "run");
-    turnKin(c.es, c.s, e, c.cause);
+    const named = foe(x) !== null && isKin(c.es, foe(x)!) ? foe(x) : (kinBySize(c.es, c.s)[0] ?? null);
+    if (named === null) return;
+    for (const e of [named, ...kinOf(c.es).filter((k) => k !== named && k.enemy === named.enemy)]) {
+      if (keep) kinCard(c, e, "run");
+      turnKin(c.es, c.s, e, c.cause);
+    }
   }),
   takekin: v("quick", 0, (c, quick) => {
     for (const e of kinOf(c.es)) if (foeRead(c.s, e.uid).dazzled > 0 || foeRead(c.s, e.uid).stung > 0) turnKin(c.es, c.s, e, c.cause, Boolean(quick));
@@ -353,7 +354,8 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   allnow: v("times", 0, (c, times = 1) => {
     for (let i = 0; i < whole(times); i++)
       for (const when of ["starts", "ends"] as const) {
-        for (const f of [...allMine(c.s)]) if (f !== c.me && stands(c.s, f)) for (const line of wordsNow(c.es, f).on[when] ?? []) if (line.cond === null) doLine(c.es, c.s, line, f);
+        for (const k of [...c.s.kept]) for (const line of keptWords(c.es, k).on[when] ?? []) doLine(c.es, c.s, line, k);
+        for (const f of [...allMine(c.s)]) if (f !== c.me && stands(c.s, f)) for (const line of wordsNow(c.es, f).on[when] ?? []) doLine(c.es, c.s, line, f);
       }
   }),
   // ---- striking, and what makes a strike

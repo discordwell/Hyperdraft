@@ -14,7 +14,7 @@
 
 import type { CardId, EncSim, EnemyState, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { emitMech } from "../../../../packages/core/src/index.ts";
-import type { Cause, Ev, FallEv, FallState, Follower, ToldOf, What, Who } from "../types.ts";
+import type { Cause, Ev, FallEv, FallState, Follower, Kept, ToldOf, What, Who } from "../types.ts";
 import { FALL, FALL_EV, LINE_MOST } from "../types.ts";
 import { keepsakeWords, owns, wordsOf } from "./data.ts";
 import { allMine, byId, causeOf, floorStatic, hostOf, isFoe, isFollower, isKin, keptWords, leftOf, stands, topOf, wordsNow } from "./floor.ts";
@@ -356,23 +356,21 @@ function feeds(es: EncSim, w: Waiting): void {
   if (w.from.key !== w.cause.key && isCard(w.from) && isCard(w.cause)) fedOnce(es, w.from.key, w.cause.key);
 }
 
-/** Does a line of this body's now, whatever it waits for: "it happens again". */
-export function doLine(es: EncSim, s: FallState, line: CardLine, f: Follower): void {
+/** Does a line of this body's, or of a trick she holds, now, whatever it waits for: "it happens again". */
+export function doLine(es: EncSim, s: FallState, line: CardLine, x: Follower | Kept): void {
   if (es.enc.outcome !== null) return;
-  const c = new Ctx(es, s, causeOf(f));
-  c.me = f;
+  const f = isFollower(x) ? x : null;
+  const c = new Ctx(es, s, isFollower(x) ? causeOf(x) : { by: "card", key: x.key, id: x.card });
+  c.me = x;
   c.it = f;
-  tell(es, s, FALL_EV.sounds, 0, { cause: c.cause, who: { f: f.id } });
+  if (line.cond !== null && !line.cond(c)) return;
+  tell(es, s, FALL_EV.sounds, 0, { cause: c.cause, ...(f === null ? {} : { who: { f: f.id } }) });
   line.run!(c);
 }
 /** Does all that this body does as it joins, or as it sinks. */
 export function doOwn(es: EncSim, s: FallState, f: Follower, when: "joins" | "sinks"): void {
   for (const line of wordsNow(es, f).on[when] ?? []) {
-    if (line.whom !== "me") continue;
-    const c = new Ctx(es, s, causeOf(f));
-    c.me = f;
-    c.it = f;
-    if (line.cond === null || line.cond(c)) doLine(es, s, line, f);
+    if (line.whom === "me") doLine(es, s, line, f);
   }
 }
 

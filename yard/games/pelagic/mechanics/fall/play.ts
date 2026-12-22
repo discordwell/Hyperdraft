@@ -284,13 +284,16 @@ function cast(es: EncSim, s: FallState, uid: number, way: Way, named: Named, cau
 /** Twin Pearl has had its follower this fight. */
 const TWIN = "twin";
 
+/** A trick she took hold of this turn, by its card. */
+const TAKEN = "turn.taken.";
 /** She plays a trick: it is heard, then it happens, once or as often as other cards say. */
 function playTrick(es: EncSim, s: FallState, uid: number, named: Named, cause: Cause): void {
   const again = s.flags["turn.again"] ?? 0;
   delete s.flags["turn.again"];
   delete s.flags[NEXT_FREE];
   if (keepsakeStatic(es, s, "firsttrick_free") > 0) s.flags[CAST.trick] = 1;
-  const first = s.ledger.turn.tricks === 0 && s.kept.length > 0 ? keptStatic(es, s, "firstagain") : 0;
+  // The first OTHER trick of the turn: a trick she holds does not count its own playing.
+  const first = s.kept.length > 0 ? keptStatic(es, s, "firstagain", (k) => s.ledger.turn.tricks === (s.flags[`${TAKEN}${k.card}`] ?? 0)) : 0;
   atOnce(es, s, { what: "trick", who: { c: uid }, n: 1, cause });
   happens(es, s, uid, named, cause, 1 + again + first);
   // Counted once the play is over: one that happens twice is played once.
@@ -311,6 +314,7 @@ function happens(es: EncSim, s: FallState, uid: number, named: Named, cause: Cau
   if (stays(words)) {
     // It stays in one of Maren's arms. Twice is two of it.
     for (let i = 0; i < Math.min(times, 9); i++) s.kept.push({ card: uid, key: card.key, tier: card.tier, num: 0 });
+    s.flags[`${TAKEN}${uid}`] = 1;
     moveCard(es, s, uid, "floor");
     tell(es, s, FALL_EV.arm, uid, { who: { c: uid }, cause });
     return;

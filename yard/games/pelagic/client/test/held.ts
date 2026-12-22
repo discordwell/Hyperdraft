@@ -62,7 +62,7 @@ export function playsToTry(e: Engine, s: PgState, h: HandView, playKey: (held: H
   const things = [...h.aims.followers.map((id) => ({ t: "f", id }) as const), ...h.aims.cards.map((id) => ({ t: "c", id }) as const), ...h.aims.sources.map((id) => ({ t: "s", id }) as const)];
   const all = [
     ...things.slice(0, 1).map((x) => playKey({ ...held, things: [x] })),
-    ...(h.asks?.most === "any" && things.length > 1 ? [playKey({ ...held, things: things.slice(0, 2) })] : []),
+    ...((h.asks?.most === "any" || h.asks?.least === 2) && things.length > 1 ? [playKey({ ...held, things: things.slice(0, 2) })] : []),
     ...h.aims.foes.slice(-2).map((foe) => playKey({ ...held, foe })),
     ...h.aboard.slice(0, 2).map((host) => playKey({ ...held, way: { way: "guest", host } })),
     playKey(held),
