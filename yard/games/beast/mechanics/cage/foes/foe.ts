@@ -32,6 +32,8 @@ export type FoeCtx = PointCtx &
     readonly giveBack: (cards?: readonly number[]) => void;
     /** It hits him now, a hit as its moves land one: Block stops it. */
     readonly strike: (amount: number) => void;
+    /** It hits him now for just this, the number its sentence says: Block stops it, and neither Cornered nor Starstruck changes it. */
+    readonly strikeFlat: (amount: number) => void;
     /** What that hit comes to before his Block, with what is on it now: the number its sign says. */
     readonly blowOf: (amount: number) => number;
     /** It shows this move of its own from now, by name, and makes it at its turn. For the turns to come, `shows`. */
