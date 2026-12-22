@@ -47,7 +47,7 @@ export function makeCommand(host, { words, book, sound, memory, size = 'strip', 
     box.style.setProperty('--cmd-size', (size === 'large' ? Math.max(17, Math.min(30, W / 56)) : Math.max(14, Math.min(18, W / 34))) + 'px')
     plan.size(W, H, size === 'large' ? H * 0.24 : Math.min(H * 0.46, 52), dpr); draw()
   }
-  function frame(now) { raf = 0; const more = plan.draw(ctx, now); step(now); if (more || crew.showing()) draw() }
+  function frame(now) { raf = 0; const more = plan.draw(ctx, now); step(now); if (more || crew.busy()) draw() }
   function draw() { raf ||= requestAnimationFrame(frame) }
   // Nothing moves most of the time, so most of the time nothing is drawn: a window goes out here and there, that is all.
   const idle = setInterval(() => { if (!document.hidden) draw() }, 700)
@@ -78,11 +78,11 @@ export function makeCommand(host, { words, book, sound, memory, size = 'strip', 
     const events = known.filter((e) => !e.after)
     for (const e of known.filter((k) => k.after)) { const l = { e: { ...e, after: 0 } }; l.timer = setTimeout(() => { later = later.filter((k) => k !== l); take([l.e]) }, e.after); later.push(l) }
     sound?.unlock?.()
-    const { bells, line: l } = crew.hear(events, now)
+    const { bells, line: l, hush } = crew.hear(events, now)
     if (bells.length) ring(bells.at(-1))
     let heard = 0
     for (const e of events) { plan.show(e, orderOf(e.id)); if ((e.e === 'begun' || e.e === 'done') && heard++ < 2) sound?.work(words.orders[e.id] ? e.id : 'book', e.e, { side: e.side, bow: 'right' }) }
-    lights(); if (l && wanted(l)) put(l)
+    lights(); if (l && wanted(l)) put(l); else if (hush) put(null)
     draw()
   }
   /** What was still to come in this turn has happened, and nobody says so. */

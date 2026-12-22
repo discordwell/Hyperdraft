@@ -8,7 +8,7 @@
 // guns first, and when they have rolled down her length, what they did.
 
 const BLOW = new Set(['open', 'fire', 'send', 'back', 'hold', 'stand', 'letThemBy', 'castOff'])
-export const SETTLE = { fire: 4200, load: 2600, open: 2000, send: 2600, back: 2000 }
+export const SETTLE = { fire: 4600, load: 2600, open: 2000, send: 2600, back: 2000 }
 
 export function fromRules(events, name = (o) => o) {
   const out = []

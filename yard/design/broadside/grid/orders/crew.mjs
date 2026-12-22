@@ -25,6 +25,7 @@ export function makeCrew({ words, book = { pages: [] }, memory = freshMemory() }
   const pages = Object.fromEntries(book.pages.map((p) => [p.id, { ...p, who: p.to }]))
   const under = new Map()            // orders given and not yet done, for `other` and for the lights
   let now = null, waiting = null     // the line on show, and one event that would like to be next
+  let quiet = 0                      // until then nobody speaks: the guns do
 
   const orderOf = (id) => words.orders[id] ?? pages[id]
   const linesOf = (e) => {
@@ -93,23 +94,26 @@ export function makeCrew({ words, book = { pages: [] }, memory = freshMemory() }
     note: (events) => void events.forEach(note),
     /**
      * Everything that happened at one moment. Gives the bells to ring (one for each order given) and the line to show,
-     * if there is a new one.
+     * if there is a new one. `hush`: clear the line on show, for now nobody speaks.
      */
     hear(events, at) {
       if (now && at >= now.until) now = null
       const notes = events.map(note), bells = notes.filter((e) => e.e === 'given')
       const able = notes.filter((e) => e.e !== 'goes on').map((e) => ({ e, line: choose(e) })).filter((c) => c.line).map((c) => ({ ...c, w: weigh(c.e, c.line) })).sort((a, b) => b.w - a.w)
+      const hush = Math.max(0, ...notes.filter((e) => e.e === 'begun').map((e) => orderOf(e.id)?.hush ?? 0))
+      if (hush) { now = null; quiet = at + hush }
       let said = null
       for (const c of able) {
-        const free = !now || c.w > now.weight || (c.w === now.weight && at - now.since >= STAND)
+        const free = at < quiet ? false : !now || c.w > now.weight || (c.w === now.weight && at - now.since >= STAND)
         if (!said && free) { said = say(c.e, c.line, at); continue }
         const kind = c.e.e === 'report' ? 'report' : c.e.e
-        if (!waiting || c.w >= waiting.w) waiting = { e: c.e, w: c.w, till: at + PATIENCE[kind] }
+        if (!waiting || c.w >= waiting.w) waiting = { e: c.e, w: c.w, till: Math.max(at, quiet) + PATIENCE[kind] }
       }
-      return { bells, line: said }
+      return { bells, line: said, hush: hush > 0 }
     },
     /** Call it now and then. A line to show, null to clear the one on show, undefined when nothing changes. */
     tick(at) {
+      if (at < quiet) return undefined
       if (waiting && at > waiting.till) waiting = null
       if (waiting && (!now || at >= now.until || (waiting.w >= now.weight && at - now.since >= STAND))) {
         const { e } = waiting; waiting = null
@@ -118,12 +122,13 @@ export function makeCrew({ words, book = { pages: [] }, memory = freshMemory() }
       if (now && at >= now.until) { now = null; return null }
       return undefined
     },
-    skip() { now = null; waiting = null },
-    newFight() { now = null; waiting = null; under.clear(); m.fight = []; m.last = {}; m.full = {}; m.out = 0 },
+    skip() { now = null; waiting = null; quiet = 0 },
+    newFight() { now = null; waiting = null; quiet = 0; under.clear(); m.fight = []; m.last = {}; m.full = {}; m.out = 0 },
     /** Another captain. What was said for the first time stays said, and the name on her bow is read on from where it was. */
-    newRun() { m = { ...freshMemory(), run: m.run + 1, ever: m.ever, letters: m.letters }; now = null; waiting = null; under.clear() },
+    newRun() { m = { ...freshMemory(), run: m.run + 1, ever: m.ever, letters: m.letters }; now = null; waiting = null; quiet = 0; under.clear() },
     under: () => [...under.values()],
     showing: () => now,
+    busy: () => !!(now || waiting),
     memory: () => structuredClone(m),
   }
 }

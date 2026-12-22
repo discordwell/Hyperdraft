@@ -6,6 +6,7 @@
 - What matters more may cut a line short. What matters as much waits 0.7 seconds, so that everything shown can be read at a glance. What has waited 1.5 to 2.6 seconds is not said.
 - At the start of a turn the heaviest thing speaks, one more may follow, and the rest only light up on the plan.
 - A full side outweighs everything except a lamp and her last light.
+- Nobody speaks while the guns roll down her. The first flash comes a third of a second after the turn, each flash a breath before its gun, and the first word when the last has sounded.
 - No line twice in a fight. When an order has used all of its lines, the bell rings and nobody speaks. A run says everything once before it says anything again.
 - No dice: the same orders at the same moments bring the same answers. The memory is plain JSON, so it can go into a saved run.
 - What is said for the first time is said once in a player's life, not once a run: nobody is surprised twice by the same thing.

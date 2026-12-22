@@ -88,7 +88,7 @@ export function makePlan({ places }) {
     if (act === 'stop.begun') go('lean', 3000, { way: 1 })
     if (act === 'load.begun') { state.full[side] = 1; go('fill', 2600, { side }) }
     if (act === 'open.begun') { state.open[side] = 1; go('open', 1900, { side }) }
-    if (act === 'fire.begun') { state.full[side] = 0; go('fire', 3400, { side }) }
+    if (act === 'fire.begun') { state.full[side] = 0; go('fire', 3600, { side }) }
     if (act === 'fire.done') state.open[side] = 0
     if (act === 'send.begun') { state.out++; go('boat', 2400, { away: true }) }
     if (act === 'back.done') { state.out = Math.max(0, state.out - 1); go('boat', 1800, { away: false }) }
@@ -121,7 +121,8 @@ export function makePlan({ places }) {
     if (fire) c.translate(0, (fire.side === 'port' ? 1 : -1) * beam * 0.09 * Math.sin(Math.PI * ease(fire.t) ** 0.6))
     c.drawImage(base, 0, 0, W, H)
 
-    const front = fire ? PIPES[1] - ((PIPES[1] - PIPES[0]) * fire.t) / 0.62 : 0
+    // Each flash a breath before its gun: the sound has twelve of them, from 0.37 to 2.04 seconds.
+    const front = fire ? PIPES[1] - ((PIPES[1] - PIPES[0]) * (fire.t * fire.ms - 300)) / 1670 : 0
     pipes(c, now, fire, front)
 
     // Windows. The bow feels a turn first and the stern last.

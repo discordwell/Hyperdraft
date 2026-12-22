@@ -1,5 +1,5 @@
 {
-  "about": "What is said when an order is given, when it begins and when it is done. A line is a string, said by the order's `who`, or { says, who, if }. `if`: first (said once in a player's life), again (the same order, and side, as the last time), other (the opposite side is under way or full), side, out (a boat is out). A line with {side}, {Side}, {place}, {n} or {total} in it is said only when the event brings one. `places`: her districts, three abreast, from the bow back. `at`: where on her it happens. `takes`: turns until it is done, a first guess for a toy. `series`: said in this order, one a fight, on through all runs. The rules live in crew.mjs.",
+  "about": "What is said when an order is given, when it begins and when it is done. A line is a string, said by the order's `who`, or { says, who, if }. `if`: first (said once in a player's life), again (the same order, and side, as the last time), other (the opposite side is under way or full), side, out (a boat is out). A line with {side}, {Side}, {place}, {n} or {total} in it is said only when the event brings one. `places`: her districts, three abreast, from the bow back. `at`: where on her it happens. `takes`: turns until it is done, a first guess for a toy. `hush`: nobody speaks for so many ms after it begins. `series`: said in this order, one a fight, on through all runs. The rules live in crew.mjs.",
   "people": {
     "hale": { "name": "Una Hale", "post": "Keeper of the Works", "where": "works", "wants": "to know whether they did it right", "talks": "short facts, numbers first; 'not since' where others say 'impossible'", "voice": { "pitch": 185, "age": 0.6, "pace": 0.9, "through": "tube" } },
     "marsh": { "name": "Teo Marsh", "post": "the Organist", "where": "pipes", "wants": "to hear them all, and is ashamed of how much", "talks": "quietly, about breath; sorry for the neighbors", "voice": { "pitch": 125, "age": 0.3, "pace": 0.9, "through": "tube" } },
@@ -152,7 +152,7 @@
       ]
     },
     "fire": {
-      "plate": "Fire the {side} guns", "at": "pipes", "who": "marsh", "takes": 1, "big": true,
+      "plate": "Fire the {side} guns", "at": "pipes", "who": "marsh", "takes": 1, "big": true, "hush": 2300,
       "given": [
         { "says": "All of it? Yes. Yes, all right.", "if": { "first": true } },
         "I'm sorry, everybody downstairs.",
@@ -165,10 +165,10 @@
       ],
       "begun": [
         "That is us.",
-        "Listen. The low ones haven't started.",
+        "Listen. That's all of them. That's every one.",
         { "who": "orr", "says": "Every glass in the ship is singing." },
         { "who": "hale", "says": "There goes all the dust. Good." },
-        { "who": "kit", "says": "I can see it running down the side of you. It's miles off yet.", "if": { "out": true } }
+        { "who": "kit", "says": "I saw it run down the whole length of you. Here comes the sound.", "if": { "out": true } }
       ],
       "done": [
         { "says": "I've played the hour on one pipe for thirty years. I didn't know they were friends.", "if": { "first": true } },

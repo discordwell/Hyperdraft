@@ -64,9 +64,8 @@ const room = (kind, rate) => keep(kind + rate, () => {
   return buf
 })
 
-// One sound being drawn. Times are seconds from its start; a value is a number or a line of [at, value].
-
-/** `loud`: the whole of it; `low`: dB on what lies under 100 Hz, which a big speaker overdoes and a small one drops. */
+/** One sound being drawn. Times are seconds from its start; a value is a number or a line of [at, value].
+ *  `loud`: the whole of it; `low`: dB on what lies under 100 Hz, which a big speaker overdoes and a small one drops. */
 function bench(c, stage, t0, seed, loud, low) {
   const rng = dice(seed), hiss2 = hiss(), cuts = {}, way = {}
   for (const k of ['out', 'decks', 'vast']) {
@@ -140,103 +139,81 @@ const runs = (from, till, gap, ratio) => { const out = []; for (let t = from; t 
 // The thing itself. Each: seconds, loudness, and how it is drawn (s: -1 port, 0, 1 starboard; bow: the end her bow is at).
 
 const WORK = {
-  wheel: {
-    begun: [4, 0.27, (b, s) => {
-      // The slack goes out of a mile of chain, link by link and away; then she answers.
-      runs(0.03, 1.15, 0.17, 0.86).forEach((t, i) => b.play(link(), t, 0.34 * 0.93 ** i, b.filter('lowpass', 3200 * 0.86 ** i, 0.6, b.spot(s * mix(0.2, 0.8, t), 1, 0.3 + t * 0.6)), b.vary(0.8, 0.9)))
-      const hull = b.spot([[1, s * 0.6], [3.4, s * 0.1]], 1, 0.5); slam(b, 1.18, 0.5, hull, 0.7)
-      groan(b, [[1.1, 36], [2.4, 55], [4, 41]], 1.8, hull); groan(b, [[1.7, 49], [3, 65.4], [3.9, 49]], 0.6, b.spot(-s * 0.6, 1, 0.8, 'vast'))
-      b.osc('sine', [[1, 36], [2.5, 43.65]], 1, 4, b.gain([[1, 0], [2.4, 0.6], [4, 0]], hull)); puff(b, [[0.9, 0], [2.3, 0.9], [4, 0]], 'lowpass', 140, 0.8, hull)
-    }],
-    done: [3, 0.42, (b, s) => { const at = b.spot([[0, s * 0.5], [0.9, -s * 0.25], [1.8, s * 0.12], [2.7, 0]], 1, 0.4), sway = [[0, 0], [0.25, 1], [0.9, 0.55], [1.4, 0.75], [2, 0.35], [3, 0]]; thud(b, 0.01, 43.65, 1.1, 0.8, at, 0.02); hum(b, sway, 330, at, [[0, -30], [0.9, 12], [1.8, -6], [2.8, 0]]); groan(b, [[0.5, 46], [1.5, 41]], 0.4, at) }],
-  },
-  ahead: {
-    begun: [4.4, 0.59, (b) => {
-      const at = b.spot(0, 1, 0.35)
-      puff(b, [[0, 0], [0.9, 0.55], [1.25, 0.1], [1.4, 0]], 'bandpass', [[0, 170], [1.2, 520]], 1.1, at); puff(b, [[0, 0], [0.9, 0.6], [1.4, 0]], 'lowpass', 130, 0.8, at)
-      thud(b, 1.4, 32.7, 1.4, 0.7, at, 0.05); hum(b, [[1.3, 0], [2, 0.25], [3.6, 0.8], [4.4, 0]], [[1.3, 90], [3.7, 620], [4.4, 300]], at, [[1.3, -500], [3.4, 0]])
-      puff(b, [[1.3, 0], [3.5, 0.9], [4.4, 0]], 'lowpass', [[1.3, 110], [3.6, 480], [4.4, 200]], 0.9, at)
-    }],
-    done: [3.8, 0.55, (b) => { const at = b.spot(0, 1, 0.3), l = [[0, 0]]; for (const t of [0.1, 1.3, 2.5]) l.push([t + 0.2, 1 - t * 0.15], [t + 1.1, 0.5 - t * 0.08]); hum(b, [...l, [3.8, 0]], 360, at); for (const t of [0.1, 1.3, 2.5]) thud(b, t, 43.65, 0.9, 0.35, at, 0.12) }],
-  },
-  stop: {
-    begun: [3.6, 0.61, (b) => { const at = b.spot(0, 1, 0.35); hum(b, [[0, 0], [0.15, 0.8], [1, 0.6], [2.4, 0]], [[0, 420], [2.4, 70]], at, [[0, 0], [0.6, -20], [2.4, -1200]]); puff(b, [[0.1, 0], [0.6, 0.35], [2.6, 0]], 'bandpass', [[0.1, 480], [2.6, 180]], 1, at); runs(1.3, 3.4, 0.13, 1.22).forEach((t, i) => b.play(tick(), t, 0.2 * 0.88 ** i, b.spot(b.vary(-0.7, 0.7), 1, 0.7), b.vary(0.6, 1.3))) }],
-    done: [3.2, 0.46, (b) => { b.play(deck(60), 0.5, 0.5, b.filter('lowpass', 1300, 0.6, b.spot(0.35, 0.3, 1.2, 'vast'))); puff(b, [[0, 0], [0.6, 0.12], [3.2, 0]], 'lowpass', 160, 0.8, b.spot(0, 1)) }],
-  },
-  load: {
-    begun: [3.8, 0.55, (b, s) => {
-      const at = b.spot(s * 0.5, 1, 0.35)
-      puff(b, [[0, 0], [2.6, 0.5], [3.3, 0.55], [3.8, 0]], 'bandpass', [[0, 140], [3.3, 740]], 1.7, b.filter('lowpass', 2200, 0.6, at)); puff(b, [[0, 0], [1.4, 0.8], [3.8, 0]], 'lowpass', [[0, 90], [3, 240]], 0.9, at)
-      ;[41, 48, 53, 57, 60, 65].forEach((n, i) => { const t = 0.9 + i * 0.36; whisper(b, [[t, 0], [t + 0.7, 0.28], [3.4, 0.36], [3.8, 0]], n, b.spot(clamp(s * 0.5 + (i - 2.5) * 0.14, -1, 1), 1, 0.4)) })
-    }],
-    done: [3, 0.31, (b, s) => { b.play(link(), 0.01, 0.2, b.spot(s * 0.5, 1, 0.6), 0.6); [41, 48, 53, 60, 65].forEach((n, i) => whisper(b, [[0, 0], [0.4, 0.2], [2, 0.15], [3, 0]], n, b.spot(clamp(s * 0.5 + (i - 2) * 0.2, -1, 1), 1, 0.4), 0.3)) }],
-  },
-  open: {
-    begun: [4, 0.38, (b, s, bow) => {
-      for (let i = 0; i < 7; i++) {
-        const t = 0.02 + i * 0.47, at = b.spot(clamp(mix(-0.85, 0.85, i / 6) * bow + s * 0.15, -1, 1), 1, 0.35), low = 1 - (i % 3) * 0.08, drag = [[t, 0]]
-        for (let x = 0.05; x < 0.6; x += b.vary(0.03, 0.07)) drag.push([t + x, b.vary(0.35, 0.8)])
-        puff(b, [...drag, [t + 0.66, 0]], 'bandpass', [[t, 190 * low], [t + 0.66, 300 * low]], 1.1, at); puff(b, [[t, 0], [t + 0.3, 0.8], [t + 0.66, 0]], 'lowpass', 100, 0.9, at); slam(b, t + 0.64, 0.75, at, 0.8 * low)
-      }
-      puff(b, [[0, 0], [3.3, 0.16], [4, 0.05]], 'bandpass', [[0, 300], [3.4, 900]], 0.5, b.spot(0, 1, 0.5, 'vast'))
-    }],
-    done: [2.8, 0.22, (b, s, bow) => { slam(b, 0.01, 0.6, b.spot(0.7 * bow, 1, 0.6), 0.8); puff(b, [[0, 0.05], [0.5, 0.09], [2.8, 0]], 'bandpass', 800, 0.5, b.spot(0, 1)); for (const n of [53, 60]) whisper(b, [[0.3, 0], [1.2, 0.09], [2.8, 0]], n, b.spot(0, 1, 0.5, 'vast'), 0.3) }],
-  },
-  fire: {
-    begun: [3.4, 0.65, (b, s, bow) => {
-      puff(b, [[0, 0], [0.26, 0.14], [0.32, 0]], 'bandpass', [[0, 240], [0.3, 900]], 1, b.spot(0, 1))
-      const press = b.c.createDynamicsCompressor(); press.threshold.value = -7; press.knee.value = 8; press.ratio.value = 4; press.attack.value = 0.003; press.release.value = 0.12; press.connect(b.dry); b.dry = press
-      // Bow to stern, and down to the pipe that is as long as a street.
-      const notes = [65, 60, 57, 53, 69, 48, 55, 41, 72, 36, 41, 29], at = notes.map((_, i) => 0.37 + i * 0.143 + (i === 11 ? 0.1 : b.vary(-0.014, 0.014))), lean = b.strain(1.2, b.dry, 0.1)
-      const stand = [[0, 0.5]]; at.forEach((t, i) => stand.push([t, 0.35], [t + 0.012, 0.15], [t + 0.12, 0.38])); stand.push([2.45, 1.2], [2.75, 1.1], [3.3, 0.6])
-      notes.forEach((n, i) => {
-        const t = at[i], x = i / 11, pan = clamp(mix(-0.9, 0.9, x) * bow + s * 0.15, -1, 1), next = at[i + 1] ?? 9, big = mix(0.8, 1.3, x) + (i === 11 ? 0.5 : 0), far = b.spot(pan, 0.8, 0.3, 'vast')
-        puff(b, [[t, 0], [t + 0.0015, 1.3], [t + 0.03, 0.35], [t + 0.16, 0]], 'lowpass', [[t, 7000], [t + 0.1, 800]], 0.7, b.filter('highpass', 300, 0.6, far))
-        // Each blow takes the room of the one before it; the notes stay.
-        const blow = b.gain([[t, 1], [next - 0.012, 1], [next + 0.004, 0.25], [next + 0.4, 0.3]], b.spot(pan * 0.7, 0.62, 0.2, 'vast'))
-        b.osc('sine', [[t, 160], [t + 0.06, 66], [t + 0.35, 43.65]], t, t + 0.9, b.gain([[t, 0], [t + 0.005, 1.5 * big], [t + 0.07, 0.75 * big], [t + 0.25, 0.3 * big], [t + 0.9, 0]], blow))
-        puff(b, [[t, 0], [t + 0.012, 2 * big], [t + 0.07, 0.8], [t + 0.25, 0.25], [t + 0.9, 0]], 'lowpass', [[t, 1500], [t + 0.5, 180]], 0.7, blow)
-        const p = b.c.createStereoPanner(), g = b.gain(stand, lean); p.pan.value = pan; p.connect(g); g.connect(b.gain(0.3, b.way.vast))
-        pipe(b, t + 0.012, 2.75, n, 0.34 * (n < 45 ? 1.2 : 0.8), p, { rise: mix(0.03, 0.08, x), bright: n < 45 ? 14 : 7 })
-      })
-    }],
-    done: [5, 0.28, (b, s, bow) => {
-      // Away from the stern, round her far side, and back past you once.
-      const way = [[0, 0.9 * bow], [1.3, 0], [2.4, -0.9 * bow], [3.4, 0.2 * bow], [5, 0.6 * bow]], loud = [[0, 0], [0.2, 0.9], [1.5, 0.28], [2, 0.2], [2.9, 0.5], [3.6, 0.25], [5, 0]]
-      const to = b.filter('lowpass', [[0, 1100], [1.8, 330], [2.9, 800], [5, 180]], 0.7, b.gain(loud, b.spot(way, 1, 0.6, 'vast')))
-      for (const n of [29, 41, 48, 53, 57, 60, 65]) for (const d of [-7, 8]) b.osc(b.wind ??= b.c.createPeriodicWave(new Float32Array(25), WIND), hz(n), 0, 5, b.gain(n < 45 ? 0.22 : 0.13, to), [[0, d], [5, d - 6]])
-      puff(b, [[0, 0], [0.2, 1], [1.7, 0.25], [2.8, 0.6], [5, 0]], 'lowpass', [[0, 300], [1.8, 110], [2.9, 220], [5, 80]], 0.8, b.spot(way, 1, 0.4, 'vast'))
-    }],
-  },
-  send: {
-    begun: [3.4, 0.36, (b, s) => { const at = b.spot(s * 0.3, 1, 0.5); slam(b, 0.01, 0.5, at, 1.2); b.play(link(), 0.09, 0.3, at, 1.2); engine(b, [[0.3, 130.8], [0.9, 349.2], [1.5, 330], [3.4, 261.6]], [[0.3, 0], [0.9, 0.5], [1.4, 0.34], [2.4, 0.09], [3.4, 0]], b.filter('lowpass', [[0.3, 500], [0.9, 3600], [3.4, 420]], 0.7, b.spot([[0.3, s * 0.2], [2.4, (s || 0.35) * 0.9]], 1, 0.4, 'vast'))) }],
-    done: [2.2, 0.27, (b, s) => { const at = b.spot((s || 0.35) * 0.7, 0.5, 0.9, 'vast'); b.play(glass(77), 0.02, 0.5, at); b.play(glass(84), 0.34, 0.4, at) }],
-  },
-  back: {
-    begun: [3.6, 0.36, (b, s) => { engine(b, [[0, 261.6], [1.6, 349.2], [2.3, 261.6], [3.1, 87.3]], [[0, 0], [1.7, 0.45], [2.4, 0.3], [3.1, 0]], b.filter('lowpass', [[0, 350], [1.6, 3000], [2.4, 1200], [3.1, 250]], 0.7, b.spot([[0, (s || 1) * 0.9], [1.8, s * 0.2]], 1, 0.35))); puff(b, [[1.5, 0], [2.2, 0.6], [3.6, 0]], 'lowpass', 260, 0.8, b.spot(0, 1, 0.7, 'vast')); thud(b, 2.5, 43.65, 0.9, 0.6, b.spot(s * 0.2, 1, 0.9, 'vast'), 0.02) }],
-    done: [2.6, 0.21, (b, s) => { const at = b.spot(s * 0.2, 0.8, 1, 'vast'); b.play(link(), 0.01, 0.7, at, 0.8); slam(b, 0.13, 0.6, at, 1) }],
-  },
-  hold: {
-    begun: [3.2, 0.21, (b, s) => {
-      const at = b.spot([[0, s * 0.8], [1.6, -s * 0.5]], 1, 0.6, 'vast')
-      thud(b, 0.01, 32.7, 1.8, 1.5, at, 0.03); b.play(door(), 0.02, 0.8, b.filter('lowpass', 600, 0.7, at), 0.5); puff(b, [[0, 0], [0.05, 1.4], [0.5, 0.6], [2.4, 0]], 'lowpass', [[0, 420], [2, 90]], 0.8, at)
-      groan(b, [[0.4, 49], [1.4, 43.65], [3.2, 36]], 1.2, at)
-    }],
-    done: [4.4, 0.24, (b, s) => { const way = s || 1; runs(0.02, 3.4, 0.42, 1.22).forEach((t, i) => { const at = b.filter('lowpass', 700 * 0.72 ** i, 0.7, b.spot(way * mix(0.5, -0.9, t / 3.4), 0.9 * 0.74 ** i, 0.5 + i * 0.2, 'vast')); thud(b, t, 43.65, 0.9, 0.7, at, 0.03 + i * 0.012); b.play(door(), t, 0.8, at, 0.8) }); groan(b, [[0, 41], [2.6, 36]], 0.6, b.spot(-way * 0.4, 1, 0.6, 'vast')) }],
-  },
-  book: {
-    begun: [4.6, 0.26, (b) => {
-      const at = b.spot(0, 1, 0.5)
-      runs(0.05, 3, 0.42, 0.9).forEach((t) => { const l = b.vary(0.3, 1) * mix(0.5, 1, t / 3), pan = b.spot(b.vary(-0.6, 0.6), 1, 0.4); b.play(link(), t + b.vary(0, 0.04), 0.3 * l, pan, b.vary(0.45, 1.1)); puff(b, [[t, 0], [t + 0.002, 0.6 * l], [t + 0.05, 0]], 'bandpass', b.vary(500, 1300), 1, pan) })
-      groan(b, [[0.5, 33], [2.4, 52], [3.1, 41], [4.6, 36]], 1.7, at, 220); slam(b, 3.02, 1, at, 0.6)
-      puff(b, [[2.9, 0], [3.2, 0.9], [4.6, 0]], 'bandpass', [[3, 150], [4.6, 260]], 0.8, at); b.osc('sine', [[2.9, 36], [3.6, 43.65]], 2.9, 4.6, b.gain([[2.9, 0], [3.3, 0.7], [4.6, 0]], at))
-    }],
-    done: [4.6, 0.25, (b) => [29, 41, 48, 53, 60, 67, 72].forEach((n, i) => pipe(b, 0.02 + i * 0.13, 2.9, n, 0.2, b.spot((i - 3) * 0.24, 1, 0.6, 'vast'), { rise: 0.7, bright: 4, off: 1.6 }))],
-  },
-}
-const OTHER = {
-  begun: [1.8, 0.34, (b, s) => { const at = b.spot(s * 0.4, 1, 0.5); groan(b, [[0, 43.65], [0.6, 55], [1.3, 41]], 1.4, at); slam(b, 1, 0.6, at, 0.8) }],
-  done: [1.4, 0.3, (b, s) => slam(b, 0.01, 0.8, b.spot(s * 0.3, 1, 0.5), 0.75)],
+  'wheel begun': [4, 0.24, (b, s) => {
+    // The slack goes out of a mile of chain, link by link and away; then she answers.
+    runs(0.03, 1.15, 0.17, 0.86).forEach((t, i) => b.play(link(), t, 0.34 * 0.93 ** i, b.filter('lowpass', 3200 * 0.86 ** i, 0.6, b.spot(s * mix(0.2, 0.8, t), 1, 0.3 + t * 0.6)), b.vary(0.8, 0.9)))
+    const hull = b.spot([[1, s * 0.6], [3.4, s * 0.1]], 1, 0.5); slam(b, 1.18, 0.5, hull, 0.7)
+    groan(b, [[1.1, 36], [2.4, 55], [4, 41]], 1.8, hull); groan(b, [[1.7, 49], [3, 65.4], [3.9, 49]], 0.6, b.spot(-s * 0.6, 1, 0.8, 'vast'))
+    b.osc('sine', [[1, 36], [2.5, 43.65]], 1, 4, b.gain([[1, 0], [2.4, 0.6], [4, 0]], hull)); puff(b, [[0.9, 0], [2.3, 0.9], [4, 0]], 'lowpass', 140, 0.8, hull)
+  }],
+  'wheel done': [3, 0.42, (b, s) => { const at = b.spot([[0, s * 0.5], [0.9, -s * 0.25], [1.8, s * 0.12], [2.7, 0]], 1, 0.4), sway = [[0, 0], [0.25, 1], [0.9, 0.55], [1.4, 0.75], [2, 0.35], [3, 0]]; thud(b, 0.01, 43.65, 1.1, 0.8, at, 0.02); hum(b, sway, 330, at, [[0, -30], [0.9, 12], [1.8, -6], [2.8, 0]]); groan(b, [[0.5, 46], [1.5, 41]], 0.4, at) }],
+  'ahead begun': [4.4, 0.59, (b) => {
+    const at = b.spot(0, 1, 0.35)
+    puff(b, [[0, 0], [0.9, 0.55], [1.25, 0.1], [1.4, 0]], 'bandpass', [[0, 170], [1.2, 520]], 1.1, at); puff(b, [[0, 0], [0.9, 0.6], [1.4, 0]], 'lowpass', 130, 0.8, at)
+    thud(b, 1.4, 32.7, 1.4, 0.7, at, 0.05); hum(b, [[1.3, 0], [2, 0.25], [3.6, 0.8], [4.4, 0]], [[1.3, 90], [3.7, 620], [4.4, 300]], at, [[1.3, -500], [3.4, 0]])
+    puff(b, [[1.3, 0], [3.5, 0.9], [4.4, 0]], 'lowpass', [[1.3, 110], [3.6, 480], [4.4, 200]], 0.9, at)
+  }],
+  'ahead done': [3.8, 0.55, (b) => { const at = b.spot(0, 1, 0.3), l = [[0, 0]]; for (const t of [0.1, 1.3, 2.5]) l.push([t + 0.2, 1 - t * 0.15], [t + 1.1, 0.5 - t * 0.08]); hum(b, [...l, [3.8, 0]], 360, at); for (const t of [0.1, 1.3, 2.5]) thud(b, t, 43.65, 0.9, 0.35, at, 0.12) }],
+  'stop begun': [3.6, 0.61, (b) => { const at = b.spot(0, 1, 0.35); hum(b, [[0, 0], [0.15, 0.8], [1, 0.6], [2.4, 0]], [[0, 420], [2.4, 70]], at, [[0, 0], [0.6, -20], [2.4, -1200]]); puff(b, [[0.1, 0], [0.6, 0.35], [2.6, 0]], 'bandpass', [[0.1, 480], [2.6, 180]], 1, at); runs(1.3, 3.4, 0.13, 1.22).forEach((t, i) => b.play(tick(), t, 0.2 * 0.88 ** i, b.spot(b.vary(-0.7, 0.7), 1, 0.7), b.vary(0.6, 1.3))) }],
+  'stop done': [3.2, 0.46, (b) => { b.play(deck(60), 0.5, 0.5, b.filter('lowpass', 1300, 0.6, b.spot(0.35, 0.3, 1.2, 'vast'))); puff(b, [[0, 0], [0.6, 0.12], [3.2, 0]], 'lowpass', 160, 0.8, b.spot(0, 1)) }],
+  'load begun': [3.8, 0.56, (b, s) => {
+    const at = b.spot(s * 0.5, 1, 0.35)
+    puff(b, [[0, 0], [2.6, 0.5], [3.3, 0.55], [3.8, 0]], 'bandpass', [[0, 140], [3.3, 740]], 1.7, b.filter('lowpass', 2200, 0.6, at)); puff(b, [[0, 0], [1.4, 0.8], [3.8, 0]], 'lowpass', [[0, 90], [3, 240]], 0.9, at)
+    ;[41, 48, 53, 57, 60, 65].forEach((n, i) => { const t = 0.9 + i * 0.36; whisper(b, [[t, 0], [t + 0.7, 0.28], [3.4, 0.36], [3.8, 0]], n, b.spot(clamp(s * 0.5 + (i - 2.5) * 0.14, -1, 1), 1, 0.4)) })
+  }],
+  'load done': [3, 0.31, (b, s) => { b.play(link(), 0.01, 0.2, b.spot(s * 0.5, 1, 0.6), 0.6); [41, 48, 53, 60, 65].forEach((n, i) => whisper(b, [[0, 0], [0.4, 0.2], [2, 0.15], [3, 0]], n, b.spot(clamp(s * 0.5 + (i - 2) * 0.2, -1, 1), 1, 0.4), 0.3)) }],
+  'open begun': [4, 0.34, (b, s, bow) => {
+    for (let i = 0; i < 7; i++) {
+      const t = 0.02 + i * 0.47, at = b.spot(clamp(mix(-0.85, 0.85, i / 6) * bow + s * 0.15, -1, 1), 1, 0.35), low = 1 - (i % 3) * 0.08, drag = [[t, 0]]
+      for (let x = 0.05; x < 0.6; x += b.vary(0.03, 0.07)) drag.push([t + x, b.vary(0.35, 0.8)])
+      puff(b, [...drag, [t + 0.66, 0]], 'bandpass', [[t, 190 * low], [t + 0.66, 300 * low]], 1.1, at); puff(b, [[t, 0], [t + 0.3, 0.8], [t + 0.66, 0]], 'lowpass', 100, 0.9, at); slam(b, t + 0.64, 0.75, at, 0.8 * low)
+    }
+    puff(b, [[0, 0], [3.3, 0.16], [4, 0.05]], 'bandpass', [[0, 300], [3.4, 900]], 0.5, b.spot(0, 1, 0.5, 'vast'))
+  }],
+  'open done': [2.8, 0.22, (b, s, bow) => { slam(b, 0.01, 0.6, b.spot(0.7 * bow, 1, 0.6), 0.8); puff(b, [[0, 0.05], [0.5, 0.09], [2.8, 0]], 'bandpass', 800, 0.5, b.spot(0, 1)); for (const n of [53, 60]) whisper(b, [[0.3, 0], [1.2, 0.09], [2.8, 0]], n, b.spot(0, 1, 0.5, 'vast'), 0.3) }],
+  'fire begun': [3.4, 0.61, (b, s, bow) => {
+    puff(b, [[0, 0], [0.26, 0.14], [0.32, 0]], 'bandpass', [[0, 240], [0.3, 900]], 1, b.spot(0, 1))
+    const press = b.c.createDynamicsCompressor(); press.threshold.value = -4; press.knee.value = 6; press.ratio.value = 4; press.attack.value = 0.003; press.release.value = 0.12; press.connect(b.dry); b.dry = press
+    // Bow to stern, and down to the pipe that is as long as a street.
+    const notes = [65, 60, 57, 53, 69, 48, 55, 41, 72, 36, 41, 29], at = notes.map((_, i) => 0.37 + i * 0.143 + (i === 11 ? 0.1 : b.vary(-0.014, 0.014))), lean = b.strain(1.2, b.dry, 0.1)
+    const stand = [[0, 0.5]]; at.forEach((t, i) => stand.push([t, 0.3], [t + 0.012, 0.13], [t + 0.12, 0.3])); stand.push([2.45, 1.2], [2.75, 1.1], [3.3, 0.6])
+    notes.forEach((n, i) => {
+      const t = at[i], x = i / 11, pan = clamp(mix(-0.9, 0.9, x) * bow + s * 0.15, -1, 1), next = at[i + 1] ?? 9, big = i === 11 ? 1.9 : mix(0.8, 1.1, x), far = b.spot(pan, 0.8, 0.3, 'vast')
+      puff(b, [[t, 0], [t + 0.0015, 1.3], [t + 0.03, 0.35], [t + 0.16, 0]], 'lowpass', [[t, 7000], [t + 0.1, 800]], 0.7, b.filter('highpass', 300, 0.6, far))
+      // Each blow takes the room of the one before it; the notes stay.
+      const blow = b.gain([[t, 1], [next - 0.012, 1], [next + 0.004, 0.25], [next + 0.4, 0.3]], b.spot(pan * 0.35, 0.62, 0.2, 'vast'))
+      b.osc('sine', [[t, 160], [t + 0.06, 66], [t + 0.35, 43.65]], t, t + 0.9, b.gain([[t, 0], [t + 0.005, 1.5 * big], [t + 0.07, 0.75 * big], [t + 0.13, 0.32 * big], [t + 0.3, 0.2 * big], [t + 0.9, 0]], blow))
+      puff(b, [[t, 0], [t + 0.012, 2 * big], [t + 0.07, 0.8 * big], [t + 0.14, 0.2], [t + 0.9, 0]], 'lowpass', [[t, 1500], [t + 0.5, 180]], 0.7, blow)
+      const p = b.c.createStereoPanner(), g = b.gain(stand, lean); p.pan.value = pan; p.connect(g); g.connect(b.gain(0.3, b.way.vast))
+      pipe(b, t + 0.012, 2.75, n, 0.34 * (n < 45 ? 1.2 : 0.8), p, { rise: mix(0.03, 0.08, x), bright: n < 45 ? 14 : 7 })
+    })
+  }],
+  'fire done': [5, 0.28, (b, s, bow) => {
+    // Away from the stern, round her far side, and back past you once.
+    const way = [[0, 0.9 * bow], [1.3, 0], [2.4, -0.9 * bow], [3.4, 0.2 * bow], [5, 0.6 * bow]], loud = [[0, 0], [0.2, 0.9], [1.5, 0.28], [2, 0.2], [2.9, 0.5], [3.6, 0.25], [5, 0]]
+    const to = b.filter('lowpass', [[0, 1100], [1.8, 330], [2.9, 800], [5, 180]], 0.7, b.gain(loud, b.spot(way, 1, 0.6, 'vast')))
+    for (const n of [29, 41, 48, 53, 57, 60, 65]) for (const d of [-7, 8]) b.osc(b.wind ??= b.c.createPeriodicWave(new Float32Array(25), WIND), hz(n), 0, 5, b.gain(n < 45 ? 0.22 : 0.13, to), [[0, d], [5, d - 6]])
+    puff(b, [[0, 0], [0.2, 1], [1.7, 0.25], [2.8, 0.6], [5, 0]], 'lowpass', [[0, 300], [1.8, 110], [2.9, 220], [5, 80]], 0.8, b.spot(way, 1, 0.4, 'vast'))
+  }],
+  'send begun': [3.4, 0.36, (b, s) => { const at = b.spot(s * 0.3, 1, 0.5); slam(b, 0.01, 0.5, at, 1.2); b.play(link(), 0.09, 0.3, at, 1.2); engine(b, [[0.3, 130.8], [0.9, 349.2], [1.5, 330], [3.4, 261.6]], [[0.3, 0], [0.9, 0.5], [1.4, 0.34], [2.4, 0.09], [3.4, 0]], b.filter('lowpass', [[0.3, 500], [0.9, 3600], [3.4, 420]], 0.7, b.spot([[0.3, s * 0.2], [2.4, (s || 0.35) * 0.9]], 1, 0.4, 'vast'))) }],
+  'send done': [2.2, 0.28, (b, s) => { const at = b.spot((s || 0.35) * 0.7, 0.5, 0.9, 'vast'); b.play(glass(77), 0.02, 0.5, at); b.play(glass(84), 0.34, 0.4, at) }],
+  'back begun': [3.6, 0.36, (b, s) => { engine(b, [[0, 261.6], [1.6, 349.2], [2.3, 261.6], [3.1, 87.3]], [[0, 0], [1.7, 0.45], [2.4, 0.3], [3.1, 0]], b.filter('lowpass', [[0, 350], [1.6, 3000], [2.4, 1200], [3.1, 250]], 0.7, b.spot([[0, (s || 1) * 0.9], [1.8, s * 0.2]], 1, 0.35))); puff(b, [[1.5, 0], [2.2, 0.6], [3.6, 0]], 'lowpass', 260, 0.8, b.spot(0, 1, 0.7, 'vast')); thud(b, 2.5, 43.65, 0.9, 0.6, b.spot(s * 0.2, 1, 0.9, 'vast'), 0.02) }],
+  'back done': [2.6, 0.21, (b, s) => { const at = b.spot(s * 0.2, 0.8, 1, 'vast'); b.play(link(), 0.01, 0.7, at, 0.8); slam(b, 0.13, 0.6, at, 1) }],
+  'hold begun': [3.2, 0.18, (b, s) => {
+    const at = b.spot([[0, s * 0.8], [1.6, -s * 0.5]], 1, 0.6, 'vast')
+    thud(b, 0.01, 32.7, 1.8, 1.5, at, 0.03); b.play(door(), 0.02, 0.8, b.filter('lowpass', 600, 0.7, at), 0.5); puff(b, [[0, 0], [0.05, 1.4], [0.5, 0.6], [2.4, 0]], 'lowpass', [[0, 420], [2, 90]], 0.8, at)
+    groan(b, [[0.4, 49], [1.4, 43.65], [3.2, 36]], 1.2, at)
+  }],
+  'hold done': [4.4, 0.24, (b, s) => { const way = s || 1; runs(0.02, 3.4, 0.42, 1.22).forEach((t, i) => { const at = b.filter('lowpass', 700 * 0.72 ** i, 0.7, b.spot(way * mix(0.5, -0.9, t / 3.4), 0.9 * 0.74 ** i, 0.5 + i * 0.2, 'vast')); thud(b, t, 43.65, 0.9, 0.7, at, 0.03 + i * 0.012); b.play(door(), t, 0.8, at, 0.8) }); groan(b, [[0, 41], [2.6, 36]], 0.6, b.spot(-way * 0.4, 1, 0.6, 'vast')) }],
+  'book begun': [4.6, 0.22, (b) => {
+    const at = b.spot(0, 1, 0.5)
+    runs(0.05, 3, 0.42, 0.9).forEach((t) => { const l = b.vary(0.3, 1) * mix(0.5, 1, t / 3), pan = b.spot(b.vary(-0.6, 0.6), 1, 0.4); b.play(link(), t + b.vary(0, 0.04), 0.3 * l, pan, b.vary(0.45, 1.1)); puff(b, [[t, 0], [t + 0.002, 0.6 * l], [t + 0.05, 0]], 'bandpass', b.vary(500, 1300), 1, pan) })
+    groan(b, [[0.5, 33], [2.4, 52], [3.1, 41], [4.6, 36]], 1.7, at, 220); slam(b, 3.02, 1, at, 0.6)
+    puff(b, [[2.9, 0], [3.2, 0.9], [4.6, 0]], 'bandpass', [[3, 150], [4.6, 260]], 0.8, at); b.osc('sine', [[2.9, 36], [3.6, 43.65]], 2.9, 4.6, b.gain([[2.9, 0], [3.3, 0.7], [4.6, 0]], at))
+  }],
+  'book done': [4.6, 0.25, (b) => [29, 41, 48, 53, 60, 67, 72].forEach((n, i) => pipe(b, 0.02 + i * 0.13, 2.9, n, 0.2, b.spot((i - 3) * 0.24, 1, 0.6, 'vast'), { rise: 0.7, bright: 4, off: 1.6 }))],
+  'other begun': [1.8, 0.34, (b, s) => { const at = b.spot(s * 0.4, 1, 0.5); groan(b, [[0, 43.65], [0.6, 55], [1.3, 41]], 1.4, at); slam(b, 1, 0.6, at, 0.8) }],
+  'other done': [1.4, 0.3, (b, s) => slam(b, 0.01, 0.8, b.spot(s * 0.3, 1, 0.5), 0.75)],
 }
 
 // The bells. Each call: its two strokes on the five notes, and the time between them.
@@ -322,7 +299,6 @@ function drawVoice(b, p, s) {
   puff(b, [[0, 0], [p.before * 0.55, 0.05], [p.before, 0.01], [p.before + 0.05, 0]], 'bandpass', 900, 0.8, to)
 }
 
-
 const sign = (side) => (side === 'port' ? -1 : side === 'starboard' ? 1 : 0)
 
 export function makeSound(o = {}) {
@@ -344,7 +320,7 @@ export function makeSound(o = {}) {
     input.gain.value = 0.25; top.curve = k; out.gain.value = level; input.connect(top); top.connect(out); out.connect(c.destination); last = { input, out }
   }
   /** A room takes a few ms to make, so the next one is made while nothing is asked. */
-  const ready = () => { if (!o.ctx) setTimeout(() => { spare ??= open() }, 400) }
+  const ready = () => { if (!c.startRendering) setTimeout(() => { spare ??= open() }, 400) }
   function fade(s, tau) { for (const g of Object.values(s.cuts)) g.gain.setTargetAtTime(0, c.currentTime, tau) }
   function begin(kind, secs, seed, most, tau, late, loud, low = 0) {
     const now = c.currentTime
@@ -355,7 +331,7 @@ export function makeSound(o = {}) {
 
   return {
     unlock() {
-      if (!c) { const Ctx = globalThis.AudioContext ?? globalThis.webkitAudioContext; c = o.ctx ?? (Ctx ? new Ctx({ latencyHint: 'interactive' }) : null); if (!c) return; build(); stage = open(); ready() }
+      if (!c) { const Ctx = globalThis.AudioContext ?? globalThis.webkitAudioContext; c = o.ctx ?? (Ctx ? new Ctx({ latencyHint: 'interactive', sampleRate: 48000 }) : null); if (!c) return; build(); stage = open(); ready() }
       if (c.state !== 'running') c.resume?.().catch(() => {})
     },
     bell(order, { depth = 0.5, side } = {}) {
@@ -373,8 +349,8 @@ export function makeSound(o = {}) {
     },
     /** `bow`: 'left' or 'right', the end of the picture her bow is at, where ports and guns begin. */
     work(order, phase, { side, bow } = {}) {
-      const [secs, loud, draw] = pick(WORK, order, OTHER)[phase === 'done' ? 'done' : 'begun']
-      if (c && on.work) draw(begin('work', secs, seedOf(order + phase) + count++, 3, 0.12, 0.01, loud, order === 'fire' && phase !== 'done' ? -2 : -7), sign(side), bow === 'right' ? -1 : 1)
+      const part = phase === 'done' ? 'done' : 'begun', [secs, loud, draw] = pick(WORK, `${order} ${part}`, WORK[`other ${part}`])
+      if (c && on.work) draw(begin('work', secs, seedOf(order + part) + count++, 3, 0.12, 0.01, loud, draw === WORK['fire begun'][2] ? -2 : -7), sign(side), bow === 'right' ? -1 : 1)
       return Math.round(secs * 1000)
     },
     hush() {

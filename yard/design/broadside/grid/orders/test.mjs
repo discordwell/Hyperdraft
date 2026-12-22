@@ -74,6 +74,13 @@ test('memory is plain data, and a crew that wakes with it goes on where it was',
   const b = makeCrew({ words, book, memory: JSON.parse(JSON.stringify(a.memory())) })
   assert.deepEqual(fight(b, 9, 10).map((l) => l.says), fight(a, 9, 10).map((l) => l.says))
 })
+test('nobody speaks while the guns do, and somebody does when they are done', () => {
+  const crew = makeCrew({ words, book }); crew.hear([{ e: 'given', id: 'fire', side: 'port' }], 0)
+  const { line, hush } = crew.hear([{ e: 'begun', id: 'fire', side: 'port' }], 3000); assert.equal(line, null); assert.ok(hush)
+  const more = crew.hear([{ e: 'given', id: 'ahead' }], 3500); assert.equal(more.line, null); assert.equal(more.bells.length, 1)
+  let first; for (let t = 3000; t < 9000 && !first; t += 50) if (crew.tick(t)) first = t
+  assert.ok(first >= 5300 && first < 5500, `${first}`)
+})
 test('a skip leaves nothing on show and nothing waiting', () => {
   const crew = makeCrew({ words, book }); crew.hear([{ e: 'given', id: 'ahead' }, { e: 'given', id: 'stop' }], 0); crew.skip()
   for (let t = 0; t < 5000; t += 50) assert.equal(crew.tick(t), undefined)
