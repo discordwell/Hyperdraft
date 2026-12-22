@@ -78,7 +78,7 @@ function On({ board }: { board: KinBoard }) {
 
 function Creatures({ who, board, shown, onPoint }: { who: Who; board: KinBoard; shown: string | null; onPoint: (id: string | null) => void }) {
   const plan = usePlan();
-  const { zone } = usePlay<KinBoard>();
+  const { zone, table } = usePlay<KinBoard>();
   const half = plan.half[who];
   const side = board[who];
   const front = zone(`${who}.front`).filter((c) => !c.ghost || !side.front); // who would come forward keeps its place until it does
@@ -93,11 +93,11 @@ function Creatures({ who, board, shown, onPoint }: { who: Who; board: KinBoard; 
     <>
       <span className="kin-ring" data-who={who} style={{ ...at(plan, half.front), ...ring(plan.ring.front) }} />
       {slots.map((i) => <span key={i} className="kin-ring" data-who={who} data-empty={bench[i] ? undefined : ''} style={{ ...at(plan, half.bench(i)), ...ring(plan.ring.bench) }} />)}
-      {who === 'you' && <Place name="bench" theirs="bench" className="kin-bench" label="Your bench"
+      {who === 'you' && <Place name="bench" className="kin-bench" label="Your bench"
         style={{ ...at(plan, [mid, y0]), width: u(reach * 2 + (plan.wide ? 110 : 44)), height: u(plan.wide ? 190 : 84) }} />}
       {bench.map((c, i) => <Kin key={c.id} id={c.id} who={who} spot={i} ghost={c.ghost} onPoint={onPoint} />)}
       {front.map((c) => <Kin key={c.id} id={c.id} who={who} spot="front" ghost={c.ghost} behind={shown !== null && shown !== c.id} onPoint={onPoint} />)}
-      {!side.front && !board.deciding?.match(/open|promote/) && !front.length && <span className="kin-bare" style={at(plan, half.front)}>Empty: an attack puts out a candle</span>}
+      {!side.front && table.yours && board.deciding === 'main' && !front.length && <span className="kin-bare" style={at(plan, half.front)}>Empty: an attack puts out a candle</span>}
       <Place name={who === 'you' ? 'front' : 'front_foe'} exact={who === 'you' && !!side.front} className="kin-front" label={who === 'you' ? 'In front' : 'Their front is empty'}
         style={{ ...at(plan, half.front), width: u(plan.wide ? 330 : 140), height: u(plan.wide ? 330 : 140) }} />
     </>
