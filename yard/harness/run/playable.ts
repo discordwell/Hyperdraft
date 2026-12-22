@@ -56,7 +56,7 @@ export type Playable = {
   readonly machine: string | null;
 };
 
-type PartName = "types" | "walk" | "build" | "pages" | "run" | "touch";
+export type PartName = "types" | "walk" | "build" | "pages" | "run" | "touch";
 type PartOut = { readonly findings: readonly Finding[]; readonly said: string | null; readonly advice: readonly Fault[] } | { readonly machine: string };
 const nothing = (said: string | null = null): PartOut => ({ findings: [], said, advice: [] });
 
@@ -67,6 +67,10 @@ export type PlayableInput = {
   readonly commit: string;
   /** Whether each card is played once too (the part `touch`), which takes some minutes. */
   readonly cards?: boolean;
+  /** The parts to ask, where not all of them. */
+  readonly parts?: readonly PartName[];
+  /** For a tree that is itself a copy out of git (land-check.ts): the page is built from it as it stands, into this folder, and left there; `built` is told once it is. */
+  readonly copy?: { readonly site: string; readonly built: () => void };
   readonly say?: (line: string) => void;
   /** Runs a part's process; a test gives its own. */
   readonly run?: (part: PartName, cmd: string, args: readonly string[], limitMs: number) => Promise<Timed>;
@@ -91,15 +95,11 @@ export function runsOf(m: Manifest): ReadonlySet<string> {
 const TS_ERROR = /^(\S.*?)\((\d+),(\d+)\): (error TS\d+: .*)$/;
 
 /**
- * The type errors of a compile, sorted: one in a module the game runs holds when it is the game's own, or shared code this
- * stage changed; any other is advice. A project that will not compile at all (its config, a missing file) holds. `out`:
- * the compiler's own output, its paths from yard/.
+ * What a compile said: each file with errors, from the repository's root, by its first line and its first error; and what
+ * it says of no file (its config, a missing one). `out`: the compiler's own output, its paths from yard/.
  */
-export function typeFindings(out: string, o: { readonly game: string; readonly project: string; readonly runs: ReadonlySet<string>; readonly changed: readonly string[] }): { readonly findings: readonly Finding[]; readonly advice: readonly Fault[] } {
-  const again = `cd yard && node_modules/.bin/tsc -p ${o.project}`;
-  const own = `yard/games/${o.game}/`;
-  const changed = new Set(o.changed);
-  const byFile = new Map<string, { first: string; n: number }>();
+export function typeErrorsIn(out: string): { readonly byFile: ReadonlyMap<string, { readonly line: number; readonly first: string; readonly n: number }>; readonly loose: readonly string[] } {
+  const byFile = new Map<string, { line: number; first: string; n: number }>();
   const loose: string[] = [];
   for (const l of out.split("\n")) {
     const m = TS_ERROR.exec(l);
@@ -109,13 +109,25 @@ export function typeFindings(out: string, o: { readonly game: string; readonly p
     }
     const file = join("yard", m[1]!);
     const had = byFile.get(file);
-    if (had === undefined) byFile.set(file, { first: `line ${m[2]}: ${m[4]}`, n: 1 });
+    if (had === undefined) byFile.set(file, { line: Number(m[2]), first: m[4]!, n: 1 });
     else had.n++;
   }
+  return { byFile, loose };
+}
+
+/**
+ * The type errors of a compile, sorted: one in a module the game runs holds when it is the game's own, or shared code this
+ * stage changed; any other is advice. A project that will not compile at all (its config, a missing file) holds.
+ */
+export function typeFindings(out: string, o: { readonly game: string; readonly project: string; readonly runs: ReadonlySet<string>; readonly changed: readonly string[] }): { readonly findings: readonly Finding[]; readonly advice: readonly Fault[] } {
+  const again = `cd yard && node_modules/.bin/tsc -p ${o.project}`;
+  const own = `yard/games/${o.game}/`;
+  const changed = new Set(o.changed);
+  const { byFile, loose } = typeErrorsIn(out);
   const findings: Finding[] = loose.slice(0, 1).map((l) => ({ kind: "no-build", where: `yard/${o.project}`, what: `the project does not compile: ${l}`, again }));
   const advice: Fault[] = [];
   for (const [file, e] of byFile) {
-    const what = `${e.first}${e.n > 1 ? ` (and ${e.n - 1} more in the file)` : ""}`;
+    const what = `line ${e.line}: ${e.first}${e.n > 1 ? ` (and ${e.n - 1} more in the file)` : ""}`;
     const plays = !isTest(file) && (file.startsWith(own) ? o.runs.has(file) : changed.has(file));
     if (plays) findings.push({ kind: "no-build", where: file, what: `does not compile: ${what}`, again });
     else advice.push({ code: "types", path: file, message: what });
@@ -186,13 +198,14 @@ export async function playable(i: PlayableInput): Promise<Playable> {
   let site: string | null = null;
   const build = async (): Promise<PartOut> => {
     const drawnByShell = MODULE.test(m.client!);
-    const t = await run("build", node, drawnByShell ? ["harness/run/site-copy.ts", "--game", m.id, "--out", join(scratch, "site"), "--report", outFile("build")] : ["packages/shell/bin/build.ts", "--game", m.id], limitMs);
+    const t = await run("build", node, drawnByShell ? ["harness/run/site-copy.ts", "--game", m.id, "--out", i.copy?.site ?? join(scratch, "site"), "--report", outFile("build"), ...(i.copy === undefined ? [] : ["--here"])] : ["packages/shell/bin/build.ts", "--game", m.id], limitMs);
     if (t.hung) return { machine: `the client's build ran past ${LIMITS["playable.part-minutes"].value} minutes` };
     const broke = machines(t);
     if (broke !== null) return { machine: broke };
     const built = t.code === 0 ? read<SiteBuilt>("build") : null;
     if (built !== null) {
       site = built.site;
+      i.copy?.built();
       const lacking = built.lacking.length === 0 ? "" : `no commit holds ${built.lacking.slice(0, 5).join(", ")}${built.lacking.length > 5 ? ` and ${built.lacking.length - 5} more` : ""}`;
       if (site === null) return { ...nothing("its client builds in this tree, and the site cannot build it"), advice: [{ code: "site.no-build", path: m.client!, message: `THE SITE CANNOT BUILD IT, though this tree can: ${[built.why, lacking].filter(Boolean).join("; ")}` }] };
       return { ...nothing(`its client${m.wiki === undefined ? "" : " and its wiki"} built as the site builds`), advice: lacking === "" ? [] : [{ code: "site.lacks", path: `yard/games/${m.id}`, message: `git ignores files of the game, so the site never has them: ${lacking}` }] };
@@ -281,7 +294,8 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     const drawn = m.client !== undefined;
     const shell = drawn && MODULE.test(m.client!);
     // Side by side first, each asked once; what needs a second asking is asked after, alone.
-    const first = await Promise.all([types(), walk(), drawn ? build() : Promise.resolve(nothing("the text game: it names no client yet"))]);
+    const asks = (name: PartName): boolean => i.parts?.includes(name) !== false;
+    const first = await Promise.all([asks("types") ? types() : nothing(), asks("walk") ? walk() : nothing(), !asks("build") ? nothing() : drawn ? build() : nothing("the text game: it names no client yet")]);
     /** The part, whose first answer is in already. */
     const asked = (one: PartOut, part: () => Promise<PartOut>): (() => Promise<PartOut>) => {
       let given = false;
@@ -305,9 +319,9 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     ];
     const built = outs[2]!.out;
     if (shell && !("machine" in built) && built.findings.length === 0) {
-      const [drew, ran, used] = await Promise.all([own ? null : pages(), browser(), own || i.cards !== true ? null : touch()]);
+      const [drew, ran, used] = await Promise.all([own || !asks("pages") ? null : pages(), asks("run") ? browser() : null, own || i.cards !== true ? null : touch()]);
       if (drew !== null) outs.push({ name: "pages", out: await twice("pages", asked(drew, pages)) });
-      outs.push({ name: "run", out: await twice("run", asked(ran, browser), (f) => browser(Number(/--seed (\d+)$/.exec(f.again)?.[1] ?? 1))) });
+      if (ran !== null) outs.push({ name: "run", out: await twice("run", asked(ran, browser), (f) => browser(Number(/--seed (\d+)$/.exec(f.again)?.[1] ?? 1))) });
       if (used !== null) outs.push({ name: "touch", out: await twice("touch", asked(used, touch), (f) => touch([...f.again.matchAll(/--card "([^"]+)"/g)].map((c) => c[1]!))) });
     }
     // A type error stops nobody from playing (the owner, 2026-12-21: the gate is advice): it holds only a game that the
@@ -319,7 +333,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     }
     const answered = outs.flatMap((o) => ("machine" in o.out ? [] : [o.out]));
     const stopped = outs.flatMap((o) => ("machine" in o.out ? [`${o.name}: ${plain(o.out.machine)}`] : []));
-    for (const o of outs) say(`${o.name} (${(took.get(o.name) ?? 0).toFixed(1)} s): ${"machine" in o.out ? `not answered: ${plain(o.out.machine)}` : o.out.findings.length === 0 ? (o.out.said ?? "nothing found") : `${o.out.findings.length} finding${o.out.findings.length === 1 ? "" : "s"}`}`);
+    for (const o of outs) if (asks(o.name) || o.name === "touch") say(`${o.name} (${(took.get(o.name) ?? 0).toFixed(1)} s): ${"machine" in o.out ? `not answered: ${plain(o.out.machine)}` : o.out.findings.length === 0 ? (o.out.said ?? "nothing found") : `${o.out.findings.length} finding${o.out.findings.length === 1 ? "" : "s"}`}`);
     return {
       game: m.id,
       commit: i.commit,

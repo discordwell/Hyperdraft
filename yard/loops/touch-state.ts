@@ -151,9 +151,10 @@ export async function framesOf(game: string, url: string, page: Page): Promise<r
 export const SIZE = { width: 1728, height: 934 };
 
 /** A page of the build at `url`, its hooks on, read by `touchPage`. `held`: its clock stands still until it is moved. */
-export async function openPage(browser: Browser, url: string, o: { readonly held: boolean; readonly flat: boolean; readonly plant?: (() => void) | null }): Promise<Page> {
+export async function openPage(browser: Browser, url: string, o: { readonly held: boolean; readonly flat: boolean; readonly plant?: (() => void) | null; /** Given the page before anything is loaded in it. */ readonly made?: (page: Page) => void }): Promise<Page> {
   const ctx = await browser.newContext({ viewport: SIZE });
   const page = await ctx.newPage();
+  o.made?.(page);
   await page.addInitScript(touchPage);
   if (o.plant) await page.addInitScript(o.plant);
   if (o.flat) await page.addInitScript(no3d);
