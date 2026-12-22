@@ -23,16 +23,22 @@ import type { LtEvent, LtState, Shape } from "../shape.tsx";
 
 const nameOf = new Map<AudioSound, string>(Object.entries(audio.sounds).map(([id, s]) => [s as AudioSound, id]));
 
-/** Pulls the lever twice on the Slag Run's train, Wide open and then the turn it burns up; gives what was heard of each. */
-async function pulled(sound: boolean): Promise<readonly (readonly string[])[]> {
+type Heard = { readonly id: string; readonly at: number };
+/** The first turn the lever is pulled Wide open on the Slag Run's train, and then the turn it burns up. */
+const WIDE_THEN_BURNS = ["endTurn::wo", "endTurn:"] as const;
+
+/** Takes these acts in a fight on the Slag Run's train; gives what was heard of each, in order, with when it began, ms from the press. `hand`: the first card in the hand. */
+async function heardOf(keys: readonly string[], set: { readonly sound?: boolean; readonly speed?: "normal" | "fast"; readonly hand?: string } = {}): Promise<readonly (readonly Heard[])[]> {
   const world = new RecordingWorld();
   const clock = new ManualClock();
   const store = new Store<Shape>({ game: client, clock, storage: null, strict: false, randomSeed: () => 1, replayer: createReplayer });
-  store.setSettings({ speed: "normal", sound });
-  const state = { inner: startState(game, "slag", seed(2)), lays: [], seam: [] } as LtState;
+  store.setSettings({ speed: set.speed ?? "normal", sound: set.sound ?? true });
+  const state = structuredClone({ inner: startState(game, "slag", seed(2)), lays: [], seam: [] }) as unknown as LtState;
   if (state.inner.screen.screen !== "encounter") throw new Error("the start is not a fight");
-  state.inner.screen.enc.player.energy = 12;
-  for (const e of state.inner.screen.enc.enemies) e.hp = 900;
+  const { enc } = state.inner.screen;
+  enc.player.energy = 12;
+  for (const e of enc.enemies) e.hp = 900;
+  if (set.hand !== undefined) (state.inner.run.deck as unknown as Record<number, { card: string }>)[FIRST_IN_HAND]!.card = set.hand;
   store.loadFixture(state);
   store.settleNow();
   let press = (): void => undefined;
@@ -42,10 +48,10 @@ async function pulled(sound: boolean): Promise<readonly (readonly string[])[]> {
     for (let i = 0; i < 40; i++) await Promise.resolve();
   };
   await settled();
-  const out: string[][] = [];
-  for (const key of ["endTurn::wo", "endTurn:"]) {
-    const from = world.started.length;
-    expect(store.press(key as ActionKey)).toBeNull();
+  const out: Heard[][] = [];
+  for (const key of keys) {
+    const [from, pressed] = [world.started.length, world.now];
+    expect(store.press(key as ActionKey), key).toBeNull();
     for (let t = 0; t < 30_000 && store.getSnapshot().shell.busy; t += 20) {
       clock.advance(20);
       world.now += 0.02;
@@ -53,16 +59,21 @@ async function pulled(sound: boolean): Promise<readonly (readonly string[])[]> {
     }
     store.settleNow();
     await settled();
-    out.push(world.started.slice(from).flatMap((s) => (s.heard && s.drawn !== null && "sound" in s.drawn ? [nameOf.get(s.drawn.sound) ?? "?"] : [])));
+    const heard = world.started.slice(from).flatMap((s) => (s.heard && s.drawn !== null && "sound" in s.drawn ? [{ id: nameOf.get(s.drawn.sound) ?? "?", at: (s.at - pressed) * 1000 }] : []));
+    out.push(heard.sort((a, b) => a.at - b.at));
   }
   return out;
 }
+const FIRST_IN_HAND = 5;
 
 const count = (heard: readonly string[], id: string): number => heard.filter((x) => x === id).length;
+const ids = (heard: readonly Heard[]): string[] => heard.map((h) => h.id);
+/** When the first of a sound began, ms from the press. */
+const first = (heard: readonly Heard[], id: string): number => heard.find((h) => h.id === id)?.at ?? Number.NaN;
 
 describe("the lever and the fire", () => {
   it("are heard: Wide open by its notches, stop, whistle and firebox, a train burning up by each carriage and its last", async () => {
-    const [wide, burns] = await pulled(true);
+    const [wide, burns] = (await heardOf(WIDE_THEN_BURNS)).map(ids);
     expect(["lever.notch", "lever.stop", "whistle.long", "firebox.open"].map((id) => count(wide!, id))).toEqual([2, 1, 1, 1]);
     expect(count(wide!, "fire.catch")).toBeGreaterThan(1);
     expect(count(burns!, "fire.burst")).toBeGreaterThan(1);
@@ -72,7 +83,57 @@ describe("the lever and the fire", () => {
   });
 
   it("are not, with the sound off", async () => {
-    expect(await pulled(false)).toEqual([[], []]);
+    expect(await heardOf(WIDE_THEN_BURNS, { sound: false })).toEqual([[], []]);
+  });
+
+  // Regression (measured, 2026-12-22): Fast halved the wait for the arm but not the arm, so the whistle blew and six carriages
+  // caught before the lever struck its stop, and a burning train burst before the lever moved at any speed.
+  it("come in their order at any speed: the arm lands, and then the train answers", async () => {
+    for (const speed of ["normal", "fast"] as const) {
+      const [wide, burns] = await heardOf(WIDE_THEN_BURNS, { speed });
+      const stop = first(wide!, "lever.stop");
+      for (const id of ["firebox.open", "whistle.long", "fire.catch", "train.chuff"]) expect(first(wide!, id), `${id} at ${speed}`).toBeGreaterThan(stop);
+      expect(first(burns!, "fire.burst"), `the first burst at ${speed}`).toBeGreaterThan(first(burns!, "lever.drop"));
+      const [pull] = await heardOf(["endTurn::hb"], { speed });
+      expect(first(pull!, "train.chuff"), `the pass at ${speed}`).toBeGreaterThan(first(pull!, "lever.drop"));
+    }
+  });
+
+  // Regression (measured, 2026-12-22): the card of each carriage that burned up swished to the discard pile over its burst.
+  it("play no card put away as a carriage burns up", async () => {
+    const [, burns] = await heardOf(WIDE_THEN_BURNS);
+    const last = first(burns!, "fire.last");
+    expect(burns!.filter((h) => h.at <= last && h.id.startsWith("card."))).toEqual([]);
+  });
+
+  it("blow one whistle for a highball from the hand, and none as that turn ends", async () => {
+    const [played, ended] = (await heardOf([`play:${FIRST_IN_HAND}`, "endTurn:"], { hand: "open_her_up" })).map(ids);
+    expect([count(played!, "whistle.short"), count(ended!, "whistle.short")]).toEqual([1, 0]);
+    // The lever's own highball in a turn that had one from the hand is still heard.
+    const [, pulled] = (await heardOf([`play:${FIRST_IN_HAND}`, "endTurn::hb"], { hand: "open_her_up" })).map(ids);
+    expect(count(pulled!, "whistle.short")).toBe(1);
+  });
+
+  it("end with the lever falling home, once the turn has played out", async () => {
+    for (const heard of await heardOf(["endTurn:", "endTurn::wo"])) expect(heard.at(-1)!.id).toBe("lever.drop");
+  });
+});
+
+/** The share of a take's power that comes more than `ms` into it, as a phone's speaker has it: nothing low. */
+async function after(id: string, ms: number): Promise<number> {
+  const take = await table.render(id, 0);
+  // A difference over a short lag leaves the low end out, 6 dB an octave.
+  const power = take.map((x, i) => (x - (take[i - 1] ?? 0)) ** 2);
+  const sum = (x: Float32Array): number => x.reduce((a, b) => a + b, 0);
+  return sum(power.subarray(Math.round((ms * RATE) / 1000))) / sum(power);
+}
+
+describe("a carriage catching fire", () => {
+  // Regression (measured, 2026-12-22): it was a swish a tenth of a second long over a low puff. A phone plays no puff, and what
+  // was left was a card being put away.
+  it("is told from a card put away by what a phone plays: it goes on after the swish", async () => {
+    expect(await after("card.slide", 180)).toBeLessThan(0.02);
+    expect(await after("fire.catch", 180)).toBeGreaterThan(0.4);
   });
 });
 

@@ -9,11 +9,11 @@
 import { sharedAudio, sharedBeat, sharedEvent, soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
 import { SHARED_PATCHES } from "../../../packages/shell/src/audio/patches.ts";
 import type { SharedSound } from "../../../packages/shell/src/audio/patches.ts";
-import type { Beat, GameAudio } from "../../../packages/shell/src/game.ts";
+import type { Beat, GameAudio, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { PATCHES } from "../audio/patches.ts";
 import type { TrainSound } from "../audio/patches.ts";
-import type { LtEvent, Shape } from "./shape.tsx";
-import { ZONE } from "./shape.tsx";
+import type { LtEvent, Model, Shape } from "./shape.tsx";
+import { FALLS_HOME_MS, ZONE } from "./shape.tsx";
 
 /** Every sound the game has. */
 export type Sound = TrainSound | SharedSound;
@@ -26,12 +26,25 @@ function eventSound(e: LtEvent): Sound | null {
   return sharedEvent(e);
 }
 
-/** A card's flight onto a carriage is the carriage's: laid there to go on as the turn ends, or coupled. */
+const onCar = (zone: string): boolean => zone.startsWith("car:");
+
+/**
+ * A card's flight onto a carriage is the carriage's: laid there to go on as the turn ends, or coupled. One off a carriage to
+ * the discard pile is heard by what took it off (beats.tsx): a carriage that burns up is a burst, and no card put away.
+ */
 function beatSound(b: Beat): Sound | null {
-  const onto = b.beat === "card" ? /^(lay|car):/.exec(b.to)?.[1] : undefined;
-  return onto === undefined ? sharedBeat(b) : onto === "lay" ? "train.lay" : "train.couple";
+  if (b.beat !== "card") return sharedBeat(b);
+  if (onCar(b.to)) return "train.couple";
+  if (b.to.startsWith("lay:")) return "train.lay";
+  return onCar(b.from) && b.to === ZONE.discard ? null : sharedBeat(b);
+}
+
+/** The turn has played out and the lever falls home: the drop it was pulled with, smaller. Only where it is still there to be seen, in a fight that goes on. */
+function modelSound(from: Model, to: Model): SoundAsk | null {
+  const over = from.ending !== undefined && to.ending === undefined;
+  return over && to.obs?.fight != null ? { sound: "lever.drop" satisfies Sound, after: FALLS_HOME_MS, gain: -8, rate: 0.9 } : null;
 }
 
 const shared = sharedAudio<Shape>(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 
-export const audio: GameAudio<Shape> = { ...shared, sounds: soundsFrom({ ...SHARED_PATCHES, ...PATCHES }), event: eventSound, beat: beatSound };
+export const audio: GameAudio<Shape> = { ...shared, sounds: soundsFrom({ ...SHARED_PATCHES, ...PATCHES }), event: eventSound, beat: beatSound, model: modelSound };
