@@ -22,7 +22,7 @@ import { road, wreck } from "../content/road.ts";
 import type { CardData, CountOf, Does, Happened, Rule } from "../mechanics/kinds.ts";
 import { WICK } from "../mechanics/kinds.ts";
 import { reachOf } from "../mechanics/road.ts";
-import { WICK_TUNING, beaconRule, carryRule, flameOf, unarmedRule, wickRule } from "../mechanics/wick.ts";
+import { WICK_TUNING, beaconRule, carryRule, darkRule, flameOf, unarmedRule, wickRule } from "../mechanics/wick.ts";
 import { QUESTIONS } from "./questions.ts";
 
 /** Every term's id. A status's is the status's own id: Flame's is `grit`. */
@@ -109,7 +109,7 @@ const COUNTS: Readonly<Partial<Record<CountOf, readonly RoleOf[]>>> = {
   allBleeding: reads(T.bleeding), came: reads(T.flame), brighter: reads(T.firefly), free: reads(T.free), lastPlays: reads(T.played),
 };
 const ANSWERS: Readonly<Partial<Record<Happened, readonly RoleOf[]>>> = {
-  catch: reads(T.catches), burned: reads(T.burn), marked: reads(T.mark), flame: reads(T.flame),
+  catch: reads(T.catches), empty: reads(T.energy), burned: reads(T.burn), marked: reads(T.mark), flame: reads(T.flame),
   block: reads(T.block), cardBlock: reads(T.block), played: reads(T.played), free: reads(T.free), dusk: reads(T.turnEnd),
 };
 const HOLDS: Readonly<Partial<Record<Rule, readonly RoleOf[]>>> = {
@@ -263,6 +263,7 @@ const row = (r: Row): GameTerm => ({ ...r, page: [r.short, ...r.page], makes: ro
 export const rules: readonly AskRule[] = [
   { id: "wick.spark", title: "How the wick lights", text: wickRule },
   { id: "wick.carry", title: "How the lantern stays lit", text: carryRule },
+  { id: "wick.dark", title: "What the dark does", text: darkRule },
   { id: "wick.beacon", title: "What a beacon takes", text: beaconRule },
   { id: "wick.unarmed", title: "When every striking card has burned", text: unarmedRule },
 ];
@@ -339,6 +340,7 @@ export const terms: GameTerms = {
       page: [
         "It is lit with one light or more in it, and dark with none. You set out with it dark.",
         "Win with any other energy and it goes out, and the count starts again from the first.",
+        darkRule,
         "What counts is the energy you have as the last foe falls, after you have paid for the card.",
         "If the last foe falls after your turn has ended, what counts is the energy you ended it with.",
         `A win that adds a light also shows more of the chart: ${word(reachOf(1))} rows ahead with one light, and one row more for each light after.`,
@@ -349,7 +351,7 @@ export const terms: GameTerms = {
         ...each(RELICS.neverLit, (it) => `The ${it} never lets it stay lit.`),
         `The ${word(lanterns.length)} relics you choose from as you set out are called lanterns too: ${and(lanterns.map((l) => l.name))}. They are other things, and work whether your own lantern is lit or dark.`,
       ],
-      rules: ["wick.carry"],
+      rules: ["wick.carry", "wick.dark"],
       glyph: "lantern",
     }),
     row({

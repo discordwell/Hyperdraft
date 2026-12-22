@@ -76,7 +76,7 @@ export function rarityName(model: Model, rarity: string): string {
  * tier's name gets no + and no second face (W1 r1 p1, looker-screen 4: on 63 of the fourth game's cards the + changed
  * nothing but the metal in the title).
  */
-export function upgradeShows(c: CardFacts): boolean {
+export function upgradeShows(c: Pick<CardFacts, "text" | "upgraded" | "cost" | "upgradedCost" | "head" | "upgradedHead" | "symbols" | "upgradedSymbols">): boolean {
   return c.upgraded !== null && (c.upgraded !== c.text || c.upgradedCost !== c.cost || c.upgradedHead !== c.head || c.upgradedSymbols.join() !== c.symbols.join());
 }
 
