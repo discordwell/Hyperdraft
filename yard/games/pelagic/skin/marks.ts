@@ -71,6 +71,9 @@ export const marks = {
     line('M14 3L19 7',2.5),
   grow: fill('M1 13L12 1L23 13L16 11V22H8V11Z'),
   through: line('M12 3V21M3 12H21M16 7L21 12L16 17', 3.2),
+  tail: fill('M3 23Q3 7 22 1Q12 8 10 14Q16 15 20 21Q12 17 8 18Z'),
+  // A wide mouth, and the fish that goes in.
+  swallow: fill('M14 2Q2 2 1.5 12Q2 22 14 22Q19 21.6 22 18.6L10.5 12L22 5.4Q19 2.4 14 2Z') + fill('M14.6 12Q17 9 20 12Q17 15 14.6 12ZM19.4 12L23.4 9.2V14.8Z'),
   beckon: tendril,
   gape: fill('M2 3H22L18 12L15 6L12 10L9 6L6 12ZM2 21H22L18 13L14 18L12 14L9 18L6 13Z'),
   hidden,

@@ -2,7 +2,7 @@
 // core starts it, goes from stop to stop, closes each fight as won and answers each choice through the functions a
 // player's step calls. Only the road is laid here, one stop a row in place of a map, so that it is the way asked for.
 
-import type { Action, ActNo, CaseDef, CaseId, Game, GameState, MapState, MapStop, PayWay, RelicDef, Sim, StopKind } from "@yard/core";
+import type { Action, ActNo, CaseDef, CaseId, Difficulty, Game, GameState, MapState, MapStop, PayWay, RelicDef, Sim, StopKind } from "@yard/core";
 import {
   LAST_STOP,
   SCHEMA,
@@ -29,7 +29,7 @@ import {
   travel,
 } from "@yard/core";
 import type { OwnPlan, PlanSource } from "./core.ts";
-import { layAct, layings } from "./core-acts.ts";
+import { layActs } from "./core-acts.ts";
 import type { Laid } from "./core-acts.ts";
 import { answerCaller, followAny } from "./core-board.ts";
 import { BOSS, HIDDEN, eachKind, kindsBehind, stopGroups } from "./core-stops.ts";
@@ -86,13 +86,13 @@ function pagesAsCounted(game: Game): Game {
 /** More steps than any run takes: a run that takes more is caught in a circle. */
 const STEPS = 2000;
 
-export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "deal"> = {}): Deal {
+export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "deal"> = {}, difficulty: Difficulty = "regular"): Deal {
   const game = pagesAsCounted(endedForCards(evenPages(own.deal?.game ?? source.game)));
   const mapped = onMap(game);
   const roads = roadsOf(game);
   const log = createLog(false);
   return (n, route, pick) => {
-    const run = initialRun(game, { seed: seed(n + 1), difficulty: "regular" });
+    const run = initialRun(game, { seed: seed(n + 1), difficulty });
     const state: GameState = { schema: SCHEMA, contentHash: "plan", run, screen: { screen: "board" } };
     const sim: Sim = { game, state, log };
     const acts = game.content.acts.map((a) => a.act);
@@ -216,13 +216,9 @@ function roadsOf(game: Game): (act: ActNo, way: readonly StopId[], pick: (below:
     known.set(key, kinds);
     return kinds;
   };
-  const maps = new Map<ActNo, Laid>();
+  let maps: ReadonlyMap<ActNo, Laid> | undefined;
   /** The act's own maps, counted, as its plan is. */
-  const laid = (act: ActNo): Laid => {
-    const had = maps.get(act) ?? layAct(game, layings(game), act);
-    maps.set(act, had);
-    return had;
-  };
+  const laid = (act: ActNo): Laid => (maps ??= layActs(game)).get(act)!;
   /** What a stop the map hides turns out to be at this row: any that stood there on the act's own maps, as often as it did. */
   const turnsOut = (act: ActNo, row: number, pick: (below: number) => number): StopId => {
     const kind = counted(Object.entries(laid(act).behind?.[row] ?? {}), pick);

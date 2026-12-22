@@ -30,6 +30,7 @@ export const FALL_TUNING: FallTuning = {
   catch: { normal: 15, elite: 30, boss: 100 },
   deedPays: 10,
   likes: { rise: 0 },
+  rise: 1,
   unknown: { littleHealth: 4, someHealth: 8, littleCatch: 15, someCatch: 30, littleHeal: 8 },
 };
 

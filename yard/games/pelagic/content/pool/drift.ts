@@ -77,7 +77,7 @@ export const DRIFT: Cards = {
   }),
 
   "swimming-cucumber": follower({
-    name: "Swimming Cucumber", animal: "swimming cucumber", rarity: "common", step: 2, builds: ["bones", "rise"],
+    name: "Swimming Cucumber", animal: "swimming cucumber", rarity: "common", step: 2, builds: ["bones", "rise", "vent"],
     cost: cost(0, "drift"), body: [2, 1],
     plain: {
       text: "When it sinks, it goes on top of your deck.",
@@ -92,13 +92,13 @@ export const DRIFT: Cards = {
 
   "feather-star": follower({
     name: "Feather Star", animal: "feather star", rarity: "common", step: 2, builds: ["rise", "bones"],
-    cost: cost(1, "drift"), body: [1, 3],
+    cost: cost(1, "drift"), body: [1, 3], keywords: ["Rise"],
     plain: {
-      text: "When it joins, look at the top three cards of your deck. Take one; the others go in your spent pile.",
+      text: "Rise. When it joins, look at the top three cards of your deck. Take one; the others go in your spent pile.",
       rule: ["joins: look(3,spend=1)"],
     },
     practised: {
-      text: "When it joins, look at the top three cards of your deck. Take one; the others go in your spent pile, and it grows 1 for each follower among them.",
+      text: "Rise. When it joins, look at the top three cards of your deck. Take one; the others go in your spent pile, and it grows 1 for each follower among them.",
       rule: ["joins: look(3,spend=1,grow=1)"],
     },
     fact: "Walks on its toes, and swims by beating its arms.",
@@ -323,12 +323,12 @@ export const DRIFT: Cards = {
     name: "Coelacanth", animal: "coelacanth", rarity: "uncommon", step: 2, builds: ["bones"], starts: true,
     cost: cost(5, "drift"), body: [7, 6],
     plain: {
-      text: "When four followers have sunk in a fight, it joins free, from wherever it is.",
-      rule: ["anywhere sinks yours if n==4: joinfree(me)"],
+      text: "For every four followers that sink in a fight, one Coelacanth joins free, from wherever it is.",
+      rule: ["anywhere sinks yours if n%4==0: joinfree(me,n)"],
     },
     practised: {
-      text: "Each time four followers have sunk in a fight, it joins free, from wherever it is, or a copy does.",
-      rule: ["anywhere sinks yours if n%4==0: joinfree(me,copy=1)"],
+      text: "For every three followers that sink in a fight, one Coelacanth joins free, from wherever it is.",
+      rule: ["anywhere sinks yours if n%3==0: joinfree(me,n)"],
     },
     fact: "Thought dead for 66 million years, until one came up in a net in 1938.",
   }),
@@ -362,7 +362,7 @@ export const DRIFT: Cards = {
   }),
 
   "flapjack-octopus": follower({
-    name: "Flapjack Octopus", animal: "flapjack octopus", rarity: "uncommon", step: 2, builds: ["rise", "ink", "vent"],
+    name: "Flapjack Octopus", animal: "flapjack octopus", rarity: "uncommon", step: 2, builds: ["rise", "ink"],
     cost: cost(1, "drift"), body: [1, 2],
     plain: {
       text: "When it joins, you can lay one more source this turn.",

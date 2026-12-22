@@ -4,7 +4,7 @@ The plan of the round that began on 2026-12-22. It sets the direction and the se
 
 **The aim.** A run you want to start again the moment the last one ends. It is there when: under a third of ordinary fights end on turn 1; switching the flame off changes how many runs are won; two runs in a row feel different; it plays on a phone.
 
-**The one idea.** Light held back. You keep one energy and the wick catches; you win with one left and the lantern stays lit; a lit lantern shows you more of the road; from the second act on the dark feeds the foes; the three beacons are dark until you light them. Every part should pull on this thread before it invents another.
+**The one idea.** Light held back. You keep one energy and the wick catches; you win with one left and the lantern stays lit; a lit lantern shows you more of the road; let it go out and its lights heal you; from the second act on the dark feeds the foes; the three beacons are dark until you light them. Every part should pull on this thread before it invents another.
 
 **What stays.** The 3D sea and its creatures. Numbers on cards that change as you play. The one short rule at the start, with its reminder by the button. Undo. Act 1's difficulty.
 
@@ -27,7 +27,7 @@ An act is a sea chart: `MapRules` (`packages/core/src/content.ts`; worked exampl
 | --- | --- |
 | Fight | An ordinary fight. Gold is a range. |
 | Hard fight | An elite: a choice of two relics, more gold. Two or three an act, each reachable by more than one way. |
-| Cove | Rest, pay 70 gold for a warm bed that heals you to full, or upgrade a card. |
+| Cove | Rest, pay for a warm bed by the health it heals, or upgrade a card. |
 | Shop | Five cards, three relics, one card removed for a price that shows once you ask. |
 | Wreck | No fight: a relic of two, or gold. Rare. |
 | Dark water | A question mark. **With the lantern lit, the chart shows what it is.** Behind it: a small choice, or an ambush that pays better. |
@@ -55,7 +55,7 @@ Relics: 27 in the branch `yard-moth-pool` to take from (leave its cards). Six st
 
 A finished deck plays fifteen cards in a turn. A foe asks something of that deck: which card first, how many, in what order, whom to finish. Eight ordinary foes and three hard ones an act, so two runs do not meet the same six. Each move is shown before it lands, and each question has an answer in every plan.
 
-The bosses of Acts 2 and 3 have to stand up to a finished deck: one that wins turn-1 fights should need three turns or more, and be hurt on the way. They do it by changing (what fell comes back as something else; a part that must go first), not with a wall of health alone and never with a limit on what you may do. Act 1's bosses stay as hard as they are. The Buoy King rights himself once with 35 health unless he falls while you hold exactly 1 energy, so the act's end asks for the wick too. The Harbour Master hits once with each arm that is up, and each hit on him sends one under, so he asks for many hits or for Block.
+The bosses of Acts 2 and 3 have to stand up to a finished deck: one that wins turn-1 fights should need three turns or more, and be hurt on the way. They do it by changing (what fell comes back as something else; a part that must go first), not with a wall of health alone and never with a limit on what you may do. Act 1's bosses stay as hard as they are. The Buoy King rights himself once with 60 health unless he falls while you hold exactly 1 energy, so the act's end asks for the wick too. The Harbour Master hits once with each arm that is up, and each hit on him sends one under, so he asks for many hits or for Block.
 
 ## The look and the sound
 

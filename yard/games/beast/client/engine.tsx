@@ -10,7 +10,7 @@
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, caseGold, contentHash, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, caseGold, contentHash, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
@@ -42,14 +42,16 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
  * pile or into `revealed`, no shuffle, no new move of a thing's, no arrival, no new turn, no end of the fight or the run.
  * A move lost shows nothing, and nor does one it has back. Regression (a first-time player, 2026-12-22): no card aimed at
  * SCP-173, which loses its next move each time, could be taken back, "because it showed you something you hadn't seen".
+ * A move its own rule puts in at a card (SCP-096 runs at him once he aims at it) is what the card's preview showed.
  */
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
+const PUT_IN: ReadonlySet<string> = new Set(Object.values(game.content.enemies).flatMap((e) => mechFoePuts(game, e.id)?.move ?? []));
 function reveals(e: GameEvent): boolean {
   switch (e.e) {
     case "cardMoved":
       return e.from === "unseen" || e.to === "revealed";
     case "intent":
-      return !e.hesitate && e.again !== true;
+      return !e.hesitate && e.again !== true && !PUT_IN.has(e.action);
     case "shuffled":
     case "arrived":
     case "turnStarted":
@@ -59,7 +61,7 @@ function reveals(e: GameEvent): boolean {
     default:
       return false;
   }
-}
+};
 
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
@@ -183,6 +185,24 @@ function fallenOf(state: GameState): readonly Fallen[] {
   return fallenIn(state.run.seed as number, state.run.act, planRow(state), s.enc.caseId as string);
 }
 
+/** The state behind each page seen, for the pages behind its ways on. */
+const seen = new WeakMap<BeastObs, GameState>();
+
+/**
+ * The shops behind the ways on from the plan, each stepped to only when it is called: the pictures of what one sells are
+ * drawn before he walks in (cards-next.ts). Nothing is saved or recorded.
+ */
+export function shopsNext(o: BeastObs): readonly (() => BeastObs | null)[] {
+  const state = seen.get(o);
+  if (state === undefined || o.screen.view !== "board") return [];
+  const g = played(state), kinds = g.content.map?.kinds, stops = state.run.map?.stops ?? [];
+  const shops = o.legal.filter(({ action: a }) => a.t === "travel" && kinds?.[stops.find((x) => x.id === a.stop)?.kind ?? ""]?.does.does === "fence");
+  return shops.map((l) => () => {
+    const r = step(g, state, l.action);
+    return r.ok ? engine.observe(r.state) : null;
+  });
+}
+
 // ---- the engine ------------------------------------------------------------------------------------------------------
 
 export const engine: Engine<Shape> = {
@@ -198,7 +218,9 @@ export const engine: Engine<Shape> = {
     const block = blockOf(state);
     const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
     const owed = (dares?.owed ?? []).slice();
-    return { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)) };
+    const page: BeastObs = { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...((n) => (n === 0 ? {} : { cardsNext: n }))(state.screen.screen === "reward" ? state.screen.later.filter((x) => x.choice === "card").length : 0), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)) };
+    seen.set(page, state);
+    return page;
   },
   // Every action the pack offers, both ends of the turn among them: `endTurn:press` always in a fight's turn, and
   // `endTurn:hold` while the cage is short (synthesis 2.6), each drawn as its own control (fight.tsx, cage.tsx `Ends`).
@@ -224,7 +246,7 @@ export const engine: Engine<Shape> = {
   // A control's words are a player's, never the typed command's ids and arrows (protocol `spokenName`; WORDS.md rule 7).
   // Each end of the turn is named by the pack's own `endTurnNames` entry ("End turn: shut the door on two", "End turn:
   // hold the door (take 4)", "End turn: the cage bursts (2 get out)"), which `spokenName` reads.
-  name: (obs, key) => spokenName(obs, key as string),
+  name: (obs, key) => spokenName(obs, key as string, (uid) => calledIn([obs as BeastObs], uid)),
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule", foeName: (uid) => calledIn([after, before], uid) }),
   own: (action) => OWN.has(action.t),

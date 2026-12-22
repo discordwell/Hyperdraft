@@ -6,7 +6,7 @@ import { game } from "../../content/index.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { stopsOpen } from "../grid.tsx";
 import { Chart } from "./chart.tsx";
-import { Cove, bedOf } from "./cove.tsx";
+import { Cove, bedShown } from "./cove.tsx";
 import { Dark } from "./dark.tsx";
 import { Quiet } from "./place.tsx";
 import { LastPage as Ending } from "./ending.tsx";
@@ -24,7 +24,7 @@ export function RoadPage(props: Props) {
   if (lit?.run.map !== undefined && model.shell.settings.speed !== "instant") return <Chart key={`lit-${lit.run.act}`} box={box} map={lit.run.map} road={lit.road} lantern={lit.lantern} act={lit.run.act} open={{}} moving={moves(props)} onLit={() => send({ kind: "local", msg: { t: "swept" } })} />;
   if (o.road.choice !== null) return <Dark key={o.road.choice.stop} box={box} act={o.run.act} choice={o.road.choice} deck={o.run.deck} />;
   const off = (what: string) => model.legal.find(l => l.action.t === "offDuty" && l.action.what === what)?.key ?? null;
-  if (off("rest") !== null || off("study") !== null) return <Cove box={box} act={o.run.act} rest={off("rest")} study={off("study")} bed={bedOf(model.legal, o.run)} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
+  if (off("rest") !== null || off("study") !== null) return <Cove box={box} act={o.run.act} rest={off("rest")} study={off("study")} bed={bedShown(model.legal, o.run)} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
   if (o.run.map === undefined) return null;
   return <Chart key={o.run.act} box={box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={stopsOpen(model.legal)} moving={moves(props)} note={model.rest === null ? null : `+${model.rest.heal} health`} />;
 }

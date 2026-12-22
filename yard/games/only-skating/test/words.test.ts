@@ -437,9 +437,9 @@ describe("the line's rules", () => {
     expect(text(LINE_TUNING, "line.landing")).toContain("The multiplier works on the points of tricks.");
     // LN665, LN666: the additions, said at the tuning's numbers.
     expect(text(LINE_TUNING, "line.mix")).toBe("Each symbol on the bar adds 0.25 to the multiplier, on top of spin's. Two kinds on the bar add 0.5 more. Three kinds add 1. All four add 2.");
-    expect(text({ ...LINE_TUNING, closing: { first: 3, times: 2 } }, "line.closing")).toContain("3, then 6, 12, 24");
-    const moved = benchGame({ closing: { first: 3, times: 2 } });
-    expect(line.rulesAt!(moved)).toEqual(rulesAt({ ...LINE_TUNING, closing: { first: 3, times: 2 } }));
+    expect(text({ ...LINE_TUNING, closing: { ...LINE_TUNING.closing, first: 3 } }, "line.closing")).toContain("3, then 6, 12, 24");
+    const moved = benchGame({ closing: { ...LINE_TUNING.closing, first: 3 } });
+    expect(line.rulesAt!(moved)).toEqual(rulesAt({ ...LINE_TUNING, closing: { ...LINE_TUNING.closing, first: 3 } }));
   });
 
 });

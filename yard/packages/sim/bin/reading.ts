@@ -240,6 +240,8 @@ const left = given.filter((c) => !whole(c));
  * finishes, so it does the same but for those, and ends.
  */
 const BOUNDED = " --max-steps 5000";
+/** That player drafts as it did: by itself, though one so bounded be measured to win more by trials (strongest.ts). */
+const AS_IT_DID = ["--draft", "own"];
 type Job = { readonly chunk: Chunk; /** The seed of the one run of it that is played with the search bounded. */ readonly bounded?: number };
 function longOnes(): Job | null {
   if (limit - spent() < Math.min(SHORTEST * 60_000, limit / 2)) return null;
@@ -330,7 +332,8 @@ const half = (): boolean => 2 * spent() >= limit || allPlayed().filter((p) => p.
 
 function run({ chunk: c, bounded }: Job, slots: Lease): Promise<void> {
   const from = Date.now();
-  const flags = flagsOf(c.arm, kinds).map((f, i, all) => (bounded !== undefined && all[i - 1] === "--player" ? `${f}${BOUNDED}` : f));
+  const asked = flagsOf(c.arm, kinds);
+  const flags = bounded === undefined ? asked : [...asked.map((f, i) => (asked[i - 1] === "--player" ? `${f}${BOUNDED}` : f)), ...(asked.includes("--draft") ? [] : AS_IT_DID)];
   const its = bounded === undefined ? { from: c.from, runs: c.runs, limit: patience(c), out: `${c.file}.jsonl` } : { from: SEED_POOLS[c.seeds].indexOf(bounded), runs: 1, limit: SHORTEST, out: secondTry(c, bounded) };
   const build = c.arm.arm === "before" ? ["--commit", before!] : tree ? ["--tree"] : ["--commit", commit];
   const child = spawn(process.execPath, [RUNNER, "--game", game, ...build, ...flags, "--seeds", c.seeds, "--from", String(its.from), "--runs", String(its.runs), "--workers", "1", "--limit", String(its.limit), "--out", file(its.out)], {

@@ -3,7 +3,8 @@
 // are its own data (noir/own.ts), and any other game's are written from its words table (pack.ts `ownOf`) until its
 // wiki module states its own.
 
-import type { CardId, EncounterState, EnemyUid, Game } from "@yard/core";
+import type { ActNo, CardId, EncounterState, EnemyUid, Game } from "@yard/core";
+import type { Called } from "./behaviour.ts";
 import type { Manual } from "./manual.ts";
 import type { Model } from "./model.ts";
 import type { Question } from "./registry.ts";
@@ -33,8 +34,12 @@ export type OwnLines = {
   readonly examples: string;
   /** The flags page's title, in the game's words; absent, "Flags" (W1 r2, looker-screen 10: the workshop's word). */
   readonly flags?: string;
-  /** What opens the sentence that names the moves a fight itself sets (behaviour.ts `SET_BY_FIGHT`): "While the fall is empty: ". */
-  readonly called?: string;
+  /**
+   * When the moves come that only the fight itself sets, as what opens the sentence that names them: "While the fall is
+   * empty: ", for every foe of the game or for each move of each foe (behaviour.ts `Called`). Absent, the page can say no
+   * more than "When the fight calls for it, instead: ", which nine of Delve!'s foes said of a move (2026-12-22).
+   */
+  readonly called?: Called;
 };
 
 /**
@@ -87,6 +92,11 @@ export type WikiOwn = {
   readonly ruleTables: Readonly<Record<number, (model: Model) => string>>;
   /** The rule whose text leads the flags page, or null. */
   readonly flagsRule: number | null;
+  /**
+   * The act a flag is of, by the flag's id, for one the flags page cannot place: nothing in the content sets it (the
+   * game's module does) and its words name nobody met in that act. One of an act the wiki folds away stands in its fold.
+   */
+  readonly flagActs?: Readonly<Record<string, ActNo>>;
   /**
    * True: the masthead and the front page's heading draw the title as the manifest writes it (W1 r1 p1, looker-screen 3;
    * delve's LN672: "Delve!"). Absent: in capitals, as the display face sets every other game's.

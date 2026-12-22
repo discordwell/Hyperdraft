@@ -25,10 +25,10 @@
 
 import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
 import { IDLE_WHY, key } from "../types.ts";
-import type { PointCtx, RuleKit } from "./ops/family.ts";
+import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeBreaks, foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
+import { foeBreaks, foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
 import { CAGE_POOL, burstFright } from "./tuning.ts";
 import { partLeft, withinPart } from "./parts.ts";
 
@@ -91,8 +91,8 @@ function caged(s: CageState, port: CagePort): readonly ThingView[] {
  * makes of it: the half, once at most whoever halves it (There, There, or a thing in there with it: `halvedBy`), is one of
  * those. A loose thing's is what it would be in the cage as it stands.
  */
-export function pushOf(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView): number {
-  return pushAs(s, ctx, th, inCage(s, th.uid) && halvedBy(s, port, ctx)?.on === th.uid);
+export function pushOf(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, told?: PushTold): number {
+  return pushAs(s, ctx, th, inCage(s, th.uid) && halvedBy(s, port, ctx)?.on === th.uid, told);
 }
 
 /** Whose push a thing in the cage halves now, and which thing does (cage/foes `halves`), by uid; null where none does. */
@@ -100,9 +100,11 @@ export const halvedBy = (s: CageState, port: CagePort, ctx: RuleCtx): { readonly
   s.foes === undefined ? null : foesHalve(s, () => caged(s, port).map((th) => ({ uid: th.uid, push: pushAs(s, ctx, th, false) })));
 
 /** A thing's push, with or without the half a thing in there with it gives it. */
-function pushAs(s: CageState, ctx: RuleCtx, th: ThingView, halved: boolean): number {
-  const own = th.push + (s.foes === undefined ? 0 : foesPush(s, ctx, th.uid)) + (ctx.t.panic === "on" ? (s.panic[key(th.uid)] ?? 0) : 0);
-  return acts("push") ? Math.max(0, at.push({ s, ctx, th, halved }, own)) : own;
+function pushAs(s: CageState, ctx: RuleCtx, th: ThingView, halved: boolean, told?: PushTold): number {
+  const rule = s.foes === undefined ? 0 : foesPush(s, ctx, th.uid);
+  if (rule !== 0) told?.("rule", rule);
+  const own = th.push + rule + (ctx.t.panic === "on" ? (s.panic[key(th.uid)] ?? 0) : 0);
+  return acts("push") ? Math.max(0, at.push({ s, ctx, th, halved, ...(told === undefined ? {} : { told }) }, own)) : own;
 }
 
 /** How many heads a thing counts as in the cage: one, or what the families' `heads` point makes it (A3 r1: Special Guest). */
@@ -271,6 +273,8 @@ function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, frigh
   const met = meets(s, port, ctx, th, fright, own);
   const n = met - (fits - lands);
   if (n <= 0) return;
+  // What a card itself frightens wakes in a room one hand long; its noise wakes nothing (one-hand.ts).
+  if (own && how.most === undefined && s.oneHand !== undefined && !s.oneHand.woken.includes(uid)) s.oneHand.woken.push(uid);
   const took = th.left > 0 && lands > 0 ? port.loseNerve(uid, lands) : 0;
   const past = lands - took;
   const by = how.by ?? [];
@@ -551,6 +555,7 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   }
   const cell: Cell = { heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.own === ctx.t.hundred };
   s.cells.push(cell);
+  if (s.oneHand !== undefined) s.oneHand.pushed = Math.max(push, s.oneHand.pushed ?? 0);
   forget(s, who);
   if (s.opened !== undefined) s.opened = s.opened.filter((uid) => !who.includes(uid));
   // The door is told and the cage's state is whole before the chassis cages anyone: a door that takes the room's last
@@ -842,11 +847,6 @@ export function find(s: CageState, port: CagePort, aim: ThingView): void {
  */
 function aimAt(s: CageState, port: CagePort, ctx: RuleCtx, aim: ThingView): void {
   find(s, port, aim);
-  // A4 r3 (the act-one author, LN703, LN716): it must not be looked at (SCP-096). It is no prize: no bait reads it.
-  if ((aim.shy ?? 0) > 0) {
-    port.count(aim.uid, aim.shy ?? 0);
-    port.emit("faced", aim.shy ?? 0, aim.uid);
-  }
   // Megaphone names itself where its Fright lands, before the chassis names the card (T5 r9, looker-screen S5). B4:
   // its copies this turn stack, each his Hype more.
   const hype = hypeRead(s, ctx);
@@ -1090,8 +1090,8 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
 /** A thing loses its next move for good, one that only his look held back too (cage/foes/scp_173.ts); false when it had none to lose. */
 function takeMove(s: CageState, port: CagePort, uid: number): boolean {
   const me = s.foes?.[uid];
-  if (me?.watched !== true) return port.hesitate(uid);
-  delete me.watched;
+  if (me?.lostBy !== "watched") return port.hesitate(uid);
+  delete me.lostBy;
   return true;
 }
 
@@ -1120,7 +1120,10 @@ function prize(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): void {
 export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ctx: RuleCtx): EndResult {
   if (acts("turnEnd")) at.turnEnd({ ...pointCtx(s, port, ctx), payload });
   // What acts before the bars are counted, each kind front first (cage/foes; 2026-12-22).
-  if (s.foes !== undefined) foesWalk(pointCtx(s, port, ctx));
+  if (s.foes !== undefined) {
+    foesWalk(pointCtx(s, port, ctx));
+    foesLast(pointCtx(s, port, ctx));
+  }
   if (ctx.t.left !== "none") {
     for (const th of loose(s, port)) {
       if (frightOf(s, th) * 2 < th.nerve) continue;

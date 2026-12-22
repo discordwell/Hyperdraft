@@ -22,6 +22,7 @@ import { whyMore } from "../things.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { PLACE_NAMES } from "../../content/fights.ts";
 import { TopBar, kitDoes } from "../bar.tsx";
+import { OFFERS } from "../card.tsx";
 import { KIT_FLAGS } from "../../content/kit.ts";
 import { RunSection, WaysOn, placeOfAct } from "../grid.tsx";
 import { OfferedPair } from "../pair.tsx";
@@ -44,7 +45,7 @@ import { DigPage } from "../dig.tsx";
 import type { Host } from "../views.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
 import type { EventChoiceView } from "../event.ts";
-import { Forge, Gain, NextFight, goneWords, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, SoldMark, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeShort, healedWords, leftOver, paidWords, raisedCard, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, stockLine, wareInk, wonGoldWords } from "../views.tsx";
+import { Forge, Gain, NextFight, goneWords, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, SoldMark, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeGrid, forgeShort, healedWords, leftOver, paidWords, PHONE_TILE, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, stockLine, wareInk, wonGoldWords } from "../views.tsx";
 import type { Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
@@ -93,11 +94,11 @@ function Ways(props: { readonly l: Laid; readonly keys: readonly (readonly [stri
 }
 
 /** The forge in the column's room `r`: one tile a row, the rest scrolling under them. */
-function ForgeColumn(props: { readonly r: Rect | null; readonly m: Model; readonly o: DelveObs; readonly tiles: Parameters<typeof Forge>[0]["tiles"] }) {
+function ForgeColumn(props: { readonly r: Rect | null; readonly m: Model; readonly o: DelveObs; readonly tiles: Parameters<typeof forgeGrid>[1] }) {
   if (props.r === null) return null;
   return (
     <div data-phone-forge="" style={{ ...at(props.r), ...SLAB, padding: 1, overflowY: "auto", overflowX: "hidden", display: "flex", justifyContent: "center" }}>
-      <Forge phone tiles={props.tiles} raised={raisedCard(props.m, props.o)} at={props.m.raised?.at} o={props.o} cols={1} maxH={props.r.h - 60} kept={props.m.raised?.offers ?? 0} short={forgeShort(props.o)} />
+      <Forge grid={forgeGrid(props.o, props.tiles, props.m.raised, 1, props.r.h - 60, 0, PHONE_TILE)} o={props.o} short={forgeShort(props.o)} />
     </div>
   );
 }
@@ -332,7 +333,7 @@ export function PhoneReward(props: Props) {
     return n > 0 ? [{ metal: x.metal, n }] : [];
   });
   const gains: ReactNode[] = [
-    ...(healed > 0 ? [<Gain key="healed" glyph="health" n={healed} size={20} font="16px" says={{ title: "Health", line: healedWords(healed) }} attrs={{ "data-healed": String(healed) }} />] : []),
+    ...(healed > 0 ? [<Gain key="healed" glyph="health" n={healed} size={20} font="16px" says={{ title: "Health", line: healedWords(healed, o.heals ?? healed, o.inner.run.maxHp) }} attrs={{ "data-healed": String(healed) }} />] : []),
     ...(gained !== null && gained.gold > 0 ? [<Gain key="gold" glyph="gold" n={gained.gold} size={20} font="16px" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />] : []),
     ...dug.map((x) => <Gain key={`dug-${x.metal}`} glyph="ore" n={x.n} size={20} font="16px" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />),
     ...(paid !== null ? [<Gain key="paid" glyph="ore" n={paid.n} size={20} font="16px" metal={paid.metal} says={{ title: "A harder fight", line: paidWords(paid.says) }} attrs={{ "data-harder-paid": "", "data-pay": String(paid.n) }} />] : []),
@@ -384,7 +385,7 @@ export function PhoneReward(props: Props) {
       })}
       {o.face !== undefined && <DigOnButton face={o.face} k={dig} h={PHONE_DIG_ON_H} tight style={at(rectOf(l, "dig on")!)} />}
       {cards.length > 0 && offer !== null && (
-        <div data-zone="reward" data-glide="" style={{ ...at(offer), overflowX: l.cardsScroll ? "auto" : "visible", overflowY: "hidden" }}>
+        <div data-zone="reward" data-glide="" {...OFFERS} style={{ ...at(offer), overflowX: l.cardsScroll ? "auto" : "visible", overflowY: "hidden" }}>
           {cards.map(({ partner, ...c }, i) => {
             if (l.pair !== null && partner !== null) {
               const { w, h } = l.pair.size;
@@ -563,7 +564,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
     <PhonePage {...props} region="fence">
       <style>{SHAKE_CSS}</style>
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
-        <div data-shelves="" style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
+        <div data-shelves="" {...OFFERS} style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: l.span, height: 1 }} />
           {line !== null && (
             <h2 className="display" style={{ ...at(shift(line, shop)), width: "max-content", zIndex: 1, margin: 0, background: "var(--back)", fontSize: 12, lineHeight: `${line.h}px`, fontWeight: 400, whiteSpace: "nowrap" }}>

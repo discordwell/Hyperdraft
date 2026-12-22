@@ -30,7 +30,7 @@ import type { Colour, FallRun, FallTuning, Met, Pending } from "../types.ts";
 import { followDeck, gainCard, loseCard } from "./button.ts";
 import { cardOf } from "./data.ts";
 import { homeMenu, practicePrice, setHome } from "./home.ts";
-import { cardWeight, deckColours } from "./lean.ts";
+import { cardWeight, colourLean } from "./lean.ts";
 import type { KitPiece } from "./run.ts";
 import { fallSettle, withPiece } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
@@ -225,11 +225,11 @@ const pickPool = (game: Game, colour: Colour, kind: "follower" | "trick"): reado
       return data !== null && data.kind === kind && data.colours.includes(colour);
     });
 
-/** Three cards to take, those of the deck's colours likelier, keyed by the act and the stop. */
+/** Three cards to take, those of the colours she has taken likelier, keyed by the act and the stop. */
 function pickThree(game: Game, run: RunState, stop: string, colour: Colour, kind: "follower" | "trick"): readonly string[] {
   const out: CardId[] = [];
   const key = rngKeys.prize(run.act, stop, "card");
-  const colours = deckColours(game, run);
+  const colours = colourLean(game, run);
   for (let n = 0; n < 3; n++) {
     const left = pickPool(game, colour, kind).filter((c) => !out.includes(c));
     const got = drawWeighted(run.seed, key, n, left, (c) => c, (c) => cardWeight(game, run, c, colours));

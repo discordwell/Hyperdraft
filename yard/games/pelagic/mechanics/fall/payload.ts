@@ -1,9 +1,9 @@
 // END TURN's orders (types.ts `FallPayload`), as core asks for them: what is worth listing, why one is refused, its words,
 // and what the search starts from. `parsePayload` and `payloadText` are the only two that read or write its text.
 //
-// A follower does one thing a round: it strikes, guards one shown strike, eats, rises to her hand or waits, and one that
-// is not named waits. One that can strike or eat and still guard names the strike it goes back to beside its order. A new
-// one guards or rises; it strikes and eats only if it is Quick.
+// A follower does one thing a round: it strikes, guards one shown strike, eats or waits, and one that is not named waits.
+// One that can strike or eat and still guard names the strike it goes back to beside its order. A new one guards; it
+// strikes and eats only if it is Quick.
 
 import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, Game, Json } from "../../../../packages/core/src/index.ts";
 import { cardId, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
@@ -11,13 +11,15 @@ import { fallOf } from "../state.ts";
 import type { FallPayload, FallState, Follower, KinBlock, Order, OrderKind, StrikeRef } from "../types.ts";
 import { parsePayload, payloadText } from "../types.ts";
 import type { ShownStrike } from "./block.ts";
-import { canStillGuard, darkStrikes, kinBlocks, shownStrikes, throughLoss } from "./block.ts";
+import { canStillGuard, darkStrikes, kinBlocks, shownStrikes, strikesOn, throughLoss } from "./block.ts";
 import { idOf } from "./data.ts";
 import { byId, eatsNothing, gulpOf, has, kinPower, leftOf, powerOf, ready, sizeOf, staticOf, theHunter } from "./floor.ts";
 import { handLimit } from "./hand.ts";
 import type { FallView } from "./observe.ts";
+import { ownHeeds, ownHides } from "./own.ts";
 import { eatsUpTo } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
+import { nth, readNth } from "./words.ts";
 
 const NONE = "";
 const TOKENS: Readonly<Record<string, string>> = { fry: "Fry", pup: "Pup", ghost: "Ghost", kin: "Kin" };
@@ -32,19 +34,16 @@ const floorOf = (s: FallState): readonly Follower[] => [...s.followers].sort(byJ
 
 // ---- what is legal ------------------------------------------------------------------------------------------------------------
 
-const canRise = (es: EncSim, s: FallState, f: Follower): boolean => has(es, s, f, "rise");
-
 /** Why this order cannot be taken now, or null. */
 function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownStrike[]): string | null {
   const f = s.followers.find((x) => x.id === o.follower);
   if (f === undefined) return `No follower ${o.follower} stands on the floor.`;
   const who = `${followerName(es.game, f)} ${f.id}`;
   if (o.kind === "w") return null;
-  if (o.kind === "r") return canRise(es, s, f) ? null : `${who} has no Rise, or no card to rise as.`;
   if (o.guards !== undefined) {
-    // A dark hunter's strikes are not known to the last, so any of them may be guarded.
-    const dark = shown.some((x) => x.hidden === true);
-    if (!shown.some((x) => x.ref === o.guards) && !(dark && typeof o.guards === "string")) return typeof o.guards === "string" ? `The hunter shows no such strike for ${who} to guard.` : `${foeName(o.guards, es)} shows no strike for ${who} to guard.`;
+    // A dark hunter's strikes are not known to the last, and those of one that heeds her orders come and go with them: any of them may be guarded.
+    const open = typeof o.guards === "string" && (shown.some((x) => x.hidden === true) || ownHeeds(es, s));
+    if (!open && !shown.some((x) => x.ref === o.guards)) return typeof o.guards === "string" ? `The hunter shows no such strike for ${who} to guard.` : `${foeName(o.guards, es)} shows no strike for ${who} to guard.`;
   }
   if (o.kind === "g") {
     if (o.guards === undefined) return shown.length === 0 ? `No strike is shown for ${who} to guard.` : `Say which strike ${who} guards: ${shown.map((x) => strikeName(x.ref, es)).join(", or ")}.`;
@@ -56,16 +55,18 @@ function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownS
   return f.tapped ? `${who} is tapped this round.` : `${who} joined this turn: it may guard or wait, and cannot strike or eat.`;
 }
 
-/** The orders of these the round takes: each one that is legal now. One that waits needs none. */
+/**
+ * The orders of these the round takes: each one that is legal now. One that waits needs none. One that strikes or eats and
+ * then guards does the first alone where there is no such strike to guard: on a forecast's copy a dark hunter shows none.
+ */
 export function ordersTaken(es: EncSim, s: FallState, orders: readonly Order[]): readonly Order[] {
   const shown = shownStrikes(es);
-  return orders.filter((o) => o.kind !== "w" && orderProblem(es, s, o, shown) === null);
+  const taken = (o: Order): readonly Order[] => (orderProblem(es, s, o, shown) === null ? [o] : o.guards !== undefined && o.kind !== "g" ? taken({ follower: o.follower, kind: o.kind }) : []);
+  return orders.filter((o) => o.kind !== "w").flatMap(taken);
 }
 
-/** How many cards she must give up on these orders: the hand over its limit, with those that rise in it. */
-export function mustSpend(es: EncSim, s: FallState, orders: readonly Order[]): number {
-  return Math.max(0, es.enc.piles.hand.length + ordersTaken(es, s, orders).filter((o) => o.kind === "r").length - handLimit(es.game, es.run));
-}
+/** How many cards she must give up as her turn ends: the hand over its limit. */
+export const mustSpend = (es: EncSim): number => Math.max(0, es.enc.piles.hand.length - handLimit(es.game, es.run));
 
 const stonesWait = (s: FallState): boolean => s.stones.n > 0 && s.stones.colours === null;
 
@@ -82,11 +83,11 @@ function problemOf(es: EncSim, payload: string): string | null {
     if (o.kind === "e" && s.fall <= 0) return "The fall is empty: there is nothing to eat.";
   }
   if (p.spend.length === 0) return null;
-  const hand = new Set([...es.enc.piles.hand.map((h) => h.uid as number), ...p.orders.filter((o) => o.kind === "r").map((o) => byId(s, o.follower)!.card!)]);
+  const hand = new Set(es.enc.piles.hand.map((h) => h.uid as number));
   const missing = p.spend.find((uid) => !hand.has(uid));
   if (missing !== undefined) return `Card ${missing} is not in your hand to give up.`;
   if (new Set(p.spend).size !== p.spend.length) return "A card is named twice to give up.";
-  const extra = mustSpend(es, s, p.orders);
+  const extra = mustSpend(es);
   return p.spend.length <= extra ? null : extra === 0 ? "Your hand is within its limit: there is nothing to give up." : `Your hand will be ${extra} over its limit: name at most ${extra} to give up.`;
 }
 
@@ -103,10 +104,14 @@ function readFloor(es: EncSim, s: FallState): Floor {
     s,
     ready: can,
     rest: all.filter((f) => !can.includes(f) && (!f.tapped || canStillGuard(es, s, f))),
-    // A dark strike has no number: it is guarded as if it were the worst.
-    strikes: shownStrikes(es).filter((x) => x.hidden === true || x.amount > 0).sort((a, b) => (b.hidden === true ? Infinity : b.amount) - (a.hidden === true ? Infinity : a.amount)),
+    strikes: worstFirst(shownStrikes(es)),
   };
 }
+/** A dark strike has no number: it is guarded as if it were the worst. */
+const worstFirst = (strikes: readonly ShownStrike[]): readonly ShownStrike[] =>
+  strikes.filter((x) => x.hidden === true || x.amount > 0).sort((a, b) => (b.hidden === true ? Infinity : b.amount) - (a.hidden === true ? Infinity : a.amount));
+/** The floor with the strikes that come of these orders. */
+const under = (fl: Floor, plan: Plan): Floor => (ownHeeds(fl.es, fl.s) ? { ...fl, strikes: worstFirst(strikesOn(fl.es, fl.s, [...plan.values()])) } : fl);
 
 /** What a strike in the dark is taken to be when a guard is set before it, and how much more than its body a young one is worth keeping. */
 const DARK = 12;
@@ -132,6 +137,7 @@ function eatWhileFood(fl: Floor, fs: readonly Follower[], rest: OrderKind | null
  */
 function safeStrikers(fl: Floor): readonly Follower[] {
   const { es, s } = fl;
+  if (ownHides(es, s)) return [];
   const dies = (f: Follower, b: KinBlock): boolean => {
     const kin = enemyByUid(es, b.kin as EnemyUid);
     return b.why === "kills" || b.why === "trades" || (b.why === "saves" && kin !== null && kinPower(es, s, kin) - staticOf(es, s, f, "shell") >= leftOf(es, s, f));
@@ -149,7 +155,7 @@ function safeStrikers(fl: Floor): readonly Follower[] {
   }
 }
 
-/** The plans for the ready: strike with what lives and eat with the rest; strike with all; eat first; gulpers strike; all that can rise do; hold. */
+/** The plans for the ready: strike with what lives and eat with the rest; strike with all; eat first; gulpers strike; hold. */
 function orderPlans(fl: Floor): readonly Plan[] {
   const { es, s, ready: can } = fl;
   const safe = new Map(safeStrikers(fl).map((f) => [f.id, order(f, "s")]));
@@ -158,12 +164,10 @@ function orderPlans(fl: Floor): readonly Plan[] {
   eatWhileFood(fl, can, "s", eatFirst);
   const gorge = new Map(can.filter((f) => gulpOf(es, s, f) > 0).map((f) => [f.id, order(f, "s")]));
   eatWhileFood(fl, can.filter((f) => !gorge.has(f.id)), "s", gorge);
-  const risers = [...can, ...fl.rest].filter((f) => canRise(es, s, f));
-  const rise = new Map([...[...safe].filter(([id]) => !risers.some((f) => f.id === id)), ...risers.map((f) => [f.id, order(f, "r")] as const)]);
   eatWhileFood(fl, can.filter((f) => !safe.has(f.id)), null, safe);
   const hold = new Map<number, Order>();
   eatWhileFood(fl, can, null, hold);
-  return [safe, strikeAll, eatFirst, gorge, ...(risers.length === 0 ? [] : [rise]), hold];
+  return [safe, strikeAll, eatFirst, gorge, hold];
 }
 
 /** Everyone on guard over the shown strikes, the biggest follower to the biggest strike, round and round; one that already strikes or eats and can still guard keeps its order. */
@@ -211,17 +215,18 @@ function guardAsWanted(fl: Floor, fs: readonly Follower[], into: Map<number, Ord
 }
 
 /** A plan's guards: none; all against the hunter's biggest strike; as they are wanted; and everyone spread, nobody striking. */
-function guardPlans(fl: Floor, plan: Plan): readonly Plan[] {
+function guardPlans(floor: Floor, plan: Plan): readonly Plan[] {
+  const fl = under(floor, plan);
   const free = [...fl.ready, ...fl.rest].filter((f) => {
     const o = plan.get(f.id);
-    return o === undefined || (o.kind !== "r" && canStillGuard(fl.es, fl.s, f));
+    return o === undefined || canStillGuard(fl.es, fl.s, f);
   });
   const wall = new Map(plan);
   spread(fl, free, wall, fl.strikes.filter((x) => typeof x.ref === "string").slice(0, 1));
   const over = new Map(plan);
   guardAsWanted(fl, free, over);
   const all = new Map<number, Order>();
-  spread(fl, [...fl.ready, ...fl.rest], all);
+  spread(under(floor, all), [...fl.ready, ...fl.rest], all);
   return [plan, wall, over, all];
 }
 
@@ -243,7 +248,7 @@ function seedsOf(es: EncSim): readonly string[] {
 function withSpend(es: EncSim, s: FallState, text: string): string {
   const p = parsePayload(text);
   if ("refused" in p) return text;
-  const extra = mustSpend(es, s, p.orders);
+  const extra = mustSpend(es);
   return extra <= 0 ? text : payloadText({ ...p, spend: es.enc.piles.hand.slice(-extra).map((h) => h.uid as number) });
 }
 
@@ -263,11 +268,11 @@ function growOf(es: EncSim, payload: string): readonly string[] {
   const p = parsePayload(payload);
   const s = fallOf(es);
   if ("refused" in p || s === null || problemOf(es, payload) !== null) return [];
-  const refs = [...new Set(shownStrikes(es).flatMap((x) => darkStrikes(es, x)).map((x) => x.ref))];
+  const refs = [...new Set(strikesOn(es, s, p.orders).flatMap((x) => darkStrikes(es, x)).map((x) => x.ref))];
   const more: Order[] = [];
   for (const f of floorOf(s)) {
     const now = p.orders.find((o) => o.follower === f.id && o.kind !== "w");
-    if (now === undefined) more.push(order(f, "s"), order(f, "e"), order(f, "r"), ...refs.map((ref) => order(f, "g", ref)));
+    if (now === undefined) more.push(order(f, "s"), order(f, "e"), ...refs.map((ref) => order(f, "g", ref)));
     else if (now.guards === undefined && (now.kind === "s" || now.kind === "e")) more.push(...refs.map((ref) => order(f, now.kind, ref)));
   }
   return legal(es, more.map((o) => payloadText({ ...p, orders: [...p.orders.filter((x) => x.follower !== o.follower), o] }))).filter((t) => t !== payload);
@@ -280,14 +285,12 @@ const VERB: Readonly<Record<OrderKind, readonly [one: string, several: string]>>
   s: ["strikes", "strike"],
   g: ["guards", "guard"],
   e: ["eats", "eat"],
-  r: ["rises", "rise"],
   w: ["waits", "wait"],
 };
-const NTH = ["", "second ", "third ", "fourth ", "fifth ", "sixth "] as const;
 
 /** A strike of the hunt's in words: "the hunter's strike", "the hunter's second strike", "Squid 3's strike". */
 export function strikeName(ref: StrikeRef, es?: EncSim): string {
-  if (typeof ref === "string") return `the hunter's ${NTH[Number(ref.slice(1) || "1") - 1] ?? ""}strike`;
+  if (typeof ref === "string") return `the hunter's ${ref === "h" ? "" : `${nth(Number(ref.slice(1)))} `}strike`;
   return `${es === undefined ? `foe ${ref}` : foeName(ref, es)}'s strike`;
 }
 
@@ -317,22 +320,19 @@ function nameOf(payload: string, card: (uid: CardUid) => string, fight?: EncSim)
     return `${n === 0 ? all[0]! : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`} ${VERB[o.kind][n]}${guards}`;
   });
   const parts = [orders.length === 0 ? "all wait" : orders.join(", ")];
-  // One that rises this turn is named as it stands, on her floor.
-  const given = (uid: number): string => {
-    const f = s?.followers.find((x) => x.card === uid);
-    return f === undefined ? card(uid as CardUid) : who(f.id);
-  };
-  if (p.spend.length > 0) parts.push(`give up ${p.spend.map(given).join(", ")}`);
+  if (p.spend.length > 0) parts.push(`give up ${p.spend.map((uid) => card(uid as CardUid)).join(", ")}`);
   return `End turn: ${parts.join("; ")}`;
 }
 
 /** The strike `strikeName` names, or why there is none, or null for no strike's name. */
 function readStrike(text: string, at: Shown): StrikeRef | { readonly refused: string } | null {
-  const m = /^(?:the hunter's (?:(second|third|fourth|fifth|sixth) )?|(.+)'s )strike$/i.exec(text);
+  const m = /^(?:the hunter's (?:([a-z0-9]+) )?|(.+)'s )strike$/i.exec(text);
   if (m === null) return null;
   if (m[2] !== undefined && m[2].toLowerCase() === at.hunter?.name.toLowerCase()) return "h";
   if (m[2] !== undefined) return readWho(m[2], at.kin.map((k) => ({ name: k.name, id: k.uid })), "with the hunt");
-  return m[1] === undefined ? "h" : `h${NTH.indexOf(`${m[1].toLowerCase()} ` as (typeof NTH)[number]) + 1}`;
+  if (m[1] === undefined) return "h";
+  const n = readNth(m[1]);
+  return n < 1 ? null : n === 1 ? "h" : `h${n}`;
 }
 
 /** Those on the screen an order may name. */
@@ -354,14 +354,14 @@ function readNamed(text: string, card: (named: string) => CardUid | null, at: Sh
   const orders: Order[] = [];
   // Those named so far whose order comes with the last of them.
   let named: number[] = [];
-  const all = /^all (strike|eat|rise|guard)( .+)?$/i.exec(head);
+  const all = /^all (strike|eat|guard)( .+)?$/i.exec(head);
   if (all !== null) {
     if (at.followers.length === 0) return { refused: "No follower stands on your floor." };
     named = at.followers.slice(0, -1).map((f) => f.id);
   }
   const said = all === null ? head : `${at.followers.at(-1)!.id} ${all[1]!}${all[2] ?? ""}`;
   for (const part of /^all wait$/i.test(head) ? [] : said.split(/,| and (?!guards? )/i).map((x) => x.trim())) {
-    const o = /^(.+?)(?: (strike|guard|eat|rise|wait)s?(?: (?:and guards? )?(.+))?)?$/i.exec(part);
+    const o = /^(.+?)(?: (strike|guard|eat|wait)s?(?: (?:and guards? )?(.+))?)?$/i.exec(part);
     if (o === null) return null;
     const who = readWho(o[1]!, at.followers, "on your floor");
     if (typeof who !== "number") return who;
@@ -380,8 +380,7 @@ function readNamed(text: string, card: (named: string) => CardUid | null, at: Sh
     const sp = /^give up (.+)$/i.exec(part);
     if (sp === null) return null;
     for (const named of sp[1]!.split(",").map((x) => x.trim())) {
-      const up = readWho(named, at.followers.filter((f) => orders.some((o) => o.follower === f.id && o.kind === "r")), "on your floor");
-      const uid = card(named) ?? at.followers.find((f) => f.id === up)?.card ?? null;
+      const uid = card(named);
       if (uid === null) return { refused: `"${named}" is not a card in your hand to give up.` };
       spend.push(uid as number);
     }

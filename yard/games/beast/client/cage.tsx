@@ -36,22 +36,24 @@ import { BlockShield } from "../../../packages/shell/src/ui/plate/PlateParts.tsx
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_OVER, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { andList } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { BAG, COUNTED, CORNERED, STARSTRUCK } from "../content/keys.ts";
 import { TROPHIES } from "../content/relics.ts";
 import { KINDS } from "../mechanics/cage/cards.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
 import { CAGE_POOL, CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { cageLine, cageTrophyText, numberWord, shareOf, stepLine, wanedSaid } from "../mechanics/cage/words.ts";
+import { ENTER_TIP, cageLine, cageTrophyText, numberWord, shareOf, stepLine, wanedSaid } from "../mechanics/cage/words.ts";
 import { headWord } from "../mechanics/dare/index.ts";
 import { CLEAN_DOOR, cleanPaySaid } from "../mechanics/dare/clean.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { Leaving } from "./one-hand.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
 import { ENDS_UNDER, countedWhy, statusLine } from "./table.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
-import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, pastGoes, thingFigure } from "./shape.tsx";
+import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, pastGoes, plateMarks, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
 import { asWho, tipOf } from "./who.ts";
 
@@ -339,11 +341,16 @@ function frightStands(x: CageThing): string {
 
 /** A thing's push, said for its class mark's hover: what it pushes with, and why. The class's own word stays off (B5.22). */
 export function pushOfLine(x: CageThing): string {
-  const own = x.push - x.panic;
+  const past = x.pushed ?? [];
+  const own = x.push - x.panic - past.reduce((a, p) => a + p.n, 0);
+  // Each part of the sum by its name. Regression (a first-time player, 2026-12-22): under Found Footage a Lab Rat's own 5
+  // and the trophy's 2 were said as "7 of its own", beside a page that says it pushes 5.
+  const parts = [`${own} of its own`, ...(x.panic > 0 ? [`${x.panic} for its panic`] : []), ...past.flatMap((p) => (p.n <= 0 ? [] : [p.by === null ? `${p.n} by its own rule` : `${p.n} from ${p.by}`]))];
+  const less = past.flatMap((p) => (p.n >= 0 ? [] : [` ${p.by} takes ${-p.n} off.`])).join("");
   // A halved push (There, There, a Little Bear's hug) is no sum of its own and its panic, so it says the half alone.
   const half = x.marks.find((m) => m.id === "halved");
-  const why = half !== undefined ? ` ${half.tip}` : x.panic > 0 ? ` That is ${own} of its own and ${x.panic} for its panic.` : "";
-  const where = x.inCage ? `In your cage it pushes on the bars with ${x.push}.${why}` : `Once it is in your cage, it will push on the bars with ${x.push}.`;
+  const why = half !== undefined ? ` ${half.tip}` : parts.length > 1 || less !== "" ? ` That is ${andList(parts)}.${less}` : "";
+  const where = x.inCage ? `In your cage it pushes on the bars with ${x.push}.${why}` : `Once it is in your cage, it will push on the bars with ${x.push}.${why}`;
   // The chip's picture is its class's mark, said by name. Regression (G2 r1 p1, the first-timer, 2026-12-17): moths wore
   // a box, the guards a box with an eye, the Eyes a third mark, and nothing on the fight page said what the marks were.
   // It said "the harder the class, the harder it pushes" until 2026-12-22: the pack has a Safe thing that pushes 30 and a
@@ -690,7 +697,7 @@ export function ThingLine(props: ThingLineProps) {
         {x.inCage && <Count glyph="cage" tone="his" size={chipSize} n={null} attrs={{ "data-line-in-cage": fig }} tip={tipOf(x.name, IN_CAGE_TIP)} />}
         <Count glyph={CLASS_GLYPH[x.cls]} name="Push" chip size={chipSize} n={x.push} field={VALUE.thingPush(fig)} ghost={ghostOf(x.push, pv?.push)} attrs={CLEAR} tip={{ title: `Push: ${x.push}`, line: pushOfLine(x) }} />
         {x.out > 0 && <Count glyph="cornered" chip size={chipSize} n={x.out} field={VALUE.out(fig)} attrs={{ "data-status-of": fig, "data-status": CORNERED }} tip={tipOf(x.name, { title: "Cornered", line: corneredLine(x.out) })} />}
-        {x.marks.map((m) => (
+        {plateMarks(x).map((m) => (
           <Count key={m.id} glyph={MARK_GLYPH[m.id]} chip size={chipSize} n={markN(m)} ghost={m.id === "spooked" ? ghostOf(m.n ?? 1, pv?.marks?.[m.id]) : null} attrs={{ "data-mark": m.id, "data-mark-of": fig }} tip={tipOf(x.name, { title: m.name, line: m.tip })} />
         ))}
         {familyShown(x, pv).map((m) => (
@@ -997,7 +1004,7 @@ export function Ends(props: EndsProps) {
   const disc = Math.max(32, Math.min(88, discW - 8, b.h - LABEL_H - ENDS_UNDER - 2 * GAP));
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
-      {press !== null && <EndTurnDisc o={press} free={props.free} w={discW} disc={disc} held={held} holdOff={holdOff} disabled={props.disabled} />}
+      {press !== null && <EndTurnDisc o={press} free={props.free} w={discW} disc={disc} held={held} holdOff={holdOff} room={cage?.oneHand} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
       {enter !== null && <GoIn o={enter} w={holdW} h={disc + LABEL_H + GAP} disabled={props.disabled} />}
     </div>
@@ -1007,7 +1014,7 @@ export function Ends(props: EndsProps) {
 /** A4 r3 (LN697, LN698): going into SCP-3125's room; its name says the cost, and its hover says it again. */
 function GoIn(props: { readonly o: EndOffer; readonly w: number; readonly h: number; readonly disabled: boolean }) {
   const o = props.o;
-  const tip = useTip({ title: o.name, line: "", key: GO_IN_KEY });
+  const tip = useTip({ ...ENTER_TIP, key: GO_IN_KEY });
   const icon = Math.max(24, Math.min(44, props.h - LABEL_H - 2 * GAP));
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
@@ -1043,14 +1050,15 @@ export function FreeCards(props: { readonly n: number; readonly inControl?: "wid
 }
 
 // The next-video mark is only the face. The control keeps its plain label, the pack's name and the press key.
-function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly holdOff: number | null; readonly disabled: boolean }) {
+function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly holdOff: number | null; readonly room: CageView["oneHand"]; readonly disabled: boolean }) {
   const o = props.o;
   const tip = useTip({ title: o.name, line: endLine(o, props.held, props.holdOff), key: PRESS_KEY });
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
+      <Leaving room={props.room} />
       <FreeCards n={props.free} />
       <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
-        <DiscFace size={props.disc} mark="next" />
+        <DiscFace size={props.disc - (props.room === undefined ? 0 : 16)} mark="next" />
         <span className="display" style={LABEL}>
           {END_TURN_WORDS}
         </span>

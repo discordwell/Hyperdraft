@@ -87,7 +87,7 @@ export type Piece = {
   readonly hides?: readonly ActTwoThingKey[];
   /** The things that ask nothing of their own in it (mechanics/types.ts `CaseData.plain`). */
   readonly plain?: readonly ActTwoThingKey[];
-  /** The room is one hand long, and which of the two it is (content/one-hand.ts). */
+  /** The room is one hand long, and which of them it is (content/one-hand.ts). */
   readonly oneHand?: OneHandRoom;
   /** Only the front one strikes on turn one: the ones behind it wait the turn out and then keep their order (things.ts `ThingTwo.waits`). */
   readonly inTurn?: true;
@@ -122,10 +122,15 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // Clerks in the drawers: one shows, one hides in its drawer.
   { key: "a2_filing", scene: "a2-filing", kind: "odd", things: ["clerk", "clerk"], hides: ["clerk"] },
   // One hand long (content/one-hand.ts): four asleep in the canteen queue.
-  { key: "a2_canteen", scene: "a2-canteen", kind: "odd", oneHand: "feeding", things: ["clerk", "lab_rat", "security", "quiet"] },
-  // The thing at the head of the table, whose first move calls a clerk to the meeting. 2026-12-22: no clerk from the start.
-  // On Hard the room ended 8 of the 23 runs that met it; on the same decks it costs 6 health where it cost 16.
-  { key: "a2_meeting", scene: "a2-meeting", kind: "fight", things: ["head"], calls: ["clerk"] },
+  { key: "a2_canteen", scene: "a2-canteen", kind: "odd", oneHand: "feeding", things: ["specimen", "clerk", "lab_rat", "security"] },
+  // One hand long (content/lift.ts): three asleep before the goods lift's doors.
+  { key: "a2_lift", scene: "a2-lift", kind: "odd", oneHand: "lift", things: ["lab_rat", "white", "security"] },
+  // One hand long (content/copy-room.ts): three asleep by the photocopier, one of them a copy of him.
+  { key: "a2_copies", scene: "a2-copies", kind: "odd", oneHand: "copies", things: ["specimen", "typewriter", "copy"] },
+  // The thing at the head of the table, and the clerk who takes the minutes. 2026-12-22: its first move called him in, and 33
+  // of the players' 76 Hard runs shut it in before that, and 36 paid nothing for the room. He is there from the start now,
+  // so on turn one he cuts for the aimed cards the Head leaves in the hand: on the same boards the room costs 4 health more.
+  { key: "a2_meeting", scene: "a2-meeting", kind: "fight", things: ["head", "clerk"] },
   // Row 3. In order: a clerk at his desk and one of Lab Two's rats, then one more clerk out of the back office.
   // 2026-12-22: three clerks at once and then Security; on Hard the room ended 6 of the 17 runs that met it, and cost 17
   // health on the same decks. Then two clerks and a third, which was the Filing Room's fight over again a row later. With
@@ -136,7 +141,7 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // The thing in the white room with its tally, and one of Lab Four's small things come to wait with it.
   { key: "a2_white_room", scene: "a2-white-room", kind: "odd", things: ["white", "specimen"] },
   // One hand long: three asleep on the post.
-  { key: "a2_post", scene: "a2-post", kind: "odd", oneHand: "lost", things: ["clerk", "typewriter", "head"] },
+  { key: "a2_post", scene: "a2-post", kind: "odd", oneHand: "lost", things: ["clerk", "lab_rat", "head"] },
   // Row 4. The typewriters on her row, and a clerk filing what they type.
   { key: "a2_desk", scene: "a2-desk", kind: "odd", things: ["typewriter", "clerk", "typewriter"] },
   // What eats every sound, and two of Lab Four's small things hiding behind it.
@@ -202,11 +207,14 @@ function caseOf(p: Piece): CaseDef {
   const his = (line: Scene["opening"]): string | null => (line?.by === "player" ? line.text : null);
   const opening = SAID_BY_ROW.includes(p.kind) ? null : his(s.opening);
   const told = his(s.close);
-  const slot = (k: ActTwoThingKey): EnemySlot => ({ enemy: actTwoThingId(k), cast: null, ownStep: null });
+  // In a room one hand long each opens on its first move that hits: what he wakes there hits him, and the Head of the
+  // Table's first only calls a clerk.
+  const past = (k: ActTwoThingKey): number => (p.oneHand === undefined ? 0 : [...(ACT_TWO_THINGS[k].opener ?? []), ...ACT_TWO_THINGS[k].moves].findIndex((m) => m.hit > 0));
+  const slot = (k: ActTwoThingKey): EnemySlot => ({ enemy: actTwoThingId(k), cast: null, ownStep: null, ...(past(k) > 0 ? { skip: past(k) } : {}) });
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
   const step = ACT_TWO_STEPS.find((x) => x.piece === p.key);
   const data: CaseData = {
-    ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(actTwoThingId))),
+    ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(actTwoThingId), 2)),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(actTwoThingId) }),
     ...(p.plain === undefined ? {} : { plain: p.plain.map(actTwoThingId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(actTwoThingId) }),

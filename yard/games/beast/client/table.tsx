@@ -31,6 +31,7 @@ import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
 import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
+import { waitsBehind } from "../mechanics/cage/room-words.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
@@ -38,14 +39,15 @@ import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from
 import { gameAt } from "./acts.ts";
 import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
-import { idles, sleeps } from "./one-hand.tsx";
+import { sleeps } from "./one-hand.tsx";
+import type { RoomNow } from "./one-hand.tsx";
 import { DOORMAN_READY, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
 import type { BeastObs, CageThing, CageTurn, CardPick, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, LostBy, Model, Placed, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
-import { HERO, SCENE_FIGURE, thingFigure } from "./shape.tsx";
+import { HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
 import { lastRoom, rowRoom, sharesOf } from "./shares.ts";
@@ -94,7 +96,39 @@ export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly Ene
   const enc = encounterOf(pageObs(m));
   const v = m.view?.encounter ?? null;
   if (enc === null || v === null) return [];
-  return [...enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid)), ...cameIn(m)];
+  const woke = wokeNow(m);
+  return [...enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid)).map((e) => woke.get(e.uid as unknown as number) ?? e), ...cameIn(m)];
+}
+
+/**
+ * The sleepers of a one-hand room (mechanics/cage/one-hand.ts) that the card being played has woken so far, by uid, each as
+ * the step leaves it. They wake on the beat its Fright lands on them and not as the step ends: that is the moment worth
+ * seeing (asked for 2026-12-22). Its noise lands on sleepers too and wakes none, so who wakes is the newest observation's to say.
+ */
+function wokeNow(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, EnemyView> {
+  const page = pageObs(m);
+  const [enc, now] = [encounterOf(page), encounterOf(m.obs)];
+  const asleep = cageOf(page)?.oneHand?.asleep ?? [];
+  if (enc === null || now === null || now === enc || now.case.id !== enc.case.id || asleep.length === 0) return new Map();
+  const still = cageOf(m.obs)?.oneHand?.asleep ?? [];
+  return new Map(
+    enc.enemies.flatMap((e) => {
+      const uid = e.uid as unknown as number;
+      const left = m.view?.encounter?.enemies.find((x) => x.uid === e.uid)?.hp ?? e.hp;
+      const then = now.enemies.find((x) => x.uid === e.uid);
+      return asleep.includes(uid) && !still.includes(uid) && left < e.hp && then !== undefined ? [[uid, then] as const] : [];
+    }),
+  );
+}
+
+/** The one-hand room as the replay has it: the page's own, and those the card has woken so far as the step leaves them. */
+export function roomNow(m: Pick<Model, "obs" | "shown" | "view">): RoomNow | undefined {
+  const room = cageOf(pageObs(m))?.oneHand;
+  const woke = [...wokeNow(m).keys()];
+  if (room === undefined || woke.length === 0) return room;
+  const now = cageOf(m.obs)!;
+  const is = (uids: readonly number[] | undefined): number[] => woke.filter((uid) => uids?.includes(uid) === true);
+  return { ...room, asleep: room.asleep.filter((uid) => !woke.includes(uid)), behind: [...room.behind, ...is(now.oneHand?.behind)], going: is(now.things.filter((x) => x.inCage).map((x) => x.uid)) };
 }
 
 /**
@@ -722,13 +756,15 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const turn = turnShown(m);
     const gotUp = (uid: number, enemy: string): boolean => keyOf(enemy) === "extra_dog" && turn !== null && !turn.signs.some((x) => x.kind === "sits" && x.foe === uid);
     const now = (uid: number): CageThing | null => lineOf(turn?.cage ?? cageOf(o), uid);
+    const room = roomNow(m);
+    const bursting = (turn?.cage ?? cageOf(o))?.door.press === "burst" && m.told?.burst !== true && m.told?.shut === undefined;
     // How a thing stands for as long as its rule or its next move holds it so (skin/foe-acts.ts `STANCES`; 2026-12-22).
     const stanceOf = (uid: number, enemy: string): Stance | null => {
       const x = now(uid);
       if (x === null) return null;
-      const e = standing(m).find((y) => (y.uid as unknown as number) === uid);
-      if (e !== undefined && sleeps(turn?.cage ?? cageOf(o), enemyShown(e, m.view?.encounter ?? null))) return "sleeps";
+      if (sleeps(room, uid)) return "sleeps";
       if (x.leans === true) return "leans";
+      if (x.foe?.lostBy !== undefined) return x.inCage ? null : x.foe.lostBy;
       const cage = (turn?.cage ?? cageOf(o))!;
       const row = cage.things;
       switch (keyOf(enemy)) {
@@ -738,8 +774,10 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return x.foe?.shutsAim === true ? "order" : null;
         case "vents":
           return x.foe?.misses === true ? "hides" : null;
-        case "scp_173":
-          return x.foe?.watched === true ? "watched" : null;
+        case "kennel_dog":
+          return dueOf(x) === null ? null : "listens";
+        case "scp_096":
+          return x.inCage ? null : x.foe?.spent === true ? "seen" : "sobs";
         case "scp_914": {
           const move = enc.enemies.find((e) => e.uid === uid)?.intent;
           return move == null || move.hesitate ? null : (DIAL[move.name] ?? null);
@@ -765,14 +803,14 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return x.inCage || next == null || next.hesitate ? null : (DOORMAN_READY[next.name] ?? null);
         }
         default:
-          return null;
+          return bursting && x.inCage ? "shoves" : null;
       }
     };
     // How it stands while the move over its head will hit him as he ends the turn (skin/foe-acts.ts `READY`; 2026-12-22):
-    // not one it hides, has lost, sleeps through or is shut in before, and not once its blow has landed.
+    // not one it hides, has lost or is shut in before, and not once its blow has landed.
     const readyOf = (uid: number, enemy: string, stand: ThingStand): Stance | null => {
       const move = standing(m).find((y) => (y.uid as unknown as number) === uid);
-      if (move === undefined || move.intentHidden === true || move.intent === null || move.intent.hesitate || idles(turn?.cage ?? cageOf(o), uid)) return null;
+      if (move === undefined || move.intentHidden === true || move.intent === null || move.intent.hesitate || room?.going?.includes(uid) === true) return null;
       if (!move.intent.parts.some((p) => p.part === "hit" && p.perHit * p.hits > 0)) return null;
       if (m.told?.struck?.includes(thingFigure(uid)) === true || (stand === "cage" && caughtByEvery(m.obs?.turn ?? turn, uid))) return null;
       return readyFor(keyOf(enemy), move.intent.name);
@@ -1379,13 +1417,11 @@ export function statusChips(s: Statuses): StatusChip[] {
 }
 
 /**
- * What raises a thing's Counted, for the chip and the hit it is part of: his looks (SCP-096, `ThingData.shy`), its own
- * moves (the Grey Man, `counts`) or its rule (O-5, cage/foes `raises`); null for a thing whose kind says neither. Regression (the first player's order,
- * 2026-12-22): SCP-096's hits grew by 2 a card aimed at it, and its chip said "every hit lands harder by the count".
+ * What raises a thing's Counted, for the chip and the hit it is part of: its own moves (the Grey Man, `counts`) or its rule
+ * (O-5, cage/foes `raises`); null for a thing whose kind says neither.
  */
 export function countedWhy(enemy: string | undefined, g: Game = game): string | null {
   const data = enemy === undefined ? null : thingDataOf(g, enemy);
-  if ((data?.shy ?? 0) > 0) return `Each card you aim at it adds ${data!.shy}.`;
   if ((data?.counts ?? 0) > 0) return `Each move it makes or loses adds ${data!.counts}.`;
   return enemy === undefined ? null : (FOES[keyOf(enemy)]?.raises ?? null);
 }
@@ -1454,7 +1490,7 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
 }
 
 /**
- * What the "lost" chip says: why a thing loses its next move, by the mark it wears or by his look at it (`lostBy`); no
+ * What the "lost" chip says: why a thing loses its next move, by the mark it wears or by its own rule (`lostBy`); no
  * reason where there is none to read. One that counts (the Counting Man, 12.4) still counts the move it loses, as the cage
  * writes it (LN249). Regression (T7 r10 p1, looker-rules 6, 2026-12-15): it said "it does nothing on its next turn" while
  * his Counted went from +2 to +3 on the move he lost. Regression (the first player, 2026-12-22): SCP-173 was looked at,
@@ -1462,6 +1498,8 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
  */
 export function lostTip(by: LostBy, counts: number): string {
   if (by === "watched") return "It can't move while you look at it. Your last card was aimed at it, so it loses its next move, until you play anything else.";
+  if (by === "fell") return "It fell off whoever ran in, so it loses its next move.";
+  if (by !== null && typeof by === "object") return waitsBehind(by.behind);
   const why = by === "prize" ? "It holds a prize, so it loses its next move." : by === "stopped" ? "It stopped 1 short of its nerve, so it loses its next move." : by === "turn" ? "The Doorman hits this turn, so it waits its turn and makes no move." : "It loses its next move.";
   return counts > 0 ? `${why} It still counts that move: its Counted goes up by ${counts}.` : why;
 }
@@ -1478,14 +1516,17 @@ export function signAfter(e: EnemyView, move: ThingAfter["move"], lost: LostBy):
  * The sign over a thing with an antimemetic field while the next card he plays also costs him one from his hand, beside
  * its move: a card and 1. With a card held or pointed at, it says what that card costs, so none over a card that costs
  * nothing. Regression (the fresh player, 2026-12-22): under the Grey Man every second card took one from the hand, and
- * nothing on him or on the hand said the next card was that one.
+ * nothing on him or on the hand said the next card was that one. The Block a taken card is worth to him stands beside it
+ * (SCP-3125's part, 2026-12-22).
  */
 export function withTaken(i: Intent | null, turn: Pick<CageTurn, "field"> | null, uid: number, pv: Pick<PlayPreview, "takes"> | null): Intent | null {
   const field = turn?.field?.by === uid ? turn.field : null;
   const n = field === null ? 0 : pv === null ? Number(field.next) : pv.takes;
   if (n === 0) return i;
   const chip = { glyph: "discard", n, times: 1, tip: pv === null ? "The next card you play also takes a random card from your hand." : "This card also takes a random card from your hand." };
-  return { chips: [...(i?.chips ?? []), chip], unread: i?.unread ?? false };
+  const block = (field?.block ?? 0) * n;
+  const pays = block === 0 ? [] : [{ glyph: "block", n: block, times: 1, tip: `The card it takes gives you ${block} Block.` }];
+  return { chips: [...(i?.chips ?? []), chip, ...pays], unread: i?.unread ?? false };
 }
 
 /** What the cage chip says over a thing in the cage that every end of the turn shuts in: it never moves again. */
@@ -1494,7 +1535,8 @@ export const CAUGHT_TIP = "It's in the cage, and the door shuts on it when you e
 /**
  * A thing's intent as chips, each with its own words (synthesis 2.7): a thing in the cage that every end of the turn
  * shuts in (`caught`) shows the cage, since it never moves again; the unread stamp while it is hidden; one that loses its
- * next move (core's Hesitate) a move lost, and why (`lost`, the mark it wears for it: `lostTip`); else each part. Null for a thing with none.
+ * next move (core's Hesitate) a move lost, and why (`lost`, the mark it wears for it: `lostTip`), or that it waits behind
+ * another and what it would hit for; else each part. Null for a thing with none.
  */
 export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses" | "enemy">>, caught = false, g: Game = game, waiting: readonly string[] = [], lost: LostBy = null): Intent | null {
   const i = intentSays(e, caught, g, waiting, lost);
@@ -1508,6 +1550,7 @@ function intentSays(e: Parameters<typeof intentOf>[0], caught: boolean, g: Game,
   const i = e.intent;
   if (i === null) return null;
   const data = e.enemy === undefined ? null : thingDataOf(g, e.enemy);
+  if (i.hesitate && lost !== null && typeof lost === "object") return { chips: [{ glyph: "waits", n: lost.behind, times: 1, tip: lostTip(lost, 0) }], unread: false };
   if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: lostTip(lost, data?.counts ?? 0) }], unread: false };
   const now = (e.statuses ?? {}) as unknown as Readonly<Record<string, number>>;
   return { chips: i.parts.flatMap((p) => chipsOf(p, i, now, waiting, countedWhy(e.enemy, g))), unread: false };

@@ -91,9 +91,6 @@ export const isDigger = (card: string, data: CourseCardData, r: WorkRules): bool
 /** The ops a digger fires as it digs (S31: Plug Drill's), after its dig; the Work fires them as a card's ops. */
 export const faceOps = (data: CourseCardData): readonly CourseOp[] => data.onFace ?? [];
 
-/** Whether the card on block `b` is one that digs, read from the row as laid: what "if the next card digs" asks, for every card that says it (Follow the Vein, Brace). */
-const digger = (x: FireCtx, b: number): boolean => (x.slots[b]?.data.digs ?? 0) > 0;
-
 /** Whether a Muffle to its left quiets the firing card's digs this Work (`muffle`, work.ts). */
 const quietHere = (x: FireCtx): boolean => x.b >= 0 && x.w.quiet[x.b] === true;
 
@@ -108,6 +105,7 @@ export function packOre(x: FireCtx, n: number, about: About): void {
  * Takes `got` ore from the seam for the card firing (a dig on the face or along Follow the Vein, Hammer and Gad), and
  * keeps the books: the seam's dug; the ore beyond it (all of it with `along`, else what passes the seam's own; Mother
  * Lode's counts); Ore Cart's ore; heard, or quiet under a Muffle; and while a thing with `oreHits` stands, each ore hits.
+ * Then the Guard the card before it owes for the dig (Brace).
  */
 function take(x: FireCtx, got: number, along: boolean): void {
   const { c, port } = x;
@@ -118,13 +116,18 @@ function take(x: FireCtx, got: number, along: boolean): void {
   c.dug += got;
   let again = 0;
   const standing = c.built.filter(works);
-  for (const thing of standing) for (const op of x.r.data(thing.card).ops) if (op.op === "oreAgain") again += stepsAt(op.n, thing.tier);
+  for (const thing of standing) for (const op of x.r.data(thing.card).ops) if (op.op === "oreAgain") again += stepsAt(op.n, standingTier(thing));
   c.beyond = oreBeyondOf(c) + (along ? got : past(c.dug) - past(before)) + again * got;
   x.w.ore += got + again * got;
   port.emit(quietHere(x) ? "quiet" : "dug", got, { card: x.s.uid, block: x.b });
-  for (const cart of standing) for (const op of x.r.data(cart.card).ops) if (op.op === "oreExtra") packOre(x, stepsAt(op.n, cart.tier) * got, cart.at < 0 ? { card: cart.uid } : { card: cart.uid, block: cart.at });
+  for (const cart of standing) for (const op of x.r.data(cart.card).ops) if (op.op === "oreExtra") packOre(x, stepsAt(op.n, standingTier(cart)) * got, cart.at < 0 ? { card: cart.uid } : { card: cart.uid, block: cart.at });
   for (const lode of standing)
     for (const op of x.r.data(lode.card).ops) if (op.op === "oreHits") x.strike(lode.uid, x.foes(op.who, lode), () => op.per * got, { block: lode.at });
+  for (const owed of x.b < 0 ? [] : x.w.digGuard[x.b]!) {
+    if (owed.paid) continue;
+    owed.paid = true;
+    port.guard(owed.n, owed.by);
+  }
 }
 
 /**
@@ -144,7 +147,7 @@ export function shakeLoose(x: FireCtx, n: number): void {
   } else x.port.emit("quiet", n, about);
 }
 
-/** The ore more every dig takes while a thing with `digMore` stands (Prospector's Lamp), each at the tier it last fired at. Copies add. */
+/** The ore more every dig takes while a thing with `digMore` stands (Prospector's Lamp), each at the tier it stands at. Copies add. */
 const digMore = (x: FireCtx): number =>
   x.c.built.filter(works).reduce((sum, b) => x.r.data(b.card).ops.reduce((n, op) => (op.op === "digMore" ? n + op.d * digAt(x.r.t, standingTier(b)) : n), sum), 0);
 
@@ -190,7 +193,7 @@ export type LodeBoard = { readonly foes: number; readonly deals: (n: number) => 
  */
 export function lodeTerm(c: CourseState, t: CourseTuning, data: (card: string) => CourseCardData, b: LodeBoard, burstShare: number, horizon: number): number {
   if (burstShare <= 0 || horizon <= 0) return 0;
-  const mothers = c.built.reduce((a, x) => data(x.card).ops.reduce((n, op) => (op.op === "oreAgain" ? n + stepsAt(op.n, x.tier) : n), a), 0);
+  const mothers = c.built.reduce((a, x) => data(x.card).ops.reduce((n, op) => (op.op === "oreAgain" ? n + stepsAt(op.n, standingTier(x)) : n), a), 0);
   const again = mothers * Math.min(c.seam.ore, horizon * oreAWork(c, t));
   const dug = oreAWork(c, t);
   return horizon * burstShare * FOE_HP_AT_LEAF * b.foes * (b.deals(dug + oreBeyondOf(c) + again) - b.deals(dug));
@@ -213,21 +216,25 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     fire: (op, x) => {
       for (const b of x.reach(op.at, x.end)) {
         x.w.faceAt[b] = true;
-        if ((x.slots[b] ?? null) !== null && !digger(x, b)) x.port.emit("nothing", 1, { card: x.s.uid, block: x.b });
+        const next = x.slots[b] ?? null;
+        if (next !== null && !isDigger(next.card, next.data, x.r)) x.port.emit("nothing", 1, { card: x.s.uid, block: x.b });
       }
     },
-    words: () => "if the next card digs, it digs as if it were on the seam's face, even a covered one. That ore counts as ore beyond the seam's own",
+    words: (op) => `${op.at === "next" ? "if the next card digs, it digs" : "every card to the right that digs, digs"} as if it were on the seam's face, even a covered one. That ore counts as ore beyond the seam's own`,
     worth: () => 0,
     scales: () => [],
   },
-  // 2026-12-22, Brace: the first deck's order to find. The digger on the face fires last, so the row is read as laid.
+  // 2026-12-22, Brace: the first deck's order to find. Its Guard comes as the next card's ore comes out of the ground
+  // (`take`). Regression (2026-12-22, the owner's fresh player): it was read from the row as laid, so a Mattock that lay off
+  // the seam's face, hit and dug nothing gave it all the same.
   guardIfDigs: {
     part: "P-lode",
     fields: { at: is.word("next"), size: is.size },
     fire: (op, x) => {
-      if (x.reach(op.at, x.end).some((b) => digger(x, b))) x.port.guard(sizeAt(x.r.t, op.size, x.tier));
+      const owed = { by: x.s.uid, n: sizeAt(x.r.t, op.size, x.tier), paid: false };
+      for (const b of x.reach(op.at, x.end)) x.w.digGuard[b]!.push(owed);
     },
-    words: (op, s) => `if the next card digs, Guard ${s.n(op.size)} more`,
+    words: (op, s) => `if ${op.at === "next" ? "the next card" : "a card to the right"} digs, Guard ${s.n(op.size)} more`,
     worth: () => 0,
     scales: () => [],
   },
@@ -271,7 +278,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     fields: { d: is.count },
     fire: () => undefined,
     words: (op, s) => `while it stands, every card that digs digs ${op.d * digAt(s.t, s.tier)} more`,
-    worth: (op, _n, thing, r) => DIG_SHARE * Math.min(r.c.seam.ore, op.d * digAt(r.t, thing.tier)) * r.b.ore,
+    worth: (op, _n, thing, r) => DIG_SHARE * Math.min(r.c.seam.ore, op.d * digAt(r.t, standingTier(thing))) * r.b.ore,
     scales: () => [],
   },
   // S28, Ore Cart: while it stands, each seam ore dug puts `n` more in the pack, heard by none and counted by none.
@@ -279,8 +286,8 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     part: "P-lode",
     fields: { n: is.whole },
     fire: () => undefined,
-    words: (op, s) => `while it stands, each ore dug from the seam puts ${s.n(op.n) === 1 ? "one more" : `${s.n(op.n)} more`} in your pack. That ore makes no noise and does not count as dug`,
-    worth: (op, _n, thing, r) => stepsAt(op.n, thing.tier) * oreAWork(r.c, r.t) * r.b.ore,
+    words: (op, s) => `while it stands, each ore dug from the seam puts ${stepsAt(op.n, s.tier) === 1 ? "one more" : `${stepsAt(op.n, s.tier)} more`} in your pack. That ore makes no noise and does not count as dug`,
+    worth: (op, _n, thing, r) => stepsAt(op.n, standingTier(thing)) * oreAWork(r.c, r.t) * r.b.ore,
     scales: () => [],
   },
   // S29, Mother Lode: while it stands, each seam ore dug counts `n` times more, as ore beyond the seam's own (`take`). A
@@ -289,7 +296,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     part: "P-lode",
     fields: { n: is.whole },
     fire: () => undefined,
-    words: (op, s) => `while it stands, each ore dug from the seam counts ${moreTimes(s.n(op.n))}, as ore beyond the seam's own`,
+    words: (op, s) => `while it stands, each ore dug from the seam counts ${moreTimes(stepsAt(op.n, s.tier))}, as ore beyond the seam's own`,
     // Priced by the lode's term, which reads the deck for a Burst of the Vein (`lodeTerm`); alone it is worth nothing.
     worth: () => 0,
     scales: () => [],

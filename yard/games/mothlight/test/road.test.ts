@@ -5,7 +5,7 @@ import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import type { Change } from "../content/road.ts";
 import { AMBUSH_FLAME, BED, choices } from "../content/road.ts";
-import { answersAt, chartDrawn, choiceAt, choiceHere, reachOf, roadOf } from "../mechanics/road.ts";
+import { answersAt, carriedWords, chartDrawn, choiceAt, choiceHere, reachOf, roadOf } from "../mechanics/road.ts";
 import type { Lantern } from "../mechanics/wick.ts";
 import { flameOf, lanternOf } from "../mechanics/wick.ts";
 
@@ -63,6 +63,18 @@ it("shows what waits in the dark water as far as the lantern reaches", () => {
   lit.run.mech!["wick"] = { ...lanternOf(state.run), lit: 2, last: "lit" } as unknown as Lantern;
   expect(reachOf(2)).toBe(3);
   expect(Math.min(...secrets(lit), 99)).toBeGreaterThan(stop.row + 3);
+});
+
+it("names who waits at each fight the lantern shows, and who comes after them, and the beacon's always", () => {
+  const { state } = first(2, s => s.row === 0, 9);
+  const { stops } = observe(game, state).run.map!;
+  const named = (lit: boolean) => stops.filter(s => s.kind === "fight" && (s.name !== undefined) === lit).map(s => s.name);
+  expect(named(false), "a lit lantern leaves no fight of the act unnamed").toEqual([]);
+  expect(new Set(named(true))).toContain("Barnacle, then Wax Acolyte");
+  const dark = observe(game, first(2, s => s.row === 0, 0).state).run.map!.stops;
+  expect(dark.filter(s => s.kind === "fight" && s.row > 0 && s.name !== undefined)).toEqual([]);
+  expect(dark.at(-1)!.name).toBe(stops.at(-1)!.name);
+  expect(dark.at(-1)!.name).toBeTruthy();
 });
 
 it("starts an ambush's foes with the Flame its stop says", () => {
@@ -205,7 +217,7 @@ it("Lamplighter's Fee keeps the lantern at an answer that would put it out, and 
   const { state, stop } = first(3, (s, st) => choiceAt(st.run, s)?.id === "slack", 3);
   const choice = choices.find(c => c.id === "slack")!;
   const line = (at: GameState) => answersAt(game, at.run, at.run.mech!["wick"]!, stop, choice).find(a => a.id === "wait")!.lines[0]!.text;
-  expect(line(state)).toBe("Your lantern goes out, and its 6 Flame with it");
+  expect(line(state)).toBe("Your lantern goes out, and its 4 Flame with it");
   state.run.relics.push(relicId("moth_fee"));
   expect(line(state)).toBe("Pay 10 gold, and your lantern stays lit");
   const after = act(structuredClone(state), "mech:wick:wait");
@@ -267,13 +279,24 @@ it("sells a warm bed at a cove in place of its two choices, to someone hurt who 
   state.run.day = stop.row + 1;
   const keys = (at: GameState) => observe(game, at).legal.map(l => l.key);
   expect(keys(state)).toContain("mech:wick:bed");
-  const slept = act(structuredClone(state), "mech:wick:bed");
-  expect([slept.run.hp, slept.run.gold]).toEqual([state.run.maxHp, state.run.gold - BED]);
+  const at = (change: Partial<GameState["run"]>) => { const s = structuredClone(state); Object.assign(s.run, change); return s; };
+  const slept = act(at({ hp: 20, maxHp: 64, gold: 100 }), "mech:wick:bed");
+  expect([slept.run.hp, slept.run.gold]).toEqual([64, 100 - 44 * BED.each]);
   expect(lanternOf(slept.run).lit).toBe(lanternOf(state.run).lit);
   expect(keys(slept).every(key => key.startsWith("travel:"))).toBe(true);
-  const at = (change: Partial<GameState["run"]>) => { const s = structuredClone(state); Object.assign(s.run, change); return s; };
-  expect(keys(at({ gold: BED - 1 }))).not.toContain("mech:wick:bed");
+  // As far as the gold goes, and an odd coin stays.
+  const short = act(at({ hp: 20, maxHp: 64, gold: 10 * BED.each + 1 }), "mech:wick:bed");
+  expect([short.run.hp, short.run.gold]).toEqual([30, 1]);
+  expect(keys(at({ gold: BED.each - 1 }))).not.toContain("mech:wick:bed");
   expect(keys(at({ hp: state.run.maxHp }))).not.toContain("mech:wick:bed");
   const warm = act(at({ relics: [relicId("moth_stone")] }), "mech:wick:bed");
   expect(lanternOf(warm.run).lit).toBe(lanternOf(state.run).lit + 3);
+});
+
+it("counts the fight that is on among those an omen waits in", () => {
+  const omen = (fights: number | "beacon") => ({ road: { ...roadOf(first(1, s => s.kind === "cove").state.run), omens: [{ fights, foes: { flame: 4 }, from: "here", act: 1 }] } }) as never;
+  const said = (fights: number | "beacon", fight?: "beacon" | "before") => carriedWords(omen(fights), fight)[0]!.split(":")[0];
+  expect([1, 2, 3, "beacon" as const].map(n => said(n))).toEqual(["next fight", "next 2 fights", "next 3 fights", "at the beacon"]);
+  expect([1, 2, 3, "beacon" as const].map(n => said(n, "before"))).toEqual(["this fight", "this fight and the next", "this fight and the next 2", "at the beacon"]);
+  expect(said("beacon", "beacon")).toBe("this fight");
 });

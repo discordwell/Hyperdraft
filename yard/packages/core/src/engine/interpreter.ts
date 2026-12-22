@@ -3,7 +3,7 @@
 // Unit: operations and text (U2).
 //
 // Loop: take the top frame; if it is finished, pop it (and if its `done` is
-// set, call encounter.finishCardPlay); else run effect[next] through
+// set, a played card moves on or the turn has begun); else run effect[next] through
 // game.rules.ops[op.op].execute and advance `next`. Stop when the stack is
 // empty, when `enc.pending` is set (scry; the remaining stack moves into it),
 // or when `enc.outcome` is set (rule 39: nothing else happens).
@@ -36,7 +36,7 @@ import { effectiveSymbols } from "./triggers.ts";
 import { opsIn, progressSteps, windowsLit } from "../query.ts";
 import { caseDef, defOf, faceOf, touchable } from "./lookup.ts";
 import { kitHolds } from "../run/kit.ts";
-import { mechCount } from "../mechanic.ts";
+import { mechCount, runTurnBegun } from "../mechanic.ts";
 
 /** Pushes the effect and drives the stack until it is empty, paused or the encounter ended. */
 export function runEffect(es: EncSim, effect: Effect, ctx: EffectCtx, done: Frame["done"]): void {
@@ -99,7 +99,8 @@ function driveDownTo(es: EncSim, floor: number): void {
       es.stack.pop();
       const fired = announced.get(frame);
       if (fired !== undefined && JSON.stringify(es.state) === fired.before) es.log.retract?.(fired.event);
-      if (frame.done !== null) finishCardPlay(es, frame.done.card, frame.ctx);
+      if (frame.done?.done === "cardPlayed") finishCardPlay(es, frame.done.card, frame.ctx);
+      if (frame.done?.done === "turnBegun") runTurnBegun(es);
       continue;
     }
     frame.next += 1;
@@ -177,6 +178,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return progressSteps(enc.progress).reduce((n, s) => n + s.placed, 0);
     case "drinksThisEncounter":
       return enc.drinks ?? 0;
+    case "timesPlayed":
+      return enc.timesPlayed?.[c.card] ?? 0;
     case "dealt":
       return (c.over === true ? enc.turnState.over : enc.turnState.dealt) ?? 0;
     case "onEnemies":
@@ -270,6 +273,8 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     case "targetDefeated":
       // Rule 70: the card chose a target, and it is no longer on the board (killed or fled, rule 58).
       return ctx.target !== null && !es.enc.enemies.some((e) => e.uid === ctx.target);
+    case "targetAtMost":
+      return es.enc.enemies.some((e) => e.uid === ctx.target && e.hp <= evalAmount(es, cond.health, ctx));
     case "targetHurt":
       return es.enc.enemies.some((e) => e.uid === ctx.target && e.hp * 2 <= e.maxHp);
     case "targetAboutToAttack":

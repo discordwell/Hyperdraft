@@ -1,10 +1,9 @@
-# Delve!: the build of 22 December 2026, 18:21 (c1e3409a0), read by 18:24
+# Delve!: the build of 22 December 2026, 18:21 (c1e3409a0), read at 19:21
 
-- **On Hard the strongest test player won 23 of 44 runs, so 38 to 66 in 100**; on 95f91ba08, the build before, 19 of the same 44. The lost ones ended in Act 1 (1), Act 2 (10) and Act 3 (10).
-- **The player with a person's habits won 23 of 44 as well;** 18 on the build before. (The page of that build said 15: the player dug on at every stop then, which no person does. That is mended, it digs four times a run now.) It lost 2 runs in Act 1, 8 in Act 2 and 11 in Act 3.
-- **Six kinds of deck, each forced, 44 runs each:** Light 25, Cracks 15, Ore 12, Walls 8, Cairns 8, Edges 4. Before: 23, 8, 14, 6, 5, 3.
-- **The new King is easier than the old one, and that is all of the gain.** He ends 41 of the 136 runs that reach him, 57 of 135 before, and takes 28 of 70 health where he took 37. Nobody dies to him before turn three now.
-- **He gives most decks no fight.** Of the 95 runs that beat him, 34 did it by turn two and 58 lost no health to him at all.
-- **Edges are the one kind he still stops:** they beat him 4 times of 17. In the runs he ends, his Miners stand four and five deep in front of him and most of his 1868 health is still there.
-- The Great Tor ends 52 of 299, for 22 health; The Mason 35 of 198, for 27. The Foreman, in Act 2, takes 29 health a fight.
-- How: 352 runs on Hard by test players that see only what a player sees, in their quick form (they do not play ahead between fights), on 23bb75db5. The hosted build is that one with two rooms of Act 3 made softer, A Dry Fountain and The Lamp-thief, so it may read a little easier still. Regular and cards at random were not played.
+- **On Hard the strongest test player won 23 of 44 runs, so 38 to 66 in 100**; on 95f91ba08, the build before, 19 of the same 44. The player with a person's habits won 23 of 44 as well (18 before).
+- **Six kinds of deck, each forced, 44 runs each: Light 24, Ore 18, Cracks 16, Walls 13, Edges 12, Cairns 11.** Light is well ahead (40 to 68 in 100); the other five are too close together to rank.
+- **These replace the numbers this page gave before** (25, 12, 15, 8, 4, 8). A player held to a kind used to walk past the first morning when its own pair was not laid out, which no person does. In the 107 of 264 runs where that had happened it now takes a pair, and wins 36 where it won 17.
+- **So the first morning is worth a lot:** a pair in hand doubled the runs won. And Edges are not the weak kind they looked: 12 of 44, where the earlier count had 4.
+- **The King still gives most decks no fight.** He ends 38 of the 132 forced runs that reach him, for 29 of 70 health, but of the 94 that beat him 32 did it by turn two and 52 lost nothing to him.
+- The other bosses: The Mason, in Act 2, ends 35 of 197 for 27 health, The Great Tor, in Act 1, 29 of 259 for 17. The dearest hard fight is The Foreman (26 health), the dearest ordinary rooms A Mender at the Wall and The Miners, both of Act 3 (26).
+- How: 264 forced runs on this build, and 88 of the two free players on 23bb75db5, which is this one with two rooms of Act 3 harder. On Hard, by test players that see only what a player sees, in their quick form (they do not play ahead between fights). A build hosted since then changes three small things and was not read.

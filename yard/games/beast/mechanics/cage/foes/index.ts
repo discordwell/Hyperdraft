@@ -16,7 +16,6 @@ import { copy } from "./copy.ts";
 import { crawler } from "./crawler.ts";
 import { director } from "./director.ts";
 import { extraDog } from "./extra_dog.ts";
-import { scp096 } from "./famous.ts";
 import { fenceWalker } from "./fence_walker.ts";
 import { gateGuard } from "./gate_guard.ts";
 import { gold } from "./gold.ts";
@@ -28,6 +27,8 @@ import { moth } from "./moth.ts";
 import { oldWing } from "./old_wing.ts";
 import { patient } from "./patient.ts";
 import { scp079 } from "./scp_079.ts";
+import { scp096 } from "./scp_096.ts";
+import { scp035 } from "./scp_035.ts";
 import { scp173 } from "./scp_173.ts";
 import { scp682 } from "./scp_682.ts";
 import { scp914 } from "./scp_914.ts";
@@ -87,6 +88,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   scp_079: scp079,
   scp_682: scp682,
   scp_914: scp914,
+  scp_035: scp035,
   scp_173: scp173,
   scp_096: scp096,
 };
@@ -335,6 +337,12 @@ export function foesWalk(p: PointCtx): void {
     });
   }
 }
+
+/** And then what each thing still loose does to him before the door is judged, front first. */
+export const foesLast = (p: PointCtx): void =>
+  each(p, "last", (hook, x) => {
+    if (!x.inside) hook(x);
+  });
 
 /** Each thing on the board that says which bars count at its door, by uid, with how many of those up now do. */
 export const foesCount = (s: CageState): readonly { readonly uid: number; readonly bars: number }[] =>

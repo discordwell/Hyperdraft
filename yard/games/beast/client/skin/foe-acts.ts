@@ -8,7 +8,7 @@
 
 import type { SignKind } from "../../mechanics/types.ts";
 import { BODIES, type BodyKind, NEXT_DOWN } from "./foe-bodies.ts";
-import { ease, type FoePose, leap, swell, trip } from "./foe-pose.ts";
+import { ease, type FoePose, heave, leap, swell, trip } from "./foe-pose.ts";
 
 /** How far into an act what the rule does lands, in ms at Normal. */
 export const FOE_LEAD = 300;
@@ -62,7 +62,7 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   misses: { ms: 560, aim: "none", at: (t) => ({ up: leap(t, 0, 520, 0.42), tip: 0.2 * sin((t / 560) * 2 * PI) * swell(t, 0, 280, 560) }) },
 
   // ---- Act 2
-  // The Clerk goes up with his stamp over his head, in the cage or out of it, and brings it down as it lands on each card left.
+  // The Clerk goes up with his stamp over his head and brings it down as it lands on each card left.
   cuts: {
     ms: 760, aim: "none",
     at: (t) => ({ up: leap(t, 30, L, 0.42) + leap(t, L + 100, 700, 0.12), tall: 1 + 0.1 * swell(t, 40, 180, 280) - 0.24 * swell(t, L - 30, L + 20, 480), wide: 1 + 0.14 * swell(t, L - 30, L + 20, 480), tip: 0.3 * trip(t, 180, L, L + 90, 560), attack: trip(t, 170, L, L + 90, 560) }),
@@ -121,6 +121,10 @@ export const FLEES = "flees";
 /** As long as the longest way there takes (packages/shell/src/stage/director.ts `walkMs`), and until it stands still. */
 export const FLEES_MS = 1160;
 
+/** The move of a thing a cage that bursts lets go of, as its kind of body does (foe-bodies.ts `bursts`), and as long as one that runs in. */
+export const BURSTS = "bursts";
+export const BURSTS_MS = FLEES_MS;
+
 /** The move of a thing that another's act touches: it starts back as that lands, and shakes it off. */
 export const ANSWERS = "answers";
 const answers: FoeAct = {
@@ -155,13 +159,24 @@ export const STANCES = {
   apes: (t: number): FoePose => ({ attack: (0.34 + 0.12 * sin(t / 340)) * ease(t, 0, 320), tall: 1 + (0.07 + 0.03 * sin(t / 340)) * ease(t, 0, 320), tip: 0.1 * sin(t / 680) * ease(t, 0, 320), across: -0.14 * ease(t, 0, 320) }),
   // The Rat Swarm climbs up the bars, all of it shaking, once one more card of his is more than they hold.
   strains: (t: number): FoePose => ({ attack: 0.5 * ease(t, 0, 260) + 0.2 * sin(t / 70) * ease(t, 160, 320), tall: 1 + 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 55), wide: 1 - 0.06 * ease(t, 0, 260), tip: 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 45), across: -0.12 * ease(t, 0, 260) }),
+  // Everything in a cage that will burst as he ends the turn shoves at its bars, all together (2026-12-22).
+  shoves: (t: number): FoePose => ({ attack: (0.2 + 0.35 * heave(t)) * ease(t, 0, 260), across: 0.09 * heave(t), up: 0.03 * heave(t), tall: 1 + (0.03 + 0.08 * heave(t)) * ease(t, 0, 260), tip: -0.1 * heave(t) }),
   // The One from the Vents is up off the floor and squeezed small, its head no higher than it was, once his cards miss it.
   hides: (t: number): FoePose => ({ up: 0.34 * ease(t, 0, 320) + 0.01 * sin(t / 420), tall: 1 - 0.36 * ease(t, 0, 320), wide: 1 - 0.26 * ease(t, 0, 320), tip: 0.03 * sin(t / 700) }),
+  // The last Kennel Dog of a pack sits back with its head up while it waits for tomorrow (2026-12-22), and looks from side to side.
+  listens: (t: number): FoePose => ({ tip: -0.26 * ease(t, 0, 320), tall: 1 + 0.05 * ease(t, 0, 320), across: 0.06 * ease(t, 0, 320), spin: 0.12 * sin(t / 900) * ease(t, 320, 700) }),
   // The Head of the Table sits up with its gavel in the air while he can aim no card (its arm is act2.ts's).
   order: (t: number): FoePose => ({ tall: 1 + 0.05 * ease(t, 0, 300) }),
   // SCP-173 while he looks at it (2026-12-22): caught in the middle of a step, all its weight forward, and nothing of it
   // moves (its leg and its arms are elites1.ts's).
   watched: (t: number): FoePose => ({ tip: 0.13 * ease(t, 0, 60), across: -0.06 * ease(t, 0, 60) }),
+  // SCP-035 once whoever wore it has run in (2026-12-22): the coat goes down empty, and the mask lies on the floor with its face
+  // up (elites3.ts lays it there).
+  fell: (t: number): FoePose => ({ tall: 1 - 0.5 * ease(t, 40, 300) - 0.05 * swell(t, 260, 340, 460), wide: 1 + 0.12 * ease(t, 60, 320) }),
+  // SCP-096 (2026-12-22): it sits with its back to him and its face in its hands, and shakes, until he aims a card at it; then
+  // it is up and turned to him, a step nearer, its mouth open (its legs, its arms and its jaw are elites1.ts's).
+  sobs: (t: number): FoePose => ({ spin: 2.35 * ease(t, 0, 300), across: 0.05 * ease(t, 0, 300), tall: 1 + 0.012 * sin(t / 260) }),
+  seen: (t: number): FoePose => ({ across: -0.12 * ease(t, 0, 200), tall: 1 + 0.05 * swell(t, 60, 200, 380) }),
   // SCP-914 stands on 1:1 (2026-12-22): it shivers, and its output door stands open a crack; once he has aimed at it, wide, for
   // the copy (the door is elites2.ts's). It shuts as the dial turns on.
   ajar: (t: number): FoePose => ({ tall: 1 + 0.035 * ease(t, 0, 300) + 0.008 * sin(t / 70) }),

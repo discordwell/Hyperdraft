@@ -12,10 +12,10 @@
 //                                                                                  place; or its number, then a letter)
 //   order:<id>:s>…, e>…             the same twice: its strike or its meal, then    turn.tsx `putAt`
 //                                   the strike it guards against
-//   order:<id>:r                    drag the follower over the hand                board/water.tsx
 //   pack mech:fall:act:…            drag the follower to the seabed's second       board/water.tsx `Acting`
 //                                   button; one that names a thing then waits,
 //                                   and a press on the thing is it
+//   pack mech:fall:rise:f3          drag the follower over the hand                board/water.tsx
 //   pack mech:fall:ink:c5.c9g…      press each card, then Maren, or, of a card     ink.tsx (or drag each onto her)
 //                                   with no colour, the one of her three it is
 //   pack mech:fall:stones:…         press a pearl of each colour in turn           stones.tsx (or drag each into its stone)
@@ -60,7 +60,7 @@ function placesTo(obs: PgObs | null, follower: number, to: OrderChoice): readonl
   const t = obs?.turn ?? null;
   const ways = t?.choices[follower] ?? [];
   if (t === null || !ways.some((w) => (w.order.kind === "s" || w.order.kind === "e") && w.order.guards !== undefined)) return [to];
-  if (to.kind === "r" || to.kind === "w") return [to];
+  if (to.kind === "w") return [to];
   const now = orderOf(t.draft, follower);
   const acts: OrderChoice | null = to.kind === "g" ? null : { kind: to.kind };
   const guard: OrderChoice | null = to.guards === undefined ? null : { kind: "g", guards: to.guards };
@@ -129,8 +129,9 @@ export const gestures: Gestures<Shape> = (l, obs): Gesture => {
   }
   const mine = actOf(key);
   if (mine?.act === "act") return actGesture(obs, key, mine);
+  if (mine?.act === "rise") return carried(mine.follower, DROP.rise);
   if (mine?.act === "stones") return inTurn(mine.colours.map((c): Gesture => ({ kind: "click", at: sel.control(`stone:${c}`) })));
-  if (mine?.act === "ink") return inTurn(mine.cards.flatMap((c): Gesture[] => [{ kind: "click", at: sel.card(c.card) }, { kind: "click", at: sel.control(`ink:${c.colour === undefined ? DROP.maren : DROP.pearl(c.colour)}`) }]));
+  if (mine?.act === "ink") return inTurn(mine.cards.flatMap((c): Gesture[] => [{ kind: "click", at: sel.card(c.card) }, { kind: "click", at: sel.control(c.colour === undefined ? `ink:${DROP.maren}` : `ink-up:${DROP.pearl(c.colour)}`) }]));
   const a = packOf(l);
   if (a?.t === "play") return playGesture(obs, key, a.card as number, a.target as number | null);
   if (a?.t === "endTurn") return { kind: "click", at: sel.control(CONTROL.endTurn) };

@@ -15,6 +15,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { atEnd } from "../../packages/tmp/src/index.ts";
 import { GIT_ENV, gitTry, refuseNever, sha } from "./lanes.ts";
 
 export type Timed = { readonly code: number | null; readonly out: string; readonly err: string; readonly hung: boolean; readonly ms: number };
@@ -38,14 +39,24 @@ const groupAlive = (pid: number | undefined): boolean => {
   }
 };
 
+/** The groups running now. A group of its own hears nothing of this process being stopped, so this process tells it. */
+const running = new Set<number>();
+const stopRunning = (): void => {
+  for (const pid of running) killGroup(pid, "SIGTERM");
+};
+
 /**
  * Runs a command in a process group of its own. At `limitMs` the whole group is killed and the run is `hung`. When
- * the command ends, whatever it left in its group is killed too: a stage's end leaves no process of its own.
+ * the command ends, whatever it left in its group is killed too: a stage's end leaves no process of its own. Nor does
+ * one that is stopped: a `yard playable` stopped by hand left its browser run holding the machine's one browser slot for
+ * 25 minutes (2026-12-22). `stop` ends it as its limit does.
  */
-export function runTimed(cmd: string, args: readonly string[], cwd: string, limitMs: number, env: NodeJS.ProcessEnv = process.env, credit?: () => number): Promise<Timed> {
+export function runTimed(cmd: string, args: readonly string[], cwd: string, limitMs: number, env: NodeJS.ProcessEnv = process.env, credit?: () => number, stop?: AbortSignal): Promise<Timed> {
   return new Promise((done) => {
     const started = Date.now();
+    atEnd(stopRunning);
     const child = spawn(cmd, [...args], { cwd, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+    if (child.pid !== undefined) running.add(child.pid);
     let out = "";
     let err = "";
     let hung = false;
@@ -59,6 +70,7 @@ export function runTimed(cmd: string, args: readonly string[], cwd: string, limi
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      if (child.pid !== undefined) running.delete(child.pid);
       killGroup(child.pid, "SIGKILL");
       const until = Date.now() + 5000;
       const settle = () => {
@@ -77,10 +89,16 @@ export function runTimed(cmd: string, args: readonly string[], cwd: string, limi
         timer = setTimeout(atLimit, more);
         return;
       }
+      end();
+    };
+    const end = (): void => {
+      if (settled) return;
       hung = true;
       killGroup(child.pid, "SIGTERM");
       setTimeout(() => killGroup(child.pid, "SIGKILL"), 2000).unref();
     };
+    if (stop?.aborted === true) end();
+    else stop?.addEventListener("abort", end, { once: true });
     let timer = setTimeout(atLimit, limitMs);
     child.on("error", (e) => {
       err += String(e);
@@ -102,11 +120,11 @@ export function runTimed(cmd: string, args: readonly string[], cwd: string, limi
 export type PushFault = "push.rejected" | "push.hung" | "push.failed" | "push.no-renew" | "push.renew-failed";
 export type PushOut = { readonly ok: true; readonly ms: number; readonly note: string } | { readonly ok: false; readonly code: PushFault; readonly message: string };
 
-const REJECTED = /\[rejected\]|non-fast-forward|fetch first|\(stale info\)|Updates were rejected/;
+const REJECTED = /\[rejected\]|non-fast-forward|fetch first|\(stale info\)|Updates were rejected|cannot lock ref/;
 
-/** `git push <remote> <trunk>`, under a time limit. */
-export async function pushTrunk(repo: string, remote: string, trunk: string, limitS: number): Promise<PushOut> {
-  const args = ["push", "--porcelain", remote, `refs/heads/${trunk}:refs/heads/${trunk}`];
+/** `git push <remote> <trunk>`, under a time limit: the local branch of that name, or `from`, a commit no branch here need hold. */
+export async function pushTrunk(repo: string, remote: string, trunk: string, limitS: number, from = `refs/heads/${trunk}`): Promise<PushOut> {
+  const args = ["push", "--porcelain", remote, `${from}:refs/heads/${trunk}`];
   refuseNever(args);
   const r = await runTimed("git", args, repo, limitS * 1000, GIT_ENV());
   if (r.hung) return { ok: false, code: "push.hung", message: `the push ran past its limit of ${limitS} s and was stopped with every process it started; nothing is known to have reached ${remote}` };

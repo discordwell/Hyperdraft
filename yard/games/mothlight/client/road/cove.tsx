@@ -4,15 +4,16 @@ import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.t
 import type { Action } from "../../../../packages/core/src/index.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { BED } from "../../content/road.ts";
+import { bedOf } from "../../mechanics/road.ts";
 import { Place, pictureOf, upgradeWord, wideOf } from "./place.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
 
 /** The bed as the page offers it: what it does, or why it cannot be had now. */
 export type Bed = { readonly key: ActionKey | null; readonly does: string };
-export function bedOf(legal: readonly { readonly key: ActionKey; readonly action: Action }[], { hp, maxHp, gold }: { readonly hp: number; readonly maxHp: number; readonly gold: number }): Bed {
+export function bedShown(legal: readonly { readonly key: ActionKey; readonly action: Action }[], run: Parameters<typeof bedOf>[0]): Bed {
   const key = legal.find((l) => l.action.t === "mech" && l.action.payload === "bed")?.key ?? null;
-  return { key, does: hp >= maxHp ? "You are not hurt" : key === null ? `${BED} gold, and you have ${gold}` : `Pay ${BED} gold, heal to full` };
+  const { hp, gold } = bedOf(run), missing = run.maxHp - run.hp;
+  return { key, does: missing <= 0 ? "You are not hurt" : hp === 0 ? "You have no gold for it" : `Pay ${gold} gold, heal ${hp === missing ? "to full" : `${hp}, to ${run.hp + hp} of ${run.maxHp}`}` };
 }
 
 export function Cove(props: { readonly box: DesignBox; readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly bed: Bed; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {

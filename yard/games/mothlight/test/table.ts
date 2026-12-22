@@ -42,6 +42,8 @@ export function play(state: GameState, ...keys: string[]): GameState {
   return state;
 }
 /** The numbers in a card's words, in their order: a rule is tested on whatever numbers the cards have today. */
+/** A Cocoon's Block, the starting card most fights here are filled with. */
+export const cocoon = (): number => nums("fold")[0]!;
 export const nums = (card: string): number[] => [...cardTextAt({ game, combat: null }, game.content.cards[cardKey(card.replace("+", ""))]!, card.endsWith("+") ? 1 : 0).matchAll(/\d+/g)].map(Number);
 export const legal = (state: GameState): string[] => observe(gameOf(state), state).legal.map((l) => l.key);
 
@@ -49,6 +51,11 @@ export function page(state: GameState) {
   const s = observe(gameOf(state), state).screen;
   if (s.view !== "encounter") throw new Error(s.view);
   return s;
+}
+/** A fight laid out with this much energy in hand. */
+export function withEnergy(state: GameState, energy: number): GameState {
+  enc(state).player.energy = energy;
+  return state;
 }
 /** No foe moves this turn. */
 export function quiet(state: GameState): GameState {

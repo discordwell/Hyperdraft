@@ -11,7 +11,9 @@ export const enemies: EnemyDef[] = [];
 
 type Role = "regular" | "elite" | "boss";
 /** How much harder the foes of an act hit, and how much more they stand, than they were first written: a foe that stands must be felt, and one hand must not settle a hard fight. */
-const HARDER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.15 }, 2: { regular: 1.2, elite: 1.2, boss: 1.2 }, 3: { regular: 1.3, elite: 1.3, boss: 1.3 } };
+const HARDER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.4 }, 2: { regular: 1.1, elite: 1.25, boss: 1.3 }, 3: { regular: 1.25, elite: 1.35, boss: 1.45 } };
+/** And on Hard again: people who had never seen the game won five of six Hard runs, and half of their fights cost them nothing (22 December). */
+const FIERCER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1.2, elite: 1.15, boss: 1.15 }, 2: { regular: 1.15, elite: 1.05, boss: 1.1 }, 3: { regular: 1.2, elite: 1.1, boss: 1.2 } };
 const STOUTER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.25 }, 2: { regular: 1, elite: 1.15, boss: 1.1 }, 3: { regular: 1, elite: 1.15, boss: 1.1 } };
 const hit = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
 const block = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
@@ -34,11 +36,11 @@ function foe(act: ActNo, key: string, name: string, role: Role, written: number,
   const hp = Math.round(written * (STOUTER[act]?.[role] ?? 1));
   const actions = [] as unknown as [ActionDef, ...ActionDef[]];
   const softer = (op: Op): Op => (op.op === "attack" && typeof op.amount === "number" && typeof op.times === "number" ? { ...op, amount: op.amount - Math.floor((act - 1) / op.times) } : op);
-  const harder = (op: Op): Op => (op.op === "attack" && typeof op.amount === "number" ? { ...op, amount: Math.round(op.amount * (HARDER[act]?.[role] ?? 1)) } : op);
+  const by = (more: number) => (op: Op): Op => (op.op === "attack" && typeof op.amount === "number" ? { ...op, amount: Math.round(op.amount * more) } : op);
+  const harder = HARDER[act]?.[role] ?? 1, onHard = harder * (FIERCER[act]?.[role] ?? 1);
   const move = ([label, ...written]: Move): ActionId => {
-    const effect = written.map(harder);
     const made = actionId(`${id}_${actions.length}`);
-    actions.push({ id: made, name: label, effect: effect.map(softer), hardEffect: effect });
+    actions.push({ id: made, name: label, effect: written.map(by(harder)).map(softer), hardEffect: written.map(by(onHard)) });
     return made;
   };
   const attack: Record<ActionId, ActionId> = {};
@@ -92,7 +94,7 @@ const harbour = {
   port: foe(1, "port", "Port", "elite", 48, [{ is: "twin", n: 18 }], ["Red glare", hit(8)], ["Swing", hit(5), block(5)]),
   starboard: foe(1, "star", "Starboard", "elite", 48, [{ is: "twin", n: 18 }], ["Green glare", hit(3, 2)], ["Swing", hit(9)]),
   snuffer: foe(1, "snuff", "Old Snuffer", "elite", 98, [{ is: "drinks", n: 3 }], ["Pinch", hit(10)], ["Smother", block(8), hit(7)], ["Snuff", hit(13)]),
-  king: foe(1, "boss", "The Buoy King", "boss", 145, [{ is: "rights", n: 35 }], ["Black tide", hit(10), block(5)], ["Shipwreck", hit(5, 2)], ["Low water", block(5), hit(6)], ["High water", hit(16)]),
+  king: foe(1, "boss", "The Buoy King", "boss", 145, [{ is: "rights", n: 60 }], ["Black tide", hit(10), block(5)], ["Shipwreck", hit(5, 2)], ["Low water", block(5), hit(6)], ["High water", hit(16)]),
   // Two hard turns, then three light ones that leave you worse off for the next two: waiting him out costs more each round.
   master: foe(1, "master", "The Harbour Master", "boss", 160, [{ is: "arms", n: ARMS }],
     ["Harbour dues", hit(2, ARMS)], ["All hands", hit(3, ARMS)], ["Ink", on("shaken", 1), hit(1, ARMS)], ["Batten down", block(8), hit(1, ARMS)], ["Roll call", hit(1, ARMS), flame(1)]),
@@ -115,7 +117,7 @@ const choir = {
   pane: foe(2, "pane", "Pane", "regular", 75, [], ["Shard", hit(13)], ["Glint", hit(9), on("bleeding")]),
   precentor: foe(2, "cantor", "Precentor", "elite", 136, [{ is: "leads" }], ["Give the note", rally(2), hit(9)], ["Beat time", hit(20)]),
 };
-const window = foe(2, "window", "Rose Window", "elite", 164, [{ is: "splits", into: choir.pane }], ["Glare", hit(28)], ["Lead lines", block(10), hit(20)]);
+const window = foe(2, "window", "Rose Window", "elite", 164, [{ is: "splits", into: choir.pane }], ["Lead lines", block(10), hit(20)], ["Glare", hit(28)]);
 const bell = foe(2, "bell", "The Great Bell", "boss", 150, [{ is: "swells", n: 2 }], ["Toll", hit(18)], ["Boom", hit(9, 2)], ["Hum", block(12), hit(10)]);
 // A keeper who comes back grows while you wait, or fills your deck: felling the first shape is your choice, and Flame comes
 // to you every quiet turn, so without it the safe way was to sit still for good (a reading, 2026-12-22: a hundred turns).
@@ -144,11 +146,11 @@ const sound = {
   mourner: foe(3, "mourner", "The Mourner", "elite", 190, [{ is: "mourns", n: 4 }], ["Veil", block(12), hit(13)], ["Lament", hit(22)], ["Wail", hit(10, 2)]),
 };
 const moon = foe(3, "jelly", "Moon Drop", "regular", 88, [{ is: "falls", into: sound.droplet, count: 2, name: "Droplet" }], ["Moonburn", on("bleeding"), hit(11)], ["Falling stars", hit(5, 3)]);
-const last = foe(3, "last", "The Last Dark", "boss", 200, [{ is: "fears" }], ["Nightfall", hit(40)], ["No stars", hit(17, 2)], ["Hush of the sea", block(18), hit(28)]);
+const last = foe(3, "last", "The Last Dark", "boss", 200, [{ is: "dims" }], ["Nightfall", hit(27)], ["No stars", hit(12, 2)], ["Hush of the sea", block(18), hit(19)]);
 const ring = foe(3, "ring", "The Diamond Ring", "boss", 185, [{ is: "spines", n: 2 }], ["Glitter", hit(6, 4)], ["Flare", hit(26)]);
 const total = foe(3, "total", "Totality", "boss", 175, [{ is: "hide", n: 5 }], ["Black noon", hit(30)], ["Cold wind", hit(12, 2)]);
 const eclipse = foe(3, "boss", "The Last Eclipse", "boss", 215, [
-  returns("When it falls: the Diamond Ring if you still hold energy, Totality if you hold none. Then the Last Dark.", { held: [ring], spent: [total] }, [last])],
+  returns("When it falls, the Diamond Ring comes if you still hold energy: it has spines. If you hold none, Totality comes: it has a hide. Then the Last Dark, who puts out Flame.", { held: [ring], spent: [total] }, [last])],
   ["Black tide", hit(22), on("bleeding")], ["Penumbra", hit(9, 3), shadow], ["Waxing dark", flame(2), block(15), hit(12)]);
 const lit = foe(3, "lit", "The Dead Light, Lit", "boss", 205, [{ is: "drinks", n: 8 }], ["Beam", hit(35)], ["Sweep", hit(18, 2)]);
 const keeper = foe(3, "keeper", "The Keeper", "boss", 190, [{ is: "cornered" }], ["Bare claw", hit(19)], ["Scrabble", hit(10, 2)]);

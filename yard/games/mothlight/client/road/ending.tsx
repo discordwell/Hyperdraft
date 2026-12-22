@@ -20,8 +20,8 @@ import { Mark, Place, Quiet, pictureOf, RelicPicture, wideOf } from "./place.tsx
 import { glow, night, roadStyle, shadowText, warm } from "./skin/look.ts";
 import { MARKS, markOf } from "./skin/marks.ts";
 import type { RoadView, WayView } from "./view.ts";
+import { list } from "../../mechanics/road.ts";
 
-const list = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`);
 
 /** What the run came to, in a line, and what its lantern did. */
 export const endedWords = (won: boolean, run: RunView, road: RoadView): string => won ? "Three beacons answer, and the ferry comes in." : `It ended in ${game.content.acts[run.act - 1]!.name}, with ${["no beacon", "one beacon", "two beacons", "three beacons"][road.way.filter(w => w.lit).length]} burning.`;

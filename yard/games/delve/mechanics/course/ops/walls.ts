@@ -8,12 +8,12 @@
 // (`gain`): while a Fold stands the wall strikes the Fold's foe for it, and a Rampart gives Wren that much Guard (S16
 // `guards`). What a wall gains by its own fire strikes nothing.
 
-import type { Built, CourseCardData, CourseState, CourseTuning, FoeHit, Who, WorkPort } from "../../types.ts";
+import type { Built, CourseCardData, CourseState, CourseTuning, FoeHit, FoeRef, Where, Who, WorkPort } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import { sizeAt, standingTier, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
-import { isWall, onCourse } from "./counts.ts";
-import { is } from "./family.ts";
+import { freeBeside, isWall, onCourse } from "./counts.ts";
+import { is, reachesBlock } from "./family.ts";
 import type { Family, WorkCtx } from "./family.ts";
 
 // Written out and typed, as the other families write them: a value import of scales.ts or value.ts from a family closes
@@ -23,6 +23,9 @@ import type { Family, WorkCtx } from "./family.ts";
 export const WALLS_SCALE: ScaleWord = "course:drystone walls standing on the course";
 /** The leaf's price of one point of a foe's health (value.ts `FOE_HP`, the chassis's `EVAL_WEIGHTS.enemyHp`). */
 export const FOE_HP_AT_LEAF = 0.6;
+
+/** The share of Works that lay a card that hits next to a wall with room beside it: the rest guard, or dig, or build. */
+const STRIKES_BESIDE = 0.6;
 
 /** A wall that stands on the course now: on a block, not flat, with health (what a foe's hit meets, index.ts). */
 const stands = (b: Built, data: (card: string) => CourseCardData): boolean => onCourse(b) && b.health > 0 && data(b.card).wall !== undefined;
@@ -44,22 +47,51 @@ export function gain(x: WorkCtx, w: Built, amount: number): void {
   x.port.emit("mended", amount, { card: w.uid, block: w.at });
   if (x.r.data(w.card).wall?.guards === true) x.port.guard(amount);
   const who = foldWho(x.c, x.r.data);
-  if (who !== null) x.strike(w.uid, x.foes(x.w.spread[w.at] === true ? "every" : who, w), () => amount, { block: w.at });
+  if (who !== null) wallHits(x, w, x.foes(x.w.spread[w.at] === true ? "every" : who, w), amount);
+}
+
+/**
+ * A wall hits each of `foes` from its block. Each hit is said before it lands, since a hit does not say what dealt it:
+ * the replay had Wren swing once for every hit of a wall's (2026-12-22, seen on the page). What the hit costs the wall
+ * (`lost`) is said once it is said to hit, so the page takes it off the wall then and not under the blow before.
+ */
+function wallHits(x: WorkCtx, w: Built, foes: readonly FoeRef[], amount: number, lost = 0): void {
+  for (const [i, foe] of foes.entries()) {
+    if (!x.foes("every").includes(foe)) continue;
+    x.port.emit("wallHits", amount, { card: w.uid, block: w.at, foe });
+    if (i === 0 && lost > 0) x.port.emit("robbed", lost, { card: w.uid, block: w.at });
+    x.strike(w.uid, [foe], () => amount, { block: w.at, ...(foes.length > 1 ? { sweeps: true } : {}) });
+    if (x.port.over()) return;
+  }
 }
 
 /** HP a mend of `amount` on each of `walls` yields at the leaf: health against the coming hit, and the Fold's strike. */
 const mendWorth = (r: Reading, total: number): number => Math.min(total, r.b.threat) + (r.fold === null ? 0 : FOE_HP_AT_LEAF * total * Math.min(1, r.b.foes));
 
-/** Whether a thing standing on the course, not flat, is to the left of block `at`. */
-const leftOf = (b: Built, at: number): boolean => onCourse(b) && b.at + b.width - 1 < at;
+/** The walls standing where a thing's word reaches, at the leaf. */
+const wallsAt = (where: Where, thing: Built, r: Reading): Built[] => r.c.built.filter((w) => stands(w, r.data) && onCourse(thing) && reachesBlock(where, thing, w.at));
 
-/** The walls standing to a thing's right at the leaf. */
-const wallsRight = (thing: Built, r: Reading): Built[] => r.c.built.filter((w) => stands(w, r.data) && thing.at >= 0 && leftOf(thing, w.at));
+/** What a Gatepost does for the walls it reaches besides their health (2026-12-22): words.ts joins it to the health before it. */
+export const UNBATTERED: Readonly<Record<Where, string>> = { right: "meet every hit: none batters them or reaches past them", next: "meets every hit: none batters it or reaches past it" };
 
-/** What a Gatepost does for its walls besides their health (2026-12-22): words.ts joins it to the health before it. */
-export const UNBATTERED = "meet every hit: none batters them or reaches past them";
+/**
+ * A card laid in blocks `b` to `end` has hit a foe (work.ts, once a fire): each wall next to it with `strikeOff` hits the
+ * front foe for its health and loses half of it, so where a strike is laid is what it is worth.
+ */
+export function strikesOff(x: WorkCtx, b: number, end: number): void {
+  for (const w of x.c.built.filter((v) => stands(v, x.r.data) && (v.at + v.width === b || v.at === end + 1) && x.r.data(v.card).ops.some((o) => o.op === "strikeOff"))) {
+    if (x.port.over()) return;
+    const hits = w.health;
+    const lost = Math.floor(hits / 2);
+    const foes = x.foes("front", w);
+    // With nobody to hit it keeps what it has.
+    if (foes.length === 0) continue;
+    w.health -= lost;
+    wallHits(x, w, foes, hits, lost);
+  }
+}
 
-export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" | "rebuild" | "stagger"> = {
+export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" | "strikeOff" | "rebuild" | "stagger"> = {
   // S17: Raise a Course and Walling Hammer (all, now), Gatepost (right, at every Work).
   mendWalls: {
     part: "P-mason",
@@ -73,9 +105,9 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
         if (x.port.over()) return;
       }
     },
-    words: (op, s) => (op.at === "all" ? `every wall standing gains ${s.n(op.size)} health` : `walls to its right gain ${s.n(op.size)} health at each Work`),
+    words: (op, s) => (op.at === "all" ? `every wall standing gains ${s.n(op.size)} health` : `${op.at === "next" ? "if the next card is a wall, it gains" : "walls to its right gain"} ${s.n(op.size)} health at each Work`),
     worth: (op, _n, thing, r) => {
-      const walls = op.at === "all" ? r.c.built.filter((w) => stands(w, r.data)) : wallsRight(thing, r);
+      const walls = op.at === "all" ? r.c.built.filter((w) => stands(w, r.data)) : wallsAt(op.at, thing, r);
       return mendWorth(r, walls.length * sizeAt(r.t, op.size, thing.tier));
     },
     scales: () => [WALLS_SCALE],
@@ -106,7 +138,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     part: "P-mason",
     fields: { at: is.word("right") },
     fire: () => undefined,
-    words: () => `walls to its right ${UNBATTERED}`,
+    words: (op) => `${op.at === "next" ? "if the next card is a wall, it" : "walls to its right"} ${UNBATTERED[op.at]}`,
     // What it spares is in the leaf's HP after the foes' turn, through the course's own hit (index.ts).
     worth: () => 0,
     scales: () => [],
@@ -117,9 +149,19 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     part: "P-mason",
     fields: { at: is.word("right"), size: is.size },
     fire: () => undefined,
-    words: (op, s) => `each hit a wall to its right takes hits that foe back for ${s.n(op.size)}`,
+    words: (op, s) => `${op.at === "next" ? "if the next card is a wall, each hit it takes" : "each hit a wall to its right takes"} hits that foe back for ${s.n(op.size)}`,
     // At the leaf each foe lands one hit a turn and one wall takes it.
-    worth: (op, _n, thing, r) => (wallsRight(thing, r).length === 0 ? 0 : FOE_HP_AT_LEAF * sizeAt(r.t, op.size, thing.tier) * r.b.foes),
+    worth: (op, _n, thing, r) => (wallsAt(op.at, thing, r).length === 0 ? 0 : FOE_HP_AT_LEAF * sizeAt(r.t, op.size, thing.tier) * r.b.foes),
+    scales: () => [],
+  },
+  // Turf Wall and Gate Hurdle (2026-12-22): its fire does nothing; the Work reads it once a card laid has hit (`strikesOff`).
+  strikeOff: {
+    part: "P-mason",
+    fields: {},
+    fire: () => undefined,
+    words: () => "when a card beside it hits, it hits the front foe for its health and loses half of it",
+    // A strike a Work beside it, where there is room for one, at the health it has once it has fired.
+    worth: (_op, _n, thing, r) => (freeBeside(r.c, thing) === 0 ? 0 : FOE_HP_AT_LEAF * STRIKES_BESIDE * (thing.health + sizeAt(r.t, r.data(thing.card).wall!.mend, thing.tier))),
     scales: () => [],
   },
   // Rebuild (2026-12-22): it throws the wall that ends in the block before it, so it is worth its block in a turn no foe
@@ -177,7 +219,7 @@ export function thickestWall(c: CourseState, data: (card: string) => CourseCardD
  * Gatepost stands on the course to its left. Read where a foe's hit meets the walls (index.ts `strikeWalls`).
  */
 export function unbattered(c: CourseState, data: (card: string) => CourseCardData, at: number): boolean {
-  return c.built.some((b) => leftOf(b, at) && data(b.card).ops.some((o) => o.op === "unbatter"));
+  return c.built.some((b) => onCourse(b) && data(b.card).ops.some((o) => o.op === "unbatter" && reachesBlock(o.at, b, at)));
 }
 
 /**
@@ -186,8 +228,8 @@ export function unbattered(c: CourseState, data: (card: string) => CourseCardDat
  */
 export function hitBacks(c: CourseState, data: (card: string) => CourseCardData, t: CourseTuning, took: readonly number[]): FoeHit[] {
   return c.built
-    .filter((b) => took.some((at) => leftOf(b, at)))
-    .flatMap((b) => data(b.card).ops.flatMap((o) => (o.op === "hitBack" ? [{ card: b.uid, block: b.at, width: b.width, laid: false, edge: false, amount: sizeAt(t, o.size, standingTier(b)) }] : [])));
+    .filter(onCourse)
+    .flatMap((b) => data(b.card).ops.flatMap((o) => (o.op === "hitBack" && took.some((at) => reachesBlock(o.at, b, at)) ? [{ card: b.uid, block: b.at, width: b.width, laid: false, edge: false, amount: sizeAt(t, o.size, standingTier(b)) }] : [])));
 }
 
 /**

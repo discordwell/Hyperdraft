@@ -3,8 +3,9 @@
 // stage swims everyone there (scene.ts); a page with no stage, and the page's first frame, stand their numbers there.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import { subjectOf } from "../../skin/cast.ts";
 import type { StrikeRef } from "../shape.tsx";
-import type { Board, Fish, Kin, Lane } from "./board.ts";
+import type { Board, Fish, Hunter, Kin, Lane } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
 import { TOP, along, clamp, inZone, lerp, letter, lifeBox, lifeLeft, reachX, swimway } from "./measure.ts";
 import { placeOn, small } from "./saddle.ts";
@@ -58,18 +59,41 @@ export function homes(kin: readonly Kin[], m: Measure): ReadonlyMap<number, Pt> 
 
 /** Column and row of each place, in the order they are taken: there and back, so that each is beside the next. */
 const SIX: readonly (readonly [0 | 1, 0 | 1 | 2])[] = [[0, 0], [1, 0], [1, 1], [0, 1], [0, 2], [1, 2]];
-/** Whose each place is, for one fight's water (`Spots` is made new, or emptied, with each). */
-const kept = new WeakMap<Spots, Map<number, number>>();
+/** Whose each place is, and which a hunter's ring has closed, for one fight's water (`Spots` is made new, or emptied, with each). */
+type Six = { readonly whose: Map<number, number>; readonly shut: number[] };
+const kept = new WeakMap<Spots, Six>();
+const sixOf = (spots: Spots): Six => {
+  let six = kept.get(spots);
+  if (six === undefined) kept.set(spots, (six = { whose: new Map(), shut: [] }));
+  return six;
+};
 
-/** Gives whoever has none the first place that is free, and keeps everyone else's. */
-function take(six: Map<number, number>, ids: readonly number[]): Map<number, number> {
+/** Gives whoever has none the first place that is free, and keeps everyone else's. A place the ring has closed is nobody's. */
+function take(six: Map<number, number>, ids: readonly number[], shut: readonly number[]): Map<number, number> {
   for (const id of [...six.keys()]) if (!ids.includes(id)) six.delete(id);
   for (const id of ids) if (!six.has(id)) {
-    const taken = new Set(six.values());
+    const taken = new Set([...six.values(), ...shut]);
     const free = SIX.findIndex((_, i) => !taken.has(i));
     if (free >= 0) six.set(id, free);
   }
   return six;
+}
+
+/** The place a ring closes next: the last that is free, or, with none free, that of whoever will sink for it. */
+function closesNext({ whose, shut }: Six, fish: readonly Pick<Fish, "id" | "crowded">[]): number | null {
+  const open = SIX.map((_, i) => SIX.length - 1 - i).filter((i) => !shut.includes(i));
+  const out = fish.find((f) => f.crowded && whose.has(f.id));
+  const taken = new Set(fish.flatMap((f) => whose.get(f.id) ?? []));
+  return open.find((i) => !taken.has(i)) ?? (out === undefined ? (open[0] ?? null) : whose.get(out.id)!);
+}
+
+/** The places of her six that a ring has closed, `n` of them: each stays closed. With them, the one it takes as her next turn starts, or null. */
+export function ringOf(b: Pick<Board, "fish" | "floor">, spots: Spots, n: number): { readonly shut: readonly number[]; readonly next: number | null } {
+  const six = sixOf(spots);
+  while (six.shut.length > n) six.shut.pop();
+  while (six.shut.length < n) six.shut.push(closesNext(six, b.fish) ?? 0);
+  placesOfSix(spots, b.fish);
+  return { shut: six.shut, next: b.floor.next < b.floor.all - six.shut.length ? closesNext(six, b.fish) : null };
 }
 
 /**
@@ -77,9 +101,8 @@ function take(six: Map<number, number>, ids: readonly number[]): Map<number, num
  * sent, so nobody moves because another came, went or was sent out. One that joins takes the first that is free.
  */
 export function placesOfSix(spots: Spots, fish: readonly Pick<Fish, "id">[]): ReadonlyMap<number, number> {
-  let six = kept.get(spots);
-  if (six === undefined) kept.set(spots, (six = new Map()));
-  return take(six, fish.map((f) => f.id));
+  const { whose, shut } = sixOf(spots);
+  return take(whose, fish.map((f) => f.id), shut);
 }
 
 /** Where a place is. A seventh, which has none, is at the middle of them. The middle row's sign and the numbers under each have their room. */
@@ -87,11 +110,20 @@ export function berth(i: number | undefined, m: Measure): Pt {
   const at = i === undefined ? undefined : SIX[i];
   if (at === undefined) return { x: m.wait.x, y: m.wait.y };
   const [col, row] = at;
-  // With the head of a guest under the water's top; under the MATH button on a desk.
-  const top = TOP + (m.phone ? 66 : 48);
-  const high = (m.H - 5 - top) / 3;
+  const { top, high } = rowsOf(m);
   // A body and the numbers under it, in the middle of its share of the column.
   return { x: m.col * (col + 0.5), y: top + row * high + (high - 118) / 2 + 46 };
+}
+/** Where the three rows of places begin, and how high each is: with the head of a guest under the water's top; under the MATH button on a desk. */
+function rowsOf(m: Measure): { readonly top: number; readonly high: number } {
+  const top = TOP + (m.phone ? 66 : 48);
+  return { top, high: (m.H - 5 - top) / 3 };
+}
+/** The water of a place, from edge to edge. */
+export function cellOf(i: number, m: Measure): Pt & { readonly rx: number; readonly ry: number } {
+  const [col, row] = SIX[i]!;
+  const { top, high } = rowsOf(m);
+  return { x: m.col * (col + 0.5), y: top + (row + 0.5) * high, rx: m.col / 2, ry: high / 2 };
 }
 
 /** Where one that makes room for a seventh goes down: beside the heap. */
@@ -110,7 +142,7 @@ export function actsAt(m: Measure): Pt {
 export function ghostsAt(b: Pick<Board, "fish" | "ghosts">, spots: Spots, m: Measure): ReadonlyMap<number, Pt> {
   const six = new Map(placesOfSix(spots, b.fish));
   const stay = b.fish.filter((f) => f.dies !== "now" && !f.leaves).map((f) => f.id);
-  take(six, [...stay, ...b.ghosts.filter((g) => !g.goes).map((g) => g.id)]);
+  take(six, [...stay, ...b.ghosts.filter((g) => !g.goes).map((g) => g.id)], sixOf(spots).shut);
   // With all six taken, one that joins in the hunt's turn has the place of one that is sunk by then.
   const freed = b.fish.filter((f) => f.dies !== null && six.has(f.id)).map((f) => six.get(f.id)!);
   for (const g of b.ghosts) if (g.late && !six.has(g.id) && freed.length > 0) six.set(g.id, freed.shift()!);
@@ -118,11 +150,8 @@ export function ghostsAt(b: Pick<Board, "fish" | "ghosts">, spots: Spots, m: Mea
   return new Map(b.ghosts.map((g) => [g.id, g.goes ? edgeAt(m, gone++) : berth(six.get(g.id), m)]));
 }
 
-/** Where a fish told to rise hangs: at the water's foot, over the empty place in the hand that waits for it. */
-export function hangAt(b: Pick<Board, "fish">, id: number, m: Measure): Pt {
-  const i = b.fish.filter((f) => f.order.kind === "r").findIndex((f) => f.id === id);
-  return { x: m.slots[Math.max(0, i)] ?? Math.min(m.food.x + 330 + Math.max(0, i) * 130, m.W - 60), y: m.H - 62 };
-}
+/** Where a fish held over the hand hangs: at the water's foot, over the empty place there that waits for it. */
+export const hangAt = (m: Measure): Pt => ({ x: m.slot ?? Math.min(m.food.x + 330, m.W - 60), y: m.H - 62 });
 
 /** The seabed's two green buttons (the owner, 2026-12-21: "you see two green buttons"): where each stands when it is up. */
 export const buttonAt = (m: Measure, which: "eat" | "act"): Pt & { readonly r: number } => {
@@ -246,6 +275,27 @@ export const crowded = (attacking: number): boolean => attacking >= CROWD;
 /** Whether a kin lies turned, as Magic's tapped do: it cannot block. */
 export const lies = (k: Pick<Kin, "tapped" | "holds">): boolean => k.tapped && k.holds === null;
 
+// ---- the hunter's own place -------------------------------------------------------------------------------------------------
+
+/** Where a hunter lies whose place is not the open water under its own name: at the top of it, with the sky over it, or, on the turns it dives, under the foot of it. */
+const LIES: Readonly<Record<string, "top" | "dives">> = { gannets: "top", snake_mackerel: "dives" };
+const animal = (art: string): string => subjectOf(art)?.id ?? art;
+const liesOf = (h: Pick<Hunter, "art"> | null): "top" | "dives" | undefined => (h === null ? undefined : LIES[animal(h.art)]);
+export const atTheTop = (h: Pick<Hunter, "art"> | null): boolean => liesOf(h) === "top";
+/** One that dives, on any turn: its blow comes straight up from under it. */
+export const dives = (h: Pick<Hunter, "art"> | null): boolean => liesOf(h) === "dives";
+export const isUnder = (h: Pick<Hunter, "art" | "rests"> | null): boolean => h?.rests === true && dives(h);
+/** Its kin that fall from up there, each down a line of its own, and go back up it. */
+export const falls = (k: { readonly art: string }): boolean => animal(k.art) === "gannet";
+
+/** Where the hunter is this turn. */
+export function den(b: Pick<Board, "hunter">, m: Measure): Pt {
+  const h = b.hunter;
+  if (atTheTop(h)) return { x: m.hunter.x, y: hunterSize(b).h * 0.5 - 4 };
+  // Only its back is seen there, dark along the foot of the water.
+  return isUnder(h) ? { x: m.hunter.x, y: m.H - hunterSize(b).h * 0.62 } : m.hunter;
+}
+
 /** A strike's lane: its way from the foe to Maren, its width and where a guard first stands in it. */
 export type LaneWay = { readonly lane: Lane; readonly way: Way; readonly wide: number; readonly gx: number; readonly row: number; readonly rows: number };
 
@@ -255,12 +305,16 @@ export const width = (n: number, rows: number): number => Math.min(18 + n * 4.6,
 /** Whether a strike is the hunter's: its first of the round, or one after it. */
 export const byHunter = (ref: StrikeRef): boolean => typeof ref === "string";
 
-export function laneWays(lanes: readonly Lane[], at: ReadonlyMap<number, Pt>, m: Measure, hunter: Size): ReadonlyMap<StrikeRef, LaneWay> {
+export function laneWays(b: Pick<Board, "lanes" | "hunter">, at: ReadonlyMap<number, Pt>, m: Measure): ReadonlyMap<StrikeRef, LaneWay> {
+  const { lanes } = b;
+  const hunter = hunterSize(b);
+  // Out of the flock itself, which has the sky over it and nothing under it.
+  const over = atTheTop(b.hunter) ? den(b, m).y - m.hunter.y - 34 : 0;
   const list = lanes
     .map((lane) => {
       const p = byHunter(lane.ref) ? null : at.get(lane.foe);
       // On a phone a little higher: its number is written as large there, and stands clear of his life.
-      const S: Pt = p === undefined || p === null ? { x: throwsFrom(m, hunter), y: m.hunter.y + (m.phone ? 66 : 92) + (m.phone ? 54 : 44) * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
+      const S: Pt = p === undefined || p === null ? { x: throwsFrom(m, hunter), y: m.hunter.y + over + (m.phone ? 66 : 92) + (m.phone ? 54 : 44) * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
       return { lane, S };
     })
     .sort((a, b) => a.S.y - b.S.y);
@@ -349,14 +403,15 @@ export const MAREN = (): Size => sizeOf("maren", "maren");
 
 export function restOf(b: Board, m: Measure, spots: Spots, held: number | null = null): Rest {
   const hs = homes(b.kin, m);
-  const ways = laneWays(b.lanes, hs, m, hunterSize(b));
+  const ways = laneWays(b, hs, m);
   const pack = b.fish.filter((f) => f.order.kind === "s");
   const by = holders(b);
   const packed = attackers(pack, spots, m, held, by);
   const table = atTable(b.fish, spots, m);
   const figures = new Map<FigureId, Pt & Size>();
   figures.set("hero", { ...m.maren, ...MAREN() });
-  if (b.hunter !== null) figures.set(b.hunter.fig, { ...m.hunter, ...hunterSize(b) });
+  if (b.hunter !== null) figures.set(b.hunter.fig, { ...den(b, m), ...hunterSize(b) });
+  ringOf(b, spots, b.floor.all - b.floor.now);
   const six = placesOfSix(spots, b.fish);
   let gone = 0;
   for (const f of b.fish) {
@@ -366,7 +421,6 @@ export function restOf(b: Board, m: Measure, spots: Spots, held: number | null =
     if (f.dies === "now" && f.room) p = edgeAt(m, gone++);
     else if (b.acting === f.id) p = actsAt(m);
     else if (f.order.kind === "w") p = f.pulled === null ? berth(six.get(f.id), m) : guarding(b, ways, f.id, m) ?? m.wait;
-    else if (f.order.kind === "r") p = hangAt(b, f.id, m);
     else if (f.order.kind === "s") p = packed.get(f.id) ?? { x: m.zone.cx, y: m.zone.cy };
     else if (f.order.kind === "g") p = guarding(b, ways, f.id, m) ?? m.wait;
     else p = table.get(f.id) ?? m.food;

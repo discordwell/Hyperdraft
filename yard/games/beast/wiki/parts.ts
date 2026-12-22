@@ -1,16 +1,18 @@
 // What the Beast's pages show that the cage keeps in its own data, in the game's words (packages/wiki/src/own.ts
 // `OwnPart`): a fight's bonus step, what its cells pay, who hides in it, what its calls bring in and the front gate's
-// queue; a thing's push, class, hiding and count; and the run between fights for the manual, with the starter deck.
+// queue; a thing's push, class, hiding and count; and the run between fights for the manual, with the starter deck and
+// each kind of thing whose own rule is another on Hard.
 // Every figure is read from the pack: the economy, the map's kinds, the cage's step pay and each thing's cage data.
 
 import type { CaseDef, EnemyDef, Game, RunState } from "../../../packages/core/src/index.ts";
 import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
-import { ruleOf } from "../mechanics/cage/foes/index.ts";
+import { ruleOf, saysOf } from "../mechanics/cage/foes/index.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord, rungPays } from "../mechanics/cage/words.ts";
-import type { Rung } from "../mechanics/types.ts";
+import type { OneHand, Rung } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
+import { share } from "./pack.ts";
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** A name after "a", by its sound: "an Office Security", "a Night Guard" (W1 r2, looker-rules F13: "a Office Security"). */
@@ -54,17 +56,59 @@ function callsIn(game: Game, c: CaseDef): string[] {
   return out.length === 0 || caseDataOf(game, c.id).again === true ? out : [...out, "Each call brings its thing in once a fight."];
 }
 
-/** A room one hand long: what the hand is, and what each of its prizes asks (mechanics/cage/one-hand.ts). */
-function oneHandPart(game: Game, rungs: readonly Rung[]): OwnPart {
+/**
+ * What a room one hand long pays (mechanics/cage/one-hand.ts): what each of its prizes asks, and that it pays nothing
+ * else. Null in a room that is a fight. Its page and the run's plan both say this one sentence.
+ *
+ * Regression (2026-12-22, a reader who planned a run from the wiki): the page of each of the six said "1 of 2 to 5 cards",
+ * which every other fight pays, and the cage's rule said they pay none. They pay none (`cageOffer`).
+ */
+export function oneHandPays(game: Game, caseId: string): string | null {
+  const { oneHand } = caseDataOf(game, caseId);
+  if (oneHand === undefined) return null;
+  const { inside = 0, rungs } = oneHand;
   const pays = ({ pays }: Rung): string => (pays.pays === "trophy" ? (pays.of === 1 ? "a trophy" : `a choice of ${numberWord(pays.of)} trophies`) : pays.pays === "page" ? "one card of yours made better" : rungPays(pays));
-  const asks = rungs.map((r) => (typeof r.at === "number" ? `${numberWord(r.at)} for ${pays(r)}` : `${thingSaid(game, r.at)} for ${pays(r)}`));
+  const asks = rungs.map((r) => `${typeof r.at === "number" ? numberWord(r.at) : typeof r.at === "string" ? thingSaid(game, r.at) : r.at.push} for ${pays(r)}`);
+  const how = rungs.some((r) => typeof r.at === "object") ? "Shut the door on a push of" : inside === 0 ? "Shut in" : `Counting the ${numberWord(inside)} in your cage already, shut in`;
+  return `${how} ${and(asks)}. You get each one you reach, and no other prize money or cards.`;
+}
+
+/** What a thing's first move that hits is for: what it hits him for where it wakes in a room one hand long (content's rooms open it there). */
+function firstHit(game: Game, id: string): number {
+  const hits = (enemyOf(game, id)?.pattern.actions ?? []).map((a) => a.effect.reduce((n, op) => n + (op.op === "attack" ? Number(op.amount) * Number(op.times) : 0), 0));
+  return hits.find((n) => n > 0) ?? 0;
+}
+
+/** A room one hand long: who is in the cage already, who wakes, and who hits him and for how much (mechanics/cage/one-hand.ts). What it pays is `oneHandPays`. */
+function oneHandPart(game: Game, c: CaseDef, { bars, inside = 0, rungs }: OneHand): OwnPart {
+  const byPush = rungs.some((r) => typeof r.at === "object");
+  const names = c.enemies.map((s) => thingSaid(game, s.enemy));
+  const outside = c.enemies.slice(inside);
   return {
     title: "One hand",
     lines: [
-      "You play one hand, and the room is over. Everything here is asleep and hits you only if it bursts out of your cage. End your turn with the cage empty, and you walk on and lose nothing.",
-      `Shut in ${and(asks)}. You get every prize you reach, and no prize money by the head count.`,
+      inside === 0
+        ? `You play one hand, and the room is over. Everything here is asleep, and ${numberWord(bars)} bars already stand in your cage.`
+        : `You play one hand, and the room is over. ${cap(and(names.slice(0, inside)))} are in your cage already, with ${bars === 0 ? "just the bars that hold them" : `the bars that hold them and ${numberWord(bars)} more`}. ${cap(and(names.slice(inside)))} are asleep outside.`,
+      "A card of yours that frightens a thing wakes it, and noise doesn't.",
+      `As the door shuts, the hardest of those awake outside your cage hits you once: ${and(outside.map((s) => `${thingSaid(game, s.enemy)} for ${firstHit(game, s.enemy)}`))}.`,
+      ...(byPush ? ["Everything in your cage pushes, and your noise makes it push harder. Here that is what wins the prizes, so long as your bars hold."] : inside === 0 ? [] : ["Noise makes those in your cage push harder, as in any fight."]),
+      ...(byPush || inside > 0 ? ["If the cage bursts, everything in it hits you once, and you win nothing."] : []),
+      inside === 0 ? "Leave them all asleep, and you walk on and lose nothing." : "Frighten nothing, and you walk on and lose nothing.",
+      ...(rungs.some((r) => r.pays.pays === "copy") ? ["The card you play last is the one you get a second of. It stands beside the thing that sleeps on it before the door shuts, and you can still leave it."] : []),
     ],
   };
+}
+
+/**
+ * How the things of the Hard fights a run went past come into its last fight (mechanics/cage/gate.ts, index.ts
+ * `letThrough`): by the line, for as long as the boss is out, each short of the nerve that waiting took. The front page,
+ * the glossary, the run's plan and the last fight's own page all say it.
+ */
+export function letIn(game: Game): string {
+  const waited = Object.values(game.content.cases).map((c) => caseDataOf(game, c.id)).find((d) => d.queue === true)?.waited ?? 0;
+  const left = waited === 0 ? "" : `, each with ${share(100 * (100 - waited))} of its nerve left`;
+  return `Those that went ahead wait there in line, and are let in one at a time${left}, until the last boss is out of the fight.`;
 }
 
 /** A fight's own parts: its bonus step, what its cells pay, who hides there, what its calls bring in, the front gate's queue. */
@@ -79,8 +123,8 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
     const how = step.judge.judge === "or-prize" ? `You may take it as the fight is won, in place of the fight's prize money: ${stepPays(game, step.pays)}.` : `Done by the time the fight is won, it pays ${stepPays(game, step.pays)}.`;
     out.push({ title: "Bonus", lines: [`${step.name}: ${step.does}`, how] });
   }
-  const { oneHand } = caseDataOf(game, caseId);
-  if (oneHand !== undefined) out.push(oneHandPart(game, oneHand.rungs));
+  const data = caseDataOf(game, caseId);
+  if (data.oneHand !== undefined) out.push(oneHandPart(game, c, data.oneHand));
   else if (c.tier !== "boss" || c.act < Math.max(...game.content.acts.map((a) => a.act))) {
     out.push({ title: "Prize money", lines: ["As the fight is won, each cell pays prize money by the square of its head count."] });
   }
@@ -88,8 +132,12 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
   const hiders = [...hidersIn(game, caseId)];
   if (hiders.length > 0) room.push(`${cap(and(hiders.map((h) => thingSaid(game, h))))} ${hiders.length === 1 ? "hides" : "hide"} here: its intent shows once a card is aimed at it.`);
   room.push(...callsIn(game, c));
-  if (caseDataOf(game, caseId).queue === true) {
-    room.push("Every Hard fight you went past this run, in any act, sends its first thing here. Each waits its turn at the gate, at its own act's size, and every one of them is fought.");
+  if (data.queue === true) {
+    const last = (data.calls ?? []).map((id) => aName(enemyOf(game, id)?.name ?? id));
+    room.push(
+      `Every Hard fight you went past this run, in any act, sends its first thing here. It comes at its own act's size. ${letIn(game)}`,
+      ...(last.length === 0 ? [] : [`Behind them in the line ${last.length === 1 ? "stands" : "stand"} ${and(last)}, with all of their nerve.`]),
+    );
   }
   if (room.length > 0) out.push({ title: "In the room", lines: room });
   return out;
@@ -129,9 +177,9 @@ export function mapStops(game: Game): OwnStop[] {
     const line =
       d.does === "fight"
         ? k.hidden === true
-          ? `It shows as ${k.word} until you reach it, and holds a fight.`
+          ? `It shows as ${k.word} until you reach it${mostOneHand(game) ? `. ${ONE_HAND_ROOMS}` : ", and holds a fight."}`
           : d.tier === "elite"
-            ? "It holds a Hard fight. If you take any other stop on its row, its thing goes on ahead to the front gate at the end of Act 3, and you fight it there."
+            ? "It holds a Hard fight. If you take any other stop on its row, its thing goes on ahead to the front gate at the end of Act 3 and waits there for you."
             : "It holds a fight."
         : d.does === "prize"
           ? `It holds no fight: it offers a choice of ${d.relics ?? 0} trophies, and you take one or leave both.`
@@ -142,6 +190,28 @@ export function mapStops(game: Game): OwnStop[] {
     out.push({ id: k.word.toLowerCase().replace(/[^a-z]+/g, "-"), name: k.word, line, said: [said] });
   }
   return out;
+}
+
+/** Whether most Unknown stops are rooms one hand long: a fight there never follows a fight there (content/map.ts `PLAN.some`, `apart`). */
+const mostOneHand = (game: Game): boolean =>
+  Object.values(game.content.map?.some ?? {}).some((s) => s.apart === true && s.rooms.flat().some((c) => caseDataOf(game, c).oneHand !== undefined));
+
+/** What the Unknown stops hold, as the map lays them: its own line, the manual's map part and the run's plan say it. */
+export const ONE_HAND_ROOMS = "Most are one hand long, and pay what their own signs say, with no other prize money or cards. The rest are fights, and never two in a row.";
+
+/**
+ * Each kind of thing whose own rule is another on Hard (mechanics/cage/foes `says`), by the act it is met in, with what it
+ * does there. 2026-12-22, a reader who planned a Hard run: the run's page named the nerve and the card and none of these.
+ */
+function hardRules(game: Game): OwnPart[] {
+  return game.content.acts.flatMap(({ act }): OwnPart[] => {
+    const here = new Set(Object.values(game.content.cases).filter((c) => c.act === act).flatMap((c) => roomOf(game, c)));
+    const lines = Object.values(game.content.enemies).flatMap((e) => {
+      const hard = here.has(e.id) ? saysOf(e.id, true) : null;
+      return hard === null || hard === saysOf(e.id, false) ? [] : [`${e.name}: ${hard}`];
+    });
+    return lines.length === 0 ? [] : [{ title: `On Hard in Act ${act}`, lines: ["These ask more of you than on Regular. Each one's own page has both.", ...lines], act }];
+  });
 }
 
 /** Where every act's map is sure to have its Hard fights and its Rests, by the row the map shows (content/map.ts `PLAN`, whose rows count from 0). */
@@ -182,7 +252,7 @@ export function runParts(game: Game): OwnPart[] {
       title: "The map",
       lines: [
         "Each act is a map of rows. You choose one stop a row, along the paths between them, and you see every stop's kind before you choose it. The act's boss stands at the end, where every path meets.",
-        "A Fight or Hard fight stop holds a fight; every Unknown stop holds a fight too.",
+        `A Fight or Hard fight stop holds a fight. ${mostOneHand(game) ? "Most Unknown stops are one hand long, and the rest are fights, never two in a row" : "Every Unknown stop holds a fight too"}.`,
         ...(storeSays === null ? [] : [storeSays]),
         `A Rest stop gives one of two: rest, and heal ${pct(eco.restHeal)} of your maximum health, rounded down, no more than you are missing; or Read, and make ${eco.studyUpgrades} of your cards better.`,
         ...plannedStops(game),
@@ -206,7 +276,9 @@ export function runParts(game: Game): OwnPart[] {
       lines: [
         `On Hard, a thing whose role is Hard fight or Boss has ${pct(eco.hard.eliteBossHp)} of its nerve, rounded up. Every other thing keeps its nerve, in a Hard fight or a boss's fight too.`,
         ...(junk === undefined ? [] : [`Your deck also holds ${junk}, which Nan never takes out.`]),
+        `Between the acts you heal ${pct(eco.bossHealMissing.hard)} of the health you are missing, not ${pct(eco.bossHealMissing.regular)}.`,
       ],
     },
+    ...hardRules(game),
   ];
 }

@@ -192,7 +192,7 @@ const coffee: CardDef = { id: CUP, name: "Cup of Coffee", rarity: "special", arc
  */
 export const picketCoffee: CaseDef = {
   id: PICKET_COFFEE, name: "Coffee on the Picket Line", act: 2, tier: "normal", street: false,
-  mech: says(`${CUPS} cups in the pot, one a turn: drink it for ${WARM} health, or spend it for ${LINKED} Block. Leave ${ENOUGH} for a hot tip.`, `${CUPS} cups in the pot`, { rule: { id: "pot", cup: CUP, cups: CUPS } }),
+  mech: says(`${CUPS} cups in the pot, one a turn: drink it for ${WARM} health, or spend it for ${LINKED} Block. A turn that hurts you spills one. Leave ${ENOUGH} for a hot tip.`, `${CUPS} cups in the pot`, { rule: { id: "pot", cup: CUP, cups: CUPS } }),
   place: picketLine,
   opening: { who: { by: "enemy", enemy: TORPEDO, cast: SPECIAL_POLICEMAN }, says: "Coffee's for working men. You working?" },
   people: [{ who: OLD_SANDHOG, at: 0.07, figure: "person.old_miner" }],

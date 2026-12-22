@@ -421,7 +421,11 @@ const at: Points = {
       }
     }
   },
-  push: ({ s, ctx, th, push }) => (ctx.r.seekers_lamp && (peek(s)?.aimed ?? []).includes(th.uid) ? push + N.seekers_lamp.push : push),
+  push: ({ s, ctx, th, push, told }) => {
+    if (!ctx.r.seekers_lamp || !(peek(s)?.aimed ?? []).includes(th.uid)) return push;
+    told?.("seekers_lamp", N.seekers_lamp.push);
+    return push + N.seekers_lamp.push;
+  },
   door: ({ s, port, ctx, kit, cell, mid }) => {
     if (ctx.r.hard_hat) {
       port.emit("trophies:hard_hat", N.hard_hat.block);

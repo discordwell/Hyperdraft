@@ -68,8 +68,6 @@ export const VOICES: readonly string[] = ["doc", "desk_sergeant", "housekeeper",
  * sandhog stands as his own painting, and Benny, painted as no person, as Benny Lusk's. The art tools make no job for
  * these. The old miner stands as his own figure since Her Mark 4d (FIGURES, FIGURE_FILE).
  */
-/** The fights had in an open car (`ActLook.inCar`). */
-export const IN_CAR: ReadonlySet<string> = new Set(looks.flatMap((l) => l.inCar ?? []));
 
 /** Who stands on top of a pole (`ActLook.onPole`). */
 export const ON_POLE: ReadonlySet<string> = new Set(looks.flatMap((l) => l.onPole ?? []));

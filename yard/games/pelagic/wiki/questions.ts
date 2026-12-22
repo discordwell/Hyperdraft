@@ -36,7 +36,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "vent-empty", q: "Does a Vent with no food still set off what waits for a Vent?", a: "No. With no food it is no Vent at all.", also: ["Does venting zero count?"] },
     { id: "vent-or-eat", q: "Who gets the food first, a follower told to eat or a Vent as the turn ends?", a: "The follower. Everything told to eat has eaten before anything that happens as your turn ends.", also: ["Can Ventworm burn the food before my followers eat it?"] },
   ],
-  "t:drop": [{ id: "dead-dropped", q: "Does the food my dead leave count as food I dropped?", a: "Yes. A card that counts the food you dropped this turn counts what your followers left when they sank.", also: ["Does sinking count as dropping?"] }],
   // ---- what happens to a follower
   "t:join": [
     { id: "join-back", q: "Does a follower that comes back do what it does as it joins again?", a: "Yes. Cast again, brought back or made to leave and join, it does it every time.", also: ["Does it trigger again when I replay it?"] },
@@ -70,7 +69,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:guard": [
     { id: "many-guards", q: "Can several followers guard against one strike?", a: "Yes. The first takes what it can, and what is left goes to the next only if the strike has Through.", also: ["Can I double block?"] },
     { id: "guard-hits-hunter", q: "Does a guard hurt the hunter?", a: "No. It deals its power back to a kin, and the hunter takes nothing from a guard." },
-    { id: "new-guards", q: "Can a follower guard on the turn it joins?", a: "Yes. A new follower cannot strike, eat or Act, but it can guard and it can rise.", also: ["Do followers have summoning sickness?"] },
+    { id: "new-guards", q: "Can a follower guard on the turn it joins?", a: "Yes. A new follower cannot strike, eat, Act or rise, but it can guard.", also: ["Do followers have summoning sickness?"] },
   ],
   "t:through": [
     { id: "through-small-guard", q: "Does a small guard stop any of a strike with Through?", a: "Yes. It takes off what its toughness stands for and 1 more, and each further guard takes off a little more than the one before.", also: ["Is it worth guarding with a fry?"] },
@@ -84,11 +83,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "shoal-blocked", q: "Does a striker that a kin blocks still count for Shoal?", a: "Yes. Whatever strikes this turn counts, blocked or not." },
   ],
   "t:quick": [{ id: "quick-now", q: "Can a Quick follower strike on the turn I play it?", a: "Yes. It can strike, eat or Act at once.", also: ["Does Quick mean haste?"] }],
-  "t:new": [{ id: "new-again", q: "Is a follower new again when I take it back and cast it once more?", a: "Yes. It joined this turn, so it can guard and rise and nothing else, unless it is Quick." }],
+  "t:new": [{ id: "new-again", q: "Is a follower new again when I take it back and cast it once more?", a: "Yes. It joined this turn, so it can guard and nothing else, unless it is Quick." }],
   "t:rise": [
-    { id: "rise-new", q: "Can a follower rise on the turn I cast it?", a: "Yes. Beside guarding, rising is all that a new follower can do." },
-    { id: "rise-sink", q: "Can a follower that rises be struck by the hunt?", a: "No. It is in your hand before the hunt's turn begins, so it guards nothing either." },
-    { id: "rise-pay", q: "Do I pay for a follower again after it has risen?", a: "Yes. It is a card in your hand, and casting it costs what it says.", also: ["Is a risen follower free to replay?"] },
+    { id: "rise-new", q: "Can a follower rise on the turn I cast it?", a: "No, unless it is Quick. It can guard, and rise from your next turn on." },
+    { id: "rise-strike", q: "Can a follower rise and strike in the same turn?", a: "Only if it is Quick. Cast again it is new, so it can guard this turn and nothing else.", also: ["What do I give up when it rises?"] },
+    { id: "rise-pay", q: "Do I pay for a follower again after it has risen?", a: "Yes, 1 less for each time it has risen this fight, down to nothing. When a cost of two colours loses one of them, any mana pays the rest.", also: ["Is a risen follower free to replay?", "How long does it stay cheaper?"] },
+    { id: "rise-twice", q: "Can a follower rise again in the same turn?", a: "Not by its own Rise. Laying Dim Water lets any follower rise, even one that has.", also: ["Can I cast a free follower again and again?"] },
   ],
   "t:act": [
     { id: "act-and-strike", q: "Can a follower Act and strike in the same turn?", a: "No. Its Act taps it, and a tapped follower does not strike." },
@@ -146,7 +146,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:mana-stones": [{ id: "stones-count", q: "Do mana stones count as sources?", a: "Yes. A card that counts your sources counts them. They are never laid, so a card that waits for you to lay one does not hear them." }],
   "t:mana": [{ id: "mana-kept", q: "Can I save mana for the next turn?", a: "No. What you did not spend is gone as your turn ends." }],
-  "t:spent-pile": [{ id: "deck-empty", q: "What if my deck runs out?", a: "Your spent pile is shuffled and becomes your deck. An empty deck never loses you a fight." }],
+  "t:spent-pile": [{ id: "deck-empty", q: "What if my deck runs out?", a: "Your spent pile is shuffled and becomes your deck. What you played this turn stays spent until your next turn. An empty deck never loses you a fight.", also: ["Can I play the same trick twice in a turn?"] }],
   "t:hand-limit": [{ id: "hand-over", q: "What if I hold too many cards as my turn ends?", a: "The ones above the limit go to your spent pile, and you choose which." }],
   "t:held": [{ id: "held-two", q: "Do two of the same trick add up when both last for the rest of the fight?", a: "Yes. Each stays in an arm of its own and each works." }],
 };

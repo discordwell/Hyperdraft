@@ -26,31 +26,50 @@ export const BOSS_KEEPSAKES = ["bill-chip", "torn-sail", "scrap-of-glims-light",
 
 // ---- the hunts --------------------------------------------------------------------------------------------------------------
 
-/** The six kinds of kin. */
-export const KIN = ["kin-squid", "kin-thread", "kin-light", "kin-drawn", "kin-hagfish", "kin-isopod"] as const;
+/** The kinds of kin. */
+export const KIN = ["kin-squid", "kin-thread", "kin-light", "kin-drawn", "kin-hagfish", "kin-isopod", "kin-gannet", "kin-cookie", "kin-barrel", "kin-waver", "kin-sponge"] as const;
 
 /**
- * The twenty fights: three plain fights an act, hard fights 3, 3 and 2, and the three bosses. A fight's key is the
- * story's page key (bible/story.ts `chart`), its family the chart's; each has a hunter of its own, `hunter-<key>`.
+ * The fights, by act and tier: an act's plain ones, its hard ones, and the three bosses. A fight's key is the story's page key (bible/story.ts
+ * `chart`), its family the chart's; each has a hunter of its own, `hunter-<key>`.
  */
 export const FIGHTS: readonly { readonly key: string; readonly act: 1 | 2 | 3; readonly tier: CaseTier; readonly family: Family }[] = [
   { key: "a1-first-stragglers", act: 1, tier: "normal", family: "flashes" },
   { key: "a1-first-threads", act: 1, tier: "normal", family: "threads" },
   { key: "a1-first-fangs", act: 1, tier: "normal", family: "teeth" },
+  { key: "a1-barracudinas", act: 1, tier: "normal", family: "teeth" },
+  { key: "a1-tiger", act: 1, tier: "normal", family: "teeth" },
+  { key: "a1-gannets", act: 1, tier: "normal", family: "teeth" },
+  { key: "a1-mackerel", act: 1, tier: "normal", family: "teeth" },
   { key: "a1-long", act: 1, tier: "elite", family: "threads" },
   { key: "a1-shark", act: 1, tier: "elite", family: "teeth" },
   { key: "a1-biggest", act: 1, tier: "elite", family: "flashes" },
+  { key: "a1-thresher", act: 1, tier: "elite", family: "teeth" },
+  { key: "a1-humpback", act: 1, tier: "elite", family: "eye" },
   { key: "a2-first-lamp", act: 2, tier: "normal", family: "lure" },
   { key: "a2-first-teeth", act: 2, tier: "normal", family: "jaws" },
   { key: "a2-first-cold", act: 2, tier: "normal", family: "flashes" },
+  { key: "a2-seal", act: 2, tier: "normal", family: "eye" },
+  { key: "a2-oarfish", act: 2, tier: "normal", family: "eye" },
+  { key: "a2-cookies", act: 2, tier: "normal", family: "teeth" },
+  { key: "a2-blackfish", act: 2, tier: "normal", family: "teeth" },
   { key: "a2-fangtooth", act: 2, tier: "elite", family: "jaws" },
   { key: "a2-red", act: 2, tier: "elite", family: "lure" },
   { key: "a2-giant", act: 2, tier: "elite", family: "eye" },
+  { key: "a2-swallower", act: 2, tier: "elite", family: "jaws" },
+  { key: "a2-phronima", act: 2, tier: "elite", family: "slime" },
   { key: "a3-first-slime", act: 3, tier: "normal", family: "slime" },
   { key: "a3-first-shells", act: 3, tier: "normal", family: "legs" },
   { key: "a3-first-frozen", act: 3, tier: "normal", family: "flashes" },
+  { key: "a3-rattails", act: 3, tier: "normal", family: "slime" },
+  { key: "a3-lizardfish", act: 3, tier: "normal", family: "teeth" },
+  { key: "a3-wavers", act: 3, tier: "normal", family: "legs" },
+  { key: "a3-carrier", act: 3, tier: "normal", family: "legs" },
   { key: "a3-unfed", act: 3, tier: "elite", family: "legs" },
   { key: "a3-spider", act: 3, tier: "elite", family: "legs" },
+  { key: "a3-brisinga", act: 3, tier: "elite", family: "legs" },
+  { key: "a3-goosebeak", act: 3, tier: "elite", family: "eye" },
+  { key: "a3-phantom", act: 3, tier: "elite", family: "threads" },
   { key: "boss-1", act: 1, tier: "boss", family: "teeth" },
   { key: "boss-2", act: 2, tier: "boss", family: "lure" },
   { key: "boss-3", act: 3, tier: "boss", family: "flashes" },
