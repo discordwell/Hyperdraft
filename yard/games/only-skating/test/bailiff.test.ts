@@ -180,13 +180,14 @@ describe("a Bailiff's size (promise 45)", () => {
     expect(bailiffOf(fixture, next, "grind")).toBeDefined();
   });
 
-  it("a god's Bailiff the room places hits at his face and does not double: he collects no debt", () => {
+  it("a god's Bailiff the room places is the act's: its health and its first hit, doubling each turn he stands", () => {
     const room = withContent((c) => {
       const id = caseId(FX.rail);
       return { ...c, cases: { ...c.cases, [id]: { ...c.cases[id]!, enemies: [{ enemy: FOE.bailiff.grind, cast: null, ownStep: null }, { enemy: FOE.plain, cast: null, ownStep: null }] } } };
     }, quiet);
     let s = fightOf(room, FX.rail, ["ollie", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie"], { debt: owing("flip") });
     expect(debtIn(room, s).standing.map((b) => b.god)).toEqual(["flip"]);
+    expect(read(room, s).enc.enemies[0]!.maxHp).toBe(debtTuning(room).bailiff.hp[0]);
     const hits: number[] = [];
     for (let turn = 0; turn < 3; turn++) {
       hits.push(hitOf(room, read(room, s).enc.enemies[0]!));
@@ -194,7 +195,7 @@ describe("a Bailiff's size (promise 45)", () => {
       read(room, s).enc.player.block = 999;
       s = endTurn(room, s, "ride").state;
     }
-    expect(hits).toEqual([4, 4, 4]);
+    expect(hits).toEqual([4, 8, 16]);
   });
 
   it("promise 45: bailiffSize counts only the blessings taken before his debt", () => {

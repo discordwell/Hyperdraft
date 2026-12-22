@@ -2,7 +2,7 @@
 // at 1024 by 768 the hand's end cards' tooltips stood over the pen's count and the draw pile their own forecast changes).
 
 import { describe, expect, it } from "vitest";
-import { drawnAs, faceSizes, placeTip } from "../src/ui/Tip.tsx";
+import { drawnAs, faceSizes, placeOver, placeTip } from "../src/ui/Tip.tsx";
 
 const ROOM = { w: 1024, h: 768 };
 const TIP = { w: 240, h: 60 };
@@ -107,5 +107,32 @@ describe("the upgrade a held card shows, in a game that leaves its size to the s
     expect(faceSizes(false, { w: 168, h: 234 }, 276)).toEqual([{ w: 168, h: 234 }]);
     expect(faceSizes(true, { w: 168, h: 234 }, 276)).toEqual(faceSizes(true, undefined));
     expect(faceSizes(true, undefined)[0].w).toBe(96);
+  });
+});
+
+// Regression (the Beast's first player, shot 0133, 2026-12-22): with a card held over a thing, its words stood on what the
+// card would do to it, on the next thing's numbers and on END TURN.
+describe("the tooltip of what a held card is over", () => {
+  const room = { w: 1728, h: 934 };
+  const words = { w: 312, h: 156 };
+  const figures = [747, 1030, 1306].map((x) => ({ x, y: 373, w: 210, h: 226 }));
+  const signs = figures.map((f) => ({ x: f.x + 77, y: 335, w: 56, h: 27 }));
+  const plates = figures.map((f) => ({ x: f.x - 7, y: 602, w: 230, h: 60 }));
+  const end = { x: 1410, y: 700, w: 220, h: 200 };
+  const covers = (at: { x: number; y: number }, c: { x: number; y: number; w: number; h: number }) => at.x < c.x + c.w && c.x < at.x + words.w && at.y < c.y + c.h && c.y < at.y + words.h;
+
+  it("stands over the thing's own sign, and covers no number", () => {
+    for (const f of figures) {
+      const at = placeOver(f, words, room, [...signs, ...plates, end])!;
+      expect(at.y + words.h).toBeLessThanOrEqual(335);
+      expect(Math.abs(at.x + words.w / 2 - f.x - f.w / 2)).toBeLessThan(1);
+      expect([f, ...signs, ...plates, end].filter((c) => covers(at, c))).toEqual([]);
+    }
+  });
+
+  it("stands against an edge where nothing fits over the thing, and waits where no edge is free", () => {
+    const tall = { x: 700, y: 90, w: 300, h: 500 };
+    expect(placeOver(tall, words, room, plates)).toEqual({ x: 8, y: 8 });
+    expect(placeOver(tall, words, room, [{ x: 0, y: 0, w: 400, h: 600 }, { x: 1300, y: 0, w: 428, h: 600 }])).toBeNull();
   });
 });

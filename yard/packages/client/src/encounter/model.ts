@@ -9,6 +9,7 @@
 // readable.
 
 import type { AugiePose, CardUid, CardView, Content, EncounterView, EnemyUid, Facing, HandCardView, Mark, Observation, StepKey, View } from "@yard/core";
+import type { CaseView } from "@yard/mechanics";
 import type { Snapshot } from "../shared/app/store.ts";
 import { legalOf } from "../shared/app/legal.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
@@ -156,6 +157,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
   const drawnAs = (uid: number): string | null => snap.knownEnemies.get(uid)?.figure ?? kindOf(uid);
   const augie = augieOf(enc, pv);
   const row = rowOf(pv);
+  const near = ((enc.mech?.["case"] as CaseView | undefined)?.now as { readonly near?: number } | undefined)?.near;
   const whole = encounterLayout(frame, {
     ...figureCounts(content, enc.case.id, row.map((e) => drawnAs(e.uid))),
     hand: hand.length,
@@ -163,6 +165,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     augie: augie.at,
     pose: augie.pose,
     rowK,
+    ...(near === undefined ? {} : { near }),
     kit: obs.run.kit !== undefined,
   });
   const { layout, lying } = splitRow(whole, row);

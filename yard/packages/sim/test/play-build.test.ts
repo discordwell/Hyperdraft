@@ -16,6 +16,7 @@ import type { KitRow } from "../src/kit-row.ts";
 import { readRows } from "../src/kit-row.ts";
 import { testDir } from "../../tmp/src/test.ts";
 import { ownLock } from "./own-lock.ts";
+import { COMMITTED } from "./committed.ts";
 
 ownLock();
 
@@ -35,7 +36,7 @@ const rowsOf = (out: string): KitRow[] => readRows(readFileSync(join(dir, out), 
 /** Rows by run, without what may differ between two plays of one run. */
 const same = (rows: readonly KitRow[]) => rows.map(({ seconds: _s, ...r }) => r).sort((a, b) => a.seed - b.seed || a.salt - b.salt);
 
-describe("play-build", () => {
+describe.skipIf(!COMMITTED)("play-build", () => {
   it("plays the runs the sim's own command plays, writes each once, and goes on where a killed command stopped", () => {
     const flags = ["--bot", "random", "--hard", "--seeds", "dev", "--from", "2", "--runs", "6"];
     execFileSync(process.execPath, ["packages/sim/bin/sim-runs.ts", ...GAME, ...flags, "--workers", "0", "--out", join(dir, "sim.json")], { cwd: YARD, stdio: "ignore" });

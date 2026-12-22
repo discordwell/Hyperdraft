@@ -5,6 +5,7 @@ import type { StageProps } from "../../../../packages/shell/src/game.ts";
 import { STAND_IN_BOX } from "../../../../packages/shell/src/stage/drawing.ts";
 import { game } from "../../content/index.ts";
 import { cardOf } from "../../mechanics/fall/data.ts";
+import { UNKNOWN_WAYS } from "../../mechanics/fall/gang.ts";
 import { subjectOf } from "../../skin/cast.ts";
 import { marks } from "../../skin/marks.ts";
 import { p } from "../../skin/palette.ts";
@@ -139,9 +140,9 @@ function check(key: string, size: { w: number; h: number }) {
   expect(svg, key).not.toMatch(/<text|<image|NaN|Infinity|undefined/);
   expect(art.standIn(key)(size), key).toBe(svg);
   const contours = paths(svg).filter(d => !stampPaths.has(d));
-  // A card's or a keepsake's picture may draw one shape again on purpose (the warm source's two flames), and works out
-  // its curves.
-  if (!/^(card|relic)\//.test(key)) {
+  // A card's, a keepsake's or an Unknown's picture may draw one shape again on purpose (the warm source's two flames),
+  // and works out its curves.
+  if (!/^(card|relic|met)\//.test(key)) {
     expect(contours.find(d => /\d\.\d/.test(d)), key).toBeUndefined();
     expect(new Set(contours).size, key).toBe(contours.length);
   }
@@ -168,6 +169,14 @@ describe("art made in Node", () => {
     const tile = check("unknown", { w: 200, h: 100 });
     expect(tile).toContain('id="sand"');
     expect(tile).toContain('id="water"');
+  });
+
+  it("draws every Unknown a picture of its own", () => {
+    const pieces = Object.keys(UNKNOWN_WAYS);
+    const size = { w: 1728, h: 897 };
+    const drawn = new Set(pieces.map(piece => check(ART.met(piece), size)));
+    // A piece nobody drew would show the water every key without a picture shows.
+    expect(drawn.add(art.standIn("met/nobody")(size)).size).toBe(pieces.length + 1);
   });
 
   it("draws each slope and returns the same place for both tables", () => {

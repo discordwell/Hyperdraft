@@ -46,7 +46,7 @@ const PHONE_OFFER_PICTURE = 88;
  * desk, where the page has room for a larger one than half its width. `words`: what it does as the game draws it, in
  * place of `thing.text` (a thing that names a card can show that card under the hand); it stands in the same letters.
  */
-export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: ActionKey | null; readonly width: number; readonly take: { readonly title: string; readonly line: string }; readonly moveOn?: string; readonly style?: CSSProperties; readonly picture?: number; readonly words?: ReactNode }) {
+export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: ActionKey | null; readonly width: number; readonly take: { readonly title: string; readonly line: string }; readonly moveOn?: string; readonly style?: CSSProperties; readonly picture?: number; readonly words?: ReactNode; readonly under?: ReactNode }) {
   const tip = useTip(props.take, { page: thingPage(props.thing) });
   const phone = useForm() === "phone";
   // On a phone, held landscape, the page is short: the picture stands at the left of the words, not over them.
@@ -66,6 +66,7 @@ export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: A
             <span data-words="rules" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
               {props.words ?? <RulesText text={props.thing.text} size={14} tips={true} />}
             </span>
+            {props.under}
           </span>
         </ActionButton>
       </div>
@@ -88,6 +89,7 @@ export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: A
         <span data-words="rules" style={{ fontSize: "var(--fs-md)", lineHeight: 1.35, textAlign: "center" }}>
           {props.words ?? <RulesText text={props.thing.text} size={16} tips={true} />}
         </span>
+        {props.under}
       </ActionButton>
     </div>
   );

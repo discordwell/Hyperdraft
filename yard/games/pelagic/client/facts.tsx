@@ -22,6 +22,8 @@ import { introScreens } from "../../../packages/shell/src/game.ts";
 import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
+import { cardOf } from "../mechanics/fall/data.ts";
+import type { FallState } from "../mechanics/types.ts";
 import { COLOURS, FALL } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
 import { CREDITS } from "./credits.ts";
@@ -85,7 +87,7 @@ const held = (s: Readonly<Record<string, number>>): Record<string, number> => Ob
  * a forecast of END TURN on the figure it is about, not the state, so not in `truth` either. test/after.test.tsx holds
  * each to the turn the engine plays.
  */
-export const isAfterField = (field: string): boolean => /^(f[0-9]+:(strikes|takes|then:power|then:toughness)|e[0-9]+:(loses|eats|after|reaches)|h[0-9]*:reaches|hp:after|fall:after)$/.test(field);
+export const isAfterField = (field: string): boolean => /^(f[0-9]+:(strikes|takes|then:power|then:toughness)|ghost[0-9]+:(power|toughness)|e[0-9]+:(loses|eats|after|reaches)|h[0-9]*:reaches|hp:after|fall:after)$/.test(field);
 
 /** The hero's name as the fight's plate gives it. */
 const HERO_NAME = game.words?.hero ?? "Maren";
@@ -241,6 +243,37 @@ function withStatuses(s: GameState): GameState {
   enc.player.statuses = { ...enc.player.statuses, stung: 2 } as typeof enc.player.statuses;
   enc.enemies.forEach((e, k) => (e.statuses = { ...e.statuses, grown: 2 + k, dazzled: k === 0 ? 1 : 0, stung: k === 1 ? 2 : 0 } as typeof e.statuses));
   return out;
+}
+
+const kindsWith = (what: (f: NonNullable<ReturnType<typeof cardOf>>["faces"][number]) => boolean): readonly string[] => Object.keys(game.content.cards).filter((id) => { const c = cardOf(game, id); return c !== null && what(c.faces[0]); });
+/** The followers with an Act, and the guests. */
+const ACTING = kindsWith((f) => f.rule.some((l) => l.startsWith("act")));
+const GUESTS = kindsWith((f) => f.keywords.some((k) => k.kw === "guest"));
+
+/** A fight's state with `kind` in place of the first of hers, and nothing in the way of its Act. */
+function withFirst(s: GameState, kind: string): GameState {
+  const out = structuredClone(s);
+  const f = out.screen.screen === "encounter" ? (out.screen.enc.mech as unknown as Record<string, FallState>)[FALL]?.followers[0] : undefined;
+  if (f !== undefined) Object.assign(f, { key: kind, tier: 0, tapped: false, isNew: false });
+  return out;
+}
+
+/** A fight's state with a guest played onto the first of hers from the hand's first card, once for each of `kinds`. */
+function withGuests(s: PgState, kinds: readonly string[]): PgState | null {
+  let at: PgState | null = s;
+  for (const kind of kinds) {
+    const inner = structuredClone((at as PgState).inner);
+    if (inner.screen.screen !== "encounter") return null;
+    const { enc } = inner.screen;
+    const card = enc.piles.hand[0]?.uid as unknown as number | undefined;
+    const fall = (enc.mech as unknown as Record<string, FallState>)[FALL];
+    if (card === undefined || fall === undefined) return null;
+    Object.assign((inner.run.deck as unknown as Record<number, object>)[card]!, { card: kind, tier: 0 });
+    Object.assign(fall.mana, { glow: 9, drift: 9, heat: 9, any: 9 });
+    at = go(enter(inner), `play:${card}>on=f${fall.followers[0]!.id}` as ActionKey);
+    if (at === null) return null;
+  }
+  return at;
 }
 
 /** The fight waiting on Maren's turn with no choice open and no spend step, or null. */
@@ -596,6 +629,16 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     const limit = mechOf(engine.observe(fight))?.fall.handLimit ?? 0;
     const over = enter(withHand(fight.inner, limit + 2));
     push("fight-spend", go(over, engine.observe(over).turn?.end.key));
+    // An Act done, where the walk had no follower with one; and two guests on one of hers.
+    const pack = out.find((f) => f.id === "fight-followers")?.save as PgState | undefined;
+    if (pack !== undefined) {
+      for (const kind of has("fight-act") ? [] : ACTING) {
+        const at = enter(withFirst(pack.inner, kind));
+        push("fight-act", go(at, engine.legal(engine.observe(at)).find((l) => l.key.startsWith(`mech:${FALL}:act:`))?.key));
+        if (has("fight-act")) break;
+      }
+      push("fight-guests", withGuests(pack, GUESTS.slice(0, 2)));
+    }
   }
 
   // ---- every case's first turn; a blow staged on the first case of each act and each boss's
