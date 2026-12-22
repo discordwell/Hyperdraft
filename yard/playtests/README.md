@@ -68,8 +68,9 @@ A player sees the game only through `pnpm play:session`:
 ## Readings
 
 `playtests/readings/<game>.md` says what the test players found in the build a game hosts, in at most ten plain lines:
-where runs end, how often each player wins, the kinds of deck that win and lose, a card to always take or leave, and
-what moved since the build read before. `<game>.json` beside it holds the numbers. A reading advises; nothing waits for
+what the last change did (the build hosted before is played on the same seeds), how often each player wins and where its
+runs end, whether choosing cards well pays and a card nobody chose costs anything, the kinds of deck that win and lose,
+and a card to always take or leave. `<game>.json` beside it holds the numbers. A reading advises; nothing waits for
 it.
 
 Nobody asks for one. `packages/sim/bin/readings-watch.ts` sees a release move on `main`, plays the build for about 35

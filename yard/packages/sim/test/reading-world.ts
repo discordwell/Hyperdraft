@@ -20,6 +20,8 @@ export type World = {
   readonly seconds: number;
   /** The quick form of the player: how many times faster, and what it does to the odds. As the full one, if not given. */
   readonly quick?: { readonly times: number; readonly worth: number };
+  /** The build before this one, if it is to be played. */
+  readonly before?: World;
 };
 
 const FOES = [
@@ -79,7 +81,7 @@ export function readWorld(w: World, seconds: number, seedOf: (c: Chunk, i: numbe
   let settled = null;
   let pilot: Pilot | null = null;
   for (;;) {
-    const ask = { whos: ["strongest", "habits"] as const, kinds, given, played, pilot, design: settled, gone: played.reduce((s, p) => s + p.row.seconds, 0) / seconds };
+    const ask = { whos: ["strongest", "habits"] as const, kinds, given, played, pilot, before: w.before !== undefined, design: settled, gone: played.reduce((s, p) => s + p.row.seconds, 0) / seconds };
     if (ask.gone >= 1) break;
     const c = next(ask);
     if (c === null) break;
@@ -92,7 +94,7 @@ export function readWorld(w: World, seconds: number, seedOf: (c: Chunk, i: numbe
       continue;
     }
     given.push(c);
-    for (let i = 0; i < c.runs; i++) played.push({ arm: c.arm, row: playIn(w, kinds, c.arm, seedOf(c, i)) });
+    for (let i = 0; i < c.runs; i++) played.push({ arm: c.arm, row: playIn(c.arm.arm === "before" ? w.before! : w, kinds, c.arm, seedOf(c, i)) });
   }
   return { played, failed: [], kinds, given, pilot };
 }
