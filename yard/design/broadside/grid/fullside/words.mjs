@@ -56,6 +56,7 @@ export const WORDS = {
     grudge: card('grit', RED, { text: 'Counts 1 for each card knocked out this fight, up to 5, and 2 more for each Trapdoor.' }), trap: card('trapdoor', VIOLET, { short: 'Trap', text: 'Counts 0. Whoever knocks it out is hit for 5. Costs no order in a gun a foe stands before.' }),
     fighters: card('fighters', BLUE, { text: "Take a foe's next shot, or a torpedo of theirs. After a loss, the next cost 2 orders." }), bombers: card('bombers', BLUE, { goes: 'On one no gun faces', text: 'Next turn, hit a foe no gun faces for 4, and 2 more for each other small ship out. Come home.' }), tow: card('winch', VIOLET, { goes: 'Along her side', text: 'Costs no order. Pull a foe beside you one or two guns along, either way.' }),
     torpedo: card('torpedo', VIOLET, { text: 'Runs 3 spaces a turn. Hits what it meets for 1 more than the number of the side it left.', goes: 'From a ready side' }),
+    petition: { name: 'Petition', text: 'Does nothing. Somebody aboard has written to you.', goes: 'It lies in your hand', tone: '#66708a' }, // it comes on the road: ../../run/README.md
   },
   parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, pic: was, text: SITS[id] ?? given.parts[was].text }])),
   seat,

@@ -1,6 +1,6 @@
 // Full Side on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md. Squares only.
 import { WORDS } from './words.mjs'
-import { CARDS, FAR, GUNS, NEAR, OUT, SEAT, SIZE, START, bodyOf, cell, cellsOf, clone, end, falls, fire, fires, free, gunCell, helmFree, hides, inLane, last, lay, listen, newFight, price, rams, ring, shoots, shots, shuffle, strength, value, wheel, zone } from './core.mjs'
+import { CARDS, FAR, GUNS, NEAR, OUT, RULES, SEAT, SIZE, START, bodyOf, cell, cellsOf, clone, end, falls, fire, fires, free, gunCell, helmFree, hides, inLane, last, lay, listen, newFight, price, rams, ring, shoots, shots, shuffle, strength, value, wheel, zone } from './core.mjs'
 
 export const GRID = 'square', TURNS = { pitch: 0.74 } // the picture turns with her: port is always up, starboard always down
 // Counted 2026-12-22 with the design's players, 10 to 12 fights each. The first fight: THREE 12 of 12 in 4 turns with one swing, NEXT 8, and nobody who leaves the wheel alone.
@@ -35,16 +35,37 @@ export const DECKS = {
   anvil: more('grudge', 'grudge', 'trap', 'trap', 'shutter'),
 }
 export const PARTS = { great: ['battery', null, 'passage'], boats: [null, null, null, null, 'deck'], anvil: [null, null, 'passage', 'anchor'] }
+/** What the road she sails takes from this toy: ../../run/README.md. Until it has fights of its own, the lighter ones are the foes of Regular on the rules of Hard.
+ *  Lights of 12 that a fight costs THREE with the first deck, a Held Breath and a Hard Over, 12 fights each, 2026-12-22: quay.few 0, ice.few 1.7, night.few 3.3, quay 3.7; the hard ones ice 3.2, three.few 4.4, behind.few 5.3; night 6.9; behind 9 and three 10.8 are too much here. */
+const lighter = (id, name) => { const { about, foes } = LINEUPS.find((l) => l.id === id); return { id: `${id}.few`, name, about, foes } }
+export const ROAD = {
+  trades: ['One Great Side', 'The Boats', 'Give It Back'],
+  cards: { double: [0, 'plain'], fighters: [0, 'plain'], breath: [0, 'seldom'], barge: [1, 'plain'], lamp: [1, 'seldom'], bombers: [1, 'seldom'], trap: [2, 'plain'], grudge: [2, 'seldom'] },
+  drilled: {},
+  ships: { tug: 'barge', fighters: 'fighters', third: 'bombers' },
+  parts: { battery: 'small', passage: 'small', deck: 'small', magazine: 'great' }, seats: { battery: 0, magazine: 1, passage: 2, anchor: 3, fires: 3, deck: 4 },
+  ways: ['anchor', 'fires'],
+  lineups: [lighter('quay', 'Two Toll Boats and a Chaser'), lighter('ice', 'Two Freighters'), lighter('night', 'Torpedo Boats'), lighter('three', 'Three Freighters'), lighter('behind', 'Behind each other')],
+  fights: { first: ['quay.few'], trades: [['ice.few'], ['night.few'], ['quay']] },
+  hard: [{ id: 'ice', part: 'passage' }, { id: 'three.few', part: 'deck' }, { id: 'behind.few', part: 'magazine' }],
+  last: ['night'],
+  next: ['tailed', 'underWay', 'first'],
+}
+/** A harder start: one Chaser more, already astern; the wheel over, for no order; everybody's timer one less. */
+const TAIL = [0, 'pilot', -5, -1, 4]
 const PIECE = { battery: 'twin', passage: 'plating', deck: 'hangar', magazine: 'turret', anchor: 'anchor', fires: 'thruster' }
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
 const SIDE = { L: 'port', R: 'starboard' }, OF = { port: 'L', starboard: 'R' }, HULL = { hard: 12, regular: 18 }
 
-/** deck: one of DECKS, or on a voyage what she has by now: { deck, parts: which ones, lights: what is left of them }. */
+/** deck: one of DECKS, or on a voyage or a road what she has by now: { deck, parts: which ones, lights: what is left of them, of: how many there are, next: the harder starts }. */
 export function start(seed, lineup, difficulty = 'hard', deck = LINEUPS.find((l) => l.id === lineup).deck ?? 'first') {
-  const on = LINEUPS.find((l) => l.id === lineup), hard = difficulty === 'hard' ? 1 : 0, foes = hard ? on.hard.foes : on.foes, hull = HULL[difficulty]
+  const on = [...LINEUPS, ...ROAD.lineups].find((l) => l.id === lineup), hard = difficulty === 'hard' ? 1 : 0, next = deck.next ?? [], foes = [...(hard && on.hard || on).foes, ...(next.includes('tailed') ? [TAIL] : [])], hull = deck.of ?? HULL[difficulty]
   if (typeof deck === 'string') return newFight(seed, foes, { deck: DECKS[deck], parts: PARTS[deck], hull, hard })
   const parts = []; for (const id of deck.parts ?? []) parts[SEAT[id].row] = id
-  const s = newFight(seed, foes, { deck: deck.deck, parts, hull, hard, taken: deck.taken }); s.hull = deck.lights ?? hull; return s
+  const s = newFight(seed, foes, { deck: deck.deck, parts, hull, hard, taken: deck.taken }); s.hull = deck.lights ?? hull
+  if (next.includes('underWay')) { wheel(s, seed % 2 ? 1 : -1); s.orders = RULES.orders }
+  if (next.includes('first')) for (const p of s.pieces) if (p.wait > 0) p.wait--
+  return s
 }
 export const over = (s) => s.over
 export const now = (s) => ({ ...clone(s), delay: 1 })
@@ -61,6 +82,7 @@ const PLACES = {
   torpedo: (s) => guns((S, g) => s.guns[S].some((c) => c?.ready) && clear(s, 2 - g, 2 * OUT[S]) && [S + g, { cell: cell(s, 2 - g, 2 * OUT[S]) }]),
   fighters: (s) => there(s, (p) => !p.fighters && shoots(p) && [`#${p.id}`, { id: bodyOf(s, p).id }]),
   bombers: (s) => there(s, (p) => { const t = clone(s); t.hand = [{ uid: 'x', id: 'bombers' }]; t.orders = 1; return quiet(() => lay(t, 0, 'L', 0, p.id)) && [`#${p.id}`, { id: bodyOf(s, p).id }] }),
+  petition: () => [],
   tow: (s) => {
     // the nearest first: of two foes in one row that could come to the same space, that one is meant, unless the other was chosen first (`of`). (A player, 2026-12-22: "I choose the square, the game chooses the boat, and it took the wrong one twice.")
     return [-1, 1, -2, 2].flatMap((g) => s.pieces.filter((p) => p.side === 'foe' && (zone(p) === 'L' || zone(p) === 'R')).map((p) => { const t = clone(s); t.hand = [{ uid: 'x', id: 'tow' }]; t.orders = 1; return quiet(() => lay(t, 0, 'L', g, p.id)) && [`#${p.id}:${g}`, { cell: cell(s, p.f + g, p.l), of: bodyOf(s, p).id }] })).filter(Boolean)
