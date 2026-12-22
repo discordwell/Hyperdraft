@@ -48,6 +48,7 @@ import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
 import { endTurn, energyCarryCap, spendLimit } from "./engine/turn.ts";
 import { cardText, cardTextAt, clauses, relicText } from "./text/render.ts";
+import type { TextAgainst } from "./text/hand.ts";
 import { handCardText } from "./text/hand.ts";
 import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
 import { MIDPOINT_DAY, actDef, caseIsPlayable, firstEliteBy, lastFreeDay, leadInfo, payText, rewardsOf } from "./run/leads.ts";
@@ -125,6 +126,8 @@ export type CardView = CardFaceView & { readonly uid: CardUid };
 
 /** A hand card: `cost` is what playing it costs now (Iron Liver's extra on an Attack card marked to miss, V34d). */
 export type HandCardView = CardView & {
+  /** What it reads aimed at each enemy it would do otherwise to than its `text` says (Exposed, somebody who feels one hit a turn). Absent: its text holds for everybody. */
+  readonly against?: readonly TextAgainst[];
   readonly paired: boolean;
   /**
    * Rule 167: this turn's draw marked this Attack card to miss. "misses": played now it deals no damage and does the
@@ -1013,13 +1016,22 @@ function scrySource(pending: Pending, cview: (uid: CardUid) => CardView): CardVi
  * (text/hand.ts); a Habit in play, what its passives do now; anywhere else,
  * it cannot be played now, so a count prints as its rule.
  */
-function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "elsewhere"): CardView {
+function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "elsewhere"): CardView & Pick<HandCardView, "against"> {
   const inst = es.run.deck[uid]!;
   const def = cardDef(es.game.content, inst.card);
   const symbols = effectiveSymbols(es, uid);
-  const text = (s: EncSim): string => (where === "hand" ? mechTextNow(s, uid, handCardText(s, uid)) : cardTextAt(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier));
+  const read = (s: EncSim): ReturnType<typeof handCardText> =>
+    where === "hand" ? handCardText(s, uid) : { text: cardTextAt(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier), against: [] };
+  const said = (s: EncSim, t: string): string => (where === "hand" ? mechTextNow(s, uid, t) : t);
+  const text = (s: EncSim): string => said(s, read(s).text);
   const struck = struckSymbols(es, uid);
-  const view = { uid, ...faceViewOf({ game: es.game, combat: null, relics: es.run.relics }, def, inst.tier, symbols, text(es)), ...(struck.length === 0 ? {} : { struck }) };
+  const now = read(es);
+  const view = {
+    uid,
+    ...faceViewOf({ game: es.game, combat: null, relics: es.run.relics }, def, inst.tier, symbols, said(es, now.text)),
+    ...(struck.length === 0 ? {} : { struck }),
+    ...(now.against.length === 0 ? {} : { against: now.against.map((a) => ({ ...a, text: said(es, a.text) })) }),
+  };
   if (view.upgrade === null) return view;
   // Rule 11 in an encounter: the upgrade read the way this card reads now, before and after, so the peek's struck
   // numbers are the card's own (peek look, defect 1: a Strength-boosted Jab read 7 in hand and 6 struck in its peek).

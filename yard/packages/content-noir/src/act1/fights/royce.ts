@@ -43,9 +43,10 @@ export const royce: BossFight = {
   ],
   cards: [
     {
-      id: SIGN_IT, name: "Sign It", rarity: "special", archetype: "neutral", type: "skill", symbols: ["book"],
-      base: face(0, signed, [], []),
-      upgraded: face(0, signed, [], []),
+      // One paper stays one swing: used up as it is played. Nobody practises it, for it is never yours between fights.
+      id: SIGN_IT, name: "Sign It", rarity: "special", archetype: "neutral", type: "skill", symbols: ["book"], oneForm: true,
+      base: face(0, signed, ["exhaust"], []),
+      upgraded: face(0, signed, ["exhaust"], []),
     },
     { type: "junk", id: STATEMENT, name: "Signed Statement", rarity: "special", leaves: "shop", lastBossAsks: 1 },
   ],
