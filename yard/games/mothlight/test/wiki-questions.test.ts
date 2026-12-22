@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { cardTextAt, createLog, legalAction, makeMap, newRun, observe, relicId, seed, step } from "../../../packages/core/src/index.ts";
+import { cardTextAt, createLog, legalAction, makeMap, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { rest } from "../../../packages/core/src/run/off-duty.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
@@ -40,19 +40,18 @@ const powers = (state: GameState): string[] => page(state).habits.map((c) => c.n
 const PROOFS: Readonly<Record<string, Proof>> = {
   // ---- the wick and energy ----------------------------------------------------------------------------------------------
   "wick-two": {
-    says: "fact", shows: "turns ended with 0 to 3 energy, and with 2 under the Double Wick",
+    says: "fact", shows: "turns ended with 0 to 3 energy",
     run: () => {
-      const ends = (energy: number, relics: string[] = []) => flame(play(quiet(withEnergy(fight([...FILL, ...FILL], { relics }), energy)), "endTurn:"));
+      const ends = (energy: number) => flame(play(quiet(withEnergy(fight([...FILL, ...FILL]), energy)), "endTurn:"));
       expect([0, 1, 2, 3].map((e) => ends(e))).toEqual([0, spark, 0, 0]);
-      expect(ends(2, ["doublewick"])).toBe(spark);
     },
   },
   "wick-keep": {
-    says: "fact", shows: "the energy of the turn after one ended on 1, without and with the Oil Jar",
+    says: "fact", shows: "the energy of the turn after one ended on 1, and after one ended on all of it",
     run: () => {
-      const next = (relics: string[]) => play(quiet(withEnergy(fight([...FILL, ...FILL], { relics }), 1)), "endTurn:");
-      expect([page(next([])).energy, flame(next([]))]).toEqual([ENERGY, spark]);
-      expect(page(next(["jar"])).energy).toBe(ENERGY + 1);
+      const next = (energy: number) => play(quiet(withEnergy(fight([...FILL, ...FILL]), energy)), "endTurn:");
+      expect([page(next(1)).energy, flame(next(1))]).toEqual([ENERGY, spark]);
+      expect(page(next(ENERGY)).energy).toBe(ENERGY);
     },
   },
   "catch-end": {
@@ -124,23 +123,6 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect([after("cover", 0), after("cover", 2), after("cover+", 0), after("cover+", 2)]).toEqual([0, 2, 1, 3]);
     },
   },
-  "fee-dark": {
-    says: "no", shows: "gold after wins with the fee held: on 1 energy, dark, lit, and lit without the gold",
-    run: () => {
-      const fee = (game.content.relics[relicId("moth_fee")]!.passives.statics as readonly { n?: number }[]).find((x) => x.n !== undefined)!.n!;
-      const base = won(1, { relics: ["fee"], gold: 100 }).gold;
-      const paid = (energy: number, lit: number) => { const w = won(energy, { relics: ["fee"], gold: 100, lit }); return [base - w.gold, w.lit]; };
-      expect([paid(1, 2), paid(2, 0), paid(2, 2)]).toEqual([[0, 3], [0, 0], [fee, 2]]);
-      expect(won(2, { relics: ["fee"], gold: fee - 1 }).lit).toBe(0);
-    },
-  },
-  "dark-wick": {
-    says: "yes", shows: "a turn ended on 1 with the Dark Lantern, and a win on 1",
-    run: () => {
-      expect(flame(play(quiet(withEnergy(fight([...FILL, ...FILL], { relics: ["dark"] }), 1)), "endTurn:"))).toBe(spark);
-      expect(won(1, { relics: ["dark"], lit: 0 }).lit).toBe(0);
-    },
-  },
   "lights-flame": {
     says: "no", shows: "Burn Both Ends with two lights: the Flame after it, and the lights after a win that would keep them",
     run: () => {
@@ -173,13 +155,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "flame-power": {
-    says: "no", shows: "a Pilot Light and Rip Tide with the Flame of three lights, beside a card's hit",
+    says: "no", shows: "a Pilot Light with the Flame of three lights, beside a card's hit",
     run: () => {
       const s = play(fight(["pilotlight", "fold", "firefly", ...FILL], { lit: 3 }), "play:1", "play:2");
       expect([flame(s), lost(s)]).toEqual([3 * carry, [n("pilotlight")]]);
       expect(lost(play(s, "play:3:e1"))).toEqual([n("pilotlight") + n("firefly") + 3 * carry]);
-      const tide = (lit: number) => lost(fight(FILL, { relics: ["tide"], lit }));
-      expect(tide(3)).toEqual(tide(0));
     },
   },
   "flame-bleed": {
@@ -209,6 +189,14 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         return flame(begin(play(withEnergy(s, energy), "play:2:e1"), "1_beacon"));
       };
       expect([next(1), next(2)]).toEqual([carry, 0]);
+    },
+  },
+  "flame-own": {
+    says: "no", shows: "Lantern Spark with 1 energy left, and a Firefly after it",
+    run: () => {
+      const s = play(withEnergy(fight(["pilot", "firefly", ...FILL]), 2), "play:1:e1");
+      expect([lost(s), flame(s)]).toEqual([[n("pilot")], n("pilot", 2)]);
+      expect(lost(play(s, "play:2:e1"))).toEqual([n("pilot") + n("firefly") + n("pilot", 2)]);
     },
   },
   "block-own": {
@@ -333,17 +321,6 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(lost(play(withEnergy(s, 1), "play:3:e1"))).toEqual([3 * n("shoal", 1)]);
     },
   },
-  "mark-relic": {
-    says: "no", shows: "Flame gained with the Salt Lamp and Feeding Frenzy, and then a card's Bleeding",
-    run: () => {
-      const s = play(fight(["shoal", "match", "barb", ...FILL], { relics: ["lamp"], lit: 1 }), "play:1");
-      const before = marks(s)["bleeding"]!;
-      const lit = play(s, "play:2");
-      expect(marks(lit)["bleeding"]).toBeGreaterThan(before);
-      expect(lost(lit)).toEqual([0]);
-      expect(lost(play(lit, "play:3:e1"))[0]).toBeGreaterThanOrEqual(n("shoal", 1));
-    },
-  },
   "mark-own": {
     says: "yes", shows: "Red Buoy on a foe with no marks, and on one that is Shaken",
     run: () => {
@@ -407,15 +384,6 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(costs(s, "Groundswell")).toBe(full.base.cost);
     },
   },
-  "stays-firefly": {
-    says: "no", shows: "Fireflies made, and the hand Storm Glass keeps after the turn",
-    run: () => {
-      const s = play(quiet(play(fight(["openjar", ...FILL, ...FILL, ...FILL], { relics: ["coat"] }), "play:1")), "endTurn:");
-      expect(hand(play(fight(["openjar", ...FILL]), "play:1"))).toContain("Firefly");
-      expect(hand(s)).not.toContain("Firefly");
-      expect(hand(s).length).toBeGreaterThan(DRAW);
-    },
-  },
   "free-made": {
     says: "yes", shows: "a Cocoon under Moth Dance, paid for, and free under Burn the Boats",
     run: () => {
@@ -424,6 +392,27 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const s = play(withEnergy(fight(["dance", "boats", "fold", ...FILL]), 9), "play:1", "play:2");
       // Moth Dance answers the free card, and Burn the Boats the card that burns.
       expect(lost(play(s, "play:3"))[0]! - lost(s)[0]!).toBe(n("dance") + n("boats"));
+    },
+  },
+  "free-spend": {
+    says: "yes", shows: "Cupped Hands under Moth Dance",
+    run: () => expect(lost(play(withEnergy(fight(["dance", "cupped", ...FILL]), 5), "play:1", "play:2"))).toEqual([n("dance")]),
+  },
+  "later-block": {
+    says: "no", shows: "Mooring Line's two lots of Block over a turn",
+    run: () => {
+      const s = play(quiet(fight(["mooring", ...FILL, ...FILL])), "play:1");
+      expect([page(s).block, page(play(s, "endTurn:")).block]).toEqual([n("mooring"), n("mooring", 1)]);
+    },
+  },
+  "stays-firefly": {
+    says: "no", shows: "Fireflies made, and the hand Dead Calm keeps after the turn",
+    run: () => {
+      const s = play(withEnergy(fight(["openjar", "still", ...FILL, ...FILL]), 9), "play:1");
+      expect(hand(s)).toContain("Firefly");
+      const next = play(s, "play:2", "endTurn:");
+      expect(hand(next)).not.toContain("Firefly");
+      expect(hand(next).length).toBe(3 + DRAW);
     },
   },
   "twice-own": {
@@ -445,7 +434,7 @@ function act(state: GameState, key: string): GameState {
 /** A run at the first shop of a chart, with gold. */
 function atShop(): GameState {
   for (let i = 1; i <= 200; i++) {
-    const state = act(newRun(game, { seed: seed(i), difficulty: "regular", relics: [relicId("moth_jar")] }), "leaveRelic");
+    const state = act(newRun(game, { seed: seed(i), difficulty: "regular" }), "leaveRelic");
     const map = makeMap(game, state.run, 1);
     const shop = map.stops.find((s) => s.kind === "shop");
     const before = map.stops.find((s) => shop !== undefined && s.kind === "fight" && s.to.includes(shop.id));

@@ -9,8 +9,8 @@
 //   any foe of Act 2 or after. test/terms.test.ts holds the file to that.
 // - The client reads this file, and so does Node: it imports no .tsx.
 
-import type { CardDef, RelicDef, Statuses } from "../../../packages/core/src/index.ts";
-import { cardTextAt, computeHit, goldRange, relicId } from "../../../packages/core/src/index.ts";
+import type { CardDef, StaticMod, Statuses, Trigger } from "../../../packages/core/src/index.ts";
+import { cardTextAt, computeHit, goldRange } from "../../../packages/core/src/index.ts";
 import type { AskRule, GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
@@ -179,11 +179,33 @@ const eco = game.content.economy;
 const { spark, carry } = WICK_TUNING;
 const cardOf = (key: string): CardDef => game.content.cards[cardKey(key)]!;
 const card = (key: string): string => cardOf(key).name;
-const relicOf = (key: string): RelicDef => game.content.relics[relicId(`moth_${key}`)]!;
-const relic = (key: string): string => relicOf(key).name;
-/** The number of a relic's standing rule. */
-const ruleOf = (key: string, of: Rule): number => (relicOf(key).passives.statics.find((s) => s.mod === "mech" && s.of === of) as { readonly n: number }).n;
-const KEEPS = Math.max(...relicOf("jar").passives.statics.flatMap((s) => (s.mod === "energyCarry" ? [s.cap] : [])));
+/**
+ * The relics that do something, each with its number, found by what they do and not by their keys: the lead changes the
+ * relics, and a line here goes with the relic it tells of.
+ */
+type Found = { readonly name: string; readonly n: number };
+const found = (does: (x: StaticMod | Trigger) => number | null): readonly Found[] =>
+  Object.values(game.content.relics).flatMap((d) => {
+    const n = [...d.passives.statics, ...d.passives.triggers].map(does).find((x) => x !== null);
+    return n == null ? [] : [{ name: d.name, n }];
+  });
+const ruled = (of: Rule): readonly Found[] => found((x) => ("mod" in x && x.mod === "mech" && x.of === of ? x.n : null));
+/** A line for each of them, and none where no relic does it. */
+const each = (xs: readonly Found[], line: (name: string, n: number) => string): string[] => xs.map((x) => line(x.name, x.n));
+const RELICS = {
+  asOne: ruled("asOne"),
+  fee: ruled("fee"),
+  neverLit: ruled("neverLit"),
+  star: ruled("star"),
+  stone: ruled("stone"),
+  gaff: ruled("gaff"),
+  keepsEnergy: found((x) => ("mod" in x && x.mod === "energyCarry" ? x.cap : null)),
+  /** 0: on foes alone. */
+  marksStay: found((x) => ("mod" in x && x.mod === "statusesStay" ? (x.side === undefined ? 1 : 0) : null)),
+  /** 0: the leftmost card alone. */
+  keepsHand: found((x) => ("mod" in x && x.mod === "endOfTurnKeep" ? (x.which === "all" ? 1 : 0) : null)),
+  heals: found((x) => ("on" in x && x.on === "caseClosed" ? (x.effect.flatMap((o) => (o.op === "heal" && typeof o.amount === "number" ? [o.amount] : []))[0] ?? null) : null)),
+} as const;
 const DRAW = game.content.tuning.draw;
 const fireflySays = cardTextAt({ game, combat: null }, cardOf("firefly"), 0);
 
@@ -276,9 +298,11 @@ export const terms: GameTerms = {
       short: `End your turn with exactly 1 energy and the wick lights: you gain ${spark} Flame.`,
       page: [
         "It can light once a turn, as you end it. With any other energy it stays dark.",
-        `With ${card("smoulder")}, 0 energy counts as 1. With ${relic("doublewick")}, 2 does.`,
+        `With ${card("smoulder")}, 0 energy counts as 1.`,
+        ...each(RELICS.asOne, (it, n) => `With the ${it}, ${n} does.`),
         "It lights before anything else that happens at the end of your turn, so that counts the new Flame.",
-        `The energy is then gone like the rest, unless you hold the ${relic("jar")}.`,
+        "The energy is then gone like the rest.",
+        ...each(RELICS.keepsEnergy, (it) => `The ${it} keeps it.`),
         "The Flame lasts for the rest of the fight.",
       ],
       rules: ["wick.spark"],
@@ -293,7 +317,8 @@ export const terms: GameTerms = {
       page: [
         "It can happen many times in a turn: each time your energy comes to 1 again, by paying for a card, by gaining energy or by spending it.",
         "The energy a turn starts with doesn't count.",
-        `With ${card("smoulder")}, 0 energy counts too. With ${relic("doublewick")}, 2 does.`,
+        `With ${card("smoulder")}, 0 energy counts too.`,
+        ...each(RELICS.asOne, (it, n) => `With the ${it}, ${n} does.`),
         `By itself it does nothing. These answer it or count it: ${readers(T.catches)}.`,
         "What answers it waits until the card you are playing has done all it says. Relics come first, then Powers.",
         "A card that counts this turn's catches counts the one its own cost made.",
@@ -316,7 +341,9 @@ export const terms: GameTerms = {
         "If the last foe falls after your turn has ended, what counts is the energy you ended it with.",
         `A win that adds a light also shows more of the chart: ${word(reachOf(1))} rows ahead with one light, and one row more for each light after.`,
         "What it has shown on the chart stays shown when it goes out.",
-        `${card("cover")} and ${relic("fee")} can keep it lit after another win. ${relic("dark")} never lets it stay lit.`,
+        `${card("cover")} keeps it lit after any win.`,
+        ...each(RELICS.fee, (it, n) => `${it} keeps it lit too, for ${n} gold.`),
+        ...each(RELICS.neverLit, (it) => `The ${it} never lets it stay lit.`),
         `The ${word(lanterns.length)} relics you choose from as you set out are called lanterns too: ${and(lanterns.map((l) => l.name))}. They are other things, and work whether your own lantern is lit or dark.`,
       ],
       rules: ["wick.carry"],
@@ -331,15 +358,16 @@ export const terms: GameTerms = {
       page: [
         "Win with any other energy and every light goes out, however many there were.",
         `So one, two and three lights start a fight with ${and([1, 2, 3].map((n) => String(flameOf(n))))} Flame.`,
-        `There is no most, but the ${relic("star")} holds no more than ${ruleOf("star", "star")}.`,
+        "There is no most.",
+        ...each(RELICS.star, (it, n) => `With the ${it} your lantern holds ${n} at most.`),
         "A card can put lights out in the middle of a fight. The Flame they gave you stays, but the lights are gone after the fight too.",
         `When you win, the first of these that holds sets the lights of the next fight.`,
-        `You hold the ${relic("dark")}: none.`,
+        ...each(RELICS.neverLit, (it) => `You hold the ${it}: none.`),
         `You have exactly 1 energy left, or you played an upgraded ${card("cover")}: one more than you have now.`,
         `You played ${card("cover")}: as many as you have now.`,
-        `You hold ${relic("fee")}, your lantern is lit and you have ${ruleOf("fee", "fee")} gold: as many as you have now, for ${ruleOf("fee", "fee")} gold.`,
+        ...each(RELICS.fee, (it, n) => `You hold ${it}, your lantern is lit and you have ${n} gold: as many as you have now, for ${n} gold.`),
         "None of these: none.",
-        `Resting with a ${relic("stone")} adds ${ruleOf("stone", "stone")}.`,
+        ...each(RELICS.stone, (it, n) => `Resting with a ${it} adds ${n}.`),
       ],
       rules: ["wick.carry"],
       glyph: "lantern",
@@ -352,10 +380,11 @@ export const terms: GameTerms = {
       short: `What cards cost to play. You start each turn with ${eco.energy}.`,
       page: [
         "What you don't use is gone when your turn ends.",
-        `With the ${relic("jar")} it is kept, up to ${KEEPS}, and added to the ${eco.energy} of your next turn.`,
+        ...each(RELICS.keepsEnergy, (it, n) => `With the ${it} it is kept, up to ${n}, and added to the ${eco.energy} of your next turn.`),
         "“With 1 energy left” means what is left once you have paid for the card. So does “for each energy left”.",
         "End your turn with exactly 1 and the wick lights. Win the fight with exactly 1 and your lantern stays lit.",
-        `With ${card("smoulder")}, 0 counts as 1, and with ${relic("doublewick")}, 2 does. That holds for the wick, for your lantern and for every card that says “with 1 energy left”.`,
+        ...each(RELICS.asOne, (it, n) => `With the ${it}, ${n} counts as 1.`),
+        `With ${card("smoulder")}, 0 counts as 1. That holds for the wick, for your lantern and for every card that says “with 1 energy left”.`,
       ],
       rules: ["wick.spark", "wick.carry"],
       glyph: "energy",
@@ -477,8 +506,9 @@ export const terms: GameTerms = {
         "A card marks a foe once for each kind it puts on, even if it puts that kind on twice.",
         "What a Power or a relic puts on a foe is a mark on it, but no card has marked it then.",
         `These answer a card that marks a foe: ${readersOn("marked")}.`,
-        `${card("drift")} moves your marks to a foe. When a foe falls, the ${relic("gaff")} gives its marks to another.`,
-        `With the ${relic("bell")} no mark on a foe wears off. Your own still do.`,
+        `${card("drift")} moves your marks to a foe.`,
+        ...each(RELICS.gaff, (it) => `When a foe falls, the ${it} gives its marks to another.`),
+        ...each(RELICS.marksStay, (it, all) => (all ? `With the ${it} no mark wears off, on foes or on you.` : `With the ${it} no mark on a foe wears off. Your own still do.`)),
         "Every mark is gone when the fight ends.",
       ],
       rules: [],
@@ -606,7 +636,8 @@ export const terms: GameTerms = {
         `You still draw ${word(DRAW)} cards next turn. It counts toward the ${eco.handCap} your hand can hold.`,
         "You can keep it turn after turn.",
         "“For each turn it stayed” counts the ends of your turns it was in your hand for, whatever kept it there. It starts again from 0 when the card leaves your hand.",
-        `The ${relic("coat")} keeps your whole hand each turn, the ${relic("hook")} its leftmost card, and ${card("still")} your whole hand once.`,
+        `${card("still")} keeps your whole hand once.`,
+        ...each(RELICS.keepsHand, (it, all) => `The ${it} keeps ${all ? "your whole hand" : "the leftmost card of your hand"} each turn.`),
       ],
       rules: [],
       canonical: "retain",
@@ -822,7 +853,8 @@ export const terms: GameTerms = {
       short: "At 0 the run is over. A foe falls when its own is gone.",
       page: [
         `You start with ${eco.maxHp}. It isn't filled up between fights.`,
-        `You heal ${eco.healAfterCase.regular} after each fight, ${pct(eco.restHeal)} of your max health when you rest at a cove, and ${pct(eco.bossHealMissing.regular)} of what you have lost after a boss. The ${relic("honey")} heals you after every fight you win.`,
+        `You heal ${eco.healAfterCase.regular} after each fight, ${pct(eco.restHeal)} of your max health when you rest at a cove, and ${pct(eco.bossHealMissing.regular)} of what you have lost after a boss.`,
+        ...each(RELICS.heals, (it, n) => `The ${it} heals ${n} more after every fight you win.`),
         `On Hard a fight heals ${eco.healAfterCase.hard === 0 ? "nothing" : eco.healAfterCase.hard}, and a boss ${pct(eco.bossHealMissing.hard)} of what you have lost.`,
       ],
       rules: [],
@@ -894,7 +926,8 @@ export const terms: GameTerms = {
         `Resting heals ${pct(eco.restHeal)} of your max health: ${MENDED} with ${eco.maxHp}.`,
         `Or make ${word(eco.studyUpgrades)} card better, for the rest of the run.`,
         "You do one of the two, then sail on.",
-        `Your lantern stays as it is, but for the ${relic("stone")}, which puts lights in it when you rest.`,
+        "Your lantern stays as it is.",
+        ...each(RELICS.stone, (it, n) => `With a ${it}, resting puts ${n} lights in it.`),
       ],
       rules: [],
       glyph: "rest",
@@ -998,7 +1031,7 @@ export const terms: GameTerms = {
       text: [
         `Rest at a cove, and you heal ${pct(eco.restHeal)} of your max health. You also heal ${eco.healAfterCase.regular} after each fight, but ${eco.healAfterCase.hard === 0 ? "nothing" : eco.healAfterCase.hard} on Hard.`,
         `After a boss you heal ${pct(eco.bossHealMissing.regular)} of the health you have lost, or ${pct(eco.bossHealMissing.hard)} on Hard.`,
-        `The ${relic("honey")} heals you after every fight you win.`,
+        ...each(RELICS.heals, (it, n) => `The ${it} heals ${n} more after every fight you win.`),
       ].join("\n"),
       asks: ["heal", "healing", "health back", "recover", "regain health", "restore health"],
     },

@@ -7,28 +7,27 @@
 // - An answer is whole without the page round it, and opens with "Yes." or "No." where the question can be answered so.
 // - `also` are other ways to say the question. Nothing shows them.
 // - Every number is read from the pack, every name too. No answer says what is good to play.
+// - None rests on a relic: the relics change with the lead's tuning, and terms.ts finds what they do from their data.
 
-import { cardTextAt, relicId } from "../../../packages/core/src/index.ts";
+import { cardTextAt } from "../../../packages/core/src/index.ts";
 import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import { WICK_TUNING } from "../mechanics/wick.ts";
 
-const { spark, carry } = WICK_TUNING;
+const { carry } = WICK_TUNING;
 const { energy } = game.content.economy;
 const card = (key: string): string => game.content.cards[cardKey(key)]!.name;
-const relic = (key: string): string => game.content.relics[relicId(`moth_${key}`)]!.name;
 const cost = (key: string): number => { const d = game.content.cards[cardKey(key)]!; return d.type === "junk" ? 0 : d.base.cost; };
 /** The numbers in a card's words, in their order. */
 const nums = (key: string): number[] => [...cardTextAt({ game, combat: null }, game.content.cards[cardKey(key)]!, 0).matchAll(/\d+/g)].map(Number);
 const n = (key: string, i = 0): number => nums(key)[i]!;
-const FEE = game.content.relics[relicId("moth_fee")]!.passives.statics.flatMap((s) => (s.mod === "mech" ? [s.n] : []))[0]!;
 
 export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- the wick and energy ----------------------------------------------------------------------------------------------
   "t:wick": [
-    { id: "wick-two", q: "Does the wick light if I end my turn with 2 energy?", a: `It takes exactly 1 energy. With 2 or more, or with 0, the wick stays dark and you gain no Flame. With the ${relic("doublewick")}, 2 counts as 1.`, also: ["what if I end my turn with 2 energy", "what if I end my turn with 0 energy", "what happens if I end my turn with zero energy", "what happens if I end my turn with no energy", "does saving more energy give more Flame", "do I get Flame for ending on 0", "what happens if I save 2 energy"] },
-    { id: "wick-keep", q: "Do I keep the energy I end my turn with?", a: `It is gone, and next turn you start with ${energy} again. If it was exactly 1, the wick has lit. The ${relic("jar")} keeps it.`, also: ["does the energy I save carry over", "do I still have the 1 energy next turn", "does unspent energy stay", "does leftover energy carry over", "do I keep my energy", "do I lose my energy at the end of the turn", "do I lose energy when I end my turn", "what happens to energy I don't use", "do I keep energy for the next turn", "can I save energy for the next turn"] },
+    { id: "wick-two", q: "Does the wick light if I end my turn with 2 energy?", a: `It takes exactly 1 energy. With 2 or more, or with 0, the wick stays dark and you gain no Flame.`, also: ["what if I end my turn with 2 energy", "what if I end my turn with 0 energy", "what happens if I end my turn with zero energy", "what happens if I end my turn with no energy", "does saving more energy give more Flame", "do I get Flame for ending on 0", "what happens if I save 2 energy"] },
+    { id: "wick-keep", q: "Do I keep the energy I end my turn with?", a: `It is gone, and next turn you start with ${energy} again, unless a relic of yours keeps it. If it was exactly 1, the wick has lit.`, also: ["does the energy I save carry over", "do I still have the 1 energy next turn", "does unspent energy stay", "does leftover energy carry over", "do I keep my energy", "do I lose my energy at the end of the turn", "do I lose energy when I end my turn", "what happens to energy I don't use", "do I keep energy for the next turn", "can I save energy for the next turn"] },
   ],
   "t:wick-catches": [
     { id: "catch-end", q: "Does ending my turn with 1 energy make the wick catch?", a: "No. The wick lights then and gives you Flame. It catches when your energy comes to 1 during your turn.", also: ["is the wick catching the same as the wick lighting", "does the wick catch at the end of my turn"] },
@@ -47,8 +46,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "win-bleed", q: "What if the last foe bleeds out after my turn?", a: "Then the energy you ended that turn with counts. If it was exactly 1, your lantern stays lit.", also: ["does the lantern stay lit if a foe dies of Bleeding", "what if the last foe dies on its own turn", "what if Bleeding wins the fight"] },
     { id: "win-miss", q: "Why did my lantern go out?", a: "You won a fight with other than exactly 1 energy left. Every light in it is gone then, however many there were, and the next win with exactly 1 starts again from one light.", also: ["what happens if I win with 2 energy", "what happens to my lights if I win with 0 energy", "do I lose all my lights if I win with 2 energy", "why is my lantern dark", "why did I lose my lights", "why don't I start with Flame any more"] },
     { id: "cover-dark", q: `Does ${card("cover")} light a dark lantern?`, a: "No. It keeps the lights you have, and a dark lantern has none. Upgraded, it adds a light, so that lights a dark one too.", also: [`can ${card("cover")} light my lantern`, `does ${card("cover")} add a light`] },
-    { id: "fee-dark", q: `Does ${relic("fee")} take my gold after every fight?`, a: `No. You pay only when a lit lantern would go out, and only if you have ${FEE} gold.`, also: [`does ${relic("fee")} light a dark lantern`] },
-    { id: "dark-wick", q: `Can I still gain Flame from the wick with the ${relic("dark")}?`, a: `Yes. End your turn with exactly 1 energy and you gain ${spark} Flame as ever. Only your lantern stays dark after the fight.`, also: [`does the wick work with ${relic("dark")}`, `does the wick still light with ${relic("dark")}`] },
   ],
   "t:light": [
     { id: "lights-flame", q: "If a card puts out my lights, do I lose the Flame they gave me?", a: "No. You keep all your Flame for this fight. The lights are gone from your lantern.", also: [`do I lose Flame when I play ${card("ends")}`, `do I lose Flame with ${card("furnace")}`, "does putting out a light take my Flame"] },
@@ -59,9 +56,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- damage and Block --------------------------------------------------------------------------------------------------
   "t:grit": [
     { id: "flame-block", q: `Does Flame add to ${card("jetty")}, which deals damage equal to my Block?`, a: "Yes. It deals your Block and your Flame together.", also: ["does Flame add to damage equal to my Block", `does Flame work with ${card("jetty")}`] },
-    { id: "flame-power", q: "Does Flame make my Powers hit harder?", a: "No. A Power deals the number it says, and so does a relic.", also: ["does Flame add to Power damage", `does Flame work with ${card("pilotlight")}`, "does Flame work on relics"] },
+    { id: "flame-power", q: "Does Flame make my Powers hit harder?", a: "No. A Power deals the number it says.", also: ["does Flame add to Power damage", `does Flame work with ${card("pilotlight")}`] },
     { id: "flame-bleed", q: "Does Flame make Bleeding do more?", a: "No. 4 Bleeding takes 4 health, and neither Flame nor Exposed changes that.", also: ["does Flame work with Bleeding", "does Flame add to Bleeding", "does Exposed make Bleeding do more", "does Exposed work with Bleeding"] },
     { id: "flame-next", q: "Does Flame I gain later add to damage already set for next turn?", a: "Yes. What counts is the Flame you have when the damage lands, so the wick's Flame this turn is in it.", also: ["does Flame add to next turn's damage", "does Flame count for damage next turn", `does Flame work with ${card("ripples")}`] },
+    { id: "flame-own", q: `Does the Flame ${card("pilot")} gives add to its own hit?`, a: "No. A card does what it says in order, and the hit comes first.", also: ["does a card use the Flame it gives"] },
     { id: "flame-gone", q: "What happens to my Flame after the fight?", a: `It lasts for the whole fight and is gone after it. The next one starts with ${carry} Flame for each light in your lantern.`, also: ["how long does Flame last", "does Flame wear off", "do I keep my Flame after a fight", "does Flame carry over to the next fight", "what happens to my Flame when I win"] },
   ],
   "t:block": [
@@ -83,7 +81,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- marks --------------------------------------------------------------------------------------------------------------
   "t:mark": [
     { id: "mark-twice", q: `Does ${card("salt")} set off ${card("shoal")} twice?`, a: "No. A card marks a foe once for each kind of mark, and both parts are Bleeding.", also: ["does putting on the same mark twice count twice"] },
-    { id: "mark-relic", q: `Does Bleeding from the ${relic("lamp")} set off ${card("shoal")}?`, a: `No. ${card("shoal")} answers a card that marks a foe, and that Bleeding comes from a relic.`, also: ["do relics count as marking a foe", "does a Power mark a foe"] },
     { id: "mark-own", q: `Does ${card("buoy")} count the marks it puts on?`, a: "Yes. It puts them on first and counts after, so its Exposed and its Bleeding each draw a card.", also: ["does a card count its own marks"] },
   ],
   "t:exposed": [
@@ -99,10 +96,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- cost, staying, twice, later ----------------------------------------------------------------------------------------
   "t:stays": [
     { id: "stays-cost", q: `Is ${card("groundswell")} still cheaper after I play it?`, a: `No. It costs ${cost("groundswell")} again. The turns it stayed are counted from 0 when it comes back to your hand.`, also: ["does a card keep the turns it stayed", `does ${card("swell")} keep its damage`] },
-    { id: "stays-firefly", q: `Does the ${relic("coat")} keep my Fireflies?`, a: "No. A Firefly is gone when your turn ends, whatever keeps the rest of your hand.", also: ["can I keep a Firefly for next turn", `does ${card("still")} keep Fireflies`] },
+    { id: "stays-firefly", q: `Does ${card("still")} keep my Fireflies?`, a: "No. A Firefly is gone when your turn ends, whatever keeps the rest of your hand.", also: ["can I keep a Firefly for next turn", "do Fireflies stay in my hand"] },
   ],
   "t:costs-nothing": [
     { id: "free-made", q: `Does a card that ${card("boats")} makes free set off ${card("dance")}?`, a: "Yes. What counts is that you paid 0 for it, whatever number is printed on it.", also: ["does a discounted card count as costing nothing", "does a card brought down to 0 cost nothing"] },
+    { id: "free-spend", q: `Does ${card("pour")} count as a card that costs nothing?`, a: "Yes. Its cost is 0. The energy it spends is part of what it does.", also: ["does a card that spends all but 1 energy cost nothing", `does ${card("cupped")} set off ${card("dance")}`] },
+  ],
+  "t:next-turn": [
+    { id: "later-block", q: "Does Block I set for next turn clear as that turn starts?", a: "No. Your old Block clears first, and the new Block comes after.", also: ["is next turn's Block lost", `does the Block of ${card("mooring")} clear before I can use it`] },
   ],
   "t:happens-twice": [
     { id: "twice-own", q: `If ${card("jetty")} happens twice, does the second time count the Block from the first?`, a: `Yes. The card starts again from where it left off: with no Block before, it deals ${n("jetty")} and then ${2 * n("jetty")}.`, also: ["does the second time count what the first time did"] },
