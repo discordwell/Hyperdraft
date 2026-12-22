@@ -31,7 +31,7 @@ describe("rare relics", () => {
   });
 
   // "At the end of your turn, the rightmost card left in your hand that is not Junk goes on top of your draw pile instead of to your discard pile."
-  // tune-fights (2026-12-06): "At the start of your turn, if it is turn 1, draw 2 cards."
+  // tune-fights (2026-12-06): "At the start of each case, draw 2 cards."
   it("Bellboy's Tip: turn 1's hand is 7 cards, turn 2's is 5", () => {
     let s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "f_book", "f_boot", "f_lens", "f_lips", "f_key", "f_book", "f_boot", "f_lens"], { relics: ["bellboys_tip"] });
     expect(hand(s)).toHaveLength(7);
@@ -39,7 +39,7 @@ describe("rare relics", () => {
     expect(hand(s)).toHaveLength(5);
   });
 
-  // "At the start of your turn, if it is turn 1, change every enemy's intent to Hesitate."
+  // "At the start of each case, change every enemy's intent to Hesitate."
   it("Forged Warrant: turn 1 every enemy hesitates; turn 2 they bite", () => {
     let s = begin("v4_biters", [], { relics: ["forged_warrant"], hp: 70 });
     expect(enc(s).enemies.every((e) => e.intent?.hesitate)).toBe(true);
@@ -409,7 +409,7 @@ describe("relics with part 4 vocabulary", () => {
     expect(placed(r.state)).toEqual(["done", 0, 0]);
   });
 
-  // "At the start of your turn, if it is turn 1, gain 1 energy." (tune-fights, 2026-12-06)
+  // "At the start of each case, gain 1 energy." (tune-fights, 2026-12-06)
   it("Pawn Ticket: 1 more energy on turn 1 and none on turn 2", () => {
     const a = begin("v4_short", ["f_book"], { relics: ["pawn_ticket"] });
     expect(enc(a).player.energy).toBe(4);

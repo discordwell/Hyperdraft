@@ -17,7 +17,11 @@ export type Difficulty = "regular" | "hard";
 // Cards (rules 1-11)
 
 /** Rules 6-8. Drink is an operation (DrinkOp), not a keyword, because its place in the text matters. */
-export type Keyword = "exhaust" | "both" | "pocket";
+/**
+ * `fleeting`: the card lives only in the hand. When the turn ends, or anything would move it to a pile, it leaves the
+ * run; one played or Exhausted is Exhausted. `unplayable`: it takes a place in the hand and cannot be played.
+ */
+export type Keyword = "exhaust" | "both" | "pocket" | "fleeting" | "unplayable";
 
 export type Rarity = "starter" | "common" | "uncommon" | "rare" | "special";
 export type Archetype = "bruiser" | "legwork" | "grifter" | "fixer" | "scholar" | "bridge" | "neutral" | "drink" | "starter";
@@ -298,7 +302,8 @@ export type SceneDef = {
 // ---------------------------------------------------------------------------
 // Cases (rules 30-45, 60-62, 138-142, 183)
 
-export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty<Sym>; readonly count: number };
+/** `hardCount`: what it asks on Hard, where that is another number; a step in play holds the one that counts, as `count` (run/difficulty.ts asked). */
+export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty<Sym>; readonly count: number; readonly hardCount?: number };
 /**
  * Rule 35: an enemy of one type, or the one enemy shown under a fixed cast
  * name (rule 146), as the Water Tower's fence names the gate bull, one Yard
@@ -379,13 +384,13 @@ export type Payroll = { readonly enemy: EnemyId; readonly each: number; readonly
  * in each case: the step asks `grow` more symbols, and with `orDefeat` it also fills when the acting enemy is defeated
  * (under his cast name when he has one). Act 2's Bouncer (Bar the Door) and Bookkeeper (Cook the Books) and Act 3's
  * Usher (Hush): act2-staged.md section 7, "his case's step asks 1 more, once", and "becomes 'Defeat the Bookkeeper,
- * or' that step plus 1".
+ * or' that step plus 1". Below 0 it asks so many fewer (Hanratty's crank at the Tin Derby).
  */
 export type StepGrowth = { readonly grow: number; readonly orDefeat?: true };
 
 /** The step a growth makes of `def`, `actor` being the enemy whose Defeat way `orDefeat` adds (none when it has one). */
 export function grownStep(def: StepDef, g: StepGrowth, actor: DefeatTarget | null): StepDef {
-  const goals = def.goals.map((goal) => (goal.goal === "symbols" ? { ...goal, count: goal.count + g.grow } : goal));
+  const goals = def.goals.map((goal) => (goal.goal === "symbols" ? { ...goal, count: Math.max(0, goal.count + g.grow) } : goal));
   const sym = goals.find((goal): goal is SymbolsGoal => goal.goal === "symbols");
   const hasDefeat = goals.some((goal) => goal.goal === "defeat");
   const next: StepGoals = g.orDefeat === true && actor !== null && !hasDefeat && sym !== undefined ? [{ goal: "defeat", enemy: actor }, sym] : (goals as unknown as StepGoals);
@@ -587,6 +592,8 @@ export type EnemySlot = {
   readonly opensOn?: ActionId;
   /** It starts this many moves into its pattern, the opener's counted: two of one kind start a move apart. The first wave's only; absent, none. */
   readonly skip?: number;
+  /** Moves of its kind it makes once, in this order, before its own order begins (the Beast, 2026-12-22: the room says who winds up first, and its order says nothing of it); absent, none. */
+  readonly opensWith?: readonly ActionId[];
 };
 
 export type CaseTier = "normal" | "elite" | "boss";
@@ -629,7 +636,7 @@ export type WaveDef = {
  * from the room as it stood; the last holds always. `says` names the way on the lead, in the fight and in the wiki
  * ("Plumb standing"). A soured lead's card is left out, as everywhere (rule 118).
  */
-export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean; /** Who owes you one for it. */ readonly owes?: FavorId };
+export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean; /** Who owes you one for it. */ readonly owes?: FavorId; /** One common relic beside it, given as the case closes. */ readonly relic?: true };
 
 /**
  * A fight that gets ready while it is left alone: up to the first of `days` its people have the first of `healthBps` of
@@ -882,7 +889,7 @@ export type SecondShelf = {
 
 /**
  * The shop's stock (rule 126): `cards` on its first shelf, `halfPrice` of them at half price, `relics`, and a second shelf
- * where the game gives one. `stays`: "open", the shop stays open after a buy or a removal that leaves nothing to pay for,
+ * where the game gives one. `trays`: nothing is sold alone. `stays`: "open", the shop stays open after a buy or a removal that leaves nothing to pay for,
  * until the player leaves it (delve ADDENDUM-15 item 3, 2026-12-20). Absent: such a step leaves it, on a map always and on
  * the lead board where the content says `oneWay` (run/fence.ts `leaveIfOneWay`).
  */
@@ -893,6 +900,13 @@ export type FenceDef = {
   readonly ownRelics?: number;
   readonly halfPrice: number;
   readonly secondShelf?: SecondShelf;
+  /**
+   * The shop sells trays, two things on each, bought whole or not at all: every relic and every card of the second shelf
+   * with one of the first shelf's `cards` beside it, which is then sold no other way. A tray costs what the dearer of its
+   * two would, and `halfPrice` counts trays. `kinds`: the kind of a card that has one, for no tray holds two cards of one
+   * kind (stated here and not read off `Game.deckKinds`, which moves no content hash: what a shop sells must).
+   */
+  readonly trays?: { readonly kinds: Readonly<Record<string, string>> };
   readonly stays?: "open";
   /** "none": this shop takes no card out of the deck. Absent: one a visit, for `Economy.removal`'s price. */
   readonly removal?: "none";
@@ -1002,7 +1016,7 @@ export type Economy = {
     readonly eliteBossHp: Bps; // 11000 (rule 137)
     readonly elites: number; // 3 (rule 132)
     readonly firstEliteBy: number; // day 10 (rule 132)
-    readonly largestStepExtra: number; // +1 in acts 2 and 3 (rule 136)
+    readonly largestStepExtra: number; // in acts 2 and 3; a step can also carry its own `hardCount`
     readonly waveEarlier: number; // 1 (rule 134)
   };
 };

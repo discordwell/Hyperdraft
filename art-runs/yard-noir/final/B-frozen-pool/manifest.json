@@ -13,6 +13,42 @@
   "spritePxPerUnit": 1882
  },
  "characters": {
+  "agnes_bloor": {
+   "height": 0.3484,
+   "canvas": [
+    689,
+    725
+   ],
+   "baseline": 721,
+   "anchor": 361,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.572,
+    0.1983,
+    0.0815
+   ]
+  },
+  "amos_crale": {
+   "height": 0.5211,
+   "canvas": [
+    1029,
+    1083
+   ],
+   "baseline": 1079,
+   "anchor": 539,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5024,
+    0.1875,
+    0.0921
+   ]
+  },
   "ashworth": {
    "height": 0.4326,
    "canvas": [
@@ -126,6 +162,24 @@
     "attack",
     "hit",
     "contact"
+   ]
+  },
+  "big_pat": {
+   "height": 0.5211,
+   "canvas": [
+    1029,
+    1083
+   ],
+   "baseline": 1079,
+   "anchor": 539,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.3511,
+    0.2263,
+    0.0954
    ]
   },
   "big_sal": {
@@ -497,6 +551,24 @@
     "contact"
    ]
   },
+  "ezra_lott": {
+   "height": 0.3863,
+   "canvas": [
+    764,
+    804
+   ],
+   "baseline": 800,
+   "anchor": 400,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5093,
+    0.2337,
+    0.0791
+   ]
+  },
   "flatfoot": {
    "height": 0.42,
    "canvas": [
@@ -511,6 +583,24 @@
     "attack",
     "hit",
     "contact"
+   ]
+  },
+  "francis": {
+   "height": 0.3442,
+   "canvas": [
+    680,
+    717
+   ],
+   "baseline": 713,
+   "anchor": 356,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.3914,
+    0.2384,
+    0.0931
    ]
   },
   "goon": {
@@ -593,6 +683,42 @@
     "contact"
    ]
   },
+  "hale_1889": {
+   "height": 0.4537,
+   "canvas": [
+    897,
+    943
+   ],
+   "baseline": 939,
+   "anchor": 470,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.6301,
+    0.1775,
+    0.0745
+   ]
+  },
+  "hale_1909": {
+   "height": 0.4537,
+   "canvas": [
+    897,
+    943
+   ],
+   "baseline": 939,
+   "anchor": 470,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5424,
+    0.1711,
+    0.0726
+   ]
+  },
   "hales_shadow": {
    "height": 0.504,
    "canvas": [
@@ -653,6 +779,60 @@
     "idle",
     "attack",
     "hit"
+   ]
+  },
+  "little_pat": {
+   "height": 0.3989,
+   "canvas": [
+    788,
+    830
+   ],
+   "baseline": 826,
+   "anchor": 413,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.3584,
+    0.2224,
+    0.088
+   ]
+  },
+  "lonnie_pike": {
+   "height": 0.4284,
+   "canvas": [
+    846,
+    891
+   ],
+   "baseline": 887,
+   "anchor": 443,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5136,
+    0.2293,
+    0.0833
+   ]
+  },
+  "ma_mulcahy": {
+   "height": 0.3189,
+   "canvas": [
+    630,
+    664
+   ],
+   "baseline": 660,
+   "anchor": 330,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4987,
+    0.1873,
+    0.0753
    ]
   },
   "mack": {
@@ -719,6 +899,24 @@
     "hit",
     "defeat",
     "contact"
+   ]
+  },
+  "mr_plumb": {
+   "height": 0.4453,
+   "canvas": [
+    880,
+    926
+   ],
+   "baseline": 922,
+   "anchor": 461,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4711,
+    0.29,
+    0.0807
    ]
   },
   "mr_pope": {
@@ -806,6 +1004,24 @@
     "hit"
    ]
   },
+  "other_mr_sloane": {
+   "height": 0.42,
+   "canvas": [
+    830,
+    873
+   ],
+   "baseline": 869,
+   "anchor": 435,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4557,
+    0.1972,
+    0.0777
+   ]
+  },
   "pale_crawler": {
    "height": 0.0924,
    "canvas": [
@@ -834,6 +1050,24 @@
     "idle",
     "attack",
     "hit"
+   ]
+  },
+  "pallbearer": {
+   "height": 0.42,
+   "canvas": [
+    830,
+    873
+   ],
+   "baseline": 869,
+   "anchor": 435,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5147,
+    0.1724,
+    0.0736
    ]
   },
   "peacoat": {
@@ -933,6 +1167,24 @@
     "contact"
    ]
   },
+  "quiet_sleeper": {
+   "height": 0.4411,
+   "canvas": [
+    872,
+    917
+   ],
+   "baseline": 913,
+   "anchor": 457,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5269,
+    0.1758,
+    0.0798
+   ]
+  },
   "ragman": {
    "height": 0.42,
    "canvas": [
@@ -963,6 +1215,42 @@
     "idle",
     "attack",
     "hit"
+   ]
+  },
+  "ray_dolan": {
+   "height": 0.4705,
+   "canvas": [
+    930,
+    978
+   ],
+   "baseline": 974,
+   "anchor": 487,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4809,
+    0.1733,
+    0.074
+   ]
+  },
+  "roy_dolan": {
+   "height": 0.4705,
+   "canvas": [
+    930,
+    978
+   ],
+   "baseline": 974,
+   "anchor": 487,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.44,
+    0.1854,
+    0.0878
    ]
   },
   "runner": {
@@ -1030,6 +1318,24 @@
     0.087
    ]
   },
+  "store_clerk": {
+   "height": 0.4116,
+   "canvas": [
+    813,
+    856
+   ],
+   "baseline": 852,
+   "anchor": 426,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4872,
+    0.209,
+    0.0703
+   ]
+  },
   "striker": {
    "height": 0.4116,
    "canvas": [
@@ -1046,6 +1352,24 @@
     0.4722,
     0.1867,
     0.0726
+   ]
+  },
+  "sweets_malloy": {
+   "height": 0.2858,
+   "canvas": [
+    567,
+    596
+   ],
+   "baseline": 592,
+   "anchor": 296,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4877,
+    0.2481,
+    0.1374
    ]
   },
   "the_conductor": {
@@ -1109,6 +1433,42 @@
     "idle",
     "attack",
     "hit"
+   ]
+  },
+  "valentine_orr": {
+   "height": 0.4116,
+   "canvas": [
+    813,
+    856
+   ],
+   "baseline": 852,
+   "anchor": 426,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4971,
+    0.1982,
+    0.0746
+   ]
+  },
+  "victor": {
+   "height": 0.63,
+   "canvas": [
+    1245,
+    1308
+   ],
+   "baseline": 1304,
+   "anchor": 652,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.384,
+    0.2591,
+    0.1224
    ]
   },
   "well_wisher": {
@@ -1236,6 +1596,21 @@
    "baseline": 715,
    "anchor": 405,
    "facing": "left"
+  },
+  "colonel_bixby": {
+   "height": 0.2605,
+   "canvas": [
+    447,
+    498
+   ],
+   "baseline": 494,
+   "anchor": 230,
+   "facing": "right",
+   "head": [
+    0.3765,
+    0.1009,
+    0.1559
+   ]
   },
   "company_guard": {
    "height": 0.42,
@@ -1386,6 +1761,21 @@
    "baseline": 834,
    "anchor": 183,
    "facing": "left"
+  },
+  "eddie_kane": {
+   "height": 0.4074,
+   "canvas": [
+    362,
+    775
+   ],
+   "baseline": 771,
+   "anchor": 130,
+   "facing": "right",
+   "head": [
+    0.479,
+    0.125,
+    0.0792
+   ]
   },
   "foreman": {
    "height": 0.399,
@@ -4500,6 +4890,36 @@
    "raining": false
   },
   "bg/case/the_women_at_the_gate": {
+   "raining": false
+  },
+  "bg/case/ma_mulcahys_table": {
+   "raining": false
+  },
+  "bg/case/on_the_book": {
+   "raining": false
+  },
+  "bg/case/the_dolan_brothers": {
+   "raining": false
+  },
+  "bg/case/soldier_dace": {
+   "raining": false
+  },
+  "bg/case/the_undertaker": {
+   "raining": false
+  },
+  "bg/case/three_minutes_with_victor": {
+   "raining": false
+  },
+  "bg/case/the_bailiff_comes_up": {
+   "raining": false
+  },
+  "bg/case/the_croupier": {
+   "raining": false
+  },
+  "bg/case/the_other_mr_sloane": {
+   "raining": false
+  },
+  "bg/case/the_quiet_house": {
    "raining": false
   }
  },

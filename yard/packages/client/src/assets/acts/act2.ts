@@ -107,6 +107,8 @@ export const act2Look: ActLook = {
     court_deputy: "flatfoot",
     perley_hoyt: "lamplighter",
     jimmy_zelenko: "debtor",
+    axe_handle_clerk: "goon",
+    halfhand_rusk: "picket_captain",
   },
   painted: { axe_handle_clerk: "store_clerk", mrs_urban: "young_wife", alden_rooke: "counselor_rooke", court_deputy: "deputy" },
   standsAs: { benny: "benny_lusk", trapped_sandhog: "sandhog" },

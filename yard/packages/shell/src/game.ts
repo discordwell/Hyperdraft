@@ -55,7 +55,7 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
  * a kept run.
  */
-export const KEY = { save: "save", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached" } as const;
+export const KEY = { save: "save", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood" } as const;
 
 export const storageKey = (ns: Namespace, name: string): string => `yard.${ns}.${name}`;
 
@@ -342,10 +342,11 @@ export type DesignBox = {
    */
   readonly form?: Form;
   /**
-   * How far the window reaches past the box at its sides, in design px, for a game whose stage is drawn out to them
-   * (`StageTable.bleeds`). Absent: the box is all there is.
+   * How far the window reaches past the box, in design px: at its sides for a game whose stage is drawn out to them
+   * (`StageTable.bleeds`), and above and below too in the phone form of one whose pages are (`GameClient.bleeds`), under
+   * a notch and a home bar: a place for scenery, where nothing is read or pressed. Absent: the box is all there is.
    */
-  readonly bleed?: { readonly left: number; readonly right: number };
+  readonly bleed?: { readonly left: number; readonly right: number; readonly top?: number; readonly bottom?: number };
 };
 
 export type ViewProps<G extends GameShape> = { readonly box: DesignBox; readonly model: ModelOf<G>; readonly send: Send<G> };
@@ -980,6 +981,8 @@ export type IntentChip = {
   readonly n: number | null;
   readonly times: number;
   readonly tip: string;
+  /** The wiki page of what it shows where its glyph's name says none (a move that is one foe's own: the foe's `e:<id>`). */
+  readonly page?: string;
 };
 
 export type Intent = {
@@ -992,9 +995,10 @@ export type Intent = {
  * A status under a figure: its glyph, its count and its tooltip. `shown`: how its count is drawn, "none" for a state on
  * or off (its glyph alone) and "adds" for a hit's bonus ("+4"; asks beast T5-status-count, T7-shaken-count); absent,
  * its count. `title`: the chip's own name, where its glyph's name is not what the count is (delve's lights lit, drawn
- * by the Lampstone's lamp: ADDENDUM 10 item 5, 2026-12-19); absent, the glyph's name.
+ * by the Lampstone's lamp: ADDENDUM 10 item 5, 2026-12-19); absent, the glyph's name. `page`: the wiki page of a state that
+ * is no term (a foe's own rule: the foe's `e:<id>`); absent, the term its name or its glyph is.
  */
-export type StatusChip = { readonly glyph: string; readonly n: number; readonly tip: string; readonly shown?: "none" | "adds"; readonly title?: string };
+export type StatusChip = { readonly glyph: string; readonly n: number; readonly tip: string; readonly shown?: "none" | "adds"; readonly title?: string; readonly page?: string };
 
 /** The plate under a figure: its health bar, Block and statuses, and its intent above it. */
 export type PlateModel = {
@@ -1468,6 +1472,11 @@ export type GameClient<G extends GameShape> = {
    * (`fx` and `between()` stop at 1440). Absent: the box stops at 1440 by 900 and stands in the middle, as it always did.
    */
   readonly fillsWindow?: boolean;
+  /**
+   * Whether its phone pages draw their scenery out to the window's edges: the box then says what lies past it
+   * (`DesignBox.bleed`) and does not clip. Absent: the box is clipped, and the page's ground stands round it.
+   */
+  readonly bleeds?: boolean;
   /**
    * How long a control that moves the game on stands in the open before it takes a press, in ms (ui/settle.ts): a click
    * meant for what stood there before goes nowhere. Absent: it takes one at once, as it always did.

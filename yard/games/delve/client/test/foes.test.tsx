@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
 import { blowsOf } from "../skin/cast.ts";
-import { BLOW, FOE_BLOWS, Foes, OWN_MOVES, STILL, passes, type Blow } from "../skin/foes.ts";
+import { BLOW, FOE_BLOWS, Foes, OWN_MOVES, RING, STILL, passes, type Blow } from "../skin/foes.ts";
 import { poseAt } from "../skin/motions.ts";
 
 const foes = Object.keys(game.content.enemies);
@@ -12,7 +12,7 @@ const foes = Object.keys(game.content.enemies);
 describe("the foes' blows", () => {
   it("has a row for every foe of the game, and uses every blow", () => {
     expect(foes.filter((id) => !Object.hasOwn(FOE_BLOWS, id.replace("delve_", ""))), "foes with no blow in client/skin/foes.ts").toEqual([]);
-    const used = new Set<string>([...Object.values(FOE_BLOWS).flat(), ...Object.values(OWN_MOVES)]);
+    const used = new Set<string>([...Object.values(FOE_BLOWS).flat(), ...Object.values(OWN_MOVES).map((m) => m.blow), ...Object.values(RING)]);
     expect(Object.keys(BLOW).filter((b) => !used.has(b))).toEqual([]);
   });
 
@@ -34,6 +34,20 @@ describe("the foes' blows", () => {
     expect(f.body("e1", 2400, 9)!.stride).not.toBe(0);
     expect(f.body("e1", 2400, 0)).toBeNull();
     expect(f.moving()).toBe(false);
+  });
+
+  it("rolls to where it is going, is there as the beat ends, and is home again as it stops", () => {
+    const f = new Foes();
+    f.takes("e1", "tumble", 1000, 800, { x: -300, y: 20, stays: .56 });
+    expect(f.off("e1", 1000).x).toBeCloseTo(0);
+    expect(f.off("e1", 1200).x).toBeGreaterThan(-150);
+    expect(f.off("e1", 1400)).toEqual({ x: -300, y: 20 });
+    expect(f.body("e1", 1400, 60)!.spin % 360).toBeCloseTo(0);
+    // A blow struck back at it does not put it home at once.
+    f.struck("e1");
+    expect(f.off("e1", 1500).x).toBeLessThan(-200);
+    expect(f.off("e1", 1800).x).toBeCloseTo(0);
+    expect(f.body("e1", 1800, 0)).toBeNull();
   });
 
   it("never waits for a blow that does not come", () => {

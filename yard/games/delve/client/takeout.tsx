@@ -2,7 +2,7 @@
 // the bunk's for a card on the fire. A card is picked first and stands large, and one button takes it; a card the engine
 // never takes (core run/fence.ts `removableAt`) stands dim and says why.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { CardView, Game } from "../../../packages/core/src/index.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
@@ -11,6 +11,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TakeOutAt, TakeOutWords } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { Card } from "./card.tsx";
+import { ALIKE_H } from "./phone/pages.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { DelveObs } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
@@ -56,19 +57,24 @@ export const GoldPrice = (props: { readonly n: number }) => (
 /** What the price on her removal's offer claims (page.ts `Says`): each card's removal behind it costs that much gold. */
 export const removalCosts = (keys: readonly ActionKey[], price: number): Readonly<Record<string, string>> => (keys.length === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: price, on: keys as unknown as readonly string[] }));
 
+/** The opened deck's words: the skin's ink for them is a card back's, too close to her night scene seen through the ground. */
+const ON_DECK = { display: "contents", "--on-back": "var(--paper)" } as CSSProperties;
+
 export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly Going[]; readonly words: TakeOutWords; readonly price: ReactNode; readonly zone: string; readonly top: number; readonly onBack: () => void }) {
   const g = playedGame(props.o.inner);
   const goings = new Map(props.cards.map((c) => [uidOf(c.card), c] as const));
   return (
-    <TakeOut
-      cards={props.cards.map(({ card, key }) => ({ uid: uidOf(card), face: faceOf(card, uidOf(card), props.o.inner).face, key, why: key === null ? staysWhy(card, g) : null }))}
-      words={props.words}
-      price={props.price}
-      zone={props.zone}
-      top={props.top}
-      onBack={props.onBack}
-      draw={({ uid }, at) => <OutCard going={goings.get(uid)!} at={at} o={props.o} />}
-    />
+    <div style={ON_DECK}>
+      <TakeOut
+        cards={props.cards.map(({ card, key }) => ({ uid: uidOf(card), face: faceOf(card, uidOf(card), props.o.inner).face, key, why: key === null ? staysWhy(card, g) : null }))}
+        words={props.words}
+        price={props.price}
+        zone={props.zone}
+        top={props.top}
+        onBack={props.onBack}
+        draw={({ uid }, at) => <OutCard going={goings.get(uid)!} at={at} o={props.o} />}
+      />
+    </div>
   );
 }
 
@@ -93,11 +99,15 @@ function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonl
   );
 }
 
-/** How many just like it the deck holds, on a listed card's corner; a card there is one of says nothing. */
-export function Alike(props: { readonly n: number }) {
+/**
+ * How many just like it the deck holds, on a listed card's corner; a card there is one of says nothing. `hangs`: on a tag
+ * hung from its frame, over none of its numbers, where the list keeps `ALIKE_H` under each card (bunk.tsx `NightList`).
+ */
+export function Alike(props: { readonly n: number; readonly hangs?: boolean }) {
   if (props.n < 2) return null;
+  const at: CSSProperties = props.hangs === true ? { left: "50%", top: "calc(100% - 1px)", transform: "translateX(-50%)", padding: "3px 9px 1px", boxSizing: "border-box", height: ALIKE_H - 1, borderRadius: "0 0 9px 9px" } : { right: -5, bottom: -5, padding: "1px 7px", borderRadius: 999 };
   return (
-    <span className="display" data-alike={String(props.n)} aria-label={`${props.n} in your deck`} style={{ position: "absolute", right: -5, bottom: -5, padding: "1px 7px", borderRadius: 999, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", lineHeight: 1.2, pointerEvents: "none" }}>
+    <span className="display" data-alike={String(props.n)} aria-label={`${props.n} in your deck`} style={{ position: "absolute", ...at, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", lineHeight: 1.2, pointerEvents: "none" }}>
       ×{props.n}
     </span>
   );

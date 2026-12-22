@@ -137,8 +137,8 @@ describe("section 6.2 reward cards", () => {
     expect(enc(s).piles.window.length).toBe(n);
     expect(hand(s)).toEqual([2, 3, 4, 5]);
   });
-  // 2026-12-06, BRIEF 5.10: it counts every card your scries have revealed this encounter, not the window.
-  it.each([[false, 2], [true, 3]])("Paper Trail (upgraded %s) deals 3, plus %i for each card scried this encounter", (up, per) => {
+  // 2026-12-06, BRIEF 5.10: it counts every card your scries have revealed this case, not the window.
+  it.each([[false, 2], [true, 3]])("Paper Trail (upgraded %s) deals 3, plus %i for each card scried this case", (up, per) => {
     expect(hp(play(g, withCard("paper_trail", up), 1, 1), 1)).toBe(200 - 3);
     let s = play(g, withCard("paper_trail", up, { deck: ["canvass", ...FILLER] }), 2);
     s = scryKeep(g, s, []);
@@ -259,7 +259,7 @@ describe("section 6.3 relics", () => {
   const deck = ["jab", "duck", "snoop", "case_file", "sweet_talk", "jab", "duck", "duck", "jab", "duck"];
   const at = (relics: string[], d = deck) => start(g, { case: "v_arena", deck: d, relics });
 
-  it("Brass Knuckles: 2 Grit at the start of each encounter, so Jab deals 8", () => {
+  it("Brass Knuckles: 2 Grit at the start of each case, so Jab deals 8", () => {
     let s = at(["brass_knuckles"]);
     expect(enc(s).player.statuses.grit).toBe(2);
     s = play(g, s, 1, 1);
@@ -293,10 +293,10 @@ describe("section 6.3 relics", () => {
     s = end(gk, s, [1, 2]);
     expect(caseShape(s)).toEqual(["done", "0/9"]);
   });
-  it("Press Card: Fill 1 at the start of each encounter", () => {
+  it("Press Card: Fill 1 at the start of each case", () => {
     expect(caseShape(at(["press_card"]))).toEqual(["1/40"]);
   });
-  it("Hip Flask: the first Drink card each encounter adds no Drunk, the second does", () => {
+  it("Hip Flask: the first Drink card each case adds no Drunk, the second does", () => {
     let s = at(["hip_flask"], ["shot_of_rye", "bourbon", "duck", "duck", "duck", ...FILLER]);
     s = play(g, s, 1);
     expect(enc(s).player.drunk).toBe(0);
@@ -315,7 +315,7 @@ describe("section 6.3 relics", () => {
     const s = play(g, liver, 1, 1);
     expect([enc(s).player.energy, hp(s, 1)]).toEqual([3 - 2, 194]);
   });
-  it("Gin Mill: 4 energy each turn, and Drunk 5 at the start of each encounter, 4 as turn 1 starts (part 4 section 0)", () => {
+  it("Gin Mill: 4 energy each turn, and Drunk 5 at the start of each case, 4 as turn 1 starts (part 4 section 0)", () => {
     const s = at(["gin_mill"]);
     expect([enc(s).player.energy, enc(s).player.drunk, enc(s).turnState.drunkRead]).toEqual([4, 4, 5]);
   });

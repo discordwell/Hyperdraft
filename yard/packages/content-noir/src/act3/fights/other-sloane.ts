@@ -22,7 +22,6 @@ const two = action("does_most_of_it", "Does Most of It", [{ op: "playsYours", n:
 
 const people: readonly EnemyDef[] = [
   {
-    // 165 on Hard.
     id: OTHER, name: "The Other Mr. Sloane", named: true, acts: [3], role: "elite", hp: 150, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: cycle([], [three], [{ when: { swap: "stepFilled", step: SIGNED }, from: three, to: two }]),
   },
@@ -32,18 +31,17 @@ export const otherSloane: Fight = {
   kase: {
     id: CASE, name: "The Other Mr. Sloane", act: 3, tier: "elite", street: false,
     mech: says(`He plays your next three cards at you. Hits land on you, Block is his, and anything else he throws: ${THROWN}.`, `Next three: hits, his Block, or ${THROWN}`),
-    place: { plate: "bg/case/big_sals_back_office", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_other_mr_sloane", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: OTHER }, says: "You're late. I've already been." },
     people: [],
     enemies: [slot(OTHER)],
     waves: [],
-    scene: { name: "Big Sal's Back Office", pattern: null },
+    scene: { name: "Your Own Office", pattern: null },
     faceUp: PLAYS,
     beats: [
       together(
-        // 5 on Hard.
         step(SIGNED, "Which of us signed it", [symbols(4, "lips", "book")], { at: 0.2, pose: "book" }),
-        step("the_number_of_the_safe", "The number of the safe", [symbols(4, "boot", "key")], { at: 0.28, pose: "key" }),
+        step("the_open_drawer", "The open drawer", [symbols(4, "boot", "key")], { at: 0.22, pose: "force", faces: "left", subject: { thing: "the filing cabinet", at: 0.07 } }),
         step("defeat_the_other", "Defeat the other Sloane", [defeat(OTHER)], { at: 0.36, pose: "boot", names: OTHER }),
       ),
     ],
@@ -53,15 +51,15 @@ export const otherSloane: Fight = {
   leads: [
     {
       def: { id: leadId("a3_58_the_other_mr_sloane"), act: 3, kind: "elite", title: "The Other Mr. Sloane", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "Big Sal says she paid you an hour ago. You signed for it. She says you were very polite.",
+      says: "Big Sal says she paid you an hour ago. You signed for it. And there's a light on in your office.",
       by: "bust/nell",
       pin: "bust/nell",
       story: { channel: "phone" },
     },
   ],
-  spot: { district: "narrows", spot: [0.56, 0.34] },
+  spot: { district: "flats", spot: [0.44, 0.5] },
   story: {
-    speaker: "bust/nell", knows: ["docks", "flats"],
+    speaker: "bust/nell", head: "bust/the_other_sloane", knows: ["docks", "flats"],
     cracked: ["Sal counted it twice and gave you all of it. She says the other fella was better company."],
     hands: {},
   },

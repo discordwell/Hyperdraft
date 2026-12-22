@@ -15,7 +15,7 @@ import type { Snapshot } from "../../shared/app/store.ts";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { useHold } from "./parts.tsx";
 import type { Box, Point } from "./note-place.ts";
-import { COVERS, KEEP_CLEAR, coveredShare, placeNote, union } from "./note-place.ts";
+import { COVERS, FACES, KEEP_CLEAR, coveredShare, faceOf, placeNote, union } from "./note-place.ts";
 import { demoOwed, notesWanted } from "./teaching.ts";
 
 export type Note = {
@@ -45,7 +45,7 @@ export const NOTES: readonly Note[] = [
   { id: "soured", line: "This lead went sour. It's harder now and pays no card.", on: onHub("map"), at: '[data-pin][data-soured="true"]' },
   { id: "red-string", line: "Both pins lead to the same case, so you can only follow one.", on: onHub("map"), at: '[data-pin][data-route="0"]' },
   // The last act's kit (Her Mark 4c, K4): the first piece a profile sees land on the run bar, on whatever screen it lands.
-  { id: "kit", line: "You'll need these in the last case, and you can carry four.", on: (s) => !s.busy && !demoOwed(s) && ((s.shown ?? s.obs)?.run.kit?.length ?? 0) > 0, at: "[data-region=kit] [data-kit-piece]" },
+  { id: "kit", line: "These help in the last case, and you can carry four.", on: (s) => !s.busy && !demoOwed(s) && ((s.shown ?? s.obs)?.run.kit?.length ?? 0) > 0, at: "[data-region=kit] [data-kit-piece]" },
   // At an open day off: the office's cot and lamp, or the map's SHOP. It looked for `data-action-key`, which no day off's
   // sign carries, so it never showed (the words build's lookers, 2026-12-09).
   { id: "day-off", line: "Instead of a case today, you can rest, study or shop.", on: (s) => onHub("map")(s) || onHub("office")(s), at: '[data-region="office"] button[data-ask-off]:not([data-closed]), [data-dayoff]:not([data-closed]) > button[data-ask-off]' },
@@ -117,7 +117,9 @@ export function Margin() {
       if (coveredShare(thing, covers) > 0.5) continue;
       const keep = [...document.querySelectorAll(KEEP_CLEAR)].filter((e) => apart(e) && shown(e)).map(boxOf);
       const size = { w: box.current?.offsetWidth || n.line.length * 8 + 24, h: box.current?.offsetHeight || 30 };
-      const at = placeNote(thing, size, [...keep, ...covers], { x: EDGE, y: EDGE, w: appW - 2 * EDGE, h: appH - 2 * EDGE });
+      const faces = [...document.querySelectorAll(FACES)].filter(shown).map((e) => faceOf(boxOf(e)));
+      const at = placeNote(thing, size, keep, { x: EDGE, y: EDGE, w: appW - 2 * EDGE, h: appH - 2 * EDGE }, [...covers, ...faces]);
+      if (at === null) continue;
       const next: Placed = { n, el, ...at };
       setPlaced((was) => (was !== null && same(was, next) ? was : next));
       return;

@@ -75,6 +75,17 @@ describe("the second of two quick presses, once the first put another page under
     expect(clickAt(on, 604, 297, 5_300), "only that one").toBe(false);
   });
 
+  // Regression (the bunk's deck in WebKit at an iPhone's size, 2026-12-22): the deck stood 360 ms after the tap that opened
+  // it, and a second tap 440 ms after the first, for want of an answer, picked the card that had come to stand there.
+  it("is counted from when what the first brought was drawn, on a page that took its time", () => {
+    const on = new EventTarget();
+    swallowAgain(FIRST, on, (then) => then(5_360));
+    expect(clickAt(on, 604, 297, 5_440), "the second tap").toBe(true);
+    const later = new EventTarget();
+    swallowAgain(FIRST, later, (then) => then(5_360));
+    expect(clickAt(later, 604, 297, 5_800), "one made with the new page in sight").toBe(false);
+  });
+
   it("is told by how soon and how near it comes: a press on another card, a later one and a key's all count", () => {
     for (const [why, x, y, at, detail] of [
       ["a card further off", 700, 300, 5_180, 1],
