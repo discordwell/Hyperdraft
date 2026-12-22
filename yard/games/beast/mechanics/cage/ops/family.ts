@@ -308,7 +308,7 @@ export type Family = {
    */
   readonly now?: (ev: PoolCardEv, n: number, p: WordNow) => number | null;
   /** What each of its words that grows grows with (scales.ts). */
-  readonly grows: Partial<Readonly<Record<PoolCardEv, ScalesCount>>>;
+  readonly grows: Partial<Readonly<Record<PoolCardEv, ScalesCount | readonly ScalesCount[]>>>;
   /** Its event's line ("dread:ticked"), or null: `names` the thing it is about, where there is one. */
   readonly line: (ev: string, n: number, names: readonly string[]) => string | null;
   /** The counts it keeps on a fight's screen (core `CountDef`; LN172, LN174, LN229). */

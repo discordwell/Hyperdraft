@@ -23,6 +23,8 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { script } from "../facts.tsx";
 import { layerOf } from "../grid.tsx";
 import { kindId } from "../../mechanics/course/kinds.ts";
+import { nightsAt, spentCard, spentWords } from "../bunk.tsx";
+import type { NightCard } from "../bunk.tsx";
 import client from "../index.tsx";
 import { HINTS } from "../hints.tsx";
 import { tutorial } from "../wiki.tsx";
@@ -466,6 +468,25 @@ describe("the words for the hand that plays", () => {
 // delve-merge (2026-12-20): what the lane added while the phone form was built (the event page, the keepers' things on
 // the bar and on a reward), each given its phone arrangement: a finger's size, the text floors, nothing on hover alone.
 describe("the lane's new parts on a phone (delve-merge)", () => {
+  // Regression (the page looked at by hand at 750 by 340, 2026-12-22): it said "Keld raised Mattock to bluesilver." and
+  // drew no Mattock.
+  it("draws the card a night at the bunk went on, raised or burned, beside what became of it", () => {
+    for (const work of ["sit", "burn"] as const) {
+      let pick: NightCard | undefined;
+      const { markup, model } = onPhone(frame(FRAME.rest), { w: 750, h: 340 }, "touch", (store) => {
+        pick = nightsAt(store.obs())!.cards[work][0]!;
+        store.send({ kind: "act", key: pick.key });
+      });
+      const from = markup.indexOf(`data-night-done="${work}"`);
+      expect(from, work).toBeGreaterThan(0);
+      const done = innerDiv(markup, from);
+      const card = spentCard(model, model.obs!)!.card;
+      expect(card.tier, work).toBe(pick!.card.tier + (work === "sit" ? 1 : 0));
+      expect(tagsWith(done, { "data-card-zone": work === "sit" ? "sit" : "removed" }), work).toHaveLength(1);
+      expect(done.replace(/<[^>]*>/g, ""), work).toContain(spentWords(work, card));
+    }
+  });
+
   it("draws an event's page laid out for a phone: its keeper, name and picture, each choice a finger tall with its price at rest", () => {
     const s = frame(FRAME.bench);
     const ev = client.engine.observe(s).event;

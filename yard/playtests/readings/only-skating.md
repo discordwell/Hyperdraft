@@ -1,8 +1,10 @@
-# Only Skating: the build of 22 December 2026 (6eb4f64fb), read on 22 December 2026
+# Only Skating: the build of 22 December 2026 (10905c035), read by 13:54
 
-- **The strongest player wins about half its runs on Hard again: 15 of 32, on 19 seeds (30 to 65 in 100).** On the build before (75da67860) it won 9 of 77. That fall was its own mistake and is mended: it fed its best card to the Wood Chipper every fight, and the game now tells it what a card lost for good costs.
-- **Most runs now get to the last fight, and that is where they fall.** The Last Park met 25 of the 32 runs, ended 10 of them and took 55 of 70 health on average; the other 7 lost runs ended in Act 3 (Lord Alabaster 3, two others 1 each) and Act 2 (Suet the Cook 2), none in Act 1. Those that won it came with about 64 health, those that lost with about 58, so it is the fight and not the way there.
-- A player with a person's habits (improves cards rather than rests, takes the hard fight and every gift) won 7 of 22 runs on 15 seeds. It falls earlier: 3 in Act 1, 7 in Act 2, 4 in Act 3, 1 at the end; most at Suet the Cook and Private View, 3 each.
-- What a fight takes from the strongest player: an ordinary one 6, 3 and 8 health by act, a hard one 7, 11 and 8, a boss 7, 17 and 11, and then 56 at the last. The middle of the run is light and the last fight carries nearly all the danger.
-- There were too few runs to compare kinds of deck, or single cards. The lead's newer build, 47120e578 (more parts and cards, a harder last fight), is being played for that now.
-- How: 54 runs on Hard in two short readings, put together by hand, since other builds had the machines. The strongest player was played in two forms, whole and quick, for the most part on the same seeds; the quick one won 10 of 17, the whole one 5 of 15, which luck can do.
+- **PUT RIGHT at 13:57: what this page first said of The Last Park was our player's fault, not the game's.** On this build the test player sees no worth in landing on Velvet once she is held at 1 health, so it waits before an arm that hits harder every turn until it dies. A person would land. The game has since told the player (211624342, in the build hosted at 13:33), and its lead finds whole runs' arrivals win 21 of 23 there on 069bde336. So read nothing here about the last fight, and take the wins below as too low.
+- On Hard the strongest test player won 4 of 37 runs, so 4 to 25 in 100; on 6eb4f64fb, the build this page read before, 15 of 32. Three more runs were still going after 40 minutes; long runs are won more often. The lost ones ended in Act 2 (6), Act 3 (11) and at the last fight (16).
+- The player with a person's habits won 4 of 38, so 4 to 24 in 100. The lost ones ended in Act 1 (4), Act 2 (11), Act 3 (7) and at the last fight (12).
+- The strongest brought 20 runs of 37 to the last fight and the other player 16 of 38: that is the part of this page that stands. They came there with 56 of 67 and 30 of 35 health.
+- **The way there is right.** An ordinary fight takes 6, 4 and 8 health by act, a hard one 7, 10 and 15, a boss 8, 17 and 10. No other fight ended more than 3 of the strongest's runs.
+- A person's habits cost most health at the start: that player sells health for gifts, and has 35 at most by the end.
+- Fights are short until then: two or three turns in Act 1, about two in Acts 2 and 3.
+- How: 75 runs on Hard by test players that see only what a player sees, in their quick form (they do not play ahead between fights). Kinds of deck and single cards were not played on this build.
