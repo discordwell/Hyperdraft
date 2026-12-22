@@ -211,7 +211,7 @@ describe("the landing", () => {
     expect(blood.es.run.hp).toBe(before - 1);
     expect(landingOf(...at(fixture, { trickPoints: 30 }, FX.rail, { parts: ["gods_wheels"], debt: holding(["callus", "more"]) })).deals, "two awake: a fifth more").toBe(36);
     expect(landingOf(...at(fixture, { trickPoints: 30 }, FX.rail, { parts: ["gods_wheels"], debt: holding(["callus", "more"], false) })).deals, "asleep, none").toBe(30);
-    expect(landingOf(...at(fixture, { trickPoints: 10, bar: barOf({ spin: 1 }), paidRides: 2 }, FX.rail, { parts: ["trench_wheels"] })).deals, "12.5 and 6, rounded once").toBe(18);
+    expect(landingOf(...at(fixture, { trickPoints: 10, bar: barOf({ spin: 1 }), ridden: 2 }, FX.rail, { parts: ["trench_wheels"] })).deals, "12.5 and 6, rounded once").toBe(18);
   });
 
   it("the cards behind a landing, by share: each its points, and spin's part to the spin tricks by their spins", () => {

@@ -128,8 +128,8 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
       sum += n;
       items.push({ what: "codex", n, words: `+ ${n} for ${longest} in a row` });
     }
-  } else if (holds(es, "trench_wheels") && s.paidRides > 0) {
-    const n = t.parts.trenchWheels * s.paidRides;
+  } else if (holds(es, "trench_wheels") && s.ridden > 0) {
+    const n = t.parts.trenchWheels * s.ridden;
     sum += n;
     items.push({ what: "part", n, words: `+ ${n} for the rides`, by: "trench_wheels" });
   }

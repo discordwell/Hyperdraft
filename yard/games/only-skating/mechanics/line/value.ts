@@ -34,7 +34,7 @@ import { landingOf } from "./landing.ts";
 import type { UsualFight } from "./parts.ts";
 import { PART_ROWS, partKey } from "./parts.ts";
 import { landable } from "./payload.ts";
-import { closingHit, fallTakes, lineKeepsBlock } from "./ride.ts";
+import { canFall, closingHit, fallTakes, lineKeepsBlock } from "./ride.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The leaf's price of a point of a foe's health (packages/sim/src/eval.ts `EVAL_WEIGHTS.enemyHp`). */
@@ -127,17 +127,17 @@ function barAtStart(es: EncSim, s: LineState): Bar {
 
 /**
  * What her next turn's start owes for the turn she rode (2.4): a Grip spent where their turn took health and she holds
- * one, else the wipe-out, free where Death Grip is armed and unspent. Nothing after a landing.
+ * one, else the wipe-out, free where Death Grip is armed and unspent. Nothing after a landing, or where she can't wipe out.
  */
-export function dueAtStart(s: LineState): { readonly grip: boolean; readonly wipeOut: boolean; readonly free: boolean } {
-  if (!s.rode || !s.tookOnRide) return { grip: false, wipeOut: false, free: false };
+export function dueAtStart(es: EncSim, s: LineState): { readonly grip: boolean; readonly wipeOut: boolean; readonly free: boolean } {
+  if (!s.rode || !s.tookOnRide || !canFall(es, s)) return { grip: false, wipeOut: false, free: false };
   if (s.grip > 0) return { grip: true, wipeOut: false, free: false };
   return { grip: false, wipeOut: true, free: s.deathGrip.armed && !s.deathGrip.spent };
 }
 
 /** The line as a landing leaves it, for the same fight: no cards, points or symbols, the closing-in count back to 0. */
 function freshOf(s: LineState, t: LineTuning): LineState {
-  return { ...s, cards: [], trickPoints: 0, plainPoints: 0, bar: emptyBar(), closing: 0, held: 0, mult: 0, windUps: 0, paidRides: 0, rode: false, riding: null, tookOnRide: false, grip: t.bargain === "codex" ? 0 : s.grip };
+  return { ...s, cards: [], trickPoints: 0, plainPoints: 0, bar: emptyBar(), closing: 0, held: 0, mult: 0, windUps: 0, ridden: 0, rode: false, riding: null, tookOnRide: false, grip: t.bargain === "codex" ? 0 : s.grip };
 }
 
 /** The open line's worth at a leaf, in health. Reads the fight and the line, and writes nothing. */
@@ -147,7 +147,7 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   if (es.enc.outcome !== null) return 0;
   const t = lineTuning(es.game);
   const energy = es.game.content.economy.energy;
-  const due = dueAtStart(s);
+  const due = dueAtStart(es, s);
   const wipe = due.wipeOut && !due.free ? { hp: fallTakes(es, s), energy: t.wipeOut.energy } : { hp: 0, energy: 0 };
   const fresh = freshOf(s, t);
   const handFresh = nextHand(es, energy);
@@ -225,7 +225,7 @@ export const A_FIGHT = {
   grindsPlayed: 2,
   ultimates: 0.3,
   threeKinds: 0.5,
-  paidRides: 0.4,
+  ridden: 1.2,
   blessings: 1,
   seven20Share: 0.25,
   block: 6,

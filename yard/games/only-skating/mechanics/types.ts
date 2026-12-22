@@ -84,15 +84,15 @@ export const SHAPE_KIND: Readonly<Record<SpotShape, Kind>> = { rail: "grind", le
  *   Darkslide, Showboat);
  * - `handsWithGrip`: the lesser of Hands on the bar beside its own and the Grip she holds (Hold Tight, Late Grab);
  * - `kinds`: kinds on the bar, its own print left out;
- * - `paidRides`: rides she paid for on this line, a Grip spent or health taken (Long Way Round);
+ * - `ridden`: rides on this line so far, the one under way included (Long Way Round);
  * - `grindBlock`: the Block printed on the grind tricks in the line, each card that put a grind its face's Block at its
  *   tier (Lean On It: half of it). The T4 r4 fixer (verifier, finding 3): it read the Block she held, which the starter's
  *   Brace and Boneless and the plain Bail Out give, against this promise and LN297;
  * - `blessings`: blessings she holds (the session arm counts those awake: Owe It);
  * - `debtsLetGo`: debts let go this run (Pay Them Back).
  */
-export type ReaderCount = "otherSpins" | "otherGrinds" | "otherFlips" | "handsWithGrip" | "kinds" | "paidRides" | "grindBlock" | "blessings" | "debtsLetGo";
-export const READER_COUNTS: readonly ReaderCount[] = ["otherSpins", "otherGrinds", "otherFlips", "handsWithGrip", "kinds", "paidRides", "grindBlock", "blessings", "debtsLetGo"];
+export type ReaderCount = "otherSpins" | "otherGrinds" | "otherFlips" | "handsWithGrip" | "kinds" | "ridden" | "grindBlock" | "blessings" | "debtsLetGo";
+export const READER_COUNTS: readonly ReaderCount[] = ["otherSpins", "otherGrinds", "otherFlips", "handsWithGrip", "kinds", "ridden", "grindBlock", "blessings", "debtsLetGo"];
 
 /**
  * A reader on a card: its count, what it pays (points to the line, which are trick points, or Block as it is played) and
@@ -134,7 +134,7 @@ export type CountKey = ReaderCount | "grinds" | "hands" | "grip" | "block" | "tr
 export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand" | "twice" | "scry" | "redeal" | "drain" | "nick" | "halve" | "fill" | "double" | "clear" | "turn" | "wipe" | "land" | "landAll" | "mult" | "add" | "coin" | "spray" | "flinch" | StandKey;
 
 /** What a clause may say is so for as long as its card is in the line, in play or in the hand (`line/effects.ts` `standing` reads it): nothing is done as it happens. */
-export type StandKey = "pastTwo" | "gripTimes" | "flipTimes" | "allSpin" | "stays" | "softFall" | "hang" | "freeGrind" | "cheaper";
+export type StandKey = "pastTwo" | "gripTimes" | "flipTimes" | "allSpin" | "stays" | "softFall" | "hang" | "freeGrind" | "cheaper" | "holdBar" | "noFall";
 
 /** What a card that `stays` keeps when she lands: itself, itself and the trick before it, every spin on the bar, or the whole line but itself. */
 export type StayKey = "this" | "pair" | "spins" | "rest";
@@ -145,8 +145,8 @@ export type StayKey = "this" | "pair" | "spins" | "rest";
  */
 export type Do = { readonly act: ActKey; readonly n: number; readonly per?: CountKey; readonly every?: number; readonly kind?: Kind; readonly keeps?: StayKey; readonly card?: CardKey };
 
-/** What a clause is paid in: her Grip, the run's coin, or the cards left in her hand (`line/effects.ts` `PURSES`). */
-export type Purse = "grip" | "coin" | "hand";
+/** What a clause is paid in: her Grip, the run's coin, the cards left in her hand, or her Block (`line/effects.ts` `PURSES`). */
+export type Purse = "grip" | "coin" | "hand" | "block";
 
 /** One clause of a card: when it happens, what it spends first, of its `purse` (Grip where it names none; it does nothing where she holds too little; `all` is what she has), and what it does; `next`, that the cards and energy it gives come next turn. */
 export type Clause = { readonly on: Moment; readonly if?: IfKey; readonly spend?: number | "all"; readonly purse?: Purse; readonly next?: true; readonly do: readonly Do[] };
@@ -300,8 +300,8 @@ export type LineState = {
   mult: number;
   /** Wind Ups waiting for this turn's next spin trick. */
   windUps: number;
-  /** Rides paid for on this line: a Grip spent or health taken (Long Way Round, Trench Wheels). */
-  paidRides: number;
+  /** Rides on this line so far, the one under way included: turns ended with a card in it and no landing (Long Way Round, Trench Wheels). */
+  ridden: number;
   /** This turn ended on a ride: the Grip, the wipe-out and decay settle at her next turn's start. */
   rode: boolean;
   /** The ride's god trick, set as the ride is taken: `lastRail`, `deadHang` or `fourUnder`, or null. */

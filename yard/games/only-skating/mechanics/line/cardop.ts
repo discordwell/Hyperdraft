@@ -97,14 +97,23 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   if (trick && s.tricksThisTurn === 1) fire(es, s, "first");
 }
 
-/** A trick in the line happens again: it joins once more with its points as printed, its other words (Block, a draw, its clauses) done again. True when it did. */
-export function doAgain(es: EncSim, s: LineState, t: LineCard): boolean {
+/**
+ * A trick in the line happens again: it joins once more with its points as printed, its other words (Block, a draw, its
+ * clauses) done again. Out of her own turn (`now` false) the cards and the energy it gives wait for her next. True when it did.
+ */
+export function doAgain(es: EncSim, s: LineState, t: LineCard, now = true): boolean {
   const uid = t.uid as CardUid;
   const at = dataOf(es, uid);
   const face = es.run.deck[uid] === undefined ? null : faceOf(es.game, es.run, uid);
   if (at === null || face === null) return false;
   join(es, s, uid, pointsAt(at.d, at.tier));
-  const rest = face.effect.filter((op) => !(op.op === "mech" && op.id === LINE && op.ev === "trick"));
+  const rest = face.effect.filter((op) => !(op.op === "mech" && op.id === LINE && op.ev === "trick")).flatMap((op) => {
+    if (now) return [op];
+    if (op.op === "draw" && typeof op.n === "number") return (s.next.draw += op.n), [];
+    if (op.op === "gainEnergy" && typeof op.n === "number") return (s.next.energy += op.n), [];
+    if (op.op === "scry") return [];
+    return op.op === "mech" && op.id === LINE && op.ev === "fx" ? [{ ...op, ev: "fxNext" }] : [op];
+  });
   if (rest.length > 0) pushEffect(es, rest, { source: { src: "card", card: uid, attack: false }, target: null, subject: null, paired: false }, null);
   return true;
 }
@@ -114,7 +123,8 @@ export function doAgain(es: EncSim, s: LineState, t: LineCard): boolean {
  * (`bar.ts` `printOf`, `putOnBar`), with a reader's count read now, never its own print; the codex arm locks a played
  * trick out of the deck until she lands (`LineState.locked`); a card act does what the registry says (`effects.ts`
  * `ACTS`), and `fx` runs its clauses, its print on the bar and the Block before it gained; `land` is the landing a Style
- * waits with until the card just played is done (`effects.ts` `landAfter`).
+ * waits with until the card just played is done (`effects.ts` `landAfter`); `fxNext` runs the clauses of a trick done again
+ * out of her turn.
  * `text`: the operation's words, from `words.ts`.
  */
 export const lineCardOp: {
@@ -124,7 +134,7 @@ export const lineCardOp: {
   apply: (es, s, ev, n, at) => {
     if (ev === "trick") return join(es, s, at.card, n);
     if (ev === "land") return void landMidTurn(es, s, null);
-    if (ev === "fx") return firePlay(es, s, at.card, at.target);
+    if (ev === "fx" || ev === "fxNext") return firePlay(es, s, at.card, at.target, ev === "fx");
     if (!(CARD_ACTS as readonly string[]).includes(ev)) throw new Error(`a card says ${ev} to the line, a word it does not know (line.check refuses it)`);
     const act = ev as ActKey;
     ACTS[act].apply(atNow(es, s, at.card), n, { act, n });
