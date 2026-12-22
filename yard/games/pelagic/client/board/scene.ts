@@ -843,6 +843,15 @@ export class Scene {
         }
         return;
       }
+      case "back": {
+        if (at === undefined) return;
+        a.play = { strike: 1 };
+        this.after(0.14, () => (a.play = a.gone ? a.play : null));
+        this.burst((a.x + at.x) / 2, (a.y + at.y) / 2, WATER.flash, 8, 260);
+        this.thrown(at, 1);
+        if (n > 0) this.drop(at.x + 26, at.y - at.h * 0.5 - 16, n, true);
+        return;
+      }
       case "miss": {
         // It goes by: she is not where it comes.
         const M = this.actor(FIG.hero);

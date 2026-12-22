@@ -113,7 +113,7 @@ describe("a turn's end", () => {
     let strikes = 0;
     let after = 0;
     for (const st of ends) {
-      const ev = eventsOf(st);
+      const ev = st.laid.flatMap((c) => (c.cue.t === "event" && c.cue.within.at(-1)?.block === "endTurn" ? [c.cue.event] : []));
       // Each blow on a kin, and each strike on the hunter, in the order they were told.
       const met = ev.flatMap((e) => (e.e === "mech" && (e.ev === "strike" || e.ev === "blow") && e.about?.block !== undefined && e.about.foe !== undefined ? [`${FIG.follower(e.about.block)} on ${FIG.foe(e.about.foe as number)} ${e.n}`] : []));
       const lunges = own(st).filter((x) => x.b.move === "lunge");

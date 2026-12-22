@@ -67,6 +67,7 @@ const MS = {
   hunt: { on: 60, off: 0 },
   wind: { on: 520, off: 0 },
   struck: { on: 260, off: 280 },
+  back: { on: 130, off: 160 },
   miss: { on: 260, off: 160 },
   home: { on: 160, off: 0 },
   over: { on: 40, off: 0 },
@@ -317,6 +318,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       case "hit": {
         const n = through(e);
         if (e.target.unit === "player") return act ? (n > 0 && actor !== null ? [own(lv, "struck", FIG.hero, { to: FIG.foe(actor), n })] : []) : [{ beat: "hit", who: FIG.hero, amount: n > 0 ? n : e.amount, blocked: n <= 0 && e.amount > 0, by: null }];
+        // A guard's own blow, back at the kin it stands against.
+        if (act && kids.slice(i + 1, i + 3).some((x) => isEv(x, FALL_EV.blow))) return [own(lv, "back", by, { to: whoOf(e.target), n })];
         if (hers(i)) return [{ beat: "hit", who: whoOf(e.target), amount: n > 0 ? n : e.amount, blocked: n <= 0 && e.amount > 0, by: null }];
         if (kids.slice(i + 1, i + 4).some((x) => isEv(x, FALL_EV.stung))) return [own(lv, "stung", whoOf(e.target), { n })];
         if (!inked(i)) return [own(lv, "bolt", by, { to: whoOf(e.target), n })];
