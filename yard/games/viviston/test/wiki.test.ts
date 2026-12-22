@@ -561,6 +561,11 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
     expect(new Set(ask.who).size).toBe(book.numbers.lifeboat);
     for (const key of ["nobody", `yes:${ask.who[0]}`]) for (const who of ask.who) expect(go(there, key).shown.people).toContain(who);
   },
+  "say-no": () => {
+    const { s } = before("lifeboat"), there: RunState = { ...s, asks: [{ ask: "aboard", who: ["tam"], from: "hard", deal: null }] };
+    const { shown: _shown, story: _story, ...run } = go(there, "nobody"), { shown: _was, story: _before, ...as } = s;
+    expect(run).toEqual(as);
+  },
 };
 
 const DECK = Array.from({ length: 6 }, () => "palm:9");

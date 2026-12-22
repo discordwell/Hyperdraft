@@ -48,7 +48,7 @@ There is no gold. **Containers** are the money, and in a fight they are armour a
 |---|---|
 | **What a fight pays** | What she is holding when it ends, and nothing else. For each wreck in her hands, one choice of three: **graft** it (take one of the parts it shows, a card for good), **eat** it (blood), or **strip** it (a container). Parts are hunted: what a kind of foe may carry is known before the fight |
 | **How a card joins** | It takes a rack for good. Two families: **taken** parts come off wrecks, big and strong and wanting hands; **grown** parts are her own, from quiet water, small and good with each other |
-| **How an artifact comes** | It is somebody who comes aboard. A hard fight frees whoever was locked up in that ship: no choice. A **lifeboat** has three people in it who ask one at a time: yes, or hear the next one; nobody asks twice |
+| **How an artifact comes** | It is somebody who comes aboard. They ask, and **nobody comes aboard without a yes** (asked for by the lead, 2026-12-22): whoever a hard fight or a boss frees, whoever a signal brings, whoever wants a passage in a port. Escape pods (`lifeboat`) hold three people: all of them stand there at once, with what each does and costs, and one comes or nobody. It is one page and one ask of the run (`aboard`: `yes:<id>`, `nobody`). A no leaves the run as it was, but for what a signal had cost already; nobody asks twice, but for a passage |
 | **What growing and healing cost** | Days, in **quiet water**: heal, or further a part, or grow a new one. The first thing costs one day, the second two, the third three. She may lie there as long as she likes |
 | **What a shop is** | A **port**: a list of particular people who want so many containers for a particular thing (a part, a passage for somebody, a surgeon's work, blood). No two ports want the same. And once in each port somebody may **go home**: a card leaves for good, a rack comes free, and the person says goodbye |
 | **What treasure is** | A **graveyard**: old wrecks. She takes what she can hold: each thing there wants one to four of her hands, and she has as many as she has |
@@ -64,7 +64,7 @@ There is no gold. **Containers** are the money, and in a fight they are armour a
 | `hard` | 2 to 3 | A named ship with somebody locked up in it |
 | `port` | 2 | Trade |
 | `quiet` | 2 | Heal, further, grow |
-| `lifeboat` | 1 | Three people, one at a time |
+| `lifeboat` | 1 | Three people at once: one of them, or nobody |
 | `graveyard` | 1 | What she can hold |
 | `signal` | 2 to 3 | A short story with a choice: an event |
 | `boss` | 1 | |
