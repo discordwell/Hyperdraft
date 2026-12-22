@@ -226,7 +226,7 @@ function Things(props: PageProps & { readonly choice: Choice }) {
   );
 }
 
-function Thing(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly k: ActionKey | null; readonly asks?: string | undefined; readonly picked?: boolean; readonly pick?: () => void }) {
+export function Thing(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly k: ActionKey | null; readonly asks?: string | undefined; readonly picked?: boolean; readonly pick?: () => void; readonly under?: ReactNode }) {
   const { relic, name, text } = props.relic;
   const tip = useTip({ title: `Take ${name}`, line: "It works for the rest of the run." }, { page: `r:${relic}` });
   const attrs = { "data-offer": `relic/${relic}`, ...(lanternFire[relic] === undefined ? {} : { "data-fire": lanternFire[relic] }) };
@@ -241,6 +241,7 @@ function Thing(props: { readonly relic: { readonly relic: string; readonly name:
           <RulesText text={text} size={18} tips />
         </span>
         {props.asks !== undefined && <span className="asks">{props.asks}</span>}
+        {props.under}
       </span>
     </>
   );

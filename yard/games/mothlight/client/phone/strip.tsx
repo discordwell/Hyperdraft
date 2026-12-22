@@ -18,16 +18,16 @@ type Send = ViewProps<Shape>["send"];
 /** The most relics shown side by side; the rest are a number after them, and all of them are listed by a press. */
 const SHOWN = 5;
 
-function Relics({ o }: { readonly o: MothObs }) {
+export function Relics({ o, most = SHOWN, size = 26 }: { readonly o: MothObs; readonly most?: number; readonly size?: number }) {
   const held = o.run.relics;
   const tip = useTip(listed(held.length === 1 ? "Your relic" : `Your ${held.length} relics`, "", held.map((r) => ({ art: `relic/${r.relic}`, name: r.name, line: r.text }))));
   if (held.length === 0) return null;
-  const more = held.length - SHOWN;
+  const more = held.length - most;
   return (
     <span {...tip} data-region="relics" role="img" aria-label={held.map((r) => r.name).join(", ")} className="ph-relics">
-      {held.slice(0, more === 1 ? SHOWN + 1 : SHOWN).map((r) => (
-        <span key={r.relic} data-held={`relic/${r.relic}`}>
-          <Art artKey={`relic/${r.relic}`} w={26} h={26} fit="contain" />
+      {held.slice(0, more === 1 ? most + 1 : most).map((r) => (
+        <span key={r.relic} data-held={`relic/${r.relic}`} style={{ width: size, height: size }}>
+          <Art artKey={`relic/${r.relic}`} w={size} h={size} fit="contain" />
         </span>
       ))}
       {more > 1 && <b>+{more}</b>}
@@ -46,7 +46,7 @@ function Settings({ send }: { readonly send: Send }) {
   );
 }
 
-export function Strip(props: { readonly o: MothObs; readonly send: Send; readonly left?: ReactNode; readonly middle?: ReactNode }) {
+export function Strip(props: { readonly o: MothObs; readonly send: Send; readonly left?: ReactNode; readonly middle?: ReactNode; /** The chart lies open under it. */ readonly chart?: boolean }) {
   const { o, send } = props;
   const store = useStore();
   const kept = store.getSnapshot().shell.saveError;
@@ -59,7 +59,7 @@ export function Strip(props: { readonly o: MothObs; readonly send: Send; readonl
       <LanternItem lantern={o.lantern} />
       <BehindItem o={o} />
       <BarItem glyph="deck" n={o.run.deck.length} valueOf="deck" label={`Deck ${o.run.deck.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
-      {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={() => send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every stop of the act and the paths between them." }} />}
+      {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={() => send({ kind: "local", msg: { t: "chart", open: props.chart !== true } })} tip={{ title: "The chart", line: "Every stop of this coast and the ways between them." }} />}
       <Settings send={send} />
     </div>
   );

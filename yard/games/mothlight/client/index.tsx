@@ -73,12 +73,13 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
     const at = `[data-action-key="${l.key}"]`;
     // An answer that burns a card is asked for first, then the card.
-    const [, answer] = a.t === "mech" ? (/^(\w+):\d+$/.exec(a.payload) ?? []) : [];
-    const first = a.t === "removeCard" ? ['[data-control="burn"]'] : answer !== undefined ? [`[data-control="ask-${answer}"]`] : [];
+    const [, burning] = a.t === "mech" ? (/^(\w+):\d+$/.exec(a.payload) ?? []) : [];
+    const asks = a.t === "removeCard" ? ["burn"] : burning !== undefined ? [`ask-${burning}`] : [];
+    const first = asks.map((c) => `[data-control="${c}"]`);
     // On a phone a card asked for is lifted first, and then goes at the page's own button.
     if (a.t === "chooseCard") return { kind: "click", at, via: [`[data-card-uid="${a.card}"][data-card-zone="hand"]`] };
     // On a phone what is offered is read before it is taken: a tap on it brings the button that takes it (phone/sheet.tsx).
-    if (onPhone() && (READ_FIRST.has(a.t) || answer !== undefined)) return { kind: "click", at, via: [...first, `[data-opens="${l.key}"]`] };
+    if (onPhone() && (READ_FIRST.has(a.t) || a.t === "mech")) return { kind: "click", at, via: [...(burning === undefined ? [] : [`[data-opens="ask-${burning}"]`]), ...first, `[data-opens="${l.key}"]`] };
     return first.length === 0 ? { kind: "click", at } : { kind: "click", at, via: first };
   },
   frames,

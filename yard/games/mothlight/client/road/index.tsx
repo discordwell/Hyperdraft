@@ -13,8 +13,8 @@ import { LastPage as Ending } from "./ending.tsx";
 import { Shop as Market } from "./shop.tsx";
 
 type Props = ViewProps<Shape>;
-const obsOf = (props: Props): MothObs | null => props.model.shown ?? props.model.obs;
-const moves = (props: Props): boolean => levelOf(props.model.shell.settings.motion) !== "off" && props.model.shell.settings.speed !== "instant";
+export const obsOf = (props: Props): MothObs | null => props.model.shown ?? props.model.obs;
+export const moves = (props: Props): boolean => levelOf(props.model.shell.settings.motion) !== "off" && props.model.shell.settings.speed !== "instant";
 
 export function RoadPage(props: Props) {
   const { box, model, send } = props;

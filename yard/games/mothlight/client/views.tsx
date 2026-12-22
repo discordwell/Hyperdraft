@@ -19,6 +19,7 @@ import { Deck } from "./pages/deck.tsx";
 import { windowIn } from "./phone/edges.ts";
 import { PhoneFightPage } from "./phone/fight.tsx";
 import { phoneFight } from "./phone/layout.ts";
+import { PhoneChartOver, PhoneEnding, PhoneRoad, PhoneShop } from "./phone/road.tsx";
 import { Strip } from "./phone/strip.tsx";
 import { scaled } from "./skin/phone.ts";
 import { Reward, Study } from "./pages/offers.tsx";
@@ -58,11 +59,11 @@ function Bar(props: Dressed) {
   );
 }
 
-function PhoneBar({ o, hp, box, send }: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>>; readonly hp: number }) {
+function PhoneBar({ o, hp, box, send, model }: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>>; readonly hp: number }) {
   const health = <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />;
   return (
     <div className="ph" style={{ position: "absolute", left: 0, right: 0, top: 0, ...scaled(box) }}>
-      <Strip o={o} send={send} left={health} />
+      <Strip o={o} send={send} left={health} middle={o.screen.view === "board" ? game.content.acts[o.run.act - 1]?.name : undefined} chart={model.chart} />
     </div>
   );
 }
@@ -73,9 +74,16 @@ export function MapButton(props: { readonly send: Props["send"] }) {
 
 const windowOf = (props: Dressed): Rect | null => (props.dress === null ? null : props.dress.frame.window(props.box));
 
-const Run = (props: Dressed) => <><Bar {...props} /><RoadPage {...props} /></>;
+const onPhone = ({ box }: Dressed): boolean => box.form === "phone";
+const barred = (props: Dressed) => ({ ...props, bar: <Bar {...props} /> });
 
-const Fence = (props: Dressed) => <><Bar {...props} /><Shop {...props} /></>;
+const Run = (props: Dressed) => (onPhone(props) ? <PhoneRoad {...barred(props)} /> : <><Bar {...props} /><RoadPage {...props} /></>);
+
+const Fence = (props: Dressed) => (onPhone(props) ? <PhoneShop {...barred(props)} /> : <><Bar {...props} /><Shop {...props} /></>);
+
+const ChartOpen = (props: Dressed) => (onPhone(props) ? <PhoneChartOver {...barred(props)} /> : <ChartOver {...props} />);
+
+const Ending = (props: Dressed) => (onPhone(props) ? <PhoneEnding {...props} /> : <LastPage {...props} />);
 
 export function scenePictures(o: Observation | null): readonly ScenePicture[] {
   return (o?.run.map?.scenes ?? []).flatMap((x) => x.panels.map((p) => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) })));
@@ -145,10 +153,10 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     reward: at((p) => <Reward {...p} bar={<Bar {...p} />} />),
     rest: at(Run),
     services: { fence: at(Fence), study: at((p) => <Study {...p} bar={<Bar {...p} />} />) },
-    ending: at(LastPage),
+    ending: at(Ending),
     drawers: { deck: Deck },
     route,
-    over: (m) => (m.chart ? { name: "chart", view: at(ChartOver) } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
+    over: (m) => (m.chart ? { name: "chart", view: at(ChartOpen) } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
     stage: (m, box) => scene(m, box, dress),
     keys,
   };

@@ -131,6 +131,72 @@ const CSS = `
 @keyframes ph-wake { from, to { pointer-events: none; } }
 .ph-deed { display: inline-flex; align-items: center; gap: 4px; }
 
+/* The chart */
+.ph .ph-stop { position: absolute; padding: 0; border: 0; background: none; min-width: 0; min-height: 0; display: grid; place-items: center; transition: opacity 160ms; }
+.ph .ph-stop svg { filter: drop-shadow(0 0 3px rgb(${NIGHT})); }
+.ph .ph-stop .road-ring[data-picked] { border-width: 3px; background: rgba(${LAMP}, 0.16); }
+.ph .ph-stop:not([data-opens]) .road-ring { border-color: rgba(${MOON}, 0.6); box-shadow: none; }
+.ph-stop-word { position: absolute; top: calc(100% - 3px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: var(--font-display); font-size: calc(13px * var(--k, 1)); line-height: 1; color: var(--paper); pointer-events: none; ${RIM} }
+.ph-stop-word[data-end] { left: auto; right: 0; transform: none; top: 100%; }
+.ph-note { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 17px; color: rgb(${LAMP}); ${RIM} }
+.ph-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 14px; padding: 6px 12px; ${RIM} }
+.ph-foot::before { content: ""; position: absolute; z-index: -1; left: ${-PAST}px; right: ${-PAST}px; top: -14px; bottom: ${-PAST}px; background: linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.82) 22px); }
+.ph-foot { isolation: isolate; }
+.ph-foot > :is(button.go, button.quiet) { flex: none; min-width: 116px; min-height: calc(48px * var(--k, 1)); border-radius: 999px; font-size: 19px; line-height: 1; }
+.ph-foot > button.go, .ph-dark button.go { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; box-shadow: 0 0 20px rgba(${LAMP}, 0.32); }
+.ph-foot > button.quiet { background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); margin-left: auto; }
+.ph-key { flex: 1 1 340px; min-width: 0; display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: calc(13px * var(--k, 1)); }
+.ph-key > span { display: inline-flex; align-items: center; gap: 4px; }
+.ph-light { flex: 1 1 280px; min-width: 0; display: grid; gap: 2px; text-align: right; text-wrap: balance; font-size: calc(13px * var(--k, 1)); line-height: 1.25; color: var(--line); }
+.ph-light [data-lit] { color: rgb(${LAMP}); }
+.ph-says-stop { flex: 1; min-width: 0; display: grid; gap: 1px; line-height: 1.25; font-size: 14px; }
+.ph-says-stop b { font-weight: 400; font-size: 18px; line-height: 1.15; }
+.ph-says-stop > span { display: flex; flex-wrap: wrap; column-gap: 12px; }
+
+/* The road's pages */
+[data-form="phone"] .market .things { flex: none; padding-bottom: 6px; }
+[data-form="phone"] .market .thing-picture { width: 84px; }
+[data-form="phone"] .market .thing-words { min-height: 0; }
+[data-form="phone"] .tag[data-short] { color: var(--line); opacity: 0.7; }
+.ph-dear { font-size: 16px; color: rgb(${LAMP}); }
+[data-form="phone"] button.ph-answer { position: relative; display: grid; gap: 2px; width: 100%; min-height: ${TAP}; padding: 8px 14px; text-align: left; border: 1.5px solid rgba(${MOON}, 0.26); border-radius: 14px; background: rgba(${NIGHT}, 0.74); color: var(--paper); font-family: var(--font-body); font-weight: 500; font-size: 14px; line-height: 1.28; }
+.ph-answer b { font-weight: 400; font-size: 18px; line-height: 1.12; }
+.ph-answer small { display: block; font-size: 13px; color: var(--line); }
+.ph-answer em { font-size: 13px; color: #ff9aa4; }
+.ph-answer > i { position: absolute; right: 10px; top: 6px; }
+[data-form="phone"] button.ph-answer[data-picked] { border-color: rgb(${LAMP}); background: rgba(${NIGHT}, 0.9); box-shadow: 0 0 16px rgba(${LAMP}, 0.3); }
+.ph-answer[data-picked] b { color: rgb(${LAMP}); }
+[data-form="phone"] button.ph-answer:disabled { opacity: 0.6; }
+.ph-line { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; align-items: start; }
+.ph-line[data-cost] { color: #ffb0a6; }
+.ph-answer:has(> i) > :not(i) { padding-right: 58px; }
+.ph-two { display: grid; grid-template-columns: repeat(2, minmax(0, 290px)); gap: 24px; justify-content: center; width: 100%; padding: 0 12px 6px; }
+[data-form="phone"] .ph-two button.ph-answer { text-align: center; padding: 12px; }
+.shore-page:has(.ph-dark) { grid-template-rows: 0 minmax(0, 1fr) 0; }
+.ph-dark { width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); gap: 12px; }
+.ph-dark-gives { min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 10px; padding: 0 0 10px 10px; }
+.shore .ph-dark-gives button.go { min-height: 50px; min-width: 180px; max-width: 100%; font-size: 18px; }
+.ph-dark-asks { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: 8px; padding: 2px 12px 12px 0; }
+.ph-dark-asks > :first-child { margin-top: auto; }
+.ph-dark-asks > :last-child { margin-bottom: auto; }
+.ph-dark-asks > * { flex: none; }
+.ph-dark-asks h2 { font-size: 24px; line-height: 1.1; ${RIM} }
+.ph-dark-asks p { margin: 0 0 2px; font-size: 14px; line-height: 1.3; ${RIM} }
+.ph-dark-asks p span { display: block; }
+.ph-last { width: 100%; height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: 10px; padding: 16px 24px 24px; -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); }
+.ph-last > * { flex: none; }
+.ph-last header { display: flex; align-items: center; gap: 20px; min-height: 45%; ${RIM} }
+.ph-last header > div:first-child { flex: 1; min-width: 0; display: grid; gap: 6px; font-size: 15px; }
+.ph-last header p { margin: 0; font-size: 15px; line-height: 1.3; text-wrap: balance; }
+.shore .ph-last h1 { font-size: 34px; line-height: 1.05; }
+.ph-lost-to { display: grid; justify-items: center; gap: 2px; font-size: 16px; }
+.ph-lost-to > span { display: flex; gap: 6px; }
+.ph-way { position: relative; height: 50px; color: var(--paper); }
+.ph-way i { position: absolute; display: grid; place-items: center; border-radius: 50%; background: rgba(${NIGHT}, 0.9); }
+.ph-way i[data-bright] { background: none; filter: drop-shadow(0 0 7px rgb(${LAMP})); }
+.ph-way i[data-end] { color: #ff9aa4; box-shadow: 0 0 0 2px #ff9aa4; }
+.ph-last-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: ${TAP}; }
+
 /* The pages between fights */
 [data-form="phone"] .shore-page[data-full] .shore-head { position: absolute; z-index: calc(var(--z-live) + 1); pointer-events: none; left: 150px; right: 210px; top: calc(-1 * var(--bar)); height: var(--bar); padding: 0; display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
 [data-form="phone"] .shore-page[data-full] .shore-head p { margin: 0; }

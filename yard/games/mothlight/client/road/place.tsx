@@ -28,7 +28,7 @@ export function paint({ key, svg }: Picture): Promise<HTMLCanvasElement> {
     const image = new Image();
     image.onload = () => {
       const canvas = document.createElement("canvas");
-      canvas.width = Math.round(Math.min(2592, Math.max(1200, innerWidth * devicePixelRatio)));
+      canvas.width = Math.round(Math.min(2592, Math.max(1200, innerWidth * Math.min(2, devicePixelRatio))));
       canvas.height = Math.round((canvas.width * image.naturalHeight) / image.naturalWidth);
       // `willReadFrequently` keeps the painting off the graphics card, where Chrome lost whole layers of the larger pictures.
       canvas.getContext("2d", { willReadFrequently: true })!.drawImage(image, 0, 0, canvas.width, canvas.height);
