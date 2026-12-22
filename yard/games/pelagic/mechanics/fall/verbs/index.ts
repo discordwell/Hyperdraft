@@ -8,7 +8,7 @@
 import type { EnemyState, EnemyUid } from "../../../../../packages/core/src/index.ts";
 import { cardId, createCard, gainPlace, healPlayer } from "../../../../../packages/core/src/index.ts";
 import { fallRunOf } from "../../state.ts";
-import type { Colour, FallState, Follower } from "../../types.ts";
+import type { Colour, FallState, Follower, Gives } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { cardByUid, wordsOf } from "../data.ts";
 import {
@@ -163,6 +163,16 @@ const raiseEach = (c: Ctx, uids: readonly number[], quick: unknown, then: (f: Fo
   for (const uid of uids) inTurn(c, () => (lies(c.es, uid, c.s) === "spent" ? then(raise(c, uid, quick)) : undefined));
 };
 const RAISED = "turn.raised ";
+/** What a line lets her, a follower or a foe do from now on, told where it changes nothing on the floor. */
+const given = (c: Ctx, gives: Gives, n: number, who?: Body): void => {
+  if (n > 0) tell(c.es, c.s, FALL_EV.given, n, { cause: c.cause, gives, ...(who === undefined ? {} : { who: isFoe(who) ? { e: who.uid } : { f: topOf(c.s, who).id } }) });
+};
+/** One that stands is another from now on. */
+const becomes = (c: Ctx, f: Follower, other: Partial<Follower>): void => {
+  const was = lastOf(c.es, c.s, f);
+  Object.assign(f, other);
+  tell(c.es, c.s, FALL_EV.becomes, 0, { who: { f: f.id }, cause: c.cause, was });
+};
 
 export const VERBS: Readonly<Record<string, Verb>> = {
   max: v("a b", 2, (_, a, b) => Math.max(Number(a), Number(b))),
@@ -221,7 +231,10 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   sink_raised: v("", 0, (c) => {
     for (const f of [...c.s.followers]) if (c.s.flags[`${RAISED}${f.id}`] === 1) sink(c.es, c.s, f, c.cause);
   }),
-  savenext: v("", 0, (c) => void (c.s.flags[SAVES] = 1)),
+  savenext: v("", 0, (c) => {
+    c.s.flags[SAVES] = 1;
+    given(c, "saves", 1);
+  }),
   freejoin: v("most", 1, (c, most) => {
     const uid = dearest(c.es, handOf(c.es), "follower", Number(most));
     if (uid !== null) raise(c, uid, false);
@@ -237,12 +250,12 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   hatch: v("full", 0, (c, full) => {
     const b = biggest(c.es, c.s);
     if (b === null) return;
-    for (const f of c.s.followers) if (f.key === "fry") Object.assign(f, { key: b.key, tier: b.tier, power: b.power, toughness: b.toughness, young: b.young, growth: full ? Math.max(f.growth, b.growth) : f.growth });
+    for (const f of c.s.followers) if (f.key === "fry") becomes(c, f, { key: b.key, tier: b.tier, power: b.power, toughness: b.toughness, young: b.young, growth: full ? Math.max(f.growth, b.growth) : f.growth });
   }),
   split: v("full", 0, (c, full) => {
     const f = me(c);
     if (f === null || !stands(c.s, f)) return;
-    if (!full) Object.assign(f, { power: Math.ceil((f.power + f.growth) / 2), toughness: Math.ceil((f.toughness + f.growth) / 2), growth: 0 });
+    if (!full) becomes(c, f, { power: Math.ceil((f.power + f.growth) / 2), toughness: Math.ceil((f.toughness + f.growth) / 2), growth: 0 });
     copy(c.es, c.s, f, c.cause, { growth: true });
   }),
   mimic: v("x quick", 0, (c, x, quick) => {
@@ -253,10 +266,10 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (quick) f.quick = true;
     if (isFoe(of)) {
       const { growth } = foeRead(c.s, of.uid);
-      Object.assign(f, { key: of.enemy, tier: 0, power: kinPower(c.es, c.s, of) - growth, toughness: of.maxHp - growth, growth });
+      becomes(c, f, { key: of.enemy, tier: 0, power: kinPower(c.es, c.s, of) - growth, toughness: of.maxHp - growth, growth });
       return;
     }
-    Object.assign(f, { key: of.key, tier: of.tier, power: of.power, toughness: of.toughness, growth: of.growth, young: of.young });
+    becomes(c, f, { key: of.key, tier: of.tier, power: of.power, toughness: of.toughness, growth: of.growth, young: of.young });
     if (wordsNow(c.es, f).on.joins?.some((l) => l.calls.has("mimic")) !== true) doOwn(c.es, c.s, f, "joins");
   }),
   swallow: v("kin", 1, (c, x) => {
@@ -308,7 +321,11 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   lift: v("b off", 1, (c, b, off = 0) => void (isFollower(b) && lift(c.es, c.s, b, c.cause, { n: whole(off), until: c.es.enc.turn }))),
   lift_many: v("off", 0, (c, off = 0) => named(c).reduce((n, f) => n + (lift(c.es, c.s, f, c.cause, { n: whole(off), until: c.es.enc.turn }) ? 1 : 0), 0)),
   escape: v("free", 0, (c, free) => void (me(c) !== null && lift(c.es, c.s, me(c)!, c.cause, { n: free ? FREE : 0, from: c.es.enc.turn + 1, until: c.es.enc.turn + 1 }))),
-  riseturn: v("b", 1, (c, b) => void (isFollower(b) && (topOf(c.s, b).rise = true))),
+  riseturn: v("b", 1, (c, b) => {
+    if (!isFollower(b)) return;
+    topOf(c.s, b).rise = true;
+    given(c, "rise", 1, b);
+  }),
   // ---- doing again
   again_joins: v("turns", 1, (c, turns) => {
     for (const f of [...allMine(c.s)])
@@ -321,7 +338,10 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     const f = [...c.s.followers].sort((a, b) => b.joined - a.joined).find((x) => wordsNow(c.es, x).on.joins?.some((l) => l.whom === "me"));
     if (f !== undefined) doOwn(c.es, c.s, f, "joins");
   }),
-  again: v("n", 1, (c, n) => void (c.s.flags["turn.again"] = (c.s.flags["turn.again"] ?? 0) + Math.max(1, whole(n)))),
+  again: v("n", 1, (c, n) => {
+    c.s.flags["turn.again"] = (c.s.flags["turn.again"] ?? 0) + Math.max(1, whole(n));
+    given(c, "again", Math.max(1, whole(n)));
+  }),
   allnow: v("times", 0, (c, times = 1) => {
     for (let i = 0; i < whole(times); i++)
       for (const when of ["starts", "ends"] as const) {
@@ -353,19 +373,31 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (!isFoe(x) || !isKin(c.es, x)) return;
     for (const f of [...c.s.followers]) if (growthOf(c.s, f) > 0 && x.hp > 0) strikeNow(c.es, c.s, f, c.cause, { at: x.uid, unhurt: true });
   }),
-  morestrike: v("b n", 2, (c, b, n) => void (isFollower(b) && (topOf(c.s, b).more += whole(n)))),
+  morestrike: v("b n", 2, (c, b, n) => {
+    if (!isFollower(b)) return;
+    topOf(c.s, b).more += whole(n);
+    given(c, "strikes", whole(n), b);
+  }),
   double: v("b", 1, (c, b) => void (isFollower(b) && double(c.es, c.s, b, c.cause))),
   pump: v("b power toughness", 3, (c, b, p, t) => void (isFollower(b) && pump(c.es, c.s, b, Number(p), Number(t), c.cause))),
   pumpall: v("power toughness", 2, (c, p, t) => {
     c.s.floorPump = { power: c.s.floorPump.power + Number(p), toughness: c.s.floorPump.toughness + Number(t) };
     tell(c.es, c.s, FALL_EV.pump, Number(p), { cause: c.cause });
   }),
-  wake: v("b", 1, (c, b) => void (isFollower(b) && (topOf(c.s, b).wake = true))),
+  wake: v("b", 1, (c, b) => {
+    if (!isFollower(b) || topOf(c.s, b).wake) return;
+    topOf(c.s, b).wake = true;
+    given(c, "guards", 1, b);
+  }),
   wake_all: v("draws", 0, (c, draws) => {
     c.s.flags["turn.wake"] = 1;
     if (draws) c.s.flags["turn.wakedraws"] = (c.s.flags["turn.wakedraws"] ?? 0) + 1;
+    given(c, "guards", 1);
   }),
-  miss: v("n", 1, (c, n) => void (c.s.flags["turn.miss"] = (c.s.flags["turn.miss"] ?? 0) + whole(n))),
+  miss: v("n", 1, (c, n) => {
+    c.s.flags["turn.miss"] = (c.s.flags["turn.miss"] ?? 0) + whole(n);
+    given(c, "misses", whole(n));
+  }),
   // ---- damage and marks
   hit: v("at n rich", 2, (c, at, n, rich = 0) => {
     const x = target(at);
@@ -394,7 +426,11 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   dazzle: v("x", 1, (c, x) => {
     for (const e of x === "foes" || x === "kins" ? [...c.es.enc.enemies] : isFoe(x) ? [x] : []) if (x !== "kins" || isKin(c.es, e)) dazzle(c.es, c.s, e.uid, c.cause);
   }),
-  numb: v("x fight", 1, (c, x, all) => void (isFoe(x) && numb(c.s, x.uid, Boolean(all)))),
+  numb: v("x fight", 1, (c, x, all) => {
+    if (!isFoe(x)) return;
+    numb(c.s, x.uid, Boolean(all));
+    given(c, "weaker", 1, x);
+  }),
   // ---- food and growth
   drop: v("n", 1, (c, n) => drop(c.es, c.s, whole(n), c.cause)),
   vent: v("n", 1, (c, n) => vents(c, n)),
@@ -430,6 +466,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (uid !== null) {
       const memo = (c.s.memo[String(uid)] ??= {});
       memo.growth = (memo.growth ?? 0) + whole(n);
+      if (lies(c.es, uid, c.s) === "hand") tell(c.es, c.s, FALL_EV.grow, whole(n), { who: { c: uid }, cause: c.cause });
     }
     if (isFollower(x) && x !== c.it) grow(c.es, c.s, x, whole(n), c.cause);
   }),
@@ -506,7 +543,10 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   // ---- sources and mana
   mana: v("n colour", 1, (c, n, colour) => gain(c.es, c.s, Math.min(whole(n), 999), c.cause, colour as Colour | undefined)),
-  morelay: v("n", 1, (c, n) => void (c.s.lays += whole(n))),
+  morelay: v("n", 1, (c, n) => {
+    c.s.lays += whole(n);
+    given(c, "lays", whole(n));
+  }),
   eatsources: v("n each", 2, (c, n, each) => {
     const f = me(c);
     const k = sinkSources(c, n);
@@ -536,7 +576,10 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     const by = Math.min(whole(n), whole(most) - (c.s.flags["healed"] ?? 0));
     if (by <= 0) return;
     c.s.flags["healed"] = (c.s.flags["healed"] ?? 0) + by;
-    healPlayer(c.es.run, by);
+    const healed = healPlayer(c.es.run, by);
+    if (healed <= 0) return;
+    c.es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: c.es.run.hp, cause: "heal" });
+    tell(c.es, c.s, FALL_EV.heals, healed, { cause: c.cause });
   }),
   homebones: v("n", 1, (c, n) => {
     const home = fallRunOf(c.es.run).home.filter((u) => kindOf(c.es, u) === "follower");

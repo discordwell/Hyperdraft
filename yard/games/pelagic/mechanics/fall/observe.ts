@@ -25,7 +25,7 @@ import { countsRead } from "./scales.ts";
 import { deedDone, fightDeeds } from "./run.ts";
 import { STAGE_WORD, creatureName, deedSaid } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
-import { whoGoes } from "./verbs/join.ts";
+import { grownBefore, whoGoes } from "./verbs/join.ts";
 import { actWord, costWords, countSaid } from "./words.ts";
 
 // ---- bodies ---------------------------------------------------------------------------------------------------------------
@@ -185,6 +185,8 @@ export type HandView = {
   readonly kind: CardKind;
   /** What it costs now, and as printed; null for a source, which is laid. */
   readonly cost: { readonly now: ManaCost; readonly printed: ManaCost } | null;
+  /** A follower's body as it would join now, with all it has grown off the floor, and as printed; null for any other card. */
+  readonly body: { readonly now: Body; readonly printed: Body } | null;
   /** Cast young: for this much mana, and then it needs this much food. */
   readonly young: { readonly cost: number; readonly food: number } | null;
   /** A guest: the followers it could go aboard now. */
@@ -436,12 +438,15 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
   const legal = (way: Parameters<typeof howText>[0]["way"]) => (target: number | null, things: readonly Thing[]): boolean =>
     fallPlays.problem(es, s, uid, { target: target as EnemyUid | null, how: howText({ way, things }) }) === null;
   const guest = face.keywords.some((k) => k.kw === "guest");
-  const goes = fc.kind === "follower" ? whoGoes(es, s, { key: inst.card, size: (face.body?.power ?? 0) + (face.body?.toughness ?? 0) + 2 * (s.memo[String(uid)]?.growth ?? 0) }) : null;
+  const printed = face.body ?? null;
+  const grown = grownBefore(es, s, uid);
+  const goes = printed === null ? null : whoGoes(es, s, { key: inst.card, size: printed.power + printed.toughness + 2 * grown });
   return {
     card: Number(uid),
     name: game.content.cards[inst.card]?.name ?? inst.card,
     kind: fc.kind,
     cost: fc.kind === "source" ? null : { now: costNow(es, s, uid), printed: face.cost },
+    body: printed === null ? null : { now: { power: printed.power + grown, toughness: printed.toughness + grown }, printed },
     young: need === undefined || !("n" in need) ? null : { cost: fallTuning(game).young, food: need.n },
     aboard: guest ? s.followers.map((f) => f.id).filter((host) => legal({ way: "guest", host })(null, [])) : [],
     asks: face.ask ?? null,

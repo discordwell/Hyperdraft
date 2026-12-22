@@ -101,7 +101,7 @@ function hunterFalls(es: EncSim, s: FallState, e: EnemyState): void {
     tell(es, s, FALL_EV.second, health, { who: { e: uid }, cause });
     return;
   }
-  if (kin.length > 0) tell(es, s, FALL_EV.flee, kin.length, { cause });
+  if (kin.length > 0) tell(es, s, FALL_EV.flee, kin.length, { cause: ruleCause("flee") });
   defeatEnemies(es, [uid], "killed");
   defeatEnemies(es, es.enc.enemies.map((k) => k.uid), "fled");
 }

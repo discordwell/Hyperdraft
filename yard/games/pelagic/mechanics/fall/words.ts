@@ -2,14 +2,17 @@
 // keepsake's stand on them (content/); here a number a card counts is said beside the words that count it. The rules'
 // numbers are the tuning's.
 
-import type { AmountNow, CardDef, CardUid, EncSim, EnemyDef, Game, MechRule, RelicDef } from "../../../../packages/core/src/index.ts";
+import type { AmountNow, CardDef, CardNow, CardUid, EncSim, EnemyDef, Game, MechRule, RelicDef } from "../../../../packages/core/src/index.ts";
 import { opsIn } from "../../../../packages/core/src/index.ts";
 import type { Face, FallState, FallTuning, FightDeed, ManaCost } from "../types.ts";
 import { COLOURS, COLOUR_WORD, FALL } from "../types.ts";
 import { cardOf, faceAt, foeOf, keepsakeOf } from "./data.ts";
+import { fallOf } from "../state.ts";
 import { sourcesOf } from "./floor.ts";
+import { costNow } from "./mana.ts";
 import { deedSaid } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
+import { grownBefore } from "./verbs/join.ts";
 
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 
@@ -29,15 +32,19 @@ export function costWords(cost: ManaCost): string {
   return parts.length === 0 ? "no cost" : parts.join(" + ");
 }
 
-/** A face's cost and kind beside its name: "1 Glow, 1/1 follower", "1 mana, trick", "source". */
-export function fallCardHead(game: Game, card: CardDef, tier: number): string | null {
+/** A face's cost and kind beside its name: "1 Glow, 1/1 follower", "1 mana, trick", "source"; in her hand, what it costs now and the body it would join with. */
+export function fallCardHead(game: Game, card: CardDef, tier: number, now?: CardNow): string | null {
   const fc = cardOf(game, card.id);
   if (fc === null) return null;
   if (fc.kind === "source") return "source";
   const face = faceAt(fc, tier);
-  if (face.body === undefined) return `${costWords(face.cost)}, trick`;
-  const young = face.keywords.some((k) => k.kw === "young") ? `, or ${fallTuning(game).young} young;` : ",";
-  return `${costWords(face.cost)}${young} ${face.body.power}/${face.body.toughness} follower`;
+  const s = now?.fight == null ? null : fallOf(now.fight);
+  const held = s === null || now?.fight == null || now.inHand === null ? null : { es: now.fight, s, uid: now.inHand };
+  const cost = costWords(held === null ? face.cost : costNow(held.es, held.s, held.uid));
+  if (face.body === undefined) return `${cost}, trick`;
+  const young = face.keywords.some((k) => k.kw === "young") ? `, or ${held === null ? fallTuning(game).young : costNow(held.es, held.s, held.uid, true).generic} young;` : ",";
+  const grown = held === null ? 0 : grownBefore(held.es, held.s, held.uid);
+  return `${cost}${young} ${face.body.power + grown}/${face.body.toughness + grown} follower${grown > 0 ? `, grown ${grown}` : ""}`;
 }
 
 type Counted = { readonly es: EncSim; readonly s: FallState; readonly card: CardUid };

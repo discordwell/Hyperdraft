@@ -55,7 +55,7 @@ const without = <T>(xs: T[], x: T): boolean => {
 };
 
 /** What a card has grown before it joins: in this fight, while it was off the floor, and in the fights before it. */
-function grownBefore(es: EncSim, s: FallState, uid: number): number {
+export function grownBefore(es: EncSim, s: FallState, uid: number): number {
   const at = String(uid);
   const { grown, next } = fallRunOf(es.run);
   // What it was to keep for the next fight it joins is there once.

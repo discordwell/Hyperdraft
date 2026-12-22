@@ -155,12 +155,14 @@ function seamsFor(all: readonly Source[], need: Record<Colour, number>): readonl
   return used;
 }
 
-/** Why the mana now cannot pay the cost, naming the colour short ("1 Heat short"), or null. */
+/** Why the mana now cannot pay the cost, or null: all that is short, and the colours among it ("1 Heat short", "6 mana short, 1 of it Drift"). */
 export function payProblem(s: FallState, cost: ManaCost): string | null {
   const p = planOf(s, cost);
-  const colours = COLOURS.filter((c) => p.short[c] > 0).map((c) => `${p.short[c]} ${COLOUR_WORD[c]}`);
-  if (colours.length > 0) return `${colours.join(" and ")} short`;
-  return p.genericShort > 0 ? `${p.genericShort} mana short` : null;
+  const colours = COLOURS.filter((c) => p.short[c] > 0);
+  const said = colours.map((c) => `${p.short[c]} ${COLOUR_WORD[c]}`).join(" and ");
+  if (p.genericShort === 0) return said === "" ? null : `${said} short`;
+  const all = colours.reduce((n, c) => n + p.short[c], p.genericShort);
+  return said === "" ? `${all} mana short` : `${all} mana short, ${said.replace(/^\d+/, "$& of it")}`;
 }
 
 /** How much of each colour the cards in her hand but this one ask for. */

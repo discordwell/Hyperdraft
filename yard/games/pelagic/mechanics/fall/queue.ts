@@ -78,12 +78,15 @@ const STEPS_MOST = 100_000;
 const DEEP_MOST = 200;
 const tooLong = (q: Queue): boolean => q.steps > STEPS_MOST || q.deep > DEEP_MOST;
 
-/** Tells the log something that has happened, with who it is about, what set it off, and the sentence for it. Costs nothing while the log is off. */
+/**
+ * Tells the log something that has happened, with who it is about, what set it off, and the sentence for it. Costs nothing
+ * while the log is off. Who makes room is sure, though cards were drawn first: no card in her hand is on the floor.
+ */
 export function tell(es: EncSim, s: FallState, ev: FallEv, n: number, own: ToldOf): void {
   if (!es.log.enabled) return;
   const f = own.who !== undefined && "f" in own.who ? own.who.f : undefined;
   const foe = own.foe !== undefined && "e" in own.foe ? own.foe.e : own.who !== undefined && "e" in own.who ? own.who.e : undefined;
-  emitMech(es, FALL, ev, n, () => saidOf(es, s, { ev, n, ...own }) ?? undefined, { ...(f === undefined ? {} : { block: f }), ...(foe === undefined ? {} : { foe: foe as EnemyUid }), own });
+  emitMech(es, FALL, ev, n, () => saidOf(es, s, { ev, n, ...own }) ?? undefined, { ...(f === undefined ? {} : { block: f }), ...(foe === undefined ? {} : { foe: foe as EnemyUid }), ...(ev === FALL_EV.room ? { sure: true } : {}), own });
 }
 
 /** Events that are about a creature: a line's WHOM says whose. The rest are about her turn, and everyone who waits hears them. */

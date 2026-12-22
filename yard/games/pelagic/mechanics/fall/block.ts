@@ -340,8 +340,10 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   const misses = s.flags["turn.miss"] ?? 0;
   if (misses > 0) {
     s.flags["turn.miss"] = misses - 1;
-    return { pass: 0, block: true };
+    tell(es, s, FALL_EV.missed, 0, { who: { e: e.uid }, cause: foeCause(es, e.uid) });
+    return { pass: 0, block: true, amount: 0 };
   }
+  const amount = n;
   const word = (w: string): boolean => hit.flags.includes(w);
   const tuning = fallTuning(es.game);
   const threads = foeData(es, e)?.threads ?? (word("sting") ? tuning.threads : 0);
@@ -352,11 +354,11 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
     if (g === null || n <= 0) continue;
     n = meets(es, s, e, g, n, { through: word("through") ? throughLoss(tuning, met) : null, gape: word("gape"), threads });
     met += 1;
-    if (es.enc.outcome !== null) return { pass: 0, block: true };
+    if (es.enc.outcome !== null) return { pass: 0, block: true, amount };
   }
   const draws = s.flags["turn.wakedraws"] ?? 0;
   if (met > 0 && n <= 0 && draws > 0) oneThing(es, s, () => draw(es, s, draws, ruleCause("guard")));
-  return { pass: n, block: true };
+  return { pass: n, block: true, amount };
 }
 
 export function fallAfterHit(es: EncSim, s: FallState, hit: IncomingHit): void {

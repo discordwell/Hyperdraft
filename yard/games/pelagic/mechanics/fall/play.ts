@@ -209,7 +209,8 @@ export function fallCanPlay(es: EncSim, s: FallState, uid: CardUid, _face: CardF
   if (card === null) return "it is no card of the fall's";
   const face = faceAt(card.data, card.tier);
   const whole = wayProblem(es, s, uid, card.data, face, WHOLE);
-  if (whole !== null && (youngOf(face) === 0 || wayProblem(es, s, uid, card.data, face, YOUNG) !== null)) return whole;
+  const young = youngOf(face) === 0 ? whole : wayProblem(es, s, uid, card.data, face, YOUNG);
+  if (whole !== null && young !== null) return young === whole ? whole : `${young}, even young`;
   const { ask } = face;
   if (ask === undefined || leastOf(card.data, ask) === 0) return null;
   const there = ask.most === 1 ? each(es, s, ask, { uid }).length : sets(es, s, ask, { uid }, ask.least).length;
