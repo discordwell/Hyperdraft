@@ -4,11 +4,11 @@ A small creature nobody can block attacks; when no blocker is named, a ninja tak
 
 ## What to keep
 
-A creature for one mana. With it on your first turn you win six in ten, with the first creature on the third one in three. Two lands are enough for this deck: such hands win seven in ten, better than any other. A hand of six cards is the worst you can have.
+Two creatures for one or two mana: such hands win nearly two in three, the others half. With the first creature on your third turn or later you win one in three. Two or three lands are enough. A hand of six cards loses two in three.
 
 ## The turns that decide it
 
-The first three. A carrier, then a ninja in its place on the second or third turn: Silver-Fur Master makes all the others larger and cheaper.
+The first three. A carrier, then a ninja in its place on the second or third turn: Silver-Fur Master makes the others larger and cheaper. If you may begin, begin.
 
 ## Lines
 
@@ -16,12 +16,12 @@ The swap comes after blocks, with the attacker they let through. Give back the o
 
 Attack with several small ones: they cannot block them all, and any may be the ninja.
 
-Mulldrifter and Man-o'-War win more later than early: early, play what attacks.
+Tragic Slip takes one off a creature, but thirteen when a creature has died that turn: use it after the fight.
 
 ## What to fear
 
-All out has more bodies than you have time, and Spells burns every carrier: against both, block and trade first. Sacrifice borrows your best with Zealous Conscripts. Against Counters, Life, Evolve and Heavyweights you go past them: race.
+Spells burns every carrier, and All out has more bodies than you have time: against both, block and trade first, and keep Vampire Nighthawk alive. Sacrifice borrows your best with Zealous Conscripts. Counters and Life you go past: race them.
 
 ## Traps
 
-Mist-Syndicate Naga cast for its full price is a poor creature: it wants to arrive by the swap. Changeling Outcast cannot block. Phantasmal Dragon dies to anything that so much as targets it. Do not spend removal on the first small creature: it wins more later.
+Doom Blade spent on their first small creature wins four matches in ten, kept for a real one six. Mist-Syndicate Naga cast for its full price is a poor creature: it wants to arrive by the swap. Changeling Outcast cannot block. Sower of Temptation gives back what she took when she dies.
