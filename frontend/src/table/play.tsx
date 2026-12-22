@@ -92,7 +92,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, [table.yours, table.busy, drop]);
 
   const counted = useRef(0);
-  const note = useCallback((words: string, at: string | null = null) => setNotes({ words, at, n: ++counted.current }), []);
+  const note = useCallback((words: string | null, at: string | null = null) => setNotes(words === null ? null : { words, at, n: ++counted.current }), []);
   useEffect(() => {
     if (!notes) return;
     const timer = setTimeout(() => setNotes(null), 1600 + notes.words.length * 25);
@@ -174,7 +174,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         const fates = fatesOf(board, seen.board, game.dies ?? diesByDefault);
         setPreview({
           move: aimed, from: board, board: seen.board, sure: seen.sure,
-          change: (path) => changeAt(board, seen.board, path),
+          change: (path) => (fates.get(path.split('.')[0])?.kind === 'dies' ? null : changeAt(board, seen.board, path)), // its skull says it all
           fate: (id) => fates.get(id) ?? null,
         });
       });
