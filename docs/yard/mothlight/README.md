@@ -58,7 +58,7 @@ The painted places are drawn once each into a canvas kept off the graphics card 
 
 ## Numbers on 2026-12-22
 
-The searching test player (`t2`, runs from the `dev` seeds), walking the road: on Hard 49 of 123 won, 31% of ordinary fights won on turn 1, no run lost in Act 1, 15.7 fights in a won run. On Regular 64 of 80. These are a bot's numbers: they compare two builds, and do not say how often a person wins.
+The searching test player (`t2`, runs from the `dev` seeds), walking the road: on Hard 49 of 123 won, 31% of ordinary fights won on turn 1, no run lost in Act 1, 15.7 fights in a won run. On Regular 66 of 83. These are a bot's numbers: they compare two builds, and do not say how often a person wins.
 
 It picks its way, its answers and what it buys by `worth` and the same weights as in the other games. It gives some choices the same answer every time (the net, the cat, the hermit, the shark), and works on its wings at four coves of five, so its answers do not say which of a choice's answers is best.
 
