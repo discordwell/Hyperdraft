@@ -40,15 +40,16 @@ import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX, thingId } from "../keys.ts";
 import type { ActThreeThingKey } from "./things.ts";
 import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, actThreeThingId } from "./things.ts";
+import { ACT_TWO_THINGS, actTwoThingId } from "../act2/things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_THREE_STEPS } from "./steps.ts";
 
 // ---- the things and the people ---------------------------------------------------------------------------------------
 
-/** A thing of the act: one of its own kinds (act3/things.ts). */
-export type Foe = ActThreeThingKey;
-export const foeId = actThreeThingId;
-export const foeName = (k: Foe): string => ACT_THREE_THINGS[k].name;
+/** A thing of the act: one of its own kinds (act3/things.ts), or Office Security, Act 2's own, who is at the gatehouse too. */
+export type Foe = ActThreeThingKey | "security";
+export const foeId = (k: Foe): EnemyId => (k === "security" ? actTwoThingId(k) : actThreeThingId(k));
+export const foeName = (k: Foe): string => (k === "security" ? ACT_TWO_THINGS[k] : ACT_THREE_THINGS[k]).name;
 
 /** A person of the bible's cast as the content names them: `beast_<role>` (content/map.ts's keys, kept). */
 const personOf = (role: string): PersonId => personId(`${PREFIX}${role.replace(/-/g, "_")}`);
@@ -142,8 +143,9 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // Row 4. Two arms up out of the drain and a crawler between them. 2026-12-22: no arm and crawler after them, for the
   // Floodlights' reason: over six turns and 38 health, with the arms' rule or without it.
   { key: "a3_storm_drains", scene: "a3-storm-drains", kind: "fight", things: ["storm_arm", "crawler", "storm_arm"], people: [RUTH_BEHIND] },
-  // The last guards with a dog between them, one more out of the gatehouse door.
-  { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "fight", things: ["gate_guard", "kennel_dog", "gate_guard"], then: [{ things: ["gate_guard"], via: GATEHOUSE_DOOR }], people: [RUTH_BEHIND] },
+  // The last guards with a dog between them, then one with a net out of the gatehouse door. 2026-12-22: Office Security in
+  // place of a third Gatehouse Guard: nobody else in Act 3 asks anything of a deck that draws or keeps its cards.
+  { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "fight", things: ["gate_guard", "kennel_dog", "gate_guard"], then: [{ things: ["security"], via: GATEHOUSE_DOOR }], people: [RUTH_BEHIND] },
   // Hard, the one before the middle room (A4 r3, LN703, LN729, LN730: the bible's row 4, one row before the middle's 5):
   // SCP-079 in the gatehouse cupboard, and the crawlers it let up through every hatch it opened.
   { key: "a3_machine_room", scene: "a3-machine-room", kind: "hard", things: ["scp_079", "crawler", "crawler"], people: [RUTH_BEHIND] },
