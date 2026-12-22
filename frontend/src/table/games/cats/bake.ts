@@ -58,9 +58,12 @@ export function bake(job: Job, rank: number = SHOWN): Promise<Baked | null> {
   const made = away ? new Promise<Baked | null>((done) => {
     queues[rank].push({ key, job, done });
     next();
-  }) : import('./paint/jobs').then(({ paint }) => {
-    ready.set(key, paint(job));
-    return ready.get(key)!;
+  }) : import('./paint/jobs').then(({ paint }): Baked => paint(job)).catch((why) => {
+    console.warn('Not painted:', key, why);
+    return null;
+  }).then((out) => {
+    ready.set(key, out);
+    return out;
   });
   asked.set(key, made);
   return made;
