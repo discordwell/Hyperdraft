@@ -25,7 +25,7 @@ export function runParts(game: Game): readonly OwnPart[] {
       title: "The way down",
       lines: [
         "There are three acts, The Blue, The Sparks and The Bottom, and each is a page of stops that you read from the top.",
-        `A page has ${numberWord(rows)} rows of stops and then its boss. You take one stop in each row, along the lines drawn between them, and you see what kind each stop is before you choose.`,
+        `A page has ${numberWord(rows)} rows of stops and then its boss. You take one stop in each row, along the lines between them, and you see what kind each stop is before you choose.`,
         "Every page begins with a Fight and has a Rest right before its boss.",
         ...Object.values(stopSaid(game)),
       ],
