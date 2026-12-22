@@ -18,8 +18,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 #: Modules that call each other are compiled together.
 CORES = {
-    "hearthstone": ["src/engine/hearthstone_core.py", "src/ai/hearthstone/bot.py", "src/ai/hearthstone/judge.py",
-                    "src/ai/hearthstone/master.py"],
+    "hearthstone": ["src/engine/hearthstone_core.py", "src/ai/hearthstone/bot.py", "src/ai/hearthstone/judge.py"],
+    "yugioh": ["src/engine/yugioh_core.py", "src/ai/yugioh/sense.py", "src/ai/yugioh/judge.py", "src/ai/yugioh/bot.py"],
     "draft": ["src/engine/draft_core.py", *(f"src/ai/draft/{part}.py" for part in ("value", "combat", "judge", "bot", "quick"))],
     "finance": ["src/engine/finance_core.py", *(f"src/ai/finance/{part}.py" for part in ("worth", "judge", "search", "mind"))],
 }

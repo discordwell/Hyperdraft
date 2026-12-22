@@ -3,8 +3,7 @@
  * colour you drift to): its country is in it, a spent one has the blind down, one nobody has yet is shuttered.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Pip, type Colour } from '../../../magic';
-import { Num } from './art';
+import type { Colour } from '../../../magic';
 import { drawCountry, grainSheet, vgrad } from './land';
 import './car.css';
 
@@ -83,8 +82,8 @@ function Country({ of }: { of: Colour }) {
   return <canvas ref={own} />;
 }
 
-/** `of`: the country in it, null while it is shuttered. `blind`: down, or half down where it would come down. `count` and `sign` are painted on the glass. */
-export function Pane({ of, blind = false, count, sign = false, style, children }: { of: Colour | null; blind?: boolean | 'half'; count?: number; sign?: boolean; style?: CSSProperties; children?: ReactNode }) {
+/** `of`: the country in it, null while it is shuttered. `blind`: down, or half down where it would come down. */
+export function Pane({ of, blind = false, style, children }: { of: Colour | null; blind?: boolean | 'half'; style?: CSSProperties; children?: ReactNode }) {
   const [seen, setSeen] = useState(of);
   useEffect(() => { // another country: the shutter falls, and opens on it
     if (of === null || of === seen) return;
@@ -94,8 +93,6 @@ export function Pane({ of, blind = false, count, sign = false, style, children }
   return (
     <span className="dr-pane" data-pane="" data-of={of ?? undefined} data-lit={!of || blind === true ? 0 : blind ? 0.45 : 1} data-blind={blind === true ? '' : blind || undefined} data-shut={of === null || of !== seen ? '' : undefined} style={style}>
       <i className="dr-glass">{seen && <Country of={seen} />}<i className="dr-blind" /><i className="dr-shutter" /></i>
-      {of && count !== undefined && <b className="dr-count"><Num of={count} rim="#14243c" /></b>}
-      {of && sign && <Pip of={of} />}
       {children}
     </span>
   );
