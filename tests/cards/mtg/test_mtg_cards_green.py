@@ -447,7 +447,7 @@ def test_sentinel_of_the_nameless_city_makes_a_map_as_it_enters_and_as_it_attack
     t.resolve()
 
     def maps():
-        return len([o for o in t.battlefield(t.you) if o.name == "Map Token"])
+        return len([o for o in t.battlefield(t.you) if o.name == "Map"])
 
     assert maps() == 1
     sentinel.state.summoning_sickness = False

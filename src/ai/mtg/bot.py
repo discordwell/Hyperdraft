@@ -64,6 +64,8 @@ WORTHWHILE = 0.15       # what one more action must add
 PER_MANA = 1.2          # what a mana put to use this turn is worth
 A_LOOK = 0.5            # seconds the search for a win may take, when the table's clock runs
 ANSWER_FOR = 0.4        # what an answer must gain over letting it happen
+SHELTER = 0.7           # what it is worth that a spell cannot be countered
+_SHELTERS = "The next spell you cast this turn can't be countered"
 
 
 @dataclass
@@ -186,7 +188,28 @@ class Bot:
                 return offered["pass"]
             if len(now) < len(steps):
                 steps, self.plan = now, [(None, _PASS)] if len(now) == 1 else []
-        return offered.get(steps[0][1].id, offered["pass"])
+        first = offered.get(steps[0][1].id, offered["pass"])
+        shelter = self._shelter(game, offered, best, [step for _, step in steps]) if first.kind == "cast" and self.tier.far else None
+        if shelter is not None:
+            self.plan = [(None, first)]
+            return shelter
+        return first
+
+    def _shelter(self, game: Any, offered: dict[str, Action], best: _Node, steps: list[Action]) -> Optional[Action]:
+        """Mistrise Village's ability, before a spell the other side's deck could counter with the mana it has up, when the whole
+        line is still paid and what the mana was kept for is worth no more."""
+        state = game.state
+        shelter = next((a for a in offered.values() if a.kind == "act" and _SHELTERS in state.objects[a.source].card_def.text), None)
+        foe = P._other(game, self.seat)
+        if (shelter is None or not state.zones[f"hand_{foe}"].objects or not game.mana_system.get_untapped_mana_sources(foe)
+                or not any(W.note(name).when == "answer" for name in P.PORT.known_lists(game)[foe])):
+            return None
+        world, eye = self._world(game), W.Eye.of(game, self.seat)
+        for step in (shelter, *steps):
+            if not P.PORT.apply(world, step).ok:
+                return None
+            world, eye = self._settle(world, eye)
+        return shelter if self._value(world, eye) > best.value - SHELTER else None
 
     def _line(self, world: Any, eye: W.Eye, **goal: Any) -> list[tuple[Any, Action]]:
         nodes, depth = self.tier.wins

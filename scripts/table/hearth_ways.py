@@ -7,7 +7,8 @@
 
 Who won teaches a judge what goes with winning, which is not what wins: one fitted that way foretold Hard's matches better and
 won 38 of 100 against the judge before it. Here a turn has a number of its own for all that its ways share, so that only the
-differences count: 54.4 of 100 after 1,600 turns (2026-12-22). ``even`` takes the positions of ``hearth_learn.py play``.
+differences count: 54.4 of 100 after 1,600 turns as Regular, 56 as Hard; a second round of 850 turns gave nothing more (2026-12-22).
+``even`` takes the positions of ``hearth_learn.py play``.
 """
 from __future__ import annotations
 

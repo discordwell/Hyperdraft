@@ -25,6 +25,10 @@ Three or four lands with both colours and two answers that cost three or less. S
 - No More Lies does nothing against three spare mana. Use it by turn five or against their dearest spell.
 - Creatures under Iceberg or Seam Rip return if those are destroyed. Maelstrom Pulse and Vivien Reid can.
 
+## Against Jeskai Control
+
+Neither of you runs out of answers, so the libraries decide. A match of 62 turns was lost at 24 life with an empty one, after four Stock Up and four Riddlers: from turn 30 on let them be the one who draws.
+
 ## Against Mono-Red Aggro
 
 Life is all that counts: answer each creature the turn it comes, even one for one at a loss of mana. Hexing Squelcher cannot be countered and shields the rest.
