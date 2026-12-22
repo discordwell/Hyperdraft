@@ -70,12 +70,12 @@ export function gainGold(sim: Sim, delta: number): void {
  * the days left are counted out as an act starts (days.ts), so Pullman Ticket bought at the Fence gave nothing in that
  * act and nothing at all in the last (the doubled pool's review, 2026-12-20).
  */
-export function giveRelic(sim: Sim, relic: RelicId): void {
+export function giveRelic(sim: Sim, relic: RelicId, how?: "drawn"): void {
   const run = sim.state.run;
   const daysOff = economyValue(sim.game, run, "offDutyPerAct");
   shiftOpenLeads(sim, () => {
     run.relics.push(relic);
-    sim.log.emit({ e: "relic", relic });
+    sim.log.emit({ e: "relic", relic, ...(how === undefined ? {} : { drawn: true as const }) });
   });
   run.offDutyLeft = Math.max(0, run.offDutyLeft + economyValue(sim.game, run, "offDutyPerAct") - daysOff);
   // A relic that adds max HP adds it as it is given, and heals the same, so the HP missing stays as it was.
@@ -487,7 +487,7 @@ export function closeCase(es: EncSim): void {
     if (joins) joined = true;
     if (grant.grant === "card") bonus.push({ choice: "card", key, tier: grant.tier, ...(take ? { take: true as const } : {}), ...(joins ? { joins: def.tier, ...counted } : {}) });
     if (grant.grant === "relic" && grant.tier === "normal") {
-      for (const relic of rollRelics(run, key, relicPool(game, run, ORDINARY), 1, 0)) giveRelic(es, relic);
+      for (const relic of rollRelics(run, key, relicPool(game, run, ORDINARY), 1, 0)) giveRelic(es, relic, "drawn");
     }
     if (grant.grant === "relic" && grant.tier === "boss") bonus.push({ choice: "bossRelic", key });
     if (grant.grant === "namedRelic" && !run.relics.includes(grant.relic)) giveRelic(es, grant.relic);
@@ -501,7 +501,7 @@ export function closeCase(es: EncSim): void {
     if (grant.grant === "exhibit") setFlag(es, grant.flag);
     if (grant.grant === "rest") healRun(es, restHealOf(game, run));
   });
-  if (way?.relic === true) for (const relic of rollRelics(run, rngKeys.bonus(enc.key, 0), relicPool(game, run, ["common"]), 1, 0)) giveRelic(es, relic);
+  if (way?.relic === true) for (const relic of rollRelics(run, rngKeys.bonus(enc.key, 0), relicPool(game, run, ["common"]), 1, 0)) giveRelic(es, relic, "drawn");
   if (way?.owes !== undefined) bonus.push({ choice: "favor", favor: way.owes });
   const more = (of: "relics" | "picks"): number => grants.reduce((n, g) => n + (g.grant === "more" && g.of === of ? g.n : 0), 0);
   if (enc.job !== undefined && jobDef(game, enc.job.id).closer === true && enc.closer !== undefined) practise(es, enc.closer);
