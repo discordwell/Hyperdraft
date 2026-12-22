@@ -660,6 +660,8 @@ export type FenceView = {
   readonly relics: readonly { readonly relic: RelicId; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean }[];
   readonly removalPrice: number;
   readonly removalUsed: boolean;
+  /** This shop takes no card out (content `FenceDef.removal`): the page then lists no removal at all. Absent where it does. */
+  readonly noRemoval?: true;
   /**
    * The cards of the deck whose last copy the removal never takes (content `kept`), each named once, so the shop's page
    * says why (beast promise 14; T5 r5 triage: the text game's shop said nothing of them). Absent where the deck holds none.
@@ -1437,7 +1439,8 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         relics: screen.stock.relics.map((r) => ({ ...relicView(game, r.relic), price: r.price, sold: r.sold })),
         removalPrice: screen.stock.removalPrice,
         removalUsed: screen.stock.removalUsed,
-        ...(keptNames(game, run).length === 0 ? {} : { kept: keptNames(game, run) }),
+        ...(game.content.economy.fence.removal === "none" ? { noRemoval: true as const } : {}),
+        ...(keptNames(game, run).length === 0 || game.content.economy.fence.removal === "none" ? {} : { kept: keptNames(game, run) }),
         ...hubView(game, state),
       };
     }
