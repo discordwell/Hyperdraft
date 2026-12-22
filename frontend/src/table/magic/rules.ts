@@ -43,6 +43,10 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
   turnName: (board) => `Turn ${Math.ceil(board.turn / 2)}`,
   endMove,
   endWord,
-  modeName: (move, board) => board.cards[move.source ?? '']?.modes?.[move.modes[0]] ?? (move.x !== null ? `X = ${move.x}` : move.label),
+  modeName: (move, board) => {
+    const card = board.cards[move.source ?? ''], mode = card?.modes?.[move.modes[0]];
+    if (move.kind === 'mana' && move.placement) return `Tap for {${move.placement}}`;
+    return mode ?? (move.x !== null ? `X = ${move.x}` : card && move.label.startsWith(`${card.name}: `) ? move.label.slice(card.name.length + 2) : move.label);
+  },
   dies: (from, to) => /creatures|others|lanes/.test(from) && (to === null || /graveyard|exile/.test(to)),
 };

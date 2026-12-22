@@ -120,15 +120,6 @@ PLACED = {
     "test_frierenrift_legendaries.py": "hearthstone",
     "hearthstone/unhappy/test_hs_unhappy1.py": "hearthstone",
     "test_clan_text_drift.py": "clankers",
-    "test_mha_interceptors.py": "mtg",
-    "test_otj_interceptors.py": "mtg",
-    "test_one_piece_interceptors.py": "mtg",
-    "test_mtg_pokemon_horizons.py": "mtg",
-    "test_mtg_pokemon_horizons_depth.py": "mtg",
-    "test_mtg_pokemon_horizons_interceptors.py": "mtg",
-    "test_mtg_pokemon_horizons_spice.py": "mtg",
-    "test_finc_spice.py": "mtg",
-    "test_final_fantasy.py": "mtg",
     "test_final_fantasy_rulings.py": "mtg",
     "test_mtg_engine_rules.py": "mtg",
     "test_mtg_mana_pool.py": "mtg",
@@ -165,7 +156,7 @@ def test_every_test_file_is_in_exactly_one_domain():
 
 
 def test_pytest_m_selects_a_games_tests_by_the_table():
-    files = ["tests/test_pokemon.py", "tests/test_card_fire_debug.py", "tests/test_mtg_pokemon_horizons.py"]
+    files = ["tests/test_pokemon.py", "tests/test_card_fire_debug.py", "tests/test_mtg_mana_pool.py"]
 
     def collected(*args: str) -> list[str]:
         run = subprocess.run(
@@ -178,7 +169,7 @@ def test_pytest_m_selects_a_games_tests_by_the_table():
     pokemon = collected("-m", "pokemon")
 
     assert {node.split("::")[0] for node in every} == set(files)
-    assert pokemon == [node for node in every if not node.startswith("tests/test_mtg_pokemon_horizons.py")]
+    assert pokemon == [node for node in every if not node.startswith("tests/test_mtg_mana_pool.py")]
 
 
 # ---------------------------------------------------------------------------
@@ -188,8 +179,7 @@ def test_pytest_m_selects_a_games_tests_by_the_table():
 # One stub test file or more per domain, and where the table puts each.
 STUBS = {
     "tests/test_engine_stub.py": "mtg",
-    "tests/test_mtg_pokemon_horizons_stub.py": "mtg",
-    "tests/test_finc_spice.py": "mtg",
+    "tests/test_mtg_pokemon_stub.py": "mtg",
     "tests/hearthstone/unhappy/test_hs_unhappy_stub.py": "hearthstone",
     "tests/test_all_hero_powers.py": "hearthstone",
     "tests/test_beyond_ravnica_stub.py": "pokemon",

@@ -128,7 +128,7 @@ def test_a_shock_at_the_bot_logs_the_cast_and_the_damage_in_order():
     """The person casts Shock at the bot. The log holds "Human cast Shock."
     then "Bot took 2 damage.", the 2 once and in the text only (PLAN 3.2
     rule 7). The Mountain auto-pay taps writes no line."""
-    from src.cards.foundations import SHOCK
+    from src.cards.mtg.red import SHOCK
 
     async def run():
         session, game, human, bot = _session()
@@ -252,7 +252,8 @@ def _mana_actions(actions):
 def test_an_untapped_mountain_and_llanowar_elves_send_no_mana_action():
     """The person's list holds Pass and no ``mana:`` action; the engine's own
     list still offers both (auto-pay taps them when a cost needs it)."""
-    from src.cards.foundations import LLANOWAR_ELVES, MOUNTAIN
+    from src.cards.mtg.green import LLANOWAR_ELVES
+    from src.cards.mtg.lands import MOUNTAIN
 
     async def run():
         session, game, human, bot = _session()
@@ -290,7 +291,8 @@ def test_a_mana_action_sent_to_action_is_still_taken():
 def test_shock_is_cast_by_auto_pay_with_the_mountain_off_the_list():
     """A guard: the client's list has no Mountain button, and Shock is still
     cast and paid by auto-pay tapping the Mountain (it passes at the base)."""
-    from src.cards.foundations import MOUNTAIN, SHOCK
+    from src.cards.mtg.lands import MOUNTAIN
+    from src.cards.mtg.red import SHOCK
 
     async def run():
         session, game, human, bot = _session()
@@ -320,8 +322,8 @@ def test_a_surveil_of_a_served_land_is_sent_with_the_cards_name():
     """Meticulous Archive (Azorius) surveils 1 as it enters. The top card is
     in the library, where the client holds no card, so the option is sent with
     its name; the id the board sends back is the card id, as before."""
-    from src.cards.foundations import SHOCK
-    from src.cards.murders_karlov_manor import METICULOUS_ARCHIVE
+    from src.cards.mtg.red import SHOCK
+    from src.cards.mtg.lands import METICULOUS_ARCHIVE
 
     async def run():
         session, game, human, bot = _session()
@@ -347,7 +349,7 @@ def test_multiversal_passage_sends_its_land_types_and_yes_no_and_takes_the_ids_b
     ``{"index", "text"}``, no id and no label at the base) and then whether to
     pay 2 life (options ``True``/``False``). Each is sent with a label and an
     id, and the ids the board sends back are the ones the card reads."""
-    from src.cards.spider_man import MULTIVERSAL_PASSAGE
+    from src.cards.mtg.lands import MULTIVERSAL_PASSAGE
 
     async def run():
         session, game, human, bot = _session()

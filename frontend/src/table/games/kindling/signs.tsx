@@ -1,6 +1,6 @@
 /** What is drawn by hand in Kindling: the five lights, hearts, paws, cups, candles, matches, the bell and the spool. */
 import { useId, type CSSProperties, type ReactNode } from 'react';
-import type { Light, Need } from './types';
+import type { Need } from './types';
 
 export const COLOURS: Record<Need, string> = { ember: '#ff6b2c', rain: '#3f8ff2', leaf: '#5fb544', sun: '#ffc531', moon: '#a273ea', any: '#fff0c4' };
 const DEEP: Record<Need, string> = { ember: '#a8321a', rain: '#1d4fa8', leaf: '#2c6b2a', sun: '#b9781a', moon: '#5b34a6', any: '#c9a765' };
@@ -21,9 +21,16 @@ export const LightSign = ({ of, className = '' }: { of: Need; className?: string
 );
 
 /** What a card gives when it is fed: its light on a round seal. */
-export const Bead = ({ of }: { of: Light }) => (
-  <span className="kin-bead" style={{ '--l': COLOURS[of], '--d': DEEP[of] } as CSSProperties}><svg viewBox="0 0 100 100" aria-label={LIGHT_WORDS[of]}><path fill="#fffaf0" fillRule="evenodd" d={GLYPHS[of]} /></svg></span>
+export const Bead = ({ of }: { of: Need }) => (
+  <span className="kin-bead" style={{ '--l': of === 'any' ? DEEP.any : COLOURS[of], '--d': DEEP[of] } as CSSProperties}><svg viewBox="0 0 100 100" aria-label={LIGHT_WORDS[of]}><path fill="#fffaf0" fillRule="evenodd" d={GLYPHS[of]} /></svg></span>
 );
+
+/** A text with its lights drawn: "2 ember, 1 of any" is three seals. */
+export const signs = (text: string): ReactNode => text.split(/(\d+ (?:ember|rain|leaf|sun|moon|of any)\b,?)/).map((part, i) => {
+  if (i % 2 === 0) return part;
+  const [n, what] = [parseInt(part, 10), /any/.test(part) ? 'any' : part.replace(/[^a-z]/g, '') as Need];
+  return <span key={i} className="kin-seals" role="img" aria-label={part.replace(',', '')}>{Array.from({ length: n }, (_, k) => <Bead key={k} of={what} />)}</span>;
+});
 
 /** A little glass with a light in it; or, empty, with the mark of the light it waits for. */
 export function Cup({ of, empty = false, state }: { of: Need; empty?: boolean; state?: 'comes' | 'goes' | 'asked' }) {
