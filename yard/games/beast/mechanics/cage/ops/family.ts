@@ -18,7 +18,7 @@
 // cage's rules through its `RuleKit`; rules.ts loads the registry, so a family that imports from rules.ts calls what it
 // imports only inside a function, never as its file loads.
 
-import type { CountDef, EncSim, Game, Json } from "../../../../../packages/core/src/index.ts";
+import type { CountDef, EncSim, Game, Json, RunState } from "../../../../../packages/core/src/index.ts";
 import type { CageState, CagePort, CardInfo, Cell, DoorPayload, FamilyId, IdleWhy, PoolCardEv, RuleCtx, ScalesCount, ThingView, Trophies, TrophyKey, TurnMark } from "../../types.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
@@ -191,6 +191,17 @@ export type Points = {
   readonly close?: (p: { readonly es: EncSim; readonly s: CageState; readonly ctx: RuleCtx; readonly won: boolean }) => number;
 };
 
+// ---- the number now on a card's face ------------------------------------------------------------------------------------
+
+/**
+ * What a word reads its count from, for the number its card says now (`Family.now`; the cards round, 2026-12-22). `fight`
+ * is the fight as the word starts, were its card played now with no target: its state, a port for the card, the rules'
+ * context and kit, so the word reads what its `apply` reads. Null where the card is not in the hand: a count of the
+ * fight's says no number there. `run` and `cells` (every cell of the run, the fight's under way among them) stand on
+ * every page of the run.
+ */
+export type WordNow = { readonly run: RunState; readonly cells: readonly Cell[]; readonly fight: PointCtx | null };
+
 // ---- a family -------------------------------------------------------------------------------------------------------
 
 /** A trophy a family builds: its words from data (core `Mechanic.relicText`; TT-0.3) and its worth to a run a fight, in health. */
@@ -211,6 +222,13 @@ export type Family = {
   readonly joins?: (ev: PoolCardEv, k: number, q: Quantity, last: Joined, said: Said) => string | null;
   /** A word's worth in one play, in health, on the fight a card meets (value.ts `opWorth`, `CardFight`). */
   readonly worth: (ev: PoolCardEv, n: number, k: CardFight) => number;
+  /**
+   * What a word that counts something would give now, all of it, in what it gives (its Fright, bars, Hype, Block or
+   * cards), or null where its count is not known: a count on the target, which the aim's preview says, and a count of
+   * the fight's with `fight` null. The card's face says it (words.ts `amountsNow`: the floor before the word is added
+   * there), so it reads what `apply` reads, through the kit.
+   */
+  readonly now?: (ev: PoolCardEv, n: number, p: WordNow) => number | null;
   /** What each of its words that grows grows with (scales.ts). */
   readonly grows: Partial<Readonly<Record<PoolCardEv, ScalesCount>>>;
   /** Its event's line ("dread:ticked"), or null: `names` the thing it is about, where there is one. */

@@ -27,7 +27,7 @@ import { KINDS } from "../cards.ts";
 import type { CardFight } from "../value.ts";
 import { BAR, BLOCK, FOE_HP, moneyWorth } from "../value.ts";
 import type { Said } from "../words.ts";
-import type { Family, PointCtx, TrophyRule, WordAct } from "./family.ts";
+import type { Family, PointCtx, TrophyRule, WordAct, WordNow } from "./family.ts";
 
 /** The family's fight state (`CageState.fam.giveaway`), plain JSON. */
 export type GiveawayState = {
@@ -106,6 +106,13 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       throw new Error(`the Giveaway has no word ${ev}`);
   }
 }
+
+/** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
+function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
+  return fight !== null && READS_USED.has(ev) ? n * usedOf(fight) : null;
+}
+/** Its words that count the cards used up this fight. */
+const READS_USED: ReadonlySet<PoolCardEv> = new Set(["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed"]);
 
 // ---- hearing a card used up -----------------------------------------------------------------------------------------
 
@@ -377,6 +384,7 @@ export const giveaway: Family = {
   apply,
   text: (ev, k, q, who, said) => text(ev, k, q, who, said),
   worth,
+  now,
   grows: {
     scareByUsed: "cards used up this fight",
     barsByUsed: "cards used up this fight",
