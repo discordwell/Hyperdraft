@@ -5,7 +5,7 @@ import type { Condition, EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, stepKey } from "@yard/core";
 import type { Fight } from "../../act2/fight.ts";
 import { MRS_SABO_PERSON } from "../../act2/people.ts";
-import { action, always, attack, cycle, defeat, fleeAll, says, step, summon, symbols, together } from "../../dsl.ts";
+import { action, always, attack, cycle, defeat, fleeAll, says, step, summon, symbols, together, wave } from "../../dsl.ts";
 import { MRS_SABO, owes } from "../../favors.ts";
 
 const CASE = caseId("the_wrong_husband");
@@ -32,7 +32,8 @@ export const wrongHusband: Fight = {
     opening: { who: { by: "person", person: MRS_SABO_PERSON }, says: "They both take sugar. They both know my mother's name." },
     people: [{ who: MRS_SABO_PERSON, at: { x: 0.06, lift: 0.05 } }],
     enemies: [slot(JANOS), slot(JANOS)],
-    waves: [],
+    // With both men down he gets up as himself, so a widow's supper is no way out of the fight.
+    waves: [wave([slot(WRONG_ONE)], null)],
     scene: { name: "Supper at the Sabos'", pattern: null },
     beats: [
       together(

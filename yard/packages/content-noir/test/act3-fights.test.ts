@@ -65,7 +65,7 @@ describe("people who get up again", () => {
       turns = seen(s).turn;
       s = seen(s).enemies.length > 0 ? sweep(s) : act(s, "endTurn:");
     }
-    expect(turns).toBe(5);
+    expect(turns).toBe(4);
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "passed" });
   });
 
@@ -86,10 +86,12 @@ describe("people who get up again", () => {
 });
 
 describe("the Wrong Husband", () => {
-  it("feels on both what lands on one, and two put down leave a widow and no pay", () => {
+  it("feels on both what lands on one, and two put down leave a widow, the wrong one to beat all the same, and no pay", () => {
     let s = punch(start("the_wrong_husband", PUNCH), 1);
     expect(seen(s).enemies.map((e) => e.hp)).toEqual([40, 40]);
     s = punch(s, 2);
+    expect(seen(s).enemies.map((e) => e.name)).toEqual(["The Wrong One"]);
+    s = punch(punch(pitch(s, 0), 3), 3);
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "passed" });
     expect(s.run.gold).toBe(0);
     expect(s.run.favors ?? []).toEqual([]);

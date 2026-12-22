@@ -55,7 +55,7 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     ]);
     expect([bell.enemies.map((e) => e.enemy), bell.waves.map((w) => [w.enemies.map((e) => e.enemy), w.turn])]).toEqual([
       ["bouncer", "precinct_dick"],
-      [[["flatfoot"], 2], [["flatfoot", "torpedo"], [4, 5]]],
+      [[["flatfoot"], 2], [["flatfoot", "torpedo"], [3, 4]]],
     ]);
     expect(content.flags["cave_in_unanswered" as FlagId]).toBeUndefined();
   });
@@ -70,7 +70,7 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     ]);
     // Her Mark 5 (Act 2 on Hard): one Deep Shift moved from the first wave to the last (spine.ts says why).
     expect(nine.enemies.map((e) => e.enemy)).toEqual(["deep_shift", "sandhog"]);
-    expect(nine.waves.map((w) => [w.enemies.map((e) => e.enemy), w.turn, w.via ?? null])).toEqual([[["pale_crawler_act2"], 3, "old_workings"], [["deep_shift", "deep_shift"], [4, 5], null]]);
+    expect(nine.waves.map((w) => [w.enemies.map((e) => e.enemy), w.turn, w.via ?? null])).toEqual([[["pale_crawler_act2"], 3, "old_workings"], [["deep_shift", "deep_shift"], [3, 4], null]]);
     expect(nine.beats.map((b) => b.steps.map((x) => `${x.name}: ${x.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${g.accepts.join(" or ")}` : `${g.goal} ${g.goal === "defeat" ? String(g.enemy) : g.says}`)).join(", or ")}`))).toEqual([
       ["Down the cage: 3 of key"],
       ["What the deep shift digs: 3 of lens or book", "Talk the miner out: defeat sandhog, or 3 of lips"],
