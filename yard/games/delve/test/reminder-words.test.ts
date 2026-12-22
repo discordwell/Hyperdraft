@@ -92,7 +92,7 @@ describe("A4 r3: every card's words that name a status a foe gains give it as th
   it("the census reads the pool's plain status sentences, the round's new cards among them", () => {
     const names = new Set(rows.map((r) => r.c.name));
     expect(names.size).toBeGreaterThanOrEqual(8);
-    for (const n of ["Spalling Hammer", "Wedge Cairn", "Wedge"]) expect(names).toContain(n);
+    for (const n of ["Spalling Hammer", "Wedge Cairn", "Wedge", "Sap"]) expect(names).toContain(n);
   });
 
   it("each such card, laid alone, leaves each foe the statuses its words say, at stone and two tiers up", () => {
