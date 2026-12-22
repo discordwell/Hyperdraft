@@ -70,12 +70,12 @@ const returns = (says: string, ...then: readonly Rise[]): Rule => ({ is: "return
 const harbour = {
   bottlecap: foe(1, "crab", "Bottlecap", "regular", 49, [], ["Pincer", hit(7)], ["Tuck in", block(4), hit(4)], ["Scuttle", hit(4, 2)]),
   dewbell: foe(1, "jelly", "Dewbell", "regular", 27, [], ["Pulse", hit(4)], ["Sting", on("bleeding"), hit(2)]),
-  thief: foe(1, "gull", "Bread Thief", "regular", 54, [{ is: "thief" }], ["Screech", on("exposed"), hit(3)], ["Snatch", steal, hit(5)], ["Dive", hit(12)]),
+  thief: foe(1, "gull", "Bread Thief", "regular", 54, [{ is: "thief" }], ["Screech", on("exposed"), hit(3)], ["Snatch", steal, hit(6)], ["Dive", hit(14)]),
   bollard: foe(1, "post", "Bollard", "regular", 40, [{ is: "guard" }], ["Lean", hit(4)], ["Stand fast", block(6), hit(3)]),
-  clam: foe(1, "clam", "Penny Clam", "regular", 40, [{ is: "shut", n: 2 }], ["Snap", hit(9)], ["Spit", hit(3, 2)]),
+  clam: foe(1, "clam", "Penny Clam", "regular", 40, [{ is: "shut", n: 2 }], ["Snap", hit(10)], ["Spit", hit(3, 2)]),
   sprat: foe(1, "sprat", "Sprat", "regular", 13, [{ is: "shoal", n: 1 }], ["Nip", hit(2)], ["Dart", hit(3)]),
-  bellows: foe(1, "puff", "Bellows", "regular", 42, [{ is: "swells", n: 2 }], ["Blow", hit(5)], ["Gulp", block(5), hit(4)]),
-  seal: foe(1, "seal", "Harbour Seal", "regular", 60, [{ is: "flinches", n: 16 }], ["Slap", hit(8)], ["Belly flop", hit(13)], ["Bark", on("shaken", 1), hit(5)]),
+  bellows: foe(1, "puff", "Bellows", "regular", 42, [{ is: "swells", n: 3 }], ["Blow", hit(6)], ["Gulp", block(5), hit(5)]),
+  seal: foe(1, "seal", "Harbour Seal", "regular", 60, [{ is: "flinches", n: 16 }], ["Slap", hit(9)], ["Belly flop", hit(18)], ["Bark", on("shaken", 1), hit(5)]),
   ray: foe(1, "ray", "Velvet Ray", "elite", 101, [], ["Undertow", hit(10), on("shaken")], ["Breach", hit(6, 2)], ["Sink", block(9), hit(7)]),
   port: foe(1, "port", "Port", "elite", 48, [{ is: "twin", n: 18 }], ["Red glare", hit(8)], ["Swing", hit(5), block(5)]),
   starboard: foe(1, "star", "Starboard", "elite", 48, [{ is: "twin", n: 18 }], ["Green glare", hit(3, 2)], ["Swing", hit(9)]),
@@ -92,15 +92,15 @@ const choir = {
     { after: ["Updraft", flame(3), block(8)], attack: ["Dive", hit(18)] }, { after: ["Screech", on("exposed"), hit(6)], attack: ["Dive", hit(18)] }),
   acolyte: foe(2, "wax", "Wax Acolyte", "regular", 84, [{ is: "fears" }], ["Snuff", hit(16)], ["Drip", hit(7, 2)]),
   leech: foe(2, "leech", "Font Leech", "regular", 92, [{ is: "drinks", n: 4 }], ["Sip", hit(8)], ["Gulp", block(6), hit(6)]),
-  beadle: foe(2, "beadle", "Beadle", "regular", 80, [{ is: "counts", every: 5, hit: 7 }], ["Tut", on("shaken", 1), hit(6)], ["Rap", hit(11)]),
+  beadle: foe(2, "beadle", "Beadle", "regular", 80, [{ is: "counts", every: 5, hit: 6 }], ["Tut", on("shaken", 1), hit(6)], ["Rap", hit(10)]),
   gargoyle: foe(2, "stone", "Gargoyle", "regular", 78, [{ is: "hide", n: 4 }], ["Grind", hit(14)], ["Perch", block(9), hit(6)]),
-  effigy: foe(2, "effigy", "Effigy", "regular", 105, [{ is: "asleep" }], ["Topple", hit(19)], ["Grope", hit(8, 2)]),
+  effigy: foe(2, "effigy", "Effigy", "regular", 105, [{ is: "asleep" }], ["Topple", hit(18)], ["Grope", hit(8, 2)]),
   chorister: foe(2, "chorister", "Chorister", "regular", 38, [{ is: "shoal", n: 2 }], ["Sing", hit(4)], ["Descant", hit(3), on("exposed", 1)]),
   ray: foe(2, "ray", "Organ Ray", "elite", 165, [{ is: "tolls", n: 2 }], ["Undertow", hit(11), on("shaken")], ["Breach", hit(12)], ["Bass note", on("exposed"), block(12)]),
-  pane: foe(2, "pane", "Pane", "regular", 75, [], ["Shard", hit(11)], ["Glint", hit(8), on("bleeding")]),
-  precentor: foe(2, "cantor", "Precentor", "elite", 136, [{ is: "leads" }], ["Give the note", rally(2), hit(7)], ["Beat time", hit(17)]),
+  pane: foe(2, "pane", "Pane", "regular", 75, [], ["Shard", hit(13)], ["Glint", hit(9), on("bleeding")]),
+  precentor: foe(2, "cantor", "Precentor", "elite", 136, [{ is: "leads" }], ["Give the note", rally(2), hit(9)], ["Beat time", hit(20)]),
 };
-const window = foe(2, "window", "Rose Window", "elite", 164, [{ is: "splits", into: choir.pane }], ["Glare", hit(25)], ["Lead lines", block(10), hit(17)]);
+const window = foe(2, "window", "Rose Window", "elite", 164, [{ is: "splits", into: choir.pane }], ["Glare", hit(28)], ["Lead lines", block(10), hit(20)]);
 const bell = foe(2, "bell", "The Great Bell", "boss", 150, [{ is: "swells", n: 2 }], ["Toll", hit(18)], ["Boom", hit(9, 2)], ["Hum", block(12), hit(10)]);
 const mother = foe(2, "boss", "Mother of Bells", "boss", 140, [
   { is: "answers" }, returns("When it falls her choir rises. When they fall, the Great Bell.", [choir.chorister, choir.chorister, choir.chorister], [bell])],
@@ -117,14 +117,14 @@ const sound = {
   droplet: foe(3, "drop", "Droplet", "regular", 24, [], ["Drip", hit(8)], ["Burst", hit(11)]),
   pearl: foe(3, "crab", "Black Pearl", "regular", 142, [{ is: "hide", n: 8, cracks: 20 }], ["Pincer", hit(21)], ["Black nacre", block(16), shadow], ["Scuttle", hit(10, 2)]),
   heron: foe(3, "gull", "Night Heron", "regular", 172, [{ is: "cornered" }], ["Snatch", shadow, hit(13)], ["Stab", hit(18)], ["Bank", block(8), hit(13)]),
-  angler: foe(3, "angler", "Angler", "regular", 155, [{ is: "drinks", n: 5 }], ["Lure", hit(12)], ["Bite", hit(18)]),
-  gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "fears" }], ["Close in", hit(28)], ["Smother", on("bleeding"), hit(20)]),
+  angler: foe(3, "angler", "Angler", "regular", 155, [{ is: "drinks", n: 5 }], ["Lure", hit(12)], ["Bite", hit(17)]),
+  gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "fears" }], ["Close in", hit(26)], ["Smother", on("bleeding"), hit(18)]),
   urchin: foe(3, "urchin", "Black Urchin", "regular", 112, [{ is: "spines", n: 3 }], ["Roll", hit(16)], ["Bristle", block(12), hit(9)]),
   weight: foe(3, "weight", "Deadweight", "regular", 205, [{ is: "flinches", n: 45 }], ["Haul up", block(14)], ["Drop", hit(38)]),
   lamprey: foe(3, "lamprey", "Lamprey", "regular", 130, [{ is: "mends" }], ["Latch", hit(16)], ["Gnaw", hit(6, 3)]),
-  ray: foe(3, "ray", "Noon Eater", "elite", 262, [{ is: "eats", n: 3 }], ["Undertow", hit(25), on("shaken")], ["Breach", hit(13, 2)], ["Swallow the sun", flame(3), hit(18)]),
-  dial: foe(3, "dial", "Star Dial", "elite", 280, [{ is: "dial" }], ["North", hit(40)], ["East", block(18), hit(17)], ["South", hit(10, 3)], ["West", on("exposed"), shadow, hit(12)]),
-  mourner: foe(3, "mourner", "The Mourner", "elite", 190, [{ is: "mourns", n: 4 }], ["Veil", block(12), hit(10)], ["Lament", hit(18)], ["Wail", hit(8, 2)]),
+  ray: foe(3, "ray", "Noon Eater", "elite", 262, [{ is: "eats", n: 3 }], ["Undertow", hit(28), on("shaken")], ["Breach", hit(15, 2)], ["Swallow the sun", flame(3), hit(21)]),
+  dial: foe(3, "dial", "Star Dial", "elite", 280, [{ is: "dial" }], ["North", hit(44)], ["East", block(18), hit(20)], ["South", hit(11, 3)], ["West", on("exposed"), shadow, hit(15)]),
+  mourner: foe(3, "mourner", "The Mourner", "elite", 190, [{ is: "mourns", n: 4 }], ["Veil", block(12), hit(13)], ["Lament", hit(22)], ["Wail", hit(10, 2)]),
 };
 const moon = foe(3, "jelly", "Moon Drop", "regular", 88, [{ is: "falls", into: sound.droplet, count: 2, name: "Droplet" }], ["Moonburn", on("bleeding"), hit(11)], ["Falling stars", hit(6, 3)]);
 const last = foe(3, "last", "The Last Dark", "boss", 200, [{ is: "fears" }], ["Nightfall", hit(40)], ["No stars", hit(17, 2)], ["Hush of the sea", block(18), hit(28)]);
