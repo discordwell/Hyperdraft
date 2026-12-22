@@ -91,6 +91,8 @@ export type FoeRules<S = Json> = {
   readonly acts?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
   /** A hit has taken health from it and it still stands. Bleeding is no hit: it comes as the foe is about to act, too late to be shown. */
   readonly hurt?: (es: EncSim, s: S, foe: EnemyUid) => void;
+  /** You gave it its answer (engine/answer.ts): it Hesitates, and the card or the gold is gone. */
+  readonly answered?: (es: EncSim, s: S, foe: EnemyUid) => void;
   /** Whether a hand of yours can reach it now, aimed at it or at all of them (engine/lookup.ts `touchable`). Changes nothing. */
   readonly reach?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
   /** What one of your hits comes to on it, its Block still to meet: read wherever one lands or its number is shown. Changes nothing. */
@@ -1686,6 +1688,9 @@ export function runFoeActs(es: EncSim, foe: EnemyUid): boolean {
 
 /** A hit has taken a foe's health and it still stands (`FoeRules.hurt`). */
 export const runFoeHurt = (es: EncSim, foe: EnemyUid): void => foeRule(es, "hurt", (rule, s) => rule(es, s, foe));
+
+/** This foe was given its answer (`FoeRules.answered`). */
+export const runFoeAnswered = (es: EncSim, foe: EnemyUid): void => foeRule(es, "answered", (rule, s) => rule(es, s, foe));
 
 /** Whether your hands can reach this foe (`FoeRules.reach`), for all the modules know. */
 export function mechFoeReach(es: EncSim, foe: EnemyUid): boolean {

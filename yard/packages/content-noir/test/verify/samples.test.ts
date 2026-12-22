@@ -355,10 +355,10 @@ describe("section 6.4 enemies", () => {
   });
   // Act3-staged.md section 2.1 (2026-12-06): 40 HP and Hymnal 9, from the committed sample's 34 and 6; 48 HP since Her
   // Mark 5, Act 3 (2026-12-12), Act 3's regulars a fifth more health; Hymnal 11 since Her Mark 5's whole run (2026-12-12),
-  // Act 3's hits a quarter more.
-  it("Chorister: 48 HP; Hold the Note (every enemy 1 Grit), then Hymnal 11 and Hold the Note in turn", () => {
+  // Act 3's hits a quarter more; 14 since nobody swings on turn 1.
+  it("Chorister: 48 HP; Hold the Note (every enemy 1 Grit), then Hymnal 14 and Hold the Note in turn", () => {
     const { log, s } = fight(["chorister", "sewer_rat"], 4);
-    expect(log.map((l) => l.intents[0])).toEqual(["Hold the Note: every enemy gains 1 Grit", "Hymnal 12", "Hold the Note: every enemy gains 1 Grit", "Hymnal 13"]);
+    expect(log.map((l) => l.intents[0])).toEqual(["Hold the Note: every enemy gains 1 Grit", "Hymnal 15", "Hold the Note: every enemy gains 1 Grit", "Hymnal 16"]);
     expect(enc(s).enemies.map((e) => e.statuses.grit)).toEqual([2, 2]);
     expect(enc(s).enemies[0]!.maxHp).toBe(48);
   });

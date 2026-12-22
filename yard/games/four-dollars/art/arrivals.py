@@ -1,6 +1,6 @@
 """The pixel half of arrivals.ts: opens raw paintings, finds faces, cuts busts, reads where the light comes from.
 
-  arrivals.py open  JOBS.json DWPOSE.onnx   each {key, file, figure, raw, matte, face}: writes the PNG (and a figure's clean
+  arrivals.py open  JOBS.json DWPOSE.onnx   each {key, file, figure, raw, matte, face, wipe}: writes the PNG (and a figure's clean
                                             cut-out) the finishing tool reads, prints what is seen in it (arrivals.ts Seen)
   arrivals.py faces CUTS.json               each {from, face, to}: a bust, head and shoulders, cut from a standing figure
   arrivals.py rooms JOBS.json               each {from, size, to}: a room at its size, as heavy as the folder's others
@@ -13,7 +13,7 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw
 
 SOLID = 40  # alpha: under it is the haze a cut-out leaves round a figure
 PIECE = 0.0004  # of the figure's pixels: a smaller loose piece is a speck
@@ -82,6 +82,12 @@ def open_(jobs, weights):
             im.convert("RGB").save(j["raw"], compress_level=1)
             said.append({"key": j["key"], "pieces": 0, "dropped": 0, "touches": [], "looks": None, "face": None})
             continue
+        if j["wipe"] is not None:
+            im = im.convert("RGBA")
+            keep = Image.new("L", im.size, 255)
+            for piece in j["wipe"]:
+                ImageDraw.Draw(keep).polygon([tuple(p) for p in piece], fill=0)
+            im.putalpha(ImageChops.multiply(im.getchannel("A"), keep))
         im, body, pieces, dropped = clean(im)
         im.save(j["raw"], compress_level=1)
         im.save(j["matte"], compress_level=1)

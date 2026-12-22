@@ -5,7 +5,7 @@
 import type { Json, MechanicId } from "./mechanic.ts";
 import type { ActionId, CardId, CaseId, EnemyId, FavorId, FlagId, JobId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
 import type { Condition, Effect, Passives, RewardGrant, Trigger } from "./ops.ts";
-import type { NonEmpty, Sym, Symbols } from "./symbols.ts";
+import type { NonEmpty, CardSymbol, Sym, Symbols } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
 import type { Bps } from "./math.ts";
 
@@ -217,7 +217,9 @@ export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: N
  * The price of an action not being done: one card with this symbol (or a wild) pitched at him, which uses one of the
  * turn's spends and gives the case nothing; or this much gold, `more` dearer each time it has been paid in the fight.
  */
-export type Answer = { readonly symbol: Sym } | { readonly gold: number; readonly more: number };
+export type Answer = { /** `wild`: any card that shows a symbol. */ readonly symbol: CardSymbol; /** What giving it does, where the room's rule makes it more than a stop: a name for the slot ("Say he's dead") and its line. */ readonly does?: AnswerDoes } | { readonly gold: number; readonly more: number; /** Or the dearest card in your hand, which uses no spend; he keeps it, and it leaves the deck as the case closes. */ readonly orCard?: true };
+
+export type AnswerDoes = { readonly name: string; readonly says: string };
 
 export type PickOption = {
   readonly action: ActionId;
@@ -281,6 +283,8 @@ export type EnemyDef = {
   readonly shares?: true;
   /** Not yours to hit: no card aims at him, and a hit or a status on every enemy passes him by. A trait of his says why. */
   readonly untouchable?: true;
+  /** Not yours to hit, and somebody else's to: his health shows on the screens. */
+  readonly healthShows?: true;
   /**
    * As each of your turns starts, and while he stands, he puts one of these in your hand, `more.n` from turn `more.from`
    * on; with `beside`, only on the turns he shows one of those moves (engine/deals.ts). A trait of his says so.
@@ -589,6 +593,8 @@ export type EnemySlot = {
   readonly ownStep: StepKey | null;
   /** The enemy is there only if this flag is set when its wave comes in, the first wave as the encounter starts ("the midpoint case gains a Goon"; rule 105 shows it). */
   readonly ifFlag?: FlagId;
+  /** It is there only if the run has closed at least so many ordinary cases with its fists (RunState `byFists`). */
+  readonly ifFists?: number;
   /** It stands there from the start but sits out the enemies' first turn, as one just in does (rule 54). The first wave's only. */
   readonly late?: true;
   /** The move of its order it opens on (delve, 2026-12-22: of three alike that come in together each opens on another); absent, the first. */
@@ -640,10 +646,15 @@ export type WaveDef = {
  * ("Plumb standing"). A soured lead's card is left out, as everywhere (rule 118).
  */
 export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean; /** Who owes you one for it. */ readonly owes?: FavorId; /** One common relic beside it, given as the case closes. */ readonly relic?: true;
+  /** So much gold more for each case the run has closed with its fists (`Grudges`). */
+  readonly each?: { readonly gold: number; readonly of: Grudges };
   /** What else comes with it. */
   readonly gives?: readonly RewardGrant[];
   /** Its gold was in your hand as you took the lead (a kind of lead's own way, `JobDef`), and the case pays none as it closes. */
   readonly upFront?: true };
+
+/** The ordinary cases a run has closed by beating everybody (RunState `byFists`), counted as at least and at most so many. */
+export type Grudges = { readonly atLeast: number; readonly atMost: number };
 
 /**
  * A kind of lead: the stamp on it and its one line, and what it pays, risks and changes in place of the case's own pay
@@ -855,7 +866,7 @@ export type ActDef = {
    * Who else may stand in the act's fixed places: a run is dealt one for each (run/deal.ts), and two runs in a row never
    * the same. Absent, or a place not named: the one above, every run.
    */
-  readonly others?: { readonly bosses?: readonly BossDef[]; readonly midpoints?: readonly LeadId[]; readonly lateCases?: readonly CaseId[] };
+  readonly others?: { readonly bosses?: readonly BossDef[]; readonly midpoints?: readonly LeadId[];  readonly lateCases?: readonly CaseId[]; };
   /**
    * Rule 190: pieces the act's kit starts with, from earlier acts' flags (Act 3's chalk from Act 1); each entry whose
    * conditions all hold puts its piece in as the act starts, the first of a kind only. Absent: none.

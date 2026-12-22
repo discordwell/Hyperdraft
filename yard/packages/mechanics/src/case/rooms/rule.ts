@@ -1,8 +1,8 @@
 // Room rules (docs/yard/four-dollars/fights.md, section 11, part 1): what one fight does its own way. One file a rule, in
 // the folder of the act whose fight has it (act1/, act2/, act3/); each folder's index.ts lists its own.
 
-import type { CardSymbol, EncSim, Json, Mechanic, StepKey } from "@yard/core";
-import { caseDef } from "@yard/core";
+import type { CardSymbol, EncSim, EnemyState, Json, Mechanic, StepKey } from "@yard/core";
+import { caseDef, enemyDef } from "@yard/core";
 import type { Pool } from "../place.ts";
 
 /**
@@ -29,14 +29,14 @@ export type CaseRoom = { readonly says?: Says; readonly gold?: GoldForSymbols; r
  * contract's is one more line there. What it has to remember through the fight it keeps with `keep` and reads as `s`, null
  * until then. `observe` is what the screens need to show of it (the observation's `mech.case.now`; a `left: { n, of }`
  * in it is drawn as pips beside the short rule, a `dead` list of symbols as those struck out, a `short` stands in place of
- * the short rule, and with `near`, 0 to 1, their whole row stands that much closer to you), and `narrate` says that in the
- * text game.
+ * the short rule; with `wild` a step that takes any symbol shows a wild, as every card does; with `near`, 0 to 1, their
+ * whole row stands that much closer to you), and `narrate` says that in the text game.
  */
 export type RoomRule<S extends Json = Json> = {
   readonly id: string;
-  readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "cardPlayed" | "turnEnd">>;
-  /** The turn's symbols and wilds before they are put on the case: what goes on to it is what is returned. */
-  readonly tries?: (es: EncSim, s: S, pool: Pool) => Pool;
+  readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "cardPlayed" | "turnEnd" | "blockComing">>;
+  /** The turn's symbols and wilds before they are put on the case (the optional step first, or not): what goes on to it is what is returned. */
+  readonly tries?: (es: EncSim, s: S, pool: Pool, optionalFirst: boolean) => Pool;
   /** The turn's cards are spent, for these symbols as they counted, and nobody has acted yet. */
   readonly pitched?: (es: EncSim, s: S, symbols: readonly CardSymbol[]) => void;
   /** A step of the case has filled, the optional one too, and what it does as it fills is done; the case may have more to come. */
@@ -55,3 +55,6 @@ export function roomOf(es: EncSim): CaseRoom {
 export function saysOf(es: EncSim): Says | null {
   return roomOf(es).says ?? null;
 }
+
+/** The people whose moves this room's rule says (`PatternDef.ruled`). Whoever else came along, a policeman who joins every case say, keeps his own. */
+export const ruledFoes = (es: EncSim): EnemyState[] => es.enc.enemies.filter((e) => enemyDef(es.game.content, e.enemy).pattern?.ruled === true);

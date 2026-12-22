@@ -25,7 +25,7 @@ import { changeStacks } from "./statuses.ts";
 import { mulBps } from "../math.ts";
 import type { Bps } from "../math.ts";
 import { addEnemy, castName } from "./encounter.ts";
-import { openBeatIndex, progressSteps } from "../query.ts";
+import { openBeatIndex, progressSteps, slotComes } from "../query.ts";
 import { waveMark } from "../stage.ts";
 import { runEffect } from "./interpreter.ts";
 import { LAST_WAVE_AGAIN, definingTurnEnds, runCleared } from "../mechanic.ts";
@@ -92,7 +92,7 @@ export function waveSlotsAt(es: EncSim, i: number): readonly number[] {
   const w = es.enc.waves[i];
   if (def === undefined || w === undefined) return [];
   if (w.came === 0 && w.brings !== undefined) return w.brings;
-  return def.enemies.flatMap((slot, s) => (slot.ifFlag === undefined || es.run.flags.includes(slot.ifFlag) ? [s] : []));
+  return def.enemies.flatMap((slot, s) => (slotComes(es.run, slot) ? [s] : []));
 }
 
 /** waveSlotsAt's slots. */

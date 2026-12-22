@@ -381,7 +381,7 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
     Daly: only(A1_1B, WINE_CELLAR),
     June: only(NIGHT_COURT), Lacey: only(NIGHT_COURT),
     Stanley: only(A1_11, CABLE_STREET_SCHOOL), Kowalczyk: only(A1_11), Professor: only(A1_11),
-    Sal: only(A1_9, BIG_SAL_OFFICE), SAL: only(A1_9), Peacoat: only(A1_10, TWELVE_DOLLARS),
+    Sal: or(only(A1_9, BIG_SAL_OFFICE), inAct(3)), SAL: only(A1_9), Peacoat: only(A1_10, TWELVE_DOLLARS),
     Carl: only(JUNGLE_COFFEE), Rosie: only(TWO_DRUNKS),
     Fenn: only(THE_ROOFS, SORKINS_VAULT, THE_LEDGER_CAGE),
     Ashworth: ashworth, Ashworths: ashworth, Alderman: or(inAct(1), only(A3_4)),
@@ -418,6 +418,7 @@ const KNOWN = new Set(`
   Wrapped You Your Big Four Packard Front Mr Sloane Wrapping Public Library Nothing Ball Saturday Through Men Nineteen
   An X Read Bring Who Chalk
   Crale Sons Sabo Janos Strand Lieutenant Lt Flatfoot Six Is Two Can Attack Drop Undertaker Door Sit Eat Get My
+  March Hands Ma Mister Eleven Fourteen Car Keep Listen Death Let
   All And Boots Costs Cousins Go Here Hold Last Look Out Some Take Tear Thanks There Thirty Those Want Well Where Will Would
 `.split(/\s+/).filter((w) => w !== ""));
 
@@ -505,15 +506,15 @@ describe("the speakers", () => {
   const kept = (ws: readonly string[]): string[] => ws.filter((w) => !cut.has(w));
   const closeLines = (c: CaseStory): string[] =>
     kept([...c.cracked, ...(c.passed ?? []), ...(c.swap ?? []).flatMap((s) => [...s.then.cracked, ...(s.then.passed ?? [])])]);
-  /** Augie's narrated close in Act 1 (W2): the school's. */
-  const AUGIES_CLOSES = new Set<string>([CABLE_STREET_SCHOOL]);
+  /** The closes Augie tells himself: the school (Act 1, W2), and the Midnight Incline, where nobody else came down to tell it. */
+  const AUGIES_CLOSES = new Set<string>([CABLE_STREET_SCHOOL, "the_midnight_incline"]);
 
   it("speak through a bust the art has or section 4 paints, or are Augie", () => {
     const speakers = [...story.cases.map((c) => c.speaker), ...story.daysOff.map((d) => d.speaker), ...story.leads.flatMap((l) => l.about ?? []), ...Object.values(leadBringers)];
     expect(speakers.filter((s) => !portrait(s))).toEqual([]);
   });
 
-  it("give every close with words the face that says them; Augie closes only the school", () => {
+  it("give every close with words the face that says them; Augie closes only the school and the last car up the hill", () => {
     const spoken = story.cases.filter((c) => closeLines(c).length > 0);
     expect(spoken.length).toBeGreaterThan(30);
     expect(spoken.filter((c) => c.speaker === "augie" && !AUGIES_CLOSES.has(c.case)).map((c) => `${c.case}: ${closeLines(c)[0]}`)).toEqual([]);
@@ -561,7 +562,7 @@ describe("the speakers", () => {
       "ashworths_mirrors: enemy graves: Mr. Ashworth is not at home, sir.",
       "the_ashworth_house_bell_candle: enemy ashworth: Come in, Mr. Sloane. One of those windows is yours.",
     ]);
-    const houses = Object.values(content.cases).filter((c) => c.act === 3 && c.tier === "boss");
+    const houses = Object.values(content.cases).filter((c) => c.act === 3 && c.tier === "boss" && c.id.startsWith("the_ashworth_house"));
     expect(houses).toHaveLength(10);
     expect(new Set(houses.map((c) => JSON.stringify(said(c).map((l) => l.slice(l.indexOf(":"))))))).toEqual(new Set([JSON.stringify([": enemy ashworth: Come in, Mr. Sloane. One of those windows is yours."])]));
   });

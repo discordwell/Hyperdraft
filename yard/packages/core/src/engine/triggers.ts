@@ -315,11 +315,14 @@ export function effectiveSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
   return mechSymbols(es, uid, baseSymbols(es, uid));
 }
 
-/** The symbols a room's rule has taken off a card for now (`symbolsOf`): its own that do not count. A drunk's dead card is not one of these. */
+/** The symbols a room's rule has taken off a card for now (`symbolsOf`): its own that do not count. A drunk's dead card is not one of these, nor one the rule turned into wilds: it has other symbols, and none is missing. */
 export function struckSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
   if (es.enc.piles.hand.some((h) => h.uid === uid && h.dead === true)) return [];
   const count = [...effectiveSymbols(es, uid)];
-  return baseSymbols(es, uid).filter((x) => {
+  const own = baseSymbols(es, uid);
+  const wilds = (of: readonly CardSymbol[]): number => of.filter((x) => x === "wild").length;
+  if (wilds(count) > wilds(own)) return [];
+  return own.filter((x) => {
     const at = count.indexOf(x);
     if (at !== -1) count.splice(at, 1);
     return at === -1;

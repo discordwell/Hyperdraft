@@ -10,7 +10,7 @@
 // known window that the next hand is drawn from.
 
 import type { Amount, CardFace, CardSymbol, CardUid, DefeatTarget, DownState, Effect, EncSim, Goal, PayWay, Statuses, StepDef, StepState, SummonOp, Sym } from "@yard/core";
-import { activeTriggers, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, hereOf, isLastAct, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, standingHealth, staticTotal, waysHere, wayPaid } from "@yard/core";
+import { activeTriggers, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, hereOf, isLastAct, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, slotComes, standingHealth, staticTotal, waysHere, wayPaid } from "@yard/core";
 import { lastingValue } from "./lasting.ts";
 
 export type EvalWeights = {
@@ -531,7 +531,7 @@ function fillArrivals(es: EncSim, onFill: Effect, w: EvalWeights, named: readonl
       const next = es.enc.waves.findIndex((x) => x.came === 0);
       const wave = next === -1 ? undefined : caseHere(es).waves[next];
       for (const slot of wave?.enemies ?? []) {
-        if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
+        if (!slotComes(es.run, slot)) continue;
         const target = named.some((t) => defeats(t, { enemy: slot.enemy, cast: slot.cast?.cast === "fixed" ? slot.cast.name : null }));
         v += (w.enemyHp + (target ? w.defeatTarget : 0)) * enemyDef(content, slot.enemy).hp + w.enemyAlive;
       }
@@ -596,7 +596,7 @@ export function wavesToCome(es: EncSim, w: EvalWeights, ctx: LeafContext, pace: 
   const costOf = (i: number): number => {
     let cost = 0;
     for (const slot of kase.waves[i]?.enemies ?? []) {
-      if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
+      if (!slotComes(es.run, slot)) continue;
       const target = named.some((t) => defeats(t, { enemy: slot.enemy, cast: slot.cast?.cast === "fixed" ? slot.cast.name : null }));
       cost += (w.enemyHp + (target ? w.defeatTarget : 0)) * enemyDef(content, slot.enemy).hp + w.enemyAlive;
     }
@@ -912,7 +912,7 @@ const hounded = (es: EncSim): boolean => {
 /** A case that could have paid, closing in the way that pays nothing (content `CaseDef.pays`: a widow made). */
 function paysNothing(es: EncSim): boolean {
   if (es.enc.job !== undefined) return false;
-  const pays = (w: PayWay): boolean => w.card || w.gold !== 0;
+  const pays = (w: PayWay): boolean => w.card || w.gold !== 0 || w.each !== undefined;
   const way = wayPaid(es);
   return way !== null && !pays(way) && waysHere(es)!.some(pays);
 }

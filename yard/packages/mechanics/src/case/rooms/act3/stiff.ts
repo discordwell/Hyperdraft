@@ -2,9 +2,9 @@
 // pitch holds one of them, the nearest first, and a scry holds them all: no step and no swing. At arm's length a turn
 // unwatched is his swing.
 
-import type { ActionId, EncSim, EnemyState, EnemyUid } from "@yard/core";
-import { effectiveSymbols, enemyDef, parseSpendPayload, showMove } from "@yard/core";
-import { keep, roomOf } from "../rule.ts";
+import type { ActionId, EncSim, EnemyUid } from "@yard/core";
+import { effectiveSymbols, parseSpendPayload, showMove } from "@yard/core";
+import { keep, roomOf, ruledFoes } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
 /** The case's numbers: how many steps off they start, and the three things one of them does. */
@@ -17,7 +17,7 @@ const floor = (s: unknown): Floor => (s as Floor | null) ?? { come: {}, scried: 
 const off = (es: EncSim, s: unknown, foe: EnemyUid): number => Math.max(0, numbers(es).steps - (floor(s).come[foe] ?? 0));
 
 /** The dummies in the room: anybody else who came along walks and swings as he always does. */
-const dummies = (es: EncSim): EnemyState[] => es.enc.enemies.filter((e) => enemyDef(es.game.content, e.enemy).pattern?.ruled === true);
+const dummies = ruledFoes;
 const isDummy = (es: EncSim, foe: EnemyUid): boolean => dummies(es).some((e) => e.uid === foe);
 
 const OFF = ["At arm's length", "One step off", "Two steps off", "Three steps off"] as const;

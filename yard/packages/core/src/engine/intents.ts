@@ -183,7 +183,7 @@ export function showEnemyIntent(es: EncSim, uid: EnemyUid, turn: number): void {
 /** Somebody a rule wakes in the middle of a turn: he makes this move as the turn ends, just in or not, whatever he showed (showMove, ops/changeIntent.ts, only changes what an acting foe shows). */
 export function rouse(es: EncSim, uid: EnemyUid, action: ActionId): void {
   const e = enemyByUid(es, uid);
-  if (e === null || e.intent?.action === action) return;
+  if (e === null || (e.intent?.action === action && !e.justIn)) return;
   e.intent = { action, hesitate: false };
   e.justIn = false;
   es.log.emit({ e: "intent", actor: uid, action, hesitate: false });

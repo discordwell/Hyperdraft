@@ -7,7 +7,7 @@ import type { EnemyId } from "./ids.ts";
 import type { CardSymbol } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
 import type { Effect, Op, Trigger } from "./ops.ts";
-import type { CaseProgress, StepState } from "./state.ts";
+import type { CaseProgress, RunState, StepState } from "./state.ts";
 
 /** Every operation in an effect, depth first, with those inside `if`, `delay` and a rewritten step's on-fill effect. */
 export function opsIn(effect: Effect): Op[] {
@@ -68,6 +68,10 @@ export function enemiesOfCase(content: Content, def: CaseDef): ReadonlySet<Enemy
   scan(caseEffects(def));
   return found;
 }
+
+/** Whether whoever a slot names is there in this run: its flag, and the run's count of cases closed with its fists. */
+export const slotComes = (run: Pick<RunState, "flags" | "byFists">, slot: Pick<EnemySlot, "ifFlag" | "ifFists">): boolean =>
+  (slot.ifFlag === undefined || run.flags.includes(slot.ifFlag)) && (slot.ifFists === undefined || (run.byFists ?? 0) >= slot.ifFists);
 
 /** Every step of a case, beat after beat, each beat's steps left to right (rule 183). */
 export function caseSteps(def: CaseDef): CaseStepDef[] {
