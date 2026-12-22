@@ -5,7 +5,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { BoardProps } from '../../module';
 import type { Who } from '../../types';
-import { Controls, Hand, Pile, Place, Stat, Thing, usePlay } from '../../kit';
+import { Controls, Hand, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
 import { Bit, Bits, Picture, Sign } from './art';
 import { meets } from './beats';
 import { MOBS, STUFFS, known, type Mats, type McBoard, type McCard, type Side } from './board';
@@ -530,6 +530,7 @@ export function World({ board }: BoardProps<McBoard>) {
   const [ready, setReady] = useState(false);
   const [standing, setStanding] = useState(false);
   const places = useMemo(() => placesOf(...size), [size]);
+  const world = useCanvasKey(canvas);
 
   useLayoutEffect(() => {
     const box = own.current!;
@@ -546,9 +547,9 @@ export function World({ board }: BoardProps<McBoard>) {
     made.onReady = () => setReady(true);
     if (!made.works) setStanding(true);
     setStage(made);
-    return () => made.close();
+    return () => { setReady(false); made.close(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [world]);
 
   const { seen, light, ghosts } = useScene(board);
   const { decks } = table.page ?? {};
@@ -589,7 +590,7 @@ export function World({ board }: BoardProps<McBoard>) {
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
       <img className="mc-painted" src={`/minecraft/land${places.phone ? '-phone' : ''}.webp`} style={places.painted} alt="" draggable={false} />
-      <canvas ref={canvas} className="mc-world" aria-hidden />
+      <canvas key={world} ref={canvas} className="mc-world" aria-hidden />
       <canvas ref={fog} className="mc-banks" aria-hidden />
       <div className="mc-over-world">
         {SQUARES.map((q) => <Square key={q} who="you" q={q} board={seen} places={places} />)}
