@@ -361,7 +361,7 @@ describe("what comes of felling it", () => {
 
   it("the Buoy King gets up once, if you hold exactly 1 energy as he falls", () => {
     const s = fight("1_beacon", ["flash", "flash", "lens", "lens", "lens", ...FILL], { foes: [5] });
-    expect(marks(s)).toEqual({ rights: 0 });
+    expect(marks(s)).toEqual({ rights: null });
     expect(play(s, "play:1:e1").screen.screen).not.toBe("encounter");
     const one = play(fight("1_beacon", ["lens", "lens", "flash", "flash", "flash", ...FILL]), "play:1:e1", "play:2:e1");
     expect(page(one).energy).toBe(1);
@@ -399,6 +399,27 @@ describe("what comes of felling it", () => {
     expect(names(next)).toEqual(["Pane", "Pane"]);
     expect(hps(next)).toEqual([80, 80]);
     expect(next.run.hp).toBe(s.run.hp);
+  });
+
+  it("two Droplets left standing at the end of your next turn are a Moon Drop again, with their health and Bleeding, and it strikes", () => {
+    const s = fight("3_pool", ["flash", ...FILL, ...FILL], { foes: [5, 5], hp: 200 });
+    foesOf(s).splice(1, 1);
+    const split = play(s, "play:1:e1");
+    expect(names(split)).toEqual(["Droplet", "Droplet"]);
+    // They came in this turn, so this turn's end leaves them two.
+    const next = play(split, "endTurn:");
+    expect(names(next)).toEqual(["Droplet", "Droplet"]);
+    expect(next.run.hp).toBe(split.run.hp);
+    foesOf(next).forEach((e, i) => { e.hp = 10 + i; e.statuses.bleeding = 2 * i; });
+    const told = page(next).incoming.total, whole = play(next, "endTurn:");
+    expect(names(whole)).toEqual(["Moon Drop"]);
+    expect(hps(whole)).toEqual([21 - 2]);
+    expect(told).toBeGreaterThan(0);
+    // Its blow, and the 2 Bleeding that come with it.
+    expect(whole.run.hp).toBe(next.run.hp - told - 2);
+    // One that will not live to move does not join.
+    foesOf(next)[1]!.statuses.bleeding = 11;
+    expect(names(play(next, "endTurn:"))).toEqual(["Droplet"]);
   });
 
   it("a Moon Drop leaves two Droplets", () => {
@@ -512,13 +533,13 @@ describe("a second wave", () => {
   const down = (state: GameState): GameState => { for (const e of foesOf(state)) e.hp = 1; return state; };
 
   // Three first players of three felled the foes that stood alone before those had moved (2026-12-22).
-  it("comes once the first has fallen, as its plate said, unhurt until your next turn, and in an ordinary fight makes no move before it", () => {
+  it("comes once the first has fallen, as its plate said; in an ordinary fight your next card strikes it behind its Block, and it makes no move that turn", () => {
     const s = down(fight("2_shore", Array.from({ length: 10 }, () => "flash")));
-    expect(plate(s)["next"]).toMatch(/^When it falls, the Wax Acolyte \(\d+ health and \d+ Block\) comes\. Nothing hurts/);
+    expect(plate(s)["next"]).toMatch(/^When it falls, the Wax Acolyte \(\d+ health and \d+ Block\) comes, and makes no move that turn\.$/);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Wax Acolyte"]);
     expect(plate(s)["next"]).toContain(`(${foes(after)[0]!.maxHp} health and ${foes(after)[0]!.block} Block)`);
-    expect(hps(play(after, "play:2:e2", "play:3:e2"))).toEqual(hps(after));
+    expect(foes(play(after, "play:2:e2"))[0]!.block).toBeLessThan(foes(after)[0]!.block);
     const next = play(after, "endTurn:");
     expect(next.run.hp).toBe(after.run.hp);
     expect(plate(next)["next"]).toBeUndefined();
@@ -552,6 +573,14 @@ describe("a second wave", () => {
       const move = plate(after)["answers"] ?? page(after).enemies[0]!.intent!.text;
       expect(told, room).toContain(move);
     }
+  });
+
+  // Rest was told of the Organist, and a guest's Sea Wall felled the one before him as the turn ended: he came with Bass, for 37 (2026-12-22).
+  it("says of one that turns with each card what it comes with on the next, and what if your turn's end brings it", () => {
+    const s = down(fight("3_compass", ["flash", "flash", "flash", "flash", "flash", ...FILL]));
+    const [, next, late] = plate(s)["next"]!.match(/If your next card brings it, the Star Dial opens with (.+)\. If your turn's end does: (.+)\.$/)!;
+    expect(next).not.toBe(late);
+    expect(page(play(s, "play:1:e1")).enemies[0]!.intent!.text).toBe(next);
   });
 
   it("strikes at once in a hard fight, and says so before", () => {

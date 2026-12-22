@@ -93,6 +93,44 @@ it("starts an ambush's foes with the Flame its stop says", () => {
   }
 });
 
+// Regression (a guest, 2026-12-22): Slack Water's 4 Flame and an ambush's 4 struck for 65 on turn 1, against 70 most health.
+it("an ambush's Flame and an answer's do not add up, and the stop says what is left", () => {
+  for (const [waits, flame] of [[1, 4], [4, 4], [6, 6]] as const) {
+    const { state, stop } = first(3, s => s.kind === "ambush", 1);
+    const before = state.run.map!.stops.find(s => s.to.includes(stop.id))!;
+    state.run.map = { ...state.run.map!, at: before.id, taken: state.run.map!.taken.slice(0, -1) };
+    const lantern = state.run.mech!["wick"] as { road?: unknown };
+    lantern.road = { ...roadOf(state.run), omens: [{ fights: 2, foes: { flame: waits }, from: "Slack Water", act: 3 }] };
+    const says = observe(game, state).run.map!.stops.find(s => s.id === stop.id)!.says;
+    expect(says).toContain(waits >= 4 ? "no Flame on top of what waits already" : `each foe starts with ${4 - waits} more Flame`);
+    const fight = act(state, `travel:${stop.id}`);
+    if (fight.screen.screen !== "encounter") throw new Error(fight.screen.screen);
+    expect(new Set(fight.screen.enc.enemies.map(e => e.statuses.grit ?? 0))).toEqual(new Set([flame]));
+  }
+});
+
+// A guest at 6 health chose a hard fight that opens with 26, and the chart had not said so (2026-12-22).
+it("says what each fight you can go to opens with, and it does", () => {
+  let told = 0;
+  for (const on of ACTS) for (const lit of [0, 3]) for (let n = 1; n <= 12; n++) {
+    const found = standing(n, on, s => s.row === 4, lit);
+    if (found === null) continue;
+    let { state } = found;
+    if (choiceHere(state.run, state.run.mech!["wick"]!) !== null) continue;
+    if (state.run.map!.stops.find(s => s.id === found.stop.id)!.kind !== "fight") continue;
+    for (const s of observe(game, state).run.map!.stops) {
+      const says = /(\d+|no) damage on turn 1/.exec(s.says)?.[1];
+      expect(says !== undefined, `${s.id}: ${s.says}`).toBe(found.stop.to.includes(s.id) && ["fight", "hard", "ambush"].includes(s.kind) && s.name !== undefined);
+      if (says === undefined) continue;
+      told++;
+      const screen = observe(game, act(state, `travel:${s.id}`)).screen;
+      if (screen.view !== "encounter") throw new Error(screen.view);
+      expect(screen.incoming.total, `act ${on}, ${s.name}`).toBe(says === "no" ? 0 : Number(says));
+    }
+  }
+  expect(told).toBeGreaterThan(10);
+});
+
 /** What an answer's change does, told apart from the page's words: the run before and after. */
 function check(change: Change, was: GameState, is: GameState, burned: number | null): void {
   const [a, b] = [was.run, is.run];
