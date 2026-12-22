@@ -10,7 +10,7 @@ Squirrel, Cash Cow, Golden Goose, Trust Fund. A Short Sale against a fast deck.
 
 Trust Fund is +1/+1 on every clean Trader, and Elephant costs 1 less for each of them.
 
-Hawk raises the Rate for both, and only they pay. With Landlord what they pay comes to you.
+Hawk raises the Rate for both, and only they pay. With Landlord what they pay comes to you, and no day is free for them: their Rate is at least 1, Dove and Too Big to Fail or not.
 
 Piggy Bank takes the Cash you could not spend and makes one Trader that much bigger, for good. Break it on one that slips past or tramples.
 

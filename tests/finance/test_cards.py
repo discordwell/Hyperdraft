@@ -212,11 +212,10 @@ def test_downgrade():
 
 
 def test_compound_interest():
-    f = table(["Compound Interest"], [("Fox", 1), "Hare"], tape=[0, 0, 0, 0])
+    f = table(["Compound Interest", "Dove"], [("Fox", 1), "Hare"], tape=[0, 0, 0, 0])
     do(f, "end")
-    attack(f, "Fox")
     do(f, "end")
-    assert at(f, "Fox").debt == 2 and at(f, "Hare").debt == 0 and f.seats[1].cash == f.seats[1].cash_most
+    assert [at(f, name).debt for name in ("Fox", "Hare", "Dove")] == [1, 1, 0] and f.seats[1].cash == f.seats[1].cash_most
 
 
 def test_bear_market():
@@ -298,6 +297,13 @@ def test_landlord():
     assert capital(f) == (26, 34)
 
 
+def test_landlord_on_a_free_day():
+    f = table([("Fox", 2), "Too Big to Fail", ("Unicorn", TOO_BIG)], ["Landlord", ("Hare", 1)], tape=[0, 0, 0, 0])
+    assert (f.rate(0), f.rate(1)) == (1, 0)
+    do(f, "end")
+    assert capital(f) == (30 - 2 - TOO_BIG, 30 + 2 + TOO_BIG)
+
+
 def test_trust_fund():
     f = table(["Trust Fund", ("Fox", 1), "Hare"])
     assert size(f, "Fox") == (CARDS["Fox"].attack + 1, CARDS["Fox"].health)
@@ -365,7 +371,7 @@ def test_magpie():
 def test_zombie_company():
     f = table([("Zombie Company", 5)], hand=["Forced Sale"])
     do(f, "play", "Forced Sale", "Zombie Company")
-    assert at(f, "Zombie Company") is None and capital(f) == (30, 30)
+    assert at(f, "Zombie Company") is None and capital(f) == (30, 25)
 
 
 def test_dead_cat_bounce():
@@ -510,6 +516,9 @@ def test_loan_shark():
     f = table(["Unicorn"], ["Loan Shark"])
     do(f, "borrow", "Unicorn", 3)
     assert capital(f) == (27, 30)
+    f = table(["Loan Shark"], ["Hare"], ["Toxic Loan"])
+    do(f, "play", "Toxic Loan", "Hare")
+    assert capital(f) == (30, 27)
 
 
 def test_anglerfish():
@@ -579,6 +588,7 @@ def test_poison_pill():
     f = table(["Fox", "Hare"], hidden=["Poison Pill"])
     attack(f, "Fox", "Hare")
     assert at(f, "Fox").debt == 3 and at(f, "Hare").debt == 3
+    assert capital(f)[1] == 30 - CARDS["Fox"].attack - CARDS["Hare"].attack
 
 
 PLAIN = {"Day Trader", "Unicorn"}  # numbers alone

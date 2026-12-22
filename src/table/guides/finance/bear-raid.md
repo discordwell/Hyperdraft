@@ -6,7 +6,7 @@ You owe little yourself, so high Rates are yours. Rate Hike belongs to the turn 
 
 ## What to keep
 
-Bear Cub, Weasel, Hedgehog, one Bloodhound. Compound Interest early against a deck that attacks: each attacker owes 1 more every turn, whether it borrows or not.
+Bear Cub, Weasel, Hedgehog, one Bloodhound. Compound Interest early: at each of your turns every clean Trader of theirs owes 1, so they repay with the Cash they need for cards, or pay the Rate.
 
 ## Lines
 

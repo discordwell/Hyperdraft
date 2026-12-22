@@ -290,11 +290,11 @@ _order("Downgrade", 1, "A Trader has 3 less Attack and no more Credit, for good.
 
 def _compound(f, me):
     for p in f.seats[_foe(me)].floor:
-        if p.spent:
+        if not p.debt:
             f.indebt(p, 1)
 
 
-_fixture("Compound Interest", 2, "When your turn starts, each of their spent Traders gets 1 Debt and no Cash.", BEAR,
+_fixture("Compound Interest", 2, "When your turn starts, each of their Traders without Debt gets 1, and no Cash.", BEAR,
          turn_start=_compound)
 _fixture("Bear Market", 2, "Their Traders without Debt have 2 less Attack.", BEAR,
          aura=lambda f, me, p: (-2, 0) if p.seat != me.seat and not p.debt else (0, 0))
@@ -353,7 +353,8 @@ _trader("Golden Goose", 3, 1, 5, 1, "When your turn ends and you have no Debt, d
 _trader("Fat Cat", 4, 4, 5, 0, "When your turn ends and you have no Debt, gain 3 Capital.", CAT,
         turn_end=lambda f, me: None if _owes(f, me.seat) else f.gain(me.seat, 3, me.id))
 _trader("Hawk", 4, 4, 3, 1, "The Rate is 1 higher.", CAT, (SLIPS,), rate=lambda f, me, seat: 1)
-_trader("Landlord", 3, 2, 5, 1, "What they pay on their Debt, you gain.", CAT,
+_trader("Landlord", 3, 2, 5, 1, "Their Rate is at least 1. What they pay on their Debt, you gain.", CAT,
+        rate_least=lambda f, me, seat: int(seat != me.seat),
         paid=lambda f, me, seat, n: f.gain(me.seat, n, me.id) if seat != me.seat else None)
 _fixture("Trust Fund", 2, "Your Traders without Debt have +1/+1.", CAT,
          aura=lambda f, me, p: (1, 1) if p.seat == me.seat and not p.debt else (0, 0))
@@ -421,7 +422,8 @@ def _magpie(f, me, aims):
 
 _trader("Magpie", 2, 2, 2, 1, "Once a turn: another Trader of yours dies and you draw a card.", VULTURE,
         use=_magpie, use_aim=lambda f, seat, me: [(p.id,) for p in f.seats[seat].floor if p is not me])
-_trader("Zombie Company", 4, 3, 4, 6, "When it dies you do not pay its Debt.", VULTURE, (DEFAULTS,))
+_trader("Zombie Company", 4, 3, 4, 6, "When it dies, they pay its Debt.", VULTURE, (DEFAULTS,),
+        dies=lambda f, me, debt: f.lose(_foe(me), debt, "zombie", me.id))
 
 
 def _bounce_aim(f, seat):
@@ -588,8 +590,8 @@ _fixture("Ticker", 1, "Every order you play in a turn after the first draws you 
 
 # ---------------------------------------------------------------- The Deep End: orders face down
 
-_trader("Loan Shark", 3, 3, 3, 2, "Whenever they borrow, they lose 1 Capital for each Debt.", POOL,
-        borrowed=lambda f, me, trader, n: f.lose(trader.seat, n, "shark", me.id) if trader.seat != me.seat else None)
+_trader("Loan Shark", 3, 3, 3, 2, "Whenever a Trader of theirs gets Debt, borrowed or not, they lose 1 Capital for each.", POOL,
+        indebted=lambda f, me, trader, n: f.lose(trader.seat, n, "shark", me.id) if trader.seat != me.seat else None)
 
 
 def _angler(f, me, aims):
@@ -652,9 +654,10 @@ def _pill(f, me, what):
         p = f.find(cid)
         if p is not None:
             f.indebt(p, 3)
+            f.for_now(p, -3)
 
 
-_hidden("Poison Pill", 1, "When they attack: each attacker gets 3 Debt and no Cash.", "attack", _pill)
+_hidden("Poison Pill", 1, "When they attack: each attacker gets 3 Debt, and no Cash or Attack from it this turn.", "attack", _pill)
 
 
 # ---------------------------------------------------------------- the decks

@@ -89,11 +89,13 @@ class Card:
     turn_start: Optional[Callable] = None              # (floor, me) its seat's turn begins, after the draw
     turn_end: Optional[Callable] = None                # (floor, me) its seat's turn ends, before the Rate is paid
     borrowed: Optional[Callable] = None                # (floor, me, trader, n) somebody borrowed
+    indebted: Optional[Callable] = None                # (floor, me, trader, n) a Trader got Debt, borrowed or not
     ordered: Optional[Callable] = None                 # (floor, me, seat, card) somebody played an order
     comes: Optional[Callable] = None                   # (floor, me, trader) another Trader came
     paid: Optional[Callable] = None                    # (floor, me, seat, n) a seat paid the Rate
     aura: Optional[Callable] = None                    # (floor, me, trader) -> (attack, health) it adds
     rate: Optional[Callable] = None                    # (floor, me, seat) -> what it adds to that seat's Rate
+    rate_least: Optional[Callable] = None              # (floor, me, seat) -> what that seat's Rate is at least
     gives: Optional[Callable] = None                   # (floor, me) -> keywords it has only now
     use: Optional[Callable] = None                     # (floor, me, aims) once a turn, on its seat's turn
     use_aim: Optional[Callable] = None                 # (floor, seat, me) -> target tuples
@@ -105,7 +107,7 @@ class Card:
 
     def __post_init__(self) -> None:
         CARDS[self.name] = self
-        faults.spare(self, self.name, aim=(), price=self.cost, aura=(0, 0), rate=0, gives=frozenset(), use_aim=(),
+        faults.spare(self, self.name, aim=(), price=self.cost, aura=(0, 0), rate=0, rate_least=0, gives=frozenset(), use_aim=(),
                      spring_if=False)
 
     def __reduce__(self):
@@ -284,7 +286,7 @@ class Floor:
         """What each Debt costs ``seat`` when it ends its turn on ``day`` (today), as the floor stands."""
         if day is None:
             day = self.day
-        n = self.tape[day]
+        n, least = self.tape[day], 0
         if self.extra:
             turn = 2 * day + 1 + (seat != self.first)
             n += sum(amount for amount, until in self.extra if until > turn)
@@ -293,7 +295,9 @@ class Floor:
                 for p in row:
                     if p.card.rate is not None:
                         n += p.card.rate(self, p, seat)
-        return max(0, n)
+                    if p.card.rate_least is not None:
+                        least = max(least, p.card.rate_least(self, p, seat))
+        return max(least, n)
 
     def bill_day(self, seat: int) -> int:
         """The day on which ``seat`` pays next."""
@@ -383,6 +387,8 @@ class Floor:
             self.tell("debt", id=p.id, n=n)
             if cash:
                 self.cash(p.seat, n)
+            for fn, q in self.hooks("indebted"):
+                fn(self, q, p, n)
 
     def clear(self, p: Piece, n: Optional[int] = None) -> int:
         """Wipe Debt off ``p`` (all of it, or ``n``); returns how much."""
