@@ -221,6 +221,9 @@ function headOf(a: PoseArt, k: number): { readonly x: number; readonly up: numbe
   return { x: ((a.headLeft + a.headRight) / 2 - a.feetX) * k, up: (a.bottom - a.top) * k };
 }
 
+/** How far into a drawing shorter than its rest's a blow lands, from its front edge to its feet's middle. */
+const IN_SKIN = 0.3;
+
 export class ActorView {
   readonly root = new Container();
   readonly body = new Sprite();
@@ -638,7 +641,10 @@ export class ActorView {
     const k = this.scaleOf(r);
     const h = idle === null || k === 0 ? r.height : (idle.bottom - idle.top) * k;
     const w = idle === null || k === 0 ? r.height * 0.4 : (idle.right - idle.left) * k;
-    return { x: s.x, feetY: r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front: s.x + r.side * w * 0.5, width: w, height: h, side: r.side, tip: this.tip(s, r) };
+    const front = s.x + r.side * w * 0.5;
+    const art = this.arts.get(s.pose) ?? idle;
+    const edge = art === null || k === 0 ? front : s.x + ((r.side === 1 ? art.right : art.left) - art.feetX) * k * s.sx;
+    return { x: s.x, feetY: r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front, skin: (front - edge) * r.side > 0 ? edge + (s.x - edge) * IN_SKIN : front, width: w, height: h, side: r.side, tip: this.tip(s, r) };
   }
 
   /**

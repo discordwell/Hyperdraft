@@ -48,7 +48,7 @@ export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"], sits: Reado
     figure(l.engine, "heavy"),
     // A car that sits the next run out is drawn in the dark on the train itself (Drag, a foe on it), not only on its chip
     // (T7 r1 p1, looker-screen 6, first-timer 7): by its own value, so the shade rides with it.
-    ...l.cars.map((c) => ({ ...figure(c, "medium"), ...(sits.has(c.flatcar) ? { value: SITS } : {}) })),
+    ...l.cars.map((c) => ({ ...figure(c, "medium"), width: c.box.w, ...(sits.has(c.flatcar) ? { value: SITS } : {}) })),
     figure(l.caboose, "medium"),
     figure(l.hero, "medium", "left", FIG.engine),
     ...l.foes.map((f) => figure(f, weightOf(kinds.get(f.uid) ?? ""), facesOf(f), f.place.at === "aboard" ? FIG.car(f.place.flatcar) : undefined)),

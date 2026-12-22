@@ -1099,10 +1099,24 @@ export class Director {
    * stands, until its drawing meets its victim, never under two fifths of its class's reach nor over `SLACK` times it.
    */
   private blowReach(a: Rig, v: Rig | undefined, pose: string): number {
+    const over = this.overIt(a, v, pose);
+    if (over !== null) return over;
     const full = this.fullReach(a);
     if (a.approach > 0) return a.approach + full;
     if (v === undefined) return full;
     return Math.min(SLACK * full, Math.max(CLOSE_SHARE * full, this.contact(a, v, pose)));
+  }
+
+  /**
+   * How far a leap onto a victim beside or behind it carries a figure (px as drawn, under 0 back), so its drawing's far
+   * end comes down on the victim's middle: null where it does not leap, or its victim is still ahead of it. Regression
+   * (played, 2026-12-21): a dog running ahead of the back carriage leapt straight up at the carriage before it, and the
+   * blow's star burst at its tail.
+   */
+  private overIt(a: Rig, v: Rig | undefined, pose: string): number | null {
+    if (v === undefined || this.leapOf(a, v) === 0) return null;
+    const middle = (v.slot.final() - a.slot.final()) * a.side - (this.env.front?.(a.who, pose) ?? 0.3 * a.height);
+    return middle < 0 ? middle : null;
   }
 
   /** The pose a blow is reckoned in: a raise's chop where it has no contact pose, else the blow's. */
@@ -1210,7 +1224,9 @@ export class Director {
     const toward = base + 0.85 * (reach - base);
     const travel = c.blow - Math.min(40, lead / 2);
     const go = travel - t;
-    if (melee(r.throws ?? "blow")) this.leapAt(r, v, Math.max(t, c.blow - LEAP_MS), c.blow);
+    const up = melee(r.throws ?? "blow") ? this.leapOf(r, v) : 0;
+    if (up !== 0) r.leap.to(Math.max(t, c.blow - LEAP_MS), Math.min(lead, LEAP_MS), up, ease.out);
+    const over = up !== 0 && reach < 0;
     switch (r.throws) {
       case "shot":
         r.tilt.to(t, Math.min(100, lead), -2 * DEG, ease.out);
@@ -1234,6 +1250,7 @@ export class Director {
         r.squash.to(t, go * 0.6, this.lv(COIL.small.squash) * own(r, 11), ease.out).to(t + go * 0.6, go * 0.4, 0.12, ease.linear).to(travel, c.blow - travel, -0.05, ease.out);
         r.lunge.to(t, go, base - COIL.small.pull * own(r, 12) * s, ease.out).to(travel, c.blow - travel, toward, ease.in);
         r.lift.to(travel, (c.blow - travel) / 2, -hop, ease.out).to(travel + (c.blow - travel) / 2, (c.blow - travel) / 2, 0, ease.in);
+        if (over) r.lunge.to(t, lead, reach, ease.inOut);
         return;
       }
       default: {
@@ -1257,15 +1274,16 @@ export class Director {
           // Coiled at the top: a tremble as it holds the weight up.
           r.shake = { t0: t + fast, ms: go - fast, amp: 1.5 * s, every: 40 };
         }
+        if (over) r.lunge.to(t, lead, reach, ease.inOut);
       }
     }
   }
 
-  /** Up from the ground it stands on to a victim on higher ground, its head at its victim's, there as its blow lands (`leaps`). */
-  private leapAt(r: Rig, v: Rig | undefined, from: number, blow: number): void {
-    if (r.looks.leaps !== true || v === undefined) return;
+  /** How far up a figure leaps to a victim on higher ground, its head at its victim's (`leaps`; px, up is negative); 0 for none. */
+  private leapOf(r: Rig, v: Rig | undefined): number {
+    if (r.looks.leaps !== true || v === undefined) return 0;
     const up = v.feetY - 0.5 * v.height - (r.feetY - 0.62 * r.height);
-    if (up < -0.2 * r.height) r.leap.to(from, blow - from, up, ease.out);
+    return up < -0.2 * r.height ? up : 0;
   }
 
   /**
@@ -1355,8 +1373,9 @@ export class Director {
   /**
    * The striker whose blow at `t` is marked where its weapon ends (a raise struck in its contact pose), or undefined.
    */
-  private struckAt(a: Rig | undefined, t: number): FigureId | undefined {
-    return a !== undefined && a.throws === "raise" && a.pose.at(t) === "contact" ? a.who : undefined;
+  private struckAt(a: Rig | undefined, v: Rig | undefined, t: number): FigureId | undefined {
+    if (a === undefined) return undefined;
+    return (a.throws === "raise" && a.pose.at(t) === "contact") || this.overIt(a, v, a.pose.at(t)) !== null ? a.who : undefined;
   }
 
   /**
@@ -1438,7 +1457,7 @@ export class Director {
       pose = this.strikePose(a);
       a.pose.cut(t, pose);
     }
-    const by2 = this.struckAt(a, t);
+    const by2 = this.struckAt(a, v, t);
     // The victim first: the blow is aimed at it as it is drawn on the number's frame. The striker's marks still go
     // under the victim's (`marks`).
     const marks = this.fx.length;
@@ -1554,7 +1573,7 @@ export class Director {
     }
     // It lands in its victim as drawn on the number's frame, from a step out or from where it stood (BRIEF 5.4).
     if (a.leap.final() !== 0 && !more) a.leap.to(recoilAt + 40, LEAP_MS, 0, ease.in);
-    const reach = (v !== undefined ? this.meet(a, v, t) : null) ?? this.blowReach(a, v, a.pose.at(t));
+    const reach = this.overIt(a, v, a.pose.at(t)) ?? (v !== undefined ? this.meet(a, v, t) : null) ?? this.blowReach(a, v, a.pose.at(t));
     const back = a.approach + (reach - a.approach) * (whole ? 0.44 : 0.6);
     a.lunge.set(t, reach);
     // The recoil runs on, fast then slow, until the hit's window ends and it goes home: it never stands at the end of
@@ -1833,7 +1852,7 @@ export class Director {
       this.fx = this.fx.filter((f) => !((f.kind === "impact" || f.kind === "guard") && f.who === who && f.t0 === took.t));
       const a = took.by === null ? undefined : this.rigs.get(took.by);
       const toward: 1 | -1 = a !== undefined ? a.side : r.side === 1 ? -1 : 1;
-      this.react(r, { t: took.t, amount: took.amount, through: took.amount, hs: took.hs, kill: true, n: r.chain.n, toward, heavy: heavyBlow(took.amount, a?.weight ?? null), by: this.struckAt(a, took.t) });
+      this.react(r, { t: took.t, amount: took.amount, through: took.amount, hs: took.hs, kill: true, n: r.chain.n, toward, heavy: heavyBlow(took.amount, a?.weight ?? null), by: this.struckAt(a, r, took.t) });
       // Every killing blow jolts the stage, unless the blow's own punch already did.
       if (!this.punches.some((p) => p.t0 === took.t)) this.punch(took.t, toward, 5);
       t0 = t + took.hs + KILL_GAP;

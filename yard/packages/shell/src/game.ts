@@ -619,6 +619,8 @@ export type StageFigure = {
   /** Where its feet stand and its idle height, in design px inside the stage's rect. */
   readonly feet: Point;
   readonly height: number;
+  /** How wide it is drawn, for one much longer than it is tall (a car): the brackets round it hold all of it. Absent: a man's width. */
+  readonly width?: number;
   readonly weight: Weight;
   /**
    * A fighter; a bystander, in the picture and not in the fight; a figure still to come; or one down, out of the fight

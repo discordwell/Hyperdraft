@@ -163,6 +163,24 @@ describe("the train's stage", () => {
     expect(d.rigs.has("foe")).toBe(false);
   });
 
+  // Regression (played, 2026-12-21): the first fight's dogs go for the back carriage, and the one running ahead of it leapt
+  // at the carriage before it, the blow's star bursting at its tail.
+  it("carries a leap back onto a victim behind it, its jaws on the victim's middle as the blow lands", () => {
+    const d = new Director({ poses: () => ["idle", "attack", "hit"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands", leaps: true }), pictured: () => true, front: () => 90 });
+    const f = (id: string, x: number, y: number): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false });
+    for (const dog of [600, 850, 930]) {
+      d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("back", 900, 350), f("dog", dog, 700)] }, 0);
+      const at = (t: number) => d.sampleOf(d.rigs.get("dog")!, t, { now: 0, reduced: false, scale: 1, idles: false, level: "light" });
+      d.attack({ beat: "attack", who: "dog", at: ["back"], hits: 1, swing: "bite", weight: "medium" }, 5000, 5400);
+      d.hit("back", 6, false, null, 5400, 400);
+      expect(at(5400).x - 90, `a dog at ${dog}`).toBeCloseTo(900, 0);
+      expect(at(5400).y).toBeLessThan(500);
+      expect(d.fx.find((x) => x.kind === "impact")).toMatchObject({ who: "back", by: "dog" });
+      expect(at(8000).x, "and home").toBeCloseTo(dog, 0);
+      d.fx = [];
+    }
+  });
+
   it("carries a blow up to a victim on higher ground where the figure leaps, and back down; one that does not leap stays on its ground", () => {
     for (const leaps of [true, false]) {
       const m = mount([{ id: "e1", x: 1000, y: 700 }], { motion: "full", env: { looks: () => ({ hit: "flash" as const, defeat: "slides" as const, ...(leaps ? { leaps: true as const } : {}) }) } });
