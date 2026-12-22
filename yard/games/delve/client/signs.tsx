@@ -9,6 +9,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
+import { SLIDES } from "./foe-things.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import type { CourseView, DelveObs, GlyphName, Model } from "./shape.tsx";
 import { INK } from "./skin.tsx";
@@ -66,11 +67,14 @@ export function each(signs: readonly Sign[]): readonly Sign[] {
   return out.filter((s) => !out.some((x) => saidThere(s, x)));
 }
 
-/** What a foe is doing there once `done` has happened: a lamp's light goes with it, and a pick, a bite and a stone are gone once they have struck or broken. */
+/** The sign that a thing of a foe's has gone to another place: the lamp's light, and the shade with the shield. */
+const MOVES_BY: { readonly [K in Now]?: FoeSign["kind"] } = { lit: "lamp", covers: "turns" };
+/** What a foe is doing there once `done` has happened: a lamp's light and a shield's shade go with it, and a pick, a bite and a stone are gone once they have struck or broken. */
 const nowAfter = (now: readonly Sign[], done: readonly FoeSign[]): readonly Sign[] =>
   now.flatMap((s) => {
     if (done.some((d) => s.kind !== "lit" && saidThere(s, d))) return [];
-    const moved = s.kind === "lit" ? done.findLast((d) => d.kind === "lamp" && d.foe === s.foe) : undefined;
+    const by = MOVES_BY[s.kind as Now];
+    const moved = by === undefined ? undefined : done.findLast((d) => d.kind === by && d.foe === s.foe);
     return [moved === undefined ? s : { ...s, on: moved.on }];
   });
 
@@ -235,7 +239,7 @@ const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   "laid-pick": (foe) => `${foe}'s pick lies here, so no card can. It won't strike this turn.`,
   waits: (foe) => `${foe} waits over this block. It won't bite this turn.`,
   faces: (foe) => `${foe} faces this block. It won't roll this turn.`,
-  covers: (foe) => `${foe}'s shield is over this block. A card laid here hurts nobody.`,
+  covers: (foe) => `${foe}'s shield is over this block. Nothing here does anything but dig.`,
   cracked: (foe) => `${foe} is under this block. It won't come up this turn.`,
   lies: () => "Any card can be laid here to break it. One that digs still fires. Any other does nothing.",
 };
@@ -373,7 +377,7 @@ export function SignGround(props: { readonly on: SignsOn; readonly course: Cours
   for (const s of props.on.range) {
     // The shade under a shield lies behind the cards, so their numbers stay as clear as ever.
     const r = s.kind === "covers" ? spanBox(s, props.course) : null;
-    if (r !== null) out.push(<span key={`shade-${s.foe}`} data-sign-ground="covers" aria-hidden="true" style={{ ...place(r), background: `linear-gradient(${INK.granite}, ${INK.coal})`, opacity: 0.45, pointerEvents: "none" }} />);
+    if (r !== null) out.push(<span key={`shade-${s.foe}`} data-sign-ground="covers" aria-hidden="true" style={{ ...place(r), background: `linear-gradient(${INK.granite}, ${INK.coal})`, opacity: 0.45, pointerEvents: "none", transition: SLIDES }} />);
   }
   for (const [at, signs] of props.on.block)
     for (const s of signs) {
@@ -466,8 +470,14 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
     const sign = under.has(at) ? null : tagOf(signs);
     if (sign !== null) tags.push({ key: `block-${at}`, sign, n: blowsOf(sign, signs), r: tagBox(cellAt(course, at), "bare", phone) });
   }
+  // 2026-12-22, as asked: what does nothing under a shield is dimmed before Work, with its 0 (`zeroed`).
+  const shields = new Set(on.range.flatMap((s) => (s.kind === "covers" ? [s.foe] : [])));
+  const dimmed = props.bearers.filter((b) => on.card.get(b.uid)?.some((s) => s.kind === "stops" && shields.has(s.foe)) === true);
   return (
     <>
+      {dimmed.map((b) => (
+        <span key={`dim-${b.uid}`} data-sign-dim={b.uid} aria-hidden="true" style={{ ...place(cellAt(course, b.at, b.width)), background: INK.coal, opacity: 0.5, borderRadius: 6, zIndex: 3, pointerEvents: "none" }} />
+      ))}
       {[...on.block].filter(([, signs]) => signs.some((s) => s.kind === "frost")).map(([at]) => (
         <Rime key={`frost-${at}`} cell={cellAt(course, at)} phone={phone} />
       ))}

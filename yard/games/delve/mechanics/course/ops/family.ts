@@ -145,6 +145,8 @@ export type Slot = {
   readonly data: CourseCardData;
   readonly laid: boolean;
   built: Built | null;
+  /** 2026-12-22: it lies under a foe's shield, where it does nothing but dig (course/foes `shieldOver`). */
+  under?: boolean;
 };
 
 /** How a strike is made: `stoned` a foe turned to stone by the hit's own card does not snap; `spends` the status its foe loses as the hit lands, which lifts no hit of its own; `block` and `edge` the hitting card's, which riders read. */

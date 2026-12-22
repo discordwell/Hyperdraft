@@ -47,7 +47,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
   const per = enc.energyPerTurn;
   const label = `Energy ${pv.energy} of ${per}${next === null ? "" : `, ${next} after this card`}`;
   // Screen look 2, defect 11 (2026-12-04): the burst had no tooltip by hover, focus or long-press.
-  const burstTip = useTip({ title: `Energy ${pv.energy} of ${per}`, line: `A card costs the energy on its corner. Each turn starts with ${per}.` }, { reduced: props.reduced });
+  const burstTip = useTip({ page: "t:energy", title: `Energy ${pv.energy} of ${per}`, line: `A card costs the energy on its corner. Each turn starts with ${per}.` }, { reduced: props.reduced });
   const f = energyFigures(pv.energy, per);
   if (layout.phone === true)
     // The phone's column (encounter-phone.ts), under the left thumb: from its foot up, the energy, the piles, then what
@@ -59,18 +59,18 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
         </span>
         <Piles m={props.m} reduced={props.reduced} />
         {next !== null && (
-          <Aside tip={{ title: `Energy ${next} after this card`, line: "" }} u={u} reduced={props.reduced} dashed attrs={{ "data-preview": "true", "data-energy-after": next }}>
+          <Aside tip={{ page: "t:energy", title: `Energy ${next} after this card`, line: "" }} u={u} reduced={props.reduced} dashed attrs={{ "data-preview": "true", "data-energy-after": next }}>
             → {next}
           </Aside>
         )}
         {enc.energyCarry !== null && (
-          <Aside tip={{ title: `Keeps ${enc.energyCarry}`, line: `End your turn now and ${enc.energyCarry} energy carries into the next one.` }} u={u} reduced={props.reduced} attrs={{ "data-energy-keeps": enc.energyCarry }}>
+          <Aside tip={{ page: "t:energy", title: `Keeps ${enc.energyCarry}`, line: `End your turn now and ${enc.energyCarry} energy carries into the next one.` }} u={u} reduced={props.reduced} attrs={{ "data-energy-keeps": enc.energyCarry }}>
             <Sym name="next" size={14} />
             {enc.energyCarry}
           </Aside>
         )}
         {enc.plays !== null && (
-          <Aside tip={{ title: `${enc.plays.played} of ${enc.plays.limit} plays`, line: enc.plays.text }} u={u} reduced={props.reduced} attrs={{ "data-plays": enc.plays.played }}>
+          <Aside tip={{ page: "t:turn", title: `${enc.plays.played} of ${enc.plays.limit} plays`, line: enc.plays.text }} u={u} reduced={props.reduced} attrs={{ "data-plays": enc.plays.played }}>
             {enc.plays.played}/{enc.plays.limit}
           </Aside>
         )}
@@ -98,18 +98,18 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
         )}
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 * u, minWidth: 0 }}>
           {next !== null && (
-            <Aside tip={{ title: `Energy ${next} after this card`, line: "" }} u={u} reduced={props.reduced} dashed attrs={{ "data-preview": "true", "data-energy-after": next }}>
+            <Aside tip={{ page: "t:energy", title: `Energy ${next} after this card`, line: "" }} u={u} reduced={props.reduced} dashed attrs={{ "data-preview": "true", "data-energy-after": next }}>
               → {next}
             </Aside>
           )}
           {enc.energyCarry !== null && (
-            <Aside tip={{ title: `Keeps ${enc.energyCarry}`, line: `End your turn now and ${enc.energyCarry} energy carries into the next one.` }} u={u} reduced={props.reduced} attrs={{ "data-energy-keeps": enc.energyCarry }}>
+            <Aside tip={{ page: "t:energy", title: `Keeps ${enc.energyCarry}`, line: `End your turn now and ${enc.energyCarry} energy carries into the next one.` }} u={u} reduced={props.reduced} attrs={{ "data-energy-keeps": enc.energyCarry }}>
               <Sym name="next" size={Math.max(12, 16 * u)} />
               {enc.energyCarry}
             </Aside>
           )}
           {enc.plays !== null && (
-            <Aside tip={{ title: `${enc.plays.played} of ${enc.plays.limit} plays`, line: enc.plays.text }} u={u} reduced={props.reduced} attrs={{ "data-plays": enc.plays.played }}>
+            <Aside tip={{ page: "t:turn", title: `${enc.plays.played} of ${enc.plays.limit} plays`, line: enc.plays.text }} u={u} reduced={props.reduced} attrs={{ "data-plays": enc.plays.played }}>
               {enc.plays.played}/{enc.plays.limit}
             </Aside>
           )}

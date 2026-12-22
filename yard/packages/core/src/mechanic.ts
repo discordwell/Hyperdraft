@@ -15,7 +15,6 @@ import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { EffectSource, EncounterState, EnemyState, GameState, MapStop, ModuleWord, RunState, StopId } from "./state.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
-import { waveAfterTurnEnd } from "./engine/waves.ts";
 
 /** Plain data: what survives JSON.stringify and JSON.parse unchanged. */
 export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
@@ -86,6 +85,13 @@ export type FoeRules<S = Json> = {
   /** Its move is made and it still stands. */
   readonly acted?: (es: EncSim, s: S, foe: EnemyUid) => void;
 };
+
+/**
+ * A move a foe's own rule puts in the place of its order's (`FoeRules.move`, and `showMove` in the middle of a turn), and
+ * when, in the foe's own words: `hard` where Hard's are others. The wiki's order line is these words, and its check holds
+ * them in play (packages/wiki `Claim` "put").
+ */
+export type FoePut = { readonly move: ActionId; readonly says: string; readonly hard?: string };
 
 /** One hit on the player at the step before Block (ask T3-contract 1). `flags` are the words on the attack (`batter`). */
 export type IncomingHit = { readonly amount: number; readonly attack: boolean; readonly flags: readonly string[]; readonly source: EffectSource };
@@ -402,6 +408,19 @@ export const LAST_WAVE_AGAIN = 40;
 /** A card of a deck read as a whole, and whether it is upgraded (`Mechanic.deckWorth`). */
 export type DeckCard = { readonly card: CardId; readonly upgraded: boolean };
 
+/**
+ * How many cards a fight's own card reward shows, by how it was fought (`Mechanic.offer`). Relics that change `offerSize`
+ * change this number too. The fight's page and its reward read one number: run/rewards.ts `fightOffer`.
+ */
+export type FightOffer<S extends Json = Json> = {
+  /** The number were the fight won as it stands. */
+  readonly now: (es: EncSim, s: S) => number;
+  /** The least and the most a fight of this tier can give, for a page read before the fight. */
+  readonly span: (game: Game, tier: CaseTier) => { readonly least: number; readonly most: number };
+  /** The rule in a line, for the wiki: "One card more than your fullest cell held." */
+  readonly says: string;
+};
+
 export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly id: MechanicId;
   readonly role: MechanicRole;
@@ -626,6 +645,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * absent, as it is printed. The text game and the wiki say it where they say a foe's health. Absent: health.
    */
   readonly foeBody?: (game: Game, enemy: EnemyId, now?: { readonly es: EncSim; readonly uid: EnemyUid }) => string | null;
+  /** The move a kind of foe's own rule puts in the place of its order's, and when; null for a kind that makes its order's alone. */
+  readonly foePuts?: (game: Game, enemy: EnemyId) => FoePut | null;
   /** The defining module's only. */
   readonly endTurn?: EndTurnPayloads;
   /** Ask 1: takes what it takes of a hit on the player before Block; says what passes on, and whether Block meets it. */
@@ -689,6 +710,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * every card even, the draw as before.
    */
   readonly offerWeight?: (game: Game, run: RunState, card: CardId, at: OfferPlace) => number;
+  /**
+   * The defining module's only: how many cards a won fight's own card reward shows, in place of the economy's
+   * `offerSize` (beast, 2026-12-22: one more than its fullest cell held). Absent: `offerSize`.
+   */
+  readonly offer?: FightOffer<S>;
   /**
    * How many arrivals it has told that have not come in yet (HG; ask T5-chassis-text 1: delve's noise's told and owed).
    * The screen then does not say the last of the fight's foes are in: beating those standing wins the fight only before
@@ -1155,14 +1181,9 @@ let hearing: { readonly by: MechanicId; readonly heard: MechEvent[] } | null = n
 /** Whether the defining module's turn end runs now: a wave that waits for it (content `WaveDef.afterTurnEnd`) holds back. */
 export const definingTurnEnds = (): boolean => hearing !== null;
 
-/**
- * Turn end (ask 8): the defining module takes the payload, then the risk module hears what it emitted. The risk module
- * hears a turn end that wins the fight too (delve's act's count takes every ore dug, the winning Work's included); what
- * it tells then never comes, as the fight is over before the next turn's start. Between the two, a wave that waited for
- * the defining module's turn end comes into the room it cleared, so the risk module hears a fight that goes on.
- */
-export function runTurnEnd(es: EncSim, payload: string): void {
-  const { defining, risk } = es.game.rules.mechanics;
+/** The defining module's half of the turn end (engine/turn.ts `runTurnEnd`); returns what it told, for the risk module. */
+export function runDefiningTurnEnd(es: EncSim, payload: string): readonly MechEvent[] {
+  const { defining } = es.game.rules.mechanics;
   const heard: MechEvent[] = [];
   const outer = hearing;
   hearing = { by: defining.id, heard };
@@ -1171,7 +1192,12 @@ export function runTurnEnd(es: EncSim, payload: string): void {
   } finally {
     hearing = outer;
   }
-  waveAfterTurnEnd(es);
+  return heard;
+}
+
+/** The risk module's half of the turn end (engine/turn.ts `runTurnEnd`), given what the defining module told in its own. */
+export function runRiskTurnEnd(es: EncSim, payload: string, heard: readonly MechEvent[]): void {
+  const { risk } = es.game.rules.mechanics;
   const hook = risk?.hooks.turnEnd;
   if (risk !== undefined && hook !== undefined) guarded(es, risk, "turnEnd", () => hook(es, mechState(es, risk), { payload, heard }));
 }
@@ -1413,6 +1439,12 @@ export function mechOfferWeight(game: Game, run: RunState): ((card: CardId, at: 
   return weigh === undefined ? null : (card, at) => weigh(game, run, card, at);
 }
 
+/** How many cards the defining module gives this fight's own card reward, were it won as it stands; undefined where it leaves that to the economy. */
+export function mechOffer(es: EncSim): number | undefined {
+  const m = es.game.rules.mechanics.defining;
+  return m.offer?.now(es, mechState(es, m));
+}
+
 /** Ask 6: whether a module hides this enemy's intent (core's `intentHidden` adds the `hideIntents` static). */
 export function mechHidesIntent(es: EncSim, enemy: EnemyUid): boolean {
   for (const m of modulesOf(es.game)) {
@@ -1635,6 +1667,15 @@ export function mechHitWords(game: Game, flags: readonly string[] | undefined, a
     }
   }
   return out;
+}
+
+/** The move a kind of foe's own rule puts in the place of its order's (Mechanic.foePuts), from the first module that has one; null where none does. */
+export function mechFoePuts(game: Game, enemy: EnemyId): FoePut | null {
+  for (const m of modulesOf(game)) {
+    const put = m.foePuts?.(game, enemy) ?? null;
+    if (put !== null) return put;
+  }
+  return null;
 }
 
 /** A foe's body from the first module that says it (Mechanic.foeBody), or null: its health says it. */

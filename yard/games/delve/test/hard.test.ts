@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { ActionId, CaseDef, Difficulty, EnemyDef, GameState, Op } from "../../../packages/core/src/index.ts";
 import { actionDef, cloneState, enemyMaxHp, initialRun, seed } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
-import { MINERS_PICK } from "../content/act3/foes.ts";
+import { MINERS_PICK, THIEF } from "../content/act3/foes.ts";
 import { ENEMIES } from "../content/foes.ts";
 import type { Num } from "../content/hard.ts";
 import { onEither } from "../content/hard.ts";
@@ -45,8 +45,8 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   eel: { Shock: (n, rise) => 5 * n + rise },
   // One more blow for each card over or under his number, three at most.
   foreman: { Drive: (n, rise) => 3 * (n + rise), Sweep: (n, rise) => 3 * (n + rise), Bellow: (n, rise) => 3 * (n + rise) },
-  // One for each light in the sack, four at most.
-  thief: { Snatch: (n, rise) => 4 * (n + rise) },
+  // One for each light in the sack, up to his most.
+  thief: { Snatch: (n, rise, on) => onEither(THIEF.most, on) * (n + rise) },
   // Lifted by her row to the most it can be, his Rise in it.
   household: { Pick: (_n, _rise, on) => onEither(MINERS_PICK.most, on) },
   hound: {},
