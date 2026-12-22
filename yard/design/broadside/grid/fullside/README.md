@@ -16,7 +16,7 @@ Open `index.html`. In the address, `#fight` skips the refresher, and `?ship=bloc
 | `lessons.mjs` | The refresher and the eight moving pictures of "Where to be" |
 | `test.mjs` | `node --test fullside/test.mjs` |
 | `mouse.check.mjs` | A hand on the built page, with a mouse and with a finger |
-| `count/` | The design's players on these rules (`minds.mjs`), and how often a deck wins with them (`count.mjs`). `sail.mjs`: whole voyages. `offer.mjs`: is the second offer a choice. `pairs.mjs`: which card goes with which. `half.mjs`: what a card costs a built deck. `taken.mjs`: how often a card is used |
+| `count/` | The design's players on these rules (`minds.mjs`), and how often a deck wins with them (`count.mjs`). `sail.mjs`: whole voyages. `offer.mjs`: is the second offer a choice. `table.mjs`: which card goes with which. `half.mjs`: what a card costs a built deck. `taken.mjs`: how often a card is used |
 | `proof.mjs` | The hard fights for the players' table: `node players/table.mjs fullside/proof.mjs` |
 
 After a change to the rules, the words or the page, or to `../board/`: `node board/build.mjs fullside`, from the folder above.
@@ -97,7 +97,7 @@ Regular, by the narrow player, 48 voyages each: THREE 98 of 100, NEXT 19, PLAIN 
 
 ## Which card goes with which
 
-The owner: "adding a card that's kind of mid is a cost." So a card has to be good with its own plan and poor with another. The voyages alone do not tell that: a plan's card beat the wrong one by 15 because Held Breath is a strong card, not because it fitted. `count/pairs.mjs` tells it: the last fights on Hard, two of one card and two of another, every pair on the same seeds. Won of 100, nothing taken 0 to 10:
+The owner: "adding a card that's kind of mid is a cost." So a card has to be good with its own plan and poor with another. The voyages alone do not tell that: a plan's card beat the wrong one by 15 because Held Breath is a strong card, not because it fitted. Pairs do: the last fights on Hard, two of one card and two of another, every pair on the same seeds. Won of 100, nothing taken 0 to 10:
 
 | Version | Pairs of one plan | Mixed pairs |
 |---|---|---|
@@ -123,17 +123,17 @@ The last one stands. Pairs of one plan play 48 fights each, mixed ones 24; the t
 - Tried and left: Hard Over and Fighters free beside a Held Breath, a Tug free only while another ship is out, Bombers 2 a ship without the 4: 35 against 23, and the boats were weaker. Without its bonus Grit with Trapdoors wins 31, with it 46. Without its order Roll Call with Bombers wins 21, with it 8.
 - Weak: Roll Call is still the poorest of the eight, and Tugs help a Held Breath as much as Bombers.
 
-**In a real offer that is not a choice yet.** `count/offer.mjs` sails whole voyages, takes the first card by lot, and plays the last fight from the second offer with each card and with none, all with the same part. 240 voyages, 212 of them come so far. Won of 100:
+**The same card twice is no plan.** In whole voyages the second offer was still no choice with these cards: from the same fight and with the same part, the plan's card won 42 of 100 last fights, a wrong one 39 and none 35 (`count/offer.mjs`, 240 voyages, 4 off either way). `count/table.mjs` found why. It plays two of every card and then two of every other one, of the same one, or nothing, 12 last fights each, with the same part by lot for a seed:
 
-| First card | The plan's card | A wrong one | None | Off either way |
+| First card | Another of its plan | The same again | A wrong one | None |
 |---|---|---|---|---|
-| Any | 42 | 39 | 35 | 4 |
-| Held Breath, Hard Over, Fighters | 46 | 47 | 42 | 7 |
-| Bombers, Tug, Roll Call | 38 | 40 | 38 | 7 |
-| Grit, Trapdoor | 43 | 30 | 25 | 6 |
+| Any | **62** | 35 | 37 | 29 |
+| Held Breath, Hard Over, Fighters | 57 | 36 | 38 | 39 |
+| Bombers, Tug, Roll Call | 65 | 50 | 40 | 31 |
+| Grit, Trapdoor | 67 | 13 | 31 | 13 |
 
-- The aim is 10 and more between the plan's card and a wrong one (the lead, 2026-12-22).
-- Tried and left, 144 voyages each: another first deck. With one card of each plan (Held Breath, Tug, Trapdoor, Winch) 37, 32 and 26, and 109 come to the last fight; without Held Breath and Hard Over (Fighters, Torpedo, Tug, Winch) 42, 33 and 19, and only 85 come so far.
+- A third of the plan's cards in an offer were the card she had already taken, half of them with Grit and Trapdoor. So a card she has taken is not offered again (`fresh` in `VOYAGE`).
+- Tried and left, 144 voyages each: another first deck. With one card of each plan (Held Breath, Tug, Trapdoor, Winch) the plan's card won 37, a wrong one 32 and none 26, and 109 came to the last fight; without Held Breath and Hard Over (Fighters, Torpedo, Tug, Winch) 42, 33 and 19, and only 85 came so far.
 
 ## Does what one takes do anything?
 
