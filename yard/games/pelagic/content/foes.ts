@@ -9,9 +9,10 @@
 // by how many turns stand before it. Nothing skips a turn of a hunter's.
 //
 // The hunts are to hurt: most turns bring one strike more than she has guards for, and the game is losing as little as she
-// can. What a fight should cost of her 80 health on Hard, to a strong player with a deck of its act (players/measure.ts
-// says what it does cost): Act 1 6 to 9, a hard fight 14 to 20, the boss 30 to 38; Act 2 10 to 14, 28 to 36, 34 to 42;
-// Act 3 14 to 20, 28 to 38, 38 to 50.
+// can. What a fight should cost of her 80 health on Hard, to the bold player with the deck a run brings to it
+// (players/run-decks.json; players/measure.ts says what it does cost): Act 1 7 to 11, a hard fight 14 to 17, the boss 30;
+// Act 2 8 to 12, 18 to 25, 30; Act 3 12 to 18, 25 to 30, 40 to 45. In each act a few hunters' heavy strikes have no
+// Through, so that a small body given up stops the whole of a big blow.
 
 import type { ActionDef, EnemyDef, Json, Op } from "../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
@@ -133,7 +134,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(7), light(2), heavy(13, "gape")]] },
   // An answer to a pack that eats what you drop.
   "a2-first-cold": { name: "Cold Squid", health: 60, how: "reach",
-    turns: [[grow(1)], [light(4), light(3)], [heavy(9, "through"), light(2)], [light(5), light(4)], [heavy(10, "through"), light(3)]],
+    turns: [[grow(1)], [light(4), light(3)], [heavy(11), light(2)], [light(5), light(4)], [heavy(10, "through"), light(3)]],
     frenzy: [[light(5), light(3), heavy(10)]] },
   // Bodies with more than 2 toughness, and speed: it frenzies on turn 5.
   "a2-fangtooth": { name: "Fangtooth", health: 90,
@@ -145,7 +146,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(8), heavy(13), light(2)]] },
   // Many guards: one wall is not enough.
   "a2-giant": { name: "The Long Arms", health: 96, dark: true, how: "reach",
-    turns: [[grow(1)], [light(4), light(3), light(2)], [light(4), light(4), light(3)], [heavy(12, "through"), light(3)], [light(5), light(4), light(3)], [heavy(13, "through"), light(3)]],
+    turns: [[grow(1)], [light(4), light(3), light(2)], [light(4), light(4), light(3)], [heavy(14), light(3)], [light(5), light(4), light(3)], [heavy(15), light(3)]],
     frenzy: [[light(5), light(4), light(4), light(3)]] },
   // An answer to a new kin every other turn, and to a mouth that leaves nothing.
   "boss-2": { name: "Auntie Glim", health: 130,
@@ -162,7 +163,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(9), heavy(11), light(4)]], grows: 2 },
   // An answer to a pack from the first turn.
   "a3-first-frozen": { name: "Frozen Squid", health: 104, how: "reach",
-    turns: [[grow(1)], [light(7), light(4)], [heavy(15, "through"), light(3)], [light(7), heavy(9), light(3)], [heavy(17, "through"), light(4)]],
+    turns: [[grow(1)], [light(7), light(4)], [heavy(16), light(3)], [light(7), heavy(9), light(3)], [heavy(17, "through"), light(4)]],
     frenzy: [[light(8), heavy(14), light(4)]], grows: 2 },
   // A finish before it has fed.
   "a3-unfed": { name: "The One That Hasn't Eaten", health: 152,
@@ -174,7 +175,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(7), light(6), heavy(10), light(3)]], grows: 2 },
   // A finish, twice.
   "boss-3": { name: "Carmine", health: 150, how: "reach",
-    turns: [[grow(1)], [light(8), light(4)], [heavy(16, "through"), light(3)], [eat(3), light(8), light(4)], [heavy(18, "through"), light(4)], [light(9), heavy(10), light(3)]],
+    turns: [[grow(1)], [light(8), light(4)], [heavy(18), light(3)], [eat(3), light(8), light(4)], [heavy(18, "through"), light(4)], [light(9), heavy(10), light(3)]],
     frenzy: [[light(9), heavy(12), light(4)]], grows: 2, second: { health: 85, each: 10 } },
 };
 
