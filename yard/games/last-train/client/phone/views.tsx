@@ -254,7 +254,8 @@ export function PhoneReward(props: Props) {
   const close = beaten === undefined ? null : closingOf(beaten.id as string);
   const paid = won === null ? 0 : (won.gold > 0 ? 1 : 0) + (won.heal > 0 ? 1 : 0);
   const ways = [skip, leave].filter((k): k is ActionKey => k !== null);
-  const L = phoneRewardLayout(props.box.size, { cards: choice.choice === "card" ? choice.options.length : 0, relics: choice.choice === "card" ? 0 : choice.options.length, paid, ways: ways.length, berth: berth.length, close: close === null ? "" : `${close.by}: ${close.text}` });
+  const set = berth.length === 0 && m.berthed !== undefined ? `${m.berthed.name} rides on flatcar ${m.berthed.flatcar}` : "";
+  const L = phoneRewardLayout(props.box.size, { cards: choice.choice === "card" ? choice.options.length : 0, relics: choice.choice === "card" ? 0 : choice.options.length, paid, ways: ways.length, berth: berth.length, close: close === null ? "" : `${close.by}: ${close.text}`, set });
   const f = L.frame;
   const way = (i: number) => L.parts.find((p) => p.name === `way ${i + 1}`)!.r;
   return (
@@ -283,12 +284,14 @@ export function PhoneReward(props: Props) {
           </div>
         )}
         {berth.length > 0 && <PhoneBerth berth={berth} o={o} />}
-        {berth.length === 0 && m.berthed !== undefined && (
-          <p data-region="berth-set" style={{ margin: "8px 0 0", fontSize: 13 }}>
-            {m.berthed.name} rides on flatcar {m.berthed.flatcar}
-          </p>
-        )}
       </div>
+      {set !== "" && (
+        <Abs r={L.setBox}>
+          <p data-region="berth-set" style={{ margin: 0, fontSize: 13, lineHeight: 1.32 }}>
+            {set}
+          </p>
+        </Abs>
+      )}
       {close !== null && (
         <Abs r={L.closeBox} style={SCROLLS_DOWN}>
           <p data-said="close" data-words="story" style={{ margin: 0, fontSize: 12, lineHeight: 1.32 }}>

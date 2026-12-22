@@ -139,12 +139,17 @@ export const PAID = { w: 72, h: TAP } as const;
  * column; the fight's closing line at the head of the right column; SKIP (or LEAVE) at its foot. A Berth's row, where
  * one waits, stands under the offer in the same column, which scrolls down to it.
  */
-export function phoneRewardLayout(size: Size, need: { readonly cards: number; readonly relics: number; readonly paid: number; readonly ways: number; readonly berth: number; readonly close: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly berthFace: { readonly w: number; readonly h: number }; readonly berthScrolls: boolean; readonly closeBox: Rect } {
+export function phoneRewardLayout(size: Size, need: { readonly cards: number; readonly relics: number; readonly paid: number; readonly ways: number; readonly berth: number; readonly close: string; readonly set?: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly berthFace: { readonly w: number; readonly h: number }; readonly berthScrolls: boolean; readonly closeBox: Rect; readonly setBox: Rect } {
   const f = phoneFrame(size);
   const ways = phoneWays(f.column, need.ways);
   const closeH = Math.min(ways.top - f.column.y, wrap(need.close, 12, f.column.w).lines * lineH(12));
   const closeBox: Rect = { x: f.column.x, y: f.column.y, w: f.column.w, h: closeH };
-  const parts: Part[] = [part("bar", "area", f.bar), part("content", "area", f.content), ...ways.ways.map((r, i) => part(`way ${i + 1}`, "control", r, { px: WAY_PX })), ...(need.close === "" ? [] : [part("close line", "words", closeBox, { px: 12 })])];
+  // What rides on a berth just filled, under the line in the column: under the cards it was cut by the window's foot at
+  // 750 by 340 (2026-12-22).
+  const set = need.set ?? "";
+  const setY = closeBox.y + (need.close === "" ? 0 : closeH + 6);
+  const setBox: Rect = { x: f.column.x, y: setY, w: f.column.w, h: Math.max(0, Math.min(ways.top - setY, wrap(set, 13, f.column.w).lines * lineH(13))) };
+  const parts: Part[] = [part("bar", "area", f.bar), part("content", "area", f.content), ...ways.ways.map((r, i) => part(`way ${i + 1}`, "control", r, { px: WAY_PX })), ...(need.close === "" ? [] : [part("close line", "words", closeBox, { px: 12 })]), ...(set === "" ? [] : [part("what rides", "words", setBox, { px: 13 })])];
   const head: Rect = { x: f.content.x, y: f.content.y, w: f.content.w, h: lineH(REWARD_HEAD_PX) };
   parts.push(part("heading", "words", head, { in: "content", px: REWARD_HEAD_PX }));
   let y = head.y + head.h + 2;
@@ -167,7 +172,7 @@ export function phoneRewardLayout(size: Size, need: { readonly cards: number; re
     if (r.y + r.h <= f.content.y + f.content.h + 0.5) parts.push(part(`fitting ${i + 1}`, "control", r, { in: "content" }));
   }
   const berth = phoneFaces(Math.max(1, need.berth), { w: f.content.w, h: PHONE_FACE.h });
-  return { size, parts, frame: f, face: row.face, scrolls: row.scrolls, berthFace: berth.face, berthScrolls: berth.scrolls, closeBox };
+  return { size, parts, frame: f, face: row.face, scrolls: row.scrolls, berthFace: berth.face, berthScrolls: berth.scrolls, closeBox, setBox };
 }
 
 /** A fitting's row on a phone: the shell's offer row, its picture, name and words, and the control that takes it. */
