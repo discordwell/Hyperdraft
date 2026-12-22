@@ -45,8 +45,10 @@ export interface Play<B extends Board = Board> {
   /** The move that letting go now would make. */
   aimed: Move | null;
   preview: Preview | null;
-  /** The same thing several ways (a mode, a number): the person is asked which. */
+  /** Several things to do with what is held, or several ways to do it: the person is asked which. */
   ways: Move[] | null;
+  /** Things to do with it beside aiming it at what is lit. */
+  beside: Move[] | null;
   /** The hand card under the pointer or finger. */
   raised: string | null;
   looking: Look | null;
@@ -74,6 +76,8 @@ export interface Play<B extends Board = Board> {
   bind: (key: string) => (el: HTMLElement | null) => void;
   el: (key: string) => HTMLElement | null;
   keys: () => string[];
+  /** Something on the board stands for this spot. */
+  stands: (spot: Spot) => boolean;
 }
 
 export const Here = createContext<Play | null>(null);
