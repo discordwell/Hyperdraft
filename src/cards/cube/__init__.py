@@ -149,7 +149,7 @@ def build(printed: dict) -> Card:
             acts.append(make(found.group(1)))
     found = re.search(r"^Cycling ((?:\{[^}]+\})+)", plain, re.M)
     if found:
-        acts.append(Act(found.group(1), _cycle, zone="hand", pay=discard_self, label="Cycle"))
+        acts.append(Act(found.group(1), _cycle, zone="hand", pay=discard_self, label="Cycle", stops="end"))
     crew = re.search(r"^Crew (\d+)", plain, re.M)
     if crew:
         acts.append(_crew(int(crew.group(1))))

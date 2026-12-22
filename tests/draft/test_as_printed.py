@@ -142,3 +142,19 @@ def test_the_bot_keeps_the_myr_home_for_the_battlesphere():
     while s.g.ask.kind != "main" or s.g.step == "main1":
         D.apply(s.g, bot.move(s.g))
     assert s.g.life[1] == 20 - 8 - 4
+
+
+def test_what_is_an_instant_is_asked_for_at_the_end_of_their_turn():
+    """Cycling Unearth and Scavenging Ooze's meal were offered in one's own main phases only, unless "ask me" was on."""
+    for how in ({"hand": ["Unearth"]}, {"mine": ["Scavenging Ooze"], "their_grave": ["Vorstclaw"]}):
+        s = Scene(colours="BG", lands=2, **how)
+        s.end()
+        D.apply(s.g, D.PASS)
+        assert (s.g.ask.seat, s.g.ask.window) == (0, "end") and len(D.moves(s.g)) > 1, how
+
+
+def test_who_destroys_journey_to_nowhere_too_soon_loses_the_creature_for_good():
+    s = Scene(hand=["Journey to Nowhere"], theirs=["Vorstclaw", "Thrashing Brontodon"], their_lands=1, colours="W")
+    s.cast("Journey to Nowhere").pick("Vorstclaw")
+    their_answer(s, "Thrashing Brontodon", "Journey to Nowhere")
+    assert s.zone("Journey to Nowhere") == "grave" and s.zone("Vorstclaw") == "exile"
