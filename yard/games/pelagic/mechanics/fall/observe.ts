@@ -29,7 +29,7 @@ import { deedDone, fightDeeds } from "./run.ts";
 import { KEYWORD_WORD, STAGE_WORD, creatureName, deedSaid } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
 import { grownBefore, swallowed, whoGoes, willSwimOut } from "./verbs/join.ts";
-import { actWord, costWords, countSaid } from "./words.ts";
+import { actWord, costWords, countSaid, numberWord } from "./words.ts";
 
 // ---- bodies ---------------------------------------------------------------------------------------------------------------
 
@@ -706,12 +706,14 @@ function hunterLines(v: FallView): string[] {
 function bossSaid(v: FallView, named: (ids: readonly number[]) => string): string[] {
   const then = v.ownAfter;
   const turns = then !== null && then.turned !== null && v.hunter?.own?.turned === null;
+  const more = v.meals.reduce((n, m) => n + m.n, 0);
   const eaten = v.meals.map((m) => ("f" in m.who ? named([m.who.f]) : (({ e }) => `${v.kin.find((k) => k.uid === e)?.name ?? "a kin"} ${e}`)(m.who)));
   return [
     ...(v.enters.length === 0 ? [] : [`${named(v.enters)} ${v.enters.length === 1 ? "goes" : "go"} into her mouth${turns ? "" : ` and ${v.enters.length === 1 ? "stays" : "stay"} there`}.`]),
     ...(turns && then.word === "mouth" ? ["Her light goes out: all she holds swim out, and she frenzies from the next turn."] : []),
     ...(turns && then.holder !== null ? [`${named([then.holder])} lives through his sword and keeps it: he frenzies from the next turn.`] : []),
-    ...(eaten.length === 0 ? [] : [`He eats ${andList(eaten)}: +${v.meals.reduce((n, m) => n + m.n, 0)} on each of his strikes, counted above.`]),
+    ...(turns && then.word === "smallest" ? [`He falls and rises again: from the next turn he eats ${numberWord(then.figure ?? 0)} a turn.`] : []),
+    ...(eaten.length === 0 ? [] : [`He eats ${andList(eaten)}: ${more === 0 ? "nothing more on his strikes" : `+${more} on each of his strikes, counted above`}.`]),
   ];
 }
 

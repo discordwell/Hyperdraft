@@ -134,8 +134,8 @@ function hunterFalls(es: EncSim, s: FallState, e: EnemyState): void {
     healEnemy(es, uid, health);
     Object.assign(foeMark(s, uid), { stung: 0, dazzled: 0 });
     showMarks(es, s, uid);
-    tell(es, s, FALL_EV.second, health, { who: { e: uid }, cause });
     ownHears(es, s, "rose", ate.length, ate.reduce((a, b) => a + b, 0));
+    tell(es, s, FALL_EV.second, health, { who: { e: uid }, cause });
     return;
   }
   huntOver(es, s, uid, "killed");
