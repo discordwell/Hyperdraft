@@ -712,10 +712,10 @@ describe("what the cage's parts must show (each held here, as nothing else held 
       const after = stepped(f.s, { t: "endTurn", payload: "press" } as Action);
       expect([cageOf(after).bars, f.s.run.hp - after.run.hp]).toEqual([press.barsLeft, press.hits.afterBlock]);
     }
-    const burst = foeFight([{ key: "scp_079", move: "Out." }, { key: "crawler", in: true }], [], { bars: 5 });
+    const burst = foeFight([{ key: "scp_079", move: "Out." }, { key: "crawler", in: true }], [], { bars: 3 });
     const press = turn(burst.s).ends.find((o) => o.payload === "press")!;
-    expect([press.does, press.hits.bars]).toEqual(["burst", 5]);
-    expect(endLine(press)).toContain("Getting out, its hits and SCP-079's break 5 bars first");
+    expect([press.does, press.hits.bars]).toEqual(["burst", 3]);
+    expect(endLine(press)).toContain("Getting out, its hits and SCP-079's break 3 bars first");
   });
 
   // Regression (ask A3-trophy-client-words, 2026-12-18): The Padded Cage lost its "first" in A3 r1, and every burst lets
