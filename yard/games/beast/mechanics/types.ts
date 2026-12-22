@@ -911,6 +911,7 @@ export type FoeState = {
 export const OUT_KINDS = [
   "slips",
   "stepsOver",
+  "pulled",
 ] as const;
 export type OutKind = (typeof OUT_KINDS)[number];
 

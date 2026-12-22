@@ -177,7 +177,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // Hall Moth's (8/4; 4, 6), a car's size (12/5): 5, then 9.
   big_moth: { name: "Floodlight Moth", role: "regular", nerve: 20, push: 9, cls: "safe", moves: [move("Batter", "fist", 5), move("Dive at the Light", "fist", 9)] },
   // Drain Hands' (12/4; 4, 3x3): one grab, then feeling about three times.
-  storm_arm: { name: "Storm Drain Arm", role: "regular", nerve: 20, push: 7, cls: "euclid", moves: [move("Grab", "reach", 5), move("Feel About", "reach", 4, 3)] },
+  storm_arm: { name: "Storm Drain Arm", role: "regular", nerve: 23, push: 8, cls: "euclid", moves: [move("Grab", "reach", 6), move("Feel About", "reach", 4, 3)] },
   // Night Guard's (14/5; 6, 9 and 2 bars cut): 8, then 12 and 3 bars off the cage (within the starter's 18, section 9).
   gate_guard: { name: "Gatehouse Guard", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [move("Baton", "club", 8), move("Cut the Bars", "club", 12, 1, { ev: "cut", n: 3 })] },
   // Rat Swarm's (19/7; 3x3, 5): it sits and stares, then fetches three times.
