@@ -64,46 +64,53 @@ export type Floor = { readonly stage: Rect; readonly ground: number; readonly ta
 export type Lain = { readonly at: number; readonly up: number };
 
 /**
- * The desk's fallen lie in a column of their own at the far end of the things' row, on the front of the floor: a body's
- * length as a share of his height, at the most and at the least, and how far up the floor each lies, the front one first.
- * 2026-12-22, the owner, of the first fight: the fallen man "seems to float" behind a thing, its intent over his face. He
- * lies on the floor, clear of the cage, the things and their chips.
+ * The desk's fallen lie at the far end of the things' row, on the front of the floor: a body's length as a share of his
+ * height, at the most and at the least, and how far up the floor each lies, the front one first. 2026-12-22, the owner,
+ * of the first fight: the fallen man "seems to float" behind a thing, its intent over his face. He lies on the floor, his
+ * face clear of every thing and its chips. Where the row is short his legs lie behind the last thing, so the things keep
+ * nearly their whole size.
  */
-const COLUMN = { long: 0.55, least: 0.3, up: [0.02, 0.16, 0.3] } as const;
+const COLUMN = { long: 0.55, least: 0.32, up: [0.02, 0.16, 0.3] } as const;
 const COLUMN_GAP = 12;
 /** The share of the row's things' room they give the fallen, at the most. */
-const ROW_GIVES = 0.15;
+const ROW_GIVES = 0.08;
 /** How fast the column opens past the least row that holds a body, in px of column for each px of row. */
 const COLUMN_OPENS = 4;
 
+/** The least column that holds bodies beside a Beast `tall`: the half of the shortest that shows. */
+const leastColumn = (tall: number): number => SEEN_LEAST * COLUMN.least * tall;
+
 /**
- * How wide a column the fallen take of a things' row `row` wide, beside a Beast `tall`: what the row can spare with every
- * line at its least (`lines` in all) and its things giving up `ROW_GIVES` of the room they want (`wanted` in all), where
- * that holds a body anyone could make out; else none. Under the least such row it closes over a few px of the window and
- * never in one step, so nothing in the row jumps as the window is resized.
+ * How wide a column past the last thing the fallen take of a things' row `row` wide, beside a Beast `tall`: what its
+ * things leave of it (`wanted` in all), up to a body's whole length; where that is under half a body, half a body, if
+ * every line keeps its least (`lines` in all) and the things give up no more than `ROW_GIVES` of their room; else none.
+ * Under the least such row it closes over a few px of the window and never in one step, so nothing in the row jumps as
+ * the window is resized.
  */
 export function fallenColumn(tall: number, row: number, lines: number, wanted: number): number {
-  const least = COLUMN.least * tall + COLUMN_GAP;
+  const least = leastColumn(tall);
   const needs = Math.max(lines + least, Math.min(least / ROW_GIVES, (1 - ROW_GIVES) * wanted + least));
   if (row < needs) return Math.max(0, least - COLUMN_OPENS * (needs - row));
-  return Math.min(COLUMN.long * tall + COLUMN_GAP, row - lines, row - (1 - ROW_GIVES) * Math.min(row, wanted));
+  return Math.min(COLUMN.long * tall + COLUMN_GAP, row - lines, Math.max(least, row - wanted));
 }
 
 /**
- * The fallen in their column, which ends at `right`: the last at the front, each before it a little further up the floor,
- * smaller and to the other side, drawn first and so behind it, showing at least half of itself. None where the column
- * holds no body anyone could make out.
+ * The fallen by their column, which ends at `right`, their heads at that end: the last at the front, each before it a
+ * little further up the floor and smaller, drawn first and so behind it. A column shorter than the shortest body has its
+ * legs behind the last thing, at least half of it in the column. None where the column holds no body anyone could make out.
  */
 export function fallenLaid(fallen: readonly Fallen[], floor: Pick<Floor, "ground" | "tall">, column: { readonly right: number; readonly w: number }): Placed[] {
-  const long = column.w - COLUMN_GAP;
-  if (long < COLUMN.least * floor.tall - 0.5) return [];
+  if (column.w < leastColumn(floor.tall) - 0.5) return [];
+  const long = Math.max(COLUMN.least * floor.tall, column.w - COLUMN_GAP);
   const laid = fallen.slice(0, COLUMN.up.length);
   return laid.map((p, i): Placed => {
     const back = laid.length - 1 - i;
     const up = COLUMN.up[back]!;
     const w = Math.round(long * (1 - SHRINK * (up - COLUMN.up[0])));
     const h = Math.max(1, Math.round(w / (2 * figureReach(ART.fallen(p.role)))));
-    return { figure: p.id, box: { x: Math.round(column.right - (back % 2 === 0 ? w : long)), y: Math.round(floor.ground - floor.tall * up) - h, w, h } };
+    // Every second one a little further in, as far as half of it still shows.
+    const inward = back % 2 === 0 ? 0 : Math.max(0, Math.min(long - w, column.w - SEEN_LEAST * w));
+    return { figure: p.id, box: { x: Math.round(column.right - w - inward), y: Math.round(floor.ground - floor.tall * up) - h, w, h } };
   });
 }
 

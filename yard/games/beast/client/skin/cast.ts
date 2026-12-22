@@ -488,7 +488,7 @@ export function makeCast(key: string, close = false): { root: THREE.Group; anima
 //
 // LN203 to LN208: people of the Site lying on a room's floor, `fallen/<role>` (client/shape.tsx `ART.fallen`). Built here
 // in code as a stand-in until the 3D redo paints them (LN193; art/tables.ts lists them): one plain person on their back,
-// head to the left, one arm flung out, in their role's clothes (a D-class's faded jumpsuit, a scientist's white coat, a
+// head to the right, one arm flung out, in their role's clothes (a D-class's faded jumpsuit, a scientist's white coat, a
 // soldier's slate-blue uniform and helmet), out cold with crosses for eyes and nothing of a wound. Still: no idle, no
 // flinch. The eight figures above this section are Codex's cast at beast-v0.5 (LN367); the acts' are in act1.ts to act3.ts.
 
@@ -510,23 +510,23 @@ export function makeFallen(key: string): { root: THREE.Group; animate: Motion } 
   const body = new Piece();
   rig.add(body);
   const skin = 0xffc699;
-  // Lying along x on the floor (y up), the body's front up: head at the left, feet at the right, its width in depth.
+  // Lying along x on the floor (y up), the body's front up: head at the right, feet at the left, its width in depth.
   body.box(look.coat, 0, 9, 0, 44, 16, 34);
-  if (look.coat === white) body.box(white, 28, 7, 0, 18, 12, 36);
+  if (look.coat === white) body.box(white, -28, 7, 0, 18, 12, 36);
   for (const side of sides) {
-    body.box(look.legs, 44, 7, side * 8, 42, 12, 13);
-    body.box(ink, 68, 11, side * 8, 7, 16, 14);
+    body.box(look.legs, -44, 7, side * 8, 42, 12, 13);
+    body.box(ink, -68, 11, side * 8, 7, 16, 14);
   }
   // One arm flung out over the head, the other along the side.
-  body.box(look.coat, -18, 8, 20, 30, 10, 10, -.5);
-  body.ball(skin, -32, 2, 26, 5);
-  body.box(look.coat, 12, 6, -21, 34, 10, 10);
-  body.ball(skin, 31, 6, -22, 5);
-  body.ball(skin, -32, 12, 0, 12, 12, 12);
-  if (look.hair !== null) body.ball(look.hair, -40, 14, 0, 7, 10, 12);
-  if (look.helmet !== null) body.ball(look.helmet, -52, 8, 6, 12, 8, 12);
+  body.box(look.coat, 18, 8, 20, 30, 10, 10, .5);
+  body.ball(skin, 32, 2, 26, 5);
+  body.box(look.coat, -12, 6, -21, 34, 10, 10);
+  body.ball(skin, -31, 6, -22, 5);
+  body.ball(skin, 32, 12, 0, 12, 12, 12);
+  if (look.hair !== null) body.ball(look.hair, 40, 14, 0, 7, 10, 12);
+  if (look.helmet !== null) body.ball(look.helmet, 52, 8, 6, 12, 8, 12);
   // Out cold: a cross for each eye, on the face turned up.
-  for (const side of sides) for (const tilt of [.8, -.8]) body.box(ink, -30, 24, side * 5, 7, 1.6, 1.6, tilt);
+  for (const side of sides) for (const tilt of [.8, -.8]) body.box(ink, 30, 24, side * 5, 7, 1.6, 1.6, tilt);
   body.finish(material);
   // Seen a little from above, so the face and the front read on the floor.
   body.rotation.x = .42;
