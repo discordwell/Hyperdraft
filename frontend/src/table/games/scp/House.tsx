@@ -109,6 +109,7 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
               <Sign is="heat" /><Stat of={`cells.${place - 1}.heat`} good={guards ? 'up' : 'down'} label={`Heat in cell ${place}`} />
               {monster && <i>/{card.need}</i>}
             </span>
+            {guards && sees && !monster && <span className="scp-cut scp-bait" title={`A lie. Whoever opens it burns ${cell.lie_burns}.`}><Sign is="burn" />{cell.lie_burns}</span>}
             {!!card?.nights && <span className="scp-nights" title={`Its nights in this cell: ${card.nights}`}>{Array.from({ length: Math.min(card.nights, 5) }, (_, i) => <Sign key={i} is="moon" />)}</span>}
           </>
         )}
@@ -222,6 +223,7 @@ function Theirs({ s }: { s: Site }) {
     <div className="scp-theirs scp-chalk" data-thieves="" style={s.phone ? spot(236, 484, { width: unit(58) }) : spot(30, 806, { width: unit(130) })}>
       <span className="scp-money"><Sign is="coin" /><Stat of="foe.money" label="Their money" /></span>
       <span className="scp-hidden-hand"><Sign is="card" /><Stat of="foe.hand_size" label="Cards in their hand" /></span>
+      {foe.hand.length > 0 && <span className="scp-seen-hand">{foe.hand.map((id) => <Thing key={id} id={id}><Painting art={board.cards[id]?.art} width={60} /></Thing>)}</span>}
       <span className="scp-matches-left" aria-label={`Their actions: ${foe.actions}`}>{Array.from({ length: Math.max(foe.actions, foe.actions_each) }, (_, i) => <i key={i} data-on={i < foe.actions ? '' : undefined} />)}</span>
     </div>
   );

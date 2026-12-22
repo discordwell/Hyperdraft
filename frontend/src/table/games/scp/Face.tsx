@@ -12,9 +12,9 @@ const PEOPLE: Record<string, string> = {
   'agent-no-name': 'noname', 'agent-lucid-marr': 'lucid', 'the-defector-in-blue': 'defector', 'rook-team-helix': 'helix',
   'agent-felicity-graves': 'graves', 'sister-redline': 'redline', 'captain-ferro-kane': 'kane', 'serpent-speaker-ilya': 'ilya',
 };
+export const whoIs = (art: string): string | null => PEOPLE[/hero-(.+)\.png$/.exec(art)?.[1] ?? ''] ?? null;
 export function personOf(art: string): string | null {
-  const name = /hero-(.+)\.png$/.exec(art)?.[1];
-  const key = name && PEOPLE[name];
+  const key = whoIs(art);
   return key ? cut[`./people/${key}.webp`] ?? null : null;
 }
 

@@ -88,7 +88,7 @@ function opened(raw: Raw, step: Step<Scp>): Shown | null {
   const steal = find('steal'), lie = find('lie'), burn = here.find((b) => b.what === 'burn' && b.why === 'lie');
   const outcome: Outcome = steal ? 'stolen' : lie ? 'lie' : find('slips') ? 'slips' : find('stays') ? 'stays' : 'seen';
   return {
-    kind: 'reveal', shows: card, outcome, place: raw.place as string, n: Number(steal?.worth ?? lie?.n ?? burn?.n ?? 0),
+    kind: 'reveal', shows: card, outcome, sound: outcome === 'lie' ? 'fall' : 'hit', place: raw.place as string, n: Number(steal?.worth ?? lie?.n ?? burn?.n ?? 0),
     burned: (burn?.cards as string[] | undefined) ?? [],
     says: `Behind the last door: ${step.board.cards[card].name}`,
   };
@@ -106,16 +106,17 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
     case 'close': {
       const id = b.card as string | null;
       if (alone || !id || !after.cards[id]) return null;
-      return { kind: 'close', card: id, set: { [`cards.${id}`]: { ...after.cards[id], shut: true }, ...(board.run && { run: { ...board.run, door: id } }) }, says: `${name(id)} closes` };
+      return { kind: 'close', card: id, lasts: 1.6, sound: 'blocked', set: { [`cards.${id}`]: { ...after.cards[id], shut: true }, ...(board.run && { run: { ...board.run, door: id } }) }, says: `${name(id)} closes` };
     }
     case 'break': {
       const crew = name(b.by);
-      return { kind: 'break', card: b.card, by_crew: b.by, n, source: null, says: `${crew ?? 'The crew'} breaks ${name(b.card) ?? 'the door'}${n ? ` for ${n}` : ''}` };
+      return { kind: 'break', card: b.card, by_crew: b.by, n, source: null, lasts: 2.4, sound: 'hit', says: `${crew ?? 'The crew'} breaks ${name(b.card) ?? 'the door'}${n ? ` for ${n}` : ''}` };
     }
-    case 'take': return { kind: 'take', card: b.card, n, says: `Walks on through ${name(b.card) ?? 'the door'}` };
+    case 'way': return { kind: 'way', card: b.card, by_crew: b.by, source: null, lasts: 2.4, sound: 'play', says: `${name(b.by) ?? 'The crew'} gets past ${name(b.card) ?? 'the door'}` };
+    case 'take': return { kind: 'take', card: b.card, n, lasts: 1.6, sound: 'hit', says: `Walks on through ${name(b.card) ?? 'the door'}` };
     case 'open': return opened(b, step);
     case 'lock': return {
-      kind: 'reveal', shows: b.card as string, outcome: 'locked', place: b.place as string, n: Number(b.worth), burned: [],
+      kind: 'reveal', shows: b.card as string, outcome: 'locked', sound: 'block', place: b.place as string, n: Number(b.worth), burned: [],
       says: `${name(b.card)} is locked up: ${b.worth}`,
     } satisfies Shown;
     case 'burn': {
