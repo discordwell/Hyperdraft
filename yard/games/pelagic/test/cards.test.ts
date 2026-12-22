@@ -11,12 +11,9 @@ import { sliceCards } from "../content/pool.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { lineFaults } from "../mechanics/fall/lines.ts";
 import { countSaid } from "../mechanics/fall/words.ts";
-import type { Given } from "./helpers/water.ts";
-import { Water } from "./helpers/water.ts";
+import type { Row } from "./helpers/water.ts";
+import { Water, played } from "./helpers/water.ts";
 
-/** What stands on the table after: only what is written is looked at. `spent` leaves out the tricks that got it there. */
-type After = Partial<Pick<Water, "floor" | "kin" | "hand" | "spent" | "deck" | "food" | "paid" | "dealt" | "hurt" | "sources">> & { readonly also?: (w: Water) => void };
-type Row = readonly [given: Given, does: (w: Water) => unknown, after: After];
 type Rows = { readonly plain: readonly Row[]; readonly practised: readonly Row[] };
 
 const HAND = (n: number): string[] => ["nip", "scraps", "grouper", "rockfish", "krill"].slice(0, n).sort();
@@ -609,15 +606,10 @@ const SOURCES: Readonly<Record<string, readonly Row[]>> = {
 const OFFERED = sliceCards(NAMED_CARDS);
 const KEYS = Object.keys(OFFERED);
 
-/** Plays a row and holds what it says of the table against the table. */
-function hold([given, does, after]: Row): void {
-  const w = new Water(given);
-  does(w);
-  const { also, ...said } = after;
-  const is = Object.fromEntries(Object.keys(said).map((k) => [k, w[k as keyof typeof said]]));
+const hold = (row: Row): void => {
+  const { is, said } = played(row);
   expect(is).toEqual(said);
-  also?.(w);
-}
+};
 
 describe("the pool's lines", () => {
   it("every card in the offers says its lines in words the engine knows", () => {

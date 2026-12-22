@@ -3,10 +3,10 @@
 // grown 2), and what is there after is read back in the same words.
 
 import type { Action, EncSim, EnemyUid, Game, GameState, RunState } from "../../../../packages/core/src/index.ts";
-import { SCHEMA, addEnemy, arrivalOrigin, caseId, cardId, cloneState, contentHash, createLog, encSim, enemyId, initialRun, legalActions, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { SCHEMA, addEnemy, arrivalOrigin, caseId, cardId, contentHash, createLog, encSim, enemyId, initialRun, legalActions, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { faceAt, cardOf, idOf } from "../../mechanics/fall/data.ts";
-import { kinPower, powerOf, sourcesOf, toughnessOf } from "../../mechanics/fall/floor.ts";
+import { foeMark, kinPower, powerOf, sourcesOf, toughnessOf } from "../../mechanics/fall/floor.ts";
 import { fallOf } from "../../mechanics/state.ts";
 import type { FallState, Follower, Ledger, OrderKind } from "../../mechanics/types.ts";
 import { FALL } from "../../mechanics/types.ts";
@@ -30,6 +30,11 @@ export type Given = {
   readonly turn?: Partial<Ledger["turn"]>;
   readonly last?: Partial<Ledger["last"]>;
   readonly fight?: Partial<Ledger["fight"]>;
+  /** Another hunt than the lone Lancetfish's: it strikes lightly on turn 2 and hard on turn 3. */
+  readonly hunt?: string;
+  /** The hunter's health, and its Sting. */
+  readonly health?: number;
+  readonly stung?: number;
 };
 
 type Printed = { readonly key: string; readonly tier: 0 | 1; readonly growth: number };
@@ -48,10 +53,11 @@ export type Let = { readonly at?: string; readonly name?: readonly string[]; rea
 export class Water {
   state: GameState;
   private readonly game: Game;
-  private readonly uids = new Map<string, number[]>();
+  private readonly health: number;
 
   constructor(given: Given, g: Game = game) {
     this.game = g;
+    this.health = given.health ?? HEALTH;
     const cards = [...(given.hand ?? []), ...(given.floor ?? []).filter((k) => TOKEN[read(k).key] === undefined), ...(given.deck ?? DECK), ...(given.spent ?? []), ...(given.sources ?? [])];
     const run = initialRun(g, {
       seed: seed(3),
@@ -64,7 +70,7 @@ export class Water {
       flags: [],
     });
     this.state = { schema: SCHEMA, contentHash: contentHash(g.content), run, screen: { screen: "board" } };
-    startEncounter({ game: g, state: this.state, log: createLog(false) }, { caseId: caseId("a1_first_fangs"), soured: false, street: null });
+    startEncounter({ game: g, state: this.state, log: createLog(false) }, { caseId: caseId(idOf(given.hunt ?? "a1-first-fangs")), soured: false, street: null });
     for (const k of given.kin ?? []) {
       const es = this.es;
       const enemy = enemyId(idOf(k));
@@ -109,7 +115,9 @@ export class Water {
     Object.assign(s.ledger.turn, given.turn);
     Object.assign(s.ledger.last, given.last);
     Object.assign(s.ledger.fight, given.fight);
-    Object.assign(es.enc.enemies[0]!, { hp: HEALTH, maxHp: HEALTH });
+    const hunter = es.enc.enemies.find((e) => e.enemy.startsWith("hunter"))!;
+    Object.assign(hunter, { hp: this.health, maxHp: this.health });
+    if (given.stung !== undefined) foeMark(s, hunter.uid).stung = given.stung;
     this.refill();
   }
 
@@ -218,9 +226,6 @@ export class Water {
     piles.hand.push({ ...(piles.hand[0] ?? {}), uid } as never);
     return this;
   }
-  copy(): GameState {
-    return cloneState(this.state);
-  }
 
   // ---- what is there
   private keyOf(uid: number): string {
@@ -257,7 +262,7 @@ export class Water {
   }
   /** Health the hunter has lost. */
   get dealt(): number {
-    return HEALTH - (this.es.enc.enemies.find((e) => e.enemy.startsWith("hunter"))?.hp ?? 0);
+    return this.health - (this.es.enc.enemies.find((e) => e.enemy.startsWith("hunter"))?.hp ?? 0);
   }
   /** Health Maren has lost. */
   get hurt(): number {
@@ -269,4 +274,19 @@ export class Water {
   mark(k: string, what: "stung" | "dazzled"): number {
     return this.s.foes[String(this.foe(k))]?.[what] ?? 0;
   }
+}
+
+/** What stands on the table after: only what is written is looked at. */
+export type After = Partial<Pick<Water, "floor" | "kin" | "hand" | "spent" | "deck" | "food" | "paid" | "dealt" | "hurt" | "sources">> & { readonly also?: (w: Water) => void };
+/** A floor, what is done on it, and what comes of it. */
+export type Row = readonly [given: Given, does: (w: Water) => unknown, after: After];
+
+/** Plays a row, and gives what came of it beside what it says. */
+export function played([given, does, after]: Row): { readonly is: object; readonly said: object } {
+  const w = new Water(given);
+  does(w);
+  const { also, ...said } = after;
+  const is = Object.fromEntries(Object.keys(said).map((k) => [k, w[k as keyof typeof said]]));
+  also?.(w);
+  return { is, said };
 }
