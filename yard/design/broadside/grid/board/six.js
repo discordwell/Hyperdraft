@@ -9,6 +9,9 @@ export const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&am
 /** Which cards of each side the shots of a turn take: { side: n }, the newest first. */
 export const taken = (turn) => { const out = {}; for (const s of turn?.shots ?? []) for (const h of s.hits) if (h.to === 'me' && !h.guard && h.side) out[h.side] = (out[h.side] ?? 0) + (h.out ?? h.stopped ?? 0); return out }
 
+/** What lands on each of her sides before she fires, where the Tug does not lie. */
+export const struck = (turn) => { const out = {}; for (const s of turn?.shots ?? []) for (const h of s.hits) if (h.to === 'me' && !h.guard && h.side) out[h.side] = (out[h.side] ?? 0) + h.full; return out }
+
 /** hot: one side, or two with a comma between, as a line of the rows names them. */
 export const warm = (hot, side) => !!hot && hot.split(',').includes(side)
 
@@ -16,7 +19,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
   const kinds = words.kinds ?? {}, hit = words.hit ?? ((h) => (h.dmg ? `−${h.dmg}` : `${h.stopped} held`))
 
   /** The eighteen places on her deck, drawn on her, so that they go and turn with her. loads: [{ side, cells, on, fires }] as `see` gives them. */
-  function slots(me, loads, { lost = {}, hot = null, open = null, over = null, quiet = false } = {}) {
+  function slots(me, loads, { lost = {}, hits = {}, hot = null, open = null, over = null, quiet = false } = {}) {
     const p = sc.deck, y = sc.UP + 0.6; p.clear()
     loads.forEach((s, i) => {
       const here = me.sides[i].cells.map((c) => sc.g.spin(sub(c, me.at), -me.face)), ready = s.on.filter((c) => !c.fresh && !c.mute).length, full = ready >= here.length && !me.single, can = open?.has(s.side), aim = over === s.side
@@ -31,6 +34,15 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
       }
     })
     p.done(); if (quiet) return
+    // Which card a hit takes, on that card: the newest, and before she fires. And while a card is held, where it would be that one.
+    if (words.takes) loads.forEach((s, i) => {
+      const cells = me.sides[i].cells, n = s.on.length, out = Math.min(n, lost[s.side] ?? 0)
+      // towards the middle of her: outside stands what hits
+      const inward = (e, c) => { const [a, b] = sc.g.dirs[(((me.face - i) % 6) + 6) % 6], [x, y] = sc.px(sc.flat(c)), [u, v] = sc.px(sc.flat([c[0] - a, c[1] - b])), n = Math.hypot(u - x, v - y) || 1; e.style.margin = `${((v - y) / n * (phone ? 17 : 28)).toFixed(0)}px 0 0 ${((u - x) / n * (phone ? 32 : 56)).toFixed(0)}px` }
+      const c = cells[out ? (n - 1) % cells.length : Math.min(n, cells.length - 1)]
+      if (out) inward(tag(sc.flat(c), sc.UP, words.takes(out, s.fires && s.on.slice(n - out).some((q) => !q.fresh && !q.mute)), 'takes'), c)
+      else if (hits[s.side] && open?.has(s.side)) inward(tag(sc.flat(c), sc.UP, words.takes(0), 'takes would'), c)
+    })
     me.sides.forEach((s, i) => {
       // They fire first, so what a side brings is what is left on it then.
       const on = loads[i].on, all = on.slice(0, Math.max(0, on.length - (lost[s.side] ?? 0))).filter((c) => !c.fresh && !c.mute), left = all.length, full = left === s.cells.length && !me.single
@@ -100,7 +112,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
   }
   /** The same in words, what decides first: what she runs over, what hits her in one sum, a foe before two of her sides, and then the rest. Each is one line. */
   function facts(d, D) {
-    const t = d.F?.turns[0], name = (kind) => esc(kinds[kind]?.name ?? kind), sum = (l) => l.reduce((n, h) => n + h.full, 0), told = new Set(D?.[0] && d.wheel !== null ? D[0].F?.turns[0].bumps.map((h) => h.by) : [])
+    const t = d.F?.turns[0], name = (kind) => esc(kinds[kind]?.name ?? kind), one = (kind) => `${/^[AEIOU]/.test(name(kind)) ? 'an' : 'a'} ${name(kind)}`, sum = (l) => l.reduce((n, h) => n + h.full, 0), told = new Set(D?.[0] && d.wheel !== null ? D[0].F?.turns[0].bumps.map((h) => h.by) : [])
     // What lies under her at the end of the turn before is told a row earlier, unless this very swing brings her over it.
     const mine = (h) => h.to === 'me' && h.full, bumps = t?.bumps.filter(mine) ?? [], run = [...(d.wheel === null ? [] : d.crash.filter((h) => !told.has(h.by))), ...bumps.filter((h) => h.who && h.who !== 'torpedo')], hits = [...(t?.shots.flatMap((s) => (s.guns ? [] : s.hits.filter(mine))) ?? []), ...bumps.filter((h) => !h.who || h.who === 'torpedo')]
     const at = [...new Set(hits.filter((h) => !h.guard).map((h) => h.side))], aims = new Set(hits.map((h) => h.by)), list = d.V.foes.map((b) => ({ b, on: d.before[b.id] ?? [] })).sort((p, q) => q.on.length - p.on.length || q.b.hull - p.b.hull)
@@ -111,9 +123,9 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     const sent = t?.events.filter((e) => e.t === 'hit' && e.by === 'returnFire') ?? [], falls = sent.filter((e) => e.dmg).length
     const cost = (l) => { const n = l.reduce((q, h) => q + h.dmg, 0); return n ? `<em>−${n}</em>` : '<i>held</i>' }, bare = hits.filter((h) => !h.guard), n = sum(bare)
     return { run, hits, aims, falls, harm: [...run, ...hits].reduce((q, h) => q + h.dmg, 0), first: [
-      ...(run.length ? [`<li class="bad">Runs over ${run.length > 1 ? `${run.length} things` : `a ${name(run[0].who)}`}${cost(run)}</li>`] : []),
-      ...(free.length ? [`<li class="two"><div>Runs over ${free.length > 1 ? `${free.length} foes` : `a ${name(free[0].kind)}`}, free</div></li>`] : []),
-      ...(hits.length ? [`<li class="bad${sent.length ? ' sent' : ''}"><div>${bare.length ? `${n} ${n === 1 ? 'hit' : 'hits'} on ${at.length > 1 ? `${at.length} sides` : side(at[0])}` : words.guard[0].toUpperCase() + words.guard.slice(1)}</div>${bare.length ? cost(bare) : ''}${sent.length ? `<span>${falls ? `wrecks ${falls}` : 'sent back'}</span>` : ''}</li>`] : []),
+      ...(run.length ? [`<li class="bad">Runs over ${run.length > 1 ? `${run.length} things` : one(run[0].who)}${cost(run)}</li>`] : []),
+      ...(free.length ? [`<li class="two"><div>Runs over ${free.length > 1 ? `${free.length} foes` : one(free[0].kind)}, free</div></li>`] : []),
+      ...(hits.length ? [`<li class="bad${sent.length ? ' sent' : ''}"><div>${bare.length ? `${n} ${n === 1 ? 'hit' : 'hits'} on ${at.length > 1 ? `${at.length} sides` : side(at[0])}` : words.guard[0].toUpperCase() + words.guard.slice(1)}</div>${bare.length ? cost(bare) : ''}${sent.length ? `<span>${falls ? `wrecks ${falls}` : 'sent back'}</span>` : bare.length && bare.length < hits.length ? `<span>${esc(words.guards?.(sum(hits.filter((h) => h.guard))) ?? words.guard)}</span>` : ''}</li>`] : []),
       ...list.filter((q) => q.on.length).map(who)], rest: list.filter((q) => !q.on.length).map(who) }
   }
   const side = (n) => `<u data-side="${n}">${n}</u>`

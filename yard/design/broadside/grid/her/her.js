@@ -5,6 +5,8 @@ import { U, cellOf, districtOf } from './skin.js'
 import { body, half, STEM } from './body.js'
 import { ice, ICE } from './around.js'
 import { Fx, RUN, Track } from './fx.js'
+import { without } from '../board/without.js'
+import { weather } from './weather.js'
 export { dawn, eyes, folk, near } from './dawn.js'
 /** the ice of the fights, for the first look */
 export const ground = () => below
@@ -16,16 +18,16 @@ const LOOKS = { shut: [0, 0], open: [1, 0], loaded: [1, 0.5], ready: [1, 1] }, R
 /** how long the table waits before it tells what her side does */
 export const lead = LEAD - 0.05
 const wait = (s, p) => new Promise((go) => waits.push({ t: clock + s, go, p }))
-let space, below, fx, track, phone = false, clock = 0
+let space, below, fx, track, air, phone = false, clock = 0
 const put = (p, o = {}) => { const a = p.at0; p.position.set(o.x ?? a.x, 0, o.z ?? a.z); p.rotation.y = -(o.turn ?? a.turn); p.visible = !a.sunk }
 
-export function begin(s, o = {}) { space = s; phone = !!o.phone; space.dir.set(-0.86, 0.27, -0.40).normalize(); track = new Track(); space.scene.add(below = ice({ small: phone }), fx = new Fx(phone)); space.covered = true; space.sun.shadow.autoUpdate = false }
+export function begin(s, o = {}) { space = s; phone = !!o.phone; U.uFine.value = phone || without('windows') ? 0 : 1; space.dir.set(-0.86, 0.27, -0.40).normalize(); track = new Track(); space.scene.add(below = ice({ small: phone }), fx = new Fx(phone)); air = weather({ phone }); if (air.steam) space.scene.add(air.steam); space.covered = true; space.sun.shadow.autoUpdate = false }
 /** her body, with so many groups of guns to a side */
 function build(p, groups) { if (p.body) { p.body.traverse((o) => o.geometry?.dispose()); p.body.removeFromParent() } const b = p.body = body({ small: phone, guns: groups }); p.groups = groups; b.scale.setScalar(1 / 20); p.sway.add(b); p.guns = b.guns.map((g) => ({ ...g, open: 0, glow: 0, flash: 0, leak: 0, want: LOOKS.shut, at: -1e9 })) }
 export function make(kind, { square = 50, guns = 5 } = {}) {
   const p = new T.Group(), sway = new T.Group(); p.add(sway); sway.name = 'her'; p.sway = sway; build(p, guns)
   Object.assign(p, { kind: 'her', side: 'you', square, u: square / 50, act: null, queue: Promise.resolve(), at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false }, heel: 0, heelV: 0, shove: 0, shoveV: 0, dark: [], out: new Float32Array(LIGHTS), old: null, seen: clock, swing: 0, drive: 0 })
-  p.scale.setScalar(p.u); all.add(p); put(p); return p
+  p.air = air; p.scale.setScalar(p.u); all.add(p); put(p); return p
 }
 export function pose(p, o = {}) { Object.assign(p.at0, o); if ('hurt' in o) wounds(p); put(p); return p }
 export function cast(on) { U.uCast.value = on ? 1 : 0 }
@@ -72,7 +74,7 @@ function step(p) { const a = p.act; p.goes = p.leans = 0; if (!a) return; a.t0 ?
 function volley(p, dt) {
   const r = p.roll, D = U.uDawn.value; if (!r) { D.w *= Math.exp(-dt * 1.5); return } if (!p.act) { p.roll = null; for (const q of r.list) if (!q.done) q.g.at = -1e9; return }
   const t = clock - r.t0; D.x = r.out[0]; D.y = r.out[1]; if (t < r.first) p.heelV += r.s * 0.020 * dt
-  for (const q of r.list) { if (t < q.t || q.done) continue; q.done = true; if (q.g.want !== LOOKS.shut) q.g.want = LOOKS.open; const g = q.g, m = p.body.localToWorld(V(g.x, g.y, g.z)); g.flash = 1; D.z = g.x; D.w = Math.min(1.5, D.w + 0.42); fx.gate(clock, [m.x, m.y, m.z], q.u, q.l, q.w, q.power); p.heelV -= r.s * 0.0060 * q.power; p.shoveV -= r.s * 0.8 * q.power; for (let d = 12; d < q.l; d += 14) track.later(clock - Math.log(1 - Math.min(0.985, d / q.l * 0.97)) / RUN + 0.15, m.x + q.u[0] * d, m.z + q.u[1] * d, 13, 0.85, 0.16) }
+  for (const q of r.list) { if (t < q.t || q.done) continue; q.done = true; if (q.g.want !== LOOKS.shut) q.g.want = LOOKS.open; const g = q.g, m = p.body.localToWorld(V(g.x, g.y, g.z)); g.flash = 1; D.z = g.x; D.w = Math.min(1.5, D.w + 0.42); fx.gate(clock, [m.x, m.y, m.z], q.u, q.l, q.w, q.power); air.gate([m.x, m.y, m.z], q.u, r.s); p.heelV -= r.s * 0.0060 * q.power; p.shoveV -= r.s * 0.8 * q.power; for (let d = 12; d < q.l; d += 14) track.later(clock - Math.log(1 - Math.min(0.985, d / q.l * 0.97)) / RUN + 0.15, m.x + q.u[0] * d, m.z + q.u[1] * d, 13, 0.85, 0.16) }
   D.w *= Math.exp(-dt * 1.5); if (t > r.end + 0.5) { for (const { i, k } of FALLS_AT(p, r.s)) fx.steam(clock + 0.3, i, k); p.roll = null }
 }
 const FALLS_AT = (p, s) => p.body.falls.filter((f) => f.s === s).map((f) => { const m = p.body.localToWorld(V(f.x, f.y, f.z)), c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn); return { i: [m.x, m.y, m.z], k: [-s * n, s * c] } })
@@ -98,7 +100,7 @@ function shadows() {
 /** everything as it is at this second, before every picture */
 export function frame(camera, seconds) {
   const dt = clamp(seconds - clock, 0, 0.25); clock = seconds; U.uTime.value = seconds; U.uSun.value.copy(space.sun.position).sub(space.sun.target.position).normalize(); below.position.set(camera.position.x, ICE, camera.position.z - 1100); U.uPx.value = camera.projectionMatrix.elements[5] * (globalThis.innerHeight ?? 934) * Math.min(globalThis.devicePixelRatio || 1, phone ? 2 : 1.5) / 2
-  for (const p of all) { step(p); put(p); follow(p, dt); volley(p, dt); const a = p.rotation.y; U.uHer.value.set(p.position.x, p.position.z, Math.cos(a), -Math.sin(a)); const c = U.uClear.value; c.fill(0); for (const q of p.sway.children) if (q.part && !p.dawn) c[cellOf(q.at0.x * 20, q.at0.z * 20)] = 1 }
+  for (const p of all) { step(p); put(p); follow(p, dt); volley(p, dt); p.hush = (p.hush ?? 0) + ((p.roll ? 1 : 0) - (p.hush ?? 0)) * (1 - Math.exp(-dt * (p.roll ? 2.5 : 0.5))); air.tick(p, dt, p.hush); const a = p.rotation.y; U.uHer.value.set(p.position.x, p.position.z, Math.cos(a), -Math.sin(a)); const c = U.uClear.value; c.fill(0); for (const q of p.sway.children) if (q.part && !p.dawn) c[cellOf(q.at0.x * 20, q.at0.z * 20)] = 1 }
   for (const w of [...waits]) if (clock >= w.t) { waits.splice(waits.indexOf(w), 1); if (w.p.act) w.go() }
   let lit = LIGHTS; for (const v of U.uOut.value) lit -= v; U.uAlive.value = lit / LIGHTS
   fx.tick(clock); track.tick(clock)

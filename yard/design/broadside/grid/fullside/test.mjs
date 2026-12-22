@@ -61,3 +61,15 @@ test('a torpedo of hers is as good as the side it leaves', () => { // 22 Decembe
     assert.ok(keys.length && keys.every((k) => k[0] === 'L')); const q = rules.see(rules.step(t, rules.legal(t).find((k) => k.card).key).state).small.find((p) => p.kind === 'torpedo'); assert.equal(q.hits, n)
   }
 })
+
+test('on Hard a loaded gun stops 1 of a hit, on Regular the whole of it', () => { // 22 December: a whole first voyage on Hard was won with 12 of 12 lights, because loaded guns stopped everything
+  const cost = (difficulty, card) => { const s = rules.start(1, 'quay', difficulty, 'first'), p = s.pieces.find((q) => q.kind === 'toll'); s.pieces = [Object.assign(p, { f: 0, l: -4, wait: 0 })]; s.late = []; if (card) s.guns.L[2] = { card, ready: true, holds: 1, waited: 0 }; return s.hull - rules.step(s, 'end').state.hull }
+  assert.deepEqual([cost('regular', null), cost('regular', 'shell'), cost('hard', null), cost('hard', 'shell'), cost('hard', 'breath')], [2, 0, 2, 1, 2])
+})
+
+test('the last one alone turns away, but not from astern and not while one hit could sink her', () => { // 22 December: one Freighter was left that could do nothing, and somebody waited two turns for it to come round
+  const end = (kind, f, l, hull, late = []) => { const s = rules.start(1, 'quay', 'hard', 'first'), p = s.pieces[0]; s.pieces = [Object.assign(p, { kind, f, l, needs: 9, wait: 5, to: null })]; s.late = late; s.hull = hull; s.hand = []; const { state, events } = rules.step(s, 'end'); return [rules.over(state), events.some((e) => e.t === 'gone' && e.why === 'left')] }
+  assert.deepEqual(end('breaker', 5, 0, 12), ['won', true]); assert.deepEqual(end('fireboat', 0, 4, 5), ['won', true])
+  assert.deepEqual(end('breaker', 5, 0, 6), [null, false]); assert.deepEqual(end('pilot', -5, 1, 12), [null, false])
+  assert.deepEqual(end('breaker', 5, 0, 12, [{ t: 9, kind: 'toll', f: 0, l: 4 }]), [null, false])
+})

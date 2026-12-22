@@ -6,7 +6,7 @@ import { acts } from './acts.js'
 import { step as walk } from './cells.js'
 import { bodies, future, sides } from './future.js'
 import { makeScene } from './scene.js'
-import { makeSix, taken } from './six.js'
+import { makeSix, taken, struck } from './six.js'
 import { dawn } from '../pieces/dawn.js'
 import { firstLook } from '../pieces/firstlook.js'
 import { speed } from './speed.js'
@@ -133,11 +133,11 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const over = places.find((q) => q.key === peek?.key)?.side ?? null
     six.paint({ V: seen, F: f, still: !!d, hot: over ?? hot, focus, before: d?.before })
     for (const [k, is] of [['now', 'brings'], ['next', 'waits name']]) if (seen.me[k]) tag(sc.flat(seen.me.at), sc.UP, k === 'now' ? esc(cards[seen.me[k]].name) : `<i>${esc(cards[seen.me[k]].name)}</i>`, `${is} whole`)
-    six.slots(seen.me, seen.me.sides, { lost: taken(f?.turns[0]), hot, open: held ? new Set(places.map((q) => q.side).filter(Boolean)) : null, over })
+    six.slots(seen.me, seen.me.sides, { lost: taken(f?.turns[0]), hits: struck(f?.turns[0]), hot, open: held ? new Set(places.map((q) => q.side).filter(Boolean)) : null, over })
     // a side that cannot hurt who stands before it says so while a card is held over it (it fires next turn), or while it is pointed at
     const side = over ?? hot, then = over ? D[0] : null, who = side && !d && !(then?.over) ? Object.entries((then ? then.shut : rules.shut?.(S)) ?? {}).find(([, on]) => on.includes(side))?.[0] : null
     if (who) { const all = then ? then.V : V, at = V.me.sides.find((q) => q.side === side).cells[1] ?? V.me.sides.find((q) => q.side === side).cells[0]; tag(sc.flat(at), sc.UP, `${then ? 'Next turn it c' : 'C'}annot hurt the ${esc(kinds[all.foes.find((q) => q.id === who).kind].name)}`, 'shut') }
-    say.innerHTML = d ? `<b>${d.wheel === null ? 'Next turn' : ['The turn after, if she swings to port', 'The turn after, if she goes straight on', 'The turn after, if she swings to starboard'][d.wheel + 1]}</b>${phone ? `<ul>${six.says(d)}</ul>` : ''}` : V.turn === 1 && !held && !guide && !trip?.leg && words.first ? `${words.first}${F?.turns[0]?.shots.some((s) => !s.mine) ? '' : ` ${words.calm ?? ''}`}` : ''
+    say.innerHTML = d ? `<b>${d.wheel === null ? 'Next turn' : ['The turn after, if she swings to port', 'The turn after, if she goes straight on', 'The turn after, if she swings to starboard'][d.wheel + 1]}</b>${phone ? `<ul>${six.says(d)}</ul>` : ''}` : V.last && !held ? words.last ?? '' : V.turn === 1 && !held && !guide && !trip?.leg && words.first ? `${words.first}${F?.turns[0]?.shots.some((s) => !s.mine) ? '' : ` ${words.calm ?? ''}`}` : ''
     say.classList.toggle('future', !!d); const opens = !d && V.turn === 1, ask = opens && top.querySelector('[data-do=how]')?.getBoundingClientRect(); say.classList.toggle('opens', opens); say.style.left = ask ? `${Math.round(ask.right + (phone ? 6 : 20))}px` : ''; root.classList.toggle('gazing', !!d); root.classList.remove('plays')
   }
   /** Shows a whole future on the board; null brings the present back. */
@@ -182,7 +182,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
         if (path?.length > 1) { const pts = path.map(sc.flat); low.line(pts, 2.2, color, 0.75 * k, { dash: 9 }); const [x, z] = pts.at(-1), [u, w] = pts.at(-2); if (to) { if (x !== u || z !== w) low.tip([x, z], Math.atan2(z - w, x - u), 13, color, 0.9 * k); outline(low, to.cells, color, 0.7 * k, { w: 1.6 }) } }
         const hurt = a.hurt.get(id), gone = a.gone.find((e) => e.id === id && e.why !== 'spent' && e.why !== 'left')
         if (gone) tag(sc.flat(q.at), 16, '✕', `doom${q.mine ? ' mine' : ''}`); else if (hurt?.dmg) tag(sc.flat(q.at), 16, `−${hurt.dmg}`, q.mine ? 'hit' : 'dealt')
-        const then = b?.paths.get(id); if (then?.length > 1 && to) low.line(then.map(sc.flat), 1.6, color, (b.sure.has(id) ? 0.5 : 0.2) * k, { dash: 7 })
+        const then = path?.length > 1 && b?.paths.get(id); if (then?.length > 1 && to) /* no line for who stays next turn */ low.line(then.map(sc.flat), 1.6, color, (b.sure.has(id) ? 0.5 : 0.2) * k, { dash: 7 })
       }
       // where she will be, and after that
       const at1 = after.get('me'), at2 = later?.get('me'), here = f.seen.me, moved = (p, q) => !same(p.at, q.at) || p.face !== q.face
@@ -286,7 +286,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   function cost() {
     const e = right.querySelector('.tb-end span'), f = peek?.F ?? F; if (!e || !f?.turns) return
-    const lost = f.over === 'lost', won = f.over === 'won'; e.textContent = won ? f.turns.length ? 'wins the fight' : 'that order wins the fight' : lost ? 'she is lost' : f.cost > 0 ? `costs ${some(f.cost)}` : f.cost < 0 ? `brings ${some(-f.cost)} back` : `costs no ${her}`; e.className = won ? 'good' : lost || f.cost > 0 ? 'bad' : ''
+    const lost = f.over === 'lost', won = f.over === 'won'; e.textContent = won ? `${f.turns.length ? 'wins the fight' : 'that order wins the fight'}${f.cost > 0 ? `, costs ${some(f.cost)}` : ''}` : lost ? 'she is lost' : f.cost > 0 ? `costs ${some(f.cost)}` : f.cost < 0 ? `brings ${some(-f.cost)} back` : `costs no ${her}`; e.className = won ? 'good' : lost || f.cost > 0 ? 'bad' : ''
   }
   function about() {
     if (hot && !busy && gaze === null) {
@@ -306,7 +306,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   function open(html, cls = '') { panel.innerHTML = `<div class="box ${cls}">${html}</div>`; panel.hidden = false }
   function menu() {
     const list = (title, key, items) => `<h3>${title}</h3><div class="row">${items.map(([id, n]) => `<button data-set="${key}:${id}" class="${choice[key] === id ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>${items.some((q) => q[2]) ? `<p class="about">${esc(items.find(([id]) => id === choice[key])?.[2] ?? '')}</p>` : ''}`
-    open(`<h2>${esc(words.title ?? 'A fight')}</h2>${pages ? pages.line(trip) : ''}${list('Fight', 'lineup', rules.LINEUPS.map((l) => [l.id, l.name, l.about]))}${decks.length ? list('Deck', 'deck', decks.map((d) => [d, words.decks?.[d] ?? d, words.about?.[d]])) : ''}${toy.make ? list('Board', 'grid', [['square', 'Squares'], ['hex', 'Hexes']]) : ''}${list('Foes', 'hard', [['regular', 'Regular'], ['hard', 'Hard']])}${list('Ship', 'ship', Object.entries(NAMES))}<div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button>${options.refresher ? '<button data-do="refresher">Refresher</button>' : ''}${options.where ? '<button data-do="where">Where to be</button>' : ''}${words.turn ? '<button data-do="how">How a turn goes</button>' : ''}<button data-do="sound">Sound is ${loud ? 'on' : 'off'}</button><button data-do="close">Back</button></div>`, 'menu')
+    open(`<h2>${esc(words.title ?? 'A fight')}</h2>${pages ? pages.line(trip) : ''}${list('Fight', 'lineup', rules.LINEUPS.map((l) => [l.id, l.name, (choice.hard === 'hard' && l.hard || l).about]))}${decks.length ? list('Deck', 'deck', decks.map((d) => [d, words.decks?.[d] ?? d, words.about?.[d]])) : ''}${toy.make ? list('Board', 'grid', [['square', 'Squares'], ['hex', 'Hexes']]) : ''}${list('Foes', 'hard', [['regular', 'Regular', words.hard?.regular], ['hard', 'Hard', words.hard?.hard]])}${list('Ship', 'ship', Object.entries(NAMES))}<div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button>${options.refresher ? '<button data-do="refresher">Refresher</button>' : ''}${options.where ? '<button data-do="where">Where to be</button>' : ''}${words.turn ? '<button data-do="how">How a turn goes</button>' : ''}<button data-do="sound">Sound is ${loud ? 'on' : 'off'}</button><button data-do="close">Back</button></div>`, 'menu')
   }
   function how() { open(`<h2>How a turn goes</h2>${words.first ? `<p class="odd">${esc(words.first)}</p>` : ''}<ol>${words.turn.map((l) => `<li>${esc(l)}</li>`).join('')}</ol><div class="row last"><button data-do="close">Back</button></div>`, 'how') }
   function ask(keys) { open(`<h2>Choose one</h2><div class="row take">${keys.map((k) => `<button data-key="${esc(k.key)}"><b>${esc(cards[k.id]?.name ?? k.text)}</b><span>${esc(cards[k.id]?.text ?? '')}</span></button>`).join('')}</div>`) }

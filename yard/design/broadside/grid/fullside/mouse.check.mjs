@@ -55,7 +55,7 @@ async function hand(name, size, touch) {
   }
 
   // Her number is the button that fires, and a fight that an order wins says so.
-  await page.evaluate((s) => window.table.begin(s), where[0].scenes[0].state)
+  await page.evaluate((s) => window.table.begin(s), { ...where[0].scenes[0].state, late: [] })
   // (22 December: pointing at a shot that wins the fight broke the drawing: there is no turn after it.)
   if (!touch) { await page.locator('.tb-left [data-key="fire:port"]').hover(); assert.match(await page.locator('.tb-end').innerText(), /wins the fight/); await page.locator('.tag.side.good button').hover(); await page.mouse.move(...await page.locator('.tag.side.good button').boundingBox().then((q) => [q.x + q.width / 2 + 2, q.y + 12])); assert.equal(await page.locator('.tag.doom').count(), 1); await picture('wins') }
   await page.locator('.tag.side.good button').click(); await page.getByText('They are beaten').waitFor({ timeout: 40000 }); await picture('won')

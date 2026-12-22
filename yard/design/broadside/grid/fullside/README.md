@@ -11,6 +11,7 @@ Open `index.html`. In the address, `#fight` skips the refresher, and `?ship=bloc
 | `core.mjs` | The rules of the fight, in her frame: cells ahead of her middle, cells to her right |
 | `rules.mjs` | The same rules as the shared table and the players read them; fights, decks, parts |
 | `words.mjs` | The words, from `../names/fullside.json` |
+| `seat.mjs` | Her from above, small, on the page where a part is taken: its place and its guns are lit. `SEAT` in `core.mjs` says where each part sits |
 | `page.js`, `page.css` | The marks beside her guns, a foe's pill, the button of each side |
 | `lessons.mjs` | The refresher and the eight moving pictures of "Where to be" |
 | `test.mjs` | `node --test fullside/test.mjs` |
@@ -24,16 +25,69 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 
 - A card that does not fire (Shutter, Trapdoor) counts, and stays in its gun. The design spent it.
 - Roll Call does not count the small ships that are out, it calls them home. When its side fires, all small ships come back to the hand, lost ones and Bombers that have struck too. They cost no order that turn. The card is then out for the fight.
+- On Hard a loaded gun stops 1 of a hit, not all of it. More foes come on Hard, and 2 lights come back between fights, not 4. Regular has none of the three.
 - A Freighter comes on one space a turn, not two.
 - Her torpedo hits for as many guns as are ready on the side it leaves, not for 5. One of them in twelve cards won 71 of 100 hard fights for a player who only looks at this turn.
 - Bombers are out for the fight once they have struck, unless a Flight Deck takes them home.
 - Double Charge is Hard Over, the card for the wheel: it counts 1, and 3 on the turn after she swings. As a plain 2 it was the best card anywhere.
-- The first deck is seven Charges, two Shutters, a Held Breath, a Hard Over and Fighters, not eight Charges, two Shutters and two Tugs.
+- The first deck is six Charges, two Shutters, a Held Breath, a Hard Over, Fighters and a Winch, not eight Charges, two Shutters and two Tugs.
+- The last foe alone turns away and the fight is won. It stays while it is astern of her, and while one hit of it could sink her (`last` and `won` in `core.mjs`).
 - A hit on Held Breath costs lights too. Held Breath ends at 6. Grit counts the cards knocked out this fight, up to 5. Trapdoor counts nothing.
 - A Toll Boat or a Torpedo Boat on the side of a Freighter that comes on hides behind it, and does not shoot from there. So a row forms, and waiting for it pays.
 - She has cells at bow and stern without guns, so that she is the shared ship, three by seven.
 
+## Hard, and what it costs
+
+Somebody who had never seen the game won a whole voyage on Hard with 12 of 12 lights. A loaded gun stopped every hit whole, so a perfect turn cost nothing, and more foes changed nothing: with five, seven or nine in the first fight the strongest player still kept 10 of 12 lights or lost at once.
+So on Hard a loaded gun stops 1 of a hit. A hit of 2 costs 2 lights at an open gun and 1 at a loaded one, and the Chaser's shot of 1 at every gun is still stopped. Two more things come with it:
+
+- The first fight has two Fire Boats that stand on both sides from the start and shoot in the same turn. A Torpedo Boat and a second Chaser come at the end of turn 3. Nobody can lose a light on turn one.
+- Each of the other fights has one Fire Boat more. It comes on the side she loads less, and its label says so.
+
+Whole voyages, a card of one plan after each fight:
+
+| Player | Hard: come home | First fight | Second | Third | Regular: come home |
+|---|---|---|---|---|---|
+| THREE | 43 of 100 (192 voyages) | 98 won, 10.0 lights left | 92, 8.1 left | 47, 5.1 left | 88 (48) |
+| TWO | 3 (96) | 74 | 37 | 12 | |
+| NEXT | 1 (96) | 46 | 50 | 5 | 13 (48) |
+| PLAIN | 0 (96) | 39 | 19 | 0 | 2 (48) |
+
+- The three lower rows were counted without the Fire Boat of the last fight, so on Hard they are at most that. Regular was counted with a seventh Charge in place of the Winch.
+- THREE weighs lights more on Hard than on Regular (4 against 1.6 in `worth`). With the old weight it brought home fewer. A bar for the strongest player has to be set against the best weight.
+- A Toll Boat more in the first or the middle fights changed nothing: 53 to 56 of 100, against 53 without.
+- Tried and left: everybody loads one turn less (THREE still won 3 of 4 voyages), and one light through every loaded gun, whatever the hit (then the Chaser costs 5 whether the guns are loaded or not).
+
+`FOES=regular` before `count.mjs` or `sail.mjs` counts Regular. `half.mjs` counts on Regular's foes with 6 lights, as before.
+
+## The last one alone
+
+Somebody waited two turns for one Freighter that could do nothing. Counted on Hard, the last foe stood alone for 2.6 turns of the first fight and 3.5 of the second, about a third of the fight, and cost 1 to 1.5 lights. Now it turns away, and a fight ends two turns sooner.
+
+- **Not from astern.** Without this the first fight on Regular was won in 3 turns by everybody, and nobody touched the wheel. The Chaser is always astern, so it has to be turned to.
+- **Not while one hit of it could sink her** (`most` in `FOES`: 2 for a Toll Boat, 4 for a Fire Boat, 5 for a Chaser, 6 for the other two). So the last fight keeps its end when she is nearly dark. The page says so beside the foe: "could sink her", "turn a side to it".
+- The rule gave the strongest player about 10 voyages in 100 on Hard. The second Chaser in the first fight takes them back.
+- A board in the lessons always has somebody who is still to come, so nobody turns away there.
+
+## The first deck: six Charges and the Winch
+
+Somebody found that "most hands looked alike": one hand in four held four Charges or more. With six it is one in eight. What stands in the place of the seventh, on whole voyages on Hard, played by THREE (96 to 288 voyages each):
+
+| The twelfth card | Come home | Played, of the turns it is in the hand |
+|---|---|---|
+| a seventh Charge | 43 of 100 | 86 of 100 |
+| Winch | 54 | 14, about once a fight, always for a shot in the same turn |
+| Tug | 52 | 26 |
+| a second Held Breath, or a second Hard Over | 51 | 84 |
+| Trapdoor | 43 | 56 |
+| Grit | 26 | |
+| Bombers | 18 | |
+
+The Winch was taken because its question is new in the deck: whom do I bring before a gun? The page now says "no gun faces the Fire Boat", and this card is an answer to it. The Trapdoor is the other good choice. Its question, where will I be hit, is the Shutter's too.
+
 ## How the cards were counted
+
+All of this was counted before Hard was changed: the foes of Regular, hits stopped whole, 12 lights.
 
 Counted 2026-12-22 with the design's players, in fights won of 100: `node fullside/count/count.mjs first PLAIN,THREE 24`. 96 fights can be 5 off either way, 192 fights 3.
 
@@ -77,13 +131,15 @@ The 0 is not only the Freighters: the Chaser comes in the same turn as the secon
 - A call that comes again and again does something else: up to 37 of 96 fights were not over by turn 30, and nobody won them. With one call for each card and fight it is 3 of 96 at most.
 - Orders are scarce here, cards are not. When the ships still cost an order each, the card did nothing for The Boats (+0.7). Free on the turn they come home, it does.
 
-One Roll Call more in a deck half way through a run, on the same seeds:
+One Roll Call more in a deck half way through a run, on the same seeds, 288 fights each:
 
-| Deck | Without | With it | Fights |
-|---|---|---|---|
-| The Boats: 2 Bombers, 2 Fighters, 2 Tugs | 74 | +8.7 (±3.5) | 288 |
-| Give It Back | 82 | +1.5 (±3.3) | 272 |
-| One Great Side | 84 | -4.5 (±2.9) | 288 |
+| Deck | Without | With it |
+|---|---|---|
+| The Boats: 2 Bombers, 2 Fighters, 2 Tugs | 72 | +8.3 (±3.5) |
+| One Great Side | 87 | -2.4 (±2.8) |
+| Give It Back | 86 | -3.1 (±2.9) |
+
+An earlier count on other seeds gave +8.7, -4.5 and +1.5. So it is a good pick for The Boats, and for the other two nothing that can be told from nothing.
 
 As a sum of the ships that are out it cost all three, 9 to 17. A plain Charge more gives The Boats +3.3.
 
@@ -104,12 +160,11 @@ The first deck and six cards of one plan, no part, in the two long fights on hal
 
 | Deck | Without | The middle card | It costs, in 100 offers | The best card | It helps, in 100 offers |
 |---|---|---|---|---|---|
-| One Great Side: 2 Hard Over, 2 Held Breath, 2 Fighters | 86 | -2.4 | 76 | -1.5 | 32 |
+| One Great Side: 2 Hard Over, 2 Held Breath, 2 Fighters | 86 | -1.6 | 70 | -0.9 | 46 |
 | The Boats: 1 Roll Call, 2 Bombers, 2 Fighters, 1 Tug | 75 | +0.4 | 34 | +3.0 | 88 |
-| Give It Back: 2 Grit, 2 Trapdoors, 2 Shutters | 83 | +1.1 | 52 | +1.9 | 74 |
+| Give It Back: 2 Grit, 2 Trapdoors, 2 Shutters | 83 | +1.7 | 45 | +2.3 | 83 |
 
 The aim was a middle card that costs in most offers and a best card that helps in about half. One Great Side has the first. Give It Back and The Boats are about even: a middle card gives them little. With the old Roll Call nearly any card helped The Boats (middle +5.3, costs in 12).
-The other two decks were counted before the new Roll Call.
 One card moves a deck by a few points, and each such number can be 3 or 4 off either way, so the shares are rough. These stand out clearly:
 
 - One Great Side loses by Bombers (9), a Trapdoor (7) and a Torpedo (6).
@@ -120,7 +175,7 @@ One card moves a deck by a few points, and each such number can be 3 or 4 off ei
 
 What stands: five fights, four decks, eleven rewards, six parts, a voyage of three fights in `../board/voyage.js`, the refresher, and eight moving pictures. It plays by mouse and by touch.
 
-- Counting: `count/count.mjs` for how often a deck wins, `count/half.mjs` for what one card more does. Both say how at their top. Compare on the same seeds, and count a dull person with PLAIN.
+- Counting: `count/count.mjs` for how often a deck wins, `count/half.mjs` for what one card more does, `count/sail.mjs` for whole voyages. Each says how at its top. Compare on the same seeds, and count a dull person with PLAIN.
 - To try a rule, copy `fullside`, `names` and `board/*.js` to another folder, change `core.mjs` there, and run `count/count.mjs` in the copy.
 - `mouse.check.mjs` runs alone. Beside a long count it is too slow and fails for no reason.
 - The names are the lead's, in `../names/fullside.json`. Where a rule here says something else, `words.mjs` says so, with a date.
@@ -129,7 +184,7 @@ What is open:
 
 - Grit is the best single card for The Boats half way through a run, and it belongs to another plan.
 - Give Hard Over nothing instead of 1 while she has not swung, and a dull player falls from 24 to 16 of 100. One Great Side then loses about 8.
-- In the voyage 4 lights come back between fights (`mends`). It was never compared with another number.
+- The cards were counted before Hard changed. Shutters, Tugs and Fighters are worth more now, and nobody has counted how much.
 - On a phone some labels still touch: the number of an order over a foe's mark, and a foe's mark at the edge of a side's button.
 
 ## Tried and left out

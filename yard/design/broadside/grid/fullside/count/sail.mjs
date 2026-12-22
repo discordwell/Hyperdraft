@@ -1,7 +1,7 @@
 // Whole voyages: three fights in a row with one deck, a card after each, a part before the last.
 //   node fullside/count/sail.mjs <players> <voyages>             how many come home, and with how many lights each fight is left
 //   MENDS=2,4,6 node fullside/count/sail.mjs THREE,PLAIN 96      the same voyages with other numbers of lights that come back between the fights
-// PICK=fit (the way he took is the way he goes on: a card of the plan he has most cards of, or none), any (whatever lies there), none. FROM: the first seed, 0.
+// FOES=hard, or regular. PICK=fit (a card of the plan the deck has most cards of, or none), any (whatever lies there), none. FROM: the first seed, 0.
 import { fileURLToPath } from 'node:url'
 import * as R from '../rules.mjs'
 import * as V from '../../board/voyage.js'
@@ -20,13 +20,13 @@ const PICK = {
 /** One voyage: { home, left: lights after each fight won }. */
 function sail(seed, who, mends, pick) {
   const rules = { ...R, VOYAGE: { ...R.VOYAGE, mends } }, left = []
-  for (let v = V.sail(rules, seed); ;) {
+  for (let v = V.sail(rules, seed, FOES); ;) {
     const s = play(V.fight(rules, v), who); if (!s.won) return { home: 0, left }
     left.push(s.end.hull); v = V.beaten(rules, v, s.end); if (v.done) return { home: 1, left }
     v = V.take(v, ...PICK[pick](v.offer, v))
   }
 }
-const { MENDS = R.VOYAGE.mends, FROM = 0 } = process.env, [, , a, b, c, d, e, f] = process.argv
+const { FOES = 'hard', MENDS = R.VOYAGE.mends[FOES], FROM = 0 } = process.env, [, , a, b, c, d, e, f] = process.argv
 if (a === 'job') { const out = []; for (let seed = +d; seed <= +e; seed++) out.push(sail(seed, b, +c, f)); console.log(JSON.stringify(out)); process.exit() }
 const pick = process.env.PICK ?? 'fit', got = {}, jobs = []
 for (const who of a.split(',')) for (const m of String(MENDS).split(',')) for (let i = 1; i <= +b; i += 4) jobs.push([who, m, +FROM + i, +FROM + Math.min(+b, i + 3), pick])
