@@ -182,7 +182,8 @@ export type DamageOp = {
   readonly amount: Amount;
   /** Hits, each worked out separately (rule 67). A count (V10) is read once, as the operation starts. */
   readonly times: number | Amount;
-  readonly target: SelOf<"chosen" | "allEnemies" | "subject" | "player" | "named">;
+  /** `self`: an enemy's own action costs him health (a man bitten as he reaches). */
+  readonly target: SelOf<"chosen" | "allEnemies" | "subject" | "player" | "named" | "self">;
 };
 export type BlockOp = { readonly op: "block"; readonly amount: Amount };
 export type DrawOp = { readonly op: "draw"; readonly n: Amount };

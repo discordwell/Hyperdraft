@@ -40,6 +40,7 @@ export const act1Look: ActLook = {
     cuffed_to_the_witness: s("flats", "street", null, "the back stairs of the county jail, going down"),
     dips_on_the_trolley_act1: s("flats", "street", "trolley", "a crowded trolley stop in the Flats"),
     the_eleventh_day_of_the_dance: s("lantern_row", "room", "bar", "the Starlight Ballroom on Lantern Row, eleven days into a dance marathon"),
+    nobody_touches_him: s("flats", "street", null, "the Kessler rail yards before the day shift"),
     captain_royce: s("flats", "room", "bench", "the Fourth Precinct at two in the morning: the bench, the rail and the cells behind"),
   },
   names: {
@@ -71,7 +72,8 @@ export const act1Look: ActLook = {
     "the lifter": null,
     "the motorman's friend": null,
   },
-  paintedAs: { mr_plumb: "professor", mr_osgood: "butler", victor: "goon", arne_skog: "peacoat", captain_royce: "flatfoot", royces_patrolman: "yard_bull", major_farrell: "usher" },
+  paintedAs: { mr_plumb: "professor", mr_osgood: "butler", victor: "goon", arne_skog: "peacoat", captain_royce: "flatfoot", royces_patrolman: "yard_bull", major_farrell: "usher", duchess: "sewer_rat", gate_bull: "yard_bull" },
+  tall: { duchess: 0.42, victor: 1.12 },
   standsAs: { colonel_bixby: "debtor", sid_pomeroy: "bookkeeper", eddie_marsh: "debtor" },
   wears: {},
   facesAs: { colonel_bixby: "motorman", sid_pomeroy: "super", eddie_marsh: "drifter" },

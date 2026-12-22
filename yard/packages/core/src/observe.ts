@@ -164,7 +164,7 @@ export type IntentView = {
   readonly second?: SecondView;
 };
 
-/** An intent's second move: what makes him (`step`: the name of the step he guards, for `reach`), and the move as it would land. */
+/** An intent's second move: what makes him (`step`: for `reach`, the name of the open step he guards), and the move as it would land. */
 export type SecondView = { readonly when: "hit" | "anyHit" | "reach"; readonly step: string | null; readonly name: string; readonly text: string; readonly parts: readonly PartView[] };
 
 /**
