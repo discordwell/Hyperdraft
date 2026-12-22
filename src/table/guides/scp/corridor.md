@@ -21,6 +21,6 @@ Two cells at once are enough. The second holds a lie, so that they have to choos
 
 They walk through one closed door a turn for 2 cards. Two closed doors stop them; one does not.
 
-## Against The Wreckers
+## Against The Wrecking Crew
 
 The first door they break each turn is gone. Close a cheap one first.

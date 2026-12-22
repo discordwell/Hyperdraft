@@ -13,7 +13,7 @@ Two duelists, 8000 life points each, five decks of 40 cards from the years aroun
 - **Silence says nothing.** The other side is never told whether you had a card to answer with. Our bot sees no hidden card: it deals the hidden ones anew each time it thinks, and goes by what your cards let pass.
 - A card that says "1 monster" asks which one.
 
-**The bots.** Regular takes every face-down card for nothing and attacks into it, and answers at the first chance that does any good. Hard weighs what a face-down card may be, and saves an answer for something worse.
+**The bots.** Regular sees to the end of the turn it is in, takes every face-down card for nothing and attacks into it, and answers at the first chance that does any good. Hard looks three turns on, weighs what a face-down card may be, names it when it is fairly sure, and saves an answer for something worse. What a position is worth and what a hidden card is likely to be were learned from its own matches; when cards or decks change, `scripts/table/duel_learn.py` learns them again.
 
 ## What a turn asks of you
 
@@ -44,3 +44,5 @@ The first match is Warriors against Goat Control.
 ## Where it lives
 
 `src/engine/yugioh_core.py` the rules, `src/cards/yugioh/core_cards.py` the cards, `core_decks.py` the decks, `src/ai/yugioh/` the port and the bot, `src/table/games/yugioh.py` the board. `tests/test_yugioh_core_cards.py` plays every card the decks hold and checks what it did.
+
+The page is `frontend/src/table/games/yugioh/`: `layout.ts` is the court's camera (desk and phone), `Slab.tsx` what stands on it, `Field.tsx` the rows and where things are put, `Asked.tsx` the question and the cards to pick from, `Fight.tsx` the two numbers, `Blow.tsx` and `Shards.tsx` what each monster and card does when it strikes or breaks. `src/wiki/yugioh.py` is the wiki; `terms.json` (the words explained on a card) is made from its glossary, and `tests/table/test_yugioh_rules.py` plays what the wiki says.

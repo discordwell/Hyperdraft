@@ -1,6 +1,6 @@
 /** What a card game gives the frame: `games/<id>/index.tsx`, default export `defineGame({...})`. Loaded when its page opens. */
 import type { ComponentType, ReactNode } from 'react';
-import type { Beat, Board, Deck, Move, Page, Step, Who } from './types';
+import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
 
 export type CardOf<B extends Board> = B['cards'][string];
@@ -72,7 +72,7 @@ export interface GameModule<B extends Board = Board> {
   /** A picture the game draws itself, for an `art` that is no file. It fills its box, about `width` px wide (the wiki shows cards and decks by it). */
   Art?: ComponentType<{ art: string; width: number }>;
   /** Something that stands first on the door, above the decks (Magic: the draft). */
-  DoorTop?: ComponentType;
+  DoorTop?: ComponentType<{ level: Level; onLevel: (level: Level) => void }>;
   /** What there is between the matches of a run (`/draft/<id>/run/<run>`), and where the end of one of its matches leads
    * instead of a rematch. */
   Run?: ComponentType<{ id: string; onIntro: () => void }>;
@@ -114,6 +114,8 @@ export interface GameModule<B extends Board = Board> {
   endWord?: (move: Move, board: B) => string;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
+  /** The card whose question stands open. When it was let go on one of the answers, that is the answer. */
+  asking?: (board: B) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
   modeName?: (move: Move, board: B) => ReactNode;
 

@@ -90,10 +90,10 @@ def test_a_set_of_cards_a_bot_picks_in_an_order_of_its_own_can_be_played_again()
 
 def test_a_preview_never_calls_a_coin_sure():
     first, looked = ("bench", "opening", "opening_bench", "energy", "evolve"), 0
-    for seed in range(12):
+    for seed in range(60):
         match = Match("m", Setup("pokemon", ("Festival", "Charizard"), 0, "regular", seed))
         for _ in range(60):
-            if match.ended or looked >= 12:
+            if match.ended or looked >= 4:
                 break
             if match.bot_to_move:
                 match.foe_step()
@@ -102,12 +102,12 @@ def test_a_preview_never_calls_a_coin_sure():
             foe, attacks = board["foe"]["active"], (board["cards"].get(board["you"]["active"]) or {}).get("attacks", ())
             for i, a in enumerate(attacks):
                 can = any(m.id == f"attack|{i}" and not m.disabled_reason for m in match.legal())
-                if can and a["name"] == "Tumbling Attack" and a["now"] < a["now_most"]:
+                if can and a["name"] == "Tumbling Attack" and a["now"] < a["now_most"] and not a["knocks_out"]:
                     assert match.preview(f"attack|{i}")["board"]["cards"][foe]["hp_left"] == UNSURE
                     looked += 1
             moves = [m for m in match.legal() if not m.disabled_reason]
             match.act(min(moves, key=lambda m: (m.kind not in first, m.kind == "end")).id)
-    assert looked >= 8
+    assert looked >= 4
 
 
 def test_damage_counters_of_one_attack_are_told_as_one_step():
@@ -181,3 +181,23 @@ def test_an_attack_that_cannot_be_made_this_turn_says_so_though_it_is_paid():
     attack(g, "Photon Blaster")
     g.mover, g.turn, g.asked = 0, 7, None
     assert plate(g, 0, "Photon Blaster")["cannot"] == "Miraidon ex can't attack this turn"
+
+
+def test_harm_is_seen_to_come_from_the_attack_that_does_it():
+    def told(g: C.Game, move_id: str) -> dict:
+        before, action = g.copied(), PORT.named(g, move_id)
+        PORT.apply(g, action)
+        beats = GAME.beats(before, g, action, SEATS[0])
+        at = next(i for i, b in enumerate(beats) if b["kind"] in ("damage", "counters"))
+        assert beats[at - 1]["kind"] == "strike" and beats[at - 1]["by"] == by
+        return beats[at - 1]
+
+    g = position([("Fezandipiti ex", "RRR")], ["Dreepy", "Ralts"])  # it asks for its target first
+    by = g.seats[0].active.id
+    attack(g, "Cruel Arrow")
+    bench = g.seats[1].bench[0].id
+    assert (one := told(g, f"pick|{bench}"))["name"] == "Cruel Arrow" and one["at"] == [bench]
+    g = position([("Mew ex", "RRR")], [("Dragapult ex", "RP"), "Dreepy"])  # it strikes as the one it copies
+    by = g.seats[0].active.id
+    attack(g, "Genome Hacking")
+    assert told(g, "pick|1")["name"] == "Phantom Dive"

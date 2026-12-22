@@ -18,6 +18,17 @@ export interface Hold {
   picked: readonly Spot[];
 }
 
+/** A way to use a card that is named beside it ("use:0"), and no place where it would stand. */
+export const isUse = (spot: Spot): boolean => spot.startsWith('place:use:');
+
+/** What a thing is taken up for. One that can do nothing but one aimed use (a ninja, once nobody has blocked) is held for
+ * that at once, so that what it is let go on is its answer. */
+export function takenUp(moves: readonly Move[], source: string): Hold {
+  const own = moves.filter((m) => can(m) && m.source === source);
+  const use = own[0]?.placement ? place(own[0].placement) : null;
+  return { source, picked: use && isUse(use) && own.every((m) => m.placement === own[0].placement && m.targets.length > 0) ? [use] : [] };
+}
+
 export const can = (m: Move): boolean => m.why_not === null;
 
 /** Placements that stand nowhere on the board ("face down", a colour of mana): no spot, but one of the ways to choose from. */
@@ -129,6 +140,12 @@ export function refusalOf(moves: readonly Move[], id: string): string | null {
   if (!own.length || own.some(can)) return null;
   const whys = new Set(own.map((m) => m.why_not));
   return whys.size === 1 ? own[0].why_not : [...new Set(own.map((m) => `${m.label}: ${m.why_not!}`))].join('\n');
+}
+
+/** Why what is held cannot be aimed at this thing, where the game says so: "A Taunt stands in the way". */
+export function refusedAt(moves: readonly Move[], hold: Hold, id: string): string | null {
+  const at = [...hold.picked, thing(id)];
+  return moves.find((m) => !can(m) && m.source === hold.source && spotsOf(m).join() === at.join())?.why_not ?? null;
 }
 
 /** Moves that stand on no thing or place: end the turn, pass, yes and no. */

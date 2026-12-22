@@ -80,3 +80,24 @@ def test_lines_are_weighed_until_the_time_is_up_and_not_longer():
         began = time.monotonic()
         fared = weigh(game, game, "p1", lines, 1, until=began + seconds)
         assert time.monotonic() - began < seconds + 0.1 and len(fared) == 9 and fared[0].won
+
+
+async def test_a_move_or_an_undo_asked_twice_at_one_step_is_done_once(tmp_path, monkeypatch):
+    """A page that heard no answer asks again (2026-12-22): the second undo took one more move back."""
+    monkeypatch.setattr(store, "FOLDER", tmp_path)
+    match = begin("hearthstone", 3)
+    seated = table._seated[match.id] = table.Seated(match)
+    try:
+        while match.foe_step():
+            pass
+        for _ in range(2):
+            at, toss = len(match.steps) - 1, next(a.id for a in match.legal() if a.kind == "toss" and not a.disabled_reason)
+            pages = [await table.move(match.id, table.Move(move=toss, at=at)) for _ in range(2)]
+            made = [s["n"] for s in pages[0]["steps"]]
+            assert made and [s["n"] for s in pages[1]["steps"]] == made and pages[1]["refused"] is None
+        assert match.undo_refusal is None and len(match._past) == 2
+        at = len(match.steps) - 1
+        pages = [await table.undo(match.id, table.At(at=at)) for _ in range(2)]
+        assert [len(p["steps"]) for p in pages] == [1, 1] and len(match._past) == 1
+    finally:
+        del table._seated[match.id]

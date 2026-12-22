@@ -48,7 +48,44 @@ def draft(rng: random.Random) -> Iterator[tuple[list[Row], Any]]:
             yield rows, g.over if g.over in (0, 1) else None
 
 
-GAMES = {"draft": draft}
+def finance(rng: random.Random) -> Iterator[tuple[list[Row], Any]]:
+    """The served decks against each other. A side may overrate three of its cards, so that a card the judge never plays is
+    learned about too, and now and then a side does not take the best line it sees."""
+    from src.ai.finance.judge import JUDGE, Judge, features
+    from src.ai.finance.mind import Mind
+    from src.ai.finance.search import Level, plan
+    from src.cards.finance.floor import DECKS, deck
+    from src.engine import finance_core as C
+    from src.engine.finance_core import CARDS
+    look = Level(width=1, nodes=90)
+    while True:
+        decks = [rng.choice(list(DECKS)) for _ in range(2)]
+        f, judges = C.new_floor(rng.getrandbits(40), (deck(decks[0]), deck(decks[1]))), []
+        for name in decks:
+            weights = dict(JUDGE.weights)
+            for card in rng.sample(sorted(DECKS[name]), 3) if rng.random() < 0.6 else ():
+                much = rng.choice((-0.5, 0.4, 0.8))
+                weights["floor." + card] = weights.get("floor." + card, 0.0) + much
+                if CARDS[card].kind == C.ORDER:
+                    weights["hand." + card] = weights.get("hand." + card, 0.0) - abs(much)
+            judges.append(Judge(weights))
+        minds = [Mind(i, look, rng, judges[i]) for i in (0, 1)]
+        day, rows = -1, []
+        while f.winner is None and f.turn < 90:
+            if f.phase == "main" and f.ask is None and f.turn != day:
+                day = f.turn
+                if rng.random() < KEEP:
+                    rows.append((f.active, features(f)))
+                if rng.random() < 0.08:
+                    f = rng.choice(plan(f, f.active, look, judges[f.active])[:6]).floor
+                    if f.winner is None:
+                        C.apply(f, ("end",))
+                    continue
+            C.apply(f, minds[C.to_move(f)].move(f))
+        yield rows, f.winner
+
+
+GAMES = {"draft": draft, "finance": finance}
 
 
 def _play(job: tuple[int, argparse.Namespace]) -> tuple[int, int]:
