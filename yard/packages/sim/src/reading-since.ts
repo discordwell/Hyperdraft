@@ -174,7 +174,8 @@ export type Met = {
   readonly gone: Readonly<Record<string, number>>;
 };
 
-const thousandth = (x: number): number => Math.round(1000 * x) / 1000;
+/** As kept in the facts: fine enough that rounding it again for a line gives what rounding once would. */
+const kept = (x: number): number => Math.round(1e5 * x) / 1e5;
 
 /** `byRun`: for each run that met any, its fights. */
 function tookOf(byRun: readonly (readonly KitFight[])[]): Took {
@@ -185,8 +186,8 @@ function tookOf(byRun: readonly (readonly KitFight[])[]): Took {
   const se = Math.sqrt(byRun.reduce((s, fs) => s + fs.reduce((x, f) => x + cost(f) - takes, 0) ** 2, 0)) / all.length;
   return {
     ...{ runs: byRun.length, ended: byRun.filter((fs) => fs.some((f) => !f.won)).length, fights: all.length },
-    ...{ takes: thousandth(takes), se: thousandth(se), turns: thousandth(mean((f) => f.turns)) },
-    ...{ free: thousandth(mean((f) => (f.won && f.hpOut >= f.hpIn ? 1 : 0))), short: thousandth(mean((f) => (f.won && f.turns <= 2 ? 1 : 0))) },
+    ...{ takes: kept(takes), se: kept(se), turns: kept(mean((f) => f.turns)) },
+    ...{ free: kept(mean((f) => (f.won && f.hpOut >= f.hpIn ? 1 : 0))), short: kept(mean((f) => (f.won && f.turns <= 2 ? 1 : 0))) },
   };
 }
 
@@ -194,10 +195,10 @@ function tookOf(byRun: readonly (readonly KitFight[])[]): Took {
 function pooled(ts: readonly Took[], weights: readonly number[] = ts.map((t) => t.fights)): Took {
   const all = weights.reduce((s, w) => s + w, 0);
   const sum = (of: (t: Took) => number): number => ts.reduce((s, t) => s + of(t), 0);
-  const mean = (of: (t: Took) => number): number => thousandth(ts.reduce((s, t, i) => s + (of(t) * weights[i]!) / all, 0));
+  const mean = (of: (t: Took) => number): number => kept(ts.reduce((s, t, i) => s + (of(t) * weights[i]!) / all, 0));
   return {
     ...{ runs: sum((t) => t.runs), ended: sum((t) => t.ended), fights: sum((t) => t.fights) },
-    ...{ takes: mean((t) => t.takes), se: thousandth(Math.hypot(...ts.map((t, i) => (t.se * weights[i]!) / all))), turns: mean((t) => t.turns), free: mean((t) => t.free), short: mean((t) => t.short) },
+    ...{ takes: mean((t) => t.takes), se: kept(Math.hypot(...ts.map((t, i) => (t.se * weights[i]!) / all))), turns: mean((t) => t.turns), free: mean((t) => t.free), short: mean((t) => t.short) },
   };
 }
 
