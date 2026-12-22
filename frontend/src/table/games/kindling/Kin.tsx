@@ -36,7 +36,7 @@ export function Kin({ id, who, spot, ghost = false, behind = false, onPoint }: {
   const then = seen?.kind === 'creature' ? seen : undefined;
   const size: Size = c.size ?? 'small';
   const m = measure(c.form);
-  const h = front ? half.tall[size] : half.small[size];
+  const h = front ? half.tall[size] : Math.min(half.small[size], (plan.wide ? 134 : 50) / m.r); // spread wings do not reach over the next one
   const vast = front && size === 'vast';
   const point = front ? half.front : half.bench(spot);
   const cut = vast ? h * 0.1 : 0; // the vast stand behind the table, and its edge hides their feet

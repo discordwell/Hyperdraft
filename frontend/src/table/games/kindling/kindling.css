@@ -154,7 +154,7 @@
 .kin .t-thing[data-acting] { scale: none; }
 
 /* ---- paper */
-.kin-slip { position: relative; display: block; width: 100%; height: 100%; container-type: size; border-radius: 3px; background: linear-gradient(168deg, #fdf6e4, #f3e5c6 70%, #e6d2b0); box-shadow: 0 1px 0 #fffdf2 inset, 0 5px 12px #2a22403d, 0 1px 3px #2a224066; color: #2b2f4a; --b: 24cqw; --s: 27cqw; }
+.kin-slip { position: relative; display: block; width: 100%; aspect-ratio: 1 / 1.34; container-type: size; border-radius: 3px; background: linear-gradient(168deg, #fdf6e4, #f3e5c6 70%, #e6d2b0); box-shadow: 0 1px 0 #fffdf2 inset, 0 5px 12px #2a22403d, 0 1px 3px #2a224066; color: #2b2f4a; --b: 24cqw; --s: 27cqw; }
 .kin-photo { position: absolute; left: 5.5%; right: 5.5%; top: 4.2%; height: 77%; overflow: hidden; box-shadow: 0 0 0 1px #5b3a2a33; }
 .kin-photo .t-painting { object-position: 50% 28%; }
 .kin-beads { position: absolute; left: 5.5%; bottom: 3.4%; display: flex; gap: 3cqw; } /* at the left: that is what a full hand still shows */
@@ -176,7 +176,6 @@
 .kin-hand .t-hand-card:not([data-can]) .kin-slip, .kin-hand .t-hand-card[data-can=no] .kin-slip { filter: brightness(.9) saturate(.85); }
 .kin-hand .t-fate { display: none; }
 @media (hover: hover) { .kin-hand .t-hand-card:hover:not([data-held]) { transform: translate(var(--up-x), -12%) scale(1.14); z-index: 29 !important; } }
-.t-held-card .kin-slip { height: 100%; }
 /* Over whoever may have it the card is small, so that what it changes there is seen; at a mouth its edge glows already. */
 .t-table[data-game=kindling] .t-held[data-aimed] .t-held-card { scale: .52; transition: scale .16s; }
 .t-table[data-game=kindling]:has(.kin-spot[data-aimed]) .t-held .kin-slip::after { content: ''; position: absolute; inset: 0; border-radius: 3px; box-shadow: 0 0 0 3px #ff9b3a inset, 0 0 34px 10px #ff7a1fcc, 0 0 30px 8px #ff8a2f99 inset; animation: kin-flicker .5s infinite; }
