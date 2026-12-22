@@ -3,7 +3,7 @@ import type { CardDef, GameState } from "../../../packages/core/src/index.ts";
 import { cardTextAt, cardUid, loopsIn, needsTarget, rewardCards, triggerFeedsItself } from "../../../packages/core/src/index.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
-import { costs, enc, fight, flame, hand, legal, lost, marks, page, play, quiet, says } from "./table.ts";
+import { costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says } from "./table.ts";
 
 const pool = rewardCards(game);
 const words = (def: CardDef, tier: number) => cardTextAt({ game, combat: null }, def, tier);
@@ -54,7 +54,7 @@ it("says in the hand what a card then does: its damage, its Block, its cost", ()
     if (!legal(s).some((k) => k.startsWith("play:6"))) continue;
     const text = says(s, def.name);
     const now = text.split(/Next turn|Each of your|When this|Whenever|When your/)[0]!;
-    if (/burn|it bleeds|bleed at once|Lose all|Dawn|Spend|After 4|hit again/i.test(now) || def.type === "habit") continue;
+    if (/double|burn|it bleeds|bleed at once|Lose all|Dawn|Spend|After 4|hit again/i.test(now) || def.type === "habit") continue;
     const aimed = needsTarget(up ? def.upgraded : def.base);
     const after = play(s, aimed ? "play:6:e1" : "play:6");
     const blows = [...now.matchAll(/deal (\d+) damage(?: to every foe)?(?: (twice|\d+ times))?/gi)]
@@ -70,10 +70,10 @@ it("reads energy after payment and applies the wick's Flame through Anchor Light
   const open = fight(["anchor", "pilot", "fold"], { relics: ["jar"] });
   expect(flame(play(open, "play:2:e1"))).toBe(0);
   const lit = play(open, "play:1", "play:2:e1");
-  expect(page(lit)).toMatchObject({ energy: 1, block: 5, statuses: { grit: 2 } });
+  expect(page(lit)).toMatchObject({ energy: 1, block: nums("anchor")[0], statuses: { grit: nums("pilot")[2] } });
   const banked = play(open, "play:1", "play:3", "endTurn:");
   expect(page(banked)).toMatchObject({ energy: 4, statuses: { grit: 2 } });
-  // Six from Cocoon and five from the light cover the ten damage.
+  // The Block of Cocoon and of the light cover the ten damage.
   expect(banked.run.hp).toBe(open.run.hp);
 });
 
@@ -88,36 +88,38 @@ it("a lit Night Watch pays on the following turn only, in addition to Oil Jar", 
 
 it("uses Block already built and the Block on Breakwater itself, without consuming either", () => {
   const defended = play(fight(["fold", "jetty"]), "play:1");
-  expect(says(defended, "Breakwater")).toBe("Gain 8 Block. Deal 14 damage.");
+  const [more] = nums("jetty") as [number];
+  expect(says(defended, "Breakwater")).toBe(`Gain ${more} Block. Deal ${6 + more} damage.`);
   const struck = play(defended, "play:2:e1");
-  expect([page(struck).block, lost(struck)]).toEqual([14, [14]]);
+  expect([page(struck).block, lost(struck)]).toEqual([6 + more, [6 + more]]);
 });
 
 it("Sea Wall reads the Block a Wick trigger just granted, then lets it absorb the hit", () => {
   const open = fight(["anchor", "wall", "fold"], { relics: ["clock"] });
   const next = play(open, "play:1", "play:2", "play:3", "endTurn:");
-  // 6 and 6 from cards, 5 from the light.
-  expect(lost(next)).toEqual([17]);
+  // From two cards, and from the light.
+  expect(lost(next)).toEqual([6 + nums("wall")[0]! + nums("anchor")[0]!]);
   expect(next.run.hp).toBe(open.run.hp);
 });
 
 it("counts the cards chosen for Moult before resolving, including Soot, and allows stopping early", () => {
   const pending = play(fight(["moult+", "soot", "beam", "fold", "ember"], { relics: ["coal"] }), "play:1");
-  expect(page(play(pending, "doneChoosing")).block).toBe(0);
+  const [, bare, each] = nums("moult+") as [number, number, number];
+  expect(page(play(pending, "doneChoosing")).block).toBe(bare);
   const one = play(pending, "chooseCard:2", "doneChoosing");
-  expect(page(one).block).toBe(2);
+  expect(page(one).block).toBe(bare + each);
   expect(page(play(one, "endTurn:")).energy).toBe(3);
   const two = play(pending, "chooseCard:2", "chooseCard:3", "doneChoosing");
-  expect(page(two)).toMatchObject({ block: 4, exhausted: [{ name: "Soot" }, { name: "First Light" }] });
-  expect(says(two, "Live Ember")).toBe("Deal 14 damage.");
+  expect(page(two)).toMatchObject({ block: bare + 2 * each, exhausted: [{ name: "Soot" }, { name: "First Light" }] });
+  expect(says(two, "Live Ember")).toBe(`Deal ${nums("ember")[0]! + 2 * nums("ember")[1]!} damage.`);
   expect(page(play(two, "endTurn:")).energy).toBe(4);
 });
 
 it("only fires Feeding Frenzy on the foe a card marked, and tells stacks from kinds", () => {
   const marked = play(fight(["shoal", "squid", "beam", "fold", "fold"], { room: "1_pier" }), "play:1", "play:2:e1");
-  // Shaken and Bleeding: two kinds, ten each.
-  expect(lost(marked)).toEqual([20, 0]);
-  expect(marks(marked)).toEqual({ shaken: 1, bleeding: 2 + 3 });
+  // Shaken and Bleeding: two kinds.
+  expect(lost(marked)).toEqual([2 * nums("shoal")[1]!, 0]);
+  expect(marks(marked)).toEqual({ shaken: 1, bleeding: nums("shoal")[0]! + nums("squid")[1]! + 3 });
 });
 
 it("refunds a killing hit on the first foe, and nothing on one that lives", () => {

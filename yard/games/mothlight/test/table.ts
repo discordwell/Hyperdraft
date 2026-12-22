@@ -1,7 +1,7 @@
 // A fight laid out for a test: the hand in this order and what lies under it, what the run holds, and plays by their keys.
 
 import type { ActNo, GameState } from "../../../packages/core/src/index.ts";
-import { cardUid, caseId, createLog, encounterKey, legalAction, newRun, observe, relicId, rngKeys, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { cardTextAt, cardUid, caseId, createLog, encounterKey, legalAction, newRun, observe, relicId, rngKeys, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 
@@ -38,6 +38,8 @@ export function play(state: GameState, ...keys: string[]): GameState {
   }
   return state;
 }
+/** The numbers in a card's words, in their order: a rule is tested on whatever numbers the cards have today. */
+export const nums = (card: string): number[] => [...cardTextAt({ game, combat: null }, game.content.cards[cardKey(card.replace("+", ""))]!, card.endsWith("+") ? 1 : 0).matchAll(/\d+/g)].map(Number);
 export const legal = (state: GameState): string[] => observe(game, state).legal.map((l) => l.key);
 
 export function page(state: GameState) {
