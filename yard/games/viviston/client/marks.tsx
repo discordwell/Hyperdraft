@@ -40,12 +40,15 @@ const MARKS = {
   blood: <path d="M24 4C31 15 38 22 38 31A14 14 0 0 1 10 31C10 22 17 15 24 4Z" fill="currentColor" />,
   lamp: <><circle cx={24} cy={24} r={9} fill="currentColor" /><path d="M24 4V9M24 39V44M4 24H9M39 24H44M10 10L13.4 13.4M34.6 34.6L38 38M38 10L34.6 13.4M13.4 34.6L10 38" {...S} /></>,
   day: <><path d="M5 33H43M11 40H37" {...S} /><path d="M12 33A12 12 0 0 1 36 33Z" fill="currentColor" /><path d="M24 9V14M8 16L11.5 19.5M40 16L36.5 19.5" {...S} /></>,
-  gate: <><path d="M24 6V12M24 12L33 35H15Z" {...S} /><path d="M9 38C14 34 18 42 24 38S34 34 39 38" {...S} /><circle cx={24} cy={6} r={3} fill="currentColor" /></>,
-  port: <><circle cx={24} cy={9} r={4.4} {...S} /><path d="M24 13.4V42M14 20H34M8 28C9 37 16 42 24 42S39 37 40 28M8 28L4.6 33.4M8 28L13 32M40 28L43.4 33.4M40 28L35 32" {...S} /></>,
-  quiet: <path d="M6 30C10 26 14 26 18 30S26 34 30 30S38 26 42 30M11 38C14 35 17 35 20 38S27 41 30 38S35 35 38 38M27 8A9.4 9.4 0 1 0 36 19A7.6 7.6 0 0 1 27 8Z" {...S} />,
-  lifeboat: <><path d="M5 27H43C41 35 36 39 30 39H18C12 39 7 35 5 27Z" fill="currentColor" /><circle cx={15} cy={20} r={3.8} fill="currentColor" /><circle cx={24} cy={17.4} r={4.2} fill="currentColor" /><circle cx={33} cy={20} r={3.8} fill="currentColor" /></>,
-  graveyard: <path d="M4 38C16 42 32 42 44 36M10 39C8 28 10 18 17 11M18 40.6C16 30 18 20 24 13M26 40.4C25 32 27 24 32 18M34 39C34 33 35 28 39 24" {...S} />,
-  signal: <><path d="M10 4V45" {...S} /><path d="M12 5L40 7L33 12L40 17L12 19Z" fill="currentColor" /><path d="M12 21L36 22.4V33.6L12 35Z" {...S} strokeWidth={2.2} /><path d="M12 28.2L36 28" {...S} strokeWidth={4.4} strokeLinecap="butt" /><path d="M12 37L29 40.4L12 43.8Z" fill="currentColor" /></>,
+  gate: <path d="M9 5V43M39 5V43M9 24H17M39 24H31" {...S} strokeWidth={4.4} strokeLinecap="butt" />,
+  port: <><path d="M18 6H7V42H18M30 6H41V42H30" {...S} strokeWidth={4.4} strokeLinecap="butt" strokeLinejoin="miter" /><path d="M17 17H31V31H17Z" fill="currentColor" /></>,
+  quiet: <circle cx={24} cy={24} r={17} fill="none" stroke="currentColor" strokeWidth={4.2} strokeDasharray="7.6 5.75" />,
+  lifeboat: <path d="M24 29V13M12.6 34L5.4 23.6M35.4 34L42.6 23.6" {...S} strokeWidth={8.8} />,
+  graveyard: <path d="M21 6L5 23L13 32L18 25L14 19L23 11ZM28 9L43 26L26 44L20 37L29 28L25 20Z" {...S} strokeWidth={3.4} strokeLinejoin="miter" />,
+  signal: <path d="M2 36H13L16 29L19 36H21L26 4L31 36H35L38 30L41 36H46" {...S} strokeWidth={3.6} />,
+  fight: <path d="M24 4L42 24L24 44L6 24Z" fill="currentColor" />,
+  hard: <><path d="M24 4.5L43.5 24L24 43.5L4.5 24Z" {...S} strokeWidth={5} strokeLinejoin="miter" /><circle cx={24} cy={24} r={6.6} fill="currentColor" /></>,
+  boss: <><path d="M4 9V39M44 9V39M4 24H44" {...S} strokeWidth={4.6} strokeLinecap="butt" /><path d="M24 9L38 24L24 39L10 24Z" fill="currentColor" /></>,
   undo: <path d="M17 9L7 18L17 27M8 18H28A12 12 0 0 1 28 42H20" {...S} strokeWidth={4} />,
   go: <path d="M8 24H38M27 12L39 24L27 36" {...S} strokeWidth={4} />,
   close: <path d="M12 12L36 36M36 12L12 36" {...S} strokeWidth={4} />,
@@ -61,8 +64,13 @@ const MARKS = {
 export type MarkName = keyof typeof MARKS;
 
 export const Mark = ({ name, size = 20 }: { readonly name: MarkName; readonly size?: number }) => <svg className="hf-mark" viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">{MARKS[name]}</svg>;
-/** The mark of a kind of stop; a fight has the ships that stand there instead. */
-export const STOP_MARK: Readonly<Record<Exclude<StopKind, "fight" | "hard" | "boss">, MarkName>> = { gate: "gate", port: "port", quiet: "quiet", lifeboat: "lifeboat", graveyard: "graveyard", signal: "signal" };
+/**
+ * The mark of a kind of stop, as a plot has them, each another shape: theirs are diamonds, whole where they fight, hollow
+ * with somebody in it where they hold one, broken where they are wrecks; a dock is two arms round a berth, the drift a ring
+ * that is hardly there, pods are three, a signal is a spike out of the noise, and the way in two posts with a gap. The way out has a bar
+ * and a ship across it.
+ */
+export const STOP_MARK: Readonly<Record<StopKind, MarkName>> = { gate: "gate", fight: "fight", hard: "hard", port: "port", quiet: "quiet", lifeboat: "lifeboat", graveyard: "graveyard", signal: "signal", boss: "boss" };
 
 // ---------------------------------------------------------------------------
 // The Orders' ships as a lookout's card shows them: the outline alone, black, from the side, bow to the left.
