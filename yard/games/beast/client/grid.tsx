@@ -1034,15 +1034,36 @@ function PayMark(props: { readonly size: number }) {
  */
 export const toldRoom = (s: MapStopFacts, g: Game): boolean => s.name !== undefined && s.been === undefined && g.content.map?.kinds[s.kind]?.dealt === "entered";
 
+/** A told name's line on its slip, and what a letter of it takes across, in px (display capitals at 11 px). */
+const TOLD = { h: 18, ch: 6.8 } as const;
+
 /**
- * The name of a room a tip told him, on a slip of paper stuck to its foot from then on. Regression (a first-time player,
- * 2026-12-22): No Such Department's tip said "The Meeting" in the log, nothing on the map said where that was, and he
- * pointed at rooms one at a time until he found it.
+ * Where a told name lies: at its room's foot, or across the room itself, or on its head, the first on the sheet that lies over
+ * no other room (on a phone's plan the next column's rooms stand half a room lower). Level with the room's own side near
+ * the sheet's edges, else about its middle, else whichever way is clear. The room it lies across is a Fight's, whose name says more than its sign does.
  */
-function ToldName(props: { readonly name: string; readonly room: Room; readonly most: number; readonly shut: boolean }) {
-  const b = props.room.box;
+export function toldAt(name: string, room: Room, rooms: readonly Room[], sheet: Rect): { readonly x: number; readonly y: number; readonly w: number } {
+  const { box: b, cx, cy } = room;
+  const w = Math.round(name.length * TOLD.ch) + 10;
+  const third = (cx - sheet.x) / sheet.w;
+  const [left, middle, right] = [b.x, cx - w / 2, b.x + b.w - w];
+  const xs = third < 1 / 3 ? [left, middle, right] : third > 2 / 3 ? [right, middle, left] : [middle, left, right];
+  const ys = [b.y + b.h - 2, cy - TOLD.h / 2, b.y + 2 - TOLD.h];
+  const on = (x: number, y: number): boolean => x >= sheet.x && x + w <= sheet.x + sheet.w && y >= sheet.y && y + TOLD.h <= sheet.y + sheet.h;
+  const over = (x: number, y: number): boolean => rooms.some((r) => r.id !== room.id && x < r.box.x + r.box.w - 2 && r.box.x + 2 < x + w && y < r.box.y + r.box.h - 2 && r.box.y + 2 < y + TOLD.h);
+  const [x, y] = ys.flatMap((y) => xs.map((x) => [x, y] as const)).find(([x, y]) => on(x, y) && !over(x, y)) ?? [xs[0]!, ys[0]!];
+  return { x, y, w };
+}
+
+/**
+ * The name of a room a tip told him, on a slip of paper stuck to the room from then on. Paper and not the highlighter,
+ * which the key says is a room open now. Regression (a first-time player, 2026-12-22): No Such Department's tip said "The
+ * Meeting" in the log, nothing on the map said where that was, and he pointed at rooms one at a time until he found it.
+ */
+function ToldName(props: { readonly name: string; readonly room: Room; readonly rooms: readonly Room[]; readonly sheet: Rect; readonly shut: boolean }) {
+  const at = toldAt(props.name, props.room, props.rooms, props.sheet);
   return (
-    <span aria-hidden="true" data-stop-told={props.room.id} className="display" style={{ position: "absolute", left: props.room.cx, top: b.y + b.h - 3, transform: "translateX(-50%) rotate(-2deg)", width: "max-content", maxWidth: props.most, boxSizing: "border-box", padding: "1px 4px", textAlign: "center", fontSize: 11, lineHeight: 1.05, letterSpacing: 0, background: INK.highlighter, color: INK.pencil, boxShadow: `1px 1px 0 ${INK.faded}`, opacity: props.shut ? 0.5 : 1, pointerEvents: "none", zIndex: 1 }}>
+    <span aria-hidden="true" data-stop-told={props.room.id} className="display" style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: TOLD.h, boxSizing: "border-box", display: "grid", placeItems: "center", transform: "rotate(-1.5deg)", whiteSpace: "nowrap", fontSize: 11, lineHeight: 1, letterSpacing: 0, background: props.shut ? INK.shut : INK.sheet, color: props.shut ? INK.faded : INK.pencil, border: `1px solid ${props.shut ? INK.faded : INK.print}`, boxShadow: props.shut ? undefined : `1px 2px 0 ${INK.faded}`, pointerEvents: "none", zIndex: 1 }}>
       {props.name}
     </span>
   );
@@ -1264,7 +1285,7 @@ export function SitePlan(props: { readonly note?: string | null; readonly map: M
         })}
         {map.stops.map((s) => {
           const room = sheet.rooms.get(s.id);
-          return room !== undefined && toldRoom(s, g) && <ToldName key={`${s.id}:told`} name={s.name!} room={room} most={2 * sheet.colW - 6} shut={state(s.id) === "shut"} />;
+          return room !== undefined && toldRoom(s, g) && <ToldName key={`${s.id}:told`} name={s.name!} room={room} rooms={[...sheet.rooms.values()]} sheet={sheet.grid} shut={state(s.id) === "shut"} />;
         })}
         {keep !== null && <div data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: keep.x, top: keep.y, width: keep.r - keep.x, height: keep.b - keep.y, pointerEvents: "none" }} />}
         {page !== null && <BossSpot page={page} box={bossPageOf(sheet, page)} thing={bossThing(g, props.act)} g={g} act={props.act} />}
@@ -1374,7 +1395,7 @@ export function PlanAcross(props: { readonly map: MapFacts; readonly open: Reado
       })}
       {map.stops.map((s) => {
         const r = rooms.get(s.id);
-        return r !== undefined && toldRoom(s, g) && <ToldName key={`${s.id}:told`} name={s.name!} room={r.room} most={2 * geo.pitch.x} shut={state(s.id) === "shut"} />;
+        return r !== undefined && toldRoom(s, g) && <ToldName key={`${s.id}:told`} name={s.name!} room={r.room} rooms={[...rooms.values()].map((x) => x.room)} sheet={{ ...box, x: 0, y: 0 }} shut={state(s.id) === "shut"} />;
       })}
       {here !== null && (
         <span aria-hidden="true" data-here-face="" style={{ position: "absolute", left: here.box.x - face / 3, top: here.box.y - face / 3, width: face, height: face, borderRadius: "50%", overflow: "hidden", boxShadow: `0 0 0 2px ${INK.chalk}`, pointerEvents: "none", zIndex: 1 }}>

@@ -62,6 +62,7 @@ import {
   sidesOf,
   stopSays,
   titleBlockOf,
+  toldAt,
   unknownSays,
 } from "../grid.tsx";
 import client from "../index.tsx";
@@ -773,6 +774,23 @@ describe("a room a tip has named", () => {
       const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(PAGES.get("board")!) as unknown as Store<GameShape> }, plan));
       expect([...markup.matchAll(/data-stop-told="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]])).toEqual([["c", "The Meeting"]]);
     }
+  });
+
+  // Regression (my own phone picture, 2026-12-22): on a phone, whose next column stands half a room lower, the name at the
+  // room's foot lay over half the Rest sign beside it.
+  it("lies over no other room", () => {
+    const room = (id: string, x: number, y: number) => ({ id, box: { x, y, w: 36, h: 30 }, cx: x + 18, cy: y + 15, wide: false });
+    const sheet = { x: 0, y: 0, w: 690, h: 190 };
+    const own = room("own", 354, 131);
+    expect(toldAt("The Meeting", own, [own, room("below", 354, 180)], sheet).y).toBe(159);
+    const leans = toldAt("The Moth Catcher", own, [own, room("a", 412, 106), room("b", 412, 155)], sheet);
+    expect(leans).toMatchObject({ x: 354 + 36 - 119, y: 159 });
+    // With one on each side, it lies across its own.
+    expect(toldAt("The Moth Catcher", own, [own, room("b", 412, 155), room("c", 296, 155)], sheet).y).toBe(137);
+    expect(toldAt("The Night Shift's Lockers", room("edge", 68, 131), [], sheet).x).toBe(68);
+    // The room where the course narrows stands across the way it would lie: it leans the other way, on the sheet.
+    const top = room("top", 183, 8);
+    expect(toldAt("The Night Shift's Lockers", top, [top, { ...room("wide", 298, 56), box: { x: 298, y: 0, w: 36, h: 140 } }], sheet)).toMatchObject({ x: 201 - 90, y: 36 });
   });
 });
 
