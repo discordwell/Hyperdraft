@@ -14,11 +14,11 @@ import { actText, howText } from "../how.ts";
 import { ahead } from "./ahead.ts";
 import { kinBlocks, shownStrikes } from "./block.ts";
 import { cardOf, caseOf, faceAt, foeOf, idOf } from "./data.ts";
-import { canBlock, gulpOf, has, isKin, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
+import { canBlock, foeRead, gulpOf, has, isKin, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { fallIntentHidden } from "./foes.ts";
 import { handLimit } from "./hand.ts";
 import { costNow, manaNow } from "./mana.ts";
-import { fallEndTurn } from "./payload.ts";
+import { fallEndTurn, strikeName } from "./payload.ts";
 import { cloudsOf, fallActs, fallPlays, inkTakes } from "./play.ts";
 import type { Count } from "./scales.ts";
 import { countsRead } from "./scales.ts";
@@ -159,7 +159,8 @@ export type HunterView = {
 export type StrikeView = {
   readonly ref: StrikeRef;
   readonly foe: number;
-  readonly name: string;
+  /** "the hunter's second strike", "Squid 3's strike". */
+  readonly says: string;
   readonly n: number | null;
   readonly flags: readonly HitFlag[];
   /** The followers that stand against it, in the order they meet it, for the orders shown. */
@@ -259,7 +260,7 @@ const AS_IT_CAME: ReadonlySet<string> = new Set(["joins", "cast", "laid"]);
 function creature(es: EncSim, s: FallState, f: Follower): Creature {
   const { game } = es;
   const fc = cardOf(game, idOf(f.key) as never);
-  const face = fc === null || f.young !== null ? null : faceAt(game, fc, f.tier);
+  const face = fc === null || f.young !== null ? null : faceAt(fc, f.tier);
   return {
     id: f.id,
     kind: f.key,
@@ -268,7 +269,7 @@ function creature(es: EncSim, s: FallState, f: Follower): Creature {
     tier: f.tier,
     text: face?.text ?? "",
     young: f.young,
-    counts: face === null ? [] : nowOf(es, s, countsRead(game, face.rule.filter((l) => !l.startsWith("joins other") && !l.startsWith("joins yours")), (when) => !AS_IT_CAME.has(when)).concat(countsRead(game, face.rule.filter((l) => /^joins (other|yours|any|fry)/.test(l)))), f.card, f),
+    counts: face === null ? [] : nowOf(es, s, countsRead(game, face.rule, (when) => !AS_IT_CAME.has(when)), f.card, f),
   };
 }
 
@@ -304,7 +305,7 @@ function aimsOf(es: EncSim, s: FallState, ask: Ask | undefined, legal: (target: 
 function actView(es: EncSim, s: FallState, f: Follower): ActView | null {
   const fc = cardOf(es.game, idOf(f.key) as never);
   if (fc === null || f.young !== null) return null;
-  const face = faceAt(es.game, fc, f.tier);
+  const face = faceAt(fc, f.tier);
   if (!face.rule.some((l) => l.startsWith("act"))) return null;
   const problem = (target: number | null, things: readonly Thing[]): string | null => fallActs.problem(es, s, actText({ act: "act", follower: f.id, target, things }));
   const asks = face.actAsk;
@@ -319,7 +320,7 @@ const KEYWORDS: readonly KeywordName[] = ["shoal", "through", "quick", "rise", "
 function followerView(es: EncSim, s: FallState, f: Follower, i: number, perRow: number, orders: readonly Order[]): FollowerView {
   const own = creature(es, s, f);
   const fc = cardOf(es.game, idOf(f.key) as never);
-  const body = f.young === null ? (fc === null ? undefined : faceAt(es.game, fc, f.tier).body) : undefined;
+  const body = f.young === null ? (fc === null ? undefined : faceAt(fc, f.tier).body) : undefined;
   const printed: Body = body ?? { power: f.power, toughness: f.toughness };
   const now: Body = { power: powerOf(es, s, f), toughness: toughnessOf(es, s, f) };
   const o = orders.find((x) => x.follower === f.id);
@@ -354,7 +355,7 @@ export function kinViews(es: EncSim, s: FallState, blocks: readonly KinBlock[]):
     .map((e): KinView => {
       const uid = Number(e.uid);
       const foe = foeOf(es.game, e.enemy);
-      const mine = s.foes[String(uid)];
+      const mine = foeRead(s, e.uid);
       const def = enemyDef(es.game.content, e.enemy);
       const printed: Body = { power: foe?.power ?? 0, toughness: def.hp };
       // A kin's toughness is its most health and the damage on it what is gone of it.
@@ -367,11 +368,11 @@ export function kinViews(es: EncSim, s: FallState, blocks: readonly KinBlock[]):
         printed,
         now,
         plate: plateOf(printed, now, damage),
-        growth: mine?.growth ?? 0,
+        growth: mine.growth,
         damage,
-        stung: mine?.stung ?? 0,
-        dazzled: (mine?.dazzled ?? 0) > 0,
-        tapped: mine?.tapped ?? false,
+        stung: mine.stung,
+        dazzled: mine.dazzled > 0,
+        tapped: mine.tapped,
         canBlock: canBlock(s, e),
         shell: foe?.shell ?? 0,
         threads: foe?.threads ?? 0,
@@ -385,15 +386,15 @@ function hunterView(es: EncSim, s: FallState): HunterView | null {
   const e = uid === null ? null : enemyByUid(es, uid);
   if (uid === null || e === null) return null;
   const foe = foeOf(es.game, e.enemy);
-  const mine = s.foes[String(uid)];
+  const mine = foeRead(s, uid);
   const st = foe?.stages ?? { hunts: 2, frenzies: Infinity, grow: 0 };
   const { turn } = es.enc;
   return {
     uid: Number(uid),
     name: enemyDef(es.game.content, e.enemy).name,
-    growth: mine?.growth ?? 0,
-    stung: mine?.stung ?? 0,
-    dazzled: mine?.dazzled ?? 0,
+    growth: mine.growth,
+    stung: mine.stung,
+    dazzled: mine.dazzled,
     stage: turn >= st.frenzies ? 3 : turn >= st.hunts ? 2 : 1,
     stages: [{ stage: 1 as const, from: 1 }, { stage: 2 as const, from: st.hunts }, { stage: 3 as const, from: st.frenzies }].filter((x) => Number.isFinite(x.from)),
     frenzyGrows: st.grow,
@@ -415,7 +416,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
   const inst = es.run.deck[uid];
   const fc = inst === undefined ? null : cardOf(game, inst.card);
   if (inst === undefined || fc === null) return null;
-  const face = faceAt(game, fc, inst.tier);
+  const face = faceAt(fc, inst.tier);
   const need = face.keywords.find((k) => k.kw === "young");
   const legal = (way: Parameters<typeof howText>[0]["way"]) => (target: number | null, things: readonly Thing[]): boolean =>
     fallPlays.problem(es, s, uid, { target: target as EnemyUid | null, how: howText({ way, things }) }) === null;
@@ -492,7 +493,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     ink: { takes: inkTakes(es, s), done: s.ledger.turn.inked > 0, inks: s.ledger.fight.inks },
     kept: s.kept.map((k) => {
       const fc = cardOf(game, idOf(k.key) as never);
-      const face = fc === null ? null : faceAt(game, fc, k.tier);
+      const face = fc === null ? null : faceAt(fc, k.tier);
       return { card: k.card, kind: k.key, name: named(k.card), tier: k.tier, text: face?.text ?? "", counts: face === null ? [] : nowOf(es, s, countsRead(game, face.rule), k.card, null) };
     }),
     aside: s.aside.map((x) => ({ card: x.card, name: named(x.card), turn: x.turn })),
@@ -504,7 +505,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     kin: kinViews(es, s, met),
     grown: Object.fromEntries(Object.entries(s.foes).flatMap(([uid, f]) => (f.growth > 0 ? [[uid, f.growth]] : []))),
     arrivals: arrivalsOf(es),
-    strikes: shownStrikes(es).map((x) => ({ ref: x.ref, foe: Number(x.foe), name: kinName(Number(x.foe)), n: fallIntentHidden(es, s, x.foe as EnemyUid) ? null : x.amount, flags: x.flags, guards: followers.filter((f) => f.guards === x.ref).map((f) => f.id) })),
+    strikes: shownStrikes(es).map((x) => ({ ref: x.ref, foe: Number(x.foe), says: strikeName(x.ref, es), n: x.hidden === true ? null : x.amount, flags: x.flags as readonly HitFlag[], guards: followers.filter((f) => f.guards === x.ref).map((f) => f.id) })),
     blocks: met.map((b): BlockView => ({ ...b, kinName: kinName(b.kin), strikerName: followers.find((f) => f.id === b.striker)?.name ?? "a follower" })),
     eats: eats?.eats ?? [],
     fallAfter: eats?.left ?? null,
@@ -532,15 +533,8 @@ function manaWords(v: FallView): string {
 const colourWords = (cs: readonly Colour[]): string => cs.map((c) => COLOUR_WORD[c]).join("/");
 const countWords = (cs: readonly CountNow[]): string => cs.map((c) => `${c.n} ${c.says}`).join(", ");
 
-/** "the hunter's strike", "its second strike", "Squid 3's strike". */
-export function strikeWord(ref: StrikeRef, names: ReadonlyMap<number, string>): string {
-  if (ref === "h") return "the hunter's strike";
-  if (typeof ref === "string") return `the hunter's strike ${ref.slice(1)}`;
-  return `${names.get(ref) ?? "foe"} ${ref}'s strike`;
-}
-
 /** One of hers in a line: its number, its body, what is on it, what it is set to do, then its words. */
-function followerLines(f: FollowerView, foes: ReadonlyMap<number, string>): string[] {
+function followerLines(f: FollowerView, strikes: readonly StrikeView[]): string[] {
   const marks: string[] = [];
   if (f.young !== null) marks.push(`young, needs ${f.young} more food`);
   if (f.growth > 0) marks.push(`grown ${f.growth}`);
@@ -555,7 +549,7 @@ function followerLines(f: FollowerView, foes: ReadonlyMap<number, string>): stri
   if (f.tapped) marks.push("tapped");
   else if (f.isNew && !f.ready) marks.push("new: can guard, not strike, eat or act");
   if (f.act !== null) marks.push(f.act.can ? "can act" : "cannot act now");
-  if (f.order !== null && f.order !== "w") marks.push(`${ORDER_WORD[f.order]}${f.guards === null ? "" : `${f.order === "g" ? "" : " and guards"} ${strikeWord(f.guards, foes)}`}`);
+  if (f.order !== null && f.order !== "w") marks.push(`${ORDER_WORD[f.order]}${f.guards === null ? "" : `${f.order === "g" ? "" : " and guards"} ${strikes.find((x) => x.ref === f.guards)?.says ?? "a strike"}`}`);
   return [
     `  ${f.name} ${f.id}, ${bodyWord(f.plate)}${marks.length === 0 ? "" : ` (${marks.join("; ")})`}${f.text === "" ? "" : `: ${f.text}`}`,
     ...f.guests.map((g) => `    aboard, ${g.name} ${g.id}, ${bodyWord(g.body)}${g.counts.length === 0 ? "" : ` (${countWords(g.counts)})`}${g.text === "" ? "" : `: ${g.text}`}`),
@@ -602,12 +596,11 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   void words;
   const v = view as unknown as FallView;
   const mine = new Map(v.followers.map((f) => [f.id, f.name]));
-  const foes = new Map([...v.kin.map((k) => [k.uid, k.name] as const), ...(v.hunter === null ? [] : [[v.hunter.uid, v.hunter.name] as const])]);
   const lines: string[] = [...hunterLines(v)];
   for (const x of v.strikes) {
     const guards = x.guards.length === 0 ? "nothing guards it" : `guarded by ${andList(x.guards.map((id) => `${mine.get(id) ?? "follower"} ${id}`))}`;
     const flags = x.flags.map((f) => FLAG_WORD[f]).join(", ");
-    lines.push(`${strikeWord(x.ref, foes).replace(/^the hunter/, "The hunter")}: ${x.n ?? "?"}${flags === "" ? "" : ` (${flags})`}, ${guards}.`);
+    lines.push(`${x.says.replace(/^the hunter/, "The hunter")}: ${x.n ?? "?"}${flags === "" ? "" : ` (${flags})`}, ${guards}.`);
   }
   for (const k of v.kin) lines.push(kinLine(k, mine));
   lines.push(`The fall: ${v.fall} food${v.putDown > 0 ? `, ${v.putDown} of it dropped by you this turn` : ""}.`);
@@ -620,7 +613,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   if (v.kept.length > 0) lines.push("In your arms:", ...v.kept.map((k) => `  ${k.name}: ${k.text}${k.counts.length === 0 ? "" : ` (now ${countWords(k.counts)})`}`));
   if (v.aside.length > 0) lines.push(`Set aside: ${v.aside.map((x) => `${x.name}, played on turn ${x.turn}`).join("; ")}.`);
   lines.push(`Your floor, ${v.followers.length} of ${v.floor}:${v.followers.length === 0 ? " empty." : ""}`);
-  for (const f of v.followers) lines.push(...followerLines(f, foes));
+  for (const f of v.followers) lines.push(...followerLines(f, v.strikes));
   if (v.kitWaiting.length > 0) lines.push(`Waiting for a place: ${v.kitWaiting.join(", ")}.`);
   lines.push(...handLines(v, mine));
   lines.push(`You keep ${v.handLimit} cards as your turn ends.`);
@@ -671,7 +664,7 @@ export function fallAmountNow(es: EncSim, s: FallState, card: CardUid): number |
   const inst = es.run.deck[card];
   const fc = inst === undefined ? null : cardOf(es.game, inst.card);
   if (inst === undefined || fc === null) return null;
-  return nowOf(es, s, countsRead(es.game, faceAt(es.game, fc, inst.tier).rule), Number(card), null)[0]?.n ?? null;
+  return nowOf(es, s, countsRead(es.game, faceAt(fc, inst.tier).rule), Number(card), null)[0]?.n ?? null;
 }
 
 /** The cause of a loss in words ("the hunt"). */
