@@ -5,7 +5,8 @@ import type { ComponentProps } from "react";
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import { Card as Plain } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { keyOf } from "./skin/acts.ts";
-import { drawnPicture, pictureOf, shots } from "./skin/stills.ts";
+import { drawnPicture, pictureOf } from "./skin/pictures.ts";
+import { shots } from "./skin/site.tsx";
 
 /** The name of a card's picture in the art table once it is drawn, for a face; null until then. */
 export const cardPicture = (card: string): string | null => (drawnPicture(pictureOf(card)) === null ? null : pictureOf(card));

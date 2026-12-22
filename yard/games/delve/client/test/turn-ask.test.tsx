@@ -57,10 +57,10 @@ const fight = (): DelveState => {
 
 /** The opening tags of the window's asks (App.tsx `AskLayer`): `data-ask` on each. */
 const asks = (markup: string): string[] => [...markup.matchAll(/<[a-z]+[^>]* data-ask="[^"]*"[^>]*>/g)].map((m) => m[0]);
-/** The one line that asks, in the page that opens with `tag` (shell app/Upright.tsx): round it stand the game's name and its picture. */
+/** The words of the ask that opens with `tag`: what its alert says, beside its drawing (app/Upright.tsx). */
 const askWords = (markup: string, tag: string): string => {
-  const from = markup.indexOf('role="alert"', markup.indexOf(tag));
-  return markup.slice(markup.indexOf(">", from) + 1, markup.indexOf("</p>", from)).replace(/<[^>]*>/g, "");
+  const said = /<p role="alert"[^>]*>(.*?)<\/p>/s.exec(markup.slice(markup.indexOf(tag)));
+  return (said?.[1] ?? "").replace(/<svg.*?<\/svg>/s, "").replace(/<[^>]+>/g, "");
 };
 
 describe("the turn ask on delve (delve-merge)", () => {

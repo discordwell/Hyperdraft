@@ -7,12 +7,11 @@ import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import { useComing } from "../art/use-coming.ts";
 import type { ArtTable, StageFigure, StageScene, StageTable } from "../game.ts";
-import { STAND_IN_BOX, measure, raster, svgUrl } from "./actors.ts";
-import { backdropSource, underBackdrop } from "./backdrop.ts";
-import { VALUE } from "./director.ts";
-import type { StageTokens } from "./effects.ts";
-import { TURNED } from "./rig.ts";
-import { DARK_K, POOL_ALPHA, SHADOW_ALPHA } from "./effects.ts";
+import type { Measured } from "./drawing.ts";
+import { STAND_IN_BOX, measure, raster, svgUrl } from "./drawing.ts";
+import type { StageTokens } from "./light.ts";
+import { DARK_K, POOL_ALPHA, SHADOW_ALPHA, TURNED, VALUE } from "./light.ts";
+import { backdropSource, underBackdrop } from "./place.ts";
 import { shadeAt, shadeStops } from "./shade.ts";
 
 /** A figure's outline as drop shadows: four offsets in one ink. */
@@ -29,8 +28,8 @@ function figureFilter(f: StageFigure, tokens: StageTokens): string | undefined {
   return parts.length === 0 ? undefined : parts.join(" ");
 }
 
-/** Where a drawing's ink stands in its canvas, in the canvas's px (actors.ts `measure`). */
-export type Ink = Pick<ReturnType<typeof measure>, "top" | "bottom" | "feetX" | "width" | "height">;
+/** Where a drawing's ink stands in its canvas, in the canvas's px (drawing.ts `measure`). */
+export type Ink = Pick<Measured, "top" | "bottom" | "feetX" | "width" | "height">;
 
 /**
  * The box a figure's canvas is drawn in, as the WebGL stage sizes it (actors.ts `scaleOf`): its idle's ink as tall as
