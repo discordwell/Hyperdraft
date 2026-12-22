@@ -437,7 +437,7 @@ export function Reward(props: Props) {
           <Keepsakes offers={offers} box={props.box} gap={l.gap} />
         )}
       </StopPage>
-      {row !== null && <SaidLine o={o} box={props.box} foot={row} wide={isWide(props.box)} />}
+      {row !== null && <SaidLine o={o} box={props.box} foot={row} wide={isWide(props.box)} alone={foot === null} />}
     </>
   );
 }
@@ -681,7 +681,7 @@ export function Unknown(props: Props) {
     return (
       <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={title} met={{ art: ART.met(now.piece), ...metLayout(props.box, l.body, l.pad) }}>
         {now.lines.map((s) => (
-          <p key={s.text} data-line="unknown" style={{ margin: 0, width: "100%", fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)", lineHeight: 1.35 }}>
+          <p key={s.text} data-line="unknown" style={{ margin: 0, width: "100%", fontSize: !phone ? "var(--fs-lg)" : now.lines.length > 1 ? "var(--fs-xs)" : "var(--fs-sm)", lineHeight: phone && now.lines.length > 1 ? 1.2 : 1.35 }}>
             {s.by !== null && <span className="display">{s.by}: </span>}
             {s.text}
           </p>

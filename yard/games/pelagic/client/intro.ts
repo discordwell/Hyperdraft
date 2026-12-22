@@ -57,6 +57,13 @@ export const BEGUN: Readonly<Record<ActBegun, readonly Said[]>> = {
 /** What is said on the page of a won run: Maren home in the whale's jaw, her eggs hung from the bone, Bosun on guard. */
 export const HOME: readonly Said[] = linesIn("a3-end");
 
+/** What is said as a fight of the bible is won. */
+function closeOf(scene: string): Said {
+  const close = story.scenes.find((s) => s.key === scene)?.close;
+  if (close === undefined || close.text === "") throw new Error(`client/intro.ts: nothing is said as ${scene} is won`);
+  return { scene, by: close.by, text: close.text };
+}
+
 /** A speaker's name as the story's cast gives it. */
 export function nameOf(by: string): string {
   const name = story.cast.find((c) => c.id === by)?.name;
@@ -66,6 +73,10 @@ export function nameOf(by: string): string {
 
 /** A line as a page shows it, under its speaker's name. */
 export const line = (s: Said) => ({ by: nameOf(s.by), text: s.text }) satisfies IntroLine;
+
+/** What Old Hollis says of Carmine beaten, in the won run's picture. */
+export const TAKEN = line(closeOf("a3-boss"));
+
 const screens = SAID.map((lines, i): IntroScreen => ({ picture: ART.intro(i + 1), lines: lines.map(line) }));
 const [first, ...rest] = screens;
 if (first === undefined) throw new Error("client/intro.ts: the intro has no screen");

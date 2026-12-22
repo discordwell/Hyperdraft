@@ -42,25 +42,28 @@ export function saidNow(o: PgObs): Said | null {
   return { by: nameOf(close.by), text: close.text, art: close.by === "player" ? ART.hero : (mate?.art ?? hunter) };
 }
 
-/** The line at the left of the row where a reward's page has its controls (`foot`), which stand at the right, or on a phone in the middle. */
-export function SaidLine(props: { readonly o: PgObs; readonly box: DesignBox; readonly foot: Rect; readonly wide: boolean }) {
+/** Half the widest PASS on a phone ("Heal 4, 15 catch"), and a gap. */
+const PASS_HALF = 124;
+
+/** The line at the left of the row where a reward's page has its controls (`foot`), which stand at the right, or on a phone in the middle; `alone`: this page has none. */
+export function SaidLine(props: { readonly o: PgObs; readonly box: DesignBox; readonly foot: Rect; readonly wide: boolean; readonly alone: boolean }) {
   const said = saidNow(props.o);
   if (said === null) return null;
   const { foot, wide } = props;
   const phone = props.box.form === "phone";
-  const pic = phone ? { w: 52, h: PHONE.tap } : wide ? { w: 116, h: 96 } : { w: 72, h: 60 };
+  const pic = phone ? { w: 52, h: PHONE.tap } : wide ? { w: 116, h: 80 } : { w: 72, h: 60 };
   const edge = phone ? PHONE.edge : 24;
   return (
     <div
       data-region="said"
       className="row"
-      style={{ position: "absolute", left: edge, bottom: props.box.size.h - foot.y - foot.h + (phone ? PHONE.gap : 12), width: phone ? foot.w / 2 - edge - 100 : foot.w * 0.6, gap: phone ? 8 : 14, alignItems: "center", flexWrap: "nowrap", pointerEvents: "none" }}
+      style={{ position: "absolute", left: edge, bottom: props.box.size.h - foot.y - foot.h + (phone ? PHONE.gap : 12), width: phone && !props.alone ? foot.w / 2 - edge - PASS_HALF : foot.w * 0.6, gap: phone ? 8 : 14, alignItems: "center", flexWrap: "nowrap", pointerEvents: "none" }}
     >
-      {/* Figures are drawn facing left; the line is on their right. */}
-      <span aria-hidden="true" style={{ flex: "none", width: pic.w, height: pic.h, transform: "scaleX(-1)" }}>
+      {/* The line is on their right: the gang's figures face it, a hunter's is drawn facing left. */}
+      <span aria-hidden="true" style={{ flex: "none", width: pic.w, height: pic.h, ...(said.art.startsWith("enemy/") ? { transform: "scaleX(-1)" } : {}) }}>
         <Art artKey={said.art} w={pic.w} h={pic.h} fit="contain" />
       </span>
-      <p data-line="said" style={{ margin: 0, minWidth: 0, fontSize: phone ? "var(--fs-xs)" : wide ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: phone ? 1.2 : 1.35, textWrap: "balance" }}>
+      <p data-line="said" style={{ margin: 0, minWidth: 0, fontSize: phone ? "var(--fs-xs)" : wide ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: phone ? 1.2 : 1.35 }}>
         <span className="display">{said.by}: </span>
         {said.text}
       </p>

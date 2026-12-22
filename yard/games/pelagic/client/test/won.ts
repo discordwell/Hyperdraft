@@ -38,6 +38,8 @@ export function wonAt(key: string, at = 0, { before = [], home = [], gone = [] }
   });
   const here = last ?? road[won.length - 1]!;
   s.run.act = f.act;
+  // Hurt, so PASS says all it pays and is at its widest.
+  s.run.hp = s.run.maxHp - 20;
   s.run.map = { ...map, act: f.act, stops, at: here.id, taken: [...road.slice(0, before.length).map((x) => x.id), here.id] };
   s.run.deck = Object.fromEntries(Object.entries(s.run.deck).filter(([, c]) => !gone.some((k) => c.card === id(k))));
   const r: FallRun = { ...runOf(s), home: deckCards(s.run).filter((c) => home.some((k) => c.card === id(k))).map((c) => c.uid) };
