@@ -16,11 +16,12 @@ from src.engine import draft_core as D
 
 #: ``near``: it does not see what its attack leaves open, nor the other side's next attack at all.
 #: ``replies``: how many of the best lines are looked at again with the other side's next turn played out, in ``worlds``
-#: deals of its hand.
+#: deals of its hand. ``certain`` and ``ahead``: how many positions ``sure`` looks at for a win this turn, and for theirs
+#: in the next.
 LEVELS = {
     "hard": {"beam": 6, "depth": 7, "nodes": 900, "seconds": 2.5, "replies": 5, "worlds": 2, "plays": 0, "lines": 6, "trust": 6,
-             "surely": 9.0, "turns": 40},
-    "regular": {"beam": 1, "depth": 4, "nodes": 60, "seconds": 0.8, "replies": 0, "worlds": 0, "near": True},
+             "surely": 9.0, "turns": 40, "certain": 600, "ahead": 400},
+    "regular": {"beam": 1, "depth": 4, "nodes": 60, "seconds": 0.8, "replies": 0, "worlds": 0, "near": True, "certain": 40},
 }
 REPLY = {"beam": 1, "depth": 4, "nodes": 40, "seconds": 0.3, "replies": 0, "worlds": 0}
 PASS = D.PASS

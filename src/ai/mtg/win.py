@@ -19,6 +19,7 @@ from src.ai.core.port import Action
 from src.ai.mtg import combat
 from src.ai.mtg import port as P
 from src.ai.mtg import worth as W
+from src.cards.interceptor_helpers import is_door_unlocked
 from src.engine.queries import get_power, get_toughness, has_ability, is_creature
 from src.engine.steady import steady
 from src.engine.turn import Phase
@@ -28,7 +29,7 @@ PASS = Action("pass", "Pass", "pass")
 A_STEP = 0.3            # the damage a further step has to bring to be looked at before a shorter line
 FAR = 1000
 FOUND, ANSWERS = 5, 3   # tried on the way for a search of the library, and for any other choice
-HALFWAY = 30            # positions after which less than half of the damage may still be missing
+HALFWAY = 30            # positions after which half of the damage for a win has to be found
 HALF_DEAD = 0.2         # a point of toughness left on what could kill the seat, beside a point of damage
 _AT_THEM = re.compile(r"deals? (\d+) damage|loses? (\d+) life|[Ee]arthbend (\d+)")
 _GROWS = (              # the first that a text speaks of, and what it brings with these powers on the table
@@ -83,7 +84,7 @@ def short(world: Any, seat: str) -> tuple[int, combat.Attack]:
 def _at_the_end(state: Any, seat: str) -> int:
     """What the seat's end step takes from the other side: each Unholy Annex 2, beside a Demon."""
     own = [o for o in map(state.objects.get, state.zones["battlefield"].objects) if o.controller == seat]
-    return 2 * sum(o.name == "Unholy Annex" for o in own) if any("Demon" in o.characteristics.subtypes for o in own) else 0
+    return 2 * sum(is_door_unlocked(o, "Unholy Annex") for o in own) if any("Demon" in o.characteristics.subtypes for o in own) else 0
 
 
 def _hope(world: Any, eye: W.Eye) -> float:
@@ -179,7 +180,7 @@ def line(world: Any, eye: W.Eye, nodes: int, depth: int, selections: Callable, s
         with steady(world.state):
             tries = list(_answers(world, choice, eye, selections) if choice is not None else ((a, eye) for a in _steps(world, eye)))
         for action, known in tries:
-            if looked >= nodes or tired() or looked >= HALFWAY and least > first / 2:
+            if looked >= nodes or tired() or lacks is short and looked >= HALFWAY and least > first / 2:
                 return []
             looked += 1
             child = mold.cast()

@@ -31,7 +31,7 @@ from src.engine.queries import get_power, has_ability, is_creature
 from src.engine.steady import steady
 from src.engine.turn import Phase, Step
 from src.engine.types import CardType
-from src.engine.warp import is_warp_pending
+from src.engine.warp import is_warp_pending, warp_exile_cast_allowed
 
 WIN = 1000.0
 UNSEEN = 2.4
@@ -215,6 +215,26 @@ ATTACKS_FOR = {"Restless Anchorage": 0.8, "Restless Cottage": 0.8, "Sentinel of 
 LOOT = 0.8
 
 
+_PUMPS = re.compile(r"\{(\d)\}: This creature gets \+(\d)/\+0 until end of turn")
+
+
+def _strikes(state: Any, seat: str) -> tuple[list[str], dict[str, int]]:
+    """What the lands of ``seat`` add to its attack next turn out of what lies open: (the creatures with haste that wait
+    in exile, warped, for their cost; the power each creature can be pumped by with the rest, the first of them alone)."""
+    mana = sum(o.controller == seat and CardType.LAND in o.characteristics.types
+               for o in map(state.objects.get, state.zones["battlefield"].objects))
+    back, pumps = [], {}
+    for obj in map(state.objects.get, state.zones["exile"].objects):
+        cost = mana_value(obj.characteristics.mana_cost)
+        if obj.owner == seat and cost <= mana and "haste" in (obj.card_def and obj.card_def.text or "") and warp_exile_cast_allowed(obj, state, seat):
+            back, mana = [*back, obj.id], mana - cost
+    for obj in map(state.objects.get, state.zones["battlefield"].objects):
+        pump = _PUMPS.search(obj.card_def.text or "") if obj.controller == seat and obj.card_def is not None else None
+        if pump is not None and mana >= int(pump[1]):
+            pumps[obj.id], mana = mana // int(pump[1]) * int(pump[2]), mana % int(pump[1])
+    return back, pumps
+
+
 def gift(obj: Any, state: Any) -> float:
     """What attacking with this creature brings its controller beside the fight: a token, a card seen, cards milled."""
     if obj.name == "Gran-Gran":
@@ -255,10 +275,13 @@ def running_out(state: Any, milled: Optional[dict[str, int]] = None) -> dict[str
     return {p: few[p] + 14.0 * 0.85 ** out[p] * (late if p == first else 0.25) for p in left}
 
 
-def printed_body(obj: Any) -> float:
-    ch = obj.characteristics
+def _printed_keywords(obj: Any) -> frozenset:
     text = (obj.card_def.text or "").lower() if obj.card_def else ""
-    keywords = frozenset(k for k in KEYWORD_VALUE if k.replace("_", " ") in text.split("//")[0].split("\n")[0])
+    return frozenset(k for k in KEYWORD_VALUE if k.replace("_", " ") in text.split("//")[0].split("\n")[0])
+
+
+def printed_body(obj: Any) -> float:
+    ch, keywords = obj.characteristics, _printed_keywords(obj)
     return unit_value(ch.power or 0, ch.toughness or 0, keywords, mana_value(ch.mana_cost)) + (note(obj.name).stays or 0.0)
 
 
@@ -508,14 +531,20 @@ GROWS = "Ouroboroid"        # at its controller's combat, +X/+X in counters on e
 
 
 def grown(snapshot: Any, state: Any, now: bool) -> Any:
-    """The snapshot with what the next turn brings: the lands the defender can wake for its own attack, and Ouroboroids'
-    next trigger: the attacker's when it is still to come this turn (``now``), the defender's in what its creatures are then."""
+    """The snapshot with what the next turn brings: what the defender's lands give its own attack (those it can wake, what
+    comes back out of exile, a pump), and Ouroboroids' next trigger: the attacker's when it is still to come this turn
+    (``now``), the defender's in what its creatures are then."""
     from src.ai.mtg.combat import Unit
 
     lands = [Unit(oid, snapshot.defender, power, toughness, 0, keywords, False, False, ASLEEP)
              for oid, (_, power, toughness, keywords) in asleep(state, snapshot.defender)]
-    if lands:
-        snapshot = replace(snapshot, units=(*snapshot.units, *lands))
+    back, pumps = _strikes(state, snapshot.defender)
+    lands += [Unit(o.id, snapshot.defender, o.characteristics.power, o.characteristics.toughness, 0,
+                   _printed_keywords(o), False, False, 0.0) for o in map(state.objects.get, back)]
+    if lands or pumps:
+        units = [replace(u, later=((u.later or (u.power, 0))[0] + pumps[u.id], (u.later or (0, u.toughness))[1])) if u.id in pumps else u
+                 for u in snapshot.units]
+        snapshot = replace(snapshot, units=(*units, *lands))
     sizes: dict[str, list] = {}
     for u in snapshot.units:
         if state.objects[u.id].name == GROWS and (now or u.seat == snapshot.defender) and not u.leaves:
