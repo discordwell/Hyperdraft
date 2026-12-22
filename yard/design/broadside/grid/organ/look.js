@@ -60,7 +60,7 @@ const COMMON = /* glsl */`
   vec3 finish(vec3 c){ float m = max(c.r, max(c.g, c.b)), n = m < 0.6 ? m : 1.0 - 0.4*exp(-(m - 0.6)/0.4*0.92); c *= n/max(m, 1e-4); c = mix(c, vec3(n), smoothstep(1.4, 9.0, m)*0.75); c = mix(c*12.92, 1.055*pow(max(c, 1e-5), vec3(1.0/2.4)) - 0.055, step(0.0031308, c)); c = mix(c, c*c*(3.0 - 2.0*c), 0.42); return mix(vec3(dot(c, vec3(0.3, 0.5, 0.2))), c, 1.10); }
 `
 // SwiftShader, which draws where there is no graphics card, works out both sides of every `if` and only steps over a loop. So what is dear and seldom wanted stands in one that is gone through once or not at all: ONCE.
-const ONCE = (wanted) => `for(int once = ${wanted} ? 1 : 0; once > 0; once--)`
+export const ONCE = (wanted) => `for(int once = ${wanted} ? 1 : 0; once > 0; once--)`
 /** sunOn(m): how much sun comes to this point. m: 1 as three.js softens the edge of a shadow (sixteen points of it), 0 with four, below 0 all of it and nothing asked */
 const CAST = /* glsl */`
   float sunOn(int m){ float s = 0.0;

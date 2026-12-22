@@ -3,7 +3,7 @@
 // Whatever is painted on the cells and whoever stands there wins over it: the clouds stay inside her own outline, and steam is as far away as the ice behind it and is drawn before anything painted.
 import * as T from 'three'
 import { DECK, DOMES, STREET } from './body.js'
-import { clamp, GLSL, HALF, ICE, lerp, rng, smooth, U } from './look.js'
+import { clamp, GLSL, HALF, ICE, lerp, ONCE, rng, smooth, U } from './look.js'
 import { without } from '../board/without.js'
 
 export const WIND = [-0.30, -0.13] // units a second: six meters
@@ -17,13 +17,13 @@ export function bank(sheets, lies = {}) {
   const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...U, ...lies.uniforms }, defines: { SHEETS: sheets.toFixed(1) }, transparent: true, depthWrite: false, toneMapped: false, side: T.DoubleSide,
     vertexShader: `attribute float k; varying float vK; varying vec3 vL, vW; void main(){ vK = k; vL = vec3(position.x, mix(${y[0].toFixed(1)}, ${y[1].toFixed(1)}, k), position.z); vec4 w = modelMatrix*vec4(vL, 1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
     fragmentShader: /* glsl */`varying float vK; varying vec3 vL, vW; ${GLSL} ${more}
-      float thick(vec2 p){ p -= uDrift.xy; return texture2D(uSoft, p/560.0 + 0.21).r*0.58 + texture2D(uSoft, p/230.0 + 0.6).g*0.42; } // finer than what throws the shadows: she is among them
-      void main(){ vec2 at = vW.xz + vK*vec2(7.0, 10.0); float torn = mix(uTorn.y, uTorn.x, smoothstep(-34.0, 34.0, vL.z)), fine = texture2D(uSoft, (vW.xz - uDrift.xy*1.7)/64.0 + vK*0.07).g - 0.5;
-        float stays = ${stays}, n = thick(at) + stays + fine*0.24, d = smoothstep(0.0, 0.20, n - mix(0.56, 0.82, vK) - 0.55*torn); if(d < 0.004) discard; /* most of it is clear air, and there the rest is not worked out */
-        d *= smoothstep(1.0, 20.0, ${wide} - abs(vL.z))*smoothstep(0.0, 26.0, min(vL.x - ${a.toFixed(1)}, ${b.toFixed(1)} - vL.x)); if(d < 0.004) discard;
-        float lee = thick(at + normalize(uSun.xz)*13.0) + stays, sunlit = clamp(0.34 + (n - lee)*2.4, 0.0, 1.0)*mix(0.35, 1.0, vK);
-        vec3 c = mix(vec3(0.19, 0.25, 0.50), vec3(0.98, 0.80, 0.76), sunlit) + vec3(1.0, 0.56, 0.24)*0.16*(1.0 - vK)*${under}; // the evening on its back, her streets under its belly
-        gl_FragColor = vec4(finish(c), (1.0 - pow(1.0 - 0.80*d, 3.0/SHEETS))*(1.0 - uClose)); }` }))
+      float thick(vec2 p, vec2 dx, vec2 dy){ p -= uDrift.xy; return textureGrad(uSoft, p/560.0 + 0.21, dx/560.0, dy/560.0).r*0.58 + textureGrad(uSoft, p/230.0 + 0.6, dx/230.0, dy/230.0).g*0.42; } // finer than what throws the shadows: she is among them
+      void main(){ vec2 at = vW.xz + vK*vec2(7.0, 10.0), dx = dFdx(vW.xz), dy = dFdy(vW.xz); float torn = mix(uTorn.y, uTorn.x, smoothstep(-34.0, 34.0, vL.z)), fine = texture2D(uSoft, (vW.xz - uDrift.xy*1.7)/64.0 + vK*0.07).g - 0.5;
+        float stays = ${stays}, n = thick(at, dx, dy) + stays + fine*0.24, d = smoothstep(0.0, 0.20, n - mix(0.56, 0.82, vK) - 0.55*torn); if(d < 0.004) discard;
+        ${ONCE('d >= 0.004')} { // most of it is clear air, and there the rest is not worked out
+          d *= smoothstep(1.0, 20.0, ${wide} - abs(vL.z))*smoothstep(0.0, 26.0, min(vL.x - ${a.toFixed(1)}, ${b.toFixed(1)} - vL.x)); float lee = thick(at + normalize(uSun.xz)*13.0, dx, dy) + stays, sunlit = clamp(0.34 + (n - lee)*2.4, 0.0, 1.0)*mix(0.35, 1.0, vK);
+          vec3 c = mix(vec3(0.19, 0.25, 0.50), vec3(0.98, 0.80, 0.76), sunlit) + vec3(1.0, 0.56, 0.24)*0.16*(1.0 - vK)*${under}; // the evening on its back, her streets under its belly
+          gl_FragColor = vec4(finish(c), (1.0 - pow(1.0 - 0.80*d, 3.0/SHEETS))*(1.0 - uClose)); } }` }))
   m.renderOrder = 1.5; m.frustumCulled = false; return m
 }
 
