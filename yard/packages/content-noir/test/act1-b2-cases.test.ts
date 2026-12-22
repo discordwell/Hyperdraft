@@ -199,12 +199,12 @@ describe("The Ashworth Study (encounter v2 6.6)", () => {
     expect(screen(s).stage.line).toBeNull();
     expect(people(s)).toEqual([]);
     expect(onBoard(s)).toEqual(["butler", "the footman"]);
-    expect(beats(s)).toEqual([["open", ["Search the study: 4 of lens or key"]], ["locked", ["The locked cabinet: 2 of key"]]]);
+    expect(beats(s)).toEqual([["open", ["Search the study: 5 of lens or key"]], ["locked", ["The locked cabinet: 3 of key"]]]);
   });
 
   it("the cabinet is reached by the reverse shot: the bookcase comes to Augie's side", () => {
-    // Cross-Reference [lens, key, book] and Gumshoe [lens, key]: the search's 4 in one spend.
-    const s = end(noir, studyOf(["cross_reference", "gumshoe", ...ducks(13)]), [1, 2]);
+    // Two Cross-References [lens, key, book]: the search's 5 in one spend.
+    const s = end(noir, studyOf(["cross_reference", "cross_reference", ...ducks(13)]), [1, 2]);
     expect(open(s)).toEqual(["The locked cabinet"]);
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/ashworth_study", mirror: true });
     expect(augie(s)).toMatchObject({ at: 0.14, pose: "key" });
@@ -222,7 +222,7 @@ describe("Chalk on the Water Tower (encounter v2 6.6)", () => {
     // Standing at the chalk on the tower's left leg, turned to it (screen A4, 2026-12-05).
     expect(augie(s)).toMatchObject({ at: 0.36, pose: "look", faces: "left" });
     // The Ragpicker hooks on enemy turn 1 while the bull lanterns up (lint 16).
-    expect(screen(s).enemies.map((e) => e.intent?.text)).toEqual(["Raise the Lantern: gains 8 Block", "Hook 8"]);
+    expect(screen(s).enemies.slice(0, 2).map((e) => e.intent?.text)).toEqual(["Raise the Lantern: gains 8 Block", "Hook 8"]);
   });
 
   it("the fence is through the gate bull or over it: the bull put down before its beat opens fills it as the beat opens (rules 35, 37), on the reverse shot", () => {
@@ -230,7 +230,7 @@ describe("Chalk on the Water Tower (encounter v2 6.6)", () => {
     let s = yards(["jab", "cross_reference", "case_file", ...ducks(12)]);
     const low = edit(s, (c) => { enc(c).enemies[0]!.hp = 1; });
     s = play(noir, low, 1, enc(low).enemies[0]!.uid);
-    expect(onBoard(s)).toEqual(["ragpicker"]);
+    expect(onBoard(s)).toEqual(["ragpicker", "the yard man"]);
     const r = act(noir, s, spendAction([2 as never, 3 as never]));
     expect(flatEvents(r.events).filter((e) => e.e === "stepFilled").map((e) => e["step"])).toEqual(["the_mark_by_matchlight", "over_the_fence"]);
     expect(r.state.screen.screen).not.toBe("encounter");

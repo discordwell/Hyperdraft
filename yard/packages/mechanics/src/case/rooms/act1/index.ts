@@ -27,4 +27,4 @@ import { walletRule } from "./wallet.ts";
 import { ward } from "./ward.ts";
 import { wheelRule } from "./wheel.ts";
 
-export const act1Rooms: readonly RoomRule[] = [blockStays, brothers, burnsRule, cuffedRule, glassRule as RoomRule, hisNumber as RoomRule, horses as RoomRule, lightFingers, moversRule as RoomRule, onceGone, potRule as RoomRule, signed, stairsRule as RoomRule, swayRule as RoomRule, theTune, ward, wheelRule as RoomRule, behindHisBoys, candleRule as RoomRule, drawsBlood, underHisEye, sacksRule, takeRule, tideRule as RoomRule, walletRule];
+export const act1Rooms: readonly RoomRule[] = [blockStays, brothers, burnsRule, cuffedRule, glassRule as RoomRule, hisNumber as RoomRule, horses as RoomRule, lightFingers, moversRule as RoomRule, onceGone, potRule as RoomRule, signed, stairsRule as RoomRule, swayRule as RoomRule, theTune, ward, wheelRule as RoomRule, behindHisBoys, candleRule as RoomRule, drawsBlood as RoomRule, underHisEye, sacksRule, takeRule, tideRule as RoomRule, walletRule];

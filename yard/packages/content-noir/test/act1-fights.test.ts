@@ -837,9 +837,12 @@ describe("the old cases, each with a line of its own (fights.md 6)", () => {
   });
 
   it("No Name on the Tag: each Ragpicker put down fills 1 on the open step", () => {
-    const s = edit(at("a_clean_pair_of_hands", ["jab", ...LONG]), (c) => { enc(c).enemies[0]!.hp = 1; });
+    const s = edit(at("a_clean_pair_of_hands", ["jab", ...GUMSHOES]), (c) => { enc(c).enemies[0]!.hp = 1; });
     const down = play(noir, s, uidOf(s, "jab"), enc(s).enemies[0]!.uid);
     expect(progressSteps(enc(down).progress).find((x) => x.key === "the_coat_lining")!.placed).toBe(1);
+    // The screen says so of the last of them too: his sack closes the case by its steps.
+    const last = edit(fill(s, "the_coat_lining"), (c) => { const e = enc(c) as { enemies: unknown[] }; e.enemies = e.enemies.slice(0, 1); progressSteps(enc(c).progress).find((x) => x.key === "who_he_was")!.placed = 4; });
+    expect(see(last).ifCleared?.then).toBe("cracked");
   });
 
   it("Night Court: nobody lays a hand on the Nightbird until June has told her story", () => {

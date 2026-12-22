@@ -11,7 +11,8 @@ export const sacksRule: RoomRule = {
   foes: {
     gone: (es, _s, _foe, { was }) => {
       const { who } = roomOf(es).rule as unknown as { readonly who: EnemyId };
-      if (was.enemy === who && was.hp <= 0) runAtOnce(es, [{ op: "fill", n: 1 }], { source: { src: "case" }, target: null, subject: null, paired: false });
+      // Put down, not gone home: whoever leaves takes his sack with him.
+      if (was.enemy === who && es.enc.defeated.at(-1)?.left !== true) runAtOnce(es, [{ op: "fill", n: 1 }], { source: { src: "case" }, target: null, subject: null, paired: false });
     },
     traits: (es, _s, foe) => (es.enc.enemies.some((e) => e.uid === foe && e.enemy === (roomOf(es).rule as unknown as { readonly who: EnemyId }).who) ? [{ id: "his_sack", name: "In his sack", says: "Put him down and what he took fills 1." }] : []),
   },
