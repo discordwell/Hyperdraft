@@ -11,12 +11,13 @@ import { allMine } from "./floor.ts";
 import { sureDraw } from "./hand.ts";
 import { turnOver } from "./ledger.ts";
 import { refillMana } from "./mana.ts";
-import { ENDED, happen, hurtFrom, oneThing, tell } from "./queue.ts";
+import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
+import { askLooks } from "./verbs/card.ts";
 
 /** Everything that was for one turn ends, she may be asked again, and her side is ready. */
 function rests(s: FallState): void {
   turnOver(s.ledger);
-  for (const k of Object.keys(s.flags)) if (k === ENDED || k.startsWith("turn.")) delete s.flags[k];
+  for (const k of Object.keys(s.flags)) if (k.startsWith("turn.")) delete s.flags[k];
   s.orders = [];
   s.floorPump = { power: 0, toughness: 0 };
   for (const f of allMine(s)) {
@@ -61,10 +62,10 @@ export function fallTurnStart(es: EncSim, s: FallState): void {
   s.flags["turn.hand"] = es.enc.piles.hand.length;
 }
 
-/** The turn's own draw is heard, card by card; the first turn's six are her hand, and nobody hears them. */
+/** The turn's own draw is heard, card by card; the first turn's six are her hand, and nobody hears them. Then a look that waited is asked. */
 export function fallAfterDraw(es: EncSim, s: FallState): void {
   const held = s.flags["turn.hand"] ?? 0;
   delete s.flags["turn.hand"];
-  if (es.enc.turn <= 1) return;
-  for (const h of es.enc.piles.hand.slice(held)) happen(es, s, { what: "draws", who: { c: h.uid }, n: 1, cause: ruleCause("draw") });
+  if (es.enc.turn > 1) for (const h of es.enc.piles.hand.slice(held)) happen(es, s, { what: "draws", who: { c: h.uid }, n: 1, cause: ruleCause("draw") });
+  askLooks(es, s);
 }

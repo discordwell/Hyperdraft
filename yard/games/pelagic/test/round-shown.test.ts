@@ -44,7 +44,7 @@ const roundOf = (told: readonly Told[]): readonly string[] => told.filter((t) =>
 /** Orders a player could give: one the game proposes, with a few of them changed at random. */
 function someOrders(g: Game, s: GameState, roll: (n: number) => number): string {
   const es = read(g, s);
-  const from = [...fallEndTurn.search!.seeds(es, 0), ...fallEndTurn.menu(es)];
+  const from = [...fallEndTurn.search!.seeds(es, true), ...fallEndTurn.menu(es)];
   let payload = from[roll(from.length)]!;
   for (let i = roll(4); i > 0; i--) {
     const more = fallEndTurn.search!.grow!(es, payload);
