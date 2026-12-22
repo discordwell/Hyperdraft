@@ -308,7 +308,6 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     };
     // An end that leaves the turn going on is done, and then the turn is ended.
     if (!endTurnThroughEnemyTurn(sim, payload, watch, opts.between) && sim.enc.outcome === null) endTurnThroughEnemyTurn(sim, payloadsOf(sim.game).none(sim), watch, opts.between);
-    opts.after?.(sim);
     // Rule 39: won before the enemy turn began (the spend filled the last step, or a pass at the end of the turn).
     closes = !enemyTurn && sim.enc.outcome === "victory";
     // Rules 47 and 54: the enemies just in, on the board now or brought in by the end of your turn, sit the enemy turn
