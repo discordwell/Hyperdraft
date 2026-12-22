@@ -7,11 +7,12 @@ import { describe, expect, it } from "vitest";
 import type { GameState, Observation, RunState } from "@yard/core";
 import { legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { RunRow } from "../src/index.ts";
-import { HABITS, HabitBot, RUN_DEFAULTS, crossingAt, describeSpec, makeBot, newStats, parseFlags, playMeasuredRun, publicModel, splitFlags } from "../src/index.ts";
+import { HabitBot, RUN_DEFAULTS, crossingAt, describeSpec, makeBot, newStats, parseFlags, playMeasuredRun, publicModel, splitFlags } from "../src/index.ts";
 import { eitherRest, onMap, pick, player, stubMap, withGift } from "./habits-cases.ts";
 
 const PLAYERS = ["--bot greedy", "--bot t2", "--bot random", "--bot t2 --route random", "--bot p4 --la-samples 1 --la-horizon 0 --la-boss 0"];
-const SHARE = HABITS.bold;
+/** Bold's shares as they are: games are tuned with bold, so they do not move with the other presets. */
+const SHARE = { rest: 0.2, hard: 0.25 };
 
 describe("--habits bold", () => {
   it("at a stop that heals or makes cards better, makes cards better, and heals below its share or with no card left to better", () => {
