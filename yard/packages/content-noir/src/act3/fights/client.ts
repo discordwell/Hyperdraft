@@ -47,7 +47,7 @@ export const clientWantsToGo: Fight = {
   kase: {
     id: CASE, name: "The Client Wants to Go", act: 3, tier: "normal", street: false,
     mech: says("They only want him. Do nothing, and they take him, and you're paid. Hit one, and that one turns on you.", "Do nothing, and he goes"),
-    place: { plate: "bg/case/the_civic_improvement_ball", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_client_wants_to_go", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: LUND }, says: "I sold them my years in 1911, and I enjoyed them. No fuss, please." },
     people: [],
     enemies: [slot(TALL_MAN), slot(TALL_MAN), slot(LUND)],
@@ -55,7 +55,7 @@ export const clientWantsToGo: Fight = {
     scene: { name: "The Penthouse", pattern: null },
     beats: inOrder(
       step(SIGNED, "Read him what he signed", [symbols(8, "book", "lips")], { at: 0.3, pose: "book" }),
-      step("out_by_the_kitchen", "Out by the kitchen", [symbols(4, "boot", "key")], { at: 0.12, pose: "key", faces: "left", subject: { thing: "the kitchen door", at: 0.03 } }),
+      step("out_by_the_kitchen", "Down in the elevator", [symbols(4, "boot", "key")], { at: 0.18, pose: "boot", faces: "left", subject: { thing: "the elevator", at: 0.08 } }),
     ),
     optional: null,
     rival: { name: "The way to Lund", meter: STEPS, advancedBy: [TALL_MAN], result: [setFlag(LUND_WENT), { op: "getOut", paid: true }] },

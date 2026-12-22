@@ -2,7 +2,7 @@
 // what it says there and goes by itself.
 
 import { describe, expect, it } from "vitest";
-import type { Game, RelicId } from "@yard/core";
+import type { Game, GameState, RelicId } from "@yard/core";
 import { buildExampleState, caseId, caseSteps, leadId, legalActions, observe, relicId } from "@yard/core";
 import { SAL_MASKED } from "../src/act3/enemies.ts";
 import { SAL_TAKEN } from "../src/act3/flags.ts";
