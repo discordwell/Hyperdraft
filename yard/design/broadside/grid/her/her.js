@@ -80,10 +80,10 @@ function follow(p, dt) {
   for (let i = 0; i < LIGHTS; i++) { const to = p.dark.includes(i) ? 1 : 0; p.out[i] = Math.abs(to - p.out[i]) < 0.004 ? to : ease(p.out[i], to, 2.0); const v = p.out[i]; U.uOut.value[i] = to && v < 0.9 ? clamp(v + (Math.sin(clock * 41 + i) > 0.1 ? 0.45 : -0.1)) : v }
 }
 /** her shadows on herself are painted again when she or the light has moved, and twice a second for whatever small thing stirs on her */
-let cast = '', due = 0
+let drawn = '', due = 0
 function shadows() {
   const { sun } = space, q = sun.position, l = [q.x, q.y, q.z, sun.target.position.x, sun.target.position.z]; for (const p of all) l.push(p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 200, p.sway.children.length)
-  const now = l.map(Math.round).join(); if (now === cast && clock < due) return; cast = now; due = clock + 0.5; sun.shadow.needsUpdate = true
+  const now = l.map(Math.round).join(); if (now === drawn && clock < due) return; drawn = now; due = clock + 0.5; sun.shadow.needsUpdate = true
 }
 /** everything as it is at this second, before every picture */
 export function frame(camera, seconds) {
