@@ -99,7 +99,7 @@ export const neutralCards: readonly CardDef[] = [
   {
     id: cardId("walk_it_off"), name: "Walk It Off", rarity: "common", archetype: "neutral", type: "skill", symbols: ["book"],
     base: face(1, [block(7), { op: "shakeOff" }]),
-    upgraded: face(1, [block(7), { op: "shakeOff", onto: true }]),
+    upgraded: face(1, [block(9), { op: "shakeOff", onto: true }]),
   },
   {
     id: cardId("brass_tacks"), name: "Brass Tacks", rarity: "common", archetype: "neutral", type: "attack", symbols: ["lips"],
@@ -142,7 +142,7 @@ export const neutralCards: readonly CardDef[] = [
   {
     id: cardId("burned_bridges"), name: "Burned Bridges", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["book"],
     base: face(1, [damage(20), { op: "spendLimit", delta: -1, lasts: "turn" }]),
-    upgraded: face(1, [damage(20), { op: "spendLimit", delta: -1, lasts: "turn" }, delay({ op: "spendLimit", delta: 1, lasts: "turn" })]),
+    upgraded: face(1, [damage(24), { op: "spendLimit", delta: -1, lasts: "turn" }, delay({ op: "spendLimit", delta: 1, lasts: "turn" })]),
   },
   {
     id: cardId("clear_your_head"), name: "Clear Your Head", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["wild"],
@@ -244,8 +244,8 @@ export const neutralCards: readonly CardDef[] = [
   {
     id: cardId("moonshine"), name: "Moonshine", rarity: "rare", archetype: "drink", type: "skill", symbols: ["wild"],
     base: face(0, [gainEnergy(per(drunk)), draw(2), drink(2)], ["exhaust"]),
-    // The doubled pool's review (2026-12-20): as Firewater, the upgrade keeps its Drink 2 and draws one more.
-    upgraded: face(0, [gainEnergy(per(drunk)), draw(per(drunk)), drink(2)], ["exhaust"]),
+    // Studied, the drink goes down first and counts.
+    upgraded: face(0, [drink(2), gainEnergy(per(drunk)), draw(per(drunk))], ["exhaust"]),
   },
   // The doubled pool's 17 others (U12).
   {

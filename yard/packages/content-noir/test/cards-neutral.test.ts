@@ -115,7 +115,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Applejack", "Gain 7 Block. Drink.", "Gain 7 Block. Your Block stays next turn. Drink."],
     ["Rotgut", "Gain 2 energy. If your Drunk is 3 or more, gain 2 more energy. Drink 2.", "Gain 2 energy. If your Drunk is 3 or more, gain 2 more energy and draw 2 cards. Drink 2."],
     ["Black Coffee", "Draw 1 card, plus 1 for each Drunk you have. Your Drunk becomes 0. Exhaust.", "Costs 0. Draw 1 card, plus 1 for each Drunk you have. Your Drunk becomes 0. Exhaust."],
-    ["Walk It Off", "Gain 7 Block. Shake off your Exposed, Shaken and Bleeding.", "Gain 7 Block. Put your Exposed, Shaken and Bleeding on every enemy."],
+    ["Walk It Off", "Gain 7 Block. Shake off your Exposed, Shaken and Bleeding.", "Gain 9 Block. Put your Exposed, Shaken and Bleeding on every enemy."],
     ["Brass Tacks", "Deal 10 damage. If this defeats the target, draw 1 card.", "Deal 10 damage. If there is only one enemy, deal 10 damage again. If this defeats the target, draw 1 card."],
     ["Off the Books", "Fill 1 on the optional step. Exhaust.", "Fill 1 on the optional step."],
     ["Fire Escape", "Gain 5 Block. The cards left in your hand stay when this turn ends.", "Costs 0. Gain 5 Block. The cards left in your hand stay when this turn ends."],
@@ -137,7 +137,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Bender", "Deal 4 damage, and again for each Drink card you played this turn. Drink.", "Deal 4 damage, and again for each Drink card you've played this case. Drink."],
     ["Firewater", "Exhaust up to 2 cards from your hand. Gain 2 energy. Drink 2.", "Exhaust up to 2 cards from your hand. Deal 5 damage to all enemies for each card Exhausted this turn. Gain 2 energy. Drink 2."],
     ["Last Call", "Gain 1 energy, plus 1 for each Drink card you played this turn. Drink. Exhaust.", "Gain 1 energy, plus 1 for each Drink card you played this turn. Drink."],
-    ["Moonshine", "Gain energy equal to your Drunk. Draw 2 cards. Drink 2. Exhaust.", "Gain energy equal to your Drunk. Draw 1 card for each Drunk you have. Drink 2. Exhaust."],
+    ["Moonshine", "Gain energy equal to your Drunk. Draw 2 cards. Drink 2. Exhaust.", "Drink 2. Gain energy equal to your Drunk. Draw 1 card for each Drunk you have. Exhaust."],
     ["Roundhouse", "Deal 6 damage to all enemies. Spent: gain 4 Block.", "Deal 6 damage to all enemies. Apply 1 Exposed to all enemies. Spent: gain 4 Block."],
     ["Burn the Letter", "Draw 3 cards. Exhaust.", "Draw 3 cards. You may Exhaust a card from your hand. Exhaust."],
     ["Clipping", "Put a card from your hand on top of your draw pile. Gain 5 Block.", "Put a card from your hand on top of your draw pile. Gain 5 Block. Spent: gain 8 Block."],
@@ -292,8 +292,8 @@ describe("commons", () => {
     expect(handSize(play(game, begin("n_post", ["black_coffee"]), 1))).toBe(4 + 1);
   });
 
-  it.each(["walk_it_off", up("walk_it_off")])("Walk It Off gains 7 Block", (card) => {
-    expect(e(play(game, begin("n_post", [card]), 1)).player.block).toBe(7);
+  it.each([["walk_it_off", 7], [up("walk_it_off"), 9]] as const)("Walk It Off %o gains %i Block", (card, n) => {
+    expect(e(play(game, begin("n_post", [card]), 1)).player.block).toBe(n);
   });
 
   it("Brass Tacks draws 1 card when its 8 damage defeats the target", () => {
@@ -588,12 +588,12 @@ describe("the doubled pool's drinks", () => {
     expect([me(second).energy, me(second).drunk, e(second).piles.exhausted]).toEqual([3 + 2 + 2, 2, []]);
   });
 
-  it("Moonshine gains energy equal to your Drunk before its own Drink 2, draws 2 and Exhausts; upgraded, draws 1 for each Drunk", () => {
+  it("Moonshine gains energy equal to your Drunk before its own Drink 2, draws 2 and Exhausts; upgraded, drinks first and draws 1 for each Drunk", () => {
     const s = play(game, setDrunk(begin("n_post", ["moonshine"]), 4), 1);
     expect([me(s).energy, handSize(s), me(s).drunk, e(s).piles.exhausted]).toEqual([3 + 4, 4 + 2, 6, [1]]);
     expect(me(play(game, begin("n_post", ["moonshine"]), 1)).energy).toBe(3);
     const u = play(game, setDrunk(begin("n_post", [up("moonshine")]), 4), 1);
-    expect([me(u).energy, handSize(u), me(u).drunk, e(u).piles.exhausted]).toEqual([7, 4 + 4, 6, [1]]);
+    expect([me(u).energy, handSize(u), me(u).drunk, e(u).piles.exhausted]).toEqual([3 + 6, 4 + 6, 6, [1]]);
   });
 });
 
