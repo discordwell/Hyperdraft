@@ -10,6 +10,7 @@ import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
 import { PACES, forget, introSeen, leftMatches, markIntro, readPace, remember, writePace, type Pace } from './memory';
 import type { GameModule } from './module';
+import { useOpening } from './opening';
 import { usePlay } from './here';
 import { PlayProvider } from './play';
 import { useTable, type Table } from './useTable';
@@ -69,7 +70,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   const page = table.page!;
   const [panel, setPanel] = useState<Panel>(() => (introSeen(game.id) ? null : 'intro'));
   const [ended, setEnded] = useState<'no' | 'told' | 'aside'>('no');
-  const [again, setAgain] = useState<'ready' | 'busy' | 'failed'>('ready');
+  const { busy, failed, open } = useOpening();
   const tell = useMemo(() => teller(game, page), [game, page]);
 
   const over = !!table.over;
@@ -88,10 +89,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
     setPanel(null);
   }, [game.id]);
 
-  const rematch = () => {
-    setAgain('busy');
-    server.again(page.id).then((next) => go(playOf(next.id)), () => setAgain('failed'));
-  };
+  const rematch = () => open('again', async () => ({ to: playOf((await server.again(page.id)).id) }));
 
   const { Board } = game;
   return (
@@ -119,7 +117,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
           {panel === 'intro' && !empty && <Intro game={game} onClose={closeIntro} />}
           {ended === 'told' && over && (
             <End
-              table={table} game={game} tell={tell} again={again} onAgain={rematch} onDecks={() => go(doorOf(game.id))}
+              table={table} game={game} tell={tell} again={busy ? 'busy' : failed ? 'failed' : 'ready'} onAgain={rematch} onDecks={() => go(doorOf(game.id))}
               onLookBack={() => {
                 setEnded('aside');
                 setPanel('log');
