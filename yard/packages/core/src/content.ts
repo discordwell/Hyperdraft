@@ -188,8 +188,8 @@ export type PatternDef = {
   readonly swaps: readonly PatternSwap[];
 };
 
-/** Rule 188: a trait an enemy carries, drawn where statuses sit; no count, never changes, does nothing by itself. `says` is its tooltip (rules text). */
-export type TraitDef = { readonly id: string; readonly name: string; readonly says: string };
+/** Rule 188: a trait an enemy carries, drawn where statuses sit; no count, never changes, does nothing by itself. `says` is its tooltip (rules text); `hardSays`, that on Hard, where a number in it is one Hard changes (`hardEffect`). */
+export type TraitDef = { readonly id: string; readonly name: string; readonly says: string; readonly hardSays?: string };
 
 export type EnemyDef = {
   readonly id: EnemyId;

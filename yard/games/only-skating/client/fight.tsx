@@ -577,8 +577,13 @@ export function Fight(props: Props) {
             const stamp = stampOf(h, mech);
             const face = (
               <>
+<<<<<<< HEAD
                 <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
                 {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.36)} />}
+=======
+                <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
+                {isStale(h, mech) && <StaleStamp left={4} top={Math.round(r.h * 0.36)} />}
+>>>>>>> origin/skate/main
               </>
             );
             // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).

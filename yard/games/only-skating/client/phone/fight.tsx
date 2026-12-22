@@ -5,9 +5,10 @@
 // - a tap on a card that takes no foe plays it, and a drag onto the stage does too;
 // - a tap on a card that takes a foe picks it up, raised, every foe it can go to ringed; a tap on that foe (its plate or
 //   its figure) plays it there, a tap on the card again puts it back; a drag onto the foe plays it too;
-// - a hand card is drawn by its spine, its cost, its kind's symbol and its name where it has the room (the shell's Card
-//   `spine`): a phone's card is too small for its words at the phone's 12 px (Handplant's 74 letters at 83 px wide), so
-//   its whole face is shown over the hand while it is pressed, and a hold opens its words;
+// - a hand card is drawn by its spine: its cost, its name where it has the room, and what it gives as icons, its
+//   symbols, points and Block (the shell's Card `spine`, table.tsx `cardMarks`). A phone's card is too small for its
+//   words at the phone's 12 px (Handplant's 74 letters at 83 px wide), so its whole face is shown over the hand while it
+//   is pressed or up, and a hold opens its words;
 // - the line (phone/line.tsx) dragged onto a foe lands it there; a tap on a foe's landing ring lands too;
 // - a tap on the kicktail rides (or stays on); UNDO stands over it;
 // - a hold opens words on anything, and the lift after it plays nothing (the shell's anchors, ui/Tip.tsx).
@@ -344,8 +345,13 @@ export function PhoneFight(props: Props) {
             const stamp = stampOf(h, mech);
             const face = (
               <>
+<<<<<<< HEAD
                 <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine inSight={nameInSight(r, h.name)} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
                 {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.58)} />}
+=======
+                <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
+                {isStale(h, mech) && <StaleStamp left={4} top={Math.round(r.h * 0.58)} />}
+>>>>>>> origin/skate/main
               </>
             );
             const off = () => setPressed((p) => (p === h.uid ? null : p));
@@ -357,11 +363,6 @@ export function PhoneFight(props: Props) {
               </div>
             );
           })}
-          {peeked !== null && (
-            <div data-peek="" aria-hidden="true" style={{ position: "absolute", left: Math.max(PHONE.edge - l.hand.x, Math.min(box.size.w - PHONE.edge - l.hand.x - peekW, peeked.slot.x)), top: card.h - peekH, width: peekW, height: peekH, zIndex: 100, pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))" }}>
-              <Card face={faceOf(peeked.card, -1)} w={peekW} h={peekH} zone="peek" playable={peeked.card.playable} kindWord={false} />
-            </div>
-          )}
         </div>
         <div style={{ position: "absolute", left: l.endColumn.x, top: 0, width: l.endColumn.w, height: bandH, display: "flex", flexDirection: "column", alignItems: "flex-end", justifyContent: "center", gap: Math.max(0, Math.min(4, bandH - PHONE.tap - STICKER_H)) }}>
           <UndoButton word style={{ minWidth: UNDO_W, padding: 0 }} />
@@ -374,6 +375,12 @@ export function PhoneFight(props: Props) {
           )}
         </div>
       </div>
+      {/* The card up or under the finger, whole, over the plates its top reaches: it is what is being read. */}
+      {peeked !== null && (
+        <div data-peek="" aria-hidden="true" style={{ position: "absolute", left: clamp(l.hand.x + peeked.slot.x, PHONE.edge, box.size.w - PHONE.edge - peekW), top: l.hand.y + card.h - peekH, width: peekW, height: peekH, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))" }}>
+          <Card face={faceOf(peeked.card, -1)} w={peekW} h={peekH} zone="peek" playable={peeked.card.playable} kindWord={false} />
+        </div>
+      )}
       <DragLayer
         faceOf={(uid) => {
           if (uid === LINE_UID) return mech === null ? null : lineFace(mech.line);

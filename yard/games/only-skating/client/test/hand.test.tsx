@@ -70,8 +70,9 @@ describe("a hand of the most cards the game holds", () => {
       const b = boxFor({ w: 1024, h: 768 });
       if (!b.ok) throw new Error("no box");
       const m = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
-      // A spine's face draws its glyph down its edge; its name's line is hidden unless the spine keeps it.
-      const spines = (m.match(/data-card-spine=""/g) ?? []).length;
+      // A spine's face draws its glyph down its edge, or what it gives under its name; its name's line is hidden unless the
+      // spine keeps it.
+      const spines = (m.match(/data-card-(spine|marks)=""/g) ?? []).length;
       const hidden = (m.match(/visibility:hidden"><span data-card-name="true"/g) ?? []).length;
       return { spines, named: spines - hidden };
     };

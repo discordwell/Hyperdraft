@@ -23,7 +23,7 @@ import { act3 } from "../content/act3.ts";
 import { BAILIFF_OF, MANNER, bailiffDefs } from "../content/gods.ts";
 import type { ActPack, FoeKey } from "../content/keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, fight, foe } from "../content/keys.ts";
-import { LEVEL } from "../content/level.ts";
+import { LEVEL, REGULAR } from "../content/level.ts";
 import type { CaseLine, FoeDebt, FoeLine, Kind } from "../mechanics/types.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import { DEBT, DEBT_FOE_EVS, HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS, SHAPE_KIND, dueFlag } from "../mechanics/types.ts";
@@ -206,7 +206,7 @@ describe("the parties' acts in their fights (2.12)", () => {
       const swings = acts.filter((a) => a.name === growing).map((a) => a.hit!);
       expect(swings.length).toBeGreaterThan(8);
       const rising = swings.slice(0, swings.length - 2);
-      const step = Math.round(4 * LEVEL.acts[act].hit * LEVEL.boss.hit);
+      const step = Math.round(4 * LEVEL.acts[act].hit * LEVEL.boss.hit * REGULAR.hit);
       expect(rising.slice(1).map((n, i) => n - rising[i]!)).toEqual(rising.slice(1).map(() => step));
       for (const name of new Set(acts.map((a) => a.name).filter((n) => n !== growing))) expect(new Set(acts.filter((a) => a.name === name).map((a) => a.hit)).size).toBe(1);
       expect(d.traits?.some((t) => new RegExp(`\\b${step} more`).test(t.says)), `${k}'s trait says ${step} more`).toBe(true);
@@ -397,7 +397,7 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     const [a, b] = foesOn(s);
     // The Front Trooper's Snatch at 5 a trooper less 1, its base at Act 2's level (content/level.ts) and 1 more a trooper:
     // three standing hit for the base and 3, two for the base and 2.
-    const base = Math.round(4 * LEVEL.acts[2].hit);
+    const base = Math.round(4 * LEVEL.acts[2].hit * REGULAR.hit);
     expect([...shownHits(s).values()]).toEqual([base + 3, base + 3, base + 3]);
     expect([...shownHits(only(s, [a!, b!])).values()]).toEqual([base + 2, base + 2]);
     const one = setPlayer(next(only(s, [a!]), a!, flagged("loot")), 0);
@@ -519,7 +519,7 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     expect(inHand(game, after, "sign_here")).toHaveLength(1);
     // The Great Swing's first round (18, at Act 3's level for a hard fight's foe: content/level.ts), and 3 more for each
     // debt she owes.
-    const first = Math.round(18 * LEVEL.acts[3].hit * LEVEL.elite.hit);
+    const first = Math.round(18 * LEVEL.acts[3].hit * LEVEL.elite.hit * REGULAR.hit);
     const swing = (o: Op): boolean => o.op === "attack" && o.amount === first;
     const owingTwo = start("a3-oath", { debt: (r) => ({ ...r, owed: [{ id: 1, god: "spin", blessing: null, act: 3, from: "foe" }, { id: 2, god: "flip", blessing: null, act: 3, from: "foe" }], nextId: 3 }) });
     expect(shownHits(next(s0, knight!, swing)).get(knight!)).toBe(first);

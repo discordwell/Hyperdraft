@@ -30,9 +30,9 @@ import { PHONE_PAGES, zineSize } from "../phone/pages.tsx";
 import { layerOf, zineGeometry } from "../grid.tsx";
 import { END_W, INTENT_ROOM, LINE_W, STICKER_H, perchOf, phoneCard, phoneHandRow, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
 import type { FightLayout, FightPlace, Shape } from "../shape.tsx";
-import { DRAWN_SHARE, FEET_DROP, FORMS_LAID, SET } from "../shape.tsx";
+import { DRAWN_SHARE, FEET_DROP, FORMS_LAID, SET, kindGlyph } from "../shape.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
-import { placeIn, spanOf } from "../table.tsx";
+import { cardMarks, placeIn, spanOf } from "../table.tsx";
 
 /** The press floor on a phone, and the measure's own step (harness/checks/screen/phone.ts PRESS_STEP). */
 const PRESS = LIMITS["screen.phone-press"].value as number;
@@ -310,8 +310,8 @@ describe("every page of a run on a phone", () => {
     const hand = store.getSnapshot().model.view?.encounter?.hand ?? [];
     expect(hand.length).toBeGreaterThan(5);
     for (const c of hand) expect(drawn(html, { "data-card-uid": String(c.uid), "data-card-zone": "hand" }), String(c.uid)).toBe(true);
-    // A phone's hand card is too small for its words at 12 px: each is a spine, its glyph under its cost.
-    expect([...html.matchAll(/data-card-spine=""/g)].length).toBe(hand.length);
+    // A phone's hand card is too small for its words at 12 px: each is a spine, what it gives as icons under its cost.
+    expect([...html.matchAll(/data-card-marks=""/g)].length).toBe(hand.length);
   });
 });
 
@@ -392,4 +392,18 @@ describe("the stage on a phone", () => {
       }
       if (id === "last") expect(placeIn(enc!)).toBe("last-park");
     });
+});
+
+describe("a hand card on a phone", () => {
+  // 2026-12-22: a card in a phone's hand was a name over an empty face, so each had to be lifted to be known.
+  it("prints what it gives under its name: its symbols and points, then its Block", () => {
+    const f = frames.find((x) => x.id === "fight")!;
+    const { html, store } = phoneMarkup(f.save as GameState, [844, 390], null);
+    const hand = store.getSnapshot().model.obs?.screen;
+    if (hand?.view !== "encounter") throw new Error("no fight");
+    expect(html.match(/data-card-marks=""/g) ?? []).toHaveLength(hand.hand.length);
+    expect(cardMarks({ type: "attack", card: "nose_grab" as never, tier: 0 })).toEqual([[{ glyph: kindGlyph("hands") }, { text: "+2" }], [{ glyph: "guard", text: "3" }]]);
+    expect(cardMarks({ type: "attack", card: "ollie" as never, tier: 0 })).toEqual([[{ glyph: "plain" }, { text: "+6" }]]);
+    expect(cardMarks({ type: "attack", card: "carve" as never, tier: 0 }).at(-1), "a card with more to it").toEqual([{ text: "…" }]);
+  });
 });
