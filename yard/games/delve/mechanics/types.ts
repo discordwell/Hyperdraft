@@ -772,7 +772,7 @@ export type Drew = { readonly is: "true" | "den"; readonly at: number };
  * run has come to, in order (absent: none); `on`, how many times she dug on (course/digon.ts) at the last fight's stop
  * she did (absent: never).
  */
-export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[]; readonly on?: { readonly act: number; readonly stop: string; readonly n: number } };
+export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[]; readonly on?: { readonly act: number; readonly stop: string; readonly n: number; readonly all?: number } };
 
 // ---- the row: the end-turn payload (2.2, 6.1) ----------------------------------------------------------------------
 
@@ -1163,8 +1163,8 @@ export type CourseTuning = {
   /** Dig on (2026-12-22; course/digon.ts): the ore each one gives, by place, and the most at one fight. */
   readonly digOnOre: readonly number[];
   readonly digOnMost: number;
-  /** The health each dig on gives him who waits with the boss, by place: at one fight the first, the second, and so on. */
-  readonly digOnHealth: readonly (readonly number[])[];
+  /** The health a dig on gives him who waits with the boss, by place, times how many digs the act has then seen. The one that wakes him gives none. */
+  readonly digOnHealth: readonly number[];
   /** Cards the course never lays: the forks' "never laid" control. Empty in play. */
   readonly dead: readonly string[];
   /**

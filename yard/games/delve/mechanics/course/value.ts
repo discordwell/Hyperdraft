@@ -213,10 +213,12 @@ export function orePrice(game: Game, run: RunState, place: Place, t: CourseTunin
 }
 
 /**
- * Health lost at the act's boss for each health he who waits there has. 2026-12-22: eleven decks at the Great Tor's door on
- * Hard lost 9 more to one of 116 health than to nobody, and 19 to one of 256.
+ * What each health of him who waits with the act's boss is worth between fights. 2026-12-22: eleven decks at the Great Tor's
+ * door on Hard lost 9 health more to one of 116 than to nobody, and 19 to one of 256, about 0.08 for each; and twice that is
+ * the price, since it is the run that ends there and not the health alone: at 0.08 the test player dug on six times before the
+ * Tor, who then ended 95 of 283 runs in place of 35 of 277.
  */
-const WAIT_HP = 0.08;
+const WAIT_HP = 0.16;
 
 /** What digging on is worth between fights (course/digon.ts), in health: its ore's, less what the one who waits has more for it. */
 export function digOnWorth(game: Game, run: RunState, d: { readonly ore: number; readonly more: OneMore }): number {
