@@ -3,7 +3,7 @@
  * happened (`fire`, `run`, `guard`, `sink`, `ping`, ...); the springs in here own every movement, and what the frame has
  * laid over a boat (its numbers, what can be touched) is carried along (`follow`).
  */
-import type { Card } from '../board';
+import { DEPTH_NAMES, type Card } from '../board';
 import type { Who } from '../../../types';
 import torpedoUrl from '../paint/torpedo.webp?url';
 import { Dresses, SOFT, picture, type Hull } from './hulls';
@@ -109,6 +109,10 @@ const flying = (o: Pick<Torpedo, 'from' | 'to' | 'a' | 'b' | 'c'> & Partial<Torp
 interface Speck { x: number; y: number; vx: number; vy: number; s: number; l: number; m: number; c: string }
 interface Ring { o: XY; id: string; t: number; far: number; dur: number; cone: boolean }
 type Glow = { depth: number; colour: string; x: [number, number]; a: number; on: boolean };
+
+/** A Flagship breaks after so many seconds, and is gone after so many. */
+const BREAKS = 0.95;
+const SUNK = 4;
 
 const curve = (a: XY, b: XY, c: XY, t: number): XY & { an: number } => {
   const u = 1 - t;
@@ -283,10 +287,15 @@ export class Stage {
     const s = this.bodies.get(from);
     const t = this.bodies.get(to);
     if (!s || !t) return;
-    const mine = this.pulled && this.pulled.id === from && this.pulled.until > this.T ? this.pulled.at : null;
+    let mine: XY | null = this.pulled && this.pulled.id === from && this.pulled.until > this.T ? this.pulled.at : null;
     this.pulled = null;
-    const a = mine ?? this.bow(from)!;
-    const b = this.nose(to, a)!;
+    const tube = this.bow(from)!;
+    const b = this.nose(to, mine ?? tube)!;
+    if (mine && Math.hypot(b.x - mine.x, b.y - mine.y) < 70) { // it was held at the target already: it draws back a little, and strikes
+      const an = Math.atan2(b.y - tube.y, b.x - tube.x);
+      mine = { x: b.x - Math.cos(an) * 70, y: b.y - Math.sin(an) * 70 };
+    }
+    const a = mine ?? tube;
     const has = (key: string) => !!s.card.keys?.includes(key);
     const thrown = s.card.name === 'Crash Boat'; // the boat is the torpedo
     // What flies drops its torpedo into the water first; the others run it level and turn to the target late.
@@ -383,6 +392,7 @@ export class Stage {
     }
     b.sinking = 0;
     b.veil = 0;
+    if (b.card.flagship && !this.still) return; // `founder` has the rest
     const c = this.centre(b);
     this.splash(c.x, c.y, 1.7, true);
     this.flash = Math.max(this.flash, 0.5);
@@ -489,6 +499,10 @@ export class Stage {
       if (a) this.tip = { ...a, vx: 0, vy: 0, an: 0 };
     } else if (!pulls && this.tip) this.tip = null;
     for (const b of this.bodies.values()) {
+      if (b.sinking !== null && b.card.flagship && !this.still) {
+        this.founder(b, b.sinking, dt, m);
+        continue;
+      }
       const pose = view.poses.get(b.id);
       let want = 0;
       let k = 60;
@@ -536,11 +550,6 @@ export class Stage {
       else b.veil = clamp(b.veil + (veiled ? 1 : -1) * dt * (ring ? 5 : 2.2), 0, 1);
       if (b.sinking !== null) {
         if (Math.random() < dt * 26) this.bubble(b);
-        if (b.card.flagship && Math.random() < dt * 7) { // a Flagship does not go quietly
-          const c = this.centre(b);
-          this.splash(c.x + (Math.random() - 0.5) * b.long * 0.7, c.y + (Math.random() - 0.5) * 30, 0.9, true);
-          this.flash = Math.max(this.flash, 0.3);
-        }
         if (b.sinking > 1.15) this.bodies.delete(b.id);
       }
     }
@@ -579,6 +588,106 @@ export class Stage {
     this.rings = this.rings.filter((r) => r.t < r.dur + 0.75);
     this.specks = this.specks.filter((s) => (s.l -= dt) > 0);
     this.flash = Math.max(0, this.flash - dt * 1.4);
+  }
+
+  /** A Flagship's end, in seconds: it burns from bow to stern, breaks, and the two halves go down past every mark to the floor. */
+  private founder(b: Body, was: number, dt: number, m: Metrics): void {
+    const t = was + dt;
+    b.sinking = t;
+    b.shake = t < BREAKS ? 0.35 + t * 0.4 : 0;
+    const c = this.centre(b);
+    const at = (s: number) => was < s && t >= s;
+    for (let i = 0; i < 5; i++) {
+      if (!at(0.02 + i * 0.17)) continue;
+      this.splash(c.x + [0.3, -0.34, 0.08, -0.16, 0.38][i] * b.long, c.y + (i % 2 ? 8 : -8), 0.8 + i * 0.12, true);
+      this.flash = Math.max(this.flash, 0.28);
+    }
+    if (at(BREAKS)) {
+      this.splash(c.x, c.y, 3.2, true);
+      this.flash = 1.1;
+    }
+    if (t < BREAKS) return;
+    for (const h of this.halves(b, m)) {
+      if (h.y > m.H + 40 || Math.random() > dt * 34) continue;
+      this.specks.push({ x: h.x + (Math.random() - 0.5) * b.long * 0.36, y: h.y, vx: (Math.random() - 0.5) * 26, vy: -70 - Math.random() * 90, s: (1.5 + Math.random() * 6) * (m.phone ? 0.6 : 1), l: 0.9 + Math.random() * 0.9, m: 1.8, c: '#dff0e6' });
+    }
+    if (t > SUNK) this.bodies.delete(b.id);
+  }
+
+  /** Where the bow half and the stern half are, and how they lie. */
+  private halves(b: Body, m: Metrics): (XY & { an: number })[] {
+    const t = Math.max(0, (b.sinking ?? 0) - BREAKS);
+    const c = this.centre(b);
+    const dir = b.who === 'you' ? 1 : -1;
+    const fall = (late: number) => {
+      const q = Math.max(0, t - late) / (SUNK - BREAKS - late);
+      return q ** 1.55 * (m.H + b.long * 0.35 - c.y);
+    };
+    const give = 1 - Math.exp(-t * 2.2);
+    return [
+      { x: c.x + dir * (b.long * 0.24 + give * b.long * 0.09), y: c.y + fall(0), an: give * 0.62 + t * 0.09 },
+      { x: c.x - dir * (b.long * 0.24 + give * b.long * 0.05), y: c.y + fall(0.35), an: -give * 0.5 - t * 0.06 },
+    ];
+  }
+
+  /** The two halves, torn along the same line, with the fire going out where they were one. */
+  private wreck(g: CanvasRenderingContext2D, b: Body, view: View): void {
+    const { m } = view;
+    const dress = this.dresses.get(b.hull, b.long * this.scale);
+    if (!dress) return;
+    const high = this.high(b);
+    const dir = b.who === 'you' ? 1 : -1;
+    const edge = lightEdge(m, view.light);
+    const tear = [-0.03, 0.035, -0.01, 0.045, -0.035, 0.02, -0.02];
+    const hot = clamp(1 - ((b.sinking ?? 0) - BREAKS) / 1.7, 0, 1);
+    this.halves(b, m).forEach((h, i) => {
+      const side = i ? -1 : 1;
+      const light = Math.max(0.3, 1 - smooth(edge - 30, edge + m.pitch * 0.7, h.y));
+      g.save();
+      g.translate(h.x, h.y);
+      g.scale(dir, 1);
+      g.rotate(h.an);
+      g.translate(-side * b.long * 0.24, 0); // it turns about its own middle
+      const y = -b.hull.mid * high;
+      g.beginPath();
+      tear.forEach((x, n) => g[n ? 'lineTo' : 'moveTo'](x * b.long, y - 4 + (n / (tear.length - 1)) * (high + 8)));
+      g.lineTo(side * b.long * 0.6, y + high + 4);
+      g.lineTo(side * b.long * 0.6, y - 4);
+      g.closePath();
+      g.save();
+      g.clip();
+      g.drawImage(dress.dark, -b.long / 2, y, b.long, high);
+      g.globalAlpha = light;
+      g.drawImage(dress.lit, -b.long / 2, y, b.long, high);
+      g.restore();
+      if (hot > 0) {
+        const r = b.long * 0.2;
+        const G = g.createRadialGradient(0, 0, 0, 0, 0, r);
+        G.addColorStop(0, `rgba(255,232,170,${0.95 * hot})`);
+        G.addColorStop(0.35, `rgba(248,158,72,${0.6 * hot})`);
+        G.addColorStop(1, 'rgba(200,70,30,0)');
+        g.globalCompositeOperation = 'screen';
+        g.fillStyle = G;
+        g.fillRect(-r, -r, 2 * r, 2 * r);
+      }
+      g.restore();
+    });
+  }
+
+  /** The marks it goes down past: each depth says its name as the wreck comes by. */
+  private marks(g: CanvasRenderingContext2D, b: Body, m: Metrics): void {
+    const y = this.halves(b, m)[0].y;
+    g.save();
+    g.font = `400 ${m.phone ? 34 : 68}px Draft`;
+    g.textBaseline = 'middle';
+    g.textAlign = b.x < m.W / 2 ? 'right' : 'left';
+    g.fillStyle = '#f1ead3';
+    for (let d = 1; d < 5; d++) {
+      if (m.band[d] < b.y + 8) continue;
+      g.globalAlpha = smooth(m.band[d] - m.pitch * 0.5, m.band[d], y) * (1 - smooth(m.band[d] + m.pitch * 0.9, m.band[d] + m.pitch * 2.2, y));
+      if (g.globalAlpha > 0.01) g.fillText(DEPTH_NAMES[d].toUpperCase(), b.x < m.W / 2 ? m.W - m.left : m.lead + (m.phone ? 26 : 50), m.band[d]);
+    }
+    g.restore();
   }
 
   /** Nothing goes anywhere: only the swell, the light and what drifts in the water. */
@@ -623,9 +732,11 @@ export class Stage {
     const order = [...this.bodies.values()].sort((a, b) => Number(a.ghost) - Number(b.ghost) || Number(a.who === 'you') - Number(b.who === 'you') || b.y - a.y);
     const ringing = this.rings.find((r) => r.cone);
     const focus = ringing ? new Set([ringing.id]) : view.focus;
-    const near = (b: Body) => !focus || focus.has(b.id) || b.ghost || b.sinking !== null;
+    const broken = order.find((b) => b.card.flagship && !this.still && (b.sinking ?? 0) >= BREAKS);
+    const ends = order.some((b) => b.card.flagship && b.sinking !== null);
+    const near = (b: Body) => (!focus && !ends) || (!ends && focus?.has(b.id)) || b.ghost || b.sinking !== null;
     for (const b of order) if (!near(b)) this.boat(g, b, lightOf(b), view);
-    this.dim = mix(this.dim, ringing ? 0.5 : focus ? 0.4 : 0, 1 - Math.exp(-dt * 7));
+    this.dim = mix(this.dim, ends ? 0.6 : ringing ? 0.5 : focus ? 0.4 : 0, 1 - Math.exp(-dt * 7));
     if (this.dim > 0.01) {
       g.fillStyle = `rgba(3,14,24,${this.dim})`;
       g.fillRect(0, m.water + 3, m.W, m.H);
@@ -633,7 +744,13 @@ export class Stage {
       g.fillRect(0, 0, m.W, m.water + 3);
     }
     for (const r of this.rings) this.ring(g, m, r);
-    for (const b of order) if (near(b)) this.boat(g, b, lightOf(b), view);
+    for (const b of order) {
+      if (!near(b)) continue;
+      if (b === broken) {
+        this.marks(g, b, m);
+        this.wreck(g, b, view);
+      } else this.boat(g, b, lightOf(b), view);
+    }
     this.waves(g, m);
     g.fillStyle = '#e3efdc';
     for (const p of this.motes) {
@@ -711,7 +828,7 @@ export class Stage {
     const an = this.anchor(b);
     const c = this.centre(b);
     const dir = b.who === 'you' ? 1 : -1;
-    const gone = b.sinking === null ? 1 : clamp(1.2 - b.sinking * 1.1, 0, 1);
+    const gone = b.sinking === null || (b.card.flagship && !this.still) ? 1 : clamp(1.2 - b.sinking * 1.1, 0, 1);
     const alpha = b.born * gone;
     const away = Math.abs(b.turn) > 0.001;
     g.save();

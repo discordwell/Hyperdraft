@@ -13,7 +13,7 @@ import { Face } from './Face';
 import glassUrl from './paint/glass.webp?url';
 import { fetchHulls, hullOf } from './scene/hulls';
 import { Berths, lightEdge, measure, type Berth, type Metrics } from './scene/layout';
-import { clamp, mix } from './scene/maths';
+import { clamp, mix, type XY } from './scene/maths';
 import { Stage, type Held, type Pose, type View } from './scene/stage';
 import { Chart, Eye, Fathoms, Guard, Plate, Price, To, Wreck } from './signs';
 
@@ -86,6 +86,23 @@ function forecast(play: P, held: Held | null, shot: Shot | null): Map<string, nu
   return then;
 }
 
+const covers = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => Math.max(0, (a.w + b.w) / 2 - Math.abs(a.x - b.x)) * Math.max(0, (a.h + b.h) / 2 - Math.abs(a.y - b.y));
+/** Open water for the numbers of a shot from `a` to `b`: beside its line, and off the plates of every boat. */
+function beside(stage: Stage, boats: Berth[], m: Metrics, a: XY, b: XY, was: React.MutableRefObject<number>): XY {
+  const s = m.phone ? 42 : 63;
+  const box = { w: s * 3.1, h: s * 1.05 };
+  const taken = boats.flatMap((o) => {
+    const c = stage.where(o.id);
+    return c && o.seen !== 'dark' ? [{ x: c.x, y: c.y + clamp(o.high * 0.31, m.phone ? 17 : 26, m.pitch * 0.47) - 4, w: Math.min(o.long * 0.8, s * 3.4), h: s * 0.95 }] : [];
+  });
+  const spots = [0.3, 0.5, 0.75, 0.1].flatMap((t) => [[0, -0.8], [0, 0.9], [0, -1.7], [0, 1.8], [-2.2, 0], [2.2, 0]].map(([x, y]) => ({
+    x: clamp(mix(a.x, b.x, t) + x * s, box.w / 2 + 4, m.W - box.w / 2 - 4), y: clamp(mix(a.y, b.y, t) + y * s, m.water - s, m.hand - box.h / 2),
+  })));
+  const cost = (p: XY, i: number) => taken.reduce((n, o) => n + covers({ ...p, ...box }, o), 0) + i * s * 1.5 - (i === was.current ? s * s * 0.3 : 0); // it stays where it is while that is nearly as good
+  was.current = spots.reduce((best, p, i) => (cost(p, i) < cost(spots[best], best) ? i : best), 0);
+  return spots[was.current];
+}
+
 export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const play = usePlay<DepthsBoard>();
   const root = useRef<HTMLDivElement>(null);
@@ -93,6 +110,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const live = useRef<HTMLCanvasElement>(null);
   const stage = useRef<Stage | null>(null);
   const berths = useRef(new Berths());
+  const aside = useRef(-1);
   const { W, H } = useSize(root);
   const m = useMemo(() => measure(W, H), [W, H]);
   const { hold, sent, aim, pointer } = play;
@@ -124,11 +142,16 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     return null;
   })();
 
+  /** A Flagship that has gone down is not there any more; the stage lets it break and sink. */
+  const down = (id: string) => (board.cards[id]?.flagship && (board.cards[id].left ?? 1) <= 0 && (!beat || (beat.kind === 'sunk' && beat.to === id)));
+  const boats = [...laid.values()].filter((b) => !down(b.id));
+  const lost = boats.length < laid.size;
+
   const view: View = {
     m, light: board.light, held, focus, pointer,
-    poses: new Map([...laid].map(([id, berth]): [string, Pose] => [id, {
+    poses: new Map(boats.map((berth): [string, Pose] => [berth.id, {
       berth, hull: hullOf(berth.card), loaded: berth.card.loaded === true && (berth.who === 'you' || berth.seen === 'hull'),
-      ready: berth.who === 'you' && !shot && usable.has(id), ahead: guards.includes(id),
+      ready: berth.who === 'you' && !shot && usable.has(berth.id), ahead: guards.includes(berth.id),
       hidden: berth.who === 'you' && !berth.card.seen,
     }])),
     shot: shot ? { from: shot.from, to: shot.to } : null,
@@ -176,11 +199,10 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       : held && isBoat(held.card) && held.card.kind === 'boat' && held.card.loaded && !held.can.fire && !sent ? (board.foe.boats.some((id) => board.cards[id]?.seen) ? 'It has nobody to fire at' : 'You see nobody to fire at: look first') : null;
   const mine = !!held && isBoat(held.card);
   const unsure = new Set(mark?.guards ?? []);
-  const boats = [...laid.values()];
   const s = m.phone ? 27 : 38;
   return (
     <div
-      ref={root} className="dp" data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-shot={shot ? '' : undefined}
+      ref={root} className="dp" data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-shot={shot ? '' : undefined} data-lost={lost ? '' : undefined}
       style={{ '--s': `${s}px`, '--s0': `${s}px`, '--water': `${m.water}px`, '--hand': `${m.H - m.hand}px`, '--card': `${m.phone ? 104 : 158}px` } as CSSProperties}
     >
       <canvas ref={sea} className="dp-sea" aria-hidden />
@@ -211,6 +233,14 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       {shot && (
         <Rider stage={stage} at={(x) => x.tipAt()} of="shot">
           <Place name="shot" exact className="dp-shot" label="The torpedo" />
+        </Rider>
+      )}
+      {shot && (
+        <Rider stage={stage} of="blow" at={(x) => {
+          const a = x.tipAt();
+          const b = x.where(shot.to);
+          return a && b && beside(x, boats, m, a, b, aside);
+        }}>
           <span className="dp-blow">
             <Plate is="power" foe={sideOf(board, shot.from) === 'foe'}>{aim === 'place:shot' && held && shot.guards[held.id] ? shot.guards[held.id].takes : shot.damage}</Plate>
             {shot.power > shot.damage && aim !== 'place:shot' && <Loss n={shot.power - shot.damage} />}
@@ -221,7 +251,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
         <Rider stage={stage} of="aim" at={(x) => {
           const a = x.where(held.id);
           const b = x.where(held.target!);
-          return a && b ? { x: mix(a.x + held.long * 0.47, b.x, 0.3), y: mix(a.y, b.y, 0.3) - m.pitch * 0.36 } : null; // over open water, near the tube
+          return a && b && beside(x, boats, m, { x: a.x + held.long * 0.47, y: a.y }, b, aside);
         }}>
           <span className="dp-blow">{mark.loss > 0 && <Loss n={mark.loss} />}<Plate is="power">{mark.damage}</Plate></span>
         </Rider>

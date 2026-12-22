@@ -1,10 +1,12 @@
 import { defineGame } from '../../module';
 import { Painting } from '../../kit';
+import { slug } from '../../kit/Inspect';
 import { Board } from './Board';
 import { beat, tell } from './beats';
 import { DEPTH_NAMES, isBoat, sideOf, type Card, type DepthsBoard } from './board';
 import { Face } from './Face';
 import { DoorSea, Hidden, Path } from './Screens';
+import { Price } from './signs';
 import TERMS from './terms.json';
 import './depths.css';
 
@@ -41,10 +43,15 @@ export default defineGame<DepthsBoard>({
     { title: 'Every depth between takes one off', text: 'A torpedo hits hardest at its own depth, and a loaded boat on its way can take the blow and fire back. Sink their Flagship.', picture: <Path /> },
   ],
   terms: TERMS,
+  wiki: true,
+  signs: (text) => {
+    const price = /^(?:(\d+) Torpedo(?:es)?)?(?: and )?(?:(\d+) Sonar)?$/.exec(text); // a price that stands alone; in a sentence it is words
+    return text && price ? <span className="dp-wiki-price" aria-label={text}><Price of={[Number(price[1] ?? 0), Number(price[2] ?? 0)]} /></span> : text;
+  },
   about: (card, id, board) => {
     if (card.kind === 'dark') return { line: `Paid for with ${paid(card.paid ?? [0, 0])}`, text: `Nobody on your side has found it. Looking costs ${card.look} Sonar.` };
     const place = card.kind === 'boat' || card.kind === 'mine' ? reaches(card) : '';
-    return { text: [card.text, stands(card, id, board)].filter(Boolean).join('\n') || undefined, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: card.keys };
+    return { text: [card.text, stands(card, id, board)].filter(Boolean).join('\n') || undefined, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: card.keys, wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
   },
   emptyDeck: 'With no card left to draw nothing happens: you play on with what you have.',
   beat: (raw, board, step) => beat(raw, board, step),

@@ -20,6 +20,10 @@
 .dp-step[data-down] svg { transform: scaleY(-1); }
 .dp-depth[data-aimed] .dp-step svg { stroke: #ffe2a0; }
 
+/* A Flagship breaks and goes down: nothing else is there while it does. */
+.dp > :is(.dp-hand, .dp-purse, .dp-controls, .dp-foe, .dp-orders, .dp-sun, .dp-hint, .dp-boat) { transition: opacity .5s; }
+.dp[data-lost] > :is(.dp-hand, .dp-purse, .dp-controls, .dp-foe, .dp-orders, .dp-sun, .dp-hint, .dp-boat) { opacity: 0; pointer-events: none; }
+
 /* ---- plates */
 .dp-plate, .t-table .dp-plate { position: relative; display: inline-block; flex: none; height: var(--s); background: no-repeat center / contain; font-style: normal; filter: drop-shadow(0 2px 3px rgb(2 8 12 / .55)); }
 .dp-plate b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(var(--s) * .74)/1 var(--dp-face); }
@@ -73,8 +77,7 @@
 .dp-shot { position: absolute; width: 150px; height: 96px; margin: -48px 0 0 -90px; pointer-events: auto; }
 .dp .dp-shot::after { border-radius: 50%; }
 .dp-blow { position: absolute; left: 0; top: 0; translate: -50% -50%; display: flex; align-items: center; gap: 7px; --s: calc(var(--card) * .4); }
-.dp-shot + .dp-blow { translate: 12% -150%; }
-.dp-shot + .dp-blow, .dp-blow { pointer-events: none; }
+.dp-blow { pointer-events: none; }
 
 /* ---- light, orders, purses */
 .dp-sun { all: unset; position: absolute; z-index: 8; width: 44px; height: 44px; margin: -22px 0 0 -22px; cursor: help; transition: top 1.5s cubic-bezier(.4, 0, .3, 1); filter: drop-shadow(0 0 10px rgb(255 226 150 / .5)); }
@@ -179,6 +182,13 @@
 .t-table[data-game=depths] .t-door-nav a { color: #fff9e4; text-shadow: 0 1px 3px rgb(8 30 40 / .9); }
 .t-table[data-game=depths] .t-seat-words strong { font: 400 clamp(30px, 3.4vw, 52px)/.95 var(--dp-face); text-transform: uppercase; }
 .t-table[data-game=depths] .t-seat-words { text-shadow: 0 1px 4px rgb(3 18 26 / .9); }
+
+.t-table[data-game=depths] :is(.t-door, .t-sheet) .t-button { font: 400 23px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; }
+.t-table[data-game=depths] .t-door .t-start { font-size: 36px; }
+.t-table[data-game=depths] .t-seat-deck > span { font: 400 17px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .02em; }
+
+.t-table[data-game=depths] .t-over > :is(h1, h2) { font: 400 58px/1 var(--dp-face); text-transform: uppercase; }
+.dp-wiki-price { --s: 30px; --dp-face: Draft, 'DIN Condensed', 'Arial Narrow', sans-serif; --dp-ink: #0d1a20; }
 
 /* ---- the introduction */
 .dp-pic { --s: 34px; position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 2px; background: linear-gradient(#8fbfa4 0, #4a8d86 22%, #1c5668 46%, #0b2c42 74%, #06182a); }

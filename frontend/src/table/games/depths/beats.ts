@@ -74,7 +74,7 @@ export function beat(raw: Record<string, unknown>, board: DepthsBoard, step: Ste
       if (step.beats.some((b) => b.kind === 'strike' && BLOWS[b.card as string] === 'dive' && (b.sources as string[]).includes(id))) return null; // it goes down in the enemy's side
       const side = board.you.boats.includes(id) ? 'you' : 'foe';
       const boats = board[side].boats;
-      return { kind, to: id, says: `${(raw.card as string) ?? now?.name} sinks`, set: now?.flagship ? {} : { [`${side}.boats`]: boats.filter((b) => b !== id) } };
+      return { kind, to: id, ...(now?.flagship ? { lasts: 7 } : {}), says: `${(raw.card as string) ?? now?.name} sinks`, set: now?.flagship ? {} : { [`${side}.boats`]: boats.filter((b) => b !== id) } };
     }
     case 'found':
       return { kind, to: id, set: turnedUp(), says: `${then?.name ?? called} is found` };
