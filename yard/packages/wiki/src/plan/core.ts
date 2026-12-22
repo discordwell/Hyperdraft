@@ -390,7 +390,12 @@ function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readon
   const w = wordsOf(game);
   const money = moneyWord(w);
   const out: string[] = [];
-  const { lo, hi } = goldRange(eco, tier);
+  const timesOf = (id: CaseId): number => (game.content.cases[id] as { readonly goldTimes?: number }).goldTimes ?? 1;
+  const all = [...cases.values()].flat();
+  // Fights that all pay so many times over say so once, in what they pay.
+  const every = all.length > 0 && all.every((id) => timesOf(id) === timesOf(all[0]!)) ? timesOf(all[0]!) : 1;
+  const range = goldRange(eco, tier);
+  const [lo, hi] = [range.lo * every, range.hi * every];
   if (hi > 0) out.push(`Pays ${lo === hi ? lo : `${lo} to ${hi}`} ${money}.`);
   // What the game's modules pay for it, act by act where they differ.
   const pays = [...cases].flatMap(([act, ids]) => {
@@ -403,8 +408,8 @@ function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readon
   for (const ids of cases.values())
     for (const id of ids) {
       const def = game.content.cases[id]!;
-      const times = (def as { readonly goldTimes?: number }).goldTimes ?? 1;
-      if (times > 1 && hi > 0) out.push(`${def.name} pays ${times === 2 ? "twice" : `${numberWord(times)} times`} that.`);
+      const times = timesOf(id);
+      if (times > 1 && every === 1 && hi > 0) out.push(`${def.name} pays ${times === 2 ? "twice" : `${numberWord(times)} times`} that.`);
       out.push(...closing(r, def).gives);
     }
   const pass = eco.passPays;
