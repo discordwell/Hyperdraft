@@ -1,4 +1,5 @@
-// Draws the board parts' pictures, each a sticker of the thing (../partkit.ts) by its row in ../partshots.ts.
+// Draws the board parts' pictures, each a sticker of the thing (../partkit.ts) by its row in ../partshots.ts, and the dark
+// gods' gifts, each held out in their hands, by its row in ../giftshots.ts (`gift_<blessing>`).
 //
 //   node games/only-skating/client/skin/render/parts.ts <key,key,... | new | all> [--draft]      from yard/
 //

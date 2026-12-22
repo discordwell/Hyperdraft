@@ -84,7 +84,11 @@ function overflows(el: HTMLElement): boolean {
 }
 
 export function WindowList(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
-  const rows = props.m.pv.window;
+  const store = useStore();
+  // Those a fight lays on the table are there to be read (FaceUp.tsx), unless one can be spent from here.
+  const laid = props.m.enc.faceUp ?? 0;
+  const front = props.m.pv.window[0];
+  const rows = laid > 0 && (front === undefined || !store.spendable().has(front)) ? props.m.pv.window.slice(laid) : props.m.pv.window;
   const { u, leftColumn } = props.m.layout;
   const eye = useTip(words("eye", { n: rows.length }), { reduced: props.reduced });
   const eyePad = useTapPad(true);
@@ -110,7 +114,7 @@ export function WindowList(props: { readonly m: EncounterModel; readonly reduced
         {eyePad.node}
       </span>
       {rows.slice(0, n).map((uid, i) => (
-        <Seen key={uid} m={props.m} uid={uid} i={i} reduced={props.reduced} />
+        <Seen key={uid} m={props.m} uid={uid} i={i + props.m.pv.window.length - rows.length} reduced={props.reduced} />
       ))}
       {n < rows.length && <More n={rows.length - n} u={u} reduced={props.reduced} phone={props.m.layout.phone === true} />}
     </div>

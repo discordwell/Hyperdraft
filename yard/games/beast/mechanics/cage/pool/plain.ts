@@ -26,8 +26,9 @@ export const PLAIN_KINDS = {
   previously_on: { name: "Previously On", group: "plain", aimed: true, rarity: "uncommon", base: face(0, c("scare", 4), c("scareByDrawn", 3)), upgraded: face(0, c("scare", 4), c("scareByDrawn", 5)) },
   // 2026-12-22: its better face is the noise a full cage can stand.
   lights_out: { name: "Lights Out", group: "plain", aimed: false, rarity: "common", base: face(5), upgraded: face(7, c("softNoise")) },
-  // 2026-12-22 (the cards round, 2a): the last card of a long turn.
-  lean_on_it: { name: "Lean on It", group: "plain", aimed: false, rarity: "common", base: face(0, c("blockByPlays", 1), c("barsByPlays", 1)), upgraded: face(0, c("blockByPlays", 2), c("barsByPlays", 1)) },
+  // 2026-12-22 (the cards round, 2a): the last card of a long turn. Taken 5 times in 198 offers; its better face counts a
+  // turn of quiet cards twice.
+  lean_on_it: { name: "Lean on It", group: "plain", aimed: false, rarity: "common", base: face(0, c("blockByPlays", 1), c("barsByPlays", 1)), upgraded: face(0, c("blockByPlays", 1), c("barsByPlays", 1), c("quietTwice")) },
   // 2026-12-21 (LN743; the balance paper's 6): Duck's calm halved, a found calm is what a big overshoot is built on, and
   // pays by the panic it takes off, here in the card's own coin. Its upgrade was two bars more; now it is the rate too
   // (LN735, LN740).

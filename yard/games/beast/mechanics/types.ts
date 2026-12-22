@@ -369,7 +369,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   rest of this turn Fright on a loose thing stops 1 short of its nerve, and each thing that stops there loses its next
  *   move and puts up n bars).
  * - turn: this turn, this hand and the next turn (ops/turn.ts says each): `scareByTurns`, `scareFirst`, `scareByDrawn`, `barsByDrawn`,
- *   `barsNext`, `barsAfter`, `growBlock`, `keepBlock`, `blockByPlays`, `barsByPlays`, `trade`, `drawTraded`, `box`, `hypeByLeft`,
+ *   `barsNext`, `barsAfter`, `growBlock`, `keepBlock`, `blockByPlays`, `barsByPlays`, `quietTwice`, `trade`, `drawTraded`, `box`, `hypeByLeft`, `leftBack`,
  *   `creepByQuiet`.
  * - aims: many aims at one thing, and the marks (2026-12-22, the cards round): `aimAgain` (n 0: the card's next hit, one
  *   more card aimed at its thing), `scareByAims` (n for each time a card was aimed at it this turn before this aim),
@@ -387,7 +387,7 @@ export const POOL_WORDS = {
   clean: ["stopAtNerve", "passOver", "softNoise", "barsByRun", "barsByClean", "blockByCalm", "soothe", "sootheRoom", "edge"],
   build: ["spareTurn", "spareHalf", "scaffoldMore", "cheapHold", "halfHold", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "brawlOn", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow"],
   giveaway: ["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven", "loudByGiven"],
-  turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "growBlock", "keepBlock", "blockByPlays", "barsByPlays", "trade", "drawTraded", "box", "hypeByLeft", "creepByQuiet"],
+  turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "growBlock", "keepBlock", "blockByPlays", "barsByPlays", "quietTwice", "trade", "drawTraded", "box", "hypeByLeft", "leftBack", "creepByQuiet"],
   aims: ["aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose", "blockByLoose"],
 } as const;
 /** A family of the pool's words, by the file that builds them. */
@@ -817,6 +817,8 @@ export type CagePort = {
   readonly give: (cards: readonly number[]) => void;
   /** The last cell's things, by kind, are on the board again, each as one that comes in now (cage/foes): who, and the turn it is. */
   readonly letOut: (kinds: readonly string[]) => readonly { readonly uid: number; readonly turn: number }[];
+  /** Every card left in his hand goes in the box, less those that stay in it by their own word (box.ts). */
+  readonly handToBox: (box: CardUid[]) => void;
   /** The cards of the box go back to his hand (box.ts). */
   readonly fromBox: (uids: readonly CardUid[]) => void;
 };

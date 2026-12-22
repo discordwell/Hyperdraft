@@ -13,7 +13,7 @@ import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, com
 import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
-import { outOfBox, usedUp } from "./box.ts";
+import { handToBox, outOfBox, usedUp } from "./box.ts";
 import { firstBlockIsQuiet, holdsWholeDeck } from "./deals.ts";
 import { cageOps, hidersIn, thingDataOf } from "./data.ts";
 import { cageTuning } from "./tuning.ts";
@@ -247,6 +247,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
       touch(kinds.length > 0);
       return [];
     },
+    handToBox: () => touch(true),
     fromBox: (uids) => touch(uids.length > 0),
   };
   return { port, touched: () => touched };
@@ -386,6 +387,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
         return { uid: addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, was: last[i]! }), turn: es.enc.turn };
       });
     },
+    handToBox: (box) => handToBox(es, box),
     fromBox: (uids) => outOfBox(es, uids),
   };
 }
