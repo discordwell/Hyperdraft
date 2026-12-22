@@ -637,7 +637,7 @@ function handLines(v: FallView, mine: ReadonlyMap<number, string>): string[] {
 }
 
 /** The module's words for an event where no fight is at hand to name it: `saidOf` (say.ts) names it where one is. */
-export function fallTell(ev: MechEvent, words: Words): string | null {
+export function fallTell(ev: MechEvent, words: Words): string {
   void words;
   const own = ev.about?.own as unknown as ToldOf | undefined;
   const who = own?.who !== undefined && "f" in own.who ? `Follower ${own.who.f}` : "A foe";
@@ -651,7 +651,7 @@ export function fallTell(ev: MechEvent, words: Words): string | null {
     case FALL_EV.vent:
       return `${ev.n} food burns.`;
     default:
-      return null;
+      return "";
   }
 }
 

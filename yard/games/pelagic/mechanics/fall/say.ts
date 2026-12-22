@@ -13,7 +13,7 @@ import { actText, howText, isRefused, parseAct, parseHow } from "../how.ts";
 import type { Cause, Colour, FallState, How, Thing, Told, Way, Who } from "../types.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV } from "../types.ts";
 import { idOf } from "./data.ts";
-import { byId, powerOf, sourcesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
+import { byId, powerOf, theHunter, topOf, toughnessOf } from "./floor.ts";
 import type { FallView } from "./observe.ts";
 import { kitName } from "./run.ts";
 
@@ -239,8 +239,8 @@ function bodyNow(es: EncSim, s: FallState, w: Who | undefined): string | null {
 
 const food = (n: number): string => (n === 0 ? "no food" : `${n} food`);
 
-/** What an event says, without its cause; null for one the chassis's own line says, or that is only a sound. */
-function sentenceOf(es: EncSim, s: FallState, t: Told): string | null {
+/** What an event says, without its cause; "" for one that is only a sound. */
+function sentenceOf(es: EncSim, s: FallState, t: Told): string {
   const who = whoSaid(es, s, t);
   const { n } = t;
   const now = bodyNow(es, s, t.who);
@@ -290,7 +290,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string | null {
     case FALL_EV.cloud:
       return `${cardSaid(es, n)} goes into the ink`;
     case FALL_EV.stones:
-      return sourcesOf(s) === 0 ? null : `your stones: ${andList((s.stones.colours ?? []).map((c) => COLOUR_WORD[c]))}`;
+      return `your stones: ${andList((s.stones.colours ?? []).map((c) => COLOUR_WORD[c]))}`;
     case FALL_EV.arm:
       return `${cardSaid(es, n)} stays in your arms`;
     case FALL_EV.aside:
@@ -298,7 +298,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string | null {
     case FALL_EV.grown:
       return `${who} is grown${now === null ? "" : `, ${now}`}`;
     case FALL_EV.sounds:
-      return null;
+      return "";
     case FALL_EV.spend:
       return `${cardSaid(es, n)} is given up: your hand is over its limit`;
     case FALL_EV.block:
@@ -337,10 +337,10 @@ const ordinal = (n: number): string => ["", "first", "second", "third", "fourth"
 const foeFrom = (es: EncSim, w: Who): string => ("e" in w ? foeSaid(es, w.e) : "a foe");
 const foeOfTold = (es: EncSim, t: Told, who: string): string => (who !== "" ? who : t.foe === undefined ? "A foe" : foeFrom(es, t.foe));
 
-/** An event in a sentence, led by what set it off where that is something else: "King Crab 4: the hunter takes 3." */
-export function saidOf(es: EncSim, s: FallState, t: Told): string | null {
+/** An event in a sentence, led by what set it off where that is something else: "King Crab 4: the hunter takes 3."; "" for one with nothing to say, which core leaves out. */
+export function saidOf(es: EncSim, s: FallState, t: Told): string {
   const said = sentenceOf(es, s, t);
-  if (said === null) return null;
+  if (said === "") return "";
   const own = t.who !== undefined && ((t.cause.by === "follower" && "f" in t.who && t.cause.id === t.who.f) || (t.cause.by === "foe" && "e" in t.who && t.cause.id === t.who.e));
   // A card that brings its own follower on to the floor is said once.
   const itself = t.ev === FALL_EV.join && t.cause.by === "card" && t.who !== undefined && "f" in t.who && byId(s, t.who.f)?.key === t.cause.key;
