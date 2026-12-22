@@ -8,6 +8,7 @@
   },
   "docs": "docs/yard/pelagic",
   "client": "yard/games/pelagic/client/index.tsx",
+  "wiki": "yard/games/pelagic/wiki/index.ts",
   "art": {
     "run": "art-runs/yard-pelagic",
     "style": "lime-mat",

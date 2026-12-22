@@ -171,6 +171,20 @@ describe("claims against simulated tracks", () => {
     expect(checkClaim(opens!, []).ok).toBe(false);
   });
 
+  // Regression (2026-12-22): Pelagic's hunters show the same turn without its bite when there is nothing to eat, a move
+  // the fight sets and the pattern never gives. Counted as the pattern's own, it failed true sentences of three foes.
+  it("a turn whose move the fight itself set is passed over, and the others still count", () => {
+    const dry = actionId("dry");
+    const b2 = describePattern(noir, { ...pattern, actions: [...pattern.actions, { id: dry, name: "Dry", effect: [] }] });
+    expect(b2.setByFight).toEqual([dry]);
+    const [opens, cycle] = b2.claims;
+    const check = (claim: Claim, t: Track) => checkClaim(claim, [t], new Map(), new Map(), b2.setByFight).ok;
+    expect(check(opens!, track(a, b))).toBe(true);
+    expect(check(cycle!, track(dry, dry, a, b))).toBe(true);
+    expect(check(cycle!, track(a, dry, b))).toBe(false);
+    expect(check(opens!, track(dry, b, a))).toBe(false);
+  });
+
   // Regression: the Jungle's Scene swaps its opening arrival for Quiet, an action it also does on its own.
   // Mapping every shown Quiet back to the arrival failed the Scene's true sentences on every seed.
   it("a swapped action counts as the one it replaced, and the target still counts as itself", () => {

@@ -40,4 +40,6 @@ export const MAP: MapRules = {
     from: { [STOP.hard]: 2, [STOP.rest]: 2, [STOP.shop]: 1, [STOP.treasure]: 4, [STOP.unknown]: 1 },
   },
   counts: { [STOP.unknown]: { most: UNKNOWNS_A_PAGE }, [STOP.hard]: HARD_A_PAGE },
+  // An act has three plain fights: none stands beside itself, or right after itself on a road.
+  apart: true,
 };

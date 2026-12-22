@@ -359,7 +359,7 @@ export function deedSaid(game: Game, deed: FightDeed): string {
     case "together":
       return `${andList(TOGETHER.map((key) => creatureName(game, key)))} ${TOGETHER.length === 1 ? "stands" : "stand"} on your floor`;
     case "untouched":
-      return "you have lost no health";
+      return "you have lost no health this fight";
     case "crowd":
       return `${CROWD_AT_WIN} or more followers stand on your floor`;
   }
