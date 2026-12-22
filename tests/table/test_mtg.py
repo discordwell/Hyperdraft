@@ -1,14 +1,22 @@
 """Magic at the table: what is asked of a person, what happens by itself, and cards that once did not do what they print."""
 from __future__ import annotations
 
+import itertools
+import random
+from types import SimpleNamespace
+
 import pytest
 
-from src.ai.core.fork import fork
+from src.ai.core.fork import fork, fork_for_seat
+from src.ai.core.port import Action
+from src.ai.mtg import advice
 from src.ai.mtg.port import PORT
 from src.engine.steady import steady
 from src.engine.types import EventType, Interceptor, InterceptorPriority, ZoneType
 from src.table.game import Setup, table_game
+from src.table.games.mtg import _by_hand
 from src.table.guest import Guest, Seat
+from src.table.ids import Counter, counted
 from tests.table.mtg_table import Hard, Passer, do, foe_moves, labels, names, table
 
 
@@ -247,7 +255,7 @@ def test_restless_lands_become_creatures_and_attack():
     for start in ("Restless Cottage", "Attack them with Restless Cottage", "Declare the attack", "Choose their Shock"):
         do(match, start)
     assert match.board()["foe"]["life"] == 16
-    assert names(match, "foe", "exile") == ["Shock"] and names(match, "you", "others") == ["Food Token"]
+    assert names(match, "foe", "exile") == ["Shock"] and names(match, "you", "others") == ["Food"]
 
     match = table({"board": ["Watery Grave"] * 4 + ["Restless Reef"]}, {})
     for start in ("Restless Reef", "Attack them with Restless Reef", "Declare the attack", "Choose them"):
@@ -686,6 +694,15 @@ def test_harmonize_may_tap_a_creature_for_its_power():
     assert "Nature's Rhythm" in names(match, "you", "exile")
 
 
+@pytest.mark.parametrize("card, land", [("Harvester of Misery", "Swamp"), ("Marang River Regent", "Island")])
+def test_what_a_card_does_from_the_hand_it_does_not_do_in_play(card, land):
+    match = table({"board": [land] * 10, "hand": [card]}, {"board": ["Ouroboroid"]})
+    assert any(l.startswith(f"{card}") for l in moves(match)), "from the hand it does"
+    do(match, f"Cast {card}")
+    assert card in names(match, "you", "creatures")
+    assert not [l for l in moves(match) if l.startswith(card)], "three cards a turn from the Regent in play"
+
+
 def test_harmonize_without_x_may_tap_a_creature_too():
     match = table({"board": ["Island"] * 3 + ["Quantum Riddler"], "graveyard": ["Winternight Stories"], "library": ["Negate"] * 9}, {})
     assert "Cast Winternight Stories (harmonize)" not in moves(match), "five mana, and there are three lands"
@@ -781,7 +798,7 @@ def test_fecund_greenshell_sees_a_token_enter():
     do(match, "Play Forest")
     do(match, "Fecund Greenshell: Onto the battlefield, tapped")
     assert names(match, "you", "lands").count("Swamp") == 1
-    assert names(match, "you", "creatures").count("Treefolk Token") == 2, "the Swamp is a land that enters, too"
+    assert names(match, "you", "creatures").count("Treefolk") == 2, "the Swamp is a land that enters, too"
 
 
 def test_a_creature_leaves_its_counters_on_the_battlefield():
@@ -792,3 +809,84 @@ def test_a_creature_leaves_its_counters_on_the_battlefield():
     do(match, "Done")
     card = next(c for c in match.board()["cards"].values() if c["name"] == "Ouroboroid")
     assert (card["power"], card["toughness"]) == (1, 3)
+
+
+def _hands_swapped(match, card: str):
+    """The match's position, and one that looks the same to the guest: ``card`` in the other hand changed for the top of that library."""
+    game, twin = match.game, fork(match.game)
+    foe, state = next(s for s in match.seats if s != match.guest), twin.state
+    hand, library = state.zones[f"hand_{foe}"].objects, state.zones[f"library_{foe}"].objects
+    n = next(i for i, o in enumerate(hand) if state.objects[o].name == card)
+    hand[n], library[0] = library[0], hand[n]
+    state.objects[hand[n]].zone, state.objects[library[0]].zone = ZoneType.HAND, ZoneType.LIBRARY
+    state.objects[library[0]].state.activated_abilities = []
+    assert match.board(game, match.guest) == match.board(twin, match.guest)
+    return game, twin, foe
+
+
+@pytest.mark.parametrize("card, land", [("Harvester of Misery", "Swamp"), ("Marang River Regent", "Island")])
+def test_what_a_card_does_from_the_other_hand_does_not_say_that_it_lies_there(card, land):
+    """In a deal of the other hand only the card that truly lay there could do what it does from a hand, and to list its moves
+    counted an id, which the next token's handle then told (2026-12-22)."""
+    match = table({"board": ["Mountain", "Grizzly Bears"]}, {"board": [land] * 4, "hand": [card, "Island"], "library": ["Island"] * 4 + [card] * 3}, guest=True)
+    *twins, foe = _hands_swapped(match, card)
+
+    def may(game, seed: int) -> list[str]:
+        world = fork_for_seat(game, match.guest, match.rules.port, random.Random(seed))
+        world.priority_system.priority_player = foe
+        return sorted(a.source_id for a in world.priority_system.get_legal_actions(foe) if (a.ability_id or "").startswith("activated"))
+    dealt = [[may(game, seed) for seed in range(20)] for game in twins]
+    assert dealt[0] == dealt[1] and any(dealt[0])
+    counters = [Counter(), Counter()]
+    for game, counter in zip(twins, counters):
+        world = fork(game)
+        world.priority_system._zone_abilities, world.priority_system.priority_player = {}, foe
+        with counted(counter):
+            world.priority_system.get_legal_actions(foe)
+    assert counters[0].n == counters[1].n
+
+
+def test_a_match_with_fecund_greenshell_goes_on_from_a_position_written_before():
+    """Its rule about ten lands held one thing more than when those matches were written down: none of them could go on
+    (2026-12-22)."""
+    match = table({"board": ["Forest"] * 3, "hand": ["Fecund Greenshell"]}, {})
+    assert '"fecund_greenshell_setup.<locals>.ten_lands",0,["obj"]' in match.written()[1]["position"].replace(", ", ",")
+
+
+def test_no_other_way_is_looked_at_once_the_time_is_over(monkeypatch):
+    """With twenty creatures a side the ways through a turn took nine seconds of the 2.4 they were given (2026-12-22)."""
+    now = itertools.count(0, 10)
+    monkeypatch.setattr(advice, "time", SimpleNamespace(monotonic=lambda: next(now)))
+    match = table({"board": ["Mountain"] * 2 + ["Hired Claw"], "hand": ["Hexing Squelcher"]}, {}, guest=True)
+    assert len(advice.ways(match.game, match.guest, "mono_red_netdeck", 1.0, 1, 7)) == 1
+
+
+def test_a_guest_halfway_through_a_choice_of_several_is_still_told_a_line():
+    """The bot's choice was spelled as cards to pick, and one that was picked already cannot be picked again (2026-12-22)."""
+    match = table({"board": ["Island"] * 2 + ["Swamp"], "hand": ["Stock Up"], "library": ["Harvester of Misery", "Island"] * 6}, {}, guest=True)
+    do(match, "Cast Stock Up")
+    rules, seat = match.rules, match.guest
+    first = rules.lines(match.game, seat, "", 1.0, 1)[0]
+    for made in range(len(first)):
+        line = rules.lines(match.game, seat, "", 1.0, 1)[0]
+        assert [a.id for a in line] and line[-1].id == "done"
+        assert match.act(first[made].id, seat) is None
+
+
+def test_a_turn_after_which_only_a_card_is_discarded_is_a_line():
+    """Hard did nothing more and let a card go at the end of its turn: nothing at all was told (2026-12-22)."""
+    done = [("main", _pass()), ("main", _pass()), ("choice", Action('choose:["c1"]', "", "choose"))]
+    assert [a.id for a in _by_hand(done, {})] == ["go:end"]
+
+
+def _pass() -> Action:
+    return Action("pass", "Pass", "pass")
+
+
+def test_a_cost_that_only_creatures_can_pay_does_not_hold_up_the_board(caplog):
+    """With an attacker sent, the fight that the board shows was played out with the same refused answer five thousand times: every
+    move took seconds (2026-12-22)."""
+    match = table({"board": ["Island", "Aang's Iceberg", "Grizzly Bears", "Hired Claw", "Hexing Squelcher"]}, {})
+    do(match, "Attack them with Grizzly Bears")
+    do(match, "Aang's Iceberg: Waterbend")
+    assert match.now.game.state.pending_choice is not None and "iteration cap" not in caplog.text

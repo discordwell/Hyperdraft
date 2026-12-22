@@ -207,3 +207,21 @@ def test_a_spell_is_paid_for_with_the_land_that_a_kicker_can_do_without():
     s = Scene(hand=["Looter il-Kor", "Gatekeeper of Malakir", "Whirler Rogue"], theirs=["Vorstclaw"], colours="UBUBB", lands=5)
     s.cast("Looter il-Kor").cast("Gatekeeper of Malakir", kick=True).pick("them")
     assert s.count("Vorstclaw", 1) == 0
+
+
+def test_who_was_sent_to_attack_may_leave_before_the_attack():
+    """A creature already laid out for the attack was given up or blinked, and the other side let it happen: "this card
+    broke, so the move was taken back"."""
+    for others, hand, use, gone in (
+            (("Goblin Bombardment",), (), "Goblin Bombardment", "Mogg Fanatic"),
+            ((), ("Ephemerate",), "Cast Ephemerate → your Mogg Fanatic", None)):
+        t = Table(Scene(mine=("Mogg Fanatic", "Soul Warden", *others), hand=hand, their_hand=("Into the Roil",), their_lands=2, colours="RW"))
+        t.do("send_all")
+        t.do(next(i for i, a in t.moves().items() if a.label.startswith(use)))
+        if gone:
+            t.do(f'["pick","{t.named(gone)}"]')
+        while t.game.g.ask.seat == 1:
+            assert GAME.port.apply(t.game, PORT.legal(t.game, PORT.decision(t.game))[0]).ok
+        assert [lane["attacker"] for lane in t.fight["lanes"]] == [t.named("Soul Warden")], use
+        t.do("go:attack")
+        assert t.game.g.att == [t.named("Soul Warden")]
