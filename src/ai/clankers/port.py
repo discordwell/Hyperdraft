@@ -38,13 +38,15 @@ def new_game(seed: int, first: str, second: str) -> ClankersGame:
 
 
 def parse(move_id: str) -> C.Move:
-    kind, _, rest = move_id.replace("set up", "setup", 1).partition(" ")
-    return ("set up" if kind == "setup" else kind, *rest.split(" ")) if rest else (kind,)
+    for kind in ("set up", "back under"):
+        if move_id.startswith(kind + " "):
+            return kind, move_id[len(kind) + 1:]
+    return tuple(move_id.split(" "))
 
 
 def _shows(s: C.State, m: C.Move) -> bool:
     """Whether the move turns up a card for the one who makes it: tried on a copy."""
-    if m[0] in ("send", "back", "climb", "block"):
+    if m[0] in ("send", "back", "climb", "down", "block", "back under"):
         return False
     i = C.to_move(s)[0]
     c = C.clone(s)
@@ -65,7 +67,7 @@ class Port:
         if self.every_copy:
             return out
         i, kind = C.to_move(s)
-        if kind != "main":
+        if kind not in ("main", "mulligan"):
             return out
         seen: set[str] = set()
         twins = set()
@@ -153,7 +155,7 @@ def position(s: C.State, seen_by: Optional[int] = None) -> tuple:
                 r.id in s.sent, tuple(piece(p) for p in r.parts))
 
     return (s.phase, s.fought, s.turn, tuple(sorted(piece(p) for p in s.yard)), len(s.asks), tuple(
-        (x.life, x.compute, x.programs, x.built, x.welded, x.saved, x.bonus, len(x.lib),
+        (x.life, x.compute, x.programs, x.built, x.welded, x.bonus, len(x.lib),
          hand(i), tuple(sorted(robot(r) for r in x.floor)),
          tuple(sorted(piece(m) for m in x.machines)), len(x.spent)) for i, x in enumerate(s.seats)))
 

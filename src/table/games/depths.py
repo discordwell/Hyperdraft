@@ -7,6 +7,7 @@ from typing import Any, Optional
 from src.ai.core.port import Action
 from src.ai.depths import registry
 from src.ai.depths.port import PORT, SIDE, DepthsGame, heard
+from src.ai.depths.think import play_out
 from src.cards.depths.fleets import FLEETS, KEYWORDS
 from src.engine import depths_core as C
 from src.engine.depths_core import DEPTH_NAMES, Boat, Card, Sea
@@ -65,7 +66,10 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
                                  "loaded": b.loaded, "paid": [b.card.torpedoes, b.card.sonar], "look": 0 if seen else sea.price(b),
                                  "flagship": b.is_flag}
         if known:
-            shown = {**_printed(b.card), **shown, "power": sea.power(b), "left": b.left, "fresh": b.fresh, "moved": b.moved}
+            printed = _printed(b.card)
+            if not b.fresh:  # used up
+                printed["keys"] = [k for k in printed["keys"] if k != KEYWORDS["quick"][0]]
+            shown = {**printed, **shown, "power": sea.power(b), "left": b.left, "fresh": b.fresh, "moved": b.moved}
         else:
             shown.update(name=f"Contact {b.contact}", kind="dark")
         if b.side == me and b.card.kind == C.BOAT:
@@ -76,14 +80,15 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
     def side(i: int) -> dict[str, Any]:
         s, flag = sea.sides[i], sea.flagship(i)
         return {"flagship": flag.id, "hull": max(0, flag.left), "hull_max": flag.card.hull, "torpedoes": s.torpedoes,
-                "sonar": s.sonar, "torpedoes_a_turn": C.TORPEDOES + C.DAWN_TORPEDOES * sea.light, "sonar_a_turn": C.SONAR,
+                "sonar": s.sonar, "torpedoes_a_turn": C.TORPEDOES, "sonar_a_turn": C.SONAR,
                 "hand": [held(h) for h in s.hand] if i == me else [], "hand_size": len(s.hand), "library": len(s.library),
                 "boats": [floating(b) for b in sea.of(i)], "standing": [held(h) for h in s.standing],
                 "wreck": [held(h) for h in s.wreck], "shots": s.shots, "unguarded": s.unanswerable}
 
     flares = {depth for depth, _ in sea.flares}
-    depths = [{"name": DEPTH_NAMES[d], "lit": sea.lit[d], "look": 0 if sea.lit[d] else max(1, d - sea.light),
-               "cold": d in sea.dark_layers, "flare": d in flares} for d in C.DEPTHS]
+    cold = [["you" if side == me else "foe" for depth, side in sea.cold if depth == d] for d in C.DEPTHS]
+    depths = [{"name": DEPTH_NAMES[d], "lit": sea.lit[d], "look": 0 if sea.lit[d] else max(1, d - sea.light) + 2 * cold[d].count("foe"),
+               "cold": cold[d], "flare": d in flares} for d in C.DEPTHS]
     return {"turn": sea.turn, "round": sea.round, "active": "you" if sea.active == me else "foe", "depths": depths,
             "light": sea.light, "light_sinks_in": C.LIGHT_EVERY - (sea.round - 1) % C.LIGHT_EVERY if sea.light < C.CRUSH else None,
             "room": C.ROOM, "cap": C.CAP, "you": side(me), "foe": side(1 - me), "shot": _shot(sea, me), "cards": cards}
@@ -189,6 +194,9 @@ class Depths(TableGame):
 
     def library(self, game: DepthsGame, seat: str) -> list[str]:
         return [h.card.name for h in game.sea.sides[SIDE[seat]].library]
+
+    def play_out(self, game: DepthsGame, seat: str, seed: int) -> float:
+        return play_out(game.sea, SIDE[seat])
 
     def lines(self, game: DepthsGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         bot, end = self.bot(seat, deck, "hard", seed), time.monotonic() + seconds

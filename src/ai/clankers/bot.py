@@ -28,8 +28,9 @@ class Weights:
     robot: float = 0.8
     mount: float = 0.25  # a free one
     rooted: float = 0.45  # what power is worth on a robot that cannot attack
+    shut: float = 0.25  # what power is worth on a robot that is held
     life: float = 15.0
-    machine: float = 1.4  # by its price
+    machine: float = 2.0  # by its price
     yard: float = 0.22  # a part in it, to the side that picks first
     card: float = 0.25  # each in hand
     ready: float = 0.35  # power that can still attack this turn
@@ -47,12 +48,17 @@ class Level:
     attacks: int
     after: int
     reply: bool
+    seconds: float = 3.0  # at the table, where a person waits
+    tries: int = 0  # how often each of its best ideas is played on to the end by the quickest player
+    ideas: int = 5
 
 
 QUICKEST = Level(beam=1, depth=6, ends=1, attacks=1, after=1, reply=False)
-REGULAR = Level(beam=3, depth=5, ends=3, attacks=1, after=1, reply=False)
+REGULAR = Level(beam=3, depth=5, ends=3, attacks=1, after=1, reply=False, seconds=1.0)
 QUICK = Level(beam=6, depth=7, ends=8, attacks=2, after=2, reply=True)
 HARD = Level(beam=18, depth=9, ends=36, attacks=3, after=4, reply=True)
+
+TRIED = replace(HARD, tries=12)
 
 WON = 1e6
 _WEAPONLIKE = {}
@@ -69,7 +75,10 @@ def piece_worth(c: C.Card, w: Weights) -> float:
 def robot_worth(r: C.Robot, power: int, w: Weights) -> float:
     b = C.body(r)
     c = r.card
-    hits = w.rooted if c.rooted or C.shut(r) else 1.0
+    hits = w.rooted if c.rooted else 1.0
+    if C.shut(r):  # what holds it is no shield of its owner's
+        b -= r.parts[-1].body
+        hits = w.shut
     n = w.robot + w.power * power * hits + w.body * b + w.both * power * b * hits + _extra(c)
     free = c.mounts
     for p in r.parts:
@@ -107,10 +116,10 @@ def worth(s: C.State, me: int, w: Weights) -> float:
         seat = s.seats[i]
         n = life_worth(seat.life, w) + w.card * len(seat.hand)
         for r, p in zip(seat.floor, C.powers(s, i)):
-            n += robot_worth(r, p, w)
+            n += robot_worth(r, p - r.turn if p > r.turn else 0, w)
         for m in seat.machines:
             n += w.machine * m.card.cost
-        n += 1.0 * (seat.saved + seat.bonus)
+        n += seat.bonus
         total += n if i == me else -n
     if s.yard:
         best = sorted((piece_worth(p.card, w) for p in s.yard), reverse=True)[:4]
@@ -289,13 +298,16 @@ _FIGHTING = ("send", "back", "fight", "end")
 
 
 class Bot:
-    """``sees``: the position it is given is already a deal of what its seat cannot see."""
+    """``sees``: the position it is given is already a deal of what its seat cannot see. ``clock`` is set at the table:
+    it then goes by what it has found once the level's seconds are up."""
 
     def __init__(self, seat: str, level: Level, rng: random.Random, weights: Weights = Weights(), sees: bool = False):
         self.seat, self.me, self.sees = seat, SEATS.index(seat), sees
         self.level, self.rng, self.w = level, rng, weights
         self.plan: list[str] = []
         self.turn = 0  # the turn the plan is for
+        self.clock: Optional[Callable[[], float]] = None
+        self._until = 0.0
 
     # ------------------------------------------------------------ the table's call
     def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
@@ -317,17 +329,64 @@ class Bot:
         kind = C.to_move(s)[1]
         if kind == "block":
             return self._block(s)
+        if kind == "mulligan":
+            return self._opening(s)
         while self.plan:
             m = parse(self.plan.pop(0))
             if m in legal:
                 return m
             self.plan = []
+        world = self._dealt(s)
+        found = self._plans(world)
+        self.plan = self._tried(s, [moves for _, moves in found]) if found else [" ".join(C.moves(world)[0])]
+        m = parse(self.plan.pop(0))
+        return m if m in legal else legal[-1]
+
+    def _dealt(self, s: C.State) -> C.State:
         world = C.clone(s)
         if not self.sees:
             deal_hidden(world, self.me, self.rng)
-        self.plan = self._turn(world)
-        m = parse(self.plan.pop(0))
-        return m if m in legal else legal[-1]
+        return world
+
+    def _tried(self, s: C.State, ideas: list[list[str]]) -> list[str]:
+        """Of a few ideas, best first, the one that wins most often when the match is played on after it, every idea
+        on the same deals. A win late counts a little less, so that it ends a match it has won."""
+        lv, some = self.level, []
+        for moves in ideas:
+            if moves not in some:
+                some.append(moves)
+        some = some[:lv.ideas]
+        if not lv.tries or len(some) < 2:
+            return some[0]
+        if self.clock is not None:
+            self._until = self.clock() + 0.4 * lv.seconds
+        won = [0.02 * (len(some) - k) for k in range(len(some))]  # the first idea needs beating
+        left = list(range(len(some)))
+        for n in range(1, lv.tries + 1):
+            world, seed = self._dealt(s), self.rng.random()
+            for k in left:
+                t = C.clone(world)
+                for m in map(parse, some[k]):
+                    if t.phase == "over" or C.to_move(t)[0] != self.me or m not in C.moves(t):
+                        break
+                    C.do(t, m)
+                winner = play_on(t, random.Random(seed))
+                won[k] += 0.5 if winner is None else (winner == self.me) * (1 - 0.004 * (t.turn - s.turn))
+            if n % 4 == 0:
+                best = max(won[k] for k in left)
+                left = [k for k in left if won[k] > best - 0.9 * math.sqrt(n)]
+            if len(left) == 1 or self._late():
+                break
+        return some[max(left, key=lambda k: won[k])]
+
+    def _opening(self, s: C.State) -> C.Move:
+        """Keep what the first three turns can pay for, and two dearer cards at most."""
+        cards = sorted(C.in_hand(s, self.me), key=lambda x: x[1].cost)
+        early = [c for _, c in cards if c.cost <= 3]
+        robots = sum(c.kind == C.CHASSIS for c in early)
+        dear = [x for x, c in cards if c.cost > 3]
+        back = dear[2:] if robots else [x for x, c in cards if c.kind != C.CHASSIS or c.cost > 3][1:]
+        return ("back under", back[-1]) if back else ("keep",)
 
     # ------------------------------------------------------------ blocks
     def _block(self, s: C.State) -> C.Move:
@@ -339,7 +398,7 @@ class Bot:
             options = [lanes.answer(list(s.sent))[1], {}]
             for each in (0.3, 0.6, 1.2, 2.5, 60.0):
                 options.append(lanes._assign(list(s.sent), each))
-            best = None
+            scored = []
             for blocks in options:
                 u = C.clone(s)
                 u.blocks = dict(blocks)
@@ -347,9 +406,9 @@ class Bot:
                 n = worth(u, self.me, self.w)
                 if u.phase != "over" and self.level.reply:
                     n += 0.5 * self._mine_next(u)
-                if best is None or n > best[0]:
-                    best = (n, blocks)
-            self.plan = [f"block {b} {x}" for x, b in best[1].items()]
+                scored.append((n, [f"block {b} {x}" for x, b in blocks.items()] + ["hold"]))
+            scored.sort(key=lambda x: -x[0])
+            self.plan = self._tried(s, [moves for _, moves in scored])
         while self.plan:
             m = parse(self.plan.pop(0))
             if m in C.moves(s):
@@ -365,6 +424,9 @@ class Bot:
         return attacks(t, self.w, 1, 0.1)[0][0]
 
     # ------------------------------------------------------------ the plan
+    def _late(self) -> bool:
+        return self.clock is not None and self.clock() >= self._until
+
     def _beam(self, root: C.State, width: int, depth: int) -> list[Line]:
         """Lines of building from here, the root among them, each position once."""
         me, w = self.me, self.w
@@ -372,6 +434,8 @@ class Bot:
         seen = {position(root)}
         out, front = [first], [first]
         for _ in range(depth):
+            if self._late():
+                break
             nxt = []
             for line in front:
                 twins = _twins(line.s, me)
@@ -406,21 +470,27 @@ class Bot:
             return [[" ".join(blocks), *self.plan, "hold"]] if blocks != ("hold",) else [["hold"]]
         return [moves for _, moves in self._plans(s)[:most]]
 
-    def _turn(self, root: C.State) -> list[str]:
-        found = self._plans(root)
-        return found[0][1] if found else [" ".join(C.moves(root)[0])]
-
     def _plans(self, root: C.State) -> list[tuple[float, list[str]]]:
         """Whole turns from here with what each is worth, best first."""
         lv, me = self.level, self.me
+        if self.clock is not None:  # the last half of the time is for fighting the lines out
+            now = self.clock()
+            self._until = now + lv.seconds / 2
         if root.asks:
             lines = self._beam(root, lv.beam, max(2, lv.depth - 2))
             lines = [x for x in lines if x.moves]
         else:
             lines = self._beam(root, lv.beam, lv.depth)
         lines.sort(key=lambda x: -x.score)
+        if self.clock is not None:
+            self._until = now + lv.seconds * (0.6 if lv.tries else 1.0)
         found: list[tuple[float, list[str]]] = []
-        for line in lines[:lv.ends]:
+        some = lines[:lv.ends]
+        if not root.asks and all(x.moves for x in some):  # attack first and spend it all afterwards
+            some.append(next(x for x in lines if not x.moves))
+        for line in some:
+            if found and self._late():
+                break
             s = line.s
             if s.phase == "over":
                 found.append((worth(s, me, self.w), list(line.moves)))
@@ -452,9 +522,18 @@ class Bot:
         for line in lines[:lv.after]:
             if line.s.asks and line.s.phase != "over":
                 continue
-            n = self._after(line.s)
-            if n > best[0]:
-                best = (n, list(line.moves))
+            ends = [(line.s, line.moves)]
+            if line.moves and not line.s.fought and line.s.phase == "main":  # a card lets it attack once more
+                for _, sent, blocks in attacks(line.s, w, 1, 0.0):
+                    if sent:
+                        t = C.clone(line.s)
+                        _attack(t, sent, blocks)
+                        ends.append((t, (*line.moves, *(f"send {x}" for x in sent), "fight")))
+            for t, moves in ends:
+                if not t.asks or t.phase == "over":
+                    n = self._after(t)
+                    if n > best[0]:
+                        best = (n, list(moves))
         if best[0] == -math.inf:
             return worth(s, me, w), []
         return best

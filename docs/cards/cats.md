@@ -20,11 +20,11 @@ Each house has all three. A cat you win lies on your side of the place that was 
 2. **The other answers** with a cat.
 3. **The bigger number wins.** A tie goes to the lead. The winner takes both cats home to that place.
 
-Then the other side leads. So a turn is always: answer their cat, then lead one of yours.
+Then the other side leads. So a turn is always: answer their cat, then lead one of yours. (The Prima Donna and Greg can change who leads. When both would, she does.)
 
 You start with five cats and get five more after round 5. Every cat you hold will be played, so what you keep for last matters.
 
-A cat's number is what is printed on it, plus 1 for each cat on your couch, plus what its breed, its power, the head of your house and the last cat's gift add. The number on the screen is always the whole of it.
+A cat's number is what is printed on it, plus 1 for each cat on your couch, plus what its breed, its power and the last trick's gift add. The number on the screen is always the whole of it.
 
 Winning is not always good. A trick for the bowl that you cannot help winning makes you sick, and the better your couch, the harder it is to lose on purpose.
 
@@ -50,10 +50,10 @@ A deck is fourteen different cats and a head, whose rule holds all match.
 | House | Its head | What it wants |
 |---|---|---|
 | **Couch Empire** | Karen the Dignified Calico: Each cat on your couch makes the others 2 better, not 1. | Fill the couch early and win everything after. |
-| **Naptime Tyrants** | Sir Reginald Loafington: Your cats are 2 better when the sunbeam is at stake. | Pile them up in the sunbeam, where nothing can go wrong. |
-| **Snack Rush** | Princess Mayhem the Third: Your bowl holds 6. | Eat more than anybody should. |
-| **Shadow Cats** | Gary the One-Eyed Tabby: All your cats lead under the blanket. | They never see what is coming. |
-| **Greg's Diary** | Greg: After you lose a trick, your next cat is 3 better. | Lose well, then win big. |
+| **Naptime Tyrants** | Sir Reginald Loafington: Nothing goes wrong in the sunbeam: your cats lie down in yours even when they lose. | Pile them up in the sunbeam, where nothing can go wrong. |
+| **Snack Rush** | Princess Mayhem the Third: Your bowl holds 7. | Eat more than anybody should. |
+| **Shadow Cats** | Gary the One-Eyed Tabby: You always see their hand. | You see every cat they hold. They see a blanket. |
+| **Greg's Diary** | Greg: After you lose a trick you lead the next, and that cat is 2 better. | Lose well, then win big. |
 | **Naptime Denial** | The 3 a.m. Zoomies: Nobody naps: their sunbeam is worth 1 a cat. | Their house is the one that suffers. |
 
 ## What the board must show
