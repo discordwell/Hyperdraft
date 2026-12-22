@@ -31,7 +31,7 @@ import type { Laid, Place, Pt, StopState, Stood, Turn, Way, Ways } from "./layou
 import { RUN, YARD, alongWay, chartKey, clamp, hash, keyTo, layOut, ownWays, plotted, standing, takenOf, waysTo } from "./layout.ts";
 import { Land } from "./land.tsx";
 import { Engine, StopPicture } from "./pictures.tsx";
-import { boardBox, plateOf, pressBox, slipOf } from "./press.ts";
+import { boardBox, plateOf, pressBox, slipOf, titleOf } from "./press.ts";
 
 /** What a stop says (chart.tsx `stopSaid`): its tooltip, what a screen reader calls it, and a name of its own drawn under it. */
 export type StopSaid = { readonly tip: TipWords; readonly label: string; readonly page?: string | null; readonly name?: string };
@@ -106,6 +106,27 @@ export function Sheet(props: SheetProps) {
   const ground = (y: number): string => land.ground[clamp(Math.floor(((y - h * 0.115) / (h * 0.885)) * 5), 0, 4)]!;
   const her = runTo === null ? restsAt(laid, stood.here) : null;
   const plate = plateOf(laid, props.boss.name);
+  const title = titleOf(laid);
+  const press = (s: MapFacts["stops"][number]): ReactNode => {
+    const state = stood.of[s.id]!;
+    const said = props.said(s.id, state, marked.includes(s.id));
+    return (
+      <Stop
+        key={s.id}
+        id={s.id}
+        kind={s.kind}
+        been={s.been}
+        state={state}
+        box={pressBox(laid, s.id, state === "open", props.boss.name)}
+        round={s.id !== laid.end}
+        said={said}
+        action={runTo === null && state === "open" ? props.open[s.id] : undefined}
+        marked={marked.includes(s.id)}
+        mark={runTo === null ? (id) => mark(id, (x) => map.stops.find((y) => y.id === x)?.row) : null}
+        over={setOver}
+      />
+    );
+  };
 
   return (
     <div ref={box} data-region="map" style={{ position: "absolute", inset: 0, overflow: "hidden", borderRadius: "inherit" }}>
@@ -140,37 +161,20 @@ export function Sheet(props: SheetProps) {
         ) : (
           <Running laid={laid} stood={stood} to={runTo!} ms={ms} />
         )}
-        <text className="display" textAnchor="end" x={n1(w - (phone ? 10 : 24 * (w / 1696)))} y={n1(phone ? 18 : 48 * (w / 1696))} fontSize={n1(phone ? 15 : Math.max(20, 38 * (w / 1696)))} style={{ fontWeight: 700, letterSpacing: ".06em" }} fill={INK.bone} stroke={land.sky[0]} strokeWidth={phone ? 3 : 6} paintOrder="stroke" strokeLinejoin="round">
+        <text className="display" textAnchor="end" x={n1(title.x)} y={n1(title.y)} fontSize={n1(title.px)} style={{ fontWeight: 700, letterSpacing: ".06em" }} fill={INK.bone} stroke={land.sky[0]} strokeWidth={phone ? 3 : 6} paintOrder="stroke" strokeLinejoin="round">
           {props.name}
         </text>
         {!phone && <Margin laid={laid} taken={taken} />}
       </svg>
-      {map.stops.map((s) => {
-        const state = stood.of[s.id]!;
-        const said = props.said(s.id, state, marked.includes(s.id));
-        return (
-          <Stop
-            key={s.id}
-            id={s.id}
-            kind={s.kind}
-            been={s.been}
-            state={state}
-            box={pressBox(laid, s.id, state === "open", props.boss.name)}
-            round={s.id !== laid.end}
-            said={said}
-            action={runTo === null && state === "open" ? props.open[s.id] : undefined}
-            marked={marked.includes(s.id)}
-            mark={runTo === null ? (id) => mark(id, (x) => map.stops.find((y) => y.id === x)?.row) : null}
-            over={setOver}
-          />
-        );
-      })}
+      {map.stops.filter((s) => stood.of[s.id] !== "open").map(press)}
       {stops.map((s) => {
         const name = props.said(s.id, stood.of[s.id]!, false).name;
         return name === undefined ? null : <NameOf key={s.id} id={s.id} name={name} laid={laid} stops={drawn} />;
       })}
       <div style={{ position: "absolute", left: rim + (phone ? 4 : 8), bottom: rim + (phone ? 4 : 6), width: laid.bossW + (phone ? 20 : 34), maxHeight: h - rim - 12 - plate.y - plate.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 6 }}>{props.foot}</div>
-      {props.board !== null && her !== null && <Board laid={laid} her={her} size={props.board}>{props.board.node}</Board>}
+      {props.board !== null && her !== null && <Board laid={laid} her={her} next={stood.here === null ? (map.next ?? []) : map.paths.filter(([a]) => a === stood.here).map(([, b]) => b)} size={props.board}>{props.board.node}</Board>}
+      {/* Over the board, which on a short phone may stand on the edge of one: a press on a stop she can go to is always its own. */}
+      {map.stops.filter((s) => stood.of[s.id] === "open").map(press)}
     </div>
   );
 }
@@ -264,6 +268,7 @@ const Waiting = memo(function Waiting(props: { readonly laid: Laid; readonly act
   const w = laid.bossW * fit.wide * (0.82 + 0.18 * Math.min(1, props.taken / 10));
   const h = w * fit.tall;
   const plate = plateOf(laid, props.boss.name);
+  const title = titleOf(laid);
   const edge = laid.rim + 4;
   return (
     <div data-waiting={props.boss.art} aria-hidden="true" style={{ pointerEvents: "none" }}>
@@ -380,8 +385,8 @@ function NameOf(props: { readonly id: string; readonly name: string; readonly la
 // ---- the board beside her ----------------------------------------------------------------------------------------
 
 /** The station's board beside her engine: what the stop she stands at offers, or what the last step gave her. */
-function Board(props: { readonly laid: Laid; readonly her: Place; readonly size: { readonly w: number; readonly h: number }; readonly children: ReactNode }) {
-  const b = boardBox(props.laid, props.her, props.size);
+function Board(props: { readonly laid: Laid; readonly her: Place; readonly next: readonly string[]; readonly size: { readonly w: number; readonly h: number }; readonly children: ReactNode }) {
+  const b = boardBox(props.laid, props.her, props.size, props.next);
   const tail = props.laid.phone ? 7 : 11;
   const y = clamp(props.her.y - 34 * props.laid.u, b.y + 18, b.y + b.h - 18);
   const x = clamp(props.her.x + 20 * props.laid.u, b.x + 18, b.x + b.w - 18);

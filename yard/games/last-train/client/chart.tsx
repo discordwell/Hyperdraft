@@ -446,7 +446,7 @@ function DrinkNote(props: { readonly drink: Drink; readonly phone: boolean }) {
       </span>
       <div data-said="rest" style={{ flex: 1, minWidth: 0, fontSize: phone ? 12 : 15, lineHeight: 1.25 }}>
         {drink.says.map((x) => (
-          <p key={x.text} data-caption="" style={{ margin: 0 }}>
+          <p key={x.text} data-caption="" style={{ margin: 0, textWrap: "balance" }}>
             {x.by !== null && (
               <span className="display" data-words="screen" style={{ display: "block" }}>
                 {x.by}
@@ -524,7 +524,7 @@ function PickedNote(props: { readonly flatcars: number; readonly phone: boolean 
   );
 }
 /** A line of the board beside her: a sign and its words. */
-const BOARD_NOTE: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, lineHeight: 1.2, minHeight: TAP };
+const BOARD_NOTE: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, lineHeight: 1.2, textWrap: "balance", minHeight: TAP };
 
 /** The Berth's card just set, on the board beside her until the next step: the fitting's picture, the card and its carriage. */
 function BerthNote(props: { readonly set: BerthSet; readonly o: Observation; readonly phone: boolean }) {

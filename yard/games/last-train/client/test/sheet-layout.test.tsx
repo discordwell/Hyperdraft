@@ -10,7 +10,7 @@ import { game } from "../../content/index.ts";
 import { jumpRow } from "../../mechanics/road/chart.ts";
 import type { Laid, Pt } from "../sheet/layout.ts";
 import { chartKey, layOut, ownWays, plotted, standing, takenOf, way, waysTo } from "../sheet/layout.ts";
-import { pressBox } from "../sheet/press.ts";
+import { boardBox, pressBox, titleOf } from "../sheet/press.ts";
 import { bossName } from "../chart.tsx";
 
 type Run = ReturnType<typeof newRun>["run"];
@@ -79,6 +79,36 @@ describe("the chart laid out, on every map of 300 seeds an act", () => {
       expect(charts.size).toBeGreaterThan(0.9 * SEEDS * ACTS.length);
       expect(wrong.slice(0, 12), `${wrong.length} in all`).toEqual([]);
     }, 240_000);
+});
+
+describe("the board beside her", () => {
+  /** How much of a press the board may stand on: none, but a little on the small desk; the shortest phone has no room to hold it to. */
+  const MOST: Readonly<Record<string, number>> = { "1024 by 768": 0.25, "712 by 300": 1 };
+  it("hides no stop she can go on to, nor the act's name on a desk, wherever a stop has a board", () => {
+    const wrong: string[] = [];
+    for (const s of SHEETS)
+      for (const act of ACTS)
+        for (let n = 1; n <= 60; n++) {
+          const map = mapOf(runOf(n, act));
+          const laid = layOut(map, act, s, s.phone);
+          for (const x of map.stops.filter((q) => q.kind === "water" || q.kind === "pickup")) {
+            const next = map.paths.filter(([a]) => a === x.id).map(([, b]) => b);
+            // What was picked up is a line; the drink's words and Water's two choices are higher.
+            for (const h of x.kind === "pickup" ? [s.phone ? 60 : 74] : s.phone ? [108, 134] : [130, 170]) {
+              const b = boardBox(laid, laid.at[x.id]!, { w: s.phone ? 200 : 284, h }, next);
+              const at = `${s.name}, act ${act}, seed ${n}, ${x.id}, ${h} high, ${b.side}`;
+              if (b.x < 0 || b.y < 0 || b.x + b.w > s.w || b.y + b.h > s.h) wrong.push(`${at}: off the sheet`);
+              for (const id of next) {
+                const p = pressBox(laid, id, true, bossName(act)!);
+                const hid = (Math.max(0, Math.min(b.x + b.w, p.x + p.w) - Math.max(b.x, p.x)) * Math.max(0, Math.min(b.y + b.h, p.y + p.h) - Math.max(b.y, p.y))) / (p.w * p.h);
+                if (hid > (MOST[s.name] ?? 0)) wrong.push(`${at}: hides ${Math.round(100 * hid)}% of ${id}`);
+              }
+              if (!s.phone && b.side !== "behind" && b.y < titleOf(laid).y) wrong.push(`${at}: on the act's name`);
+            }
+          }
+        }
+    expect(wrong.slice(0, 12), `${wrong.length} in all`).toEqual([]);
+  });
 });
 
 describe("the chart as she goes", () => {

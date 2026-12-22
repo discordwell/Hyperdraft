@@ -5,7 +5,7 @@
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { Laid, Place } from "./layout.ts";
-import { clamp } from "./layout.ts";
+import { clamp, way } from "./layout.ts";
 
 /**
  * The name under whoever waits at the end of the line: its size, its top, its height and its lines. It is broken in two
@@ -29,6 +29,9 @@ function inTwo(name: string): readonly string[] {
   return lines.sort((a, b) => longest(a) - longest(b))[0]!;
 }
 
+/** The area two boxes share. */
+const shared = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
 /** The slip with a stop's own name on it: under its track or over its picture, in one line or two, where it hides the least of the stops round it. */
 export function slipOf(laid: Laid, id: string, name: string, others: readonly string[]): Rect & { readonly px: number; readonly lines: readonly string[] } {
   const { u, phone, w: W, h: H, rim } = laid;
@@ -40,7 +43,6 @@ export function slipOf(laid: Laid, id: string, name: string, others: readonly st
     const x = clamp(p.x - size.w / 2, rim, W - rim - size.w);
     return [p.y + 9 * u, p.y - 54 * u - size.h].map((y) => ({ x, y, ...size, px, lines }));
   });
-  const shared = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   const hides = (s: Rect): number => pictures.reduce((n, q) => n + shared(s, q), 0) + (s.y < rim || s.y + s.h > H - rim ? s.w * s.h : 0);
   return slips.reduce((best, s) => (hides(s) < hides(best) - 4 ? s : best));
 }
@@ -59,16 +61,41 @@ export function pressBox(laid: Laid, id: string, open: boolean, name: string): R
   return { x: p.x - r, y: p.y - (open ? 27 : 30) * u - r, w: 2 * r, h: 2 * r };
 }
 
+/** The act's name, at the right end of the top edge: its size, where its last letter ends, and the line it stands on. */
+export function titleOf(laid: Laid): { readonly px: number; readonly x: number; readonly y: number } {
+  const { w: W, phone } = laid;
+  const k = W / 1696;
+  return phone ? { px: 15, x: W - 10, y: 18 } : { px: Math.max(20, 38 * k), x: W - 24 * k, y: 48 * k };
+}
+
 /** Which side of her the board stands on: behind her, on the way she came, or over or under her where that is short of room. */
 export type BoardSide = "behind" | "over" | "under";
 
-/** Where the board stands, in a box of `size`, for her at `her`: never over a way on, which all run to her left. */
-export function boardBox(laid: Laid, her: Place, size: { readonly w: number; readonly h: number }): Rect & { readonly side: BoardSide } {
+/**
+ * Where the board stands, in a box of `size`, for her at `her` with the stops `next` to go on to. Behind her it covers no way
+ * on, as they all run to her left. Short of room there (the act's first stops), it stands at the sheet's right edge, as
+ * high or as low as hides the least: the presses and the ways she chooses among first, then the act's name, and near her.
+ */
+export function boardBox(laid: Laid, her: Place, size: { readonly w: number; readonly h: number }, next: readonly string[]): Rect & { readonly side: BoardSide } {
   const { w: W, h: H, u, rim } = laid;
   const edge = rim + 8;
-  const x = her.x + 74 * u;
-  if (W - edge - x >= size.w) return { x, y: clamp(her.y - 34 * u - size.h / 2, edge, H - edge - size.h), ...size, side: "behind" };
-  const over = her.y - 80 * u - size.h;
-  const at = { x: W - edge - size.w, ...size };
-  return over >= edge ? { ...at, y: over, side: "over" } : { ...at, y: Math.min(H - edge - size.h, her.y + 22 * u), side: "under" };
+  const beside = her.x + 74 * u;
+  const [highest, lowest] = [edge, H - edge - size.h];
+  if (W - edge - beside >= size.w) return { x: beside, y: clamp(her.y - 34 * u - size.h / 2, highest, lowest), ...size, side: "behind" };
+  const x = W - edge - size.w;
+  /** The middle of her engine. */
+  const level = her.y - 30 * u;
+  const title = titleOf(laid);
+  const kept: readonly (readonly [Rect, number])[] = [
+    [{ x: her.x - 60 * u, y: her.y - 76 * u, w: 124 * u, h: 92 * u }, 8],
+    ...next.filter((id) => id !== laid.end).map((id) => [pressBox(laid, id, true, ""), 4] as const),
+    ...next.flatMap((id) => way(her, laid.at[id]!, u).map(([px, py]) => [{ x: px - 6 * u, y: py - 6 * u, w: 12 * u, h: 12 * u }, 1] as const)),
+    [{ x: title.x - 12 * title.px, y: title.y - title.px, w: 12 * title.px, h: 1.2 * title.px }, 1],
+  ];
+  const cost = (y: number): number => kept.reduce((n, [r, weight]) => n + weight * shared({ x, y, ...size }, r), 0) + Math.abs(y + size.h / 2 - level);
+  const steps = Math.max(1, Math.ceil((lowest - highest) / 6));
+  const ys = Array.from({ length: steps + 1 }, (_, i) => highest + ((lowest - highest) * i) / steps);
+  const y = ys.reduce((best, at) => (cost(at) < cost(best) ? at : best));
+  const side = x > her.x + 40 * u && y < level && level < y + size.h ? "behind" : y + size.h / 2 < level ? "over" : "under";
+  return { x, y, ...size, side };
 }
