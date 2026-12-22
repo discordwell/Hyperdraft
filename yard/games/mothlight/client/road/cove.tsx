@@ -22,17 +22,17 @@ export function Cove(props: { readonly box: DesignBox; readonly act: number; rea
     <Place box={props.box} region="cove" picture={pictureOf("cove", props.act)} shade={`linear-gradient(0deg, ${night(0.85)}, transparent 42%)`}>
       <style>{roadStyle}</style>
       <h2 className="display" style={{ position: "absolute", left: 0, right: 0, top: 44, margin: 0, textAlign: "center", fontSize: 50, textShadow: shadowText }}>A quiet cove</h2>
-      <Do x={864 * k} y={556} actionKey={props.bed.key} control="bed" name="A warm bed" does={props.bed.does} />
-      <Do x={620 * k} y={716} actionKey={props.rest} control="rest" name="Rest" does={props.heals > 0 ? `Heal ${props.heals}, to ${props.hp + props.heals} of ${props.most}` : "You are not hurt"} />
-      <Do x={1108 * k} y={716} actionKey={props.study} control="study" name="Mend your wings" does={upgradeWord(props.upgrades, "Upgrade")} />
+      <Do x={400 * k} actionKey={props.bed.key} control="bed" name="A warm bed" does={props.bed.does} />
+      <Do x={864 * k} actionKey={props.rest} control="rest" name="Rest" does={props.heals > 0 ? `Heal ${props.heals}, to ${props.hp + props.heals} of ${props.most}` : "You are not hurt"} />
+      <Do x={1328 * k} actionKey={props.study} control="study" name="Mend your wings" does={upgradeWord(props.upgrades, "Upgrade")} />
     </Place>
   );
 }
 
-function Do(props: { readonly x: number; readonly y: number; readonly actionKey: ActionKey | null; readonly control: string; readonly name: string; readonly does: string }) {
+function Do(props: { readonly x: number; readonly actionKey: ActionKey | null; readonly control: string; readonly name: string; readonly does: string }) {
   const tip = useTip({ title: props.name, line: `${props.does}.` });
   return (
-    <ActionButton actionKey={props.actionKey} control={props.control} tip={tip} className="road-answer" moveOn={props.control} style={{ position: "absolute", width: 420, left: props.x - 210, top: props.y, textAlign: "center", padding: "22px 24px" }}>
+    <ActionButton actionKey={props.actionKey} control={props.control} tip={tip} className="road-answer" moveOn={props.control} style={{ position: "absolute", width: 420, left: props.x - 210, top: 716, textAlign: "center", padding: "22px 24px" }}>
       <strong className="display" style={{ display: "block", fontSize: 34, fontWeight: 600 }}>{props.name}</strong>
       <span style={{ display: "block", fontSize: 21, marginTop: 6 }}>{props.does}</span>
     </ActionButton>

@@ -3,7 +3,7 @@
 import type { Op, RelicDef, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
 import { relicId } from "../../../packages/core/src/index.ts";
 import { WICK } from "../mechanics/kinds.ts";
-import { sweep, block, draw, oil, grit, status, does, atLeast, exactly, plays, burned, sparked, own, just, on, rule, turnEnd, turnStart } from "./cards/kit.ts";
+import { sweep, block, draw, oil, feeds, grit, status, does, atLeast, exactly, plays, burned, sparked, own, just, on, rule, turnEnd, turnStart } from "./cards/kit.ts";
 
 /** `light`: no use to a lantern that is never lit. */
 function relic(key: string, name: string, rarity: RelicDef["rarity"], says: string, parts: readonly (Trigger | StaticMod)[], light = false): RelicDef {
@@ -64,7 +64,7 @@ export const relics = [
   relic("chart", "Star Chart", "boss", "Draw 2 more cards each turn. Every fight you win puts a Soot in your deck.", [cards(2), rule("chart")]),
   relic("clock", "Tide Clock", "boss", "2 more energy each turn. Draw 1 fewer card each turn.", [more(2), cards(-1)]),
   relic("candle", "Black Candle", "boss", "The first card each turn that brings you to 1 energy happens twice. Draw 1 fewer card each turn.", [rule("candle"), cards(-1)]),
-  relic("crown", "Coral Crown", "boss", "On turn 1, gain 4 Flame.", [first(grit(4))]),
+  relic("crown", "Coral Crown", "boss", "1 more energy each turn. On turn 1, every foe gains 3 Flame.", [more(1), first(feeds(3))]),
   relic("bell", "Drowned Bell", "boss", "On turn 1, apply 3 Bleeding to every foe. Marks on foes never fade.", [first(status("bleeding", 3, "allEnemies")), { mod: "statusesStay", side: "enemies" }]),
   relic("coat", "Storm Glass", "boss", "Your hand stays when your turn ends.", [keep("all")]),
 ];

@@ -181,6 +181,18 @@ describe("what your cards do to its blow", () => {
     expect(foes(next)[0]!.intent!.hesitate).toBe(false);
   });
 
+  it("a Heavy foe feels the first five hits of each turn, and Bleeding gets under it", () => {
+    const s = plain(fight("3_drop", ["echo", "echo", "flash", "salt", "fold", ...FILL], { lit: 1, foes: [180] }));
+    expect(marks(s)).toEqual({ heavy: 5 });
+    // Three hits of 2, then three of 4, of which the last is one too many.
+    const five = play(s, "play:1:e1", "play:2:e1");
+    expect([hps(five), marks(five)]).toEqual([[166], { heavy: 0 }]);
+    expect(hps(play(five, "play:3:e1"))).toEqual([166]);
+    const next = end(play(s, "play:4:e1", "play:1:e1"));
+    expect(hps(next)[0]!).toBeLessThan(174);
+    expect(marks(next)).toEqual({ heavy: 5 });
+  });
+
   it("one drinks the light you hold and the other fears it", () => {
     const s = fight("2_font", ["fold", "fold", "fold", "fold", "fold", ...FILL], { lit: 1 });
     const at = (state: GameState) => foes(state).map(shown);

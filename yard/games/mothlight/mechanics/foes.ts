@@ -16,6 +16,7 @@ export type Trait =
   | { readonly is: "crust"; readonly n: number }
   | { readonly is: "hide"; readonly n: number; readonly cracks?: number }
   | { readonly is: "shut"; readonly n: number }
+  | { readonly is: "heavy"; readonly n: number }
   | { readonly is: "swells"; readonly n: number }
   | { readonly is: "spines"; readonly n: number }
   | { readonly is: "flinches"; readonly n: number }
@@ -77,6 +78,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   crust: { title: "Crust", says: () => "Takes half while it has Crust. Each hit knocks one off." },
   hide: { title: "Hide", says: (t) => (t.cracks === undefined ? `Each hit does ${t.n} less. Bleeding gets under it.` : `Each hit does ${t.n} less, until one of ${t.cracks} or more cracks it.`) },
   shut: { title: "Shut", says: (t) => `Takes half until you have played ${t.n} cards this turn.` },
+  heavy: { title: "Heavy", says: (t) => `Only the first ${t.n} hits each turn hurt it. Bleeding gets under it.` },
   swells: { title: "Swells", says: (t) => `Each hit from a card you play adds ${t.n} to its blow this turn.` },
   spines: { title: "Spines", says: (t) => `Each hit from a card you play pricks you for ${t.n}.` },
   flinches: { title: "Flinches", says: (t) => `Loses its move if it loses ${t.n} health in your turn.` },
@@ -116,7 +118,7 @@ export type FoesView = { readonly foes: Readonly<Record<string, readonly Mark[]>
 const traitsOf = (es: EncSim, enemy: EnemyId): readonly Trait[] => (enemyDef(es.game.content, enemy).mech?.["foes"] as unknown as readonly Trait[] | undefined) ?? [];
 const traitOf = <K extends TraitName>(es: EncSim, e: Pick<EnemyState, "enemy">, is: K): Of<K> | undefined => traitsOf(es, e.enemy).find((t): t is Of<K> => t.is === is);
 
-const fresh = (es: EncSim, e: EnemyState): Own => ({ n: traitOf(es, e, "crust")?.n ?? traitOf(es, e, "arms")?.n ?? traitOf(es, e, "counts")?.every ?? 0, hits: 0, from: e.hp });
+const fresh = (es: EncSim, e: EnemyState): Own => ({ n: traitOf(es, e, "crust")?.n ?? traitOf(es, e, "arms")?.n ?? traitOf(es, e, "heavy")?.n ?? traitOf(es, e, "counts")?.every ?? 0, hits: 0, from: e.hp });
 const read = (es: EncSim, s: Fight, e: EnemyState): Own => s.foes[e.uid] ?? fresh(es, e);
 const own = (es: EncSim, s: Fight, e: EnemyState): Own => (s.foes[e.uid] ??= fresh(es, e));
 
@@ -296,7 +298,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return mark(t, t.n * mine.hits);
       case "flinches":
         return mark(t, Math.max(0, t.n - (mine.from - e.hp)));
-      case "counts": case "arms":
+      case "counts": case "arms": case "heavy":
         return mark(t, mine.n);
       case "drinks":
         return mark(t, t.n * light(es, s), says(t) + byEnergy(es, e, ["none", 0], ["1", 1]));
@@ -378,6 +380,7 @@ const mechanic: Mechanic<Fight & Json> = {
       let n = amount;
       for (const t of traitsOf(es, e.enemy)) {
         if ((t.is === "crust" && mine.n > 0) || (t.is === "shut" && s.plays < t.n)) n = Math.ceil(n / 2);
+        if (t.is === "heavy" && mine.n === 0) n = 0;
         if (t.is === "hide" && mine.n === 0 && n < (t.cracks ?? Infinity)) n = Math.max(0, n - t.n);
       }
       return n;
@@ -415,7 +418,7 @@ const mechanic: Mechanic<Fight & Json> = {
     const yours = es.enc.piles.resolving !== null;
     if (yours) mine.hits += 1;
     for (const t of traitsOf(es, e.enemy)) {
-      if ((t.is === "crust" || t.is === "arms") && mine.n > 0) mine.n -= 1;
+      if ((t.is === "crust" || t.is === "arms" || t.is === "heavy") && mine.n > 0) mine.n -= 1;
       if (t.is === "asleep") mine.n = 1;
       if (t.is === "splits") breaks(es, s, e);
       if (t.is === "spines" && yours) dealHit(es, { src: "enemy", enemy: e.uid }, { unit: "enemy", uid: e.uid }, { unit: "player" }, t.n, false);
@@ -518,7 +521,7 @@ const mechanic: Mechanic<Fight & Json> = {
         const mine = own(es, s, e);
         mine.hits = 0;
         mine.from = e.hp;
-        mine.n = traitOf(es, e, "arms")?.n ?? mine.n;
+        mine.n = (traitOf(es, e, "arms") ?? traitOf(es, e, "heavy"))?.n ?? mine.n;
         if (traitOf(es, e, "asleep") !== undefined && es.enc.enemies.length === 1) mine.n = 1;
       }
       show(es, s);

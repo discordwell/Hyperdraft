@@ -96,7 +96,7 @@ export function HandFull({ hand, x, y, small = false }: { readonly hand: number;
   if (hand < cap) return null;
   return (
     <div {...tip} data-region="hand-full" className="display" style={{ position: "absolute", left: x, top: y, transform: "translate(-50%, -100%)", padding: small ? "1px 9px" : "2px 14px", borderRadius: 999, background: "var(--ink)", color: "var(--focus)", fontSize: small ? 12 : 17, lineHeight: 1.3, whiteSpace: "nowrap" }}>
-      Your hand is full
+      {small ? "Hand full" : "Your hand is full"}
     </div>
   );
 }

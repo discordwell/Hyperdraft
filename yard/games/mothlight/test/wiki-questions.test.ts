@@ -124,7 +124,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   "beacon-takes": {
     says: "fact", shows: "the last fight of Act 1 won with two lights in the lantern, and 1 energy left",
     run: () => {
-      const s = withEnergy(fight(["beam", ...FILL], { lit: 2, room: "1_beacon", foes: [1] }), 2);
+      const s = withEnergy(fight(["beam", ...FILL], { lit: 2, room: "1_quay", foes: [1] }), 2);
       const over = play(s, "play:1:e1").run;
       expect(lanternOf(over)).toMatchObject({ lit: 1, last: "given", gave: 6 });
       expect(over.maxHp - s.run.maxHp).toBe(6);
