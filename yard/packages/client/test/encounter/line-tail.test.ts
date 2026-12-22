@@ -15,8 +15,9 @@ import { assets, frameAt } from "./helpers.ts";
 const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 // A bubble never lies over the case band, in any fight at any size. Regression (2026-12-22): at the Women at the Gate and
-// in Sorkin's vault the line stood on the marks of the steps, for want of a clear place higher up.
-describe("a line of speech and the case band", () => {
+// in Sorkin's vault the line stood on the marks of the steps, for want of a clear place higher up. Nor over the odd
+// rule's line (2026-12-22): on a phone "Shh. They've only just gone off." hid half of what the Quiet House asks.
+describe("a line of speech, the case band and the odd rule's line", () => {
   it.each([
     [1728, 934],
     [1024, 768],
@@ -37,8 +38,12 @@ describe("a line of speech and the case band", () => {
       // The band as wide as the picture, its tabs hanging a line under it: the most any case can draw.
       const wall: Rect = { x: m.layout.band.x, y: m.layout.band.y, w: m.layout.band.w, h: m.layout.band.h + 10 * u };
       const [w, h] = [300 * u, 62 * u];
-      const p = bubblePlace(m, line, w, h, m.enc.scene.intent !== null, [], [wall]);
-      if (overlaps({ x: p.x, y: p.y, w, h }, wall)) met.push(id);
+      // The odd rule's line as Says.tsx stands it, two lines of it.
+      const l = m.layout;
+      const foot = l.playerPlate.y - 6 * u;
+      const says = (m.enc.mech?.["case"] as { readonly says?: unknown } | undefined)?.says == null ? [] : [{ x: l.hand.x, y: foot - 72 * u, w: l.backdrop.x + l.backdrop.w - l.hand.x, h: 72 * u }];
+      const p = bubblePlace(m, line, w, h, m.enc.scene.intent !== null, [], [wall, ...says]);
+      if ([wall, ...says].some((r) => overlaps({ x: p.x, y: p.y, w, h }, r))) met.push(id);
     }
     expect(met).toEqual([]);
   });

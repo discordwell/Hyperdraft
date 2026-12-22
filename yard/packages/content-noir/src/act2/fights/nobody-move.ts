@@ -63,7 +63,7 @@ export const nobodyMove: Fight = {
   ],
   spot: { district: "lantern_row", spot: [0.42, 0.18] },
   story: {
-    speaker: "bust/cobbler", knows: ["precinct"],
+    speaker: "bust/cobbler", head: "bust/lonnie_pike", knows: ["precinct"],
     cracked: ["Agnes went right back to her window. There was still a line."],
     hands: {},
   },

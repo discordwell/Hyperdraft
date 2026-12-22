@@ -31,8 +31,8 @@ export const act2Look: ActLook = {
     rye_on_the_trolley_act2: s("flats", "street", "trolley", "a trolley stop with a suitcase of rye"),
     // The new fights (content-noir act2/fights/), one line each.
     the_mayors_special: s("flats", "street", null, "under the lake trestle, where the campaign train runs"),
-    going_up: s("lantern_row", "room", "cage", "the City Hall elevator, going up"),
-    one_of_each: s("flats", "room", "desk", "the polling place in the Ninth Ward school"),
+    going_up: s("lantern_row", "room", null, "the City Hall elevator, going up"),
+    one_of_each: s("flats", "room", null, "the polling place in the Ninth Ward school"),
     the_other_detective: s("lantern_row", "room", "bed", "a hotel room on Lantern Row, searched already"),
     nobody_move: s("lantern_row", "room", "desk", "the Savings Bank with nobody moving"),
     on_the_book: s("cut", "room", "shelves", "the company store at the Cut, on payday"),

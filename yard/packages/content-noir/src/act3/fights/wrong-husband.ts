@@ -30,9 +30,9 @@ export const wrongHusband: Fight = {
     id: CASE, name: "The Wrong Husband", act: 3, tier: "normal", street: false,
     mech: says("What lands on one lands on both. Drop them both, and Mrs. Sabo is a widow.", "One's hurt is both's"),
     grows: GROWS,
-    place: { plate: "bg/case/rosa_hears_things", mirror: true, ways: [] },
+    place: { plate: "bg/case/the_wrong_husband", mirror: false, ways: [] },
     opening: { who: { by: "person", person: MRS_SABO_PERSON }, says: "They both take sugar. They both know my mother's name." },
-    people: [{ who: MRS_SABO_PERSON, at: { x: 0.06, lift: 0.05 } }],
+    people: [{ who: MRS_SABO_PERSON, at: { x: 0.06, lift: 0.05 }, figure: "person.mrs_sabo_supper" }],
     enemies: [slot(JANOS), slot(JANOS)],
     waves: [],
     scene: { name: "Supper at the Sabos'", pattern: null },
@@ -40,7 +40,7 @@ export const wrongHusband: Fight = {
       // One symbol more on the first on Hard.
       together(
         step("what_only_he_would_know", "Ask what only he would know", [symbols(3, "lens", "lips")], { at: 0.32, pose: "lips" }),
-        step("the_window_behind_him", "Look at the window behind him", [symbols(3, "lens", "book")], { at: 0.24, pose: "look" }),
+        step("the_window_behind_him", "Look at the window behind him", [symbols(3, "lens", "book")], { at: 0.3, pose: "look", subject: { thing: "the window", at: 0.54 } }),
       ),
       {
         onOpen: [summon(WRONG_ONE, 1, 1), fleeAll(JANOS)],
@@ -60,13 +60,13 @@ export const wrongHusband: Fight = {
     {
       def: { id: leadId("a3_61_the_wrong_husband"), act: 3, kind: "pool", title: "The Wrong Husband", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [] },
       says: "My husband came home from work tonight. An hour later he came home again. They're both at the table.",
-      by: "bust/neighbor",
+      by: "bust/mrs_sabo",
       story: { channel: "door", circles: ["flats"] },
     },
   ],
   spot: { district: "flats", spot: [0.17, 0.5] },
   story: {
-    speaker: "bust/neighbor", knows: ["flats"],
+    speaker: "bust/mrs_sabo", knows: ["flats"],
     cracked: ["Sit. Eat. He's asked me three times whether you got enough."],
     passed: ["I had two husbands at supper. Get out of my kitchen."],
     hands: {},
