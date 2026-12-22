@@ -13,7 +13,7 @@ import { FALL, FALL_EV } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import type { Ahead, Outcome, PgState } from "../shape.tsx";
 import { mechOf } from "../shape.tsx";
-import { ahead, outcomeOf, quiet } from "../turn.tsx";
+import { ahead, outcomeOf, quiet, unreadBy } from "../turn.tsx";
 import { dice, loose, looseKeys } from "./loose.ts";
 
 const flat = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x as GameEvent]));
@@ -91,7 +91,7 @@ describe("a key held over the water", () => {
           if (now.unknown.draws > 0) count("draws");
           // Which card nobody has seen is given up at the hand's limit is not known, and never named.
           const named = (x: Outcome | null) => (x === null || now.unknown.draws === 0 ? x : { ...x, told: x.told.map((t) => (t.ev === FALL_EV.spend ? t.ev : t)) });
-          expect({ blocks: a.blocks, outcome: named(a.outcome) }, where).toEqual({ blocks: then?.blocks ?? [], outcome: named(next.state.draft === null ? null : outcomeOf(next.state.inner, next.state.draft)) });
+          expect({ blocks: a.blocks, outcome: named(a.outcome) }, where).toEqual({ blocks: then?.blocks ?? [], outcome: named(next.state.draft === null ? null : outcomeOf(next.state.inner, next.state.draft, unreadBy(s.inner))) });
           for (const h of Object.values(now.hers)) if (h.fate !== "stays") count(h.fresh && h.fate !== "joins" ? `came and ${h.fate}` : h.room ? "makes room" : h.fate);
           for (const f of Object.values(now.foes)) if (f.gone) count("kin gone");
           expect(fallOf(quiet(next.state.inner))!.followers.length, where).toBeLessThanOrEqual(now.fall.floor);

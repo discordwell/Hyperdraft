@@ -344,8 +344,14 @@ function Peek(props: { readonly card: HandCard; readonly view: HandView | null; 
 /** The card under a finger that carries it: small, and above the finger, so what it is dropped on is seen. */
 const LIFTED = { w: 80, h: 104, over: 22 } as const;
 
+/** A held card over what it may name: small, and over the pointer, so that no number of its own lies on the numbers it would make (the player of 2026-12-22: "4/4" through "4/4"). */
+const OVER_ONE = { desk: { w: 84, h: 112, above: 34 }, phone: { w: 60, h: 78, above: 34 } } as const;
+
 /** A card that cannot be played now, under a shade: seen before it is tried. */
 const SHADE: CSSProperties = { position: "absolute", inset: 0, zIndex: 2, borderRadius: 9, background: "var(--ink)", opacity: 0.42, pointerEvents: "none" };
+
+/** One she can still ink with: a lighter shade than a card of no use now, and none on a Silt, which is there for that alone. */
+const INK_SHADE = 0.2;
 
 /** Why a card can't be played, as a sentence starts: the module's own words. */
 const sentence = (why: string | null): string => (why === null || why === "" ? "It can't be played now" : `${why[0]!.toUpperCase()}${why.slice(1)}`);
@@ -721,6 +727,8 @@ export function Fight(props: Props) {
   /** A guest over one of hers that can carry it: it is seen on its back already, so the card is out of its way. */
   const boards = aiming?.view?.aboard.some((id) => DROP.follower(id) === aiming.over) === true;
   const armSize = { w: slot.w * u.k, h: slot.h * u.k };
+  /** The held card is over one thing it may go to: a creature, a way in, a source, a card. */
+  const onOne = aiming !== null && aiming.over !== null && aiming.over !== DROP.stage && !(inks && colourAt(aiming.over) !== undefined);
   const handFace = (uid: number) => {
     const h = hands.hand.find((x) => x.uid === uid);
     if (h !== undefined) return faceInHand(h, h.uid, viewOf(h.uid));
@@ -893,7 +901,7 @@ export function Fight(props: Props) {
               }}
             >
               {control}
-              {idle && !asked && <span aria-hidden="true" data-shade="" style={SHADE} />}
+              {idle && !asked && !(lifts && view?.kind === null) && <span aria-hidden="true" data-shade={lifts ? "ink" : ""} style={{ ...SHADE, opacity: lifts ? INK_SHADE : SHADE.opacity }} />}
               {asked && <span aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 2, borderRadius: 10, pointerEvents: "none", ...(markedNow ? PLATE.landing : PLATE.aimed) }} />}
             </div>
           );
@@ -905,7 +913,7 @@ export function Fight(props: Props) {
       <MoreCards side="left" n={outside.left} rect={l.hand} />
       <MoreCards side="right" n={outside.right} rect={l.hand} />
       {phone && peeked !== null && aiming?.dragged !== true && <Peek card={peeked.card} view={viewOf(peeked.card.uid)} at={{ x: phonePeekX(l, peekSize.w, viewOf(peeked.card.uid)), y: l.bandTop - peekSize.h - 4 }} size={peekSize} why={t !== null && !spending && choice === null && !peeked.card.playable ? sentence(peeked.card.why) : undefined} onPut={aim === peeked.card.uid ? () => send({ kind: "local", msg: { t: "drop" } }) : undefined} />}
-      <DragLayer faceOf={handFace} brief={phone} sizeAt={() => (inks && aiming !== null && colourAt(aiming.over) !== undefined ? armSize : null)} clear={() => (boards ? 0 : aiming !== null && aiming.over !== null && aiming.over !== DROP.stage && !(inks && colourAt(aiming.over) !== undefined))} />
+      <DragLayer faceOf={handFace} brief={phone || onOne} sizeAt={() => (inks && aiming !== null && colourAt(aiming.over) !== undefined ? armSize : onOne ? OVER_ONE[phone ? "phone" : "desk"] : null)} clear={() => (boards ? 0 : false)} />
       <Said l={l} k={u.k} phone={phone} width={box.size.w} />
     </div>
   );
