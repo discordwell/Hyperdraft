@@ -31,7 +31,7 @@ export const audio: GameAudio<Shape> = {
       const tune = `keeper.${actOf(at.act)}` as const;
       return at.part === 2 ? [sea, tune, `${tune}.late`] : [sea, tune];
     }
-    return page === "rest" ? [sea, "cove"] : [sea];
+    return page === "rest" || page === "service" ? [sea, "cove"] : [sea];
   },
   // A keeper's music is ready long before he is: some seconds' drawing, done while the act's first fights are played.
   soon: (_, at) => (at.act === null ? [] : [seaOf(at.act), "cove", `keeper.${actOf(at.act)}`, `keeper.${actOf(at.act)}.late`]),

@@ -22,8 +22,8 @@ import { RecordingWorld } from "../../../packages/shell/node/audio-world.ts";
 const NO_RUN = { act: null, boss: false } as const;
 
 /**
- * The sounds the table names for a cue: those its cue table asks for, and its event's, else each of its beats'. A rule that throws names none: the shell
- * catches it and plays nothing for that cue (src/audio/install.ts), so it is told in `threw`, by what it was asked of
+ * The sounds the table names for a cue: those its cue table asks for, and its event's, else each of its beats'. A rule
+ * that throws names none: the shell catches it and plays nothing for that cue (src/audio/install.ts), so it is told in `threw`, by what it was asked of
  * (the HV check, 2026-12-12: the second game's `soundOf` threw on the game's own row event, and the check threw with it).
  */
 function askedOf<G extends GameShape>(a: GameAudio<G>, d: Delivered<EventOf<G>>, threw: string[]): string[] {
@@ -122,10 +122,10 @@ export async function hear(client: GameClient<GameShape>, install: Install, acts
     const page = pageNow();
     const s = store.getSnapshot();
     const at = s.shell.screen === "game" && s.obs !== null && audio.at !== undefined ? audio.at(s.obs) : NO_RUN;
-    const named = bedsOf(audio.bed(page, at));
+    const wants = bedsOf(audio.bed(page, at));
     const heard = world.bedsHeard();
-    const held = named.flatMap((id) => audio.beds[id] ?? []);
-    pages.push({ frame: f.id, page, act: at.act, boss: at.boss, wants: named[0] ?? null, heard: named.length === 0 ? heard.length === 0 : held.length === named.length && held.every((b) => heard.some((h) => isBed(h, b))), stray: heard.filter((h) => !held.some((b) => isBed(h, b))).map((h) => (typeof h === "string" ? h : "a drawn bed")) });
+    const held = wants.flatMap((id) => audio.beds[id] ?? []);
+    pages.push({ frame: f.id, page, act: at.act, boss: at.boss, wants: wants[0] ?? null, heard: wants.length === 0 ? heard.length === 0 : held.length === wants.length && held.every((b) => heard.some((h) => isBed(h, b))), stray: heard.filter((h) => !held.some((b) => isBed(h, b))).map((h) => (typeof h === "string" ? h : "a drawn bed")) });
     if (page !== "fight") continue;
     const key = fightKey();
     if (key === null) continue;
