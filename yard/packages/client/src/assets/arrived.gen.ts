@@ -2,6 +2,8 @@
 
 /** The poses painted of each person of the new fights, by the name his paintings go by. */
 export const POSES: Readonly<Record<string, readonly string[]>> = {
+  agnes_bloor: ["idle"],
+  amos_crale: ["idle"],
   bandsman: ["idle"],
   big_pat: ["idle"],
   cap: ["idle"],
@@ -11,20 +13,25 @@ export const POSES: Readonly<Record<string, readonly string[]>> = {
   dominic: ["idle"],
   hale_1889: ["idle"],
   hale_1909: ["idle"],
+  lonnie_pike: ["idle"],
   ma_mulcahy: ["idle"],
   major_dix_farrell: ["idle"],
   mr_pope: ["idle"],
   mr_thorne: ["idle"],
   mrs_van_alst: ["idle"],
+  pallbearer: ["idle"],
   ray_dolan: ["idle"],
   special: ["idle"],
   store_clerk: ["idle"],
   striker: ["idle"],
+  sweets_malloy: ["idle"],
   the_conductor: ["idle"],
+  victor: ["idle"],
   well_wisher: ["idle"],
 };
 /** Those who only stand by and are painted. */
 export const PEOPLE: readonly string[] = [
+  "colonel_bixby",
   "eddie_kane",
   "mr_pryce",
   "mrs_sabo",
@@ -32,16 +39,20 @@ export const PEOPLE: readonly string[] = [
 ];
 /** Whose face there is, painted or cut from the standing painting (`bust.<name>`). */
 export const FACES: readonly string[] = [
+  "agnes_bloor",
+  "amos_crale",
   "bandsman",
   "big_pat",
   "cap",
   "captain_royce",
   "captain_strake",
+  "colonel_bixby",
   "committee_lady",
   "dominic",
   "eddie_kane",
   "hale_1889",
   "hale_1909",
+  "lonnie_pike",
   "ma_mulcahy",
   "major_dix_farrell",
   "mr_pope",
@@ -49,11 +60,14 @@ export const FACES: readonly string[] = [
   "mr_thorne",
   "mrs_sabo",
   "mrs_van_alst",
+  "pallbearer",
   "ray_dolan",
   "special",
   "store_clerk",
   "striker",
+  "sweets_malloy",
   "the_conductor",
+  "victor",
   "well_wisher",
   "young_wife",
 ];

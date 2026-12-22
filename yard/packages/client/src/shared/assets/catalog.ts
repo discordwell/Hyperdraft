@@ -296,7 +296,9 @@ export function buildCatalog(content: Content): CatalogRow[] {
   // else that idle's art (art top-up 4 painted the two sandhogs; Benny has none of his own).
   for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) {
     const own = standingBy(p);
-    rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: own?.file ?? `person.${p}`, parent: own === null ? `char/${enemy}/idle` : null, standin: null, facing: own?.facing ?? DRAWN_FACING[p] ?? "left", poseScale: 1, role: null, act: null }));
+    // Painted and with no body yet, he stands in the enemy's all the same: nobody is a flat painting in a fight.
+    const file = own?.file ?? (ownPainting(p) === null ? `person.${p}` : enemyFile(enemy, "idle"));
+    rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file, parent: own === null ? `char/${enemy}/idle` : null, standin: null, facing: own?.facing ?? DRAWN_FACING[p] ?? "left", poseScale: 1, role: null, act: null }));
   }
   for (const [p, worn] of Object.entries(WEARS)) {
     const own = standingBy(p);

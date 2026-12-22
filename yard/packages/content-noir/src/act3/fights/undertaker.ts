@@ -32,17 +32,17 @@ export const undertaker: Fight = {
   kase: {
     id: CASE, name: "The Undertaker", act: 3, tier: "elite", street: false,
     mech: says(`He hits for ${HITS}, and ${A_HEAD} more for every man you've beaten here.`, `+${A_HEAD} for each man beaten`),
-    place: { plate: "bg/case/a_clean_pair_of_hands", mirror: true, ways: [] },
+    place: { plate: "bg/case/the_undertaker", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: CRALE }, says: "Forty-two long. Thank you, Mr. Sloane." },
     people: [],
     enemies: [slot(CRALE), slot(BEARER), slot(BEARER)],
     waves: [],
-    scene: { name: "Crale and Sons", pattern: cycle([], [action("another_of_the_sons", "Another of the Sons", [summon(BEARER, 1, BEARERS)])]), at: { x: 0.94, lift: 0.1 } },
+    scene: { name: "Crale and Sons", pattern: cycle([], [action("another_of_the_sons", "Another of the Sons", [summon(BEARER, 1, BEARERS)])]), at: { x: 0.42, lift: 0.5 } },
     beats: [
       together(
         step("the_register", "The register", [symbols(3, "lens", "book")], { at: 0.2, pose: "book" }),
         // 5 on Hard.
-        step("the_one_thats_nailed_shut", "The one that's nailed shut", [symbols(4, "boot", "key")], { at: 0.28, pose: "force", subject: { thing: "the box that's nailed shut", at: 0.4 } }),
+        step("the_one_thats_nailed_shut", "The one that's nailed shut", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the box that's nailed shut", at: 0.49 } }),
         step("defeat_crale", "Defeat Amos Crale", [defeat(CRALE)], { at: 0.36, pose: "boot" }),
       ),
     ],
@@ -60,7 +60,7 @@ export const undertaker: Fight = {
   ],
   spot: { district: "narrows", spot: [0.18, 0.8] },
   story: {
-    speaker: "bust/doc", knows: ["morgue", "docks"],
+    speaker: "bust/doc", head: "bust/amos_crale", knows: ["morgue", "docks"],
     cracked: ["The two extra were alive when he nailed them in. They're sitting in my kitchen."],
     hands: {},
   },
