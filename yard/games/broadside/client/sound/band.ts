@@ -292,7 +292,7 @@ export const bird = (ctx: BaseAudioContext, kind: 0 | 1 | 2 | 3): AudioBuffer =>
     if (kind === 0) for (const [i, n] of [93, 89, 93, 96].entries()) say.push([i * 0.19, 0.14, hz(n) * 1.01, hz(n), 0.7 - i * 0.08]);
     if (kind === 1) for (let i = 0; i < 13; i++) say.push([0.05 + i * 0.065, 0.045, 4700 - i * 60, 5400 - i * 70, 0.25 + 0.25 * Math.sin((i / 12) * 3.14)]);
     if (kind === 2) for (let i = 0; i < 4; i++) say.push([i * 0.26 + rng() * 0.03, 0.17, 4300, 2500, 0.45 - i * 0.07]);
-    if (kind === 3) for (const [at, secs] of [[0, 0.2], [0.27, 0.42], [0.82, 0.2]] as const) say.push([at, secs, 392, 349, 0.8]);
+    if (kind === 3) for (const [at, secs] of [[0, 0.2], [0.27, 0.42], [0.82, 0.2]] as const) say.push([at, secs, 392, 349, 0.3]);
     for (const [at, secs, from, to, loud] of say) {
       let p = 0;
       const n = Math.round(secs * RATE);
