@@ -74,6 +74,21 @@ export function byGroup(played: readonly Played[]): string {
     ...groups.map((g) => [g.group, `${g.act}`, g.rank, `${g.n}`, pct(g.dies), f1(g.from), f1(mean(g.lost)), spread(g.lost), f1(g.turns), `${f1(g.held)} of ${g.foes}`])]);
 }
 
+/** How narrow winning is: in how many of the decks that won each part stands at the end, against how often it was there to take. */
+export function narrow(played: readonly Played[]): string {
+  const won = played.filter((p) => p.won);
+  const ids = [...new Set(won.flatMap((p) => [...Object.keys(p.offers), ...p.end.deck.map((c) => c.id)]))];
+  const rows = ids.map((id) => {
+    const copies = won.map((p) => p.end.deck.filter((c) => c.id === id));
+    const shown = won.reduce((n, p) => n + (p.offers[id]?.[0] ?? 0), 0);
+    const took = won.reduce((n, p) => n + (p.offers[id]?.[1] ?? 0), 0);
+    const all = copies.flat();
+    return { id, decks: copies.filter((c) => c.length > 0).length / won.length, copies: all.length / won.length, own: all.filter((c) => c.way === "own").length, metal: all.filter((c) => c.way === "metal").length, all: all.length, shown: shown / won.length, seen: won.filter((p) => (p.offers[id]?.[0] ?? 0) > 0).length / won.length, took: took / shown };
+  }).sort((a, b) => b.decks - a.decks || b.took - a.took);
+  return columns([["", "in decks that won", "copies", "its own way", "metal", "runs that were shown it", "shown a run", "taken when shown"],
+    ...rows.map((r) => [r.id, pct(r.decks), r.copies.toFixed(2), pct(r.own / r.all), pct(r.metal / r.all), pct(r.seen), r.shown.toFixed(2), pct(r.took)])]);
+}
+
 /** What the player who plans its way should know of fights (`road.ts`), from the runs it has just played. */
 export function learnt(played: readonly Played[]): Learnt {
   const fights = played.flatMap((p) => p.fights);
@@ -201,6 +216,11 @@ export function tableOf(played: readonly Played[]) {
     "",
     `TAKEN WHEN SHOWN   on wrecks and in quiet water; most: ${listed(taken.slice(0, 10))}`,
     `  least: ${listed(taken.slice(-10).reverse())}`,
+    "",
+    "THE DECKS THAT WON   shown and taken on wrecks and in quiet water alone",
+    narrow(played),
+    "",
+    `ABOARD AS SHE WON   ${[...new Set(winners.flatMap((p) => p.end.people.map((h) => h.id)))].map((id) => ({ id, share: winners.filter((p) => p.end.people.some((h) => h.id === id)).length / winners.length })).sort((a, b) => b.share - a.share).map((x) => `${x.id} ${pct(x.share)}`).join(", ")}`,
     "",
     "THE USUAL WAY   with the boss; the middle nine tenths of runs",
     ...[1, 2, 3].map((act) => usualWay(played, act)),

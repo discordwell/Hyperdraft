@@ -42,6 +42,8 @@ export interface Rules {
   grown(hand: Hand): string | null;
   /** Where a hand's own picture is, as `part/palm`: the one on its card. */
   slot(hand: Hand): string;
+  /** Who or what took a hand from this turn, by the `by` of a "room" event; "": nobody with a name. */
+  took(f: Fight, by: string): string;
   /** Who a foe is. */
   who(kind: string): string;
   /** What a ship forbids or does all this turn, in its own words, and what does not come at her when the turn ends; null: nothing. */

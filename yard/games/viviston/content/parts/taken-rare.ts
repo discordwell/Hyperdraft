@@ -190,13 +190,14 @@ export const bilgePump = part({
 
 export const paperweight = part({
   id: "paperweight", name: "Paperweight", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 15, more: 7 },
-  text: "Cannot grab. Any hand can hold it, as a thing of {x}.",
+  text: "Cannot grab. Any hand can hold it, as a thing of {x}, and throw it at once.",
   job: "the stone that comes home",
   // The engine does the rest: such a thing takes a place, and goes among the spent when it breaks or nobody holds it.
   on: {
     drawn: (c, a, n) => {
       // `fell`: how often it was thrown or broke in this fight.
       const x = c.asThing(a, n.x + (has(a, "paperweight", "metal") ? n.more * Number(a.ever["fell"] ?? 0) : 0));
+      if (x) c.memo(x, "swift", 1);
       if (x && has(a, "paperweight", "own")) c.memo(x, "free", 1);
     },
   },
@@ -337,10 +338,19 @@ export const churchOrgan = part({
     threw: (c, a, _n, t) => {
       if (!t.act || t.to[0] !== "f") return;
       const at = (not?: string): SeenFoe | undefined => (t.to === not ? undefined : c.foe(t.to)) ?? c.weakest(not);
+      const flew: { readonly id: string; readonly n: number; readonly pays: number | string | undefined }[] = [];
       for (const x of crates(c).reverse()) {
         const f = at();
-        if (f) c.hurl(x.id, f.id);
-        else if (!has(a, "churchOrgan", "own")) c.remove(x);
+        if (!f) break;
+        flew.push({ id: x.id, n: x.n, pays: x.memo["pays"] });
+        c.hurl(x.id, f.id);
+      }
+      // What is left of one is made whole again; what broke is there anew.
+      if (has(a, "churchOrgan", "own") && !c.foe(t.to)) for (const { id, n, pays } of flew.reverse()) {
+        const x = c.thing(id) ?? c.crate();
+        c.grow(x, n - x.n);
+        if (pays !== undefined) c.memo(x, "pays", pays);
+        c.stow(x);
       }
       if (has(a, "churchOrgan", "metal")) for (const id of c.s.arms.filter((b) => b.id !== a.id).flatMap((b) => c.held(b))) {
         const live = c.foe(id);
@@ -349,7 +359,7 @@ export const churchOrgan = part({
       }
     },
   },
-  own: { name: "Full Stops", grip: 5, text: "They fly only while there is a foe." },
+  own: { name: "Full Stops", grip: 5, text: "If that foe breaks, they are all back." },
   metal: { name: "Encore", grip: 5, text: "What her other hands hold flies as well." },
 });
 

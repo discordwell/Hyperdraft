@@ -9,7 +9,8 @@ import { FIGHT_RULES, crewOf, entryAt, holdsBack, pieces } from "../../wiki/page
 import { besideLast, book, nameOf, tongue } from "../../wiki/source.ts";
 import type { Water } from "../../wiki/waters.ts";
 import { sample } from "../../wiki/waters.ts";
-import { FAR_SAY, PARTS_SAY, TIP_SAY, percent } from "../../wiki/words.ts";
+import type { Hers } from "../../wiki/hers.ts";
+import { FAR_SAY, HERS_SAY, PARTS_SAY, TIP_SAY, percent } from "../../wiki/words.ts";
 import { painted, partPicture } from "../art.ts";
 import { Grain, Grip, Hide, TALL } from "../card.tsx";
 import { faceOf, lineOf } from "../face.ts";
@@ -26,6 +27,19 @@ type Tip = { readonly to: string; readonly x: number; readonly top: number; read
 type Hold = { readonly go: (page: string) => void; readonly show: (depth: number, to: string, at: Element) => void; readonly keep: (depth: number) => void };
 const Held = createContext<Hold>({ go: () => undefined, show: () => undefined, keep: () => undefined });
 const Depth = createContext(0);
+/** What she has in the run it is opened in; null outside a run. */
+export const HersNow = createContext<Hers | null>(null);
+/** How many of a part she has now, or, with a way, how many are at that way once one of them has grown further; nothing when she has none. */
+export function OnNow({ id, way }: { readonly id: string; readonly way?: Way | null }) {
+  const has = useContext(HersNow)?.parts.get(id);
+  if (has === undefined || (way !== undefined && (has.null === has.all || has[`${way}`] === 0))) return null;
+  return <span className="hb-now">{way === undefined ? HERS_SAY.on(has.all) : HERS_SAY.at(has[`${way}`], way === null ? 0 : has.both)}</span>;
+}
+/** The same of somebody who is aboard, or of an arm she has. */
+export function AboardNow({ id }: { readonly id: string }) {
+  const hers = useContext(HersNow);
+  return hers?.people.has(id) ? <span className="hb-now">{HERS_SAY.aboard}</span> : hers?.arms.has(id) ? <span className="hb-now">{HERS_SAY.arm}</span> : null;
+}
 export const useGo = (): ((page: string) => void) => useContext(Held).go;
 
 /** Milliseconds a pointer rests on a word before it speaks, and is away before it falls silent. */
@@ -71,7 +85,8 @@ function TipOf({ tip, i, keep }: { readonly tip: Tip; readonly i: number; readon
       <Depth.Provider value={i + 1}>
         <span className="hb-tip-pic"><Picture e={e} size={64} /></span>
         <div>
-          <b>{e.title}{e.kind === "part" && <Weighs id={id} />}</b>
+          <b>{e.title}{e.kind === "part" ? <><Weighs id={id} /><OnNow id={id} /></> : <AboardNow id={id} />}</b>
+          {e.kind === "arm" && <p><Say text={TIP_SAY.arm} own={e.id} inFight /></p>}
           <p><Say text={e.short === "" ? TIP_SAY[e.kind as keyof typeof TIP_SAY] ?? "" : e.kind === "person" ? lineOf(id) : e.short} own={e.id} inFight={FIGHTING.has(e.kind) || WORD_IDS.has(id)} /></p>
           {e.kind === "part" && tongue.more(id) && (["own", "metal"] as const).map((way) => <p key={way} className="hb-tip-way"><Mark name={way} size={15} /><Weighs id={id} way={way} size={14} /><Changed id={id} way={way} /></p>)}
         </div>
@@ -166,7 +181,7 @@ export function Changed({ id, way }: { readonly id: string; readonly way: Way | 
 /** The same with its words linked: a page has room for it. */
 export const ChangedSay = ({ id, way }: { readonly id: string; readonly way: Way | null }) => <span>{tongue.card(id, way).spans.map((s, i) => { const words = <Say key={i} text={s.text} own={`c:${id}`} inFight />; return s.changed ? <em key={i}>{words}</em> : words; })}</span>;
 
-export function Leaf({ id, way = null, w, linked = false, foot }: { readonly id: string; readonly way?: Way | null; readonly w: number; readonly linked?: boolean; readonly foot?: string | undefined }) {
+export function Leaf({ id, way = null, w, linked = false, foot }: { readonly id: string; readonly way?: Way | null; readonly w: number; readonly linked?: boolean; readonly foot?: ReactNode }) {
   const view = faceOf({ id, way });
   const h = Math.round(w * TALL), long = view.text.length;
   const pic = long > 90 ? 0.4 : 0.47;

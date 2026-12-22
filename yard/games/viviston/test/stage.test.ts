@@ -18,23 +18,25 @@ const nothing: unknown = new Proxy(() => undefined, { get: (_, k) => (k === Symb
 type Written = { readonly s: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 /** What the top canvas has on it since it was last cleared. */
 let written: Written[] = [];
+/** The filled discs on it, each with how much had been written before it: a picture that may lie on a number. */
+let discs: { readonly x: number; readonly y: number; readonly r: number; readonly after: number }[] = [];
 /** A canvas that keeps only what is written on it, and where. */
 function paper(canvas: { readonly className: string }): unknown {
-  let at = { k: 1, x: 0, y: 0 }, kept: { at: typeof at; own: Record<string, unknown> }[] = [], own: Record<string, unknown> = { font: "10px", textAlign: "center", globalAlpha: 1 };
+  let at = { k: 1, x: 0, y: 0 }, kept: { at: typeof at; own: Record<string, unknown> }[] = [], own: Record<string, unknown> = { font: "10px", textAlign: "center", globalAlpha: 1 }, disc: { x: number; y: number; r: number } | null = null;
   const px = (): number => parseFloat(/([\d.]+)px/.exec(String(own["font"]))?.[1] ?? "10"), wide = (s: string): number => s.length * px() * 0.52;
   const does: Record<string, unknown> = {
     save: () => void kept.push({ at, own: { ...own } }), restore: () => { const was = kept.pop(); if (was !== undefined) ({ at, own } = was); },
     setTransform: (k: number) => { at = { k, x: 0, y: 0 }; kept = []; }, translate: (x: number, y: number) => { at = { ...at, x: at.x + x * at.k, y: at.y + y * at.k }; }, scale: (k: number) => { at = { ...at, k: at.k * k }; },
-    clearRect: () => { if (canvas.className === "hff-top") written = []; }, measureText: (s: string) => ({ width: wide(String(s)) }),
+    clearRect: () => { if (canvas.className === "hff-top") { written = []; discs = []; } }, beginPath: () => { disc = null; }, arc: (x: number, y: number, r: number) => { disc = { x: at.x + x * at.k, y: at.y + y * at.k, r: r * at.k }; }, fill: () => { if (disc !== null && disc.r > 11 && canvas.className === "hff-top") discs.push({ ...disc, after: written.length }); }, measureText: (s: string) => ({ width: wide(String(s)) }),
     fillText: (s: string, x: number, y: number) => { const w = wide(String(s)), left = own["textAlign"] === "left" ? 0 : own["textAlign"] === "right" ? w : w / 2; if (canvas.className === "hff-top" && Number(own["globalAlpha"]) > 0.3) written.push({ s: String(s), x: at.x + (x - left) * at.k, y: at.y + (y - 0.36 * px()) * at.k, w: w * at.k, h: 0.72 * px() * at.k }); },
   };
   return new Proxy({}, { get: (_, k) => does[k as string] ?? own[k as string] ?? nothing, set: (_, k, to) => { own[k as string] = to; return true; } });
 }
-/** Pairs that lie on one another by more than a tenth of the smaller. */
-const clashes = (): string[] => written.flatMap((a, i) => written.slice(0, i).flatMap((b) => {
+/** Pairs that lie on one another by more than a tenth of the smaller, and what a picture covers. */
+const clashes = (): string[] => [...discs.flatMap((d) => written.slice(0, d.after).flatMap((a) => (Math.hypot(Math.max(a.x - d.x, 0, d.x - a.x - a.w), Math.max(a.y - d.y, 0, d.y - a.y - a.h)) < d.r * 0.85 ? [`a picture on "${a.s}" at ${Math.round(a.x)},${Math.round(a.y)}`] : []))), ...written.flatMap((a, i) => written.slice(0, i).flatMap((b) => {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
   return w > 0 && h > 0 && w * h > 0.1 * Math.min(a.w * a.h, b.w * b.h) ? [`"${b.s}" and "${a.s}" at ${Math.round(a.x)},${Math.round(a.y)}`] : [];
-}));
+}))];
 let frame: ((t: number) => void) | null = null, Made: typeof Stage;
 beforeAll(async () => {
   vi.stubGlobal("document", { hidden: false, createElement: () => { const it = { className: "", width: 0, height: 0, style: {}, remove: () => undefined, addEventListener: () => undefined, getContext: (kind: string) => (kind === "2d" ? (own ??= paper(it)) : null) }; let own: unknown; return it; } });
@@ -48,12 +50,14 @@ beforeAll(async () => {
 });
 afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
+/** Whether her body is still being made. */
+let coming = false;
 /** A board of the page's size, before it is shown anything. */
 function up(w = 1728, h = 934, phone = false): Stage {
   const k = w / 1728;
   const stage = new Made({ append: () => undefined, replaceChildren: () => undefined } as unknown as HTMLElement, {
     rules, calm: true, say: () => undefined, act: () => undefined, note: () => undefined, tell: () => undefined, city: null,
-    her: { place: (id: string) => (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4)) * k, y: 0.58 * h, r: 40 * k } : null), under: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [], paint: () => null, lifted: () => undefined },
+    her: { place: (id: string) => (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4)) * k, y: 0.58 * h, r: 40 * k } : null), coming: () => coming, under: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [], paint: () => null, lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(w, h, phone ? 34 : 54, phone);
   return stage;
@@ -121,6 +125,38 @@ test("nothing that is read lies on anything else that is read, however many shot
     stage.dispose();
   }
   expect(many).toBeGreaterThan(100);
+});
+
+test("while her body is still being made none of her hands is there, and then they are", async () => {
+  const stage = up(), s = board({ hand: ["palm:7"], foes: ["picket"], wounds: { 2: 5 } }), has = (what: string): boolean => written.some((q) => q.s === what);
+  coming = true;
+  stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s)) });
+  await new Promise((done) => setTimeout(done, 20));
+  for (let i = 1; i < 40; i++) frame?.(i * 200);
+  expect(has(String(s.foes[0]!.hull))).toBe(true);
+  expect(has("7") || has("5")).toBe(false);
+  expect(stage.busy).toBe(true);
+  coming = false;
+  for (let i = 40; i < 50; i++) frame?.(i * 200);
+  expect(has("7") && has("5")).toBe(true);
+  expect(stage.busy).toBe(false);
+  stage.dispose();
+});
+
+test("a turn that brings fewer hands than she has places says who took them, for that turn", async () => {
+  const stage = up(), before = board({ hand: ["palm:2", "palm"], deck: ["palm", "palm", "palm", "palm", "palm", "palm", "palm", "palm", "palm", "palm", "palm"], foes: ["picket", "monitor"], people: ["bernadette"] });
+  const at = (s: typeof before): Fight => s as unknown as Fight, page = (s: typeof before, more: Partial<Shown>): Shown => ({ see: at(s), next: at(s), played: null, clock: () => null, legal: new Set(keys(K, s)), ...more });
+  const ends = (s: typeof before, n: number): typeof before => { const it = step(K, s, "end"), played = { n, key: "end", events: it.events as readonly Ev[] }; stage.show(page(s, { next: at(it.state), played, clock: () => 0, legal: new Set() })); stage.show(page(it.state, { played })); for (let i = 0; i < 9; i++) frame?.((clock += 60)); return it.state; };
+  let clock = 0;
+  const held = step(K, before, "grab:a0:f1").state;
+  stage.show(page(held, {}));
+  await opens(stage);
+  frame?.(16);
+  const next = ends(held, 1), says = (): string => written.map((q) => q.s).join(" ");
+  expect(says()).toContain("One hand fewer Bernadette");
+  ends(next, 2);
+  expect(says()).not.toContain("fewer");
+  stage.dispose();
 });
 
 test("a note stands on no number while there is a place without one", () => {

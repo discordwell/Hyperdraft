@@ -5,10 +5,11 @@ import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Entry, Stop } from "../../wiki/pages.ts";
 import { ACTS, ENTRIES, actsOf, entryAt, holdsBack, lookUp, rankOf } from "../../wiki/pages.ts";
+import type { Hers } from "../../wiki/hers.ts";
 import type { Shelf } from "../../wiki/words.ts";
 import { BOOK, SHIPS_SAY, TIP_SAY } from "../../wiki/words.ts";
 import { Mark } from "../marks.tsx";
-import { Hovers, Picture, To, bare } from "./bits.tsx";
+import { HersNow, Hovers, Picture, To, bare } from "./bits.tsx";
 import { HowShelf, RulePage } from "./how.tsx";
 import { PartPage, PartsShelf } from "./parts.tsx";
 import { ArmPage, PeopleShelf, PersonPage } from "./people.tsx";
@@ -54,7 +55,7 @@ function Index({ of }: { readonly of: Entry }) {
 }
 
 const Found = ({ of }: { readonly of: readonly Entry[] }) => (
-  <div className="hb-found">{of.map((e) => <To key={e.id} to={e.id} quiet className="hb-hit"><span className="hb-hit-pic"><Picture e={e} size={68} /></span><span><b>{e.title}</b><small>{BOOK.shelves[e.shelf]}</small><span>{e.short === "" ? TIP_SAY[e.kind] : e.short}</span></span></To>)}</div>
+  <div className="hb-found">{of.map((e) => <To key={e.id} to={e.id} quiet className="hb-hit"><span className="hb-hit-pic"><Picture e={e} size={68} /></span><span><b>{e.title}</b><small>{BOOK.shelves[e.shelf]}</small><span>{e.short === "" || e.kind === "arm" ? `${TIP_SAY[e.kind]} ${e.short}` : e.short}</span></span></To>)}</div>
 );
 
 export type BookProps = {
@@ -64,9 +65,11 @@ export type BookProps = {
   /** Back to where it was before; none, and there is nowhere to go back to. */
   readonly back?: (() => void) | undefined;
   readonly close?: () => void;
+  /** What she has, inside a run. */
+  readonly hers?: Hers | null;
 };
 
-export function Book({ at, go, back, close }: BookProps) {
+export function Book({ at, go, back, close, hers = null }: BookProps) {
   const [shelf, setShelf] = useState<Shelf>("parts");
   const [typed, setTyped] = useState("");
   const root = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null);
@@ -82,7 +85,7 @@ export function Book({ at, go, back, close }: BookProps) {
   useEffect(() => { root.current?.focus({ preventScroll: true }); }, []);
   const Shown = SHELF_OF[on];
   return (
-    <Hovers go={open}>
+    <HersNow.Provider value={hers}><Hovers go={open}>
       <div ref={root} className="hb" data-shelf={on} tabIndex={-1}>
         <header className="hb-top">
           <h1>{BOOK.title}</h1>
@@ -99,6 +102,6 @@ export function Book({ at, go, back, close }: BookProps) {
             : <div className="hb-shelf"><Shown /></div>}
         </div>
       </div>
-    </Hovers>
+    </Hovers></HersNow.Provider>
   );
 }

@@ -159,10 +159,10 @@ describe("Paperweight", () => {
   // It is a thing before the foes come, so the foe is f2.
   const stone = Number(PARTS["paperweight"]?.n["x"]);
   const more = Number(PARTS["paperweight"]?.n["more"]);
-  it("lies there as a thing that any hand can hold and throw, and comes round again", () => {
+  it("lies there as a thing that any hand can hold and throw at once, and comes round again", () => {
     const s = board({ hand: ["paperweight:0", "palm"], foes: [{}] });
     const id = lies(s)?.id;
-    const thrown = press(s, `grab:a1:${id}`, "end", `throw:${id}:f2`);
+    const thrown = press(s, `grab:a1:${id}`, `throw:${id}:f2`);
     expect(hull(thrown, "f2")).toBe(100 - stone);
     expect(lies(press(thrown, "end"))?.n).toBe(stone);
   });
@@ -326,9 +326,14 @@ describe("Church Organ", () => {
     expect([hull(one, "f1"), back(one)]).toEqual([100 - 28, 0]);
     expect(hull(press(s, "throw:c0:f2"), "f1")).toBe(100 - 14);
   });
-  it("Full Stops: what is not needed stays on her back", () => {
-    const left = (way: string): number => back(press(board({ hand: [`churchOrgan${way}`], foes: [{ hull: 14 }], crates: 4 }), "grab:a0:c0", "end", "throw:c0:f1"));
-    expect([left(""), left("+own")]).toEqual([0, 2]);
+  it("what is not needed stays on her back; Full Stops: if the foe breaks, so does what was", () => {
+    const s = (way: string, hull: number): State => press(board({ hand: [`churchOrgan${way}`], foes: [{ hull }, {}], crates: 4 }), "grab:a0:c0", "end", "throw:c0:f1");
+    const alone = (way: string): number => back(press(board({ hand: [`churchOrgan${way}`], foes: [{ hull: 14 }], crates: 4 }), "grab:a0:c0", "end", "throw:c0:f1"));
+    expect([alone(""), alone("+own")]).toEqual([2, 3]);
+    // The first breaks at 10 and 4 of a container are left over; the other two hit the second foe, and come back too.
+    const broke = s("+own", 10);
+    expect([hull(broke, "f2"), back(broke), broke.things.filter((x) => x.kind === "crate").map((x) => x.n)]).toEqual([100 - 14, 3, [7, 7, 7]]);
+    expect(back(s("+own", 60))).toBe(0);
   });
   it("Encore: what her other hands hold flies as well", () => {
     const s = press(board({ hand: ["churchOrgan+metal", "palm"], foes: [{}], crates: 3 }), "grab:a0:c0", "grab:a1:c1", "end", "throw:c0:f1");
@@ -456,6 +461,6 @@ describe("grown both ways", () => {
     const gift = press(board({ hand: ["afterYou+both:2"], foes: [{}], crates: 1 }), "grab:a0:c0", "end", "use:a0:f1", "end", "end");
     expect(hull(gift, "f1")).toBe(93);
     const organ = press(board({ hand: ["churchOrgan+both:4", "palm"], foes: [{ hull: 21 }], crates: 5 }), "grab:a0:c0", "grab:a1:c1", "end", "throw:c0:f1");
-    expect([organ.foes.length, back(organ), arm(organ, "a1")?.on]).toEqual([0, 1, "c1"]);
+    expect([organ.foes.length, back(organ), arm(organ, "a1")?.on]).toEqual([0, 3, "c1"]);
   });
 });

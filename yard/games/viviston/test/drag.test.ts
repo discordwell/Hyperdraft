@@ -84,3 +84,16 @@ test("a ship that calls somebody says so on its sign, in the turn before", () =>
   expect(s.foes.map((f) => f.kind)).toContain("clerk");
   expect(signs.at(-1)).not.toBeNull();
 });
+
+test("a ship brought before the rib it fires at itself says so when its own shot passes it, and only then", () => {
+  // The Dog Lead puts a ship before a rib that is not caught: that one goes on firing.
+  const on = (hand: string, foe: object): State => board({ hand: [hand], foes: [{ kind: "picket", acts: [{ t: "shot", n: 6, rib: 2 }], ...foe }], on: { a0: "f1" }, turn: 3 });
+  const led = on("dogLead", {}), key = keys(K, led).find((k) => k.startsWith("put:f1:2")) as string;
+  expect(does(led, key)).toBe("Stands here. Its own shot passes it.");
+  const to = step(K, led, key).state;
+  expect(rules.ends(to as unknown as Fight).events.some((e) => e.t === "wound" && e.by === "f1" && e.rib === 2)).toBe(true);
+  expect(rules.tell(to as unknown as Fight, "f1")?.now).toContain("Its own shot passes it.");
+  // Before another rib, or caught and silent, there is nothing to say.
+  expect(does(led, key.replace(":2", ":3"))).toBe("Stands here");
+  expect(does(on("palm:9", { caught: true }), "put:f1:2")).toBe("Stands here");
+});

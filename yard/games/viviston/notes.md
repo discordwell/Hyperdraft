@@ -88,11 +88,15 @@ Stop only what you started, by its PID. Never `pkill` or `killall` by name: seve
 
 # Her arms and the Orders' ships (ship-painted/)
 
-- `arms.ts`: `createArms(canvas)`, exactly `MakeArms` of `client/fight/arms-types.ts`. Hands by name: plain, claw, clamp, maw, hook, seam, sling, tongue, coil, net, small, fist, eye, gun, shield, bell, jaw; the pool's `looks` and the ship's kinds go to the nearest of them (`NEAREST` in `limb.ts`), and the parts seam and sling, by their id, to their own (`OWN`). With nothing in it and its palm under its root, an arm hangs; `tired` whitens the skin; `metal` brings black steel.
-- `hulls.ts`: `createHulls(canvas)`, exactly `MakeHulls` of `client/fight/hulls-types.ts`: painting `art/foe/<kind>.webp`, or a stand-in. The twelve of act 1 have an outline of their own, drawn in `stand.mjs` with the place they fire from; all others share three, always the same for the same kind. `hullPicture({ kind, id, wreck, hurt }, w, h)` gives one of them alone as a data URL; the same `id` is torn the same way everywhere.
-- Both want a canvas nobody else has asked for a context, and throw where there is no WebGL 2.
-- Pictures: `node ship-painted/prep.mjs <folder with hand/ foe/ concept/> [name ...]` makes `art/` out of the painted originals. Run it again when more have come; a painting takes the place of its stand-in, and nothing else changes.
-- The bench: `node ship-painted/build.mjs --serve 5199`, then `bench.html`.
+- Both are paintings with a relief beside them (`art/<kind>/<name>.webp` and `.relief.webp`), bent and lit in WebGL 2 on a canvas of their own. Take the drawings with `takeArms(host, name)` and `takeHulls(host, name)` from `ahead.ts`, never with `createArms` or `createHulls`: they outlive a fight, so the next one has its pictures at once.
+- `ahead(cast)` fetches and uploads quietly, wherever there is time (title, chart). `ready(cast, most)` settles when all of them can be drawn, after `most` ms at the latest; a fight opens then.
+- **Arms** (`limb.ts`): a `Reach` (`client/fight/arms-types.ts`) says where each arm leaves her, where its palm is and how it does. Hands by name: `HANDS`; the pool's `looks` and the ship's kinds go to the nearest (`NEAREST`), the parts seam and sling, by their id, to their own (`OWN`).
+- `root`, `out` and `tone` come from `under(x)` of the 3D ship. With `out` her skin swells round the root: a shoulder, at most two palm sizes to each side, because her wounds open between the arms. `tone` turns the painted skin to the colours of the ship's own (`grown()`; the ship's are in `ship/look.ts`: change both). Without `out` there is no shoulder.
+- **Ships** (`hulls.ts`): `gun(id)` is where a ship on the canvas fires from. The place in the painting is in `GUNS` in `prep.mjs`; without an entry it is the tip of the bow. A new painting needs its muzzle looked at. `hullPicture({ kind, id, wreck, hurt }, w, h)` gives one ship alone as a data URL; the same `id` is torn the same way everywhere.
+- **New paintings**: `node ship-painted/prep.mjs <folder with webp/hand and webp/foe> [name ...]`. Never two at once: both write `art/index.json`. An open hand closes by its `JOINTS` (`hands.mjs`) unless a shut one is painted too.
+- **A shader that does not compile takes her arms away without stopping the build**: the fight then draws the plain ones and says so in the console. Look at a fight before the file is saved where others build from.
+- Both draw at the pace the page can keep (`Sheet` in `gl.ts`, with `ship/watch.ts`) and rest when nothing moves. In reduced motion they stand still.
+- The bench: `node ship-painted/build.mjs --serve 5199`, then `bench.html`; `&tone=0..1` grows her, `&again` is a second fight.
 
 # The wiki (`wiki/`, `client/handbook/`)
 

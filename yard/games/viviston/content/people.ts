@@ -45,10 +45,10 @@ export const PEOPLE = {
     tier: "ship", looks: "horn",
     fight: rule({
       n: { turn: 3, x: 9 }, text: "The {turn:nth} turn ends: every foe is hurt by {x}.",
-      on: { after: (c, _a, n) => { if (c.s.turn === n.turn) for (const f of [...c.s.foes]) c.hurt(f, n.x, "qtam"); } },
+      on: { after: (c, _a, n) => { if (c.s.turn === n.turn) for (const f of [...c.s.foes]) if (c.hurt(f, n.x, "qtam") > 0) c.memo(f, "tam", 1); } },
       asks: {
         text: "Hands on foes let go.",
-        on: { foesDone: (c, _a, n) => { if (c.s.turn === n.turn) for (const a of [...c.s.arms]) for (const id of c.held(a)) if (c.foe(id)) c.letGo(a, "made", id); } },
+        on: { foesDone: (c, _a, n) => { if (c.s.turn === n.turn) for (const a of [...c.s.arms]) for (const id of c.held(a)) if (c.foe(id)?.memo["tam"] === 1) c.letGo(a, "made", id); } },
       },
     }),
   },
@@ -338,7 +338,15 @@ export const PEOPLE = {
     fight: rule({
       n: { less: 1 }, text: "The first foe grabbed in a fight is caught that turn.",
       on: {
-        grab: (c, _a, _n, id) => { const f = c.foe(id); if (f && isFirst(c, "bernadette", 0, id)) c.memo(f, "lifted", c.s.turn); },
+        // A foe that nothing can catch does not wake her, and one that her hands catch by themselves costs nothing.
+        grab: (c, _a, _n, id) => {
+          const f = c.foe(id);
+          if (!f || f.memo["lifted"] === c.s.turn) return;
+          const alone = c.caught(f);
+          c.memo(f, "lifted", c.s.turn);
+          if (!c.caught(f) || !isFirst(c, "bernadette", 0, id)) c.memo(f, "lifted", 0);
+          else if (!alone) c.memo(f, "owed", 1);
+        },
         catches: (c, _a, _n, f) => f.memo["lifted"] === c.s.turn,
       },
       asks: {
@@ -346,9 +354,9 @@ export const PEOPLE = {
         on: {
           grab: (c, _a, n, id) => {
             const f = c.foe(id);
-            if (f?.memo["lifted"] !== c.s.turn || f.memo["paid"] === 1) return;
-            c.memo(f, "paid", 1);
-            c.more(-n.less);
+            if (f?.memo["owed"] !== 1) return;
+            c.memo(f, "owed", 0);
+            c.more(-n.less, "qbernadette");
           },
         },
       },

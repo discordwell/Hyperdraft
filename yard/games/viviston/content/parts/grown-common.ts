@@ -349,13 +349,12 @@ export const pouch = part({
 });
 
 /** Whether `b` hangs from `a`: in it, or in a hand that hangs from it. */
-const hangs = (c: C, a: Hand, b: Hand): boolean => c.held(a).some((id) => { const h = c.hand(id); return h !== undefined && (h.id === b.id || hangs(c, h, b)); });
 export const mother = part({
   id: "mother", name: "Mother", family: "grown", rarity: "common", looks: "arm", grip: 2, places: 1, n: { x: 2 },
   text: "A hand it holds has {x:times} the grip.",
   job: "multiplies one hand",
   on: { lend: (c, a, n, g, b) => (c.held(a).includes(b.id) ? g * n.x : g) },
-  own: { name: "Grandmother", grip: 4, text: "So has every hand which that hand holds.", on: { lend: (c, a, n, g, b) => (hangs(c, a, b) ? g * n.x : g) } },
+  own: { name: "Grandmother", grip: 4, text: "So has every hand that another hand holds.", on: { lend: (c, _a, n, g, b) => (c.holders(b.id).length > 0 ? g * n.x : g) } },
   metal: {
     name: "Weaned", grip: 4, text: "Lets go: that hand keeps it, once a fight.",
     on: {

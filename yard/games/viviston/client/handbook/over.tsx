@@ -2,9 +2,11 @@
 // "?" on the bar, a word, a card or a souvenir pointed at), the handbook opens in its place, at the same page. The run
 // under it does not move.
 
-import { useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { wiki } from "../../../../packages/shell/src/wiki/store.ts";
+import type { Hers, OfRun } from "../../wiki/hers.ts";
+import { hersOf } from "../../wiki/hers.ts";
 import { Book } from "./book.tsx";
 import { BOOK_CSS } from "./css.ts";
 
@@ -26,7 +28,7 @@ wiki.subscribe(() => {
   turn([...way, page]);
 });
 
-function Open() {
+function Open({ hers }: { readonly hers: Hers | null }) {
   const [at = null] = way.slice(-1);
   const close = useCallback(() => turn([]), []);
   useLayoutEffect(() => {
@@ -49,12 +51,15 @@ function Open() {
   return createPortal(
     <div data-region="handbook" role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, zIndex: 1000 }}>
       <style>{BOOK_CSS}</style>
-      <Book at={at} go={(page) => turn([...way, page])} back={way.length > 1 ? () => turn(way.slice(0, -1)) : undefined} close={close} />
+      <Book at={at} go={(page) => turn([...way, page])} back={way.length > 1 ? () => turn(way.slice(0, -1)) : undefined} close={close} hers={hers} />
     </div>,
     document.body,
   );
 }
 
-export function Handbook() {
-  return useSyncExternalStore(hear, () => way).length === 0 ? null : <Open />;
+/** `run`: the run it is opened in, so that what she has is marked and can be sifted by; none on the title page. */
+export function Handbook({ run = null }: { readonly run?: OfRun | null }) {
+  const open = useSyncExternalStore(hear, () => way).length > 0;
+  const hers = useMemo(() => (open && run !== null ? hersOf(run) : null), [open, run]);
+  return open ? <Open hers={hers} /> : null;
 }

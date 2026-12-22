@@ -31,6 +31,9 @@ export function called(m: Move, f: Fight, rules: Rules): string {
   }
 }
 
+/** Whether a ship that stands before this rib hits the rib itself as the turn ends: it is no cover from its own shot. */
+export const passes = (end: Tried, foe: string, rib: number): boolean => end.events.some((e) => e.t === "wound" && e.by === foe && e.rib === rib);
+
 /** What letting go here will do, in a word or two at the pointer: "Throw: 36 to 28", "Lets go", "Holds" (asked for so, 2026-12-22). */
 export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rules: Rules): string {
   if (it.events.some((e: Ev) => e.t === "putoff")) return "Next turn";
@@ -41,7 +44,7 @@ export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rul
     case "strike": return loses("Hit");
     case "use": return loses("Use");
     case "drop": return "Lets go";
-    case "put": return "Stands here";
+    case "put": return end !== null && foeOf(before, m.who) !== undefined && passes(end, m.who, Number(m.to?.slice(1))) ? "Stands here. Its own shot passes it." : "Stands here";
     case "sit": return "Sits here";
     case "pass": return "Takes it over";
     default: {

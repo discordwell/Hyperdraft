@@ -160,11 +160,13 @@ describe("taken commons", () => {
   });
 
   it("Boot Scraper: hits for its grip, holds nothing, and is done", () => {
-    const s = board({ hand: ["bootScraper:7"], crates: 1 });
+    const more = Number(TAKEN.bootScraper.n.more);
+    const s = board({ hand: ["bootScraper:7", "palm"], crates: 1 });
     expect(allowed(s, "grab:a0:f1") || allowed(s, "grab:a0:c0")).toBe(false);
     const t = press(s, "strike:a0:f1");
-    expect(hulls(t)).toEqual([93]);
+    expect(hulls(t)).toEqual([93 - more]);
     expect(allowed(t, "strike:a0:f1")).toBe(false);
+    expect(hulls(press(s, "grab:a1:f1", "strike:a0:f1"))).toEqual([93]);
   });
   it("Boot Scraper, On the Mat: the wreck is in this hand, whoever held the foe", () => {
     const s = press(board({ hand: ["bootScraper+own", "palm"], foes: [{ hull: 7 }, {}] }), "grab:a1:f1", "strike:a0:f1");
@@ -173,8 +175,8 @@ describe("taken commons", () => {
     expect(inHand(end(s), "a0")?.kind).toBe("wreck");
   });
   it("Boot Scraper, Both Boots: what is over goes on, each foe once", () => {
-    expect(hulls(press(board({ hand: ["bootScraper+metal:7"], foes: [{ hull: 2 }, { hull: 1 }, {}] }), "strike:a0:f1"))).toEqual([96]);
-    expect(hulls(press(board({ hand: ["bootScraper+metal:7"], foes: [{}, { hull: 2 }] }), "strike:a0:f2"))).toEqual([95]);
+    expect(hulls(press(board({ hand: ["bootScraper+metal:7"], foes: [{ hull: 2 }, { hull: 1 }, {}] }), "strike:a0:f1"))).toEqual([96 - Number(TAKEN.bootScraper.n.more)]);
+    expect(hulls(press(board({ hand: ["bootScraper+metal:7"], foes: [{}, { hull: 2 }] }), "strike:a0:f2"))).toEqual([95 - Number(TAKEN.bootScraper.n.more)]);
   });
 
   it("Letterbox: takes a shot out of the foe's plan and has it as a shell; not from a caught foe", () => {

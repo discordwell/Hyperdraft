@@ -58,6 +58,10 @@ export const rules: Rules = {
     return kind === undefined || it?.fight === undefined ? null : { kind, name: tongue.name(kind), text: fill(it.fight.text, it.fight.n as Record<string, number>) };
   },
   slot: (a) => { const { card, way } = a as unknown as Arm; return `part/${card}${way === null ? "" : way === "metal" ? "-metal" : "-own"}`; },
+  took(f, by) {
+    const id = by[0] === "q" ? by.slice(1) : by.startsWith("place") ? state(f).places[Number(by.slice(5))] : (handOf(f, by)?.card ?? foeOf(f, by)?.kind);
+    return id === undefined ? "" : tongue.name(id);
+  },
   who: (kind) => tongue.name(kind),
   notice(f, foe) {
     let it = noticed.get(foe);

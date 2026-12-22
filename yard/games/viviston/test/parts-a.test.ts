@@ -340,7 +340,11 @@ describe("mother", () => {
     expect(s.foes[0]?.hull).toBe(94);
     expect(s.arms.map((a) => a.grip)).toEqual([1, 3]);
   });
-  it("own: and the hands that hand holds, all the way down", () => {
+  it("own: and every hand in another, though she holds none herself", () => {
+    const s = (card: string) => end(press(board({ hand: [card, "palm", "palm"], foes: [POST] }), "grab:a2:f1", "grab:a1:a2")).foes[0]?.hull;
+    expect([s("mother"), s("mother+own")]).toEqual([97, 94]);
+  });
+  it("own: all the way down a chain", () => {
     const s = (card: string) => end(press(board({ hand: [card, "palm", "palm", "palm"], foes: [POST] }), "grab:a3:f1", "grab:a2:a3", "grab:a1:a2", "grab:a0:a1")).foes[0]?.hull;
     expect([s("mother"), s("mother+own")]).toEqual([97, 94]);
   });

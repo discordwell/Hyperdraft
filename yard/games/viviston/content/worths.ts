@@ -11,7 +11,7 @@ import { PEOPLE } from "./people.ts";
  * parts that pay after the fight or between fights a guess is added: wisdomTooth, neverLetGo, growingPains, fishSlice,
  * tinOpener, churchOrgan, pouch, doorstop.
  */
-const SAVES: Readonly<Record<string, readonly [number, number, number]>> = {
+export const SAVES: Readonly<Record<string, readonly [number, number, number]>> = {
   afterYou: [0, 1.2, 1.3],
   badBlood: [-0.1, 0.6, 1],
   bagOfBolts: [0, 1.2, 1.5],
@@ -87,9 +87,9 @@ const SAVES: Readonly<Record<string, readonly [number, number, number]>> = {
   wisdomTooth: [0, 1.4, 3.1],
   wrongWayUp: [0.1, 1.6, 1.6],
 };
-/** The same for people, all acts together and roughly; the noise is about as large as the differences, so half is taken off. */
-const HELPS: Readonly<Record<string, number>> = {
-  fatoumata: 2.2, colin: 1.8, pim: 1.6, warden: 1.0, luis: 1.0, bashir: 1.0, abernathys: 0.7, agnieszka: 0.6, sunny: -0.5, lunt: -0.6, ulla: -0.6, esperanza: -0.7, junho: -1.1, bernadette: -1.3,
+/** What somebody aboard saves her in a fight, measured the same way against nobody; who is not here saves next to nothing, or what they do lies between the fights. */
+export const HELPS: Readonly<Record<string, number>> = {
+  fatoumata: 5.3, colin: 4.0, luis: 2.2, pim: 1.5, keepDry: 1.4, tam: 1.4, warden: 0.9, ngaire: 0.8, maud: 0.6, norm: 0.6, bashir: 0.4, usher: 0.4, agnieszka: -0.3, ifeoma: -0.7, sixtieth: -1.0, wiebke: -1.1, lunt: -1.2, bernadette: -1.6,
 };
 const AVERAGE = 0.3;
 
@@ -105,4 +105,11 @@ export function cardWorth(id: string, way: Way | null): number {
   if (c.rarity === "burden") return -10;
   return (c.rarity === "starter" ? 0 : 9) + 5 * saves(id, way);
 }
-export const personWorth = (id: string): number => ((PEOPLE as Readonly<Record<string, { readonly great?: true }>>)[id]?.great ? 45 : 25) + 5 * (HELPS[id] ?? 0);
+export const personWorth = (id: string): number => ((PEOPLE as Readonly<Record<string, { readonly great?: true }>>)[id]?.great ? 40 : 22) + 5 * (HELPS[id] ?? 0);
+/** What somebody new would think a part saves her, who goes by its grip and how rare it is. */
+export function looks(id: string, way: Way | null): number {
+  const c = CARDS[id];
+  if (!c) return 0;
+  const f = way === null ? c : (c.ways?.[way] ?? c);
+  return ({ starter: 0, common: 8, uncommon: 13, rare: 18, burden: -10 }[c.rarity] + (3 * f.grip) / Math.max(1, f.places) + (way === null ? 0 : 7)) / 7;
+}

@@ -931,9 +931,10 @@ export class Fight implements C {
     y.card = cardOf(a);
     return y;
   }
-  more(places: number): void {
+  more(places: number, by: string): void {
     this.s.more += places;
-    this.ev.push({ t: "more", n: places });
+    this.s.moreBy = by;
+    this.ev.push({ t: "more", n: places, by });
   }
   born(card: string, how: { readonly grip?: number; readonly on?: string; readonly way?: Face; readonly lies?: "deck" | "gone" } = {}): Arm | undefined {
     const { s } = this;
@@ -1491,7 +1492,7 @@ export class Fight implements C {
   thrower(id: string): Arm | undefined {
     const hs = this.holders(id).filter((a) => this.defs(a).every((d) => d.on.throws?.(this, a, d.n, id) !== false) && this.crew.every((m) => m.d.on.throws?.(this, a, m.d.n, id) !== false));
     if (hs.length === 0) return this.tosser(id)?.by;
-    return hs.find((a) => this.ready(a)) ?? hs.find((a) => !a.threw && !a.limp && a.stuck === null && a.out <= 0 && a.waits === null && (this.defs(a).some((d) => d.on.again?.(this, a, d.n, id)) || this.crew.some((m) => m.d.on.again?.(this, a, m.d.n, id))));
+    return hs.find((a) => this.ready(a)) ?? hs.find((a) => !a.threw && !a.limp && a.stuck === null && a.out <= 0 && a.waits === null && (this.thing(id)?.memo["swift"] === 1 || this.defs(a).some((d) => d.on.again?.(this, a, d.n, id)) || this.crew.some((m) => m.d.on.again?.(this, a, m.d.n, id))));
   }
   /** A hand that nobody holds may still be thrown, if a part says so: whose words, and whose act it is. */
   private tosser(id: string): { via: Arm; by: Arm } | undefined {
@@ -2124,16 +2125,21 @@ export class Fight implements C {
     const { s } = this;
     if (!first) s.turn++;
     this.late();
-    let room = s.places.length + s.more;
+    let room = s.places.length;
+    // Every change is told with whose it is, so that the page can say why fewer hands come, or more.
+    const now = (by: string, n: number): void => {
+      if (n !== room) this.ev.push({ t: "room", by, n: n - room });
+      room = n;
+    };
+    now(s.moreBy, room + s.more);
     s.more = 0;
-    if (first && s.begins.includes("tired")) room -= RULES.begins;
-    if (first && s.begins.includes("rested")) room += RULES.begins;
-    for (const a of s.arms) for (const d of [this.def(a), ...a.learned.map((l) => this.def(l))]) if (d.on.room !== undefined) room = d.on.room(this, a, d.n, room);
-    for (const p of this.odd ?? NONE) if (p?.on.room !== undefined) room = p.on.room(this, null, p.n, room);
-    for (const m of this.crew) if (m.d.on.room !== undefined) for (let i = this.times(m); i > 0; i--) room = m.d.on.room(this, null, m.d.n, room);
+    if (first) for (const [by, n] of [["tired", -RULES.begins], ["rested", RULES.begins]] as const) if (s.begins.includes(by)) now(by, room + n);
+    for (const a of s.arms) for (const d of [this.def(a), ...a.learned.map((l) => this.def(l))]) if (d.on.room !== undefined) now(a.id, d.on.room(this, a, d.n, room));
+    for (const [i, p] of (this.odd ?? NONE).entries()) if (p?.on.room !== undefined) now(`place${i}`, p.on.room(this, null, p.n, room));
+    for (const m of this.crew) if (m.d.on.room !== undefined) for (let i = this.times(m); i > 0; i--) now(`q${m.id}`, m.d.on.room(this, null, m.d.n, room));
     for (const f of s.foes) {
       const k = this.kind(f);
-      if (k.hooks.room !== undefined) room = k.hooks.room(this, f, k.n, room);
+      if (k.hooks.room !== undefined) now(f.id, k.hooks.room(this, f, k.n, room));
     }
     this.fill(Math.max(RULES.least, room));
     this.aim();
@@ -2220,7 +2226,7 @@ export function lay(o: Laid): State {
     group: o.group, act: o.act, rank: o.rank, dice: Math.imul(o.seed, 2654435761) >>> 0, turn: 1, blood: o.blood, max: o.max, next: 1, arms: [],
     deck: o.deck.map((c, i): Card => ({ id: `a${i}`, uid: c.uid, card: c.id, way: c.way, plus: 0, learned: NONE, ever: NOTHING })), gone: [], foes: [],
     things: Array.from({ length: o.containers }, (_, i): Thing => ({ id: `c${i}`, kind: "crate", n: RULES.crate, of: null, rib: null, home: STACKING[i % STACKING.length] as number, left: null, land: null, stands: false, held: 0, aim: null, bag: NONE, by: null, air: 0, words: null, card: null, plan: NONE, memo: NOTHING })),
-    wounds: Array.from({ length: RULES.ribs }, (): Wound => ({ n: 0, was: 0, by: null })), places: o.places, people: o.people, lights: o.lights, city: o.city, dark: 0, more: 0, rest: false, hits: o.hits, begins: o.begins, now: quiet(), last: quiet(),
+    wounds: Array.from({ length: RULES.ribs }, (): Wound => ({ n: 0, was: 0, by: null })), places: o.places, people: o.people, lights: o.lights, city: o.city, dark: 0, more: 0, moreBy: "", rest: false, hits: o.hits, begins: o.begins, now: quiet(), last: quiet(),
     did: NONE, didLast: NONE, letBy: NONE, later: NONE, lure: null, began: o.blood, used: NONE, earned: NONE, notes: NOTHING, carry: o.carry, over: null,
   };
 }

@@ -174,13 +174,14 @@ export const frontDoor = part({
   },
 });
 
+const scrape = (c: C, a: Hand, n: { readonly more: number }, id: string): number => c.power(a) + (c.holders(id).length === 0 ? n.more : 0);
 export const bootScraper = part({
-  id: "bootScraper", name: "Boot Scraper", family: "taken", rarity: "common", looks: "horn", grip: 8, places: 1, n: {},
-  text: "Hits a foe with its grip. Holds nothing.",
+  id: "bootScraper", name: "Boot Scraper", family: "taken", rarity: "common", looks: "horn", grip: 8, places: 1, n: { more: 5 },
+  text: "Hits a foe with its grip, and {more} harder if no hand holds it. Holds nothing.",
   job: "hurts what cannot be held",
   on: {
     canGrab: () => false,
-    strike: (c, a, _n, id) => { const f = c.foe(id); if (f) c.hurt(f, c.power(a), a); },
+    strike: (c, a, n, id) => { const f = c.foe(id); if (f) c.hurt(f, scrape(c, a, n, id), a); },
   },
   own: {
     name: "On the Mat", grip: 10, text: "If the foe breaks, the wreck is in this hand.",
@@ -189,9 +190,9 @@ export const bootScraper = part({
   metal: {
     name: "Both Boots", grip: 11, text: "What is over hits the next foe.",
     on: {
-      strike: (c, a, _n, id) => {
+      strike: (c, a, n, id) => {
         const done: string[] = [];
-        let x = c.power(a);
+        let x = scrape(c, a, n, id);
         let f = c.foe(id);
         while (f !== undefined && x > 0) {
           const { hull, slot } = f;

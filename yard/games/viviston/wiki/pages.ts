@@ -166,7 +166,7 @@ export function lookUp(typed: string): Entry[] {
   const rank = (x: (typeof HAY)[number]): number => {
     if (x.title === all || x.name === all) return 0;
     if (x.e.later) return 9;
-    if (x.title.startsWith(all) || x.said.some((f) => f.test(all))) return 1;
+    if (x.title.startsWith(all) || x.name?.startsWith(all) || x.said.some((f) => f.test(all))) return 1;
     if (words.every((w) => x.title.includes(w))) return 2;
     if (words.every((w) => ` ${x.text}`.includes(` ${w}`))) return x.e.kind === "rule" || x.e.kind === "stop" ? 3 : 4;
     return words.every((w) => `${x.title} ${x.text}`.includes(w)) ? 5 : 9;

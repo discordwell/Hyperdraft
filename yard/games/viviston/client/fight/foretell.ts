@@ -3,6 +3,7 @@
 // under a hand of 3 said "Bleeds 5" beside a drop that said 2).
 
 import type { Act, Ev, Fight, Foe, Tried } from "./seam.ts";
+import { passes } from "./drag.ts";
 import { foeOf, handOf, isWound, thingOf } from "./seam.ts";
 
 const sum = (events: readonly Ev[]): number => events.reduce((n, e) => n + (e.n ?? 0), 0);
@@ -38,7 +39,7 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
       const stops = a.t === "shot" ? sum(of("block", (e) => e.by === foe.id && e.rib === a.rib)) : 0, through = a.t === "shot" ? sum(of("wound", (e) => e.by === foe.id && e.rib === a.rib)) : 0;
       return said([ask.act(foe, a), stops > 0 ? (through > 0 ? `${stops} is stopped, ${through} gets through.` : "It is stopped.") : ""]);
     });
-    return said([breaks ? "Breaks this turn." : loses > 0 ? `Loses ${loses} this turn.` : "", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? (ask.goesOn(foe) ? "Caught: it can't fire." : "Caught: it does nothing.") : "Does nothing this turn."]);
+    return said([breaks ? "Breaks this turn." : loses > 0 ? `Loses ${loses} this turn.` : "", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? (ask.goesOn(foe) ? "Caught: it can't fire." : "Caught: it does nothing.") : "Does nothing this turn.", foe.rib !== null && passes(end, foe.id, foe.rib) ? "Its own shot passes it." : ""]);
   }
   const thing = thingOf(f, id);
   if (thing !== undefined) {

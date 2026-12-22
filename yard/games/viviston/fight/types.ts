@@ -90,7 +90,7 @@ export type Thing = {
   card: Card | null;
   /** For a wreck: what its ship was about to do. */
   plan: readonly Act[];
-  /** `pays`: how many wrecks (or containers) it counts for at the end; `each` 1: every wreck in its bag; `dry` 1: a wound behind it does not bleed while it stands with no hand on it; `free` 1: held, it takes no place. */
+  /** `pays`: how many wrecks (or containers) it counts for at the end; `each` 1: every wreck in its bag; `dry` 1: a wound behind it does not bleed while it stands with no hand on it; `free` 1: held, it takes no place; `swift` 1: a hand can throw it the turn it took it. */
   memo: Memo;
 };
 
@@ -174,8 +174,9 @@ export type State = {
   city: number;
   /** Quarters this fight has put out. */
   dark: number;
-  /** Hands more, or fewer, at the next draw. */
+  /** Hands more, or fewer, at the next draw, and by whom. */
   more: number;
+  moreBy: string;
   /** No hand tires this turn. */
   rest: boolean;
   /** Foes' shots, as a share of what their records say. */
@@ -633,8 +634,8 @@ export interface C {
   letGo(a: Hand, why?: Why, id?: string): void;
   /** So many new hands come, though every place is full. */
   draw(hands: number): readonly Hand[];
-  /** Hands more, or fewer, at the next draw. */
-  more(places: number): void;
+  /** Hands more, or fewer, at the next draw. `by`: whose doing it is, for the page. */
+  more(places: number, by: string): void;
   /** A new hand joins this fight: a part by its id. `grip` stands in place of the part's own. `on`: it holds this. */
   born(card: string, how?: { readonly grip?: number; readonly on?: string; readonly way?: Face; readonly lies?: "deck" | "gone" }): Hand | undefined;
   /** A hand that lies in the deck or among the spent comes into play. */

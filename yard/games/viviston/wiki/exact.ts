@@ -61,7 +61,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "When the turn ends, before anything bleeds. The numbers of the two are added to this wound, and those two are closed. Hands on them let go.",
   },
   hug: {
-    as: "For the rest of the fight, and never under 1. For catching it counts like any hand. On a thing or a wound it is a plain hand.",
+    as: "For the rest of the fight, and never under 1. For catching it counts like any hand. If the ship is caught only by what is lost as the turn ends, it still acts on that turn. On a thing or a wound it is a plain hand.",
     own: "The pull can now fall to 0. From then on that ship is caught for good, whether a hand is on it or not. With no hand on it, it stands in front of nothing, and its wreck is in nobody's hand.",
     metal: "Every shot of that ship is smaller by all the pull this hand has taken from it, for the rest of the fight.",
   },
@@ -82,7 +82,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   mother: {
     as: "It doubles what that hand has after its own words. Two Mothers on one hand double it one after the other. The hand she holds does not tire. Mother does.",
-    own: "All the way down a chain of hands.",
+    own: "Whoever holds it. Grandmother need not hold anything herself. A hand that two hands hold is doubled once, and Grandmother does not double herself.",
     metal: "Twice what it is when Mother lets go, until that hand lets go too. A hand that has kept it once does not keep it again in this fight, from any Mother.",
   },
   handMeDown: {
@@ -122,9 +122,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "The one with the most grip pays. If there is no other hand on it, this one does.",
   },
   bootScraper: {
-    as: "It is limp after. It cannot take hold of anything.",
+    as: "It is limp after. It cannot take hold of anything. A ship that is caught with no hand on it counts as not held.",
     own: "Even if another hand held that ship. It then holds the wreck with its own grip.",
-    metal: "On and on, as long as something is left over. Each ship once.",
+    metal: "On and on, as long as something is left over. Each ship once. Only the first ship counts for whether it hits harder.",
   },
   letterbox: {
     as: "A shot of a ship that is not caught. That ship then does not fire it. The shell can stand in front of a rib. A shell that is in the air already can be taken by any hand.",
@@ -184,7 +184,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   goodBoots: {
     as: "The second squeeze comes right after the first, with the grip that hand has then. It tires although another hand holds it.",
-    own: "First with all its grip, then with 1 less, down to 1. The grip is gone at once, so a ship that only this hand had caught is free when the ships act. At most once a turn.",
+    own: "First with all its grip, then with 1 less, down to 1. The grip is gone at once. A ship that only this hand had caught still does nothing on that turn, and is free on the next. At most once a turn.",
     metal: "From the turn after it was taken hold of. It can let go and take hold again once, and is not limp in between.",
   },
   bagOfBolts: {
@@ -274,8 +274,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "All she has in this fight, wherever they lie.",
   },
   churchOrgan: {
-    as: "Its own throw first, then the containers one after another. If that ship breaks, the others go at the weakest. All of them are gone, needed or not.",
-    own: "When the last ship breaks, the rest stay on her back.",
+    as: "Its own throw first, then the containers one after another. If that ship breaks, the others go at the weakest. All that fly are gone. When the last ship breaks, the rest stay on her back.",
+    own: "Each with the number it had, also those that went on to another ship. What this hand itself threw does not come back.",
     metal: "Things, and caught ships that can be thrown. Those hands let go.",
   },
   neverLetGo: {
@@ -383,7 +383,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
 };
 
 export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
-  tam: "Once in each fight, before anything bleeds. First the ships are hurt, then every hand on one lets go. A ship that breaks by it leaves its wreck in the hand that held it. Cold Hands does not let go.",
+  tam: "Once in each fight. The ships are hurt before anything bleeds. The hands on them let go only after the ships have acted, so a ship that was caught does nothing on that turn. A hand on a ship he cannot hurt keeps it. A ship that breaks by it leaves its wreck in the hand that held it. Cold Hands does not let go.",
   pim: "Things only, not ships. What has been held for two ends of turns is let go of when hands tire. Wrecks too.",
   ulla: "It then stays at a grip of 1. It lets go when what it holds is gone.",
   keepDry: "The top one and the next in that stack. If there is none, the top one of the nearest stack. Both count when the fight ends. If only one is left, she lifts one.",

@@ -21,6 +21,7 @@ import { EXAMPLE, RIBS } from "../wiki/fight.ts";
 import { nameOf as inFight } from "../fight/words.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "../wiki/rulings.ts";
 import { NEVER } from "../wiki/shape.ts";
+import { hersOf } from "../wiki/hers.ts";
 import { nameOf, sheetOf, taleOf } from "../wiki/source.ts";
 import { USUAL } from "../wiki/usual.ts";
 import { buildHandbook } from "../wiki/build.ts";
@@ -122,6 +123,20 @@ describe("the wiki", () => {
     expect(held).toBeGreaterThan(200);
   });
 
+  // The Fireship's page said it goes off for 10; it grows until then, and goes off for 20 (2026-12-22).
+  it("says how large a thing is that goes off, and when, as the fight does", () => {
+    const fuses = Object.keys(book.foes).filter((id) => sheetOf(id).fires?.how === "blast");
+    expect(fuses.length).toBeGreaterThan(0);
+    for (const id of fuses) {
+      let s = board({ hand: [], foes: [id], blood: 9999 }), turn = 1;
+      while ((s.foes[0]?.acts[0]?.in ?? 0) > 0) { s = end(s); turn++; }
+      const n = s.foes[0]?.acts[0]?.n ?? 0;
+      expect(Math.max(...end(s).wounds.map((w) => w.n)), id).toBe(n);
+      expect([sheetOf(id).fires?.least, sheetOf(id).fires?.most], id).toEqual([n, n]);
+      expect(sheetOf(id).rounds[0]?.moves[0]?.words.hard, id).toContain(`for ${n} at the end of the ${["", "first", "second", "third", "fourth"][turn]} turn`);
+    }
+  });
+
   it("names every ship in the list of its act, and says of one that only comes with others with whom", () => {
     for (const id of Object.keys(book.foes)) if (!at(`e:${id}`).later) expect(groupsWith(id).length > 0 || onlyWith(id).length > 0, id).toBe(true);
     expect(onlyWith("porter")).toEqual(["properDistance"]);
@@ -139,6 +154,45 @@ describe("the wiki", () => {
 
   it("says of every beginning of a fight where it comes from", () => {
     for (const r of BEGIN_RULES) expect(r.more[0], r.name).toMatch(/at a signal (costs?|gives?) this\.$|in a graveyard gives this\.$/);
+  });
+
+  it("says that a ship caught as the turn is ended does nothing on it, whatever lets go, and that one caught later acts", () => {
+    const shot = (rib: number, n: number) => [{ t: "shot", rib, n }], foe = { hull: 60, pull: 5, acts: shot(0, 9) };
+    const by = (s: ReturnType<typeof board>, id = "f1"): readonly [boolean, number, boolean] => { const after = end(s); return [ask(s).caught(s.foes.find((f) => f.id === id)!), after.wounds[0]?.n ?? 0, ask(after).caught(after.foes.find((f) => f.id === id)!)]; };
+    expect(by(board({ hand: ["palm:5", "goodBoots+own"], foes: [foe], on: { a0: "f1", a1: "a0" } })), "Good Boots").toEqual([true, 0, false]);
+    expect(by(board({ hand: ["palm:5"], people: ["tam"], turn: 3, foes: [foe], on: { a0: "f1" } })), "Tam").toEqual([true, 0, false]);
+    expect(by(press(board({ hand: ["sundayBest:5"], foes: [{ ...foe, pull: 9, acts: shot(1, 4) }, foe], on: { a0: "f2" } }), "put:f2:1"), "f2"), "Sunday Best").toEqual([true, 0, false]);
+    expect(by(board({ hand: ["hug:4"], foes: [{ ...foe, pull: 6 }], on: { a0: "f1" } })), "Hug").toEqual([false, 9, true]);
+  });
+
+  it("says of a hand that is held, of containers that fly along and of a scrape what the fight does", () => {
+    const grips = (hand: string[], on: Record<string, string>): number[] => { const f = ask(board({ hand, foes: [{}], on })); return f.s.arms.map((a) => f.power(a)); };
+    expect(grips(["mother+own:4", "palm:3", "palm:3", "palm:3"], { a2: "f1", a1: "a2", a3: "a2" }), "held by two, and she holds nothing").toEqual([4, 3, 6, 3]);
+    expect(grips(["mother+own:4", "palm:3"], { a0: "f1", a1: "a0" }), "herself").toEqual([4, 3]);
+    const onBack = (way: string, foes: { hull: number }[]): number[] => press(board({ hand: [`churchOrgan${way}`], foes, crates: 4 }), "grab:a0:c0", "end", "throw:c0:f1").things.filter((x) => x.kind === "crate").map((x) => x.n);
+    const last = [{ hull: 2 * LAW.crate }], more = [...last, { hull: 100 }];
+    expect([onBack("", last), onBack("", more), onBack("+own", more)]).toEqual([[LAW.crate, LAW.crate], [], [LAW.crate, LAW.crate, LAW.crate]]);
+    const lost = (on: Record<string, string>, foes: object[]): number => 60 - (press(board({ hand: ["bootScraper+metal:8", "palm"], foes: [...foes, { hull: 60 }], on }), "strike:a0:f1").foes.at(-1)?.hull ?? 0);
+    const free = lost({}, []);
+    expect([lost({ a1: "f1" }, []), lost({ a1: "f2" }, [{ hull: 1 }]), lost({}, [])]).toEqual([8, free - 1, free]);
+    expect(lost({}, [])).toBeGreaterThan(8);
+  });
+
+  it("counts what she has in a run by the way it has grown", () => {
+    const part = (id: string, way: CardInDeck["way"] = null, both?: true): CardInDeck => ({ uid: "", id, level: way === null ? 0 : 1, way, from: "start", ...(both ? { both } : {}) });
+    const { parts, people, arms } = hersOf({ deck: [part("palm"), part("palm"), part("palm", "own"), part("palm", "metal", true), part("sling")], people: [{ id: "tam", counts: {} }], arms: ["plain", "davit"] });
+    expect(parts.get("palm")).toEqual({ all: 4, both: 1, null: 2, own: 2, metal: 1 });
+    expect([parts.get("sling")?.all, parts.has("mother"), people.has("tam"), arms.has("davit")]).toEqual([1, false, true, true]);
+    expect([...hersOf(START).parts.values()].reduce((n, x) => n + x.all, 0)).toBe(book.starter.length);
+  });
+
+  it("finds the last ship by the beginning of its name, which the chart gives, without saying the name itself", () => {
+    const last = Object.keys(book.foes).filter((f) => holdsBack(f) === "all");
+    expect(last.length).toBeGreaterThan(0);
+    for (const id of last) {
+      const hit = lookUp(nameOf(id).slice(0, 10)).find((e) => e.id === `e:${id}`);
+      expect(hit?.title).not.toContain(nameOf(id));
+    }
   });
 
   it("rounds shares so that they add up", () => {

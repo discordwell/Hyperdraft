@@ -2,7 +2,7 @@
 // blood, by the same worths the content is measured by, and takes the most.
 
 import { book, tongue } from "../content/index.ts";
-import { saves } from "../content/worths.ts";
+import { looks, saves } from "../content/worths.ts";
 import { asked, daysCost, eatOf, freeRacks, furtherable, grafted, healOf, joinedParts, liftOf, lookOf, rulesOf } from "../rules/reckon.ts";
 import { strangers } from "../rules/stock.ts";
 import type { Act, CardInDeck, CardOffer, RunState, Way } from "../rules/types.ts";
@@ -11,10 +11,11 @@ import type { Act, CardInDeck, CardOffer, RunState, Way } from "../rules/types.t
  * What the player holds dear, in points of blood. `day`: a quarter of the city gone dark. `part`: what a
  * point of blood that a part saves in a measured fight (content/worths.ts) is worth to her in a fight of the run. `container`: one in port or on a
  * wreck. `crate`: one in a fight, which is what whoever fights for her must gain by throwing it: more than a few points
- * when she means to bring them to the last stop, where each is a light.
+ * when she means to bring them to the last stop, where each is a light. `taste`: she knows what every part has been
+ * measured to save, as somebody does after many runs, or goes by its grip and how rare it is, as somebody new does.
  */
-export type Habits = { readonly day: number; readonly container: number; readonly part: number; readonly crate: number };
-export const HABITS: Habits = { day: 14, container: 16, part: 2, crate: 8 };
+export type Habits = { readonly day: number; readonly container: number; readonly part: number; readonly crate: number; readonly taste: "known" | "looks" };
+export const HABITS: Habits = { day: 14, container: 16, part: 1.5, crate: 8, taste: "known" };
 
 const dear = (s: RunState): number => (s.blood < s.bloodMax * 0.35 ? 1.8 : s.blood < s.bloodMax * 0.6 ? 1.2 : 0.8);
 const bloodWorth = (s: RunState, n: number): number => Math.min(n, s.bloodMax - s.blood) * dear(s);
@@ -32,7 +33,7 @@ const fightsLeft = (s: RunState): number => USUAL.fights.reduce((sum, n, i) => s
  */
 const roomFor = (s: RunState): number => 1 - 1.7 * Math.min(1, grafted(s) / 10);
 /** What having a part is worth to her for the rest of the run. */
-const having = (s: RunState, c: Pick<CardInDeck, "id" | "way">, h: Habits): number => (saves(c.id, c.way) + roomFor(s)) * h.part * fightsLeft(s);
+const having = (s: RunState, c: Pick<CardInDeck, "id" | "way">, h: Habits): number => (h.taste === "known" ? (saves(c.id, c.way) + roomFor(s)) * h.part : looks(c.id, c.way) / (1 + grafted(s) / 8)) * fightsLeft(s);
 /**
  * What one container more is worth to her when she has so many. The first few are what she throws, and a light each at the
  * end; those beyond them wait for a port, and while one may come they are worth what they buy there.
@@ -59,7 +60,10 @@ const bestPart = (s: RunState, cards: readonly CardOffer[], h: Habits): { card: 
 export function bestFurther(s: RunState, h: Habits): { uid: string; way: Way; worth: number } | null {
   return furtherable(book, s).flatMap((c) => (["own", "metal"] as const).map((way) => ({ uid: c.uid, way, worth: having(s, { id: c.id, way }, h) - having(s, c, h) }))).sort((a, b) => b.worth - a.worth)[0] ?? null;
 }
-const worst = (s: RunState): CardInDeck => [...s.deck].sort((a, b) => saves(a.id, a.way) - saves(b.id, b.way))[0] as CardInDeck;
+const worst = (s: RunState, h: Habits): CardInDeck => {
+  const of = h.taste === "known" ? saves : looks;
+  return [...s.deck].sort((a, b) => of(a.id, a.way) - of(b.id, b.way))[0] as CardInDeck;
+};
 const personWorth = (s: RunState, id: string): number => tongue.personWorth(id) * ahead(s);
 
 /** What the best of `n` strangers who ask one at a time is worth, taken when they are better than what is still to come. */
@@ -100,7 +104,7 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
         if (!best) return "back";
         return ask.uid === best.uid ? `way:${best.way}` : `pick:${best.uid}`;
       }
-      case "home": return `home:${worst(s).uid}`;
+      case "home": return `home:${worst(s, h).uid}`;
     }
   }
   const { place } = s;

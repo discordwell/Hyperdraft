@@ -1,13 +1,15 @@
 // People and arms: who can come aboard, what they do there, where they are met and how likely.
 
+import { useContext, useState } from "react";
 import { EXACT_ARMS, EXACT_PEOPLE } from "../../wiki/exact.ts";
 import { actsOf, cellOf, entryAt, rankOf, signalsWith } from "../../wiki/pages.ts";
 import { peopleOf } from "../../wiki/odds.ts";
 import { ACT_NAMES, book, nameOf, habitsOf, tongue, wasOf } from "../../wiki/source.ts";
-import { ARMS_SHOWN, PEOPLE_SAY, STOPS_SAY, WHICH_HAND, oneIn } from "../../wiki/words.ts";
+import { ARMS_SHOWN, HERS_SAY, PEOPLE_SAY, STOPS_SAY, TIP_SAY, WHICH_HAND, oneIn } from "../../wiki/words.ts";
 import { Mark } from "../marks.tsx";
 import { RULED_ARMS, RULED_PEOPLE } from "../../wiki/rulings.ts";
-import { Answers, ArmPic, Chance, FoeArt, OnHer, PersonArt, Say, To, stopMark } from "./bits.tsx";
+import { AboardNow, Answers, ArmPic, Chance, FoeArt, HersNow, OnHer, PersonArt, Say, To, stopMark } from "./bits.tsx";
+import { OnlyHers } from "./parts.tsx";
 import { Shut } from "./stops.tsx";
 
 const { numbers, people, arms } = book;
@@ -33,15 +35,22 @@ function Lines({ id, linked = false }: { readonly id: string; readonly linked?: 
 /** The rule behind the words, where they leave a question. */
 export const Exactly = ({ line, more, own }: { readonly line: string | undefined; readonly more: readonly string[] | undefined; readonly own: string }) => (line === undefined && more === undefined ? null : <section className="hb-exact"><h2>{PEOPLE_SAY.exact}</h2><Answers line={line} more={more} own={own} /></section>);
 
+/** Whether only hers are shown: kept while another page is open. */
+let kept = false;
+
 export function PeopleShelf() {
-  const ids = Object.keys(people).filter(open).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const [only, setOnly] = useState(kept), hers = useContext(HersNow), sifted = only && hers !== null;
+  const ids = Object.keys(people).filter((id) => hers?.people.has(id) || (!sifted && open(id))).sort((a, b) => nameOf(a).localeCompare(nameOf(b))), kinds = BOSSES.flatMap(kindsOf).filter((id) => !sifted || hers.arms.has(id));
   return (
     <>
+      {hers !== null && <div className="hb-sift"><OnlyHers on={only} set={(on) => { kept = on; setOnly(on); }} /></div>}
       <p className="hb-lead"><Say text={PEOPLE_SAY.aboard} /></p>
-      <div className="hb-people">{ids.map((id) => <To key={id} to={`r:${id}`} quiet className="hb-person"><PersonArt id={id} size={92} /><span><b>{nameOf(id)}</b><Lines id={id} /></span></To>)}</div>
+      <div className="hb-people">{ids.map((id) => <To key={id} to={`r:${id}`} quiet className="hb-person"><PersonArt id={id} size={92} /><span><b>{nameOf(id)}<AboardNow id={id} /></b><Lines id={id} /></span></To>)}</div>
+      {ids.length === 0 && <p>{HERS_SAY.nobody}</p>}
       <h2>{PEOPLE_SAY.arms}</h2>
       <p className="hb-lead"><Say text={[...BOSSES.map(armsOf), PEOPLE_SAY.armChoice].join(" ")} /></p>
-      <div className="hb-people">{BOSSES.flatMap(kindsOf).map((id) => <To key={id} to={`a:${id}`} quiet className="hb-person"><ArmArt id={id} /><span><b>{nameOf(id)}</b><span>{tongue.personWords(id)}</span></span></To>)}</div>
+      <div className="hb-people">{kinds.map((id) => <To key={id} to={`a:${id}`} quiet className="hb-person"><ArmArt id={id} /><span><b>{nameOf(id)}<AboardNow id={id} /></b><span>{tongue.personWords(id)}</span></span></To>)}</div>
+      {kinds.length === 0 && <p>{HERS_SAY.noArm}</p>}
     </>
   );
 }
@@ -57,7 +66,7 @@ export function PersonPage({ id }: { readonly id: string }) {
   ];
   return (
     <article className="hb-page" data-kind="person">
-      <header className="hb-face-head"><PersonArt id={id} size={230} /><div><h1>{nameOf(id)}</h1>{was !== null && <p>{was.charAt(0).toUpperCase() + was.slice(1)}.</p>}<p className="hb-does"><Lines id={id} linked /></p>{habitsOf(id).map((h) => <p key={h}>{h}</p>)}<p><Say text={PEOPLE_SAY.aboard} /></p></div></header>
+      <header className="hb-face-head"><PersonArt id={id} size={230} /><div><h1>{nameOf(id)}</h1><AboardNow id={id} />{was !== null && <p>{was.charAt(0).toUpperCase() + was.slice(1)}.</p>}<p className="hb-does"><Lines id={id} linked /></p>{habitsOf(id).map((h) => <p key={h}>{h}</p>)}<p><Say text={PEOPLE_SAY.aboard} /></p></div></header>
       <div className="hb-two"><section className="hb-sources">
         <h2>{PEOPLE_SAY.meet}</h2>
         {plain ? <>
@@ -81,7 +90,7 @@ export function ArmPage({ id }: { readonly id: string }) {
   const bosses = Object.keys(book.foes).filter((f) => Object.values(book.groups).some((g) => g.rank === "boss" && g.foes.includes(f) && g.act < numbers.acts)).sort((a, b) => (actsOf(a)[0] ?? 0) - (actsOf(b)[0] ?? 0));
   return (
     <article className="hb-page" data-kind="arm">
-      <header className="hb-face-head"><ArmArt id={id} /><div><h1>{nameOf(id)}</h1><p className="hb-does"><Say text={tongue.personWords(id)} own={`a:${id}`} inFight /></p>{forOne(id) && <p><Say text={`${PEOPLE_SAY.armPlace} ${WHICH_HAND}`} own={`a:${id}`} inFight /></p>}</div></header>
+      <header className="hb-face-head"><ArmArt id={id} /><div><h1>{nameOf(id)}</h1><AboardNow id={id} /><p><Say text={TIP_SAY.arm} own={`a:${id}`} inFight /></p><p className="hb-does"><Say text={tongue.personWords(id)} own={`a:${id}`} inFight /></p>{forOne(id) && <p><Say text={WHICH_HAND} own={`a:${id}`} inFight /></p>}</div></header>
       <div className="hb-two"><section className="hb-sources">
         <h2>{PEOPLE_SAY.meetArm}</h2>
         <p><Say text={`${armsOf(bossOf(id))} ${PEOPLE_SAY.armOne} ${PEOPLE_SAY.armOnce}`} own={`a:${id}`} /></p>

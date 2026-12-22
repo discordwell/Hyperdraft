@@ -174,10 +174,10 @@ const trimmed = (file) => im([file, '-channel', 'A', '-threshold', '12%', '+chan
 const GUNS = { picket: [0.346, 0.501], tagalong: [0.124, 0.177], bumboat: [0.099, 0.795], usualChannels: [0.545, 0.60], bosun: [0.265, 0.485], knowYourStation: [0.245, 0.50], monitor: [0.10, 0.70], properDistance: [0.955, 0.24], thankYouForWaiting: [0.30, 0.20], tick: [0.27, 0.64], blockship: [0.315, 0.86] };
 const bow = ({ w, h, d }) => { let best = -1e9, at = [0, h - 1]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 200 && y * 0.6 - x > best) { best = y * 0.6 - x; at = [x, y]; } return [(at[0] + w * 0.012) / w, (at[1] - h * 0.012) / h]; };
 const foes = [...new Set(['webp/foe', 'foe'].flatMap((f) => (has(f) ? readdirSync(join(from, f)).map((x) => basename(x, x.endsWith('.png') ? '.png' : '.webp')) : [])))];
-for (const name of foes) {
-  const file = found('foe', name); if (!wanted(name) || file === null) continue;
+for (const [kind, name] of [...foes.map((n) => ['foe', n]), ...(has('webp/gear') ? readdirSync(join(from, 'webp/gear')).map((x) => ['gear', basename(x, '.webp')]) : [])]) {
+  const file = found(kind, name); if (!wanted(name) || file === null) continue;
   const at = trimmed(file), [w, h] = at.split(/[x+]/).map(Number), k = Math.min(1, (w > 1700 ? 900 : 700) / Math.max(w, h));
-  const W = Math.round((w * k) / 2) * 2, Hh = Math.round((h * k) / 2) * 2; const p = bordered(load(file, W, Hh, at)); /* they are small on a dark board */ for (let i = 0; i < p.d.length; i++) if ((i & 3) !== 3) p.d[i] = 255 * (p.d[i] / 255) ** 0.78; finish('foe', name, p, { slab: 0.05, fine: 1.2, say: { painted: true, gun: (GUNS[name] ?? bow(p)).map((x) => +x.toFixed(4)) } });
+  const W = Math.round((w * k) / 2) * 2, Hh = Math.round((h * k) / 2) * 2; const p = bordered(load(file, W, Hh, at)); /* they are small on a dark board */ for (let i = 0; i < p.d.length; i++) if ((i & 3) !== 3) p.d[i] = 255 * (p.d[i] / 255) ** 0.78; finish(kind, name, p, { slab: 0.05, fine: 1.2, say: { painted: true, gun: (GUNS[name] ?? bow(p)).map((x) => +x.toFixed(4)) } });
 }
 const Q = 640, whole = (name) => once(`ship ${name}`, () => { const at = trimmed(found('foe', name)), [w, h] = at.split(/[x+]/).map(Number), H = Math.round((Q * h) / w), p = load(found('foe', name), Q, H, at), d = new Uint8ClampedArray(Q * Q * 4); d.set(p.d.subarray(0, Q * Math.min(H, Q) * 4)); return { w: Q, h: Q, d, tall: H / Q }; });
 const pieceOf = (name) => { const [ship, ...ring] = PIECES[name], p = whole(ship); if (ring.length === 0) return { p, mx: 0.5, my: p.tall / 2, wide: 1 }; const tall = p.tall;

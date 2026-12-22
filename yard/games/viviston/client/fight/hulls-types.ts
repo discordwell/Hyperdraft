@@ -29,6 +29,8 @@ export type Hull = {
   readonly shake: number;
   /** Pointed at, 0 to 1. */
   readonly lit: number;
+  /** The cable only: the ship it holds (its id; null: it runs off the picture), where it hooks into her, how many lengths are still out and how many there were. */
+  readonly rope?: { readonly from: string | null; readonly to: Spot; readonly left: number; readonly of: number };
   /** How plainly it is seen, 0 to 1: a thing that drifts off fades, and so does what is not being talked about. */
   readonly alpha: number;
 };

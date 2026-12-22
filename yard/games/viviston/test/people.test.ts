@@ -5,7 +5,7 @@ import { tongue } from "../content/index.ts";
 import type { RunState } from "../rules/types.ts";
 import { ARMS } from "../content/arms.ts";
 import { PEOPLE } from "../content/people.ts";
-import { copy, lay, start } from "../fight/engine.ts";
+import { copy, lay, start, step } from "../fight/engine.ts";
 import type { Act, Foe, State } from "../fight/types.ts";
 import { resultOf } from "../fight/door.ts";
 import { allowed, ask, board, type Board, end, K, night, press } from "./board.ts";
@@ -59,6 +59,10 @@ describe("tam", () => {
     const s = night(press(board(o), "grab:a1:c0"));
     expect(s.foes.map((f) => f.hull)).toEqual([100 - 3 - 9, 60 - 9]);
     expect([held(s, "a0"), held(s, "a1")]).toEqual([undefined, "c0"]);
+  });
+  it("leaves the hands on a foe that he cannot hurt", () => {
+    const s = night(board({ ...o, foes: [{ kind: "cable", hull: 6 }, POST] }));
+    expect(held(s, "a0")).toBe("f1");
   });
   it("is quiet on every other turn", () => {
     for (const turn of [2, 4]) expect(night(board({ ...o, turn })).foes.map((f) => f.hull)).toEqual([97, 60]);
@@ -389,6 +393,19 @@ describe("bernadette", () => {
   });
   it("lets it go when the hand does", () => {
     expect(wounds(night(press(board({ ...o, people: ["bernadette"] }), "grab:a0:f1", "drop:a0")))[0]).toBe(4);
+  });
+  // 2026-12-22, the first stranger: she was spent on a cable, which nothing can catch, and the place was gone all the same.
+  it("is not spent on a foe that nothing can catch, and costs nothing where her hands do it alone", () => {
+    const s = press(board({ ...o, foes: [{ kind: "greaser" }, shoots(shot(1, 5))], people: ["bernadette"] }), "grab:a0:f1");
+    expect(end(s).arms.length).toBe(5);
+    const then = press(s, "grab:a1:f2");
+    expect([wounds(night(then))[1], end(then).arms.length]).toEqual([0, 4]);
+    const small = press(board({ ...o, foes: [{ hull: 60, pull: 2 }], people: ["bernadette"] }), "grab:a0:f1");
+    expect(end(small).arms.length).toBe(5);
+  });
+  it("says whose doing it is that fewer hands come", () => {
+    const { events } = step(K, press(board({ ...o, people: ["bernadette"] }), "grab:a0:f1"), "end");
+    expect(events.filter((e) => (e as { t: string }).t === "room")).toEqual([{ t: "room", by: "qbernadette", n: -1 }]);
   });
   it("on a Lap holds the first two; On the Knee it costs nothing", () => {
     expect(wounds(night(press(lap({ ...o, hand: ["palm", "palm"] }, "bernadette"), "grab:a1:f1", "grab:a2:f2")))).toEqual([0, 0, 0, 0, 0]);

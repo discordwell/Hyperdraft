@@ -121,7 +121,7 @@ the one whose act it is. `tosses`: an empty hand that nobody holds can be thrown
 5. What is in the air lands (what stays up longer: `aloft`). Each foe that was not caught at 1 acts. One that was does nothing, though a hand has let go of it since; one that is caught only since then still acts. Hands that `worksAt` "late" squeeze. `foesDone`.
 6. Every hand that holds tires by 1, unless a hand holds it (`tire`, `tireOther`); at 0 `slip`, then it opens.
 7. What drifts goes. A hand that holds has held a turn more (`a.turns`), and so has a foe been caught that was so all through the turn's end (`f.turns`, `c.stayed(f)`). `night`. Empty hands go among the spent (`stays`, `spent`). From the ninth turn a quarter of the city goes out.
-8. The next turn: acts that were put off; `room` places are filled (`drawn`); foes plan; `turn`; hands that `worksAt` "dawn" squeeze.
+8. The next turn: acts that were put off; `room` places are filled (`drawn`), and each change to their number is an event `room {by, n}` (a hand, `q<person>`, `place<i>`, a foe, or how the fight began); foes plan; `turn`; hands that `worksAt` "dawn" squeeze.
 
 `forecast` is steps 1 to 7 on a copy: the same code.
 
@@ -133,7 +133,7 @@ holders held power gripOn pullOf caught front openWounds bareRib adrift bleeding
 
 - `remove` is gone without a break, `smash` is a break. `letGo(a, "made", id)` opens a hand; `swap(a, from, to)` changes what it holds without opening it.
 - What a hand's words leave behind goes on the thing: `c.words(x, a)`, then the part's `aloft`, `lands`, `flung` are asked of that thing, by any hand. `loft(x, on, 1)`: down at the end of the next turn; what is left of it drifts.
-- Flags the engine reads, set with `c.memo`: on a hand `free` 1 (takes no place while it holds); on a thing `dry` 1 (standing alone, the wound behind it does not bleed), `each` 1 (every wreck in the bundle pays), `free` 1; on a thing a foe has (`seize`): `gift` 1 (it
+- Flags the engine reads, set with `c.memo`: on a hand `free` 1 (takes no place while it holds); on a thing `dry` 1 (standing alone, the wound behind it does not bleed), `each` 1 (every wreck in the bundle pays), `free` 1, `swift` 1 (a hand can throw it the turn it took it); on a thing a foe has (`seize`): `gift` 1 (it
   keeps it until it breaks), `ticks` 1 (goes off as the foe next acts); on a foe `thrown` 2 (the next throw at it hurts twice, and uses that up). `c.pays(x, 0)`: it does not pay.
 - A hand that is a thing (`asThing`): `x.card`; it takes a place, goes among the spent when nobody holds it as the turn ends, and `ever.fell` counts how often it was thrown or broke.
 - A foe bleeds by her own rule: what is on `bleeds` is lost at each end of a turn on which **nobody holds it**.

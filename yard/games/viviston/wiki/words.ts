@@ -69,6 +69,12 @@ export const PARTS_SAY = {
   has: (n: number): string => `She sets out with ${count(n)}.`, start: (n: number): string => `She sets out with ${n === 1 ? "one" : n}. ${n === 1 ? "It takes" : "They take"} no rack.`,
 } as const;
 
+/** What she has, when the wiki is opened inside a run. "On her now": the lead's words, 2026-12-22. */
+export const HERS_SAY = {
+  title: "This run", only: "On her now", on: (n: number): string => `On her: ${n}`, at: (n: number, both: number): string => `On her: ${n}${both === 0 ? "" : both === n ? ", grown both ways" : `, ${both} of them grown both ways`}`,
+  inAll: (n: number): string => `, ${n} on her in all`, aboard: "Aboard now", arm: "On her now", nobody: "Nobody is aboard yet.", noArm: "She has none of these yet.",
+} as const;
+
 export const PEOPLE_SAY = {
   aboard: "They work for as long as they are aboard, and take no rack.", asks: "But:", exact: "Exactly",
   meet: "Where to meet them",
@@ -76,7 +82,7 @@ export const PEOPLE_SAY = {
   locked: (n: number, act: string): string => `Locked up in one of the ${n} named hard ships of ${act.replace(/^The/, "the")}. They come aboard when it is beaten.`, lockedBoss: (act: string): string => `Locked up in the ship at the end of ${act.replace(/^The/, "the")}. They come aboard when it is beaten.`,
   which: "which ship it is",
   chances: "The chance to meet this one, if you have met nobody yet:",
-  armPlace: "It is one more place.", meetArm: "Where it comes from", armOnce: "A kind you passed over does not come back.", armShown: "Shown after the boss",
+  meetArm: "Where it comes from", armOnce: "A kind you passed over does not come back.", armShown: "Shown after the boss",
   at: { lifeboat: (n: number): string => `${n} ask, one at a time.`, port: (lo: number, hi: number): string => `One stands in each port, for ${cost(lo, hi)}.` },
   signal: "Only a signal brings them.",
   arms: "Arms", armsOf: (act: number, kinds: readonly string[], shown: number): string => `The ${nth(act)} boss ${kinds.length <= shown ? "always shows" : `shows ${count(shown)} of these:`} ${list(kinds)}.`, armChoice: "You choose one each time.", armOne: "You choose one.",
@@ -170,7 +176,7 @@ export const STORY_TITLE = "The story";
 
 /** What a hover says of a thing nobody has described yet, by what it is. */
 export const TIP_SAY = {
-  part: "A part.", person: "Somebody who may come aboard.", arm: "An arm.", foe: "A ship of the Orders.", signal: "Somebody is calling.", stop: "A stop on the chart.", rule: "",
+  part: "A part.", person: "Somebody who may come aboard.", arm: "An arm: one more place for a hand.", foe: "A ship of the Orders.", signal: "Somebody is calling.", stop: "A stop on the chart.", rule: "",
 } as const;
 export const FAR_SAY = (n: number, share: string): string => `${days(n)} from the way in: ${share}`;
 
