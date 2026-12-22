@@ -11,6 +11,7 @@ Open `index.html`. In the address, `#fight` skips the refresher, and `?ship=bloc
 | `core.mjs` | The rules of the fight, in her frame: cells ahead of her middle, cells to her right |
 | `rules.mjs` | The same rules as the shared table and the players read them; fights, decks, parts |
 | `words.mjs` | The words, from `../names/fullside.json` |
+| `seat.mjs` | Her from above, small, on the page where a part is taken: its place and its guns are lit. `SEAT` in `core.mjs` says where each part sits |
 | `page.js`, `page.css` | The marks beside her guns, a foe's pill, the button of each side |
 | `lessons.mjs` | The refresher and the eight moving pictures of "Where to be" |
 | `test.mjs` | `node --test fullside/test.mjs` |
@@ -29,7 +30,8 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 - Her torpedo hits for as many guns as are ready on the side it leaves, not for 5. One of them in twelve cards won 71 of 100 hard fights for a player who only looks at this turn.
 - Bombers are out for the fight once they have struck, unless a Flight Deck takes them home.
 - Double Charge is Hard Over, the card for the wheel: it counts 1, and 3 on the turn after she swings. As a plain 2 it was the best card anywhere.
-- The first deck is seven Charges, two Shutters, a Held Breath, a Hard Over and Fighters, not eight Charges, two Shutters and two Tugs.
+- The first deck is six Charges, two Shutters, a Held Breath, a Hard Over, Fighters and a Winch, not eight Charges, two Shutters and two Tugs.
+- The last foe alone turns away and the fight is won. It stays while it is astern of her, and while one hit of it could sink her (`last` and `won` in `core.mjs`).
 - A hit on Held Breath costs lights too. Held Breath ends at 6. Grit counts the cards knocked out this fight, up to 5. Trapdoor counts nothing.
 - A Toll Boat or a Torpedo Boat on the side of a Freighter that comes on hides behind it, and does not shoot from there. So a row forms, and waiting for it pays.
 - She has cells at bow and stern without guns, so that she is the shared ship, three by seven.
@@ -39,23 +41,49 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 Somebody who had never seen the game won a whole voyage on Hard with 12 of 12 lights. A loaded gun stopped every hit whole, so a perfect turn cost nothing, and more foes changed nothing: with five, seven or nine in the first fight the strongest player still kept 10 of 12 lights or lost at once.
 So on Hard a loaded gun stops 1 of a hit. A hit of 2 costs 2 lights at an open gun and 1 at a loaded one, and the Chaser's shot of 1 at every gun is still stopped. Two more things come with it:
 
-- The first fight has two Fire Boats that stand on both sides from the start and shoot in the same turn, and a Torpedo Boat at the end of turn 3. Nobody can lose a light on turn one.
-- Each fight in the middle has one Fire Boat more. It comes on the side she loads less, and its label says so.
+- The first fight has two Fire Boats that stand on both sides from the start and shoot in the same turn. A Torpedo Boat and a second Chaser come at the end of turn 3. Nobody can lose a light on turn one.
+- Each of the other fights has one Fire Boat more. It comes on the side she loads less, and its label says so.
 
 Whole voyages, a card of one plan after each fight:
 
 | Player | Hard: come home | First fight | Second | Third | Regular: come home |
 |---|---|---|---|---|---|
-| THREE | 42 of 100 (72 voyages) | 86 won, 9.8 lights left | 82, 7.0 left | 59, 4.8 left | 92 (48) |
-| TWO | 4 (48) | 71 | 24 | 25 | |
-| NEXT | 1 (96) | 45 | 40 | 6 | 8 (96) |
-| PLAIN | 0 (96) | 28 | 11 | 0 | 3 (96) |
+| THREE | 43 of 100 (192 voyages) | 98 won, 10.0 lights left | 92, 8.1 left | 47, 5.1 left | 88 (48) |
+| TWO | 3 (96) | 74 | 37 | 12 | |
+| NEXT | 1 (96) | 46 | 50 | 5 | 13 (48) |
+| PLAIN | 0 (96) | 39 | 19 | 0 | 2 (48) |
 
-- With 4 lights back THREE brings home 51, with 2 it is 42. Before, the number changed nothing.
-- THREE weighs lights more on Hard than on Regular (4 against 1.6 in `worth`). With the old weight it brought home 38 to 50, with 4 about 54, with 7 it was 34, all with 4 lights back and an easier first fight. A bar for the strongest player has to be set against the best weight.
+- The three lower rows were counted without the Fire Boat of the last fight, so on Hard they are at most that. Regular was counted with a seventh Charge in place of the Winch.
+- THREE weighs lights more on Hard than on Regular (4 against 1.6 in `worth`). With the old weight it brought home fewer. A bar for the strongest player has to be set against the best weight.
+- A Toll Boat more in the first or the middle fights changed nothing: 53 to 56 of 100, against 53 without.
 - Tried and left: everybody loads one turn less (THREE still won 3 of 4 voyages), and one light through every loaded gun, whatever the hit (then the Chaser costs 5 whether the guns are loaded or not).
 
 `FOES=regular` before `count.mjs` or `sail.mjs` counts Regular. `half.mjs` counts on Regular's foes with 6 lights, as before.
+
+## The last one alone
+
+Somebody waited two turns for one Freighter that could do nothing. Counted on Hard, the last foe stood alone for 2.6 turns of the first fight and 3.5 of the second, about a third of the fight, and cost 1 to 1.5 lights. Now it turns away, and a fight ends two turns sooner.
+
+- **Not from astern.** Without this the first fight on Regular was won in 3 turns by everybody, and nobody touched the wheel. The Chaser is always astern, so it has to be turned to.
+- **Not while one hit of it could sink her** (`most` in `FOES`: 2 for a Toll Boat, 4 for a Fire Boat, 5 for a Chaser, 6 for the other two). So the last fight keeps its end when she is nearly dark. The page says so beside the foe: "could sink her", "turn a side to it".
+- The rule gave the strongest player about 10 voyages in 100 on Hard. The second Chaser in the first fight takes them back.
+- A board in the lessons always has somebody who is still to come, so nobody turns away there.
+
+## The first deck: six Charges and the Winch
+
+Somebody found that "most hands looked alike": one hand in four held four Charges or more. With six it is one in eight. What stands in the place of the seventh, on whole voyages on Hard, played by THREE (96 to 288 voyages each):
+
+| The twelfth card | Come home | Played, of the turns it is in the hand |
+|---|---|---|
+| a seventh Charge | 43 of 100 | 86 of 100 |
+| Winch | 54 | 14, about once a fight, always for a shot in the same turn |
+| Tug | 52 | 26 |
+| a second Held Breath, or a second Hard Over | 51 | 84 |
+| Trapdoor | 43 | 56 |
+| Grit | 26 | |
+| Bombers | 18 | |
+
+The Winch was taken because its question is new in the deck: whom do I bring before a gun? The page now says "no gun faces the Fire Boat", and this card is an answer to it. The Trapdoor is the other good choice. Its question, where will I be hit, is the Shutter's too.
 
 ## How the cards were counted
 

@@ -30,6 +30,8 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 export function pages(rules, words) {
   const cards = words.cards ?? {}, parts = words.parts ?? {}, lights = words.hull ?? 'hull', all = legs(rules)
   const face = (id) => { const w = cards[id] ?? { name: id, text: '' }; return `<div class="card${w.text.length > 66 ? ' long' : ''}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}${w.cost != null ? `<b>${w.cost}</b>` : ''}</header><p>${esc(w.text)}</p><footer>${esc(w.goes ?? '')}</footer></div>` }
+  /** words.seat(id or null, the parts she has): a small drawing of her, with the place of that part and its guns lit. It stands in the fourth place, beside the three parts. */
+  const seat = (id, v) => (words.seat ? words.seat(id, v.parts) : '')
   const part = (id) => `<div class="card part"><header>${esc(parts[id]?.name ?? id)}</header><p>${esc(parts[id]?.text)}</p><footer>On her deck</footer></div>`
   const pick = (what, id, html, on) => `<button class="pick${on ? ' on' : ''}" data-pick="${what}:${id}">${html}</button>`
   /** The deck as it is. What a new card would do in it is for the player to see. */
@@ -45,7 +47,7 @@ export function pages(rules, words) {
       const what = step === 'card' ? 'card' : 'part', list = v.offer[`${what}s`], c = chosen[what], ready = c !== undefined
       const go = !ready ? (step === 'card' ? 'Take a card or none' : 'Take a part') : `${c ? `Take ${(step === 'card' ? cards : parts)[c]?.name ?? c}` : 'Take none'}${step === 'card' && v.offer.parts ? '' : `, on to fight ${v.leg + 2}`}`
       return `<h2>Fight ${v.leg + 1} of ${all} is won</h2><p>${v.back ? `${v.back} ${v.back === 1 ? words.hullOne ?? lights : lights} come${v.back === 1 ? 's' : ''} back: ` : ''}${v.lights} of ${v.of} ${esc(lights)}.</p>${next(v)}<h3>${step === 'card' ? 'One card for your deck, or none' : 'One part for the ship'}</h3>`
-        + `<div class="row picks" style="--n:4">${list.map((id) => pick(what, id, step === 'card' ? face(id) : part(id), c === id)).join('')}${step === 'card' ? pick('card', '', '<div class="card none"><header>None</header><p>The deck stays as it is.</p></div>', c === null) : ''}</div>`
+        + `<div class="row picks" style="--n:4">${list.map((id) => pick(what, id, step === 'card' ? face(id) : part(id) + seat(id, v), c === id)).join('')}${step === 'part' && words.seat ? `<div class="card none seats">${seat(null, v)}</div>` : ''}${step === 'card' ? pick('card', '', '<div class="card none"><header>None</header><p>The deck stays as it is.</p></div>', c === null) : ''}</div>`
         + `${deck(chosen.card && step === 'part' ? { ...v, deck: [...v.deck, chosen.card] } : v)}<div class="row last"><button data-do="took" class="go"${ready ? '' : ' disabled'}>${esc(go)}</button>${step === 'part' ? '<button data-do="cards">Back to the cards</button>' : ''}<button data-do="menu">Menu</button></div>`
     },
     /** why: the line that says what stopped her. */

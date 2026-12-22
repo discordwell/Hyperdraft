@@ -35,8 +35,8 @@ function marks(t, future) {
   for (const e of t.root.querySelectorAll('.tag.hit')) if (sc.px(e.pos)[1] < sc.px(sc.flat(v.me.at))[1]) e.classList.add('port') // the lights it costs, clear of the mark of the gun it hits
   // a side's number is the button that fires it
   for (const [side, l] of [['port', -1], ['starboard', 1]]) {
-    const n = now.me.power[side], shot = t.sides[side]?.shot, gone = shot?.gone?.length ?? 0, weak = shot && !gone && shot.hits.find((h) => !h.dmg), size = weak && v.foes.find((q) => q.id === weak.to)?.hull
-    const phone = t.root.classList.contains('phone'), near = (...k) => v.foes.some((q) => { const [f, n] = from(v.me, q.at); return f <= -4 && f >= (k.length > 1 ? -5 : -4) && k.includes(n * l) }), there = near(2), e = t.tag(sc.flat(by(v.me, there ? -5.6 : -3.6, l * (phone ? (l < 0 && near(0, 1) ? 3.5 : 2.7) : l < 0 ? 2.5 : 1.9))), 0, `<button data-key="fire:${side}" class="${side}"><b>${v.me.power[side] || n}</b><span>${v.me.power[side] ? (gone ? `fire: wrecks ${gone === 1 ? kinds[[...v.foes, ...v.small].find((q) => q.id === shot.gone[0])?.kind]?.name ?? 1 : gone}` : size ? `fire: too small for ${size}` : 'fire') : n ? 'next turn' : side}</span></button>`, `side ${side}${v.me.power[side] ? '' : ' none'}${gone ? ' good' : ''}`)
+    const n = now.me.power[side], shot = t.sides[side]?.shot, gone = shot?.gone?.length ?? 0
+    const phone = t.root.classList.contains('phone'), near = (...k) => v.foes.some((q) => { const [f, n] = from(v.me, q.at); return f <= -4 && f >= (k.length > 1 ? -5 : -4) && k.includes(n * l) }), there = near(2), e = t.tag(sc.flat(by(v.me, there ? -5.6 : -3.6, l * (phone ? (l < 0 && near(0, 1) ? 3.5 : 2.7) : l < 0 ? 2.5 : 1.9))), 0, `<button data-key="fire:${side}" class="${side}"><b>${v.me.power[side] || n}</b><span>${fireSays(v, side, shot, n)}</span></button>`, `side ${side}${v.me.power[side] ? '' : ' none'}${gone ? ' good' : ''}`)
     if (!v.me.power[side]) e.querySelector('button').disabled = true
     if (hot === side && shot) { // every gun that goes, every row, who is wrecked, and whom it is too small for
       for (const line of shot.lines) { t.outline(sc.high, [line.from], '#fff3cf', 1, { w: 4, y: sc.UP + 0.6 }); for (const c of line.cells) sc.low.poly(sc.poly(c, 0.96), '#ffe39a', 0.32, 0.5) }
@@ -51,6 +51,15 @@ function marks(t, future) {
   coming(t, future)
 }
 
+/** What stands under a side's number: whom it wrecks if it fires now; if nobody, who is meant and why not. (The lead, 2026-12-22: "name who is meant, and say 'no gun faces the Fire Boat'".) */
+function fireSays(v, side, shot, later) {
+  const n = v.me.power[side], the = (q) => `the ${kinds[q.kind].name}`
+  if (!n) return later ? 'next turn' : v.me.loads.some((g) => g.side === side && g.id && !g.laid) ? 'no card here fires' : side
+  if (shot?.gone?.length) return `fire: wrecks ${shot.gone.length > 1 ? shot.gone.length : kinds[[...v.foes, ...v.small].find((q) => q.id === shot.gone[0])?.kind]?.name ?? 1}`
+  const bare = v.foes.filter((q) => q.bare === side).sort((a, b) => a.hull - b.hull)[0], weak = v.foes.find((q) => shot?.hits.some((h) => !h.dmg && h.to === q.id))
+  return bare && (bare.hull <= n || !weak) ? `no gun faces ${the(bare)}` : weak ? `too small for ${the(weak)}` : 'fire: nobody there'
+}
+
 /** One gun, told beside her rail and not on her: a name and a number. Gold counts now, dark counts from next turn. A thin line leads to the gun. */
 function gun(t, g, struck, out) {
   const sc = t.scene, me = t.seen.me, l = g.side === 'port' ? -1 : 1, f = 3 - g.gun, tug = t.seen.small.some((q) => same(q.at, by(me, f, 2 * l))), at = sc.flat(by(me, f, l * (tug ? 2.62 : 2.1))) // with a tug between, a flat mark, so that it ends before the foe at four cells begins
@@ -61,7 +70,7 @@ function gun(t, g, struck, out) {
 /** A foe, in one mark above it, so that those behind each other are all read: the shot that wrecks it, and the turns until it shoots. Gold: a side that is ready wrecks it now. */
 function foe(t, q, falls) {
   const n = q.wait, breaks = q.kind === 'breaker', said = q.hides ? (breaks ? 'waits' : 'hides') : n === null ? '' : n === 0 ? 'now' : `in ${n}`
-  t.tag(t.scene.flat(q.at), 4, `<b>${q.hull}</b>${said ? `<span class="${n === 0 ? 'now' : n === 1 ? 'soon' : ''}">${breaks && !q.hides ? 'hits ' : ''}${said}</span>` : ''}${q.carries ? `<em>${cards[q.carries].name}${q.carries === 'bombers' ? ` ${q.due === 1 ? 'now' : 'next turn'}` : ''}</em>` : ''}`, `needs${falls ? ' falls' : ''}`)
+  t.tag(t.scene.flat(q.at), 4, `<b>${q.hull}</b>${said ? `<span class="${n === 0 ? 'now' : n === 1 ? 'soon' : ''}">${breaks && !q.hides ? 'hits ' : ''}${said}</span>` : ''}${q.carries ? `<em>${cards[q.carries].name}${q.carries === 'bombers' ? ` ${q.due === 1 ? 'now' : 'next turn'}` : ''}</em>` : q.last ? `<em>${WORDS.last[q.last]}</em>` : ''}`, `needs${falls ? ' falls' : ''}`)
 }
 /** Who comes at the end of this turn and of the next, where they will be. */
 function coming(t, future) {
@@ -96,7 +105,7 @@ function land(what, d, t) {
       const n = d.lines.length, { first, span } = d.pace; speaks = performance.now() + (first + span) * 1000; t.draw()
       d.lines.forEach((line, i) => { let left = d.some; const stops = d.does.filter((q) => q.t === 'hit' && Math.round(q.f * n) === i + 1).map((q) => { left = q.dmg ? Math.max(0, left - q.dmg) : 0; return { cell: q.cell, left } }); flies(t, { ...line, stops }, d.some, (first + i / n * span) * 1000, 260) })
     }
-    if (d.do === 'turn' && d.id === 'me') chips = []
+    if (d.do === 'turn') { if (d.id === 'me') chips = []; else t.fly(d.from, 'The last one turns away', 'why') }
     return false
   }
   if (what === 'hit' && d.to === 'me' && d.card) {

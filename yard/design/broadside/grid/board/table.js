@@ -181,7 +181,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
         if (path?.length > 1) { const pts = path.map(sc.flat); low.line(pts, 2.2, color, 0.75 * k, { dash: 9 }); const [x, z] = pts.at(-1), [u, w] = pts.at(-2); if (to) { if (x !== u || z !== w) low.tip([x, z], Math.atan2(z - w, x - u), 13, color, 0.9 * k); outline(low, to.cells, color, 0.7 * k, { w: 1.6 }) } }
         const hurt = a.hurt.get(id), gone = a.gone.find((e) => e.id === id && e.why !== 'spent' && e.why !== 'left')
         if (gone) tag(sc.flat(q.at), 16, '✕', `doom${q.mine ? ' mine' : ''}`); else if (hurt?.dmg) tag(sc.flat(q.at), 16, `−${hurt.dmg}`, q.mine ? 'hit' : 'dealt')
-        const then = b?.paths.get(id); if (then?.length > 1 && to) low.line(then.map(sc.flat), 1.6, color, (b.sure.has(id) ? 0.5 : 0.2) * k, { dash: 7 })
+        const then = path?.length > 1 && b?.paths.get(id); if (then?.length > 1 && to) /* no line for who stays next turn */ low.line(then.map(sc.flat), 1.6, color, (b.sure.has(id) ? 0.5 : 0.2) * k, { dash: 7 })
       }
       // where she will be, and after that
       const at1 = after.get('me'), at2 = later?.get('me'), here = f.seen.me, moved = (p, q) => !same(p.at, q.at) || p.face !== q.face

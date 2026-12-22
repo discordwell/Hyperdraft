@@ -3,7 +3,7 @@ import { newFight, plans } from './core.mjs'
 import { LESSONS, WHERE } from './words.mjs'
 
 /** foes: [kind, f, l, timer, where it goes]; port and starboard: the guns from the bow, 1 to 5, as { 2: 'shell' }; all of them are ready. 'worn' is a Shutter that has taken a hit. */
-export function board(foes, { port = {}, starboard = {}, hand = [], orders = 3, late = [] } = {}) {
+export function board(foes, { port = {}, starboard = {}, hand = [], orders = 3, late = [{ t: 99, kind: 'toll', f: 0, l: 4 }] } = {}) { // somebody is always still to come: the last one alone would turn away
   const s = newFight(1, foes.map(([kind, f, l]) => [0, kind, f, l]), { deck: [] })
   s.pieces.forEach((p, i) => { const [, f, l, wait] = foes[i]; Object.assign(p, { f, l, home: l < 0 ? -1 : 1, wait: wait ?? p.wait }); if (p.kind === 'fireboat') p.row = f })
   for (const [S, guns] of [['L', port], ['R', starboard]]) for (const [n, card] of Object.entries(guns)) s.guns[S][n - 1] = { card: card === 'worn' ? 'shutter' : card, ready: 1, waited: 0, holds: card === 'shutter' ? 2 : 1 }
