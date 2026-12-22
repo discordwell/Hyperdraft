@@ -15,6 +15,8 @@ import type { Build, Model } from "./foes/kit.ts";
 import { assemble } from "./foes/kit.ts";
 import { port, starboard } from "./foes/lamps.ts";
 import { leech } from "./foes/leech.ts";
+import { organ, pipeEel } from "./foes/organ.ts";
+import { organist } from "./foes/organist.ts";
 import { precentor } from "./foes/precentor.ts";
 import { seal } from "./foes/seal.ts";
 import { snuffer } from "./foes/snuffer.ts";
@@ -29,6 +31,7 @@ const BODIES: Readonly<Record<string, Made>> = {
   wax: { build: acolyte, inside: true }, leech, beadle: { build: beadle, inside: true }, stone: { build: gargoyle, inside: true },
   effigy: { build: effigy, inside: true }, chorister: { build: chorister, inside: true }, window: rose, pane: { build: pane, inside: true },
   cantor: { build: precentor, inside: true }, bell: { build: greatBell, inside: true },
+  organ, pipe: { build: pipeEel, inside: true }, organist: { build: organist, inside: true },
 };
 
 export function makeFoe(key: string): Model {
