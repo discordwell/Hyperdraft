@@ -11,6 +11,7 @@ from src.engine import clankers_core as C
 BLANK = C.Card("?", "blank", "none")
 #: What is left of a workshop after everything in reach has been counted: from so far no win was found, and a short look is enough.
 HOPELESS = 17.0
+HELPS = ("build", "built", "program", "prices", "aura")  # what a robot can do in the turn it is built, beside attacking
 FORBIDDEN = 1e6
 Line = tuple[C.Move, ...]
 
@@ -120,7 +121,7 @@ class Search:
         waiting: list[tuple[float, int, C.State, Line]] = [(start, 0, root, ())]
         met, n = {key(root)}, 0
         while waiting:
-            _, _, s, line = heappop(waiting)
+            at, _, s, line = heappop(waiting)
             if self.late():
                 return None
             if C.to_move(s)[1] == "main":
@@ -128,6 +129,8 @@ class Search:
                 if then is not None:
                     return line + then
             for m in _able(s):
+                if m[0] == "build" and self.idle(s, s.names[m[1]]):
+                    continue
                 if self.nodes <= 0:
                     return None
                 self.nodes -= 1
@@ -141,8 +144,14 @@ class Search:
                 if k not in met:
                     met.add(k)
                     n += 1
-                    heappush(waiting, (self.far(t) + 0.4 * len(line), n, t, (*line, m)))
+                    # a question it is asked is answered at once: what a card does shows only then
+                    heappush(waiting, (at if t.asks else self.far(t) + 0.4 * len(line), n, t, (*line, m)))
         return None
+
+    def idle(self, s: C.State, c: C.Card) -> bool:
+        """Whether a robot built after the attack does nothing more this turn."""
+        q = s.seats[self.me]
+        return s.fought and len(q.floor) > 0 and q.core.name != "BULWARK-9" and not c.acts and not any([x in c.on for x in HELPS])
 
     # ------------------------------------------------------------ the last blow
     def blow(self, s: C.State) -> Optional[Line]:
@@ -160,7 +169,7 @@ class Search:
         if not can or life - through(s, me) > rest:
             return None
         for sent in _waves(s, me, can, rest):
-            if self.wins(s, sent):
+            if life - through(s, me, sent) <= rest and self.wins(s, sent):
                 return (*[("send", x) for x in sent if x not in s.sent], *[("back", x) for x in s.sent if x not in sent], ("fight",))
         return None
 
@@ -171,35 +180,24 @@ class Search:
         C.do(t, ("fight",))
         if t.phase != "block":
             return self.goes_on(t)
-        if not self.met(t, {}):
+        if not self.goes_on(_held(t, {})):
             return False
         cost, blockers = _lanes(t)
         worst = _blocks(t, cost, blockers)
-        if not self.met(t, worst):
-            return False
-        if self.over_with(t, worst):
+        held = _held(t, worst)
+        if self.won(held):
             return True
+        if not self.goes_on(held):
+            return False
         for i in range(len(t.sent)):  # the fight goes on after it, and what stands then counts: each blocker in each way once
             for j in range(len(blockers)):
                 if cost[i][j] < FORBIDDEN and worst.get(t.sent[i]) != blockers[j]:
                     had, cost[i][j] = cost[i][j], -FORBIDDEN
                     blocks = _blocks(t, cost, blockers)
                     cost[i][j] = had
-                    if not self.met(t, blocks):
+                    if not self.goes_on(_held(t, blocks)):
                         return False
         return True
-
-    def over_with(self, t: C.State, blocks: dict[str, str]) -> bool:
-        u = C.clone(t)
-        u.blocks = dict(blocks)
-        C.do(u, ("hold",))
-        return self.won(u)
-
-    def met(self, t: C.State, blocks: dict[str, str]) -> bool:
-        u = C.clone(t)
-        u.blocks = dict(blocks)
-        C.do(u, ("hold",))
-        return self.goes_on(u)
 
     def goes_on(self, s: C.State) -> bool:
         """After an attack: it is over, or won with what is left to do."""
@@ -235,27 +233,29 @@ class Search:
         """What would be left of their workshop if all that is at hand came to something."""
         me = self.me
         q = s.seats[me]
-        now = through(s, me) if not s.fought else 0.0
+        now = through(s, me) if not s.fought else float(fires(s, me))
         gains: list[tuple[float, float, int]] = []
-        strongest, tired, loose, crowd = 0, 0, 0, len(q.floor)
+        strongest, tired = 0, 0
         for r, p in zip(q.floor, C.powers(s, me)):
             if p > strongest:
                 strongest = p
-            if C.why_no_attack(s, r) is None:
-                loose += C.free_mounts(r) if r.card.kind == C.CHASSIS else 0
-            elif p > tired:
+            if p > tired and C.why_no_attack(s, r) is not None:
                 tired = p
+        have, more = q.compute, 0.0
+        if have >= 4 and any([s.names[x].name == "Big Swing" for x in q.hand]):  # as good as an attack that nothing blocks
+            now += strongest
+            have -= 4
         scribes = sum([1 for r in q.floor if r.card.name == "Containment Scribe"])
         for x in q.hand:
             c = s.names[x]
-            if c is BLANK:
+            if c is BLANK or c.name == "Big Swing":
                 continue
             gain = 0.0
             if c.kind == C.PROGRAM:
-                gain = 2.0 * scribes + {"Reroute Power": tired + 2.0, "Joybomb": 2.0 * crowd - 2, "Hammer-On": 2.0, "Big Swing": float(strongest),
+                gain = 2.0 * scribes + {"Reroute Power": tired + 2.0, "Joybomb": 2.0 * len(q.floor) - 2, "Hammer-On": 2.0,
                                         "Swarm Surge": now + tired}.get(c.name, 1.0)
             elif c.kind in C.PARTS:
-                gain = c.power + (2.0 if c.name == "Anvil Drone" else 0.0) + (tired if c.name == "Affection Module" else 0.0)
+                gain = 2.0 if s.fought and c.name == "Riot Mortar" else c.power + (2.0 if c.name == "Anvil Drone" else 0.0) + (tired if c.name == "Affection Module" else 0.0)
                 if c.name == "Apex Coilgun":
                     gain += strongest
                 if c.name == "Reactor Shell":
@@ -269,11 +269,10 @@ class Search:
             if gain > 0:
                 gains.append((gain / (c.cost + 0.5), gain, c.cost))
         for lying in s.yard:
-            gain = float(lying.card.power) + (strongest if lying.card.name == "Apex Coilgun" else 0.0)
+            gain = 2.0 if s.fought and lying.card.name == "Riot Mortar" else float(lying.card.power) + (strongest if lying.card.name == "Apex Coilgun" else 0.0)
             if gain > 0:
                 gains.append((gain / 1.5, gain, 1))
         gains.sort(reverse=True)
-        have, more = q.compute, 0.0
         for _, gain, cost in gains:
             if cost <= have:
                 have -= cost
@@ -288,14 +287,13 @@ def after(s: C.State, me: int) -> int:
     there = []
     for r in q.floor:
         there += [r.card.name, *(p.card.name for p in r.parts)]
-    n = C.overtime(s.turn + 1) + 2 * (have.count("Riot Mortar") + there.count("Riot Mortar"))
-    if q.core.name == "BULWARK-9":
-        n += len(q.floor) + 2
+    n = C.overtime(s.turn + 1) + 2 * have.count("Riot Mortar")
+    n += fires(s, me) + (2 if q.core.name == "BULWARK-9" else 0)
     have += there
     if "Containment Scribe" in have:
         n += 2 * have.count("Containment Scribe") * (sum([1 for x in q.hand if s.names[x].kind == C.PROGRAM]) + 2 * have.count("Loop Engine"))
     if "Containment Sergeant" in have:
-        n += sum([len(r.parts) + 1 for _, r in C.robots(s)])
+        n += sum([len(r.parts) for _, r in C.robots(s)]) + 1
     if "Joyful Walker" in have:
         n += len(q.floor)
     if "Reactor Shell" in [p.card.name for r in s.seats[1 - me].floor for p in r.parts]:  # knocked off it lies in the yard
@@ -310,9 +308,21 @@ def after(s: C.State, me: int) -> int:
     return n
 
 
-def through(s: C.State, me: int) -> float:
-    """What an attack with everything gets through at best, each blocker in the way of the hardest hit left."""
-    can = [(r, p) for r, p in zip(s.seats[me].floor, C.powers(s, me)) if C.why_no_attack(s, r) is None]
+def fires(s: C.State, me: int) -> int:
+    """What the robots of ``me`` that are ready do to the other workshop from home if the turn ends now."""
+    n, home = 0, s.seats[me].core.name == "BULWARK-9"
+    for r in s.seats[me].floor:
+        if r.ready:
+            n += 2 * sum([1 for p in r.parts if p.card.name == "Riot Mortar"])
+            if home and not r.dmg and not any([p.dmg for p in r.parts]):
+                n += 1
+    return n
+
+
+def through(s: C.State, me: int, sent: Optional[list[str]] = None) -> float:
+    """What an attack with ``sent``, or with all, gets through at best, each blocker in the way of the hardest hit left."""
+    can = [(r, p) for r, p in zip(s.seats[me].floor, C.powers(s, me))
+           if (r.id in sent if sent is not None else C.why_no_attack(s, r) is None)]
     hits = []
     for r, p in can:
         twice, needle = 1, False
@@ -327,11 +337,16 @@ def through(s: C.State, me: int) -> float:
     if not hits:
         return 0.0
     hits.sort(reverse=True)
-    n = float(sum([whole for whole, _, _, _ in hits]))
+    cap = 999
+    for m in s.seats[1 - me].machines:
+        if "cap" in m.card.on:
+            cap = m.card.on["cap"]
+    n = float(sum([whole if whole < cap else cap for whole, _, _, _ in hits]))
     walls = sorted([(C.body(b), b.body) for b in s.seats[1 - me].floor if C.why_no_block(b) is None], reverse=True)
-    for (_, p, twice, needle), (body, chassis) in zip(hits, walls):
+    for (whole, p, twice, needle), (body, chassis) in zip(hits, walls):
         stands = chassis if needle else body
-        n -= twice * (p if p < stands else stands)
+        left = whole - twice * (p if p < stands else stands)
+        n -= (whole if whole < cap else cap) - (left if left < cap else cap)
     return n
 
 
@@ -381,6 +396,14 @@ def _waves(s: C.State, me: int, can: list[C.Robot], rest: int) -> list[list[str]
             if some and set(some) not in [set(w) for w in out]:
                 out.append(some)
     return out
+
+
+def _held(t: C.State, blocks: dict[str, str]) -> C.State:
+    """The attack fought out against these blocks, in a copy."""
+    u = C.clone(t)
+    u.blocks = blocks
+    C.do(u, ("hold",))
+    return u
 
 
 def _lanes(t: C.State) -> tuple[list[list[float]], list[str]]:
