@@ -186,6 +186,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return "card you have scried this encounter";
     case "spendLimit":
       return "point of your spend limit";
+    case "block":
+      return "Block you have";
   }
 }
 
@@ -224,6 +226,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return "the number of cards you have scried this encounter";
     case "spendLimit":
       return "your spend limit";
+    case "block":
+      return "your Block";
   }
 }
 
@@ -243,6 +247,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if your Drunk is ${n} ${less}`;
     case "energy":
       return `if you have ${n} ${less} energy`;
+    case "block":
+      return `if you have ${n} ${less} Block`;
     case "playedThisTurn":
       // V2's drink filter (2026-12-03, Breath Mints): "if you played no Drink card this turn".
       if (c.only === "drink") return !atLeast && n === 0 ? "if you played no Drink card this turn" : `if you played ${n} ${more} Drink cards this turn`;
@@ -337,8 +343,10 @@ export function quantity(
     return words(`${n}`, noun(n), after);
   };
   if (typeof amount === "number") return known(amount);
-  const shown = countedShown(tc, amount);
-  if (shown !== null) return known(shown);
+  // At 0 the words say what the card waits on (countedShown), unless the number shown is not 0: an attack's Grit on a
+  // count of 0 (the doubled pool's review, 2026-12-20: Stiff-Arm at 0 Block and 5 Grit read its words and dealt 5).
+  const shown = shownAmount(tc, amount);
+  if (shown !== null && (shown !== 0 || (opts.fix !== undefined && opts.fix(0) !== 0))) return known(shown);
   const { base, per, of } = amount;
   if (base === 0 && per === 1) return words(noun(2), after, "equal to", equalPhrase(tc, of));
   if (base === 0) return words(`${per}`, noun(per), after, "for each", eachPhrase(tc, of));

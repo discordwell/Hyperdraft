@@ -21,7 +21,7 @@ export type SaveFormat = {
   /** Each variant's content hash by name (BUILD.md V1): a save carries the hash of the variant it plays. */
   readonly variants: Readonly<Record<string, string>>;
   /**
-   * The content hash of each tuning the game has retired (Game.retired). A save carrying one continues on the game as
+   * The content hash of each build the game has retired (Game.retired). A save carrying one continues on the game as
    * it is (save.ts readSave), so the site may say Continue for it; the title still refuses one that holds a card or
    * relic the content no longer has.
    */

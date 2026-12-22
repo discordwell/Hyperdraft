@@ -188,15 +188,14 @@ const PLAYS: Readonly<Record<string, Play>> = {
   // Cards that ask for a card first.
   "card:bargain_bin": cardOn("bargain_bin", 0, false, 1),
   "card:triple_dog": cardOn("triple_dog", 0, false, null),
-  "card:over_shoulder": cardOn("over_shoulder", 0, false, 1),
   "card:clear_shelves": cardOn("clear_shelves", 0, false, null),
   "card:give_away": cardOn("give_away", 0, false, null),
   "card:bury_tape": cardOn("bury_tape", 0, false, null),
   // Final Round shuts the door on the front thing first, then its Loud 1 runs the Spooked thing in past its nerve: read
-  // against the upgraded card, which is the same but Quiet. Upgraded, it gains Block.
+  // against the same play under Indoor Voice, where a card of Loud 1 makes no noise. Upgraded, it gains Block.
   "card:final_round": () => {
-    const s = edit(fight([["final_round", 0], ["final_round", 1], "surprise", "duck"]), opening(true));
-    return [readOf(play(dealt(s, [["final_round", 1], "surprise"]), "final_round")), readOf(play(dealt(s, [["final_round", 0], "surprise"]), "final_round"))];
+    const played = (tr: readonly TrophyKey[]): Reading => readOf(play(edit(fight(["final_round", "surprise", "duck"], tr), opening(true)), "final_round"));
+    return [played(["indoor"]), played([])];
   },
   "card:final_round:block": cardOn("final_round", 1, true, null),
   // Loud 1 on what is in the cage.

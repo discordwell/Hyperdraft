@@ -338,11 +338,11 @@ const LIGHT_ROOM: ModuleExample = {
   ],
 };
 
-// noise.heard, promise 22: Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling, heard as ore
-// is: a Muffle to its left quiets it.
+// noise.heard, promise 22: Struck Lode's ore is not the seam's, and its ring is that ore falling. A Muffle quiets digs, and
+// ore shaken loose is no dig, so it is heard after one too (2026-12-22, LN563).
 const LODE_ORE: ModuleExample = {
   id: "lode-ore",
-  title: "Struck Lode shakes ore loose that is not the seam's, and its ring is that ore falling, so a Muffle to its left quiets it",
+  title: "Struck Lode shakes ore loose that is not the seam's, and its ring is that ore falling, heard after a Muffle too",
   teaches: [],
   setup: {
     ...base,
@@ -367,10 +367,10 @@ const LODE_ORE: ModuleExample = {
     {
       expect: [
         // A6 r1 (2026-12-21; LN749): Muffle lifts the card after it a tier, so the Lode fires at tier 2.
-        { check: "events", id: "course", are: ["fired:1@0/Muffle", "fired:2@1/Lode", "quiet:1@1/Lode"] },
+        { check: "events", id: "course", are: ["fired:1@0/Muffle", "fired:2@1/Lode", "loosed:1@1/Lode", "rang:1@1/Lode"] },
         { check: "observed", id: "course", at: "loose", is: 2 },
         { check: "observed", id: "course", at: "seam.ore", is: 4 },
-        { check: "observed", id: "noise", at: "heard", is: 1 },
+        { check: "observed", id: "noise", at: "heard", is: 2 },
       ],
     },
   ],

@@ -219,7 +219,7 @@ describe("P-mason: the mason road's cards", () => {
     expect(words("gatepost")).toContain("A wall to its right takes a battering hit as a plain one");
     expect(words("rebuild")).toContain("A wall from your discard pile stands on the next block, if it is empty and not frozen");
     // Staggered Stones also rings (family noise's op, P-noise's words), so its own op's words are read alone.
-    const say = { spike: false, grows: 0, beside: false, edges: "", starter: 1, tier: 1, t: courseTuning(game), n: () => 0 };
+    const say = { spike: false, grows: 0, beside: false, edges: "", starter: 1, tier: 1, own: 1, t: courseTuning(game), n: () => 0 };
     expect(WALL_OPS.refire.words(MASON_KINDS.staggered.course.ops[0], say)).toBe("every wall to its right fires once more");
   });
 

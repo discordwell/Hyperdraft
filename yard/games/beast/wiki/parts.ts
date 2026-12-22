@@ -4,6 +4,7 @@
 // Every figure is read from the pack: the economy, the map's kinds, the cage's step pay and each thing's cage data.
 
 import type { CaseDef, EnemyDef, Game, RunState } from "../../../packages/core/src/index.ts";
+import { passSaid, wordsOf } from "../../../packages/core/src/index.ts";
 import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
@@ -151,6 +152,7 @@ export function runParts(game: Game): OwnPart[] {
         `A Rest stop gives one of two: rest, and heal ${pct(eco.restHeal)} of your maximum health, rounded down, no more than you are missing; or Read, and make ${eco.studyUpgrades} of your cards better.`,
         `At a Shop stop Nan sells ${eco.fence.cards} cards and ${eco.fence.relics} trophies. A common card costs ${eco.cardPrice.common} prize money, an uncommon ${eco.cardPrice.uncommon} and a rare ${eco.cardPrice.rare}. A common trophy costs ${eco.relicPrice.common}, an uncommon ${eco.relicPrice.uncommon} and a rare ${eco.relicPrice.rare}. She takes a card out of your deck for ${eco.removal.base} prize money, and ${eco.removal.step} more for each card she has taken before.`,
         ...(nan === null ? [] : [nan]),
+        `After a fight you take one of ${eco.offerSize} cards, or skip them${eco.passPays === undefined ? "" : ` for up to ${passSaid(eco.passPays, wordsOf(game))}`}.`,
         `Between the acts you heal ${pct(eco.bossHealMissing.regular)} of the health you are missing (on Hard ${pct(eco.bossHealMissing.hard)}).`,
       ],
     },
