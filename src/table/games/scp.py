@@ -7,12 +7,11 @@ from __future__ import annotations
 import random
 import time
 from collections import Counter
-from dataclasses import replace
 from typing import Any, Optional, Sequence
 
 from src.ai.core.port import Action
-from src.ai.scp import quick, registry
-from src.ai.scp.bot import LEVELS, choices, play_on, reader, think
+from src.ai.scp import quick, registry, value as judge
+from src.ai.scp.bot import Budget, choices, play_on, reader, think
 from src.ai.scp.port import HAND, PORT, SEATS, card_id, move_of, redeal
 from src.ai.scp.read import reading
 from src.cards.scp.site import CREWS, DECKS, SITES
@@ -22,10 +21,12 @@ from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 from src.table.telling import value
 
-MOST_LINES, MOST_IN_A_LINE = 8, 12
+MOST_LINES, MOST_IN_A_LINE, FEW = 8, 12, 3
+FIRST_TRIES, NEXT_TRIES = 3000, 1200  # play-outs that find the first move of a line, and each one after it
 #: Turns played out after this one for a guest's lines, two more than Hard looks: against Hard that won 74 of 100 matches
 #: (37 deals from both sides), four times Hard's tries at its own two turns won half.
 AHEAD = 4
+JUDGE = judge.taught("guest.json")
 
 
 def art(card: C.Card) -> str:
@@ -100,20 +101,29 @@ class SCP(TableGame):
         return [s.cards[c].name for c in s.deck[SEATS.index(seat)]]
 
     def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
-        """The best first moves of the search, each played on by the quick player in one guess at what is hidden,
-        up to the first thing it turns up."""
-        s, me, rng = game.site, SEATS.index(seat), random.Random(seed)
+        """The best first moves of the search, each played on in one guess at what is hidden, up to the first thing it turns
+        up: the best one by thinking again after every move, the others by the quick player."""
+        s, me, rng, start = game.site, SEATS.index(seat), random.Random(seed), time.monotonic()
         turn = s.to_move()
         if turn is None or turn[0] != me:
             return []
         known = read_by(game, me)
         thief = reader(s, known)
-        first = choices(s)
-        if len(first) > MOST_LINES:
-            _best, worth = think(s, me, rng, replace(LEVELS["hard"], ahead=(AHEAD, AHEAD), seconds=seconds), time.monotonic, known)
-            first = [move for _value, move in worth[:MOST_LINES]]
-        out = []
-        for move in first:
+
+        def ranked(world: Any, tries: int, until: float) -> list[tuple]:
+            """The moves of ``world`` worth a look, best first."""
+            moves = choices(world)
+            if len(moves) > 1:
+                budget = Budget(tries, (AHEAD, AHEAD), max(.05, until - time.monotonic()))
+                best, worth = think(world, me, rng, budget, time.monotonic, known, JUDGE)
+                moves = [best] + [move for _value, move in worth if move != best]
+            return moves
+
+        first, out = choices(s), []
+        few = len(first) <= FEW  # all of them are weighed
+        if not few:
+            first = ranked(s, FIRST_TRIES, start + seconds / 2)[:MOST_LINES]
+        for nth, move in enumerate(first):
             world, line = s.clone(), []
             redeal(world, me, rng, known)
             while len(line) < MOST_IN_A_LINE:
@@ -123,7 +133,7 @@ class SCP(TableGame):
                 world.do(move)
                 if (turn := world.to_move()) is None or turn[0] != me:
                     break
-                move = quick.pick(world, rng, quick.GUARD, thief)
+                move = ranked(world, NEXT_TRIES, start + seconds)[0] if few or nth == 0 else quick.pick(world, rng, quick.GUARD, thief)
             out.append(tuple(line))
         return out
 
@@ -140,7 +150,7 @@ class SCP(TableGame):
             if turn is None or turn[0] != me or move not in s.moves():
                 break
             s.do(move)
-        chance = play_on(s, r, until, thief=thief)
+        chance = play_on(s, r, until, thief=thief, net=JUDGE)
         return chance if me == GUARDS else 1 - chance
 
     def unseen(self, game: Any, seat: str, foe: str) -> dict[str, Any]:

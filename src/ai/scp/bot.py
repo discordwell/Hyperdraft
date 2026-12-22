@@ -75,7 +75,8 @@ def behind_doors(s: Site) -> float:
     return sum(bool(s.cells[p].doors) for p in laid) / len(laid) if laid else 0.0
 
 
-def play_on(s: Site, r: random.Random, until: int, care: float = 0.0, mine: int = 0, thief: dict = quick.THIEF) -> float:
+def play_on(s: Site, r: random.Random, until: int, care: float = 0.0, mine: int = 0, thief: dict = quick.THIEF,
+            net: tuple = value.NET) -> float:
     """The guards' chance after the quick player has played both sides up to the start of turn ``until``. A win soon is
     worth a little more than the same win later, or a bot with the match in hand would put it off for ever. The doors
     that stand when turn ``mine`` is over bring an open match nearer to won by ``care``."""
@@ -89,7 +90,7 @@ def play_on(s: Site, r: random.Random, until: int, care: float = 0.0, mine: int 
         if s.turn >= until and s.run is None and not s.asks:
             break
         s.do(pick(s, r, quick.GUARD, thief))
-    chance = value.guards_chance(s)
+    chance = value.guards_chance(s, net)
     return chance + safer * (1 - chance)
 
 
@@ -99,9 +100,10 @@ def reader(s: Site, known: Optional[dict[int, float]]) -> dict:
 
 
 def think(s: Site, seat: int, r: random.Random, budget: Budget, clock: Optional[Callable[[], float]] = None,
-          known: Optional[dict[int, float]] = None) -> tuple[tuple, list[tuple[float, tuple]]]:
+          known: Optional[dict[int, float]] = None, net: tuple = value.NET) -> tuple[tuple, list[tuple[float, tuple]]]:
     """The best move for ``seat`` and what each was worth to it. Without a ``clock`` it takes all its tries. Thieves who have
-    read the laid cards better than ``quick.belief`` does say in ``known`` how likely a monster is in each cell."""
+    read the laid cards better than ``quick.belief`` does say in ``known`` how likely a monster is in each cell; ``net``
+    judges the positions the tries end in."""
     left = choices(s)
     if len(left) == 1:
         return left[0], [(0.5, left[0])]
@@ -126,7 +128,7 @@ def think(s: Site, seat: int, r: random.Random, budget: Budget, clock: Optional[
             for m in order:
                 w = world.clone()
                 w.do(m)
-                v = play_on(w, random.Random(luck), until, care, s.turn, thief)
+                v = play_on(w, random.Random(luck), until, care, s.turn, thief, net)
                 sums[m] += v if seat == GUARDS else 1 - v
                 tries[m] += 1
         order.sort(key=lambda m: -sums[m] / tries[m])
