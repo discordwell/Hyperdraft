@@ -24,7 +24,7 @@ const NO_NEWS = ['pass', 'mark', 'stop', 'hold', 'send', 'home', 'send_all', 'gu
 const VERBS: [RegExp, string][] = [
   [/^Cast /, 'casts '], [/^Play /, 'plays '], [/^Attack with /, 'attacks with '], [/^Attack: /, 'attacks with '], [/^Keep this hand/, 'keeps the hand'],
   [/^(Mulligan: |Draw a new hand).*/, 'takes a new hand'], [/^No blocks/, 'does not block'], [/^No attack/, 'does not attack'], [/^End turn/, 'ends the turn'],
-  [/^Flash back /, 'casts from the graveyard '], [/^(Your|Their) turn$/, 'begins a turn'], [/^Yes: Pay /, 'pays '], [/^No: Pay /, 'does not pay '], [/^Choose /, 'chooses '], [/^Use /, 'uses '],
+  [/^Flash back /, 'casts from the graveyard '], [/^(Your|Their) turn$/, 'begins a turn'], [/^(.+): Pay (.+)$/i, 'pays $2 for $1'], [/^(.+): Discard (.+)$/i, 'discards $2 for $1'], [/^(.+): Don't (pay|discard)$/, 'does not $2 for $1'], [/^(.+): Tapped$/, 'lays $1 tapped'], [/^Choose /, 'chooses '], [/^Use /, 'uses '],
 ];
 
 /** A step from its verb on. The server's words are the reader's ("Cast Doom Blade → their Goblin"); where the other side
@@ -44,7 +44,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
   terms: TERMS,
   signs: withSigns,
   about: (card) => {
-    const text = card.text.replace(/ ?\([^)]*\)/g, '');
+    const text = card.text.replace(/ ?\([^)]*\)/g, '') + (card.warped ? `\nCast for its warp cost ${card.warped}: it leaves at end of turn.` : '');
     return { text, line: card.line, glance: !text && has(card, 'Land'), terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())) };
   },
   beat: blowOf,
@@ -63,7 +63,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
   pickWord: () => 'This one',
   asking: (board) => board.ask?.source ?? null,
   modeName: (move, board) => {
-    const card = board.cards[move.source ?? ''], mode = card?.modes?.[move.modes[0]];
+    const card = board.cards[move.source ?? ''], mode = move.modes.map((m) => card?.modes?.[m]).filter(Boolean).join(' ') || undefined;
     if (move.kind === 'mana' && move.placement) return `Tap for {${move.placement}}`;
     return mode ?? (move.x !== null ? `X = ${move.x}` : card && move.label.startsWith(`${card.name}: `) ? move.label.slice(card.name.length + 2) : move.label);
   },

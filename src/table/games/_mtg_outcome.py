@@ -61,7 +61,7 @@ def came_of(words: Words, events: Iterable[Any], own: Optional[str] = None) -> s
                 was, to = _place(p, "from"), _place(p, "to")
                 what = _moved(was, to)
                 if what and thing != own:
-                    say(what, thing, known=thing in shown or was not in _HIDDEN or to not in _HIDDEN)
+                    say(what, thing, known=thing in shown or was not in _HIDDEN or (to not in _HIDDEN and not (thing in state.objects and state.objects[thing].state.face_down)))
     return ", ".join(what.replace("{}", _together(of)) for what, of in said.items() if of or "{}" not in what)
 
 

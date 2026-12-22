@@ -53,8 +53,8 @@ class Words:
             return "a card"
         if not self.sees(ident):
             return obj.name if obj.zone in (ZoneType.HAND, ZoneType.LIBRARY) else "a face-down card"
-        like = self._like(obj)
-        return obj.name if len(like) < 2 or ident not in like else f"{obj.name} ({like.index(ident) + 1} of {len(like)})"
+        like, name = self._like(obj), obj.name.removesuffix(" Token")
+        return name if len(like) < 2 or ident not in like else f"{name} ({like.index(ident) + 1} of {len(like)})"
 
     def name(self, ident: str) -> str:
         return plain(self.card(ident))
@@ -119,7 +119,7 @@ class Words:
             head, colon, does = label.partition(": ")
             label = f"{head} on {self.all(a.targets)}{colon}{does}"
         if a.modes:
-            label += ": " + "; ".join(mode_texts(self.game, a.source, a.modes))
+            label += ": " + "; ".join(t.rstrip(".") for t in mode_texts(self.game, a.source, a.modes))
         return label
 
     def attack(self, pairs: Iterable[Iterable[str]]) -> str:
@@ -140,20 +140,19 @@ class Words:
         ids = [i for i in P.selection(a.id) if isinstance(i, str)]
         if not mine and any(i in self.state.objects and not self.sees(i) for i in ids):
             return f"Choose {'a card' if len(ids) == 1 else f'{len(ids)} cards'}"
-        said = self.choosing(a)
-        return said if mine else re.sub(r"\byour\b", "their", said)
+        return self.choosing(a, mine)
 
-    def choosing(self, a: Action) -> str:
-        """A whole answer to the open choice: the cards it names, or its source with what was said."""
+    def choosing(self, a: Action, mine: bool = True) -> str:
+        """A whole answer to the open choice: the cards it names, or its source with what was said, in words written for
+        the one who chooses."""
         chosen, choice = P.selection(a.id), self.state.pending_choice
         if not chosen:
             return "Choose nothing"
         if all(isinstance(i, str) and (i in self.state.objects or i in self.state.players) for i in chosen):
             return f"Choose {self.all(chosen)}"
-        if choice is not None and isinstance(chosen[0], bool):
-            return f"{'Yes' if chosen[0] else 'No'}: {choice.prompt}"
+        says = a.label if mine else re.sub(r"\byour\b", "their", a.label)
         source = self.state.objects.get(choice.source_id or "") if choice is not None else None
-        return f"{source.name}: {a.label}" if source is not None and self.sees(source.id) else f"Choose {a.label}"
+        return f"{self.name(source.id)}: {says}" if source is not None and self.sees(source.id) else f"Choose {says}"
 
     def passing(self) -> str:
         if self.game.stack.is_empty():
