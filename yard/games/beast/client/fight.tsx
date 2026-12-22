@@ -736,6 +736,20 @@ export function narrowChipsSmall(numbers: readonly CardNumber[], loud: number | 
   return chips.reduce((a, c) => a + c, 0) + NARROW_CHIP_GAP * Math.max(0, chips.length - 1) > w - 4;
 }
 
+/**
+ * The numbers a card shows in a machine's booth, `w` wide: all of them, or where they would stand over its name, none, and
+ * its Loud alone. Regression (played under One More Crisp, 2026-12-22): The Unboxing's three chips covered half its name.
+ */
+export function boothNumbers(title: string, numbers: readonly CardNumber[], loud: number | null, w: number): readonly CardNumber[] {
+  const wide = [...numbers.map((x) => 24 + chipNumber(x).length * 8 + (x.per !== undefined ? 13 : 0)), ...(loud === null ? [] : [26 + String(loud).length * 8])];
+  let [rows, left] = [0, 0];
+  for (const c of wide) {
+    if (c > left) [rows, left] = [rows + 1, w - 4];
+    left -= c + 2;
+  }
+  return rows + (title.length * 7 > w ? 2 : 1) <= 3 ? numbers : [];
+}
+
 /** The gap between a narrow face's chips. */
 const NARROW_CHIP_GAP = 4;
 
@@ -2220,7 +2234,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const w = booth?.w ?? Math.round(OUT_CARD.w * 1.3);
     const h = Math.round((w * OUT_CARD.h) / OUT_CARD.w);
     const face = faceOf(c, uid, then);
-    return { name: c.name, w, h, drawn: booth === undefined ? <Card face={face} w={w} h={h} zone="net" kindWord={false} spine /> : w < WORDLESS_UNDER ? <PictureCard face={face} w={w} h={h} /> : <NarrowCard face={face} numbers={cardNumbers(then, c)} w={w} h={h} playable selected={false} zone="booth" /> };
+    return { name: c.name, w, h, drawn: booth === undefined ? <Card face={face} w={w} h={h} zone="net" kindWord={false} spine /> : w < WORDLESS_UNDER ? <PictureCard face={face} w={w} h={h} /> : <NarrowCard face={face} numbers={boothNumbers(c.name, cardNumbers(then, c), face.loud ?? null, w)} w={w} h={h} playable selected={false} zone="booth" /> };
   };
   // A door shut pays: its price is counted out one thing at a time, and more tune in with each (the coordinator, 2026-12-22).
   const tally: Tally | null = shutNow === null || shutNow.prices.length === 0 ? null : { prices: shutNow.prices, counted, big: slamOf(shutNow.heads) };

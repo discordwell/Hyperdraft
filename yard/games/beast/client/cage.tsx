@@ -53,7 +53,7 @@ import { Leaving } from "./one-hand.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
 import { ENDS_UNDER, countedWhy, statusLine } from "./table.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
-import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, pastGoes, plateMarks, thingFigure } from "./shape.tsx";
+import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, isMade, pastGoes, plateMarks, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
 import { SEAT } from "./shares.ts";
 import { asWho, tipOf } from "./who.ts";
@@ -396,12 +396,16 @@ const IN_ITS_NUMBERS: readonly FoeSign["kind"][] = ["swells", "copies", "winds",
 /**
  * What the things' own rules will do to one thing, as the marks its line wears before it happens (2026-12-22): with the
  * card held, as it is played, and as he ends the turn after it; with none, as he ends the turn now. `but`: the kinds
- * said elsewhere on the page.
+ * said elsewhere on the page. What a machine makes of a card is said at its booths while it is loose (signs.tsx `Machine`),
+ * and here once it is in the cage, or would be with the card held: it works on the card all the same if the cage bursts.
+ * Regression (played under One More Crisp, 2026-12-22): shut in and bursting out, it upgraded a card with nothing said.
  */
 export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: number, card: (uid: number) => string, but: readonly FoeSign["kind"][] = []): readonly SignMark[] {
   const signs = pv === null ? (turn?.signs ?? []) : [...pv.does, ...pv.signs];
   const name = (u: number): string => turn?.cage.things.find((x) => x.uid === u)?.name ?? "It";
-  return signs.flatMap((s, i) => ("thing" in s.on && s.on.thing === uid && ![...IN_ITS_NUMBERS, ...but].includes(s.kind) ? [{ key: `sign-${i}`, glyph: SIGN_GLYPH[s.kind], n: s.n ?? null, tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
+  const caged = pv?.things[uid]?.inCage ?? turn?.cage.things.find((x) => x.uid === uid)?.inCage ?? false;
+  const here = (s: FoeSign): boolean => (isMade(s.kind) ? caged && s.foe === uid : "thing" in s.on && s.on.thing === uid);
+  return signs.flatMap((s, i) => (here(s) && ![...IN_ITS_NUMBERS, ...but].includes(s.kind) ? [{ key: `sign-${i}`, glyph: SIGN_GLYPH[s.kind], n: s.n ?? null, tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
 }
 
 /** The signs of a play that a card says on itself, since they are about it or about its next play (cage/foes/gold.ts). */
