@@ -75,6 +75,17 @@ def _party(s, i, r, p, gone):
     C.hurt(s, 1 - i, 1, "Joyful Walker")
 
 
+def _cheer(s, i, r, p, new):
+    for o in s.seats[i].floor:
+        if o is not r:
+            o.turn += 1
+
+
+def _scouted(s, i, r, p, n):
+    if r.card.kind == C.CHASSIS:
+        s.seats[i].bonus += 1
+
+
 def _climbed(s, i, r, p):
     r.ready = True
 
@@ -114,8 +125,8 @@ CARDS = (
             on={"power": lambda s, i, r, p: len(s.seats[i].floor) - 1}),
     chassis("Magenta Buzzer", 2, 3, 1, 1, "Only a robot with no parts can block it.",
             on={"dodges": lambda s, a, b: bool(b.parts)}),
-    chassis("Affection-Bot", 2, 1, 4, 2, "When a part is welded on it, or a drone climbs onto it, draw a card.",
-            on={"welded_here": lambda s, i, r, p, new: C.draw(s, i, 1)}),
+    chassis("Affection-Bot", 2, 1, 4, 2, "When a part is welded on it, or a drone climbs onto it, your other robots have "
+            "+1 power this turn.", on={"welded_here": _cheer}),
     chassis("Skitterswarm", 3, 1, 2, 1, "When you build it, build two Tinkerlings.", on={"build": _tinker(2)}),
     chassis("Crowd Marcher", 3, 3, 4, 1, "When it attacks, +1 power for each robot attacking beside it.",
             on={"attacks": _crowd}),
@@ -126,8 +137,8 @@ CARDS = (
             on={"aura": _hum}),
     # drones
     weapon("Joybuzzer", 1, 2, 1, DRONE, drone=True),
-    weapon("Scout Drone", 1, 1, 2, DRONE + " When its robot gets through to the workshop, draw a card.", drone=True,
-           on={"through": lambda s, i, r, p, n: C.draw(s, i, 1)}),
+    weapon("Scout Drone", 1, 1, 2, DRONE + " When a robot it rides on gets through to the workshop, you have "
+           "1 more compute next turn.", drone=True, on={"through": _scouted}),
     weapon("Tickle-Saw", 2, 3, 1, DRONE + " Before its robot hits another, it cuts the outermost part off it.",
            drone=True, on={"cuts": True}),
     gadget("Affection Module", 1, 1, 2, DRONE + " When it is welded on a robot, that robot is ready.", drone=True,

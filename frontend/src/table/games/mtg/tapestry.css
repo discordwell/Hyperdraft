@@ -259,7 +259,7 @@
   .ty[data-mode=full] .t-hand-card, .ty[data-mode=full] .t-hand-card[data-can=use] { transform: translate(var(--x), var(--sink)) rotate(var(--turn)); }
   .ty[data-mode=full] .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), -34%) scale(1.5); }
   .ty-buttons { left: calc(var(--u) * 8); right: calc(var(--u) * 8); bottom: calc(var(--u) * 6); width: auto; display: flex; flex-direction: row-reverse; } .ty .t-controls { flex: 1; } .ty-beside { flex: none; } .ty-beside .ty-small { max-width: calc(var(--u) * 54); } .ty-beside .ty-never { max-width: none; width: calc(var(--u) * 70); }
-  .t-table .ty .t-controls > .t-undo.t-button { flex: none; width: calc(var(--u) * 48); font-size: 0; } .ty .t-undo > span { font-size: calc(var(--u) * 24); }
+  .t-table .ty .t-controls > .t-undo.t-button { flex: none; width: calc(var(--u) * 48); font-size: 0; } .t-table .ty .t-controls > .t-undo.t-button[data-back] { width: calc(var(--u) * 76); font-size: calc(var(--u) * 19); } .ty .t-undo[data-back] > span { display: none; } .ty .t-undo > span { font-size: calc(var(--u) * 24); }
   .t-table .ty .ty-small { white-space: normal; text-wrap: balance; line-height: .95; }
   .t-table .ty .t-controls > .t-button { min-height: calc(var(--u) * 44); font-size: calc(var(--u) * 21); } .t-table .ty .t-controls > .t-end { font-size: calc(var(--u) * 24); } .t-table .ty .ty-small { min-height: calc(var(--u) * 44); font-size: calc(var(--u) * 16); }
   .ty-could { padding: calc(var(--u) * 3) calc(var(--u) * 7); font-size: calc(var(--u) * 15.5); } .ty-if-blocks { font-size: calc(var(--u) * 17); }

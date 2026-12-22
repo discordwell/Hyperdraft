@@ -65,5 +65,6 @@ export default defineGame<DepthsBoard>({
     </span>
   ),
   endWord: (move) => (move.kind === 'let' ? 'Brace' : 'End turn'),
+  pickWord: (move) => (move.kind === 'guard' ? 'Guard' : move.label),
   banner: (board) => (board.shot ? null : 'Your turn'),
 });

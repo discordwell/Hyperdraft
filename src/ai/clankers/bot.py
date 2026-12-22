@@ -44,7 +44,7 @@ QUICKEST = Level(beam=1, depth=6, ends=1, attacks=1, after=1, reply=False)
 QUICKER = Level(beam=2, depth=6, ends=3, attacks=2, after=1, reply=True)
 REGULAR = Level(beam=3, depth=5, ends=3, attacks=1, after=1, reply=False, seconds=1.0)
 QUICK = Level(beam=6, depth=7, ends=8, attacks=2, after=2, reply=True)
-HARD = Level(beam=18, depth=9, ends=36, attacks=3, after=4, reply=True, tries=60)
+HARD = Level(beam=18, depth=9, ends=36, attacks=3, after=4, reply=True, tries=60, seconds=2.5)
 
 JUDGE = learned()
 LOST = -300.0  # a turn after which what stands there already wins for the other side

@@ -32,6 +32,7 @@ function modeName(move: Move, board: DuelBoard) {
 
 /** What the button says that gives the answer pointed out: the card itself is seen there. */
 function pickWord(move: Move, board: DuelBoard): string {
+  if (move.kind === 'answer') return { trap: 'Fire it', monster: 'Use it' }[board.cards[move.source!].kind as string] ?? 'Play it';
   const what = move.kind === 'pick' ? board.asks?.what ?? '' : '', at = move.targets[0];
   if (what === 'hero' && (['you', 'foe'] as const).some((s) => board[s].monsters.includes(at) || board[s].backs.includes(at))) return ASKS.destroy[1];
   return ASKS[what]?.[1] ?? move.label;

@@ -55,6 +55,8 @@ export interface Play<B extends Board = Board> {
   beside: Move[] | null;
   /** Pointed out as the answer to what is asked, and not given yet: the same again, or the big button, does it. */
   marked: Move | null;
+  /** What a card raised to answer them does now: the big button does it, and so does a second touch where it needs no target. */
+  fires: Move | null;
   /** The hand card under the pointer or finger. */
   raised: string | null;
   looking: Look | null;

@@ -87,6 +87,17 @@ export function question(moves: readonly Move[], hold: Hold, nowhere = NONE): Qu
   return { spots, whole, itself };
 }
 
+/** Decisions that a move of the other side waits for. */
+const WAITS = /^(respond|block)$/;
+/** Whether what is taken up now answers a move of theirs that waits, and could be let be. */
+export const replying = (ask: string | null, theirs: boolean, pass: Move | undefined): boolean => theirs && ask !== null && WAITS.test(ask) && pass !== undefined;
+
+/** The only thing that what is held can do, where it is not to be aimed: a trap that asks for no target. */
+export function loneOf(moves: readonly Move[], hold: Hold, nowhere = NONE): Move | null {
+  const own = openTo(moves, hold, nowhere);
+  return own.length === 1 && !own[0].targets.length ? own[0] : null;
+}
+
 /** Whether the next answer is a thing on the board, not a place for it. */
 export const hasThings = (q: Pick<Question, 'spots'>): boolean => [...q.spots.keys()].some((s) => s.startsWith('thing:'));
 

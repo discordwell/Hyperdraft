@@ -231,7 +231,7 @@ const labelOf = (move: Move) => move.label;
 
 /** Undo and the button that ends the turn, with the game's reminder over it. Every board stands these by its hand; without them the frame does, in the corner. */
 export function Controls({ children, className = '' }: { children?: ReactNode; className?: string }) {
-  const { game, table, board, bind, asked, hold, marked, make, drop, sent, note } = usePlay();
+  const { game, table, board, bind, asked, hold, marked, fires, make, drop, sent, note } = usePlay();
   const own = useRef<HTMLDivElement>(null);
   const hurried = useRef(-Infinity); // when "Next" was last pressed, or what came up in its place by one who went on pressing
   const { undo } = table;
@@ -261,7 +261,8 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   };
   return (
     <div ref={own} className={`t-controls ${className}`} onClickCapture={calm}>
-      {!table.page?.watch && <button
+      {/* While a card is raised to answer them, the place of Undo puts it back. */}
+      {fires ? <button type="button" className="t-button t-undo" data-back="" onClick={drop}><span aria-hidden>↓</span> Put back</button> : !table.page?.watch && <button
         type="button" className="t-button t-undo" aria-disabled={!undo.can || undefined}
         title={undo.can ? 'Take the last move back' : undo.why ?? undefined}
         onClick={() => (undo.can ? void undo.take() : note(waits || plays ? NOT_YET : undo.why ?? 'Nothing to undo', 'controls'))}
@@ -270,7 +271,8 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
         {!undo.can && undo.why && table.yours && <small>{undo.why}</small>}
       </button>}
       {children}
-      {stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>Done</button>
+      {fires ? <MoveButton move={fires} className="t-end">{(game.pickWord ?? labelOf)(fires, board)}</MoveButton>
+        : stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>Done</button>
         : hold && !sent ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
           : marked && !sent ? <button type="button" className="t-button t-end" onClick={() => make(marked)}>{(game.pickWord ?? labelOf)(marked, board)}</button>
           : end ? <MoveButton move={end} className="t-end">{(game.endWord ?? endWordOf)(end, board)}{reminder && <span className="t-reminder">{reminder}</span>}</MoveButton>
