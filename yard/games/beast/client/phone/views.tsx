@@ -14,7 +14,7 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../pictured.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
-import { CardsCell, fullestOf } from "../offer.tsx";
+import { CardsCell, shutInOf } from "../offer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem, RunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
@@ -350,7 +350,7 @@ export function PhoneReward(props: Dressed) {
   const head = rewardHeading(o);
   const opening = o.screen.view === "reward" && o.screen.opening === true;
   const story = close === null ? null : `${close.by} ${close.text}`;
-  const shut = fullestOf(o);
+  const shut = shutInOf(o);
   const l = phoneRewardLayout(props.box.size, { cell: shut.length > 0, bonus: parts.bonus.length, bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, story, opening, ways: parts.plain.length, bag: parts.cards.length > 0 ? bagWords(o, 1, true) : null });
   const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
   return (
@@ -364,7 +364,7 @@ export function PhoneReward(props: Dressed) {
           <NanPicture w={rectOf(l, "nan")!.w} h={rectOf(l, "nan")!.h} />
         </div>
       )}
-      {rectOf(l, "cell") !== null && <CardsCell kinds={shut} cards={parts.cards.length} w={rectOf(l, "cell")!.w} h={rectOf(l, "cell")!.h} style={{ position: "absolute", left: rectOf(l, "cell")!.x, top: rectOf(l, "cell")!.y }} />}
+      {rectOf(l, "cell") !== null && <CardsCell shut={shut} cards={parts.cards.length} w={rectOf(l, "cell")!.w} h={rectOf(l, "cell")!.h} style={{ position: "absolute", left: rectOf(l, "cell")!.x, top: rectOf(l, "cell")!.y }} />}
       {parts.cards.length > 0 && (
         <div data-zone="reward" style={{ ...box(rectOf(l, "offer") ?? { x: 0, y: 0, w: 0, h: 0 }), overflow: l.cardsScroll ? "auto hidden" : "visible" }}>
           {/* Not clipped where the cards stand still: a rarity tag hangs over its card's top. */}

@@ -270,13 +270,13 @@ export type RewardNeeds = {
   /** The run's opening reward: Nan's picture over her three things. */
   readonly opening: boolean;
   readonly ways: number;
-  /** The fullest cell over the cards it gave (offer.tsx `CardsCell`). */
+  /** The fight's cells over the cards they gave (offer.tsx `CardsCell`). */
   readonly cell?: boolean;
   /** What a card taken does to the bag (bag.tsx `bagWords`), beside the heading; absent for none. */
   readonly bag?: string | null;
 };
 
-/** The fullest cell's height over its cards, and the narrowest a card is where there are more than three to choose from. */
+/** Those cells' height over the cards, and the narrowest a card is where there are more than three to choose from. */
 export const REWARD_CELL_H = 46;
 const MANY_FACE_LEAST = 88;
 
@@ -286,7 +286,7 @@ export const TAKE_W = 72;
 
 /**
  * The reward: the heading over the cards offered (each a face of at least 136, or narrower so that four or five all stand
- * in sight, a tap raising its whole face and TAKE), their cell between where the fight's fullest gave them,
+ * in sight, a tap raising its whole face and TAKE), the fight's cells between them where those gave them,
  * or the trophies a row each (its picture, its name and words at 12 px, TAKE); in the column, what the cells paid, the
  * room's way out, Nan's picture on the opening reward, and the way on (SKIP, LEAVE IT) at its foot.
  */
