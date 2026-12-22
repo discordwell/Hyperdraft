@@ -7,7 +7,7 @@ import { ALIKE, alike, bySeed } from "../src/reading-since.ts";
 import { apartInLots, student } from "../src/how-sure.ts";
 import { candidates, hints } from "../src/reading.ts";
 import type { Chunk } from "../src/reading-plan.ts";
-import { SHAPE, deckKinds, fitting, flagsOf, inTurn, mixes, next } from "../src/reading-plan.ts";
+import { SHAPE, deckKinds, fitting, flagsOf, inTurn, mixes, next, patience } from "../src/reading-plan.ts";
 import { mix, unit } from "../src/model.ts";
 import { MOST_LINES, filed, lines as marked, page } from "../src/reading-words.ts";
 import type { World } from "./reading-world.ts";
@@ -485,6 +485,14 @@ describe("what the last change did", () => {
     expect(lines(f)[0]).toMatch(/^Easier than the build before .*, sure\. On the same seeds the strongest test player won \d+ of 80 where it had won 0 and /);
   });
 
+  it("where time was too short to play the build before, the page says that it cannot tell what changed", () => {
+    const one = plain("strongest", 1, 0).map((p) => ({ ...p, arm: { ...PLAIN, arm: "before" } as Arm }));
+    const foot = (played: readonly Played[]): string => lines(read(played, { before: THEN })).at(-1)!;
+    expect(foot([...plain("strongest", 11, 9), ...one])).toContain("There was no time for enough runs to say what changed since the build before (999999999).");
+    const both = plain("strongest", 10, 10).map((p) => ({ ...p, arm: { ...PLAIN, arm: "before" } as Arm }));
+    expect(foot([...plain("strongest", 11, 9), ...both])).not.toContain("to say what changed");
+  });
+
   it("where the list of what the cards are worth changed too, both builds are played with cards drawn, and the players' own runs prove nothing", () => {
     const w: World = { base: 0, habits: -1, rewards: 13, seconds: 1, cards: [...["a", "b", "c", "d"].map((id) => ({ id, worth: 0, kind: "ember" })), ...["e", "f", "g", "h"].map((id) => ({ id, worth: 0, kind: "tide" }))] };
     const { played } = readWorld({ ...w, before: { ...w, base: -9 }, otherList: true }, 2500, seeds(5));
@@ -715,7 +723,7 @@ describe("the page before, and this one", () => {
     const words = page(old).replace("\n\n- ", "\n\n- **PUT RIGHT at 13:57: The Queen was our player's fault.** Take the wins below as too low.\n- **A line a person wrote.** It stands.\n- ");
     const second = read(other(30, 10), next_(old));
     const text = page(second, words);
-    expect(text.split("\n").filter((l) => l.includes("person"))).toEqual([`- **On the page of that build (a1b2c3d4e) a person put this right:** "PUT RIGHT at 13:57: The Queen was our player's fault. Take the wins below as too low."`]);
+    expect(text.split("\n").filter((l) => l.includes("person"))).toEqual([`- **On the page of the build before (a1b2c3d4e) a person put this right:** "PUT RIGHT at 13:57: The Queen was our player's fault. Take the wins below as too low."`]);
     const third = next_(onFile(second), { commit: "c".repeat(40), before: { commit: "b".repeat(40), built: "2026-12-21", known: null, otherList: false } });
     expect(page(read(plain("strongest", 20, 20), third), text)).not.toContain("put this right");
     // Nor where the build this one is set beside is another than that page's.
@@ -942,6 +950,18 @@ describe("which runs are played", () => {
     expect(fitting(14, 2.3 * min, took)).toBe(0);
     // Once many are known, the longest of them is time enough.
     expect(fitting(14, 2 * min, [...took, ...took])).toBe(1);
+  });
+
+  it("waits three times as long for a run as the slowest of its kind took, and never more than a fifth of its time: one that does not end held two slots of three for the last third of a reading", () => {
+    const took = [20, 24, 75, 140, 286];
+    expect(patience(took, 35)).toBe(7);
+    expect(patience(took, 60)).toBe(12);
+    expect(patience(took, 120)).toBe(15);
+    expect(patience([2, 3, 4, 5, 120], 60)).toBe(6);
+    // Before enough are known none is given up early, and no reading is so short that a run of a few minutes is.
+    expect(patience([2], 60)).toBe(12);
+    expect(patience([2, 2, 2, 2, 2], 60)).toBe(5);
+    expect(patience(took, 5)).toBe(5);
   });
 
   it("where too few runs drew cards to name one to try, the time that is left goes to whatever has the fewest runs", () => {

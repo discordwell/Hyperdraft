@@ -33,7 +33,7 @@ import { readRows } from "../src/kit-row.ts";
 import type { Before, BySeed, DeckKind, Facts, Failed, Pilot, Played, Who } from "../src/reading.ts";
 import { alike, enoughDecks, factsOf, gaveUp, kitOf, knownFrom, pilotOf } from "../src/reading.ts";
 import type { Ask, Chunk, Design } from "../src/reading-plan.ts";
-import { SHAPE, deckKinds, design, fitting, flagsOf, inTurn, next } from "../src/reading-plan.ts";
+import { SHAPE, SHORTEST, deckKinds, design, fitting, flagsOf, inTurn, next, patience } from "../src/reading-plan.ts";
 import { asThisKit, bySeed, joined, kitsIn } from "../src/reading-since.ts";
 import { filed, page } from "../src/reading-words.ts";
 import { brought, hostedEarlier, judgedOtherwise, readOn } from "../src/readings-watch.ts";
@@ -332,14 +332,8 @@ function take(): Job | null {
   return { chunk: c };
 }
 
-/** Minutes after which a run is given up at the most, and at the least. */
-const LONGEST = 15;
-const SHORTEST = 5;
-/** Three times the slowest run of its kind so far, that none is given up for being a long one. */
-function patience(c: Chunk): number {
-  const s = allPlayed().flatMap((p) => (p.arm.who === c.arm.who && p.arm.quick === c.arm.quick ? [p.row.seconds] : []));
-  return s.length < 5 ? LONGEST : Math.max(SHORTEST, Math.min(LONGEST, Math.ceil((3 * Math.max(...s)) / 60)));
-}
+/** The minutes after which a run of the chunk is given up. */
+const waits = (c: Chunk): number => patience(allPlayed().flatMap((p) => (p.arm.who === c.arm.who && p.arm.quick === c.arm.quick ? [p.row.seconds] : [])), minutes);
 
 const children = new Map<ReturnType<typeof spawn>, Chunk>();
 atEnd(() => children.forEach((_, c) => c.kill("SIGTERM")));
@@ -368,7 +362,7 @@ function run({ chunk: c, bounded }: Job, slots: Lease): Promise<void> {
   const from = Date.now();
   const asked = flagsOf(c.arm, kinds);
   const flags = bounded === undefined ? asked : [...asked.map((f, i) => (asked[i - 1] === "--player" ? `${f}${BOUNDED}` : f)), ...(asked.includes("--draft") ? [] : AS_IT_DID)];
-  const its = bounded === undefined ? { from: c.from, runs: c.runs, limit: patience(c), out: `${c.file}.jsonl` } : { from: SEED_POOLS[c.seeds].indexOf(bounded), runs: 1, limit: SHORTEST, out: secondTry(c, bounded) };
+  const its = bounded === undefined ? { from: c.from, runs: c.runs, limit: waits(c), out: `${c.file}.jsonl` } : { from: SEED_POOLS[c.seeds].indexOf(bounded), runs: 1, limit: SHORTEST, out: secondTry(c, bounded) };
   const build = c.arm.arm === "before" ? ["--commit", before!] : tree ? ["--tree"] : ["--commit", commit];
   const child = spawn(process.execPath, [RUNNER, "--game", game, ...build, ...flags, "--seeds", c.seeds, "--from", String(its.from), "--runs", String(its.runs), "--workers", "1", "--limit", String(its.limit), "--out", file(its.out)], {
     cwd: YARD,

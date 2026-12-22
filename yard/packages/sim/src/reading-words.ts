@@ -469,14 +469,14 @@ const likeStrongest = (f: Facts): boolean => {
 };
 
 /** How the page was read, and what its two words mean. */
-function howLine(f: Facts, { decks, cards }: { readonly decks: Decks | null; readonly cards: Cards | null }): string {
+function howLine(f: Facts, { decks, cards, beside }: { readonly decks: Decks | null; readonly cards: Cards | null; /** The page says what changed since the build before. */ readonly beside: boolean }): string {
   const habits = f.players.some((p) => p.who === "habits") ? ` The player with habits is the strongest one made to choose as people do: it improves cards at most rests, takes most hard fights and every gift, passes more cards act by act, and learns a foe's own rule only by meeting it.${likeStrongest(f) ? "" : " It lacks a setting that the strongest one has for this game alone, so the two are not set beside each other."}` : "";
   const forced = forcedRuns(f.decks);
   const noDecks = decks === null && f.kinds.length > 1 && (f.decks === null || forcedLine(f.decks) === null);
   const unasked = [...(noDecks ? [forced === 0 ? "kinds of deck" : `enough runs of each kind of deck (${forced} played)`] : []), ...(cards === null ? ["single cards"] : [])];
   const none = cards !== null && cardLines(cards).length === 0 ? ` Of ${cards.pool} cards the ${cards.tried.length} likeliest to matter were tried, and none stands out.` : "";
   const older = !f.older ? "" : ` ${bold(`${f.older === f.runs ? "They" : `${capital(number(f.older))} of them`} were played by an earlier version of the test players`)}, whose faults mended since may be in these numbers.`;
-  return `How: ${runs(f.runs)} on Hard in ${f.minutes} ${f.minutes === 1 ? "minute" : "minutes"}.${older}${unasked.length === 0 ? "" : ` There was no time for ${list(unasked, "or")}.`}${none}${quickly(f.pilot)}${habits} "Sure" is something luck does less than once in 1000, "likely" less than once in 20.${f.before === null ? " It is set beside no earlier build." : ""}`;
+  return `How: ${runs(f.runs)} on Hard in ${f.minutes} ${f.minutes === 1 ? "minute" : "minutes"}.${older}${unasked.length === 0 ? "" : ` There was no time for ${list(unasked, "or")}.`}${none}${quickly(f.pilot)}${habits} "Sure" is something luck does less than once in 1000, "likely" less than once in 20.${f.before === null ? " It is set beside no earlier build." : beside ? "" : ` There was no time for enough runs to say what changed since ${theBuildBefore(f.before)}.`}`;
 }
 
 /** Asked of the game's lead at the foot of the page, until the build states its kinds of deck itself. */
@@ -509,7 +509,7 @@ function putRight(f: Facts, old: string | null): string[] {
   const on = titled(old ?? "");
   if (old === null || on === null || f.before?.commit.startsWith(on) !== true) return [];
   const its = old.split("\n").flatMap((l) => (l.startsWith("- ") ? [l.slice(2).replaceAll("**", "")] : []));
-  return its.filter((l) => PUT_RIGHT.test(l)).map((l) => `${bold(`On the page of that build (${short(f.before!.commit)}) a person put this right:`)} "${l}"`);
+  return its.filter((l) => PUT_RIGHT.test(l)).map((l) => `${bold(`On the page of ${theBuildBefore(f.before!)} a person put this right:`)} "${l}"`);
 }
 
 /** The lines of a page. `old`: the words of the page there was before it. */
@@ -526,8 +526,8 @@ export function lines(f: Facts, old: string | null = null): string[] {
   const say = (worth: number, ...texts: readonly (string | null)[]): void => texts.forEach((text) => text !== null && out.push({ text, worth }));
   if (f.same !== null) say(9, ...sameLines(f.same));
   say(9, ...broken);
-  if (told !== null) say(9, `${told}${noLongerBroken(f, f.before!)}`);
-  else if (f.before !== null) say(9, ...changes(f, f.before));
+  const changed = told !== null ? [`${told}${noLongerBroken(f, f.before!)}`] : f.before !== null ? changes(f, f.before) : [];
+  say(9, ...changed);
   say(9, ...putRight(f, old));
   if (f.signs) say(9, signLine(f.signs, verdict !== null && fell(verdict), f.names ?? {}));
   const fights = (): void => {
@@ -552,7 +552,7 @@ export function lines(f: Facts, old: string | null = null): string[] {
   const choosing = [f.picks === null ? "" : `${picksLine(f.picks)}${readOn(f, "picks")}`, blind === null ? "" : `${blind}${readOn(f, "blind")}`].filter((x) => x !== "");
   if (choosing.length > 0) say(5, choosing.join(" "));
   if (cards !== null) say(8, ...cardLines(cards).map((l) => `${l}${readOn(f, "cards")}`));
-  const foot = [howLine(f, { decks, cards }), ...(f.stated ? [] : [askLine(decks !== null)])];
+  const foot = [howLine(f, { decks, cards, beside: changed.length > 0 || f.same !== null }), ...(f.stated ? [] : [askLine(decks !== null)])];
   while (out.length > MOST_LINES - foot.length) out.splice(out.map((l) => l.worth).lastIndexOf(Math.min(...out.map((l) => l.worth))), 1);
   return [...out.map((l) => l.text), ...foot];
 }

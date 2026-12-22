@@ -178,6 +178,19 @@ export type Ask = {
   readonly fits?: number;
 };
 
+/** Minutes after which a run is given up at the most, and at the least. */
+const LONGEST = 15;
+export const SHORTEST = 5;
+/**
+ * After how many minutes a run is given up: three times the slowest of its kind so far, that none is given up for being a
+ * long one, but no more than a fifth of the reading's time, or one that never ends holds its slot for half of it.
+ * `seconds`: what the runs of its kind took.
+ */
+export function patience(seconds: readonly number[], minutes: number): number {
+  const most = Math.max(SHORTEST, Math.min(LONGEST, Math.floor(minutes / 5)));
+  return seconds.length < 5 ? most : Math.max(SHORTEST, Math.min(most, Math.ceil((3 * Math.max(...seconds)) / 60)));
+}
+
 /** The player whose wins are nearest half its runs: where nearly all are won, or nearly none, a card's doing hardly shows. */
 export function nearestHalf(whos: readonly Who[], played: readonly Played[], quick: boolean): Who {
   const off = (w: Who): number => {
