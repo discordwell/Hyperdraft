@@ -29,7 +29,7 @@ for (const kind of ['square', 'hex']) test(`${kind}: the cost on the button, eve
     for (const [id, b] of was) {
       const n = is.get(id), gone = a.gone.some((e) => e.id === id)
       assert.equal(!n, gone, `${id} is shown as gone when it is`)
-      if (n) { assert.equal(b.hull - (a.hurt.get(id)?.dmg ?? 0), n.hull); assert.deepEqual(a.paths.get(id)?.at(-1) ?? b.at, n.at) }
+      if (n) { assert.equal(Math.max(0, b.hull - (a.hurt.get(id)?.dmg ?? 0)), n.hull); assert.deepEqual(a.paths.get(id)?.at(-1) ?? b.at, n.at) }
     }
     assert.equal(a.shots.reduce((n, q) => n + (q.guns ? q.lines.length : 1), 0), events.filter((e) => e.t === 'gun' || e.t === 'shot').length)
     shots += a.shots.length

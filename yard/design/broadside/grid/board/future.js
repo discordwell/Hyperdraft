@@ -33,7 +33,9 @@ export function sides(rules, state) {
   const out = {}, seen = rules.see(state)
   for (const k of rules.legal(state)) if (k.to?.side && !k.card && k.kind === 'fire') {
     const s = rules.step(state, k.key).state, r = rules.step(s, 'end'), t = read(r.events, seen, rules.see(r.state), [])
-    out[k.to.side] = { key: k.key, shot: t.shots.find((q) => q.by === 'me' && q.side === k.to.side) ?? null }
+    const shot = t.shots.find((q) => q.by === 'me' && q.side === k.to.side) ?? null, hit = new Set(shot?.hits.map((h) => h.to))
+    if (shot) shot.sunk = t.gone.filter((e) => hit.has(e.id) && e.why !== 'spent').length
+    out[k.to.side] = { key: k.key, shot }
   }
   return out
 }

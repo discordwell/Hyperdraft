@@ -2,7 +2,8 @@
 //   move (what is lighter makes room) -> touch -> fire -> shove -> the next cell.
 // What each will do is settled before the first one moves, and nothing is thrown until the last event is past.
 // A piece: { id, n, shape, at, face, w, hull, ...yours }. w is its weight: it pushes what is lighter and is stopped by the rest.
-// A piece with `vital` stays on the board at hull 0, and the turn stops there.
+// A piece with `vital: true` stays on the board when its hull is gone, and the turn plays on, so that what is shown of a lost turn is all of it.
+// With `vital: 'end'` the turn stops the moment it falls: a foe whose fall wins the fight.
 
 /** A copy of a state: plain JSON, a few times faster than going through text. */
 export function copy(x) {
@@ -57,7 +58,7 @@ export function table(B, s, out, { crash = () => {} } = {}) {
     /** dmg comes off the hull; `stopped` is what a shield took. */
     hit: (p, { by, dmg, stopped = 0, cell }) => {
       if (!s.pieces.includes(p)) return
-      const took = Math.min(p.hull, dmg)
+      const took = p.vital ? dmg : Math.min(p.hull, dmg)
       p.hull -= took
       say({ t: 'hit', by, to: p.id, dmg: took, stopped, cell })
       if (p.hull <= 0 && !p.vital) t.gone(p, 'destroyed')
@@ -120,7 +121,7 @@ export function table(B, s, out, { crash = () => {} } = {}) {
  */
 export function play(B, s, out, toy) {
   const dice = s.dice, t = table(B, s, out, toy), here = (p) => s.pieces.includes(p)
-  const stop = () => s.pieces.some((p) => p.vital && p.hull <= 0)
+  const stop = () => s.pieces.some((p) => p.vital === 'end' && p.hull <= 0)
   s.dice = null
   const row = s.pieces.map((p) => ({ p, paces: toy.paces(s, p) })).sort((a, b) => a.p.n - b.p.n || (a.p.id < b.p.id ? -1 : 1))
   const shoot = (p, i) => { if (!here(p) || stop()) return; toy.fire?.(s, p, i, t); t.settle() }

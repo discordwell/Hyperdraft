@@ -97,29 +97,29 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         else if (!q.act && q.kind !== 'her' && a.do !== 'move') go(q, 'hit', { from: p ? [p.at0.x, p.at0.z] : [q.at0.x + S, q.at0.z] }) }) }
       const along = (s, from = 0.1) => { for (const w of a.with ?? []) if (on.has(w.id)) carry(w.id, w.to, s * from, s) }
       if (a.do === 'move' && p) {
-        const s = big ? 1.7 + 1.05 * a.n : 0.34 + 0.2 * a.n, [x, z] = flat(a.to), dir = Math.atan2(z - p.at0.z, x - p.at0.x), on1 = Math.abs(wrap(dir - p.at0.turn)) < 0.1
+        const s = big ? 1.3 + 0.8 * a.n : 0.3 + 0.16 * a.n, [x, z] = flat(a.to), dir = Math.atan2(z - p.at0.z, x - p.at0.x), on1 = Math.abs(wrap(dir - p.at0.turn)) < 0.1
         if (on1) go(p, 'move', { to: [x, z] }, s); else { if (big) sound('deep', p); carry(a.id, a.to, 0, s) }
-        along(s); does(s); await wait(big ? s * 0.92 : s * 0.7)
+        along(s); does(s); await wait(big ? s * 0.9 : s * 0.6)
       } else if (a.do === 'turn' && p) {
-        const s = big ? 3.4 : 0.4, turn = p.at0.turn + a.by * face(1)
+        const s = big ? 3 : 0.34, turn = p.at0.turn + a.by * face(1)
         go(p, 'turn', { turn }, s)
         if (String(a.from) !== String(a.to)) { const f = p.at0.turn, k = (a.pivot ?? 0) * S, c = [p.at0.x + Math.cos(f) * k, p.at0.z + Math.sin(f) * k]; carry(a.id, a.to, 0, s, slowly, (u) => { const t = f + (turn - f) * u; return [c[0] - Math.cos(t) * k, c[1] - Math.sin(t) * k] }) }
-        along(s, 0.3); does(s); await wait(s * (big ? 0.95 : 0.7))
+        along(s, 0.3); does(s); await wait(s * (big ? 0.93 : 0.5))
       } else if (a.do === 'side' && p) {
         const right = wrap(face(a.face) - p.at0.turn) > 0
-        go(p, 'fire', { side: right ? 'right' : 'left', cells: Math.max(1, ...a.lines.map((l) => l.cells.length)) }, 5.2)
-        does(2.3); await wait(2.9)
+        go(p, 'fire', { side: right ? 'right' : 'left', cells: Math.max(1, ...a.lines.map((l) => l.cells.length)) }, 4.6)
+        does(2.05); await wait(2.4)
       } else if (a.do === 'shot' && p) {
         const end = flat(a.at ?? a.cells.at(-1) ?? [0, 0]); if (a.cells.length || a.at) go(p, p.kind === 'torpedo' || p.kind === 'carrier' || p.kind === 'tugs' ? 'hit' : ({ rammer: 'ram', bomber: 'bomb', tow: 'hook' })[p.kind] ?? 'fire', { at: end })
-        does(0.32); await wait(0.62)
+        does(0.3); await wait(0.4)
       } else if (a.do === 'strike' && p) { go(p, 'strike', { at: flat(a.at) }, 1.3); does(0.4); await wait(0.75) }
       else if (a.do === 'push') { for (const w of a.with) carry(w.id, w.to, 0, 0.35); does(0.35); await wait(0.5) }
       else if (a.do === 'held') await wait(0.25)
       else if (a.do === 'new') { const q = put(a.piece), h = rest(a.piece), [cx, cz] = [h.x - Math.cos(h.turn) * S, h.z - Math.sin(h.turn) * S]; pose(q, h); go(q, 'launch', { from: [cx, cz], to: [h.x, h.z] }); await wait(0.45) }
       else if (a.do === 'gone' && p) { const f = p.at0.turn; go(p, 'move', { to: [p.at0.x + Math.cos(f) * S, p.at0.z + Math.sin(f) * S] }); await wait(0.3); if (!live()) return; drop(p); on.delete(a.id) }
-      else if (a.do === 'order') { say('order', a); if (a.is !== 'given') await wait(0.35) }
+      else if (a.do === 'order') { say('order', a); if (a.is !== 'given') await wait(0.18) }
     }
-    await wait(0.7)
+    await wait(0.6)
   }
 
   /** One picture. dt in seconds. */
