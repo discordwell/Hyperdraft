@@ -170,7 +170,7 @@ export function runParts(): OwnPart[] {
         `The shop sells ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} fittings.`,
         `A common card costs ${eco.cardPrice.common} scrip, an uncommon one ${eco.cardPrice.uncommon} and a rare one ${eco.cardPrice.rare}.`,
         `A common fitting costs ${eco.relicPrice.common}, an uncommon one ${eco.relicPrice.uncommon} and a rare one ${eco.relicPrice.rare}.`,
-        `Taking a card out of your deck costs ${eco.removal.base} scrip the first time, and ${eco.removal.step} more each time after.`,
+        `Taking a card out of your deck costs ${eco.removal.base} scrip the first time, and ${eco.removal.step} more each time after. The shop takes one card a visit.`,
       ],
     },
     {
