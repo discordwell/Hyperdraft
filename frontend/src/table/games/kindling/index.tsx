@@ -41,5 +41,6 @@ export default defineGame<KinBoard>({
   Story,
   reads: (step) => step.kind !== 'feed', // it burns, and what it says does not matter
   modeName,
+  pickWord: (m) => (/^(open|promote)$/.test(m.kind) ? 'To the front' : m.label),
   dies: (from, to) => /front|bench/.test(from) && (to === null || /ghosts$/.test(to)),
 });

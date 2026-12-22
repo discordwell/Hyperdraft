@@ -584,16 +584,40 @@ def can_pay(g: Game, seat: int, cost: Cost, purse: Optional[list] = None, withou
     return not cost.pips or _match(cost.pips, sorted(have, key=lambda h: len(h[1]))) is not None
 
 
-def pay(g: Game, seat: int, cost: Cost, without: Iterable[str] = ()) -> bool:
-    """Tap for ``cost``. What is left untapped is what the rest of the hand can use best."""
+def _wishes(g: Game, seat: int, oid: Optional[str], most: int) -> list[list[Cost]]:
+    """What each other card in hand could still be used for this turn with ``most`` mana, its dearest use first: cast,
+    with its kicker, evoked, or by an ability it has in hand."""
+    out = []
+    for i in g.hand[seat]:
+        card = g.obj[i].card
+        if i == oid or card.land:
+            continue
+        uses: list[Cost] = []
+        if seat == g.active or "Instant" in card.types or "flash" in card.kw:
+            cost = cost_of(g, seat, i)
+            uses = [cost]
+            if card.kicker is not None:
+                uses.append(cost.plus(card.kicker))
+            if card.evoke is not None:
+                uses.append(card.evoke)
+        uses += [a.cost.less(a.less(g, seat)) if a.less is not None else a.cost for a in card.acts if a.zone == "hand"]
+        uses = [c for c in uses if c.pips and c.value <= most]
+        if uses:
+            out.append(sorted(uses, key=lambda c: -c.value))
+    return out
+
+
+def pay(g: Game, seat: int, cost: Cost, oid: Optional[str] = None) -> bool:
+    """Tap for ``cost``, of ``oid``. What is left untapped is what the rest of the hand can use best."""
     if not cost.value:
         return True
-    have = _purse(g, seat, without)
+    have = _purse(g, seat)
     want: dict[str, int] = dict.fromkeys(COLORS, 0)
     for i in g.hand[seat]:
-        for pip in g.obj[i].card.cost.pips:
-            for c in pip:
-                want[c] += 1
+        if i != oid:
+            for pip in g.obj[i].card.cost.pips:
+                for c in pip:
+                    want[c] += 1
     left = {c: sum(1 for h in have if h[1] == c) for c in COLORS}
 
     def dear(h: tuple) -> tuple:
@@ -604,10 +628,26 @@ def pay(g: Game, seat: int, cost: Cost, without: Iterable[str] = ()) -> bool:
     used = _match(cost.pips, have)
     if used is None or len(have) < cost.value:
         return False
+    for k in used:
+        if have[k][1] in left:
+            left[have[k][1]] -= 1
     rest = [k for k in range(len(have)) if k not in used]
+    wishes = _wishes(g, seat, oid, len(have) - cost.value) if cost.generic else []
+
+    def spoils(k: int) -> tuple:
+        """What can no longer be paid for once this one is spent as well."""
+        kept = [have[j] for j in rest if j != k]
+        can = [next((c.value for c in uses if _match(c.pips, kept) is not None), 0) for uses in wishes]
+        return -max(can), -sum(can)
+
     for _ in range(cost.generic):
         rest.sort(key=lambda k: dear(have[k]))
-        k = rest.pop(0)
+        alike: dict[str, int] = {}      # of the ones spent most gladly, one of each colour
+        for k in rest:
+            if have[k][2] == have[rest[0]][2]:
+                alike.setdefault(have[k][1], k)
+        k = min(alike.values(), key=spoils) if wishes and len(alike) > 1 else rest[0]
+        rest.remove(k)
         used.append(k)
         if have[k][1] in left:
             left[have[k][1]] -= 1
@@ -1479,7 +1519,7 @@ def _announce(g: Game, move: tuple, c: Ctx) -> None:
         data = seen(g, o.id)
         if act.tap:
             set_tapped(g, o.id, True)
-        if not pay(g, seat, cost):
+        if not pay(g, seat, cost, o.id):
             raise ValueError(f"{card.name}: not enough mana")
         c.data = data
         if act.pay is not None:
@@ -1501,7 +1541,7 @@ def _announce(g: Game, move: tuple, c: Ctx) -> None:
     tg = _stamped(g, refs)
     if card.delve and how != "free":
         cost = cost.less(_delve(g, c, o.id, cost))
-    if not pay(g, seat, cost):
+    if not pay(g, seat, cost, o.id):
         raise ValueError(f"{card.name}: not enough mana")
     if kick and card.kick_pay is not None:
         card.kick_pay(c)
