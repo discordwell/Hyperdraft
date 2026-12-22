@@ -108,7 +108,7 @@ describe("what an action is said to do", () => {
         n.drew += 1;
         // Which card is given up at the hand's limit is never told by its name, where nobody has seen it.
         const says = (xs: readonly Told[]): string[] => xs.map((t) => (t.ev === FALL_EV.spend ? t.ev : JSON.stringify(t)));
-        const sure = inCommon([said, ...said.others].map((x) => says(x.told)));
+        const sure = inCommon([said, ...said.others()].map((x) => says(x.told)));
         const comes = says(did);
         expect(inCommon([sure, comes]), `seed ${seed}: ${JSON.stringify(a)}`).toEqual(sure);
         n.past += sure.length - said.unknown.from;

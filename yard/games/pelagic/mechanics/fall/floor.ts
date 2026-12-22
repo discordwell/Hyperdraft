@@ -4,8 +4,8 @@
 // same, the biggest is the one that joined first, the smallest the one that joined last.
 
 import type { CardUid, EncSim, EnemyState, EnemyUid } from "../../../../packages/core/src/index.ts";
-import type { Cause, Colour, FallState, Foe, Follower, KeywordName, Kept, Was, Who } from "../types.ts";
-import { PLAIN_WORDS, foeOf, keepsakeWords, wordsOf } from "./data.ts";
+import type { Cause, Colour, Face, FallState, Foe, Follower, KeywordName, Kept, Was, Who } from "../types.ts";
+import { PLAIN_WORDS, foeOf, keepsakeWords, wordsOf, youngOf } from "./data.ts";
 import type { Bearer, Body, Words } from "./lines.ts";
 import { Ctx } from "./lines.ts";
 import { fallTuning } from "./tuning.ts";
@@ -62,6 +62,18 @@ export const ownStatic = (es: EncSim, s: FallState, f: Follower, name: string): 
 
 /** A static of its card, which holds for a young one too. */
 export const cardStatic = (es: EncSim, s: FallState, f: Follower, name: string): number => valueOf(es, s, wordsOf(es.game, f.key, f.tier), name, f);
+
+/** How often each food counts that this card's body eats, young or grown (Ocean Sunfish). */
+const eachFood = (es: EncSim, s: FallState, w: Words, me: Bearer | null): number => Math.max(1, valueOf(es, s, w, "self_eat", me));
+export const foodCounts = (es: EncSim, s: FallState, f: Follower): number => eachFood(es, s, wordsOf(es.game, f.key, f.tier), f);
+/** The food a young one must still eat to be grown; null for one that is grown. */
+export const foodNeeded = (es: EncSim, s: FallState, f: Follower): number | null => (f.young === null ? null : Math.ceil(f.young / foodCounts(es, s, f)));
+/** What a card cast young needs before it is grown: its Young, less what a keepsake takes off; and in food to eat. */
+export const youngNeeds = (es: EncSim, s: FallState, face: Face): number => Math.max(1, youngOf(face) - keepsakeStatic(es, s, "young_less"));
+export function foodToGrow(es: EncSim, s: FallState, key: string, tier: number): number {
+  const w = wordsOf(es.game, key, tier);
+  return w.face === null ? 0 : Math.ceil(youngNeeds(es, s, w.face) / eachFood(es, s, w, null));
+}
 
 /** A static of this creature by name, its guests' counted; 0 where none has it. */
 export function staticOf(es: EncSim, s: FallState, f: Follower, name: string): number {
@@ -120,6 +132,13 @@ export function borrowed(es: EncSim, s: FallState, f: Follower): ReadonlySet<Key
 }
 /** The flag that says a follower with this keyword stood this fight. */
 export const HAD = "had ";
+
+/** What each of hers that borrows keywords has of them now, by its id. */
+export function borrowing(es: EncSim, s: FallState): ReadonlyMap<number, string> {
+  const out = new Map<number, string>();
+  for (const f of allMine(s)) if (borrows(es, f)) out.set(f.id, [...borrowed(es, s, f)].sort().join(" "));
+  return out;
+}
 
 /** What each keyword a body borrows adds to its power and its toughness. */
 const EACH_KEYWORD = 2;
@@ -190,6 +209,9 @@ export function has(es: EncSim, s: FallState, f: Follower, kw: KeywordName): boo
   for (const g of top.guests) if (wordsNow(es, g).keywords.has(kw) || (borrows(es, g) && borrowed(es, s, g).has(kw))) return true;
   return kw === "shoal" && floorStatic(es, s, "all_shoal") > 0;
 }
+
+/** Whether this follower can rise: it has Rise and a card to go back to. */
+export const canRise = (es: EncSim, s: FallState, f: Follower): boolean => f.card !== null && has(es, s, f, "rise");
 
 /** Its Gulp now, 0 without: its own, a guest's, a keepsake's, whichever is said to be. */
 export function gulpOf(es: EncSim, s: FallState, f: Follower): number {

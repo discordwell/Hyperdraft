@@ -235,7 +235,7 @@ function keyAhead(inner: GameState, draft: FallPayload, key: ActionKey): Ahead |
   // What hangs on a card nobody has seen is found by playing it on with others on top of the deck, her look answered:
   // there is doubt only where the turn then ends otherwise. Regression (the player of 2026-12-22): Down They Go, which
   // draws and then burns food, put a "−?" on her life with nothing hidden.
-  const doubt = a.others.some((o) => standing(o.after) !== standing(a.after) && endsAs(inner, draft, o.after) !== endsAs(inner, draft, a.after));
+  const doubt = a.others().some((o) => standing(o.after) !== standing(a.after) && endsAs(inner, draft, o.after) !== endsAs(inner, draft, a.after));
   const verdict = now.won ? "wins" : verdictOf(outcome, theHunter(quiet(a.after)));
   return next === null ? { draft, blocks: [], outcome: null, now, doubt, verdict } : { draft: next, blocks: blocksOf(a.after, next), outcome, now, doubt, verdict };
 }

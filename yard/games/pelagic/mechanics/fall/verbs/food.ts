@@ -4,7 +4,7 @@ import type { EncSim } from "../../../../../packages/core/src/index.ts";
 import type { Cause, FallState, Follower } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { owns } from "../data.ts";
-import { cardStatic, eatsNothing, floorStatic, keepsakeStatic, keptWords, stands } from "../floor.ts";
+import { eatsNothing, floorStatic, foodCounts, keepsakeStatic, keptWords, stands } from "../floor.ts";
 import { countTurn } from "../ledger.ts";
 import { Ctx } from "../lines.ts";
 import { happen, tell } from "../queue.ts";
@@ -32,14 +32,15 @@ export function gulp(es: EncSim, s: FallState, f: Follower, n: number, cause: Ca
   if (!whole) s.fall -= took;
   if (owns(es.run, "glass_shrimp")) s.ledger.used[`ate ${f.id}`] = 1;
   const who = { f: f.id };
-  tell(es, s, how === "eat" ? FALL_EV.eat : FALL_EV.gulp, took, { who, cause });
-  let food = took * Math.max(1, cardStatic(es, s, f, "self_eat"));
+  let food = took * foodCounts(es, s, f);
   if (f.young !== null) {
     const used = Math.min(food, f.young);
     f.young -= used;
     food -= used;
-    if (f.young <= 0) growUp(es, s, f, cause);
   }
+  // Told with what a young one still needs.
+  tell(es, s, how === "eat" ? FALL_EV.eat : FALL_EV.gulp, took, { who, cause });
+  if (f.young !== null && f.young <= 0) growUp(es, s, f, cause);
   // One who doubles all growth doubles this too, and the two do not multiply.
   const each = floorStatic(es, s, "grow_each") > 0 ? 1 : Math.max(1, floorStatic(es, s, "eat_each"));
   grow(es, s, f, food * each, cause);

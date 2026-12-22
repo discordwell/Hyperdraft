@@ -10,8 +10,8 @@ import { fallRunOf } from "../../state.ts";
 import type { Cause, FallState, Follower, Off } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { hasSunk } from "../block.ts";
-import { cardByUid, faceAt, foeOf, holds, owns, wordsOf, youngOf } from "../data.ts";
-import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeStatic, keptStatic, kinPower, lastOf, ownStatic, sizeOf, stands, topOf, wordsNow } from "../floor.ts";
+import { cardByUid, faceAt, foeOf, holds, owns, wordsOf } from "../data.ts";
+import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeStatic, keptStatic, kinPower, lastOf, ownStatic, sizeOf, stands, topOf, wordsNow, youngNeeds } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
 import { SANK } from "../ledger.ts";
 import type { Named } from "../queue.ts";
@@ -88,7 +88,7 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
     f = newBody(id, card.key, card.tier, who.card, body.power, body.toughness);
     if (who.young === true) {
       f.power = f.toughness = 1;
-      f.young = Math.max(1, youngOf(face) - keepsakeStatic(es, s, "young_less"));
+      f.young = youngNeeds(es, s, face);
     } else growth += grownBefore(es, s, who.card);
     if (lies(es, who.card, s) === "spent") {
       const n = keepsakeStatic(es, s, "fromspent");
@@ -356,7 +356,7 @@ function aboard(s: FallState, host: Follower, f: Follower): void {
   Object.assign(f, { guests: [], damage: 0, stung: 0, more: 0 });
 }
 /** Several become one: one place, all their bodies, all they do. */
-export function fuse(s: FallState, all: readonly Follower[]): void {
+export function fuse(es: EncSim, s: FallState, all: readonly Follower[], cause: Cause): void {
   const [host, ...rest] = all.map((f) => topOf(s, f)).filter((f, i, xs) => xs.indexOf(f) === i && s.followers.includes(f));
   if (host === undefined) return;
   for (const f of rest) {
@@ -364,6 +364,7 @@ export function fuse(s: FallState, all: readonly Follower[]): void {
     host.isNew &&= f.isNew;
     host.tapped ||= f.tapped;
   }
+  if (rest.length > 0) tell(es, s, FALL_EV.fused, 1 + host.guests.length, { who: { f: host.id }, cause });
 }
 
 /** A copy of a creature joins: everything it has but its card. */
@@ -380,7 +381,7 @@ const kinBody = (es: EncSim, s: FallState, e: EnemyState): { readonly power: num
 export function turnKin(es: EncSim, s: FallState, e: EnemyState, cause: Cause, quick = false): Follower | null {
   if (!isKin(es, e) || !es.enc.enemies.includes(e)) return null;
   const { growth, ...body } = kinBody(es, s, e);
-  defeatEnemies(es, [e.uid], "fled");
+  defeatEnemies(es, [e.uid], "taken");
   return join(es, s, { key: e.enemy, ...body }, { cause, growth, quick });
 }
 
@@ -391,7 +392,8 @@ export function swallow(es: EncSim, s: FallState, f: Follower, e: EnemyState): n
   if (!isKin(es, e) || !es.enc.enemies.includes(e)) return 0;
   const power = kinPower(es, s, e);
   s.flags[`${SWALLOWED}${f.id} ${e.enemy}`] = foeRead(s, e.uid).growth;
-  defeatEnemies(es, [e.uid], "fled");
+  tell(es, s, FALL_EV.swallows, power, { who: { f: f.id }, foe: { e: e.uid as number }, cause: causeOf(f) });
+  defeatEnemies(es, [e.uid], "taken");
   return power;
 }
 /** What it swallowed is out again: on the hunt's side, or on hers. */

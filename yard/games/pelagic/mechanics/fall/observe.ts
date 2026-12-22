@@ -14,16 +14,16 @@ import { actText, howText } from "../how.ts";
 import { ahead } from "./ahead.ts";
 import { kinBlocks, shownStrikes } from "./block.ts";
 import { cardOf, caseOf, faceAt, foeOf, idOf } from "./data.ts";
-import { canBlock, foeRead, guestsMost, gulpOf, has, isKin, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
+import { canBlock, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { fallIntentHidden } from "./foes.ts";
 import { handLimit } from "./hand.ts";
-import { costNow, manaNow } from "./mana.ts";
+import { costNow, manaNow, nextFree } from "./mana.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
 import { cloudsOf, fallActs, fallPlays, inkTakes } from "./play.ts";
 import type { Count } from "./scales.ts";
 import { countsRead } from "./scales.ts";
 import { deedDone, fightDeeds } from "./run.ts";
-import { STAGE_WORD, creatureName, deedSaid } from "./say.ts";
+import { KEYWORD_WORD, STAGE_WORD, creatureName, deedSaid } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
 import { grownBefore, whoGoes } from "./verbs/join.ts";
 import { actWord, costWords, countSaid } from "./words.ts";
@@ -224,6 +224,8 @@ export type FallView = {
   /** Her ink: how many cards this one takes, whether it is done this turn, the inks of this fight, and what each colour's cloud does. */
   readonly ink: { readonly takes: number; readonly done: boolean; readonly inks: number; readonly does: Readonly<Record<Colour, string>> };
   readonly kept: readonly KeptView[];
+  /** Every trick in her hand costs nothing now, and only the next she plays will have. */
+  readonly nextFree: boolean;
   /** Cards set aside, and the turn each is played. */
   readonly aside: readonly { readonly card: number; readonly name: string; readonly turn: number }[];
   readonly fall: number;
@@ -287,7 +289,7 @@ function creature(es: EncSim, s: FallState, f: Follower): Creature {
     card: f.card,
     tier: f.tier,
     text: face?.text ?? "",
-    young: f.young,
+    young: foodNeeded(es, s, f),
     counts: face === null ? [] : nowOf(es, s, countsRead(game, face.rule, (when) => !AS_IT_CAME.has(when)), f.card, f),
   };
 }
@@ -451,7 +453,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
     kind: fc.kind,
     cost: fc.kind === "source" ? null : { now: costNow(es, s, uid), printed: face.cost },
     body: printed === null ? null : { now: { power: printed.power + grown, toughness: printed.toughness + grown }, printed },
-    young: need === undefined || !("n" in need) ? null : { cost: fallTuning(game).young, food: need.n },
+    young: need === undefined || !("n" in need) ? null : { cost: fallTuning(game).young, food: foodToGrow(es, s, inst.card, inst.tier) },
     aboard: guest ? s.followers.map((f) => f.id).filter((host) => legal({ way: "guest", host })(null, [])) : [],
     full: guest ? s.followers.filter((f) => f.guests.length >= guestsMost(es, s, f)).map((f) => f.id) : [],
     asks: face.ask ?? null,
@@ -527,6 +529,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
       const face = fc === null ? null : faceAt(fc, k.tier);
       return { card: k.card, kind: k.key, name: named(k.card), tier: k.tier, text: face?.text ?? "", counts: face === null ? [] : nowOf(es, s, countsRead(game, face.rule), k.card, null) };
     }),
+    nextFree: nextFree(es, s),
     aside: s.aside.map((x) => ({ card: x.card, name: named(x.card), turn: x.turn })),
     fall: s.fall,
     putDown: s.ledger.turn.mydropped,
@@ -557,7 +560,6 @@ export function fallObserve(es: EncSim, s: FallState): Json {
 // ---- the text game's lines ---------------------------------------------------------------------------------------------------
 
 const ORDER_WORD: Readonly<Record<OrderKind, string>> = { s: "strikes", g: "guards", e: "eats", r: "rises", w: "waits" };
-const KEYWORD_WORD: Readonly<Record<KeywordName, string>> = { shoal: "Shoal", through: "Through", quick: "Quick", rise: "Rise", guest: "Guest", gulp: "Gulp", young: "Young" };
 
 /** "2 Glow, 1 Heat", "1 Glow or Drift", "1 of any colour", or "none". */
 function manaWords(v: FallView): string {
@@ -672,7 +674,7 @@ const sameCost = (a: ManaCost, b: ManaCost): boolean => a.generic === b.generic 
 function handLines(v: FallView, mine: ReadonlyMap<number, string>): string[] {
   const out = v.hand.flatMap((h): string[] => {
     const parts: string[] = [];
-    if (h.cost !== null && !sameCost(h.cost.now, h.cost.printed)) parts.push(`costs ${costFree(h.cost.now) ? "nothing" : costWords(h.cost.now)} now`);
+    if (h.cost !== null && !sameCost(h.cost.now, h.cost.printed)) parts.push(`costs ${costFree(h.cost.now) ? "nothing" : costWords(h.cost.now)} now${v.nextFree && h.kind === "trick" ? ", if it is the next trick you play" : ""}`);
     if (h.counts.length > 0) parts.push(countWords(h.counts));
     if (h.room !== null) parts.push(h.room === "new" ? "would itself sink to make room" : `${mine.get(h.room) ?? "a follower"} ${h.room} would sink to make room`);
     return parts.length === 0 ? [] : [`  ${h.name} #${h.card}: ${parts.join("; ")}.`];
