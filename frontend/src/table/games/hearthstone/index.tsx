@@ -1,5 +1,6 @@
 import type { Step } from '../../types';
 import { defineGame } from '../../module';
+import { CARD_GAMES } from '../../../shelf/cards';
 import { slug } from '../../kit/Inspect';
 import { Table } from './Board';
 import { Face } from './Face';
@@ -28,7 +29,7 @@ function tell(step: Step<Hearthstone>, before: Hearthstone) {
 
 export default defineGame<Hearthstone>({
   id: 'hearthstone',
-  name: 'Hearthstone',
+  name: CARD_GAMES.find((g) => g.id === 'hearthstone')!.name,
   line: 'Burn your cards to pay for the others.',
   theme: {
     '--t-ground': '#453d3a', '--t-ink': '#f6ecd9', '--t-panel': '#f1e8d6', '--t-panel-ink': '#2b2224', '--t-accent': '#8e1527',

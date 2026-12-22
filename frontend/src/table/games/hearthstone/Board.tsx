@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { BoardProps } from '../../module';
 import { Choice, Controls, Hand, MoveButton, Place, Thing, usePlay } from '../../kit';
 import { useBaked } from './bake';
+import { Blows } from './Blows';
 import { Held } from './Face';
 import { Gem } from './Gem';
 import { Kiln, Stones, at } from './Hearth';
@@ -142,6 +143,7 @@ export function Table({ board, table }: BoardProps<Hearthstone>) {
         <div className="hs-controls" style={at(l.controls)} data-nothing={table.yours && !table.moves.some((m) => m.source !== null && m.why_not === null) ? '' : undefined}><End board={board} l={l} /><Controls /></div>
         <Ask board={board} />
         <Shards />
+        <Blows l={l} />
         {preview && !preview.sure && <span className="hs-unsure">Something face down could change this</span>}
       </div>
     </Scale.Provider>
