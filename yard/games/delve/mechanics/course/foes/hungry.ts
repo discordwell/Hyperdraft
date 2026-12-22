@@ -10,6 +10,8 @@ import type { Foe, FoeCtx } from "./foe.ts";
 
 /** What each light in it adds to its blow, Regular and Hard: shared over the hits of a blow of two, so an even number. */
 export const LIT = [2, 4] as const;
+/** The lights that count in its blow: with more, one alone struck for over half of Wren's health, past every wall and in the dark. */
+export const LIT_MOST = 2;
 
 /** The move it makes while there is a light to eat, never one of its order (content/act3/foes.ts). */
 const FEED = "Feed";
@@ -31,10 +33,10 @@ const look = (x: FoeCtx): void => {
 };
 const held = (x: FoeCtx): readonly HeldLight[] => (x.me.own?.["held"] as unknown as readonly HeldLight[] | undefined) ?? [];
 /** What the lights in it add to its blow: one it eats this turn from its next. */
-const burns = (x: FoeCtx): number => LIT[x.hard ? 1 : 0] * (held(x).length - (x.me.own?.["ate"] === x.es.enc.turn ? 1 : 0));
+const burns = (x: FoeCtx): number => LIT[x.hard ? 1 : 0] * Math.min(LIT_MOST, held(x).length - (x.me.own?.["ate"] === x.es.enc.turn ? 1 : 0));
 
 export const hungry: Foe = {
-  says: (hard) => `Each turn it eats your newest light and grabs you; with none, twice as hard. Each light in it adds ${LIT[hard ? 1 : 0]} to its blow.`,
+  says: (hard) => `Each turn it eats your newest light and grabs you; with none, twice as hard. Each light in it adds ${LIT[hard ? 1 : 0]} to its blow, up to ${LIT_MOST * LIT[hard ? 1 : 0]}.`,
   more: [
     "It eats on its turn, after your Work, so a light still does its work in the turn you set it. Of two set in one Work, the one further right is the newest.",
     "Your lights stay in it while it stands, and each adds to its blow from the turn after it was eaten. The moment it falls, each is lit again beside the course.",

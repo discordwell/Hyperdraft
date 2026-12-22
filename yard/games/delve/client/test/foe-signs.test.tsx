@@ -163,7 +163,7 @@ describe("the Lamp-eater on the page", () => {
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect(page, box).toContain('data-sign="eats"');
-      expect(page, box).toContain("Each turn it eats your newest light and grabs you; with none, twice as hard. Each light in it adds 4 to its blow.");
+      expect(page, box).toContain("Each turn it eats your newest light and grabs you; with none, twice as hard. Each light in it adds 4 to its blow, up to 8.");
       expect(page, box).toContain("This turn it uses Feed instead.");
       expect(page, box).not.toContain("Next is Reach.");
     }

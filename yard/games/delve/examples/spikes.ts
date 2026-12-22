@@ -535,8 +535,9 @@ const HALL_DARK: ModuleExample = {
   ],
 };
 
-// light.order, promise 27: the dark hides the Mender's next move, never the order of its moves. Unread, it opens on its
-// first (Tend: 20 Guard and 3 Rise), then its second (Hammer, 17 and its Rise); a light then shows the third as its next.
+// light.order, promise 27: the dark hides the Mender's next move, never the order of its moves. It sits turn one out here
+// (2026-12-22). Unread, it opens on its first (Tend: 20 Guard and 3 Rise), then its second (Hammer, 17 and its Rise); a
+// light then shows the third as its next.
 // The King's Miner in front of him (2026-12-22) strikes each Work with his pick, for 12.
 const MOVES_ORDER: ModuleExample = {
   id: "moves-order",
@@ -551,12 +552,13 @@ const MOVES_ORDER: ModuleExample = {
     enemies: { M: 2 },
   },
   script: [
+    { act: { do: "endTurn", payload: "" } },
     { expect: [{ check: "intent", actor: "M", is: "none" }] },
     { act: { do: "endTurn", payload: "" } },
     { afterEnemyTurn: [{ check: "enemyBlock", enemy: "M", is: 20 }, { check: "status", unit: "M", status: RISE, is: 3 }] },
     { expect: [{ check: "intent", actor: "M", is: "none" }] },
     { act: { do: "endTurn", payload: "{Lamp}@0" } },
-    { afterEnemyTurn: [{ check: "hp", is: 26 }] },
+    { afterEnemyTurn: [{ check: "hp", is: 14 }] },
     { expect: [{ check: "intent", actor: "M", is: "Tongs 11x3" }] },
   ],
 };
