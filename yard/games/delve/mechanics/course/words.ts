@@ -7,7 +7,7 @@
 
 import type { CardDef, Game, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
 import { starterTier } from "../../../../packages/core/src/index.ts";
-import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Place, Size, StatusWord, Tier, WallData, Who, Whole } from "../types.ts";
+import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeState, Place, Size, StatusWord, Tier, WallData, Who, Whole } from "../types.ts";
 import { COURSE, FROM_HAND, TIER_NAMES } from "../types.ts";
 import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
 import { cardData, cardWidth } from "./data.ts";
@@ -802,13 +802,17 @@ export function oreText(ore: Readonly<Record<number, number>>, price?: (metal: n
  */
 export type BlockView = {
   readonly at: number;
-  /** A4 r3 (LN468, LN450): `lamp`, a wall that holds a Lamp Niche's light, shown on it. 2026-12-22: `edgesUp`, the tiers Keld's Mark has given the edges, on its stone; `of`, the cards a Counting Stones counts to. */
-  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true; readonly edgesUp?: number; readonly of?: number } | null;
+  /** A4 r3 (LN468, LN450): `lamp`, a wall that holds a Lamp Niche's light, shown on it. 2026-12-22: `dark`, its light is with a foe. 2026-12-22: `edgesUp`, the tiers Keld's Mark has given the edges, on its stone; `of`, the cards a Counting Stones counts to. */
+  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true; readonly dark?: true; readonly edgesUp?: number; readonly of?: number } | null;
   readonly free: boolean;
   readonly rime: boolean;
+  /** 2026-12-22: the foe that holds it shut this turn, by name (foes/index.ts `shutBy`: the King's Miner's pick lies on it). */
+  readonly shut?: string;
   readonly face: boolean;
   /** 2026-12-22 (Sand the Blocks): the tiers the card laid there this turn gains, on a sanded block. */
   readonly sand?: number;
+  /** 2026-12-22: a stone a foe left on it (course/foes/stones.ts). It may still be laid on. */
+  readonly stone?: true;
 };
 
 /** The course's view (index.ts `observe`): what the module shows of its state, and what the text game prints. */
@@ -868,9 +872,10 @@ export type CourseView = {
   readonly honed: Readonly<Record<number, number>>;
   /**
    * Each standing foe front to back: its name, whether it is the front one, lit, a night thing, and what it snaps back
-   * for (0 for none). Never its intent: the chassis shows or hides that.
+   * for (0 for none). Never its intent: the chassis shows or hides that. `says` (2026-12-22): the question it asks, in
+   * one sentence; absent for a foe that asks none. `counts`: its move, or the number of it, is read from her row.
    */
-  readonly foes: readonly { readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number }[];
+  readonly foes: readonly ({ readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number; readonly says?: string; readonly has?: string; readonly counts?: true } & Partial<Omit<FoeState, "own">>)[];
   /** A row of the hand as the text game types one, cards named as the actions name them; null when nothing can be laid. */
   readonly example: string | null;
 };
@@ -885,6 +890,7 @@ function faceLine(v: CourseView): string {
   const last = v.blocks[v.len - 1];
   if (last?.stands != null) return `${last.stands.name} on the last block covers the face, so nothing can dig`;
   if (last?.rime === true) return "the face is frozen this turn, so nothing can be laid on it";
+  if (last?.shut !== undefined) return `${last.shut} holds the face this turn, so nothing can be laid on it`;
   if (v.reach.length > 0) {
     const way = (r: CourseView["reach"][number]) => `${r.name} on block ${r.at + 1}${r.after === undefined ? "" : ` once ${r.after.join(" and ")} ${r.after.length > 1 ? "are" : "is"} laid to its left`}`;
     return `dig it with ${[...new Set(v.reach.map(way))].join(" or ")}`;
@@ -910,13 +916,19 @@ function blockSpan(from: number, to: number): string {
  */
 const UNLIT: Readonly<Record<Place, string>> = { fell: "in the dark", salt: "in the dark", hall: "in the dim starlight" };
 
+/** What a foe's own number is, for the foes whose number no sign says. */
+const N_SAID: { readonly [ask: string]: ((n: number) => string) | undefined } = { foreman: (n) => `calls ${n}`, serpent: (n) => `coils of ${n}` };
+
 /**
  * A foe as the course sees it: the front one, lit or unlit, a night thing. Named with its number where two share a name,
  * as the Enemies list names them; its snap is said once for its kind (T5 r4 looker-screen S32: the clause was repeated
  * for each of three wolves, and the foes had no numbers).
  */
 function foeLine(f: CourseView["foes"][number], place: Place, numbered: boolean): string {
-  const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null];
+  // 2026-12-22: the block a foe's question stands on, and the one it goes to.
+  const at = f.at === undefined ? null : `${f.hangs === true ? "over" : "at"} block ${f.at + 1}${f.next === undefined ? "" : `, block ${f.next + 1} next`}`;
+  const n = f.ask === undefined || f.n === undefined ? null : (N_SAID[f.ask]?.(f.n) ?? null);
+  const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null, at, n];
   return `${f.name}${numbered ? ` ${f.uid}` : ""} (${marks.filter((m) => m !== null).join(", ")})`;
 }
 
@@ -940,7 +952,7 @@ const firedLine = (n: number, grows: number): string | null => (grows > 0 && n >
 /** A block as the course line shows it: frozen is the one word for rime on the screen (T5 r4 looker-first-timer F4). */
 function blockLine(b: BlockView): string {
   const face = b.face ? " (the face)" : "";
-  if (b.stands === null) return `${b.at + 1} ${b.rime ? "frozen" : "free"}${b.sand === undefined ? "" : `, sanded (a card laid here gains ${tiers(b.sand)})`}${face}`;
+  if (b.stands === null) return `${b.at + 1} ${b.rime ? "frozen" : b.shut !== undefined ? `held by ${b.shut} (no card can be laid here this turn)` : b.stone === true ? "a stone (a card that digs breaks it and fires, any other is spent on it)" : "free"}${b.sand === undefined ? "" : `, sanded (a card laid here gains ${tiers(b.sand)})`}${face}`;
   const s = b.stands;
   const what = s.wall ? (s.flat ? `${s.name}, flat` : `${s.name}, health ${s.health}`) : s.name;
   const fired =
@@ -990,6 +1002,9 @@ export function courseLines(view: Json): string[] {
     const numbered = (f: CourseView["foes"][number]) => v.foes.filter((g) => g.name === f.name).length > 1;
     lines.push(`  Foes, front first: ${v.foes.map((f) => foeLine(f, v.place, numbered(f))).join("; ")}.`);
     for (const l of snapLines(v.foes)) lines.push(`  ${l}`);
+    // What each kind of foe asks (2026-12-22, course/foes), once a kind.
+    for (const f of v.foes.filter((x, i) => x.says !== undefined && v.foes.findIndex((y) => y.ask === x.ask) === i)) lines.push(`  ${f.name}: ${f.says}`);
+    for (const f of v.foes) if (f.has !== undefined) lines.push(`  ${f.name}${numbered(f) ? ` ${f.uid}` : ""}: ${f.has}`);
   }
   // A row typed as the actions name its cards (T5 r1 finding F6), with an example from this hand: a fixed one named
   // cards the hand did not hold, and was refused (T5 r4 looker-rules R5, looker-first-timer F8).

@@ -4,7 +4,7 @@
 
 import type { ActNo, CaseId, Game, MapState, MapStop, RunState } from "@yard/core";
 import { LAST_STOP, actRulesOf, bossCase, caseAt, dealOnEntry, initialRun, makeMap, mapFaults, nextStops, seed, spacingOf } from "@yard/core";
-import { BOSS, stopGroups, stopOfKind } from "./core-stops.ts";
+import { BOSS, HIDDEN, eachKind, stopGroups, stopOfKind } from "./core-stops.ts";
 import type { StopGroup } from "./core-stops.ts";
 import { rolls } from "./held.ts";
 import type { Act, Count, StopId } from "./plan.ts";
@@ -20,8 +20,11 @@ function mapsOf(game: Game, runs: readonly RunState[], act: ActNo): readonly Run
   return 2 * soon < some.length ? runs.slice(0, FEWER) : runs;
 }
 
-/** One act as its maps show it. `met`: how often a way met each fight, by the kind of stop it stood at. */
-export type Laid = Pick<Act, "rows" | "holds" | "passes" | "length" | "where" | "ways"> & { readonly met: ReadonlyMap<StopId, ReadonlyMap<CaseId, number>> };
+/**
+ * One act as its maps show it. `met`: how often a way met each fight, by the kind of stop it stood at, or what that stop
+ * turned out to be where the map hides it. `behind`: how many of each stood behind a hidden stop, row by row.
+ */
+export type Laid = Pick<Act, "rows" | "holds" | "passes" | "length" | "where" | "ways"> & { readonly met: ReadonlyMap<StopId, ReadonlyMap<CaseId, number>>; readonly behind?: readonly Tally[] };
 
 export type Tally = Record<StopId, number>;
 export const tally = (stops: readonly StopId[]): Tally => {
@@ -142,10 +145,13 @@ export function layAct(game: Game, runs: readonly RunState[], act: ActNo): Laid 
   const groups = stopGroups(rules);
   const idOf = stopOfKind(groups);
   const id = (s: MapStop): StopId => idOf.get(s.kind)!;
+  /** What a stop is once he stands at it, where the map hides that until then. */
+  const turnsOut = stopOfKind(eachKind(groups));
   const kinds = [...groups.map((g) => g.id), BOSS];
   const isHard = new Set(groups.filter((g) => g.as === "hard").map((g) => g.id));
   const hard = (s: MapStop): boolean => isHard.has(id(s));
   const rows: Tally[] = [];
+  const behind: Tally[] = [];
   const holds: Tally[] = [];
   const ways: StopId[][] = [];
   const met = new Map<StopId, Map<CaseId, number>>();
@@ -158,6 +164,10 @@ export function layAct(game: Game, runs: readonly RunState[], act: ActNo): Laid 
     for (const s of map.stops) {
       const row = (rows[s.row] ??= {});
       row[id(s)] = (row[id(s)] ?? 0) + 1;
+      if (id(s) !== HIDDEN) continue;
+      const as = turnsOut.get(s.kind)!;
+      const here = (behind[s.row] ??= {});
+      here[as] = (here[as] ?? 0) + 1;
     }
     holds.push(tally(map.stops.map(id)));
     const [top, low] = [extreme(map, hard, 1), extreme(map, hard, -1)];
@@ -168,11 +178,14 @@ export function layAct(game: Game, runs: readonly RunState[], act: ActNo): Laid 
     ways.push(way.map(id));
     way.forEach((s, k) => {
       if (cases[k] === null) return;
-      const at = met.get(id(s)) ?? new Map<CaseId, number>();
+      const as = turnsOut.get(s.kind)!;
+      const at = met.get(as) ?? new Map<CaseId, number>();
       at.set(cases[k]!, (at.get(cases[k]!) ?? 0) + 1);
-      met.set(id(s), at);
+      met.set(as, at);
     });
   });
-  met.set(BOSS, new Map([[bossCase(game, { ...runs[0]!, act }), 1]]));
-  return countedAct({ kinds, rows, holds, ways, most, fewest, met, where: (shares, n) => where(game, act, groups, shares, n) });
+  // Any of those an act may end with, each as likely (core run/deal.ts). Regression (2026-12-22): only the first run's was
+  // read, so Mothlight's plan named one boss of the two in Acts 2 and 3, and said it stood there every time.
+  met.set(BOSS, new Map(runs.map((from) => [bossCase(game, { ...from, act }), 1])));
+  return { ...countedAct({ kinds, rows, holds, ways, most, fewest, met, where: (shares, n) => where(game, act, groups, shares, n) }), behind: Array.from(behind, (row) => row ?? {}) };
 }

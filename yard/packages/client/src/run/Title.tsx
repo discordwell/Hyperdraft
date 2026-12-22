@@ -16,6 +16,7 @@ import { WIDEST } from "../shared/layout/screens.ts";
 import { rainsOn } from "../shared/assets/resolve.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { Art } from "../shared/ui/Art.tsx";
+import { openWiki } from "../shared/wiki/store.ts";
 import { Rain, WholePicture, useAnim } from "./parts.tsx";
 import type { Press, TitleRun } from "./TitlePage.tsx";
 import { COVER, SoftStreet, TitleBackdrop, TitlePage } from "./TitlePage.tsx";
@@ -109,6 +110,9 @@ export function pressTitle(store: Store, what: Press): void {
       break;
     case "guided":
       store.load(guidedSession(store.pageGame, wineCellarExample));
+      break;
+    case "wiki":
+      openWiki();
       break;
     case "settings":
     case "credits":

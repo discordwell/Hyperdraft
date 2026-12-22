@@ -4,7 +4,7 @@
 // new control.
 
 import type { HTMLAttributes } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Snapshot } from "./store.ts";
 import { useSnap, useStore } from "./context.tsx";
 import type { Ask, Frame, FormResult } from "../layout/screens.ts";
@@ -13,19 +13,22 @@ import { useLater } from "./later.tsx";
 import { BETWEEN, FIGHT, OPENING } from "./parts.ts";
 import { ahead } from "../assets/ahead.ts";
 import { undoes } from "./keys.ts";
-import { kindOfPointer } from "./input.ts";
+import { inputKind, kindOfPointer } from "./input.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
 import { TIP_PRESS_MS, TIP_SLOP, tips } from "../ui/Tip.tsx";
 import { useGlide } from "../ui/glide.ts";
 import { setSpotAct } from "../theme/css.ts";
 import { plainLine } from "../ui/flags.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
-import { TipLayer } from "../ui/Tip.tsx";
+import { TipLayer } from "../ui/TipLayer.tsx";
 import { ComingFight } from "../../stage/SoftPlace.tsx";
 import { NewRun } from "../../run/NewRun.tsx";
 import { Title } from "../../run/Title.tsx";
 import { BUILD_COMMIT, pageTitle, variantShown } from "../../run/variant.ts";
 import { skin } from "../theme/skin.ts";
+import { WikiLayer } from "../wiki/Panel.tsx";
+import { wantPages } from "../wiki/pages.ts";
+import { wiki } from "../wiki/store.ts";
 
 /**
  * The last frame that fitted, by the page's store: while the window asks (a phone turned upright, a window made too
@@ -46,6 +49,9 @@ function systemReduced(): boolean {
   reducedBySystem ??= globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
   return reducedBySystem;
 }
+
+/** How long after the page first draws its wiki's file is read. */
+const PAGES_AFTER_MS = 1000;
 
 const DRAWER_KEYS: Readonly<Record<string, "draw" | "discard" | "deck" | "casebook" | "log">> = { d: "draw", x: "discard", k: "deck", c: "casebook", l: "log" };
 
@@ -89,6 +95,16 @@ export function App() {
   const asking = useRef(false);
   asking.current = ask !== null;
   const swallowClick = useRef(false);
+  // The game's wiki open over the page leaves everything under it as it stood, out of reach until it closes.
+  const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
+  useEffect(() => {
+    if (wikiOpen) FIGHT.got()?.dragOf(store).set(null);
+  }, [wikiOpen]);
+  // Its pages are read once the first screen has drawn, so the first click on a word finds its page.
+  useEffect(() => {
+    const t = setTimeout(wantPages, PAGES_AFTER_MS);
+    return () => clearTimeout(t);
+  }, []);
   /** A finger's press during a replay the player did not start: a tap of it skips the replay, a hold does not. */
   const replayPress = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -132,7 +148,8 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (asking.current) return;
+      // The wiki open over the page has the keys (wiki/Panel.tsx).
+      if (asking.current || wiki.isOpen()) return;
       if (e.repeat || e.altKey || ((e.ctrlKey || e.metaKey) && !undoes(e))) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const s = store.getSnapshot();
@@ -211,8 +228,11 @@ export function App() {
   const on: HTMLAttributes<HTMLDivElement> = {
     onPointerDownCapture: (e) => {
       if (!store.interceptsInput()) return;
+      // A right click reads what is under it (Tip.tsx) and skips nothing.
+      if (e.pointerType === "mouse" && e.button === 2) return;
       // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
-      if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;
+      // Nor are the game's wiki and the control that opens it.
+      if (e.target instanceof Element && e.target.closest("[data-tip-open], [data-region=wiki], [data-control=rules]") !== null) return;
       e.preventDefault();
       // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
       if (kindOfPointer(e.pointerType) !== "touch") {
@@ -246,9 +266,15 @@ export function App() {
       e.preventDefault();
       e.stopPropagation();
     },
+    // A finger's long press reads (Tip.tsx); the browser's own menu stays shut over it. A mouse's right click where nothing
+    // is is the browser's.
+    onContextMenu: (e) => {
+      if (inputKind() === "touch") e.preventDefault();
+    },
   };
   return (
     <DesignBox frame={f} ask={ask} past={snap.past} box={box} on={on}>
+      <div inert={wikiOpen} style={{ display: "contents" }}>
       <Screen frame={f} />
       {fight !== null && snap.beatPanel !== null && <fight.PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
       {snap.closing && run !== null && (
@@ -267,10 +293,10 @@ export function App() {
       {run !== null && snap.cutscene !== null && <run.CutscenePlayer scene={snap.cutscene} frame={f} next={() => store.advanceCutscene()} />}
       {run !== null && snap.drawer !== null && <run.Drawers kind={snap.drawer} />}
       {run !== null && <run.Margin />}
+      </div>
+      <WikiLayer />
       {/* One tooltip layer over every screen: the fight's glyphs, the map's pins and the office's places alike (hub look, defect 3). */}
-      <TipLayer />
-      {/* Any card's upgraded face, by right-click, long-press or U (the owner, 2026-12-06). */}
-      {fight !== null && <fight.PeekLayer height={f.size.h} />}
+      <TipLayer height={f.size.h} />
       <LiveRegion lines={snap.announce.map((l) => plainLine(l, snap.obs?.run.flagMeanings ?? {}))} status={snap.status} />
     </DesignBox>
   );
