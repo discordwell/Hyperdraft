@@ -63,7 +63,7 @@ export const CARDS = {
   zone: { rarity: "common", build: "helm", job: "cuts every course they had shown in half", cost: 1, wheel: "turn", does: [{ v: "wheel", does: [{ v: "zone" }] }], up: [{ does: [{ v: "wheel", does: [{ v: "zone" }, { v: "bend", n: 2 }] }] }] },
   hang: { rarity: "uncommon", build: "helm", job: "gets faster for good by driving through the thick of them", cost: 1, wheel: "thrust", does: [{ v: "hang" }], up: [{ does: [{ v: "hang", loud: true }] }] },
   prow: { rarity: "uncommon", build: "helm", job: "makes driving into a ship a weapon", cost: 1, wheel: "thrust", does: [{ v: "prow", times: 2 }], up: [{ does: [{ v: "prow", times: 3 }] }] },
-  sail: { rarity: "uncommon", build: "helm", job: "raises the top of every drive to come", cost: 1, wheel: "thrust", does: [{ v: "wheel", does: [{ v: "top", n: 2 }] }, { v: "once" }], up: [{ does: [{ v: "wheel", does: [{ v: "top", n: 2 }] }] }] },
+  sail: { rarity: "uncommon", build: "helm", job: "raises the top of every drive to come", cost: 1, wheel: "thrust", does: [{ v: "wheel", does: [{ v: "top", n: 2 }] }, { v: "once" }], up: [{ does: [{ v: "wheel", does: [{ v: "top", n: 2 }, { v: "gas", n: 1 }] }] }] },
   skid: { rarity: "uncommon", build: "helm", job: "parts where you face from where you go", cost: 1, wheel: "turn", does: [{ v: "wheel", does: [{ v: "skid" }] }], up: [{ does: [{ v: "wheel", does: [{ v: "skid" }, { v: "draw", n: 1 }] }] }] },
   back: { rarity: "rare", build: "helm", job: "passes every ship twice, once on each side", cost: 1, wheel: "turn", does: [{ v: "wheel", does: [{ v: "back" }] }], up: [{ does: [{ v: "wheel", does: [{ v: "back" }, { v: "gas", n: 2 }] }] }] },
 

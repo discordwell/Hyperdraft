@@ -18,14 +18,14 @@ const when = (what: string) => (every: number): string => (every === 1 ? `When y
 // The verbs of the run.
 
 /** How the next fight begins, by name, and what that is. */
-export const BEGIN_WORDS: Readonly<Record<Begin, { readonly title: string; readonly line: string }>> = {
-  tailed: { title: "Tailed", line: "In the next fight there is one more driver, right behind you" },
-  wrongWay: { title: "Wrong way", line: "In the next fight you are in their lane, and they honk half again as hard" },
-  cold: { title: "Cold engine", line: "In the next fight your top speed is 5" },
-  noBrakes: { title: "No brakes", line: "In the next fight only a card at the wheel slows you down" },
-  seen: { title: "They saw you", line: "In the next fight everybody is there already, and a quarter tougher" },
-  deaf: { title: "Ringing ears", line: "In the next fight every driver starts with half its hull" },
-  late: { title: "Late", line: "Gloria misses her first turn in the last fight" },
+export const BEGIN_WORDS: Readonly<Record<Begin, { readonly title: string; readonly line: string; /** Beside its picture, on the price tag. */ readonly tag: string }>> = {
+  tailed: { title: "Tailed", line: "In the next fight there is one more driver, right behind you", tag: "Next fight: +1 driver behind you" },
+  wrongWay: { title: "Wrong way", line: "In the next fight you are in their lane, and they honk half again as hard", tag: "Next fight: honks ×1.5" },
+  cold: { title: "Cold engine", line: "In the next fight your top speed is 5", tag: "Next fight: top speed 5" },
+  noBrakes: { title: "No brakes", line: "In the next fight only a card at the wheel slows you down", tag: "Next fight: only the wheel slows you" },
+  seen: { title: "They saw you", line: "In the next fight everybody is there already, and a quarter tougher", tag: "Next fight: all there at once, +25% hull" },
+  deaf: { title: "Ringing ears", line: "In the next fight every driver starts with half its hull", tag: "Next fight: drivers at half hull" },
+  late: { title: "Late", line: "Gloria misses her first turn in the last fight", tag: "Last fight: Gloria misses a turn" },
 };
 
 /** What a choice promises, by the stop it promises. */
@@ -33,6 +33,13 @@ const PROMISES: Readonly<Partial<Record<keyof typeof EVENTS, string>>> = {
   lemonadeTwo: "You'll see them again", tugboatsTwo: "You'll see them again", bagTwo: "You'll see him again", letter: "You'll hear more about it",
   beach: "You'll see her again", newlywedsTwo: "You'll see them again", sea: "You'll see how he likes it", house: "You'll see if it gets there",
 };
+
+/** What a price tag at a stop says beside its picture: a number or a name, and at most a few words under it. */
+export const TAG_WORDS = {
+  hull: "hull", hullMax: "max hull", all: "All", allOf: "your hull repaired", deck: "into your deck", leaves: "leaves your deck", stays: "stays in your deck",
+  fight: "A fight now", fightOf: "win it first", oneOf: "1 of 3", cards: (rarity: string | null) => `${rarity === null ? "" : `${rarity} `}cards`, salvage: "cards you left behind, tuned up",
+  some: (n: number) => `${n} card${n === 1 ? "" : "s"}`, out: "thrown out", tuned: "tuned up", later: "Later", promise: (id: string) => PROMISES[id as keyof typeof EVENTS] ?? "You'll see them again",
+} as const;
 
 export const RUN_WORDS: RunWords = {
   gold: (n) => `Get ${n} coins`,
@@ -108,8 +115,8 @@ export const FIGHT_WORDS: FightWords = {
   fuel: (n, wide) => `Stays. A crash burns ${wide ? `every ship within ${K.NEAR} of it` : "both ships"} for ${n}`,
   rear: () => "Out of the back, at everything in line behind you",
   sweep: (past) => `Stays. A cone you drive over${past ? " or close past" : ""} does you no harm: what it hits for is added to your next honk`,
-  hello: (by, side) => `${side ? "Everything on this side" : "It"} hits a ship that has no damage yet ${harder(by)}`,
-  witness: (all) => `Stays. Each crash${all ? "" : " in the drivers' turn"} is a card more next turn`,
+  hello: (by, side) => `${side ? "Everything on this side hits" : "Hits"} ${harder(by)} if the ship has no damage yet`,
+  witness: (all) => `Stays. Each crash ${all ? "in any turn" : "in the drivers' turn"} is a card more next turn`,
   parts: (n, back) => `If it wrecks a ship, you draw ${n} more next turn${back ? ", and it is loaded again" : ""}`,
   ditch: (all) => (all ? "A ship that crashes misses its turn, and so does what it crashes into" : "A ship that crashes at the edge of the road misses its turn"),
   sling: (n) => `Shoves it ${n} for each quarter turn of your course`,
@@ -118,11 +125,11 @@ export const FIGHT_WORDS: FightWords = {
   fuse: () => "It burns for as much as that",
   blare: (n, hand) => `All your honks are ${n} louder this turn${hand ? " for each card in your hand" : ""}`,
   zone: () => "Every driver goes half as far this turn",
-  blind: (by) => `From a side it cannot honk from it hits ${harder(by)}`,
+  blind: (by) => `From a side it cannot honk from, it is hit ${harder(by)}`,
   echo: (by) => `Does what the card loaded before it on this side does${by === 1 ? "" : `, ${times(by)}`}`,
   plow: (cards) => `Stays. Crashing into a ship shoves it aside, and you drive on${cards ? ". Each one is a card more next turn" : ""}`,
   litter: (n, all) => `Stays. Each card left in your hand${all ? " or spent at the wheel" : ""} becomes a cone on the road behind you. A cone hits for ${n}`,
-  feud: (by) => `Stays. Drivers hit each other ${harder(by)}`,
+  feud: (by) => `Stays. What drivers do to each other hits ${harder(by)}`,
   over: (side) => (side ? "Harm a wreck did not need, from any card on this side, goes to the ship nearest to it" : "Harm a wreck did not need goes to the ship nearest to it"),
   straight: () => "Your course is dead straight",
   about: (keeps) => (keeps ? "Turn round on the spot, as fast as you were" : "Turn round on the spot, and start slowly"),
