@@ -81,6 +81,9 @@ export interface GameModule<B extends Board = Board> {
   after?: (page: Omit<Page, 'steps'>) => { to: string; word: string } | null;
   /** What each word on the cards means, for hover. The key is the word as it is printed. */
   terms?: Readonly<Record<string, string>>;
+  /** The words a card's text is read for, with what each means there, where that is not `terms`: in a game whose keywords
+   * are everyday verbs, a card that says "it burns the first thing" does not have Burns. */
+  spoken?: Readonly<Record<string, string>>;
   about?: (card: CardOf<B>, id: string, board: B) => About;
   /** How the signs a card prints in a text or a cost ("{2}{W}") are drawn. Default: as they are written. */
   signs?: (text: string) => ReactNode;
@@ -99,6 +102,8 @@ export interface GameModule<B extends Board = Board> {
   /** How one of the server's beats is shown (`Beat`), given the board as the beats before it left it. Null: it is not.
    * Default: as it came, if it has something the frame can draw. */
   beat?: (raw: Record<string, unknown>, board: B, step: Step<B>) => Beat | null;
+  /** How the match went, on its last page, in place of its last move. `onRound` looks back at a step. */
+  Story?: ComponentType<{ steps: readonly Step<B>[]; onRound: (n: number) => void }>;
   /** Why the match ended, in words: "Warrior's hero fell". `whose` names a side: "Your", "Warrior's". Default: the server's words. */
   cause?: (over: NonNullable<Page['over']>, last: Step<B>, page: Omit<Page<B>, 'steps'>, whose: (side: Who) => string) => string;
   /** What the strip and the banner call this turn. Default: "Turn 4". */

@@ -128,9 +128,10 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
           {ended === 'told' && over && (
             <End
               table={table} game={game} tell={tell} again={busy ? 'busy' : failed ? 'failed' : 'ready'} onAgain={rematch} onDecks={() => go(doorOf(game.id))}
-              onLookBack={() => {
+              onLookBack={(n) => {
                 setEnded('aside');
-                setPanel('log');
+                if (n === undefined) setPanel('log');
+                else table.revisit(n);
               }}
             />
           )}

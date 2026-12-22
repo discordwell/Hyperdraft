@@ -3,7 +3,7 @@
     python scripts/table/learn.py play draft OUT --seconds 300 --procs 3       positions of quick matches
     python scripts/table/learn.py fit draft OUT... [--to FILE]                  needs numpy and scipy
 
-``src/ai/<game>/judge.py`` names what a position holds (``features``: name to size, as the side to move has it over the
+A game's ``judge.py`` names what a position holds (``features``: name to size, as the side to move has it over the
 other) and weighs it with ``judge.json``. A play-out may then stop after a few turns and ask the judge: far less is left to
 luck than by the end of the match. Run both steps again when cards have changed."""
 from __future__ import annotations
@@ -85,14 +85,34 @@ def finance(rng: random.Random) -> Iterator[tuple[list[Row], Any]]:
         yield rows, f.winner
 
 
-GAMES = {"draft": draft, "finance": finance}
+def cats(rng: random.Random) -> Iterator[tuple[list[Row], Any]]:
+    from src.ai.cat_house.bot import _cost, _to_the_end_of_the_trick
+    from src.ai.cat_house.judge import features
+    from src.cards.cats.house import DECKS
+    from src.engine import cat_house as E
+    decks = [(d.head, d.cats) for d in DECKS.values()]
+    while True:
+        h, day, rows = E.deal((rng.choice(decks), rng.choice(decks)), rng.getrandbits(40)), 1, []
+        while h.phase != E.OVER:
+            if h.phase == E.LEAD and h.round != day:
+                day = h.round
+                rows.append((h.leader, features(h)))
+            side, moves = E.to_move(h), E.legal(h)
+            E.play(h, rng.choice(moves) if rng.random() < 1 / 12 else max(
+                moves, key=lambda m: _to_the_end_of_the_trick(h, side, m) - _cost(h, m) + rng.random()))
+        lead = E.score(h, 0) - E.score(h, 1)
+        yield rows, None if not lead else int(lead < 0)
+
+
+#: And where the judge of each lives.
+GAMES = {"draft": (draft, "src/ai/draft"), "finance": (finance, "src/ai/finance"), "cats": (cats, "src/ai/cat_house")}
 
 
 def _play(job: tuple[int, argparse.Namespace]) -> tuple[int, int]:
     nth, ask = job
     until, matches, kept = time.time() + ask.seconds, 0, 0
     with open(f"{ask.files[0]}.{ask.seed}-{nth}", "w") as out:
-        for rows, winner in GAMES[ask.game](random.Random(f"{ask.seed}:{nth}")):
+        for rows, winner in GAMES[ask.game][0](random.Random(f"{ask.seed}:{nth}")):
             matches += 1
             for side, row in rows if winner is not None else ():
                 out.write(json.dumps([int(side == winner), {k: round(x, 3) for k, x in row.items() if x}]) + "\n")
@@ -130,7 +150,7 @@ def fit(ask: argparse.Namespace) -> None:
     z = X[test] @ w
     print(f"{n} positions, {len(index)} names; in matches not learned from: loss {np.mean(np.logaddexp(0, z) - y[test] * z):.4f} (0.693 is "
           f"knowing nothing), right {100 * np.mean((z > 0) == (y[test] > 0)):.1f} of 100; learned from: {f(w)[0] / len(b):.4f}")
-    to = Path(ask.to or ROOT / "src" / "ai" / ask.game / "judge.json")
+    to = Path(ask.to or ROOT / GAMES[ask.game][1] / "judge.json")
     to.write_text(json.dumps({k: round(float(w[i]), 4) for k, i in sorted(index.items()) if abs(w[i]) >= 5e-4}, indent=0) + "\n")
 
 
