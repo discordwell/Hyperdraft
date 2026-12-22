@@ -70,8 +70,8 @@ test('the board has no edge: she goes on for ever, and on the board nobody jumps
     for (const f of b.foes) { const was = a.foes.find((q) => q.id === f.id); if (was && !moved.has(f.id) && far(f.at, b.me.at) < 9) assert.deepEqual(f.at, was.at) }
   })
   let s = board([['depot', 9, 0, 1]]); const x = rules.see(s).me.at[0]; s.lights = 99
-  for (let i = 0; i < 12; i++) s = rules.step(s, 'end').state
-  assert.equal(rules.see(s).me.at[0] - x, 24)
+  for (let i = 0; i < 8; i++) s = rules.step(s, 'end').state
+  assert.equal(rules.see(s).me.at[0] - x, 16)
 })
 test('a lifted card is taken by a bay or refused with a reason', () => { // 22 December: a fresh player laid a Tug on a bay that had one, and nothing was said
   everyFight((s) => {

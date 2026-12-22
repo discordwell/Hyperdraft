@@ -70,7 +70,7 @@ function marks(t, future) {
     t.tag(sc.flat(from(now.me, -4.1, o * 1.5)), 0, holds ? 'full side:<br>each counts double' : 'no full side:<br>one is shot out first', `fullside${holds ? '' : ' broken'}`)
   }
   for (const q of now.foes) foe(t, q, future, goes)
-  due(t, v)
+  due(t, v); falls(t, v, future)
   const open = v.me.wake.filter((w) => !has(v.me.cells, w)); if (open.length && v.note === NOTES.wake) t.tag(sc.flat(open.sort((a, b) => far(v.me, b) - far(v.me, a))[0]), 0, 'her wake', 'wake')
   runs(t, future); fires(t, v); out(v); apart(t)
 }
@@ -139,6 +139,17 @@ function foe(t, q, { turns: [next] }, { turns: [come, later] }) {
 function due(t, v) {
   const sc = t.scene
   for (const q of v.comes) { const x = q.cells.reduce((a, c) => a + c[0], 0) / q.cells.length, y = q.cells.reduce((a, c) => a + c[1], 0) / q.cells.length; t.outline(sc.low, q.cells, FOE, q.in === 1 ? 0.95 : 0.5, { w: 2, dash: 7 }); t.tag(sc.flat([x, y]), 0, `<b>${q.size}</b><span>${kinds[q.kind].name}, ${q.in === 1 ? 'next turn' : `in ${q.in} turns`}</span><u></u>`, `needs comes over`, true) }
+}
+/** What comes down where she would lie two turns on: where, when, for how much, and whether she lies there by then. No card takes it, so the only answer is to be somewhere else. */
+function falls(t, v, { turns }) {
+  const sc = t.scene, { low } = sc
+  for (const c of v.falls) {
+    const she = c.in === 1 ? v.me : turns[c.in - 2]?.after.me, on = !!she && c.cells.some((q) => has(she.cells, q)), k = on ? 1 : 0.45, by = v.foes.find((q) => q.id === c.by)
+    for (const q of c.cells) low.hatch(sc.poly(q), HARM, (c.in === 1 ? 0.8 : 0.55) * k, 0.66)
+    t.outline(low, c.cells, HARM, k, { w: on ? 3.6 : 2, dash: c.in === 1 ? 0 : 9, y: 0.82 })
+    if (by) low.line([sc.flat(by.at), sc.flat(c.at)], 1.6, HARM, 0.5 * k, { y: 0.8, dash: 5 })
+    t.tag(sc.flat(c.at), 0, `<b>${c.n}</b><span class="${on ? 'now' : ''}">${kinds[c.kind].falls}, ${['now', 'next turn', 'in 2 turns'][c.in - 1]}<em>${on ? 'she lies there then: no card stops it' : 'she is not there then'}</em></span><u></u>`, `needs comes falls${on ? ' there' : ''} ${outer(t, { at: c.at })}`, true)
+  }
 }
 /** The button says before it is pressed what it does: how many bays, and whom they wreck. */
 let read = null

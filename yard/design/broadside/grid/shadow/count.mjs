@@ -10,6 +10,7 @@ import * as C from './core.mjs'
 import * as R from './rules.mjs'
 import * as V from '../board/voyage.js'
 const { CARDS, FOES, PARTS, RULES, clone } = C, D = C.B.dirs
+if (process.env.UPS) Object.assign(R.FOES_OF, JSON.parse(process.env.UPS)) // other line-ups, to try: UPS='{"depot":[[0,"depot",14,8,2]]}'
 
 // ------------------------------------------------ one turn as a plan: { cards: [[uid, bay, mark]], w, h }. w: 1 the wheel, 2 the Bow Tugs, 3 the telegraph, the sign says which way, 4 lights out, 5 lights out and the wheel; h: fire
 const steer = (c, w) => !w || [0, C.wheel, C.pull, C.ring, C.hide, (q, by) => C.hide(q) && C.wheel(q, by)][Math.abs(w)](c, Math.sign(w))
@@ -97,11 +98,13 @@ const by = (score) => (s, ways) => plans(s, (c) => (c.over ? won(c) * 500 : scor
 const off = (s, at) => { const [dx, dy] = D[at.face]; return Math.min(99, ...s.foes.map((f) => { const z = (FOES[f.kind].wide - 1) / 2, mx = f.x + z - at.x, my = f.y + z - at.y; return Math.max(0, Math.abs(mx * dx + my * dy) - 3.5) + Math.max(0, Math.abs(my * dx - mx * dy) - 1.5 - RULES.reach) })) }
 /** The habit anybody has (the lead, 2026-12-22): nobody is beside me, so I turn, to where the nearest one will be beside me. Without it a player of this turn only sails straight on until the time is up. */
 const turns = (look) => (s) => { if (s.helm || !s.foes.length || !off(s, s)) return look(s); const [a, b] = [-1, 1].map((w) => off(s, C.course(s, w))); return look(s, [a < b ? -1 : 1]) }
+/** Loads, fires, and never touches the wheel. Until 22 December it put the wheel over whenever its bays were full, for no reason, and came down on ships by luck. */
+const LOADS = by((c) => (c.dealt - c.taken * 2) * 0.5 + c.bays.reduce((a, b) => a + (b ? 3 + b.takes : 0), 0) + (c.boats.length + c.tugs.filter(Boolean).length) * 3)
 /** three, twice, once: they look for a win three turns ahead, two, or this turn only. shot: this turn and the next shot. The others are dull on purpose. */
 export const PLAYERS = {
   three: looks(2), twice: looks(1), once: looks(0),
   shot: by((c) => c.dealt - c.taken + c.bays.filter(Boolean).length * 2 + idle(c)),
-  park: by((c) => (c.dealt - c.taken * 2) * 0.5 + c.bays.reduce((a, b) => a + (b ? 3 + b.takes : 0), 0) + (c.boats.length + c.tugs.filter(Boolean).length + (c.helm ? 1 : 0)) * 3),
+  park: (s) => LOADS(s, [0]),
   tail: by((c) => { const a = C.course(c); return (c.dealt - c.taken) * 0.5 - 3 * Math.min(...c.foes.map((f) => { const [dx, dy] = D[f.face]; return Math.abs(a.x - f.x + dx * 5) + Math.abs(a.y - f.y + dy * 5) + (a.face === f.face ? 0 : 3) }), 99) }),
   run: by((c) => { const a = C.course(c); return (c.dealt - c.taken) * 0.7 + 2 * Math.min(...c.foes.map((f) => Math.abs(a.x - f.x) + Math.abs(a.y - f.y)), 99) }),
 }
