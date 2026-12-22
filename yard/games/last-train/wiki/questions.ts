@@ -124,7 +124,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:cinder": [
     { id: "cinder-rid", q: "How do I get rid of Cinders?", a: `Burn them with ${card("ash_hopper")}, ${card("clinkers_rake")} or ${card("spark_shower")}, lay them on free flatcars for ${t.layFloor} each, or hold them and lose ${ash.burn} health for each.`, also: ["what do I do with Cinders", "how do I remove a Cinder", "how do I clear Cinders from my hand"] },
     { id: "cinder-block", q: "Does Block stop a Cinder's burn?", a: "No. It costs you health, however much Block you have.", also: ["can I block Cinder damage", "does Block protect me from Cinders"] },
-    { id: "cinder-laid", q: "Does a Cinder I laid still burn me?", a: "No. On a flatcar it is a dead carriage and doesn't burn you. If a hit knocks it loose, it goes to your discard pile, and it can burn you once you draw it again.", also: ["is a Cinder on the train safe", "what happens when I couple a Cinder"] },
+    { id: "cinder-laid", q: "Does a Cinder I laid still burn me?", a: "No. On a flatcar it is a dead carriage and doesn't burn you. If a hit knocks the Cinder loose, it goes to your discard pile and can burn you once you draw it again.", also: ["is a Cinder on the train safe", "what happens when I couple a Cinder"] },
     { id: "cinder-draw", q: "Do Cinders use up my draw?", a: `Yes. You still draw ${draws} cards, and the Cinders on top are the first of them.`, also: ["do I draw fewer cards because of Cinders", "do Cinders replace my cards", "why did I draw Cinders"] },
     { id: "cinder-gone", q: "Do Cinders stay in my deck?", a: "No. They are gone when the fight ends.", also: ["do I keep Cinders after the fight", "are Cinders permanent"] },
     { id: "cinder-burned", q: "Do I lose health when a card burns a Cinder?", a: `No. Only a Cinder still in your hand when you end your turn costs you health.`, also: ["does Ash Hopper hurt me", "does burning a Cinder cost health"] },
@@ -137,7 +137,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:dead-carriage": [
     { id: "dead-soaks", q: "Can a dead carriage take a hit for me?", a: `Yes. It soaks up as much as ${t.hold} past your Block, like any carriage, and is knocked loose.`, also: ["can I use a Cinder as a decoy", "does a dead carriage protect my other carriages"] },
-    { id: "dead-shift", q: `Does ${card("double_shift")} reach past a dead carriage?`, a: "No. Coupled right behind a Cinder it does nothing, and so it does when you play it with a Cinder at the back.", also: ["why did Double Shift do nothing", "does Double Shift skip a Cinder", "does Double Shift work behind a dead carriage"] },
+    { id: "dead-shift", q: `Does ${card("double_shift")} reach past a dead carriage?`, a: "No. Coupled right behind a Cinder, it does nothing. Played with a Cinder at the back, it does nothing either.", also: ["why did Double Shift do nothing", "does Double Shift skip a Cinder", "does Double Shift work behind a dead carriage"] },
   ],
   // ---- the turn -------------------------------------------------------------------------------------------------------
   "t:start-of-turn": [
@@ -184,7 +184,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:aim": [
     { id: "aim-who", q: "Who do my carriages hit?", a: "A foe standing on a carriage first, then the first foe ahead, then the first foe alongside. A foe aboard with no carriage to stand on comes last.", also: ["how do carriages choose a target", "which enemy does my train attack", "what do my carriages attack"] },
-    { id: "aim-choose", q: "Can I choose who my carriages hit?", a: `With ${card("semaphore")}, yes. Play it at a foe, and your train hits that one until it falls.`, also: ["how do I make my train attack a certain foe", "can I aim my carriages", "how do I change the target of my train"] },
+    { id: "aim-choose", q: "Can I choose who my carriages hit?", a: `Yes, with ${card("semaphore")}. Play it at a foe, and your train hits that one until it falls.`, also: ["how do I make my train attack a certain foe", "can I aim my carriages", "how do I change the target of my train"] },
     { id: "aim-extra", q: "Does extra damage carry over to the next foe?", a: "No. What is left of a hit is lost. The next hit goes to the next foe.", also: ["is overkill damage wasted", "does damage spill over"] },
     { id: "aim-two", q: `What if I play one ${card("semaphore")} and couple another?`, a: "The one you played wins while its foe stands. After that, your train hits the foe with the least health.", also: ["which Semaphore wins", "do two Semaphores work together"] },
   ],
@@ -221,7 +221,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- the run --------------------------------------------------------------------------------------------------------
   "t:berth": [
     { id: "berth-first", q: "Does a Berth's carriage work on the first turn?", a: "Yes. It couples after your first draw, before the first pass.", also: ["is a Berth free", "when does the Berth card couple"] },
-    { id: "berth-loose", q: "Does a Berth's carriage come back after it is knocked loose?", a: "Not in that fight. Its card goes to your discard pile, and you pay to lay it like any other. The next fight starts with it coupled again.", also: ["what if my Berth card is knocked loose", "does a Berth couple its card twice"] },
+    { id: "berth-loose", q: "Does a Berth's carriage come back after it is knocked loose?", a: "No, not in that fight. Its card goes to your discard pile, and you pay to lay it like any other. The next fight starts with it coupled again.", also: ["what if my Berth card is knocked loose", "does a Berth couple its card twice"] },
     { id: "berth-sold", q: "What if I sell or take out the card my Berth keeps?", a: "The Berth is empty, and you can choose another card for it. That one starts your next fight coupled.", also: ["can I change my Berth's card", "what happens to a Berth when I remove its card"] },
   ],
   "t:water": [

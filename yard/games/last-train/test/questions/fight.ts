@@ -134,8 +134,6 @@ function stopAt(s: GameState, kind: StopKind): GameState {
   standOnStop({ game, state, log: createLog(false) }, kind);
   return state;
 }
-/** Act 1's boss beaten from 20 health, every reward left: the run as Act 2 starts. */
-const actTwo = (difficulty: Difficulty): GameState => toNextAct(stopAt(afterFight(20, {}, difficulty), LAST_STOP));
 const legal = (s: GameState, key: string): boolean => legalAction(game, s, key as never) !== null;
 const cardsOf = (s: GameState, key: string): CardUid[] => deckCards(s.run).filter((x) => x.card === key).map((x) => x.uid);
 
@@ -750,7 +748,7 @@ export const PROOFS: Proofs = {
     },
   },
   "aim-choose": {
-    says: "fact",
+    says: "yes",
     shows: "Semaphore played at the second Heeler: a carriage hits him, that turn and in the pass, and not the first. Once he falls, it hits the first.",
     plays: [
       {
@@ -927,7 +925,7 @@ export const PROOFS: Proofs = {
     ],
   },
   "berth-loose": {
-    says: "fact",
+    says: "no",
     shows: `The Berth's Headbutt is knocked loose on turn 1. Drawn again, it stays in the hand, and costs ${KINDS.headbutt.cost[0]} to lay. The fight won, the next one starts with it coupled.`,
     plays: [
       {
@@ -970,7 +968,7 @@ export const PROOFS: Proofs = {
   },
   "water-heal": {
     says: "fact",
-    shows: "Water heals a third of 80 on Regular and on Hard. A fight heals its number. Act 1's boss heals the rest on Regular, and most of it on Hard, where a fight heals less.",
+    shows: `Water heals a third of 80 on Regular and on Hard. A fight heals its number. Act 1's boss heals the rest on Regular and ${eco.bossHealMissing.hard / 100}% of it on Hard, where a fight heals less.`,
     run: () => {
       const third = Math.floor(HP / 3);
       const healed = { regular: 0, hard: 0 };
@@ -982,9 +980,13 @@ export const PROOFS: Proofs = {
         expect(take(at, "offDuty:rest").state.run.hp).toBe(won.run.hp + third);
       }
       expect(healed.hard).toBeLessThan(healed.regular);
-      expect(actTwo("regular").run.hp).toBe(HP);
-      expect(actTwo("hard").run.hp).toBeLessThan(HP);
-      expect(actTwo("hard").run.hp).toBeGreaterThan(20 + eco.healAfterCase.hard + third);
+      for (const difficulty of ["regular", "hard"] as const) {
+        const won = winFight(stopAt(afterFight(20, {}, difficulty), LAST_STOP)).state;
+        const next = take(won, "skipCard").state;
+        expect([won.run.act, next.run.act]).toEqual([1, 2]);
+        const lost = HP - won.run.hp;
+        expect(next.run.hp - won.run.hp).toBe(difficulty === "regular" ? lost : Math.floor((lost * eco.bossHealMissing.hard) / 10000));
+      }
     },
   },
   "water-better": {
@@ -1015,7 +1017,7 @@ export const PROOFS: Proofs = {
       const again = stopAt(take(once, "leaveFence").state, "shop");
       const twice = take(again, "removeCard:2").state;
       expect([twice.run.deck[2 as CardUid], again.run.gold - twice.run.gold]).toEqual([undefined, base + step]);
-      const offer = stopAt(actTwo("regular"), "deal");
+      const offer = stopAt(toNextAct(stopAt(won, LAST_STOP)), "deal");
       const sold = take(offer, `mech:${TRAIN}:offer:1`).state;
       expect([sold.run.deck[1 as CardUid], sold.run.gold - offer.run.gold]).toEqual([undefined, eco.cardPrice.common]);
     },
