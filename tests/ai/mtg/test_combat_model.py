@@ -3,7 +3,7 @@
 The block solver and the attack chooser prune (dominated groups, symmetric units, a
 bound, alpha-beta cutoffs). Under the default score, which is monotone and zero-sum,
 the pruning must not change what they find: a brute-force search over every legal
-assignment, with only the plan's rules (no chump out of lethal range; the crack-back
+assignment, with only the plan's rules (no chump out of reach; the crack-back
 at the player), finds the same score with as few creatures.
 """
 from __future__ import annotations
@@ -16,6 +16,7 @@ import pytest
 
 from src.ai.mtg import combat
 from src.ai.mtg.combat import (
+    IN_REACH,
     KEYWORDS,
     WIN,
     Outcome,
@@ -52,16 +53,16 @@ def snap(units, life=(20, 20), walkers=()) -> Snapshot:
 # A brute-force reference
 # ---------------------------------------------------------------------------
 
-def _lethal(snapshot: Snapshot, attacks) -> bool:
+def _in_reach(snapshot: Snapshot, attacks) -> bool:
     reach = sum(max(0, snapshot.by_id[a].power) * (2 if "double_strike" in snapshot.by_id[a].keywords else 1)
                 for a, t in attacks if t == snapshot.defender)
-    return reach >= dict(snapshot.life)[snapshot.defender]
+    return reach >= dict(snapshot.life)[snapshot.defender] - IN_REACH
 
 
 def _chump_targets(snapshot: Snapshot, attacks) -> set:
-    """The targets whose attackers a chump may block: every one in lethal range at the player,
+    """The targets whose attackers a chump may block: every one when they could leave the player in reach,
     else each planeswalker the attackers at it could take to 0 loyalty."""
-    if _lethal(snapshot, attacks):
+    if _in_reach(snapshot, attacks):
         return {t for _a, t in attacks}
     loyalty = {pw: loy for pw, _seat, loy in snapshot.planeswalkers}
     reach = {}

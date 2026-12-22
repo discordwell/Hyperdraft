@@ -45,7 +45,7 @@ def pick(st: State, rng: random.Random, kept: Collection[str] = ()) -> Move:
 
 
 def _force(st: State, who: int, b: Being) -> int:
-    return max((C.force(st, who, b, a) * a.times for a in b.form.attacks if len(b.lights) >= a.cost), default=0)
+    return max((C.force(st, who, b, a) * a.times for a in b.form.attacks if len(b.lights) >= C.cost(st, who, a)), default=0)
 
 
 def _arrives(st: State, who: int, b: Being) -> int:
@@ -89,7 +89,7 @@ def _feed(st: State, who: int, side: Side, hand: list[Held], rng: random.Random)
     for b in side.beings():
         front = b is side.front
         grows = [(f, C.missing(b.lights, f.needs)) for f in C.forms(st, b)]
-        short = max((a.cost for a in b.form.attacks), default=0) - len(b.lights)
+        short = max((C.cost(st, who, a) for a in b.form.attacks), default=0) - len(b.lights)
         for id, lights, v in foods:
             held = b.lights + lights
             for f, lacked in grows:
@@ -190,10 +190,8 @@ def _rest(st: State, who: int, side: Side, foe: Side, hand: list[Held]) -> Optio
         op = card.does[0].op
         if op == "guard":
             fine = now <= threat < now + card.does[0].n
-        elif op == "heal":
-            fine = front.hurt > 0 and (now <= threat < C.health(st, front) or front.hurt > 2 * mine)
         else:
-            fine = len(side.deck) > 8 and len(front.lights) > 1 and mine < 4
+            fine = front.hurt > 0 and (now <= threat < C.health(st, front) or front.hurt > 2 * mine)
         if fine:
             return Move("play", id, (front.id,) if card.aim else ())
     return None
@@ -213,6 +211,10 @@ def _use(st: State, who: int, side: Side, foe: Side, id: str, card: Card, mine: 
             fine = side.front is not None and reach(st, 1 - who, 1) >= C.left(st, side.front) and mine < hit
         elif op == "feeds":
             fine = len(side.hand) > 2
+        elif op == "gather":
+            front, given = side.front, [b.lights[-1] for b in side.bench if b.lights]
+            fine = front is not None and (any(C.missing(front.lights, f.needs) and C.fits(front.lights + tuple(given), f.needs) for f in C.forms(st, front))
+                                          or len(front.lights) < max((a.cost for a in front.form.attacks), default=0) <= len(front.lights) + len(given))
         elif op == "heal":
             fine = sum(b.hurt > 1 for b in side.beings()) > 1
         elif op == "refill":
@@ -292,7 +294,7 @@ def _attack(st: State, who: int, side: Side) -> Optional[Move]:
     front, facing = side.front, st.sides[1 - who].front
     if front is None or front.asleep or st.turn == 1:
         return None
-    able = [(C.force(st, who, front, a) * a.times, n) for n, a in enumerate(front.form.attacks) if len(front.lights) >= a.cost]
+    able = [(C.force(st, who, front, a) * a.times, n) for n, a in enumerate(front.form.attacks) if len(front.lights) >= C.cost(st, who, a)]
     if not able:
         return None
     hits, n = max(able)

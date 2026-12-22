@@ -258,7 +258,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
   // ------------------------------------------------------------------------------------------- pointer and keys
   const now = {
-    table, moves, questionOf, hold, by, aim, mark, inHand, asked, ways, board, raised, looking,
+    table, moves, questionOf, rested, hold, by, aim, mark, inHand, asked, ways, board, raised, looking,
     get sent() { return sent || underWay.current !== null; },
   };
   const live = useRef(now);
@@ -275,7 +275,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setWays(null);
     setLooking(null);
     setNotes(null);
-    setAim(how === 'tap' && live.current.questionOf(next).spots.has(TABLE) ? TABLE : null);
+    // A finger is shown first what its tap would do, where that can only be one thing.
+    const spots = [...live.current.questionOf(next).spots.keys()];
+    setAim(how !== 'tap' ? null : spots.includes(TABLE) ? TABLE : spots.length === 1 && !spots[0].startsWith('thing:') ? spots[0] : null);
   }, []);
 
   /** A point that is still the held thing's own: on itself, or hardly away from where it was taken up. No place is given there. */
@@ -287,7 +289,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
     return (from !== null && Math.hypot(x - from.x, y - from.y) < AWAY[ofHand ? 'hand' : 'table']) || under?.dataset.thing === held.source;
   }, []);
   /** There, or over the hand or its buttons ("Put back"): only what is lit under the point itself counts there, and let go
-   * anywhere else there it is put back. A board that draws its own hand marks it with `data-hand`. */
+   * anywhere else there it is put back. A board marks with `data-hand` where else that is so: a hand it draws itself, one's own
+   * half of the floor. */
   const athome = useCallback((x: number, y: number): boolean => onself(x, y) || (live.current.hold !== null && (
     within(els.current.get('hand'), x, y) || !!document.elementFromPoint(x, y)?.closest('[data-hand]:not([data-ghost]), .t-controls button'))), [onself]);
 
@@ -348,6 +351,20 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (other) pick(id, touch ? 'tap' : 'click', { x, y });
       else drop();
       return;
+    }
+    // A move's button was touched first, and now what it goes to: that is the second act. What else its card can go to is aimed at.
+    if (s.rested && !s.hold && id !== null) {
+      const { source, targets, why_not } = s.rested;
+      if (why_not === null && targets.length === 1 && targets[0] === id) {
+        make(s.rested);
+        return;
+      }
+      if (source !== null && s.moves.some((m) => m.source === source && m.why_not === null && m.targets[0] === id)) {
+        setRested(null);
+        pick(source, touch ? 'tap' : 'click', null);
+        setAim(thing(id));
+        return;
+      }
     }
     const spot = !kept ? spotAt(x, y, touch) : s.asked.spots.has(thing(id!)) ? thing(id!) : null;
     if (spot !== null) {

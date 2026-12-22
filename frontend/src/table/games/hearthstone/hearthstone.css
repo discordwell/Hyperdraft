@@ -8,7 +8,7 @@
 }
 .t-table[data-game=hearthstone] .t-strip { background: #453d3a; box-shadow: 0 1px 0 #2a2523, 0 2px 9px rgb(0 0 0 / .35); }
 .t-table[data-game=hearthstone] .t-banner span { background: #453d3a; color: #fbeecb; border-radius: 6px; box-shadow: 0 10px 40px rgb(0 0 0 / .5), inset 0 0 0 2px #8a7a5a; }
-.hs { position: absolute; inset: 0; overflow: hidden; background: #8c8176; }
+.hs { position: absolute; inset: 0; overflow: clip; background: #8c8176; }
 .hs > * { position: absolute; }
 .hs-wall { inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
