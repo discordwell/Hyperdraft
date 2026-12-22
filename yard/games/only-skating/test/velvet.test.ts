@@ -1,6 +1,6 @@
 // Velvet at the Last Park (unit line-ride; synthesis 2.10, 3; promises 31 and 32): hit at 1, the Receiver stands up out of
-// her at full health in the same fight; *Skate with her* is listed only with the 8x4 in the line and eight blessings free
-// and clear after its feats, worded by arm (LN649), and choosing it wins the fight with the secret ending.
+// her at full health in the same fight; *Skate with her* is listed only while she stands at 1, with the 8x4 landed or in the line and eight
+// blessings free and clear after its feats, and choosing it wins the fight with the secret ending.
 //
 // The fight is a Last Park of this file's own on the fixture game (test/helpers/fixture.ts): a rails' Bailiff, Velvet,
 // and a Receiver in the content to stand up. The line and the gods' state are planted, so the examples read the end of
@@ -126,51 +126,53 @@ const parkWith = (game: Game, debt: (r: DebtRun) => DebtRun): GameState => fight
 const skates = (game: Game, s: GameState): boolean => listed(game, s).some((p) => p.startsWith("skate:"));
 
 describe("Skate with her", () => {
-  it("promise 32: skate with her is listed only with the 8x4 in the line and eight blessings free and clear after its feats; in the session arm in place of the landing that would put Velvet to 1; choosing it wins the fight with the secret ending", () => {
-    const clear = parkWith(G, gods("session", 8, 0, true));
-    const open = plant(G, clear, 120, all(8));
-    expect(skates(G, open), "the 8x4 and eight awake").toBe(true);
-    const velvet = foeOf(G, open, "velvet")!.uid as number;
-    expect(listed(G, open)).toContain(`skate:${velvet}`);
-    expect(skates(G, plant(G, clear, 120, all(4))), "one Groove is not the 8x4").toBe(false);
-    expect(skates(G, plant(G, parkWith(G, gods("session", 7, 0, true)), 120, all(8))), "seven blessings").toBe(false);
-    expect(skates(G, plant(G, clear, 120, all(8), 1)), "session: not once she stands at 1").toBe(false);
-    const r = endTurn(G, open, `skate:${velvet}`);
-    expect(r.state.screen.screen === "encounter" ? r.state.screen.enc.outcome : "won").not.toBe(null);
-    expect(evs(r.events, "skated")).toEqual([velvet]);
+  it("promise 32: it is listed only while Velvet stands at 1, with the 8x4 in the line and eight blessings free and clear after its feats; choosing it wins the fight with the secret ending", () => {
+    for (const [game, arm] of [[G, "session"], [CODEX, "codex"]] as const) {
+      const clear = parkWith(game, gods(arm, 8, 0, true));
+      const open = plant(game, clear, 120, all(8), 1);
+      const velvet = foeOf(game, open, "velvet")!.uid as number;
+      expect(listed(game, open), `${arm}: at 1, the 8x4 and eight awake`).toContain(`skate:${velvet}`);
+      expect(skates(game, plant(game, clear, 120, all(8))), `${arm}: not while she stands above 1`).toBe(false);
+      expect(skates(game, plant(game, clear, 120, all(4), 1)), `${arm}: one Groove is not the 8x4`).toBe(false);
+      expect(skates(game, plant(game, parkWith(game, gods(arm, 7, 0, true)), 120, all(8), 1)), `${arm}: seven blessings`).toBe(false);
+      const r = endTurn(game, open, `skate:${velvet}`);
+      expect(r.state.screen.screen === "encounter" ? r.state.screen.enc.outcome : "won").not.toBe(null);
+      expect(evs(r.events, "skated"), arm).toEqual([velvet]);
+    }
   });
 
-  it("promise 32: in the session arm skate with her is listed while the 8x4 itself wakes the last two blessings; with three asleep it is not", () => {
-    // T4 r4 verifier, finding 2: the session test planted eight blessings all awake, so a skate that read only blessings
-    // already awake (dropping the feats' own debts from `freeAndClearAfter`) passed every test.
-    const two = parkWith(G, gods("session", 8, 2, false));
-    expect(skates(G, plant(G, two, 120, all(8))), "the 8x4 lets the two owed debts go, so all eight wake").toBe(true);
-    const three = parkWith(G, gods("session", 8, 3, false));
-    expect(skates(G, plant(G, three, 120, all(8))), "three asleep: the 8x4 lets two go, one stays asleep").toBe(false);
+  // The secret was listed only BEFORE Velvet stood at 1, where the owner asked for it "instead of attacking Velvet in her
+  // 1 HP stage": a run that landed the 8x4 on her and put her down was left with nothing but the hit.
+  it("promise 32: the 8x4 that puts Velvet at 1 opens it for the turns after, with an empty line; a smaller landing does not", () => {
+    const s0 = parkWith(G, gods("session", 8, 2, false));
+    const velvet = foeOf(G, s0, "velvet")!.uid as number;
+    const down = endTurn(G, plant(G, s0, 120, all(8)), `land:${velvet}`);
+    expect(foeOf(G, down.state, "velvet")!.hp).toBe(lineTuning(G).velvetFloor);
+    expect(evs(down.events, DEBT_EV.woke, DEBT).sort(), "the 8x4 woke the last two as it landed").toEqual([7, 8]);
+    expect(listed(G, down.state)).toContain(`skate:${velvet}`);
+    expect(evs(endTurn(G, down.state, `skate:${velvet}`).events, "skated")).toEqual([velvet]);
+    const small = endTurn(G, plant(G, parkWith(G, gods("session", 8, 0, true)), 120, all(4)), `land:${velvet}`).state;
+    expect(foeOf(G, small, "velvet")!.hp).toBe(lineTuning(G).velvetFloor);
+    expect(skates(G, small)).toBe(false);
+  });
+
+  it("promise 32: it is listed while the 8x4 in the line would itself wake the last two blessings; with three asleep it is not", () => {
+    for (const [game, arm] of [[G, "session"], [CODEX, "codex"]] as const) {
+      const two = parkWith(game, gods(arm, 8, 2, arm === "codex"));
+      expect(skates(game, plant(game, two, 120, all(8), 1)), `${arm}: the 8x4 lets the two owed debts go`).toBe(true);
+      const three = parkWith(game, gods(arm, 8, 3, arm === "codex"));
+      expect(skates(game, plant(game, three, 120, all(8), 1)), `${arm}: the 8x4 lets two go, one stays`).toBe(false);
+    }
   });
 
   it("promise 32: skating with her lands the line's feats for the gods, so the 8x4 lets the last two debts go and their blessings wake", () => {
-    // T4 r4 verifier, finding 6: dropping the skate's `landed` event, so the 8x4's feats let no debt go, passed every test.
-    for (const [game, arm, owed] of [
-      [G, "session", 2],
-      [CODEX, "codex", 2],
-    ] as const) {
-      const s0 = parkWith(game, gods(arm, 8, owed, arm === "codex"));
-      const open = plant(game, s0, 120, all(8), arm === "codex" ? 1 : undefined);
+    for (const [game, arm] of [[G, "session"], [CODEX, "codex"]] as const) {
+      const open = plant(game, parkWith(game, gods(arm, 8, 2, arm === "codex")), 120, all(8), 1);
       const velvet = foeOf(game, open, "velvet")!.uid as number;
-      expect(skates(game, open), arm).toBe(true);
       const r = endTurn(game, open, `skate:${velvet}`);
       expect(evs(r.events, DEBT_EV.letGo, DEBT).sort(), `${arm}: both owed debts go`).toEqual([7, 8]);
       if (arm === "session") expect(evs(r.events, DEBT_EV.woke, DEBT).sort(), "session: both blessings wake").toEqual([7, 8]);
       expect(evs(r.events, "skated"), arm).toEqual([velvet]);
     }
-  });
-
-  it("promise 32: in the codex arm skate with her is listed while Velvet stands at 1, with the 8x4 letting the last two debts go", () => {
-    const two = parkWith(CODEX, gods("codex", 8, 2, true));
-    expect(skates(CODEX, plant(CODEX, two, 120, all(8), 1)), "the 8x4 lets the last two go").toBe(true);
-    expect(skates(CODEX, plant(CODEX, two, 120, all(8))), "codex: only while she stands at 1").toBe(false);
-    const three = parkWith(CODEX, gods("codex", 8, 3, true));
-    expect(skates(CODEX, plant(CODEX, three, 120, all(8), 1)), "one debt would stay").toBe(false);
   });
 });

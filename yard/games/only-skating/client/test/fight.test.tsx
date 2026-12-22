@@ -528,9 +528,9 @@ describe("a landing mark", () => {
 });
 
 // LN621, LN622 (2026-12-19): Skate with her, a second control beside the landing, only while it is listed: Velvet stands
-// to be put to 1 by this landing, Scuff holds eight blessings free and clear after it, and the line holds the 8x4.
+// at 1, Scuff holds eight blessings free and clear, and the 8x4 is landed or in the line.
 describe("Skate with her", () => {
-  /** The Last Park with eight blessings awake and the 8x4 on the bar, a line that puts Velvet to 1 (planted). */
+  /** The Last Park with eight blessings awake and the 8x4 on the bar, Velvet at 1 (planted). */
   const theSecret = (): GameState => {
     const ids = blessingsOf(armOf(game)).slice(0, 8);
     const s = fightOf(game, fight("a4-park"), STARTER, { act: 3, debt: (r) => ({ ...r, blessings: ids.map((b, i) => ({ id: b.id, god: b.god, act: 1 + Math.floor(i / 2), debt: i + 1, awake: true })), nextId: 9 }) });
@@ -539,6 +539,7 @@ describe("Skate with her", () => {
       l.bar = { spin: 8, grind: 8, hands: 8, flip: 8 };
       l.cards.push({ uid: es.enc.piles.hand[0]!.uid as number, key: "ollie", tier: 0, points: 200, plain: false, put: { spin: 0, grind: 0, hands: 0, flip: 0 } });
       l.trickPoints = 200;
+      es.enc.enemies.find((e) => (e.enemy as string).includes("velvet"))!.hp = 1;
     });
   };
 

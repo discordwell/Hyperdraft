@@ -53,7 +53,7 @@ export const PROMISES = [
   "A spot gives its kinds' bonuses: spin's step a third and two thirds past the 720; 3 Block for each grind symbol played; each flip saves one more; each Grip takes 1 off the closing-in hit. The Ultimate bonus: the second trick of a kind in a turn puts one more symbol of it.",
   "Velvet's health stops at 1. The hit that takes her down carries nothing through her.",
   "Hit at 1, the Receiver comes out at full health in the same fight.",
-  "Skate with her is listed only while the line holds the 8x4 and Scuff would hold eight blessings free and clear after this landing's feats: in the session arm in place of the landing that would put Velvet to 1, in the codex arm while Velvet stands at 1. Choosing it wins the fight with the secret ending.",
+  "Skate with her is listed only while Velvet stands at 1, with the 8x4 landed in this fight or in the line now, and eight blessings free and clear once that line's feats are read. Choosing it wins the fight with the secret ending.",
   "The run's first selection is three parts drawn at random, of which she takes one, with the gods' first offer beside them.",
   "A fight's coin is drawn from a range, more for a hard fight and more again for a boss.",
   "The shop sells seven cards, two of them sold only there, three parts and one removal she can back out of.",
