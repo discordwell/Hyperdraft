@@ -11,7 +11,7 @@
 //
 // Ask only where both answers are open: a rest with nothing to make better, or a fork with no way round, is no question.
 // Nor is a hard fight that will still be there tomorrow: ask on the last day it can be had, not on every day before it.
-// Nor is a gift the run has taken once and is offered again, at the next stop or at every one: that is the player's own choice.
+// Nor is a gift the run took in this act and is offered again, at the next stop or at every one: that is the player's own choice.
 // A `roll` is the caller's, in [0, 1). Key it by the run and the place in it, and a run plays the same way twice.
 
 /** The decisions with a careful side and a bold one: a rest, a hard fight with a way round it, a gift that has a price. */

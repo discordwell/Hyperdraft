@@ -13,8 +13,8 @@
 //   rest  makes cards better at about 82 of 100 rests of a run, heals more often the more it is hurt, never at full health
 //         (on a board, where the player under it takes a day off to rest or study: which of the two)
 //   hard  takes the hard fight at 86 of 100 such forks, however hurt (on a board: a hard lead, on the last day it is open)
-//   gift  takes every gift that may be left, and never hands one back. Once a run has taken it, the same gift offered again
-//         is the player's own choice: nobody presses a button beside every fight each time because it gives something
+//   gift  takes every gift that may be left, and never hands one back. One it took in this act and is offered again is the
+//         player's own choice: nobody presses the button beside every fight each time because it gives something
 //   pass  passes 15, 29 and 47 of 100 card rewards in acts 1, 2 and 3, and takes the card the player under it likes best
 //         from the others
 //   meet  does not know a foe's own rule in its first fight against it (first-meeting.ts)
@@ -64,10 +64,13 @@ const stopActs = (obs: Observation): Observation["legal"] => (runPolicy as { rea
 /** A decision a habit is about, with both its sides open: the bold acts and the careful ones. The screen's other acts are in neither. */
 export type Crossing = { readonly habit: Habit; readonly bold: readonly LegalAction[]; readonly careful: readonly LegalAction[] };
 
-const NONE: ReadonlySet<string> = new Set();
+/** The gifts a run took: each one's name, and the act it was last taken in. */
+type Held = ReadonlyMap<string, number>;
 
-/** The decision a habit is about on this screen; null where there is none, or only one side of it is open. `held`: the names of the gifts the run took. */
-export function crossingAt(game: Game, obs: Observation, habits: HabitsName = "bold", held: ReadonlySet<string> = NONE): Crossing | null {
+const NONE: Held = new Map();
+
+/** The decision a habit is about on this screen; null where there is none, or only one side of it is open. */
+export function crossingAt(game: Game, obs: Observation, habits: HabitsName = "bold", held: Held = NONE): Crossing | null {
   const who = habitsOf(habits);
   const everywhere = who.everywhere === true;
   const onBoard = everywhere && obs.run.map === undefined;
@@ -93,12 +96,12 @@ const isTrap = (game: Game, { action }: LegalAction): boolean => action.t === "m
 
 /**
  * A gift with a catch, and leaving it: a module's act between fights that says it is one and that the run has not taken
- * yet (`held`), or a boss's relic where it may be left (the tier of relics that each come with a price of their own).
+ * in this act, or a boss's relic where it may be left (the tier of relics that each come with a price of their own).
  */
-function giftAt(game: Game, obs: Observation, held: ReadonlySet<string>): Crossing | null {
+function giftAt(game: Game, obs: Observation, held: Held): Crossing | null {
   const { screen, legal } = obs;
   if (screen.view === "encounter") return null;
-  const taken = new Set(hubOn(obs).filter((h) => held.has(h.name)).map((h) => h.key));
+  const taken = new Set(hubOn(obs).filter((h) => held.get(h.name) === obs.run.act).map((h) => h.key));
   // A module's act answers no choice: what else the screen offers is still there once the gift is taken.
   const act = crossing("gift", ...split(legal, (l) => isTrap(game, l) && !taken.has(l.key)));
   if (act !== null || screen.view !== "reward" || screen.choice.choice !== "bossRelic") return act;
@@ -111,19 +114,19 @@ type Offered = { readonly gifts: readonly HubView[]; readonly backs: readonly Hu
 /**
  * The gifts the screen shows, read off what it says of each act. A gift gives something and may be left, because its
  * module says so (core `HubActs.leave`) or lists a way out among its acts, one that gives nothing ("Walk on"). An act
- * that names a gift the run took (`held`, their names), and is not that gift offered again, hands it back.
+ * that names a gift the run took, and is not that gift offered again, hands it back.
  */
-function offeredAt(game: Game, obs: Observation, held: ReadonlySet<string>): Offered {
+function offeredAt(game: Game, obs: Observation, held: Held): Offered {
   // An act in a rest's place is one side of the rest: no gift, and no way out of one.
   const hub = hubOn(obs).filter((h) => h.instead !== true);
   const mayLeave = (by: string): boolean => hub.some((h) => h.by === by && h.gives === undefined) || modulesOf(game).find((m) => m.id === by)?.hub?.leave !== undefined;
   const offers = hub.filter((h) => h.gives !== undefined && mayLeave(h.by));
-  const handsBack = (h: HubView): boolean => !held.has(h.name) && [...held].some((name) => ` ${h.name} `.includes(` ${name} `));
+  const handsBack = (h: HubView): boolean => !held.has(h.name) && [...held.keys()].some((name) => ` ${h.name} `.includes(` ${name} `));
   return { gifts: offers.filter((h) => !handsBack(h)), backs: offers.filter(handsBack) };
 }
 
-function anyGiftAt(game: Game, obs: Observation, held: ReadonlySet<string>): Crossing | null {
-  const gifts = new Set(offeredAt(game, obs, held).gifts.filter((h) => !held.has(h.name)).map((h) => h.key));
+function anyGiftAt(game: Game, obs: Observation, held: Held): Crossing | null {
+  const gifts = new Set(offeredAt(game, obs, held).gifts.filter((h) => held.get(h.name) !== obs.run.act).map((h) => h.key));
   return crossing("gift", ...split(obs.legal, (l) => gifts.has(l.key)));
 }
 
@@ -175,7 +178,7 @@ function crossed(obs: Observation, at: Crossing, habits: HabitsName, roll: Roll)
 }
 
 /** The screen a player with these habits chooses on: at a crossing, one side's acts are not among the legal ones; anywhere else, the screen itself. */
-export function withHabits(game: Game, obs: Observation, habits: HabitsName, roll: Roll = () => 0, held: ReadonlySet<string> = NONE): Observation {
+export function withHabits(game: Game, obs: Observation, habits: HabitsName, roll: Roll = () => 0, held: Held = NONE): Observation {
   const at = crossingAt(game, obs, habits, held);
   return at === null ? obs : crossed(obs, at, habits, roll);
 }
@@ -244,8 +247,7 @@ export class HabitBot implements Bot {
   private readonly meetings: Meetings | null;
   /** The players made on what a run knew, by that knowledge. */
   private readonly told = new Map<string, { readonly game: Game; readonly bot: Bot }>();
-  /** The names of the gifts this run took. */
-  private readonly held = new Set<string>();
+  private readonly held = new Map<string, number>();
 
   constructor(game: Game, inner: Bot, habits: HabitsName, more: HabitsMore = {}) {
     const who = habitsOf(habits);
@@ -282,7 +284,7 @@ export class HabitBot implements Bot {
     const seen = this.withPasses(withHabits(this.game, kept, this.habits, roll, this.held), model, roll);
     const own = this.inner.decide(seen, model);
     const act = takes ? hubOn(obs).find((h) => h.key === own.key) : undefined;
-    if (act !== undefined && (gifts.includes(act) || obs.legal.some((l) => l.key === act.key && isTrap(this.game, l)))) this.held.add(act.name);
+    if (act !== undefined && (gifts.includes(act) || obs.legal.some((l) => l.key === act.key && isTrap(this.game, l)))) this.held.set(act.name, obs.run.act);
     // On a board a day off is one way to spend the day among others: that is the player's choice, and what it does with it the habit's.
     const dayOff = this.who.everywhere === true && this.who.rest !== undefined && obs.run.map === undefined ? healOrImprove(seen) : null;
     if (dayOff === null || ![...dayOff.bold, ...dayOff.careful].some((l) => l.key === own.key)) return own;

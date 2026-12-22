@@ -3,7 +3,7 @@
 // another share would fail it.
 
 import { describe, expect, it } from "vitest";
-import type { CardId, EnemyDef, Game, GameState, HubOffer, Json, MapRules, Mechanic, RngKey, RunState, Sim } from "@yard/core";
+import type { CardId, EnemyDef, Game, GameState, HubOffer, MapRules, Mechanic, RngKey, RunState, Sim } from "@yard/core";
 import { cardId, choosingAt, cloneState, enemyDef, legalAction, newRun, observe, rollCardOffer, seed, step } from "@yard/core";
 import type { Bot, Decision } from "../src/index.ts";
 import { HabitBot, describeSpec, makeBot, parseFlags, publicModel, splitFlags } from "../src/index.ts";
@@ -14,6 +14,9 @@ import { eitherRest, onMap, pick, player, stubMap, withGift, withModule } from "
 const N = 300;
 /** Whether a count of N is one a chance of `p` gives, but for one time in some ten thousand. */
 const near = (count: number, p: number, n = N): boolean => Math.abs(count - p * n) <= 4 * Math.sqrt(n * p * (1 - p)) + 1e-9;
+
+/** The map fixture with its one act three times over. */
+const threeActs = { ...stubMap, content: { ...stubMap.content, acts: [1, 2, 3].map((act) => ({ ...stubMap.content.acts[0], act })) } } as unknown as Game;
 
 /** The same state with other gold, so that each is a screen of its own. */
 const withGold = (s: GameState, gold: number): GameState => ({ ...s, run: { ...s.run, gold } });
@@ -185,46 +188,29 @@ describe("--habits full: gifts", () => {
     expect(taken(debts("gifts first"), "--bot greedy").filter((a) => a.includes("take"))).toEqual([]);
   });
 
-  it("takes what is offered again at every stop once, and after that as the player under it does", () => {
-    /** A module that offers one more dig wherever the run stands: its module says it may be left, or names it a gift with a catch. */
+  it("takes what is offered at every stop once an act, and there after that as the player under it does", () => {
+    /** One more dig, offered wherever the run stands: its module says its offers may be left, or names this one a gift with a catch. */
     const digs = (how: "may be left" | "a catch"): Game =>
-      withModule(stubMap, {
+      withModule(threeActs, {
         id: "seam",
         hub: {
-          menu: (): HubOffer[] => [{ payload: "dig", name: "Dig on", price: "noise", gives: "1 gold", ...(how === "a catch" ? { leave: { worth: -1 } } : {}) }],
-          apply: (sim: Sim) => {
-            sim.state.run.gold += 1;
-            return null as unknown as Json;
-          },
+          menu: (): HubOffer[] => [{ payload: "dig", name: "Dig on", price: "noise", gives: "1 ore" }],
+          apply: () => null,
           ...(how === "a catch" ? { trap: () => true } : { leave: { worth: () => -1 } }),
         },
       } as unknown as Partial<Mechanic> & { readonly id: string });
-    /** Leaves every dig, or takes the first of each stop. */
-    const under = (eager: boolean): Bot => {
-      let last = "";
-      return { name: "under", reset: () => (last = ""), decide: (obs) => {
-        const stop = `${obs.run.act} ${obs.run.map?.at ?? ""} ${obs.screen.view}`;
-        const dig = eager && stop !== last ? obs.legal.find((l) => l.key === "mech:seam:dig") : undefined;
-        if (dig !== undefined) last = stop;
-        return { key: (dig ?? obs.legal.find((l) => l.key !== "mech:seam:dig") ?? obs.legal[0]!).key, steps: 0, search: null };
-      } };
-    };
-    /** The digs of each of three runs. */
-    const count = (game: Game, bot: Bot): number[] => {
-      const runs: number[] = [];
-      play(game, { name: bot.name, reset: () => (bot.reset(), runs.push(0)), decide: (obs, model) => {
-        const d = bot.decide(obs, model);
-        if (d.key === "mech:seam:dig") runs[runs.length - 1]!++;
-        return d;
-      } }, 3);
-      return runs;
-    };
+    const under = (eager: boolean): Bot => ({ name: "under", reset: () => {}, decide: (obs) => ({ key: (obs.legal.find((l) => (l.key === "mech:seam:dig") === eager) ?? obs.legal[0]!).key, steps: 0, search: null }) });
     for (const how of ["may be left", "a catch"] as const) {
       const game = digs(how);
-      const full = (eager: boolean): Bot => new HabitBot(game, under(eager), "full", { make: () => under(eager) });
-      expect([how, count(game, under(false)), count(game, full(false))]).toEqual([how, [0, 0, 0], [1, 1, 1]]);
-      // One that likes to dig goes on digging.
-      expect([how, count(game, full(true)).every((n) => n > 3)]).toEqual([how, true]);
+      const s = onMap(game, "fight", ["fight", "rest"], 1);
+      const dug = (eager: boolean): boolean[] => {
+        const bot = new HabitBot(game, under(eager), "full", { make: () => under(eager) });
+        return [1, 1, 1, 2, 2, 1].map((act, i) => {
+          if (i === 5) bot.reset();
+          return decide(bot, game, { ...s, run: { ...s.run, act: act as RunState["act"], gold: i } }) === "mech:seam:dig";
+        });
+      };
+      expect([how, dug(false), dug(true)]).toEqual([how, [true, false, false, true, false, true], [true, true, true, true, true, true]]);
     }
   });
 
@@ -241,8 +227,7 @@ describe("--habits full: cards passed", () => {
   const pool: Game = (() => {
     const heavy = Object.values(stubMap.content.cards).find((c) => c.id.endsWith("heavy"))!;
     const cards = Array.from({ length: 20 }, (_, i) => ({ ...heavy, id: cardId(`scaffold_c${String(i).padStart(2, "0")}`), name: `Card ${i}` }));
-    const acts = [1, 2, 3].map((act) => ({ ...stubMap.content.acts[0], act }));
-    return { ...stubMap, content: { ...stubMap.content, acts, cards: { ...stubMap.content.cards, ...Object.fromEntries(cards.map((c) => [c.id, c])) } } } as unknown as Game;
+    return { ...threeActs, content: { ...threeActs.content, cards: { ...stubMap.content.cards, ...Object.fromEntries(cards.map((c) => [c.id, c])) } } } as unknown as Game;
   })();
   const rank = (id: string): number => (/c\d\d$/.test(id) ? Number(id.slice(-2)) : -1);
   /** A player that takes the card of the highest number, or, liking all alike, the first; it never skips. */
