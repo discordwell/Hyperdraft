@@ -22,13 +22,14 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 
 ## Where it differs from its design
 
-- A card that does not fire (Shutter, Roll Call, Trapdoor) counts, and stays in its gun. The design spent it.
+- A card that does not fire (Shutter, Trapdoor) counts, and stays in its gun. The design spent it.
+- Roll Call does not count the small ships that are out, it calls them home. When its side fires, all small ships come back to the hand, lost ones and Bombers that have struck too. They cost no order that turn. The card is then out for the fight.
 - A Freighter comes on one space a turn, not two.
 - Her torpedo hits for as many guns as are ready on the side it leaves, not for 5. One of them in twelve cards won 71 of 100 hard fights for a player who only looks at this turn.
 - Bombers are out for the fight once they have struck, unless a Flight Deck takes them home.
 - Double Charge is Hard Over, the card for the wheel: it counts 1, and 3 on the turn after she swings. As a plain 2 it was the best card anywhere.
 - The first deck is seven Charges, two Shutters, a Held Breath, a Hard Over and Fighters, not eight Charges, two Shutters and two Tugs.
-- A hit on Held Breath or Roll Call costs lights too. Held Breath ends at 6. Grit counts the cards knocked out this fight, up to 5. Trapdoor counts nothing.
+- A hit on Held Breath costs lights too. Held Breath ends at 6. Grit counts the cards knocked out this fight, up to 5. Trapdoor counts nothing.
 - A Toll Boat or a Torpedo Boat on the side of a Freighter that comes on hides behind it, and does not shoot from there. So a row forms, and waiting for it pays.
 - She has cells at bow and stern without guns, so that she is the shared ship, three by seven.
 
@@ -47,13 +48,44 @@ Counted 2026-12-22 with the design's players, in fights won of 100: `node fullsi
 | 3 on the turn after she swings, else nothing | 16 | 86 | 71 |
 | 1, and 3 on the turn after she swings (taken) | 24 | 88 | 79 |
 
-With a Charge in place of Hard Over PLAIN wins 21, so what is left does not come from this card. It comes from the two shorter fights: PLAIN wins 44 of 100 of Two Freighters and 52 of Torpedoes at night, and 2 and 0 of the two long ones.
-Twelve Charges win 98 of 100 of Two Freighters for PLAIN, and none of the long ones. That fight is too easy for a deck of nothing but Charges, and is open.
+With a Charge in place of Hard Over PLAIN wins 21, so what is left does not come from this card. It comes from the two shorter fights: PLAIN wins 48 of 100 of Two Freighters and 52 of Torpedoes at night, and 2 and 0 of the two long ones. (The table was counted with the older Two Freighters, where it was 44.)
 With two Charges in place of its two Hard Overs One Great Side wins 84. A larger number, 4 or 5, did not help it.
 
 A trap for whoever counts next: `ATEASE` is the same player without the habit of turning. It wrecks all but one foe, sits before the last one astern with all its lights on, and loses. It wins 0 to 2 with nearly every deck, and says nothing about a dull person.
 
 The other dull players win 29 (always turns), 27 (looks at the next turn) and 23 (hides). In the first fight a player who looks one turn ahead wins 92 of 100; with eight Charges, two Shutters and two Tugs it was 65.
+
+### Two Freighters: hold a turn and go through both
+
+In the older line-up the two came at different sides and times, and twelve Charges won 98 of 100 for PLAIN, with 2 of 12 lights left. Now the second comes in behind the first. A side fired at once meets one. Held a turn, it goes through both. The page shows the second one two turns ahead.
+It was found among 120 random line-ups with two Freighters in one row, by looking for one where THREE takes both with one side and PLAIN does not. Twelve lights:
+
+| Player and deck | Wins, in 100 | Lights left when won | Both with one side, in 100 fights | Fights |
+|---|---|---|---|---|
+| THREE, first deck | 98 | 11.0 | 88 | 48 |
+| NEXT, first deck | 71 | 10.0 | 75 | 24 |
+| PLAIN, first deck | 48 | 6.6 | 17 | 64 |
+| PLAIN, twelve Charges | 0 | | 20 | 64 |
+
+The 0 is not only the Freighters: the Chaser comes in the same turn as the second. When it came two turns later, PLAIN won 75 of 100 with twelve Charges and 1.6 lights left (16 fights). Twelve equal cards play nearly the same fight every time, so such a number jumps from one end to the other.
+
+### Roll Call: does it win by itself, and whom does it help?
+
+`LOOP` in `count/minds.mjs` is the way to abuse it: she never turns, fires only to call everybody home, and sends them all out again. The built deck The Boats, long fights, half her lights:
+
+- However the card was written, LOOP wins 5 to 13 of 100. No loop wins by itself.
+- A call that comes again and again does something else: up to 37 of 96 fights were not over by turn 30, and nobody won them. With one call for each card and fight it is 3 of 96 at most.
+- Orders are scarce here, cards are not. When the ships still cost an order each, the card did nothing for The Boats (+0.7). Free on the turn they come home, it does.
+
+One Roll Call more in a deck half way through a run, on the same seeds:
+
+| Deck | Without | With it | Fights |
+|---|---|---|---|
+| The Boats: 2 Bombers, 2 Fighters, 2 Tugs | 74 | +8.7 (±3.5) | 288 |
+| Give It Back | 82 | +1.5 (±3.3) | 272 |
+| One Great Side | 84 | -4.5 (±2.9) | 288 |
+
+As a sum of the ships that are out it cost all three, 9 to 17. A plain Charge more gives The Boats +3.3.
 
 ### A deck with a plan, and four cards that are not its own
 
@@ -73,15 +105,15 @@ The first deck and six cards of one plan, no part, in the two long fights on hal
 | Deck | Without | The middle card | It costs, in 100 offers | The best card | It helps, in 100 offers |
 |---|---|---|---|---|---|
 | One Great Side: 2 Hard Over, 2 Held Breath, 2 Fighters | 86 | -2.4 | 76 | -1.5 | 32 |
-| The Boats: 2 Roll Call, 2 Fighters, 2 Tugs | 60 | +5.3 | 12 | +7.5 | 99 |
+| The Boats: 1 Roll Call, 2 Bombers, 2 Fighters, 1 Tug | 75 | +0.4 | 34 | +3.0 | 88 |
 | Give It Back: 2 Grit, 2 Trapdoors, 2 Shutters | 83 | +1.1 | 52 | +1.9 | 74 |
 
-The aim was a middle card that costs in most offers and a best card that helps in about half. One Great Side has the first and Give It Back is about even. The Boats has neither: nearly any card helps it.
+The aim was a middle card that costs in most offers and a best card that helps in about half. One Great Side has the first. Give It Back and The Boats are about even: a middle card gives them little. With the old Roll Call nearly any card helped The Boats (middle +5.3, costs in 12).
+The other two decks were counted before the new Roll Call.
 One card moves a deck by a few points, and each such number can be 3 or 4 off either way, so the shares are rough. These stand out clearly:
 
-- Roll Call costs all three decks, 14, 9 and 9, and The Boats is its own deck.
 - One Great Side loses by Bombers (9), a Trapdoor (7) and a Torpedo (6).
-- The Boats gains by a Winch (11), a Hard Over (9) and a Grit (9), none of them its own, and by its own Fighters (8).
+- The Boats gains by a Grit (6) and a Shutter (4), and loses by a Torpedo (7), a Trapdoor (7) and a third Bombers (4). A second Roll Call gives it 2, which can be nothing.
 - One Great Side already wins 86, so there is little room for a card to help it.
 
 ## For whoever goes on with this
@@ -95,9 +127,8 @@ What stands: five fights, four decks, eleven rewards, six parts, a voyage of thr
 
 What is open:
 
-- Roll Call is a bad pick in every deck counted, its own too, and half way through a run The Boats is no plan yet: nearly any other card helps it.
+- Grit is the best single card for The Boats half way through a run, and it belongs to another plan.
 - Give Hard Over nothing instead of 1 while she has not swung, and a dull player falls from 24 to 16 of 100. One Great Side then loses about 8.
-- Two Freighters is too easy for a deck of nothing but Charges.
 - In the voyage 4 lights come back between fights (`mends`). It was never compared with another number.
 - On a phone some labels still touch: the number of an order over a foe's mark, and a foe's mark at the edge of a side's button.
 
