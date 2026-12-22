@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { doorOf, playOf } from '../../../../routes';
+import { YourRecord } from '../../../YourRecord';
 import { Pip } from '../../../magic';
 import { draft, runOf, type Settled } from './api';
 import { Cloth, Disc, Num, PeopleDefs, Person, isPerson } from '../car';
@@ -33,6 +34,7 @@ export function Over({ run }: { run: Settled }) {
           <div className="dr-over-words">
             <h1>{WORDS[won]}</h1>
             <p>{run.matches.map((m) => <Link key={m.match} className="t-button" data-won={m.won ? '' : undefined} to={playOf(m.match)}>{m.won ? 'Beat' : 'Lost to'} {m.name}</Link>)}</p>
+            <YourRecord game="draft" />
           </div>
           <Link className="t-button dr-over-leave" to={doorOf('draft')}>Leave</Link>
           <button type="button" className="dr-go" data-green="" disabled={busy} onClick={again}><Disc green /><span>Draft again</span></button>

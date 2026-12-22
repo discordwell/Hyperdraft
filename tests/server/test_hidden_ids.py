@@ -9,8 +9,8 @@ from src.table import store
 
 @pytest.mark.parametrize("game, deck, foe", [("kindling", "orchard", "tent"), ("draft", "WU", "BR")])
 def test_an_id_does_not_name_its_card(game, deck, foe, tmp_path, monkeypatch):
-    """Kindling and the draft counted their ids down the deck list, the same in every match, and the step in which the
-    other side takes a card from its deck names the id: whoever had seen a few matches knew the card."""
+    """Kindling and the draft counted their ids down the deck list, the same in every match, and the step in which the other side takes a
+    card from its deck names the id: whoever had seen a few matches knew the card."""
     monkeypatch.setattr(store, "FOLDER", tmp_path)
     app = FastAPI()
     app.include_router(table.router, prefix="/api")

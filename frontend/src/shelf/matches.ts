@@ -2,9 +2,10 @@
 import { useEffect, useState } from 'react';
 import { playOf } from '../routes';
 import { table, TableError } from '../table/api';
-import { draft, kept, runOf, unkeep } from '../table/games/draft/run/api';
+import { draft, keep, kept, runOf, unkeep } from '../table/games/draft/run/api';
 import { forget, lastPicked, leftMatches } from '../table/memory';
 import type { Dealt } from '../table/opening';
+import { countMatch } from '../table/record';
 import { useReturns } from './returns';
 
 /** Play: the game's even first match, at the level its door stands at. A draft begins with its packs. */
@@ -33,9 +34,15 @@ export function useLeft(): Readonly<Record<string, string>> {
       });
     };
     setLeft(whereTo());
-    for (const { id } of Object.values(leftMatches())) drop(table.look(id, Number.MAX_SAFE_INTEGER).then((page) => page.over !== null), () => forget(id));
+    for (const { id } of Object.values(leftMatches())) drop(table.look(id, Number.MAX_SAFE_INTEGER).then((page) => {
+      countMatch(page); // it may have ended after you had gone
+      return page.over !== null;
+    }), () => forget(id));
     const run = kept();
-    if (run) drop(draft.look(run.id).then((now) => now.phase === 'over'), unkeep);
+    if (run) drop(draft.look(run.id).then((now) => {
+      if (now.phase === 'over') keep(now);
+      return now.phase === 'over';
+    }), unkeep);
     return () => {
       here = false;
     };

@@ -105,7 +105,7 @@
 .dr-over-in { display: grid; grid-template-rows: 122px 212px minmax(0, 1fr); }
 .dr-over-in > header { display: flex; align-items: center; gap: 44px; padding: 0 60px 0 76px; }
 .dr-over-record { margin: 0; display: flex; align-items: center; gap: 20px; font-size: 148px; line-height: 1; color: #14243c; filter: drop-shadow(0 8px 6px rgb(40 30 80 / .35)); } .dr-over-record i { width: 46px; height: 24px; background: currentColor; box-shadow: 0 0 0 10px #fff9ec; }
-.dr-over-words { flex: 1; } .dr-over h1 { font: 600 34px/1.15 var(--t-font); } .dr-over-words p { display: flex; gap: 8px; margin: 16px 0 0; }
+.dr-over-words { flex: 1; } .dr-over h1 { font: 600 34px/1.15 var(--t-font); } .dr-over-words p { display: flex; gap: 8px; margin: 14px 0 16px; }
 .dr-over .t-button { box-shadow: 0 3px 6px rgb(40 30 80 / .35); } .dr-over .t-button[data-won] { background: #0f7f47; color: #fff; }
 .dr-over .dr-go { width: 138px; font-size: 23px; } .dr-over .dr-go > span { max-width: 4em; }
 .dr-over-table { min-height: 0; display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 0 20px; padding: 0 56px; overflow: hidden; }
