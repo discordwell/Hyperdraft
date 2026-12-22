@@ -46,7 +46,7 @@ import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot, WallsHit } from "./shape.tsx";
 import { GUARD_LINE, HERO, KEY, foeFigure, toldFigure } from "./shape.tsx";
 import type { Counted, Struck } from "../mechanics/course/forecast.ts";
-import type { CourseScene, KingSeen } from "./plan.ts";
+import type { BossKey, BossSeen, CourseScene } from "./plan.ts";
 import { chipsApart, phoneFightLayout } from "./phone/fight.tsx";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
@@ -740,15 +740,19 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
   const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group);
   const l = fightLayout(box, foes.map((e) => e.uid), waiting.length, courseOf(o)?.len ?? 4, courseCap(o), shapes, pack, group, m.shell?.settings?.labels === true);
   // The King's marks stand over his head, which goes up with what he stands on.
-  const king = kingSeen(m, box.form);
-  return king === null ? l : { ...l, figures: l.figures.map((f) => (f.id === king.who ? { ...f, intent: { ...f.intent, y: f.intent.y - Math.round(kingOver(king.body, slabsUnder(king.rise)) * f.height) } } : f)) };
+  const boss = bossSeen(m, box.form);
+  return boss?.is !== "stowe" ? l : { ...l, figures: l.figures.map((f) => (f.id === boss.who ? { ...f, intent: { ...f.intent, y: f.intent.y - Math.round(kingOver(boss.body, slabsUnder(boss.rise)) * f.height) } } : f)) };
 }
 
-/** The King as the page has him now; null where he does not stand. The blow that fells him breaks his Guard too, and lights no lamp: he falls in the dark he stood in. */
-export function kingSeen(m: Pick<Model, "obs" | "shown" | "view">, form: DesignBox["form"]): KingSeen | null {
-  const uid = standing(m).find((e) => e.enemy === VILLAIN)?.uid;
-  const now = m.view?.inner.encounter?.enemies.find((e) => e.uid === uid);
-  return uid === undefined || now === undefined ? null : { who: foeFigure(uid as unknown as number), body: KING_STANDS.body[form ?? "desk"], rise: now.statuses[RISE] ?? 0, guarded: now.block > 0 || now.hp <= 0 };
+/** The bosses who have a stage of their own (skin/boss.ts), by their content ids. */
+export const BOSSES: Readonly<Record<string, BossKey>> = { delve_tor: "tor", delve_maren: "maren", delve_stowe: "stowe" };
+/** The boss as the page has him now; null where none stands. */
+export function bossSeen(m: Pick<Model, "obs" | "shown" | "view">, form: DesignBox["form"]): BossSeen | null {
+  const he = standing(m).find((e) => BOSSES[e.enemy] !== undefined);
+  const now = m.view?.inner.encounter?.enemies.find((e) => e.uid === he?.uid);
+  if (he === undefined || now === undefined) return null;
+  const is = BOSSES[he.enemy]!;
+  return { who: foeFigure(he.uid as unknown as number), is, body: is === "stowe" ? KING_STANDS.body[form ?? "desk"] : 1, rise: now.statuses[RISE] ?? 0, guard: now.block, felled: now.hp <= 0 };
 }
 
 /**
@@ -858,7 +862,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   });
   // Where each block of the course is, across the stage: Wren goes to the block her card lies on (plan.ts).
   const spots = Array.from({ length: course?.len ?? 0 }, (_, i) => cellAt(l.course, i)).map((r) => r.x + r.w / 2 - l.stage.x);
-  const scene: CourseScene = { rect: l.stage, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, yard: course?.foes.some((f) => f.ask === "maren") === true, king: kingSeen(m, box.form) };
+  const scene: CourseScene = { rect: l.stage, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, yard: course?.foes.some((f) => f.ask === "maren") === true, boss: bossSeen(m, box.form) };
   return scene;
 }
 
