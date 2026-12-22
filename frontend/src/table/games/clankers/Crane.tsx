@@ -36,7 +36,7 @@ function useLoad(board: Clankers): { id: string; over: string | null; theirs: bo
   return null;
 }
 
-export function Crane({ board, hall, places }: { board: Clankers; hall: Hall; places: Map<string, Spot> }) {
+export function Crane({ board, hall, places, aside }: { board: Clankers; hall: Hall; places: Map<string, Spot>; aside: boolean }) {
   const play = usePlay<Clankers>();
   const { pointer, by, table } = play;
   const load = useLoad(board);
@@ -65,8 +65,8 @@ export function Crane({ board, hall, places }: { board: Clankers; hall: Hall; pl
   const wide = goal?.w ?? (!card ? 0 : isPart(card) ? (phone ? 104 : 190) * (hangOf(card).size ?? 1) : cut ? (phone ? 118 : 215) : phone ? 92 : 150);
   const high = cut ? (wide * cut.h) / cut.w : wide * 0.86;
   const turned = goal ?? (card && isPart(card) ? hung(card, way) : { turn: 0, flip: !!card && !!cut && !isPart(card) && false });
-  const live = useRef({ goal, high, free, by, load });
-  live.current = { goal, high, free: !!free, by, load };
+  const live = useRef({ goal, high, free, by, load, aside });
+  live.current = { goal, high, free: !!free, by, load, aside };
 
   useEffect(() => {
     let frame = 0, last = performance.now();
@@ -77,7 +77,7 @@ export function Crane({ board, hall, places }: { board: Clankers; hall: Hall; pl
       if (l.goal) [x, y] = [l.goal.x, l.goal.y];
       else if (l.free && l.by !== 'tap' && box) [x, y, quick] = [(pointer.current.x - box.left) / s, (pointer.current.y - box.top) / s, 1e-9];
       else if (l.free) [x, y] = [hall.mid + (phone ? 50 : 150), phone ? hall.wall + 60 : 330];
-      else [x, y] = [hall.mid + (phone ? 62 : 262), phone ? 74 : 205];
+      else [x, y] = [hall.mid + (phone ? (l.aside ? 150 : 62) : l.aside ? 420 : 262) * hall.k, phone ? 74 : 205]; // out of the way of the sign's words
       const soft = 1 - Math.pow(quick, dt), was = at.x;
       at.x += (x - at.x) * soft;
       at.y += (y - at.y) * soft;

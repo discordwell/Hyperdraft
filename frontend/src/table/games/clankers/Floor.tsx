@@ -117,7 +117,7 @@ export function Core({ who, board, hall, next, open, at }: { who: Who; board: Cl
 
 /** Where a workshop's number stands. */
 export const coreAt = (hall: Hall, who: Who) =>
-  (hall.phone ? { x: across(hall, who, 150), y: hall.wall + 34 } : { x: across(hall, who, 738 * hall.k), y: 404 });
+  (hall.phone ? { x: across(hall, who, 150), y: hall.wall + 20 } : { x: across(hall, who, 738 * hall.k), y: 404 });
 
 export function MachineAt({ id, i, who, board, hall }: { id: string; i: number; who: Who; board: Clankers; hall: Hall }) {
   const card = board.cards[id], cut = card && cutOf(card);
@@ -134,7 +134,7 @@ export function MachineAt({ id, i, who, board, hall }: { id: string; i: number; 
 /** What the other shop holds, on boards on the wall beside it: cards in hand, cards left in its crate, compute on its turn. */
 export function TheirStore({ board, hall }: { board: Clankers; hall: Hall }) {
   const { bind } = usePlay();
-  const { s, phone } = hall, { foe } = board, x = phone ? 100 : hall.mid - 565 * hall.k, y = phone ? 46 : 148;
+  const { s, phone } = hall, { foe } = board, x = phone ? 8 : hall.mid - 565 * hall.k, y = phone ? 48 : 148;
   return (
     <div className="clk-store" style={{ left: x * s, top: y * s, fontSize: (phone ? 9.5 : 19) * s }}>
       <span ref={bind('zone:foe.hand')} title={`${foe.hand_size} cards in their hand`}><Papers n={foe.hand_size} /></span>
@@ -178,13 +178,19 @@ export const Photo = memo(function Photo({ card, small }: { card: Card; small?: 
 });
 
 /** The chalk on the floor: who goes at whom, and where what is left of it goes. */
-export function Chalk({ board, hall, places, seen, cores }: { board: Clankers; hall: Hall; places: Map<string, Spot>; seen: Foreseen; cores: Record<Who, { x: number; y: number }> }) {
+export function Chalk({ hall, places, seen, cores, goes }: {
+  hall: Hall; places: Map<string, Spot>; seen: Foreseen; cores: Record<Who, { x: number; y: number }>;
+  /** A robot of yours that is held and could be sent. */
+  goes: string | null;
+}) {
   const { attack } = seen, { phone, s } = hall;
   const lines = useMemo(() => {
-    if (!attack) return [];
+    const held = goes ? places.get(goes) : undefined;
+    const way = held ? { d: `M${held.x - held.h * 0.45} ${held.y - (phone ? 10 : 26)}L${hall.mid - (phone ? 40 : 110)} ${held.y - (phone ? 10 : 26)}`, end: [hall.mid - (phone ? 40 : 110), held.y - (phone ? 10 : 26), 180] as [number, number, number] } : null;
+    if (!attack) return way ? [way] : [];
     const to = attack.by === 'you' ? 'foe' : 'you', nut = cores[to], dir = attack.by === 'you' ? -1 : 1;
-    const many = attack.lanes.length > 5;
-    return attack.lanes.flatMap((lane) => {
+    const many = attack.lanes.length > 4;
+    return [...(way ? [way] : []), ...attack.lanes.flatMap((lane) => {
       const a = places.get(lane.attacker), b = lane.blocker ? places.get(lane.blocker) : undefined;
       if (!a) return [];
       const y = a.y - (phone ? 10 : 26), out: { d: string; end: [number, number, number] }[] = [];
@@ -193,15 +199,15 @@ export function Chalk({ board, hall, places, seen, cores }: { board: Clankers; h
         const x = b.x - dir * b.h * 0.42;
         out.push({ d: `M${from} ${y}L${x} ${y}`, end: [x, y, dir < 0 ? 180 : 0] });
       }
-      if (lane.through && !(many && b)) {
+      if (lane.through && !many) {
         const x0 = b ? b.x + dir * b.h * 0.45 : from, xm = nut.x - dir * (phone ? 22 : 70);
         const r = phone ? 34 : 88, turn = (xm - x0) * dir > 20 ? xm : x0 + dir * 20;
         const angle = Math.atan2(nut.y - y, nut.x - turn), x = nut.x - Math.cos(angle) * r, yy = nut.y - Math.sin(angle) * r;
         out.push({ d: `M${x0} ${y}L${turn} ${y}L${x} ${yy}`, end: [x, yy, (angle * 180) / Math.PI] });
       }
       return out;
-    });
-  }, [attack, places, cores, phone]);
+    })];
+  }, [attack, places, cores, phone, goes, hall]);
   if (!lines.length) return null;
   const size = phone ? 7 : 16;
   return (

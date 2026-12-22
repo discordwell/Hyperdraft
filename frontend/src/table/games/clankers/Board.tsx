@@ -1,5 +1,5 @@
 /** The machine hall. Two shops face each other over a yellow line; the crane is in your hands on your turn. */
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
 import { usePlay, type Preview } from '../../kit';
 import type { BoardProps } from '../../module';
 import type { Who } from '../../types';
@@ -12,19 +12,20 @@ import { hallFor, placesOf, yardOf, type Hall } from './layout';
 import { Smash } from './Smash';
 import { shopOf, type Clankers } from './types';
 
-function useHall(): [(el: HTMLElement | null) => void, Hall | null] {
+function useHall(): [(el: HTMLElement | null) => void, Hall] {
   const [el, setEl] = useState<HTMLElement | null>(null);
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  // The window's own size until it is measured, so that everything a move is about stands there from the first moment.
+  const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight - (window.innerWidth <= 700 ? 44 : 40) }));
   useLayoutEffect(() => {
     if (!el) return;
-    const measure = () => setSize((was) => (was?.w === el.clientWidth && was.h === el.clientHeight ? was : { w: el.clientWidth, h: el.clientHeight }));
+    const measure = () => setSize((was) => (was.w === el.clientWidth && was.h === el.clientHeight ? was : { w: el.clientWidth, h: el.clientHeight }));
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const watch = new ResizeObserver(measure);
     watch.observe(el);
     return () => watch.disconnect();
   }, [el]);
-  return [setEl, useMemo(() => (size ? hallFor(size.w || 1280, size.h || 720) : null), [size])];
+  return [setEl, useMemo(() => hallFor(size.w || 1280, size.h || 720), [size])];
 }
 
 /** What the crane's sign says: what a card asks, or what is asked of you at the start. */
@@ -45,22 +46,21 @@ export function Board({ board, table }: BoardProps<Clankers>) {
   const you = zone('you.robots'), foe = zone('foe.robots');
   const key = [...you.map((c) => c.id), '|', ...foe.map((c) => c.id)].join();
   const places = useMemo(
-    () => (hall ? placesOf(hall, withGhosts(board, preview as Preview | null), (who) => (who === 'you' ? you : foe).map((c) => c.id)) : new Map()),
+    () => placesOf(hall, withGhosts(board, preview as Preview | null), (who) => (who === 'you' ? you : foe).map((c) => c.id)),
     // `key` says who stands there.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [hall, board, key],
   );
-  const cores = useMemo(() => (hall ? { you: coreAt(hall, 'you'), foe: coreAt(hall, 'foe') } : null), [hall]);
-  const lying = useMemo(() => (hall ? yardOf(hall, board.yard.length, !!board.attack) : []), [hall, board.yard.length, board.attack]);
-  const line = useRef<HTMLDivElement>(null);
-
-  if (!hall || !cores) return <div ref={ref} className="clk" />;
+  const cores = useMemo(() => ({ you: coreAt(hall, 'you'), foe: coreAt(hall, 'foe') }), [hall]);
+  const fight = !!board.attack;
+  const lying = useMemo(() => yardOf(hall, board.yard.length, fight), [hall, board.yard.length, fight]);
   const { s } = hall;
   const shops: Record<Who, ReturnType<typeof shopOf>> = { you: shopOf(board.cards[board.you.core]?.name), foe: shopOf(board.cards[board.foe.core]?.name) };
   const mine = hold?.source ? board.you.robots.includes(hold.source) : false;
   const lifts = hold?.source ? board.you.hand.includes(hold.source) || board.yard.includes(hold.source) : !!table.coming && /^(weld|yard)$/.test(table.coming.kind);
   // One of your own robots, picked up and let go on your half, stays there: it goes only over the line.
   const stays = mine && by === 'drag' && !(hold?.source && board.attack?.lanes.some((l) => l.attacker === hold.source));
+  const goes = mine && !seen.attack?.lanes.some((l) => l.attacker === hold!.source) && table.moves.some((m) => m.kind === 'send' && m.source === hold!.source && !m.why_not) ? hold!.source : null;
   const eyes = table.over ? (table.over.won ? '^' : 'x') : board.active === 'you' ? 'o' : 'O';
   const words = asks(board, table.yours);
   return (
@@ -70,7 +70,7 @@ export function Board({ board, table }: BoardProps<Clankers>) {
         <div key={who} className="clk-half" data-side={who} data-rests={board.phase !== 'mulligan' && board.active !== who ? '' : undefined} data-hand={who === 'you' && stays ? '' : undefined}
           style={{ height: (hall.bench + (hall.phone ? 24 : 40)) * s, backgroundImage: `url(${hallOf(hall.phone, shops[who], who)})` }} />
       ))}
-      <div ref={line} className="clk-bench-top" style={{ top: (hall.bench - 8) * s, backgroundImage: `url(${benchOf(hall.phone)})` }} />
+      <div className="clk-bench-top" style={{ top: (hall.bench - 8) * s, backgroundImage: `url(${benchOf(hall.phone)})` }} />
 
       <TheirStore board={board} hall={hall} />
       <Clock board={board} hall={hall} />
@@ -81,7 +81,7 @@ export function Board({ board, table }: BoardProps<Clankers>) {
           <Core who={who} board={board} hall={hall} next={seen.shop[who]} open={seen.open && who === 'foe'} at={cores[who]} />
         </div>
       ))}
-      <Chalk board={board} hall={hall} places={places} seen={seen} cores={cores} />
+      <Chalk hall={hall} goes={goes} places={places} seen={seen} cores={cores} />
       {board.yard.map((id, i) => <YardAt key={id} id={id} board={board} at={lying[i]} hall={hall} taken={hold?.source === id} />)}
       {([['foe', foe], ['you', you]] as const).flatMap(([who, all]) => all.map(({ id, ghost }) => {
         const spot = places.get(id);
@@ -89,7 +89,7 @@ export function Board({ board, table }: BoardProps<Clankers>) {
       }))}
       <Smash board={board} hall={hall} places={places} cores={cores} />
       <Plate hall={hall} words={words} eyes={eyes} shop={shops[board.active]} />
-      <Crane board={board} hall={hall} places={places} />
+      <Crane board={board} hall={hall} places={places} aside={!!words} />
       <Bench board={board} hall={hall} />
     </div>
   );

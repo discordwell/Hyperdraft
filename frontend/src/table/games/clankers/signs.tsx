@@ -172,7 +172,7 @@ export function Sign({ kind, n, next, gone = false, off, turns, side = 1, size, 
             <svg viewBox={VIEW}><path d="M-1 .85 1-.85" stroke="#fffaf0" strokeWidth=".24" strokeLinecap="round" /><path d="M-1 .85 1-.85" stroke="#1c1a22" strokeWidth=".13" strokeLinecap="round" /></svg>
           </span>
           <svg className="clk-ring t-then" viewBox="-1.8 -1.8 3.6 3.6">
-            <path d="M1.36 0A1.36 1.36 0 1 1 .5-1.27M.74 1.21A1.43 1.43 0 1 1 1.3-.6M-1.5.1A1.5 1.5 0 0 1 1.36.6" />
+            <path d="M1.253 0.530A1.36 1.36 0 1 1 1.261 -0.508M-0.859 1.180A1.46 1.46 0 1 1 0.999 1.064M-0.617 -1.411A1.54 1.54 0 1 1 -0.224 1.524" />
           </svg>
         </>
       )}

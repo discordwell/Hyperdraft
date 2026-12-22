@@ -96,7 +96,7 @@ export function ground(hall: Hall, who: Who, n: number, lo: number, hi: number):
 }
 
 function groundOfPhone(hall: Hall, who: Who, n: number, lo: number, hi: number): Spot[] {
-  const top = hall.wall + 62, low = hall.bench - 16;
+  const top = hall.wall + 92, low = hall.bench - 16;
   const most = Math.max(3, Math.floor((low - top) / 52) + 1);
   const cols = n <= 4 ? 1 : Math.max(2, Math.ceil(n / most));
   const rows = Math.ceil(n / cols);
@@ -118,7 +118,7 @@ function groundOfPhone(hall: Hall, who: Who, n: number, lo: number, hi: number):
 function duels(hall: Hall, attack: Attack): { spots: Map<string, Spot>; out: number } {
   const n = attack.lanes.length, spots = new Map<string, Spot>();
   if (hall.phone) {
-    const top = hall.wall + 78, low = hall.bench - 16;
+    const top = hall.wall + 96, low = hall.bench - 16;
     const cols = n > 6 ? 2 : 1, rows = Math.ceil(n / cols), gap = rows > 1 ? (low - top) / (rows - 1) : 0;
     const half = cols === 1 ? 104 : 88;
     attack.lanes.forEach((lane, i) => {
@@ -130,14 +130,14 @@ function duels(hall: Hall, attack: Attack): { spots: Map<string, Spot>; out: num
       spots.set(lane.attacker, { x: c + (side * half) / 2, y, h, r, spread, row });
       if (lane.blocker) spots.set(lane.blocker, { x: c - (side * half) / 2, y, h, r, spread, row });
     });
-    return { spots, out: 195 };
+    return { spots, out: cols === 1 ? half : 195 };
   }
   const cols = Math.ceil(n / (n <= 3 ? 3 : 4)), rows = Math.ceil(n / cols);
   const wide = [0, 470, 380, 300, 250, 210][Math.min(5, cols)] * hall.k;
   attack.lanes.forEach((lane, i) => {
     const col = Math.floor(i / rows), row = i % rows, c = hall.mid + (col - (cols - 1) / 2) * wide * (attack.by === 'you' ? 1 : -1);
-    const [y, tall] = rows === 1 ? [660, 290] : ROWS[rows][row];
-    const h = Math.min(tall, wide * 0.62), spread = wide < 330 ? 1.2 : 1.6, r = Math.min(9 + h * 0.073, (wide / 2 - 6) / signsWide(spread));
+    const [y, tall] = rows === 1 ? [660, 290] : ROWS[rows][row], gap = rows > 1 ? (ROWS[rows][rows - 1][0] - ROWS[rows][0][0]) / (rows - 1) : 400;
+    const h = Math.min(tall, wide * 0.62, gap * 1.32), spread = wide < 330 ? 1.2 : 1.6, r = Math.min(9 + h * 0.073, (wide / 2 - 6) / signsWide(spread));
     const side = attack.by === 'you' ? 1 : -1;
     spots.set(lane.attacker, { x: c + side * wide * 0.26, y, h, r, spread, row });
     if (lane.blocker) spots.set(lane.blocker, { x: c - side * wide * 0.26, y, h, r, spread, row });
@@ -155,9 +155,9 @@ export function placesOf(hall: Hall, board: Clankers, zone: (who: Who) => readon
   for (const who of ['you', 'foe'] as const) {
     const all = zone(who), rest = all.filter((id) => !out.has(id)).map((id, i) => ({ id, i, size: bulk(board.cards[id]) }));
     rest.sort((a, b) => a.size - b.size || a.i - b.i);
-    const lo = hall.phone ? (board.yard.length ? 30 : 12) : (fight ? Math.max(120, fight.out + 6) : 96) * (fight ? 1 : hall.k);
+    const lo = hall.phone ? (fight ? fight.out + 2 : board.yard.length ? 30 : 12) : (fight ? Math.max(120, fight.out + 6) : 96) * (fight ? 1 : hall.k);
     const hi = hall.phone ? 190 : 846 * hall.k;
-    const spots = fight && hall.phone ? sidelines(hall, who, rest.length) : ground(hall, who, rest.length, Math.min(lo, hi - 170), hi);
+    const spots = fight && hall.phone && fight.out > 150 ? sidelines(hall, who, rest.length) : ground(hall, who, rest.length, Math.min(lo, hi - 170), hi);
     rest.forEach(({ id }, i) => out.set(id, spots[i]));
   }
   return out;

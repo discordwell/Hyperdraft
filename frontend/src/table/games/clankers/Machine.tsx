@@ -90,6 +90,7 @@ export function Machine({ robot, parts, w, h, way, unit = 'px', lost, part }: Ma
   return (
     <>
       <Cutout card={robot} shade flip={flip} className="clk-cast" />
+      <span className="clk-whole">
       {body.cart && <Cart w={w} h={h} unit={unit} />}
       <Cutout card={robot} flip={flip} className="clk-body" />
       {bolted(robot, parts, w, h, way).map((p) => (
@@ -100,6 +101,7 @@ export function Machine({ robot, parts, w, h, way, unit = 'px', lost, part }: Ma
           <Cutout card={p.card} turn={p.turn} flip={p.flip} />
         </span>
       ))}
+      </span>
     </>
   );
 }

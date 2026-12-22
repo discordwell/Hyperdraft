@@ -11,12 +11,14 @@ import { isPart, type Card, type Clankers } from './types';
 
 const LEAN = [-3, 2.4, -1.8, 1.4, -2.6, 2];
 
-export function Item({ id, card, i }: { id: string; card: Card | undefined; i: number }) {
+export function Item({ id, card, i, box }: { id: string; card: Card | undefined; i: number; box: { w: number; h: number } }) {
   const { standing, table } = usePlay();
   if (!card) return null;
   const cut = cutOf(card), can = !table.yours || standing(id) !== 'no';
   const cost = card.cost ?? card.printed_cost;
-  const shape: CSSProperties = cut ? { aspectRatio: `${cut.w} / ${cut.h}`, ...(cut.w / cut.h > 1.16 ? { width: `${isPart(card) ? 96 * Math.min(1, hangOf(card).size ?? 1) : 96}%` } : { height: `${isPart(card) ? 90 : 96}%` }) } : {};
+  const most = isPart(card) ? [0.96 * Math.min(1, hangOf(card).size ?? 1), 0.86] : [0.98, 0.94];
+  const k = cut ? Math.min((box.w * most[0]) / cut.w, (box.h * most[1]) / cut.h) : 0;
+  const shape: CSSProperties = cut ? { width: cut.w * k, height: cut.h * k } : {};
   return (
     <span className="clk-item" data-off={can ? undefined : ''}>
       {cut ? (
@@ -62,7 +64,7 @@ export function Bench({ board, hall }: { board: Clankers; hall: Hall }) {
   const card = phone ? Math.min(118, 372 / Math.max(3.1, n * 0.86)) : Math.min(212, (1290 * hall.k) / Math.max(5, n));
   return (
     <div className="clk-bench" data-hand="" style={{ top: hall.bench * s, '--t-card-w': `${card * s}px` } as CSSProperties}>
-      <Hand fan={0} className="clk-hand">{(c) => <Item id={c.id} card={board.cards[c.id]} i={board.you.hand.indexOf(c.id) + 6} />}</Hand>
+      <Hand fan={0} className="clk-hand">{(c) => <Item id={c.id} card={board.cards[c.id]} i={board.you.hand.indexOf(c.id) + 6} box={{ w: card * s, h: (phone ? 96 : 158) * s }} />}</Hand>
       <Gauge board={board} hall={hall} />
       <span ref={bind('zone:you.library')} className="clk-left" style={{ fontSize: (phone ? 11 : 16) * s }} title={`${board.you.library} cards left in your deck`}><Crate n={board.you.library} /></span>
       <Controls className="clk-box-of-buttons">{all && <MoveButton move={all} className="clk-all">Send all</MoveButton>}</Controls>
