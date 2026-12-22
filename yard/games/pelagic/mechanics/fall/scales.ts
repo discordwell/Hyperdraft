@@ -40,6 +40,7 @@ export const COUNTS: Readonly<Record<string, Count>> = {
   mysunk: fight("mysunk", "of yours sank this fight"),
   allsunk: fight("allsunk", "sank this fight"),
   timesjoined: { says: "times it has joined this fight", read: (_es, s, of) => (of.card === null ? 0 : (s.ledger.timesjoined[String(of.card)] ?? 0)) },
+  stood: { says: "turns it has stood", read: (_es, _s, of) => of.follower?.stood ?? 0 },
   food: { says: "food in the fall", read: (_es, s) => s.fall },
   sources: { says: "sources", read: (_es, s) => sourcesOf(s) },
   heat: { says: "Heat sources", read: (_es, s) => sourcesOf(s, "heat") },

@@ -9,8 +9,8 @@ import type { CountDef, EncSim, EnemyUid } from "../../../../packages/core/src/i
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { FallState } from "../types.ts";
 import { COLOURS } from "../types.ts";
-import { foeRead, isKin } from "./floor.ts";
-import { foeState, showMarks } from "./foes.ts";
+import { foeMark, foeRead, isKin } from "./floor.ts";
+import { showMarks } from "./foes.ts";
 import { manaNow } from "./mana.ts";
 
 /** Mana set to `n`: more comes as mana of any colour; less takes that first, then the colours. */
@@ -38,7 +38,7 @@ function perFoe(es: EncSim, of: (uid: EnemyUid) => number): Record<number, numbe
 function setGrown(es: EncSim, s: FallState, n: number, foe: EnemyUid): void {
   const e = enemyByUid(es, foe);
   if (e === null) return;
-  const mine = foeState(s, foe);
+  const mine = foeMark(s, foe);
   const more = Math.max(0, n) - mine.growth;
   if (more === 0) return;
   mine.growth += more;
@@ -101,7 +101,7 @@ const COUNTS: readonly CountDef<FallState>[] = [
     read: (es, s) => perFoe(es, (uid) => foeRead(s, uid).stung),
     set: (es, s, n, foe) => {
       if (foe === undefined) return;
-      foeState(s, foe).stung = Math.max(0, n);
+      foeMark(s, foe).stung = Math.max(0, n);
       showMarks(es, s, foe);
     },
     says: "It takes that much as the hunt's turn starts, then one less each turn.",

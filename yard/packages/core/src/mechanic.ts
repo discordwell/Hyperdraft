@@ -517,7 +517,7 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * rolled card. The shop's stock does not (its shelves are the trunk's). The rarity is rolled first, as before; then
    * each card of that rarity is drawn with odds in proportion to its weight (rng.ts `drawWeighted`). A weight is a
    * whole number from 1 to `WEIGHT_MOST` (1000), or 0 for a card that may not stand at this place: the place then holds
-   * one of the others, of the rarity rolled where one is left and of any where none is, and where every card weighs 0 the
+   * one of the others, of the rarity rolled or the nearest to it, and where every card weighs 0 the
    * place is drawn as if none did. A module whose every weight is 1 rolls what a module with no weight rolls. Absent:
    * every card even, the draw as before.
    */

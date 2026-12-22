@@ -17,6 +17,7 @@
 //                                       (BRIEF 5.13); --fights elite,boss keeps only those fights' turns
 //   forecast --dir D "<end of turn>"    what that end of the turn would do now, said, changing nothing (a game whose pack
 //                                       exports forecastWork: delve's Work, T5 r3)
+//   try     --dir D "<command>"         what one action of a fight would do now, said, changing nothing
 //
 // Every command after `new` plays the game the run's meta names, under the tuning it names. The story between cases is
 // the pack's, where its manifest names one; a game with none plays without it and says so.
@@ -28,7 +29,7 @@ import type { Story, toldOf } from "@yard/content-noir";
 import type { Game, GameState } from "@yard/core";
 import { applyOverrides, namedTuningOf, observe, withNamedTuning } from "@yard/core";
 import { DEFAULT_GAME, ManifestError, gameArg, packUrl, readManifest } from "../../core/node/manifest.ts";
-import { renderIntro } from "@yard/protocol";
+import { aheadText, renderIntro } from "@yard/protocol";
 import type { ForecastWork, LogLine, SessionMeta, Where } from "../src/index.ts";
 import {
   FILES,
@@ -155,13 +156,14 @@ const USAGE = `usage:
   session summary --dir D
   session check   --dir D
   session turns   --dir D [--fights elite,boss]
-  session forecast --dir D "<end of turn>"`;
+  session forecast --dir D "<end of turn>"
+  session try     --dir D "<command>"`;
 
 class UsageError extends Error {}
 
 // The one list of verbs: parseArgs refuses any other, and main's switch must answer each (its default is `never`), so a
 // verb with a case but no entry here, or the reverse, does not compile (`turns` was refused that way, trunk check B).
-const VERBS = ["new", "act", "show", "story", "replay", "summary", "check", "turns", "forecast"] as const;
+const VERBS = ["new", "act", "show", "story", "replay", "summary", "check", "turns", "forecast", "try"] as const;
 type Verb = (typeof VERBS)[number];
 const isVerb = (s: string): s is Verb => (VERBS as readonly string[]).includes(s);
 
@@ -292,6 +294,16 @@ function cmdForecast(a: Args, p: Played): void {
   for (const l of forecastText(game, loaded.state, typed, p.forecast)) out(l);
 }
 
+/** `try`: what an action of the fight would do now, with nothing logged or changed. */
+function cmdTry(a: Args, p: Played): void {
+  const typed = a.rest.join(" ").trim();
+  if (typed === "") throw new UsageError('try needs an action, as in try --dir D "play Jab"');
+  const game = gameOf(p, readMeta(a.dir));
+  const loaded = load(game, a.dir);
+  if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
+  for (const l of aheadText(game, loaded.state, typed)) out(l);
+}
+
 const whereText = (w: Where): string => `act ${w.act} day ${w.day}, HP ${w.hp}, ${w.screen}${w.turn === null ? "" : ` turn ${w.turn}`}${w.case === null ? "" : ` of ${w.case}`}`;
 
 function cmdReplayKeys(game: Game, meta: SessionMeta, lines: readonly LogLine[]): void {
@@ -403,6 +415,9 @@ async function main(argv: readonly string[]): Promise<number> {
         return 0;
       case "forecast":
         cmdForecast(a, p);
+        return 0;
+      case "try":
+        cmdTry(a, p);
         return 0;
       default: {
         const unanswered: never = verb;

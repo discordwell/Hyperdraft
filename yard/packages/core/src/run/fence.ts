@@ -16,7 +16,7 @@ import { endDay } from "./days.ts";
 import { onMap } from "./map.ts";
 import { spendOffDuty } from "./off-duty.ts";
 import type { RewardCard } from "./rewards.ts";
-import { fenceOnlyCards, foundTier, gainGold, giveRelic, offerTier, relicPool, rewardCards, rollRarity, shopOnlyCards } from "./rewards.ts";
+import { fenceOnlyCards, foundTier, gainGold, giveRelic, nearestRarity, offerTier, relicPool, rewardCards, rollRarity, shopOnlyCards } from "./rewards.ts";
 
 // Roll counters within the visit's stream: two per card (rarity, pick), then
 // the half-price picks, then the relics. A pick is a draw (rng.ts drawFrom):
@@ -39,7 +39,7 @@ export function removalPrice(game: Game, run: RunState): number {
 
 /**
  * Up to `count` different cards on `key`'s stream, two rolls each (rarity, pick): slot `i` draws from `poolAt(i)`, its
- * rarity at `odds` (rule 123) without pity, any card left where none of that rarity is. A slot whose pool is spent stays
+ * rarity at `odds` (rule 123) without pity, the nearest rarity where none of that one is left. A slot whose pool is spent stays
  * empty, so a slot of the shop's own cards never sells a reward card, and its rolls are its own whether or not an
  * earlier slot was filled.
  */
@@ -50,9 +50,7 @@ function shelfCards(game: Game, run: RunState, key: RngKey, poolAt: (slot: numbe
     const left = poolAt(i).filter((c) => !cards.some((s) => s.offer.card === c.id));
     if (left.length === 0) continue;
     const rarity = rollRarity(odds, 0, rollBelow(run.seed, key, 2 * i, 10000));
-    const ofRarity = left.filter((c) => c.rarity === rarity);
-    const from = ofRarity.length > 0 ? ofRarity : left;
-    const card = drawFrom(run.seed, key, 2 * i + 1, from, (c) => c.id)!;
+    const card = drawFrom(run.seed, key, 2 * i + 1, nearestRarity(left, rarity), (c) => c.id)!;
     // A4 r2 (2026-12-18; the second game's LN439, LN440): under `offerTierByAct` the fence's cards arrive at the act's
     // tier as a reward's do; without it, at the found tier as before (no fence card was ever offered upgraded). A second
     // shelf's cards follow the same rule on their own stream.
