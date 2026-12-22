@@ -11,6 +11,7 @@
 
 import { fork } from "node:child_process";
 import { writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { game } from "../content/index.ts";
 import { DECKS } from "./decks.ts";
 import type { FightRecord, FightSetup } from "./record.ts";
@@ -21,14 +22,6 @@ type Job = Omit<FightSetup, "deck"> & { readonly deck: string };
 export type Row = FightRecord & { readonly deck: string };
 
 const flags = flagsOf(process.argv.slice(2));
-
-if (process.send !== undefined && flags.has("child")) {
-  const bot = searcher(game, flags);
-  process.on("message", (job: Job | null) => {
-    if (job === null) process.exit(0);
-    process.send!({ deck: job.deck, ...playFight(game, bot, { ...job, deck: DECKS[job.deck]! }) } satisfies Row);
-  });
-} else await main();
 
 async function main(): Promise<void> {
   const decks = flags.text("deck", "starter").split(",");
@@ -48,7 +41,7 @@ async function main(): Promise<void> {
   const started = Date.now();
   await Promise.all(
     Array.from({ length: Math.min(flags.number("procs", 4), jobs.length) }, () => new Promise<void>((done, fail) => {
-      const child = fork(import.meta.filename, [...process.argv.slice(2), "--child"]);
+      const child = fork(fileURLToPath(import.meta.url), [...process.argv.slice(2), "--child"]);
       const give = (): void => void child.send(jobs[next++] ?? null);
       child.on("message", (row: Row) => {
         rows.push(row);
@@ -80,3 +73,11 @@ export function table(rows: readonly Row[]): readonly string[] {
     return `${deck.padEnd(9)} ${fight.padEnd(18)} won ${String(Math.round(100 * p)).padStart(3)}% (${won.length}/${of.length}, +-${Math.round(100 * Math.sqrt((p * (1 - p)) / of.length))})  ends on ${mean(health).toFixed(1).padStart(4)} +-${error(health).toFixed(1)} of ${of[0]!.hpStart}  turns ${mean(of.map((r) => r.turns)).toFixed(1)}${lost.length === 0 ? "" : `  lost with ${mean(lost.map((r) => r.hunter.at(-1) ?? 0)).toFixed(0)} left`}`;
   });
 }
+
+if (process.send !== undefined && flags.has("child")) {
+  const bot = searcher(game, flags);
+  process.on("message", (job: Job | null) => {
+    if (job === null) process.exit(0);
+    process.send!({ deck: job.deck, ...playFight(game, bot, { ...job, deck: DECKS[job.deck]! }) } satisfies Row);
+  });
+} else await main();
