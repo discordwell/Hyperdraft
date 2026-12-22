@@ -22,7 +22,7 @@ import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { TipLayer } from "../ui/Tip.tsx";
 import { PeekLayer } from "../ui/Peek.tsx";
 import { EncounterScreen } from "../../encounter/EncounterScreen.tsx";
-import { encounterKey } from "../../encounter/keys.ts";
+import { encounterKey, undoes } from "../../encounter/keys.ts";
 import { Hub } from "../../run/hub/Hub.tsx";
 import { Prologue } from "../../run/hub/Prologue.tsx";
 import { Margin } from "../../run/hub/Margin.tsx";
@@ -177,7 +177,7 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (asking.current) return;
-      if (e.repeat || e.metaKey || e.altKey || (e.ctrlKey && e.key !== "z")) return;
+      if (e.repeat || e.altKey || ((e.ctrlKey || e.metaKey) && !undoes(e))) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const s = store.getSnapshot();
       // The run's opening (office-and-city.md §1.2): a key moves to the next beat, Esc goes to the case card.

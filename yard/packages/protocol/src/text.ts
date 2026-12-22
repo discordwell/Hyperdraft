@@ -523,6 +523,13 @@ function board(v: BoardView, w: Words): string[] {
   // What lies ahead in the act, where the game words it (HU check, not held 4): the days to come whose fight the rules
   // fix, each by its day and name, the boss's last.
   if (w.ahead !== undefined && v.ahead !== undefined && v.ahead.days.length > 0) lines.push(`  ${w.ahead}: ${v.ahead.days.map((d) => `day ${d.day}, ${d.name}${d.kind === "boss" ? ` (the act's boss)` : ""}`).join("; ")}.`);
+  // The two the act is about (core observe.ts `people`), from its first day: who the boss is, and who the midpoint is until it is on the board.
+  if (w.ahead !== undefined && v.ahead !== undefined) {
+    const { boss, midpoint } = v.ahead.people;
+    const about = (p: typeof boss) => (p.who === null ? p.title : `${p.title}, with ${p.who.name}`);
+    const mid = midpoint === null || midpoint.day <= v.ahead.day ? "" : ` On day ${midpoint.day}: ${about(midpoint)}.`;
+    lines.push(`  The act ends with ${about(boss)}.${mid}`);
+  }
   if (v.leads.length === 0) lines.push("  none");
   const forced = v.mustFollow === null ? undefined : v.leads.find((l) => l.lead === v.mustFollow!.lead);
   if (v.mustFollow !== null && forced !== undefined) lines.push(`  Today you can only follow ${forced.title}: ${MUST_FOLLOW[v.mustFollow.rule](forced.lastDay)}${ruleCited(w, `rule ${v.mustFollow.rule}`)}.`);

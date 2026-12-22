@@ -125,6 +125,11 @@ export function callWave(es: EncSim): void {
   if (next !== -1) bringIn(es, next, "called");
 }
 
+/** A call with `upTo` (ops.ts CallOp): the waves still to come, one after another, until `n` enemies stand or none is left. */
+export function callUpTo(es: EncSim, n: number): void {
+  while (es.enc.outcome === null && es.enc.enemies.length < n && es.enc.waves.some((w) => w.came === 0)) callWave(es);
+}
+
 /**
  * Rules 40, 69 and 180-182, after the victory check: in a case with enemies,
  * a room with no enemy on the board brings in the first wave still to come,

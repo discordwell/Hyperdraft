@@ -647,6 +647,11 @@ export type ActDef = {
   /** Rule 107: the act's late case, fixed on day daysPerAct - 1 (Act 2's Last Rally on day 11). Absent: that day is free. */
   readonly lateCase?: CaseId;
   /**
+   * Who else may stand in the act's fixed places: a run is dealt one for each (run/deal.ts), and two runs in a row never
+   * the same. Absent, or a place not named: the one above, every run.
+   */
+  readonly others?: { readonly bosses?: readonly BossDef[]; readonly midpoints?: readonly LeadId[]; readonly lateCases?: readonly CaseId[] };
+  /**
    * Rule 190: pieces the act's kit starts with, from earlier acts' flags (Act 3's chalk from Act 1); each entry whose
    * conditions all hold puts its piece in as the act starts, the first of a kind only. Absent: none.
    */

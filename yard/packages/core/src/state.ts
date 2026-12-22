@@ -102,6 +102,12 @@ export type ActLog = { followed: number; lastOffDuty: number };
 /** Rules 189-192: a piece in the kit: what content named it, where it came from, and whether an elite gave it (rule 191). */
 export type KitPiece = FindDef & { readonly from: CaseId | "carried" | "topUp"; readonly elite: boolean };
 
+/** Who stands in one act's places this run, by the content's own ids (a boss by its fallback case); a place not named is as the act lists it. */
+export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[] };
+
+/** The run's deal (run/deal.ts): its places by act, and the cases the player's last run met, whose leads are drawn last. */
+export type Deal = { readonly places: Readonly<Partial<Record<ActNo, DealtPlaces>>>; readonly last: readonly CaseId[] };
+
 export type RunState = {
   readonly seed: Seed;
   readonly forced: Partial<Record<RngKey, ForcedRoll>>;
@@ -110,6 +116,8 @@ export type RunState = {
   readonly tuning?: TuningName;
   /** Rules 150, 161: Act 1's cold-open variant, chosen by the profile, or without one by a roll on the seed. */
   readonly coldOpen: CaseId;
+  /** What the run was dealt as it started (run/deal.ts); absent where nothing was, and in a run saved before the deal. */
+  readonly deal?: Deal;
   act: ActNo;
   /** 1 to 12 (rule 106). */
   day: number;

@@ -8,6 +8,7 @@ import type { KitPiece, RunState, StartSource } from "../state.ts";
 import type { Sym } from "../symbols.ts";
 import { cardDef, deckCards } from "../engine/lookup.ts";
 import { runCondition } from "./flags.ts";
+import { dealtAct } from "./deal.ts";
 
 /** Rule 189: the most pieces the kit holds besides the book. */
 export const KIT_CAP = 3;
@@ -157,7 +158,8 @@ function deckSymbols(game: Game, run: RunState): Map<Sym, number> {
  * with no top-up.
  */
 export function topUpPieces(game: Game, run: RunState): KitPiece[] {
-  const names = game.content.acts.find((a) => a.act === run.act)?.boss.topUp;
+  const act = game.content.acts.find((a) => a.act === run.act);
+  const names = act === undefined ? undefined : dealtAct(act, run).boss.topUp;
   if (names === undefined || !actKeepsKit(game, run)) return [];
   const kit = run.kit ?? [];
   const lacking = KIT_TOP_UP_TO - kitPieces(kit).length;
