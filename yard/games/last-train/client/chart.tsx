@@ -49,7 +49,7 @@ import { Standing, TrainAlone } from "./staged.tsx";
 import { StopPage, stopOf } from "./stop.tsx";
 import { Sheet } from "./sheet/Sheet.tsx";
 import type { SheetProps, StopSaid } from "./sheet/Sheet.tsx";
-import { INK as INKS } from "./sheet/draw.tsx";
+import { INK as INKS } from "./skin.tsx";
 import { TrainPiece } from "./sheet/pictures.tsx";
 import type { StopState } from "./sheet/layout.ts";
 import { stripFor } from "./strip.tsx";
@@ -83,9 +83,7 @@ function cap(s: string): string {
 // ---- the chart's inks ----------------------------------------------------------------------------------------------
 
 export const INK = "var(--game-chart-ink, var(--on-paper))";
-export const PAPER = "var(--game-chart-paper, var(--paper))";
 export const LAMP = "var(--game-lamp, var(--focus))";
-export const DEVIL = "var(--game-devil, var(--hot))";
 /** The cab wall the chart is pinned on (the kept style's chart: iron plates, slate). */
 export const CAB_WALL = "var(--game-cab-wall, var(--ground))";
 
@@ -204,13 +202,6 @@ export function troubleOfMark(mark: string): Trouble | null {
   return TROUBLES.find((t) => bible(`chart/mark/${t}`) === mark) ?? null;
 }
 
-/** The marks the map's stops ahead carry, each once, in the order the troubles are listed and then as met. */
-export function marksAhead(map: MapFacts): readonly string[] {
-  const all = new Set(map.stops.flatMap((s) => (s.been === undefined ? (((s as { readonly marks?: readonly string[] }).marks ?? [])) : [])));
-  const known = TROUBLES.map((t) => bible(`chart/mark/${t}`)).filter((w) => all.has(w));
-  return [...known, ...[...all].filter((w) => !known.includes(w))];
-}
-
 /** The marks of a stop (core `MapStopView.marks`). */
 const marksOf = (s: MapFacts["stops"][number]): readonly string[] => (s as { readonly marks?: readonly string[] }).marks ?? [];
 
@@ -243,10 +234,11 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
   const boss = last ? waitingAt(act) : null;
   const word = boss !== null ? boss.name : (map.kinds[s.kind] ?? s.kind);
   const foes = marksOf(s);
-  const pays = stopSays(s);
-  const now: Readonly<Record<StopState, string>> = { here: `${HERO} is here.`, taken: "Done.", open: "", ahead: marked ? PLOT_LINE.marked : PLOT_LINE.mark, shut: "No way leads there now." };
+  // What a fight pays stands beside its name; what any other stop is, in the line under it.
+  const says = stopSays(s);
+  const now: Readonly<Record<StopState, string>> = { here: `${HERO} is here.`, taken: "Done.", open: "", ahead: marked ? PLOT_LINE.marked : PLOT_LINE.mark, shut: "No way goes there now." };
   const sentence = (x: string): string => (x === "" || /[.!?\u201d"]$/.test(x) ? x : `${x}.`);
-  const line = [boss !== null ? `The boss at the end of Act ${act}.` : (s.name ?? ""), ...foes, s.left?.says ?? "", s.waits?.says ?? "", state === "taken" || state === "shut" || s.pays?.relic !== true ? "" : FITTING_LINE, now[state]].map(sentence).filter((x) => x !== "").join(" ");
+  const line = [boss !== null ? `The boss at the end of Act ${act}.` : (s.name ?? ""), s.pays === undefined ? cap(says) : "", ...foes, s.left?.says ?? "", s.waits?.says ?? "", state === "taken" || state === "shut" || s.pays?.relic !== true ? "" : FITTING_LINE, now[state]].map(sentence).filter((x) => x !== "").join(" ");
   const named = s.name === undefined || last ? word : `${word}, ${s.name}`;
   const where = foes.length === 0 ? "" : `, ${foes.map((x) => x.toLowerCase()).join(", ")}`;
   const stop = `Stop ${(s.row ?? 0) + 1}: ${named}${where}`;
@@ -255,10 +247,10 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
     taken: `${stop}, done`,
     open: `Go to ${last ? word : `the ${named}`}${last ? "" : whichOf(map, id)}${where}`,
     ahead: `${stop}, ahead${marked ? ", marked on the way you plan" : ""}`,
-    shut: `${stop}, no way leads there now`,
+    shut: `${stop}, no way goes there now`,
   };
   return {
-    tip: { title: pays === "" ? word : `${word}: ${pays}`, line },
+    tip: { title: s.pays === undefined || says === "" ? word : `${word}: ${says}`, line },
     label: label[state],
     ...(boss === null ? {} : { page: boss.page }),
     // An Unknown she has been told of says what stands there while a way leads to it.

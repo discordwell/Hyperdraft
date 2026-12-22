@@ -5,10 +5,11 @@
 
 import type { ReactNode } from "react";
 import { memo } from "react";
-import { LAST_STOP, UNKNOWN_STOP } from "../../../../packages/core/src/index.ts";
 import type { Trouble } from "../../mechanics/types.ts";
-import type { LandInks } from "./draw.tsx";
-import { INK, Track, landInks, light, mix, n1, n2 } from "./draw.tsx";
+import { INK, PAINT } from "../skin.tsx";
+import { Track, light, mix, n1, n2 } from "./draw.tsx";
+import type { LandInks } from "./skin.ts";
+import { landInks } from "./skin.ts";
 
 type Shape =
   /** An area; `line`: the width of the plum line round it, absent for none; `o`: how much of it shows. */
@@ -62,7 +63,7 @@ const horse: Picture = [
   F("M29 -34L32.5 -33L30 -31Z", INK.lemon),
 ];
 const carriage: Picture = [
-  P("M-33 -24H33V-6H-33Z", INK.azure),
+  P("M-33 -24H33V-6H-33Z", PAINT.azure),
   F("M-30 -21.5H30V-17.5H-30Z", INK.white, 0.4),
   P("M-22 -24V-6M22 -24V-6", NONE, 2),
   O(-20, -4, 6, INK.steel),
@@ -86,7 +87,7 @@ const cow: Picture = [
   P("M7 -7Q16 -14 21 -8Q17 -1 9 -2Z", INK.cocoa, 2.2),
   P("M9 -9Q3 -13 -3 -8L-14 1Q-19 6 -15 10Q-10 13 -4 10Q6 10 10 3Q12 -4 9 -9Z", INK.cream, 2.4),
   F("M8 -8Q3 -11.5 -2 -7Q0 0 6 1Q11 -2 8 -8Z", INK.cocoa),
-  F("M-13 1.8Q-17 6 -14 8.8Q-10 11 -5.5 9Q-6 3 -13 1.8Z", "#C9A9B0"),
+  F("M-13 1.8Q-17 6 -14 8.8Q-10 11 -5.5 9Q-6 3 -13 1.8Z", INK.muzzle),
   F("M4 -4.5A2.2 2.2 0 1 1 3.9 -4.6Z", INK.white),
   F("M2.8 -4.3A1.3 1.3 0 1 1 2.7 -4.4Z", INK.plum),
 ];
@@ -104,7 +105,7 @@ const HARD: Readonly<Record<Trouble, Picture>> = {
 /** A rider waits on the platform of a flag stop, her case beside her, the flag up. */
 const PICKUP: Picture = [
   S("M27 -8V-58", INK.steel, 2.6),
-  P("M25 -60L2 -53L25 -44Z", INK.jade),
+  P("M25 -60L2 -53L25 -44Z", PAINT.jade),
   P("M-35 -12H35V-1H-35Z", INK.bone),
   F("M-33 -5.5H33V-2.5H-33Z", INK.steel),
   S("M-6 -20V-14M1 -20V-14M12 -20V-14M18 -20V-14", INK.cream, 3.4, 2.2),
@@ -138,7 +139,7 @@ const WRECK: Picture = [
       O(-17, -34, 2, INK.plum, 0),
       O(13, -34, 2, INK.plum, 0),
       P("M-29 -29H27V-24H-29Z", INK.slate),
-      P("M-28 -24H26L25 2H-24Z", INK.ash),
+      P("M-28 -24H26L25 2H-24Z", PAINT.ash),
       F("M-25 -21.5H23V-17.5H-25Z", INK.white, 0.35),
       P("M-6 -24L-2 -14L-8 -8L2 -4L0 4H14L12 -8L17 -13L10 -24Z", INK.plumDeep, 2),
     ],
@@ -150,13 +151,13 @@ const WRECK: Picture = [
 /** The water tower, its spout swung out. */
 const WATER: Picture = [
   S("M-13 -26L-18 0M13 -26L18 0M0 -26V0M-16 -9H16", INK.slate, 3.2, 2.2),
-  P("M-20 -52H20V-25H-20Z", INK.azure),
+  P("M-20 -52H20V-25H-20Z", PAINT.azure),
   F("M-17 -49.5H-9V-27.5H-17Z", INK.white, 0.45),
   P("M-20 -44H20M-20 -33H20", NONE, 1.8),
   P("M-25 -51L0 -67L25 -51Z", INK.slate),
   F("M-17 -53L0 -63.5L3 -61.5L-9 -53Z", INK.white, 0.22),
   S("M20 -32H28Q33 -32 33 -26", INK.steel, 4, 2.2),
-  P("M33 -19Q39 -10 33 -7Q27 -10 33 -19Z", INK.azure, 2),
+  P("M33 -19Q39 -10 33 -7Q27 -10 33 -19Z", PAINT.azure, 2),
 ];
 /** The Cash Cow's store: her awning, her counter, her bell. */
 const SHOP: Picture = [
@@ -165,7 +166,7 @@ const SHOP: Picture = [
   F("M-19 -25H-13L-17 -15H-19Z", INK.white, 0.7),
   P("M12 -27H23V-1H12Z", INK.plumLight, 2.2),
   P("M-26 -13H9V-8H-26Z", INK.cocoa, 2.2),
-  ...[0, 1, 2, 3, 4, 5].map((i) => P(`M${n2(-29 + i * 9.67)} -46H${n2(-19.33 + i * 9.67)}L${-24 + i * 12} -28A6 5 0 0 1 ${-36 + i * 12} -28Z`, i % 2 === 1 ? INK.white : INK.jade, 2)),
+  ...[0, 1, 2, 3, 4, 5].map((i) => P(`M${n2(-29 + i * 9.67)} -46H${n2(-19.33 + i * 9.67)}L${-24 + i * 12} -28A6 5 0 0 1 ${-36 + i * 12} -28Z`, i % 2 === 1 ? INK.white : PAINT.jade, 2)),
   P("M-7 -52Q-6 -63 0 -63Q6 -63 7 -52L10 -47H-10Z", INK.steel, 2.2),
   O(0, -46, 2.6, INK.bone, 1.8),
   P("M-3 -63V-67H3V-63", NONE, 2),
@@ -216,8 +217,6 @@ function pictureOf(kind: string, foes: Trouble | null): Picture {
       return UNKNOWN;
   }
 }
-/** The kinds with a picture of their own (the last stop's is whoever waits there). */
-export const DRAWN: ReadonlySet<string> = new Set(["fight", "open", "hard", "pickup", "find", "water", "shop", UNKNOWN_STOP, LAST_STOP]);
 
 // ---- drawing them ------------------------------------------------------------------------------------------------
 
@@ -250,7 +249,7 @@ export const StopPicture = memo(function StopPicture(props: { readonly kind: str
     return (
       <g transform={`scale(${n2(u * 0.7)})`}>
         <Shapes of={of} edge={{ ink: INK.plumDeep, w: 5 }} />
-        <Shapes of={of} ink={(h) => mix(INK.plumDeep, INK.ash, light(h) * 0.62)} />
+        <Shapes of={of} ink={(h) => mix(INK.plumDeep, PAINT.ash, light(h) * 0.62)} />
       </g>
     );
   if (state === "shut") {

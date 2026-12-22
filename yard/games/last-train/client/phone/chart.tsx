@@ -19,8 +19,8 @@ import { BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, CAB_WALL,
 import { BILL } from "../road.tsx";
 import type { Model } from "../shape.tsx";
 import { pageObs } from "../shape.tsx";
-import { INK } from "../sheet/draw.tsx";
 import { Sheet } from "../sheet/Sheet.tsx";
+import { INK } from "../skin.tsx";
 import { Standing } from "../staged.tsx";
 import { PHONE_FACE } from "./pages.tsx";
 import { BAR_H, FOOT, GAP, SIDE, TAP } from "./rect.tsx";

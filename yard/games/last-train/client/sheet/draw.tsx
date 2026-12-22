@@ -1,27 +1,19 @@
-// The chart's inks and its strokes (sheet/Sheet.tsx): a line of points, a way's three layers, the player's pencil.
+// The chart's strokes (sheet/Sheet.tsx): a line of points, a way's three layers, the player's pencil.
 
 import type { ReactNode } from "react";
 import { Fragment, memo } from "react";
 import type { Pt, Way } from "./layout.ts";
 import { numbers } from "./layout.ts";
+import { INK } from "../skin.tsx";
+import type { LandInks } from "./skin.ts";
 
-export const INK = { plum: "#4A2C63", plumDeep: "#3F2955", plumLight: "#6E4C8C", bone: "#F2EBDB", boneDim: "#D8CDB6", slate: "#4D5B78", slateDeep: "#3C4865", steel: "#A9B8CB", lemon: "#F4EC5A", white: "#FBF9EE", lime: "#C2F05A", brim: "#9ED6F2", raspberry: "#D63C7E", cream: "#F3E9CF", cocoa: "#6B4F45", azure: "#5DB2EE", jade: "#3EC495", ash: "#BCA2FA" } as const;
-
-/** An act's land: the sky's top and foot, five steps of ground from the far edge to the near, a mark on it and a pale one, its stone. */
-export type LandInks = { readonly sky: readonly [string, string]; readonly ground: readonly string[]; readonly mark: string; readonly pale: string; readonly field: string };
-const LANDS: Readonly<Record<number, LandInks>> = {
-  1: { sky: ["#45297E", "#A58AD6"], ground: ["#8E70C1", "#8568B8", "#7B5FAE", "#7257A4", "#694F9B"], mark: "#4A3574", pale: "#A78FD2", field: "#8E9A8A" },
-  2: { sky: ["#234A8A", "#8DBBE2"], ground: ["#6A90BD", "#6187B4", "#587DAA", "#5074A0", "#486B97"], mark: "#2C4569", pale: "#8FB2D6", field: "#7E9FAF" },
-  3: { sky: ["#1D5544", "#8FD6A0"], ground: ["#5A9782", "#528D79", "#4A8370", "#427967", "#3B6F5E"], mark: "#234A3E", pale: "#86B89F", field: "#7C8494" },
-};
-export const landInks = (act: number): LandInks => LANDS[act] ?? LANDS[1]!;
-
-const rgb = (h: string): readonly number[] => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+/** An ink's red, green and blue, 0 to 255. */
+const parts = (h: string): readonly number[] => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 /** One ink taken `t` of the way to another. */
-export const mix = (a: string, b: string, t: number): string => `#${rgb(a).map((x, i) => Math.round(x + (rgb(b)[i]! - x) * t).toString(16).padStart(2, "0")).join("")}`;
+export const mix = (a: string, b: string, t: number): string => `#${parts(a).map((x, i) => Math.round(x + (parts(b)[i]! - x) * t).toString(16).padStart(2, "0")).join("")}`;
 /** How light an ink is, 0 to 1. */
 export const light = (h: string): number => {
-  const [r, g, b] = rgb(h);
+  const [r, g, b] = parts(h);
   return (0.3 * r! + 0.59 * g! + 0.11 * b!) / 255;
 };
 

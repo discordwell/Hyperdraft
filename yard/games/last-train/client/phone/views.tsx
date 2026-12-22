@@ -14,9 +14,7 @@ import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { AgainButton, ChooseButton, QUIET } from "../../../../packages/shell/src/ui/Again.tsx";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../../packages/shell/src/ui/Credits.tsx";
-import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer } from "../../../../packages/shell/src/ui/Offer.tsx";
 import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { BeatBy, EndLine, GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
@@ -37,10 +35,10 @@ import { AGAIN } from "../ran.ts";
 import { castName, closingOf, metBefore } from "../said.ts";
 import type { Shape } from "../shape.tsx";
 import { START_LINK, StartLink } from "../start.tsx";
-import { CONTROL, ZONE, faceOf, pageObs } from "../shape.tsx";
+import { CONTROL, ZONE, pageObs } from "../shape.tsx";
 import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, difficulties, useStaged } from "../title.tsx";
 import { KINDS } from "../words.tsx";
-import { BAR_H, GAP, SIDE, TAP } from "./rect.tsx";
+import { BAR_H, GAP, TAP } from "./rect.tsx";
 import { PhoneRunBody } from "./chart.tsx";
 import { ENDING_LINE_PX, ENDING_NAME_PX, PAST_LINE_PX, PHONE_FACE, REWARD_HEAD_PX, TITLE_LINE_PX, WAY_PX, phoneEndingLayout, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneTitleLayout } from "./pages.tsx";
 

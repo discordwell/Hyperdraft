@@ -8,8 +8,10 @@
 
 import type { ReactNode } from "react";
 import { memo, useId } from "react";
-import type { LandInks } from "./draw.tsx";
-import { INK, landInks, Line, mix, n1, n2, pathOf } from "./draw.tsx";
+import { INK } from "../skin.tsx";
+import { Line, mix, n1, n2, pathOf } from "./draw.tsx";
+import type { LandInks } from "./skin.ts";
+import { LIT, MESA, STEAM, landInks } from "./skin.ts";
 import type { Laid, Place, Pt } from "./layout.ts";
 import { YARD, clamp, numbers, way } from "./layout.ts";
 
@@ -178,7 +180,7 @@ function heaven(act: number, round: Round, sky: number): ReactNode {
     return (
       <>
         {[ring(0.72, 0.72, INK.lime, 0.13), ring(0.6, 0.6, INK.lime, 0.2), ring(0.48, 0.48, INK.lime, 1)]}
-        <Cloud x={x - w * 0.35} y={end.y - w * 0.94} w={w * 0.6} ink={mix(land.sky[1], "#FFFFFF", 0.35)} />
+        <Cloud x={x - w * 0.35} y={end.y - w * 0.94} w={w * 0.6} ink={mix(land.sky[1], LIT, 0.35)} />
         <Cloud x={x + w * 0.25} y={end.y - w * 1.1} w={w * 0.45} ink={land.sky[1]} />
       </>
     );
@@ -188,8 +190,8 @@ function heaven(act: number, round: Round, sky: number): ReactNode {
 /** What stands on the skyline: gallows and dead trees, works, mesas. */
 function horizon(act: number, round: Round, skyline: Skyline, sky: number, from: number, to: number): ReactNode {
   const { k, r, land } = round;
-  const ink = act === 3 ? mix("#7E6AA8", land.sky[0], 0.3) : mix(land.sky[0], land.mark, 0.3);
-  const steam = mix("#DCEBF7", land.sky[0], 0.45);
+  const ink = act === 3 ? mix(MESA, land.sky[0], 0.3) : mix(land.sky[0], land.mark, 0.3);
+  const steam = mix(STEAM, land.sky[0], 0.45);
   const out: ReactNode[] = [];
   for (let x = act === 3 ? 10 * k : from; x < to; ) {
     const w = (60 + r() * 90) * k;
@@ -337,7 +339,7 @@ const stone = (w: number, h: number, body: string, lit: string): LandMark => ({
   draw: (a, _b, land) => (
     <>
       <Path d={body} fill={mix(land.field, a, 0.4)} />
-      <Path d={lit} fill={mix(land.field, "#FFFFFF", 0.22)} />
+      <Path d={lit} fill={mix(land.field, LIT, 0.22)} />
     </>
   ),
 });
