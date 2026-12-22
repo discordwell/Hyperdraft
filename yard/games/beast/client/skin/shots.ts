@@ -2,7 +2,7 @@
 // what he does it to, cut close on both. One row a card. No three here.
 //
 // The ground says what kind of card it is before a word is read: a scare is hot, with a thing jumping out of its skin; a
-// card for the cage has the cage in it; a calm is a night with the thing asleep; a card for the audience is a stage with
+// card for the cage has the cage in it; a calm is a night with the thing asleep in it; a card for the audience is a stage with
 // the crowd before him. One thing where the card is for one, three where it is for every loose one. The thing is the hall
 // moth, the first he meets, so that no picture gives a later one away.
 
@@ -14,7 +14,7 @@ export type Spot = readonly [across: number, down: number];
 export type Put = readonly [across: number, down: number, tall: number];
 
 /** What is drawn on it by hand, its size by the picture's height. */
-export type MarkName = "star" | "rings" | "zz" | "hearts" | "notes" | "sparks" | "flash" | "shiver" | "sweat" | "stars" | "confetti" | "money" | "frost" | "slime" | "arrow" | "beam" | "finder" | "glow" | "dash";
+export type MarkName = "star" | "rings" | "zz" | "hearts" | "notes" | "sparks" | "flash" | "shiver" | "sweat" | "stars" | "confetti" | "money" | "frost" | "slime" | "arrow" | "beam" | "finder" | "glow" | "dash" | "tally";
 export type Mark = readonly [name: MarkName, across: number, down: number, size: number, turn?: number];
 
 export type Shot = {
@@ -49,7 +49,7 @@ const KINDS: Readonly<Record<Kind, Partial<Omit<Shot, "kind">>>> = {
   scare: { things: ONE },
   dread: { things: [[0.82, 0.56, 0.62]], marks: [["shiver", 0.82, 0.56, 0.7]] },
   bars: { view: 0.8, face: [0.28, 0.43], things: CAUGHT, cage: CAGE },
-  calm: { things: [[0.8, 0.66, 0.6]], marks: [["zz", 0.84, 0.3, 0.36]] },
+  calm: { view: 0.8, face: [0.3, 0.46], things: [[0.76, 0.7, 0.56]], cage: CAGE, marks: [["zz", 0.8, 0.3, 0.36]] },
   block: { view: 0.8, face: [0.36, 0.47], things: [[0.86, 0.34, 0.56]] },
   crowd: { view: 0.8, face: [0.5, 0.43] },
   gift: { at: 0.4, view: 0.7, face: [0.36, 0.4], things: [[0.82, 0.52, 0.66]] },
@@ -62,7 +62,7 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   // ---- for one loose thing: it jumps out of its skin
   surprise: ["scare"],
   found_you: ["scare", { tone: 1, turn: 0.55, things: [[0.84, 0.42, 0.7]], marks: [["glow", 0.78, 0.82, 0.6]] }],
-  jump_scare: ["scare", { tone: 2, marks: [["confetti", 0.72, 0.3, 0.8]] }],
+  jump_scare: ["scare", { tone: 2, marks: [["confetti", 0.74, 0.24, 0.66]] }],
   previously_on: ["scare", { tone: 3 }],
   selfie: ["scare", { tone: 1, view: 0.78, marks: [["finder", 0.5, 0.5, 1]] }],
   double_take: ["scare", { tone: 2, turn: 0.5 }],
@@ -74,9 +74,7 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   peekaboo: ["scare", { tone: 1, view: 0.8, face: [0.36, 0.54] }],
   short_circuit: ["scare", { tone: 2, at: 0.43, marks: [["sparks", 0.64, 0.3, 0.6]] }],
   got_you: ["scare", { tone: 2, at: 0.43 }],
-  there_there: ["scare", { tone: 3, turn: 0.6, marks: [["hearts", 0.62, 0.22, 0.5]] }],
   lose_count: ["scare", { tone: 1, turn: 0.4 }],
-  cut_to_black: ["scare", { dark: true }],
   shout_out: ["scare", { tone: 1, marks: [["rings", 0.62, 0.5, 0.6]] }],
   thumbnail: ["scare", { tone: 2, view: 0.8, marks: [["arrow", 0.62, 0.24, 0.5]] }],
   premiere: ["scare", { tone: 3, turn: 0.5 }],
@@ -91,11 +89,13 @@ export const SHOTS: Readonly<Record<string, Row>> = {
 
   // ---- for every loose thing: all of them do
   hello: ["scare", { tone: 1, things: EVERY }],
+  lights_out: ["scare", { dark: true, things: EVERY }],
   bump: ["scare", { tone: 3, at: 0.6, things: EVERY }],
   big_reveal: ["scare", { tone: 2, things: EVERY }],
   air_horn: ["scare", { things: EVERY, marks: [["rings", 0.6, 0.5, 0.6]] }],
   mosh_pit: ["scare", { tone: 1, at: 0.43, things: EVERY, view: 0.8 }],
   conga_line: ["scare", { tone: 2, things: EVERY, marks: [["notes", 0.5, 0.2, 0.6]] }],
+  cut_to_black: ["scare", { tone: 3, dark: true, things: EVERY }],
   dinner_gong: ["scare", { tone: 3, things: EVERY, turn: 0.5, marks: [["rings", 0.6, 0.5, 0.6]] }],
   warehouse: ["scare", { tone: 1, at: 0.43, things: EVERY }],
 
@@ -103,6 +103,7 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   under_bed: ["dread"],
   trick_or_treat: ["dread", { things: EVERY, marks: [] }],
   cold_spot: ["dread", { things: EVERY, marks: [["frost", 0.6, 0.5, 0.6]] }],
+  musical_chairs: ["dread", { things: EVERY, marks: [["notes", 0.62, 0.24, 0.6]] }],
   overnight: ["dread", { at: 0.43, marks: [["glow", 0.6, 0.5, 0.8]] }],
   night_terrors: ["dread"],
   flicker: ["dread", { marks: [["glow", 0.62, 0.8, 0.9]] }],
@@ -126,9 +127,9 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   crowd_barrier: ["bars", { tone: 1, at: 0.55, view: 0.88, face: [0.27, 0.36] }],
   wall_of_sound: ["bars", { tone: 2, at: 0.55, view: 0.88, face: [0.27, 0.36], marks: [["rings", 0.72, 0.6, 0.5]] }],
   cardboard_box: ["bars", { tone: 1, at: 0.55, view: 0.88, face: [0.27, 0.36] }],
-  tally_marks: ["bars", { at: 0.43 }],
+  tally_marks: ["bars", { tone: 2, at: 0.43, marks: [["tally", 0.74, 0.42, 0.5]] }],
   packed_house: ["bars", { tone: 1, things: HEADS }],
-  measure: ["bars", { tone: 2, at: 0.43 }],
+  measure: ["bars", { tone: 1, at: 0.43 }],
   not_you: ["bars", { tone: 1, view: 0.95, face: [0.27, 0.5] }],
   carry_set: ["bars", { at: 0.55, view: 0.95, face: [0.25, 0.38] }],
   bars_house: ["bars", { tone: 1, at: 0.56, view: 0.88, face: [0.27, 0.38], marks: [["hearts", 0.5, 0.3, 0.4]] }],
@@ -147,9 +148,9 @@ export const SHOTS: Readonly<Record<string, Row>> = {
 
   // ---- hush: it is asleep
   hold_still: ["calm"],
+  there_there: ["calm", { turn: 0.5, marks: [["hearts", 0.6, 0.2, 0.44], ["zz", 0.86, 0.26, 0.3]] }],
   quiet_set: ["calm", { view: 0.82, face: [0.42, 0.48] }],
   mic_drop: ["calm", { view: 0.88, face: [0.4, 0.56] }],
-  lights_out: ["calm", { dark: true }],
 
   // ---- for himself: it comes at him and he is behind something
   duck: ["block", { at: 0.8, view: 0.74, face: [0.36, 0.56], things: [[0.74, 0.24, 0.52]], marks: [["dash", 0.93, 0.26, 0.4]] }],
@@ -189,17 +190,16 @@ export const SHOTS: Readonly<Record<string, Row>> = {
 
   // ---- given away
   prize: ["gift", { face: [0.36, 0.36] }],
-  house: ["gift", { view: 0.8 }],
+  house: ["gift", { view: 0.8, things: EVERY }],
   free_samples: ["gift", { things: EVERY, face: [0.36, 0.36] }],
   give_away: ["gift", { things: [], face: [0.46, 0.33], view: 0.72 }],
   gift_card: ["gift", { things: [], face: [0.46, 0.33], view: 0.72, marks: [["stars", 0.8, 0.5, 0.6]] }],
   jumble_sale: ["gift", { things: [], face: [0.46, 0.33], view: 0.76 }],
-  giveaway: ["gift", { things: [], face: [0.45, 0.4], marks: [["money", 0.8, 0.4, 0.9]] }],
+  giveaway: ["gift", { things: EVERY, marks: [["money", 0.72, 0.4, 0.9]] }],
 
   // ---- for the hand and the deck
   read_rules: ["desk"],
   sneak_peek: ["desk"],
-  musical_chairs: ["desk", { marks: [["notes", 0.8, 0.3, 0.6]] }],
   night_shift: ["desk", { view: 0.82, face: [0.4, 0.56] }],
   bury_tape: ["desk", { turn: 0.6 }],
   buffering: ["desk"],

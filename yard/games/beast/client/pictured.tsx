@@ -15,8 +15,12 @@ export const cardPicture = (card: string): string | null => (drawnPicture(pictur
 const CSS = '.card-window:has(> img[data-art^="act/"]) { grid-template-rows: 100%; } .card-window > img[data-art^="act/"] { object-position: 50% 38%; }';
 if (typeof document !== "undefined") document.head.appendChild(Object.assign(document.createElement("style"), { id: "beast-pictured", textContent: CSS }));
 
+/** The narrowest card with a picture (px): the phone's shop stands seven in a row, and their words leave no window for one. */
+const LEAST_W = 90;
+
 export function Card(props: ComponentProps<typeof Plain>) {
-  const { id } = props.face;
-  useStill(shots, id === undefined || props.faceDown === true ? null : keyOf(id));
-  return <Plain {...props} face={id === undefined ? props.face : { ...props.face, art: cardPicture(id) }} />;
+  const { face, w } = props;
+  const id = w < LEAST_W || props.faceDown === true ? undefined : face.id;
+  useStill(shots, id === undefined ? null : keyOf(id));
+  return <Plain {...props} face={{ ...face, art: id === undefined ? null : cardPicture(id) }} />;
 }

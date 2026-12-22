@@ -40,6 +40,8 @@ function makeCage(material: THREE.Material): THREE.Group {
 
 type Studio = {
   readonly renderer: THREE.WebGLRenderer;
+  /** Where he is drawn, read back without a wait (`taken`). */
+  readonly plate: THREE.WebGLRenderTarget;
   readonly scene: THREE.Scene;
   readonly camera: THREE.OrthographicCamera;
   readonly him: ReturnType<typeof makeCast>;
@@ -49,12 +51,14 @@ type Studio = {
   readonly gasp: THREE.Object3D;
   readonly crowd: THREE.Group;
   readonly cage: THREE.Group;
-  /** The picture as it is put together: its ground, the edge round them, and they. */
+  /** The picture as it is put together, the line round them, and they. */
   readonly pen: Pen;
   readonly edge: Pen;
+  readonly them: Pen;
 };
 
-const sheet = (): Pen => { const canvas = document.createElement("canvas"); canvas.width = WIDE; canvas.height = HIGH; return canvas.getContext("2d")!; };
+/** A sheet kept in memory and not on the graphics card, so that nothing drawn on it has to be waited for. */
+const sheet = (): Pen => { const canvas = document.createElement("canvas"); canvas.width = WIDE; canvas.height = HIGH; return canvas.getContext("2d", { willReadFrequently: true })!; };
 
 /** Where the thing stands for his act, in his heights from his place, and a room with nothing else in his way. */
 const AIM = { across: .8, up: 0, tall: .6 };
@@ -102,9 +106,28 @@ function pose(set: Studio, card: string, shot: Shot): 1 | -1 {
   return face;
 }
 
+/**
+ * Puts what was drawn on the plate on a sheet. It is asked for and comes some frames later: a canvas copied at once waits
+ * for all the graphics card has to do, the fight's own frames too (seconds, where the card is a program). The plate's
+ * rows run upward, and its colours have their share of the edge's clear in them.
+ */
+async function taken(set: Studio): Promise<void> {
+  const { renderer, plate, them } = set, from = new Uint8Array(WIDE * HIGH * 4);
+  await renderer.readRenderTargetPixelsAsync(plate, 0, 0, WIDE, HIGH, from);
+  const image = them.createImageData(WIDE, HIGH), to = image.data, row = WIDE * 4;
+  for (let y = 0; y < HIGH; y++) to.set(from.subarray((HIGH - 1 - y) * row, (HIGH - y) * row), y * row);
+  for (let at = 3; at < to.length; at += 4) {
+    const share = to[at]!;
+    if (share === 0 || share === 255) continue;
+    const whole = (255 / share) ** (1 / 2.2);
+    for (let k = at - 3; k < at; k++) to[k] = to[k]! * whole;
+  }
+  them.putImageData(image, 0, 0);
+}
+
 /** Puts the picture together: the ground, a line round everything on it, everything on it, and what is before it. */
 function compose(set: Studio, shot: Shot, face: 1 | -1): void {
-  const { pen, edge } = set, from = set.renderer.domElement, ground = GROUNDS[shot.kind];
+  const { pen, edge } = set, from = set.them.canvas, ground = GROUNDS[shot.kind];
   const x = (across: number): number => (face > 0 ? across : 1 - across) * WIDE;
   edge.globalCompositeOperation = "source-over";
   edge.clearRect(0, 0, WIDE, HIGH);
@@ -129,19 +152,19 @@ const idle = (): Promise<void> => new Promise((then) => {
 });
 
 /** What each piece of the work took (ms), for a page that measures it. */
-export const spent: { readonly what: string; readonly ms: number }[] = [];
+export const spent: { readonly what: string; readonly at: number; readonly ms: number }[] = [];
 function timed<T>(what: string, work: () => T): T {
   const began = performance.now(), made = work();
-  spent.push({ what, ms: performance.now() - began });
+  spent.push({ what, at: began, ms: performance.now() - began });
   return made;
 }
 
 async function open(): Promise<Studio> {
   await idle();
   const renderer = timed("canvas", () => {
-    const made = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    const made = new THREE.WebGLRenderer({ alpha: true });
     made.setClearColor(0x000000, 0);
-    made.setSize(WIDE, HIGH, false);
+    made.setSize(1, 1, false);
     return made;
   });
   await idle();
@@ -159,7 +182,10 @@ async function open(): Promise<Studio> {
     gasp.ball(0xb64c80, 0, -5, 23.4, 3.8, 3, 1.4);
     for (const one of [lids, gasp]) { one.finish(material); body.add(one); }
     scene.add(him.root, crowd, cage);
-    return { renderer, scene, him, thing, lids, gasp, crowd, cage, camera: new THREE.OrthographicCamera(0, 1, 0, -1, .01, 60), pen: sheet(), edge: sheet() };
+    const plate = new THREE.WebGLRenderTarget(WIDE, HIGH, { samples: 4, colorSpace: THREE.SRGBColorSpace });
+    // Set before the shaders are made: they are made for where they draw.
+    renderer.setRenderTarget(plate);
+    return { renderer, plate, scene, him, thing, lids, gasp, crowd, cage, camera: new THREE.OrthographicCamera(0, 1, 0, -1, .01, 60), pen: sheet(), edge: sheet(), them: sheet() };
   });
   await renderer.compileAsync(set.scene, set.camera);
   return set;
@@ -169,7 +195,10 @@ async function draw(set: Studio, card: string, shot: Shot): Promise<string> {
   await idle();
   const face = timed("pose", () => pose(set, card, shot));
   await idle();
-  timed("render", () => set.renderer.render(set.scene, set.camera));
+  // Set again for each: reading it back leaves the renderer on the plate's finished side, where nothing drawn is kept.
+  timed("render", () => { set.renderer.setRenderTarget(set.plate); set.renderer.render(set.scene, set.camera); });
+  await taken(set);
+  if (set.renderer.getContext().isContextLost()) throw new Error("the browser took the canvas back");
   await idle();
   timed("compose", () => compose(set, shot, face));
   const blob = await new Promise<Blob | null>((then) => set.pen.canvas.toBlob(then, "image/webp", .92));

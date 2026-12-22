@@ -20,7 +20,7 @@ describe("the cards' pictures", () => {
   it("puts the cage in every card for the cage, one thing or three in every scare, and the crowd's stage under no thing", () => {
     for (const card of Object.keys(SHOTS)) {
       const { kind, cage, things } = shotOf(card);
-      if (kind === "bars") expect(cage, card).not.toBeNull();
+      if (kind === "bars" || kind === "calm") expect(cage, card).not.toBeNull();
       if (kind === "scare" || kind === "dread") expect([1, 3], card).toContain(things.length);
       if (kind === "crowd") expect(things, card).toEqual([]);
     }
