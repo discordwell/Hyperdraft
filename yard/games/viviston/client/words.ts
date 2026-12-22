@@ -57,13 +57,13 @@ export const WHY: Readonly<Record<No, string>> = {
 };
 
 export const STOPS: Readonly<Record<StopKind, { readonly name: string; readonly line: string }>> = {
-  gate: { name: "The way in", line: "Open water." },
+  gate: { name: "The way in", line: "Nobody is here now." },
   fight: { name: "A fight", line: "What you hold when it ends is yours." },
   hard: { name: "A prison ship", line: "A hard fight. Somebody is locked up in it." },
-  port: { name: "A port", line: "People who want containers. One part may go home." },
-  quiet: { name: "Quiet water", line: "Heal, grow, or grow further. It takes days." },
-  lifeboat: { name: "A lifeboat", line: "Three people ask to come aboard, one at a time." },
-  graveyard: { name: "A graveyard", line: "Old wrecks. Take what you can hold." },
+  port: { name: "A dock", line: "People who want containers. One part may go home." },
+  quiet: { name: "The drift", line: "Heal, grow, or grow further. It takes days." },
+  lifeboat: { name: "Escape pods", line: "Three people. We take one, or nobody." },
+  graveyard: { name: "A wreck field", line: "Old wrecks. Take what you can hold." },
   signal: { name: "A signal", line: "Somebody is calling." },
   // The lead, 2026-12-22: one name for the end of an act, here and in the wiki, with the ship's own name under it.
   boss: { name: "The way out", line: "One ship lies across it." },
@@ -72,12 +72,10 @@ export const STOPS: Readonly<Record<StopKind, { readonly name: string; readonly 
 export const BERTH = "The berth";
 
 export const CHART = {
-  act: ["The Lanes", "The Ring", "The Roads"],
-  // The lead, 2026-12-22: under the photograph the count, and the one line that says whose lights they are.
+  act: ["The Approach", "The Cordon", "The Shadow"],
+  // The lead, 2026-12-22: by the city the count, and the one line that says whose lights they are.
   city: (n: number): string => `Viviston, ${lights(n)}`,
   fires: (n: number): string => (n <= 0 ? "None is left to fire for us." : n === 1 ? "It fires for us in the last fight." : "Each fires for us in the last fight."),
-  spent: "Open water now.",
-  here: "She is here.",
   first: (name: string): string => `The way there passes ${name}. She stops there first.`,
   arrive: (n: number): string => (n === 0 ? "no days" : days(n)),
   left: (n: number): string => `${lights(n)} left`,
@@ -88,6 +86,11 @@ export const CHART = {
   harder: (n: number): string => `and their shots hit ${n} harder`,
   /** Of a prison ship. Of the runs that fought one, the worst tenth lost 23 to 60 of 70 blood, by which one it was (players/run.ts). */
   hits: "It hits hard, and can take half our blood.",
+  // Asked for by the lead, 2026-12-22: what a day in the drift gives, and at the last ship its hull and what the city fires.
+  /** `lacks`: what she could still take when she gets there. */
+  heals: (n: number, lacks: number): string => (lacks <= 0 ? `A day there gives ${n} blood. We lack none.` : lacks < n ? `A day there gives ${n} blood. We lack ${lacks}.` : `A day there gives ${n} blood.`),
+  hull: (n: number): string => `It has ${n} hull.`,
+  with: (n: number): string => (n <= 0 ? "If we go now, no light is left to fire with us." : `If we go now, the city fires ${n} a turn with us.`),
   carries: "May carry",
   each: "Each wreck you hold",
   shows: (n: number): string => `graft one of ${n} parts`,

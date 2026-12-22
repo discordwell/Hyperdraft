@@ -2,8 +2,6 @@
 // There is the sky, and on it bone-coloured type and thin lines. Whatever can be chosen is a pane: a sheet of dark glass
 // with a lit upper edge, rose where it is ours and cold where it was theirs. The one main press is solid bone.
 
-import { OLD_CHART_CSS } from "./old-chart-css.ts";
-
 const T = (ink: string, share: number): string => `color-mix(in srgb, var(--game-${ink}) ${share}%, transparent)`;
 
 /** Something to press: a dark sheet with an edge the light finds, and both brighter when it is pointed at. */
@@ -185,7 +183,6 @@ export const CSS = `
 /* A tooltip here is held by a right click; its words for the keyboard are a machine's. */
 [data-tip-hold-key] { display: none; }
 .hf-notice { position: absolute; left: 0; right: 0; text-align: center; bottom: 10px; font-size: 13px; color: var(--game-ash); }
-${OLD_CHART_CSS}
 /* After a fight. */
 .hf-wrecks { left: 0; right: 0; display: flex; justify-content: center; gap: 44px; }
 .hf-wreck { display: flex; flex-direction: column; align-items: center; gap: 8px; } .hf-wreck h2 { margin-top: 8px !important; font-size: 20px; max-width: 260px; text-align: center; text-shadow: 0 0 5px var(--game-night), 0 0 9px var(--game-night); }
