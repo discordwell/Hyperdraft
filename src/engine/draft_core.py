@@ -12,7 +12,8 @@ open is the half-done effect, which is what the player should see (the two cards
 Costs that give a choice (which creature to sacrifice, which cards to delve) are asked while the spell is cast.
 
 **Priority is asked where it can matter** (``STOPS``): with an item of the other player's on the stack, when they
-attack, after blocks and at their end step, and only of a player who holds something for that moment.
+attack, after blocks and at their end step, and only of a player who holds something for that moment. Who wants to be
+asked whenever it could answer (``wary``) is asked before their attack too.
 
 Players are seats 0 and 1; as targets they are ``"p1"`` and ``"p2"``. Cards are ids (``"c12"``) for the whole game.
 A card that changes zones is a new object to the rules: ``Obj.stamp`` changes, and what aimed at it misses.
@@ -1794,7 +1795,7 @@ def _window(g: Game, name: str) -> bool:
     return False
 
 
-STOPS = {"stack": "both", "attack": "foe", "blocks": "both", "end": "foe"}
+STOPS = {"stack": "both", "combat": "foe", "attack": "foe", "blocks": "both", "end": "foe"}
 
 
 def armed(g: Game, seat: int, name: str) -> bool:
@@ -1803,6 +1804,8 @@ def armed(g: Game, seat: int, name: str) -> bool:
 
 
 def worth_asking(g: Game, seat: int, name: str) -> bool:
+    if name == "combat" and seat == g.active:
+        return False
     if g.wary >> seat & 1:
         return bool(priority_moves(g, seat))
     if STOPS[name] == "foe" and seat == g.active:
@@ -1891,6 +1894,8 @@ def can_attack(g: Game, seat: int) -> list[str]:
 def _attack_step(g: Game) -> None:
     if not can_attack(g, g.active):
         _to(g, "to end")
+        return
+    if g.wary >> (1 - g.active) & 1 and _window(g, "combat"):
         return
     g.ask = Ask(g.active, "attack")
 

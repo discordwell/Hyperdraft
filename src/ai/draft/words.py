@@ -115,8 +115,8 @@ class Words:
             if top.takes in g.obj and top.ctl == self.seat:
                 return f"Let {self.name(top.takes)} go"
             return f"Let {what} happen" if top.kind == "spell" else f"Let {what}'s ability happen"
-        return {"attack": "No answer to the attack", "blocks": "On to the damage", "end": "Let their turn end"}.get(
-            a.window if a is not None else "", "Go on")
+        return {"combat": "Let them attack", "attack": "No answer to the attack", "blocks": "On to the damage",
+                "end": "Let their turn end"}.get(a.window if a is not None else "", "Go on")
 
     def pick(self, option: Any) -> str:
         a = self.g.ask
