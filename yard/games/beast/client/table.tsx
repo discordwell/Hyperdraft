@@ -799,7 +799,10 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   // (core `standing`). One a thing took is drawn by that thing, not in the box (mechanics/cage/foes; 2026-12-22).
   const held = new Set([m.shown, m.obs].flatMap((o) => heldNow(o as BeastObs | null)));
   const boxed = new Set<number>([...(page.standing ?? []), ...(newest?.standing ?? [])].map((u) => u as unknown as number));
-  const inBox = v.exhausted.map((u) => u as unknown as number).filter((u) => boxed.has(u));
+  // The turn's end puts Wait For It's cards in the box and takes them out in one step, so neither observation names them:
+  // one that lies there while the step is replayed and is not used up after it is in the box.
+  const gone = newest === null ? null : new Set(newest.exhausted.map((c) => c.uid as unknown as number));
+  const inBox = v.exhausted.map((u) => u as unknown as number).filter((u) => boxed.has(u) || (gone !== null && !gone.has(u)));
   return { hand, draw: drawPile(v).length, discard: v.discard.length - inDiscard, played: lying.length, exhausted: v.exhausted.length - inBox.length, out: still(lying), box: still(inBox.filter((u) => !held.has(u))) };
 }
 

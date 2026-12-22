@@ -365,7 +365,7 @@ export const PILE_TIPS = {
   discard: { title: "Discard pile", line: "Cards from earlier turns. It's shuffled into a new draw pile when that runs out." },
   played: { title: "Cards played this turn", line: "A card you play stays out until the turn ends, then goes to the discard pile. No card is played twice in a turn, unless something gives it back to you." },
   exhausted: { title: "Used up", line: "Cards used up this fight. They come back for the next one." },
-  box: { title: "In the box", line: "They come back to your hand as your next turn starts, besides your five." },
+  box: { title: "In the box", line: "They come back to your hand as your next turn starts, besides your five.", open: "The cards left in your hand go in it as your turn ends. They come back as your next turn starts, besides your five." },
 } as const;
 
 /** A pile's words in this run (mechanics/cage/deals.ts): a deal that changes when a pile's cards come back says so here. */
@@ -1722,26 +1722,31 @@ export function boxSpot(l: Pick<FightLayout, "heroPlate" | "ground">, phone: boo
 }
 
 /** The counts' row, clear of the box where both stand on the floor. */
-export function countsBeside(counts: Rect, spot: Rect, boxed: number): Rect {
-  return boxed === 0 || counts.y + counts.h <= spot.y ? counts : { ...counts, w: spot.x - 4 - counts.x };
+export function countsBeside(counts: Rect, spot: Rect, stands: boolean): Rect {
+  return !stands || counts.y + counts.h <= spot.y ? counts : { ...counts, w: spot.x - 4 - counts.x };
 }
 
 /**
- * The Cardboard Box (2026-12-22): the cards in it stand out of it by his feet until they fly back to his hand. With none
- * in it only its place is there, for the first card to fly to.
+ * The Cardboard Box (2026-12-22): the cards in it stand out of it by his feet until they fly back to his hand. Wait For It
+ * sets it down open before anything is in it, and while cards wait to come back it says how many he starts his next turn
+ * with (`next`, the cage's `nextHand`). With neither, only its place is there, for the first card to fly to.
  */
-export function CardBox(props: { readonly cards: readonly HandCard[]; readonly spot: Rect; readonly o: Observation | null }) {
+export function CardBox(props: { readonly cards: readonly HandCard[]; readonly next: number | null; readonly spot: Rect; readonly o: Observation | null }) {
   const n = props.cards.length;
   const s = props.spot;
-  const tip = useSaid({ title: `${PILE_TIPS.box.title}: ${n}`, line: `${props.cards.map((c) => c.name).join(", ")}. ${PILE_TIPS.box.line}` });
-  if (n === 0) return <span data-zone={ZONE.box} aria-hidden="true" style={{ ...at(s), pointerEvents: "none" }} />;
+  const next = props.next;
+  const tip = useSaid({
+    title: n === 0 ? "The box" : `${PILE_TIPS.box.title}: ${n}`,
+    line: `${n === 0 ? PILE_TIPS.box.open : `${props.cards.map((c) => c.name).join(", ")}. ${PILE_TIPS.box.line}`}${next === null ? "" : ` Your next hand: ${next} cards.`}`,
+  });
+  if (n === 0 && next === null) return <span data-zone={ZONE.box} aria-hidden="true" style={{ ...at(s), pointerEvents: "none" }} />;
   const front = Math.round((s.w * 40) / 62);
   const w = Math.round(s.w * 0.4);
   const h = Math.round(w * 1.4);
-  const step = n === 1 ? 0 : (s.w * 0.7 - w) / (n - 1);
+  const step = n <= 1 ? 0 : (s.w * 0.7 - w) / (n - 1);
   const left = n === 1 ? (s.w - w) / 2 : s.w * 0.15;
   return (
-    <div {...tip} data-zone={ZONE.box} role="img" aria-label={`${PILE_TIPS.box.title}: ${n}`} style={{ ...at(s), isolation: "isolate", zIndex: 1 }}>
+    <div {...tip} data-zone={ZONE.box} role="img" aria-label={`${PILE_TIPS.box.title}: ${n}${next === null ? "" : `. Next hand: ${next}`}`} style={{ ...at(s), isolation: "isolate", zIndex: 1 }}>
       {props.cards.map((c, i) => (
         <span key={c.uid} style={{ position: "absolute", left: Math.round(left + i * step), top: 0, width: w, height: h }}>
           <RaisedFace card={c} uid={c.uid} o={props.o} w={w} h={h} side="right" face={CARD}>
@@ -1750,9 +1755,16 @@ export function CardBox(props: { readonly cards: readonly HandCard[]; readonly s
         </span>
       ))}
       <DrawnBox svg={look.cardBox({ w: s.w, h: front })} w={s.w} h={front} style={{ position: "absolute", left: 0, bottom: 0, zIndex: 1 }} />
-      <span data-value-of={VALUE.box} className="display" style={{ position: "absolute", left: 0, right: 0, bottom: Math.round(front * 0.1), zIndex: 2, textAlign: "center", lineHeight: 1, fontSize: Math.max(13, Math.round(s.w * 0.29)), color: "var(--on-chip)", pointerEvents: "none" }}>
-        {n}
-      </span>
+      {n > 0 && (
+        <span data-value-of={VALUE.box} className="display" style={{ position: "absolute", left: 0, right: 0, bottom: Math.round(front * 0.1), zIndex: 2, textAlign: "center", lineHeight: 1, fontSize: Math.max(13, Math.round(s.w * 0.29)), color: "var(--on-chip)", pointerEvents: "none" }}>
+          {n}
+        </span>
+      )}
+      {next !== null && (
+        <span className="display" style={{ position: "absolute", right: 0, bottom: n > 0 ? s.h + 3 : front + 5, zIndex: 2, padding: "2px 7px", borderRadius: 10, lineHeight: 1, fontSize: 13, whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)" }}>
+          NEXT HAND <span data-value-of={VALUE.nextHand}>{next}</span>
+        </span>
+      )}
     </div>
   );
 }
@@ -1854,6 +1866,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const freeAim: FreePlay | null = aimKeys.length === 1 && aimKeys[0]!.target === null && aimName !== null ? { key: aimKeys[0]!.key, name: aimName } : null;
   const hp = m.view?.hp ?? o.run.hp;
   const held = presentedHand(m)!;
+  const nextHand = dealt ? (cage?.nextHand ?? null) : null;
   const act = (key: ActionKey) => send({ kind: "act", key });
   const say = (why: string) => setRefusal((r) => ({ why, n: (r?.n ?? 0) + 1 }));
   // An aimed card held or pointed at with no thing chosen yet: each thing it can be aimed at shows what it would do there.
@@ -2011,8 +2024,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {preview !== null && <HeroAfter preview={preview} block={v?.block ?? enc.block} hp={hp} plate={l.heroPlate} />}
       {/* No number of the fight before the replay has dealt it (the recipe, step 6: a step that cuts to a fight through
           another cut draws its page before the fight's start folds in). */}
-      <CardBox cards={held.box} spot={boxSpot(l, false)} o={o} />
-      {dealt && cage !== null && <CageCounts cage={cage} chalk={shownTurn?.chalk ?? 0} box={countsBeside(l.counts, boxSpot(l, false), held.box.length)} preview={preview} held={pageObs(m)?.hype} />}
+      <CardBox cards={held.box} next={nextHand} spot={boxSpot(l, false)} o={o} />
+      {dealt && cage !== null && <CageCounts cage={cage} chalk={shownTurn?.chalk ?? 0} box={countsBeside(l.counts, boxSpot(l, false), held.box.length > 0 || nextHand !== null)} preview={preview} held={pageObs(m)?.hype} />}
       {dealt && dare !== null && <DareChips dare={dare} owed={owedStill(o, v?.turn ?? enc.turn)} box={daresAt(l, heroModel.statuses.length, dare.open.length + dare.due.length + owedStill(o, v?.turn ?? enc.turn).length + (dare.ahead === undefined ? 0 : 1))} told={m.told?.dares ?? []} />}
       {/* Each shut thing down in its cell, what the cell pays on its tag; the open cage over what stands in it, bars in front (2.4; packet 9). */}
       <ShutCells m={m} l={l} enemyOf={enemyOf} g={played} theatre={theatre} pays={dealt ? (cage?.pays.shut ?? []) : []} />
