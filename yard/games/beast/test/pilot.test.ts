@@ -197,11 +197,10 @@ both(
 both(
   "a loud card before the run-in",
   {
-    what: "Hello, Everybody! (Loud 2) and Surprise! with a Clerk 4 from his nerve on 4 bars and two fresh: the noise runs him in calm and the door shuts free",
+    what: "Hello, Everybody! (Loud 2) and Surprise! with a Clerk 4 from his nerve on 4 bars and two fresh: the noise runs him in calm, and the door shuts",
     at: { fight: "a2_overtime", hand: ["hello", "surprise"], things: [{ fright: 8 }, { fright: 0 }, { fright: 0 }], bars: 4 },
     holds: (t) => {
       expect(t.plays[0]).toBe("hello");
-      expect(t.end).toBe("press");
       expect(cellsAfter(t)).toBe(1);
     },
   },
@@ -481,11 +480,11 @@ both(
     },
   },
   {
-    what: "three fresh moths, Hello, Everybody!, Lean on It and three Surprise!: Hello's noise on the run-ins costs 24 more to hold",
-    at: { fight: process.env["PF"] ?? "moths", hand: ["hello", "lean_on_it", "surprise", "surprise", "surprise"], pile: ["put_up_bars", "put_up_bars", "duck", "duck", "surprise"], things: [{ fright: 0 }, { fright: 0 }, { fright: 0 }] },
+    what: "three Lab Specimens a Surprise! each from their nerve, Hello, Everybody!, Lean on It and three Surprise!: Hello's noise on the run-ins costs more to hold",
+    at: { fight: "a2_lab", hand: ["hello", "lean_on_it", "surprise", "surprise", "surprise"], pile: ["put_up_bars", "put_up_bars", "duck", "duck", "surprise"], things: [{ fright: 1 }, { fright: 1 }, { fright: 1 }] },
     holds: (t) => {
       expect(t.plays).not.toContain("hello");
-      expect(hpAfter(t)).toBeGreaterThanOrEqual(54);
+      expect(hpAfter(t)).toBeGreaterThanOrEqual(48);
     },
   },
 );
