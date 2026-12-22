@@ -45,7 +45,7 @@ const F = {
   wallOfSound: { ops: [["bars", 6], ["barsByNoise", 3]], loud: 0 },
   encore: { ops: [["draw", 1]], loud: 3 },
   turnItUp: { ops: [["hype", 3], ["drawByHype", 4]], loud: 1 },
-  previouslyOn: { ops: [["drawByDrawn", 1]], loud: 0 },
+  previouslyOn: { aimed: true, ops: [["scare", 4], ["scareByDrawn", 3]], loud: 0 },
   creepyMask: { aimed: true, ops: [["scare", 4], ["spook", 0]], loud: 1 },
   selfie: { aimed: true, ops: [["scare", 4], ["star", 0]], loud: 0 },
   neverSeen: { aimed: true, ops: [["scareByStatuses", 4]], loud: 1 },
@@ -637,7 +637,8 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     playFace(popper, BIG_CARD, 1);
     playFace(popper, BIG_CARD, 1);
     playFace(popper, { loud: 5 });
-    expect([popper.hero.hand, popper.s.drawn]).toEqual([3, 0]);
+    // What a trophy draws counts too: Previously On reads every card drawn after his five (the cards round, 2026-12-22).
+    expect([popper.hero.hand, popper.s.drawn]).toEqual([3, 3]);
   });
 });
 
@@ -748,14 +749,15 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
     expect(r.s.drawn).toBe(2);
   });
 
-  it("Previously On draws one and one more for each card a card has drawn him this turn", () => {
+  it("Previously On frightens 3 more for each card drawn after the five this turn", () => {
     const r = fakeRoom([BIG]);
     playFace(r, F.encore, null);
     // Turn It Up draws a card for every 4 Hype, its own 3 counted (T5 r8, LN250): at 1 Hype before it, one card.
     r.s.hype = 1;
     playFace(r, F.turnItUp, null);
-    playFace(r, F.previouslyOn, null);
-    expect([r.s.drawn, r.hero.hand]).toEqual([5, 5]);
+    const was = r.fright(1);
+    playFace(r, F.previouslyOn, 1);
+    expect([r.s.drawn, r.fright(1) - was]).toEqual([2, 4 + 3 * 2]);
     turnStartRules(r.s, r.port, r.ctx, 2);
     expect(r.s.drawn).toBe(0);
   });

@@ -7,8 +7,10 @@ import type { ClientInfo } from "@yard/protocol";
 import type { Clock, Committed, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
 import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, storageKey } from "../game.ts";
 import type { RunLogBox } from "../session/runlog.ts";
+import type { Beater, GivenUp, Past, PastRun, RunEnd, RunSaid } from "../session/past.ts";
+import { withRun } from "../session/past.ts";
 import type { KeyValueStore } from "../session/save.ts";
-import { parseSettings, readLast, readSettings, readSlot, writeLast, writeSettings } from "../session/save.ts";
+import { firstPast, parseSettings, readLast, readSettings, readSlot, storedPast, writeLast, writePast, writeSettings } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import { Effects } from "../stage/fx/fx.ts";
@@ -59,7 +61,17 @@ export type StoreDeps<G extends GameShape> = {
   readonly inTuning?: boolean;
   /** The build's commit (app/build.ts), for the page's title and a variant's mark; null when unknown. */
   readonly commit?: string | null;
+  /** The runs played on this page are nobody's (a page under test hooks): they count in no row and among no last runs. */
+  readonly uncounted?: boolean;
 };
+
+/**
+ * A run's end as its page says it: whether it was won (null for a frame's, whose last step this page never saw), where,
+ * what beat it, and what it did to the count (null: it does not count).
+ */
+export type Ended = { readonly won: boolean | null; readonly where: string | null; readonly by: Beater | null; readonly end: RunEnd | null };
+
+const NOT_SAID: RunSaid = { where: null, by: null };
 
 /** What this device keeps across runs (Slice.device), as stored under `yard.<ns>.device`, or null. */
 function readDevice(storage: KeyValueStore | null, ns: Namespace): { raw: unknown; text: string | null } {
@@ -112,6 +124,8 @@ export class Store<G extends GameShape> {
   private variantChoice: string | null;
   /** The difficulty of the last run started here (session/save.ts `readLast`): the new-run page opens on it. */
   private last: Difficulty;
+  /** The runs this browser remembers (session/past.ts): as stored when a page opens, and with each run counted since. */
+  private pastNow: Past;
   /** What the stage does for the page, while one draws (StageProps.onApi). */
   stageApi: StageApi | null = null;
   /**
@@ -144,6 +158,7 @@ export class Store<G extends GameShape> {
     this.slot = this.readSave();
     this.variantChoice = this.firstChoice();
     this.last = readLast(deps.storage, deps.game.ns);
+    this.pastNow = firstPast(deps.storage, deps.game.ns);
     this.device = readDevice(deps.storage, deps.game.ns);
     this.local = this.withDevice(deps.game.slice.init());
     this.replayer = deps.replayer({
@@ -176,6 +191,79 @@ export class Store<G extends GameShape> {
   /** The difficulty the new-run page opens on: what the player started last in this browser, Regular for someone new. */
   get lastDifficulty(): Difficulty {
     return this.last;
+  }
+
+  // -------------------------------------------------------------------------
+  // The runs this browser remembers (session/past.ts)
+
+  /** His wins in a row and his last runs, as they stand now. */
+  get past(): Past {
+    return this.pastNow;
+  }
+
+  /**
+   * Whether a run counts: a player's own, of the game as it is. Not one played under test hooks, nor one of a variant
+   * the page's address names or named when it started (a game in tuning offers its own on the new-run page, and those count).
+   */
+  private counts(variant: string | null): boolean {
+    return this.deps.uncounted !== true && this.pageVariant === null && (this.inTuning || variant === null || variant === this.defaultVariant());
+  }
+
+  /** Counts a run, over what is stored now: another tab may have counted one since this page read it. */
+  private remember(run: Omit<PastRun, "at">): RunEnd {
+    const r = withRun(storedPast(this.deps.storage, this.game.ns) ?? this.pastNow, { ...run, at: new Date().toISOString() });
+    this.pastNow = r.past;
+    writePast(this.deps.storage, this.game.ns, r.past);
+    return r.end;
+  }
+
+  private said(obs: ObsOf<G>, end: Committed<G> | null): RunSaid {
+    return this.game.runSaid?.(obs, end) ?? NOT_SAID;
+  }
+
+  /** The run on the page as its ending says it, or null while it goes on. */
+  ended(): Ended | null {
+    const s = this.session;
+    if (s === null || !s.over()) return null;
+    const step = this.lastCommitted?.ended == null ? null : this.lastCommitted;
+    const end = s.runKept()?.end ?? null;
+    return { won: step !== null ? step.ended === "won" : s.isWon() ? true : null, ...this.said(s.obs(), step), end };
+  }
+
+  /**
+   * The run a new one takes the place of: the one on the page, else the one in the slot; null when there is none, or it
+   * has ended. `counts`: giving it up is a run lost, since its first fight has begun.
+   */
+  private leaving(): { readonly obs: ObsOf<G>; readonly difficulty: Difficulty; readonly counts: boolean } | null {
+    const s = this.session;
+    if (s !== null) return s.mode !== "run" || s.over() ? null : { obs: s.obs(), difficulty: s.runKept()?.difficulty ?? this.last, counts: s.runKept()?.fought === true && this.counts(s.variant()) };
+    const env = this.slot.env;
+    if (env === null || this.isOver(env.state)) return null;
+    return { obs: this.game.engine.observe(env.state), difficulty: env.run?.difficulty ?? this.last, counts: (env.run?.fought === true || this.opensOnFight(env.state)) && this.counts(env.variant) };
+  }
+
+  /** The run a new one gives up, for the new-run page to say so before he presses; null when it gives up none. */
+  givesUp(): GivenUp | null {
+    const run = this.leaving();
+    return run === null ? null : { where: this.said(run.obs, null).where, difficulty: run.difficulty, ends: run.counts ? this.pastNow.streaks[run.difficulty].now : 0 };
+  }
+
+  /** Whether a saved state's page is a fight: the first fight of a run left the moment it began, or of a save that says nothing of it. */
+  private opensOnFight(state: G["state"]): boolean {
+    try {
+      const { engine, slice, views } = this.game;
+      const obs = engine.observe(state);
+      const shell = this.shellState();
+      return views.route(slice.model({ obs, shown: obs, view: engine.present(state), legal: engine.legal(obs), local: slice.init(), shell, profile: this.profileNow() }), shell).view === "fight";
+    } catch {
+      return false;
+    }
+  }
+
+  /** The run's first fight has begun once a page of it is a fight: from there, leaving the run for a new one loses it. */
+  private noteFight(): void {
+    const s = this.session;
+    if (s !== null && s.mode === "run" && s.runKept()?.fought !== true && this.pageNow() === "fight") s.keepRun(this.last, { fought: true });
   }
 
   /** The shell's one clock (SPEC §1 #18): the replay and the stage run on it. */
@@ -259,7 +347,7 @@ export class Store<G extends GameShape> {
     const obs = this.session?.obs() ?? null;
     const legal = this.session?.legal() ?? [];
     const view: ViewOf<G> | null = this.session === null ? null : this.replayer.view();
-    const model = this.game.slice.model({ obs, shown: this.shownObs ?? obs, view, legal, local: this.local, shell });
+    const model = this.game.slice.model({ obs, shown: this.shownObs ?? obs, view, legal, local: this.local, shell, profile: this.profileNow() });
     return { shell, model, obs, legal };
   }
 
@@ -397,6 +485,13 @@ export class Store<G extends GameShape> {
     this.lastKind = r.kind;
     this.local = this.game.slice.onStep?.(c, this.local) ?? this.local;
     this.saveKept();
+    const s = this.session;
+    // Once a run: the end is kept with the run's save (Envelope.run), which its ending reads after a reload too.
+    if (c.ended !== null && s !== null && s.mode === "run" && s.runKept()?.end === undefined && this.counts(s.variant())) {
+      const difficulty = s.runKept()?.difficulty ?? this.last;
+      const { where, by } = this.said(c.after, c);
+      s.keepRun(difficulty, { end: this.remember({ won: c.ended === "won", difficulty, where, by: c.ended === "won" ? null : (by?.name ?? null) }) });
+    }
     this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c), before: c.before });
     this.emit();
   }
@@ -420,6 +515,7 @@ export class Store<G extends GameShape> {
     if (this.lastKind === "other") this.holdInert();
     this.saveKept();
     this.emit();
+    this.noteFight();
   }
 
   private holdInert(): void {
@@ -603,7 +699,10 @@ export class Store<G extends GameShape> {
   /** The profile a new run starts from: a finished run's on its session, else the slot's read again by the engine. */
   private profileNow(): ProfileOf<G> {
     if (this.session !== null && this.session.mode === "run") return this.session.profile;
-    return this.slot.profile === null ? this.game.engine.profiles.fresh : this.game.engine.profiles.parse(this.slot.profile);
+    const { profiles } = this.game.engine;
+    if (this.slot.profile === null) return profiles.fresh;
+    const kept = profiles.parse(this.slot.profile);
+    return this.slot.view.kind === "stale" ? (profiles.refused?.(kept) ?? kept) : kept;
   }
 
   private keptNow(): unknown {
@@ -623,6 +722,8 @@ export class Store<G extends GameShape> {
     const mode = opts.mode ?? "run";
     const variant = this.knownVariant(opts.variant) ?? this.variantChoice;
     const profile = this.profileNow();
+    const gone = mode === "run" ? this.leaving() : null;
+    if (gone?.counts === true) this.remember({ won: false, difficulty: gone.difficulty, where: this.said(gone.obs, null).where, by: null, left: true });
     // A run left for a new one is abandoned, and its record kept (BRIEF 5.13).
     if (mode === "run" && this.session?.mode === "run") this.session.abandon();
     const run = mode === "run";
@@ -705,6 +806,7 @@ export class Store<G extends GameShape> {
     this.local = this.game.slice.onSettle?.(session.obs(), fresh) ?? fresh;
     this.saveKept();
     this.emit();
+    this.noteFight();
   }
 
   toTitle(): void {
@@ -715,6 +817,7 @@ export class Store<G extends GameShape> {
     this.shownObs = null;
     this.local = this.withDevice(this.game.slice.init());
     this.slot = this.readSave();
+    this.pastNow = storedPast(this.deps.storage, this.game.ns) ?? this.pastNow;
     this.clearUi();
     this.emit();
   }

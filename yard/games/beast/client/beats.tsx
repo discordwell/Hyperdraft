@@ -560,6 +560,8 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   cut: numberHold(HOLD.cage),
   barsUp: numberHold(HOLD.cage),
   barsDown: numberHold(HOLD.cage),
+  // The panic a thing that counts his cards gave the cage: a moment for the plate's push and its own panic to climb.
+  rattled: numberHold(HOLD.cage),
   hypeUp: (e, cue, at) => numberHold(inHits(cue, HOLD.cage))(e, cue, at),
   hypeSpent: numberHold(HOLD.cage),
   power: (e, _cue, at) => [hold(HOLD.power, at, e.n === 0 ? null : e.n)],
@@ -597,6 +599,17 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
 };
 
 /**
+ * What a family's own event shows, where no other event shows it (2026-12-22; every other says its line alone). Take
+ * Cover: the Block that stays, on his guard as his turn starts; where it grows, the Block after it shows it instead.
+ */
+const FAMILY_BEATS: Readonly<Record<string, (e: Mech, cue: EventCue) => readonly Beat[]>> = {
+  "turn:kept": (e, cue) => {
+    const { list, i } = placeOf(cue);
+    return list[i + 1]?.e === "block" ? [] : [{ beat: "guard", who: HERO, amount: e.n }];
+  },
+};
+
+/**
  * Cage Match (2026-12-22, the cards round): the two that push hardest go at each other where they stand in the cage, each
  * at its own weight and way of hitting, and each takes the other's blow, popped as the push it loses. The act tells a
  * fight as two events, a fighter each, the harder first (ops/build.ts `brawl`): they set out on the first, and both blows
@@ -622,7 +635,7 @@ function cageBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   const mark = FAMILY_STAMPS[e.ev];
   const foe = foeOf(e);
   if (mark !== undefined && foe !== null) return stampOn(thingFigure(foe), mark, at);
-  const of = (CAGE_BEATS as Readonly<Record<string, (e: Mech, cue: EventCue, at: At) => readonly Beat[]>>)[e.ev];
+  const of = (CAGE_BEATS as Readonly<Record<string, (e: Mech, cue: EventCue, at: At) => readonly Beat[]>>)[e.ev] ?? FAMILY_BEATS[e.ev];
   return of !== undefined ? of(e, cue, at) : isBrawl(e) ? brawlBeats(e, cue, at) : [];
 }
 
@@ -631,12 +644,19 @@ function cageBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
 /** Where the chassis's zones are drawn (`ZONE` in shape.tsx). A card played leaves the hand into `resolving`: `played`. */
 const ZONE_OF: Readonly<Partial<Record<Zone, string>>> = { hand: ZONE.hand, unseen: ZONE.draw, window: ZONE.draw, discard: ZONE.discard, exhausted: ZONE.exhausted, deck: ZONE.deck, resolving: ZONE.played };
 
-function cardBeats(e: Of<"cardMoved">): readonly Beat[] {
+/** Cardboard Box's cards lie in the chassis's exhausted zone (cage/box.ts): one put there with the box's word after it flies to the box, and only the box gives one back. */
+function boxFlight(e: Of<"cardMoved">, cue: EventCue): { readonly from: string | undefined; readonly to: string | undefined } {
+  const { list, i } = placeOf(cue);
+  const next = list[i + 1];
+  const boxed = e.to === "exhausted" && next !== undefined && next.e === "mech" && next.by === CAGE && next.ev === "turn:boxed";
+  return { from: e.from === "exhausted" ? ZONE.box : ZONE_OF[e.from], to: boxed ? ZONE.box : ZONE_OF[e.to] };
+}
+
+function cardBeats(e: Of<"cardMoved">, cue: EventCue): readonly Beat[] {
   // A card played stays out face up until the turn ends (2.2; core `playedStaysOut`): its move on into the discard pile
   // is the turn's end's (`turnEndBeats`). One used up flies on from `played` to `exhausted` now.
   if (e.from === "resolving" && e.to === "discard") return [];
-  const from = ZONE_OF[e.from];
-  const to = ZONE_OF[e.to];
+  const { from, to } = boxFlight(e, cue);
   return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
 }
 
@@ -698,7 +718,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return [{ beat: "defeat", who: thingFigure(e.enemy as number), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(thingFigure(e.enemy as number), at) }];
     }
     case "cardMoved":
-      return cardBeats(e);
+      return cardBeats(e, cue);
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
     case "encounterStarted":

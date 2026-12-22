@@ -9,10 +9,11 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
-import { applyCardEv, frightOf } from "../mechanics/cage/rules.ts";
+import { applyCardEv, frightOf, kitOf } from "../mechanics/cage/rules.ts";
 import { ruleCtx } from "../mechanics/cage/index.ts";
 import { cageAmounts } from "../mechanics/cage/words.ts";
 import { famOf } from "../mechanics/cage/ops/index.ts";
+import { turn } from "../mechanics/cage/ops/turn.ts";
 import type { CageCardEv, CageState, TrophyKey } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { edit, fightOf, fixture, inHand, play, putIn, read, thingAt, toHand } from "./helpers/cage-fixture.ts";
@@ -55,7 +56,7 @@ describe("the number a count makes now is on the card's face", () => {
   });
 });
 
-/** A room where every count stands: a caged thing past its nerve, two loose, Hype, bars, noise, Block, a card used up, two drawn, Creeped Out, a cell of A Hundred Days's. */
+/** A room where every count stands: a caged thing past its nerve, two loose, Hype, bars, noise, Block, a card used up, two drawn, the third turn with two cards played and four quiet ones, Creeped Out, a cell of A Hundred Days's. */
 function rich(entry: Entry, trophies: readonly TrophyKey[] = []): GameState {
   return opening(
     "mixed",
@@ -70,7 +71,10 @@ function rich(entry: Entry, trophies: readonly TrophyKey[] = []): GameState {
       c.bars = 11;
       c.noise = 8;
       c.drawn = 2;
+      Object.assign(famOf(c, "turn"), { turn: 3, plays: 2, quiet: 4 });
       es.enc.player.block = 9;
+      // A card came before it this turn: its number is its own work, and Creeped Out has landed.
+      es.enc.turnState.played = 1;
       for (const th of es.enc.enemies.slice(0, 2)) famOf(c, "dread").creep[`${th.uid}`] = { "-1": 4 };
       c.cells.push({ heads: 1, kinds: ["x"], classes: ["safe"], row: 1, hundred: true });
     },
@@ -104,6 +108,8 @@ function given(s: GameState, uid: CardUid, a: AmountNow, aimed: boolean): number
   }
   // What the clause pays after the card, a calm's cards and bars, is paid as the card is done.
   if (c.calming !== undefined) applyCardEv(c, port, "loud", 0, null, ctx);
+  // And what waits for the turn's end (Wait For It), as it ends.
+  turn.at.turnEnd!({ s: c, port, ctx, kit: kitOf(c, port, ctx), payload: "press" });
   return now().map((x, i) => Math.abs(x - before[i]!));
 }
 
@@ -119,7 +125,8 @@ describe("every card's number is what playing it gives", () => {
         for (const a of amounts) {
           said.add(k);
           it(`${def.name}${tier > 0 ? "+" : ""}${trophies.length > 0 ? ` under ${trophies.join(" and ")}` : ""}: ${a.n}`, () => {
-            expect(face(s, k)).toContain(`(${a.n} now)`);
+            // Lean on It's two counts are said together: "(3 and 3 now)".
+            expect(face(s, k)).toMatch(new RegExp(`\\((\\d+ and )?${a.n}( and \\d+)? now\\)`));
             // Stage Dive's number is what it would do to a thing that can take it: its nerve is the most the target takes.
             const target = read(s).enc.enemies[0]!;
             const capped = def.type === "attack" && faceOps(def, tier).some((o) => o.op === "mech" && o.ev === "stopAtNerve");
@@ -127,7 +134,7 @@ describe("every card's number is what playing it gives", () => {
           });
         }
       }
-  it("the cards that read Hype, noise, heads, panic, bars, used-up cards and Creeped Out all say one", () => {
-    expect([...said]).toEqual(expect.arrayContaining(["unboxing", "air_horn", "wall_of_sound", "head_count", "reaction_shot", "go_viral", "turn_it_up"]));
+  it("the cards that read Hype, noise, heads, panic, bars, used-up cards, Creeped Out, this turn and this hand all say one", () => {
+    expect([...said]).toEqual(expect.arrayContaining(["found_you", "previously_on", "lean_on_it", "wait_for_it", "cold_spot", "unboxing", "air_horn", "wall_of_sound", "head_count", "reaction_shot", "go_viral", "turn_it_up"]));
   });
 });

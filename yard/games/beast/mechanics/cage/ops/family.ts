@@ -24,8 +24,8 @@ import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 
 /** The parts of A3 r1's author round (results/A3/r1/p1/contract.md, "The split"), as a word's or a trophy's builder names them. */
-export type Part = "P-rules" | "P-marks" | "P-show" | "P-volume" | "P-dread" | "P-crowd" | "P-clean" | "P-build" | "P-giveaway" | "P-dares" | "P-trophies" | "P-aims";
-export const PARTS: readonly Part[] = ["P-rules", "P-marks", "P-show", "P-volume", "P-dread", "P-crowd", "P-clean", "P-build", "P-giveaway", "P-dares", "P-trophies", "P-aims"];
+export type Part = "P-rules" | "P-marks" | "P-show" | "P-volume" | "P-dread" | "P-crowd" | "P-clean" | "P-build" | "P-giveaway" | "P-dares" | "P-trophies" | "P-turn" | "P-aims";
+export const PARTS: readonly Part[] = ["P-rules", "P-marks", "P-show", "P-volume", "P-dread", "P-crowd", "P-clean", "P-build", "P-giveaway", "P-dares", "P-trophies", "P-turn", "P-aims"];
 
 /** Who builds each family of words. */
 export const FAMILY_PART: Readonly<Record<FamilyId, Part>> = {
@@ -37,6 +37,7 @@ export const FAMILY_PART: Readonly<Record<FamilyId, Part>> = {
   clean: "P-clean",
   build: "P-build",
   giveaway: "P-giveaway",
+  turn: "P-turn",
   aims: "P-aims",
 };
 
@@ -86,6 +87,10 @@ export type RuleKit = {
   readonly spendHype: () => number;
   /** Draw n cards a card makes him draw, counted for Previously On. */
   readonly draw: (n: number) => void;
+  /** Draw n cards after the turn's deal by a trophy: each costs what a card's draw does, uncounted for Previously On. */
+  readonly dig: (n: number) => number;
+  /** Draw n cards more with the turn's deal (Night Shift, Teleprompter): they cost nothing. */
+  readonly deal: (n: number) => void;
   /** Calm the cage whole, as every found calm does: everything in it falls back to its nerve; returns the panic taken off. */
   readonly calm: () => number;
   /** Calm the thing in the cage that pushes hardest, the first in on a tie: which it was and the panic taken off it, or null with the cage empty. */
@@ -124,6 +129,9 @@ export type WordAct = {
 /** A word's amount said with its noun ("6 bars"), as words.ts says the probe's. */
 export type Quantity = (noun: (n: number) => string) => string;
 
+/** The word before a word on its card, and the sentence the card says so far for it. */
+export type Joined = { readonly ev: string; readonly text: string };
+
 // ---- the points of the cage's rules ----------------------------------------------------------------------------------
 
 /** What every point is given: the state, a port (the card's where there is one), the rules' context and the kit. */
@@ -158,8 +166,8 @@ export type Points = {
   readonly hush?: (p: FoldCtx & { readonly card: CardInfo | null; readonly n: number }) => number;
   /** A card's noise has landed (before the run-in): Whistle, Speaker Stack, Mic Drop's calm. `landed` is the Loud as it landed, `big` whether it is the big noise's size. */
   readonly afterNoise?: (p: PointCtx & { readonly card: CardInfo | null; readonly loud: number; readonly landed: number; readonly big: boolean }) => void;
-  /** A card's `loud` step is done (its run-in run): what counts a card played (a used-up card for the Giveaway's trophies; On Camera's once a card). */
-  readonly played?: (p: PointCtx & { readonly card: CardInfo | null }) => void;
+  /** A card's `loud` step is done (its run-in run): what counts a card played (a used-up card for the Giveaway's trophies; On Camera's once a card). `landed`: its Loud as it landed, 0 for a card that made no noise. */
+  readonly played?: (p: PointCtx & { readonly card: CardInfo | null; readonly landed: number }) => void;
   /**
    * A card is aimed at a loose thing (after Megaphone's Fright): Jittery, The Seeker's Lamp, Prop Box. Called for each hit
    * of a card that hits more than once; `th` is the thing as it stood before the look took its move.
@@ -177,8 +185,11 @@ export type Points = {
    * extra. The rest frightens a thing as far as its nerve and no further. Returns the part.
    */
   readonly noisePanic?: (p: FoldCtx & { readonly card: CardInfo | null; readonly landed: number; readonly big: boolean; readonly rough: number }) => number;
-  /** Fright reached a thing (its nerve and panic written; `th` as it stood before): On Camera. `n` what reached it, `over` what of it the thing could not take (`room`). */
-  readonly frightened?: (p: PointCtx & { readonly th: ThingView; readonly n: number; readonly over: number }) => void;
+  /**
+   * Fright reached a thing (its nerve and panic written; `th` as it stood before): On Camera. `n` what reached it, `over` what
+   * of it the thing could not take (`room`). `creeped`: Creeped Out landed it with his first card, which is no card's own Fright.
+   */
+  readonly frightened?: (p: PointCtx & { readonly th: ThingView; readonly n: number; readonly over: number; readonly creeped?: true }) => void;
   /**
    * Everybody Back In's echo of a thing that ran in has landed `n` on every loose thing (rules.ts `runIn`, after that
    * Fright, before the next pass): Name Tags (a thing that runs in on another's echo; P-crowd's report).
@@ -248,6 +259,8 @@ export type Family = {
   readonly apply: (ev: PoolCardEv, w: WordAct) => void;
   /** A word's clause on a card, lower case, as words.ts `clauseOf` says the probe's: an aimed word of `who`. */
   readonly text: (ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said) => string;
+  /** A word said in one sentence with the word before it on the card (words.ts `cageCardText`), or null where it is said alone. */
+  readonly joins?: (ev: PoolCardEv, k: number, q: Quantity, last: Joined, said: Said) => string | null;
   /** A word's worth in one play, in health, on the fight a card meets (value.ts `opWorth`, `CardFight`). */
   readonly worth: (ev: PoolCardEv, n: number, k: CardFight) => number;
   /**

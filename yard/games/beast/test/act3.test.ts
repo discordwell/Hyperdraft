@@ -222,10 +222,10 @@ function toTheDoor(flags: readonly string[] = [], extra: readonly string[] = [])
 const OWN = [foeId("gate_guard"), foeId("fence_walker")] as readonly string[];
 
 describe("the front gate", () => {
-  it("lines up every Hard room walked past, in the order walked past, each room's first thing", () => {
+  it("lines up every Hard room walked past, the last walked past first, each room's first thing", () => {
     const flags = [WALKED[3]!, WALKED[0]!, WALKED[4]!];
     const want = queueOf(joined, flags);
-    expect(want).toEqual(flags.map((f) => joined.content.cases[Object.entries(joined.content.map!.passed!).find(([, x]) => x === f)![0] as CaseId]!.enemies[0]!.enemy));
+    expect(want).toEqual([...flags].reverse().map((f) => joined.content.cases[Object.entries(joined.content.map!.passed!).find(([, x]) => x === f)![0] as CaseId]!.enemies[0]!.enemy));
     const s = gateFight(flags);
     expect(cageOf(s).waiting).toEqual([...want, ...OWN]);
     // Written from the start, so progress never falls as they come (promise 23): the Doorman, his two calls, the queue,
@@ -233,7 +233,7 @@ describe("the front gate", () => {
     expect(cageOf(s).written).toBe(1 + 2 + want.length + 2 + FIGHT_TURNS.length);
     // Shown before any comes through (story 6.2).
     const names = want.map((e) => joined.content.enemies[e as never]!.name);
-    expect(renderObservation(observe(joined, s))).toContain(`Behind his doors: once he is unlocked he lets in, one at a time, ${names.join(", ")}, Gatehouse Guard and Fence Walker.`);
+    expect(renderObservation(observe(joined, s))).toContain(`Behind his doors: once he is unlocked he lets in, one at a time, ${names[0]}, ${names[1]} and ${names[2]}, mostly frightened already, then Gatehouse Guard and Fence Walker.`);
   });
 
   it("holds only the yard's own two where none was walked past, and no line in any other room", () => {
@@ -379,6 +379,32 @@ describe("the Doorman's doors", () => {
       came.push(...board(s).filter((e) => e !== CHAIN.risen && !came.includes(e)));
     }
     expect(came).toEqual([...queueOf(joined, WALKED.slice(0, 1)), OWN[0]]);
+  });
+
+  it("lets a thing the run walked past in with three quarters of its nerve gone, and the yard's own two whole", () => {
+    const s = second(WALKED.slice(0, 1));
+    const [walked] = queueOf(joined, WALKED.slice(0, 1));
+    const first = actTold(cageThese(s, []), "endTurn:press").state;
+    const thing = sim(first).enc.enemies.find((e) => e.enemy === walked)!;
+    expect(thing.hp).toBe(Math.ceil(thing.maxHp / 4));
+    const own = sim(actTold(cageThese(second(), []), "endTurn:press").state).enc.enemies.find((e) => e.enemy === OWN[0])!;
+    expect(own.hp).toBe(own.maxHp);
+  });
+
+  // Regression (the Hard tuning, 2026-12-22): SCP-049's Cure at the gate called the gate's guard in from its own list, and
+  // the line let the same guard in again.
+  it("lets in the first in line at a call by a thing the run walked past, so no one comes in twice", () => {
+    const flag = WALKED.find((f) => queueOf(joined, [f])[0] === "beast_a2_scp_049")!;
+    let s = second([flag]);
+    const guards = (x: GameState): number => board(x).filter((e) => e === OWN[0]).length;
+    let most = 0;
+    for (let turn = 0; turn < 5; turn++) {
+      sim(s).run.hp = 70;
+      s = actTold(cageThese(s, []), "endTurn:press").state;
+      most = Math.max(most, guards(s));
+    }
+    expect(cageOf(s).waiting).toEqual([OWN[1]]);
+    expect(most).toBe(1);
   });
 
   it("lets no one in on the turn of his three hits, nor on two turns running", () => {

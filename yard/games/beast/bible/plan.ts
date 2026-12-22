@@ -101,7 +101,7 @@ const SCALES_SAID = {
   "kinds of mark on it": "for each kind of mark on it",
   // A3 r1's integrator (P-crowd's report): Domino Effect's Fright lands on the next loose thing too.
   "its Fright": /\bdouble its Fright\b|\bits Fright lands on\b/i,
-  "cards drawn this turn": /\bfor each card a card has drawn you this turn\b/i,
+  "cards drawn this turn": "for each card you have drawn this turn after your five",
   // A3 r1's contract (2026-12-17; synthesis 12.2, "Reads"): the pool's new counts, in the words the synthesis gives each
   // reader. A part that words its reader otherwise says so in its report, and the integrator moves the words here.
   // A3 r1's integrator (P-dread's report): Contagious copies all of it; the better faces say "three quarters of".
@@ -119,6 +119,11 @@ const SCALES_SAID = {
   "cards that put up bars": /\bevery card that puts up bars\b/i,
   // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time a card is used up, as Gift Bag and The Prize Wheel say.
   "cards used up this fight": /\bfor each card used up this fight\b|\beach time a card is used up\b/i,
+  // 2026-12-22, the cards round's 2a (ops/turn.ts).
+  "turns before this one": "for each turn before this one",
+  "cards played this turn": "for each card you have played this turn",
+  "cards left in your hand": "for each card left in your hand",
+  "quiet cards this turn": /\b(?:for each quiet card|for every \d+ quiet cards) played before it this turn\b/i,
   // 2026-12-22, the cards round (Part 2e).
   "loose things": "for each loose thing",
   "Special Guests": "for each Special Guest",
@@ -155,17 +160,19 @@ export const WAITING = {
  * common, 55 uncommon, 30 rare; the probe's 49 kept and 72 new. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on Nan's shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 73 scalers (2026-12-22: Selfie's better face
- * reads Starstruck; in part 2c Shout-Out reads marks, Free Samples heads loose, Lose Count what a thing's hits lose, and
- * the two prizes the hit they take away; in part 2e Hello, Everybody!'s, Plus One's, Knitted for You's and Slam the Door's
- * better faces read the loose, the guests and the cell; in part 2b Put Up Bars' reads the things in the cage with no
- * panic, Duck's the panic it calms and Under the Bed's the Creeped Out on its thing; 2026-12-21, LN743: the found calms
- * Hold Still, Quiet on Set! and Mic Drop pay by the panic they take off, as Mosh Pit and Reaction Shot did; A3 r2: Thumbnail Face reads Hype, as Block since the
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 77 scalers (2026-12-22: Selfie's better face
+ * reads Starstruck; in part 2a Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or hand;
+ * in part 2b Put Up Bars' better face reads the things in the cage with no panic, Duck's the panic it calms and Under the
+ * Bed's the Creeped Out on its thing; in part 2c Shout-Out reads marks, Free Samples heads loose, Lose Count what a
+ * thing's hits lose, and the two prizes the hit they take away; in part 2e Hello, Everybody!'s, Plus One's, Knitted for
+ * You's and Slam the Door's better faces read the loose, the guests and the cell; 2026-12-21, LN743: the found calms Hold
+ * Still, Quiet on Set! and Mic Drop pay by the panic they take off, as Mosh Pit and Reaction Shot did; A3 r2: Thumbnail
+ * Face reads Hype, as Block since the
  * referee's G3; the probe's 22, Lean In Hard now reading heads, and 33 new cards; the probe's: 8.7's eighteen, Go Viral,
  * Double Take, Previously On and Turn It Up, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): Nan's own 4 cards, sold on her
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 129, relics: 62, scalers: 73 } as const;
+const DECIDED = { cards: 129, relics: 62, scalers: 77 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {

@@ -21,7 +21,7 @@ import { encodeWav, measure, RATE } from "./loudness.ts";
 import { PATCHES } from "./patches.ts";
 import type { Patch } from "./patches.ts";
 import { SFX_DIR, writeIndex } from "./paths.ts";
-import { hashString, Synth } from "./synth.ts";
+import { Synth, takeSeed } from "./synth.ts";
 
 /** The momentary ceiling sits this far under the bus's sample peak. */
 export const MOMENTARY_UNDER_PEAK = 12;
@@ -44,7 +44,7 @@ export async function renderVariant(id: SoundId, p: Patch, variant: number): Pro
  */
 export async function renderPatch(id: string, p: Pick<Patch, "ms" | "level" | "draw">, variant: number, busPeakDb: number): Promise<Float32Array> {
   const ctx = new OfflineAudioContext(1, Math.ceil((RATE * p.ms) / 1000), RATE);
-  p.draw(new Synth(ctx, hashString(id) + variant * 7919));
+  p.draw(new Synth(ctx, takeSeed(id, variant)));
   const buf = await ctx.startRendering();
   const data = new Float32Array(buf.getChannelData(0));
   const fade = Math.round((RATE * FADE_MS) / 1000);
