@@ -1,4 +1,5 @@
-# These two are kept in git itself: the machine that drew them cannot write to the art server. Take the lines out, and add
+# These are kept in git itself: the machine that drew them cannot write to the art server. Take the lines out, and add
 # the files again, from one that can.
 scene.a4-rest.webp -filter -diff -merge
 scene.a4-page.webp -filter -diff -merge
+card.*.webp -filter -diff -merge
