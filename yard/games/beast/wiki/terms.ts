@@ -268,6 +268,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   trade: NONE,
   drawTraded: NONE,
   box: NONE,
+  leftBack: NONE,
   hypeByLeft: { later: [T.hype] },
   creepByQuiet: CREEP,
   // The next hit is one more card aimed at it: what answers it is the thing's Jittery and a trophy's, not the card's own.

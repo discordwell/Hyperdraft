@@ -13,7 +13,8 @@
 //   from the card's face: a quiet card counts twice for both.
 // - `trade n`: up to n cards of his hand discarded, 0 for as many as he likes; `drawTraded n`: that many drawn and n more
 //   (Read Me the Rules). `box n`: up to n cards of his hand into the box until his next turn starts (box.ts).
-// - `hypeByLeft n`: as his turn ends, n Hype for each card left in his hand (Wait For It).
+// - `hypeByLeft n`: as his turn ends, n Hype for each card left in his hand; `leftBack`: those cards wait in the box and
+//   come back as his next turn starts (Wait For It).
 // - `creepByQuiet n`: every loose thing gains Creeped Out 1, and 1 more for every n quiet cards played before it this
 //   turn, in one giving (Cold Spot). A quiet card is one that made no noise as it landed.
 
@@ -43,13 +44,15 @@ export type TurnState = {
   coming: [number, number];
   /** Hype for each card left in his hand as this turn ends. */
   waits: number;
+  /** Those cards come back as his next turn starts. */
+  back: boolean;
   /** The cards in the box. */
   box: CardUid[];
   /** Cards discarded for the trade being made. */
   traded: number;
 };
 
-const fresh = (): TurnState => ({ turn: 1, plays: 0, quiet: 0, scared: {}, keep: null, coming: [0, 0], waits: 0, box: [], traded: 0 });
+const fresh = (): TurnState => ({ turn: 1, plays: 0, quiet: 0, scared: {}, keep: null, coming: [0, 0], waits: 0, back: false, box: [], traded: 0 });
 
 const turnOf = (s: CageState): TurnState => famOf(s, "turn");
 /** For what only reads: a fight with no state yet has a fresh one's. */
@@ -135,6 +138,9 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     case "hypeByLeft":
       t.waits += n;
+      return;
+    case "leftBack":
+      t.back = true;
       return;
     case "creepByQuiet":
       giveLoose(w, creepAt(t.quiet, n));
@@ -242,10 +248,12 @@ const at: Points = {
     if (landed === 0) t.quiet += 1;
   },
   turnEnd: ({ s, port, kit }) => {
-    const { waits } = peek(s);
-    if (waits === 0) return;
-    port.emit("turn:waited", port.handSize());
-    kit.addHype(waits * port.handSize());
+    const { waits, back } = peek(s);
+    if (waits > 0) {
+      port.emit("turn:waited", port.handSize());
+      kit.addHype(waits * port.handSize());
+    }
+    if (back) port.handToBox(turnOf(s).box);
   },
 };
 
@@ -289,6 +297,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `put ${k === 1 ? "a card" : `as many as ${num} cards`} from your hand in the box: next turn ${k === 1 ? "it comes" : "they come"} back, besides your five`;
     case "hypeByLeft":
       return `as your turn ends, gain ${num} Hype for each card left in your hand`;
+    case "leftBack":
+      return "next turn they come back, besides your five";
     case "creepByQuiet":
       return `give every loose thing Creeped Out 1, and 1 more for ${k === 1 ? "each quiet card" : `every ${num} quiet cards`} played before it this turn`;
     default:
@@ -402,6 +412,8 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return n * SWAP * MET.next;
     case "hypeByLeft":
       return n * MET.over * HYPE;
+    case "leftBack":
+      return MET.over * MET.next * CARD * BOXED;
     case "creepByQuiet":
       return dread.worth("creepLoose", creepAt(MET.quiet, n), k);
     default:
@@ -446,6 +458,7 @@ export const turn: Family = {
   shown: (s, _ctx, say) => {
     const t = peek(s);
     const soon: readonly (readonly [PoolCardEv, number])[] = [["barsNext", t.coming[0]], ["barsAfter", t.coming[1]], ["hypeByLeft", t.waits]];
-    return { fight: [], turn: [...(t.keep === null ? [] : [say("keepBlock", t.keep)]), ...soon.flatMap(([ev, n]) => (n > 0 ? [say(ev, n)] : []))] };
+    const says = (ev: PoolCardEv, n: number): string => (ev === "hypeByLeft" && t.back ? `${say(ev, n)}, and ${say("leftBack", 0)}` : say(ev, n));
+    return { fight: [], turn: [...(t.keep === null ? [] : [say("keepBlock", t.keep)]), ...soon.flatMap(([ev, n]) => (n > 0 ? [says(ev, n)] : []))] };
   },
 };
