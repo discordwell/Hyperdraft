@@ -35,20 +35,6 @@ def constants() -> dict[str, object]:
     }
 
 
-# Cards that show a rule.
-SHOWN = {
-    "winning": ("Pidgey", "Miraidon ex"),
-    "beginning": ("Charmander", "Ralts", "Raikou"),
-    "turn": ("Nest Ball", "Iono", "Artazon"),
-    "energy": ("Fire Energy", "Water Energy", "Raikou"),
-    "evolving": ("Charmander", "Charmeleon", "Charizard ex"),
-    "damage": ("Chien-Pao ex", "Dragapult ex"),
-    "retreating": ("Switch", "Boss's Orders", "Counter Catcher"),
-    "conditions": ("Munkidori",),
-    "trainers": ("Ultra Ball", "Arven", "Bravery Charm"),
-    "decks": tuple(name for name, card in CARDS.items() if card.tags & {"ace", "radiant"} and any(name in d for d in DECKS.values()))[:3],
-}
-
 # id, heading, paragraphs, questions, the test that plays it
 MANUAL = (
     ("winning", "Winning", (
@@ -207,7 +193,7 @@ def build() -> schema.WikiPayload:
         game="pokemon",
         title="Pokémon",
         rules_version=render.rules_version(numbers, cards),
-        manual=[render.section(numbers, sid, heading, paragraphs, _RULES + proof, questions, [_key(n) for n in SHOWN[sid]])
+        manual=[render.section(numbers, sid, heading, paragraphs, _RULES + proof, questions)
                 for sid, heading, paragraphs, questions, proof in MANUAL],
         glossary=[render.glossary_entry(numbers, term, sentence, _RULES + proof) for term, sentence, proof in GLOSSARY],
         cards=cards,

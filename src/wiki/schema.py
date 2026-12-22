@@ -57,6 +57,8 @@ class CardFace(_Model):
 
 class WikiCard(_Model):
     key: CardKey
+    apart: bool = False
+    """It is in no deck: a hero's power, or what other cards bring into play."""
     face: CardFace
     rules_text: str
     flavor: str
@@ -99,8 +101,6 @@ class ManualSection(_Model):
     paragraphs: list[str]
     proof: str
     questions: list[Question] = []
-    cards: list[CardKey] = []
-    """Cards whose pictures show the rule."""
 
 
 class GlossaryEntry(_Model):
@@ -128,7 +128,7 @@ class WikiPayload(_Model):
         deck_keys = {e.key for d in self.decks for e in d.cards}
         for key in sorted(deck_keys - set(card_keys), key=str):
             faults.append(f"deck card {key.name} ({key.module}) has no card entry")
-        for key in sorted(set(card_keys) - deck_keys, key=str):
+        for key in sorted({c.key for c in self.cards if not c.apart} - deck_keys, key=str):
             faults.append(f"card {key.name} ({key.module}) is in no served deck")
         slugs = [glossary_slug(g.term) for g in self.glossary]
         for entry, slug in zip(self.glossary, slugs):

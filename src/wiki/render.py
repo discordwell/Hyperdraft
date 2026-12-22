@@ -77,7 +77,7 @@ def render(name: str, template: str, constants: object) -> str:
 
 
 def section(constants: object, id: str, heading: str, paragraphs: Iterable[str], proof: str,
-            questions: Iterable[tuple[str, str]] = (), cards: Iterable[CardKey] = ()) -> ManualSection:
+            questions: Iterable[tuple[str, str]] = ()) -> ManualSection:
     return ManualSection(
         id=id,
         heading=render(f"{id}.heading", heading, constants),
@@ -85,7 +85,6 @@ def section(constants: object, id: str, heading: str, paragraphs: Iterable[str],
         proof=proof,
         questions=[Question(ask=render(f"{id}.q{i}", ask, constants), answer=render(f"{id}.a{i}", answer, constants))
                    for i, (ask, answer) in enumerate(questions, 1)],
-        cards=list(cards),
     )
 
 
@@ -103,6 +102,7 @@ def card(
     module: str,
     name: str,
     *,
+    apart: bool = False,
     rules_text: str,
     cost: str | None,
     type_line: str,
@@ -115,6 +115,7 @@ def card(
 ) -> WikiCard:
     return WikiCard(
         key=CardKey(module=module, name=name),
+        apart=apart,
         face=CardFace(
             name=name,
             cost=cost,

@@ -146,14 +146,17 @@ describe('DraftWiki', () => {
     expect(within(tabby).getByRole('link', { name: 'Sneaky' })).toHaveAttribute('href', '#glossary-sneaky');
   });
 
-  it('opens at the entry its address names, which only comes with the payload', async () => {
+  it('finds cards by what they say, and a link out of what was found leads to a part that was not', async () => {
     vi.stubGlobal('fetch', respond(200, PAYLOAD));
-    const shown: string[] = [];
-    Element.prototype.scrollIntoView = function (this: Element) { shown.push(this.id); };
-    window.history.pushState({}, '', '/draft/cats/wiki#glossary-sneaky');
     renderWiki();
     await screen.findByRole('article', { name: 'Tabby' });
-    expect(shown).toEqual(['glossary-sneaky']);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'first STRIKE' } });
+    expect(screen.queryByRole('article', { name: 'Tabby' })).not.toBeInTheDocument();
+    expect(document.getElementById('glossary-1-1-counter')).toBeNull();
+
+    fireEvent.click(within(screen.getByRole('article', { name: 'Ember Jab' })).getByRole('link', { name: '+1/+1 counter' }));
+    expect(document.getElementById('glossary-1-1-counter')).not.toBeNull();
+    expect(screen.getByRole('article', { name: 'Tabby' })).toBeInTheDocument();
   });
 
   it('says in one line that a game has no wiki yet', async () => {
