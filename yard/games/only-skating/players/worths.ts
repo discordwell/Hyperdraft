@@ -68,7 +68,7 @@ function* random(from: number): Generator<number, never> {
 }
 
 /** The health a deck loses in a fight; a fight lost is all of hers and as much again for the health the foes have left. */
-function loses(bot: ReturnType<typeof makeBot>, deck: readonly string[], parts: readonly string[], key: string, n: number): number {
+export function loses(bot: ReturnType<typeof makeBot>, deck: readonly string[], parts: readonly string[], key: string, n: number): number {
   const hp = game.content.economy.maxHp;
   const made = deck.map((c) => ({ card: cardId(c.replace("+", "")), upgraded: c.endsWith("+"), tier: c.endsWith("+") ? 1 : 0 }));
   const run = initialRun(game, { seed: seed(n), difficulty: "hard", forced: {}, hp, gold: 99, relics: parts.map((p) => relicId(p)), flags: [], deck: made });
