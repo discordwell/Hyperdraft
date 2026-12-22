@@ -24,6 +24,11 @@ export interface Cast {
    * and the shell leaves its own step out, lunge and lean out while it runs.
    */
   plays?(name:string): boolean | "goes";
+  /**
+   * Goes on as another key where that is the same figure standing another way, and answers whether it did. Without it, or
+   * where it answers false, a figure whose key changes is built anew, which can take longer than a frame.
+   */
+  becomes?(key:string): boolean;
 }
 
 export interface Cinema {
@@ -215,7 +220,8 @@ function actor(key: string, style: Cinema) {
     }
     return [across,up] as const;
   }
-  return { group, root: model.root, animate, key, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
+  const becomes = (next: string): boolean => model.becomes?.(next) ?? false;
+  return { group, root: model.root, animate, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
 }
 
 /** The light the cast stands in: a cool rim from behind, the key from over the left, and the sky's. */
@@ -275,6 +281,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0) {
     seen.add(id);
     let figure = cast.get(id);
+    if (figure !== undefined && figure.key !== key && figure.becomes(key)) figure.key = key;
     if (figure?.key !== key) {
       if (figure) release(figure.group);
       figure = actor(key,style);

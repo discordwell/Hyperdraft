@@ -201,7 +201,7 @@
     {
       "id": "cage.still",
       "by": "cage",
-      "text": "SCP-173 cannot move while you look at it: a card aimed at it takes its next move. A card's Loud alone is not a look.",
+      "text": "SCP-173 cannot move while you look at it, and you look at it while the last card you played this turn was aimed at it. Play anything else, and it has its move back. A card's Loud alone is not a look.",
       "kind": "exact",
       "examples": [
         "still-watched"
@@ -246,6 +246,16 @@
         "hits-aimed"
       ],
       "edge": "On an empty cage A Hundred Days is refused, while Slam the Door, Peer Pressure, Head Count, Mixed Company and Reaction Shot play and do nothing but their Loud, and Cage Match does no more than put up its bars while fewer than two things push in the cage. A card that is used up and would do nothing at all is refused, so it is not spent for nothing: Squeeze In on an empty cage; Go Viral at no Hype, and Make Some Noise! with its power already down, where the card is quiet or its noise would frighten nothing (a card of Loud 1 under Indoor Voice). A card you aim is never refused for what it would do to its thing, which you pick after."
+    },
+    {
+      "id": "cage.one-hand",
+      "by": "cage",
+      "text": "In some Unknown rooms everything is asleep and you get one hand. What is asleep hits nobody. As your turn ends the door shuts as in any fight, whatever bursts out hits you once, and the room is over. It pays what its signs say for what you shut in, every sign you reach, and no other prize money or cards. Shut nothing in and you have walked on.",
+      "kind": "exact",
+      "examples": [
+        "one-hand-rungs",
+        "one-hand-bursts"
+      ]
     },
     {
       "id": "cage.win",

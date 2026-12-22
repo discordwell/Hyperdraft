@@ -26,6 +26,7 @@ export type Trait =
   | { readonly is: "tolls"; readonly n: number }
   | { readonly is: "twin"; readonly n: number }
   | { readonly is: "rights"; readonly n: number }
+  | { readonly is: "arms"; readonly n: number }
   | { readonly is: "splits"; readonly into: EnemyId }
   | { readonly is: "falls"; readonly into: EnemyId; readonly count: number; readonly name: string }
   | { readonly is: "shoal"; readonly n: number }
@@ -45,7 +46,7 @@ export type Room = { readonly flame: number };
 export type TraitName = Trait["is"];
 type Of<K extends TraitName> = Extract<Trait, { readonly is: K }>;
 
-/** A foe's own count: Crust left, cards until it strikes, whether it has cracked or woken, what each half has as it breaks. */
+/** A foe's own count: Crust left, arms up, cards until it strikes, whether it has cracked or woken, what each half has as it breaks. */
 type Own = { n: number; hits: number; from: number };
 type Fight = {
   plays: number;
@@ -81,6 +82,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   tolls: { title: "Tolls", says: (t) => `Hits ${t.n} harder for each card left in your hand.` },
   twin: { title: "Twin", says: (t) => `If it stands when your turn ends, its fallen twin gets up with ${t.n} health.` },
   rights: { title: "Rights itself", says: (t) => `Falls for good if you hold exactly 1 energy. If not, it gets up once with ${t.n} health.` },
+  arms: { title: "Arms up", says: () => "Hits you once with each arm that is up. Each hit on it sends one under until your next turn." },
   splits: { title: "Splits", says: () => "At half its health it breaks in two, each with what is left." },
   falls: { title: "Falls apart", says: (t) => `When it falls, ${t.count} ${t.name}s are left.` },
   shoal: { title: "Shoal", says: (t, foe) => `Hits ${t.n} harder for each other ${foe}.` },
@@ -108,7 +110,7 @@ export type FoesView = { readonly foes: Readonly<Record<string, readonly Mark[]>
 const traitsOf = (es: EncSim, enemy: EnemyId): readonly Trait[] => (enemyDef(es.game.content, enemy).mech?.["foes"] as unknown as readonly Trait[] | undefined) ?? [];
 const traitOf = <K extends TraitName>(es: EncSim, e: Pick<EnemyState, "enemy">, is: K): Of<K> | undefined => traitsOf(es, e.enemy).find((t): t is Of<K> => t.is === is);
 
-const fresh = (es: EncSim, e: EnemyState): Own => ({ n: traitOf(es, e, "crust")?.n ?? traitOf(es, e, "counts")?.every ?? 0, hits: 0, from: e.hp });
+const fresh = (es: EncSim, e: EnemyState): Own => ({ n: traitOf(es, e, "crust")?.n ?? traitOf(es, e, "arms")?.n ?? traitOf(es, e, "counts")?.every ?? 0, hits: 0, from: e.hp });
 const read = (es: EncSim, s: Fight, e: EnemyState): Own => s.foes[e.uid] ?? fresh(es, e);
 const own = (es: EncSim, s: Fight, e: EnemyState): Own => (s.foes[e.uid] ??= fresh(es, e));
 
@@ -203,7 +205,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return mark(t, t.n * mine.hits);
       case "flinches":
         return mark(t, Math.max(0, t.n - (mine.from - e.hp)));
-      case "counts":
+      case "counts": case "arms":
         return mark(t, mine.n);
       case "drinks":
         return mark(t, t.n * light(es, s));
@@ -275,6 +277,11 @@ const mechanic: Mechanic<Fight & Json> = {
       }
       return n;
     },
+    /** As many hits as it has arms up. */
+    attack(es, s, uid, as) {
+      const e = enemyByUid(es, uid);
+      return e === null || traitOf(es, e, "arms") === undefined ? null : { amount: as.amount, times: read(es, s, e).n };
+    },
   },
 
   foeHit(es, s, hit) {
@@ -292,7 +299,7 @@ const mechanic: Mechanic<Fight & Json> = {
     const yours = es.enc.piles.resolving !== null;
     if (yours) mine.hits += 1;
     for (const t of traitsOf(es, e.enemy)) {
-      if (t.is === "crust" && mine.n > 0) mine.n -= 1;
+      if ((t.is === "crust" || t.is === "arms") && mine.n > 0) mine.n -= 1;
       if (t.is === "asleep") mine.n = 1;
       if (t.is === "splits" && e.hp > 0 && e.hp * 2 <= e.maxHp) {
         mine.n = e.hp;
@@ -392,6 +399,7 @@ const mechanic: Mechanic<Fight & Json> = {
         const mine = own(es, s, e);
         mine.hits = 0;
         mine.from = e.hp;
+        mine.n = traitOf(es, e, "arms")?.n ?? mine.n;
         if (traitOf(es, e, "asleep") !== undefined && es.enc.enemies.length === 1) mine.n = 1;
       }
       show(es, s);
