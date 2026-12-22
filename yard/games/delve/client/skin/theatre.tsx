@@ -211,4 +211,6 @@ export const minePhoneStyle = mineStyle.replace(
   [data-form="phone"] .mine-title [data-region=title]>.col{flex:none!important;gap:6px!important}
   [data-form="phone"] .mine-title [data-region=title]>.col:nth-child(2){flex-direction:row!important;flex-wrap:wrap!important;min-width:0!important;gap:8px!important}
   [data-form="phone"] .mine-title button{min-width:0!important;padding:0 12px!important;font-size:13px!important;letter-spacing:.08em}
+  /* The shortest phone has no room for his last runs beside a save that was not loaded: the save's line is the one he needs. */
+  @media (max-height:330px){[data-form="phone"] .mine-title [data-region=title]:has([data-save-stale]) [data-region=past]{display:none}}
 `;
