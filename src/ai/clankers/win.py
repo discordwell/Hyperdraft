@@ -234,7 +234,6 @@ class Search:
         me = self.me
         q = s.seats[me]
         now = through(s, me) if not s.fought else float(fires(s, me))
-        gains: list[tuple[float, float, int]] = []
         strongest, tired = 0, 0
         for r, p in zip(q.floor, C.powers(s, me)):
             if p > strongest:
@@ -245,39 +244,47 @@ class Search:
         if have >= 4 and any([s.names[x].name == "Big Swing" for x in q.hand]):  # as good as an attack that nothing blocks
             now += strongest
             have -= 4
-        scribes = sum([1 for r in q.floor if r.card.name == "Containment Scribe"])
-        for x in q.hand:
-            c = s.names[x]
-            if c is BLANK or c.name == "Big Swing":
-                continue
-            gain = 0.0
-            if c.kind == C.PROGRAM:
-                gain = 2.0 * scribes + {"Reroute Power": tired + 2.0, "Joybomb": 2.0 * len(q.floor) - 2, "Hammer-On": 2.0,
-                                        "Swarm Surge": now + tired}.get(c.name, 1.0)
-            elif c.kind in C.PARTS:
-                gain = 2.0 if s.fought and c.name == "Riot Mortar" else c.power + (2.0 if c.name == "Anvil Drone" else 0.0) + (tired if c.name == "Affection Module" else 0.0)
-                if c.name == "Apex Coilgun":
-                    gain += strongest
-                if c.name == "Reactor Shell":
-                    gain += strongest if q.compute >= 6 else 0.0
-            elif c.quick or c.name == "Heavy Assembly":
-                gain = float(c.power + (strongest if c.name == "Heavy Assembly" else 0))
-            elif c.name == "Sparkbot":
-                gain = float(tired)
-            elif c.kind == C.MACHINE and c.name == "Compounding Buttress":
-                gain = 3.0
+        gains: list[tuple[float, float, int]] = []
+        for c, cost in [*((s.names[x], s.names[x].cost) for x in q.hand), *((lying.card, C.YARD_PRICE) for lying in s.yard)]:
+            gain = _promise(s, q, c, now, strongest, tired)
             if gain > 0:
-                gains.append((gain / (c.cost + 0.5), gain, c.cost))
-        for lying in s.yard:
-            gain = 2.0 if s.fought and lying.card.name == "Riot Mortar" else float(lying.card.power) + (strongest if lying.card.name == "Apex Coilgun" else 0.0)
-            if gain > 0:
-                gains.append((gain / 1.5, gain, 1))
+                gains.append((gain / (cost + 0.5), gain, cost))
         gains.sort(reverse=True)
         for _, gain, cost in gains:
             if cost <= have:
                 have -= cost
                 more += gain
         return s.seats[1 - me].life - now - more * 0.8
+
+
+def _promise(s: C.State, q: C.Seat, c: C.Card, now: float, strongest: int, tired: int) -> float:
+    """About how much a card may add to the damage of this turn. ``now``: what gets through without it; ``tired``: the power of
+    the strongest robot that cannot attack."""
+    name = c.name
+    if name == "Riot Mortar" and s.fought:
+        return 2.0
+    if c.kind == C.PROGRAM:
+        n = 1.0
+        if name == "Reroute Power":
+            n = tired + 2.0
+        elif name == "Joybomb":
+            n = 2.0 * len(q.floor) - 2
+        elif name == "Hammer-On":
+            n = 2.0
+        elif name == "Swarm Surge":
+            n = now + tired
+        elif name == "Big Swing":
+            n = 0.0
+        return n + 2 * sum([1 for r in q.floor if r.card.name == "Containment Scribe"])
+    if name in ("Apex Coilgun", "Heavy Assembly") or name == "Reactor Shell" and q.compute >= 6:
+        return float(c.power + strongest)
+    if name in ("Affection Module", "Sparkbot"):
+        return float(c.power + tired)
+    if name == "Compounding Buttress":
+        return 3.0
+    if name == "Anvil Drone":
+        return c.power + 2.0
+    return float(c.power) if c.quick or c.kind in C.PARTS else 0.0
 
 
 def after(s: C.State, me: int) -> int:
