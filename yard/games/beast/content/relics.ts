@@ -106,8 +106,13 @@ export const TROPHY_NUMBERS = {
   toolbox: { bars: 8 },
   /** Hard Hat: Block each time a door shuts. */
   hard_hat: { block: 4 },
-  /** Night-Vision Camera: no number; every thing that hides shows its intent. */
-  night_vision: {},
+  /**
+   * Night-Vision Camera: the bars a thing that runs in puts up for each Creeped Out on it. 2026-12-22 (the trophies round):
+   * it showed the intents of things that hide, which most rooms have none of. A Creeped Out deck has Fright to spare and no
+   * bars as its landing runs things in: the same stack as Fright on every aimed card saved it no health (160 fights), as
+   * bars 4 a fight (120).
+   */
+  night_vision: { bars: 1 },
   /** Whistle: bars each card of the big noise's size puts up as its noise lands. */
   whistle: { bars: 3 },
   /**

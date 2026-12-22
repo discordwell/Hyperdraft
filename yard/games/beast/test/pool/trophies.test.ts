@@ -15,7 +15,7 @@ import { TROPHIES } from "../../content/pool/skeleton.ts";
 import { PREFIX, kindId } from "../../mechanics/cage/cards.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { cage } from "../../mechanics/cage/index.ts";
-import { at, trophyRule } from "../../mechanics/cage/ops/index.ts";
+import { at, famOf, trophyRule } from "../../mechanics/cage/ops/index.ts";
 import { marksOf } from "../../mechanics/cage/ops/marks.ts";
 import { applyCardEv, endOfTurn, hypeRead, pushOf, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageTuning } from "../../mechanics/cage/tuning.ts";
@@ -155,13 +155,14 @@ describe("P-trophies: the rules, played on a fake room", () => {
     expect(small.s.hype).toBe(2 * TROPHY_NUMBERS.studio_audience.hype);
   });
 
-  it("Night-Vision Camera: every hider shows its intent from the first turn, and one that comes in later from its first turn", () => {
-    const r = room(["night_vision"], [{ ...MOTH, hides: true }, MOTH]);
-    start(r);
-    expect(r.s.found).toEqual([1]);
-    const without = room([], [{ ...MOTH, hides: true }]);
-    start(without);
-    expect(without.s.found).toEqual([]);
+  // 2026-12-22 (the trophies round): it showed the intents of things that hide, the same small help to every deck.
+  it("Night-Vision Camera: what runs in puts up a bar for each Creeped Out on it, and a thing with none puts up none", () => {
+    const r = room(["night_vision"], [MOTH, MOTH, { ...MOTH, nerve: 30 }]);
+    famOf(r.s, "dread").creep = { "1": { "-": 6 }, "3": { "-": 4 } };
+    applyCardEv(r.s, r.port, "scareLoose", MOTH.nerve, null, r.ctx);
+    applyCardEv(r.s, r.port, "loud", 0, null, r.ctx);
+    expect(r.s.inCage).toEqual([1, 2]);
+    expect([r.s.bars, r.said("trophies:night_vision")]).toEqual([6, [{ ev: "trophies:night_vision", n: 6, foe: 1 }]]);
   });
 
   it("Echo Chamber: half the big noise of a turn, rounded down, starts the next turn's", () => {
@@ -376,6 +377,7 @@ describe("P-trophies: words from data, and worth", () => {
     expect(cageLine("trophies:whistle", 3)).toBe("Whistle: you put up 3 bars.");
     expect(cageLine("trophies:prop_box", 6, ["Hall Moth"])).toBe("Prop Box: Hall Moth takes 6 Fright more.");
     expect(cageLine("trophies:turnstile", 2)).toBe("Turnstile: you draw 2 cards.");
+    expect(cageLine("trophies:night_vision", 6, ["Hall Moth"])).toBe("Night-Vision Camera: Hall Moth puts up 6 bars.");
   });
 
   it("states a worth a fight for each trophy the cage reads, and none for the four core's passives act, which the run policy weighs", () => {

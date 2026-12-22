@@ -235,7 +235,7 @@ export const TROPHIES = {
   donation_box: { name: "Donation Box", rarity: "common", builder: "P-giveaway", lean: "Giveaway", readAt: "cage close", opening: false, probe: false, does: "As a fight closes, 2 prize money for each card used up in it." },
   snack_bag: { name: "Snack Bag", rarity: "common", builder: "P-trophies", lean: "any", readAt: "core caseClosed", opening: true, probe: false, does: "Heal 4 after each fight." },
   clipboard: { name: "Clipboard", rarity: "common", builder: "P-trophies", lean: "any", readAt: "core encounterStart", opening: true, probe: false, does: "Draw 2 more at the start of each fight." },
-  night_vision: { name: "Night-Vision Camera", rarity: "common", builder: "P-trophies", lean: "answer", readAt: "cage init", opening: true, probe: false, does: "Hiders show their intent from the fight's start." },
+  night_vision: { name: "Night-Vision Camera", rarity: "common", builder: "P-trophies", lean: "Dread", readAt: "cage runIn", opening: true, probe: false, does: "What runs in puts up 1 bar for each Creeped Out on it (2026-12-22; it showed hiders' intents)." },
   indoor: { name: "Indoor Voice", rarity: "uncommon", builder: "P-rules", lean: "aimed", readAt: "cage noise", opening: false, probe: true, does: "Cards of Loud 1 make no noise." },
   popper: { name: "Party Popper", rarity: "uncommon", builder: "P-rules", lean: "Volume", readAt: "cage noise", opening: false, probe: true, does: "Every card of Loud 3 or more draws a card as it lands." },
   padlock: { name: "The Old Padlock", rarity: "uncommon", builder: "P-rules", lean: "Build", readAt: "cage door", opening: false, probe: true, does: "Each door leaves standing half the bars it did not need." },

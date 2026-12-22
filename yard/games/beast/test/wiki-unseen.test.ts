@@ -241,6 +241,14 @@ const PLAYS: Readonly<Record<string, Play>> = {
     });
     return readOf(play(s, "surprise", thingsOf(s)[2]!));
   }),
+  // Night-Vision Camera: a Duck's landing runs in a thing Creeped Out 3 that was 3 short of its nerve.
+  "trophy:night_vision": trophy("night_vision", (tr) => {
+    const s = at(fight(["duck", "surprise"], tr), (es, _c, [, , t], n) => {
+      setFright(es, t!, n - 3);
+      setCount(es, "cage.creeped", t!, 3);
+    });
+    return readOf(play(s, "duck"));
+  }),
   // Blackout: the next turn's first card lands Creeped Out 3 twice on a Spooked thing, so it runs in.
   "trophy:blackout": trophy("blackout", (tr) => {
     const s = at(fight(["duck", "surprise"], tr), (es, c, [, , t], n) => {

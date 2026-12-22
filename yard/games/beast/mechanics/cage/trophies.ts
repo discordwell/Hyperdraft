@@ -6,15 +6,16 @@
 //
 // - A fight's start, with its first turn: Old Boombox's big noise, Toolbox's bars, The Tally Wall's bars and Studio
 //   Audience's Hype (these two read the block as the fight begins: the `init` point is given it).
-// - Every turn's start, after the cage's own: Night-Vision Camera shows every hider's intent; Echo Chamber lands the
-//   share of the turn before's big noise it carried; Teleprompter draws for the Hype he holds. The cage's turn start runs
-//   before the turn's deal (core `startPlayerTurn`), so his hand is those cards and the five.
+// - Every turn's start, after the cage's own: Echo Chamber lands the share of the turn before's big noise it carried;
+//   Teleprompter draws for the Hype he holds. The cage's turn start runs before the turn's deal (core `startPlayerTurn`),
+//   so his hand is those cards and the five.
 // - A card's noise: Whistle's bars on a card of the big noise's size; Second Camera's price, an aimed card's Loud more.
 // - A card aimed: Prop Box's Fright for each status and mark on the thing, The Seeker's Lamp's Fright (and its price,
 //   the push of a thing aimed at this fight).
-// - A run-in: Clicker's Block, Foam Finger's Hype. A door: Hard Hat's Block, Folding Chairs' bars for each head, and
-//   Turnstile's cards for a door in the middle of a turn. A burst: Catch and Release's Hype for each thing let out. A
-//   calm: Laugh Track's Hype. A cut: Gaffer Tape's share. A held door: Late Checkout's price and its Block.
+// - A run-in: Clicker's Block, Foam Finger's Hype, Night-Vision Camera's bars. A door: Hard Hat's Block, Folding Chairs'
+//   bars for each head, and Turnstile's cards for a door in the middle of a turn. A burst: Catch and Release's Hype for
+//   each thing let out. A calm: Laugh Track's Hype. A cut: Gaffer Tape's share. A held door: Late Checkout's price and
+//   its Block.
 // - Hype as a card reads it: Second Camera's twice.
 //
 // Snack Bag, Clipboard, Sticky Note and Reading Glasses act through core's passives (content/relics.ts
@@ -34,6 +35,7 @@ import { cageOps } from "./data.ts";
 import { statusesOn } from "./rules.ts";
 import type { Family, Points, TrophyRule } from "./ops/family.ts";
 import { caughtInRun } from "./ops/build.ts";
+import { creepOf } from "./ops/dread.ts";
 import { famOf } from "./ops/index.ts";
 import { cageTuning } from "./tuning.ts";
 import { BAR, BLOCK, FOE_HP } from "./value.ts";
@@ -142,9 +144,8 @@ const FIGHT = {
   chained: 0.7,
   /** Jittery on a thing an aimed card meets, in a deck that makes it (a Peekaboo's), and the share of decks that do. */
   jittery: 3,
-  /** The share of fights a hider is in, and the share of its hit a shown intent spares him. */
-  hiders: 0.3,
-  spared: 0.5,
+  /** Creeped Out on a thing as it runs in, in a deck that makes it (ops/dread.ts `FIGHT.stack`). */
+  creeped: 4,
   /** The share of a door's bars a later door wants (value.ts `LATER`). */
   later: 0.5,
   /** The share of aimed cards played with something in the cage. */
@@ -197,8 +198,8 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => N.hard_hat.block * FIGHT.doors * BLOCK,
   },
   night_vision: {
-    text: () => "Every thing that hides shows its intent.",
-    worth: () => FIGHT.hiders * FIGHT.hit * FIGHT.spared,
+    text: () => `What runs in puts up ${barsWord(N.night_vision.bars)} for each Creeped Out on it.`,
+    worth: () => N.night_vision.bars * FIGHT.creeped * FIGHT.runIns * BAR * FIGHT.reader,
   },
   whistle: {
     text: (game) => `Every card of Loud ${cageTuning(game).bigLoud} or more also puts up ${barsWord(N.whistle.bars)}.`,
@@ -326,13 +327,6 @@ const at: Points = {
   },
   turnStart: ({ s, port, ctx, kit, turn }) => {
     const r = ctx.r;
-    // Night-Vision Camera: every hider on the board shows its intent from this turn, a thing that came in since among them.
-    if (r.night_vision)
-      for (const th of port.things())
-        if (th.hides && !s.found.includes(th.uid)) {
-          s.found.push(th.uid);
-          port.emit("trophies:night_vision", 0, th.uid);
-        }
     if (turn === 1) {
       const st = own(s);
       if (r.boombox) {
@@ -405,6 +399,11 @@ const at: Points = {
     }
   },
   ran: ({ s, port, ctx, kit, th }) => {
+    const filmed = ctx.r.night_vision ? N.night_vision.bars * creepOf(s, th.uid) : 0;
+    if (filmed > 0) {
+      s.bars += filmed;
+      port.emit("trophies:night_vision", filmed, th.uid);
+    }
     if (ctx.r.clicker) {
       port.emit("trophies:clicker", N.clicker.block);
       port.block(N.clicker.block);
@@ -467,8 +466,6 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   const name = TROPHIES[k].name;
   const it = names.length > 0 ? andList(names) : "It";
   switch (k) {
-    case "night_vision":
-      return `${name}: ${it} shows its intent.`;
     case "boombox":
       return `${name}: the big noise starts this fight at ${n}.`;
     case "echo_chamber":
@@ -492,6 +489,8 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "teleprompter":
     case "turnstile":
       return `${name}: you draw ${cardsWord(n)}.`;
+    case "night_vision":
+      return `${name}: ${it} puts up ${barsWord(n)}.`;
     case "prop_box":
       return `${name}: ${it} takes ${n} Fright more.`;
     default:
