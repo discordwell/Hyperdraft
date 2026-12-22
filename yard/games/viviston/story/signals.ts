@@ -68,7 +68,7 @@ export const SIGNALS = {
     picture: "A Sentry with nothing drawn, and one of the Drawn asleep in the middle knot.",
     says: ["He's about nineteen, as they count it. The lines on both sides of him have been let go.", "So nobody's come to relieve him, and nobody's told him to stop. He's been on for nine days."],
     choices: [
-      { id: "blanket", label: "Put a blanket round him", price: [{ v: "pay", n: 1 }], gain: [{ v: "promise", id: "blanketBack" }], then: "It was a whole container of blankets. We gave him the lot." },
+      { id: "blanket", label: "Put a heat blanket round him", price: [{ v: "pay", n: 1 }], gain: [{ v: "promise", id: "blanketBack" }], then: "It was a whole container of blankets. We gave him the lot." },
       { id: "gun", label: "Lift the spar out of his lines", price: [{ v: "next", how: "tired" }], gain: [{ v: "card", id: "nightWatchman" }], then: "We were very careful. Everything aches." },
     ],
   },
@@ -76,7 +76,7 @@ export const SIGNALS = {
   // Anywhere.
   rentedArm: {
     acts: [1, 2],
-    picture: "A man with a slate, looking at our arms.",
+    picture: "A man grown for measuring, all thin arms and fingertips, with a slate. He's looking at our arms.",
     says: ["He'd like to hire one. He'll have it back by Thursday.", "We asked what for, and he said lifting."],
     choices: [
       { id: "hire", label: "Let him have one", price: [{ v: "next", how: "tired" }], gain: [{ v: "containers", n: 2 }, { v: "promise", id: "armBack" }] },
@@ -164,7 +164,7 @@ export const SIGNALS = {
   // The Shadow.
   pilot: {
     acts: [3],
-    picture: "A pilot in a small hull, a good way off, and staying there.",
+    picture: "A pilot, grown into a small hull of his own, a good way off, and staying there.",
     says: ["He's to take us in, he says. He'll do it from where he is, if it's all the same to us."],
     choices: [
       { id: "fold", label: "Fold every arm away and keep still", price: [{ v: "next", how: "tired" }], gain: [{ v: "know", what: "weak" }], then: "He came alongside in the end. He was all right once he'd touched one." },
@@ -230,7 +230,7 @@ export const SIGNALS = {
   },
   usherLast: {
     after: "usherAgain",
-    picture: "No cell this time. He's outside, with a blanket round him, and he's going our way.",
+    picture: "No cell this time. He's outside, with a heat blanket round him, and he's going our way.",
     says: ["They can't follow what he says any more. He's too fast for them.", "He's on his way to the city, to ask for a body. He's stopped to let us go by."],
     choices: [
       { id: "door", label: "Ask him in, where it's warm", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "usher" }] },
