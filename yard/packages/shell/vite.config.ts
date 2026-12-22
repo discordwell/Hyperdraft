@@ -9,12 +9,13 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import type { Manifest } from "../core/node/manifest.ts";
 import { readManifest } from "../core/node/manifest.ts";
-import { hasPlan, shellModule } from "./bin/build.ts";
+import { hasPlan, shellModule, termsFile, termsModule } from "./bin/build.ts";
 import type { HomeFile, IconInks } from "./node/icons.ts";
 import { homeScreenFiles, homeScreenTags } from "./node/icons.ts";
 import { withWaitingPage } from "./node/waiting.ts";
 import { yardPack } from "./node/pack.ts";
 import { picturesCache, yardPictures } from "./node/pictures.ts";
+import { yardTerms } from "./node/terms.ts";
 import type { BuildFile } from "./src/app/build.ts";
 import { BUILD_FILE } from "./src/app/build.ts";
 import type { SentTable } from "./src/art/sent.ts";
@@ -126,7 +127,7 @@ const library = (name: string, test: RegExp) => ({ name, test, entriesAware: tru
 const LIBRARIES = [
   // Vite's own fetching of a later part, which pixi uses too: apart, or the page's first script asks pixi's file for it.
   { name: "later", test: /vite[\\/]preload-helper/, priority: 1 },
-  library("react", /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/),
+  { name: "react", test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
   library("pixi", /[\\/]node_modules[\\/]pixi\.js[\\/]/),
   library("three", /[\\/]node_modules[\\/]three[\\/]/),
 ];
@@ -135,7 +136,7 @@ const plainName = (chunk: { readonly name: string }): string => `assets/${chunk.
 
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname)), react(), buildFile(COMMIT), homeScreen(manifest)],
+  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname)), react(), buildFile(COMMIT), homeScreen(manifest)],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),
