@@ -209,7 +209,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "cap", most: 4, says: "Each hit on it takes 4 health at most." },
     turns: [[grow(1)], [light(6), light(4)], [heavy(11), light(4)], [light(7), light(5)], [heavy(12), light(5)]],
     frenzy: [[light(8), heavy(11)]] },
-  // Four at once on turn 3, small, and gone if a guard hits them: a floor of her own by then.
+  // Three at once on turn 3 and three on turn 5, each gone if the smallest guard hits it: a floor of her own by then, and one kept for the second time.
   "a2-cookies": { name: "Cookiecutters", health: 52,
     turns: [[grow(1)], [light(5)], [light(5)], [heavy(10), light(4)], [light(6), light(4)]],
     frenzy: [[light(7), heavy(10)]] },
