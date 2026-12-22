@@ -8,13 +8,15 @@
 // tooltip's anchor), a middle (the act as a video's chapter), and a progress line under it that fires nothing. Each
 // dress part carries `data-dress`, which `screen.dress` reads. A bar with no dress is drawn as it always was.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { SETTINGS_DRAWER } from "../app/store.ts";
 import { PLAN_PAGE, openWiki } from "../wiki/store.ts";
 import type { BarDress, DressItem, ProgressLine } from "../game.ts";
 import { ATTR } from "../page.ts";
+import { levelOf } from "../stage/level.ts";
 import { PHONE } from "../theme/css.ts";
 import { Art } from "./Art.tsx";
 import { TipButton } from "./Button.tsx";
@@ -185,12 +187,42 @@ function DressTipped(props: { readonly glyph: string; readonly n: number; readon
   return <DressBody {...props} tip={tip} tall={phone} />;
 }
 
+/** How long a number that goes up jumps, in ms, and how far: over its place in px, and how much larger. */
+const JUMP = { ms: 260, up: 5, grows: 0.55 };
+
+/** A number that jumps as it goes up, on the page's clock. */
+function useJumps(n: number): RefObject<HTMLSpanElement | null> {
+  const el = useRef<HTMLSpanElement>(null);
+  const was = useRef(n);
+  const { clock } = useStore();
+  const still = levelOf(useSnap().shell.settings.motion) === "off";
+  useLayoutEffect(() => {
+    const more = n > was.current;
+    was.current = n;
+    if (!more || still) return;
+    const began = clock.now();
+    let on = true;
+    const draw = (): boolean => {
+      const left = Math.max(0, 1 - (clock.now() - began) / JUMP.ms);
+      if (on && el.current !== null) el.current.style.transform = left === 0 ? "" : `translateY(${-JUMP.up * Math.sin(Math.PI * left)}px) scale(${1 + JUMP.grows * left ** 2})`;
+      return on && left > 0;
+    };
+    if (draw()) clock.loop(draw);
+    return () => {
+      on = false;
+      if (el.current !== null) el.current.style.transform = "";
+    };
+  }, [n, still, clock]);
+  return el;
+}
+
 function DressBody(props: { readonly glyph: string; readonly n: number; readonly word: string; readonly field: string | undefined; readonly tip: Partial<TipProps>; readonly tall?: boolean }) {
   const { glyph, n, word, field } = props;
+  const jumps = useJumps(n);
   return (
     <span {...{ [ATTR.dress]: "item" }} {...props.tip} style={{ display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap", flex: "none", ...(props.tall === true ? { minHeight: PHONE.tap } : {}) }}>
       <Glyph name={glyph} size={18} />
-      <span data-value-of={field}>{n}</span>
+      <span ref={jumps} data-value-of={field} style={{ display: "inline-block", transformOrigin: "0 60%" }}>{n}</span>
       <span>{word}</span>
     </span>
   );

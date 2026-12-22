@@ -30,6 +30,7 @@ const content: Content = {
 const AS_IT_IS: NamedTuning = { name: "as-it-is", title: "As it is", about: "The crossing with no deal.", sets: {} };
 
 export const game: Game = {
+  anyBuild: true,
   rules: { ...rules, mechanics: { defining: wick, risk: foes } }, statuses: CLASSIC_STATUSES.map(status => status.id === "grit" ? { ...status, name: "Flame" } : status),
   words: { ...CHASSIS_WORDS, hero: "Pip", health: "health", encounter: "fight", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", exhaust: "Burned", hits: "reached", opening: "Choose a lantern for the crossing." },
   content,

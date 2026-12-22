@@ -64,7 +64,13 @@ const FAMILY_BLOWS: Readonly<Record<Family, readonly [BlowName, BlowName]>> = {
 /** How a foe strikes, and what it does when it strikes at no one (foes.ts). */
 export const blowsOf = (key: string) => FOE_BLOWS[nameOf(key)] ?? FAMILY_BLOWS[look(key).family];
 
-const DIGITS: Readonly<Record<number, string>> = { 1: ".#. ##. .#. .#. ###", 2: "### ..# ### #.. ###", 3: "### ..# ### ..# ###", 4: "#.# #.# ### ..# ..#", 5: "### #.. ### ..# ###" };
+const DIGITS: Readonly<Record<number, readonly string[]>> = {
+  1: ["....###....", "...####....", ".######....", ".######....", "....###....", "....###....", "....###....", "....###....", "....###....", "....###....", "....###....", "....###....", ".#########.", ".#########.", ".#########."],
+  2: ["..#######..", ".#########.", "####...####", "###.....###", "........###", "........###", ".......###.", "......###..", ".....###...", "....###....", "...###.....", "..###......", "###########", "###########", "###########"],
+  3: ["..#######..", ".#########.", "####...####", "###.....###", "........###", ".......####", "....######.", "....#####..", "....######.", ".......####", "........###", "###.....###", "####...####", ".#########.", "..#######.."],
+  4: ["......####.", ".....#####.", ".....#####.", "....###.##.", "...###.###.", "...###.###.", "..###..###.", ".###...###.", "###....###.", "###########", "###########", "###########", ".......###.", ".......###.", ".......###."],
+  5: ["###########", "###########", "###########", "###........", "###........", "########...", "##########.", "###....####", "........###", "........###", "........###", "###.....###", "####...####", ".#########.", "..#######.."],
+};
 
 /** How a foe holds itself while it does a thing of its own; one that has no row stands as ever. */
 const DOING: Readonly<Record<string, Partial<Blow>>> = {
@@ -130,6 +136,13 @@ function tollBox(m: Model, leg: number, s: Stance) {
   b(I.furPale, x-2,leg+2.6,-9.4, 5.4,2,6.4, "hide");
   for (const z of [-9.6,-7.4,-5.2]) b(I.furPale, x-4.6,leg+3,z, 2.8,1.6,1.6, "hide");
   b(I.furPale, x,leg+4.4,-4.4, 2,2.8,1.6, "hide");
+}
+
+/** The King's crown: on his head, and off it (king.ts). */
+export function crown(m: Model) {
+  m.add(I.crown, 0,0,0, 16,3,12, "steel");
+  for (let i = 0; i < 4; i++) m.add(I.crown, i*4,3,0, 3,i%2 ? 5 : 3,4, "steel");
+  m.add(I.rootsMetal, 5,1,-1, 3,4,2, "glass");
 }
 
 function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) {
@@ -226,11 +239,13 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(I.skin, size+arm+4,neck-8,0, 4,5,5, "hide");
     b(I.oak, size+1,neck-5,2, 15,19,2, "grain");
     b(I.key, size+2,neck-4,1, 13,17,1);
-    (DIGITS[called] ?? "").split(" ").forEach((row, y) => [...row].forEach((c, x) => { if (c === "#") b(I.lamp, size+4+x*3,neck+9-y*3,0, 3,3,1, "hide", 2); }));
-  } else about(m, size+arm/2,neck-1, s.arm*.6, () => {
+    (DIGITS[called] ?? []).forEach((row, y) => { for (const run of row.matchAll(/#+/g)) b(I.lamp, size+3+run.index,neck+11-y,0, run[0].length,1,1, "hide", 2); });
+  } else about(m, size+arm/2,neck-1, s.arm*(king ? 1 : .6), () => {
     b(p.coat, size,leg+5,1, arm,neck-leg-5,5, "weave");
     b(I.peat, size,leg+1,0, arm,4,5, "hide");
     b(king ? I.gold : I.ash, size,leg+5,0, arm,1,5, "steel");
+    // The King's staff stands in this hand, so that it is seen whatever he has in his arm.
+    if (king && !emptyHands) m.joint(size+arm-1,leg+2,-2, () => about(m, 1,0, s.wrist, () => tool(m, "royal")));
   });
   const gripX = (hero ? -6 : toll ? -10 : -3) + s.reach + s.hand, gripY = leg + (p.item === "horn" ? 5 : toll ? 0 : 1) + s.rise;
   swung(() => {
@@ -253,7 +268,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
   }
   m.joint(s.reach, neck + (s.down ? -2 : s.hit ? 1 : 0), 0, () => about(m, 5,0, s.nod-s.tilt*.6, () => {
     const head = king ? 14 : guard || id === "delver" ? 13 : tender ? 10 : 11;
-    b(p.hood, -1,0,0, head,11,hero ? 8 : 10, hero ? "hide" : "weave");
+    b(king ? I.slateDeep : p.hood, -1,0,0, head,11,hero ? 8 : 10, hero ? "hide" : king ? "rock" : "weave");
     b(p.face, 0,0,-1, head-3,8,2, mask || king ? "rock" : "hide");
     if (hearth) {
       // The lintel of a little roof frames the hearth keeper's mask.
@@ -308,10 +323,8 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
       b(I.beard, 2,-5,-2, 4,4,3, "hide");
     }
     if (king) {
-      b(I.slateDeep, -1,0,0, head,10,10);
-      b(I.crown, -2,9,-1, 16,3,12, "steel");
-      for (let i = 0; i < 4; i++) b(I.crown, -2+i*4,12,-1, 3,i%2 ? 5 : 3,4, "steel");
-      b(I.rootsMetal, 3,10,-2, 3,4,2, "glass");
+      if (s.doing === "bare") b(I.greyHair, -1,9,0, 14,3,10, "hide");
+      else m.joint(-2,9,-1, () => crown(m));
       for (let j = 0; j < 5; j++) b(I.beard, j*2,-4-(j%3)*2,-2, 2,7+(j%3)*2,4, "hide", j%2 ? -2 : 0);
       b(I.slateDeep, -1,6,-2, 13,2,4);
       b(I.coal, 0,3,-2, 10,3,1);
@@ -345,7 +358,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(I.furDeep, -9,leg+3,-9, 5,4,4, "hide");
   }
   swung(() => {
-    if (!emptyHands) m.joint(gripX, gripY, -3, () => about(m, 1,2, s.wrist, () => tool(m, p.item, hero ? I.slateLight : king ? I.crown : I.iron)));
+    if (!emptyHands && !king) m.joint(gripX, gripY, -3, () => about(m, 1,2, s.wrist, () => tool(m, p.item, hero ? I.slateLight : I.iron)));
     b(I.furDeep, gripX-1,gripY-1,-5, 4,4,4, "hide");
   });
   });
@@ -579,11 +592,11 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
     length(0);
     return;
   }
-  const base = Math.max(1, (s.down ? 1 : shell ? (s.doing === "shut" ? 0 : 2) : climber ? 9 : 4)-s.low);
+  const base = Math.max(1, (s.down ? 1 : shell ? (/^shut/.test(s.doing) ? 0 : 2) : climber ? 9 : 4)-s.low);
   // Its own thread, up out of the picture.
   if (s.doing === "hangs") b(I.ash, 9,base+7,4, .3,90,.3, "weave", 2);
   about(m, shell ? 18 : 14,base, s.tilt, () => {
-  const shut = s.doing === "shut";
+  const shut = /^shut/.test(s.doing);
   if (shell) {
     if (!shut) b(I.jade,-3,0,0, 27,5,9, "hide");
     else {
@@ -597,6 +610,9 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
     // Raised square whorl on the flank.
     for (const [x,y,w,h] of [[0,0,13,2],[0,0,2,13],[0,11,13,2],[11,4,2,8],[5,4,7,2],[5,4,2,5],[5,7,4,2]] as const)
       b(p.accent, 5+x,base+4+y,-1, w,h,2);
+    // The rings it has grown, each a band round it that stands out over its back, from its lid to its tail.
+    const rings = Number(/-(\d)$/.exec(s.doing)?.[1] ?? 0);
+    for (let i = 0; i < rings; i++) b(I.crown, 3.4+i*2.9,base+1.4,-1.6, 1.5,21.4,15, "steel");
   } else {
     for (let j = 0; j < 3; j++) {
       const x = j*6;
@@ -666,7 +682,7 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
   if (s.doing === "under") return heap(m);
   about(m, 7,9, s.spin, () => m.joint(0,s.up,0, () => {
-  if (p.family === "person") miner(m, id, p, s, pose === "empty" || s.doing.startsWith("laden") || s.doing === "horn");
+  if (p.family === "person") miner(m, id, p, s, pose === "empty" || (id !== "stowe" && s.doing.startsWith("laden")) || s.doing === "horn");
   else if (p.family === "stone") crag(m, id, p, s);
   else if (p.family === "serpent" || p.family === "crawler" || p.family === "shell") lake(m, id, p, s);
   else beast(m, id, p, s);

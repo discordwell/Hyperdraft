@@ -112,6 +112,8 @@ it("knows everyone who can still come into a fight before they come, so that the
   for (const [id, room] of Object.entries(game.content.cases)) for (const left of [() => 1, (most: number) => Math.floor(most / 2) + 2]) for (const energy of [1, 9]) {
     const state = newRun(game, { seed: seed(3), difficulty: "hard", deck: Array.from({ length: 12 }, () => ({ card: cardKey("wake"), upgraded: false })) });
     state.run.act = Number(/_(\d)_/.exec(id)![1]) as ActNo;
+    // Nobody here blocks, and everyone still to come has to come.
+    state.run.maxHp = state.run.hp = 999;
     startEncounter({ game, state, log: createLog(false) }, { caseId: room.id, soured: false, street: null });
     let now: GameState = state;
     for (let turns = 0; turns < 60 && now.screen.screen === "encounter"; turns++) {
@@ -121,7 +123,7 @@ it("knows everyone who can still come into a fight before they come, so that the
       for (const e of enc.enemies) e.hp = Math.min(e.hp, left(e.maxHp));
       const before = observe(game, now), keeper = room.tier === "boss";
       if (before.screen.view !== "encounter") break;
-      const known = comingAfter(before.screen.enemies.map((e) => e.enemy), keeper).slice(), there = new Set(before.screen.enemies.map((e) => e.uid));
+      const known = comingAfter(before.screen.enemies.map((e) => e.enemy), state.run.act, keeper).slice(), there = new Set(before.screen.enemies.map((e) => e.uid));
       const next = step(game, now, (before.legal.find((l) => l.key.startsWith("play:")) ?? before.legal.find((l) => l.key.startsWith("endTurn"))!).action);
       if (!next.ok) throw new Error(next.rejected.reason);
       now = next.state;

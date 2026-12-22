@@ -2,9 +2,9 @@
 // what they leave waiting in the fights ahead, and the way kept for the last page. The choices themselves are data
 // (content/road.ts); what an answer says and what it does are read from the same line here.
 
-import type { ActNo, CardDef, CardInstance, CardUid, EncSim, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
+import type { ActNo, CardDef, CardInstance, CardUid, CaseId, EncSim, EnemyId, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, applyStatus, bossCase, byItemRoll, caseDef, choosingAt, createCard, deckCards, drawFrom, drive, emitMech, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
+  LAST_STOP, applyStatus, bossCase, byItemRoll, caseAt, caseDef, choosingAt, createCard, deckCards, drawFrom, drive, emitMech, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
   raiseMostHealth, raiseTier, relicDef, relicId, relicPool, removableAt, rngKeys, rowOf, seed, shuffled, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import { ashCards } from "../content/cards/ash.ts";
@@ -16,6 +16,7 @@ import { wingCards } from "../content/cards/wing.ts";
 import type { Answer, Change, Choice, Omen, Plan } from "../content/road.ts";
 import { AMBUSH_FLAME, BED, choices, wreck } from "../content/road.ts";
 import { cardKey } from "../content/cards.ts";
+import type { Room } from "./foes.ts";
 import type { Lantern } from "./wick.ts";
 import { flameOf, heldRule, litByRest } from "./wick.ts";
 
@@ -37,15 +38,16 @@ export type Road = {
   readonly way: readonly { readonly act: number; readonly stops: readonly Passed[] }[];
   /** The most lights the lantern has had. */
   readonly best: number;
-  /** The warm beds it has paid for. */
-  readonly beds?: number;
 };
 
 export const newRoad: Road = { seen: { act: 0, row: -1 }, done: [], omens: [], way: [], best: 0 };
 export const roadIn = (r: Json | null | undefined): Road => (r as Lantern | null | undefined)?.road ?? newRoad;
 export const roadOf = (run: Pick<RunState, "mech">): Road => roadIn(run.mech?.["wick"]);
-/** What the next warm bed asks. */
-export const bedPrice = (r: Json | null): number => BED.base + BED.step * (roadIn(r).beds ?? 0);
+/** What a warm bed would heal now, and its price. */
+export const bedOf = ({ hp, maxHp, gold }: Pick<RunState, "hp" | "maxHp" | "gold">): { readonly hp: number; readonly gold: number } => {
+  const heals = Math.min(maxHp - hp, Math.floor(gold / BED.each));
+  return { hp: heals, gold: heals * BED.each };
+};
 const litIn = (r: Json | null): number => (r as Lantern | null)?.lit ?? 0;
 
 // ---- the light on the chart --------------------------------------------------------------------------------------
@@ -155,7 +157,7 @@ const comesBetter = (game: Game, run: RunState, lit: number, change: Extract<Cha
 /** One line of an answer. `cost`: it takes something. `card`, `relic`: what it names, for the page to show. */
 export type Told = { readonly cost: boolean; readonly icon: "gold" | "health" | "most" | "lantern" | "dark" | "card" | "relic" | "soot" | "burn" | "better" | "sail" | "bleeding" | "flame" | "wings"; readonly text: string; readonly card?: { readonly id: string; readonly tier: number }; readonly relic?: string };
 
-const list = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`);
+export const list = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`);
 const cards = (n: number): string => (n === 1 ? "card" : "cards");
 const lights = (n: number): string => (n === 1 ? "one light" : `${n} lights`);
 
@@ -254,11 +256,25 @@ export function answersAt(game: Game, run: RunState, r: Json | null, stop: MapSt
   });
 }
 
-/** What a stop asks, for the chart's page: its name, and its answers one to a line. */
+/** Who a fight begins with, each name once. */
+export const foesOf = (game: Game, id: CaseId): string[] => [...new Set(caseDef(game.content, id).enemies.map((slot) => enemyDef(game.content, slot.enemy).name))];
+
+/** Who waits at a fight the run knows of, and who comes after them: "Barnacle, then Wax Acolyte". The beacon's always, the others by the lantern's light; null at any other stop. */
+export function waitingAt(game: Game, run: RunState, r: Json | null, stop: MapStop): string | null {
+  const id = stop.kind === LAST_STOP ? bossCase(game, run) : run.map!.taken.includes(stop.id) || sees(game, run, r, stop) ? caseAt(run.map!, stop) : null;
+  if (id === null) return null;
+  const named = (foes: readonly EnemyId[]): string => list([...new Set(foes.map((foe) => enemyDef(game.content, foe).name))]);
+  const then = ((caseDef(game.content, id).mech?.["foes"] as unknown as Room | undefined)?.then ?? []).flatMap((rise) => ("held" in rise ? rise.held : rise));
+  return [list(foesOf(game, id)), ...(then.length === 0 ? [] : [`then ${named(then)}`])].join(", ");
+}
+
+/** What a stop asks, for the chart's page: its name, and its answers one to a line; at a fight, who waits there. */
 export const stands: NonNullable<HubActs<Lantern>["stands"]> = (game, run, r, stop) => {
-  if (stop.kind === "ambush") return { says: `each foe starts with ${AMBUSH_FLAME[run.act]} more Flame` };
   const choice = choiceAt(run, stop);
-  if (choice === null) return null;
+  if (choice === null) {
+    const foes = waitingAt(game, run, r, stop);
+    return foes === null && stop.kind !== "ambush" ? null : { ...(foes === null ? {} : { name: foes }), says: stop.kind === "ambush" ? `each foe starts with ${AMBUSH_FLAME[run.act]} more Flame` : "" };
+  }
   const says = answersAt(game, run, r, stop, choice).map(answer => `${answer.says}: ${answer.lines.map(line => line.text).join(". ")}.`).join("\n");
   return { name: choice.name, says };
 };
@@ -306,8 +322,8 @@ const payloadOf = (answer: string, card?: CardUid): string => (card === undefine
 export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
   const here = choiceHere(run, r);
   if (here === null) {
-    const [gold, hp] = [bedPrice(r), run.maxHp - run.hp];
-    return choosingAt(game, run) !== null && run.gold >= gold && hp > 0 ? [{ payload: "bed", name: "A warm bed", price: `${gold} gold`, gives: `heals ${hp}`, instead: true, heals: { hp, gold } }] : [];
+    const { gold, hp } = bedOf(run);
+    return choosingAt(game, run) !== null && hp > 0 ? [{ payload: "bed", name: "A warm bed", price: `${gold} gold`, gives: `heals ${hp}`, instead: true, heals: { hp, gold } }] : [];
   }
   const { stop, choice } = here;
   const offers = answersAt(game, run, r, stop, choice).flatMap((view, i) => {
@@ -387,9 +403,10 @@ export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
   const run = sim.state.run;
   const here = choiceHere(run, r);
   if (here === null && payload === "bed" && menu(sim.game, run, r).length > 0) {
-    gainGold(sim, -bedPrice(r));
-    healRun(sim, run.maxHp);
-    return { ...litByRest(sim.game, run, r as Lantern), road: { ...roadIn(r), beds: (roadIn(r).beds ?? 0) + 1 } };
+    const { gold, hp } = bedOf(run);
+    gainGold(sim, -gold);
+    healRun(sim, hp);
+    return litByRest(sim.game, run, r as Lantern);
   }
   if (here === null || !menu(sim.game, run, r).some(offer => offer.payload === payload)) throw new Error(`nothing here takes ${payload}`);
   const { stop, choice } = here;

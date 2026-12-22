@@ -1050,14 +1050,16 @@ const CARDS: Readonly<Record<string, Rows>> = {
   },
   // ---- step 4: guests, Young, and what stings ------------------------------------------------------------------------------
   "alarm-jelly": {
-    // When a foe strikes it, your biggest follower strikes that foe back.
+    // When a foe strikes it, your biggest other follower strikes that foe back.
     plain: [
       [{ floor: ["alarm-jelly", "wreckfish", "krill"] }, (w) => w.end([["alarm-jelly", "g>h"]]), { dealt: 4 }],
+      // Beside smaller ones it is the biggest itself, with nothing to strike with: it calls another.
+      [{ floor: ["alarm-jelly", "krill"] }, (w) => w.end([["alarm-jelly", "g>h"]]), { dealt: 1 }],
       [{ floor: ["alarm-jelly", "wreckfish"], kin: ["kin-squid-1"] }, (w) => w.end([["alarm-jelly", "g>kin-squid-1"]]), { kin: [], dealt: 0 }],
       // Another is struck, and it has nothing to say.
       [{ floor: ["alarm-jelly", "wreckfish"] }, (w) => w.end([["wreckfish", "g>h"]]), { dealt: 0 }],
     ],
-    // When a foe strikes any follower, your biggest follower strikes that foe back.
+    // When a foe strikes any follower, your biggest other follower strikes that foe back.
     practised: [
       [{ floor: ["alarm-jelly+", "wreckfish", "krill"] }, (w) => w.end([["krill", "g>h"]]), { dealt: 4 }],
       [{ floor: ["alarm-jelly+", "wreckfish"] }, (w) => w.end([["alarm-jelly", "g>h"]]), { dealt: 4 }],

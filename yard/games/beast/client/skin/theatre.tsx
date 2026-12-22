@@ -7,7 +7,9 @@ import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts
 import { figureOf, makeCast, makeFallen } from "./cast.ts";
 import { PORTER } from "./names.ts";
 import type { Rect, StageApi, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
-import { ROOM, type Room } from "./hero.ts";
+import { ROOM, type Body, type Room } from "./places.ts";
+import { figureReach } from "../art.tsx";
+import { unstanced } from "./foe-acts.ts";
 import { quiet } from "../../../../packages/shell/src/art/coming.ts";
 import { makeWorld } from "./world.ts";
 
@@ -19,7 +21,8 @@ export const cast = (key: string) => {
   const figure = figureOf(key);
   const built = figure === "fallen" ? makeFallen(key) : makeCast(key);
   if (key === PORTER) built.root.position.z = PORTER_AHEAD;
-  if (key === "enemy/beast_a3_portal") built.root.position.z = -1;
+  // Behind the Beast too, who goes about behind everything else (places.ts).
+  if (key === "enemy/beast_a3_portal") built.root.position.z = -3;
   return built;
 };
 
@@ -54,8 +57,8 @@ export function inFight(key: string) {
     // His acts are worked out in his own heights from where he stands, so what the stage says is put into those, and back.
     animate: (time: number, attack: number, hit: number, act: Act | null = null, told: Told | null = null, stands: Room = room): readonly [number, number] => {
       const to = act?.to ?? null;
-      const his = act === null || to === null ? act : { ...act, to: { across: mine(to.across), up: (to.up - (size - 1) / 2) / size, tall: to.tall / size } };
-      const [across, up] = animate(time, attack, hit, his, told, { cage: [mine(stands.cage[0]), mine(stands.cage[1])], end: mine(stands.end), wide: stands.wide / size }) ?? [0, 0];
+      const his = act === null || to === null ? act : { ...act, to: { ...to, across: mine(to.across), up: (to.up - (size - 1) / 2) / size, tall: to.tall / size } };
+      const [across, up] = animate(time, attack, hit, his, told, { cage: [mine(stands.cage[0]), mine(stands.cage[1])], end: mine(stands.end), wide: stands.wide / size, others: (stands.others ?? []).map((b) => ({ ...b, from: mine(b.from), to: mine(b.to), tall: b.tall / size })) }) ?? [0, 0];
       return [across * size, up * size];
     },
   };
@@ -73,7 +76,13 @@ export function roomOf(scene: CagedScene): Room {
   const hero = scene.figures.find((f) => f.id === "hero");
   if (hero === undefined || scene.cage === undefined) return ROOM;
   const far = (x: number): number => (x - hero.feet.x) / (hero.height * 0.92);
-  return { cage: [far(scene.cage.x), far(scene.cage.x + scene.cage.w)], end: far(scene.rect.w) - 0.5, wide: scene.rect.w / (hero.height * 0.92) };
+  const cage = [far(scene.cage.x), far(scene.cage.x + scene.cage.w)] as const;
+  // Those in the fight and those shut in their cells: a bystander is scenery. One in the open cage is no one he goes to.
+  const others = scene.figures.filter((f) => f !== hero && (f.kind === "fighter" || f.kind === "down")).map((f): Body => {
+    const half = figureReach(unstanced(f.art)[0].replace(/_up$/, "")) * f.height, at = far(f.feet.x);
+    return { from: far(f.feet.x - half), to: far(f.feet.x + half), tall: f.height / (hero.height * 0.92), ...(f.kind === "fighter" && at > cage[1] ? { who: f.id } : {}) };
+  });
+  return { cage, end: far(scene.rect.w) - 0.5, wide: scene.rect.w / (hero.height * 0.92), others };
 }
 export function Theatre(props: StageProps) {
   room = roomOf(props.scene);

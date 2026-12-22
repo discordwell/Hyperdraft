@@ -12,17 +12,22 @@ import { kindId } from "../mechanics/course/kinds.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { cardText } from "../mechanics/course/words.ts";
 import { deckOf, edit as editCourse, fightOf, fixture as courseFixture, inHand, raise, read as readCourse } from "./helpers/course-fixture.ts";
-import { fight, fixture as noiseFixture, noiseOf, work } from "./helpers/noise-fixture.ts";
+import { fight, fixture as noiseFixture, noiseOf } from "./helpers/noise-fixture.ts";
 
 const words = (k: KindKey, tier = 1, game: Game = pack): string => cardText(game, game.content.cards[kindId(k)]!, tier)!;
 
-// ---- F2: a told arrival is coming, so the last of them are not in -------------------------------------------------------
+// ---- F2: one who waits is coming, so the last of them are not in -------------------------------------------------------
 
-describe("F2: the stage lines do not say the fight ends while something told is still coming", () => {
-  /** A fight of the noise's fixture after a dig of three on turn 1: one arrival told at turn 2's start, no wave to come. */
-  const told = (): GameState => work(fight("first", 7, noiseFixture), "dug:3", noiseFixture).state;
+describe("F2: the stage lines do not say the fight ends while someone who waits is still coming", () => {
+  /** A fight of the noise's fixture in which one waits until turn 2 starts, and no wave is to come. */
+  const told = (): GameState => {
+    const s = structuredClone(fight("first", 7, noiseFixture));
+    const n = noiseOf(s, noiseFixture);
+    n.told = [{ kind: n.sends, level: 1, due: 2 }];
+    return s;
+  };
 
-  it("with an arrival told and no wave to come, the screen says to beat those standing before one more comes in", () => {
+  it("with one who waits and no wave to come, the screen says to beat those standing before one more comes in", () => {
     const s = told();
     expect(noiseOf(s, noiseFixture).told).toHaveLength(1);
     const v = observe(noiseFixture, s);

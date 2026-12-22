@@ -161,7 +161,8 @@ function byThen(i: IntentView, table: StatusTable, w: Pick<Words, "statusCounts"
     const how = w.statusCounts?.[id];
     return how === "none" ? statusNameIn(table, id as never) : how === "adds" ? `${statusNameIn(table, id as never)} +${n}` : `${statusNameIn(table, id as never)} ${n}`;
   };
-  return i.parts.flatMap((p) => (p.part === "hit" ? p.byThen.map((b) => `${b.on === "you" ? "your" : "its"} ${said(b.status, b.stacks)}`) : []));
+  // Several strikes that count the same say it once.
+  return [...new Set(i.parts.flatMap((p) => (p.part === "hit" ? p.byThen.map((b) => `${b.on === "you" ? "your" : "its"} ${said(b.status, b.stacks)}`) : [])))];
 }
 
 /**
