@@ -81,8 +81,9 @@ export function Cover(props: ViewProps<Shape>) {
   // px, the buttons a finger tall two or three to a row beside the disc, the card standing whole above the page's foot,
   // and scrolling where a short box still cuts it (the YARD kit, beast stage 2).
   const buttons = (save.kind === "ok" ? 1 : 0) + 1 + (credited ? 1 : 0) + (history.videos.length > 0 ? 1 : 0) + (history.book.length > 0 ? 1 : 0);
-  const ran = store.past.last.length > 0;
-  const phone = props.box.form === "phone" ? phoneTitleLayout(props.box.size, { buttons, ran, titleChars: words.title.length, hookChars: words.hook?.length ?? 0 }) : null;
+  const finished = store.past.last.length > 0;
+  const phone = props.box.form === "phone" ? phoneTitleLayout(props.box.size, { buttons, ran: finished, titleChars: words.title.length, hookChars: words.hook?.length ?? 0, refusedChars: save.kind === "stale" ? save.said.length : 0 }) : null;
+  const ran = phone?.ran ?? finished;
   const phoneCard = phone?.parts.find((x) => x.name === "card")?.r ?? null;
   const saved = save.kind === "ok";
   // The joke follows New Run between the play disc and the button column. Below the disc, extend the paper into the

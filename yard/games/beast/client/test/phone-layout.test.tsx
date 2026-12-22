@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { cardTextAt, gameForRun, relicText, topTier } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
+import { SAVE_REFUSED } from "../../../../packages/shell/src/game.ts";
 import { FIGURE_BAND, FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
 import { fallenIn } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
@@ -403,6 +404,10 @@ describe("the pages between fights on a phone", () => {
             const title = phoneTitleLayout(s, { buttons, ran, titleChars, hookChars: 140 });
             keep(title, `the title, ${buttons} buttons${ran ? ", his last runs" : ""}`);
             if (titleChars === TITLE.length) expect(title.titlePx, at(s)).toBeGreaterThanOrEqual(20);
+            // With a save this build does not load said on the card too, his runs give their room before the card is cut.
+            const refused = phoneTitleLayout(s, { buttons, ran, titleChars, hookChars: 140, refusedChars: SAVE_REFUSED.unread.length });
+            keep(refused, `the title, ${buttons} buttons, a save not loaded${refused.ran ? ", his last runs" : ""}`);
+            if (ran && s.h >= 360) expect(refused.ran, at(s)).toBe(true);
           }
     }
     expect(ENDING_BUTTON_W).toBeGreaterThanOrEqual(TAP);
