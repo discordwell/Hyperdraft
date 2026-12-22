@@ -61,6 +61,7 @@ import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { CageEnemyEv, ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
+import { hitOf, waitIds } from "../things.ts";
 import { CARDS } from "../pool/skeleton.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import { FREE_CARDS, bagTrait } from "../../mechanics/cage/bag-words.ts";
@@ -90,6 +91,8 @@ export type ActThreeThing = {
   /** Moves made once, first, before the cycle. */
   readonly opener?: readonly Move[];
   readonly moves: NonEmpty<Move>;
+  /** The name of the turn a room has it wait before its own order, for nothing, its next hit over its head (`actThreeWaits`). */
+  readonly waits?: string;
   /** Moves it has that neither its opener nor its cycle reaches: its own rule puts them in (mechanics/cage/foes `puts`), or the gate sets them (the spider's Derealizing). */
   readonly besides?: readonly Move[];
   readonly hides?: true;
@@ -172,11 +175,14 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // A nip of 5, once, then 5 twice and 11 in turn. What it asks is in mechanics/cage/foes/kennel_dog.ts (2026-12-22).
   // 2026-12-22: the nip is new. Three dogs opened the act on 30 hits where the Loading Dock opens on 21, and the owner has
   // said "Taking unavoidable T1 damage feels bad"; now it is 15, and the two that run in at the Kennels nip first too.
+  // 2026-12-22, later: at Loose Dogs only the first nips on turn one, and the other two growl (`Piece.oneFirst`): 5 there in
+  // all, and 8 health a room where it was 10 (39 Hard fights at 40 health, a cheap search).
   // 2026-12-22: push 6 (8 before). Three dogs' barking is panic on those in the cage, so a loud first turn was paid for at the
   // door, 36 to 50 health at a time: Loose Dogs cost 20 and costs 15 (9 fights, a cheap search).
-  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 20, push: 6, cls: "euclid", opener: [move("Warning Nip", "bite", 5)], moves: [move("Snap", "bite", 5, 2), move("Lunge", "bite", 11)] },
-  // 7, then a grab at each ankle. What it asks is in mechanics/cage/foes/crawler.ts (2026-12-22).
-  crawler: { name: "Shutter Crawler", role: "regular", nerve: 16, push: 6, cls: "safe", moves: [move("Squeeze Under", "reach", 7), move("Grab an Ankle", "reach", 4, 2)] },
+  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 20, push: 6, cls: "euclid", opener: [move("Warning Nip", "bite", 5)], moves: [move("Snap", "bite", 5, 2), move("Lunge", "bite", 11)], waits: "Growl Low" },
+  // 5, then a grab at each ankle. What it asks is in mechanics/cage/foes/crawler.ts (2026-12-22). 7 at first: with one thing
+  // alone hitting on the Loading Dock's first turn, a Duck now stops all of it.
+  crawler: { name: "Shutter Crawler", role: "regular", nerve: 16, push: 6, cls: "safe", moves: [move("Squeeze Under", "reach", 5), move("Grab an Ankle", "reach", 4, 2)], waits: "Feel for the Gap" },
   // A step over, then a stab down from the top of the fence: 9, 14. What it asks is in mechanics/cage/foes/fence_walker.ts (2026-12-22).
   fence_walker: { name: "Fence Walker", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Step Over", "club", 9), move("Stab Down", "club", 14)] },
   // A moth a car's size: 6, then 10. What it asks is in mechanics/cage/foes/big_moth.ts (2026-12-22; 20/9, 5 and 9 before).
@@ -297,13 +303,22 @@ function effectOf(m: Move): Op[] {
   return [...hit, ...word, ...mend];
 }
 
+const isActThree = (key: string): key is ActThreeThingKey => Object.hasOwn(ACT_THREE_THINGS, key);
+
+/** What a room has a thing open with where it waits a turn (content/act3 `Piece.oneFirst`), for `ActThreeThing.waits`. */
+export function actThreeWaits(key: string): readonly ActionDef["id"][] {
+  if (!isActThree(key) || ACT_THREE_THINGS[key].waits === undefined) throw new Error(`content/act3: ${key} has no turn it waits`);
+  return waitIds(`a3_${key}`);
+}
+
 /** The enemy a thing of Act 3 makes: `beast_a3_<key>`, Act 3's, its opener once, then its moves cycling in order. */
 export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
   const t = ACT_THREE_THINGS[key];
   // A move may stand in the opener and in the cycle (the same object): one action, listed once.
   const all = [...new Set([...(t.opener ?? []), ...t.moves, ...(t.besides ?? [])])];
   const defs = all.map((m, i): ActionDef => ({ id: actionId(`${PREFIX}a3_${key}_${i + 1}`), name: m.name, effect: effectOf(m), ...(m.how === null ? {} : { how: m.how }) }));
-  const actions: NonEmpty<ActionDef> = [defs[0]!, ...defs.slice(1)];
+  const wait: ActionDef[] = t.waits === undefined ? [] : [{ id: actThreeWaits(key)[0]!, name: t.waits, effect: [{ op: "mech", id: CAGE, ev: "winds" satisfies CageEnemyEv, n: hitOf((t.opener ?? t.moves)[0]!) } as Op] }];
+  const actions: NonEmpty<ActionDef> = [defs[0]!, ...defs.slice(1), ...wait];
   const idOf = (m: Move): ActionDef["id"] => defs[all.indexOf(m)]!.id;
   const opener = (t.opener ?? []).map(idOf);
   const cycle = t.moves.map(idOf);

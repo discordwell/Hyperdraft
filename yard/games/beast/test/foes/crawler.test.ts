@@ -21,7 +21,7 @@ describe("the Shutter Crawler", () => {
     expect(turn.said).toEqual(["Shutter Crawler slips out between the bars as the door shuts."]);
     expect(lineOf(turn.after, 0)).toMatchObject({ fright: 8, panic: 0, out: 0 });
     expect(cage(turn.after).cells.map((c) => c.heads)).toEqual([1]);
-    expect(turn.lost).toBe(7);
+    expect(turn.lost).toBe(5);
   });
 
   it("a door he holds has none to spare, and A Hundred Days holds it", () => {
