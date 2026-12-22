@@ -5,7 +5,6 @@ import { loose } from "../rules/dice.ts";
 import { rulesOf } from "../rules/reckon.ts";
 import type { CardInDeck, Held, Rank, RunState } from "../rules/types.ts";
 import type { FightLog, Used } from "./fought.ts";
-import { OWNER as HIS } from "./captain.ts";
 import type { Played } from "./run.ts";
 import { turn, type Wheel } from "./wheel.ts";
 
@@ -146,7 +145,7 @@ export function tableOf(played: readonly Played[], pairs: readonly Pair[]) {
     "",
     `COINS A RUN   earned ${f0(coins.earned)}, spent on cards ${f0(coins.cards)}, souvenirs ${f0(coins.artifacts)}, odd things ${f0(coins.odd)}, removal ${f0(coins.removal)}, events ${f0(coins.events)}, left ${f0(coins.left)}; a shop is entered with ${f0(coins.entering)} and takes ${f0(coins.spent)}`,
     `DECK AT THE END   ${f1(deck.cards)} cards, ${f1(deck.upgraded)} tuned up, ${f1(deck.artifacts)} souvenirs, ${f1(deck.passed)} offers passed`,
-    `HABITS   tunes up at ${pct(habits.tunes)} of rests (the owner ${pct(HIS.tunesUp)}), takes ${pct(habits.hard)} of open hard fights (the owner ${pct(HIS.takesHard)})`,
+    `HABITS   tunes up at ${pct(habits.tunes)} of rests, takes ${pct(habits.hard)} of open hard fights`,
     "",
     "A BUILT DECK AGAINST THE STARTER   the same fight from a whole hull",
     columns([["", "n", "built: lost", "turns", "wins", "starter: lost", "turns", "wins"], ...duel.map((x) => [`Act ${x.act} ${x.rank}`, String(x.n), f1(x.built.lost), f1(x.built.turns), pct(x.built.won), f1(x.starter.lost), f1(x.starter.turns), pct(x.starter.won)])]),

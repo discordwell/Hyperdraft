@@ -36,6 +36,8 @@ export const act1Look: ActLook = {
     coffee_in_the_jungle_act1: s("flats", "street", null, "the hobo jungle under the Kessler Viaduct"),
     two_undertakers: s("narrows", "room", "slab", "the back door of the county morgue in the Narrows"),
     three_minutes_with_victor: s("narrows", "pier", "cart", "the carnival's winter quarters, down by the river"),
+    the_ice_house: s("narrows", "cellar", "chute", "the ice house on Front Street, among the blocks"),
+    cuffed_to_the_witness: s("flats", "street", null, "the back stairs of the county jail, going down"),
     dips_on_the_trolley_act1: s("flats", "street", "trolley", "a crowded trolley stop in the Flats"),
   },
   names: {
@@ -67,9 +69,9 @@ export const act1Look: ActLook = {
     "the lifter": null,
     "the motorman's friend": null,
   },
-  paintedAs: { mr_plumb: "professor", mr_osgood: "butler", victor: "goon" },
-  standsAs: { colonel_bixby: "debtor" },
+  paintedAs: { mr_plumb: "professor", mr_osgood: "butler", victor: "goon", arne_skog: "peacoat" },
+  standsAs: { colonel_bixby: "debtor", sid_pomeroy: "bookkeeper" },
   wears: {},
-  facesAs: { colonel_bixby: "motorman" },
+  facesAs: { colonel_bixby: "motorman", sid_pomeroy: "super" },
   voices: [],
 };

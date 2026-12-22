@@ -11,10 +11,15 @@ import { MADE } from "./made.ts";
 import { loadRelief } from "./relief.ts";
 
 const made: ReadonlySet<string> = new Set(MADE);
-const PEOPLE: ReadonlySet<string> = new Set(MADE.map((f) => f.split(".")[1]!));
+const FIGHTERS: ReadonlySet<string> = new Set(MADE.filter((f) => f.startsWith("char.")).map((f) => f.split(".")[1]!));
 
 /** Whether a person (by whose paintings he wears, catalog.ts `artIdOf`) fights as a body of his own. */
-export const hasBody = (id: string): boolean => PEOPLE.has(id);
+export const hasBody = (id: string): boolean => FIGHTERS.has(id);
+/** Whether this one painting has a body: all that someone who only stands by or waits is asked. */
+export const isMade = (file: string): boolean => made.has(file);
+
+/** A painting people stand in: a fighter's rest, or the one painting of someone who stands by (`person.<id>`). */
+const isRest = (file: string): boolean => file.endsWith(".idle") || file.startsWith("person.");
 
 /** The joints, in the order bodies.py writes them; each turns with the one it hangs on. */
 export const JOINTS = ["root", "hips", "chest", "head", "upA", "loA", "handA", "upB", "loB", "handB", "coatA", "coatB", "legA", "shinA", "legB", "shinB"] as const;
@@ -77,7 +82,7 @@ type Feet = { readonly x: number; readonly y: number };
 
 const read = new Map<string, Body | null>();
 const asked = new Map<string, Promise<Body | null>>();
-/** Everyone's rest first: a blow's body waits until whoever stands in the room can be seen. */
+/** Everyone's rest first: a blow's body waits until whoever stands in the room can be seen, and the hand is painted. */
 let rests: Promise<unknown> = Promise.resolve();
 
 export const bodyOf = (file: string): Body | null => read.get(file) ?? null;
@@ -92,12 +97,14 @@ export function bodyState(file: string): "ready" | "coming" | "none" {
 export function loadBody(file: string, feet: Feet): Promise<Body | null> {
   let p = asked.get(file);
   if (p === undefined) {
+    // Regression (the owner's line, 2026-12-22): Augie's fifteen other poses are 1.3 MB, and the opening and the hand's
+    // pictures waited for them.
     const get = () => ahead.hold(fetchBody(file, feet)).catch((e: unknown) => (console.error(`no body for ${file}:`, e), null));
     if (!made.has(file)) p = Promise.resolve(null);
-    else if (file.endsWith(".idle")) {
+    else if (isRest(file)) {
       p = get();
       rests = Promise.all([rests, p]);
-    } else p = Promise.resolve().then(() => rests).then(get);
+    } else p = Promise.resolve().then(() => rests).then(() => ahead.settled()).then(get);
     p = p.then((b) => {
       read.set(file, b);
       return b;

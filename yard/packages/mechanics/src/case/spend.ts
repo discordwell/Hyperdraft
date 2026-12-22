@@ -23,6 +23,21 @@ export function hunchWilds(spent: readonly (readonly CardSymbol[])[], hunch: Tun
   return 0;
 }
 
+/** A Hunch of so many wilds is had: said, and what watches for one happens. Placing the wilds is the caller's. */
+function haveHunch(es: EncSim, wilds: number): void {
+  es.log.emit({ e: "hunch", wilds });
+  fireAtOnce(es, { on: "hunch" });
+}
+
+/** Deduce: a Hunch with no symbols spent for it, its wilds placed at once. None where Hunch is off (V29). */
+export function getHunch(es: EncSim): void {
+  const hunch = hunchRule(es);
+  if (hunch.threshold > 5) return;
+  const wilds = hunch.wilds + staticTotal(es, "hunchBonus");
+  haveHunch(es, wilds);
+  if (es.enc.outcome === null) fillWilds(es, wilds);
+}
+
 /** Rule 26 as in force: the tuning's threshold, or the largest hunchThreshold static (V29). */
 export function hunchRule(es: EncSim): Tuning["hunch"] {
   const base = es.game.content.tuning.hunch;
@@ -45,7 +60,10 @@ export function floorWilds(es: EncSim, spent: number): number {
   if (floor === null) return 0;
   const mods = staticsOf(es, "floorRule");
   // The spends an answer used were not taken off the limit by anything on the board, so they do not lower it here.
-  let minSpent = Math.min(floor.minSpent, spendLimit(es) + (es.enc.turnState.answered ?? 0));
+  const limit = spendLimit(es) + (es.enc.turnState.answered ?? 0);
+  // A room that takes no pitch at the turn's end has no bad hand to make up for.
+  if (limit < 1) return 0;
+  let minSpent = Math.min(floor.minSpent, limit);
   let wilds = floor.wilds;
   for (const m of mods) {
     if (m.minSpent !== undefined) minSpent = Math.min(minSpent, m.minSpent);
@@ -113,13 +131,11 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const all = inSymbolOrder(perCard.flat());
   if (block) log.emit({ e: "spent", cards, symbols: all });
   for (const c of spent) putAway(es, c.uid);
+  if (block) enc.spent = (enc.spent ?? 0) + cards.length;
 
   // Step 3.
   const hunch = hunchWilds(perCard, hunchRule(es), staticTotal(es, "hunchBonus"));
-  if (hunch > 0) {
-    log.emit({ e: "hunch", wilds: hunch });
-    fireAtOnce(es, { on: "hunch" });
-  }
+  if (hunch > 0) haveHunch(es, hunch);
   const pooled = enc.turnState.pooledWilds ?? 0;
   enc.turnState.pooledWilds = null;
 
@@ -144,6 +160,26 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
     fireAtOnce(es, { on: "cardSpent", card: c.uid, paired: c.paired, shows: shows.get(c.uid) ?? [] });
   }
   if (block) log.close();
+}
+
+/**
+ * Pitches one card of the hand now, in the middle of a turn, as a room's rule has it: its symbols go on the case like a
+ * spend's and its Spent: text happens. It is no spend of the turn's end, so it counts for neither Hunch nor the Floor.
+ */
+export function pitchNow(es: EncSim, uid: CardUid): void {
+  const held = es.enc.piles.hand.find((h) => h.uid === uid);
+  if (held === undefined || es.enc.outcome !== null) return;
+  const shows: readonly CardSymbol[] = held.dead === true && hasStatic(es, "deadSpendWild") ? ["wild"] : effectiveSymbols(es, uid);
+  es.log.open("spend", "spend");
+  es.log.emit({ e: "spent", cards: [uid], symbols: inSymbolOrder([...shows]) });
+  putAway(es, uid);
+  const symbols = shows.filter((s): s is Sym => s !== "wild");
+  if (shows.length > 0) placePool(es, { symbols, wilds: shows.length - symbols.length }, false);
+  if (es.enc.outcome === null) {
+    runAtOnce(es, faceOf(es.game, es.run, uid)?.spent ?? [], { source: { src: "card", card: uid, attack: false }, target: null, subject: { subj: "card", uid }, paired: held.paired });
+    fireAtOnce(es, { on: "cardSpent", card: uid, paired: held.paired, shows });
+  }
+  es.log.close();
 }
 
 /**

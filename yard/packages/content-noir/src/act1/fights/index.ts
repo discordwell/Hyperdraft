@@ -4,10 +4,12 @@ import type { LeadId } from "@yard/core";
 import type { ActPack } from "../../pack.ts";
 import type { CaseStory, LeadStory } from "../../story/types.ts";
 import type { Fight } from "./fight.ts";
+import { cuffed } from "./cuffed.ts";
+import { iceHouse } from "./ice-house.ts";
 import { undertakers } from "./undertakers.ts";
 import { victor } from "./victor.ts";
 
-export const fights: readonly Fight[] = [undertakers, victor];
+export const fights: readonly Fight[] = [undertakers, victor, iceHouse, cuffed];
 
 const byLead = <T>(of: (f: Fight) => T | undefined): Record<LeadId, T> =>
   Object.fromEntries(fights.flatMap((f) => { const v = of(f); return v === undefined ? [] : [[f.lead.id, v]]; }));

@@ -87,11 +87,6 @@ const table: Row[] = [
     upgraded: "Deal 18 damage. If this defeats the target, deal 14 damage to all enemies and Fill 1.",
   },
   { id: "bad_temper", rarity: "uncommon", cost: 2, type: "habit", symbols: ["boot", "key"], text: "At the start of your turn, gain 3 Grit.", upgraded: "At the start of your turn, gain 4 Grit." },
-  {
-    id: "back_alley_rules", rarity: "rare", cost: 1, type: "habit", symbols: ["book"],
-    text: "Whenever an enemy is defeated or flees on your turn, gain 1 energy and draw 1 card.",
-    upgraded: "Costs 0. Whenever an enemy is defeated or flees on your turn, gain 1 energy and draw 1 card.",
-  },
   { id: "get_under_his_skin", rarity: "common", cost: 1, type: "skill", symbols: ["lips"], text: "Apply 3 Exposed and 1 Shaken.", upgraded: "Apply 4 Exposed and 2 Shaken." },
   { id: "cheap_shot", rarity: "common", cost: 1, type: "attack", symbols: ["boot", "wild"], text: "Deal 6 damage. Apply 3 Bleeding.", upgraded: "Deal 9 damage. Apply 4 Bleeding." },
   {
@@ -260,20 +255,6 @@ describe("Bruiser", () => {
     expect([enc(s).turn, me(s).statuses.grit]).toEqual([3, 2 * n]);
   });
 
-  it.each([[false, 1], [true, 0]])("Back Alley Rules (upgraded %s, cost %i): each enemy defeated on your turn gains 1 energy and draws 1 card", (u, cost) => {
-    let s = play(G, begin("bg_dummies", [at("back_alley_rules", u), "bar_brawl"]), 1);
-    s = play(G, s, 2);
-    // Bar Brawl's first hit kills both Dummies: two kills, two energy, two cards.
-    expect(enc(s).enemies.map((e) => e.enemy)).toEqual([POST]);
-    expect([me(s).energy, handUids(s)]).toEqual([3 - cost - 2 + 2, [3, 4, 5, 6, 7]]);
-  });
-  it("Back Alley Rules: an enemy defeated in the enemy turn gives nothing", () => {
-    let s = play(G, begin("bg_dummy", ["back_alley_rules", "mark"]), 1);
-    s = edit(s, (c) => void (enc(c).enemies[0]!.hp = 3));
-    s = end(G, play(G, s, 2, 1));
-    expect(enc(s).enemies.map((e) => e.enemy)).toEqual([POST]);
-    expect([me(s).energy, handUids(s).length]).toEqual([3, 5]);
-  });
 });
 
 // ---------------------------------------------------------------------------

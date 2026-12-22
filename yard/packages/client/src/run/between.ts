@@ -1,6 +1,5 @@
 // The run's screens outside a fight, as one later part (shared/app/parts.ts BETWEEN).
 
-export { ActCard, PanelCard } from "./ActCard.tsx";
 export { Drawers } from "./drawers/Drawers.tsx";
 export { Fence } from "./Fence.tsx";
 export { Close } from "./hub/Close.tsx";

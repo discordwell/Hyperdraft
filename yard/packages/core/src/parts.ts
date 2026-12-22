@@ -20,6 +20,7 @@ import type { EncSim } from "./rules.ts";
 import type { EffectCtx } from "./state.ts";
 import { arriving } from "./engine/forecast.ts";
 import { mechEnemyOpText } from "./mechanic.ts";
+import { attackNow } from "./ops/attack.ts";
 import { walkMove } from "./engine/walk.ts";
 import { waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
@@ -56,7 +57,7 @@ export type PartView =
   /** `flags`: the attack's hit words (ops.ts AttackOp), for a screen to mark the hit ("reach", "batter", "rime:2"); absent with none. */
   | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[] }
   /** Block an enemy gains, itself or the enemy on its left (rule 72). */
-  | { readonly part: "block"; readonly amount: number; readonly to: "self" | "left" }
+  | { readonly part: "block"; readonly amount: number; readonly to: "self" | "all" | "left" }
   /** Block every enemy of a type gains (rule 72), as the screen names it (`name`): the Divers' Mayor Hale. */
   | { readonly part: "block"; readonly amount: number; readonly to: "named"; readonly enemy: EnemyId; readonly name: string }
   /** HP an enemy mends (X4c), itself or every enemy of a type (`name` is the one mended), what lands: never past its max HP. */
@@ -164,8 +165,9 @@ function arrival(es: EncSim, enemy: EnemyId, count: number): ArrivalView {
   return { enemy, name: enemyDef(es.game.content, enemy).name, count };
 }
 
-function partOf(at: PartsAt, op: Op): PartView | null {
+function partOf(at: PartsAt, said: Op): PartView | null {
   const { es, ctx } = at;
+  const op = said.op === "attack" ? attackNow(es, said, ctx) : said;
   switch (op.op) {
     case "attack":
     case "damage": {
@@ -183,7 +185,7 @@ function partOf(at: PartsAt, op: Op): PartView | null {
     case "gainBlock": {
       const amount = selectEnemies(es, op.target, ctx).length === 0 ? 0 : Math.max(0, op.amount);
       if (op.target.sel === "named") return { part: "block", amount, to: "named", enemy: op.target.enemy, name: op.target.cast ?? enemyDef(es.game.content, op.target.enemy).name };
-      return { part: "block", amount, to: op.target.sel === "self" ? "self" : "left" };
+      return { part: "block", amount, to: op.target.sel === "self" ? "self" : op.target.sel === "allEnemies" ? "all" : "left" };
     }
     case "mend": {
       // What lands at the state its actor comes to act in: each named enemy's mend, short of its max HP.

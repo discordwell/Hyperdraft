@@ -3,11 +3,12 @@
 
 import { Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
-import type { StageTokens } from "../../src/stage/effects.ts";
+import type { StageTokens } from "../../src/stage/light.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
 import { ActorView, MESH, depthOf, meshPositions } from "../../src/stage/actors.ts";
 import type { Rig } from "../../src/stage/director.ts";
-import { BLEND, CLASS, Director } from "../../src/stage/director.ts";
+import { CLASS } from "../../src/stage/classes.ts";
+import { BLEND, Director } from "../../src/stage/director.ts";
 import type { Body, Sample } from "../../src/stage/rig.ts";
 import { REST_BODY, sample } from "../../src/stage/rig.ts";
 import { windowPause } from "../../src/stage/weight.ts";
@@ -50,7 +51,7 @@ describe("the mesh", () => {
   it("draws the sprite at rest (a frozen page draws the drawing as it is) and the mesh while the body moves", () => {
     const v = viewWith({ idle: { ...ART, bottom: 200, right: 80, feetX: 40, headLeft: 20, headRight: 60, height: 200, width: 80 } });
     const inner = v as unknown as { mesh: { visible: boolean } | null };
-    const r = { who: "e1", kind: "fighter", height: 200, side: -1, dark: false } as unknown as Rig;
+    const r = { who: "e1", kind: "fighter", height: 200, side: -1, dark: false, rides: null, looks: { hit: "flash", defeat: "ink" } } as unknown as Rig;
     const at = (body: Body | null): Sample => ({ x: 500, y: 600, ground: 600, rotation: 0, skew: 0, body, sx: 1, sy: 1, pose: "idle", from: null, ink: false, stone: false, flash: false, drain: 0, split: 0, pool: 0, value: 1, rim: 0, alpha: 1 });
     const fills = { flash: null, ink: null, stone: null, dark: null, splitA: null, splitB: null } as never;
     v.draw(r, at(null), fills, null);

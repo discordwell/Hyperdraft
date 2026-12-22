@@ -41,14 +41,14 @@ describe("P-rules: the probe's words as the pool changes them", () => {
     expect(r.fright(1) - before).toBe(5 * 3);
   });
 
-  // B3: landed Loud is times 2 to the copies of Louder! played this turn.
-  it("two Louder! this turn: Hello, Everybody!'s Loud 2 lands four times over, its own Fright once", () => {
+  // B3, and the cards round (2026-12-22): copies of Louder! add, so two make a Loud land three times and not four.
+  it("two Louder! this turn: Hello, Everybody!'s Loud 2 lands three times over, its own Fright once", () => {
     const r = fakeRoom([BIG]);
     playKind(r, "louder", null);
     playKind(r, "louder", null);
     const before = r.fright(1);
     playKind(r, "hello", null);
-    expect(r.fright(1) - before).toBe(2 + 2 * 4);
+    expect(r.fright(1) - before).toBe(2 + 2 * 3);
   });
 
   // B4: an aimed card frightens its target the copies of Megaphone played this turn times his Hype more.
@@ -110,7 +110,7 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
   // B4 and B3: Megaphone and Louder! count their copies this turn; Make Some Noise! and Scaffolding for the fight (F4).
   it("F4: every probe power and this turn's switch counts its copies", () => {
     const r = fakeRoom([BIG]);
-    for (const ev of ["amp", "scaffold", "megaphone", "louder"] as const) for (let i = 0; i < 3; i++) applyCardEv(r.s, r.port, ev, 0, null, r.ctx);
+    for (const ev of ["amp", "scaffold", "megaphone", "louder"] as const) for (let i = 0; i < 3; i++) applyCardEv(r.s, r.port, ev, 1, null, r.ctx);
     expect([r.s.powers.amp, r.s.powers.scaffold, r.s.megaphone, r.s.louder]).toEqual([3, 3, 3, 3]);
   });
 

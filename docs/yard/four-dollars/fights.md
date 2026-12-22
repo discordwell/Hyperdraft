@@ -50,7 +50,7 @@ So **the asks stay the same size in every act** (about 6 to 9 in an ordinary cas
 11. **The map shows the act's midpoint and boss from its first day,** by name and face, so you can draft toward them.
 12. **No fight is forced after a boss.** The game already opens Acts 2 and 3 on the board. Two of the three leads that day are openings, joined by a line: follow one and the other is gone.
 
-13. **A hard case gets ready while you leave it.** The four that Act 1 deals have 30% of their health up to day 3 (Victor 50%) and all of it from day 9, and the men they send for come only from day 9. The lead says how many are in there today, how hard their first turn hits, and what its man has today and will have tomorrow. So early is a small man for a small deck, and late is a whole one for a grown deck, and which is a choice you read off the board. Before it, on Hard, days 2 and 3 cost the owner's habits 65 health and nine runs in ten at three of the four. After it (20 fights a cell, the four averaged): days 2 and 3 cost him 20, days 4 to 7 22, days 8 to 11 18; careful play 9, 9 and 9. A case says it with `grows: { days: [from, to], healthBps: [least, most] }`.
+13. **A hard case gets ready while you leave it.** The four that Act 1 deals have 30% of their health up to day 3 (Victor 50%) and all of it from day 9, and the men they send for come only from day 9. The lead says how many are in there today, how hard their first turn hits, and what its man has today and will have tomorrow. So early is a small man for a small deck, and late is a whole one for a grown deck, and which is a choice you read off the board. Before it, on Hard, days 2 and 3 cost the owner's habits 65 health and nine runs in ten at three of the four. After it (20 fights a cell, the four averaged): days 2 and 3 cost him 23, days 4 to 7 23, days 8 to 11 18; careful play 10, 10 and 9. A case says it with `grows: { days: [from, to], healthBps: [least, most] }`.
 
 **How to read an entry.** Every number is what a player on Hard reads. Write the data so that Hard comes out as printed: an elite's or boss's health divided by 1.1; in Acts 2 and 3 the case's largest step one smaller; a wave with a turn one turn later (never before turn 2). *T3* means in the room on your turn 3, and swinging as it ends. *9 twice* is two hits of 9. *Answer: lips* beside a swing means: pitch a lips at that man and not at the case, and he does not do it. *Just in* is how arrivals come: they do nothing on the turn they appear. *Lens or book 4* is a step that asks four symbols, each a lens or a book; a pitched card gives every symbol it shows. People already in the game (Goon, Mugger, Torpedo and the rest) fight as they do now unless a number is given. *Cost* is what I expect a strong player to lose. *Comes as* names the kinds of lead it suits (section 7). *Needs* names parts from section 11; "own rule" is a rule only that fight has.
 
@@ -165,7 +165,7 @@ The carnival's winter quarters · plate `case/the_ragmans_cart_act1`
 - **Breaks:** all the Block you can get, every turn.
 - **Best:** Block the paw, drop your guard for the hug, hit him while he is open. **Wrong:** 30 Block into a hug. It comes for 66, and 36 gets through.
 - **Cost** 14 · Built
-- **Built** 2026-12-22. 14.2 played carefully, 24.9 with the owner's habits, 22.2 blind, on the decks of days 4 to 11; nobody careful or with his habits died of it. Every one of them beat him with fists or by his straw in five or six turns.
+- **Built** 2026-12-22. On Hard, days 2 to 11 (20 fights a cell): 8 to 13 played carefully, 15 to 24 with the owner's habits, one of his sixty lost, in about five turns. Beaten with his straw unread he gets up again, or the last turns were an empty room and a hand of symbols.
 
 ### Ordinary cases
 
@@ -350,12 +350,13 @@ Front Street, among the blocks · plate `case/rats_in_the_coal_cellar_act1`, the
 A man is frozen in block nineteen. His watch says ten past three.
 
 - **Says:** "Block stays from turn to turn. Theirs too."
-- **Who:** Arne Skog, foreman, 34. Odd turns, from T1, he stacks: 5 Block on everybody he works with. Even turns the tongs, 9. A Goon now, another on T3.
+- **Who:** Arne Skog, foreman, 34. Even turns, from T2, he stacks: 5 Block on everybody in there, himself too. Odd turns the tongs, 9. A Goon now, another on T2.
 - **Asks:** *Which block he's in*, lens or book 4. *Get the tongs under it*, boot or key 4.
 - **Pays:** 12 to 20 gold and a card.
 - **Breaks:** keeping Block for the turn they swing. Here a Duck on turn 1 is still there on turn 4.
 - **Best:** two turns of Block, then everything you have at the case from behind your wall. **Wrong:** fists on T4, through three coats of ice.
-- **Cost** 4 · Comes as Evidence, Quiet Job, Old File · **Needs** own rule (Block stays)
+- **Cost** 4 · Comes as Evidence, Quiet Job, Old File · Built (rule `block_stays`)
+- **Built** 2026-12-22. On Hard, days 2 to 11 (40 fights a row): 5.1 played carefully, 6.3 with the owner's habits, 8.9 blind; nobody died, about three and a half turns, four in five by its steps. Skog's ice goes on himself too.
 
 #### 22. Taken for a Ride
 The back seat of a Packard · plate `district/narrows`, sliding past the windows
@@ -375,13 +376,14 @@ The back stairs of the county jail, going down · plate `district/flats`
 
 *Every card you play drags the next one along.*
 
-- **Says:** "Play a card, and the card on its right is pitched with it. That is the only pitching you can do."
-- **Who:** Sid Pomeroy, bookkeeper, on the other end of the cuffs. Two Goons, a Mugger on T3.
+- **Says:** "You're cuffed. Play a card, and the card on its right is pitched with it. You can't pitch any other way."
+- **Who:** Sid Pomeroy, bookkeeper, on the other end of the cuffs. Two Goons, a Mugger on T2.
 - **Asks:** *Down the back stairs*, boot or key 4. *Where he threw the key*, lens or lips 3: the cuffs come off, and you pitch as you always do.
 - **Pays:** 12 to 18 gold and a card. Get him down the stairs and he signs what he knows: an exhibit.
 - **Breaks:** playing the hand in any old order. A one-card turn pitches one card, and the last card in the row drags nothing.
 - **Best:** look along the row first, and play the card to the left of the one you want to throw. **Wrong:** play the good hit and drag your Block away with it.
-- **Cost** 5 · Comes as Evidence, Rush Job · **Needs** own rule (the neighbor is pitched)
+- **Cost** 5 · Comes as Evidence, Rush Job · Built (rule `cuffed`)
+- **Built** 2026-12-22. On Hard, days 2 to 11 (40 fights a row): 3.3 played carefully, 6.6 with the owner's habits (one of his forty lost), 8.4 blind, in under three turns, nearly always by its steps. The cards are linked in the hand, and the one that goes along lights up while you hold the one before it.
 
 #### 24. The Tin Derby
 A stall at Lakeside Park · plate `case/ninth_street_shakedown`, five pennants, five tin horses on a track
@@ -1692,8 +1694,8 @@ Every fight lands whole: its people with bodies, its room, its words, its Says l
 ### Part one: Act 1, and the shared parts 1 to 7
 
 1. The seam (done).
-2. Nobody swings on turn 1, gold in ranges, a quarter more on the old hits. **Two Undertakers** and **Three Minutes with Victor**, which need nothing else.
-3. Room rules, with the two smallest that show what they are for: **The Ice House**, then **Cuffed to the Witness**.
+2. Nobody swings on turn 1, gold in ranges, a quarter more on the old hits. **Two Undertakers** and **Three Minutes with Victor**, which need nothing else (done).
+3. Room rules, with the two smallest that show what they are for: **The Ice House**, then **Cuffed to the Witness** (done: `mechanics/src/case/rooms/rule.ts`).
 4. **Captain Royce**, and **The Eleventh Day of the Dance**. Royce's pen comes into your hand the way Benny Lusk's Bourbon does today (`addCard`); the paper that stays in your deck is one small new thing. With these two, two runs of Act 1 in a row can share no landmark.
 5. The second move, with **The Dolan Brothers**, **Ma Mulcahy's Table**, **Box Forty-One** and **Nobody Touches Him**. Acts 2 and 3 are waiting for this one.
 6. Takes a card, with **Fingers Farrow**. Act 3 is waiting for it.
