@@ -16,7 +16,7 @@ import { TipButton } from "../ui/Button.tsx";
 import { DealOffer, DealWall } from "../ui/Deals.tsx";
 import { GivesUp, StreakLine } from "../ui/Past.tsx";
 import { useTip } from "../ui/Tip.tsx";
-import { useForm } from "./box.ts";
+import { useDesignBox, useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
 
 /** What Hard does, where the game does not say (GameWords.hard). */
@@ -49,6 +49,7 @@ export function NewRun() {
   const [variant, setVariant] = useState<string | null>(snap.shell.variant);
   // On a phone the page is a few hundred px high: the same column, closer.
   const phone = useForm() === "phone";
+  const high = useDesignBox()?.size.h ?? 0;
   const hard = difficulty === "hard";
   const laid = hard && (store.dealsNow()?.offered.length ?? 0) > 0;
   const back = (
@@ -64,7 +65,7 @@ export function NewRun() {
     </div>
   );
   return (
-    <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: phone ? 12 : 18, padding: phone ? PHONE.edge : 24, boxSizing: "border-box" }}>
+    <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: !phone ? 18 : high < 360 ? 6 : 12, padding: phone ? PHONE.edge : 24, boxSizing: "border-box" }}>
       {/* A phone has no room for the title over the deals: the way back stands beside how hard. */}
       {laid && phone ? (
         <div className="row" style={{ gap: 10, alignSelf: "stretch" }}>
@@ -95,8 +96,9 @@ export function NewRun() {
       )}
       {/* A new run takes the saved run's place (ask T7-title-pages), and ends his wins in a row: said before START, not after. */}
       <GivesUp />
-      {laid && <DealOffer send={store.send} style={{ alignSelf: "stretch", minHeight: phone ? 196 : 280 }} />}
-      {hard && <DealWall />}
+      {laid && <DealOffer send={store.send} style={{ alignSelf: "stretch", ...(phone ? { flex: "0 1 196px", minHeight: 0 } : { minHeight: 280 }) }} />}
+      {/* The deals lie over the wall's room on the lowest phones. */}
+      {hard && !(laid && phone && high < 330) && <DealWall />}
       {!(laid && phone) && (
         <div className="row" style={{ gap: 10 }}>
           {back}
