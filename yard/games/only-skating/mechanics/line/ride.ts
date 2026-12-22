@@ -25,6 +25,7 @@ import { addPoints, fire, loseHealth, spendGrip, standing, stood } from "./effec
 import { FOE_STATUS, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
 import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE } from "./landing.ts";
+import { interestAtTurnStart } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -155,6 +156,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   }
   s.bailed = false;
   habitsAtTurnStart(es, s);
+  interestAtTurnStart(es, s);
   s.tookOnRide = false;
   s.noSaves = false;
   s.riding = null;
