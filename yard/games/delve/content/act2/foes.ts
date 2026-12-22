@@ -75,7 +75,9 @@ const DRIVE = move("Drive", "club", batter([14, 22]));
 export const FOES_TWO = {
   // 2026-12-22 (the foes' round): every other turn it asks where the row breaks (course/foes/eel.ts). Its moves keep
   // their places, so a saved fight's intent is still one of its moves: the Shock stands where its Lash did.
-  eel: { name: "Lake Eel", hp: [50, 57], night: true, role: "regular", moves: [move("Bite", "bite", hit([11, 17])), move("Coil", null, guard(10), rise(2)), move("Shock", "water", hit(SHOCK, 1, "stretch"))], order: [2, 0, 2, 1], opensApart: true },
+  // 2026-12-22 (the first turn): on Hard its Coil raises it 5, where it raised it 2, so that the one that coils first Out
+  // of the Lake (fights.ts `last`) costs as much over the fight as when it bit first.
+  eel: { name: "Lake Eel", hp: [50, 57], night: true, role: "regular", moves: [move("Bite", "bite", hit([11, 17])), move("Coil", null, guard(10), rise([2, 5])), move("Shock", "water", hit(SHOCK, 1, "stretch"))], order: [2, 0, 2, 1], opensApart: true },
   // 2026-12-22 (the foes' round): its shell is its question (course/foes/shell.ts), so it closes up no more; a fight saved
   // on that move Snaps, and its order goes on.
   shell: { name: "Coiled Shell-Beast", hp: [84, 96], night: true, role: "regular", moves: [move("Snap", "bite", hit([20, 30])), move("Snap", "bite", hit([20, 30])), move("Spines", "bite", hit([7, 10], 3))], order: [1, 2] },
@@ -114,7 +116,9 @@ export const FOES_TWO = {
   // hod-carrier shores up the watch beside him (core's gainBlock gives Guard to itself, the foe to its left or a kind),
   // then tips his load of stone onto Wren's walls.
   // 2026-12-22 (the foes' round): on both his moves he drops a stone on each block she left empty (course/foes/hod.ts).
-  hod: { name: "Hod-carrier", hp: [50, 57], night: false, role: "regular", moves: [move("Shore Up", null, shore("watch", 10)), move("Tip the Hod", "earth", batter([9, 14]))], order: [1, 0] },
+  // 2026-12-22 (the first turn): he shores up first, then tips the hod on two turns running. Tipped first, beside the
+  // Watch's Strike and spear, it cost health in 6 first hands of 40 on Hard, whatever was laid.
+  hod: { name: "Hod-carrier", hp: [50, 57], night: false, role: "regular", moves: [move("Shore Up", null, shore("watch", 10)), move("Tip the Hod", "earth", batter([9, 14]))], order: [0, 1, 1] },
   // New, 2026-12-18 (A4, story 7.2, The Ravine: "Things are climbing out of a crack in the cave floor, deeper than your
   // light"). A night thing of the caves: long arms that grab past a wall, then claw.
   // 2026-12-22 (the foes' round): it Grabs, and in a turn something of hers has hit it, it Scratches
@@ -221,13 +225,17 @@ export function sizedTwo(key: ActTwoKey, courseSize: Scale = SIZE_TWO): EnemyDef
   };
 }
 
+/** What the last foe of a fight's first wave does on the foes' first turn in place of the move it would open on: it sits the turn out, or opens on another move of its order. */
+export type FirstTurn = "waits" | { readonly opensOn: ActionId };
+
 /** The foes of one wave, front first, each on the move it opens on: the second of two Eels on Bite, so that one of them shocks each turn (2026-12-22, the foes' critic: both at once took 66 of her health on the first). */
-export function slotsTwo(keys: readonly InActTwo[]): readonly EnemySlot[] {
+export function slotsTwo(keys: readonly InActTwo[], last?: FirstTurn): readonly EnemySlot[] {
   return keys.map((key, i) => {
     const f: ActTwoFoe | null = key === "household" || key === "hornblower" ? null : FOES_TWO[key];
     const order = f?.order ?? [];
     const nth = keys.slice(0, i).filter((k) => k === key).length % Math.max(1, order.length);
-    return { enemy: foeIdTwo(key), cast: null, ownStep: null, ...(f?.opensApart !== true || nth === 0 ? {} : { opensOn: actionId(`${key}_${order[nth]! + 1}`) }) };
+    const own = { enemy: foeIdTwo(key), cast: null, ownStep: null, ...(f?.opensApart !== true || nth === 0 ? {} : { opensOn: actionId(`${key}_${order[nth]! + 1}`) }) };
+    return last === undefined || i < keys.length - 1 ? own : { ...own, ...(last === "waits" ? { late: true } : last) };
   });
 }
 

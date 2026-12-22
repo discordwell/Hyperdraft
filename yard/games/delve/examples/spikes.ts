@@ -481,12 +481,12 @@ const RAVENOUS: ModuleExample = {
   },
   script: [
     { expect: [{ check: "status", unit: "E1", status: RAVENOUS_STATUS, is: 3 }, { check: "status", unit: "E2", status: RAVENOUS_STATUS, is: 3 }] },
-    // Nothing on the course is no Shock, and the second Lake Eel opens on Bite, 11 and 3 more. Then the front one shows its Bite.
+    // Nothing on the course is no Shock, and the second Lake Eel opens on Coil. Then the front one shows its Bite, 11 and 3 more.
     { act: { do: "endTurn", payload: "" } },
-    { expect: [{ check: "hp", is: 56 }, { check: "intent", actor: "E1", is: "Bite 14" }] },
-    // The light settles them before they act: a Bite of 11, and a Shock of 4 along the Lampstone's one block.
+    { expect: [{ check: "hp", is: 70 }, { check: "intent", actor: "E1", is: "Bite 14" }] },
+    // The light settles them before they act: a Bite of 11, and a Shock of 4 and the Coil's 2 along the Lampstone's one block.
     { act: { do: "endTurn", payload: "{Lamp}@0" } },
-    { expect: [{ check: "status", unit: "E1", status: RAVENOUS_STATUS, is: 0 }, { check: "status", unit: "E2", status: RAVENOUS_STATUS, is: 0 }, { check: "hp", is: 41 }] },
+    { expect: [{ check: "status", unit: "E1", status: RAVENOUS_STATUS, is: 0 }, { check: "status", unit: "E2", status: RAVENOUS_STATUS, is: 0 }, { check: "hp", is: 53 }] },
   ],
 };
 
