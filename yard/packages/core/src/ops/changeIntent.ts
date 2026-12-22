@@ -41,7 +41,7 @@ export function resume(es: EncSim, uid: EnemyUid): boolean {
   const intent = es.enc.enemies.find((e) => e.uid === uid)?.intent;
   if (intent === null || intent === undefined || !intent.hesitate) return false;
   intent.hesitate = false;
-  es.log.emit({ e: "intent", actor: uid, action: intent.action, hesitate: false });
+  es.log.emit({ e: "intent", actor: uid, action: intent.action, hesitate: false, again: true });
   return true;
 }
 

@@ -3,7 +3,7 @@
 // are its own data (noir/own.ts), and any other game's are written from its words table (pack.ts `ownOf`) until its
 // wiki module states its own.
 
-import type { EncounterState, EnemyUid, Game } from "@yard/core";
+import type { CardId, EncounterState, EnemyUid, Game } from "@yard/core";
 import type { Manual } from "./manual.ts";
 import type { Model } from "./model.ts";
 import type { Question } from "./registry.ts";
@@ -96,6 +96,12 @@ export type WikiOwn = {
   readonly caseParts?: (caseId: string, game: Game) => readonly OwnPart[];
   /** Its readings of the sentences that say when a foe's own rule puts a move in. A game with no such foe has none. */
   readonly readings?: Readings;
+  /**
+   * The deck every fourth fight of the behaviour check is played with, each card upgraded, for a game with a foe whose
+   * sentence no starter deck can bring about (2026-12-22, the Beast's SCP-682 grows back at 40 Fright in one turn, and in
+   * 4,800 moves against the starter deck it never took as much). Absent: every fight has the starter deck.
+   */
+  readonly strongDeck?: readonly CardId[];
   /** What an enemy's page shows from its game's module data, by its id: how hard it pushes, whether it hides (looker-rules F4). */
   readonly enemyParts?: (enemyId: string) => readonly OwnPart[];
   /**

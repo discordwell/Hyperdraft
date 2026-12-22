@@ -625,9 +625,15 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly turnsLeft?: (es: EncSim) => number;
   /**
    * An enemy's operation `{ op: "mech", id, ev, n }` naming this module (X4b; ops.ts MechOp): what it does to the
-   * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block").
+   * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block"). `now` is
+   * the n its intent shows and says in play, from the n as written and the foe as it stands (beast, 2026-12-22: a boss
+   * whose hits grow says a turn ahead what his next one comes to). Absent: n as written.
    */
-  readonly enemyOp?: { readonly apply: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid | null) => void; readonly text: (ev: string, n: number) => string };
+  readonly enemyOp?: {
+    readonly apply: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid | null) => void;
+    readonly text: (ev: string, n: number) => string;
+    readonly now?: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid) => number;
+  };
   /** What a foe does by a rule of its own beside its moves (`FoeRules`; delve, 2026-12-22). Absent: a foe is its moves. */
   readonly foes?: FoeRules<S>;
   /**
@@ -1742,10 +1748,17 @@ export function mechEnemyOp(es: EncSim, op: { readonly id: MechanicId; readonly 
   guarded(es, m, "enemyOp", () => take.apply(es, mechState(es, m), op.ev, n, by));
 }
 
-/** The module's words for an enemy's `mech` operation, a clause. An enemy's takes a whole number (the module words it). */
-export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }): string {
+/** The n of an enemy's `mech` operation as its intent shows it now (`enemyOp.now`). */
+export function mechEnemyOpNow(es: EncSim, op: { readonly id: MechanicId; readonly ev: string }, n: number, by: EnemyUid | null): number {
+  const { m, op: take } = enemyOpOf(es.game, op.id);
+  const now = take.now;
+  return now === undefined || by === null ? n : guarded(es, m, "enemyOp.now", () => now(es, mechState(es, m), op.ev, n, by));
+}
+
+/** The module's words for an enemy's `mech` operation, a clause; in play, `at` whose it is, at the n it shows. An enemy's takes a whole number (the module words it). */
+export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, at?: { readonly es: EncSim; readonly by: EnemyUid | null }): string {
   if (typeof op.n !== "number") throw new Error(`an enemy's mech operation ${op.id}.${op.ev} takes a whole number, not an amount per a count`);
-  return enemyOpOf(game, op.id).op.text(op.ev, op.n);
+  return enemyOpOf(game, op.id).op.text(op.ev, at === undefined ? op.n : mechEnemyOpNow(at.es, op, op.n, at.by));
 }
 
 /** The module a card's `mech` operation names, with its `cardOp`; throws for one the game lacks or that takes none. */

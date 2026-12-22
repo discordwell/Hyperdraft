@@ -165,6 +165,8 @@ export type RewardGrant =
   | { readonly grant: "relic"; readonly tier: "normal" | "boss" }
   // What a person can give you beside those (docs/yard/four-dollars/fights.md, part 16).
   | { readonly grant: "namedRelic"; readonly relic: RelicId }
+  /** A choice of one of these relics, or of none: the ones a room showed before it was played (the Beast's one-hand rooms, 2026-12-22). */
+  | { readonly grant: "relicOf"; readonly relics: readonly RelicId[] }
   | { readonly grant: "maxHp"; readonly amount: number }
   /** `n` cards of your deck, which you pick, made better, thrown out or doubled. */
   | { readonly grant: "deck"; readonly does: DeckWork; readonly n: number }

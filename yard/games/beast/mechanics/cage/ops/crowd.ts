@@ -312,6 +312,9 @@ function share(pct: number, noun: string, whole: string): string {
   }
 }
 
+/** Dinner Gong's act, said of `who`. */
+const runsAt = (who: string, k: number): string => `${who} at ${share(k, "its nerve", "its nerve")} or more runs into the cage now`;
+
 /** "second", "third": the play a card is used up on. */
 const ordinal = (k: number): string => ["first", "second", "third", "fourth"][k - 1] ?? `${k}th`;
 
@@ -323,7 +326,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
   switch (ev) {
     // A3 r2 (TT-4): under Collector's Shelf each Special Guest counts its heads.
     case "guest":
-      return `make ${who} a Special Guest: in the cage it counts ${said.held.has("collector_shelf") ? `${T.shelf} more heads` : "1 more head"}`;
+      return `make ${who} a Special Guest`;
     case "blockByHeads":
       return `gain ${num} ${said.block} for each head in the cage`;
     case "hypeByHeads":
@@ -331,7 +334,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "barsByHeads":
       return `put up ${q(barsNoun)} for each head in the cage`;
     case "barsOnRun":
-      return `for the rest of the fight, each thing that runs in puts up bars equal to ${share(k, "its push", "all its push")}`;
+      return `this fight, what runs in puts up ${share(k, "its push", "its push")} in bars`;
     case "scareByHeads":
       return `frighten ${who} ${num} for each head in the cage`;
     // A3 r2 (judge-true-text, minor): the target takes it too, said as the grammar says a target left out ("every other").
@@ -339,11 +342,11 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `${lead}frighten it and every other loose thing of its class ${num}`;
     // A3 r2 (judge-true-text TT-3: "too" after "Frighten a thing 5" read as the 5 landing twice; judge-bold B16: the row).
     case "passOn":
-      return `${lead}all its Fright lands on the loose thing to its right too, and on down the row past each thing it brings to its nerve`;
+      return `${lead}all its Fright lands on the loose thing to its right too, and on past each it brings to its nerve`;
     case "passBoth":
-      return `${lead}all its Fright lands on the loose things on both sides of it too, and on down the row past each thing it brings to its nerve`;
+      return `${lead}all its Fright lands on the loose thing on each side too, and on past each it brings to its nerve`;
     case "runAll":
-      return `every loose thing at ${share(k, "its nerve", "its nerve")} or more runs into the cage now`;
+      return runsAt("every loose thing", k);
     case "scareRun":
       return `frighten every loose thing ${num}. If that runs one in, do it again`;
     case "scareRunUp":
@@ -601,6 +604,8 @@ export const crowd: Family = {
     creepByGuests: "Special Guests",
     scareByShut: "heads in the cage",
   } satisfies Partial<Record<PoolCardEv, ScalesCount>>,
+  // Dinner Gong's floor of Fright, and the loose things it has just named.
+  joins: (ev, k, _q, last) => (ev === "runAll" && last.ev === "scareLoose" ? `${last.text}. ${runsAt("Each", k)}` : null),
   line,
   counts,
   value,
