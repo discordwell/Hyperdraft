@@ -24,6 +24,7 @@
 // and 186 (Her Mark 4a, 2026-12-09): a glossary term its own rule names in bold, in a line past 20 words, points to
 // that rule.
 
+import { jobPayText, jobSays } from "@yard/core";
 import type { Manual, ManualBlock, ManualSection } from "../manual.ts";
 import { cardsSection, enemiesSection, glossarySection, relicsSection, rulesInForce, scenesSection } from "../manual.ts";
 import type { Model } from "../model.ts";
@@ -67,6 +68,16 @@ function topicOf(r: Rule): Topic {
     if ([145, 147, 148, 149].includes(r.n) || /\blead\b/.test(r.text)) return "days";
   }
   return SECTION_TOPIC[r.section] ?? "encounters";
+}
+
+/** The kinds of lead: what each pays in Act 1 in place of its case, and what else it changes. */
+function jobsBlocks(model: Model): ManualBlock[] {
+  const { game } = model;
+  const kinds = Object.values(game.content.jobs?.kinds ?? {});
+  return [
+    { kind: "p", text: "Most leads come as one of these, stamped on their picture. The board never shows two of a kind while it has another to show." },
+    { kind: "table", head: ["Kind", "Pays in Act 1", "And"], rows: kinds.map((k) => [k.name, jobPayText(game, k.id, 1) ?? (k.id === game.content.jobs!.hard ? "what a hard case pays" : "what its case pays"), jobSays(game, k.id, 1)]) },
+  ];
 }
 
 /** Her Mark's manual, from the model. */
@@ -132,6 +143,8 @@ export function noirManual(model: Model): Manual {
         rules("encounters"),
         { kind: "h3", text: "Days and leads" },
         rules("days"),
+        { kind: "h3", text: "Kinds of lead" },
+        ...jobsBlocks(model),
         { kind: "h3", text: "Rewards, the shop and upgrades" },
         rules("rewards"),
         { kind: "h3", text: "Difficulty" },

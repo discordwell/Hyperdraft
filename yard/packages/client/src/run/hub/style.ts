@@ -97,6 +97,9 @@ export const HUB_CSS = `
 .pin .pencil-ring { position: absolute; inset: -11px; pointer-events: none; }
 .pin .lemon { position: absolute; right: -10px; top: -10px; }
 .pin-tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); display: flex; gap: 2px; align-items: center; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 1px 4px; white-space: nowrap; pointer-events: none; }
+/* The kind of lead, under its tag's symbols and inside the tag's own box. */
+.pin-tag[data-kind="true"] { padding-bottom: 17px; }
+.pin-job { position: absolute; left: 0; right: 0; bottom: 1px; text-align: center; color: var(--mark); font-family: var(--font-display); font-size: 14px; line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
 .pin-tag .day-pips { gap: 2px; }
 /* On a phone a pin's tag takes the finger as its pin does: a tap opens the card, a hold on a fact reads it (LN496). */
 [data-form="phone"] .pin-tag { pointer-events: auto; }

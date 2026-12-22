@@ -8,6 +8,8 @@ import { TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
 
 const ON_THE_BOOK = caseId("on_the_book");
+/** One of the act's openings. */
+export const A2_25 = leadId("a2_25_on_the_book");
 const POPE = enemyId("mr_pope");
 const CLERK = enemyId("axe_handle_clerk");
 const CREDIT = cardId("company_credit");
@@ -62,7 +64,7 @@ export const onTheBook: Fight = {
   cards,
   leads: [
     {
-      def: { id: leadId("a2_25_on_the_book"), act: 2, kind: "pool", title: "On the Book", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: ON_THE_BOOK }, reads: [] },
+      def: { id: A2_25, act: 2, kind: "pool", title: "On the Book", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: ON_THE_BOOK }, reads: [] },
       says: "The company store won't sell Mrs. Sabo flour till she's paid the book. Nobody's ever paid the book.",
       by: "bust/nell",
       story: { channel: "door", circles: ["cut"] },

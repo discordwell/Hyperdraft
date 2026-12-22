@@ -8,6 +8,7 @@ import { caseId, stepKey, wayId } from "@yard/core";
 import { ASHWORTH_PERSON, DOT, HALE_CREPE, IDA } from "../act2/people.ts";
 import { COYLE_PAGES, HILL_SIGNED, LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, SURVEY_READ } from "../act2/flags.ts";
 import { JOE_NAMED, LETTER_FOUND, MARK_COPIED, SAL_PAGE, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../act1/flags.ts";
+import { KIND_EXHIBITS } from "../exhibits.ts";
 import { JOE_PUT_DOWN, LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";
 import { LAST_WAVE_TURN, call, later, rewrite, rewritten, setFlag, step, summon, symbols, together, wave } from "../dsl.ts";
 import { GUEST_FROM_BELOW, LAMPLIGHTER, MASKED_GUEST, USHER } from "./enemies.ts";
@@ -29,11 +30,11 @@ const ballroomDark: Place = { ...ballroom, dark: true, ways: [{ id: MIRROR, at: 
 const OUT_THE_SIDE_DOOR = "out_the_side_door";
 
 /**
- * Story v2 C8 (the split's ruling 9): the eight exhibits Augie may have gathered by the Ball, each worth 1 on Serve the
- * papers, at most 3 from the group (rule 141): three from Act 1 (Big Sal's ledger page since C1, Her Mark 4d) and five
- * from Act 2.
+ * Story v2 C8 (the split's ruling 9): the exhibits Augie may have gathered by the Ball, each worth 1 on Serve the papers, at most
+ * 3 from the group (rule 141): three from Act 1 (Big Sal's ledger page since C1, Her Mark 4d), five from Act 2, and those
+ * a lead stamped Evidence turns up.
  */
-export const BALL_EXHIBITS: NonEmpty<FlagId> = [LETTER_FOUND, SORKIN_TICKETS, SAL_PAGE, SURVEY_READ, PLATES_READ, PAYROLL_FIGURE, HILL_SIGNED, COYLE_PAGES];
+export const BALL_EXHIBITS: NonEmpty<FlagId> = [LETTER_FOUND, SORKIN_TICKETS, SAL_PAGE, SURVEY_READ, PLATES_READ, PAYROLL_FIGURE, HILL_SIGNED, COYLE_PAGES, ...KIND_EXHIBITS];
 
 /**
  * The Ball's portrait of the late mayor in crepe (the split's ruling 5), on the open floor between Augie and the fight:

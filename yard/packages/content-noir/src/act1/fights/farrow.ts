@@ -45,7 +45,7 @@ export const farrow: Fight = {
     lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: CASE }, reads: [],
   },
   card: { says: "There's a fella living in one of my cars. Every man on the line has been missing his watch since Easter.", by: "bust/motorman" },
-  where: { district: "flats", spot: [0.62, 0.2] },
+  where: { district: "flats", spot: [0.33, 0.25] },
   close: {
     speaker: "bust/motorman", knows: ["street"],
     cracked: ["Car Eleven. Fourteen watches, one glove and my lunch. Keep whatever's left over, I don't want to know whose it was."],

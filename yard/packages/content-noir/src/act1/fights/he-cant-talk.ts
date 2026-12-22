@@ -47,7 +47,7 @@ export const heCantTalk: Fight = {
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [],
   },
   card: { says: "Skeets Marsh drove the car that took her. He's hiding in our boiler room. He'll talk, if you leave him something to talk with.", by: "bust/housekeeper" },
-  where: { district: "flats", spot: [0.52, 0.72] },
+  where: { district: "flats", spot: [0.1, 0.57] },
   close: {
     speaker: "bust/housekeeper", knows: ["laundry", "street"],
     cracked: ["He talked. My girls could hear it over the mangles. A gray car, a blanket, and he never saw who paid."],
