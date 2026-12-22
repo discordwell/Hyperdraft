@@ -422,6 +422,8 @@ export type DelveView = {
   readonly signs?: readonly Happened[];
   /** The last turn whose Work is over, the foes' part of it still to come. */
   readonly worked?: number;
+  /** The ore that has left the seam in the last turn that took any, dug by a card or by a foe, less what a card put back, so the seam's count goes down as it happens (2026-12-22). Absent: none has. */
+  readonly seam?: { readonly turn: number; readonly n: number };
   /** How often each foe has fallen in this fight, by its uid, as far as the replay has come (2026-12-22: one that falls beside a Mender lies there, table.tsx `lying`). Absent: none has. */
   readonly falls?: { readonly [uid: number]: number };
 };
@@ -702,7 +704,7 @@ export const GLYPHS = [
   // the run bar and piles
   "health", "gold", "ore", "deck", "draw", "discard", "exhausted",
   // intents and a hit's words (core PartView `flags`, course types.ts HitFlag)
-  "hit", "guard", "rise", "ravenous", "reach", "batter", "stretch", "rime", "snap", "arrive", "flee", "act", "unread", "waits",
+  "hit", "guard", "rise", "ravenous", "reach", "batter", "stretch", "snap", "arrive", "flee", "act", "unread", "waits",
   // the statuses: the pool's Cracks, and the chassis's four (exposed and shaken are the pool's Undermined and Blinded;
   // grit and bleeding for a scripted frame only)
   "cracks", "grit", "exposed", "shaken", "bleeding",
@@ -717,7 +719,7 @@ export const GLYPHS = [
   // word that finds nothing to change
   "width", "tier", "twice", "seam", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",
   // what a foe will do to a thing of Wren's, drawn on it (signs.tsx, 2026-12-22): each a flat shape in one ink
-  "spear", "jaws", "claim", "carried", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "horn",
+  "spear", "jaws", "claim", "carried", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "horn", "rolls", "broken",
   // round 9 (2026-12-11): Light the Room, never the Lampstone's lamp (LN108: a player tells the light that grows from
   // the light that only lights); what the roads count (a Cairn standing, an edge laid; a wall is `wall`)
   "light-room", "cairn", "edge",
