@@ -35,5 +35,6 @@ export const audio: GameAudio<Shape> = {
   },
   // A keeper's music is ready long before he is: some seconds' drawing, done while the act's first fights are played.
   soon: (_, at) => (at.act === null ? [] : [seaOf(at.act), "cove", `keeper.${actOf(at.act)}`, `keeper.${actOf(at.act)}.late`]),
-  page: (from, to) => (to === "fight" || from === "title" || to === "ending" ? null : { sound: "page" }),
+  // A fight begun and a fight ended have their own.
+  page: (from, to) => (to === "fight" || from === "fight" || from === "title" || to === "ending" ? null : { sound: "page" }),
 };

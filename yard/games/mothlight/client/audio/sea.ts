@@ -87,23 +87,23 @@ export function harbour(ctx: BaseAudioContext): void {
     let at = t;
     const n = Math.floor(d.between(2, 7));
     for (let i = 0; i < n; i++) {
-      d.play(mast, at, to, d.between(-40, -35) - i * 0.8);
+      d.play(mast, at, to, d.between(-33, -28) - i * 0.8);
       at += d.between(0.26, 0.4) * (1 + i * 0.12);
     }
   }
   // Ropes taking the strain.
-  for (const t of [9.5, 27.2, 48.6]) creak(d.synth(d.place({ gain: -29, pan: d.between(-0.6, 0.6), wet: -14 })), t, d.between(0.5, 0.8), d.between(74, 96), 1);
+  for (const t of [9.5, 27.2, 48.6]) creak(d.synth(d.place({ gain: -25, pan: d.between(-0.6, 0.6), wet: -14 })), t, d.between(0.5, 0.8), d.between(74, 96), 1);
   // The bell buoy, rolled by the swell: two clappers, one a fourth under the other.
   const high = d.struck(bellParts(hz("D5"), 3.4, 3), 3.6);
   const low = d.struck(bellParts(hz("A4"), 3.8, 3), 4);
   const buoy = d.place({ pan: 0.55, wet: -3 });
   for (const t of spread(d.rng, d.seconds, [10, 17], 4)) {
-    d.play(high, t, buoy, -29);
-    if (d.rng() < 0.75) d.play(low, t + d.between(0.7, 1.1), buoy, -31);
-    if (d.rng() < 0.35) d.play(high, t + d.between(1.7, 2.3), buoy, -36);
+    d.play(high, t, buoy, -21);
+    if (d.rng() < 0.75) d.play(low, t + d.between(0.7, 1.1), buoy, -23);
+    if (d.rng() < 0.35) d.play(high, t + d.between(1.7, 2.3), buoy, -28);
   }
   // Once a round, a ship a long way out.
-  const horn = d.synth(d.place({ gain: -33, pan: -0.5, wet: 0 }));
+  const horn = d.synth(d.place({ gain: -39, pan: -0.5, wet: 0 }));
   const lp = horn.filter("lowpass", 330, 0.7);
   for (const cents of [-6, 5]) horn.osc("sawtooth", hz("D2") * 2 ** (cents / 1200), 40, 3.4).connect(lp);
   horn.chain(lp, horn.swell(40, 0.5, 1.6, 1.3, 1));
