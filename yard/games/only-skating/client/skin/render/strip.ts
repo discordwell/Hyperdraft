@@ -26,7 +26,7 @@ const five = (name: string): Strip => ({
 const below = (foe: BelowId, n = 1): Strip => {
   const all = (d: Doing) => Object.fromEntries(Array.from({ length: n }, (_, i) => [i, d]));
   return {
-    place: 'holy-ground', gods: [], foes: Array.from({ length: n }, () => foe),
+    place: 'undercity', gods: [], foes: Array.from({ length: n }, () => foe),
     at: [{ t: 2 }, { t: 3.1 }, { t: 4, foes: all({ attack: .5 }) }, { t: 4.1, foes: all({ attack: 1 }) }, { t: 5, foes: all({ hit: .7 }) },
       ...[.12, .3, .45, .62, .98].map((u) => ({ t: 6+u*1.2, foes: all({ act: [DIE, u] }) }))],
   };

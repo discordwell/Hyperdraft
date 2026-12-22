@@ -108,6 +108,7 @@ const PARTY_SCALE: Readonly<Record<PartyId, number>> = {
   turncoats: inScuffs(1.72),
   seers: inScuffs(1.12),
   collectors: inScuffs(1.47),
+  management: inScuffs(1.4),
 };
 /** A foe the look sizes apart from its party (client/skin/pictures.ts `heights`). */
 const FOE_SCALE: Readonly<Record<string, number>> = {
@@ -118,6 +119,13 @@ const FOE_SCALE: Readonly<Record<string, number>> = {
   swarm_mother: inScuffs(1.1),
   shrine_walker: inScuffs(1.6),
   marshal: inScuffs(1.12),
+  many: inScuffs(1.42),
+  handful: inScuffs(0.5),
+  bedtime: inScuffs(1.5),
+  quiet: inScuffs(1.5),
+  inspector: inScuffs(1.36),
+  lost: inScuffs(1.1),
+  old_no: inScuffs(2.05),
 };
 
 /** A foe's height in Scuffs: the look's size for it, else its party's. */

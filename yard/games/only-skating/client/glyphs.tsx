@@ -209,6 +209,8 @@ const FACE: { readonly [P in PartyId]: string } = {
   turncoats: pen("M5.5 3.5h13V18l-3 3h-7l-3-3z", 2) + pen("M8 10h3.5", 2.2) + crack("M12 3.5l-1 5 1.5 4-1 8.5", 1.2),
   // a long mask whose eyeholes sit too high
   seers: pen("M8.5 21.5C7.5 14 8 6 12 2.5c4 3.5 4.5 11.5 3.5 19z", 2.2) + fill("M10.2 5.5h1.4v2.6h-1.4zM12.6 5.5H14v2.6h-1.4z"),
+  // a hood with worms where the face would be
+  management: pen("M4 21C3.5 13 7 5 12 2.5 17 5 20.5 13 20 21z", 2.2) + pen("M8.5 12c1.5-2 2.5 1.5 4 0s2.5 1 3 0M8 15.5c1.5 1.5 2.5-1.5 4 0s2.5 1 4-.5M9 19c1.2-1.5 2 1 3.2 0s2 .8 2.8 0", 1.5),
   // curled horns over a long face
   collectors: pen("M8 7C5 3 2 5 3.5 8.5M16 7c3-4 6-2 4.5 1.5", 2) + pen("M7 8.5h10l-1 9-4 3-4-3z", 2) + dot(10, 12, 1.3) + dot(14, 12, 1.3),
 };

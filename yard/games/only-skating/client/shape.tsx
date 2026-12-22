@@ -37,6 +37,7 @@ import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Li
 import { BLESSINGS_OF, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { PartyId } from "../bible/story.ts";
 import { parties } from "../bible/story.ts";
+import { FIGHTS } from "../content/keys.ts";
 import { PARK } from "../content/park.ts";
 
 export type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, LineView, PartyId, SpotShape };
@@ -264,7 +265,7 @@ export const foeOfFigure = (id: FigureId): number | null => (/^e([1-9][0-9]*)$/.
 // ---- the look's places and their sets (T7 r5; packet-vigil.md sections 4 and 6) -----------------------------------------
 
 /** The look's places (client/skin/world.ts `places`): each fight's set, the home under the rail, and Act 4's Rest. */
-export const PLACES = ["holy-ground", "no-mans-land", "deep-end", "home", "last-park", "pump-room"] as const;
+export const PLACES = ["holy-ground", "no-mans-land", "deep-end", "home", "last-park", "pump-room", "undercity"] as const;
 export type Place = (typeof PLACES)[number];
 
 /** A place a fight stands in: every place but the home and the pump room. */
@@ -283,15 +284,18 @@ export const PLATE: Readonly<Record<Place, string>> = {
   home: "bg/city/rail",
   "last-park": "bg/park/last",
   "pump-room": "bg/park/pump",
+  undercity: "bg/city/drain",
 };
 
 /**
- * The place a fight stands in: the Last Park's case (content/park.ts `PARK`) its own, else its act's. A caller holds
+ * The place a fight stands in: the Last Park's case (content/park.ts `PARK`) its own, the undercity's its storm drain, else its act's. A caller holds
  * the case's id as core keys it, with its dashes made underscores (content/keys.ts `fight`: "a4_park"), so the id is
  * compared with its dashes put back (ask T7-park-place).
  */
 export function placeOfFight(act: number, caseId: string): FightPlace {
-  if (caseId.replace(/_/g, "-") === PARK || act >= 4) return "last-park";
+  const key = caseId.replace(/_/g, "-");
+  if (key === PARK || act >= 4) return "last-park";
+  if (FIGHTS[key]?.under === true) return "undercity";
   return act <= 1 ? "holy-ground" : act === 2 ? "no-mans-land" : "deep-end";
 }
 
@@ -313,6 +317,7 @@ export const SET: Readonly<Record<FightPlace, SetLevels>> = {
   "no-mans-land": { hero: { x: 0.165, y: 0.639 }, floor: 0.74, perches: [{ x: 0.85, y: 0.654 }] },
   "deep-end": { hero: { x: 0.165, y: 0.625 }, floor: 0.728, perches: [{ x: 0.63, y: 0.654 }] },
   "last-park": { hero: { x: 0.157, y: 0.56 }, floor: 0.726, perches: [{ x: 0.38, y: 0.524 }, { x: 0.817, y: 0.54 }] },
+  undercity: { hero: { x: 0.165, y: 0.625 }, floor: 0.735, perches: [{ x: 0.85, y: 0.668 }] },
 };
 
 /**
