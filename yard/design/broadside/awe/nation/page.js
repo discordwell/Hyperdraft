@@ -29,6 +29,7 @@ const windowMat = mat(C.pearl, 0.28, 0.05, { emissive: C.pearl, emissiveIntensit
 const windowDimMat = mat('#6fa79a', 0.5, 0.05, { emissive: '#4b857c', emissiveIntensity: 0.55 })
 const fireMat = mat(C.glow, 0.18, 0.04, { emissive: C.glow, emissiveIntensity: 8, transparent: true, opacity: 0.9 })
 const lineMat = new T.LineBasicMaterial({ color: '#8bc9bd', transparent: true, opacity: 0.18 })
+const shadowMat = new T.MeshBasicMaterial({ color: '#103842', transparent: true, opacity: 0.32, depthWrite: false })
 const ghostMat = new T.LineBasicMaterial({ color: '#d7efce', transparent: true, opacity: 0.68 })
 
 scene.add(new T.HemisphereLight('#c8e6d9', '#0a1a26', 1.65))
@@ -84,6 +85,7 @@ scene.add(new T.Points(dustGeo, new T.PointsMaterial({ color: '#b8d4bd', size: 0
 const shipRoot = new T.Group(), shipVisual = new T.Group()
 shipRoot.add(shipVisual); scene.add(shipRoot)
 const windows = [], windowAnchors = []
+const dummy = new T.Object3D()
 const ports = [], portFlashes = [], blastRays = []
 
 const hullPoints = [[-3, -104], [-12, -91], [-15, -62], [-15, 61], [-12, 83], [0, 105], [12, 83], [15, 61], [15, -62], [12, -91], [3, -104]]
@@ -111,6 +113,7 @@ const towerData = [[-64, 7.5, 18],[-40, 10, 25],[-16, 8, 20],[8, 11, 28],[34, 9,
 for (let ti = 0; ti < towerData.length; ti++) {
   const [z, w, h] = towerData[ti]
   box(shipVisual, w, h, 11, 0, 11 + h / 2, z, ti % 2 ? hullLightMat : deckMat)
+  box(shipVisual, w * 0.82, 0.08, 24 + h * 0.7, 5.5, 9.1, z + 10, shadowMat)
   box(shipVisual, w + 1.2, 1.1, 12.3, 0, 11, z, greenMat)
   const cap = new T.Mesh(new T.CylinderGeometry(Math.max(2, w * 0.24), Math.max(2.3, w * 0.28), 1.5, 8), hullLightMat)
   cap.position.set(0, 12 + h, z); shipVisual.add(cap)
@@ -159,7 +162,6 @@ for (let i = 0; i < 420; i++) {
 const winGeo = new T.BoxGeometry(0.16, 0.16, 0.3)
 const winMesh = new T.InstancedMesh(winGeo, windowMat, windowAnchors.length)
 const winMeshDim = new T.InstancedMesh(winGeo, windowDimMat, windowAnchors.length)
-const dummy = new T.Object3D()
 for (let i = 0; i < windowAnchors.length; i++) {
   const a = windowAnchors[i]; dummy.position.set(a.x, a.y, a.z); dummy.scale.set(a.side ? 1 : 0.55, 1, a.side ? 1 : 0.65); dummy.updateMatrix(); (a.bright ? winMesh : winMeshDim).setMatrixAt(i, dummy.matrix)
 }
@@ -167,6 +169,11 @@ winMesh.instanceMatrix.needsUpdate = true; winMeshDim.instanceMatrix.needsUpdate
 shipVisual.add(winMesh, winMeshDim)
 
 // The crossing ship is deliberately a toy beside the city.
+// A lit transit spine makes the decks feel occupied at the scale of a city.
+const transitGeo = new T.BoxGeometry(0.42, 0.12, 2.2), transitMesh = new T.InstancedMesh(transitGeo, windowMat, 76)
+for (let i = 0; i < 76; i++) { dummy.position.set(0, 10.15, -94 + i * 2.5); dummy.scale.set(1, 1, 0.42 + (i % 3) * 0.18); dummy.updateMatrix(); transitMesh.setMatrixAt(i, dummy.matrix) }
+transitMesh.instanceMatrix.needsUpdate = true; shipVisual.add(transitMesh)
+const tram = new T.Group(); shipVisual.add(tram); box(tram, 1.2, 0.7, 3.2, 0, 11, -70, hullLightMat); box(tram, 1.25, 0.25, 2.4, 0, 11.43, -70, windowMat)
 const scout = new T.Group(); scene.add(scout)
 box(scout, 2.4, 1.2, 8, 0, 0, 0, greenMat)
 box(scout, 1.1, 1, 3, 0, 1.1, -0.6, hullLightMat)
@@ -253,6 +260,7 @@ let lastGun = new Set()
 function animateScene(t) {
   const p = poseAt(t), active = activeAt(t)
   shipRoot.position.set(p.x, 0, p.z); shipRoot.rotation.y = p.heading
+  tram.position.z = -70 + ((t * 6) % 150); if (tram.position.z > 76) tram.position.z -= 150
   const heel = active?.type === 'fire' ? Math.sin(Math.min(1, Math.max(0, (t - active.start) / (active.end - active.start))) * Math.PI) * 0.026 : 0
   shipVisual.rotation.z += (heel - shipVisual.rotation.z) * 0.12
   const scoutT = ((t * 0.045) % 1 + 1) % 1, sx = -64 + scoutT * 128
