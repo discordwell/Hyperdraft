@@ -18,7 +18,7 @@ const card = (k) => k.startsWith('card:'), on = (k, b) => card(k) && k.split(':'
 
 export const lessons = [
   { state: board([['freighter', 10, 3, 1, { held: 2, count: 1 }]]), open: wheel, right: (k) => k === 'wheel:-1', then: (k) => (k === 'wheel:-1' ? ['end', 'end'] : ['end', 'end', 'end']) },
-  { state: board([['freighter', 6, 2, 1, { aims: 1, to: [7, 2, 1] }]], { hand: ['shutter', 'charge'] }), open: card, right: (k) => which(k, 0) && on(k, 1), then: () => ['end'] },
+  { state: board([['freighter', 6, 2, 1, { aims: 1, to: [7, 2, 1] }], ['toll', 5, 3, 1, { aims: 1, to: [5, 2, 1] }]], { hand: ['shutter', 'charge'] }), open: card, right: (k) => which(k, 0) && on(k, 1), then: () => ['end'] },
   { state: board([['freighter', 8, 2, 1, { to: [8, 2, 1] }]], { bays: { 0: 'charge', 1: 'charge' }, hand: ['charge'], orders: 2 }), open: (k) => k === 'fire' || card(k), right: (k) => on(k, 2), then: (k) => (card(k) ? ['fire', 'end'] : ['end']) },
   { state: board([['toll', 9, 3, 1, { aims: 1, to: [11, 3, 1] }], ['depot', 0, 8, 0, { count: 1 }]], { at: [9, 6], bays: { 1: 'shutter' }, hand: ['fighters'], torps: [[3, 6, 0]] }), open: card, right: (k) => k.includes(':s'), then: () => ['end'] },
   { state: board([['freighter', 6, 9, 3, { aims: 1, to: [7, 9, 3] }]], { hand: ['charge', 'gust'], steam: 1 }), open: card, right: (k) => on(k, 4), then: () => ['end'] },
@@ -26,7 +26,7 @@ export const lessons = [
 
 const scenes = [
   [{ state: board([['depot', 11, 6, 2, { count: 1 }]], { at: [5, 6], bays: side(['breath', 2]), orders: 2 }), keys: ['wheel:1', 'end', 'fire', 'end'] }],
-  [{ state: board([['freighter', 7, 3, 1, { count: 1, to: [7, 3, 1] }]], { bays: { 1: 'hook' }, orders: 2 }), keys: ['wheel:-1', 'fire', 'end', 'end'] }],
+  [{ state: board([['freighter', 7, 3, 1, { count: 1, to: [7, 3, 1] }]], { bays: { 1: 'hook' }, orders: 2 }), keys: ['wheel:-1', 'end', 'end'] }],
   [{ state: board([['chaser', 8, 4, 1, { count: 1, to: [8, 4, 1] }], ['toll', 7, 9, 3, { to: [7, 9, 3] }]], { at: [5, 6], bays: { 0: 'double', 1: 'charge', 4: 'charge' }, orders: 2 }), keys: ['fire', 'end'] }],
   [{ state: board([['freighter', 8, 2, 1, { count: 1, to: [8, 2, 1] }]], { bays: { 0: 'charge', 1: 'charge' } }), keys: ['fire', 'end'] }, { state: board([['freighter', 8, 2, 1, { count: 1, to: [8, 2, 1] }]], { bays: side('charge') }), keys: ['fire', 'end'] }],
   [{ state: board([['freighter', 7, 3, 1, { held: 3 }]], { at: [5, 6], bays: { 1: 'shutter' } }), keys: ['end', 'end'] }, { state: board([['freighter', 7, 3, 1, { held: 3 }]], { at: [5, 6], bays: { 1: 'charge' } }), keys: ['fire', 'end', 'end'] }],

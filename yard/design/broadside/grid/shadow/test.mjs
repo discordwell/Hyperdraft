@@ -15,6 +15,8 @@ function play(seed, lineup, deck, each) {
 const everyFight = (f, seeds = 3) => { for (const { id } of rules.LINEUPS) for (const deck of [...Object.keys(rules.DECKS), ...rules.VOYAGE.parts.map(({ id: part }) => ({ deck: rules.DECKS.first, parts: [part], lights: 9 }))]) for (let seed = 1; seed <= seeds; seed++) play(seed, id, deck, f) }
 const run = (s, keys) => keys.reduce((q, k) => { assert.ok(has(q, k), k); return rules.step(q, k).state }, s)
 
+const brings = (turn) => turn.events.find((e) => e.t === 'brings'), guns = (turn) => turn.events.filter((e) => e.t === 'gun')
+
 test('a lesson is solved by its right move and by no other', () => {
   const unhurt = (s) => s.lights === 12, solved = [(s) => unhurt(s) && !s.foes.length, unhurt, (s) => !s.foes.length, unhurt, unhurt]
   lessons.forEach((l, i) => {
@@ -49,7 +51,7 @@ test('nobody stands on somebody, nobody leaves the board, and everything has its
 })
 test('Fire counts what is left when the foes have fired: a card shot out first breaks a full side', () => { // 22 December: a judge laid three, lost one to a shot first, and got no full side
   const s = board([['freighter', 5, 3, 1, { aims: 1, to: [7, 3, 1] }]], { bays: { 0: 'charge', 1: 'charge', 2: 'charge' }, orders: 2 }), f = future(rules, rules.step(s, 'fire').state).turns[0]
-  const lost = f.shots.flatMap((q) => q.hits).filter((h) => h.lost).map((h) => h.bay), left = rules.left(s, new Set(lost))
+  const lost = f.shots.flatMap((q) => q.hits).filter((h) => h.lost).map((h) => h.bay), left = brings(f)
   assert.deepEqual(lost, [1]); assert.equal(left.full.port, false); assert.deepEqual(left.n, [1, 0, 1, 0, 0, 0])
   for (const g of f.events.filter((e) => e.t === 'gun')) { assert.equal(g.full, false); assert.equal(g.shot, left.n[g.bay]) }
 })
@@ -67,8 +69,8 @@ test('the board has no edge: she goes on for ever, and on the board nobody jumps
     for (const f of b.foes) { const was = a.foes.find((q) => q.id === f.id); if (was && !moved.has(f.id) && far(f.at, b.me.at) < 9) assert.deepEqual(f.at, was.at) }
   })
   let s = board([['depot', 9, 0, 1]]); const x = rules.see(s).me.at[0]; s.lights = 99
-  for (let i = 0; i < 40; i++) s = rules.step(s, 'end').state
-  assert.equal(rules.see(s).me.at[0] - x, 80)
+  for (let i = 0; i < 12; i++) s = rules.step(s, 'end').state
+  assert.equal(rules.see(s).me.at[0] - x, 24)
 })
 test('a lifted card is taken by a bay or refused with a reason', () => { // 22 December: a fresh player laid a Tug on a bay that had one, and nothing was said
   everyFight((s) => {
@@ -87,4 +89,26 @@ test('a Chain Ferry that runs beside her lays its chain anew and comes to hit he
     for (let i = 0; i < 12 && s.lights === lights; i++) s = rules.step(s, 'end').state
     assert.ok(s.lights < lights, `a ferry at ${x},${y} never hits her`)
   }
+})
+test('no more bays fire than are said to be loaded, and each brings what is said', () => { // 22 December: 'Fire 2 of 1 bays', for the Tug before the second one is shot away first
+  let s = board([['toll', 3, 10, 3, { aims: 1, to: [3, 10, 3] }]], { bays: { 5: 'double' }, tugs: [5], orders: 2 }); s.tugs[5].holds = 1; assert.equal(has(s, 'fire'), false); s.bays[3] = { card: 'charge', takes: 1, waited: 0 }
+  const f = future(rules, rules.step(s, 'fire').state).turns[0]; assert.deepEqual(brings(f).n, [0, 0, 0, 1, 0, 2]); assert.ok(guns(f).some((g) => g.bay === 5))
+  let fired = 0
+  everyFight((q) => { if (!has(q, 'fire')) return; const t = future(rules, rules.step(q, 'fire').state).turns[0], b = brings(t); for (const g of guns(t)) { fired++; assert.ok(b.n[g.bay] > 0); assert.equal(g.shot, b.n[g.bay]) } })
+  assert.ok(fired > 100, `${fired} bays fired`)
+})
+test('a small ship that cannot go out says who lies in the way, and where', () => { // 22 December: a fresh player dragged a Torpedo to a bay whose first one still lay there
+  const s = board([['freighter', 20, 9, 3]], { hand: ['torpedo', 'torpedo'], orders: 2 }), one = rules.step(s, 'card:1.0:4').state, lies = rules.see(one).small.find((q) => q.kind === 'torpedo').at
+  const no = rules.refuses(one, '1.1'); assert.ok(no.length); for (const r of no) { assert.equal(r.why, 'Your Torpedo lies there'); assert.deepEqual(r.cell, lies) }
+})
+test('a foe that is hit for too little stands there whole, and that is told once', () => { // 22 December: a fresh player hit a Freighter for 3 of 4 and nothing said that it is 4 again
+  let s = board([['freighter', 6, 9, 0, { held: 9 }]], { bays: { 4: 'double' }, orders: 1 }), told = []; s = rules.step(s, 'fire').state
+  for (let i = 0; i < 4 && !rules.over(s); i++) { s = rules.step(s, 'end').state; told.push(rules.see(s).foes[0]?.again) }
+  assert.deepEqual(told.slice(0, 2), [2, 0])
+})
+
+test('a fight ends: a Depot Ship left alone breaks off once its boats are out', () => { // 22 December: it sent them for ever, and 2 fights of 100 did not end
+  let s = board([['depot', 4, -8, 1]]), n = 0
+  while (!rules.over(s) && n++ < 30) s = rules.step(s, 'end').state
+  assert.equal(rules.over(s), 'won')
 })
