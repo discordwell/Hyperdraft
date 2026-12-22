@@ -95,7 +95,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "relic", name: "Relic", kind: "term", glyph: "relic", canonical: "relic", short: "A lasting item. Elite cases pay a choice of 2, the Act 1 and Act 2 bosses 1 of 3; the Fence sells them.", forms: ["relics?"], rules: [100, 101, 126] },
   { id: "elite", name: "Elite", kind: "term", canonical: "elite", short: "A harder case ringed on its lead in red pencil. It pays 30 gold, a choice of 2 relics and a choice of 5 cards. On Hard the first must be followed.", forms: ["elites?"], rules: [100, 112, 121, 132] },
   { id: "boss", name: "Boss", kind: "term", canonical: "boss", short: "Day 12's case, which ends the act.", forms: ["boss", "bosses", "boss's"], rules: [107, 101, 102] },
-  { id: "cold-open", name: "Cold open", kind: "term", short: "Day 1's fixed case.", forms: ["cold open", "cold-open"], rules: [107] },
+  { id: "cold-open", name: "Cold open", kind: "term", short: "Act 1's first case, on day 1.", forms: ["cold open", "cold-open"], rules: [107] },
   { id: "follow-up", name: "Follow-up lead", kind: "term", short: "A lead a closed case adds. It joins the board whatever its size and stays open its full lifespan.", forms: ["follow-ups?"], rules: [96, 117] },
   // The hot tip (story v2 BUILD R7; story v3 10.3's words, 2026-12-09).
   { id: "hot-tip", name: "Hot tip", kind: "term", glyph: "tip", short: "An optional step's pay: an elite lead tomorrow, for one day. Follow it that day, or it is gone for the rest of the act. With no elite left, 15 gold.", forms: ["hot tips?"], rules: [187] },

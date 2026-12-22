@@ -192,18 +192,6 @@ export class Session {
     return sceneOf(this.game, this.state.run, id);
   }
 
-  /**
-   * Whether the run stands on a later act's day 1 before its first action there (rule 186): a save there opens on the
-   * cold open's fight with its name over it (W3). The journal's last action was taken in an earlier act (the boss's
-   * reward), or there is none.
-   */
-  onActsFirstDay(): boolean {
-    const run = this.state.run;
-    if (run.act === this.game.content.acts[0].act || run.day !== 1 || this.state.screen.screen !== "encounter") return false;
-    const last = this.journal.at(-1);
-    return last === undefined ? this.state.screen.enc.turn === 1 : last.act !== run.act;
-  }
-
   /** The picture the newest close scene stands on, or null. */
   toldPlace(): string | null {
     return this.toldNow?.place ?? null;

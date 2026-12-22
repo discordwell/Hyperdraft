@@ -267,8 +267,8 @@ export const betweenCases: RunExample = {
 
 
 /**
- * The boss case: closing it heals more and offers boss relics and rares; once they are taken the next act begins with
- * its cold open (run-whole.md R8, 2026-12-06: the act card first, which is the screen's). The Ragman's Loft as encounter v2 6.5 stages it: Read out their debts first, then the cage, then the book on his wrist
+ * The boss case: closing it heals more and offers boss relics and rares; once they are taken the next act begins on its
+ * board (rule 107). The Ragman's Loft as encounter v2 6.5 stages it: Read out their debts first, then the cage, then the book on his wrist
  * beside the Ragman, and out the rag chute once he falls, his pickers coming in the moment his room is cleared.
  */
 export const boss: RunExample = {
@@ -317,13 +317,13 @@ export const boss: RunExample = {
     expect({ check: "case", steps: ["done", "done", "done", "done", [0, 2]] }, { check: "enemies", are: ["PickerA", "PickerB"] }),
     // The chute fills, the last step: victory. HP 20 heals 5 (rule 96); then the boss relic and the rare card (rule 101);
     // then, between the acts, all of the 45 missing (rule 186; 2026-12-06, BRIEF 5.14: a full heal between acts), and
-    // Act 2's cold open.
+    // Act 2's day 1, on its board (rule 107: no fight forced after a boss).
     endTurn("IndexCards", "CrossRef"),
     expect({ check: "ended", result: "victory" }, { check: "hp", is: 25 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
     act({ do: "takeRelic", at: 0 }),
     expect({ check: "relics", count: 2 }, { check: "offer", cards: 3, rarity: "rare" }, { check: "hp", is: 25 }),
     act({ do: "takeCard", at: 0, label: "Rare" }),
-    expect({ check: "hp", is: 70 }, { check: "screen", is: "encounter" }, { check: "playing", case: caseId("section_four") }, { check: "card", card: "Rare", inDeck: true }),
+    expect({ check: "hp", is: 70 }, { check: "day", is: 1 }, { check: "screen", is: "board" }, { check: "card", card: "Rare", inDeck: true }),
   ],
 };
 

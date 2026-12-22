@@ -1226,7 +1226,7 @@
     {
       "n": 107,
       "section": "2.11",
-      "text": "Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150); in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, which in the last act takes the form for the kit (rule 193).",
+      "text": "Act 1's day 1 is its cold open, a fixed case, one of three (rule 150); a later act's day 1 shows the board, with the act's first case on one of its leads; in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, which in the last act takes the form for the kit (rule 193).",
       "order": false,
       "terms": [],
       "cites": [
@@ -1237,7 +1237,7 @@
     {
       "n": 108,
       "section": "2.11",
-      "text": "On days 2 to 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).",
+      "text": "On every other day to day 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).",
       "order": false,
       "terms": [],
       "cites": [
@@ -1291,7 +1291,7 @@
     {
       "n": 114,
       "section": "2.11",
-      "text": "Three leads are on the board on day 2, and one new lead arrives on each of days 3 to 10.",
+      "text": "Three leads are on the board on the act's first board day (day 2 in Act 1, day 1 after it), and one new lead arrives on each day after that to day 10.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1299,7 +1299,7 @@
     {
       "n": 115,
       "section": "2.11",
-      "text": "Each day from day 3 starts in this order: its flags are set (rule 185), leads past their last day go cold, and then the day's new lead arrives.",
+      "text": "Each day after the first board day starts in this order: its flags are set (rule 185), leads past their last day go cold, and then the day's new lead arrives.",
       "order": true,
       "terms": [],
       "cites": [
@@ -1355,7 +1355,7 @@
     {
       "n": 121,
       "section": "2.11",
-      "text": "Each act offers 2 elite leads, the first arriving on a rolled day of 2, 3 or 5 (on day 2, as one of the three leads) and the second on a rolled day from 6 to 9.",
+      "text": "Each act offers 2 elite leads, the first arriving on a rolled day of 2, 3 or 5 (on Act 1's day 2, as one of the three leads) and the second on a rolled day from 6 to 9.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1936,7 +1936,7 @@
     {
       "n": 186,
       "section": "2.10",
-      "text": "Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; then day 1's cold open. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.",
+      "text": "Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; then the board of its day 1. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.",
       "order": true,
       "terms": [],
       "cites": [

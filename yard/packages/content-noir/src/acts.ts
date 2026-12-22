@@ -6,12 +6,12 @@ import { A1_MIDPOINT, act1EliteLeads, act1PoolLeads } from "./act1/leads.ts";
 import { streetLeads } from "./act1/street.ts";
 import { RAGMAN_PAYING, WORD_OUT } from "./flags.ts";
 import { UNION_HALL_THE_LAST_RALLY, act2BossDef, act2ColdOpens } from "./act2/spine.ts";
-import { A2_MIDPOINT, act2EliteLeads, act2PoolLeads } from "./act2/leads.ts";
+import { A2_11, A2_MIDPOINT, act2EliteLeads, act2PoolLeads } from "./act2/leads.ts";
 import { act2StreetLeads } from "./act2/street.ts";
 import { SPECIAL_POLICE, STRIKE_BROKEN, WALT_HOME } from "./act2/flags.ts";
 import { act3ColdOpens, act3Ending } from "./act3/spine.ts";
 import { act3BossDef, act3Carried } from "./act3/house.ts";
-import { A3_MIDPOINT, act3EliteLeads, act3PoolLeads } from "./act3/leads.ts";
+import { A3_7, A3_MIDPOINT, act3EliteLeads, act3PoolLeads } from "./act3/leads.ts";
 import { act3StreetLeads } from "./act3/street.ts";
 import { LEAGUE_KNOWS, TENANTS_OUT } from "./act3/flags.ts";
 import { CLERK, DOT, IDA } from "./act2/people.ts";
@@ -80,6 +80,7 @@ export const acts: readonly [ActDef, ...ActDef[]] = [
     // Story v3 7.2 and 11: ACT TWO · BLACK WATER (C11; it was Dry Work).
     name: "Black Water",
     coldOpens: act2ColdOpens,
+    opensOn: A2_11,
     boss: act2BossDef,
     midpoint: A2_MIDPOINT,
     elites: [...act2EliteLeads],
@@ -97,6 +98,7 @@ export const acts: readonly [ActDef, ...ActDef[]] = [
     act: 3,
     name: "The Long Night",
     coldOpens: act3ColdOpens,
+    opensOn: A3_7,
     boss: act3BossDef,
     midpoint: A3_MIDPOINT,
     elites: [...act3EliteLeads],

@@ -9,7 +9,7 @@ import { ASHWORTHS_MIRRORS, ATHENAEUM_CHOIR, EVERY_DEATH, LAMPLIGHTERS_ROUND, MA
 import { THE_CIVIC_IMPROVEMENT_BALL, THE_READING_ROOM } from "../act3/spine.ts";
 import { houseCases } from "../act3/house.ts";
 import { COAL_CELLAR_3, DEAD_CART, JUNGLE_COFFEE_3, LAST_CAR, PADDY_WAGON_3, SHELL_GAME_3, TRUCK_3, TWO_DRUNKS_3 } from "../act3/street.ts";
-import { A3_1, A3_1B, A3_2, A3_2B, A3_3, A3_4, A3_5, A3_6, A3_MIDPOINT } from "../act3/leads.ts";
+import { A3_1, A3_1B, A3_2, A3_2B, A3_3, A3_4, A3_5, A3_6, A3_7, A3_MIDPOINT } from "../act3/leads.ts";
 import { on } from "./act1.ts";
 import type { ActStory, CaseStory, DayOffStory, LeadStory } from "./types.ts";
 
@@ -156,6 +156,7 @@ export const act3Leads: readonly LeadStory[] = [
   { lead: A3_4, channel: "door", shows: { prop: "pawn_ticket" } },
   { lead: A3_5, channel: "paper", shows: { glass: "office/glass/cobbler" } },
   { lead: A3_6, channel: "tag" },
+  { lead: A3_7, channel: "phone", circles: ["hill"] },
   // Rosa on the telephone; the super with his lantern behind the glass (seams.pictures.md, Act 3's office).
   { lead: street("street_shell_game_act3"), channel: "door", circles: ["hill", "street"], shows: { ring: "telephone" } },
   { lead: street("street_coal_cellar_act3"), channel: "window", circles: ["flats"], about: ["bust/super"], shows: { glass: "office/glass/super" } },
