@@ -131,7 +131,9 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
         .then((answer) => {
           if (stop.signal.aborted) return;
           take(answer);
+          // Nothing to wait for ends this effect, unless the answer to a move has just changed that: then it asks on.
           if (comes(answer)) next();
+          else timer = setTimeout(next, RETRY_MS);
         })
         .catch((e) => {
           if (stop.signal.aborted) return;
