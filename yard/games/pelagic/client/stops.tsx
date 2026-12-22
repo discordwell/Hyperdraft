@@ -137,7 +137,7 @@ export function stopLayout(box: DesignBox, o: Observation | null, foot: boolean)
 
 /**
  * The faces of `n` things offered on this page: on a desk, the largest at which all of them stand in the body at once,
- * between the printed size and `LARGE_H`; a deck too long for that takes the smallest of those (a step larger on a wide
+ * between the printed size and `LARGE_H`; a deck too long for that takes the printed size (a step larger on a wide
  * desk), and the body scrolls. `under`: what else the body holds beside them, in px; `each`: what stands under each
  * card; `pair`: each is two faces with an arrow between.
  */
@@ -145,15 +145,14 @@ export function facesFor(box: DesignBox, l: StopLayout, n: number, opts: { reado
   if (box.form === "phone") return l.card;
   const w = l.body.w - 2 * l.pad;
   const h = l.body.h - 2 * l.pad - l.head - l.gap - (opts.under ?? 0);
-  const least = isWide(box) ? 256 : CARD.h;
-  for (let face = LARGE_H; face > least; face -= 4) {
+  for (let face = LARGE_H; face >= CARD.h; face -= 4) {
     const size = sized(face);
     const across = (opts.pair === true ? 2 * size.w + PAIR_ROOM : size.w) + l.gap;
     const down = face + (opts.each ?? 0) + l.gap;
     const rows = Math.ceil(n / Math.max(1, Math.floor((w + l.gap) / across)));
     if (across - l.gap <= w && rows * down - l.gap <= h) return size;
   }
-  return sized(least);
+  return sized(isWide(box) ? 256 : CARD.h);
 }
 /** A pair's arrow, its gaps and its button's edge, beside its two faces. */
 const PAIR_ROOM = 44;
