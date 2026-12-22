@@ -207,11 +207,12 @@ describe("a hunter's own rule on the page", () => {
     const mouth = (b: Board) => (b.hunter!.fate?.word === "mouth" ? b.hunter!.fate : null)!;
     const sent = went.was.fish.filter((f) => f.order.kind === "s");
     expect([mouth(went.was).enters, mouth(went.was).opens, sent.map((f) => f.goes)]).toEqual([sent.map((f) => f.id), false, ["in", "in"]]);
-    expect(mouth(out.was).inside.map((x) => [x.art, x.body.power])).toEqual(sent.map((f) => [f.art, f.plate.power]));
+    // Whisk is in there from the first turn on, till the fight is won.
+    expect(mouth(out.was).inside.filter((x) => !x.stays).map((x) => [x.art, x.body.power])).toEqual(sent.map((f) => [f.art, f.plate.power]));
     expect(out.was.hunter!.own!.count!.n).toBe(went.was.hunter!.own!.then);
     expect([mouth(out.was).opens, out.was.hunter!.own!.turns, out.was.hunter!.own!.will]).toEqual([true, true, 0]);
     // Whoever the plan has back stands on her floor, and nobody is held any more.
-    expect([mouth(out.now!).inside, out.now!.hunter!.own!.turned, out.now!.comes]).toEqual([[], true, []]);
+    expect([mouth(out.now!).inside.filter((x) => !x.stays), out.now!.hunter!.own!.turned, out.now!.comes]).toEqual([[], true, []]);
     expect(out.now!.fish.map((f) => f.name)).toEqual(expect.arrayContaining(out.was.ghosts.filter((x) => !x.goes).map((x) => x.name)));
     expect(out.was.ghosts.length).toBeGreaterThan(0);
   });
@@ -237,7 +238,7 @@ describe("a hunter's own rule on the page", () => {
   });
 
   it("Carmine rises with the health his second bar said, his pack in him and none of it left", () => {
-    const { was, now } = turns({ hunt: "boss-3", floor: ["grouper^5", "wreckfish"], health: 5 }, 1, all)[0]!;
+    const { was, now } = turns({ hunt: "boss-3", floor: ["grouper^5", "wreckfish", "rockfish^3", "goatfish"], health: 1 }, 1, all)[0]!;
     const second = was.hunter!.view!.second!;
     expect([was.hunter!.own!.turns, was.kin.length, second.now]).toEqual([true, 2, second.health + 2 * second.each]);
     expect([now!.hunter!.max, now!.hunter!.view!.second, now!.kin.length, now!.hunter!.hp]).toEqual([second.now, null, 0, was.hunter!.after]);
