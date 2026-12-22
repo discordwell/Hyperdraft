@@ -259,3 +259,25 @@ def test_a_draft_match_that_broke_is_not_a_loss(client):
     page = client.get(run).json()
     assert page["phase"] == "build" and page["record"] == [0, 0]
     assert client.post(f"{run}/play").json()["match"] != match
+
+
+def test_drafts_nobody_goes_on_with_leave_memory(client, monkeypatch):
+    """Six thousand drafts opened and never looked at again held 294 MB (2026-12-22)."""
+    monkeypatch.setattr(draft, "_open", type(draft._open)())
+    monkeypatch.setattr(draft, "OPEN_MOST", 3)
+    first = client.post("/api/draft", json={"seed": 1}).json()
+    for seed in range(2, 7):
+        client.post("/api/draft", json={"seed": seed})
+    assert len(draft._open) == 3 and first["id"] not in draft._open
+    assert client.get(f"/api/draft/{first['id']}").json() == first and len(draft._open) == 3
+
+
+def test_a_line_of_names_without_end_is_cut(visit, monkeypatch):
+    from src.table import drafting
+    call, c = visit
+    code = c.post("/api/draft", json={"seed": 5, "guest": True}).json()["guest"]["code"]
+    call("sit", code=code, name="Claude")
+    looked, found = [], drafting.found
+    monkeypatch.setattr(drafting, "found", lambda word, names: looked.append(word) or found(word, names))
+    call("try_moves", code=code, moves=["Black Lotus"] * 300)
+    assert 0 < len(looked) <= 60

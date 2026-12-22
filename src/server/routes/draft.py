@@ -34,6 +34,7 @@ log = logging.getLogger(__name__)
 router = APIRouter(prefix="/draft", tags=["draft"], dependencies=[Depends(touched)])
 _ID = re.compile(r"[0-9a-f]{16}")
 _open: "OrderedDict[str, Drafting]" = OrderedDict()     # the runs asked for lately; every one is on disk
+OPEN_MOST = 200
 _locks: dict[str, asyncio.Lock] = {}
 
 
@@ -70,9 +71,9 @@ def _load(run_id: str) -> Drafting:
 
 
 def _keep_open(drafting: Drafting) -> None:
-    """In memory, for as long as two hundred others have not been asked about since."""
+    """In memory, until ``OPEN_MOST`` others have been asked about since; it is on disk."""
     _open[drafting.run.id] = drafting
-    while len(_open) > 200:
+    while len(_open) > OPEN_MOST:
         _open.popitem(last=False)
 
 
