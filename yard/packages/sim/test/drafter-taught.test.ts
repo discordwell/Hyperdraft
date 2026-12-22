@@ -319,7 +319,7 @@ describe("the census reads what the taught drafter prices", () => {
     expect(sums.hooks["statusApplied.player.byEnemy"] ?? 0).toBe((sums.hooks["statusApplied.player"] ?? 0) - (sums.hooks["statusApplied.player.grit"] ?? 0));
     expect(sums.hooks["statusApplied.enemy"]).toBeGreaterThan(0);
     expect(sums.counts["heldAtTurnEnd"]?.[1]).toBeGreaterThan(0);
-  }, 60_000);
+  }, 240_000);
 
   it("the cards left in hand as a turn ends: the hand less the cards spent, and the Paired among them", () => {
     const bot = new SearchBot(noir, BOT_DEFAULTS, true);

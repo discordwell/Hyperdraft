@@ -24,7 +24,7 @@ function act(s: GameState, key: string): GameState {
   const a = legalActions(noir, s).find((l) => l.key.endsWith(key));
   if (a === undefined) throw new Error(`${key} is not offered: ${legalActions(noir, s).map((l) => l.key).join(" ")}`);
   const r = step(noir, s, a.action);
-  if (!r.ok) throw new Error(r.error.code);
+  if (!r.ok) throw new Error(r.rejected.reason);
   return r.state;
 }
 const fight = (id: string, relics: readonly string[], more: { flags?: never[]; gold?: number } = {}): GameState =>
