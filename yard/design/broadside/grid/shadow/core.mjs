@@ -236,8 +236,9 @@ export function end(s, weigh = false) {
   if (s.foes.length || s.late.length) { theyGo(s); sail(s); if (s.over) return s }
   come(s)
   if (s.leave) { for (const f of s.foes) say({ t: 'gone', id: fid(f), at: midOf(f), why: 'left' }); s.foes = []; s.chains = [] } // what they had laid goes with them (22 December: on a turn that was won the ice still lay there in red)
-  s.alone = !s.late.length && s.foes.filter((f) => FOES[f.kind].size >= 4).length === 1 ? s.alone + 1 : 0
-  s.leave = !s.late.length && s.foes.length && s.foes.every((f) => FOES[f.kind].size < 4 || (!FOES[f.kind].go && f.thrown >= FOES[f.kind].throws)) || s.alone > RULES.alone ? 1 : 0 // nobody big is left: the small ones fire once more and break off (the lead, 2026-12-22: no long tail once a fight is decided)
+  const big = s.foes.filter((f) => FOES[f.kind].size >= 4 && (FOES[f.kind].go || f.thrown < FOES[f.kind].throws)).length // a Depot Ship that has thrown its ice holds nobody here
+  s.alone = !s.late.length && big === 1 ? s.alone + 1 : 0
+  s.leave = !s.late.length && s.foes.length && (!big || s.alone > RULES.alone) ? 1 : 0 // nobody big is left: the small ones fire once more and break off (the lead, 2026-12-22: no long tail once a fight is decided)
   won(s); if (s.over) { s.turn++; return s }
   if (weigh) { s.steam = s.fire === 2 ? 1 : 0; s.turn++; return s }
   if (s.dark) s.dark = 2
