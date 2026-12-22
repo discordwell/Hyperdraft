@@ -48,7 +48,7 @@ export function staleKind(es: EncSim, s: LineState): Kind | null {
 }
 
 /** Every third trick of a turn is heard. */
-const THIRD = 3;
+export const THIRD = 3;
 
 /**
  * A card joins the line with `n` points: its reader reads first (the bar without its own print), then its print goes on
@@ -69,7 +69,8 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   const nose = trick && s.tricksThisTurn === 0 && holds(es, "shrine_nose") ? t.parts.shrineNose : 0;
   const cracked = trick && holds(es, "cracked_deck") ? t.parts.crackedDeck * blessingsCounted(es) : 0;
   const heavy = trick && holds(es, "heavy_wheels") ? t.parts.heavyPoints : 0;
-  points += nose + cracked + heavy;
+  // What the Notched Deck has cut into it is its own by now.
+  points += nose + cracked + heavy + (trick ? (s.notches[uid] ?? 0) : 0);
   let read = 0;
   if (d.reader !== undefined) {
     const pays = readerPays(es, s, uid, d.reader, tier);
@@ -198,6 +199,7 @@ function idle(es: EncSim, s: LineState, card: CardUid, face: CardFace): string |
   const says = clausesOf(es, card).filter((c) => c.on === "play");
   if (says.length === 0 || face.effect.some((op) => !(op.op === "mech" && op.id === LINE && op.ev === "fx"))) return null;
   const lands = (c: Clause): boolean => c.do.some((d) => d.act === "land" || d.act === "landAll");
+  if (says.every((c) => c.do.every((d) => d.act === "later")) && es.enc.piles.hand.every((h) => h.uid === card)) return "There is no other card in your hand.";
   if (says.every(lands) && s.cards.length === 0) return "Your line is empty: there is nothing to land.";
   if (!says.every((c) => priceNow(es, s, card, c) === null)) return null;
   const purse = PURSES[says[0]!.purse ?? "grip"];
@@ -238,7 +240,7 @@ export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
   return Math.max(0, chassis + night + wings + thin + owed - fewer);
 }
 
-/** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy after a ride, the codex arm's Dark God's Wheels on a fight's first turn. */
+/** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy after a ride, the sponsor's and Loose Trucks' every turn, the codex arm's Dark God's Wheels on a fight's first turn. */
 export function lineAfterDraw(es: EncSim, s: LineState): void {
   let delta = 0;
   const t = lineTuning(es.game);
@@ -249,6 +251,10 @@ export function lineAfterDraw(es: EncSim, s: LineState): void {
   }
   if (s.rode && blessingWorks(es, "afterglow")) delta += blessingSize(es, "afterglow", "energy", 1);
   if (s.sponsored) delta += t.parts.stickerEnergy;
+  if (holds(es, "loose_trucks")) {
+    delta += t.parts.looseEnergy;
+    partDid(es, "loose_trucks", t.parts.looseEnergy);
+  }
   delta = Math.max(-es.enc.player.energy, delta + s.next.energy);
   s.next.energy = 0;
   if (delta === 0) return;

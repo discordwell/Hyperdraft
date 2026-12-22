@@ -50,7 +50,7 @@ export function handCardText(es: EncSim, uid: CardUid): string {
   const def = defOf(es.game, es.run, uid);
   const tier = es.run.deck[uid]?.tier ?? 0;
   // A card a module fires has the module's words (X4b): its face's operations are not what it does.
-  const words = mechCardText(es.game, def, tier, es.run.relics, { run: es.run, fight: es, inHand: uid });
+  const words = mechCardText(es.game, def, tier, es.run.relics, { run: es.run, fight: es, inHand: uid, card: uid });
   if (words !== null) return words;
   const upgraded = tier > 0;
   const later: TextCtx = { game: es.game, combat: { es, ctx: { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired: false }, countsUnknown: true } };

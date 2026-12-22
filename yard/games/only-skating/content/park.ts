@@ -34,13 +34,13 @@ import { fight } from "./keys.ts";
 export const PARK = "a4-park";
 
 /** What the park's foes are on one setting: health, hits, and what the Receiver's hits grow by each turn. */
-export type ParkLevel = { readonly velvet: number; readonly arm: number; readonly hp: number; readonly reach: number; readonly hooks: number; readonly fast: number; readonly block: number };
+export type ParkLevel = { readonly velvet: number; readonly arm: number; readonly hp: number; readonly reach: number; readonly fast: number; readonly block: number; readonly hooks: number };
 export const PARK_LEVEL: { readonly regular: ParkLevel; readonly hard: ParkLevel } = {
-  regular: { velvet: 60, arm: 8, hp: 700, reach: 14, hooks: 5, fast: 10, block: 30 },
-  hard: { velvet: 60, arm: 12, hp: 1500, reach: 22, hooks: 8, fast: 16, block: 50 },
+  regular: { velvet: 60, arm: 10, hp: 1300, reach: 16, fast: 12, block: 35, hooks: 5 },
+  hard: { velvet: 60, arm: 14, hp: 3000, reach: 22, fast: 22, block: 60, hooks: 7 },
 };
 /** The Receiver's odd rule beside the Block it takes: its hits are this much harder every turn, from its arm's first. */
-export const INTEREST: FoeHabit = { does: "interest", n: 4, hard: 11 };
+export const INTEREST: FoeHabit = { does: "interest", n: 5, hard: 10 };
 
 /** Velvet: an offer with a small hit, and a shove; held up at 1, the arm that comes out of her. */
 const velvet = (at: ParkLevel): Foe => ({
@@ -51,14 +51,13 @@ const velvet = (at: ParkLevel): Foe => ({
   other: [move("Reach Out of Her", "reach", hit(at.arm), line("collect"))],
 });
 
-/** The Receiver: a long reach, three hooks, and a blow from behind its Block, and after each it takes the Block she has left. */
+/** The Receiver: a long reach, a blow from behind its Block, then three hooks, and after each it takes the Block she has left. Its interest is on every hook, so the third turn is the one to be ready for, or to win before. */
 const receiver = (at: ParkLevel): Foe => ({
   name: castName("holder"),
   hp: at.hp,
   habit: INTEREST,
-  half: true,
-  traits: [{ id: "collects", name: "Collector", says: "Whatever Block you have left after it hits, it takes and wears." }],
-  cycle: [move("Reach", "reach", hit(at.reach), line("collect")), move("Hooks", "hook", hits(at.hooks, 3), line("collect")), move("Hold Fast", "club", hit(at.fast), block(at.block), line("collect"))],
+  traits: [{ id: "collects", name: "Collector", says: "Whatever Block you have left after it hits, it takes and wears. It hits harder by half the Block it wears." }],
+  cycle: [move("Reach", "reach", hit(at.reach), line("collect")), move("Hold Fast", "club", hit(at.fast), block(at.block), line("collect")), move("Hooks", "hook", hits(at.hooks, 3), line("collect"))],
 });
 
 /** One foe from the two settings': Regular's numbers on its face, Hard's beside them. */
@@ -86,9 +85,9 @@ export const PARK_ROOM: NonEmpty<FoeKey> = ["velvet", ...Array.from({ length: DE
 const FOES4: readonly EnemyDef[] = [bySetting((at) => foeDefOf("velvet", velvet(at), { role: "velvet" })), bySetting((at) => foeDefOf("receiver", receiver(at), { role: "receiver" })), foeDefOf("rails_bailiff", RAILS, { role: "rails", core: "regular" })];
 
 /**
- * Act 4, as the story's act card names it: its one road is the pump room's Rest, then the park. The seam into it heals
- * all she is missing on Regular (content/map.ts `SEAM_HEAL`), so the Rest's live choices there are fixing the board and
- * the gods' last offer of two (LN614, LN634). Core's act still names a board's parts, which a run on a map reads none
+ * Act 4, as the story's act card names it: its one road is the pump room's Rest, then the park. The seam into it gives
+ * back half of what she is missing (content/map.ts `healsInto`), so a rest there is worth as much as a fix, and the
+ * gods' last offer of two stands beside them (LN614, LN634). Core's act still names a board's parts, which a run on a map reads none
  * of: each is the park.
  */
 export function act4(): ActPack {

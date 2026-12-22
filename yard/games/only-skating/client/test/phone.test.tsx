@@ -26,12 +26,12 @@ import { look } from "../art.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { CLOSER } from "../closer.tsx";
 import client from "../index.tsx";
-import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
+import { PhoneFight, besideHer, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineSize } from "../phone/pages.tsx";
 import { layerOf, zineGeometry } from "../grid.tsx";
 import { END_W, INTENT_ROOM, LINE_W, STICKER_H, perchOf, phoneCard, phoneHandRow, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
 import type { FightLayout, FightPlace, Shape } from "../shape.tsx";
-import { DRAWN_SHARE, FEET_DROP, FORMS_LAID, SET, kindGlyph } from "../shape.tsx";
+import { DRAWN_SHARE, FEET_DROP, FORMS_LAID, SET, kindGlyph, readHub } from "../shape.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { cardMarks, placeIn, spanOf } from "../table.tsx";
 
@@ -286,7 +286,7 @@ describe("every page of a run on a phone", () => {
             continue;
           }
           // What is paid for or cannot be taken back is lifted before it is taken: its control brings it up large.
-          if (a.t === "buyCard" || a.t === "buyRelic" || a.t === "upgrade") {
+          if (a.t === "buyCard" || a.t === "buyRelic" || a.t === "upgrade" || readHub(l.key as string)?.t === "take") {
             if (!drawn(html, { "data-control": CLOSER.at(l.key as string) })) missing.push(`${f.id}: ${l.key} (its closer look)`);
             continue;
           }
@@ -296,6 +296,18 @@ describe("every page of a run on a phone", () => {
       expect(pages).toBeGreaterThan(20);
       expect(missing).toEqual([]);
     });
+
+  // Regression (2026-12-22): what a foe said stood over the whole of Scuff, and a long line over the first foe's intent.
+  it("says a foe's line in the room between Scuff and the foes, on every phone and at every place", () => {
+    for (const [w, h] of [[712, 300], [750, 340], [844, 390], [932, 430]] as const) for (const f of frames.filter((x) => x.id.startsWith("encounter-") && !x.id.endsWith("-land"))) {
+      const l = phoneLayoutFor(phoneMarkup(f.save as GameState, [w, h], null).store.getSnapshot().model as never, phoneBox(w, h));
+      if (l === null) continue;
+      const r = besideHer(l), at = `${f.id} at ${w}x${h}`;
+      expect(r.x, at).toBeGreaterThanOrEqual(l.hero.feet.x + (l.hero.height * DRAWN_SHARE) / 2);
+      expect(r.w, at).toBeGreaterThanOrEqual(150);
+      for (const foe of l.foes) expect(r.x + r.w, at).toBeLessThanOrEqual(foe.plate.x + PHONE.gap);
+    }
+  });
 
   it("draws the line on a phone with each of its counts a tap's size, and the four kinds' terms", () => {
     const f = frames.find((x) => x.id === "line-open") ?? frames.find((x) => x.tags.includes("page:fight"))!;

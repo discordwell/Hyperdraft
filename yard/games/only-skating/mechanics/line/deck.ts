@@ -161,6 +161,9 @@ export function turnOf(game: Game, deck: readonly DeckCard[], r: Reads = READS):
       case "grindBlock": return 0.7 * lasts * each((f) => (f.print.grind > 0 ? f.block : 0));
       case "grinds": return 0.3 + 0.7 * bar.grind;
       case "hands": return 0.3 + 0.7 * bar.hands;
+      case "flips": return 0.3 + 0.7 * bar.flip;
+      case "spins": return 0.3 + 0.7 * bar.spin;
+      case "styles": return styles.length * inPlay + 0.3;
       case "grip": case "spent": return grip;
       case "block": return block;
       case "tricksThisTurn": return 0.5 + 0.5 * tricks;

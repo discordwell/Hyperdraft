@@ -48,6 +48,7 @@ import { cues } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLines } from "../fight.tsx";
 import client, { termsOf } from "../index.tsx";
+import { sumWords } from "../line.tsx";
 import { debtMeans } from "../offer.tsx";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
 import { CONTROL, FIG, HUB, godGlyph, mechOf } from "../shape.tsx";
@@ -55,7 +56,7 @@ import { godsOfRun } from "../turn.tsx";
 import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, lineData, owing as owingRun, tricksOf } from "./pack.tsx";
 import { answerOf, saidAt } from "../slice.tsx";
 import { sceneSpeakers, standIn } from "../standins.tsx";
-import { JUST_IN, WAITS_CHIP, debtChip, intentOf, layoutOf, saidRect } from "../table.tsx";
+import { JUST_IN, WAITS_CHIP, debtChip, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
 import { DISPLAY_EM, PART_TILE, lossLine, partNamePx, viewsOf } from "../views.tsx";
 
 const engine = client.engine;
@@ -186,6 +187,29 @@ describe("a moment of the gods", () => {
         expect(r.y + r.h, `${name} her plate`).toBeLessThanOrEqual(l.hero.plate.y);
         expect(r.y, `${name} under the bar`).toBeGreaterThanOrEqual(l.stage.y);
       }
+  });
+});
+
+// ---- the line's words ---------------------------------------------------------------------------------------------------------
+
+describe("the line's words", () => {
+  // Regression (2026-12-22): hovering the line said "Your line: 13" while its bar read 9 ×2.33 +4 and the button LAND 25.
+  it("write its sum as its bar does, and end at what every landing button says", () => {
+    const v = (s: GameState) => mechOf(client.engine.observe(s) as SkateObs)!.line;
+    const mixed = v(lay(troopers(), ["ollie_flip", "ollie_180", "boneless", "brace", "brace"], ["ollie_flip", "ollie_180", "boneless"]));
+    const deals = mixed.lands[0]!.landing.deals;
+    expect(deals).toBeGreaterThan(mixed.points.tricks + mixed.points.plain);
+    expect(sumWords(mixed)).toBe(`${mixed.points.tricks} ×${Number(mixed.times.n.toFixed(2))} +${mixed.points.plain} = ${deals}`);
+    const plain = v(lay(troopers(), ["ollie", "ollie", "brace", "brace", "brace"], ["ollie", "ollie"]));
+    expect(sumWords(plain)).toBe(String(plain.lands[0]!.landing.deals));
+  });
+
+  // Regression (2026-12-22): Quick Feet waited on a third trick past two plain cards, and nothing said they are no tricks.
+  it("count the turn's tricks on a Style that waits for the third, and a plain card is none", () => {
+    const titles = (s: GameState): readonly string[] => presentedHand(storeOf(s).getSnapshot().model)!.inPlay.map((f) => f.title);
+    const one = lay(troopers(), ["quick_feet", "ollie_flip", "ollie", "brace", "brace"], ["quick_feet", "ollie_flip"]);
+    expect(titles(one)).toEqual(["Quick Feet 1/3"]);
+    expect(titles(lay(troopers(), ["quick_feet", "ollie_flip", "ollie", "brace", "brace"], ["quick_feet", "ollie_flip", "ollie"]))).toEqual(["Quick Feet 1/3"]);
   });
 });
 

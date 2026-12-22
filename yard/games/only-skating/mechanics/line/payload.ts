@@ -8,8 +8,8 @@
 // line is emptied. Every other end is a ride (`ride.ts` `rideOn`): an empty line can only stay on, and it counts the
 // same (2.1; LN652).
 
-import type { EncSim, EndTurnPayloads, EnemyUid, Json, TurnEnd } from "../../../../packages/core/src/index.ts";
-import { addBlock, defeatEnemies, emitMech, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, Json, TurnEnd } from "../../../../packages/core/src/index.ts";
+import { addBlock, defeatEnemies, emitMech, enemyByUid, enemyDef, gainGold } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import { featsOn, settle } from "../feats.ts";
 import { blessingWorks, blessingsHeld, debtsOwed, featsInput } from "../state.ts";
@@ -18,13 +18,13 @@ import type { BarRead, CardLanding, Landing, LinePayload, LineState } from "../t
 import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
 import { barLanded, blessingSize } from "./bar.ts";
 import { foeLineOf } from "./data.ts";
-import { fire, lastTrick, spinsCounted, standing as standing_, staysNow, stood } from "./effects.ts";
+import { fire, lastTrick, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
 import { breakAims } from "./foes.ts";
 import { habitsAtTurnEnd } from "./habits.ts";
 import { giveHand, handFor } from "./hand.ts";
 import { deal, dealAll, heldPuts, landingOf, landingShares } from "./landing.ts";
 import { landPrice, ridePrice } from "./observe.ts";
-import { armOut, bringReceiver, heldUp, velvetOf } from "./park.ts";
+import { armOut, bringReceiver, heldUp, velvetOf, weigh } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
 import { payHeld, rideOn } from "./ride.ts";
 import { freshLine } from "./state.ts";
@@ -221,11 +221,27 @@ export function landMidTurn(es: EncSim, s: LineState, aim: EnemyUid | "all" | nu
   const all = aim === "all";
   const reached = all ? es.enc.enemies.filter((e) => e.hp > 0).length : 1;
   landOn(es, s, foe, { all });
+  if (es.enc.outcome === null) weigh(es, s);
   return reached;
 }
 
 /** Whether a landing now leaves her turn going on: the first of a turn, under Double Set. */
 export const landsFree = (es: EncSim, s: LineState): boolean => s.landedOn.length === 0 && holds(es, "double_set");
+
+/** The coin a landing would have thrown in the Hat on the Ground: one for every so much it has to spare as it wins the fight. */
+export const hatCoin = (es: EncSim, landing: Landing): number => (holds(es, "hat_on_the_ground") ? Math.floor(landing.spare / lineTuning(es.game).parts.hatPer) : 0);
+
+/** The Notched Deck: a landing has felled a foe, and its last trick has a point more for good, now too if it stays in the line. A card that is hers for this fight alone takes none. */
+function notchLast(es: EncSim, s: LineState): void {
+  if (!holds(es, "notched_deck")) return;
+  const last = s.cards.findLast((c) => !c.plain && es.run.deck[c.uid as CardUid]?.lifetime === "run");
+  if (last === undefined) return;
+  const n = lineTuning(es.game).parts.notch;
+  s.notches = { ...s.notches, [last.uid]: (s.notches[last.uid] ?? 0) + n };
+  last.points += n;
+  s.trickPoints += n;
+  partDid(es, "notched_deck", n);
+}
 
 /** Lands the line on `foe` (see the header); `mid`, from a card in the middle of her turn, on every foe where it says `all`. */
 function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: boolean }): void {
@@ -248,6 +264,14 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   for (const i of landing.items) if (i.by !== undefined) partDid(es, i.by, i.by === "gods_wheels" ? Math.round(landing.deals * (1 - 1 / i.n)) : i.n);
   if (landing.parts.some((p) => p.what === "most")) partDid(es, "training_wheels", t.parts.timesMost);
   if (holds(es, "grip_tape_halo")) partDid(es, "grip_tape_halo", barSize(bar) - barSize(lies));
+  if (twoToned(es, bar)) partDid(es, "two_tone_deck", t.adds.kinds[2] + t.parts.twoTone);
+  if (landing.fells.length > 0) notchLast(es, s);
+  const thrown = hatCoin(es, landing);
+  if (thrown > 0 && es.enc.outcome === "victory") {
+    gainGold(es, thrown);
+    s.paid -= thrown;
+    partDid(es, "hat_on_the_ground", thrown);
+  }
   // The golden hand answers the blow itself, before anything the landing sets off.
   if (hand !== null) giveHand(es, hand);
   // Velvet: the landing reached her when `deal` put her among the foes landed on this turn.
@@ -292,10 +316,10 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     for (const k of KINDS) s.bar[k] = landed.reduce((n, c, i) => n - (stays.cards.has(c) ? 0 : puts[i]![k]), lies[k]);
   }
   // What a landed card does as it lands is done on the empty line her next turn starts from.
-  fire(es, s, "land", {}, landed);
-  fire(es, s, "end", {}, landed);
-  if (landing.seven20) fire(es, s, "seven20", {}, landed);
-  for (const uid of landing.fells) fire(es, s, "fell", { foe: uid as EnemyUid }, landed);
+  fire(es, s, "land", { bar: lies }, landed);
+  fire(es, s, "end", { bar: lies }, landed);
+  if (landing.seven20) fire(es, s, "seven20", { bar: lies }, landed);
+  for (const uid of landing.fells) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid }, landed);
 }
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */
@@ -331,6 +355,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   if (es.enc.outcome === null) habitsAtTurnEnd(es, s);
   if (es.enc.outcome === null) breakAims(es, s);
   if (es.enc.outcome === null) armOut(es);
+  if (es.enc.outcome === null) weigh(es, s);
   if (es.enc.outcome === null && holds(es, "cargo_shorts")) partDid(es, "cargo_shorts", es.enc.piles.hand.length);
   s.whistled = false;
   s.roped = false;
