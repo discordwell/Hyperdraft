@@ -8,7 +8,7 @@ Each asks for something that would be wrong in an ordinary hunt. Twelve do it by
 
 | Act | Hunt | On the plate | Its rule | What it asks | Word |
 |---|---|---|---|---|---|
-| 1, plain | I Counted Six | Barracudinas | It strikes once for every 4 health it has left. | strike before you guard, and in fours | A |
+| 1, plain | I Counted Six | Barracudinas | It strikes once for every 4 health left, or part of 4. | strike before you guard, and in fours | A |
 | 1, plain | It Eats Anything | Tiger Shark | When it has eaten 9 food, it swims away and you win. | whose food is it | B |
 | 1, plain | From Above | Gannets | none: its kin and turns | guard with whoever can bite | none |
 | 1, plain | From Underneath | Snake Mackerel | Every other turn it dives, and nothing strikes you. | everyone out, then everyone in | none |
@@ -45,12 +45,12 @@ Five of the nineteen have a page in `bible/story.ts` already, under a plainer ti
 
 ### I Counted Six (`a1-barracudinas`, plain)
 
-**Barracudinas**, health 24, family teeth. **It strikes once for every 4 health it has left.**
+**Barracudinas**, health 24, family teeth. **It strikes once for every 4 health left, or part of 4.**
 
 Barracudinas are needle-thin silver fish that hover upright in the dark water and turn head up or head down in a moment. The men in the bathyscaphe Trieste called them silvery javelins, shooting up and down and glowing a brilliant yellow.
 
 - **Kin.** None.
-- **Turns.** rest / light(1) / light(1) / light(2) / light(3) / light(3), each of them struck once for every 4 health it has left, rounded up, so six times at 24. (Nothing grows on turn 1: these are the numbers that land.)
+- **Turns.** rest / light(1) / light(1) / light(2) / light(3) / light(3), each of them struck once for every 4 health left or part of 4, so six times at 24. The turn before its strikes get stronger, the plate says so. (Nothing grows on turn 1: these are the numbers that land.)
 - **Frenzy.** From turn 7: light(3), as many times again; grows 1.
 - **What it asks.** She strikes before she guards, and strikes in fours, because what she takes off now is a strike that never comes. Turn 4: it has 23 health and shows six strikes of 2. Nip for 2 and four strikers for 7 bring it to 14, so four strikes are left, two ghosts stop two of them and 4 reaches her. The same floor all on guard loses nothing, and leaves six strikes, of 3 each, for turn 5.
 - **Who shines.** Lifts Nip, the 1 damage of Heat ink, Shoal and Sting, which all take fish away before the strikes come. Hard for walls and for whoever waits: ghosts stop the 1s and the 2s, not the 3s.

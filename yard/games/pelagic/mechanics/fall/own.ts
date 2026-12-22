@@ -6,12 +6,12 @@
 // The forecast needs nothing from here: it plays the turn, and the rule plays with it.
 
 import type { ActionDef, EncSim, EnemyDef, EnemyState } from "../../../../packages/core/src/index.ts";
-import { enemyByUid, enemyDef, patternOf } from "../../../../packages/core/src/index.ts";
+import { actionDef, enemyByUid, enemyDef, patternOf } from "../../../../packages/core/src/index.ts";
 import type { FallState, Follower, OwnRule, OwnWord } from "../types.ts";
 import { FALL_EV } from "../types.ts";
 import { foeOf } from "./data.ts";
 import { struck } from "./block.ts";
-import { foeMark, lastOf, theHunter } from "./floor.ts";
+import { foeMark, foeRead, lastOf, theHunter } from "./floor.ts";
 import { HUNTS, huntLeaves, joinsHunt, ruleCause, showMarks, shownAction } from "./foes.ts";
 import { makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
@@ -47,7 +47,7 @@ type Moments = {
 export type OwnView = { readonly word: OwnWord; readonly says: string; readonly count: OwnCount | null; readonly now: string | null; readonly figure: number | null; readonly inside: number };
 type Word<R> = {
   readonly count?: (at: At<R>) => OwnCount;
-  readonly now?: (at: At<R>) => string;
+  readonly now?: (at: At<R>) => string | null;
   /** Where it is not the count. */
   readonly figure?: (at: At<R>) => number;
   /** Which form of its turn stands now, read as the turn is drawn, whenever the hunter is hit before the hunt's turn, and as that begins: the end of its action's id ("x3" of "turn_4_x3"), or null for the turn as written. */
@@ -80,6 +80,16 @@ const strikesIn = (a: ActionDef): boolean => a.effect.some((op) => op.op === "at
 const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W }>> } = {
   fewer: {
     count: ({ e, own }) => ({ n: strikesLeft(e.hp, own.each), of: strikesLeft(e.maxHp, own.each), what: "strikes", each: own.each }),
+    // Its strikes get stronger as well as fewer, and that is told a turn ahead.
+    now: ({ es, s, e }) => {
+      const pattern = patternOf(es.game, es, { actor: "enemy", uid: e.uid })!;
+      const strike = (turn: number): number => {
+        const id = pattern.opener[turn - 1];
+        return id === undefined ? 0 : actionDef(pattern, id, es.run.difficulty).effect.reduce((n, op) => (op.op === "attack" ? Math.max(n, Number(op.amount)) : n), 0);
+      };
+      const next = strike(es.enc.turn + 1);
+      return strike(es.enc.turn) > 0 && next > strike(es.enc.turn) ? `Next turn each strike is ${next + foeRead(s, e.uid).growth}.` : null;
+    },
     // At full health too: on Regular it has fewer to begin with than its turn as written.
     form: ({ e, own }) => `x${strikesLeft(e.hp, own.each)}`,
     forms: (e, own, turn) => (!strikesIn(turn) ? [] : Array.from({ length: strikesLeft(e.hardBaseHp ?? e.hp, own.each) }, (_, i) => `x${i + 1}`)),

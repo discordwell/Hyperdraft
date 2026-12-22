@@ -141,7 +141,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(4), heavy(7)]] },
   // Strike before you guard: what she takes off it is a strike that never comes. (Nothing grows on turn 1.)
   "a1-barracudinas": { name: "Barracudinas", health: 24,
-    own: { word: "fewer", each: 4, says: "It strikes once for every 4 health it has left." },
+    own: { word: "fewer", each: 4, says: "It strikes once for every 4 health left, or part of 4." },
     turns: [[rest("Circle")], [light(1)], [light(1)], [light(2)], [light(3)], [light(3)], [light(3)]],
     frenzy: [[light(3)]] },
   // Whose the food is: fed, it is gone sooner and strikes harder, so it never strikes three times. It needs a floor that can

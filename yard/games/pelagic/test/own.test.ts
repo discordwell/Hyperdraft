@@ -1,6 +1,9 @@
 // The hunters' own rules (mechanics/fall/own.ts), each in its own hunt: what it does, and that the turn says it before it is ended.
 
 import { describe, expect, it } from "vitest";
+import { observe } from "../../../packages/core/src/index.ts";
+import { FIGHTS } from "../content/keys.ts";
+import { foeMark } from "../mechanics/fall/floor.ts";
 import { strikesOn } from "../mechanics/fall/block.ts";
 import { endAhead, fallView } from "../mechanics/fall/observe.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
@@ -17,6 +20,52 @@ function alone(w: Water): Water {
   (enc as { enemies: typeof enc.enemies }).enemies = enc.enemies.filter((e) => e.enemy.startsWith("hunter"));
   return w;
 }
+
+describe("what a hunter is said to do", () => {
+  /** The number of each strike in the sentence of the hunter's intent. */
+  const said = (w: Water): readonly number[] | null => {
+    const { screen } = observe(w.game, w.state);
+    if (screen.view !== "encounter") throw new Error("no fight to read");
+    const hunter = screen.enemies.find((e) => e.uid === w.foe("hunter"))!;
+    return hunter.intentHidden === true || hunter.intent === null ? null : [...hunter.intent.text.matchAll(/(\d+)(?: damage)? \((?:light|heavy)/g)].map((m) => Number(m[1]));
+  };
+  const shown = (w: Water): readonly number[] => fallView(w.es, w.s).strikes.flatMap((x) => (x.foe === (w.foe("hunter") as number) && x.n !== null ? [x.n] : []));
+
+  // Three plates said one thing in the hunter's words and another in the lines of its strikes: its Dazzled strike whole, the
+  // strikes a Sting was about to take from it gone already, and those of a turn it swims away after as they were printed.
+  it.each(FIGHTS.map((f) => f.key))("%s: its words and the lines of its strikes give the same numbers, Dazzled and Stung too", (key) => {
+    const w = new Water({ hunt: key, floor: ["grouper", "krill"], food: 4 });
+    for (let turn = 2; turn <= 8 && w.state.screen.screen === "encounter"; turn++) {
+      const mark = foeMark(w.s, w.foe("hunter"));
+      mark.stung = 5;
+      if (turn % 2 === 0) mark.dazzled = 1;
+      const words = said(w);
+      if (words !== null) expect([turn, words]).toEqual([turn, shown(w)]);
+      w.end([]);
+    }
+  });
+
+  it("on the turn it leaves full, the Tiger Shark's strikes are as strong as what it has eaten made them", () => {
+    const w = new Water({ hunt: "a1-tiger", food: 20 });
+    while (endAhead(w.es, "")!.ends !== "victory") w.end();
+    expect([said(w), said(w)!.every((n) => n > 5)]).toEqual([shown(w), true]);
+  });
+});
+
+describe("the Barracudinas", () => {
+  it("strikes as often as its health now says, tells what its Sting will leave, and when its strikes get stronger", () => {
+    const w = new Water({ hunt: "a1-barracudinas", health: 23, stung: 1, hand: ["nip"] });
+    w.cast("nip", { at: "hunter" });
+    expect([comes(w).length, own(w).count!.n, endAhead(w.es, "")!.own!.count!.n]).toEqual([6, 6, 5]);
+    const told: (string | null)[] = [];
+    const first: number[] = [];
+    for (; w.es.enc.turn <= 7; w.end()) {
+      told.push(own(w).now);
+      first.push(comes(w)[0]!);
+    }
+    first.forEach((n, i) => expect([i, told[i]]).toEqual([i, (first[i + 1] ?? n) > n ? `Next turn each strike is ${first[i + 1]}.` : null]));
+  });
+});
 
 describe("the Hooded Seal", () => {
   // With no kin beside it, so that nothing blocks a strike at it and all that lands is its own.
