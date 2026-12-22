@@ -46,7 +46,7 @@ export const WORDS = {
       ask: { order: "Ask her what she would do", then: "\"I'd have asked us first.\" Then she tells you what else, and it is good advice. The boats use the time." },
       on: { order: "Go on", then: "At the house, somebody takes in the washing." },
     },
-    won: { place: "She turns her side to the ice, and on every gun the needle goes round to forty. She fires everything she has at something that isn't an enemy. Nothing happens. People have begun to talk again when the deck starts to hum. A crack runs along the wall, faster than any boat, and it stands open. A street comes loose and turns slowly in the gap, with all its doors locked. Far down in her three more engines have turned over.", says: [["Una Hale", "That was for the ice. For people we load a fortieth."], ["Sabine Orr", "The icebreaker's in. We weren't expecting her for another forty years.", "\"To everyone. The lane is open in both directions.\"\n>\n> **The Harbormaster,** that evening, from far behind"]] },
+    won: { place: "She turns her side to the ice, and on every gun the needle goes round to forty. She fires everything she has at something that isn't an enemy. Nothing happens. People have begun to talk again when the deck starts to hum. A crack runs along the wall, faster than any boat, and it stands open. A street comes loose and turns slowly in the gap, with all its doors locked. Far down in her three more engines have turned over.", says: [["Una Hale", "That was for the ice. For people we load a fortieth."], ["Sabine Orr", "To everyone. The lane is open in both directions."], ["The Harbormaster", "The icebreaker's in. We weren't expecting her for another forty years.", "that evening, from far behind"]] },
   },
   lane: {
     kept: {

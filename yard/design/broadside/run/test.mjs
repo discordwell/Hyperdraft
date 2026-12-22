@@ -23,6 +23,9 @@ test(`the chart keeps every rule of the table on ${SEEDS} seeds`, () => {
       assert.equal(all.filter((s) => s.mark === 'flag').length, R.falseFlags ? R.holds.hail : 0, `${at}: only the Cracks hide what a mark is`)
       c.rows.forEach((row, r) => { if (r + 1 < R.hardFrom) assert.ok(row.every((s) => s.kind !== 'hard'), `${at}: a hard fight in row ${r + 1}`); assert.ok(row.filter((s) => s.kind === 'hard').length <= 1, `${at}: two hard fights abreast`) })
       const pages = c.rows.flat().filter((s) => s.kind === 'works').map((s) => s.page); assert.equal(new Set(pages).size, pages.length, `${at}: a page lies open twice`); assert.ok(pages.every((p) => R.pages.includes(p)), at)
+      const whose = (row) => row.filter((s) => s.kind === 'fight').map((s) => s.trade), n = [0, 1, 2].map((t) => whose(c.rows.flat()).filter((q) => q === t).length)
+      for (const row of c.rows) assert.equal(new Set(whose(row)).size, Math.min(T.POOLS.trades, whose(row).length), `${at}: two fights of one trade abreast`)
+      assert.ok(Math.max(...n) - Math.min(...n) <= 1, `${at}: the trades stand ${n}`)
       machines.push(...all.map((s) => s.machine).filter(Boolean)); assert.equal(new Set(machines).size, machines.length, `${at}: a machine comes twice in a run`)
       c.rows.slice(0, -1).forEach((row, r) => row.forEach((_, lane) => {
         const next = on(c, r, lane); assert.ok(next.includes(lane), `${at}: straight on is shut`)

@@ -51,7 +51,7 @@ export function road(toy) {
     const hard = die.shuffle(T.hard), left = die.shuffle(Object.keys(T.parts).filter((p) => !T.hard.some((h) => h.part === p))), used = []
     const hails = hailed(c, die); let n = 0, h = 0
     const rows = c.rows.map((row, r) => row.map(({ kind, trade, soft }) => {
-      if (kind === 'fight') return { kind, trade, id: soft ? next('first', T.fights.first) : next(trade, T.fights.trades[trade]) }
+      if (kind === 'fight') return { kind, trade, id: soft ? T.fights.first[trade] ?? T.fights.first[0] : next(trade, T.fights.trades[trade]) }
       if (kind === 'hard') { const { id, part } = hard[n++ % hard.length], own = used.includes(part) ? left.pop() ?? null : part; used.push(own); return { kind, id, part: own } }
       if (kind === 'works') return { kind, way: next('ways', T.ways) }
       if (kind === 'hail') return { kind, hail: hails[h++] }
@@ -111,9 +111,7 @@ export function road(toy) {
     s.districts -= costs.districts ?? 0; s.goodwill -= costs.goodwill ?? 0; petitions(s, costs.petition ?? 0)
     for (const how of [costs.next, costs.now]) if (how) s.next = [...s.next, how]
     mend(s, gives.districts ?? 0); s.goodwill += gives.goodwill ?? 0
-    if (gives.ship) gets(s, T.ships[gives.ship])
-    if (gives.order) gets(s, card)
-    if (gives.machine) bolt(s, part)
+    if (want.gift !== false) { if (gives.ship) gets(s, T.ships[gives.ship]); if (gives.order) gets(s, card); if (gives.machine) bolt(s, part) }
     if (gives.drill && want.drill) drill(s, want.drill)
     if (gives.promise) s.promises = [...s.promises, gives.promise]
   }
@@ -136,6 +134,11 @@ export function road(toy) {
       return { id, costs, gives, can: (costs.districts ?? 0) < s.districts && (costs.goodwill ?? 0) <= s.goodwill }
     }).filter(Boolean)
   }
+  /** What comes with the answer he points at and can be left, as whatever has a drawback can: { card } or { part }, or null. `want.gift` false leaves it, and the rest of the answer stands. */
+  function gift(s) {
+    const [, gives] = STOPS[s.here?.hail]?.choices[s.want.answer] ?? [, {}]
+    return gives.ship ? { card: T.ships[gives.ship], what: 'ship' } : gives.order ? { card: s.here.card, what: 'order' } : gives.machine ? { part: s.here.part, what: 'machine' } : null
+  }
   const watches = (does) => does.reduce((n, d) => n + QUIET[d.split(':')[0]].watches, 0)
   /** What is still to be said here before she can sail, or null. */
   function asks(s) {
@@ -153,7 +156,8 @@ export function road(toy) {
     if (['desk', 'fight', 'hard'].includes(kind)) { for (const i of h.offer.keys()) add(`card:${i}`, { card: i }); if (h.drawer) add('card:drawer', { card: 'drawer' }); add('card:none', { card: null }) }
     if (kind === 'hard' && h.part) { add('part:take', { part: true, off: [] }); add('part:leave', { part: false, off: [] }) }
     if (['hail', 'chain'].includes(kind)) {
-      for (const a of answers(s)) if (a.can) add(`answer:${a.id}`, { answer: a.id, drill: undefined, off: [] })
+      for (const a of answers(s)) if (a.can) add(`answer:${a.id}`, { answer: a.id, gift: undefined, drill: undefined, off: [] })
+      if (gift(s)) { add('gift:take', { gift: true }); add('gift:leave', { gift: false, off: [] }) }
       if (w.answer && STOPS[h.hail].choices[w.answer][1].drill) for (const id of canDrill(s)) add(`drill:${id}`, { drill: id })
     }
     if (kind === 'wreck') {
@@ -255,7 +259,7 @@ export function road(toy) {
     const stop = s.end === 'won' ? { kind: 'wall' } : stopAt(s), t = s.place === 'stop' ? then(s) : s, does = s.want.does ?? []
     return {
       place: s.place, at: s.at, rows: H.rows, stop, course: s.place === 'stop' ? course(s) : { next: s.ordered, nexts: [], after: null, afters: [], back: false, set: true }, asks: s.place === 'stop' ? asks(s) : null, then: t,
-      ...(s.place === 'stop' && ['hail', 'chain'].includes(stop.kind) ? { answers: answers(s), name: STOPS[s.here.hail].name } : {}),
+      ...(s.place === 'stop' && ['hail', 'chain'].includes(stop.kind) ? { answers: answers(s), gift: gift(s), name: STOPS[s.here.hail].name } : {}),
       ...(stop.kind === 'quiet' ? { watches: { of: QUIET.watches, left: QUIET.watches - watches(does) } } : {}), ...(stop.kind === 'wreck' && s.here ? { further: WRECK.looks[s.here.shown] ?? null } : {}),
       crowded: s.place === 'stop' && (crowded(t) || !!s.want.off?.length), places: H.places, drills: canDrill(s),
     }
