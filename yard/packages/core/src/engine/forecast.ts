@@ -52,7 +52,7 @@ import type { PayloadFire } from "../mechanic.ts";
 import { mechHidesIntent, payloadsOf, runTurnStart } from "../mechanic.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { endTurnThroughEnemyTurn, runTurnEnd } from "./turn.ts";
-import { isFoundOut, playAhead } from "./public-sample.ts";
+import { SCREEN_SEED, isFoundOut, redrawPiles } from "./public-sample.ts";
 import { toldWave } from "./waves.ts";
 import { hereOf } from "./down.ts";
 import { decayStatuses, overTimeStacks } from "./statuses.ts";
@@ -214,7 +214,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
 
   if (plays) {
     const state = cloneState(es.state);
-    playAhead(state);
+    redrawPiles(state, SCREEN_SEED);
     state.run.hp = UNHURT;
     let acting: Entry | null = null;
     let events = 0;
@@ -414,7 +414,7 @@ export function payloadForecast(es: EncSim, payload: string): readonly PayloadFi
   const p = payloadsOf(es.game);
   if (p.forecast === undefined) return undefined;
   const state = cloneState(es.state);
-  playAhead(state);
+  redrawPiles(state, SCREEN_SEED);
   const copy = encSim({ game: es.game, state, log: quiet });
   if (p.problem(copy, payload) !== null) return null;
   return p.forecast(copy, payload);

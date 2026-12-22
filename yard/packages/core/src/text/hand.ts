@@ -40,7 +40,7 @@ import { createLog } from "../engine/log.ts";
 import { defOf, encSim, faceOf } from "../engine/lookup.ts";
 import { namesChosen, needsTarget, playedEffect, startCardPlay, targetsOf } from "../engine/encounter.ts";
 import { evalCondition, runEffect } from "../engine/interpreter.ts";
-import { playAhead } from "../engine/public-sample.ts";
+import { SCREEN_SEED, redrawPiles } from "../engine/public-sample.ts";
 import type { PartCtx } from "./render.ts";
 import { cardText, effectSentences } from "./render.ts";
 import { mechCardText } from "../mechanic.ts";
@@ -99,7 +99,7 @@ export function partsInHand(es: EncSim, uid: CardUid): PartCtx {
  */
 function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
   const state = cloneState(es.state);
-  playAhead(state);
+  redrawPiles(state, SCREEN_SEED);
   // During the play only the card's own hits are attacks (rule 64): a relic's or a Habit's damage is not.
   let landed: LandedHit[] | null = null;
   // The hidden piles as the part being run started, and whether one of its hits landed after they moved.
