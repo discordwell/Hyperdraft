@@ -13,7 +13,7 @@ import type { Held, TipWords } from "../src/ui/Tip.tsx";
 import { ACTING, TipLayer, Tips, clickGoesToPage, pageOfOpen, tips as pageTips } from "../src/ui/Tip.tsx";
 import { GFX_ACTING, GFX_HOLD_KEY } from "../gfx/explain.ts";
 import { EXPLAIN_DEPTH, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "../src/ui/explain.ts";
-import { forgetPages, setPagesFile } from "../src/wiki/pages.ts";
+import { forgetPages, setPagesFile, setThingPages } from "../src/wiki/pages.ts";
 import { setCardFace } from "../src/ui/card/faces.ts";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
@@ -196,6 +196,19 @@ describe("the wiki from a held explanation (rule 4)", () => {
     const card = el();
     setCardFace(card, { uid: 1, title: "Strike", text: "Deal 6.", kind: "attack", rarity: "common", art: null, glyph: null, cost: 1, upgraded: false });
     expect(pageOfOpen({ el: card, from: card, words: { title: "Strike", line: "" } })).toBe("c:strike");
+  });
+
+  // A tooltip the shell draws from the game's words alone (a bar item, a stop, an intent) names no page: the game says it.
+  it("asks the game last for a title that is no term whole, and never over a page, a term or a card the anchor names", () => {
+    pages();
+    const { tips } = page();
+    setThingPages((title) => (title.startsWith("Money") ? "t:block" : null));
+    expect(pageOfOpen(held(tips, "Money: 30"))).toBe("t:block");
+    expect(pageOfOpen(held(tips, "Day 3 of 9"))).toBe(null);
+    expect(pageOfOpen(held(tips, "Money: 30", { "data-thing": "r:bench_bell" }))).toBe("r:bench_bell");
+    expect(pageOfOpen(held(tips, "Money: 30", { "data-term": "steady" }))).toBe("t:steady");
+    forgetPages();
+    expect(pageOfOpen(held(tips, "Money: 30"))).toBe(null);
   });
 
   // Rule 4 by finger: a second tap on the word already open goes to its page.
