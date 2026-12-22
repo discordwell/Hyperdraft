@@ -54,7 +54,7 @@ export const otherDetective: Fight = {
       story: { channel: "door", circles: ["flats", "precinct"] },
     },
   ],
-  spot: { district: "lantern_row", spot: [0.7, 0.44] },
+  spot: { district: "lantern_row", spot: [0.57, 0.55] },
   story: {
     speaker: "augie", knows: ["flats", "precinct"],
     cracked: ["Miss Toole shook my hand. Then she counted her fingers."],

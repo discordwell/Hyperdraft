@@ -554,13 +554,13 @@ The Harrow Trust, Narrows branch · plate `case/the_hill_account`
 
 *He keeps the clerk in front of him for as long as he's calm.*
 
-- **Says:** "While he's calm, your hits on him land on Agnes. Shake him, or fill a step, and he isn't calm that turn."
-- **Who:** Lonnie Pike, 90. Agnes Bloor, bank clerk, 20. T1 "Nobody move." T2 16, *answer: lips*. T3 he shoots the ceiling, and his driver comes in, a Torpedo. T4 20, *answer: lips*. Round again from T2. A hit on everybody always hits Agnes.
-- **Asks:** *Get him talking*, lips or book 3, and *Her way out*, key or boot 4. After that nothing stands in front of him. Beat Pike.
+- **Says:** "Your hits on him land on Agnes. Shake him, and they land on him."
+- **Who:** Lonnie Pike, 130. Agnes Bloor, bank clerk, 20. T1 "Nobody move." T2 18, *answer: lips*. T3 he shoots the ceiling, and his driver comes in, a Torpedo. T4 24, *answer: lips*. Round again from T2. A hit on everybody hits Agnes twice, once for him.
+- **Asks:** together *Her way out*, key or boot 4 (she runs, and nobody stands in front of him), *Get him talking*, lips or book 3 (2 Shaken on him), and beat Pike. Pike down does all three.
 - **Pays:** an elite's prize. If Agnes goes down, the gold and no relic.
 - **Breaks:** hitting everybody at once.
 - **Best:** a Sweet Talk before the hits, every turn. **Wrong:** Dragnet, for the driver.
-- **Cost** 15 · **Needs** answer; out of reach (somebody in front)
+- **Cost** 15 · **Needs** answer
 
 #### 33. Yes or No, Mr. Sloane
 The coroner's inquest, County Building · plate `case/night_court`
@@ -634,9 +634,9 @@ Room 512, the Bellweather Hotel · plate `case/somebodys_been_in_her_room`
 
 *She's quicker than you are, and she can be bought.*
 
-- **Says:** "Six boxes, and the case is hers. 10 gold and she sits a turn out, 5 more each time."
-- **Who:** Miss Vera Toole, of the Toole Agency, not yours to hit. Her boxes: 1 on T1, then 2 a turn, so she is done as T4 ends. *Answer: 10 gold*, then 15, then 20. A Torpedo on T2, another on T3.
-- **Asks:** together *The bellhop's story*, lips or lens 3, *The register*, book or lens 3, and *The connecting door*, key or boot 3.
+- **Says:** "Five boxes, and the case is hers. 10 gold and she sits a turn out, 5 more each time."
+- **Who:** Miss Vera Toole, of the Toole Agency, not yours to hit. Her boxes: 1 on T1, then 2 a turn, so she is done as T3 ends. *Answer: 10 gold*, then 15, then 20. A Torpedo on T2, another on T3.
+- **Asks:** together *The bellhop's story*, lips or lens 4, *The register*, book or lens 3, and *The connecting door*, key or boot 3.
 - **Pays:** 45 gold and a card. If she fills hers first, you go home with your health and nothing else.
 - **Rewards:** gold spent in a fight, and Beat Him to It.
 - **Best:** pay her once, on the turn you would be one short. **Wrong:** pay her every turn, and win nothing.

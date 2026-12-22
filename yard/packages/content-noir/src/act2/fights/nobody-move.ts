@@ -60,7 +60,7 @@ export const nobodyMove: Fight = {
       story: { channel: "phone", circles: ["precinct"] },
     },
   ],
-  spot: { district: "lantern_row", spot: [0.42, 0.4] },
+  spot: { district: "lantern_row", spot: [0.42, 0.18] },
   story: {
     speaker: "augie", knows: ["precinct"],
     cracked: ["Agnes went back to her window. There was still a line."],
