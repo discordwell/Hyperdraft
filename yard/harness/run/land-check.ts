@@ -185,7 +185,7 @@ async function check(a: Ask): Promise<Checked> {
     }
     const lost = files.filter((f) => !met.has(f));
     if (lost.length > 0) notRun.push(`in no project of tests, so nobody ever runs ${lost.length === 1 ? "it" : "them"}: ${some(lost)}`);
-    if (everything.signal.aborted) return;
+    if (good + bad === 0) return;
     say("tests", from, `${good} passed${bad === 0 ? "" : `, ${bad} RED (advice)`}`);
   };
 
@@ -205,7 +205,10 @@ async function check(a: Ask): Promise<Checked> {
     });
     builtNow(false);
     if (everything.signal.aborted) return;
-    for (const f of p.findings) stops.push({ file: existsSync(join(YARD, "..", f.where)) ? f.where : null, what: `${UNPLAYABLE[f.kind]}: ${f.where}: ${f.what}`, again: f.again });
+    for (const f of p.findings) {
+      const named = /\b(yard\/[\w./-]+\.\w+):\d+/.exec(f.what)?.[1] ?? f.where;
+      stops.push({ file: existsSync(join(YARD, "..", named)) ? named : null, what: `${UNPLAYABLE[f.kind]}: ${f.where === named ? "" : `${f.where}: `}${f.what}`, again: f.again });
+    }
     for (const x of p.advice) if (x.code === "page.logged" && !x.message.startsWith("played with no 3D")) loud.push(x.message);
       else advice.push(`${x.path}: ${x.message}`);
     // A page nobody saw built is no page to land; a run the machine did not let be played is said.

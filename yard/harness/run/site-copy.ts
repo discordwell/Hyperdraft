@@ -26,8 +26,15 @@ const run = (cmd: string, args: readonly string[], cwd: string, env: NodeJS.Proc
   const r = spawnSync(cmd, args, { cwd, env, encoding: "utf8", maxBuffer: 1 << 28 });
   return { ok: r.status === 0, out: r.stdout ?? "", err: r.stderr ?? "" };
 };
+/** The line of a failed command that says what is wrong and the one that says where, as a bundler prints them; else its last ones. */
+export function wrongIn(said: string): string {
+  const lines = said.split("\n").map((l) => l.replace(/[\u2500-\u257f]/g, "").trim()).filter((l) => l !== "" && !/^at /.test(l));
+  const at = lines.findIndex((l) => /^\[[A-Z_]+\] |^\w*Error: /.test(l));
+  // The shell's build runs in packages/shell and names files from there.
+  return (at < 0 ? lines.slice(-3) : lines.slice(at, at + 2)).join(" / ").replace(/(?:\.\.\/){2}(?=games\/|packages\/)/g, "yard/");
+}
 const must = (r: Ran, what: string): string => {
-  if (!r.ok) throw new Error(`${what}: ${`${r.err}\n${r.out}`.trim().split("\n").slice(-3).join(" / ")}`);
+  if (!r.ok) throw new Error(`${what}: ${wrongIn(`${r.out}\n${r.err}`)}`);
   return r.out.trim();
 };
 
