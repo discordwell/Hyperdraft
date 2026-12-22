@@ -210,31 +210,34 @@ export const RELIC_ROW = 72;
 
 // ---- the shop ---------------------------------------------------------------------------------------------------------
 
-/** A price under a card on the crate: its glyph and number at 14 px. */
-export const PRICE_H = TAP;
+/** A price under a card on the crate, its glyph and number at 14 px: the least height it is drawn whole in. */
+const PRICE_LEAST = 22;
 
 /**
  * The Cash Cow's shop on a phone: her picture and line at the column's head, LEAVE at its foot and over it the one
  * control that opens Daisy's deck to take a card off her hands, with its price (LN539); the crate in the content: each
- * card at the least face with its price under it, then her fittings, in one row that scrolls sideways.
+ * card at the least face with its price under it, then her fittings, in one row that scrolls sideways. A price is a
+ * finger's size where the page has the height for it (`priceH`); on a page too short for that it is words alone, since a
+ * card held says its price too. Regression (2026-12-22): at 712 by 300 every price was cut in half by the window's foot.
  */
-export function phoneShopLayout(size: Size, need: { readonly cards: number; readonly relics: number; readonly removal: boolean; readonly line: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly remove: Rect | null; readonly lineBox: Rect } {
+export function phoneShopLayout(size: Size, need: { readonly cards: number; readonly relics: number; readonly removal: boolean; readonly line: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly priceH: number; readonly remove: Rect | null; readonly lineBox: Rect } {
   const f = phoneFrame(size);
   // Over LEAVE, the removal's one control.
   const ways = phoneWays(f.column, need.removal ? 2 : 1);
   const remove = need.removal ? ways.ways[0]! : null;
   const lineBox: Rect = { x: f.column.x, y: f.column.y, w: f.column.w, h: Math.max(0, Math.min(ways.top - GAP - f.column.y, TRADER.h + GAP + (1 + wrap(`${castName("trader")}: ${need.line}`, 12, f.column.w).lines) * lineH(12))) };
   const parts: Part[] = [part("bar", "area", f.bar), part("content", "area", f.content), part("trader", "words", lineBox, { px: 12 }), ...ways.ways.map((r) => part(r !== remove ? "leave" : "remove a card", "control", r, { px: WAY_PX }))];
-  const room = { w: f.content.w, h: f.content.h - PRICE_H };
+  const priceH = Math.max(PRICE_LEAST, Math.min(TAP, f.content.h - PHONE_FACE.h));
+  const room = { w: f.content.w, h: f.content.h - priceH };
   const n = need.cards + need.relics;
   const row = phoneFaces(n, room);
   for (let i = 0; i < n; i++) {
     const r: Rect = { x: f.content.x + i * (row.face.w + GAP), y: f.content.y, w: row.face.w, h: row.face.h };
     if (r.x + r.w > f.content.x + f.content.w + 0.5) break;
     parts.push(part(`${i < need.cards ? "card" : "fitting"} ${i + 1}`, "control", r, { in: "content" }));
-    parts.push(part(`price ${i + 1}`, "explain", { x: r.x + (r.w - 72) / 2, y: r.y + r.h, w: 72, h: PRICE_H }, { in: "content", px: 14 }));
+    parts.push(part(`price ${i + 1}`, priceH < TAP ? "words" : "explain", { x: r.x + (r.w - 72) / 2, y: r.y + r.h, w: 72, h: priceH }, { in: "content", px: 14 }));
   }
-  return { size, parts, frame: f, face: row.face, scrolls: row.scrolls, remove, lineBox };
+  return { size, parts, frame: f, face: row.face, scrolls: row.scrolls, priceH, remove, lineBox };
 }
 
 /** The Cash Cow's picture at the column's head, beside her line's first words. */

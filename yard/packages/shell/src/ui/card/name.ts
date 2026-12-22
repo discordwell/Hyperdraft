@@ -26,15 +26,15 @@ export const NAME_INK = 0.15;
  * two lines at 14 read better); last, up to three lines down to 9 px, each word whole on its line and a word wider than
  * the line broken at a syllable with a hyphen. Regression (ask T7-name-break, the third game's slice, 2026-12-11): the
  * last step broke a word anywhere, "EVERYB / ODY / BACK IN" and "CROWD / BARRIE+ / R" on 72 px faces in the deck drawer,
- * and "HELLO, EVERYBOD / Y!". 9 px stays over every size's text floor (targets.ts `screen.text-floor`, 8 px at 1024 by
+ * and "HELLO, EVERYBOD / Y!". One word that is whole on its line at 10 px stands so before any is broken. 9 px stays over every size's text floor (targets.ts `screen.text-floor`, 8 px at 1024 by
  * 768, where the design box is drawn at its own size, and 7.5 at 1280 by 720, where it is drawn at 0.94).
  */
 export function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] {
   const one = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: false }));
   const two = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: true }));
   const whole = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: true, syllables: true as const }));
-  if (narrow) return [...one([16, 15, 14, 13]), ...(words ? two([14, 13]) : []), ...one([12, 11]), ...two([12, 11]), ...whole([11, 10, 9])];
-  return [...one([18, 16, 15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11]), ...whole([11, 10, 9])];
+  if (narrow) return [...one([16, 15, 14, 13]), ...(words ? two([14, 13]) : []), ...one([12, 11]), ...two([12, 11]), ...one([10]), ...whole([11, 10, 9])];
+  return [...one([18, 16, 15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11]), ...one([10]), ...whole([11, 10, 9])];
 }
 
 /**

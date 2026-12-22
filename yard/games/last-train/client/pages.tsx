@@ -85,11 +85,11 @@ export function Plain(props: { readonly actionKey: ActionKey; readonly tip: TipW
   );
 }
 
-/** A price: the scrip glyph and the number, said of the action that pays it (B5.29-page-says). */
-export function Price(props: { readonly n: number; readonly on: readonly string[]; readonly tip: TipWords; readonly dim?: boolean; readonly style?: CSSProperties }) {
+/** A price: the scrip glyph and the number, said of the action that pays it (B5.29-page-says). `still`: words alone, no tooltip. */
+export function Price(props: { readonly n: number; readonly on: readonly string[]; readonly tip: TipWords; readonly still?: boolean; readonly dim?: boolean; readonly style?: CSSProperties }) {
   const tip = useTip(props.tip);
   return (
-    <span {...tip} {...(props.on.length === 0 ? {} : saysAttrs({ what: "costs", of: "gold", n: props.n, on: props.on }))} role="img" aria-label={props.tip.title} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", ...(props.dim === true ? { color: "var(--game-ink-steel)" } : {}), ...props.style }}>
+    <span {...(props.still === true ? {} : tip)} {...(props.on.length === 0 ? {} : saysAttrs({ what: "costs", of: "gold", n: props.n, on: props.on }))} role="img" aria-label={props.tip.title} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", ...(props.dim === true ? { color: "var(--game-ink-steel)" } : {}), ...props.style }}>
       <Glyph name="gold" size={18} />
       <span>{props.n}</span>
     </span>
@@ -180,9 +180,10 @@ const BERTH_FOOT = 14;
 
 /**
  * On a card of the deck that rides in a Berth: the Berth's picture and its carriage, over the card's foot, so two copies
- * of a card are told apart where one of them is worked on or sold (a player's look, 2026-12-21).
+ * of a card are told apart where one of them is worked on or sold (a player's look, 2026-12-21). `short`: the picture
+ * and the carriage's number alone.
  */
-export function BerthMark(props: { readonly flatcar: number; readonly name: string; readonly at?: { readonly right: number; readonly bottom: number } }) {
+export function BerthMark(props: { readonly flatcar: number; readonly name: string; readonly short?: boolean; readonly at?: { readonly right?: number; readonly left?: number; readonly bottom: number } }) {
   const fitting = Object.entries(BERTHS).find(([, n]) => n === props.flatcar)?.[0];
   const tip = useTip({ title: `Rides on carriage ${props.flatcar}`, line: `${props.name} is there in every fight, coupled free from the first turn.` });
   if (fitting === undefined) return null;
@@ -191,7 +192,7 @@ export function BerthMark(props: { readonly flatcar: number; readonly name: stri
       <span style={{ width: 20, height: 20, borderRadius: "50%", overflow: "hidden", flex: "none" }}>
         <Art artKey={`relic/${fitting}`} w={20} h={20} fit="cover" alt="" />
       </span>
-      CARRIAGE {props.flatcar}
+      {props.short === true ? props.flatcar : `CARRIAGE ${props.flatcar}`}
     </span>
   );
 }
@@ -602,13 +603,13 @@ function OutCard(props: { readonly card: TakeOutCard; readonly at: TakeOutAt; re
   const bare = phone && !at.large;
   const tip = useTip({ title: `${face.title}${face.upgraded ? "+" : ""}`, line: face.text }, { focusable: false });
   const spine = at.inSight < at.w;
-  // The card picked on a phone needs its height for its words: the one marked in the deck beside it says its carriage.
-  const berth = spine || (phone && at.large) ? undefined : props.berth;
+  const berth = spine ? undefined : props.berth;
   const foot = berth === undefined || phone ? 0 : OUT_FOOT;
   return (
     <span {...(!at.large && key !== null ? tip : {})} style={{ position: "relative", display: "block", marginBottom: at.large ? 0 : foot }}>
       <Card face={bare ? { ...face, text: NO_WORDS } : face} w={at.w} h={at.large ? at.h - foot : OUT_FACE[phone ? "phone" : "desk"].h} zone={at.zone} selected={at.selected} pick tips={!spine} spine={spine} inSight={at.inSight} kindWord={false} />
-      {berth !== undefined && <BerthMark flatcar={berth} name={face.title} at={phone ? { right: -4, bottom: 6 } : { right: 6, bottom: 2 - OUT_FOOT }} />}
+      {/* The card picked on a phone needs its whole height for its words: its mark is short, off the corner of its frame. */}
+      {berth !== undefined && <BerthMark flatcar={berth} name={face.title} short={phone && at.large} at={!phone ? { right: 6, bottom: 2 - OUT_FOOT } : at.large ? { left: -14, bottom: -10 } : { right: -4, bottom: 6 }} />}
     </span>
   );
 }
@@ -651,10 +652,10 @@ export function SoldSlot(props: { readonly w: number; readonly h: number }) {
  * tooltip. Regression (early slice, verifier r1 finding 8): it drew its name alone and its tooltip said only "150 scrip.
  * You have 129.", so Asbestos Gloves, which the Cinder card names, could not be looked up.
  */
-export function RelicDim(props: { readonly relic: string; readonly name: string; readonly text: string; readonly why: TipWords; readonly width: number }) {
+export function RelicDim(props: { readonly relic: string; readonly name: string; readonly text: string; readonly why: TipWords; readonly width: number; /** The least it stands tall: the cards beside it, on a phone. */ readonly least?: number }) {
   const tip = useTip({ title: props.why.title, line: `${props.text} ${props.why.line}` });
   return (
-    <span {...tip} role="img" aria-label={props.why.title} className="col" style={{ alignItems: "center", gap: 6, width: props.width, padding: 12, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", borderRadius: "var(--radius)" }}>
+    <span {...tip} role="img" aria-label={props.why.title} className="col" style={{ alignItems: "center", gap: 6, width: props.width, minHeight: props.least, padding: 12, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", borderRadius: "var(--radius)" }}>
       <span style={{ width: 80, height: 80 }}>
         <Art artKey={`relic/${props.relic}`} w={80} h={80} fit="contain" />
       </span>

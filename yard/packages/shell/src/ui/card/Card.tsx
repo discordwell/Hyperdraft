@@ -249,10 +249,18 @@ function LegacyKeyword(props: { readonly text: string; readonly keyword: Keyword
 
 /**
  * A title's words: as they are, or at a step of whole words (name.ts `NameStep.syllables`), each word on its line whole,
- * one wider than the line broken at a syllable with a hyphen and nowhere else.
+ * one wider than the line broken at a syllable with a hyphen and nowhere else. `plus`: an upgraded name's "+" stands on
+ * its last word and never leaves it. Regression (the bench at 1024 by 768, 2026-12-22): "COWCATCHER / +" in a hand of five.
  */
-function TitleWords(props: { readonly title: string; readonly step: NameStep }) {
-  if (props.step.syllables !== true) return <>{props.title}</>;
+export function TitleWords(props: { readonly title: string; readonly step: NameStep; readonly plus: boolean }) {
+  const plus = props.plus && <span data-plus="true">+</span>;
+  if (props.step.syllables !== true)
+    return (
+      <>
+        {props.title}
+        {plus}
+      </>
+    );
   const words = props.title.split(/(\s+)/);
   return (
     <>
@@ -262,6 +270,7 @@ function TitleWords(props: { readonly title: string; readonly step: NameStep }) 
         ) : (
           <span key={i} style={{ display: "inline-block", maxWidth: "100%" }}>
             {syllables(w)}
+            {i === words.length - 1 && plus}
           </span>
         ),
       )}
@@ -792,10 +801,9 @@ export function Card(props: CardProps) {
           {cost}
           <span className="display" style={{ flex: 1, minWidth: 0, ...(ownRow ? { flexBasis: "100%" } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
             <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>
-              <TitleWords title={f.title} step={nameStep} />
               {/* On a name of two lines the "+" stands on its last word. Regression (a player's run,
                   2026-12-22): beside the name's box it stood off by itself, level with neither line. */}
-              {f.upgraded && nameStep.wrap && <span data-plus="true">+</span>}
+              <TitleWords title={f.title} step={nameStep} plus={f.upgraded && nameStep.wrap} />
             </span>
             {f.upgraded && !nameStep.wrap && (
               <span data-plus="true" style={{ flex: "none" }}>

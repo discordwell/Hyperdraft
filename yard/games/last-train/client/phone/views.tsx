@@ -336,6 +336,16 @@ export function PhoneReward(props: Props) {
 
 // ---- the shop ----------------------------------------------------------------------------------------------------------
 
+/** What she asks for one thing on the crate, under it, `h` tall (phone/pages.tsx `phoneShopLayout`). */
+function CratePrice(props: { readonly n: number; readonly h: number; readonly on: ActionKey | null }) {
+  const small = props.h < TAP;
+  return (
+    <span style={{ height: props.h, minWidth: TAP, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <Price n={props.n} on={props.on === null ? [] : [props.on]} tip={{ title: `Costs ${props.n}`, line: "What she asks for it." }} still={small} dim={props.on === null} style={small ? { lineHeight: 1 } : FINGER} />
+    </span>
+  );
+}
+
 /** The width a fitting of the crate is drawn at on a phone: the shell's offer row, its picture beside its words. */
 const CRATE_RELIC_W = 240;
 
@@ -362,9 +372,7 @@ export function PhoneShop(props: Props) {
                 <div key={`${c.card.card}-${i}`} data-zone={ZONE.shop} style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: "none" }}>
                   {c.sold ? <SoldSlot w={L.face.w} h={L.face.h} /> : <OfferedCard face={c.card} uid={2000 + i} actionKey={k} zone={ZONE.shop} w={L.face.w} h={L.face.h} kindWord={false} tip={{ title: `Buy ${c.card.name} for ${c.price}`, line: `${kindSays(c.card.type)}It goes into your deck.` }} why={{ title: `${c.card.name} costs ${c.price}`, line: `You have ${o.run.gold}.` }} />}
                   {!c.sold && (
-                    <span style={{ minHeight: TAP, minWidth: TAP, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <Price style={FINGER} n={c.price} on={k === null ? [] : [k]} tip={{ title: `Costs ${c.price}`, line: "What she asks for it." }} dim={k === null} />
-                    </span>
+                    <CratePrice n={c.price} h={L.priceH} on={k} />
                   )}
                 </div>
               );
@@ -373,11 +381,9 @@ export function PhoneShop(props: Props) {
               const k = r.sold ? null : key("buyRelic", (a) => a["relic"] === r.relic);
               return (
                 <div key={r.relic} style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: "none", width: CRATE_RELIC_W }}>
-                  {r.sold ? <SoldSlot w={CRATE_RELIC_W} h={L.face.h} /> : k === null ? <RelicDim width={CRATE_RELIC_W} name={r.name} text={r.text} relic={r.relic} why={{ title: `${r.name} costs ${r.price}`, line: `You have ${o.run.gold}.` }} /> : <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={k} width={CRATE_RELIC_W} take={{ title: `Buy ${r.name} for ${r.price}`, line: `Bolt this ${RELIC} on for the rest of the run.` }} style={{ width: CRATE_RELIC_W }} />}
+                  {r.sold ? <SoldSlot w={CRATE_RELIC_W} h={L.face.h} /> : k === null ? <RelicDim width={CRATE_RELIC_W} name={r.name} text={r.text} relic={r.relic} why={{ title: `${r.name} costs ${r.price}`, line: `You have ${o.run.gold}.` }} least={L.face.h} /> : <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={k} width={CRATE_RELIC_W} take={{ title: `Buy ${r.name} for ${r.price}`, line: `Bolt this ${RELIC} on for the rest of the run.` }} style={{ width: CRATE_RELIC_W, minHeight: L.face.h }} />}
                   {!r.sold && (
-                    <span style={{ minHeight: TAP, minWidth: TAP, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <Price style={FINGER} n={r.price} on={k === null ? [] : [k]} tip={{ title: `Costs ${r.price}`, line: "What she asks for it." }} dim={k === null} />
-                    </span>
+                    <CratePrice n={r.price} h={L.priceH} on={k} />
                   )}
                 </div>
               );
