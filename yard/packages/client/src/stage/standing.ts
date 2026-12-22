@@ -9,6 +9,7 @@ import * as THREE from "three";
 import type { Body } from "./rig.ts";
 import type { PoseArt, Stance } from "./actors.ts";
 import { raster, RIM_PX } from "./actors.ts";
+import { at } from "../shared/assets/carried.ts";
 import { LIT_OVER } from "../../../shell/src/cinema/scene.tsx";
 import { TIE_GLSL, TIE_HUE } from "./tie.ts";
 
@@ -28,7 +29,7 @@ const read = new Map<string, Relief | null>();
 export function loadRelief(key: string): Promise<Relief | null> {
   let p = reliefs.get(key);
   if (p === undefined) {
-    p = raster(`relief/${key}.webp`)
+    p = raster(at(`relief/${key}.webp`))
       .then((c) => {
         const w = Math.floor(c.width / 3);
         const h = c.height;
