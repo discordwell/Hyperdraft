@@ -5,6 +5,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from src.cards.cube import BENCH
 from src.server.routes import draft, table
 from src.table import store
 
@@ -79,6 +80,20 @@ def test_a_run_goes_on_after_a_restart_and_ends_with_a_record(client):
     assert client.post(f"{run}/play").status_code == 409
 
 
+def test_a_draft_goes_on_with_a_card_that_went_to_the_bench(client):
+    """A draft begun before the packs changed answered 500: nobody had a rating for the card any more."""
+    page = client.post("/api/draft", json={"seed": 5}).json()
+    run = f"/api/draft/{page['id']}"
+    while page["phase"] == "pick":
+        page = client.post(f"{run}/pick", json={"cards": page["pack"][:page["take"]], "made": page["picks"]["made"]}).json()
+    path = draft._folder() / f"{page['id']}.json"
+    path.write_text(path.read_text().replace(page["deck"]["spells"][0], BENCH[0]))
+    restart()
+    page = client.get(run)
+    assert page.status_code == 200 and BENCH[0] in page.json()["pool"]
+    assert client.post(f"{run}/play").status_code == 200
+
+
 def test_a_draft_with_a_card_that_has_left_the_packs_says_so(client):
     """It and its match answered 500 at every look, and the page asked the person to try again for ever."""
     page = client.post("/api/draft", json={"seed": 5}).json()
@@ -86,6 +101,8 @@ def test_a_draft_with_a_card_that_has_left_the_packs_says_so(client):
     while page["phase"] == "pick":
         page = client.post(f"{run}/pick", json={"cards": page["pack"][:page["take"]], "made": page["picks"]["made"]}).json()
     match = client.post(f"{run}/play").json()["match"]
+    while client.get(f"/api/table/{match}", params={"since": 999, "wait": 1}).json()["turn"] != "you":
+        pass        # the other side keeps or sends back its hand, and that is written down
     gone = page["deck"]["spells"][0]
     for path in (draft._folder() / f"{page['id']}.json", store.FOLDER / f"{match}.json"):
         path.write_text(path.read_text().replace(gone, "A Card of Last Month"))

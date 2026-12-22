@@ -2,6 +2,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { BoardProps } from '../../module';
 import { Choice, Controls, Hand, MoveButton, Place, Thing, usePlay } from '../../kit';
+import { Blows } from './Blows';
 import { Held } from './Face';
 import { Gem } from './Gem';
 import { Kiln, Stones, at } from './Hearth';
@@ -31,17 +32,19 @@ function HandCard({ id }: { id: string }) {
   );
 }
 
-/** Before the first turn: your cards large, with their words, and each can go back. */
+/** Before the first turn: your cards large, with their words. One tap puts a card aside, another takes it back. */
 function Opening({ board }: { board: Hearthstone }) {
-  const { zone, card } = usePlay<Hearthstone>();
+  const { zone, card, table, make } = usePlay<Hearthstone>();
   return (
     <div className="hs-opening" style={{ '--n': board.you.hand.length } as CSSProperties}>
       {zone('you.hand').map(({ id }) => {
-        const c = card(id);
+        const c = card(id), toss = table.moves.find((m) => m.kind === 'toss' && m.targets[0] === id);
         return known(c) && (
           <Thing key={id} id={id} className="hs-dealt" data-lit={board.put_back.includes(id) ? undefined : ''} data-back={board.put_back.includes(id) ? '' : undefined}>
-            <Held id={id} card={c} />
-            <span className="hs-scroll"><b>{c.name}</b>{c.text}</span>
+            <button type="button" className="hs-toss" aria-label={toss?.label ?? c.name} onClick={() => toss && make(toss)}>
+              <Held id={id} card={c} />
+              <span className="hs-scroll"><b>{c.name}</b>{c.text}</span>
+            </button>
           </Thing>
         );
       })}
@@ -55,8 +58,9 @@ function Ask({ board }: { board: Hearthstone }) {
   // Cards that lie nowhere on the board (the dead) are held out to be chosen from.
   const [away, setAway] = useState(false);
   useLayoutEffect(() => setAway(picks.some((m) => m.targets.length > 0 && el(`thing:${m.targets[0]}`) === null)), [picks, el]);
-  if (board.phase === 'mulligan') return <div className="hs-ask">Tap the cards you do not want</div>;
-  if (hold?.picked.length && !sent) return <div className="hs-ask">{hold.source && card(hold.source)?.name}: choose a target</div>;
+  if (board.phase === 'mulligan') return table.yours ? <div className="hs-ask">Tap the cards you do not want</div> : null;
+  const asks = hold?.source ? card(hold.source) : undefined;
+  if (hold?.picked.length && !sent && asks) return <div className="hs-ask"><span>{asks.name}: choose a target<small>{hold.picked[0] === 'place:hearth' ? asks.ember : asks.in_play}</small></span></div>;
   if (ask?.by !== 'you') return null;
   if (away) return <div className="hs-lie"><Choice moves={picks} title={ask.what} /></div>;
   return <div className="hs-ask">{ask.what}{none && <MoveButton move={none} />}</div>;
@@ -70,6 +74,12 @@ function End({ board, l }: { board: Hearthstone; l: Layout }) {
   );
 }
 
+const isOpen = (v: unknown): boolean => v !== null && typeof v === 'object' && ('unsure' in v || Object.values(v).some(isOpen));
+/** Whether something hidden decides more of what a move does than which cards you draw. */
+function hidden({ cards, you: { hand: _drawn, ...you }, foe }: Hearthstone, now: Hearthstone): boolean {
+  return isOpen(you) || isOpen(foe) || Object.entries(cards).some(([id, card]) => id in now.cards && !now.you.hand.includes(id) && isOpen(card));
+}
+
 /** Everything on the board, once it is known how large the board is. */
 function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
   const { zone, preview } = usePlay<Hearthstone>();
@@ -80,7 +90,7 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
     <Scale.Provider value={k}>
       <Wall l={l} board={board} />
       {(['foe', 'you'] as const).map((who) => <Hero key={who} who={who} side={board[who]} layout={l} />)}
-      <Place name="table" className="hs-window" style={at(w)} label="The window">
+      <Place name="table" exact className="hs-window" style={at(w)} label="The window">
         <Place theirs="table" className="hs-half" data-who="foe" style={inner('foe')} label="Their side"><Lit className="hs-field" job={field(l, 'foe', k)} />
           <div className="hs-row">{zone('foe.minions').map((m) => <Minion key={m.id} {...m} who="foe" size={pane} />)}</div>
         </Place>
@@ -105,7 +115,8 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
       <div className="hs-controls" style={at(l.controls)} data-nothing={table.yours && !table.moves.some((m) => m.source !== null && m.why_not === null) ? '' : undefined}><End board={board} l={l} /><Controls /></div>
       <Ask board={board} />
       <Shards />
-      {preview && !preview.sure && <span className="hs-unsure">Something face down could change this</span>}
+      <Blows l={l} />
+      {preview && !preview.sure && hidden(preview.board as Hearthstone, board) && <span className="hs-unsure">Something hidden could change this</span>}
     </Scale.Provider>
   );
 }
