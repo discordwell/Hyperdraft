@@ -220,7 +220,7 @@ export type Which = {
  *
  * The train: `twice`: the carriages named activate twice in their own turn of a pass [any]; `{ first: n }` is the first n
  * to activate in it, and `rear` nobody where the back carriage is the front one too. `alightTimes`: an alight one
- * activates n times in it, not two [most]. `burnLate`: a carriage set alight lasts n turns longer [add]. `fireproof`:
+ * activates n times in it, not two [most]. `burnLate`: a carriage set alight, or alight as this couples, lasts n turns longer [add]. `fireproof`:
  * those named never burn up: when their time is up the fire goes out [any].
  * `spareFires`: the same, for the first n of each fight [add]. `morePasses`: a Highball makes n more [add]. `tuned`: the
  * carriages named work as if upgraded [any]. `mirror`: this one does what the one ahead of it does, n times [add].

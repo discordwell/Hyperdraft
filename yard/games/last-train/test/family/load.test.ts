@@ -291,6 +291,15 @@ describe("Fire Drill: fires put out, or longer lived", () => {
     expect(Object.keys(trainIn(endsAsSaid(game, s).state, game).cars)).toEqual(["2"]);
   });
 
+  // One coupled beside a fire did nothing for it, where its words name every alight carriage.
+  it("coupled this turn, a carriage alight already lasts a turn longer, one about to burn up too", () => {
+    const f = fightWith(game, { hand: ["ash_blanket"], cars: ["brace", "brace"] });
+    let s = endsAsSaid(game, lit(game, f.s, { 1: 1, 2: 2 }), `${f.hand[0]!}@3`).state;
+    expect(trainIn(s, game).alight).toEqual({ [f.cars[0]!]: 1, [f.cars[1]!]: 2 });
+    s = endsAsSaid(game, s).state;
+    expect(Object.keys(trainIn(s, game).cars)).toEqual(["2", "3"]);
+  });
+
   it("two of them add up, one that burns up being too late for the rest", () => {
     const f = fightWith(game, { hand: ["kerosene"], cars: ["brace", "ash_blanket", "ash_blanket"] });
     expect(Object.values(trainIn(playsAsSaid(game, f.s, `play:${f.hand[0]!}`), game).alight)).toEqual([4]);
