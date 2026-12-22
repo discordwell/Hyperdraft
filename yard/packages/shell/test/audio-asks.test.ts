@@ -165,6 +165,23 @@ describe("the beds a page plays", () => {
     expect(beds(p.world, BEDS.drums)[0]!.from).toBeCloseTo(2.5, 5);
   });
 
+  it("wait, a layer drawn first, for the loop it lies on", async () => {
+    let done: (() => void) | null = null;
+    class Slow extends RecordingWorld {
+      override loop(bed: DrawnBed, rate: number) {
+        return bed === BEDS.music ? new Promise<void>((r) => (done = r)).then(() => super.loop(bed, rate)) : super.loop(bed, rate);
+      }
+    }
+    const p = page(table({ bed: () => ["sea", "music", "drums"] }), tiny.cues, new Slow());
+    p.press();
+    await flush();
+    expect(p.world.bedsHeard()).toEqual([BEDS.sea]);
+    p.world.now = 3;
+    done!();
+    await flush();
+    expect([BEDS.music, BEDS.drums].map((b) => beds(p.world, b).map((s) => [s.at, s.from]))).toEqual([[[3, 0]], [[3, 0]]]);
+  });
+
   // Regression (the listener's check, 2026-12-22): a boss's tune as long as the sea under it came in wherever the sea
   // stood, 32 s into itself, and its opening was never heard.
   it("begin at their beginning otherwise, however long the sea has played", async () => {

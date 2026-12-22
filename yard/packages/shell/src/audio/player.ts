@@ -270,7 +270,9 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   private layBeds(): void {
     if (this.ctx === null) return;
     const [ground] = this.wanted;
-    const there = new Set(this.wanted.filter((id) => this.beds.has(id) || this.isDrawn(id)));
+    const drawn = new Set(this.wanted.filter((id) => this.beds.has(id) || this.isDrawn(id)));
+    // A layer drawn before the loop it lies on waits for it.
+    const there = new Set([...drawn].filter((id) => drawn.has(this.under(id) ?? id)));
     const kept = ground === undefined || there.has(ground) ? null : this.ground;
     for (const id of [...this.beds.keys()]) if (!this.wanted.includes(id) && id !== kept) this.endBed(id, this.mix.crossfadeMs / 1000);
     if (kept === null) this.ground = ground ?? null;
@@ -294,6 +296,13 @@ export class AudioPlayer<G extends GameShape = GameShape> {
 
   private levelOf(id: string | null): number {
     return id === this.ground && this.wanted.length > 1 ? dbToGain(-this.mix.groundUnder) : 1;
+  }
+
+  /** The loop a wanted bed is a layer of, where the page wants that one too. */
+  private under(id: string): string | null {
+    const bed: AudioBed | undefined = this.audio.beds[id];
+    const base = bed === undefined || "files" in bed ? undefined : bed.layerOf;
+    return base !== undefined && this.wanted.includes(base) ? base : null;
   }
 
   /** Whether a bed can start now; a drawn loop that cannot is asked for, and the beds are laid again once it is there. */
