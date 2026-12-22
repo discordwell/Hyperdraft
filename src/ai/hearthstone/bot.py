@@ -275,29 +275,29 @@ def reached(game: Game, me: int, line: tuple[Move, ...], seed: int) -> Game:
     return g
 
 
-def tried(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, ahead: int, seed: int, width: int = 0, nodes: int = 0) -> float:
+def tried(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, ahead: int, seed: int) -> float:
     """``me``'s chance after ``line`` in the deal ``seed`` makes of what is hidden, ``ahead`` turns on. Where the deal has
-    no such move, the player of ``carried_on`` goes on from there."""
+    no such move, the quick player goes on from there."""
     g = reached(game, me, line, seed)
     if g.turn != game.turn:
         ahead -= 1
-    return weigh.chance(g, me) if g.over else carried_on(g, me, weigh, ahead, width, nodes)
+    return weigh.chance(g, me) if g.over else carried_on(g, me, weigh, ahead)
 
 
-def slain(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, looks: int, seed: int, width: int = 0, nodes: int = 0) -> Optional[bool]:
-    """Whether the other side has a win right after ``line`` in the deal ``seed`` makes of what is hidden, looking at ``looks``
-    positions. None: it wins without looking for it, so ``tried`` has counted that deal as lost."""
+def slain(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, nodes: int, seed: int) -> Optional[bool]:
+    """Whether the other side has a win right after ``line`` in the deal ``seed`` makes of what is hidden. None: it wins
+    without looking for it, so ``tried`` has counted that deal as lost."""
     g = reached(game, me, line, seed)
     if not g.over and g.active == me:
-        g = whole_turn(g, weigh, width, nodes)
+        g = quick_turn(g, weigh)
         if not g.over:
             g.end_turn()
     if g.over or g.active == me:
         return None
-    end = whole_turn(g.clone(), weigh, width, nodes)
-    if end.over and end.winner != me:
+    quick = quick_turn(g.clone(), weigh)
+    if quick.over and quick.winner != me:
         return None
-    search = Search(g.active, ((), ()), looks)
+    search = Search(g.active, ((), ()), nodes)
     return search.far(g) <= FAR and search.line(Sight(g, ((),))) is not None
 
 
@@ -322,34 +322,14 @@ def quick_turn(g: Game, weigh: Judge) -> Game:
     return g
 
 
-def whole_turn(g: Game, weigh: Judge, width: int, nodes: int) -> Game:
-    """The seat to act plays its turn up to where it would end it: the best of a search of ``nodes`` positions, as wide as told, or
-    with no width the best move after the next (``quick_turn``)."""
-    if not width:
-        return quick_turn(g, weigh)
-    me = g.active
-    while not g.over and g.active == me:
-        found = plans(g, me, weigh, width, nodes, None)
-        if not found:  # it is asked one thing after another
-            return quick_turn(g, weigh)
-        if not found[0].moves:
-            break
-        g = found[0].game
-        if not g.blind:
-            break
-        g = g.clone()
-        g.blind = False
-    return g
-
-
-def carried_on(g: Game, me: int, weigh: Judge, turns: int, width: int = 0, nodes: int = 0) -> float:
-    """``me``'s chance after ``turns`` more turns of either side (``whole_turn``), the one running included. Uses ``g`` up."""
+def carried_on(g: Game, me: int, weigh: Judge, turns: int) -> float:
+    """``me``'s chance after ``turns`` more turns of either side, the one running included. Uses ``g`` up."""
     while g.phase == "mulligan":
         for id in toss(g, g.active):
             g.do(Move("toss", id))
         g.do(Move("done"))
     while True:
-        g = whole_turn(g, weigh, width, nodes)
+        g = quick_turn(g, weigh)
         turns -= 1
         if g.over or turns <= 0:
             mover = g.active
@@ -369,8 +349,6 @@ class Level:
     ahead: int = 4  # turns of either side each of them is played on
     seconds: float = 2.0  # when a person waits
     sure: int = 0  # positions looked at for a win this turn, and as many again for a way not to lose in the next; 0: it looks for neither
-    wide: int = 0  # how wide each turn played on is searched, among ``deep`` positions; 0: move by move
-    deep: int = 0
 
 
 LEVELS = {
@@ -423,7 +401,7 @@ class Bot:
                     break
                 deal = self.rng.getrandbits(40)
                 for i in alive:
-                    total[i] += tried(game, me, lines[i], self.weigh, e.ahead, deal, e.wide, e.deep)
+                    total[i] += tried(game, me, lines[i], self.weigh, e.ahead, deal)
                     count[i] += 1
             alive.sort(key=lambda i: -total[i] / max(1, count[i]))
             if r < rounds - 1:
