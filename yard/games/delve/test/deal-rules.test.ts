@@ -9,13 +9,16 @@ import { IDS } from "../content/act1/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import { canTake } from "../mechanics/course/events.ts";
-import { forecast } from "../mechanics/course/forecast.ts";
+import { forecast, preview } from "../mechanics/course/forecast.ts";
 import { forgeMenu } from "../mechanics/course/forge.ts";
 import type { Kind, KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../mechanics/course/kinds.ts";
 import { rowOf } from "../mechanics/course/row.ts";
+import { cardText } from "../mechanics/course/words.ts";
 import type { Entry } from "./helpers/course-fixture.ts";
 import { courseEvents, courseIn, deckOf, edit, foeAt, raise, read, work } from "./helpers/course-fixture.ts";
+import type { FoeFight, FoePut, Row } from "./helpers/foe-fight.ts";
+import { asShown, foeFight } from "./helpers/foe-fight.ts";
 
 const KIND_KEYS = Object.keys(KINDS) as KindKey[];
 /** The kind of a card in the deck. */
@@ -23,8 +26,8 @@ const kindOf = (s: GameState, uid: number): Kind => KINDS[KIND_KEYS.find((k) => 
 /** The course as the dealt game holds it. */
 const courseOf = (dealt: Game) => dealt.rules.mechanics.defining!;
 
-type Deal = "double-or-nothing" | "borrow-what-you-like" | "you-broke-it";
-const DEALS: readonly Deal[] = ["double-or-nothing", "borrow-what-you-like", "you-broke-it"];
+type Deal = "double-or-nothing" | "borrow-what-you-like" | "you-broke-it" | "pass-it-down";
+const DEALS: readonly Deal[] = ["double-or-nothing", "borrow-what-you-like", "you-broke-it", "pass-it-down"];
 
 /** A new run under a deal, and the game it plays. */
 function runOf(deal: Deal): { readonly dealt: Game; readonly state: GameState } {
@@ -294,3 +297,98 @@ describe("You Broke It, You Keep It", () => {
 
 /** A foe's id in the pack. */
 const foeIdOf = (g: Game, key: string): string => Object.keys(g.content.enemies).find((k) => k === `delve_${key}`)!;
+
+describe("Pass It Down", () => {
+  const { dealt } = runOf("pass-it-down");
+  const says = (k: KindKey, g: Game, tier = 1) => cardText(g, g.content.cards[kindId(k)]!, tier)!;
+  /** Two foes that wait, both lit, with health enough to stand through any row: so a hit is the row's own number. */
+  const WAITS: readonly FoePut[] = [{ key: "bear", stilled: true, full: 900 }, { key: "bear", stilled: true, full: 900 }];
+  const laid = (r: Row, g: Game = dealt, foes = WAITS): FoeFight => foeFight(foes, r, { game: g, meadow: true, lit: true, len: 8 });
+  /** Each card of the row as [tier, times], left to right, once the turn has gone as it was shown. */
+  const fires = (r: Row, g: Game = dealt): (readonly [number, number])[] => {
+    const f = laid(r, g);
+    asShown(f);
+    const all = forecast(g, f.s, f.payload)!;
+    return f.uids.flatMap((uid) => all.filter((x) => x.uid === uid).slice(-1).map((x) => [x.tier, x.times] as const));
+  };
+  const hits = (r: Row, g: Game = dealt) => asShown(laid(r, g)).hits;
+
+  it("every card that says one of the two words says the other, and no card else changes a word", () => {
+    expect(says("shim", dealt)).toContain("Every card to the right gains 2 tiers.");
+    expect(says("cairn", dealt)).toContain("The next card gains a tier.");
+    expect(says("temper", dealt)).toContain("If the next card is an edge, it gains 2 tiers for each edge it counts as.");
+    expect(says("brace", dealt)).toContain("If a card to the right digs, Guard 6 more.");
+    for (const c of Object.values(dealt.content.cards)) {
+      if (dealt.content.notOffered?.includes(c.id) === true) continue;
+      const [was, is] = [cardText(game, c, 1), cardText(dealt, c, 1)];
+      if (was === is) expect(was ?? "", c.id).not.toMatch(/\bnext card\b|next block|cards? to (the|its) right/i);
+    }
+  });
+
+  it("what lifted the next card lifts the row, and what lifted the row lifts the next card alone", () => {
+    expect(fires(["shim", "pick", "pick", "pick"])).toEqual([[1, 1], [3, 1], [3, 1], [3, 1]]);
+    expect(fires(["shim", "pick", "pick", "pick"], game)).toEqual([[1, 1], [3, 1], [1, 1], [1, 1]]);
+    expect(fires([{ stands: "cairn" }, "pick", "pick", "pick"])).toEqual([[1, 1], [2, 1], [1, 1], [1, 1]]);
+    expect(fires([{ stands: "cairn" }, "pick", "pick", "pick"], game)).toEqual([[1, 1], [2, 1], [2, 1], [2, 1]]);
+  });
+
+  it("Temper lifts the next card alone, twice where it counts as two edges, and nothing where it is no edge", () => {
+    expect(fires([{ stands: "temper" }, "pick", "pick"])).toEqual([[1, 1], [3, 1], [1, 1]]);
+    expect(fires([{ stands: "temper" }, "sledge", "pick"])).toEqual([[1, 1], [5, 1], [1, 1]]);
+    expect(fires([{ stands: "temper" }, "brace", "pick"])).toEqual([[1, 1], [1, 1], [1, 1]]);
+  });
+
+  it("a card that says either fires once, whatever stands before it; the rest fire twice behind Swing Through", () => {
+    expect(fires(["swing", "swing", "shim", "pick"])).toEqual([[1, 1], [1, 1], [1, 1], [3, 3]]);
+    expect(fires([{ stands: "guide" }, "chisel", "pick"])).toEqual([[1, 1], [1, 1], [2, 2]]);
+    // Brace asks whether a card to the right digs, and says neither word.
+    expect(fires(["swing", "brace", "pick"])).toEqual([[1, 1], [1, 2], [1, 2]]);
+    // Without the deal the same row fires a lifter as often as it is told to.
+    expect(fires(["swing", "shim", "pick"], game)).toEqual([[1, 1], [1, 2], [5, 1]]);
+  });
+
+  it("a Brace guards more once, as the first card anywhere to its right digs ore, however many dig", () => {
+    const guard = (r: Row, g: Game = dealt): number => {
+      const f = laid(r, g);
+      asShown(f);
+      return preview(g, f.s, f.payload)!.guards.reduce((n, x) => n + x.n, 0);
+    };
+    const far: Row = ["brace", "chisel", null, null, null, null, null, "pick"], both: Row = ["brace", "claimcairn", null, null, null, null, null, "pick"];
+    expect([guard(far), guard(both), guard(["brace", "pick", "pick"])]).toEqual([12, 12, 6]);
+    expect(guard(far, game)).toBe(6);
+  });
+
+  it("Cast the Light throws every hit of the row at every foe, and a wall it reaches gains for each", () => {
+    expect(hits(["cast", "pick", "pick"])).toHaveLength(4);
+    expect(hits(["cast", "pick", "pick"], game)).toHaveLength(3);
+  });
+
+  it("Wheelbarrow brings the whole row back to the hand", () => {
+    // What comes back stands first in the next hand, and what was drawn comes after it.
+    const back = (g: Game, n: number) => {
+      const f = laid(["barrow", "pick", "mattock", "brace"], g);
+      return read(asShown(f).next, g).enc.piles.hand.slice(0, n).map((h) => f.uids.indexOf(h.uid)).sort();
+    };
+    expect(back(dealt, 3)).toEqual([1, 2, 3]);
+    expect(back(game, 2)[1]).toBe(1);
+  });
+
+  it("Buttress and Gatepost stand by the next wall and by no other", () => {
+    const foes: readonly FoePut[] = [{ key: "bear", move: "Swipe", full: 900 }];
+    const struck = (r: Row) => asShown(laid(r, dealt, foes)).hits;
+    expect(struck([{ stands: "buttress" }, { stands: "wall" }]).length).toBe(1);
+    expect(struck([{ stands: "buttress" }, null, { stands: "wall" }]).length).toBe(0);
+    const wall = { stands: { kind: "wall", health: 10 } } as const;
+    const f = laid([{ stands: "gatepost" }, wall, wall]);
+    const [near, far] = f.uids.slice(1).map((u) => courseIn(asShown(f).next, dealt).built.find((x) => x.uid === u)!.health);
+    expect(near! - far!).toBe(2);
+  });
+
+  it("a saved run opens on the same pack and plays the same turn", () => {
+    const f = laid(["shim", "pick", "pick"]);
+    const back = JSON.parse(JSON.stringify(f.s)) as GameState;
+    const opened = gameForRun(game, back.run);
+    expect(opened.content.cards).toEqual(dealt.content.cards);
+    expect(work(back, f.payload, opened).state).toEqual(work(f.s, f.payload, dealt).state);
+  });
+});

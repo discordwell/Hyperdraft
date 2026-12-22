@@ -405,7 +405,7 @@ export function tierPerTiers(op: Settled<OpOf<"tierPer">>, k: number): number {
 export const guardRiseOf = (op: OpOf<"guardRise">, m: number, k: number): number => m * (op.base + rise(k));
 
 /** The blocks a word reaches from a thing standing, at the leaf: next is the block after its last, if any; from beside the course, next none and right every block. */
-function reachedAtLeaf(at: "next" | "right", thing: Built, len: number): number {
+export function reachedAtLeaf(at: "next" | "right", thing: Built, len: number): number {
   // The integrator (2026-12-12; P-lamplight's join 4): from beside the course "right" reaches every block (work.ts `reach`).
   if (thing.at < 0) return at === "right" ? len : 0;
   const after = Math.max(0, len - (thing.at + thing.width));

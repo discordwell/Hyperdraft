@@ -234,6 +234,24 @@ export const PART_SHOTS: Readonly<Record<PartKey, PartShot>> = {
     k.rod(C.white, [0, -.96, 0], [0, .36, 0], .62, .68, 40); k.rod(C.mud, [0, .34, 0], [0, .38, 0], .6, .6, 40); k.ring(C.white, .38, .1, { at: [.76, -.3, 0] }); k.words('4:00', C.red, .98, .42, { at: [-.04, -.3, .69] });
     for (const x of [-.3, 0, .3]) k.wire(C.cream, [[x, .56, 0], [x+.12, .78, 0], [x-.1, 1, 0], [x+.06, 1.24, 0]], .06);
   } },
+  // The undercity's three: a tin of Brother Many's, Lost Property itself, and what the Inspector would not lend anybody.
+  can_of_worms: { ground: 0x86b04a, from: [-10, 16], build(k) {
+    k.rod(C.steel, [0, -1.2, 0], [0, .1, 0], .74, .74, 44); for (const y of [-1.18, .08]) k.ring(C.steel, .74, .06, { at: [0, y, 0], turn: [90, 0, 0] }); k.rod(C.red, [0, -1, 0], [0, -.12, 0], .755, .755, 44); k.words('WORMS', C.cream, 1.16, .44, { at: [0, -.56, .77] });
+    k.rod(C.steel, [-.98, .2, -.3], [-1.06, .92, -.5], .7, .7, 40);
+    const worm = (pts: readonly (readonly [number, number, number])[], r: number) => { k.wire(C.pink, pts, r); const [x, y, z] = pts.at(-1)!; k.ball(C.pink, r*1.15, { at: [x, y, z] }); for (const s of [-1, 1]) { k.ball(C.white, r*.5, { at: [x+s*r*.6, y+r*.5, z+r*.9] }); k.ball(C.black, r*.24, { at: [x+s*r*.6, y+r*.5, z+r*1.32] }); } };
+    worm([[0, -.2, 0], [.04, .5, .1], [-.24, .86, .16], [0, 1.3, .2]], .17); worm([[.3, -.2, .1], [.46, .4, .2], [.92, .56, .3], [1.12, .12, .4], [1.2, -.3, .44]], .15); worm([[-.3, -.2, .2], [-.4, .36, .4], [-.66, .3, .66], [-.76, -.2, .8]], .14); worm([[.2, -.1, -.2], [.5, .7, -.1], [.8, 1, 0], [.72, 1.36, .1]], .12);
+  } },
+  finders_keepers: { ground: 0xe0683c, from: [-22, 10], build(k) {
+    const teal = 0x2f9aa0; k.box(teal, 2, .9, 1.1, { at: [0, -.24, 0] }); k.sub({ at: [0, .36, -.5], turn: [-34, 0, 0] }).box(teal, 2, .5, 1.1, { at: [0, .24, .5] }); k.box(C.black, 1.8, .3, .9, { at: [0, .24, .02] });
+    for (const x of [-.74, .74]) k.box(C.brass, .2, .94, 1.14, { at: [x, -.24, 0] });
+    for (let i = 0; i < 8; i++) { const x = -.84+i*.24; k.ball(C.white, .12, { at: [x, .26, .54] }); k.ball(C.white, .11, { at: [x, .66, .5] }); }
+    k.cut(C.pink, [[-.26, 0], [.26, 0], [.24, -.6], [0, -.78], [-.24, -.6]], .1, { at: [.1, .2, .68], turn: [-8, 0, 0] }); k.box(C.cream, .5, .7, .04, { at: [.08, -.3, .8], turn: [-8, 0, 14] }); k.words('2', C.red, .3, .36, { at: [.08, -.28, .84], turn: [-8, 0, 14] });
+    for (const [x, z] of [[-.8, .4], [.8, .4], [-.5, -.4], [.5, -.4]] as const) { k.rod(C.skin, [x, -.68, z], [x*1.16, -1.16, z], .14); k.ball(C.skin, .2, { at: [x*1.2, -1.18, z+.12], size: [1, .6, 1.5] }); }
+  } },
+  stamp_of_approval: { ground: 0x8f6fd0, from: [-16, 14], build(k) {
+    k.sub({ at: [-.06, .3, .1], turn: [0, 0, -14] }).rod(C.wood, [0, 0, 0], [0, .8, 0], .16, .22); const s = k.sub({ at: [-.06, .3, .1], turn: [0, 0, -14] }); s.ball(C.wood, .36, { at: [0, .92, 0] }); s.box(C.wood, 1.3, .3, .8, { at: [0, -.06, 0] }); s.box(C.red, 1.24, .16, .76, { at: [0, -.28, 0] });
+    k.box(C.cream, 2.4, .08, 1.5, { at: [.1, -1, .1] }); k.words('FREE', C.red, 1.5, .8, { at: [.5, -.95, .36], turn: [-90, 0, 8] }); k.ring(C.red, .1, .001, { at: [.5, -.94, .3] });
+  } },
 };
 
 /** A hopper: a square mouth narrowing down. */

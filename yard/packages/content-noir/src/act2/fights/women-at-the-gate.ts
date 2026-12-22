@@ -4,10 +4,10 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
-import { action, advance, cycle, fleeAll, says, setFlag, step, symbols, together, wave } from "../../dsl.ts";
+import { action, advance, cycle, fleeAll, later, says, setFlag, step, symbols, together, wave } from "../../dsl.ts";
 import { PRECINCT_DICK, TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
-import { WALT_HOME } from "../flags.ts";
+import { RANG_MIDPOINT, WALT_HOME } from "../flags.ts";
 import { MRS_SABO_PERSON, NELL } from "../people.ts";
 
 const WOMEN_AT_THE_GATE = caseId("the_women_at_the_gate");
@@ -42,7 +42,7 @@ export const womenAtTheGate: Fight = {
     people: [{ who: NELL, at: 0.06 }, { who: MRS_SABO_PERSON, at: { x: 0.565, lift: 0.05 } }, { who: MRS_URBAN, at: { x: 0.71, lift: 0.05 } }],
     enemies: [slot(PUSHER), slot(PUSHER), slot(PUSHER), slot(PRECINCT_DICK)],
     // More of them than it is worth beating: what is in the crates is why you came.
-    waves: [wave([slot(TORPEDO)], 3), wave([slot(TORPEDO)], 4), wave([slot(PRECINCT_DICK)], 7), wave([slot(TORPEDO)], 9), wave([slot(PRECINCT_DICK)], 11)],
+    waves: [wave([slot(TORPEDO), later(RANG_MIDPOINT, TORPEDO)], 3), wave([slot(TORPEDO)], 4), wave([slot(PRECINCT_DICK)], 7), wave([slot(TORPEDO)], 9), wave([slot(PRECINCT_DICK)], 11)],
     scene: { name: "The Ore Track", pattern: null },
     beats: [
       together(

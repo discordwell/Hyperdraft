@@ -124,7 +124,7 @@ export function rewardMarks(parts: readonly PartView[]): Tile["reward"] {
     if (p.part === "heal") return { sym: "heal", n: `+${p.amount}` };
     // The hot tip: a lead card with a clock, or, with no elite left for it, its gold.
     if (p.part === "tip") return p.gold === null ? { sym: "tip", n: null } : { sym: "coin", n: `+${p.gold}` };
-    return { sym: partSymbol(p), n: null };
+    return { sym: partSymbol(p), n: p.part !== "mech" ? null : p.ev === "crash" ? `${p.n}` : `+${p.n}` };
   };
   return [...parts.filter((p) => p.part !== "flag"), ...parts.filter((p) => p.part === "flag")].map(mark);
 }

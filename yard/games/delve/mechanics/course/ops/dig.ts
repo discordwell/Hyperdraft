@@ -123,7 +123,11 @@ function take(x: FireCtx, got: number, along: boolean): void {
   for (const cart of standing) for (const op of x.r.data(cart.card).ops) if (op.op === "oreExtra") packOre(x, stepsAt(op.n, cart.tier) * got, cart.at < 0 ? { card: cart.uid } : { card: cart.uid, block: cart.at });
   for (const lode of standing)
     for (const op of x.r.data(lode.card).ops) if (op.op === "oreHits") x.strike(lode.uid, x.foes(op.who, lode), () => op.per * got, { block: lode.at });
-  if (x.b >= 0) for (const owed of x.w.digGuard[x.b]!.splice(0)) port.guard(owed.n, owed.by);
+  for (const owed of x.b < 0 ? [] : x.w.digGuard[x.b]!) {
+    if (owed.paid) continue;
+    owed.paid = true;
+    port.guard(owed.n, owed.by);
+  }
 }
 
 /**
@@ -216,7 +220,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
         if (next !== null && !isDigger(next.card, next.data, x.r)) x.port.emit("nothing", 1, { card: x.s.uid, block: x.b });
       }
     },
-    words: () => "if the next card digs, it digs as if it were on the seam's face, even a covered one. That ore counts as ore beyond the seam's own",
+    words: (op) => `${op.at === "next" ? "if the next card digs, it digs" : "every card to the right that digs, digs"} as if it were on the seam's face, even a covered one. That ore counts as ore beyond the seam's own`,
     worth: () => 0,
     scales: () => [],
   },
@@ -227,9 +231,10 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     part: "P-lode",
     fields: { at: is.word("next"), size: is.size },
     fire: (op, x) => {
-      for (const b of x.reach(op.at, x.end)) x.w.digGuard[b]!.push({ by: x.s.uid, n: sizeAt(x.r.t, op.size, x.tier) });
+      const owed = { by: x.s.uid, n: sizeAt(x.r.t, op.size, x.tier), paid: false };
+      for (const b of x.reach(op.at, x.end)) x.w.digGuard[b]!.push(owed);
     },
-    words: (op, s) => `if the next card digs, Guard ${s.n(op.size)} more`,
+    words: (op, s) => `if ${op.at === "next" ? "the next card" : "a card to the right"} digs, Guard ${s.n(op.size)} more`,
     worth: () => 0,
     scales: () => [],
   },

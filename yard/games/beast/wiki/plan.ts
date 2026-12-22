@@ -53,7 +53,7 @@ export const own: OwnPlan = {
   stops: {
     fight: { gives: [CELLS, "Some rooms pay a little more for one thing done there."], hidden: drawers(false) },
     hard: { gives: [CELLS], hidden: [{ title: "What happens if you go past one", lines: [`It goes on ahead to the front gate at the end of Act ${LAST}, and you fight it there.`] }] },
-    odd: { gives: ["It is always a fight. You see which one when you reach it.", CELLS], hidden: drawers(true) },
+    odd: { gives: ["Most are one hand long, with a prize for what you shut in. The rest are fights, and never two in a row. You see which it is when you reach it.", CELLS], hidden: drawers(true) },
     rest: { instead: true, gives: [`Sleep, and heal ${shareWords(economy.restHeal)} of your full health (${mulBps(economy.maxHp, economy.restHeal)} as you start), or Ruth makes ${numberWord(economy.studyUpgrades)} of your cards better.`] },
     stores: { gives: ["No fight. You may leave both."] },
     boss: { gives: [CELLS] },

@@ -620,7 +620,7 @@ export function idleWords(idle: Idle, data: CourseCardData | null): TipWords {
   if (idle.why !== "alone" || idle.right === 0) return IDLE_WORDS[idle.why];
   const has = (op: CourseOp["op"]) => data?.ops.some((x) => x.op === op) === true;
   // A3 r1 (the true-text judge's T2): the edges by the keyword, not by hand-written names the pool outgrew.
-  if (has("edgeTier")) return { title: "Changes nothing", line: "No edge is to its right for it to raise." };
+  if (has("edgeTier")) return { title: "Changes nothing", line: data?.ops.some((x) => x.op === "edgeTier" && x.at === "next") === true ? "The next card is no edge, so it raises nothing." : "No edge is to its right for it to raise." };
   if (has("muffle")) return { title: "Changes nothing", line: "No card to its right digs, so it has nothing to quiet." };
   return { title: "Changes nothing", line: "No card to its right is one it changes, so what it gives goes to waste." };
 }

@@ -1,7 +1,7 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
+import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, HubView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
 import { andList, answerThing, beatWord, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, thingSaid, UNKNOWN_STOP } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
@@ -303,7 +303,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // X4b: a part of the chassis's that the game does not use is not shown (core chassis.ts unusedParts).
   const uses = (p: ChassisPart) => !(v.unused ?? []).includes(p);
   const you = [
-    ...(uses("energy") ? [`Energy ${v.energy}/${v.energyPerTurn}`] : []),
+    ...(uses("energy") ? [v.oneStore === true ? `Energy ${v.energy}, and a turn adds ${v.energyPerTurn === 0 ? "none" : v.energyPerTurn}` : `Energy ${v.energy}/${v.energyPerTurn}`] : []),
     ...(uses("block") ? [`${blockWord(w)} ${v.block}`] : []),
     ...(uses("drunk") ? [`${drunk}${v.drinking.refuses ? ` (you refuse another drink${w.ruleNumbers ? ", rule 81" : ""})` : ""}`] : []),
     ...(uses("spendLimit") ? [`Spend limit ${v.spendLimit}`] : []),
@@ -376,7 +376,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
   if (v.job !== undefined) lines.push(`${v.job.name}. ${v.job.says}`);
-  if (v.paying !== undefined) lines.push(`Pays by how it ends. Now: ${v.paying.now.text}. ${v.paying.ways.map((p) => `${p.says}: ${p.text}`).join("; ")}.`);
+  if (v.paying !== undefined) lines.push(v.paying.ways.length === 1 ? `Closed now, it pays ${v.paying.now.text}.` : `Pays by how it ends. Now: ${v.paying.now.text}. ${v.paying.ways.map((p) => `${p.says}: ${p.text}`).join("; ")}.`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.
   const read = v.drinking.thisTurn;
@@ -450,13 +450,29 @@ const MUST_FOLLOW: Readonly<Record<120 | 132, (day: number) => string>> = {
 };
 
 /** The modules' acts between fights, each by its action's own name, so the line can be typed as it reads (X4b). */
+const offered = (hub: readonly HubView[]): string[] => hub.map((h) => `  ${hubName(h)}${h.gives === undefined ? "" : `: ${h.gives}`}`);
+
 /**
  * The modules' acts between fights. Only a game with a hub shows them (delve's forge), so the first game's text is
  * unchanged. "Between fights (the choice stays open):" read as a rule's note (T5 r4 looker-screen S33, looker-rules R8).
  */
 function hubLines(hub: BoardView["hub"], before: string): string[] {
+  return hub === undefined || hub.length === 0 ? [] : [`${before} you can also:`, ...offered(hub)];
+}
+
+/**
+ * The modules' acts on a map's board, where not each is an extra. Those that are choices of the stop stood on (core
+ * `HubOffer.instead`) are told with the stop's own, of which one is taken; and where nothing else can be done (a stop
+ * whose ways a module lists), they are what to choose from. Regression (a test player of Mothlight's, 2026-12-22): its
+ * cove said "Before the next stop you can also: A warm bed", which read as a bed beside the rest.
+ */
+function mapHubLines(hub: BoardView["hub"], named: readonly NamedAction[]): string[] {
   if (hub === undefined) return [];
-  return [`${before} you can also:`, ...hub.map((h) => `  ${hubName(h)}${h.gives === undefined ? "" : `: ${h.gives}`}`)];
+  const own = named.filter((n) => !hub.some((h) => h.key === n.legal.key)).map((n) => n.name);
+  if (own.length === 0) return ["Before you go on, choose:", ...offered(hub)];
+  const choices = hub.filter((h) => h.instead === true);
+  const one = choices.length === 0 ? [] : [`You choose one thing here: ${[...own, `or ${choices.length === 1 ? "this" : "one of these"}`].join(", ")}:`, ...offered(choices)];
+  return [...one, ...hubLines(hub.filter((h) => h.instead !== true), "Before the next stop")];
 }
 
 /**
@@ -563,13 +579,13 @@ function callerLines(v: BoardView): string[] {
 }
 
 function board(v: BoardView, w: Words): string[] {
-  // Rule 109 (ruling 22): how many of them the act's days still leave room for, when fewer. A game with no days off
-  // names none.
-  const usable = v.offDutyUsable < v.offDutyLeft ? `; the days left allow ${v.offDutyUsable}` : "";
-  const lines = [...callerLines(v), v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyLeft} ${w.daysOff} left${usable}):`];
+  // Rule 109 (ruling 22): those the act's days still leave room for, and the leads that would lose one today. A game with
+  // no days off names none.
+  const loses = v.offDutyLosers.length === 0 ? "" : v.offDutyLosers.length === v.leads.length ? "; any lead today loses one" : `; lost by ${v.offDutyLosers.map((l) => v.leads.find((x) => x.lead === l)!.title).join(", ")} today`;
+  const lines = [...callerLines(v), v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyUsable} ${w.daysOff} left${loses}):`];
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot}${ruleCited(w, "rule 109")}.`);
-  if (v.offDutyLeft > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} ${heroHealthWord(w)}${ruleCited(w, "rule 110")}.`);
+  if (v.offDutyUsable > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} ${heroHealthWord(w)}${ruleCited(w, "rule 110")}.`);
   // What lies ahead in the act, where the game words it (HU check, not held 4): the days to come whose fight the rules
   // fix, each by its day and name, the boss's last.
   if (w.ahead !== undefined && v.ahead !== undefined && v.ahead.days.length > 0) lines.push(`  ${w.ahead}: ${v.ahead.days.map((d) => `day ${d.day}, ${d.name}${d.kind === "boss" ? ` (the act's boss)` : ""}`).join("; ")}.`);
@@ -693,6 +709,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   // The deal the run is played under says its gift and catch on every page (core deals.ts).
   if (r.tuning?.deal !== undefined) lines.push(`${r.tuning.title}: ${r.tuning.deal}`);
   const s = obs.screen;
+  const named = actionNames(obs);
   // A scene of the map's row the run has come to, one printed line a spoken line, on whatever screen the step left: it
   // shows until the next action (core MapView.scenes), so it is said once, and again on a save resumed on it. No
   // picture's key is printed, and the hero's lines are named as his lines in a room are (beast T5 r2, S8 and L14: a
@@ -704,7 +721,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       break;
     case "board":
       // A run on a map goes on along its paths: the board is the map (core run/map.ts).
-      lines.push(...(r.map === undefined ? board(s, w) : [...mapLines(r.map, w), ...hubLines(s.hub, "Before the next stop"), ...settingLines(s.settings)]));
+      lines.push(...(r.map === undefined ? board(s, w) : [...mapLines(r.map, w), ...mapHubLines(s.hub, named), ...settingLines(s.settings)]));
       break;
     case "reward":
       // The run's own first choice is titled in the game's words, apart from a fight's reward (HT-a, content firstChoice).
@@ -730,7 +747,6 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       for (const p of s.ending) lines.push(`  [${p.panel}]${p.lines.map(endingLine).join("")}`);
       break;
   }
-  const named = actionNames(obs);
   if (named.length > 0) lines.push("Actions:", ...(opts.compactSpends === true ? compactActions(named) : named.map((n, i) => `  ${i + 1}. ${n.name}`)));
   return lines.join("\n");
 }

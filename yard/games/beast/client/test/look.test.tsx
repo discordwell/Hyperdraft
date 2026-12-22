@@ -270,7 +270,7 @@ describe("the figures", () => {
   });
 
   it("cages a thing and sits the Beast down for the rest of the fight: nothing goes down in a death", () => {
-    for (const key of [...THINGS.map((id) => look.figureArt(id)), "hero"]) expect(stage.looks(key), key).toEqual({ hit: "flash", defeat: "stays" });
+    for (const key of [...THINGS.map((id) => look.figureArt(id)), "hero"]) expect(stage.looks(key), key).toEqual({ hit: key === "hero" ? "flash" : "own", defeat: "stays" });
   });
 
   it("stands in for a figure with an organic silhouette of its own, never one built from boxes", () => {

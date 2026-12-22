@@ -115,14 +115,17 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // over as well (mechanics/cage/foes/clerk.ts; 2026-12-22: it was 6, 6).
   clerk: { name: "Clerk", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Paper Cut", "knife", 2, 2), hit("Throw the Stapler", "club", 4)] },
   // A typewriter typing by itself: three keys, then the carriage. 6, 8. It types his loudest card (cage/foes/typewriter.ts).
-  typewriter: { name: "Typewriter", role: "regular", nerve: 12, push: 5, cls: "safe", moves: [hit("Clatter", "club", 2, 3), hit("Carriage Return", "club", 8)] },
+  // 2026-12-22: its push is 4, 5 before. What they type sends all three in at one door, which asked for 15 bars. Hands dealt
+  // from the decks of players' Hard runs put up 12 on turn one (6 in the worst fifth), and the Typing Pool took 17 health.
+  typewriter: { name: "Typewriter", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Clatter", "club", 2, 3), hit("Carriage Return", "club", 8)] },
   // Lab Two's rats, the size of cats. 6, 8. What each asks is in mechanics/cage/foes/lab_rat.ts (2026-12-22).
   lab_rat: { name: "Lab Rat", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [hit("Nip and Nip", "bite", 3, 2), hit("Pounce", "bite", 8)] },
   // Lab Four's small things, terrified of him: a nip, then two in a panic. Four of them a room hit 12, 16.
   specimen: { name: "Lab Specimen", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [hit("Nip", "bite", 3), hit("Bite in a Panic", "bite", 2, 2)] },
   // The burn team's men in masks: a torch twice, then a crowbar, 10, 9; and once a fight the torch on a cell's door
-  // (mechanics/cage/foes/masked.ts).
-  masked: { name: "Masked Man", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Torch", "flame", 5, 2), hit("Crowbar", "club", 9)], apart: [{ ...hit("Burn It Open", "flame", 6), cage: { ev: "burn", n: 1 } }] },
+  // (mechanics/cage/foes/masked.ts). 2026-12-22: his push is 4, 8 before. The noise that brings him in has brought the two
+  // Lab Specimens in and panics them, so Burned Open's door asked for 20 bars where players had 11 up, and took 17 health.
+  masked: { name: "Masked Man", role: "regular", nerve: 21, push: 4, cls: "euclid", moves: [hit("Torch", "flame", 5, 2), hit("Crowbar", "club", 9)], apart: [{ ...hit("Burn It Open", "flame", 6), cage: { ev: "burn", n: 1 } }] },
   // The thing at the head of the table calls one more to the meeting, then minutes it and tables it. While it is loose no
   // two aimed cards go in a row (mechanics/cage/foes/head.ts).
   head: { name: "Head of the Table", role: "regular", nerve: 24, push: 9, cls: "euclid", opener: [calls("Any Other Business", 0)], moves: [hit("Minute That", "club", 7), hit("Table It", "club", 11)] },
@@ -151,10 +154,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     moves: [{ name: "1:1", how: null, hit: 0, times: 1, mend: 8 }, hit("Fine", "knife", 3, 3), hit("Very Fine", "knife", 12), hit("Rough", "club", 8), cuts("Coarse", "club", 4, 3)],
     apart: [calls("A Wrong Copy", 0)],
   },
-  // A wrong copy of the Beast, out of SCP-914: it has his catchphrase wrong and his prize wrong. Either hits with half of
-  // his biggest scare of the turn (mechanics/cage/foes/copy.ts), so 4, the least it does, is all that is written here
-  // (2026-12-22; 4 twice and 9 before).
-  copy: { name: "Wrong Copy", role: "regular", nerve: 15, push: 6, cls: "euclid", moves: [hit("Subscribe and Like!", "fist", 4), hit("Wrong Prize", "fist", 4)] },
+  // A wrong copy of the Beast, out of SCP-914: it has his catchphrase wrong and his prize wrong. It pushes harder
+  // for every card it copies (mechanics/cage/foes/copy.ts), so its own push is 3, from 6, and its hits 4 (2026-12-22).
+  copy: { name: "Wrong Copy", role: "regular", nerve: 15, push: 3, cls: "euclid", moves: [hit("Subscribe and Like!", "fist", 4), hit("Wrong Prize", "fist", 4)] },
   // SCP-049 (LN703): he diagnoses the Pestilence, cures one more of the staff (a call: the cured one gets up as his
   // patient and joins the fight), then his touch and his bone saw, round and round. 5, nothing, then 12 and 6.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 46/17 to 160/24.
@@ -181,8 +183,8 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     opener: [rots("Out of the Wall", "reach", 7, 1, 2)],
     moves: [rots("Corrode", "reach", 4, 2, 3), ...woundUp("Open the Pocket", rots("Pocket Dimension", "reach", 14, 1, 2)), rots("Rot the Bars", "reach", 9, 1, 4)],
   },
-  // O-5 (LN702: the site director, renamed) calls her guard to the lift, then holds him, tells him to stand aside, and
-  // brings the shutters down. She counts (12.4): each move she makes or loses, every hit after it is 1 more.
+  // O-5 (LN702: the site director, renamed) calls her guard to the lift, then holds him, tells him to stand aside,
+  // reaches for the switch and brings the shutters down. Her hits rise by her own rule (mechanics/cage/foes/director.ts).
   director: {
     // 2026-12-21, LN702, the owner: "The Act 2 boss is still the site director but is renamed O-5".
     // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN`): 72/22 to 200/30, so a first turn of 190 Fright with 60 bars up
@@ -190,9 +192,13 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     // 2026-12-22, the Hard tuning: her count 2 to 1, then her nerve 200 to 175 (193 on Hard, still past that first turn).
     // On 33 arrivals from whole Hard runs, two shuffles each, the search player beat her 59% of the time before, 73% at
     // a count of 1 and 74% at both (14 points more, 4 to 23), and lost 22 health in her room, not 32.
-    name: "O-5", role: "boss", nerve: 175, push: 30, cls: "safe", counts: 1,
+    // 2026-12-22, later: the count of 1 a move, made or lost, went for her rule, and Shutters Down (11) is said a turn
+    // ahead. In the players' fights it took 13 health a time with her guard still loose, and 3 without him: he makes no
+    // move that turn now. What that took off her went onto hits he sees coming (6, 3 twice and 11 before): the same 55
+    // boards of players' Hard runs lose 24 of 47 health to her, 25 before, and 14 of the runs end there, 16 before.
+    name: "O-5", role: "boss", nerve: 175, push: 30, cls: "safe",
     opener: [calls("Security to the Lift", 0)],
-    moves: [hit("Hold Him", "fist", 6), hit("Stand Aside", "fist", 3, 2), hit("Shutters Down", "club", 11)],
+    moves: [hit("Hold Him", "fist", 9), hit("Stand Aside", "fist", 4, 2), ...woundUp("Reach for the Switch", hit("Shutters Down", "club", 21))],
   },
 };
 

@@ -511,6 +511,9 @@ describe("the facts", () => {
         } else if (x.intent?.hesitate === true) {
           lost++;
           expect(h.intent?.chips.map((c) => c.glyph), f.id).toEqual(["lost"]);
+        } else if (o.turn?.cage.oneHand?.asleep.includes(x.uid as number) === true) {
+          // Asleep in a room one hand long: it makes no move until a card frightens it (one-hand.tsx `idleSign`).
+          expect(h.intent?.chips.map((c) => c.glyph), f.id).toEqual(["asleep"]);
         } else if (x.intent !== null) {
           const want = x.intent.parts.flatMap((p) => (p.part === "hit" ? [{ n: p.perHit, times: p.hits }] : []));
           expect(h.intent!.chips.filter((c) => c.glyph === "hit").map((c) => ({ n: c.n, times: c.times })), `${f.id} ${x.name}`).toEqual(want);

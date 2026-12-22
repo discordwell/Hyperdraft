@@ -140,7 +140,7 @@ describe("the plan after a staged spend is what ending the turn with it does", (
     expect(arrivals).toBeGreaterThan(0);
     expect(floors).toBeLessThan(checked);
     expect(lethal).toBeLessThan(checked / 10);
-  }, 240_000);
+  });
 
   // The game check (2026-12-04, question 2): the tell was read before your end-of-turn spend, so a fill in the spend
   // changed who came with no screen between (blocking the coal chute: the tell said 2 rats, 3 came). Ruling 24 fixes who
@@ -210,7 +210,7 @@ describe("the plan after a staged spend is what ending the turn with it does", (
     // The cellars' six: a cap shown, and a wave it cut, in these runs.
     expect(capped).toBeGreaterThan(0);
     expect(cut).toBeGreaterThan(0);
-  }, 240_000);
+  });
 
   it("is the observation's intents and Incoming when nothing is spent", () => {
     for (let i = 0; i < 40; i++) {

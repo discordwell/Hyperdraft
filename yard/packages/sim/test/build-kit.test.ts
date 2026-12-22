@@ -412,7 +412,7 @@ process.on("message", (m: any) => {
     expect(bad.get(2)).toBe("it threw");
     expect(bad.get(3)).toMatch(/ended \(code 7\): out of memory/);
     expect(bad.get(4)).toMatch(/no end after/);
-  }, 60_000);
+  });
 
   it("a build that cannot make the player ends it at once, and says so", async () => {
     const t = Date.now();
@@ -420,7 +420,7 @@ process.on("message", (m: any) => {
     expect(Date.now() - t).toBeLessThan(30_000);
     expect(existsSync(kit)).toBe(true);
     await expect(playAll({ yard: kit, kit, ask: ask("broken"), starts: starts(5), workers: 2, limitMs: 60_000, onRow: () => {}, onBad: () => {} })).rejects.toThrow(CannotPlay);
-  }, 60_000);
+  });
 
   it("a worker killed while it loads is started again, and the build is not blamed; a machine that kills each one ends it", async () => {
     const rows: number[] = [];
@@ -434,14 +434,14 @@ process.on("message", (m: any) => {
     expect(await playAll({ ...o, ask: ask("killed 1"), starts: seeds(1, 5) })).toBe(null);
     expect(rows).toEqual([1, 5]);
     await expect(playAll({ ...o, ask: ask("killed"), starts: seeds(1, 5) })).rejects.toThrow(WorkersDied);
-  }, 60_000);
+  });
 
   it("ends when its time is up: the rows so far stand, the runs under way are given up and not called bad, and no other starts", async () => {
     const rows: number[] = [];
     const bad: number[] = [];
     const end = await playAll({ yard: kit, kit, ask: ask("some"), starts: seeds(5, 4, 4, 6, 7), workers: 2, limitMs: 60_000, forMs: 4000, onRow: (r) => void rows.push(r.seed), onBad: (s) => void bad.push(s.seed) });
     expect([end, rows, bad]).toEqual([{ givenUp: seeds(4, 4) }, [5], []]);
-  }, 60_000);
+  });
 });
 
 describe("a player's name", () => {
@@ -490,7 +490,7 @@ describe("a build that refuses the table in its own game's folder", () => {
       expect(p.plays, id).toContain("--bot");
       expect(p.plays, id).not.toContain("yard-table-");
     }
-  }, 60_000);
+  });
 });
 
 describe("a list of cards to take or to leave", () => {
@@ -502,6 +502,19 @@ describe("a list of cards to take or to leave", () => {
   it("is refused when the build knows none of its names, since it would play the player unforced", async () => {
     await expect(ask("strongest --prefer wall --prefer turf")).rejects.toThrow(/--prefer: this build has no card or relic named wall, turf\. Its cards are named like delve_/);
     await expect(ask("strongest --prefer delve_wall --omit lamp")).rejects.toThrow(/--omit: this build has no card or relic named lamp/);
+  });
+
+  it("takes one of the run's opening offers though its lists leave out every one of them", async () => {
+    // 2026-12-22: Delve!'s players held to one kind walked past the first morning in 107 runs of 264.
+    const { pack } = JSON.parse(readFileSync(join(import.meta.dirname, "../../../games/delve/game.json"), "utf8")) as { pack: Ask["pack"] };
+    const { OPENING } = await import("../../../games/delve/content/seeds.ts");
+    const omit = OPENING.map((k) => `--omit delve_${k}`).join(" ");
+    const p = await playerOf({ game: "delve", pack, player: `--skill greedy ${omit}`, laid: {} });
+    for (const seed of [2000003, 2000010]) {
+      const { cards } = await p.play({ seed, difficulty: "hard", salt: 0 });
+      expect(cards[0]!.took).not.toBeNull();
+      expect(cards.slice(1).filter((c) => c.took !== null && omit.includes(`--omit ${c.took}`))).toEqual([]);
+    }
   });
 
   it("is played when some of its names are of a newer build", async () => {

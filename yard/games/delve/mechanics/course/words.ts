@@ -14,6 +14,7 @@ import { cardData, cardWidth } from "./data.ts";
 import { isLent, risesWith } from "./deals.ts";
 import { FED_WORDS, ORE_BEFORE, countWords, isLight } from "./ops/counts.ts";
 import { isPoolOp, poolWords } from "./ops/index.ts";
+import { REACHED } from "./ops/family.ts";
 import { UNBATTERED } from "./ops/walls.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperTiers, toppleHits } from "./standing.ts";
 import { courseTuning } from "./tuning.ts";
@@ -132,9 +133,9 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
     case "guard":
       return `Guard ${n(op.size)}`;
     case "tier":
-      return op.at === "next" ? `the next card gains ${tiers(n(op.n))}` : `every card to the right gains ${tiers(n(op.n))}`;
+      return `${REACHED[op.at]} gains ${tiers(n(op.n))}`;
     case "twice":
-      return op.at === "next" ? "the next card fires twice" : "every card to the right fires twice";
+      return `${REACHED[op.at]} fires twice`;
     case "widen":
       // When the block comes, and that a turn's draw grows with the course (T5 r4 looker-first-timer F9 (a), (b)).
       return `after this Work the course gains ${op.n === 1 ? "a block" : `${op.n} blocks`} for the rest of the fight${t.draw === "over" ? `, and you draw ${op.n === 1 ? "a card" : `${op.n} cards`} more each turn` : ""}`;
@@ -175,6 +176,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // the count has no top, so the words go on past three. That a second Temper's lift adds and that an edge dug on the
       // face counts are rule course.temper-row's. A4 r2 (2026-12-18; LN449, LN456): it counts the edges, not a mark.
       const later = (k: number) => temperTiers(t, k, false);
+      // Pass It Down (deals.ts `passedDown`): the next card alone, by the edges it counts as.
+      if (op.at === "next") return `if the next card is an edge, it gains ${tiers(later(1))} for each edge it counts as`;
       const counted = t.temperBar === "every" ? "edge" : t.temperBar === "place" ? "edge as hard as the seam" : `edge of ${TIER_NAMES[say.starter + 1] ?? "a metal past the starter's"} or better`;
       const where = say.beside ? ["you lay", "laid"] : ["to its right", "there"];
       // A4 r2 (2026-12-18; LN456): flat steps add the same for each edge, so the card says that one number.
@@ -221,17 +224,23 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
  * card beside what a lifter does (tiers.ts `LIFT`), and the Guard or the stacks a card gives beside those it counts.
  */
 function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
-  if (op.op === "tier" && op.at === "next") {
+  if (op.op === "tier" && "at" in before) {
     const n = say.n(op.n);
-    if (before.op === "tier" && before.at === "right") return `, and the next one ${n} more`;
-    if (before.op === "tierPer") return before.at === "next" ? `, and ${n} more` : `. The next card gains ${n} more`;
-    if (before.op === "twice") return before.at === "next" ? ` and gains ${tiers(n)}` : `, and the next one gains ${tiers(n)}`;
-    if (before.op === "spread") return `, and it gains ${tiers(n)}`;
-    if (before.op === "liftEdges") return `. The next card gains ${tiers(n)}, edge or not`;
-    if (before.op === "tierKeep") return `, and ${tiers(n)} now`;
+    if (before.op === "liftEdges") return `. ${cap(REACHED[op.at])} gains ${tiers(n)}, edge or not`;
+    // Both reach the same cards: one sentence.
+    if (before.at === op.at) {
+      if (before.op === "tierPer") return `, and ${n} more`;
+      if (before.op === "twice") return ` and gains ${tiers(n)}`;
+      if (before.op === "spread") return `, and it gains ${tiers(n)}`;
+      if (before.op === "tierKeep") return `, and ${tiers(n)} now`;
+    } else if (op.at === "next") {
+      if (before.op === "tier") return `, and the next one ${n} more`;
+      if (before.op === "tierPer") return `. The next card gains ${n} more`;
+      if (before.op === "twice") return `, and the next one gains ${tiers(n)}`;
+    }
   }
   // 2026-12-22: Gatepost's walls gain health, and meet every hit; Dig In doubles after it guards.
-  if (op.op === "unbatter" && before.op === "mendWalls" && before.at === "right") return ` and ${UNBATTERED}`;
+  if (op.op === "unbatter" && before.op === "mendWalls" && before.at === op.at) return ` and ${UNBATTERED[op.at]}`;
   if (op.op === "doubleGuard" && before.op === "guard") return ", then your Guard doubles";
   // 2026-12-22: Night Eyes, a tier and more for each foe in the dark.
   if (op.op === "tierPer" && op.per !== "rise" && op.from === undefined && before.op === "tier" && before.at === op.at) return `, and ${say.n(op.per)} more for each ${countWords(op.count, say)}`;
@@ -239,7 +248,7 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
   if (before.op === "status" && before.who !== "self") {
     if (op.op === "double" && op.who === before.who && op.status === before.status) return `, then ${opText(op, say.tier, say.t, say)}`;
     if (op.op === "copyStatus" && before.who === op.from && op.status === before.status) return `, then ${op.to === "every" ? "every other foe" : whoObject(op.to)} gains as many as it holds`;
-    if (op.op === "statusByNext" && op.stacks !== "dealt" && op.status === before.status) return `. Each hit of the next card gives the foe it lands on ${say.n(op.stacks)} more`;
+    if (op.op === "statusByNext" && op.stacks !== "dealt" && op.status === before.status) return `. Each hit of ${REACHED[op.at]} gives the foe it lands on ${say.n(op.stacks)} more`;
     // Spalling Hammer (2026-12-22): its hit is what the foe holds, these with them.
     if (op.op === "hitStatus" && op.who === before.who && op.who === "front" && op.status === before.status && op.per === 1 && !op.clear) return ". Hit it for as many as it holds";
     if (op.op === "hitStatus" && op.who === before.who && op.who === "front" && op.status === before.status && typeof op.per === "object" && "m" in op.per) return `. Hit it once for ${say.n(op.per)} for each ${statusName(op.status)} it holds`;

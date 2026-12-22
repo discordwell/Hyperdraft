@@ -266,7 +266,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "two-tempers",
       q: "Do two Tempers add up?",
-      a: "Yes. An edge to the right of both gains the tiers of both, so lay both to the left of your edges. In each Work, each one that lifts an edge rings.",
+      a: "Yes. An edge to the right of both gains the tiers of both. In each Work, each one that lifts an edge rings.",
       also: [
         "Do Tempers stack?",
         "Does Temper stack?",
@@ -376,7 +376,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "skip-pays",
       q: "What do I get for skipping a card?",
-      a: "Skipping pays nothing, and your deck stays as it is. Skip when none of the cards helps it: a card you don't want still takes a place in your hand.",
+      a: "Skipping pays nothing, and your deck stays as it is. A card you take is drawn like any other, and takes a place in your hand.",
       also: ["What happens if I skip the cards?", "What do I get if I take no card?", "Do I get anything for skipping?", "Why would I skip a card?", "Should I skip a card?"],
     },
   ],
@@ -425,9 +425,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "u:course.dig-event": [
     {
       id: "dig-at-an-event",
-      q: "Should I dig an Event out to the end?",
-      a: "No, not every time. Each swing is noise on the act's count, and the higher the count, the heavier what every later fight of the act wakes. So dig less when the act has just begun, and more when its boss is near. The page shows what a block holds and what a swing at it wakes before you press.",
+      q: "What does it cost to dig an Event out?",
+      a: "Noise. Each swing is on the act's count, and the higher the count, the heavier what every later fight of the act wakes. The page shows what a block holds, and what a swing at it wakes, before you press.",
       also: [
+        "Should I dig an Event out to the end?",
         "What happens when I dig at an Event?",
         "How deep should I go down the well?",
         "When should I stop digging?",
@@ -441,9 +442,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "u:course.dig-on": [
     {
       id: "dig-on-pays",
-      q: "Should I dig on after a fight?",
-      a: "When you need the ore more than you fear the act's boss. The button shows both before you press: the ore, and who will wait with the boss, with the health it comes with. Every dig gives that one more health, and each in an act gives more than the one before: the first few are cheap, the sixth is dear. It steps in front of the boss on turn 2, so a deck that can fell both is paid for it.",
+      q: "What does digging on after a fight do?",
+      a: "It gives you ore, and gives health to whoever waits with the act's boss. The button shows both before you press: the ore, and who will wait there, with the health it comes with. Each dig of an act gives that one more health than the dig before. It steps in front of the boss on turn 2.",
       also: [
+        "Should I dig on after a fight?",
         "What does Dig on do?",
         "What is the Dig on button?",
         "How do I get more ore after a fight?",
