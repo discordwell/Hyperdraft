@@ -266,7 +266,7 @@ describe("the probe pack", () => {
     expect(cards.filter((c) => c.type !== "junk").map((c) => c.id).sort()).toEqual(Object.keys(KINDS).map((k) => kindId(k as keyof typeof KINDS)).sort());
     expect(cards.filter((c) => c.type === "junk")).toHaveLength(1);
     expect(Object.keys(game.content.enemies)).toHaveLength(FOE_KEYS.length);
-    // A4 (2026-12-18): the simulation's seventeen and thirteen new; twenty fights an act in the meadow, fifteen in the
+    // A4 (2026-12-18): the simulation's seventeen and fourteen new; twenty fights an act in the meadow, fifteen in the
     // caves, twelve in the Old Country.
     expect(FOE_KEYS).toHaveLength(31);
     expect([1, 2, 3].map((act) => Object.values(game.content.cases).filter((c) => c.act === act).length)).toEqual([20, 15, 12]);

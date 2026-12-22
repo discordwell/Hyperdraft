@@ -72,8 +72,10 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   { n: 18, slot: "pool", kind: "normal", name: "The Menders' Yard", scene: "a3.yard", foes: ["household", "household", "tender"], gives: "dew" },
   // A weak caller behind a strong foe (B5.13-weak-caller): a Miner in front, the Horn-blower behind him calling more.
   { n: 302, slot: "pool", kind: "normal", name: "The Horn Hall", scene: "a3.horns", foes: ["household", "hornblower"], gives: "song" },
-  // The fountain's guard, in order: a Miner and a Lamp-eater, then two Miners more.
-  { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "hungry"], then: ["household", "household"] },
+  // The fountain's guard, in order: a Miner and the Toll-taker behind him (2026-12-22: the good card played answers the
+  // one, the good card left in the hand pays the other), then a Miner and a Lamp-eater. On Hard, from 58 health with six
+  // decks: 14.9 health lost over 34 fights, one fight lost; 20.4 over 24 and one lost with a Miner in his place.
+  { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "toll"], then: ["household", "hungry"] },
   // Three Stone Hounds together: many small bites.
   { n: 304, slot: "pool", kind: "normal", name: "Stone Hounds", scene: "a3.hounds", foes: ["hound", "hound", "hound"] },
   // The late fight: his folk in rows before his hall, in order, two ranks of two: a Miner and a Mender, then a Miner and
