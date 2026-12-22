@@ -2,9 +2,10 @@
 // Execute: Rule 56: each named enemy's shown intent becomes Hesitate; its pattern cursor is untouched. The Scene's never (rule 49).
 // Text, for example: change an enemy's intent to Hesitate; change every enemy's intent to Hesitate (V17)
 
-import type { EnemyUid } from "../ids.ts";
+import type { ActionId, EnemyUid } from "../ids.ts";
 import type { EncSim, OpModule } from "../rules.ts";
 import { selectEnemies } from "../engine/interpreter.ts";
+import { namedPhrase } from "../text/grammar.ts";
 
 /**
  * Rule 56: the enemy's shown intent becomes Hesitate, its pattern cursor untouched: it loses its next move. A verb a
@@ -18,11 +19,26 @@ export function hesitate(es: EncSim, uid: EnemyUid): boolean {
   return true;
 }
 
+/**
+ * The enemy shows another of its moves in place of the one it shows, and makes that one at its turn; its pattern cursor is
+ * untouched, and a turn lost to a Hesitate stays lost. A verb a module calls for a foe whose rule changes its mind in the
+ * middle of a turn (beast and delve, 2026-12-22; its `FoeRules.move` answers for the turns to come). False when it has no
+ * move to show or shows that one.
+ */
+export function showMove(es: EncSim, uid: EnemyUid, action: ActionId): boolean {
+  const intent = es.enc.enemies.find((e) => e.uid === uid)?.intent;
+  if (intent === null || intent === undefined || intent.action === action) return false;
+  intent.action = action;
+  es.log.emit({ e: "intent", actor: uid, action, hesitate: intent.hesitate });
+  return true;
+}
+
 export const changeIntent: OpModule<"changeIntent"> = {
   execute(op, ctx, es) {
     for (const uid of selectEnemies(es, op.target, ctx)) hesitate(es, uid);
   },
-  text(op) {
-    return op.target.sel === "allEnemies" ? "change every enemy's intent to Hesitate" : "change an enemy's intent to Hesitate";
+  text(op, tc) {
+    const whose = op.target.sel === "allEnemies" ? "every enemy" : op.target.sel === "named" ? namedPhrase(tc, op.target, "every") : "an enemy";
+    return `change ${whose}'s intent to Hesitate`;
   },
 };

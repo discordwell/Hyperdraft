@@ -239,6 +239,9 @@ const PUNCH_MS = 260;
 const LIE_MS = 340;
 const STAND_MS = 620;
 const LYING_VALUE = 0.55;
+/** How dark one out of the light is drawn, and how long the light takes going from one man to the next (ms at Normal). */
+const DARK_VALUE = 0.16;
+const BEAM_MS = 420;
 
 /** A boss holds its defeat painting this long before it crumples, inks and drains (named, 4.10: its fall 400 to 800 ms). */
 const BOSS_FALL = 400;
@@ -325,6 +328,8 @@ export type Rig = {
   readonly grow: Channel;
   /** Its value, 1 as painted: a bystander a little darker, a waiting figure a fifth, a wave brightening as it walks in. */
   readonly value: Channel;
+  /** Out of the light (scene.ts `dark`), which its value is drawn by. */
+  dark: boolean;
   /** A waiting figure's rim, 0 unlit to 1 lit (rule 179's tell). */
   readonly rim: Channel;
   /** How much of it shows: a bystander fades in and out of the picture. */
@@ -479,6 +484,7 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     dy: new Channel(0),
     grow: new Channel(1),
     value: new Channel(1),
+    dark: false,
     rim: new Channel(0),
     alpha: new Channel(1),
     lie: new Channel(0),
@@ -622,6 +628,7 @@ export class Director {
       const known = this.rigs.has(e.uid);
       this.put(e.uid, e.id, e.role, e.feet.x, e.feet.y, e.height, -1, t);
       this.lay(e.uid, e.down === true, known ? t : null);
+      this.darken(e.uid, e.dark === true, known ? t : null);
     }
     for (const p of scene.people) {
       // Painted into the plate (the trapped sandhog in Section Four): placed for its name, never drawn over the painting.
@@ -2114,6 +2121,19 @@ export class Director {
     r.pool.to(t, down ? beat.lampOff : STAND_MS, down ? 0 : POOL_REST, ease.in);
   }
 
+  /** The light leaves a man, or comes to him (content's in_the_dark trait). `t` null: at once. */
+  private darken(uid: number, dark: boolean, t: number | null): void {
+    const r = this.rigs.get(uid);
+    if (r === undefined || r.dark === dark) return;
+    r.dark = dark;
+    if (r.lie.final() === 1) return;
+    const value = dark ? DARK_VALUE : 1;
+    const pool = dark ? 0 : 1;
+    if (t === null || this.reduced || this.snapped) return void (r.value.place(value), r.pool.place(pool));
+    r.value.to(t, BEAM_MS, value, ease.inOut);
+    r.pool.to(t, BEAM_MS, pool, ease.inOut);
+  }
+
   /** Somebody who lay beaten gets to his feet. */
   standUp(uid: number, t: number): void {
     this.rigs.get(uid)?.pose.cut(t, "idle");
@@ -2210,7 +2230,7 @@ export class Director {
       }
       r.slot.place(r.slot.final());
       for (const c of [...moves(r), r.drain, r.dy, r.grow]) c.reset();
-      r.value.place(r.kind === "person" ? skin.stage.bystander : r.kind === "waiting" ? skin.stage.waiting : r.lie.final() === 1 ? LYING_VALUE : 1);
+      r.value.place(r.kind === "person" ? skin.stage.bystander : r.kind === "waiting" ? skin.stage.waiting : r.lie.final() === 1 ? LYING_VALUE : r.dark ? DARK_VALUE : 1);
       r.lie.place(r.lie.final());
       r.rim.place(r.rim.final());
       r.alpha.place(1);

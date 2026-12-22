@@ -27,7 +27,9 @@ export const summon: OpModule<"summon"> = {
       if (arriving(es, op) === 0) return;
       const origin = arrivalOrigin(es, op.enemy);
       const cast = op.cast === undefined ? null : castName(es, rngKeys.arrivalCast(es.enc.key, origin), op.cast);
-      addEnemy(es, op.enemy, { origin, cast, ownStep, from });
+      const { source } = ctx;
+      const caller = op.before === true && source.src === "enemy" ? es.enc.enemies.findIndex((e) => e.uid === source.enemy) : -1;
+      addEnemy(es, op.enemy, { origin, cast, ownStep, from, ...(caller === -1 ? {} : { at: caller }) });
     }
   },
   text(op, tc) {

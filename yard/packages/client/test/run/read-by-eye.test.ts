@@ -6,9 +6,10 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Observation } from "@yard/core";
-import { legalActions, newRun, observe, relicId, seed, step } from "@yard/core";
+import type { DeckEntry, Observation, RunExample } from "@yard/core";
+import { legalActions, newRun, observe, relicId, runRunExample, seed, step } from "@yard/core";
 import { A1_2, A1_9, BIG_SAL, BIG_SAL_OFFICE, cardWords, content, leadHooks, noir, noirStory } from "@yard/content-noir";
+import { act, card } from "../../../wiki/src/examples/dsl.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
@@ -359,5 +360,27 @@ describe("a day off looked at first", () => {
     // Its sign is a button that opens the look, still marked CLOSED.
     store.goHub({ at: "map" });
     expect(tagsWith(render(store), { "data-ask-off": "fence" })).toHaveLength(1);
+  });
+
+  // Regression (2026-12-22): why a card can't be removed stood only in the browser's own title of a dead button, which a
+  // finger never sees; pressed, such a card did nothing and said nothing.
+  it("says at the dialog's foot why the shop won't take a card that is pressed", async () => {
+    await assets();
+    const { store } = testStore();
+    const setup = (deck: readonly DeckEntry[]): RunExample["setup"] => ({ difficulty: "hard", seed: 1, start: { at: "board", day: 6 }, gold: 300, deck, board: [], offDutyLeft: 2 });
+    const deck: readonly DeckEntry[] = [card("Hangover", "hangover"), card("Jab", "jab"), card("Duck", "duck")];
+    const shop = runRunExample(noir, { kind: "run", id: "shop", title: "", teaches: [], setup: setup(deck), script: [act({ do: "fence" })] });
+    store.load(new Session(noir, shop.trace.at(-1)!.after, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    const cards = store.getSnapshot().obs!.run.deck;
+    const said = (name: string): string => {
+      store.setRemoval({ pick: cards.find((c) => c.name === name)!.uid });
+      const html = unescape(render(store));
+      const dialog = html.slice(html.indexOf('data-region="remove-dialog"'));
+      expect(tagsWith(dialog, { disabled: "" }).filter((t) => t.includes("data-card-uid")), "every card can be pressed").toEqual([]);
+      return dialog.replace(/<[^>]+>/g, " ");
+    };
+    expect(said("Hangover")).toContain("Hangover can't be taken out of your deck.");
+    expect(said("Jab")).toContain("The shop won't take your last Attack.");
+    expect(said("Duck")).toContain("Duck leaves your deck.");
   });
 });

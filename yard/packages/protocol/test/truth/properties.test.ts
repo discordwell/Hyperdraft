@@ -355,7 +355,7 @@ function intentLanded(who: string, intent: IntentView | null, by: readonly Tagge
   const of = (op: string) => by.filter((t) => t.op?.op === op);
   const sum = (ns: readonly number[]) => ns.reduce((a, b) => a + b, 0);
   const shownHits = parts.flatMap((p) => (p.part === "hit" ? Array<number>(p.hits).fill(p.perHit) : []));
-  const landedHits = by.filter((t) => t.e.e === "hit" && t.e.target.unit === "player" && (t.op?.op === "attack" || t.op?.op === "damage")).map((t) => (t.e as Extract<GameEvent, { e: "hit" }>).amount);
+  const landedHits = by.filter((t) => t.e.e === "hit" && t.e.target.unit === "player" && (t.op?.op === "attack" || t.op?.op === "damage" || t.op?.op === "playsYours")).map((t) => (t.e as Extract<GameEvent, { e: "hit" }>).amount);
   say("hits", shownHits, landedHits);
   // Rule 47's "by then": your Exposed as each hit's operation started.
   for (const p of parts) if (p.part === "hit") for (const b of p.byThen) if (b.on === "you") {
@@ -363,7 +363,7 @@ function intentLanded(who: string, intent: IntentView | null, by: readonly Tagge
     if (at !== undefined && at !== null && at.you[b.status] !== b.stacks) bad.push(`${who} showed your ${b.status} ${b.stacks} by then, and it was ${at.you[b.status]}`);
   }
   // Block to itself, and Block to another: the enemy on its left, or the one it names (the Divers' Mayor Hale, 4d item 5).
-  const blocks = (to: "self" | "other") => sum(of("gainBlock").flatMap((t) => (t.e.e === "block" && t.e.unit.unit === "enemy" && t.e.delta > 0 && (t.e.unit.uid === self) === (to === "self") ? [t.e.delta] : [])));
+  const blocks = (to: "self" | "other") => sum([...of("gainBlock"), ...of("playsYours")].flatMap((t) => (t.e.e === "block" && t.e.unit.unit === "enemy" && t.e.delta > 0 && (t.e.unit.uid === self) === (to === "self") ? [t.e.delta] : [])));
   // Block to all of them is what each gets, the one acting among them (Arne Skog's Stacks the Ice).
   const others = new Set(of("gainBlock").flatMap((t) => (t.e.e === "block" && t.e.unit.unit === "enemy" && t.e.unit.uid !== self ? [t.e.unit.uid] : []))).size;
   for (const to of ["self", "other"] as const) say(`Block to ${to}`, sum(parts.flatMap((p) => (p.part !== "block" ? [] : p.to === "all" ? [p.amount * (to === "self" ? 1 : others)] : (p.to === "self") === (to === "self") ? [p.amount] : []))), blocks(to));

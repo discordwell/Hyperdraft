@@ -2,7 +2,7 @@
 // card's cost, name and symbols in sight. A tap on a tab raises the card: its whole face over the stage, its rules at
 // 12 px or more, and beside it what it can do (PLAY, AIM, SPEND), each a press. A tap on the tab again, or on the
 // face's close mark, puts it back. Raising never plays. A tab is dragged up to the stage to play its card, or onto the
-// clip or the case to spend it, as a desk card is; a hold reads the card's upgrade (Peek.tsx). A staged card leaves a
+// clip or the case to spend it, as a desk card is; a hold reads the card and its upgrade (ui/Tip.tsx). A staged card leaves a
 // dashed tab whose tap takes it back.
 
 import type { CardUid } from "@yard/core";
@@ -14,8 +14,11 @@ import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { CardMarks } from "../shared/ui/card/Card.tsx";
 import { BAR, Card } from "../shared/ui/card/Card.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
-import { usePeek, usePeekPress } from "../shared/ui/Peek.tsx";
-import { dragOf, designPoint, startPress } from "./drag.ts";
+import { cardNow, cardWords } from "../shared/ui/card/words.ts";
+import { useTip } from "../shared/ui/Tip.tsx";
+import { Words } from "../shared/ui/Words.tsx";
+import { useVeil } from "./veil.ts";
+import { dragOf, startPress } from "./drag.ts";
 import { guideMarks } from "./guide.ts";
 import { pullsOf } from "./Hand.tsx";
 import { cannotPlay, slotKey } from "./HandCard.tsx";
@@ -38,18 +41,13 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
   const spendable = store.spendable();
   const veiled = m.live && m.enc.pending?.choice === "scryPlace";
   const area = m.layout.hand;
-  // During a scry the hand takes no press, but a hold still reads the card under it (Hand.tsx's veil).
-  const veilPeek = usePeekPress((x, y) => {
-    const p = designPoint(x, y);
-    const i = m.layout.handCards.findIndex((r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h);
-    return i < 0 ? null : m.faceOf(m.hand[i]!.uid);
-  });
+  const veil = useVeil(m, m.layout.handCards);
   const pulls = new Set(m.live ? pullsOf(m) : []);
   const selected = m.hand.findIndex((h) => h.uid === snap.selected && !h.staged);
   return (
     <>
       <div data-region="hand" style={at(area, { pointerEvents: "none" })} />
-      {veiled && <div {...veilPeek} data-hand-veil="true" aria-hidden="true" style={at({ x: area.x, y: area.y - 4, w: area.w, h: area.h + 8 }, { zIndex: 20, background: "var(--ink)", opacity: 0.6 })} />}
+      {veiled && <div {...veil} data-hand-veil="true" aria-hidden="true" style={at({ x: area.x, y: area.y - 4, w: area.w, h: area.h + 8 }, { zIndex: 20, background: "var(--ink)", opacity: 0.6 })} />}
       {m.hand.map((h, i) => {
         const r = m.layout.handCards[i];
         if (r === undefined) return null;
@@ -83,7 +81,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
   const { m, slot, index } = props;
   const uid = slot.uid;
   const raw = m.faceOf(uid);
-  const peek = usePeek(raw);
+  const tip = useTip(raw === null ? { title: "", line: "" } : cardWords(raw, cardNow(raw, slot.paired)));
   if (raw === null) return null;
   const r = props.rect;
   const pending = m.live ? m.enc.pending : null;
@@ -109,10 +107,9 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
     );
   return (
     <div
-      {...peek}
+      {...tip}
       className="enc-hand-card enc-phone-tab"
       role="button"
-      tabIndex={0}
       aria-label={`${slotKey(index)}: ${name}, ${raw.type}, cost ${raw.cost ?? "none"}. ${raw.text} Symbols: ${raw.symbols.join(" ") || "none"}.${slot.paired ? " Paired." : ""}`}
       aria-pressed={selected}
       data-card-uid={uid}
@@ -142,7 +139,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
         opacity: playable || choosing ? 1 : 0.78,
       })}
       onPointerDown={(e) => {
-        peek.onPointerDown?.(e);
+        tip.onPointerDown(e);
         if (choosing) return;
         startPress(store, () => currentModel(store), uid as CardUid, "hand", e.nativeEvent, r);
       }}
@@ -221,7 +218,7 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
     <>
       {!aiming && (
         <div data-raised={uid} data-region="raised-card" style={{ position: "absolute", left: card.x, top: card.y, width: card.w, height: card.h, zIndex: "var(--z-preview)", filter: "drop-shadow(0 6px 10px var(--shadow))" }}>
-          <Card face={raw} act={m.act} w={card.w} h={card.h} uid={uid} playable={playable} paired={slot.paired} tips marks={drink} typeWord={false} textFloor={12} />
+          <Card face={raw} act={m.act} w={card.w} h={card.h} trueSize uid={uid} playable={playable} paired={slot.paired} tips marks={drink} typeWord={false} textFloor={12} />
         </div>
       )}
       {/* The column takes no press of its own, only its controls: its empty room lies over the stage, where a tap is the
@@ -254,7 +251,7 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
         )}
         {control.kind === "none" && (
           <span className="paper" data-cannot-play={uid} style={{ padding: "4px 6px", fontSize: 12, lineHeight: 1.2, border: "var(--stroke-hair) dashed var(--ink)", pointerEvents: "auto" }}>
-            {cannotPlay(face)}
+            <Words text={cannotPlay(face)} />
           </span>
         )}
         {props.spendable && !aiming && (

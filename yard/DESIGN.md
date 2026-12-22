@@ -47,7 +47,7 @@ behind the mechanic contract (`mechanics: { defining, risk }`,
 `step(content, state, action)` is `step(game, state, action)`.
 
 **Toolchain.** TypeScript 7.0.2, Vitest 5.1.2, fast-check 4.11.0, pnpm 10,
-Node 25. Imports use `.ts` specifiers and every package exports `src/index.ts`,
+Node 24 or later. Imports use `.ts` specifiers and every package exports `src/index.ts`,
 so Node runs the code with no build step (`pnpm play`). Strict settings
 include `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and
 `erasableSyntaxOnly` (no enums or namespaces). `core` compiles with
@@ -770,8 +770,8 @@ Tier 0 check).
 - **Rules 150 and 161, the profile.** `Profile` is `{ runsPlayed,
   coldOpensSeen }`, the two facts the cold-open choice reads; Room 9 adds what
   it needs when it is built. A replay's named variant wins, then the profile's
-  first unseen variant in listed order, and once all are seen the variant at
-  `runsPlayed` mod 3. With no profile, `rngKeys.coldOpen` rolls it, and a
+  first unseen variant in listed order, and once all are seen the one started
+  longest ago, runs given up included (`withOpenStarted`; 2026-12-22). With no profile, `rngKeys.coldOpen` rolls it, and a
   forced `index` can state it. `profileAfterRun` is the client's update after a
   run ends. The sim passes no profile, so its runs now open on all three.
 - **Hidden-intent samples.** `publicSample` already rolls a hidden intent again
