@@ -1,3 +1,4 @@
+import { Group } from "three";
 import { makeTitle } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
 import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
@@ -21,7 +22,25 @@ const show = {
   titleHeight: 2.75, titleX: .42, titleY: -.18, turn: -.32, float: 0,
 };
 
+/** How much of his rig's size the Beast is drawn at in a fight, and how far in from where he stands, in his heights. */
+const IN_A_FIGHT = { size: 0.93, right: 0.125 };
+
+/**
+ * The Beast as a fight draws him: a little smaller, further in, and his raised hand by his head. Regression (seen on the
+ * pages, 2026-12-22): a rig stands centred on its whole width, and his is half as wide again as he is tall, so in every
+ * fight the hand he waves with was cut off by the window's left edge.
+ */
+export function inFight(key: string) {
+  if (key !== "hero") return cast(key);
+  const { root: him, animate } = makeCast(key, true);
+  him.scale.setScalar(IN_A_FIGHT.size);
+  him.position.set(IN_A_FIGHT.right, (IN_A_FIGHT.size - 1) / 2, 0);
+  const root = new Group();
+  root.add(him);
+  return { root, animate };
+}
+
 export const Broadcast = makeTitle(show);
-export const Theatre = makeStage(show);
+export const Theatre = makeStage({ ...show, makeCast: inFight });
 /** Each figure as a small picture: the Site's book's pages, a past video's catch, the boss's page on the plan. */
 export const stills = makeStills(show);
