@@ -1,0 +1,11 @@
+# The pages, one line a decision
+
+- Every page stands in a place drawn in 3D from the fight's own road, ships and light (`place/`); what is read or pressed is real HTML over it, or pinned to a plane of it (`Pinned`), so it stays sharp, clickable and readable by a screen reader.
+- Three materials for what is flat: a paper plate (cream, ink outline) for facts, a road sign for what you press or where you are, road paint for what lies on the road. Green sign = go on. Yellow = a price, or your hand is on it. Red = stop, or it hurts.
+- One canvas for all pages; it draws at most 30 times a second, lowers its own sharpness when it is slow, and shrinks to nothing during a fight.
+- `?still` draws only when something changed. Pictures are taken that way: `test/see.ts` for pages, `design/broadside/_bench/sets.mjs` for a set alone.
+- A set lends its own haze only while it draws: the light of a road is one object shared with the fight.
+- The title's name is the sign on the ship's roof. Pressing the ship honks. The h1 is there for a screen reader.
+- A card is drawn once (`card.tsx`) for the hand, deck, gift and shop: name and picture at the top, because a hand sunk below the edge shows only those.
+- A souvenir is an enamel charm: round when it always works, six-sided when it waits for its moment.
+- A page without a place of its own stands on an empty street in its road's light.
