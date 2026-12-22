@@ -15,7 +15,7 @@ import type { Snapshot } from "../../shared/app/store.ts";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { useHold } from "./parts.tsx";
 import type { Box, Point } from "./note-place.ts";
-import { COVERS, KEEP_CLEAR, coveredShare, placeNote, union } from "./note-place.ts";
+import { COVERS, FACES, KEEP_CLEAR, coveredShare, faceOf, placeNote, union } from "./note-place.ts";
 import { demoOwed, notesWanted } from "./teaching.ts";
 
 export type Note = {
@@ -117,7 +117,9 @@ export function Margin() {
       if (coveredShare(thing, covers) > 0.5) continue;
       const keep = [...document.querySelectorAll(KEEP_CLEAR)].filter((e) => apart(e) && shown(e)).map(boxOf);
       const size = { w: box.current?.offsetWidth || n.line.length * 8 + 24, h: box.current?.offsetHeight || 30 };
-      const at = placeNote(thing, size, [...keep, ...covers], { x: EDGE, y: EDGE, w: appW - 2 * EDGE, h: appH - 2 * EDGE });
+      const faces = [...document.querySelectorAll(FACES)].filter(shown).map((e) => faceOf(boxOf(e)));
+      const at = placeNote(thing, size, keep, { x: EDGE, y: EDGE, w: appW - 2 * EDGE, h: appH - 2 * EDGE }, [...covers, ...faces]);
+      if (at === null) continue;
       const next: Placed = { n, el, ...at };
       setPlaced((was) => (was !== null && same(was, next) ? was : next));
       return;

@@ -361,7 +361,9 @@ export function TipLayer(props: { readonly height: number }) {
       if (el == null) return;
       const size = { w: el.offsetWidth, h: el.offsetHeight };
       if (i === 0) {
-        out.push({ id: o.id, box: { ...placeTip(rel(root.el.getBoundingClientRect()), size, room, { below: root.words.below, beside: root.words.card !== undefined && root.el.closest?.(IN_HAND) != null }), ...size } });
+        // A word of the reason a card cannot be played is explained clear of the whole reason.
+        const over = root.el.closest?.("[data-cannot-play]") ?? root.el;
+        out.push({ id: o.id, box: { ...placeTip(rel(over.getBoundingClientRect()), size, room, { below: root.words.below, beside: root.words.card !== undefined && root.el.closest?.(IN_HAND) != null }), ...size } });
         continue;
       }
       // The word, inside the one before, where that one stands now.
