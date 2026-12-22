@@ -113,7 +113,7 @@ const MOVES: Readonly<Record<Id, readonly (() => { readonly s: GameState; readon
     },
   ],
   hands: [
-    // Four Hands leading ride with no Block: Dead Hang holds the closing-in hit as the turn ends.
+    // Four hand tricks leading ride with no Block: Dead Hang holds the closing-in hit as the turn ends.
     () => ({ s: line(FX.floor, ["hang_on", "indy"]), key: "endTurn:ride", shows: "guards at turn-end" }),
     () => {
       const s = line(FX.hard, ["tail_grab"]);
@@ -174,7 +174,7 @@ describe("the line's counts: one for each count a fight shows (11.5)", () => {
       line: "Everything I've done is in the air until I land it.",
       spin: "Every spin makes it land harder. Four is a 720.",
       grind: "Grinds are my Block. Lead with four and it stays up. Each one lands harder too.",
-      hands: "Lead with four Hands and I can hang.",
+      hands: "Lead with four hand tricks and I can hang.",
       flip: "A flip saves my other tricks.",
       grip: "Grip keeps me on the board when I get hit.",
       closing: "Every turn I don't land, they hit harder.",
