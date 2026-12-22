@@ -273,6 +273,8 @@ export type Stance = {
   readonly lean: number;
   readonly turn: number;
   readonly body: Body | null;
+  /** On the way back to rest from another painting: how much of the way is left, 1 to 0. A body bends out of it (body.ts); a painting leans. */
+  readonly from: { readonly left: number } | null;
 };
 
 /** The top middle of a painting's head (the alpha's top), from its feet, at `k` of its pixels: `x` toward the screen's right, `up` above the feet. */
@@ -657,14 +659,19 @@ export class ActorView {
     }
   }
 
-  /** How its painting stands this frame, or null until it loads. */
-  stance(r: Rig, s: Sample): Stance | null {
-    const pose = this.arts.has(s.pose) ? s.pose : "idle";
+  /**
+   * How its painting stands this frame, or null until it loads. `body` says of a file whether a body can be drawn from it:
+   * a fighter with one keeps his rest pose until a blow's has come, and comes back to rest by his joints.
+   */
+  stance(r: Rig, s: Sample, body?: (file: string) => boolean): Stance | null {
+    const can = this.arts.has(s.pose) && (body === undefined || body(paintingFile(this.id, r.role, s.pose)));
+    const pose = can ? s.pose : "idle";
+    const solid = body?.(paintingFile(this.id, r.role, pose)) === true;
     const art = this.arts.get(pose) ?? this.idle;
     const k = this.scaleOf(r);
     if (art === null || k === 0) return null;
     const ks = k * art.poseScale;
-    const back = this.returning(s, art, k);
+    const back = solid ? { lean: 0, sy: 1, dx: 0 } : this.returning(s, art, k);
     return {
       id: this.id,
       file: paintingFile(this.id, r.role, pose),
@@ -679,6 +686,7 @@ export class ActorView {
       lean: s.skew + back.lean,
       turn: s.rotation,
       body: s.drain > 0 ? null : s.body,
+      from: s.from === null || s.drain > 0 ? null : { left: s.from.left },
     };
   }
 

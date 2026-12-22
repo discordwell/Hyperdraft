@@ -7,6 +7,8 @@ import { BoxContext } from "../../../../shell/src/app/box.ts";
 import { FrameContext } from "../layout/phone.ts";
 import type { Ask, Frame, FormResult } from "../layout/screens.ts";
 import { CLIENT_FORMS, frameOf } from "../layout/screens.ts";
+import { Upright } from "../../run/Upright.tsx";
+import type { Past } from "../session/past.ts";
 import { useViewport } from "./viewport.ts";
 
 /**
@@ -29,18 +31,25 @@ export const ASK_WORDS: Readonly<Record<Ask, string>> = {
 /**
  * The ask (`[data-region=turn]` to turn the phone; `[data-region=landscape]` for a window too small), laid out as the
  * desk's always was. Over a page (`over`) it stands above it on the page's ground: the page under it is still drawn,
- * out of sight, inert. Alone (a first load that never fitted) it is the desk's ask as it was.
+ * out of sight, inert. Alone (a first load that never fitted) it is the desk's ask as it was. A phone held upright gets
+ * a page of the game round its ask (run/Upright.tsx).
  */
-export function AskLayer(props: { readonly ask: Ask; readonly over: boolean }) {
+export function AskLayer(props: { readonly ask: Ask; readonly over: boolean; readonly past: Past }) {
+  if (props.ask === "turn")
+    return (
+      <div data-region="turn" data-ask="turn" style={{ position: "absolute", inset: 0, overflow: "hidden", zIndex: 1, background: "var(--ink)", color: "var(--paper)" }}>
+        <Upright words={ASK_WORDS.turn} past={props.past} />
+      </div>
+    );
   return (
-    <div data-region={props.ask === "turn" ? "turn" : "landscape"} data-ask={props.ask} role="alert" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", padding: 16, ...(props.over ? { zIndex: 1, background: "var(--ground)", color: "var(--paper)" } : {}) }}>
+    <div data-region="landscape" data-ask={props.ask} role="alert" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", padding: 16, ...(props.over ? { zIndex: 1, background: "var(--ground)", color: "var(--paper)" } : {}) }}>
       {ASK_WORDS[props.ask]}
     </div>
   );
 }
 
 /** The box, with the ask drawn over the page and never in its place. `on` is what the page listens for on it. */
-export function DesignBox(props: { readonly frame: Frame; readonly ask: Ask | null; readonly box?: Ref<HTMLDivElement>; readonly on?: HTMLAttributes<HTMLDivElement>; readonly children: ReactNode }) {
+export function DesignBox(props: { readonly frame: Frame; readonly ask: Ask | null; readonly past: Past; readonly box?: Ref<HTMLDivElement>; readonly on?: HTMLAttributes<HTMLDivElement>; readonly children: ReactNode }) {
   const f = props.frame;
   return (
     <FrameContext.Provider value={f}>
@@ -57,7 +66,7 @@ export function DesignBox(props: { readonly frame: Frame; readonly ask: Ask | nu
         >
           {props.children}
         </div>
-        {props.ask !== null && <AskLayer ask={props.ask} over />}
+        {props.ask !== null && <AskLayer ask={props.ask} over past={props.past} />}
       </BoxContext.Provider>
     </FrameContext.Provider>
   );

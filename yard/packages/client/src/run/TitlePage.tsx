@@ -15,6 +15,8 @@ import { skin } from "../shared/theme/skin.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import type { Past } from "../shared/session/past.ts";
+import { Streaks, streakRows } from "./Streak.tsx";
 import { SOFT_STREET } from "./title-street.gen.ts";
 import STREET_STILL from "./title-street.webp";
 import "./style.ts";
@@ -22,9 +24,10 @@ import "./style.ts";
 /** The cover's width: the ink panel at the left that holds the title and the menu. */
 export const COVER = "clamp(400px, 36%, 520px)";
 
-/** A still of the title's 3D street (gfx/title-still.ts): what stands behind the cover until the street itself has come. */
-export function SoftStreet() {
-  return <div data-soft-street="" aria-hidden="true" style={{ position: "absolute", inset: 0, background: `center / cover no-repeat url(${STREET_STILL}), center / cover no-repeat url(${SOFT_STREET})` }} />;
+/** A still of the title's 3D street (gfx/title-still.ts): what stands behind the cover until the street itself has come. `at`: the part of it a narrow box shows. */
+export function SoftStreet(props: { readonly at?: string }) {
+  const at = `${props.at ?? "center"} / cover no-repeat`;
+  return <div data-soft-street="" aria-hidden="true" style={{ position: "absolute", inset: 0, background: `${at} url(${STREET_STILL}), ${at} url(${SOFT_STREET})` }} />;
 }
 
 /** The cover over what is `behind` it: the title's own and the new run's. */
@@ -57,7 +60,7 @@ const HOME_LABEL: string = import.meta.env["VITE_YARD_HOME_LABEL"] || skin.title
  * The title with its kicker over it; on a phone, `size` is the title's words' size (`phoneTitleSize`). The title keeps
  * to one line, no larger than the cover's width holds (`nameEm`), so the cover is as tall as TITLE_PHONE counts.
  */
-function TitleBlock(props: { readonly size?: number | undefined }) {
+export function TitleBlock(props: { readonly size?: number | undefined }) {
   const kicker = { letterSpacing: "0.3em", fontSize: "var(--fs-md)" } as const;
   const phone = props.size !== undefined;
   const size = phone ? `${props.size}px` : "calc(var(--fs-title) * 1.5)";
@@ -68,8 +71,8 @@ function TitleBlock(props: { readonly size?: number | undefined }) {
           {skin.title.brand}
         </div>
       ) : (
-        // Above the title's h1, whose tight line box reaches up over the kicker.
-        <a href={HOME} data-control="home" className="kicker" aria-label={`${HOME_LABEL}: back to the shelf`} style={{ ...kicker, color: "inherit", textDecoration: "none", alignSelf: "flex-start", position: "relative", zIndex: 1 }}>
+        // Above the title's h1, whose tight line box reaches up over the kicker; its padding is a finger's room and moves nothing.
+        <a href={HOME} data-control="home" className="kicker" aria-label={`${HOME_LABEL}: back to the shelf`} style={{ ...kicker, color: "inherit", textDecoration: "none", alignSelf: "flex-start", position: "relative", zIndex: 1, padding: "14px 0", margin: "-14px 0" }}>
           ← {HOME_LABEL}
         </a>
       )}
@@ -106,6 +109,8 @@ export type TitleRun = { readonly act: number; readonly day: number; readonly hp
 
 export type TitleFacts = {
   readonly run: TitleRun | null;
+  /** The runs this browser remembers: the wins in a row over the menu. */
+  readonly past: Past;
   readonly still: boolean;
   readonly behind: ReactNode;
   readonly press: (what: Press) => void;
@@ -123,12 +128,13 @@ export function TitlePage(props: TitleFacts) {
   // On a phone the title's words take the room the menu leaves: CONTINUE or THE LAST RUN, NEW RUN, TUTORIAL, the row of
   // WIKI, SETTINGS and CREDITS, and a save's lines (TITLE_PHONE).
   const rows = (run !== null ? 1 : 0) + 2 + 1 + (props.note?.rows ?? 0);
-  const size = frame?.form === "phone" ? phoneTitleSize(frame.size.h, rows, skin.fontSize.title * 1.5) : undefined;
+  const size = frame?.form === "phone" ? phoneTitleSize(frame.size.h - TITLE_PHONE.streak * streakRows(props.past), rows, skin.fontSize.title * 1.5) : undefined;
   const button = (control: Press) => ({ control, pressed: props.pressed === control, onClick: () => press(control) });
   return (
     <TitleBackdrop region="title" still={props.still} behind={props.behind}>
       <TitleBlock size={size} />
       <nav className="col" aria-label="Title menu" style={{ gap: size === undefined ? 10 : TITLE_PHONE.gap, marginTop: "auto", maxWidth: 400, ...(size === undefined ? {} : { paddingTop: TITLE_PHONE.gap, flex: "none" }) }}>
+        <Streaks past={props.past} />
         {run !== null && over === null && (
           <MenuButton
             {...button("continue")}
