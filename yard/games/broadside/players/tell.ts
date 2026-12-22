@@ -29,7 +29,8 @@ function scene(s: Fight): string {
   const held = SIDES.map((side) => `${WORDS[side]}: ${s.ports[side].map((l) => card(s, l.c) + (l.g === undefined ? "" : ` ${l.g}`)).join(", ") || "-"}`).join("   ");
   return [
     `\nTURN ${s.turn}   hull ${s.hp} of ${s.max}   you ${at(s.me)}, drove ${s.me.len}`,
-    ...s.foes.map((f) => `   ${f.id} ${f.kind} ${f.hp}/${f.max}${f.burn ? ` burning ${f.burn}` : ""}${f.tar === s.turn ? " stuck" : ""} ${at(f)}, ${f.open === 0 ? "shut, " : ""}will drive ${f.plan.len} bending ${f.plan.turn}`),
+    ...s.foes.map((f) => `   ${f.id} ${f.kind} ${f.hp}/${f.max}${f.burn ? ` burning ${f.burn}` : ""}${f.tar === s.turn ? " stuck" : ""} ${at(f)}, ${f.open === 0 ? "shut, " : ""}will ${f.plan.lane ? `drive ${f.plan.len}, ${f.plan.turn} to its right` : `drive ${f.plan.len} bending ${f.plan.turn}`}`),
+    ...s.blocks.map((b) => `   ${b.id} the wreck of a ${b.kind} at ${at(b)}`),
     ...s.due.map((f) => `   ${f.kind} comes in on turn ${f.turn}`),
     ...(s.item.done === "open" ? [`   the examiner asks: ${fight.asks(s).what} ${s.item.kind === "pass" ? "" : `(${s.item.x.toFixed(1)}, ${s.item.y.toFixed(1)}) `}${fight.asks(s).by}, for ${fight.asks(s).pays}`] : []),
     `   hand: ${s.hand.map((u) => card(s, u)).join(", ")}`,
@@ -58,6 +59,7 @@ function happened(s: Fight, events: readonly Ev[]): string {
       case "dies": return [`  ${who(e.to)} is wrecked`];
       case "test": return [`  the examiner: ${e.id} ${e.done ? "done" : "missed"}`];
       case "cover": return [`  ${who(e.to)} stands before ${who(e.from)}`];
+      case "leaves": return [`  ${who(e.to)} drives off the end of the road`];
       case "yields": return [`  ${who(e.to)} gives up`];
       case "push": case "crash": case "ram": case "stop": case "mute": case "hook": case "boom": case "smoked": return [`  ${e.t} ${who(e.to)}`];
       default: return [];

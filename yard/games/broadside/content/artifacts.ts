@@ -34,6 +34,17 @@ export const ARTIFACTS = {
   finger: { tier: "plain", always: [{ v: "parade", n: 2 }] },
   dice: { tier: "plain", always: [{ v: "bell", n: 1 }] },
 
+  // These change what a good drive is.
+  bobble: { tier: "plain", always: [{ v: "nod", n: 2 }] },
+  cruise: { tier: "plain", always: [{ v: "cruise", n: 2 }] },
+  cupHolder: { tier: "plain", always: [{ v: "cup" }] },
+  siphon: { tier: "plain", always: [{ v: "siphon", n: 2 }] },
+  sensor: { tier: "plain", always: [{ v: "sensor" }] },
+  mirrors: { tier: "plain", always: [{ v: "mirror", n: 1 }] },
+  tires: { tier: "plain", when: [{ on: "turnBegun", every: 3, does: [{ v: "skid" }] }] },
+  star: { tier: "plain", always: [{ v: "star", n: 2 }] },
+  hole: { tier: "plain", always: [{ v: "hole", n: 6 }] },
+
   // What the roadside hands over. The Old Horn, the Little Tug and the Toaster can also be found.
   chair: { tier: "event", when: [{ on: "event", does: [{ v: "heal", n: 10 }] }] },
   dog: { tier: "event", when: [{ on: "turnBegun", every: 3, does: [{ v: "loud", n: 1 }] }] },
@@ -48,5 +59,8 @@ export const ARTIFACTS = {
   furnace: { tier: "boss", always: [{ v: "sides", n: 1 }, { v: "repairs", by: -1 }] },
   press: { tier: "boss", always: [{ v: "hand", n: 2 }, { v: "offer", n: -1 }] },
   overload: { tier: "boss", when: [{ on: "turnBegun", does: [{ v: "gas", n: 1 }, { v: "bend", n: 1 }] }, { on: "gained", does: [{ v: "card", id: "leak", n: 2 }] }] },
+  stopSign: { tier: "boss", always: [{ v: "sign", n: 1 }] },
+  porch: { tier: "boss", when: [{ on: "fightBegun", does: [{ v: "gather" }] }, { on: "turnBegun", does: [{ v: "porch", n: 1 }] }] },
+  signal: { tier: "boss", always: [{ v: "signal", harder: 0.4 }] },
   mint: { tier: "boss", always: [{ v: "price", by: -0.5 }], when: [{ on: "fightWon", does: [{ v: "hurt", n: 2 }] }] },
 } as const satisfies Record<string, A>;

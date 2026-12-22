@@ -19,6 +19,7 @@ import { actName } from "./engine.ts";
 import type { Look } from "./local.ts";
 import type { PictureName } from "./pictures.tsx";
 import { Picture } from "./pictures.tsx";
+import { Voices } from "./voices.tsx";
 import { Place, roadOf, under } from "./place.tsx";
 
 export { under } from "./place.tsx";
@@ -122,6 +123,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       {props.behind === undefined ? <Place box={box} name="street" road={roadOf(model.obs?.act ?? 1)} /> : props.behind}
       <Bar box={box} model={model} send={send} />
       <main className="bs-main">{props.children}</main>
+      <Voices story={model.obs?.story ?? null} />
       <footer className="bs-corner">{props.at !== "end" && <Undo />}{props.corner}</footer>
     </div>
   );

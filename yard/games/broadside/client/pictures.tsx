@@ -35,6 +35,7 @@ const PICTURES = {
   alarm: solid("M24 4C15 4 12 13 12 21C12 29 9 32 6 35H42C39 32 36 29 36 21C36 13 33 4 24 4ZM19 38H29A5 5 0 0 1 19 38Z"),
   dial: <>{line("M9 38A19 19 0 1 1 39 38M24 27L34 15", 4.6)}<circle cx={24} cy={27} r={4.5} fill="currentColor" /></>,
   speed: line("M7 9L21 24L7 39M24 9L38 24L24 39", 6),
+  brake: <>{solid("M16 4H32L44 16V32L32 44H16L4 32V16Z")}<path d="M13 24H35" fill="none" stroke="var(--cut, #fff)" strokeWidth={7} /></>,
   bend: line("M12 43V28C12 19 18 14 26 14H39M29 4L39 14L29 24", 5.4),
   spin: <>{line("M37 17A16 16 0 1 0 40 26", 5.4)}{solid("M42 6V22H26Z")}</>,
   back: line("M6 14H40M31 5L40 14L31 23M42 34H8M17 25L8 34L17 43", 4.6),
@@ -73,6 +74,8 @@ const PICTURES = {
   undo: <>{line("M17 10L7 20L17 30M7 20H29A11 11 0 0 1 29 42H21", 5)}</>,
   go: line("M9 24H38M26 11L39 24L26 37", 5),
   right: line("M8 24H36M27 14L37 24L27 34", 4),
+  clipboard: <>{solid("M9 8H39V45H9Z")}<path d="M16 25L22 31L33 18" {...cutLine} strokeWidth={5} strokeLinecap="round" /><path d="M17 3H31V12H17Z" fill="currentColor" stroke="var(--cut, var(--game-abyss))" strokeWidth={2.4} /></>,
+  tick: line("M8 26L19 37L40 12", 7),
   close: line("M11 11L37 37M37 11L11 37", 5),
   flag: <>{line("M12 5V45", 4)}{solid("M14 6H40L33 15L40 24H14Z")}</>,
   clock: <><circle cx={24} cy={24} r={18} fill="none" stroke="currentColor" strokeWidth={4} />{line("M24 13V24L32 29", 4)}</>,
@@ -97,6 +100,8 @@ const OF_VERB: Readonly<Record<string, PictureName>> = {
   burn: "flame", bellows: "gascan", flash: "blast", hot: "flame", spark: "flame", reload: "again", far: "spyglass", cones: "cone", tar: "tar", keep: "tracks", smoke: "smoke",
   prow: "grille", tow: "hook", mute: "beams", answer: "alarm", top: "dial", skid: "spin", back: "back", bend: "bend", gas: "speed", keel: "bend", wheel: "helm", bell: "helm",
   loud: "hit", draw: "draw", hand: "draw", sides: "stack", trunk: "find", parade: "flag", leak: "ticket",
+  blind: "beams", dare: "aim", stare: "aim", decoy: "aim", feud: "aim", met: "flag", hold: "clock", kindle: "flame", over: "blast", pile: "blast", spin: "spin", about: "spin", donut: "spin", through: "right", speed: "speed",
+  burst: "shove", heavy: "shove", echo: "copy", fuel: "gascan", full: "stack", haze: "shield", litter: "cone", plow: "grille", recall: "undo", renew: "clipboard", save: "power", slick: "tar", taste: "back",
   gold: "gold", pay: "gold", heal: "heal", repair: "hammer", repairs: "hammer", hurt: "leak", hullMax: "hull", card: "deck", remove: "remove", upgrade: "upgrade", copy: "copy", draft: "deck", artifact: "find", offer: "spyglass", price: "price",
 };
 export const pictureOf = (verb: string): PictureName | null => OF_VERB[verb] ?? null;

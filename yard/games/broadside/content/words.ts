@@ -18,14 +18,14 @@ const when = (what: string) => (every: number): string => (every === 1 ? `When y
 // The verbs of the run.
 
 /** How the next fight begins, by name, and what that is. */
-export const BEGIN_WORDS: Readonly<Record<Begin, { readonly title: string; readonly line: string }>> = {
-  tailed: { title: "Tailed", line: "In the next fight there is one more driver, right behind you" },
-  wrongWay: { title: "Wrong way", line: "In the next fight you are in their lane, and they honk half again as hard" },
-  cold: { title: "Cold engine", line: "In the next fight your top speed is 5" },
-  noBrakes: { title: "No brakes", line: "In the next fight only a card at the wheel slows you down" },
-  seen: { title: "They saw you", line: "In the next fight everybody is there already, and a quarter tougher" },
-  deaf: { title: "Ringing ears", line: "In the next fight every driver starts with half its hull" },
-  late: { title: "Late", line: "Gloria misses her first turn in the last fight" },
+export const BEGIN_WORDS: Readonly<Record<Begin, { readonly title: string; readonly line: string; /** Beside its picture, on the price tag. */ readonly tag: string }>> = {
+  tailed: { title: "Tailed", line: "In the next fight there is one more driver, right behind you", tag: "Next fight: +1 driver behind you" },
+  wrongWay: { title: "Wrong way", line: "In the next fight you are in their lane, and they honk half again as hard", tag: "Next fight: honks ×1.5" },
+  cold: { title: "Cold engine", line: "In the next fight your top speed is 5", tag: "Next fight: top speed 5" },
+  noBrakes: { title: "No brakes", line: "In the next fight only a card at the wheel slows you down", tag: "Next fight: only the wheel slows you" },
+  seen: { title: "They saw you", line: "In the next fight everybody is there already, and a quarter tougher", tag: "Next fight: all there at once, +25% hull" },
+  deaf: { title: "Ringing ears", line: "In the next fight every driver starts with half its hull", tag: "Next fight: drivers at half hull" },
+  late: { title: "Late", line: "Gloria misses her first turn in the last fight", tag: "Last fight: Gloria misses a turn" },
 };
 
 /** What a choice promises, by the stop it promises. */
@@ -33,6 +33,13 @@ const PROMISES: Readonly<Partial<Record<keyof typeof EVENTS, string>>> = {
   lemonadeTwo: "You'll see them again", tugboatsTwo: "You'll see them again", bagTwo: "You'll see him again", letter: "You'll hear more about it",
   beach: "You'll see her again", newlywedsTwo: "You'll see them again", sea: "You'll see how he likes it", house: "You'll see if it gets there",
 };
+
+/** What a price tag at a stop says beside its picture: a number or a name, and at most a few words under it. */
+export const TAG_WORDS = {
+  hull: "hull", hullMax: "max hull", all: "All", allOf: "your hull repaired", deck: "into your deck", leaves: "leaves your deck", stays: "stays in your deck",
+  fight: "A fight now", fightOf: "win it first", oneOf: "1 of 3", cards: (rarity: string | null) => `${rarity === null ? "" : `${rarity} `}cards`, salvage: "cards you left behind, tuned up",
+  some: (n: number) => `${n} card${n === 1 ? "" : "s"}`, out: "thrown out", tuned: "tuned up", later: "Later", promise: (id: string) => PROMISES[id as keyof typeof EVENTS] ?? "You'll see them again",
+} as const;
 
 export const RUN_WORDS: RunWords = {
   gold: (n) => `Get ${n} coins`,
@@ -75,6 +82,8 @@ export const FIGHT_WORDS: FightWords = {
   drill: (n) => `Each hit makes all your honks ${n} louder this fight`,
   again: (always) => (always ? "Always honks twice" : "Honks again if both sides honked"),
   push: (n) => `Shoves it ${n}`,
+  along: (n) => `Shoves it ${n} the way you are driving`,
+  nudge: (n) => `Your small horns shove ${n}`,
   crash: (by) => `If it crashes, that hits ${harder(by)}`,
   pile: (n) => `Each crash it makes adds ${n} for each space to every later crash this fight`,
   spin: (all) => (all ? "Turns every ship you pass right round, and its course too" : "Turns the first ship you pass right round, and its course too"),
@@ -82,6 +91,51 @@ export const FIGHT_WORDS: FightWords = {
   heavy: (n) => `Stays. Everything you shove goes ${n} farther`,
   save: (by) => `Stays. What your bumpers stop is added to your next honk${by === 1 ? "" : `, ${times(by)}`}`,
   stare: (n) => `Draw ${many(n, "card")} for each driver that aims at you`,
+  more: {
+    aims: (n, alone) => (alone ? `Hits for ${n} for each driver that aims at you` : `${n} more for each driver that aims at you`),
+    loaded: (n, alone) => (alone ? `Hits for ${n} for each card loaded in your ship` : `${n} more for each card loaded in your ship`),
+    aboard: (n, alone) => (alone ? `Hits for ${n} for each card loaded in your ship or at the wheel` : `${n} more for each card loaded in your ship or at the wheel`),
+    driven: (n, alone) => (alone ? `Hits for ${n} for each space you have driven` : n < 0 ? `${-n} less for each space you have driven before it` : `${n} more for each space you have driven before it`),
+    bend: (n, alone) => `${alone ? "Hits for " : ""}${n}${alone ? "" : " more"} for each quarter turn of your course`,
+    met: (n) => `${n} more for each time you have passed this ship before`,
+    passes: (n) => `${n} more for each time you have passed any ship this fight`,
+    duds: (n) => `${n} more for each card you own that cannot be played`,
+    wrecks: (n) => `${n} more for each ship wrecked in this fight`,
+    bite: () => "Hits it for as much as it would hit you",
+    bites: () => "Hits for as much as all drivers that aim at you would hit you",
+    speed: (n, alone) => (alone ? `Hits for ${n} for each space it is about to drive` : `${n} more for each space it is about to drive`),
+  },
+  through: (all) => (all ? "So does it hit every ship behind that one" : "So does it hit the next ship behind that one"),
+  hold: (by, alone) => `${alone ? "It keeps" : "This side keeps"} quiet the turn you load it. The next turn everything on this side hits ${harder(by)}`,
+  slick: (n) => `Off the back: a ship that touches it cannot steer, slides straight on for ${n} and crashes into what is there`,
+  lasts: () => "It stays on the road for the fight",
+  halt: () => "It stops there",
+  haze: () => "Stays. A burning ship hits you for 1 less for each burn on it",
+  glare: (n) => `Where your drive ends, every driver that aims at you burns ${n}`,
+  fuel: (n, wide) => `Stays. A crash burns ${wide ? `every ship within ${K.NEAR} of it` : "both ships"} for ${n}`,
+  rear: () => "Out of the back, at everything in line behind you",
+  sweep: (past) => `Stays. A cone you drive over${past ? " or close past" : ""} does you no harm: what it hits for is added to your next honk`,
+  hello: (by, side) => `${side ? "Everything on this side hits" : "Hits"} ${harder(by)} if the ship has no damage yet`,
+  witness: (all) => `Stays. Each crash ${all ? "in any turn" : "in the drivers' turn"} is a card more next turn`,
+  parts: (n, back) => `If it wrecks a ship, you draw ${n} more next turn${back ? ", and it is loaded again" : ""}`,
+  ditch: (all) => (all ? "A ship that crashes misses its turn, and so does what it crashes into" : "A ship that crashes at the edge of the road misses its turn"),
+  sling: (n) => `Shoves it ${n} for each quarter turn of your course`,
+  hang: (loud) => `Stays. Pass ${K.HANG} ships in one drive and your top speed is 1 higher this fight${loud ? ", and all your honks 1 louder" : ""}`,
+  seat: (each) => (each ? "Stays. All your honks are 1 louder this fight for each driver that aims at you where your drive ends" : "Stays. If a driver aims at you where your drive ends, all your honks are 1 louder this fight"),
+  fuse: () => "It burns for as much as that",
+  blare: (n, hand) => `All your honks are ${n} louder this turn${hand ? " for each card in your hand" : ""}`,
+  zone: () => "Every driver goes half as far this turn",
+  blind: (by) => `From a side it cannot honk from, it is hit ${harder(by)}`,
+  echo: (by) => `Does what the card loaded before it on this side does${by === 1 ? "" : `, ${times(by)}`}`,
+  plow: (cards) => `Stays. Crashing into a ship shoves it aside, and you drive on${cards ? ". Each one is a card more next turn" : ""}`,
+  litter: (n, all) => `Stays. Each card left in your hand${all ? " or spent at the wheel" : ""} becomes a cone on the road behind you. A cone hits for ${n}`,
+  feud: (by) => `Stays. What drivers do to each other hits ${harder(by)}`,
+  over: (side) => (side ? "Harm a wreck did not need, from any card on this side, goes to the ship nearest to it" : "Harm a wreck did not need goes to the ship nearest to it"),
+  straight: () => "Your course is dead straight",
+  about: (keeps) => (keeps ? "Turn round on the spot, as fast as you were" : "Turn round on the spot, and start slowly"),
+  decoy: () => "Every driver aims again, at the place where your course ends now",
+  recall: (n) => (n === 1 ? "Take back the last card you spent there" : `Take back the last ${n} cards you spent there`),
+  renew: () => "If the examiner's item is done or missed, there is a new one",
   bumper: (n) => `Bumper ${n}`,
   grow: (n) => `Grows by ${n} each turn`,
   burn: (n) => `Burn ${n}`,
@@ -117,6 +171,18 @@ export const FIGHT_WORDS: FightWords = {
   hot: (n) => `Every card that hits also burns ${n}`,
   spark: () => "A burning ship that is wrecked throws its burn on every ship within 4",
   parade: (n) => `Pass 3 ships in one drive and you draw ${n} more next turn`,
+  nod: (n) => `Crash into a ship and you draw ${n} more next turn`,
+  cruise: (n) => `Drive exactly as far as last turn and your honks are ${n} louder on the way`,
+  cup: () => `Drive ${K.SLOW} or less without a crash and you keep the cards in your hand`,
+  siphon: (n) => `For each ship that is wrecked you can go faster or slower next turn${n === 1 ? "" : `, ${times(n)}`}`,
+  sensor: () => "You stop right before a ship and do not crash, unless you stood right before it already",
+  mirror: (n) => `Door to door starts ${n} farther away, for both of you`,
+  star: (n) => `Do the examiner's item and all your honks are ${n} louder this fight`,
+  hole: (n) => `Every drive loses a cone halfway. A cone hits for ${n}`,
+  sign: (n) => `Every third turn, every ship loses ${n} hull for each space it drives, yours too`,
+  gather: () => "Drivers who would come later are all there on turn 2",
+  porch: (n) => `For each driver within ${K.PORCH} of you when a turn begins, your honks are ${n} louder that turn`,
+  signal: (percent) => `Every driver aims at where a hard left would take you, and hits ${percent}% harder`,
   bell: (n) => `The first card at the wheel each turn draws ${n === 1 ? "a card" : `${n} cards`}`,
 };
 
@@ -132,6 +198,7 @@ export const ROADSIDE_WORDS: RoadsideWords = {
 /** What each driver does. "You" is the student; it hits its friends just as hard. */
 export const DRIVER_WORDS: DriverWords = {
   ahead: (reach, hit) => `Honks ahead at everything in line within ${reach}, for ${hit}`,
+  back: (reach, hit, brakes) => `Honks out of its back at everything in line within ${reach}, for ${hit}${brakes ? `, and steps on the brakes. If that hits you, you can drive no more than ${K.SLOW} next turn` : ""}`,
   sides: (reach, hit) => `Honks both ways at every ship it passes within ${reach}, for ${hit}`,
   oneSide: (reach, hit) => `Honks at every ship it passes within ${reach}, for ${hit}: from its left side one turn, from its right side the next`,
   everyOther: () => "Its sides are open every other turn",
@@ -143,6 +210,11 @@ export const DRIVER_WORDS: DriverWords = {
   straight: () => "Never turns",
   heavy: () => "Too heavy to shove, and a crash hurts it half as much",
   left: () => "Is left behind when the ship in front is wrecked",
+  lanes: () => "Keeps to the lanes. Where the road ends it drives off, and comes in again at the other end, unless it is the last one left",
+  blows: (reach, hit) => `Wrecked, it blows up as soon as whoever is driving has stopped, and hits everything within ${reach} for ${hit}, drivers too`,
+  plows: (hit) => `Hits nobody. What is in its way it shoves along for the rest of its drive, ships, wrecks and you. You lose ${hit} for each space left when you can be shoved no farther`,
+  copies: (most) => `Drives the way you drive: as far, up to ${most}, and with the same bend. It looks only at you, and what gets in its way it crashes into. That takes ${K.CRASH} off both for each space it had left`,
+  on: (hit) => `Never looks up. It goes straight on and crashes into the first thing in its lane, for ${hit}. It takes ${K.CRASH} for each space it had left`,
 };
 
 /** The item on Gloria's clipboard, one a fight. */
@@ -222,12 +294,6 @@ export const EVENT_WORDS: { readonly [E in keyof typeof EVENTS]: StopWords<E> } 
   sea: { who: "Wes", says: "I thought it'd be about the size of a parking lot.", choices: { drive: "Let him drive for a bit", stay: "Stay until the sun's down" } },
   house: { who: "Jo", says: "She got the good cups out.", choices: { tea: "Sit down and have some tea", cups: "Take the good cups" } },
 };
-
-/** The page between two acts: what ended, and why the next begins. */
-export const SEAMS: readonly { readonly title: string; readonly says: string }[] = [
-  { title: "The freeway", says: "Everybody is already going very fast." },
-  { title: "The coast road", says: "The gate opened at last. Behind it there is no traffic at all." },
-];
 
 export const DOCK_WORDS: Readonly<Record<string, string>> = { repair: "Repair", refit: "Tune up", overhaul: "Overhaul" };
 
@@ -356,6 +422,8 @@ export const BOARD_WORDS = {
   aims: "aims at you",
   tar: "stopped",
   burn: (n: number) => `Takes ${n} when it sets off, then 1 less each turn`,
+  /** What stands for the rest of the fight. */
+  signs: { drill: (n: number) => `Your honks hit ${n} harder`, pile: (n: number) => `Crashes hit ${n} harder for each space`, skin: (n: number) => `Bumpers all round: they stop ${n}`, saved: (n: number) => `Your next honk hits ${n} harder` },
   /** Hits that no card made. */
   from: { small: "Your small horns", ram: "Crash", crash: "Crash", mine: "Cones and bottles", fire: "Fire", spark: "Fire" },
 } as const;
@@ -399,7 +467,7 @@ export const TERM_WORDS = {
   wheel: { name: "The wheel", forms: ["the wheel"], short: "Any card can go to the wheel instead of a side. It buys a sharper turn or more speed, for this turn." },
   bumper: { name: "Bumper", forms: ["[Bb]umper"], short: "Stops that much harm to its side of the ship. It stays until it is used up." },
   burn: { name: "Burn", forms: ["[Bb]urns?"], short: "A ship loses that much hull before it drives, and then burns 1 less." },
-  crash: { name: "Crash", forms: ["crash(?:es)?", "[Cc]rashing"], short: `A ship that is shoved and cannot go on takes ${K.CRASH} for each space that was left, and so does the ship it hit, which is shoved on by the rest. If you drive into one, it takes as much as you have driven, and you take ${K.RECOIL} and stop.` },
+  crash: { name: "Crash", forms: ["crash(?:es)?", "[Cc]rashing"], short: `A ship that is shoved and cannot go on takes ${K.CRASH} for each space that was left, and so does the ship it hit, which is shoved on by the rest. If you drive into one, it takes as much as you have driven, and you take ${K.RECOIL} and are thrown ${K.BACK} spaces back.` },
   shove: { name: "Shove", forms: ["[Ss]hoves?"], short: "Moves a ship away from you, and the course it had planned moves with it." },
   aims: { name: "Aims at you", forms: ["[Aa]ims? at you"], short: "Its honk would hit you where your drive ends. Until then you hit it double." },
   "door-to-door": { name: "Door to door", forms: ["[Dd]oor to door"], short: "So near that a honk hits double. If it has a gun on that side, it honks back." },

@@ -10,6 +10,14 @@ export const K = {
   /** Half the ship's width, for touching, and its size, for being hit. */
   ME: 0.5, BODY: 0.7,
   FRONT: 8,
+  /** How far behind the ship it hits a honk still goes. */
+  BEHIND: 6,
+  /** Every how many turns the stop sign swings out. */
+  SIGN: 3,
+  /** From how near a driver can see a porch light. */
+  PORCH: 4,
+  /** So many ships passed in one drive teach her something. */
+  HANG: 2,
   /** How near a ship must be to where your drive ends to be shoved off. */
   NEAR: 3,
   /** The small horns both sides carry without a card. */
@@ -20,8 +28,8 @@ export const K = {
   THRUST: 2, TURN: 35,
   /** The most a drive bends: this, less 5 for each space of it. */
   HELM: 90, LEAST: 20, KEEL: 50,
-  /** What crashing into a ship costs you, how far it is shoved, and what a crash does for each space that was left to go: to a ship that is shoved, to what it hits, and to a driver that runs into something. */
-  RECOIL: 6, BUMP: 2, CRASH: 2,
+  /** What crashing into a ship costs you, how far back it throws you, how much of a ship you scrape past on that way, how far the ship is shoved, and what a crash does for each space that was left to go: to a ship that is shoved, to what it hits, and to a driver that runs into something. */
+  RECOIL: 6, BACK: 2, SCRAPE: 0.4, BUMP: 2, CRASH: 2,
   /** What a long ship takes of a crash: it is too heavy to slide, and to mind much. */
   LONG_SHIP: 0.5,
   /** The examiner's item: how near the middle of a parking spot you must end, and how near a line; half the way between two cones, and half a line. */
@@ -36,6 +44,8 @@ export const K = {
   LINK: 2.15,
   /** How much harder a driver is hit that aims at you. */
   AIMS: 2,
+  /** The middles of the lanes of a road that has them, from its left side to its right. */
+  LANES: [-4.5, -1.5, 1.5, 4.5],
   /** The width of what lies on the road behind you. */
   WAKE: 0.7,
 } as const;

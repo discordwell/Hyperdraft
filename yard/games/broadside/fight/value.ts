@@ -1,16 +1,17 @@
 // How good a fight stands for the player, in points of hull: what the search players steer by. It looks one drive ahead:
 // what could be passed from here, and what would hit there.
 
-import { abeam, beside, drive, newDrive, r3, RAD, SIDES } from "./geo.ts";
+import { abeam, beside, course, drive, newDrive, r3, RAD, SIDES } from "./geo.ts";
 import { K } from "./numbers.ts";
 import { goal } from "./item.ts";
-import { bearing, covers, PARTS, tow } from "./plot.ts";
+import { answer, bearing, covers, PARTS, tow } from "./plot.ts";
 import type { FightRules } from "./rules.ts";
 import type { Act } from "./rules.ts";
 import type { Fight } from "./state.ts";
 
 const PLANS = Array.from({ length: 10 }, newDrive);
 const TRY = newDrive();
+const COPY = newDrive();
 /** What a point of a driver's hull is worth, and a driver that still stands. */
 const HULL = 0.8;
 const SHIP = 6;
@@ -36,8 +37,8 @@ export function value(R: FightRules, s: Fight): number {
   }
   const chain = s.foes.filter((f) => R.kindOf(f).chain);
   const [head] = chain;
-  if (head) tow(drive(TRY, head.x, head.y, head.h, head.plan.len, head.plan.turn), chain);
-  s.foes.forEach((f, i) => { if (i < PLANS.length && !R.kindOf(f).chain) drive(PLANS[i]!, f.x, f.y, f.h, f.plan.len, f.plan.turn); });
+  if (head) tow(course(TRY, head, head.plan), chain);
+  s.foes.forEach((f, i) => { if (i < PLANS.length && !R.kindOf(f).chain) course(PLANS[i]!, f, f.plan); });
   const r = R.reach(s);
   const power = K.SMALL + s.drill + 3;
   let best = -1e9;
@@ -52,13 +53,14 @@ export function value(R: FightRules, s: Fight): number {
       if (at >= 0 && beside.gap - k.r <= K.REACH) {
         g += Math.min(f.hp, power * (beside.gap - k.r <= K.CLOSE ? 2 : 1)) * 0.3;
       }
-      const p = k.chain ? PARTS[chain.indexOf(f)] : PLANS[i];
+      const p = k.chain ? PARTS[chain.indexOf(f)] : k.wish === "copy" ? course(COPY, f, answer(f, k, s.me, { len, turn: q * R.most(s, len) })) : PLANS[i];
       if (!p) return;
       for (const u of bearing(f, k)) {
         if (k.wish === "follow" ? Math.hypot(f.x - ex, f.y - ey) <= f.plan.len + k.r + K.BODY : covers(p, k.r, u, ex, ey, K.BODY)) g -= R.bite(s, u) * 0.7;
       }
     });
     for (const m of s.mines) if (!m.mine) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - m.x, b.y[i]! - m.y) < 0.85) { g -= m.hit * 0.7; break; }
+    for (const q of s.blocks) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - q.x, b.y[i]! - q.y) < q.r + K.ME) { g -= K.RECOIL * 0.7; break; }
     best = Math.max(best, g);
   }
   // How long until a side bears again: far off or behind is time lost.

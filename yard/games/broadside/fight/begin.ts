@@ -1,9 +1,9 @@
 // How a fight begins because of what was done at a roadside stop. The first five are prices, `deaf` and `late` are
 // gains. It changes a fresh fight before anything is shown, so what the page draws and foretells is already so.
 
-import { drive, newDrive, norm, r3, RAD } from "./geo.ts";
+import { course, newDrive, norm, r3, RAD } from "./geo.ts";
 import { K } from "./numbers.ts";
-import { PARTS, tow } from "./plot.ts";
+import { answers, PARTS, tow } from "./plot.ts";
 import type { Due, Fight, Foe, Kind } from "./state.ts";
 import type { Begin } from "../rules/types.ts";
 
@@ -52,9 +52,9 @@ const BEGIN: Readonly<Record<Begin, (s: Fight, by: Beginner) => void>> = {
     by.plot(s);
     const chain = s.foes.filter((f) => by.kind(f).chain);
     const [head] = chain;
-    if (head) tow(drive(HERS, head.x, head.y, head.h, head.plan.len, head.plan.turn), chain);
+    if (head) tow(course(HERS, head, head.plan), chain);
     for (const f of s.foes) {
-      const b = chain.includes(f) ? PARTS[chain.indexOf(f)]! : drive(HERS, f.x, f.y, f.h, f.plan.len, f.plan.turn);
+      const b = chain.includes(f) ? PARTS[chain.indexOf(f)]! : course(HERS, f, f.plan);
       const [x, y] = [r3(b.x[b.n]!), r3(b.y[b.n]!)];
       const free = chain.includes(f) || [s.me, ...s.foes].every((o) => o === f || Math.hypot(o.x - x, o.y - y) > 2);
       if (free) [f.x, f.y, f.h, f.len] = [x, y, r3(norm(b.h[b.n]! / RAD)), Math.max(by.kind(f).run[0], f.plan.len)];
@@ -75,6 +75,6 @@ export function begin(s: Fight, begins: readonly Begin[], by: Beginner): void {
   if (!late && (s.rules["quiet"] ?? 0) === 0) return;
   for (const f of s.foes) {
     f.mute = MUTE;
-    if (late && by.kind(f).wish !== "follow") f.plan = { len: 1, turn: 0 };
+    if (late && !answers(by.kind(f))) f.plan = { len: 1, turn: 0 };
   }
 }

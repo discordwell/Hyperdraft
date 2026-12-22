@@ -2,6 +2,8 @@
 // Three materials: a plate (cream paper with an ink line round it), a road sign (paint with a white line inside its
 // edge), and what is painted on the road itself. Behind them stands the place (place.tsx).
 
+import { FACE } from "./board/face.tsx";
+
 const PLATE = "background: var(--game-paper); color: var(--game-ink); border: none; border-radius: 10px; box-shadow: inset 0 0 0 2px var(--game-ink), 0 3px 0 color-mix(in srgb, var(--game-ink) 35%, transparent);";
 const sign = (paint: string, text = "white", edge = text): string => `background: var(--game-${paint}); color: var(--game-${text}); border: none; border-radius: 12px; box-shadow: inset 0 0 0 3px var(--game-${paint}), inset 0 0 0 5px var(--game-${edge}), 0 4px 0 color-mix(in srgb, var(--game-ink) 45%, transparent);`;
 
@@ -219,8 +221,6 @@ main > .bs-place { flex: 1; width: 100%; display: grid; grid-template-columns: 5
 .bs-deal .bs-strip-text > b { grid-column: 1 / -1; }
 .bs-price { color: var(--game-coral); }
 .bs-gain { color: var(--game-mint); display: flex; align-items: center; gap: 8px; }
-.bs-seam { flex: 1; display: grid; place-content: center; justify-items: center; gap: 30px; padding-bottom: 60px; }
-.bs-seam .bs-head p { max-width: 620px; }
 .bs-end { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding-bottom: 90px; }
 .bs-end[data-won="false"] h1 { ${sign("coral")} }
 .bs-facts { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, auto); gap: 14px 46px; }
@@ -320,7 +320,6 @@ main > .bs-place { flex: 1; width: 100%; display: grid; grid-template-columns: 5
 .bs[data-form="phone"] main > .bs-place { grid-template-columns: 2fr 3fr; gap: 14px; padding: 0 14px 48px; }
 .bs[data-form="phone"] .bs-place-side { gap: 8px; }
 .bs[data-form="phone"] .bs-place-list { gap: 8px; }
-.bs[data-form="phone"] .bs-seam { gap: 10px; padding-bottom: 30px; }
 .bs[data-form="phone"] .bs-end { gap: 8px; padding: 0 12px 54px; }
 .bs[data-form="phone"] .bs-facts { gap: 3px 18px; }
 .bs[data-form="phone"] .bs-facts li { font-size: 13px; gap: 5px; }
@@ -332,4 +331,6 @@ main > .bs-place { flex: 1; width: 100%; display: grid; grid-template-columns: 5
 .bs[data-form="phone"] button.bs-pile { min-width: 44px; height: 44px; padding: 0 6px; gap: 3px; font-size: 17px; }
 .bs[data-form="phone"] button.bs-pile-draw { left: 6px; bottom: 8px; }
 .bs[data-form="phone"] button.bs-pile-gone { left: 66px; bottom: 8px; }
-`;
+.bs[data-form="phone"][data-page="fight"] .bs-undo small { white-space: normal; line-height: 1; }
+.bs[data-page="fight"] button.bs-undo { padding-left: 10px; padding-right: 8px; }
+${FACE}`;

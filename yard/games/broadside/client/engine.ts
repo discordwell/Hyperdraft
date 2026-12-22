@@ -16,19 +16,22 @@ import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { FightAct } from "../rules/fight-door.ts";
 import type { Observation } from "../rules/observe.ts";
 import type { Act, RunEvent, RunState } from "../rules/types.ts";
+import type { Fight } from "../fight/index.ts";
+import { loadsOf } from "./board/loads.ts";
+import type { Loads } from "./board/turn.js";
 import type { Local, Msg } from "./local.ts";
 
 /** The numbers of the run bar, which move while a step plays. */
 export type Purse = { readonly hull: number; readonly hullMax: number; readonly gold: number };
 
 /** An act of the fight, with what the fight said it did: what the board plays. */
-export type Fought = { readonly e: "fought"; readonly key: string; readonly kind: string; readonly events: readonly unknown[]; readonly over: boolean };
+export type Fought = { readonly e: "fought"; readonly key: string; readonly kind: string; readonly events: readonly unknown[]; /** What each side held before it: the board shows every card's own blow. */ readonly loads: Loads; readonly over: boolean };
 
 export type PageEvent =
   | Exclude<RunEvent, { readonly e: "fight" }>
   | Fought
   /** Ends every step: the numbers as they are now, and whether it showed something that was hidden. */
-  | { readonly e: "now"; readonly purse: Purse; readonly reveals: boolean };
+  | { readonly e: "now"; readonly purse: Purse; readonly reveals: boolean; /** It comes after a turn that plays. */ readonly late: boolean };
 
 export type Model = {
   /** The page being shown: while a step plays, the one it began on. */
@@ -172,8 +175,8 @@ export const engine: Engine<Shape> = {
     const fight = r.events.flatMap((e) => (e.e === "fight" ? [e.event] : []));
     const rest = r.events.filter((e) => e.e !== "fight");
     const over = r.state.place.at !== "fight" || r.state.asks.length > 0;
-    const fought: readonly Fought[] = action.do === "fight" ? [{ e: "fought", key: key.slice(FIGHT.length), kind: (action.fight as FightAct).kind, events: fight, over }] : [];
-    return { ok: true, state: r.state, action, log: [...fought, ...rest, { e: "now", purse: purseOf(r.state), reveals: r.reveals }] };
+    const fought: readonly Fought[] = action.do === "fight" ? [{ e: "fought", key: key.slice(FIGHT.length), kind: (action.fight as FightAct).kind, events: fight, loads: s.place.at === "fight" ? loadsOf(s.place.fight as Fight) : {}, over }] : [];
+    return { ok: true, state: r.state, action, log: [...fought, ...rest, { e: "now", purse: purseOf(r.state), reveals: r.reveals, late: fought.some((f) => f.kind === "end") }] };
   },
   present: purseOf,
   fold(p, e) {
