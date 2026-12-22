@@ -19,7 +19,7 @@ import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { plan } from "../bible/plan.ts";
 import { page, story } from "../bible/story.ts";
 import { caseDefOf, firstsOf } from "../content/act1.ts";
-import { FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";
+import { FIGHTS, FIGHT_KEYS, NEWCOMER, fight } from "../content/keys.ts";
 import { act4 } from "../content/park.ts";
 import { AGAIN, FIRSTS, FOLLOWS, HARD, MAP, OWN_ROWS, PEOPLE, PLAIN, SCENES, STORY_ROWS, WEIGHTS, rowOfDay } from "../content/map.ts";
 
@@ -194,7 +194,7 @@ describe("the fights each kind deals (story 7)", () => {
     const follows = story.scenes.filter((s) => s.follows !== undefined).map((s) => s.key);
     expect(follows).toHaveLength(7);
     expect([...AGAIN].sort()).toEqual(byKey(follows));
-    expect([...PLAIN].sort()).toEqual(pageKeys((k) => page[k]!.stop === "fight" && !FIGHTS[k]!.first && !follows.includes(k)));
+    expect([...PLAIN].sort()).toEqual(pageKeys((k) => page[k]!.stop === "fight" && !FIGHTS[k]!.first && k !== NEWCOMER && !follows.includes(k)));
   });
 
   it("deals a follow-up only after its first piece, the story's seven pairs, on a stop dealt as it is entered", () => {
@@ -283,7 +283,7 @@ describe("the fights each kind deals (story 7)", () => {
 
   it("stands each piece no lower than its own row, the story's row for it", () => {
     for (const [k, p] of Object.entries(page)) {
-      if (FIGHTS[k]!.first) continue;
+      if (FIGHTS[k]!.first || k === NEWCOMER) continue;
       const s = story.scenes.find((x) => x.key === k)!;
       expect(OWN_ROWS[fight(k)], k).toBe(rowOfDay(s.day));
       expect(p.stop === "hard-fight" ? MAP.kinds["hard"] : MAP.kinds["fight"]).toBeDefined();

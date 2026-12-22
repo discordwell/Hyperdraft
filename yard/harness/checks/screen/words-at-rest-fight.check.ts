@@ -16,7 +16,7 @@ const check: Check = {
   rows: ["L108", "L74"],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "too many words at rest" },
+  side: { is: "advice", why: "too many words at rest" },
   // Not F5: the words lane makes no frames, and the join and the integration read the screens at one head.
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   target: "screen.words-at-rest-fight",

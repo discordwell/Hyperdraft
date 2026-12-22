@@ -381,8 +381,8 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     reads: ["spin"],
   }),
   hang: isSo({
-    say: () => "the closing-in hit goes into your line as points and not into you",
-    worth: (_n, p) => 10 * p.point + 8 * p.block,
+    say: (n) => `the closing-in hit goes into your line as points${n === 1 ? "" : n === 2 ? ", twice over," : `, ${numberWord(n)} times over,`} and not into you`,
+    worth: (n, p) => 5 * n * p.point + 8 * p.block,
     terms: ["closing-in"],
   }),
   freeGrind: isSo({

@@ -4,13 +4,15 @@
 
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readManifest } from "../../packages/core/node/manifest.ts";
 import { RUNLOG_FORMAT } from "../../packages/protocol/src/index.ts";
 import { clientScreen, shelfBuild, shelfEntry } from "../cmd/shelf-build.ts";
 import * as clientScreens from "../../packages/client/src/shared/layout/screens.ts";
 import { FORMS, smallestFor } from "../../packages/shell/src/layout/screens.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
+import { loadAudio } from "../../tools/audio/report.ts";
+import { bedsLacking } from "../../tools/audio/tracks.ts";
 
 describe("shelf-build", () => {
   // Regression (shell-mend, 2026-12-20; Her Mark's third touch player): the first game's own client's entry said the
@@ -89,6 +91,35 @@ describe("shelf-build", () => {
       // The wiki build's report of its checks is written beside the wiki it builds, and is no page of the site.
       expect(existsSync(join(out, "bench-wiki", "report"))).toBe(false);
     } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+
+  // Regression (ask R13, 2026-12-22): the hosted games had no music. A game's built tracks are ignored by git, the site
+  // builds from a copy out of git, and nothing in that build made them; nor did it say that they were not there. The
+  // first build here has one track refused, as when its host does not answer; the second has them all.
+  it("writes every track a game's audio table names into its folder; one it cannot make is said loudly and holds nothing back", { timeout: 300_000 }, async () => {
+    const out = testDir("yard-shelf-");
+    const m = readManifest("bench-tracks");
+    const audio = (await loadAudio(m))!;
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("YARD_AUDIO_CACHE", testDir("yard-track-cache-"));
+    rmSync(audio.bedDir!, { recursive: true, force: true });
+    try {
+      vi.stubEnv("YARD_BENCH_REFUSED", "night");
+      expect((await shelfBuild(m.id, join(out, "one"))).id).toBe(m.id);
+      expect(existsSync(join(out, "one", "index.html"))).toBe(true);
+      expect(bedsLacking(audio, join(out, "one")).map((b) => b.id)).toEqual(["night"]);
+      expect(said.mock.calls.join("\n")).toMatch(/Bench Tracks IS SILENT[^]*night[^]*refused: night: no answer/);
+      said.mockClear();
+      vi.stubEnv("YARD_BENCH_REFUSED", undefined);
+      await shelfBuild(m.id, join(out, "all"));
+      expect(audio.beds.length).toBeGreaterThan(1);
+      expect(bedsLacking(audio, join(out, "all"))).toEqual([]);
+      expect(said.mock.calls).toEqual([]);
+    } finally {
+      vi.unstubAllEnvs();
+      said.mockRestore();
       rmSync(out, { recursive: true, force: true });
     }
   });

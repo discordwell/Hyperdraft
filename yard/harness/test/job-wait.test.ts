@@ -76,7 +76,7 @@ describe("pnpm yard wait", () => {
     const dir = join(root, "none", "runs", "g");
     mkdirSync(dir, { recursive: true });
     writeState(dir, initState({ game: "g", proved: [] } as unknown as RunConfig, "2026-12-10T00:00:00.000Z"));
-    expect(await waitForJob({ dir, game: "g", poll: 100 })).toEqual({ code: 0, lines: ["no job of g is running", "then: pnpm yard advance --game g"] });
+    expect(await waitForJob({ dir, game: "g", poll: 100 })).toEqual({ code: 0, lines: ["no job or reading of g is running", "then: pnpm yard advance --game g"] });
   });
 
   it("as a command run in the background, exits when the job's process has", async () => {
