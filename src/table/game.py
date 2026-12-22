@@ -127,6 +127,11 @@ class TableGame:
         answer carries on as if it did not, and is not sure."""
         return self.hand.apply(game, action), True
 
+    def worlds(self, game: Any, seat: str) -> Optional[list[Any]]:
+        """Every deal of what ``seat`` cannot see that its next move could tell apart (``fork.as_world``), where the game
+        can list them: a preview then calls sure only what is. None: ``looks`` deals are drawn."""
+        return None
+
     def heard(self, game: Any, action: Action) -> str:
         """What the other side is told of ``action``, taken in ``game``: its label, unless that names something hidden
         ("Plays a secret"); "" for what does not concern it."""

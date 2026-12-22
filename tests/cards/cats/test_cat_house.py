@@ -5,6 +5,7 @@ import random
 
 import pytest
 
+from src.ai.cat_house.bets import bet
 from src.ai.cat_house.port import PORT, cat_id, covered, heard, move_of
 from src.cards.cats.house import CATS, DECKS, HEADS
 from src.engine import cat_house as E
@@ -371,3 +372,49 @@ def test_every_move_offered_has_a_name_of_its_own_and_can_be_made(deck):
             assert len({m.id for m in moves}) == len({m.label for m in moves}) == len(moves)
             assert [move_of(h, m) for m in moves] == E.legal(h)
             assert PORT.apply(h, rng.choice(moves)).ok
+
+
+def differs(shown, is_, path="") -> list[str]:
+    """Where a preview says for sure what is not so."""
+    if isinstance(shown, dict) and shown.get("unsure"):
+        return []
+    if isinstance(shown, dict) and isinstance(is_, dict):
+        return [d for k in shown if k in is_ and k != "bets" for d in differs(shown[k], is_[k], f"{path}.{k}")]
+    if isinstance(shown, list) and isinstance(is_, list) and len(shown) == len(is_):
+        return [d for i, v in enumerate(shown) for d in differs(v, is_[i], f"{path}.{i}")]
+    return [] if shown == is_ else [f"{path}: {shown} is {is_}"]
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_what_a_preview_calls_sure_is_so(seed):
+    """Three deals of what is hidden agreed by chance, and a guess was shown as a fact: against a cat under the blanket,
+    and when a cat brings a friend, 16 previews in 100 had such a number."""
+    names = [n for n in DECKS if n not in ("Greg's Diary", "Naptime Tyrants")]
+    decks = names[seed % len(names)], ("Shadow Cats", "Couch Empire")[seed % 2]
+    match, rng = Match("0" * 16, Setup("cats", decks, 0, "regular", seed)), random.Random(seed)
+    while match.ended is None:
+        while match.foe_step():
+            pass
+        if not match.legal():
+            break
+        move = rng.choice(match.legal())
+        shown = match.preview(move.id)["board"]
+        match.act(move.id)
+        assert differs(shown, match.board()) == [], move.label
+
+
+def test_a_bet_counts_every_cat_that_may_come_and_no_more():
+    """What a lead may bring lies between what it brings against each cat they may hold."""
+    t = Table("brigadier sneaky:0", "toby sleek:9 fluffy:2", later=("", "biscuit"))
+    found = bet(t.h, 0, t.cat("brigadier", 0), E.BOWL)
+    assert [(key, beats) for key, _, beats in found["rivals"]] == [
+        ("sleek:9", False), ("biscuit", False), ("fluffy:2", False), ("toby", False)]
+    assert found["lost"] is None and found["won"]["you"]["points"] == [3, 6] and found["won"]["foe"]["points"] == [0, 6]
+    t.h.seen[0] = sum(1 << c for c in t.h.hand[1])  # all of their hand is known: the deck is out of it
+    assert len(bet(t.h, 0, t.cat("brigadier", 0), E.BOWL)["rivals"]) == 3
+
+
+def test_the_other_side_hears_of_its_own_couch():
+    t = Table("burglar", "sneaky:0", their_lies="sleek:5@couch").trick("burglar", "bowl", "sneaky:0")
+    take = next(a for a in PORT.legal(t.h, PORT.decision(t.h)) if "sleek:5" in a.label)
+    assert take.label == "Take sleek:5 from their couch" and heard(t.h, take) == "Take sleek:5 from your couch"
