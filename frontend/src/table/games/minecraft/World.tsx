@@ -401,7 +401,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
       const at = id && where(id);
       if (at) corners(at, places.phone ? 0.4 : 0.46, places.phone ? 0.4 : 0.42, GOLD, 0.95);
     }
-    if (!hold) return out;
+    if (!hold && board.asked?.seat !== 'you') return out;
     for (const spot of spots.split(',')) {
       const on = spot === aim;
       const grown = on ? 1.14 : 1;
@@ -431,7 +431,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
       }
     }
     // where nobody of yours stands guard, those who can reach you there
-    if (hold.source === board.you.id && aim && aimed) {
+    if (hold?.source === board.you.id && aim && aimed) {
       const id = aim.startsWith('thing:') ? aim.slice(6) : null;
       const n = id ? LANES.findIndex((k) => board.lanes[k].foe.mobs.includes(id) || (id === board.foe.id && board.lanes[k].name === board.foe.stands)) : /^place:(ground|base|torch)/.test(aim) ? Number(aim.slice(-1)) : -1;
       const lane = n < 0 ? null : board.lanes[n];
@@ -448,6 +448,13 @@ function useMarks(board: McBoard, places: Places): Mark[] {
     // `spots` and `free` stand for the question and the standings they were read from
   }, [board, places, hold, spots, free, aim, aimed]);
 }
+
+/** What the question on the table wants touched. */
+const wanted = (board: McBoard) => {
+  if (board.asked?.seat !== 'you') return null;
+  const card = board.cards[board.asked.options[0]];
+  return !card ? 'a square' : card.kind === 'block' ? 'a block' : 'a mob';
+};
 
 /** What rises from whom an event is played on. */
 const SPELLS: Record<string, number[]> = {
@@ -559,9 +566,10 @@ export function World({ board }: BoardProps<McBoard>) {
     stage?.hold(carry ? id : null, carry ? pointer.current : null, strikes ? (phone ? -10 : -92) : over && !phone ? 34 : 0, phone ? -46 : strikes ? -20 : over ? -14 : 0);
   }, [stage, carry, id, strikes, over, pointer, places]);
 
+  const question = wanted(board);
   const foot = places.h - (places.phone ? 0 : places.cam.project(places.L.at(places.L.cx, places.L.H[2], places.L.d))[1]);
   return (
-    <div ref={own} className="mc" data-time={light.clock.now} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-ready={ready ? '' : undefined} style={{ '--foot': `${foot}px` } as CSSProperties}>
+    <div ref={own} className="mc" data-time={light.clock.now} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-ready={ready ? '' : undefined} data-asked={question ? '' : undefined} style={{ '--foot': `${foot}px`, '--yes': question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
       <canvas ref={canvas} className="mc-world" aria-hidden />
@@ -585,7 +593,7 @@ export function World({ board }: BoardProps<McBoard>) {
           </span>
         </div>
       </div>
-      {board.asked?.seat === 'you' && <div className="mc-asked">{board.asked.by}: choose where</div>}
+      {question && <div className="mc-asked">{board.asked!.by}: choose {question}</div>}
       <Says />
       {stage && !stage.works && <div className="mc-asked">This world is drawn with WebGL 2, which this browser has switched off.</div>}
     </div>

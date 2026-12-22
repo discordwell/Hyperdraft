@@ -107,6 +107,9 @@
 .mc .t-controls .t-button:active { transform: translateY(3px); }
 .mc .t-controls .t-end:not([data-quiet]) { min-height: 62px; background: #f7c52c; color: #3b2410; font-size: 24px; box-shadow: inset 0 4px 0 #ffe98a, inset 0 -7px 0 #c98a14, 0 0 0 3px var(--ink); }
 .mc .t-controls .t-button[aria-disabled=true] { background: #8d8798; color: #433c55; box-shadow: inset 0 3px 0 #a9a3b4, inset 0 -5px 0 #6d6780, 0 0 0 3px var(--ink); }
+/* a question has a short answer; the whole of it is the button's name for a reader */
+.mc[data-asked] .t-controls .t-end:not([data-quiet]) { font-size: 0; }
+.mc[data-asked] .t-controls .t-end:not([data-quiet])::after { content: var(--yes); font-size: 24px; }
 .mc .t-controls .t-button small { display: block; font: 500 11px/1.1 var(--t-font); }
 .mc .t-undo span { font-family: var(--t-font); }
 .mc-piles { display: flex; justify-content: center; gap: 14px; }
@@ -147,7 +150,7 @@
 /* ---- what letting go does */
 .mc-says { position: absolute; z-index: 8; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; animation: t-in .1s; }
 .mc-says > span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 6px; background: var(--ink); color: var(--bone); font-size: 22px; line-height: 1.05; white-space: nowrap; box-shadow: 0 0 0 2px var(--bone); }
-.mc-asked { position: absolute; top: 52px; left: 50%; padding: 8px 14px; transform: translateX(-50%); background: var(--ink); font-size: 22px; box-shadow: 0 0 0 2px var(--bone); }
+.mc-asked { position: absolute; z-index: 3; top: 48px; left: 50%; padding: 8px 14px; transform: translateX(-50%); background: var(--ink); font-size: 22px; box-shadow: 0 0 0 2px var(--bone); }
 .t-table:has(.mc) .t-float { font: 400 36px/1 Blockhand, monospace; }
 
 /* ---- a tall screen: the same land from behind your own base */
@@ -198,6 +201,7 @@
 .mc[data-phone] .t-controls .t-undo { width: 54px; }
 .mc[data-phone] .t-controls .t-undo span { display: none; }
 .mc[data-phone] .t-controls .t-end:not([data-quiet]) { min-height: 42px; font-size: 17px; }
+.mc[data-phone][data-asked] .t-controls .t-end:not([data-quiet])::after { font-size: 17px; }
 .mc[data-phone] .t-controls .t-button small { display: none; }
 .mc[data-phone] .mc-piles { display: none; }
 .mc[data-phone] .mc-says > span { font-size: 18px; white-space: normal; text-align: center; max-width: 340px; }
