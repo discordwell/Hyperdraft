@@ -505,7 +505,7 @@ function Felled(props: { readonly enemy: string; readonly px: number }) {
  */
 export function FightWon(props: { readonly coin: number; readonly cut: number | null; readonly boss?: Beaten | null; readonly phone?: boolean }) {
   const boss = props.boss ?? null;
-  const cutTip = useTip({ title: `${props.cut ?? 0} most health`, line: `The gods took ${props.cut ?? 0} of your most health for the debt you left unpaid. ${CUT_WORDS}` }, { focusable: false, page: "t:most-health" });
+  const cutTip = useTip({ title: `${props.cut ?? 0} most health`, line: `The gods took ${props.cut ?? 0} of your most health for the debt you left unpaid.${CUT_WORDS}` }, { focusable: false, page: "t:most-health" });
   const glyph = props.phone === true ? 20 : 24;
   return (
     <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 10, fontSize: props.phone === true ? "var(--fs-lg)" : boss === null ? "var(--fs-xl)" : 44, ...(props.phone === true ? { margin: 0, flexShrink: 0 } : {}) }}>

@@ -754,6 +754,7 @@ export type LineTuning = {
     /** The Strongbox: what each landing deals more, for each so many coin. */
     readonly strongbox: number;
     readonly strongboxPer: number;
+    readonly strongboxOver: number;
     /** Bail Money: the coin each health she stays at takes. */
     readonly bailPer: number;
     /** Cargo Shorts: the cards fewer she draws each turn. */
@@ -778,7 +779,7 @@ export type LineTuning = {
     readonly pitTimes: number;
     /** Heavy Wheels: the points every trick has more, and the cards fewer she draws each turn. */
     readonly heavyPoints: number;
-    readonly heavyFewer: number;
+    readonly heavyCost: number;
     /** Kicker: what the rest of a landing is multiplied by each time it carries on. */
     readonly kicker: number;
     /** Loose Trucks: the energy more every turn. */

@@ -8,7 +8,7 @@
 import type { Mechanic } from "../../../../packages/core/src/index.ts";
 import type { LineRun, LineState } from "../types.ts";
 import { LINE } from "../types.ts";
-import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo } from "./cardop.ts";
+import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo, linePlaying } from "./cardop.ts";
 import { crowdActs } from "./crowd.ts";
 import { lineDeckWorth } from "./deck.ts";
 import { lineSuits } from "./fit.ts";
@@ -71,6 +71,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   habitWorth: lineHabitWorth,
   enemyOp: lineEnemyOp,
   cardOp: lineCardOp,
+  playing: linePlaying,
   hitWords: lineHitWords,
   foes: { gone: getUp },
   endTurn: lineEndTurn,
