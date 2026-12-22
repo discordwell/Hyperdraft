@@ -60,7 +60,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   burst: [
     { card: "auger", says: "The more the Auger digs, the harder the vein bursts." },
     { card: "follow", says: "Dig from any block, and all of that ore feeds the burst." },
-    { card: "muffle", says: "Dig without a sound, then let the vein burst." },
+    { card: "shake", says: "The ore it shakes loose counts in every burst after it." },
   ],
   featherplug: [
     { card: "wedge", says: "Drive the Wedge in first, then double every Crack." },
