@@ -112,7 +112,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "leaveFence":
       return w.leaveShop;
     case "upgrade":
-      return `upgrade ${look.card(a.card)}`;
+      return `${w.upgrade?.act ?? "upgrade"} ${look.card(a.card)}`;
     case "finishStudy":
       // While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back).
       return screen.view === "study" && screen.back === true ? studyBackWord(w) : w.finishUpgrades;
