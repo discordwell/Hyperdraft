@@ -3,7 +3,7 @@
 // what it has done in the run (`LineRun.company`):
 //
 // - the Can of Worms (Brother Many's Handful) eats the first card she plays each fight, for good, and every line starts
-//   with the symbols of all it has eaten on the bar: a deck that gets smaller, and lands for more each time it does;
+//   with half the symbols it has eaten on the bar: a deck that gets smaller, and lands for more each time it does;
 // - Finders Keepers (Lost Property) holds the dearest card left in her hand each turn, from one fight into the next too, until
 //   she plays it: free, and once more for every turn it waited. Now, or once more tomorrow;
 // - the Stamp of Approval (the Inspector) has the last trick of a landing that beats her best one made out again: another
@@ -28,8 +28,11 @@ export const noCompany = (c: Company): boolean => c.best === 0 && barSize(c.eate
 
 const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.relics.includes(part(k));
 
-/** The bar a line starts with, the fight's first and each one after a landing: all the worms have eaten. */
-export const lineStarts = (c: Company): Bar => ({ ...c.eaten });
+/**
+ * The bar a line starts with, the fight's first and each one after a landing: half the worms have eaten, of each kind,
+ * rounded up. With all of it a deck of cards taken at random won ten runs of thirteen, and one in twelve without them.
+ */
+export const lineStarts = (c: Company): Bar => ({ spin: Math.ceil(c.eaten.spin / 2), grind: Math.ceil(c.eaten.grind / 2), hands: Math.ceil(c.eaten.hands / 2), flip: Math.ceil(c.eaten.flip / 2) });
 
 /** The first card she plays is gone, eaten (`cardop.ts` `linePlayedTo` takes it out of the deck): its symbols are on the bar at the start of every line from the next. */
 export function eats(es: EncSim, s: LineState, card: CardUid): void {
@@ -76,7 +79,7 @@ export function waited(s: LineState, card: CardUid, effect: Effect): Effect {
 
 /** A line starts with what the worms have eaten on the bar already (`state.ts`), and they are seen to. */
 export function wormsStart(es: EncSim, s: LineState): void {
-  if (holds(es, "can_of_worms")) partDid(es, "can_of_worms", barSize(s.company.eaten));
+  if (holds(es, "can_of_worms")) partDid(es, "can_of_worms", barSize(lineStarts(s.company)));
 }
 
 /** A fight opens with whoever came up with her: the worms, the card that waits, and what the Inspector has just had made out, are there. */
@@ -142,7 +145,8 @@ const IN_HAND = 0.5;
 
 /** What whoever came with her has done in this fight for the ones after it, in her health a fight: `before`, what the run held as the fight began. */
 export function companyWorth(es: EncSim, s: LineState, before: Company, w: UsualFight): number {
-  const eaten = w.landings * KINDS.reduce((n, k) => n + (s.company.eaten[k] - before.eaten[k]) * w.symbol(k), 0);
+  // Half of a trick a landing, whether or not it is the one that makes the next whole one.
+  const eaten = w.landings * KINDS.reduce((n, k) => n + ((s.company.eaten[k] - before.eaten[k]) / 2) * w.symbol(k), 0);
   const stamped = s.company.stamped.slice(before.stamped.length).reduce((n, u) => n + IN_HAND * Math.max(0, playWorth(es, u, w) - costOf(es, u) * w.energy), 0);
   return eaten + stamped;
 }
