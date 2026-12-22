@@ -133,6 +133,10 @@ function text(ev: PoolCardEv, _k: number, q: Quantity, who: Who, said: Said): st
 function line(ev: string, n: number, names: readonly string[]): string | null {
   const it = names[0] ?? "It";
   switch (ev) {
+    // The card's next hit on the same thing: his figure and the numbers show it, and the hit has its own line. Regression
+    // (the fresh player, 2026-12-22): it was read aloud as "Cage: aims:again 0."
+    case "aims:again":
+      return "";
     case "aims:first":
       return `This is the first card you aim at ${it} this turn, so there is nothing to count.`;
     case "aims:back":
