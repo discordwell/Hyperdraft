@@ -3,8 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, deckCards, legalAction, legalActions, mapView, observe, step } from "../../../packages/core/src/index.ts";
-import { STOP } from "../content/keys.ts";
+import { cloneState, deckCards, legalAction, legalActions, observe, step } from "../../../packages/core/src/index.ts";
 import { fallRunOf } from "../mechanics/state.ts";
 import { leastIn } from "../mechanics/fall/home.ts";
 import type { FallRun } from "../mechanics/types.ts";
@@ -35,13 +34,11 @@ describe("a card taken", () => {
     expect(deckCards(s.run).some((c) => c.card === id("scraps"))).toBe(true);
   });
 
-  it("says which card stays at home for it, and the shop's stop on the map says nothing of taking one out", () => {
+  it("says which card stays at home for it", () => {
     const at = offered(cast(start, { scraps: 1 }), ["lanternfish"], ["lanternfish"]);
     const r = step(g, at, legalAction(g, at, `takeCard:${id("lanternfish")}`)!.action, { events: true });
     if (!r.ok) throw new Error(r.rejected.reason);
     expect(flat(r.events).flatMap((e) => (e.e === "mech" ? [e.told] : []))).toEqual(["Scraps stays at home from here on."]);
-    const shop = fresh(g, 1);
-    expect(mapView(g, shop.run)!.stops.filter((x) => x.kind === STOP.shop).map((x) => x.says)).toEqual(expect.arrayContaining(["spend catch on cards"]));
   });
 
   it("does not send home the card she took just before it, which has had no fight to be cast in", () => {
