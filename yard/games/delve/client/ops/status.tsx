@@ -26,7 +26,7 @@ export const STATUS_LINES: Lines<"status" | "statusPer" | "tick" | "double" | "c
   copyStatus: (op) => `${g("front")}${statusGlyph(op.status)}→${WHO[op.to].trim() || "all"}`,
   hitStatus: (op, tier, t, counted) => {
     const per = typeof op.per === "number" ? op.per : sizeAt(t, op.per, tier);
-    return (counted === undefined ? `${g("hit")}${per}×${statusGlyph(op.status)}${WHO[op.who]}` : `${g("hit")}${per * counted}${WHO[op.who]}`) + (op.clear ? ` ${statusGlyph(op.status)}0` : "");
+    return (counted === undefined ? `${g("hit")}${per === 1 ? "=" : `${per}×`}${statusGlyph(op.status)}${WHO[op.who]}` : `${g("hit")}${per * counted}${WHO[op.who]}`) + (op.clear ? ` ${statusGlyph(op.status)}0` : "");
   },
   hitPerStatuses: (op, tier, t) => `${g("hit")}${sizeAt(t, op.size, tier)}×${g(countGlyph("statuses"))}${WHO[op.who]}`,
   strip: (op) => `${op.what === "guard" ? g("guard") : statusGlyph(op.what)}0${WHO[op.who]}${op.gain === true ? ` ${op.what === "guard" ? g("guard") : statusGlyph(op.what)}+` : ""}`,

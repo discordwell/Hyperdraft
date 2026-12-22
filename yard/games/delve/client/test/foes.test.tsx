@@ -12,7 +12,7 @@ const foes = Object.keys(game.content.enemies);
 describe("the foes' blows", () => {
   it("has a row for every foe of the game, and uses every blow", () => {
     expect(foes.filter((id) => !Object.hasOwn(FOE_BLOWS, id.replace("delve_", ""))), "foes with no blow in client/skin/foes.ts").toEqual([]);
-    const used = new Set<string>([...Object.values(FOE_BLOWS).flat(), ...Object.values(OWN_MOVES).map((m) => m.blow), ...Object.values(RING)]);
+    const used = new Set<string>([...Object.values(FOE_BLOWS).flat(), ...Object.values(OWN_MOVES).map((m) => m.blow), RING.struck.blow, RING.next.blow]);
     expect(Object.keys(BLOW).filter((b) => !used.has(b))).toEqual([]);
   });
 

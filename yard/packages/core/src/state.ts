@@ -471,6 +471,8 @@ export type TurnState = {
   placed: boolean;
   /** V2: cards whose play has finished this turn. */
   played: number;
+  /** The modules' acts done this turn (mechanic.ts Acts), which are no card's play. Absent while none is. */
+  acts?: number;
   /** V16: the next card played this turn has Both. */
   nextPlayHasBoth: boolean;
   /** The next card played this turn happens twice (the `twice` operation). Absent while none is to. */
