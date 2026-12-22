@@ -566,7 +566,7 @@ describe("what the page says its controls do is what their steps do, under the t
       return c.on.map((key) => {
         const r = client.engine.step(f.s as Shape["state"], key as ActionKey);
         if (!r.ok) throw new Error(r.reason);
-        return { of: c.of, what: c.what, against: heldTo(client, c, client.engine.observe(f.s as Shape["state"]), client.engine.observe(r.state)) };
+        return { of: c.of, what: c.what, key, against: heldTo(client, c, client.engine.observe(f.s as Shape["state"]), client.engine.observe(r.state)) };
       });
     });
   const said = (f: FoeFight, of: string, w?: number, h?: number) => [...new Set(claims(f, w, h).filter((c) => c.of.startsWith(of)).map((c) => `${c.what}${c.against === null ? "" : `, but ${JSON.stringify(c.against)}`}`))];
@@ -577,8 +577,9 @@ describe("what the page says its controls do is what their steps do, under the t
     expect(said(playIn(f, 0), "card:", w, h)).toEqual(["leaves"]);
   });
 
-  it("the Thing in the Wall is loose before and after a burst it walked into, and leaves for its cell where the bars hold", () => {
-    expect(said(foeFight(["tapper"], ["duck"]), "thing:")).toEqual(["stays"]);
-    expect(said(foeFight(["tapper"], ["duck"], { bars: 20 }), "thing:")).toEqual(["leaves"]);
+  it("the Thing in the Wall is loose before and after a burst it walked into, and leaves for its cell where the door shuts", () => {
+    const ends = (f: FoeFight) => claims(f).filter((c) => c.of.startsWith("thing:")).map((c) => [c.key, c.what, c.against]);
+    expect(ends(foeFight(["tapper"], ["duck"]))).toEqual([["endTurn:press", "stays", null], ["endTurn:hold", "leaves", null]]);
+    expect(ends(foeFight(["tapper"], ["duck"], { bars: 20 }))).toEqual([["endTurn:press", "leaves", null]]);
   });
 });
