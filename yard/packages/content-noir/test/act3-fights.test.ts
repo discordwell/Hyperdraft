@@ -268,9 +268,10 @@ describe("Act 3's elites", () => {
     const CUT = card("test_cut", ["boot"], { cost: 0, keywords: [], effect: [{ op: "applyStatus", status: "bleeding", stacks: 3, target: { sel: "allEnemies" } }] } as unknown as ReturnType<typeof face>);
     (game.content.cards as Record<string, CardDef>)[CUT.id] = CUT;
     // Just in, nobody bleeds on turn 1.
-    let s = sweep(end(start("the_quiet_house", CUT)));
-    const hp = foe(s, "Sleeper")[0]!.hp;
+    let s = end(start("the_quiet_house", CUT));
     const due = seen(s).incoming.afterBlock;
+    s = sweep(s);
+    const hp = foe(s, "Sleeper")[0]!.hp;
     const mine = s.run.hp;
     s = end(s);
     expect(foe(s, "Sleeper")[0]!.hp).toBeLessThan(hp);
