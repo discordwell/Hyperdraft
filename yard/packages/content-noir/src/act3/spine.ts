@@ -7,7 +7,7 @@ import type { CaseDef, EndingSlot, EnemySlot, FlagId, NonEmpty, Place } from "@y
 import { caseId, stepKey, wayId } from "@yard/core";
 import { ASHWORTH_PERSON, DOT, HALE_CREPE, IDA } from "../act2/people.ts";
 import { COYLE_PAGES, HILL_SIGNED, LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, SURVEY_READ } from "../act2/flags.ts";
-import { JOE_NAMED, LETTER_FOUND, MARK_COPIED, SAL_PAGE, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../flags.ts";
+import { JOE_NAMED, LETTER_FOUND, MARK_COPIED, SAL_PAGE, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../act1/flags.ts";
 import { JOE_PUT_DOWN, LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";
 import { LAST_WAVE_TURN, call, later, rewrite, rewritten, setFlag, step, summon, symbols, together, wave } from "../dsl.ts";
 import { GUEST_FROM_BELOW, LAMPLIGHTER, MASKED_GUEST, USHER } from "./enemies.ts";

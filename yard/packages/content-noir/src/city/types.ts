@@ -69,6 +69,9 @@ export type City = {
   readonly safe: { readonly runBar: Poly; readonly dayStrip: Poly };
 };
 
+/** A case's place on the map: its district, and its pin's spot in it. */
+export const at = (district: DistrictId, x: number, y: number): { readonly district: DistrictId; readonly spot: Pt } => ({ district, spot: [x, y] });
+
 /** Whether a point is inside a polygon (even-odd). */
 export function inside(p: Pt, poly: Poly): boolean {
   let hit = false;

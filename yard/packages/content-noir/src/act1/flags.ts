@@ -1,4 +1,4 @@
-// Flags read and written by the noir cases (rules 103-105, lint 6).
+// Act 1's flags, read and written by its cases and by the later acts' (rules 103-105, lint 6).
 // Unit: noir content (U6).
 
 import type { FlagDef } from "@yard/core";
@@ -24,7 +24,7 @@ export const SAL_PAGE = flagId("sal_page");
 // An exhibit (a thing the run holds, read at the Ball) has a name beside its meaning (Her Mark 4d, item 2): the name
 // is what the step it starts shows under the pointer, and the meaning a sentence said to you, which a condition reads
 // as its clause ("if you have Mr. Ashworth's letter").
-export const flags: readonly FlagDef[] = [
+export const act1Flags: readonly FlagDef[] = [
   { id: LETTER_BURNED, meaning: "The butler burned the letter." },
   { id: LETTER_FOUND, name: "Mr. Ashworth's letter", meaning: "You have Mr. Ashworth's letter." },
   { id: CUFFLINK, meaning: "You took a cufflink off Mr. Ashworth's desk." },

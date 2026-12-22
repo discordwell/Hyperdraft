@@ -1638,23 +1638,36 @@ Each is one file on part 1. An asterisk marks the ones that need a small new pla
 
 Three builders, one an act. Nobody edits another's files, and each shared part has one owner.
 
-### The seam, before the other two branch
+### The seam: where each act's things go
 
-Act 1's builder does this first and lands it alone. It moves things and changes nothing a player sees.
+The game is split by act, so three can build at once. An act's builder adds a fight inside these files and nowhere else (N is the act):
 
-- **The pack.** `content-noir/src/act{1,2,3}/act.ts` holds that act's `ActDef`, moved out of `acts.ts`. `act{n}/index.ts` exports one object: that act's enemies, cases, leads, people, flags, cards, relics, events and hooks. `index.ts`, `acts.ts`, `hooks.ts`, `people.ts` and `flags.ts` join three of those and are not edited again.
-- **The rules.** `mechanics/src/case/rooms/act{1,2,3}/`, one file a rule, and each folder's own list. `mechanics/src/case/parts/`, one file a shared part, named as in section 11, with its owner on the first line.
-- **The bodies.** Each act's new people in a file of their own beside `client/src/stage/noir-cast.ts`, joined there by one line an act. Rooms go into `client/src/assets/settings.ts` the same way.
-- **The words.** `content-noir/src/story/act{n}.ts` are apart already.
-- **The tests.** `content-noir/test/act{n}-fights.test.ts`.
+| What | Where |
+|---|---|
+| People to fight, cases, leads, flags, the cards and relics only this act gives | `content-noir/src/actN/`. Split it into as many files as you like; `actN/index.ts` lists what the act puts in the game, and the pack's own `index.ts` joins the three |
+| The act itself: its openings, midpoint, boss, elites, pool, street, calendar and cutscenes | `actN/act.ts` |
+| Who only stands by or speaks | `actN/people.ts` |
+| A lead's line, who says it, its picture | `actN/hooks.ts` |
+| Where a case stands on the map, and the face on a lead's pin | `actN/city.ts` |
+| What is said when a case closes | `content-noir/src/story/actN.ts` |
+| A rule one fight has | `mechanics/src/case/rooms/actN/`, one file a rule, listed in that folder's `index.ts`. Part 1 gives the rules what they hear and may say |
+| A shared part of section 11 | `mechanics/src/case/parts/`, one file a part, named as there, its owner's act on the first line. The first part makes the folder |
+| The room a case is played in, the names it gives people, whose paintings a new man borrows | `client/src/assets/acts/actN.ts` |
+| The body a new man fights in: whose figure, and his own cloth, build, hat and stoop | `client/src/stage/noir-cast-actN.ts` |
+| Tests | `content-noir/test/actN-fights.test.ts` |
 
-Each act changes the content, so each landing lists the hash before it in `retired`, and the owner's run goes on. Some lints state the old design (1, 8, 14, 16 to 21, 25). They are advice: when a fight here breaks one, change what it says or drop it.
+Two files belong to all three, and git keeps both sides' lines in them without asking (`.gitattributes`):
+
+- `content-noir/src/retired.ts`. A landing that changes the content adds the hash the content had before it, so that the owner's run goes on.
+- `client/src/shared/assets/catalog.gen.ts`, which is generated. After a merge, `node packages/client/scripts/sync-art.ts` writes it again.
+
+Some lints state the old design (1, 8, 14, 16 to 21, 25). They are advice: when a fight here breaks one, change what it says or drop it.
 
 Every fight lands whole: its people with bodies, its room, its words, its Says line and its wiki page. A person who has no body of his own yet borrows one (a Goon's, a Flatfoot's, an Usher's) and lands anyway.
 
 ### Part one: Act 1, and the shared parts 1 to 7
 
-1. The seam.
+1. The seam (done).
 2. Nobody swings on turn 1, gold in ranges, a quarter more on the old hits. **Two Undertakers** and **Three Minutes with Victor**, which need nothing else.
 3. Room rules, with the two smallest that show what they are for: **The Ice House**, then **Cuffed to the Witness**.
 4. **Captain Royce**, and **The Eleventh Day of the Dance**. Royce's pen comes into your hand the way Benny Lusk's Bourbon does today (`addCard`); the paper that stays in your deck is one small new thing. With these two, two runs of Act 1 in a row can share no landmark.
