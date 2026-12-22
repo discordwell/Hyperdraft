@@ -758,6 +758,28 @@ export const art: GameArt = {
     // cab was one picture four times, still in the Low Country's dusk among the works, and trains stood on the grass with
     // the only track behind them). Each keeps its people and its train to the picture's middle band, since a wide window
     // cuts the sky and the ground.
+    // The talk each act begins on (bible a1-call, a2-call, a3-call, 2026-12-22). The first is the introduction's last
+    // screen, where Clinker says the owner's line to a new driver.
+    a1_call: {
+      act: 1,
+      scene: `Side-on and close at night, the open footplate of ${STORY.engine} running toward screen-left on its rails: only the back half of the engine and the front half of its coal tender are in the picture, large. At the left of the footplate ${STORY.daisyShort} has one front hoof at the open firebox and has turned her head right round to look at who is behind her, one ear up. At the right a small round-bellied soot-black imp with a jade-green neckerchief is climbing down over the front of the coal heap toward her, half awake, with a dent in the coal behind him where he was asleep, his long shovel over one shoulder; a few lumps of coal roll down ahead of him. The two of them look straight at each other across the middle of the picture. The firebox lights them from below, lemon-white. Behind them pale dust and grey-green dead grass, a far fence, and a deep violet sky paling to a cold blue along the horizon. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.stoker, CAST.engine],
+    },
+    a2_call: {
+      act: 2,
+      scene: `Side-on and close at night in the Devil's steelworks, the open footplate of ${STORY.engine} running toward screen-left on its rails: only the back half of the engine, its coal tender and the front of one flat car behind it are in the picture, large. Beside the line a tall iron pole leans in over the cab with two great pale steel loudspeaker horns on it, pointed down at the train. A small round-bellied soot-black imp with a jade-green neckerchief stands in the middle of the footplate with his shovel upright in both hands and his mouth a little open, gazing up at the horns like somebody who has been offered the moon. ${STORY.daisyShort} beside him at the throttle looks at him sideways, one eyebrow up. On the flat car ${STORY.buckShort} looks away from them both, toward the works. Far behind, small, a row of imps in overalls on an iron gantry have all put down their hammers and turned to look at the train. An iron-blue sky full of white steam, chimneys and cranes in iron-blue silhouette, furnace mouths burning blue-white. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.stoker, CAST.engine, CAST.buck],
+    },
+    a3_call: {
+      act: 3,
+      scene: `Side-on under a deep bottle-green sky with green smoke low on the horizon, a train runs toward screen-left on its rails: the coal tender of ${STORY.engine} at the left edge of the picture and one low open flat car behind it, large and close, bare planks with no walls. On the flat car the two old oxen, one brown and one grey, each with long pale horns and half of the same broken wooden yoke on his neck, lie side by side with their shoulders touching: the grey one has turned his head to the brown one with a small dry smile, and the brown one looks straight ahead, perfectly solemn. On top of the coal a small round-bellied soot-black imp with a jade-green neckerchief sits hugging his shovel and looks back over his shoulder, uneasy. Behind them all, across the pale ground, a very tall gentleman in a long black frock coat and a wide hat rides a huge black horse level with the train, far bigger than he should be, his face still and turned straight ahead, saying nothing. ${STORY.band}`,
+      cast: [
+        { file: "panel.a2_late.png", who: "Buck and Bright, the two old oxen, each with half of one yoke" },
+        CAST.stoker,
+        CAST.engine,
+        { file: "char.villain.idle.png", who: "the Devil, a very tall gentleman, here in a long black frock coat over his waistcoat" },
+      ],
+    },
     a1_mid: {
       act: 1,
       scene: `Side-on and close at dusk, the open footplate of ${STORY.engine} running toward screen-left on its rails, only the back half of the engine and the front of its coal tender in the picture. ${STORY.daisy}, looking straight down at the rider, unmoved. A small round-bellied soot-black imp with a jade-green neckerchief peers over the coal behind her, holding a long shovel. At the right, level with the footplate and large in the picture, ${STORY.devil} leans down from his saddle with one forearm on his knee, his wide hat lifted off in his other hand in greeting, the two short bone horns showing in his white hair, smiling politely up at her; his huge charcoal horse keeps pace at an easy canter. Behind them stockyard fences and bare trees go by under a violet dusk sky with a small lime-green moon. ${STORY.band}`,
@@ -895,6 +917,11 @@ export const art: GameArt = {
       act: 1,
       scene: `A railway switch in the dead grass, the track dividing in two: one line runs on level into the distance, and the other, the left one, goes round a bend and stops short in the air at the broken end of a trestle over a dark gully, plain to see. Between them, big in the middle of the picture, a lean dun-coloured steer with one crumpled horn stands on his four legs, leaning a shoulder against the tall steel switch lever with his front hooves crossed, a straw in his mouth, an old lilac waistcoat with folded pale paper money sticking out of its pocket. He nods toward the broken line with a wide, warm, far too honest smile. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture, coming up behind him: ${STORY.daisyShort} looks out with one eyebrow up. The Low Country at dusk: pale dust and grey-green dead grass, bone-white fences far off, a deep violet sky paling to a cold blue along the horizon. ${STORY.band}`,
       cast: [CAST.daisy, CAST.engine],
+    },
+    a1_sorry: {
+      act: 1,
+      scene: `By a siding in the dead grass stands the lean dun-coloured steer with one crumpled horn and the old lilac waistcoat, the same one, on his four legs with his head hung low, looking up at the train from under his brows, very sorry and rather hopeful. On his head is a wide grey cowhand's hat much too big for him, that rests on his ears. Behind him, badly hidden under a bit of sacking, lies a heap of shining new engine parts of pale steel and azure-blue enamel, with drag marks in the dust that lead away from it to a far-off railway line. At the left edge of the picture is the back part of ${STORY.engine} that runs toward screen-left on its rails: its long boiler runs off the left edge of the picture, and only its open footplate, the back end of it, is whole in the picture, so that whoever is on it looks back toward the right at what the train is passing: ${STORY.daisyShort} looks down at him for a long moment. The Low Country at dusk: pale dust and grey-green dead grass, bone-white fences far off, a deep violet sky paling to a cold blue along the horizon. ${STORY.band}`,
+      cast: [{ file: "panel.a1_points.png", who: "the steer at the points" }, CAST.daisy, CAST.engine],
     },
     // The ending (bible a3-end), a line a picture: out over the cattle guard, into a morning.
     a3_end_1: {

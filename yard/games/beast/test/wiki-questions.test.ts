@@ -33,7 +33,7 @@ const fight = (room: ExampleSetup["case"], enemies: Readonly<Record<string, numb
 const TENANT = (deck: readonly DeckEntry[]): ExampleSetup => fight(pieceCaseId({ key: "tenant" }), { Moth: 1 }, deck);
 /** Four Lab Specimens, which run in one at a time: nerve 9, push 3 and 1 more for each other in the cage, a hit of 3 and then 2 twice. */
 const LAB = (deck: readonly DeckEntry[]): ExampleSetup => fight(pieceCaseId({ key: "a2_lab" }), { S1: 1, S2: 2, S3: 3, S4: 4 }, deck);
-/** Two Clerks, who run in one at a time: nerve 12, push 4. Every card played here is in alphabetical order, so neither cuts him. The room's bonus pays 5 beside the cells where neither got out. */
+/** Two Clerks, who run in one at a time: nerve 12, push 4. Each cuts for 1 for a card left in his hand as the turn ends. The room's bonus pays 5 beside the cells where neither got out. */
 const FILED = 5;
 const CLERKS = (deck: readonly DeckEntry[]): ExampleSetup => fight(pieceCaseId({ key: "a2_filing" }), { C1: 1, C2: 2 }, deck);
 const play = (c: string, target: string | null = null): Step => ({ act: { do: "play", card: c, target } });

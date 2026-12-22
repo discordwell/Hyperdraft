@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
-import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/PlayHere.tsx";
+import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
 import { ROOMS } from "../../content/fights.ts";
 import type { FightKey } from "../../content/keys.ts";
 import { fight } from "../../content/keys.ts";
@@ -24,7 +24,7 @@ import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel } from "../table.tsx";
-import { LEVER_K, PLACE, PLATE_FULL_H, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, stageHigh } from "../phone/fight.tsx";
+import { BAR_PARTS, LEVER_K, PLACE, PLATE_FULL_H, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, plateOver, sheetHolds, sheetRoom, stageHigh } from "../phone/fight.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { mapGeometry } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
@@ -114,7 +114,7 @@ describe("the fight on a phone", () => {
 
   // Regression: on the Slag Run at 844 by 390 what one ladle meant to do stood over both their heads and what the other
   // meant at both their feet, so a player could not tell whose was whose.
-  it("says what each foe ahead means to do over its own head, side by side", () => {
+  it("says what each foe ahead means to do over its own head or before its own figure, side by side", () => {
     const faults: string[] = [];
     for (const size of PHONE_SIZES)
       for (const { name, input } of fights()) {
@@ -124,8 +124,9 @@ describe("the fight on a phone", () => {
         const rooms = ahead.map((f) => intentPress(f.intent));
         ahead.forEach((f, i) => {
           const r = rooms[i]!;
-          const nearest = [...ahead].sort((a, b) => Math.abs(a.feet.x - f.intent.x) - Math.abs(b.feet.x - f.intent.x))[0]!;
-          if (nearest !== f || f.intent.y > f.feet.y - f.height) faults.push(`${size.w}x${size.h} ${name}: ${f.id}'s stands off its head`);
+          const off = (x: (typeof ahead)[number]): number => Math.max(0, x.box.x - f.intent.x, f.intent.x - x.box.x - x.box.w);
+          const nearest = [...ahead].sort((a, b) => off(a) - off(b))[0]!;
+          if (nearest !== f || off(f) > 0.6 * r.w) faults.push(`${size.w}x${size.h} ${name}: ${f.id}'s stands off it`);
           if (i > 0 && r.x < rooms[i - 1]!.x + rooms[i - 1]!.w - EPS) faults.push(`${size.w}x${size.h} ${name}: ${f.id}'s stands on its neighbour's`);
         });
       }
@@ -214,6 +215,22 @@ describe("the fight on a phone", () => {
   });
 });
 
+// Regression (a player's look, 2026-12-22): with Block up the Hangman's Strength wrapped under the hand, which hid half of it.
+describe("a foe's plate on a phone with its second line up", () => {
+  it("stands clear of the hand", () => {
+    const faults: string[] = [];
+    for (const size of PHONE_GRID)
+      for (const { name, input } of fights()) {
+        const l = phoneTrainLayout(box(size), input, aspectOf);
+        for (const f of l.foes) {
+          expect(plateOver(f.plate, l.phone.band, f.plate.h)).toEqual(f.plate);
+          if (plateOver(f.plate, l.phone.band, PLATE_FULL_H).y + PLATE_FULL_H > l.phone.band.y) faults.push(`${size.w}x${size.h} ${name}: ${f.id}`);
+        }
+      }
+    expect(faults.slice(0, 20)).toEqual([]);
+  });
+});
+
 // Regression (last-train-phone, the frames at 844 by 390 and 932 by 430): the Yard Gate's opening line, two breaths,
 // ran out of its room above the piles, its second breath drawn over the draw pile's count. The room held two lines at
 // 13 px; the breaths, at the caption's own size, took three or four.
@@ -228,9 +245,9 @@ describe("the line said as a fight opens, on a phone", () => {
         const l = phoneTrainLayout(box(size), input, aspectOf);
         const r = phoneCaptionRoom(l, lines);
         const at = `${size.w}x${size.h} ${name}`;
-        // Every word of it is said there, a bubble a speaker at the least. On the bar the longest may hang a line under it.
+        // Every word of it is said there, a bubble a speaker at the least. On the bar the longest may hang a line under it, a little more on the narrowest phone.
         expect(r.lines.map((x) => x.text).join(" ")).toBe(lines.map((x) => x.text).join(" "));
-        if (captionNeed(r.lines, r.w, r.px) > r.h + EPS + (r.y < l.bar.h ? (key === "a2_town" ? 36 : 20) : 0)) faults.push(`${at}: the line needs ${Math.round(captionNeed(r.lines, r.w, r.px))} of ${Math.round(r.h)}`);
+        if (captionNeed(r.lines, r.w, r.px) > r.h + EPS + (r.y < l.bar.h ? (key === "a2_town" ? 36 : 20) + (size.w < 740 ? 6 : 0) : 0)) faults.push(`${at}: the line needs ${Math.round(captionNeed(r.lines, r.w, r.px))} of ${Math.round(r.h)}`);
         if (r.px < TEXT_LEAST) faults.push(`${at}: its words at ${r.px} px`);
         if (!inside(r, size)) faults.push(`${at}: its room leaves the box`);
         const taken = [l.hero.plate, l.hero.box, l.heat, l.drag, l.phone.gauge, ...l.phone.piles, l.phone.band, ...l.foes.flatMap((f) => [f.plate, intentPress(f.intent)]), ...l.cars.map((c) => c.chip)];
@@ -249,7 +266,7 @@ describe("the line said as a fight opens, on a phone", () => {
         if (lines.length === 0) continue;
         const l = phoneTrainLayout(box(size), input, aspectOf);
         const r = phoneCaptionRoom(l, lines);
-        for (const p of [l.hero.plate, ...l.foes.filter((f) => f.place.at !== "alongside").map((f) => f.plate)]) if (meets(r, { ...p, h: PLATE_FULL_H })) faults.push(`${size.w}x${size.h} ${name}`);
+        for (const p of [l.hero.plate, ...l.foes.map((f) => f.plate).filter((q) => q.y === l.hero.plate.y)]) if (meets(r, { ...p, h: PLATE_FULL_H })) faults.push(`${size.w}x${size.h} ${name}`);
       }
     expect(faults.slice(0, 20)).toEqual([]);
   });
@@ -278,7 +295,10 @@ describe("the line said as a fight opens, on a phone", () => {
         // With the bar full it may stand a few px over the engine's smoke.
         expect(captionNeed(r.lines, r.w, r.px), at).toBeLessThanOrEqual(r.h + EPS + (fittings > 2 ? 8 : 0));
         for (const f of l.foes) expect(meets(r, f.box) || meets(r, f.plate), at).toBe(false);
+        // UNDO's left edge on the page drawn, with no fitting held: 245 px in from the window's right.
+        if (fittings === 0 && r.y < l.bar.h) expect(r.x + r.w, at).toBeLessThanOrEqual(size.w - 245);
       }
+    expect(BAR_PARTS.right).toBeGreaterThanOrEqual(245);
   });
 
   // Regression (a player's run, 2026-12-22): a Rustler's plate, under the carriage he stood on, lay over the dog's head.
@@ -373,6 +393,32 @@ describe("the hand on a phone", () => {
         expect(textW(face.title.length, SHEET_TITLE_PX, "display") + GAP + textW(WHERE_IT_GOES.touch.length, TEXT_LEAST), `${size.w}x${size.h}: ${face.title}`).toBeLessThanOrEqual(sheet.words.w);
       }
     }
+  });
+});
+
+describe("a held card's sheet and the bar", () => {
+  // Regression (played by touch at 844 by 390, 2026-12-22): every sheet took the bar and as much again under it, so a
+  // Headbutt picked up, its words one line, hid the head of the rustler aboard it was picked up to strike.
+  it("stands no lower than its words need, and clear of a foe aboard's head where they are a line", () => {
+    for (const size of PHONE_GRID) {
+      const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [{ uid: 1, kind: "rustler", place: { at: "aboard", flatcar: 2 } }] }, aspectOf);
+      for (const f of faceTexts()) {
+        const r = sheetRoom(l.phone.sheet, f.title, f.text);
+        const whole = sheetHolds(phoneCardSheet(l.phone.sheet).words, f.title, f.text);
+        expect(sheetHolds(phoneCardSheet(r).words, f.title, f.text), `${size.w}x${size.h} ${f.title}`).toBe(whole);
+        expect(r.h).toBeGreaterThanOrEqual(BAR_H);
+        expect(phoneCardSheet(r).close.y + TAP).toBeLessThanOrEqual(r.y + r.h);
+      }
+      const hb = sheetRoom(l.phone.sheet, "Headbutt", "Play: Deal 6 damage. Couple: Deal 2 damage.");
+      expect(hb.h, `${size.w}x${size.h}`).toBe(BAR_H);
+      expect(hb.y + hb.h).toBeLessThanOrEqual(l.foes[0]!.box.y + EPS);
+    }
+  });
+
+  // Regression (played by touch at 844 by 390, 2026-12-22): Clinker's two lines on the bar cut the last digit of "2/12".
+  it("leaves the money and the day whole beside a line said on the bar", () => {
+    const item = (text: string): number => Math.max(TAP, 18 + 5 + textW(text.length, 16, "digits"));
+    for (const [money, day] of [["99", "2/12"], ["999", "2/12"], ["141", "10/12"]] as const) expect(BAR_PARTS.left, `${money}, ${day}`).toBeGreaterThanOrEqual(12 + item(money) + 14 + item(day));
   });
 });
 

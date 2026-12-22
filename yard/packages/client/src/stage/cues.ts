@@ -84,6 +84,7 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   relic: null,
   piece: null,
   pieceRefused: null,
+  relicWorn: null,
   day: null,
   leadArrived: null,
   leadGone: null,

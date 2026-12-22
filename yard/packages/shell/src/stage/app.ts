@@ -7,7 +7,7 @@
 // back the graphics it took; and never while the clock is held. A frozen page holds every idle at rest.
 
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
-import type { ArtTable, Clock, FigureId, MotionLevel, StageCue, StageProbe, StageProps, StageScene, StageTable } from "../game.ts";
+import type { ArtTable, Clock, FallHow, FigureId, MotionLevel, StageCue, StageProbe, StageProps, StageScene, StageTable } from "../game.ts";
 import { ActorView, depthOf } from "./actors.ts";
 import { Backdrops, coverRect, shadeTexture } from "./backdrop.ts";
 import { StageDriver } from "./driver.ts";
@@ -309,7 +309,7 @@ export class StageApp {
     const b = this.deps.table.backdrop(s.backdrop);
     const at = this.span(s);
     const r = coverRect({ w: t.width, h: t.height }, { w: at.w, h: s.rect.h }, this.backdropDrawn, "holds" in b ? b.holds : undefined);
-    this.backdrop.position.set(at.x + r.x, r.y);
+    this.backdrop.position.set(at.x + r.x, r.y - (s.raised ?? 0));
     this.backdrop.setSize(r.w, r.h);
   }
 
@@ -407,7 +407,7 @@ export class StageApp {
   }
 
   /** How long `who`'s going runs from its defeat beat until it is gone (director.ts `goingMs`). */
-  goingMs(who: FigureId, how: "fall" | "flee", kill: number | null): number {
+  goingMs(who: FigureId, how: FallHow, kill: number | null): number {
     return this.destroyed ? 0 : this.driver.director.goingMs(who, how, kill);
   }
 
@@ -481,7 +481,7 @@ export class StageApp {
     this.wantBackdrop(t);
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
-      for (const p of v.load(this.deps.art, r.art, r.poses)) void this.track(p);
+      for (const p of v.load(this.deps.art, r.art, r.poses, r.side === 1 ? "right" : "left")) void this.track(p);
       if (!v.seen) v.awaited = true;
       else if (v.awaited) {
         v.awaited = false;

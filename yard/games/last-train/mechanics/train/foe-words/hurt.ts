@@ -12,7 +12,7 @@ export const HURT_TRAITS: Readonly<Record<Extract<FoeTrait, "air" | "pricks" | "
 };
 
 /** A word on a foe's attack beside the carriage it is aimed at: what the intent says after "Hits for 9 on your front carriage". */
-export type HitWordRow = { readonly says: () => string; readonly unbuilt?: true };
+export type HitWordRow = { readonly says: () => string };
 export const HIT_WORDS: Readonly<Record<typeof THROUGH, HitWordRow>> = {
   through: { says: () => "and what it can't hold goes on into the next" },
 };

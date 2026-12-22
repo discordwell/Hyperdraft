@@ -125,6 +125,13 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(over.maxHp - s.run.maxHp).toBe(6);
     },
   },
+  "foes-dark": {
+    says: "fact", shows: "the first fight of Act 2 with the lantern dark, and with one light",
+    run: () => {
+      const first = (lit: number) => page(fight(FILL, { room: "2_shore", lit })).enemies[0]!.statuses["grit"] ?? 0;
+      expect([first(0), first(1)]).toEqual([4, 0]);
+    },
+  },
   "cover-dark": {
     says: "no", shows: "wins with 2 energy after Cover the Lamp, dark and lit, and upgraded",
     run: () => {

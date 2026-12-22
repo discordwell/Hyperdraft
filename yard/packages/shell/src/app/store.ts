@@ -4,7 +4,7 @@
 // React reads it through useSyncExternalStore; the stage subscribes to the replayer's cues. No state library (SPEC §12).
 
 import type { ClientInfo } from "@yard/protocol";
-import type { Clock, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
+import type { Clock, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
 import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, storageKey } from "../game.ts";
 import type { Checks } from "../hooks/checks.ts";
 import { checksOf, fetchChecks } from "../hooks/checks.ts";
@@ -173,6 +173,8 @@ export class Store<G extends GameShape> {
   private wait: { readonly for: "panel" | "scene"; readonly since: number } | null = null;
   /** Whether the player has pressed to go on from a scene this replay waited for: it holds to the replay's end. */
   private hurried = false;
+  /** Where the replay stood at the player's last press to hurry one on, or null before any. */
+  hurriedAt: ReplayProgress | null = null;
   /** Whether this replay has waited for its scene as long as it may: it waits for it no more. */
   private waited = false;
   /** When each figure that stands in its place came to stand there (`setPresent`), on the page's clock. */
@@ -654,7 +656,10 @@ export class Store<G extends GameShape> {
   skip(): void {
     // A replay that waits for its scene goes on as soon as the scene lets it: there is nothing yet to play faster.
     if (this.wait?.for === "scene") this.hurried = true;
-    else this.replayer.skip();
+    else {
+      this.hurriedAt = this.replayer.progress() ?? this.hurriedAt;
+      this.replayer.skip();
+    }
     this.emit();
   }
 
@@ -684,21 +689,31 @@ export class Store<G extends GameShape> {
     return this.keptOn !== null && this.keptOn === this.pageNow() ? "kept" : "yet";
   }
 
-  /** The step an undo would take back, by the action's name as the game says it, or null for none. */
+  /**
+   * The step an undo would take back, by its action's name on the page it was taken on, or null for none. Regression (a
+   * player's look, 2026-12-22): named on the page after it, where its card had left the hand, it read "card 24, Coal Car".
+   */
   undoName(): string | null {
-    const key = this.session?.undoKey() ?? null;
-    return key === null ? null : this.session!.nameOf(key);
+    return this.session?.undoName() ?? null;
   }
 
   undo(): boolean {
     // Nothing is taken back behind the run's introduction: the player has not seen the page (ask T7-intro-keys).
     if (this.introOpen) return false;
+    const held = this.game.slice.undo?.(this.local) ?? null;
+    if (held !== null) {
+      this.local = held;
+      this.emit();
+      return true;
+    }
     const s = this.session;
     const name = s?.undoName() ?? null;
     if (s === null || name === null || !s.undo()) return false;
     const before = this.undoLocals[s.undoDepth()];
     this.undoLocals = this.undoLocals.slice(0, s.undoDepth());
-    if (before !== undefined) this.local = this.withDevice(before);
+    // What was held as the step was taken (the card it played) is not in the player's hand again. Regression (a player's
+    // look, 2026-12-22): a card played by a click and taken back stood picked up, and the next click played it again.
+    if (before !== undefined) this.local = this.withDevice(this.game.slice.cancel?.(before) ?? before);
     this.replayer.reset(s.view());
     this.shownObs = s.obs();
     this.status = null;

@@ -1,9 +1,9 @@
 // Small builders that keep content readable. Data only: each returns a plain
 // object of a core content type. Unit: noir content (U6).
 
-import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
-import { actionId, stepKey } from "@yard/core";
-import type { CaseRoom } from "@yard/mechanics";
+import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, Deed, DeedGoal, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepGoals, Sym, Symbols, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
+import { SYMBOLS, actionId, stepKey } from "@yard/core";
+import type { CaseRoom, CaseRules } from "@yard/mechanics";
 
 export const chosen = { sel: "chosen" } as const;
 export const allEnemies = { sel: "allEnemies" } as const;
@@ -40,6 +40,12 @@ export const ifQuiet = (then: Effect, otherwise: Effect = []): Op => ({ op: "if"
 /** `base`, plus `n` for each enemy about to attack. */
 export const perAttacker = (n: number, base = 0): Amount => ({ base, per: n, of: { count: "aboutToAttack" } });
 
+/** More than a hand holds: "Exhaust any number", "draw until your hand is full". */
+export const ANY_NUMBER = 10;
+
+/** A face that shows more at its foot than the card does. */
+export const shows = <F extends CardFace>(symbols: Symbols, on: F): F => ({ ...on, symbols });
+
 export const setFlag = (flag: FlagId): Op => ({ op: "setFlag", flag });
 
 // Enemy and Scene operations (section 8).
@@ -56,12 +62,18 @@ export function rewrite(key: string, to: StepDef): Op {
   return { op: "rewriteStep", step: { step: "key", key: stepKey(key) }, to };
 }
 
+/** The symbols a step takes, in rule 1's order however they are given. */
 export function symbols(count: number, ...accepts: [Sym, ...Sym[]]): SymbolsGoal {
-  return { goal: "symbols", accepts, count };
+  return { goal: "symbols", accepts: accepts.sort((a, b) => SYMBOLS.indexOf(a) - SYMBOLS.indexOf(b)), count };
 }
 
 export function defeat(enemy: DefeatTarget): DefeatGoal {
   return { goal: "defeat", enemy };
+}
+
+/** A way through a step by something done: `says` is its line, `mark` what its tile shows, `count` how often it is wanted. */
+export function deed(says: string, mark: string, what: Deed, count = 1): DeedGoal {
+  return { goal: "deed", deed: what, count, says, mark };
 }
 
 /** A step a Rewrite puts in place (rule 44). */
@@ -117,9 +129,17 @@ export function says(line: string, short: string, room: Omit<CaseRoom, "says"> =
   return { case: { says: { line, short }, ...room } };
 }
 
+/** The same for a rule whose line gives numbers that are its own on Hard: the rule, and what of it is otherwise there. */
+export const saysOnHard = (room: CaseRules, hard: CaseRules): MechData => ({ case: { ...room, hard } });
+
 /** Rule 183: steps open together, in one beat. */
 export function together(first: CaseStepDef, ...rest: CaseStepDef[]): BeatDef {
   return { steps: [first, ...rest] };
+}
+
+/** Steps open side by side, any one of which is enough: the first filled goes through and the others are not needed. */
+export function anyOf(first: CaseStepDef, ...rest: CaseStepDef[]): BeatDef {
+  return { any: true, steps: [first, ...rest] };
 }
 
 /** Rule 183: steps that go one after another, each in a beat of its own. */
@@ -136,6 +156,9 @@ export function always(id: string, name: string, effect: Effect, how?: HowDone):
 export function action(id: string, name: string, effect: Effect, how?: HowDone): ActionDef {
   return how === undefined ? { id: actionId(id), name, effect } : { id: actionId(id), name, effect, how };
 }
+
+/** A move whose numbers its fight's line gives: on Hard this is what it does (and `saysOnHard` has the line for it). Any other move's hits are the level's (level.ts). */
+export const onHard = (effect: Effect, a: ActionDef): ActionDef => ({ ...a, hardEffect: effect });
 
 /** An action you can stop: with a card of this symbol pitched at him, or with gold (core engine/answer.ts). */
 export const stoppedBy = (answer: Answer, a: ActionDef): ActionDef => ({ ...a, answer });

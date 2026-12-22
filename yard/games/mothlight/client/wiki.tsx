@@ -1,5 +1,5 @@
 // What Mothlight gives the wiki in the game (packages/shell/src/game.ts `WikiParts`): a card's face by its id
-// (`cardFace`), the fight in words for a card that can't be played (`why`, `useWhyNot`), and the page of everything the
+// (`cardFace`), the fight in words for a card that can't be played (`why`, `whyNot`), and the page of everything the
 // screens show with a tooltip, by the words the tooltip opens with (`thingPage`), so a new tooltip needs no page of its own.
 // (The owner, 2026-12-18: "if I hover over them it pulls up a popout and if I click on the keyword it opens up the wiki page
 // for that mechanic".)
@@ -8,9 +8,8 @@
 // puts the words alone in the page (packages/shell/node/terms.ts), and any other value of that file would bring it whole.
 
 import type { CardDef, CardFaceView } from "../../../packages/core/src/index.ts";
-import { cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.ts";
+import { cardLabel, cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.ts";
 import type { CardFace, WhyState } from "../../../packages/shell/src/game.ts";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import { compileTerms } from "../../../packages/wiki/src/registry.ts";
@@ -121,17 +120,13 @@ export function refusal(card: Pick<HandCard, "name" | "cost">, energy: number, n
   return needs ?? "It can't be played now.";
 }
 
-/**
- * A hand card's tooltip where it can't be played: `line` with the reason, and a way to ask the wiki about it. The words as
- * they are for one that can.
- */
-export function useWhyNot(card: HandCard, plays: number, text: string, how: string): Omit<TipWords, "title"> {
-  const m = useSnap().model as Model;
-  if (plays > 0) return { line: `${text} ${how}` };
+/** A hand card that can't be played now: why, and its tooltip, with a way on that asks the wiki about it. */
+export function whyNot(m: Model, card: HandCard, rule: string | undefined): { readonly why: string; readonly tip: TipWords } {
   const enc = encounterOf(m.obs);
   const asks = enc?.hand.find((h) => (h.uid as unknown as number) === card.uid);
   const reason = refusal(card, m.view?.encounter?.energy ?? enc?.energy ?? 0, asks?.refused === true ? asks.why : null);
-  return { line: `${text} ${reason}`, more: { label: "Why?", go: () => openWhy(`${card.name}: ${reason}`, `Play ${card.name}`) } };
+  const tip = { title: cardLabel(card), line: rule === undefined || rule === card.text ? reason : `${rule} ${reason}`, more: { label: "Why?", go: () => openWhy(`${card.name}: ${reason}`, `Play ${card.name}`) } };
+  return { why: reason, tip };
 }
 
 /** The fight as a refused card's Why sends it, in the game's words and only what the page shows. */

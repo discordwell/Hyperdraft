@@ -308,6 +308,11 @@ export type Slice<G extends GameShape> = {
    * Only the game knows which part of its local state is a pick. On null Escape goes on to end a replay.
    */
   cancel?(local: LocalOf<G>): LocalOf<G> | null;
+  /**
+   * Undo: the local state with the newest thing taken back that a view holds and no step has sent yet (a card laid out
+   * for a play that takes several), or null when there is none and the newest step is what an undo takes back.
+   */
+  undo?(local: LocalOf<G>): LocalOf<G> | null;
   /** The part of the local state a reload keeps, written into the save. */
   readonly kept?: { write(local: LocalOf<G>): unknown; read(raw: unknown): LocalOf<G> | null };
   /**
@@ -543,7 +548,7 @@ export type Settled = { readonly replay: number; readonly foldOk: boolean; reado
  * Where the playing replay is: its clock in ms, and the speed its cues were laid at (1 Normal, 0.5 Fast). A skip does
  * not change `factor`: after a first skip `t` runs 4 times faster. The stage's time is `t / factor`.
  */
-export type ReplayProgress = { readonly replay: number; readonly t: number; readonly factor: number };
+export type ReplayProgress = { readonly replay: number; readonly t: number; readonly factor: number; /** How long it runs in all, on the same clock as `t`. */ readonly total: number };
 
 /** The event player: lays a step's cues on the clock, folds each event as its cue starts, and delivers the cues. */
 export type Replayer<G extends GameShape> = {
@@ -572,7 +577,7 @@ export type Replayer<G extends GameShape> = {
    * How long a figure's going runs from its defeat beat until it is gone, in ms at Normal (`kill`: the pause of the blow
    * its fall lands on, or null), as the stage runs it; null with no stage. A cut waits for every going under way.
    */
-  setGoing(going: ((who: FigureId, how: "fall" | "flee", kill: number | null) => number) | null): void;
+  setGoing(going: ((who: FigureId, how: FallHow, kill: number | null) => number) | null): void;
   /**
    * Whether every figure stands where the scene puts it, as the stage runs it; null with no stage. A replay whose cues
    * have all run stays busy until it does, `REST_HOLD_MS` at most (timeline.ts), so the page reports rest only once
@@ -613,11 +618,14 @@ export type Weight = "small" | "medium" | "heavy" | "boss";
 /** How an attack is made. */
 export type Swing = "blow" | "shot" | "throw" | "bite" | "sweep" | "raise";
 
+/** How a figure goes down (Beat "defeat"). */
+export type FallHow = "fall" | "flee" | "down";
+
 export type Beat =
   /** The light moves to who acts now; null: nobody. */
   | { readonly beat: "turn"; readonly who: FigureId | null }
-  /** A wind-up and a lunge, a throw or a shot toward `at`, `hits` times. */
-  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight }
+  /** A wind-up and a lunge, a throw or a shot toward `at`, `hits` times. `stays`: it never leaves its place, so nothing after its last blow waits for it to be back. */
+  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean }
   /**
    * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
    * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
@@ -628,8 +636,10 @@ export type Beat =
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /** A status stamp slams onto the figure and drops to its plate. */
   | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number }
-  | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" }
-  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: "fall" | "flee"; readonly weight: Weight }
+  /** A figure comes in from an edge, or, one that fell, gets up `from` the floor where it lay. */
+  | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor" }
+  /** A figure goes: it falls, or it flees. `down`: it goes over and lies in the dark where it stood, still in the scene, until its `arrive` from the floor gets it up. */
+  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight }
   /**
    * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
    * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that
@@ -645,8 +655,8 @@ export type Beat =
   | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[]; readonly quick?: boolean }
   /** A figure lies over, having acted, or stands up again (`StageFigure.turned`), as it happens; the scene says it at rest. */
   | { readonly beat: "turned"; readonly who: FigureId; readonly over: boolean }
-  /** A card flies between zones (page.ts `data-zone`). */
-  | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string }
+  /** A card flies between zones (page.ts `data-zone`). `quick`: one of a whole hand on the move, the next close behind it. */
+  | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string; readonly quick?: boolean }
   /** The picture changes: a dip to dark while the stage is set again. */
   | { readonly beat: "cut" }
   /**
@@ -778,6 +788,11 @@ export type StageScene = {
   readonly rect: Rect;
   /** The backdrop's key, which the stage table draws. */
   readonly backdrop: string;
+  /**
+   * How far the backdrop's picture stands over its own place, in stage px, for a scene whose ground lies higher than the
+   * picture's: the strip that leaves bare at the stage's foot is the page's to cover (its bottom band). Absent: 0.
+   */
+  readonly raised?: number;
   readonly figures: readonly StageFigure[];
   /** Who stands in the light at rest. */
   readonly acting: FigureId | null;
@@ -862,9 +877,10 @@ export type StageTable = {
     /**
      * It leaps at one who stands on higher ground (a dog on the grass at a car on its rail; ask last-train
      * T6-train-stage): its blow carries it up to its victim, and it drops back as it recoils. Absent: it strikes along
-     * the ground it stands on.
+     * the ground it stands on. `swerves`: one on wheels, which runs up to its victim's line first and along it, its shadow
+     * under it, and back to its own the same way: past whoever stands on its line, never through them.
      */
-    readonly leaps?: true;
+    readonly leaps?: true | "swerves";
   };
   /** A backdrop by key: a picture from the art table, or a drawing made in code (blocks, ground, a room dug out). */
   backdrop(key: string): {
@@ -973,6 +989,11 @@ export type CardFace = {
    * its `glyph` alone stands there.
    */
   readonly marks?: readonly (readonly CardMark[])[];
+  /**
+   * What playing it takes besides its cost, as it stands now (Last Train's health for the energy she is short of): a mark
+   * under the cost, off the name, wherever the face is drawn.
+   */
+  readonly also?: CardMark;
 };
 
 /** One icon with its number, an icon alone, or a number or sign alone. */
@@ -1117,7 +1138,11 @@ export type ShellTokens = {
 };
 
 export type FontSet = {
-  readonly faces: Readonly<Record<"display" | "body" | "mono", string>>;
+  /**
+   * `card`: the face a card's rules are printed in, wherever the card stands. Absent, they take the letters of what they
+   * stand in, so one card has the display face in a page's button (a hand, a reward) and the body's in a deck's list.
+   */
+  readonly faces: Readonly<Record<"display" | "body" | "mono", string>> & { readonly card?: string };
   /** Every face loaded before the first layout: a layout measured on a fallback face moves when the face lands. */
   load(fonts: FontFaceSet): Promise<void>;
 };
@@ -1160,6 +1185,8 @@ export type ArtTable = {
   readonly hero?: string;
   /** A figure's idle as it was painted: the sheet's size and the painted part on it (left, top, right, bottom). Absent, or null, the shell shows the sheet whole (ui/Foe.tsx). */
   painted?(art: string): Painted | null;
+  /** Which way a figure's pictures are painted facing: the stage draws them left for right where the scene has it face the other way (`StageFigure.faces`). Absent, or null: as painted, whichever way it faces. */
+  drawnFacing?(art: string): "left" | "right" | null;
 };
 
 export type Painted = { readonly w: number; readonly h: number; readonly box: readonly [number, number, number, number] };

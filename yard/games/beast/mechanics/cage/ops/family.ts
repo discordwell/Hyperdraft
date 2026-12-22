@@ -137,6 +137,8 @@ export type RuleKit = {
   readonly aimAgain: (uid: number) => void;
   /** Give a thing a prize: it loses its next move. */
   readonly prize: (uid: number) => void;
+  /** A thing loses its next move, for good and with no prize. */
+  readonly stop: (uid: number) => void;
   /** The kinds of mark on a thing (Never Seen This Before's count). */
   readonly marksOn: (th: ThingView) => number;
   /** A card word that did nothing says why, in the probe's reasons (a family's own reason is its own event). */

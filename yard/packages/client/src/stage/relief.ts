@@ -3,7 +3,7 @@
 
 import * as THREE from "three";
 import { carries, fileAt } from "../shared/assets/carried.ts";
-import { raster } from "./actors.ts";
+import { raster } from "./raster.ts";
 
 export type Relief = { readonly map: THREE.DataTexture; readonly w: number; readonly h: number; readonly data: Uint8Array };
 

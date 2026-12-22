@@ -56,10 +56,10 @@ describe("the page of an event that is dug", () => {
       const v = digPage(atDigs(key, act, 1)[0]!)!;
       return swingWords(v, v.blocks.find((b) => b.swing !== null && pick(b.kind, b.swing.falls.length))!);
     };
-    expect(words("sky", 3, (_, falls) => falls === 1)).toEqual({ title: "A star", line: "4 roots-metal ore. A loose stone falls on you: 4 health. The swing makes 1 noise." });
+    expect(words("sky", 3, (_, falls) => falls === 1)).toEqual({ title: "A star", line: "4 roots-metal ore. A loose stone falls on you: 7 health. The swing makes 1 noise." });
     expect(words("chalk", 2, (kind) => kind === "mark").line).toBe("It may hide a mark that says who drew the arrow. The swing makes 1 noise.");
-    expect(words("chalk", 2, (kind) => kind === "arrow").line).toMatch(/^As likely as not it is true, and 4 lake-iron ore lies under it\. If not, it is a den: it bites for 10, and what lives there comes into your next fight on turn 2 with \d+ health\. The swing makes 1 noise\.$/);
-    expect(words("table", 3, (kind) => kind === "find").line).toMatch(/The swing makes 1 noise\. The next Stone Hound wakes, and comes into your next fight on turn 2 with \d+ health\.$/);
+    expect(words("chalk", 2, (kind) => kind === "arrow").line).toMatch(/^As likely as not it is true, and 6 lake-iron ore lies under it\. If not, it is a den: it bites for 12, and what lives there stands in your next fight from its first turn, with \d+ health\. The swing makes 1 noise\.$/);
+    expect(words("table", 3, (kind) => kind === "find").line).toMatch(/The swing makes 1 noise\. The next Stone Hound wakes, and stands in your next fight from its first turn, with \d+ health\.$/);
   });
 
   it.each(FORMS)("on a %s, who she woke stands by each fight that may be next on the map", (form, size) => {

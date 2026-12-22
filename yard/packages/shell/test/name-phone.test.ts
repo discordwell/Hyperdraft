@@ -5,7 +5,10 @@
 // Regression (shell-mend, 2026-12-20; the bench's `screen.phone-fits`, beast-phone's second player): an upgraded
 // "Scaffold Brace" on a 96 px face printed "BRACI" on the study page at every phone size, and shop names were cut.
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { TitleWords } from "../src/ui/card/Card.tsx";
 import { nameBox, nameSteps, phoneNameSteps } from "../src/ui/card/name.ts";
 import { PHONE } from "../src/theme/css.ts";
 
@@ -29,6 +32,16 @@ describe("a card title's steps on a phone", () => {
         ]);
         expect(nameBox(steps.at(-1)!).letterSpacing).toBe("-0.05em");
       }
+  });
+
+  // Regression (the bench at 1024 by 768, 2026-12-22): in a hand of five "Cowcatcher+" stood as "COWCATCHER / +".
+  it("on the desk stand one word whole at 10 px before breaking it, and keep an upgrade's + on the last word", () => {
+    for (const narrow of [true, false]) {
+      const steps = nameSteps(narrow, false);
+      expect(steps.findIndex((s) => s.px === 10 && s.syllables !== true)).toBeLessThan(steps.findIndex((s) => s.syllables === true));
+    }
+    const name = renderToStaticMarkup(createElement(TitleWords, { title: "Rivet Gun", step: nameSteps(true, true).at(-1)!, plus: true }));
+    expect(name).toMatch(/Gun<span data-plus="true">\u2060\+<\/span><\/span>$/);
   });
 
   it("leave the desk's steps untracked", () => {

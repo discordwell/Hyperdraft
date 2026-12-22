@@ -8,7 +8,6 @@
 
 import type { Hold, HoldOf, Lasting, Rule, StandingName, TrainCtx } from "../types.ts";
 import { at } from "../types.ts";
-import { notBuilt } from "./rows.ts";
 import { sideOf } from "./side.ts";
 import { holdRow } from "./table.ts";
 import { carriages, coupledFlatcars } from "./who.ts";
@@ -34,7 +33,6 @@ export function held<W extends StandingName>(ctx: TrainCtx, what: W): readonly H
   }
   for (const l of ctx.s.lasting) if (l.rule.do === "while" && l.rule.what === what) out.push({ rule: l.rule as HoldOf<W>, key: l.key, flatcar: null, card: null, lasting: l });
   for (const b of ctx.port.bolted()) add(b.rules, b.key, null, null);
-  if (out.length > 0 && holdRow(what).unbuilt === true) notBuilt(what);
   return out.filter((h) => hasUse(ctx, h));
 }
 

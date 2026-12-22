@@ -45,6 +45,23 @@ export const SLOP = 24;
 /** The same for a card from the hand, which only a deliberate drop lands: the line between two targets side by side is no place of its own. */
 export const SEAM = 4;
 const THRESHOLD = 6;
+/** The mouse's other button, among `buttons`. */
+const RIGHT = 2;
+
+/** Swallows the menu the button now down asks for, on its press or on its release: nothing on the page opens by it. */
+function swallowMenu(): void {
+  const menu = (e: Event) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    done();
+  };
+  const done = () => {
+    window.removeEventListener("contextmenu", menu, { capture: true });
+    window.removeEventListener("pointerdown", done, { capture: true });
+  };
+  window.addEventListener("contextmenu", menu, { capture: true });
+  window.addEventListener("pointerdown", done, { capture: true });
+}
 
 function inside(r: Rect, x: number, y: number, slop: number): boolean {
   return x >= r.x - slop && x <= r.x + r.w + slop && y >= r.y - slop && y <= r.y + r.h + slop;
@@ -225,7 +242,8 @@ export type DropResult = "taken" | "none";
 export function startDrag(opts: {
   readonly uid: number;
   readonly from: string;
-  readonly event: PointerEvent;
+  /** The press; a drag begun some other way than by a press on the card (a finger that read it, ui/hand/finger.ts) gives its parts. */
+  readonly event: Pick<PointerEvent, "button" | "isPrimary" | "pointerId" | "pointerType" | "clientX" | "clientY" | "target">;
   /** The card's box in design pixels (`designRect` of the pressed card): its ghost is drawn at its size. */
   readonly card: Rect;
   readonly blocked: () => boolean;
@@ -233,6 +251,12 @@ export function startDrag(opts: {
   readonly onDrop: (uid: number, target: string | null, held: DragState) => DropResult;
   /** A drop on no target asks `onDrop` too, with null: a card lifted off a board goes back to the hand. */
   readonly away?: boolean;
+  /** What is under a point of the page, in design px, in the place of the page's `data-drop` boxes: the card's own places. */
+  readonly over?: (x: number, y: number) => string | null;
+  /** A card that can go nowhere: where a press would have lifted it this is asked in its place, once, and nothing is lifted. */
+  readonly refuse?: (at: { readonly x: number; readonly y: number }) => void;
+  /** The card lifted sprang back with nothing asked of `onDrop`: Escape, or a pointer taken away. */
+  readonly onLost?: () => void;
   readonly store?: DragStore;
 }): void {
   const e = opts.event;
@@ -256,6 +280,7 @@ export function startDrag(opts: {
     if (opts.from === "hand" || opts.away === true) hand = designRect(document.querySelector('[data-zone="hand"]'));
   };
   const over = (point: { x: number; y: number }): Required<Pick<DragState, "over" | "on">> => {
+    if (opts.over !== undefined) return { over: opts.over(point.x, point.y), on: null };
     const t = hand !== null && inside(hand, point.x, point.y, 0) ? null : targetUnder(targets, point.x, point.y, opts.from === "hand" ? SEAM : SLOP);
     return { over: t?.name ?? null, on: t?.rect ?? null };
   };
@@ -263,6 +288,13 @@ export function startDrag(opts: {
   let client = { x: e.clientX, y: e.clientY };
   const move = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return;
+    // The other button pressed while a mouse holds a card puts it back, as Escape does. Regression (a player's look,
+    // 2026-12-22): it opened the words of what lay under the card, and the release played it there.
+    if (dragging && ev.pointerType === "mouse" && (ev.buttons & RIGHT) !== 0) {
+      swallowMenu();
+      swallowReleaseClick();
+      return cancel(new Event("lost"));
+    }
     // The button came up outside the window, where no release reached the page: the card is not held any more.
     if (ev.pointerType === "mouse" && ev.buttons === 0) return cancel(new Event("lost"));
     client = { x: ev.clientX, y: ev.clientY };
@@ -278,6 +310,12 @@ export function startDrag(opts: {
       if (row !== null && inRow(ev) && (slidFrom !== null || slides(row, dx, dy))) {
         slidFrom ??= row.scrollLeft;
         row.scrollLeft = slidFrom - dx;
+        return;
+      }
+      if (opts.refuse !== undefined) {
+        stop();
+        swallowReleaseClick();
+        opts.refuse(p);
         return;
       }
       dragging = true;
@@ -338,7 +376,9 @@ export function startDrag(opts: {
     stop();
     const s = store.get();
     store.set(null);
-    if (dragging && s !== null) store.springBack(s);
+    if (!dragging || s === null) return;
+    store.springBack(s);
+    opts.onLost?.();
   };
   const hidden = (event: Event) => {
     if (document.visibilityState === "hidden") cancel(event);

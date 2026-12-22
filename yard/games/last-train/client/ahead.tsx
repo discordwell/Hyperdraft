@@ -20,11 +20,11 @@ import { pageObs } from "./shape.tsx";
 
 // ---- which turn is read ----------------------------------------------------------------------------------------------
 
-/** An end of the turn the page may ask for: where the lever stands, and a card laid or played, or the sight moved to a foe, first. */
-export type End = { readonly lever: Lever; readonly lay?: Lay; readonly play?: ActionKey; readonly sight?: number };
+/** An end of the turn the page may ask for: where the lever stands, and a card laid (or moved), taken back or played, or the sight moved to a foe, first. */
+export type End = { readonly lever: Lever; readonly lay?: Lay; readonly lift?: number; readonly play?: ActionKey; readonly sight?: number };
 
-/** A card held where it would be laid, or where it would be played: the action a release there makes. */
-export type Held = { readonly lay: Lay } | { readonly play: ActionKey };
+/** A card held where it would be laid, or where it would be played: the action a release there makes; or a card laid already, held over the hand (laid.tsx). */
+export type Held = { readonly lay: Lay } | { readonly play: ActionKey } | { readonly lift: number };
 
 type Reader = (e: End) => TurnAhead | null;
 const READERS = new WeakMap<FightObs, { readonly read: Reader; readonly had: Map<string, TurnAhead | null> }>();
@@ -38,7 +38,7 @@ export function keepAhead(fight: FightObs, read: Reader): void {
 export function aheadWith(fight: FightObs, e: End): TurnAhead | null {
   const r = READERS.get(fight);
   if (r === undefined) return null;
-  const key = `${e.lay === undefined ? "" : `${e.lay.card}@${e.lay.flatcar}`}|${e.play ?? ""}|${e.sight ?? ""}|${e.lever}`;
+  const key = `${e.lay === undefined ? "" : `${e.lay.card}@${e.lay.flatcar}`}|${e.lift ?? ""}|${e.play ?? ""}|${e.sight ?? ""}|${e.lever}`;
   let a = r.had.get(key);
   if (a === undefined) r.had.set(key, (a = r.read(e)));
   return a;
@@ -134,8 +134,11 @@ export function sumWords(ns: readonly number[]): string {
   return ns.length <= 3 ? ns.join("+") : String(ns.reduce((a, b) => a + b, 0));
 }
 
-/** What it makes in all, with its plus: "2 ×2" would read as Block there already. */
-const made = (ns: readonly number[]): string => `+${ns.reduce((a, b) => a + b, 0)}`;
+/**
+ * What it makes, each time with its plus ("2 ×2" would read as Block there already); past three times, in all. Regression
+ * (played, 2026-12-22): a Brace held over a carriage said "+4", and only the 2 it makes as the turn ends met the blow.
+ */
+const made = (ns: readonly number[]): string => (ns.length <= 3 ? ns.map((n) => `+${n}`).join(" ") : `+${ns.reduce((a, b) => a + b, 0)}`);
 
 /** The damage a carriage deals: its hits as a person adds them; where they go to several foes, what they come to. */
 const dealt = (deals: CarWork["deals"]): string => (new Set(deals.map((d) => d.foe)).size > 1 ? `${deals.reduce((a, d) => a + d.n, 0)} in all` : sumWords(deals.map((d) => d.n)));
@@ -182,12 +185,12 @@ export function workLine(cars: readonly CarWork[], card: number, foe: (uid: numb
   return said.map((x, i) => (said[i - 1]?.when === x.when ? `, then ${x.does}` : `${i === 0 ? " " : ". "}${WHEN[x.when]}: ${x.does}`)).join("") + (said.length === 0 ? "" : ".");
 }
 
-/** A carriage's chips, stood over its card and growing up from it; on a phone, whose cards stand under the bar, under it and growing down over the carriage (`under`). */
+/** A carriage's chips, clear of its tooltip, stood over its card and growing up from it; on a phone, whose cards stand under the bar, under it and growing down over the carriage (`under`). */
 export function CarriageWork(props: { readonly chips: readonly WorkChip[]; readonly over: Rect; readonly gap: number; readonly under?: boolean }) {
   if (props.chips.length === 0) return null;
   const cx = props.over.x + props.over.w / 2;
   return (
-    <span data-work="" aria-hidden="true" style={{ position: "absolute", left: cx, ...(props.under === true ? { top: props.over.y + props.over.h + props.gap, transform: "translate(-50%, 0)" } : { top: props.over.y - props.gap, transform: "translate(-50%, -100%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 2, pointerEvents: "none", zIndex: "var(--z-live)" }}>
+    <span data-work="" data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: cx, ...(props.under === true ? { top: props.over.y + props.over.h + props.gap, transform: "translate(-50%, 0)" } : { top: props.over.y - props.gap, transform: "translate(-50%, -100%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 2, pointerEvents: "none", zIndex: "var(--z-live)" }}>
       {props.chips.map((c) => (
         <span key={c.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--game-ring)", fontSize: 15, lineHeight: 1.1, whiteSpace: "nowrap" }}>
           <Glyph name={c.glyph} size={14} />
@@ -262,6 +265,15 @@ export function Comes(props: { readonly rows: readonly ComesRow[]; readonly rect
   );
 }
 
+/** A carriage's number as its card wears it over the carriage: on a small square plate. Regression (played, 2026-12-22): "no. 3 6", carriage 3 taking 6, read as 36. */
+function CarNumber(props: { readonly n: number; readonly px: number }) {
+  return (
+    <span data-comes-car={props.n} title={`Carriage ${props.n}`} style={{ display: "inline-block", minWidth: props.px + 2, boxSizing: "border-box", padding: "1px 3px", borderRadius: 2, border: "1px solid var(--line)", fontSize: Math.max(11, props.px - 3), textAlign: "center" }}>
+      {props.n}
+    </span>
+  );
+}
+
 /** Its table, `row` px a row, `px` its type, its names at least `least` wide. */
 export function ComesTable(props: { readonly rows: readonly ComesRow[]; readonly least: number; readonly row: number; readonly px: number }) {
   const { px } = props;
@@ -281,7 +293,7 @@ export function ComesTable(props: { readonly rows: readonly ComesRow[]; readonly
           <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.from}</span>
           <span style={cell}>{r.amount}</span>
           <span style={{ ...cell, ...dim(r.blocked) }}>{r.blocked}</span>
-          <span style={{ ...cell, ...dim(tookOf(r)) }}>{r.cars.length === 0 ? "0" : <><small style={{ opacity: 0.75 }}>no. {r.cars.map((c) => c.flatcar).join(", ")} </small>{tookOf(r)}</>}</span>
+          <span style={{ ...cell, ...dim(tookOf(r)) }}>{r.cars.length === 0 ? "0" : <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>{r.cars.map((c) => <CarNumber key={c.flatcar} n={c.flatcar} px={px} />)}{tookOf(r)}</span>}</span>
           <span style={{ ...cell, fontWeight: 700, ...dim(r.reached) }}>{r.reached}</span>
         </span>
       ))}
@@ -398,12 +410,16 @@ export function PlainFire(props: { readonly car: Rect }) {
 
 // ---- small marks on the board -----------------------------------------------------------------------------------------
 
-/** What a card held over a foe takes off each foe it hits, over the foe: the number a release there does. */
-export function NowHit(props: { readonly n: number; readonly sure: boolean; readonly over: Rect }) {
+/**
+ * What a card held over a foe takes off each foe it hits, over the foe: the number a release there does, and the skull
+ * where the foe falls this turn then. Regression (played, 2026-12-22): it stood over the skull stamped on the foe.
+ */
+export function NowHit(props: { readonly n: number; readonly sure: boolean; readonly falls: boolean; readonly over: Rect }) {
   return (
     <span data-now-hit={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.over.x + props.over.w / 2, top: props.over.y + props.over.h * 0.42, transform: "translate(-50%, -50%)", display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px", borderRadius: 8, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--game-ring)", fontSize: 26, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)" }}>
       <Glyph name="hit" size={22} />
       <span>{props.sure ? props.n : props.n === 0 ? "?" : `≥${props.n}`}</span>
+      {props.falls && <Glyph name={FALLS} size={26} style={{ color: "var(--game-ring)" }} />}
     </span>
   );
 }
@@ -474,14 +490,16 @@ export const chipsAt = (at: { readonly x: number; readonly y: number }, n: numbe
 /**
  * Where on its plate's top edge the sight stands, clear of what every foe means to do (`intents`, as they are drawn; on a
  * phone one stands by its neighbour's plate): at its right end, else its left (which the badge of a foe `inWay` has), else
- * over a corner, and last just past its right, where it may stand by a neighbour's plate.
+ * over a corner, else on the edge beside what is in the way, and last just past its right, where it may stand by a
+ * neighbour's plate.
  */
 export function sightX(plate: Rect, intents: readonly Rect[], inWay: boolean): number {
   const right = plate.x + plate.w;
   const y = plate.y - EDGE_UP;
   const clear = (x: number): boolean => x >= SIGHT / 2 && intents.every((i) => x + SIGHT / 2 <= i.x || x - SIGHT / 2 >= i.x + i.w || y - SIGHT / 2 >= i.y + i.h || y + SIGHT / 2 <= i.y);
   const [half, own] = [SIGHT / 2, !inWay];
-  return [right - EDGE_IN, ...(own ? [plate.x + EDGE_IN] : []), right - half, ...(own ? [plate.x + half, plate.x] : []), right + half, right + half + 4].find(clear) ?? right - EDGE_IN;
+  const along = intents.map((i) => i.x - half).filter((x) => x > plate.x + EDGE_IN + SIGHT && x < right - half);
+  return [right - EDGE_IN, ...(own ? [plate.x + EDGE_IN] : []), right - half, ...(own ? [plate.x + half, plate.x] : []), ...along, right + half, right + half + 4].find(clear) ?? right - EDGE_IN;
 }
 /** `ghost`: the foe rested on, where a press would set it (`to`), or the one it would leave (`from`). */
 export function Sight(props: { readonly plate: Rect; readonly x: number; readonly line: string; readonly press: number; readonly ghost: "to" | "from" | null }) {

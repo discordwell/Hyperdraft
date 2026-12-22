@@ -1,9 +1,6 @@
 // The stops between the fights (mechanics/road/, content/events/, content/riders.ts), each as a player meets it: the train at the
 // stop, a choice taken by its key through `step`, and what changed held to what the choice said before it was pressed. The
 // chart they stand on and whole runs over it are test/road-runs.test.ts's.
-//
-// What a rider does, or a choice owes, in a fight is said in the act language. A word of it another family has still to
-// write sleeps in play (mechanics/train/bolted.ts `isBuilt`), and its test here is skipped until it is written, and runs from then on.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
@@ -19,7 +16,6 @@ import { game } from "../content/index.ts";
 import { OWED, RIDERS, RIDER_KEYS } from "../content/riders.ts";
 import type { OwedKey, RiderKey } from "../content/riders.ts";
 import { STOP_SCENES } from "../content/seams.ts";
-import { isBuilt } from "../mechanics/train/bolted.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import type { Term } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
@@ -319,13 +315,11 @@ const OPENING: readonly (readonly [RiderKey | OwedKey, FightKey, 1 | 2 | 3, Term
   ["loose_boiler", "a3_drovers", 3, RUN, { cinders: 1 }],
   ["riders_coffee", "a3_drovers", 3, { left: 3 }, { energy: 1 }],
 ];
-const rulesOf = (key: RiderKey | OwedKey) => (Object.hasOwn(RIDERS, key) ? RIDERS[key as RiderKey] : OWED[key as OwedKey]).rules;
-const sleeps = (key: RiderKey | OwedKey): boolean => !rulesOf(key).every(isBuilt);
 const carrying = (key: RiderKey | OwedKey, term: Term | null): Carries => (term === null ? { riders: [key as RiderKey] } : { owed: { [key]: term } });
 
 describe("what a rider brings, or a choice owes, in the fight it names", () => {
   for (const [key, at, act, term, want] of OPENING)
-    it.skipIf(sleeps(key))(`${key} as the fight opens`, () => {
+    it(`${key} as the fight opens`, () => {
       for (const difficulty of DIFFICULTIES) expect([key, differs(carrying(key, term), at, act, difficulty)]).toEqual([key, want]);
     });
 
@@ -340,11 +334,11 @@ describe("what a rider brings, or a choice owes, in the fight it names", () => {
   it("a hat taken brings one more foe to the next hard fight and to no plain one; a till robbed, one to the next fight", () => {
     const foesOf = (s: GameState): string[] => (s.screen.screen === "encounter" ? s.screen.enc.enemies.map((e) => e.enemy as string) : []);
     const hat = standing("find", { act: 1, train: { owed: { hat: { left: 1, hard: true } } } });
-    const extra = foe(CAST_FOES.fence_rider.foe);
+    const extra = foe(CAST_FOES.fence_rider);
     expect(foesOf(inFight(hat, "a1_inspector"))).toEqual([...foesOf(inFight(standing("find", { act: 1 }), "a1_inspector")), extra]);
     expect(foesOf(inFight(hat, "a1_gate"))).not.toContain(extra);
     const till = standing("find", { act: 2, train: { owed: { till: { left: 1 } } } });
-    expect(foesOf(inFight(till, "a2_gang"))).toEqual([...foesOf(inFight(standing("find", { act: 2 }), "a2_gang")), foe(CAST_FOES.bailiff.foe)]);
+    expect(foesOf(inFight(till, "a2_gang"))).toEqual([...foesOf(inFight(standing("find", { act: 2 }), "a2_gang")), foe(CAST_FOES.bailiff)]);
   });
 
   it("Death's hand shaken, every foe starts at nine tenths of its health", () => {
@@ -588,7 +582,7 @@ describe("a fight that a stop starts or puts on the line", () => {
   it("the kitchen's fight is fought here; won, its hands ride with her from the next fight on; and the day goes on", () => {
     const s = standing("unknown", { act: 2, stands: "a2-grill" });
     const there = choose(s, "kitchen").state;
-    expect(there.screen.screen === "encounter" && there.screen.enc.caseId).toBe(fight(CAST_FIGHTS.company_band.fight));
+    expect(there.screen.screen === "encounter" && there.screen.enc.caseId).toBe(fight(CAST_FIGHTS.company_band));
     expect(runTrain(there).owed ?? {}).toEqual({});
     let won = winFight(there).state;
     expect(runTrain(won).owed).toEqual({ kitchen_hands: { run: true } });
@@ -599,7 +593,7 @@ describe("a fight that a stop starts or puts on the line", () => {
   it("the Riders' horses: the fight won pays one of two better fittings", () => {
     const won = winFight(choose(standing("unknown", { act: 3, stands: "a3-camp" }), "horses").state).state;
     if (won.screen.screen !== "reward") throw new Error("nothing paid");
-    const offered = won.screen.later.flatMap((c) => (c.choice === "statedRelics" ? [c.relics.map((id) => game.content.relics[id]!.rarity)] : []));
+    const offered = won.screen.later.flatMap((c) => (c.choice === "relicOf" ? [c.relics.map((id) => game.content.relics[id]!.rarity)] : []));
     expect(offered).toEqual([[expect.stringMatching(/^(uncommon|rare)$/), expect.stringMatching(/^(uncommon|rare)$/)]]);
   });
 
@@ -607,7 +601,7 @@ describe("a fight that a stop starts or puts on the line", () => {
     const s = standing("unknown", { act: 1, stands: "a1-desk" });
     const was = s.run.map!.stops;
     const after = choose(s, "ask").state;
-    const named = fight(CAST_FIGHTS.right_of_whey.fight);
+    const named = fight(CAST_FIGHTS.right_of_whey);
     const { stops, at } = after.run.map!;
     const byId = new Map(stops.map((x) => [x.id, x]));
     const meets = (id: string): boolean => {
@@ -620,7 +614,7 @@ describe("a fight that a stop starts or puts on the line", () => {
     const [first] = stops.filter((x) => runTrain(after).road!.laid![x.id] !== undefined).sort((a, b) => a.row - b.row);
     met.run.map = { ...met.run.map!, at: first!.id, taken: [...met.run.map!.taken, first!.id] };
     met.run.day = first!.row + 1;
-    const fought = winFight(inFight(met, CAST_FIGHTS.right_of_whey.fight)).state;
+    const fought = winFight(inFight(met, CAST_FIGHTS.right_of_whey)).state;
     expect(has(fought).fittings).toBe(has(after).fittings + 2);
     expect(fought.run.map!.stops.filter((x) => x.id !== first!.id)).toEqual(was.filter((x) => x.id !== first!.id));
   });

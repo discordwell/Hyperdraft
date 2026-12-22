@@ -221,7 +221,7 @@ export const terms: GameTerms = {
         `A card can do it, or ${fit("brass_bell")}, or a Highball. So can being alight.`,
         "The first time a carriage activates in a turn is no repeat. Every time after that is one.",
         "A turn starts with its pass. So a carriage that activated in the pass repeats in a Highball that same turn.",
-        `${card("flywheel")} hits harder for each repeat this turn. ${card("trip_hammer")}, played, hits twice if there has been one.`,
+        `${card("flywheel")} hits for each repeat. ${card("trip_hammer")}, played, hits twice if there has been one.`,
       ],
       rules: ["train.again"],
     }),

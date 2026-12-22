@@ -17,7 +17,7 @@ export const WORKS_CARDS = {
     played: [[{ do: "swap", which: "ends", activate: true }], [{ do: "swap", which: "ends", activate: true, again: true }]],
     coupled: [[{ do: "swap", which: "sides", activate: true }], [{ do: "swap", which: "sides", activate: true, again: true }]],
   },
-  flywheel: { name: "Flywheel", rarity: "uncommon", cost: [1, 1], paint: "azure", route: "works", played: [[{ do: "hit", n: 4, per: "repeatsTurn", plus: 4 }], [{ do: "hit", n: 6, per: "repeatsTurn", plus: 6 }]], coupled: [[{ do: "hit", n: 3, per: "repeatsTurn" }], [{ do: "hit", n: 5, per: "repeatsTurn" }]] },
+  flywheel: { name: "Flywheel", rarity: "uncommon", cost: [1, 1], paint: "azure", route: "works", played: [[{ do: "hit", n: 4, per: "repeatsTurn", plus: 4 }], [{ do: "hit", n: 6, per: "repeatsTurn", plus: 6 }]], coupled: [[{ do: "hit", n: 3, per: "repeatsSince" }], [{ do: "hit", n: 5, per: "repeatsSince" }]] },
   ratchet: {
     name: "Ratchet", rarity: "common", cost: [1, 1], paint: "azure",
     played: [

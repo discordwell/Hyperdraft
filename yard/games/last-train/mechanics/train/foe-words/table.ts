@@ -39,16 +39,3 @@ const traitsOf = (data: FoeData): FoeTrait[] => (Object.keys(table().traits) as 
 
 /** The rules of a foe's own, a sentence or two each: its badges' words, and its wiki page's. */
 export const foeTraitsSay = (data: FoeData, nameOf: (foe: string) => string): string[] => traitsOf(data).map((t) => table().traits[t].says(data, nameOf));
-
-/** The first thing a foe has of its own that no row is written for yet, or null. */
-export const traitToBuild = (data: FoeData): FoeTrait | null => traitsOf(data).find((t) => table().traits[t].unbuilt === true) ?? null;
-
-/** The words and traits no row is written for yet, by family. Empty when the foes' part of the language is whole. */
-export function foeWordsNotBuilt(): Readonly<Record<string, readonly string[]>> {
-  const out: Record<string, string[]> = {};
-  for (const [name, parts] of Object.entries(families())) {
-    const left = Object.entries(parts as Readonly<Record<string, Readonly<Record<string, { readonly unbuilt?: true }>>>>).flatMap(([part, rows]) => Object.entries(rows).flatMap(([word, r]) => (r.unbuilt === true ? [`${part} ${word}`] : [])));
-    if (left.length > 0) out[name] = left;
-  }
-  return out;
-}

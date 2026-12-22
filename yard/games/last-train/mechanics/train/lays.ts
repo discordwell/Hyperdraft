@@ -3,6 +3,7 @@
 // - `lay:<card>@<flatcar>` onto an empty flatcar: the card leaves the hand and stands there, doing nothing until it
 //   couples as the turn ends (whistle.ts). A card played meanwhile finds it there: the flatcar is loaded, the hand a card
 //   shorter, the energy spent.
+//   Said of a card laid already it moves it: taken back and laid there, in one act.
 // - `lift:<card>` takes it back until then, to its place in the hand, with the energy it took or the use of what made it
 //   free. One thing holds it there: a card played since has counted the cards laid (`laysCounted`).
 // - `lay:` onto a loaded flatcar, where a `swingLay` holds: it couples there at once, and the old card is back in the hand
@@ -70,9 +71,9 @@ export function openFlatcars(ctx: TrainCtx): number[] {
 
 const flatcars = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriages`);
 
-/** Why a card cannot be laid there now, whatever it costs, or null. */
-export function placeProblem(ctx: TrainCtx, l: Lay, name: Namer): string | null {
-  if (!ctx.port.hand().some((h) => h.uid === l.card)) return `${name(l.card)} is not in your hand`;
+/** Why a card cannot be laid there now, whatever it costs, or null. `moved`: it is laid on another carriage, and need not be in the hand. */
+export function placeProblem(ctx: TrainCtx, l: Lay, name: Namer, moved = false): string | null {
+  if (!moved && !ctx.port.hand().some((h) => h.uid === l.card)) return `${name(l.card)} is not in your hand`;
   if (l.flatcar > ctx.s.flatcars) return `the train has ${flatcars(ctx.s.flatcars)}, so there is no carriage ${l.flatcar} for ${name(l.card)}`;
   const on = ctx.s.cars[at(l.flatcar)];
   if (on !== undefined && !holdsNow(ctx, "swingLay")) return `${name(on)} is coupled on carriage ${l.flatcar}: lay ${name(l.card)} on an empty carriage`;
@@ -83,18 +84,23 @@ export function placeProblem(ctx: TrainCtx, l: Lay, name: Namer): string | null 
 
 // ---- the acts ------------------------------------------------------------------------------------------------------
 
+/** The lay of a card laid now, which another lay of it moves. */
+const laidNow = (ctx: TrainCtx, card: number): Laid | undefined => ctx.s.laid.find((x) => x.card === card);
+
 /** Why this lay cannot be made now, or null. */
 export function layProblem(ctx: TrainCtx, l: Lay, name: Namer): string | null {
-  const place = placeProblem(ctx, l, name);
+  const was = laidNow(ctx, l.card);
+  const place = (was === undefined ? null : liftProblem(ctx, l.card, name)) ?? placeProblem(ctx, l, name, was !== undefined);
   if (place !== null) return place;
-  const cost = layCost(ctx, l.card);
-  const energy = ctx.port.energy();
+  const cost = was === undefined ? layCost(ctx, l.card) : was.paid;
+  const energy = ctx.port.energy() + (was?.paid ?? 0);
   return cost <= energy ? null : `laying ${name(l.card)} costs ${cost} energy: you have ${energy}`;
 }
 
-/** Lays a card. */
+/** Lays a card, or moves one laid. */
 export function lay(ctx: TrainCtx, l: Lay): void {
   const { s, port } = ctx;
+  if (laidNow(ctx, l.card) !== undefined) lift(ctx, l.card);
   const over = s.cars[at(l.flatcar)] !== undefined;
   const from = port.hand().findIndex((h) => h.uid === l.card);
   const price = payLay(ctx, l.card);
@@ -110,7 +116,7 @@ export function lay(ctx: TrainCtx, l: Lay): void {
 
 /** Why this card cannot be taken back now, or null. */
 export function liftProblem(ctx: TrainCtx, card: number, name: Namer): string | null {
-  const l = ctx.s.laid.find((x) => x.card === card);
+  const l = laidNow(ctx, card);
   if (l === undefined) return `${name(card)} is not laid on a carriage`;
   if (l.read === true) return `a card you played counted ${name(card)}, so it stays on carriage ${l.flatcar}`;
   return ctx.port.room() > 0 ? null : `your hand is full, so ${name(card)} has no place in it`;
@@ -119,7 +125,7 @@ export function liftProblem(ctx: TrainCtx, card: number, name: Namer): string | 
 /** Takes a laid card back. */
 export function lift(ctx: TrainCtx, card: number): void {
   const { s, port } = ctx;
-  const l = s.laid.find((x) => x.card === card)!;
+  const l = laidNow(ctx, card)!;
   s.laid = s.laid.filter((x) => x !== l);
   // One that was laid over a loaded carriage first, and came back, has been laid all the same.
   if (!s.turn.swung.includes(card)) s.turn.laid = s.turn.laid.filter((c) => c !== card);

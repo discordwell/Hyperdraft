@@ -43,14 +43,3 @@ export const actRow = <K extends ActKind>(kind: K): ActRow<K> => table().acts[ki
 export const tallyRow = (of: Tally): TallyRow => table().tallies[of];
 export const hearsRow = (what: Hears): HearsRow => table().hears[what];
 export const holdRow = <S extends StandingName>(what: S): HoldRow<S> => table().holds[what] as unknown as HoldRow<S>;
-
-/** The words that have no row yet, by family: what is left to build. Empty when the language is whole. */
-export function notBuiltYet(): Readonly<Record<string, readonly string[]>> {
-  const out: Record<string, string[]> = {};
-  for (const [name, f] of Object.entries(families())) {
-    const parts = { act: f.acts, tally: f.tallies, hears: f.hears, holds: f.holds } as Readonly<Record<string, Readonly<Record<string, { readonly unbuilt?: true }>>>>;
-    const left = Object.entries(parts).flatMap(([part, rows]) => Object.entries(rows).flatMap(([word, r]) => (r.unbuilt === true ? [`${part} ${word}`] : [])));
-    if (left.length > 0) out[name] = left;
-  }
-  return out;
-}

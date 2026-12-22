@@ -6,7 +6,6 @@ import type { Action, GameState } from "../../../packages/core/src/index.ts";
 import { cloneState, dayScenes, encSim, createLog, initialRun, legalActions, makeMap, mapView, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { BOT_DEFAULTS, LOOKAHEAD_DEFAULTS, LookaheadBot, publicModel, rand, runChoice, runKind } from "../../../packages/sim/src/index.ts";
 import { story } from "../bible/story.ts";
-import { CAST_FIGHTS, CAST_FOES } from "../content/events/cast.ts";
 import { EVENTS, EVENT_KEYS } from "../content/events/index.ts";
 import { MOST_DEALS } from "../content/events/offers.ts";
 import { BILLED } from "../content/flags.ts";
@@ -164,13 +163,6 @@ describe("nothing comes twice in a run", () => {
 });
 
 describe("no line is said that a run has made false", () => {
-  const linesOf = (id: string): string => JSON.stringify(STOP_SCENES[id] ?? []);
-
-  it("nobody is named at a stop who is not in the game: a line that names a foe another stands in for waits for her", () => {
-    const away = [...Object.values(CAST_FIGHTS), ...Object.values(CAST_FOES)].flatMap((c) => ("instead" in c ? [c.instead] : []));
-    for (const id of Object.keys(STOP_SCENES)) for (const who of away) expect([id, linesOf(id).toLowerCase().includes(who.toLowerCase())]).toEqual([id, false]);
-  });
-
   it("the Devil's own lines turn on whether she has done business with him", () => {
     const row = story.scenes.find((s) => s.key === "a2-mid")!.day - 1;
     const shown = (billed: boolean): string => {

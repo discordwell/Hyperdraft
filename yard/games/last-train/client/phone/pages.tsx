@@ -165,11 +165,11 @@ export const REWARD_HEAD_PX = 18;
 export const PAID = { w: 72, h: TAP } as const;
 
 /**
- * The reward on a phone: the heading and what the fight paid over the cards offered (or the fittings), in the content's
- * column; the fight's closing line at the head of the right column; SKIP (or LEAVE) at its foot. A Berth's row, where
+ * The reward on a phone: the heading and what the fight paid over the cards offered, in the content's column (fittings
+ * have a page of their own, find.tsx); the fight's closing line at the head of the right column; SKIP at its foot. A Berth's row, where
  * one waits, stands under the offer in the same column, which scrolls down to it.
  */
-export function phoneRewardLayout(size: Size, need: { readonly cards: number; readonly relics: number; readonly paid: number; readonly ways: number; readonly berth: number; readonly close: string; readonly set?: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly berthFace: { readonly w: number; readonly h: number }; readonly berthScrolls: boolean; readonly closeBox: Rect; readonly setBox: Rect } {
+export function phoneRewardLayout(size: Size, need: { readonly cards: number; readonly paid: number; readonly ways: number; readonly berth: number; readonly close: string; readonly set?: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly berthFace: { readonly w: number; readonly h: number }; readonly berthScrolls: boolean; readonly closeBox: Rect; readonly setBox: Rect } {
   const f = phoneFrame(size);
   const ways = phoneWays(f.column, need.ways);
   const closeH = Math.min(ways.top - f.column.y, wrap(need.close, 12, f.column.w).lines * lineH(12));
@@ -196,29 +196,23 @@ export function phoneRewardLayout(size: Size, need: { readonly cards: number; re
       if (r.x + r.w <= f.content.x + f.content.w + 0.5 && r.y + r.h <= f.content.y + f.content.h + 0.5) parts.push(part(`card ${i + 1}`, "control", r, { in: "content" }));
     }
   }
-  // A fitting offered: the shell's ThingOffer, a row on a phone (`phoneOfferWidth`): a row each, a tap's height at least.
-  for (let i = 0; i < need.relics; i++) {
-    const r: Rect = { x: f.content.x, y: y + i * (RELIC_ROW + GAP), w: f.content.w, h: RELIC_ROW };
-    if (r.y + r.h <= f.content.y + f.content.h + 0.5) parts.push(part(`fitting ${i + 1}`, "control", r, { in: "content" }));
-  }
   const berth = phoneFaces(Math.max(1, need.berth), { w: f.content.w, h: PHONE_FACE.h });
   return { size, parts, frame: f, face: row.face, scrolls: row.scrolls, berthFace: berth.face, berthScrolls: berth.scrolls, closeBox, setBox };
 }
 
-/** A fitting's row on a phone: the shell's offer row, its picture, name and words, and the control that takes it. */
-export const RELIC_ROW = 72;
-
 // ---- the shop ---------------------------------------------------------------------------------------------------------
 
-/** A price under a card on the crate: its glyph and number at 14 px. */
-export const PRICE_H = TAP;
+/** A price under a card on the crate, its glyph and number at 14 px: the least height it is drawn whole in. */
+const PRICE_LEAST = 22;
 
 /**
  * The Cash Cow's shop on a phone: her picture and line at the column's head, LEAVE at its foot and over it the one
  * control that opens Daisy's deck to take a card off her hands, with its price (LN539), and the one to sell her a card; the crate in the content: each
- * card at the least face with its price under it, then her fittings, in one row that scrolls sideways.
+ * card at the least face with its price under it, then her fittings, in one row that scrolls sideways. A price is a
+ * finger's size where the page has the height for it (`priceH`); on a page too short for that it is words alone, since a
+ * card held says its price too. Regression (2026-12-22): at 712 by 300 every price was cut in half by the window's foot.
  */
-export function phoneShopLayout(size: Size, need: { readonly cards: number; readonly relics: number; readonly removal: boolean; readonly sells: boolean; readonly line: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly remove: Rect | null; readonly lineBox: Rect; /** Whether her picture stands over her line: a short window keeps the room for the line. */ readonly trader: boolean } {
+export function phoneShopLayout(size: Size, need: { readonly cards: number; readonly relics: number; readonly removal: boolean; readonly sells: boolean; readonly line: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly priceH: number; readonly remove: Rect | null; readonly lineBox: Rect; /** Whether her picture stands over her line: a short window keeps the room for the line. */ readonly trader: boolean } {
   const f = phoneFrame(size);
   // Over LEAVE, the removal's one control and what she buys back.
   const names = [...(need.removal ? ["remove a card"] : []), ...(need.sells ? ["sell a card"] : []), "leave"];
@@ -229,16 +223,17 @@ export function phoneShopLayout(size: Size, need: { readonly cards: number; read
   const trader = TRADER.h + GAP + line <= over;
   const lineBox: Rect = { x: f.column.x, y: f.column.y, w: f.column.w, h: Math.max(0, Math.min(over, (trader ? TRADER.h + GAP : 0) + line)) };
   const parts: Part[] = [part("bar", "area", f.bar), part("content", "area", f.content), part("trader", "words", lineBox, { px: 12 }), ...ways.ways.map((r, i) => part(names[i]!, "control", r, { px: WAY_PX }))];
-  const room = { w: f.content.w, h: f.content.h - PRICE_H };
+  const priceH = Math.max(PRICE_LEAST, Math.min(TAP, f.content.h - PHONE_FACE.h));
+  const room = { w: f.content.w, h: f.content.h - priceH };
   const n = need.cards + need.relics;
   const row = phoneFaces(n, room);
   for (let i = 0; i < n; i++) {
     const r: Rect = { x: f.content.x + i * (row.face.w + GAP), y: f.content.y, w: row.face.w, h: row.face.h };
     if (r.x + r.w > f.content.x + f.content.w + 0.5) break;
     parts.push(part(`${i < need.cards ? "card" : "fitting"} ${i + 1}`, "control", r, { in: "content" }));
-    parts.push(part(`price ${i + 1}`, "explain", { x: r.x + (r.w - 72) / 2, y: r.y + r.h, w: 72, h: PRICE_H }, { in: "content", px: 14 }));
+    parts.push(part(`price ${i + 1}`, priceH < TAP ? "words" : "explain", { x: r.x + (r.w - 72) / 2, y: r.y + r.h, w: 72, h: priceH }, { in: "content", px: 14 }));
   }
-  return { size, parts, frame: f, face: row.face, scrolls: row.scrolls, remove, lineBox, trader };
+  return { size, parts, frame: f, face: row.face, scrolls: row.scrolls, priceH, remove, lineBox, trader };
 }
 
 /** The Cash Cow's picture at the column's head, beside her line's first words. */
@@ -377,12 +372,12 @@ export const PHONE_INTRO = { aspect: 1672 / 941, pad: SIDE, controls: TAP + 8, g
 /** A line of the introduction: its words, and who says them (null: the telling's own). */
 export type IntroSaid = { readonly by: string | null; readonly text: string };
 
-/** The height the shell gives `lines` in a column `w` wide, their words at `px` and each speaker's name at `namePx` over its line. */
+/** The height the shell gives `lines` in a column `w` wide, their words at `px` and a speaker's name at `namePx` over the first of the lines they say one after another. */
 export function introNeed(lines: readonly IntroSaid[], w: number, px: number, namePx: number): number {
   const s = PHONE_INTRO;
   return lines.reduce((t, l, i) => {
     const rows = wrap(l.text, px, w);
-    return t + (i > 0 ? s.lineGap : 0) + (l.by === null ? 0 : Math.ceil(namePx * s.byLead) + s.byGap) + (rows.fits ? rows.lines * Math.ceil(px * s.lead) : Infinity);
+    return t + (i > 0 ? s.lineGap : 0) + (l.by === null || l.by === lines[i - 1]?.by ? 0 : Math.ceil(namePx * s.byLead) + s.byGap) + (rows.fits ? rows.lines * Math.ceil(px * s.lead) : Infinity);
   }, 0);
 }
 

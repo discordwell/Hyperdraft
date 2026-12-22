@@ -24,7 +24,8 @@ import { InWord, TermWord, useCardPart, wordOnPage } from "../Words.tsx";
 import { EXPLANATION, ExplainContext } from "../explain.ts";
 import { cardPage } from "../../wiki/pages.ts";
 import { useTerms } from "../../wiki/terms.ts";
-import { wordDiff } from "./diff.ts";
+import type { NowRun } from "./diff.ts";
+import { newIn } from "./diff.ts";
 import { setCardFace } from "./faces.ts";
 import type { Keyword, TextPart } from "./keywords.ts";
 import { glyphGroups, textParts } from "./keywords.ts";
@@ -94,17 +95,23 @@ export type CardProps = {
    * the words step down to the smallest size first, and the window gives its height after.
    */
   readonly textLeast?: number | undefined;
+  /** The size its name is kept at or over, on a row of its own under the cost where it is too long beside it (name.ts `phoneNameSteps`). */
+  readonly nameLeast?: number | undefined;
   /** The most its picture's window is tall, in px of the page's design, for a game that draws marks of its own under it; too low for the face's glyph, none. */
   readonly windowMost?: number | undefined;
-  /** Told once the face is fitted and its words stand whole in it at no size (`fitText`): whoever draws it to be read draws it larger. */
+  /**
+   * Told once the face is fitted and its words stand whole in it at no size (`fitText`), or at none of `readAt` px or more:
+   * whoever draws it to be read draws it larger.
+   */
   readonly onCut?: (() => void) | undefined;
+  readonly readAt?: number | undefined;
 };
 
 /**
  * Whether the card is in flight on the effects overlay (stage/fx/fx.ts): the card stands hidden in its place while its
  * copy flies, so a card drawn arrives in its place, never appearing there before it lands.
  */
-function useFlying(uid: number): boolean {
+export function useFlying(uid: number): boolean {
   const fx = useStore().fx;
   const flying = () => fx.flying(uid);
   return useSyncExternalStore(fx.subscribe, flying, flying);
@@ -217,6 +224,14 @@ function Marks(props: { readonly rows: readonly (readonly CardMark[])[]; readonl
   );
 }
 
+/** What playing a card takes besides its cost (`CardFace.also`), under the cost and off the name. */
+export const CardAlso = (props: { readonly mark: CardMark; readonly left: number; readonly top: number }) => (
+  <span className="card-also display" data-card-also="" style={{ left: props.left, top: props.top }}>
+    {props.mark.glyph !== undefined && <Glyph name={props.mark.glyph} size={13} />}
+    {props.mark.text}
+  </span>
+);
+
 /** The frame: a rounded box (radius r) inside a w by h box, inset by half the stroke. */
 export function framePath(w: number, h: number, s: number, r: number): string {
   const i = s / 2;
@@ -261,7 +276,7 @@ function LegacyKeyword(props: { readonly text: string; readonly keyword: Keyword
  * last word, never on a line of its own. Regression (a player's runs, 2026-12-22): beside the name's box it stood off
  * by itself, level with neither of two lines, and after a word of syllables it stood alone on the next.
  */
-function TitleWords(props: { readonly title: string; readonly step: NameStep; readonly plus: boolean }) {
+export function TitleWords(props: { readonly title: string; readonly step: NameStep; readonly plus: boolean }) {
   const plus = props.plus ? <span data-plus="true">{"\u2060+"}</span> : null;
   if (props.step.syllables !== true)
     return (
@@ -338,15 +353,19 @@ export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined):
 export function RulesText(props: { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined }) {
   const { was, ...rest } = props;
   // Read against the words it had (`CardFace.was`): the new ones marked, the lost ones not drawn. A number and the word
-  // after it stay on one line, as they do unmarked (keywords.ts `wordParts`).
+  // after it stay on one line, as they do unmarked (keywords.ts `wordParts`), and so does a run of glyphs marked in part.
   if (was !== undefined && was !== rest.text) {
-    const parts = wordDiff(was, rest.text).filter((p) => p.kind !== "old");
+    const runs = newIn(was, rest.text);
+    const piece = (p: NowRun[number], i: number) => {
+      const words = <PlainRules key={i} {...rest} text={p.text} />;
+      return p.fresh ? <mark key={i} className="card-new">{words}</mark> : words;
+    };
     return (
       <>
-        {parts.map((p, i) => (
+        {runs.map((run, i) => (
           <Fragment key={i}>
-            {i > 0 && (/\d$/.test(parts[i - 1]!.text) ? "\u00a0" : " ")}
-            {p.kind === "new" ? <mark className="card-new"><PlainRules {...rest} text={p.text} /></mark> : <PlainRules {...rest} text={p.text} />}
+            {i > 0 && (/\d$/.test(runs[i - 1]!.at(-1)!.text) && !run[0]!.text.startsWith("{") ? "\u00a0" : " ")}
+            {run.length === 1 ? run.map(piece) : <span style={{ whiteSpace: "nowrap" }}>{run.map(piece)}</span>}
           </Fragment>
         ))}
       </>
@@ -724,11 +743,13 @@ export function Card(props: CardProps) {
   const phone = useForm() === "phone";
   const sizes: readonly number[] = phone ? PHONE_TEXT_SIZES : TEXT_SIZES;
   const under: readonly number[] = phone ? [] : TEXT_LAST;
+  const sizeAt = (step: number): number => sizes[step] ?? under[step - sizes.length] ?? sizes[sizes.length - 1]!;
   const windowLeast = f.art === null && f.glyph !== null ? GLYPH_WINDOW : 0;
   const startPx = Math.max(props.textLeast ?? 0, f.text.length > 90 ? 11 : narrow ? 12 : 13);
   const start: Fit = { name: 0, text: Math.max(0, sizes.indexOf(phone ? Math.max(startPx, PHONE.rules) : startPx)), art: 0, tall: 0, names: "under" };
   const words = f.title.trim().includes(" ");
-  const names = phone ? phoneNameSteps(narrow, words, PHONE.text) : nameSteps(narrow, words);
+  const nameLeast = props.nameLeast ?? (phone ? PHONE.text : undefined);
+  const names = nameLeast === undefined ? nameSteps(narrow, words) : phoneNameSteps(narrow, words, nameLeast);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
   const labels = useSnap().shell.settings.labels;
@@ -760,7 +781,7 @@ export function Card(props: CardProps) {
     if (props.brief === "cut" && next === now && (!t.fits || !nameFits(name))) next = { ...now, cut: true };
     if (next !== now || fit.key !== fitKey) setFit({ key: fitKey, fit: next });
     // A title still stepping down gives the words more room yet, and so do names not yet written after their glyphs.
-    if (!t.fits && next.name === now.name && next.names === now.names) props.onCut?.();
+    if ((!t.fits || sizeAt(t.text) < (props.readAt ?? 0)) && next.name === now.name && next.names === now.names) props.onCut?.();
   }, [fitKey, now]);
   if (props.faceDown === true) return <CardBack w={w} h={h} />;
   const stroke = 3;
@@ -775,7 +796,7 @@ export function Card(props: CardProps) {
   const lay = phone && given !== null && f.art !== null ? spineLay(given, marksIn - 2 * pad, h - underName - pad) : null;
   const picture = lay === null ? 0 : lay.picture + SPINE_PICTURE.gap;
   const nameStep = names[now.name]!;
-  const textSize = sizes[now.text] ?? under[now.text - sizes.length] ?? sizes[sizes.length - 1]!;
+  const textSize = sizeAt(now.text);
   const artW = w - 2 * pad;
   const fitted = now.tall > 0 ? tallWindow(artW, h, pad, now.tall) : windowHeight(artW, h, pad, now.art, windowLeast);
   const most = props.windowMost ?? fitted;
@@ -884,6 +905,7 @@ export function Card(props: CardProps) {
           <Art artKey={f.art} w={artW} h={Math.round(artW / 2)} />
         </div>
       )}
+      {f.also !== undefined && <CardAlso mark={f.also} left={pad} top={pad + disc + 5} />}
       {given !== null && <Marks rows={given} left={pad + picture} top={underName} w={marksIn - 2 * pad - picture} bottom={pad} lay={lay} />}
       {/* A spine: under the cost, the card's glyph, on the card's own ink, where the fan leaves it in sight. */}
       {props.spine === true && f.glyph !== null && given === null && (

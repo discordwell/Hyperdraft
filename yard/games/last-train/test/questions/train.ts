@@ -717,11 +717,15 @@ export const PROOFS: Proofs = {
   },
   "flywheel-where": {
     says: "fact",
-    shows: "A Double Shift repeats a Headbutt. Flywheel behind them counts the repeat, as they couple and in the pass, and ahead of them it counts none. In a Highball, behind two Headbutts, it counts both and itself, and in front only itself.",
+    shows: "A Double Shift repeats a Headbutt. Flywheel behind them counts the repeat, as they couple and in the pass, and ahead of them it counts none. In a Highball, behind two Headbutts, it counts both and itself, and in front only itself. A Double Shift played on it then hits for its own repeat and no longer for the Headbutt's.",
     plays: [
       {
         setup: drovers([c("Head", "headbutt"), c("Shift", "double_shift"), c("Fly", "flywheel"), ...spares(7)]),
         script: [end("{Head}@1,{Shift}@2,{Fly}@3"), now(foeHp("Drovers", DROVERS - 4 * HEAD - 2 * actOf("flywheel", "coupled", "hit").n))],
+      },
+      {
+        setup: drovers([c("Head", "headbutt"), c("Shift", "double_shift"), c("Fly", "flywheel"), ...spares(2), ...many("More", "double_shift", 2), ...many("Next", "brace", 5)]),
+        script: [end("{Head}@1,{Shift}@2,{Fly}@3"), play("More1"), now(foeHp("Drovers", DROVERS - 4 * HEAD - 3 * actOf("flywheel", "coupled", "hit").n))],
       },
       { setup: drovers([c("Head", "headbutt"), c("Shift", "double_shift"), c("Fly", "flywheel"), ...spares(7)]), script: [end("{Fly}@1,{Head}@2,{Shift}@3"), now(foeHp("Drovers", DROVERS - 4 * HEAD))] },
       ...([1, 3] as const).map((at): Play => ({

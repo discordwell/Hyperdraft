@@ -22,7 +22,7 @@ describe("the Works' cards", () => {
       says: "Play: Swap your front and back carriages and activate both. Couple: Swap two carriages. Activate both.",
       plus: "Play: Swap your front and back carriages and activate both, then the front one again. Couple: Swap two carriages. Activate both, then the one ahead again.",
     },
-    flywheel: { says: "Play: Deal # damage, and # more for each repeat this turn. Couple: Deal # damage for each repeat this turn.", grows: [SCALE_COUNTS.repeats] },
+    flywheel: { says: "Play: Deal # damage, and # more for each repeat this turn. Couple: Deal # damage for each repeat since it last activated this turn.", grows: [SCALE_COUNTS.repeats] },
     ratchet: { says: "Play: Deal # damage. Your front carriage activates. Couple: Whenever a carriage repeats, deal # damage." },
     switchback: { says: "Play: Gain # Block. Swap your front and back carriages. Couple: Gain # Block, and # more each time it repeats this turn.", grows: [SCALE_COUNTS.repeats] },
     governor: {
@@ -60,6 +60,12 @@ describe("the Works' cards", () => {
     expect(end(ride({ cars: ["switchback"] })).block).toBe(2);
     expect(end(ride({ cars: ["switchback", "double_shift"] })).block).toBe(2 + 4);
     expect(end(ride({ cars: ["switchback+", "double_shift"] })).block).toBe(3 + 6);
+  });
+
+  it("Flywheel: coupled, each repeat pays it once, however often it activates", () => {
+    expect(end(ride({ cars: ["headbutt", "double_shift", "flywheel"] })).dealt).toBe(2 * 2 + 3 * 1);
+    // Activated twice more from behind, it has only its own repeat to pay for each time: the Headbutt's is spent.
+    expect(end(ride({ cars: ["headbutt", "double_shift", "flywheel", "double_shift+"] })).dealt).toBe(2 * 2 + 3 * 1 + 3 * 1 + 3 * 1);
   });
 
   it("Governor: a card and one for each repeat; coupled, the turn's first repeat pays", () => {

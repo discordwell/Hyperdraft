@@ -21,7 +21,8 @@
 import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
-import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
+import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
+import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import type { StopNow } from "../mechanics/road/stops.ts";
@@ -473,6 +474,37 @@ export function cardKind(o: Observation, uid: number): string | null {
   return c === undefined ? null : String(c.card);
 }
 
+const COUNTED: Readonly<Record<string, number>> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 };
+const SHARE: Readonly<Record<string, string>> = { "half of ": "½", "one and a half times ": "1½" };
+
+/** What a card gives, by its own words (the shell's narrow faces): a number it takes from her is none of it. */
+const MARKS: readonly MarkRule[] = [
+  { find: /(?<!take |\d)(\d+) (?:more )?damage(?: (\w+) times)?/i, glyph: "hit", text: (m) => `${m[1]}${m[2] === undefined || COUNTED[m[2]] === undefined ? "" : `×${COUNTED[m[2]]}`}` },
+  { find: /damage equal to/i, glyph: "hit", text: () => "=" },
+  { find: /(\d+) Block/, glyph: "guard" },
+  { find: /(?<=equal to )(half of |one and a half times )?your Block/, glyph: "guard", text: (m) => SHARE[m[1] ?? ""] ?? "" },
+  { find: /(?:gain|generate) (\d+) Heat/i, glyph: "heat" },
+  { find: /(double|triple) your Heat/i, glyph: "heat", text: (m) => (m[1]!.toLowerCase() === "double" ? "×2" : "×3") },
+  { find: /draw (\d+|a) card/i, glyph: "draw", text: (m) => (m[1] === "a" ? "1" : m[1]!) },
+  { find: /gain (\d+) energy/, glyph: "energy" },
+  { find: /activate/i, glyph: "fire" },
+  { find: /highball now/i, glyph: "highball" },
+  { find: /flag [\w ]+? for (\d+) turn/i, glyph: "exposed" },
+  { find: /set (?:your )?(two|three)?[\w ]*alight/i, glyph: "light", text: (m) => (m[1] === undefined ? "" : String(COUNTED[m[1]])) },
+  { find: /(\d+|a) cows? (?:climbs? )?aboard/i, glyph: "cows", text: (m) => (m[1] === "a" ? "1" : m[1]!) },
+];
+
+/**
+ * What a card gives played, and under it what its carriage gives coupled, for a hand too large for the words. Regression
+ * (the merge with the shell's hand, 2026-12-22): what a card gives "Couple for 1:" was left out, Buckshot's five shots
+ * were marked as one, and Runaway Boiler's burn of its own driver as a hit it deals.
+ */
+function marksIn(text: string): NonNullable<CardFace["marks"]> {
+  const [play = "", couple] = text.split(/Couple(?: for \d+)?: /);
+  const coupled = couple === undefined ? [] : marksOf(couple, MARKS, 2);
+  return [...marksOf(play, MARKS, 2), ...coupled.map((row) => [{ glyph: "couple" }, ...row])];
+}
+
 /**
  * A card's face as the shell's frame draws it, with its picture (`card/<kind>`, the art table's key for the final
  * `card.<kind>`): the client template's `faceOf`, which every page that draws a card uses. An offered card (no uid) takes
@@ -493,6 +525,7 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     glyph: c.type === "attack" ? "hit" : c.type === "junk" ? "junk" : "guard",
     cost: c.cost,
     upgraded: plus > 0,
+    marks: marksIn(c.text),
   };
 }
 
@@ -527,7 +560,7 @@ export type TrainLayout = {
   readonly stage: Rect;
   /** Where the hand's band starts: `H - 214` (packet section 3). */
   readonly bandTop: number;
-  /** The rail's row, under every wheel: round(0.39 * H). */
+  /** The rail's row, under every wheel: round(0.39 * H), higher with foes ahead (layout.tsx `NEAR`). */
   readonly rail: number;
   /** The train's share of its largest size, 1 down: every vehicle shrinks by it together, a foe alongside never. */
   readonly scale: number;
@@ -542,7 +575,6 @@ export type TrainLayout = {
   readonly heat: Rect;
   readonly drag: Rect;
   readonly hand: Rect;
-  slots(n: number): readonly HandSlot[];
   /** The band's left column (the pressure gauge, the piles, the Cinders) and its right one (UNDO, HIGHBALL, END TURN). */
   readonly counters: Rect;
   readonly endColumn: Rect;

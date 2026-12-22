@@ -81,6 +81,7 @@ export function freshTurn(): TurnTally {
     asked: {},
     used: {},
     acted: {},
+    since: {},
     cards: [],
     less: {},
     back: null,
@@ -216,6 +217,8 @@ export function fireCar(
   const times = (s.turn.acted[k] ?? 0) + 1;
   s.turn.acted[k] = times;
   const repeat = times > 1 ? tallied(ctx, "repeat") : null;
+  const repeats = s.turn.count.repeat ?? 0;
+  s.turn.since[k] = { n: repeats - (s.turn.since[k]?.of ?? 0), of: repeats };
   s.run.fired[k] = (s.run.fired[k] ?? 0) + 1;
   s.fight.worked[k] = (s.fight.worked[k] ?? 0) + 1;
   chain.pass.cars.add(uid);

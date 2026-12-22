@@ -67,9 +67,11 @@ function movesOf(foe: EnemyDef): string[] {
 export function enemyParts(id: string): readonly OwnPart[] {
   const foe = (game.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[id];
   const lines = foe === undefined ? [] : movesOf(foe);
-  const alone = Object.values(game.content.cases).find((c) => c.mech?.["foes"] !== undefined && c.enemies.some((e) => e.enemy === id));
+  const dark = (alone: boolean) => Object.values(game.content.cases).find((c) => c.mech?.["foes"] !== undefined && c.enemies.some((e) => e.enemy === id) && (c.enemies.length === 1) === alone)?.mech!["foes"] as Room | undefined;
+  const [one, more] = [dark(true)?.dark, dark(false)?.dark];
+  const starts = one === undefined || more === undefined ? `it starts with ${one ?? more} Flame.` : `it starts with ${more} Flame, or ${one} where no other foe stands with it.`;
   return [
     ...(lines.length === 0 ? [] : [{ title: "What it does", lines, place: "moves" } as const]),
-    ...(alone === undefined ? [] : [{ title: "Alone", lines: [`Where no other foe stands with it, it starts with ${(alone.mech!["foes"] as Room).flame} Flame.`] }]),
+    ...(one === undefined && more === undefined ? [] : [{ title: "In the dark", lines: [`While your lantern is dark, ${starts}`] }]),
   ];
 }

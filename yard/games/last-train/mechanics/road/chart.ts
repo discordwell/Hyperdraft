@@ -147,7 +147,7 @@ function firstFights(run: RunState): string[] {
 }
 
 /** A fight put on the line ahead, on every track. */
-export const putAhead = (run: RunState, r: TrainRun, who: CastFight): TrainRun => lay(run, r, firstFights(run), "hard", fight(CAST_FIGHTS[who].fight), "asked");
+export const putAhead = (run: RunState, r: TrainRun, who: CastFight): TrainRun => lay(run, r, firstFights(run), "hard", fight(CAST_FIGHTS[who]), "asked");
 /** Whether there is a plain fight ahead to put one in the place of. */
 export const roomAhead = (run: RunState): boolean => run.map !== undefined && firstFights(run).length > 0;
 
@@ -164,7 +164,7 @@ export function turnHard(run: RunState, r: TrainRun): TrainRun {
 /** Money is owing at the end of the line: they stand where the last water was. */
 export function standBeforeTown(run: RunState, r: TrainRun): TrainRun {
   const last = run.map?.stops.filter((s) => s.row === LAST_ROW) ?? [];
-  return lay(run, r, last.map((s) => s.id), "fight", fight(CAST_FIGHTS.repossession.fight), "tab");
+  return lay(run, r, last.map((s) => s.id), "fight", fight(CAST_FIGHTS.repossession), "tab");
 }
 /** Whether the train comes to the last row of its act now. */
 export const atLastRow = (run: RunState): boolean => run.day === LAST_ROW + 1;
