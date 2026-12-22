@@ -3,14 +3,14 @@
 #
 #   scripts/roguelike/build-yard.sh <ref> <out-dir> <id>...
 #
-# A game's pin at <ref> is yard/games/<id>/release.json, {commit, art, note}: the commit the site's build of it is made
-# from, so its unfinished head is never published. The pinned commit's yard folder is copied out of git and its own
+# A game's pin at <ref> is yard/games/<id>/release.json, {commit, art, note, news}: the commit the site's build of it is
+# made from, so its unfinished head is never published. The pinned commit's yard folder is copied out of git and its own
 # `pnpm shelf:build --game <id>` builds the game (the steps travel with the game; nothing here names one). Its client
 # is either a folder with its own build (the first game's) or a module the shell draws (yard/packages/core clientOf);
-# shelf:build builds both, and here only a folder client gets the music cache. OUT gets a folder a game:
+# shelf:build builds both, and both take their music from one cache. OUT gets a folder a game:
 #
 #   OUT/<id>/build      the build (a link into the cache below, unless that is off)
-#   OUT/<id>/pin.json   {id, commit (8 hex, as a run's header names it), art, note, date (the pinned commit's)}
+#   OUT/<id>/pin.json   {id, commit (8 hex, as a run's header names it), art, note, news, date (the pinned commit's)}
 #
 # which is what scripts/roguelike/published.py describes and publish.sh copies to the site.
 #
@@ -44,6 +44,7 @@ KEEP="${YARD_SHELF_CACHE:-$(git -C "${ROOT}" rev-parse --path-format=absolute --
 [ "${KEEP}" = off ] || mkdir -p "${KEEP}"
 mkdir -p "${OUT}" "${CACHE}"
 OUT="$(cd "${OUT}" && pwd)"
+CACHE="$(cd "${CACHE}" && pwd)"
 
 # The site's settings every game's client is built with: the title's kicker links back to the shelf
 # (packages/client/src/run/Title.tsx), and runs are sent to `runlog` beside the page, which the site's server forwards
@@ -62,7 +63,7 @@ for ID in "$@"; do
   fi
   { read -r COMMIT; read -r ART; read -r SAID; } < <(node -e '
     const p = JSON.parse(process.argv[1]);
-    console.log(`${p.commit ?? ""}\n${p.art ?? ""}\n${JSON.stringify({ art: p.art ?? null, note: p.note ?? null }).slice(1)}`);
+    console.log(`${p.commit ?? ""}\n${p.art ?? ""}\n${JSON.stringify({ art: p.art ?? null, note: p.note ?? null, news: p.news ?? null }).slice(1)}`);
   ' "${RELEASE}")
   if [ -z "${COMMIT}" ] || ! THE_COMMIT="$(git -C "${ROOT}" show -s --abbrev=8 --format='%H %h %cI' "${COMMIT}^{commit}" 2>/dev/null)"; then
     echo "ERROR: ${PIN} names commit '${COMMIT}', which this repository does not hold (git fetch origin)" >&2
@@ -102,8 +103,9 @@ for ID in "$@"; do
       mkdir -p "${G}/${CLIENT}/node_modules/.cache"
       ln -sfn "${CACHE}" "${G}/${CLIENT}/node_modules/.cache/yard-audio"
     fi
-    # The commit every run this build records names (vite.config.ts): a copy out of git has no .git to ask.
-    VITE_YARD_COMMIT="${SHORT}" pnpm -s shelf:build --game "${ID}" --out "${OUT}/${ID}/build"
+    # The commit every run this build records names (vite.config.ts): a copy out of git has no .git to ask. A shell game's
+    # build makes its music itself and reads the cache by its name, so a fresh copy downloads no track again.
+    VITE_YARD_COMMIT="${SHORT}" YARD_AUDIO_CACHE="${CACHE}" pnpm -s shelf:build --game "${ID}" --out "${OUT}/${ID}/build"
   )
   if [ -n "${CLIENT}" ] && [ -f "${G}/${CLIENT}/src/audio/beds.ts" ]; then
     node "${ROOT}/scripts/roguelike/yard-beds-built.mjs" "${G}/${CLIENT}" "${YARD_MUSIC}"

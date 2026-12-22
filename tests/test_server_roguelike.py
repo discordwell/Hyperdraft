@@ -96,7 +96,8 @@ def test_an_unknown_game_is_the_sites_own_page(tmp_path):
 
 
 def test_serves_exactly_the_live_games_and_the_list(tmp_path):
-    beast = put(tmp_path, "beast", note="Early access", hook="Out.")
+    news = {"said": "It has its music.", "at": "2026-12-22T07:00:00Z"}
+    beast = put(tmp_path, "beast", note="Early access", news=news, hook="Out.")
     put(tmp_path, "delve")
     # A build on the disk that nothing names is not served.
     published.off(tmp_path, "delve")
@@ -106,7 +107,7 @@ def test_serves_exactly_the_live_games_and_the_list(tmp_path):
 
     listed = client.get("/roguelike/games.json")
     assert listed.headers["cache-control"] == "no-cache"
-    assert [(g["id"], g["version"], g["title"], g["note"], g["hook"]) for g in listed.json()["games"]] == [("beast", beast, "Beast", "Early access", "Out.")]
+    assert [(g["id"], g["version"], g["title"], g["note"], g["news"], g["hook"]) for g in listed.json()["games"]] == [("beast", beast, "Beast", "Early access", news, "Out.")]
     assert client.get("/roguelike/beast/").status_code == 200
     assert client.get("/roguelike/delve/").text == client.get("/roguelike/pelagic/").text == "spa"
 

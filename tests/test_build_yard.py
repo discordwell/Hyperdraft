@@ -27,7 +27,7 @@ const { values } = parseArgs({ args: process.argv.slice(2), options: { game: { t
 const m = JSON.parse(readFileSync(join("games", values.game, "game.json"), "utf8"));
 if (m.client === undefined) { console.error(`${values.game} has no client`); process.exit(1); }
 mkdirSync(values.out, { recursive: true });
-if (!m.toyNoPage) writeFileSync(join(values.out, "index.html"), `<p>${m.title} ${process.env.VITE_YARD_COMMIT} ${process.env.VITE_YARD_RUNLOG}</p>`);
+if (!m.toyNoPage) writeFileSync(join(values.out, "index.html"), `<p>${m.title} ${process.env.VITE_YARD_COMMIT} ${process.env.VITE_YARD_RUNLOG} music kept in ${process.env.YARD_AUDIO_CACHE}</p>`);
 writeFileSync(join(values.out, "made.txt"), crypto.randomUUID());
 if (m.toyWiki) { mkdirSync(join(values.out, "wiki"), { recursive: true }); writeFileSync(join(values.out, "wiki", "index.html"), "wiki"); }
 writeFileSync(join(values.out, "entry.json"), JSON.stringify({
@@ -62,8 +62,8 @@ def manifest(repo: Path, gid: str, **fields) -> None:
     put(repo / "yard" / "games" / gid / "game.json", json.dumps({"id": gid, "title": gid.title(), **fields}))
 
 
-def pin(repo: Path, gid: str, commit: str, art: str | None = None) -> None:
-    put(repo / "yard" / "games" / gid / "release.json", json.dumps({"commit": commit, "art": art, "note": f"{gid} note"}))
+def pin(repo: Path, gid: str, commit: str, art: str | None = None, **more) -> None:
+    put(repo / "yard" / "games" / gid / "release.json", json.dumps({"commit": commit, "art": art, "note": f"{gid} note", **more}))
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", f"pin {gid}")
 
@@ -103,7 +103,8 @@ def build(repo: Path, out: Path, *ids: str, **more: str) -> subprocess.Completed
 def test_a_game_is_built_from_the_commit_its_pin_names(repo, tmp_path):
     built = git(repo, "rev-parse", "--short=8", "HEAD")
     pin(repo, "beta", built)
-    pin(repo, "alpha", built, art="art-runs/yard-alpha/final/A")
+    news = {"said": "It's \"new\" $HOME", "at": "2026-12-22T07:00:00Z"}
+    pin(repo, "alpha", built, art="art-runs/yard-alpha/final/A", news=news)
     # A later change to a game is not what the site serves: only its pin moves it.
     manifest(repo, "beta", client="yard/games/beta/client", formerly=["old-beta"], toySaveKey="yard.beta.save", title="Beta Unfinished")
     git(repo, "commit", "-qam", "beta's unfinished head")
@@ -115,8 +116,11 @@ def test_a_game_is_built_from_the_commit_its_pin_names(repo, tmp_path):
     # The client was built with the commit it names in every run, and sends its runs beside the page.
     assert f"Alpha {built} runlog" in (out / "alpha" / "build" / "index.html").read_text()
     assert f"Beta {built} runlog" in (out / "beta" / "build" / "index.html").read_text()
+    # Each build is told where the tracks it downloads are kept, so a fresh copy of a game downloads none again.
+    assert f"music kept in {(tmp_path / 'audio-cache').resolve()}<" in (out / "alpha" / "build" / "index.html").read_text()
     said = json.loads((out / "alpha" / "pin.json").read_text())
-    assert (said["id"], said["commit"], said["art"], said["note"]) == ("alpha", built, "art-runs/yard-alpha/final/A", "alpha note") and said["date"]
+    assert (said["id"], said["commit"], said["art"], said["note"], said["news"]) == ("alpha", built, "art-runs/yard-alpha/final/A", "alpha note", news) and said["date"]
+    assert json.loads((out / "beta" / "pin.json").read_text())["news"] is None
 
 
 def test_only_a_moved_pin_is_built(repo, tmp_path):
