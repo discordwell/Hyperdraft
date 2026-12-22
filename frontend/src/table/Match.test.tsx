@@ -362,6 +362,18 @@ describe('a match in the page', () => {
     expect(screen.getByLabelText('Cub').dataset.held).toBeUndefined();
   });
 
+  it('the ways that share a condition stand together under it, said once', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, modeName: (m: Move) => `X = ${m.x}`, modeGroup: (m: Move) => (m.modes.length ? 'Tapping a creature' : undefined) });
+    first = page([step(0, board())], { moves: [1, 2].map((x) => move(`bolt-${x}`, { source: 'bolt', x })).concat([1, 2, 3].map((x) => move(`bolt-tap-${x}`, { source: 'bolt', x, modes: [0] }))) });
+    await sit();
+    under(screen.getByLabelText('Bolt'));
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointerup', window, 10, 200);
+    const all = await screen.findByRole('dialog', { name: 'Choose one' }), shared = within(all).getByRole('group', { name: 'Tapping a creature' });
+    expect(within(all).getAllByRole('button', { name: /^X = / }).map((b) => b.textContent)).toEqual(['X = 1', 'X = 2', 'X = 1', 'X = 2', 'X = 3']);
+    expect(within(shared).getAllByRole('button')).toHaveLength(3);
+  });
+
   // The cards to put back stood before you, and the frame asked for one of them in a panel of its own as well (2026-12-22).
   it('a board that measures itself before it draws is not asked for in a panel', async () => {
     vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function Late() {

@@ -164,7 +164,7 @@ def _creature_land_attacks(name, cost, answers=(), setup=lambda t: None):
 def test_restless_anchorage_flies_in_as_a_2_3_and_makes_a_map():
     t, land = _creature_land_attacks("Restless Anchorage", {"Plains": 2, "Island": 2})
     assert (get_power(land, t.state), get_toughness(land, t.state)) == (2, 3) and t.life(t.opp) == 18
-    assert [o.name for o in t.battlefield(t.you) if o.state.is_token] == ["Map Token"]
+    assert [o.name for o in t.battlefield(t.you) if o.state.is_token] == ["Map"]
 
 
 def test_restless_reef_mills_the_player_it_is_told_to():
