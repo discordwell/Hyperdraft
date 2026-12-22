@@ -5,7 +5,9 @@
 //
 // Nothing pops in (BRIEF 5.13). The canvas draws a frame or more after the page does (WebGL starts, pictures load), so
 // under it the backdrop is drawn in the page from the first frame, and at motion off, where nothing walks in, so are
-// the figures, until the canvas has drawn them. The stage tells the page who stands in their place (`onPresent`).
+// the figures, until the canvas has drawn them. The stage tells the page who stands in their place (`onPresent`). A
+// canvas that fails later, or whose graphics the browser takes and keeps, gives way to the DOM's drawing while the
+// stage stands.
 //
 // A game's own stage (`StageTable.renderer`, game.ts `Theatre`: a 3D stage) draws only where it may (cinema/available.ts:
 // WebGL2, no `?nowebgl`), is given each cue's beats without the game's event it was made from, and gives way to the 2D
@@ -47,7 +49,7 @@ export function beatsOnly(replay: StageProps["replay"]): StageProps["replay"] {
     setReach: (f) => replay.setReach(f),
     setGoing: (f) => replay.setGoing(f),
     setPlaced: (f) => replay.setPlaced(f),
-    subscribe: (fn) => replay.subscribe((d) => fn({ beats: d.beats, at: d.at, dur: d.dur, seq: d.seq, snap: d.snap, replay: d.replay } satisfies StageCue)),
+    subscribe: (fn) => replay.subscribe((d) => fn({ beats: d.beats, at: d.at, dur: d.dur, seq: d.seq, snap: d.snap, replay: d.replay, ...(d.blows === undefined ? {} : { blows: d.blows }) } satisfies StageCue)),
   };
 }
 
@@ -89,7 +91,7 @@ export function StandardStage(props: StageProps) {
     const p = latest.current;
     let cancelled = false;
     let unsubscribe = () => {};
-    void StageApp.create(canvas.current, { width: rect.w, height: rect.h, resolution: sized.current.resolution }, { clock: p.clock, replay: p.replay, table: p.table, art: p.art, tokens: p.tokens, frozen: p.frozen, holding: () => latest.current.holding?.() ?? false, level: () => levelOf(latest.current.motion()), onPresent: (ids) => latest.current.onPresent(ids) }).then((a) => {
+    void StageApp.create(canvas.current, { width: rect.w, height: rect.h, resolution: sized.current.resolution }, { clock: p.clock, replay: p.replay, table: p.table, art: p.art, tokens: p.tokens, frozen: p.frozen, holding: () => latest.current.holding?.() ?? false, level: () => levelOf(latest.current.motion()), onPresent: (ids) => latest.current.onPresent(ids), onFail: () => setFailed(true) }).then((a) => {
       if (cancelled) {
         a?.destroy();
         return;

@@ -44,7 +44,7 @@ import type { DebtRun } from "../../mechanics/types.ts";
 import { edit, fightOf as fightIn, lineIn, read } from "../../test/helpers/fight.ts";
 import { cues } from "../beats.tsx";
 import { script } from "../facts.tsx";
-import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLine } from "../fight.tsx";
+import { AIMED_LOOK, Fight, GODS, PLAY_LINES, saidLine } from "../fight.tsx";
 import client, { termsOf } from "../index.tsx";
 import { debtMeans } from "../offer.tsx";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
@@ -296,9 +296,9 @@ describe("the debt's price", () => {
 
 describe("the hand", () => {
   // First-timer 3: an Ollie's tip said only "PLAY OLLIE", and a click on it did nothing.
-  it("says a card with no foe to pick is dragged onto the stage", () => {
+  it("says a card with no foe to pick goes on the stage", () => {
     const m = page(troopers());
-    expect(tagsWith(m, "data-tip-line").map((t) => unescape(t.value))).toContain(PLAY_LINE);
+    expect(tagsWith(m, "data-tip-line").map((t) => unescape(t.value))).toContain(PLAY_LINES.stage.rest);
   });
 
   // Screen 2: a card picked up marked no target.

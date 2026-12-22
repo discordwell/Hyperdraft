@@ -205,6 +205,14 @@ const WON = flagId(`${PREFIX}a3_script_won`);
 const KEPT = flagId(`${PREFIX}a3_spider_kept`);
 
 /**
+ * Three quarters of its nerve is gone from each thing the run walked past, as the Doorman lets it in (the coordinator,
+ * 2026-12-22; mechanics/types.ts `CaseData.waited`). At half, SCP-035 and SCP-682 came in at 125 or more and were not
+ * shut in: the plain player won 22% of 18 arrivals on Hard, 39% with nothing walked past. At three quarters, 28% of 40
+ * against 38%, and a thing at 63 is worth shutting in for what it takes off the Doorman.
+ */
+const WAITED = 75;
+
+/**
  * The gate holds the run's queue (mechanics/types.ts `CaseData.queue`), which the Doorman's second form lets through,
  * and his chain (`CaseData.gate`; mechanics/cage/gate.ts): his second form, the open door of SCP-3125's room, its part,
  * the terminal, the portal and the spider entity, and the flags the script sets.
@@ -257,7 +265,7 @@ function caseOf(p: Piece): CaseDef {
     ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),
-    ...(p.kind === "boss" ? { queue: true as const, gate: GATE_CHAIN } : {}),
+    ...(p.kind === "boss" ? { queue: true as const, waited: WAITED, gate: GATE_CHAIN } : {}),
   };
   const data: CaseData | null = Object.keys(own).length === 0 ? null : own;
   const marks = marksOf(p);

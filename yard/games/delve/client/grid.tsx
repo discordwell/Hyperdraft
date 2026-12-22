@@ -69,7 +69,7 @@ export function mapGlyphs(): Readonly<Record<string, GlyphName>> {
     // A rest is the climb back up to the house's bunk (content/map.ts `bunk`; screens.json, Rest site: "Rest is the
     // house's bunk ... None is a place in the ground"), so the map draws it as the house. Regression (G2 r2, looker-rules
     // 6): it was a heart down in the rock, and nothing on the map said the rest is a climb back home.
-    if (does.does === "rest") return [k, "house"];
+    if (does.does === "rest" || does.does === "either") return [k, "house"];
     if (does.does === "prize") return [k, "card"];
     if (does.does === "event") return [k, "event"];
     if (does.does === "fence") return [k, "gold"];

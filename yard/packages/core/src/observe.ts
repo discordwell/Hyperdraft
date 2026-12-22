@@ -14,7 +14,7 @@ import { wordsOf } from "./text/words.ts";
 import type { Action, ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, EffectCtx, EffectSource, EncounterState, FenceCard, GameState, KitPiece, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
+import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, FenceCard, GameState, KitPiece, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
@@ -23,9 +23,9 @@ import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
 import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
-import type { Json } from "./mechanic.ts";
+import type { HandChoiceWords, Json } from "./mechanic.ts";
 import type { HubAt } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubOffers, mechCardText, mechComing, mechFellToWin, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubOffers, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -456,11 +456,12 @@ export type EncounterView = {
    * pile in (rule 90), or null. Its answer (`scryPlace`) is any order of any of these cards; the rest are discarded.
    * `by` is the card whose text scries, being played or a Habit in play, so its words can be read while the cards
    * are arranged ("If your window holds 4 or more cards"); null when a relic or anything else scries (scry look,
-   * defect 3, 2026-12-06).
+   * defect 3, 2026-12-06). A choice a module's word asked for (mechanic.ts `handChoice`) carries the word and how the
+   * module says it (`own`), for what becomes of the card is the module's; absent, the chassis's Exhaust.
    */
   readonly pending:
     | { readonly choice: "scryPlace"; readonly window: readonly CardView[]; readonly revealed: readonly CardView[]; readonly shuffledAt: number | null; readonly by: CardView | null }
-    | { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number }
+    | { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; readonly own?: HandChoiceWords & { readonly ev: string } }
     | null;
   /** V34f (Smoked Glasses): enemy intents are not shown (each enemy's `intent` is null) and are left out of `incoming`; the Scene's still shows. */
   readonly intentsHidden: boolean;
@@ -599,8 +600,8 @@ export function aheadView(game: Game, run: RunState): AheadView {
   return { day: run.day, lastDay, days: days.filter((d) => d.day >= run.day).sort((a, b) => a.day - b.day) };
 }
 
-/** One act a module offers between fights, as the board and the reward screen show it; `gives`, what taking it makes (HubOffer). */
-export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string; readonly gives?: string };
+/** One act a module offers between fights, as the board and the reward screen show it; `gives`, what taking it makes, and `instead`, one of the choices of the stop stood on (HubOffer). */
+export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string; readonly gives?: string; readonly instead?: true };
 
 export type RewardView = {
   readonly view: "reward";
@@ -1291,7 +1292,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         ? null
         : pending.choice.choice === "scryPlace"
           ? { choice: "scryPlace", window: enc.piles.window.map(cview), revealed: pending.choice.revealed.map(cview), shuffledAt: pending.choice.shuffledAt, by: scrySource(pending, cview) }
-          : { choice: pending.choice.choice, remaining: pending.choice.remaining },
+          : { choice: pending.choice.choice, remaining: pending.choice.remaining, ...ownChoice(game, pending.choice) },
     intentsHidden: hidden,
     ...mechView(es),
     ...unusedView(game),
@@ -1310,6 +1311,12 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       unknown: plan.unknown,
     },
   };
+}
+
+/** A module's choice of cards from the hand: its word, and how the module says it. */
+function ownChoice(game: Game, choice: Exclude<Choice, { readonly choice: "scryPlace" }>): { readonly own?: HandChoiceWords & { readonly ev: string } } {
+  if (choice.choice !== "exhaustFromHand" || choice.by === undefined) return {};
+  return { own: { ev: choice.by.ev, ...mechChoiceWords(game, choice.by) } };
 }
 
 export function relicView(game: Game, relic: RelicId): { relic: RelicId; name: string; text: string } {
@@ -1485,7 +1492,7 @@ function mechView(es: EncSim): { readonly mech?: Readonly<Record<string, Json>>;
 
 /** The modules' acts between fights (mechanic.ts hubOffers) as a field to spread: none for a game whose modules offer none. */
 function hubView(game: Game, run: RunState, at: HubAt = ON_BOARD): { readonly hub?: readonly HubView[] } {
-  const hub = hubOffers(game, run, at).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }) }));
+  const hub = hubOffers(game, run, at).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }), ...(h.offer.instead === true ? { instead: true as const } : {}) }));
   return hub.length === 0 ? {} : { hub };
 }
 

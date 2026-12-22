@@ -8,9 +8,11 @@ import type { Lantern } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
 import type { RoadView } from "./road/view.ts";
 import { roadView } from "./road/view.ts";
+import type { TurnEnd } from "./turn-end.ts";
+import { turnEndOf } from "./turn-end.ts";
 
-/** What the page reads: core's observation, the lantern the run carries (core shows a module's state in a fight alone), and the road. */
-export type MothObs = Observation & { readonly lantern: Lantern; readonly road: RoadView };
+/** What the page reads: core's observation, the lantern the run carries (core shows a module's state in a fight alone), the road, and what ending the turn now costs. */
+export type MothObs = Observation & { readonly lantern: Lantern; readonly road: RoadView; readonly turnEnd: TurnEnd | null };
 
 /**
  * `rest`: what the cove just healed, said once on the chart. `lit`: the act whose beacon has just been lit, as the page
@@ -85,7 +87,7 @@ export const engine: Engine<Shape> = {
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state) => ({ ...observe(played(state), state), lantern: lanternOf(state.run), road: roadView(played(state), state) }),
+  observe: (state) => ({ ...observe(played(state), state), lantern: lanternOf(state.run), road: roadView(played(state), state), turnEnd: turnEndOf(state) }),
   legal: (obs) => obs.legal.flatMap((l) => (l.action.t === "endTurn" && l.action.payload !== "" ? [] : [{ key: l.key as string as ActionKey, action: l.action }])),
   step: (state, key) => {
     const g = played(state);

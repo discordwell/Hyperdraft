@@ -30,6 +30,7 @@ import { metalInk } from "../bar.tsx";
 import { HARDER } from "../grid.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
+import { atBunk } from "../bunk.tsx";
 import { openingOf, wentStraightOn } from "../slice.tsx";
 import { nextTip, nextWords, paidWords } from "../views.tsx";
 
@@ -71,7 +72,7 @@ function played(seed: number, difficulty: Difficulty): Step[] {
 }
 
 const RUNS = { regular: played(11, "regular"), hard: played(11, "hard") } as const;
-const straight = (steps: readonly Step[]) => steps.filter((a) => wentStraightOn({ before: a.before, after: a.after, shown: [] }));
+const straight = (steps: readonly Step[]) => steps.filter((a) => wentStraightOn({ before: a.before, after: a.after }));
 const fightOf = (o: DelveObs) => {
   if (o.inner.screen.view !== "encounter") throw new Error(`no fight: ${o.inner.screen.view}`);
   return o.inner.screen.case;
@@ -95,11 +96,11 @@ describe("a row of the map with one way on (LN117 (2), LN162)", () => {
   });
 
   // ADDENDUM 10 item 7 (2026-12-19): but for a stop that waits for the player's press (content/map.ts `waits`): the act's
-  // boss, so the map is shown before it with the boss its one stop, and a bunk that would mend nothing (Wren's health here
-  // is always full), a stop the player passes by choice. A stretch of the map with one way on is fine (LN379).
+  // boss, so the map is shown before it with the boss its one stop. A stretch of the map with one way on is fine (LN379).
+  // The bunk holds the run on a page of its own (2026-12-22), so it is no run page here.
   it("never shows its run page but before a stop that waits: every other run page offers more than one way on, or the forge's raise", () => {
     for (const [difficulty, steps] of Object.entries(RUNS)) {
-      const boards = steps.filter((a) => a.after.inner.screen.view === "board");
+      const boards = steps.filter((a) => a.after.inner.screen.view === "board" && !atBunk(a.after));
       expect(boards.length, difficulty).toBeGreaterThan(0);
       let bosses = 0;
       for (const a of boards) {
@@ -109,7 +110,7 @@ describe("a row of the map with one way on (LN117 (2), LN162)", () => {
         const stop = ways.length === 1 ? run.map?.stops.find((x) => x.id === ways[0]) : undefined;
         const waits = stop !== undefined && waitsAt(gameForRun(game, run), run, stop);
         if (waits && stop.kind === LAST_STOP) bosses++;
-        if (waits && stop.kind !== LAST_STOP) expect(doesAt(a.after, stop.id)?.does, `${difficulty} act ${run.act} day ${run.day}`).toBe("rest");
+        if (waits) expect(stop.kind, `${difficulty} act ${run.act} day ${run.day}`).toBe(LAST_STOP);
         expect(ways.length > 1 || forge > 0 || waits, `${difficulty} act ${run.act} day ${run.day}`).toBe(true);
       }
       expect(bosses, `${difficulty}: the run page before the act's boss`).toBeGreaterThan(0);
@@ -159,7 +160,7 @@ describe("a row of the map with one way on (LN117 (2), LN162)", () => {
     }
     // A fight gone to from a run page opens as any fight whose stage opens on a line: its name over it, and no word of a
     // harder fight's (A4: every fight opens on its piece's line).
-    const followed = RUNS.hard.find((a) => a.before.inner.screen.view === "board" && a.after.inner.screen.view === "encounter")!;
+    const followed = RUNS.hard.find((a) => a.before.inner.screen.view === "board" && !atBunk(a.before) && a.after.inner.screen.view === "encounter")!;
     expect(openingOf({ before: followed.before, after: followed.after, shown: [] })).toEqual({ over: null, title: fightOf(followed.after).name });
   });
 
