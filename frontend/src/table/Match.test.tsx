@@ -1,0 +1,164 @@
+/** A match played through the page: a small game, a server that answers from a list, and a pointer. */
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Board, Move, Page, Preview, Step } from './types';
+import MatchPage from './Match';
+import { defineGame, loadGame } from './module';
+import { markIntro } from './memory';
+import { Controls, Hand, Stat, Thing, usePlay } from './kit';
+
+vi.mock('./module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
+
+function Small() {
+  const { zone } = usePlay();
+  return (
+    <div>
+      {zone('foe.units').map((u) => <Thing key={u.id} id={u.id}><Stat of={`${u.id}.health`} /></Thing>)}
+      <Stat of="foe.life" className="foe-life" />
+      <Hand />
+      <Controls />
+    </div>
+  );
+}
+const small = defineGame({
+  id: 'small', name: 'Small', line: '', theme: {}, Board: Small, Face: ({ card }) => <i>{card?.name}</i>,
+  intro: [{ title: '1', text: '', picture: null }, { title: '2', text: '', picture: null }],
+});
+
+const board = (more: object = {}, foe: object = {}): Board => ({
+  turn: 3, you: { hand: ['bolt', 'rock'] }, foe: { life: 9, units: ['imp'], ...foe },
+  cards: { bolt: { name: 'Bolt' }, rock: { name: 'Rock' }, imp: { name: 'Imp', health: 2 } }, ...more,
+});
+const move = (id: string, more: Partial<Move>): Move => ({
+  id, label: id, kind: 'play', source: null, targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [], ...more,
+});
+const MOVES = [
+  move('bolt-imp', { source: 'bolt', targets: ['imp'] }), move('rock', { source: 'rock', why_not: 'Needs 3 mana' }), move('end', { kind: 'end_turn' }),
+];
+const step = (n: number, b: Board, more: Partial<Step> = {}): Step => ({
+  n, by: n ? 'you' : null, kind: n ? 'play' : 'deal', label: `step ${n}`, source: null, targets: [], placement: null, board: b, beats: [], undoes: null, ...more,
+});
+const page = (steps: Step[], more: Partial<Page> = {}): Page => ({
+  id: 'm1', game: 'small', level: 'hard', decks: { you: { id: 'a', name: 'Alpha' }, foe: { id: 'b', name: 'Beta' } }, last: steps[steps.length - 1]?.n ?? 0,
+  steps, turn: 'you', ask: 'main', moves: MOVES, undo: { can: false, why: 'Nothing to undo' }, over: null, watch: false, moving: 'you', guest: null, ...more,
+});
+
+let sent: { path: string; body: { move?: string } }[];
+let first: Page | number;
+let preview: Preview;
+let moved: Page;
+beforeEach(() => {
+  vi.mocked(loadGame).mockResolvedValue(small);
+  markIntro('small');
+  sent = [];
+  first = page([step(0, board())]);
+  preview = { ok: true, sure: true, board: board({}, { units: [] }) };
+  moved = page([step(1, board({}, { units: [] }))], { moves: [MOVES[2]] });
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const path = url.replace(/^\/api\/table/, '').replace(/\?.*/, '');
+    if (init?.method !== 'POST') return typeof first === 'number' ? new Response(JSON.stringify({ detail: 'This match is over and gone.' }), { status: first }) : new Response(JSON.stringify(first));
+    sent.push({ path, body: JSON.parse(init.body as string) });
+    return new Response(JSON.stringify(path.endsWith('/preview') ? preview : path.endsWith('/again') ? { ...page([step(0, board())]), id: 'm2' } : moved));
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+async function sit() {
+  render(
+    <MemoryRouter initialEntries={['/play/m1']}>
+      <Routes><Route path="/play/:matchId" element={<MatchPage />} /><Route path="*" element={<p>elsewhere</p>} /></Routes>
+    </MemoryRouter>,
+  );
+  await screen.findByLabelText('Your hand');
+  await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.can).toBe('use'));
+}
+/** The page asks what lies under a point: here it is whatever the test says. */
+const under = (el: Element) => { document.elementFromPoint = () => el; };
+const point = (type: string, on: Element | Window, x: number, y: number, pointerType = 'mouse') =>
+  fireEvent(on, new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerType }));
+const moves = () => sent.filter((s) => s.path.endsWith('/move')).map((s) => s.body.move);
+
+describe('a match in the page', () => {
+  it('a card dragged over a target shows what it does, and let go there does it', async () => {
+    await sit();
+    const imp = screen.getByLabelText('Imp');
+    under(imp);
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    await waitFor(() => expect(imp.dataset.fate).toBe('dies'));
+    expect(moves()).toEqual([]);
+    point('pointerup', window, 50, 20);
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+    await waitFor(() => expect(screen.queryByLabelText('Imp')).toBeNull());
+  });
+
+  it('a card let go over nothing it can hit goes back, and nothing is sent', async () => {
+    await sit();
+    under(screen.getByLabelText('Rock'));
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 400, 400);
+    expect(screen.getByLabelText('Bolt').dataset.held).toBe('drag');
+    point('pointerup', window, 400, 400);
+    expect(screen.getByLabelText('Bolt').dataset.held).toBeUndefined();
+    expect(moves()).toEqual([]);
+  });
+
+  it('on a phone the first tap on a target shows, the second does', async () => {
+    await sit();
+    const tap = (el: Element) => { under(el); point('pointerdown', el, 5, 5, 'touch'); point('pointerup', window, 5, 5, 'touch'); };
+    tap(screen.getByLabelText('Bolt'));
+    const imp = screen.getByLabelText('Imp');
+    expect(imp.dataset.can).toBe('spot');
+    tap(imp);
+    await waitFor(() => expect(imp.dataset.fate).toBe('dies'));
+    expect(moves()).toEqual([]);
+    tap(imp);
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
+  it('plays from the keyboard: Enter picks up, Enter on the target does it, Escape puts back', async () => {
+    await sit();
+    const press = (el: HTMLElement, key: string) => { act(() => el.focus()); fireEvent.keyDown(el, { key }); };
+    press(screen.getByLabelText('Bolt'), 'Enter');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByLabelText('Imp').dataset.can).toBeUndefined();
+    press(screen.getByLabelText('Bolt'), 'Enter');
+    press(screen.getByLabelText('Imp'), 'Enter');
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
+  it('a thing that cannot be used says why where it stands', async () => {
+    await sit();
+    const rock = screen.getByLabelText('Rock');
+    under(rock);
+    point('pointerdown', rock, 5, 5);
+    point('pointerup', window, 5, 5);
+    expect(await screen.findByText('Needs 3 mana')).toBeInTheDocument();
+  });
+
+  it('offers a move the board has nothing for, so that nobody is stuck', async () => {
+    first = page([step(0, board())], { moves: [...MOVES, move('Say yes', { kind: 'choice' })] });
+    await sit();
+    fireEvent.click(await screen.findByText('Say yes'));
+    await waitFor(() => expect(moves()).toEqual(['Say yes']));
+  });
+
+  it('tells how it ended and deals the same match again', async () => {
+    first = page([step(0, board()), step(1, board()), step(2, board(), { by: null, kind: 'over', label: 'x' })], { turn: null, moves: [], over: { won: true, cause: 'their king fell', turns: 9 } });
+    render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+    expect(await screen.findByText('You won', undefined, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByText('Their king fell')).toBeInTheDocument();
+    first = { ...page([step(0, board())]), id: 'm2' };
+    fireEvent.click(screen.getByText('Rematch'));
+    await waitFor(() => expect(sent.map((s) => s.path)).toContain('/m1/again'));
+    await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.can).toBe('use'));
+  });
+
+  it('says so when the match is gone', async () => {
+    first = 404;
+    render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+    expect(await screen.findByText('This match is over and gone.')).toBeInTheDocument();
+  });
+});

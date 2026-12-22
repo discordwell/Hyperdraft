@@ -1,196 +1,326 @@
-"""SCP's ``GamePort`` (PLAN §1.3), over the rules API ``src.engine.scp_actions``.
+"""SCP for the table and the bots: ``GamePort`` over the rules in ``src/engine/scp_core.py``.
 
-``apply`` is ``scp_actions.apply``, the call the server's action path makes, so a bot, a test
-and the server play by one set of rules. The five SCP decisions map onto the core's kinds:
+A move's id is the rules' own move joined by ":" ("lay:17:2"), so both ports below name it alike and a match replays.
+``PORT`` is the bots' and says of a hidden card only that it is a card; ``HAND`` is the person's and names their cards.
 
-    main -> "main"   rez -> "rez"   break -> "break"   neutralize -> "target"   discard -> "choice"
-
-An ``Action`` is its ``SCPAction`` field by field: ``id``, ``label``, ``kind`` and
-``disabled_reason`` as given, ``source`` the card's object id, and ``placement`` the place
-joined by "/" as the id writes it (``"new"``, ``"cell/2"``, ``"central/hq"``), or None.
-
-``redeal`` deals what a seat cannot see from its deck belief (``src.ai.scp.belief``): SCP's deck
-lists are not public, so a world first draws which served list the other seat plays, from the other
-identity and the cards seen face up, then deals that list's unseen cards into the other seat's hand,
-library and face-down installs, each face-down card a card of its slot's kind. The Foundation's
-world deals the Insurgency's hand and library; the Insurgency's deals the Foundation's hand, library,
-face-down anomalies (their heat kept), unrezzed layers and assets. Each also shuffles the seat's own
-library and reseeds the state RNG.
+What a move is about, for the hand that makes it: ``source`` the card it is made with, ``placement`` a place
+("cell/2" for what lies in it, "door/2" for its corridor; 0 is the office), ``targets`` cards and doors.
+Ids: a card anybody may see is "k<number>"; one hidden from the seat goes by where it is ("in/2", "door/2/0", counted
+from the inside), so its id tells nothing.
 """
 from __future__ import annotations
 
-import copy
 import random
+from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from src.ai.core.fork import redeal_pools
 from src.ai.core.port import Action, Decision, Outcome, Result, View
-from src.ai.scp import belief
-from src.engine import scp
-from src.engine import scp_actions as A
-from src.engine.scp_actions import SCPAction
-from src.engine.types import CardDefinition, CardType, EventType
+from src.engine.scp_core import GUARDS, MONSTER, OFFICE, SHOT, THIEVES, TRAP, Site
 
-KIND = {A.MAIN: "main", scp.REZ: "rez", scp.BREAK: "break", scp.NEUTRALIZE: "target", A.DISCARD: "choice"}
-
-# The cards whose own effect draws, mills or deals damage (a random discard), or recovers: for an
-# anomaly its contain, for any other card its play or its activation. tests/ai/scp/test_port.py
-# finds the set from behaviour, by playing each card of the 10 decks with a spy on the RNG and on
-# cards leaving a library.
-CHANCE_CARDS = frozenset({
-    "SCP-1190 Sealed Vault", "SCP-3001 Reality Bender", "SCP-3199 Keter Horror",
-    "Class-A Amnestics", "Containment Recovery", "Enhanced Interrogation", "Mandatory Audit", "Site Director",
-    "Anonymous Tip", "Data Heist", "Extraction", "Sabotage", "Safehouse",
-})
+SEATS = ("guards", "thieves")
+KIND = {"main": "main", "close": "rez", "door": "break", "last": "choice", "drop": "choice"}
+VERB = {"end": "end_turn"}
+DRAWS = {"mold", "knife", "moth"}  # monsters that turn something up when they are locked up
+TURNS_UP = {"broadcast", "bonfire", "deepwell", "sprint", "bell", "picket", "photograph", "oracle", "blackout", "sideways", "ilya",
+            "press", "injury", "god"}
 
 
-def placement(place: Optional[tuple]) -> Optional[str]:
-    return None if place is None else "/".join(str(part) for part in place)
+@dataclass
+class Game:
+    """What the table holds: the match, and how often each side has played each card."""
+
+    site: Site
+    plays: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
+
+    def __deepcopy__(self, memo: Any) -> "Game":
+        return self.copy()
+
+    def copy(self) -> "Game":
+        return Game(self.site.clone(), [dict(p) for p in self.plays])
 
 
-def place_of(placement_text: Optional[str]) -> Optional[tuple]:
-    """``"new"`` -> ("new",), ``"cell/2"`` -> ("cell", 2), ``"central/hq"`` -> ("central", "hq")."""
-    if placement_text is None:
-        return None
-    where, _, name = placement_text.partition("/")
-    if where == "new":
-        return ("new",)
-    return ("cell", int(name)) if where == "cell" else (where, name)
+def seat_name(side: int) -> str:
+    return SEATS[side]
 
 
-def is_chance(game: Any, a: SCPAction) -> bool:
-    """Whether what follows ``a`` depends on a card or a draw its seat cannot see (PLAN §1.4 step 5)."""
-    if a.kind in ("draw", "infiltrate"):
-        return True
-    if a.kind not in ("play", "activate", "contain"):
-        return False
-    obj = game.state.objects[a.card]
-    if obj.name not in CHANCE_CARDS:
-        return False
-    anomaly = getattr(obj.card_def, "scp_kind", None) == CardType.SCP_ANOMALY
-    return a.kind == "contain" if anomaly else a.kind in ("play", "activate")
+def place_name(place: int) -> str:
+    return "the office" if place == OFFICE else f"cell {place}"
 
 
-class SCPPort:
-    def decision(self, game: Any) -> Optional[Decision]:
-        d = A.decision(game)
-        return None if d is None else Decision(d.seat, KIND[d.kind])
-
-    def legal(self, game: Any, d: Decision) -> list[Action]:
-        return [Action(a.id, a.label, a.kind, source=a.card, placement=placement(a.place),
-                       disabled_reason=a.disabled_reason, chance=is_chance(game, a))
-                for a in A.legal_actions(game, d.seat)]
-
-    def apply(self, game: Any, a: Action) -> Result:
-        d = A.decision(game)
-        seat = d.seat if d is not None else ""
-        ok, reason, events = A.apply(game, SCPAction(seat, a.kind, a.source, place_of(a.placement)))
-        return Result(ok, reason, tuple(e.type.name for e in events))
-
-    def view(self, game: Any, seat: str) -> View:
-        """What ``seat`` sees, keyed by faction and with no object id: its own hand by name, the other
-        hand and both libraries as counts, both discards by name, each record's public numbers, the
-        identities, the cells and centrals with face-down cards redacted, the assets and the rig."""
-        state = game.state
-        board = scp.public_board(state, seat)
-        names = lambda ids: sorted(state.objects[oid].name for oid in ids)  # noqa: E731
-
-        def no_id(card: Optional[dict]) -> Optional[dict]:
-            return None if card is None else {k: v for k, v in card.items() if k != "id"}
-
-        players = {}
-        for pid in state.players:
-            rec, public = scp.ensure_scp_state(state, pid), board["players"][pid]
-            hand = scp.hand_ids(state, pid)
-            players[rec["faction"]] = {
-                **{k: public[k] for k in ("credits", "ap", "containment_points", "liberation_points",
-                                          "total_breach", "exposed")},
-                "identity": state.objects[rec["identity"]].name if rec.get("identity") else None,
-                "hand": names(hand) if pid == seat else len(hand),
-                "library": len(scp.deck_ids(state, pid)),
-                "discard": names(scp.discard_ids(state, pid)),
-                "cells": [{"id": c["id"], "anomaly": no_id(c["anomaly"]), "layers": [no_id(x) for x in c["layers"]]}
-                          for c in public["cells"]],
-                "centrals": {k: [no_id(x) for x in v] for k, v in public["centrals"].items()},
-                "assets": ["[FACE-DOWN]" if scp.card_hidden_from(state, state.objects[oid], seat)
-                           else state.objects[oid].name for oid in rec["assets"]],
-                "rig": [state.objects[oid].name for oid in rec["rig"]],
-            }
-        runner = scp._runner_of_run(state)
-        run = None
-        if runner is not None:
-            r = state.scp_state[runner]["run"]
-            run = {"target": list(r["target"]), "at": r["at"], "pending": KIND.get(r["pending"])}
-        d = A.decision(game)
-        faction = lambda pid: scp.faction_of(state, pid) if pid else None  # noqa: E731
-        return View.of(seat, {
-            "seat": faction(seat), "turn": state.turn_number, "active": faction(state.active_player),
-            "decision": None if d is None else [faction(d.seat), KIND[d.kind]], "run": run, "players": players,
-        })
-
-    def outcome(self, game: Any) -> Optional[Outcome]:
-        if not game.is_game_over():
-            return None
-        wins = [e.payload for e in game.state.event_log if e.type == EventType.SCP_WIN]
-        if not wins:
-            raise RuntimeError("the SCP game is over with no SCP_WIN event")
-        return Outcome(wins[0]["winner"], wins[0]["reason"], game.state.turn_number)
-
-    def known_lists(self, game: Any) -> dict[str, list[str]]:
-        """Each seat's deck by card name, sorted: every card it owns but its identity.
-
-        These are the true lists, which neither seat knows of the other (two decks share each of Site-19
-        Command and Black Queen Cell, four Overseer Council): ``redeal`` deals from ``belief`` instead,
-        and no bot reads this."""
-        state = game.state
-        lists: dict[str, list[str]] = {pid: [] for pid in state.players}
-        for oid, obj in state.objects.items():
-            if obj.owner in lists and getattr(obj.card_def, "scp_kind", None) != CardType.SCP_IDENTITY:
-                lists[obj.owner].append(obj.name)
-        return {pid: sorted(names) for pid, names in lists.items()}
-
-    def redeal(self, fork: Any, seat: str, rng: random.Random) -> None:
-        """Deal, in place, what ``seat`` cannot see, from its deck belief and ``rng`` alone.
-
-        A list for the other seat is drawn from ``belief.sample_list``; its unseen cards (the list less
-        the seen ones), sorted by name and shuffled with ``rng``, are dealt into the other seat's hidden
-        places in a fixed order: each face-down slot (``belief.face_down_slots``: cells by id, each
-        anomaly then its layers, the centrals, the assets) takes the first card of its kind, then the
-        hand and the library take the rest in turn. A dealt card rewrites the hidden object's identity
-        (``_become``); the object keeps its id, zone, slot and ``scp_*`` state, so a face-down anomaly
-        keeps its heat and a layer stays unrezzed. Then ``redeal_pools`` shuffles the seat's own library
-        and reseeds the state RNG. A slot no unseen card fits keeps its card, which no served game
-        reaches: the deck sizes and kinds always match there.
-        """
-        state = fork.state
-        other = scp.opponent_of(state, seat)
-        deck = belief.sample_list(fork, seat, rng)
-        defs = belief.definitions(deck)
-        pool = belief.unseen(deck, belief.seen(fork, seat))
-        rng.shuffle(pool)
-        for oid, kind in belief.face_down_slots(fork, seat):
-            want = belief.SLOT_KINDS[kind]
-            name = next((n for n in pool if defs[n].scp_kind == want), None)
-            if name is not None:
-                pool.remove(name)
-                _become(state.objects[oid], defs[name])
-        for oid, name in zip(scp.hand_ids(state, other) + scp.deck_ids(state, other), pool):
-            _become(state.objects[oid], defs[name])
-        redeal_pools(fork, seat, rng, [[f"library_{seat}"]])
-
-    def facts(self, game: Any) -> dict[str, Any]:
-        return A.state_facts(game)
+def card_id(s: Site, c: int, side: int) -> str:
+    """The id ``side`` knows card ``c`` by."""
+    if not s.hidden_from(side, c):
+        return f"k{c}"
+    for p, cell in enumerate(s.cells):
+        if cell.card == c:
+            return f"in/{p}"
+        if c in cell.doors:
+            return f"door/{p}/{len(cell.doors) - 1 - cell.doors.index(c)}"
+    return "hidden"
 
 
-def _become(obj: Any, card: CardDefinition) -> None:
-    """A hidden object takes ``card``'s identity: its name, its definition and a copy of its characteristics.
-    SCP's effects read ``obj.card_def.scp_*`` when they run, so the object plays as ``card``. Its id, zone,
-    owner and ``scp_*`` state stay. No SCP card registers an interceptor (tests/ai/scp/test_redeal.py)."""
-    if obj.name == card.name:  # a fork holds copies of the definitions; a name is one definition
+class Port:
+    def __init__(self, own: bool):
+        self.own = own  # the mover's own cards are named
+
+    # ---------------------------------------------------------------- whose move
+    def decision(self, game: Game) -> Optional[Decision]:
+        turn = game.site.to_move()
+        return None if turn is None else Decision(SEATS[turn[0]], KIND.get(turn[1], "target"))
+
+    def legal(self, game: Game, d: Decision) -> list[Action]:
+        s = game.site
+        turn = s.to_move()
+        if turn is None or SEATS[turn[0]] != d.seat:
+            return []
+        out = [self.action(s, m) for m in s.moves()]
+        if self.own and turn[1] == "main":
+            out += self._refused(s, turn[0], {(a.kind, a.source, a.placement) for a in out})
+        return out
+
+    def _refused(self, s: Site, side: int, on: set) -> list[Action]:
+        """What the person may reach for and cannot do now, with the reason."""
+        out = []
+        have = {source for _kind, source, _place in on}
+        for c in s.hand[side]:
+            card = s.cards[c]
+            if f"k{c}" in have and (card.kind in (MONSTER, TRAP) or card.cost <= s.money[side] or card.door):
+                continue
+            if card.kind in (MONSTER, TRAP) or card.door:
+                why = "No actions left" if s.acts < 1 else "Every cell is full"
+                out.append(Action(f"no:{c}", card.name, "lay", f"k{c}", disabled_reason=why))
+            else:
+                why = ("No actions left" if s.acts < 1 else f"This costs {card.cost}, and you have {s.money[side]}"
+                       if card.cost > s.money[side] else "There is nothing to use it on")
+                out.append(Action(f"no:{c}", card.name, "play", f"k{c}", disabled_reason=why))
+        if side == GUARDS:
+            for p in s.laid():
+                if ("lock", None, f"cell/{p}") not in on and s.cards[s.cells[p].card].kind == MONSTER:
+                    cell = s.cells[p]
+                    need = s.need(cell.card, p)
+                    why = (f"It needs {need} heat and has {cell.heat}" if cell.heat < need else
+                           "It was laid this turn: it must stay a night first" if cell.laid >= s.turn else "No actions left")
+                    out.append(Action(f"nolock:{p}", f"Lock up {s.cards[cell.card].name}", "lock", placement=f"cell/{p}",
+                                      disabled_reason=why))
+        else:
+            for p in range(len(s.cells)):
+                if ("run", None, f"cell/{p}") not in on:
+                    why = s.run_refusal(p) or "No actions left"
+                    out.append(Action(f"norun:{p}", f"Break into {place_name(p)}", "run", placement=f"cell/{p}",
+                                      disabled_reason=why))
+        return out
+
+    # ---------------------------------------------------------------- a move in words and fields
+    def action(self, s: Site, m: tuple) -> Action:
+        verb, side = m[0], s.to_move()[0]
+        cards = s.cards
+        ident = ":".join("/".join(map(str, x)) if isinstance(x, tuple) else str(x) for x in m)
+        make = lambda label, **more: Action(ident, label, VERB.get(verb, verb), **more)  # noqa: E731
+        if verb == "gain":
+            return make("Gain 2 money")
+        if verb == "draw":
+            return make("Draw a card", chance=True)
+        if verb == "end":
+            return make("End turn", chance=s.watch[side])
+        if verb == "drop":
+            return make(f"Throw away {cards[m[1]].name}", source=f"k{m[1]}", chance=s.watch[side])
+        if verb == "heat":
+            return make(f"Heat {place_name(m[1])}", placement=f"cell/{m[1]}")
+        if verb == "lock":
+            c = s.cells[m[1]].card
+            return make(f"Lock up {cards[c].name}", placement=f"cell/{m[1]}", chance=cards[c].key in DRAWS)
+        if verb in ("lay", "door"):
+            place = f"{'cell' if verb == 'lay' else 'door'}/{m[2]}"
+            if self.own:
+                words = f"Lay {cards[m[1]].name} in" if verb == "lay" else f"Put {cards[m[1]].name} before"
+                return make(f"{words} {place_name(m[2])}", source=f"k{m[1]}", placement=place)
+            return make(f"{'Lay a card in' if verb == 'lay' else 'Put a door before'} {place_name(m[2])}", placement=place)
+        if verb == "run":
+            return make(f"Break into {place_name(m[1])}", placement=f"cell/{m[1]}", chance=self._blind(s, m[1]))
+        if verb in ("play", "use"):
+            return self._play(s, m, side, make)
+        if verb == "pick":
+            return self._pick(s, m[1], side, make)
+        return self._corridor(s, m, make)
+
+    @staticmethod
+    def _blind(s: Site, place: int) -> bool:
+        """Whether a break-in here meets something unknown before anybody is asked."""
+        doors = s.cells[place].doors
+        return not doors or doors[0] not in s.shut
+
+    def _play(self, s: Site, m: tuple, side: int, make: Any) -> Action:
+        c, card = m[1], s.cards[m[1]]
+        more: dict[str, Any] = {"source": f"k{c}", "chance": card.key in TURNS_UP}
+        name = card.name
+        if len(m) == 2:
+            return make(name, **more)
+        t = m[2]
+        if card.key == "rotation":
+            return make(f"{name}: cells {t[0]} and {t[1]}", targets=tuple(card_id(s, s.cells[p].card, side) for p in t), **more)
+        if card.key == "sideways":
+            doors = s.cells[t[0]].doors
+            d = doors[len(doors) - 1 - t[1]]
+            return make(f"{name}: into {place_name(t[0])}", targets=(card_id(s, d, side),), placement=f"cell/{t[0]}", **more)
+        if card.key in ("injury", "briefcase"):
+            does = "burn" if card.key == "injury" else "sell"
+            return make(f"{name}: {does} {s.cards[t].name}", targets=(f"k{t}",), **more)
+        if card.key == "fire":
+            return make(f"{name}: {s.cards[t[1]].name}", targets=(f"k{t[1]}",), **more)
+        if card.key == "rewrite":
+            return make(f"{name}: {s.cards[t[0]].name} to {place_name(t[1])}", targets=(f"k{t[0]}",), placement=f"cell/{t[1]}", **more)
+        if card.key == "archivist":
+            if self.own:
+                return make(f"{name}: {s.cards[t[1]].name} into {place_name(t[0])}", targets=(f"k{t[1]}",), placement=f"cell/{t[0]}", **more)
+            return make(f"{name}: another card into {place_name(t[0])}", placement=f"cell/{t[0]}", **more)
+        return make(f"{name}: {place_name(t)}", placement=f"cell/{t}", **more)
+
+    def _pick(self, s: Site, x: Any, side: int, make: Any) -> Action:
+        _seat, kind, asker, _options = s.asks[-1]
+        cards, by = s.cards, s.cards[asker].name
+        if kind == "back":
+            return make("Take nothing more") if x[0] == "stop" else make(f"Take back {cards[x[0]].name}", targets=(f"k{x[0]}",))
+        if kind == "find":
+            return make(f"Take {cards[x].name}", targets=(f"k{x}",)) if self.own else make("Take a card")
+        if kind == "crew":
+            return make(f"Arrest {cards[x].name}", targets=(f"k{x}",))
+        if kind == "trade":
+            if x < 0:
+                return make(f"Let them take {by}")
+            return (make(f"Trade it for {cards[x].name}", targets=(f"k{x}",), chance=True) if self.own
+                    else make("Trade it for another card", chance=True))
+        if kind == "press":
+            return (make("Pay them 4 money", placement=f"cell/{x[1]}") if x[0]
+                    else make(f"Show them {place_name(x[1])}", placement=f"cell/{x[1]}"))
+        if kind == "heat":
+            return make(f"{x[1]} heat on {place_name(x[0])}", placement=f"cell/{x[0]}")
+        raise ValueError(kind)
+
+    def _corridor(self, s: Site, m: tuple, make: Any) -> Action:
+        run, verb = s.run, m[0]
+        door = run.path[run.at] if run.at < len(run.path) else -1
+        after = run.path[run.at + 1] if run.at + 1 < len(run.path) else -1
+        no_way_back = run.trapped or (verb == "take" and s.cards[door].key == "theater")
+        blind = after not in s.shut if after >= 0 else no_way_back  # what comes next is not known, and comes at once
+        name = s.cards[door].name if door >= 0 else ""
+        if verb == "close":
+            n = s.price(door, run.place)
+            return make(f"Close {name}: {n}" if self.own else f"Close {name}")
+        if verb == "leave":
+            return make(f"Leave {name} open" if self.own else "Leave it open", chance=True)
+        if verb == "break":
+            crew = s.cards[m[1]]
+            return make(f"{crew.name} breaks it: {s.toll(door, m[1], run.place)}", source=f"k{m[1]}", chance=blind or crew.key == "lucid" or (
+                after < 0 and run.place != OFFICE and any(s.cards[c].key == "halokey" for c in s.table[THIEVES])))
+        if verb == "take":
+            n = s.bite(door, run.place)
+            shot = s.cards[door].door == SHOT
+            return make(f"Walk on: {n} of your cards burn" if shot else f"Walk on: {n} heat", chance=blind or shot)
+        if verb == "way":
+            return make(f"{s.cards[m[1]].name}: walk past it", source=f"k{m[1]}", chance=blind or s.cards[m[1]].key == "redline")
+        if verb == "back":
+            return make("Turn back", chance=s.watch[THIEVES])
+        return make("Open the last door", chance=True)
+
+    # ---------------------------------------------------------------- doing
+    def apply(self, game: Game, a: Action) -> Result:
+        s = game.site
+        turn = s.to_move()
+        if turn is None:
+            return Result(False, "The match is over")
+        if a.disabled_reason:
+            return Result(False, a.disabled_reason)
+        move = next((m for m in s.moves() if self.action(s, m).id == a.id), None)
+        if move is None:
+            return Result(False, "That is not a move now")
+        if move[0] in ("play", "use", "lay", "door"):
+            plays, key = game.plays[turn[0]], s.cards[move[1]].name
+            plays[key] = plays.get(key, 0) + 1
+        s.log = []
+        s.do(move)
+        return Result(True, events=tuple(e["what"] for e in s.log))
+
+    def outcome(self, game: Game) -> Optional[Outcome]:
+        over = game.site.over
+        return None if over is None else Outcome(SEATS[over[0]], over[1], (game.site.turn + 1) // 2)
+
+    # ---------------------------------------------------------------- what is hidden
+    def redeal(self, fork: Game, seat: str, rng: random.Random) -> None:
+        redeal(fork.site, SEATS.index(seat), rng)
+
+    def known_lists(self, game: Game) -> dict[str, list[str]]:
+        s = game.site
+        return {SEATS[side]: sorted(c.name for c in s.cards if c.side == side and c.kind != "boss") for side in (0, 1)}
+
+    def view(self, game: Game, seat: str) -> View:
+        s, side = game.site, SEATS.index(seat)
+        show = lambda c: card_id(s, c, side)  # noqa: E731
+        return View.of(seat, {"turn": s.turn, "acts": s.acts, "money": s.money, "score": s.score,
+                              "hand": sorted(map(show, s.hand[side])), "foe_hand": sorted(map(show, s.hand[1 - side])),
+                              "cells": [[show(c.card) if c.card >= 0 else None, c.heat, [show(d) for d in c.doors]] for c in s.cells],
+                              "table": s.table, "won": s.won, "gone": s.gone})
+
+    def facts(self, game: Game) -> dict[str, Any]:
+        s = game.site
+        return {"turn": s.turn, "seat": s.seat, "acts": s.acts, "money": s.money, "score": s.score, "hand": s.hand, "deck": s.deck,
+                "gone": s.gone, "won": s.won, "table": s.table, "rng": s.rng, "shut": sorted(s.shut), "seen": sorted(s.seen),
+                "cells": [[c.card, c.heat, c.doors, c.laid, c.moved] for c in s.cells], "over": s.over, "asks": len(s.asks)}
+
+
+def redeal(s: Site, side: int, rng: random.Random) -> None:
+    """Deal everything ``side`` cannot see again, in place: the other side's hidden cards among the places they may lie,
+    and the order of both decks. A laid card is a monster as often as the thieves would think so, seeing what they see."""
+    s.rng = rng.getrandbits(64)
+    other = 1 - side
+    s.deck[side].sort()
+    rng.shuffle(s.deck[side])
+    if side == GUARDS:
+        hand, deck = s.hand[THIEVES], s.deck[THIEVES]
+        if s.watch[GUARDS]:
+            deck.sort()
+            rng.shuffle(deck)
+            return
+        hidden = sorted(hand + deck)
+        rng.shuffle(hidden)
+        s.hand[THIEVES], s.deck[THIEVES] = hidden[:len(hand)], hidden[len(hand):]
         return
-    obj.name = card.name
-    obj.card_def = card
-    obj.characteristics = copy.deepcopy(card.characteristics)
+    from src.ai.scp.quick import THIEF, belief, pool
+
+    cards, unknown = s.cards, lambda c: s.hidden_from(THIEVES, c)
+    laid = [p for p in s.laid() if unknown(s.cells[p].card)]
+    doors = [(p, i) for p, cell in enumerate(s.cells) for i, d in enumerate(cell.doors) if unknown(d)]
+    hand = [i for i, c in enumerate(s.hand[other]) if unknown(c)]
+    hidden = sorted([s.cells[p].card for p in laid] + [s.cells[p].doors[i] for p, i in doors]
+                    + [s.hand[other][i] for i in hand] + s.deck[other])
+    rng.shuffle(hidden)
+    pooled = pool(s)
+    chances = [belief(s, p, THIEF, pooled) for p in laid]
+
+    def take(want: Any) -> int:
+        for i, c in enumerate(hidden):
+            if want(cards[c]):
+                return hidden.pop(i)
+        return hidden.pop()
+
+    # A trade under way: the thieves have the mirror before them, so nothing about it is hidden.
+    was = {}
+    for p, i in doors:
+        old = s.cells[p].doors[i]
+        was[old] = s.cells[p].doors[i] = take(lambda card: bool(card.door))
+    if s.run is not None:  # the corridor they stand in has the doors just dealt
+        s.run.path = [was.get(d, d) for d in s.run.path]
+        s.run.passed_by = [was.get(d, d) for d in s.run.passed_by]
+    for p, chance in zip(laid, chances):
+        cell = s.cells[p]
+        if rng.random() < chance:
+            waited = cell.laid < s.turn - 1
+            cell.card = take(lambda card: card.kind == MONSTER and (card.need > cell.heat or not waited))
+        else:
+            cell.card = take(lambda card: card.kind == TRAP) if rng.random() < .4 else take(lambda card: card.kind != MONSTER)
+    for i in hand:
+        s.hand[other][i] = hidden.pop()
+    s.deck[other] = hidden
 
 
-PORT = SCPPort()
+PORT = Port(own=False)
+HAND = Port(own=True)

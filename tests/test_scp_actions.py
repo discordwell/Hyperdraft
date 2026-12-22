@@ -19,7 +19,6 @@ from collections import Counter
 from pathlib import Path
 
 from src.ai.core.fork import fork, game_ids, redeal_pools, state_digest
-from src.ai.scp.port import PORT
 from src.ai.scp_adapter import DispatchSCPAIAdapter, SCPAIAdapter
 from src.cards.scp import decks as D
 from src.cards.scp import foundation as F
@@ -137,7 +136,7 @@ def act(g, seat, kind, card=None, place=None):
 
 def scp_digest(g) -> str:
     """The digest the planner merges SCP positions by: the shared state with SCP's facts, one walk."""
-    return state_digest(g, PORT.facts(g))
+    return state_digest(g, A.state_facts(g))
 
 
 def enabled(g, seat):

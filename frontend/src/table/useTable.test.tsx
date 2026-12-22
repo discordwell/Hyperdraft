@@ -34,7 +34,10 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
-const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+/** In small steps: what React does after one timer may set the next. */
+const later = async (ms: number) => {
+  for (let left = ms; left >= 0; left -= 50) await act(() => vi.advanceTimersByTimeAsync(Math.min(50, left)));
+};
 
 describe('the match as the client holds it', () => {
   it('announces each of the opponent\'s moves over the old board, then shows it, and gives the turn back last', async () => {
@@ -50,6 +53,29 @@ describe('the match as the client holds it', () => {
     expect(result.current.moves).toEqual([]);
     await later(560);
     expect([result.current.step?.n, result.current.yours, result.current.moves.length]).toEqual([2, true, 1]);
+  });
+
+  it('shows the beats of a step one after another, the person\'s own too, and only then its board', async () => {
+    answers = [page([step(0, null)], 'you'), page([step(1, 'you', { beats: [{ kind: 'hit' }, { kind: 'fall' }] })], 'you')];
+    const { result } = renderHook(() => useTable('x', 1000));
+    await later(0);
+    await act(async () => { await result.current.act('m'); });
+    expect([result.current.step?.n, result.current.coming?.n, result.current.beat?.kind, result.current.yours]).toEqual([0, 1, 'hit', false]);
+    await later(430);
+    expect(result.current.beat?.kind).toBe('fall');
+    await later(430);
+    expect([result.current.step?.n, result.current.beat, result.current.yours]).toEqual([1, null, true]);
+  });
+
+  it('shows both sides at a pace when nobody at the page moves', async () => {
+    const others = { watch: true, moves: [] };
+    answers = [page([step(0, null)], 'foe', others), page([step(1, 'you'), step(2, 'foe')], 'foe', others)];
+    const { result } = renderHook(() => useTable('x', 1000));
+    await later(0);
+    await later(210);
+    expect([result.current.coming?.n, result.current.yours]).toEqual([1, false]);
+    await later(1700);
+    expect([result.current.step?.n, result.current.thinking]).toEqual([2, true]);
   });
 
   it('shows the next step at once when asked, and a reopened match as it stands', async () => {

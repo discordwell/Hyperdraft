@@ -1,7 +1,7 @@
 /** A panel over the board, sent away by a click outside it or Escape. It covers a phone's foot and stands in the middle of a desk. */
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useMaybePlay } from '../play';
+import { useMaybePlay } from '../here';
 import { keepTabInside } from '../../components/draft/focus';
 import { CloseSign } from './icons';
 
