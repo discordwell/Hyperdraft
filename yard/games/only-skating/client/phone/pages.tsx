@@ -31,7 +31,7 @@ import { game } from "../../content/index.ts";
 import { MapKey, ZineMap, keyFaces, layerOf, stopsOpen, zineGeometry } from "../grid.tsx";
 import { GodsAnswer, Offer, WalkOn, deckTricks, godsAnswer, godsLine, offerParts } from "../offer.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
-import { ART, FIG, VALUE, ZONE, offerOf, pageObs, readHub } from "../shape.tsx";
+import { ART, FIG, PLATE, VALUE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
 import { FightWon, PlaceBehind, ToldLine, lossLine, overPictures } from "../views.tsx";
 import { PartForSale, Price, ShopWithDeck, TakeOutTile, shopOf } from "../shop.tsx";
@@ -342,7 +342,7 @@ function PhoneRest(props: Props) {
   const r = columnRoom(props);
   const size = Math.round(Math.max(PHONE.tap * 2, Math.min(160, r.h - PHONE.gap, (r.w - PHONE.gap * 3) / 2)));
   return (
-    <Page {...props} region="rest" behind={<PlaceBehind act={pageObs(props.model)?.run.act ?? 1} w={props.box.size.w} h={props.box.size.h} region="rest" />}>
+    <Page {...props} region="rest" behind={<PlaceBehind o={pageObs(props.model)} w={props.box.size.w} h={props.box.size.h} region="rest" />}>
       <div className="row" style={{ gap: PHONE.gap * 2, justifyContent: "center", flexWrap: "nowrap", flexShrink: 0 }}>
         {rest !== undefined && (
           <Choice k={rest.key} glyph="rest" word={names?.rest ?? "Rest"} size={size} tip={{ title: heal > 0 ? `Rest: heal ${heal}` : "Rest", line: heal > 0 ? `Sleep here and get ${heal} health back.` : "You are at full health: a rest heals nothing." }} claim={heal > 0 ? saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: heal, on: [rest.key] }) : {}}>
@@ -390,7 +390,7 @@ function PhoneReward(props: Props) {
   const across = relics.length > 0 && relics.length * Math.min(phoneOfferWidth(relics.length), 240) + (relics.length - 1) * PHONE.gap <= r.w;
   const relicW = across ? Math.floor((r.w - (relics.length - 1) * PHONE.gap) / relics.length) : r.w;
   return (
-    <Page {...props} region="reward" behind={home ? <HomeBehind {...props} /> : <PlaceBehind act={o?.run.act ?? 1} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
+    <Page {...props} region="reward" behind={home ? <HomeBehind {...props} /> : <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
       {won && <FightWon coin={m.won!} cut={m.cut ?? null} phone />}
       {won && m.told != null && <ToldLine text={m.told} />}
       {choice?.choice === "card" && <Offered zone={ZONE.reward} size={fewCards({ w: r.w, h: r.h - top }, choice.options.length)} take="Tap to take it into your deck." cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
@@ -421,7 +421,7 @@ function PhoneShop(props: Props) {
   const m = props.model;
   const shop = shopOf(m);
   const page = (open: () => void) => (
-    <Page {...props} region="fence" align="flex-start" behind={<PlaceBehind act={pageObs(m)?.run.act ?? 1} w={props.box.size.w} h={props.box.size.h} region="fence" />}>
+    <Page {...props} region="fence" align="flex-start" behind={<PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} region="fence" />}>
       {shop !== null && (
         <>
           <Offered zone={ZONE.shop} size={SMALL} take="Tap to buy it." cards={[...shop.offered, ...shop.fixed]} />
@@ -457,7 +457,7 @@ function PhoneFix(props: Props) {
   const r = columnRoom(props);
   const size = cards.length <= 3 ? fewCards(r, cards.length) : SMALL;
   return (
-    <Page {...props} region="study" align={cards.length <= 3 ? "safe center" : "flex-start"} behind={<PlaceBehind act={pageObs(props.model)?.run.act ?? 1} w={props.box.size.w} h={props.box.size.h} region="study" />}>
+    <Page {...props} region="study" align={cards.length <= 3 ? "safe center" : "flex-start"} behind={<PlaceBehind o={pageObs(props.model)} w={props.box.size.w} h={props.box.size.h} region="study" />}>
       <div className="row" style={{ gap: PHONE.gap, justifyContent: "center", flexShrink: 0 }}>
         <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
         {back && finish !== undefined && (
@@ -490,7 +490,7 @@ function PhoneEnding(props: Props) {
   return (
     <div data-region="ending" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: PHONE.gap * 2, padding: PHONE.edge }}>
       <div data-region="ending-picture" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-        <Art artKey={ART.plate(o?.run.act ?? 1)} w={w} h={h} fit="cover" />
+        <Art artKey={isUnder(o) ? PLATE.undercity : ART.plate(o?.run.act ?? 1)} w={w} h={h} fit="cover" />
         <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
       </div>
       {!playing && <h1 style={{ position: "relative", margin: 0, fontSize: 40, lineHeight: 1 }}>{won ? "You won" : "You lost"}</h1>}

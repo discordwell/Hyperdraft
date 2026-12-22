@@ -301,6 +301,12 @@ export function placeOfFight(act: number, caseId: string): FightPlace {
   return act <= 1 ? "holy-ground" : act === 2 ? "no-mans-land" : "deep-end";
 }
 
+/** Is she on the undercity's road: the stop she stands at is one of its own. */
+export const isUnder = (o: Pick<Observation, "run"> | null): boolean => o?.run.map?.stops.some((s) => s.id === o.run.map?.at && s.detour === true) === true;
+
+/** The picture of where she is, behind a page between fights: the undercity's drain while she is down there, else her act's. */
+export const plateNow = (o: Pick<Observation, "run"> | null): string => (isUnder(o) ? PLATE.undercity : (o?.run.act ?? 1) >= 4 ? PLATE["pump-room"] : ART.plate(o?.run.act ?? 1));
+
 /** A point as shares of the stage's rect, from its top left. */
 export type Share = { readonly x: number; readonly y: number };
 
