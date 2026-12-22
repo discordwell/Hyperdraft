@@ -4,7 +4,7 @@
 //
 // A Bailiff is any foe whose definition carries `mech.debt.god` (the four gods' collectors, content/gods.ts) or whose
 // `mech.line.role` is "rails" (the Last Park's). The debt sizes each one's hit as the Dues he wears past his face's hit,
-// from the turn he came in: his first hit, doubled for each turn since (`sizeHits`). That is worked out again at every
+// from the first turn he hits: his first hit, doubled for each turn since (`sizeHits`). That is worked out again at every
 // turn's start from what he is and when he came, and is never kept as a count, so a save, a forecast's copy and a replay
 // all read the same hit. The Carver's manner is in his first hit; the Scab's is the debt's `beforeBlock`; the Kick's and
 // the Catch's are flags on his attack that the line reads (types.ts `HitFlag`, L62).
@@ -134,9 +134,22 @@ export function sizePlaced(es: EncSim): void {
 }
 
 /**
- * Sets every Bailiff's hit for this turn (promise 45): his first hit, doubled for each turn he has hit since he came. A
- * foe that came in before the first turn first hits in their first turn; one that came in during a turn sits that
- * turn out (core rule 54) and first hits in the next. Idempotent: it sets the Dues the turn asks, whatever they were.
+ * The Bailiff who stands as a fight opens is just in, as anyone new is (core rule 54): turn 1 shows his hit and waits, and
+ * he hits from turn 2. The owner: "Taking unavoidable T1 damage feels bad." (2026-12-21) New foes "should not attack right
+ * away". (2026-12-06)
+ */
+export function waitsFirst(es: EncSim, s: DebtState): void {
+  if (es.enc.turn !== 1) return;
+  for (const e of es.enc.enemies) if (s.standing.some((b) => b.uid === (e.uid as number))) e.justIn = true;
+}
+
+/** The first turn a foe hits: the one after he came in, and for a debt's Bailiff never a fight's first (`waitsFirst`). */
+const hitsFrom = (s: DebtState, e: EnemyState): number => Math.max(cameIn(e) + 1, s.standing.some((b) => b.uid === (e.uid as number)) ? 2 : 1);
+
+/**
+ * Sets every Bailiff's hit for this turn (promise 45): his first hit until the turn he first hits (`hitsFrom`), and
+ * doubled each turn after it. A foe that came in during a turn sits that turn out (core rule 54) and first hits in the
+ * next. Idempotent: it sets the Dues the turn asks, whatever they were.
  */
 export function sizeHits(es: EncSim, s: DebtState): void {
   const turn = Math.max(1, es.enc.turn);
@@ -145,7 +158,7 @@ export function sizeHits(es: EncSim, s: DebtState): void {
     if (e.hp <= 0) continue;
     const first = firstHitOf(es, s, e);
     if (first === null) continue;
-    const doubled = Math.max(0, turn - cameIn(e) - 1);
+    const doubled = Math.max(0, turn - hitsFrom(s, e));
     const want = Math.round(first * times ** doubled);
     const dues = Math.max(0, want - faceHit(es.game, e.enemy));
     const has = (e.statuses as Readonly<Record<string, number>>)[DUES] ?? 0;
