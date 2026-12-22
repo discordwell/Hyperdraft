@@ -12,7 +12,7 @@
 // Who hears an event is settled as it happens; a line then starts only if its bearer still stands, or if the event is
 // about the bearer itself: one that sinks still does what it does as it sinks.
 
-import type { EncSim, EnemyState, EnemyUid } from "../../../../packages/core/src/index.ts";
+import type { CardId, EncSim, EnemyState, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { emitMech } from "../../../../packages/core/src/index.ts";
 import type { Cause, Ev, FallEv, FallState, Follower, ToldOf, What, Who } from "../types.ts";
 import { FALL, FALL_EV, LINE_MOST } from "../types.ts";
@@ -22,6 +22,7 @@ import { DID, countFight, countTurn } from "./ledger.ts";
 import type { Bearer, Body, CardLine, CardRef } from "./lines.ts";
 import { Ctx } from "./lines.ts";
 import { playAside } from "./play.ts";
+import { fedOnce } from "./run.ts";
 import { saidOf } from "./say.ts";
 import { comeIn, opens } from "./state.ts";
 import { lies, takeLooks } from "./verbs/card.ts";
@@ -31,8 +32,11 @@ import { lift, sink, sinkKin, whoMakesRoom } from "./verbs/join.ts";
 export type Named = { readonly aim: Body | CardRef | null; readonly aims: readonly (Body | CardRef)[]; readonly picked: number };
 export const NOTHING_NAMED: Named = { aim: null, aims: [], picked: 0 };
 
-/** The bodies of an event, where the caller has them: a creature that is gone is on no floor to be looked up. */
-export type Told = { readonly body?: Body; readonly foe?: EnemyState; readonly named?: Named };
+/**
+ * The bodies of an event, where the caller has them: a creature that is gone is on no floor to be looked up. `more`: more of
+ * the same blow follows, and the dead sink after the last of it.
+ */
+export type Told = { readonly body?: Body; readonly foe?: EnemyState; readonly named?: Named; readonly more?: true };
 
 type Waiting = {
   readonly line: CardLine;
@@ -46,6 +50,8 @@ type Waiting = {
   readonly named: Named | null;
   /** The event is about the bearer itself, so it answers though it is gone. */
   readonly own: boolean;
+  /** What set the event off: the card that fed this one (the deck page's lines between two cards). */
+  readonly from: Cause;
 };
 /**
  * What waits: a line; a floor that must make room; the end of an event, where the dead sink; as her turn starts, the cards
@@ -157,7 +163,7 @@ function gather(es: EncSim, s: FallState, ev: Ev, x: Told, into: Item[]): void {
     for (const line of lines) {
       // "From wherever it is" is the floor too.
       if ((line.where !== where && !(where === "floor" && line.where === "anywhere")) || !hears(es, s, line, f, ev.what, body)) continue;
-      into.push({ line, me, cause, n: ev.n, it, sub, foe, blocked: ev.blocked === true, named: body !== null && me === body ? (x.named ?? null) : null, own: f !== null && body !== null && isFollower(body) && (f === body || topOf(s, f) === topOf(s, body)) });
+      into.push({ line, me, cause, n: ev.n, it, sub, foe, blocked: ev.blocked === true, named: body !== null && me === body ? (x.named ?? null) : null, from: ev.cause, own: f !== null && body !== null && isFollower(body) && (f === body || topOf(s, f) === topOf(s, body)) });
     }
   };
   for (const k of s.kept) add(keptWords(es, k).on[what], "keep", k, null, { by: "card", key: k.key, id: k.card });
@@ -179,7 +185,7 @@ function gather(es: EncSim, s: FallState, ev: Ev, x: Told, into: Item[]): void {
     for (const line of words.on[what] ?? []) {
       // A card in her hand hears a follower come back beside it ("in your hand too"), but for the one that came.
       const there = line.where === "anywhere" || (line.where === "spent" && spent) || (line.where === "floor" && held && ev.what === "lifted" && line.whom === "yours" && (body as Follower | null)?.card !== uid);
-      if (there && hears(es, s, line, null, ev.what, body)) into.push({ line, me, cause, n: ev.n, it, sub, foe, blocked: false, named: null, own: false });
+      if (there && hears(es, s, line, null, ev.what, body)) into.push({ line, me, cause, n: ev.n, it, sub, foe, blocked: false, named: null, from: ev.cause, own: false });
     }
   });
 }
@@ -211,7 +217,7 @@ export function happen(es: EncSim, s: FallState, ev: Ev, x: Told = {}): void {
   if (ev.what === "starts" && es.enc.turn === 1) opens(es, s);
   count(s, ev, x.body ?? bodyOf(es, s, ev.who));
   gather(es, s, ev, x, q.items);
-  q.items.push("dead");
+  if (x.more !== true) q.items.push("dead");
   if (ev.what === "starts") q.items.push("aside");
   if (ev.what === "ends") q.items.push("until");
 }
@@ -220,6 +226,9 @@ export function happen(es: EncSim, s: FallState, ev: Ev, x: Told = {}): void {
 export function makeRoom(s: FallState): void {
   queueOf(s).items.push("room");
 }
+
+/** Something happens and is answered before anything goes on: "when it strikes" comes before the strike lands. */
+export const atOnce = (es: EncSim, s: FallState, ev: Ev, x: Told = {}): void => oneThing(es, s, () => happen(es, s, ev, x));
 
 /** Does `run`, then works through all it set off, and sinks the dead, until nothing of it waits. */
 export function oneThing(es: EncSim, s: FallState, run: () => void): void {
@@ -302,10 +311,17 @@ function begin(es: EncSim, s: FallState, w: Waiting): void {
     }
     if (line.when === "joins" && s.flags[THRICE] === me.id) times = Math.max(times, 3);
   }
+  feeds(es, w);
   tell(es, s, FALL_EV.sounds, 0, { cause: w.cause, ...(me !== null && isFollower(me) ? { who: { f: me.id } } : {}) });
   for (let i = 0; i < times && es.enc.outcome === null; i++) line.run!(c);
   // One that found nothing to do is not spent (Bit of Amber).
   if (!c.did && line.once === "oncefight") spent.splice(spent.indexOf(key), 1);
+}
+
+/** A card of hers has set off another's line: the run keeps the pair. */
+function feeds(es: EncSim, w: Waiting): void {
+  const isCard = (c: Cause): boolean => (c.by === "card" || c.by === "follower") && es.game.content.cards[c.key as CardId] !== undefined;
+  if (w.from.key !== w.cause.key && isCard(w.from) && isCard(w.cause)) fedOnce(es, w.from.key, w.cause.key);
 }
 
 /** Does a line of this body's now, whatever it waits for: "it happens again". */

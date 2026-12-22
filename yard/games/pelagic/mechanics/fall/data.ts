@@ -82,6 +82,12 @@ export function keepsakesHeld(game: Game, run: RunState): readonly { readonly ke
   });
 }
 
+/** Whether she owns this card: what one card alone reads is kept for her who has it. */
+export const owns = (run: RunState, key: string): boolean => {
+  for (const c of Object.values(run.deck)) if (c.card === key) return true;
+  return false;
+};
+
 /** Food it needs to grow up, 0 for one that is never young. */
 export const youngOf = (face: Face): number => face.keywords.reduce((n, k) => (k.kw === "young" ? k.n : n), 0);
 

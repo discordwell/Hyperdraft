@@ -126,11 +126,11 @@ export const GOLD: Cards = {
     cost: cost(1, "glow", "drift"), body: [3, 2],
     plain: {
       text: "When a kin blocks it or strikes it, Dazzle that kin and take this back to your hand unhurt.",
-      rule: ["struck if it!=hunter: dazzle(it); escape()"],
+      rule: ["struck if it is not hunter: dazzle(it); escape()"],
     },
     practised: {
       text: "When a kin blocks it or strikes it, Dazzle that kin and take this back to your hand unhurt. It costs nothing next turn.",
-      rule: ["struck if it!=hunter: dazzle(it); escape(free=1)"],
+      rule: ["struck if it is not hunter: dazzle(it); escape(free=1)"],
     },
     fact: "Leaves a glowing arm stuck to whatever bit it, and jets away.",
   }),

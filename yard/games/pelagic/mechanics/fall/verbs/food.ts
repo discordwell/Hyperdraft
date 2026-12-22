@@ -3,6 +3,7 @@
 import type { EncSim } from "../../../../../packages/core/src/index.ts";
 import type { Cause, FallState, Follower } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
+import { owns } from "../data.ts";
 import { floorStatic, keepsakeStatic, keptWords, ownStatic, stands } from "../floor.ts";
 import { countTurn } from "../ledger.ts";
 import { Ctx } from "../lines.ts";
@@ -29,7 +30,7 @@ export function gulp(es: EncSim, s: FallState, f: Follower, n: number, cause: Ca
   const took = Math.min(n, s.fall);
   if (took <= 0) return 0;
   if (!whole) s.fall -= took;
-  s.ledger.used[`ate ${f.id}`] = 1;
+  if (owns(es.run, "glass_shrimp")) s.ledger.used[`ate ${f.id}`] = 1;
   const who = { f: f.id };
   tell(es, s, how === "eat" ? FALL_EV.eat : FALL_EV.gulp, took, { who, cause });
   let food = took * Math.max(1, ownStatic(es, s, f, "self_eat"));
@@ -87,7 +88,7 @@ export function vent(es: EncSim, s: FallState, n: number, cause: Cause): number 
       damage += burned * before + (burned * (burned - 1)) / 2;
     }
   }
-  s.flags[BURNED] = (s.flags[BURNED] ?? 0) + burned;
+  if (owns(es.run, "black_smoker")) s.flags[BURNED] = (s.flags[BURNED] ?? 0) + burned;
   tell(es, s, FALL_EV.vent, burned, { cause });
   hit(es, s, "hunter", damage, cause);
   happen(es, s, { what: "vents", who: null, n: burned, cause });

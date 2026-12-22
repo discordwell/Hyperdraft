@@ -296,7 +296,8 @@ export function termsOf(g: Game): GameTerms {
       "A follower leaves your floor when it sinks, when it goes back to your hand, and when it leaves and joins again.",
       "A follower that leaves your floor loses what it has grown, unless its card says it keeps it.",
     ], "leave grow"),
-    // The hunt's word stands first, so that "Grows 1" with its capital is the hunt's.
+    // The hunt's words stand first, so that "Grows 1" and "Grown" with their capitals are the hunt's.
+    row(TERM.grown, "Grown", "status", ["Grown"], "How much bigger it is than it began: a kin's body, or each of the hunter's strikes.", ["Grown on a kin is +1/+1 for each food it ate.", "Grown on the hunter makes each of its strikes that much bigger."], "hunt-eats grows"),
     row(TERM.grow, "Grow N", "symbol", ["Grows? [0-9]+", "Grows?"], "Every later strike of the hunter's is N bigger, until the fight ends.", ["A Grow adds to each strike the hunter makes from then on.", "Every hunter Grows 1 on turn 1."], "grows stages"),
     row(TERM.grows, "Grows N", "term", ["grows? [0-9]+", "grows?", "grown", "growth"], "+N power and +N toughness until it leaves your floor.", [
       "What a follower has grown stays from turn to turn.",
@@ -404,7 +405,6 @@ export function termsOf(g: Game): GameTerms {
       "A Dazzled hunter's next strike is halved, and its next two if you Dazzle it twice.",
       "What was Dazzled is so no longer as your next turn starts.",
     ], "dazzled"),
-    row(TERM.grown, "Grown", "status", ["Grown"], "How much bigger it is than it began: a kin's body, or each of the hunter's strikes.", ["Grown on a kin is +1/+1 for each food it ate.", "Grown on the hunter makes each of its strikes that much bigger."], "hunt-eats grows"),
     // ---- the hunt
     row(TERM.stages, "Circles, hunts, frenzies", "term", ["circles", "frenz(?:y|ies|ied)"], "The hunter circles on turn 1, hunts from turn 2, and frenzies from the turn on its plate.", [
       "While the hunter circles, on turn 1, nothing strikes and nothing eats.",
