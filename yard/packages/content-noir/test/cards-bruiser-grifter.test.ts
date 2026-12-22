@@ -117,7 +117,7 @@ const table: Row[] = [
   { id: "kick_him_when_down", rarity: "common", cost: 1, type: "attack", symbols: ["lips"], text: "Deal 6 damage. If the target has half its health or less, deal 6 damage twice more.", upgraded: "Deal 6 damage. If the target has half its health or less, deal 6 damage twice more. Otherwise, apply 6 Bleeding." },
   { id: "bad_alibi", rarity: "common", cost: 1, type: "skill", symbols: ["lips"], text: "Apply 2 Exposed. Draw 1 card.", upgraded: "Apply 2 Exposed to all enemies. Draw 2 cards." },
   { id: "spill_it", rarity: "common", cost: 1, type: "skill", symbols: ["lips", "key"], text: "Draw 1 card, plus 1 for each different status on the target.", upgraded: "Apply 1 Shaken. Draw 1 card, plus 1 for each different status on the target." },
-  { id: "a_little_pressure", rarity: "common", cost: 1, type: "skill", symbols: ["lips", "key"], text: "Apply 2 Bleeding. Spent: apply 1 Shaken to all enemies.", upgraded: "Apply 4 Bleeding. Spent: apply 1 Shaken and 1 Exposed to all enemies." },
+  { id: "a_little_pressure", rarity: "common", cost: 1, type: "skill", symbols: ["lips", "key"], text: "Apply 3 Bleeding. This goes back to your hand.", upgraded: "Apply 3 Bleeding and 1 Shaken. This goes back to your hand." },
   { id: "word_gets_around", rarity: "uncommon", cost: 1, type: "habit", symbols: ["lips"], text: "Each time you apply any Exposed to an enemy, apply 4 Bleeding to it.", upgraded: "Apply 2 Exposed to all enemies. Each time you apply any Exposed to an enemy, apply 4 Bleeding to it." },
   { id: "lose_his_nerve", rarity: "uncommon", cost: 1, type: "skill", symbols: ["wild"], text: "Apply 2 Shaken. If the target has 3 or more Shaken, make it Hesitate. Exhaust.", upgraded: "Apply 2 Shaken to all enemies. If the target has 3 or more Shaken, make it Hesitate. Exhaust." },
   { id: "bleed_him_dry", rarity: "uncommon", cost: 1, type: "skill", symbols: ["boot", "book"], text: "Apply 2 Bleeding, plus 2 for each different status on the target.", upgraded: "Apply 2 Bleeding, plus 2 for each different status on the target. Spent: apply 2 Bleeding to all enemies." },
@@ -472,16 +472,6 @@ describe("Grifter, the doubled pool", () => {
     if (kinds === 3) s = withStatus(withStatus(withStatus(s, 1, "exposed", 1), 1, "shaken", 1), 1, "bleeding", 1);
     const after = play(G, s, 1, 1);
     expect([handUids(after).length, status(after, 1, "shaken")]).toEqual([4 + n, (kinds === 3 ? 1 : 0) + (u ? 1 : 0)]);
-  });
-
-  it.each([[false, 2], [true, 4]])("A Little Pressure (upgraded %s) played applies %i Bleeding to the target only", (u, b) => {
-    const s = play(G, begin("bg_arena", [at("a_little_pressure", u)]), 1, 1);
-    expect([status(s, 1, "bleeding"), status(s, 2, "bleeding"), status(s, 1, "shaken")]).toEqual([b, 0, 0]);
-  });
-  it.each([false, true])("A Little Pressure (upgraded %s) spent applies 1 Shaken (upgraded, and 1 Exposed) to every enemy before they act", (u) => {
-    const s = end(G, begin("bg_biters", [at("a_little_pressure", u)]), [1]);
-    // Shaken, the Biters' 3 lands as 2 each; it drops as their turn ends, and the Exposed you put on is kept (rule 76).
-    expect([s.run.hp, status(s, 1, "shaken"), status(s, 1, "exposed"), status(s, 2, "exposed")]).toEqual([70 - 2 - 2 - 1, 0, u ? 1 : 0, u ? 1 : 0]);
   });
 
   it("Word Gets Around: each Exposed you apply to an enemy is 4 Bleeding on it; Shaken is not", () => {

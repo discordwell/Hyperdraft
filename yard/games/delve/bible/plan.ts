@@ -32,7 +32,7 @@ import { story } from "./story.ts";
  * LN102), 28 (the hand lifts the walls, 2026-12-22) and 29 by fork temper-step (two-a-step), and
  * 34 with its reading. A3 r1's integrator (2026-12-12; synthesis 12.4, the referee's findings 3 and 7) rewrote 4 (Hone's
  * kept tier), 5 and 12 (Temper keeps its block; Light the Room reads the lights), 13 (the found cards' draw), 18 (a wall
- * that lies flat), 20, 25 (separate hits; a footing), 28 (every Fold counts; every wall), 29 (Temper as B1), 32 (the
+ * that lies flat), 20, 25 (separate hits), 28 (every Fold counts; every wall), 29 (Temper as B1), 32 (the
  * counts that rise) and 33 (Light the Room as LN167 R2 left it).
  */
 export const PROMISES = [
@@ -65,7 +65,7 @@ export const PROMISES = [
   "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
   "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
   "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap but the Den Mother's.",
-  "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires, and what a footing laid to its left in that Work has count as one: with c Cairns, 1 + c(c+1)/2 hits, each its own, on the foe in front as it lands. Nothing else adds to it, and Temper does not raise it.",
+  "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires: with c Cairns, 1 + c(c+1)/2 hits, each its own, on the foe in front as it lands. Nothing else adds to it, and Temper does not raise it.",
   "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile.",
   "The dark hides a foe's next move and never the order of its moves.",
   // T5 r10 (2026-12-11, the fixer; LN111): the Fold that does not count rings nothing, as a second Temper does not.
@@ -90,7 +90,7 @@ export const PROMISES = [
   // A3 r2 (the true-text C10): the count reads the lights standing, not a tally of those set. A4 r2 (2026-12-18, LN444):
   // one count for light, the lights lit, which every card that makes or reads a light uses and the fight page shows.
   "A light counts where it stands, on the course or beside it, in the one count of lights lit, which every card that makes or reads a light uses and the fight page shows.",
-  "A thing that counts two counts two, and a footing counts as one of its kind, and has every other thing standing count as one, for the cards to its right in the Work it is laid in.",
+  "A thing that counts two counts two.",
   "Landslide throws every Cairn standing down to the discard pile and frees their blocks.",
   "No reward offer holds a card of the starter's kinds.",
   "A boss offers rare cards only, and each common shown raises the next card's chance of a rare until one is shown.",

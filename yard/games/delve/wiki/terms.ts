@@ -667,7 +667,6 @@ export const terms: GameTerms = {
         "Cairns standing is how many Cairns stand on the course. Some cards count as a Cairn, and Heaped Cairn counts as two.",
         "A Cairn counts only on the course and only while it stands.",
         "A card that counts them reads the course as it fires: a Cairn built to its left in this Work counts, one laid to its right does not yet.",
-        "Set the Foot, and everything else standing with it, counts as a Cairn to the cards on its right for the Work it is laid in.",
       ],
       rules: ["course.count"],
     }),

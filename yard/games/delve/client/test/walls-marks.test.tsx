@@ -1,6 +1,6 @@
 // What the walls and stones of the cards round change shows on the thing they change, before Work (2026-12-22): the
 // Guard a Standing Stone keeps on Wren's tag, a Buttress's hit back on the foe's, the cards counted over a Counting
-// Stones, Drive Home's count after a Set the Foot, an arrival put off a turn at the rim, and a wall that comes back.
+// Stones, a Rocking Stone's count, an arrival put off a turn at the rim, and a wall that comes back.
 // Each is held to what the press then does.
 
 import { createElement } from "react";
@@ -122,17 +122,14 @@ describe("the walls' and stones' marks before Work", () => {
     expect(engine.observe(two).turn!.fires.filter((f) => f.uid === hand[1]).map((f) => f.times)).toEqual([1, 2]);
   });
 
-  it("Drive Home's count after a Set the Foot is every thing standing and the card itself, and its hits are as many", () => {
-    const { s, hand } = bear(["foot", "drive"], [["wall", 0, 10], ["cairn", 1]], 0, 200);
-    const laid = act(s, KEY.lay(hand[0]!, 2), KEY.lay(hand[1]!, 3));
+  it("a Rocking Stone laid beside a Cairn shows the hit of two, Drive Home after it counts both, and they are what the foe takes", () => {
+    const { s, hand } = bear(["foot", "drive"], [["wall", 0, 10], ["cairn", 3]], 0, 200);
+    const laid = act(s, KEY.lay(hand[0]!, 1), KEY.lay(hand[1]!, 2));
     const turn = engine.observe(laid).turn!;
-    // The wall, the Cairn and Set the Foot: three, so 1 + 6 hits.
-    expect(turn.scales[hand[1]!]).toEqual({ op: "hitStanding", count: 3, times: 7 });
-    expect(turn.dealt[hand[1]!]).toHaveLength(7);
-    expect(foe(act(laid, KEY.work)).hp).toBe(foe(s).hp - turn.dealt[hand[1]!]!.reduce((a, d) => a + d.amount, 0));
-    // Laid to its left, Drive Home counts the Cairn alone.
-    const before = engine.observe(act(s, KEY.lay(hand[1]!, 2), KEY.lay(hand[0]!, 3))).turn!;
-    expect(before.scales[hand[1]!]).toEqual({ op: "hitStanding", count: 1, times: 2 });
+    expect(turn.dealt[hand[0]!]!.map((d) => d.amount)).toEqual([10]);
+    expect(turn.scales[hand[1]!]).toEqual({ op: "hitStanding", count: 2, times: 4 });
+    const all = [...turn.dealt[hand[0]!]!, ...turn.dealt[hand[1]!]!].reduce((a, d) => a + d.amount, 0);
+    expect(foe(act(laid, KEY.work)).hp).toBe(foe(s).hp - all);
   });
 
   it("an arrival a Brace the Door puts off wears it at the rim, and one held back before does not", () => {

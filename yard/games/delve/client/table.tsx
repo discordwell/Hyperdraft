@@ -1771,7 +1771,7 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
     const line = opLine(op, tier, t, undefined, own);
     if (line !== "") parts.push(line);
   }
-  // A3 r1 (the integrator, P-counts's join): what a card counts as (a Cairn, two, a footing for the cards to its right).
+  // A3 r1 (the integrator, P-counts's join): what a card counts as (a Cairn, two).
   const field = fieldLine(data, own);
   if (field !== "") parts.push(field);
   // The noise a spike makes at each fire (words.ts `ringText`), as an op that makes noise shows it: Raise the Fold's
@@ -1849,12 +1849,10 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   if (has("fireHand") || has("edgesFromHand")) return "fires";
   if (has("exhaustJunk")) return "exhausted";
   if (has("mend") && has("hitPer")) return "health";
-  if (data.kind === "spike" || has("edgeTier") || has("hitPer")) return "spike";
+  if (data.kind === "spike" || has("edgeTier") || (has("hitPer") && data.kind !== "stands")) return "spike";
   if (data.kind === "stands") return "stands";
   // Night Eyes gives the next card a tier too (2026-12-22): its own mark is what it shows.
   if (has("reveal")) return "reveal";
-  // Set the Foot raises the next card at the higher metals only; its job is what counts as a Cairn (2026-12-22).
-  if (data.footing !== undefined) return "cairn";
   if (has("tierKeep")) return "hone";
   if (has("climb")) return "grain";
   if (has("tier")) return "tier";
@@ -2177,7 +2175,6 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
     case "hitStanding":
       return {
         title: `${name}: ${plural(s.count, "Cairn", "Cairns")}`,
-        // 2026-12-22: "count", not "stand": after a Set the Foot all that stands counts as one, and so does the card itself.
         line: s.count === 0 ? `No Cairn stands on the course when it fires, so it hits for ${size}. Each Cairn standing makes it hit harder.` : `${s.count === 1 ? "One Cairn counts" : `${s.count} Cairns count`} when it fires, so it hits for ${size * s.times}.`,
       };
     case "countLaid": {
