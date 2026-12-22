@@ -156,11 +156,16 @@ export const startRail = (_W: number, H: number): number => Math.round(Math.min(
 // ---- what the crew say in its fight --------------------------------------------------------------------------------------
 
 /**
- * What the crew say as something new is first there to see, a line a turn: a carriage alight on the first, a cow aboard
- * on the next, and what the lever's last pull does once she can pay for it. Null in a run, and where there is nothing new.
+ * What the crew say as something new is there to see, a line a turn: a carriage alight on the first; on the next, with the
+ * whole train still aboard, what the lever's last pull does, while she can pull it; then what the cows aboard do. Null in
+ * a run, and where there is nothing new. Regression (played, 2026-12-22): "Pull that lever all the way" was said on turn
+ * 3, to a player who had just pulled it and could not again.
  */
 export function crewSays(o: LtObs | null): { readonly by: string; readonly text: string } | null {
   if (o?.start?.at !== "fight" || o.inner.screen.view !== "encounter") return null;
-  const line = ([null, ["stoker", "fire"], ["ox", "cows"], ["stoker", "wide"]] as const)[o.inner.screen.turn];
-  return line == null ? null : { by: castName(line[0]), text: bible(`start/${o.start.id}/${line[1]}`) };
+  const { turn } = o.inner.screen;
+  const wide = o.inner.legal.some((l) => l.action.t === "endTurn" && l.action.payload.endsWith(":wo"));
+  const cows = o.fight?.train.flatcars.some((f) => (f.cows ?? 0) > 0) === true;
+  const line = turn === 1 ? (["stoker", "fire"] as const) : turn === 2 && wide ? (["stoker", "wide"] as const) : turn === 3 && cows ? (["ox", "cows"] as const) : null;
+  return line === null ? null : { by: castName(line[0]), text: bible(`start/${o.start.id}/${line[1]}`) };
 }
