@@ -4,7 +4,11 @@
 //   node games/only-skating/players/below.ts --road free,down,street --row careful --runs 40 [--from 0] [--holds can_of_worms] --out below.jsonl
 //   node games/only-skating/players/below.ts --read below.jsonl [more.jsonl]
 //   node games/only-skating/players/below.ts --choice --row careful --runs 100 [--from 0]
+//   node games/only-skating/players/below.ts --each can_of_worms,finders_keepers,stamp_of_approval,nobody --row careful --runs 40 --doors doors.jsonl --out each.jsonl
 //
+// `--each`: what each of them is worth, from the same door. A run is played down to the page Old No's prize is on, kept
+// in `--doors` (a seed that is there is not played to it again, whatever the parts have come to do since), and goes on
+// from it once with each of them, and once with nobody.
 // `--holds`: only the runs whose undercity holds that one, of the seeds asked for. `--choice` plays each run only as far as its own choice (the hole, and the ladder for whoever went down) and counts them.
 //
 // A run is a line of the file as soon as it ends (rows.ts's own, with the road she took and what she brought up), and a run
@@ -12,10 +16,10 @@
 // how many came through Act 1, and what came up with her.
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
-import type { LegalAction, Observation } from "../../../packages/core/src/index.ts";
+import type { GameState, LegalAction, Observation } from "../../../packages/core/src/index.ts";
 import type { Bot, Decision, PublicModel } from "../../../packages/sim/src/index.ts";
-import { initialRun, makeMap, seed } from "../../../packages/core/src/index.ts";
-import { seedsOf } from "../../../packages/sim/src/index.ts";
+import { contentHash, initialRun, legalAction, legalActions, makeMap, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { part } from "../content/keys.ts";
 import { PARTS } from "../content/parts.ts";
@@ -80,6 +84,13 @@ const road = (r: Run): Road => {
 };
 const prizeOf = (parts: readonly string[]): string | null => parts.find((p) => PARTS[p as keyof typeof PARTS]?.from === "road") ?? null;
 
+/** What a fight of each act cost her and how many turns it took: where nearly every run is won, this is what still tells them apart. */
+function fightsOf(rs: readonly Row[]): string {
+  const in_ = (a: string) => rs.flatMap((r) => r.fights.filter(([k]) => k.startsWith(a)));
+  const mean = (xs: readonly number[]): string => (xs.reduce((n, x) => n + x, 0) / Math.max(1, xs.length)).toFixed(1);
+  return `      ${["a2", "a3", "a4"].map((a) => `act ${a.slice(1)}: ${mean(in_(a).map(([, i, o]) => i - o))} health and ${mean(in_(a).map(([, , , t]) => t))} turns a fight`).join("; ")}; ${mean(rs.map((r) => r.deck.length))} cards at the end`;
+}
+
 function page(rows: readonly Row[]): string {
   const of = (n: number, all: number): string => `${n} of ${all}${all === 0 ? "" : ` (${Math.round((100 * n) / all)})`}`;
   const line = (name: string, rs: readonly Row[]): string => {
@@ -93,10 +104,41 @@ function page(rows: readonly Row[]): string {
     if (rs.length === 0) continue;
     out.push(line(`sent ${s}`, rs));
     if (s === "free") for (const t of ROADS.slice(1)) out.push(line(`  went ${t}`, rs.filter((r) => r.took === t)));
-    for (const p of new Set(rs.map((r) => r.prize))) if (p !== null) out.push(line(`  with ${p}`, rs.filter((r) => r.prize === p)));
+    for (const p of new Set(rs.map((r) => r.prize))) if (p !== null) out.push(line(`  with ${p}`, rs.filter((r) => r.prize === p)), fightsOf(rs.filter((r) => r.prize === p)));
   }
   return out.join("\n");
 }
+
+/** The run as far as the page with whoever comes up with her on it, or null for one lost before. */
+function toTheDoor(runSeed: number, bot: Bot): GameState | null {
+  let state: GameState = newRun(game, { seed: seed(runSeed), difficulty: "hard" });
+  bot.reset();
+  for (let i = 0; i < 20_000 && state.screen.screen !== "over" && state.run.act === 1; i++) {
+    const open = state.screen.screen === "reward" ? state.screen.queue[0] : undefined;
+    if (open?.choice === "prizeRelic" && open.options.some((r) => PARTS[r as unknown as keyof typeof PARTS]?.from === "road")) return state;
+    state = took(state, bot.decide(observe(game, state), publicModel(game, state)).key);
+  }
+  return null;
+}
+
+function took(state: GameState, key: string): GameState {
+  const legal = legalAction(game, state, key);
+  const r = legal === null ? null : step(game, state, legal.action, { events: false });
+  if (r?.ok !== true) throw new Error(`${key} was not taken`);
+  return r.state;
+}
+
+/** The run past that page, with `who` beside her. */
+function through(door: GameState, who: string): GameState {
+  const at = structuredClone(door) as GameState;
+  if (at.screen.screen !== "reward") throw new Error("no page");
+  const at_ = { ...at, contentHash: contentHash(game.content) };
+  if (who !== "nobody") at.screen.queue[0] = { choice: "prizeRelic", options: [part(who as keyof typeof PARTS)] };
+  const ways = legalActions(game, at_);
+  return took(at_, ways.find((l) => l.action.t === (who === "nobody" ? "leaveRelic" : "takeRelic"))!.key);
+}
+
+const linesOf = (file: string): string[] => (existsSync(file) ? readFileSync(file, "utf8").split("\n").filter((l) => l !== "") : []);
 
 const flag = (name: string): string | undefined => {
   const i = process.argv.indexOf(`--${name}`);
@@ -120,6 +162,25 @@ if (process.argv.includes("--read")) {
     took.set(went, (took.get(went) ?? 0) + 1);
   }
   console.log([...took].map(([k, n]) => `${k} ${n}`).join(", "));
+} else if (flag("each") !== undefined) {
+  const [row, out, doors] = [flag("row") ?? "careful", flag("out")!, flag("doors")!];
+  const kept = new Map(linesOf(doors).map((l) => JSON.parse(l) as { row: string; seed: number; state: GameState | null }).filter((d) => d.row === row).map((d) => [d.seed, d.state]));
+  const done = new Set(linesOf(out).map((l) => JSON.parse(l) as Row).map((r) => `${r.prize} ${r.row} ${r.seed}`));
+  const inner = playerOf(row);
+  const down = sent("down", inner);
+  for (const s of seedsOf("dev", Number(flag("runs") ?? 40), Number(flag("from") ?? 0))) {
+    if (!kept.has(s)) {
+      const state = toTheDoor(s, down);
+      kept.set(s, state);
+      appendFileSync(doors, `${JSON.stringify({ row, seed: s, state })}\n`);
+    }
+    const door = kept.get(s);
+    if (door === null || door === undefined) continue;
+    for (const who of flag("each")!.split(",")) {
+      if (done.has(`${who} ${row} ${s}`)) continue;
+      appendFileSync(out, `${JSON.stringify({ ...playRow(row, s, inner, through(door, who)), road: "down", took: "down", prize: who } satisfies Row)}\n`);
+    }
+  }
 } else if (flag("out") !== undefined) {
   const out = flag("out")!;
   const row = flag("row") ?? "careful";

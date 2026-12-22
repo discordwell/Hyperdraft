@@ -161,7 +161,8 @@ function byThen(i: IntentView, table: StatusTable, w: Pick<Words, "statusCounts"
     const how = w.statusCounts?.[id];
     return how === "none" ? statusNameIn(table, id as never) : how === "adds" ? `${statusNameIn(table, id as never)} +${n}` : `${statusNameIn(table, id as never)} ${n}`;
   };
-  return i.parts.flatMap((p) => (p.part === "hit" ? p.byThen.map((b) => `${b.on === "you" ? "your" : "its"} ${said(b.status, b.stacks)}`) : []));
+  // Several strikes that count the same say it once.
+  return [...new Set(i.parts.flatMap((p) => (p.part === "hit" ? p.byThen.map((b) => `${b.on === "you" ? "your" : "its"} ${said(b.status, b.stacks)}`) : [])))];
 }
 
 /**
@@ -444,7 +445,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
       lines.push('  Answer once with "scry: keep" and the cards to keep, front first, each by its name and number ("Jab #3") or its number ("#3"), separated by commas; each card you leave out goes to your discard pile. "scry: keep" alone discards them all.');
     }
     else if (p.choice === "topdeck") lines.push(`Choose ${p.remaining === 1 ? "a card" : `${p.remaining} cards`} of your hand to put on top of your draw pile.`);
-    else lines.push(`Choose up to ${p.remaining === 1 ? "1 card" : `${p.remaining} cards`} of your hand to ${p.own?.pick ?? "Exhaust"}.`);
+    else lines.push(`Choose ${p.must === true ? "" : "up to "}${p.remaining === 1 ? "1 card" : `${p.remaining} cards`} of your hand to ${p.own?.pick ?? "Exhaust"}.`);
   }
   return lines;
 }
@@ -592,7 +593,9 @@ function board(v: BoardView, w: Words): string[] {
   // Rule 109 (ruling 22): those the act's days still leave room for, and the leads that would lose one today. A game with
   // no days off names none.
   const loses = v.offDutyLosers.length === 0 ? "" : v.offDutyLosers.length === v.leads.length ? "; any lead today loses one" : `; lost by ${v.offDutyLosers.map((l) => v.leads.find((x) => x.lead === l)!.title).join(", ")} today`;
-  const lines = [...callerLines(v), v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyUsable} ${w.daysOff} left${loses}):`];
+  // Who is at the office door, and what he wants, whether or not there is the gold for it: buying is among the acts below.
+  const door = v.door === undefined ? [] : [`${v.door.name}, at the office door today: "${v.door.says}" He sells ${v.door.gets} for ${v.door.price} gold${v.door.card === undefined ? "" : ` (${v.door.card.text})`}${v.door.key === null ? ", more than you have" : ""}.`];
+  const lines = [...callerLines(v), ...door, v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyUsable} ${w.daysOff} left${loses}):`];
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot}${ruleCited(w, "rule 109")}.`);
   if (v.offDutyUsable > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} ${heroHealthWord(w)}${ruleCited(w, "rule 110")}.`);

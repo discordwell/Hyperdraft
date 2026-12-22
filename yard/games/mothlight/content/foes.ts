@@ -122,24 +122,25 @@ const bell = foe(2, "bell", "The Great Bell", "boss", 150, [{ is: "swells", n: 2
 // A keeper who comes back grows while you wait, or fills your deck: felling the first shape is your choice, and Flame comes
 // to you every quiet turn, so without it the safe way was to sit still for good (a reading, 2026-12-22: a hundred turns).
 const mother = foe(2, "boss", "Mother of Bells", "boss", 140, [
-  { is: "answers" }, returns("When it falls her choir rises and sings at once. When they fall, the Great Bell.", [choir.chorister, choir.chorister, choir.chorister], [bell])],
+  { is: "answers" }, returns("When it falls, 3 Choristers rise and sing at once. When they fall, the Great Bell.", [choir.chorister, choir.chorister, choir.chorister], [bell])],
   { after: ["Refrain", hit(7, 2)], attack: ["Toll", hit(17)] }, { after: ["Undersong", block(12), flame(1), hit(9)], attack: ["Final chord", hit(22)] });
 const organist = foe(2, "organist", "The Organist", "boss", 140, [{ is: "dial" }], ["Bass", hit(24)], ["Rest", block(14)], ["Trill", hit(6, 3)]);
 const eel = foe(2, "pipe", "Pipe Eel", "boss", 38, [{ is: "shoal", n: 2 }], ["Blast", hit(5)], ["Wheeze", hit(3), on("shaken", 1)]);
 const organ = foe(2, "organ", "The Drowned Organ", "boss", 145, [
-  { is: "counts", every: 5, hit: 8 }, returns("When it falls its pipes swim free and strike at once. When they fall, the Organist.", [eel, eel, eel], [organist])],
+  { is: "counts", every: 5, hit: 8 }, returns("When it falls, 3 Pipe Eels swim free and strike at once. When they fall, the Organist.", [eel, eel, eel], [organist])],
   ["Prelude", hit(16)], ["Stops out", hit(7, 2)], ["Swell", block(10), flame(2), hit(12)]);
 
 // ---- Act 3, Midnight Sound: the same questions with more at stake ----
 
 const sound = {
-  droplet: foe(3, "drop", "Droplet", "regular", 24, [], ["Drip", hit(8)], ["Burst", hit(11)]),
+  droplet: foe(3, "drop", "Droplet", "regular", 24, [{ is: "joins", into: enemyId("moth_3_jelly"), name: "Moon Drop" }], ["Drip", hit(8)], ["Burst", hit(11)]),
   pearl: foe(3, "crab", "Black Pearl", "regular", 142, [{ is: "hide", n: 8, cracks: 20 }], ["Pincer", hit(21)], ["Black nacre", block(16), shadow], ["Scuttle", hit(10, 2)]),
   heron: foe(3, "gull", "Night Heron", "regular", 172, [{ is: "cornered" }], ["Snatch", shadow, hit(13)], ["Stab", hit(18)], ["Bank", block(8), hit(13)]),
   angler: foe(3, "angler", "Angler", "regular", 155, [{ is: "drinks", n: 5 }], ["Lure", hit(11)], ["Bite", hit(16)]),
   gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "fears" }], ["Close in", hit(26)], ["Smother", on("bleeding"), hit(18)]),
   urchin: foe(3, "urchin", "Black Urchin", "regular", 112, [{ is: "spines", n: 3 }], ["Roll", hit(16)], ["Bristle", block(12), hit(9)]),
-  weight: foe(3, "weight", "Deadweight", "regular", 205, [{ is: "flinches", n: 45 }], ["Haul up", block(14)], ["Drop", hit(38)]),
+  // Two of three guests struck 200 to 300 with a dozen small hits and never met its blow (2026-12-22): here a few great ones count.
+  weight: foe(3, "weight", "Deadweight", "regular", 180, [{ is: "heavy", n: 5 }], ["Haul up", block(14), hit(8)], ["Drop", hit(30)]),
   lamprey: foe(3, "lamprey", "Lamprey", "regular", 130, [{ is: "mends" }], ["Latch", hit(16)], ["Gnaw", hit(6, 3)]),
   ray: foe(3, "ray", "Noon Eater", "elite", 262, [{ is: "eats", n: 3 }], ["Undertow", hit(28), on("shaken")], ["Breach", hit(15, 2)], ["Swallow the sun", flame(3), hit(21)]),
   dial: foe(3, "dial", "Star Dial", "elite", 280, [{ is: "dial" }], ["North", hit(44)], ["East", block(18), hit(20)], ["South", hit(11, 3)], ["West", on("exposed"), shadow, hit(15)]),

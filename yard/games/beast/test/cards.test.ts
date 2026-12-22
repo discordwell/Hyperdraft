@@ -344,7 +344,8 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   wait_for_it: (t) => {
     const { s, uid } = one("eyes", "wait_for_it", t);
     const after = play(s, uid).state;
-    expect(cageIn(after).hype).toBe(num("wait_for_it", t, "hype"));
+    expect([cageIn(after).hype, exhausted(after, uid)]).toEqual([0, true]);
+    expect(cageIn(endTurn(after, "press").state).hype).toBe(hand(after) * num("wait_for_it", t, "hypeByLeft"));
   },
   // A3 r1 (B1): not used up, so it comes round again; its better face gains Hype before it doubles.
   go_viral: (t) => {

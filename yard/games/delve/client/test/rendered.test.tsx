@@ -964,6 +964,22 @@ describe("a card held over a card laid", () => {
     // It stands over the lift: later in the page, on a higher layer.
     expect(over.slice(0, 200)).toContain("z-index:3");
   });
+
+  // Regression (a fresh player, 2026-12-22): a keepsake taken, the cards came up where it had stood, and his next click
+  // took one unread. What comes up under his hand waits before it takes a press (the shell's ui/settle.ts), and the
+  // place for the card he has just picked does not.
+  it("takes no press on what has just come up, but for the places of a card picked", () => {
+    expect(client.settleMs).toBeGreaterThanOrEqual(350);
+    const s = firstFight();
+    const lay = engine.observe(s).legal.find((x) => x.action.t === "lay")!;
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(s);
+    store.send({ kind: "local", msg: { t: "aim", card: (lay.action as { readonly card: number }).card } });
+    const places = renderStore(store).match(/<button[^>]*data-action-key="lay:[^>]*>/g) ?? [];
+    expect(places.length).toBeGreaterThan(0);
+    for (const b of places) expect(b).toContain("data-at-once");
+  });
 });
 
 describe("a night thing's mark on the Fell", () => {
@@ -2378,25 +2394,25 @@ describe("a foe's moves in order (ask T3-moves-order; LN53, LN67)", () => {
 describe("Struck Lode's ore, in the Work being replayed (ask T5-loosed-beat)", () => {
   // T7 r9 integrator, 2026-12-11: beats.tsx held Struck Lode's block lit for the ore it shakes loose, and nothing on the
   // page said why the run bar's ore rose.
-  it("shows the ore shaken loose over its block while it fires, and not at rest", () => {
+  it.each([["lode", "Struck Lode", null], ["burst", "Burst the Vein", "Burst the Vein"]] as const)("shows the ore %s shakes loose over its block while it fires, and not at rest", (kind, name, blast) => {
     const clock = new ManualClock();
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
     store.setSettings({ speed: "normal" });
-    const { s, uid } = withKind(frame("encounter-delve_fight_2"), "lode");
+    const { s, uid } = withKind(frame("encounter-delve_fight_2"), kind);
     store.loadFixture(s);
     store.settleNow();
     const lay = store.obs()!.legal.find((l) => l.action.t === "lay" && l.action.card === uid && l.action.at === 0);
-    expect(lay, "Struck Lode lays on block 1").toBeDefined();
+    expect(lay, `${name} lays on block 1`).toBeDefined();
     expect(store.press(lay!.key)).toBeNull();
     store.settleNow();
-    expect(renderStore(store)).not.toContain(html(looseWords("Struck Lode", 1).title));
+    expect(renderStore(store)).not.toContain(html(looseWords(name, 1, blast).line));
     expect(store.press(KEY.work)).toBeNull();
     let seen = false;
     for (let t = 0; t < 400 && !seen; t++) {
       clock.advance(25);
-      seen = renderStore(store).includes(html(looseWords("Struck Lode", 1).title));
+      seen = renderStore(store).includes(html(looseWords(name, 1, blast).line));
     }
-    expect(seen, "the ore shaken loose shows while Struck Lode fires").toBe(true);
+    expect(seen, "the ore shaken loose shows while it fires, and whose it is").toBe(true);
   });
 });
 

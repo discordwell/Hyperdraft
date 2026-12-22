@@ -7,6 +7,7 @@ import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { digAt, LIFT, sizeAt, stepsAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { KEEP } from "../../mechanics/course/keepsakes.ts";
+import { oreWonOf } from "../../mechanics/course/ops/dig.ts";
 import { PLACES } from "../../mechanics/types.ts";
 import { fight, HP } from "../helpers/pack-fight.ts";
 import type { Card, Fight, Foe } from "../helpers/pack-fight.ts";
@@ -16,6 +17,8 @@ const M = (tier: number): number => sizeAt(COURSE_TUNING, { m: 1, plus: 0 }, tie
 const D = (tier: number): number => digAt(COURSE_TUNING, tier);
 const L = (tier: number): number => stepsAt(LIFT, tier);
 
+/** Burst the Vein's hit for `n` ore: 2 for the first at stone, as M grows, and that much more for each than for the one before. */
+const blast = (n: number, tier = 1): number => (sizeAt(COURSE_TUNING, { m: 0.4, plus: 0 }, tier) * n * (n + 1)) / 2;
 const at = <T>(f: (t: number) => T): T[] => TIERS.map(f);
 /** A seam nothing here empties, of a metal every tier digs, and what a stone Pick on the face takes from it. */
 const RICH = { metal: 0, ore: 5000 };
@@ -133,34 +136,63 @@ describe("Look for Flaws: every foe gains M Cracks for each light lit", () => {
   });
 });
 
-describe("Burst the Vein: after this Work, it shakes one ore loose, and every foe takes 0.4 M more with each ore this Work and each before it beyond the seam's own", () => {
-  /** What each ore adds to the one before: 2 at stone, and as M grows. */
-  const B = (tier: number): number => sizeAt(COURSE_TUNING, { m: 0.4, plus: 0 }, tier);
-  const rise = (n: number): number => (n * (n + 1)) / 2;
+describe("Burst the Vein: after this Work, it shakes one ore loose, and every foe takes 0.4 M more with each ore of this Work and each before it beyond the seam's own", () => {
   it("counts what the Pick on the face digs after it, wherever it lies", () => {
     for (const t of TIERS) {
       const f = fight([["burst", t], "pick"], { seam: RICH }).work("0@0 1@3");
       expect(f.course.dug).toBeGreaterThan(0);
-      expect([f.hurt(0), f.hurt(1)]).toEqual([B(t) * rise(f.course.dug + 1), B(t) * rise(f.course.dug + 1)]);
+      expect([f.hurt(0), f.hurt(1)]).toEqual([blast(f.course.dug + 1, t), blast(f.course.dug + 1, t)]);
       expect(f.events(0)).toContain("acted");
     }
   });
   it("counts nothing of an earlier Work's dig within the seam's own ore: with nothing dug, its own loose ore alone", () => {
     const f = fight(["burst", "pick"], { seam: RICH }).work("1@3").work("0@0");
-    expect(f.hurt()).toBe(B(1));
+    expect(f.hurt()).toBe(blast(1));
   });
   it("counts each ore once in the Work it is dug: ore past the seam's own is not counted twice", () => {
     // Shake Loose's two and its own one are beyond the seam's own from the first.
     const f = fight(["burst", "shake"]).work("0@0 1@1");
     const loose = f.hurt(1) - M(1);
-    expect(loose).toBe(rise(3) * B(1));
+    expect(loose).toBe(blast(3));
     // The next Work, with nothing dug in it, counts them as beyond the seam's own, and one more.
     const before = f.hurt(1);
-    expect(f.work("0@0").hurt(1) - before).toBe(rise(4) * B(1));
+    expect(f.work("0@0").hurt(1) - before).toBe(blast(4));
   });
   it("counts Mother Lode's second count of an ore as one more", () => {
     const f = fight(["burst", "pick", "motherlode"], { seam: RICH }).work("2@0 0@1 1@3");
-    expect(f.hurt()).toBe(B(1) * rise(2 * f.course.dug + 1));
+    expect(f.hurt()).toBe(blast(2 * f.course.dug + 1));
+  });
+});
+
+// Its price (2026-12-22): a fresh player won Act 1 on Hard by it alone, every fight over by the second turn, and kept all the
+// ore for the forge. With all of its Work's ore gone, a deck built round it lost the road: half goes.
+describe("Burst the Vein's price: half the ore of its Work, rounded up, goes up in its blast, and the rest is hers", () => {
+  const won = (f: Fight): number => oreWonOf(f.course);
+  const half = (ore: number): readonly [hers: number, gone: number] => [Math.floor(ore / 2), Math.ceil(ore / 2)];
+  it("keeps half its own Work's ore, and all that was dug before it and after it", () => {
+    const f = fight(["burst", "pick"], { seam: RICH }).work("1@3"), kept = won(f);
+    expect(kept).toBeGreaterThan(0);
+    f.work("0@0 1@3");
+    const [hers, gone] = half(f.course.dug - kept + 1);
+    expect([won(f), f.course.burnt]).toEqual([kept + hers, gone]);
+    expect(f.events(0)).toContain("burnt");
+    expect(won(f.work("1@3"))).toBe(2 * kept + hers);
+  });
+  it("leaves her the ore beyond the seam's own that an earlier Work shook loose, which it counts", () => {
+    const f = fight(["burst", "shake"]).work("1@1");
+    expect(won(f)).toBe(2);
+    expect(won(f.work("0@0"))).toBe(2);
+    expect([f.course.beyond, f.course.burnt]).toEqual([3, 1]);
+  });
+  it("two in a Work both hit for all of it, and it goes up once", () => {
+    const f = fight(["burst", "burst", "pick"], { seam: RICH }).work("0@0 1@1 2@3");
+    expect(f.hurt()).toBe(2 * blast(f.course.dug + 2));
+    expect([won(f), f.course.burnt]).toEqual(half(f.course.dug + 2));
+  });
+  it("what Mother Lode counts over again was never ore, so the purse loses only what was dug, and Struck Lode stands on", () => {
+    const f = fight(["burst", "pick", "motherlode", "lode"], { seam: RICH }).work("2@0 0@1 3@2 1@3");
+    expect([won(f), f.course.burnt]).toEqual(half(f.course.dug + 2));
+    expect(f.course.built.map((b) => b.at)).toEqual([0, 2]);
   });
 });
 

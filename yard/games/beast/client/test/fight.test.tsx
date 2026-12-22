@@ -9,7 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { CaseId, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
+import type { ActionId, CaseId, EnemyId, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
 import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
@@ -733,13 +733,13 @@ describe("Hype in a deck that reads none", () => {
   // Regression (G2 r1 p1, the first-timer, 2026-12-17): with The Biscuit Tin and Wait For It in a deck where no card read
   // Hype, no Hype count was on the page: Wait For It played, Block rose, and the Hype it gained showed nowhere.
   it("draws the Hype a card raised, says behind its hover what would turn it into something, and states it in the facts", () => {
-    let s = fightOf("moths", [...STARTER, "wait_for_it"], ["wait_for_it", "duck", "surprise", "surprise", "hello"]);
+    let s = fightOf("moths", [...STARTER, "reaction_shot"], ["reaction_shot", "duck", "surprise", "surprise", "hello"]);
     expect(render(s).markup).not.toContain(`data-value-of="${VALUE.hype}"`);
-    s = play(s, "wait_for_it");
+    s = play(s, "reaction_shot");
     const o = engine.observe(s);
     expect(o.turn?.cage.hype ?? null).toBeNull();
-    // The Hype Wait For It gives, by its own card (A3 r1: 3, where it gave 2).
-    const raised = KINDS.wait_for_it.base.ops.flatMap((op) => ("cage" in op && op.cage === "hype" ? [op.n] : []))[0]!;
+    // The Hype Reaction Shot gives with nothing in the cage, by its own card (Wait For It pays as the turn ends, 2026-12-22).
+    const raised = KINDS.reaction_shot.base.ops.flatMap((op) => ("cage" in op && op.cage === "hype" ? [op.n] : []))[0]!;
     expect(raised).toBeGreaterThan(0);
     expect(o.hype).toBe(raised);
     const { markup } = render(s);
@@ -865,7 +865,8 @@ describe("the cards Wait For It leaves", () => {
       most.push({ box: h.box.map((c) => c.uid), exhausted: h.exhausted });
     }
     expect(most.some((x) => left.every((u) => x.box.includes(u)))).toBe(true);
-    expect(most.every((x) => x.exhausted === 0)).toBe(true);
+    // Wait For It alone is used up.
+    expect(most.every((x) => x.exhausted === 1)).toBe(true);
     expect(most[most.length - 1]!.box).toEqual([]);
   });
 });
@@ -1183,6 +1184,27 @@ describe("a thing's hover", () => {
     const r = render(example());
     const moth = encOf(example()).enemies.find((e) => e.enemy === thingId("moth"))!;
     expect(r.markup).toContain(movesLine(moth.enemy as string)!);
+  });
+
+  // Regression (2026-12-22): the Drain Hands' hover told of two ways they open in other fights, four lines of its twelve, and
+  // at 1024 by 768 it lay over the cage's prices.
+  it("says what this fight has it open with, once, and nothing of how it opens in others", () => {
+    const g = gameAt(null);
+    // One that makes its order's own first move twice (the Fence Walker's) can't be told apart by the move it makes.
+    const inOrder = (enemy: EnemyId, id: ActionId | undefined): boolean => { const { then } = g.content.enemies[enemy]!.pattern; return id !== undefined && then.kind === "cycle" && then.order.includes(id); };
+    const slots = Object.values(g.content.cases).flatMap((c) => c.enemies).filter((s) => (s.opensWith ?? []).length > 0 && !inOrder(s.enemy, s.opensWith![0]));
+    expect(slots.length).toBeGreaterThan(0);
+    for (const { enemy, opensWith } of slots) {
+      const [first, second] = opensWith!;
+      const nameOf = (id: ActionId) => g.content.enemies[enemy]!.pattern.actions.find((a) => a.id === id)!.name;
+      const opening = movesLine(enemy as string, g, first)!;
+      expect(opening, enemy).toMatch(/^After this move /);
+      if (second !== undefined) expect(opening, enemy).toContain(`After this move comes ${nameOf(second)}`);
+      const { then } = g.content.enemies[enemy]!.pattern;
+      const later = movesLine(enemy as string, g, then.kind === "cycle" ? then.order[0] : then.options[0]!.action)!;
+      expect(later, enemy).not.toContain("After this move");
+      for (const line of [opening, later, movesLine(enemy as string, g)!]) expect(line, enemy).not.toContain("some fights");
+    }
   });
 
   // Regression (A4 r3, the fixer, 2026-12-21; LN746): the content gave the gate's things what A Hundred Days does to them,

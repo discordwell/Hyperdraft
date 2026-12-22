@@ -8,6 +8,8 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { HARD_LINE } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
 import type { Difficulty, ViewProps } from "../../../../packages/shell/src/game.ts";
+import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
+import { useComing } from "../../../../packages/shell/src/art/use-coming.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { DealOffer, DealWall } from "../../../../packages/shell/src/ui/Deals.tsx";
@@ -86,6 +88,14 @@ function Way(props: { readonly v: string; readonly name: string; readonly line: 
   );
 }
 
+const PIP = art.picture("panel/pip")!;
+
+/** Pip, in a small copy of the picture until the picture is here: on a slow line's first visit the quay stood empty for a second. */
+function OnTheQuay() {
+  const c = useComing(PIP, () => svgUrl('<svg xmlns="http://www.w3.org/2000/svg"/>'), { across: 470, fit: "contain" });
+  return <img ref={c.ref} src={PIP} alt="" draggable={false} onLoad={c.onLoad} style={{ aspectRatio: "6 / 5", ...c.style }} />;
+}
+
 export function NewRun(props: Props) {
   const store = useStore();
   const { save } = props.model.shell;
@@ -122,7 +132,7 @@ export function NewRun(props: Props) {
     >
       <div className="setting-out" data-deals={laid ? "" : undefined}>
         <div className="pip" aria-hidden="true">
-          <img src={art.picture("panel/pip") ?? undefined} alt="" draggable={false} />
+          <OnTheQuay />
         </div>
         <div className="setting-how">
           <div data-tip-clear="" className="ways" role="radiogroup" aria-label="Difficulty">

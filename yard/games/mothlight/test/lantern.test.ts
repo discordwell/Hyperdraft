@@ -102,7 +102,8 @@ it("a move that exposes you first shows the hit it will really deal", () => {
 // Three people who had never seen the game won their first Hard runs with 16 to 28 Flame at the start of every fight of
 // Act 3, and no foe there had a turn (2026-12-22). A streak is the act's now: its beacon takes the lights.
 it("a beacon takes the lights a win would have kept but one, for max health, and the next act begins with that one", () => {
-  const boss = (act: ActNo) => String(game.content.acts.find((a) => a.act === act)!.boss.fallback).replace("moth_", "");
+  // In Act 1 the Harbour Master: the Buoy King gets up from a blow that leaves 1.
+  const boss = (act: ActNo) => (act === 1 ? "1_quay" : String(game.content.acts.find((a) => a.act === act)!.boss.fallback).replace("moth_", ""));
   const at = (act: ActNo, lit: number) => {
     const s = fresh(boss(act));
     s.run.hp = 40;
@@ -117,10 +118,7 @@ it("a beacon takes the lights a win would have kept but one, for max health, and
   expect(lanternOf(won.run)).toMatchObject({ lit: 1, last: "given", gave: 8 });
   expect(won.run.maxHp - one.run.maxHp).toBe(8);
   expect(won.run.hp).toBeGreaterThanOrEqual(48);
-  // The Buoy King gets up again from a blow that leaves other than 1.
-  const up = play(at(1, 3), "play:1:e1");
-  if (up.screen.screen === "encounter") up.screen.enc.enemies[0]!.hp = 1;
-  const missed = play(up, "play:4", "play:2:e2");
+  const missed = play(at(1, 3), "play:1:e1");
   expect(lanternOf(missed.run)).toMatchObject({ lit: 0, last: "out" });
   expect(missed.run.maxHp).toBe(one.run.maxHp);
 });

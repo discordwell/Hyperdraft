@@ -117,6 +117,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
 
   // A guard's net on its hoop, with his cards in it.
   net: { svg: line("M3 6.4h18M4.6 6.4c0 8.4 2.6 14 7.4 14s7.4-5.6 7.4-14M9 6.4c0 6 1 10.6 3 13.6M15 6.4c0 6-1 10.6-3 13.6M5.2 11.4h13.6M7 16h10", 1.6), title: "In the net" },
+  // A Cell for Two: a heart for a thing in there with someone, and half of one for whoever is left over.
+  paired: { svg: inked("M12 20.8C5.2 15.6 2.4 12.2 2.4 8.4a4.9 4.9 0 0 1 9.6-1.6 4.9 4.9 0 0 1 9.6 1.6c0 3.8-2.8 7.2-9.6 12.4Z", PALETTE.pink), title: "Paired" },
+  leftOver: { svg: inked("M12 20.8C5.2 15.6 2.4 12.2 2.4 8.4a4.9 4.9 0 0 1 9.6-1.6l-2.6 4 3.4 2.6-3 3Z", PALETTE.pink) + line("M15.6 4.2a4.9 4.9 0 0 1 6 4.2c0 3-1.8 5.8-5.6 9", 1.6), title: "Left over" },
   // A thing not in the cage: a figure on open floor.
   loose: { svg: inked(PERSON(12, 1.15), PALETTE.lilac, 1.4) + line("M2 21.6h20", 2), title: "Loose" },
 
@@ -158,8 +161,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   swing: { svg: inked("M3 5l6-2 6 2v6c0 5-2.6 8-6 10-3.4-2-6-5-6-10Z", PALETTE.tileLight, 1.6) + line("M9 11.6h11.4M16.8 7.6l4 4-4 4", 2.4), title: "Swings back on him" },
   // The scare's burst with an arrow going down: Fright coming off the thing.
   mend: { svg: inked(burst(8, 7.8, 4.2, -Math.PI / 2, 9.2, 10.4), PALETTE.pink, 1.4) + line("M18.6 5v14M15.2 15.6l3.4 3.4 3.4-3.4", 2.2), title: "Fright off" },
-  // A nerve in three parts, one of them gone.
-  parts: { svg: line("M3 8h18v8H3ZM9 8v8M15 8v8", 1.8) + solid("M3 8h6v8H3Z", PALETTE.tileLight), title: "Nerve in parts" },
+  // One of the Doorman's keys, its bow up and its bit down.
+  key: { svg: inked(ellipse(12, 7, 4.6, 4.6), PALETTE.lemon, 1.8) + dot(12, 7, 1.7) + line("M12 11.8v9.4M12.4 16.2h3.8M12.4 20h4.8", 2.4), title: "Key" },
   lost: { svg: solid(burst(8, 8, 4)) + line("M3.4 3.4l17.2 17.2", 2.6) + line("M3.4 3.4l17.2 17.2", 1, PALETTE.paper), title: "Skips its move" },
   // A4 r3 (LN715): Derealizing, a figure going to dashes.
   // An hourglass: what is written beside it comes a turn from now.

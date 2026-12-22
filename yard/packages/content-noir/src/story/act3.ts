@@ -16,19 +16,19 @@ import type { ActStory, CaseStory, DayOffStory, LeadStory } from "./types.ts";
 
 /** The last how of the run, before the ending's panels: the doorstep and the last image are theirs, not the how's. */
 const underCrownHill = {
-  speaker: "augie",
+  speaker: "bust/ashworth",
   knows: [],
-  cracked: [],
+  cracked: ["I find I'm overdrawn, Mr. Sloane."],
   picture: { cracked: "close/ashworth_house" },
 } as const;
 
 export const act3Cases: readonly CaseStory[] = [
   // --- The cold open
   {
-    case: THE_CIVIC_IMPROVEMENT_BALL, speaker: "augie", knows: ["hill", "press"],
+    case: THE_CIVIC_IMPROVEMENT_BALL, speaker: "bust/ashworth", knows: ["hill", "press"],
     picture: { cracked: "close/ball" },
-    cracked: [],
-    passed: [],
+    cracked: ["Thank you, Mr. Sloane. I've been served before. I simply outlive the paper."],
+    passed: ["You have broken several of my ushers, Mr. Sloane. I'll put them on your account."],
     hands: {},
   },
 
@@ -37,14 +37,14 @@ export const act3Cases: readonly CaseStory[] = [
     case: THE_READING_ROOM, speaker: "bust/dot", knows: [],
     picture: { cracked: "close/reading_room" },
     cracked: ["That's your name next to mine, mister. You'll tell the judge about that."],
-    passed: [],
+    passed: ["Nobody left to say quiet, mister. Hold the lamp."],
   },
 
   // --- The pool leads' cases
   {
     case: MAN_IN_THE_RAIN, speaker: "bust/tuesday", knows: ["jungle", "rail", "flats"],
     picture: { cracked: "close/man_in_the_rain", when: [{ when: [on(JOE_PUT_DOWN)], then: "close/man_in_the_rain.gone" }] },
-    cracked: [],
+    cracked: ["You said his name, and he came to the fire. Nobody'd said it since August."],
     swap: [{
       when: [on(JOE_PUT_DOWN)],
       then: { cracked: ["You never said his name, Sloane. His mark stays on my pillar."] },
@@ -55,14 +55,14 @@ export const act3Cases: readonly CaseStory[] = [
     case: LAMPLIGHTERS_ROUND, speaker: "bust/yard_man", knows: ["rail", "flats"],
     picture: { cracked: "close/new_lamp" },
     cracked: ["Last time they lit a new lamp down here, the jungle was empty by spring."],
-    passed: [],
+    passed: ["They all went down, and not one of them hollered. Did you notice that?"],
     hands: {},
   },
   {
     case: STOP_PRESS, speaker: "bust/foreman", knows: ["press", "street"],
     picture: { cracked: "close/stop_press", when: [{ when: [on(FIRE_UNANSWERED)], then: "close/stop_press.fire_unanswered" }] },
     cracked: ["Take them with you. Nobody in that column is dead yet."],
-    passed: [],
+    passed: ["They paid for that page in advance. I'm going to run it blank."],
     hands: {},
   },
 
@@ -82,23 +82,25 @@ export const act3Cases: readonly CaseStory[] = [
     hands: {},
   },
   {
-    case: EVERY_DEATH, speaker: "augie", knows: ["morgue", "hill"],
+    case: EVERY_DEATH, speaker: "bust/doc", knows: ["morgue", "hill"],
     picture: { cracked: "close/every_death" },
-    cracked: [],
+    cracked: ["Leave the October books with me, Augie. I'm going to write in what they died of."],
     hands: {},
   },
 
   // --- The street, the same cracked or passed.
   {
-    case: SHELL_GAME_3, speaker: "augie", knows: ["hill", "street"],
+    case: SHELL_GAME_3, speaker: "bust/rosa", knows: ["hill", "street"],
     picture: { cracked: "close/split_pea" },
-    cracked: [],
+    cracked: ["There was a pea after all? Every one of my swells swore there wasn't."],
+    passed: ["You flattened them. My swells are still scrubbing at that chalk."],
     hands: {},
   },
   {
     case: COAL_CELLAR_3, speaker: "bust/super", knows: ["flats", "street"],
     picture: { cracked: "close/coal_cellar.a3" },
-    cracked: [],
+    cracked: ["It's lit. That long white thing, did you see it? No. Don't tell me."],
+    passed: ["It's quiet down there now. I'm moving to my sister's all the same."],
     hands: {},
   },
   {
@@ -108,21 +110,24 @@ export const act3Cases: readonly CaseStory[] = [
     hands: {},
   },
   {
-    case: TWO_DRUNKS_3, speaker: "augie", knows: ["docks"],
+    case: TWO_DRUNKS_3, speaker: "bust/stevedore", knows: ["docks"],
     picture: { cracked: "close/ushers" },
-    cracked: [],
+    cracked: ["They said they'd buried a nobody. I asked them his name, and they had it written down."],
+    passed: ["They bought me four drinks before you knocked them flat. I feel bad about it."],
     hands: {},
   },
   {
     case: PADDY_WAGON_3, speaker: "bust/drifter", knows: ["rail", "precinct", "jungle"],
     picture: { cracked: "close/paddy_wagon.a3" },
-    cracked: [],
+    cracked: ["I've washed it twice, Mr. Sloane. It comes back white."],
+    passed: ["Did you see who drove that wagon off, Mr. Sloane? I didn't either."],
     hands: {},
   },
   {
-    case: DEAD_CART, speaker: "augie", knows: ["docks", "morgue"],
+    case: DEAD_CART, speaker: "bust/doc", knows: ["docks", "morgue"],
     picture: { cracked: "close/dead_cart.a3" },
-    cracked: [],
+    cracked: ["I offered to write his name on it, Augie. She's doing it herself."],
+    passed: ["She walked past every man you put down, Augie, and went straight to him."],
     hands: {},
   },
   {
@@ -134,7 +139,8 @@ export const act3Cases: readonly CaseStory[] = [
   {
     case: LAST_CAR, speaker: "bust/motorman", knows: ["street", "hill"],
     picture: { cracked: "close/last_car" },
-    cracked: [],
+    cracked: ["That's the first one I've brought back down in a month."],
+    passed: ["Who's going to take these fellows off my car? It's the end of the line."],
     hands: {},
   },
 

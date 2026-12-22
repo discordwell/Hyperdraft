@@ -30,6 +30,7 @@ import { stepsAt } from "../mechanics/course/tiers.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { growsTo, tierName, tiers } from "../mechanics/course/words.ts";
 import type { Grows } from "../mechanics/course/words.ts";
+import { kindNamed } from "../mechanics/course/who.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import type { Count, CourseCardData, CourseOp } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
@@ -37,8 +38,8 @@ import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid
 import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import { emptyChips, sandWords } from "./left.tsx";
 import { CREEPS, CrawlerMark, FoeThings, GONE, LEAVES, MOVED_CSS, crawlerWidth, doneTo, goesBy, headsOver, movedBy, overStanding, WallStruck, type DoneTo } from "./foe-things.tsx";
-import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
-import { HAND_WIDEST, PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek, encounterOf } from "./table.tsx";
+import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
+import { HAND_WIDEST, NOBODY, PEEK_LINE, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek, encounterOf } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
@@ -234,8 +235,9 @@ function Aimed(props: { readonly cell: Rect; readonly held: Spot; readonly at: n
       // Its name is the lay's ("Lay Pick on block 2"), as its aria-label: no hidden words inside it, which the screen
       // checks read as words cut inside a control (T7 integrator, 2026-12-09).
       <span style={{ display: "contents" }} onPointerOver={(e) => e.pointerType === "mouse" && props.over(h.key)} onPointerOut={() => props.over(null)}>
-        {/* Over a laid card it says how that one makes room, and which goes back to the hand. */}
-        <ActionButton actionKey={h.key} tip={h.back === undefined ? undefined : tip} style={{ ...style, border: "var(--stroke-heavy) solid var(--focus)" }}>
+        {/* Over a laid card it says how that one makes room, and which goes back to the hand. It comes up as the card is
+            picked and takes it at once (index.tsx `settleMs`). */}
+        <ActionButton actionKey={h.key} tip={h.back === undefined ? undefined : tip} attrs={{ "data-at-once": "" }} style={{ ...style, border: "var(--stroke-heavy) solid var(--focus)" }}>
           <span />
         </ActionButton>
       </span>
@@ -306,8 +308,11 @@ export function coverSays(o: DelveObs, dataOf: (uid: number) => CourseCardData |
   return { what: "stays", of: `card:${c.uid}`, n: null, on: [KEY.work] };
 }
 
-/** The words of the ore a card shakes loose as it fires. */
-export const looseWords = (name: string, n: number): TipWords => ({ title: "Ore shaken loose", line: `${name} shakes ${n} ore loose. It's yours when you win the fight.` });
+/** What becomes of a Work's ore under Burst the Vein (2026-12-22). */
+const blastWords = (by: string): string => `Half this Work's ore, rounded up, goes up in ${by}'s blast. The rest is yours when you win the fight.`;
+
+/** The words of the ore a card shakes loose as it fires, `blast` the card whose blast takes it (table.tsx `blastName`). */
+export const looseWords = (name: string, n: number, blast: string | null = null): TipWords => ({ title: "Ore shaken loose", line: `${name} shakes ${n} ore loose. ${blast === null ? "It's yours when you win the fight." : blastWords(blast)}` });
 
 export const UNFIRED_FACE = "The fight is over before the card laid here fires, so nothing is dug.";
 
@@ -552,8 +557,12 @@ function BuiltNow(props: { readonly laid: Laid; readonly done: DoneTo; readonly 
   );
 }
 
-/** The forecast over a block: the tier its last fire is at, as the metal's block and a number, and ×N past one fire. */
-function FireMarkView(props: { readonly at: number; readonly mark: { readonly tier: number; readonly times: number; readonly first?: number }; readonly grows: Grows; readonly pl: Place }) {
+/**
+ * The forecast over a block: the tier its last fire is at, as the metal's block and a number, and ×N past one fire. On a
+ * phone the ×N stands with no glyph before it: a block there is a finger wide. Regression (2026-12-22): in the last
+ * fight at 750 by 340 the mark of a card that fires twice ran on under the next block's.
+ */
+function FireMarkView(props: { readonly phone: boolean; readonly at: number; readonly mark: { readonly tier: number; readonly times: number; readonly first?: number }; readonly grows: Grows; readonly pl: Place }) {
   const m = props.mark;
   const words = fireWords({ ...m, uid: 0 }, props.grows);
   const tip = useTip(words);
@@ -565,7 +574,7 @@ function FireMarkView(props: { readonly at: number; readonly mark: { readonly ti
       <span data-value-of={VALUE.fireTier(props.at)}>{m.tier}</span>
       {m.times > 1 && (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-          <Glyph name="twice" size={18} />
+          {!props.phone && <Glyph name="twice" size={18} />}
           <span data-value-of={VALUE.fireTimes(props.at)}>{`×${m.times}`}</span>
         </span>
       )}
@@ -607,7 +616,8 @@ export function idleWords(idle: Idle, data: CourseCardData | null): TipWords {
   if (idle.why === "empty") {
     if (data?.wall?.healthPer?.count === "oreDug") return { title: IDLE_WORDS.empty.title, line: "No ore is dug in this fight yet, so it has no health, and it breaks after this Work." };
     const line = data?.ops.map((x) => ("count" in x ? EMPTY_LINES[x.count] : EMPTY_LINES[x.op])).find((x) => x !== undefined);
-    return { title: IDLE_WORDS.empty.title, line: line ?? IDLE_WORDS.empty.line };
+    const kind = data?.ops.map(kindNamed).find((k) => k !== null) ?? null;
+    return { title: IDLE_WORDS.empty.title, line: line ?? (kind === null ? IDLE_WORDS.empty.line : NOBODY[kind].idle) };
   }
   if (idle.why === "short") {
     const costs = spends(data);
@@ -653,7 +663,7 @@ function scaleSaid(o: DelveObs, uid: number, s: Scale, tier?: number): Said {
  * the dig's take and the seam's ore were drawn under the laid card, so nothing on screen said what a dig would take):
  * what the card there digs, else the seam's ore left.
  */
-function FaceMark(props: { readonly course: CourseView; readonly dig: { readonly took: number; readonly hits: number } | null; readonly cover: string | null; readonly says?: Says | null; readonly unfired: boolean; readonly floor: number | null; readonly diggers: string; readonly soft: Soft | null }) {
+function FaceMark(props: { readonly course: CourseView; readonly dig: FaceDig | null; readonly cover: string | null; readonly says?: Says | null; readonly unfired: boolean; readonly floor: number | null; readonly diggers: string; readonly soft: Soft | null }) {
   if (props.dig === null) {
     const chip = <SeamChip course={props.course} cover={props.cover === null ? null : { name: props.cover, now: false }} unfired={props.unfired} floor={props.floor} diggers={props.diggers} soft={props.soft} />;
     return props.says === undefined || props.says === null ? chip : <span {...saysAttrs(props.says)} style={{ display: "contents" }}>{chip}</span>;
@@ -662,7 +672,7 @@ function FaceMark(props: { readonly course: CourseView; readonly dig: { readonly
 }
 
 /** The words of the face's marks while a laid card covers it, as rows of its block's list on a phone (`FaceMark`'s chips). */
-export function faceMarkListed(course: CourseView, dig: { readonly took: number; readonly hits: number } | null, cover: string | null, unfired: boolean, floor: number | null, soft: Soft | null, diggers: string = STARTER_DIGGERS): readonly Listed[] {
+export function faceMarkListed(course: CourseView, dig: FaceDig | null, cover: string | null, unfired: boolean, floor: number | null, soft: Soft | null, diggers: string = STARTER_DIGGERS): readonly Listed[] {
   if (dig === null) {
     const seam = seamSaid(course, cover === null ? null : { name: cover, now: false }, unfired, floor, soft, diggers);
     return [{ glyph: "seam", n: course.seam.ore, title: seam.title, line: seam.line }];
@@ -671,20 +681,21 @@ export function faceMarkListed(course: CourseView, dig: { readonly took: number;
 }
 
 /** The dig's chip on the face: what the card there takes. */
-export const digSaid = (course: Pick<CourseView, "seam">, dig: { readonly took: number; readonly hits: number }): TipWords => ({ title: `Digs ${dig.took} ore`, line: digWords(course, dig) });
+export const digSaid = (course: Pick<CourseView, "seam">, dig: FaceDig): TipWords => ({ title: `Digs ${dig.took} ore`, line: digWords(course, dig) });
 
 /**
  * What the card on the face digs this Work, and whether it hits too: a fire that finds the seam dry, or too soft for it,
  * hits as the card's words say (2.9; T7 r6 fixer, 2026-12-09, looker-rules 3).
  */
-export function digWords(course: Pick<CourseView, "seam">, dig: { readonly took: number; readonly hits: number }): string {
+export function digWords(course: Pick<CourseView, "seam">, dig: FaceDig): string {
   const { seam } = course;
   // A4 r2 fixer (2026-12-19; LN446): the dig is the preview's own, and a Claim Cairn to its left adds ore to the seam in the
   // Work, so a dig may take more than the seam holds now: then it names no share of it ("digs 4 of its 2").
   const of = dig.took <= seam.ore ? ` of its ${seam.ore}` : "";
   const digs = `The card on the seam's face digs ${dig.took}${of} ${tierName(seam.metal)} ore this Work`;
-  if (dig.hits === 0) return `${digs}, instead of hitting.`;
-  return `${digs}. ${dig.hits === 1 ? "Its other fire hits" : `Its other ${dig.hits} fires hit`}, as its words say.`;
+  const up = dig.blast === undefined ? "" : ` ${blastWords(dig.blast)}`;
+  if (dig.hits === 0) return `${digs}, instead of hitting.${up}`;
+  return `${digs}. ${dig.hits === 1 ? "Its other fire hits" : `Its other ${dig.hits} fires hit`}, as its words say.${up}`;
 }
 
 /** The gap between the marks of a row over a block. */
@@ -715,9 +726,9 @@ const IDLE_SAID_PX = 13;
  * one fire), the chip that says nothing changes, and the face's own marks (what the card there digs and what its noise
  * wakes, or the seam's ore).
  */
-export function rowMarksWidth(mark: FireMark | undefined, idle: string | null, face: { readonly dig: number | null; readonly ore: number; readonly taken?: number } | null, wall: Pick<WallAfter, "health" | "back"> | null = null, scale: Scale | null = null, notes: readonly MarkNote[] = NO_NOTES, chips: readonly { readonly mark: string }[] = []): number {
+export function rowMarksWidth(mark: FireMark | undefined, idle: string | null, face: { readonly dig: number | null; readonly ore: number; readonly taken?: number } | null, wall: Pick<WallAfter, "health" | "back"> | null = null, scale: Scale | null = null, notes: readonly MarkNote[] = NO_NOTES, chips: readonly { readonly mark: string }[] = [], phone = false): number {
   const items: number[] = notes.map((x) => chipWidth(0.7, (x.lead === undefined ? 0 : 1) + String(x.n ?? "").length));
-  if (mark !== undefined) items.push(18 + 4 + String(mark.tier).length * digit(20) + (mark.times > 1 ? 4 + 18 + 1 + (1 + String(mark.times).length) * digit(20) : 0));
+  if (mark !== undefined) items.push(18 + 4 + String(mark.tier).length * digit(20) + (mark.times > 1 ? 4 + (phone ? 0 : 18 + 1) + (1 + String(mark.times).length) * digit(20) : 0));
   if (idle !== null) items.push(chipWidth(0.7, 0) + (idle === "" ? 0 : nameWidth(idle, IDLE_SAID_PX)));
   // A road's count: its glyph and its number, and a Fold or Temper that does not count wears the idle mark too.
   if (scale !== null) items.push(chipWidth(0.7, String(scale.count).length) + ("counts" in scale && !scale.counts ? 14 + 2 * 0.7 : 0));
@@ -1105,11 +1116,11 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // The ore a card firing on its block shakes loose (Struck Lode), over that block while it fires: the moment beats.tsx
   // holds for it (ask T5-loosed-beat; T7 r9 integrator, 2026-12-11: the hold lit the block and nothing said why the run
   // bar's ore rose).
-  const loosed = ((): { readonly at: number; readonly n: number; readonly name: string } | null => {
+  const loosed = ((): { readonly at: number; readonly n: number; readonly name: string; readonly blast: string | null } | null => {
     if (now === undefined || now.at < 0) return null;
     const op = dataOf(now.uid)?.ops.find((x) => x.op === "loose");
     const card = o.inner.run.deck.find((x) => (x.uid as unknown as number) === now.uid);
-    return op === undefined || op.op !== "loose" || card === undefined ? null : { at: now.at, n: stepsAt(op.n, card.tier), name: card.name };
+    return op === undefined || op.op !== "loose" || card === undefined ? null : { at: now.at, n: stepsAt(op.n, card.tier), name: card.name, blast: blastName(o) };
   })();
   // An empty block's own marks (2026-12-22; left.tsx): counted by Leave a Gap, and sanded once the Work is done.
   const counts = (uid: number): string => o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.name ?? "A card";
@@ -1161,7 +1172,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       ...(why === undefined ? [] : [{ glyph: "idle", ...idleWords(why, dataOf(why.uid)) }]),
       ...(sc === null || count === null ? [] : [{ glyph: SCALE_GLYPH[sc.scale.op], n: sc.scale.count, title: count.title, line: count.line }]),
       ...(notes.get(at) ?? NO_NOTES).filter((x) => x.signed !== true),
-      ...(loosed?.at === at ? [{ glyph: "seam", n: loosed.n, ...looseWords(loosed.name, loosed.n) }] : []),
+      ...(loosed?.at === at ? [{ glyph: "seam", n: loosed.n, ...looseWords(loosed.name, loosed.n, loosed.blast) }] : []),
       ...(wall === null ? [] : [...(wall.health === 0 ? [] : [{ glyph: "wall", lead: "→", n: wall.health, title: AFTER_WALL, line: wallLine(wall) }]), ...(back === null ? [] : [{ glyph: "card", ...back }])]),
       ...(empties.get(at) ?? []).map((c) => ({ glyph: c.glyph, title: c.words.title, line: c.words.line })),
       ...(face?.at === at ? faceMarkListed(course, dig, faceCover(o), unfiredAt(at), floor, soft, diggers) : []),
@@ -1172,7 +1183,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     const why = idle.find((x) => x.at === at);
     const wall = walls.get(at) ?? null;
     const sc = scaled.get(at) ?? null;
-    return rowMarksWidth(marks.get(at), why === undefined ? null : idleSaid(why, dataOf(why.uid), phone), face?.at === at ? { dig: dig?.took ?? null, ore: course.seam.ore, taken: digs } : seamOver?.at === at ? { dig: null, ore: course.seam.ore, taken: digs } : null, wall, sc?.scale ?? null, notes.get(at), empties.get(at)) + (wornAt.has(at) ? wornWidth(wornAt.get(at)!) + MARKS_GAP : 0) + (crawlers.has(at) ? crawlerWidth(l.course) + MARKS_GAP : 0);
+    return rowMarksWidth(marks.get(at), why === undefined ? null : idleSaid(why, dataOf(why.uid), phone), face?.at === at ? { dig: dig?.took ?? null, ore: course.seam.ore, taken: digs } : seamOver?.at === at ? { dig: null, ore: course.seam.ore, taken: digs } : null, wall, sc?.scale ?? null, notes.get(at), empties.get(at), phone) + (wornAt.has(at) ? wornWidth(wornAt.get(at)!) + MARKS_GAP : 0) + (crawlers.has(at) ? crawlerWidth(l.course) + MARKS_GAP : 0);
   };
   const heads = headsOver(course);
   const did = stillDone(m), done = doneTo(did, wallsHit(m), wallsThrew(m));
@@ -1233,13 +1244,13 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
         return (
           <RowMarks key={`marks-${at}`} at={at} len={course.len} l={l} beside={heads.has(at)} scale={printed ? 1 : (phoneRows?.get(at)?.scale ?? rowMarksScale(width, l.course))} {...(printed || phoneRows?.get(at) === undefined ? {} : { side: phoneRows.get(at)!.side })}>
             {wornAt.has(at) && <SignTag sign={wornAt.get(at)!.sign} n={wornAt.get(at)!.n} phone />}
-            {mark !== undefined && <FireMarkView at={at} mark={mark} grows={growsBy(mark)} pl={course.place} />}
+            {mark !== undefined && <FireMarkView phone={phone} at={at} mark={mark} grows={growsBy(mark)} pl={course.place} />}
             {why !== undefined && <IdleChip idle={why} data={dataOf(why.uid)} phone={phone} />}
             {sc !== null && <ScaleChip uid={sc.uid} scale={sc.scale} said={scaleSaid(o, sc.uid, sc.scale, sc.tier)} />}
             {(notes.get(at) ?? NO_NOTES).map((x) => (
               <Chip key={x.glyph} glyph={x.glyph} n={x.n ?? null} dashed u={0.7} tip={x} {...(x.lead === undefined ? {} : { lead: <span aria-hidden="true" {...(x.signed === true ? { style: { order: -1 } } : {})}>{x.lead}</span> })} />
             ))}
-            {loosed?.at === at && <Chip glyph="seam" lead={<span aria-hidden="true">+</span>} n={loosed.n} tip={looseWords(loosed.name, loosed.n)} />}
+            {loosed?.at === at && <Chip glyph="seam" lead={<span aria-hidden="true">+</span>} n={loosed.n} tip={looseWords(loosed.name, loosed.n, loosed.blast)} />}
             {/* The health a wall laid now stands with, where the Work builds and mends it (T7 r5 fixer, 2026-12-09, looker-rules 6). */}
             {wall !== null && wall.health > 0 && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={wall.health} field={VALUE.wallAfter(at)} dashed u={0.7} tip={{ title: AFTER_WALL, line: wallLine(wall) }} />}
             {back !== null && <BackChip said={back} />}

@@ -1136,6 +1136,25 @@ function pastNeighbours(anchor: Box, tip: { readonly w: number; readonly h: numb
   return near === undefined ? null : { x: near.x, y };
 }
 
+/** The attribute of a part of the page a tooltip covers only where every other place covers what is kept clear (`placeSparing`). */
+export const TIP_SPARE = "data-tip-spare";
+
+/**
+ * Where a tooltip stands on a page with parts it would rather not cover (`spare`, `TIP_SPARE`) beside those it must not
+ * (`clear`): clear of them all; else of all but the page's last, and so on; else where `placeTip` has it. A part its anchor
+ * stands in is left out: a card's own words may lie over the hand. Regression (a first-time player, 2026-12-22): what a
+ * thing pushes opened under its number, over two cards of the hand, with the stage above it empty.
+ */
+export function placeSparing(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly Box[], beside = false): { readonly x: number; readonly y: number } {
+  const others = spare.filter((s) => !meets(anchor, s));
+  for (let n = others.length; n > 0; n--) {
+    const kept = [...clear, ...others.slice(0, n)];
+    const at = placeTip(anchor, tip, room, kept, beside);
+    if (!kept.some((c) => meets({ ...at, ...tip }, c))) return at;
+  }
+  return placeTip(anchor, tip, room, clear, beside);
+}
+
 /** The attribute of an anchor whose tooltip stands over it, clear of every part kept clear, or waits (`placeOver`). */
 export const TIP_OVER = "data-tip-over";
 
@@ -1597,7 +1616,9 @@ export function TipLayer() {
     const room = { w: host.offsetWidth, h: host.offsetHeight };
     // The parts of the page a game keeps every tooltip clear of (`data-tip-clear`), in the box's px. One that says "others"
     // is kept clear of every tooltip but its own: a thing offered, whose own words' tooltips may stand over it.
-    const clear = [...host.querySelectorAll("[data-tip-clear]")].filter((el) => el.getAttribute("data-tip-clear") !== "others" || !el.contains(root.el)).map((el) => rel(el.getBoundingClientRect()));
+    const boxesOf = (attr: string): readonly Box[] =>
+      [...host.querySelectorAll(`[${attr}]`)].filter((el) => el.getAttribute(attr) !== "others" || !el.contains(root.el)).map((el) => rel(el.getBoundingClientRect()));
+    const clear = boxesOf("data-tip-clear");
     const out: { readonly id: number; readonly x: number; readonly y: number; readonly box: Box }[] = [];
     for (let i = 0; i < shown.length; i++) {
       const o = shown[i]!;
@@ -1609,7 +1630,7 @@ export function TipLayer() {
         const beside = card !== null && (upgradesOf(store, card.face)?.length ?? 0) > 0;
         const anchor = rel(root.el.getBoundingClientRect());
         const over = !root.pinned && root.el.closest(`[${TIP_OVER}]`) !== null;
-        const p = over ? placeOver(anchor, size, room, clear) : placeTip(anchor, size, room, clear, beside);
+        const p = over ? placeOver(anchor, size, room, clear) : placeSparing(anchor, size, room, clear, boxesOf(TIP_SPARE), beside);
         if (p === null) break;
         out.push({ id: o.id, ...p, box: { ...p, ...size } });
         continue;

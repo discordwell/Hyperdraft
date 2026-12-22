@@ -241,12 +241,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "burst-this-work",
       q: "Does Burst the Vein count ore I dig in the same Work?",
-      a: "Yes, wherever the two cards lie. It hits after the whole row has fired, so it counts what the last card dug from the seam's face too, and the ore it shakes loose itself. From earlier Works it counts only ore beyond the seam's own.",
+      a: "Yes, wherever the two cards lie. It hits after the whole row has fired, so it counts what the last card dug from the seam's face too, and the ore it shakes loose itself. Half the ore of that Work, rounded up, goes up in the blast, and the rest is yours. From earlier Works it counts only ore beyond the seam's own, and leaves you all you had.",
       also: [
         "Does my Pick on the face feed Burst the Vein?",
         "Does it matter if I lay Burst the Vein before my Pick?",
         "Does Burst the Vein count the ore I just dug?",
         "Can I dig and burst in one Work?",
+        "Do I keep the ore Burst the Vein counts?",
       ],
     },
   ],

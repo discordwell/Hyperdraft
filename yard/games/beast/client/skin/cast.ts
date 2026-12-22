@@ -173,13 +173,14 @@ export function makeCast(key: string, close = false): Figure {
     return palm;
   }
 
-  const stands: Kit['stands'] = (so, time) => {
+  const wears: Kit['wears'] = (so, time) => {
     const way = ways.get(so);
-    return !measured || way === undefined ? 0 : into(way, time) * (1 - blow);
+    return !measured || way === undefined ? 0 : into(way, time);
   };
+  const stands: Kit['stands'] = (so, time) => wears(so, time) * (1 - blow);
   const build = FIGURES[kind];
   if (build !== undefined) {
-    const kit: Kit = { body, joint, eyes, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, mood, turn: value => { turn = value; }, facing };
+    const kit: Kit = { body, joint, eyes, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, wears, mood, turn: value => { turn = value; }, facing };
     build(kit);
   } else if (kind === 'hero') {
     turn = .35;

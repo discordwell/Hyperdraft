@@ -1019,11 +1019,11 @@
   "gray_spats": {
    "height": 0.4537,
    "canvas": [
-    906,
-    943
+    643,
+    531
    ],
-   "baseline": 939,
-   "anchor": 470,
+   "baseline": 527,
+   "anchor": 307,
    "facing": "left",
    "poses": [
     "towel"
@@ -1130,9 +1130,9 @@
     "idle"
    ],
    "head": [
-    0.6301,
-    0.1775,
-    0.0745
+    0.4167,
+    0.1777,
+    0.0741
    ]
   },
   "hale_1909": {
@@ -1280,6 +1280,24 @@
     0.0937
    ]
   },
+  "jimmy_zelenko": {
+   "height": 0.3189,
+   "canvas": [
+    630,
+    664
+   ],
+   "baseline": 660,
+   "anchor": 330,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4127,
+    0.246,
+    0.0912
+   ]
+  },
   "judge_amory": {
    "height": 0.4537,
    "canvas": [
@@ -1330,9 +1348,9 @@
     "idle"
    ],
    "head": [
-    0.5453,
-    0.2141,
-    0.0748
+    0.5456,
+    0.2151,
+    0.0746
    ]
   },
   "judges_nephew_2": {
@@ -1604,6 +1622,24 @@
     0.084
    ]
   },
+  "man_with_a_bag": {
+   "height": 0.42,
+   "canvas": [
+    830,
+    873
+   ],
+   "baseline": 869,
+   "anchor": 435,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4745,
+    0.1932,
+    0.0884
+   ]
+  },
   "marshal_odom": {
    "height": 0.4537,
    "canvas": [
@@ -1652,9 +1688,9 @@
     "idle"
    ],
    "head": [
-    0.399,
-    0.2122,
-    0.0681
+    0.3981,
+    0.2173,
+    0.0721
    ]
   },
   "mayor_hale": {
@@ -1962,9 +1998,9 @@
     "idle"
    ],
    "head": [
-    0.4557,
-    0.1972,
-    0.0777
+    0.454,
+    0.1971,
+    0.0775
    ]
   },
   "pale_crawler": {
@@ -2538,9 +2574,9 @@
     "idle"
    ],
    "head": [
-    0.5434,
-    0.1848,
-    0.087
+    0.5507,
+    0.1856,
+    0.0885
    ]
   },
   "stitch": {
@@ -2636,6 +2672,24 @@
     0.106
    ]
   },
+  "the_bailiffs_mover": {
+   "height": 0.4411,
+   "canvas": [
+    872,
+    917
+   ],
+   "baseline": 913,
+   "anchor": 457,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4071,
+    0.1771,
+    0.0842
+   ]
+  },
   "the_butcher": {
    "height": 0.4705,
    "canvas": [
@@ -2690,6 +2744,24 @@
     0.3871,
     0.2047,
     0.086
+   ]
+  },
+  "the_numbers_man": {
+   "height": 0.4242,
+   "canvas": [
+    838,
+    882
+   ],
+   "baseline": 878,
+   "anchor": 439,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.514,
+    0.209,
+    0.0935
    ]
   },
   "the_tollman": {
@@ -4002,7 +4074,27 @@
    }
   },
   "bg/case/ashworths_mirrors": {
-   "raining": false
+   "raining": false,
+   "ways": {
+    "mirror": [
+     [
+      0.4115,
+      0.101
+     ],
+     [
+      0.596,
+      0.101
+     ],
+     [
+      0.596,
+      0.43
+     ],
+     [
+      0.4115,
+      0.43
+     ]
+    ]
+   }
   },
   "bg/case/bennys_envelope": {
    "raining": false,
@@ -4202,7 +4294,7 @@
    "raining": false
   },
   "bg/case/crates_off_the_molly_b": {
-   "raining": true
+   "raining": false
   },
   "bg/case/dips_on_the_trolley_act1": {
    "raining": false,
@@ -5401,20 +5493,20 @@
    "ways": {
     "yard_office": [
      [
-      0.8,
-      0.343
+      0.905,
+      0.234
      ],
      [
-      0.822,
-      0.343
+      0.938,
+      0.234
      ],
      [
-      0.822,
-      0.4
+      0.938,
+      0.331
      ],
      [
-      0.8,
-      0.4
+      0.905,
+      0.331
      ]
     ]
    }
@@ -5446,75 +5538,7 @@
    "raining": false
   },
   "bg/case/the_man_in_the_rain": {
-   "raining": false,
-   "ways": {
-    "arch": [
-     [
-      0.597,
-      0.84
-     ],
-     [
-      0.597,
-      0.38
-     ],
-     [
-      0.605,
-      0.355
-     ],
-     [
-      0.615,
-      0.335
-     ],
-     [
-      0.63,
-      0.31
-     ],
-     [
-      0.65,
-      0.29
-     ],
-     [
-      0.67,
-      0.275
-     ],
-     [
-      0.7,
-      0.25
-     ],
-     [
-      0.75,
-      0.225
-     ],
-     [
-      0.8,
-      0.205
-     ],
-     [
-      0.84,
-      0.2
-     ],
-     [
-      0.88,
-      0.204
-     ],
-     [
-      0.92,
-      0.21
-     ],
-     [
-      0.96,
-      0.222
-     ],
-     [
-      1,
-      0.236
-     ],
-     [
-      1,
-      0.84
-     ]
-    ]
-   }
+   "raining": true
   },
   "bg/case/the_paddy_wagon_act1": {
    "raining": true,
@@ -6787,6 +6811,66 @@
    "raining": false
   },
   "bg/case/too_heavy": {
+   "raining": false
+  },
+  "bg/case/he_cant_talk": {
+   "raining": false
+  },
+  "bg/case/nobody_touches_him": {
+   "raining": false
+  },
+  "bg/case/the_pot": {
+   "raining": false
+  },
+  "bg/case/both_sides_of_the_street": {
+   "raining": false
+  },
+  "bg/case/day_twenty": {
+   "raining": false
+  },
+  "bg/case/the_back_room_at_dunphys": {
+   "raining": false
+  },
+  "bg/case/two_undertakers": {
+   "raining": false
+  },
+  "bg/case/the_powder_shed": {
+   "raining": false
+  },
+  "bg/case/yes_or_no": {
+   "raining": false
+  },
+  "bg/case/bread_over_the_wall": {
+   "raining": false
+  },
+  "bg/case/knock_three_times": {
+   "raining": false
+  },
+  "bg/case/the_judges_private_bottle": {
+   "raining": false
+  },
+  "bg/case/the_old_mans_last_box": {
+   "raining": false
+  },
+  "bg/case/around_the_block": {
+   "raining": false
+  },
+  "bg/case/nobody_move": {
+   "raining": false
+  },
+  "bg/case/the_long_drift": {
+   "raining": false
+  },
+  "bg/case/the_other_detective": {
+   "raining": false
+  },
+  "bg/case/walk_tuesday_home": {
+   "raining": false
+  },
+  "bg/case/dead_letter_office": {
+   "raining": false
+  },
+  "bg/case/the_toll_on_hill_road": {
    "raining": false
   }
  },

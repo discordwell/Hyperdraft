@@ -6,7 +6,7 @@
 import type { EnemyDef } from "@yard/core";
 import { cardId, enemyId } from "@yard/core";
 import { BRUISE } from "../cards/junk.ts";
-import { action, advance, allEnemies, apply, attack, cycle, gainBlock, player, self, stoppedBy, summon } from "../dsl.ts";
+import { action, advance, allEnemies, apply, attack, cycle, gainBlock, onceFilled, player, self, stoppedBy, summon } from "../dsl.ts";
 
 export const BOOTLEGGER = enemyId("bootlegger");
 export const TORPEDO = enemyId("torpedo");
@@ -103,6 +103,7 @@ export const act2Enemies: readonly EnemyDef[] = [
   },
 ];
 
+const callItIn = action("call_it_in", "Call It In", [summon(FLATFOOT, 1, 1)]);
 const pour = action("pour", "Pour", [advance(1), apply("grit", 1, self)]);
 
 export const act2Elites: readonly EnemyDef[] = [
@@ -115,7 +116,7 @@ export const act2Elites: readonly EnemyDef[] = [
   // Grows: 1 Grit with every pour; his own pours fill the truck's meter (lint 18).
   {
     id: GUS, name: "Gus the Bricklayer", acts: [2], role: "elite", hp: 80,
-    pattern: cycle([], [pour, action("trowel", "Trowel", [attack(10, 2)], "knife"), pour, action("hod", "Bricks", [attack(20)], "club")]),
+    pattern: cycle([], [pour, action("trowel", "Trowel", [attack(10, 2)], "knife"), pour, action("hod", "Bricks", [attack(20)], "club")], [onceFilled("get_the_men_out_of_the_forms", pour)]),
     triggers: [],
   },
   // Grows: 2 Grit every fourth turn. His opener is a drink that helps you now and bills you next turn (rule 144).
@@ -126,8 +127,8 @@ export const act2Elites: readonly EnemyDef[] = [
       action("count_the_envelope", "Count the Envelope", [gainBlock(12), apply("grit", 2, self)]),
       pistolWhip,
       // 2026-12-07, the join (the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"): up to 1 Flatfoot, was 2.
-      action("call_it_in", "Call It In", [summon(FLATFOOT, 1, 1)]),
-    ]),
+      callItIn,
+    ], [onceFilled("out_of_the_bell", callItIn)]),
     triggers: [],
   },
 ];

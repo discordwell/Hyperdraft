@@ -40,7 +40,9 @@ import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX, thingId } from "../keys.ts";
 import type { ActThreeThingKey } from "./things.ts";
 import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, actThreeFirst, actThreeThingId, actThreeWaits } from "./things.ts";
+import { ACT_ONE_THINGS, actOneThingId } from "../act1/things.ts";
 import { ACT_TWO_THINGS, actTwoThingId } from "../act2/things.ts";
+import { windUpIds } from "../things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_THREE_STEPS } from "./steps.ts";
 import type { OneHandRoom } from "../one-hand.ts";
@@ -48,10 +50,13 @@ import { oneHandData } from "../one-hand.ts";
 
 // ---- the things and the people ---------------------------------------------------------------------------------------
 
-/** A thing of the act: one of its own kinds (act3/things.ts), or Office Security, Act 2's own, who is at the gatehouse too. */
-export type Foe = ActThreeThingKey | "security";
-export const foeId = (k: Foe): EnemyId => (k === "security" ? actTwoThingId(k) : actThreeThingId(k));
-export const foeName = (k: Foe): string => (k === "security" ? ACT_TWO_THINGS[k] : ACT_THREE_THINGS[k]).name;
+/**
+ * A thing of the act: one of its own kinds (act3/things.ts), or one of another act's: Office Security, who is at the
+ * gatehouse too, and the Thing in the Old Wing, which is up the watchtower.
+ */
+export type Foe = ActThreeThingKey | "security" | "old_wing";
+export const foeId = (k: Foe): EnemyId => (k === "security" ? actTwoThingId(k) : k === "old_wing" ? actOneThingId(k) : actThreeThingId(k));
+export const foeName = (k: Foe): string => (k === "security" ? ACT_TWO_THINGS[k] : k === "old_wing" ? ACT_ONE_THINGS[k] : ACT_THREE_THINGS[k]).name;
 
 /** A person of the bible's cast as the content names them: `beast_<role>` (content/map.ts's keys, kept). */
 const personOf = (role: string): PersonId => personId(`${PREFIX}${role.replace(/-/g, "_")}`);
@@ -104,7 +109,10 @@ export type Piece = {
    * rooms on 20 and Over the Fence on 18, which no hand could stop.
    */
   readonly hitFirst?: 1 | 2;
-  /** How many turns each of them waits so before its own order, front first, where they do not all begin on turn two. */
+  /**
+   * How many turns each of them waits so before its own order, front first, where they do not all begin on turn two. Act 1's
+   * thing winds up in its one and then strikes for both its first moves, as it does there (content/things.ts `windUpOf`).
+   */
   readonly waits?: readonly (0 | 1 | 2)[];
   /**
    * For two of a kind: the first makes its first move twice, and the second starts a move ahead in its order (core
@@ -161,16 +169,16 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   { key: "a3_radio", scene: "a3-radio", kind: "odd", things: ["gate_guard", "crawler"], hides: ["crawler"], people: [RUTH_BEHIND] },
   // Row 2, one hand long (content/one-hand.ts): four asleep by the kennels' bowls.
   { key: "a3_bowls", scene: "a3-bowls", kind: "odd", oneHand: "feeding", things: ["crawler", "kennel_dog", "storm_arm", "fence_walker"], people: [RUTH_BEHIND] },
-  // Row 2, one hand long (content/one-more.ts): three in the van's open cage already, two asleep against its wheels.
-  { key: "a3_more", scene: "a3-more", kind: "odd", oneHand: "more", things: ["kennel_dog", "crawler", "big_moth", "crawler", "storm_arm"], people: [RUTH_BEHIND] },
+  // Row 2, one hand long: three asleep on what the gate took off people.
+  { key: "a3_kept", scene: "a3-kept", kind: "odd", oneHand: "lost", things: ["crawler", "kennel_dog", "gate_guard"], people: [RUTH_BEHIND] },
 
   // Row 3. Two car-sized moths at the lights, then one more off the pole (`LIGHTER`: three at once before).
   { key: "a3_floodlights", scene: "a3-floodlights", kind: "fight", things: ["big_moth", "big_moth"], then: [{ things: ["big_moth"], via: POLE_TOP }], people: [RUTH_BEHIND] },
   // The tracking dogs: two out, two more down the run (`LIGHTER`: three and two before). He counts them back in, and there
   // is one too many.
   { key: "a3_kennels", scene: "a3-kennels", kind: "fight", things: ["kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog", "kennel_dog"], via: RUN }], people: [RUTH_BEHIND] },
-  // One hand long: three asleep on what the gate took off people.
-  { key: "a3_kept", scene: "a3-kept", kind: "odd", oneHand: "lost", things: ["crawler", "kennel_dog", "gate_guard"], people: [RUTH_BEHIND] },
+  // One hand long (content/one-more.ts): three in the van's open cage already, two asleep against its wheels.
+  { key: "a3_more", scene: "a3-more", kind: "odd", oneHand: "more", things: ["kennel_dog", "crawler", "big_moth", "crawler", "storm_arm"], people: [RUTH_BEHIND] },
 
   // Row 4. Two arms up out of the drain and a crawler between them, then one more crawler up the grate. 2026-12-22: no arm
   // with that one, for the Floodlights' reason: over six turns and 38 health, with the arms' rule or without it. With no
@@ -188,8 +196,12 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // Row 5. The extra dog, after the kennels: one dog sits with it (`LIGHTER`: two before), and no more come, for it gets up
   // when it is alone.
   { key: "a3_extra_dog", scene: "a3-extra-dog", kind: "fight", things: ["extra_dog", "kennel_dog"], people: [RUTH_BEHIND] },
-  // The Old Watchtower (an Unknown room): a moth at the dark searchlight, a walker on the fence beside it.
-  { key: "a3_watchtower", scene: "a3-watchtower", kind: "odd", things: ["big_moth", "fence_walker"], people: [RUTH_BEHIND] },
+  // The Old Watchtower (an Unknown room): the Thing in the Old Wing up its stairs, and a crawler under its door. Only bars
+  // that stood before this turn hold the one, and with more than 1 to spare the other slips out, so turn one asks how tall
+  // a wall to leave standing for tomorrow. 2026-12-22: it was a moth and a walker, 15 in hits on turn one and nothing to
+  // decide. On the same 77 boards of Hard runs with 45 health or more it costs 12 health for 8, and 25 in 100 pay nothing
+  // for 35. With the moth beside the old one it cost 19, and up to 68: both push at a wall that took a day to put up.
+  { key: "a3_watchtower", scene: "a3-watchtower", kind: "odd", things: ["old_wing", "crawler"], waits: [1, 0], people: [RUTH_BEHIND] },
 
   // Row 6: the middle room, on the road outside the gate: the big one with a moth. 2026-12-22 (`LIGHTER`): no second moth
   // after them; its rule is met in the first turns.
@@ -298,7 +310,7 @@ function caseOf(p: Piece): CaseDef {
   const slot = (k: Foe): EnemySlot => ({ enemy: foeId(k), cast: null, ownStep: null });
   const opens = (k: Foe, i: number): Partial<EnemySlot> => {
     const turns = p.waits?.[i] ?? (i >= (p.hitFirst ?? Infinity) ? 1 : 0);
-    if (turns > 0) return { opensWith: actThreeWaits(k, turns) };
+    if (turns > 0) return { opensWith: k === "old_wing" ? windUpIds(k) : actThreeWaits(k, turns) };
     if (p.twoOnTwo !== true) return {};
     return i === 0 ? { opensWith: actThreeFirst(k) } : { skip: 1 };
   };

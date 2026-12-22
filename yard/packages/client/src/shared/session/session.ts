@@ -17,6 +17,7 @@ import type { BeatKind } from "../timeline/cue.ts";
 import type { Preview } from "../preview/preview.ts";
 import { previewAction } from "../preview/preview.ts";
 import type { JournalEntry } from "./journal.ts";
+import { toldAtOnce } from "./journal.ts";
 import type { ClientProfile } from "./profile.ts";
 import type { RunEnd } from "./past.ts";
 import { afterRunEnded, beaterOf } from "./profile.ts";
@@ -64,7 +65,12 @@ export const NO_LONGER_POSSIBLE = "That is no longer possible.";
 
 type UndoFrame = { readonly state: GameState; readonly obs: Observation; readonly journal: number; readonly receipt: CaseReceipt | null };
 
-const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
+/**
+ * The steps whose replay leaves the controls live (SPEC §6.10): what he does himself in his turn. Regression (a player's
+ * log, 2026-12-22): a step is paid for "as often as you like", and the second press inside a second only hurried the
+ * first one's replay along.
+ */
+const OWN: ReadonlySet<Action["t"]> = new Set(["play", "mech", "scryPlace", "chooseCard", "doneChoosing"]);
 
 function hasRunEnded(entries: readonly LogEntry[]): "won" | "lost" | null {
   for (const x of entries) {
@@ -180,13 +186,23 @@ export class Session {
   }
 
   /**
-   * The run as a board would show it today (rule 186: a later act's day 1 holds its cold open behind the office): its
-   * days off, rule 109's reason they are shut, Rest's heal. For the office's drawing only; its legal actions are not the
-   * run's.
+   * Whether the newest close has anything on it: words, a found thing, a lead, or the receipt of a case with no reward
+   * screen. Regression (a player's log, 2026-12-22): Act 2's boss closed on his empty hall, "no word and no button".
    */
-  boardOf(): BoardView | null {
+  closeSays(): boolean {
+    const scene = this.told()?.scene ?? null;
+    return scene !== null && (scene.lines.length > 0 || scene.answer !== undefined || scene.picture !== undefined || scene.leads.length > 0 || toldAtOnce(this.journal));
+  }
+
+  /**
+   * The morning of a day that has a case of its own (the boss's, an act's late case), which the rules have begun as the
+   * day turned: the run as its office shows it, with no lead to follow, no day off to take and nobody waiting.
+   */
+  morning(): Observation {
     const o = observe(this.game, { ...this.state, screen: { screen: "board" } });
-    return o.screen.view === "board" ? o.screen : null;
+    if (o.screen.view !== "board") return o;
+    const { caller: _nobody, door: _noSeller, ...board } = o.screen;
+    return { ...o, legal: [], screen: { ...board, leads: [], mustFollow: null, offDutyUsable: 0, offDutyNot: `“${this.caseTitle() ?? ""}” is today` } };
   }
 
   /** The cutscenes this run has seen, in the order played (rule 186), as the notebook plays them again. */
@@ -322,7 +338,6 @@ export class Session {
 
   /** One press, one action (§3.2 rule 2): the key is re-read against the current legal actions. */
   act(key: string, given: readonly BeatKind[] = []): Committed | Refused {
-    let beats = given;
     // Any answer to a scry is legal though the observation lists a few (core legalAction).
     const legal = legalAction(this.game, this.state, key);
     if (legal === null) return { ok: false, reason: NO_LONGER_POSSIBLE };
@@ -381,11 +396,7 @@ export class Session {
     this.record(key, legal.action, r.events, r.state, undoable, ended !== null);
     this.save();
     const kind: ReplayKind = OWN.has(legal.action.t) ? "own" : "other";
-    // A step that closes a case and goes straight into another (the boss's day) tells the close scene as a beat before
-    // its events: no office comes between (office-and-city.md §1.1). Between two acts the seam types it in full instead,
-    // before the closing cutscene (rule 186; the store's seam).
-    if (told?.told.scene != null && after.screen.view === "encounter" && !flatEvents(events).some((e) => e.e === "actEnded")) beats = [...beats, "close"];
-    return { ok: true, replay: { events, expected: playerView(r.state), kind, beats, marks: marksOf(before, legal.action, after) }, from: fromView, action: legal.action, before, after, lines, leftScript, runEnded: ended };
+    return { ok: true, replay: { events, expected: playerView(r.state), kind, beats: given, marks: marksOf(before, legal.action, after) }, from: fromView, action: legal.action, before, after, lines, leftScript, runEnded: ended };
   }
 
   /** How many steps UNDO can take back (§6.9). */
