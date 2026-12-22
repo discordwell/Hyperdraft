@@ -21,6 +21,7 @@ import { emitMech, healPlayer, moveEnemy, toDrawTop, toExhausted, zoneOf } from 
 import type { CourseCardData, CourseOp, CourseRun, CourseState, InHand, OpOf, OreByMetal, Size, Who, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { cardData, cardWidth, metalOf } from "../data.ts";
+import { SCALES } from "../scales.ts";
 import { sizeAt, stepsAt } from "../tiers.ts";
 import { courseTuning } from "../tuning.ts";
 import { FOE_HP, HITS } from "../value.ts";
