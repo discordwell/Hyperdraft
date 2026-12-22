@@ -70,6 +70,7 @@ export const SETS: Readonly<Record<string, BuildSet>> = {
     hp: 72,
     builds: {
       "berth and whistle": { deck: HOPPER_BEST, flatcars: 8, fittings: ["bigger_whistle", "brass_bell"], berth: "ash_hopper" },
+      "berth and whistle and rakes": { deck: [...HOPPER_BEST.slice(2), "clinkers_rake+", "clinkers_rake+"], flatcars: 8, fittings: ["bigger_whistle", "brass_bell"], berth: "ash_hopper" },
       "berth": { deck: HOPPER_BEST, flatcars: 8, fittings: ["brass_bell"], berth: "ash_hopper" },
       "whistle": { deck: HOPPER_BEST, flatcars: 8, fittings: ["bigger_whistle", "brass_bell"] },
       "firebox both": { deck: FIREBOX_BEST, flatcars: 8, fittings: ["bigger_whistle", "brass_bell"], berth: "steam_hammer" },
