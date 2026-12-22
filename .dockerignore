@@ -34,8 +34,11 @@ frontend/public/scp-art
 # Locally-built frontend output — stage-1 regenerates this inside the image
 frontend/dist
 
-# YARD: the image needs none of its sources; deploy.sh builds the games on the
-# deploying machine into roguelike/<game>/ (scripts/roguelike/build-yard.sh).
+# YARD: the image needs none of its sources, and none of its games: those are
+# published beside it (scripts/roguelike/publish.sh). A deploy from an older
+# checkout still puts them in the context; the run log service alone comes in.
+roguelike/*
+!roguelike/_runlog
 yard
 docs/yard
 # (kept for a context made from a working tree)
