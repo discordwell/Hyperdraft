@@ -4,8 +4,8 @@
 import { describe, expect, it } from "vitest";
 import type { CaseDef, EnemyId, FlagId, LeadDef, RunState } from "@yard/core";
 import { caseSteps, createLog, endingPanels, initialRun, newRun, seed, startDay } from "@yard/core";
-import { content, noir } from "../src/index.ts";
-import { edit, enc, end, start } from "./verify/helpers.ts";
+import { content } from "../src/index.ts";
+import { edit, enc, end, start, noir } from "./verify/helpers.ts";
 
 const leadsOf = (act: number) => Object.values(content.leads).filter((l) => l.act === act);
 const stepOf = (c: CaseDef | undefined, key: string) => {

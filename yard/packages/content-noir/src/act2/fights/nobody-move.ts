@@ -4,7 +4,7 @@
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
 import { eliteTake } from "../../act1/cases.ts";
-import { action, always, apply, attack, cycle, defeat, fleeAll, step, stoppedBy, summon, symbols, together } from "../../dsl.ts";
+import { action, always, apply, attack, cycle, defeat, fleeAll, says, step, stoppedBy, summon, symbols, together } from "../../dsl.ts";
 import { TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
 
@@ -35,8 +35,9 @@ const people: readonly EnemyDef[] = [
 export const nobodyMove: Fight = {
   kase: {
     id: NOBODY_MOVE, name: "Nobody Move", act: 2, tier: "elite", street: false,
+    mech: says("Your hits on him land on Agnes. Shake him, and they land on him.", "Shake him to hit him"),
     place: { plate: "bg/case/the_hill_account", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: PIKE }, says: "Nobody move! You want me, you go through Agnes." },
+    opening: { who: { by: "enemy", enemy: PIKE }, says: "I'm calm. Do I look calm? I'm calm." },
     people: [],
     enemies: [slot(AGNES), slot(PIKE)],
     waves: [],

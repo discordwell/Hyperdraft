@@ -173,7 +173,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
         for (let i = 0; i < 3 && store.getSnapshot().prologue !== null; i++) store.advancePrologue(true);
       }
       else if ("cellar" in spec) store.load(cellarSession(store.pageGame, spec.cellar));
-      else if ("firstTurn" in spec) store.load(firstTurnSession(store.pageGame, spec.firstTurn));
+      else if ("firstTurn" in spec) store.load(firstTurnSession(store.pageGame, spec.firstTurn, spec));
       else if ("reference" in spec) store.load(referenceSession(spec.reference));
       else if ("seam" in spec) store.load(seamSession(store.pageGame, spec.seam.act, spec.seam.hp));
       else if ("ending" in spec) store.load(endingSession(store.pageGame, spec.ending.hp));

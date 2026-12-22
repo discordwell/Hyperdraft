@@ -32,6 +32,7 @@ const act2Closing: readonly EndingSlot[] = [
 
 export const act2Def: ActDef = {
   act: 2,
+  gold: { normal: { min: 14, max: 24 }, elite: { min: 30, max: 44 }, boss: { min: 90, max: 110 } },
   // Story v3 7.2 and 11: ACT TWO · BLACK WATER (C11; it was Dry Work).
   name: "Black Water",
   coldOpens: act2ColdOpens,

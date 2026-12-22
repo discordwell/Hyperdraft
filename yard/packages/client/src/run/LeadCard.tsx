@@ -28,7 +28,7 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { Fact } from "./parts.tsx";
+import { Fact, PayCoin } from "./parts.tsx";
 import { RarityCorner } from "../shared/ui/card/rarity.tsx";
 import { NameLabel, isProperName, useNamedOnce } from "../shared/ui/NameUnder.tsx";
 import { CAST } from "../assets/cast.ts";
@@ -179,7 +179,8 @@ function Facts(props: { readonly lead: LeadView; readonly day: number; readonly 
         {l.pays.map((p, i) => (
           <span key={i} className="pay">
             {i > 0 && <span className="pay-or" aria-hidden="true" />}
-            <Fact sym="coin" n={p.gold} tip={{ title: `${p.gold} gold`, line: "" }} data={{ "pay-gold": p.gold }} />
+            {p.says !== undefined && <span className="pay-way">{p.says}</span>}
+            <PayCoin pay={p} data={{ "pay-gold": p.gold }} />
             {p.card && <Fact sym="gift" tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} data={{ "pay-card": "true" }} />}
             {p.relic && <Fact sym="relic" tip={l.redPencil ? { title: "Hard case: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "" }} data={{ "pay-relic": "true" }} />}
             {/* Teeth (gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11: a strong deck takes more risk and

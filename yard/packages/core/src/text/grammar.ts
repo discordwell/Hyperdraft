@@ -106,7 +106,7 @@ export function enemyNames(tc: TextCtx, id: EnemyId): string {
   return `${enemyName(tc, id)}s`;
 }
 
-/** Whether an enemy goes by his name alone: an elite, a boss, or anyone whose name is his own (EnemyDef `named`). */
+/** Whether an enemy reads by name alone: an elite, a boss, or anyone whose name is his own. */
 export const goesByName = (def: EnemyDef): boolean => def.named === true || def.role === "elite" || def.role === "boss";
 
 /** "1 Sewer Rat", "2 Sewer Rats"; one enemy named with an article reads "the Peacoat", and one of a kind (an elite or a boss) by name alone: "Big Sal". */
@@ -265,6 +265,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "enemies":
       return `if ${n} ${more} enemies are on the board`;
     case "enemiesNamed":
+      // A person with a name of his own is there or he is not: "if Mr. Osgood is standing".
+      if (goesByName(enemyDef(tc.game.content, c.enemy)) && n === (atLeast ? 1 : 0)) return `if ${enemyCount(tc, c.enemy, 1)} is ${atLeast ? "" : "not "}standing`;
       return `if ${n} ${more} ${enemyNames(tc, c.enemy)} are on the board`;
     case "pairedInHand":
       return `if ${n} ${more} cards in your hand are Paired`;

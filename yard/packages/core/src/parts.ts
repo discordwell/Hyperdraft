@@ -76,8 +76,10 @@ export type PartView =
   | { readonly part: "drinks"; readonly n: number }
   /** Rule 60: boxes it fills on the rival's meter. */
   | { readonly part: "advance"; readonly n: number }
-  /** A Scene's damage to the enemies of one kind it names (rule 60's water), before Block. */
-  | { readonly part: "harm"; readonly enemy: EnemyId; readonly name: string; readonly amount: number }
+  /** Damage to the enemies of one kind it names, before Block: a Scene's (rule 60's water), or a man's own blow at another, done as `how` says. */
+  | { readonly part: "harm"; readonly enemy: EnemyId; readonly name: string; readonly amount: number; readonly how?: HowDone }
+  /** Rule 57: every enemy loses the move it shows. */
+  | { readonly part: "hesitate" }
   /** Rule 60: boxes a Scene takes off the rival's meter. */
   | { readonly part: "drain"; readonly n: number }
   /** Rules 44, 45: a step and what it becomes; nothing if that step has filled. */
@@ -164,7 +166,7 @@ function partOf(at: PartsAt, op: Op): PartView | null {
   switch (op.op) {
     case "attack":
     case "damage": {
-      if (op.op === "damage" && op.target.sel === "named") return harm(es, ctx, op.amount, op.times, op.target);
+      if (op.op === "damage" && op.target.sel === "named") return harm(at, op.amount, op.times, op.target);
       if (op.op === "damage" && op.target.sel !== "player") return null;
       const actor = actorStatuses(es, ctx);
       // An attacker that has left the board deals nothing (attack.ts).
@@ -231,6 +233,8 @@ function partOf(at: PartsAt, op: Op): PartView | null {
       return { part: "flag", flag: op.flag, meaning: es.game.content.flags[op.flag]?.meaning ?? op.flag };
     case "reward":
       return { part: "reward", grant: op.grant };
+    case "changeIntent":
+      return { part: "hesitate" };
     case "tip":
       return { part: "tip", gold: tipPays(es.game, es.run) === null ? TIP_GOLD : null };
     case "getOut":
@@ -259,14 +263,17 @@ export function rewrittenTo(es: EncSim, key: StepKey, to: StepDef | StepGrowth, 
 }
 
 /**
- * Rule 60's water: a damage operation aimed at every enemy of one kind (a Scene's), as what each of them takes before
- * Block, all its hits together; 0 with none of them on the board. Not an attack (rule 64), so no status changes it.
+ * A damage operation aimed at every enemy of one kind, as what each of them takes before Block, all its hits together; 0
+ * with none of them on the board. A Scene's (rule 60's water) is no attack, so no status changes it; an enemy's is.
  */
-function harm(es: EncSim, ctx: EffectCtx, amount: Amount, times: number | Amount, target: SelOf<"named">): PartView {
+function harm(at: PartsAt, amount: Amount, times: number | Amount, target: SelOf<"named">): PartView {
+  const { es, ctx } = at;
   const { enemy, cast } = target;
-  const on = selectEnemies(es, target, ctx).length > 0;
-  const each = Math.max(0, evalAmount(es, amount, ctx)) * Math.max(0, evalAmount(es, times, ctx));
-  return { part: "harm", enemy, name: cast ?? enemyDef(es.game.content, enemy).name, amount: on ? each : 0 };
+  const [first] = selectEnemies(es, target, ctx);
+  const struck = first === undefined ? null : enemyByUid(es, first);
+  const attack = isAttack(ctx.source, "damage", target);
+  const hit = struck === null ? 0 : computeHit(evalAmount(es, amount, ctx), actorStatuses(es, ctx), struck.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  return { part: "harm", enemy, name: cast ?? enemyDef(es.game.content, enemy).name, amount: hit * Math.max(0, evalAmount(es, times, ctx)), ...(attack && at.how !== null ? { how: at.how } : {}) };
 }
 
 /** Rules 60 to 62: the boxes an Advance fills now: only an enemy on the board that its rival names, never past the meter's size. */

@@ -17,7 +17,7 @@ import { RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { morning } from "../account.ts";
 import { CasePicture } from "../LeadCard.tsx";
-import { Fact } from "../parts.tsx";
+import { Fact, PayCoin } from "../parts.tsx";
 import { LeadPop, TipMark } from "./CityMap.tsx";
 import { DayOffSign } from "./dayoff.tsx";
 import { figureOf } from "./parts.tsx";
@@ -121,7 +121,7 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
             ))}
           </span>
           {l.tip === true && <TipMark size={16} />}
-          {pay !== undefined && <Fact sym="coin" n={pay.gold} size={16} focusable={false} tip={{ title: `${pay.gold} gold`, line: "" }} />}
+          {pay !== undefined && <PayCoin pay={pay} size={16} focusable={false} />}
           {pay?.card === true && <Fact sym="gift" size={16} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
           {pay?.relic === true && <Fact sym="relic" size={16} focusable={false} tip={{ title: "A relic", line: "" }} />}
           {/* The piece its case would give today (rule 190; Her Mark 4c, K4), beside its pay. */}

@@ -3,7 +3,7 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
-import { action, advance, cycle, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
+import { action, advance, cycle, says, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
 import { TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
 
@@ -12,8 +12,6 @@ const VERA = enemyId("miss_vera_toole");
 
 /** What she takes to sit a turn out, and how much dearer each time makes the next. */
 const PRICE = { gold: 10, more: 5 } as const;
-/** The case is a rich man's: what it pays on top of an ordinary one. */
-const EXTRA = 30;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
@@ -28,8 +26,9 @@ const people: readonly EnemyDef[] = [
 export const otherDetective: Fight = {
   kase: {
     id: OTHER_DETECTIVE, name: "The Other Detective", act: 2, tier: "normal", street: false,
+    mech: says(`Five boxes, and the case is hers. ${PRICE.gold} gold and she sits a turn out, ${PRICE.more} more each time.`, `Five boxes, and it is hers`),
     place: { plate: "bg/case/somebodys_been_in_her_room", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: VERA }, says: "Five boxes and it's my case, Sloane. Ten dollars, and I'll take a turn off." },
+    opening: { who: { by: "enemy", enemy: VERA }, says: "I'd have had it by lunch. Ten dollars, and I'll have lunch." },
     people: [],
     enemies: [slot(VERA), slot(TORPEDO)],
     waves: [wave([slot(TORPEDO)], 3)],
@@ -43,7 +42,7 @@ export const otherDetective: Fight = {
     ],
     optional: null,
     rival: { name: "Miss Toole", meter: 5, advancedBy: [VERA], result: [{ op: "getOut" }] },
-    onClose: [{ op: "reward", grant: { grant: "gold", amount: EXTRA } }], followUps: [],
+    onClose: [], followUps: [], goldTimes: 2,
   },
   enemies: people,
   leads: [

@@ -658,7 +658,9 @@ export function partSymbol(p: PartView): SymbolName {
     // Rule 60 (Her Mark 4b, K5): the water a Scene raises hurts the kinds it names, drawn as the water's hit; a drain
     // takes boxes off the red track, drawn as its advance with a minus.
     case "harm":
-      return "water";
+      return p.how === undefined ? "water" : HOW_SYMBOL[p.how];
+    case "hesitate":
+      return "hesitate";
     case "drain":
       return "advance";
     case "rewrite":

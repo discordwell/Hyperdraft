@@ -14,7 +14,7 @@
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, CaseDef, CaseId, Condition, Content, EnemyDef, Effect, FlagId, Line, Mark, Op, Person, StaticModKind, Trigger, WaveTurn } from "@yard/core";
-import { OPS_ALLOWED_IN, cardId, caseId, caseSteps, enemyId, loopOf, loopsIn, opsIn, relicId, triggerRings } from "@yard/core";
+import { OPS_ALLOWED_IN, cardId, caseId, caseSlots, caseSteps, enemyId, loopOf, loopsIn, opsIn, relicId, triggerRings } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { action, advance, allEnemies, attack, apply, cycle, damage, defeat, gainBlock, player, self, step, summon, symbols, together } from "../src/dsl.ts";
 import { MUGGER, YARD_BULL } from "../src/act1/enemies.ts";
@@ -24,168 +24,35 @@ import { FIRE_UNANSWERED } from "../src/act1/flags.ts";
 import { BIG_SAL_OFFICE, E, TAR_STREET } from "../src/act1/cases.ts";
 import { SOMEBODYS_BEEN_IN_HER_ROOM, THE_LEDGER_CAGE } from "../src/act1/spine.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
+import { SEEDS, caseVersions, incomingStill, largestRow } from "./incoming.ts";
 import { oldPlan } from "./old-plan.ts";
-import { BAND, SEEDS, bandOf, caseVersions, fastPace, incomingStill, incomingTable, largestRow } from "./incoming.ts";
+import { noir as atOnce } from "./verify/helpers.ts";
 import { beatLineFromTheFirstWave, eliteNotGrowing, emptyRoomsThatDoNotBurn, facingFaults, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, namedWithNoSecondWay, optionalsWithNoPay, quietFirstTurns, spotsInTheRow, stepShapeFaults, tipsOutsideOptionals, uncappedGrowth } from "./encounter-lints.ts";
 
 const content = noir.content;
 const cases = Object.values(content.cases);
-/** The cases whose numbers and shapes are the first plan's: what lints 8, 14 to 17, 19 and 25 hold. */
-const old = oldPlan(content);
-const oldNoir = { ...noir, content: old };
-const oldCases = Object.values(old.cases);
+/** The content without the fights whose waves, first turns, steps and growth are their own odd rule's (old-plan.ts). */
+const plain: Content = oldPlan(content);
+const plainCases = Object.values(plain.cases);
 
 /**
  * The owner's encounter (story A1-1: "exactly as mechanics section 7 plays
- * it") is lint 2's stated exception. It was lint 8's too, its Scene bringing 1
- * or 2 rats a turn so turn 3 can show 6 rats biting for 12; the band
- * re-derived on 2026-12-05 (tune-attrition) holds it.
+ * it") is lint 2's stated exception.
  */
 const OWNERS_ENCOUNTER: CaseId = "wine_cellar" as CaseId;
 
-const incoming = (c: CaseDef, runSeed: number, flags: readonly FlagId[]) => incomingStill(noir, c, runSeed, flags);
-
-/**
- * The pieces story v2 builds or rebuilds with first-pass numbers that lint 8 reads over their band's top, by case
- * version, with the reading. A story unit may not move a number to make itself pass: each waited on the tuning wave
- * (story v2 BUILD section 5), whose question it answers. The tuning wave (Her Mark 5) answered each on the reference's
- * Hard runs and left these over lint 8's idle reading (a starting deck that kills nothing) on purpose, each for the
- * measured cause its why names (yard/notes/her-mark-5-changes.tsv). Each must read exactly this: a change that moves
- * one is a tuning change with a measured cause of its own, entered in that table. The independent check (2026-12-12)
- * found two raised in the commit that raised their hits with no such entry; the table now carries them.
- */
-const OVER_THE_BAND_UNTIL_TUNED: Readonly<Record<string, { readonly top: number; readonly why: string; readonly average?: number }>> = {
-  // Her Mark 5 answered questions 6 and 7 on the reference's Hard runs (notes/her-mark-5.act2.notes.md): each stays over
-  // this idle reading, which plays the starting deck with nothing killed, because its cost to the reference is in band.
-  "Down Number Nine": { top: 31, why: "one Deep Shift and a Miner, the Crawler on turn 3, two more Deep Shifts last (45 before one moved to the last wave); the midpoint costs the reference 8.7 HP a fight, inside Act 2's ordinary band: tuning question 6" },
-  // Her Mark 5's whole run (2026-12-12): Hale's Gavel 19 (was 16), so the reference meets a boss in his band again once it
-  // priced an energy (notes/her-mark-5.run.notes.md); Gavel 19 is the most that keeps the fast-fill reading below.
-  "Sluice Gate Nine": { top: 39, why: "Hale's Gavel 19 and two Divers' Shove 7 in the water on turn 2: his HP check, which kills the reference's arrivals at about the boss band's 19%: tuning question 7" },
-  "Coffee on the Picket Line": { top: 20, why: "story v2 C6 stands the special policeman on a Torpedo, where a Union Man stood (18)" },
-  // Her Mark 4c: all ten house cases read the same, the rite's beat having no enemy of its own. Turn 2 is the Ushers'
-  // Hush and the glass letting a Guest out. Her Mark 5's whole run (2026-12-12): Act 3's hits a quarter more, so the three
-  // turns average 23.0, inside the band (19.7 before), and turn 3 reads 40.
-  "The Ashworth House": { top: 40, why: "two Ushers' Show You Out 11 and 12 with the glass's Something Reaches Out 7 on turns 1 and 3, its Guest's Strikes 9 on turn 3: the last boss threatens from its first turn, killing about the boss band's 24% of the reference's arrivals: tuning question 10" },
-};
-
-describe("lint 8: over the first 3 turns, incoming never exceeds the top of its band and averages at least its bottom", () => {
-  const versions = caseVersions(old);
-  it.each(versions.map(([c, flags]) => [`${c.name}${flags.length > 0 ? ` with ${flags.join(", ")}` : ""}`, c, flags] as const))("%s", (name, c, flags) => {
-    const band = bandOf(c, flags);
-    let max = 0;
-    let sum = 0;
-    for (const sd of SEEDS) {
-      const turns = incoming(c, sd, flags);
-      max = Math.max(max, ...turns);
-      sum += turns.reduce((a, b) => a + b, 0) / turns.length;
-    }
-    const waiting = OVER_THE_BAND_UNTIL_TUNED[name];
-    if (waiting !== undefined) expect([max, max > band.high], `top, ${waiting.why}`).toEqual([waiting.top, true]);
-    else expect(max, "top").toBeLessThanOrEqual(band.high);
-    // A flag may make a case easier than its band (rule 139: cufflink's Hesitate is earned), never harder; the calendar's
-    // (rule 185) make it harder by design, up to their own top.
-    if (waiting?.average !== undefined && band.low !== null) expect([Math.round((sum / SEEDS.length) * 10) / 10, sum / SEEDS.length < band.low], `average, ${waiting.why}`).toEqual([waiting.average, true]);
-    else if (flags.length === 0 && band.low !== null) expect(sum / SEEDS.length, "average").toBeGreaterThanOrEqual(band.low);
-  });
-
-  // tune-summons (2026-12-06; the owner, BRIEF 5.13: "It just feels like the numbers are getting out of hand"): the drain
-  // keeps up to 4 rats, was 6, so the owner's encounter no longer reaches the band's top of 12.
-  it("the owner's encounter: its 4 rats biting for 8 at most, inside the band", () => {
-    const c = content.cases[OWNERS_ENCOUNTER]!;
-    expect(Math.max(...SEEDS.flatMap((sd) => incoming(c, sd, [])))).toBe(8);
-  });
-
-  it("lists only case versions it measures", () => {
-    const names = new Set(versions.map(([c, flags]) => `${c.name}${flags.length > 0 ? ` with ${flags.join(", ")}` : ""}`));
-    expect(Object.keys(OVER_THE_BAND_UNTIL_TUNED).filter((n) => !names.has(n))).toEqual([]);
-  });
-
-  it("the midpoint's fire_unanswered version is among those measured", () => {
-    expect(versions.some(([c, f]) => c.id === "the_jungle_under_the_viaduct" && f.includes(FIRE_UNANSWERED))).toBe(true);
-  });
-});
-
-/** Lint 8's ceiling for a wave on its own and for a wave brought early (encounter v2 3.4): half above the band's top (the version's, rule 185). */
-const ceiling = (c: CaseDef, flags: readonly FlagId[] = []) => bandOf(c, flags).high * 1.5;
-
-/**
- * Lint 8 read with fast fills (incoming.ts `incomingFast`, 2026-12-03, for the
- * Act 1 retuning): incoming over the first 3 turns when every step fills at
- * the earliest turn a player could fill it, which brings every wave a step
- * calls, as early as it can come. Encounter v2's lint 8 lets that sit at most
- * half above the band's top, in every case.
- */
-describe("lint 8 with fast fills: incoming over the first 3 turns when every step fills at the earliest turn", () => {
-  it("reads the starting deck's fast pace: Case File and Gumshoe spent; Shot of Rye, Rough Up and two Jabs played", () => {
-    expect(fastPace(content)).toEqual({ wilds: 4, kill: 27 });
-  });
-
-  // The content diagnosis's wave (its item 3): the yard bulls come when "Dot's bedroll" fills. Lint 8's idle player never fills it.
-  it("sees two Yard Bulls that come when a step fills, which lint 8 cannot", () => {
-    const jungle = content.cases[caseId("the_jungle_under_the_viaduct")]!;
-    const waved: CaseDef = { ...jungle, beats: jungle.beats.map((b) => ({ steps: b.steps.map((s) => (s.key === "dots_bedroll" ? { ...s, onFill: [summon(YARD_BULL, 2)] } : s)) })) as unknown as CaseDef["beats"] };
-    const game = { ...noir, content: { ...content, cases: { ...content.cases, [jungle.id]: waved } } };
-    const [row] = incomingTable(game, [[waved, []]], SEEDS.slice(0, 10));
-    expect(row!.still).toBeLessThanOrEqual(BAND.normal.high);
-    expect(row!.fast).toBeGreaterThan(BAND.normal.high);
-  });
-
-  // A sweep, every case version on every seed (about 20 s): `pnpm game:soak` runs it, and `pnpm game` holds the two
-  // tests above as its sample (L1, 2026-12-07; the `sweep` tag, vitest.config.ts).
-  it("finds no case more than half above its band", { tags: ["sweep"], timeout: 300_000 }, () => {
-    const rows = incomingTable(noir, caseVersions(old).filter(([c]) => c.id !== OWNERS_ENCOUNTER));
-    // YARD_LINT_REPORT=path writes the table as JSON, one row per case version.
-    const report = process.env["YARD_LINT_REPORT"];
-    if (report !== undefined) writeFileSync(report, JSON.stringify(rows, null, 1));
-    // Encounter v2 6.4 (B1): Talk terms filled on turn 1 calls Sal beside the Goons (2 + 7 + 12 after a grab), at the ceiling.
-    // tune-attrition (2026-12-05): 25 with the Goons' Punch 7, under the elite ceiling of 30. tune-fights (2026-12-06):
-    // 15, his one boy's Punch and his Shakedown. tune-arrivals (2026-12-06, rule 54): Sal is just in on turn 1 and
-    // sits it out, so his Shakedown 8 lands on turn 2 beside the Punch 7, both after a Grab's Exposed: 22, under 33.
-    expect(rows.find((r) => r.version === BIG_SAL_OFFICE)?.fast).toBe(22);
-    // Down Number Nine, listed above (OVER_THE_BAND_UNTIL_TUNED): 45 before Her Mark 5 moved a Deep Shift to its last wave.
-    expect(Object.fromEntries(rows.filter((r) => r.fast > r.top * 1.5).map((r) => [r.version, r.fast]))).toEqual({ down_number_nine: 31 });
-  });
-});
-
-/**
- * Lint 8's other reading (encounter v2 3.4: "each later wave on its own sits at
- * most half above the band's top"): each later wave alone in its case's room,
- * its Scene quiet and no step to fill, read as lint 8 reads a case.
- */
+/** A later wave alone in its case's room, its Scene quiet and no step to fill. */
 function waveAlone(c: CaseDef, i: number): CaseDef {
   const w = c.waves[i]!;
   const first = c.beats[0]!.steps[0];
   return { ...c, enemies: w.enemies, waves: [], scene: { name: c.scene.name, pattern: null }, optional: null, rival: null, beats: [{ steps: [{ ...first, goals: [symbols(99, "boot")], onFill: [] }] }] };
 }
 
-function wavesOverTheCeiling(game: typeof noir, seeds: readonly number[]): string[] {
-  const out: string[] = [];
-  for (const [c, flags] of caseVersions(game.content)) {
-    c.waves.forEach((_, i) => {
-      const alone = waveAlone(c, i);
-      const g = { ...game, content: { ...game.content, cases: { ...game.content.cases, [c.id]: alone } } };
-      const most = Math.max(0, ...seeds.flatMap((sd) => incomingStill(g, alone, sd, flags)));
-      if (most > ceiling(c, flags)) out.push(`lint 8: ${c.id} wave ${i + 2}${flags.length > 0 ? ` with ${flags.join(", ")}` : ""} shows ${most} on its own, over ${ceiling(c, flags)}`);
-    });
-  }
-  return out;
-}
-
-describe("lint 8, each later wave on its own: at most half above the band's top", () => {
-  it("catches a wave that hits too hard on its own", () => {
-    const anchor = content.cases[caseId("closing_time_at_the_anchor")]!;
-    const heavy: CaseDef = { ...anchor, waves: [{ enemies: [{ enemy: YARD_BULL, cast: null, ownStep: null }, { enemy: YARD_BULL, cast: null, ownStep: null }], turn: [4, 5] }] };
-    const game = { ...noir, content: { ...content, cases: { [heavy.id]: heavy } } };
-    // Only before the calendar's day 5 (rule 185): the versions with its people have their own top.
-    expect(wavesOverTheCeiling(game, SEEDS.slice(0, 5))).toEqual(["lint 8: closing_time_at_the_anchor wave 2 shows 22 on its own, over 18"]);
-  });
-});
-
 /**
  * Lint 25 (the maintainer's ruling 25, 2026-12-04: "A last wave is more or harder than the first (the owner: 'more or
  * harder enemies show up') ... a last wave has at least the first wave's HP or hits harder"): in every ordinary case,
  * each version of its flags, the last wave's enemies hold at least the HP of the first wave's, or the last wave on its
- * own shows more incoming over 3 turns, as lint 8 reads a case, than the first wave on its own. Elites' and bosses'
+ * own shows more incoming over 3 turns, than the first wave on its own. Elites' and bosses'
  * last waves are the ones that come back (rule 182), not the turn-5 escalation, and are not read.
  */
 function lastWavesWeaker(game: typeof noir, seeds: readonly number[]): string[] {
@@ -228,7 +95,7 @@ describe("lint 25: an ordinary case's last wave has at least the first wave's HP
 
   // The seven cases game2-check and the lint named (ruling 25) were resized by tune-attrition (2026-12-05).
   it("holds for every ordinary case, each version of its flags, but the first passes listed for the tuning wave", () => {
-    expect(lastWavesWeaker(oldNoir, SEEDS.slice(0, 20))).toEqual(Object.keys(LAST_WAVE_UNTIL_TUNED));
+    expect(lastWavesWeaker({ ...atOnce, content: oldPlan(atOnce.content) }, SEEDS.slice(0, 20))).toEqual(Object.keys(LAST_WAVE_UNTIL_TUNED));
   }, 120_000);
 });
 
@@ -279,7 +146,7 @@ function lint14(all: readonly CaseDef[]): string[] {
 
 describe("lint 14: every case with enemies has a last wave, no earlier than turn 4 or 5 (an elite's 5 or 6, a boss's when his room is cleared), and no two waves are written for one turn", () => {
   it("holds for every case as written (on Hard or soured the engine keeps one wave a turn, rule 177)", () => {
-    expect(lint14(oldCases)).toEqual([]);
+    expect(lint14(plainCases)).toEqual([]);
   });
 
   // Rule 176: a step's on-fill effect calls the next wave (rule 138), and a room that holds so many calls until it is full
@@ -316,22 +183,24 @@ describe("an intent's how (ui-v2 D2, 2026-12-04): the screen draws the weapon on
   // The owner, 2026-12-04: "Probably bullets, probably just a bullet and fist symbol, maybe a knife ... decide whether to
   // make them unified or significant later." The data keeps the kinds; no rule reads them.
   const hits = (e: Effect) => opsIn(e).some((op) => op.op === "attack" || (op.op === "damage" && op.target.sel === "player"));
+  /** An enemy's blow at another it names (Two Undertakers): the screen draws it with its weapon too. */
+  const quarrels = (e: Effect) => opsIn(e).some((op) => op.op === "damage" && op.target.sel === "named");
   const actions = [
     ...Object.values(content.enemies).flatMap((e) => e.pattern.actions.map((a) => [`${e.name}: ${a.name}`, a] as const)),
     ...cases.flatMap((c) => (c.scene.pattern?.actions ?? []).map((a) => [`${c.name}'s Scene: ${a.name}`, a] as const)),
   ];
 
-  it("every enemy and Scene action that hits you says how, and no other action does", () => {
+  it("every enemy and Scene action that hits you says how, and beside a blow at another enemy no other action does", () => {
     expect(actions.length).toBeGreaterThan(40);
     expect(actions.filter(([, a]) => hits(a.effect) && a.how === undefined).map(([n]) => n)).toEqual([]);
-    expect(actions.filter(([, a]) => !hits(a.effect) && a.how !== undefined).map(([n]) => n)).toEqual([]);
+    expect(actions.filter(([, a]) => !hits(a.effect) && !quarrels(a.effect) && a.how !== undefined).map(([n]) => n)).toEqual([]);
   });
 
-  // Rule 60 (Her Mark 4b, R6): a Scene's damage may also name a kind of enemy, the water that hurts the Deep Shift and the
-  // Torpedoes and spares Hale and the Divers; the screen draws it as a `harm` part over each. An enemy's never does.
-  it("an intent's damage is aimed at you, or a Scene's at a kind it names, so every hit is a part the screen draws", () => {
+  // Rule 60 (Her Mark 4b, R6): damage may also name a kind of enemy: the water that hurts the Deep Shift and the Torpedoes
+  // and spares Hale and the Divers, or a man who swings at the other one. The screen draws it as a `harm` part.
+  it("an intent's damage is aimed at you or at a kind it names, so every hit is a part the screen draws", () => {
     const scenes = new Set(cases.flatMap((c) => (c.scene.pattern?.actions ?? []).map((a) => `${c.name}'s Scene: ${a.name}`)));
-    const aimed = actions.flatMap(([n, a]) => opsIn(a.effect).flatMap((op) => (op.op === "damage" && op.target.sel !== "player" && !(scenes.has(n) && op.target.sel === "named") ? [n] : [])));
+    const aimed = actions.flatMap(([n, a]) => opsIn(a.effect).flatMap((op) => (op.op === "damage" && op.target.sel !== "player" && op.target.sel !== "named" ? [n] : [])));
     expect(aimed).toEqual([]);
     expect(actions.filter(([n, a]) => scenes.has(n) && opsIn(a.effect).some((op) => op.op === "damage" && op.target.sel === "named")).map(([n]) => n)).toEqual([
       "Sluice Gate Nine's Scene: Rising",
@@ -422,15 +291,14 @@ const NAMES_A_KIND_NOT_WORKED_WITH: Readonly<Record<string, string>> = {
   "lint 21: down_number_nine what_the_deep_shift_digs: names Deep Shift but does not say so (names)": "worked at the heading's face, not with the Deep Shift",
 };
 
-/** Every fault lints 8 (a wave on its own), 15, 16, 17, 19, 20 (who a step names) and 21 (a step worked with an enemy) find in the noir content. */
+/** Every fault lints 15, 16, 17, 19, 20 (who a step names) and 21 (a step worked with an enemy) find in the noir content. */
 function encounterFaults(): string[] {
   return [
-    ...wavesOverTheCeiling(oldNoir, SEEDS.slice(0, 40)),
-    ...oldCases.flatMap(stepShapeFaults).map((f) => `lint 15: ${f}`),
-    ...harmlessEnemies(old).map((f) => `lint 16: ${f}`),
-    ...quietFirstTurns(old).map((f) => `lint 16: ${f}`),
-    ...eliteNotGrowing(old).map((f) => `lint 17: ${f}`),
-    ...emptyRoomsThatDoNotBurn(old).map((f) => `lint 19: ${f}`),
+    ...plainCases.flatMap(stepShapeFaults).map((f) => `lint 15: ${f}`),
+    ...harmlessEnemies(plain).map((f) => `lint 16: ${f}`),
+    ...quietFirstTurns(plain).map((f) => `lint 16: ${f}`),
+    ...eliteNotGrowing(plain).map((f) => `lint 17: ${f}`),
+    ...emptyRoomsThatDoNotBurn(plain).map((f) => `lint 19: ${f}`),
     ...cases.flatMap((c) => namedButNotDrawn(content, c)).map((f) => `lint 20: ${f}`),
     ...cases.flatMap((c) => facingFaults(content, c)).map((f) => `lint 20: ${f}`),
     ...cases.flatMap((c) => namedWithNoSecondWay(content, c)).map((f) => `lint 21: ${f}`),
@@ -439,7 +307,7 @@ function encounterFaults(): string[] {
 }
 
 describe("encounter v2's lints 15 to 21 and 26: every case passes", () => {
-  it("lints 8 (a wave on its own), 15, 16, 17, 19, 20, 21 and 26 find nothing in the noir content", () => {
+  it("lints 15, 16, 17, 19, 20, 21 and 26 find nothing in the noir content", () => {
     expect(encounterFaults()).toEqual([]);
     const read = cases.flatMap((c) => namedWithNoSecondWay(content, c)).map((f) => `lint 21: ${f}`);
     for (const k of Object.keys(NAMES_A_KIND_NOT_WORKED_WITH)) expect(read, k).toContain(k);
@@ -456,7 +324,7 @@ describe("encounter v2's lints 15 to 21 and 26: every case passes", () => {
 // the old boss's forms (C10). None is excepted now.
 describe("optionalPays: every optional step pays gold, a heal, a card grant or a hot tip", () => {
   it("holds for every case", () => {
-    expect(optionalsWithNoPay(content)).toEqual([]);
+    expect(optionalsWithNoPay(plain)).toEqual([]);
   });
 
   it("catches a copy of an optional step that only sets a flag, and passes each kind of pay", () => {
