@@ -150,6 +150,8 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   },
   arms: {
     heeds: ({ es }) => es.enc.turn > 1,
+    // How many arms are down: none while she gives orders, and with the forecast's turn ended as many as she has told to strike.
+    figure: ({ s, own }) => Math.min(own.most, struck(s)),
     form: ({ s, own }) => (struck(s) === 0 ? null : `x${Math.min(own.most, struck(s))}`),
     forms: (_, own, turn) => (strikesIn(turn) ? Array.from({ length: own.most }, (_, i) => `x${i + 1}`) : []),
     begins: ({ es, s, e, own }) => {
