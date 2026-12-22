@@ -52,6 +52,23 @@ function soft(j: Joint, points: XY[], n = j.detail ? 66 : 22): XY[] {
   return line.getPoints(n).slice(1).map(({ x, y }): XY => [x, y])
 }
 
+// A body's few knots with its girth drawn through them as one soft line, as its middle is.
+function plump(path: Knot[], n = 12): Knot[] {
+  const line = new T.CatmullRomCurve3(path.map(([x, y, z]) => new T.Vector3(x, y, z)))
+  const girth = new T.CatmullRomCurve3(path.map(([, , , r, deep], i) => new T.Vector3(i, r, deep ?? r)))
+  return Array.from({ length: n + 1 }, (_, i): Knot => {
+    const at = line.getPoint(i / n), g = girth.getPoint(i / n)
+    return [at.x, at.y, at.z, max(.1, g.y), max(.1, g.z)]
+  })
+}
+
+// Out of sight, and out of the measure that gives a figure its size: that one counts what is hidden, but not a point.
+function show(j: Joint, on: boolean, x = 1, y = x, z = x) {
+  j.visible = on
+  if (on) j.scale.set(x, y, z)
+  else j.scale.setScalar(0)
+}
+
 // A shell wound in one plane. `a` is the angle it has grown to and `b` the place round the whorl: 0 its outer edge, 1 and
 // -1 its inner one, by the side towards us and by the far side.
 type Shell = { end: number, reach: number, grow: number, wide: number }
@@ -96,7 +113,7 @@ function flapjack({ body: j, moves }: Rig) {
   for (const s of [-1, 1]) {
     head.oval(coral.coat, 10, 5, s * 12, 9, 9.5, 8)
     const ear = head.joint(-5, 13, s * 12)
-    ear.tube(coral.coat, [[0, -4, 0, 5, 3.4], [0, 4, s * 5, 6.4, 3.2], [-1, 12, s * 10, 8.4, 2.8], [-1, 18, s * 13, 7.6, 2.4], [-1, 21.6, s * 15, 4.4, 1.6], [-1, 23, s * 16, .1]], 0, coral.hem)
+    ear.tube(coral.coat, plump([[0, -4, 0, 5, 3.4], [0, 4, s * 5, 6.4, 3.2], [-1, 12, s * 10, 8.4, 2.8], [-1, 18, s * 13, 7.6, 2.4], [-1, 21.6, s * 15, 4.4, 1.6], [-1, 23, s * 16, .1]]), 0, coral.hem, 1)
     moves.push(({ t, breath, coil, strike, recoil, sink }) => {
       ear.rotation.x = s * (.05 + .26 * sin(t * 3.1) + .2 * breath + .5 * coil - .3 * strike + .9 * recoil + sink)
     })
@@ -120,11 +137,11 @@ const devil = { coat: mix(p.red, p.cloak, .35), dark: mix(p.red, p.wine, .7), be
 
 // Heavy in front and finned like a spade; it runs white and red by turns, and throws two clubs.
 function humboldt({ body: j, moves }: Rig) {
-  const trunk: Knot[] = [[-65, 0, 0, 2.1], [-54, 0, 0, 8], [-39, 0, 0, 15], [-21, 0, 0, 19.6], [-3, 0, 0, 20], [7, 0, 0, 17], [11, 0, 0, 10]]
-  j.tube(devil.coat, trunk, 2, devil.belly)
+  const trunk = plump([[-65, 0, 0, 2.1], [-54, 0, 0, 8], [-39, 0, 0, 15], [-21, 0, 0, 19.6], [-3, 0, 0, 20], [7, 0, 0, 17], [11, 0, 0, 10]], 18)
+  j.tube(devil.coat, trunk, 2, devil.belly, 1)
   // The white it flashes lies under its skin and swells through it.
   const flash = j.joint()
-  flash.tube(devil.flash, trunk.slice(1, 6).map(([x, y, z, r]): Knot => [x, y, z, r * .97]), 0, devil.flash)
+  flash.tube(devil.flash, trunk.slice(3, 17).map(([x, y, z, r]): Knot => [x, y, z, r * .97]), 0, undefined, 1)
   for (const s of [-1, 1]) {
     const fin = j.joint(-44)
     fin.fin(devil.coat, soft(fin, [[24, 9 * s], [10, 29 * s], [-2, 43 * s], [-17, 25 * s], [-28, 2 * s], [-4, -4 * s]]), 0, 2.6)
@@ -153,7 +170,7 @@ function humboldt({ body: j, moves }: Rig) {
   for (const s of [-1, 1]) {
     const root = j.joint(24, s * 4, 6), stalk = root.joint(), club = root.joint()
     stalk.tube(devil.belly, [[0, 0, 0, 2.7], [6, s * 2, 2, 2.4], [14, s * 2, 3, 2.2], [20, 0, 3, 2.2]])
-    club.tube(devil.belly, [[-2, 0, 0, 2.2], [5, s, 0, 5.4], [13, s * 2, 0, 5], [23, s, 0, .1]], 0, devil.scar)
+    club.tube(devil.belly, plump([[-2, 0, 0, 2.2], [5, s, 0, 5.4], [13, s * 2, 0, 5], [23, s, 0, .1]], 7), 0, devil.scar, 1)
     for (let i = 0; i < 4; i++) club.oval(devil.coat, 3 + i * 4, s, 4.6 - i * .4, 1.6, 1.6, .9)
     moves.push(({ t, strike, coil, recoil }) => {
       const out = 1 + 1.7 * strike - .55 * coil - .5 * recoil
@@ -252,7 +269,7 @@ const lantern = { coat: mix(p.red, p.pink, .5), dark: mix(p.red, p.rose, .6), fi
 // Two fins as broad as a ray's wings, eight arms and no tentacles, a lamp at the end of each. The one it strikes with
 // comes off and goes on burning.
 function octopusSquid({ body: j, moves }: Rig) {
-  j.tube(lantern.coat, [[-50, 0, 0, 2.1], [-41, 0, 0, 6], [-26, 0, 0, 10.5], [-8, 0, 0, 13], [3, 0, 0, 12.5], [8, 0, 0, 8]], 3, lantern.belly)
+  j.tube(lantern.coat, plump([[-50, 0, 0, 2.1], [-41, 0, 0, 6], [-26, 0, 0, 10.5], [-8, 0, 0, 13], [3, 0, 0, 12.5], [8, 0, 0, 8]]), 3, lantern.belly, 1)
   for (const s of [-1, 1]) {
     const wing = j.joint(-20, 0, 3)
     wing.fin(lantern.fin, soft(wing, [[24, 6 * s], [17, 24 * s], [0, 39 * s], [-17, 33 * s], [-29, 13 * s], [-31, 0], [0, -3 * s]]), 0, 2.4)
@@ -276,7 +293,7 @@ function octopusSquid({ body: j, moves }: Rig) {
       arm.rotation.z = .1 * sin(t * 1.8 + i * 1.9) - y * (.42 * coil + .3 * strike - .55 * recoil) - .35 * sink * (1 - y)
       arm.scale.x = 1 + (near ? .42 : .06) * strike - .28 * recoil - .16 * coil
       const lost = near ? max(strike, recoil) : 0
-      end.position.set(41 * len + 13 * lost, y * 25 + 3 * lost, z * 11)
+      end.position.set(41 * len + 20 * lost, y * 25 + 7 * lost, z * 11)
       end.rotation.z = lost * (2.2 * recoil - .3)
     })
   }
@@ -338,10 +355,186 @@ function argonaut({ body: j, moves }: Rig) {
   })
 }
 
+// ---- turncoat octopus ------------------------------------------------------------------------------------------------------
+
+// The one blue of the pool: two of these animals are known by the colour of an eye, and the palette has none.
+const blue = '#7cc2f0'
+
+const turn = { clear: mix(p.glass, p.foam, .42), shade: mix(p.glass, p.drift, .3), red: mix(p.red, p.cloak, .15), gut: mix(p.glass, p.drift, .12), belly: mix(p.red, p.pink, .6) }
+
+// Clear as glass with a red coat folded up in dots. The coat is a second skin just under the first, high where the dots are:
+// swelling, it comes through as dots, then blots, then all of it.
+function turncoat({ body: j, moves }: Rig) {
+  const bag = j.joint(-17), [a, b, c] = [30, 25, 24]
+  const on = (along: number, round: number, f: number): V =>
+    [-a * cos(along) * f, b * sin(along) * sin(round) * f, c * sin(along) * cos(round) * f]
+  bag.oval(turn.clear, 0, 0, 0, a, b, c, 0, 0, turn.shade)
+  // What it ate shows through it.
+  sheet(bag, 3, 9, (u, v) => on(1.15 + 1.05 * v, .1 + (.5 - u) * .62 * sin(PI * v) ** .7, 1.012), turn.gut, undefined, 1)
+  const dots = bag.joint(), coat = bag.joint()
+  dots.oval(turn.red, -a * .62, 0, 0, 12.6, 18.4, 17.6)
+  for (let row = 0; row < 5; row++) {
+    const along = .98 + row * .36, size = 4.7 - row * .72, n = 6
+    for (let i = 0; i < n; i++) dots.oval(turn.red, ...on(along, -1.75 + (i + row % 2 * .5) * .66, 1 - .82 * size / b), size * 1.12)
+  }
+  sheet(coat, 22, 16, (u, v) => {
+    const along = PI * lerp(.01, .99, v), round = 2 - 4 * u
+    const bump = cos(round * 4.8) * cos(along * 8.7) * sin(along)
+    return on(along, round, 1 + .05 * bump + .055 * cos(along))
+  }, turn.red)
+  j.oval(turn.clear, 14, 0, 0, 14, 15, 15, 0, 0, turn.shade)
+  eye(j, 18, 3, 13, 7.4, p.lemon)
+  // The face and the arms go red at one stroke.
+  const blush = [j.joint()]
+  blush[0]!.oval(turn.red, 14, 0, 0, 14.6, 15.6, 15.6, 0, 0, turn.belly)
+  for (let i = 0; i < 8; i++) {
+    const w = i * PI / 4 + .25, y = sin(w), z = cos(w), len = 1 + .1 * sin(i * 2.9)
+    const reach: Knot[] = [[20, y * 8, z * 8, 6.4], [30, y * 15, z * 13, 5.4], [40 * len, y * 23, z * 17, 4]]
+    const arm = limb(j, turn.clear, reach, turn.shade), sleeve = arm.joint()
+    sleeve.tube(turn.red, reach.map(([a, b, c, r]): Knot => [a - 20, b - y * 8, c - z * 8, r + .5]), 0, turn.belly)
+    blush.push(sleeve)
+    const at: V = [40 * len - 20, y * 15, z * 9]
+    arm.tube(turn.red, [[at[0] - 1, at[1] - y, at[2], 4.2], [at[0] + 7, at[1] + y * 6, at[2], 3.2], [at[0] + 9, at[1] + y * 13, at[2] - z * 2, 2], [at[0] + 4, at[1] + y * 15, at[2] - z * 3, .1]], 2, turn.belly)
+    moves.push(({ t, coil, strike, recoil, sink }) => {
+      arm.rotation.z = .13 * sin(t * 1.7 + i * 2.1) + y * (.3 * strike - .55 * coil - .5 * recoil) - .4 * sink * (1 - y)
+      arm.rotation.y = -z * (.3 * strike - .4 * coil - .4 * recoil)
+      arm.scale.set(1 + .6 * strike - .1 * coil - .38 * recoil, 1 + .2 * strike - .38 * recoil, 1 + .05 * strike - .38 * recoil)
+    })
+  }
+  moves.push(({ t, breath: b, coil: c, strike: a, recoil: h, sink: s }) => {
+    // At rest the red comes and goes over the bag; a blow frightens it clear.
+    const red = max(.5 - .5 * cos(t * 1.1), 1.2 * c) * (1 - h) * (1 - s)
+    const swell = lerp(.87 + .09 * red, 1.1, smoothstep(a, 0, .7))
+    coat.visible = swell > .885
+    coat.scale.setScalar(swell)
+    for (const part of blush) part.visible = a > .4
+    dots.visible = h < .5
+    dots.scale.setScalar(1 - .1 * h)
+    bag.scale.set(1 + .04 * b + .08 * a - .16 * h - .06 * c, 1 - .03 * b - .06 * a + .06 * c - .06 * h, 1)
+    j.rotation.set(.1 + .05 * b, -.3 + .1 * a, .42 + .07 * b - .62 * a + .2 * c + .35 * h - 1.7 * s)
+    j.position.set(17 * a - 9 * c - 12 * h, 3 * b + 5 * a - 3 * c - 30 * s, 24)
+    j.scale.setScalar(1)
+  })
+}
+
+// ---- vampire squid ---------------------------------------------------------------------------------------------------------
+
+const night = { coat: mix(p.red, p.wine, .5), rib: mix(p.red, p.wine, .15), lining: mix(p.wine, p.pupil, .5), spine: p.pearl, spark: p.core }
+
+// The cloak hangs open like an umbrella with its spines inside. Struck, it goes flat and on over the head, lining out: a
+// second cloak, wound the other way, takes the place of the first where both are flat.
+function vampire({ body: j, moves }: Rig) {
+  const cape = (hem: Joint, up: 1 | -1) => {
+    const at = (w: number, v: number, slack: number): V => {
+      const r = 9 + 41 * v ** .85 - 11 * slack * v ** 2
+      return [r * cos(w), up * (33 * v ** 1.25 - 10 * slack * v ** 2), r * sin(w)]
+    }
+    for (let i = 0; i < 8; i++) {
+      const w = i * PI / 4 + .15, x = cos(w), z = sin(w)
+      sheet(hem, 4, 6, (u, v) => at(w + (up < 0 ? u : 1 - u) * PI / 4, v, sin(u * PI)), up < 0 ? night.coat : night.lining, up < 0 ? night.lining : night.coat)
+      const on = (v: number, r: number): Knot => { const [a, b, c] = at(w, v, 0); return [a, b, c, r] }
+      const [ex, ey, ez] = at(w, 1, 0)
+      hem.tube(night.rib, [on(.05, 3.4), on(.4, 3), on(.75, 2.4), on(1, 1.8), [ex + 9 * x, ey + up * 6, ez + 9 * z, .1]], 0, undefined, 3)
+      hem.oval(night.spark, ex + 6 * x, ey + up * 4, ez + 6 * z, 2.3, 2.3, 2.3, 0, 1)
+      for (let k = 0; k < 5; k++) {
+        const [a, b, c] = at(w, .3 + k * .16, 0), out = up > 0 ? 1 : -1
+        hem.tube(night.spine, [[a, b, c, 1.9], [a + out * 9 * x, b + up * 2, c + out * 9 * z, .1]], 0, undefined, 1)
+      }
+    }
+  }
+  const cloak = j.joint(), turned = j.joint()
+  cape(cloak, -1)
+  cape(turned, 1)
+  const head = j.joint(0, 4)
+  head.oval(night.coat, 0, 12, 0, 16, 21, 15.5, 0, 0, night.rib)
+  head.oval(night.coat, 0, 0, 0, 13, 10, 13)
+  for (const s of [-1, 1]) {
+    const ear = head.joint(s * 9, 22, 2)
+    ear.tube(night.rib, plump([[-s * 3, -1, 0, 5, 3.4], [s * 6, 3, 0, 7, 3], [s * 15, 9, 0, 8.6, 2.6], [s * 21, 14, 0, 7, 2], [s * 24, 17, 0, 3.4, 1], [s * 25, 18, 0, .1]]), 0, night.coat, 1)
+    moves.push(({ t, strike, recoil, sink }) => {
+      ear.rotation.set(0, s * (.35 + .4 * sin(t * 2.7)), s * (.12 * sin(t * 2.7) - .5 * strike - .3 * recoil - .6 * sink))
+    })
+  }
+  eye(head, 5, 3, 12.4, 8.6, blue)
+  const cloud = j.joint(0, -34)
+  for (let i = 0; i < 15; i++) {
+    const w = i * 2.4, r = 6 + 5 * (i % 4)
+    cloud.oval(i % 3 ? p.core : p.leaf, r * cos(w), -5 * (i % 5) - i, r * sin(w), 2.4 + i % 3, undefined, undefined, 0, 1)
+  }
+  moves.push(({ breath: b, coil: c, strike: a, recoil: h, sink: s }) => {
+    const open = 1 + .05 * b - .42 * c + .1 * a - .4 * s, over = 2 * h
+    show(cloak, over < 1, open + .2 * over, (1 - .05 * b + .24 * c - .1 * a + .2 * s) * max(.01, 1 - over), open + .2 * over)
+    show(turned, over >= 1, lerp(1.2, .82, over - 1), max(.01, over - 1) * 1.15, lerp(1.2, .82, over - 1))
+    show(cloud, a > .05, .3 + .8 * a)
+    cloud.position.y = a > .05 ? -20 - 34 * a : 0
+    j.rotation.set(-.2 + .05 * b + .3 * h, -.46 - .3 * a, .72 + .07 * b + .5 * a - .1 * c - .5 * h - .6 * s)
+    j.position.set(12 * a - 8 * c - 9 * h, 3 * b + 3 * a - 30 * s, 40)
+    j.scale.setScalar(1)
+  })
+}
+
+// ---- strawberry squid ------------------------------------------------------------------------------------------------------
+
+const berry = { coat: p.red, dark: mix(p.red, p.wine, .6), belly: mix(p.red, p.pink, .4), seed: p.heat, lamp: mix(p.lemon, p.leaf, .4) }
+
+// Half its face is one eye, turned up to the light; the small one looks down for sparks. The seeds are its lamps.
+function strawberry({ body: j, moves }: Rig) {
+  const trunk = plump([[-46, 0, 0, 2.1], [-40, 0, 0, 8.4], [-28, 0, 0, 17.4], [-12, 0, 0, 22.6], [1, 0, 0, 21.4], [8, 0, 0, 14]], 16)
+  j.tube(berry.coat, trunk, 0, berry.belly, 1)
+  for (const s of [-1, 1]) {
+    const fin = j.joint(-35)
+    fin.fin(berry.dark, soft(fin, [[10, 9 * s], [6, 20 * s], [-6, 24 * s], [-16, 16 * s], [-14, 3 * s], [0, 0]]), 0, 2.2)
+    moves.push(({ t, strike, recoil }) => { fin.rotation.x = s * (.3 + .45 * sin(t * 3) + .5 * strike + .6 * recoil) })
+  }
+  const lamps = j.joint()
+  for (let row = 0; row < 6; row++) {
+    const x = -35 + row * 7.2, k = trunk.findIndex(q => q[0] > x), [m, n] = [trunk[k - 1]!, trunk[k]!]
+    const r = lerp(m[3], n[3], (x - m[0]) / (n[0] - m[0]))
+    for (let i = 0; i < 5; i++) {
+      const w = -.95 + (i + row % 2 * .5) * .47
+      lamps.oval(berry.seed, x, r * sin(w), r * cos(w), 2.1, 1.5, 1.2, 0, 1)
+    }
+  }
+  j.oval(berry.coat, 14, 0, 0, 15, 16, 15, 0, 0, berry.belly)
+  const big = j.joint(18, 17, 5)
+  big.oval(berry.coat, 0, -1, -4, 16.4, 16.4, 12)
+  eye(big, 0, 0, 5, 14.6, berry.lamp)
+  const lid = big.joint()
+  lid.oval(berry.dark, 0, 0, 6, 16, 16, 13)
+  lid.tube(p.pupil, [[-13, 2, 13.4, .3], [-7, -2.6, 18, 1.3], [0, -4.4, 19.2, 1.5], [7, -2.6, 18, 1.3], [13, 2, 13.4, .3]], 0, undefined, 3)
+  j.oval(berry.dark, 21, -9, 9.6, 7.4, 7, 4.4)
+  eye(j, 22, -9, 12.8, 5.2, blue)
+  for (let i = 0; i < 8; i++) {
+    const w = i * PI / 4 + .3, y = sin(w), z = cos(w), len = 1 + .14 * sin(i * 2.2)
+    const arm = limb(j, i % 2 ? berry.coat : berry.dark, [[23, y * 9, z * 8, 5], [38, y * 14, z * 12, 4], [56 * len, y * 15, z * 14, 2.9], [70 * len, y * 21, z * 14, 1.9], [78 * len, y * 29, z * 12, .1]], berry.belly)
+    for (let k = 0; k < 3; k++) arm.oval(berry.seed, 9 + 13 * k, y * (3.6 + 1.5 * k), z * (3 + 1.8 * k) + 4.2 - k * .5, 1.7, 1.3, 1, 0, 1)
+    moves.push(({ t, coil, strike, recoil, sink }) => {
+      const jab = strike * (i % 2 ? 1 : .55)
+      arm.rotation.z = .1 * sin(t * 2 + i * 1.7) - y * (.24 * coil - .4 * recoil) - .3 * sink * (1 - y)
+      arm.rotation.y = z * .2 * coil
+      arm.scale.set(1 + .5 * jab - .2 * coil - .4 * recoil, 1 - .3 * jab, 1)
+    })
+  }
+  moves.push(({ t, breath: b, coil: c, strike: a, recoil: h, sink: s }) => {
+    // It winks shut when it is hurt, and every light of it goes out.
+    const shut = max(h, s)
+    lid.visible = shut > .02
+    lid.scale.setScalar(lerp(.86, 1.08, shut))
+    lamps.scale.setScalar(1 + .014 * sin(t * 4) + .04 * a - .09 * shut)
+    big.rotation.set(-.42 + .1 * sin(t * .8), .24 + .16 * sin(t * .55) + .3 * a, 0)
+    j.rotation.set(.1 + .04 * b - .5 * a + .3 * c, -.3 + .06 * b, -.62 + .06 * b + .34 * a - .16 * c + .7 * h - .4 * s)
+    j.position.set(18 * a - 10 * c - 12 * h, 3 * b + 2 * a + 7 * h - 30 * s, 28)
+    j.scale.setScalar(1)
+  })
+}
+
 export const arms = {
   flapjack_octopus: { home: 'sparks', make: flapjack },
   humboldt_squid: { home: 'blue', make: humboldt },
   nautilus: { home: 'blue', make: nautilus },
   octopus_squid: { home: 'sparks', make: octopusSquid },
   argonaut: { home: 'blue', make: argonaut },
+  turncoat_octopus: { home: 'sparks', make: turncoat },
+  vampire_squid: { home: 'sparks', make: vampire },
+  strawberry_squid: { home: 'sparks', make: strawberry },
 } satisfies Record<string, Made>
