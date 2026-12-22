@@ -31,7 +31,10 @@ export interface Person {
   build(body: Body): void;
 }
 
-/** What a shape is made of. */
+/**
+ * What a shape is made of. The painting of the pose the body stands in is thrown on it from the front, onto whatever stood
+ * foremost there: these are the colours of what no painting shows, and of the moment between two poses.
+ */
 export interface Look {
   readonly color: number;
   /** 0 is dull wool, .35 satin or leather, .8 polished metal. */
@@ -44,14 +47,6 @@ export interface Look {
   readonly shade?: (x: number, y: number, z: number, u: number, v: number) => number;
   /** How rough the brush is: 0 none, 1 the kit's own. */
   readonly grain?: number;
-  /**
-   * How much of the painting itself lies on what faces the viewer, 0 to 1 (1 unless said). The painting of the pose the
-   * body stands in is thrown on it from the front, onto whatever stood foremost there, and only where the painting's
-   * colour is near this shape's own (so a sleeve never wears the hand painted across it): give each shape its true colour.
-   */
-  readonly paint?: number;
-  /** How far the painting's colour may be from the shape's own and still lie on it: .2 unless said; 9 for a face, a plaid, whatever is of many colours. */
-  readonly near?: number;
 }
 
 type Share = readonly [bone: string, share: number];
@@ -227,10 +222,8 @@ export class Body {
   private readonly position: number[] = [];
   private readonly normal: number[] = [];
   private readonly color: number[] = [];
-  /** Gloss, glow, grain, and how much of the painting shows. */
+  /** Gloss, glow and grain. */
   private readonly trait: number[] = [];
-  /** How near the painting's colour must be. */
-  private readonly near: number[] = [];
   private readonly skinIndex: number[] = [];
   private readonly skinWeight: number[] = [];
   private readonly index: number[] = [];
@@ -383,8 +376,7 @@ export class Body {
       if (tint !== undefined) tone.setHex(tint);
       tone.multiplyScalar((look.shade?.(x, y, p.z, u, v) ?? 1) * (extra.shades?.[i] ?? 1));
       this.color.push(tone.r, tone.g, tone.b);
-      this.trait.push(look.gloss ?? 0.05, look.glow ?? 0, look.grain ?? 1, look.paint ?? 1);
-      this.near.push(look.near ?? 0.2);
+      this.trait.push(look.gloss ?? 0.05, look.glow ?? 0, look.grain ?? 1);
       const shares = [...weigh(p)].sort((a, b) => b[1] - a[1]).slice(0, 4);
       const sum = shares.reduce((s, w) => s + w[1], 0) || 1;
       for (let k = 0; k < 4; k++) {
@@ -779,13 +771,13 @@ export class Body {
       stood.push([...at]);
       linings.push(lining({ at, carries, depths, channel, foremost, width, height, normal: this.normal, index: this.index, skinIndex: this.skinIndex, skinWeight: this.skinWeight, place: (x, y) => [(x + 0.5) * COARSE - anchor, baseline - (y + 0.5) * COARSE] }));
     });
-    const lit = shadow(stood[0]!, this.normal, this.index, this.near);
+    const lit = shadow(stood[0]!, this.normal, this.index);
     // What is folded away as it stands is lit as if it stood free.
     const away = this.bones.map((b) => {
       const size = this.standing[b.name]?.size ?? 1;
       return (typeof size === "number" ? size : Math.min(...size)) < 0.1;
     });
-    for (let i = 0; i < count; i++) if (away[this.skinIndex[i * 4]!]!) lit.splice(i * 3, 2, 0.85, 0.85);
+    for (let i = 0; i < count; i++) if (away[this.skinIndex[i * 4]!]!) lit.splice(i * 2, 2, 0.85, 0.85);
 
     const geometry = new THREE.BufferGeometry(), like = linings.flatMap((l) => l.like), total = count + like.length;
     /** The body's own numbers, and for the lining those of the body's point it goes by, or its own. */
@@ -801,8 +793,8 @@ export class Body {
     put("position", this.position, 3, linings.flatMap((l) => l.rest));
     put("normal", this.normal, 3, linings.flatMap((l) => l.normal));
     put("color", this.color, 3);
-    put("trait", this.trait, 4);
-    put("lit", lit, 3);
+    put("trait", this.trait, 3);
+    put("lit", lit, 2);
     put("skinIndex", this.skinIndex, 4);
     put("skinWeight", this.skinWeight, 4);
     put("lines", new Float32Array(count), 1, linings.flatMap((l, k) => l.like.map(() => k + 1)));
@@ -886,7 +878,7 @@ const KEY = new THREE.Vector3(-3, 5, 4).normalize();
  * How much of the sky and of the key light reaches each point, past the rest of the body: for each of a few directions the
  * body is drawn as a picture of depths from there, and a point behind what the picture shows is in the dark from there.
  */
-function shadow(position: ArrayLike<number>, normal: readonly number[], index: readonly number[], near: readonly number[]): number[] {
+function shadow(position: ArrayLike<number>, normal: readonly number[], index: readonly number[]): number[] {
   const count = position.length / 3;
   const sky = new Float32Array(count), most = new Float32Array(count), sun = new Float32Array(count);
   const views: { readonly d: THREE.Vector3; readonly n: number; readonly key: boolean }[] = [{ d: KEY, n: 360, key: true }];
@@ -940,14 +932,14 @@ function shadow(position: ArrayLike<number>, normal: readonly number[], index: r
     }
   }
   const out: number[] = [];
-  for (let i = 0; i < count; i++) out.push(most[i]! > 0 ? sky[i]! / most[i]! : 0.6, sun[i]!, near[i]!);
+  for (let i = 0; i < count; i++) out.push(most[i]! > 0 ? sky[i]! / most[i]! : 0.6, sun[i]!);
   return out;
 }
 
 // -------------------------------------------------------------------- how it moves
 
 /** The way from one painting's pose to the next lingers at both ends and is quick through the middle, as an animator cuts it. */
-const snap = (v: number): number => smooth(0.1, 0.9, v);
+const snap = (v: number): number => smooth(0.2, 0.8, v);
 
 const FRESH = { turn: [0, 0, 0] as Spot, move: [0, 0, 0] as Spot, size: [1, 1, 1] as Spot };
 

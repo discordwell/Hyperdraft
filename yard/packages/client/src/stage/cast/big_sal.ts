@@ -1,10 +1,10 @@
 import type { Person } from "./kit.ts";
 
-const skin = { color: 0xc87955, near: 9, grain: .45 };
+const skin = { color: 0xc87955, grain: .45 };
 const suit = { color: 0x731426, grain: .7 };
 const darkSuit = { color: 0x55101c, grain: .7 };
-const coat = { color: 0xc19c68, grain: .8, near: .3 };
-const hat = { color: 0x858182, grain: .7, near: 9 };
+const coat = { color: 0xc19c68, grain: .8 };
+const hat = { color: 0x858182, grain: .7 };
 const shoe = { color: 0x57131b, gloss: .48, grain: .35 };
 const gold = { color: 0xd09c19, gloss: .78, grain: .15 };
 
@@ -35,10 +35,10 @@ export const bigSal: Person = {
     b.stand({ openL: { size: .01 }, openR: { size: .01 } });
 
     // Trouser legs and shoes, with enough roundness to remain solid in the turn view.
-    b.limbShape(darkSuit, { chain: ["legL", "shinL", "footL"], soft: 35 }, [[350, 500, 8, 108, .72], [315, 690, 15, 88, .72], [305, 875, 25, 66, .62]], { around: 9, steps: 1, fold: (a, v) => .055 * Math.cos(a * 5 + v * 2) });
-    b.limbShape(darkSuit, { chain: ["legR", "shinR", "footR"], soft: 35 }, [[455, 500, 8, 108, .72], [490, 690, 15, 88, .72], [500, 875, 25, 66, .62]], { around: 9, steps: 1, fold: (a, v) => .055 * Math.cos(a * 5 + v * 2 + 1) });
-    b.limbShape(shoe, "footL", [[305, 875, 38, 34, .8], [280, 912, 75, 32, .72], [245, 920, 88, 27, .66]], { around: 8, steps: 1 });
-    b.limbShape(shoe, "footR", [[500, 875, 38, 34, .8], [505, 912, 75, 32, .72], [470, 920, 88, 27, .66]], { around: 8, steps: 1 });
+    b.limbShape(darkSuit, { chain: ["legL", "shinL", "footL"], soft: 35 }, [[350, 500, 8, 108, .72], [315, 690, 15, 88, .72], [305, 875, 25, 66, .62]], { around: 6, steps: 1, fold: (a, v) => .055 * Math.cos(a * 5 + v * 2) });
+    b.limbShape(darkSuit, { chain: ["legR", "shinR", "footR"], soft: 35 }, [[455, 500, 8, 108, .72], [490, 690, 15, 88, .72], [500, 875, 25, 66, .62]], { around: 6, steps: 1, fold: (a, v) => .055 * Math.cos(a * 5 + v * 2 + 1) });
+    b.limbShape(shoe, "footL", [[305, 875, 38, 34, .8], [280, 912, 75, 32, .72], [245, 920, 88, 27, .66]], { around: 6, steps: 1 });
+    b.limbShape(shoe, "footR", [[500, 875, 38, 34, .8], [505, 912, 75, 32, .72], [470, 920, 88, 27, .66]], { around: 6, steps: 1 });
 
     // The suit is deliberately a barrel, widest below the chest and carried into the trousers.
     b.loft(suit, { chain: ["hips", "chest"], soft: 45 }, [
@@ -47,11 +47,11 @@ export const bigSal: Person = {
       { at: [408, 375, 60], rx: 137, rz: 110, square: 2.0 },
       { at: [405, 485, 48], rx: 150, rz: 120, square: 2.0 },
       { at: [405, 555, 25], rx: 128, rz: 98, square: 2.2 },
-    ], { around: 11, steps: 1, fold: (a, v) => .045 * Math.cos(a * 5 + v * 8) });
+    ], { around: 6, steps: 1, fold: (a, v) => .045 * Math.cos(a * 5 + v * 8) });
 
     // Burgundy sleeves stop at the wrists, while the camel coat hangs behind them.
-    b.limbShape(suit, { chain: ["armL", "foreL", "handL"], soft: 28 }, [[315, 215, 42, 47, .8], [260, 315, 62, 43, .78], [272, 292, 130, 27, .72]], { around: 9, steps: 1, fold: (a, v) => .06 * Math.cos(a * 4 + v * 5) });
-    b.limbShape(suit, { chain: ["armR", "foreR", "handR"], soft: 28 }, [[500, 215, 42, 47, .8], [470, 315, 62, 43, .78], [430, 292, 130, 27, .72]], { around: 9, steps: 1, fold: (a, v) => .06 * Math.cos(a * 4 + v * 5 + 1) });
+    b.limbShape(suit, { chain: ["armL", "foreL", "handL"], soft: 28 }, [[315, 215, 42, 47, .8], [260, 315, 62, 43, .78], [272, 292, 130, 27, .72]], { around: 6, steps: 1, fold: (a, v) => .06 * Math.cos(a * 4 + v * 5) });
+    b.limbShape(suit, { chain: ["armR", "foreR", "handR"], soft: 28 }, [[500, 215, 42, 47, .8], [470, 315, 62, 43, .78], [430, 292, 130, 27, .72]], { around: 6, steps: 1, fold: (a, v) => .06 * Math.cos(a * 4 + v * 5 + 1) });
 
     const panel = (left: boolean): void => {
       const x = (u: number, v: number): number => {
@@ -62,13 +62,13 @@ export const bigSal: Person = {
       };
       const y = (u: number, v: number): number => 175 + v * 560 + (u * (1 - u)) * 34;
       const z = (u: number, v: number): number => 8 + 10 * (1 - u) + 9 * Math.sin(v * Math.PI);
-      b.sheet(coat, { chain: left ? ["coatL", "coatL2", "hemL"] : ["coatR", "coatR2", "hemR"], soft: 56 }, (u, v) => [x(u, v), y(u, v), z(u, v)], 8, 7, 8);
+      b.sheet(coat, { chain: left ? ["coatL", "coatL2", "hemL"] : ["coatR", "coatR2", "hemR"], soft: 56 }, (u, v) => [x(u, v), y(u, v), z(u, v)], 5, 4, 8);
     };
     panel(true); panel(false);
-    b.limbShape(coat, { chain: ["coatL2", "hemL"], soft: 42 }, [[220, 430, -2, 30, .8], [170, 560, -2, 34, .8], [190, 720, -2, 28, .75]], { around: 6, steps: 1 });
-    b.limbShape(coat, { chain: ["coatR2", "hemR"], soft: 42 }, [[595, 430, -2, 30, .8], [650, 560, -2, 34, .8], [625, 720, -2, 28, .75]], { around: 6, steps: 1 });
-    b.limbShape(coat, "tailL", [[215, 410, -4, 42, .8], [150, 560, -4, 52, .8], [180, 730, -4, 40, .75]], { around: 6, steps: 1 });
-    b.limbShape(coat, "tailR", [[595, 410, -4, 42, .8], [660, 560, -4, 52, .8], [625, 730, -4, 40, .75]], { around: 6, steps: 1 });
+    b.limbShape(coat, { chain: ["coatL2", "hemL"], soft: 42 }, [[220, 430, -2, 30, .8], [170, 560, -2, 34, .8], [190, 720, -2, 28, .75]], { around: 4, steps: 1 });
+    b.limbShape(coat, { chain: ["coatR2", "hemR"], soft: 42 }, [[595, 430, -2, 30, .8], [650, 560, -2, 34, .8], [625, 720, -2, 28, .75]], { around: 4, steps: 1 });
+    b.limbShape(coat, "tailL", [[215, 410, -4, 42, .8], [150, 560, -4, 52, .8], [180, 730, -4, 40, .75]], { around: 4, steps: 1 });
+    b.limbShape(coat, "tailR", [[595, 410, -4, 42, .8], [660, 560, -4, 52, .8], [625, 730, -4, 40, .75]], { around: 4, steps: 1 });
     // A shallow back cape closes the shoulder-to-collar gap behind the jacket.
     b.loft(coat, "chest", [{ at: [408, 160, -8], rx: 130, rz: 30 }, { at: [408, 275, -8], rx: 170, rz: 36 }, { at: [408, 360, -8], rx: 150, rz: 32 }], { around: 12, steps: 1, arc: [180, 360], thick: 8 });
 
@@ -79,41 +79,39 @@ export const bigSal: Person = {
       { at: [382, 151, 94], r: [22, 18, 22], soft: 5 },
       { at: [374, 112, 108], r: [10, 12, 12], soft: 4 },
       { at: [404, 157, 82], r: [50, 25, 44], soft: 6 },
-    ], { cell: 8 });
-    b.clay(skin, "chest", [{ at: [408, 174, 70], r: [28, 32, 28], soft: 6 }], { cell: 9 });
-    b.loft(hat, "head", [{ at: [408, 4, 42], rx: 48, rz: 40 }, { at: [408, 58, 42], rx: 54, rz: 43 }, { at: [408, 84, 42], rx: 66, rz: 40 }], { around: 10, steps: 1, fold: (a) => .04 * Math.cos(a * 3) });
+    ], { cell: 12 });
+    b.clay(skin, "chest", [{ at: [408, 174, 70], r: [28, 32, 28], soft: 6 }], { cell: 12 });
+    b.loft(hat, "head", [{ at: [408, 4, 42], rx: 48, rz: 40 }, { at: [408, 58, 42], rx: 54, rz: 43 }, { at: [408, 84, 42], rx: 66, rz: 40 }], { around: 6, steps: 1, fold: (a) => .04 * Math.cos(a * 3) });
     b.cut(hat, "head", [[300, 70, 48], [350, 53, 54], [420, 51, 58], [530, 64, 48], [545, 80, 45], [455, 94, 48], [350, 94, 48]], 5);
 
     // Shirt, blue tie and turned camel lapels are shallow solids ahead of the jacket.
-    b.cut({ color: 0xe5dfd0, near: .55 }, "chest", [[370, 145, 112], [405, 178, 118], [392, 226, 118], [360, 170, 112]], 5);
-    b.cut({ color: 0xe5dfd0, near: .55 }, "chest", [[445, 145, 112], [410, 178, 118], [424, 226, 118], [458, 170, 112]], 5);
-    b.cut({ color: 0x203c5f, near: .65 }, "chest", [[405, 165, 132], [425, 168, 132], [433, 278, 135], [409, 302, 135]], 5);
+    b.cut({ color: 0xe5dfd0 }, "chest", [[370, 145, 112], [405, 178, 118], [392, 226, 118], [360, 170, 112]], 5);
+    b.cut({ color: 0xe5dfd0 }, "chest", [[445, 145, 112], [410, 178, 118], [424, 226, 118], [458, 170, 112]], 5);
+    b.cut({ color: 0x203c5f }, "chest", [[405, 165, 132], [425, 168, 132], [433, 278, 135], [409, 302, 135]], 5);
 
     // Lapel grips, plus their two pose-only open hands.
     const fist = (bone: string, x: number): void => b.clay(skin, bone, [
       { at: [x, 292, 145], r: [25, 32, 23], soft: 7 }, { at: [x - 5, 264, 155], to: [x - 7, 240, 160], r: 10, r2: 8, soft: 4 },
       { at: [x + 18, 275, 160], to: [x + 28, 258, 160], r: 9, r2: 7, soft: 4 },
-    ], { cell: 7 });
+    ], { cell: 12 });
     fist("fistL", 272); fist("fistR", 430);
-    b.limbShape({ color: 0xe5dfd0, near: .55 }, { chain: ["foreL", "handL"], soft: 16 }, [[260, 315, 100, 26, .8], [272, 292, 155, 24, .72]], { around: 10, steps: 1 });
-    b.limbShape({ color: 0xe5dfd0, near: .55 }, { chain: ["foreR", "handR"], soft: 16 }, [[470, 315, 100, 26, .8], [430, 292, 155, 24, .72]], { around: 10, steps: 1 });
+    b.limbShape({ color: 0xe5dfd0 }, { chain: ["foreL", "handL"], soft: 16 }, [[260, 315, 100, 26, .8], [272, 292, 155, 24, .72]], { around: 10, steps: 1 });
+    b.limbShape({ color: 0xe5dfd0 }, { chain: ["foreR", "handR"], soft: 16 }, [[470, 315, 100, 26, .8], [430, 292, 155, 24, .72]], { around: 10, steps: 1 });
     b.hand(skin, "openL", { at: [272, 292, 145], toward: [180, 240, 205], palm: [0, 0, -1], thumb: [0, -1, .2], size: 128, curl: 0, spread: 11, thumbOut: 1, stout: .93 });
-    b.hand(skin, "openR", { at: [430, 292, 145], toward: [470, 320, 205], palm: [0, 0, -1], thumb: [0, -1, .2], size: 90, curl: 0, spread: 10, thumbOut: 1, stout: .95 });
+    b.clay(skin, "openR", [{ at: [430, 292, 145], r: [24, 28, 20], soft: 7 }, { at: [446, 292, 160], to: [478, 280, 185], r: 9, r2: 7, soft: 5 }, { at: [448, 302, 160], to: [480, 305, 185], r: 9, r2: 7, soft: 5 }, { at: [446, 312, 160], to: [476, 330, 182], r: 9, r2: 7, soft: 5 }], { cell: 8 });
 
     // The first pose throws the left hand far forward and fans the coat. The second recoils.
     b.attack([1, {
       hips: { move: [55, 45, 0], size: [1.14, 1.08, 1] }, chest: { move: [76, 48, 0], turn: [8, -7, -5], size: [1.1, 1.06, 1] }, head: { to: [500, 335, 52] },
       handL: { to: [190, 375, 220], elbow: [235, 350, 125] }, handR: { to: [620, 350, 150], elbow: [535, 330, 85] },
-      openL: { size: [1.45, 1.35, 1] }, fistL: { size: .01 }, coatL: { turn: [0, 0, 0] }, coatL2: { turn: [0, 0, 0], move: [-85, 0, 0] }, hemL: { turn: [0, 0, 0], move: [-145, 0, 0] },
-      coatR: { turn: [0, 0, 15] }, tailL: { move: [-55, 0, 0], size: [1.12, 1.08, 1] }, tailR: { move: [65, 0, 0], size: [1.12, 1.08, 1] }, coatR2: { turn: [0, 0, 26], move: [25, 0, 0] }, hemR: { turn: [0, 0, 34], move: [50, 0, 0] },
+      openL: { size: [1.45, 1.35, 1] }, fistL: { size: .01 },
       legL: { to: [360, 560, 10], size: [1.18, 1.12, 1] }, shinL: { to: [300, 760, 15], elbow: [325, 680, 30], size: [1.12, 1.08, 1] }, footL: { to: [270, 915, 45] },
       legR: { to: [520, 570, 10], size: [1.18, 1.12, 1] }, shinR: { to: [600, 760, 15], elbow: [535, 680, 30], size: [1.12, 1.08, 1] }, footR: { to: [700, 895, 65] },
     }, "attack"]);
     b.hit({
-      hips: { move: [20, 30, 0] }, chest: { move: [20, 10, 0], turn: [-12, 0, -12] }, head: { to: [490, 180, 55], turn: [-22, 0, -8] },
+      hips: { move: [20, 30, 0] }, chest: { move: [20, 10, 0], turn: [-6, 0, -6] },
       handL: { to: [90, 300, 200], elbow: [185, 320, 110] }, handR: { to: [470, 340, 185], elbow: [410, 285, 90] },
       openL: { size: [1.45, 1.35, 1] }, openR: { size: [1.15, 1.2, 1] }, fistL: { size: .01 }, fistR: { size: .01 },
-      coatL: { turn: [0, 0, 6] }, tailL: { move: [-50, 0, 0], size: [1.12, 1.08, 1] }, tailR: { move: [45, 0, 0], size: [1.12, 1.08, 1] }, coatL2: { turn: [0, 0, 12], move: [-25, 0, 0] }, hemL: { turn: [0, 0, 18], move: [-40, 0, 0] }, coatR: { turn: [0, 0, 0], move: [8, 0, 0] }, coatR2: { turn: [0, 0, 0], move: [22, 0, 0] }, hemR: { turn: [0, 0, 0], move: [38, 0, 0] },
       legL: { to: [300, 560, 0] }, shinL: { to: [190, 710, 15], elbow: [210, 680, 30] }, footL: { to: [115, 870, 65] },
       legR: { to: [380, 570, 0] }, shinR: { to: [410, 735, 15], elbow: [425, 680, 30] }, footR: { to: [430, 925, 60] },
     }, "hit");

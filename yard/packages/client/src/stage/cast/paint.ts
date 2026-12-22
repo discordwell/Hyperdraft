@@ -1,8 +1,8 @@
 // What the cast is painted with: one material that takes the stage's own lights and lays them on as the paintings do, in
 // planes with a brush's edge, the darks in plum, and the person's own paintings over that, each thrown from the front on the
-// body as it stands in that painting. It reads what kit.ts leaves in the mesh: `trait` (gloss, glow, grain, how much of the
-// painting shows), `lit` (how much sky and key light reach the point, and how near the painting's colour must be) and
-// `stood` (where the point stood in the idle painting, and in up to three others).
+// body as it stands in that painting. It reads what kit.ts leaves in the mesh: `trait` (gloss, glow, grain), `lit` (how much
+// sky and key light reach the point), `stood` (where the point stood in the idle painting, and in up to three others) and
+// `lines` (0 the body itself; else whose painting's lining it is, counted from 1).
 
 import * as THREE from "three";
 import type { Frame } from "./kit.ts";
@@ -16,13 +16,13 @@ export interface Paint {
 }
 
 const VERTEX_HEAD = `
-attribute vec4 trait; attribute vec3 lit, stood, stood1, stood2, stood3; attribute float lines;
-varying vec4 vTrait; varying vec3 vLit, vStood, vStood1, vStood2, vStood3; varying float vLines;
-uniform vec4 held, come;
+attribute vec3 trait, stood, stood1, stood2, stood3; attribute vec2 lit; attribute float lines;
+varying vec2 vLit; varying vec3 vTrait, vStood, vStood1, vStood2, vStood3; varying float vLines;
+uniform vec4 shown, come;
 `;
 
 const FRAGMENT_HEAD = `
-varying vec4 vTrait; varying vec3 vLit, vStood, vStood1, vStood2, vStood3; varying float vLines;
+varying vec2 vLit; varying vec3 vTrait, vStood, vStood1, vStood2, vStood3; varying float vLines;
 uniform sampler2D painting0, painting1, painting2, painting3, foremost;
 uniform vec4 canvasOf, shown, held, come; uniform float struck;
 float seed(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -32,10 +32,10 @@ float cloud(vec3 p) {
     mix(mix(seed(i + vec3(0,0,1)), seed(i + vec3(1,0,1)), f.x), mix(seed(i + vec3(0,1,1)), seed(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
 // A painting's colour on a point that stood at "at" in its pose, and how much of it lies there: none where the painting is
-// bare, where something else stood before the point, or where the paint is another thing's colour. "within" is how much of
-// the point the painting's outline holds: the body is carved to it, so it need only be a little larger than the painting.
+// bare or where something else stood before the point. "within" is how much of the point the painting's outline holds: the
+// body is carved to it, so it need only be a little larger than the painting.
 // While the body holds the painting's very pose, everything that is seen of it is where the painting has it: no doubts then.
-void lay(sampler2D painting, vec3 at, vec4 channel, float weight, vec3 plain, inout vec3 sum, inout float laid, inout float within) {
+void lay(sampler2D painting, vec3 at, vec4 channel, float weight, inout vec3 sum, inout float laid, inout float within) {
   if (weight < 0.004) return;
   if (dot(come, channel) < 0.5) { within += weight; return; }
   // A steep side falls away faster than the depths' grid can follow: the steeper, the more is forgiven.
@@ -49,9 +49,7 @@ void lay(sampler2D painting, vec3 at, vec4 channel, float weight, vec3 plain, in
     vec2 cell = 0.7 / vec2(textureSize(foremost, 0));
     float open = 0.0;
     for (int i = 0; i < 4; i++) open += step(dot(texture2D(foremost, uv + cell * vec2(i < 2 ? -1.0 : 1.0, i == 0 || i == 2 ? -1.0 : 1.0)), channel), at.z + 8.0 + min(steep, 6.0) * 7.0) * 0.25;
-    vec3 one = (paint.rgb + 0.004) / dot(paint.rgb + 0.004, vec3(1.0)), two = (plain + 0.004) / dot(plain + 0.004, vec3(1.0));
-    float apart = distance(one, two) + 0.05 * abs(log((dot(paint.rgb, vec3(1.0)) + 0.02) / (dot(plain, vec3(1.0)) + 0.02)));
-    float sure = smoothstep(0.55, 0.95, paint.a) * smoothstep(0.3, 0.8, open) * (1.0 - smoothstep(vLit.z * 0.8, vLit.z * 1.25, apart)) * vTrait.w * (gl_FrontFacing ? 1.0 : 0.0);
+    float sure = smoothstep(0.55, 0.95, paint.a) * smoothstep(0.3, 0.8, open) * (gl_FrontFacing ? 1.0 : 0.0);
     take *= mix(sure, 1.0, still);
   }
   sum += paint.rgb * take;
@@ -102,7 +100,7 @@ export function paint(frame: Frame, foremost: THREE.Texture, size: readonly [wid
         // A lining whose painting is not the one held is nowhere.
         if (lines > 0.5) {
           vec4 mine = vec4(lessThan(abs(vec4(1, 2, 3, 4) - lines), vec4(0.5)));
-          if (dot(held, mine) < 0.45 || dot(come, mine) < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          if (dot(shown, mine) < 0.3 || dot(come, mine) < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         }`);
     shader.fragmentShader = (FRAGMENT_HEAD + shader.fragmentShader)
       .replace("#include <lights_lambert_pars_fragment>", LIGHTS)
@@ -113,13 +111,13 @@ export function paint(frame: Frame, foremost: THREE.Texture, size: readonly [wid
         vec3 thrown = vec3(0.0); float laid = 0.0, within = 0.0;
         vec4 now = shown, mine = vec4(lessThan(abs(vec4(1, 2, 3, 4) - vLines), vec4(0.5)));
         if (vLines > 0.5) now = mine;
-        lay(painting0, vStood, vec4(1, 0, 0, 0), now.x, vColor.rgb, thrown, laid, within);
-        lay(painting1, vStood1, vec4(0, 1, 0, 0), now.y, vColor.rgb, thrown, laid, within);
-        lay(painting2, vStood2, vec4(0, 0, 1, 0), now.z, vColor.rgb, thrown, laid, within);
-        lay(painting3, vStood3, vec4(0, 0, 0, 1), now.w, vColor.rgb, thrown, laid, within);
+        lay(painting0, vStood, vec4(1, 0, 0, 0), now.x, thrown, laid, within);
+        lay(painting1, vStood1, vec4(0, 1, 0, 0), now.y, thrown, laid, within);
+        lay(painting2, vStood2, vec4(0, 0, 1, 0), now.z, thrown, laid, within);
+        lay(painting3, vStood3, vec4(0, 0, 0, 1), now.w, thrown, laid, within);
         // While a pose is held the painter's own light is right too: the stage's then only turns gently over the whole figure.
         float hold = laid * (vLines > 0.5 ? 1.0 : smoothstep(0.55, 0.85, max(max(held.x, held.y), max(held.z, held.w))));
-        if (vLines > 0.5) within *= smoothstep(0.45, 0.75, dot(held, mine));
+        if (vLines > 0.5) within *= smoothstep(0.3, 0.7, dot(shown, mine));
         diffuseColor.a = clamp((within - 0.5) * 2.2 + 0.5, 0.0, 1.0);
         if (diffuseColor.a < 0.02) discard;
         laid = min(laid, 1.0);

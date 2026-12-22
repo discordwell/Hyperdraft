@@ -35,7 +35,7 @@ export interface Lining {
 }
 
 /** The lining's own grid, in the canvas's cells; how far past the body it reaches; how far behind the body it lies, in pixels. */
-const STEP = 6, REACH = 30, BEHIND = 10;
+const STEP = 6, REACH = 60, BEHIND = 10;
 
 export function lining(b: Lined): Lining {
   const { width: W, height: H } = b;

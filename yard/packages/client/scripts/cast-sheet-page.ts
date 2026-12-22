@@ -69,7 +69,7 @@ async function tell(moments: readonly Moment[], close: readonly Box[], show: boo
   body.root.traverse((n) => {
     if (n instanceof THREE.Mesh) triangles += (n.geometry as THREE.BufferGeometry).index!.count / 3;
   });
-  if (show) await new Promise((r) => setTimeout(r, 400));
+  await body.painted;
   /** The body at a moment, seen on a piece of the painting's canvas, `zoom` pixels to one of the painting's. */
   const shoot = ([x, y, w, h]: Box, zoom: number): HTMLCanvasElement => {
     renderer.setSize(Math.round(w * zoom), Math.round(h * zoom), false);

@@ -6,6 +6,8 @@ import { paint } from "./paint.ts";
 
 export interface Figure {
   readonly root: THREE.Group;
+  /** When every painting has come. */
+  readonly painted: Promise<void>;
   /** Whether the body's lining shows with it, as it does on the stage; a sculptor looks at the body without. */
   lined(on: boolean): void;
   /** `pose`, where the stage says it, is the painting the pose is wanted from: which attack, or `hit` for as long as it hurts. */
@@ -36,15 +38,15 @@ export function figure(who: Person, painting: (pose: string) => string | null = 
   for (const bone of rig.root) mesh.add(bone);
   mesh.bind(rig.skeleton, new THREE.Matrix4());
   material.addEventListener("dispose", () => rig.skeleton.dispose());
-  paintings.forEach((pose, k) => {
+  const painted = Promise.all(paintings.map(async (pose, k) => {
     const url = painting(pose);
-    if (url === null) return;
-    new THREE.TextureLoader().load(url, (texture) => {
-      texture.colorSpace = THREE.SRGBColorSpace;
-      show(k, texture);
-      material.addEventListener("dispose", () => texture.dispose());
-    });
-  });
+    // One that will not come leaves that pose in the colours the body was modelled in.
+    const texture = url === null ? null : await new THREE.TextureLoader().loadAsync(url).catch(() => null);
+    if (texture === null) return;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    show(k, texture);
+    material.addEventListener("dispose", () => texture.dispose());
+  })).then(() => undefined);
   const root = new THREE.Group(), model = new THREE.Group();
   root.add(model);
   model.add(mesh);
@@ -57,5 +59,5 @@ export function figure(who: Person, painting: (pose: string) => string | null = 
   };
   animate(0, 0, 0);
   const lined = (on: boolean): void => geometry.setDrawRange(0, on ? Infinity : body);
-  return { root, lined, animate };
+  return { root, painted, lined, animate };
 }

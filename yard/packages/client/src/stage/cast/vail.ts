@@ -1,10 +1,10 @@
 import { pleats, type Person } from "./kit.ts";
 
-const gown = 0xc1b9bd, satin = 0xb7b0b9, skin = 0xd3a7a7, hair = 0x392635;
+const gown = 0xb0a3b5, satin = 0xa99caf, skin = 0xd3a7a7, hair = 0x392635;
 const tint = (x: number, y: number, _z: number, u: number, v: number): number | undefined => {
   const wave = Math.sin((x * .041 + y * .013) + u * 8) * .5 + .5;
-  if (v > .25 && wave > .73) return 0xd2d6c0;
-  if (v > .42 && wave < .2) return 0x987d9b;
+  if (v > .25 && wave > .73) return 0xc9d2bd;
+  if (v > .42 && wave < .2) return 0x7d5f7e;
   return undefined;
 };
 
@@ -22,12 +22,16 @@ export const vail: Person = {
     b.bone("hemR", "skirt", [400, 848, -2], { loose: true });
 
     // Baton arm on the right in the idle and hit paintings.
-    b.limb(["armR", "foreR", "handR"], "chest", [[342, 220, 42], [402, 159, 46], [454, 101, 62]], { follow: "chest", free: true });
+    b.limb(["armR", "foreR", "handR"], "chest", [[342, 220, 42], [402, 159, 46], [454, 101, 62]], { follow: "chest" });
     // The other arm rests across the breast and opens in the hit.
     b.limb(["armL", "foreL", "handL"], "chest", [[238, 220, 34], [187, 320, 40], [276, 271, 76]], { follow: "chest" });
-    b.bone("batonIdle", "handR", [454, 101, 76], { free: true });
 
-    const cloth = { color: gown, gloss: .35, grain: .75, near: .8, tint };
+    const cloth = { color: gown, gloss: .35, grain: .75, tint };
+    // Shifted ridges make the satin folds run diagonally instead of standing as a board.
+    const folds = (a: number, v: number): number => {
+      const q = Math.cos(a * 7 + v * 3.2 + Math.sin(a * 2.3) * .7);
+      return .14 * Math.min(1, v * 1.25) * (Math.pow((q + 1) / 2, 1.45) * 2 - 1);
+    };
     const gownSkin = (x: number, y: number): readonly [string, number][] => {
       if (y < 235) return [["neck", 1]];
       if (y < 350) return [["chest", 1]];
@@ -39,17 +43,19 @@ export const vail: Person = {
     };
     b.loft(cloth, gownSkin, [
       { at: [275, 190, 0], rx: 32, rz: 40, square: 2.5 },
-      { at: [285, 220, 0], rx: 58, rz: 52 },
-      { at: [294, 285, 0], rx: 95, rz: 63 },
-      { at: [304, 360, 0], rx: 100, rz: 61 },
-      { at: [309, 420, 0], rx: 85, rz: 67 },
-      { at: [307, 500, -2], rx: 92, rz: 80 },
-      { at: [300, 640, -2], rx: 160, rz: 98 },
-      { at: [302, 790, -1], rx: 195, rz: 112 },
-      { at: [310, 857, -1], rx: 210, rz: 118 },
-      { at: [310, 871, -1], rx: 210, rz: 118 },
-      { at: [310, 877, -1], rx: 210, rz: 118 },
-    ], { around: 14, steps: 1, fold: pleats(7, .075, .12, 1, 1.8, .4) });
+      { at: [285, 220, 0], rx: 54, rz: 40 },
+      { at: [294, 285, 0], rx: 84, rz: 48 },
+      { at: [304, 360, 0], rx: 78, rz: 46 },
+      { at: [309, 420, 0], rx: 88, rz: 52 },
+      { at: [307, 500, -2], rx: 96, rz: 62 },
+      { at: [304, 560, -2], rx: 120, rz: 68 },
+      { at: [300, 640, -2], rx: 155, rz: 78 },
+      { at: [300, 700, -2], rx: 175, rz: 84 },
+      { at: [302, 790, -1], rx: 192, rz: 88 },
+      { at: [310, 857, -1], rx: 208, rz: 94 },
+      { at: [310, 871, -1], rx: 208, rz: 94 },
+      { at: [310, 877, -1], rx: 208, rz: 94 },
+    ], { around: 14, steps: 1, fold: folds });
 
     // High collar closes the neck into the gown.
     b.loft({ color: 0xbdb7be, gloss: .3, grain: .55 }, "neck", [
@@ -57,51 +63,56 @@ export const vail: Person = {
     ], { around: 12, steps: 1, cap: "both" });
 
     // Tight sleeves run over both articulated arm chains.
-    const sleeve = { color: 0xbab3bc, gloss: .3, grain: .7, near: .8 };
+    const sleeve = { color: 0xbab3bc, gloss: .3, grain: .7 };
     b.limbShape(sleeve, { chain: ["armR", "foreR", "handR"], soft: 20 }, [
-      [342, 220, 42, 58, .8], [402, 159, 46, 50, .8], [454, 101, 62, 31, .72],
+      [342, 220, 42, 19, .8], [402, 159, 46, 14, .8], [454, 101, 62, 9, .72],
     ], { around: 10, steps: 1, fold: pleats(3, .04, .05, .95, 1.7) });
     b.limbShape(sleeve, { chain: ["armL", "foreL", "handL"], soft: 20 }, [
-      [238, 220, 34, 48, .8], [187, 320, 40, 39, .8], [276, 271, 76, 27, .72],
+      [238, 220, 34, 18, .8], [187, 320, 40, 13, .8], [276, 271, 76, 9, .72],
     ], { around: 10, steps: 1, fold: pleats(3, .04, .05, .95, 1.7, 2) });
 
     // A full clay head leaves a real brow, nose, lips and jaw at three-quarter view.
-    b.clay({ color: skin, near: .8, gloss: .12, grain: .3 }, "head", [
-      { at: [265, 151, 24], r: [39, 48, 36], soft: 8 },
-      { at: [291, 146, 40], to: [309, 155, 43], r: 10, r2: 5, soft: 3 },
-      { at: [289, 135, 39], to: [304, 137, 42], r: 7, r2: 4, soft: 3 },
-      { at: [296, 163, 42], to: [305, 164, 44], r: 6, r2: 3, soft: 2 },
-      { at: [282, 178, 37], r: [15, 10, 15], soft: 3 },
+    b.clay({ color: skin, gloss: .12, grain: .3 }, "head", [
+      { at: [258, 148, 24], r: [32, 43, 30], soft: 6 },
+      { at: [268, 169, 35], r: [25, 24, 27], soft: 5 },
+      { at: [280, 150, 34], to: [294, 153, 36], r: 4, r2: 2, soft: 2 },
+      { at: [279, 137, 34], to: [293, 138, 36], r: 3.5, r2: 2, soft: 2 },
+      { at: [284, 163, 34], to: [295, 164, 36], r: 3, r2: 2, soft: 2, color: 0x824d5c },
+      { at: [284, 168, 35], to: [294, 168, 37], r: 2.5, r2: 1.8, soft: 1.5, color: 0x824d5c },
+      { at: [276, 178, 37], r: [10, 8, 12], soft: 3 },
     ], { cell: 6, soft: 5 });
     // Dark hair and the low bun sit behind the face.
-    b.clay({ color: hair, near: 1.4, gloss: .08, grain: .5 }, "head", [
+    b.clay({ color: hair, gloss: .08, grain: .5 }, "head", [
       { at: [246, 139, 5], r: [43, 39, 25], soft: 7 },
       { at: [221, 166, 3], r: [30, 29, 24], soft: 7 },
       { at: [223, 191, 5], r: [25, 20, 20], soft: 6 },
     ], { cell: 6, soft: 5 });
     // Raised diagonal swag folds catch the stage light without relying on the paint.
-    b.ball({ color: hair, gloss: .08, near: .8 }, "head", [250, 124, 13], [42, 25, 29]);
+    b.ball({ color: hair, gloss: .08 }, "head", [250, 124, 13], [42, 25, 29]);
+    b.cord({ color: hair, gloss: .05 }, "head", 1.4, [278, 139, 55], [292, 139, 56]);
+    b.cord({ color: skin, gloss: .1 }, "head", 1.5, [287, 149, 55], [298, 153, 56]);
+    b.cord({ color: 0x824d5c, gloss: .05 }, "head", 1.2, [285, 164, 56], [297, 165, 56]);
 
     // Hands are kept as clay so fingers remain visible when the paint moves off them.
-    b.hand({ color: skin, near: .8, gloss: .1 }, "handR", { at: [454, 101, 70], toward: [463, 78, 70], palm: [0, 0, -1], thumb: [0, -1, .1], size: 32, curl: .7, stout: .85 });
-    b.hand({ color: skin, near: .8, gloss: .1 }, "handL", { at: [276, 271, 84], toward: [311, 250, 88], palm: [0, 0, -1], thumb: [-.2, -1, .1], size: 55, curl: .15, spread: 3, stout: .8 });
+    b.hand({ color: skin, gloss: .1 }, "handR", { at: [454, 101, 70], toward: [463, 78, 70], palm: [0, 0, -1], thumb: [0, -1, .1], size: 34, curl: .35, spread: 2, stout: .72 });
+    b.hand({ color: skin, gloss: .1 }, "handL", { at: [276, 271, 84], toward: [311, 250, 88], palm: [0, 0, -1], thumb: [-.2, -1, .1], size: 52, curl: .08, spread: 5, stout: .72 });
 
     // The conductor's baton is a separate thin solid following the baton hand.
-    b.cord({ color: 0x211b27, gloss: .45, near: .35, grain: .15 }, "batonIdle", 3.5,
-      [454, 101, 75], [463, 62, 76], [478, 4, 76]);
+    b.cord({ color: 0x211b27, gloss: .45, grain: .15 }, "handR", 3.5,
+      [454, 101, 62], [463, 62, 62], [478, 4, 62]);
 
     // Attack turns her leftward and swaps which hand is extended.
     b.attack([1, {
-      hips: { to: [304, 430, 0] }, chest: { to: [285, 292, 0] }, waist: { to: [292, 360, 0] }, neck: { to: [278, 194, 8] }, head: { to: [258, 146, 16] }, batonIdle: { size: 1 },
-      handR: { to: [128, 438, 72], elbow: [170, 360, 70] },
-      handL: { to: [370, 270, 84], elbow: [405, 250, 70] },
+      hips: { to: [304, 430, 0] }, chest: { to: [285, 292, 0] }, waist: { to: [292, 360, 0] }, neck: { to: [278, 194, 8] }, head: { to: [258, 146, 16] },
+      handR: { to: [128, 438, 72], elbow: [150, 260, 70] },
+      handL: { to: [370, 270, 84], elbow: [350, 320, 70] },
       skirt: { to: [305, 575, -4] }, hemL: { to: [180, 846, -2] }, hemR: { to: [425, 850, -2] },
     }, "attack"]);
     // The impact arches the torso back, throws the skirt left, and opens the free hand.
     b.hit({
       hips: { to: [350, 430, 0] }, chest: { to: [338, 300, 0], turn: [-8, 0, -12] }, neck: { to: [300, 214, 8] }, head: { to: [265, 185, 18] },
       handR: { to: [565, 175, 78], elbow: [465, 225, 72] },
-      handL: { to: [182, 350, 92], elbow: [214, 302, 76] },
+      handL: { to: [182, 350, 92], elbow: [140, 300, 76] },
       waist: { to: [350, 355, 0] }, skirt: { to: [440, 560, -4] }, hemL: { to: [60, 800, -2] }, hemR: { to: [530, 850, -2] },
     }, "hit");
 

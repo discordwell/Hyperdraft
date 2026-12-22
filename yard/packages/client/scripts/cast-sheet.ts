@@ -4,12 +4,15 @@
 //   node packages/client/scripts/cast-sheet.ts big_sal [ragman ...] [--out <dir>]
 //   node packages/client/scripts/cast-sheet.ts --serve <dir>     keeps a browser open: `<dir>/<id>.ask` asks for a sheet
 //
-// It writes <id>.png (the sheet), and beside it <id>.more.png (the same of any other painting: a blow painted apart, a second
-// attack), <id>.shape.png (the outlines laid over each other: red only the painting,
-// blue only the body, which is drawn without its lining here), <id>.plain.png (the body without its paintings, in the colours it was modelled in), <id>.film.png (the
-// way into each blow and out of it, frame by frame), <id>.turn.png (the body from all round), <id>.close.<n>.png (a piece of the painting and of the
-// body, large) and <id>.txt (what went wrong, or how well the outlines match, the triangles and the time to build). An
-// `.ask` file may name the pieces to see close, one `x,y,w,h` a line in the painting's pixels. The paintings come from
+// It writes <id>.png (the sheet), and beside it:
+//   <id>.more.png       the same of any other painting: a blow painted apart, a second attack
+//   <id>.shape.png      the outlines laid over each other: red only the painting, blue only the body, drawn without its lining
+//   <id>.plain.png      the body without its paintings, in the colours it was modelled in
+//   <id>.film.png       the way into each blow and out of it, frame by frame
+//   <id>.turn.png       the body from all round (the stage only ever shows its front)
+//   <id>.close.<n>.png  a piece of the painting and of the body, large
+//   <id>.txt            what went wrong, or how well the outlines match, the triangles and the time to build
+// An `.ask` file may name the pieces to see close, one `x,y,w,h` a line in the painting's pixels. The paintings come from
 // YARD_ART_OUT, else the finals in art-runs/.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
