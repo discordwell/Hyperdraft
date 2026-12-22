@@ -51,7 +51,7 @@ export function beat(raw: Record<string, unknown>, board: DepthsBoard, step: Ste
       const whose = sideOf(board, hits[0]) === 'you' ? 'foe' : 'you';
       const how = BLOWS[card] ?? 'pressure';
       const boats = board[whose].boats;
-      return { kind, from: sources[0], to: hits[0], hits, sources, whose, how, says: `${card} strikes`, ...(how === 'dive' ? { set: { [`${whose}.boats`]: boats.filter((b) => !sources.includes(b)) } } : {}) };
+      return { kind, from: sources[0], to: hits[0], hits, sources, whose, how, says: step.kind === 'play' ? null : `${card} strikes`, ...(how === 'dive' ? { set: { [`${whose}.boats`]: boats.filter((b) => !sources.includes(b)) } } : {}) };
     }
     case 'run':
       return { kind, from: raw.source as string, to: id };
@@ -87,7 +87,8 @@ export function beat(raw: Record<string, unknown>, board: DepthsBoard, step: Ste
       for (const [k, c] of Object.entries(step.board.cards)) {
         if (typeof c.depth === 'number' && cards[k]?.depth === c.depth && c.seen && !cards[k].seen) cards[k] = { ...c, damage: cards[k].damage, ...(typeof c.hull === 'number' ? { left: c.hull - (cards[k].damage ?? 0) } : {}) };
       }
-      return { kind, says: `The light sinks to ${DEPTH_NAMES[step.board.light]}`, set: { light: step.board.light, light_sinks_in: step.board.light_sinks_in, depths: step.board.depths, cards } };
+      const to = `${step.board.light ? '' : 'the '}${DEPTH_NAMES[step.board.light]}`;
+      return { kind, says: `The light ${step.board.light < board.light ? 'goes back up' : 'sinks'} to ${to}`, set: { light: step.board.light, light_sinks_in: step.board.light_sinks_in, depths: step.board.depths, cards } };
     }
     case 'moves': {
       if (!now) return null;
@@ -98,7 +99,8 @@ export function beat(raw: Record<string, unknown>, board: DepthsBoard, step: Ste
       if (!then || typeof then.depth !== 'number') return null;
       const side = step.board.you.boats.includes(id) ? 'you' : 'foe';
       const boats = board[side].boats;
-      return { kind, to: id, set: { [`${side}.boats`]: boats.includes(id) ? boats : [...boats, id], ...(side === 'you' ? { 'you.hand': board.you.hand.filter((c) => c !== id) } : {}), cards: { ...board.cards, [id]: { ...then, damage: 0, ...(typeof then.hull === 'number' ? { left: then.hull } : {}) } } } };
+      const says = id === step.source ? null : `${then.name} is launched`;
+      return { kind, to: id, says, set: { [`${side}.boats`]: boats.includes(id) ? boats : [...boats, id], ...(side === 'you' ? { 'you.hand': board.you.hand.filter((c) => c !== id) } : {}), cards: { ...board.cards, [id]: { ...then, damage: 0, ...(typeof then.hull === 'number' ? { left: then.hull } : {}) } } } };
     }
     default:
       return null;
@@ -108,7 +110,7 @@ export function beat(raw: Record<string, unknown>, board: DepthsBoard, step: Ste
 const VERBS: Record<string, string> = { Launch: 'launches', Play: 'plays', Look: 'looks', End: 'ends', Let: 'lets' };
 /** A step from its verb on, made of the table's own label. */
 export function tell(step: Step<DepthsBoard>): string {
-  const said = step.label;
+  const said = step.kind === 'fire' ? step.label.replace(/: \d+ damage .*?\)( unless it is guarded)?/, '') : step.label; // what came of it follows, line by line
   const boat = /^(?:Your |Their )?(.+?) (fires|dives|rises|guards)\b(.*)$/s.exec(said);
   if (boat && ['fire', 'dive', 'rise', 'guard'].includes(step.kind)) {
     const [, name, verb, rest] = boat;
