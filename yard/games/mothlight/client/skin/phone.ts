@@ -87,6 +87,10 @@ const CSS = `
 .ph-up { pointer-events: auto; border-radius: 50%; background: rgba(${NIGHT}, 0.7) !important; border: 1.5px solid rgba(${MOON}, 0.4) !important; color: var(--paper); }
 .ph-up[data-on] { background: rgb(${LAMP}) !important; color: #1a1c33; }
 
+.ph-moat { position: absolute; pointer-events: auto; }
+/* What a card dragged would do, over the card itself. */
+.ph[data-dragging] [data-outcome] { z-index: calc(var(--z-flight) + 1) !important; }
+
 /* Under the left thumb */
 .ph-energy { display: flex; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; font-size: 32px; line-height: 1; background: rgba(${NIGHT}, 0.6); color: var(--paper); }
 .ph-energy svg { color: #8fd8ea; }
@@ -140,7 +144,7 @@ const CSS = `
 .ph .ph-stop:not([data-opens]) .road-ring { border-color: rgba(${MOON}, 0.6); box-shadow: none; }
 .ph-stop-word { position: absolute; top: calc(100% - 3px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: var(--font-display); font-size: calc(13px * var(--k, 1)); line-height: 1; color: var(--paper); pointer-events: none; ${RIM} }
 .ph-stop-word[data-end] { top: 100%; width: 92px; white-space: normal; text-wrap: balance; text-align: center; }
-.ph-note { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 17px; color: rgb(${LAMP}); ${RIM} }
+.ph-note { position: absolute; transform: translateX(-50%); white-space: nowrap; font-size: 17px; color: rgb(${LAMP}); ${RIM} }
 .ph-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 14px; padding: 6px 12px; ${RIM} }
 .ph-foot::before { content: ""; position: absolute; pointer-events: none; z-index: -1; left: ${-PAST}px; right: ${-PAST}px; top: -14px; bottom: ${-PAST}px; background: linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.82) 22px); }
 .ph-foot { isolation: isolate; }
@@ -179,12 +183,20 @@ const CSS = `
 .ph-line { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; align-items: start; }
 .ph-line[data-cost] { color: #ffb0a6; }
 .ph-answer:has(> i) > :not(i) { padding-right: 58px; }
+.ph-two > div { position: relative; display: grid; }
+[data-form="phone"] .shore .ph-two button.go { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); min-width: 150px; min-height: 50px; font-size: 18px; }
 .ph-two { display: grid; grid-template-columns: repeat(2, minmax(0, 290px)); gap: 24px; justify-content: center; width: 100%; padding: 0 12px 6px; }
 [data-form="phone"] .ph-two button.ph-answer { text-align: center; padding: 12px; }
 .shore-page[data-wide]:has(.ph-dark) { grid-template-rows: 0 minmax(0, 1fr) 0; }
 .ph-dark { width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); gap: 12px; }
 .ph-dark-gives { min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 10px; padding: 0 0 10px 10px; }
 .shore .ph-dark-gives button.go { min-height: 50px; min-width: 180px; max-width: 100%; font-size: 18px; }
+.ph-scrolls { position: relative; min-width: 0; min-height: 0; display: grid; }
+.ph-scrolls > [data-below] { -webkit-mask: linear-gradient(#000 calc(100% - 44px), rgba(0, 0, 0, 0.25)); mask: linear-gradient(#000 calc(100% - 44px), rgba(0, 0, 0, 0.25)); }
+[data-form="phone"] .shore button.ph-more { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); width: ${TAP}; min-width: 0; height: ${TAP}; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid rgba(${MOON}, 0.45); background: rgba(${NIGHT}, 0.92); color: var(--paper); }
+/* The shop's relics, under its cards and past the fold on most phones. */
+[data-form="phone"] .shore button.ph-finds { display: inline-flex; align-items: center; gap: 3px; padding: 0 12px; border-color: rgba(${LAMP}, 0.6); transition: opacity 140ms; }
+.ph-finds[data-seen] { opacity: 0; pointer-events: none; }
 .ph-dark-asks { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: 8px; padding: 2px 12px 12px 0; }
 .ph-dark-asks > :first-child { margin-top: auto; }
 .ph-dark-asks > :last-child { margin-bottom: auto; }
@@ -244,6 +256,9 @@ const CSS = `
 .ph-rows li { display: grid; grid-template-columns: 24px 1fr; gap: 6px; align-items: start; }
 [data-form="phone"] .tip { --fs-sm: 14px; --fs-xs: 13px; padding: 8px 12px !important; }
 [data-form="phone"] .tip .display { font-size: 17px !important; }
+/* Three rows or more stand in two columns: low enough to leave the hand and End turn in sight. */
+[data-form="phone"] .tip:has(.ph-rows > :nth-child(3)) { max-width: min(500px, calc(100% - 16px)) !important; }
+[data-form="phone"] .tip .ph-rows:has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
 /* What the card held would take. */
 [data-form="phone"] [data-outcome] { font-size: 18px !important; padding: 1px 8px !important; }
 /* A blow's number, in proportion to a smaller sea. */

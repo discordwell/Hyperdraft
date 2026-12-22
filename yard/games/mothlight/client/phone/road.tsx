@@ -17,7 +17,7 @@ import { game } from "../../content/index.ts";
 import type { Shape } from "../engine.tsx";
 import type { Dealt, PageProps } from "../pages/offers.tsx";
 import { Deal, OnButton, Thing, fitCards, keyOf, roomOf } from "../pages/offers.tsx";
-import { Deck } from "../pages/deck.tsx";
+import { Deck, pilesOf } from "../pages/deck.tsx";
 import { nameOfAnswer, GLYPH, answerKey } from "../road/dark.tsx";
 import { stopsOpen } from "../grid.tsx";
 import { burnedWords, endedWords } from "../road/ending.tsx";
@@ -32,6 +32,7 @@ import { faceOf } from "../table.tsx";
 import { PhoneChart } from "./chart.tsx";
 import { overWindow } from "./edges.ts";
 import { ReadCard } from "./face.tsx";
+import { Down, Scrolls, useBelow } from "./more.tsx";
 import { Relics } from "./strip.tsx";
 import { listed } from "./words.tsx";
 
@@ -71,9 +72,9 @@ function Ground(props: { readonly box: DesignBox; readonly of: Picture; readonly
 
 const Gold = ({ n }: { readonly n: number }) => <><Glyph name="gold" size={18} />{n}</>;
 
-/** One card of the deck to burn, over the page that asked. */
+/** One card of the deck to burn, over the page that asked; copies of one card in a pile. */
 function BurnPage(props: PageProps & { readonly region: string; readonly ground: ReactNode; readonly title: string; readonly cards: readonly CardView[]; readonly deed: ReactNode; readonly keyFor: (uid: number) => ActionKey | null; readonly back: () => void }) {
-  const cards = props.cards.map((c): Dealt => ({ face: faceOf(c), k: props.keyFor(c.uid), deed: props.deed }));
+  const cards = pilesOf(props.cards).map(({ card: c, uids }): Dealt => ({ copies: uids.slice(1).map(props.keyFor), face: faceOf(c), k: props.keyFor(c.uid), deed: props.deed }));
   return (
     <Shore box={props.box} model={props.model} bar={props.bar} region={props.region} ground={props.ground} quiet wide head={props.title} foot={<button type="button" className="quiet" data-control="back" onClick={props.back}>Back</button>}>
       <Deal zone="burn" cards={cards} fit={fitCards(Math.max(1, cards.length), roomOf(props.box, false), unitOf(props.box), true)} />
@@ -91,11 +92,13 @@ function Market(props: PageProps & { readonly act: number; readonly stock: Fence
   const { legal } = model;
   const [picked, setPicked] = useState<string | null>(null);
   const [burning, setBurning] = useState(false);
+  const shelves = useBelow(40);
   const ground = <Ground box={box} of={pictureOf("shop", props.act)} />;
   const burnKey = (uid: number) => keyOf(legal, (a) => a.t === "removeCard" && a.card === uid);
   const short = gold < stock.removalPrice;
   if (burning && !stock.removalUsed && !short)
     return <BurnPage {...props} region="fence" ground={ground} title={`Remove a card for ${stock.removalPrice} gold`} deed={<>Remove it <Gold n={stock.removalPrice} /></>} cards={props.deck.filter((c) => burnKey(c.uid) !== null)} keyFor={burnKey} back={() => setBurning(false)} />;
+  const finds = stock.relics.filter((r) => !r.sold);
   const relic = (id: string | null) => keyOf(legal, (a) => a.t === "buyRelic" && a.relic === id);
   const buying = stock.relics.find((r) => r.relic === picked && !r.sold);
   const leave = keyOf(legal, (a) => a.t === "leaveFence");
@@ -112,22 +115,28 @@ function Market(props: PageProps & { readonly act: number; readonly stock: Fence
       wide
       foot={
         <>
+          {finds.length > 0 && (
+            <button type="button" className="quiet ph-finds" data-control="see-relics" aria-label="See the relics" data-seen={shelves.below ? undefined : ""} onClick={() => shelves.on("end")}>
+              {finds.map((r) => <RelicPicture key={r.relic} relic={r.relic} size={30} />)}
+              <Down />
+            </button>
+          )}
           {!stock.removalUsed && (
             <button type="button" className="quiet" data-control="burn" onClick={() => setBurning(!burning)}>Remove a card</button>
           )}
-          {burning && !stock.removalUsed ? <span className="ph-dear">It costs {stock.removalPrice} gold. You have {gold}.</span> : buying !== undefined && relic(picked) !== null && <ActionButton actionKey={relic(picked)} className="go"><span className="ph-deed">Buy it <Gold n={buying.price} /></span></ActionButton>}
+          {burning && !stock.removalUsed ? <span className="ph-dear">It costs {stock.removalPrice} gold. You have {gold}.</span> : buying !== undefined && relic(picked) !== null && <ActionButton actionKey={relic(picked)} className="go" attrs={{ "data-at-once": "" }}><span className="ph-deed">Buy it <Gold n={buying.price} /></span></ActionButton>}
           {leave !== null && <OnButton k={leave} moveOn="leave">Sail on</OnButton>}
         </>
       }
     >
-      <div className="market" data-scrolls="">
+      <div ref={shelves.ref} className="market" data-scrolls="">
         <Deal
           zone="shop"
           fit={{ ...fitCards(Math.max(1, stock.cards.length), { w: room.w, h: 0 }, unitOf(box), true, 24), scrolls: false }}
           cards={stock.cards.map((c, i) => ({ face: faceOf(c.card, 2000 + i), k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), deed: <>Buy <Gold n={c.price} /></>, under: c.sold ? <span className="tag">Sold</span> : price(c.price) }))}
         />
         <div className="things" data-of="relic">
-          {stock.relics.filter((r) => !r.sold).map((r) => (
+          {finds.map((r) => (
             <Thing key={r.relic} relic={r} k={relic(r.relic)} picked={picked === r.relic} pick={() => { setBurning(false); setPicked(picked === r.relic ? null : r.relic); }} under={price(r.price)} />
           ))}
         </div>
@@ -137,18 +146,25 @@ function Market(props: PageProps & { readonly act: number; readonly stock: Fence
 }
 
 function PhoneCove(props: PageProps & { readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {
-  const act = (k: ActionKey | null, control: string, name: string, does: string) => (
-    <ActionButton actionKey={k} control={control} moveOn={control} className="ph-answer">
-      <b className="display">{name}</b>
-      <span>{does}</span>
-    </ActionButton>
-  );
+  // Rest spends the cove at once and is never taken back, so it is picked first; the upgrades have a way back of their own.
+  const [resting, setResting] = useState(false);
   return (
     <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide head="A quiet cove" ground={<Ground box={props.box} of={pictureOf("cove", props.act)} shade={`linear-gradient(0deg, ${night(0.85)}, transparent 42%)`} />}
       foot={
         <div className="ph-two">
-          {act(props.rest, "rest", "Rest", props.heals > 0 ? `Heal ${props.heals}, to ${props.hp + props.heals} of ${props.most}` : "You are not hurt")}
-          {act(props.study, "study", "Mend your wings", upgradeWord(props.upgrades, "Upgrade"))}
+          <div>
+            {resting && props.rest !== null && <ActionButton actionKey={props.rest} control="rest" moveOn="rest" className="go" attrs={{ "data-at-once": "" }}>Rest here</ActionButton>}
+            <button type="button" className="ph-answer" data-control="pick-rest" data-opens={props.rest ?? undefined} aria-pressed={resting} data-picked={resting ? "" : undefined} disabled={props.rest === null} onClick={() => setResting(!resting)}>
+              <b className="display">Rest</b>
+              <span>{props.heals > 0 ? `Heal ${props.heals}, to ${props.hp + props.heals} of ${props.most}` : "You are not hurt"}</span>
+            </button>
+          </div>
+          <div>
+            <ActionButton actionKey={props.study} control="study" moveOn="study" className="ph-answer">
+              <b className="display">Mend your wings</b>
+              <span>{upgradeWord(props.upgrades, "Upgrade")}</span>
+            </ActionButton>
+          </div>
         </div>
       }
     />
@@ -176,15 +192,15 @@ function PhoneDark(props: PageProps & { readonly act: number; readonly choice: C
             (answer.burns !== null ? (
               <button type="button" className="go" data-control={`ask-${answer.id}`} onClick={() => setAsking(true)}>Choose the card</button>
             ) : (
-              <ActionButton actionKey={answerKey(answer.id)} className="go" control={`answer-${answer.id}`} moveOn="answer">{nameOfAnswer(answer)}</ActionButton>
+              <ActionButton actionKey={answerKey(answer.id)} className="go" control={`answer-${answer.id}`} moveOn="answer" attrs={{ "data-at-once": "" }}>{nameOfAnswer(answer)}</ActionButton>
             ))}
         </div>
-        <div className="ph-dark-asks" data-region="answers">
+        <Scrolls className="ph-dark-asks" region="answers">
           <h2>{choice.name}</h2>
           <p>{choice.lines.map((l) => <span key={l}>{l}</span>)}</p>
           {choice.answers.map((a) => <AnswerRow key={a.id} answer={a} picked={a.id === picked} pick={() => setPicked(a.id === picked ? null : a.id)} />)}
           {none && <ActionButton actionKey={answerKey("on")} className="ph-answer" moveOn="on"><b className="display">Sail on</b></ActionButton>}
-        </div>
+        </Scrolls>
       </div>
     </Shore>
   );

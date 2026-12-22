@@ -36,14 +36,22 @@ export function setRows(enc: EncounterView): readonly Row[] {
   ];
 }
 
-/** How close a row of statuses is set so that it ends within its plate: a foe's third of a narrow sea holds five. */
-function tightness(row: readonly StatusChip[], w: number): "some" | "most" | undefined {
-  const long = (each: number) => row.reduce((n, s) => n + each + (s.shown === "none" ? 0 : 8 * String(s.n).length), 0);
-  return long(28) <= w ? undefined : long(19) <= w ? "some" : "most";
+/**
+ * How close a row of statuses is set so that it ends within its plate, a foe's third of a narrow sea, and how many of
+ * them it then holds: the rest are a count at its end, and the press lists them all.
+ */
+export function chipsIn(row: readonly StatusChip[], w: number): { readonly tight: "some" | "most" | undefined; readonly shown: number } {
+  const long = (each: number, n = row.length) => row.slice(0, n).reduce((sum, s) => sum + each + (s.shown === "none" ? 0 : 8 * String(s.n).length), 0);
+  if (long(28) <= w) return { tight: undefined, shown: row.length };
+  if (long(19) <= w) return { tight: "some", shown: row.length };
+  let shown = row.length;
+  while (shown > 1 && long(16, shown) + (shown < row.length ? 20 : 0) > w) shown--;
+  return { tight: "most", shown };
 }
 
 export function PhonePlate({ plate: p, name, rect, more }: { readonly plate: PlateModel; readonly name: string; readonly rect: Rect; readonly more?: ReactNode }) {
   const arrived = useArrived(p.figure);
+  const { tight, shown } = chipsIn(p.statuses, rect.w);
   return (
     <div data-plate-of={p.figure} data-plate-owner={p.owner} role="group" aria-label={`${name}, health ${p.hp} of ${p.maxHp}`} className="ph-plate" style={{ ...at(rect), ...arrivedStyle(arrived) }}>
       <span className="ph-health">
@@ -56,13 +64,14 @@ export function PhonePlate({ plate: p, name, rect, more }: { readonly plate: Pla
         <HpNumbers figure={p.figure} hp={p.hp} max={p.maxHp} u={0.72} />
         <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={9} label={`${name}: health ${p.hp} of ${p.maxHp}`} />
       </span>
-      <span data-status-row={p.figure} className="ph-chips display" data-tight={tightness(p.statuses, rect.w)}>
-        {p.statuses.map((s) => (
+      <span data-status-row={p.figure} className="ph-chips display" data-tight={tight}>
+        {p.statuses.slice(0, shown).map((s) => (
           <span key={s.glyph} data-status-of={p.figure} data-status={s.glyph} role="img" aria-label={named(s)}>
             <Glyph name={s.glyph} size={15} />
             {s.shown !== "none" && <span>{s.n}</span>}
           </span>
         ))}
+        {shown < p.statuses.length && <span>+{p.statuses.length - shown}</span>}
         {more}
       </span>
     </div>
@@ -79,5 +88,5 @@ export function Column(props: { readonly figure: string; readonly name: string; 
   if (!arrived) return null;
   const style = { ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none" } as const;
   if (props.plays !== null) return <ActionButton actionKey={props.plays} tip={tip} control="aim-at" attrs={{ "data-column-of": props.figure }} className={props.ringed ? "ph-column ph-ringed" : "ph-column"} style={style}>{null}</ActionButton>;
-  return <div {...tip} data-column-of={props.figure} role="img" aria-label={props.name} className={props.ringed ? "ph-column ph-ringed" : "ph-column"} style={style} />;
+  return <div {...tip} data-tip-through="" data-column-of={props.figure} role="img" aria-label={props.name} className={props.ringed ? "ph-column ph-ringed" : "ph-column"} style={style} />;
 }
