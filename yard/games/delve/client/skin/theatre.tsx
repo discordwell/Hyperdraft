@@ -173,6 +173,8 @@ export function RestYard(props: { readonly left: number; readonly right: number 
 
 /** The number of a blow that finds her out in her row starts this far under her feet, as one at home does over her plate. */
 const NUMBER = 8;
+/** A number this near (px) to where the struck one set out is the number of its blow. */
+const NEAR = 24;
 
 // StageDriver owns the replay clock and motion, including skips and arrivals.
 // Resize, placement and the first draw all happen before the browser paints.
@@ -207,17 +209,30 @@ export function Theatre(props: StageProps) {
       }
     }
     // A foe's plate and marks go where the stage has it while the ring turns (2026-12-22: "the health plates must not vanish
-    // while the ring turns"), and dim as it passes behind the others'.
+    // while the ring turns"): the plate passes under the others', a plate lower, and the marks rise with its head
+    // (fight.tsx `FoeParts`, `FoeHead`). The number of the blow goes with the one struck: the next one turns in at its place.
     let moved: readonly HTMLElement[] = [];
+    const numbers = new WeakMap<HTMLElement, string>();
     function carry() {
-      const now = [...stage.carried()].flatMap(([who, { x, behind }]) => {
+      const carried = stage.carried(), pops = carried.size === 0 ? [] : [...document.querySelectorAll<HTMLElement>('[data-fx="pop"]')];
+      const now = [...carried].flatMap(([who, { x, went, from, struck, up, under }]) => {
+        for (const pop of pops) {
+          const middle = parseFloat(pop.style.left)+parseFloat(pop.style.width)/2-latest.current.scene.rect.x;
+          if (struck && !numbers.has(pop) && Math.abs(middle-from) < NEAR) numbers.set(pop, who);
+          if (numbers.get(pop) === who) pop.style.translate = `${went}px`;
+        }
         const parts = document.querySelector<HTMLElement>(`[data-parts-of="${CSS.escape(who)}"]`);
         if (parts === null) return [];
-        parts.style.transform = `translateX(${x}px)`;
-        parts.style.opacity = String(1-.6*behind);
+        parts.style.transform = `translate(${x}px, calc(${under} * var(--foe-tall)))`;
+        parts.style.setProperty("--foe-under", String(under));
+        parts.style.setProperty("--foe-up", `${up}px`);
         return [parts];
       });
-      for (const parts of moved) if (!now.includes(parts)) parts.style.transform = parts.style.opacity = "";
+      for (const parts of moved) if (!now.includes(parts)) {
+        parts.style.transform = "";
+        parts.style.removeProperty("--foe-under");
+        parts.style.removeProperty("--foe-up");
+      }
       moved = now;
     }
     const lost = (e: Event) => e.preventDefault();

@@ -54,6 +54,13 @@ const CLEAR = .46;
 /** The last of the earth one throws up digging comes down this long (ms) after he is through. */
 const DUST = 420;
 
+/**
+ * A figure on its way round the ring: how far it is drawn from the page's place for it (`x`) and from where it set out
+ * (`from`, `went`), whether it is the one struck, how far `up` its head is as it goes behind the others, and how far its
+ * plate is `under` theirs (1: a whole plate lower, so both are read as they pass).
+ */
+export type Carried = { readonly x: number; readonly went: number; readonly from: number; readonly struck: boolean; readonly up: number; readonly under: number };
+
 export class FightStage {
   readonly driver: StageDriver;
   readonly actor: Actor;
@@ -241,12 +248,12 @@ export class FightStage {
     return { x: r.from+(r.to-r.from)*on, behind: r.back ? Math.sin(Math.PI*u) : 0 };
   }
 
-  /** How far each figure is drawn from where the page has its place, and how far behind the others: its plate goes with it. */
-  carried(): ReadonlyMap<string, { readonly x: number; readonly behind: number }> {
-    const now = this.driver.time.now(), out = new Map<string, { readonly x: number; readonly behind: number }>();
-    for (const who of [...this.ring.keys()]) {
+  /** Where the ring has each figure whose place is new: its plate, its marks and the number of the blow that sent it go with it. */
+  carried(): ReadonlyMap<string, Carried> {
+    const now = this.driver.time.now(), out = new Map<string, Carried>();
+    for (const [who, { from, back }] of [...this.ring]) {
       const rig = this.driver.director.rigs.get(who), at = rig === undefined ? null : this.ringAt(rig, now);
-      if (at !== null) out.set(who, { x: at.x-rig!.slot.final(), behind: at.behind });
+      if (at !== null) out.set(who, { x: at.x-rig!.slot.final(), went: at.x-from, from, struck: back, up: at.behind*BEHIND*rig!.height, under: Math.min(1, at.behind*2) });
     }
     return out;
   }
