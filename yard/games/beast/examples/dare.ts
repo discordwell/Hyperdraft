@@ -552,7 +552,8 @@ const BET_OPEN = { bet: 3, forfeit: 10, pays: 15, now: "open", end: null } as co
 // the second is at 10 beside the first's 7, and the third at 13 beside both; nothing refuses the third. One door judges
 // all three: on two, with 2 bars to spare, it wins the dare on two and Double Dare's on bars to spare (2026-12-22), and
 // loses the one on three, whose stepped forfeit of 10 lands. A3 r1:
-// on *Overtime*'s three Clerks (nerve 12), whom I Bet I Can's spread and Double Dare's Loud leave loose.
+// in *Overtime*, on its Clerk (nerve 12) and its Lab Rat, whom I Bet I Can's spread and Double Dare's Loud leave loose;
+// a second Clerk comes in after them, so the fight goes on and the forfeit lands.
 const DARE_THREE: ModuleExample = {
   id: "dare-three",
   title: "Three dares in a turn: forfeits of 7, then 10 beside it, then 13 beside both; the door on two wins two and loses the one on three for 10",
@@ -561,7 +562,7 @@ const DARE_THREE: ModuleExample = {
     ...base,
     act: 2,
     case: pieceCaseId({ key: "a2_overtime" }),
-    enemies: { C1: 1, C2: 2, C3: 3 },
+    enemies: { C1: 1, R: 2 },
     deck: [card("LtL", "last_to_leave"), card("Bet", "bet_i_can"), card("Double", "double_dare"), card("SelfieA", "selfie"), card("SelfieB", "selfie")],
     shuffles: [["LtL", "Bet", "Double", "SelfieA", "SelfieB"], ["SelfieA", "SelfieB"]],
   },
@@ -573,7 +574,7 @@ const DARE_THREE: ModuleExample = {
     { act: { do: "play", card: "Double", target: null } },
     { expect: [{ check: "observed", id: "dare", at: "open", is: [LTL_OPEN, BET_OPEN, { bet: 2, forfeit: 13, pays: 15, now: "open", end: null, tight: true }] }] },
     { act: { do: "play", card: "SelfieA", target: "C1" } },
-    { act: { do: "play", card: "SelfieB", target: "C2" } },
+    { act: { do: "play", card: "SelfieB", target: "R" } },
     { act: { do: "endTurn", payload: "press" } },
     { expect: [{ check: "events", id: "dare", are: ["won:10/LtL", "lost:10/Bet", "won:15/Double", "forfeit:10"] }, { check: "gold", is: 25 }] },
   ],
