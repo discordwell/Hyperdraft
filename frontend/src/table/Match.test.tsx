@@ -542,6 +542,27 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['rock-elf']));
   });
 
+  // Kindling's Clockwright strikes and takes back a card of the used pile, which nothing on the board stands for (2026-12-22).
+  it('what is still to be chosen and lies nowhere on the board is asked in a row of cards, and the blow is seen before that', async () => {
+    const cards = { ...board().cards, oak: { name: 'Oak' }, elm: { name: 'Elm' } };
+    first = page([step(0, board({ cards }))], { moves: [...['oak', 'elm'].map((t) => move(`bolt-${t}`, { source: 'bolt', targets: ['imp', t] })), MOVES[2]] });
+    preview = { ok: true, sure: true, board: board({ cards: { ...cards, imp: { name: 'Imp', health: 1 } } }) };
+    await sit();
+    const imp = screen.getByLabelText('Imp');
+    under(imp);
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    await waitFor(() => expect(imp.querySelector('.t-then')).toHaveTextContent('1'));
+    point('pointerup', window, 50, 20);
+    const asked = await screen.findByRole('dialog');
+    expect(moves()).toEqual([]);
+    const elm = within(asked).getByText('Elm').closest('button')!;
+    fireEvent.click(elm);
+    fireEvent.click(elm);
+    await waitFor(() => expect(moves()).toEqual(['bolt-elm']));
+  });
+
   it('lights the place of the side that uses it, though both call it the same', async () => {
     first = page([step(0, board()), step(1, board())]);
     await sit();
