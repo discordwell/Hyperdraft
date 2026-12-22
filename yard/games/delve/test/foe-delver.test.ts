@@ -30,9 +30,9 @@ const under = (row: Row, opts: { readonly foes?: readonly FoePut[]; readonly at?
 const signsOf = (t: { readonly signs: readonly { readonly kind: string; readonly on: object }[] }) => t.signs.map((s) => [s.kind, "block" in s.on ? s.on.block : "card"]);
 
 describe("the Great Digger", () => {
-  it("Heaves for 14 and goes under, and block 2 cracks", () => {
+  it("Heaves for 15 and goes under, and block 2 cracks", () => {
     const t = up(["pick"]);
-    expect([t.head, t.struck, t.lost, signsOf(t), t.me]).toEqual(["Heave", [0], 14, [["cracks", 1]], { ask: "delver", at: 1, under: true }]);
+    expect([t.head, t.struck, t.lost, signsOf(t), t.me]).toEqual(["Heave", [0], 15, [["cracks", 1]], { ask: "delver", at: 1, under: true }]);
   });
 
   it("is out of reach while it is under: a hit goes to the next foe, and with none there it is lost", () => {

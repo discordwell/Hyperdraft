@@ -83,15 +83,16 @@ const FOES = {
   // Two Swipes, each a move of its own, so a fight saved while the first was a Maul goes on.
   bear: { name: "Woken Bear", role: "regular", hp: 47, night: true, cycle: [move("Swipe", "bite", hit(10)), move("Swipe", "bite", hit(10)), move("Roar", null, rise(3))] },
   noonman: { name: "Digger", role: "regular", hp: 23, night: false, cycle: [move("Strike", "fist", hit(8)), move("Two Blows", "fist", hit(4, 2)), move("Stand Firm", null, guard(6))] },
-  // The ids of its moves go by their order here: a fight saved before 2026-12-22 holds them.
-  thaw: { name: "The Thaw", role: "elite", hp: 65, night: true, cycle: [move("Breath", "water", hit(8), rise(2)), move("Crush", "earth", hit(20)), move("Shards", "water", hit(6, 3))], odds: [3, 4, 3] },
+  // The ids of its moves go by their order here: a fight saved before 2026-12-22 holds them. Its frost takes about half
+  // of her strikes, so it holds 45 health where it held 70, and strikes as hard as it did.
+  thaw: { name: "The Thaw", role: "elite", hp: 45, night: true, cycle: [move("Breath", "water", hit(12)), move("Crush", "earth", hit(23)), move("Shards", "water", hit(8, 3))], odds: [3, 4, 3] },
   pebble: { name: "Fieldstone", role: "regular", hp: 20, night: true, cycle: [ROLL, ROLL, SETTLE] },
   // The ring opens on Face In, so its first turn sets up and its second lands (LN74; boss.due-within). Topple batters:
   // a wall that held the lean is struck twice as hard (an old wall never holds it for good).
   ringstone: { name: "Standing Stone", role: "elite", hp: 26, night: true, first: [FACE_IN], cycle: [move("Lean", "earth", hit(8)), move("Topple", "earth", hit(10, 1, "batter")), FACE_IN] },
   dam: { name: "Den Mother", role: "regular", hp: 28, night: true, snaps: 6, cycle: [move("Snarl", null, riseOn(2, WOLF)), move("Bite", "bite", hit(10)), move("Tear", "bite", hit(5, 2))] },
   // A fight saved while it dug in, its third move until 2026-12-22, goes on with a Heave.
-  delver: { name: "Great Digger", role: "regular", hp: 36, night: false, cycle: [move("Heave", "fist", hit(14)), move("Break Ground", "earth", hit(8, 1, "reach"))], asides: [move("Heave", "fist", hit(14))] },
+  delver: { name: "Great Digger", role: "regular", hp: 28, night: false, cycle: [move("Heave", "fist", hit(15)), move("Break Ground", "earth", hit(8, 1, "reach"))], asides: [move("Heave", "fist", hit(15))] },
   gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7))], asides: [move("Bring Down", null, { op: "mech", id: COURSE, ev: "fells", n: 1 })] },
 } as const satisfies Record<string, Foe>;
 

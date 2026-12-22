@@ -189,7 +189,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     title: "With a thing on every block, a Pick is laid over a wall, and the wall goes to the discard pile as the Work starts",
     teaches: [],
     // The Ice Cave: Guard and four things stand between the Thaw's Breaths and Wren.
-    setup: fight(6, [card("WallA", "wall"), card("WallB", "wall"), card("Cairn", "cairn"), card("WallC", "wall"), card("PickA", "pick"), card("BraceA", "brace")], {
+    setup: fight(6, [card("WallA", "wall"), card("WallB", "wall"), card("Cairn", "cairn"), card("WallC", "wall", 2), card("PickA", "pick"), card("BraceA", "brace")], {
       shuffles: [["WallA", "WallB", "Cairn", "WallC", "PickA", "BraceA"], ["PickA", "BraceA"], ["WallA", "PickA", "BraceA"]],
       picks: [
         { actor: "Thaw", turn: 1, action: BREATH },
@@ -203,7 +203,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       work("{PickA}@0"),
       {
         expect: [
-          events("cleared:1@0/WallA", "fired:1@0/PickA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/Cairn", "fired:2@3/WallC", "mended:8@3/WallC", "walled:10@3/WallC"),
+          events("cleared:1@0/WallA", "fired:1@0/PickA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/Cairn", "fired:3@3/WallC", "mended:12@3/WallC", "walled:12@3/WallC"),
           seen("blocks.0.stands", null),
           // The wall went to the discard pile, so the next shuffle deals it.
           { check: "hand", is: ["WallA", "PickA", "BraceA"] },
@@ -228,7 +228,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       work("{WallA}@0,{PickA}@1,{PickB}@2,{BraceA}@3"),
       {
         expect: [
-          events("fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/PickA", "fired:1@2/PickB", "fired:1@3/BraceA", "sign:1@1", "sign:1@2", "walled:2@0/WallA"),
+          events("fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/PickA", "fired:1@2/PickB", "fired:1@3/BraceA", "sign:1@1", "sign:1@2", "walled:6@0/WallA"),
           seen("blocks.0.rime", false),
           seen("blocks.1.rime", true),
           seen("blocks.2.rime", true),

@@ -10,8 +10,8 @@ import { card, cards, expect, fight, move, shown, work } from "./noise.ts";
 
 export const RUN_EXAMPLES: readonly ModuleExample[] = [
   {
-    // course.harder-pay. The Ice Cave is the meadow's harder fight. Roots-metal cards: two Picks strike the Thaw for 24
-    // each and a third digs the seam's 4 bluesilver ore; the next Work's Pick fells it, from a block that did not freeze. Roots-metal Braces hold its Crush.
+    // course.harder-pay. The Ice Cave is the meadow's harder fight. Roots-metal cards: a Pick strikes the Thaw for 24
+    // and another digs the seam's 4 bluesilver ore; the next Work's Pick fells it, from a block that did not freeze. Roots-metal Braces hold its Crush.
     id: "harder-pay",
     title: "A harder fight, won, pays ore beyond what was dug there: 3 bluesilver on the meadow",
     teaches: [],
@@ -20,8 +20,8 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
       picks: [{ actor: "Thaw", turn: 1, action: move("thaw", 2) }],
     }),
     script: [
-      work("{Pick1}@0,{Pick2}@1,{Brace1}@2,{Pick3}@3"),
-      expect({ check: "enemyHp", enemy: "Thaw", is: 17 }, shown("dug", 4)),
+      work("{Pick1}@0,{Brace1}@1,{Brace2}@2,{Pick3}@3"),
+      expect({ check: "enemyHp", enemy: "Thaw", is: 21 }, shown("dug", 4)),
       work("{Pick4}@2"),
       // The 4 dug and 3 more, all bluesilver (metal 2).
       // The noise's count with it: the 4 ore heard, and 2 more for a harder fight won (rule noise.act-count).
