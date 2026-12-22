@@ -36,7 +36,7 @@ import { look } from "./art.tsx";
 import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
 import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import { emptyChips, sandWords } from "./left.tsx";
-import { FoeThings, headsOver } from "./foe-things.tsx";
+import { FoeThings, GONE, MOVED_CSS, doneTo, headsOver, movedBy, type DoneTo } from "./foe-things.tsx";
 import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft } from "./table.tsx";
 import { HAND_WIDEST, PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsLook, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
@@ -126,6 +126,8 @@ function Block(props: {
   readonly coveredBy: string | null;
   /** On a phone, the seam's chip of this block stands in the row of marks over it (Course `seamOver`), not in its cell. */
   readonly seamOver?: boolean;
+  /** What the foes have done to the course so far in the turn being replayed (foe-things.tsx). */
+  readonly done: DoneTo;
   readonly act: (key: ActionKey) => void;
   readonly say: Say;
   readonly over: Over;
@@ -164,13 +166,17 @@ function Block(props: {
   // stands clear of (peek.tsx `IN_THE_WAY`): a raised Pick stood over the face and hid its ore (G2 verifier finding 7).
   const shows = b.face || s !== null || b.rime || sand !== null || props.noise !== null;
   return (
-    <div {...(under ? {} : tip)} {...(under ? {} : listsAttrs(rows))} data-drop={DROP.block(b.at)} data-zone={ZONE.block(b.at)} data-block={b.at} data-block-shows={shows ? "" : undefined} data-lit={props.lit ? "true" : undefined} style={{ ...place(cell), outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2 }}>
+    <div {...(under ? {} : tip)} {...(under ? {} : listsAttrs(rows))} data-drop={DROP.block(b.at)} data-zone={ZONE.block(b.at)} data-block={b.at} data-block-shows={shows ? "" : undefined} data-lit={props.lit ? "true" : undefined} style={{ ...place(cell), outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2, ...(props.done.blocks.has(b.at) ? GONE : movedBy(-[...props.done.blocks].filter((x) => x < b.at).length * (c.block + c.gap))) }}>
       {/* On a phone the block's tap reaches over its marks' row, which takes no press: one target a finger's size. */}
       {phone && held === null && !props.covered && <span data-block-reach={b.at} aria-hidden="true" style={{ position: "absolute", left: 0, top: -c.marks, width: cell.w, height: c.marks }} />}
       <Drawing drawn={look.block({ index: b.at, place: pl, face: b.face ? tierMaterial(course.seam.metal) : null, frozen: b.rime })} r={face} />
       {/* The noise heard, a part ring included where a ring makes one and a half (ask T5-ring-half). */}
       {props.noise !== null && <Drawing drawn={look.rings(props.noise.heard, props.noise.of, pl)} r={{ x: -c.gap, y: face.y - c.gap, w: face.w + 2 * c.gap, h: face.h + 2 * c.gap }} />}
-      {s !== null && built !== null && <Built said={built} look={builtLook(s, card, props.o.inner)} pl={pl} r={{ x: 0, y: 0, w: cell.w, h: cell.h }} at={b.at} quiet={phone} />}
+      {s !== null && built !== null && (
+        <div key={s.uid} style={props.done.gone.has(s.uid) || props.done.pushed.has(s.uid) ? { position: "absolute", inset: 0, ...movedBy((props.done.pushed.get(s.uid) ?? 0) * (c.block + c.gap)), ...(props.done.gone.has(s.uid) ? GONE : {}) } : { display: "contents" }}>
+          <Built said={built} look={builtLook(s, card, props.o.inner)} pl={pl} r={{ x: 0, y: 0, w: cell.w, h: cell.h }} at={b.at} quiet={phone} />
+        </div>
+      )}
       {b.rime && (phone ? (
         <span aria-hidden="true" style={{ display: "contents" }}>
           <Chip glyph="frozen" tip={FROZEN} style={{ position: "absolute", left: 4, top: face.y + 4, pointerEvents: "none" }} />
@@ -839,12 +845,12 @@ function Badge(props: { readonly glyph: GlyphName | null; readonly n: number; re
 }
 
 /** One thing beside the course, in its slot: its drawing, its number where it grows, its count where it reads one. */
-function BesideItem(props: { readonly b: BesideShown; readonly r: Rect; readonly pl: Place; readonly lit: boolean; readonly words: TipWords; readonly quiet: boolean; readonly sign: Sign | null; readonly signs: readonly Listed[] }) {
+function BesideItem(props: { readonly gone: boolean; readonly b: BesideShown; readonly r: Rect; readonly pl: Place; readonly lit: boolean; readonly words: TipWords; readonly quiet: boolean; readonly sign: Sign | null; readonly signs: readonly Listed[] }) {
   const { b, r } = props;
   // Its card's page in the wiki.
   const tip = useTip(listedWords(props.words, props.signs), { focusable: false, page: b.card === null ? null : cardPage(b.card) });
   return (
-    <div {...tip} data-beside={b.uid} data-lit={props.lit ? "true" : undefined} role="img" aria-label={`${props.words.title}. ${props.words.line}`} aria-hidden={props.quiet || undefined} style={{ ...place(r), pointerEvents: props.quiet ? "none" : "auto", outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2 }}>
+    <div {...tip} data-beside={b.uid} data-lit={props.lit ? "true" : undefined} role="img" aria-label={`${props.words.title}. ${props.words.line}`} aria-hidden={props.quiet || undefined} style={{ ...place(r), pointerEvents: props.quiet ? "none" : "auto", outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2, ...(props.gone ? GONE : {}) }}>
       <Drawing drawn={look.built(b.look, props.pl)} r={{ x: 0, y: 0, w: r.w, h: r.h }} />
       {b.n !== null && <Badge glyph={null} n={b.n} field={VALUE.besideN(b.uid)} />}
       {b.n === null && b.scale !== null && <Badge glyph={SCALE_GLYPH[b.scale.op]} n={b.scale.count} field={VALUE.scale(b.uid)} />}
@@ -871,14 +877,14 @@ function Beside(props: { readonly m: Model; readonly o: DelveObs; readonly l: Fi
   const said = items.map((b) => besideWords(b, b.scale === null ? null : scaleSaid(props.o, b.uid, b.scale)));
   // On a phone the column is one tap that lists each thing in it: a thing is drawn under a finger's size (verify-r1).
   const phone = isPhone(props.l);
-  const signs = signsOn(signsOf(props.m)).light;
+  const signs = signsOn(signsOf(props.m)).light, { gone } = doneTo(props.m.view?.signs ?? NO_SIGNS);
   const told = items.map((b) => signsListed(signs.get(b.uid), namesOn(props.m)));
   const rows: readonly Listed[] = phone ? items.flatMap((b, k) => [{ glyph: BESIDE_GLYPH[b.look] ?? "wall", title: said[k]!.title, line: said[k]!.line, n: b.n ?? b.scale?.count ?? null }, ...told[k]!]) : NONE;
   return (
     <div data-zone={ZONE.beside} data-region="beside" style={{ ...place(col), pointerEvents: "none" }}>
       {rows.length > 0 && <BesideReach r={{ x: 0, y: 0, w: col.w, h: col.h }} rows={rows} />}
       {items.map((b, k) => (
-        <BesideItem key={b.uid} b={b} r={rel(slots[k]!, col)} pl={props.pl} lit={props.firing === b.uid} words={said[k]!} quiet={phone} sign={tagOf(signs.get(b.uid))} signs={told[k]!} />
+        <BesideItem key={b.uid} gone={gone.has(b.uid)} b={b} r={rel(slots[k]!, col)} pl={props.pl} lit={props.firing === b.uid} words={said[k]!} quiet={phone} sign={tagOf(signs.get(b.uid))} signs={told[k]!} />
       ))}
     </div>
   );
@@ -1093,6 +1099,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     return rowMarksWidth(marks.get(at), why === undefined ? null : idleSaid(why, dataOf(why.uid), phone), face?.at === at ? { dig: dig?.took ?? null, wakes: wakes !== null, ore: course.seam.ore } : seamOver?.at === at ? { dig: null, wakes: false, ore: course.seam.ore } : null, wall, sc?.scale ?? null, notes.get(at), empties.get(at));
   };
   const heads = headsOver(course);
+  const done = doneTo(m.view?.signs ?? NO_SIGNS);
   // The room the course's window has after its last block, where the course ends short of it and does not scroll.
   const tail = isPhone(l) && !l.phone.scrolls && l.phone.blocks === course.len ? l.phone.courseView.x + l.phone.courseView.w - (l.course.x + course.len * (l.course.block + l.course.gap) - l.course.gap) : 0;
   // The open face's ore stands over its block with no row of marks: a row beside it gives way to it as to another row
@@ -1130,11 +1137,12 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   return (
     <div data-region="course">
       {phone && <style>{PHONE_MARKS_CSS}</style>}
+      {(m.view?.signs ?? NO_SIGNS).length > 0 && <style>{MOVED_CSS}</style>}
       {phone && named && <style>{PHONE_QUIET_CSS}</style>}
       <CourseWindow l={l}>
       <FoeThings layer="behind" course={course} covered={under} signs={m.view?.signs ?? NO_SIGNS} l={l} />
       {course.blocks.map((b) => (
-        <Block key={b.at} b={b} o={o} course={course} l={l} aim={fired === 0 && !taken.has(b.at) ? held : null} turn={turn} lit={lit === b.at} covered={under.has(b.at)} noise={b.at === course.len - 1 ? rings : null} closes={wakes !== null} act={props.act} say={props.say} over={props.hands.over} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at) ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} signs={blockSigns(b.at, under.has(b.at) ? null : (b.stands?.uid ?? null))} coveredBy={under.has(b.at) ? coverName(b.at) : null} {...(seamOver?.at === b.at ? { seamOver: true } : {})} />
+        <Block key={b.at} done={done} b={b} o={o} course={course} l={l} aim={fired === 0 && !taken.has(b.at) ? held : null} turn={turn} lit={lit === b.at} covered={under.has(b.at)} noise={b.at === course.len - 1 ? rings : null} closes={wakes !== null} act={props.act} say={props.say} over={props.hands.over} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at) ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} signs={blockSigns(b.at, under.has(b.at) ? null : (b.stands?.uid ?? null))} coveredBy={under.has(b.at) ? coverName(b.at) : null} {...(seamOver?.at === b.at ? { seamOver: true } : {})} />
       ))}
       <FoeThings layer="front" course={course} covered={under} signs={m.view?.signs ?? NO_SIGNS} l={l} />
       <SignGround on={signs} course={l.course} full={new Set(bearers.flatMap((b) => Array.from({ length: b.width }, (_, i) => b.at + i)))} phone={phone} />

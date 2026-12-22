@@ -16,7 +16,6 @@ const SACK = 6;
 export function doingOf(f: Asking | undefined, told: Told): string | null {
   if (f?.ask === undefined) return null;
   const said = (list: readonly FoeSign[], kind: FoeSign["kind"]): number => list.filter((s) => s.foe === f.uid && s.kind === kind).length;
-  const held = (f.holds?.length ?? 0) - said(told.done, "shakes") + said(told.done, "takes");
   switch (f.ask) {
     // Shut from the first card it stops until the Work is over.
     case "shell": return said(told.done, "stops") > 0 ? "shut" : null;
@@ -25,8 +24,14 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "crawler": return f.at === undefined ? null : "hangs";
     case "foreman": return f.n === undefined || f.n < 1 || f.n > 5 ? null : `calls-${f.n}`;
     case "hungry": return said(told.will, "eats") > 0 && said(told.done, "eats") === 0 ? "reach" : null;
-    case "thief": return `sack-${Math.max(0, Math.min(SACK, held))}`;
-    case "hallminer": return held > 0 ? "laden" : null;
+    case "thief": return `sack-${Math.max(0, Math.min(SACK, (f.n ?? 0) - said(told.done, "gives") + said(told.done, "takes")))}`;
+    case "hallminer": {
+      // What the King has taken in the turn being replayed goes to the one he hands it to.
+      const handed = told.done.some((s) => s.kind === "hands" && "foe" in s.on && s.on.foe === f.uid);
+      const took = (on: "card" | "block"): boolean => handed && told.done.some((s) => s.kind === "takes" && on in s.on);
+      const card = (f.holds?.length ?? 0) > 0 || took("card"), block = (f.n ?? 0) > 0 || took("block");
+      return card && block ? "laden" : card ? "laden-card" : block ? "laden-block" : null;
+    }
     default: return null;
   }
 }

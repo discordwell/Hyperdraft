@@ -266,15 +266,17 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     }
     if (!king) b(mask ? I.slateDeep : I.furDeep, 2,1,-2, 2,1,1);
   }));
-  if (s.doing === "laden") {
-    // What he has taken off her course: the block, and on it the card, its face to her.
-    b(I.stone, -14,leg-3,-9, 13,8,10, "rock");
-    b(I.paper, -14,leg+5,-7, 12,16,2, "weave");
-    b(I.slateLight, -14,leg+5,-5, 12,16,1, "bed", -2);
-    b(I.azure, -13,leg+11,-7.6, 10,6,1, "glass");
-    b(I.coat, -10,leg+11,-8, 4,4,1);
-    b(I.text, -13,leg+18.4,-7.6, 7,1.2,1);
-    b(I.text, -11,leg+7.6,-7.6, 6,1.2,1);
+  if (s.doing.startsWith("laden")) {
+    // What he carries off her course: the block, and on it the card, its face to her; or the one of them alone.
+    if (s.doing !== "laden-card") b(I.stone, -14,leg-3,-9, 13,8,10, "rock");
+    if (s.doing !== "laden-block") m.joint(0, s.doing === "laden" ? 0 : -5, 0, () => {
+      b(I.paper, -14,leg+5,-7, 12,16,2, "weave");
+      b(I.slateLight, -14,leg+5,-5, 12,16,1, "bed", -2);
+      b(I.azure, -13,leg+11,-7.6, 10,6,1, "glass");
+      b(I.coat, -10,leg+11,-8, 4,4,1);
+      b(I.text, -13,leg+18.4,-7.6, 7,1.2,1);
+      b(I.text, -11,leg+7.6,-7.6, 6,1.2,1);
+    });
     b(p.coat, -6,leg+4,-8, 8,4,4, "weave");
     b(I.furDeep, -9,leg+3,-9, 5,4,4, "hide");
   }
@@ -534,7 +536,7 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   // One who lies there for the Mender is flat on his back, his feet to her.
   if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
   about(m, 7,9, s.spin, () => m.joint(0,s.up,0, () => {
-  if (p.family === "person") miner(m, id, p, s, pose === "empty" || s.doing === "laden" || s.doing === "horn");
+  if (p.family === "person") miner(m, id, p, s, pose === "empty" || s.doing.startsWith("laden") || s.doing === "horn");
   else if (p.family === "stone") crag(m, id, p, s);
   else if (p.family === "serpent" || p.family === "crawler" || p.family === "shell") lake(m, id, p, s);
   else beast(m, id, p, s);
