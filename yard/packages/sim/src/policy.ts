@@ -11,7 +11,7 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, HubOffer, LegalAction, MapView, Observation, PassPay, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
+import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, DeckCard as CoreDeckCard, Effect, Game, HubOffer, LegalAction, MapView, Observation, PassPay, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
 import { LAST_STOP, SYMBOLS, cardsForSale, drunkChances, facesTaken, fenceOnlyCards, kindPools, modulesOf, practisable, removableAt, rewardCards, secondShelfPrice } from "@yard/core";
 
 /** A sparse feature vector. */
@@ -48,6 +48,8 @@ export type PlayRates = {
   readonly pays?: Readonly<Record<string, Features>>;
   /** What Drunk takes from the deck being read (deckRates; never in a table). Absent, Drunk is read as the table's `drink` weight alone. */
   readonly drunk?: DrunkRead;
+  /** The deck being read, where a module of the game says what a whole deck is worth (core Mechanic.deckWorth; ratesIn sets it, never a table): a card is then priced by what the deck is worth with it over without it. */
+  readonly deck?: readonly DeckCard[];
 };
 
 /**
@@ -93,8 +95,12 @@ export type RunPolicy = { readonly weights: RunWeights; readonly rates: PlayRate
 
 /** The rates a policy prices with in the deck the run holds: read in that deck where its table says (deckRates). */
 export function ratesIn(game: Game, p: Pick<RunPolicy, "rates" | "readsDeck">, deck: readonly DeckCard[], relics: readonly string[]): PlayRates {
-  return p.readsDeck === true ? deckRates(game, p.rates, deck, relics) : p.rates;
+  const rates = p.readsDeck === true ? deckRates(game, p.rates, deck, relics) : p.rates;
+  return deckWorthOf(game) === undefined ? rates : { ...rates, deck };
 }
+
+/** What the game's modules say a whole deck is worth (core Mechanic.deckWorth), or undefined where none does. */
+const deckWorthOf = (game: Game) => modulesOf(game).find((m) => m.deckWorth !== undefined)?.deckWorth;
 
 // ---------------------------------------------------------------------------
 // Features of what a card, a Habit or a relic does
@@ -694,6 +700,12 @@ export function priorWeights(game: Game, prior: RunWeights): RunWeights {
 export function cardFeatures(game: Game, card: string, upgraded: boolean, rates: PlayRates, shares: Record<Sym, number>): Features {
   const def = game.content.cards[card as keyof typeof game.content.cards];
   if (def === undefined) return { junk: 1 };
+  // A game that prices the whole deck: the card is what it does to the deck's worth, weighed as a relic's worth a fight is.
+  const whole = rates.deck === undefined || def.type === "junk" ? undefined : deckWorthOf(game);
+  if (whole !== undefined) {
+    const deck = rates.deck as readonly CoreDeckCard[];
+    return { misc: (whole(game, [...deck, { card: def.id, upgraded }]) - whole(game, deck)) * (Math.max(1, deck.length) / Math.max(1, rates.plays)) };
+  }
   const x = { ...faceFeatures(def, upgraded, rates, game.content.tuning) };
   if (def.type !== "junk") for (const s of def.symbols) if (s !== "wild") add(x, "symFit", shares[s]);
   if (def.type === "habit" && game.content.tuning.habitInPlayFirst === true && rates.pays !== undefined) ownTextFires(upgraded ? def.upgraded : def.base, rates, x);
@@ -1590,6 +1602,8 @@ export function eliteRisk(hp: number, rates: PlayRates): { readonly death: numbe
 /** The features of taking or buying a card into a deck of `deckSize` cards with these symbol shares on `day`. */
 function gainFeatures(game: Game, deckSize: number, day: number, card: string, upgraded: boolean, rates: PlayRates, shares: Record<Sym, number>): Features {
   const x = cardFeatures(game, card, upgraded, rates, shares);
+  // A price read in the whole deck holds what one more card dilutes.
+  if (rates.deck !== undefined) return x;
   add(x, "takeDeck", Math.max(0, deckSize - 16));
   add(x, "takeDay", day / Math.max(1, game.content.economy.daysPerAct));
   return x;
@@ -1601,7 +1615,8 @@ function gainFeatures(game: Game, deckSize: number, day: number, card: string, u
  * of 2026-12-05 (take -3.0) skipped a free scry that draws, which no competent player does (bots-check D1's test).
  */
 function takeFeatures(game: Game, deckSize: number, day: number, card: string, upgraded: boolean, rates: PlayRates, shares: Record<Sym, number>): Features {
-  return { ...gainFeatures(game, deckSize, day, card, upgraded, rates, shares), take: replacesItself(game, card, upgraded) ? 0 : 1 };
+  const x = gainFeatures(game, deckSize, day, card, upgraded, rates, shares);
+  return rates.deck !== undefined ? x : { ...x, take: replacesItself(game, card, upgraded) ? 0 : 1 };
 }
 
 /** A take's features, summed over the cards it gives: a card with a partner (core `RewardOffer`) is priced as both, the second into a deck one larger. */

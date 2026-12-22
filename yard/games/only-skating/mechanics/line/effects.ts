@@ -614,13 +614,22 @@ export function fxNow(es: EncSim, s: LineState, by: CardUid, print: BarRead, blo
   return null;
 }
 
-/** What clauses are worth to the test player, in foe health: one play of a trick, or a fight with a Style in play. */
-export function fxWorth(fx: readonly Clause[], style: boolean, p: Prices): number {
+/** A deck as its clauses are priced in it (`deck.ts`): what it has of a count, how often it brings a moment (a play of a trick, a turn of a Style), and what an act comes to in it; undefined where the row's own figure stands. */
+export type FxRead = { readonly count: (k: CountKey) => number | undefined; readonly comes: (on: Moment, style: boolean) => number | undefined; readonly act: (act: ActKey, n: number) => number | undefined };
+
+/** The turns a fight's worth of a Style is spread over where it is priced a turn at a time. */
+const FIGHT_TURNS = 4;
+
+/** What clauses are worth to the test player, in foe health: one play of a trick, or a fight with a Style in play; read in a deck, a turn with it. */
+export function fxWorth(fx: readonly Clause[], style: boolean, p: Prices, read?: FxRead): number {
   let v = 0;
   for (const c of fx) {
-    const often = (style ? MOMENTS[c.on].perFight : MOMENTS[c.on].perPlay) * (c.if === undefined ? 1 : IFS[c.if].often);
-    const spent = c.spend === undefined ? 0 : c.spend === "all" ? COUNTS.spent.usual : c.spend;
-    v += often * (c.do.reduce((n, d) => n + ACTS[d.act].worth(d.n * (d.per === undefined ? 1 : COUNTS[d.per].usual), p, d), 0) - spent * p.grip);
+    const usual = style ? MOMENTS[c.on].perFight / (read === undefined ? 1 : FIGHT_TURNS) : MOMENTS[c.on].perPlay;
+    const often = (read?.comes(c.on, style) ?? usual) * (c.if === undefined ? 1 : IFS[c.if].often);
+    const has = (k: CountKey): number => read?.count(k) ?? COUNTS[k].usual;
+    const spent = c.spend === undefined ? 0 : c.spend === "all" ? has("spent") : c.spend;
+    const n = (d: Do): number => d.n * (d.per === undefined ? 1 : has(d.per));
+    v += often * (c.do.reduce((sum, d) => sum + (read?.act(d.act, n(d)) ?? ACTS[d.act].worth(n(d), p, d)), 0) - spent * p.grip);
   }
   return v;
 }

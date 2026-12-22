@@ -9,6 +9,7 @@ import type { Mechanic } from "../../../../packages/core/src/index.ts";
 import type { LineState } from "../types.ts";
 import { LINE } from "../types.ts";
 import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineDraw } from "./cardop.ts";
+import { lineDeckWorth } from "./deck.ts";
 import { fire } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
 import { lineCheck } from "./data.ts";
@@ -43,6 +44,7 @@ export const line: Mechanic<LineState> = {
   amountNow: lineAmountNow,
   relicWorth: lineRelicWorth,
   cardWorth: lineCardWorth,
+  deckWorth: lineDeckWorth,
   habitWorth: lineHabitWorth,
   enemyOp: lineEnemyOp,
   cardOp: lineCardOp,
