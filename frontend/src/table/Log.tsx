@@ -8,7 +8,8 @@ import { UNSEEN, changeAt, diesByDefault, fatesOf } from './kit/compare';
 import type { Table } from './useTable';
 import { Sheet } from './kit/Sheet';
 
-export type Teller = (step: Step, before: Board) => ReactNode;
+/** `most`: for a line of so many letters; a longer one goes without what stands in brackets at its end. */
+export type Teller = (step: Step, before: Board, most?: number) => ReactNode;
 
 /** Who a side is, as the frame names it: "You", the AI that sits there, or its deck. */
 export function nameOf(page: Omit<Page, 'steps'>, who: Who): string {
@@ -27,11 +28,11 @@ export function toYou(said: string): string {
   });
 }
 
-/** "Your", "Warrior's"; where both play the same deck, "Their". */
+/** "Your", "Warrior's", "Monarchs'"; where both play the same deck, "Their". */
 export function whose(page: Omit<Page, 'steps'>, who: Who): string {
   const name = nameOf(page, who);
   if (name === 'You') return 'Your';
-  return who === 'foe' && name === page.decks.you.name ? 'Their' : `${name}'s`;
+  return who === 'foe' && name === page.decks.you.name ? 'Their' : `${name}${name.endsWith('s') ? "'" : "'s"}`;
 }
 
 /** Who won, as the page says it. */
@@ -106,12 +107,12 @@ export function insideOf(step: Step, before: Board, game: GameModule, page: Omit
 }
 
 export function teller(game: GameModule, page: Omit<Page, 'steps'>): Teller {
-  return (step, before) => {
+  return (step, before, most = Infinity) => {
     if (step.by === null) return step.label;
     const name = nameOf(page, step.by);
     const who = <b className="t-who" data-who={step.by}>{name}</b>;
     if (!game.tell) return <>{who}: {step.label}</>;
-    const said = game.tell(step, before);
+    const all = game.tell(step, before), said = name.length + all.length > most ? all.replace(/ \([^()]*\)$/, '') : all;
     if (/^· /.test(said)) return said.slice(2);
     return said && <>{who} {name === 'You' ? toYou(said) : said}</>;
   };

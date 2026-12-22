@@ -8,7 +8,19 @@ import { usePlay } from '../../kit';
 import { betAt, betOf, between, brings, rivalsSay, signed, usually, wayOf, type Rival, type Span } from './bets';
 import { Drawing, Head, Num } from './Drawn';
 import type { Area } from './layout';
-import type { CatsBoard, PlaceName, Who } from './types';
+import rules from './rules.json';
+import type { Breed, CatsBoard, PlaceName, Who } from './types';
+
+export const BREEDS: Record<Breed, string> = { sleek: 'Sleek', fluffy: 'Fluffy', scrappy: 'Scrappy', sneaky: 'Sneaky' };
+
+/** The patch that says what kind of cat it is. `idle`: its kind changes nothing in this trick; `plain`: without a number. */
+export function Patch({ of, size, idle, plain, style }: { of: Breed; size: number; idle?: boolean; plain?: boolean; style?: CSSProperties }) {
+  return (
+    <span className="cats-patch" role="img" aria-label={BREEDS[of]} data-idle={idle ? '' : undefined} style={{ width: size, height: size, ...style }}>
+      <Drawing name={of} n={of === 'sleek' && !plain ? rules.leads : undefined} u={size / 100} style={{ left: '50%', top: '50%' }} />
+    </span>
+  );
+}
 
 /** A collar tag. `won` puts it into a show rosette. */
 export function Tag({ children, r, won, className = '', style }: { children: string | number; r: number; won?: boolean; className?: string; style?: CSSProperties }) {
@@ -103,6 +115,7 @@ function Mouths({ eat, then, holds }: { eat: number; then: number | null; holds:
 }
 
 const IF: Record<Who, string> = { you: 'if you win', foe: 'if they win' };
+const ASKS: Record<Who, string> = { you: 'you choose', foe: 'they choose' };
 
 /** The house number: its points. What of them lies nowhere in the room has a plate of its own, so that they add up. */
 export function Score({ who, size, over, style }: { who: Who; size: number; over: PlaceName | null; style?: CSSProperties }) {
@@ -116,7 +129,7 @@ export function Score({ who, size, over, style }: { who: Who; size: number; over
       <span ref={bind(`stat:${who}.points.more`)} data-good={goodFor(who)} className="cats-more" data-look={`${who}_points`} data-none={more ? undefined : ''} aria-label={`${more} more from what cats do`}>
         <Paw /><Num size="calc(var(--h) * .26)">{signed(more)}</Num>
       </span>
-      {may ? <Ticket by={may.points} who={who} say={may.if ? IF[may.if] : null} /> : change !== undefined && <Ticket by={one(change)} who={who} />}
+      {may ? <Ticket by={may.points} who={who} say={may.if ? IF[may.if] : may.asks && between(may.points) ? ASKS[may.asks] : null} /> : change !== undefined && <Ticket by={one(change)} who={who} />}
     </span>
   );
 }
@@ -141,6 +154,7 @@ export function Rivals({ rivals, box, blanket, held }: { rivals: Rival[]; box: A
         {rivals.map(([key, number, beats]) => (
           <span className="cats-rival" key={key} data-look={`~${key}`} data-beats={beats === null ? 'open' : beats ? '' : undefined} aria-label={board.cards[`~${key}`]?.name}>
             <Head k={key} u={r / 72} style={{ left: '50%', top: '54%' }} />
+            {r > 30 && board.cards[`~${key}`] && <Patch of={board.cards[`~${key}`].breed} size={r * 0.4} style={{ position: 'absolute', left: '2%', top: '62%' }} />}
             {number !== null && r > 30 && <Tag r={r * 0.19} style={{ left: '80%', top: '80%' }}>{number}</Tag>}
           </span>
         ))}

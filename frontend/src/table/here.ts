@@ -55,6 +55,10 @@ export interface Play<B extends Board = Board> {
   beside: Move[] | null;
   /** Pointed out as the answer to what is asked, and not given yet: the same again, or the big button, does it. */
   marked: Move | null;
+  /** Marked for the move that takes one card of several (`GameModule.gathers`). */
+  gathered: ReadonlySet<string>;
+  /** Clicks and buttons that still wait for their turn. */
+  queued: boolean;
   /** What a card raised to answer them does now: the big button does it, and so does a second touch where it needs no target. */
   fires: Move | null;
   /** The hand card under the pointer or finger. */
@@ -62,6 +66,8 @@ export interface Play<B extends Board = Board> {
   looking: Look | null;
   notes: Note | null;
   pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
+  /** Where it was last pressed down. */
+  pressedAt: MutableRefObject<{ x: number; y: number }>;
   /** Where the held card was let go, for it to land from. */
   landed: MutableRefObject<{ id: string; rect: DOMRect } | null>;
 
@@ -74,6 +80,8 @@ export interface Play<B extends Board = Board> {
   open: (spot: Spot) => boolean;
 
   make: (move: Move) => void;
+  /** Make the gathered moves one after another, and then this one. */
+  makeAll: (then: Move) => void;
   /** Rest on a move's button: it is previewed until null. `was`: only if that is the one rested on, for a button that goes
    * away (a preview may take it off the board while another one is rested on). */
   rest: (move: Move | null, was?: Move) => void;

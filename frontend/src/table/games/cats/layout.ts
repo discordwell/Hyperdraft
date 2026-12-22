@@ -195,7 +195,7 @@ function small(H: number): Omit<Layout, 's'> {
     stand: { foe: { x: 58, y: sill }, you: { x: 330, y: sill } },
     standU: 0.92,
     stake: { x: 112, y: 172 + top * 0.6, w: 166, h: 86 + top * 0.4 },
-    words: { foe: { x: 4, y: sill + 12, w: 188, h: 48 }, you: { x: 198, y: sill + 12, w: 188, h: 48 } },
+    words: { foe: { x: 4, y: sill + 14, w: 188, h: 48 }, you: { x: 198, y: sill + 16, w: 188, h: 48 } },
     rivals: { open: { x: 16, y: sill - 98, w: 122, h: 92 }, covered: { x: 4, y: sill + 12, w: 188, h: 48 } },
     tag: 15,
     basket: { x: 44, y: H - 8, w: 68 },

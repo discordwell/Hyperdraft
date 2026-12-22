@@ -29,6 +29,9 @@ const PATHS: Record<string, string> = {
   hexproof: 'M12 1.5 21 5v6.5c0 5-3.5 8.8-9 11-5.5-2.2-9-6-9-11V5l9-3.5Z',
 };
 
+/** The moon: only for this turn. */
+export const Moon = () => <svg viewBox="0 0 24 24" aria-hidden><path d={PATHS.shadow} fill="currentColor" /></svg>;
+
 /** The words that matter while it stands on the table, in one order. */
 const SHOWN = Object.keys(PATHS);
 

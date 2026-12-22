@@ -81,8 +81,9 @@ const PHONE: Plan = {
 };
 
 const NARROW = '(max-width: 700px)';
+export const isNarrow = () => typeof matchMedia === 'function' && matchMedia(NARROW).matches;
 export function usePlanOfWindow(): Plan {
-  const [narrow, set] = useState(() => typeof matchMedia === 'function' && matchMedia(NARROW).matches);
+  const [narrow, set] = useState(isNarrow);
   useEffect(() => {
     const m = matchMedia(NARROW);
     const on = () => set(m.matches);

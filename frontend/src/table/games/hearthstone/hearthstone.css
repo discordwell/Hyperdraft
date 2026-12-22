@@ -286,6 +286,20 @@
 .hs-dealt[data-back] { transform: translateY(calc(26 * var(--u))) rotate(-3deg); filter: brightness(.6) saturate(.6); }
 .hs-shards { position: fixed !important; inset: 0; z-index: 41; width: 100vw; height: 100vh; pointer-events: none; }
 
+/* ---- a hero has fallen: his window, the dim room and the light through the hole (Fall.tsx) */
+.hs-breaks { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.hs-hero[data-falls] { --day: 1; }
+.hs-dusk, .hs-beam { inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.hs-dusk { z-index: 39; transition: opacity .4s; }
+.hs-dusk[data-on] { opacity: 1; }
+.hs-beam { z-index: 40; }
+.hs-beam[data-on] { opacity: .8; animation: hs-dawn 1.3s ease-out; }
+/* Once the end is told, the board can be read again behind it. */
+.hs-dusk[data-rests] { opacity: .5; transition: opacity 1s .6s; }
+.hs-beam[data-rests] { opacity: .5; transition: opacity 1s .6s; }
+@keyframes hs-dawn { 0% { opacity: 0; } 9% { opacity: 1; } 24% { opacity: .92; } 100% { opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .hs-dusk { transition: none; } .hs-beam[data-on] { animation: none; } }
+
 /* ---- phone */
 @media (max-width: 700px) {
   .t-table[data-game=hearthstone] .t-hand-card[data-raised] { transform: translate(clamp(-30vw, var(--x), 30vw), -30%) scale(1.5); }
@@ -315,7 +329,9 @@
 .hs[data-phone] .hs-controls .t-end::before { height: calc(100 * var(--u)); }
 .hs[data-phone] .hs-controls .t-undo { left: calc(4 * var(--u)); bottom: calc(6 * var(--u)); width: calc(76 * var(--u)); min-height: 44px; font-size: 15px; }
 .hs[data-phone] .hs-unsure { top: calc(172 * var(--u)); font-size: 13px; }
-.hs[data-phone] .hs-ask { top: calc(80 * var(--u)); font-size: 17px; width: max-content; }
+/* Beside the enemy hero, whose life and what it would be stay in sight, and over none of what can be aimed at. */
+.hs[data-phone] .hs-ask { left: calc(120 * var(--u)); right: calc(6 * var(--u)); top: calc(50 * var(--u)); translate: 0 -50%; justify-content: center; max-width: none; padding: 7px 10px; font-size: 16px; text-align: center; }
+.hs[data-phone] .hs-ask small { font-size: 14px; }
 .hs[data-phone] .hs-opening { top: calc(112 * var(--u)); gap: calc(10 * var(--u)) calc(8 * var(--u)); width: calc(374 * var(--u)); flex-wrap: wrap; }
 .hs[data-phone] .hs-opening:not(:has(> :nth-child(5))) { width: calc(260 * var(--u)); }
 .hs[data-phone] .hs-dealt { width: calc(119 * var(--u)); }
