@@ -21,4 +21,9 @@ describe("a game's own answers", () => {
     expect(o.open).toHaveLength(o.rows - 1);
     expect(o.open).not.toContain("How you get it back");
   });
+
+  it("are read from a table that has dropped the starter's column", () => {
+    const o = ownOf("| | Here |\n|---|---|\n| What greed does | it wakes what sleeps |\n| How you get it back | |\n");
+    expect([o.rows, o.open]).toEqual([2, ["How you get it back"]]);
+  });
 });

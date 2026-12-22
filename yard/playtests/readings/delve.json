@@ -3,24 +3,24 @@
  "same": null,
  "game": "delve",
  "title": "Delve!",
- "commit": "979189d8f4a5fa2282992f1f54b8b4da3025df96",
+ "commit": "20d57f6171353d90f23d22bf1e4a8a2f707f7eac",
  "built": "2026-12-22",
  "read": "2026-12-22",
- "minutes": 19,
- "runs": 259,
+ "minutes": 18,
+ "runs": 116,
  "kit": "8d20afca",
  "pilot": {
   "quick": true,
-  "runs": 3,
+  "runs": 9,
   "strongestAlone": 0,
-  "quickAlone": 0,
-  "times": 9.1
+  "quickAlone": 1,
+  "times": 11
  },
  "players": [
   {
    "who": "strongest",
-   "won": 27,
-   "runs": 41,
+   "won": 17,
+   "runs": 42,
    "acts": [
     {
      "act": 1,
@@ -28,11 +28,11 @@
     },
     {
      "act": 2,
-     "lost": 6
+     "lost": 9
     },
     {
      "act": 3,
-     "lost": 6
+     "lost": 14
     }
    ],
    "ends": [
@@ -41,10 +41,54 @@
      "case": "delve_fight_13",
      "name": "The Thing in the Lake",
      "tier": "elite",
-     "lost": 3,
-     "met": 29,
-     "hpIn": 70,
+     "lost": 4,
+     "met": 30,
+     "hpIn": 50,
      "hpWon": 70,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "delve_fight_301",
+     "name": "The Keystone",
+     "tier": "normal",
+     "lost": 4,
+     "met": 23,
+     "hpIn": 62,
+     "hpWon": 63,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "delve_fight_14",
+     "name": "The Mason",
+     "tier": "boss",
+     "lost": 3,
+     "met": 34,
+     "hpIn": 58,
+     "hpWon": 70,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "delve_fight_15",
+     "name": "The Miners",
+     "tier": "normal",
+     "lost": 3,
+     "met": 11,
+     "hpIn": 70,
+     "hpWon": 67,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "delve_fight_16",
+     "name": "A Mender at the Wall",
+     "tier": "normal",
+     "lost": 3,
+     "met": 10,
+     "hpIn": 66,
+     "hpWon": 69,
      "maxHp": 70
     },
     {
@@ -53,19 +97,8 @@
      "name": "The Great Tor",
      "tier": "boss",
      "lost": 2,
-     "met": 41,
+     "met": 42,
      "hpIn": 70,
-     "hpWon": 70,
-     "maxHp": 70
-    },
-    {
-     "act": 2,
-     "case": "delve_fight_14",
-     "name": "The Mason",
-     "tier": "boss",
-     "lost": 2,
-     "met": 35,
-     "hpIn": 58,
      "hpWon": 70,
      "maxHp": 70
     },
@@ -75,9 +108,20 @@
      "name": "The King",
      "tier": "boss",
      "lost": 2,
-     "met": 29,
-     "hpIn": 53,
-     "hpWon": 70,
+     "met": 19,
+     "hpIn": 38,
+     "hpWon": 64,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "delve_a2_foreman",
+     "name": "The Foreman",
+     "tier": "elite",
+     "lost": 1,
+     "met": 21,
+     "hpIn": 15,
+     "hpWon": 67,
      "maxHp": 70
     },
     {
@@ -97,20 +141,9 @@
      "name": "The Shield-bearer",
      "tier": "elite",
      "lost": 1,
-     "met": 23,
-     "hpIn": 52,
-     "hpWon": 66,
-     "maxHp": 70
-    },
-    {
-     "act": 3,
-     "case": "delve_fight_301",
-     "name": "The Keystone",
-     "tier": "normal",
-     "lost": 1,
-     "met": 30,
-     "hpIn": 44,
-     "hpWon": 70,
+     "met": 15,
+     "hpIn": 43,
+     "hpWon": 55,
      "maxHp": 70
     },
     {
@@ -119,18 +152,7 @@
      "name": "A Dry Fountain",
      "tier": "normal",
      "lost": 1,
-     "met": 3,
-     "hpIn": 70,
-     "hpWon": 38,
-     "maxHp": 70
-    },
-    {
-     "act": 3,
-     "case": "delve_fight_306",
-     "name": "The Lamp-thief",
-     "tier": "elite",
-     "lost": 1,
-     "met": 20,
+     "met": 2,
      "hpIn": 70,
      "hpWon": 70,
      "maxHp": 70
@@ -140,30 +162,30 @@
     {
      "act": 1,
      "nth": 1,
-     "runs": 41,
-     "mean": 2.3,
-     "spread": 3.8
+     "runs": 42,
+     "mean": 2.2,
+     "spread": 3.7
     },
     {
      "act": 1,
      "nth": 2,
-     "runs": 41,
+     "runs": 42,
      "mean": 3,
-     "spread": 5.7
+     "spread": 5.6
     },
     {
      "act": 1,
      "nth": 3,
-     "runs": 41,
-     "mean": 3.9,
-     "spread": 11.9
+     "runs": 42,
+     "mean": 3.8,
+     "spread": 11.8
     },
     {
      "act": 1,
      "nth": 4,
-     "runs": 38,
+     "runs": 39,
      "mean": 7.9,
-     "spread": 12.9
+     "spread": 12.7
     },
     {
      "act": 1,
@@ -175,72 +197,72 @@
     {
      "act": 2,
      "nth": 1,
-     "runs": 39,
-     "mean": 6.5,
-     "spread": 13.1
+     "runs": 40,
+     "mean": 11.5,
+     "spread": 15.8
     },
     {
      "act": 2,
      "nth": 2,
-     "runs": 38,
-     "mean": 13.2,
-     "spread": 17.6
+     "runs": 39,
+     "mean": 17,
+     "spread": 20.5
     },
     {
      "act": 2,
      "nth": 3,
-     "runs": 37,
-     "mean": 13.9,
-     "spread": 19.5
+     "runs": 38,
+     "mean": 14.8,
+     "spread": 16.2
     },
     {
      "act": 2,
      "nth": 4,
      "runs": 34,
-     "mean": 13.8,
-     "spread": 17.7
+     "mean": 17.1,
+     "spread": 20.2
     },
     {
      "act": 2,
      "nth": 5,
-     "runs": 20,
-     "mean": 14.3,
-     "spread": 18.9
+     "runs": 19,
+     "mean": 26.8,
+     "spread": 22.9
     },
     {
      "act": 3,
      "nth": 1,
-     "runs": 33,
-     "mean": 14.4,
-     "spread": 20.1
+     "runs": 31,
+     "mean": 29.5,
+     "spread": 26.4
     },
     {
      "act": 3,
      "nth": 2,
-     "runs": 33,
-     "mean": 11.7,
-     "spread": 19.6
+     "runs": 25,
+     "mean": 15.2,
+     "spread": 19.1
     },
     {
      "act": 3,
      "nth": 3,
-     "runs": 29,
-     "mean": 9.9,
-     "spread": 15.6
+     "runs": 22,
+     "mean": 23.3,
+     "spread": 27
     },
     {
      "act": 3,
      "nth": 4,
-     "runs": 29,
-     "mean": 12.6,
-     "spread": 18.3
+     "runs": 19,
+     "mean": 15.2,
+     "spread": 18.2
     },
     {
      "act": 3,
      "nth": 5,
-     "runs": 17,
-     "mean": 11.6,
-     "spread": 21.9
+     "runs": 10,
+     "mean": 8.9,
+     "spread": 15.8
     }
    ],
    "unfinished": 0,
@@ -248,8 +270,8 @@
   },
   {
    "who": "habits",
-   "won": 29,
-   "runs": 45,
+   "won": 12,
+   "runs": 40,
    "acts": [
     {
      "act": 1,
@@ -257,11 +279,11 @@
     },
     {
      "act": 2,
-     "lost": 5
+     "lost": 9
     },
     {
      "act": 3,
-     "lost": 10
+     "lost": 18
     }
    ],
    "ends": [
@@ -271,9 +293,31 @@
      "name": "The King",
      "tier": "boss",
      "lost": 6,
-     "met": 35,
-     "hpIn": 28,
-     "hpWon": 70,
+     "met": 18,
+     "hpIn": 38,
+     "hpWon": 47,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "delve_fight_301",
+     "name": "The Keystone",
+     "tier": "normal",
+     "lost": 4,
+     "met": 24,
+     "hpIn": 30,
+     "hpWon": 53,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "delve_fight_13",
+     "name": "The Thing in the Lake",
+     "tier": "elite",
+     "lost": 3,
+     "met": 25,
+     "hpIn": 52,
+     "hpWon": 68,
      "maxHp": 70
     },
     {
@@ -281,10 +325,43 @@
      "case": "delve_fight_14",
      "name": "The Mason",
      "tier": "boss",
-     "lost": 4,
-     "met": 43,
-     "hpIn": 48,
-     "hpWon": 65,
+     "lost": 3,
+     "met": 33,
+     "hpIn": 54,
+     "hpWon": 57,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "delve_a2_foreman",
+     "name": "The Foreman",
+     "tier": "elite",
+     "lost": 2,
+     "met": 17,
+     "hpIn": 24,
+     "hpWon": 70,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "delve_fight_15",
+     "name": "The Miners",
+     "tier": "normal",
+     "lost": 2,
+     "met": 9,
+     "hpIn": 64,
+     "hpWon": 68,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "delve_fight_16",
+     "name": "A Mender at the Wall",
+     "tier": "normal",
+     "lost": 2,
+     "met": 11,
+     "hpIn": 64,
+     "hpWon": 66,
      "maxHp": 70
     },
     {
@@ -293,9 +370,9 @@
      "name": "The Shield-bearer",
      "tier": "elite",
      "lost": 2,
-     "met": 23,
-     "hpIn": 66,
-     "hpWon": 70,
+     "met": 12,
+     "hpIn": 42,
+     "hpWon": 62,
      "maxHp": 70
     },
     {
@@ -304,31 +381,31 @@
      "name": "The Great Tor",
      "tier": "boss",
      "lost": 1,
-     "met": 45,
+     "met": 40,
      "hpIn": 70,
      "hpWon": 70,
      "maxHp": 70
     },
     {
      "act": 2,
-     "case": "delve_fight_13",
-     "name": "The Thing in the Lake",
-     "tier": "elite",
+     "case": "delve_a2_lamp",
+     "name": "Marl's Lamp",
+     "tier": "normal",
      "lost": 1,
-     "met": 28,
-     "hpIn": 61,
+     "met": 38,
+     "hpIn": 22,
      "hpWon": 70,
      "maxHp": 70
     },
     {
      "act": 3,
-     "case": "delve_fight_16",
-     "name": "A Mender at the Wall",
+     "case": "delve_fight_17",
+     "name": "Lamp-eaters",
      "tier": "normal",
      "lost": 1,
-     "met": 14,
-     "hpIn": 68,
-     "hpWon": 68,
+     "met": 10,
+     "hpIn": 69,
+     "hpWon": 70,
      "maxHp": 70
     },
     {
@@ -337,9 +414,9 @@
      "name": "A Dry Fountain",
      "tier": "normal",
      "lost": 1,
-     "met": 3,
+     "met": 2,
      "hpIn": 70,
-     "hpWon": 57,
+     "hpWon": 70,
      "maxHp": 70
     }
    ],
@@ -347,107 +424,107 @@
     {
      "act": 1,
      "nth": 1,
-     "runs": 45,
-     "mean": 3.7,
-     "spread": 5.9
-    },
-    {
-     "act": 1,
-     "nth": 2,
-     "runs": 45,
-     "mean": 2.2,
-     "spread": 5
-    },
-    {
-     "act": 1,
-     "nth": 3,
-     "runs": 45,
-     "mean": 4.1,
-     "spread": 11.7
-    },
-    {
-     "act": 1,
-     "nth": 4,
      "runs": 40,
-     "mean": 7.6,
-     "spread": 11.8
+     "mean": 3.7,
+     "spread": 5.8
+    },
+    {
+     "act": 1,
+     "nth": 2,
+     "runs": 40,
+     "mean": 2.5,
+     "spread": 5.3
+    },
+    {
+     "act": 1,
+     "nth": 3,
+     "runs": 40,
+     "mean": 4.4,
+     "spread": 12.4
+    },
+    {
+     "act": 1,
+     "nth": 4,
+     "runs": 36,
+     "mean": 7.5,
+     "spread": 12.2
     },
     {
      "act": 1,
      "nth": 5,
-     "runs": 23,
-     "mean": 13.2,
-     "spread": 14.9
+     "runs": 22,
+     "mean": 13.8,
+     "spread": 15
     },
     {
      "act": 2,
-     "nth": 1,
-     "runs": 44,
-     "mean": 4.4,
-     "spread": 7.9
-    },
-    {
-     "act": 2,
-     "nth": 2,
-     "runs": 44,
-     "mean": 12.3,
-     "spread": 17.2
-    },
-    {
-     "act": 2,
-     "nth": 3,
-     "runs": 43,
-     "mean": 8.4,
-     "spread": 12.8
-    },
-    {
-     "act": 2,
-     "nth": 4,
-     "runs": 41,
-     "mean": 11,
-     "spread": 14.4
-    },
-    {
-     "act": 2,
-     "nth": 5,
-     "runs": 20,
-     "mean": 20.7,
-     "spread": 20.6
-    },
-    {
-     "act": 3,
      "nth": 1,
      "runs": 39,
-     "mean": 13.7,
-     "spread": 18.6
+     "mean": 9.7,
+     "spread": 14.3
+    },
+    {
+     "act": 2,
+     "nth": 2,
+     "runs": 39,
+     "mean": 15.5,
+     "spread": 18.2
+    },
+    {
+     "act": 2,
+     "nth": 3,
+     "runs": 37,
+     "mean": 13.3,
+     "spread": 16.2
+    },
+    {
+     "act": 2,
+     "nth": 4,
+     "runs": 34,
+     "mean": 18.3,
+     "spread": 19.7
+    },
+    {
+     "act": 2,
+     "nth": 5,
+     "runs": 15,
+     "mean": 24.1,
+     "spread": 21.1
+    },
+    {
+     "act": 3,
+     "nth": 1,
+     "runs": 30,
+     "mean": 27.4,
+     "spread": 24.5
     },
     {
      "act": 3,
      "nth": 2,
-     "runs": 38,
-     "mean": 11.6,
-     "spread": 18.9
+     "runs": 25,
+     "mean": 17.8,
+     "spread": 19.2
     },
     {
      "act": 3,
      "nth": 3,
-     "runs": 36,
-     "mean": 11.1,
-     "spread": 16.4
+     "runs": 24,
+     "mean": 21.8,
+     "spread": 21.7
     },
     {
      "act": 3,
      "nth": 4,
-     "runs": 36,
-     "mean": 14.9,
-     "spread": 19.9
+     "runs": 19,
+     "mean": 27.4,
+     "spread": 21
     },
     {
      "act": 3,
      "nth": 5,
-     "runs": 12,
-     "mean": 11.8,
-     "spread": 19.1
+     "runs": 6,
+     "mean": 3,
+     "spread": 6.9
     }
    ],
    "unfinished": 0,
@@ -461,8 +538,8 @@
   "players": [
    {
     "who": "strongest",
-    "won": 43,
-    "runs": 49,
+    "won": 35,
+    "runs": 41,
     "acts": [
      {
       "act": 1,
@@ -484,7 +561,7 @@
       "name": "The Mason",
       "tier": "boss",
       "lost": 3,
-      "met": 47,
+      "met": 39,
       "hpIn": 70,
       "hpWon": 70,
       "maxHp": 70
@@ -495,7 +572,7 @@
       "name": "The Great Tor",
       "tier": "boss",
       "lost": 2,
-      "met": 49,
+      "met": 41,
       "hpIn": 70,
       "hpWon": 70,
       "maxHp": 70
@@ -506,7 +583,7 @@
       "name": "The King",
       "tier": "boss",
       "lost": 1,
-      "met": 44,
+      "met": 36,
       "hpIn": 69,
       "hpWon": 70,
       "maxHp": 70
@@ -516,107 +593,107 @@
      {
       "act": 1,
       "nth": 1,
-      "runs": 49,
-      "mean": 2.1,
-      "spread": 3.6
+      "runs": 41,
+      "mean": 2.3,
+      "spread": 3.8
      },
      {
       "act": 1,
       "nth": 2,
-      "runs": 49,
-      "mean": 3.6,
-      "spread": 7.8
+      "runs": 41,
+      "mean": 3,
+      "spread": 5.7
      },
      {
       "act": 1,
       "nth": 3,
-      "runs": 49,
-      "mean": 3.5,
-      "spread": 11
+      "runs": 41,
+      "mean": 3.9,
+      "spread": 11.9
      },
      {
       "act": 1,
       "nth": 4,
-      "runs": 45,
-      "mean": 8.1,
-      "spread": 12.3
-     },
-     {
-      "act": 1,
-      "nth": 5,
-      "runs": 24,
-      "mean": 9.6,
-      "spread": 10.8
-     },
-     {
-      "act": 2,
-      "nth": 1,
-      "runs": 47,
-      "mean": 3.4,
-      "spread": 7.9
-     },
-     {
-      "act": 2,
-      "nth": 2,
-      "runs": 47,
-      "mean": 6.1,
-      "spread": 13.6
-     },
-     {
-      "act": 2,
-      "nth": 3,
-      "runs": 47,
-      "mean": 3.4,
-      "spread": 8.8
-     },
-     {
-      "act": 2,
-      "nth": 4,
-      "runs": 46,
-      "mean": 7.6,
-      "spread": 17.8
-     },
-     {
-      "act": 2,
-      "nth": 5,
-      "runs": 25,
-      "mean": 13.3,
-      "spread": 22
-     },
-     {
-      "act": 3,
-      "nth": 1,
-      "runs": 44,
-      "mean": 6.3,
+      "runs": 38,
+      "mean": 8.2,
       "spread": 12.8
      },
      {
+      "act": 1,
+      "nth": 5,
+      "runs": 20,
+      "mean": 10.5,
+      "spread": 11.5
+     },
+     {
+      "act": 2,
+      "nth": 1,
+      "runs": 39,
+      "mean": 3.1,
+      "spread": 6.3
+     },
+     {
+      "act": 2,
+      "nth": 2,
+      "runs": 39,
+      "mean": 6.7,
+      "spread": 14.4
+     },
+     {
+      "act": 2,
+      "nth": 3,
+      "runs": 39,
+      "mean": 4.1,
+      "spread": 9.5
+     },
+     {
+      "act": 2,
+      "nth": 4,
+      "runs": 38,
+      "mean": 8.8,
+      "spread": 19.3
+     },
+     {
+      "act": 2,
+      "nth": 5,
+      "runs": 20,
+      "mean": 9.5,
+      "spread": 18.5
+     },
+     {
+      "act": 3,
+      "nth": 1,
+      "runs": 36,
+      "mean": 6.1,
+      "spread": 12.7
+     },
+     {
       "act": 3,
       "nth": 2,
-      "runs": 44,
-      "mean": 10,
-      "spread": 15.7
-     },
-     {
-      "act": 3,
-      "nth": 3,
-      "runs": 44,
-      "mean": 5.6,
-      "spread": 13.7
-     },
-     {
-      "act": 3,
-      "nth": 4,
-      "runs": 42,
-      "mean": 9,
+      "runs": 36,
+      "mean": 11.8,
       "spread": 16.7
      },
      {
       "act": 3,
+      "nth": 3,
+      "runs": 36,
+      "mean": 4.2,
+      "spread": 13.4
+     },
+     {
+      "act": 3,
+      "nth": 4,
+      "runs": 36,
+      "mean": 9.7,
+      "spread": 17.5
+     },
+     {
+      "act": 3,
       "nth": 5,
-      "runs": 23,
-      "mean": 13.7,
-      "spread": 19.9
+      "runs": 22,
+      "mean": 14.3,
+      "spread": 20.1
      }
     ],
     "unfinished": 0,
@@ -624,8 +701,8 @@
    },
    {
     "who": "habits",
-    "won": 44,
-    "runs": 51,
+    "won": 32,
+    "runs": 39,
     "acts": [
      {
       "act": 1,
@@ -647,7 +724,7 @@
       "name": "The Mason",
       "tier": "boss",
       "lost": 3,
-      "met": 50,
+      "met": 38,
       "hpIn": 70,
       "hpWon": 70,
       "maxHp": 70
@@ -658,7 +735,7 @@
       "name": "The King",
       "tier": "boss",
       "lost": 2,
-      "met": 46,
+      "met": 34,
       "hpIn": 24,
       "hpWon": 70,
       "maxHp": 70
@@ -669,7 +746,7 @@
       "name": "The Great Tor",
       "tier": "boss",
       "lost": 1,
-      "met": 51,
+      "met": 39,
       "hpIn": 70,
       "hpWon": 70,
       "maxHp": 70
@@ -680,7 +757,7 @@
       "name": "The Shield-bearer",
       "tier": "elite",
       "lost": 1,
-      "met": 29,
+      "met": 24,
       "hpIn": 70,
       "hpWon": 70,
       "maxHp": 70
@@ -690,114 +767,114 @@
      {
       "act": 1,
       "nth": 1,
-      "runs": 51,
-      "mean": 3.7,
-      "spread": 5.7
+      "runs": 39,
+      "mean": 3.8,
+      "spread": 5.8
      },
      {
       "act": 1,
       "nth": 2,
-      "runs": 51,
-      "mean": 3,
-      "spread": 7.4
+      "runs": 39,
+      "mean": 2.6,
+      "spread": 5.4
      },
      {
       "act": 1,
       "nth": 3,
-      "runs": 51,
-      "mean": 3.3,
-      "spread": 10.9
+      "runs": 39,
+      "mean": 4,
+      "spread": 12.3
      },
      {
       "act": 1,
       "nth": 4,
-      "runs": 47,
-      "mean": 8.2,
-      "spread": 12
+      "runs": 36,
+      "mean": 7.3,
+      "spread": 11.5
      },
      {
       "act": 1,
       "nth": 5,
-      "runs": 28,
-      "mean": 14,
-      "spread": 15.2
-     },
-     {
-      "act": 2,
-      "nth": 1,
-      "runs": 50,
-      "mean": 4.3,
-      "spread": 10.4
-     },
-     {
-      "act": 2,
-      "nth": 2,
-      "runs": 50,
-      "mean": 6,
-      "spread": 11.6
-     },
-     {
-      "act": 2,
-      "nth": 3,
-      "runs": 50,
-      "mean": 2.1,
-      "spread": 6.2
-     },
-     {
-      "act": 2,
-      "nth": 4,
-      "runs": 47,
-      "mean": 8.3,
-      "spread": 16.7
-     },
-     {
-      "act": 2,
-      "nth": 5,
-      "runs": 25,
-      "mean": 13.5,
-      "spread": 22.2
-     },
-     {
-      "act": 3,
-      "nth": 1,
-      "runs": 47,
-      "mean": 5.2,
-      "spread": 10.8
-     },
-     {
-      "act": 3,
-      "nth": 2,
-      "runs": 47,
-      "mean": 10.6,
-      "spread": 16.2
-     },
-     {
-      "act": 3,
-      "nth": 3,
-      "runs": 46,
-      "mean": 5.4,
+      "runs": 23,
+      "mean": 13.6,
       "spread": 15.5
      },
      {
+      "act": 2,
+      "nth": 1,
+      "runs": 38,
+      "mean": 4.6,
+      "spread": 10.3
+     },
+     {
+      "act": 2,
+      "nth": 2,
+      "runs": 38,
+      "mean": 6.7,
+      "spread": 12.3
+     },
+     {
+      "act": 2,
+      "nth": 3,
+      "runs": 38,
+      "mean": 2.5,
+      "spread": 6.9
+     },
+     {
+      "act": 2,
+      "nth": 4,
+      "runs": 35,
+      "mean": 8.8,
+      "spread": 17.4
+     },
+     {
+      "act": 2,
+      "nth": 5,
+      "runs": 18,
+      "mean": 18.8,
+      "spread": 24.4
+     },
+     {
+      "act": 3,
+      "nth": 1,
+      "runs": 35,
+      "mean": 5.3,
+      "spread": 10.7
+     },
+     {
+      "act": 3,
+      "nth": 2,
+      "runs": 35,
+      "mean": 13.3,
+      "spread": 17.7
+     },
+     {
+      "act": 3,
+      "nth": 3,
+      "runs": 34,
+      "mean": 4.9,
+      "spread": 14.9
+     },
+     {
       "act": 3,
       "nth": 4,
-      "runs": 44,
-      "mean": 17.4,
-      "spread": 20
+      "runs": 34,
+      "mean": 16.5,
+      "spread": 19.5
      },
      {
       "act": 3,
       "nth": 5,
-      "runs": 22,
-      "mean": 9.1,
-      "spread": 17.2
+      "runs": 18,
+      "mean": 11.2,
+      "spread": 18.5
      }
     ],
     "unfinished": 0,
     "mostlyWon": true
    }
   ],
-  "broke": 3,
+  "broke": 2,
   "drawn": null
  },
  "broken": [],
@@ -946,57 +1023,41 @@
  "decks": {
   "by": "won",
   "own": {
-   "won": 27,
-   "runs": 41,
-   "fights": 11.6
+   "won": 17,
+   "runs": 42,
+   "fights": 10.4
   },
   "tried": [
    {
-    "name": "Edges",
-    "won": 18,
-    "runs": 30,
-    "fights": 11.3,
-    "p": 1,
-    "stands": "wins"
-   },
-   {
     "name": "Light",
-    "won": 17,
-    "runs": 30,
-    "fights": 9.3,
-    "p": 1,
-    "stands": "wins"
-   },
-   {
-    "name": "Cracks",
-    "won": 13,
-    "runs": 26,
+    "won": 3,
+    "runs": 6,
     "fights": 10.5,
     "p": 1,
     "stands": "wins"
    },
    {
     "name": "Cairns",
-    "won": 15,
-    "runs": 30,
-    "fights": 9.4,
-    "p": 1,
-    "stands": "wins"
-   },
-   {
-    "name": "Walls",
-    "won": 11,
-    "runs": 23,
-    "fights": 10.2,
+    "won": 1,
+    "runs": 4,
+    "fights": 10,
     "p": 1,
     "stands": "unclear"
    },
    {
-    "name": "Ore",
-    "won": 10,
-    "runs": 30,
-    "fights": 8.8,
-    "p": 0.05214469424624264,
+    "name": "Edges",
+    "won": 1,
+    "runs": 4,
+    "fights": 10,
+    "p": 1,
+    "stands": "unclear"
+   },
+   {
+    "name": "Walls",
+    "won": 1,
+    "runs": 6,
+    "fights": 7.8,
+    "p": 1,
     "stands": "unclear"
    }
   ]
