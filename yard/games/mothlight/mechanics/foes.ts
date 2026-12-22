@@ -77,8 +77,8 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   flinches: { title: "Flinches", says: (t) => `Loses its move if it loses ${t.n} health in your turn.` },
   counts: { title: "Counts", says: (t) => `Every ${t.every}th card you play, it hits you for ${t.hit}.` },
   thief: { title: "Thief", says: () => "Drops what it took when it falls." },
-  drinks: { title: "Drinks light", says: (t) => `Hits ${t.n} harder for each energy you end your turn with.` },
-  fears: { title: "Fears light", says: () => "Hits half as hard if you end your turn with energy left." },
+  drinks: { title: "Drinks light", says: (t) => `Hits ${t.n} harder for each energy you end your turn with. The number it shows counts what you hold now.` },
+  fears: { title: "Fears light", says: () => "Hits half as hard if you end your turn with energy left. The number it shows counts what you hold now." },
   tolls: { title: "Tolls", says: (t) => `Hits ${t.n} harder for each card left in your hand.` },
   twin: { title: "Twin", says: (t) => `If it stands when your turn ends, its fallen twin gets up with ${t.n} health.` },
   rights: { title: "Rights itself", says: (t) => `Falls for good if you hold exactly 1 energy. If not, it gets up once with ${t.n} health.` },
@@ -94,7 +94,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   leads: { title: "Leads", says: () => "When it falls, the others leave." },
   answers: { title: "Answers", says: () => "Does one thing if your last card was an attack, another if it was not." },
   dial: { title: "Turns", says: () => "Each card you play turns it to its next move." },
-  returns: { title: "Comes back", says: (t) => t.says },
+  returns: { title: "Comes back", says: (t) => `${t.says} Nothing hurts what comes until your next turn.` },
 };
 
 /** A trait in words, for the foe's page and the text game. */

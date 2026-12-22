@@ -14,7 +14,7 @@ import { game } from "../content/index.ts";
 import { WICK_TUNING, flameOf, lanternOf } from "../mechanics/wick.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import type { Setup } from "./table.ts";
-import { begin, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet } from "./table.ts";
+import { begin, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, withEnergy } from "./table.ts";
 
 type Proof = { readonly says: "yes" | "no" | "fact"; readonly shows: string; readonly run: () => void };
 
@@ -23,11 +23,6 @@ const { spark, carry } = WICK_TUNING;
 const ENERGY = game.content.economy.energy;
 const DRAW = game.content.tuning.draw;
 const n = (key: string, i = 0): number => nums(key)[i]!;
-/** A fight laid out with this much energy in hand. */
-function withEnergy(state: GameState, energy: number): GameState {
-  enc(state).player.energy = energy;
-  return state;
-}
 /** Wins on the shore with a card that costs 1 or nothing, with this much energy before it is played. */
 function won(energy: number, set: Setup & { readonly gold?: number; readonly first?: string; readonly last?: string } = {}) {
   const s = fight([set.first ?? "dust", set.last ?? "firefly", ...FILL], { lit: 2, room: "1_shore", foes: [1], ...set });
@@ -147,7 +142,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const one = play(s, "play:1");
       expect([flame(one), page(one).mech]).toMatchObject([flameOf(2), { wick: { lit: 1 } }]);
       const none = play(one, "play:2");
-      expect([flame(none), page(none).mech]).toMatchObject([2 * (flameOf(2) + n("furnace")), { wick: { lit: 0 } }]);
+      expect([flame(none), page(none).mech]).toMatchObject([2 * flameOf(2), { wick: { lit: 0 } }]);
       expect(won(1, { first: "ends", lit: 2 }).lit).toBe(2);
     },
   },

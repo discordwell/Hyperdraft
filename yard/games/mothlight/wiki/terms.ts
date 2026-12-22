@@ -540,7 +540,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["[Aa]ttack cards?"],
       short: "Each hit benefits from Flame and can be changed by Exposed or Shaken.",
-      page: ["A card is an attack if it deals damage, or if it puts a mark on the one foe you aim it at.", "After you play it, it goes to the discard pile unless it burns."],
+      page: ["A card is an attack if it says “deal” damage. One that only puts marks on a foe is a skill.", "After you play it, it goes to the discard pile unless it burns."],
       rules: [],
       glyph: "hit",
     }),
