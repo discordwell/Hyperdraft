@@ -159,12 +159,13 @@ _add("Chest", BUILDING, "3w", hp=3, text="Each morning you draw a card.", mornin
 
 
 def _tower(w: World, m: Piece) -> None:
-    for e in C.mobs(w, 1 - m.owner, m.sq % 3):
-        C.damage(w, e.id, m.card.n, m.owner)
+    for e in C.mobs(w, 1 - m.owner):
+        if e.lane is None or e.lane == m.sq % 3:
+            C.damage(w, e.id, m.card.n, m.owner)
 
 
-# Chooses a lane where small mobs cannot gather.
-_add("Village Watchtower", BUILDING, "1w2s", hp=5, text="Each evening it hits every enemy mob in its lane for {n}.", n=2, evening=_tower)
+# Clears the base of what came in the night, and keeps one lane free of small mobs.
+_add("Village Watchtower", BUILDING, "1w2s", hp=5, text="Each evening it hits every enemy mob in its lane, and every one inside your base, for {n}.", n=2, evening=_tower)
 # The answer to creepers and spiders.
 _add("Iron Door", BLOCK, "2i", hp=8, keys="holds", text="Mobs that climb or dig must break it like any other.")
 # Turns the village into an army, day and night.
@@ -211,7 +212,7 @@ def _vein(w: World, seat: int, lane: str) -> None:
 
 
 # Which lane feeds the rest of the match.
-_add("Find Diamonds", EVENT, "1i", text="Dig one lane to the bottom. You find 1 diamond.",
+_add("Find Diamonds", EVENT, "1w1i", text="Dig one lane to the bottom. You find 1 diamond.",
      aim=lambda w, seat: [f"lane{n}" for n in range(3)], does=_vein)
 _add("Iron Pickaxe", GEAR, "1w1i", work="1i", slot=TOOL, text="When you mine, you get 1 iron more.")
 _add("Diamond Sword", GEAR, "1w2d", atk=6, keys="sweeps", slot=WEAPON, text="Your strike deals {atk}. Every other enemy mob in the lane takes {n}.",
@@ -238,7 +239,7 @@ def _warden(w: World, m: Piece) -> None:
 
 
 # For the turn they have three small mobs out and you have none.
-_add("Warden", MONSTER, "2i1r1d", 6, 7, "", "As it comes, every other mob in the lanes takes {n}.", n=2, come=_warden)
+_add("Warden", MONSTER, "2i1r1d", 6, 6, "", "As it comes, every other mob in the lanes takes {n}.", n=2, come=_warden)
 
 
 def _dragon(w: World, m: Piece) -> None:
