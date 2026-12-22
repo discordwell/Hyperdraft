@@ -431,6 +431,15 @@ describe("10. Happens twice", () => {
     expect(lost(s)).toEqual([8]);
   });
 
+  it("wins a fight with a second copy of a Power still in play", () => {
+    const s = play(fight(["twins", "smoulder", "firefly", ...FILL], { room: "1_shore", foes: [1] }), "play:1", "play:2");
+    expect(page(s).habits).toHaveLength(2);
+    // 1 energy left, on the lantern's count.
+    const won = play(s, "play:3:e1");
+    expect(lanternOf(won.run)).toMatchObject({ lit: 1 });
+    expect(Object.values(won.run.deck).filter((c) => c.card === "moth_smoulder")).toHaveLength(1);
+  });
+
   it("doubles every third card of the turn, plays before it counted; upgraded it counts on", () => {
     const s = play(fight(["third", "dust", "fold", "fold", "fold", ...FILL], { relics: ["star", "clock"] }), "play:1", "play:2", "play:3");
     expect(page(s).block).toBe(2 + 12);

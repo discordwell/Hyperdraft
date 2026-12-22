@@ -119,7 +119,7 @@ describe("a run's sounds", () => {
   });
 
   it("the lantern says which way it went at each fight won", () => {
-    const said = { lit: "lantern.kept", out: "lantern.out", dark: "fight.won" } as const;
+    const said = { lit: "lantern.kept", kept: "lantern.kept", out: "lantern.out", dark: "fight.won" } as const;
     for (const s of steps) {
       const heard = sounds(s).filter((x) => Object.values(said).includes(x as "fight.won"));
       const to = engine.observe(s.to);
@@ -151,20 +151,22 @@ describe("a turn of many plays", () => {
     expect(new Set([1, 2, 3].map((turn) => pitch(4, turn).toFixed(1))).size).toBe(3);
   });
 
-  // Regression (the listener's check, 2026-12-22): with Dawn Chorus in play each new hand was seven thuds at one pitch.
+  // Regression (the listener's check, 2026-12-22): with Dawn Chorus in play every card drawn was a thud at one pitch.
   it("a row of hits no card struck gets lighter and higher", () => {
     let state = engine.newRun({ seed: 12, difficulty: "regular", variant: null }, engine.profiles.fresh);
     while (fight(state) === null) state = act(state, engine.legal(engine.observe(state))[0]!.key)!.to;
     state = structuredClone(state);
     if (state.screen.screen !== "encounter") throw new Error("no fight");
-    const uid = 900 as never;
-    state.run.deck[uid] = { uid, card: "moth_chorus" as never, tier: 0, lifetime: "run", origin: "900" as never };
-    state.screen.enc.piles.hand.push({ uid, paired: false });
+    for (const [n, card, tier] of [[900, "moth_chorus", 0], [901, "moth_bonfire", 0]] as const) {
+      const uid = n as never;
+      state.run.deck[uid] = { uid, card: card as never, tier, lifetime: "run", origin: String(n) as never };
+      state.screen.enc.piles.hand.push({ uid, paired: false });
+    }
     state.screen.enc.player.energy = 9;
     state.screen.enc.enemies[0]!.hp = 400;
     const laid = act(state, "play:900")!;
-    const drawn = act(laid.to, "endTurn:")!.heard.filter((h) => h.sound === "blow.stray" || h.sound === "blow.held");
-    expect(drawn.length).toBeGreaterThan(3);
+    const drawn = act(laid.to, "play:901")!.heard.filter((h) => h.sound === "blow.stray" || h.sound === "blow.held");
+    expect(drawn.length).toBeGreaterThan(2);
     for (let i = 1; i < drawn.length; i++) {
       expect(drawn[i]!.gain!).toBeLessThan(drawn[i - 1]!.gain!);
       expect(drawn[i]!.rate!).toBeGreaterThan(drawn[i - 1]!.rate!);

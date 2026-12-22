@@ -16,7 +16,8 @@ it("resumes the same hand, then plays the same turn after a reload", () => {
   };
   const setup = { seed: 1, difficulty: "regular", variant: null } as const;
   const session = Session.newRun<Shape>(client, setup, { mode: "run", store, profile: client.engine.profiles.fresh });
-  for (const key of ["takeRelic:moth_jar", "play:1:e1", "play:6"]) expect(session.act(key).ok).toBe(true);
+  const press = (what: RegExp) => expect(session.act(session.obs().legal.find((l) => what.test(l.key))?.key ?? "").ok).toBe(true);
+  for (const what of [/^takeRelic:/, /^play:\d+:e1$/, /^play:\d+$/]) press(what);
   const loaded = readSlot<Shape>(store, { game: client.ns, schema: client.engine.schema, contentHash: client.engine.contentHash });
   if (loaded.kind !== "ok") throw new Error(loaded.kind);
   const resumed = Session.resume<Shape>(client, loaded.envelope, { store });

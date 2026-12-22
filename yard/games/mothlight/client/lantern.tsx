@@ -3,7 +3,7 @@
 
 import type { CSSProperties } from "react";
 import { carryRule, flameOf } from "../mechanics/wick.ts";
-import type { Lantern } from "../mechanics/wick.ts";
+import type { Lantern, WickView } from "../mechanics/wick.ts";
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
@@ -20,15 +20,20 @@ export function LanternItem({ lantern }: { readonly lantern: Lantern }) {
   return <BarItem glyph={flame === 0 ? "lantern-out" : "lantern"} n={flame} valueOf="lantern" label={`${title}. ${flame} Flame carried`} tip={{ title, line: carryRule }} />;
 }
 
-/** By the end of the turn: what winning now would do to the lantern. */
-export function LanternStake({ lantern, energy }: { readonly lantern: Lantern; readonly energy: number }) {
-  const kept = energy === 1;
-  const next = flameOf(lantern.lit + 1);
-  const tip = useTip({ title: kept ? "Win now and the lantern stays lit" : "Win with exactly 1 energy left", line: carryRule });
+/** "1", "1 or 2", "0, 1 or 2". */
+export const numbers = (ns: readonly number[]): string => (ns.length < 2 ? ns.join("") : `${ns.slice(0, -1).join(", ")} or ${ns.at(-1)}`);
+
+/** By the end of the turn: what winning now would do to the lantern. Nothing for one that is never lit. */
+export function LanternStake({ lantern, wick }: { readonly lantern: Lantern; readonly wick: WickView | null }) {
+  const won = wick?.won ?? null, on = numbers(wick?.ones ?? [1]);
+  const kept = won !== null && (won.last === "lit" || won.last === "kept");
+  const pays = won !== null && won.pays > 0 ? ` You pay ${won.pays} gold.` : "";
+  const tip = useTip({ title: kept ? "Win now and the lantern stays lit" : `Win with exactly ${on} energy left`, line: `${carryRule}${pays}` });
+  if (won === null) return null;
   return (
     <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 15, lineHeight: 1.2, whiteSpace: "nowrap", color: kept ? "var(--focus)" : "var(--line)" }}>
       <Glyph name={kept ? "lantern" : "lantern-out"} size={30} />
-      <span>Win on 1<br />+{next} next fight</span>
+      <span>{kept ? "Win now" : `Win on ${on}`}<br />+{flameOf(kept ? won.lit : lantern.lit + 1)} next fight</span>
     </span>
   );
 }
@@ -36,8 +41,11 @@ export function LanternStake({ lantern, energy }: { readonly lantern: Lantern; r
 /** What each lantern will ask of whoever carries it, in a few words. One with none here is offered without. */
 export const ASKS: Readonly<Record<string, string>> = {
   moth_jar: "Save up, then spend it all at once.",
-  moth_flint: "Strike first and win fast.",
+  moth_flint: "Land on 1 as often as you can.",
   moth_coal: "Burn your own cards.",
+  moth_storm: "Wait, and end your turns on 1.",
+  moth_dark: "Give up the light for energy.",
+  moth_paper: "Play many small cards.",
 };
 
 const urls = new Map<string, string>();
@@ -69,7 +77,7 @@ type Said = { readonly title: string; readonly line: string };
 /** What the reward's page says the fight did to it. */
 function after({ lit, last }: Lantern): Said | null {
   if (last === null) return null;
-  if (last === "lit") return { title: lit === 1 ? "Your lantern is lit" : "Still lit", line: `+${flameOf(lit)} Flame next fight` };
+  if (last === "lit" || (last === "kept" && lit > 0)) return { title: lit === 1 && last === "lit" ? "Your lantern is lit" : "Still lit", line: `+${flameOf(lit)} Flame next fight` };
   return { title: last === "out" ? "Your lantern went out" : "Your lantern is dark", line: "Win with exactly 1 energy left to light it" };
 }
 

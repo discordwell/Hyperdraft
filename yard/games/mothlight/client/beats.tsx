@@ -83,7 +83,8 @@ function endOf(e: Extract<GameEvent, { e: "encounterEnded" }>, at: At): readonly
   if (e.result === "loss") return tell(say.lost, off ? 0 : LOST_MS);
   const before = at.before ?? null;
   if (before !== null && moodOf(before, null)?.tier === 2) return tell(say.beacon, off ? 700 : BEACON.all);
-  return tell(at.obs?.lantern.last === "lit" ? say.kept : say.spent, off ? 0 : AFTER_MS);
+  const last = at.obs?.lantern.last;
+  return tell(last === "lit" || last === "kept" ? say.kept : say.spent, off ? 0 : AFTER_MS);
 }
 
 function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] {

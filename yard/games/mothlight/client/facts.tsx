@@ -48,7 +48,10 @@ export const facts: FactsTable<Shape> = {
   paid: (field, log) => {
     if (field !== "energy") return undefined;
     for (const cue of cuesOf(log)) {
-      if (cue.t === "event" && cue.event.e === "energy") return Math.max(0, -cue.event.delta);
+      if (cue.t !== "event") continue;
+      if (cue.event.e === "energy") return Math.max(0, -cue.event.delta);
+      // What a card's words spend is no part of its cost.
+      if (cue.event.e === "mech" && cue.event.ev === "spent") return 0;
     }
     return 0;
   },
@@ -163,33 +166,32 @@ function atEncounter(variant: string | null, c: CaseDef): GameState | null {
   return state.screen.screen === "encounter" && state.screen.enc.outcome === null ? state : null;
 }
 
-/** Exercise both mid-play choices through real cards, including the resumed play. */
+/** Both choices a play can stop for, a line set for next turn, the wick alight and a foe's move lost, each by real cards. */
 function choiceFrames(g: Game, push: (id: string, s: GameState) => void) {
-  const cards = ["anchor", "dusk", "moult", "hush", "soundings", "locket", "soot", "fold", "wake", "dust", "beam"];
   const coldOpen = g.content.acts[0].coldOpens[0]!;
   const shuffle = rngKeys.shuffle(encounterKey(coldOpen, null), 1);
-  const run = newRun(g, {
-    seed: seed(1), difficulty: "hard", coldOpen,
-    deck: cards.map(key => ({ card: cardKey(key), upgraded: false })),
-    forced: { [shuffle]: { forced: "order", uids: cards.map((_, i) => cardUid(i + 1)) } },
-  });
   const play = (s: GameState, key: string) => {
     const entry = legalAction(g, s, key);
     const result = entry && after(g, s, entry.action);
     if (!result) throw new Error(`Mothlight frame could not take ${key}`);
     return result;
   };
-  const fight = play(run, "takeRelic:moth_flint");
+  /** The first fight, drawing `cards` in this order. */
+  const fightWith = (cards: readonly string[]) => play(newRun(g, {
+    seed: seed(1), difficulty: "hard", coldOpen,
+    deck: cards.map(key => ({ card: cardKey(key), upgraded: false })),
+    forced: { [shuffle]: { forced: "order", uids: cards.map((_, i) => cardUid(i + 1)) } },
+  }), "takeRelic:moth_flint");
+  const fight = fightWith(["anchor", "dusk", "kiln", "soundings", "soot", "fold", "shellback", "beam", "wake", "dust"]);
   const choose = play(fight, "play:3");
   push("fight-choice", choose);
-  push("fight-exhausted", play(play(choose, "chooseCard:7"), "doneChoosing"));
-  const top = play(fight, "play:5");
+  push("fight-exhausted", play(play(choose, "chooseCard:5"), "doneChoosing"));
+  const top = play(fight, "play:4");
   push("fight-topdeck", top);
   push("fight-draw", play(top, "chooseCard:6"));
   push("fight-effects", play(play(fight, "play:1"), "play:2"));
-  const anchored = play(play(play(fight, "play:1"), "play:5"), "chooseCard:7");
-  push("fight-wick", play(anchored, "play:9:e1"));
-  push("fight-hesitate", play(fight, "play:4:e1"));
+  push("fight-wick", play(play(fightWith(["anchor", "fold", "beam", "wake", "dust", "soot"]), "play:1"), "play:2"));
+  push("fight-hesitate", play(fightWith(["hush", "fold", "beam", "wake", "dust", "soot"]), "play:1:e1"));
 }
 
 function scripted(variant: string | null = null): readonly FrameRecord[] {

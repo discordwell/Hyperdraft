@@ -32,7 +32,9 @@ import type { Shape } from "./engine.tsx";
 import type { TurnEnd } from "./turn-end.ts";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
-import { LanternItem, LanternStake } from "./lantern.tsx";
+import type { WickView } from "../mechanics/wick.ts";
+import { wickOf } from "../mechanics/wick.ts";
+import { LanternItem, LanternStake, numbers } from "./lantern.tsx";
 import { Loss, outcomeOf, useOver } from "./outcome.tsx";
 import type { HandCard } from "./table.tsx";
 import { BAR_H, END_W, HERO, SLOT, encounterOf, enemyId, enemyPlate, faceOf, habitLine, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
@@ -104,45 +106,57 @@ function Reminder(props: { readonly glyph: string; readonly title: string; reado
   );
 }
 
+/** What the plays of this turn have left standing, beside what waits for the next. */
+function waitsNow(w: WickView | null): string[] {
+  if (w === null) return [];
+  return [
+    ...(w.twice > 0 ? [w.twice === 1 ? "Your next card happens twice" : `Your next ${w.twice} cards happen twice`] : []),
+    ...(w.wave > 0 ? [`A foe takes ${w.wave === 1 ? "" : `${w.wave} times `}what your Block stops`] : []),
+    ...(w.raft > 0 ? [w.raft === 1 ? "Your Block stays this turn" : `Your Block stays for ${w.raft} turns`] : []),
+  ];
+}
+
 function Reminders({ enc }: { readonly enc: EncounterView }) {
   const habit = enc.habits.length === 1 ? cardLabel(enc.habits[0]!) : "";
   return (
     <div className="col" style={{ position: "absolute", right: 20, top: 18, gap: 7, alignItems: "flex-end" }}>
-      <Reminder glyph="habit" title="Habits" valueOf="habits" label={habit && habit.length <= 16 ? habit : undefined} lines={enc.habits.map(h => `${cardLabel(h)} — ${habitLine(h)}`)} />
+      <Reminder glyph="habit" title="Powers" valueOf="habits" label={habit && habit.length <= 16 ? habit : undefined} lines={enc.habits.map(h => `${cardLabel(h)} — ${habitLine(h)}`)} />
+      <Reminder glyph="later" title="Now" valueOf="this-turn" lines={waitsNow(wickOf(enc))} />
       <Reminder glyph="later" title="Next turn" valueOf="next-turn" lines={enc.nextTurn.map(line => line.replace(/^Next turn: /, ""))} />
     </div>
   );
 }
 
-function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number } }) {
+function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; readonly own?: { readonly ev: string } } }) {
   const top = props.choice.choice === "topdeck";
   return (
     <span role="status" data-region="choice" data-words="prompt" className="display" style={{ position: "absolute", right: 20, bottom: 98, fontSize: "var(--fs-md)", color: "var(--focus)" }}>
-      {top ? "Pick" : "Exhaust up to"} <span data-value-of="choice-left">{props.choice.remaining}</span>{top && " to draw next"}
+      {top ? "Pick" : props.choice.own?.ev === "burnUpTo" ? "Burn up to" : "Burn"} <span data-value-of="choice-left">{props.choice.remaining}</span>{top && " to draw next"}
     </span>
   );
 }
 
 /** The health ending the turn now costs, on the button that ends it. */
 function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly short: string; readonly line: string } {
-  const lost = end.hits + end.bleeds;
-  const parts = [...(end.hits > 0 ? [`${end.hits} from attacks after Block`] : []), ...(end.bleeds > 0 ? [`${end.bleeds} from Bleeding`] : [])];
+  const lost = end.hits + end.bleeds + end.candle;
+  const parts = [...(end.candle > 0 ? [`${end.candle} from Black Candle`] : []), ...(end.hits > 0 ? [`${end.hits} from attacks after Block`] : []), ...(end.bleeds > 0 ? [`${end.bleeds} from Bleeding`] : [])];
   const least = unknown ? "at least " : "";
   if (lost >= hp) return { short: "You will fall", line: `You lose ${least}${lost} health: ${parts.join(", ")}. You have ${hp}.` };
   return { short: lost === 0 ? (unknown ? "Attacks unknown" : "No damage") : `−${lost}${unknown ? " or more" : ""} health`, line: lost === 0 ? (unknown ? "Some attacks are unknown." : "No attack gets past your Block.") : `You lose ${least}${lost} health: ${parts.join(", ")}.` };
 }
 
 function EndTurn({ o, enc, action, dress }: { readonly o: Shape["obs"]; readonly enc: EncounterView; readonly action: ActionKey | null; readonly dress: Dress | null }) {
-  const cost = costSaid(o.turnEnd ?? { hits: enc.incoming.afterBlock, bleeds: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
-  const wick = enc.energy === 1;
-  const tip = useTip({ title: "End turn", line: `${cost.line} ${wick ? "The wick lights. Gain 2 Flame." : "End with exactly 1 energy for 2 Flame."}` });
+  const cost = costSaid(o.turnEnd ?? { hits: enc.incoming.afterBlock, bleeds: 0, candle: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
+  const ones = wickOf(enc)?.ones ?? [1];
+  const wick = ones.includes(enc.energy);
+  const tip = useTip({ title: "End turn", line: `${cost.line} ${wick ? "The wick lights. Gain 2 Flame." : `End with exactly ${numbers(ones)} energy for 2 Flame.`}` });
   return (
     <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
       <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
         {dress?.endTurn}
         <span>END TURN</span>
         <small data-region="turn-cost" style={{ fontSize: 17 }}>{cost.short}</small>
-        {dress?.endTurn === undefined && <small style={{ fontSize: 15, color: wick ? "var(--focus)" : undefined }}>{wick ? "Wick lit • +2 Flame" : "1 energy → +2 Flame"}</small>}
+        {dress?.endTurn === undefined && <small style={{ fontSize: 15, color: wick ? "var(--focus)" : undefined }}>{wick ? "Wick lit • +2 Flame" : `${numbers(ones)} energy → +2 Flame`}</small>}
       </span>
     </ActionButton>
   );
@@ -352,7 +366,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           {enc.unused?.includes("energy") === true ? null : <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" />}
           <Counter glyph="draw" n={held.draw} title="Draw pile" line={held.top.length === 0 ? "Cards still to draw." : `Draw next in this order — ${held.top.join(", ")}.`} valueOf="draw" zone="draw" />
           <Counter glyph="discard" n={held.discard} title="Discard pile" line="These cards can be drawn again after a shuffle." valueOf="discard" zone="discard" />
-          <Counter glyph="exhausted" n={held.exhausted} title="Exhausted" line="Cards set aside until this fight ends." valueOf="exhausted" zone="exhausted" />
+          <Counter glyph="exhausted" n={held.exhausted} title="Burned" line="Cards out of this fight." valueOf="exhausted" zone="exhausted" />
         </div>
         <div data-zone="hand" style={{ position: "absolute", left: l.hand.x - (dress === null ? 0 : l.window.x), top: 18, width: l.hand.w, height: l.hand.h }}>
           {slots.map((r, i) => {
@@ -411,7 +425,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <div style={{ position: "absolute", right: 20, bottom: 24, width: END_W, display: "grid", justifyItems: "stretch", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 48 }}>
             <UndoButton />
-            {choice === null && <LanternStake lantern={o.lantern} energy={v?.energy ?? enc.energy} />}
+            {choice === null && <LanternStake lantern={o.lantern} wick={wickOf(enc)} />}
           </div>
           {done !== null ? (
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minHeight: 64, fontSize: "var(--fs-xl)" }}>

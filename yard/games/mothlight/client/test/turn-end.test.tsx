@@ -25,7 +25,7 @@ it("says the health that ending the turn costs, Bleeding with it", () => {
         ends++;
         if (said.bleeds > 0) bled++;
         const lost = hpOf(s) - hpOf(r.state);
-        if (lost !== said.hits + said.bleeds) wrong.push(`seed ${n}: said ${said.hits}+${said.bleeds}, lost ${lost}`);
+        if (lost !== said.hits + said.bleeds + said.candle) wrong.push(`seed ${n}: said ${said.hits}+${said.bleeds}+${said.candle}, lost ${lost}`);
       }
       s = r.state.screen.screen === "over" ? r.state : { ...r.state, run: { ...r.state.run, hp: Math.max(r.state.run.hp, r.state.run.maxHp) } };
     }

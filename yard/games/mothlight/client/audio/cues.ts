@@ -10,6 +10,7 @@ import { glowCards } from "../../content/cards/glow.ts";
 import { guardCards } from "../../content/cards/guard.ts";
 import { tideCards } from "../../content/cards/tide.ts";
 import { wingCards } from "../../content/cards/wing.ts";
+import { wickOf } from "../../mechanics/wick.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { BEACON } from "../skin/light.ts";
 import { enemyId, weightOf } from "../table.tsx";
@@ -45,7 +46,12 @@ const share = (n: number, at: At): number => n / Math.max(1, (at.obs ?? at.befor
 const LOW = 0.25;
 
 /** How many cards the turn has played, this one with them. */
-const playNumber = (at: At): number => (fightOf(at.before)?.mech?.["wick"] as { readonly played?: number } | undefined)?.played ?? 0;
+const playNumber = (at: At): number => (fightOf(at.before) === null ? 0 : wickOf(fightOf(at.before)!)?.played ?? 0);
+/** Whether this energy counts as 1. */
+const isOne = (n: number | null, at: At): boolean => {
+  const fight = fightOf(at.obs) ?? fightOf(at.before);
+  return n !== null && ((fight === null ? null : wickOf(fight)?.ones) ?? [1]).includes(n);
+};
 
 /** From how much, past Block, a hit is felt: one in five of an act's hits passes the first, one in fifty the second. */
 const FELT = [[75, "weight.3", 9], [40, "weight.2", 6], [20, "weight.1", 4]] as const;
@@ -57,8 +63,11 @@ const FELT = [[75, "weight.3", 9], [40, "weight.2", 6], [20, "weight.1", 4]] as 
  */
 function blow(e: Event<"hit">, within: Within, at: At): Ask[] {
   const play = blockOf(within, "play");
-  const byCard = play !== null && blockOf(within, "trigger") === null;
-  const hits = (within[0] === undefined ? [e] : flat(play ?? within[0])).filter((x): x is Event<"hit"> => x.e === "hit" && x.target.unit === "enemy");
+  const all = within[0] === undefined ? [e] : flat(play ?? within[0]);
+  // A play's own hits come first; what a Power or a relic answers it with comes once its words are done.
+  const answered = all.findIndex((x) => x.e === "triggered");
+  const byCard = play !== null && blockOf(within, "trigger") === null && (answered < 0 || all.indexOf(e) < answered);
+  const hits = (play === null || answered < 0 ? all : byCard ? all.slice(0, answered) : all.slice(answered)).filter((x): x is Event<"hit"> => x.e === "hit" && x.target.unit === "enemy");
   const k = Math.max(0, hits.indexOf(e));
   if (!byCard) {
     const rate = Math.min(1.8, semitones(Math.min(9, 1.2 * k) - Math.log2(Math.max(2, e.amount) / 8)));
@@ -100,12 +109,12 @@ function energy(e: Event<"energy">, within: Within, at: At): Ask[] {
   const play = blockOf(within, "play");
   if (play === null || flat(play).filter((x) => x.e === "energy").at(-1) !== e) return [];
   const before = fightOf(at.before)?.energy ?? null;
-  if (e.after === 1 && before !== 1) {
+  if (isOne(e.after, at) && !isOne(before, at)) {
     const lit = Math.min(ASKED.length, at.obs?.lantern.lit ?? 0);
     const more = ASKED.slice(0, lit).map((n, i): Ask => ({ ...struck(hz(n)), gain: -5 - i, after: 290 + 115 * i }));
     return [{ sound: "wick.catch", dip: 5 }, ...more];
   }
-  if (e.after === 0 && before === 1) return [{ sound: "wick.out" }];
+  if (e.after === 0 && isOne(before, at)) return [{ sound: "wick.out" }];
   return e.delta > 0 ? [{ sound: "flame.up", rate: 1.3, gain: -8 }] : [];
 }
 
@@ -136,7 +145,7 @@ function moved(e: Event<"cardMoved">, within: Within): Ask[] {
 function won(at: At): Ask[] {
   const boss = (fightOf(at.before)?.enemies ?? []).some((x) => weightOf(x.enemy) === "boss");
   const last = at.obs?.lantern.last;
-  const lamp = last === "lit" ? "lantern.kept" : last === "out" ? "lantern.out" : "fight.won";
+  const lamp = last === "lit" || last === "kept" ? "lantern.kept" : last === "out" ? "lantern.out" : "fight.won";
   if (!boss) return [{ sound: lamp, after: 160, dip: last === "lit" ? 6 : 3 }];
   // After the third the night's end is heard, and nothing over it.
   return [{ sound: "beacon", after: BEACON.wick, dip: 12, alone: 8500 }, ...(last === "dark" || at.obs?.run.act === 3 ? [] : [{ sound: lamp, after: 5200, gain: -3 } as const])];
