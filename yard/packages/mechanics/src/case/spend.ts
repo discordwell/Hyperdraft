@@ -294,9 +294,12 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
       const worth = n > 0 ? countsFor(es, pays, n) : n;
       const had = s.placed;
       // Nothing happens after the symbol that closes the case (rule 39), so what the case has no use for goes before it.
-      if (closes(es, s, worth)) {
+      // What it does there may change this very step, so the rest is planned again.
+      if (closes(es, s, worth) && takeSize(plan.optional) > 0) {
         rest = without(rest, plan.optional);
         putOnOptional(es, plan.optional);
+        filledOne = true;
+        break;
       }
       s.placed = pays === undefined ? s.placed + worth : Math.min(stepSize(s.def) ?? 0, s.placed + worth);
       placed += n;
