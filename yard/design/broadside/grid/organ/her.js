@@ -6,18 +6,20 @@ import { clamp, ice, lerp, LIGHTS, rng, SHOTS, smooth, SUN, U } from './look.js'
 import { gallery } from './morning.js'
 import { curtains, splinters } from './stops.js'
 import { tune, voice } from './voice.js'
+import { weather } from './weather.js'
+import { without } from '../board/without.js'
 export { folk } from './morning.js'
 export { hear } from './voice.js'
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), WARM = '#ffb45e', COLD = '#a8c4f0', HOT = '#ffc98a', S = 50
 const slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }, bump = (t) => (t <= 0 || t >= 1 ? 0 : Math.sin(t * Math.PI))
-let phone = false, floor, space, light, clock = 0, she = null
+let phone = false, floor, space, light, air, clock = 0, she = null
 
 /** a low sun, a blue hour, and a floor of ice under the cells */
 export function begin(s, o = {}) {
-  phone = !!o.phone
+  phone = !!o.phone; U.uFine.value = phone || without('windows') ? 0 : 1
   space = s; s.dir.copy(SUN); s.sun.color.set('#ffd9b0'); s.sun.intensity = 3.6; s.scene.children.find((c) => c.isHemisphereLight).color.set('#7d8fc4')
-  light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); s.scene.add(floor = ice(), curtains(), splinters(), light); globalThis.setTimeout(tune, 900)
+  light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); air = weather({ phone }); s.scene.add(floor = ice(), curtains(), splinters(), light); if (air.steam) s.scene.add(air.steam); globalThis.setTimeout(tune, 900)
 }
 /** The seconds of a side of n guns. A few guns are a short breath; all of them are the hush, the chord and the quiet after it. */
 export const pace = (n, some) => ({ first: some ? lerp(0.4, 0.8, clamp((n - 1) / 4)) : 0.8, span: Math.min(2.6, some ? 0.12 + 0.22 * n : 0.4 + 0.22 * n), rest: 0.5 + 0.16 * Math.min(n, 5), len: -1 })
@@ -45,7 +47,7 @@ const part7 = (q) => (q.end ? (q.end > 0 ? q.i % 2 : 6 - q.i % 2) : Math.round(c
 
 // ---------------------------------------------------------------- she herself
 export function make(kind, { side = 'you', square = S } = {}) {
-  const p = new T.Group(), b = build(); p.sway = new T.Group(); p.sway.name = 'her'; p.add(p.sway); p.sway.add(b.all); p.rotation.order = 'YXZ'
+  const p = new T.Group(), b = build({ fine: !phone && !without('town') }); p.sway = new T.Group(); p.sway.name = 'her'; p.add(p.sway); p.sway.add(b.all); p.rotation.order = 'YXZ'
   Object.assign(p, { kind, side, square, u: square / S, body: b, queue: Promise.resolve(), bolted: [], blows: [], fired: [], lit: new Float32Array(LIGHTS).fill(1), dark: [], house: [1, 1], lamp: 1, slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
   p.scale.setScalar(p.u); fill(p, { port: Array(7).fill(1), starboard: Array(7).fill(1) }); she = p; return p
 }
@@ -136,7 +138,7 @@ function live(p, dt) {
   for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)), b = blow ? clock - blow.t0 : 9; p.lit[i] = off ? (b < 0.8 ? (Math.sin(b * 43) + Math.sin(b * 71) > 0 ? 0.9 * (1 - b) : 0.05) : Math.max(0, p.lit[i] - dt * 2)) : Math.min(1, p.lit[i] + dt * 1.5) } U.uLit.value.set(p.lit)
   for (const q of p.parts) { if (!p.told && q.want < 1 && clock > q.back) { q.want = 1; voice.breath(part7(q), 1, q.s) } q.air += (q.want - q.air) * (1 - Math.exp(-dt * 2.4)) }
   p.body.breathe((g) => { const q = p.of.get(g); if (m) return g.end || q ? [g.L ? (g.end ? 0 : m.guns) : 1, m.age(q ? part7(q) : g.end > 0 ? 0 : 6)] : [0, -1]; return q ? [q.air * (1 - 0.8 * (p.close ?? 0)), clock - q.shot > 6 ? -1 : clock - q.shot] : g.end ? null : [0, -1] })
-  U.uBeam.value.set(p.look, p.lamp); U.uRun.value += (p.run - U.uRun.value) * (1 - Math.exp(-dt * 3)); shine(p)
+  U.uBeam.value.set(p.look, p.lamp); U.uRun.value += (p.run - U.uRun.value) * (1 - Math.exp(-dt * 3)); shine(p); air.tick(p, dt, light, U.uHush.value)
 }
 /** what is brighter than a surface can be: her lamp, her twelve lights, the mouths of her guns and the shots that leave them */
 function shine(p) {

@@ -22,15 +22,27 @@ export const U = {
   uEye: { value: new T.Vector4(0, 0, 0, 434) }, // the middle of the picture, which way is right in it, and how much of the board it shows
   uNight: { value: 0 }, uGlow: { value: 0 }, uMorn: { value: new T.Vector4(1, 0, 1e6, 60) }, // the first lamp, ../pieces/dawn.js: 1 when the fight's own evening is gone, how far the sky is bright, and the morning on the ground: the way to the lamp, how far along it the light has come (all beyond is lit), how soft its edge is
   uAir: { value: new T.Vector4() }, uCrook: { value: 0 }, uClose: { value: 0 }, // uClose: how near she is seen, 0 on the board, 1 in the dawn and where the first look begins: old metal, floors and rows of windows come with it. in the dawn she is seen from close by: what the air between is colored like, and how much of it lies in one unit; how far the crook at her bow has turned to port (and then it stands taller: it is her sign, and it has to be seen against the lamp)
+  uFine: { value: 0 }, // 1 where the board has room for her true houses and her rows of windows: not on a phone
+  uSoft: { value: null }, uDrift: { value: new T.Vector4() }, uTorn: { value: new T.Vector2() }, uAir1: { value: 0 }, uWind: { value: new T.Vector2() }, // her weather, weather.js: a soft noise that repeats; how far the wind has carried it, and 1 when it throws shadows; how far a side has torn it, to starboard and to port; the clock of the steam
   uBeam: { value: new T.Vector2(0, 1) }, uRun: { value: 0 }, uHush: { value: 0 }, // where her lamp looks, in her own frame, and how bright; how fast she goes; how far the evening itself holds its breath
 }
+/** a noise that repeats, as a picture: every value of it as often as every other, so a threshold is how much of the sky is covered. r is broad, g is finer */
+U.uSoft.value = (() => {
+  const N = 256, D = new Uint8Array(N * N * 4); [[4, 4, 5], [8, 4, 9]].forEach(([first, octaves, seed], ch) => { const v = new Float32Array(N * N), r = rng(seed); let k = 1
+    for (let o = 0, n = first; o < octaves; o++, n *= 2, k *= 0.52) { const g = Float32Array.from({ length: n * n }, () => r()); for (let y = 0; y < N; y++) { const b = y / N * n, j = Math.floor(b), fy = smooth(0, 1, b - j), j1 = (j + 1) % n; for (let x = 0; x < N; x++) { const a = x / N * n, i = Math.floor(a), fx = smooth(0, 1, a - i), i1 = (i + 1) % n; v[y * N + x] += k * lerp(lerp(g[j * n + i], g[j * n + i1], fx), lerp(g[j1 * n + i], g[j1 * n + i1], fx), fy) } } }
+    Uint32Array.from({ length: N * N }, (_, i) => i).sort((a, b) => v[a] - v[b]).forEach((i, k) => { D[i * 4 + ch] = Math.round(k / (N * N - 1) * 255) }) })
+  const t = new T.DataTexture(D, N, N); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t
+})()
 const COMMON = /* glsl */`
-  uniform float uT, uPx, uCast, uOn, uRun, uHush, uNight, uGlow, uCrook, uClose, uLit[12], uShot[${SHOTS}]; uniform int uShots; uniform vec2 uHouse, uBeam, uGun[${SHOTS}]; uniform vec3 uSun; uniform mat4 uShip, uInv; uniform vec4 uEye, uMorn, uAir, uLine[${SHOTS}]; ${WIDE}
+  uniform sampler2D uSoft; uniform vec4 uDrift; uniform vec2 uTorn;
+  uniform float uT, uPx, uCast, uOn, uRun, uHush, uNight, uGlow, uCrook, uClose, uFine, uLit[12], uShot[${SHOTS}]; uniform int uShots; uniform vec2 uHouse, uBeam, uGun[${SHOTS}]; uniform vec3 uSun; uniform mat4 uShip, uInv; uniform vec4 uEye, uMorn, uAir, uLine[${SHOTS}]; ${WIDE}
   float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
   float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(hash(i), hash(i + vec2(1,0)), f.x), mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y); }
   float softs(vec2 p){ return soft(p)*0.5 + soft(p*2.1 + 17.0)*0.28 + soft(p*4.3 + 41.0)*0.15 + soft(p*8.9 + 73.0)*0.07; }
   float lit(vec2 q){ return uLit[(q.y > 0.0 ? 0 : 6) + int(clamp(floor((q.x + 156.0)/51.0), 0.0, 5.0))]; }
   float house(vec2 q){ return (q.y > 0.0 ? uHouse.x : uHouse.y)*lit(q); }
+  float cloud(vec2 p){ p -= uDrift.xy; return texture2D(uSoft, p/1500.0).r*0.66 + texture2D(uSoft, p/420.0 + 0.37).g*0.34; } // how thick the air is there, 0 to 1
+  float shade(vec3 w){ return uDrift.z <= 0.0 || uNight > 0.0 ? 1.0 : 1.0 - uDrift.z*(1.0 - uClose)*smoothstep(0.42, 0.78, cloud(w.xz + uSun.xz/uSun.y*(34.0 - w.y))); } // the shadows of clouds, some kilometers wide, over the ice and over her
   float morning(vec3 w){ return uNight <= 0.0 ? 0.0 : smoothstep(-uMorn.w, uMorn.w, dot(w.xz, uMorn.xy) + w.y*0.5 - uMorn.z); } // what stands high has it first
   vec3 low(vec3 em){ return mix(em, dot(em, vec3(0.30, 0.50, 0.20))*vec3(0.70, 0.88, 1.16), uNight); } // her lamps turned down burn cold, so the first warm thing is the morning
   vec3 haze(vec3 c, float far){ return uNight <= 0.0 ? c : mix(uAir.rgb, c, exp(-far*uAir.a)); } // seven kilometers of her: her far end is paler than her near one
@@ -85,7 +97,7 @@ export const bodyMat = (kind) => lit({
     vec2 many(vec2 g, float some){ vec2 w = fwidth(g), l = max(vec2(0.0), log2(max(w, vec2(1e-5))*2.6)), i = floor(l), f = smoothstep(0.3, 0.7, l - i); vec2 a = g/exp2(i); float far = 0.75*some/(1.0 + 0.16*(l.x + l.y));
       float p = 0.0; if(f.x < 1.0 && f.y < 1.0) p += (1.0 - f.x)*(1.0 - f.y)*pane(a, far).x; if(f.x > 0.0 && f.y < 1.0) p += f.x*(1.0 - f.y)*pane(a*vec2(0.5, 1.0) + 3.0, far).x; if(f.x < 1.0 && f.y > 0.0) p += (1.0 - f.x)*f.y*pane(a*vec2(1.0, 0.5) + 5.0, far).x; if(f.x > 0.0 && f.y > 0.0) p += f.x*f.y*pane(a*0.5 + 9.0, far).x;
       return vec2(p*1.25, 0.42); } // between two sizes there are two of them or four, elsewhere one
-    vec2 panes(vec2 uv, vec2 cell, float some){ if(uClose >= 0.6) return many(uv/cell*6.0, some); vec2 g = uv/cell, w = fwidth(g), f = fract(g); float k = clamp(1.5 - 1.5*max(w.x, w.y), 0.0, 1.0), hole = smoothstep(0.16, 0.30, f.x)*smoothstep(0.16, 0.30, 1.0 - f.x)*smoothstep(0.18, 0.32, f.y)*smoothstep(0.10, 0.24, 1.0 - f.y), on = step(1.0 - some, hash(floor(g)))*(0.6 + 0.8*hash(floor(g) + 7.0)); vec2 one = vec2(mix(some*0.42, on*hole, k), mix(0.42, hole, k)); return uClose > 0.0 ? mix(one, many(uv/cell*6.0, some), uClose/0.6) : one; }
+    vec2 panes(vec2 uv, vec2 cell, float some){ if(max(uClose, uFine) >= 0.6) return many(uv/cell*6.0, some); vec2 g = uv/cell, w = fwidth(g), f = fract(g); float k = clamp(1.5 - 1.5*max(w.x, w.y), 0.0, 1.0), hole = smoothstep(0.16, 0.30, f.x)*smoothstep(0.16, 0.30, 1.0 - f.x)*smoothstep(0.18, 0.32, f.y)*smoothstep(0.10, 0.24, 1.0 - f.y), on = step(1.0 - some, hash(floor(g)))*(0.6 + 0.8*hash(floor(g) + 7.0)); vec2 one = vec2(mix(some*0.42, on*hole, k), mix(0.42, hole, k)); return uClose > 0.0 ? mix(one, many(uv/cell*6.0, some), uClose/0.6) : one; }
     float seam(float x, float every, float w0){ float w = fwidth(x), d = abs(fract(x/every + 0.5) - 0.5)*every; return clamp(0.5 - (d - w0*0.5)/max(w, 1e-4), 0.0, 1.0)*clamp(w0/max(w, 1e-4), 0.0, 1.0); }
     void main(){
       vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if(dot(N, V) < 0.0) N = -N;
@@ -107,11 +119,11 @@ export const bodyMat = (kind) => lit({
       // seen from close by she is old: metal that has run, and been polished, and run again
       if(uClose > 0.0){ float around = atan(vN.z, vN.x)*3.0 + vAt.x*1.7; float run = softs(vec2(around*2.6, vL.y*1.9)), spot = softs(vec2(around*0.7, vL.y*0.6) + 7.0); al *= mix(1.0, (0.78 + 0.44*run)*(0.70 + 0.60*spot), (m < 1.5 ? 0.75 : 0.35)*uClose); gloss *= m < 1.5 ? mix(1.0, 0.55 + 0.9*spot, uClose) : 1.0; }
       // and whatever stands on her has floors: her posts are towers of seven hundred meters
-      if(uClose > 0.0){ float up = smoothstep(0.75, 0.45, abs(N.y)), along = abs(N.x) > abs(N.z) ? vL.z : vL.x;
+      float floors = max(uClose, uFine); if(floors > 0.0){ float up = smoothstep(0.75, 0.45, abs(N.y)), along = abs(N.x) > abs(N.z) ? vL.z : vL.x;
         #ifdef PIPE
-          if(m < 0.5){ vec2 b = panes(vec2(vUV.x*vI.w*1.3 + vI.x*40.0, vL.y), vec2(1.7, 6.0), 0.13)*up; em += lamp*b.x*1.5*h*uClose; }
+          if(m < 0.5){ vec2 b = panes(vec2(vUV.x*vI.w*1.3 + vI.x*40.0, vL.y), vec2(1.7, 6.0), 0.13)*up; em += lamp*b.x*1.5*h*floors; }
         #else
-          if(m < 0.5){ vec2 b = panes(vec2(along, vL.y), vec2(1.7, 3.6), 0.30)*up; al *= 1.0 - (0.50*b.y + 0.20*seam(vL.y, 1.8, 0.05))*uClose; em += lamp*b.x*1.6*h*uClose; }
+          if(m < 0.5){ vec2 b = panes(vec2(along, vL.y), vec2(1.7, 3.6), 0.30)*up; al *= 1.0 - (0.50*b.y + 0.20*seam(vL.y, 1.8, 0.05))*floors; em += lamp*b.x*1.6*h*floors; }
         #endif
         if(m > 11.5){ float bar = max(seam(vL.y, 0.62, 0.07), seam(along, 0.44, 0.05))*up; al = mix(al, mix(vec3(0.16, 0.20, 0.30), vec3(0.62, 0.50, 0.34), bar), uClose); em *= 1.0 - 0.75*bar*uClose; gloss = mix(gloss, mix(0.9, 0.2, bar), uClose); } }
       float shut = 1.0;
@@ -119,7 +131,7 @@ export const bodyMat = (kind) => lit({
         float H = vI.z, r = vI.w, y = vI.y, y0 = 0.17*H + 1.0, px = vUV.x, gold = step(0.76, vI.x), air = vAir.x, ready = smoothstep(0.80, 1.0, air), age = vAir.y, slow = 0.82 + 0.18*sin(uT*0.9 + vAt.x*0.03), breath = ready*slow;
         float level = air*1.10 - 0.05 + (1.0 - ready)*smoothstep(0.05, 0.3, air)*0.045*sin(uT*2.1 + vAt.x*0.16), full1 = smoothstep(level + 0.05, level - 0.05, y/H), edge = exp(-pow((y/H - level)*H/2.2, 2.0))*(1.0 - ready)*smoothstep(0.05, 0.3, air);
         float dim = mix(0.30, 1.0, full1); h = max(h, smoothstep(0.1, 0.5, air)*(0.9 + 0.5*uHush)*(0.80 + 0.20*lit(vAt)));
-        if(m < 0.5){ al = mix(vec3(0.90, 0.86, 0.82), vec3(1.0, 0.70, 0.32), gold)*(0.90 + 0.2*fract(vI.x*5.0)); al *= mix(vec3(0.62, 0.74, 1.0), vec3(1.0), full1)*dim; metal = mix(0.6, 1.0, gold); gloss = 0.65; vec3 rooms = uClose > 0.0 ? em : vec3(0.0); // whoever keeps them in tune lives in their walls
+        if(m < 0.5){ al = mix(vec3(0.90, 0.86, 0.82), vec3(1.0, 0.70, 0.32), gold)*(0.90 + 0.2*fract(vI.x*5.0)); al *= mix(vec3(0.62, 0.74, 1.0), vec3(1.0), full1)*dim; metal = mix(0.6, 1.0, gold); gloss = 0.65; vec3 rooms = floors > 0.0 ? em*mix(0.55, 1.0, uClose) : vec3(0.0); // whoever keeps them in tune lives in their walls
           al *= 1.0 - 0.20*seam(y, 6.0, mix(0.35, 0.10, uClose)); if(uClose > 0.0) al *= 1.0 - uClose*(0.16*seam(y, 1.0, 0.035) + 0.10*seam(asin(clamp(px, -0.99, 0.99))*r + floor(y)*0.37, 0.9, 0.03) + 0.55*smoothstep(0.30, 0.38, fract(y/6.0)*6.0)*smoothstep(0.66, 0.58, fract(y/6.0)*6.0)*seam(asin(clamp(px, -0.99, 0.99))*r, 0.42, 0.18)); // courses of plates, and over every sixth a row of windows float slot = step(abs(px), 0.72)*smoothstep(0.9*r, 0.5*r, abs(y - y0)); al = mix(al, vec3(0.03), slot); metal *= 1.0 - slot; em = lamp*slot*(2.9*breath + 1.6*smoothstep(0.1, 0.4, air)*(1.0 - ready))*h;
           em += rooms + al*lamp*(1.4*exp(-y/(0.12*H + 1.0))*(0.15 + 0.85*smoothstep(0.0, 0.4, air)) + (0.20 + 0.18*breath)*full1*mix(1.0, 0.45, uNight) + 0.30*exp(-(H - y)/3.0)*ready)*h + lamp*edge*1.5*h; shut = 1.0 - 0.65*smoothstep(0.60, 1.0, abs(px)); }
         else if(m > 6.5) em = lamp*1.7*breath*h*(1.0 - 0.75*uNight); else { al *= mix(0.35, 1.0, ready); em = al*lamp*0.42*ready*h; }
@@ -129,7 +141,7 @@ export const bodyMat = (kind) => lit({
         al = vec3(1.0, 0.68, 0.28); metal = 1.0; gloss = 0.7; float age = vAir.y, air = smoothstep(0.80, 1.0, vAir.x); em = al*lamp*(0.16*h + 0.35*air*uHush);
         if(m > 6.5){ al = vec3(0.09, 0.02, 0.03); metal = 0.0; em = vec3(1.0, 0.48, 0.16)*(0.15 + 2.4*air*(0.75 + 0.25*sin(uT*0.9 + vAt.x*0.03)))*(1.0 - 0.88*uNight); } if(age >= 0.0) em += (m > 6.5 ? vec3(1.0, 0.62, 0.26)*8.0 : vec3(1.0, 0.45, 0.15)*0.9*(1.0 - 0.7*uNight))*exp(-age*1.4);
       #endif
-      float day = morning(vP), nl = max(dot(N, uSun), 0.0), sun = uNight > 0.0 && day <= 0.0 ? 0.0 : getShadowMask(); /* before the morning has come no sun is asked for */ em = low(em)*(1.0 - 0.97*day); vec3 S = mix(vec3(1.0, 0.74, 0.48)*3.4*(1.0 - 0.72*uHush), vec3(1.0, 0.79, 0.54)*5.6*day, uNight)*sun, sky = mix(vec3(0.17, 0.23, 0.42), mix(vec3(0.010, 0.016, 0.032), mix(vec3(0.105, 0.160, 0.370), vec3(0.27, 0.33, 0.55), day), uGlow), uNight), ice = mix(vec3(0.10, 0.14, 0.27), mix(vec3(0.004, 0.006, 0.014), mix(vec3(0.080, 0.100, 0.235), vec3(0.42, 0.33, 0.33), day), uGlow), uNight), amb = mix(ice, sky, N.y*0.5 + 0.5)*ao*shut*(1.0 - 0.35*uHush);
+      float day = morning(vP), nl = max(dot(N, uSun), 0.0), sun = uNight > 0.0 && day <= 0.0 ? 0.0 : getShadowMask(); /* before the morning has come no sun is asked for */ em = low(em)*(1.0 - 0.97*day); vec3 S = mix(vec3(1.0, 0.74, 0.48)*3.4*(1.0 - 0.72*uHush)*(0.30 + 0.70*shade(vP)), vec3(1.0, 0.79, 0.54)*5.6*day, uNight)*sun, sky = mix(vec3(0.17, 0.23, 0.42), mix(vec3(0.010, 0.016, 0.032), mix(vec3(0.105, 0.160, 0.370), vec3(0.27, 0.33, 0.55), day), uGlow), uNight), ice = mix(vec3(0.10, 0.14, 0.27), mix(vec3(0.004, 0.006, 0.014), mix(vec3(0.080, 0.100, 0.235), vec3(0.42, 0.33, 0.33), day), uGlow), uNight), amb = mix(ice, sky, N.y*0.5 + 0.5)*ao*shut*(1.0 - 0.35*uHush);
       amb += vec3(0.80, 0.66, 0.62)*0.62*max(dot(N, normalize(seat(vec3(0.42, 0.45, 0.79)))), 0.0)*ao*shut*(1.0 - uNight); // the lit edge of the world, on the side the table is looked at from
       vec3 q = vL; float fl = full(q, 26.0); vec3 F = vec3(1.0, 0.62, 0.28)*fl*3.2;
       vec3 R = reflect(-V, N), env = mix(vec3(0.10, 0.14, 0.30), vec3(0.30, 0.38, 0.62), smoothstep(-0.5, 0.9, R.y))*mix(0.35, 1.0, ao*shut); env += vec3(0.95, 0.70, 0.52)*pow(max(dot(R, normalize(seat(vec3(0.42, 0.50, 0.76)))), 0.0), 7.0)*0.9*shut; if(uNight > 0.0){ vec3 dark = mix(vec3(0.004, 0.006, 0.014), vec3(0.020, 0.030, 0.060), smoothstep(-0.3, 0.6, R.y)), day1 = mix(mix(vec3(0.24, 0.28, 0.48), vec3(1.05, 0.62, 0.44), pow(0.5 + 0.5*dot(normalize(R.xz + 1e-4), uMorn.xy), 2.0)), vec3(0.16, 0.24, 0.52), smoothstep(0.05, 0.7, R.y))*mix(0.80, 1.0, smoothstep(-0.25, 0.05, R.y)) + vec3(1.0, 0.82, 0.60)*2.4*day*sun*pow(max(dot(R, uSun), 0.0), 6.0); env = mix(env, mix(dark, day1, uGlow)*mix(0.35, 1.0, ao*shut), uNight); } env *= 1.0 - 0.72*uClose*(1.0 - uNight); /* the board's sky is brighter than a night is */ env += low(lamp)*0.25*h*(1.0 - 0.6*uClose*(1.0 - uNight))*(1.0 - smoothstep(-0.2, 0.4, R.y))*(1.0 - day);
@@ -151,7 +163,7 @@ export function ice() {
       void main(){ vec2 p = vP.xz; vec2 e0 = p - uEye.xy; float far = length(vec2(dot(e0, vec2(cos(uEye.z), sin(uEye.z)))*0.8, dot(e0, vec2(-sin(uEye.z), cos(uEye.z)))))*434.0/uEye.w; vec3 q = (uInv*vec4(vP, 1.0)).xyz; float off = beside(q.xz);
         // long bands, as in the ring it is a part of, and a few old cracks. All of it stays within a tenth of its own light
         vec2 a = vec2(dot(p, vec2(0.94, 0.34)), dot(p, vec2(-0.34, 0.94))); float band = softs(vec2(a.x/900.0, a.y/70.0)) - 0.5, big = softs(p/260.0 + 5.0) - 0.5, c0 = abs(softs(p/150.0 + 31.0) - 0.5), crack = smoothstep(0.012, 0.0, c0)*0.5; float light = 1.0 + band*0.55 + big*0.5;
-        float sun = mix(1.0, getShadowMask(), uCast);
+        float sun = mix(1.0, getShadowMask(), uCast)*(0.55 + 0.45*shade(vP));
         vec3 al = vec3(0.30, 0.44, 0.72)*light, col = al*(vec3(1.0, 0.82, 0.74)*0.082*sun*(1.0 - 0.75*uHush) + vec3(0.030, 0.052, 0.098)*(1.0 - 0.30*uHush)); col *= 1.0 + crack*0.10;
         // her lamps on the ice beside her, the one at her bow and the light that goes round from it
         vec3 warm = vec3(1.0, 0.58, 0.24); col += warm*light*uOn*(0.36*exp(-max(off, 0.0)/13.0) + 0.05*exp(-max(off, 0.0)/46.0))*windows(q.xz);
