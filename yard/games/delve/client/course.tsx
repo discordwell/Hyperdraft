@@ -36,7 +36,7 @@ import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import { emptyChips, sandWords } from "./left.tsx";
 import { CREEPS, CrawlerMark, FoeThings, GONE, LEAVES, MOVED_CSS, crawlerWidth, doneTo, goesBy, headsOver, movedBy, overStanding, WallStruck, type DoneTo } from "./foe-things.tsx";
 import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft } from "./table.tsx";
-import { HAND_WIDEST, PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsLook, stillDone, wallsHit, wallsThrew, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek } from "./table.tsx";
+import { HAND_WIDEST, PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
@@ -771,19 +771,22 @@ export function rowMarksScale(width: number, c: Pick<FightLayout["course"], "blo
   return width <= room ? 1 : Math.max(least, Math.floor((room / width) * 100) / 100);
 }
 
-/** What the Work as laid makes of the card on a block, as a chip over it: an edge it is this Work alone, the tiers it gives every edge after it. */
+/** What the Work as laid makes of the card on a block, as a chip over it: an edge it is this Work alone, the tiers it gives every edge after it, what a wall hits for. */
 type MarkNote = { readonly glyph: GlyphName; readonly n: number; readonly lead?: string; readonly title: string; readonly line: string };
 const NO_NOTES: readonly MarkNote[] = [];
 const NO_CRAWLERS: ReadonlyMap<number, boolean> = new Map();
 
 /** 2026-12-22 (LN450, LN456: what a card counts as is on the screen): Draw the Edge's edge and Keld's Mark's tiers, over the block of the card each is about. */
-function notesOf(course: CourseView, row: readonly Laid[], turn: Pick<CourseTurn, "drawn" | "after">): ReadonlyMap<number, readonly MarkNote[]> {
+function notesOf(course: CourseView, o: DelveObs, turn: Pick<CourseTurn, "drawn" | "after">): ReadonlyMap<number, readonly MarkNote[]> {
+  const row = o.row;
   const out = new Map<number, readonly MarkNote[]>();
   const places = [...course.blocks.flatMap((b) => (b.stands === null || row.some((x) => x.at === b.at) ? [] : [{ at: b.at, uid: b.stands.uid }])), ...row];
   for (const { at, uid } of places) {
     const drawn = turn.drawn?.[uid];
     const up = turn.after.edgesUp?.[uid];
+    const hits = wallHit(o, uid);
     const notes: MarkNote[] = [
+      ...(hits === null ? [] : [{ glyph: "hit" as const, n: hits.n, title: "Hits this Work", line: hits.line }]),
       ...(drawn === undefined ? [] : [{ glyph: "edge" as const, n: drawn, title: "An edge this Work", line: `Draw the Edge makes it an edge for this Work, and it counts as ${drawn}.` }]),
       ...(up === undefined ? [] : [{ glyph: "tier" as const, lead: "+", n: up, title: "After this Work", line: `Your edges fire ${up === 1 ? "a tier" : `${up} tiers`} higher for the rest of this fight.` }]),
     ];
@@ -1063,7 +1066,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // What each road on a block reads in the Work as laid, at rest: a laid one's on its first block, a standing one's on
   // its block (asks T4-road-ops, T5-fold-chip).
   const scaled = fired === 0 && shownTurn !== null ? scalesOnBlocks(course, o.row, shownTurn, under) : new Map<number, { readonly uid: number; readonly scale: Scale; readonly tier: number | undefined }>();
-  const notes = fired === 0 && shownTurn !== null ? notesOf(course, o.row, shownTurn) : new Map<number, readonly MarkNote[]>();
+  const notes = fired === 0 && shownTurn !== null ? notesOf(course, o, shownTurn) : new Map<number, readonly MarkNote[]>();
   // The thing beside the course firing now, as the Work starts.
   const now = fired > 0 ? shownTurn?.fires[fired - 1] : undefined;
   const besideFiring = now !== undefined && now.at < 0 ? now.uid : null;

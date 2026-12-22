@@ -34,9 +34,9 @@ export function build(m: Model, kind: BuiltLook, place: Place) {
       for (const x of [2,8,15]) b(I.turfLit,x,17,2, 2,2,2,"leaf");
       break;
     case "turf-flat":
-      b(I.peat,0,0,0, 18,3,7);
-      b(I.turf,-1,3,-1, 20,2,8,"leaf");
-      for (const x of [3,12]) b(I.turfLit,x,5,1, 3,1,3,"leaf");
+      b(I.peat,0,0,0, 18,2,7);
+      b(I.turf,-1,2,-1, 20,1,8,"leaf");
+      for (const x of [3,11]) b(I.turfLit,x,2,-1, 4,1,6,"leaf");
       break;
     case "hurdle":
       // Bars between two posts and a mid stake, with a brace across them.

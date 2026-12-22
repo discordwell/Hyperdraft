@@ -1573,6 +1573,21 @@ export function wallHits(o: DelveObs, uid: number): string {
 }
 
 /**
+ * What a wall hits for in the Work as laid, for a mark over its block (2026-12-22: the foe's bar and the wall's health went down
+ * before Work, and nothing at the wall said that it would hit): the most any one foe takes from it, and its words. Null
+ * for a wall that hits nobody, and for one whose own face says it, a Drystone Wall laid this Work under a Fold.
+ */
+export function wallHit(o: DelveObs, uid: number): { readonly n: number; readonly line: string } | null {
+  const line = wallHits(o, uid).trim();
+  const card = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.card;
+  const own = card !== undefined && cardData(playedGame(o.inner), card)?.ops.some((op) => op.op === "strikeOff") === true;
+  if (line === "" || (!own && o.row.some((x) => x.uid === uid))) return null;
+  const by = new Map<number, number>();
+  for (const d of o.turn?.dealt[uid] ?? []) by.set(d.foe, (by.get(d.foe) ?? 0) + d.amount);
+  return { n: Math.max(...by.values()), line };
+}
+
+/**
  * A wall's numbers on its face (2.5; A3 r1 S16): its health, or `per` for each of a count (Tailings Heap), and its gain
  * a fire; the status a foe that hits it gains (Gate Hurdle); Guard at each gain (Rampart).
  */
