@@ -156,6 +156,41 @@ describe("between doors on a map", () => {
   });
 });
 
+describe("at a rest", () => {
+  // Its Rest stop a choice of a heal or better cards.
+  const map = stubMap.content.map!;
+  const either = withEconomy({ ...stubMap, content: { ...stubMap.content, map: { ...map, kinds: { ...map.kinds, rest: { ...map.kinds["rest"]!, does: { does: "either", of: ["rest", "study"] } } } } } }, NO_HEAL);
+  const BOTH = ["offDuty:rest", "offDuty:study"];
+
+  /** Standing on the rest at 1a, its choice not made yet. */
+  const resting = (drawn: Drawn, hp: number): GameState => {
+    const s = onMap(either, drawn, hp, ["1a"]);
+    return { ...s, run: { ...s.run, day: 1 } };
+  };
+
+  it("rests where the way on, the boss next, costs more than it can pay; else the choice is the player's", () => {
+    const bossNext: Drawn = { "1a": ["rest", "end"] };
+    // The boss 25 and the reserve 20.
+    expect([44, 45].map((hp) => open(either, resting(bossNext, hp)))).toEqual([["offDuty:rest"], BOTH]);
+    // Two plain fights to the next rest: 20 and 20.
+    const twoFights: Drawn = { "1a": ["rest", "2a"], "2a": ["fight", "3a"], "3a": ["fight", "4a"], "4a": ["rest", "end"] };
+    expect([39, 40].map((hp) => open(either, resting(twoFights, hp)))).toEqual([["offDuty:rest"], BOTH]);
+  });
+
+  it("does not give up better cards for a heal that is half wasted", () => {
+    // Nobody can pay for this boss. With 24 or more missing the rest heals its whole share.
+    const dear = numbersOf(act(30, 10, 70));
+    expect([56, 57].map((hp) => open(either, resting({ "1a": ["rest", "end"] }, hp), dear))).toEqual([["offDuty:rest"], BOTH]);
+  });
+
+  it("does so in an act with no price for a hard fight, and leaves the ways there as they are", () => {
+    const noHard = numbersOf(act(null, 10, 25));
+    expect([44, 45].map((hp) => open(either, resting({ "1a": ["rest", "end"] }, hp), noHard))).toEqual([["offDuty:rest"], BOTH]);
+    const near: Drawn = { "1a": ["elite", "2a"], "1b": ["shop", "2a"], "2a": ["rest", "end"] };
+    for (const hp of [10, 80]) expect(open(either, onMap(either, near, hp), noHard)).toEqual(["travel:1a", "travel:1b"]);
+  });
+});
+
 // ---------------------------------------------------------------------------
 // A lead board
 
@@ -188,6 +223,11 @@ describe("on a lead board", () => {
     expect(open(board, onBoard(49, 2, 5), n)).toEqual([PLAIN, ...DAYS_OFF].sort());
   });
 
+  it("takes the day off to rest once a plain fight, the rest put off a day, would cut into the reserve", () => {
+    expect(open(board, onBoard(30, 2, 5), n)).toEqual([PLAIN, ...DAYS_OFF].sort());
+    expect(open(board, onBoard(29, 2, 5), n)).toEqual(["offDuty:rest"]);
+  });
+
   it("with no day off left counts every day to the boss, and the boss", () => {
     // Day 10: the hard fight, day 11's plain one, the boss on 12: 30 + 10 + 25 + 20.
     expect(open(board, onBoard(80, 0, 10), numbersOf(act(30, 10, 20), "four-dollars"))).toEqual([HARD]);
@@ -197,10 +237,10 @@ describe("on a lead board", () => {
 
   it("rests first where the lead waits and the rest is what makes it pass", () => {
     expect(open(board, onBoard(26, 2, 5, 7), n)).toEqual(["offDuty:rest"]);
-    expect(open(board, onBoard(25, 2, 5, 7), n)).toEqual([PLAIN, ...DAYS_OFF].sort());
-    // Gone cold by tomorrow, it is not worth a rest today; nor can it be reached with the only day off spent on it.
-    expect(open(board, onBoard(26, 2, 5, 5), n)).toEqual([PLAIN, ...DAYS_OFF].sort());
-    expect(open(board, onBoard(26, 1, 5, 7), n)).toEqual([PLAIN, ...DAYS_OFF].sort());
+    expect(open(board, onBoard(49, 2, 5, 7), n)).toEqual(["offDuty:rest"]);
+    // Gone cold by tomorrow, it is not worth a rest today; nor can it be paid for with the only day off spent on it.
+    expect(open(board, onBoard(49, 2, 5, 5), n)).toEqual([PLAIN, ...DAYS_OFF].sort());
+    expect(open(board, onBoard(49, 1, 5, 7), n)).toEqual([PLAIN, ...DAYS_OFF].sort());
   });
 
   it("after a day off, when none may be taken, goes by a plain lead to the rest that makes the door pass", () => {
@@ -209,7 +249,7 @@ describe("on a lead board", () => {
     expect(open(board, onBoard(36, 2, 5, 6, 4), n)).toEqual([PLAIN]);
     const s = steerAt(board, observe(board, onBoard(36, 2, 5, 6, 4)), n);
     expect(s?.why).toBe("round");
-    expect(steerAt(board, observe(board, onBoard(36, 2, 5, 7, 4)), n)?.why).toBe("toward");
+    expect(steerAt(board, observe(board, onBoard(36, 2, 5, 7, 4)), n)?.why).toBe("door");
   });
 });
 
@@ -242,33 +282,27 @@ describe("where the rule has nothing to say, the player's choice stands", () => 
     for (const hp of [5, 40, 80]) expect(open(field, onMap(field, none, hp))).toEqual(["travel:1a", "travel:1b", "travel:1c"]);
   });
 
-  it("in an act whose numbers do not price a hard fight, or that no run reached: the whole run is the player's", () => {
-    for (const n of [numbersOf(act(null, 10, 25)), numbersOf(act(30, null, 25)), { ...HAND, acts: {} }])
+  it("in an act whose numbers do not price the way to a rest, or that no run reached: the whole run is the player's", () => {
+    for (const n of [numbersOf(act(null, 10, null)), numbersOf(act(30, null, 25)), { ...HAND, acts: {} }])
       for (const s of [1, 2]) expect(states(stubMap, new PricedRoute(stubMap, greedy(), n), s).map((x) => x.key)).toEqual(states(stubMap, greedy(), s).map((x) => x.key));
   });
 
-  it("at a stop that offers a rest or better cards, and at every decision that is not a way", () => {
-    const map = stubMap.content.map!;
-    const either: Game = { ...stubMap, content: { ...stubMap.content, map: { ...map, kinds: { ...map.kinds, rest: { ...map.kinds["rest"]!, does: { does: "either", of: ["rest", "study"] } } } } } };
-    const under = makeBot(either, flagsOf("--bot greedy").spec);
-    let ways = 0;
-    let choices = 0;
+  it("at every decision that is not a way or a rest", () => {
+    const greedy = () => makeBot(stubMap, flagsOf("--bot greedy").spec);
+    const under = greedy();
     let steered = 0;
-    for (const s of [1, 2, 3, 4, 5, 6]) {
-      for (const { obs, state, key } of states(either, new PricedRoute(either, makeBot(either, flagsOf("--bot greedy").spec), HAND), s)) {
-        const own = under.decide(obs, publicModel(either, state)).key;
-        if (obs.legal.some((l) => l.action.t === "travel")) {
-          ways++;
-          if (key !== own) steered++;
-          continue;
+    let same = 0;
+    for (const s of [1, 2, 3, 4, 5, 6])
+      for (const { obs, state, key } of states(stubMap, new PricedRoute(stubMap, greedy(), HAND), s)) {
+        const own = under.decide(obs, publicModel(stubMap, state)).key;
+        if (obs.legal.some((l) => l.action.t === "travel")) steered += key === own ? 0 : 1;
+        else {
+          expect(key).toBe(own);
+          same++;
         }
-        if (obs.legal.some((l) => l.action.t === "offDuty")) choices++;
-        expect(key).toBe(own);
       }
-    }
-    expect(ways).toBeGreaterThan(20);
-    expect(choices).toBeGreaterThan(0);
     expect(steered).toBeGreaterThan(0);
+    expect(same).toBeGreaterThan(100);
   });
 });
 
