@@ -15,7 +15,7 @@ import { Odds, alike, isWare, laidAt } from "./odds.ts";
 import type { Point } from "./odds.ts";
 import type { Act, Form, Hidden, Kind, Offer, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
 import { usualRoute } from "./plan.ts";
-import { PLAN_WORDS as W, actWord, actsWord, cap, count, luckSays, offerCount, partsOf, percent, span } from "./words.ts";
+import { PLAN_WORDS as W, actWord, actsWord, cap, count, foesSaid, luckSays, offerCount, partsOf, percent, span } from "./words.ts";
 
 /** What the page round it brings. */
 export type PlanFrame = {
@@ -45,19 +45,24 @@ const mark = (as: Stop["as"]): string => `<svg class="pl-m" viewBox="0 0 16 16" 
 const SHUT = "pl-shut";
 /** A page's text without what stands behind a press on it. */
 export const openText = (html: string): string => html.replace(new RegExp(`<details class="${SHUT}">.*?</details>`, "gs"), "");
-const shut = (h: Hidden, frame: PlanFrame, rich: (s: string) => string, more = ""): string => {
+const shut = (plan: RunPlan, h: Hidden, frame: PlanFrame, rich: (s: string) => string, more = ""): string => {
   const names = new Set(h.who?.map((w) => w.name));
   const lines = h.lines.filter((l) => !names.has(l)).map((l) => `<p>${rich(l)}</p>`).join("");
   const named = (h.named ?? []).map((n) => `<dt>${rich(n.name)}</dt><dd><ul>${n.lines.map((l) => `<li>${rich(l)}</li>`).join("")}</ul></dd>`).join("");
-  return `<details class="${SHUT}"><summary>${esc(h.title)}</summary><div>${lines}${h.who === undefined ? "" : whoList(h.who, frame)}${more}${named === "" ? "" : `<dl>${named}</dl>`}</div></details>`;
+  return `<details class="${SHUT}"><summary>${esc(h.title)}</summary><div>${lines}${h.who === undefined ? "" : whoList(plan, h.who, frame)}${more}${named === "" ? "" : `<dl>${named}</dl>`}</div></details>`;
 };
-/** Who may stand at a stop, the likeliest first, each with its chance and the way to its page; the only one there is needs no chance. */
-function whoList(who: readonly Who[], frame: PlanFrame): string {
+const healthOf = (plan: RunPlan): string => plan.health ?? "health";
+/** Who may stand at a stop, the likeliest first, each with its chance, the way to its page and the foes in it; the only one there is needs no chance. */
+function whoList(plan: RunPlan, who: readonly Who[], frame: PlanFrame): string {
+  const linked = ({ name, page }: { readonly name: string; readonly page?: string }): string => {
+    const href = page === undefined ? null : (frame.href?.(page) ?? null);
+    return href === null ? esc(name) : `<a href="${esc(href)}">${esc(name)}</a>`;
+  };
   const all = [...who].sort((a, b) => b.chance - a.chance).map((w) => {
-    const href = w.page === undefined ? null : (frame.href?.(w.page) ?? null);
-    return `<li>${href === null ? esc(w.name) : `<a href="${esc(href)}">${esc(w.name)}</a>`}${who.length === 1 ? "" : ` <b>${percent(w.chance)}</b>`}</li>`;
+    const foes = w.foes === undefined ? "" : `<span class="pl-foes">${foesSaid(w.name, w.foes, { health: healthOf(plan), named: linked, say: esc })}</span>`;
+    return `<li><span>${linked(w)}${who.length === 1 ? "" : ` <b>${percent(w.chance)}</b>`}</span>${foes}</li>`;
   });
-  return `<ul class="pl-crowd">${all.join("")}</ul>`;
+  return `<ul class="pl-crowd${who.some((w) => w.foes !== undefined) ? " pl-with" : ""}">${all.join("")}</ul>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -109,9 +114,10 @@ const plural = (s: string): string => (/(?:s|x|ch|sh)$/.test(s) ? `${s}es` : `${
 function crewList(plan: RunPlan, act: Act, frame: PlanFrame): string {
   const rows = plan.stops.flatMap((s) => {
     const who = act.who?.[s.id] ?? [];
-    return who.length === 0 ? [] : [`<dt>${mark(s.as)}${esc(s.name)}</dt><dd>${whoList(who, frame)}</dd>`];
+    return who.length === 0 ? [] : [`<dt>${mark(s.as)}${esc(s.name)}</dt><dd>${whoList(plan, who, frame)}</dd>`];
   });
-  return rows.length === 0 ? "" : `<details class="pl-who"><summary>Who may stand there</summary><dl>${rows.join("")}</dl></details>`;
+  const told = Object.values(act.who ?? {}).some((all) => all.some((w) => w.foes !== undefined));
+  return rows.length === 0 ? "" : `<details class="pl-who${told ? " pl-told" : ""}"><summary>${told ? esc(W.who.foes(healthOf(plan))) : W.who.names}</summary><dl>${rows.join("")}</dl></details>`;
 }
 
 /** What the lines of every act that has any say alike, said once over them all; each act keeps what it alone says. */
@@ -125,7 +131,7 @@ function wayView(plan: RunPlan, frame: PlanFrame, rich: (s: string) => string): 
   const once = saidOnce(plan);
   const names = [...new Set(plan.acts.flatMap((a) => a.ways.map((w) => w.name)))];
   const presets = names.map((n, i) => `<button type="button" class="pl-press" data-way="${esc(n)}" aria-pressed="${i === 0}">${esc(n)}</button>`).join("");
-  const acts = plan.acts.map((a, i) => `<article class="pl-act"><h2>${esc(a.name)}</h2><p class="pl-hard">${esc(hardSays(plan, a))}</p>${actTable(plan, a, i)}${(a.where ?? []).filter((l) => !once.lines.includes(l)).map((l) => `<p>${rich(l)}</p>`).join("")}${crewList(plan, a, frame)}${(a.hidden ?? []).map((h) => shut(h, frame, rich)).join("")}</article>`).join("");
+  const acts = plan.acts.map((a, i) => `<article class="pl-act"><h2>${esc(a.name)}</h2><p class="pl-hard">${esc(hardSays(plan, a))}</p>${actTable(plan, a, i)}${(a.where ?? []).filter((l) => !once.lines.includes(l)).map((l) => `<p>${rich(l)}</p>`).join("")}${crewList(plan, a, frame)}${(a.hidden ?? []).map((h) => shut(plan, h, frame, rich)).join("")}</article>`).join("");
   const rows = plan.acts.some((a) => a.rows !== undefined);
   return `<p class="pl-say">${rows ? "A number is how often that kind of stop stands there, in a hundred. " : ""}Press a stop to go that way: every chance on the page follows.</p>
 <div class="pl-ways"><div class="pl-row-of">${presets}</div><p class="pl-sum"></p></div>${once.lines.length === 0 ? "" : `
@@ -148,8 +154,9 @@ function offerHtml(plan: RunPlan, o: Offer, frame: PlanFrame, rich: (s: string) 
   });
   const once = [...new Set(o.draws.map((d) => plan.pools[d.pool]!.leaves))];
   const kinds = [...new Set(o.draws.flatMap((d) => plan.pools[d.pool]!.holds.map((h) => plan.things.find((t) => t.id === h.id)!.kind)))];
+  const rests = o.draws.some((d) => plan.pools[d.pool]!.rests !== undefined) ? " One you were shown waits for the next act." : "";
   const left = once.includes("left");
-  const again = left && !isWare(o) ? `One you have never comes again, and one you left only when the others run out.` : left || once.includes("owned") ? `One you have never comes again.` : once.includes("seen") ? `One you have seen does not come again${kinds.length === 1 ? ` until every ${plan.kinds.find((k) => k.id === kinds[0])!.one} has` : ""}.` : "";
+  const again = left && !isWare(o) ? `One you have never comes again, and one you left only when the others run out.` : left || once.includes("owned") ? `One you have never comes again.${rests}` : once.includes("seen") ? `One you have seen does not come again${kinds.length === 1 ? ` until every ${plan.kinds.find((k) => k.id === kinds[0])!.one} has` : ""}.` : "";
   const improved = (o.improved ?? []).flatMap((p, i) => (p > 0 && (o.acts?.includes(i + 1) ?? true) ? [`${actWord(plan, i)} ${percent(p)}`] : []));
   const price = Object.entries(o.price ?? {});
   const small = [
@@ -183,7 +190,7 @@ function givesView(plan: RunPlan, frame: PlanFrame, rich: (s: string) => string)
   const [starts, opens, hard] = [plan.starts ?? [], plan.opens ?? [], plan.hard ?? []];
   const start = starts.length + opens.length === 0 ? "" : `<article class="pl-stop"><h2>${mark("other")}As a run starts</h2>${list(starts)}${opens.map((o) => offerHtml(plan, o, frame, rich)).join("")}</article>`;
   const onHard = hard.length === 0 ? "" : `<article class="pl-stop" id="${ON_HARD}"><h2>${mark("other")}On Hard</h2>${list(hard)}</article>`;
-  const stops = plan.stops.map((s) => `<article class="pl-stop" data-as="${s.as}"><h2>${mark(s.as)}${esc(s.name)}</h2>${(s.offers ?? []).map((o) => offerHtml(plan, o, frame, rich)).join("")}${list(s.gives ?? [])}${carriersOf(plan, s, frame)}${(s.hidden ?? []).map((h) => shut(h, frame, rich, (h.offers ?? []).map((o) => offerHtml(plan, o, frame, rich)).join(""))).join("")}</article>`);
+  const stops = plan.stops.map((s) => `<article class="pl-stop" data-as="${s.as}"><h2>${mark(s.as)}${esc(s.name)}</h2>${(s.offers ?? []).map((o) => offerHtml(plan, o, frame, rich)).join("")}${list(s.gives ?? [])}${carriersOf(plan, s, frame)}${(s.hidden ?? []).map((h) => shut(plan, h, frame, rich, (h.offers ?? []).map((o) => offerHtml(plan, o, frame, rich)).join(""))).join("")}</article>`);
   return `<div class="pl-stops">${start}${onHard}${stops.join("")}</div>`;
 }
 
@@ -300,7 +307,7 @@ function dataOf(plan: RunPlan): string {
     ...rest,
     things: plan.things.map(({ id, kind, name, rarity, hidden }) => ({ id, kind, name: hidden === true ? "" : name, ...(rarity === undefined ? {} : { rarity }), ...(hidden === undefined ? {} : { hidden }), forms: [] })),
     stops: plan.stops.map(({ hidden: _, gives: __, ...s }, i) => ({ ...s, offers: laidAt(plan.stops[i]!) })),
-    acts: plan.acts.map(({ hidden: _, where: __, ...a }) => a),
+    acts: plan.acts.map(({ hidden: _, where: __, who, ...a }) => ({ ...a, ...(who === undefined ? {} : { who: Object.fromEntries(Object.entries(who).map(([k, all]) => [k, all.map(({ foes: _f, page: _p, ...w }) => w)])) }) })),
   };
   return JSON.stringify(bare).replace(/</g, "\\u003c");
 }

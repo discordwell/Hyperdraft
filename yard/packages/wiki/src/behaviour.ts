@@ -9,7 +9,7 @@
 // every claim across 400 seeds of real fights, so a sentence that says
 // "always" or "never" or "about N%" or "once the step fills" is held to it.
 
-import type { ActionDef, ActionId, Condition, Difficulty, Effect, EnemyDef, FoePut, Game, PatternDef, PatternSwap, PickOption, PieceKind, TextCtx } from "@yard/core";
+import type { ActionDef, ActionId, CaseDef, Condition, Difficulty, Effect, EnemyDef, FoePut, Game, PatternDef, PatternSwap, PickOption, PieceKind, TextCtx } from "@yard/core";
 import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, healthWord, mechFoePuts, opsIn, standsAsClause, triggerText, withVoice, wordsOf, enemiesOfCase, enemyMaxHp } from "@yard/core";
 
 /** A sentence as parts: plain words, and intents the page styles as the game shows them. */
@@ -351,10 +351,13 @@ export function sameOnHard(game: Game, foe: EnemyDef, parts: Added = []): string
   return foeHealth(game, foe).hard === null ? "It is the same on Hard." : `On Hard only its ${w.healthLost ?? healthWord(w)} changes.`;
 }
 
+/** The health a foe has as it comes into one fight, on the first and the last day its people may be met on (content `CaseDef.grows`). */
+export const healthIn = (game: Game, enemy: EnemyDef, difficulty: Difficulty, c: CaseDef): readonly number[] => (c.grows?.days ?? [1]).map((day) => enemyMaxHp(game, { difficulty, day }, enemy, c));
+
 /** The least and the most health a foe has as it comes in, over every case that holds it and every day; its own where no case does. */
 export function healthMet(game: Game, enemy: EnemyDef, difficulty: Difficulty): readonly [number, number] {
   const cases = Object.values(game.content.cases).filter((c) => enemiesOfCase(game.content, c).has(enemy.id));
-  const all = cases.flatMap((c) => (c.grows?.days ?? [1]).map((day) => enemyMaxHp(game, { difficulty, day }, enemy, c)));
+  const all = cases.flatMap((c) => healthIn(game, enemy, difficulty, c));
   if (all.length === 0) all.push(enemyMaxHp(game, { difficulty }, enemy));
   return [Math.min(...all), Math.max(...all)];
 }
