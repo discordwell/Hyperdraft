@@ -266,11 +266,10 @@ export function askedOfBars(cage: CagePlateProps["cage"], pv: CagePlateProps["pr
 /** Who is in the cage, for the push's hover. */
 function pushLine(cage: CagePlateProps["cage"]): string {
   const inside = cage.things.filter((x) => x.inCage);
-  const own = inside.length > 0 && cage.own > 0 ? ` ${cage.own} of the push is the cage's own panic.` : "";
   // What leans on the bars from outside is in the number too (`CageThing.leans`; 2026-12-22).
   const outside = cage.things.filter((x) => x.leans === true);
   const lean = outside.length === 0 ? "" : ` ${outside.reduce((n, x) => n + x.push, 0)} of the push is from outside: ${namesOf(outside.map((x) => x.name))}.`;
-  return `${inside.length === 0 ? "Nothing is in your cage now." : `In your cage now: ${namesOf(inside.map((x) => x.name))}.${own}${lean}`} ${says("push")}${cage.door.then === undefined ? "" : ` As your turn ends it will be ${cage.door.then.push}.`}`;
+  return `${inside.length === 0 ? "Nothing is in your cage now." : `In your cage now: ${namesOf(inside.map((x) => x.name))}.${lean}`} ${says("push")}${cage.door.then === undefined ? "" : ` As your turn ends it will be ${cage.door.then.push}.`}`;
 }
 
 /** The bars' hover: the count's sentence, and The Old Padlock in its own words while it is in force (`CageView.padlock`). */
@@ -292,7 +291,6 @@ export function CagePlate(props: CagePlateProps) {
   const short = c.door.short;
   const doorThen = pv === null ? null : pv.door;
   const shortThen = doorThen === null ? null : doorThen.short;
-  const ownThen = ghostOf(c.own, pv?.own);
   return (
     <div
       data-region="cage"
@@ -308,8 +306,6 @@ export function CagePlate(props: CagePlateProps) {
         /
       </span>
       <Count glyph="push" n={c.push} field={VALUE.push} ghost={ghostOf(c.push, thenOf(c, pv)?.push ?? pv?.push)} tip={{ title: `Push in your cage: ${c.push}`, line: pushLine(c) }} />
-      {/* With a card held it shows only what the card would make it, so the chips stay in one row on a phone. */}
-      {(c.own > 0 || ownThen !== null) && <Count glyph="panic" chip n={ownThen === null ? c.own : null} field={VALUE.own} size={14} ghost={ownThen} tip={{ title: `The cage's own panic: ${c.own > 0 ? c.own : (ownThen ?? 0)}`, line: says("own") }} />}
       {askedOfBars(c, pv).map((a) => (
         <Count key={a.key} glyph="bars" chip tone={a.met ? "plain" : "warn"} n={a.words} size={14} attrs={{ "data-asked": a.key, "data-met": String(a.met) }} tip={a.tip} />
       ))}
@@ -361,7 +357,7 @@ export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: nu
   return signs.flatMap((s, i) => ("thing" in s.on && s.on.thing === uid ? [{ key: `sign-${i}`, glyph: SIGN_GLYPH[s.kind], n: s.n ?? null, tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
 }
 
-/** The number a mark's chip draws: its count, for a mark that has one (Spooked, who waits behind the Doorman's doors, what his cards can still take this turn, what a thing that counts his cards has counted), and the half of a push There, There halved. */
+/** The number a mark's chip draws: its count, for a mark that has one (Spooked, who waits behind the Doorman's doors, what his cards can still take this turn), and the half of a push There, There halved. */
 export const markN = (m: CageThing["marks"][number]): number | string | null => (m.id === "halved" ? "½" : (m.n ?? null));
 
 /** The words of a card's own mark on a thing: its name with its count, and what it does to that thing now. */

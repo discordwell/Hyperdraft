@@ -106,7 +106,7 @@ export const act2Elites: readonly EnemyDef[] = [
   // Grows: his whole room, every other turn (a buffer elite; act2-staged.md A2-5).
   {
     id: COYLE, name: "Leland Coyle", acts: [2], role: "elite", hp: 72,
-    pattern: cycle([], [action("execution_shot", "Execution Shot", [attack(18)], "gun"), action("sermon", "Sermon", [apply("grit", 2, allEnemies)])]),
+    pattern: cycle([], [action("execution_shot", "Execution Shot", [attack(16)], "gun"), action("sermon", "Sermon", [apply("grit", 2, allEnemies)])]),
     triggers: [],
   },
   // Grows: 1 Grit with every pour; his own pours fill the truck's meter (lint 18).
@@ -119,7 +119,7 @@ export const act2Elites: readonly EnemyDef[] = [
   {
     id: BENNY_LUSK, name: "Benny Lusk", acts: [2], role: "elite", hp: 84,
     pattern: cycle([action("have_a_drink_augie", "Pours a Drink", [{ op: "addCard", card: BOURBON, upgraded: false, temporary: true }])], [
-      action("pistol_whip", "Pistol-Whip", [attack(15), apply("shaken", 2, player)], "club"),
+      action("pistol_whip", "Pistol-Whip", [attack(18), apply("shaken", 2, player)], "club"),
       // 2026-12-07, the join (the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"): up to 1 Flatfoot, was 2.
       action("call_it_in", "Call It In", [summon(FLATFOOT, 1, 1)]),
       action("count_the_envelope", "Count the Envelope", [gainBlock(12), apply("grit", 2, self)]),

@@ -39,11 +39,6 @@ const CLERKS = (deck: readonly DeckEntry[]): ExampleSetup => fight(pieceCaseId({
 const play = (c: string, target: string | null = null): Step => ({ act: { do: "play", card: c, target } });
 const end = (payload: "press" | "hold" = "press"): Step => ({ act: { do: "endTurn", payload } });
 const DUCKS = (n: number): readonly DeckEntry[] => Array.from({ length: n }, (_, i) => card(`Duck${i + 1}`, "duck"));
-/** The Flagpole, which counts the extra cards he draws, and a moth. */
-const POLE = (deck: readonly DeckEntry[]): ExampleSetup => fight(pieceCaseId({ key: "a3_pole" }), { P: 1, M: 2 }, deck);
-/** Three cards that draw one each, and two more. */
-const DRAWS = (one: KindKey, two: KindKey): readonly DeckEntry[] => [card("Gift", "gift_card"), card("Count1", "head_count"), card("Count2", "head_count"), card("Extra1", one), card("Extra2", two), ...DUCKS(6)];
-const DRAW_THREE: readonly Step[] = [play("Gift"), play("Count1"), play("Count2")];
 const seen = (at: string, is: Json): MechCheck => ({ check: "observed", id: CAGE, at, is });
 const events = (...are: string[]): MechCheck => ({ check: "events", id: CAGE, are });
 /** The thing at a place in board order: its Fright, panic and push, and whether it is in the cage. */
@@ -192,25 +187,6 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       },
     ],
   },
-  "draw-price": {
-    says: "no",
-    shows: "Beside a moth, three cards that draw one each give the cage nothing. With the Flagpole loose the same three give it 0, 1 and 2.",
-    plays: [
-      { setup: TENANT(DRAWS("duck", "duck")), script: [...DRAW_THREE, now(seen("own", 0), seen("nextDraw", null))] },
-      { setup: POLE(DRAWS("duck", "duck")), script: [play("Gift"), now(seen("own", 0), seen("nextDraw", 1)), play("Count1"), now(seen("own", 1), seen("nextDraw", 2)), play("Count2"), now(seen("own", 3), seen("nextDraw", 3))] },
-    ],
-  },
-  "stop-counting": {
-    says: "fact",
-    shows: "Three extra cards drawn with the Flagpole loose give the cage 3 panic, and the next turn it counts from none. Run in by the fourth card, it lets him draw three for nothing.",
-    plays: [
-      { setup: POLE(DRAWS("duck", "duck")), script: [...DRAW_THREE, now(seen("own", 3)), play("Extra1"), now(seen("own", 1)), end(), now(seen("own", 1), seen("nextDraw", null))] },
-      {
-        setup: POLE([card("Over1", "over_shoulder"), card("Over2", "over_shoulder"), card("Over3", "over_shoulder"), card("Last", "last_one"), card("Gift", "gift_card"), card("Count1", "head_count"), ...DUCKS(6)]),
-        script: [play("Over1", "P"), play("Over2", "P"), play("Over3", "P"), play("Last"), now(...thing(0, { inCage: true })), play("Gift"), play("Count1"), now(seen("own", 0), seen("nextDraw", null))],
-      },
-    ],
-  },
   "bag-size": {
     says: "fact",
     shows: `At the last boss, a deck of ${FREE_CARDS} meets its own first hit, and one of ${FREE_CARDS + 3} meets it 3 harder.`,
@@ -236,15 +212,6 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const paid = won(onto("fight"));
       expect(cards(take(paid, (a) => a.t === "skipCard"))).toBe(cards(paid));
     },
-  },
-  "own-panic-off": {
-    says: "fact",
-    shows: "At 3 of its own, Duck leaves 1 and Hold Still none. With a moth in the cage a burst leaves the 3, and a held door none.",
-    plays: [
-      { setup: POLE(DRAWS("duck", "hold_still")), script: [...DRAW_THREE, now(seen("own", 3)), play("Extra1"), now(seen("own", 1)), play("Extra2"), now(seen("own", 0))] },
-      { setup: POLE(DRAWS("jump_scare", "last_one")), script: [...DRAW_THREE, play("Extra1", "M"), play("Extra2"), now(seen("own", 3), ...thing(1, { inCage: true })), end(), now(seen("own", 3), ...thing(1, { inCage: false }))] },
-      { setup: POLE(DRAWS("jump_scare", "last_one")), script: [...DRAW_THREE, play("Extra1", "M"), play("Extra2"), end("hold"), now(seen("own", 0))] },
-    ],
   },
   "hits-count": {
     says: "fact",

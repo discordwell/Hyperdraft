@@ -527,7 +527,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
 
 describe("the text game's lines for the view", () => {
   const view = (o: Partial<CageView>): CageView => ({
-    bars: 0, push: 0, own: 0, nextDraw: null, door: { heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 }, hype: null, noise: null, bigLoud: 3, spareKey: null, fight: [], turn: [], padlock: false, padded: false, chalk: 0,
+    bars: 0, push: 0, door: { heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 }, hype: null, noise: null, bigLoud: 3, spareKey: null, fight: [], turn: [], padlock: false, padded: false, chalk: 0,
     picks: { runNow: null, lockOne: null, soothe: null }, cells: 0, caged: 0, pays: { at: 0, rungs: [], shut: [] }, things: [], ...o,
   });
   const moth = { uid: 1, name: "Hall Moth 1", cls: "safe" as const, nerve: 8, fright: 11, panic: 3, push: 7, inCage: true, out: 0, marks: [], family: [] };

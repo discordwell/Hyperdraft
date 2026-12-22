@@ -337,6 +337,17 @@ describe("each word does what its clause says", () => {
     expect(landsOn(fell, other)).toBeGreaterThan(PLAIN_POINTS);
   });
 
+  it("an aim: enough of its health taken in her turn and it loses its move; less, or none, and it strikes", () => {
+    const hurt = (n: number): GameState => edit(G, start("aim"), (es) => void (es.enc.enemies[0]!.hp -= n));
+    const lost = (s: GameState): number => s.run.hp - endTurn(G, s, "ride").state.run.hp;
+    const closing = lost(hurt(15));
+    expect(lost(start("aim")) - closing).toBe(9);
+    expect(lost(hurt(14)) - closing).toBe(9);
+    // It is broken for the turn only: the next is its own.
+    const next = endTurn(G, hurt(15), "ride").state;
+    expect(next.screen.screen === "encounter" && next.screen.enc.enemies[0]!.intent?.hesitate).toBe(false);
+  });
+
   it("LN651: the Teeming eat the spot's bonus by a move their intent shows, and no turn count eats it", () => {
     expect(lineIn(G, start("eat")).spot.bonus).toBe(true);
     expect(lineIn(G, endTurn(G, start("eat"), "ride").state).spot.bonus).toBe(false);

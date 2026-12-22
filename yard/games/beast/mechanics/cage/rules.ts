@@ -23,13 +23,13 @@
 // surplus, The Padded Cage lets every burst out at three quarters of the nerve, The Stick of Chalk grows with the heads
 // past the first, and Mixed Bag pays once more for each class past the first (index.ts).
 
-import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, TallyOf, ThingView, TurnMark } from "../types.ts";
+import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
 import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeFalls, foeMisses, foes, foesDone, foesDrew, foesEnter, foesHalve, foesOutside, foesPass, foesPush, foesRanIn, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
-import { CAGE_POOL, burstFright, tallyPrice } from "./tuning.ts";
+import { CAGE_POOL, burstFright } from "./tuning.ts";
 import { partLeft, withinPart } from "./parts.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
@@ -120,20 +120,11 @@ export function hypeRead(s: CageState, ctx: RuleCtx): number {
   return acts("hypeRead") ? at.hypeRead({ s, ctx }, s.hype) : s.hype;
 }
 
-/** The cage's own panic, on no thing: what a thing that counts his cards gave it (`tallied`). */
-export const ownPanic = (s: CageState): number => s.own ?? 0;
-
-/** Set the cage's own panic: none is no field, so a fight with nothing that counts reads as it always has. */
-export function setOwnPanic(s: CageState, n: number): void {
-  if (n > 0) s.own = n;
-  else delete s.own;
-}
-
-/** The push of everything in the cage, of what leans on it from outside (cage/foes `outside`) and of its own panic, summed (2.4: the plate's "bars 6 / push 7"); an empty cage has none. */
+/** The push of everything in the cage, and of what leans on it from outside (cage/foes `outside`), summed (2.4: the plate's "bars 6 / push 7"); an empty cage has none. */
 export function cagePush(s: CageState, port: CagePort, ctx: RuleCtx): number {
   if (s.inCage.length === 0) return 0;
   const pushing = s.foes === undefined ? caged(s, port) : [...caged(s, port), ...foesOutside(s, loose(s, port))];
-  return pushing.reduce((sum, th) => sum + pushOf(s, port, ctx, th), 0) + (ctx.t.panic === "on" ? ownPanic(s) : 0);
+  return pushing.reduce((sum, th) => sum + pushOf(s, port, ctx, th), 0);
 }
 
 /** How many bars the cage is short of its push: 0 when the bars hold it or the cage is empty. */
@@ -434,7 +425,7 @@ const idle = (port: CagePort, why: IdleWhy): void => port.emit("idle", IDLE_WHY.
 // ---- doors and bursts (2.5, 2.6, 5, 12.2) --------------------------------------------------------------------------
 
 /** The panic in the cage: each thing's, and the cage's own. What a calm would take off, and what a dare on a door with none counts. */
-export const panicIn = (s: CageState): number => s.inCage.reduce((n, uid) => n + (s.panic[key(uid)] ?? 0), ownPanic(s));
+export const panicIn = (s: CageState): number => s.inCage.reduce((n, uid) => n + (s.panic[key(uid)] ?? 0), 0);
 
 /** Take things off the cage's lists as they leave the fight. */
 function forget(s: CageState, uids: readonly number[]): void {
@@ -537,7 +528,6 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   for (const { uid, kind } of slipped) getOut(s, port, ctx, uid, { foe: uid, kind });
   if (who.length === 0) {
     s.bars = barsLeftBy(s, ctx, how, push, before);
-    setOwnPanic(s, 0);
     if (before > s.bars) port.emit("taken", before - s.bars);
     return null;
   }
@@ -545,7 +535,6 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   s.marks.push(mark);
   if (!how.hundred) {
     s.bars = barsLeftBy(s, ctx, how, push, before);
-    setOwnPanic(s, 0);
   }
   const cell: Cell = { heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.hundred };
   s.cells.push(cell);
@@ -687,29 +676,10 @@ function addHype(s: CageState, port: CagePort, ctx: RuleCtx, n: number, ev: Cage
   if (acts("hyped")) at.hyped({ ...pointCtx(s, port, ctx), n: got });
 }
 
-/**
- * He did it `n` times more (types.ts `Tally`): each loose thing that counts it counts them, and each past its free ones
- * gives the cage 1 panic more than the last. A thing in the cage counts nothing, so running it in first is the answer.
- */
-function tallied(s: CageState, port: CagePort, of: TallyOf, n: number): void {
-  if (n <= 0) return;
-  for (const th of loose(s, port)) {
-    if (th.tally?.of !== of) continue;
-    const had = s.tally?.[key(th.uid)] ?? 0;
-    (s.tally ??= {})[key(th.uid)] = had + n;
-    let gave = 0;
-    for (let k = 1; k <= n; k++) gave += tallyPrice(had + k, th.tally.free);
-    if (gave === 0) continue;
-    setOwnPanic(s, ownPanic(s) + gave);
-    port.emit("rattled", gave, th.uid);
-  }
-}
-
-/** Draw n cards after the turn's deal, a card's draw or a trophy's: a thing may count them. */
+/** Draw n cards after the turn's deal, a card's draw or a trophy's. */
 function dig(s: CageState, port: CagePort, ctx: RuleCtx, n: number): number {
   const got = n > 0 ? port.draw(n) : 0;
   if (got > 0 && s.foes !== undefined) foesDrew(pointCtx(s, port, ctx));
-  tallied(s, port, "drawn", got);
   return got;
 }
 
@@ -754,14 +724,8 @@ function calm(s: CageState, port: CagePort, ctx: RuleCtx, keep = 0, one?: number
     if (left > 0) s.panic[key(uid)] = left;
     else delete s.panic[key(uid)];
   }
-  // The cage's own panic is calmed like any other, with nothing in the cage too.
-  const own = one === undefined ? ownPanic(s) : 0;
-  if (own > 0) {
-    setOwnPanic(s, shareFloor(own, keep));
-    taken += own - ownPanic(s);
-  }
   if (taken > 0) calming(s).taken += taken;
-  const met = s.inCage.length > 0 || own > 0;
+  const met = s.inCage.length > 0;
   if (met) port.emit("calmed", taken, one);
   if (met && acts("calmed")) at.calmed({ ...pointCtx(s, port, ctx), taken });
   return taken;
@@ -951,9 +915,6 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       if (whole !== undefined) foesDone(pointCtx(s, port, ctx), { card, landed, before, ...whole });
       if (acts("played")) at.played({ ...pointCtx(s, port, ctx), card, landed });
       payCalm(s, port, ctx);
-      // The card is done, so one that ran the counting thing in is not counted.
-      tallied(s, port, "played", 1);
-      if (landed > 0) tallied(s, port, "loud", 1);
       return;
     }
     case "scareLoose":
@@ -1182,7 +1143,6 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.louder = 0;
   s.megaphone = 0;
   s.drawn = 0;
-  delete s.tally;
   s.bigPlayed = 0;
   s.popperCount = 0;
   delete s.loudest;
