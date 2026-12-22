@@ -98,7 +98,7 @@ export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   // Left alone it is soon the worst of them; on the turn it Grows it does nothing else, and the turn after that it may block.
   "kin-waver": { name: "Waver", family: "legs", bodies: [[1, 2], [1, 3], [1, 4]], moves: [{ grow: 2 }, "strike"] },
   // It never strikes, so it can block every turn.
-  "kin-sponge": { name: "Sponge", family: "legs", bodies: [[0, 5], [0, 7], [0, 9]], moves: ["wait", "wait"] },
+  "kin-sponge": { name: "Sponge", family: "legs", bodies: [[0, 5], [0, 8], [0, 11]], moves: ["wait", "wait"] },
 };
 
 // ---- the hunters ----------------------------------------------------------------------------------------------------------
@@ -268,9 +268,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(7), light(3)], [heavy(12), light(5), light(3)], [light(10), light(7), light(4)], [heavy(13), light(8), light(5)]],
     frenzy: [[light(9), light(6), heavy(12)]], grows: 2 },
   // The kin first, and at once, while a wave is all they do.
-  "a3-wavers": { name: "Hairy Crab", health: 82,
-    turns: [[grow(1)], [light(6), light(2)], [heavy(11), light(2)], [light(6), light(3)], [heavy(12), light(3)]],
-    frenzy: [[light(6), heavy(10), light(2)]], grows: 2 },
+  "a3-wavers": { name: "Hairy Crab", health: 78,
+    turns: [[grow(1)], [light(6)], [heavy(10), light(2)], [light(6)], [heavy(11), light(2)]],
+    frenzy: [[light(5), heavy(9), light(2)]], grows: 2 },
   // Many of one size, or one that has grown past the sponge.
   "a3-carrier": { name: "Carrier Crab", health: 84,
     own: { word: "told", says: "Its Sponge blocks your biggest striker that cannot sink it." },
