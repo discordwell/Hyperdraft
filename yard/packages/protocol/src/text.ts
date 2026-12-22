@@ -271,7 +271,7 @@ export function movesLine(m: MovesView): string {
     m.then.kind === "pick"
       ? `picks at random from ${m.then.options.join(", ")}`
       : `${m.then.order.map((n, i) => mark(n, m.opener.length + i)).join(", ")}${m.then.order.length === 1 ? " every turn" : " over and over"}`;
-  const tail = m.then.kind === "pick" || listed.length === 0 ? "" : m.next === undefined ? "; which is next is not seen" : "";
+  const tail = m.instead !== undefined ? `; this turn ${m.instead} instead` : m.then.kind === "pick" || listed.length === 0 ? "" : m.next === undefined ? "; which is next is not seen" : "";
   return `Moves: ${opener.length === 0 ? "" : `${opener.join(", ")} once, then `}${rest}${tail}`;
 }
 

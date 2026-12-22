@@ -271,8 +271,10 @@ export type PlayerCombat = {
 
 /** Where a pattern is. Rule 56: a changed intent does not move it. */
 export type PatternCursor = {
-  /** Actions the pattern has chosen so far, opener included. */
+  /** Actions the pattern has chosen so far, opener included, and those it was past as it came in (`from`). */
   taken: number;
+  /** The place in its order it opened on, from 0 (content `EnemySlot.opensOn`); absent, the first. */
+  from?: number;
   /** The previous random pick, for "never twice in a row". */
   lastPick: ActionId | null;
   /** The pick before `lastPick`, so the shown intent can be rolled again as it was (publicSample under hideIntents). */

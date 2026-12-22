@@ -44,7 +44,7 @@ export const KIT_FLAGS: readonly FlagDef[] = [
  * (the run bar, in every fight). 2026-12-19, LN470 (the owner: "if there are 4 items on the deep king's assistants, we
  * shouldn't have a counter; we should simply show the items when they're acquired as you can only practically get one or
  * two per run"), LN481: no count of the four anywhere; each thing shown as it is gained, by its name and what it does.
- * Each sentence is the King's moves' own rule (act3/foes.ts `mend`, `kingsCall`, his opener; act3/fights.ts `litWhen`).
+ * Each sentence is the King's moves' own rule (act3/foes.ts `mends`, his opener; mechanics/course/foes/stowe.ts, his call; act3/fights.ts `litWhen`).
  */
 // A4 r3 fixer (2026-12-19; LN443): the horn's said "no miners come to his fight", and the rank he opens with
 // (act3/foes.ts `KING.rankAtStart`) stands by him whatever the kit holds; the horn stops his call alone.

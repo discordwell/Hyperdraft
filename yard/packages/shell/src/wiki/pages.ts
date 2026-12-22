@@ -15,9 +15,10 @@ export type Pages = { readonly ids: ReadonlySet<string>; readonly cards: Readonl
 
 const NONE: Pages = { ids: new Set(), cards: new Map() };
 
-/** The pages the panel can draw from the game's terms alone (no wiki file beside the page, or not here yet): one per term. */
+/** The pages the panel can draw from the game's terms alone (no wiki file beside the page, or not here yet): one per term, and the game's own. */
 export function termPages(terms: GameTerms): AskPage[] {
-  return terms.terms.map((t) => ({
+  const own = (terms.pages ?? []).map((p): AskPage => ({ id: `u:${p.id}`, kind: "rule", title: p.title, text: p.text, links: [], asks: p.asks }));
+  return [...terms.terms.map((t) => ({
     id: `t:${t.id}`,
     kind: "term" as const,
     title: t.name,
@@ -29,7 +30,7 @@ export function termPages(terms: GameTerms): AskPage[] {
     reads: t.reads.filter((r) => r.kind !== "foe").map(pageOf),
     ...(terms.asks?.[`t:${t.id}`] === undefined ? {} : { asks: terms.asks[`t:${t.id}`]! }),
     ...(terms.questions?.[`t:${t.id}`] === undefined ? {} : { questions: terms.questions[`t:${t.id}`]! }),
-  }));
+  })), ...own];
 }
 
 /** The pages of a wiki file, else of the game's terms alone. */
