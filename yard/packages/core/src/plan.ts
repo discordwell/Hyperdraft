@@ -42,10 +42,10 @@ import { partsOf, zeroed } from "./parts.ts";
 import { waitingSlots, waveMark } from "./stage.ts";
 import { toldWave, waveSlots, waveSlotsAt } from "./engine/waves.ts";
 import { hereOf } from "./engine/down.ts";
-import { caseSteps, openBeatIndex, progressSteps } from "./query.ts";
+import { caseSteps, openBeatIndex, openSteps } from "./query.ts";
 import type { ArrivalView } from "./parts.ts";
 import type { TextCtx } from "./rules.ts";
-import { andList, capitalize, enemyCount, midSentence } from "./text/grammar.ts";
+import { andList, capitalize, enemyCount, midSentence, orList } from "./text/grammar.ts";
 import { answerSays, secondWhen, wordsOf } from "./text/words.ts";
 import type { Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
@@ -173,7 +173,7 @@ export function intentView(now: EncSim, f: ActorForecast): IntentView | null {
 export function insteadOf(game: Game, kase: CaseId | null, pattern: PatternDef, def: ActionDef, who: "scene" | "enemy"): string {
   if (def.second === undefined) return "";
   const { when, to } = def.second;
-  const step = typeof when === "object" && kase !== null ? (caseSteps(caseDef(game.content, kase)).find((s) => s.key === when.reach)?.name ?? null) : null;
+  const step = typeof when === "object" && kase !== null ? orList(caseSteps(caseDef(game.content, kase)).filter((s) => when.reach.includes(s.key)).map((s) => s.name)) : null;
   return `; ${secondWhen(typeof when === "object" ? "reach" : when, step)} and it is ${midSentence(actionText({ game, combat: null }, actionDef(pattern, to), who))} instead`;
 }
 
@@ -185,10 +185,11 @@ function secondView(now: EncSim, f: ActorForecast): SecondView | null {
   // With a spend staged that he minds, `f.intent` is the second move already.
   if (e === undefined || s === null || f.intent!.action !== e.intent!.action) return null;
   const { ctx } = intentAction(f.at, f.actor, { action: s.does.id, hesitate: false });
-  const step = typeof s.when === "object" ? s.when.reach : null;
+  const guards: readonly StepKey[] = typeof s.when === "object" ? s.when.reach : [];
+  const step = openSteps(now.enc.progress).find((x) => guards.includes(x.key))?.def.name ?? null;
   return {
     when: typeof s.when === "object" ? "reach" : s.when,
-    step: step === null ? null : (progressSteps(now.enc.progress).find((x) => x.key === step)?.def.name ?? null),
+    step,
     name: s.does.name, text: actionText({ game: f.at.game, combat: { es: f.at, ctx } }, s.does, f.actor.actor), parts: partsOf({ es: f.at, ctx, how: s.does.how ?? null, now }, s.does.effect),
   };
 }

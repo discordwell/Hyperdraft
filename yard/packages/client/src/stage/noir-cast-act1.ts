@@ -9,5 +9,7 @@ export const act1Bodies: Readonly<Record<string, Body>> = {
   captain_royce: { like: "benny", cut: [0x23335f, 0xd9b45a, 1.62, "police", 0.0] },
   royces_patrolman: { like: "flatfoot" },
   major_farrell: { like: "usher", cut: [0x8e2430, 0xf0c869, 1.16, "", -0.06] },
-  victor: { like: "gus", cut: [0x54351f, 0x8a5c36, 1.75, "bear", 0.26] },
+  duchess: { like: "mastiff", beast: true },
+  gate_bull: { like: "yard_bull" },
+  victor: { like: "gus", cut: [0x54351f, 0x8a5c36, 1.75, "bear", 0.26], beast: true },
 };

@@ -203,8 +203,8 @@ export type ActionDef = {
   readonly second?: SecondMove;
 };
 
-/** `hit`: you hit him; `anyHit`: you hit anybody; `reach`: you put a symbol on this step. */
-export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: StepKey }; readonly to: ActionId };
+/** `hit`: you hit him; `anyHit`: you hit anybody; `reach`: you put a symbol on one of these steps. */
+export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: NonEmpty<StepKey> }; readonly to: ActionId };
 
 /**
  * The price of an action not being done: one card with this symbol (or a wild) pitched at him, which uses one of the
@@ -533,6 +533,8 @@ export type OptionalStepDef = {
   readonly name: string;
   readonly goal: SymbolsGoal;
   readonly reward: Effect;
+  /** What filling it does by the case's own rule, a clause; its tile is named then, since it is no bonus on the side. */
+  readonly does?: string;
 };
 
 /** Rules 60-62. */

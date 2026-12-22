@@ -172,17 +172,18 @@ The carnival's winter quarters · plate `case/the_ragmans_cart_act1`
 ### Ordinary cases
 
 #### 8. Nobody Touches Him
-The rail yards, before the day shift · plate `case/chalk_on_the_water_tower`
+The Kessler yards, gray light · plate `case/chalk_on_the_water_tower`
 
 *A dog won't let anyone near a dead man, and she's right.*
 
-- **Says:** "She bites whoever reaches for him: 9. That's you, if you pitch at his pocket."
-- **Who:** Duchess, a brindle mastiff, 40. The night watchman, dead. Two Yard Bulls, one now and one on T3, who want the body gone: on the turn a bull would raise his lantern he reaches for it instead, and she bites him for 9.
-- **Asks:** *His coat pocket*, lens, key or boot 4. Or first *Talk to her*, lips or key 3: she lies down, and stops biting anybody.
-- **Pays:** 12 to 16 gold and a card. Fill the pocket with Duchess still on her feet and she follows you home. **Duchess**, a relic: as each fight opens she bites the biggest one for 8, and in Act 3 she growls at mirrors, so you see what is hidden.
-- **Rewards:** Block kept for the turn you choose to reach.
-- **Best:** let her have a bull, take one bite behind a Duck, done in two reaches. **Wrong:** hit her. She has never hurt a man who kept his hands to himself.
-- **Cost** 5, for a dog that works all run · Comes as Walk-in, Old File · **Needs** a second move
+- **Says:** "She bites whoever reaches for him: 9. After turn 1 that's you, when you pitch."
+- **Who:** Duchess, a brindle mastiff, 40. The night watchman, dead. A Gate Bull, 26, and another at the end of T3. In turn a bull reaches for the body, and Duchess bites him for 9 (with her gone he gains 8 Block instead), then swings his club: 12, and 1 Shaken. Duchess only guards. Pitch at either step and she bites you for 9 that turn: it stands small beside what she is doing now.
+- **Asks:** *His coat pocket*, lens or key 4. Then *Carry him home*, boot or key 5. Optional *Talk to her*, lips 3: she lets you near for good. She never lets them.
+- **Pays:** 12 to 16 gold and a card. Carry him home with Duchess still on her feet and she comes too. **Duchess**, a relic: whenever an enemy comes in, she deals 6 to him.
+- **Breaks:** a little on the case every turn.
+- **Best:** pitch on T1, which is free. Then talk to her, or save it up and pitch big on a turn you can Block, and leave the bulls to her while they reach. **Wrong:** pitch one card a turn at 9 a time. Or put the dog down: she was doing half your work.
+- **Cost** 5 · Built
+- **Built** 2026-12-22. On Hard, days 2 to 11 (40 a row): 6 played blind, 3 with the owner's habits, 3 played carefully, in four to five turns; nobody lost, and two in three closed it by the steps. With one step of 6 it cost nothing at all: one good T1 and one bite did it.
 
 #### 9. The Back Room at Dunphy's
 Behind a cigar store on Lantern Row · plate `case/rosa_hears_things`, mirrored
@@ -1641,7 +1642,7 @@ Each part once, with the fights that use it. The case module (`mechanics/src/cas
 |---|---|---|---|---|
 | 1 | **Room rules** | The frame for everything a single fight does its own way. A case names a rule; the rule is one file, with its own numbers kept in the fight. It hears: turn start, card drawn, card played, card pitched, person hit, person beaten, step filled, turn end. It may say: whether a card can be played or pitched, what a pitched card counts for on a step, what a step asks now, what a swing is worth now, who can be aimed at, whether the room is over, what the case pays. It also carries the case's **Says** line: on the screen before the first card, and short beside End Turn for the whole fight | 38 fights, listed below | Act 1 |
 | 2 | **Nobody swings on turn 1** | The first people in the room come in as arrivals do, just in | Every fight | Act 1 |
-| 3 | **A second move** | A person shows a second, smaller intent beside the first: what he does instead if you hit him this turn (or shield him, or touch what he guards). People can also swing at each other, and be shown doing it | 1, 4, 6, 8, 12, 28, 39, 46, 65, 72 | Act 1 |
+| 3 | **A second move** (done: `until` and `also` in `content-noir/src/dsl.ts`) | A person shows a second, smaller intent beside the first: what he does instead this turn once you hit him, hit anybody, or pitch at a step he guards. People can also swing at each other, and be shown doing it | 1, 4, 6, 8, 12, 28, 39, 46, 65, 72 | Act 1 |
 | 4 | **Takes a card** | A card of yours sits with a person, face up, until he is beaten or answered, or the act ends | 5, 50, 66 | Act 1 |
 | 5 | **Deeds, and any one closes** | A step filled by something done (a blow of 18, a man left at 8 health, a man down in round 3, three noisy turns), and a beat of which any one step is enough | 9, 10, 14, 15, 17, 24, 30, 36, 47 | Act 1 |
 | 6 | **Pay that counts** | What a case pays is reckoned as it closes: from a pot, from what is left in a flat, from who is standing. Gold is a range everywhere, not 15 | 9, 12, 14, 18, 19, 24, 28, 67; the Shell Game, the Numbers Man | Act 1 |
