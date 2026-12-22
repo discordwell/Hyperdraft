@@ -157,7 +157,8 @@ describe("the case's beats (rule 183; ui-v2 D9)", () => {
     const { markup, band } = await bandMarkup(referenceSession("v2-elite"));
     expect(tagsWith(markup, { "data-current": "true" })).toHaveLength(2);
     expect(tagsWith(band, { "data-defeat": "peacoat" })).toHaveLength(1);
-    expect(tagsWith(band, { "data-face": "peacoat" })).toHaveLength(1);
+    // On his burst, and on the tab of the step that stops his laughing.
+    expect(tagsWith(band, { "data-face": "peacoat" })).toHaveLength(2);
     // The Defeat alone carries no name (mock 4); the beat before is done, its tile stamped with the tick.
     expect(band).not.toMatch(/DEFEAT THE PEACOAT|Defeat the Peacoat<\/div>/);
     expect(tagsWith(band, { "data-filled": "true", "data-tone": "done" })).toHaveLength(1);
@@ -196,7 +197,7 @@ describe("the case's beats (rule 183; ui-v2 D9)", () => {
     const el = referenceSession("v2-elite").obs();
     if (el.screen.view !== "encounter") throw new Error("not an encounter");
     const eb = bandOf(el.screen, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
-    expect(eb.beats[1]!.tiles.find((t) => t.key === "defeat_the_peacoat")!.tip.line).toBe("Beat the Peacoat.");
+    expect(eb.beats[1]!.tiles.find((t) => t.key === "defeat_the_peacoat")!.tip.line).toBe("Beat the Peacoat. When it fills, everybody else runs and the case closes.");
   });
 });
 

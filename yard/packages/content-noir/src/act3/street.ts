@@ -149,7 +149,7 @@ const A_BODY = 10;
 export const deadCart: CaseDef = {
   id: DEAD_CART, name: "The Dead Cart", act: 3, tier: "normal", street: false,
   mech: says(`While the driver is up, whoever you put down goes on his cart for good, and you get ${A_BODY} gold.`, `Each one down: ${A_BODY} gold`, { rule: { id: "cart", driver: { enemy: LAMPLIGHTER, cast: CARTER }, pays: A_BODY } }),
-  place: { plate: "bg/case/the_ragmans_cart_act1", mirror: false, ways: [] },
+  place: { plate: "bg/case/the_dead_cart_act3", mirror: false, ways: [] },
   opening: { who: { by: "enemy", enemy: LAMPLIGHTER, cast: CARTER }, says: "League pays a dollar a body. Finders keepers." },
   people: [],
   enemies: [cast(LAMPLIGHTER, CARTER), cast(MASKED_GUEST, "a masked gentleman")],

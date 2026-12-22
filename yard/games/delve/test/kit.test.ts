@@ -7,15 +7,17 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { clauses, createLog, encSim, legalAction, observe, payloadsOf, step } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
+import { flagFacts } from "../../../packages/wiki/src/cases.ts";
 import { game } from "../content/index.ts";
 import { KING } from "../content/act3/foes.ts";
 import { fightId } from "../content/fights.ts";
 import { foeId } from "../content/foes.ts";
 import type { Piece } from "../content/kit.ts";
 import { KIT, KIT_DOES, KIT_FLAGS } from "../content/kit.ts";
-import { shutBlocks } from "../mechanics/course/foes/index.ts";
+import { FOES, shutBlocks } from "../mechanics/course/foes/index.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import type { CourseState } from "../mechanics/types.ts";
+import { wikiData } from "../wiki/index.ts";
 import { courseIn } from "./helpers/course-fixture.ts";
 
 const STONE = STARTER.map((k) => ({ card: kindId(k), upgraded: true }));
@@ -176,12 +178,20 @@ describe("the keepers' things in the King's words", () => {
     }
   });
 
-  it("each of the King's moves says the thing that takes its part off, by name", () => {
-    const bucket = `mends ${KING.mends}, unless you have the bucket the King's menders patch him with`;
+  it("the King's moves and his rule say the things that take a part off them, by name, the bucket once for all his moves", () => {
+    const bucket = `mends ${KING.mends}`;
+    expect(FOES["stowe"]!.more!.filter((line) => /bucket/.test(line))).toEqual([`At each of his moves he mends ${KING.mends} of the health he has lost, unless you have the bucket the King's menders patch him with.`]);
     expect(said("Blow")).toMatch(new RegExp(`^\\d+ damage twice \\([^)]+\\) and ${bucket}$`));
     // His first Call and his first Stand in the Dark are the opener's (2026-12-22): no blow and no Rise, and the blow the shield takes.
     expect(said("Call the Rows")).toBe(bucket);
     expect(said("Stand in the Dark")).toMatch(new RegExp(`^\\d+ damage \\([^)]+\\), unless you have the shield that takes the King's first blow, gains \\d+ Guard and ${bucket}$`));
     for (const a of king.pattern.actions) expect(clauses(tc, a.effect), a.name).not.toMatch(/kit holds|morning|Stowe|dew|song|colour|warmth/);
+  });
+
+  // The rule names a thing in the thing's own words, or its entry says nothing of what it changes (2026-12-22, the bucket).
+  it("the wiki's entry of each thing that takes a part off his moves or his rule says so", () => {
+    const facts = flagFacts(game, wikiData.own);
+    const changes = (id: string) => JSON.stringify(facts.find((f) => f.id === id)!.changes);
+    for (const id of [KIT.dew, KIT.song, KIT.warmth]) expect(changes(id), id).toContain("The King");
   });
 });

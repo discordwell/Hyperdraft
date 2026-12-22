@@ -62,5 +62,10 @@ export const wake: Fight = {
     },
   ],
   spot: { district: "flats", spot: [0.38, 0.52] },
-  story: { speaker: "augie", knows: ["hill", "press"], cracked: [], passed: [], hands: {} },
+  story: {
+    speaker: "bust/dot", knows: ["hill", "press"],
+    cracked: ["There's a correction in the late edition, mister. Page nine. They regret you're alive."],
+    passed: ["You beat up your own mourners, mister. It's a good headline."],
+    hands: {},
+  },
 };

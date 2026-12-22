@@ -85,6 +85,13 @@ export function weigh(es: EncSim, s: LineState): void {
 /** The one the Receiver acts through: Velvet held up, or itself once it is out. */
 const atHer = (es: EncSim): EnemyState | undefined => heldUp(es) ?? es.enc.enemies.find((e) => e.hp > 0 && foeLineOf(es.game, e.enemy)?.role === "receiver");
 
+/** What a foe's hits gain with each turn from here: the interest of the one the Receiver acts through, once it has reached; 0 for any other. */
+export function interestOn(es: EncSim, s: LineState, uid: EnemyUid): number {
+  const id = receiverOf(es.game);
+  const h = id === null ? undefined : foeLineOf(es.game, id)?.habit;
+  return s.reached > 0 && h?.does === "interest" && atHer(es)?.uid === uid ? habitN(es, h) : 0;
+}
+
 /** The Block she has left goes on the foe who collects. */
 export function collect(es: EncSim, by: EnemyUid): void {
   const took = loseBlock(es, { unit: "player" }, es.enc.player.block);

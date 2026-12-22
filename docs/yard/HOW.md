@@ -27,6 +27,9 @@ line for the lead to read.
   under a minute. A fight with ground of its own starts from the run Student Driver has (`yard/games/broadside/rules/`: map, stops, shops,
   rewards), with a fight of its own put in; say so to the harness's lead first (branch `harness/main`), who moves it to
   `packages/run` in that hour.
+- **A world we choose ourselves** is never dreams or light, nor another worn theme (`BRIEF.md` 5.104 lists them), nor what a fresh agent says
+  first: ask a few for a hero and a world, and cross out what they agree on. Twelve asked on 12-22 all said salt or tolls, a debt or a tax
+  collector, and a disgraced woman called Oda, most with a mule. A comic world is not the safe choice either.
 - **Until he has touched the heart, build only what any fight would keep:** the run, the map, the pages. Not a world he has not picked,
   nor thirty cards.
 - **No judge reads a toy before he has the link.** Three or four toys: six and two artists put one machine at a load of 65.

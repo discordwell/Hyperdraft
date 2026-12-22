@@ -191,7 +191,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
         store.toTitle();
         if (!store.continueRun()) throw new Error("the save did not load");
       } else store.load(saveSession(store.pageGame, save));
-      store.timeline.finish();
+      store.timeline.end();
       await untilIdle();
     },
     place: async (tags) => {
@@ -234,6 +234,8 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     contrast: async (png) => (await import("./checks.ts")).textContrast(png),
     driveTo: async (view, maxSteps = 2000) => {
       for (let i = 0; i < maxSteps; i++) {
+        await untilIdle();
+        store.toDayCase();
         await untilIdle();
         const o = obs();
         if (o.screen.view === view) return true;

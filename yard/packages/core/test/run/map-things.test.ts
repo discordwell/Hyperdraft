@@ -49,12 +49,12 @@ const taking = (gives: string, does?: string): { readonly s: GameState; readonly
 };
 
 describe("a prize of one of several things", () => {
-  it("offers three different ones, each taken by its place, and no way past them", () => {
+  it("offers three different ones, each taken by its place, and a way past them all", () => {
     expect(states.length).toBeGreaterThan(0);
     for (const s of states) {
       const things = thingsOf(s);
       expect(new Set(things.map((t) => (t.gives === "deck" ? t.does : t.gives))).size).toBe(3);
-      expect(legalActions(game, s).map((l) => l.key).filter((k) => !k.startsWith("mech:"))).toEqual(["takeThing:0", "takeThing:1", "takeThing:2"]);
+      expect(legalActions(game, s).map((l) => l.key).filter((k) => !k.startsWith("mech:"))).toEqual(["takeThing:0", "takeThing:1", "takeThing:2", "leaveRelic"]);
       for (const t of things) if (t.gives === "card") expect(game.content.cards[t.card.card]!.rarity).toBe("rare");
       const page = observe(game, s).screen;
       expect(page.view === "reward" && page.choice.choice).toBe("thing");

@@ -46,11 +46,11 @@ function jabAt(id: "v2-cellar" | "v2-first-turn", uid: number, o: { readonly das
 
 describe("Augie's dash", () => {
   it("gives a far blow the time to run there, never jumping across the room in a frame", () => {
-    const { d, need, home, left, blow } = jabAt("v2-cellar", 4);
+    const { d, need, home, left, blow } = jabAt("v2-cellar", 5);
     // The cellar's far man stands about 1100 px from him: the dash needs most of half a second.
     expect(need).toBeGreaterThan(400);
     expect(blow - left).toBeGreaterThanOrEqual(need - 1);
-    const far = d.rigs.get(4)!.slot.final() - home;
+    const far = d.rigs.get(5)!.slot.final() - home;
     let most = 0;
     for (let t = left; t < blow; t += 1000 / 60) most = Math.max(most, Math.abs(feetOf(d, t + 1000 / 60) - feetOf(d, t)));
     // At 60 frames a second no frame moves him more than 90 px (the starting build: 238 px), and he gets there.

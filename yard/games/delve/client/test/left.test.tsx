@@ -81,6 +81,15 @@ describe("the cards left in the hand", () => {
     expect(handAfter(s).slice(0, 2)).toEqual(stays);
   });
 
+  // Regression (a fresh player, 2026-12-22): in the hand Ambush said its 15 with nobody there for it to hit.
+  it("a card that names a kind of foe with none there says so on the drawn hand, its number 0", () => {
+    const { s, uids } = dealt(["ambush", "pick"], []);
+    // On a phone the hand shows a card's name, and its number and words as it is held.
+    for (const [box, aim] of [["desk", null], ["phone", uids[0]!]] as const) expect(render(s, box, aim), box).toContain("Every foe here now was here from the start.");
+    const page = render(s), from = page.indexOf(`data-hand-card="${uids[0]}"`), card = page.slice(page.indexOf(">", from) + 1, page.indexOf("data-hand-card=", from + 20));
+    expect(card.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toMatch(/^Ambush 1 0 /);
+  });
+
   it("a Salt Pouch marks its card with nothing laid, and says no tier", () => {
     const { s, uids } = dealt(["pick", "brace"], [], ["delve_saltpouch"]);
     expect(marks(render(s), uids[0]!)).toEqual(["kept: Stays in your hand. After this Work it stays in your hand for next turn."]);
