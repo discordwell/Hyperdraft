@@ -101,7 +101,7 @@ function draw(s, n) { for (let i = 0; i < n; i++) { if (!s.deck.length) { s.deck
 /** foes: [0, kind, x, y, face], there from the start, the seed moves each a little; or [the turn at whose end it comes, kind, ahead of her, to her starboard, face against hers]. */
 export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], left = lights }) {
   const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: 2, ox: -8, oy: -8, x: 12, y: 0, face: 0, lights: left, lightsMax: lights, parts, speed: RULES.ahead, speeds: null, orders: RULES.orders, helm: null, anchored: 0, fire: 0, steam: 0, bays: Array(6).fill(null), tugs: Array(6).fill(null),
-    hand: [], deck: [], pile: [], foes: [], boats: [], torps: [], late: [], wake: [], warned: 0, next: 1, over: null }
+    hand: [], deck: [], pile: [], foes: [], boats: [], torps: [], late: [], wake: [], warned: 0, healed: 0, next: 1, over: null }
   for (let i = 0; i < 5; i++) rnd(s)
   s.y = 12 + Math.floor(rnd(s) * 4)
   for (const [t, kind, x, y, face] of foes) {
@@ -113,7 +113,7 @@ export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], 
   settle(s)
   return s
 }
-const foe = (s, kind, x, y, face) => ({ id: s.next++, kind, x, y, face, held: 0, pulled: 0, aims: 0, count: s.next % 2, took: 0, thrown: 0, to: null })
+const foe = (s, kind, x, y, face) => ({ id: s.next++, kind, x, y, face, held: 0, pulled: 0, aims: 0, count: s.next % 2, took: 0, had: 0, thrown: 0, to: null })
 /** What must reach it this turn. They fire before she does, so what it throws now is gone from it by then. */
 export const sizeOf = (f, soon = 0) => FOES[f.kind].size - Math.min(FOES[f.kind].throws ?? 0, f.thrown + soon)
 export const bodyOf = (f) => ({ id: fid(f), kind: f.kind, n: f.id, at: midOf(f), face: f.face, facing: [...D[f.face]], cells: cellsOf(f), hull: sizeOf(f, f.aims ? 1 : 0), hullMax: FOES[f.kind].size, throws: !!f.aims && sizeOf(f) > sizeOf(f, 1), big: f.kind === 'laden' ? 3.5 : FOES[f.kind].wide === 2 ? 3.1 : 2.1 })
@@ -213,10 +213,11 @@ export const canRing = (s, by) => has(s, 'telegraph') && !s.speeds && !s.over &&
 export function ring(s, by) { if (!canRing(s, by)) return false; s.speeds = { to: s.speed + by, in: s.delay }; s.orders--; say({ t: 'order', is: 'given', what: 'speed', by, in: s.delay }); return true }
 /** A Tug lies before the guns of its bay, but for Davits. */
 export const blocked = (s, b) => !!s.tugs[b] && !has(s, 'davits')
-export const canFire = (s) => !s.fire && !s.anchored && s.bays.some((c, b) => c && CARDS[c.card].count && !blocked(s, b))
+export const canFire = (s) => !s.fire && !s.anchored && s.bays.some((c, b) => count(s, b) && !blocked(s, b))
 export function fire(s) { if (!canFire(s) || s.orders < 1 || s.over) return false; s.fire = 1; s.orders--; say({ t: 'order', is: 'given', what: 'fire', in: 1 }); return true }
 export const fullSide = (s, q) => !!(s.bays[q] && s.bays[q + 1] && s.bays[q + 2])
-export const count = (s, b) => (s.bays[b] && CARDS[s.bays[b].card].count ? CARDS[s.bays[b].card].count(s, s.bays[b], b) * (fullSide(s, b - (b % 3)) ? RULES.full : 1) + (b % 3 === 1 && has(s, 'breech') ? PARTS.breech.more : 0) : 0)
+/** What bay b counts. 0: it does not fire, and its card stays (a Long Roll with no full side, All Hands alone). */
+export const count = (s, b) => { const n = s.bays[b] && CARDS[s.bays[b].card].count?.(s, s.bays[b], b); return n ? n * (fullSide(s, b - (b % 3)) ? RULES.full : 1) + (b % 3 === 1 && has(s, 'breech') ? PARTS.breech.more : 0) : 0 }
 
 // ---------------------------------------------------------------- END: her small ships, torpedoes, they fire, they go, she goes and fires, they aim
 export function end(s) {
@@ -231,7 +232,8 @@ export function end(s) {
   if (s.leave) { for (const f of s.foes) say({ t: 'gone', id: fid(f), at: midOf(f), why: 'left' }); s.foes = [] }
   s.leave = !s.late.length && s.foes.length && s.foes.every((f) => FOES[f.kind].size < 4) ? 1 : 0 // nobody big is left: the small ones fire once more and break off (the lead, 2026-12-22: no long tail once a fight is decided)
   won(s); if (s.over) { s.turn++; return s }
-  s.anchored = 0; for (const f of s.foes) { f.took = 0; f.pulled = 0; aim(s, f) }
+  s.anchored = 0; if (!s.healed && s.foes.some((f) => f.took)) s.healed = s.turn + 1 // the first turn on which somebody stands there whole again: it is said once
+  for (const f of s.foes) { f.had = f.took; f.took = 0; f.pulled = 0; aim(s, f) }
   s.steam = s.fire === 2 ? 1 : 0; s.fire = 0; s.orders = RULES.orders; s.turn++
   for (const c of s.bays) if (c) c.waited++
   if (!RULES.keep) { s.pile.push(...s.hand.map((c) => c.id)); s.hand = [] } draw(s, RULES.hand - s.hand.length); follow(s); spot(s); settle(s)
@@ -375,9 +377,10 @@ function moves(s, f, g, to, me = 10 + s.foes.indexOf(f)) {
 
 /** She goes: two ahead or one swing. Told to fire, every loaded bay goes off at the first thing that comes past, bow bay first. */
 function sail(s) {
-  const full = s.fire ? [fullSide(s, 0), fullSide(s, 3)] : [], brings = s.bays.map((c, b) => count(s, b)), like = s.bays.map((c, b) => { let q = c?.card, k = b; while (q && CARDS[q].copies && k % 3) q = s.bays[--k]?.card; return q })
+  const full = [fullSide(s, 0), fullSide(s, 3)], brings = s.bays.map((c, b) => (blocked(s, b) ? 0 : count(s, b))), like = s.bays.map((c, b) => { let q = c?.card, k = b; while (q && CARDS[q].copies && k % 3) q = s.bays[--k]?.card; return q })
   const p = { shape: 'her', at: [s.x, s.y], face: s.face }, by = s.helm && s.helm.in === 0 ? s.helm.by : 0
-  const guns = () => { if (s.fire) for (const b of [0, 3, 1, 4, 2, 5]) if (s.bays[b] && CARDS[s.bays[b].card].count && !blocked(s, b)) look(s, b, brings[b], CARDS[like[b]] ?? {}, full[b < 3 ? 0 : 1]) }
+  say({ t: 'brings', n: brings, full: { port: full[0], starboard: full[1] } }) // once they have fired: what the page says of her bays and of Fire is read here
+  const guns = () => { if (s.fire) for (const b of [0, 3, 1, 4, 2, 5]) if (s.bays[b] && brings[b]) look(s, b, brings[b], CARDS[like[b]] ?? {}, full[b < 3 ? 0 : 1]) }
   guns()
   if (by) { const q = B.turnsBy(p, by), was = B.nums(p); s.face = q.face; s.helm = null; say({ t: 'turn', id: 'me', at: [s.x, s.y], face: s.face, by, pivot: 0 }); under(s, q.nums); wake(s, was); guns() }
   else for (let i = 0; i < s.speed && !s.over; i++) {

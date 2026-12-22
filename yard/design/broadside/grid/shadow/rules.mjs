@@ -1,6 +1,6 @@
 // Her Shadow on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md.
 import { FIGHTS, NOTES, WORDS } from './words.mjs'
-import { B, CARDS, FOES, ROWS, RULES, W, asNow, blocked, bodyOf, canFire, canLay, canPull, canRing, cell, cellsOf, clone, count, course, end, fid, fire, fullSide, grid, inWake, isShip, lay, lineOf, listen, marksOf, newFight, pull, ring, shuffle, smallOf, speedNow, tugOf, wheel } from './core.mjs'
+import { B, CARDS, FOES, ROWS, RULES, W, asNow, berth, blocked, bodyOf, canFire, canLay, canPull, canRing, cell, cellsOf, clone, count, course, end, fid, fire, fullSide, grid, inWake, isShip, lay, lineOf, listen, marksOf, newFight, pull, ring, shuffle, smallOf, speedNow, tugOf, wheel } from './core.mjs'
 
 export const GRID = 'square'
 const n = (k, card) => Array(k).fill(card)
@@ -45,13 +45,15 @@ const PLACES = new Set(['at', 'cell', 'cells', 'from', 'line', 'shadow', 'wake',
 const told = (s, v, place = false) => (Array.isArray(v) ? (place && typeof v[0] === 'number' ? [v[0] + s.ox, v[1] + s.oy] : v.map((q) => told(s, q, place))) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, told(s, q, PLACES.has(k))])) : v)
 const outer = (s, b) => ROWS[b % 3].map((t) => cell(s, t, b < 3 ? -1 : 1))
 const beside = (s, b) => [1, 2].flatMap((n) => ROWS[b % 3].map((t) => cell(s, t, (b < 3 ? -1 : 1) * (1 + n)))) // a small ship goes out beside a bay: the water there takes the card as well
+/** Who lies where the small ship of bay b would start. */
+const inWay = (s, g, b) => { const [x, y] = berth(s, b), v = g[y * W + x], mine = v >= 70 ? s.torps[v - 70].mine : v >= 40, name = WORDS.kinds[v >= 70 ? 'torpedo' : v >= 40 ? s.boats[v - 40].kind : s.foes[v - 10]?.kind]?.name; return name ? `${mine ? 'Your' : v >= 70 ? 'Their' : 'A'} ${name} lies there` : 'Something lies there' }
 /** Why a lifted card cannot go on a bay: no press is swallowed (a fresh player, 2026-12-22, laid a Tug on a bay that had one, and nothing was said). */
 export function refuses(s, uid) {
   const c = s.hand.find((q) => q.uid === uid); if (!c) return []
   const id = asNow(s, c.id), g = grid(s), out = [], says = (b) => (s.orders < 1 && !CARDS[id].free ? 'No orders left' : id === 'tug' && s.tugs[b] ? 'A Tug is here already' : canLay(s, c.id, b, g) ? null
     : id === 'anchor' ? (marksOf(s, c.id).length ? null : s.helm ? 'The wheel is over already' : 'She is told to fire') : CARDS[id].now || id === 'fighters' ? (marksOf(s, c.id).length ? `This goes ${WORDS.cards[id].goes.replace(/^On/, 'on')}` : 'Nobody here for this now')
-    : isShip(id) && id !== 'tug' ? 'Something lies in the way' : s.bays[b] ? 'Loaded already' : null)
-  for (let b = 0; b < 6; b++) { const why = says(b); if (why) for (const at of [...outer(s, b), ...(isShip(id) ? beside(s, b) : [])]) out.push({ to: { own: at }, why }) }
+    : isShip(id) && id !== 'tug' ? inWay(s, g, b) : s.bays[b] ? 'Loaded already' : null)
+  for (let b = 0; b < 6; b++) { const why = says(b); if (why) for (const at of [...outer(s, b), ...(isShip(id) ? beside(s, b) : [])]) out.push({ to: { own: at }, why, ...(isShip(id) && id !== 'tug' && s.orders && { cell: berth(s, b) }) }) }
   return told(s, out)
 }
 export function legal(s) {
@@ -94,13 +96,11 @@ export function see(s) {
       bays: s.bays.map((c, b) => ({ bay: b, side: b < 3 ? 'port' : 'starboard', cells: outer(s, b), at: cell(s, ROWS[b % 3].reduce((x, y) => x + y) / ROWS[b % 3].length, b < 3 ? -1 : 1), id: c?.card ?? null, n: c && CARDS[c.card].count ? count(s, b) : null, takes: c?.takes ?? 0, tug: s.tugs[b]?.holds ?? 0 })),
       guns: { port: [0, 1, 2].map((b) => look(s, b)), starboard: [3, 4, 5].map((b) => look(s, b)) },
     },
-    foes: s.foes.map((f) => ({ ...bodyOf(f), aims: !!f.aims, held: f.held || f.pulled, wake: inWake(s, f), line: lineOf(f, g).map((l) => l.cells), fires: FOES[f.kind].every === 1 ? 1 : ((1 - f.count + FOES[f.kind].every) % (FOES[f.kind].sends ? 2 : FOES[f.kind].every)) + 1 })),
+    foes: s.foes.map((f) => ({ ...bodyOf(f), aims: !!f.aims, held: f.held || f.pulled, again: s.healed === s.turn ? f.had : 0, wake: inWake(s, f), line: lineOf(f, g).map((l) => l.cells), fires: FOES[f.kind].every === 1 ? 1 : ((1 - f.count + FOES[f.kind].every) % (FOES[f.kind].sends ? 2 : FOES[f.kind].every)) + 1 })),
     small: [...s.boats.map(smallOf), ...s.torps.map(smallOf), ...s.tugs.map((q, b) => q && tugOf(s, b)).filter(Boolean)],
     comes: s.late.filter((q) => !q.from).map((q) => ({ kind: q.kind, in: Math.max(1, q.t - s.turn + 1), cells: cellsOf(q), size: FOES[q.kind].size })),
   })
 }
-/** What her bays bring once the cards on `lost` are shot out: they fire before she does. */
-export function left(s, lost) { const c = clone(s); for (const b of lost) c.bays[b] = null; return { n: c.bays.map((q, b) => (q && CARDS[q.card].count && !blocked(c, b) ? count(c, b) : 0)), full: { port: fullSide(c, 0), starboard: fullSide(c, 3) } } }
 /** The same turn if she had lights enough to come through it: whom she comes down on is true even when she is lost first. */
 export const afloat = (s) => ({ ...s, lights: 99 })
 /** Which side of her everybody lies on: the rows beside the wheel. */
