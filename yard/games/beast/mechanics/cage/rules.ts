@@ -28,7 +28,7 @@ import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
+import { foeBreaks, foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
 import { CAGE_POOL, burstFright } from "./tuning.ts";
 import { partLeft, withinPart } from "./parts.ts";
 
@@ -620,13 +620,16 @@ function cutBars(s: CageState, ctx: RuleCtx, n: number): number {
 /**
  * A hit of `amount` on him by the thing `by` (A4 r3, the integrator; LN704, LN717, LN719): where it broke out of the cage
  * at this turn's end (`breaking`), the hit breaks bars first, one for each point and never more than stand, said where
- * they break; it returns what of the hit is left to reach him. Any other hit passes whole.
+ * they break; it returns what of the hit is left to reach him. So does every hit of a thing whose rule says it
+ * (cage/foes `breaks`), told as that rule's sign. Any other hit passes whole.
  */
 export function breakBars(s: CageState, port: CagePort, by: number, amount: number): number {
-  if (!(s.breaking ?? []).includes(by) || amount <= 0 || s.bars <= 0) return amount;
+  const out = (s.breaking ?? []).includes(by);
+  if ((!out && !foeBreaks(s, by)) || amount <= 0 || s.bars <= 0) return amount;
   const broke = Math.min(s.bars, amount);
   s.bars -= broke;
-  port.emit("breaks", broke, by);
+  if (out) port.emit("breaks", broke, by);
+  else port.sign({ foe: by, kind: "cutsBars", on: { bars: broke }, n: broke });
   return amount - broke;
 }
 

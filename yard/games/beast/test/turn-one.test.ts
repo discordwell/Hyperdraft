@@ -1,5 +1,5 @@
 // Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22) and in Act 3's two first ones (content/act3
-// `Piece.oneFirst`): how much may hit on it, and that what a thing winds up for is what it then does.
+// `Piece.hitFirst`): how much may hit on it, and that what a thing winds up for is what it then does.
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, EncounterView, GameState } from "../../../packages/core/src/index.ts";
@@ -117,6 +117,19 @@ describe.each(["regular", "hard"] as const)("Act 3's first room on %s", (difficu
       expect(first.run.hp - endTurn(first).run.hp, p.key).toBe(5);
       const second = signs(endTurn(first));
       for (const [i, x] of said.entries()) if (x.hits === 0) expect([p.key, second[i]!.hits, second[i]!.winds]).toEqual([p.key, x.winds, null]);
+    }
+  });
+});
+
+// 2026-12-22: SCP-079 and SCP-682 each opened on 20 with their two crawlers, in the rooms that ended eleven of the
+// twenty-five test runs that entered them.
+describe.each(["regular", "hard"] as const)("SCP-079's room and SCP-682's on %s", (difficulty) => {
+  it("have two things hit on turn one, for 10 together, and the third hit next turn for just what its sign said", () => {
+    for (const key of ["a3_machine_room", "a3_reptile"]) {
+      const first = enter(key, difficulty);
+      const said = signs(first);
+      expect([key, said.map((x) => [x.hits, x.winds])]).toEqual([key, [[5, null], [5, null], [0, 5]]]);
+      expect(signs(endTurn(first))[2]!.hits, key).toBe(5);
     }
   });
 });
