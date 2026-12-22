@@ -14,10 +14,10 @@ import { startEncounter } from "../engine/encounter.ts";
 import { favorDef } from "../engine/favors.ts";
 import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "../query.ts";
 import type { OfferSlot } from "./economy.ts";
-import { goldBounds, goldMid, goldText, offerSlots } from "./economy.ts";
+import { economyValue, goldBounds, goldMid, goldText, offerSlots } from "./economy.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
-import { dealtAct } from "./deal.ts";
+import { dealtAct, midpointsOf } from "./deal.ts";
 import { moneyWord, relicWord, wordsOf } from "../text/words.ts";
 import { article } from "../text/grammar.ts";
 
@@ -278,9 +278,11 @@ export function flagReaders(game: Game, run: RunState, flag: FlagId, day: number
   const content = game.content;
   const lastDay = content.economy.daysPerAct;
   const late = actDef(game, run).lateCase;
+  // A midpoint the run was not dealt never comes, in this act or a later one.
+  const never = new Set(content.acts.flatMap((a) => midpointsOf(a).filter((l) => l !== dealtAct(a, run).midpoint)).flatMap((l) => routeCases(leadDef(content, l))));
   // This act's cases a lead can still reach (a board day), or its late case on its own day or before.
   const ahead = (c: CaseDef): boolean => (day <= lastFreeDay(game, run) || (c.id === late && day < lastDay)) && caseIsPlayable(game, run, c.id);
-  const out: CaseDef[] = Object.values(content.cases).filter((c) => c.tier !== "boss" && (c.act > run.act || (c.act === run.act && ahead(c))) && caseReads(game, c).has(flag));
+  const out: CaseDef[] = Object.values(content.cases).filter((c) => c.tier !== "boss" && !never.has(c.id) && (c.act > run.act || (c.act === run.act && ahead(c))) && caseReads(game, c).has(flag));
   for (const act of content.acts.map((a) => dealtAct(a, run))) {
     const bossAhead = act.act > run.act || (act.act === run.act && day <= lastDay);
     if (!bossAhead) continue;
@@ -678,6 +680,8 @@ export function joinsTake(kase: Pick<CaseDef, "tier">, soured: boolean): boolean
 
 /** What this act's fights of a tier pay: one number, or a range (content `goldRange`). `stop`: the map stop's own gold, in their place. */
 export function tierGold(game: Game, run: RunState, tier: CaseTier, times = 1, stop?: Gold): GoldRange {
+  // A relic that ends the fights' own pay (`Economy` "noFightGold").
+  if (economyValue(game, run, "noFightGold") > 0) return { min: 0, max: 0 };
   const { lo, hi } = goldRange(game.content.economy, tier, times, game.content.acts.find((a) => a.act === run.act), stop);
   return { min: lo, max: hi };
 }

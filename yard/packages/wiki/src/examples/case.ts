@@ -322,7 +322,7 @@ export const passedByFighting: RunExample = {
 
 /**
  * A cleared room brings the first wave still to come, and an elite's last wave comes back each time its room is cleared,
- * so Big Sal's ledger still has to be read. Upgraded Double Crosses side by side are all Paired: 11 and 11 more each,
+ * so Big Sal's ledger still has to be read. Upgraded Blackjacks side by side are all Paired: 5 four times each,
  * each hit with Brass Knuckles' 2 Grit. Since tune-fights (2026-12-06) one boy keeps Sal's door.
  */
 export const eliteWaveAgain: RunExample = {

@@ -126,6 +126,8 @@ export type PlayPreview = {
   readonly push: number;
   /** What the cage pays after the play (`CageView.pays`). */
   readonly pays: CageView["pays"];
+  /** The cards a won fight would give after the play, and the cell that wears them (`CageView.offer`). */
+  readonly offer?: CageView["offer"];
   readonly door: DoorForecast;
   readonly block: number;
   /** His health after the play: Final Round holds a short door for some of it (2026-12-22). */
@@ -140,6 +142,8 @@ export type PlayPreview = {
   /** What the things' own rules do as the card plays, and what they would then do as he ends the turn (`CageTurn.signs`). */
   readonly does: readonly FoeSign[];
   readonly signs: readonly FoeSign[];
+  /** The cards an antimemetic field takes from his hand as this play is done (cage/field.ts): how many, never which. */
+  readonly takes: number;
   /** `CageTurn.typed` after the play. */
   readonly typed: Readonly<Record<string, number>>;
   readonly things: Readonly<Record<string, ThingAfter>>;
@@ -170,6 +174,8 @@ export type CageTurn = {
   readonly chalk: number;
   /** What the things' own rules would do as he ends the turn now, to the end of their moves, in order: the signs of the forecast's own copy (mechanics/cage/foes; 2026-12-22). */
   readonly signs: readonly FoeSign[];
+  /** The thing whose antimemetic field takes his cards, by its uid, and whether the next card he plays costs him one of his hand; null with none (cage/field.ts `fieldAhead`). */
+  readonly field: { readonly by: number; readonly next: boolean } | null;
   /** The Fright a Typewriter's noise would give each thing as the turn ends, by uid: his loudest card's, landing once more (foes/typewriter.ts). None without one. */
   readonly typed: Readonly<Record<string, number>>;
 };
@@ -234,9 +240,9 @@ export type BeastObs = Observation & {
  * what a Hard fight or an act's boss paid on top (core's tier pay, the pack's `economy.gold`; LN540), the number its
  * close drew, and the tier's range it drew from (`lo` to `hi`, one number where the tier is flat); absent after a plain
  * fight. `extra`: every other coin the fight brought, by the name of what brought it (a trophy, the room's bonus, the
- * dares won), less than none for pay given back for the bonus; absent for none. `short`: a word for it where a phone has no room.
+ * dares won), less than none for pay given back for the bonus; absent for none. `short`: a word for it where a phone has no room; `glyph`: its mark there, beside others.
  */
-export type Paid = { readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number }; readonly extra?: readonly { readonly name: string; readonly n: number; readonly short?: string }[] };
+export type Paid = { readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number }; readonly extra?: readonly { readonly name: string; readonly n: number; readonly short?: string; readonly glyph: GlyphName }[] };
 
 // ---- what the views hold (slice.tsx) ----------------------------------------------------------------------------------
 
@@ -470,6 +476,7 @@ export const VALUE = {
   pays: (k: number) => `pays:${k}`,
   paysMost: (k: number) => `pays-most:${k}`,
   cellPays: (i: number) => `cell-pays:${i}`,
+  offerCards: "offer-cards",
   /** A thing's Fright (panic included), its nerve, its panic, what it pushes with, and how many times it got out (its Cornered). */
   fright: (fig: FigureId) => `fright:${fig}`,
   nerve: (fig: FigureId) => `nerve:${fig}`,
@@ -503,7 +510,6 @@ export const VALUE = {
   paidTier: "paid-tier",
   /** Every other coin that fight brought, by its place in `Paid.extra`; all of them and the tier's as one; and all it paid. */
   paidExtra: (i: number) => `paid-extra:${i}`,
-  paidMore: "paid-more",
   paidAll: "paid-all",
   /** A cell of his block between fights, by its place: its heads and its days. */
   cellHeads: (i: number) => `cell-heads:${i}`,
@@ -532,7 +538,7 @@ export const GLYPHS = [
   "creeped", "jittery", "onCamera", "guest",
   // 2026-12-22: what a card counts of a thing: any kind of mark on it, and the cards aimed at it this turn
   "mark", "aimed",
-  // intents: a blow, a guard's Cut the Bars, a boss's call, a move lost, unread
+  // intents: a blow, a cut of the bars, a boss's call, a move lost, unread
   "hit", "cut", "call", "lost", "unread",
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and a nerve in parts
   "swing", "parts",
@@ -562,6 +568,8 @@ export type SignMark = { readonly key: string; readonly glyph: GlyphName; readon
 export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   slips: "burst",
   stepsOver: "burst",
+  follows: "runs",
+  cutsBars: "cut",
   stepsOut: "burst",
   walksIn: "push",
   rams: "hit",

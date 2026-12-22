@@ -15,7 +15,7 @@ import { EAR_TAG, game } from "../content/index.ts";
 import { ACTS, ROOMS } from "../content/fights.ts";
 import { CHART } from "../content/map.ts";
 import { FITTINGS } from "../content/fittings.ts";
-import { FLAGGED, STRENGTH } from "../content/foes.ts";
+import { FLAGGED, PRESS, STRENGTH } from "../content/foes.ts";
 import type { FightKey, FoeKey } from "../content/keys.ts";
 import { CARD_KEYS, CINDER, DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, FIRST_KEYS, FITTING_KEYS, FOE_KEYS, STARTER, card, fight, fitting, foe } from "../content/keys.ts";
 import { CARD_DEFS } from "../mechanics/train/cards.ts";
@@ -73,12 +73,16 @@ function playInText(runSeed: number, difficulty: Difficulty): TextRun {
   return { result: state.screen.result, commands, screens, fights, acts: state.run.act };
 }
 
-/** A move as the table below writes it: "hit 5", "car:rear 8", "drag 2", "board:rear", "block 6", "+1" (its Strength). */
+/** A move as the table below writes it: "hit 5", "car:rear 8", "drag 2", "board:rear", "block 6", "+1" (its Strength, and 1 more for each `PRESS` it has). */
 function said(op: Op): string {
   if (op.op === "attack") return `${op.flags?.[0] ?? "hit"} ${String(op.amount)}${op.times === 1 ? "" : `x${String(op.times)}`}`;
   if (op.op === "mech") return op.n === 0 ? op.ev : `${op.ev} ${String(op.n)}`;
   if (op.op === "gainBlock") return `block ${op.amount}`;
-  if (op.op === "applyStatus") return `+${String(op.stacks)}`;
+  if (op.op === "applyStatus") {
+    const n = op.stacks;
+    const pressed = typeof n !== "number" && n.per === 1 && n.of.count === "statusStacks" && n.of.status === op.status && n.of.target.sel === "self" && n.of.every === PRESS;
+    return pressed ? `+${n.base}` : `+${JSON.stringify(n)}`;
+  }
   return op.op;
 }
 
@@ -102,19 +106,19 @@ const NUMBERS: Readonly<Record<FoeKey, { readonly hard: readonly string[]; reado
   heeler: { hard: ["26", "hit 6, +1", "car:rear 8, +1"], regular: ["22", "hit 5, +1", "car:rear 7, +1"] },
   rustler: { hard: ["30", "hit 6", "board:rear, +1", "again", "car:mine 8, +1", "hit 8, +1"], regular: ["26", "hit 5", "board:rear, +1", "again", "car:mine 7, +1", "hit 7, +1"] },
   brand_inspector: { hard: ["100", "board:front, +1", "again", "hit 13, +1", "car:mine 15, +1"], regular: ["85", "board:front, +1", "again", "hit 12, +1", "car:mine 14, +1"] },
-  hangman: { hard: ["140", "hit 9, +1", "block 9, hit 8, +1", "hit 13, +1"], regular: ["119", "hit 8, +1", "block 9, hit 7, +1", "hit 12, +1"] },
+  hangman: { hard: ["110", "hit 9, +1", "block 9, hit 8, +1", "hit 13, +1"], regular: ["94", "hit 8, +1", "block 9, hit 7, +1", "hit 12, +1"] },
   hook_car: { hard: ["44", "hook", "hit 6"], regular: ["37", "hook", "hit 5"] },
-  rail_gang: { hard: ["116", "drag 1, hit 9", "hit 13, +1"], regular: ["99", "drag 1, hit 8", "hit 12, +1"] },
-  committee_man: { hard: ["50", "car:front 10, +1", "hit 9, +1"], regular: ["43", "car:front 9, +1", "hit 8, +1"] },
-  repo_man: { hard: ["76", "board:third, +1", "again", "car:mine 12, +1", "hit 12, +1"], regular: ["65", "board:third, +1", "again", "car:mine 11, +1", "hit 11, +1"] },
+  rail_gang: { hard: ["116", "drag 1, hit 6", "hit 9, +1"], regular: ["99", "drag 1, hit 5", "hit 8, +1"] },
+  committee_man: { hard: ["39", "car:front 8, +1", "hit 7, +1"], regular: ["33", "car:front 7, +1", "hit 6, +1"] },
+  repo_man: { hard: ["59", "board:third, +1", "again", "car:mine 9, +1", "hit 9, +1"], regular: ["50", "board:third, +1", "again", "car:mine 8, +1", "hit 8, +1"] },
   slag_ladle: { hard: ["60", "light:hardest, hit 7", "hit 14, +1", "light:front, hit 9"], regular: ["51", "light:hardest, hit 6", "hit 13, +1", "light:front, hit 8"] },
-  company_town: { hard: ["220", "town 8"], regular: ["187", "town 7"] },
-  town_model: { hard: ["23", "hit 6", "car:rear 6"], regular: ["20", "hit 5", "car:rear 5"] },
-  tie_burner: { hard: ["200", "drag 1, hit 11, +1", "hit 19, +1"], regular: ["170", "drag 1, hit 10, +1", "hit 18, +1"] },
-  outrider: { hard: ["65", "hit 11, +1", "car:rear 11, +1"], regular: ["55", "hit 10, +1", "car:rear 10, +1"] },
-  coyote: { hard: ["105", "board:rear, +1", "again", "car:mine 13, +1", "hit 13, +1"], regular: ["89", "board:rear, +1", "again", "car:mine 12, +1", "hit 12, +1"] },
-  drover: { hard: ["300", "hit 21, +1", "drag 1, hit 14, +1", "car:front 25, +1"], regular: ["255", "hit 20, +1", "drag 1, hit 13, +1", "car:front 24, +1"] },
-  devil: { hard: ["380", "hit 18, +1", "drag 1, hit 12, +1", "pull, hit 14, +1", "hit 12x2, +1"], regular: ["323", "hit 17, +1", "drag 1, hit 11, +1", "pull, hit 13, +1", "hit 11x2, +1"] },
+  company_town: { hard: ["300", "town 8"], regular: ["255", "town 7"] },
+  town_model: { hard: ["23", "hit 8, +2", "car:rear 8, +2"], regular: ["20", "hit 7, +2", "car:rear 7, +2"] },
+  tie_burner: { hard: ["140", "drag 1, hit 7, +1", "hit 10, +1"], regular: ["119", "drag 1, hit 6, +1", "hit 9, +1"] },
+  outrider: { hard: ["54", "hit 7, +1", "car:rear 7, +1"], regular: ["46", "hit 6, +1", "car:rear 6, +1"] },
+  coyote: { hard: ["80", "board:rear, +1", "again", "car:mine 8, +1", "hit 8, +1"], regular: ["68", "board:rear, +1", "again", "car:mine 7, +1", "hit 7, +1"] },
+  drover: { hard: ["250", "hit 16, +1", "drag 1, hit 11, +1", "car:front 19, +1"], regular: ["213", "hit 15, +1", "drag 1, hit 10, +1", "car:front 18, +1"] },
+  devil: { hard: ["300", "hit 15, +1", "drag 1, hit 10, +1", "pull, hit 12, +1", "hit 10x2, +1"], regular: ["255", "hit 14, +1", "drag 1, hit 9, +1", "pull, hit 11, +1", "hit 9x2, +1"] },
 };
 
 /** Where each foe stands, and its part in a boss's fight. */
@@ -232,13 +236,13 @@ describe("the probe pack", () => {
   });
 
   it("puts nothing on top of the foes' own numbers on Hard: a boss and a hard fight's foe open at the health written", () => {
-    expect([shown(opened("a1_hangman", "hard")).map((x) => x[0]), shown(opened("a1_hangman", "regular")).map((x) => x[0])]).toEqual([[140, 44], [119, 37]]);
-    expect([shown(opened("a3_drovers", "hard"))[0]![0], shown(opened("a3_drovers", "regular"))[0]![0]]).toEqual([300, 255]);
+    expect([shown(opened("a1_hangman", "hard")).map((x) => x[0]), shown(opened("a1_hangman", "regular")).map((x) => x[0])]).toEqual([[110, 44], [94, 37]]);
+    expect([shown(opened("a3_drovers", "hard"))[0]![0], shown(opened("a3_drovers", "regular"))[0]![0]]).toEqual([250, 213]);
   });
 
   it("builds the Company Town's models at the difficulty's health, each bigger than the last", () => {
     const models = (difficulty: Difficulty): number[] => shown(turnOn(turnOn(opened("a2_town", difficulty)))).map((x) => x[0]).slice(1);
-    expect([models("hard"), models("regular")]).toEqual([[23, 29], [20, 25]]);
+    expect([models("hard"), models("regular")]).toEqual([[23, 33], [20, 29]]);
   });
 
   it("starts two of a kind a move apart, and the Coyotes together", () => {

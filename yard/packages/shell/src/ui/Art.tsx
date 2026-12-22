@@ -23,7 +23,8 @@ function Drawn(props: Props) {
   const size = { w: props.w, h: props.h };
   const r = resolveArt(art, props.artKey, size);
   useHeld(r.status === "drawn" ? standInWaits(art, props.artKey, size) : []);
-  const c = useComing(r.url, () => standInUrl(art, props.artKey, size));
+  const at = props.style?.objectPosition;
+  const c = useComing(r.url, () => standInUrl(art, props.artKey, size), { across: props.w, fit: props.fit ?? "cover", ...(typeof at === "string" ? { at } : {}) });
   return (
     <img
       ref={c.ref}

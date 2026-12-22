@@ -62,7 +62,7 @@ function CallingCard(props: { readonly m: EncounterModel; readonly face: HandCar
   const drag = dragOf(store);
   const uid = face.uid as CardUid;
   const phone = m.layout.phone === true;
-  const tip = useTip({ title: face.name, line: `${face.text} Once, any time on your turn, for nothing. Or spend him on the case: ${face.symbols.length} ${face.symbols[0] ?? ""}.` }, { acts: true });
+  const tip = useTip({ page: "t:favor", title: face.name, line: `${face.text} Once, any time on your turn, for nothing. Or spend him on the case: ${face.symbols.length} ${face.symbols[0] ?? ""}.` }, { acts: true });
   const flying = drag.get()?.uid === uid || drag.getBack()?.uid === uid;
   const style: CSSProperties = {
     zIndex: "var(--z-live)", display: "flex", alignItems: "center", padding: `0 ${phone ? 6 : 10}px`, textAlign: "left", fontSize: phone ? PHONE.text : "var(--fs-md)", lineHeight: 1.05, cursor: "grab",
@@ -100,7 +100,7 @@ function Raised(props: { readonly m: EncounterModel; readonly face: HandCardView
   const aiming = snap.aiming === face.uid;
   return (
     <div data-raised={face.uid} style={{ position: "absolute", left: rect.x + rect.w + 10, top: y, width: card.w, zIndex: "var(--z-preview)" }}>
-      <Card face={face} act={m.act} w={card.w} h={card.h} uid={face.uid as CardUid} playable={face.playable} tips typeWord={false} />
+      <Card face={face} act={m.act} w={card.w} h={card.h} trueSize uid={face.uid as CardUid} playable={face.playable} tips typeWord={false} />
       <div data-card-controls={face.uid} data-words="prompt" style={{ display: "flex", marginTop: 4, height: foot - 4 }}>
         {control.kind === "play" && (
           <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1 }}>

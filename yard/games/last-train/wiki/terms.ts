@@ -18,7 +18,7 @@ import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { FITTINGS } from "../content/fittings.ts";
-import { FOES, STRENGTH } from "../content/foes.ts";
+import { FOES, PRESS, STRENGTH } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FittingKey, FoeKey } from "../content/keys.ts";
 import { ashTuning } from "../mechanics/ash/tuning.ts";
@@ -819,7 +819,7 @@ export const terms: GameTerms = {
       kind: "status",
       forms: ["Strength"],
       short: "Each of the foe's hits does that much more. It never wears off.",
-      page: ["Most foes gain 1 with every move they make, so a long fight gets harder.", "The number over a foe already counts it.", `${foe("hangman")} also gains ${t.hangmanStep} for each card its hook holds, and loses that when the ${foe("hook_car")} falls.`],
+      page: [`Most foes gain 1 with every move they make, and 1 more for each ${PRESS} they already have. So a long fight gets harder, and then much harder: Block alone holds for a while, not for ever.`, "The number over a foe already counts it.", `${foe("hangman")} also gains ${t.hangmanStep} for each card its hook holds, and loses that when the ${foe("hook_car")} falls.`],
       rules: [],
     }),
     row({
@@ -856,11 +856,12 @@ export const terms: GameTerms = {
       name: "model",
       kind: "term",
       forms: ["models?"],
-      short: `What ${inside(foe("company_town"))} builds. It builds one whenever fewer than ${numberWord(t.townModels)} stand, and each is tougher than the last.`,
+      short: `What ${inside(foe("company_town"))} builds out of its own health. It builds one whenever fewer than ${numberWord(t.townModels)} stand, and each is tougher than the last.`,
       page: [
         `The first has ${town.hp} health, and each after it ${town.step} more.`,
         "They stand in the way, so your carriages hit them before the Town. A card you play can hit the Town past them.",
-        `With ${numberWord(t.townModels)} standing, the Town shells you and your back carriage for ${town.shell} each instead.`,
+        "Each costs the Town as much health as the model has, so every model you beat brings the Town nearer its fall.",
+        `With ${numberWord(t.townModels)} standing, or too little health left for the next, the Town shells you and your back carriage for ${town.shell} each instead.`,
         `You don't have to beat them. When ${inside(foe("company_town"))} falls, the fight is won and they go with it.`,
       ],
       rules: ["train.end", "train.in-the-way"],

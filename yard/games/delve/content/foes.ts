@@ -26,7 +26,7 @@ import { ACT_ONE_ENEMIES, ACT_ONE_FOE_KEYS } from "./act1/foes.ts";
 import type { ActTwoKey } from "./act2/foes.ts";
 import { ACT_TWO_KEYS, sizedTwo } from "./act2/foes.ts";
 import type { Act3Key } from "./act3/foes.ts";
-import { ACT3_ENEMIES, ACT3_FOE_KEYS } from "./act3/foes.ts";
+import { ACT3_ENEMIES, ACT3_FOE_KEYS, act3FoeId } from "./act3/foes.ts";
 import { onHard } from "./hard.ts";
 import { RISE } from "./statuses.ts";
 
@@ -196,6 +196,15 @@ export const ENEMIES: readonly EnemyDef[] = [
   ...ACT_TWO_KEYS.map((k) => sizedFor(k, COURSE_TUNING.lengths)),
   ...ACT3_ENEMIES.map((e, i) => onHard(ACT3_FOE_KEYS[i]!, e)),
 ];
+
+/**
+ * The health each kind the noise wakes in Acts 2 and 3 comes in at on Hard, by its id (the noise's tuning `hardHp`): its
+ * own there before Hard's growth (hard.ts `GROWS`). 2026-12-22, as asked: "What the noise wakes must not grow with the
+ * growth." A longer fight digs more, so it wakes more; what it wakes made it longer again.
+ */
+export const WOKEN_ON_HARD: Readonly<Record<string, number>> = Object.fromEntries(
+  [...(["eel", "crawler"] as const).map((k) => sizedTwo(k, placeSize("salt", COURSE_TUNING.lengths))), ...ACT3_ENEMIES.filter((e) => (["hound", "hallminer"] as const).some((k) => e.id === act3FoeId(k)))].map((e) => [e.id, e.hardBaseHp ?? e.hp]),
+);
 
 /**
  * The content paths, each with its value, that size the pack's foes for courses of `lengths` blocks: what a fork's arm

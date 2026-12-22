@@ -180,7 +180,7 @@ export const playerRules: Readonly<Record<number, string>> = {
 
   // Days and leads
   106: "An act has 12 days, and on each day you do exactly one thing.",
-  107: "Act 1's day 1 is its cold open, a fixed case, one of three (rule 150); a later act's day 1 shows the board, with the act's first case on one of its leads; in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, which in the last act takes the form for the kit (rule 193).",
+  107: "Act 1's day 1 is its cold open, a fixed case, one of four (rule 150); a later act's day 1 shows the board, with the act's first case on one of its leads; in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, which in the last act takes the form for the kit (rule 193).",
   108: "On every other day to day 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).",
   109: "You may take at most 4 off-duty actions in an act: none before you have followed a lead in it, and none on the day after another. Unused ones are lost when the act ends.",
   110: "The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the shop** (buy cards and relics, or have a card removed). Looking at one first costs nothing.",
