@@ -42,8 +42,8 @@ export function brings(bet: Bet, who: Who): Brings {
   return { ...end[who], if: !bet.won || !bet.lost ? null : who };
 }
 
-/** Good for you or bad for you: their gain is your loss. */
-export const wayOf = ([, usual]: Span, who: Who): 'good' | 'bad' => (usual > 0 === (who === 'you') ? 'good' : 'bad');
+/** Good for you or bad for you: their gain is your loss. Neither, where it is mostly nothing. */
+export const wayOf = ([, usual]: Span, who: Who): 'good' | 'bad' | undefined => (usual ? (usual > 0 === (who === 'you') ? 'good' : 'bad') : undefined);
 
 export const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 /** "+6"; "~+6" where that is only the usual. */

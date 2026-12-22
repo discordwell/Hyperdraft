@@ -13,7 +13,7 @@ export const pxFor = (size: number) => STEPS.find((p) => p >= size * dense() * 0
 
 type Picture = CanvasImageSource & { width: number; height: number };
 
-/** `late`: how far the afternoon has gone, from 0 to 1. Its light is painted onto the picture: laid over the page it would be mixed anew with every move of a tail. */
+/** A picture takes no touch: what it lies on does. `late`: how far the afternoon has gone, from 0 to 1. Its light is painted onto the picture: laid over the page it would be mixed anew with every move of a tail. */
 export function Sheet({ of, late, className, style }: { of: Picture | undefined; late?: number; className?: string; style?: CSSProperties }) {
   const own = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
@@ -32,7 +32,7 @@ export function Sheet({ of, late, className, style }: { of: Picture | undefined;
     g.fillStyle = light;
     g.fillRect(0, 0, c.width, c.height);
   }, [of, late]);
-  return <canvas ref={own} className={className} style={style} aria-hidden />;
+  return <canvas ref={own} className={className} style={{ pointerEvents: 'none', ...style }} aria-hidden />;
 }
 
 const at = ([x, y, w, h]: Box, u: number): CSSProperties => ({ left: x * u, top: y * u, width: w * u, height: h * u });
