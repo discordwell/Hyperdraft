@@ -159,6 +159,11 @@ class TableGame:
         """Whether the move just made, which turned something up, told so much that a guest's line stops there to be thought over."""
         return True
 
+    def goes_on(self, before: dict[str, Any], after: dict[str, Any]) -> bool:
+        """Whether a guest's line goes on after an answer in ``lets`` that led from the one board of its side to the other: not
+        where that turned up something worth a new thought."""
+        return True
+
     def line(self, moves: Sequence[Action]) -> list[str]:
         """The words of a line that is not played yet. Its labels were made in one deal of what is hidden: a game whose labels
         would name there what is only guessed says less."""
