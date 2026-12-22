@@ -31,10 +31,10 @@ export const take = (v, card, part) => ({ ...v, leg: v.leg + 1, offer: null, dec
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 export function pages(rules, words) {
   const cards = words.cards ?? {}, parts = words.parts ?? {}, lights = words.hull ?? 'hull', all = legs(rules)
-  const face = (id, n = 1) => { const w = cards[id] ?? { name: id, text: '' }; return `<div class="card${w.text.length > 66 ? ' long' : ''}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}${n > 1 ? `<b>${n}×</b>` : w.cost != null ? `<b>${w.cost}</b>` : ''}</header><p>${esc(w.text)}</p><footer>${esc(w.goes ?? '')}</footer></div>` }
+  const face = (id, n = 1) => { const w = cards[id] ?? { name: id, text: '' }; return `<div class="card${w.text.length > 66 ? ' long' : ''}" data-pic="${esc(w.pic ?? id)}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}${n > 1 ? `<b>${n}×</b>` : w.cost != null ? `<b>${w.cost}</b>` : ''}</header><p>${esc(w.text)}</p><footer>${esc(w.goes ?? '')}</footer></div>` }
   /** words.seat(id or null, the parts she has): a small drawing of her, with the place of that part and its guns lit. It stands in the fourth place, beside the three parts. */
   const seat = (id, v) => (words.seat ? words.seat(id, v.parts) : '')
-  const part = (id) => `<div class="card part"><header>${esc(parts[id]?.name ?? id)}</header><p>${esc(parts[id]?.text)}</p><footer>On her deck</footer></div>`
+  const part = (id) => `<div class="card part" data-pic="${esc(parts[id]?.pic ?? id)}"><header>${esc(parts[id]?.name ?? id)}</header><p>${esc(parts[id]?.text)}</p><footer>On her deck</footer></div>`
   const pick = (what, id, html, on) => `<button class="pick${on ? ' on' : ''}" data-pick="${what}:${id}">${html}</button>`
   /** The deck as it is, or as it will be with what is chosen: then what is new is marked. What a new card would do in it is for the player to see. */
   function deck(v, was = v.deck) {

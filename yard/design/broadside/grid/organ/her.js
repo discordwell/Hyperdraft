@@ -24,7 +24,7 @@ let phone = false, floor, space, light, air, clock = 0, she = null
 export function begin(s, o = {}) {
   phone = !!o.phone; U.uFine.value = phone || without('windows') ? 0 : 1
   space = s; s.covered = true /* the ice lies under all of the picture */; s.dir.copy(SUN); s.sun.color.set('#ffd9b0'); s.sun.intensity = 3.6; s.scene.children.find((c) => c.isHemisphereLight).color.set('#7d8fc4')
-  s.sun.shadow.autoUpdate = false; light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); air = weather({ phone }); s.scene.add(floor = ice(), curtains(), splinters(), light); if (air.steam) s.scene.add(air.steam); globalThis.setTimeout(tune, 900)
+  s.sun.shadow.autoUpdate = false; light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); air = weather({ phone }); s.scene.add(floor = ice(), ...[curtains(), splinters()].map((m) => Object.assign(m, { name: 'spout' })), light); if (air.steam) s.scene.add(air.steam); globalThis.setTimeout(tune, 900)
 }
 /** The seconds of a side of n guns. A few guns are a short breath; all of them are the hush, the chord and the quiet after it. */
 export const pace = (n, some) => ({ first: some ? lerp(0.4, 0.8, clamp((n - 1) / 4)) : 0.8, span: Math.min(2.6, some ? 0.12 + 0.22 * n : 0.4 + 0.22 * n), rest: 0.5 + 0.16 * Math.min(n, 5), len: -1 })
@@ -39,7 +39,7 @@ function layout(p, load) {
   p.of = new Map(); for (const g of p.body.pipes) p.of.set(g, near(g)); for (const g of p.body.guns) { const q = near(g); p.of.set(g, q && (g.end || Math.abs(q.x - g.x0) <= 25.1) ? q : null) } // the pipes past the last gun are that gun's too; the trumpets are only where a row begins
   /* a notch between two parts, so that they can be counted: not between seven, for then they are one side and nobody counts */
   const notch = (g) => { const q = p.of.get(g); if (!q || q.n > 6) return 0; const c = g.end ? g.u * 75 : g.x, m = g.end ? q.z : q.x, d = Math.abs(c - m); return p.parts.some((o) => o !== q && o.end === q.end && o.s === q.s && Math.sign((g.end ? o.z : o.x) - m) === Math.sign(c - m)) && Math.abs(d - 25) < (g.end ? 2.6 : g.main ? g.R * 1.03 : g.R) ? 0.62 : 0 }
-  p.laid = (p.laid ?? 0) + 1; p.body.stand((g) => (g.end && !p.of.get(g) ? 1 : Math.max(notch(g), ...p.bolted.map((b) => (Math.abs(g.x - b.x) < 25 && Math.abs(g.z - b.z) < 25 ? 0.93 : 0)))))
+  p.laid = (p.laid ?? 0) + 1; p.body.stand(p.down = (g) => (g.end && !p.of.get(g) ? 1 : Math.max(notch(g), ...p.bolted.map((b) => (Math.abs(g.x - b.x) < 25 && Math.abs(g.z - b.z) < 25 ? 0.93 : 0)))))
 }
 function fill(p, load, quiet) {
   const shape = Object.entries(load).map(([k, l]) => `${k}${l.length}`).join() + p.bolted.map((b) => `${b.x},${b.z}`).join()
@@ -134,6 +134,20 @@ export function near(p, k) {
   U.uClose.value = k ?? 0
   if (k === null) { if (p.close === undefined) return; p.close = undefined; p.body.near(false); p.lip.removeFromParent(); for (const c of p.put) c.visible = true; return }
   if (p.close === undefined) { p.body.near(true); p.put = [...p.children, ...p.sway.children].filter((c) => c !== p.sway && c !== p.body.all && c.visible); for (const c of p.put) c.visible = false; p.sway.add(p.lip ??= gallery()); p.lip.come({ since: () => 99 }, clock) } p.close = k; if (!phone) p.body.posts(k)
+}
+
+/** the second it is for her, and how many points of the picture a unit is at a distance of one: for a picture that is not the board's */
+export const now = () => clock, points = (n) => { U.uPx.value = n }
+/** For one picture off the board (../pieces/cards.js) she is as it says there, and then as she was. full(part): how full a part of a side is, 0 to 1 (seven to a side, x along her, s 1 starboard); shots: [{ x, s, far, age }] guns that have just spoken (mute: only their light on her and on the ice);
+ *  dark: districts that are out; house: how bright her rooms are; close: how near she is seen, as in the first look. Nothing here goes by the clock, so it can be done between two pictures of the fight. Gives back what undoes it */
+export function sit(p, { full = () => 1, shots = [], dark = [], house = 1, hush = 0, close = 1, mute = false } = {}) {
+  const own1 = ['parts', 'of', 'fired', 'dark', 'blows', 'act', 'bolted', 'shape', 'told', 'laid', 'down', 'woke', 'deep', 'lamp', 'heel', 'gaze', 'spin', 'hush', 'fill', 'dim', 'dims', 'close', 'lit', 'shown', 'house', 'late'], was = own1.map((k) => p[k]), u = { hush: U.uHush.value, close: U.uClose.value, fine: U.uFine.value, gun: U.uGun.value.map((v) => v.clone()), line: U.uLine.value.map((v) => v.clone()) }
+  const off = p.sway.children.filter((c) => c.ship === p && c.at0), rest = p.children.filter((c) => c !== p.sway && c.visible); for (const c of off) p.sway.remove(c); for (const c of rest) c.visible = false
+  Object.assign(p, { parts: [], bolted: [], blows: [], shape: '', told: true, act: null, close: undefined, woke: -99, deep: 0, lamp: house, heel: 0, gaze: 0, spin: 0, late: null, dark: [...dark], lit: Float32Array.from({ length: LIGHTS }, (_, i) => (dark.includes(i) ? 0 : 1)), shown: new Float32Array(LIGHTS), house: [house, house], fired: [] })
+  fill(p, { port: Array(7).fill(1), starboard: Array(7).fill(1) }, true); for (const q of p.parts) { q.air = q.want = full(q); q.shot = -99 }
+  shots.forEach(({ x, s = 1, far = 120, age = 0.1 }, k) => { const q = p.parts.find((q) => q.s === s && Math.abs(q.x - x) <= 25), l = [...world(p, x, s * S), ...world(p, x, s * (S + far))]; if (q) { q.shot = clock - age; q.air = 0 } U.uGun.value[k].set(x, s * 62); U.uLine.value[k].set(...l); p.fired[k] = { s, end: 0, x, q, l, t0: clock - age, hung: true, guns: mute ? [] : p.body.guns.filter((g) => g.s === s && Math.abs(g.x0 - x) <= 25.1) } })
+  p.act = { t0: clock, len: Infinity, f: () => put(p, { dims: [house, house], dim: house }) }; U.uHush.value = hush; U.uClose.value = close; U.uFine.value = 1; p.body.round(true)
+  return () => { own1.forEach((k, i) => { p[k] = was[i] }); U.uHush.value = u.hush; U.uClose.value = u.close; U.uFine.value = u.fine; u.gun.forEach((v, i) => U.uGun.value[i].copy(v)); u.line.forEach((v, i) => U.uLine.value[i].copy(v)); for (const c of off) p.sway.add(c); for (const c of rest) c.visible = true; p.body.round(false); p.body.stand(p.down); put(p) }
 }
 
 // ---------------------------------------------------------------- one picture

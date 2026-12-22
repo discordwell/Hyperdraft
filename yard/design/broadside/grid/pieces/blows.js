@@ -11,26 +11,27 @@ import { sound } from './sound.js'
 
 /** who sends it -> what it is. A toy may also name the blow itself */
 const OF = { ferry: 'chain', depot: 'ice', laden: 'ice', gunbarge: 'shell' }
-const TAU = Math.PI * 2, PITCH = 11.4, APART = 27, REACH = 250, UP = 26 // units: from link to link, how far each chain lies from the middle of its band, how far from her it comes out of the ice, how high it lies on her
+export const PITCH = 11.4
+const TAU = Math.PI * 2, APART = 27, REACH = 250, UP = 26 // units: from link to link, how far each chain lies from the middle of its band, how far from her it comes out of the ice, how high it lies on her
 /** seconds from the word until it strikes, and how long the turn waits after that */
 export const LEAD = 0.6, REST = { chain: 1.0, ice: 0.9, shell: 0.5 }
 const quick = (q) => 1 - (1 - clamp(q)) ** 3, bump = (t) => (t <= 0 || t >= 1 ? 0 : Math.sin(t * Math.PI)), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 
 // ---------------------------------------------------------------- what they are made of
 /** Iron with frost on it, or ice. aC: how deep it lies under the ice, how cold a light runs along it, how much of it is there */
-const stuff = (frag) => new T.ShaderMaterial({ transparent: true, toneMapped: false, uniforms: { uSun: SUN }, vertexShader: 'attribute vec3 aC; varying vec3 vN, vC, vP, vE; void main(){ vC = aC; vP = position; vN = normalize(mat3(instanceMatrix)*normal); vec4 w = instanceMatrix*vec4(position, 1.0); vE = cameraPosition - w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+export const stuff = (frag) => new T.ShaderMaterial({ transparent: true, toneMapped: false, uniforms: { uSun: SUN }, vertexShader: 'attribute vec3 aC; varying vec3 vN, vC, vP, vE; void main(){ vC = aC; vP = position; vN = normalize(mat3(instanceMatrix)*normal); vec4 w = instanceMatrix*vec4(position, 1.0); vE = cameraPosition - w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
   fragmentShader: `varying vec3 vN, vC, vP, vE; uniform vec3 uSun; void main(){ if(vC.z < 0.01) discard; vec3 N = normalize(vN), E = normalize(vE), c; float l = max(dot(N, uSun), 0.0), s = pow(max(dot(N, normalize(uSun + E)), 0.0), 24.0); ${frag} c = mix(c, vec3(0.10, 0.20, 0.42), 0.72*vC.x); c = 1.0 - exp(-c*1.35); gl_FragColor = vec4(pow(max(c, 0.0), vec3(1.0/2.2)), vC.z*(1.0 - 0.55*vC.x)); }` })
-const IRON = 'vec3 al = mix(vec3(0.13, 0.16, 0.23), vec3(0.80, 0.87, 0.95), smoothstep(0.45, 0.95, N.y)*0.55); c = al*(vec3(1.0, 0.90, 0.80)*1.5*l + vec3(0.20, 0.28, 0.44)*(0.7 + 0.4*N.y)) + vec3(1.0, 0.86, 0.74)*s*0.9 + vec3(0.30, 0.66, 1.0)*vC.y;'
-const BERG = 'float snow = smoothstep(0.35, 0.75, N.y), e = pow(1.0 - max(dot(N, E), 0.0), 2.0); vec3 al = mix(vec3(0.24, 0.42, 0.66), vec3(0.86, 0.92, 1.0), snow); c = al*(vec3(1.0, 0.86, 0.74)*1.25*l + vec3(0.22, 0.32, 0.52)*(0.8 + 0.4*N.y)) + vec3(0.10, 0.30, 0.56)*(0.35 + 0.9*e)*(1.0 - snow) + vec3(1.0, 0.86, 0.74)*s*0.35 + vec3(0.30, 0.66, 1.0)*vC.y;'
-function linkGeo() { // a ring drawn out to a link, long to x, open to z
+export const IRON = 'vec3 al = mix(vec3(0.13, 0.16, 0.23), vec3(0.80, 0.87, 0.95), smoothstep(0.45, 0.95, N.y)*0.55); c = al*(vec3(1.0, 0.90, 0.80)*1.5*l + vec3(0.20, 0.28, 0.44)*(0.7 + 0.4*N.y)) + vec3(1.0, 0.86, 0.74)*s*0.9 + vec3(0.30, 0.66, 1.0)*vC.y;'
+export const BERG = 'float snow = smoothstep(0.35, 0.75, N.y), e = pow(1.0 - max(dot(N, E), 0.0), 2.0); vec3 al = mix(vec3(0.24, 0.42, 0.66), vec3(0.86, 0.92, 1.0), snow); c = al*(vec3(1.0, 0.86, 0.74)*1.25*l + vec3(0.22, 0.32, 0.52)*(0.8 + 0.4*N.y)) + vec3(0.10, 0.30, 0.56)*(0.35 + 0.9*e)*(1.0 - snow) + vec3(1.0, 0.86, 0.74)*s*0.35 + vec3(0.30, 0.66, 1.0)*vC.y;'
+export function linkGeo() { // a ring drawn out to a link, long to x, open to z
   const P = [], N = [], I = [], n = 10, m = 4, half = 3.6, R = 3.3, r = 1.35
   for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, c = Math.cos(a), s = Math.sin(a), x = c * R + Math.sign(c) * half, y = s * R; for (let j = 0; j < m; j++) { const b = (j + 0.5) / m * TAU, q = Math.cos(b), w = Math.sin(b); P.push(x + c * q * r, y + s * q * r, w * r); N.push(c * q, s * q, w); const i1 = (i + 1) % n, j1 = (j + 1) % m, A = i * m + j, B = i1 * m + j, C = i1 * m + j1, D = i * m + j1; I.push(A, B, C, A, C, D) } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I); return g
 }
-function bergGeo() { // one unit across its half: broken faces, flat on top
+export function bergGeo() { // one unit across its half: broken faces, flat on top
   const g = new T.IcosahedronGeometry(1, 2).toNonIndexed(), p = g.attributes.position, v = V(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 0.80 + 0.34 * rnd(Math.round(v.x * 3.1) + 7 * Math.round(v.y * 3.1), Math.round(v.z * 3.1)); v.multiplyScalar(k); v.y = Math.min(v.y, 0.46 + 0.08 * v.x); v.x *= 1.12; p.setXYZ(i, v.x, v.y, v.z) } g.computeVertexNormals(); return g
 }
-class Many extends T.InstancedMesh {
+export class Many extends T.InstancedMesh {
   constructor(geo, mat, n, order) { super(geo, mat, n); geo.setAttribute('aC', this.own = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3)); this.own.setUsage(T.DynamicDrawUsage); this.instanceMatrix.setUsage(T.DynamicDrawUsage); this.most = n; this.count = 0; this.frustumCulled = false; this.renderOrder = order }
   add(m, a, b, c) { if (this.count >= this.most || c < 0.01) return; this.setMatrixAt(this.count, m); this.own.setXYZ(this.count++, a, b, c) }
   end() { this.visible = this.count > 0; this.instanceMatrix.needsUpdate = this.own.needsUpdate = true }
