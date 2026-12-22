@@ -21,6 +21,7 @@ import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
+import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import { game } from "../content/index.ts";
 import { COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
@@ -1136,23 +1137,13 @@ export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial
   return { chips: i.parts.flatMap((p) => chipsOf(p, i, now)), unread: false };
 }
 
-const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
-
 /**
- * A kind of thing's moves in order, as its content writes them (`PatternDef`), for its hover (G2's standing affordance:
- * "Every enemy's hover shows its pattern"; delve's `movesLine`): its opener once, then the order it goes round, or the
- * moves it picks among at random. The intent over its head says which comes next. Null for a kind the game lacks.
+ * A kind of thing's moves in order, for its hover (G2's standing affordance: "Every enemy's hover shows its pattern"), in
+ * the words its wiki page has (`foeOrder`). The intent over its head says which comes next. Null for a kind the game lacks.
  */
 export function movesLine(enemy: string, g: Game = game): string | null {
   const def = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy];
-  if (def === undefined) return null;
-  const p = def.pattern;
-  const name = (id: string): string => p.actions.find((a) => a.id === id)?.name ?? id;
-  const opens = p.opener.map(name);
-  if (p.then.kind === "pick") return `${opens.length > 0 ? `It opens with ${listed(opens)}. After that it` : "It"} picks its move at random from ${listed(p.then.options.map((o) => name(o.action)))}.`;
-  const order = p.then.order.map(name);
-  const ring = order.length === 1 ? `it uses ${order[0]} every turn` : `its moves go in order: ${order.join(", then ")}, then round again`;
-  return opens.length > 0 ? `It opens with ${listed(opens)}. After that ${ring}.` : `${ring.charAt(0).toUpperCase()}${ring.slice(1)}.`;
+  return def === undefined ? null : foeOrder(g, def);
 }
 
 /**
