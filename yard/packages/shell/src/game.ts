@@ -1072,7 +1072,11 @@ export type ArtTable = {
   standIn(key: string): Drawn;
   /** The art run's id of the figure drawn as `hero` (its finals are `char.<hero>.<pose>`); absent while it has none. */
   readonly hero?: string;
+  /** A figure's idle as it was painted: the sheet's size and the painted part on it (left, top, right, bottom). Absent, or null, the shell shows the sheet whole (ui/Foe.tsx). */
+  painted?(art: string): Painted | null;
 };
+
+export type Painted = { readonly w: number; readonly h: number; readonly box: readonly [number, number, number, number] };
 
 // ---------------------------------------------------------------------------
 // Words, gestures, frames, facts, audio and hooks.
