@@ -709,7 +709,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   },
   { id: "cage.cornered", text: `A Cornered thing hits ${t0.cornerBps === 5000 ? "half again" : `${t0.cornerBps / 100}% more`} as hard for each burst it got out in, until it is caged.` },
   // cage/foes (2026-12-22): rules.ts `getOut`.
-  { id: "cage.out", text: "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it is not Cornered for it. A thing gets out that way twice in a fight at most, and one that is squeezed out is not counted." },
+  { id: "cage.out", text: "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it is not Cornered for it. A thing gets out that way twice in a fight at most." },
   { id: "cage.their-turn", text: "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move, and so does a thing Cut to Black stops." },
   // Promise 9's boss that counts (rules.ts `turnStartRules`, LN249): the count is the status Counted (content/statuses.ts).
   // A3 r1: "which never comes down" went with the pool, whose Lose Count lowers the count.
@@ -717,6 +717,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.hype", text: "Hype is yours. It never falls but by a card that spends it, and only the cards and trophies that name it read it." },
   // TT-0.4 (A3 r1): no card is named here; the cards that read it say so.
   { id: "cage.big-noise", text: `The big noise is the Loud of every card of Loud ${t0.bigLoud} or more played this turn, as it landed, and the cards that name it read it. It is gone when the turn ends.` },
+  { id: "cage.winds", text: "A thing that winds up hits nobody that turn. Its sign says what it hits for on the next." },
   { id: "cage.hider", text: "A hider's intent shows from the moment a card is aimed at it. A card's Loud alone does not find it." },
   // A4 r3 (the act-one author; LN703, LN716): each famous SCP keeps what it is known for as its rule.
   { id: "cage.still", text: "SCP-173 cannot move while you look at it: a card aimed at it takes its next move. A card's Loud alone is not a look." },
@@ -1584,6 +1585,8 @@ export function enemyOpText(ev: string, n: number): string {
       return `if none of it gets past your Block, it swings back on him: ${n} Fright`;
     case "burn":
       return "burns open the last cell you shut";
+    case "winds":
+      return `winds up, and hits for ${n} next turn`;
     // A4 r3 (the act-three author; LN711): a spider entity's Derealizing.
     case "fade":
       return "does not attack: unless it is in a cell when this turn ends, it fades out of this world";

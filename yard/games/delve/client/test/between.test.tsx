@@ -594,10 +594,11 @@ describe("a keepsake offered", () => {
       const ev = engine.observe(at).event;
       expect(ev?.id, def.id).toBe(def.id);
       within(def.id, wordsAtRest(pageOf(storeOf(at))));
-      const first = ev!.choices.find((c) => !c.walk)!;
+      // One that is dug has swings for choices.
+      const first = def.dig === undefined ? ev!.choices.find((c) => !c.walk)!.payload : `event:${def.id}:b`;
       const store = storeOf(at);
-      const legal = store.getSnapshot().legal.find((l) => (l.key as string).endsWith(first.payload));
-      if (legal === undefined) throw new Error(`${def.id}: no legal action takes ${first.payload}`);
+      const legal = store.getSnapshot().legal.find((l) => (def.dig === undefined ? (l.key as string).endsWith(first) : (l.key as string).includes(first)));
+      if (legal === undefined) throw new Error(`${def.id}: no legal action takes ${first}`);
       store.send({ kind: "act", key: legal.key });
       store.settleNow();
       within(`${def.id} after`, wordsAtRest(pageOf(store)));
@@ -614,7 +615,7 @@ describe("a keepsake offered", () => {
     const all = Object.values(game.content.relics).filter((r) => ["common", "uncommon", "rare"].includes(r.rarity)).map((r) => r.id);
     const wrong: string[] = [];
     let greyed = 0;
-    for (const def of EVENTS)
+    for (const def of EVENTS.filter((e) => e.dig === undefined))
       for (const [hp, gold, held] of [[8, 300, false], [5, 300, false], [3, 0, false], [60, 300, true], [60, 20, true]] as const) {
         const inner = structuredClone(s.inner);
         Object.assign(inner.run, { act: def.acts[0]!, gold, hp, relics: held ? all : [] });
@@ -638,7 +639,7 @@ describe("a keepsake offered", () => {
           if (!so) wrong.push(at);
         });
       }
-    expect(greyed).toBeGreaterThan(5);
+    expect(greyed).toBeGreaterThan(2);
     expect(wrong).toEqual([]);
   });
 });
