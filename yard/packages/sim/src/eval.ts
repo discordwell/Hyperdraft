@@ -9,8 +9,8 @@
 // turn starts from: health, the enemies, the case, statuses, Drunk, and the
 // known window that the next hand is drawn from.
 
-import type { Amount, CardFace, CardSymbol, CardUid, DefeatTarget, DownState, Effect, EncSim, Goal, PayWay, Statuses, StepDef, StepState, SummonOp, Sym } from "@yard/core";
-import { activeTriggers, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, enemyDef, enemyMaxHp, faceOf, hereOf, isLastAct, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, slotComes, standingHealth, staticTotal, wayPaid, waysHere } from "@yard/core";
+import type { DelayedEffect, Amount, CardFace, CardSymbol, CardUid, DefeatTarget, DownState, Effect, EncSim, Goal, PayWay, Statuses, StepDef, StepState, SummonOp, Sym } from "@yard/core";
+import { activeTriggers, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, enemyDef, enemyMaxHp, faceOf, hereOf, isLastAct, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, slotComes, standingHealth, standingOr, staticTotal, wayPaid, waysHere } from "@yard/core";
 import type { Clock } from "./clock.ts";
 import { cameAnyway, timeCost } from "./clock.ts";
 import { lastingValue } from "./lasting.ts";
@@ -230,11 +230,18 @@ export function effectWorth(effect: Effect): number {
       case "comeBack":
         v += 3;
         break;
+      case "takeBack":
+        // Two cards of your own choosing, Paired; free, their energy too.
+        v += op.free === true ? 13 : 8;
+        break;
+      case "flee":
+        v += 14;
+        break;
       case "repeat":
         v += effectWorth(op.effect) * amountOf(op.times);
         break;
       case "thisTurn":
-        v += op.rule === "both" ? 8 : 3;
+        v += op.rule === "both" ? 8 : op.rule === "wild" ? 5 : 3;
         break;
       case "turnAround":
       case "twice":
@@ -883,7 +890,8 @@ function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   const kept = enc.piles.hand;
   if (kept.length > 0) {
     const need = neededSymbols(es);
-    for (const h of kept) v += w.kept * handCardValue(es, h.uid, need);
+    // One that costs nothing next turn is played on top of what the turn's energy buys: most of its worth.
+    for (const h of kept) v += (h.free === true ? 2 : 1) * w.kept * handCardValue(es, h.uid, need);
   }
   v += w.window * windowValue(es, enc.piles.window, kept.length > 0 ? kept[kept.length - 1]!.uid : null);
   let junk = 0;
@@ -892,7 +900,7 @@ function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   for (const uid of enc.piles.window) if (defOf(es.game, es.run, uid).type === "junk") junk++;
   v += w.junk * junk;
   // A module that keeps the lines set for next turn (core Mechanic.lines) says in `value` what each will do.
-  if (es.game.rules.mechanics.defining.lines === undefined) v += w.delayed * enc.delayed.length;
+  if (es.game.rules.mechanics.defining.lines === undefined) v += enc.delayed.reduce((n, d) => n + w.delayed + blowSet(es, d, w), 0);
   v += w.carried * enc.player.energy;
   v += cameAnyway(ctx.clock, es, w);
   // A3 r2 (delve's fixer): under the win as a won leaf now would hold the modules' worth (core `mechWonValue`), not the
@@ -900,6 +908,13 @@ function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   // pays too: unpaid here, every open state outranked the win by it, and a fight one spend from its end was never closed.
   const dogged = hounded(es) ? HOUNDED : 0;
   return underTheWin(v - dogged, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed - paid - dogged);
+}
+
+/** A blow set for later turns on somebody standing (the `delay` operation), as health he has lost, what is over his health not counted. */
+function blowSet(es: EncSim, line: DelayedEffect, w: EvalWeights): number {
+  const uid = line.target === undefined ? null : standingOr(es, line.target);
+  const him = es.enc.enemies.find((e) => e.uid === uid);
+  return him === undefined ? 0 : w.enemyHp * 0.9 * Math.min(him.hp, damageOf(line.effect, 1) * (line.turns ?? 1));
 }
 
 /** What somebody who owes you one is worth unasked, in health: he is asked only for more than that. */

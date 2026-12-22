@@ -295,10 +295,12 @@ expert's choices (in the slow tier).
    `screen.a-click-keeps-the-card` reads. That check advises.
 
    `pnpm yard touch --game <id>` (`loops/touch.ts`) asks more of fewer states: every card of the pool, the ones no frame
-   deals among them, on one fight; whether what a card asks can be answered; and every control pressed once. A state is a
-   frame of the page's own with the card put in its hand (`touch-state.ts`), so with `--at <url>` it reads any served
-   build, an old one too. A choice nothing drawn answers is a finding, which `yard playable --cards` holds a build for;
-   every other line advises.
+   deals among them, on one fight, an attack at each of two foes as well; whether what a card asks can be answered, after
+   it is dragged and after it is pressed and its place pressed; and every control of each kind of page pressed once. A
+   state is a frame of the page's own with the card put in its hand (`touch-state.ts`), so with `--at <url>` it reads any
+   served build, an old one too. A choice nothing drawn answers is a finding, which `yard playable --cards` holds a build
+   for, also where UNDO takes the play back; every other line advises. The upgraded cards come last, for what they ask, and
+   the answer says how many of them the time let it try.
 
 ### How the frames pass works
 

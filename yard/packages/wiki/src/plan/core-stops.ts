@@ -57,7 +57,9 @@ export function stopGroups(rules: MapRules): readonly StopGroup[] {
       if (def.weight > had.def.weight) [had.def, had.id] = [def, kind];
     }
   }
-  const all = [...by.values()].map(({ id, def, kinds }): StopGroup => ({ id, word: def.word, as: as(def), def, kinds }));
+  // One the map hides is drawn as the map draws it, by its question mark, whatever stands there (a fight's swords told of
+  // the Beast's Unknown what its map keeps back: a reader, 2026-12-22).
+  const all = [...by.values()].map(({ id, def, kinds }): StopGroup => ({ id, word: def.word, as: def.hidden === true ? "event" : as(def), def, kinds }));
   const drawn = (g: StopGroup): string => (g.def.hidden === true ? (rules.unknown ?? g.word) : g.word);
   return all.flatMap((g): StopGroup[] => {
     const behind = g.def.hidden === true ? all.filter((o) => o.def.hidden === true && drawn(o) === drawn(g)) : [g];

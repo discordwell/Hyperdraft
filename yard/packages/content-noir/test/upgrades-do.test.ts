@@ -11,6 +11,7 @@ const up = (card: string) => ({ card, upgraded: true });
 const bar = (...deck: (string | { card: string; upgraded: boolean })[]): GameState =>
   edit(start(noir, { case: "last_call_at_the_gilded_bell", deck: [...deck, ...Array<string>(14 - deck.length).fill("jab")] }), (x) => {
     enc(x).player.energy = 9;
+    enc(x).enemies.length = 2;
     for (const e of enc(x).enemies) e.hp = e.maxHp = 100;
   });
 const hp = (s: GameState): number[] => enc(s).enemies.map((e) => e.hp);

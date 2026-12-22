@@ -265,7 +265,7 @@ describe("what a first-timer read wrong (first-timer 8, 10, 11, 12, 14)", () => 
   });
 
   it("says Closing in comes with every turn ended without landing, not only a ride", () => {
-    expect(closingWords(4)).toMatch(/^Every turn you end without landing/);
+    expect(closingWords({ next: 4, anyway: false })).toMatch(/^Every turn you end without landing/);
   });
 
   it("names who the boss is on its stop", () => {
