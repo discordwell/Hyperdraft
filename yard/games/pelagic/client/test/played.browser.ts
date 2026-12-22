@@ -59,6 +59,7 @@ const bot = (): Player => {
   const player = enginePlayer(engine, pack, makeBot(pack, { bot: "greedy" }));
   return (s) => player.next(s);
 };
+
 async function playFrom(name: string, start: PgState, next: Player): Promise<void> {
   let s = start;
   await page.evaluate((x: unknown) => (window as unknown as Win).__yard.loadSave(x), s as unknown);
