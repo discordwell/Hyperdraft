@@ -79,7 +79,7 @@ const move = (name: string, how: HowDone | null, does: readonly Does[], grow = 0
 export const MODEL: FoeKey = "town_model";
 
 /** Every foe at Hard's numbers. */
-export const HARD: Readonly<Record<FoeKey, Foe>> = {
+const DRAWN: Readonly<Record<FoeKey, Foe>> = {
   // ---- Act 1, the Low Country
   // The Drag comes on his second move, once there is a train to slow.
   yard_bull: {
@@ -169,6 +169,22 @@ export const HARD: Readonly<Record<FoeKey, Foe>> = {
     ],
   },
 };
+
+/**
+ * The ordinary foes of Acts 2 and 3 are drawn for the grown game, 122 cards, and this build has 41 to answer them with:
+ * against it they stand and hit at this share (in ten thousandths). Hard fights, bosses and all of Act 1 are as drawn.
+ */
+const SOFTER_BPS = 7700;
+const softened = (n: number): number => Math.max(1, Math.round((n * SOFTER_BPS) / 10000));
+const softMove = (m: Move): Move => ({ ...m, does: m.does.map((d): Does => ("hit" in d ? { ...d, hit: softened(d.hit) } : d)) });
+function forThisPool(key: FoeKey, f: Foe): Foe {
+  if (f.act === 1 || f.role !== "regular" || key === MODEL || key === "slag_ladle") return f;
+  const [head, ...rest] = f.cycle;
+  return { ...f, hp: softened(f.hp), ...(f.waits === undefined ? {} : { waits: softMove(f.waits) }), ...(f.first === undefined ? {} : { first: softMove(f.first) }), cycle: [softMove(head), ...rest.map(softMove)] };
+}
+
+/** Every foe at Hard's numbers, as this build plays them. */
+export const HARD = Object.fromEntries((Object.entries(DRAWN) as [FoeKey, Foe][]).map(([k, f]) => [k, forThisPool(k, f)])) as unknown as Readonly<Record<FoeKey, Foe>>;
 
 /** Regular's share of a foe's health on Hard, in ten thousandths, and what it takes off each hit. */
 const REGULAR = { hpBps: 8500, hit: 1 } as const;
