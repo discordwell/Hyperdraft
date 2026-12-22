@@ -31,7 +31,8 @@ import type { Kept } from "../../../harness/cmd/read-runs.ts";
 import { Watch, inCheckout, runsIn } from "../../../harness/cmd/read-runs.ts";
 import { keptBuild } from "../../../harness/run/build-cache.ts";
 import { topOf } from "../../../harness/run/lanes.ts";
-import { capacity } from "../../lock/src/index.ts";
+import type { Lease } from "../../lock/src/index.ts";
+import { capacity, lease } from "../../lock/src/index.ts";
 import { atEnd } from "../../tmp/src/index.ts";
 import { page } from "../src/exam-page.ts";
 import type { Job, Plan, Sat } from "../src/exam-plan.ts";
@@ -131,9 +132,12 @@ atEnd(() => children.forEach((c) => c.kill("SIGTERM")));
 
 type Ended = "done" | "stopped" | { readonly cannot: string };
 
+/** The machine's slots an exam plays on, held from its first job to its last: a job that asked for its own would wait behind everybody again. */
+type Slots = Pick<Lease, "held" | "env">;
+
 /** One command of play-build.ts, stopped at `until` or once `enough` says so. */
-function playBuild(args: readonly string[], until: number, enough: () => boolean = () => false): Promise<Ended> {
-  const child = spawn(process.execPath, [RUNNER, ...args, "--limit", LIMIT], { cwd: YARD, stdio: ["ignore", "ignore", "pipe"] });
+function playBuild(args: readonly string[], slots: Slots, until: number, enough: () => boolean = () => false): Promise<Ended> {
+  const child = spawn(process.execPath, [RUNNER, ...args, "--workers", String(slots.held), "--limit", LIMIT], { cwd: YARD, stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, ...slots.env } });
   children.add(child);
   let said = "";
   let stopped = false;
@@ -159,18 +163,18 @@ function playBuild(args: readonly string[], until: number, enough: () => boolean
 const buildArgs = (j: Job): string[] => ["--game", j.game, "--commit", j.commit];
 
 /** Plays the quick runs whose cards are drawn at random, and writes what they say each card is worth. */
-async function draw(bare: string, j: Job, workers: number, until: number): Promise<Ended> {
+async function draw(bare: string, j: Job, slots: Slots, until: number): Promise<Ended> {
   const file = join(bare, "rows", `${j.rows}.jsonl`);
   const have = (): number => rowsIn(file).length;
-  const seeds = (player: string, from: number, runs: number): string[] => [...buildArgs(j), "--player", player, "--draft", j.draft!, "--seeds", "dev", "--from", String(from), "--runs", String(runs), ...(j.difficulty === "regular" ? ["--regular"] : []), "--workers", String(workers), "--out", file];
+  const seeds = (player: string, from: number, runs: number): string[] => [...buildArgs(j), "--player", player, "--draft", j.draft!, "--seeds", "dev", "--from", String(from), "--runs", String(runs), ...(j.difficulty === "regular" ? ["--regular"] : []), "--out", file];
   if (have() < FIND.first) {
-    const ended = await playBuild(seeds(FIND.player, FIND.from, FIND.first), until);
+    const ended = await playBuild(seeds(FIND.player, FIND.from, FIND.first), slots, until);
     if (ended !== "done") return ended;
   }
   const first = rowsIn(file).slice(0, FIND.first);
   const dear = first.reduce((s, r) => s + r.seconds, 0) / Math.max(1, first.length) > FIND.dear;
   let ended: Ended = "done";
-  const rest = (player: string): Promise<Ended> => playBuild(seeds(player, FIND.from + FIND.first, FIND.runs - FIND.first), until, () => have() >= FIND.runs);
+  const rest = (player: string): Promise<Ended> => playBuild(seeds(player, FIND.from + FIND.first, FIND.runs - FIND.first), slots, until, () => have() >= FIND.runs);
   if (have() < FIND.runs) {
     ended = await rest(dear ? FIND.narrow : FIND.player);
     // A build from before the search took a limit of steps.
@@ -197,24 +201,39 @@ export function rowsOf(bare: string, j: Job): KitRow[] {
 
 const wanted = (bare: string, j: Job): number => (j.what === "drawn" ? FIND.runs : startsAt(bare, j.starts).length * j.salts);
 
+/** Whether a job has runs to play yet, or its table to make. */
+const isOpen = (bare: string, j: Job): boolean => rowsOf(bare, j).length < wanted(bare, j) || (j.what === "drawn" && !existsSync(join(bare, "cards", j.cards!)));
+
 /** Plays what is still to be played, one job after another, until the time is up. */
-async function playAll(bare: string, jobs: readonly Job[], workers: number, until: number): Promise<void> {
+async function playAll(bare: string, asked: readonly Job[], workers: number, until: number): Promise<void> {
+  const jobs = asked.filter((j) => isOpen(bare, j));
+  if (Date.now() >= until || jobs.length === 0) return;
+  const slots = lease(workers, { what: "exam" });
+  try {
+    await Promise.race([slots.ready(), new Promise((up) => until < Infinity && setTimeout(up, until - Date.now()).unref())]);
+    slots.setWant(slots.held);
+    await playEach(bare, jobs, slots, until);
+  } finally {
+    slots.release();
+  }
+}
+
+async function playEach(bare: string, jobs: readonly Job[], slots: Lease, until: number): Promise<void> {
   const cannot = join(bare, "cannot.json");
   const not: Record<string, string> = existsSync(cannot) ? readJson(cannot) : {};
   for (const j of jobs) {
     if (Date.now() >= until) return;
-    const [had, all] = [rowsOf(bare, j).length, wanted(bare, j)];
-    if (j.rows in not) continue;
-    if (had >= all && (j.what === "runs" || existsSync(join(bare, "cards", j.cards!)))) continue;
+    if (slots.excess > 0 && slots.held > 1) slots.give(1);
+    if (j.rows in not || !isOpen(bare, j)) continue;
     if (j.what === "runs" && j.cards !== undefined && !existsSync(join(bare, "cards", j.cards))) {
       console.error(`${j.rows}: left out, its table is not made yet`);
       continue;
     }
-    console.error(`${new Date().toISOString().slice(11, 16)} ${j.rows}, ${j.starts.split(".").at(-1)}: ${had} of ${all} runs are there`);
+    console.error(`${new Date().toISOString().slice(11, 16)} ${j.rows}, ${j.starts.split(".").at(-1)}: ${rowsOf(bare, j).length} of ${wanted(bare, j)} runs are there`);
     const ended =
       j.what === "drawn"
-        ? await draw(bare, j, workers, until)
-        : await playBuild([...buildArgs(j), "--player", j.player, "--starts", join(bare, "starts", j.starts), "--salts", String(j.salts), ...(j.cards === undefined ? [] : ["--cards", join(bare, "cards", j.cards)]), ...(j.draft === undefined ? [] : ["--draft", j.draft]), "--workers", String(workers), "--out", join(bare, "rows", `${j.rows}.jsonl`)], until);
+        ? await draw(bare, j, slots, until)
+        : await playBuild([...buildArgs(j), "--player", j.player, "--starts", join(bare, "starts", j.starts), "--salts", String(j.salts), ...(j.cards === undefined ? [] : ["--cards", join(bare, "cards", j.cards)]), ...(j.draft === undefined ? [] : ["--draft", j.draft]), "--out", join(bare, "rows", `${j.rows}.jsonl`)], slots, until);
     if (typeof ended === "object") {
       not[j.rows] = ended.cannot;
       put(cannot, JSON.stringify(not, null, 1));
