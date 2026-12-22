@@ -206,9 +206,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     hurt: (n) => touch(n > 0),
     emit: () => undefined,
     sign: () => touch(true),
-    strike: (_by, n) => touch(n > 0),
     strikeFlat: (_by, n) => touch(n > 0),
-    blowOf: real.blowOf,
     card: real.card,
     firstCard: real.firstCard,
     loseNerveFrom: (uid, n) => port.loseNerve(uid, n),
@@ -334,16 +332,9 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       const about = { foe: asUid(sign.foe), ...("card" in sign.on ? { card: sign.on.card as CardUid } : {}), own: sign as unknown as Json };
       emitMech(es, CAGE, SIGN, sign.n ?? 1, () => signText(sign, (uid) => thingName(es, uid), cardName), about);
     },
-    strike: (uid, amount) => {
-      if (amount > 0 && find(uid) !== undefined) dealHit(es, { src: "enemy", enemy: asUid(uid) }, enemyUnit(uid), PLAYER, amount, true);
-    },
     // No attack to core, so no status adds to it or takes from it (core `computeHit`).
     strikeFlat: (uid, amount) => {
       if (amount > 0 && find(uid) !== undefined) dealHit(es, { src: "enemy", enemy: asUid(uid) }, enemyUnit(uid), PLAYER, amount, false);
-    },
-    blowOf: (uid, amount) => {
-      const e = find(uid);
-      return e === undefined || amount <= 0 ? 0 : computeHit(amount, e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
     },
     // ---- the pool's verbs (A3 r1 contract; types.ts `CagePort`) ----
     card: () => cardInfo(es, card),

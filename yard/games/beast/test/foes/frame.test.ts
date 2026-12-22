@@ -39,7 +39,7 @@ describe("the table", () => {
 });
 
 describe("the order the hooks are asked in", () => {
-  it("on a card: where it lands, the noise, each run-in, all of them in, the card done", () => {
+  it("on a card: where it lands, the noise, each run-in, the card done", () => {
     const heard: string[] = [];
     const log = (who: string): Foe => ({
       says,
@@ -49,7 +49,6 @@ describe("the order the hooks are asked in", () => {
         hears: (_x, p) => (heard.push(`${who} hears`), p.n),
         ran: (_x, p) => void heard.push(`${who} ran${p.mine ? "" : " by another"}`),
       },
-      ranIn: () => void heard.push(`${who} ranIn`),
       done: (_x, c) => void heard.push(`${who} done ${c.landed}`),
     });
     const f = foeFight([{ key: "eyes", fright: 28 }, "monitor"], ["found_you"]);
@@ -59,7 +58,7 @@ describe("the order the hooks are asked in", () => {
     expect(cageOf(f).foes).toBeUndefined();
     playIn(g, 0, 0);
     const once = heard.filter((x) => !x.includes("hears"));
-    expect(once).toEqual(["eyes reaches", "monitor reaches", "eyes aim", "monitor aim", "eyes ran", "monitor ran by another", "eyes ranIn", "monitor ranIn", expect.stringMatching(/^eyes done/), expect.stringMatching(/^monitor done/)]);
+    expect(once).toEqual(["eyes reaches", "monitor reaches", "eyes aim", "monitor aim", "eyes ran", "monitor ran by another", expect.stringMatching(/^eyes done/), expect.stringMatching(/^monitor done/)]);
   });
 
   it("at his turn's end: what types, who walks in, what forgets, who is pulled out, then the door, then what it shut without", () => {
@@ -290,7 +289,7 @@ describe("where an aimed card lands", () => {
 
 describe("its card and its hit", () => {
   it("a card it shuts is refused with its reason, and a hit at once is met by his Block", () => {
-    table["eyes"] = { says, shuts: (_x, card) => (card.uid === undefined ? null : "the Eyes are on it"), pulls: (x) => x.strike(9) };
+    table["eyes"] = { says, shuts: (_x, card) => (card.uid === undefined ? null : "the Eyes are on it"), pulls: (x) => x.strikeFlat(9) };
     const f = foeFight(["eyes", "monitor"], ["found_you"]);
     expect(() => playIn(f, 0, 0)).toThrow("not legal");
     const es = read(f.s, f.game);
