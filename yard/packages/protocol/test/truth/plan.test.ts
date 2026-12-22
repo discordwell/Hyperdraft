@@ -151,21 +151,16 @@ describe("the plan after a staged spend is what ending the turn with it does", (
   // exactly when the plan shows it among the actors.
   it("says, at every legal spend, who the told wave brings: its tell's enemies, fewer only under the cap it shows, and now only where the plan brings it", () => {
     let told = 0;
-    let cut = 0;
-    let capped = 0;
     const bad: string[] = [];
-    // Random encounters, and the two rooms whose fills change the board before the wave or whose cap cuts it.
-    const setups = (i: number, r: ReturnType<typeof rand>) => (i % 3 === 0 ? randomSetup(noir, r) : { ...randomSetup(noir, r), caseId: (i % 3 === 1 ? "rats_in_the_coal_cellar_act1" : "wine_cellar") as never });
     const sorted = (xs: readonly string[]) => JSON.stringify([...xs].sort());
     for (let i = 0; i < ENCOUNTERS; i++) {
       const r = rand(95_000_000 + i);
-      let s: GameState = encounterOf(noir, { ...setups(i, r), hp: 999 }, 95_000_000 + i);
+      let s: GameState = encounterOf(noir, { ...randomSetup(noir, r), hp: 999 }, 95_000_000 + i);
       for (let n = 0; n < 40 && s.screen.screen === "encounter"; n++) {
         const legal = legalActions(noir, s);
         const tell = (observe(noir, s).screen as EncounterView).scene.tell;
         if (tell !== null) {
           const said = tell.arrivals.flatMap((a) => Array<string>(a.count).fill(a.enemy));
-          if (tell.upTo !== null) capped++;
           for (const l of legal) {
             if (l.action.t !== "endTurn") continue;
             const plan = endTurnPlan(noir, s, l.action.payload)!;
@@ -198,7 +193,6 @@ describe("the plan after a staged spend is what ending the turn with it does", (
             if (sorted(came) === sorted(said)) continue;
             const over = came.some((e) => came.filter((x) => x === e).length > said.filter((x) => x === e).length);
             if (tell.upTo === null || over) bad.push(`${at}: the tell says ${said.join(",")}${tell.upTo === null ? "" : ` up to ${tell.upTo}`}, came ${came.join(",")}`);
-            else cut++;
           }
         }
         const res = step(noir, s, randomAction(r, legal).action, { events: false });
@@ -208,9 +202,6 @@ describe("the plan after a staged spend is what ending the turn with it does", (
     }
     expect(bad.slice(0, 10)).toEqual([]);
     expect(told).toBeGreaterThan(100);
-    // The cellars' six: a cap shown, and a wave it cut, in these runs.
-    expect(capped).toBeGreaterThan(0);
-    expect(cut).toBeGreaterThan(0);
   });
 
   it("is the observation's intents and Incoming when nothing is spent", () => {

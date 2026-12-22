@@ -19,7 +19,7 @@ function morning(day: number, more: { n?: number; gold?: number; door?: GameStat
 }
 const opened = (s: GameState): GameState => {
   const state = structuredClone(s);
-  doorOpens({ game: noir, state, log: createLog({ events: false }) } as never);
+  doorOpens({ game: noir, state, log: createLog(false) } as never);
   return state;
 };
 const at = (id: string, gift: CallerGift, price: number, gold = 500): GameState => morning(5, { gold, door: { act: 1, came: [id], now: { id, gift, price } } });

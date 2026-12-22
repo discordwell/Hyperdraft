@@ -111,6 +111,12 @@ describe("controls", () => {
             keys = controls(`stage ${sp.spend.join(",")} ${sp.optionalFirst}`, () => store.setStaging(sp.spend, sp.optionalFirst));
           }
           else if (obs.screen.view === "study" && a.t !== "finishStudy") keys = controls(`pick up ${l.key}`, () => store.pickUp(l.key));
+          // Regression (a run by hand, 2026-12-22: a stray press at the shop bought, and took the day and a day off with it):
+          // nothing on the counter buys at the first press.
+          else if (a.t === "buyCard" || a.t === "buyRelic") {
+            if (controls("rest", () => {}).has(l.key)) problems.push(`${seed}: one press on the counter sends ${l.key}`);
+            keys = controls(`pick up ${l.key}`, () => store.pickUp(l.key));
+          }
           // What somebody at the office door has is opened by his tag, and the press that buys it is on it.
           else if (obs.screen.view === "board" && obs.screen.door?.key === l.key) keys = controls(`pick up ${l.key}`, () => store.pickUp(l.key));
           else if (a.t === "removeCard") keys = controls(`remove ${a.card}`, () => store.setRemoval({ pick: a.card as CardUid }));
@@ -125,8 +131,9 @@ describe("controls", () => {
             store.askDayOff(a.what);
             const inLook = enabledKeys(render(store), "data-look-key");
             const want = look.legal.filter((x) => x.action.t === "upgrade" || x.action.t === "buyCard" || x.action.t === "buyRelic");
-            // At the desk a card is picked up first, and the look's key is on the press that upgrades it.
-            for (const x of want.filter((y) => y.action.t === "upgrade")) {
+            // At the desk and the counter a thing is picked up first, and the look's key is on the press that upgrades or buys it.
+            for (const x of want) {
+              if (inLook.has(x.key)) problems.push(`${seed}: one press in the ${a.what} look sends ${x.key}`);
               store.pickUp(x.key);
               for (const [k, n] of enabledKeys(render(store), "data-look-key")) inLook.set(k, n);
             }

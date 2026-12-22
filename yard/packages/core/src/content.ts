@@ -1612,6 +1612,8 @@ export type DoorDef = {
   /** The portrait he is drawn by (the client's art key). */
   readonly by: string;
   readonly says: string;
+  /** What he sells as a picture on his price tag (the client's art key) with the sign on its corner (its symbol's name), where it is not a card or a relic, which show themselves. */
+  readonly shows?: { readonly pic: string; readonly sign?: string };
   /** The acts he comes in; absent, any. */
   readonly acts?: readonly ActNo[];
   readonly sells: CallerGift | { readonly suits: "card" | "relic" };

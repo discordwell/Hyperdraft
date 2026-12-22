@@ -676,9 +676,10 @@ def stiff(front, m, full):
     return plane + 5 * np.tanh((front - plane) / 5)
 
 
-def solid_part(part, full, m, z, low, rgb, whole, same, unlike):
+def solid_part(part, full, m, z, low, rgb, whole, same, unlike, only=None):
     """One part's depth in front, behind and along its outline over its box, and its colours in front and behind.
-    `same`: where what lies over the part is the same cloth, so it is painted there as that is. `unlike`: what no hidden cloth is made like."""
+    `same`: where what lies over the part is the same cloth, so it is painted there as that is. `unlike`: what no hidden cloth is made like.
+    `only`: where the hand is that holds it, for a thing that keeps one line from end to end: it leans back from there behind what lies over it, so it swings free unbent."""
     rnd, most, _ = SHAPE[part]
     core = shrink(m, 3)
     core = core if core.sum() > 40 else m
@@ -688,7 +689,20 @@ def solid_part(part, full, m, z, low, rgb, whole, same, unlike):
     front = np.where(full, front, on)
     if part[:4] == "prop":
         front = stiff(np.where(core, z, on), m, full)
-        front = np.where(m, front, np.minimum(front, low - 3))
+        if only is not None and (full & ~m).any():
+            yy, xx = np.mgrid[: m.shape[0], : m.shape[1]]
+            away = np.hypot(xx - only[0], yy - only[1])
+            hid, near = full & ~m, away < 45
+            lift = lambda q: max(0.0, float(np.percentile((front - low + 3)[q], 90))) if q.any() else 0.0
+            front = front - lift(hid & near)
+            far = hid & ~near
+            if far.any():
+                # Only on the side of the hand where it goes in behind him: the end that sticks out past his fist stays there.
+                to = np.array([xx[far].mean() - only[0], yy[far].mean() - only[1]])
+                t = np.maximum(0, ((xx - only[0]) * to[0] + (yy - only[1]) * to[1]) / (to @ to))
+                front = front - lift(far) * t
+        else:
+            front = np.where(m, front, np.minimum(front, low - 3))
     d = inside(full)
     rim = full & (d <= 2.5)
     share = np.maximum(ndi.uniform_filter(full.astype(np.float32), 5), 0.04)
@@ -803,7 +817,9 @@ def build(name, spec, cutter, readings, out):
                 far = np.where(hand, ndi.distance_transform_edt(~m), 1e9)
                 z = np.where(m, np.median(z[far < far.min() + 12]), z)
         # What stands on the floor beside him (a barrel, a cage's wire) ends where it shows.
-        under = np.zeros((H, W), bool) if j.get(part) == "root" else reaches(part, parts, m, z, over, j, tall)
+        # With `only`, a part goes on where its `under` is drawn and nowhere else.
+        only = spec["parts"].get(part, {}).get("only", False)
+        under = np.zeros((H, W), bool) if j.get(part) == "root" or only else reaches(part, parts, m, z, over, j, tall)
         for line in spec["parts"].get(part, {}).get("under", []):
             under |= drawn(line, H, W) & visible & ~m
         over = over | m
@@ -821,7 +837,7 @@ def build(name, spec, cutter, readings, out):
         # A little past the seat's own edge too, or its rim is a thread of coat between his thighs.
         same = grow(seat(parts, j, tall), 10) & (parts["legA"] | parts["legB"]) if part == "body" and "legA" in parts and "legB" in parts else np.zeros((H, W), bool)
         unlike = sum((drawn(q, H, W) for q in spec["parts"].get(part, {}).get("unlike", [])), np.zeros((H, W), bool)) > 0
-        front, back, edge, paint, hind = solid_part(part, full, m, z[c], (deep if part[:3] == "leg" else low)[c], rgb[c], whole[c], same[c], unlike[c])
+        front, back, edge, paint, hind = solid_part(part, full, m, z[c], (deep if part[:3] == "leg" else low)[c], rgb[c], whole[c], same[c], unlike[c], np.array(j[part[-1]][2]) - (x0, y0) if only and part[:4] == "prop" else None)
         tiles.append((x0, y0, paint, hind))
 
         loops = outline(full)

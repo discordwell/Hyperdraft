@@ -39,6 +39,15 @@ export async function followSeam(page: Page): Promise<void> {
   await expect(page.locator("body[data-seam]")).toHaveCount(0);
 }
 
+/** A day with a case of its own (the boss's, an act's late case) has its morning first: home to the office, and out of its door to the case. */
+export async function followMorning(page: Page): Promise<void> {
+  const door = "[data-region=office]:not(:has([data-region=case-file])) [data-control=day-case]";
+  for (let i = 0; i < 3 && !(await visible(page, door)); i++) await page.keyboard.press("Escape");
+  await page.locator(door).click();
+  await expect(page.locator("body[data-morning]")).toHaveCount(0);
+  await waitIdle(page);
+}
+
 /** Whether today's board has one way on, as the office reads it (hub/way-on.ts dayWayOn): the beat, or one lead's one route. */
 async function oneWayOn(page: Page): Promise<boolean> {
   return page.evaluate(() => {
@@ -54,6 +63,7 @@ async function oneWayOn(page: Page): Promise<boolean> {
 export async function perform(page: Page, key: string, action: Action): Promise<void> {
   await waitIdle(page);
   if (await visible(page, "body[data-seam]")) await followSeam(page);
+  if (await visible(page, "body[data-morning]")) await followMorning(page);
   switch (action.t) {
     case "play": {
       await dragPlay(page, action.card, action.target);
@@ -102,7 +112,9 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       await pressKey(page, key);
       return;
     }
-    // At the desk, and where a case pays work on the deck, the first press picks the card up and the second does it.
+    // At the desk, on the shop's counter, and where a case pays work on the deck, the first press picks the thing up and the second does it.
+    case "buyCard":
+    case "buyRelic":
     case "upgrade":
     case "copyCard":
     case "letGo":
@@ -185,7 +197,7 @@ export async function performLook(page: Page, what: "study" | "fence", then: str
     await page.locator("[data-region=dayoff-look] [data-open=remove]").click();
     await page.locator(`[data-region=remove-dialog] [data-card-uid="${action.card}"]`).click();
   }
-  if (action.t === "upgrade") await page.locator(`[data-region=dayoff-look] ${pickSel(then)}`).click();
+  if (action.t === "upgrade" || action.t === "buyCard" || action.t === "buyRelic") await page.locator(`[data-region=dayoff-look] ${pickSel(then)}`).click();
   const enabled = page.locator(`[data-region=dayoff-look] ${lookSel(then)}:not([disabled])`);
   await expect(enabled, `exactly one enabled control in the look carries ${then}`).toHaveCount(1);
   await enabled.click();

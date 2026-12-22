@@ -98,7 +98,7 @@ export function Margin() {
   const box = useRef<HTMLDivElement>(null);
   // Between two acts the whole page is a picture's, a heal's or an act card's (App.tsx): a note is about what is under it.
   // Regression (a player's log, 2026-12-22): the kit's note lay on Act 2's closing painting, its arrow at nothing.
-  const away = snap.seam !== null || snap.cutscene !== null || snap.closing;
+  const away = snap.seam !== null || snap.cutscene !== null;
   const off = away || snap.mode !== "run" || snap.prologue !== null || snap.caseName !== null || snap.drawer !== null || !notesWanted();
   const taught = snap.profile.taught;
   useLayoutEffect(() => {
