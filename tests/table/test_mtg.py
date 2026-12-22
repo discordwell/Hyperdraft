@@ -355,8 +355,9 @@ def test_ugins_exile_waits_on_the_stack_above_him():
     match = table({"board": ["Mountain"] * 7, "hand": ["Ugin, Eye of the Storms"]},
                   {"board": ["Llanowar Elves"]})
     do(match, "Cast Ugin")
-    assert [s.kind for s in match.steps[2:4]] == ["trigger", "resolve"]
+    since = len(match.steps)
     do(match, "Choose their Llanowar Elves")
+    assert [s.kind for s in match.steps[since:]] == ["move", "trigger", "resolve", "resolve"]
     assert names(match, "foe", "exile") == ["Llanowar Elves"] and names(match, "you", "others") == ["Ugin, Eye of the Storms"]
 
 

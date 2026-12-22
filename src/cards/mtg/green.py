@@ -4,8 +4,8 @@ from src.cards.card_factories import make_artifact_creature, make_planeswalker, 
 from src.cards.interceptor_helpers import (
     aimed, basic_land_filter, left_battlefield, make_activated_ability, make_additional_land_play, make_as_enters,
     make_attack_trigger, make_cost_reduction, make_emblem_setup, make_etb_trigger, make_keyword_grant,
-    make_leaves_battlefield_trigger, make_static_pt_boost, make_warp_setup, mana_value, open_library_search,
-    resolving, target_ids,
+    make_leaves_battlefield_trigger, make_static_pt_boost, make_warp_setup, mana_value, map_token,
+    open_library_search, resolving, target_ids,
 )
 from src.engine import (
     CardType, Color, Event, EventType, GameObject, GameState, get_power, get_toughness, has_ability, Interceptor,
@@ -708,17 +708,7 @@ SAZHS_CHOCOBO = make_creature(
 def sentinel_of_the_nameless_city_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Whenever this creature enters or attacks, create a Map token."""
     def create_map(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.OBJECT_CREATED,
-            payload={
-                'name': 'Map Token',
-                'controller': obj.controller,
-                'types': [CardType.ARTIFACT],
-                'subtypes': ['Map'],
-                'colors': []
-            },
-            source=obj.id
-        )]
+        return [map_token(obj.controller, obj.id)]
     return [
         make_etb_trigger(obj, create_map),
         make_attack_trigger(obj, create_map)
