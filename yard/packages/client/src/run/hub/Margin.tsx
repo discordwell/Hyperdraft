@@ -48,7 +48,7 @@ export const NOTES: readonly Note[] = [
   { id: "kit", line: "You'll need these in the last case, and you can carry four.", on: (s) => !s.busy && !demoOwed(s) && ((s.shown ?? s.obs)?.run.kit?.length ?? 0) > 0, at: "[data-region=kit] [data-kit-piece]" },
   // At an open day off: the office's cot and lamp, or the map's SHOP. It looked for `data-action-key`, which no day off's
   // sign carries, so it never showed (the words build's lookers, 2026-12-09).
-  { id: "day-off", line: "Instead of a case today, you can rest, study or shop.", on: (s) => onHub("map")(s) || onHub("office")(s), at: "button[data-thing][data-ask-off]:not([data-closed]), [data-dayoff]:not([data-closed]) > button[data-ask-off]" },
+  { id: "day-off", line: "Instead of a case today, you can rest, study or shop.", on: (s) => onHub("map")(s) || onHub("office")(s), at: '[data-region="office"] button[data-ask-off]:not([data-closed]), [data-dayoff]:not([data-closed]) > button[data-ask-off]' },
   { id: "step", line: "Fill the steps to close the case.", on: inFight, at: '[data-beat-state="open"] [data-step-key]' },
   { id: "spend", line: "Drag a card here to spend it instead of playing it.", on: inFight, at: '[data-region="clip"]' },
   // At the waiting figure, never a bystander: "[data-stander]" alone found the landlady in Dot's Room, who stands nearer

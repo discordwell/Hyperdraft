@@ -480,7 +480,7 @@ export type Local = {
   readonly removed?: CardView | null;
   /**
    * ADDENDUM-12 (2026-12-19; LN539): the trader's deck opened over her page for her removal, by a press on her removal's
-   * offer (`CONTROL.remove`); closed by its Back (`CONTROL.removeBack`), Escape or any step, with nothing taken out and no
+   * offer (`TAKE_OUT.open`, the shell's); closed by its Back, Escape or any step, with nothing taken out and no
    * gold spent. Absent: shut.
    */
   readonly removing?: boolean;
@@ -640,11 +640,7 @@ export const CONTROL = {
   // G2: the statistics drawer's button on the run bar (stats.tsx); the won ending's way on to the credits.
   stats: "stats",
   credits: "credits",
-  // ADDENDUM-12 (2026-12-19; LN539): the trader's removal's offer, which opens her deck over her page, and that deck's
-  // way back, which shuts it with nothing taken out.
-  remove: "remove",
-  removeBack: "back",
-  // The bunk's two nights that take a card (2026-12-22), each opening its list over the page, and the list's way back.
+  // The bunk's two nights that take a card (2026-12-22), each opening its list over the page, and Keld's list's way back.
   sit: "sit",
   burn: "burn",
   nightBack: "night-back",
