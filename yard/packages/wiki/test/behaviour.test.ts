@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionId, EnemyId, FlagId, PatternDef } from "@yard/core";
-import { actionId, enemiesOfCase, enemyId, enemyMaxHp, stepKey } from "@yard/core";
+import { actionId, enemiesOfCase, enemyId, enemyMaxHp, stepKey, wordsOf } from "@yard/core";
 import { BIG_SAL, CUFFLINK, GOON, MUGGER, RAGMAN, READ_THE_DEBTS, noir } from "@yard/content-noir";
 import type { Behaviour, Claim } from "../src/behaviour.ts";
 import { aboutPercent, describeEnemy, describePattern, foeHealth, foeOrder, healthBy, healthMet, longRunShares, pickOdds, plainSentence } from "../src/behaviour.ts";
@@ -52,7 +52,7 @@ describe("enemy sentences", () => {
     expect(healthBy(noir, torpedo)).toBe("How much depends on the case and the day you go in.");
     // Mothlight, 2026-12-22: a foe that stands alone has more, whatever the day.
     const cases = Object.fromEntries(Object.entries(noir.content.cases).map(([id, { grows: _g, ...c }]) => [id, c])) as typeof noir.content.cases;
-    expect(healthBy({ ...noir, content: { ...noir.content, cases, words: { ...noir.content.words!, encounter: "fight" } } }, torpedo)).toBe("How much depends on the fight.");
+    expect(healthBy({ ...noir, words: { ...wordsOf(noir), encounter: "fight" }, content: { ...noir.content, cases } }, torpedo)).toBe("How much depends on the fight.");
   });
 
   // Regression (2026-12-22): the page gave Regular's hits alone, so a player on Hard read a number no foe hit for.
