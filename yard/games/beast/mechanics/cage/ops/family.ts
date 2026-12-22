@@ -191,7 +191,7 @@ export type Points = {
   /** A card's next hit on a thing begins, before it is aimed again: what a card does once a card, it does again (On Camera). */
   readonly again?: (p: PointCtx & { readonly th: ThingView }) => void;
   /**
-   * The most Fright a loose thing can take now, `room` as the families before left it (Infinity: no top), for the card being
+   * The most Fright a thing can take now, a loose one, or one in the cage by a thing's own rule alone (cage/foes), `room` as the families before left it (Infinity: no top), for the card being
    * played: Cut to Black, a card that stops at a nerve or sends the rest on. Returns the most.
    */
   readonly room?: (p: FoldCtx & { readonly card: CardInfo | null; readonly th: ThingView; readonly room: number; /** What the card being played has given it already, where the Fright is the card's own. */ readonly given?: number }) => number;

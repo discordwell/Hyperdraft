@@ -22,6 +22,7 @@ import { quiet } from "./quiet.ts";
 import { runner } from "./runner.ts";
 import { kennelDog } from "./kennel_dog.ts";
 import { labRat } from "./lab_rat.ts";
+import { pole } from "./pole.ts";
 import { security } from "./security.ts";
 import { specimen } from "./specimen.ts";
 import { stormArm } from "./storm_arm.ts";
@@ -47,10 +48,11 @@ export const FOES: Readonly<Record<string, Foe>> = {
   clerk,
   typewriter,
   gate_guard: gateGuard,
-  storm_arm: stormArm,
-  runner,
   kennel_dog: kennelDog,
   lab_rat: labRat,
+  pole,
+  storm_arm: stormArm,
+  runner,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */
