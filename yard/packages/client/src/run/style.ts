@@ -14,7 +14,7 @@ function zigzag(teeth: number, depth: string): string {
 }
 
 export const RUN_CSS = `
-.run-screen { --torn-edge: ${zigzag(28, "9px")}; --receipt-edge: ${zigzag(36, "7px")}; }
+.run-screen, .close-slip { --torn-edge: ${zigzag(28, "9px")}; --receipt-edge: ${zigzag(36, "7px")}; }
 /* The run screens stand on the slate, their boxes in the charcoal (screen R4: on charcoal they measured 32 to 88% near-black,
    "all of your designs are primarily orange/black", the owner, 2026-12-03). */
 .run-screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--ink); color: var(--paper); }
@@ -205,6 +205,8 @@ button.ware-remove { color: var(--paper); }
 .pick:disabled, .pick[data-stays="true"] { border: var(--stroke-hair) dashed var(--paper); opacity: 0.5; }
 
 /* Study (SPEC §7.5, screen R4): each card once, its upgrade marked on it; the card is the button. */
+.picked-up-behind { position: absolute; inset: 0; z-index: var(--z-dialog); background: var(--ink); opacity: 0.6; }
+.picked-up { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 24px; gap: 18px; }
 .study-head { align-items: center; gap: 18px; padding: 12px 16px; border-bottom: var(--stroke-hair) solid var(--paper); flex-wrap: nowrap; }
 .study-head .count-pip { width: 20px; height: 20px; }
 .study-head h1 { line-height: 1; }

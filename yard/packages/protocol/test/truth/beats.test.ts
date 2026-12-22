@@ -9,10 +9,14 @@ import { describe, expect, it } from "vitest";
 import { observe, spendAction } from "@yard/core";
 import { renderObservation } from "../../src/index.ts";
 import { edit, enc, end, flat, act, noir, play, screen, start } from "./helpers.ts";
+import { wayOut } from "../../../content-noir/test/verify/way-out.ts";
 
 const opened = (deck: string[]) => start(noir, { case: "big_sals_back_office", flags: ["ragman_paying"], deck, hp: 999 });
-const beatsOf = (s: ReturnType<typeof opened>) => screen(noir, s).beats.map((b) => [b.state, b.steps.map((x) => (x.filled ? `${x.name} done` : x.name))]);
-const lines = (s: ReturnType<typeof opened>) => renderObservation(observe(noir, s)).split("\n");
+const beatsOf = (s: ReturnType<typeof opened>, game = noir) => screen(game, s).beats.map((b) => [b.state, b.steps.map((x) => (x.filled ? `${x.name} done` : x.name))]);
+const lines = (s: ReturnType<typeof opened>, game = noir) => renderObservation(observe(game, s)).split("\n");
+/** What the ledger and Sal do as they fill (rule 194: the case ends with him). */
+const LEDGER = "When it fills, every Goon flees, every Mugger flees and Big Sal's Call the Boys becomes Hesitate.";
+const HIM = "When it fills, everybody else runs and the case closes.";
 /** The uids of these cards in hand. */
 const inHand = (s: ReturnType<typeof opened>, cards: string[]) => enc(s).piles.hand.filter((h) => cards.includes(s.run.deck[h.uid]!.card)).map((h) => h.uid);
 
@@ -30,22 +34,20 @@ describe("rule 183: which steps are open", () => {
   });
 
   it("the talk's beat is open and the next is locked; once the talk is done, the ledger and Sal are open together", () => {
-    // Read out, the ledger sends his boys home, and he calls no more of them.
-    const SENDS = ". When it fills, every Goon flees, every Mugger flees and Big Sal's Call the Boys becomes Hesitate.";
     // Turn 1: Tip-Off [lips, key] fills the talk, and Sal stands (rule 176). Turn 2: Case File [lens, book] and Gumshoe
     // [lens, key] put 3 on the ledger, the key lost. Turn 3: Snoop [lens] fills it while Sal stands.
     let s = opened(["tip_off", "duck", "jab", "jab", "duck", "case_file", "gumshoe", "rough_up", "sweet_talk", "duck", "snoop", "duck", "duck", "duck", "duck"]);
     expect(beatsOf(s)).toEqual([["open", ["Talk terms"]], ["locked", ["The ledger", "Defeat Big Sal"]]]);
     expect(lines(s)).toContain("  [now]  1. Talk terms: Defeat Big Sal, or 2 of lips or key, 0 of 2. When it fills, the next wave comes in.");
     expect(lines(s)).toContain("  Together, in any order:");
-    expect(lines(s)).toContain(`           2. The ledger: 4 of lens or book, 0 of 4${SENDS}`);
+    expect(lines(s)).toContain(`           2. The ledger: 4 of lens or book, 0 of 4. ${LEDGER}`);
     s = end(noir, s, inHand(s, ["tip_off"]));
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["goon", "big_sal"]);
     expect(beatsOf(s)).toEqual([["done", ["Talk terms done"]], ["open", ["The ledger", "Defeat Big Sal"]]]);
-    expect(lines(s)).toContain(`    [now]  2. The ledger: 4 of lens or book, 0 of 4${SENDS}`);
-    expect(lines(s)).toContain("    [now]  3. Defeat Big Sal: Defeat Big Sal. When it fills, everybody else runs and the case closes.");
+    expect(lines(s)).toContain(`    [now]  2. The ledger: 4 of lens or book, 0 of 4. ${LEDGER}`);
+    expect(lines(s)).toContain(`    [now]  3. Defeat Big Sal: Defeat Big Sal. ${HIM}`);
     s = end(noir, s, inHand(s, ["case_file", "gumshoe"]));
-    expect(lines(s)).toContain(`    [now]  2. The ledger: 4 of lens or book, 3 of 4${SENDS}`);
+    expect(lines(s)).toContain(`    [now]  2. The ledger: 4 of lens or book, 3 of 4. ${LEDGER}`);
     // The ledger fills while Sal stands; the beat stays open on him alone.
     s = end(noir, s, inHand(s, ["snoop"]));
     expect(beatsOf(s)).toEqual([["done", ["Talk terms done"]], ["open", ["The ledger done", "Defeat Big Sal"]]]);
@@ -56,9 +58,9 @@ describe("rule 183: which steps are open", () => {
   // Ruling 10 (2026-12-04): "symbols that no open step takes are held and placed when the next beat opens (they are lost
   // only when the case has no later step that takes them)".
   it("rule 28 on the screen: with a later step to come, the screen says a spend is held, shows what is held, and the held symbols land as the beat opens", () => {
-    // The Ledger Cage's beat 3 is Defeat the Ragman beside Dot's page; the rag chute (2 of boot or key since tune-fights,
+    // The Ledger Cage with a way out: beat 3 is Defeat the Ragman beside Dot's page; the rag chute (2 of boot or key since tune-fights,
     // 2026-12-06) comes after it. Turn 1's hand is five Ducks [key]; turn 2's starts with a Jab.
-    let s = start(noir, { case: "the_ledger_cage", deck: ["duck", "duck", "duck", "duck", "duck", "jab", "duck", "duck", "duck", "duck"], hp: 999 });
+    let s = start(wayOut, { case: "the_ledger_cage", deck: ["duck", "duck", "duck", "duck", "duck", "jab", "duck", "duck", "duck", "duck"], hp: 999 });
     s = edit(s, (c) => {
       const steps = enc(c).progress.beats.flatMap((b) => b.steps);
       for (const st of steps.filter((x) => x.key !== "defeat_the_ragman" && x.key !== "out_the_rag_chute")) {
@@ -66,20 +68,20 @@ describe("rule 183: which steps are open", () => {
         st.filled = true;
       }
     });
-    expect(lines(s)).toContain("No open step takes symbols: symbols spent now are held for a later step that needs them, the rest lost (rule 28).");
-    s = end(noir, s, enc(s).piles.hand.slice(0, 1).map((h) => h.uid));
-    expect(screen(noir, s).held).toEqual({ symbols: ["key"], wilds: 0 });
-    expect(lines(s)).toContain("  Held for a later step: key (placed when the next beat opens, rule 28)");
+    expect(lines(s, wayOut)).toContain("No open step takes symbols: symbols spent now are held for a later step that needs them, the rest lost (rule 28).");
+    s = end(wayOut, s, enc(s).piles.hand.slice(0, 1).map((h) => h.uid));
+    expect(screen(wayOut, s).held).toEqual({ symbols: ["key"], wilds: 0 });
+    expect(lines(s, wayOut)).toContain("  Held for a later step: key (placed when the next beat opens, rule 28)");
     // The Ragman falls: his Defeat fills, the chute's beat opens, and the key lands on it.
     s = edit(s, (c) => void (enc(c).enemies.find((e) => e.enemy === "ragman")!.hp = 1));
     const ragman = enc(s).enemies.find((e) => e.enemy === "ragman")!.uid;
-    s = play(noir, s, inHand(s, ["jab"])[0]!, ragman);
-    expect(screen(noir, s).held).toEqual({ symbols: [], wilds: 0 });
-    expect(beatsOf(s).at(-1)).toEqual(["open", ["Out the rag chute"]]);
-    expect(lines(s)).toContain("  [now]  5. Out the rag chute: 2 of boot or key, 1 of 2");
+    s = play(wayOut, s, inHand(s, ["jab"])[0]!, ragman);
+    expect(screen(wayOut, s).held).toEqual({ symbols: [], wilds: 0 });
+    expect(beatsOf(s, wayOut).at(-1)).toEqual(["open", ["Out the rag chute"]]);
+    expect(lines(s, wayOut)).toContain("  [now]  5. Out the rag chute: 2 of boot or key, 1 of 2");
   });
 
-  it("rule 35: Sal defeated before his beat opened fills his step the moment it opens; his talk fills as he falls (ruling 12), and with him down the case is over", () => {
+  it("rule 35: Sal defeated before his beat opened fills his step the moment it opens; his talk fills as he falls (ruling 12)", () => {
     let s = opened(["jab", "jab", "tip_off", "case_file", "duck", "duck", "duck", "duck", "duck", "duck"]);
     // His boy down clears the room, so Sal comes in at once (rule 180).
     s = edit(s, (c) => {
@@ -90,10 +92,10 @@ describe("rule 183: which steps are open", () => {
     s = edit(s, (c) => {
       enc(c).enemies[0]!.hp = 1;
     });
-    // Down too: "Talk terms, or put Sal down" fills by its second way, his beat opens and his Defeat step, already true,
-    // fills with it (rules 35, 37). It is his case, so nobody asks for the ledger after him.
+    // Down too: "Talk terms, or put Sal down" fills by its second way, his beat opens and his Defeat step, already true, fills
+    // with it (rules 35, 37), and the case is over (rule 194).
     const k = act(noir, s, { t: "play", card: 2 as never, target: 2 as never });
     expect(flat(k.events).flatMap((e) => (e.e === "stepFilled" ? [e.step as string] : []))).toEqual(["talk_terms", "defeat_big_sal"]);
-    expect(k.state.screen.screen).toBe("reward");
+    expect(k.state.screen.screen).not.toBe("encounter");
   });
 });

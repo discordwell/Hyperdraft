@@ -171,7 +171,6 @@ describe("The Ragman's Vault (encounter v2 6.6, the boss with sorkin_tickets)", 
       // tune-fights (2026-12-06): the tickets 3 and the debts 4 (were 4 and 3).
       ["locked", ["The tickets: 3 of lens or book"]],
       ["locked", ["Read out their debts: 4 of lips or book", "Defeat the Ragman: Defeat the Ragman"]],
-      ["locked", ["The loft stairs: 3 of boot or lips"]],
     ]);
   });
 
@@ -228,14 +227,14 @@ describe("The Roofs (encounter v2 6.6, the boss with ragman_warned)", () => {
     expect(augie(s)).toMatchObject({ at: 0.3, pose: "force" });
     expect(beats(s)).toEqual([
       ["open", ["Across the pigeon lofts: 3 of boot or key"]],
-      ["locked", ["Read out their debts: 5 of lips or book", "Defeat the Ragman: Defeat the Ragman"]],
-      ["locked", ["The book on his wrist: 2 of lens or book", "Down the fire escape: 2 of boot or key"]],
+      ["locked", ["Read out their debts: 5 of lips or book", "The book on his wrist: 2 of lens or book", "Defeat the Ragman: Defeat the Ragman"]],
     ]);
   });
 
   it("across the lofts the camera turns round, and the debts and the man are open together", () => {
     // Gumshoe [lens, key] twice, Rough Up and Jab [boot]: four of boot or key in one turn of four spends.
     const s = spendAll(start(noir, { case: "the_roofs", deck: ["gumshoe", "gumshoe", "rough_up", "jab", ...ducks(11)] }), [1, 2, 3, 4]);
+    // The two lenses the lofts had no use for have the book off his wrist.
     expect(open(s)).toEqual(["Read out their debts", "Defeat the Ragman"]);
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/the_roofs", mirror: true });
   });

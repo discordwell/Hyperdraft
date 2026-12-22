@@ -77,8 +77,10 @@ export const clientWantsToGo: Fight = {
   ],
   spot: { district: "lantern_row", spot: [0.58, 0.48] },
   story: {
-    speaker: "augie", knows: ["lantern"],
-    cracked: [], passed: [],
+    speaker: "bust/night_man", knows: ["lantern"],
+    cracked: ["Mr. Lund is taking breakfast. He asks what one does after that."],
+    passed: ["The elevator is out of order, sir. There's a gentleman in it."],
+    swap: [{ when: [{ cond: "flag", flag: LUND_WENT, set: true }], then: { cracked: ["Mr. Lund has gone out, sir. The rooms are to let."] } }],
     hands: {},
   },
 };

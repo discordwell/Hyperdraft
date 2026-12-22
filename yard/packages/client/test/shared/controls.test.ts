@@ -110,6 +110,7 @@ describe("controls", () => {
             const sp = parseSpendPayload(a.payload)!;
             keys = controls(`stage ${sp.spend.join(",")} ${sp.optionalFirst}`, () => store.setStaging(sp.spend, sp.optionalFirst));
           }
+          else if (obs.screen.view === "study" && a.t !== "finishStudy") keys = controls(`pick up ${l.key}`, () => store.pickUp(l.key));
           else if (a.t === "removeCard") keys = controls(`remove ${a.card}`, () => store.setRemoval({ pick: a.card as CardUid }));
           // Between cases (office-and-city.md §1.1): a lead is followed from the case file (or a pin's card), a day off
           // taken at its place, the office's cot or desk in Act 1, else its building on the map.
@@ -122,6 +123,12 @@ describe("controls", () => {
             store.askDayOff(a.what);
             const inLook = enabledKeys(render(store), "data-look-key");
             const want = look.legal.filter((x) => x.action.t === "upgrade" || x.action.t === "buyCard" || x.action.t === "buyRelic");
+            // At the desk a card is picked up first, and the look's key is on the press that upgrades it.
+            for (const x of want.filter((y) => y.action.t === "upgrade")) {
+              store.pickUp(x.key);
+              for (const [k, n] of enabledKeys(render(store), "data-look-key")) inLook.set(k, n);
+            }
+            store.pickUp(null);
             for (const x of want) if ((inLook.get(x.key) ?? 0) !== 1) problems.push(`${seed}: ${inLook.get(x.key) ?? 0} enabled controls in the ${a.what} look carry ${x.key}`);
             for (const k of inLook.keys()) if (!look.legal.some((x) => x.key === k)) problems.push(`${seed}: the ${a.what} look carries ${k}, which is not legal in it`);
             continue;
