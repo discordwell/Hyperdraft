@@ -189,8 +189,13 @@ function StrikePlate({ move, a, was, target, by }: { move: Move; a: Strike; was?
           setPulled(null);
           if (over(e)) make(move);
           else rest(null);
-        } else if (off) refuse();
-        else if (set) {
+        } else if (off) {
+          // A finger on an attack that cannot be made means the Pokémon: it is taken up, and shows where it can go.
+          if (f.touch && play.table.moves.some((m) => m.source === by && m.why_not === null && m.kind !== 'attack')) {
+            for (const type of ['pointerdown', 'pointerup']) el(`thing:${by}`)?.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: e.pointerId, pointerType: e.pointerType, clientX: f.x, clientY: f.y }));
+          }
+          refuse();
+        } else if (set) {
           if (performance.now() - set > 350) make(move); // a double click is one press
         } else {
           rest(move);

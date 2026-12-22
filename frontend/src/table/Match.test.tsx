@@ -454,6 +454,20 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['roar']));
   });
 
+  // The attack on the Active was touched, then their Active: its page opened over the board instead (2026-12-22).
+  it('a move whose button was touched is made by touching what it goes to', async () => {
+    const bite = move('bite', { kind: 'attack', source: 'bolt', targets: ['imp'] });
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function One() { return <><Small /><MoveButton move={bite} twice>Bite</MoveButton></>; } });
+    first = page([step(0, board())], { moves: [bite, MOVES[2]] });
+    await sit();
+    await act(() => new Promise((done) => { setTimeout(done, 320); }));
+    const touch = (el: HTMLElement) => { point('pointerdown', el, 5, 5, 'touch'); point('pointerup', el, 5, 5, 'touch'); fireEvent.click(el, { detail: 1 }); };
+    touch(screen.getByText('Bite'));
+    expect(moves()).toEqual([]);
+    touch(screen.getByLabelText('Imp'));
+    await waitFor(() => expect(moves()).toEqual(['bite']));
+  });
+
   it('plays from the keyboard: Enter picks up, Enter on the target does it, Escape puts back', async () => {
     await sit();
     const press = (el: HTMLElement, key: string) => { act(() => el.focus()); fireEvent.keyDown(el, { key }); };
