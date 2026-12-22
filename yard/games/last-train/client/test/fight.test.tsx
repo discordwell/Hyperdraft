@@ -91,6 +91,9 @@ function look(s: LtState): LtObs {
       highballCost: highballCost(ctx),
       end: ahead(endKey(lays, false)),
       highball: ahead(endKey(lays, true)),
+      wide: null,
+      pulls: { highball: { energy: highballCost(ctx), cinders: 0, why: legal.some((l) => l.key === endKey(lays, true)) ? null : "Not now." }, wide: { energy: 3, cinders: 0, why: "Not now." } },
+      unreached: {},
       aim: aimOf(ctx),
       aimed: [],
     },
@@ -308,7 +311,7 @@ describe("the fight page", () => {
     if (sits !== null) expect(coupled.parent!.attrs["data-tip-line"]).toContain("Sits out");
   });
 
-  it("shows the steam left after the marked lays' cost, and HIGHBALL with its cost while the engine offers it", () => {
+  it("shows the energy left after the marked lays' cost, and HIGHBALL with its price, pressed only while the engine offers it", () => {
     const store = storeOf(markedOne);
     const o = store.getSnapshot().model.obs!;
     const els = elements(drawn(store, boxes[2]!.box));
@@ -316,12 +319,10 @@ describe("the fight page", () => {
     expect(o.fight!.reserved).toBeGreaterThan(0);
     const hb = endsOf(o.legal).highball;
     const button = select(els, `[data-control="${CONTROL.highball}"]`);
-    if (hb === null) expect(button).toEqual([]);
-    else {
-      expect(button.length).toBe(1);
-      expect(button[0]!.attrs["data-action-key"]).toBe(hb);
-      expect(button[0]!.text).toContain(String(o.fight!.highballCost));
-    }
+    expect(button.length).toBe(1);
+    expect(button[0]!.text).toContain(String(o.fight!.highballCost));
+    expect(button[0]!.attrs["data-action-key"]).toBe(hb ?? undefined);
+    expect("disabled" in button[0]!.attrs).toBe(hb === null);
   });
 
   it("rings the carriage the forecast activates first", () => {

@@ -14,14 +14,14 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
-import type { Whistle } from "../mechanics/types.ts";
+import type { Lever, Whistle } from "../mechanics/types.ts";
 import type { FightObs, Lay, Model, TurnAhead } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
 
 // ---- which turn is read ----------------------------------------------------------------------------------------------
 
-/** An end of the turn the page may ask for: the lays, a card laid over a loaded carriage at once (Swing Coupling) or played first, and where the lever stands. */
-export type End = Whistle & { readonly swing?: Lay; readonly play?: ActionKey };
+/** An end of the turn the page may ask for: the lays, a card laid over a loaded carriage at once (Swing Coupling) or played first, the foe the sight is moved to first, and where the lever stands. */
+export type End = Whistle & { readonly swing?: Lay; readonly play?: ActionKey; readonly sight?: number };
 
 /** A card held where it would be laid, or where it would be played: the action a release there makes. */
 export type Held = { readonly lay: Lay } | { readonly play: ActionKey };
@@ -38,22 +38,23 @@ export function keepAhead(fight: FightObs, read: Reader): void {
 export function aheadWith(fight: FightObs, e: End): TurnAhead | null {
   const r = READERS.get(fight);
   if (r === undefined) return null;
-  const key = `${e.lays.map((l) => `${l.card}@${l.flatcar}`).join(",")}|${e.swing === undefined ? "" : `${e.swing.card}@${e.swing.flatcar}`}|${e.play ?? ""}|${e.lever}`;
+  const key = `${e.lays.map((l) => `${l.card}@${l.flatcar}`).join(",")}|${e.swing === undefined ? "" : `${e.swing.card}@${e.swing.flatcar}`}|${e.play ?? ""}|${e.sight ?? ""}|${e.lever}`;
   let a = r.had.get(key);
   if (a === undefined) r.had.set(key, (a = r.read(e)));
   return a;
 }
 
 /**
- * What the pointer or the focus rests on, that changes what is shown: a control that ends the turn, a carriage, a foe.
- * HIGHBALL is rested on in one turn (`turn`): it goes as it is pressed, and the next turn's is another button.
+ * What the pointer or the focus rests on, that changes what is shown: a notch of the lever, a carriage, a foe. A notch is
+ * rested on in one turn (`turn`): the lever pulled, the next turn's notch is come to anew. `sight`: the sight can be moved
+ * to the foe with a press.
  */
-export type Rest = { readonly on: "highball"; readonly turn: number } | { readonly on: "carriage"; readonly flatcar: number } | { readonly on: "foe"; readonly uid: number };
+export type Rest = { readonly on: "lever"; readonly notch: Lever; readonly turn: number } | { readonly on: "carriage"; readonly flatcar: number } | { readonly on: "foe"; readonly uid: number; readonly sight?: true };
 
 /**
  * The turn the page shows now: the one being played out once it is ended (its numbers stay until the player's next
- * choice), else a card held over a carriage, a foe or the ground as if it were let go there, else HIGHBALL's while the
- * player rests on it, else END TURN's. Null while something else plays, and off a turn.
+ * choice), else a card held over a carriage, a foe or the ground as if it were let go there, else the notch's the player
+ * rests on, else END TURN's, the sight as it would stand on the foe rested on. Null while something else plays, and off a turn.
  */
 export function shownAhead(m: Model, rest: Rest | null, held: Held | null, coupled: (flatcar: number) => boolean): TurnAhead | null {
   // While a card he played plays out, what the turn leaves is already the turn with it played. Regression (played,
@@ -61,14 +62,16 @@ export function shownAhead(m: Model, rest: Rest | null, held: Held | null, coupl
   const o = m.ending === undefined && m.shell.busy && m.shell.replayKind === "own" ? m.obs : pageObs(m);
   const f = o?.fight ?? null;
   if (o === null || f === null) return null;
-  if (m.ending !== undefined) return m.ending === "highball" ? f.highball : f.end;
+  if (m.ending !== undefined) return f[m.ending];
   const newest = m.obs?.inner.screen.view === "encounter" ? m.obs.inner.screen.turn : null;
   if (newest === null || m.view?.inner.encounter?.turn !== newest || (m.shell.busy && m.shell.replayKind !== "own")) return null;
   if (held !== null) {
     const a = "play" in held ? aheadWith(f, { lays: o.lays, lever: "end", play: held.play }) : coupled(held.lay.flatcar) ? aheadWith(f, { lays: o.lays, lever: "end", swing: held.lay }) : aheadWith(f, { lays: [...o.lays, held.lay], lever: "end" });
     if (a !== null) return a;
   }
-  return rest?.on === "highball" && rest.turn === newest && f.highball !== null ? f.highball : f.end;
+  if (rest?.on === "lever" && rest.turn === newest) return f[rest.notch] ?? f.end;
+  // On the foe's figure alone: its plate is read, and says what the turn as it stands leaves it.
+  return (rest?.on === "foe" && rest.sight === true ? aheadWith(f, { lays: o.lays, lever: "end", sight: rest.uid }) : null) ?? f.end;
 }
 
 // ---- the plates -------------------------------------------------------------------------------------------------------
@@ -131,6 +134,9 @@ export function sumWords(ns: readonly number[]): string {
   return ns.length <= 3 ? ns.join("+") : String(ns.reduce((a, b) => a + b, 0));
 }
 
+/** What it makes in all, with its plus: "2 ×2" would read as Block there already. */
+const made = (ns: readonly number[]): string => `+${ns.reduce((a, b) => a + b, 0)}`;
+
 /** Everything one card's carriage does this turn, as chips, in the order a card lists them. */
 export function workOf(cars: readonly CarWork[], card: number): readonly WorkChip[] {
   const mine = cars.filter((w) => w.card === card);
@@ -142,14 +148,14 @@ export function workOf(cars: readonly CarWork[], card: number): readonly WorkChi
   const energy = of((w) => w.energy);
   return [
     ...(deals.length === 0 ? [] : [{ glyph: "hit", text: sumWords(deals) }]),
-    ...(heat.length === 0 ? [] : [{ glyph: "heat", text: `+${sumWords(heat)}` }]),
-    ...(block.length === 0 ? [] : [{ glyph: "guard", text: sumWords(block) }]),
-    ...(draws.length === 0 ? [] : [{ glyph: "draw", text: sumWords(draws) }]),
-    ...(energy.length === 0 ? [] : [{ glyph: "energy", text: `+${sumWords(energy)}` }]),
+    ...(heat.length === 0 ? [] : [{ glyph: "heat", text: made(heat) }]),
+    ...(block.length === 0 ? [] : [{ glyph: "guard", text: made(block) }]),
+    ...(draws.length === 0 ? [] : [{ glyph: "draw", text: made(draws) }]),
+    ...(energy.length === 0 ? [] : [{ glyph: "energy", text: made(energy) }]),
   ];
 }
 
-const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "In the highball", burnUp: "As it burns up", foes: "As a carriage is lost", pass: "Next turn's pass" };
+const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "In the extra pass", burnUp: "As it burns up", foes: "As a carriage is lost", pass: "Next turn's pass" };
 
 /** One carriage's working in words, for its tooltip: each time it activates, and what that does. */
 export function workLine(cars: readonly CarWork[], card: number, foe: (uid: number) => string): string {
@@ -169,12 +175,12 @@ export function workLine(cars: readonly CarWork[], card: number, foe: (uid: numb
   return said.length === 0 ? "" : ` ${said.join(" ")}`;
 }
 
-/** A carriage's chips, stood over its card and growing up from it. */
-export function CarriageWork(props: { readonly chips: readonly WorkChip[]; readonly over: Rect; readonly gap: number }) {
+/** A carriage's chips, stood over its card and growing up from it; on a phone, whose cards stand under the bar, under it and growing down over the carriage (`under`). */
+export function CarriageWork(props: { readonly chips: readonly WorkChip[]; readonly over: Rect; readonly gap: number; readonly under?: boolean }) {
   if (props.chips.length === 0) return null;
   const cx = props.over.x + props.over.w / 2;
   return (
-    <span data-work="" aria-hidden="true" style={{ position: "absolute", left: cx, top: props.over.y - props.gap, transform: "translate(-50%, -100%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2, pointerEvents: "none", zIndex: "var(--z-live)" }}>
+    <span data-work="" aria-hidden="true" style={{ position: "absolute", left: cx, ...(props.under === true ? { top: props.over.y + props.over.h + props.gap, transform: "translate(-50%, 0)" } : { top: props.over.y - props.gap, transform: "translate(-50%, -100%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 2, pointerEvents: "none", zIndex: "var(--z-live)" }}>
       {props.chips.map((c) => (
         <span key={c.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--game-ring)", fontSize: 15, lineHeight: 1.1, whiteSpace: "nowrap" }}>
           <Glyph name={c.glyph} size={14} />
@@ -227,26 +233,39 @@ export const comesWidth = (rows: readonly ComesRow[]): number => Math.min(COMES.
 export const comesHeight = (rows: number): number => (rows === 0 ? 0 : COMES.row * (rows + 1) + 2 * COMES.pad);
 
 /** The most rows drawn; the rest are summed in a last one. */
-const COMES_MOST = 6;
+export const COMES_MOST = 6;
+export const comesFit = (rows: readonly ComesRow[]): readonly ComesRow[] =>
+  rows.length <= COMES_MOST ? rows : [...rows.slice(0, COMES_MOST - 1), rows.slice(COMES_MOST - 1).reduce((s, r) => ({ from: "The rest", glyph: "hit", amount: s.amount + r.amount, blocked: s.blocked + r.blocked, car: null, reached: s.reached + r.reached }))];
 
 /**
  * What comes at Daisy, hit by hit: the hit, what her Block takes of it first, what a carriage takes and is lost for, and
  * what is left for her.
  */
 export function Comes(props: { readonly rows: readonly ComesRow[]; readonly rect: { readonly x: number; readonly y: number; readonly w: number } }) {
-  const rows = props.rows.length <= COMES_MOST ? props.rows : [...props.rows.slice(0, COMES_MOST - 1), props.rows.slice(COMES_MOST - 1).reduce((s, r) => ({ from: "The rest", glyph: "hit", amount: s.amount + r.amount, blocked: s.blocked + r.blocked, car: null, reached: s.reached + r.reached }))];
+  const rows = comesFit(props.rows);
   if (rows.length === 0) return null;
+  return (
+    <div data-region="comes" className="plate" style={{ position: "absolute", left: props.rect.x, top: props.rect.y, width: "max-content", maxWidth: COMES.w, padding: `${COMES.pad}px 10px`, boxSizing: "border-box", borderRadius: 6, zIndex: "var(--z-live)" }}>
+      <ComesTable rows={rows} least={90} row={COMES.row} px={16} />
+    </div>
+  );
+}
+
+/** Its table, `row` px a row, `px` its type, its names at least `least` wide. */
+export function ComesTable(props: { readonly rows: readonly ComesRow[]; readonly least: number; readonly row: number; readonly px: number }) {
+  const { px } = props;
+  const n = Math.round(px * 2.1);
   const cell: CSSProperties = { textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
   const head: CSSProperties = { display: "inline-flex", justifyContent: "flex-end", alignItems: "center" };
-  const dim = (n: number): CSSProperties => (n === 0 ? { opacity: 0.35 } : {});
+  const dim = (x: number): CSSProperties => (x === 0 ? { opacity: 0.35 } : {});
   return (
-    <div data-region="comes" role="table" aria-label="What comes at Daisy this turn" className="plate" style={{ position: "absolute", left: props.rect.x, top: props.rect.y, width: "max-content", maxWidth: COMES.w, padding: `${COMES.pad}px 10px`, boxSizing: "border-box", borderRadius: 6, zIndex: "var(--z-live)", display: "grid", gridTemplateColumns: "minmax(90px, max-content) 34px 34px 64px 34px", columnGap: 6, gridAutoRows: COMES.row, alignItems: "center", fontSize: 16, lineHeight: 1 }}>
+    <div role="table" aria-label="What comes at Daisy this turn" style={{ display: "grid", gridTemplateColumns: `minmax(${props.least}px, max-content) ${n}px ${n}px ${px * 4}px ${n}px`, columnGap: 6, gridAutoRows: props.row, alignItems: "center", fontSize: px, lineHeight: 1 }}>
       <span />
-      <span style={head}><Glyph name="hit" size={16} title="The hit" /></span>
-      <span style={head}><Glyph name="guard" size={16} title="Block takes" /></span>
-      <span style={head}><Glyph name="flatcar" size={18} title="A carriage takes" /></span>
-      <span style={head}><Glyph name="health" size={16} title="Daisy takes" /></span>
-      {rows.map((r, i) => (
+      <span style={head}><Glyph name="hit" size={px} title="The hit" /></span>
+      <span style={head}><Glyph name="guard" size={px} title="Block takes" /></span>
+      <span style={head}><Glyph name="flatcar" size={px + 2} title="A carriage takes" /></span>
+      <span style={head}><Glyph name="health" size={px} title="Daisy takes" /></span>
+      {props.rows.map((r, i) => (
         <span key={i} role="row" style={{ display: "contents" }}>
           <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.from}</span>
           <span style={cell}>{r.amount}</span>
@@ -259,15 +278,143 @@ export function Comes(props: { readonly rows: readonly ComesRow[]; readonly rect
   );
 }
 
+// ---- the burn-up, a turn further on -------------------------------------------------------------------------------------
+
+/** What a foe is left with once the carriages alight have burned up as the next turn ends, were that turn only ended; null where none burns then. */
+export function burntOf(a: TurnAhead | null, uid: number): { readonly n: number; readonly sure: boolean; readonly falls: boolean } | null {
+  return a?.fire?.foes?.[String(uid)] ?? null;
+}
+
+/** Its words on the foe's plate, after what this turn leaves it. */
+export function burntLine(a: TurnAhead | null, uid: number): string {
+  const b = burntOf(a, uid);
+  if (b === null) return "";
+  if (b.falls) return " End your next turn too, and it falls as your carriages burn up.";
+  return ` End your next turn too, and once your carriages burn up it has ${b.n}${b.sure ? "" : " or less"}.`;
+}
+
+/** The same on the plate, small, under the number this turn leaves it: a flame and the health then. */
+export function BurntAfter(props: { readonly uid: number; readonly plate: Rect; readonly a: TurnAhead | null; readonly u: number }) {
+  const b = burntOf(props.a, props.uid);
+  // A foe that falls this turn has said so.
+  if (b === null || props.a?.foes[String(props.uid)]?.falls != null) return null;
+  const { plate, u } = props;
+  return (
+    <span data-burnt-of={props.uid} data-burnt={b.falls ? 0 : b.n} aria-hidden="true" className="display" style={{ position: "absolute", left: plate.x + plate.w - 6, top: plate.y + plate.h, transform: "translate(-100%, -60%)", display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 6px", borderRadius: 5, background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", border: "1px solid var(--game-ink-plum)", fontSize: 15 * u, lineHeight: 1.1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
+      <Glyph name="light" size={14 * u} />
+      {b.falls ? <Glyph name={FALLS} size={16 * u} /> : <span>{`${b.sure ? "" : "≤"}${b.n}`}</span>}
+    </span>
+  );
+}
+
+/** When a carriage's fire takes it: as this turn ends or as the next one does. */
+export type GoneAt = "this" | "next";
+/**
+ * When a card's carriage will be gone, by the turn the page shows; a carriage alight now keeps its mark while nothing is
+ * forecast (`alight`: how many of the player's turns' ends it has left, the train's own count).
+ */
+export function goneAt(a: TurnAhead | null, card: number, alight: number | null): GoneAt | null {
+  const told = a?.fire?.gone.find((g) => g.card === card)?.at ?? null;
+  return told ?? (alight === null ? null : alight <= 1 ? "this" : "next");
+}
+
+/** Its words on the carriage. `now`: it is alight already, and its card says so. */
+export const goneLine = (at: GoneAt | null, now: boolean): string => (at === null || now ? "" : ` It will be alight: gone after ${at === "this" ? "this turn" : "next turn"}.`);
+
+/** The cows aboard a carriage, in a line of its tooltip. */
+export const cowsLine = (n: number): string => (n === 0 ? "" : ` ${n === 1 ? "1 cow" : `${n} cows`} aboard: ${n} more on each damage and Block number.`);
+
+/** The room a mark's words take: "NEXT TURN" and "NEXT". */
+const GONE_WORDS = { whole: 92, short: 58 } as const;
+/**
+ * The mark on a carriage that will be gone, at the foot of its card right of its number: a flame and when, solid for one
+ * alight already, its words as many as the carriage `length` long has room for.
+ */
+export function GoneMark(props: { readonly at: GoneAt; readonly now: boolean; readonly chip: Rect; readonly length: number }) {
+  const { chip } = props;
+  const room = chip.w / 2 + props.length / 2 - 16;
+  const hot = props.at === "this";
+  const words = room >= GONE_WORDS.whole ? (hot ? "this turn" : "next turn") : room >= GONE_WORDS.short ? (hot ? "this" : "next") : null;
+  return (
+    <span data-gone={props.at} aria-hidden="true" className="display" style={{ position: "absolute", left: chip.x + 16, top: chip.y + chip.h - 11, display: "inline-flex", alignItems: "center", gap: 2, height: 16, boxSizing: "border-box", padding: words !== null ? "0 4px 0 2px" : "0 1px", borderRadius: 4, background: hot ? "var(--game-ink-raspberry)" : "var(--plate)", color: hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)", border: `1.5px ${props.now ? "solid" : "dashed"} ${hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)"}`, fontSize: 12, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
+      <Glyph name="light" size={12} />
+      {words !== null && <span>{words}</span>}
+    </span>
+  );
+}
+
 // ---- small marks on the board -----------------------------------------------------------------------------------------
+
+/** What a card held over a foe takes off each foe it hits, over the foe: the number a release there does. */
+export function NowHit(props: { readonly n: number; readonly sure: boolean; readonly over: Rect }) {
+  return (
+    <span data-now-hit={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.over.x + props.over.w / 2, top: props.over.y + props.over.h * 0.42, transform: "translate(-50%, -50%)", display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px", borderRadius: 8, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--game-ring)", fontSize: 26, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)" }}>
+      <Glyph name="hit" size={22} />
+      <span>{`${props.sure ? "" : "≤"}${props.n}`}</span>
+    </span>
+  );
+}
+
+/** The Block a card held would gain Daisy, or spend, by her plate. */
+export function NowBlock(props: { readonly gained: number; readonly plate: Rect }) {
+  if (props.gained === 0) return null;
+  return (
+    <span data-now-block={props.gained} aria-hidden="true" className="display" style={{ position: "absolute", left: props.plate.x + 6, top: props.plate.y - 4, transform: "translate(0, -60%)", display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 8px", borderRadius: 7, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--game-ring)", fontSize: 20, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)" }}>
+      <Glyph name="guard" size={18} />
+      <span>{props.gained > 0 ? `+${props.gained}` : props.gained}</span>
+    </span>
+  );
+}
+
+/** A count kept for next turn, small beside the count it joins: the cards by the draw pile, the energy by the gauge. `corner`: over the corner of its plate, on a phone. */
+export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: number; readonly corner?: boolean }) {
+  const { n } = props;
+  const what = props.of === "draw" ? (n === 1 ? "1 more card" : `${n} more cards`) : `${n} more energy`;
+  const tip = useTip({ title: what, line: "Kept for the start of your next turn." }, { focusable: false });
+  if (n === 0) return null;
+  return (
+    <span {...tip} data-next-turn={props.of} data-n={n} role="img" aria-label={`${what} next turn`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 14, lineHeight: 1, opacity: 0.85, whiteSpace: "nowrap", ...(props.corner === true ? { position: "absolute", right: -5, top: -8, padding: "2px 4px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--line)", fontSize: 12, opacity: 1 } : {}) }}>
+      <svg width={6} height={9} viewBox="0 0 9 13" aria-hidden="true">
+        <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />
+      </svg>
+      {`+${n}`}
+    </span>
+  );
+}
+
+/** How far over a plate's edge the middle of a mark on it stands: its foot clear of the health under it. */
+const EDGE_UP = 9;
+/** A mark on a plate's top edge, `press` px of room round it for the hand that plays. */
+const onEdge = (plate: Rect, side: "left" | "right", press: number): CSSProperties => ({
+  ...at({ x: (side === "right" ? plate.x + plate.w - SIGHT / 2 - 6 : plate.x + SIGHT / 2 + 6) - press / 2, y: plate.y - EDGE_UP - press / 2, w: press, h: press }),
+  zIndex: "calc(var(--z-live) + 1)",
+  display: "grid",
+  placeItems: "center",
+});
+
+/** On a foe that stands in the way of the others: its rule behind a hover. */
+export function InTheWay(props: { readonly plate: Rect; readonly line: string; readonly press: number }) {
+  const tip = useTip({ title: "In the way", line: props.line }, { focusable: false });
+  return (
+    <span {...tip} data-in-the-way="" role="img" aria-label="In the way" style={onEdge(props.plate, "left", props.press)}>
+      <span style={{ width: SIGHT, height: SIGHT, boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--on-plate)" }}>
+        <Glyph name="in-the-way" size={18} />
+      </span>
+    </span>
+  );
+}
 
 /** The sight on the foe the carriages hit first, where there is more than one to hit. */
 export const SIGHT = 26;
-export function Sight(props: { readonly plate: Rect; readonly line: string }) {
+/** `ghost`: the foe rested on, where a press would set it (`to`), or the one it would leave (`from`). */
+export function Sight(props: { readonly plate: Rect; readonly line: string; readonly press: number; readonly ghost: "to" | "from" | null }) {
   const tip = useTip({ title: "Your carriages hit this one first", line: props.line }, { focusable: false });
+  const { ghost } = props;
   return (
-    <span {...tip} data-sight="" role="img" aria-label="Your carriages hit this one first" style={{ ...at({ x: props.plate.x + props.plate.w - SIGHT - 6, y: props.plate.y - SIGHT / 2 - 2, w: SIGHT, h: SIGHT }), zIndex: "calc(var(--z-live) + 1)", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--plate)", color: "var(--game-ring)", border: "2px solid var(--game-ring)" }}>
-      <Glyph name="aim" size={18} />
+    <span {...(ghost === "to" ? {} : tip)} {...(ghost === "to" ? { "data-sight-to": "" } : { "data-sight": "" })} role="img" aria-label="Your carriages hit this one first" style={{ ...onEdge(props.plate, "right", props.press), ...(ghost === "to" ? { pointerEvents: "none" } : {}), opacity: ghost === "from" ? 0.45 : 1 }}>
+      <span style={{ width: SIGHT, height: SIGHT, boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--plate)", color: "var(--game-ring)", border: `2px ${ghost === "to" ? "dashed" : "solid"} var(--game-ring)` }}>
+        <Glyph name="aim" size={18} />
+      </span>
     </span>
   );
 }

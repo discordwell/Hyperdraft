@@ -57,7 +57,7 @@ export function heldChip(p: PartView): { readonly glyph: string; readonly n: num
     case "mend":
       return { glyph: "health", n: p.amount, times: 1 };
     case "mech": {
-      const glyph = p.ev.startsWith("board:") ? "board" : (TRAIN_GLYPH[p.ev] ?? "act");
+      const glyph = p.ev.startsWith("board:") ? "board" : p.ev.startsWith("light:") ? "light" : (TRAIN_GLYPH[p.ev] ?? "act");
       return { glyph, n: p.n > 0 ? p.n : null, times: 1 };
     }
     default:

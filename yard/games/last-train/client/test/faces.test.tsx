@@ -32,7 +32,7 @@ import { BERTH_FACE, deckRow } from "../chart.tsx";
 import { REWARD_CARD, crateOf, deckRows, rewardCard, shedRows } from "../pages.tsx";
 import { terms } from "../../wiki/terms.ts";
 import client from "../index.tsx";
-import { END_COLUMN, HAND_X, SLOT, slotOf } from "../layout.tsx";
+import { HAND_X, SLOT, endColumn, slotOf } from "../layout.tsx";
 
 type Heights = { readonly whole: number; readonly cut: number };
 const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, "faces.json"), "utf8")) as { readonly widths: readonly number[]; readonly metrics: FaceMetrics; readonly faces: readonly Measured[] };
@@ -104,7 +104,7 @@ const STARTER = Object.values(game.content.starterDeck.reduce<Record<string, num
 /** Each face the client draws a card whole at, on a page drawn in `box`. */
 function sizesAt(box: DesignBox): readonly { readonly where: string; readonly w: number; readonly h: number }[] {
   return [
-    { where: "the hand", ...slotOf(5, box.size.w - HAND_X - END_COLUMN) },
+    { where: "the hand", ...slotOf(5, box.size.w - HAND_X - endColumn(box.size)) },
     { where: "the deck drawer", ...drawerFace(box) },
     { where: "the Cash Cow's crate", ...crateOf(box, FENCE.cards, FENCE.relics).card },
     { where: "the reward", ...rewardCard(box, 0) },
@@ -170,8 +170,8 @@ describe("a card's face, at every size the client draws one", () => {
     expect(crateOf(boxOf(1728, 934), FENCE.cards, FENCE.relics).card).toEqual(REWARD_CARD);
     expect(sizesAt(boxOf(1440, 900)).find((s) => s.where === "the reward")).toMatchObject(REWARD_CARD);
     // His window: a hand of up to seven at the wide size, and never one that overlaps where the plain size would not.
-    const room = boxOf(1728, 934).size.w - HAND_X - END_COLUMN;
+    const room = boxOf(1728, 934).size.w - HAND_X - endColumn(boxOf(1728, 934).size);
     expect([5, 7, 8, 10].map((n) => slotOf(n, room).w)).toEqual([167, 167, 150, SLOT.w]);
-    expect(slotOf(5, 1440 - HAND_X - END_COLUMN)).toEqual({ w: SLOT.w, h: SLOT.h });
+    expect(slotOf(5, 1440 - HAND_X - endColumn({ w: 1440, h: 900 }))).toEqual({ w: SLOT.w, h: SLOT.h });
   });
 });

@@ -95,18 +95,18 @@ describe("the turn the page shows", () => {
       }
     });
 
-  it("follows HIGHBALL while it is rested on, says its Cinders on the control, and a card held over a carriage as if it were laid", () => {
+  it("follows the lever's notch rested on, says the Cinders it throws beside its price, and a card held over a carriage as if it were laid", () => {
     let s = start("a2_gang", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
     s = press(s, keysOf(s).find((x) => /^lay:\d+@1$/.test(x))!);
     s = press(s, keysOf(s).find((x) => /^endTurn:\d+@1$/.test(x))!);
     const store = storeOf(s);
     const m = store.getSnapshot().model;
     const f = m.obs!.fight!;
-    const hb = page(store).find((e) => e.attrs["data-highball-cinders"] !== undefined);
-    expect(hb?.attrs["data-highball-cinders"]).toBe(String(f.highball!.cinders));
+    const priced = page(store).filter((e) => e.attrs["data-cinders"] !== undefined)[0];
+    expect(priced?.attrs["data-cinders"]).toBe(String(f.highball!.cinders));
     expect(shownAhead(m, null, null, () => false)).toBe(f.end);
     const turn = (at: LtState): number => { const v = client.engine.observe(at).inner.screen; return v.view === "encounter" ? v.turn : 0; };
-    expect(shownAhead(m, { on: "highball", turn: turn(s) }, null, () => false)).toBe(f.highball);
+    for (const notch of ["end", "highball", "wide"] as const) expect(shownAhead(m, { on: "lever", notch, turn: turn(s) }, null, () => false), notch).toBe(f[notch]);
     const [, card1, flatcar] = /^lay:(\d+)@(\d+)$/.exec(keysOf(s).find((x) => x.startsWith("lay:"))!)!;
     const lay = { card: Number(card1), flatcar: Number(flatcar) };
     const held = shownAhead(m, null, { lay }, () => false)!;
@@ -114,14 +114,14 @@ describe("the turn the page shows", () => {
     expect(held).not.toEqual(f.end);
   });
 
-  // Regression (a player's run, 2026-12-22): HIGHBALL goes as it is pressed and the browser tells no one the pointer has
+  // Regression (a player's run, 2026-12-22): the button went as it was pressed and the browser told no one the pointer had
   // left it, so the turn after read as another highball would leave it: "10", and 12 came.
-  it("reads END TURN's on the turn after a highball, though nothing said the pointer left HIGHBALL", () => {
+  it("reads End turn's on the turn after a highball, though the mouse still stands on Highball", () => {
     let s = start("a2_gang", ["rivet_gun", "rivet_gun", "rivet_gun", "rivet_gun", "rivet_gun", "rivet_gun"]);
     s = press(s, keysOf(s).find((x) => /^lay:\d+@1$/.test(x))!);
     const hb = keysOf(s).find((x) => x.endsWith(":hb"))!;
     const was = client.engine.observe(s).inner.screen;
-    const rest = { on: "highball" as const, turn: was.view === "encounter" ? was.turn : 0 };
+    const rest = { on: "lever" as const, notch: "highball" as const, turn: was.view === "encounter" ? was.turn : 0 };
     const m = storeOf(press(s, hb)).getSnapshot().model;
     expect(m.obs!.fight!.highball).not.toBeNull();
     expect(m.obs!.fight!.highball).not.toEqual(m.obs!.fight!.end);
