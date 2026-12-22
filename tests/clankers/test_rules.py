@@ -451,9 +451,9 @@ def test_what_comes_onto_an_affection_bot_cheers_the_others_on(s):
     assert C.power(s, 0, other) == had + 1 and C.power(s, 0, bot) == bot.card.power + C.card("Joybuzzer").power
 
 
-def test_a_scout_that_gets_through_brings_compute_next_turn(s):
-    host = stand(s, 0, "Tinkerling", "Scout Drone")
-    attack(s, host)
+@pytest.mark.parametrize("riding", [True, False])
+def test_a_scout_brings_compute_next_turn_when_the_robot_it_rides_on_gets_through(s, riding):
+    attack(s, stand(s, 0, "Tinkerling", "Scout Drone") if riding else stand(s, 0, "Scout Drone"))
     C.do(s, ("end",))
     C.do(s, ("end",))
-    assert s.seats[0].compute == C.compute_on(s.turn) + 1
+    assert s.seats[0].compute == C.compute_on(s.turn) + riding

@@ -122,8 +122,8 @@ class Judge:
                 n += self.robot_worth(r, powers[k] - r.turn if powers[k] > r.turn else 0)
             for m in seat.machines:
                 n += self.on[m.card.name]
-                if "guards" in m.card.on:  # a hit on whoever attacks is worth something against many
-                    n += self.guards * len(s.seats[1 - i].floor)
+                if "guards" in m.card.on:  # a hit on whoever attacks is worth something against robots that lose a layer by it
+                    n += self.guards * sum(1 for r in s.seats[1 - i].floor if (r.parts[-1] if r.parts else r).body <= m.card.on["guards"])
                 elif "cap" in m.card.on:  # and a cap on every hit, against a tall one
                     n += self.cap * max([0, *(p - m.card.on["cap"] for p in C.powers(s, 1 - i))])
             total += n if i == me else -n
