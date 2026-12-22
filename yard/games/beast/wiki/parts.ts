@@ -10,7 +10,7 @@ import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
 import { ruleOf, saysOf } from "../mechanics/cage/foes/index.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord, rungPays } from "../mechanics/cage/words.ts";
-import type { Rung } from "../mechanics/types.ts";
+import type { OneHand, Rung } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { share } from "./pack.ts";
 
@@ -71,13 +71,24 @@ export function oneHandPays(game: Game, caseId: string): string | null {
   return `Shut in ${and(asks)}. You get each one you reach, and no other prize money or cards.`;
 }
 
-/** A room one hand long: what the hand is. */
-const ONE_HAND: OwnPart = {
-  title: "One hand",
-  lines: [
-    "You play one hand, and the room is over. Everything here is asleep until a card of yours frightens it; noise wakes nothing. As the door shuts, the hardest of those awake outside your cage hits you once. Leave them all asleep, and you walk on and lose nothing.",
-  ],
-};
+/** What a thing's first move that hits is for: what it hits him for where it wakes in a room one hand long (content's rooms open it there). */
+function firstHit(game: Game, id: string): number {
+  const hits = (enemyOf(game, id)?.pattern.actions ?? []).map((a) => a.effect.reduce((n, op) => n + (op.op === "attack" ? Number(op.amount) * Number(op.times) : 0), 0));
+  return hits.find((n) => n > 0) ?? 0;
+}
+
+/** A room one hand long: who wakes, and who hits him and for how much (mechanics/cage/one-hand.ts). What it pays is `oneHandPays`. */
+function oneHandPart(game: Game, c: CaseDef, { bars }: OneHand): OwnPart {
+  return {
+    title: "One hand",
+    lines: [
+      `You play one hand, and the room is over. Everything here is asleep, and ${numberWord(bars)} bars already stand in your cage.`,
+      "A card of yours that frightens a thing wakes it, and noise doesn't.",
+      `As the door shuts, the hardest of those awake outside your cage hits you once: ${and(c.enemies.map((s) => `${thingSaid(game, s.enemy)} for ${firstHit(game, s.enemy)}`))}.`,
+      "Leave them all asleep, and you walk on and lose nothing.",
+    ],
+  };
+}
 
 /**
  * How the things of the Hard fights a run went past come into its last fight (mechanics/cage/gate.ts, index.ts
@@ -103,7 +114,7 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
     out.push({ title: "Bonus", lines: [`${step.name}: ${step.does}`, how] });
   }
   const data = caseDataOf(game, caseId);
-  if (data.oneHand !== undefined) out.push(ONE_HAND);
+  if (data.oneHand !== undefined) out.push(oneHandPart(game, c, data.oneHand));
   else if (c.tier !== "boss" || c.act < Math.max(...game.content.acts.map((a) => a.act))) {
     out.push({ title: "Prize money", lines: ["As the fight is won, each cell pays prize money by the square of its head count."] });
   }

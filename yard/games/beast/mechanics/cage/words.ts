@@ -1627,6 +1627,9 @@ export function rungPays(r: Pick<RungView, "pays" | "n" | "trophies">): string {
   }
 }
 
+/** What the door costs him with one more in the cage (one-hand.ts `OneMore`): nothing, health to hold it, or a burst he cannot hold. */
+export const oneMoreCosts = (costs: number | null): string => (costs === 0 ? "Your bars would hold it." : costs === null ? "Your bars would not hold it, and nor could you." : `Your bars would not hold it: ${costs} health to hold the door, or the cage bursts.`);
+
 /** A one-hand room in the text game: that it is one, who sleeps, and each sign with whether it is reached. */
 function oneHandLines(v: OneHandView, name: (uid: number) => string): string[] {
   const now = (r: RungView): string => (r.now === "got" ? " Yours." : r.now === "held" ? " Yours if the door shuts." : "");
@@ -1638,6 +1641,7 @@ function oneHandLines(v: OneHandView, name: (uid: number) => string): string[] {
       return `  ${asks}: ${rungPays(r)}.${now(r)}`;
     }),
     ...v.rungs.flatMap((r) => (r.trophies ?? []).map((t) => `  ${t.name}: ${t.text}`)),
+    ...v.more.flatMap((x) => (x.wins.length === 0 ? [] : [`  With ${name(x.uid)} in the cage too: ${nameList(x.wins.map((i) => rungPays(v.rungs[i]!)))}. ${oneMoreCosts(x.costs)}`])),
   ];
 }
 

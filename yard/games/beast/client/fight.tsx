@@ -59,7 +59,7 @@ import { OfferFan } from "./offer.tsx";
 import type { Door } from "./door.tsx";
 import { CellGoes, Slammed } from "./door.tsx";
 import { CagePay, CellPay } from "./pay.tsx";
-import { Beds, RungTag, idleSign, sleeps } from "./one-hand.tsx";
+import { Mores, RungTag, idleSign, sleeps } from "./one-hand.tsx";
 import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK, TIMELINE_H } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
@@ -2132,7 +2132,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <OpenCage rect={l.cage} heads={inCage} play={freeAim} shut={shutting} under={door === "there"} />
       {dealt && cage !== null && !shutting && door !== "there" && <CagePay pays={cage.pays} preview={preview} rect={l.cage} />}
       {dealt && cage?.oneHand !== undefined && !shutting && door !== "there" && <RungTag room={cage.oneHand} plays={heldPlays} rect={l.cage} />}
-      {dealt && cage?.oneHand !== undefined && <Beds cage={cage} plays={heldPlays} feetOf={(uid) => l.stands.get(thingFigure(uid))?.feet ?? null} />}
+      {dealt && cage?.oneHand !== undefined && <Mores cage={cage} plays={heldPlays} feetOf={(uid) => l.stands.get(thingFigure(uid))?.feet ?? null} />}
       {dealt && <OfferFan offer={cage?.offer} preview={preview} boxOf={(on) => (on === "cage" ? l.cage : door !== null ? null : cellBoxOf({ m, l, enemyOf, g: played }, on))} />}
       {dealt && cage !== null && <CagePlate cage={cage} box={l.plate} preview={preview} />}
       {things.map((e) => {

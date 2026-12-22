@@ -452,7 +452,7 @@ const act2: Scene[] = [
     { optional: { name: "Read the page", pays: [{ kind: "tip" }] } }),
   find("a2-filing", 2, 2, "The Filing Room", host("There are two clerks in with the files, and neither of them will tell me what he's about to do."), host("Every drawer with a clerk in it has my chalk on it now."),
     { lines: [host("Alphabetical. I love it.")], optional: { name: "Shut every drawer", pays: [{ kind: "gold" }] } }),
-  find("a2-canteen", 2, 2, "The Canteen", host("A clerk and a guard are asleep in the lunch queue, with a rat and something very quiet. I get one hand, and then the door shuts."), host("Whoever's still asleep can have the pudding.")),
+  find("a2-canteen", 2, 2, "The Canteen", host("A clerk and a guard are asleep in the lunch queue, with a rat and something small from Lab Four. I get one hand, and then the door shuts."), host("Whoever's still asleep can have the pudding.")),
   fight("a2-meeting", 2, 2, "The Meeting", host("There's a meeting in here that's been going since the doors opened, and the Head of the Table says it isn't over."), host("The meeting's over."),
     { lines: [host("Any other business? No? Great!")], optional: { name: "Take the minutes", pays: [{ kind: "tip" }] } }),
   fight("a2-overtime", 2, 3, "Overtime", host("Nobody's told the clerks in here to stop work. They've seen me, there's a rat in with them, and they're still filing."), host("They've each got a cell, and they're all still working in it."),
