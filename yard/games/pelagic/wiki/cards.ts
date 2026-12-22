@@ -94,7 +94,7 @@ export const cardQuestions = (cards: Cards): Readonly<Record<string, readonly Qu
       const good = GOOD_WITH[key];
       const of: Question[] = [
         ...(good === undefined ? [] : [{ id: `good-${key}`, q: `What is ${name} good with?`, a: good }]),
-        ...(fact === undefined ? [] : [{ id: `real-${key}`, q: `Is ${name} real?`, a: `Yes. ${fact}` }]),
+        ...(fact === undefined ? [] : [{ id: `real-${key}`, q: `What is the real ${name} like?`, a: fact, also: [`Is ${name} real?`] }]),
       ];
       return of.length === 0 ? [] : [[`c:${idOf(key)}`, of]];
     }),

@@ -193,7 +193,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("source", "You lay one source a turn. It gives one mana of its colour at once, unless its card says otherwise, and one as each later turn starts."),
     rule("cost", "Only mana of a colour pays that colour's part of a cost, and any mana pays the rest: first of the colour your other cards ask for least."),
     rule("source-again", "A source taken back to your hand can be laid again and gives its mana again. A source that sinks goes to your spent pile."),
-    rule("stones", "Mana stones count as sources and are not laid. You choose their colours on turn 1 of each fight, with your hand showing, and no card sinks or moves them."),
+    rule("stones", `You have ${numberWord(t.stones[1] ?? 0)} mana stone in Act 2 and ${numberWord(t.stones[2] ?? 0)} in Act 3. Each counts as a source and gives one mana a turn, but it is not laid. You choose their colours on turn 1 of each fight, with your hand showing, and no card sinks or moves them.`),
     rule("held", "A trick that lasts for the rest of the fight stays in one of Maren's arms, and goes back to your deck when the fight ends. Two of the same both work."),
     // Strikes.
     rule("new", "A follower that joined this turn is new. It can guard and rise, but it cannot strike, eat or Act until your next turn, unless it is Quick."),

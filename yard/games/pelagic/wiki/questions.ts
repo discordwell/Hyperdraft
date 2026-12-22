@@ -111,12 +111,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:dazzled": [
     { id: "dazzle-block", q: "Can a Dazzled kin block?", a: "No. It neither blocks nor strikes nor eats this round." },
-    { id: "dazzle-hunter", q: "What does it do to Dazzle the hunter?", a: "Its next strike is halved. Dazzle it twice, and each of its next two strikes is halved.", also: ["Does Dazzle stop the hunter?"] },
+    { id: "dazzle-hunter", q: "Does Dazzling the hunter stop its strike?", a: "No. The strike still comes, halved.", also: ["What does Dazzle do to the hunter?"] },
     { id: "dazzle-odd", q: "How is an odd strike halved?", a: "It is rounded down, in your favour." },
   ],
   // ---- ink
   "t:ink": [
-    { id: "ink-cost", q: "What does it cost to ink?", a: "The cards you give, and nothing else. The first ink of a fight takes one card, the second two, and so on.", also: ["Does ink cost health?", "How many cards does ink take?"] },
+    { id: "ink-cost", q: "What does it cost to ink?", a: "The cards you give, and nothing else: no mana and no health.", also: ["Does ink cost health?", "How many cards does ink take?"] },
     { id: "ink-source", q: "Can I ink with a source?", a: "Yes. It does what the colour of its mana does.", also: ["Can I use a source as ink?"] },
     { id: "ink-gold", q: "What does a card of two colours do in the ink?", a: "What both of its colours do." },
     { id: "ink-block", q: "Is an ink in time to stop a kin from blocking?", a: "Yes. It happens at once, on your turn, and the kin choose whom to block only as the turn ends." },

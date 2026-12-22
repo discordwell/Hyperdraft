@@ -121,7 +121,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   "dazzle-block": { says: "no", plays: [[{ floor: ["grenadier"], kin: ["kin-isopod-1"] }, (w) => w.end([["grenadier", "s"]]), { dealt: 0 }], [{ floor: ["grenadier"], hand: ["bomber-worm"], kin: ["kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-isopod-1" }).end([["grenadier", "s"]]), { dealt: 2 }]] },
   // The Broadbill strikes for 4 on turn 2 and twice for 4 on turn 3.
   "dazzle-hunter": {
-    says: "fact",
+    says: "no",
     plays: [
       [{ hunt: "boss-1", hand: ["bomber-worm", "bomber-worm"] }, (w) => w.end().cast("bomber-worm", { at: "hunter" }).end(), { hurt: 4 + 2 + 4 }],
       [{ hunt: "boss-1", hand: ["bomber-worm", "bomber-worm"] }, (w) => w.end().cast("bomber-worm", { at: "hunter" }).cast("bomber-worm", { at: "hunter" }).end(), { hurt: 4 + 2 + 2 }],
