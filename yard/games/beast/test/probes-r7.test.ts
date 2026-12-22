@@ -100,10 +100,10 @@ describe("T5 r7: the screen's defects the lookers found", () => {
   // S2, F3: Hype made with no reader in the deck was told with its total and shown on no screen; the Tin's start Hype
   // was never told.
   it("S2: a Hype total is told only where a screen shows Hype; with no reader the line says none reads it; the Tin's Hype is told as the fight starts", () => {
-    const alone = playKind(handOf(packFight([...STARTER, "wait_for_it"]), ["wait_for_it"]), "wait_for_it");
+    const alone = playKind(handOf(packFight([...STARTER, "reaction_shot"]), ["reaction_shot"]), "reaction_shot");
     expect(alone.lines).toContain("You gain 2 Hype. No card in your deck reads Hype yet.");
     expect(renderObservation(observe(pack, alone.state))).not.toMatch(/Hype: \d/);
-    const read_ = playKind(handOf(packFight([...STARTER, "wait_for_it", "unboxing"]), ["wait_for_it"]), "wait_for_it");
+    const read_ = playKind(handOf(packFight([...STARTER, "reaction_shot", "unboxing"]), ["reaction_shot"]), "reaction_shot");
     expect(read_.lines).toContain("You gain 2 Hype, to 2.");
     expect(cageLines(read_.state)).toContain("  Hype: 2.");
     const log = createLog(true);

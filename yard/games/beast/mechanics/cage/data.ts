@@ -8,6 +8,7 @@ import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, 
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
 import { kindId } from "./cards.ts";
 import type { KindKey } from "./cards.ts";
+import { pairsOff } from "./deals.ts";
 import { cageTuning } from "./tuning.ts";
 
 type Obj = { readonly [key: string]: Json };
@@ -118,7 +119,7 @@ export function readCase(raw: Json | undefined): CaseData | string {
 function readOneHand(raw: Json): OneHand | string {
   if (!isObj(raw)) return "is not a record";
   const rungs = raw["rungs"];
-  if (extra(raw, ["bars", "inside", "rungs"]) !== null || !isCount(raw["bars"]) || !(raw["inside"] === undefined || isCount(raw["inside"])) || !Array.isArray(rungs) || rungs.length === 0) return "has something other than its bars and a list of rungs";
+  if (extra(raw, ["bars", "inside", "dreams", "rungs"]) !== null || !isCount(raw["bars"]) || !["inside", "dreams"].every((k) => raw[k] === undefined || isCount(raw[k])) || !Array.isArray(rungs) || rungs.length === 0) return "has something other than its bars and a list of rungs";
   for (const r of rungs as readonly Json[]) {
     if (!isObj(r) || extra(r, ["at", "pays"]) !== null || !isObj(r["pays"])) return "has a rung with something other than what it asks and what it pays";
     const { at } = r;
@@ -285,7 +286,7 @@ export function trophiesOf(es: Pick<EncSim, "run">): Trophies {
 /** The rules' context in this fight: the game's cage tuning, the run's trophies, its difficulty, and who asks nothing in this room. */
 export function ruleCtx(es: Pick<EncSim, "game" | "run" | "enc">): RuleCtx {
   const { plain } = caseDataOf(es.game, es.enc.caseId);
-  return { t: cageTuning(es.game), r: trophiesOf(es), ...(es.run.difficulty === "hard" ? { hard: true as const } : {}), ...(plain === undefined ? {} : { plain }) };
+  return { t: cageTuning(es.game), r: trophiesOf(es), ...(es.run.difficulty === "hard" ? { hard: true as const } : {}), ...(plain === undefined ? {} : { plain }), ...(pairsOff(es.game) ? { pairsOff: true as const } : {}) };
 }
 
 // ---- the check -----------------------------------------------------------------------------------------------------

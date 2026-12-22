@@ -334,19 +334,31 @@ const SUITED_RELIC_ROLL = 60;
 /** The rarities any place but a boss draws its relics from. */
 const ORDINARY: readonly RelicRarity[] = ["common", "uncommon", "rare"];
 
+/** The relics a run was offered and left, where the game draws those last (`Economy` leftLast); none where it does not. */
+const drawnLast = (game: Game, run: RunState): readonly RelicId[] => (game.content.economy.leftLast === true ? (run.leftBehind?.relics ?? []) : []);
+
+/** `count` different relics to be chosen from, drawn as `rollRelics` draws them; those the game draws last stand in only where the rest are too few. */
+export function rollOffered(game: Game, run: RunState, key: RngKey, pool: readonly RelicId[], count: number, start: number): RelicId[] {
+  const last = drawnLast(game, run);
+  const first = rollRelics(run, key, pool.filter((r) => !last.includes(r)), count, start);
+  return [...first, ...rollRelics(run, key, pool.filter((r) => last.includes(r)), count - first.length, start + first.length)];
+}
+
 /**
  * `count` relics of a choice: the place's own first (`own`, `ownCount` of them), then one that suits what the run holds
  * unless one of those does (`suits`, null where the game looks for none; of the `pool`, or where none of it does, of the
- * game's `others`), then the ordinary `pool`'s.
+ * game's `others`, and never one the game draws last), then the ordinary `pool`'s.
  */
-function rollWithOwn(run: RunState, key: RngKey, own: RelicId[], ownCount: number, pool: RelicId[], count: number, suits: ((relic: RelicId) => boolean) | null = null, others: readonly RelicId[] = []): RelicId[] {
-  const out = rollRelics(run, key, own, Math.min(ownCount, count), OWN_RELIC_ROLLS);
-  const left = (from: readonly RelicId[]): RelicId[] => from.filter((r) => !out.includes(r));
+function rollWithOwn(game: Game, run: RunState, key: RngKey, own: RelicId[], ownCount: number, pool: RelicId[], count: number, suits: ((relic: RelicId) => boolean) | null = null, others: readonly RelicId[] = []): RelicId[] {
+  const out = rollOffered(game, run, key, own, Math.min(ownCount, count), OWN_RELIC_ROLLS);
+  const rest = (from: readonly RelicId[]): RelicId[] => from.filter((r) => !out.includes(r));
   if (suits !== null && out.length < count && !out.some(suits)) {
-    const [here, elsewhere] = [left(pool).filter(suits), left(others).filter(suits)];
-    out.push(...rollRelics(run, key, here.length > 0 ? here : elsewhere, 1, SUITED_RELIC_ROLL));
+    const last = drawnLast(game, run);
+    const suited = (from: readonly RelicId[]): RelicId[] => rest(from).filter((r) => suits(r) && !last.includes(r));
+    const here = suited(pool);
+    out.push(...rollRelics(run, key, here.length > 0 ? here : suited(others), 1, SUITED_RELIC_ROLL));
   }
-  return [...out, ...rollRelics(run, key, left(pool), count - out.length, 0)];
+  return [...out, ...rollOffered(game, run, key, rest(pool), count - out.length, 0)];
 }
 
 // ---------------------------------------------------------------------------
@@ -622,10 +634,10 @@ function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choic
   const dealt = relicPool(game, run, roll.choice === "bossRelic" ? ["boss"] : ORDINARY);
   // One of a stash's comes from its own list; a fight's own is always there.
   if (roll.choice === "prizeRelic" && roll.of !== undefined) return { choice: "prizeRelic", options: roll.of.filter((r) => !run.relics.includes(r)) };
-  if (roll.choice === "prizeRelic") return { choice: "prizeRelic", options: rollWithOwn(run, roll.key, relicsOf(game, run, "prize"), 1, dealt, roll.count) };
+  if (roll.choice === "prizeRelic") return { choice: "prizeRelic", options: rollWithOwn(game, run, roll.key, relicsOf(game, run, "prize"), 1, dealt, roll.count) };
   const own = roll.of === undefined ? [] : relicsOf(game, run, { case: roll.of });
   const count = roll.choice === "eliteRelic" ? game.content.economy.eliteRelicOffer + (roll.more ?? 0) : game.content.economy.offerSize;
-  return { choice: roll.choice, options: rollWithOwn(run, roll.key, own, own.length, dealt, count, mechRelicSuits(game, run), relicPool(game, run, ORDINARY)) };
+  return { choice: roll.choice, options: rollWithOwn(game, run, roll.key, own, own.length, dealt, count, mechRelicSuits(game, run), relicPool(game, run, ORDINARY)) };
 }
 
 /**
@@ -848,10 +860,11 @@ export function rewardAction(sim: Sim, action: Action): void {
   nextChoice(sim, screen);
 }
 
-/** What was offered and left, kept while somebody of the game may sell it back (content `CallerGift` leftBehind). */
+/** What was offered and left, kept while somebody of the game may sell it back (content `CallerGift` leftBehind); the relics too where the game draws those last (`Economy` leftLast). */
 function leaveBehind(sim: Sim, head: RewardChoice, action: Action): void {
   const { run } = sim.state;
-  const keeps = (sim.game.content.callers?.list ?? []).some((c) => c.act >= run.act && c.ways.some((w) => w.gets.some((g) => "leftBehind" in g)));
+  const sold = (sim.game.content.callers?.list ?? []).some((c) => c.act >= run.act && c.ways.some((w) => w.gets.some((g) => "leftBehind" in g)));
+  const keeps = sold || (sim.game.content.economy.leftLast === true && head.choice !== "card");
   if (!keeps || head.choice === "thing" || (head.choice === "card" && (head.all === true || head.opening === true))) return;
   const was = run.leftBehind ?? { cards: [], relics: [] };
   if (head.choice === "card") {
