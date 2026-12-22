@@ -111,6 +111,8 @@ const CINDER_FACE: CardFace = { cost: 0, keywords: [], effect: [{ op: "mech", id
 /** A fight closes: one won is heard by what is bolted on, and the cows it spared ride with the run from now on (`notes.spared`, which the foes keep). */
 function closes(es: EncSim, s: TrainState | null, r: TrainRun): TrainRun {
   if (s === null || es.enc.outcome !== "victory") return trainRunClose(es, s, r);
+  // The cards made for the fight alone (a Cinder laid, a copy) have left the deck, and take their carriages with them.
+  for (const [k, uid] of Object.entries(s.cars)) if (es.run.deck[uid as CardUid] === undefined) delete s.cars[k];
   hearWon(ctxOf(es, s));
   const spared = s.fight.notes["spared"] ?? 0;
   return trainRunClose(es, s, spared === 0 ? r : { ...r, cows: (r.cows ?? 0) + spared });
