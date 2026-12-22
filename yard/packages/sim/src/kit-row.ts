@@ -43,6 +43,12 @@ export type KitRow = {
   readonly start?: string;
   /** "capped": cut off, by the sim's own limits on a fight's turns and a run's actions, with no end. */
   readonly result: "won" | "lost" | "capped";
+  /**
+   * Of a run cut off in a fight: whether its player, in one of the last ten turns, ended the turn where a legal play or
+   * another way to end it hurt a foe or worked a step. If so the player stood still, and the fault is likelier its own
+   * than the game's. Absent in a row of before 2026-12-22.
+   */
+  readonly idle?: boolean;
   /** Where it ended. */
   readonly act: number;
   readonly day: number;

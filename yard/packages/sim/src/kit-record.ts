@@ -8,13 +8,32 @@ import type { Action, EventBlock, Game, GameEvent, GameState, LegalAction, Obser
 import type { KitFight, KitRow } from "./kit-row.ts";
 
 /** The part of a row the run itself says. */
-export type RunPart = Pick<KitRow, "result" | "act" | "day" | "end" | "fights" | "cards" | "rests" | "forks" | "gifts" | "deck" | "relics">;
+export type RunPart = Pick<KitRow, "result" | "idle" | "act" | "day" | "end" | "fights" | "cards" | "rests" | "forks" | "gifts" | "deck" | "relics">;
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 type Fight = Omit<Mutable<KitFight>, "ends"> & { ends?: NonNullable<KitFight["ends"]>[number][] };
 type Gift = { readonly place: string; readonly fights: number; readonly act: number; readonly offered: string[]; readonly names: string[]; readonly took: string[] };
 
 const flatten = (blocks: readonly (GameEvent | EventBlock)[]): GameEvent[] => blocks.flatMap((x) => ("block" in x ? flatten(x.children) : [x]));
+
+/** The turns before a run is cut off that say whether its player could have done more. */
+const LAST = 10;
+
+/** Whether some legal play or other end of the turn hurts a foe, places a symbol or wins, where only ending the turn (`plain`) does not. */
+function couldDoMore(game: Game, state: GameState, plain: Action): boolean {
+  const after = (action: Action): { readonly won: boolean; readonly foes: number; readonly placed: number } | null => {
+    const r = core.step(game, state, action, { events: false });
+    if (!r.ok) return null;
+    const enc = r.state.screen.screen === "encounter" ? r.state.screen.enc : null;
+    if (enc === null) return { won: r.state.run.hp > 0, foes: 0, placed: 0 };
+    return { won: false, foes: enc.enemies.reduce((n, e) => n + e.hp, 0), placed: core.progressSteps(enc.progress).reduce((n, s) => n + s.placed + (s.filled ? 1 : 0), 0) };
+  };
+  const waits = after(plain);
+  return waits !== null && !waits.won && core.legalActions(game, state).some((a) => {
+    const did = after(a.action);
+    return did !== null && (did.won || did.foes < waits.foes || did.placed > waits.placed);
+  });
+}
 
 export class RunRecord {
   private readonly game: Game;
@@ -28,6 +47,8 @@ export class RunRecord {
   private readonly rests: { readonly place: string; readonly rest: KitRow["rests"][number] }[] = [];
   private readonly forks: KitRow["forks"][number][] = [];
   private readonly gifts: Gift[] = [];
+  /** The last turns of the fight under way, each as its player ended it. */
+  private ends: { readonly state: GameState; readonly action: Action }[] = [];
 
   constructor(game: Game, start: GameState) {
     this.game = game;
@@ -38,6 +59,7 @@ export class RunRecord {
   /** One step: the screen it was taken on, the action, the state after, and the events `step` returned. */
   step(before: GameState, obs: Observation, action: Action, after: GameState, events: readonly EventBlock[]): void {
     if (obs.screen.view !== "encounter") this.between(before, obs, action);
+    this.ends = obs.screen.view !== "encounter" ? [] : action.t === "endTurn" ? [...this.ends, { state: before, action }].slice(-LAST) : this.ends;
     this.ended(before, action, after);
     let hp = before.run.hp;
     for (const e of flatten(events)) {
@@ -60,6 +82,7 @@ export class RunRecord {
     const start = this.game.content.tuning.starterTier ?? 0;
     return {
       result,
+      ...(result === "capped" && this.fighting ? { idle: this.ends.some((e) => couldDoMore(this.game, e.state, e.action)) } : {}),
       act: run.act,
       day: run.day,
       end: died === null ? null : { case: died.case, name: died.name, tier: died.tier, hpIn: died.hpIn, maxHp: died.maxHp },

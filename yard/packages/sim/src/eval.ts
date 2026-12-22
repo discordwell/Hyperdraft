@@ -790,11 +790,6 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   return v + lastingValue(es) - late;
 }
 
-/** The foes an unfilled step's Defeat way names, where the weights set them apart. */
-function namedFoes(es: EncSim, w: EvalWeights): readonly DefeatTarget[] {
-  return w.defeatTarget === 0 ? [] : progressSteps(es.enc.progress).flatMap((s) => (s.filled ? [] : s.def.goals.flatMap((g) => (g.goal === "defeat" ? [g.enemy] : []))));
-}
-
 /** `v` less the foes the player faces: those standing, and those a step, a beat or a wave still brings. */
 function facing(v: number, es: EncSim, w: EvalWeights, ctx: LeafContext, pace: Pace, named: readonly DefeatTarget[]): number {
   const enc = es.enc;
@@ -823,11 +818,11 @@ function facing(v: number, es: EncSim, w: EvalWeights, ctx: LeafContext, pace: P
 
 /**
  * What still stands between the player and the end of the fight, at the leaf's own prices: the foes faced and the steps
- * not filled. A step only a foe's fall fills is that foe's health and no more.
+ * not filled. A step only a foe's fall fills is that foe's health and no more; a style's weight on one foe is no part of it.
  */
 export function leftToDo(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {
   const steps = progressSteps(es.enc.progress).filter((s) => s.filled || s.def.goals.some((g) => g.goal === "symbols")).length;
-  return w.stepFilled * steps - facing(caseValue(es, w), es, w, ctx, paceOf(es, w), namedFoes(es, w));
+  return w.stepFilled * steps - facing(caseValue(es, w), es, w, ctx, paceOf(es, w), []);
 }
 
 /** What the fight itself is worth at a leaf. */
@@ -844,7 +839,7 @@ function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   if (enc.outcome === "victory") return w.win + w.hp * hp + mech - paid - (enc.unpaid === true || paysNothing(es) ? UNPAID : 0) - (hounded(es) ? HOUNDED : 0);
   let v = w.hp * hp + caseValue(es, w) + mech - paid;
   const pace = paceOf(es, w);
-  const named = namedFoes(es, w);
+  const named = w.defeatTarget === 0 ? [] : progressSteps(enc.progress).flatMap((s) => (s.filled ? [] : s.def.goals.flatMap((g) => (g.goal === "defeat" ? [g.enemy] : []))));
   v = facing(v, es, w, ctx, pace, named);
   // The player's Bleeding is priced by the HP it will still take before the case ends (playerBleed), the rest of the
   // player's statuses a stack each.

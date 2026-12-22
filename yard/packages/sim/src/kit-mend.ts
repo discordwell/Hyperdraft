@@ -44,30 +44,58 @@ export function withLasting(text: string): Mended {
   return { text: `import { lastingValue } from "./lasting.ts";\n${text.replace(EVALUATE, () => outer + inner)}` };
 }
 
-/** Where eval.ts reads the foes the player faces: from the first line to the one the second begins. */
+/** Where a build's eval.ts reads the foes the player faces: from the first text to where the second begins. */
 const FACED = ["  for (const e of enc.enemies) {\n    const target = named.some(", "  // The player's Bleeding is priced"] as const;
-const CHARGED = `  return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es);\n`;
-const UNDER_THE_WIN = "  return underTheWin(v, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed - paid);\n";
+const FACING = "function facing(v: number, es: EncSim, w: EvalWeights, ctx: LeafContext, pace: Pace, named: readonly DefeatTarget[]): number {\n  const enc = es.enc;\n";
+const LEFT = `export function leftToDo(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {
+  const steps = progressSteps(es.enc.progress).filter((s) => s.filled || s.def.goals.some((g) => g.goal === "symbols")).length;
+  return w.stepFilled * steps - facing(caseValue(es, w), es, w, ctx, paceOf(es, w), []);
+}
+`;
 
-/**
- * The text of a build's eval.ts, the mend before made, in which a fight past its ordinary length pays for its time
- * (clock.ts) and an open leaf pays for being hounded as a won one does, or why it cannot be.
- */
+/** The other lines the clock changes there, each with what stands in its place. */
+const CLOCKED = [
+  ["readonly dues: readonly WaveDue[] | null };", "readonly dues: readonly WaveDue[] | null; readonly clock?: Clock };"],
+  [
+    `  return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es);\n`,
+    `  if (es.enc.outcome === "loss" || es.run.hp <= 0) return v;
+  const late = ctx.clock === undefined || es.enc.outcome !== null ? 0 : timeCost(ctx.clock, leftToDo(es, w, ctx));
+  return v + lastingValue(es) - late;\n`,
+  ],
+] as const;
+
+/** And where a won leaf pays for being hounded: an open one pays it too, and is held under the win as it is. */
+const HOUNDED_AT_THE_WIN = "(hounded(es) ? HOUNDED : 0)";
+const HOUNDED = [
+  "  return underTheWin(v, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed - paid);\n",
+  "  const dogged = hounded(es) ? HOUNDED : 0;\n  return underTheWin(v - dogged, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed - paid - dogged);\n",
+] as const;
+
+/** The text of a build's eval.ts, `withLasting` made, in which a long fight pays for its time (clock.ts) and an open one for being hounded, or why it cannot be. */
 export function withClock(text: string): Mended {
   if (text.includes("timeCost(")) return { text };
-  const at = text.indexOf(FACED[0]);
-  const end = text.indexOf(FACED[1], at);
-  const start = text.indexOf("function fightValue(");
-  if (start < 0 || at < start || end < 0 || !text.includes(CHARGED)) return { why: "its leaf is not written as the mend expects" };
-  const faced = `function facing(v: number, es: EncSim, w: EvalWeights, ctx: LeafContext, pace: Pace, named: readonly DefeatTarget[]): number {\n  const enc = es.enc;\n${text.slice(at, end)}  return v;\n}\n\n`;
-  const left = `export function leftToDo(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {\n  const steps = progressSteps(es.enc.progress).filter((s) => s.filled || s.def.goals.some((g) => g.goal === "symbols")).length;\n  return w.stepFilled * steps - facing(caseValue(es, w), es, w, ctx, paceOf(es, w), []);\n}\n\n`;
-  let made = text.slice(0, start) + faced + left + text.slice(start, at) + "  v = facing(v, es, w, ctx, pace, named);\n" + text.slice(end);
-  made = made.replace(CHARGED, () => `  if (es.enc.outcome === "loss" || es.run.hp <= 0) return v;\n  const clock = (ctx as { clock?: Clock }).clock;\n  return v + lastingValue(es) - (clock === undefined || es.enc.outcome !== null ? 0 : timeCost(clock, leftToDo(es, w, ctx)));\n`);
-  if (text.includes("(hounded(es) ? HOUNDED : 0)")) {
-    if (!text.includes(UNDER_THE_WIN)) return { why: "its open leaf is not held under the win as the mend expects" };
-    made = made.replace(UNDER_THE_WIN, () => `  const dogged = hounded(es) ? HOUNDED : 0;\n${UNDER_THE_WIN.replace("(v,", "(v - dogged,").replace("- paid)", "- paid - dogged)")}`);
-  }
-  return { text: `import type { Clock } from "./clock.ts";\nimport { timeCost } from "./clock.ts";\n${made}` };
+  const lines = text.includes(HOUNDED_AT_THE_WIN) ? [...CLOCKED, HOUNDED] : CLOCKED;
+  const [leaf, from] = [text.indexOf("function fightValue("), text.indexOf(FACED[0])];
+  const to = text.indexOf(FACED[1], from);
+  if (leaf < 0 || from < leaf || to < 0 || lines.some(([was]) => text.split(was).length !== 2)) return { why: "its leaf is not written as the mend expects" };
+  const faced = `${FACING}${text.slice(from, to)}  return v;\n}\n\n${LEFT}\n`;
+  const split = `${text.slice(0, leaf)}${faced}${text.slice(leaf, from)}  v = facing(v, es, w, ctx, pace, named);\n${text.slice(to)}`;
+  return { text: `import type { Clock } from "./clock.ts";\nimport { timeCost } from "./clock.ts";\n${lines.reduce((t, [was, is]) => t.replace(was, () => is), split)}` };
+}
+
+const ROOT = "function rootContext(game: Game, root: GameState, params: T2Params, counter: SearchCounter): LeafContext {\n";
+
+/** The text of a build's turn-search.ts whose searches begin with the fight's clock (clock.ts), or why it cannot be. */
+export function withClockAtRoot(text: string): Mended {
+  if (text.includes("clockAt(")) return { text };
+  if (!text.includes(`export ${ROOT}`)) return { why: "its rootContext is not written as the mend expects" };
+  const outer = `${ROOT}  const ctx = knownAtRoot(game, root, params, counter);
+  const es = simIn(game, root);
+  const clock = clockAt(es.enc.turn, () => leftToDo(es, params.weights, ctx));
+  return clock === undefined ? ctx : { ...ctx, clock };
+}
+`;
+  return { text: `import { clockAt } from "./clock.ts";\nimport { leftToDo } from "./eval.ts";\n${text.replace(ROOT, () => `${outer}\n${ROOT.replace("rootContext", "knownAtRoot")}`)}` };
 }
 
 /** Both mends of the leaf. */
@@ -75,16 +103,6 @@ const withLeaf = (text: string): Mended => {
   const kept = withLasting(text);
   return "why" in kept ? kept : withClock(kept.text);
 };
-
-const ROOT = "export function rootContext(game: Game, root: GameState, params: T2Params, counter: SearchCounter): LeafContext {\n";
-
-/** The text of a build's turn-search.ts whose searches begin with the fight's clock (clock.ts), or why it cannot be. */
-export function withClockAtRoot(text: string): Mended {
-  if (text.includes("clockAt(")) return { text };
-  if (!text.includes(ROOT)) return { why: "its rootContext is not written as the mend expects" };
-  const outer = `${ROOT}  const ctx = knownAtRoot(game, root, params, counter);\n  const es = simIn(game, root);\n  const clock = clockAt(es.enc.turn, () => leftToDo(es, params.weights, ctx));\n  return clock === undefined ? ctx : ({ ...ctx, clock } as LeafContext);\n}\n\n`;
-  return { text: `import { clockAt } from "./clock.ts";\nimport { leftToDo } from "./eval.ts";\n${text.replace(ROOT, () => outer + ROOT.replace("export function rootContext", "function knownAtRoot"))}` };
-}
 
 /** Files a mend brings that are this checkout's, whatever the build holds; and one the build may have of its own. */
 const LAID = ["rest-key.ts", "deck-change.ts", "lasting.ts", "clock.ts"] as const;
