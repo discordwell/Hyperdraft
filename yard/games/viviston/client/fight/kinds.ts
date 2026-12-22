@@ -21,15 +21,17 @@ export const grazes = (f: Foe): number => f.acts.reduce((n, a) => n + (a.t === "
 export const near = (v: Fight): number => { const c = v.foes.find((f) => f.kind === "cable"); return c === undefined ? 1 : 1 - c.hull / Math.max(1, c.max); };
 
 /** Under the ships: the cable, and the long hull with its windows. */
-export function behind(g: CanvasRenderingContext2D, v: Fight, e: Eye, alpha: (id: string) => number): void {
+export function behind(g: CanvasRenderingContext2D, v: Fight, e: Eye, alpha: (id: string) => number, painted: boolean): void {
   const rope = v.foes.find((f) => f.kind === "cable"), far = v.foes.find((f) => f.kind === "properDistance"), long = v.foes.find((f) => f.kind === "everythingInItsPlace"), windows = v.foes.filter((f) => f.kind === "station");
-  if (rope !== undefined) { g.save(); g.globalAlpha = alpha(rope.id); cable(g, rope, far === undefined ? null : e.p(far.id), e); g.restore(); }
+  if (rope !== undefined && !painted) { g.save(); g.globalAlpha = alpha(rope.id); cable(g, rope, far === undefined ? null : e.p(far.id), e); g.restore(); }
   if (long !== undefined) hull(g, long, windows, e);
   for (const w of windows) { g.save(); g.globalAlpha = alpha(w.id); port(g, w, e); g.restore(); }
 }
 
+/** Where the cable has its hook in her: on her back, over the second rib. */
+export const hooked = (e: Pick<Eye, "z" | "rib">): Spot => { const her = e.rib(1); return { x: her.x + 60 * e.z, y: her.y - 166 * e.z }; };
 function cable(g: CanvasRenderingContext2D, f: Foe, ship: Spot | null, e: Eye): void {
-  const { z } = e, p = e.p(f.id), r = e.r(f.id), her = e.rib(1), end = { x: her.x + 60 * z, y: her.y - 176 * z };
+  const { z } = e, p = e.p(f.id), r = e.r(f.id), end = hooked(e);
   const at = (a: Spot, b: Spot, sag: number, q: number): Spot => ({ x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q + sag * 4 * q * (1 - q) });
   const way: Spot[] = [];
   if (ship !== null) for (let i = 0; i < 24; i++) way.push(at(ship, p, 34 * z, i / 24));

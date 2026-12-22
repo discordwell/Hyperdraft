@@ -169,6 +169,10 @@ describe("the wiki", () => {
     const grips = (hand: string[], on: Record<string, string>): number[] => { const f = ask(board({ hand, foes: [{}], on })); return f.s.arms.map((a) => f.power(a)); };
     expect(grips(["mother+own:4", "palm:3", "palm:3", "palm:3"], { a2: "f1", a1: "a2", a3: "a2" }), "held by two, and she holds nothing").toEqual([4, 3, 6, 3]);
     expect(grips(["mother+own:4", "palm:3"], { a0: "f1", a1: "a0" }), "herself").toEqual([4, 3]);
+    expect([grips(["palm+own:3", "palm:3", "palm:3"], { a0: "f1", a1: "f1", a2: "f1" }), grips(["palm+own:3", "palm+own:3"], { a0: "f1", a1: "f1" })], "Palms").toEqual([[6, 3, 3], [6, 6]]);
+    const post = board({ hand: ["letterbox", "letterbox"], foes: [{ acts: [{ t: "shot", rib: 1, n: 9 }] }], things: [{ kind: "shell", n: 5, rib: 2 }] }), air = post.things.find((x) => x.kind === "shell")?.id;
+    const later = (first: string) => { const s = end(press(post, first, "drop:a0")); return ["a0", "a1"].filter((a) => allowed(s, `grab:${a}:xf1.0`)).length; };
+    expect(later("grab:a0:xf1.0")).toBeLessThan(later(`grab:a0:${air}`));
     const onBack = (way: string, foes: { hull: number }[]): number[] => press(board({ hand: [`churchOrgan${way}`], foes, crates: 4 }), "grab:a0:c0", "end", "throw:c0:f1").things.filter((x) => x.kind === "crate").map((x) => x.n);
     const last = [{ hull: 2 * LAW.crate }], more = [...last, { hull: 100 }];
     expect([onBack("", last), onBack("", more), onBack("+own", more)]).toEqual([[LAW.crate, LAW.crate], [], [LAW.crate, LAW.crate, LAW.crate]]);
@@ -180,7 +184,7 @@ describe("the wiki", () => {
 
   it("counts what she has in a run by the way it has grown", () => {
     const part = (id: string, way: CardInDeck["way"] = null, both?: true): CardInDeck => ({ uid: "", id, level: way === null ? 0 : 1, way, from: "start", ...(both ? { both } : {}) });
-    const { parts, people, arms } = hersOf({ deck: [part("palm"), part("palm"), part("palm", "own"), part("palm", "metal", true), part("sling")], people: [{ id: "tam", counts: {} }], arms: ["plain", "davit"] });
+    const { parts, people, arms } = hersOf({ deck: [part("palm"), part("palm"), part("palm", "own"), part("palm", "metal", true), part("sling")], people: [{ id: "tam" }], arms: ["plain", "davit"] });
     expect(parts.get("palm")).toEqual({ all: 4, both: 1, null: 2, own: 2, metal: 1 });
     expect([parts.get("sling")?.all, parts.has("mother"), people.has("tam"), arms.has("davit")]).toEqual([1, false, true, true]);
     expect([...hersOf(START).parts.values()].reduce((n, x) => n + x.all, 0)).toBe(book.starter.length);

@@ -19,7 +19,7 @@ import type { Ev, Fight, Foe, Hand, Move, Refusal, Rules, Thing, Told } from "./
 import type { Eye } from "./kinds.ts";
 import type { Mark } from "./marks.ts";
 import { aside, beside } from "./marks.ts";
-import { behind, DRAWN, grazes, moved, near, sign, tag } from "./kinds.ts";
+import { behind, DRAWN, grazes, hooked, moved, near, sign, tag } from "./kinds.ts";
 import type { Line } from "./teach.ts";
 import { known, learnt, line } from "./teach.ts";
 import { RIBS, foeOf, handOf, handsOn, isWound, moveOf, thingOf } from "./seam.ts";
@@ -200,7 +200,7 @@ export class Stage {
     return at ?? { x: this.w * (0.715 - 0.108 * i), y: this.h * 0.655, r: 40 * this.k };
   }
   /** Half as wide as a ship is drawn. There is air above her: they are as large as they can be side by side. A ship on a cable grows as it is brought in. */
-  private bulk(f: Foe): number { return this.z * (this.phone ? 66 : 74) * Math.min(1.6, this.o.rules.bulk(f.kind)) * this.crowd * (f.kind === "properDistance" ? 0.68 + 0.32 * near(this.view as Fight) : 1); }
+  private bulk(f: Foe): number { return this.z * (this.phone ? 66 : 74) * (f.kind === "cable" ? 1.15 : Math.min(1.6, this.o.rules.bulk(f.kind))) * this.crowd * (f.kind === "properDistance" ? 0.68 + 0.32 * near(this.view as Fight) : 1); }
   radius(id: string): number {
     const v = this.view as Fight, f = foeOf(v, id);
     if (f !== undefined) return this.bulk(f) * (moved(f) ? 0.8 : 1);
@@ -223,6 +223,9 @@ export class Stage {
       at.set(f.id, f.rib !== null && moved(f) ? { x: this.frontOf(f.rib).x, y: this.frontOf(f.rib).y - r * 0.35 } : { x: x + r, y: y + r * (this.phone ? 0.2 : 0.24) + (caught ? 34 * this.k : 0) + sway });
       x += 2 * r + gap;
     });
+    // The ship on the cable is hauled in with it.
+    const winch = off.find((f) => f.kind === "cable"), hauled = off.find((f) => f.kind === "properDistance" && f.rib === null);
+    if (winch !== undefined && hauled !== undefined) { const a = at.get(hauled.id) as Spot, b = at.get(winch.id) as Spot; at.set(hauled.id, { x: a.x + (b.x - a.x) * 0.4 * (1 - winch.hull / Math.max(1, winch.max)), y: a.y }); }
     // Whoever is held in front of a rib, or is about to be, has the room there: a ship that stands off gives way to the side.
     const aim = this.grab === null ? null : this.over(), into = aim?.verb === "put" ? Number(aim.to?.slice(1)) : -1;
     for (const f of off) if (!moved(f) && f.kind !== "station" && f.kind !== "everythingInItsPlace" && f.id !== this.grab?.id) {
@@ -656,7 +659,7 @@ export class Stage {
       for (const q of v.things) if (typeof q.land === "number" && lands.has(q.id)) { const to = lands.get(q.id) as Spot, p = this.p(q.id); this.shot(g, { x: p.x, y: p.y + 40 * z }, to, q.n, false, about !== null && !about.has(q.id) ? 0.22 : 1, about?.has(q.id) === true, true); }
     }
     const eye: Eye = { z, now: this.now, calm: this.o.calm, p: (id) => this.p(id), mark: (f) => this.mark(f), r: (id) => this.radius(id), rib: (n) => this.rib(n), front: (n) => this.frontOf(n) }, quiet = (id: string): number => (about !== null && !about.has(id) ? 0.45 : 1);
-    behind(g, v, eye, quiet);
+    behind(g, v, eye, quiet, this.hulls !== null);
     this.places(t, focus);
     for (const f of v.foes) { t.save(); t.globalAlpha = quiet(f.id); const from = this.sent.get(f.id); tag(t, f, this.covered(f) ? "" : rules.who(f.kind), from?.turn === v.turn ? from.by : null, handsOn(v, f.id).length > 0, this.phone, eye); t.restore(); }
     if (!busy) for (const f of v.foes) { const text = rules.notice(v, f); if (text !== null) sign(t, f, text, this.phone, eye); }
@@ -746,9 +749,9 @@ export class Stage {
     if (this.hulls === null) return;
     const { rules, calm } = this.o, z = this.z, list: Hull[] = [];
     const common = (id: string) => { const p = this.p(id), q = this.pos.get(id); return { at: { x: p.x, y: p.y }, lean: Math.max(-0.35, Math.min(0.35, (q?.vx ?? 0) * 0.0009)), shake: calm ? 0 : (q?.shake ?? 0), lit: this.hot === id || this.grab?.id === id ? 1 : 0, hands: handsOn(v, id).map((a) => this.p(a.id)) }; };
-    for (const f of v.foes) if (!DRAWN.has(f.kind)) {
+    for (const f of v.foes) if (!DRAWN.has(f.kind) || f.kind === "cable") {
       const c = common(f.id), r = this.radius(f.id), pull = rules.pull(v, f), i = f.acts.findIndex((a) => typeof a.rib === "number" && a.n !== undefined && (a.in ?? 0) <= 0), caught = rules.caught(v, f);
-      list.push({ ...c, id: f.id, kind: f.kind, wreck: false, r, number: this.mark(f), hurt: 1 - Math.max(0, f.hull) / Math.max(1, f.max), gripped: caught ? 1 : pull === null ? 0 : Math.min(0.95, rules.gripOn(v, f.id) / pull), aims: caught || i < 0 ? null : (lands.get(`x${f.id}.${i}`) ?? this.rib(f.acts[i]!.rib as number)), alpha: about !== null && !about.has(f.id) ? 0.45 : 1 });
+      list.push({ ...c, ...(f.kind === "cable" ? { rope: { from: v.foes.find((q) => q.kind === "properDistance")?.id ?? null, to: hooked({ z, rib: (n) => this.rib(n) }), left: f.hull, of: f.max } } : {}), id: f.id, kind: f.kind, wreck: false, r, number: this.mark(f), hurt: 1 - Math.max(0, f.hull) / Math.max(1, f.max), gripped: caught ? 1 : pull === null ? 0 : Math.min(0.95, rules.gripOn(v, f.id) / pull), aims: caught || i < 0 ? null : (lands.get(`x${f.id}.${i}`) ?? this.rib(f.acts[i]!.rib as number)), alpha: about !== null && !about.has(f.id) ? 0.45 : 1 });
     }
     for (const q of v.things) if (q.kind === "wreck") {
       const c = common(q.id), held = c.hands.length > 0, fades = !held && q.left !== null && q.land == null ? [0.55, 0.75, 0.95][Math.min(2, q.left)]! : 1;

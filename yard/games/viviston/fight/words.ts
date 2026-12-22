@@ -125,7 +125,8 @@ export function tell(k: Known, s: State, id: string): Told {
     const c = a ?? s.gone.find((x) => x.id === id) ?? s.deck.find((x) => x.id === id);
     if (!c) return { title, words: "" };
     const d = f.def(c);
-    const now = a && d.now ? fill(d.now.text, { ...d.n, ...d.now.n(f, a, d.n) }) : undefined;
+    const of = a && d.now?.n(f, a, d.n);
+    const now = of && d.now ? fill(d.now.text, { ...d.n, ...of }) : undefined;
     return { title, words: cardText(k, c), ...(now === undefined ? {} : { now }) };
   }
   const foe = id[0] === "f" ? f.foe(id) : id[0] === "x" ? f.foe(id.slice(1).split(".")[0] ?? "") : undefined;

@@ -35,7 +35,10 @@ export type AskOf<K extends string> = Extract<Observation["page"], { readonly as
 export const isPhone = (box: DesignBox): boolean => box.form === "phone";
 /** The bar's height, in the page's own pixels. */
 export const barOf = (box: DesignBox): number => (isPhone(box) ? 40 : 54);
-export const bodyOf = (obs: Observation): Body => ({ deck: obs.deck, people: obs.people, arms: obs.arms, containers: obs.containers, racks: obs.racks.all });
+/** The stops a pilot makes in an act, the middle of many runs. */
+const STOPS = 9;
+const farOf = (obs: Observation): number => ("at" in obs.page && obs.page.at === "end" && obs.page.won ? 1 : (obs.act - 1 + Math.min(1, obs.chart.stops.filter((s) => s.been).length / STOPS)) / obs.acts);
+export const bodyOf = (obs: Observation): Body => ({ deck: obs.deck, people: obs.people, arms: obs.arms, containers: obs.containers, racks: obs.racks.all, far: farOf(obs) });
 
 /** Where what is chosen from begins, unless a page says otherwise. */
 export const restOf = (box: DesignBox): number => (isPhone(box) ? 146 : box.size.h * 0.455);

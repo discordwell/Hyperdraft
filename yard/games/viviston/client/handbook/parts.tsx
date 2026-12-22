@@ -99,7 +99,7 @@ const Side = ({ list }: { readonly list: readonly string[] }) => (
     <tbody>{list.map((id) => (
       <tr key={id}>
         <th><To to={`c:${id}`} className="hb-row"><span className="hb-art"><PartArt id={id} /></span><span><b>{nameOf(id)}</b><small><Grain rarity={cards[id]?.rarity ?? ""} /><OnNow id={id} /></small></span></To></th>
-        {([null, "own", "metal"] as const).map((way) => <td key={`${way}`}>{way === null || tongue.more(id) ? <span className="hb-way-line"><Weighs id={id} way={way} size={14} /><span><Changed id={id} way={way} /><OnNow id={id} way={way} /></span>{way !== null && <Mark name={way} size={16} />}</span> : null}</td>)}
+        {([null, "own", "metal"] as const).map((way) => <td key={`${way}`}>{way === null || tongue.more(id) ? <span className="hb-way-line"><Weighs id={id} way={way} size={14} /><span><Changed id={id} way={way} /> <OnNow id={id} way={way} /></span>{way !== null && <Mark name={way} size={16} />}</span> : null}</td>)}
         <td className="hb-from">{sourcesOf(id).map((s) => (s === "wreck" ? words.list(carriersOf(id).map(nameOf)) : PARTS_SAY.from[s])).join("; ")}</td>
       </tr>
     ))}</tbody>

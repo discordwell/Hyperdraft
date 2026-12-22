@@ -15,6 +15,8 @@ export type Body = {
   readonly arms: readonly string[];
   readonly containers: number;
   readonly racks: number;
+  /** How far of the run she has come, 0 to 1: she ages with it (`ship/plan.ts` toneOf). */
+  readonly far?: number;
   /** How open each of her five ribs is, 0 whole to 1. */
   readonly wounds?: readonly number[];
 };
@@ -73,6 +75,7 @@ export function partsOf(body: Body): Part[] {
     }),
     ...body.people.map((p): Part => ({ id: personPart(p.id), what: p.id, kind: personLook(p.id), origin: "grown", size: 0.8 })),
     ...body.arms.map((kind, i): Part => ({ id: armPart(i), what: kind, kind: armLook(kind), origin: "grown", at: 0.2 + (0.6 * (i + 0.5)) / Math.max(4, body.arms.length), around: i % 2 === 0 ? 1.45 : -1.45, size: 1.3 })),
+    ...(body.far === undefined ? [] : [{ id: "way", kind: "way", size: body.far }]),
   ];
 }
 

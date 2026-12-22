@@ -23,19 +23,13 @@ const corked = (c: C, rib: number): boolean => c.holders(`w${rib}`).some((a) => 
 // ---------------------------------------------------------------------------
 // The deck she sets out with: Palm x5, Seam x2, Sling x2, Great Arm x1.
 
-const palms = (c: C, on: string): readonly Hand[] => c.holders(on).filter((b) => b.card === "palm");
-const bothHands = (a: Hand): boolean => [a, ...a.learned].some((l) => l.card === "palm" && (l.way === "own" || l.way === "both"));
 export const palm = part({
   id: "palm", name: "Palm", family: "start", rarity: "starter", looks: "arm", grip: 3, places: 1, n: { x: 2, hit: 3 },
   text: "",
   job: "the plain hand everything is measured by",
   own: {
-    name: "Both Hands", text: "Another Palm on the same thing: both have {x:times} the grip.",
-    on: {
-      power: (c, a, n, g, on) => (on !== null && palms(c, on).some((b) => b.id !== a.id) ? g * n.x : g),
-      // A Palm of this way has doubled itself; any other is doubled by the first of them, once.
-      lend: (c, a, n, g, b, on) => (on !== null && b.card === "palm" && !bothHands(b) && c.holders(on).find(bothHands)?.id === a.id ? g * n.x : g),
-    },
+    name: "Both Hands", text: "Another Palm on the same thing: this one has {x:times} the grip.",
+    on: { power: (c, a, n, g, on) => (on !== null && c.holders(on).some((b) => b.card === "palm" && b.id !== a.id) ? g * n.x : g) },
   },
   metal: {
     name: "Slap", text: "Can hit a foe with {hit:times} its grip instead of holding it.",

@@ -1,19 +1,23 @@
 // Before a run: the name, the one line, her in the dark, and the ways on.
 
 import type { CSSProperties } from "react";
+import { useMemo } from "react";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
+import { readSlot } from "../../../packages/shell/src/session/save.ts";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { STARTER_BODY } from "./start.ts";
+import type { Shape } from "./engine.ts";
+import { engine } from "./engine.ts";
 import type { Difficulty } from "../rules/types.ts";
 import { Her, within } from "./her-layer.tsx";
 import { Mark } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
 import { Water } from "./water.tsx";
-import { Opener, SoundSwitch, isPhone } from "./parts.tsx";
+import { Opener, SoundSwitch, bodyOf, isPhone } from "./parts.tsx";
 import { dealt } from "./shapes.ts";
 import { rowOf } from "./streak.ts";
 import { TITLE, TITLE_WORDS } from "./words.ts";
@@ -36,12 +40,18 @@ export function Title({ box, model, send }: Props) {
   const { w, h } = box.size;
   // The run that ended on this page is kept, but there is nothing in it to go on with.
   const saved = save.kind === "ok" && store.lastStep()?.ended == null;
+  // She stands here as she is in the run that goes on, so that going on with it has nothing to build.
+  const body = useMemo(() => {
+    const kept = saved ? store.deviceStore() : null;
+    const slot = kept === null ? null : readSlot<Shape>(kept, { game: store.game.ns, schema: engine.schema, contentHash: engine.contentHash });
+    return slot?.kind === "ok" ? bodyOf(engine.observe(slot.envelope.state)) : STARTER_BODY;
+  }, [saved, store]);
   const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: null });
   const press = (difficulty: Difficulty): void => (saved ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty));
   return (
     <div className="hf" data-form={box.form ?? "desk"} data-page="title" style={{ width: w, height: h } as CSSProperties}>
       <Water place="title" />
-      <Her {...STARTER_BODY} size={box} view={phone ? within(box, 104, h - 58, 0.7) : within(box, 222, h - 104)} />
+      <Her {...body} size={box} view={phone ? within(box, 104, h - 58, 0.7) : within(box, 222, h - 104)} />
       <div className="hf-title">
         <Name />
         <p className="hf-hook">{TITLE_WORDS.hook}</p>

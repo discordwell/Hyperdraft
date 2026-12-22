@@ -210,17 +210,28 @@ export const bootScraper = part({
 
 /** The foe whose shot an id like xf2.0 means. */
 const shooter = (c: C, id: string): SeenFoe | undefined => (id[0] === "x" ? c.foe(id.slice(1, id.indexOf("."))) : undefined);
+/** The foe whose shot this hand has just grabbed. It will not do so again in this fight. */
+const posted = (c: C, a: Hand): SeenFoe | undefined => {
+  const did = c.s.did.at(-1);
+  const f = did?.verb === "grab" && did.hand === a.id ? shooter(c, did.on) : undefined;
+  if (f) c.ever(a, "posted", 1);
+  return f;
+};
 export const letterbox = part({
   id: "letterbox", name: "Letterbox", family: "taken", rarity: "common", looks: "jaw", grip: 2, places: 1, n: {},
-  text: "Can grab a shot before it is fired. It holds it as a shell.",
+  text: "Once a fight, it can grab a shot before it is fired. It holds it as a shell.",
   job: "turns their shot into her stone",
-  on: { canGrab: (c, _a, _n, id) => { const f = shooter(c, id); return f && !c.caught(f) ? true : undefined; } },
+  // Once: 2026-12-22, measured. Every turn, one of them stopped more than any other common part, and whoever chose by worth took it.
+  on: {
+    canGrab: (c, a, _n, id) => { const f = shooter(c, id); return f && !c.caught(f) && a.ever["posted"] !== 1 ? true : undefined; },
+    grab: (c, a) => void posted(c, a),
+  },
+  now: { text: "Not again in this fight.", n: (_c, a) => (a.ever["posted"] === 1 ? {} : null) },
   own: {
     name: "Second Post", grip: 4, text: "It grabs all the shots of that foe, as one.",
     on: {
       grab: (c, a, _n, id) => {
-        const did = c.s.did.at(-1);
-        const f = did?.verb === "grab" && did.hand === a.id ? shooter(c, did.on) : undefined;
+        const f = posted(c, a);
         const x = c.thing(id);
         if (!f || !x) return;
         const more = f.acts.reduce((sum, act) => sum + (act.t === "shot" ? (act.n ?? 0) : 0), 0);

@@ -464,8 +464,8 @@ export type FoeHooks<N = Numbers> = {
  * begins with "Instead:"; then it takes their place.
  */
 export type PartWay<N> = { readonly name: string; readonly text: string; readonly n?: Partial<N>; readonly grip?: number; readonly places?: number; readonly on?: Hooks<N>; readonly now?: Showing<N> };
-/** What the words cannot say because it changes: a line under them, its numbers counted from the state. */
-export type Showing<N> = { readonly text: string; n(c: C, a: Hand, n: N): Numbers };
+/** What the words cannot say because it changes: a line under them, its numbers counted from the state. null: there is nothing to say now. */
+export type Showing<N> = { readonly text: string; n(c: C, a: Hand, n: N): Numbers | null };
 
 export type PartOf<N> = {
   readonly id: string;

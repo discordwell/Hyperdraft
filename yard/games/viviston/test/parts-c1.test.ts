@@ -186,6 +186,14 @@ describe("taken commons", () => {
     expect(end(t).wounds.map((w) => w.n)).toEqual([0, 0, 0, 4, 0]);
     expect(allowed(press(s, "grab:a1:f1"), "grab:a0:xf1.0")).toBe(false);
   });
+  it.each(["", "+own", "+metal", "+both"])("Letterbox%s: once a fight, however often it is drawn, and each for itself", (way) => {
+    const s = press(board({ hand: [`letterbox${way}`, `letterbox${way}`], foes: [{ shots: [shot(2, 9), shot(3, 4)] }] }), "grab:a0:xf1.0");
+    // Second Post has taken all there were.
+    expect(allowed(s, "grab:a1:xf1.0")).toBe(way !== "+own" && way !== "+both");
+    const next = press(s, "end", "throw:s2:f1", "end", "end");
+    const by = next.arms.filter((a) => a.card === "letterbox" && a.on === null);
+    expect(by.map((a) => allowed(next, `grab:${a.id}:xf1.0`)).sort()).toEqual([false, true]);
+  });
   it("Letterbox, Second Post: all the shots of that foe, as one", () => {
     const s = press(board({ hand: ["letterbox+own"], foes: [{ shots: [shot(2, 9), shot(3, 4), { t: "lob", rib: 1, n: 5 }] }] }), "grab:a0:xf1.1");
     expect(inHand(s, "a0")?.n).toBe(13);

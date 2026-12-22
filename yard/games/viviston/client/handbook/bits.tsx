@@ -29,11 +29,11 @@ const Held = createContext<Hold>({ go: () => undefined, show: () => undefined, k
 const Depth = createContext(0);
 /** What she has in the run it is opened in; null outside a run. */
 export const HersNow = createContext<Hers | null>(null);
-/** How many of a part she has now, or, with a way, how many are at that way once one of them has grown further; nothing when she has none. */
+/** How many of a part she has now, and the signs of the ways they have grown; or, with a way, how many are at that way once one of them has grown further; nothing when she has none. */
 export function OnNow({ id, way }: { readonly id: string; readonly way?: Way | null }) {
   const has = useContext(HersNow)?.parts.get(id);
   if (has === undefined || (way !== undefined && (has.null === has.all || has[`${way}`] === 0))) return null;
-  return <span className="hb-now">{way === undefined ? HERS_SAY.on(has.all) : HERS_SAY.at(has[`${way}`], way === null ? 0 : has.both)}</span>;
+  return <span className="hb-now">{way === undefined ? <>{HERS_SAY.on(has.all)}{(["own", "metal"] as const).map((w) => has[w] > 0 && <Mark key={w} name={w} size={14} />)}</> : HERS_SAY.at(has[`${way}`], way === null ? 0 : has.both)}</span>;
 }
 /** The same of somebody who is aboard, or of an arm she has. */
 export function AboardNow({ id }: { readonly id: string }) {

@@ -7,7 +7,7 @@ export type Exact = { /** As it comes, and grown further too. */ readonly as?: s
 export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   // What she sets out with.
   palm: {
-    own: "The same thing can also be the same ship or the same wound. The other Palm need not have grown further. A third Palm does not double it again.",
+    own: "The same thing can also be the same ship or the same wound. The other Palm need not have grown further, and keeps its own grip. A third Palm does not double it again.",
     metal: "It counts the grip it has at that moment, all in one hit. It has then let go.",
   },
   seam: {
@@ -127,7 +127,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "On and on, as long as something is left over. Each ship once. Only the first ship counts for whether it hits harder.",
   },
   letterbox: {
-    as: "A shot of a ship that is not caught. That ship then does not fire it. The shell can stand in front of a rib. A shell that is in the air already can be taken by any hand.",
+    as: "A shot of a ship that is not caught. That ship then does not fire it. The shell can stand in front of a rib. A shell that is in the air already can be taken by any hand, and does not count as the one time. Each Letterbox has its own.",
     own: "Their numbers are added. Shells that it throws high, and all else it does, still come.",
     metal: "Only a shell. At any ship.",
   },

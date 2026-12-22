@@ -9,7 +9,8 @@ import { PEOPLE } from "./people.ts";
  * Measured on 22 December 2026 (players/bench.ts: the player TWO, 200 to 240 fights in each act, foes about twice as thick as
  * in a run), the three acts together, drawn toward the average by as much as chance has in them (about 0.4). For the few
  * parts that pay after the fight or between fights a guess is added: wisdomTooth, neverLetGo, growingPains, fishSlice,
- * tinOpener, churchOrgan, pouch, doorstop.
+ * tinOpener, churchOrgan, pouch, doorstop. Letterbox and the Palm's own way were made weaker after that, and are scaled down here
+ * by what a second measure found.
  */
 export const SAVES: Readonly<Record<string, readonly [number, number, number]>> = {
   afterYou: [0, 1.2, 1.3],
@@ -51,7 +52,7 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
   kettleLid: [0.4, 3, 1.7],
   lap: [0.2, 1.7, 1.7],
   lastGasp: [0.3, 2.4, 2.8],
-  letterbox: [1.1, 1.8, 1.9],
+  letterbox: [0.5, 1.3, 1.4],
   longNose: [-0.2, 1.1, 1.2],
   looseOne: [0.2, 1.6, 2.4],
   midwife: [0.8, 1.9, 2.1],
@@ -61,7 +62,7 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
   niceGun: [0.7, 1.4, 1.6],
   nip: [-0.2, 1.6, 0.7],
   oneWithButtons: [0.8, 1.9, 1.9],
-  palm: [0, 2.2, 1.2],
+  palm: [0, 0.6, 1.2],
   paperweight: [-0.2, 0.1, 0.1],
   phantomLimb: [0.1, 1, 1.2],
   pinkie: [0.5, 2.6, 3],

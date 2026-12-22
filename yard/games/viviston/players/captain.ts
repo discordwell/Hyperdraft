@@ -32,8 +32,10 @@ const fightsLeft = (s: RunState): number => USUAL.fights.reduce((sum, n, i) => s
  * one she would sooner have a Palm of hers again. (Measured: 1.1 in act 1, -1.1 in acts 2 and 3, by which she has about ten.)
  */
 const roomFor = (s: RunState): number => 1 - 1.7 * Math.min(1, grafted(s) / 10);
+/** A second copy of a part saves her less than the first, and so on. (Measured for the Letterbox: 1.9, 0.9, 0.7.) */
+const AGAIN = 0.3;
 /** What having a part is worth to her for the rest of the run. */
-const having = (s: RunState, c: Pick<CardInDeck, "id" | "way">, h: Habits): number => (h.taste === "known" ? (saves(c.id, c.way) + roomFor(s)) * h.part : looks(c.id, c.way) / (1 + grafted(s) / 8)) * fightsLeft(s);
+const having = (s: RunState, c: Pick<CardInDeck, "id" | "way"> & { readonly uid?: string }, h: Habits): number => (h.taste === "known" ? (saves(c.id, c.way) + roomFor(s) - (book.cards[c.id]?.rarity === "starter" ? 0 : AGAIN * s.deck.filter((x) => x.id === c.id && x.uid !== c.uid).length)) * h.part : looks(c.id, c.way) / (1 + grafted(s) / 8)) * fightsLeft(s);
 /**
  * What one container more is worth to her when she has so many. The first few are what she throws, and a light each at the
  * end; those beyond them wait for a port, and while one may come they are worth what they buy there.
@@ -58,7 +60,7 @@ const bestPart = (s: RunState, cards: readonly CardOffer[], h: Habits): { card: 
 
 /** The part that gains most by growing further, and which way. */
 export function bestFurther(s: RunState, h: Habits): { uid: string; way: Way; worth: number } | null {
-  return furtherable(book, s).flatMap((c) => (["own", "metal"] as const).map((way) => ({ uid: c.uid, way, worth: having(s, { id: c.id, way }, h) - having(s, c, h) }))).sort((a, b) => b.worth - a.worth)[0] ?? null;
+  return furtherable(book, s).flatMap((c) => (["own", "metal"] as const).map((way) => ({ uid: c.uid, way, worth: having(s, { ...c, way }, h) - having(s, c, h) }))).sort((a, b) => b.worth - a.worth)[0] ?? null;
 }
 const worst = (s: RunState, h: Habits): CardInDeck => {
   const of = h.taste === "known" ? saves : looks;

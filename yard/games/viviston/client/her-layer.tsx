@@ -110,10 +110,10 @@ export type HerProps = Body & {
   readonly hidden?: readonly string[];
 };
 /** Her, on this page: every way of drawing her goes through here (`ship.ts`). */
-export function Her({ deck, people, arms, containers, racks, wounds = [], size: box, view, away = false, preview = true, hidden = [] }: HerProps): ReactNode {
+export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view, away = false, preview = true, hidden = [] }: HerProps): ReactNode {
   const { maybe, lit } = usePoint();
-  const body: Body = { deck, people, arms, containers, racks };
-  const key = JSON.stringify([deck, people.map((p) => p.id), arms, containers, racks]);
+  const body: Body = { deck, people, arms, containers, racks, ...(far === undefined ? {} : { far }) };
+  const key = JSON.stringify([deck, people.map((p) => p.id), arms, containers, racks, far]);
   const [top, bottom] = view.band ?? [];
   useLayoutEffect(() => {
     const el = under().her;

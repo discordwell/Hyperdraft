@@ -32,11 +32,11 @@ describe("palm", () => {
     expect(s.foes[0]?.hull).toBe(97);
     expect(s.wounds[2]?.n).toBe(0);
   });
-  it("own: two on the same thing have twice the grip, three no more than that", () => {
+  it("own: it has twice the grip where another Palm is, and no more where two are; the others have their own", () => {
     const three = board({ hand: ["palm+own", "palm", "palm+own"], foes: [POST] });
     expect(end(press(three, "grab:a0:f1")).foes[0]?.hull).toBe(100 - 3);
-    expect(end(press(three, "grab:a0:f1", "grab:a1:f1")).foes[0]?.hull).toBe(100 - 12);
-    expect(end(press(three, "grab:a0:f1", "grab:a1:f1", "grab:a2:f1")).foes[0]?.hull).toBe(100 - 18);
+    expect(end(press(three, "grab:a0:f1", "grab:a1:f1")).foes[0]?.hull).toBe(100 - 9);
+    expect(end(press(three, "grab:a0:f1", "grab:a1:f1", "grab:a2:f1")).foes[0]?.hull).toBe(100 - 15);
   });
   it("metal: hits, and has had its turn", () => {
     const s = press(board({ hand: ["palm+metal"], foes: [POST] }), "strike:a0:f1");
