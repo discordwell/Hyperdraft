@@ -7,12 +7,11 @@ so every decision, a choice included, goes through ``apply``.
 from __future__ import annotations
 
 import asyncio
-import pickle
 import random
 from collections import Counter
 from typing import Optional
 
-from src.ai.core.fork import _dumps, fork, state_digest
+from src.ai.core.fork import _dumps, _loads, fork, state_digest
 from src.cards.finance import FINANCE_CARDS, FINANCE_DECKS
 from src.engine import finance_actions as A
 from src.engine.finance import setup_finance_player
@@ -203,10 +202,9 @@ def _absent(game, d) -> list:
 
 
 def _forks(game, n: int):
-    """``n`` forks of ``game``. ``fork`` is a dump and a load, so one dump is loaded ``n`` times: the load is
-    half a fork's cost, and the slow run below forks every enabled action of every decision."""
-    blob = _dumps(game)
-    return (pickle.loads(blob) for _ in range(n))
+    """``n`` forks of ``game``. ``fork`` is a dump and a load, so one dump is loaded ``n`` times."""
+    dumped = _dumps(game)
+    return (_loads(*dumped) for _ in range(n))
 
 
 def _play_checked(k: int, fork_every: int, fork_cap: Optional[int]) -> dict:

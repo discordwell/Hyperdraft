@@ -234,7 +234,7 @@ def ci_repo(tmp_path: Path) -> Path:
     for rel in ("scripts/ci_quick.sh", "tests/conftest.py", "pytest.ini"):
         put(repo / rel, (ROOT / rel).read_text())
     for rel in STUBS:
-        put(repo / rel, "def test_stub():\n    pass\n")
+        put(repo / rel, "import pytest\n\n\n@pytest.mark.priority  # no engine here to pass priority in\ndef test_stub():\n    pass\n")
     for rel in SOURCES:
         put(repo / rel, "# a stub\n")
     subprocess.run(["git", "init", "-q", str(repo)], check=True, env=GIT_ENV)

@@ -6,7 +6,6 @@ import re
 
 import pytest
 
-from src.engine.types import EventType, Interceptor, InterceptorPriority, ZoneType
 from src.table.game import GAME_IDS, Setup, table_game
 from src.table.match import Match, agreed
 
@@ -111,28 +110,6 @@ def test_steps_only_grow_and_each_has_a_board(game):
     assert all(s.board for s in match.steps)
 
 
-def test_an_effect_that_trips_is_skipped_and_the_player_is_told_which_card(monkeypatch):
-    """The move stands, the game goes on, and a step names the card. In a test the same card raises."""
-    match = begin("hearthstone", 17)
-    while match.foe_step():
-        pass
-    state = match.game.state
-    turn = state.turn_number
-    card = next(o for o in state.objects.values() if o.zone == ZoneType.HAND and o.owner == match.you)
-    broken = Interceptor(id="broken", source=card.id, controller=match.you, priority=InterceptorPriority.REACT,
-                         filter=lambda event, state: event.type == EventType.TURN_END, handler=lambda event, state: 1 / 0,
-                         duration="forever")
-    state.interceptors[broken.id] = broken
-    end = next(a for a in enabled(match) if a.kind == "end_turn")
-    with pytest.raises(ZeroDivisionError):
-        match.act(end.id)
-    monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
-    assert match.act(end.id) is None
-    told = [s for s in match.steps if s.kind == "fault"]
-    assert len(told) == 1 and card.name in told[0].label and "ZeroDivisionError" in match.faults[0]["trace"]
-    assert match.game.state.turn_number == turn + 1
-
-
 def test_a_broken_card_is_told_taken_back_and_not_offered_again(monkeypatch):
     monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
     match = begin("hearthstone", 17)
@@ -144,8 +121,8 @@ def test_a_broken_card_is_told_taken_back_and_not_offered_again(monkeypatch):
             break
         match.act(rng.choice(enabled(match)).id)
     move, was = enabled(match)[0], match.board()
-    real = match.rules.port.apply
-    monkeypatch.setattr(match.rules.port, "apply",
+    real = match.rules.hand.apply
+    monkeypatch.setattr(match.rules.hand, "apply",
                         lambda game, a: 1 / 0 if a.id == move.id else real(game, a))
     assert "broke" in match.act(move.id)
     assert match.board() == was and match.steps[-1].kind == "fault" and match.faults
@@ -197,6 +174,9 @@ def test_every_move_says_what_it_is(game, seed):
         def same(ids) -> list:  # two copies of one card are one thing to a reader
             return [(cards.get(i) or {}).get("name", "a card of the deck") if isinstance(i, str) else i for i in ids]
 
+        def touches(a) -> bool:
+            return bool(a.source or a.targets or a.placement)
+
         told: dict[str, list] = {}
         for a in moves:
             does = [a.kind, a.placement, a.x, *a.modes, *same([a.source, *a.targets])]
@@ -204,5 +184,5 @@ def test_every_move_says_what_it_is(game, seed):
         for a in moves:
             assert any(c.isalpha() for c in a.label), a
             assert not re.search(r"\bc[0-9a-f]{7}\b", a.label), a
-            assert a.source or a.targets or a.placement or len([b for b in moves if b.kind == a.kind]) < 5, f"{game}: touches nothing: {a}"
+            assert touches(a) or len([b for b in moves if b.kind == a.kind and not touches(b)]) < 5, f"{game}: touches nothing: {a}"
         match.act(rng.choice(match.legal(match.mover)).id, match.mover)

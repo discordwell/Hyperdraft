@@ -1,6 +1,9 @@
 """Magic at the table: what is asked of a person, what happens by itself, and cards that once did not do what they print."""
 from __future__ import annotations
 
+import pytest
+
+from src.engine.types import EventType, Interceptor, InterceptorPriority
 from tests.table.mtg_table import Passer, do, labels, names, table
 
 
@@ -172,3 +175,20 @@ def test_badgermole_cub_makes_the_land_you_choose_a_creature():
     island = next(c for c in board["cards"].values() if c["name"] == "Island")
     assert (island["power"], island["toughness"]) == (1, 1) and "haste" in island["keywords"]
     assert "Island" in names(match, "you", "creatures")
+
+
+def test_an_effect_that_trips_is_skipped_and_the_player_is_told_which_card(monkeypatch):
+    """The move stands, the game goes on, and a step names the card. In a test the same card raises."""
+    match = table({"board": ["Mountain"] * 2 + ["Llanowar Elves"], "hand": ["Hexing Squelcher"]}, {})
+    state = match.game.state
+    elves = next(o for o in state.objects.values() if o.name == "Llanowar Elves")
+    state.interceptors["broken"] = Interceptor(
+        id="broken", source=elves.id, controller=match.you, priority=InterceptorPriority.REACT, duration="forever",
+        filter=lambda event, state: event.type == EventType.CAST, handler=lambda event, state: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        do(match, "Cast Hexing Squelcher")
+    monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
+    do(match, "Cast Hexing Squelcher")
+    told = [s for s in match.steps if s.kind == "fault"]
+    assert len(told) == 1 and "Llanowar Elves" in told[0].label and "ZeroDivisionError" in match.faults[0]["trace"]
+    assert "Hexing Squelcher" in names(match, "you", "creatures")

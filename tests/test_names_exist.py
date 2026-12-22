@@ -3,8 +3,10 @@
 A card's effect is run for the first time when somebody plays the card, so a misspelt or forgotten name waits for a
 match. Magic had three at once (Spectral Denial, Johann, warp). This reads the source and runs none of it.
 """
+import ast
 import builtins
 import symtable
+from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,12 +19,23 @@ def _tables(table):
         yield from _tables(child)
 
 
-def _missing(path):
+@lru_cache(None)
+def _read(path):
+    """(its tables, the names at its top), with those that ``from ... import *`` brings."""
     source = path.read_text()
-    module = symtable.symtable(source, str(path), "exec")
-    tables = list(_tables(module))
-    known = GIVEN | {s.get_name() for s in module.get_symbols() if s.is_assigned() or s.is_imported() or s.is_namespace()}
+    tables = list(_tables(symtable.symtable(source, str(path), "exec")))
+    known = {s.get_name() for s in tables[0].get_symbols() if s.is_assigned() or s.is_imported() or s.is_namespace()}
     known |= {s.get_name() for t in tables for s in t.get_symbols() if s.is_declared_global() and s.is_assigned()}
+    if "import *" in source:
+        for node in ast.parse(source).body:
+            if isinstance(node, ast.ImportFrom) and node.names[0].name == "*":
+                known |= _read(ROOT.joinpath(*node.module.split(".")).with_suffix(".py"))[1]
+    return tables, known
+
+
+def _missing(path):
+    tables, known = _read(path)
+    known = known | GIVEN
     for table in tables:
         names = (table.get_globals() if isinstance(table, symtable.Function)
                  else [s.get_name() for s in table.get_symbols() if s.is_global() and s.is_referenced()])
