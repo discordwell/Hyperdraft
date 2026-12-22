@@ -110,6 +110,7 @@
 .t-table[data-game=hearthstone]:has(.hs[data-aim=hearth]) .t-held-card { clip-path: polygon(50% 12%, 86% 44%, 50% 78%, 14% 44%); scale: 1.05; filter: brightness(1.5) saturate(1.5) drop-shadow(0 0 14px #ff9a2e); }
 .t-table[data-game=hearthstone]:has(.hs[data-aim=hearth]) .t-held-card :is(.hs-gem, .hs-tabs, .hs-plate) { opacity: 0; }
 .t-table[data-game=hearthstone]:has(.hs[data-aim=hearth]) .t-held-card { --day: 1; }
+.t-table[data-game=hearthstone]:has(.t-held:not([hidden])) .hs :is(.hs-power, .hs-stone)[data-held] { opacity: .3; } /* it is in your hand now */
 .t-moving .hs-stone[data-gone] > .hs-glass { animation: hs-melt .36s forwards; }
 .t-moving .hs-stone[data-gone] > .hs-gem { display: none; }
 @keyframes hs-melt { to { transform: scale(1.25, .3) translateY(120%); filter: brightness(2.4) blur(2px); } }
@@ -270,16 +271,15 @@
 .hs-controls .t-undo small { font-size: max(11px, calc(12.5 * var(--u))); }
 
 /* ---- said on the iron between the rows */
-.hs-ask { left: 50%; top: calc(106 * var(--u)); z-index: 12; display: flex; align-items: center; gap: 14px; max-width: 94%; translate: -50% -50%; padding: 9px 10px 9px 20px; background: #f3e8cf; color: #3b1519; font: 700 calc(21px) / 1.15 var(--t-display); box-shadow: 0 0 0 3px var(--came), 0 8px 26px rgb(0 0 0 / .5); border-radius: 5px; }
+.hs-ask { left: 50%; top: calc(38 * var(--u)); z-index: 12; display: flex; align-items: center; gap: 14px; max-width: 94%; translate: -50% -50%; padding: 9px 10px 9px 20px; background: #f3e8cf; color: #3b1519; font: 700 calc(21px) / 1.15 var(--t-display); box-shadow: 0 0 0 3px var(--came), 0 8px 26px rgb(0 0 0 / .5); border-radius: 5px; }
 .hs-ask:not(:has(button)) { padding-right: 20px; }
 .hs-ask small { display: block; margin-top: 3px; font: 400 15px / 1.25 var(--t-font); text-align: center; }
 .hs-ask .t-button { background: #8e1527; color: #fff6e2; }
 .hs-lie { position: static !important; }
-.hs-ask ~ .hs-unsure { top: calc(148 * var(--u)); }
+.hs-ask ~ .hs-unsure { top: calc(100 * var(--u)); }
 .hs-unsure { left: 50%; top: calc(106 * var(--u)); z-index: 12; width: max-content; translate: -50% -50%; padding: 5px 14px; border-radius: 4px; background: #2b2630; color: #fbeecb; }
 .hs-opening { left: 50%; top: calc(164 * var(--u)); z-index: 10; display: flex; justify-content: center; gap: calc(26 * var(--u)); translate: -50% 0; }
 .hs-dealt { width: calc(196 * var(--u)); border-radius: 0; transition: transform .2s, filter .2s; }
-.hs-toss { all: unset; display: block; width: 100%; cursor: pointer; }
 .hs-dealt::after { content: none !important; }
 .hs-dealt .hs-scroll { margin-top: calc(14 * var(--u)); font-size: max(12.5px, calc(16 * var(--u))); box-shadow: 0 0 0 2px var(--came), 0 6px 16px rgb(0 0 0 / .4); }
 .hs-dealt[data-back] { transform: translateY(calc(26 * var(--u))) rotate(-3deg); filter: brightness(.6) saturate(.6); }
@@ -361,3 +361,4 @@
 @media (max-width: 700px) {
   .hs-screen { zoom: .56; }
 }
+.hs[data-phone] .hs-piles[data-who=foe] .t-pile[data-low] .t-pile-count { right: auto; left: 0; }

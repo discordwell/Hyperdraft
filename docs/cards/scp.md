@@ -63,3 +63,12 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 - The last door opening on the painting and the name of what lay behind it.
 - Whether the office can still be broken into this turn.
 - What the thieves have seen: a laid card they have looked at is face up to them, and marked as seen to the guards.
+
+## The board
+
+`frontend/src/table/games/scp`. A house cut open: the guards' rooms above, the office and four cells behind curtains, shafts with doors, and the thieves in the drain below. Both sides look at the same house; only what they know of it differs. A break-in leaves the house and stands before one door at its full size, and what lies behind the last door is torn open across the whole screen.
+
+- `plan.ts` holds the places (from `scripts/scp-house`, which also bakes the light), for the desk and for the phone.
+- `glow.ts` lights the house and the corridor in WebGL from the baked pictures. It draws only when something changes. Without a graphics card it draws coarsely first and finely once nothing has moved for 0.7 s.
+- `House.tsx`, `Near.tsx` (what is yours), `Corridor.tsx` (a break-in), `Reveal.tsx` (the curtain torn open), `Blow.tsx` (how each of the thieves gets past a door), `Says.tsx` (what a number is, for whoever points at it).
+- `words.ts` turns the rules' account of a move into what is shown. Its `TERMS` are the wiki's glossary, word for word (`tests/table/test_scp_wiki.py`).

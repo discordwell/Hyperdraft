@@ -60,6 +60,12 @@ The side that goes second starts with 1 card, 1 Torpedo and 1 Sonar more. Nobody
 
 How to play each of them, for a person or an AI, is in `src/table/guides/depths/`.
 
+## The page
+
+`frontend/src/table/games/depths/`. The sea is painted in the browser (`scene/paint.ts`) and everything that moves in it is drawn by one `Stage` (`scene/stage.ts`): React says how things stand and what has just happened, springs do the rest. The boats are cut from the cards' own paintings (`hulls/`). What a hand takes hold of are the frame's `Thing`s, which ride on the boats. `beats.ts` says what each of the server's beats looks like; a card that strikes without a torpedo gets its look in `BLOWS`.
+
+The wiki is `src/wiki/depths.py`; `tests/table/test_depths_wiki.py` plays what it says.
+
 ## What the screen must make plain
 
 - The five depths, how far the light has come and in how many rounds it sinks again.

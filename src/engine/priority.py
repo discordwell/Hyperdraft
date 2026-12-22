@@ -4966,7 +4966,7 @@ class PrioritySystem:
 
             # Check creature toughness
             battlefield = self.state.zones.get('battlefield')
-            if battlefield:
+            if battlefield and self._a_creature_dies():
                 for obj_id in list(battlefield.objects):
                     obj = self.state.objects.get(obj_id)
                     if not obj:
@@ -5003,7 +5003,9 @@ class PrioritySystem:
             from .turn import (
                 check_planeswalker_zero_loyalty_sbas,
                 check_legend_rule_sbas,
+                tokens_cease,
             )
+            tokens_cease(self.state)
             pw_events = check_planeswalker_zero_loyalty_sbas(self.state, self.pipeline)
             if pw_events:
                 found_sba = True
@@ -5013,6 +5015,18 @@ class PrioritySystem:
 
             if not found_sba:
                 break
+
+    def _a_creature_dies(self) -> bool:
+        """Whether the check of the creatures below would find anything: one reading of a position nobody changes."""
+        state = self.state
+        with steady(state):
+            for obj_id in state.zones['battlefield'].objects:
+                obj = state.objects.get(obj_id)
+                if obj and is_creature(obj, state):
+                    toughness = get_toughness(obj, state)
+                    if toughness <= 0 or obj.state.damage >= toughness:
+                        return True
+        return False
 
     async def _put_triggers_on_stack(self) -> None:
         """Put the abilities that triggered since the last window on the stack (CR 603.3b)."""

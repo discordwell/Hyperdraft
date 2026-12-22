@@ -367,6 +367,9 @@ def _handle_zone_change(event: Event, state: GameState):
         return
 
     obj = state.objects[object_id]
+    if obj.state.is_token and state.game_mode == 'mtg' and obj.zone in (
+            ZoneType.HAND, ZoneType.LIBRARY, ZoneType.GRAVEYARD, ZoneType.EXILE):
+        return      # a token that has left the battlefield does not come back (CR 111.8)
 
     def _zone_key(zone_type: ZoneType, owner_id: Optional[str]) -> Optional[str]:
         if zone_type in {ZoneType.LIBRARY, ZoneType.HAND, ZoneType.GRAVEYARD,

@@ -1,6 +1,6 @@
 /** A match played through the page: a small game, a server that answers from a list, and a pointer. */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Board, Move, Page, Preview, Step } from './types';
@@ -8,7 +8,7 @@ import MatchPage from './Match';
 import { defineGame, loadGame } from './module';
 import { markIntro } from './memory';
 import { recordOf } from './record';
-import { Controls, Hand, Place, Stat, Thing, usePlay } from './kit';
+import { Controls, Hand, MoveButton, Place, Stat, Thing, usePlay } from './kit';
 
 vi.mock('./module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
 
@@ -98,6 +98,21 @@ describe('a match in the page', () => {
     point('pointerup', window, 50, 20);
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
     await waitFor(() => expect(screen.queryByLabelText('Imp')).toBeNull());
+  });
+
+  it('Escape puts a dragged card back though the button is still down', async () => {
+    await sit();
+    const imp = screen.getByLabelText('Imp');
+    under(imp);
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    await waitFor(() => expect(imp.dataset.fate).toBe('dies'));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    point('pointermove', window, 52, 22);
+    point('pointerup', window, 52, 22);
+    await waitFor(() => expect(imp.dataset.fate).toBeUndefined());
+    expect(moves()).toEqual([]);
   });
 
   it('a card pulled before the last move has come back comes along once it has', async () => {
@@ -223,6 +238,21 @@ describe('a match in the page', () => {
     });
   });
 
+  it('a card let go on its own ghost, where it is shown to go, is played', async () => {
+    first = page([step(0, board())], { moves: [move('rock', { source: 'rock' }), MOVES[2]] });
+    preview = { ok: true, sure: true, board: board({ you: { hand: ['bolt'], units: ['rock'] } }) };
+    await sit('Rock');
+    under(document.querySelector('.t-board')!);
+    point('pointerdown', screen.getByLabelText('Rock'), 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    await waitFor(() => expect(document.querySelector('[data-ghost]')).toHaveAccessibleName('Rock'));
+    under(document.querySelector('[data-ghost]')!);
+    point('pointermove', window, 52, 24);
+    point('pointerup', window, 52, 24);
+    await waitFor(() => expect(moves()).toEqual(['rock']));
+  });
+
   it('a unit put down that asks for a target stands where it was put, nothing else moves, and a click beside keeps it in hand', async () => {
     const units = { units: ['imp', 'elf'] };
     const cards = { ...board().cards, elf: { name: 'Elf', health: 1 }, hound: { name: 'Hound', health: 1 } };
@@ -271,6 +301,15 @@ describe('a match in the page', () => {
     expect(await screen.findByRole('tooltip')).toBeTruthy();
   });
 
+  it('a card that rises under the mouse that has just gone to it is still read', async () => {
+    await sit();
+    point('pointermove', window, 50, 20);
+    point('pointerover', screen.getByLabelText('Imp'), 52, 20);
+    point('pointermove', window, 52, 20);
+    point('pointerover', screen.getByLabelText('Imp'), 52, 20);
+    expect(await screen.findByRole('tooltip')).toBeTruthy();
+  });
+
   it('a card that can only go to a place that must be hit goes there from nowhere else', async () => {
     first = page([step(0, board())], { moves: [move('burn', { source: 'bolt', placement: 'fire' })] });
     await sit();
@@ -294,6 +333,25 @@ describe('a match in the page', () => {
     expect(moves()).toEqual([]);
     tap(imp);
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
+  // The preview of an Ability took the attack's button off the card, and that forgot the first tap on the Ability: tapping
+  // it never did it (2026-12-22).
+  it('a button that a preview takes away does not forget the one that is tapped', async () => {
+    const [roar, bite] = [move('roar', { kind: 'power' }), move('bite', { kind: 'attack' })];
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function Two() {
+      const { preview: shown } = usePlay();
+      return <><Small /><MoveButton move={roar} twice>Roar</MoveButton>{!shown && <MoveButton move={bite}>Bite</MoveButton>}</>;
+    } });
+    first = page([step(0, board())], { moves: [...MOVES, roar, bite] });
+    await sit();
+    await act(() => new Promise((done) => { setTimeout(done, 320); })); // a button does not answer the click that brought it up
+    const tap = () => { const el = screen.getByText(/Roar/); point('pointerdown', el, 5, 5, 'touch'); point('pointerup', el, 5, 5, 'touch'); fireEvent.click(el, { detail: 1 }); };
+    tap();
+    await waitFor(() => expect(screen.queryByText('Bite')).toBeNull());
+    expect(screen.getByText('Tap again')).toBeInTheDocument();
+    tap();
+    await waitFor(() => expect(moves()).toEqual(['roar']));
   });
 
   it('plays from the keyboard: Enter picks up, Enter on the target does it, Escape puts back', async () => {
@@ -332,8 +390,20 @@ describe('a match in the page', () => {
   it('offers a move the board has nothing for, so that nobody is stuck', async () => {
     first = page([step(0, board())], { moves: [...MOVES, move('Say yes', { kind: 'choice' })] });
     await sit();
-    fireEvent.click(await screen.findByText('Say yes'));
+    fireEvent.click(await screen.findByText('Say yes', undefined, { timeout: 3000 }));
     await waitFor(() => expect(moves()).toEqual(['Say yes']));
+  });
+
+  it('does not ask for moves whose cards only come up a moment later', async () => {
+    const Late = () => {
+      const [up, setUp] = useState(false);
+      useEffect(() => { const timer = setTimeout(() => setUp(true), 600); return () => clearTimeout(timer); }, []);
+      return up ? <Small /> : null;
+    };
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: Late } as typeof small);
+    render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+    await screen.findByLabelText('Your hand', undefined, { timeout: 3000 });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Choose one' })).toBeNull());
   });
 
   it('tells in the log what happened inside a move: the trap that sprang, who is gone, whose deck ran out', async () => {

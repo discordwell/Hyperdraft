@@ -4,6 +4,7 @@ import { Controls, Hand, MoveButton, Painting, Pile, Stat, usePlay } from '../..
 import type { Move } from '../../types';
 import { Sign } from './marks';
 import { box, spot, unit, type Site } from './plan';
+import { SAYS } from './words';
 import type { Scp } from './types';
 import { useCarry } from './useCarry';
 
@@ -38,10 +39,11 @@ function moveAt(moves: readonly Move[], under: Element | null): Move | null {
 function Tokens({ s, onFlame }: { s: Site; onFlame: (at: { x: number; y: number } | null) => void }) {
   const play = usePlay<Scp>(), { board, table } = play, { actions, actions_each: each, side } = board.you, thieves = side === 'thieves';
   const free = table.yours && !board.run && !board.question && table.moves.some((m) => m.kind === 'gain' || m.kind === 'draw');
+  const what = thieves ? 'A match is an action. Carry it to a cell to break in, to your money, or to your deck.' : 'A lamp is an action. Carry it to a curtain to heat what is behind it, to your money, or to your deck.';
   const [hint, setHint] = useState(false);
   const { at, take } = useCarry((under) => moveAt(table.moves, under), () => {
     setHint(true);
-    play.note(thieves ? 'A match is an action. Carry it to a cell to break in, to your money, or to your deck.' : 'A lamp is an action. Carry it to a curtain to heat what is behind it, to your money, or to your deck.', 'zone:tokens');
+    play.note(what, 'zone:tokens');
   });
   useEffect(() => {
     if (!hint) return;
@@ -58,7 +60,7 @@ function Tokens({ s, onFlame }: { s: Site; onFlame: (at: { x: number; y: number 
     <>
       <div
         ref={play.bind('zone:tokens')} className="scp-tokens" data-own-touch="" data-side={side} data-free={free ? '' : undefined} data-hint={hint ? '' : undefined}
-        style={s.phone ? box([6, 616, 66, 664]) : box([1424, 660, 1540, 772])} onPointerDown={free ? take : undefined} role="img" aria-label={`Actions left: ${actions}`}
+        style={s.phone ? box([6, 616, 66, 664]) : box([1424, 660, 1540, 772])} onPointerDown={free ? take : undefined} role="img" data-say={what} aria-label={`Actions left: ${actions}`}
       >
         {Array.from({ length: most }, (_, i) => (thieves
           ? <span key={i} className="scp-token" data-spent={spent(i)} style={{ '--i': i, '--n': most } as CSSProperties}><Match burnt={i >= left} /></span>
@@ -72,7 +74,7 @@ function Tokens({ s, onFlame }: { s: Site; onFlame: (at: { x: number; y: number 
 
 function Purse({ s }: { s: Site }) {
   const { table } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'gain');
-  const inside = <span className="scp-money"><Sign is="coin" /><Stat of="you.money" label="Your money" /></span>;
+  const inside = <span className="scp-money" data-say={SAYS.money('Your')}><Sign is="coin" /><Stat of="you.money" label="Your money" /></span>;
   return (
     <div className="scp-purse" style={s.phone ? box([74, 616, 146, 664]) : box([1556, 668, 1722, 768])} data-move={move?.id}>
       {move ? <MoveButton move={move} twice className="scp-bare">{inside}</MoveButton> : inside}
@@ -84,11 +86,11 @@ function Deck({ s }: { s: Site }) {
   const { board, table } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'draw'), top = board.you.graveyard[board.you.graveyard.length - 1];
   return (
     <div className="scp-piles" style={s.phone ? box([150, 616, 208, 664]) : box([1424, 796, 1500, 870])}>
-      <span data-move={move?.id} className="scp-deck">
+      <span data-move={move?.id} className="scp-deck" data-say={SAYS.deck('Your')}>
         {move ? <MoveButton move={move} twice className="scp-bare"><Sign is="deck" /><Stat of="you.library" floats={false} label="Your deck" /></MoveButton>
           : <Pile of="you.library" label="Your deck"><span className="scp-bare"><Sign is="deck" /><Stat of="you.library" floats={false} /></span></Pile>}
       </span>
-      {board.you.side === 'thieves' && <Pile of="you.graveyard" label="Your discard pile"><span className="scp-bare"><Sign is="gone" />{board.you.graveyard.length}{top && <Painting className="scp-none" art={null} width={10} />}</span></Pile>}
+      {board.you.side === 'thieves' && <Pile of="you.graveyard" label="Your discard pile"><span className="scp-bare" data-say={SAYS.gone}><Sign is="gone" />{board.you.graveyard.length}{top && <Painting className="scp-none" art={null} width={10} />}</span></Pile>}
     </div>
   );
 }

@@ -8,7 +8,7 @@
 
 ``pairs`` lets one bot play itself over the served decks, every deal from both seats. ``duel`` lets two bots play each
 other, every deal twice with the seats of the bots changed. Matches are appended to OUT, one JSON a line. A bot is a
-level with any of its ``Effort`` changed: ``hard:deals=30,ahead=2``; ``policy=FILE`` and ``weights=FILE`` give it others.
+level with any of its ``Effort`` changed: ``hard:deals=30,ahead=2``; ``policy=FILE`` and ``value=FILE`` give it others.
 CHANGES is {"Deck": {"Card": count}} on top of the served list; a new name with "from" copies a deck.
 """
 from __future__ import annotations
@@ -49,8 +49,8 @@ def maker(spec: str) -> Any:
         k, v = part.split("=")
         if k == "policy":
             policy = Policy(kept(Path(v)))
-        elif k == "weights":
-            value = Value(json.loads(Path(v).read_text()))
+        elif k == "value":
+            value = Value(Path(v))
         else:
             effort[k] = type(effort[k])(float(v))
     return lambda seed: lambda seat: Bot(seat, level, bot_rng(seed), Effort(**effort), policy, value)
@@ -176,7 +176,7 @@ def table(files: list[str], cards: bool) -> None:
                         drawn.update(m["drawn"][i])
             deck = D.DECKS.get(p, {})
             print(f"\n{p}, a match: " + ", ".join(f"{c} {did[c] / k:.2f}" + (f"/{drawn[c] / k:.2f}" if drawn[c] else "")
-                                                  for c in [*deck, *sorted(x for x in did if x not in deck)] if "Energy" not in c or c not in deck))
+                                                  for c in [*deck, *sorted(x for x in did if x not in deck)] if not c.endswith(" Energy")))
 
 
 def watch(a: str, b: str, seed: int, ask: argparse.Namespace) -> None:

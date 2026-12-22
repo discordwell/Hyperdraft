@@ -1,12 +1,12 @@
 ## The plan
 
-Fight in the dark and nowhere else. In the dark The Man from the Fog cannot be struck or aimed at, and nothing can guard against a Shadow Crawler. The cave is dark all day: build there first, and move out at nightfall.
+Fight in the dark and nowhere else. In the dark The Man from the Fog cannot be struck or aimed at, and nothing can guard against a Shadow Crawler. The cave is dark all day: mine there on the first two turns, build there, and move out at nightfall.
 
-At night, a horror inside their base is worth more than two in the lanes. Sleep-Stealer inside keeps their Bed from waking them, so 20 damage is enough.
+At night, a horror inside their base is worth more than two in the lanes. Sleep-Stealer inside keeps their Bed from waking them, so 20 damage is enough: of all first-night guests she wins most, with Wither Skeleton and Shadow Crawler after her. A Hollowed Villager belongs in the cave at work, not in their base.
 
-## What to keep
+## What to hold
 
-Fog Roll for a day turn or for a base full of torches: until your next turn everything is dark, and you may come in anywhere. Drag to the Dark for their biggest mob, on the turn it stands in a dark lane. Herobrine for the night they feel safe: every torch goes out.
+Hollowed Villager on the first turn is your best opening. Fog Roll for a day turn or for a base full of torches: until your next turn everything is dark, and you may come in anywhere. Drag to the Dark for their biggest mob, on the turn it stands in a dark lane. Herobrine for the night they feel safe: every torch goes out, and Beacon and Furnace break with them.
 
 ## Lines
 
@@ -14,9 +14,16 @@ Fog Roll, then two monsters beside the Bed, then everything in the lanes strikes
 
 Cave Dweller strikes the turn it comes, and comes back to your hand when it kills: with three materials a turn it kills something small every turn.
 
-Skinwalker is a copy of the best mob in the world, theirs or yours, for three materials. Copy what does something as it stands (Iron Golem, Sheoldred), not what does it as it comes.
+Skinwalker is a copy of the best mob in the world, theirs or yours, for two materials. Copy what does something as it stands (Iron Golem, Sheoldred), not what does it as it comes.
 
 Goatman's Hex does 2 in the dark and 1 in the light: play it after the torch in that lane is out.
+
+## Against
+
+- **Builder**: Beacon, Alex's Scout and Village Reinforcements beat you: light and bodies. Ratman and Wraith early, before the Beacon.
+- **Miner**: hold Drag to the Dark for the Warden. Be inside before the Armor is on.
+- **Raider**: Spider goes over your walls and strikes after a step, and Blaze burns whatever stands behind its lane. The Old Watcher and Cave Dweller hold them off.
+- **Compleated**: count your oil. Kill Steve first; Glistening Oil takes whatever you leave at 2 health.
 
 ## Traps
 

@@ -15,11 +15,15 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
   // all of these have a default:
   Picture, DeckFace, DoorTop,                 // the door: its picture, a deck's face card, something above the decks
   Art,                                        // a card's picture in the wiki, for a game that draws its own (its `art` is "cat:tabitha")
+  Run, after,                                 // a page over several matches (`/draft/<id>/run/<run>`), and where a match of one leads back to
   terms: { Taunt: 'Must be attacked first.' }, about: (card) => ({ text, line, flavour, terms }), wiki: true,   // hover
+  signs: (text) => withSigns(text),           // how "{2}{W}" in a text or a cost is drawn in the wiki
   tell: (step, before) => 'plays Fireball',   // a step in the log, after the name of who did it; from its verb on
   beat: (raw, board, step) => raw.what === 'hit' ? { kind: 'strike', source: raw.by, targets: [raw.to], set: { [`${raw.to}.health`]: raw.left } } : null,   // see Beats
   cause: (over, last, page, whose) => `${whose(over.won ? 'foe' : 'you')} hero fell`,   // "Your hero fell", "Warrior's hero fell"
-  emptyDeck: 'Every draw from an empty deck hurts.', turnName: (board) => 'Round 3 of 9', yourMove: () => 'Your turn', banner: () => null,
+  emptyDeck: 'Every draw from an empty deck hurts.', calmDeck: false, // what running out does; `calmDeck` where it costs nothing
+  reminder: (board) => 'Each Debt costs 1 today', // the odd rule, a few words over the button that ends the turn; null: not now
+  turnName: (board) => 'Round 3 of 9', yourMove: () => 'Your turn', banner: () => null,
   endMove, endWord, modeName, dies,           // which move ends the turn; its word; what a mode is called; what counts as dead
 });
 ```
@@ -53,6 +57,9 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 - **A `placement` no `Place` or `Row` stands for is a choice in words**: "Summon" or "Set face-down", which colour a land gives. So leave such a place out, or draw it as a `Place` and it is dragged to.
 - A move with no source and a place or target lights that place or thing directly.
 - A disabled move's `why_not` is what the person reads when they touch the thing.
+- **A click or a tap never spends a card.** It takes a thing up, and again on the thing or over the hand puts it back; a drag into play or a second click there makes the move. A thing on the table with one use that needs no target has that use listed beside it. Something that is asked for (`kind: 'pick'`, no source) is pointed out by the first click and given by a second or by the big button; only marks that can be taken back (`toss`, `mark`, `stop`) go at once. A board that listens to the pointer itself keeps to this.
+- **A deck running low** says "3 left" from five cards on, "Empty" at none, wherever a `<Pile>` shows it, and a move that would take its last card says so there (any element bound as `zone:you.library` or `zone:you.deck`).
+- **The reminder** stands over the end button (`.t-reminder`); where that covers something, move it in your CSS.
 - **The big button** by the hand is the move of kind `end`, `end_turn`, `pass` or `done`, or the only one that starts at nothing ("Let it hit", "Attack with two"). `endMove` picks another; `endWord` words it.
 - **A move nothing on your board leads to is offered in a panel by the frame**, so nobody is ever stuck. If you see that panel and did not mean it, a `Thing`, `Place` or `MoveButton` is missing.
 

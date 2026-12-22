@@ -329,7 +329,7 @@ order("coverstory", "The Cover Story", "core/false-flag-cover-story", "Show the 
 order("deepwell", "The Deepwell Archive", "core/deepwell-archive", "Look at the top 6 cards of your deck and take one.", cost=1,
       _play=_wells, _answer=_well)
 order("rewrite", "The Rewritten Report", "core/incident-report-rewrite",
-      "Take a stolen monster back, with its points. It lies face up in an empty cell with 2 heat.", cost=2,
+      "Take a stolen monster back, with its points. It goes face up into an empty cell with 2 heat.", cost=2,
       _targets=_rescues, _play=_rescue)
 
 

@@ -12,6 +12,8 @@ interface Told {
   amount?: number;
   left?: number;
   by?: string;
+  /** What took it off the workshop: a card's name, or "overtime". */
+  cause?: string;
   attacker?: string;
   blocker?: string;
   hit?: number;
@@ -77,7 +79,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       const by = e.by && board.cards[e.by] ? e.by : null;
       return {
         kind: 'blow', source: by, targets: [board[e.side].core], set, lasts: 1.25, side: e.side, through: e.amount,
-        says: by ? `${name(board, by)} hits the workshop for ${e.amount}` : `Overtime takes ${e.amount} of the workshop`,
+        says: by ? `${name(board, by)} hits the workshop for ${e.amount}` : `${e.cause === 'overtime' ? 'Overtime' : e.cause} takes ${e.amount} off the workshop`,
       };
     }
     case 'hit': {
