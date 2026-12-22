@@ -1,0 +1,207 @@
+// The train's motion, put together for the shell's 2D stage (packages/shell/src/stage/scenery.ts; asks T6-moving-ground
+// and T6-train-stage). "A fully rendered side-on locomotive tearing through the underworld. Sparks flying, connecting
+// rods pumping" (the owner, 2026-12-13, BRIEF 5.37; built 2026-12-21): the land goes by, the wheels turn at its pace, the
+// smoke streams back, each car rides, and a fight opens with the camera drawing back until the whole train is in it, so
+// a long train is seen to be long before it is seen small.
+
+import { Container } from "pixi.js";
+import type { Beat, FigureId, StageFigure, StageScene } from "../../../../packages/shell/src/game.ts";
+import type { Camera, Carry, Scenery, SceneryFrame, SceneryMaker, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
+import { aspectOf } from "../art.tsx";
+import type { Running } from "../scene.tsx";
+import { FIG, flatcarOfFigure } from "../shape.tsx";
+import { makeGear } from "./gear.ts";
+import { makeLand } from "./land.ts";
+import type { Going, Standing } from "./parts.ts";
+import { CRUISE, FULL_ENGINE, saltOf } from "./parts.ts";
+import { Pass } from "./pass.ts";
+import { Ride } from "./ride.ts";
+import { makeSmoke } from "./smoke.ts";
+import { Travel } from "./travel.ts";
+import { Under } from "./under.ts";
+
+/** The camera's drawing back as a fight opens: how near it starts at most, and how long it takes, by the train's length. */
+const OPEN = { nearest: 1.9, least: 1.16, ms: 900, car: 95 } as const;
+/** How long the land takes to a new page's rail and scale, and to the train's new scale on the same rail: the shell's own times (stage/director.ts `beat`). */
+const MOVE_MS = 700;
+const SHUNT_MS = 320;
+
+const smooth = (u: number): number => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+
+/** A number that eases to a new value. */
+class Eased {
+  private from = Number.NaN;
+  private to = Number.NaN;
+  private at = 0;
+  private ms = MOVE_MS;
+  aim(v: number, clock: number, now: boolean, ms: number): void {
+    if (v === this.to) return;
+    this.from = Number.isNaN(this.to) || now ? v : this.value(clock);
+    this.to = v;
+    this.at = clock;
+    this.ms = ms;
+  }
+  /** There now. */
+  land(): void {
+    this.from = this.to;
+  }
+  value(clock: number): number {
+    return this.from + (this.to - this.from) * smooth((clock - this.at) / this.ms);
+  }
+}
+
+export const makeScenery: SceneryMaker = ({ art }): Scenery => {
+  const travel = new Travel();
+  const ride = new Ride(travel);
+  const land = makeLand(art);
+  const gear = makeGear();
+  const smoke = makeSmoke();
+  const back = new Container();
+  const front = new Container();
+  const under = new Under();
+  const pass = new Pass();
+  back.addChild(land.back, under.root, smoke.back, pass.back);
+  front.addChild(pass.front, land.front, smoke.front);
+
+  let scene: StageScene | null = null;
+  let running: Running = { page: "title", act: 1, rail: 351, engine: FULL_ENGINE, flatcars: 0, heat: 0, fight: 0 };
+  let view: SceneryView = { left: 0, right: 1440, height: 900 };
+  let going: Going | null = null;
+  let moving = false;
+  let snapped = false;
+  const rail = new Eased();
+  const scale = new Eased();
+  let heat = 0;
+  let opening: { readonly at: number; readonly zoom: number; readonly ms: number } | null = null;
+  let camera: Camera | null = null;
+
+  /** How a vehicle of the train is placed in it: the engine 0, each flatcar its number, the caboose after them. */
+  const place = (id: FigureId): number | null => (id === FIG.engine ? 0 : id === FIG.caboose ? running.flatcars + 1 : flatcarOfFigure(id));
+  const widthOf = (f: StageFigure): number => f.height * aspectOf(f.art);
+  const carryOf = (f: StageFigure): Carry | null => {
+    const n = place(f.id);
+    if (n !== null) return { ...ride.vehicle(f.id, n, f.feet.x, widthOf(f), running.engine / FULL_ENGINE), value: pass.value(f.id, travel.clock, f.value ?? 1) };
+    if (f.id === FIG.hero || f.rides !== undefined) return null;
+    return ride.foe(f.id, f.art, f.height, saltOf(f.id));
+  };
+  const standing = (f: StageFigure, where: SceneryFrame["where"]): Standing => {
+    const c = moving ? carryOf(f) : null;
+    const at = (moving ? where(f.id) : null) ?? { x: f.feet.x, y: f.feet.y, height: f.height };
+    return { id: f.id, art: f.art, x: at.x + (c?.dx ?? 0), y: at.y + (c?.dy ?? 0), w: at.height * aspectOf(f.art), h: at.height, turn: c?.turn ?? 0 };
+  };
+  const figure = (id: FigureId): Standing | null => going?.standing.find((s) => s.id === id) ?? null;
+
+  return {
+    back,
+    front,
+    place(s, v) {
+      const was = running;
+      const first = scene === null;
+      const now = first || !moving || snapped;
+      snapped = false;
+      scene = s;
+      view = v;
+      running = s.scenery as unknown as Running;
+      travel.load(running.flatcars + 1);
+      const ms = Math.abs(was.rail - running.rail) > 1 ? MOVE_MS : SHUNT_MS;
+      rail.aim(running.rail, travel.clock, now, ms);
+      scale.aim(running.engine / FULL_ENGINE, travel.clock, now, ms);
+      if (first) heat = running.heat;
+      if (running.page === "fight" && (was.page !== "fight" || first || was.fight !== running.fight) && !now) {
+        const k = running.engine / FULL_ENGINE;
+        opening = { at: travel.clock, zoom: Math.min(OPEN.nearest, Math.max(OPEN.least, 1 / k)), ms: OPEN.ms + OPEN.car * running.flatcars };
+        travel.open(2.3);
+      }
+      return land.place(running.act as 1 | 2 | 3);
+    },
+    covers: () => land.ready(),
+    beat(b: Beat) {
+      if (b.beat !== "scenery" || !moving) return;
+      if (b.cue === "highball") {
+        travel.whistle();
+        ride.jolt(-5);
+        const e = figure(FIG.engine);
+        if (e !== null) smoke.burst("whistle", e);
+      } else if (b.cue === "pass") pass.start(travel.clock, FIG.engine);
+      else if (b.cue === "car" && b.who !== undefined) {
+        travel.car();
+        pass.car(travel.clock, b.who);
+        ride.kick(b.who, b.n ?? 0, 6);
+        const at = figure(b.who);
+        if (at !== null) smoke.burst("fire", at);
+      } else if (b.cue === "ran") {
+        travel.ran();
+        pass.ran(travel.clock);
+      }
+    },
+    snap() {
+      // As the shell's figures are (director.ts `snap`): there now, and where the next scene puts it with no roll.
+      snapped = true;
+      rail.land();
+      scale.land();
+      opening = null;
+      travel.stop();
+      pass.ran(travel.clock);
+    },
+    frame(f: SceneryFrame) {
+      if (scene === null) return;
+      moving = f.moving;
+      if (moving) {
+        const hard = travel.hard;
+        travel.step(f.dt);
+        // As a highball lets go, the cars run up on each other, front to back.
+        if (hard && !travel.hard) ride.jolt(7);
+        ride.step();
+        heat += (running.heat - heat) * (1 - Math.exp(-f.dt / 260));
+      } else heat = running.heat;
+      camera = null;
+      if (opening !== null && moving) {
+        const u = (travel.clock - opening.at) / opening.ms;
+        if (u >= 1) opening = null;
+        // About the engine's own wheels, held at the left of the picture, so the cars come in one by one behind it.
+        else camera = { x: view.left + 24, y: rail.value(travel.clock), zoom: 1 + (opening.zoom - 1) * (1 - smooth(u) ** 0.8) };
+      }
+      const all = scene.figures.map((s) => standing(s, f.where));
+      going = {
+        moving,
+        dt: moving ? f.dt : 0,
+        clock: moving ? travel.clock : 0,
+        stride: moving ? travel.stride : 0,
+        way: moving ? travel.way : 0,
+        speed: moving ? travel.pace * CRUISE : 0,
+        pace: moving ? travel.pace : 0,
+        rush: moving ? travel.rush : 0,
+        scale: moving ? scale.value(travel.clock) : running.engine / FULL_ENGINE,
+        rail: moving ? rail.value(travel.clock) : running.rail,
+        view,
+        page: running.page,
+        act: running.act as 1 | 2 | 3,
+        heat,
+        fire: 1 - Math.exp(-heat / 11.5),
+        engine: all.find((s) => s.id === FIG.engine) ?? { id: FIG.engine, art: "engine", x: view.left + running.engine / 2, y: running.rail, w: running.engine, h: running.engine / 3.1, turn: 0 },
+        standing: all,
+      };
+      land.draw(going);
+      under.draw(going, (id) => place(id) !== null);
+      pass.draw(going);
+      smoke.draw(going);
+    },
+    carry(who) {
+      const f = scene?.figures.find((x) => x.id === who);
+      return f === undefined ? null : carryOf(f);
+    },
+    dress(who, at, layer) {
+      return going !== null && gear.dress(who, at, layer, going);
+    },
+    camera: () => camera,
+    destroy() {
+      land.destroy();
+      gear.destroy();
+      smoke.destroy();
+      under.destroy();
+      pass.destroy();
+      back.destroy({ children: true });
+      front.destroy({ children: true });
+    },
+  };
+};

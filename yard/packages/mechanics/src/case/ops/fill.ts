@@ -14,7 +14,8 @@ export const fill: OpModule<"fill"> = {
   text(op, tc) {
     const where = op.on === "optional" ? " on the optional step" : "";
     const shown = shownAmount(tc, op.n);
-    if (shown !== null) {
+    // A count that comes to 0 shows its words, as every other operation does: what the card waits on, not "Fill 0".
+    if (shown !== null && (shown !== 0 || typeof op.n === "number" || op.on === "optional")) {
       // In combat, only what the optional step has room for.
       const n = op.on === "optional" && tc.combat !== null ? Math.min(shown, optionalRoom(tc.combat.es)) : shown;
       return `fill ${n}${where}`;
