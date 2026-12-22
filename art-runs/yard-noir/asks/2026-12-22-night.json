@@ -252,6 +252,7 @@
    "key": "card.torn_page",
    "kind": "card",
    "style": "card",
+   "reference": null,
    "size": [
     1536,
     1024
