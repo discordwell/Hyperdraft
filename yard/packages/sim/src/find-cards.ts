@@ -13,16 +13,20 @@ export const FIND = { runs: 300, player: "strongest", from: 5000 } as const;
 /** The chance that a run whose cards are drawn takes one at all. */
 export const TAKE = 0.75;
 
+/** The least the true differences between cards are taken to be, as a share of the luck in what the runs said: no two cards are quite alike. */
+const LEAST = 0.1;
+
 /**
  * The cards' worths. Each is what the runs said, drawn towards 0 by how much of what they said may be luck: with `spread`
  * the size of the true differences between cards, guessed from all of them together, a card the runs hardly met keeps
- * little of its number, and where all the numbers could be luck every card is worth 0.
+ * little of its number, and where all the numbers could be luck every card keeps next to nothing.
  */
 export function worthsOf(game: string, rows: readonly KitRow[]): KnownCards {
   const said = drawnOf(rows.map((row) => ({ arm: { arm: "drawn", who: "strongest", take: TAKE }, row })));
   const all = [...said].filter(([, d]) => d.se > 0);
   const weights = all.reduce((s, [, d]) => s + 1 / d.se ** 2, 0);
-  const spread = weights === 0 ? 0 : Math.max(0, all.reduce((s, [, d]) => s + (d.gain / d.se) ** 2 - 1, 0) / weights);
+  const beyond = all.reduce((s, [, d]) => s + (d.gain / d.se) ** 2 - 1, 0);
+  const spread = Math.max(LEAST * all.length, beyond) / weights;
   const worth = new Map(all.map(([id, d]) => [id, (d.gain * spread) / (spread + d.se ** 2)]));
   const none = worth.get(TOOK_NONE) ?? 0;
   worth.delete(TOOK_NONE);

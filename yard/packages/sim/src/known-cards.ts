@@ -1,5 +1,6 @@
 // A player told what each card is worth on this build: at a reward it takes the card worth the most, or none where
-// taking none is worth more. Everything else, the shop too, stays the choice of the player under it.
+// taking none is worth more. Between two worth the same it chooses as the player under it does, and everything else,
+// the shop too, is that player's choice.
 //
 // The worths are found by playing (find-cards.ts) and kept in a file. A kit file (kit.ts).
 
@@ -45,8 +46,9 @@ export class KnownCardsBot implements Bot {
     if (obs.screen.view !== "reward" || obs.screen.choice.choice !== "card") return own;
     const answers = obs.legal.flatMap((l) => (l.action.t === "takeCard" ? [{ key: l.key, worth: this.known.worth[l.action.card] ?? 0 }] : l.action.t === "skipCard" ? [{ key: l.key, worth: this.known.none }] : []));
     // A module's act on the same screen answers no offer: the cards are still there after it.
-    if (!answers.some((a) => a.key === own.key)) return own;
-    const best = answers.reduce((a, b) => (b.worth > a.worth ? b : a));
-    return { ...own, key: best.key };
+    const its = answers.find((a) => a.key === own.key);
+    if (its === undefined) return own;
+    // Of two worth the same, the one the player under it would take.
+    return { ...own, key: answers.reduce((a, b) => (b.worth > a.worth ? b : a), its).key };
   }
 }
