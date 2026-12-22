@@ -2,7 +2,7 @@
 // layout holds three loose things, three in the cage, the cells shut and nine cards at every size of the grid with
 // nothing over another and the tallest figure at least half the figure band; every legal action of the worked example's
 // first turn (synthesis 11) has a gesture whose target is on the page; a thing in the cage is no drop target; a thing
-// that runs in is laid in the cage on the next scene; a reload draws the shut things down; Read Me the Rules' put-back
+// that runs in is laid in the cage on the next scene; a reload draws the shut things down; Give It Away's put-back
 // is drawn in the ends' place and never as the turn's end. Run from yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/fight.test.tsx
 
@@ -801,12 +801,13 @@ describe("a card played this turn", () => {
   });
 });
 
-// ---- Read Me the Rules' put-back (T3-noise-count (2); L100) ----------------------------------------------------------------------
+// ---- Give It Away's put-back (T3-noise-count (2); L100) ----------------------------------------------------------------------
 
 describe("a card put back on top of the draw pile", () => {
   it("is asked where the ends stand, says where the card goes, and never looks like the turn's end", () => {
-    let s = fightOf("moths", [...STARTER, "read_rules"], ["read_rules", "surprise", "put_up_bars", "duck", "hello"]);
-    s = play(s, "read_rules");
+    let s = fightOf("moths", [...STARTER, "give_away"], ["give_away", "surprise", "put_up_bars", "duck", "hello"]);
+    s = play(s, "give_away");
+    s = press(s, engine.legal(engine.observe(s)).find((l) => l.action.t === "chooseCard")!.key);
     const o = engine.observe(s);
     const enc = o.screen.view === "encounter" ? o.screen : null;
     expect(enc?.pending?.choice).toBe("topdeck");

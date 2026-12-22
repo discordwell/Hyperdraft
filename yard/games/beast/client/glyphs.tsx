@@ -61,6 +61,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   discard: { svg: line("M11 6.5h9v13h-9ZM5.5 14V4M2.5 7l3-3 3 3"), title: "Discard pile" },
   played: { svg: line("M3.2 7.6l7.2-2 3 11.4-7.2 2ZM13 4.5h8v12.5h-8Z"), title: "Cards played this turn" },
   exhausted: { svg: line("M6 3.5h12v17H6ZM9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"), title: "Used up" },
+  // Cardboard Box: the box with its flaps open.
+  box: { svg: inked("M4.6 10h14.8v10.6H4.6Z", PALETTE.cream) + line("M4.6 10L2.4 6.2h7.4L12 10l2.2-3.8h7.4L19.4 10M12 10v3.4"), title: "In the box" },
 
   // ---- the dress (LN17, LN24, LN25): anyone's eye, thumbs-up, bell and play triangle ----
   watching: { svg: line("M2 12s4-6.6 10-6.6S22 12 22 12s-4 6.6-10 6.6S2 12 2 12Z") + dot(12, 12, 3.2), title: "Watching" },

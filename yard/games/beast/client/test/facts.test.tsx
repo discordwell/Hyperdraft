@@ -431,7 +431,7 @@ describe("the facts", () => {
   });
 
   // Regression (the frames unit, T7 r10, 2026-12-15): while the hand waits on a choice the turn is null, so a card played
-  // before Read Me the Rules was counted in the discard pile, and each pick of the choice moved it to played: the
+  // before the card that asks was counted in the discard pile, and each pick of the choice moved it to played: the
   // generated sweep read every pick as a change of the piles that no claim named.
   it("give neither the cards out nor the discard pile while the hand waits on a choice, and the pick changes neither", () => {
     const f = byId("fight-choice");
@@ -525,9 +525,9 @@ describe("the facts", () => {
     expect(facts.figures!(obsOf("reward"))).toEqual([]);
   });
 
-  it("name the pending choice only where the engine waits on one: Read Me the Rules' card back on top, and Sneak Peek's look", () => {
+  it("name the pending choice only where the engine waits on one: Give It Away's card back on top, Cardboard Box's card, and Sneak Peek's look", () => {
     const pending = saved.filter((f) => facts.pending(engine.observe(f.save as BeastState)) !== null).map((f) => f.id);
-    expect(pending).toEqual(["fight-choice", "fight-look"]);
+    expect(pending).toEqual(["fight-choice", "fight-box", "fight-look"]);
     expect(facts.pending(obsOf("fight-choice"))).toBe("topdeck");
     expect(facts.pending(obsOf("fight-look"))).toBe("scryPlace");
   });

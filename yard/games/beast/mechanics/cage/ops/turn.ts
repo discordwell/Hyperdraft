@@ -24,7 +24,7 @@ import { BAR, BLOCK, FOE_HP, cageCardWorth } from "../value.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 import { dread, giveLoose } from "./dread.ts";
-import type { Family, Joined, Points, Quantity, WordAct } from "./family.ts";
+import type { Family, Joined, Points, Quantity, WordAct, WordNow } from "./family.ts";
 import { at as cageAt, famOf } from "./index.ts";
 
 export type TurnState = {
@@ -117,6 +117,34 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     default:
       throw new Error(`the Turn has no word ${String(ev)}`);
+  }
+}
+
+/**
+ * What a counting word would give now, as `apply` reads it (ops/family.ts `Family.now`). Jump Scare's reads its target, so
+ * the aim says it. Wait For It's is what this turn pays if he ends it with the hand he has; Cold Spot's says its own first
+ * 1, so it has no number until a quiet card adds to it.
+ */
+function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
+  if (fight === null) return null;
+  const { s, port } = fight;
+  const t = peek(s);
+  switch (ev) {
+    case "scareByTurns":
+      return n * (t.turn - 1);
+    case "scareByDrawn":
+      return n * s.drawn;
+    case "blockByPlays":
+    case "barsByPlays":
+      return n * (t.plays + 1);
+    case "hypeByLeft":
+      return n * port.handSize();
+    case "creepByQuiet": {
+      const got = creepAt(t.quiet, n);
+      return got > 1 ? got : null;
+    }
+    default:
+      return null;
   }
 }
 
@@ -367,6 +395,7 @@ export const turn: Family = {
   text,
   joins,
   worth,
+  now,
   grows: GROWS,
   line,
   counts: () => [],

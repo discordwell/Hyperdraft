@@ -42,17 +42,13 @@ const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => nu
   barsByPush: (n, { kit }) => pct(kit.cagePush(), n),
   drawByHeads: (n, { kit }) => n * kit.heads(),
   barsByClasses: (n, { kit }) => n * new Set(kit.caged().map((th) => th.cls)).size,
-  drawByDrawn: (n, { s }) => n + s.drawn,
   // What the calm before it on the face took off; none where the calm comes after the card's noise, or took none.
   barsByCalm: (n, { s }) => (s.calming === undefined ? null : shareFloor(s.calming.taken, n)),
   drawByCalm: (n, { s }) => (s.calming === undefined || n <= 0 ? null : Math.floor(s.calming.taken / n)),
 };
 
-/** The words that say their own floor in one clause ("draw a card, and 1 more for each ..."): their number is said only past it. */
-const OWN_FLOOR: ReadonlySet<string> = new Set(["drawByDrawn"]);
-
 /** The words that put up bars by a count, and their floor: a card's bars are lifted as they stand (rules.ts `addBars`: Deluxe Cage). */
-const PUTS_BARS: ReadonlySet<string> = new Set(["bars", "barsByHype", "barsByNoise", "double", "barsByPush", "barsByClasses", "barsByCalm", "barsByHeads", "barsByUsed", "barsByHundreds"]);
+const PUTS_BARS: ReadonlySet<string> = new Set(["bars", "barsByHype", "barsByNoise", "double", "barsByPush", "barsByClasses", "barsByCalm", "barsByHeads", "barsByUsed", "barsByHundreds", "barsByPlays"]);
 
 const stateOf = (es: EncSim): CageState | null => (es.enc.mech?.[CAGE] as unknown as CageState | null | undefined) ?? null;
 
@@ -85,7 +81,7 @@ export function amountsNow(face: CardFace, now: CardNow): (c: ClauseAt) => Amoun
     if (own === undefined && family === undefined) return null;
     const p: WordNow = { run, cells, fight: fightAt(i) };
     const got = own === undefined ? family!(op.ev as PoolCardEv, op.n, p) : p.fight === null ? null : own(op.n, p.fight);
-    if (got === null || (floor !== null && got === 0) || (OWN_FLOOR.has(op.ev) && got === op.n)) return null;
+    if (got === null || (floor !== null && got === 0)) return null;
     const put = (n: number): number => (p.fight === null || !PUTS_BARS.has(op.ev) || !acts("barsPut") ? n : at.barsPut({ s: p.fight.s, ctx: p.fight.ctx, card: p.fight.port.card() }, n));
     return { op: i, floor, n: put(got) + (floor === null ? 0 : put(floorOf(face.effect[floor]))) };
   };

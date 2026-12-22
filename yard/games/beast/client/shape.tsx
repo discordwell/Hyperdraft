@@ -355,6 +355,8 @@ export const ZONE = {
   played: "played",
   /** Cards used up this fight (core `exhaust`: "Used up."). */
   exhausted: "exhausted",
+  /** The Cardboard Box (core `standing`): a card in it comes back to his hand as his next turn starts. */
+  box: "box",
   reward: "reward",
   deck: "deck",
 } as const;
@@ -414,6 +416,8 @@ export const VALUE = {
   discard: "discard",
   played: "played",
   exhausted: "exhausted",
+  /** Cards in the Cardboard Box until his next turn. */
+  box: "box",
   /** The cage (2.4, 2.9): its bars, what everything in it pushes with, the bars short; Hype; the big noise; the Stick of Chalk. */
   bars: "bars",
   push: "push",
@@ -462,7 +466,7 @@ export const VALUE = {
  */
 export const GLYPHS = [
   // the run bar and the piles
-  "health", "prize", "trophy", "deck", "map", "draw", "discard", "played", "exhausted",
+  "health", "prize", "trophy", "deck", "map", "draw", "discard", "played", "exhausted", "box",
   // the dress (LN17, LN24, LN25): an eye and a count, a thumbs-up, a bell, the play triangle
   "watching", "liked", "subscribed", "play",
   // a card and the turn: its Loud (a speaker), quiet, Block, bars put up, a scare
@@ -698,6 +702,8 @@ export type Look = {
   tally(n: number): Drawn;
   /** His camera set down in the room and pointed at him (packet section 2; LN18, LN26), drawn on a fight's floor. */
   camera: Drawn;
+  /** The Cardboard Box's front, over the cards in it, on a fight's floor by him. */
+  cardBox: Drawn;
 };
 
 // ---- G2: every screen of the screen list (the G2 architect, 2026-12-17) ---------------------------------------------------

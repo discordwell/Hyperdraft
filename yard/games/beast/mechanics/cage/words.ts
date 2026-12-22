@@ -352,8 +352,12 @@ function otherClause(tc: TextCtx, op: Extract<Op, { op: "mech" }>, held: readonl
   return m?.cardOp === undefined ? op.ev : m.cardOp.text(op.ev, op.n, quantityOf(tc, op.n), { game: tc.game, held });
 }
 
-/** A clause of a card as its face says it, with its place on the face (now.ts `ClauseAt`). */
-type Clause = { ev: string; text: string; op: number; floor: number | null };
+/** A clause of a card as its face says it, with its place on the face (now.ts `ClauseAt`); `also` a second word that counts beside its first (Lean on It). */
+type Clause = { ev: string; text: string; op: number; floor: number | null; also?: number };
+
+/** The numbers a clause's counts make now, in its words' order. */
+const numbersOf = (b: Clause, read: ReturnType<typeof amountsNow>): readonly AmountNow[] =>
+  [b, ...(b.also === undefined ? [] : [{ op: b.also, floor: null }])].flatMap((c) => read(c) ?? []);
 
 /** A face's words, clause by clause, as `cageCardText` joins them: another module's first, each clause of its own, its Loud's last. Null for a card the cage does not word. */
 function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly string[]): { readonly face: CardFace; readonly lead: readonly string[]; readonly body: readonly Clause[]; readonly loud: string | null } | null {
@@ -420,6 +424,8 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     const joined = last === undefined ? null : (familyOf(op.ev)?.joins?.(op.ev as never, k, q, last, said) ?? null);
     if (joined !== null) {
       last!.text = joined;
+      if (familyOf(last!.ev)?.grows[last!.ev as never] !== undefined) last!.also = i;
+      else [last!.floor, last!.op] = [last!.op, i];
       last!.ev = op.ev;
       continue;
     }
@@ -479,8 +485,8 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
   // The number a count makes now, at the end of its clause: "Gain 1 Block for each Hype (6 now)."
   const read = now === undefined ? null : amountsNow(face, now);
   const numbered = body.map((b) => {
-    const amount = read?.(b) ?? null;
-    return amount === null ? b.text : `${b.text} (${amount.n} now)`;
+    const numbers = read === null ? [] : numbersOf(b, read);
+    return numbers.length === 0 ? b.text : `${b.text} (${numbers.map((a) => a.n).join(" and ")} now)`;
   });
   const sentences = [...lead, ...numbered].map(sentence);
   if (face.keywords.includes("exhaust")) sentences.push("Used up.");
@@ -499,7 +505,7 @@ export function cageAmounts(es: EncSim, uid: CardUid): readonly AmountNow[] {
   const said = inst === undefined || def === undefined ? null : clausesOf(es.game, def, inst.tier, es.run.relics);
   if (said === null) return [];
   const read = amountsNow(said.face, { run: es.run, fight: es, inHand: uid });
-  return said.body.flatMap((b) => read(b) ?? []);
+  return said.body.flatMap((b) => numbersOf(b, read));
 }
 
 // ---- the rules, one an entry, as section 2 says them -------------------------------------------------------------
