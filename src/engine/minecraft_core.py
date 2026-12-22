@@ -8,6 +8,8 @@ Two bases of nine squares face each other down three lanes: forest, hills, cave.
 down its lane until it is used up: the guard it is aimed at, then the base's column from the front square back, then
 the player. A mob that has acted is tired and does not guard.
 
+What you mine yourself gets one deeper, and gives more the next time. A worker takes what its lane gives.
+
 Light and dark: by day the forest, the hills and both bases are lit; the cave never is; at night nothing is. A torch
 lights the lane it stands in, or its square and the squares beside it. Folk come and work where it is lit. Monsters
 come where it is dark, an empty square of the other base included.
@@ -74,7 +76,7 @@ class Card:
     hp: int = 0
     keys: frozenset = frozenset()  # quick, flies, reach, climbs, ranged, digs, oil, burns, glows, worker, bed, wall
     tags: frozenset = frozenset()
-    work: tuple = (0, 0, 0, 0, 0)  # a worker: what it mines on top of the ground
+    work: tuple = (0, 0, 0, 0, 0)  # a worker or a tool: what it mines on top of the ground
     slot: Optional[str] = None
     text: str = ""
     token: bool = False
@@ -392,7 +394,8 @@ def to_move(w: World) -> Optional[int]:
 
 # ── what a seat may do ──────────────────────────────────────────────────────
 
-def legal(w: World) -> list[tuple]:
+def legal(w: World, every: bool = False) -> list[tuple]:
+    """The moves of the seat to move. Of several copies of a card in hand only the first is offered, unless ``every``."""
     if w.over is not None:
         return []
     if w.ask:
@@ -401,7 +404,6 @@ def legal(w: World) -> list[tuple]:
     out: list[tuple] = []
     if not s.acted:
         out += [("mine", n) for n in range(3) if not s.mined[n]]
-        out += [("dig", n) for n in range(3) if s.depth[n] < DEEPEST]
         weapon = gear(w, seat, WEAPON)
         keys = weapon.keys if weapon else frozenset()
         out += [("hit", n, t) for n in range(3) for t in lane_targets(w, seat, n, keys, "snipes" in keys)]
@@ -419,7 +421,7 @@ def legal(w: World) -> list[tuple]:
     seen = set()
     for cid in s.hand:
         spec = w.card(cid)
-        if spec.name in seen or not affords(s, spec.cost):
+        if (spec.name in seen and not every) or not affords(s, spec.cost):
             continue
         seen.add(spec.name)
         if spec.kind == EVENT:
@@ -506,8 +508,9 @@ def yields(w: World, seat: int, lane: int, m: Optional[Piece] = None) -> tuple:
         got = tuple(x + y for x, y in zip(got, m.card.work))
     else:
         tool = gear(w, seat, TOOL)
-        if tool and "doubles" in tool.keys:
-            times *= 2
+        if tool:
+            got = tuple(x + y for x, y in zip(got, tool.work))
+            times *= 2 if "doubles" in tool.keys else 1
     return tuple(x * times for x in got) if times > 1 else got
 
 
@@ -518,13 +521,6 @@ def _mine(w: World, lane: int) -> None:
     gain(w, w.me, yields(w, w.me, lane))
     count(w, "mine")
     tell(w, "mined", seat=w.me, lane=lane, by=None)
-    tool = gear(w, w.me, TOOL)
-    if tool and "deepens" in tool.keys:
-        deepen(w, w.me, lane)
-
-
-def _dig(w: World, lane: int) -> None:
-    w.seats[w.me].acted = True
     deepen(w, w.me, lane)
 
 
@@ -712,6 +708,7 @@ def look(w: World, seat: int) -> list[str]:
     """``seat`` sees the other hand."""
     theirs = w.seats[1 - seat]
     theirs.shown |= frozenset(theirs.hand)
+    note(w, "look", seat=seat)
     return list(theirs.hand)
 
 

@@ -9,7 +9,6 @@ A move's id is the core's act with colons: ``strike:a07:base``. How a hand makes
 | Kind        | Source                         | Where it is put (``placement``) or on what (``targets``)        |
 |-------------|--------------------------------|-----------------------------------------------------------------|
 | ``mine``    | your figure                    | ``ground0..2``: that lane's ground                              |
-| ``dig``     | your figure                    | ``below0..2``: under it                                         |
 | ``hit``     | your figure                    | ``base0..2`` (that column), ``torch0..2``, or a mob             |
 | ``strike``  | a mob                          | the same, and ``p1``/``p2`` for a monster inside the other base |
 | ``work``    | a worker                       | ``ground0..2``                                                  |
@@ -33,8 +32,8 @@ from src.cards.minecraft import world as cards  # fills the core's cards
 from src.engine import minecraft_core as C
 
 SEATS = ("p1", "p2")
+SHOWS = ("draw", "look")  # what the core logs when a seat turns something up
 CAUSE = {"killed": "no health left and no Bed to wake in", "compleated": f"{C.OIL} oil: compleated"}
-_NUMBERS = {"mine", "dig", "hit"}
 
 
 @dataclass
@@ -58,16 +57,22 @@ def materials(amounts: Iterable[int]) -> str:
     return ", ".join(f"{n} {name}" for name, n in zip(C.MATERIALS, amounts) if n) or "nothing"
 
 
+ROW = ("front", "middle", "back")
+
+
 def title(w: C.World, pid: str) -> str:
-    """A piece's name, with its number when its side has several of that name."""
+    """A piece's name; with where it stands when its side has several of that name, and a number if that is not enough."""
     if pid not in w.pieces:
         return w.names.get(pid, pid)
-    name, owner = w.pieces[pid].card.name, w.pieces[pid].owner
-    same = [p.id for p in w.pieces.values() if p.card.name == name and p.owner == owner]
-    return name if len(same) == 1 else f"{name} {same.index(pid) + 1}"
-
-
-ROW = ("front", "middle", "back")
+    p = w.pieces[pid]
+    name = p.card.name
+    same = [q for q in w.pieces.values() if q.card.name == name and q.owner == p.owner]
+    if len(same) == 1:
+        return name
+    if p.sq is not None:
+        return f"{ROW[p.sq // 3]} {C.LANES[p.sq % 3]} {name}"
+    near = sorted(q.id for q in same if q.lane == p.lane)
+    return f"{C.LANES[p.lane]} {name}" + (f" {near.index(pid) + 1}" if len(near) > 1 else "")
 
 
 def spot(place: str) -> str:
@@ -78,8 +83,8 @@ def spot(place: str) -> str:
     return f"the {ROW[n // 3]} square of {side} on the {C.LANES[n % 3]} side"
 
 
-def _changes(w: C.World, after: C.World, me: int, aim: Optional[str]) -> str:
-    """What a strike did, in numbers: what it hit, then the players."""
+def _changes(w: C.World, after: C.World, me: int) -> str:
+    """What an act did to health, in numbers: the pieces, then the players."""
     out = []
     for pid, p in w.pieces.items():
         now = after.pieces.get(pid)
@@ -106,9 +111,6 @@ def label(w: C.World, act: tuple, after: C.World) -> str:
         return "End turn"
     if kind == "mine":
         return f"Mine the {C.LANES[act[1]]} yourself: {materials(C.yields(w, me, act[1]))}"
-    if kind == "dig":
-        deeper = C.GROUND[act[1], w.seats[me].depth[act[1]] + 1]
-        return f"Dig the {C.LANES[act[1]]} deeper: from now on it gives {materials(deeper)}"
     if kind == "work":
         m = w.pieces[act[1]]
         return f"{title(w, m.id)} mines the {C.LANES[m.lane]}: {materials(C.yields(w, me, m.lane, m))}"
@@ -127,7 +129,7 @@ def label(w: C.World, act: tuple, after: C.World) -> str:
             at = f"their {title(w, target)}"
             if kind == "hit" and w.pieces[target].lane is not None and w.pieces[target].lane != lane:
                 at += f" in the {C.LANES[lane]}"
-        did = _changes(w, after, me, target)
+        did = _changes(w, after, me)
         return f"{who} {verb} {at}" + (f" ({did})" if did else "")
     if kind == "craft":
         cost = materials(C.recipe_cost(w, me, act[1]))
@@ -135,9 +137,10 @@ def label(w: C.World, act: tuple, after: C.World) -> str:
     if kind == "play":
         name, at = w.names[act[1]], act[2]
         if at is None:
-            return f"Play {name}"
+            did = _changes(w, after, me)
+            return f"Play {name}" + (f" ({did})" if did else "")
         if at in w.pieces:
-            did = _changes(w, after, me, at)
+            did = _changes(w, after, me)
             return f"Play {name} on {'your' if w.pieces[at].owner == me else 'their'} {title(w, at)}" + (f" ({did})" if did else "")
         return f"Play {name} in {spot(at)}" if C.card(name).kind != C.EVENT else f"Play {name} on {spot(at)}"
     source = w.names[w.ask.source]
@@ -155,8 +158,6 @@ def _hand_ground(act: tuple, w: C.World, seat: str) -> dict[str, Any]:
         return {}
     if kind == "mine":
         return {"source": seat, "placement": f"ground{act[1]}"}
-    if kind == "dig":
-        return {"source": seat, "placement": f"below{act[1]}"}
     if kind == "work":
         return {"source": act[1], "placement": f"ground{w.pieces[act[1]].lane}"}
     if kind == "step":
@@ -186,16 +187,17 @@ class MinecraftPort:
         if seat is None or SEATS[seat] != d.seat:
             return []
         out, said = [], set()
-        for act in C.legal(w):
+        for act in C.legal(w, every=True):
             after = w.copy()
             if act[0] != "end":
                 after.log = []
                 C.apply(after, act)
             words = label(w, act, after)
-            if words in said and act[0] == "hit":
-                words += f", from the {C.LANES[act[1]]}"
+            words = words[0].upper() + words[1:]
+            if words in said:  # a second copy of a card in hand
+                words += f" (copy {sum(x.startswith(words) for x in said) + 1})"
             said.add(words)
-            shows = any(e["is"] in ("draw", "look") for e in after.log or ())
+            shows = any(e["is"] in SHOWS for e in after.log or ())
             out.append(Action(act_id(act), words, "end_turn" if act[0] == "end" else act[0], chance=shows,
                               **_hand_ground(act, w, d.seat)))
         if not w.ask:
@@ -205,7 +207,7 @@ class MinecraftPort:
     def _refused(self, w: C.World, seat: int) -> list[Action]:
         """What the seat may want and cannot do now, with the reason."""
         out, s = [], w.seats[seat]
-        able = {a[1] for a in C.legal(w) if a[0] in ("play", "strike", "work", "step", "craft")}
+        able = {a[1] for a in C.legal(w, every=True) if a[0] in ("play", "strike", "work", "step", "craft")}
         for cid in s.hand:
             spec = w.card(cid)
             if cid in able:
@@ -226,7 +228,7 @@ class MinecraftPort:
 
     def apply(self, game: MinecraftGame, a: Action) -> Result:
         w = game.world
-        act = next((x for x in C.legal(w) if act_id(x) == a.id), None)
+        act = next((x for x in C.legal(w, every=True) if act_id(x) == a.id), None)
         if act is None:
             return Result(False, a.disabled_reason or "That is not a move now")
         if act[0] == "play":

@@ -12,17 +12,21 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
+from typing import Any, Callable
 
+from src.ai.core.port import Action, Decision
+from src.ai.minecraft.port import SEATS, SHOWS, act_id
 from src.engine import minecraft_core as C
 from src.engine.minecraft_core import BLOCK, BUILDING, FOLK, MONSTER, World
 
 WIN = 1e6
 
 W = {
-    "atk": 0.62, "hp": 0.42, "card": 1.1, "mat": 0.8, "mat_much": 0.12, "health": 0.42, "low": 16.0, "bed": 7.0,
-    "wall": 0.22, "depth": 1.5, "threat": 0.55, "tired": 0.0, "building": 0.9, "oil": 0.75, "gear": 1.0, "inside": 1.0,
+    "atk": 0.62, "hp": 0.42, "card": 0.8, "mat": 1.0, "mat_much": 0.12, "health": 0.42, "low": 16.0, "bed": 7.0,
+    "wall": 0.22, "depth": 0.6, "next": 0.8, "threat": 0.55, "tired": 0.0, "building": 0.9, "oil": 0.75, "gear": 1.0, "inside": 1.0,
     "worker": 0.8, "dark": 0.35, "torch": 0.25, "bedwall": 0.12,
 }
+MAT = (0.5, 0.5, 0.8, 0.9, 1.3)  # a wood, a stone, an iron, a redstone, a diamond that a card in hand asks for
 KEY = {"flies": 0.7, "ranged": 0.6, "reach": 0.2, "climbs": 0.3, "digs": 0.4, "quick": 0.0, "oil": 0.6, "deadly": 1.5,
        "sentinel": 0.8, "hides": 0.8, "stalks": 0.6, "strides": 0.2, "dreads": 0.4, "floats": 0.8}
 SPECIAL = {"Chest": 4.5, "Phyrexian Arena": 4.0, "Beacon": 5.5, "Furnace": 3.0, "Mycosynth Garden": 2.5, "Monster Spawner": 3.5,
@@ -81,8 +85,11 @@ def value(w: World, me: int) -> float:
         else:
             want = [4, 4, 4, 4, 2]
         for i, n in enumerate(x.mats):
-            v += W["mat"] * min(n, want[i]) + W["mat_much"] * min(6, max(0, n - want[i]))
+            v += W["mat"] * MAT[i] * min(n, want[i]) + W["mat_much"] * min(6, max(0, n - want[i]))
         v += W["card"] * len(x.hand) + W["depth"] * (sum(x.depth) - 3)
+        # what the ground will give next of what is still lacking
+        v += W["next"] * max(sum(MAT[i] * min(n, max(0, want[i] - x.mats[i])) for i, n in enumerate(C.GROUND[lane, x.depth[lane]]))
+                             for lane in range(3))
         for g in x.gear:
             if g:
                 v += W["gear"] * (1.0 + sum(w.card(g).cost))
@@ -125,7 +132,12 @@ LEVELS = {"hard": Level(8, 8, 2), "regular": Level(3, 0, 0)}
 
 
 def plan(world: World, seat: int, level: Level, rng: random.Random) -> list[tuple]:
-    """The acts of the rest of ``seat``'s turn, "end" last (or up to a choice that shows something new)."""
+    """The acts of the rest of ``seat``'s turn, "end" last."""
+    return ranked(world, seat, level, rng)[0]
+
+
+def ranked(world: World, seat: int, level: Level, rng: random.Random) -> list[list[tuple]]:
+    """The lines it weighed, best first."""
     root = world.copy()
     C.deal_hidden(root, seat, rng)
     beam = [(value(root, seat), (), root)]
@@ -142,7 +154,7 @@ def plan(world: World, seat: int, level: Level, rng: random.Random) -> list[tupl
                 C.apply(c, act)
                 if c.over is not None:
                     if c.over == seat:
-                        return list(line + (act,))
+                        return [list(line + (act,))]
                     continue
                 k = key(c)
                 if k in seen:
@@ -155,9 +167,9 @@ def plan(world: World, seat: int, level: Level, rng: random.Random) -> list[tupl
         beam = grown[:level.beam]
     done.sort(key=lambda t: -t[0])
     if not level.lines:
-        return list(done[0][1])
-    best, chosen = -9e9, done[0][1]
+        return [list(line) for _, line, _ in done]
     seeds = [rng.getrandbits(32) for _ in range(level.worlds)]
+    weighed = []
     for v0, line, w in done[:level.lines]:
         total = 0.0
         for s in seeds:
@@ -166,10 +178,9 @@ def plan(world: World, seat: int, level: Level, rng: random.Random) -> list[tupl
             C.apply(c, ("end",))
             answer(c)
             total += value(c, seat)
-        total = total / len(seeds) + 0.15 * v0
-        if total > best:
-            best, chosen = total, line
-    return list(chosen)
+        weighed.append((total / len(seeds) + 0.15 * v0, line))
+    weighed.sort(key=lambda t: -t[0])
+    return [list(line) for _, line in weighed]
 
 
 def answer(w: World) -> None:
@@ -199,3 +210,41 @@ def answer(w: World) -> None:
 def _become(w: World, other: World) -> None:
     for name in World.__slots__:
         setattr(w, name, getattr(other, name))
+
+
+class Bot:
+    """A seat's opponent for the table and the ladder. It keeps the rest of its planned turn, and plans again when
+    something was turned up or the position is not the one it planned for."""
+
+    def __init__(self, seat: str, level: str, rng: random.Random):
+        self.seat, self.level, self.rng = seat, LEVELS[level], rng
+        self.queue: list[tuple[tuple, tuple]] = []  # (the position's key, the act planned there)
+
+    def decide(self, game: Any, decision: Decision, port: Any) -> Action:
+        world = game.world
+        if not self.queue or self.queue[0][0] != key(world):
+            self.queue = known_part(world, plan(world, SEATS.index(self.seat), self.level, self.rng))
+        act = act_id(self.queue.pop(0)[1])
+        return next(a for a in port.legal(game, decision) if a.id == act)
+
+    def lines(self, world: World, seconds: float, clock: Callable[[], float]) -> list[list[tuple]]:
+        """The best few ways to play the rest of the turn, best first: the last widening of the search that fits the time."""
+        until, wide, took = clock() + seconds, 1, 0.0
+        found: list[list[tuple]] = []
+        while not found or clock() + 3 * took < until:
+            began = clock()
+            found = ranked(world, SEATS.index(self.seat), Level(self.level.beam * wide, self.level.lines * wide, self.level.worlds + wide), self.rng)
+            took, wide = clock() - began, wide * 2
+        return found[:4]
+
+
+def known_part(world: World, line: list[tuple]) -> list[tuple[tuple, tuple]]:
+    """The planned acts up to and with the first that turns something up, each with the key it is meant for."""
+    w, out = world.copy(), []
+    for act in line:
+        out.append((key(w), act))
+        w.log = []
+        C.apply(w, act)
+        if act[0] == "end" or any(e["is"] in SHOWS for e in w.log):
+            break
+    return out

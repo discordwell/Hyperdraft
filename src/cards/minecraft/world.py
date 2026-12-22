@@ -27,7 +27,7 @@ KEYWORDS = {
 
 def _add(name: str, kind: str, price: str, atk: int = 0, hp: int = 0, keys: str = "", text: str = "", *,
          work: str = "", tags: str = "", **hooks) -> Card:
-    c = Card(name, kind, C.cost(price), atk, hp, frozenset(keys.split()) | ({"worker"} if work else set()),
+    c = Card(name, kind, C.cost(price), atk, hp, frozenset(keys.split()) | ({"worker"} if work and kind != GEAR else set()),
              frozenset(tags.split()), C.cost(work) if work else (0,) * 5, text=text, **hooks)
     C.CARDS[name] = c
     return c
@@ -168,7 +168,7 @@ def _strip(w: World, seat: int, _: None) -> None:
 _add("Strip Mine", EVENT, "1s", text="Mine every lane you have not mined this turn.", does=_strip)
 _add("Find Diamonds", EVENT, "1i", text="1 diamond, and 1 more for each lane you have dug to the bottom.",
      does=lambda w, seat, _: C.gain(w, seat, (0, 0, 0, 0, 1 + sum(d == C.DEEPEST for d in w.seats[seat].depth))))
-_add("Iron Pickaxe", GEAR, "1w1i", keys="deepens", slot=TOOL, text="When you mine a lane, you also dig it one deeper.")
+_add("Iron Pickaxe", GEAR, "1w1i", work="1i", slot=TOOL, text="When you mine, you get 1 iron more.")
 _add("Diamond Pickaxe", GEAR, "1w2d", keys="doubles", slot=TOOL, text="When you mine, you get everything twice.")
 _add("Iron Sword", GEAR, "2i", atk=4, slot=WEAPON, text="Your strike deals 4.")
 _add("Bow", GEAR, "2w1i", atk=3, keys="ranged snipes", slot=WEAPON, text="Your strike deals 3, takes no hit back, and may pass the guards.")
