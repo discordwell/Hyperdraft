@@ -212,9 +212,10 @@ export function ownerRunsReader(o: Pick<OnBuildOptions, "gameId" | "players" | "
 
 /**
  * Each package of the copy gets its own `node_modules`: a workspace package (`@yard/x`) links to the copy's own, so
- * the build runs its own engine; anything else links to what the live yard folder installed.
+ * the build runs its own engine; anything else links to what the live yard folder installed. A link that leads nowhere
+ * (a kept copy outlives the checkout it borrowed from) is made again.
  */
-function linkModules(copy: string, live: string): void {
+export function linkModules(copy: string, live: string): void {
   const own = new Set(existsSync(join(copy, "packages")) ? readdirSync(join(copy, "packages")) : []);
   const pkgDirs = [...[...own].map((p) => join(copy, "packages", p)), join(copy, "harness"), join(copy, "tools"), copy].filter((d) => existsSync(join(d, "package.json")));
   for (const dir of pkgDirs) {
@@ -226,7 +227,13 @@ function linkModules(copy: string, live: string): void {
       const target = ws !== null && own.has(ws[1]!) ? join(copy, "packages", ws[1]!) : [join(live, relative(copy, dir), "node_modules", dep), join(live, "node_modules", dep)].find((p) => existsSync(p));
       if (target === undefined) continue;
       mkdirSync(dirname(at), { recursive: true });
-      symlinkSync(ws !== null && own.has(ws[1]!) ? relative(dirname(at), target) : realpathSync(target), at);
+      rmSync(at, { force: true });
+      try {
+        symlinkSync(ws !== null && own.has(ws[1]!) ? relative(dirname(at), target) : realpathSync(target), at);
+      } catch (e) {
+        // Two commands linking one copy at once: the other's link is the same.
+        if (!existsSync(at)) throw e;
+      }
     }
   }
 }
