@@ -98,14 +98,12 @@ def test_a_launched_boat_can_guard_at_once_but_acts_only_from_the_next_turn():
     assert Move("guard", "Hammerhead", ("Triton",)) in C.moves(s)
 
 
-def test_the_light_sinks_shows_what_lies_in_it_and_loads_more_torpedoes():
-    s = sea({}, {"Triton": PERISCOPE}, torpedoes=0)
+def test_the_light_sinks_and_shows_what_lies_in_it():
+    s = sea({}, {"Triton": PERISCOPE})
     assert not s.seen(s.boats["Triton"])
     while s.round <= C.LIGHT_EVERY:
-        s.sides[0].torpedoes = s.sides[1].torpedoes = 0
         C.do(s, Move("end"))
     assert s.light == PERISCOPE and s.seen(s.boats["Triton"])
-    assert s.sides[s.active].torpedoes == C.TORPEDOES + C.DAWN_TORPEDOES
 
 
 def test_a_sunk_flagship_ends_the_match():

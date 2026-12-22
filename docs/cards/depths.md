@@ -16,7 +16,7 @@ You win by sinking the enemy Flagship. It has 25 hull, it lies somewhere in the 
 
 A boat that was found stays seen until it **dives**. At the lowest depth it can reach a boat has nowhere to dive: to hide again it must come up first.
 
-**Your turn.** You draw a card and get 2 Sonar and 2 Torpedoes, and 1 more Torpedo for each depth the light has sunk. What you do not spend is kept, up to 10 of each. Then, in any order and as often as you can pay:
+**Your turn.** You draw a card and get 3 Torpedoes and 2 Sonar. What you do not spend is kept, up to 10 of each. Then, in any order and as often as you can pay:
 
 - **Launch** a boat at a depth it can reach, or play an order. A launched boat can guard at once; it moves and fires from your next turn on.
 - **Move** a boat one depth, once a turn each. Rising is free. Diving costs 1 Sonar.
@@ -27,7 +27,7 @@ A boat that was found stays seen until it **dives**. At the lowest depth it can 
 
 **The light** sinks one depth every 3 rounds, for both sides. Everything in it is seen, and looking below it gets cheaper.
 
-The side that goes second starts with 1 more card and 1 more Sonar. Nobody holds more than 10 cards; an empty deck costs nothing.
+The side that goes second starts with 1 card, 1 Torpedo and 1 Sonar more. Nobody holds more than 10 cards; an empty deck costs nothing.
 
 ### Keywords
 
@@ -49,3 +49,22 @@ The side that goes second starts with 1 more card and 1 more Sonar. Nobody holds
 - Which boats fire, which stay loaded to guard, and in what order: each guard stops one shot.
 - Whether to come closer and hit harder, or to stay far and be hard to reach.
 - What to do with the last Sonar: look, or dive and be gone.
+
+## What each fleet wants
+
+- **Wolfpack**: find one boat and let everybody fire at it. Every shot makes the next Pack shot bigger, and Saturation Strike takes the guards out of the sum for a turn.
+- **Silent Hunter**: stay unfound. A den in a Cold Layer, a Phantom that grows for every turn nobody finds it, and Black Sea Doctrine, which hurts the enemy Flagship for every boat still dark.
+- **Carrier**: hide nothing and show everything. It holds the Surface with Drones and frigates, lights the depths from above, and its torpedoes lose nothing to distance.
+- **Deep Strike**: go down for profit. Its boats pay, draw, strike or come back when they dive, and hit hardest at Crush.
+
+How to play each of them, for a person or an AI, is in `src/table/guides/depths/`.
+
+## What the screen must make plain
+
+- The five depths, how far the light has come and in how many rounds it sinks again.
+- Which of your boats the enemy sees now, and which are dark.
+- For a dark shape: its depth, the price paid for it, and what a look costs.
+- For a boat you are about to fire: the damage to each target, what distance takes off it, and which enemy boats lie in the torpedo's way with a torpedo of their own. A dark shape in the way may be one of them.
+- When a torpedo comes at you: who can guard, what the guard takes and what it gives back, and what happens if you let it through.
+- Which boats still have their torpedo and their move.
+- Hull of both Flagships, Torpedoes and Sonar of both sides, cards in both hands.

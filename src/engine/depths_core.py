@@ -21,8 +21,7 @@ The rules
    the torpedo crosses, the target too, may take it and fire back. A boat fired *dark* must be looked at first.
 7. A launched boat can guard at once. It fires and moves from its side's next turn on.
 8. Each turn brings 1 card, ``TORPEDOES`` and ``SONAR``; what is not spent is kept, up to ``CAP`` of each.
-9. **The light sinks one depth every ``LIGHT_EVERY`` rounds.** What lies in the light is seen by everybody, and each
-   depth of light brings both sides 1 more Torpedo a turn.
+9. **The light sinks one depth every ``LIGHT_EVERY`` rounds.** What lies in the light is seen by everybody.
 """
 from __future__ import annotations
 
@@ -35,8 +34,7 @@ FLAG_IDS = ("f0", "f1")  # the two Flagships, by side
 DEPTH_NAMES = ("Surface", "Periscope", "Mid", "Deep", "Crush")
 
 FLAG_STARTS = MID
-TORPEDOES = 3      # a turn, and DAWN_TORPEDOES more for each depth the light has sunk
-DAWN_TORPEDOES = 1
+TORPEDOES = 3      # a turn
 SONAR = 2
 CAP = 10
 HAND = 4           # cards dealt; the side that goes second starts with more of everything
@@ -436,7 +434,7 @@ class Sea:
         for boat in self.boats.values():
             if boat.side == me:
                 boat.loaded, boat.fresh, boat.moved = True, False, False
-        self.gain(me, TORPEDOES + DAWN_TORPEDOES * self.light, SONAR)
+        self.gain(me, TORPEDOES, SONAR)
         self.draw(me)
         self._each("start", me)
 

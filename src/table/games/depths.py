@@ -77,7 +77,7 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
     def side(i: int) -> dict[str, Any]:
         s, flag = sea.sides[i], sea.flagship(i)
         return {"flagship": flag.id, "hull": max(0, flag.left), "hull_max": flag.card.hull, "torpedoes": s.torpedoes,
-                "sonar": s.sonar, "torpedoes_a_turn": C.TORPEDOES + C.DAWN_TORPEDOES * sea.light, "sonar_a_turn": C.SONAR,
+                "sonar": s.sonar, "torpedoes_a_turn": C.TORPEDOES, "sonar_a_turn": C.SONAR,
                 "hand": [held(h) for h in s.hand] if i == me else [], "hand_size": len(s.hand), "library": len(s.library),
                 "boats": [floating(b) for b in sea.of(i)], "standing": [held(h) for h in s.standing],
                 "wreck": [held(h) for h in s.wreck], "shots": s.shots, "unguarded": s.unanswerable}
