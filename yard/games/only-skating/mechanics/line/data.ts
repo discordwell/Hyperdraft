@@ -11,7 +11,7 @@ import { debtRunOf } from "../state.ts";
 import type { Bar, CardFx, CardLine, CaseLine, FoeLine, Kind, Notches, SpotShape } from "../types.ts";
 import { CARD_ACTS, HABIT_KEYS, KINDS, LINE, READER_COUNTS, SHAPE_KIND, barOf, barSize, emptyBar } from "../types.ts";
 import { POOL } from "./cards.ts";
-import { ACTS, COUNTS, IFS, MOMENTS, PURSES, readsBefore } from "./effects.ts";
+import { ACTS, COUNTS, IFS, MOMENTS, PURSES } from "./effects.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The line's card operations: a trick's, each card act's, and `fx`, its clauses that happen as it is played. */
@@ -118,21 +118,22 @@ export function kindOf(card: CardDef): Kind | null {
   return isObj(raw) && fxProblem(raw) === null ? (raw["kind"] as Kind | null) : null;
 }
 
-/** The kind she holds fewest of, by the cards filed under each; the first of those that tie. */
-export function fewestKind(deck: readonly CardDef[]): Kind {
+/** The kind she holds most of, by the cards filed under each; the first of those that tie. */
+export function mostKind(deck: readonly CardDef[]): Kind {
   const n = emptyBar();
   for (const c of deck) {
     const k = kindOf(c);
     if (k !== null) n[k] += 1;
   }
-  return [...KINDS].sort((a, b) => n[a] - n[b])[0]!;
+  return [...KINDS].sort((a, b) => n[b] - n[a])[0]!;
 }
 
-/** Whether she may be offered a card: under the No Skating Sign, none of the kind she holds fewest of. */
+/** Whether she may be offered a card: under the No Skating Sign, only the kind she holds most of, and cards of no kind. */
 export function lineOffersCard(game: Game, run: RunState, card: CardId): boolean {
   if (!run.relics.includes(part("no_skating_sign"))) return true;
   const deck = Object.values(run.deck).flatMap((c) => game.content.cards[c.card] ?? []);
-  return kindOf(game.content.cards[card]!) !== fewestKind(deck);
+  const kind = kindOf(game.content.cards[card]!);
+  return kind === null || kind === mostKind(deck);
 }
 
 /** The parts that only do something beside something else of hers, and what: none is offered to a run without it. */
@@ -146,8 +147,6 @@ const WANTS: Readonly<Partial<Record<PartKey, (game: Game, run: RunState) => boo
   gods_wheels: (_game, run) => (debtRunOf(run)?.blessings.length ?? 0) > 0,
   // A deck small enough to go round in a fight.
   worn_in_deck: (_game, run) => Object.keys(run.deck).length <= 15,
-  // A card that speaks of the trick before it.
-  best_trick_medal: (game, run) => Object.values(run.deck).some((c) => (cardFxOf(game.content.cards[c.card]!)?.fx[c.tier > 0 ? 1 : 0] ?? []).some(readsBefore)),
 };
 export const lineOffersRelic = (game: Game, run: RunState, relic: RelicId): boolean => WANTS[relic as string as PartKey]?.(game, run) ?? true;
 
