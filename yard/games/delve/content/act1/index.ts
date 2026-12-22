@@ -188,7 +188,7 @@ const FIGHTS: readonly Fight[] = [
   // The mule is cornered at the far end, behind the things that have it.
   { id: IDS.mule, scene: "a1.mule", role: "pool", foes: [own("gnawer"), own("gnawer"), kept("wolf")], people: [at(MULE, 0.93)], row: ROW.afterMiddle },
   // Rocks round something much bigger: the Great Tor's ring, the last fight before the bunk's row.
-  { id: IDS.late, scene: "a1.late", role: "pool", foes: [own("stone"), own("pebble")], row: ROW.afterMiddle },
+  { id: IDS.late, scene: "a1.late", role: "pool", foes: [own("stone"), opensOn("pebble", "Settle")], row: ROW.afterMiddle },
 
   // The harder fights.
   { id: IDS.ice, scene: "a1.ice", role: "elite", foes: [own("thaw")], row: ROW.third },

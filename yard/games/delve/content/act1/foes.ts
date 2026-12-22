@@ -79,7 +79,7 @@ const SETTLE = move("Settle", null, guard(4), rise(1));
 const FACE_IN = move("Face In", null, guard(6), rise(1));
 
 const FOES = {
-  stone: { name: "Risen Stone", role: "regular", hp: 40, night: true, cycle: [move("Crush", "earth", hit(18)), move("Grind", "earth", hit(11)), move("Settle", null, guard(6), rise(2))], odds: [9, 6, 5] },
+  stone: { name: "Risen Stone", role: "regular", hp: 40, night: true, cycle: [move("Crush", "earth", hit(16)), move("Grind", "earth", hit(11)), move("Settle", null, guard(6), rise(2))], odds: [9, 6, 5] },
   // Two Swipes, each a move of its own, so a fight saved while the first was a Maul goes on.
   bear: { name: "Woken Bear", role: "regular", hp: 47, night: true, cycle: [move("Swipe", "bite", hit(17)), move("Swipe", "bite", hit(17)), move("Roar", null, rise(3))] },
   noonman: { name: "Digger", role: "regular", hp: 23, night: false, cycle: [move("Strike", "fist", hit(9)), move("Two Blows", "fist", hit(4, 2)), move("Stand Firm", null, guard(6))] },
