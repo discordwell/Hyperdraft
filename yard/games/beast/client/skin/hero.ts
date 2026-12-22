@@ -5,7 +5,7 @@ import type { CardAct, Stand } from './acts.ts';
 import { actNamed } from './acts.ts';
 import type { Loose, Motion, Spot, Stance } from './motions.ts';
 import { MOTIONS, READY } from './motions.ts';
-import { HEAD_WORN, buildProp, type PropName } from './props.ts';
+import { HEAD_WORN, LETTERED, PAIRED, buildProp, type PropName } from './props.ts';
 import { LIT_Z, isDark, makeFlies } from './flies.ts';
 
 // The Beast: Codex's figure of beast-v0.5 (LN367) as he stood in cast.ts, with legs that step and hair that swings
@@ -76,13 +76,14 @@ const HOME: Placed = { x: 0, up: 0, z: 0, squash: 0, roll: 0, pitch: 0 };
 
 type Place = { readonly x: number; readonly z: number; readonly face: 1 | -1 };
 /** Where an act stands him, and which way he faces there. */
-function placeFor(stand: Stand, act: Act, room: Room): Place {
+function placeFor(stand: Stand, act: Act, room: Room, looksBack: boolean): Place {
   const { to } = act;
-  if (stand === 'home') return { x: 0, z: 0, face: 1 };
-  if (stand === 'cage') return { x: max(0, room.cage[0] - .4), z: 0, face: 1 };
+  const face = looksBack ? -1 : 1;
+  if (stand === 'home') return { x: 0, z: 0, face };
+  if (stand === 'cage') return { x: max(0, room.cage[0] - .4), z: 0, face };
   if (stand === 'door') return { x: room.cage[1] + .34, z: .9, face: -1 };
   if (to === null) return { x: stand === 'front' ? 0 : room.end, z: 0, face: stand === 'front' ? 1 : -1 };
-  if (stand === 'over') return { x: to.across, z: .9, face: 1 };
+  if (stand === 'over') return { x: to.across, z: -.9, face: 1 };
   if (stand === 'front') {
     const beside = .42 * to.tall + .36, x = to.across - beside;
     // On its near side, but where the cage stands there: the cage is drawn over him.
@@ -190,7 +191,10 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
   // ---- what he holds, and what flies ------------------------------------------------------------------------------------
   const holder = new THREE.Group();
   holder.visible = false;
-  suit.add(holder);
+  /** The second of a pair (two pompoms, two maracas), in his other hand. */
+  const twin = new THREE.Group();
+  twin.visible = false;
+  suit.add(holder, twin);
   const props = new Map<PropName, Piece>();
   const flies = makeFlies(root);
   let held: Piece | null = null;
@@ -198,6 +202,8 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     if (held !== null) held.visible = false;
     held = null;
     holder.visible = name !== undefined;
+    twin.visible = name !== undefined && PAIRED.has(name);
+    twin.clear();
     if (name === undefined) return;
     held = props.get(name) ?? null;
     if (held === null) {
@@ -207,6 +213,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
       holder.add(held);
     }
     held.visible = true;
+    if (twin.visible) twin.add(held.clone());
   }
 
   // ---- a stance on his joints -------------------------------------------------------------------------------------------
@@ -273,6 +280,8 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
   const spot = { ...HOME }, left = { ...HOME };
   let playing: { readonly name: string; readonly began: number; readonly row: CardAct; readonly motion: Motion } | null = null;
   let let_go = false, away = false, before = 0, seen = 0;
+  /** Where he struck last, for an act whose next blow is on another thing: he goes from the one to the other. */
+  let struck: { readonly landed: number; x: number; at: number } = { landed: 0, x: 0, at: 0 };
   const thrown = new THREE.Vector3(), goal = new THREE.Vector3(), mouth = new THREE.Vector3();
 
   function begin(act: Act): boolean {
@@ -285,23 +294,27 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     suit.add(holder);
     take(row.hand);
     before = spot.x;
+    struck = { landed: 0, x: 0, at: 0 };
     return true;
   }
 
   function play(act: Act, room: Room): void {
     const { row, motion } = playing!;
     const t = clamp(act.at), o = clamp((t - .5) * 2);
-    const chases = row.motion === 'chase';
-    const place = placeFor(row.stand ?? motion.stand, act, room);
+    const chases = row.motion === 'chase', lets = row.lets ?? motion.lets;
+    const place = placeFor(row.stand ?? motion.stand, act, room, row.motion === 'selfie');
     const far = abs(place.x - left.x), leaps = motion.go === 'leap', creeps = motion.go === 'creep';
     // The way there: a step for a step's room, two to five for more, one bound for a leap.
     const arrive = far < .06 ? .12 : leaps ? .45 : far < .6 ? .3 : .39;
     const gone = far < .06 ? 1 : leaps ? clamp((t - .06) / (arrive - .06)) : over(.04, arrive, t);
     const home = abs(place.x) < .06 ? 1 : over(chases ? .3 : .34, .94, o);
     // The blow comes down in the last moment before its frame, faster and faster; each blow after the first, the same.
-    const snap = motion.lets === 'throws' ? .15 : row.motion === 'stomp' ? .09 : .055;
+    const snap = lets === 'throws' ? .15 : row.motion === 'stomp' ? .09 : .055;
     const { landed, of, next } = act.blows;
     const again = t === .5 && landed > 0 && landed < of;
+    if (landed !== struck.landed) struck = { landed, x: struck.at, at: place.x };
+    else struck.at = place.x;
+    const strikesAt = again && landed > 0 ? mix(struck.x, place.x, over(.05, .7, next)) : place.x;
     const k = again ? (next < .3 ? 1 - .85 * out(0, .3, next) : next > .82 ? .15 + .85 * ((next - .82) / .18) ** 2 : .15) : clamp((t - .5 + snap) / snap) ** 2;
     const wound = over(arrive * .5, arrive + .04, t);
     let s = blend(READY, motion.wind, wound * (1 + .1 * over(arrive, .5, t)));
@@ -317,7 +330,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     const goes = t < .5 || again;
     const way = goes ? sign(place.x - left.x) || 1 : -(sign(place.x) || 1);
     const u = goes ? gone : home, length = goes ? far : abs(place.x);
-    spot.x = goes ? mix(left.x, place.x, gone) : mix(place.x, 0, home);
+    spot.x = goes ? mix(left.x, strikesAt, gone) : mix(place.x, 0, home);
     const depth = isDark(row.fly ?? motion.fly) ? LIT_Z : place.z;
     spot.z = goes ? mix(left.z, depth, over(0, .3, gone)) : mix(depth, 0, over(.7, 1, abs(place.x) < .06 ? o : home));
     const steps = creeps && goes ? max(4, round(length / .3)) : clamp(round(length / .55), 2, 6);
@@ -352,27 +365,32 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     const stands = row.stand ?? motion.stand;
     if (stands === 'cage') goal.set(max(room.cage[0], place.x + .36), .04, .4);
     else if (stands === 'door') goal.set(room.cage[1] - .04, .06, .4);
-    else if (stands === 'home' || act.to === null) goal.set(place.x + place.face * .55, -.05, .4);
+    else if (stands === 'home' || act.to === null) goal.set(place.x + place.face * ((row.lets ?? motion.lets) === 'throws' ? .3 : .55), .1, .4);
     else goal.set(act.to.across, -.5 + act.to.tall * .55, .4);
   }
 
   /** What he holds: in his hand and turned as the stance turns it, thrown so that it lands on the blow, or left where the blow put it. */
   function hold(act: Act, t: number, o: number, s: Loose, place: Place, motion: Motion, row: CardAct, room: Room): void {
-    const size = row.size ?? 1;
+    const size = row.size ?? 1, lets = row.lets ?? motion.lets;
     const worn = row.hand !== undefined && HEAD_WORN.has(row.hand);
     const shown = out(.02, .14, t) * (1 - over(worn ? .7 : .62, worn ? .9 : .82, o));
     if (!let_go) {
+      const near = place.face > 0 ? 1 : 0;
       if (worn) { if (holder.parent !== head) head.add(holder); holder.position.set(0, 0, 0); holder.quaternion.identity(); }
       else {
-        const near = place.face > 0 ? 1 : 0;
-        if (motion.grip === 'both') holder.position.copy(palms[0]!).add(palms[1]!).multiplyScalar(.5);
+        if (motion.grip === 'both' && !twin.visible) holder.position.copy(palms[0]!).add(palms[1]!).multiplyScalar(.5);
         else holder.position.copy(palms[motion.grip === 'far' ? 1 - near : near]!);
         // Turned in the picture: what his body and his suit turn it by is taken off again.
         turned.copy(body.quaternion).multiply(suit.quaternion).invert();
         holder.quaternion.copy(turned).multiply(back.setFromEuler(euler.set(s.held[0], s.held[1] * place.face, s.held[2] * place.face)));
       }
-      holder.scale.set(max(.001, shown * size) * (worn ? 1 : place.face), max(.001, shown * size), max(.001, shown * size));
-      if (row.hand !== undefined && ((motion.lets === 'throws' && t >= .41) || (motion.lets === 'leaves' && t >= .5))) {
+      holder.scale.set(max(.001, shown * size) * (worn || (row.hand !== undefined && LETTERED.has(row.hand)) ? 1 : place.face), max(.001, shown * size), max(.001, shown * size));
+      if (twin.visible) {
+        twin.position.copy(palms[motion.grip === 'far' ? near : 1 - near]!);
+        twin.quaternion.copy(turned).multiply(back.setFromEuler(euler.set(s.held[0], -s.held[1] * place.face, -s.held[2] * place.face)));
+        twin.scale.copy(holder.scale);
+      }
+      if (row.hand !== undefined && ((lets === 'throws' && t >= .41) || (lets !== undefined && t >= .5))) {
         root.updateWorldMatrix(true, true);
         root.attach(holder);
         thrown.copy(holder.position);
@@ -381,13 +399,18 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
       }
     }
     if (let_go) {
-      if (motion.lets === 'throws') {
+      if (lets === 'throws') {
         const f = clamp((t - .41) / .09), { to } = act;
         aimed(act, place, row, motion, room);
         if (to === null || place.x === 0) goal.y = -.36;
         holder.position.lerpVectors(thrown, goal, f);
         holder.position.y += .5 * 4 * f * (1 - f) * .4 + (o > 0 ? .16 * abs(sin(o * PI * 3)) * max(0, 1 - 1.6 * o) : 0);
         holder.rotation.z = -place.face * 2 * PI * f;
+      }
+      if (lets === 'drops') {
+        const floor = min(thrown.y, -.42), fell = clamp(o / .22);
+        holder.position.y = mix(thrown.y, floor, fell ** 2) + (fell < 1 ? 0 : .09 * abs(sin((o - .22) * 14)) * max(0, 1 - 2 * o));
+        holder.rotation.z = -place.face * 1.4 * fell;
       }
       holder.scale.copy(kept).multiplyScalar(max(.001, shown));
     }
