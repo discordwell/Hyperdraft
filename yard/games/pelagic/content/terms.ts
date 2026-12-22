@@ -365,7 +365,7 @@ export function termsOf(g: Game): GameTerms {
     ], "rise turn-end grow"),
     row(TERM.act, "Act", "keyword", ["Act:", "Acts?(?! [0-9])"], "What a follower does by itself when you tell it to, on your turn, at once. It is tapped by it.", ["An Act happens at once, in the middle of your turn.", "A follower that Acts is tapped, so it cannot strike, eat or guard this round.", "A new follower cannot Act until your next turn."], "act tapped new"),
     row(TERM.waitIntent, "Wait", "symbol", ["Waits?"], "This kin does nothing in the hunt's turn, so it can block in your next turn.", ["A kin that shows Wait does not strike and does not eat.", "A Wait leaves a kin untapped, so it can block in your next turn."], "tapped hunt-turn"),
-    row(TERM.wait, "Wait", "term", ["waits?", "waiting"], "It does nothing this round.", ["A follower you put nowhere waits.", "A follower that waits is not tapped, and takes no strike."], "orders"),
+    row(TERM.wait, "Wait", "term", ["waits?", "waiting"], "It does nothing this round.", ["A follower you put nowhere waits.", "A follower that waits is not tapped, so a Beckon can still pull it in the way of a strike."], "orders"),
     row(TERM.block, "Block", "term", ["blocks?", "blocked", "blocker", "blocking"], "A kin steps in front of one of your strikers, and they deal their power to each other.", [
       "Each kin that is not tapped blocks one striker, the biggest kin first.",
       "A kin blocks the biggest striker it sinks and outlives, or else one it outlives, or else one it takes with it.",
