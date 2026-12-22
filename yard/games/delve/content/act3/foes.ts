@@ -101,8 +101,10 @@ export const KING = {
   // 2026-12-22, the critic's start for a King who always takes, 640 and 850; and on top of it what the two Miners he
   // opens with bring down on him as they fall (hallminer.ts), so that a kill on turn one asks as much as it did.
   hp: [800, 1005],
+  /** The parts his health bar is cut in: at each notch between two a Hall Miner steps in front of him (as asked, 2026-12-22). */
+  parts: 4,
   /** One Hall Miner comes when none has empty arms, while fewer than this many stand, unless the kit holds the horn (story 7.4). */
-  rankCap: 4,
+  rankCap: 3,
   /** The Hall Miners standing in front of him as his fight opens. */
   rankAtStart: 2,
   /** What he mends at each of his moves, unless the kit holds the menders' bucket. */
