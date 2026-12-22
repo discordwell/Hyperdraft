@@ -52,7 +52,7 @@ export const MARK_TIPS = {
 } as const;
 
 /** The place's picture in its own pixels (bg.low_country.line), and its rail's row in it (packet section 3: row 0.39). */
-const PLACE_PX = { w: 1672, h: 941, rail: 0.39 } as const;
+export const PLACE_PX = { w: 1672, h: 941, rail: 0.39 } as const;
 
 /** Where each part of the poster stands in the design box (W by H): a pure function of the box's size. */
 export function titleLayout(W: number, H: number) {
