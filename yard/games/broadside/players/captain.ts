@@ -15,8 +15,8 @@ export type Habits = "careful" | "owner";
 /** What the owner did where he could do otherwise: 94 of 114 rests went to a card, 93 of 108 open hard fights were taken. */
 export const OWNER = { tunesUp: 94 / 114, takesHard: 93 / 108 } as const;
 /** The share of the hull under which he does repair, and under which he does go round a hard fight: set so that he comes out near those counts. */
-const REPAIRS = 0.15;
-const GOES_ROUND = 0.26;
+const REPAIRS = 0.24;
+const GOES_ROUND = 0.32;
 /** What a card of the build is worth to him over one that is not, in points of hull. */
 const BUILD = 9;
 /** How far his first guess at a card or a souvenir can be off, either way: nobody knows the pool on a first run. */

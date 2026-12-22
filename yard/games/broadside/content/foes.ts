@@ -37,7 +37,7 @@ export const FOES = {
 } as const satisfies Record<string, Kind>;
 
 /** How much tougher drivers are and how much harder they hit, by act, and whether a wreck stays on the road. */
-export const ACTS = [{ hull: 1, hits: 1 }, { hull: 1.7, hits: 1.25, wrecks: true }, { hull: 2.5, hits: 1.5 }] as const;
+export const ACTS = [{ hull: 1, hits: 1 }, { hull: 2.3, hits: 1.8, wrecks: true }, { hull: 4.4, hits: 2.5 }] as const;
 
 type G = Group & LineUp & { readonly foes: readonly (keyof typeof FOES)[] };
 type Rows = Pick<G, "foes" | "at">;

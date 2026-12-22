@@ -1,13 +1,11 @@
 // The pages between the fights. Each draws `observe(s).page` and sends the keys that came with it.
 
 import type { ReactNode } from "react";
-import { CARDS } from "../content/cards.ts";
-import { EVENTS } from "../content/events.ts";
 import { tongue } from "../content/game.ts";
-import { EVENT_NAMES, TITLE } from "../content/names.ts";
+import { TITLE } from "../content/names.ts";
 import { BUTTONS, DOCK_PAGE, END_PAGE, END_WORDS, OFFER_WORDS, PICK_WORDS, SEAMS, SHOP_WORDS, TITLE_WORDS } from "../content/words.ts";
 import type { Page as RunPage } from "../rules/observe.ts";
-import type { CardOffer, Difficulty, Happening } from "../rules/types.ts";
+import type { CardOffer, Difficulty } from "../rules/types.ts";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
@@ -15,14 +13,15 @@ import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
-import { useThing, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { Badge, CardFace, Named, TALL, namedIn, useArtifactTip, useCardTip } from "./card.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Badge, CardFace, TALL, useArtifactTip, useCardTip } from "./card.tsx";
 import { Chart, Legend } from "./chart.tsx";
-import { actName, berthName, eventWords, groupName, oddName } from "./engine.ts";
+import { actName, berthName, groupName, oddName } from "./engine.ts";
 import { Grid, grouped } from "./grid.tsx";
 import type { PictureName } from "./pictures.tsx";
 import { Picture } from "./pictures.tsx";
 import { ArtifactStrip, Coin, Cover, Go, Page, type Props, Strip, barOf, isPhone } from "./parts.tsx";
+import { Pinned, Place, placeDoes, spotOf } from "./place.tsx";
 import { ink } from "./theme.ts";
 
 type PageOf<K extends string> = Extract<RunPage, { readonly at: K }>;
@@ -40,6 +39,7 @@ const Head = (props: { readonly children: ReactNode; readonly under?: ReactNode 
 // ---------------------------------------------------------------------------
 // Before a run.
 
+/** Your ship at the kerb at first light. Its roof sign is the title, and the ways to begin are signs on two posts beside it. */
 export function Title({ box, model, send }: Props) {
   const store = useStore();
   const { save } = model.shell;
@@ -48,56 +48,46 @@ export function Title({ box, model, send }: Props) {
   // The run that ended on this page is kept, but there is nothing in it to go on with or to give up.
   const saved = save.kind === "ok" && store.lastStep()?.ended == null;
   const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: null });
+  const sign = (at: string, h: number, children: ReactNode): ReactNode => <Pinned box={box} place="kerb" at={at} w={at === "left" || at === "right" ? 260 : 540} h={h}>{children}</Pinned>;
+  const hull = { a: spotOf(box, "kerb", [-4.6, 2.2, 1.8]), b: spotOf(box, "kerb", [4.6, 0.2, 1.8]) };
   return (
-    <Cover box={box} at="title" behind={<Horizon />}>
+    <Cover box={box} at="title" behind={<Place box={box} name="kerb" road="dawn" data={{ tall: saved }} />}>
+      <h1 className="bs-unseen">{TITLE}</h1>
+      <button type="button" className="bs-horn" data-control="horn" aria-hidden="true" tabIndex={-1} style={{ left: Math.max(0, hull.a.x), top: hull.a.y, width: hull.b.x - Math.max(0, hull.a.x), height: hull.b.y - hull.a.y }} onClick={() => placeDoes("honk")} />
       <div className="bs-title">
-        <h1>{TITLE}</h1>
-        <p>{TITLE_WORDS.hook}</p>
+        <Pinned box={box} place="kerb" at="road" w={440} h={170}><p className="bs-painted">{TITLE_WORDS.hook}</p></Pinned>
         {sure !== null ? (
-          <div className="bs-sure">
-            <h2>{TITLE_WORDS.sure}</h2>
-            <div className="bs-choices">
-              <button type="button" className="bs-go" onClick={() => send({ kind: "local", msg: { m: "sure", difficulty: null } })}>{TITLE_WORDS.no}</button>
-              <button type="button" className="bs-plain" data-control="start-anyway" onClick={() => start(sure)}>{TITLE_WORDS.yes}</button>
-            </div>
-          </div>
+          <>
+            {sign("head", 150, <p className="bs-plate" data-ask="true">{TITLE_WORDS.sure}</p>)}
+            {sign("left", 200, <button type="button" className="bs-go bs-sure-no" onClick={() => send({ kind: "local", msg: { m: "sure", difficulty: null } })}>{TITLE_WORDS.no}</button>)}
+            {sign("right", 200, <button type="button" className="bs-stop-sign bs-sure-yes" data-control="start-anyway" onClick={() => start(sure)}>{TITLE_WORDS.yes}</button>)}
+          </>
         ) : (
           <>
-            {saved && <button type="button" className="bs-go bs-continue" data-control="continue" onClick={() => send({ kind: "continue" })}>{TITLE_WORDS.go}<Picture name="go" size={26} /></button>}
-            {save.kind === "stale" && <SaveRefused save={save} />}
-            <div className="bs-choices">
-              {(["regular", "hard"] as const).map((difficulty) => (
-                <button key={difficulty} type="button" className="bs-run" data-hard={difficulty === "hard"} data-control={`new-${difficulty}`} onClick={() => (saved ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty))}>
-                  <Picture name={difficulty === "hard" ? "hard" : "fight"} size={isPhone(box) ? 38 : 52} />
-                  <span><small>{TITLE_WORDS.fresh}</small><b>{TITLE_WORDS[difficulty].title}</b><span>{TITLE_WORDS[difficulty].line}</span></span>
-                </button>
-              ))}
-            </div>
+            {saved && sign("over", 150, <button type="button" className="bs-go bs-continue" data-control="continue" onClick={() => send({ kind: "continue" })}>{TITLE_WORDS.go}<Picture name="go" size={56} /></button>)}
+            {sign("head", 96, <p className="bs-plate">{TITLE_WORDS.fresh}</p>)}
+            {(["regular", "hard"] as const).map((difficulty) => <Way key={difficulty} box={box} difficulty={difficulty} onClick={() => (saved ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty))} />)}
           </>
         )}
-        {store.recordNotice && <p className="bs-notice">{RECORD_NOTICE}</p>}
       </div>
+      {save.kind === "stale" && <SaveRefused save={save} />}
+      {store.recordNotice && <p className="bs-notice">{RECORD_NOTICE}</p>}
       <UiButton tip={settings} label={SETTINGS_TIP.title} control="settings" attrs={{ className: "bs-open bs-title-settings" }} onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}><b>≡</b></UiButton>
     </Cover>
   );
 }
 
-/** The title's picture: a warship on the line between sea and sky. */
-function Horizon() {
+/** One of the two signs a test begins at. */
+function Way({ box, difficulty, onClick }: { readonly box: Props["box"]; readonly difficulty: Difficulty; readonly onClick: () => void }) {
+  const hard = difficulty === "hard";
+  const tip = useTip(TITLE_WORDS[difficulty]);
   return (
-    <svg className="bs-horizon" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <circle cx={1232} cy={520} r={190} fill="var(--game-shoal)" />
-      <circle cx={1232} cy={520} r={128} fill="var(--game-shore)" opacity={0.6} />
-      <g fill="var(--game-abyss)" transform="translate(872 372)">
-        <path d="M0 210H640L596 300H56ZM120 210V168H200V118H250V52H312V96H348V146H440V168H460V210Z" />
-        <path d="M40 210V176H128V210ZM100 176V146H164V176ZM440 210V176H528V210ZM404 176V146H468V176Z" />
-        <path d="M278 52V-34M300 52V6M56 190L-26 160M56 200L-24 178M512 190L596 160M512 200L594 178M120 160L60 134M450 160L512 134" fill="none" stroke="var(--game-abyss)" strokeWidth={9} strokeLinecap="round" />
-      </g>
-      <path d="M1150 338L1204 354L1150 370Z" fill="var(--game-coral)" />
-      <path d="M0 668C120 648 200 690 340 668S560 648 700 668S940 690 1080 668S1320 648 1600 672V900H0Z" fill="var(--game-sea)" />
-      <path d="M0 730C160 706 280 752 440 730S760 706 900 730S1240 756 1600 726V900H0Z" fill="var(--game-deep)" />
-      <path d="M0 806C200 782 340 826 520 806S880 784 1040 806S1360 826 1600 800V900H0Z" fill="var(--game-abyss)" />
-    </svg>
+    <Pinned box={box} place="kerb" at={hard ? "right" : "left"} w={260} h={260}>
+      <button type="button" {...tip} className="bs-run" data-hard={hard} data-control={`new-${difficulty}`} onClick={onClick}>
+        <Picture name={hard ? "hornLoud" : "horn"} size={hard ? 72 : 92} />
+        <b>{TITLE_WORDS[difficulty].title}</b>
+      </button>
+    </Pinned>
   );
 }
 
@@ -295,43 +285,6 @@ export function DockPage(props: Props) {
               </Strip>
             );
           })}
-        </div>
-      </div>
-    </Page>
-  );
-}
-
-/** One choice of an event: its price, its gain, and under the pointer the card or artifact it names. */
-function Deal({ event, choice, title, phone }: { readonly event: string; readonly choice: PageOf<"event">["choices"][number]; readonly title: string; readonly phone: boolean }) {
-  const deal = (EVENTS as Readonly<Record<string, Happening>>)[event]?.choices.find((c) => c.id === choice.id);
-  const [id] = namedIn([...(deal?.price ?? []), ...(deal?.gain ?? [])]);
-  const card = id !== undefined && id in CARDS;
-  const tip = useThing(id === undefined ? null : `${card ? "c" : "r"}:${id}`, {
-    title: id === undefined ? "" : tongue.name(id), line: id === undefined || card ? "" : tongue.artifactWords(id),
-    ...(card ? { extra: { key: `named-${id}`, node: <Named ids={[id]} /> } } : {}),
-  });
-  return (
-    <Strip actionKey={`choose:${choice.id}`} className="bs-strip-large bs-deal" picture={null} title={title} tone={ink("sky")} {...(id === undefined ? {} : { tip })}>
-      <span className="bs-price">{choice.price.replace(/\.$/, "")}</span>
-      <span className="bs-gain"><Picture name="right" size={phone ? 14 : 18} />{choice.gain.replace(/\.$/, "")}</span>
-    </Strip>
-  );
-}
-
-export function EventPage(props: Props) {
-  const page = placeOf(props, "event");
-  if (page === null) return null;
-  const phone = isPhone(props.box);
-  const words = eventWords(page.id);
-  return (
-    <Page {...props} at="event" corner={<Go actionKey="leave" quiet>{BUTTONS.leave}</Go>}>
-      <div className="bs-place">
-        <div className="bs-place-side" style={{ color: ink("sky") }}>
-          <Picture name="unknown" size={phone ? 72 : 170} />
-          <Head under={words.says}>{(EVENT_NAMES as Readonly<Record<string, string>>)[page.id]}</Head>
-        </div>
-        <div className="bs-place-list">
-          {page.choices.map((c) => <Deal key={c.id} event={page.id} choice={c} title={words.choices[c.id] ?? c.id} phone={phone} />)}
         </div>
       </div>
     </Page>

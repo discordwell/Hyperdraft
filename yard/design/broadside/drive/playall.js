@@ -1,7 +1,7 @@
 // playall.js: plays a fight to its end through the page, as a hand would press it, and answers what did not come true. PLAYALL(turns) in a page that shows the board.
 // Every turn: the best of a few dozen hands by the rules' own forecast, each act through the page; then End turn by its button, and what was promised against what is there.
 window.PLAYALL = async (most = 30, wait = 60) => {
-  const nap = (t) => new Promise((r) => setTimeout(r, t)), bad = [], b = () => window.board, R = b().rules, gone = () => !document.querySelector('.bf') || !b()?.state, idle = async (was, end) => { const t0 = performance.now(); let k = 0; while (performance.now() - t0 < 90000) { await nap(wait); if (++k % 20 === 0 && !gone() && !b().busy && b().state === was) end.click(); if (gone() || (!b().busy && b().state !== was && document.body.dataset.busy !== 'true')) return } bad.push('stuck') }
+  const nap = (t) => new Promise((r) => setTimeout(r, t)), bad = [], b = () => window.board, R = b().rules, gone = () => !document.querySelector('.bf') || !b()?.state, idle = async (was, end) => { const t0 = performance.now(); let k = 0; while (performance.now() - t0 < 90000) { await nap(wait); if (++k % 20 === 0 && !gone() && !b().busy && b().state === was) end.click(); if (gone() || (!b().busy && b().state !== was && document.body.dataset.busy !== 'true')) return nap(400) /* the shell takes no press for 300 ms after a turn */ } bad.push('stuck') }
   const worth = (s) => { const f = R.forecast(s); return (f.over === 'won' ? 500 : f.over === 'lost' ? -900 : 0) + f.health * 1.4 - f.foes.reduce((a, q) => a + q.health + (q.health > 0 ? 6 : 0), 0) }
   let turns = 0
   for (; turns < most && !gone(); turns++) {

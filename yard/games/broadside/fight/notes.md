@@ -69,3 +69,12 @@ The pool, second batch (twelve)
 - With Hit and Run the ship goes off to the side it stands on, so she passes it door to door right after.
 - Not My Fault doubles their honks at each other, a Tailgater's crash into a friend among them, not the cones a Milk Truck leaves.
 - U-Turn acts when it is spent, so what is drawn after it is a true course.
+
+The pool, third batch (thirteen), and the tune-ups
+- Louder honks had one source in the pool and were wanted by half of it. Now each build has its own: Turn It Up (honking, for a turn), Hot Seat (shoving), Getting the Hang of It (driving), Lost and Found (the road, by what lies there).
+- A cone is now worth something to three builds: Road Work and Litterbug lay it, a shove can push a ship into it, Lost and Found loads it.
+- Bad Reputation counts every card that cannot be played, so what the roadside put in the deck is a reason to take it.
+- School Zone cuts the course that was drawn, bend and all, so a halved course is the first half of it; a change of lanes becomes a smaller one.
+- Cut Them Off was Merge with a bigger number. It now shoves the way you drive: you choose by your course what the ship is driven into.
+- Twelve tune-ups were only a number. Each now does or multiplies something else; Foghorn needs less room and Insurance Claim pays more, and that is all they need.
+- The order in which drivers go has no card: the page does not show it, so a player could not aim at it.
