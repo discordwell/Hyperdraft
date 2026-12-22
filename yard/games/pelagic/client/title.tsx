@@ -1,13 +1,14 @@
-// Pelagic's title page (packages/shell/src/game.ts `Views.title`): Maren, alive, in her water, and beside her the shell's
-// own title page whole (app/Title.tsx): its words, its controls and their order are read from there and never written
-// again here. This file says where that page stands and how it is dressed. She is drawn by skin/title.ts, which comes
+// Pelagic's title page and its new-run page (packages/shell/src/game.ts `Views.title`, `Views.newRun`): Maren, alive, in
+// her water, and beside her the shell's own page whole (app/Title.tsx, app/NewRun.tsx): its words, its controls and their
+// order are read from there and never written again here. Both are the one component, so she goes on from page to page. This file says where that page stands and how it is dressed. She is drawn by skin/title.ts, which comes
 // after the page, so the buttons are there first; till she has come the page is her water with nobody in it.
 
-import type { FocusEvent, PointerEvent } from "react";
+import type { FocusEvent, MouseEvent, PointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { DesignBox, ViewProps } from "../../../packages/shell/src/game.ts";
 import { Title as ShellTitle } from "../../../packages/shell/src/app/Title.tsx";
+import { NewRun as ShellNewRun } from "../../../packages/shell/src/app/NewRun.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { later, useLater } from "../../../packages/shell/src/app/later.ts";
 import { useViewport } from "../../../packages/shell/src/app/viewport.ts";
@@ -90,47 +91,83 @@ const WATER = `linear-gradient(${water.blue.high} 0%, ${water.blue.mid} 34%, ${w
 /** The drawn name, handed to the dress as a value: the page before the script keeps a drawing that stands in an attribute, not one in a style's text. */
 const DRAWN_NAME = { "--name": `url("data:image/svg+xml,${encodeURIComponent(name()).replace(/'/g, "%27")}")` };
 
+/**
+ * The name stands at one height on both pages, whatever stands under it (`top`, in parts of the box), and on a desk how
+ * hard stands where NEW RUN did: as far under the name as the title's sentence takes.
+ */
 const DRESS = `
 html { background: ${WATER}; }
 body { background: none; }
 [data-maren] { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 700ms ease-out; }
 [data-maren="here"] { opacity: 1; }
-[data-title-words] h1 { width: 520px; max-width: 100%; aspect-ratio: ${NAME_BOX.w} / ${NAME_BOX.h}; color: transparent; background: var(--name) center / contain no-repeat; }
+[data-title-words] :is(h1, h2) { flex: none; width: 520px; max-width: 100%; aspect-ratio: ${NAME_BOX.w} / ${NAME_BOX.h}; color: transparent; background: var(--name) center / contain no-repeat; }
 [data-title-words] p { text-wrap: balance; text-shadow: 0 1px 6px ${p.ink}; }
-[data-title-words="phone"] h1 { width: 232px; }
+[data-title-words="desk"] > * { top: 26% !important; padding-block: 0 !important; justify-content: flex-start !important; }
+[data-title-words="phone"] :is(h1, h2) { width: 232px; }
+[data-title-words="phone"] > * { top: 19% !important; padding-block: 0 !important; justify-content: flex-start !important; align-items: flex-start !important; }
 [data-title-words="phone"] [data-region="title"] { gap: 20px !important; }
 [data-title-words="phone"] [data-region="title"] > :last-child { min-width: 200px !important; }
-[data-title-words] button { background: color-mix(in srgb, var(--ink) 86%, transparent); }
-[data-title-words] [data-control="new-run"] { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
+[data-region="new-run"] > :is([aria-label="Difficulty"], .row:last-child) { width: 280px; flex-wrap: nowrap; }
+[data-region="new-run"] > :is([aria-label="Difficulty"], .row:last-child) > button { flex: 1; }
+[data-title-words="desk"] [aria-label="Difficulty"] { margin-top: 86px; }
+[data-title-words="phone"] [data-region="new-run"] p { text-align: left !important; }
+[data-title-words] button:where(:not([data-selected])) { background: color-mix(in srgb, var(--ink) 86%, transparent); }
+[data-title-words] :is([data-control="new-run"], [data-control="start"]) { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
 `;
+
+/** What his pointer or his keys are on: the page it is on, the control, and its middle in the window. */
+type Pointed = { readonly page: string; readonly control: string; readonly x: number; readonly y: number };
 
 export function Title(props: ViewProps<Shape>) {
   const { box } = props;
+  const store = useStore();
+  const { screen, settings } = useSnap().shell;
   const place = PLACES[box.form ?? "desk"];
-  const [near, setNear] = useState(false);
-  const onNewRun = (e: PointerEvent | FocusEvent) => setNear(e.target instanceof Element && e.target.closest('[data-control="new-run"]') !== null);
-  const gone = () => setNear(false);
+  const still = levelOf(settings.motion) === "off";
   // She comes in the browser alone: the page is also drawn in Node, before the script (packages/shell/node/early.ts).
   const [browser, setBrowser] = useState(false);
   useEffect(() => setBrowser(true), []);
-  const still = levelOf(useSnap().shell.settings.motion) === "off";
+
+  const [last, setLast] = useState<Pointed | null>(null);
+  const [asked, setAsked] = useState(0);
+  const onControl = (e: PointerEvent | FocusEvent) => {
+    const el = e.target instanceof Element ? e.target.closest(screen === "title" ? '[data-control="new-run"]' : "[data-control], [data-setting]") : null;
+    const control = el?.getAttribute("data-setting") ?? el?.getAttribute("data-control");
+    if (el === null || control === null || control === undefined) return setLast(null);
+    const { left, top, width, height } = el.getBoundingClientRect();
+    if (control === "new-run" && last?.control !== control) setAsked(asked + 1);
+    setLast({ page: screen, control, x: left + width / 2, y: top + height / 2 });
+  };
+  const gone = () => setLast(null);
+  const pointed = last?.page === screen ? last : null;
+
+  // How hard, as the shell's page has it: it opens on the last one he started (NewRun.tsx), and a press on either picks it.
+  const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => setPicked(null), [screen]);
+  const onPick = (e: MouseEvent) => setPicked((was) => (e.target instanceof Element ? e.target.closest("[data-setting]")?.getAttribute("data-setting") : null) ?? was);
+  const hard = (picked ?? `difficulty-${store.lastDifficulty}`) === HARD || pointed?.control === HARD;
+  // NEW RUN turns her one ink after another; Hard is Heat, for as long as it is the one picked.
+  const ink: Colour | null = screen === "newRun" ? (hard ? "heat" : null) : pointed === null ? null : INKS[(asked - 1) % INKS.length]!;
+
   return (
     <>
       <style>{DRESS}</style>
-      {browser && <Maren key={String(still)} still={still} box={box} near={near} />}
-      <div data-title-words={box.form ?? "desk"} onPointerOver={onNewRun} onPointerLeave={gone} onFocus={onNewRun} onBlur={gone} style={{ position: "absolute", top: 0, bottom: 0, ...place.words, ...DRAWN_NAME }}>
-        <ShellTitle />
+      {browser && <Maren key={String(still)} still={still} box={box} ink={ink} at={pointed} />}
+      <div data-title-words={box.form ?? "desk"} onPointerOver={onControl} onPointerLeave={gone} onFocus={onControl} onBlur={gone} onClick={onPick} style={{ position: "absolute", top: 0, bottom: 0, ...place.words, ...DRAWN_NAME }}>
+        {screen === "newRun" ? <ShellNewRun /> : <ShellTitle />}
       </div>
     </>
   );
 }
 
+const HARD = "difficulty-hard";
+
 /** How she is drawn, and three with it: asked for as soon as the page stands, before what the game's other pages need (deep.ts), which waits for it. */
 const HER = later(() => import("../skin/title.ts"));
 
 /** Her canvas, over the whole window and under the page. One canvas is one life of hers, so a change of `still` is a new one (its key). */
-function Maren(props: { readonly still: boolean; readonly box: DesignBox; readonly near: boolean }) {
-  const { still, box, near } = props;
+function Maren(props: { readonly still: boolean; readonly box: DesignBox; readonly ink: Colour | null; readonly at: Pointed | null }) {
+  const { still, box, ink, at } = props;
   const store = useStore();
   const view = useViewport();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -156,11 +193,13 @@ function Maren(props: { readonly still: boolean; readonly box: DesignBox; readon
     };
   }, [still, store]);
 
-  const { x, y, tall } = PLACES[box.form ?? "desk"].her;
+  const { x: middle, y, tall } = PLACES[box.form ?? "desk"].her;
+  // In a window narrower for its height than most she stands further out, so no arm comes under the words.
+  const x = middle - (box.form === "phone" ? 0 : Math.max(0, 1.54 - box.size.w / box.size.h) * 0.2);
   const room: Omit<Room, "ratio"> = { w: view.w, h: view.h, x: (box.offset.x + x * box.size.w * box.scale) / view.w, y: (box.offset.y + y * box.size.h * box.scale) / view.h, tall: (tall * box.size.h * box.scale) / view.h };
   const latest = useRef(room);
   latest.current = room;
-  const asked = useRef(0);
+  const turned = useRef(false);
 
   useEffect(() => {
     if (scene === null || still) return;
@@ -199,17 +238,19 @@ function Maren(props: { readonly still: boolean; readonly box: DesignBox; readon
   useEffect(() => {
     if (scene === null) return;
     const { it, since } = scene;
-    const t = still ? 0 : (store.clock.now() - since) / 1000;
-    if (near) it.turn(INKS[asked.current++ % INKS.length]!, t);
-    else if (asked.current > 0) it.turn(null, t);
-  }, [near, scene, still, store]);
+    if (ink === null && !turned.current) return;
+    turned.current = true;
+    it.turn(ink, still ? 0 : (store.clock.now() - since) / 1000);
+  }, [ink, scene, still, store]);
 
-  // Held still, she is drawn again only when the page changes or she turns a colour.
+  useEffect(() => scene?.it.heed(at), [at, scene]);
+
+  // Held still, she is drawn again only when the page changes, she turns a colour or she looks elsewhere.
   useEffect(() => {
     if (scene === null || !still) return;
     scene.it.size({ ...latest.current, ratio: Math.min(2, devicePixelRatio || 1) });
     scene.it.draw(0);
-  }, [near, scene, still, view, box]);
+  }, [ink, at, scene, still, view, box]);
 
   if (flat) return <Flat room={room} />;
   return createPortal(<canvas ref={canvas} data-maren={scene === null ? "" : "here"} aria-hidden="true" />, document.body);
