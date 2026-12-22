@@ -112,7 +112,7 @@ Somebody waited two turns for one Freighter that could do nothing. Counted on Ha
 
 ## The first deck: six Charges and the Winch
 
-Somebody found that "most hands looked alike": one hand in four held four Charges or more. With six it is one in eight. What stands in the place of the seventh, on whole voyages on Hard, played by THREE (96 to 288 voyages each):
+Somebody found that "most hands looked alike": one hand in four held four Charges or more. With six it is one in eight. What stands in the place of the seventh, on whole voyages on Hard, played by THREE (96 to 288 voyages each, counted before the cards were made bolder):
 
 | The twelfth card | Come home | Played, of the turns it is in the hand |
 |---|---|---|
@@ -214,7 +214,7 @@ One card moves a deck by a few points, and each such number can be 3 or 4 off ei
 
 ## For whoever goes on with this
 
-What stands: five fights, four decks, eleven rewards, six parts, a voyage of three fights in `../board/voyage.js`, the refresher, and eight moving pictures. It plays by mouse and by touch.
+What stands: five fights, four decks, ten rewards, six parts, a voyage of three fights in `../board/voyage.js`, the refresher, and eight moving pictures. It plays by mouse and by touch.
 
 - Counting: `count/count.mjs` for how often a deck wins, `count/half.mjs` for what one card more does, `count/sail.mjs` for whole voyages, `count/taken.mjs` for whether a card or part is used and what it gives, and for the end of a fight. Each says how at its top. Compare on the same seeds, and count a dull person with PLAIN.
 - To try a rule, copy `fullside`, `names` and `board/*.js` to another folder, change `core.mjs` there, and run `count/count.mjs` in the copy.
