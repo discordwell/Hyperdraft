@@ -1916,8 +1916,8 @@ class PrioritySystem:
             )
             if not self._can_pay_cost_plan(std_plan, ctx):
                 continue
-            zone_label = candidate.zone.name.lower()
-            desc = f"Cast {candidate.name} (from {zone_label})"
+            place = "the top of your library" if candidate.zone == ZoneType.LIBRARY else candidate.zone.name.lower()
+            desc = f"Cast {candidate.name} (from {place})"
             actions.append(LegalAction(
                 type=ActionType.CAST_SPELL,
                 card_id=obj_id,
@@ -3700,6 +3700,7 @@ class PrioritySystem:
                 _spree_record_modes(self.state, card.id, action.data['spree_modes'])
                 _spree_record_targets(self.state, card.id, action.data.get('spree_targets') or {})
 
+            cast_from = card.zone  # the stack takes it from there
             stack_item_id_for_conspire: Optional[str] = None
             if self.stack:
                 from .stack import SpellBuilder
@@ -3819,6 +3820,7 @@ class PrioritySystem:
                     'types': list(card.characteristics.types),
                     'colors': list(card.characteristics.colors),
                     'mana_value': printed_cost.mana_value,
+                    'from_zone_type': cast_from,
                     'from_graveyard': from_graveyard,
                     'flashback': used_flashback,
                     'harmonize': used_harmonize,

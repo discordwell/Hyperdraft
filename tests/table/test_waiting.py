@@ -13,13 +13,19 @@ from src.table import store
 from tests.table.test_match import begin
 
 
-async def test_a_person_waiting_while_the_opponents_last_move_is_saved_gets_the_move_at_once(monkeypatch):
+@pytest.mark.parametrize("saved", [True, False])
+async def test_a_person_waiting_while_the_opponents_last_move_is_saved_gets_the_move_at_once(saved, monkeypatch):
     """The steps were all told before the wait began, so no step ends it: it used to run out, 25 seconds, at the end
-    of an opponent's turn."""
+    of an opponent's turn. It did so again when that save failed (2026-12-22)."""
     match = begin("hearthstone", 3)
     while match.turn_of != "foe":
         match.act(next(a.id for a in reversed(match.legal()) if not a.disabled_reason))
-    monkeypatch.setattr(store, "save", lambda *_: time.sleep(0.4))
+
+    def save(*_) -> None:
+        time.sleep(0.4)
+        if not saved:
+            raise OSError("the disk is full")
+    monkeypatch.setattr(store, "save", save)
     seated = table._seated[match.id] = table.Seated(match)
     try:
         seated.drive()

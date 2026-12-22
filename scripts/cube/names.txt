@@ -222,7 +222,7 @@ Cruel Celebrant
 Sprite Dragon
 Putrefy
 Dreg Mangler
-Skyknight Legionnaire
+Boros Charm
 Master Biomancer
 # no colour
 Bonesplitter
@@ -274,3 +274,23 @@ token:snake c:b pow=1 tou=1 o:deathtouch -t:enchantment
 token:myr pow=1 tou=1 id=c -o:{T}
 token:bird c:w pow=1 tou=1 o:flying -t:soldier -t:spirit
 token:"elf warrior" c=g pow=1 tou=1
+# out of the packs, kept
+bench:Marauding Blight-Priest
+bench:Gravedigger
+bench:Disciple of Bolas
+bench:Read the Bones
+bench:Satyr Wayfinder
+bench:Reclamation Sage
+bench:Briarpack Alpha
+bench:Garruk's Uprising
+bench:Hardened Scales
+bench:Nessian Asp
+bench:Beast Within
+bench:Rhythm of the Wild
+bench:Rhizome Lurcher
+bench:Izoni, Thousand-Eyed
+bench:Fathom Mage
+bench:Blightning
+bench:Glowspore Shaman
+bench:Skyknight Legionnaire
+bench:token:insect c=bg pow=1 tou=1 -o:flying -o:deathtouch

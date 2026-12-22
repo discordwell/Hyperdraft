@@ -64,7 +64,7 @@ export interface GameModule<B extends Board = Board> {
   intro: readonly [Screen, Screen];
 
   /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
-  Picture?: ComponentType;
+  Picture?: ComponentType<{ you: string; foe: string }>;
   /** A deck's face card on the door. Default: its `art`. */
   DeckFace?: ComponentType<{ deck: Deck }>;
   /** Something that stands first on the door, above the decks (Magic: the draft). */
