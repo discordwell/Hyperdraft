@@ -45,13 +45,23 @@ describe("the scripted frames", () => {
   // Regression (2026-12-22): two frames offered, and a third held, five keepsakes written for them before the pool had any
   // (Fleece Wrap, Hazel Rod, Waymark Stone, Waller's Line, Bluesilver Band), long after the pool had its own.
   it("name only what the game has: every id of the pack's kind in a frame's save is one the pack holds", () => {
-    const { content } = game;
-    const has = new Set<string>([content.cards, content.relics, content.enemies, content.cases, content.leads, content.people, content.flags].flatMap((table) => Object.keys(table ?? {})));
+    // The pack as the frame's run plays it: a deal adds cards of its own.
+    const held = (s: DelveState): ReadonlySet<string> => {
+      const { cards, relics, enemies, cases, leads, people, flags } = gameForRun(game, s.inner.run).content;
+      return new Set([cards, relics, enemies, cases, leads, people, flags].flatMap((table) => Object.keys(table ?? {})));
+    };
+    // A key of the run's dice joins several ids in one string.
     const named = (v: unknown): readonly string[] =>
-      typeof v === "string" ? (v.startsWith("delve_") ? [v.split("@")[0]!] : []) : v !== null && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => [...named(k), ...named(x)]) : [];
-    for (const [variant, { frames: made }] of scripts)
-      for (const f of made) expect([...new Set(named(f.save))].filter((id) => !has.has(id)), `${f.id} under ${variant ?? "the default"}`).toEqual([]);
-    expect(named(stateOf(FRAME.rewardKeepsake)).some((id) => id in content.relics)).toBe(true);
+      typeof v === "string" ? (v.match(/\bdelve_\w+/g) ?? []) : v !== null && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => [...named(k), ...named(x)]) : [];
+    const strange = [...scripts].flatMap(([variant, { frames: made }]) =>
+      made.flatMap((f) => {
+        if (f.save === null) return [];
+        const has = held(f.save as DelveState);
+        return [...new Set(named(f.save))].filter((id) => !has.has(id)).map((id) => `${id} in ${f.id} under ${variant ?? "the default"}`);
+      }),
+    );
+    expect(strange).toEqual([]);
+    expect(named(stateOf(FRAME.rewardKeepsake)).some((id) => id in game.content.relics)).toBe(true);
   });
 
   it("give each frame its own id", () => {
