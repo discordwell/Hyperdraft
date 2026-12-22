@@ -421,6 +421,16 @@ const ONE: { readonly [K in One]: Patch } = {
   }, 1, 0.6, 1.2),
   // The kin scatter: flicks quicker and further, and quiet.
   flee: fx(1500, -6, (s) => { for (let i = 0; i < 16; i++) { const u = i / 16; s.rush(1.1 * u ** 0.8, 0.11, 700 + 900 * u, 1500 + 1700 * u, 0.9 * (1 - u) ** 1.3 + 0.05, 0.4, 1.5); } s.bubbles(0.1, 0.9, 12, 500, 1900, 0.35); }, 1, 0.7, 0.7),
+  // It goes under, and there is only its air coming up.
+  "hunt.rests": fx(1300, -9, (s) => { s.rush(0, 0.7, 640, 110, 0.9, 0.2, 0.7); s.tone({ type: "triangle", freq: D3, to: D2, at: 0.05, dur: 0.5, peak: 0.5, attack: 0.05 }); s.bubbles(0.45, 0.7, 8, 260, 760, 0.45); }, 2, 0.7, 0.8),
+  // One of the shoal rolls over: its light note goes out from under the others.
+  "hunt.fewer": fx(640, -8, (s) => { for (const [i, k] of [9, 7, 4].entries()) s.drop(i * 0.075, note(D4, k), 0.12, 0.8 - i * 0.12, 0.84); s.rush(0.12, 0.34, 700, 200, 0.45, 0.25); }),
+  // A ring of bubbles drawn in: from all round, and shut.
+  "hunt.ring": fx(1150, -6, (s) => { s.bubbles(0, 0.85, 34, 380, 2300, 0.6); s.rush(0, 0.85, 260, 2100, 0.8, 0.85, 0.8); s.glup(0.74, 130, 0.22, 1.2); }, 2, 0.5, 0.6),
+  // Its tail comes over like a whip, and cracks.
+  "hunt.tail": fx(560, -2, (s) => { s.rush(0, 0.24, 260, 3600, 1, 0.94, 1.2); s.burst({ at: 0.22, dur: 0.05, type: "highpass", freq: 2200, attack: 0.0006, peak: 1 }); s.boom(0.22, 96, 0.2, 0.8); s.grains({ at: 0.23, span: 0.16, count: 16, dur: [0.003, 0.01], freq: [900, 3600], q: 2, db: [-16, -5] }); }),
+  // Full to the teeth: it rolls over, lets go of what will not stay down, and swims off up to the light.
+  "hunt.away": fx(2500, -4, (s) => { s.voice(0, 0.62, 74, 50, 1.3, 10, 0.55); s.glup(0.3, 84, 0.34, 1.3); s.bubbles(0.35, 0.9, 20, 180, 900, 0.6); s.rush(0.85, 1.4, 180, 1500, 0.9, 0.35, 0.7); for (const [i, st] of [0, 7, 12].entries()) s.chain(s.osc("triangle", up(D3, st), 1.1 + i * 0.1, 1.1), s.swell(1.1 + i * 0.1, 0.35, 0.15, 0.55, 0.3)); }, 1, 0.6, 0.9),
   // ---- the run
   // Over the edge: the plunge, its weight, and her air going up.
   "fight.start": fx(1900, -3, (s) => { s.rush(0, 1.2, 2100, 170, 1, 0.12, 0.6); s.boom(0.02, 58, 0.8, 0.9); s.bubbles(0.2, 1.2, 24, 260, 1500, 0.5); s.tone({ type: "triangle", freq: D3, at: 0.1, dur: 1.2, peak: 0.35, attack: 0.2 }); }, 1, 0.6, 1),
