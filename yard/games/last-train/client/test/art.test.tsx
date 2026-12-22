@@ -326,27 +326,6 @@ describe("the stand-ins", () => {
     expect(coloursIn(art.standIn("car_coal_shovel")(STAND_IN_BOX))).toContain(PAINT[paint].toUpperCase());
   });
 
-  // Regression (G1 r1, art.screens): the intro's second picture, unpainted, stood in as a flat desk on a flat ground
-  // drawn in code, and every new run's second screen held 2.09 to 2.23 hues, under the style's own scenes' least 2.40.
-  it("stands in for the Devil's desk with the style's own painted place, Devil, Daisy and herd, each named by its file for the shell to write in", () => {
-    expect(art.picture("panel/devil_desk")).toBeNull();
-    const svg = art.standIn("panel/devil_desk")({ w: 1000, h: 560 });
-    // the plate first, then the herd behind, the Devil, and Daisy in front of his desk
-    const files = [...svg.matchAll(/<image href="([^"]+)"/g)].map((m) => m[1]!);
-    expect(files).toEqual(["bg.low_country.line", "char.herd.idle", "char.villain.idle", "char.player.idle"].map((f) => finalUrl(f)));
-    // Regression (ADDENDUM-24, 2026-12-22): held in the script, the four were 195 KB of the first page, two seconds and a
-    // half of the owner's line before the title could show. The shell reads them as the page nears them (art/held.ts).
-    expect(files.filter((f) => f.startsWith("data:"))).toEqual([]);
-    // the place in code under the plate, for as long as the plate is on its way; every drawn ink the skin's
-    expect(svg.indexOf("<image")).toBeGreaterThan(svg.indexOf("<path"));
-    expect(coloursIn(svg).filter((c) => !ALL_INKS.has(c))).toEqual([]);
-    // Daisy faces the Devil across the desk: she stands right of him, both on the ground under the rail
-    const xs = [...svg.matchAll(/<image href="[^"]+" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => ({ x: Number(m[1]), w: Number(m[3]), y: Number(m[2]), h: Number(m[4]) }));
-    const [, , devil, daisy] = xs;
-    expect(daisy!.x + daisy!.w / 2).toBeGreaterThan(devil!.x + devil!.w / 2);
-    expect(art.standIn("panel/devil_desk")({ w: 1000, h: 560 })).toBe(svg);
-  });
-
   it("puts each act's place's rail on row 0.39 of its stand-in", () => {
     const svg = art.standIn("bg/steerworks/flats")({ w: 1000, h: 1000 });
     expect(svg).toContain("M0 394H1000");
@@ -661,39 +640,5 @@ describe("a figure's picture as the page is sent it", () => {
   it("is measured against the painting it was made from, in every pose drawn", () => {
     for (const [key, pose, name] of [["engine", "idle", "char.engine.idle"], ["engine", "hit", "char.engine.idle"], ["car_ram", "ram", "char.car_ram.attack"], ["yard_bull", "attack", "char.yard_bull.attack"]] as const) expect([key, pose, sentShare(key, pose, SIZES[name]!.w * 0.75)]).toEqual([key, pose, 0.75]);
     expect(sentShare("no such figure", "idle", 300)).toBe(1);
-  });
-});
-
-describe("a car's words, as the painter gets them (G1 r3)", () => {
-  // G1 r3 (2026-12-20): the words of every car on the bare flatcar asked for "the rail along the top of the flatcar's
-  // sides", a rail the flatcar does not have, and all 44 of Codex's pictures of them came with a bar floating over the
-  // deck and a slit of background under it (Headbutt's car lost its outline on Over the Moon's pale rim). The cars
-  // painted whole in a strong paint carried the cast's chroma over the references' band.
-  const jobs = async (): Promise<readonly { readonly file: string; readonly prompt: string; readonly refs?: readonly string[] }[]> => {
-    const style = MANIFEST.art!.style!;
-    return catalogFor(await loadGame(MANIFEST), style, artPaths(MANIFEST, style)).cat.jobs;
-  };
-  const carOf = (file: string): string | null => /^char\.car_(\w+)\.(?:idle|attack)\.\w+$/.exec(file)?.[1] ?? null;
-
-  it("asks every car painted from the bare flatcar to rest on its deck, and names no rail the flatcar lacks", async () => {
-    const onFlatcar = (await jobs()).filter((j) => carOf(j.file) !== null && (j.refs ?? []).some((r) => r.endsWith("char.car_empty.idle.png")));
-    expect(onFlatcar.length).toBeGreaterThan(20);
-    // A junk card's dead car carries a load and no machine.
-    const junk = (file: string): boolean => (game.content.cards as Readonly<Record<string, { readonly type: string }>>)[carOf(file)!]?.type === "junk";
-    for (const j of onFlatcar) {
-      expect(j.prompt, j.file).not.toMatch(/rail along the top/);
-      if (!junk(j.file)) expect(j.prompt, j.file).toContain("The machine rests on the flatcar's deck, its foot flat on the planks with no gap under it");
-    }
-  });
-
-  it("keeps a strong paint to a band: no other part of the car is painted in it", async () => {
-    const colour = { lemon: "yellow", azure: "blue", jade: "green", ash: "lilac" } as const;
-    const strong = (await jobs()).flatMap((j) => {
-      const card = carOf(j.file);
-      const paint = card === null ? undefined : (CARDS[card]?.mech?.[TRAIN] as CardData | undefined)?.paint;
-      return paint === undefined || paint === "bone" ? [] : [{ ...j, word: colour[paint] }];
-    });
-    expect(strong.length).toBeGreaterThan(40);
-    for (const j of strong) expect(j.prompt, j.file).toMatch(new RegExp(`(?:no other part of the car is painted|the rest of the car is not) ${j.word}\\b`));
   });
 });

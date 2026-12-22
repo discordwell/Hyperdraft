@@ -21,7 +21,7 @@ import { bossName, underOf } from "../chart.tsx";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
 import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
-import { termPages } from "../../../../packages/shell/src/wiki/search.ts";
+import { termPages } from "../../../../packages/shell/src/wiki/pages.ts";
 import client from "../index.tsx";
 import { faceOf, pageObs } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";

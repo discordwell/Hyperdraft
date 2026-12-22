@@ -4,7 +4,7 @@
 //
 // - `differ`: the front page, for a player who knows the genre: what is standard, then what is different, each with the
 //   rules that give it in full. Its figures are read from the pack.
-// - `lastAct`: the foes first met in Act 3, and its fights, have no page and are named nowhere on the site; an example
+// - `lastAct`: the foes first met in Act 3, and its fights, have no page and are named nowhere on the site but behind a press on its plan page; an example
 //   fought there calls its foe "the foe" (test/wiki-site.test.ts reads the built site for their names).
 // - `drawn`, `pictures`: every card, fitting and foe is the art run's final, as the client shows it; the client draws its
 //   glyphs in code, and the wiki shows those. A fight's place is its act's plate, which the finals name by the act.
@@ -92,7 +92,7 @@ const PICTURES: Readonly<Record<string, string>> = Object.fromEntries(Object.val
 /** What each glyph of an intent means, by the client's name for it (client/glyphs.tsx); the drawings are the client's. */
 const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   hit: { title: "Hit", line: "It hits you for the number beside it. Your Block takes the hit first." },
-  "car-hit": { title: "Hits a carriage", line: "It hits the carriage its intent names for the number beside it. If any of the hit gets past your Block, the carriage is knocked loose." },
+  "car-hit": { title: "Hits a carriage", line: "It hits the carriage it is going for, for the number beside it. If any of the hit gets past your Block, the carriage is destroyed." },
   guard: { title: "Block", line: "It gains the number beside it in Block." },
   drag: { title: "Lays Drag", line: "It adds the number beside it to your Drag." },
   board: { title: "Climbs aboard", line: "It climbs onto one of your carriages, which then sits out." },
@@ -121,7 +121,7 @@ export const wikiData: PackWikiData = {
       `You start with ${numberWord(STARTER.length)} cards: ${DECK}.${JUNK === undefined ? "" : ` On Hard the deck also holds the ${JUNK}, which never leaves it.`}`,
       `Each turn you have ${numberWord(eco.energy)} energy and draw ${numberWord(game.content.tuning.draw)} cards. When you end your turn, the cards left in your hand go to your discard pile.`,
       "Foes show what they will do before they act. Block takes a hit before you do, and what is left of it goes when your next turn starts.",
-      `After a fight you heal ${eco.healAfterCase.regular} health (${eco.healAfterCase.hard} on Hard), take some scrip, and take one of ${numberWord(eco.offerSize ?? 0)} cards or skip them. Scrip is money.`,
+      `After a fight you heal ${eco.healAfterCase.regular} health (${eco.healAfterCase.hard} on Hard), take some money, and take one of ${numberWord(eco.offerSize ?? 0)} cards or skip them.`,
       "Fittings are this game's relics: each one changes a rule for the rest of the run. You find them in hard fights, at a Find and in the shop.",
       "There are three acts. Each is a map of stops with a boss at its end. A stop is a fight, a hard fight, a Pick-up, a Find, Water, a Shop or an Unknown. If you lose all your health the run is over.",
     ],
@@ -158,12 +158,12 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Foes ahead, alongside and aboard",
-        text: "Most foes ahead lay Drag. A foe alongside hits you, or the carriage its intent names. A foe aboard climbs onto a carriage, and that carriage does nothing until you beat the foe. Your carriages choose who they hit: a foe on a carriage first, then one ahead, then one alongside.",
+        text: "Most foes ahead lay Drag. A foe alongside goes for a carriage or for you. A foe aboard climbs onto a carriage, and that carriage does nothing until you beat the foe. Your carriages choose who they hit: a foe on a carriage first, then one ahead, then one alongside.",
         rules: rules("train.foes", "train.sit-out", "train.aim"),
       },
       {
-        title: "Carriages get knocked loose",
-        text: `Your Block takes a hit on a carriage first. If any of the hit gets past, the carriage takes up to ${t.hold} of it and is knocked loose, and you take the rest. Its card goes to your discard pile, so you can draw it and lay it again.`,
+        title: "Carriages get destroyed",
+        text: `Your Block takes a hit on a carriage first. If any of the hit gets past, the carriage takes up to ${t.hold} of it and is destroyed, and you take the rest. Its card goes to your discard pile, so you can draw it and lay it again.`,
         rules: rules("train.car-hit", "train.leaves"),
       },
       {

@@ -15,7 +15,7 @@ import { Odds, alike } from "./odds.ts";
 import type { Point } from "./odds.ts";
 import type { Act, Form, Hidden, Kind, Offer, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
 import { usualRoute } from "./plan.ts";
-import { PLAN_WORDS as W, cap, count, luckSays, offerCount, partsOf, percent, span } from "./words.ts";
+import { PLAN_WORDS as W, actWord, cap, count, luckSays, offerCount, partsOf, percent, span } from "./words.ts";
 
 /** What the page round it brings. */
 export type PlanFrame = {
@@ -42,7 +42,10 @@ const MARKS: Readonly<Record<Stop["as"], string>> = {
 const SPRITE = `<svg class="pl-sprite" aria-hidden="true">${Object.entries(MARKS).map(([k, d]) => `<symbol id="pl-m-${k}" viewBox="0 0 16 16">${d}</symbol>`).join("")}</svg>`;
 const mark = (as: Stop["as"]): string => `<svg class="pl-m" viewBox="0 0 16 16" aria-hidden="true"><use href="#pl-m-${as}"/></svg>`;
 
-const shut = (h: Hidden, rich: (s: string) => string): string => `<details class="pl-shut"><summary>${esc(h.title)}</summary><div>${h.lines.map((l) => `<p>${rich(l)}</p>`).join("")}</div></details>`;
+const SHUT = "pl-shut";
+/** A page's text without what stands behind a press on it. */
+export const openText = (html: string): string => html.replace(new RegExp(`<details class="${SHUT}">.*?</details>`, "gs"), "");
+const shut = (h: Hidden, rich: (s: string) => string): string => `<details class="${SHUT}"><summary>${esc(h.title)}</summary><div>${h.lines.map((l) => `<p>${rich(l)}</p>`).join("")}</div></details>`;
 
 // ---------------------------------------------------------------------------
 // The way
@@ -117,7 +120,7 @@ function wayView(plan: RunPlan, frame: PlanFrame, rich: (s: string) => string): 
 // What each stop gives
 
 function offerHtml(plan: RunPlan, o: Offer, frame: PlanFrame, rich: (s: string) => string): string {
-  const when = [...(o.chance === undefined || o.chance >= 1 ? [] : [`${percent(o.chance)} of the time`]), ...(o.acts === undefined ? [] : [`in ${o.acts.map((a) => plan.acts[a - 1]?.name ?? `Act ${a}`).join(" and ")} only`])];
+  const when = [...(o.chance === undefined || o.chance >= 1 ? [] : [`${percent(o.chance)} of the time`]), ...(o.acts === undefined ? [] : [`in ${o.acts.map((a) => actWord(plan, a - 1)).join(" and ")} only`])];
   const parts = partsOf(plan, o).map((p, _, all) => {
     const head = all.length === 1 ? "" : `<b>${esc(count(p.n, p.what))}</b> `;
     if (p.odds.length === 0) return `<p>${head}Any of ${p.of}, each as likely.</p>`;
@@ -129,7 +132,7 @@ function offerHtml(plan: RunPlan, o: Offer, frame: PlanFrame, rich: (s: string) 
   const once = [...new Set(o.draws.map((d) => plan.pools[d.pool]!.leaves))];
   const kinds = [...new Set(o.draws.flatMap((d) => plan.pools[d.pool]!.holds.map((h) => plan.things.find((t) => t.id === h.id)!.kind)))];
   const again = once.includes("owned") ? `One you have never comes again.` : once.includes("seen") ? `One you have seen does not come again${kinds.length === 1 ? ` until every ${plan.kinds.find((k) => k.id === kinds[0])!.one} has` : ""}.` : "";
-  const improved = (o.improved ?? []).flatMap((p, i) => (p > 0 ? [`${plan.acts[i]?.name ?? `Act ${i + 1}`} ${percent(p)}`] : []));
+  const improved = (o.improved ?? []).flatMap((p, i) => (p > 0 ? [`${actWord(plan, i)} ${percent(p)}`] : []));
   const price = Object.entries(o.price ?? {});
   const small = [
     ...(price.length === 0 ? [] : [`Costs: ${price.map(([r, n]) => `${r} ${n}`).join(", ")}.`]),
@@ -190,7 +193,7 @@ function sources(plan: RunPlan, odds: Odds, id: string): string {
       return [...crew.values()].flatMap((w) => (w.offers ?? []).filter(holds).map((o) => row(w.name, o, (a) => (plan.acts[a]!.who?.[s.id] ?? []).some((x) => x.name === w.name))));
     }),
   ].filter((r) => r !== "");
-  return rows.length === 0 ? "" : `<table class="pl-src"><caption>How often one of them has it</caption><thead><tr><th scope="col"></th><th scope="col"></th>${plan.acts.map((a) => `<th scope="col">${esc(a.name)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
+  return rows.length === 0 ? "" : `<table class="pl-src"><caption>How often one of them has it</caption><thead><tr><th scope="col"></th><th scope="col"></th>${plan.acts.map((_, i) => `<th scope="col">${esc(actWord(plan, i))}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
 }
 
 function listView(plan: RunPlan, kind: Kind, frame: PlanFrame, rich: (s: string) => string): string {
@@ -212,7 +215,7 @@ function listView(plan: RunPlan, kind: Kind, frame: PlanFrame, rich: (s: string)
     const o = odds.get(t.id);
     const href = frame.href?.(t.id) ?? null;
     const forms = t.forms.map((f, i) => `<div class="pl-form" data-step="${i}"><span class="pl-step">${esc(steps[i] ?? "")}${f.name === undefined || f.name === `${t.name}+` ? "" : ` · ${esc(f.name)}`}</span>${formHtml(f, i === 0 ? null : t.forms[0]!, rich)}</div>`).join("");
-    const cells = o === undefined ? `<p class="pl-from">${esc(t.from ?? "No stop offers it.")}</p>` : `<div class="pl-ends">${plan.acts.map((a, i) => `<span><small>${esc(i === plan.acts.length - 1 ? "End" : a.name)}</small><b data-end="${i}">${percent(o.along[ends[i]!]!.free)}</b></span>`).join("")}</div>`;
+    const cells = o === undefined ? `<p class="pl-from">${esc(t.from ?? "No stop offers it.")}</p>` : `<div class="pl-ends">${plan.acts.map((_, i) => `<span><small>${esc(i === plan.acts.length - 1 ? "End" : actWord(plan, i))}</small><b data-end="${i}">${percent(o.along[ends[i]!]!.free)}</b></span>`).join("")}</div>`;
     const picture = art(t);
     return `<li class="pl-row" data-id="${esc(t.id)}" data-name="${esc(t.name)}" data-rarity="${esc(t.rarity ?? "")}" data-rank="${Math.max(0, rarities.indexOf(t.rarity ?? ""))}" data-find="${esc(`${t.name} ${t.forms.map((f) => f.text).join(" ")} ${t.rarity ?? ""}`.toLowerCase())}">
 <div class="pl-name">${picture === "" ? "" : `<span class="pl-pic">${picture}</span>`}<span><b>${href === null ? esc(t.name) : `<a href="${esc(href)}">${esc(t.name)}</a>`}</b>${t.rarity === undefined || t.rarity === "" ? "" : `<small>${esc(cap(t.rarity))}</small>`}</span></div>

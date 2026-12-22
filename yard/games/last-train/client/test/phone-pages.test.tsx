@@ -265,7 +265,7 @@ describe("the pages between fights on a phone", () => {
   // Pick-up) and nothing for a Fight, a Find, an Unknown or the line's end. The desk's key says all of them.
   it("gives every kind of stop in the open key its term, so the key held lists what each one is", () => {
     const seen = new Set<string>();
-    for (const id of ["run-ways", "run-offer", "rest"]) {
+    for (const id of ["run-ways", "run-offer", "rest", "seam-1"]) {
       const { model, box, store } = onPhone(id, PHONES[1]!, "touch");
       const dealt = chartWords(mapOf(pageObs(model)?.inner)!);
       // No frame's chart is dealt an Unknown: one stands at its end.

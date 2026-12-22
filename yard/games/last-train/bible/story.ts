@@ -522,7 +522,7 @@ const act3: Scene[] = [
 
   // ---- the pool (10) ----
   fight("a3-pack", 3, 2, "Coyotes",
-    say("yokemate", "There are coyotes on the roof of the back carriage, and they're the size of ponies."),
+    say("yokemate", "Coyotes! They're after the roof of the back carriage, and they're the size of ponies."),
     say("player", "I didn't know coyotes could ride a train.")),
   fight("a3-hounds", 3, 3, "The Hounds",
     say("stoker", "Those are his own hounds. They're faster than his horse."),
@@ -625,7 +625,7 @@ export const story: Bible = {
     { path: "loss/answer", text: "I'll take it again.", story: true },
     // 6.3: the trader at her stops, one line an act, and the stoker at a water tower.
     { path: "shop/act-1", text: "What'll it be, dear? I take CowTrain money, and I don't ask whose it was.", story: true },
-    { path: "shop/act-2", text: "Prices are up in the works, dear. Everything's dearer in a company town.", story: true },
+    { path: "shop/act-2", text: "I'm not meant to trade in the works, dear. We'll keep it quiet.", story: true },
     // LN276 (T2 referee finding 5): said at every Shop stop of Act 3, so it is true at each, not only the last.
     { path: "shop/act-3", text: "Cash only up here, dear. Nobody comes back down to pay.", story: true },
     { path: "water/line", text: "Water tower coming up. I'll swing the spout across, and you get a drink.", story: true },

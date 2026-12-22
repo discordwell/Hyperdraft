@@ -50,6 +50,16 @@ class Eased {
   }
 }
 
+/**
+ * Turns a figure's layer from the px of its picture on the page to those of its painting: everything drawn on a figure
+ * is laid out in the painting's px, and the page is sent a smaller copy (sent.ts).
+ */
+export function inPainting(at: { readonly art: string; readonly pose: string; readonly w: number }, layer: Container): void {
+  const k = sentShare(at.art, at.pose, at.w);
+  layer.scale.set(layer.scale.x * k, layer.scale.y * k);
+  layer.pivot.set(layer.pivot.x / k, layer.pivot.y / k);
+}
+
 export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const travel = new Travel();
   const ride = new Ride(travel);
@@ -192,10 +202,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     },
     dress(who, at, layer) {
       if (going === null) return false;
-      // Everything drawn on a figure is laid out in its painting's px, and the page is sent a smaller copy (sent.ts).
-      const k = sentShare(at.art, at.pose, at.w);
-      layer.scale.set(layer.scale.x * k, layer.scale.y * k);
-      layer.pivot.set(layer.pivot.x / k, layer.pivot.y / k);
+      inPainting(at, layer);
       return gear.dress(who, at, layer, going);
     },
     camera: () => camera,
