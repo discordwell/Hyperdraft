@@ -8,8 +8,10 @@ import { SCHEMA, addEnemy, arrivalOrigin, cloneState, createCard, createLog, enc
 import { fallOf } from "../state.ts";
 import type { Cause, FallState, Follower } from "../types.ts";
 import { PLAY } from "../types.ts";
+import { shownStrikes } from "./block.ts";
 import { cardOf, caseOf, faceAt, keepsakeOf, keepsakeWords, wordsOf } from "./data.ts";
-import { byId, hunterOf, kinOf, powerOf, ready, toughnessOf } from "./floor.ts";
+import { byId, foeMark, foeRead, hunterOf, kinOf, kinPower, powerOf, ready, toughnessOf } from "./floor.ts";
+import { showMarks } from "./foes.ts";
 import { Ctx } from "./lines.ts";
 import { costNow, manaNow } from "./mana.ts";
 import { fallActs, fallCardOp, fallPlays } from "./play.ts";
@@ -32,16 +34,18 @@ export type Yield = {
   readonly bodies: number;
   readonly power: number;
   readonly toughness: number;
+  /** Strikes of the hunt halved: a hunter Dazzled is one, a strike that misses is two. */
+  readonly stops: number;
   /** Her health kept. */
   readonly health: number;
 };
-const KEYS = ["hunter", "sting", "kills", "food", "cards", "mana", "bodies", "power", "toughness", "health"] as const satisfies readonly (keyof Yield)[];
-export const NOTHING: Yield = { hunter: 0, sting: 0, kills: 0, food: 0, cards: 0, mana: 0, bodies: 0, power: 0, toughness: 0, health: 0 };
+const KEYS = ["hunter", "sting", "kills", "food", "cards", "mana", "bodies", "power", "toughness", "stops", "health"] as const satisfies readonly (keyof Yield)[];
+export const NOTHING: Yield = { hunter: 0, sting: 0, kills: 0, food: 0, cards: 0, mana: 0, bodies: 0, power: 0, toughness: 0, stops: 0, health: 0 };
 const less = (a: Yield, b: Yield): Yield => Object.fromEntries(KEYS.map((k) => [k, a[k] - b[k]])) as Yield;
 export const plus = (a: Yield, b: Yield, by = 1): Yield => Object.fromEntries(KEYS.map((k) => [k, a[k] + by * b[k]])) as Yield;
 
 /** What each part of a yield is worth in health, in the middle of a fight. */
-const PRICE: Yield = { hunter: 0.55, sting: 0.8, kills: 4, food: 0.3, cards: 1.8, mana: 0.6, bodies: 0.5, power: 1.8, toughness: 0.5, health: 1 };
+const PRICE: Yield = { hunter: 0.55, sting: 0.8, kills: 4, food: 0.3, cards: 1.8, mana: 0.6, bodies: 0.5, power: 1.8, toughness: 0.5, stops: 3, health: 1 };
 export const priceOf = (y: Yield): number => KEYS.reduce((v, k) => v + PRICE[k] * y[k], 0);
 
 /** What a card does as it is played, its own body apart; what its body adds each round it strikes or guards; what it does as it sinks. */
@@ -58,15 +62,17 @@ const at = (game: Game, state: GameState): At => {
   return { es, s: fallOf(es)! };
 };
 
-const states = new WeakMap<object, GameState>();
+const states = { alone: new WeakMap<object, GameState>(), beside: new WeakMap<object, GameState>() } as const;
+/** Whether the hunter has kin beside it: what a card does may be another thing where there are none. */
+export type With = keyof typeof states;
 /** The middling fight, as a turn of hers starts. */
-function middling(game: Game): GameState {
-  let state = states.get(game.content);
-  if (state === undefined) states.set(game.content, (state = setUp(game)));
+function middling(game: Game, kin: With): GameState {
+  let state = states[kin].get(game.content);
+  if (state === undefined) states[kin].set(game.content, (state = setUp(game, kin)));
   return cloneState(state);
 }
 
-function setUp(game: Game): GameState {
+function setUp(game: Game, kin: With): GameState {
   // The first hunt of the pack that brings kin: the plainest there is.
   const all = Object.values(game.content.cases);
   const where = all.find((c) => Object.keys(caseOf(game, c.id).arrivals ?? {}).length > 0) ?? all[0]!;
@@ -107,11 +113,21 @@ function setUp(game: Game): GameState {
   s.looks = [];
   Object.assign(s.ledger.fight, { inks: 1, inkcards: 1, mysunk: 2, allsunk: 3 });
   const kind = kinOf(es)[0]?.enemy ?? Object.values(game.content.enemies).find((e) => (e.mech?.["fall"] as { role?: string } | undefined)?.role === "kin")?.id;
-  while (kind !== undefined && kinOf(es).length < 2) addEnemy(es, kind, { origin: arrivalOrigin(es, kind), cast: null, ownStep: null, from: null });
+  if (kin === "alone") es.enc.enemies = es.enc.enemies.filter((e) => e === hunterOf(es));
+  else while (kind !== undefined && kinOf(es).length < 2) addEnemy(es, kind, { origin: arrivalOrigin(es, kind), cast: null, ownStep: null, from: null });
+  // They strike for 1: a blow is felt by those who answer blows, and nobody sinks of the round itself.
+  for (const e of kinOf(es)) foeMark(s, e.uid).growth -= kinPower(es, s, e) - 1;
+  const most = Math.max(1, ...shownStrikes(es).filter((x) => x.foe === hunter.uid).map((x) => x.amount));
+  foeMark(s, hunter.uid).growth -= most - 1;
+  showMarks(es, s, hunter.uid);
   return state;
 }
 
-function read({ es, s }: At, mana: number, but: { readonly card?: number; readonly body?: number }): Yield {
+/** What is gone once the round ends, read just before it does: her mana, and what the hunt's strikes have lost. */
+type Turn = { readonly mana: number; readonly stops: number };
+const inTurn = ({ es, s }: At): Turn => ({ mana: manaNow(s), stops: es.enc.enemies.reduce((n, e) => n + Math.min(1, foeRead(s, e.uid).dazzled), 0) + 2 * (s.flags["turn.miss"] ?? 0) });
+
+function read({ es, s }: At, { mana, stops }: Turn, but: { readonly card?: number; readonly body?: number }): Yield {
   let bodies = 0;
   let power = 0;
   let toughness = 0;
@@ -124,7 +140,7 @@ function read({ es, s }: At, mana: number, but: { readonly card?: number; readon
   const hunter = hunterOf(es);
   return {
     hunter: LONG - (hunter?.hp ?? 0), sting: hunter === null ? 0 : (s.foes[String(hunter.uid)]?.stung ?? 0), kills: -kinOf(es).length, food: s.fall,
-    cards: es.enc.piles.hand.filter((h) => (h.uid as number) !== but.card).length + es.enc.piles.window.length / 2, mana, bodies, power, toughness, health: es.run.hp,
+    cards: es.enc.piles.hand.filter((h) => (h.uid as number) !== but.card).length + es.enc.piles.window.length / 2, mana, bodies, power, toughness, stops, health: es.run.hp,
   };
 }
 
@@ -150,27 +166,27 @@ function aTurn({ es, s }: At): void {
 
 const known = new WeakMap<object, Map<string, Deeds>>();
 /** What this card does at this tier, by doing it once. */
-export function deedsOf(game: Game, card: string, tier: number): Deeds {
+export function deedsOf(game: Game, card: string, tier: number, kin: With): Deeds {
   let of = known.get(game.content);
   if (of === undefined) known.set(game.content, (of = new Map()));
-  const key = `${card}+${tier}`;
+  const key = `${card}+${tier} ${kin}`;
   let d = of.get(key);
-  if (d === undefined) of.set(key, (d = learn(game, card, tier)));
+  if (d === undefined) of.set(key, (d = learn(game, card, tier, kin)));
   return d;
 }
 
-function learn(game: Game, card: string, tier: number): Deeds {
+function learn(game: Game, card: string, tier: number, kin: With): Deeds {
   const data = cardOf(game, card);
   if (data === null) return { played: NOTHING, strikes: NOTHING, guards: NOTHING, sinks: NOTHING };
   const body = faceAt(data, tier).body;
   const plain = faceAt(data, tier).rule.length === 0 && faceAt(data, tier).keywords.length === 0;
-  const played = playedOf(game, card, tier);
+  const played = playedOf(game, card, tier, kin);
   const face = wordsOf(game, card, tier);
-  if (body === undefined && (face.armed !== null || Object.values(face.on).some((lines) => lines.some((l) => l.where === "keep")))) return { played, strikes: heldOf(game, card, tier), guards: NOTHING, sinks: NOTHING };
+  if (body === undefined && (face.armed !== null || Object.values(face.on).some((lines) => lines.some((l) => l.where === "keep")))) return { played, strikes: heldOf(game, card, tier, kin), guards: NOTHING, sinks: NOTHING };
   if (body === undefined || plain) return { played, strikes: NOTHING, guards: NOTHING, sinks: NOTHING };
   // The same body stands there with its words and without them.
   const stood = (words: boolean, then: (x: At, f: Follower) => Yield): Yield => {
-    const state = middling(game);
+    const state = middling(game, kin);
     const x = at(game, state);
     const { es, s } = x;
     let f: Follower | null = null;
@@ -188,10 +204,9 @@ function learn(game: Game, card: string, tier: number): Deeds {
   const round = (kind: "strike" | "guard" | "act") => (x: At, f: Follower): Yield => {
     aTurn(x);
     if (kind === "act") act(x, f);
-    const mana = manaNow(x.s);
+    const turn = inTurn(x);
     roundEnds(x, kind === "guard" ? f.id : null, kind === "act" ? f.id : null);
-    // Whether it lived through the round is its body's own luck, and no word of it's.
-    return read(x, mana, {});
+    return read(x, turn, {});
   };
   const strikes = beside(round("strike"));
   const acts = (wordsOf(game, card, tier).on.act?.length ?? 0) > 0 ? less(stood(true, round("act")), stood(false, round("strike"))) : null;
@@ -200,17 +215,16 @@ function learn(game: Game, card: string, tier: number): Deeds {
     strikes: acts !== null && priceOf(acts) > priceOf(strikes) ? acts : strikes,
     guards: beside(round("guard")),
     sinks: beside((x, f) => {
-      const mana = manaNow(x.s);
       oneThing(x.es, x.s, () => sink(x.es, x.s, f, RULE));
-      return read(x, manaNow(x.s) - mana, { body: f.id });
+      return read(x, inTurn(x), { body: f.id });
     }),
   };
 }
 
 /** What a trick in one of Maren's arms adds to a round. */
-function heldOf(game: Game, card: string, tier: number): Yield {
+function heldOf(game: Game, card: string, tier: number, kin: With): Yield {
   const run = (held: boolean): Yield => {
-    const state = middling(game);
+    const state = middling(game, kin);
     const x = at(game, state);
     if (held) {
       const uid = createCard(state.run, card as CardId, tier, "encounter", "start");
@@ -218,9 +232,9 @@ function heldOf(game: Game, card: string, tier: number): Yield {
       x.s.kept.push({ card: uid, key: card, tier, num: 0 });
     }
     aTurn(x);
-    const mana = manaNow(x.s);
+    const turn = inTurn(x);
     roundEnds(x, null);
-    return read(x, mana, {});
+    return read(x, turn, {});
   };
   return less(run(true), run(false));
 }
@@ -232,9 +246,9 @@ function act({ es, s }: At, f: Follower): void {
 }
 
 /** The best of the ways to play it there, the round played out after each. */
-function playedOf(game: Game, card: string, tier: number): Yield {
+function playedOf(game: Game, card: string, tier: number, kin: With): Yield {
   const start = (): { readonly x: At; readonly uid: CardUid } => {
-    const state = middling(game);
+    const state = middling(game, kin);
     const uid = createCard(state.run, card as CardId, tier, "encounter", "start");
     const x = at(game, state);
     x.es.enc.piles.hand.push({ uid } as (typeof x.es.enc.piles.hand)[number]);
@@ -245,7 +259,7 @@ function playedOf(game: Game, card: string, tier: number): Yield {
   const idle = start();
   idle.x.es.enc.piles.hand.pop();
   roundEnds(idle.x, null);
-  const without = read(idle.x, 0, {});
+  const without = read(idle.x, { mana: 0, stops: 0 }, {});
   const first = start();
   let best: Yield | null = null;
   for (const way of fallPlays.menu(first.x.es, first.x.s, first.uid).slice(0, 8)) {
@@ -259,28 +273,32 @@ function playedOf(game: Game, card: string, tier: number): Yield {
     if (isTrick && es.enc.piles.hand.some((h) => h.uid === uid)) moveCard(es, s, uid, "spent", RULE);
     s.looks = [];
     const mana = manaNow(s) - (cardOf(game, card)!.kind === "source" ? 27 : left);
+    const { stops } = inTurn(x);
     roundEnds(x, null);
-    const y = less(read(x, mana, { card: uid }), without);
+    const y = less(read(x, { mana, stops }, { card: uid }), without);
     if (best === null || priceOf(y) > priceOf(best)) best = y;
   }
   return best ?? NOTHING;
 }
 
 /** What a keepsake adds to a fight: as it opens, and over three rounds of it. */
-export function keepsakeYield(game: Game, relic: RelicId): Yield {
+export function keepsakeYield(game: Game, relic: RelicId, kin: With): Yield {
   if (keepsakeOf(game, relic) === null) return NOTHING;
   const run = (held: boolean): Yield => {
-    const state = middling(game);
+    const state = middling(game, kin);
     if (held) state.run.relics = [...state.run.relics, relic];
     const x = at(game, state);
     if (held) for (const w of keepsakeWords(game, state.run)) for (const line of w.on.fight ?? []) line.run!(new Ctx(x.es, x.s, { by: "keepsake", key: relic }));
     let mana = 0;
+    let stops = 0;
     for (let i = 0; i < 3; i++) {
       aTurn(x);
-      mana += manaNow(x.s);
+      const turn = inTurn(x);
+      mana += turn.mana;
+      stops += turn.stops;
       roundEnds(x, null);
     }
-    return read(x, mana, {});
+    return read(x, { mana, stops }, {});
   };
   return less(run(true), run(false));
 }
