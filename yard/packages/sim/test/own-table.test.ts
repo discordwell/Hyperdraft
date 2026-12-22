@@ -33,7 +33,8 @@ describe("the table a player drafts by when it names none", () => {
 
   it("is a game's own where its folder holds one, and the prior where it holds none and the shipped one is another's", async () => {
     const read: Record<string, boolean> = {};
-    for (const id of readdirSync(GAMES).filter((g) => existsSync(join(GAMES, g, "game.json")))) {
+    // A game played by its own rules (its manifest's "rules": "own") has no run of core's, and none of our players.
+    for (const id of readdirSync(GAMES).filter((g) => existsSync(join(GAMES, g, "game.json")) && manifestOf(g).rules !== "own")) {
       const game = await loadGame(gameRefOf(manifestOf(id)));
       const own = join(GAMES, id, OWN_TABLE);
       const table = tableFor(game);
