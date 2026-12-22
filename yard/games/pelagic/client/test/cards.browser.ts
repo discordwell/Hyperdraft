@@ -106,7 +106,7 @@ for (const id of cards)
         made++;
         if (!want.ok || JSON.stringify(mine) !== JSON.stringify(engine.observe(want.state))) {
           const same = JSON.stringify(mine) === JSON.stringify(engine.observe(s));
-          fault(what, `drops ${drops.join(" then ")}`, same ? "nothing was played" : "another play was made", "followers", JSON.stringify(idsOf(mine)), "for", want.ok ? JSON.stringify(idsOf(engine.observe(want.state))) : want.error);
+          fault(what, `drops ${drops.join(" then ")}`, same ? "nothing was played" : "another play was made", "followers", JSON.stringify(idsOf(mine)), "for", want.ok ? JSON.stringify(idsOf(engine.observe(want.state))) : "no play the engine takes");
           await see(`${what}-fault`);
         }
       }
