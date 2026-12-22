@@ -46,7 +46,7 @@ import { LandingCount } from "../sum.tsx";
 import { LINE_UID, LandMark, NextIn, SkateMark, Sticker, landRect, landings, lineFace, offWords, skateEnd } from "../line.tsx";
 import { herOf, holdsPart, stampOf } from "../fight.tsx";
 import { HandStamp } from "../line.tsx";
-import type { FightLayout, Shape } from "../shape.tsx";
+import type { FightLayout, Shape, SkateObs } from "../shape.tsx";
 import { DROP, VALUE, ZONE, mechOf, pageObs } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
 import { encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, nameInSight, nameNeeds, overFallen, placeIn, presentedHand, standing } from "../table.tsx";
@@ -383,6 +383,8 @@ export function PhoneFight(props: Props) {
       {mech !== null && <PhoneLine line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} />}
       {mech !== null && dealt && <NextIn next={mech.line.next} style={{ right: PHONE.edge, top: l.stage.y + PHONE.gap }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} phone />}
+      {/* Under what her parts do and what is said, which stand over it. */}
+      {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} touch />}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.0 }} />
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }} unit={0.62} />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={20} wide={box.size.w} />
@@ -391,9 +393,8 @@ export function PhoneFight(props: Props) {
       {(m.said != null || (m.greeted !== true && opening.length > 0)) && (
         <SaidBeside lines={m.said != null ? saidLines(m.said, mech) : opening} l={l} box={box} attrs={m.said != null ? { "data-said": m.said.ev } : { "data-spoken": "" }} />
       )}
-      {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} touch />}
       {crowd !== null && dealt && <CrowdSign crowd={crowd} phone style={{ left: besideHer(l).x, bottom: box.size.h - l.hero.plate.y + 3 }} />}
-      {crowd !== null && dealt && <CrowdAsk crowd={crowd} says={wholeLine(enc.stage.line)} rect={l.stage} phone />}
+      {crowd !== null && dealt && <CrowdAsk crowd={crowd} says={wholeLine(enc.stage.line)} rect={l.stage} phone guest={(o as SkateObs).trace !== undefined} />}
       {crowd !== null && dealt && (
         <div style={{ ...at(l.stage), zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>
           <TurnedUp o={o} w={l.stage.w} h={l.stage.h} side="right" />

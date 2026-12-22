@@ -12,7 +12,8 @@
 //   of another. A plan (the long ride, the slam, the purse) bars none: it is made of tricks of every kind.
 //
 // What one part does to a run is any of these rows with the part named after it, over the same seeds: `careful+wood_chipper`
-// finds it in the first parts she is offered, in place of one of them, and takes it; `careful-wood_chipper` never has it.
+// finds it in the first parts she is offered, in place of one of them, and takes it (one that only a shop sells, in the
+// first shop where she can pay for it); `careful-wood_chipper` never has it.
 //
 //   node games/only-skating/players/rows.ts --rows blind,habits,careful --runs 60 [--from 0] [--workers 4] --out rows.jsonl
 //   node games/only-skating/players/rows.ts --read rows.jsonl [more.jsonl]
@@ -23,7 +24,7 @@
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import type { GameState, LegalAction, Observation, RelicId } from "../../../packages/core/src/index.ts";
+import type { Action, GameState, LegalAction, Observation, RelicId } from "../../../packages/core/src/index.ts";
 import { actionKey, compareRiskWrites, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import type { Bot, BotSpec, Decision, PublicModel } from "../../../packages/sim/src/index.ts";
 import { makeBot, parseFlags, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
@@ -31,6 +32,7 @@ import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, PART_KEYS, STARTER, part } from "../content/keys.ts";
 import type { PartKey } from "../content/keys.ts";
+import { PARTS } from "../content/parts.ts";
 import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { playerFlags } from "./forks.ts";
@@ -135,11 +137,21 @@ export const playerOf = (row: string): Bot => {
   return named === null || gives ? bot : new WithoutBot(bot, named);
 };
 
-/** The parts she is offered now, or null. */
-const partsOffered = (state: GameState): readonly RelicId[] | null => {
-  const head = state.screen.screen === "reward" ? state.screen.queue[0] : undefined;
-  return head?.choice === "prizeRelic" || head?.choice === "eliteRelic" || head?.choice === "bossRelic" ? head.options : null;
-};
+/** This state with a part in the place of the first of those before her, and the act that takes it: at the first parts she is offered, or, for one only a shop sells, in a shop where she can pay for it. Null anywhere else. */
+function given(state: GameState, relic: RelicId): { readonly state: GameState; readonly takes: Action } | null {
+  const s = structuredClone(state);
+  if (PARTS[relic as string as PartKey].from === "shop") {
+    const at = s.screen.screen === "fence" ? s.screen.stock.relics : [];
+    const i = at.findIndex((x) => !x.sold && x.price <= s.run.gold);
+    if (i < 0) return null;
+    at[i] = { ...at[i]!, relic };
+    return { state: s, takes: { t: "buyRelic", relic } };
+  }
+  const head = s.screen.screen === "reward" ? s.screen.queue[0] : undefined;
+  if ((head?.choice !== "prizeRelic" && head?.choice !== "eliteRelic" && head?.choice !== "bossRelic") || head.options.length === 0) return null;
+  (head.options as RelicId[]).splice(0, 1, relic);
+  return { state: s, takes: { t: "takeRelic", relic } };
+}
 
 const keyOf = new Map(Object.keys(FIGHTS).map((k) => [k.replace(/-/g, "_"), k]));
 
@@ -168,14 +180,13 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row), 
       won = (s as { readonly result?: string }).result === "won";
       break;
     }
-    const parts = owes === null ? null : partsOffered(state);
-    if (owes !== null && parts !== null && parts.length > 0) {
-      state = structuredClone(state);
-      (partsOffered(state) as RelicId[]).splice(0, 1, owes);
+    const gift = owes === null ? null : given(state, owes);
+    if (gift !== null) {
+      state = gift.state;
+      owes = null;
     }
-    const legal = legalAction(game, state, owes !== null && parts !== null && parts.length > 0 ? actionKey({ t: "takeRelic", relic: owes }) : bot.decide(observe(game, state), publicModel(game, state)).key);
+    const legal = legalAction(game, state, gift !== null ? actionKey(gift.takes) : bot.decide(observe(game, state), publicModel(game, state)).key);
     if (legal === null) throw new Error("the player chose what is not legal");
-    if (legal.action.t === "takeRelic" && legal.action.relic === owes) owes = null;
     const eaten = /^mech:line:feed:(\d+)$/.exec(legal.key as string);
     if (eaten !== null) fed.push(Object.entries(state.run.deck).find(([uid]) => uid === eaten[1])![1].card as string);
     if (legal.action.t === "endTurn" && open !== null && ++open[3] > ENDLESS) {
