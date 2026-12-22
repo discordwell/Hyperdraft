@@ -12,7 +12,7 @@
 | `content/index.ts` | cards, foes, fights, relics, statuses, the map, the economy, and the rule of its own |
 | `content/events.ts` | the stops where nobody fights: a choice, its price, what it gives |
 | `client/fight.tsx`, `table.tsx` | the fight's screen, and where each figure stands on it |
-| `client/views.tsx`, `event.tsx` | every other page: map, shop, rest, rewards, events |
+| `client/views.tsx`, `event.tsx` | every other page: map (`MAP_RUNS`: up, down or across), shop, rest, rewards, events |
 | `client/skin.tsx`, `art.tsx`, `glyphs.tsx`, `dress.tsx` | its look: colours and type, pictures, symbols, frames |
 | `client/beats.tsx`, `audio.ts` | what a thing that happens looks like and sounds like |
 | `client/engine.tsx`, `slice.tsx`, `facts.tsx`; `wiki/` | how the page plays the rules and what it tells a test, rarely touched; its rule words |
@@ -24,10 +24,20 @@ same ones, and a card's text is printed from them (`packages/core/src/text/rende
 
 ## A rule of its own
 
-When the game's idea is not a verb, it is a module: hooks as a turn starts and ends, state in the fight and in the run, words of its own. The
-starter's is `plain`, at the end of `content/index.ts`, and holds only its events: give it `keepsBlock: () => 5` and up to 5 Block stays from turn
-to turn. `games/mothlight/mechanics/wick.ts` is a whole one in 68 lines, and `packages/core/src/mechanic.ts` lists what a module may do. A game the
-shared rules do not fit writes its own and says `"rules": "own"` in `game.json` (`games/broadside`).
+When the game's idea is not a verb, it is a module. The starter's is the cold, at the end of `content/index.ts`: foes and snow add to a number, and
+at 10 it hurts. It is there to be replaced, and has every part a rule needs:
+
+| Part | Where | What it gives |
+|---|---|---|
+| the word | `cold(4)`, which is `{ op: "mech", id: "cold", ev: "cold", n: 4 }` | goes on a card's face or in a foe's move, beside `hit(6)` |
+| what it does | `cardOp` for a card, `enemyOp` for a foe | `apply` changes the state (`dealHit` for damage), `text` is what the card or the foe's chip says |
+| the number | `counts` | stands over the hero's head, `4/10`; with `on: "foe"`, on each foe's plate. `client/counts.tsx` draws it |
+| its symbol | `DRAWN` in `client/glyphs.tsx`, under the word's name | the foe's chip, the card's window, the count |
+| its page of RULES | `counts` `says`, and `rules`; other words in `wiki/terms.ts` | opened by pressing the number |
+
+`packages/core/src/mechanic.ts` lists the rest a module may do: as a turn starts or ends, as a card is drawn, between fights. A line is enough for
+some, as `keepsBlock: () => 5`, which lets 5 Block stay. A game the shared rules do not fit writes its own and says `"rules": "own"` in `game.json`
+(`games/broadside`).
 
 ## A game with rules of its own
 
@@ -48,7 +58,7 @@ help them:
 
 | Command | What it does |
 |---|---|
-| `pnpm yard play --game X --live` | serves it, and shows each save |
+| `pnpm yard play --game X --live` | serves it, shows each save, and says a type error over the page |
 | `pnpm yard playable --game X` | plays it through in under a minute: sixty runs of the rules and one in a browser. Before every link |
 | `node loops/page-speed.ts --game X` | after `pnpm client:build --game X`: the wait from the press on Hard until the page moves freely, and the milliseconds of a frame, its draw calls and triangles, where the run begins and in a fight. On a machine with a graphics card |
 | `pnpm play --game X` | the same game in the terminal, for reading what a fight really says |
