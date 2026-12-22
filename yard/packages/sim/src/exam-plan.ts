@@ -140,7 +140,9 @@ export function planOf(sat: readonly Sat[], { players, deckRuns, kinds: allKinds
         return job("kinds", "try", { cards: fileOf(list), salts: 1 });
       });
       if (tries.length > 0) starts[`${build}.try`] = seedsOf("dev", TRY.runs, TRY.from).map((seed) => bare({ game, commit, seed, difficulty, tuning }));
-      const best: Partial<Job> = { cards: `k-${short(build)}.json`, best: { of: tries.map((t) => t.cards!), tried: `${build}.kinds` } };
+      const of = tries.map((t) => t.cards!);
+      // Named by the lists it is the best of: where a game names its kinds otherwise, the best is to be found again.
+      const best: Partial<Job> = { cards: `k-${short([build, ...of].join("|"))}.json`, best: { of, tried: `${build}.kinds` } };
       const asked = players.filter((p) => (p !== TOLD || tabled) && (p !== KIND || tries.length > 0)).map((p) => ({ p, more: p === TOLD ? { cards: table } : p === KIND ? best : { player: p } }));
       const plain = asked.filter(({ p }) => !MADE.includes(p));
       const its = rivals(runs, decks);

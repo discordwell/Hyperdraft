@@ -209,6 +209,9 @@ describe("what an exam plays", () => {
     const elsewhere = new Set(Object.entries(with_.starts).filter(([name]) => !name.endsWith(".try")).flatMap(([, s]) => s.map((x) => x.setup.seed)));
     expect(with_.starts[tried[0]!.starts]!.some((s) => elsewhere.has(s.setup.seed))).toBe(false);
     expect(planOf(runs, { players: ["strongest", "kind"], deckRuns: 40 }).jobs.some((j) => /kind/.test(j.rows))).toBe(false);
+    // A game that names its kinds otherwise has its best found again: the choice made of the old ones is not taken for it.
+    const renamed = planOf(runs, { players: ["strongest", "kind"], deckRuns: 40, kinds: { [`made-up|${plan.jobs[0]!.commit}`]: [{ id: "a", name: "The Wide", cards: ["big"] }, { id: "b", name: "The Tall", cards: ["small", "both"] }] } });
+    expect(renamed.jobs.find((j) => j.rows.endsWith(".kind"))!.cards).not.toBe(with_.jobs[at(".kind")]!.cards);
   });
 
   it("takes of the kinds the one that won most, of two alike the one that got further, and none before each is tried enough", () => {
