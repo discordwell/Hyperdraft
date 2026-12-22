@@ -26,7 +26,7 @@ const PLAYER = { unit: "player" };
 
 /** Each of the fall's events as big, as small and as fully or barely told as it comes. */
 const FALLS = Object.values(FALL_EV).flatMap((name) =>
-  [undefined, {}, { was: was(1, 1) }, { was: was(3, 4) }, { was: was(8, 9) }, { cause: { by: "card", key: "x" } }, ...COLOURS.map((colour) => ({ colour }))].flatMap((own) => [0, 1, 2, 3, 5, 12].map((n) => fall(name, n, own))),
+  [undefined, {}, { was: was(1, 1) }, { was: was(3, 4) }, { was: was(8, 9) }, { cause: { by: "card", key: "x" } }, { was: was(2, 3), cause: { by: "foe", key: "x" } }, ...COLOURS.map((colour) => ({ colour }))].flatMap((own) => [0, 1, 2, 3, 5, 12].map((n) => fall(name, n, own))),
 );
 const CORE = [
   ...Object.keys(CUES).filter((e) => e !== "mech").map((e) => ev({ e, target: PLAYER, unit: PLAYER, amount: 0, absorbed: 0, delta: 0 })),
@@ -66,11 +66,18 @@ describe("the cues", () => {
     expect([...LADDERS, ...ONES].filter((c) => !heard.has(c))).toEqual([]);
   });
 
+  test("a blow on Maren that the engine and the fall both tell is heard once", () => {
+    const conduct = conductor(() => 1000, () => 500);
+    const told = [ev({ e: "hit", target: PLAYER, amount: 9, attack: true, absorbed: 0 }), fall("reaches", 9)].map((e) => conduct(cueOf(e)!));
+    expect(told).toEqual(["maren.heavy", null]);
+  });
+
   test("size, weight, a guard's end and a cloud's colour are each heard", () => {
     const of = (...es: GameEvent[]) => es.map(cueOf);
     expect(of(fall("join", 1, { was: was(1, 1) }), fall("join", 1, { was: was(3, 4) }), fall("join", 1, { was: was(8, 9) }))).toEqual(["join.small", "join.mid", "join.big"]);
     expect(of(fall("strike", 2), fall("strike", 6), fall("strike", 15))).toEqual(["strike.light", "strike.mid", "strike.heavy"]);
-    expect(of(fall("guard", 2, { was: was(1, 3) }), fall("guard", 3, { was: was(1, 3) }))).toEqual(["guard.holds", "guard.dies"]);
+    const killed = { was: was(1, 3), cause: { by: "foe", key: "x" } };
+    expect(of(fall("guard", 2), fall("sink", 1, killed), fall("sink", 1, { ...killed, was: { ...killed.was, side: "kin" } }), fall("sink", 1, { ...killed, cause: { by: "rule", key: "room" } }))).toEqual(["guard.holds", "guard.dies", "sink", "sink"]);
     expect(new Set(COLOURS.map((colour) => cueOf(fall("cloud", 7, { colour })))).size).toBe(COLOURS.length);
   });
 

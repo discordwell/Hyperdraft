@@ -77,16 +77,16 @@ function cloud(e: Mech): One {
   return c !== undefined && COLOURS.includes(c) ? CLOUD[c] : "cloud.plain";
 }
 
-/** A guard that took as much as it had left (`own.was.toughness`) dies on the spot. */
-function guarded(e: Mech): One {
-  const w = own(e)?.was;
-  return w !== undefined && e.n >= w.toughness ? "guard.dies" : "guard.holds";
-}
+/** One of hers that a foe killed breaks, where one that sinks for any other reason goes down quietly. */
+const sank = (e: Mech): Cue => (own(e)?.was?.side === "mine" && own(e)?.cause?.by === "foe" ? "guard.dies" : "sink");
+
+/** What Maren loses. The engine's `hit` on her and the fall's `reaches` tell the same blow, and are heard once. */
+const wounded = (n: number): One => (n >= 7 ? "maren.heavy" : "maren.light");
 
 /** The sound of each of the fall's events, or "silent", a choice with its reason beside it. */
 export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) => Cue) } = {
   join: joined,
-  sink: "sink",
+  sink: sank,
   leave: "leave",
   room: "room",
   eat: (e) => (e.n >= 4 ? "eat.big" : "eat"),
@@ -116,7 +116,9 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   block: "block",
   strike: (e) => `strike.${weightOf(e.n)}`,
   blow: (e) => (e.n >= 6 ? "blow.heavy" : "blow.light"),
-  guard: guarded,
+  // A guard that dies of it is heard as it sinks.
+  guard: "guard.holds",
+  reaches: (e) => wounded(e.n),
   rise: "rise",
   "hunt-eats": "hunt.eats",
   "hunt-grows": "hunt.grows",
@@ -207,7 +209,7 @@ export function cueOf(e: GameEvent): Cue | null {
       // A foe's hits are the fall's to tell (`hit`, `strike`, `blow`), and a guard's (`guard`); this is Maren's own.
       if (e.target.unit !== "player") return null;
       const n = e.amount - (e.taken ?? 0) - e.absorbed;
-      return n <= 0 ? null : n >= 7 ? "maren.heavy" : "maren.light";
+      return n <= 0 ? null : wounded(n);
     }
     case "hp":
       return e.unit.unit === "player" && e.cause === "heal" && e.delta > 0 ? "heal" : null;
