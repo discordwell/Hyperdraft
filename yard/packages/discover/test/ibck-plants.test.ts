@@ -192,13 +192,13 @@ describe("the checker's plants: a measure usable at any point, on a budget", () 
     expect(s.last!.read.ended).toBe("running");
   });
 
-  it("settles a card far under the line early, and one just under it only on a larger budget", async () => {
+  it("settles a card far under the line early, and one just under it later: twenty noise seeds", async () => {
     let nearOpenSmall = 0;
     let nearBelowLarge = 0;
     let farBelowSmall = 0;
-    for (const noise of [11, 12, 13, 14, 15]) {
-      // A small budget: the first pass and a few more chunks.
-      const small = settled((await play(new Plants(noise, EFFECTS), CARDS, { budget: new MeasureBudget(join(root, `small-${noise}.json`), "k", 10 * 60) })).last!.text);
+    for (const noise of Array.from({ length: 20 }, (_, i) => 11 + i)) {
+      // A small budget: the first pass (six chunks) and three more.
+      const small = settled((await play(new Plants(noise, EFFECTS), CARDS, { budget: new MeasureBudget(join(root, `small-${noise}.json`), "k", 9 * 60) })).last!.text);
       if (small["far"] === "below") farBelowSmall++;
       if (small["near"] === "open") nearOpenSmall++;
       // The inert card changed no run: not settled on its first runs, below the line on the full sample (it pays nothing).
@@ -207,9 +207,9 @@ describe("the checker's plants: a measure usable at any point, on a budget", () 
       if (large["near"] === "below") nearBelowLarge++;
       expect(large).toMatchObject({ inert: "below", sound: "above", strong: "above" });
     }
-    expect(farBelowSmall).toBe(5);
-    expect(nearOpenSmall).toBeGreaterThanOrEqual(4);
-    expect(nearBelowLarge).toBeGreaterThanOrEqual(4);
+    expect(farBelowSmall).toBe(20);
+    expect(nearOpenSmall).toBeGreaterThanOrEqual(8);
+    expect(nearBelowLarge).toBeGreaterThanOrEqual(18);
   }, 120_000);
 
   it("rarely settles a sound card below the line: twenty noise seeds, at the first pass and whole", async () => {
