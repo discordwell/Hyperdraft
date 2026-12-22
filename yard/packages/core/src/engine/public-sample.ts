@@ -36,16 +36,7 @@ import { forecastTurn } from "./forecast.ts";
  * The seed of the copies the screen plays forward (the forecast, a hand card's
  * numbers): a public one, so a draw or a shuffle there reads nothing hidden.
  */
-const SCREEN_SEED: Seed = seed(0);
-
-/**
- * Makes a copy ready for the screen to play forward: the hidden parts are drawn again from the public seed, and it is
- * marked `ahead`, so a rule that keeps something from the player leaves it unanswered instead of guessing.
- */
-export function playAhead(s: GameState): void {
-  redrawPiles(s, SCREEN_SEED);
-  s.run = { ...s.run, ahead: true };
-}
+export const SCREEN_SEED: Seed = seed(0);
 
 /** The `ev` of the module event that says a rule came to something the player finds out only by doing it. */
 const FOUND_OUT = "foundOut";
@@ -200,10 +191,11 @@ export function playerView(state: GameState): View {
  * The hidden parts of a state's piles and rolls, drawn again in place from
  * `sampleSeed`: the seed itself, the forced rolls, and the unseen pile's order
  * (a seeded shuffle of its uids in ascending order, so the true order cannot
- * leak through).
+ * leak through). The screen's forecast plays on such a copy too, drawn from SCREEN_SEED; that one is marked `ahead`, so a
+ * rule that keeps something from the player leaves it unanswered there instead of guessing.
  */
-function redrawPiles(s: GameState, sampleSeed: Seed): void {
-  s.run = { ...s.run, seed: sampleSeed, forced: {} };
+export function redrawPiles(s: GameState, sampleSeed: Seed): void {
+  s.run = { ...s.run, seed: sampleSeed, forced: {}, ...(sampleSeed === SCREEN_SEED ? { ahead: true } : {}) };
   if (s.screen.screen !== "encounter") return;
   const piles = s.screen.enc.piles;
   piles.unseen = shuffled(sampleSeed, rngKeys.sampleUnseen(), [...piles.unseen].sort((a, b) => a - b));
