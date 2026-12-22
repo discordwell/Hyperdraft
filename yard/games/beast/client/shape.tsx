@@ -142,6 +142,8 @@ export type PlayPreview = {
   readonly signs: readonly FoeSign[];
   /** `CageTurn.typed` after the play. */
   readonly typed: Readonly<Record<string, number>>;
+  /** The cards an antimemetic field takes from his hand as this play is done (cage/field.ts): how many, never which. */
+  readonly takes: number;
   readonly things: Readonly<Record<string, ThingAfter>>;
 };
 
@@ -172,6 +174,8 @@ export type CageTurn = {
   readonly signs: readonly FoeSign[];
   /** The Fright a Typewriter's noise would give each thing as the turn ends, by uid: his loudest card's, landing once more (foes/typewriter.ts). None without one. */
   readonly typed: Readonly<Record<string, number>>;
+  /** The thing whose antimemetic field takes his cards, by its uid, and whether the next card he plays costs him one of his hand; null with none (cage/field.ts `fieldAhead`). */
+  readonly field: { readonly by: number; readonly next: boolean } | null;
 };
 
 /** One cell of his block (12.2, 5): shut in an earlier fight, its days the plan's rows climbed since (a hundred more for A Hundred Days). */

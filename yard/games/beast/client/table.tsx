@@ -36,7 +36,7 @@ import { cardPicture } from "./pictured.tsx";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
-import type { BeastObs, CageThing, CageTurn, CardPick, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, Model, Placed, SceneOf, ThingAfter, ThingStand } from "./shape.tsx";
+import type { BeastObs, CageThing, CageTurn, CardPick, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, Model, Placed, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
 import { HERO, SCENE_FIGURE, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
@@ -1131,12 +1131,14 @@ export const LOUD_TITLE_MOST = 20;
  * Whether a hand card's title stands beside its Loud chip: its longest word, in capitals at the title's least size (11
  * px), fits the room the chip leaves on a face `w` wide. Where it does not, the chip stands off the title, over the
  * picture. Regression (the first-timer, T7 r3, 2026-12-12): the chip left Megaphone a 49 px name box ("MEGAPH / ONE").
+ * And its words take no more than the three lines a title may have, at the least size it is drawn at. Regression (the
+ * sweep of every card at 1280 by 800, 2026-12-22): beside its chip The Crowd Goes Wild lost its last word.
  */
 export function loudBesideTitle(title: string, w: number, upgraded = false): boolean {
   const room = w - LOUD_TITLE_ROOM;
   // A better card's "+" stands beside both of its title's lines.
   if (w > SLOT.w) return titleLines(title, Math.floor(room / GROWN_CAP) - (upgraded ? 1 : 0)) <= 2;
-  return Math.max(...title.split(/\s+/).map((x) => x.length)) * TITLE_CAP <= room;
+  return Math.max(...title.split(/\s+/).map((x) => x.length)) * TITLE_CAP <= room && titleLines(title, Math.floor(room / TITLE_CAP_LEAST) - (upgraded ? 1 : 0)) <= 3;
 }
 /** The widest capitals' width in a grown card's title, tracking and all, at the least size its words are drawn at: a title that would go under it beside the chip has its row to itself. */
 const GROWN_CAP = HAND_WORDS * 0.8;
@@ -1147,6 +1149,8 @@ const titleLines = (title: string, most: number): number =>
     { n: 0, at: 0 },
   ).n;
 const TITLE_CAP = 11 * 0.68;
+/** The same at the least size a title is drawn at, on three lines (the shell's `nameSteps`). */
+const TITLE_CAP_LEAST = 9 * 0.68;
 const LOUD_TITLE_ROOM = 71;
 
 /**
@@ -1317,6 +1321,20 @@ export const holdsPrize = (x: Pick<CageThing, "marks"> | null): boolean => x !==
  */
 export function signAfter(e: EnemyView, move: ThingAfter["move"], prized: boolean): { readonly enemy: EnemyView; readonly prized: boolean; readonly style: CSSProperties } {
   return move === undefined ? { enemy: e, prized, style: {} } : { enemy: { ...e, intent: move.intent, statuses: move.statuses }, prized: move.prized, style: { opacity: 0.7 } };
+}
+
+/**
+ * The sign over a thing with an antimemetic field while the next card he plays also costs him one from his hand, beside
+ * its move: a card and 1. With a card held or pointed at, it says what that card costs, so none over a card that costs
+ * nothing. Regression (the fresh player, 2026-12-22): under the Grey Man every second card took one from the hand, and
+ * nothing on him or on the hand said the next card was that one.
+ */
+export function withTaken(i: Intent | null, turn: Pick<CageTurn, "field"> | null, uid: number, pv: Pick<PlayPreview, "takes"> | null): Intent | null {
+  const field = turn?.field?.by === uid ? turn.field : null;
+  const n = field === null ? 0 : pv === null ? Number(field.next) : pv.takes;
+  if (n === 0) return i;
+  const chip = { glyph: "discard", n, times: 1, tip: pv === null ? "The next card you play also takes a random card from your hand." : "This card also takes a random card from your hand." };
+  return { chips: [...(i?.chips ?? []), chip], unread: i?.unread ?? false };
 }
 
 /** What the cage chip says over a thing in the cage that every end of the turn shuts in: it never moves again. */

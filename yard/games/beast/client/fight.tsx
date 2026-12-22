@@ -69,7 +69,7 @@ import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, betOf, cageOf, cagedOf, cellGroups, caughtByEvery, chipNumber, comingOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, holdsPrize, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, signAfter, pageObs, pickOf, presentedHand, revealed, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown, slotOf, cardNumbers, cardGlyph } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, betOf, cageOf, cagedOf, cellGroups, caughtByEvery, chipNumber, comingOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, holdsPrize, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, signAfter, withTaken, pageObs, pickOf, presentedHand, revealed, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown, slotOf, cardNumbers, cardGlyph } from "./table.tsx";
 import { NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneFight } from "./phone/play.tsx";
@@ -870,11 +870,13 @@ const SPINE_NAME_PX = [12, 11, 10, 9] as const;
 
 /**
  * The size a spine's name stands whole at across `room` and down `tall`, word by word, or null where no size holds its
- * longest word: the name is then left to the peek, never cut.
+ * longest word: the name is then left to the peek, never cut. `under`, the size the page has measured as too large: the
+ * largest smaller one.
  */
-export function spineName(title: string, room: number, tall: number): { readonly px: number; readonly lines: number } | null {
+export function spineName(title: string, room: number, tall: number, under = Number.POSITIVE_INFINITY): { readonly px: number; readonly lines: number } | null {
   const words = title.trim().split(/\s+/);
   for (const px of SPINE_NAME_PX) {
+    if (px >= under) continue;
     const wide = (x: string) => x.length * CAP_W * px;
     if (words.some((x) => wide(x) > room)) continue;
     let lines = 1;
@@ -904,17 +906,18 @@ export function SpineMarks(props: { readonly face: CardFace; readonly numbers: r
   const room = Math.max(0, Math.min(props.inSight, props.w) - 2 * pad);
   const chipRows = props.numbers.length === 0 ? 0 : Math.ceil(props.numbers.length / Math.max(1, Math.floor((room + 3) / 40)));
   const nameTall = props.h - top - pad - chipRows * 22 - 6;
-  const name = spineName(props.face.title, room, nameTall);
+  // The page's own measure: a name its letters cut after all takes the next smaller size, and past the least is left to
+  // the peek. Regression (the fresh player's hand of eleven at 1280 by 800, 2026-12-22): "Over Your Shoulder" took a line
+  // more than its letters were reckoned at, and its spine had no name though the strip had room for the line.
+  const strip = `${props.face.title}|${room}|${nameTall}`;
+  const [cut, setCut] = useState<{ readonly strip: string; readonly px: number } | null>(null);
+  const name = spineName(props.face.title, room, nameTall, cut?.strip === strip ? cut.px : undefined);
   const ref = useRef<HTMLSpanElement>(null);
-  // The page's own measure: a name its letters cut after all is left to the peek.
-  const [cut, setCut] = useState<string | null>(null);
-  const key = `${props.face.title}|${room}|${name?.px ?? 0}`;
   useLayoutEffect(() => {
     const el = ref.current;
     if (el === null) return;
-    const over = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
-    setCut(over ? key : null);
-  }, [key]);
+    if (name !== null && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) setCut({ strip, px: name.px });
+  }, [strip, name?.px]);
   if (room < 18 || (name === null && props.numbers.length === 0)) return null;
   return (
     <span aria-hidden="true" data-spine-marks="" style={{ position: "absolute", left: pad, top, width: room, color: "var(--on-card)", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6, pointerEvents: "none", ...chipWhileFlying(flying) }}>
@@ -926,7 +929,7 @@ export function SpineMarks(props: { readonly face: CardFace; readonly numbers: r
         </span>
       )}
       {name !== null && (
-        <span ref={ref} data-spine-name="" className="display" style={{ width: room, maxHeight: Math.ceil(name.lines * name.px * 1.15) + 2, overflow: "hidden", fontSize: name.px, lineHeight: 1.15, overflowWrap: "normal", wordBreak: "keep-all", ...(cut === key ? { visibility: "hidden" } : {}) }}>
+        <span ref={ref} data-spine-name="" className="display" style={{ width: room, maxHeight: nameTall, overflow: "hidden", fontSize: name.px, lineHeight: 1.15, overflowWrap: "normal", wordBreak: "keep-all" }}>
           {props.face.title}
         </span>
       )}
@@ -2048,7 +2051,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {/* Its own hover keeps off its sign (`data-tip-clear`), which a card held changes as he points at it. */}
             {t.stand !== "cage" && (
               <div data-tip-clear="" style={{ position: "absolute", left: s.intent.x, top: s.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
-                <IntentRow figure={t.figure} intent={intentOf(sign.enemy, caught, played, cage?.waiting, sign.prized)} u={1} style={sign.style} />
+                <IntentRow figure={t.figure} intent={withTaken(intentOf(sign.enemy, caught, played, cage?.waiting, sign.prized), shownTurn, uid, preview)} u={1} style={sign.style} />
               </div>
             )}
             {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c))} play={play} />}
@@ -2062,7 +2065,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         top={Math.min(l.cage.y - 6, ...l.things.flatMap((t) => (t.stand === "cage" ? [l.stands.get(t.figure)!.intent.y] : [])))}
         rows={l.things.flatMap((t) => {
           const e = t.stand === "cage" ? things.find((x) => (x.uid as unknown as number) === t.uid) : undefined;
-          return e === undefined ? [] : [{ figure: t.figure, intent: intentOf(enemyShown(e, v), caughtByEvery(shownTurn, t.uid), played, cage?.waiting, holdsPrize(lineOf(cage, t.uid))) }];
+          return e === undefined ? [] : [{ figure: t.figure, intent: withTaken(intentOf(enemyShown(e, v), caughtByEvery(shownTurn, t.uid), played, cage?.waiting, holdsPrize(lineOf(cage, t.uid))), shownTurn, t.uid, preview) }];
         })}
       />
       {said.length > 0 && <Captions {...captionsAt(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said)} />}
