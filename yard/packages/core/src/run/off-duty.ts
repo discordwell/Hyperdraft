@@ -54,7 +54,7 @@ export function openStudy(sim: Sim, back = false): void {
  * Rule 11: a playable card not yet upgraded. Junk has no upgrade, and a basic card is the setting's (content `basic`;
  * ask T3-settings: pelagic's basic sources are never practised).
  */
-function upgradable(game: Game, run: RunState): CardInstance[] {
+export function upgradable(game: Game, run: RunState): CardInstance[] {
   return deckCards(run).filter((c) => c.tier < topTier(game) && practisable(cardDef(game.content, c.card)));
 }
 

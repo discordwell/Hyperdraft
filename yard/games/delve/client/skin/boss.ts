@@ -55,8 +55,11 @@ export type Body = { readonly who: FigureId; readonly art: string; readonly x: n
 export type Coming = { readonly x: number; readonly y: number; readonly far: number; readonly body: Blow; readonly size?: number };
 /** How far (px) up a block of the course is thrown, and how far round, in degrees. */
 export type Thrown = { readonly up: number; readonly turn: number };
-/** A move of his: which, how many blows it lands, when it begins and how long until the first lands, and where he and Wren stand (px). */
-export type Doing = { readonly move: string; readonly hits: number; readonly t: number; readonly dur: number; readonly from: number; readonly to: number; readonly spots: readonly number[] };
+/** A move of his: which, when each of its blows lands, when it begins and how long its beat is (to the first blow, where it has one), and where he and Wren stand (px). */
+export type Doing = { readonly move: string; readonly lands: readonly number[]; readonly t: number; readonly dur: number; readonly from: number; readonly to: number; readonly spots: readonly number[] };
+/** What he throws for each of his blows that land at `lands`, of a move begun at `t`: out of his hands at `first` of the way to the first of them, and at `next` of the way from one to the next. */
+export const flights = (lands: readonly number[], t: number, first: number, next: number): { readonly t0: number; readonly t1: number }[] =>
+  lands.map((t1, i) => ({ t0: i === 0 ? t+(t1-t)*first : lands[i-1]!+(t1-lands[i-1]!)*next, t1 }));
 
 /** He is in his new place after this (ms), as the line makes room. */
 const YIELDS = 380;
@@ -91,8 +94,6 @@ export class Boss {
   }
 
   does(_: Doing) {}
-  /** A blow has landed on Wren, and the next is due `dur` after it. */
-  landed(_t: number, _dur: number) {}
   /** The page has a new place for him, `off` px from where he is: he goes there, and his plate goes with him. */
   yields(off: number, t: number) { this.aside = { from: off+this.off(t), to: 0, t0: t, ms: YIELDS }; }
   off(now: number): number { return this.aside.from*(1-both(clamp((now-this.aside.t0)/this.aside.ms))); }

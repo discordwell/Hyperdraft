@@ -763,6 +763,8 @@ export type CaseDef = {
   readonly dealt?: number;
   /** Beating everybody closes nothing: you are still shut in. Only the steps end it. */
   readonly shut?: true;
+  /** The fall of the one it asks you to beat does not end this one (`Content.fallEndsCase`): why, a sentence its page says. */
+  readonly goesOn?: string;
   /** Somebody in the room who is not an enemy at heart: beat them, and the case pays no relic. */
   readonly spare?: EnemyId;
   /** Rule 96: joins the board after the rewards. */
@@ -971,6 +973,12 @@ export type FenceDef = {
    */
   readonly trays?: { readonly kinds: Readonly<Record<string, string>> };
   readonly stays?: "open";
+  /**
+   * Under the counter: a boss relic you don't have, for this much gold, one a visit and sold nowhere else. It is what makes
+   * the day in town worth it to somebody with a full pocket (the owner, BRIEF 5.11: "Fence sometimes beats Study if you
+   * have a lot of cash"). Absent: none.
+   */
+  readonly counter?: number;
   /** "none": this shop takes no card out of the deck. Absent: one a visit, for `Economy.removal`'s price. */
   readonly removal?: "none";
   /**
@@ -1475,7 +1483,9 @@ export type Detour = {
  * stop leads to it alone, so whoever has just been hurt can go another way (beast, 2026-12-22: nine of the eleven runs
  * that ended in one hard room had walked into it from the room before, with 1 to 29 health). `acts`: the acts whose maps
  * hold the count, every act the kind stands in where it is absent (beast, 2026-12-22: a rest on the first half of the
- * later acts' maps, the first act's left as they were).
+ * later acts' maps, the first act's left as they were). `ahead`: from each stop of that row, and so from every stop
+ * before it, some way on meets one, whichever side of the map the run is on (Only Skating, 2026-12-22: a run with 400 coin
+ * in hand met no Shop in a whole act).
  */
 export type KindCount = {
   readonly least?: number;
@@ -1485,6 +1495,7 @@ export type KindCount = {
   readonly then?: { readonly kind: StopKind; readonly before: number };
   readonly chosen?: true;
   readonly acts?: readonly ActNo[];
+  readonly ahead?: number;
 };
 
 /**
@@ -1545,7 +1556,8 @@ export type CallerPrice =
  * three cards come upgraded; `favors`: one of these, by the seed; `sends`: a man in this act's boss fight; `heal` "all":
  * everything; `relic`: this one, and about what a test player takes it to be worth; `piece`: the first of these the last
  * act's kit has none like; `leftBehind`: one of the best cards you were offered and left, better, or one of the relics;
- * `sets`: a mark on the run whose words are the answer's `later`, and what a test player takes it to be worth; `tonight`: that fight at once, and the day is still
+ * `card`: that one, and `betters`: every copy you have of these upgraded; `waits`: every lead you have stays open that many
+ * days more; `sets`: a mark on the run whose words are the answer's `later`, and what a test player takes it to be worth; `tonight`: that fight at once, and the day is still
  * yours after it.
  */
 export type CallerGift =
@@ -1564,7 +1576,10 @@ export type CallerGift =
   | { readonly piece: NonEmpty<FindDef> }
   | { readonly leftBehind: "cards" | "relics" }
   | { readonly sets: FlagId; readonly worth?: number }
-  | { readonly tonight: CaseId };
+  | { readonly tonight: CaseId }
+  | { readonly card: CardId; readonly up?: true }
+  | { readonly betters: NonEmpty<CardId> }
+  | { readonly waits: number };
 
 export type CallerWay = {
   readonly id: string;
@@ -1594,6 +1609,29 @@ export type CallerDef = {
 /** The mornings of an act somebody calls on, and everybody who may. */
 export type Callers = { readonly days: readonly number[]; readonly list: readonly CallerDef[] };
 
+/**
+ * Somebody at the office door of a morning with one thing under his coat, for money (run/door.ts): what a caller could
+ * give, or a card or a relic picked that morning to suit the run. `price` "shop": what the shop asks for the same, times
+ * `asks`, his own or everybody's (`Door.asks`).
+ */
+export type DoorDef = {
+  readonly id: string;
+  readonly name: string;
+  /** The portrait he is drawn by (the client's art key). */
+  readonly by: string;
+  readonly says: string;
+  /** What he sells as a picture on his price tag (the client's art key) with the sign on its corner (its symbol's name), where it is not a card or a relic, which show themselves. */
+  readonly shows?: { readonly pic: string; readonly sign?: string };
+  /** The acts he comes in; absent, any. */
+  readonly acts?: readonly ActNo[];
+  readonly sells: CallerGift | { readonly suits: "card" | "relic" };
+  readonly price: number | "shop";
+  readonly asks?: Bps;
+};
+
+/** Who may stand at the door, each once an act; `asks`: a price against the shop's; `kinds`: the cards of each kind of deck, for a card that suits yours. */
+export type Door = { readonly asks: Bps; readonly kinds: readonly (readonly CardId[])[]; readonly list: readonly DoorDef[] };
+
 export type Content = {
   readonly name: string;
   readonly economy: Economy;
@@ -1606,6 +1644,8 @@ export type Content = {
   readonly jobs?: Jobs;
   /** Who calls at the office of a morning; absent in a game where nobody does. */
   readonly callers?: Callers;
+  /** Who stands at the office door with something to sell; absent in a game where nobody does. */
+  readonly door?: Door;
   readonly enemies: Readonly<Record<EnemyId, EnemyDef>>;
   readonly cases: Readonly<Record<CaseId, CaseDef>>;
   /** Rule 184: the people a picture may show who are never in the fight. */
@@ -1635,6 +1675,13 @@ export type Content = {
    * is cleared (engine/encounter.ts `settle`). Absent: the room is cleared as in any fight.
    */
   readonly bossFallEnds?: true;
+  /**
+   * A case ends with its man: once the elite or the boss a step of its last beat asks you to beat is down for good, the
+   * others run, whatever that beat still asked is over, and the case closes (query.ts `endsWith`). Before he falls the
+   * other steps are help against him. One who gets up again gets up once, and not at all with the other steps done
+   * (engine/down.ts). `CaseDef.goesOn` leaves a case out. Absent: every step has to fill.
+   */
+  readonly fallEndsCase?: true;
   /**
    * The run is travelled on a map of branching paths in place of the lead board (run/map.ts): each act's map, made
    * from the run's seed as the act starts. Absent: the lead board (rules 106-122).
@@ -1672,10 +1719,12 @@ export type Content = {
    */
   readonly oneWay?: "on";
   /**
-   * "any": every relic choice can be left with none taken, an elite's and a boss's as a prize stop's (asks delve
-   * G2-keepsake-leave, beast T5-trophy-leave). Absent: only a prize stop's can, the first game's play.
+   * "fresh": a relic once shown to a run, in a choice or a shop, is not shown again in the same act while enough others
+   * are left for an offer, and the run's first choice leaves out what the last run's held (Only Skating, 2026-12-22: one
+   * part stood in the first offer of three runs, and two came round four times in two). Absent: every offer is rolled
+   * apart from the ones before it.
    */
-  readonly leaveRelics?: "any";
+  readonly offersRelics?: "fresh";
   /** The run's introduction (`IntroData`), the pack's to export so the text game and the shell read the same data. Absent: none. */
   readonly intro?: IntroData;
 };

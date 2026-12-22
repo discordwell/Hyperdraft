@@ -54,5 +54,6 @@ export const moversRule: RoomRule<Flat | null> = {
     const inside = things.filter((t) => t.inside);
     return [inside.length === 0 ? "The flat is empty." : `Still inside, in the order they go: ${inside.map((t) => `${t.name.toLowerCase()} (${t.says})`).join(", ")}.`];
   },
+  carries: true,
   value: (es, s) => dataOf(es).things.slice(dataOf(es).things.length - leftOf(es, s)).reduce((n, t) => n + t.worth, 0),
 };

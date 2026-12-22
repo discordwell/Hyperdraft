@@ -27,7 +27,12 @@ import { assets, frameAt, render, tagsWith } from "../encounter/helpers.ts";
 const plain = (markup: string): string => markup.replace(/<[^>]+>/g, " ").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ");
 
 /** The act before `act` at its boss's reward screen, day 12: the boss relic, then the rare card (the seam fixture). */
-const bossReward = (hp = 30, act: 2 | 3 = 2): GameState => seamState(noir, act, hp);
+/** With nobody at the office on the first morning, who would be answered before a lead is followed. */
+const bossReward = (hp = 30, act: 2 | 3 = 2): GameState => {
+  const s = structuredClone(seamState(noir, act, hp));
+  nobodyCalls(noir, s.run);
+  return s;
+};
 
 function storeAt(state: GameState): { readonly store: Store; readonly clock: ManualClock } {
   const clock = new ManualClock();

@@ -149,8 +149,9 @@ export function callUpTo(es: EncSim, n: number): void {
 export function checkCleared(es: EncSim): void {
   const { enc } = es;
   const def = caseHere(es);
-  // Lint 19: a case with no enemies has no waves and no room to clear; its Scene is the pressure.
-  if ((def.enemies.length === 0 && def.waves.length === 0) || def.shut === true) return;
+  // Lint 19: a case with no enemies has no waves and no room to clear; its Scene is the pressure. Nor is there one where
+  // nobody is here yet and what you carry keeps out all who were to come (run/worn.ts `nobodyComes`).
+  if ((def.enemies.length === 0 && enc.waves.length === 0) || def.shut === true) return;
   for (;;) {
     if (enc.outcome !== null || enc.enemies.length > 0) return;
     const next = enc.waves.findIndex((w) => w.came === 0);

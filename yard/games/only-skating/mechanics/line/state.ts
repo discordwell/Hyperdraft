@@ -23,7 +23,8 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
   const t = lineTuning(es.game);
   const kase = caseLineOf(es.game, es.enc.caseId) ?? NO_SPOT;
   const ultimate = kase.ultimate === "always";
-  const company = kept?.company ?? NO_COMPANY;
+  // A run an earlier build saved between fights may lack what whoever came with her keeps today (core `continueRetired` sees to one saved in a fight).
+  const company = { ...NO_COMPANY, ...kept?.company };
   const bar = fightStarts(kept);
   return {
     cards: [],
@@ -90,7 +91,7 @@ export function keepLine(es: EncSim, s: LineState | null, before: LineRun | null
   // A copy the Wood Chipper made has its card's points, and is gone with the fight.
   const notches = Object.fromEntries(Object.entries(s?.notches ?? before?.notches ?? {}).filter(([uid]) => s?.chips?.includes(Number(uid)) !== true));
   const bar = s !== null && es.enc.outcome === "victory" && es.run.relics.includes(part("long_ride_home")) ? { ...(s.wonWith ?? s.bar) } : null;
-  const company = { ...(s?.company ?? before?.company ?? NO_COMPANY), free: [] };
+  const company = s?.company ?? before?.company ?? NO_COMPANY;
   const over = s?.over ?? before?.over ?? null;
   return bar === null && Object.keys(notches).length === 0 && noCompany(company) && over === null ? null : { bar, notches, company, over };
 }

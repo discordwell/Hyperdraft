@@ -1,7 +1,7 @@
 // The Midnight Incline (docs/yard/four-dollars/fights.md, 54), one of the act's last cases: Ashworth at the top of the
-// cable line with five people asleep on their feet along the wall. They are people this run has met, and he lives on
-// them: what you deal him comes out of them first, one after another, unless you have said their name. Hitting the big
-// man with the big number is how you kill your friends.
+// cable line with five people asleep on their feet along the wall. They are painted with their eyes open, and he says so.
+// They are people this run has met, and he lives on them: what you deal him comes out of them first, one after another,
+// unless you have said their name. Hitting the big man with the big number is how you kill your friends.
 
 import type { EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId } from "@yard/core";
 import { caseId, enemyId, flagId, stepKey } from "@yard/core";
@@ -71,7 +71,7 @@ export const incline: Fight = {
     id: CASE, name: "The Midnight Incline", act: 3, tier: "boss", street: false,
     mech: says(`The first ${A_LIFE * SLEEPERS.length} you deal him comes out of the sleepers, ${A_LIFE} each. Name one, and he loses that ${A_LIFE} instead.`, `Every ${A_LIFE} he loses is a sleeper`),
     place: { plate: "bg/case/the_midnight_incline", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: ASHWORTH }, says: "Keep your voice down, Mr. Sloane. They've had a long day." },
+    opening: { who: { by: "enemy", enemy: ASHWORTH }, says: "Keep your voice down, Mr. Sloane. Never mind their eyes, they're asleep. They've had a long day." },
     people: SLEEPERS.map((w) => ({ who: w.who, at: along[w.id], until: sayName(w.id) })),
     enemies: [slot(CONDUCTOR), slot(ASHWORTH), later(LUND_WENT, LUND_MASKED), later(SAL_TAKEN, SAL_MASKED)],
     waves: [],

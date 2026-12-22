@@ -40,5 +40,6 @@ export const potRule: RoomRule<Table | null> = {
   }, text: (n) => `put ${n} more in the pot` } },
   observe: (es, s) => (s === null ? null : { inThePot: s.pot, ...(rolling(es) ? {} : { short: "One man can't roll: the pot stays" }) }),
   narrate: (now) => (now === null ? [] : [`The pot: ${(now as { readonly inThePot: number }).inThePot} gold.`]),
+  carries: true,
   value: (_es, s) => GOLD * (s?.pot ?? 0),
 };

@@ -68,7 +68,7 @@ export function Chipper(props: { readonly view: ChipperView; readonly layout: Pi
   const tip = useTip(lit && picked !== null ? { title: `Feed it ${picked}`, line: `${touch ? "Tap" : "Click"} it. ${view.n} come out, each good for one free play, and ${picked} is gone for good.` } : { title: PARTS[PART].name, line: restLine(view.fed) }, { page: `r:${relicId(PART)}` });
   return (
     <>
-      <div data-region="chipper" data-fed={view.fed} data-zone={ZONE.chipper} style={{ ...at(r), pointerEvents: "none", zIndex: "var(--z-live)" }}>
+      <div data-region="chipper" data-fed={view.fed} data-zone={ZONE.chipper} style={{ ...at(r), pointerEvents: "none", zIndex: lit || chew !== undefined ? "calc(var(--z-live) + 1)" : "var(--z-live)" }}>
         <style>{FRAMES}</style>
         <div key={chew?.k ?? "still"} style={{ transformOrigin: "50% 100%", animation: chew !== undefined ? "skate-chews 900ms ease-in-out" : view.fed ? undefined : "skate-chugs 260ms ease-in-out infinite" }}>
           <div style={{ transformOrigin: "50% 100%", transform: over && lit ? "scale(1.14)" : undefined, transition: "transform 120ms", filter: lit ? "drop-shadow(0 0 7px var(--hot)) drop-shadow(0 0 2px var(--hot))" : "drop-shadow(0 3px 4px var(--shadow))" }}>
