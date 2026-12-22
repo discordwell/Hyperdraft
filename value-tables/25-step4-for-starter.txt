@@ -1,0 +1,37 @@
+71e2e2d2d2 Merge remote-tracking branch 'origin/pelagic/screen' into pelagic/value
+672 fights
+672 fights
+/tmp/s4-a1.jsonl: 672 fights, 2 lost, cost 7.4 (sd 10.4); a fight with the starter as it is: a1-barracudinas 4.5, a1-biggest 9.6, a1-first-fangs 2.2, a1-first-stragglers 2.5, a1-first-threads 4.2, a1-gannets 1.9, a1-humpback 15.2, a1-long 9.6, a1-mackerel 0.1, a1-shark 12.7, a1-thresher 7.6, a1-tiger 6.0
+  sending home: scraps -1.6+-0.5, nip -0.6+-0.4, grouper -0.4+-0.7, rockfish +0.1+-0.4, wreckfish +0.1+-0.4, goatfish +2.3+-0.7
+  weakest starter card: scraps; a random common in its place -1.3
+/tmp/s4-a2.jsonl: 672 fights, 27 lost, cost 24.4 (sd 21.4); a fight with the starter as it is: a2-fangtooth 36.1, a2-first-cold 15.5, a2-first-lamp 20.2, a2-first-teeth 14.1, a2-giant 28.4, a2-red 31.0
+  sending home: rockfish -2.4+-0.7, nip -2.1+-0.8, scraps -0.5+-1.1, goatfish +0.9+-0.9, wreckfish +2.0+-0.9, grouper +2.1+-1.2
+  weakest starter card: rockfish; a random common in its place -2.0
+                       act 1: swap, +-, times  act 2: swap, +-, times
+alarm-jelly              -3.2  0.6  168     -9.1  0.9  178
+mirrorbelly              -3.1  0.9   74     -7.2  1.2   80
+numb                     -2.3  1.0   74     -5.9  1.5   78
+mauve-stinger            -1.6  0.8   90     -6.1  1.5   74
+sea-nettle               -0.5  1.2   74     -7.1  1.5   80
+megamouth                -0.7  0.8  146     -6.5  1.0  134
+pilotfish                -2.4  0.8  150     -4.8  1.2  136
+scaly-snail              -2.2  0.6  114     -4.7  1.2  104
+fire-urchin              -3.1  0.9   90     -3.3  1.6   92
+mussel-bed               -2.3  0.6  140     -4.0  1.1  164
+hoff-crab                -1.3  1.0   94     -2.1  1.2  116
+tongue-louse             -1.5  0.7  120     -1.6  1.4  120
+blanket-octopus          -1.0  1.0   76     -2.0  1.5   80
+remora                   -2.9  0.8  110     +0.2  1.4  116
+leatherback              -0.0  1.0   70     -2.4  1.4   70
+warm-shallows            -2.2  0.7  122     -0.1  1.1  130
+boxer-crab               -0.7  0.7   90     -1.2  1.5   88
+trailing-threads         -1.0  0.6  136     -0.7  1.0  136
+sixgill-shark            -1.0  0.8   96     +0.4  2.0  102
+viperfish                -0.2  0.8  122     +0.9  1.1  132
+cloak-anemone            -2.1  0.6   92     +3.5  1.7   82
+anglers-mate             -1.1  0.9  114     +2.9  1.6   98
+deep-mantis-shrimp       +0.8  1.0   88     +1.7  1.4  104
+pearlfish                -0.8  0.7  124     +4.6  1.7  110
+jelly-bloom              +4.9  1.2  114     +8.7  1.8   84
+
+[exited with code 0]
