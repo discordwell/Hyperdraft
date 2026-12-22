@@ -123,8 +123,10 @@ export class Pass {
       l.glow.visible = s !== undefined && u >= 0;
       if (s === undefined || u < 0) continue;
       const flare = 1 - smooth(u / FLARE_MS);
-      l.glow.position.set(s.x, s.y - s.h * 0.42);
-      l.glow.setSize(s.w * (1.25 + 0.35 * flare), s.h * (1.7 + 0.7 * flare));
+      // Round the car and over it, its foot on the rail: the ground keeps its own light.
+      const h = s.h * (1.5 + 0.5 * flare);
+      l.glow.position.set(s.x, g.rail + 8 * g.scale - h / 2);
+      l.glow.setSize(s.w * (1.2 + 0.3 * flare), h);
       l.glow.alpha = (0.2 + 0.55 * flare) * (1 - gone);
     }
     const go = this.to;

@@ -119,21 +119,23 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         const at = figure(b.who);
         if (at !== null) smoke.burst("fire", at);
       } else if (b.cue === "ran") {
-        if (travel.rush > 0.3) ride.jolt(7);
         travel.ran();
         pass.ran(travel.clock);
       }
     },
     snap() {
       opening = null;
-      travel.ran();
+      travel.stop();
       pass.ran(travel.clock);
     },
     frame(f: SceneryFrame) {
       if (scene === null) return;
       moving = f.moving;
       if (moving) {
+        const hard = travel.hard;
         travel.step(f.dt);
+        // As a highball lets go, the cars run up on each other, front to back.
+        if (hard && !travel.hard) ride.jolt(7);
         ride.step();
         heat += (running.heat - heat) * (1 - Math.exp(-f.dt / 260));
       } else heat = running.heat;
