@@ -94,7 +94,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     maxHp: hp,
     block: 0,
     statuses: noStatuses(statusTableOf(es.game)),
-    cursor: { taken: 0, lastPick: null, prevPick: null },
+    cursor: { taken: arrival.skip ?? 0, lastPick: null, prevPick: null },
     intent: null,
     justIn: false,
     exposedFresh: false,
@@ -153,7 +153,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   def.enemies.forEach((slot, i) => {
     if (slot.ifFlag !== undefined && !run.flags.includes(slot.ifFlag)) return;
     // Rule 129: a case's enemy is named by its slot, which a slot its flag leaves empty does not renumber.
-    newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep, from: null });
+    newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep, from: null, ...(slot.skip === undefined ? {} : { skip: slot.skip }) });
   });
   formDrawPile(es);
   setRack(es);
@@ -496,9 +496,10 @@ export function targetsOf(es: EncSim, card: CardUid, face: CardFace): readonly E
 /**
  * How an enemy comes in. `hp` (X4b): its full HP when a module sets its weight (delve's noise sends a heavier arrival
  * at a higher level); absent, the difficulty's (run/difficulty.ts enemyMaxHp). `left`: what it has of that as it comes
- * (delve's body that gets up, 2026-12-22); absent, all of it.
+ * (delve's body that gets up, 2026-12-22); absent, all of it. `skip`: the moves into its pattern it starts (content
+ * `EnemySlot.skip`).
  */
-export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number };
+export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number; readonly skip?: number };
 
 /**
  * Rule 129: the origin of an enemy of this type arriving now: the moment

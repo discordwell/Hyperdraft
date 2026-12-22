@@ -129,7 +129,7 @@ describe("the populations", () => {
   it("read the routes measure's fights: every hard fight and boss", () => {
     expect(ROUTES_FIGHTS.map((k) => FIGHTS[k].tier).every((t) => t !== "normal")).toBe(true);
     expect(ROUTES_FIGHTS.length).toBe(FIGHT_KEYS.filter((k) => FIGHTS[k].tier !== "normal").length);
-    expect(PLAIN_FIGHTS).toHaveLength(9);
+    expect(PLAIN_FIGHTS).toHaveLength(10);
   });
 
   it("give the town fork the train-only player on the Act 2 deck and the reference player on the Act 2 decks", () => {
@@ -224,8 +224,8 @@ describe("a step's log, read", () => {
   const block = (kind: "enemyTurn" | "turnStart", children: LogEntry[]): LogEntry => ({ block: kind, label: "", children });
 
   it("credits the carriages with what the train says their activates took, and counts a carriage lost only in a foe's turn", () => {
-    const r = readStep([hp(-6), said("fire", 4, 7), hp(-4), block("enemyTurn", [said("loose", 0, 7), said("hook", 0, 9)]), block("turnStart", [said("loose", 0, 3), said("hook", 0, 5)])]);
-    expect(r).toEqual({ dealt: 10, carDealt: 4, block: 0, lost: [7, 9], hooked: [9, 5] });
+    const r = readStep([hp(-6), said("fire", 4, 7), hp(-4), block("enemyTurn", [said("loose", 0, 7), said("hook", 0, 9), said("pull", 0, 11)]), block("turnStart", [said("loose", 0, 3), said("hook", 0, 5)])]);
+    expect(r).toEqual({ dealt: 10, carDealt: 4, block: 0, lost: [7, 9, 11], hooked: [9, 5] });
   });
 });
 
@@ -258,7 +258,7 @@ describe("on the pack", async () => {
       if (a.t === "play") expect(GUARDS).toContain(s.run.deck[a.card]!.card as string);
       if (a.t === "endTurn" && s.screen.enc.pending === null) {
         const w = parsePayload(a.payload)!;
-        expect(w.highball).toBe(false);
+        expect(w.lever).toBe("end");
         for (const l of w.lays) expect(KINDS[s.run.deck[l.card as never]!.card as CardKey].attack).toBe(true);
       }
       const r = step(pack, s, a);
@@ -287,14 +287,14 @@ describe("on the pack", async () => {
     expect(next, "a card to play with the highball's energy left").toBeDefined();
     const inner: Bot = { name: "plays", reset: () => {}, decide: () => ({ key: next!.key, steps: 0, search: null }) };
     const d = new Highballer(pack, inner).decide(observe(pack, low), publicModel(pack, low));
-    expect(parsePayload(d.key.slice("endTurn:".length))?.highball).toBe(true);
+    expect(parsePayload(d.key.slice("endTurn:".length))?.lever).toBe("highball");
   });
 
   it("makes the highball player's end a highball where the energy pays for it", () => {
     const s = start();
     const inner: Bot = { name: "plain", reset: () => {}, decide: () => ({ key: "endTurn:" as ActionKey, steps: 0, search: null }) };
     const d = new Highballer(pack, inner).decide(observe(pack, s), publicModel(pack, s));
-    expect(parsePayload(d.key.slice("endTurn:".length))?.highball).toBe(true);
+    expect(parsePayload(d.key.slice("endTurn:".length))?.lever).toBe("highball");
   });
 });
 

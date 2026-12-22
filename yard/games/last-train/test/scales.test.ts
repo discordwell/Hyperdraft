@@ -1,6 +1,5 @@
-// What each train card grows with: the train's `scales` (BRIEF 5.24; synthesis 6.1 and 12.6), read against the card's
-// own words by the plan's `scalesSaid` (B5.24-scales-said; the gate's `mechanic.scales-said`). T4 unit "words". The cards
-// are the probe pack's 30 kinds and the Cinder as `cards.ts` makes them, on the scaffold's chassis, with the real `train`
+// What each train card grows with: the train's `scales`, read against the card's own words by the plan's `scalesSaid`
+// (the gate's `mechanic.scales-said`). The cards are the game's 39 kinds and the Cinder as `cards.ts` makes them, on the scaffold's chassis, with the real `train`
 // (its `cardText` and `scales`) and the `ash`. Each break runs the same example on a planted copy and is shown caught.
 
 import { readFileSync } from "node:fs";
@@ -39,24 +38,35 @@ function trainWith(o: { readonly cardText?: NonNullable<Mechanic["cardText"]>; r
   };
 }
 
-/** The 30 kinds and the Cinder on the scaffold's chassis, with the modules' tunings where the pack states them. */
+/** The kinds and the Cinder on the scaffold's chassis, with the modules' tunings where the pack states them. */
 function wordsGame(defining: Mechanic = train as unknown as Mechanic): Game {
   const cards = Object.fromEntries(CARD_DEFS.map((c) => [c.id, c]));
   const tuning = { ...scaffold.content.tuning, mech: { train: TRAIN_TUNING, ash: ASH_TUNING } };
   return { ...scaffold, content: { ...scaffold.content, cards, tuning }, rules: { ...scaffold.rules, mechanics: { defining, risk: ash as unknown as Mechanic } } } as Game;
 }
 
-/** Section 8.1's scalers and 12.6's counts, by kind: nine cards; every other kind grows with nothing. */
+/** What grows, and with what, in `SCALE_COUNTS`' order; every other kind grows with nothing. */
+const C = SCALE_COUNTS;
 const GROWS: Readonly<Partial<Record<CardKey, readonly ScaleCount[]>>> = {
-  runaway_boiler: [SCALE_COUNTS.heat],
-  firebox_blast: [SCALE_COUNTS.heat],
-  bellows: [SCALE_COUNTS.heatAhead],
-  flywheel: [SCALE_COUNTS.repeats],
-  whistle_stop: [SCALE_COUNTS.drawnPast],
-  armour_plate: [SCALE_COUNTS.named],
-  ash_hopper: [SCALE_COUNTS.cinders],
-  spark_shower: [SCALE_COUNTS.cinders],
-  ram: [SCALE_COUNTS.block],
+  steam_hammer: [C.heat],
+  runaway_boiler: [C.heat],
+  firebox_blast: [C.heat],
+  well_done: [C.heat],
+  bellows: [C.heatAhead, C.heatMade],
+  hot_box: [C.heatMade],
+  flywheel: [C.repeats],
+  whistle_stop: [C.drawnPast],
+  armour_plate: [C.named],
+  ash_hopper: [C.cinders],
+  spark_shower: [C.cinders],
+  ash_blanket: [C.cinders],
+  ram: [C.block],
+  cow_tipping: [C.block],
+  kitchen_car: [C.cardsPlayed],
+  trip_hammer: [C.cardsPlayed],
+  salvage_crew: [C.hits],
+  cowcatcher: [C.cows],
+  cowhand: [C.cows],
 };
 
 /** A kind's data as `cards.ts` gives it. */
@@ -110,8 +120,8 @@ function forkGames(base: Game): { readonly arm: string; readonly game: Game }[] 
 }
 
 describe("scales: what each train card grows with (12.6)", () => {
-  it("the 30 kinds' data: the nine scalers state their counts, every other kind nothing, and the plan counts nine", () => {
-    expect(CARD_KEYS).toHaveLength(30);
+  it("the 39 kinds' data: each scaler states its counts, every other kind nothing, and the plan counts them", () => {
+    expect(CARD_KEYS).toHaveLength(39);
     for (const k of CARD_KEYS) expect([k, dataScales(dataOfKind(k))]).toEqual([k, GROWS[k] ?? []]);
     expect(CARD_KEYS.filter((k) => dataScales(dataOfKind(k)).length > 0)).toHaveLength(plan.counts["scalers"]!);
   });
@@ -127,10 +137,10 @@ describe("scales: what each train card grows with (12.6)", () => {
     expect(COUNTS).not.toContain("turns");
   });
 
-  it("a fixed spend grows with nothing: Steam Hammer, Scalding Jet, Pressure Valve, Clinker's Rake and Ram's Coupled face", () => {
-    for (const k of ["steam_hammer", "scalding_jet", "pressure_valve", "clinkers_rake"] as const) expect([k, dataScales(dataOfKind(k))]).toEqual([k, []]);
-    const coupledRam: CardData = { ...dataOfKind("ram"), played: dataOfKind("ram").coupled };
-    expect(dataScales(coupledRam)).toEqual([]);
+  it("a fixed spend grows with nothing: Scalding Jet, Pressure Valve, Clinker's Rake and Steam Hammer's Coupled face", () => {
+    for (const k of ["scalding_jet", "pressure_valve", "clinkers_rake"] as const) expect([k, dataScales(dataOfKind(k))]).toEqual([k, []]);
+    const coupledHammer: CardData = { ...dataOfKind("steam_hammer"), played: dataOfKind("steam_hammer").coupled };
+    expect(dataScales(coupledHammer)).toEqual([]);
   });
 
   it("every scaler's words say its count at both tiers, and no other kind's words say any count", () => {
@@ -152,9 +162,9 @@ describe("scales: what each train card grows with (12.6)", () => {
     expect(arms.length).toBeGreaterThan(0);
     for (const { arm, game } of arms) expect([arm, disagreements(game)]).toEqual([arm, []]);
     // Fork hopper closed on every Cinder (T5 r1): the pack's car burns every one, and the arm one sets one back.
-    expect(cardTextAt({ game: pack, combat: null }, pack.content.cards[card("ash_hopper")]!, 0)).toBe("Play: Burn every Cinder in your hand and deal 12 damage for each; without one, deal 4. Couple: Burn every Cinder in your hand and deal 10 damage for each.");
+    expect(cardTextAt({ game: pack, combat: null }, pack.content.cards[card("ash_hopper")]!, 0)).toBe("Play: Burn every Cinder in your hand. Deal 16 damage for each; without one, deal 6. Couple: Burn every Cinder in your hand. Deal 13 damage for each.");
     const hopper = arms.find((a) => a.arm.startsWith("hopper"))!.game;
-    expect(cardTextAt({ game: hopper, combat: null }, hopper.content.cards[card("ash_hopper")]!, 0)).toBe("Play: Burn every Cinder in your hand and deal 12 damage for each; without one, deal 4. Couple: Burn a Cinder in your hand to deal 10 damage.");
+    expect(cardTextAt({ game: hopper, combat: null }, hopper.content.cards[card("ash_hopper")]!, 0)).toBe("Play: Burn every Cinder in your hand. Deal 16 damage for each; without one, deal 6. Couple: Burn a Cinder in your hand to deal 13 damage.");
     const dining = arms.find((a) => a.arm.startsWith("dining-car"))!.game;
     expect(cardTextAt({ game: dining, combat: null }, dining.content.cards[card("dining_car")]!, 0)).toContain("Couple: Whenever you draw your third card this turn past your hand, gain 1 energy.");
     expect(trainScales(dining, dining.content.cards[card("dining_car")]!)).toEqual([]);
@@ -167,13 +177,13 @@ describe("scales: what each train card grows with (12.6)", () => {
     for (const c of Object.values(scaffold.content.cards)) expect([c.name, trainScales(g, c)]).toEqual([c.name, []]);
   });
 
-  it("the gate's checks, mechanic.scales and mechanic.scales-said, pass on the 30 kinds", async () => {
+  it("the gate's checks, mechanic.scales and mechanic.scales-said, pass on the 39 kinds", async () => {
     const g = wordsGame();
     const stated = await scalesCheck.run(g, ctx);
     expect([stated.state, stated.faults ?? []]).toEqual(["pass", []]);
     const v = await saidCheck.run(g, ctx);
     expect([v.state, v.faults ?? []]).toEqual(["pass", []]);
-    expect(v.examined).toBe(30);
+    expect(v.examined).toBe(39);
   });
 });
 
@@ -194,9 +204,9 @@ describe("breaks of the train's statement and words", () => {
     expect(v.faults?.map((f) => `${f.code} ${f.path}`)).toEqual([`mechanic.scales-missed cards.${card("coal_shovel")}`]);
   });
 
-  it("break: a scaler's words lose their count (Bellows without \"if the preceding carriage made Heat this pass\"), caught by the agreement example and by mechanic.scales-said", async () => {
-    const flat = wordsGame(trainWith({ cardText: (g, c, tier) => (c.id === card("bellows") ? (cardWords(g, c, tier) ?? "").replace(/, and \d+ more if the preceding carriage made Heat this pass/, "") : cardWords(g, c, tier)) }));
-    expect(disagreements(flat)).toEqual(["Bellows at tier 0: states Heat the preceding carriage made this pass, says nothing", "Bellows at tier 1: states Heat the preceding carriage made this pass, says nothing"]);
+  it("break: a scaler's words lose their count (Bellows without \"if the carriage ahead made Heat this pass\"), caught by the agreement example and by mechanic.scales-said", async () => {
+    const flat = wordsGame(trainWith({ cardText: (g, c, tier) => (c.id === card("bellows") ? (cardWords(g, c, tier) ?? "").replace(/, and \d+ more if the carriage ahead made Heat this pass/, "") : cardWords(g, c, tier)) }));
+    expect(disagreements(flat)).toEqual(["Bellows at tier 0: states Heat the preceding carriage made this pass, says Heat your train made this pass", "Bellows at tier 1: states Heat the preceding carriage made this pass, says Heat your train made this pass"]);
     const v = await saidCheck.run(flat, ctx);
     expect(v.faults?.map((f) => `${f.code} ${f.path}`)).toEqual([`mechanic.scales-stray cards.${card("bellows")}`]);
   });

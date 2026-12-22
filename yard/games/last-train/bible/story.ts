@@ -178,6 +178,8 @@ const act1: Scene[] = [
       say("ox", "I'm Buck. I laid this track, and I never thought I'd get to ride on it."),
       say("player", "Where does it go?"),
       say("ox", "Up, and out over his cattle guard. Nobody's ever gone out that way but him. I'd like to see it done once."),
+      // 2026-12-22: Buck's line over the card he brings (mechanics/train/runstate.ts `BUCKS_CARDS`), the words asked for: keep them.
+      say("ox", "This was lying by the switch. Couple it on and see what it does."),
     ],
   },
   // The first offer. It plays as the train reaches the junction, whichever stop it takes there. The first hint at the

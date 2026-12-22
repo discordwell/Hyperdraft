@@ -104,7 +104,7 @@ describe("a thing's wiki page", () => {
       ["Put Brace on carriage 2", "c:brace"],
       ["Rides on carriage 2", "t:berth"],
       ["Taken by the hook: Brace", "t:hook"],
-      ["Money: 30", "t:scrip"],
+      ["Money: 30", "t:money"],
       ["Highball: 2 energy", "t:highball"],
       ["Draw pile", "t:draw-pile"],
       ["End turn", "t:end-of-turn"],

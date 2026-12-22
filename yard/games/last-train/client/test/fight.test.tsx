@@ -48,7 +48,7 @@ import { Director } from "../../../../packages/shell/src/stage/director.ts";
 const trainOf = (g: GameState): TrainState | null => (g.screen.screen === "encounter" ? ((g.screen.enc.mech as Record<string, unknown>)["train"] as TrainState) : null);
 const inner = (key: string, action: Action): Legal<Shape> => ({ key: key as ActionKey, action: { t: "inner", action } });
 const byFlatcar = (lays: readonly Lay[]): Lay[] => [...lays].sort((a, b) => a.flatcar - b.flatcar);
-const endKey = (lays: readonly Lay[], highball: boolean): string => `endTurn:${payloadOf({ lays: byFlatcar(lays), highball })}`;
+const endKey = (lays: readonly Lay[], highball: boolean): string => `endTurn:${payloadOf({ lays: byFlatcar(lays), lever: highball ? "highball" : "end" })}`;
 
 function look(s: LtState): LtObs {
   const o = observe(game, s.inner);

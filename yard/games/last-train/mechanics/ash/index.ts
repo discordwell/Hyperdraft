@@ -1,38 +1,22 @@
-// The risk module, `ash` (unit `ash`; synthesis 3.6, 5, 6.2; L62). It keeps only what it owes (types.ts `AshState`),
-// hears the train's public events at the turn's end, and bills at the next turn's start through the chassis: Cinders on
-// top of the draw pile (core's `addJunk` way: `createCard` then `toDrawTop`), an exhaust, a loss of health (core
-// `loseHp`). It never writes a car, Heat, Drag, a flatcar or the order: its `writes` names "ash", "piles" and
-// "health", and every member the engine calls runs under the L62 comparison.
+// The risk module, `ash`. It keeps only what it owes (types.ts `AshState`), hears the train's public events as the turn
+// ends, and bills through the chassis: health there and then, Cinders on top of the draw pile at the next turn's start. It
+// never writes a car, Heat, Drag, a flatcar or the order, and every member the engine calls runs under the L62 comparison.
 //
-// - `init`: owes nothing, burning nothing, thrown 0.
-// - `hooks.turnEnd(es, s, { heard })`: for each heard `highball`, n Cinders owed, less `arrestor` with Spark Arrestor
-//   bolted on (never below 0); for each heard `throw`, n. Then the Cinders in the hand now go to `burning` (under
-//   `cinders: "stay"`, none: they go to the discard pile with the hand and stay for the fight). It hears a turn end
-//   that wins the fight too, and owes nothing then (the fight is over).
-// - `hooks.turnStart(es, s)`: before the draw, each Cinder in `burning` is exhausted from the discard pile and costs
-//   Daisy `burn` health (`gloves` with Asbestos Gloves) through `loseHp`; then the owed Cinders go on top of the draw
-//   pile; `thrown` adds them; owed and burning are empty.
-// - `canPlay`: none (the train refuses the Cinder).
-// - `value(es, s)`: minus the burns owed (`burning` times the burn) and what the owed Cinders will cost the next hand
-//   (each a card of the five not drawn, at the deck's mean card's worth, a figure the unit states with its reason).
-// - `counts`: Cinders (`on: "fight"`, the Cinders in the draw pile and the hand; mechanic "the ash"; says "Ash from
-//   running flat out. It clogs my next hand and burns me."; raised by turn; lowered by card and turn; does `hand` and
-//   `costs` at turn-start).
-// - `observe`, `narrate`, `tell`: what it owes and what will burn ("2 Cinders on your next draw; 1 will burn for 2.").
-//
-// As built (unit ash): a Cinder in `burning` that is already exhausted when the next turn starts (a count set to 0, or
-// anything that burned it after the whistle) burns nothing: a Cinder costs health once, as it burns away. It states no
-// `scales`: every card's words are the train's, and the train states what each card grows with (Cinders in your hand
-// included, types.ts `SCALE_COUNTS`).
+// - `hooks.turnEnd`: the Cinders the train burned in the hand (`held`) cost Daisy `burn` health each (`gloves` with
+//   Asbestos Gloves), in one loss before the foes act. Each `highball` owes one Cinder for every `per` cars that ran,
+//   rounded up, less the Spark Arrestor's; each `throw`, its number. A turn that ends the fight bills nothing.
+// - `hooks.turnStart`: before the draw, the owed Cinders go on top of the draw pile.
+// - Under `cinders: "stay"` the train burns none: a held Cinder goes to the discard pile and stays for the fight.
+// - It refuses no card (the train refuses the Cinder) and states no `scales`: every card's words are the train's.
 
 import type { CardUid, CountDef, EncSim, Game, Json, Mechanic, MechEvent, MechFault, MechRule, Words } from "../../../../packages/core/src/index.ts";
-import { cardDef, createCard, emitMech, gainPlace, loseHp, toDrawTop, toExhausted, zoneOf } from "../../../../packages/core/src/index.ts";
+import { cardDef, createCard, emitMech, gainPlace, loseHp, toDrawTop, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { FittingKey } from "../../content/keys.ts";
 import { CINDER, STARTER, fitting } from "../../content/keys.ts";
 import { KINDS } from "../train/cards.ts";
 import type { Act, AshState, AshTuning } from "../types.ts";
 import { ASH, TRAIN } from "../types.ts";
-import { ASH_TUNING, ashTuning } from "./tuning.ts";
+import { ASH_TUNING, ashTuning, cindersThrown } from "./tuning.ts";
 
 // ---- what a Cinder costs at the search's leaf ------------------------------------------------------------------------
 
@@ -71,19 +55,13 @@ export function burnOf(es: EncSim, t: AshTuning = ashTuning(es.game)): number {
 
 const isCinder = (es: EncSim, uid: number): boolean => es.run.deck[uid as CardUid]?.card === CINDER;
 
-/** A Cinder in `burning` burns at the next start while it is still in the fight and not already exhausted. */
-const stillBurns = (es: EncSim, uid: number): boolean => isCinder(es, uid) && zoneOf(es.enc, uid as CardUid) !== "exhausted";
-
 /**
- * What the ash's state is worth where a search stops, in the leaf's unit, one point of Daisy's health: minus each burn
- * owed (the health it will take at the next start) and a card of the next hand for each Cinder owed (`CARD_WORTH`). At
- * a won leaf it is nothing: no next start comes. The ash carries nothing into the run, so `runWorth` multiplies
- * nothing. It reads and writes nothing else.
+ * What the ash's state is worth where a search stops, in the leaf's unit, one point of Daisy's health: minus a card of the
+ * next hand for each Cinder owed (`CARD_WORTH`). At a won leaf it is nothing: no next start comes. The ash carries nothing
+ * into the run, so `runWorth` multiplies nothing. It reads and writes nothing else.
  */
 export function ashValue(es: EncSim, s: AshState): number {
-  if (es.enc.outcome === "victory") return 0;
-  const cost = s.burning.filter((uid) => stillBurns(es, uid)).length * burnOf(es) + s.owed * CARD_WORTH;
-  return cost > 0 ? -cost : 0;
+  return es.enc.outcome === "victory" || s.owed <= 0 ? 0 : -s.owed * CARD_WORTH;
 }
 
 // ---- the Cinders ----------------------------------------------------------------------------------------------------
@@ -136,7 +114,7 @@ export const ASH_COUNTS: readonly CountDef<AshState>[] = [
       loweredBy: ["card", "turn"],
       does: [
         { move: "hand", when: "turn-start" },
-        { move: "costs", when: "turn-start" },
+        { move: "costs", when: "turn-end" },
       ],
     },
     mechanic: "the ash",
@@ -150,6 +128,7 @@ function tuningFaults(t: AshTuning): MechFault[] {
   const path = "tuning.mech.ash";
   for (const k of ["burn", "gloves", "arrestor"] as const)
     if (!Number.isInteger(t[k]) || t[k] < 0) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a whole number of 0 or more` });
+  if (!Number.isInteger(t.per) || t.per < 1) out.push({ code: "tuning", path: `${path}.per`, message: `per is ${t.per}: a whole number of 1 or more, the carriages a highball throws one Cinder for` });
   // Gloves at the burn soften nothing, and passed every test (T4 r1 verifier, finding 8).
   if (t.gloves >= t.burn) out.push({ code: "tuning", path: `${path}.gloves`, message: `Asbestos Gloves burn a Cinder for ${t.gloves}, not less than ${t.burn} without them: the fitting softens the burn` });
   if (t.cinders !== "burn" && t.cinders !== "stay") out.push({ code: "tuning", path: `${path}.cinders`, message: `cinders is ${JSON.stringify(t.cinders)}: "burn" or "stay" (fork F2)` });
@@ -169,32 +148,29 @@ function cinderFaults(game: Game): MechFault[] {
 // ---- what a player sees ----------------------------------------------------------------------------------------------
 
 /**
- * `observe`'s view: the Cinders owed to the next draw and those that will burn at the next start (both shown only
- * between the turn's end and the next start, when the ash has billed and not landed), the health each burns for, the
- * count on the screen, and whether a Cinder held at the end of the turn burns (fork F2's `burn` arm) or stays.
+ * `observe`'s view: the Cinders owed to the next draw (shown only between the turn's end and the next start, when the ash
+ * has billed and not landed), the health each one held burns for, the count on the screen, and whether a Cinder held at
+ * the end of the turn burns (fork F2's `burn` arm) or stays.
  */
-export type AshView = { readonly owed: number; readonly burning: number; readonly burn: number; readonly cinders: number; readonly burns: boolean };
+export type AshView = { readonly owed: number; readonly burn: number; readonly cinders: number; readonly burns: boolean };
 
 const cinders = (n: number): string => `${n} ${n === 1 ? "Cinder" : "Cinders"}`;
 
 /** The text game's lines for the ash's view. */
 export function ashNarrate(view: Json): readonly string[] {
   const v = view as unknown as AshView;
-  if (v.owed > 0 || v.burning > 0) {
-    const parts = [...(v.owed > 0 ? [`${cinders(v.owed)} on your next draw`] : []), ...(v.burning > 0 ? [`${v.owed > 0 ? v.burning : cinders(v.burning)} will burn for ${v.burn}`] : [])];
-    return [`${parts.join("; ")}.`];
-  }
+  if (v.owed > 0) return [`${cinders(v.owed)} on your next draw.`];
   if (v.cinders === 0) return [];
   return [v.burns ? `Cinders: ${v.cinders}. Each one in your hand when your turn ends burns for ${v.burn}.` : `Cinders: ${v.cinders}.`];
 }
 
-/** The ash's public events: `thrown` at the turn's end (Cinders owed), `burned` and `landed` at the next start. */
+/** The ash's public events: `burned` (n the Cinders held, said before the health they cost) and `thrown` (n owed) at the turn's end, `landed` at the next start. */
 export type AshEvent = "thrown" | "burned" | "landed";
 
 const TELLS: Readonly<Record<AshEvent, (n: number) => string>> = {
   thrown: (n) => `${cinders(n)} will land on your next draw.`,
-  // The chassis says the health it costs on the next line.
-  burned: () => "A Cinder you held burns away.",
+  // The train has said each Cinder that burned, and the chassis says the health on the next line.
+  burned: (n) => (n === 1 ? "The Cinder you held burns you." : `The ${n} Cinders you held burn you.`),
   landed: (n) => `${cinders(n)} ${n === 1 ? "lands" : "land"} on top of your draw pile.`,
 };
 
@@ -207,8 +183,8 @@ const T = ASH_TUNING;
 
 /** One rule an entry, as 3.6 says it, at the ash's decided numbers. */
 const RULES: readonly MechRule[] = [
-  { id: "ash.throw", text: "A highball throws one Cinder for each carriage that ran in it. They land on top of your draw pile at the start of your next turn, before you draw." },
-  { id: "ash.burn", text: `A Cinder still in your hand when your turn ends burns away: at the start of your next turn it is gone and you lose ${T.burn} health.` },
+  { id: "ash.throw", text: `A highball throws one Cinder for every ${T.per} carriages that activated in it, rounded up. They land on top of your draw pile at the start of your next turn, before you draw.` },
+  { id: "ash.burn", text: `A Cinder still in your hand when your turn ends burns away, and you lose ${T.burn} health, before the foes act.` },
   { id: "ash.gone", text: "Cinders are gone when the fight ends." },
   { id: "ash.apart", text: "The ash never touches the train: it costs you cards in your next hand and health, never a carriage, Heat or Drag." },
 ];
@@ -225,51 +201,44 @@ export const ash: Mechanic<AshState> = {
   tuning: ASH_TUNING,
   rules: RULES,
   check: (game) => [...tuningFaults(ashTuning(game)), ...cinderFaults(game)],
-  init: () => ({ owed: 0, burning: [], thrown: 0 }),
+  init: () => ({ owed: 0, thrown: 0 }),
   hooks: {
-    // Before the train's start and the draw (the engine's order): what burns, then what lands, so the next hand pays.
+    // Before the train's start and the draw (the engine's order), so the next hand holds them.
     turnStart: (es, s) => {
-      const burning = s.burning;
-      s.burning = [];
-      const n = burnOf(es);
-      for (const uid of burning) {
-        if (es.enc.outcome !== null) return;
-        if (!stillBurns(es, uid)) continue;
-        emit(es, "burned", n, uid as CardUid);
-        toExhausted(es, uid as CardUid);
-        loseHp(es, { unit: "player" }, n, { src: "card", card: uid as CardUid, attack: false });
-      }
-      if (es.enc.outcome !== null) return;
       const owed = s.owed;
       s.owed = 0;
-      if (owed <= 0) return;
+      if (owed <= 0 || es.enc.outcome !== null) return;
       for (let k = 0; k < owed; k++) landCinder(es);
       s.thrown += owed;
       emit(es, "landed", owed);
     },
-    // After the train's whistle: its highballs' and acts' Cinders are owed, and the Cinders in the hand will burn.
+    // After the train's whistle, before the foes act.
     turnEnd: (es, s, end) => {
       if (es.enc.outcome !== null) return;
       const t = ashTuning(es.game);
-      const arrestor = has(es, "spark_arrestor") ? t.arrestor : 0;
+      const heard = end.heard.filter((ev) => ev.by === TRAIN);
+      // The Cinder a loss is credited to, so the log says a Cinder's work: the last that burned before `held`.
+      let last: CardUid | undefined;
       let owed = 0;
-      for (const ev of end.heard) {
-        if (ev.by !== TRAIN) continue;
-        if (ev.ev === "highball") owed += Math.max(0, ev.n - arrestor);
+      for (const ev of heard) {
+        if (ev.ev === "burned") last = ev.about?.card;
+        else if (ev.ev === "held" && ev.n > 0) {
+          emit(es, "burned", ev.n, last);
+          loseHp(es, { unit: "player" }, ev.n * burnOf(es, t), last === undefined ? undefined : { src: "card", card: last, attack: false });
+          if (es.enc.outcome !== null) return;
+        } else if (ev.ev === "highball") owed += cindersThrown(ev.n, t, has(es, "spark_arrestor"));
         else if (ev.ev === "throw") owed += Math.max(0, ev.n);
       }
-      if (owed > 0) {
-        s.owed += owed;
-        emit(es, "thrown", owed);
-      }
-      if (t.cinders === "burn") s.burning.push(...inHand(es).filter((uid) => !s.burning.includes(uid)));
+      if (owed <= 0) return;
+      s.owed += owed;
+      emit(es, "thrown", owed);
     },
   },
   value: (es, s) => ashValue(es, s),
   counts: ASH_COUNTS,
   observe: (es, s) => {
     const t = ashTuning(es.game);
-    const view: AshView = { owed: s.owed, burning: s.burning.filter((uid) => stillBurns(es, uid)).length, burn: burnOf(es, t), cinders: cindersNow(es), burns: t.cinders === "burn" };
+    const view: AshView = { owed: s.owed, burn: burnOf(es, t), cinders: cindersNow(es), burns: t.cinders === "burn" };
     return view as unknown as Json;
   },
   narrate: (view) => ashNarrate(view),

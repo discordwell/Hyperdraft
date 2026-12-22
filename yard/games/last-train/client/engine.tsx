@@ -5,7 +5,8 @@
 // A lay rides the end of the turn's payload (mechanics/train/payload.ts), and nothing of the fight changes until the
 // whistle (promise 2), so the marked lays are this engine's state beside the pack's (`LtState.lays`), stepped, recorded
 // and undone like any step: `lay:<uid>@<flatcar>` marks one, `lift:<uid>` takes it back. END TURN is the pack's
-// `endTurn:<payload of the marked lays>` and HIGHBALL the same with `:hb`. The module's own `problem` is the only rule
+// `endTurn:<payload of the marked lays>` and HIGHBALL the same with `:hb`. Wide open (`:wo`) is
+// taken by its key and not in the legal list: no control offers it yet. The module's own `problem` is the only rule
 // for what may be laid (B5.29-page-says): the page keeps none of its own. Every other action is the pack's, by its key.
 //
 // The presented view adds the train's cars and boarders and the marked lays to the pack's view, folded from the train's
@@ -44,7 +45,7 @@ import { highballCost, layCost, parsePayload, payloadOf, swingPayload, whistleEn
 import { carsAimed, ctxOf, trainIn } from "../mechanics/train/port.ts";
 import { berthCards, fightFlatcars } from "../mechanics/train/runstate.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
-import type { TrainRun } from "../mechanics/types.ts";
+import type { Lever, TrainRun } from "../mechanics/types.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import { keepAhead } from "./ahead.tsx";
 import { lastWordsOf } from "./said.ts";
@@ -70,7 +71,7 @@ function onTurn(s: GameState): boolean {
 
 /** The lays in flatcar order, as the payload writes them and the state keeps them. */
 const byFlatcar = (lays: readonly Lay[]): Lay[] => [...lays].sort((a, b) => a.flatcar - b.flatcar);
-const endKey = (lays: readonly Lay[], highball: boolean): ActionKey => `${END}${payloadOf({ lays, highball })}` as ActionKey;
+const endKey = (lays: readonly Lay[], lever: Lever): ActionKey => `${END}${payloadOf({ lays, lever })}` as ActionKey;
 
 /** Whether the module takes this end of the turn on `s` now: core `legalAction` of `endTurn:<payload>`, read straight from the module's `problem`. */
 function takes(g: Game, s: GameState, payload: string): boolean {
@@ -79,7 +80,7 @@ function takes(g: Game, s: GameState, payload: string): boolean {
 
 /** Whether HIGHBALL is offered with these lays: the module takes it, and it runs something (a laid car, or the module's own rule: a car to run or Drag to clear). */
 function highballs(g: Game, s: GameState, lays: readonly Lay[]): boolean {
-  if (!takes(g, s, payloadOf({ lays, highball: true }))) return false;
+  if (!takes(g, s, payloadOf({ lays, lever: "highball" }))) return false;
   if (lays.length > 0) return true;
   const es = quiet(g, s);
   const ts = trainIn(es);
@@ -99,7 +100,7 @@ function laysStand(g: Game, before: GameState, after: GameState, lays: readonly 
   const b = before.screen.enc;
   if (a.key !== b.key || a.turn !== b.turn || a.phase !== "player" || a.outcome !== null) return false;
   if (!lays.every((l) => inHand(after, l.card))) return false;
-  return a.pending !== null || takes(g, after, payloadOf({ lays, highball: false }));
+  return a.pending !== null || takes(g, after, payloadOf({ lays, lever: "end" }));
 }
 
 /** A card laid over a loaded carriage as the pack's own act (core `Mechanic.acts`): the old card is back in the hand at once. */
@@ -128,9 +129,9 @@ function legalOf(g: Game, s: LtState, o: Observation): Legal<Shape>[] {
   const marked = new Set(s.lays.map((l) => l.card));
   const out: Legal<Shape>[] = [];
   for (const l of o.legal) if (l.action.t === "play" && !marked.has(l.action.card) && keepsLays(g, s.inner, l.action, s.lays)) out.push({ key: l.key as string as ActionKey, action: { t: "inner", action: l.action } });
-  const end = payloadOf({ lays: s.lays, highball: false });
-  if (takes(g, s.inner, end)) out.push({ key: endKey(s.lays, false), action: { t: "inner", action: { t: "endTurn", payload: end } } });
-  if (highballs(g, s.inner, s.lays)) out.push({ key: endKey(s.lays, true), action: { t: "inner", action: { t: "endTurn", payload: payloadOf({ lays: s.lays, highball: true }) } } });
+  const end = payloadOf({ lays: s.lays, lever: "end" });
+  if (takes(g, s.inner, end)) out.push({ key: endKey(s.lays, "end"), action: { t: "inner", action: { t: "endTurn", payload: end } } });
+  if (highballs(g, s.inner, s.lays)) out.push({ key: endKey(s.lays, "highball"), action: { t: "inner", action: { t: "endTurn", payload: payloadOf({ lays: s.lays, lever: "highball" }) } } });
   if (ts !== null) {
     const taken = new Set(s.lays.map((l) => l.flatcar));
     for (const h of es.enc.piles.hand) {
@@ -142,7 +143,7 @@ function legalOf(g: Game, s: LtState, o: Observation): Legal<Shape>[] {
           if (swings(g, s.inner, { card, flatcar }, s.lays)) out.push({ key: layKey({ card, flatcar }), action: { t: "lay", card, flatcar, swing: true } });
           continue;
         }
-        if (takes(g, s.inner, payloadOf({ lays: [...s.lays, { card, flatcar }], highball: false }))) out.push({ key: layKey({ card, flatcar }), action: { t: "lay", card, flatcar } });
+        if (takes(g, s.inner, payloadOf({ lays: [...s.lays, { card, flatcar }], lever: "end" }))) out.push({ key: layKey({ card, flatcar }), action: { t: "lay", card, flatcar } });
       }
     }
   }
@@ -159,15 +160,15 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   if (train === undefined || ts === null) return null;
   const ctx = ctxOf(es, ts);
   const reserved = s.lays.reduce((n, l, nth) => n + layCost(ctx, l.card, nth), 0);
-  const ahead = (highball: boolean) => (legal.some((l) => l.key === endKey(s.lays, highball)) ? turnAhead(g, s.inner, payloadOf({ lays: s.lays, highball })) : null);
+  const ahead = (lever: Lever) => (legal.some((l) => l.key === endKey(s.lays, lever)) ? turnAhead(g, s.inner, payloadOf({ lays: s.lays, lever })) : null);
   const fight: FightObs = {
     train,
     ash: (o.screen.mech?.[ASH] ?? null) as unknown as AshView | null,
     energy: o.screen.energy - reserved,
     reserved,
     highballCost: highballCost(ctx),
-    end: ahead(false),
-    highball: ahead(true),
+    end: ahead("end"),
+    highball: ahead("highball"),
     aim: aimOf(ctx),
     aimed: carsAimed(es, { ...ts, cars: { ...ts.cars, ...Object.fromEntries(s.lays.map((l) => [String(l.flatcar), l.card])) } }),
   };
@@ -185,13 +186,14 @@ function actionOf(g: Game, s: LtState, key: ActionKey): LtAction | null {
     if (!turn || s.lays.some((l) => l.card === k.card || l.flatcar === k.flatcar)) return null;
     const lay = { card: k.card, flatcar: k.flatcar };
     if (trainIn(quiet(g, s.inner))?.cars[String(k.flatcar)] !== undefined) return swings(g, s.inner, lay, s.lays) ? { t: "lay", ...lay, swing: true } : null;
-    return takes(g, s.inner, payloadOf({ lays: [...s.lays, { card: k.card, flatcar: k.flatcar }], highball: false })) ? { t: "lay", card: k.card, flatcar: k.flatcar } : null;
+    return takes(g, s.inner, payloadOf({ lays: [...s.lays, { card: k.card, flatcar: k.flatcar }], lever: "end" })) ? { t: "lay", card: k.card, flatcar: k.flatcar } : null;
   }
   if (k !== null) return turn && s.lays.some((l) => l.card === k.card) ? { t: "lift", card: k.card } : null;
   if (turn && key.startsWith(END)) {
-    const end = key === endKey(s.lays, false) && takes(g, s.inner, payloadOf({ lays: s.lays, highball: false }));
-    const hb = key === endKey(s.lays, true) && highballs(g, s.inner, s.lays);
-    return end || hb ? { t: "inner", action: { t: "endTurn", payload: key.slice(END.length) } } : null;
+    const end = key === endKey(s.lays, "end") && takes(g, s.inner, payloadOf({ lays: s.lays, lever: "end" }));
+    const hb = key === endKey(s.lays, "highball") && highballs(g, s.inner, s.lays);
+    const wide = key === endKey(s.lays, "wide") && takes(g, s.inner, payloadOf({ lays: s.lays, lever: "wide" }));
+    return end || hb || wide ? { t: "inner", action: { t: "endTurn", payload: key.slice(END.length) } } : null;
   }
   const l = legalAction(g, s.inner, key);
   if (l === null) return null;
@@ -252,7 +254,10 @@ const trainEvent = (e: LtEvent): e is Train => e.e === "mech" && (e as Train).by
 /** The flatcar (from 1) a train event is about, or null. */
 const flatcarOf = (e: Train): number | null => (e.about?.block === undefined ? null : e.about.block + 1);
 
-/** An event a car's fire did, told before its `fire`: a hit and what follows it, Block, a status, a fall, energy gained, Heat. */
+/** What a car's own acts tell of the train, as Heat and cows. */
+const CAR_ACTS: ReadonlySet<string> = new Set(["heat", "cows", "cab", "light", "burned", "later", "laterEnergy"]);
+
+/** An event a car's fire did, told before its `fire`: a hit and what follows it, Block, a status, a fall, energy gained, and what `CAR_ACTS` names. */
 function isAct(x: LogEntry): boolean {
   if ("block" in x) return false;
   switch (x.e) {
@@ -265,7 +270,7 @@ function isAct(x: LogEntry): boolean {
     case "energy":
       return x.delta > 0;
     case "mech":
-      return x.by === TRAIN && x.ev === "heat";
+      return x.by === TRAIN && CAR_ACTS.has(x.ev);
     default:
       return false;
   }
@@ -405,6 +410,7 @@ function foldTrain(v: LtView, e: GameEvent): Pick<LtView, "cars" | "boarders" | 
       return { cars: { ...cars, [at]: card }, boarders, lays: lays.filter((l) => l.card !== card) };
     }
     case "loose":
+    case "burnUp":
     case "uncouple":
     case "hook":
     case "pull":
@@ -504,8 +510,8 @@ function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly o
 export const engine: Engine<Shape> = {
   // The bench's is SCHEMA * 100 + 1: a save of the chassis's own state, or of the bench's, is not this game's.
   // The train's turn keeps which carriages have activated and which were swapped in (2026-12-21): a fight saved before
-  // that is not this one's.
-  schema: SCHEMA * 100 + 3,
+  // that is not this one's. Nor is one saved before it kept its fires, its cows and what waits for the next turn (2026-12-22).
+  schema: SCHEMA * 100 + 4,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
   variants: VARIANTS,
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), lays: [], seam: [] }),
@@ -583,7 +589,7 @@ export const engine: Engine<Shape> = {
           if (w === null) return [k as ActionKey];
           // A lay over a loaded carriage couples as it is made here, so the whistle blows the rest.
           const cars = trainIn(quiet(played(s.inner), s.inner))?.cars ?? {};
-          return [...w.lays.map(layKey), endKey(w.lays.filter((l) => cars[String(l.flatcar)] === undefined), w.highball)];
+          return [...w.lays.map(layKey), endKey(w.lays.filter((l) => cars[String(l.flatcar)] === undefined), w.lever)];
         }),
       ];
     },

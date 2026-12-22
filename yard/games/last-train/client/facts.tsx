@@ -153,7 +153,7 @@ export const facts: FactsTable<Shape> = {
 const lt = (inner: GameState, lays: readonly Lay[] = [], seam: readonly EndingPanel[] = []): LtState => ({ inner, lays, seam });
 
 /** The end of the turn that lays these cards (END TURN), or the highball with them (HIGHBALL): the pack's own key. */
-const endKey = (lays: readonly Lay[], highball = false): string => `endTurn:${payloadOf({ lays, highball })}`;
+const endKey = (lays: readonly Lay[], highball = false): string => `endTurn:${payloadOf({ lays, lever: highball ? "highball" : "end" })}`;
 
 /** The fight waiting on the player's turn with no choice open, or null. */
 function fightOn(s: GameState) {
