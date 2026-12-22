@@ -196,9 +196,27 @@ function Layer(props: Dressed) {
         <DigGrid layer={layer} />
       </div>
     );
+  if (props.model.legal.some((l) => l.action.t === "offDuty")) return <RestChoice {...props} />;
   const act = pageObs(props.model)?.run.act ?? 1;
   const w = windowOf(props);
   return <RunMap map={layer.map} open={stopsOpen(props.model.legal)} w={(w?.w ?? props.box.size.w) - 48} h={(w?.h ?? props.box.size.h - 36) - 48} glyphs={mapGlyphs()} marks={MARKS} direction={MAP_RUNS} backdrop={`map/act${act}`} />;
+}
+
+/** A rest stop: heal, or work on a card. */
+function RestChoice(props: Dressed) {
+  const o = pageObs(props.model);
+  if (o === null || o.screen.view !== "board") return null;
+  const heals = o.screen.restHeals;
+  const does = (what: string): ActionKey | null => props.model.legal.find((l) => l.action.t === "offDuty" && l.action.what === what)?.key ?? null;
+  return (
+    <>
+      <Heading>Rest</Heading>
+      <div className="row" style={{ gap: 18, justifyContent: "center" }}>
+        <ActionButton actionKey={does("rest")} moveOn="rest" style={{ width: 320, padding: 24, textTransform: "none" }}><span className="display" style={{ fontSize: "var(--fs-xl)" }}>Sleep: heal {heals}</span></ActionButton>
+        <ActionButton actionKey={does("study")} moveOn="study" style={{ width: 320, padding: 24, textTransform: "none" }}><span className="display" style={{ fontSize: "var(--fs-xl)" }}>Upgrade a card</span></ActionButton>
+      </div>
+    </>
+  );
 }
 
 /** The act's map, opened over any page (the deck's drawer's kin): looked at, nothing taken from it. */

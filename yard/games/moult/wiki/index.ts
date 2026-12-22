@@ -1,28 +1,28 @@
-// The wiki's data a game starts from (stage W1): W1 copies this file to `yard/games/<game>/wiki/index.ts` and names it
-// as the manifest's `wiki`. The wiki is built on what the game declares (packages/wiki/src/pack.ts `packWiki`): its cards,
-// relics, enemies and fights from its pack, its rules from its mechanic modules (each module's rules a section), each
-// status of its table as a glossary entry, its hero and its word for a fight from its words table. This file adds what
-// only a person writes, each part in the game's own words (docs/yard/harness/WORDS.md): what is true now, no strategy.
-//
-// - `differ`: the front page, for a player who knows the genre. What is standard, a line each; then each thing that is
-//   different, with the rules (their numbers in the wiki's rule book) that give it in full. `wiki.pages` fails an
-//   empty one.
-// - `terms`: each keyword the cards and rules use beyond the statuses, mapped to the genre's word where its behaviour is
-//   that word's (core CANONICAL). A term of a status's id replaces the one read from the status table.
-// - `sectionTitles`: a title for each module's rules, by the module's id, where its id is not the player's word.
-// - `glyphs` and `partGlyphs`: the client's glyph set (its glyphs file's bodies and names), and the glyph each part of an
-//   intent draws, so intents and statuses show their icons.
-// - `people`, `examples`, `own`: the story's people, executable examples, and the game's own lines on its pages.
-// - `credits`: what the game takes from elsewhere, read from its client's list (../client/credits.ts), on a page of its own.
+// The wiki's data for Moult, on what the game declares (packages/wiki/src/pack.ts `packWiki`): its cards, relics, foes and
+// fights are read from the pack, its words from terms.ts. Here is only what a person writes.
 
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { CREDITS } from "../client/credits.ts";
+import { game } from "../content/index.ts";
+import { TUNING } from "../mechanics/moult.ts";
 
-/** The game's wiki data, built on its pack (packages/wiki/bin/which-game.ts). */
-export const wikiData: PackWikiData = {
-  differ: { lede: "", standard: [], different: [] },
-  terms: [],
-  sectionTitles: {},
-  // What the game takes from elsewhere, the same list its client's credits page draws (../client/credits.ts).
-  credits: CREDITS,
+const { economy: eco, tuning } = game.content;
+
+const differ: PackWikiData["differ"] = {
+  lede: "Moult is a roguelike deckbuilder. You play Dame Gunnora Tull, a knight whose armour is her own shell.",
+  standard: [
+    `Each turn you have ${eco.energy} energy and draw ${tuning.draw} cards. When you end your turn, your hand goes to your discard pile.`,
+    "Foes show what they will do before they act.",
+    "A won fight pays gold and a card. A hard fight pays a relic as well.",
+    "Each act has a boss at its end. If you lose all your health the run is over.",
+  ],
+  different: [
+    { title: "Your Shell stays on", text: `Shell stops damage, and what is left of it is still there next turn. A shell holds ${TUNING.holds}. What goes over is lost.`, rules: ["moult.shell"] },
+    { title: "You hit harder by throwing it away", text: `Once a turn, for ${TUNING.cost} energy, you can moult. All your Shell goes, and you gain 1 Might for every ${TUNING.per} of it. Your shell holds ${TUNING.grows} more from then on.`, rules: ["moult.moult"] },
+    { title: "Foes smell a moult", text: "A foe that was going to do anything but attack drops it and goes for you.", rules: ["moult.smell"] },
+    { title: "Limbs come off", text: "Each one you have lost is a card fewer drawn each turn. A moult grows them all back.", rules: ["moult.limb"] },
+    { title: "The old shell is still there", text: "Cards can stand it up in front of you, push it over on them, or have you eat it.", rules: ["moult.cast"] },
+  ],
 };
+
+export const wikiData: PackWikiData = { differ, terms: [], sectionTitles: { moult: "Shell and moult" }, credits: CREDITS };
