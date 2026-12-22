@@ -296,6 +296,7 @@ class EventPipeline:
                 trigger_event=event.copy(),
                 effect_fn=effect_fn,
                 description=interceptor.description or '',
+                aims=interceptor.aims,
             ))
             any_queued = True
             self._consume_use(interceptor)

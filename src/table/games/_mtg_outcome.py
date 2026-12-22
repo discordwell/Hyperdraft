@@ -6,7 +6,7 @@ from collections import Counter
 from typing import Any, Iterable, Optional
 
 from src.ai.mtg.words import Words, listed
-from src.engine.types import EventType
+from src.engine.types import EventStatus, EventType
 
 _BY_THE_RULES = ("lethal_damage", "zero_toughness", "zero_loyalty", "legend_rule")     # not by the card
 _HIDDEN = ("HAND", "LIBRARY")
@@ -15,7 +15,7 @@ _HIDDEN = ("HAND", "LIBRARY")
 def came_of(words: Words, events: Iterable[Any], own: Optional[str] = None) -> str:
     """Nothing when there is nothing to say that the board does not. Where the card ``own`` itself goes is not said."""
     state, reader = words.state, words.reader
-    events = list(events)
+    events = [e for e in events if e.status is not EventStatus.PREVENTED]
     said: dict[str, list[tuple[str, str]]] = {}     # what is said, of which: whose it is and its name
     shown = {e.payload.get("revealed") for e in events if e.type == EventType.EXPLORE}
 
@@ -36,12 +36,16 @@ def came_of(words: Words, events: Iterable[Any], own: Optional[str] = None) -> s
         match e.type:
             case EventType.DAMAGE if n > 0 and not p.get("is_combat"):
                 say(f"{n} damage to {{}}", thing)
+            case EventType.COUNTER_REMOVED if n > 0 and p.get("from_damage"):    # a planeswalker's loyalty
+                say(f"{n} damage to {{}}", thing)
             case EventType.LIFE_CHANGE if n:
                 say(f"{they} {'gain' if n > 0 else 'lose'} {abs(n)} life")
             case EventType.DRAW if n:
                 say(f"{they} draw {n if n > 1 else 'a card'}")
             case EventType.OBJECT_DESTROYED if p.get("reason") not in _BY_THE_RULES:
                 say("{} destroyed", thing)
+            case EventType.COUNTER_SPELL if p.get("ability_of"):
+                say("the ability of {} countered", p["ability_of"])
             case EventType.COUNTER_SPELL:
                 say("{} countered", p.get("spell_id"))
             case EventType.CREATE_TOKEN:

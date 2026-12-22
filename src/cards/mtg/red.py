@@ -4,7 +4,7 @@ from typing import Callable, Optional
 
 from src.cards.card_factories import make_instant, make_sorcery
 from src.cards.interceptor_helpers import (
-    make_activated_ability, make_as_enters, make_attack_trigger, make_cost_reduction, make_etb_trigger,
+    aimed, make_activated_ability, make_as_enters, make_attack_trigger, make_cost_reduction, make_etb_trigger,
     make_granted_ward, make_keyword_grant, make_pump_self_ability, make_spell_cast_trigger, make_spree_resolve, make_spree_setup,
     make_targeted_etb_trigger, make_warp_setup, may_discard_then, normalize_target, resolving, SpreeMode,
     target_ids, topmost_spell,
@@ -341,20 +341,12 @@ HEXING_SQUELCHER.can_be_countered = False  # "This spell can't be countered."
 def hired_claw_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Whenever you attack with one or more Lizards, deal 1 damage to target opponent."""
     def lizard_attack_filter(event: Event, state: GameState, source: GameObject) -> bool:
-        if event.type != EventType.ATTACK_DECLARED:
-            return False
-        attacker = state.objects.get(event.payload.get('attacker_id'))
-        if not attacker:
-            return False
-        return (attacker.controller == source.controller and
-                'Lizard' in attacker.characteristics.subtypes)
+        """One attack, however many Lizards are in it."""
+        return (event.type == EventType.COMBAT_DECLARED and event.payload.get('attacking_player') == source.controller
+                and any('Lizard' in state.objects[a].characteristics.subtypes for a in event.payload['attackers']))
 
     def damage_effect(event: Event, state: GameState) -> list[Event]:
-        # One trigger for one attack, however many Lizards attack.
-        key = f"hired_claw_attack:{obj.id}"
-        if state.turn_data.get(key) == state.turn_number:
-            return []
-        state.turn_data[key] = state.turn_number
+        state.turn_data[f"hired_claw_attack:{obj.id}"] = state.turn_number  # the bot's combat asks whether it is still to come
         for pid in state.players:
             if pid != obj.controller:
                 return [Event(type=EventType.DAMAGE,
@@ -435,8 +427,8 @@ LIGHTNING_STRIKE = make_instant(
 def nova_hellkite_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """When this creature enters, it deals 1 damage to target creature an
     opponent controls (none: nothing)."""
-    return [make_targeted_etb_trigger(obj, effect='damage', effect_params={'amount': 1},
-                                      target_filter='opponent_creature')]
+    return [aimed(make_targeted_etb_trigger(obj, effect='damage', effect_params={'amount': 1},
+                                            target_filter='opponent_creature'))]
 
 
 NOVA_HELLKITE = make_creature(

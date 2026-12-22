@@ -3,6 +3,7 @@ Zone-movement handlers: ZONE_CHANGE, OBJECT_CREATED, OBJECT_DESTROYED,
 SACRIFICE, EXILE, CREATE_TOKEN, TAP/UNTAP, RETURN_TO_HAND/BOUNCE.
 """
 
+import copy
 from typing import Optional
 
 from ...abilities import enter_battlefield, enter_hand, register_abilities
@@ -367,6 +368,8 @@ def _handle_zone_change(event: Event, state: GameState):
         return
 
     obj = state.objects[object_id]
+    if obj.state.cast_half and obj.zone == ZoneType.STACK:
+        obj.state.cast_half, obj.name, obj.characteristics = False, obj.card_def.name, copy.deepcopy(obj.card_def.characteristics)
     if obj.state.is_token and state.game_mode == 'mtg' and obj.zone in (
             ZoneType.HAND, ZoneType.LIBRARY, ZoneType.GRAVEYARD, ZoneType.EXILE):
         return      # a token that has left the battlefield does not come back (CR 111.8)

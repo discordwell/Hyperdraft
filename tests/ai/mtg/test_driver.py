@@ -36,7 +36,7 @@ GAMES = [
     (23, "sc64_2026_02_02_7th_ub_netdeck", "jeskai_control_netdeck"),
     (31, "simic_ouroboroid_netdeck", "sc32_2026_02_03_1st_mono_green_landfall_netdeck"),
     (43, "sc32_2026_02_03_4th_izzet_lessons_netdeck", "mono_red_netdeck"),
-    (61, "jeskai_control_netdeck", "golgari_midrange_netdeck"),  # without Ultima: only the port ends the turn
+    (69, "jeskai_control_netdeck", "golgari_midrange_netdeck"),  # without Ultima: only the port ends the turn
 ]
 
 

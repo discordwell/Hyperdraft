@@ -74,6 +74,7 @@ from src.ai.mtg import stops
 from src.engine.combat import AttackDeclaration, BlockDeclaration
 from src.engine.mana import ManaCost
 from src.engine.priority import ActionType, PlayerAction
+from src.engine.stack import StackItemType
 from src.engine.queries import get_power, get_toughness, has_ability, is_creature
 from src.engine.spree import castable_spree_modes, get_spree_minmax, is_spree_card, spree_mode_targets
 from src.engine.spree import total_with_modes
@@ -291,6 +292,19 @@ def _settle_state(game: Any) -> None:
     run_sync(ps._put_triggers_on_stack())
     for item in stack.items[held:]:
         _happened("stack", item.source_id, item=item.id)
+
+
+def _answer(game: Any, choice: Any, selected: list) -> tuple[bool, str]:
+    """``choice`` answered; an ability that has its targets now goes on the stack."""
+    held = len(game.stack.items)
+    ok, reason, _events = game.submit_choice(choice.id, choice.player, selected)
+    if ok:
+        _decided(game)
+        _did(game)
+        for item in game.stack.items[held:]:
+            if item.type is StackItemType.TRIGGERED_ABILITY:
+                _happened("stack", item.source_id, item=item.id)
+    return ok, reason
 
 
 def _source_of(item: Any) -> str:
@@ -595,10 +609,10 @@ def _window_step(game: Any) -> None:
         return
     choice, script, rushed = state.pending_choice, cur["script"], cur["rush"]
     if rushed is not None and choice is not None and choice.player != rushed:
-        ps.game.submit_choice(choice.id, choice.player, _their_choice(game, choice))
+        _answer(game, choice, _their_choice(game, choice))
         return
     if choice is not None and (script or ps.is_ai_player(choice.player)) and ps.game is not None:
-        ps.game.submit_choice(choice.id, choice.player, ps._auto_choice_fallback(choice))
+        _answer(game, choice, ps._auto_choice_fallback(choice))
         return
     if choice is not None:
         _decide_choice(game, choice)
@@ -1209,11 +1223,7 @@ def _apply_choice(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
     choice = game.state.pending_choice
     if choice is None or choice.player != d.seat:
         return False, "No choice is open"
-    ok, reason, _events = game.submit_choice(choice.id, d.seat, selected)
-    if ok:
-        _decided(game)
-        _did(game)
-    return ok, reason
+    return _answer(game, choice, selected)
 
 
 def _apply_mulligan(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
@@ -1406,7 +1416,7 @@ class MTGPort:
         lists: dict[str, list[str]] = {pid: [] for pid in game.state.players}
         for obj in game.state.objects.values():
             if obj.owner in lists and not obj.state.is_token and obj.card_def is not None:
-                lists[obj.owner].append(obj.name)
+                lists[obj.owner].append(obj.card_def.name)
         return {pid: sorted(names) for pid, names in lists.items()}
 
     def redeal(self, fork: Any, seat: str, rng: random.Random) -> None:

@@ -559,6 +559,75 @@ def test_a_class_that_comes_back_begins_at_its_first_level():
     assert names(match, "you", "hand") == ["Boomerang Basics", "Mountain"]
 
 
+def test_ward_is_asked_for_an_ability_that_goes_off():
+    """Seam Rip took Hexing Squelcher without the 2 life: what an entering card aims at was chosen as it happened (2026-12-22)."""
+    seam_rip = {"board": ["Plains"], "hand": ["Seam Rip"]}
+    for answer, exiled, life in (("Pay 2 life", ["Hexing Squelcher"], 18), ("Don't pay", [], 20)):
+        match = table(seam_rip, {"board": ["Hexing Squelcher"]})
+        do(match, "Cast Seam Rip")
+        do(match, "Choose their Hexing Squelcher")
+        assert match.board()["ask"]["prompt"] == "Pay 2 life? Otherwise Seam Rip's ability is countered"
+        do(match, f"Hexing Squelcher: {answer}")
+        assert (names(match, "foe", "exile"), match.board()["you"]["life"]) == (exiled, life)
+    assert match.steps[-1].label == "Hexing Squelcher: the ability of your Seam Rip countered"
+
+
+def test_what_an_entering_card_aims_at_is_seen_before_it_happens():
+    match = table({"board": ["Mountain", "Demon Wall", "Hired Claw"], "hand": ["Shock"]}, {"board": ["Mountain"] * 5, "hand": ["Nova Hellkite"]},
+                  bot=lambda: Passer(["Cast Nova Hellkite", "Choose your Hired Claw"]))
+    do(match, "End turn")
+    [aimed] = match.board()["stack"]
+    assert aimed["kind"] == "trigger" and [match.board()["cards"][t]["name"] for t in aimed["targets"]] == ["Hired Claw"]
+    do(match, "Cast Shock on your Hired Claw")
+    assert names(match, "you", "creatures") == ["Demon Wall"]
+
+
+def test_one_attack_with_two_lizards_goes_off_once_for_each_claw():
+    match = table({"board": ["Hired Claw", "Hired Claw"]}, {})
+    do(match, "Attack with everything")
+    since = len(match.steps)
+    do(match, "Declare the attack")
+    assert sum(step.label == "Hired Claw's ability goes off" for step in match.steps[since:]) == 2
+    assert match.board()["foe"]["life"] == 16
+
+
+def test_coil_and_catch_is_a_spell():
+    """It was an ability: nothing could counter it and no "whenever you cast" saw it (2026-12-22)."""
+    mine = {"board": ["Island"] * 4 + ["Artist's Talent"], "hand": ["Marang River Regent", "Shock"], "library": ["Island"] * 9}
+    coil = "Marang River Regent: Coil and Catch"
+    match = table(mine, {})
+    do(match, coil)
+    assert [(i["name"], i["kind"]) for i in match.board()["stack"]] == [("Coil and Catch", "spell")]
+    do(match, "Artist's Talent: Don't discard")
+    do(match, "Choose your Shock")
+    assert names(match, "you", "hand") == ["Island"] * 3 and names(match, "you", "graveyard") == ["Shock"]
+    assert match.board()["you"]["library"] == 7
+    match = table(mine, {"board": ["Plains", "Island"], "hand": ["No More Lies"]}, bot=lambda: Passer(["Cast No More Lies on"]))
+    do(match, coil)
+    do(match, "Artist's Talent: Don't discard")
+    assert names(match, "you", "exile") == ["Marang River Regent"] and names(match, "you", "hand") == ["Shock"]
+    assert next(c for c in match.board()["cards"].values() if c["name"] == "Marang River Regent")["power"] == 6
+
+
+def test_a_spell_cast_from_exile_can_be_kicked():
+    match = table({"board": ["Mountain"] * 6 + ["Tersa Lightshatter"], "hand": ["Mountain"], "graveyard": ["Burst Lightning"] * 7}, {})
+    do(match, "Attack them with Tersa Lightshatter")
+    do(match, "Declare the attack")
+    while match.board()["ask"]["kind"] != "main":
+        do(match, "Go on")
+    do(match, "Cast Burst Lightning (from exile, kicker {4}) on them")
+    assert match.board()["foe"]["life"] == 13
+
+
+def test_the_log_says_what_a_spell_did_and_not_what_was_prevented():
+    match = table({"board": ["Mountain", "Plains"], "hand": ["Lightning Helix"]}, {"board": ["Sunspine Lynx"]})
+    do(match, "Cast Lightning Helix on them")
+    assert match.steps[-1].label == "Lightning Helix: 3 damage to them"
+    match = table({"board": ["Mountain"] * 2, "hand": ["Sear"]}, {"board": [("Vivien Reid", {"counters": {"loyalty": 5}})]})
+    do(match, "Cast Sear on their Vivien Reid")
+    assert match.steps[-1].label == "Sear: 4 damage to their Vivien Reid"
+
+
 # ---------------------------------------------------------------------------
 # A visiting AI's seat
 # ---------------------------------------------------------------------------

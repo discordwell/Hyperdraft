@@ -38,6 +38,14 @@ def _mark_triggered_ability(
     return interceptor
 
 
+def aimed(interceptor: Interceptor) -> Interceptor:
+    """A triggered ability whose effect asks for its targets and does nothing else but act on them: they are chosen as it
+    goes on the stack (CR 603.3d), so ward sees them and the other side can answer; what is no target any more as it
+    resolves is left alone."""
+    interceptor.aims = True
+    return interceptor
+
+
 # =============================================================================
 # FILTER FACTORY FUNCTIONS
 # =============================================================================
@@ -958,6 +966,12 @@ def make_cost_reduction(
 # is not offered, so it counters outright.
 # =============================================================================
 
+def _ability_on_stack(state: GameState, named: str):
+    """The ability on the stack that TARGET_CHOSEN names: a triggered one by its own id, an activated one by its source."""
+    game = getattr(state, '_game', None)
+    return next((i for i in game.stack.items if not i.card_id and named in (i.id, i.source_id if i.resolve_fn else None)), None) if game else None
+
+
 def counter_unless_paid(
     state: GameState,
     *,
@@ -1000,7 +1014,9 @@ def counter_unless_paid(
             for item in game.stack.items:
                 if getattr(item, 'card_id', None) == spell_id and item.can_be_countered:
                     item.additional_data['exile_on_leave_stack'] = True
-        return [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': spell_id, 'reason': reason},
+        ability = _ability_on_stack(state, spell_id)
+        return [Event(type=EventType.COUNTER_SPELL,
+                      payload={'spell_id': spell_id, 'reason': reason, **({'ability_of': ability.source_id} if ability else {})},
                       source=source_id, controller=source.controller if source else None)]
 
     player = state.players.get(payer)
@@ -1036,9 +1052,12 @@ def counter_unless_paid(
 
     price = " and ".join(part for part in (mana_cost or "", f"{life} life" if life else "") if part)
     target = state.objects.get(spell_id)
+    ability = _ability_on_stack(state, spell_id)
+    aiming = state.objects.get(ability.source_id) if ability else None
+    what = f"{aiming.name}'s ability" if aiming else target.name if target else "your spell"
     return create_choice_and_resolve(
         state, choice_type="counter_unless_paid", player_id=payer,
-        prompt=f"Pay {price}? Otherwise {target.name if target else 'your spell'} is countered",
+        prompt=f"Pay {price}? Otherwise {what} is countered",
         options=[{"id": "pay", "label": f"Pay {price}"}, {"id": "decline", "label": "Don't pay"}],
         source_id=source_id, handler=answered,
         heuristic_pick=["pay" if player.life > life or not life else "decline"],
@@ -6512,7 +6531,7 @@ def exile_until_this_leaves(obj: GameObject, prompt: str, requirement,
                                     source=obj.id))
         return events
 
-    return [make_etb_trigger(obj, enters), make_leaves_battlefield_trigger(obj, leaves, left_battlefield)]
+    return [aimed(make_etb_trigger(obj, enters)), make_leaves_battlefield_trigger(obj, leaves, left_battlefield)]
 
 
 def discard_a_card(player_id: str, state: GameState, source_id: str, prompt: str) -> list[Event]:

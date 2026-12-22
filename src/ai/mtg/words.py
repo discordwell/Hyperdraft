@@ -201,7 +201,7 @@ def item_text(game: Any, item: Any) -> str:
     """What a waiting spell or ability does: the card's words, or the one line of them that is this ability."""
     obj = game.state.objects.get(P._source_of(item))
     text = (getattr(getattr(obj, "card_def", None), "text", None) or "") if obj is not None else ""
-    if getattr(item, "card_id", None):
+    if getattr(item, "card_id", None) and "half" not in item.additional_data:
         picked = get_chosen_spree_modes(game.state, item.card_id)
         return "\n".join(mode_texts(game, item.card_id, tuple(picked))) if picked else text
     said = (getattr(item, "additional_data", None) or {}).get("text")

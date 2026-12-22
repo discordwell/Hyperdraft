@@ -2,12 +2,12 @@
 
 from src.cards.card_factories import make_instant, make_sorcery
 from src.cards.interceptor_helpers import (
-    counter_unless_paid, discard_a_card, legal_target_ids, make_copy_token_event, make_cost_reduction,
+    aimed, counter_unless_paid, discard_a_card, legal_target_ids, make_copy_token_event, make_cost_reduction,
     make_etb_trigger, make_spell_cast_trigger, make_spree_resolve, make_spree_setup, make_tap_trigger, make_ward,
     make_warp_setup, mana_value, normalize_target, resolving, SpreeMode, target_ids, topmost_spell,
 )
 from src.engine import (
-    CardType, Color, Event, EventType, GameObject, GameState, Interceptor, InterceptorAction, InterceptorPriority,
+    CardFace, CardType, Color, Event, EventType, GameObject, GameState, Interceptor, InterceptorAction, InterceptorPriority,
     InterceptorResult, make_creature, make_enchantment, new_id, ZoneType,
 )
 from src.engine.activated import register_activated_ability
@@ -252,18 +252,19 @@ def marang_river_regent_setup(obj: GameObject, state: GameState) -> list[Interce
             heuristic_pick=[o.id for o in theirs[:2]],
         )
 
-    return [make_etb_trigger(obj, enters)]
+    return [aimed(make_etb_trigger(obj, enters))]
 
 
 def marang_river_regent_in_hand(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Coil and Catch {3}{U}, an instant from the hand: draw three, discard
-    one, then the card is shuffled into its owner's library. The engine casts
-    an Adventure half as an activated ability of the card in hand."""
+    one, then the card is shuffled into its owner's library. It is offered as
+    an ability of the card in hand, and activating that casts the spell
+    (``CardDefinition.adventure``, ``PrioritySystem._cast_half``)."""
     def coil_and_catch(o: GameObject, st: GameState, targets) -> list[Event]:
         st._game.emit(Event(type=EventType.DRAW, payload={'player': o.controller, 'amount': 3}, source=o.id))
-        if o.zone == ZoneType.HAND:
+        if o.zone in (ZoneType.HAND, ZoneType.STACK):
             st._game.emit(Event(type=EventType.ZONE_CHANGE,
-                                payload={'object_id': o.id, 'from_zone_type': ZoneType.HAND,
+                                payload={'object_id': o.id, 'from_zone_type': o.zone,
                                          'to_zone_type': ZoneType.LIBRARY}, source=o.id))
             _shuffle_library(st, o.owner)
         return discard_a_card(o.controller, st, o.id, "Coil and Catch: discard a card")
@@ -284,6 +285,8 @@ MARANG_RIVER_REGENT = make_creature(
     setup_interceptors=marang_river_regent_setup,
 )
 MARANG_RIVER_REGENT.setup_in_hand = marang_river_regent_in_hand
+MARANG_RIVER_REGENT.adventure = CardFace(
+    name="Coil and Catch", mana_cost="{3}{U}", types={CardType.INSTANT}, text="Draw three cards, then discard a card.")
 
 
 def _resolve_counter_targeted_spell():

@@ -2,7 +2,7 @@
 
 from src.cards.card_factories import make_artifact_creature, make_planeswalker, make_sorcery
 from src.cards.interceptor_helpers import (
-    basic_land_filter, left_battlefield, make_activated_ability, make_additional_land_play, make_as_enters,
+    aimed, basic_land_filter, left_battlefield, make_activated_ability, make_additional_land_play, make_as_enters,
     make_attack_trigger, make_cost_reduction, make_emblem_setup, make_etb_trigger, make_keyword_grant,
     make_leaves_battlefield_trigger, make_static_pt_boost, make_warp_setup, mana_value, open_library_search,
     resolving, target_ids,
@@ -125,7 +125,7 @@ def bristly_bill_spine_sower_setup(obj: GameObject, state: GameState) -> list[In
 
     register_activated_ability(obj, cost="{3}{G}{G}", effect_fn=double,
                                description="{3}{G}{G}: Double the number of +1/+1 counters on each creature you control.")
-    return [make_etb_trigger(obj, land_etb_effect, land_etb_filter)]
+    return [aimed(make_etb_trigger(obj, land_etb_effect, land_etb_filter))]
 
 
 BRISTLY_BILL_SPINE_SOWER = make_creature(
@@ -527,7 +527,7 @@ def mightform_harmonizer_setup(obj: GameObject, state: GameState) -> list[Interc
             options=[{"id": o.id, "label": o.name, "name": o.name} for o in legal],
             source_id=obj.id, handler=double, heuristic_pick=[strongest.id],
         )
-    return [make_etb_trigger(obj, landfall_effect, filter_fn=landfall_filter)]
+    return [aimed(make_etb_trigger(obj, landfall_effect, filter_fn=landfall_filter))]
 
 
 MIGHTFORM_HARMONIZER = make_creature(

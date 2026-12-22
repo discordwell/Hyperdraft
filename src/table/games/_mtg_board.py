@@ -144,7 +144,8 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
     line = " ".join([*sorted(s.title() for s in get_supertypes(obj, state)), *kinds])
     subtypes = sorted(get_subtypes(obj, state))
     token = bool(obj.state.is_token)
-    look = name.removesuffix(" Token") if token else name
+    half = definition.adventure if obj.state.cast_half else None    # the spell the card is on the stack
+    text, look = half.text if half else text, definition.name if half else name.removesuffix(" Token") if token else name
     drawn = "token-" if token and not printed.mana_cost else ""  # a copy of a card looks like the card
     cost = ManaCost.parse(printed.mana_cost or "")
     out: dict[str, Any] = {
@@ -378,6 +379,7 @@ def happening(game: Any, seat: str, kind: str, source: Optional[str], facts: dic
     elif kind == "resolve":
         by = "you" if facts["by"] == seat else "foe"
         card_id = getattr(facts["item"], "card_id", None)
+        name = facts["item"].additional_data.get("half", name)
         what = came_of(words, state.event_log[facts["since"]:], card_id)
         stays = card_id is not None and state.objects[card_id].zone == ZoneType.BATTLEFIELD
         label = (name if card_id else f"{name}'s ability") + (" comes into play" if stays else "" if what else " happens") + (f": {what}" if what else "")
