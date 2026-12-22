@@ -5,9 +5,10 @@
 
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
+import { useComing } from "../art/use-coming.ts";
 import type { ArtTable, StageFigure, StageScene, StageTable } from "../game.ts";
 import { STAND_IN_BOX, measure, raster, svgUrl } from "./actors.ts";
-import { backdropSource } from "./backdrop.ts";
+import { backdropSource, underBackdrop } from "./backdrop.ts";
 import { VALUE } from "./director.ts";
 import type { StageTokens } from "./effects.ts";
 import { DARK_K, POOL_ALPHA, SHADOW_ALPHA } from "./effects.ts";
@@ -71,13 +72,15 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
   const { f, tokens } = props;
   const poses = props.table.poses(f.art);
   const rest = f.kind === "down" && poses.includes("defeat") ? "defeat" : (poses[0] ?? "idle");
-  const picture = props.art.figure(f.art, rest);
-  const drawn = picture === null ? props.art.standIn(f.art)(STAND_IN_BOX) : null;
-  const src = picture ?? svgUrl(drawn!);
+  const standIn = props.art.standIn(f.art)(STAND_IN_BOX);
+  const own = { rest: props.art.figure(f.art, rest), idle: props.art.figure(f.art, poses[0] ?? "idle") };
+  const ink = { standIn: useInk(svgUrl(standIn)), rest: useInk(own.rest ?? svgUrl(standIn)), idle: useInk(own.idle ?? svgUrl(standIn)) };
+  // Its stand-in stands in its place until its pictures are here and measured (markup made outside a browser never measures).
+  const picture = typeof Image === "undefined" || (ink.rest !== null && ink.idle !== null) ? own.rest : null;
+  const drawn = picture === null ? standIn : null;
+  const src = picture ?? svgUrl(standIn);
   const h = f.height;
-  const idlePicture = props.art.figure(f.art, poses[0] ?? "idle");
-  const idle = useInk(idlePicture ?? (drawn === null ? svgUrl(props.art.standIn(f.art)(STAND_IN_BOX)) : src));
-  const at = stillBox(f, picture === null ? STAND_IN_BOX : null, idle, useInk(src));
+  const at = picture === null ? stillBox(f, STAND_IN_BOX, ink.standIn, ink.standIn) : stillBox(f, null, ink.idle, ink.rest);
   // As the WebGL stage sizes it: 0.42 of the figure's width, a figure about 0.4 of its height wide.
   const shadow = h * 0.4 * 0.42 * (f.weight === "small" ? 1.6 : 1);
   const box: CSSProperties = { position: "absolute", ...at, filter: figureFilter(f, tokens) };
@@ -98,6 +101,12 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
   );
 }
 
+/** The backdrop's picture, covering the stage from its foot up, over the drawing that stands in for it until it is here. */
+function Place(props: { readonly url: string; readonly drawing: () => string; readonly w: number; readonly h: number }) {
+  const c = useComing(props.url, props.drawing);
+  return <img ref={c.ref} src={props.url} alt="" draggable={false} decoding="sync" onLoad={c.onLoad} data-art-coming={c.coming ? "" : undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h, objectFit: "cover", objectPosition: "center bottom", ...c.style }} />;
+}
+
 /**
  * The stage drawn in the page under its canvas until the canvas draws (Stage.tsx): the backdrop from the first frame (a
  * drawing as markup, a picture as an image), and with `figures` (motion off, where nothing walks in) the figures at
@@ -105,11 +114,12 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
  */
 export function StageUnder(props: { readonly scene: StageScene; readonly table: StageTable; readonly art: ArtTable; readonly tokens: StageTokens; readonly figures: boolean }) {
   const s = props.scene;
-  const src = backdropSource(props.table, props.art, s.backdrop, { w: Math.round(s.rect.w), h: Math.round(s.rect.h) });
+  const size = { w: Math.round(s.rect.w), h: Math.round(s.rect.h) };
+  const src = backdropSource(props.table, props.art, s.backdrop, size);
   const fill = { position: "absolute", left: 0, top: 0, width: s.rect.w, height: s.rect.h } as const;
   return (
     <div data-stage="under" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      {src.kind === "picture" ? <img src={src.url} alt="" draggable={false} decoding="sync" style={{ ...fill, objectFit: "cover", objectPosition: "center bottom" }} /> : <div style={fill} dangerouslySetInnerHTML={{ __html: src.svg }} />}
+      {src.kind === "picture" ? <Place key={src.url} url={src.url} drawing={() => underBackdrop(props.table, props.art, s.backdrop, size)} w={s.rect.w} h={s.rect.h} /> : <div style={fill} dangerouslySetInnerHTML={{ __html: src.svg }} />}
       {props.figures && [...s.figures].sort((a, b) => a.feet.y - b.feet.y).map((f) => <Figure key={f.id} f={f} table={props.table} art={props.art} tokens={props.tokens} lit={f.id === s.acting} pool={props.table.pool} inline />)}
     </div>
   );
@@ -117,10 +127,8 @@ export function StageUnder(props: { readonly scene: StageScene; readonly table: 
 
 export function StageFallback(props: { readonly scene: StageScene; readonly table: StageTable; readonly art: ArtTable; readonly tokens: StageTokens }) {
   const s = props.scene;
-  const w = Math.round(s.rect.w);
-  const h = Math.round(s.rect.h);
-  const src = backdropSource(props.table, props.art, s.backdrop, { w, h });
-  const bg = src.kind === "picture" ? src.url : svgUrl(src.svg);
+  const size = { w: Math.round(s.rect.w), h: Math.round(s.rect.h) };
+  const src = backdropSource(props.table, props.art, s.backdrop, size);
   const st = s.bandTop === null ? null : shadeStops({ bandTop: s.bandTop, unit: s.rect.h, edge: s.rect.h });
   const shade = (y: number) => (st === null ? "" : `color-mix(in srgb, ${props.tokens.shade} ${Math.round(shadeAt(y, st) * 100)}%, transparent) ${Math.round(y - st.top)}px`);
   // The figures further back first, as the WebGL stage draws them.
@@ -128,7 +136,11 @@ export function StageFallback(props: { readonly scene: StageScene; readonly tabl
   return (
     <div data-stage="fallback" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", background: props.tokens.shade }}>
       {/* A picture covers the stage, centred across and standing on its bottom (backdrop.ts `coverRect`); a drawing was made for its size. */}
-      <img src={bg} alt="" draggable={false} style={{ position: "absolute", left: 0, top: 0, width: s.rect.w, height: s.rect.h, objectFit: src.kind === "picture" ? "cover" : "fill", objectPosition: "center bottom" }} />
+      {src.kind === "picture" ? (
+        <Place key={src.url} url={src.url} drawing={() => underBackdrop(props.table, props.art, s.backdrop, size)} w={s.rect.w} h={s.rect.h} />
+      ) : (
+        <img src={svgUrl(src.svg)} alt="" draggable={false} style={{ position: "absolute", left: 0, top: 0, width: s.rect.w, height: s.rect.h, objectFit: "fill" }} />
+      )}
       {figures.map((f) => (
         <Figure key={f.id} f={f} table={props.table} art={props.art} tokens={props.tokens} lit={f.id === s.acting} pool={props.table.pool} />
       ))}

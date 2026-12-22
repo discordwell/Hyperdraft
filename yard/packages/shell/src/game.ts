@@ -1229,6 +1229,13 @@ export type GameClient<G extends GameShape> = {
    */
   readonly cover?: { readonly ground: string; readonly figure?: string };
   /**
+   * The addresses (`ArtTable`) of the pictures the player meets next, nearest first, by what the run shows now (null
+   * before one): the scene after this one, the cards of the starter, then of the offers, then the foes of this act, and
+   * at the end every other picture of the game. The shell fetches them behind the page, one at a time (art/ahead.ts);
+   * one that is here, and a null, is passed over. Absent: `plainOrder`'s, by the game's wiki.
+   */
+  readonly nextPictures?: (obs: ObsOf<G> | null) => readonly (string | null)[];
+  /**
    * The first fight's guide (the YARD kit's design 2.5; wiki/Tutorial.tsx): a few steps, each a few words beside
    * the thing to touch, moving on when the player does it. It runs in the first fight of a browser's first run, can be
    * skipped at any step and never returns unasked (Settings can ask for it again). Absent: no guide.
