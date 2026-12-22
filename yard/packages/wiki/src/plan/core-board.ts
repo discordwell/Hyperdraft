@@ -81,6 +81,14 @@ export function followAny(sim: Sim, stop: StopId, pick: (below: number) => numbe
   boardAction(sim, { t: "follow", lead: go.lead, route: go.route });
 }
 
+/** Whoever calls of a morning (core run/callers.ts) stands before the board until he has an answer: one of those that can be given. False where nobody stands there. */
+export function answerCaller(sim: Sim, pick: (below: number) => number): boolean {
+  const may = boardActions(sim.game, sim.state);
+  if (may.length === 0 || !may.every((a) => a.t === "mech")) return false;
+  boardAction(sim, may[pick(may.length)]!);
+  return true;
+}
+
 /** One act of a run: day by day what stood on the board, what he took and whom he fought, and every fight that came to the board. */
 type Played = { readonly days: { readonly on: readonly StopId[]; readonly took: StopId; kase: CaseId | null }[]; readonly came: Map<string, StopId> };
 type Choose = (stops: readonly StopId[], pick: (below: number) => number) => number;
@@ -116,7 +124,7 @@ function played(game: Game, n: number, choose: Choose): ReadonlyMap<ActNo, Playe
       }
       case "reward": {
         const head = screen.queue[0]!;
-        rewardAction(sim, head.choice === "card" ? { t: "takeCard", card: head.options[0]!.card } : { t: "takeRelic", relic: head.options[0]! });
+        rewardAction(sim, head.choice === "card" ? { t: "takeCard", card: head.options[0]!.card } : head.choice === "thing" ? { t: "takeThing", at: 0 } : { t: "takeRelic", relic: head.options[0]! });
         break;
       }
       case "fence":
@@ -126,6 +134,7 @@ function played(game: Game, n: number, choose: Choose): ReadonlyMap<ActNo, Playe
         studyAction(sim, { t: "finishStudy" });
         break;
       case "board": {
+        if (answerCaller(sim, pick)) break;
         const may = boardActions(game, state).flatMap((a) => (a.t === "mech" ? [] : [{ a, stop: stopOf(game, a) }]));
         for (const l of run.leads) came.set(l.lead, stopOfCase(game, waysOf(game, l.lead)[0]!.kase));
         const on = may.map((m) => m.stop);

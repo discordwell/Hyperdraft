@@ -51,6 +51,7 @@ import { freeCards } from "./bag.ts";
 import { FREE_CARDS, bagRule } from "./bag-words.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
+import type { OneHandView, RungView } from "./one-hand.ts";
 import { barsLeftBy, canHold, cagePush, frightOf, halvedBy, holdPrice, inCage, keepsSpare, loose, panicIn, pickLock, pickRunners, pushOf, short, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
 import type { CagePays } from "./pays.ts";
 import { fullestCell, paysOf } from "./pays.ts";
@@ -720,7 +721,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.winds", text: "A thing that winds up hits nobody that turn. Its sign says what it hits for, and if that is next turn or the turn after next." },
   { id: "cage.hider", text: "A hider's intent shows from the moment a card is aimed at it. A card's Loud alone does not find it." },
   // A4 r3 (the act-one author; LN703, LN716): each famous SCP keeps what it is known for as its rule.
-  { id: "cage.still", text: "SCP-173 cannot move while you look at it: a card aimed at it takes its next move. A card's Loud alone is not a look." },
+  { id: "cage.still", text: "SCP-173 cannot move while you look at it, and you look at it while the last card you played this turn was aimed at it. Play anything else, and it has its move back. A card's Loud alone is not a look." },
   { id: "cage.shy", text: "SCP-096 must not be looked at: each card aimed at it makes every hit it makes after that 2 harder. A card's Loud frightens it without a look." },
   // A4 r3 (the integrator; LN698, LN701, LN741): the antimemetic field, one rule with two strengths (field.ts).
   { id: "cage.field", text: "An antimemetic field shows on the thing that has it, and says how often it takes a card: every card you play, or every second card you play in a turn, as the Grey Man's does. While that thing is on the board, each such card discards a random card from your hand once it is done. A field ends when its thing is shut in." },
@@ -729,6 +730,8 @@ export const CAGE_RULES: readonly MechRule[] = [
   // A4 r3, the fixer (2026-12-21; LN746): a cell holds whichever shut it, A Hundred Days's too, and a thing that gets out
   // says so on it (content/act3/things.ts `HUNDRED_DAYS_ON`, each said in its hover; cage/gate.ts `gateCleared`). The rule
   // names no thing: the manual quotes every rule and names nothing met after Act 1 (the wiki check's "manual").
+  // 2026-12-22 (one-hand.ts).
+  { id: "cage.one-hand", text: "In some Unknown rooms everything is asleep and you get one hand. What is asleep hits nobody. As your turn ends the door shuts as in any fight, whatever bursts out hits you once, and the room is over. It pays what its signs say for what you shut in, every sign you reach, and no other prize money or cards. Shut nothing in and you have walked on." },
   { id: "cage.win", text: "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count. You then choose from one card more than your fullest cell held: two at least, five at most, and always three after a Hard fight or a boss. A cell holds what is shut in it, whether the door or A Hundred Days shut it. Nothing gets out of a cell unless a thing says so on it, and that thing says what happens then." },
 ];
 
@@ -832,6 +835,9 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
       return `Your cells pay ${n} prize money: each pays the square of its head count.`;
     case "paidMixed":
       return `Your cells pay ${n} prize money: each pays the square of its head count, and Mixed Bag pays a cell once more for each class past the first.`;
+    // A one-hand room's prize money (one-hand.ts); what else its signs pay is chosen on the next page.
+    case "paidRungs":
+      return `What you shut in pays ${n} prize money.`;
     // A4 r1 (the fixer): a room's optional step done; the cage's own line names it (steps.ts `pay`).
     case "step":
       return "Bonus done.";
@@ -927,7 +933,9 @@ export function cageTell(ev: MechEvent, words: Words): string | null {
 
 /**
  * A thing by its name as the Enemies list names it: with its number beside another of its name ("Hall Moth 2"), and
- * under the game's `foeNumbers: "twins"` alone without one ("Night Guard"). "thing 2" once it is off the board.
+ * under the game's `foeNumbers: "twins"` alone without one ("Night Guard"). "thing 2" once it is off the board. The
+ * number is its place among those of its name, from 1. Regression (a first-time player, 2026-12-22): it was its place
+ * among all that came, so two moths beside SCP-173 were Hall Moth 2 and Hall Moth 3, and there was no Hall Moth 1.
  */
 export function thingName(es: EncSim, uid: number): string {
   // Those on the board and those shut in this fight, as core's `foeName` counts twins (T5 r7, looker-screen S5 and
@@ -940,8 +948,11 @@ export function thingName(es: EncSim, uid: number): string {
   ];
   const e = all.find((x) => x.uid === uid);
   if (e === undefined) return `thing ${uid}`;
-  const twin = all.some((x) => x.uid !== e.uid && x.name === e.name);
-  return wordsOf(es.game).foeNumbers === "twins" && !twin ? e.name : `${e.name} ${uid}`;
+  if (wordsOf(es.game).foeNumbers !== "twins") return `${e.name} ${uid}`;
+  if (!all.some((x) => x.uid !== e.uid && x.name === e.name)) return e.name;
+  // One that ran off for good has no uid here; it came before, and the others keep the numbers they had beside it.
+  const gone = es.enc.defeated.filter((d) => d.caged === undefined && nameOf(d) === e.name).length;
+  return `${e.name} ${1 + gone + all.filter((x) => x.name === e.name && x.uid < e.uid).length}`;
 }
 
 /**
@@ -1249,6 +1260,8 @@ export type CageView = {
   readonly waiting?: readonly string[];
   /** The room's optional step (A4 r1, the fixer; steps.ts `stepView`): its name, what to do, what it pays and where it stands. Absent in a room with none. */
   readonly step?: StepView;
+  /** A room one hand long: what its signs ask and pay, and who is asleep in it (one-hand.ts). Absent in a room that is a fight. */
+  readonly oneHand?: OneHandView;
   /** The front gate's chain (A4 r3; gate.ts `gateView`): its stage and the turn of it. Absent off the gate. */
   readonly gate?: GateView;
 };
@@ -1553,7 +1566,37 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   for (const x of v.things) lines.push(`  ${thingLine(x)}`);
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, what it asks and pays, or where it stands.
   if (v.step !== undefined) lines.push(`  ${stepLine(v.step)}`);
+  if (v.oneHand !== undefined) lines.push(...oneHandLines(v.oneHand, name));
   return lines;
+}
+
+/** What a rung of a one-hand room pays, in words. */
+export function rungPays(r: Pick<RungView, "pays" | "n" | "trophies">): string {
+  switch (r.pays) {
+    case "money":
+      return `${r.n} prize money`;
+    case "page":
+      return `${castName("keeper")} reads a page, so one card of yours is made better`;
+    case "off":
+      return "one card out of your deck";
+    case "trophy": {
+      const names = (r.trophies ?? []).map((t) => t.name);
+      return names.length === 1 ? names[0]! : `a choice of ${names.join(" or ")}`;
+    }
+  }
+}
+
+/** A one-hand room in the text game: that it is one, who sleeps, and each sign with whether it is reached. */
+function oneHandLines(v: OneHandView, name: (uid: number) => string): string[] {
+  const now = (r: RungView): string => (r.now === "got" ? " Yours." : r.now === "held" ? " Yours if the door shuts." : "");
+  return [
+    `  One hand, and the room is over.${v.asleep.length === 0 ? "" : ` Asleep, and it hits nobody unless it bursts out of the cage: ${nameList(v.asleep.map(name))}.`}`,
+    ...v.rungs.map((r) => {
+      const asks = r.heads === undefined ? (r.on === null || r.on === undefined ? "Shut in" : `Shut in ${name(r.on)}`) : `Shut in ${numberWord(r.heads)}`;
+      return `  ${asks}: ${rungPays(r)}.${now(r)}`;
+    }),
+    ...v.rungs.flatMap((r) => (r.trophies ?? []).map((t) => `  ${t.name}: ${t.text}`)),
+  ];
 }
 
 /** The step's line in the text game and the page's hover: its name, what to do and what it pays, or where it stands now. */

@@ -25,19 +25,19 @@
 // - The Thing up the Flagpole: a hundred arms round the top of the pole, shaking (dread-6, afraid of him: LN19).
 // - The Thing from the Bottom: the biggest and oldest thing in the Site, caught on the road (the bible's `runner`).
 // - SCP-079, Old AI (A4 r3, LN703, LN729): the Site's old computer in the gatehouse cupboard, the Hard room before the
-//   middle. It is known for wanting out of every system it is put in: each of its moves works the cage's lock and takes
-//   bars off it (`cut`, within the starter's bars: section 9). Euclid.
+//   middle. It is known for wanting out of every system it is put in: its hits break the cage's bars before they reach
+//   him (mechanics/cage/foes/scp_079.ts). Euclid.
 // - SCP-035, Possessive Mask (A4 r3, LN703): a white mask with a slow black tear, and a mouth that talks. Whoever puts it
 //   on is its next host: its opener puts it on a guard, then another (`call`, each once a fight). Keter. It speaks (the
 //   bible's `dread-5`).
 // - SCP-682, Hard-to-Destroy Reptile (A4 r3, LN703: "you're probably not taking on 682 in Act 1!"): the last Hard room,
-//   late in the last act. It is known for coming back from anything: every move mends some of the Fright on it, under
-//   half of what the starter lands on one thing in a turn (section 9). Keter.
+//   late in the last act. It is known for coming back from anything: hurt enough in a turn, it grows back in place of its
+//   bite (mechanics/cage/foes/scp_682.ts). Keter.
 // - The Doorman (A4 r3, LN696, LN709): Act 3's boss, in the Porter's place, a tall formal hotel doorman in livery with
 //   his keys and a door of his own. Alone at first, and each move he makes swings back on him where none of it gets past
 //   his Block (`swing`). Shut in, he unlocks his own cell the turn after and changes: his second form, the Doorman
-//   Unlocked, is bigger, hits harder, counts by two, and lets things in, one at a time, the first as his third turn ends
-//   and never on the turn of his three hits: what the run walked past, then a guard and a walker of the yard
+//   Unlocked, is bigger, hits harder, counts by two, and lets things in, one at a time, every other turn from his second,
+//   a turn he hits nobody on: what the run walked past, then a guard and a walker of the yard
 //   (mechanics/cage/index.ts `open`). "All are one in me": what he let in is part of him, so shutting one of them in
 //   frightens him (`allOne`), and his nerve is in three parts, one a turn at most to his cards (`parts`). Shut that one in
 //   and it is over for good (mechanics/cage/gate.ts).
@@ -64,6 +64,7 @@ import { PREFIX } from "../keys.ts";
 import { hitOf, waitIds } from "../things.ts";
 import { CARDS } from "../pool/skeleton.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
+import { GROWS } from "../../mechanics/cage/foes/scp_682.ts";
 import { FREE_CARDS, bagTrait } from "../../mechanics/cage/bag-words.ts";
 import { LAST_TURN_SHOWN, PORTAL_SAYS, SPINNER } from "./script.ts";
 
@@ -77,9 +78,10 @@ export const actThreeThingId = (k: ActThreeThingKey): EnemyId => enemyId(`${PREF
 
 /**
  * One move: its name, how it hits (none for a move that hits nothing), its hit and how many times, the cage's word it
- * also says, if any, and the Fright it mends on itself, if any.
+ * also says, if any, the Fright it mends on itself, if any, and with how many things out it still lets the first of the
+ * gate's line in, if it lets one in.
  */
-type Move = { readonly name: string; readonly how: HowDone | null; readonly hit: number; readonly times: number; readonly cage?: { readonly ev: CageEnemyEv; readonly n: number }; readonly mend?: number };
+type Move = { readonly name: string; readonly how: HowDone | null; readonly hit: number; readonly times: number; readonly cage?: { readonly ev: CageEnemyEv; readonly n: number }; readonly mend?: number; readonly lets?: number };
 
 /** A thing as content/things.ts writes the eight: nerve, push, class, its opener and moves in order, whether it hides, its count. */
 export type ActThreeThing = {
@@ -111,18 +113,12 @@ export type ActThreeThing = {
 /** The Doorman's door swinging back on him (mechanics/cage/index.ts `swing`): the word a move of his ends in, `n` the Fright. */
 const swing = (n: number): Move["cage"] => ({ ev: "swing", n });
 const move = (name: string, how: HowDone, hit: number, times = 1, cage?: Move["cage"]): Move => (cage === undefined ? { name, how, hit, times } : { name, how, hit, times, cage });
+/** The turn before a hard hit: it hits nobody, with that hit over its head for the whole turn. */
+const windsFor = (name: string, next: Move): Move => ({ name, how: null, hit: 0, times: 1, cage: { ev: "winds", n: hitOf(next) } });
 /** A move that hits nothing and says nothing to the cage: a figure's turn that stands aside. */
 const still = (name: string): Move => ({ name, how: null, hit: 0, times: 1 });
-/** A move that hits, then mends n of its own nerve (core `mend` on itself: Fright gone). */
-const mends = (name: string, how: HowDone, hit: number, mend: number): Move => ({ name, how, hit, times: 1, mend });
-
-/** What SCP-079 takes off the cage at each move (`cut`): under a third of the starter's bars (section 9). Draft (A6). */
-export const OLD_AI_CUTS = 3;
-/**
- * What SCP-682 mends of the Fright on it at each move: a fifth of what the starter lands on one thing (28). Draft (A6):
- * at 10 the frames' player, at full health, lost its room in six turns (client/test/facts.test.tsx, a3-late unseen).
- */
-export const REPTILE_MENDS = 5;
+/** A move that hits nothing and mends n of its own nerve (core `mend` on itself: Fright gone). */
+const mends = (name: string, mend: number): Move => ({ name, how: null, hit: 0, times: 1, mend });
 
 /**
  * The antimemetic field's strength by kind (LN698, LN701; the integrator builds the one rule with two strengths, LN741):
@@ -149,10 +145,11 @@ export const DOOR_SWINGS = 45;
 export const ALL_ONE = 75;
 /** His second form's nerve in three: "Past, present, future, all are one in me" (LN696). */
 const DOORMAN_PARTS = 3;
-/** The first in his line comes in, while fewer than three things are out (the row a fight's screen lays). */
-const LETS_IN: Move["cage"] = { ev: "open", n: 3 };
-const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 1, 3);
+/** The turn his little door stands open: the first in his line comes in, while fewer than three things are out (the row a fight's screen lays), and he hits nobody, his next hit over his head. */
+const doorOpen = (name: string, next: Move): Move => ({ ...windsFor(name, next), lets: 3 });
+const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 9, 1, swing(DOOR_SWINGS));
 const EVERY_DOOR = move("Every Door at Once", "reach", 11, 1, swing(DOOR_SWINGS));
+const STAB_DOWN = move("Stab Down", "club", 14);
 
 /** The card that shuts the hardest pusher in the cage in a cell of its own, whatever the bars (its name, as the pool gives it). */
 const HUNDRED = CARDS.hundred_days.name;
@@ -175,16 +172,22 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // A nip of 5, once, then 5 twice and 11 in turn. What it asks is in mechanics/cage/foes/kennel_dog.ts (2026-12-22).
   // 2026-12-22: the nip is new. Three dogs opened the act on 30 hits where the Loading Dock opens on 21, and the owner has
   // said "Taking unavoidable T1 damage feels bad"; now it is 15, and the two that run in at the Kennels nip first too.
-  // 2026-12-22, later: at Loose Dogs only the first nips on turn one, and the other two growl (`Piece.oneFirst`): 5 there in
+  // 2026-12-22, later: at Loose Dogs only the first nips on turn one, and the other two growl (`Piece.hitFirst`): 5 there in
   // all, and 8 health a room where it was 10 (39 Hard fights at 40 health, a cheap search).
   // 2026-12-22: push 6 (8 before). Three dogs' barking is panic on those in the cage, so a loud first turn was paid for at the
   // door, 36 to 50 health at a time: Loose Dogs cost 20 and costs 15 (9 fights, a cheap search).
-  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 20, push: 6, cls: "euclid", opener: [move("Warning Nip", "bite", 5)], moves: [move("Snap", "bite", 5, 2), move("Lunge", "bite", 11)], waits: "Growl Low" },
+  // 2026-12-22, later: push 3. With decks as test players bring them, a turn's noise still ran all three in before many bars
+  // were up, and held doors were all that Loose Dogs cost: their barking is half of what they push, and that half stays.
+  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 20, push: 3, cls: "euclid", opener: [move("Warning Nip", "bite", 5)], moves: [move("Snap", "bite", 5, 2), move("Lunge", "bite", 11)], waits: "Growl Low" },
   // 5, then a grab at each ankle. What it asks is in mechanics/cage/foes/crawler.ts (2026-12-22). 7 at first: with one thing
   // alone hitting on the Loading Dock's first turn, a Duck now stops all of it.
-  crawler: { name: "Shutter Crawler", role: "regular", nerve: 16, push: 6, cls: "safe", moves: [move("Squeeze Under", "reach", 5), move("Grab an Ankle", "reach", 4, 2)], waits: "Feel for the Gap" },
-  // A step over, then a stab down from the top of the fence: 9, 14. What it asks is in mechanics/cage/foes/fence_walker.ts (2026-12-22).
-  fence_walker: { name: "Fence Walker", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Step Over", "club", 9), move("Stab Down", "club", 14)] },
+  // 2026-12-22, later: push 4 (6 before). Three of them in one cage asked for 18 bars at the act's first door.
+  crawler: { name: "Shutter Crawler", role: "regular", nerve: 16, push: 4, cls: "safe", moves: [move("Squeeze Under", "reach", 5), move("Grab an Ankle", "reach", 4, 2)], waits: "Feel for the Gap" },
+  // A step over, a leg lifted, then a stab down from the top of the fence: 9, none, 14. What it asks is in
+  // mechanics/cage/foes/fence_walker.ts (2026-12-22).
+  // 2026-12-22, later: the lifted leg is new. Two of them hit for 18 and 28 in turn, and Over the Fence and the Queue were
+  // the act's two common rooms that took over 12 health in hits (15 and 12 in test players' Hard runs).
+  fence_walker: { name: "Fence Walker", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Step Over", "club", 9), windsFor("Lift a Leg", STAB_DOWN), STAB_DOWN], waits: "Look Over the Fence" },
   // A moth a car's size: 6, then 10. What it asks is in mechanics/cage/foes/big_moth.ts (2026-12-22; 20/9, 5 and 9 before).
   big_moth: { name: "Floodlight Moth", role: "regular", nerve: 23, push: 10, cls: "safe", moves: [move("Batter", "fist", 6), move("Dive at the Light", "fist", 10)] },
   // Drain Hands' (12/4; 4, 3x3): one grab, then feeling about three times.
@@ -210,10 +213,12 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // hits softer (7, 10, 15 and 4 bars before): 27 arrivals (act2/things.ts says how they are read), 70% won to 81%, 22
   // health lost to 17. The other two keep their hits. Softer ones on SCP-035 saved 2 health and no run (22 arrivals);
   // SCP-682's a quarter harder took its wins from 11 of 13 arrivals to 7.
-  // SCP-079: "Out." Each move takes 3 bars off the cage as it works the lock: 6, 9, then 13.
+  // SCP-079: "Out." 5, 9, then 13, off the bars first. 2026-12-22: 6 at first, and 3 bars gone with each move whatever stood.
+  // Push 20 (30 before): its hits leave few bars for its own door, and 17 of the room's 26 health went on holding doors; it
+  // costs 19 so (24 runs on Hard at 50 health or more, a cheap search).
   scp_079: {
-    name: "SCP-079", role: "elite", nerve: 228, push: 30, cls: "euclid",
-    moves: [move("Out.", "club", 6, 1, { ev: "cut", n: OLD_AI_CUTS }), move("Override the Lock", "club", 9, 1, { ev: "cut", n: OLD_AI_CUTS }), move("Slam Every Door", "club", 13, 1, { ev: "cut", n: OLD_AI_CUTS })],
+    name: "SCP-079", role: "elite", nerve: 228, push: 20, cls: "euclid",
+    moves: [move("Out.", "club", 5), move("Override the Lock", "club", 9), move("Slam Every Door", "club", 13)],
   },
   // SCP-035: its opener puts it on a guard, then on another (the case's calls, each once); then it talks, and corrodes.
   scp_035: {
@@ -221,19 +226,22 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     opener: [move("Put Me On", "reach", 5, 1, { ev: "call", n: 0 }), move("Another Face", "reach", 5, 1, { ev: "call", n: 1 })],
     moves: [move("Speak Softly", "reach", 10), move("Corrode", "reach", 7, 2)],
   },
-  // SCP-682: it adapts, and comes back: each move mends some of the Fright on it (6, 10, then 16), its mending the price.
+  // SCP-682: 5, 10, then 16, or it grows back in place of any of them. 2026-12-22: 6 at first, and 5 mended with each move,
+  // which he could do nothing about.
   scp_682: {
     name: "SCP-682", role: "elite", nerve: 240, push: 38, cls: "keter",
-    moves: [mends("Adapt", "bite", 6, REPTILE_MENDS), mends("Hard to Destroy", "bite", 10, REPTILE_MENDS), mends("Hatred", "bite", 16, REPTILE_MENDS)],
+    moves: [move("Adapt", "bite", 5), move("Hard to Destroy", "bite", 10), move("Hatred", "bite", 16)], besides: [mends(GROWS.move, GROWS.back)],
   },
-  // A4 r3 (LN696): the Doorman alone: 8, 6 twice, then 16, and nothing called; since 2026-12-22 that is with three cards
+  // A4 r3 (LN696): the Doorman alone: 8, 6 twice, then 16, and nothing called; since 2026-12-22 8, 9 and 16 is with three cards
   // over (`FREE_CARDS`).
   // 2026-12-22, the Hard tuning: 245/40, the most nerve in his act (105/35 before, under half of SCP-682's), and each move
   // swings back on him where it is blocked, which teaches what his second form asks for. Later that day 190, with his second
   // form's 210 (see there).
+  // 2026-12-22, later: Mind the Door is one hit of 6 (two of 3 before), so the bag lands on it once. With 31 to 33 cards no
+  // play kept the loss to 8 in 5 of the 9 turns it came. Every move of both his forms is one hit now.
   gate_one: {
     name: "The Doorman", role: "boss", nerve: 190, push: 40, cls: "keter", bag: FREE_CARDS,
-    moves: [move("After You", "club", 5, 1, swing(DOOR_SWINGS)), move("Mind the Door", "club", 3, 2, swing(DOOR_SWINGS)), move("Closing Time", "club", 13, 1, swing(DOOR_SWINGS))],
+    moves: [move("After You", "club", 5, 1, swing(DOOR_SWINGS)), move("Mind the Door", "club", 6, 1, swing(DOOR_SWINGS)), move("Closing Time", "club", 13, 1, swing(DOOR_SWINGS))],
     traits: [bagTrait(FREE_CARDS), HUNDRED_DAYS_ON.gate_one],
   },
   // His second form (LN696: more health, more dangerous, summons): counting by two, and letting in what the run walked
@@ -250,10 +258,15 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // 42 in all, which no Block held, and 8 of 31 lost fights ended there. After the opening he goes round between letting
   // one in and the one hit that swings back on him where it is blocked. His count still makes each of them harder.
   // Ring for Service swings back on him too, as every move of his first form does: no more fights won and none fewer (33).
+  // 2026-12-22, later: a turn his door stands open and a turn he hits, turn about. In 75 Hard fights at real doors no play
+  // kept the loss to 8 in 39% of his three hits, 47% of Every Door at Once and 33% of All Doors Open, none of them said
+  // before its own turn, and 35 of the 45 lost fights ended on a turn past saving. Now he hits nobody on the turn he lets
+  // one in, and what his next hit comes to, his count and the bag in it, is over his head for that whole turn; and Past,
+  // Present, Future is one hit of 9 (three of 1 before), since the bag and his count landed on each of the three.
   gate_two: {
     name: "The Doorman Unlocked", role: "boss", nerve: 210, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, parts: DOORMAN_PARTS, bag: FREE_CARDS,
-    opener: [move("Ring for Service", "reach", 5, 1, swing(DOOR_SWINGS)), PAST_PRESENT_FUTURE, move("Key to Every Lock", "reach", 5, 1, LETS_IN), EVERY_DOOR],
-    moves: [move("All Doors Open", "reach", 7, 1, LETS_IN), EVERY_DOOR],
+    opener: [move("Ring for Service", "reach", 5, 1, swing(DOOR_SWINGS)), doorOpen("Key to Every Lock", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
+    moves: [doorOpen("All Doors Open", EVERY_DOOR), EVERY_DOOR],
     traits: [
       { name: "All Are One", says: `Shut in anything he let in, and he takes ${ALL_ONE} Fright, short of running him in.` },
       { name: "Three Parts", says: "Your cards take at most one part of his nerve a turn." },
@@ -300,13 +313,14 @@ function effectOf(m: Move): Op[] {
   // A move that lands says how; one of 0 is sized by its thing's own rule (the Extra Dog's, mechanics/cage/foes).
   const hit: Op[] = m.how !== null ? [{ op: "attack", amount: m.hit, times: m.times }] : [];
   const word: Op[] = m.cage === undefined ? [] : [{ op: "mech", id: CAGE, ev: m.cage.ev, n: m.cage.n } as Op];
+  const open: Op[] = m.lets === undefined ? [] : [{ op: "mech", id: CAGE, ev: "open" satisfies CageEnemyEv, n: m.lets } as Op];
   const mend: Op[] = m.mend === undefined ? [] : [{ op: "mend", amount: m.mend, target: { sel: "self" } } as Op];
-  return [...hit, ...word, ...mend];
+  return [...hit, ...word, ...open, ...mend];
 }
 
 const isActThree = (key: string): key is ActThreeThingKey => Object.hasOwn(ACT_THREE_THINGS, key);
 
-/** What a room has a thing open with where it waits a turn (content/act3 `Piece.oneFirst`), for `ActThreeThing.waits`. */
+/** What a room has a thing open with where it waits a turn (content/act3 `Piece.hitFirst`), for `ActThreeThing.waits`. */
 export function actThreeWaits(key: string): readonly ActionDef["id"][] {
   if (!isActThree(key) || ACT_THREE_THINGS[key].waits === undefined) throw new Error(`content/act3: ${key} has no turn it waits`);
   return waitIds(`a3_${key}`);

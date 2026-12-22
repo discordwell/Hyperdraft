@@ -19,11 +19,10 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
@@ -47,10 +46,13 @@ import type { Her } from "../mechanics/line/data.ts";
 import { clauseWords } from "../mechanics/line/effects.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { RunBar } from "./bar.tsx";
+import { HandFace } from "./hand-face.tsx";
 import type { LineChip } from "./line.tsx";
+import { CrowdAsk, CrowdSign } from "./crowd.tsx";
 import { PartPops, SentMark } from "./pops.tsx";
+import { FallenWords, FoePlate } from "./fallen.tsx";
 import { LandingCount } from "./sum.tsx";
-import { LINE_UID, LandMark, Line, SkateMark, Sticker, bibleWord, featTerm, landRect, landings, lineFace, offWords, skateEnd } from "./line.tsx";
+import { LINE_UID, LandMark, Line, NextIn, SkateMark, Sticker, bibleWord, featTerm, landRect, landings, lineFace, offWords, skateEnd } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
 import { HandStamp } from "./line.tsx";
 import { godName } from "./offer.tsx";
@@ -58,7 +60,7 @@ import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs } fr
 import { CONTROL, DROP, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { PartKey } from "../content/keys.ts";
 import type { HandCard } from "./table.tsx";
-import { BAR_H, HAND_WORDS, SLOT, SLOT_MOST, encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, placeIn, placeOf, presentedHand, saidRect, saidUnder, slotsOf, standing } from "./table.tsx";
+import { BAR_H, SLOT_MOST, encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, overFallen, placeIn, placeOf, presentedHand, saidRect, saidUnder, slotsOf, standing } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -187,12 +189,12 @@ function draggingLine(): boolean {
 }
 
 /**
- * What a hand card's cost mark says its play takes (page.ts `Says`): its cost, of the energy the page counts, on each of
+ * What a hand card's cost mark says its play takes (page.ts `Says`): the cost its face shows, of the energy the page counts, on each of
  * its plays. None for a card with no play now or no cost.
  */
-export function costSays(h: HandCard, plays: readonly { readonly key: ActionKey }[]): Says | null {
-  if (h.cost === null || plays.length === 0) return null;
-  return { what: "costs", of: VALUE.energy, n: h.cost, on: plays.map((p) => p.key) };
+export function costSays(face: Pick<CardFace, "cost">, plays: readonly { readonly key: ActionKey }[]): Says | null {
+  if (face.cost === null || plays.length === 0) return null;
+  return { what: "costs", of: VALUE.energy, n: face.cost, on: plays.map((p) => p.key) };
 }
 
 /** What a hand card says while the engine waits on a choice from the hand: the card picked leaves the hand. */
@@ -312,7 +314,7 @@ function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: num
   const left = Math.max(0, Math.min(props.room - CARD.w, props.slot.x));
   return (
     <div data-peek="" aria-hidden="true" style={{ position: "absolute", left, top: props.slot.y - PEEK_LIFT, width: CARD.w, height: CARD.h, zIndex: 100, pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))" }}>
-      <Card face={faceOf(props.card, -1)} w={CARD.w} h={CARD.h} zone="peek" playable={props.card.playable} kindWord={false} textLeast={HAND_WORDS} />
+      <HandFace face={faceOf(props.card, -1)} w={CARD.w} h={CARD.h} zone="peek" playable={props.card.playable} kindWord={false} />
     </div>
   );
 }
@@ -346,7 +348,7 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
 }
 
 /** What the parts she holds, on this fight's ground, change of a card in her hand. */
-export const herOf = (o: Pick<SkateObs, "run">, mech: FightMech | null): Her => ({ relics: o.run.relics.map((r) => r.relic as string), spot: mech?.line.spot.kinds[0] ?? null, notches: mech?.line.notches ?? {} });
+export const herOf = (o: Pick<SkateObs, "run" | "screen">, mech: FightMech | null): Her => ({ relics: o.run.relics.map((r) => r.relic as string), spot: mech?.line.spot.kinds[0] ?? null, notches: mech?.line.notches ?? {}, ...(o.screen.view === "encounter" ? { energy: o.screen.energy } : {}) });
 
 /** The cards of the line as its chips draw them, each with the kind its card is filed under and what it does from the line. */
 export function lineChips(v: LineView, o: SkateObs): LineChip[] {
@@ -401,10 +403,11 @@ export const PARK_RULE = {
 const lastWords = (by: "villain" | "holder"): readonly Line_[] =>
   spokenLines({ name: castName(by), says: (sceneOf(PARK).lines ?? []).filter((l) => l.by === by).map((l) => l.text).join(" ") });
 
-/** What is said over the stage until her first action: the fight's own line, and in the Last Park its odd rule. */
-export const openingLines = (enc: Pick<EncounterView, "stage" | "case">, act: number): readonly Line_[] => {
-  const spoken = spokenLines(enc.stage.line);
-  return spoken.length > 0 && placeIn(enc, act) === "last-park" ? [...spoken, { by: null, text: PARK_RULE.start }] : spoken;
+/** What is said over the stage until her first action: the fight's own line; in the Last Park, once she has answered the crowd (who say that line over their question), its odd rule. */
+export const openingLines = (enc: Pick<EncounterView, "stage" | "case" | "turn">, line: Pick<LineView, "crowd" | "cards"> | null): readonly Line_[] => {
+  const crowd = line?.crowd ?? null;
+  if (crowd === null) return spokenLines(enc.stage.line);
+  return crowd.asks === null && enc.turn === 1 && line!.cards.length === 0 ? [{ by: null, text: PARK_RULE.start }] : [];
 };
 
 /** A word count as the frames count a caption's: its runs of letters and numbers. */
@@ -441,6 +444,12 @@ export function spokenLines(line: { readonly name: string; readonly says: string
   }
   return out.map((text) => ({ by, text }));
 }
+
+/** The fight's own line unbroken, where there is the stage's whole width for it. */
+export const wholeLine = (line: Parameters<typeof spokenLines>[0]): Line_ | null => {
+  const said = spokenLines(line);
+  return said.length === 0 ? null : { by: said[0]!.by, text: said.map((x) => x.text).join(" ") };
+};
 
 /** The pending choice's prompt, in the band over the sticker's place, never over the hand. */
 function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; readonly own?: { readonly pick: string } } }) {
@@ -479,6 +488,8 @@ export function Fight(props: Props) {
   const foes = standing(laid, v);
   const l = layoutFor(box, laid);
   const mech = mechOf(o);
+  const crowd = mech?.line.crowd ?? null;
+  const opening = openingLines(enc, mech?.line ?? null);
   const name = (uid: number): string => laid.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
   const act = (key: ActionKey) => send({ kind: "act", key });
   const blocked = () => m.shell.replayKind === "other";
@@ -575,7 +586,7 @@ export function Fight(props: Props) {
             {aimedAt && <span data-aim-ring={DROP.foe(uid)} aria-hidden="true" style={{ position: "absolute", left: f.land.x - AIM_RING / 2, top: f.land.y + LAND_OVER_FEET - AIM_RING / 4, width: AIM_RING, height: AIM_RING / 2, borderRadius: "50%", border: "3px dashed var(--hot)", boxSizing: "border-box", pointerEvents: "none", zIndex: "var(--z-live)" }} />}
             <IntentRow figure={plate.figure} intent={intentOf(e, enc)} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
             {mech !== null && <SentMark line={mech.line} foe={uid} name={name} relics={o.run.relics} at={{ x: f.plate.x, y: f.intent.y }} size={34} />}
-            <Plate plate={aimed} name={name(uid)} rect={f.plate} actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
+            <FoePlate fallen={m.fallen ?? null} plate={aimed} name={name(uid)} rect={f.plate} actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
             {/* Not while their turn replays: the next turn's marks stood at a foe's place as he lunged at her (T7 r2, looker-screen 7). */}
             {end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} rect={landRect(f)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} />}
           </div>
@@ -583,19 +594,23 @@ export function Fight(props: Props) {
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} />}
       {mech !== null && <Line line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} feat={featTerm(mech.line, o.run.act, placeIn(enc, o.run.act) === "last-park")} />}
+      {mech !== null && dealt && <NextIn next={mech.line.next} style={{ right: 16, top: BAR_H + 10 }} />}
+      {crowd !== null && dealt && <CrowdSign crowd={crowd} style={{ left: l.line.x + l.line.w + 14, top: l.line.y }} />}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.02 }} />
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.72 }} />
+      <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={34} wide={box.size.w} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
       {m.said != null && (
         <div data-said={m.said.ev} style={{ ...at(saidUnder(saidRect(l, box), held.inPlay.length)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Captions lines={saidLines(m.said, mech)} />
         </div>
       )}
-      {m.said == null && m.greeted !== true && spokenLines(enc.stage.line).length > 0 && (
+      {m.said == null && m.greeted !== true && opening.length > 0 && (
         <div data-spoken="" style={{ ...at(saidUnder(saidRect(l, box), held.inPlay.length)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
-          <Captions lines={openingLines(enc, o.run.act)} />
+          <Captions lines={opening} />
         </div>
       )}
+      {crowd !== null && dealt && <CrowdAsk crowd={crowd} says={wholeLine(enc.stage.line)} rect={l.stage} />}
       <div data-region="band" style={{ position: "absolute", ...band, background: "var(--ink)", color: "var(--paper)", borderTop: "var(--stroke-base) solid var(--line)" }}>
         <div style={{ position: "absolute", left: 0, top: 14, width: l.counters.w, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
           <Wheel n={dealt ? (presented?.energy ?? null) : null} />
@@ -616,9 +631,10 @@ export function Fight(props: Props) {
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const stamp = stampOf(h, mech, holdsPart(o, "locals_only"));
+            const drawn = faceOf(h, h.uid, herOf(o, mech));
             const face = (
               <>
-                <Card face={faceOf(h, h.uid, herOf(o, mech))} w={r.w} h={r.h} {...(r.w > SLOT.w ? { textLeast: HAND_WORDS } : {})} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
+                <HandFace face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice === null ? costSays(drawn, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
                 {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.36)} />}
               </>
             );
@@ -686,7 +702,7 @@ export function Fight(props: Props) {
           ) : (
             // The newest turn's: the control is what is legal now. Drawn from the page's turn while a landing replays, it
             // stood disabled with no reason on the screen (screen.pending-choice, 110 faults; the fixer, 2026-12-15).
-            <Sticker turn={m.obs?.turn ?? null} open={(mech?.line.cards.length ?? 0) > 0} lead={mech?.line.lead ?? null} offWords={offWords(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={m.shell.replayKind === "other"} ready={ready} hp={m.obs?.run.hp ?? null} />
+            <Sticker turn={m.obs?.turn ?? null} open={(mech?.line.cards.length ?? 0) > 0} lead={mech?.line.lead ?? null} offWords={offWords(mech?.line ?? null, enc.pending !== null)} choosing={enc.pending !== null} over={m.obs?.screen.view !== "encounter"} playing={m.shell.replayKind === "other"} ready={ready} hp={m.obs?.run.hp ?? null} />
           )}
         </div>
       </div>

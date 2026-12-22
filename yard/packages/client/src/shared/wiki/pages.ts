@@ -5,7 +5,7 @@
 // meets before that opens all the same.
 
 import type { CardFaceView } from "@yard/core";
-import { cardTextAt, tierMark } from "@yard/core";
+import { cardTextAt, faceSymbols, tierMark } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { askFile } from "../../../../shell/src/wiki/ask.ts";
 import { openPages, subscribePages as subscribeReached, termPages } from "../../../../shell/src/wiki/pages.ts";
@@ -88,7 +88,7 @@ export function printedCard(id: string): CardFaceView | null {
   const def = defOf("cards", id);
   if (def === undefined) return null;
   const tc = wikiVoice(noir);
-  const base = { card: def.id, name: def.name, type: def.type, rarity: def.rarity, symbols: def.type === "junk" ? [] : def.symbols, upgraded: false, tier: 0, tierMark: tierMark(noir, def, 0), text: cardTextAt(tc, def, 0) };
+  const base = { card: def.id, name: def.name, type: def.type, rarity: def.rarity, symbols: faceSymbols(def, 0), upgraded: false, tier: 0, tierMark: tierMark(noir, def, 0), text: cardTextAt(tc, def, 0) };
   if (def.type === "junk") return { ...base, cost: null, upgrade: null };
-  return { ...base, cost: def.base.cost, upgrade: { from: { cost: def.base.cost, text: base.text }, to: { cost: def.upgraded.cost, text: cardTextAt(tc, def, 1) } } };
+  return { ...base, cost: def.base.cost, upgrade: { from: { cost: def.base.cost, text: base.text }, to: { cost: def.upgraded.cost, text: cardTextAt(tc, def, 1), ...(def.upgraded.symbols === undefined ? {} : { symbols: faceSymbols(def, 1) }) } } };
 }

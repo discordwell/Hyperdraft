@@ -1,5 +1,5 @@
-// Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22) and in Act 3's two first ones (content/act3
-// `Piece.oneFirst`): how much may hit on it, and that what a thing winds up for is what it then does.
+// Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22), in Act 3's two first ones and in Over the Fence
+// (content/act3 `Piece.hitFirst`): how much may hit on it, and that what a thing winds up for is what it then does.
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, EncounterView, GameState } from "../../../packages/core/src/index.ts";
@@ -13,7 +13,8 @@ import { signIn } from "../mechanics/cage/foes/forecast.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { act, flat } from "./helpers/cage-fixture.ts";
 
-const DEALT = ACT_ONE_PIECES.filter((p) => p.kind !== "probe");
+// What stands in a room one hand long is asleep, and hits nobody (test/one-hand.test.ts).
+const DEALT = ACT_ONE_PIECES.filter((p) => p.kind !== "probe" && p.oneHand === undefined);
 
 const enter = (key: string, difficulty: Difficulty): GameState =>
   encounterState(game, { caseId: pieceCaseId({ key }), difficulty, soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 70 }, 1);
@@ -84,6 +85,21 @@ describe.each(["regular", "hard"] as const)("Cell Nine on %s", (difficulty) => {
   });
 });
 
+// Regression (the players' runs, 2026-12-22): SCP-106's Pocket Dimension hit for 14 with no more warning than any move has,
+// and in 18 of the 40 turns it came no play kept its loss to 5. He ended 8 of the 33 runs that met him.
+describe.each(["regular", "hard"] as const)("Through the Walls on %s", (difficulty) => {
+  it("has SCP-106 say his big blow a whole turn before it, in a turn that hits nobody", () => {
+    const turns: ReturnType<typeof signs>[number][] = [];
+    let s = enter("a2_rot", difficulty);
+    for (let t = 0; t < 6; t++) {
+      turns.push(signs(s)[0]!);
+      s = endTurn(s);
+    }
+    const blows = turns.flatMap((x, i) => (x.hits > 10 ? [[turns[i - 1]?.hits, turns[i - 1]?.winds, x.hits]] : []));
+    expect(blows).toEqual([[0, 14, 14]]);
+  });
+});
+
 describe("a thing that winds up", () => {
   it("says so as it does it, once each, for what it will hit for", () => {
     const s = enter("guards", "regular");
@@ -118,5 +134,36 @@ describe.each(["regular", "hard"] as const)("Act 3's first room on %s", (difficu
       const second = signs(endTurn(first));
       for (const [i, x] of said.entries()) if (x.hits === 0) expect([p.key, second[i]!.hits, second[i]!.winds]).toEqual([p.key, x.winds, null]);
     }
+  });
+});
+
+// 2026-12-22: SCP-079 and SCP-682 each opened on 20 with their two crawlers, in the rooms that ended eleven of the
+// twenty-five test runs that entered them.
+describe.each(["regular", "hard"] as const)("SCP-079's room and SCP-682's on %s", (difficulty) => {
+  it("have two things hit on turn one, for 10 together, and the third hit next turn for just what its sign said", () => {
+    for (const key of ["a3_machine_room", "a3_reptile"]) {
+      const first = enter(key, difficulty);
+      const said = signs(first);
+      expect([key, said.map((x) => [x.hits, x.winds])]).toEqual([key, [[5, null], [5, null], [0, 5]]]);
+      expect(signs(endTurn(first))[2]!.hits, key).toBe(5);
+    }
+  });
+});
+
+// 2026-12-22: both walkers hit every turn, for 18 and 28 in turn, and the room took 15 health in hits from test players' Hard runs.
+describe.each(["regular", "hard"] as const)("Over the Fence on %s", (difficulty) => {
+  it("has its two hit one at a time for three turns, each for what the sign over it said the turn before", () => {
+    const coming: number[] = [];
+    let s = enter("a3_fence", difficulty);
+    for (let t = 0; t < 3; t++) {
+      const said = signs(s);
+      const hp = s.run.hp;
+      coming.push(view(s).incoming.total);
+      expect(said.filter((x) => x.hits > 0)).toHaveLength(1);
+      s = endTurn(s);
+      expect(hp - s.run.hp).toBe(coming[t]);
+      for (const [i, x] of said.entries()) if (x.winds !== null) expect(signs(s)[i]!.hits).toBe(x.winds);
+    }
+    expect(coming).toEqual([9, 9, 14]);
   });
 });

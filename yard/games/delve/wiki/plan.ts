@@ -13,6 +13,8 @@ import { forgePrice } from "../mechanics/course/forge.ts";
 import { isWall } from "../mechanics/course/ops/counts.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { tierName } from "../mechanics/course/words.ts";
+import type { CourseRun } from "../mechanics/types.ts";
+import { COURSE } from "../mechanics/types.ts";
 import { eventLine } from "./index.ts";
 
 const t = courseTuning(game);
@@ -50,6 +52,8 @@ export const own: OwnPlan = {
     bunk: { gives: [`Keld raises it one tier, no higher than ${inActs((act) => tierName(metal(act)))}.`] },
     bench: { hidden: ACTS.map((act) => ({ title: `What an Event may be in Act ${act}`, lines: EVENTS.filter((e) => e.acts.some((a) => a === act)).map((e) => eventLine(e, act)) })) },
   },
+  // By then he holds ore of the last seams, so what a forge does with it is still offered (course/offers.ts).
+  late: (run) => ({ ...run, mech: { ...run.mech, [COURSE]: { ore: { [metal(LAST)]: 1 } } satisfies CourseRun } }),
   taken: "What an Event gives is not counted.",
   deal: {
     // He walks on from every Event, for the plan counts nothing of what one gives.

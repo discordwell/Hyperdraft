@@ -13,8 +13,7 @@
 // part of the pen but the tin of chalk's ink. New with the trunk's pack: the Rest room is one stop of one thing or
 // another (LN125), chosen on the run page before any way on (`choiceParts`); Nan's three things open the run under the
 // game's words (`RewardView.opening`); Ruth's page goes back to that choice while no card is made better
-// (`StudyView.back`); Nan's hatch says why the kept cards stay (LN169 (1), LN185 (2)) and where a take-out ends the visit
-// (`removalEnds`, the template's); his block between fights stands beside the plan and in the bar (grid.tsx
+// (`StudyView.back`); Nan's hatch says why the kept cards stay (LN169 (1), LN185 (2)); his block between fights stands beside the plan and in the bar (grid.tsx
 // `BlockCard`, `CellsItem`); a Rest the run went straight on from stands over the page it came to (the template's
 // `RestedOver`, ask T7-rest-seen).
 //
@@ -28,7 +27,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, EndingPanel, FenceView, Game, Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, andList, cardsForSale, onMap, wordsOf } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, andList, relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -660,7 +659,7 @@ export function rewardParts(m: Model): { readonly cards: readonly Offered[]; rea
   const legal = m.legal;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
   const cards = choice?.choice === "card" ? choice.options.map((f, i) => ({ card: f, uid: 1000 + i, k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) })) : [];
-  const trophies = choice !== null && choice.choice !== "card" ? choice.options.map((r) => ({ relic: r.relic, name: r.name, text: r.text, k: keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic) })) : [];
+  const trophies = choice !== null ? relicsOffered(choice).map((r) => ({ relic: r.relic, name: r.name, text: r.text, k: keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic) })) : [];
   const hub = o?.screen.view === "reward" ? (o.screen.hub ?? []) : [];
   const bonus = hub.map((h) => ({ name: h.name, price: h.price, gives: h.gives ?? null, k: legal.find((l) => (l.key as string) === (h.key as string))?.key ?? null }));
   return { cards, trophies, bonus, plain: leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...bonus.map((b) => b.k)]) };
@@ -804,10 +803,11 @@ export function paidParts(p: Paid): readonly PaidPart[] {
 
 /** The pay's title: all of it, and each part by what paid it. */
 export function paidTitle(p: Paid): string {
+  const by = p.rungs === true ? "what you shut in" : "your cells";
   const all = paidParts(p);
-  const parts = [`${p.pay} for your cells`, ...all.filter((x) => x.n >= 0).map((x) => `${x.n} for ${x.said}`)];
+  const parts = [`${p.pay} for ${by}`, ...all.filter((x) => x.n >= 0).map((x) => `${x.n} for ${x.said}`)];
   const back = all.filter((x) => x.n < 0).map((x) => `, less ${-x.n} you gave for ${x.said}`).join("");
-  return parts.length === 1 && back === "" ? `${p.pay} prize money for your cells` : `${paidAll(p)} prize money: ${namesOf(parts)}${back}`;
+  return parts.length === 1 && back === "" ? `${p.pay} prize money for ${by}` : `${paidAll(p)} prize money: ${namesOf(parts)}${back}`;
 }
 
 /**
@@ -815,6 +815,7 @@ export function paidTitle(p: Paid): string {
  * its range, and what this fight drew of it (LN540).
  */
 export function paidLine(p: Paid): string {
+  if (p.rungs === true) return cageLine("paidRungs", p.pay)!;
   const each = p.cells.map((c) => `a cell of ${c.heads} pays ${c.pays}`).join(", ");
   const t = p.tier;
   const tier = t === undefined ? "" : t.lo === t.hi ? ` A ${TIER_SAID[t.of].said} pays ${t.n} more.` : ` A ${TIER_SAID[t.of].said} pays ${t.lo} to ${t.hi} more, and this one paid ${t.n}.`;
@@ -850,7 +851,7 @@ export function CellsPaid(props: { readonly paid: Paid }) {
           <span data-value-of={x.field}>{Math.abs(x.n)}</span>
         </span>
       ))}
-      <span>=</span>
+      {(p.cells.length > 0 || parts.length > 0) && <span>=</span>}
       <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: CHALK }}>
         <Glyph name="prize" size={22} />
         <span>+</span>
@@ -1035,7 +1036,7 @@ function Shop(props: Dressed) {
         const thing = trayThing(room, leave + Math.max(HEADING_H, face) + 2 * GAP + (nan === null ? 0 : STORY_LINE_H + GAP), decks);
         const offer = takeOutOffer(o.screen, parts, o.run.gold);
         const opened = props.model.removing === true && offer === "open";
-        const takeOut = <TakeOutOffer key="take-out" offer={offer} n={o.screen.removalPrice} gold={o.run.gold} ends={removalEnds(o.screen, o.run.gold, gameAt(o))} gone={gone} w={thing.w} h={thing.h} send={props.send} />;
+        const takeOut = <TakeOutOffer key="take-out" offer={offer} n={o.screen.removalPrice} gold={o.run.gold} gone={gone} w={thing.w} h={thing.h} send={props.send} />;
         const rows = Array.from({ length: decks }, (_, d) => [
           ...parts.trays.slice(d * DECK_TRAYS, (d + 1) * DECK_TRAYS).map((t) => <TrayForSale key={t.id} t={t} o={o} w={thing.w} h={thing.h} onOver={setOver} />),
           ...(d === decks - 1 ? [takeOut] : []),
@@ -1052,7 +1053,7 @@ function Shop(props: Dressed) {
               <Lift decks={rows} />
               <Plain legal={parts.plain} />
             </div>
-            {opened && <NanTakeOut o={o} parts={parts} ends={removalEnds(o.screen, o.run.gold, gameAt(o))} top={0} send={props.send} onTaken={setGone} />}
+            {opened && <NanTakeOut o={o} parts={parts} top={0} send={props.send} onTaken={setGone} />}
           </>
         );
       }}
@@ -1073,12 +1074,12 @@ export function takeOutOffer(f: FenceView, parts: Pick<ReturnType<typeof shopPar
 }
 
 /** The tooltip on Nan's take-out offer, by what it is now (LN539, 2026-12-19). */
-export function takeOutOfferTip(offer: TakeOutState, n: number, gold: number, ends: boolean, gone: string | null = null): { readonly title: string; readonly line: string } {
+export function takeOutOfferTip(offer: TakeOutState, n: number, gold: number, gone: string | null = null): { readonly title: string; readonly line: string } {
   const title = `Take a card out: ${n} prize money`;
   if (offer === "used") return { title: takenOutWords(gone), line: "Nan takes one card out a visit, and she has." };
   if (offer === "short") return { title, line: `${notNow(false, n, gold)} Nan takes one card of your deck out for good.` };
   if (offer === "none") return { title, line: "Nan keeps every card of your deck in: every deck needs them." };
-  return { title, line: `Opens your deck. Pick the card Nan takes out for good, or go back with nothing taken.${ends ? " Then nothing here is left that you can pay for, so your visit ends." : ""}` };
+  return { title, line: "Opens your deck. Pick the card Nan takes out for good, or go back with nothing taken." };
 }
 
 /** The message Nan's take-out offer sends, and its Back's (LN539). */
@@ -1089,14 +1090,13 @@ export const SHUT_TAKE_OUT: Msg = { t: "removing", open: false };
  * Nan's take-out offer (LN539, 2026-12-19; the owner: "card removal (should only show your deck when you click and
  * should allow you to back out)"): at a ware's size beside her own shelf, its glyph, its words and its price; a press
  * opens his deck over her page (`NanTakeOut`), and nothing is taken until a card of it is picked and taken out. Out of
- * reach, or with no card she would take, it says why; used on this visit, it says which card went. Where taking a card
- * out leaves nothing here to pay for, it says the visit ends (ask T5-shop-remove-ends, the template's). Regression: his
+ * reach, or with no card she would take, it says why; used on this visit, it says which card went. Regression: his
  * whole deck was laid out under her shelves at every visit, the first click of it a pick for her take-out, with no way
  * to look at the shop without it.
  */
-function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number; readonly gold: number; readonly ends: boolean; readonly gone: string | null; readonly w: number; readonly h: number; readonly send: Props["send"] }) {
+function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number; readonly gold: number; readonly gone: string | null; readonly w: number; readonly h: number; readonly send: Props["send"] }) {
   const { offer, n } = props;
-  const words = takeOutOfferTip(offer, n, props.gold, props.ends, props.gone);
+  const words = takeOutOfferTip(offer, n, props.gold, props.gone);
   const tip = useTip(words);
   const used = offer === "used";
   const box = (
@@ -1105,11 +1105,6 @@ function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number;
       <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15 }}>
         {used ? takenOutWords(props.gone) : "Take a card out"}
       </span>
-      {props.ends && offer === "open" && (
-        <span className="small" data-removal-ends="true">
-          {ENDS_VISIT}
-        </span>
-      )}
     </span>
   );
   const button = (
@@ -1130,7 +1125,7 @@ function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number;
  * Round 1's drag of a card onto the button is gone with the page it was on: no button stands before a card is picked, and
  * a drag over the deck scrolls it on a phone.
  */
-export function NanTakeOut(props: { readonly o: Observation; readonly parts: Pick<ReturnType<typeof shopParts>, "remove" | "removal">; readonly ends: boolean; readonly top: number; readonly send: Props["send"]; readonly onTaken: (name: string) => void }) {
+export function NanTakeOut(props: { readonly o: Observation; readonly parts: Pick<ReturnType<typeof shopParts>, "remove" | "removal">; readonly top: number; readonly send: Props["send"]; readonly onTaken: (name: string) => void }) {
   const { o, parts } = props;
   const g = gameAt(o);
   const anyOut = parts.remove.some((c) => c.k !== null);
@@ -1139,7 +1134,7 @@ export function NanTakeOut(props: { readonly o: Observation; readonly parts: Pic
   return (
     <TakeOut
       cards={cards}
-      words={{ ...TAKE_OUT_WORDS, gone: takeOutMeans(o, props.ends) }}
+      words={{ ...TAKE_OUT_WORDS, gone: takeOutMeans(o) }}
       price={<Price n={parts.removal ?? 0} />}
       zone="remove"
       top={props.top}
@@ -1158,38 +1153,20 @@ export function NanTakeOut(props: { readonly o: Observation; readonly parts: Pic
   );
 }
 
-/** What taking out the card picked means: it is gone, the visit with it where nothing is left to pay for, and what the Doorman's bag counts then. */
-export function takeOutMeans(o: Observation, ends: boolean): string {
-  return [ends ? TAKE_OUT_WORDS.goneEnds : TAKE_OUT_WORDS.gone, bagWords(o, -1)].filter((x) => x !== null).join(" ");
+/** What taking out the card picked means: it is gone, and what the Doorman's bag counts then. */
+export function takeOutMeans(o: Observation): string {
+  return [TAKE_OUT_WORDS.gone, bagWords(o, -1)].filter((x) => x !== null).join(" ");
 }
 
 /** What Nan's take-out says over his opened deck: what to do, why some of it is grey, and what taking the card picked means. */
 export const TAKE_OUT_WORDS = {
   ask: "Pick the card Nan takes out.",
   gone: "It's gone for good.",
-  /** Where it leaves nothing here to pay for (`removalEnds`). */
-  goneEnds: "It's gone for good, and your visit ends.",
   take: "Take it out",
   // The owner, LN169 (1), LN185 (2): "say on the shop page why Duck is not on the take-out list". At rest, and each card
   // says its own (`keptWhy`).
   stays: "Greyed cards stay in: every deck needs them.",
 } as const;
-
-/**
- * Whether taking a card out leaves nothing here the player can pay for, so the visit ends with it (core run/fence.ts
- * `leaveIfOneWay`: on a map, and on a lead board that goes straight on). The removal says so before it is pressed (ask
- * beast T5-shop-remove-ends: the visit ended with no word, the player meaning to buy after). The template's, kept.
- */
-export function removalEnds(f: FenceView, gold: number, g: Game = game): boolean {
-  if (f.removalUsed || g.content.economy.fence.stays === "open" || !(onMap(g) || g.content.oneWay === "on")) return false;
-  const left = gold - f.removalPrice;
-  // Both shelves, as core's `fenceActions` reads them (`cardsForSale`). Regression (core-eco's report, de770c7ac): it read
-  // her first shelf alone, so with a card of her own shelf in reach it said the visit ended, and the visit went on.
-  return !cardsForSale(f).some(({ slot }) => !slot.sold && slot.price <= left) && !f.relics.some((r) => !r.sold && r.price <= left);
-}
-
-/** What the take-out says under its price where it ends the visit. */
-export const ENDS_VISIT = "Ends your visit";
 
 /**
  * Why a kept card stays (synthesis 2.2: "Nan never takes them out, so every deck can always build a cage, calm it, and
@@ -1220,11 +1197,14 @@ export const takenOutWords = (gone: string | null): string => (gone === null ? "
 
 // ---- Ruth's page (a card made better) -----------------------------------------------------------------------------------
 
-/** Ruth's page: each card of the deck she can make better, drawn as it will be, and done. */
+/** Whether the page takes cards out of his deck in place of making them better, as a room one hand long pays it (core `StudyView.does`). */
+export const takesOut = (o: Observation | null): boolean => o?.screen.view === "study" && o.screen.does === "remove";
+
+/** Ruth's page: each card of the deck she can make better, drawn as it will be, and done; or each card that can go. */
 export function studyParts(m: Model): { readonly cards: readonly Offered[]; readonly plain: readonly Legal<Shape>[] } {
   const o = pageObs(m);
   const legal = m.legal;
-  const cards = o?.screen.view === "study" ? o.screen.upgrades.map((c) => ({ card: c, uid: c.uid, k: keyOf(legal, (a) => a.t === "upgrade" && a.card === c.uid) })) : [];
+  const cards = o?.screen.view === "study" ? o.screen.upgrades.map((c) => ({ card: c, uid: c.uid, k: keyOf(legal, (a) => (a.t === "upgrade" || a.t === "removeCard") && a.card === c.uid) })) : [];
   return { cards, plain: leftOver(legal, cards.map((c) => c.k)) };
 }
 
@@ -1304,18 +1284,19 @@ function Study(props: Dressed) {
   return (
     <Page {...props} region="study">
       {(room, o) => {
-        const reading = ruthHeld(o) ? readingSize(room) : null;
+        const out = takesOut(o);
+        const reading = ruthHeld(o) && !out ? readingSize(room) : null;
         const size = fitCards(places.length, room.w, room.h - 44 - 40 - 3 * GAP - (reading === null ? 0 : reading.h + GAP), DECK_CARD_W);
         return (
           <>
             {reading !== null && <Reading w={reading.w} h={reading.h} n={studyAll(o)} />}
-            <Heading glyph="page" words={studyHeading(studyLeft(o), studyAll(o))} />
+            <Heading glyph={out ? "discard" : "page"} words={studyHeading(studyLeft(o), studyAll(o), out)} />
             <div className="row" data-zone="study" data-glide="" style={{ justifyContent: "center", gap: 8, flex: "none", flexWrap: "wrap", maxWidth: room.w }}>
               {places.map((c) => (
-                <StudyCard key={c.uid} card={c.card} uid={c.uid} o={o} k={c.k} made={c.made} w={size.w} h={size.h} was={wasOf(o, c.uid)} />
+                <StudyCard key={c.uid} card={c.card} uid={c.uid} o={o} k={c.k} made={c.made} w={size.w} h={size.h} was={out ? null : wasOf(o, c.uid)} />
               ))}
             </div>
-            <Plain legal={parts.plain} back={o.screen.view === "study" && o.screen.back === true} finish={finishWords(studyLeft(o), studyAll(o))} />
+            <Plain legal={parts.plain} back={o.screen.view === "study" && o.screen.back === true} finish={finishWords(studyLeft(o), studyAll(o), out)} />
           </>
         );
       }}
@@ -1326,22 +1307,23 @@ function Study(props: Dressed) {
 /** How many cards Ruth's page has left to make better (core `StudyView.left`). */
 export const studyLeft = (o: Observation): number => (o.screen.view === "study" ? o.screen.left : 0);
 
-/** How many the page makes in all: the pack's (economy `studyUpgrades`), or more where a trophy gave more. */
-export const studyAll = (o: Observation): number => Math.max(studyLeft(o), studyCount(o));
+/** How many the page makes in all: the pack's (economy `studyUpgrades`), or more where a trophy gave more; the one a room paid. */
+export const studyAll = (o: Observation): number => (o.screen.view === "study" && o.screen.paid === true ? studyLeft(o) : Math.max(studyLeft(o), studyCount(o)));
 
 /**
  * Ruth's page's heading: how many cards she makes better, then how many are left. Regression (G2 r1 p1, the looker-rules
  * and the first-timer, 2026-12-17): the page said "Make one card better" all three times, so a player who believed it
- * pressed SKIP after the first and gave up two.
+ * pressed SKIP after the first and gave up two. `out`: the page takes cards out of his deck (`takesOut`).
  */
-export const studyHeading = (left: number, all: number): string => (left >= all ? `Make ${cardsWord(all)} better` : `Make ${numberWord(left)} more better`);
+export const studyHeading = (left: number, all: number, out = false): string => (out ? `Take ${cardsWord(left)} out of your deck` : left >= all ? `Make ${cardsWord(all)} better` : `Make ${numberWord(left)} more better`);
 
 /**
  * What the page's finish says once a card is made better: it gives up the rest. Null while none is made, where it is the
  * engine's own skip (or BACK, at a Rest room of one thing or another). Regression (G2 r1 p1, the same lookers): after one
  * card, SKIP still said "Leave without making a card better".
  */
-export function finishWords(left: number, all: number): { readonly label: string; readonly tip: { readonly title: string; readonly line: string } } | null {
+export function finishWords(left: number, all: number, out = false): { readonly label: string; readonly tip: { readonly title: string; readonly line: string } } | null {
+  if (out) return { label: "KEEP THEM ALL", tip: { title: "Keep them all", line: "Go on with your deck as it is." } };
   if (left >= all) return null;
   return { label: "SKIP THE REST", tip: { title: "Skip the rest", line: `Go on without making the last ${left === 1 ? "one" : numberWord(left)} better.` } };
 }
@@ -1357,7 +1339,7 @@ export const STUDY_WORDS_LEAST = 96;
 /** A card on Ruth's page as it will be, the button that makes it so, with what it is now behind its hover; one made better on this visit, in its place, marked. */
 function StudyCard(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly k: ActionKey | null; readonly made: boolean; readonly w: number; readonly h: number; readonly was: { readonly title: string; readonly line: string } | null }) {
   const face = faceOf(props.card, props.uid, props.o);
-  const tip = useTip(props.made ? madeTip(face) : props.was === null ? { title: face.title, line: face.text } : { title: props.was.title, line: `${props.was.line} Made better: ${face.text}` });
+  const tip = useTip(props.made ? madeTip(face) : takesOut(props.o) ? { title: `Take ${face.title} out of your deck`, line: face.text } : props.was === null ? { title: face.title, line: face.text } : { title: props.was.title, line: `${props.was.line} Made better: ${face.text}` });
   const bare = props.w < STUDY_WORDS_LEAST;
   if (props.made)
     return (

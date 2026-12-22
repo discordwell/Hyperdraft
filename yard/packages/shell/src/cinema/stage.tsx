@@ -25,7 +25,8 @@ export function makeStage(style:Cinema) {
     const {clock,replay,table} = latest.current;
     const driver = new StageDriver(clock,replay,{poses:table.poses,looks:table.looks,pictured:()=>true,
       plays:(who,name)=>scene.plays(who,name),
-      drawn:who=>{ const {low,high} = scene.body(who); return {unit:UNIT,foot:MIDDLE+low*UNIT,tall:(high-low)*UNIT}; }});
+      drawn:who=>{ const {low,high} = scene.body(who); return {unit:UNIT,foot:MIDDLE+low*UNIT,tall:(high-low)*UNIT}; },
+      renamed:(was,who)=>scene.rename(was,who)});
     const director = driver.director;
     director.enters = true;
     let scene:ReturnType<typeof world>;
@@ -76,6 +77,12 @@ export function makeStage(style:Cinema) {
         group.scale.y *= pose.sy;
         if (rig.kind === "down") { group.scale.y *= .52; group.position.y -= size * unit * .24; }
         group.rotation.z = -pose.rotation-pose.skew*.45;
+        // The model turns about its middle; one that went over turns about its feet.
+        if (pose.low) {
+          const middle = rig.height*MIDDLE*unit;
+          group.position.x += Math.sin(pose.rotation)*middle;
+          group.position.y -= (1-Math.cos(pose.rotation))*middle;
+        }
         const [across,aloft] = scene.stands(rig.who);
         const x = pose.x+across*size, y = pose.y-aloft*size;
         return {id:rig.who,pose:pose.pose,x,y,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,

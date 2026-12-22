@@ -72,7 +72,6 @@ import { script } from "../facts.tsx";
 import { faceOf } from "../table.tsx";
 import { thingName, trayName } from "../trays.tsx";
 import {
-  ENDS_VISIT,
   aheadNow,
   HALF_PRICE,
   NAN_TIP,
@@ -98,7 +97,6 @@ import {
   offerWords,
   overOf,
   owedNow,
-  removalEnds,
   rewardHeading,
   rewardParts,
   route,
@@ -1243,7 +1241,7 @@ describe("the pages between fights", () => {
     const offer = /<button[^>]*data-control="take-out-open"[^>]*>/.exec(rest)?.[0] ?? "";
     expect(offer).not.toBe("");
     expect(offer).not.toContain("disabled");
-    expect(html2text(/data-tip-line="([^"]*)"/.exec(offer)?.[1] ?? "")).toBe(takeOutOfferTip("open", parts.removal!, 999, false).line);
+    expect(html2text(/data-tip-line="([^"]*)"/.exec(offer)?.[1] ?? "")).toBe(takeOutOfferTip("open", parts.removal!, 999).line);
     const open = renderPage(rich, 1440, 900, OPENED);
     expect(open).toContain('data-region="take-out"');
     expect(picks(open)).toEqual(taken(parts));
@@ -1287,9 +1285,9 @@ describe("the pages between fights", () => {
     // Pressed while out of reach, nothing opens.
     expect(shortPage).not.toContain('data-region="take-out"');
     expect(/<button[^>]*data-control="take-out-open"[^>]*>/.exec(shortPage)?.[0]).toMatch(/\sdisabled=""/);
-    expect(takeOutOfferTip("short", price, price - 1, false).line).toBe(`It costs ${price} prize money, and you have ${price - 1}. Nan takes one card of your deck out for good.`);
+    expect(takeOutOfferTip("short", price, price - 1).line).toBe(`It costs ${price} prize money, and you have ${price - 1}. Nan takes one card of your deck out for good.`);
     expect(takeOutOffer(o.screen, { remove: parts.remove.map((r) => ({ ...r, k: null })) }, 999)).toBe("none");
-    expect(takeOutOfferTip("none", price, 999, false).line).toMatch(/^Nan keeps every card of your deck in/);
+    expect(takeOutOfferTip("none", price, 999).line).toMatch(/^Nan keeps every card of your deck in/);
   });
 
   // LN169 (1), LN185 (2) (ask T7-keep-answer, answered: core `CardCommon.kept`): Nan never takes out the last Put Up
@@ -1324,39 +1322,26 @@ describe("the pages between fights", () => {
     expect(markup).toContain(`>${html(TAKE_OUT_WORDS.stays)}<`);
   });
 
-  // Ask beast T5-shop-remove-ends (harness HX-c, the template's): taking a card out where it leaves nothing to pay for
-  // ends the visit, and the take-out says so before it is pressed.
-  it("says the take-out ends the visit exactly where nothing would be left to pay for", () => {
-    const fence = PAGES.get("fence")!;
-    const o = obsOf(fence);
-    if (o.screen.view !== "fence") throw new Error("not the shop");
-    const cheapest = Math.min(...shopParts(modelOf(o)).trays.map((t) => t.price));
-    const price = o.screen.removalPrice;
-    const at = (gold: number): GameState => ({ ...fence, run: { ...fence.run, gold } });
-    expect(removalEnds(o.screen, price)).toBe(true);
-    expect(renderPage(at(price))).toContain(`data-removal-ends="true"`);
-    expect(renderPage(at(price))).toContain(`>${ENDS_VISIT}<`);
-    expect(takeOutOfferTip("open", price, price, true).line).toMatch(/so your visit ends\.$/);
-    expect(removalEnds(o.screen, price + cheapest)).toBe(false);
-    expect(renderPage(at(price + cheapest))).not.toContain("data-removal-ends");
-    // Said on her offer at rest, and again under the card picked, before the button that takes it.
-    expect(TAKE_OUT_WORDS.goneEnds).toMatch(/your visit ends\.$/);
-    // Regression (core-eco's report, de770c7ac): her own shelf was not read, so with one of its cards in reach and nothing
-    // else, the take-out said it ended the visit, and the visit went on (core's `fenceActions` sells both shelves).
-    const own = o.screen.secondShelf ?? [];
-    expect(own.length).toBeGreaterThan(0);
-    const allSold = { ...o.screen, cards: o.screen.cards.map((c) => ({ ...c, sold: true })), relics: o.screen.relics.map((r) => ({ ...r, sold: true })) };
-    const oneLeft = { ...allSold, secondShelf: own.map((c, i) => ({ ...c, sold: i > 0 })) };
-    expect(removalEnds(oneLeft, price + own[0]!.price)).toBe(false);
-    expect(removalEnds(oneLeft, price + own[0]!.price - 1)).toBe(true);
-    expect(removalEnds({ ...allSold, secondShelf: own.map((c) => ({ ...c, sold: true })) }, 999)).toBe(true);
-  });
-
   it("gives every legal action of Ruth's page a control", () => {
     const m = modelOf(page("study"));
     const parts = studyParts(m);
     expect(parts.cards.length).toBeGreaterThan(0);
     each(parts.cards.map((c) => c.k), parts.plain, m);
+  });
+
+  // A room one hand long pays a card out of his deck on the same page (seen 2026-12-22: it read "Make one more better" over
+  // nine buttons that said REMOVECARD).
+  it("draws the page that takes a card out of his deck as one: its heading, each card its own button, and his deck kept", () => {
+    const state = structuredClone(PAGES.get("study")!);
+    (state as { screen: unknown }).screen = { ...state.screen, left: 1, does: "remove" };
+    const m = modelOf(obsOf(state));
+    const parts = studyParts(m);
+    expect(parts.cards.length).toBeGreaterThan(0);
+    each(parts.cards.map((c) => c.k), parts.plain, m);
+    const markup = renderPage(state);
+    expect(markup).toContain(">Take one card out of your deck<");
+    expect(markup).toContain(">KEEP THEM ALL<");
+    expect(markup).not.toMatch(/better<|REMOVECARD/);
   });
 
   // Regression (a first-time player, 2026-12-22, shots 0143 and 0144): a card made better left the row, and the cards after
@@ -1458,7 +1443,7 @@ describe("the pages between fights", () => {
     expect(shopParts(modelOf(obsOf(after))).removal).toBeNull();
     // Pressed once it is used, nothing opens: Nan takes one card out a visit.
     expect(renderPage(after, 1024, 768, OPENED)).not.toContain('data-region="take-out"');
-    expect(takeOutOfferTip("used", 15, 999, false, "Duck")).toEqual({ title: "Duck is taken out", line: "Nan takes one card out a visit, and she has." });
+    expect(takeOutOfferTip("used", 15, 999, "Duck")).toEqual({ title: "Duck is taken out", line: "Nan takes one card out a visit, and she has." });
     // Regression (the looker-screen, T7 r6, 2026-12-12): "A card is taken out" said not which.
     expect(takenOutWords("Duck")).toBe("Duck is taken out");
     expect(takenOutWords(null)).toBe("A card is taken out");

@@ -28,7 +28,7 @@ import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
+import { foeBreaks, foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
 import { CAGE_POOL, burstFright } from "./tuning.ts";
 import { partLeft, withinPart } from "./parts.ts";
 
@@ -620,13 +620,16 @@ function cutBars(s: CageState, ctx: RuleCtx, n: number): number {
 /**
  * A hit of `amount` on him by the thing `by` (A4 r3, the integrator; LN704, LN717, LN719): where it broke out of the cage
  * at this turn's end (`breaking`), the hit breaks bars first, one for each point and never more than stand, said where
- * they break; it returns what of the hit is left to reach him. Any other hit passes whole.
+ * they break; it returns what of the hit is left to reach him. So does every hit of a thing whose rule says it
+ * (cage/foes `breaks`), told as that rule's sign. Any other hit passes whole.
  */
 export function breakBars(s: CageState, port: CagePort, by: number, amount: number): number {
-  if (!(s.breaking ?? []).includes(by) || amount <= 0 || s.bars <= 0) return amount;
+  const out = (s.breaking ?? []).includes(by);
+  if ((!out && !foeBreaks(s, by)) || amount <= 0 || s.bars <= 0) return amount;
   const broke = Math.min(s.bars, amount);
   s.bars -= broke;
-  port.emit("breaks", broke, by);
+  if (out) port.emit("breaks", broke, by);
+  else port.sign({ foe: by, kind: "cutsBars", on: { bars: broke }, n: broke });
   return amount - broke;
 }
 
@@ -805,6 +808,7 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
       aimAt(s, port, ctx, th);
     },
     prize: (uid) => prize(s, port, ctx, uid),
+    stop: (uid) => void takeMove(s, port, uid),
     marksOn: (th) => statusesOn(s, th),
     idle: (why) => idle(port, why),
   };
@@ -826,9 +830,7 @@ export function find(s: CageState, port: CagePort, aim: ThingView): void {
  */
 function aimAt(s: CageState, port: CagePort, ctx: RuleCtx, aim: ThingView): void {
   find(s, port, aim);
-  // A4 r3 (the act-one author, LN703, LN716): it cannot move while you look at it (SCP-173), and it must not be
-  // looked at (SCP-096). Neither is a prize: no bait reads them.
-  if (aim.still === true && port.hesitate(aim.uid)) port.emit("watched", 0, aim.uid);
+  // A4 r3 (the act-one author, LN703, LN716): it must not be looked at (SCP-096). It is no prize: no bait reads it.
   if ((aim.shy ?? 0) > 0) {
     port.count(aim.uid, aim.shy ?? 0);
     port.emit("faced", aim.shy ?? 0, aim.uid);
@@ -1073,9 +1075,17 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
   }
 }
 
+/** A thing loses its next move for good, one that only his look held back too (cage/foes/scp_173.ts); false when it had none to lose. */
+function takeMove(s: CageState, port: CagePort, uid: number): boolean {
+  const me = s.foes?.[uid];
+  if (me?.watched !== true) return port.hesitate(uid);
+  delete me.watched;
+  return true;
+}
+
 /** A prize (8.5): the thing loses its next move; the cage marks it for the chip and Never Seen Anything Like It. */
 function prize(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): void {
-  if (!port.hesitate(uid)) return;
+  if (!takeMove(s, port, uid)) return;
   if (!s.prized.includes(uid)) s.prized.push(uid);
   port.emit("prized", 0, uid);
   if (acts("prized")) at.prized({ ...pointCtx(s, port, ctx), uid });

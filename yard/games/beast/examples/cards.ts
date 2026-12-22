@@ -548,17 +548,25 @@ const countPrize: ModuleExample = {
 
 const stillWatched: ModuleExample = {
   id: "still-watched",
-  title: "SCP-173 cannot move while you look at it: Surprise! aimed at it takes its Scrape Closer, the moths' Loud-only fright does not, and next turn it shows its Snap",
+  title: "SCP-173 cannot move while you look at it: Surprise! aimed at it holds back its Scrape Closer, Duck played after gives it back, and Surprise! played last holds it for the turn",
   teaches: [],
-  setup: room("room_173", [S(1), D(1), B(1), S(2), B(2), S(3), D(2), B(3), S(4), HELLO], { S: 1, M1: 2, M2: 3 }),
+  setup: room("room_173", [D(1), D(2), D(3), B(1), B(2), S(1), D(4), S(2), B(3), HELLO], { S: 1, M1: 2, M2: 3 }),
   script: [
-    expect({ check: "intent", actor: "S", is: "Scrape Closer 6" }),
-    play("Surprise1", "S"),
-    expect(said("watched:0/Surprise1"), left("S", 20)),
+    // Turn one is the moths': two Batters of 4 into 15 Block.
+    expect({ check: "intent", actor: "S", is: "Stand in the Light: winds up, and hits for 6 next turn" }),
     play("Duck1"),
+    play("Duck2"),
+    play("Duck3"),
     end(),
-    // Its move is gone; one moth's Batter goes into 5 Block, and the other winds up.
-    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, { check: "intent", actor: "S", is: "Snap 14" }),
+    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, { check: "intent", actor: "S", is: "Scrape Closer 6" }),
+    play("Surprise1", "S"),
+    expect(said("watched:0/Surprise1"), { check: "intent", actor: "S", is: "Hesitate" }),
+    play("Duck4"),
+    expect({ check: "intent", actor: "S", is: "Scrape Closer 6" }),
+    play("Surprise2", "S"),
+    end(),
+    // Its move is gone. The moths' second blows, 6 each, met 5 Block.
+    expect({ check: "turn", is: 3 }, { check: "hp", is: 63 }, { check: "intent", actor: "S", is: "Snap 14" }),
   ],
 };
 
@@ -638,7 +646,7 @@ const bagChecked: ModuleExample = {
 
 const slipsOut: ModuleExample = {
   id: "slips-out",
-  title: "A Shutter Crawler slips out of a door with 7 bars to spare: it is loose at half its nerve with no panic and not Cornered, and makes its move with the others",
+  title: "A Shutter Crawler slips out of a door with 9 bars to spare: it is loose at half its nerve with no panic and not Cornered, and makes its move with the others",
   teaches: [],
   setup: room("a3_dock", [card("Jump", "jump_scare"), S(1), B(1), B(2), B(3), S(2), S(3), S(4), HELLO, S(5)], { C1: 1, C2: 2, C3: 3 }, { act: 3 }),
   script: [
@@ -647,8 +655,8 @@ const slipsOut: ModuleExample = {
     play("Bars1"),
     play("Bars2"),
     play("Bars3"),
-    // Its nerve is 16 and its push 6: 5 panic makes that 11, and 18 bars hold it with 7 to spare.
-    expect(shown("things.0.panic", 5), shown("push", 11), shown("bars", 18), shown("door.press", "shut")),
+    // Its nerve is 16 and its push 4: 5 panic makes that 9, and 18 bars hold it with 9 to spare.
+    expect(shown("things.0.panic", 5), shown("push", 9), shown("bars", 18), shown("door.press", "shut")),
     end(),
     expect(shown("cells", 0), shown("bars", 0), shown("things.0.inCage", false), shown("things.0.panic", 0), shown("things.0.out", 0), left("C1", 8), { check: "hp", is: 65 }),
   ],

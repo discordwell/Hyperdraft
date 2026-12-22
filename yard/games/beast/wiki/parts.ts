@@ -8,6 +8,8 @@ import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
 import { ruleOf } from "../mechanics/cage/foes/index.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
+import { numberWord, rungPays } from "../mechanics/cage/words.ts";
+import type { Rung } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -52,6 +54,19 @@ function callsIn(game: Game, c: CaseDef): string[] {
   return out.length === 0 || caseDataOf(game, c.id).again === true ? out : [...out, "Each call brings its thing in once a fight."];
 }
 
+/** A room one hand long: what the hand is, and what each of its prizes asks (mechanics/cage/one-hand.ts). */
+function oneHandPart(game: Game, rungs: readonly Rung[]): OwnPart {
+  const pays = ({ pays }: Rung): string => (pays.pays === "trophy" ? (pays.of === 1 ? "a trophy" : `a choice of ${numberWord(pays.of)} trophies`) : pays.pays === "page" ? "one card of yours made better" : rungPays(pays));
+  const asks = rungs.map((r) => (typeof r.at === "number" ? `${numberWord(r.at)} for ${pays(r)}` : `${thingSaid(game, r.at)} for ${pays(r)}`));
+  return {
+    title: "One hand",
+    lines: [
+      "You play one hand, and the room is over. Everything here is asleep and hits you only if it bursts out of your cage. End your turn with the cage empty, and you walk on and lose nothing.",
+      `Shut in ${and(asks)}. You get every prize you reach, and no prize money by the head count.`,
+    ],
+  };
+}
+
 /** A fight's own parts: its bonus step, what its cells pay, who hides there, what its calls bring in, the front gate's queue. */
 export function caseParts(game: Game, caseId: string): OwnPart[] {
   const c = caseOf(game, caseId);
@@ -64,7 +79,9 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
     const how = step.judge.judge === "or-prize" ? `You may take it as the fight is won, in place of the fight's prize money: ${stepPays(game, step.pays)}.` : `Done by the time the fight is won, it pays ${stepPays(game, step.pays)}.`;
     out.push({ title: "Bonus", lines: [`${step.name}: ${step.does}`, how] });
   }
-  if (c.tier !== "boss" || c.act < Math.max(...game.content.acts.map((a) => a.act))) {
+  const { oneHand } = caseDataOf(game, caseId);
+  if (oneHand !== undefined) out.push(oneHandPart(game, oneHand.rungs));
+  else if (c.tier !== "boss" || c.act < Math.max(...game.content.acts.map((a) => a.act))) {
     out.push({ title: "Prize money", lines: ["As the fight is won, each cell pays prize money by the square of its head count."] });
   }
   const room: string[] = [];
@@ -127,6 +144,24 @@ export function mapStops(game: Game): OwnStop[] {
   return out;
 }
 
+/** Where every act's map is sure to have its Hard fights and its Rests, by the row the map shows (content/map.ts `PLAN`, whose rows count from 0). */
+function plannedStops(game: Game): string[] {
+  const map = game.content.map;
+  const hard = map?.counts?.["hard"];
+  const rest = map?.counts?.["rest"];
+  const from = map?.spacing?.from;
+  if (hard?.before === undefined || hard.then === undefined || rest?.before === undefined) return [];
+  const rows = (from: number, to: number): string => (from === to ? `row ${from + 1}` : `row ${from + 1} or ${to + 1}`);
+  const n = (x: number): string => ["no", "one", "two", "three"][x] ?? String(x);
+  const early = hard.before.most ?? 0;
+  const late = (hard.most ?? 0) - early;
+  const acts = rest.acts === undefined ? "In every act" : `In ${rest.acts.length === 1 ? "Act" : "Acts"} ${and(rest.acts.map(String))}`;
+  return [
+    `Each act has ${n(early)} Hard fight on ${rows(from?.["hard"] ?? 0, hard.before.row - 1)} and ${n(late)} more after row ${hard.before.row + 1}. No stop leads only to a Hard fight, and from each one some path passes a Rest before row ${hard.then.before + 1}.`,
+    `${acts} at least ${n(rest.before.least ?? 0)} Rest stands on ${rows(from?.["rest"] ?? 0, rest.before.row - 1)}, and every act's last stop before its boss is a Rest.`,
+  ];
+}
+
 /** The run between fights, as the manual tells it: the map's stops and what each gives, Nan's opening, and the starter deck. */
 export function runParts(game: Game): OwnPart[] {
   const eco = game.content.economy;
@@ -150,6 +185,7 @@ export function runParts(game: Game): OwnPart[] {
         "A Fight or Hard fight stop holds a fight; every Unknown stop holds a fight too.",
         ...(storeSays === null ? [] : [storeSays]),
         `A Rest stop gives one of two: rest, and heal ${pct(eco.restHeal)} of your maximum health, rounded down, no more than you are missing; or Read, and make ${eco.studyUpgrades} of your cards better.`,
+        ...plannedStops(game),
         `At a Shop stop Nan's lift brings ${eco.fence.relics + (eco.fence.secondShelf?.cards ?? 0)} trays with two things on each, and you buy a tray whole or not at all. ${eco.fence.relics} hold a trophy and a card, and ${eco.fence.secondShelf?.cards ?? 0} hold a card only she sells and another card. A tray costs what the dearer of its two things costs, and one tray is at half price. A common card costs ${eco.cardPrice.common} prize money, an uncommon ${eco.cardPrice.uncommon} and a rare ${eco.cardPrice.rare}; her own cards cost ${pct(eco.fence.secondShelf?.price?.markup ?? 0)} more. A common trophy costs ${eco.relicPrice.common}, an uncommon ${eco.relicPrice.uncommon} and a rare ${eco.relicPrice.rare}. She takes a card out of your deck for ${eco.removal.base} prize money, and ${eco.removal.step} more for each card she has taken before.`,
         ...(nan === null ? [] : [nan]),
         `Between the acts you heal ${pct(eco.bossHealMissing.regular)} of the health you are missing (on Hard ${pct(eco.bossHealMissing.hard)}).`,
