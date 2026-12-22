@@ -347,12 +347,12 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   hand: (es, _s, ctx) => es.enc.piles.hand.filter((h) => ctx.source.src !== "card" || h.uid !== ctx.source.card).length,
   pile: (es) => es.enc.piles.window.length + es.enc.piles.unseen.length,
   pileEmpty: (es) => (es.enc.piles.window.length + es.enc.piles.unseen.length === 0 ? 1 : 0),
-  drawn: (_es, s) => s.drawn,
   deck: (_es, s) => s.deck,
   lacks: (es, _s, ctx) => Math.max(0, 6 - COUNTS.hand(es, _s, ctx)),
   allBleeding: (es) => es.enc.enemies.reduce((n, e) => n + e.statuses.bleeding, 0),
   twelves: (es) => Math.floor(es.enc.player.block / 12),
   came: (_es, s) => s.now?.n ?? 0,
+  drew: (_es, s) => s.now?.n ?? 0,
   brighter: (_es, s) => s.brighter,
   free: (_es, s) => s.free,
   lastPlays: (_es, s) => s.lastPlays,
@@ -579,7 +579,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     cardDrawn(es, s, card) {
       s.drawn += 1;
       delete s.stayed[card];
-      if (s.drawn > 5) later(es, s, { ev: "drew", card });
+      later(es, s, { ev: "drew", card, n: s.drawn });
       if (defOf(es.game, es.run, card).type !== "junk" || !holds(es, "ashpan")) return;
       toExhausted(es, card);
       pushEffect(es, [{ op: "draw", n: 1 }], { ...SELF, source: { src: "relic", relic: relicId("moth_ashpan") } }, null);

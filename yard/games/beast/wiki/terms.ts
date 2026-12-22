@@ -1090,7 +1090,7 @@ export const terms: GameTerms = {
       name: "Regular and Hard",
       kind: "term",
       // Never a Hard fight's word, nor a name that opens with it (Hard Hat, Hard to Destroy).
-      forms: ["Regular and Hard", "Regular", "Hard(?! (?:fight|room|Hat|to)\\b)"],
+      forms: ["Regular and Hard", "Regular", "Hard(?! (?:fights?|rooms?|Hat|to)\\b)"],
       short: "The two settings of a run. You choose one as the run starts.",
       page: [
         `On Hard, bosses and other big things have ${hardNerve} more nerve.`,
