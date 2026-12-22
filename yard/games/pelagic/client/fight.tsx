@@ -749,7 +749,7 @@ export function Fight(props: Props) {
           over={aiming?.over ?? null}
           aimed={new Set(goes?.view.aims.foes ?? [])}
           aim={goes === null || aim === null ? null : { name: aimName, keys: new Map(goes.view.aims.foes.flatMap((uid) => { const d = dropOn(goes.t, goes.view, goes.was, DROP.foe(uid)); return d.do === "act" ? [[uid, d.key] as const] : []; })) }}
-          names={goes === null || goes.view.aims.followers.length + ridesOf(goes.view).length === 0 ? null : { fish: new Set([...goes.view.aims.followers, ...goes.view.aboard]), full: new Set(goes.view.full), marked: new Set((goes.was?.things ?? []).flatMap((x) => (x.t === "f" ? [x.id] : []))), name: aimName, press: aim === null ? null : (id) => press(DROP.follower(id)) }}
+          names={goes === null || goes.view.aims.followers.length + ridesOf(goes.view).length === 0 ? null : { fish: new Set([...goes.view.aims.followers, ...goes.view.aboard]), full: ridesOf(goes.view).length > 0 ? new Set(goes.view.full) : null, marked: new Set((goes.was?.things ?? []).flatMap((x) => (x.t === "f" ? [x.id] : []))), name: aimName, press: aim === null ? null : (id) => press(DROP.follower(id)) }}
         />
         {!phone && floorMarks(cornerSize, corner)}
       </div>

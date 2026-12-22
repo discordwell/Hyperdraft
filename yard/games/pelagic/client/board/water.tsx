@@ -58,7 +58,7 @@ export const useMath = (): boolean => useSyncExternalStore(live.subscribe, live.
  * What asks for one of her fish to be named: a card in the hand (fight.tsx), or an Act that waits (here). `fish`: those it
  * may name, ringed; `marked`: named already, of several; `press`: what a press on one does, in place of taking it up.
  */
-export type Names = { readonly fish: ReadonlySet<number>; /** With a guest in the hand: those that could carry it but have all the guests they can. */ readonly full: ReadonlySet<number>; readonly marked: ReadonlySet<number>; readonly name: string; readonly press: ((fish: number) => void) | null };
+export type Names = { readonly fish: ReadonlySet<number>; /** With a guest in the hand: those that could carry it but have all the guests they can; null with any other card. */ readonly full: ReadonlySet<number> | null; readonly marked: ReadonlySet<number>; readonly name: string; readonly press: ((fish: number) => void) | null };
 
 type Props = {
   readonly m: Model;
@@ -381,7 +381,7 @@ export function Water(props: Props) {
   const acting = b.acting === null ? undefined : b.fish.find((f) => f.id === b.acting);
   useLayoutEffect(() => (acting === undefined ? undefined : () => live.hold(null)), [acting?.id]);
   const actOn = (id: number): ActionKey => actKeyOn(acting!.id, { t: "f", id });
-  const naming: Names | null = acting === undefined ? (props.names ?? null) : { fish: new Set(acting.act!.aims.followers), full: new Set(), marked: new Set(), name: acting.name, press: (id) => props.send({ kind: "act", key: actOn(id) }) };
+  const naming: Names | null = acting === undefined ? (props.names ?? null) : { fish: new Set(acting.act!.aims.followers), full: null, marked: new Set(), name: acting.name, press: (id) => props.send({ kind: "act", key: actOn(id) }) };
   const asks: Props = acting === undefined ? { ...props, measure: u } : { ...props, measure: u, aimed: new Set(acting.act!.aims.foes), aim: { name: acting.name, keys: new Map(acting.act!.aims.foes.map((id) => [id, actKeyOn(acting.id, { t: "e", id })] as const)) } };
 
   const rest: Rest = restOf(b, u, live.spots, live.scene?.hand?.id ?? null);
@@ -621,12 +621,14 @@ const followerPage = (kind: string): string => ((game.content.cards as Readonly<
 
 const bare: CSSProperties = { display: "block", minWidth: 0, minHeight: 0, padding: 0, margin: 0, background: "transparent", border: "none", borderRadius: 24, pointerEvents: "auto" };
 
+const nothing = (): void => undefined;
+
 function FishAnchor(props: { readonly f: Fish; /** How much bigger than its own size it is drawn (stand.ts `roomy`). */ readonly wide: number; readonly pin: Pin | undefined; readonly k: number; readonly phone: boolean; readonly planning: boolean; readonly line: string; readonly n: number; readonly picked: boolean; readonly names: Names | null; /** The held card is over it. */ readonly on: boolean; /** While an Act waits for one of them: the pointer comes to this one, or leaves it. */ readonly onPoint: ((on: boolean) => void) | null; readonly onDown: (e: ReactPointer<HTMLElement>) => void; readonly onPick: () => void }) {
   const { f, k } = props;
   // A little more than a tap on a phone: a fish set to guard is small, and is picked up again (2026-12-22).
   const tap = props.phone ? PHONE.tap + 8 : 34;
   const named = props.names?.fish.has(f.id) === true;
-  const full = props.names?.full.has(f.id) === true;
+  const full = props.names?.full?.has(f.id) === true;
   const press = named || full ? (props.names?.press ?? null) : null;
   const point = (on: boolean): void => {
     live.hover(on ? f.id : null);
@@ -634,7 +636,10 @@ function FishAnchor(props: { readonly f: Fish; /** How much bigger than its own 
   };
   const aboard = f.riders.filter((g) => !g.pale).map((g) => g.name);
   const line = [bodyLine(f.view), stungLine(f.stings, "your next turn"), aboard.length === 0 ? "" : `It carries ${aboard.join(", ").replace(/, ([^,]*)$/, " and $1")}.`, f.fresh ? "It joined this turn, so it may not strike or eat." : "", props.line].filter((x) => x !== "").join(" ");
-  const tip = besides(useTip({ title: f.name, line }, { page: followerPage(f.view.kind) }), {
+  const words = useTip({ title: f.name, line }, { page: followerPage(f.view.kind) });
+  // A guest picked up is seen on its back before it is let go there, where its words would stand.
+  const boards = named && props.names!.full !== null;
+  const tip = besides(boards ? { ...words, onPointerEnter: nothing, onPointerMove: nothing } : words, {
     onPointerDown: (e) => {
       if (press === null) return props.onDown(e);
       if (e.button !== 0) return;

@@ -19,12 +19,12 @@ import { dice, loose, looseKeys } from "./loose.ts";
 const flat = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x as GameEvent]));
 const fallOnly = (es: readonly GameEvent[]): { readonly ev: string; readonly n: number }[] => es.flatMap((e) => (e.e === "mech" && e.by === FALL ? [{ ev: e.ev, n: e.n }] : []));
 
-/** What stands on the board after a step, as `Now` says it. */
+/** What stands on the board after a step, as `Now` says it: hers by their ids, for a guest that swims off its host stands last under the id it had. */
 function standing(s: PgState) {
   const es = quiet(s.inner);
   const v = mechOf(engine.observe(s))!.fall;
   return {
-    hers: v.followers.map((f) => ({ id: f.id, kind: f.kind, power: f.plate.power, toughness: f.plate.toughness, stung: f.stung, tapped: f.tapped })),
+    hers: v.followers.map((f) => ({ id: f.id, kind: f.kind, power: f.plate.power, toughness: f.plate.toughness, stung: f.stung, tapped: f.tapped })).sort((a, b) => a.id - b.id),
     foes: es.enc.enemies.map((e) => ({ uid: e.uid as number, hp: e.hp, max: e.maxHp, stung: v.kin.find((k) => k.uid === (e.uid as number))?.stung ?? v.hunter?.stung })),
     food: v.fall,
     mana: v.mana,

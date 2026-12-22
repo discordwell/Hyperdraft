@@ -68,7 +68,7 @@ function sent(s: PgState): PgState {
   return q;
 }
 
-const boards: readonly { readonly b: Board; readonly u: Measure }[] = [playOf(3, "greedy", 420), playOf(8, "greedy", 420), playOf(5, "random", 260)]
+const boards: readonly { readonly b: Board; readonly u: Measure }[] = [playOf(3, "greedy", 420), playOf(8, "greedy", 420), playOf(5, "random", 260), playOf(6, "greedy", 420), playOf(10, "greedy", 420)]
   .flat()
   .filter((s) => !s.spending && engine.observe(s).turn !== null)
   .flatMap((s, i) => (i % 4 === 0 ? [s, sent(s)] : [s]))
@@ -110,7 +110,8 @@ describe("the rehearsal of a planned turn", () => {
     for (const { b } of boards) {
       const s = scoreOf(b);
       const first = Math.min(...s.strikes.map((x) => x.at), Infinity);
-      for (const f of b.fish) if (f.strike !== null) {
+      // A fight won by one strike is over before the rest of hers.
+      for (const f of b.fish) if (f.strike !== null && b.verdict !== "wins") {
         const seen = Array.from({ length: 80 }, (_, i) => (i / 80) * s.total).filter((t) => runOf(s, f.id, t).length > 0);
         expect(seen.length).toBeGreaterThan(0);
         expect(Math.max(...seen)).toBeLessThan(first);

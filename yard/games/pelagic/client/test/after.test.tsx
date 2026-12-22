@@ -78,8 +78,11 @@ const KEEPSAKES: readonly RelicId[] = Object.keys(game.content.relics) as RelicI
 const flat = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x as GameEvent]));
 const blocks = (log: readonly LogEntry[], names: readonly string[]): GameEvent[] => log.flatMap((x) => ("block" in x && names.includes(x.block) ? flat(x.children) : []));
 
+/** What a turn's end and the hunt's turn tell, and where in that the hunt's turn begins. */
+type EndTold = Pick<Outcome, "told" | "hunt">;
+
 /** The turn as the engine plays it on the real state: its own end of the turn and hunt's turn, read by `afterOf` with each striker's own working. */
-function played_(inner: GameState, d: FallPayload, strikers: Outcome["strikers"]): { readonly after: Omit<After, "hidden">; readonly events: readonly GameEvent[]; readonly left: ReadonlySet<number> } {
+function played_(inner: GameState, d: FallPayload, strikers: Outcome["strikers"]): { readonly after: Omit<After, "hidden">; readonly events: readonly GameEvent[]; readonly left: ReadonlySet<number>; readonly run: EndTold } {
   const events: GameEvent[] = [];
   const told: Told[] = [];
   const log: EventLog = {
@@ -96,13 +99,17 @@ function played_(inner: GameState, d: FallPayload, strikers: Outcome["strikers"]
   let hunt: number | null = null;
   endTurnThroughEnemyTurn(encSim({ game: played(inner), state, log }), payloadText(d), undefined, () => (hunt = told.length));
   const left = new Set(told.flatMap((t) => ((t.ev === FALL_EV.leave || t.ev === FALL_EV.rise) && t.who !== undefined && "f" in t.who ? [t.who.f] : [])));
-  return { after: afterOf(quiet(inner), { told, hunt, after: state }, strikers), events, left };
+  return { after: afterOf(quiet(inner), { told, hunt, after: state }, strikers), events, left, run: { told, hunt } };
 }
 
-/** What the turn's end alone does: each follower's strike, meal and death there, and each foe's death there. */
-function endOf(a: Omit<After, "hidden">): unknown {
+/**
+ * What the turn's end alone does: each follower's strike, meal and death there, and each foe's death there. A meal of the
+ * hunt's turn is left out: a practised Tripod Fish eats of what a guard sunk by a dark strike drops.
+ */
+function endOf(a: Omit<After, "hidden">, { told, hunt }: EndTold): unknown {
+  const eats = (id: number): number => told.slice(0, hunt ?? told.length).reduce((n, t) => n + ((t.ev === FALL_EV.eat || t.ev === FALL_EV.gulp) && t.who !== undefined && "f" in t.who && t.who.f === id ? t.n : 0), 0);
   return {
-    followers: Object.fromEntries(Object.entries(a.followers).map(([id, f]) => [id, { strike: f.strike, eats: f.eats, end: f.dies === "end" }])),
+    followers: Object.fromEntries(Object.entries(a.followers).map(([id, f]) => [id, { strike: f.strike, eats: eats(Number(id)), end: f.dies === "end" }])),
     foes: Object.fromEntries(Object.entries(a.foes).map(([uid, f]) => [uid, f.dies === "end"])),
   };
 }
@@ -163,7 +170,7 @@ describe("the numbers on the board before END TURN", () => {
         if (shown.hidden) {
           unknown++;
           // The turn's end is known all the same: each strike, meal and death there.
-          expect(endOf(shown), at).toEqual(endOf(truth.after));
+          expect(endOf(shown, o!), at).toEqual(endOf(truth.after, truth.run));
           // A guess is never drawn as a fact (the undo check, 2026-12-21; a guard a Beckon pulled away, 2026-12-22): whatever the dark strike changed wears its sign.
           for (const [id, f] of Object.entries(shown.followers)) {
             const did = truth.after.followers[Number(id)]!;
@@ -188,7 +195,7 @@ describe("the numbers on the board before END TURN", () => {
           // She falls in the hunt's turn, and the run ends there: the page says she falls, and the turn's end as it is.
           expect(known.hp, at).toBe(0);
           expect(truth.after.hp, at).toBe(0);
-          expect(endOf(shown), at).toEqual(endOf(truth.after));
+          expect(endOf(shown, o!), at).toEqual(endOf(truth.after, truth.run));
           falls++;
           continue;
         }

@@ -66,7 +66,8 @@ const says = (ids: readonly number[]) =>
     return {
       hp: v("hp:after") ?? v("hp"),
       dies: [...document.querySelectorAll("[data-plate-of^=f][data-dies]")].map((e) => e.getAttribute("data-plate-of")).sort(),
-      fish: fish.map((id) => `${id}: ${v(`f${id}:power`)}/${v(`f${id}:toughness`)}`),
+      // What a held card makes of one stands after its numbers now ("0/3 → 1/4").
+      fish: fish.map((id) => `${id}: ${document.querySelector(`[data-plate-of="f${id}"] [data-then]`)?.getAttribute("data-then") ?? `${v(`f${id}:power`)}/${v(`f${id}:toughness`)}`}`),
       rides: [...document.querySelectorAll("[data-rider]")].map((e) => `${e.getAttribute("data-tip")} on ${e.getAttribute("data-on")}`).sort(),
     };
   }, ids);
@@ -147,7 +148,7 @@ for (const how of ["drag", "press"] as const) {
   await hold(uid, how, at);
   await page.waitForTimeout(300);
   if ((await page.locator(`[data-full="${host}"]`).textContent({ timeout: 2000 }).catch(() => null)) !== "Full") fault(how, "one that carries two does not say it is full");
-  if ((await page.locator(`[data-drop="follower:${host}"][data-named]`).count()) > 0) fault(how, "one that carries two is lit");
+  if ((await page.locator(`[data-drop="f${host}"][data-named]`).count()) > 0) fault(how, "one that carries two is lit");
   await see(`full-${how}`);
   await letGo(how);
   const why = await page.locator('[data-region="refused"]').textContent({ timeout: 3000 }).catch(() => null);
