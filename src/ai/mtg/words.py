@@ -213,7 +213,7 @@ def item_text(game: Any, item: Any) -> str:
     said = (getattr(item, "additional_data", None) or {}).get("text")
     if said:
         return said
-    lines = [line for line in text.split("\n") if _TRIGGER.search(line)]
+    lines = [line for line in text.split("\n") if _TRIGGER.search(line) and not line.startswith("Ward")]
     named = getattr(item, "description", "")
     if named.startswith("Ward"):
         return f"{named}, or what aimed at it is countered."

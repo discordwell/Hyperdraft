@@ -552,8 +552,8 @@ SUNSPINE_LYNX = make_creature(
 
 def tersa_lightshatter_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Enters: discard up to two, then draw that many. Attacks, with seven or
-    more cards in your graveyard: exile one at random; you may play it this
-    turn (a spell; the engine offers no land play from exile)."""
+    more cards in your graveyard (without them nothing goes off, CR 603.4):
+    exile one at random; you may play it this turn."""
     def enters(event: Event, st: GameState) -> list[Event]:
         hand = st.zones.get(f"hand_{obj.controller}")
         cards = [st.objects[oid] for oid in (hand.objects if hand else [])]
@@ -591,7 +591,12 @@ def tersa_lightshatter_setup(obj: GameObject, state: GameState) -> list[Intercep
                       payload={'object_id': card.id, 'from_zone_type': ZoneType.GRAVEYARD, 'to_zone_type': ZoneType.EXILE},
                       source=obj.id)]
 
-    return [make_etb_trigger(obj, enters), make_attack_trigger(obj, attacks)]
+    def with_seven(event: Event, st: GameState, me: GameObject) -> bool:
+        grave = st.zones.get(f"graveyard_{me.controller}")
+        return (event.type == EventType.ATTACK_DECLARED and event.payload.get('attacker_id') == me.id
+                and grave is not None and len(grave.objects) >= 7)
+
+    return [make_etb_trigger(obj, enters), make_attack_trigger(obj, attacks, with_seven)]
 
 
 TERSA_LIGHTSHATTER = make_creature(
