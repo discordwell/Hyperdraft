@@ -3,7 +3,7 @@ import { glaze, type Brush, type Glass, type Sheet } from '../glass/glaze';
 import { Cartoon, cut, poly } from '../glass/draw';
 import outlines from '../glass/outlines.json';
 import { cracks, disc, frost } from './over';
-import { blind, leaded, type Edge, type Outline, type Shape } from './pane';
+import { blind, leaded, lifted, type Edge, type Outline, type Shape } from './pane';
 import { carve, field, kiln, trough, type Opening } from './room';
 
 export type Job =
@@ -26,15 +26,15 @@ export interface Baked {
 /** The name of a painting in the address the server gives for it. */
 const nameOf = (art: string) => /([^/]+?)(?:\.\w+)?(?:\?.*)?$/.exec(art)?.[1] ?? '';
 const found = outlines as unknown as Record<string, Outline>;
-const paintings = new Map<string, Promise<ImageBitmap>>();
+const paintings = new Map<string, Promise<Sheet>>();
 
-function painting(art: string): Promise<ImageBitmap> {
+function painting(art: string): Promise<Sheet> {
   let there = paintings.get(art);
   if (!there) {
     there = fetch(`${art}${art.includes('?') ? '&' : '?'}w=640`).then((r) => {
       if (!r.ok) throw new Error(`no picture: ${art}`);
       return r.blob();
-    }).then((b) => createImageBitmap(b));
+    }).then((b) => createImageBitmap(b)).then(lifted);
     paintings.set(art, there);
     there.catch(() => paintings.delete(art));
   }

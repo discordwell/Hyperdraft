@@ -1,7 +1,7 @@
 /** A card's pane: the painted figure whole, one lead line round it, and the ground behind it cut into glass of the
  *  painting's own colours. Without an outline of the figure the painting itself is set in lead. */
 import { Cartoon, cut, hex, type Fill, type RGB } from '../glass/draw';
-import { canvas, clamp, glaze, type Brush, type Glass, type Glazing } from '../glass/glaze';
+import { canvas, clamp, glaze, type Brush, type Glass, type Glazing, type Sheet } from '../glass/glaze';
 
 /** What `scripts/art/outline.py` found: the figure on a square of 1000, and about where its head is. */
 export interface Outline {
@@ -27,14 +27,15 @@ const FORMS: Record<Shape, { look: number; down: number; glazing: (w: number, ed
   hero: { look: 1000, down: 0.4, glazing: (w, e) => ({ frame: 'arch', rise: w * 0.42, came: 4, fillet: 8, filletColor: EDGE[e].fillet, bead: EDGE[e].bead, unit: w / 235 }) },
 };
 
-/** Glass is brighter and purer than paint. */
-function stained([r, g, b]: RGB): RGB {
-  const top = Math.max(r, g, b), low = Math.min(r, g, b), mid = (top + low) / 2;
-  const light = clamp(mid * 1.15 + 34, 62, 196) / (mid || 1), pure = 1.65;
-  return [r, g, b].map((v) => clamp((mid + (v - mid) * pure) * light, 8, 250)) as RGB;
+const SAT = (r: number, g: number, b: number) => Math.max(r, g, b) - Math.min(r, g, b);
+/** Purer than paint, and never dark: it has the day behind it. */
+function stained(r: number, g: number, b: number): RGB {
+  const top = Math.max(r, g, b, 1), value = clamp(top * 0.75 + 107, 78, 255), low = Math.min(r, g, b);
+  const pure = clamp(((top - low) / top) * 1.45 + 0.1, 0, 0.95), span = top - low || 1;
+  return [r, g, b].map((v) => value * (1 - pure * (top === low ? 0.4 : (top - v) / span))) as RGB;
 }
 
-/** The colour of each piece of ground: what the painting has there, the figure left out. */
+/** The colour of each piece of ground: the strongest the painting has there, the figure left out. Their mean would be mud. */
 function grounds(image: CanvasImageSource, d: string, piece: (x: number, y: number) => number): Fill {
   const [, x] = canvas(LOOK, LOOK, true);
   x.drawImage(image, 0, 0, LOOK, LOOK);
@@ -44,24 +45,46 @@ function grounds(image: CanvasImageSource, d: string, piece: (x: number, y: numb
   const seen = x.getImageData(0, 0, LOOK, LOOK).data, sums = new Map<number, [number, number, number, number]>();
   for (let i = 0; i < LOOK * LOOK; i++) {
     if (seen[i * 4 + 3] < 200) continue;
+    const [r, g, b] = [seen[i * 4], seen[i * 4 + 1], seen[i * 4 + 2]], weight = SAT(r, g, b) + 5;
     const k = 1 + (piece(((i % LOOK) + 0.5) * (SIDE / LOOK), (Math.floor(i / LOOK) + 0.5) * (SIDE / LOOK)) & 8191);
     const s = sums.get(k) ?? [0, 0, 0, 0];
-    for (let c = 0; c < 3; c++) s[c] += seen[i * 4 + c];
-    s[3]++;
-    sums.set(k, s);
+    sums.set(k, [s[0] + r * weight, s[1] + g * weight, s[2] + b * weight, s[3] + weight]);
   }
   return (_x, _y, k) => {
     const s = sums.get(k);
-    return s ? stained([s[0] / s[3], s[1] / s[3], s[2] / s[3]]) : hex('#4a5c7c');
+    return s ? stained(s[0] / s[3], s[1] / s[3], s[2] / s[3]) : hex('#4a5c7c');
   };
 }
+
+/** The painting as light through glass shows it: its darks lifted, its colours a little fuller. */
+export function lifted(image: ImageBitmap): Sheet {
+  const side = Math.min(640, image.width), [sheet, x] = canvas(side, side, true);
+  x.drawImage(image, 0, 0, side, side);
+  const data = x.getImageData(0, 0, side, side), p = data.data;
+  const curve = Float32Array.from({ length: 256 }, (_, v) => 1.06 * 255 * (v / 255) ** 0.74);
+  for (let i = 0; i < p.length; i += 4) {
+    const top = Math.max(p[i], p[i + 1], p[i + 2]);
+    if (!top) continue;
+    const up = curve[top] / top;
+    for (let c = 0; c < 3; c++) p[i + c] = top * up - (top - p[i + c]) * up * 1.22;
+  }
+  x.putImageData(data, 0, 0);
+  return sheet;
+}
+
+/** Straight cuts near the border, for a painting that has no figure to go round. */
+const border = (x: number, y: number) => {
+  const m = 150, out = [x < m, x > SIDE - m, y < m, y > SIDE - m];
+  if (!out.some(Boolean)) return 0;
+  return out[2] ? 1 + Math.floor((x + 60) / 280) : out[3] ? 11 + Math.floor((x + 170) / 280) : out[0] ? 21 + Math.floor(y / 260) : 31 + Math.floor((y + 130) / 260);
+};
 
 export function leaded(image: CanvasImageSource, outline: Outline | undefined, shape: Shape, w: number, h: number, edge: Edge, seed: number): Glass {
   const form = FORMS[shape], [ax, ay] = outline?.at ?? [500, 380];
   const piece = cut.rays(ax, ay, 19, 0.02 + (seed % 7) / 90, [165, 285, 425, 585, 780]);
   const art = new Cartoon(SIDE, SIDE, outline?.d
     ? { c: grounds(image, outline.d, piece), cut: piece, sun: [ax, ay], v: 0.12 }
-    : { c: '#8a8f9c', sun: [ax, ay] });
+    : { c: '#ffffff', cut: border, sun: [ax, ay], v: 0.1 });
   if (outline?.d) art.s(outline.d, '#fff1d6', { v: 0 });
   art.picture = { image, d: outline?.d || WHOLE };
   const tall = w <= h ? form.look : (form.look * h) / w, wide = (tall * w) / h;
