@@ -25,8 +25,8 @@ export const WORDS = {
   parts: N.parts,
   kinds: {
     her: { name: 'She', text: 'Two spaces ahead every turn. Nothing slows her.' },
-    ...Object.fromEntries(Object.entries({ ...N.foes, mine: N.things.mine, torpedo: N.things['their torpedo'] }).map(([id, k]) => [id, { name: k.name, text: k.text, piece: k.piece }])),
-    hulk: { name: 'Hulk', text: 'An empty ship in the way. Size 3.', piece: 'hulk' },
+    ...Object.fromEntries(Object.entries({ ...N.foes, mine: N.things.mine, torpedo: N.things['their torpedo'] }).map(([id, k]) => [id, { name: k.name, who: k.who, text: k.text, piece: k.piece }])),
+    hulk: { name: 'Hulk', who: N.things.hulk.who, text: 'An empty ship in the way. Size 3.', piece: 'hulk' },
     spotter: { name: N.cards.spotter.name, text: N.cards.spotter.text, piece: 'bomber' }, beacon: { name: N.cards.beacon.name, text: N.cards.beacon.text, piece: 'carrier' },
     tugs: { name: 'Tug', text: N.cards.tug.text, piece: 'tugs' },
   },

@@ -2,7 +2,7 @@
 // `kept`: what stands before everything else when that promise was made. `won`: what is said when the wall behind this stop is open. The third in a line of `says`, where there is one, is when and from where.
 export const WORDS = {
   bell: {
-    place: "The bridge is as wide as a market square. In the middle stands the engine telegraph. It points to STOP, and has been polished so often that the word is nearly gone. Outside the window are the harbor's stairs and chimneys and washing lines, and past them her own roofs, going on to where the hull turns pale. At the back of the harbor is the ice. Children put an ear to it before school, because in the mornings it sounds like somebody sweeping. You have just rung the bell.",
+    place: "The bridge is as wide as a market square. The engine telegraph points to STOP, polished until the word is nearly gone. Outside are the harbor's chimneys and washing lines, and behind them the ice. Children put an ear to it before school, and hear somebody sweeping. You have just rung the bell.",
     says: [["Una Hale", "Nine yards. That's what is left of the way in. It was twelve at breakfast."], ["Una Hale", "There are three orders on the desk. Somebody laid them out for the morning, nine hundred years ago. We dust around them."]],
     answers: {
       desk: { order: "Give one of the three", then: "Una reads it, and reads it again. \"We can do that. We've always been able to do that.\"" },
@@ -52,7 +52,7 @@ export const WORDS = {
     kept: {
       harbor: "Boats come up the lane from astern, each with a pot wrapped in a towel. A girl in the first one has her mother's coat on. \"She says the stove's going. She says you're to bring back the pot.\"",
     },
-    place: "Behind her lies the lane, black and straight and as wide as she is. On both sides the ice is white as far as anybody can see, with cracks in it that a boat gets through if it breathes in. People sit along the roofs of West Ferry, looking back. Nobody aboard has ever seen a place they had just been. Thirty boats have come out after her, down the middle, one behind the other.",
+    place: "Behind her lies the lane, black and as wide as she is. On both sides the ice is white as far as anybody can see, with cracks in it that a boat gets through if it breathes in. People sit along the roofs of West Ferry, looking back. Nobody aboard has ever seen a place they had just been. Thirty boats have come out after her, down the middle.",
     says: [["Sabine Orr", "There are thirty boats behind us. They have no chart. One has a wardrobe on deck."], ["Una Hale", "It stays open for a day. The last of them is nineteen hours back, and he's rowing."]],
     answers: {
       slow: { order: "Go slow, so that it stays open", then: "By evening the one who was rowing has caught up. So has somebody who wasn't rowing." },
@@ -94,8 +94,8 @@ export const WORDS = {
       six: "Six tugs come up the lane from astern, and none of them is small. The last still has an anchor the size of a coat hook. \"You turned for us. It took us all winter to catch you up.\"",
       behind: "The thirty boats are four hundred now. They came by the lane, and they have a school with them. \"We found this in the ice. It's addressed to you.\"",
     },
-    place: "There isn't a crumb of ice on the way here. It has been swept into two banks, and they still have the marks of the broom. There is a mooring buoy with fresh paint on it and a line coiled on top. A board beside it says RESERVED, and a date. Under the date somebody has written \"not yet\", once a year. The board is taller than a house.",
-    says: [["A clerk in a small boat", "You're late. I'm to give you the berth all the same. It's been paid for."], ["The clerk", "We start at six, when the ice sounds. It always came from behind the last wall. This winter it's been going round."], ["Teo Marsh", "That's me. I'm so sorry."]],
+    place: "The ice here is swept into two banks that still show the broom. A mooring buoy has fresh paint and a coiled line on it. A board beside it says RESERVED, and a date, and under the date \"not yet\", once a year. The board is taller than a house.",
+    says: [["A clerk in a small boat", "You're late. The berth is yours all the same. It's been paid for."], ["The clerk", "We start at six, when the ice sounds. It always came from behind the last wall. This winter it's been going round."], ["Teo Marsh", "That's me. I'm so sorry."]],
     answers: {
       tie: { order: "Tie up for the night", then: "Una: \"The line fits. They kept our measurements.\" By morning she and the buoy lie side by side, and it is the buoy that has moved." },
       sign: { order: "Sign for it", then: "Sabine: \"I've read out that we were expected. People are standing in the street.\" The clerk leaves the bill." },
@@ -116,7 +116,7 @@ export const WORDS = {
       crate: "The captain of the Prompt signs for the crate and opens it on the spot. Ice charges, two hundred years old. There is a note, \"To save you the sweeping\", and under it the names of all who handed it on. She reads every one. Then she sends over whoever can hold a broom.",
       prompt: "One of the seven will keep its doors shut. Its captain has been told, and will never say what.",
     },
-    place: "The last wall is ahead, and it is the oldest. Seven small ships lie before it in one line, each the same distance from the next, with a broom at every masthead. In the middle of the line a place has been kept free. It is eleven miles long. On the Prompt somebody holds a broom out over the side and lets go. It falls toward you, and they watch it all the way.",
+    place: "The last wall is ahead. Seven small ships lie before it in one line, evenly spaced, a broom at every masthead. In the middle a place has been kept free. It is eleven miles long. On the Prompt somebody lets go of a broom over the side. It falls toward you, and they watch it all the way.",
     says: [["Kit Larkin", "I think that was a test."], ["The captain of the Prompt", "You said a week."], ["Sabine Orr", "I've looked it up. We did say a week."], ["The captain of the Prompt", "I'd hand it over to anybody who will be here tomorrow as well. You'll have to show us."]],
     answers: {
       tell: { order: "Signal: we stopped for water, and it was warm", then: "\"We always thought it was something we had done.\" She has kept an order of yours, in case it was wanted. She sends it over, and then she opens fire." },

@@ -73,16 +73,16 @@
     "grapnels": { "was": "new", "name": "Grapnels", "text": "What a full side hits and does not break cannot fire next turn.", "piece": "anchor" }
   },
   "foes": {
-    "tollBoat": { "was": "Gadfly", "name": "Line Boat", "size": 1, "hits": 2, "text": "Goes for your small ships, then for a loaded bay. Hits for 2 every other turn.", "asks": "What will you feed it?", "piece": "fighters" },
-    "chaser": { "was": "Follower", "name": "Chaser", "size": 3, "hits": 3, "text": "Sits astern, where no card takes the hit. Hits for 3 every other turn. A swing leaves it at her side.", "asks": "When do you swing?", "piece": "tow" },
-    "freighter": { "was": "Opportunist", "name": "Freighter", "size": 4, "hits": 4, "text": "Comes at your emptier side. Hits for 4 every other turn.", "asks": "Can you bring it to the side where you want it?", "piece": "rammer" },
-    "laden": { "was": "new", "name": "Laden Freighter", "size": 10, "hits": 4, "text": "Throws its ice past every card and Tug, for 4. It is 2 less each time, down to 4. Crushed, it gives three districts back.", "asks": "What is your best side?", "piece": "rammer" },
-    "icebreaker": { "was": "new", "name": "Icebreaker", "size": 6, "hits": 4, "text": "She cannot crush it. It opens the ice where it lies, so it hits past any card, for 4, every other turn.", "asks": "Which side is full when it comes?", "piece": "corvette" },
-    "chainFerry": { "was": "Long Gun", "name": "Chain Ferry", "size": 5, "hits": 6, "falls": "Its chain", "text": "Runs along its own line. Hits for 6, or knocks out a side. Lays its chain where she will be in two turns, for 6.", "asks": "Can you catch it on its line, and what will you show it?", "piece": "layer" },
-    "depotShip": { "was": "Carrier", "name": "Depot Ship", "size": 10, "hits": 3, "falls": "Its ice", "text": "Never moves. Sends torpedoes. Throws its ice where she will be in two turns, for 6, and is 2 less each time, down to 4.", "asks": "How do you reach it?", "piece": "carrier" }
+    "tollBoat": { "was": "Gadfly", "name": "Line Boat", "size": 1, "hits": 2, "who": "Harbor crews with mooring lines. They want her tied up again.", "text": "Goes for your small ships, then for a loaded bay. Hits for 2 every other turn.", "asks": "What will you feed it?", "piece": "fighters" },
+    "chaser": { "was": "Follower", "name": "Chaser", "size": 3, "hits": 3, "who": "Harbor pilots in a fast cutter. They want her engines stopped.", "text": "Sits astern, where no card takes the hit. Hits for 3 every other turn. A swing leaves it at her side.", "asks": "When do you swing?", "piece": "tow" },
+    "freighter": { "was": "Opportunist", "name": "Freighter", "size": 4, "hits": 4, "who": "A loaded grain ship. It means to push her back.", "text": "Comes at your emptier side. Hits for 4 every other turn.", "asks": "Can you bring it to the side where you want it?", "piece": "rammer" },
+    "laden": { "was": "new", "name": "Laden Freighter", "size": 10, "hits": 4, "who": "Hauls cut ice for the harbor. If she goes, that work goes.", "text": "Throws its ice past every card and Tug, for 4. It is 2 less each time, down to 4. Crushed, it gives three districts back.", "asks": "What is your best side?", "piece": "rammer" },
+    "icebreaker": { "was": "new", "name": "Icebreaker", "size": 6, "hits": 4, "who": "Cuts its way through ice, bow first. She would end its work.", "text": "She cannot crush it. It opens the ice where it lies, so it hits past any card, for 4, every other turn.", "asks": "Which side is full when it comes?", "piece": "corvette" },
+    "chainFerry": { "was": "Long Gun", "name": "Chain Ferry", "size": 5, "hits": 6, "falls": "Its chain", "who": "Pulls itself across the ice on a chain. Her lane would cut it.", "text": "Runs along its own line. Hits for 6, or knocks out a side. Lays its chain where she will be in two turns, for 6.", "asks": "Can you catch it on its line, and what will you show it?", "piece": "layer" },
+    "depotShip": { "was": "Carrier", "name": "Depot Ship", "size": 10, "hits": 3, "falls": "Its ice", "who": "A winter store, frozen in. She is coming straight at it.", "text": "Never moves. Sends torpedoes. Throws its ice where she will be in two turns, for 6, and is 2 less each time, down to 4.", "asks": "How do you reach it?", "piece": "carrier" }
   },
   "things": {
-    "theirTorpedo": { "was": "torpedo", "name": "Their Torpedo", "text": "Runs 3 spaces a turn and hits the first thing it meets for 3, their own ships too.", "piece": "torpedo" }
+    "theirTorpedo": { "was": "torpedo", "name": "Their Torpedo", "who": "An ice charge with an engine.", "text": "Runs 3 spaces a turn and hits the first thing it meets for 3, their own ships too.", "piece": "torpedo" }
   },
   "lineups": [
     { "id": "morning", "name": "One Freighter", "text": "A Line Boat, a Chaser and a Freighter.", "asks": "A first fight. Can you load the side they come to?" },
