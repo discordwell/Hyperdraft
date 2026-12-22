@@ -1013,7 +1013,7 @@ export const terms: GameTerms = {
         `Light all ${word(game.content.acts.length)} beacons. A boss waits at each, at the end of a chart.`,
         "If your health comes to 0, the run is over.",
       ].join("\n"),
-      asks: ["win the game", "win this game", "win the run", "win a run", "beat the game", "beat this game", "goal", "point of the game", "objective", "supposed to do", "game over"],
+      asks: ["do I win", "how to win", "win the game", "win this game", "win the run", "win a run", "beat the game", "beat this game", "goal", "point of the game", "objective", "supposed to do", "game over"],
     },
     {
       id: "play-card",
@@ -1070,7 +1070,7 @@ export const terms: GameTerms = {
     [`t:${T.bleeding}`]: ["poison", "poisoned", "damage over time", "bleed", "bleeds", "blood"],
     [`t:${T.mark}`]: ["debuff", "debuffs", "status effect", "status effects", "statuses", "conditions"],
     [`t:${T.hesitate}`]: ["stun", "stunned", "freeze", "frozen", "skip a turn", "skips its turn", "foe from attacking", "enemy from attacking", "foe from moving", "stop a foe", "stop an enemy"],
-    [`t:${T.power}`]: ["permanent", "enchantment", "aura", "stays in play"],
+    [`t:${T.power}`]: ["habit", "habits", "permanent", "enchantment", "aura", "stays in play"],
     [`t:${T.junk}`]: ["useless card", "unplayable", "curse", "curses", "can't be played", "cannot be played", "card I can't play", "cards I can't play", "can't play this card", "clogging my deck"],
     [`t:${T.firefly}`]: ["bug", "moth card", "free attack"],
     [`t:${T.stays}`]: ["retain", "keep a card", "keep my hand", "keep cards", "hold a card", "hold on to a card"],
