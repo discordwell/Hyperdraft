@@ -50,7 +50,7 @@ const check: Check = {
   gameRows: true,
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "figures drawn small; the fight reads" },
+  side: { is: "advice", why: "figures drawn small; the fight reads" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.figures-shrunk"],
   needs:

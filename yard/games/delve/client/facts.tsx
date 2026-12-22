@@ -221,7 +221,9 @@ const courseOf = (s: S): CourseView | null => engine.observe(s).turn?.course ?? 
 
 /**
  * Lays the hand on the course greedily, block by block from the left: on each block, the first card in the hand (hits
- * before the rest) the course takes there. A row a player might lay, with the forecast's every part on it.
+ * before the rest) the course takes there and nothing laid goes back for. A row a player might lay, with the forecast's
+ * every part on it. Regression (2026-12-22): a laid card gives way to another since beef0e8cc, and this laid the two in
+ * each other's place for ever: the frames never came, nor any test, browser check or picture that asks for them.
  */
 function fill(s: S): S {
   for (;;) {
@@ -234,7 +236,7 @@ function fill(s: S): S {
     for (let at = 0; at < turn.course.len && next === null; at++)
       for (const h of order) {
         const spot = turn.spots[h.uid]?.[at];
-        if (spot !== undefined && "key" in spot) {
+        if (spot !== undefined && "key" in spot && spot.back === undefined) {
           next = spot.key;
           break;
         }

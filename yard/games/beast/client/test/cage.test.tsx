@@ -21,17 +21,21 @@ import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { fightId, trophyId } from "../../content/keys.ts";
+import { pieceCaseId } from "../../content/fights.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE_COUNT_IDS } from "../../mechanics/cage/counts.ts";
+import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
 import { CLASS_NAME, CageCounts, CagePlate, COUNT_SAYS, DareChips, END_TURN_WORDS, Ends, ThingLine, burstClause, endClaims, endLine, heldOffLine, judgedSoFar, pushOfLine, statusesShown, thingPick } from "../cage.tsx";
+import { PileCount } from "../fight.tsx";
 import { toldAfter } from "../slice.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { CageTurn, DareView, Shape } from "../shape.tsx";
 import { CONTROL, HERO, VALUE, WHERE, thingFigure } from "../shape.tsx";
+import { lineChips } from "../phone/marks.tsx";
 import { gloss } from "../skin.tsx";
 import { turnOf } from "../turn.tsx";
 import { engine } from "../engine.tsx";
@@ -170,7 +174,7 @@ function numbersIn(markup: string): { readonly n: number; readonly field: string
 
 /** What the turn holds for each field the parts may draw, as the facts' `truth` gives it. */
 function truthOf(t: CageTurn): Readonly<Record<string, number>> {
-  const out: Record<string, number> = { [VALUE.bars]: t.cage.bars, [VALUE.push]: t.cage.push, [VALUE.short]: t.cage.door.short, [VALUE.chalk]: t.chalk };
+  const out: Record<string, number> = { [VALUE.bars]: t.cage.bars, [VALUE.push]: t.cage.push, [VALUE.own]: t.cage.own, [VALUE.short]: t.cage.door.short, [VALUE.chalk]: t.chalk };
   if (t.cage.hype !== null) out[VALUE.hype] = t.cage.hype;
   if (t.cage.noise !== null) out[VALUE.noise] = t.cage.noise;
   for (const x of t.cage.things) {
@@ -183,6 +187,12 @@ function truthOf(t: CageTurn): Readonly<Record<string, number>> {
   if (press !== undefined) Object.assign(out, { [VALUE.hits]: press.hits.total, [VALUE.hitsPast]: press.hits.afterBlock });
   t.dare.open.forEach((d, i) => Object.assign(out, { [VALUE.dareBet(i)]: d.bet, [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
   return out;
+}
+
+/** A room with a thing that counts his cards (mechanics/cage/rules.ts `tallied`), `plays` cards that draw one each played. */
+function counted(room: string, plays: number): GameState {
+  const start = encounterState(game, { caseId: pieceCaseId({ key: room }), difficulty: "regular", soured: false, deck: deckOf([["head_count", 12]]), relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
+  return Array.from({ length: plays }).reduce<GameState>((s) => play(s, "head_count"), start);
 }
 
 /** The parts drawn from each fight the tests read. */
@@ -201,6 +211,7 @@ function scenes(): readonly { readonly name: string; readonly state: GameState; 
   const marked = play(play(marked0, "selfie", m1!.uid), "creepy_mask", m2!.uid);
   return [
     { name: "the first turn", state: first },
+    { name: "a thing that counts his cards", state: counted("a2_typing", 7) },
     { name: "a short cage", state: short },
     { name: "after a burst", state: burst },
     { name: "Hype, the big noise and a dare", state: shown },
@@ -221,15 +232,30 @@ describe("the cage's parts on a fight", () => {
       const numbers = numbersIn(markup);
       expect(numbers.length, s.name).toBeGreaterThan(0);
       for (const x of numbers) {
-        // A preview's number, a status's count (screen.truth reads it by `data-status`), a forfeit and the held door's
+        // A preview's number, a status's count (screen.truth reads it by `data-status`), a mark's (`data-mark`), a forfeit and the held door's
         // hits are not fields of the turn's truth.
-        const aside = x.path.some((a) => a["data-preview"] !== undefined || a["data-forfeit"] !== undefined || a["data-hits-after"] === "hold" || (a["data-status"] !== undefined && a["data-status"] !== "cornered"));
+        const aside = x.path.some((a) => a["data-preview"] !== undefined || a["data-mark"] !== undefined || a["data-forfeit"] !== undefined || a["data-hits-after"] === "hold" || (a["data-status"] !== undefined && a["data-status"] !== "cornered"));
         if (aside) continue;
         expect(x.field, `${s.name}: the number ${x.n} names no field`).not.toBeNull();
         expect(truth[x.field!], `${s.name}: the field ${x.field} is not the turn's`).toBeDefined();
         expect(x.n, `${s.name}: ${x.field}`).toBe(truth[x.field!]);
       }
     }
+  });
+
+  it("draw what a thing has counted under it, the cage's own panic beside its push, and under the draw pile what the next card gives it", () => {
+    const state = all.find((s) => s.name === "a thing that counts his cards")!.state;
+    const { markup, t } = parts(state);
+    expect(t.cage.own).toBeGreaterThan(0);
+    expect(numbersIn(markup).find((x) => x.field === VALUE.own)?.n).toBe(t.cage.own);
+    const { nextDraw } = parts(counted("a3_pole", 2)).t.cage;
+    const pile = numbersIn(render(createElement(PileCount, { n: 5, field: VALUE.draw, price: nextDraw })));
+    expect(pile.map((x) => [x.field, x.n])).toEqual([[VALUE.draw, 5], [VALUE.nextDraw, 2]]);
+    const chip = numbersIn(markup).find((x) => x.path.some((a) => a["data-mark"] === "tally"));
+    expect(chip?.n).toBe(t.cage.things.flatMap((x) => x.marks).find((m) => m.id === "tally")!.n);
+    // Where nothing counts, none of it is there.
+    const first = parts(all[0]!.state);
+    expect([first.t.cage.own, first.t.cage.nextDraw, numbersIn(first.markup).some((x) => x.field === VALUE.own)]).toEqual([0, null, false]);
   });
 
   it("mark a short cage short, in the hazard ink, and nothing short while the bars hold", () => {
@@ -471,7 +497,7 @@ describe("a card held over the nerve bar", () => {
     const x = t.cage.things.find((x) => x.inCage)!;
     const key = Object.keys(t.previews)[0]!;
     for (const kept of [0, 2]) {
-      const calm = { ...t.previews[key]!, things: { [x.uid]: { ...x, panic: kept } } };
+      const calm = { ...t.previews[key]!, things: { [x.uid]: { fright: x.fright, push: x.push, inCage: x.inCage, panic: kept } } };
       const { markup, fig, read, mark } = preview({ ...t, previews: { [key]: calm } }, x.uid, key);
       expect(markup).toContain('data-glyph="calm"');
       expect(markup).not.toContain('data-glyph="exact"');
@@ -558,6 +584,34 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     expect(line(moth!, keyAt(moth!))).toContain(`data-runs-in="${thingFigure(moth!)}"`);
     expect(t.previews[keyAt(other!)]!.runsIn).toEqual([]);
     expect(line(other!, keyAt(other!))).not.toContain("data-runs-in=");
+  });
+
+  // Regression (a first-time player, 2026-12-22): the Creepy Doll puts Creeped Out 2 on everything as a fight begins, and
+  // nothing on the page showed it, so a card that says 5 landed 7 for no reason he could find.
+  it("draw every mark a card puts on a thing with its count, on the desk and on the phone, and what a held card adds", () => {
+    const s = structuredClone(fight([["under_bed", 5], ["duck", 5]], 1, "moths", ["creepy_doll"])) as GameState;
+    const [him, bare] = enemies(s).map((e) => e.uid as number) as [number, number];
+    const c = cageOf(s);
+    c.spooked.push(him, him);
+    famOf(c, "marks").jittery[`${him}`] = 3;
+    famOf(c, "show").cam[`${him}`] = 1;
+    famOf(c, "crowd").guests[`${him}`] = 4;
+    const t = turn(s);
+    const drawn = (uid: number, preview: Parameters<typeof lineChips>[4] = null) => {
+      const thing = t.cage.things.find((x) => x.uid === uid)!;
+      const enemy = enemies(s).find((e) => (e.uid as number) === uid) ?? null;
+      const desk = walk(render(createElement(ThingLine, { thing, enemy, box: BOX, preview, pick: null })));
+      const at = (a: Attrs) => `${a["data-mark"]} ${desk.texts.filter((x) => x.path.includes(a)).map((x) => x.text).join("")}`;
+      return { desk: desk.elements.filter((a) => a["data-mark"] !== undefined).map(at), phone: lineChips(thing, enemy, client.words.block, null, preview).filter((x) => x.key.startsWith("mark-")).map((x) => `${x.attrs["data-mark"]} ${x.n}`) };
+    };
+    const all = ["creeped 2", "guest 4", "jittery 3", "onCamera 1", "spooked 2"];
+    expect(drawn(him).desk.toSorted()).toEqual(all);
+    expect(drawn(him).phone.toSorted()).toEqual(all);
+    expect(drawn(bare).desk).toEqual(["creeped 2"]);
+    // Under the Bed held over the bare moth: the first card's gift lands with it, and four more stay for the turns to come.
+    const key = observe(game, s).legal.find((l) => l.action.t === "play" && l.action.target === bare && c !== null && s.run.deck[l.action.card]!.card === kindId("under_bed"))!.key as string;
+    expect(t.previews[key]!.things[`${bare}`]!.marks).toEqual({ creeped: 6 });
+    expect(drawn(bare, t.previews[key]!.things[`${bare}`]!).desk.join()).toMatch(/^creeped 2.*6/);
   });
 
   it("say what a burst leaves of a thing's nerve as the burst leaves it", () => {

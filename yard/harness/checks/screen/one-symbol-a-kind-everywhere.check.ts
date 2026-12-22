@@ -51,7 +51,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "advisory",
-  holds: { stage: false, why: "a symbol that says two things; the game plays" },
+  side: { is: "advice", why: "a symbol that says two things; the game plays" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.term-two-glyphs", "screen.glyph-two-meanings"],
   reads: ["facts"],

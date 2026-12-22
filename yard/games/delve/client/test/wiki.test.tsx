@@ -116,8 +116,13 @@ describe("the wiki's pages of delve's things", () => {
       ["t:snap", "Why did it hit me back?"],
       ["t:rime", "What does frozen mean?"],
       ["u:course.draw", "How many cards do I draw?"],
+      ["e:delve_wolf", "What does the wolf do?", "How much health does the wolf have?"],
+      ["e:delve_serpent", "How do I beat the snake?"],
+      ["e:delve_maren", "What does the Mason do?"],
     ] as const)
       for (const q of asked) expect([q, answerLocal(q, file, compiled).pages[0]], q).toEqual([q, page]);
+    // A foe is answered with what it does. Regression (2026-12-22): "Health 16." was all of it.
+    for (const a of ["Bite", "Tear", "Howl"]) expect(answerLocal("What does the wolf do?", file, compiled).answer).toContain(`\n${a}: `);
   });
 
   // Regression (Last Train's wiki, 2026-12-22): "How do I heal?" stood on its page and the box gave another answer to it.

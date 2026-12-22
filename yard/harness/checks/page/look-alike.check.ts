@@ -174,7 +174,7 @@ const check: Check = {
   gameRows: true,
   level: "engine",
   cls: "advisory",
-  holds: { stage: false, why: "a list of look-alike cards" },
+  side: { is: "advice", why: "a list of look-alike cards" },
   stages: ["T4", "T7", "A3", "F1"],
   plants: ["page.look-alike-pack"],
   async run(game, ctx): Promise<Verdict> {

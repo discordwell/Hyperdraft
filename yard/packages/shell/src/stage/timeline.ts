@@ -8,18 +8,18 @@
 // the hit before it) starts with the cue before it and takes no time, so a hit's number shows on the blow's frame. An
 // attack's cue lasts until its first hit lands, so the stage lands the blow on that frame whatever came between.
 
-import type { Beat, Block, Clock, Cue, CueTable, Delivered, Engine, EventOf, GameShape, Log, MotionLevel, MotionSetting, ObsOf, Replay, ReplayProgress, Replayer, ReplayerDeps, Settled, Speed, ViewOf } from "../game.ts";
+import type { Beat, Block, BlowAhead, Clock, Cue, CueTable, Delivered, Engine, EventOf, GameShape, Log, MotionLevel, MotionSetting, ObsOf, Replay, ReplayProgress, Replayer, ReplayerDeps, Settled, Speed, ViewOf } from "../game.ts";
 import { isBlock } from "../game.ts";
 import { Strikes } from "./beats.ts";
 import { levelOf } from "./level.ts";
 import type { TimingCtx } from "./timing.ts";
-import { SKIP_RATE, cueTiming, returnMs, speedFactor } from "./timing.ts";
+import { MOVE_MS, SKIP_RATE, cueTiming, returnMs, speedFactor } from "./timing.ts";
 import { hitPause } from "./weight.ts";
 
 /** A cue placed on the replay's clock, with the presented view once it has landed. Times are ms at the laid speed. */
-export type Laid<G extends GameShape> = { readonly cue: Cue<EventOf<G>>; readonly beats: readonly Beat[]; readonly at: number; readonly dur: number; readonly seq: number; readonly view: ViewOf<G> };
+export type Laid<G extends GameShape> = { readonly cue: Cue<EventOf<G>>; readonly beats: readonly Beat[]; readonly at: number; readonly dur: number; readonly seq: number; readonly view: ViewOf<G>; readonly blows?: Readonly<Record<string, readonly BlowAhead[]>> };
 
-type MutLaid<G extends GameShape> = Omit<Laid<G>, "dur"> & { dur: number };
+type MutLaid<G extends GameShape> = Omit<Laid<G>, "dur" | "blows"> & { dur: number; blows?: Record<string, BlowAhead[]> };
 
 type LayoutState<G extends GameShape> = {
   t: number;
@@ -32,6 +32,10 @@ type LayoutState<G extends GameShape> = {
   readonly strikes: Strikes;
   /** Each attacker's attack cue still waiting for its first hit: that hit's start ends the cue. */
   readonly awaiting: Map<string, MutLaid<G>>;
+  /** The blows landed of each figure's newest attack, filled as its hits are laid. */
+  readonly landing: Map<string, BlowAhead[]>;
+  /** Each figure's pose that an attack of its own may yet join: its cue, and the latest that attack may start. */
+  readonly posed: Map<string, { readonly laid: MutLaid<G>; until: number }>;
   /** Each figure's last hit: where it was laid, and its pause if it got through (a fall on its frame waits for it). */
   readonly lastHit: Map<string, { readonly at: number; readonly pause: number | null }>;
   /** When every going under way has ended: a cut waits for it (ask T7-fall-cut). */
@@ -53,17 +57,21 @@ export type LayoutDeps<G extends GameShape> = {
 export const LAST_BLOW_HOLD_MS: Readonly<Record<MotionLevel, number>> = { off: 500, light: 600, lively: 700 };
 const lastBlowHold = (level: MotionLevel): number => LAST_BLOW_HOLD_MS[level];
 
+/** The pause a hit holds, as the stage holds it (director.ts `hit`): Block that stops it whole is a shorter one. */
+const pauseOf = (b: Extract<Beat, { readonly beat: "hit" }>): number => hitPause(b.amount, b.by) * (b.blocked || b.amount <= 0 ? 0.7 : 1);
+
 function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: LayoutDeps<G>): MutLaid<G> {
   // Each hit is the newest attack's with a hit owed to its victim (beats.ts `Strikes`): a hit the game left unweighted
   // takes its attack's weight, so a heavy blow holds its pause whoever wrote the cue table.
-  const struck: { readonly who: string; readonly last: boolean }[] = [];
+  const struck: { readonly who: string; readonly last: boolean; readonly on: Extract<Beat, { readonly beat: "hit" }> }[] = [];
   const beats = d.cues.beats(cue, { view: s.view, obs: d.obs, before: d.before ?? null, level: d.timing.level }).map((b): Beat => {
     if (b.beat === "attack") s.strikes.attack(b);
     if (b.beat !== "hit") return b;
     const by = s.strikes.hit(b.who);
     if (by === null) return b;
-    struck.push(by);
-    return b.by === null ? { ...b, by: by.weight } : b;
+    const on = b.by === null ? { ...b, by: by.weight } : b;
+    struck.push({ who: by.who, last: by.last, on });
+    return on;
   });
   const tm = cueTiming(beats, d.timing);
   // A cut waits until every figure going has gone. Regression (ask T7-fall-cut, the second game's slice, 2026-12-09):
@@ -85,9 +93,30 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   s.busy = Math.max(s.busy, at + tm.dur);
   const laid: MutLaid<G> = { cue, beats, at, dur: tm.dur, seq: s.cues.length, view: s.view };
   s.cues.push(laid);
+  // A figure's pose and its attack are one move (director.ts `Act`): the pose's cue is told the attack's blows too. A
+  // hold between them is the move's time to get there; a hit on the figure ends the move.
+  const held = beats.reduce((ms, b) => (b.beat === "hold" ? ms + Math.max(0, b.ms) : ms), 0);
+  for (const p of s.posed.values()) p.until += held;
+  for (const b of beats) {
+    if (b.beat === "hit" || b.beat === "defeat") s.posed.delete(b.who);
+    if (b.beat !== "pose") continue;
+    s.posed.set(b.who, { laid, until: at + (b.after ?? 0) + (b.ms ?? MOVE_MS) + held });
+    // A pose between an attack's blows takes the rest of them.
+    const rest = s.landing.get(b.who);
+    if (rest !== undefined) laid.blows = { ...laid.blows, [b.who]: rest };
+  }
+  for (const b of beats) {
+    if (b.beat !== "attack" || b.hits <= 0) continue;
+    const blows: BlowAhead[] = [];
+    s.landing.set(b.who, blows);
+    laid.blows = { ...laid.blows, [b.who]: blows };
+    const pose = s.posed.get(b.who);
+    if (pose !== undefined && at < pose.until) pose.laid.blows = { ...pose.laid.blows, [b.who]: blows };
+    s.posed.delete(b.who);
+  }
   if (beats.some((b) => b.beat === "hit")) s.blow = Math.max(s.blow ?? 0, at + tm.dur);
   for (const b of beats) {
-    if (b.beat === "hit") s.lastHit.set(b.who, { at, pause: b.blocked ? null : hitPause(b.amount, b.by) * (b.amount > 0 ? 1 : 0.7) });
+    if (b.beat === "hit") s.lastHit.set(b.who, { at, pause: b.blocked ? null : pauseOf(b) });
     // A going the stage runs past its beat: at off nothing waits for a fall (stage/timing.ts, ask T7-off-pace).
     if (b.beat !== "defeat" || d.timing.level === "off") continue;
     const h = s.lastHit.get(b.who);
@@ -96,6 +125,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   }
   // The attack's cue lasts until its first blow lands; its last blow holds the next cue while its attacker goes home.
   for (const b of struck) {
+    s.landing.get(b.who)?.push({ who: b.on.who, at, dur: tm.dur, pause: pauseOf(b.on) });
     const attack = s.awaiting.get(b.who);
     if (attack !== undefined) {
       attack.dur = at - attack.at;
@@ -130,7 +160,7 @@ function layLog<G extends GameShape>(log: Log<EventOf<G>>, within: readonly Bloc
  * `speed`, and the presented view after it. Starts never go backwards, so folding at each start folds in log order.
  */
 export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<Replay<G>, "shown" | "panels">, d: LayoutDeps<G>, speed: Speed): { readonly cues: readonly Laid<G>[]; readonly total: number } {
-  const s: LayoutState<G> = { t: 0, busy: 0, anchor: 0, view: from, cues: [], strikes: new Strikes(), awaiting: new Map(), lastHit: new Map(), gone: 0, blow: null };
+  const s: LayoutState<G> = { t: 0, busy: 0, anchor: 0, view: from, cues: [], strikes: new Strikes(), awaiting: new Map(), landing: new Map(), posed: new Map(), lastHit: new Map(), gone: 0, blow: null };
   for (const panel of replay.panels) {
     lay(s, { t: "panel", panel, edge: "start" }, d);
     s.t = Math.max(s.t, s.busy);
@@ -139,7 +169,8 @@ export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<
   layLog(replay.shown, [], s, d);
   const f = speedFactor[speed];
   const total = Math.max(s.t, s.busy) * f;
-  return { cues: s.cues.map((c) => ({ ...c, at: c.at * f, dur: c.dur * f })), total };
+  const sped = (blows: Readonly<Record<string, readonly BlowAhead[]>>) => Object.fromEntries(Object.entries(blows).map(([who, on]) => [who, on.map((b) => ({ ...b, at: b.at * f, dur: b.dur * f, pause: b.pause * f }))]));
+  return { cues: s.cues.map(({ blows, ...c }) => ({ ...c, at: c.at * f, dur: c.dur * f, ...(blows === undefined ? {} : { blows: sped(blows) }) })), total };
 }
 
 /**
@@ -186,7 +217,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       const c = cues[next]!;
       next++;
       presented = { v: c.view };
-      const d: Delivered<EventOf<G>> = { cue: c.cue, beats: c.beats, at: c.at, dur: c.dur, seq: c.seq, snap, replay: id };
+      const d: Delivered<EventOf<G>> = { cue: c.cue, beats: c.beats, at: c.at, dur: c.dur, seq: c.seq, snap, replay: id, ...(c.blows === undefined ? {} : { blows: c.blows }) };
       for (const fn of listeners) fn(d);
     }
   }

@@ -6,7 +6,6 @@
 // Codex: no intro, no row scene, no act seam's or ending's pictures).
 
 import type { CardView } from "../../../packages/core/src/index.ts";
-import { passPaid } from "../../../packages/core/src/index.ts";
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { forgeOffers, forgeTiles } from "./views.tsx";
@@ -130,12 +129,8 @@ function throughRest(step: Pick<Committed<Shape>, "before" | "after">): boolean 
  * straight on to, the act's boss (A1 r2, 2026-12-12, LN162; A1 r2 verifier finding 5: every rest the sim took went
  * straight on into a fight, and its heal was said nowhere).
  */
-export function restedOf(step: Pick<Committed<Shape>, "before" | "action" | "after">): number {
-  if (!throughRest(step)) return 0;
-  // What passing the card healed first is the skip's own, said on its control (core `passPaid`).
-  const a = step.action;
-  const passed = a.t === "inner" ? (passPaid(step.before.inner, a.action)?.health ?? 0) : 0;
-  return Math.max(0, step.after.inner.run.hp - step.before.inner.run.hp - passed);
+export function restedOf(step: Pick<Committed<Shape>, "before" | "after">): number {
+  return throughRest(step) ? Math.max(0, step.after.inner.run.hp - step.before.inner.run.hp) : 0;
 }
 
 /**
