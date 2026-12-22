@@ -638,14 +638,14 @@ class Match:
         self._no_undo("The match is over" if self._ended else UPDATED)
         if self._mover() != kept["mover"]:
             raise keep.Unfit("it is somebody else's move")
-        boards = {who: self.rules.board(game, who) for who in seen}
-        for who, board in boards.items():
-            if _lying(board) != _lying(seen[who][-1].board):
+        boards = {who: self.rules.board(game, who) for who in self.seats}  # also of a side nobody looks from: all has to be there
+        for who in seen:
+            if _lying(boards[who]) != _lying(seen[who][-1].board):
                 raise keep.Unfit("the cards do not lie where they lay")
         if self._ended is None:
             self._settle([])
-        for who, board in boards.items():
-            now, steps = board if self._game is game else self.rules.board(self._game, who), seen[who]
+        for who in seen:
+            now, steps = boards[who] if self._game is game else self.rules.board(self._game, who), seen[who]
             if json.loads(json.dumps(now)) == steps[-1].board:
                 steps[-1].board = now  # the same, with the types the rules give it
             elif kept["ended"] is None:  # a match that is over stays as it was seen

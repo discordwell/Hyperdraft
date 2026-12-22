@@ -47,7 +47,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'See what the curtain could hide', at: '2026-12-22T11:45:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
-    news: { said: 'Blows leave holes and smoke.', at: '2026-12-22T09:38:00Z' } },
+    news: { said: 'Seven cards have a new trick.', at: '2026-12-22T13:10:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
     news: { said: 'Nine cards have a better idea.', at: '2026-12-22T11:00:00Z' } },
 ];

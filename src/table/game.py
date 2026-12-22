@@ -233,17 +233,17 @@ class TableGame:
         return keep.Printed(self.printed())
 
     def position(self, game: Any) -> dict[str, Any]:
-        """``game`` for the disk: ``position``, from which it can be stood up (None where it cannot), and ``digest``, which says
-        whether another game is the same where there is no position."""
-        position = None
+        """``game`` for the disk: ``position``, from which it can be stood up (None where it cannot), ``cards``, which it names and
+        which have to be there then, and ``digest``, which says whether another game is the same where there is no position."""
+        position, cards = None, []
         if self.printed() is not None:
             try:
-                position = keep.write(game, self._shared, self.passing)
+                position, cards = keep.write(game, self._shared, self.passing)
             except keep.Unkept as why:
                 log.warning("%s: a position is not kept, for it holds %s", self.id, why)
             except Exception:  # the match is there to be played, also when it cannot be written down whole
                 log.exception("%s: a position could not be kept", self.id)
-        return {"position": position, "digest": None if position else self.digest(game)}
+        return {"position": position, "cards": cards, "digest": None if position else self.digest(game)}
 
     def digest(self, game: Any) -> Optional[str]:
         """Equal for two games in the same position. None for a game that cannot say."""
@@ -254,6 +254,8 @@ class TableGame:
         """The game of ``position`` under today's rules. ``fresh`` is a match of the same setup, dealt today."""
         if self.printed() is None or not kept.get("position"):
             raise keep.Unfit(f"{self.name} keeps no position")
+        if gone := [name for name in kept.get("cards", ()) if name not in self._shared.cards]:
+            raise keep.Unfit(f"there is no {' and no '.join(gone)} any more")
         game = keep.read(kept["position"], self._shared, fresh)
         self.stood(game)
         return game
