@@ -312,7 +312,7 @@ describe("the pages on a phone", () => {
   it("keeps the rest's page whole", () => {
     for (const s of SIZES) for (const leftover of [0, 1]) keep(phoneRestLayout(s, { choosing: true, ways: 0, tiles: 8, leftover }), `rest ${s.w}x${s.h} choosing left ${leftover}`);
     for (const s of SIZES) for (const cards of [1, 5, 24]) keep(phoneNightLayout(s, { cards }), `night list ${s.w}x${s.h} cards ${cards}`);
-    for (const s of SIZES) for (const ways of [1, 2, 3]) for (const leftover of [0, 1]) keep(phoneRestLayout(s, { ways, tiles: 8, leftover }), `the rest, ${ways} ways`);
+    for (const s of SIZES) for (const ways of [1, 2, 3]) for (const leftover of [0, 1]) for (const spent of [false, true]) keep(phoneRestLayout(s, { ways, spent, tiles: 8, leftover }), `the rest, ${ways} ways${spent ? ", a card's night spent" : ""}`);
   });
 
   it("keeps the reward whole for every offer, the cards at the read face's least, three in a row unscrolled", () => {
@@ -321,13 +321,13 @@ describe("the pages on a phone", () => {
         for (const next of [false, true])
           for (const leftover of [0, 1]) {
             for (let cards = 1; cards <= 4; cards++) {
-              const r = phoneRewardLayout(s, { kind, cards, relics: 0, gains: kind === "fight" ? 6 : 0, next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
+              const r = phoneRewardLayout(s, { kind, cards, relics: 0, gains: kind === "fight" ? 5 : 0, digOn: kind === "fight", next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
               keep(r, `the reward, ${kind}, ${cards} cards, next ${next}`);
               expect(r.face.w).toBeGreaterThanOrEqual(READ_FACE_LEAST);
               if (cards <= 3) expect(r.cardsScroll, `${at(s)} ${cards} cards`).toBe(false);
             }
             for (let relics = 1; relics <= 3; relics++) {
-              const r = phoneRewardLayout(s, { kind, cards: 0, relics, gains: 6, next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
+              const r = phoneRewardLayout(s, { kind, cards: 0, relics, gains: 5, digOn: kind === "fight", next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
               keep(r, `the reward, ${relics} keepsakes`);
               // A boss's three keepsakes stand whole, words and all, on every phone: the longest's words broken at spaces.
               expect(r.relicsScroll, `${at(s)} ${relics} keepsakes, next ${next}`).toBe(false);

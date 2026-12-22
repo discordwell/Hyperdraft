@@ -17,7 +17,7 @@ import { courseHub } from "./events.ts";
 import { forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf, withFree } from "./forge.ts";
 import { atPoint, keptRow, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
-import { isLight, isLit, isOtherWall, lightsLit, lightsOf, onCourse } from "./ops/counts.ts";
+import { isLight, isLit, isOtherWall, isWall, lightsLit, lightsOf, onCourse } from "./ops/counts.ts";
 import { canDig, digsOf } from "./ops/dig.ts";
 import { countedCard, edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
@@ -575,6 +575,8 @@ const RULES: readonly MechRule[] = [
   { id: "course.face-covered", text: "A thing built on the last block covers the face: nothing digs the seam while it stands there." },
   // LN117 (2026-12-11, the maintainer; LN45 (3)): what a harder fight pays, read off the tuning (`harderOre`).
   { id: "course.harder-pay", text: `A harder fight, when it is won, pays ore beyond what was dug there, in its place's metal: ${COURSE_TUNING.harderOre[0]} on the meadow, ${COURSE_TUNING.harderOre[1]} in the caves, ${COURSE_TUNING.harderOre[2]} in the Old Country, about one raise at the forge.` },
+  // 2026-12-22 (digon.ts), read off the tuning (`digOnOre`, `digOnMost`, `digOnLevels`).
+  { id: "course.dig-on", text: `After a fight won, but not the act's boss's, Wren may dig on: ${COURSE_TUNING.digOnOre[0]} ore of the place's metal on the meadow, ${COURSE_TUNING.digOnOre[1]} in the caves, ${COURSE_TUNING.digOnOre[2]} in the Old Country. Each time, one of what that fight's noise sends goes ahead to wait with the act's boss, or makes the one who waits there come ${COURSE_TUNING.digOnLevels} levels heavier. She may dig on ${timesWord(COURSE_TUNING.digOnMost)} after a fight, until she goes on.` },
   // Raises while the ore lasts (LN43; forge.ts `forgeMenu`), read off the tuning's prices (`forgeOre`) and its seams'
   // metals (`seamMetal`).
   { id: "course.forge", text: forgeRule(COURSE_TUNING) },
@@ -774,6 +776,11 @@ export const course: Mechanic = {
   value: (es, s, runWorth) => courseValue(es, st(s), runWorth ?? 1),
   // A3 r2 fixer (the referee's F3; LN291): what a won leaf now would hold of it, the ore the run carries out (value.ts).
   wonValue: (es, s, runWorth) => courseWonValue(es, st(s), runWorth ?? 1),
+  // A wall comes likelier than another card of its rarity (types.ts `wallOffers`), the same in every run whatever the deck.
+  offerWeight: (game, _run, card) => {
+    const data = cardData(game, card);
+    return data !== null && isWall(data) ? courseTuning(game).wallOffers : 1;
+  },
   // What stands on the course and beside it waits in the exhausted pile while it stands, and is not spent (LN40; harness
   // HH): the screen counts it apart from the cards used up. So does what a foe holds (2026-12-22, course/foes/holds.ts).
   standing: (_es, s) => [...new Set([...st(s).built.map((b) => b.uid), ...heldCards(st(s))])] as CardUid[],

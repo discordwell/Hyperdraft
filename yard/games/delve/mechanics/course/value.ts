@@ -21,9 +21,11 @@
 import type { CardUid, Difficulty, EncSim, EnemyDef, Game, RunState } from "../../../../packages/core/src/index.ts";
 import { enemyMaxHp, starterTier } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Place, Road, Who } from "../types.ts";
-import { placeIndex } from "../types.ts";
+import { PLACES, placeIndex } from "../types.ts";
+import type { OneMore } from "../noise/index.ts";
+import { arrivalCost } from "../noise/index.ts";
 import { cardData, frontOf, isNight, metalOf, widthOf } from "./data.ts";
-import { counted, driveTimes, foldSteps, temperTiers } from "./standing.ts";
+import { counted, driveTimes, foldSteps, perCount, temperTiers } from "./standing.ts";
 import { drawLength } from "./foes/holds.ts";
 import { oreCarried } from "./foes/noonman.ts";
 import { foesOwn, shutBlocks, worksLeft } from "./foes/index.ts";
@@ -207,6 +209,16 @@ export function orePrice(game: Game, run: RunState, place: Place, t: CourseTunin
   return (step * draws * FOE_HP) / Math.max(1, t.forgeOre[pi]!);
 }
 
+/**
+ * What digging on is worth between fights (course/digon.ts), in health: its ore at the price the players weigh ore at (the
+ * content's `runWorth` over the leaf's), less what the one who waits for it costs standing at the act's boss.
+ */
+export function digOnWorth(game: Game, run: RunState, d: { readonly ore: number; readonly more: OneMore }): number {
+  const place = PLACES[Math.min(Math.max(run.act, 1), PLACES.length) - 1]!;
+  const cost = (a: OneMore["who"]): number => arrivalCost(game, run, a.kind, a.level);
+  return d.ore * orePrice(game, run, place) * (game.content.tuning.runWorth ?? 1) - (cost(d.more.who) - (d.more.was === null ? 0 : cost(d.more.was)));
+}
+
 /** The ore the pack will be paid for this fight as it stands: all of it by the ore; under "whole" the seam's share dug. */
 export function orePaid(c: CourseState, t: CourseTuning): number {
   // The integrator (2026-12-12; P-lode's open 2): the ore put in the pack beside what was dug (Ore Cart's, Lucky Find's
@@ -337,7 +349,7 @@ function opYield(op: CourseOp, n: number, thing: Built, r: Reading): number {
       return FOE_HP * sizeAt(t, op.size, thing.tier) * driveTimes(op, c, r.data) * targets(op.who, b);
     // A3 r1 S15b: `per` may be a Size at the thing's tier, and every count is read by ops/counts.ts.
     case "hitPer":
-      return FOE_HP * (typeof op.per === "number" ? op.per : sizeAt(t, op.per, thing.tier)) * countAtLeaf(c, r.data, op.count, n) * targets(op.who, b);
+      return FOE_HP * perCount(op, countAtLeaf(c, r.data, op.count, n), typeof op.per === "number" ? op.per : sizeAt(t, op.per, thing.tier)) * targets(op.who, b);
     case "guard":
       return Math.min(sizeAt(t, op.size, thing.tier), b.threat);
     case "tier":
@@ -440,6 +452,9 @@ const roadOfKind = (kind: FeedKind): Road => (kind === "cairn" ? "cairn" : "maso
 /** A card that lifts the cards by the lights lit (Light the Room's `tierPer`). */
 const readsLights = (cd: CourseCardData): boolean => cd.ops.some((o) => o.op === "tierPer" && o.count === "light");
 
+/** The hit a card makes for the ore beyond the seam's own (Burst the Vein), if it makes one. */
+const burstOp = (cd: CourseCardData | null) => cd?.ops.find((o): o is Extract<CourseOp, { readonly op: "hitPer" }> => o.op === "hitPer" && o.count === "oreBeyond");
+
 /** The ops that take a foe's health. */
 export const HITS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "stone", "oreHits", "cairnfall"]);
 
@@ -482,8 +497,12 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   for (const e of es.enc.enemies) foeHp += e.hp + e.block / 2;
   const horizon = turnsLeft(c, t, foeHp, m);
   v += Math.max(0, lengthOwed(c) - t.lengths[pi]!) * WIDER_TURNS * FOE_HP * m - c.rime.n * FOE_HP * m;
-  const burst = drawShare(es, c, t, (cd) => cd.ops.some((o) => o.op === "hitPer" && o.count === "oreBeyond"));
-  if (leaf.lodeTerm > 0) v += leaf.lodeTerm * lodeTerm(c, t, data, { foes: es.enc.enemies.length, m }, burst, horizon);
+  const burst = drawShare(es, c, t, (cd) => burstOp(cd) !== undefined);
+  if (leaf.lodeTerm > 0 && burst > 0) {
+    const op = Object.values(es.run.deck).flatMap((d) => burstOp(cardData(es.game, d.card)) ?? [])[0]!;
+    const per = typeof op.per === "number" ? op.per : sizeAt(t, op.per, placeTier(c.place));
+    v += leaf.lodeTerm * lodeTerm(c, t, data, { foes: es.enc.enemies.length, deals: (n) => perCount(op, n, per) }, burst, horizon);
+  }
   if (revealed(c) && !c.litAlways && !c.built.some((x) => isLight(data(x.card)) || lightStands(x, data))) v += lightWorth(es, c, t, horizon);
   // A tier a card keeps for the fight (Hone, S15 `tierKeep`; P-edge's join 5.4, LN90): the place's step on its hit each
   // turn the fight has left that the deck draws it. The A3 r1 fixer (2026-12-12; fights.every-fight-ends): only a card

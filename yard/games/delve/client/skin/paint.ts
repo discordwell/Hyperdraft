@@ -8,6 +8,14 @@ import type { Stamp } from "./batch.ts";
 import { onGrid } from "./cast.ts";
 import { Raster, cached } from "./voxels.ts";
 
+/** The picture without its lowest `rows`: of one that stands so deep in the ground. */
+export function buried(r: Raster, rows: number): Raster {
+  if (rows <= 0) return r;
+  const top = new Raster(r.w, Math.max(1, r.h-rows));
+  for (let i = 0; i < top.pixels.length; i++) top.pixels[i] = r.pixels[i]!;
+  return top;
+}
+
 // The title and reward use these surfaces directly. The fight uploads
 // each distinct surface to the GPU once per sheet.
 const surfaces = new WeakMap<Raster, Map<Lighting, HTMLCanvasElement>>();

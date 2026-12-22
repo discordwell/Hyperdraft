@@ -82,7 +82,8 @@ describe("where the Crawler hangs", () => {
       const c = (v.view === "encounter" ? v.mech!["course"] : null) as unknown as CourseView;
       return c.foes.filter((f) => f.ask === "crawler").map((f) => [f.at! + 1, f.next! + 1, f.hangs, f.front]);
     };
-    expect(opens(fightId(10))).toEqual([[4, 3, true, false], [2, 1, true, false]]);
+    // The second sits out their first turn (content `late`), so it hangs where it is the turn after.
+    expect(opens(fightId(10))).toEqual([[4, 3, true, false], [2, 2, true, false]]);
     expect(opens("delve_a2_lamp")).toEqual([[5, 4, true, false]]);
     expect(opens("delve_a2_iron")).toEqual([[5, 4, true, false]]);
     expect(ACT_TWO_CASES.find((c) => c.id === "delve_a2_iron")!.enemies.map((e) => e.enemy)).toEqual(["delve_eel", "delve_crawler"]);

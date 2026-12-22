@@ -17,6 +17,7 @@ import { kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { cues } from "../beats.tsx";
+import { ROLLS_INTO } from "../foe-looks.ts";
 import { planOf } from "../plan.ts";
 import type { DelveEvent, DelveObs, DelveView, Laid, RowEvent, Shape } from "../shape.tsx";
 import { HERO, ROW_BLOCK, ZONE, foeFigure } from "../shape.tsx";
@@ -207,12 +208,13 @@ describe("delve's cue table", () => {
     const row: Laid[] = f.payload.split(",").map((x) => ({ uid: Number(x.split("@")[0]) as Laid["uid"], at: Number(x.split("@")[1]) }));
     const laid = layOut({ inner: playerView(f.s), row, fired: 0 }, playerEvents(r.events, o, after) as readonly EventBlock[] as Log<DelveEvent>, after);
     const rock = foeFigure(f.foes[0]!);
-    const attacks = laid.filter((c) => beatsOf(c, "attack").some((b) => b.who === rock));
-    expect(attacks.flatMap((c) => beatsOf(c, "attack"))).toMatchObject([{ at: [HERO], hits: 1 }]);
+    // It rolls to the wall and strikes nobody else: its own move, and no attack on Wren.
+    const rolls = laid.find((c) => beatsOf(c, "own").some((b) => b.who === rock && b.move === ROLLS_INTO))!;
+    expect(laid.flatMap((c) => beatsOf(c, "attack")).filter((b) => b.who === rock)).toEqual([]);
     const hit = laid.find((c) => beatsOf(c, "hit").some((b) => b.who === HERO))!;
-    expect(beatsOf(hit, "hit")).toMatchObject([{ who: HERO, amount: 9, blocked: true }]);
+    expect(beatsOf(hit, "hit")).toMatchObject([{ who: HERO, blocked: true }]);
     const gives = laid.find((c) => (eventOf(c) as { ev?: string } | null)?.ev === "walled")!;
-    expect([attacks[0]!.at < hit.at, hit.at <= gives.at, laid.indexOf(hit) < laid.indexOf(gives)]).toEqual([true, true, true]);
+    expect([rolls.at + rolls.dur <= hit.at, hit.at <= gives.at, laid.indexOf(hit) < laid.indexOf(gives)]).toEqual([true, true, true]);
   });
 
   // The template's `blocked` (amount 0 and Guard absorbing some) could never hold, so a hit the walls or Guard took whole

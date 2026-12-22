@@ -87,16 +87,18 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   maren: { health: 1.6 },
 
   // ---- act three, and the King's Miner, whom the horn calls into act two as well. Where two or three strike at once
-  // (the Miners, a Mender behind one, the Shield-bearer and his) they hit for about what they do on Regular. The
-  // Lamp-thief grows least for his question, the Shield-bearer for his rule, the Hound for being what the noise wakes.
+  // (the Miners, a Mender behind one, the Shield-bearer and his) they hit for about what they do on Regular, the
+  // Shield-bearer and the Menders a little less (as asked on 2026-12-22: over whole runs on Hard he took 28 health a fight
+  // and ended 5 of the 18 runs that met him, the Mender behind a Miner took 32). The Lamp-thief grows least for his
+  // question, the Shield-bearer for his rule, the Hound for being what the noise wakes.
   // What his Pick strikes for is his rule's too (content/act3/foes.ts `MINERS_PICK`).
   household: { health: 2.5, hits: 0.8, moves: { Pick: { hits: 1 } } },
-  tender: { health: 2.2, hits: 0.67 },
-  tender2: { health: 1.6, hits: 0.67 },
+  tender: { health: 2.2, hits: 0.55 },
+  tender2: { health: 1.6, hits: 0.6 },
   hungry: { health: 2 },
   hound: { health: 2 },
   thief: { health: 1.8 },
-  bearer: { health: 1.6, hits: 0.7 },
+  bearer: { health: 1.6, hits: 0.6 },
   hallminer: { health: 1.9 },
   stowe: { health: 2.2 },
 };

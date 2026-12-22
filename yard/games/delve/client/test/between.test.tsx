@@ -32,16 +32,17 @@ import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { RESTED_TAG, script } from "../facts.tsx";
 import { HERE_ART, mapKeyHeight, placeOfAct } from "../grid.tsx";
-import { nightsAt, spentWords } from "../bunk.tsx";
+import { choicesAt, nightsAt, spentWords } from "../bunk.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, COUNTS, DRAWER, FRAME, PANEL_COUNTS, VALUE } from "../shape.tsx";
-import { RUN } from "../skin.tsx";
+import { INK, RUN, ramp } from "../skin.tsx";
+import { homeyard } from "../skin/world.ts";
 import { slice } from "../slice.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
 import { deskPair } from "../pair.tsx";
-import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
+import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, runForge, tookWren } from "../views.tsx";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
 // whether every card it draws stands in one.
@@ -340,6 +341,50 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
       expect(page).toContain(`data-night-done="${work}"`);
       expect(page).toContain(html(spentWords(work, is ?? pick.card)));
       expect(page).toContain("data-way=");
+    }
+  });
+
+  // Regression (the page looked at by hand at 1728 by 934, 2026-12-22): the forge lost the raised card's tile, and its
+  // slab, centred on the page, shifted under the pointer.
+  it("keeps the forge where it stood when the night takes a card from its list", () => {
+    const room = (page: string) => tagsWithAttr(page, "data-forge-tiles").map((t) => [/data-forge-tiles="(\d+)"/.exec(t)![1], px(t, "min-height")]);
+    for (const work of ["sit", "burn"] as const) {
+      const store = bunk();
+      const before = pageOf(store);
+      const listed = new Set(forgeTiles(store.obs(), store.obs()!.legal).map((t) => ("open" in t ? t.open.card : t.short.card)?.uid));
+      press(store, nightsAt(store.obs())!.cards[work].find((c) => listed.has(c.card.uid))!.key);
+      expect(room(pageOf(store)), work).toEqual(room(before));
+    }
+  });
+
+  // Regression (the same look): the count sat on the card's lower corner, over the last number on Brace.
+  it("hangs a listed card's count under its frame, over nothing the card says", () => {
+    const store = bunk();
+    store.send({ kind: "local", msg: { t: "night", open: "sit" } });
+    const counts = tagsWithAttr(pageOf(store), "data-alike");
+    expect(counts.length).toBeGreaterThan(0);
+    for (const t of counts) expect(t).toMatch(/[";]top:calc\(100% - 1px\)/);
+  });
+
+  // Regression (the same look): the house's lit window was cut at the page's edge, and the forge's list stood over most of
+  // Keld's forge in the yard.
+  it("draws the house's window whole, and Keld's fire between the night's choices and the forge's list", () => {
+    const columns = (r: ReturnType<typeof homeyard>, inks: readonly string[]) => r.pixels.flatMap((ink, i) => (inks.includes(ink) ? [i % r.w] : []));
+    // As wide as the window, as the game asks its page to be (index.tsx `fillsWindow`).
+    for (const [w, h] of [[1728, 934], [1920, 1080]] as const) {
+      const b = boxFor({ w, h }, "desk", client.fillsWindow);
+      if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+      const { size } = b.box;
+      const room = { w: size.w, h: size.h - 36 };
+      const { clear } = runForge(room);
+      const at = choicesAt(room, clear);
+      const world = Math.round((168 * room.w) / room.h);
+      const texel = (x: number) => (x / room.w) * world;
+      const r = homeyard(world, 168, Math.floor(texel(at.x)), Math.floor(texel(clear)));
+      expect(Math.min(...columns(r, ramp(INK.lamp))), `${w}x${h}: the window`).toBeGreaterThan(0);
+      const fire = columns(r, ramp(INK.flame));
+      expect(Math.min(...fire), `${w}x${h}: the fire`).toBeGreaterThan(texel(room.w - clear - at.x));
+      expect(Math.max(...fire), `${w}x${h}: the fire`).toBeLessThan(texel(room.w - clear));
     }
   });
 

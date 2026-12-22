@@ -95,8 +95,9 @@ export type Steps = readonly [number, number, number, number, number];
 export type Whole = number | Steps;
 
 /**
- * A number from the tier a card fires at: `m` times the magnitude M, `d` times the dig D (2026-12-22: the ladder of small
- * numbers, 2 at stone; Dig In, Drill the Line; absent: none), plus `plus` (Mattock 2M+2 is { m: 2, plus: 2 }).
+ * A number from the tier a card fires at: `m` times the magnitude M (a part of it to the nearest whole: Burst the Vein's
+ * 0.4 is 2 at stone and grows as M does), `d` times the dig D (2026-12-22: the ladder of small numbers, 2 at stone; Dig In,
+ * Drill the Line; absent: none), plus `plus` (Mattock 2M+2 is { m: 2, plus: 2 }).
  */
 export type Size = { readonly m: number; readonly plus: number; readonly d?: number };
 
@@ -154,9 +155,10 @@ export type TodayOp =
   /**
    * Hit foes once for a count times `per` (Burst the Vein: the ore dug; a spike: its own number). A3 r1 S15b: `per` is a
    * number or a Size read at the card's tier (Burst the Vein and Lamp in the Eyes M a count), and any `Count`. `after`: it
-   * hits, and counts, after this Work (Burst the Vein: the digger on the face fires last).
+   * hits, and counts, after this Work (Burst the Vein: the digger on the face fires last). `climbs`: each of the count
+   * adds `per` more than the one before it, still in one hit (Burst the Vein; standing.ts `perCount`).
    */
-  | { readonly op: "hitPer"; readonly who: Who; readonly count: Count; readonly per: number | Size; readonly after?: true }
+  | { readonly op: "hitPer"; readonly who: Who; readonly count: Count; readonly per: number | Size; readonly after?: true; readonly climbs?: true }
   /** Wren gains Guard. */
   | { readonly op: "guard"; readonly size: Size }
   /** Cards there gain `n` tiers this Work (Chisel: next; Read the Grain: right). */
@@ -167,8 +169,11 @@ export type TodayOp =
   | { readonly op: "widen"; readonly n: number }
   /** Digs there make no noise this Work (Muffle). Ore shaken loose is no dig, and is still heard (2026-12-22, LN563). */
   | { readonly op: "muffle"; readonly at: Where }
-  /** Throw down every wall to this card's left: hit `who` for their health and `more`; they go to the discard pile and free their blocks (Topple: the one card that reads left). */
-  | { readonly op: "topple"; readonly who: Who; readonly more: Size }
+  /**
+   * Throw down every wall to this card's left (Topple: the one card that reads left): each hits `who` for the health of
+   * all of them, the last `again` times more (standing.ts `toppleHits`); they go to the discard pile and free their blocks.
+   */
+  | { readonly op: "topple"; readonly who: Who; readonly again: Whole }
   /** Each foe it names loses its next move and takes a size (False Dawn: every night thing, 10). */
   | { readonly op: "stone"; readonly who: Who; readonly size: Size }
   /**
@@ -750,9 +755,10 @@ export type EventMet = {
 
 /**
  * `run.mech.course`: the ore in the pack, paid as each fight closes and spent at the forge (4.2); `met`, the events the
- * run has come to, in order (absent: none).
+ * run has come to, in order (absent: none); `on`, how many times she dug on (course/digon.ts) at the last fight's stop
+ * she did (absent: never).
  */
-export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[] };
+export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[]; readonly on?: { readonly act: number; readonly stop: string; readonly n: number } };
 
 // ---- the row: the end-turn payload (2.2, 6.1) ----------------------------------------------------------------------
 
@@ -974,6 +980,7 @@ export const COURSE_EVENTS = {
   unfired: "the fight ended in the Work with laid cards to the right still to fire, which do not (n: how many)",
   snapped: "a foe snapped back at Wren (n: what it snaps for); the narration's line before the snap's hit",
   harder: "a harder fight was won and paid ore beyond what was dug, as the fight closed (n: the ore; LN117)",
+  dugOn: "she dug on in the face of a fight won, between fights (n: the ore; course/digon.ts)",
   // A3 r1, the pool's events (each said by words.ts `tell` and `tellAbout`; emitted by the family that names it).
   statused: "a foe or Wren gained a status from a card (n: the stacks; about: the card, and the foe when it is one)",
   ticked: "a status did its damage now, by a card (n: the damage; about: the card and the foe)",
@@ -1013,6 +1020,7 @@ export const NOISE_EVENTS = {
   told: "a tell showed: something stirs past the light (n: its level)",
   arrived: "a told arrival came in (n: its level)",
   neverCame: "the fight was won with this many arrivals told and not come (n: how many)",
+  waits: "a fight was won, and what the noise had told and not brought in went on to wait with the act's boss (n: how many)",
 } as const;
 export type NoiseEvent = keyof typeof NOISE_EVENTS;
 
@@ -1028,7 +1036,15 @@ export type Told = {
   readonly due: number;
   /** The turn Brace the Door held it back in, once ever: it comes a turn after the one its roll says. Absent: never held. */
   readonly held?: number;
+  /** The room it waited in (`WaitRoom`), so it comes on `due` itself, with no roll. Absent: this fight told it. */
+  readonly waited?: WaitRoom;
 };
+
+/** Where one waits for her (noise/waits.ts): with the act's boss, or in the next fight she walks into. */
+export type WaitRoom = "boss" | "next";
+
+/** One that waits for her in a room ahead: its kind, and the level it was told at or has grown to. */
+export type Wait = { readonly kind: string; readonly level: number };
 
 /** `enc.mech.noise`: the noise in one fight (2.10). Noise is counted in units, `NoiseTuning.unit` to one noise. */
 export type NoiseState = {
@@ -1048,8 +1064,11 @@ export type NoiseState = {
   arrived: number;
 };
 
-/** `run.mech.noise`: the act's count (2.10), in units, and the act it counts. It starts again at each seam between acts. */
-export type NoiseRun = { act: number; count: number };
+/**
+ * `run.mech.noise`: the act's count (2.10), in units, the act it counts, and who waits with that act's boss (`waits`) and
+ * in the next fight's room (`next`; 2026-12-22, noise/waits.ts). All start again at each seam between acts. Absent: nobody.
+ */
+export type NoiseRun = { act: number; count: number; waits?: Wait; next?: Wait };
 
 // ---- tuning: each module's numbers and switches, under `content.tuning.mech.<id>` ---------------------------------
 //
@@ -1117,8 +1136,18 @@ export type CourseTuning = {
    * raise at the forge (LN117, LN45 (3)). 0 pays none.
    */
   readonly harderOre: readonly number[];
+  /** Dig on (2026-12-22; course/digon.ts): the ore each one gives, by place, and the most at one fight. */
+  readonly digOnOre: readonly number[];
+  readonly digOnMost: number;
+  /** The levels he who waits with the boss already gains each time she digs on. */
+  readonly digOnLevels: number;
   /** Cards the course never lays: the forks' "never laid" control. Empty in play. */
   readonly dead: readonly string[];
+  /**
+   * How many times likelier a card reward brings a wall than another card of its rarity (2026-12-22): five of the fourteen
+   * Walls cards a reward holds are walls, so a deck that wanted walls was offered what helps them two times in three.
+   */
+  readonly wallOffers: number;
   // ---- the roads (round 5, round 6, LN92; forks mason-blow and temper-step, 16.4) ----
   /**
    * A drystone wall built to a standing Fold's right strikes as it stands: for a whole mend with the Fold's step
@@ -1198,9 +1227,12 @@ export type NoiseTuning = {
   readonly cellHarder: number;
   /**
    * Fork won-fight (synthesis F3; LN36 (3)): "cancels", what the noise told never comes once the room is cleared (as
-   * decided); "comes", it all comes in at once as the room would be cleared, through the contract's `cleared`.
+   * first decided); "comes", it all comes in at once as the room would be cleared, through the contract's `cleared`;
+   * "waits" (2026-12-22, dig on), it goes on to the act's boss and comes in there.
    */
-  readonly wonFight: "cancels" | "comes";
+  readonly wonFight: "cancels" | "comes" | "waits";
+  /** The turn of the boss's fight at whose start he who waits there comes in. */
+  readonly waitTurn: number;
   /** Works in a row that bring no foe nearer to falling before the dark draws in (rule noise.draws-in). */
   readonly drawsInAfter: number;
   /** The most foes the noise has in a fight at once, standing or on their way: at that many a mark wakes nothing. */
