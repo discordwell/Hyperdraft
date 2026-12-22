@@ -413,6 +413,11 @@ function more(tc: TextCtx, then: Effect, prev: Op | null): string | null {
   const rest = then.length === 1 ? "" : ` and ${clauses(tc, then.slice(1))}`;
   if (op.op === "damage" && prev.op === "damage") {
     if (prev.times !== 1 || !sameJson({ ...op, times: 1 }, prev) || typeof op.times !== "number") return null;
+    // Hits that land otherwise than they read (Soldier Dace feels one a turn) are said as they land, not as the same again.
+    if (tc.combat?.landed !== undefined) {
+      const { landed: _landed, landedBy: _by, ...combat } = tc.combat;
+      if (opText(tc, op) !== opText({ ...tc, combat }, op)) return null;
+    }
     return `${opText(tc, { ...op, times: 1 })} ${op.times === 1 ? "again" : `${times(op.times)} more`}${rest}`;
   }
   const n = op.op === "block" ? op.amount : op.op === "draw" || op.op === "gainEnergy" || op.op === "gainGrit" ? op.n : null;
