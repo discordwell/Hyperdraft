@@ -350,7 +350,8 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   nerve), `blockToBars` (n percent of his Block into bars, the Block falling by that much), `brawl` (the two things in the
  *   cage that push hardest fight: the weaker one's push off both this turn, and that much Block), `brawlOn` (again until
  *   only one still pushes), `drawByCells` (a card, and n more for each cell shut this fight), `barsByDrew` (n bars for each
- *   card that drew), `barsByCaught` (a bar for every n things shut in this run), `barsUp` (power: every card that puts up
+ *   card that drew), `barsByCaught` (a bar for every n things shut in this run),
+ *   `barsByCaughtAgain` (the same, and as many again for each cell shut this fight), `barsUp` (power: every card that puts up
  *   bars puts up n percent more), `holdNow` (the door shuts now at the door's price a bar short, or at n where n is above
  *   0; refused when the price would end the run, or on an empty cage).
  * - giveaway: the cards used up this fight (core's used-up pile), read by `scareByUsed` (n on it for each),
@@ -383,7 +384,7 @@ export const POOL_WORDS = {
   dread: ["creep", "creepLoose", "creepOthers", "doubleCreep", "haunt", "hauntTwo", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepOnDoor", "doubleTick", "creepLooseByNoise", "barsOnOwnRun"],
   crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareByHeads", "scareClass", "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "creepByGuests", "scareByShut", "usedUpOn"],
   clean: ["stopAtNerve", "passOver", "softNoise", "barsByRun", "barsByClean", "blockByCalm", "soothe", "sootheHalf", "edge"],
-  build: ["spareTurn", "spareHalf", "scaffoldMore", "cheapHold", "halfHold", "releaseOne", "releaseNear", "blockToBars", "brawl", "brawlOn", "drawByCells", "barsByDrew", "barsByCaught", "barsUp", "holdNow"],
+  build: ["spareTurn", "spareHalf", "scaffoldMore", "cheapHold", "halfHold", "releaseOne", "releaseNear", "blockToBars", "brawl", "brawlOn", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow"],
   giveaway: ["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven", "loudByGiven"],
   turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsNext", "barsAfter", "keepBlock", "blockByPlays", "barsByPlays", "trade", "drawTraded", "box", "hypeByLeft", "creepByQuiet"],
   aims: ["aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose", "blockByLoose"],

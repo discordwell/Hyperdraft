@@ -52,7 +52,7 @@ export const MARKS_KINDS = {
   // ---- the cage's own (synthesis 5.3) ----
   // 2026-12-22 (the cards round): it counts everyone he ever caught, small in Act 1 and a wall in Act 3. It read only the
   // cells A Hundred Days shut, one card's.
-  tally_marks: { name: "Tally Marks", group: "cage", aimed: false, rarity: "uncommon", base: face(0, c("bars", 5), c("barsByCaught", 5)), upgraded: face(0, c("bars", 5), c("barsByCaught", 3)) },
+  tally_marks: { name: "Tally Marks", group: "cage", aimed: false, rarity: "uncommon", base: face(0, c("bars", 6), c("barsByCaught", 5)), upgraded: face(0, c("bars", 6), c("barsByCaughtAgain", 5)) },
   // Draft-2 392 (synthesis 9.12): a held door in the middle of a turn; P-build builds `holdNow` and its refusal.
   // A3 r2 (content.fire-census on the game's drafter: no player played it in a whole run): its door in the middle of the
   // turn now refills the hand, so a new cage can fill and shut again the same turn (a second door for the prize money's

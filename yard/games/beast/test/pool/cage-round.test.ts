@@ -165,8 +165,8 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
     }
   });
 
-  it("Tally Marks: 5 bars, and one more for every 5 things shut in this run, or every 3; this fight's count", () => {
-    for (const [tier, bars] of [[0, 5 + 2], [1, 5 + 4]] as const) {
+  it("Tally Marks: 6 bars, and one more for every 5 things shut in this run, this fight's too; its better face counts them again for each cell shut this fight", () => {
+    for (const [tier, bars] of [[0, 6 + 2], [1, 6 + 2 * 3]] as const) {
       const { s, uids: [u] } = table("eyes", [["tally_marks", tier]], (_es, c) => {
         c.fam!.build!.caught = 9;
         c.cells.push(cell("moth", "moth"), cell("guard"));
@@ -349,8 +349,8 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
       expect(says("three", "hello", 1)).toBe("Frighten every loose thing 2, and 1 more for each loose thing (5 now). Loud 2.");
       expect(says("eyes", "check_locks", 1, cells(2))).toBe("Draw a card, and 2 more for each cell shut this fight (5 now). Put up 3 bars for each card this draws (15 now). Quiet.");
       expect(says("eyes", "squeeze_in", 0, inside(0))).toBe("Put up as many bars as the push in the cage, and 3 more (14 now). Used up. Quiet.");
-      expect(says("mixed", "cage_match", 0, inside(0, 0, 0))).toContain("gain that much Block (5 now). Quiet.");
-      expect(says("mixed", "cage_match", 1, inside(0, 0, 0))).toContain("gain that much Block (9 now). Do it again until only one pushes. Quiet.");
+      expect(says("mixed", "cage_match", 0, inside(0, 0, 0))).toContain("gain it as Block (5 now). Quiet.");
+      expect(says("mixed", "cage_match", 1, inside(0, 0, 0))).toContain("gain it as Block (9 now). Again while two push. Quiet.");
       expect(says("mixed", "cage_match", 0, inside(0))).toContain("(0 now)");
       expect(says("mixed", "slam", 1, both(inside(0), (_es, c) => void (c.bars = 11)))).toContain("(6 now)");
     });
@@ -360,15 +360,28 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
       expect(says("mixed", "knitted", 1, guests(0, 1, 2))).toContain("(9 now)");
       expect(says("mixed", "plus_one", 1, guests(1))).not.toContain("now)");
     });
+    // Regression (2026-12-22): a thing let back out of its cell (a Masked Man, SCP-106) was shut in this run, as the play
+    // counts it, and the hand's number left it out.
+    it("Tally Marks' number in the hand counts what was let back out of a cell, as its play does", () => {
+      for (const tier of [0, 1] as const) {
+        const { s, uids: [u] } = table("eyes", [["tally_marks", tier]], (_es, c) => {
+          c.fam!.build!.caught = 9;
+          c.opened = [900];
+          c.cells.push(cell("moth"));
+        });
+        expect(cageIn(play(s, u!).state).bars).toBe(Number(/\((\d+) now\)/.exec(face(s, u!))?.[1]));
+      }
+    });
     it("Tally Marks says it in the hand, in the deck and on the reward page, the last fight's cells among them", () => {
       const { s, uids: [u, bars] } = table("moths", [["tally_marks", 1], ["put_up_bars", 1]], both(inside(0, 0), (_es, c) => {
-        c.cells.push(cell("moth", "moth", "moth", "moth"));
+        c.cells.push(cell("moth", "moth", "moth", "moth", "moth"));
       }));
       const deckSays = (x: GameState): string => observe(fixture, x).run.deck.find((c) => c.uid === u)!.text;
-      expect([face(s, u!), deckSays(s)].map((t) => /\((\d+) now\)/.exec(t)?.[1])).toEqual(["6", "6"]);
+      expect([face(s, u!), deckSays(s)].map((t) => /\((\d+) now\)/.exec(t)?.[1])).toEqual(["8", "8"]);
+      expect(face(s, u!)).toContain("in this run (8 now). Count them again for each cell shut this fight. Quiet.");
       const done = endTurn(play(s, bars!).state, "press").state;
       expect(done.screen.screen).toBe("reward");
-      expect(deckSays(done)).toBe("Put up 5 bars, and 1 more for every 3 things you have shut in this run (7 now). Quiet.");
+      expect(deckSays(done)).toBe("Put up 6 bars, and 1 more for every 5 things you have shut in this run (7 now). Count them again for each cell shut this fight. Quiet.");
     });
   });
 });

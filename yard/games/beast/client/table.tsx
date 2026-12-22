@@ -962,6 +962,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   drawByCells: { glyph: "draw", per: "cell" },
   barsByDrew: { glyph: "bars", per: "draw" },
   barsByCaught: { glyph: "bars", per: "cell", as: "every" },
+  barsByCaughtAgain: { glyph: "bars", per: "cell", as: "every", and: { glyph: "bars", n: null, per: "cell" } },
   halfHold: { glyph: "hold" },
   scareByUsed: { glyph: "scare", per: "exhausted" },
   barsByUsed: { glyph: "bars", per: "exhausted" },

@@ -335,12 +335,14 @@ const MORE: Readonly<Record<string, { readonly floor: string; readonly each: str
 
 /**
  * The readers that give 1 for every so many of what they count, said with the floor before them: "and 1 more for every 5
- * things you have shut in this run". What one of them is, and what more are.
+ * things you have shut in this run". What one of them is, and what more are. What the word says past its first sentence
+ * follows ("Count them again for each cell shut this fight").
  */
 type Every = { readonly floor: string; readonly one: string; readonly many: string };
 const EVERY = {
   blockByBars: { floor: "block", one: "bar up", many: "bars up" },
   barsByCaught: { floor: "bars", one: "thing you have shut in this run", many: "things you have shut in this run" },
+  barsByCaughtAgain: { floor: "bars", one: "thing you have shut in this run", many: "things you have shut in this run" },
   drawByCalm: { floor: "draw", one: "panic calmed", many: "panic calmed" },
   // Double Dare's floor of Hype and what the cage's push adds (2026-12-22).
   hypeByPush: { floor: "hype", one: "point the cage pushes", many: "the cage pushes" },
@@ -514,7 +516,8 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     }
     const every = (EVERY as Readonly<Record<string, Every>>)[op.ev];
     if (every !== undefined && last !== undefined && last.ev === every.floor) {
-      last.text = `${last.text}, and 1 more for ${everyOf(k, q(() => ""), every)}`;
+      const [, ...rest] = clauseOf(op.ev, k, q, who, said).split(". ");
+      last.text = [`${last.text}, and 1 more for ${everyOf(k, q(() => ""), every)}`, ...rest].join(". ");
       last.ev = op.ev;
       [last.floor, last.op] = [last.op, i];
       continue;
@@ -626,11 +629,11 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
   if (said === null) return null;
   const { face, lead, body, loud } = said;
   // The number a count makes now, at the end of its clause: "Gain 1 Block for each Hype (6 now)." Cage Match's
-  // better face counts before it says "Do it again".
+  // and Tally Marks' better faces count before they say "Again" and "Count them again".
   const read = now === undefined ? null : amountsNow(face, now);
   const numbered = body.map((b) => {
     const numbers = read === null ? [] : numbersOf(b, read);
-    const said = numbers.length === 0 ? b.text : b.text.replace(/(?=\. Do it again)|$/, ` (${numbers.map((a) => a.n).join(" and ")} now)`);
+    const said = numbers.length === 0 ? b.text : b.text.replace(/(?=\. (?:Again|Count them again))|$/, ` (${numbers.map((a) => a.n).join(" and ")} now)`);
     return `${said}${b.stops ?? ""}`;
   });
   const sentences = [...lead, ...numbered].map(sentence);

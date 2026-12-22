@@ -19,7 +19,8 @@
 //   weaker one's push comes off both for the turn, panic and all, and he gains that much Block. `brawlOn`: again until
 //   only one still pushes, or none does. What it took off is the `push` point's, after every other family's.
 // - `drawByCells` n (Check the Locks): a card, and n more for each cell shut this fight; `barsByDrew` n: n bars for each
-//   card that drew. `barsByCaught` n (Tally Marks): a bar for every n things shut in this run, this fight's among them.
+//   card that drew. `barsByCaught` n (Tally Marks): a bar for every n things shut in this run, this fight's among them;
+//   `barsByCaughtAgain` n: as many again for each cell shut this fight.
 // - `barsUp` n (Deluxe Cage, a power; F4: copies add): every card that puts up bars puts up n percent more, rounded
 //   down. Where a card's bars go up is rules.ts `addBars`, which folds a card's bars through the `barsPut` point.
 // - `holdNow` (Final Round; synthesis 9.12): the door shuts now on everything in the cage, held at the door's price for
@@ -72,6 +73,8 @@ const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 
 /** The things shut in this run: every cell's of the fights before, and this fight's, with those a burned cell let back in (`CageState.opened`): each counts once. */
 export const caughtInRun = (s: CageState): number => stateOf(s).caught + thingsIn(s.cells) + (s.opened?.length ?? 0);
+/** Tally Marks' bars: one for every `every` of the things shut in this run, and its better face's as many again for each cell shut this fight. */
+const tally = (caught: number, every: number, again: number): number => (every > 0 ? Math.floor(caught / every) * (1 + again) : 0);
 const thingsIn = (cells: readonly { readonly kinds: readonly string[] }[]): number => cells.reduce((n, c) => n + c.kinds.length, 0);
 
 /**
@@ -189,8 +192,12 @@ function brawl(w: WordAct, on: boolean): void {
 }
 
 /** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
-function now(ev: PoolCardEv, n: number, { fight, cells }: WordNow): number | null {
-  if (ev === "barsByCaught") return n > 0 ? Math.floor(thingsIn(cells) / n) : 0;
+function now(ev: PoolCardEv, n: number, { fight, cells, shut }: WordNow): number | null {
+  if (ev === "barsByCaught" || ev === "barsByCaughtAgain") {
+    // In a fight what its play reads, the things let back out of a cell among them.
+    const caught = fight === null ? thingsIn(cells) : caughtInRun(fight.s);
+    return tally(caught, n, ev === "barsByCaught" ? 0 : shut);
+  }
   if (fight === null) return null;
   const { s, port, ctx, kit } = fight;
   switch (ev) {
@@ -299,8 +306,9 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     case "barsByDrew":
       return w.kit.addBars(w.n * st.drew);
     case "barsByCaught":
-      if (w.n > 0) w.kit.addBars(Math.floor(caughtInRun(w.s) / w.n));
-      return;
+      return w.kit.addBars(tally(caughtInRun(w.s), w.n, 0));
+    case "barsByCaughtAgain":
+      return w.kit.addBars(tally(caughtInRun(w.s), w.n, w.s.cells.length));
     case "barsUp":
       st.up += w.n;
       w.port.emit("power", w.n);
@@ -376,15 +384,17 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
     case "releaseNear":
       return `the thing in the cage that pushes least goes back out ${num} short of its nerve`;
     case "brawl":
-      return `the two in the cage that push hardest fight: take the weaker one's push off both, this turn, and gain that much ${said.block}`;
+      return `the cage's two hardest pushers fight: take the weaker's push off both this turn and gain it as ${said.block}`;
     case "brawlOn":
-      return `the two in the cage that push hardest fight: take the weaker one's push off both, this turn, and gain that much ${said.block}. Do it again until only one pushes`;
+      return `${text("brawl", k, q, who, said)}. Again while two push`;
     case "drawByCells":
       return `draw a card, and ${num} more for each cell shut this fight`;
     case "barsByDrew":
       return `put up ${q((m) => (m === 1 ? "bar" : "bars"))} for each card this draws`;
     case "barsByCaught":
       return `put up a bar for every ${num} things you have shut in this run`;
+    case "barsByCaughtAgain":
+      return `put up a bar for every ${num} things you have shut in this run. Count them again for each cell shut this fight`;
     case "blockToBars":
       return `turn ${shareBefore(k, "your Block")} into bars`;
     case "barsUp":
@@ -488,7 +498,9 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     case "barsByDrew":
       return bars(n * (1 + FIGHT.cells));
     case "barsByCaught":
-      return n > 0 ? bars(FIGHT.caught / n) : 0;
+      return bars(tally(FIGHT.caught, n, 0));
+    case "barsByCaughtAgain":
+      return bars(tally(FIGHT.caught, n, FIGHT.cells));
     // Every bars card for the turns left: a hand's bars, its percent more.
     case "barsUp":
       return bars(((2 * k.bars * n) / 100) * FIGHT.turnsLeft);
@@ -521,6 +533,7 @@ const grows: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   drawByCells: "cells shut this fight",
   barsByDrew: "cells shut this fight",
   barsByCaught: "things shut in this run",
+  barsByCaughtAgain: "things shut in this run",
   blockToBars: "your Block",
   barsUp: "cards that put up bars",
 };

@@ -206,6 +206,15 @@ describe("a card's words, read from its operations", () => {
     );
     expect(long.filter((x) => x.letters > 176)).toEqual([]);
   });
+
+  // The coordinator, 2026-12-22, of the nine cards rebuilt that day: "no upgraded card of the nine you rebuild may go
+  // over 150 letters; if a card needs more words than that, it does one thing too many."
+  it("the nine cards rebuilt say their better face in 150 letters", () => {
+    const nine = ["Take Cover", "Wait For It", "Lean on It", "Cage Match", "Check the Locks", "Tally Marks", "There, There", "Not You", "Behind the Bars"];
+    const faces = Object.values(pack.content.cards).filter((c) => nine.includes(c.name)).map((c) => ({ card: c.name, letters: cardTextAt({ game: pack, combat: null }, c, 1).length }));
+    expect(faces.map((x) => x.card).sort()).toEqual([...nine].sort());
+    expect(faces.filter((x) => x.letters > 150)).toEqual([]);
+  });
 });
 
 // A3 r2 (judge-true-text TT-4): core hands the cage the trophies the run holds, and every face printed its base numbers
