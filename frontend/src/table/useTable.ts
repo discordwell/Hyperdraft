@@ -20,6 +20,9 @@ const READ = 1.9;
 const KNOWN = 0.8;
 const WAIT_S = 20;
 const RETRY_MS = 1500;
+/** No answer came, or only word from a server that is going down or coming up. */
+const lost = (e: unknown) => !(e instanceof TableError) || [502, 503, 504].includes(e.status);
+const NOT_MADE = 'That did not work. Try it again.';
 
 export interface Table<B extends Board = Board> {
   page: Omit<Page<B>, 'steps'> | null;
@@ -49,7 +52,7 @@ export interface Table<B extends Board = Board> {
   /** What the last refused move was refused for; cleared by the next one made. */
   refused: string | null;
   over: Page<B>['over'];
-  /** Resolves to the reason the move was refused, or null. */
+  /** Resolves once the server has answered, however long the line is down: to the reason the move was not made, or null when it was. */
   act: (move: Move | string) => Promise<string | null>;
   /** What a move would do. Kept until the match moves on; `reason: "late"` is no answer. */
   look: (move: Move | string) => Promise<Preview<B>>;
@@ -207,21 +210,37 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const caughtUp = shown >= last;
   const yours = page?.turn === 'you' && caughtUp && back === null && !busy;
 
+  // One sent is sent again until it is answered: a request names the step it follows, so the server does it once.
+  const left = useRef(false);
+  useEffect(() => {
+    left.current = false;
+    return () => {
+      left.current = true;
+    };
+  }, []);
   const send = useCallback(async (request: (at: number) => Promise<Page<B>>) => {
     setBusy(true);
     setBack(null);
+    const at = held.current.length - 1;
     try {
-      const answer = await request(held.current.length - 1);
-      take(answer);
-      setRefused(answer.refused ?? null);
-      return answer.refused ?? null;
-    } catch (e) {
-      failed(e);
+      while (!left.current) {
+        try {
+          const answer = await request(at);
+          take(answer);
+          const why = answer.refused ?? (answer.late && held.current.length - 1 === at ? NOT_MADE : null);
+          setRefused(why);
+          return why;
+        } catch (e) {
+          failed(e);
+          if (!lost(e)) return NOT_MADE;
+          await new Promise((again) => setTimeout(again, RETRY_MS));
+        }
+      }
       return null;
     } finally {
       setBusy(false);
     }
-  }, [id, take, failed]);
+  }, [take, failed]);
 
   const idOf = (move: Move | string) => (typeof move === 'string' ? move : move.id);
   const at = back ?? Math.min(shown, last);

@@ -204,9 +204,11 @@ class HearthPort:
         if kind == "pick":
             if m.src == 0:
                 return g.ask.skip
-            if not self.person and g.ask.source in ("sleight", "blood_rite", "feed_the_fire", "burning_mare"):
-                card = next((c for c in g.ask.cards if c.id == m.src), None)
-                return "Burns a card face down" if card is not None and card.d.is_trap else f"Burn {self._name(g, m.src)}"
+            asked = g.sides[g.ask.seat]
+            if (card := next((c for c in asked.hand if c.id == m.src), None)) is not None:  # a card asks for one to burn
+                return self._burned(self._held(asked, card) if self.person else card.d.name, card)
+            if any(s.card.id == m.src for s in asked.hearth) and g.ask.source in ("pour", "sleight", "grandmaster"):
+                return f"{'Melt' if g.ask.source == 'pour' else 'Take back'} {self._name(g, m.src)}"
             return self._name(g, m.src)
         if kind == "attack":
             who = self._name(g, m.src)
@@ -219,11 +221,14 @@ class HearthPort:
         card = next(c for c in s.hand if c.id == m.src)
         name = self._held(s, card) if self.person else card.d.name
         if kind == "burn":
-            if card.d.is_trap:
-                return f"Burn {name} face down" if self.person else "Burns a card face down"
-            return f"Burn {name}" + (f", Ember{on}" if on else "")
+            return self._burned(name, card) + (f", Ember{on}" if on else "")
         option = f": {card.d.options[m.option].text.replace('{', '').replace('}', '')}" if m.option >= 0 else ""
         return f"Play {name}{option}{on}"
+
+    def _burned(self, name: str, card: Card) -> str:
+        if not card.d.is_trap:
+            return f"Burn {name}"
+        return f"Burn {name} face down" if self.person else "Burns a card face down"
 
     @staticmethod
     def _chance(g: Game, m: Move) -> bool:
