@@ -4,6 +4,7 @@ from __future__ import annotations
 import random
 import re
 import time
+from dataclasses import replace
 from typing import Any, Optional, Sequence
 
 from src.ai.clankers import registry
@@ -21,6 +22,9 @@ UNSAID = frozenset({
     "cost_on", "cost_alone", "turns_begun", "this_turn", "library", "workshop_if_they_all_strike_back", "called", "on", "layer", "outermost",
     "mounts", "parts", "chassis_power", "chassis_body", "chassis_full_body", "power_from_others", "power_this_turn_only", "may_attack",
     "why_it_may_not_attack", "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid"})
+#: Who plays a guest's line on for both sides, and who does once the floors are crowded. Without looking for a win when the
+#: workshop is nearly in reach they overlooked four of nine, and a line read "WINS 100%" before the turn that lost the match.
+PLAYER, IN_A_CROWD = replace(QUICKER, sure=600, near=12.0), replace(QUICKEST, sure=600, near=12.0)
 PAINTED = {"Affection Module": "affectionexe_add_on"}  # the paintings that are not called what their card is
 
 
@@ -235,7 +239,7 @@ def _played_on(s: C.State) -> tuple[int, Level]:
     little more, but takes 20 to 100 ms once the floors fill: on a busy machine a line then got three tries."""
     robots = len(s.seats[0].floor) + len(s.seats[1].floor)
     ahead = 6 if s.phase == "mulligan" else 4 if robots < 3 else 2
-    return s.turn + ahead, QUICKER if robots < 10 else QUICKEST
+    return s.turn + ahead, PLAYER if robots < 10 else IN_A_CROWD
 
 
 def _turned(whose: re.Match) -> str:
