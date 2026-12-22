@@ -40,7 +40,7 @@ export const PARK_LEVEL: { readonly regular: ParkLevel; readonly hard: ParkLevel
   hard: { velvet: 60, arm: 12, hp: 1500, reach: 22, hooks: 8, fast: 16, block: 50 },
 };
 /** The Receiver's odd rule beside the Block it takes: its hits are this much harder every turn, from its arm's first. */
-export const INTEREST: FoeHabit = { does: "interest", n: 4, hard: 9 };
+export const INTEREST: FoeHabit = { does: "interest", n: 4, hard: 11 };
 
 /** Velvet: an offer with a small hit, and a shove; held up at 1, the arm that comes out of her. */
 const velvet = (at: ParkLevel): Foe => ({

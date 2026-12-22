@@ -45,15 +45,15 @@ describe("Suet's hot fat", () => {
   const hp = (points: number, block: number): number => land(lined(start("a2-boss"), points, block), "cook").run.hp;
 
   it("hits her for one in so many of the health a landing took, and the Land button says how much", () => {
-    const s = lined(start("a2-boss"), 4 * habitN("cook"));
+    const s = lined(start("a2-boss"), 3 * habitN("cook"));
     const back = Math.floor(landsFor(s, "cook") / habitN("cook"));
-    expect(back).toBeGreaterThan(3);
+    expect(back).toBeGreaterThan(1);
     expect(told(s, "cook").says).toContain(`Hot fat hits you for ${back}.`);
-    expect(hp(1, 0) - hp(4 * habitN("cook"), 0)).toBe(back);
+    expect(hp(1, 0) - hp(3 * habitN("cook"), 0)).toBe(back);
   });
 
   it("is stopped by Block, and a small landing spits nothing", () => {
-    expect(hp(1, 500)).toBe(hp(4 * habitN("cook"), 500));
+    expect(hp(1, 500)).toBe(hp(3 * habitN("cook"), 500));
     expect(told(lined(start("a2-boss"), 1), "cook").says).not.toContain("Hot fat");
   });
 });

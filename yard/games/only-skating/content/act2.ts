@@ -17,7 +17,7 @@
 //   turn, shown; taking a fifth of his health in that turn breaks his aim (`aim`), and Block stops it as any hit. His nets
 //   between hit little and take 1 Grip off a riding line of 25 points or more (`net`), so a line held over for the knife's
 //   turn costs a Grip. Before, he took a third of her health from every deck alike (2026-12-22).
-// - The Cook's pot is 12. Round 1's was 8, and 22 with her grabbed (the line's `squeeze`), which types.ts no longer
+// - The Cook's pot is 11. Round 1's was 8, and 22 with her grabbed (the line's `squeeze`), which types.ts no longer
 //   holds: grabbed she cannot ride while he stands, so she lands on him every turn and the squeeze had nothing to punish.
 // - The Cook's cleaver grows 4 a swing, each swing its own action showing its own number, and a trait says it on him
 //   from the first turn; no other hit of his grows. `SWINGS` rounds are spelled out and the last repeats.
@@ -188,16 +188,17 @@ export const FOES2: readonly Foe[] = [
     traits: [{ id: "gorging", name: "Gorging", says: "Each bite of its Gnaw is 1 more each time it gnaws." }],
     cycle: [move("Gnaw", "bite", [hit(3, { times: 3 })], 1), move("Brood", "bite", [hit(4), summon("crawler", 4), onLine("eat")])],
   },
-  // sim `cook` (round 2's boss acts, T5 fixer's 120 health): a grab of 8, the pot of 12 (the header), the cleaver from 8
-  // and 4 more each swing, a bite of 10 that mends 6. Every act takes health.
+  // sim `cook` (round 2's boss acts, T5 fixer's 120 health): a grab, the pot (the header), the cleaver and 4 more each
+  // swing, a bite that mends 6. Every act takes health; the hits are under the simulation's, since what is spat back
+  // at a landing (`fat`) and the landing that stops at half (`half`) take the rest.
   {
-    key: "cook", name: castName("boss-2"), hp: 130, data: { party: "brutes", role: "boss", habit: { does: "fat", n: 30 }, half: true },
+    key: "cook", name: castName("boss-2"), hp: 130, data: { party: "brutes", role: "boss", habit: { does: "fat", n: 40 }, half: true },
     traits: [{ id: "glowing_cleaver", name: "Glowing Cleaver", says: "His cleaver hits 4 more each time he swings it." }],
     cycle: [
-      move("Grab for the Pot", "fist", [hit(8), onLine("grab")]),
-      move("Into the Pot", "flame", [hit(12)]),
-      move("Cleaver", "knife", [hit(8)], 4),
-      move("Taste", "bite", [hit(10), mend(6)]),
+      move("Grab for the Pot", "fist", [hit(6), onLine("grab")]),
+      move("Into the Pot", "flame", [hit(11)]),
+      move("Cleaver", "knife", [hit(6)], 4),
+      move("Taste", "bite", [hit(8), mend(6)]),
     ],
   },
 ];
