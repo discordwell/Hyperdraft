@@ -63,7 +63,8 @@ export type FallenFoe = { readonly was: EnemyState; readonly behind: readonly En
 export type FoeAttack = { readonly amount: number; readonly times: number; readonly flags: readonly string[] };
 
 /** A trait a rule puts on a foe for as long as it says so (`FoeRules.traits`). */
-export type FoeTrait = { readonly id: string; readonly name: string; readonly says: string };
+/** `n`: its number, drawn beside its mark (steps off, cards come back). */
+export type FoeTrait = { readonly id: string; readonly name: string; readonly says: string; readonly n?: number };
 
 /**
  * A module's rules for single foes (delve, 2026-12-22: "a rule for each thing"), each asked for every foe; a module
@@ -1502,7 +1503,8 @@ export function mechHidesIntent(es: EncSim, enemy: EnemyUid): boolean {
 /** Asks each module that has the rule `k` for its foes, in a fight whose modules have their state. */
 function foeRule<K extends keyof FoeRules>(es: EncSim, k: K, ask: (rule: NonNullable<FoeRules[K]>, s: Json) => void): void {
   // The engine's own rule tests play on a game built by hand with no modules, and a fight's first foes stand before its modules' state is made.
-  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined || es.enc.mech === undefined) return;
+  // From the first turn on, no state at all means that no module here keeps any, and a rule is asked all the same.
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined || (es.enc.mech === undefined && es.enc.turn === 0)) return;
   for (const m of modulesOf(es.game)) {
     const rule = m.foes?.[k];
     if (rule === undefined) continue;

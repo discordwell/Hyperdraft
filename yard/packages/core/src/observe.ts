@@ -211,7 +211,7 @@ export type TellView = {
 };
 
 /** Rule 188: a trait an enemy carries, drawn where statuses sit, with no count; `says` is its tooltip. */
-export type TraitView = { readonly id: string; readonly name: string; readonly says: string };
+export type TraitView = { readonly id: string; readonly name: string; readonly says: string; readonly n?: number };
 
 export type EnemyView = {
   readonly uid: EnemyUid;
@@ -1212,7 +1212,7 @@ function getsUpTrait(es: EncSim, e: EnemyState): TraitView[] {
 function fightThroughView(es: EncSim): EncounterView["fightThrough"] {
   const { enc } = es;
   const kase = caseDef(es.game.content, enc.caseId);
-  if (enc.tier !== "normal" || (kase.enemies.length === 0 && kase.waves.length === 0)) return null;
+  if (enc.tier !== "normal" || kase.shut === true || (kase.enemies.length === 0 && kase.waves.length === 0)) return null;
   // Nor is there a way through somebody who is not yours to hit.
   if (touchable(es).length < enc.enemies.length) return null;
   // A wave whose every enemy its flag leaves out (the Jungle's Goon without fire_unanswered) brings no one, so it is not still to come.

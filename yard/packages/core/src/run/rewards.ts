@@ -420,7 +420,7 @@ export function closeCase(es: EncSim): void {
     if (grant.grant === "namedRelic" && !run.relics.includes(grant.relic)) giveRelic(es, grant.relic);
     if (grant.grant === "maxHp") raiseMostHealth(es, grant.amount);
     if (grant.grant === "piece") dealFindOf(es, { id: def.id, tier: def.tier, find: grant.find }, gainGold);
-    if (grant.grant === "deck") bonus.push({ choice: "deck", does: grant.does, n: grant.n });
+    if (grant.grant === "deck") bonus.push({ choice: "deck", does: grant.does, n: grant.n, ...(grant.held === true ? { of: enc.piles.hand.map((h) => h.uid) } : {}) });
     if (grant.grant === "favor") bonus.push({ choice: "favor", favor: grant.favor });
   });
   if (way?.owes !== undefined) bonus.push({ choice: "favor", favor: way.owes });
@@ -543,8 +543,8 @@ export function nextChoice(sim: Sim, screen: RewardScreen): void {
       return;
     }
     if (roll!.choice === "deck") {
-      if (workable(sim.game, sim.state.run, roll!.does).length === 0) continue;
-      sim.state.screen = { screen: "study", left: roll!.n, does: roll!.does, then: screen };
+      if (workable(sim.game, sim.state.run, roll!.does, roll!.of).length === 0) continue;
+      sim.state.screen = { screen: "study", left: roll!.n, does: roll!.does, ...(roll!.of === undefined ? {} : { of: roll!.of }), then: screen };
       return;
     }
     const choice = rollChoice(sim.game, sim.state.run, roll!);

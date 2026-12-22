@@ -53,10 +53,13 @@ export const BODIES: readonly string[] = [
   "char.dominic.idle",
   "char.major_dix_farrell.idle",
   "char.mr_pope.idle",
+  "char.mr_thorne.idle",
+  "char.mrs_van_alst.idle",
   "char.special.idle",
   "char.striker.idle",
   "char.the_conductor.idle",
   "char.well_wisher.idle",
+  "person.mr_pryce",
   "person.mrs_sabo",
   "person.young_wife",
 ];

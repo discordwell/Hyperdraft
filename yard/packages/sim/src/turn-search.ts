@@ -652,7 +652,7 @@ function killCanWin(es: EncSim): boolean {
   if (left.length > 0 && left.every(({ s, i }) => i === open && s.def.goals.some((g) => g.goal !== "symbols"))) return true;
   // Of steps any one of which is enough, one blow may do it.
   if (open === enc.progress.beats.length - 1 && enc.progress.beats[open]?.any === true && enc.progress.beats[open].steps.some((s) => s.def.goals.some((g) => g.goal !== "symbols"))) return true;
-  return enc.tier === "normal" && enc.waves.every((w) => w.came > 0);
+  return enc.tier === "normal" && es.game.content.cases[enc.caseId]?.shut !== true && enc.waves.every((w) => w.came > 0);
 }
 
 /**
