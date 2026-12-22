@@ -272,10 +272,11 @@ export type FallView = {
   readonly ends: "victory" | "loss" | null;
   /** What her followers' Sting will take as her next turn starts, for the orders shown, and who sinks of it. */
   readonly stings: readonly StingAhead[];
-  /** What the orders shown make of the hunter's rule by the end of its turn, whom of hers it swallows and lets go, and who sinks and joins its kin (`EndView`). */
+  /** What the orders shown make of the hunter's rule by the end of its turn, whom of hers it swallows, lets go and stuns, and who sinks and joins its kin (`EndView`). */
   readonly ownAfter: OwnView | null;
   readonly swallows: readonly number[];
   readonly frees: readonly number[];
+  readonly stuns: readonly number[];
   readonly crosses: readonly number[];
   /** Who is in the hunter's mouth, in the order they went in; and, for the orders shown, who goes in, and what it eats (`EndView`). */
   readonly mouth: readonly MouthView[];
@@ -534,12 +535,12 @@ const showsEat = (es: EncSim, e: EnemyState): boolean => {
 /**
  * What an end of the turn comes to: who will eat, what is left of the food, what Maren loses by then, and whom of hers a Sting
  * still waits for. `own`: the hunter's rule as it stands then, or null where it has none or is gone. `swallows`: whom of hers it
- * swallows; `frees`: whom it lets go of those it had swallowed. `crosses`: who sinks and is one of its kin after that. `enters`: who goes into its mouth. `meals`: what it eats by its
+ * swallows; `frees`: whom it lets go of those it had swallowed; `stuns`: whom its tail stuns. `crosses`: who sinks and is one of its kin after that. `enters`: who goes into its mouth. `meals`: what it eats by its
  * own rule, hers and its kin, one after another. A hunt that turns by then has `own.turned`.
  */
 export type EndView = {
   readonly eats: readonly EatView[]; readonly left: number; readonly reaches: number; readonly ends: "victory" | "loss" | null; readonly stings: readonly StingAhead[];
-  readonly own: OwnView | null; readonly swallows: readonly number[]; readonly frees: readonly number[]; readonly crosses: readonly number[]; readonly enters: readonly number[]; readonly meals: readonly MealView[];
+  readonly own: OwnView | null; readonly swallows: readonly number[]; readonly frees: readonly number[]; readonly stuns: readonly number[]; readonly crosses: readonly number[]; readonly enters: readonly number[]; readonly meals: readonly MealView[];
 };
 
 /**
@@ -568,6 +569,7 @@ export function endOf(es: EncSim, a: Ahead<GameState>): EndView | null {
     eats, left: after.fall, reaches: Math.max(0, es.run.hp - then.run.hp), ends: then.enc.outcome, stings: a.stings, own: ownShown(then, after),
     swallows: a.told.flatMap((t) => (t.ev === FALL_EV.swallowed ? hers(t.who) : [])),
     frees: a.told.flatMap((t) => (t.ev === FALL_EV.frees ? hers(t.who) : [])),
+    stuns: a.told.flatMap((t) => (t.ev === FALL_EV.stuns ? hers(t.who) : [])),
     crosses: a.told.flatMap((t) => (t.ev === FALL_EV.arrives ? hers(t.foe) : [])),
     enters: a.told.flatMap((t) => (t.ev === FALL_EV.mouth ? hers(t.who) : [])),
     meals: a.told.flatMap((t) => (t.ev === FALL_EV.meal && t.who !== undefined && !("c" in t.who) ? [{ who: t.who, n: t.n }] : [])),
@@ -626,6 +628,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     ownAfter: end?.own ?? null,
     swallows: end?.swallows ?? [],
     frees: end?.frees ?? [],
+    stuns: end?.stuns ?? [],
     crosses: end?.crosses ?? [],
     mouth: (s.mouth ?? []).map((f) => ({ id: f.id, kind: f.key, name: creatureName(game, f.key), body: { power: powerOf(es, s, f), toughness: toughnessOf(es, s, f) }, stays: !willSwimOut(s).includes(f) })),
     enters: end?.enters ?? [],
@@ -768,6 +771,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
     ...(v.frees.length === 0 ? [] : [`The hunter lets ${andList(v.frees.map((id) => `${v.mouth.find((m) => m.id === id)?.name ?? "one of yours"} ${id}`))} go, and ${v.frees.length === 1 ? "it joins" : "they join"} you again.`]),
     ...(v.swallows.length === 0 ? [] : [`The hunter swallows ${named(v.swallows)}${v.ownAfter?.count?.what !== "toughness" ? "" : `, and holds ${v.ownAfter.count.n} of ${v.ownAfter.count.of} ${v.ownAfter.count.what}`}.`]),
     ...(will === null ? [] : [`It will then have ${will.n}${will.of === null ? "" : ` of ${will.of}`} ${will.what}.`]),
+    ...(v.stuns.length === 0 ? [] : [`Its tail stuns ${named(v.stuns)}, which ${v.stuns.length === 1 ? "stays" : "stay"} tapped next turn.`]),
     ...(v.crosses.length === 0 ? [] : [`What is left of ${named(v.crosses)} joins the hunt.`]),
     ...bossSaid(v, named),
     ...v.eats.map((e) => eatSaid(e, v.hunter?.uid ?? null)),

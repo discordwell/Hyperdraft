@@ -161,7 +161,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [eat(2), light(3)], [eat(2), heavy(5)], [eat(2), light(3), light(2)], [eat(2), heavy(6), light(2)], [eat(2), light(4), light(2)], [eat(2), heavy(6), light(2)]],
     frenzy: [[eat(2), light(4), heavy(6)]] },
   // Guards with a bite: a bird a turn, and each dies of whatever it meets. One not met is there again the turn after, beside the next.
-  "a1-gannets": { name: "Gannets", health: 24,
+  "a1-gannets": { name: "Gannets", health: 22,
     own: { word: "told", says: "A gannet dives in every turn." },
     turns: [[grow(1)], [light(1)], [light(2)], [light(3)], [light(3), light(2)], [light(3), light(2)], [light(4), light(2)]],
     frenzy: [[light(4), heavy(5)]] },
