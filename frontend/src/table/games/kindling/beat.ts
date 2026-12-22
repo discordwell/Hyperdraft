@@ -32,6 +32,8 @@ export function beat(raw: Record<string, unknown>, board: KinBoard, step: Step<K
   // Whoever falls of this very blow is not seen catching fire or falling asleep first.
   if (/^(sleep|hold|burn|guard|rage)$/.test(b.kind) && all.some((x, i) => i > at && x.kind === 'fall' && x.id === id)) return null;
   const later = id ? step.board.cards[id] : undefined;
+  // A card nobody could see until now is seen as it burns, or as it is played.
+  if (id && later && !c && /^(feed|charm|place)$/.test(b.kind)) set[`cards.${id}`] = later;
   // Its cups on the wall fill with its own: what it is short of is read off how the move leaves it.
   const filled = (being: string | undefined) => {
     const then = being ? step.board.cards[being] : undefined;

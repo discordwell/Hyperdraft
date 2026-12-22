@@ -55,7 +55,8 @@ interface Drawn {
   beat: Beat | null;
 }
 
-const LUNGES = /attack|strike|fight/i;
+/** The kinds of a beat or a step in which its source goes at its target. */
+export const LUNGES = /attack|strike|fight/i;
 
 class Mover extends Component<Drawn & { play: Play }> {
   private over: HTMLDivElement | null = null;
