@@ -70,6 +70,12 @@ const onPhone = (store: Store<Shape>): string => {
 
 const withGold = (s: DelveState, gold: number): DelveState => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, gold } } });
 
+/** `s` with Hard's Rubble in the pack, a card that never leaves it. */
+const withRubble = (s: DelveState): DelveState => {
+  const run = s.inner.run;
+  return { ...s, inner: { ...s.inner, run: { ...run, deck: { ...run.deck, 9999: { ...Object.values(run.deck)[0]!, uid: 9999, card: "delve_rubble", tier: 0 } } } } } as unknown as DelveState;
+};
+
 const fenceOf = (s: DelveState): FenceView => {
   const v = engine.observe(s).inner.screen;
   if (v.view !== "fence") throw new Error(`not at the trader: ${v.view}`);
@@ -422,10 +428,11 @@ describe("taking a card out for gold (LN539)", () => {
   });
 
   it("gives back a card that may not leave, the Rubble of Hard", () => {
-    const rubble = stall(base).pack.find((c) => c.card.card === "delve_rubble")!;
+    const s = withRubble(base);
+    const rubble = stall(s).pack.find((c) => c.card.card === "delve_rubble")!;
     expect(rubble.worth).toBeNull();
-    expect(letGoAt(stall(base), rubble.uid, DROP.takeOut)).toBeNull();
-    for (const c of fenceOf(base).cards) expect(letGoAt(stall(base), rubble.uid, DROP.trade(c.card.card))).toBeNull();
+    expect(letGoAt(stall(s), rubble.uid, DROP.takeOut)).toBeNull();
+    for (const c of fenceOf(base).cards) expect(letGoAt(stall(s), rubble.uid, DROP.trade(c.card.card))).toBeNull();
   });
 
   it("says why no card may go when the gold does not reach it", () => {

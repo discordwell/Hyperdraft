@@ -133,6 +133,10 @@ export const noirArt: GameArt = {
         return "flee";
       case "cuff":
         return "cuff";
+      case "energy":
+        return "energy";
+      case "tag":
+        return "tag";
       case "junk":
         return "junk";
       case "card":

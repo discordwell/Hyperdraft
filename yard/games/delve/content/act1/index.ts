@@ -179,8 +179,9 @@ const FIGHTS: readonly Fight[] = [
   // Diggers, the front one read and the one behind unread).
   { id: IDS.burrow, scene: "a1.burrow", role: "pool", foes: [own("noonman"), own("noonman")], row: ROW.third },
   // Below the middle.
-  // The burrow's diggers, grown: a Great Digger in front of a small one.
-  { id: IDS.diggers, scene: "a1.diggers", role: "pool", foes: [own("delver"), own("noonman")], row: ROW.afterMiddle, follows: IDS.burrow },
+  // The burrow's diggers, grown: a small one stands firm in front of a Great Digger, so one blow lands on the first turn
+  // (2026-12-22: both struck then, and 9 openings of 40 had no row that lost nothing; now 1 has none).
+  { id: IDS.diggers, scene: "a1.diggers", role: "pool", foes: [opensOn("noonman", "Stand Firm"), own("delver")], row: ROW.afterMiddle, follows: IDS.burrow },
   { id: IDS.diggings, scene: "a1.diggings", role: "pool", foes: [own("gnawer"), own("gnawer"), own("gnawer")], row: ROW.afterMiddle },
   // The mule is cornered at the far end, behind the things that have it.
   { id: IDS.mule, scene: "a1.mule", role: "pool", foes: [own("gnawer"), own("gnawer"), kept("wolf")], people: [at(MULE, 0.93)], row: ROW.afterMiddle },
