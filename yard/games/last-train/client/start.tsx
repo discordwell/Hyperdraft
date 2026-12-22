@@ -101,18 +101,19 @@ export function StartPage(props: Props & { readonly start: Started }) {
     ) : start.at === "won" ? (
       <Say by="stoker" path={`start/${start.id}/won`} />
     ) : (
-      <>
+      // On a phone in one row: it has the width for both and not the height.
+      <div className={phone ? "row" : "col"} style={{ gap: phone ? 20 : 12, justifyContent: "center", flexWrap: "nowrap" }}>
         <Say by="villain" path="loss/line" />
         <Say by="player" path="loss/answer" />
-      </>
+      </div>
     );
-  const w = phone ? Math.min(W - 32, 560) : 520;
+  const w = phone ? Math.min(W - 32, 560) : start.at === "door" ? 560 : 660;
   // Under the rail the page's train runs on (scene.tsx `startScene`).
-  const top = startRail(W, H) + (phone ? 14 : Math.round(H * 0.05));
+  const top = startRail(W, H) + (phone ? 8 : Math.round(H * 0.05));
   return (
     <div data-region={start.at === "door" ? "start" : "ending"} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      <div data-region="title-board" className="col plate" style={{ position: "absolute", left: (W - w) / 2, top, width: w, boxSizing: "border-box", alignItems: "stretch", gap: phone ? 8 : 12, padding: phone ? "10px 16px 12px" : "18px 26px 20px", borderRadius: "var(--radius)", textAlign: "center", fontSize: phone ? 14 : "var(--fs-md)", lineHeight: 1.35 }}>
-        <h1 className="display" style={{ margin: 0, fontSize: phone ? 20 : "var(--fs-title)" }}>{heading}</h1>
+      <div data-region="title-board" className="col plate" style={{ position: "absolute", left: (W - w) / 2, top, width: w, boxSizing: "border-box", alignItems: "stretch", gap: phone ? 8 : 12, padding: phone ? "10px 16px 12px" : "18px 26px 20px", borderRadius: "var(--radius)", textAlign: "center", fontSize: phone ? 14 : "var(--fs-lg)", lineHeight: 1.35, textWrap: "balance" }}>
+        <h1 className="display" style={{ margin: 0, fontSize: phone ? 20 : start.at === "door" ? "var(--fs-title)" : 44, whiteSpace: "nowrap" }}>{heading}</h1>
         {says}
         {start.at !== "door" && <p style={{ margin: 0 }}>{bible(`start/${start.id}/run`)}</p>}
         <div className="row" style={{ gap: 10, flexWrap: "nowrap", marginTop: 4 }}>
@@ -147,8 +148,10 @@ export function StartPage(props: Props & { readonly start: Started }) {
   );
 }
 
-/** The rail's row on a start's pages: the title's, on a phone a little higher, for its board to have the room under it. */
-export const startRail = (_W: number, H: number): number => Math.round(0.42 * H);
+/** The most a start's board is tall on a phone, with the room round it. */
+const PHONE_BOARD = 195;
+/** The rail's row on a start's pages: high enough on the shortest phone for the board's controls to stand whole under it. */
+export const startRail = (_W: number, H: number): number => Math.round(Math.min(0.42 * H, H - PHONE_BOARD));
 
 // ---- what the crew say in its fight --------------------------------------------------------------------------------------
 

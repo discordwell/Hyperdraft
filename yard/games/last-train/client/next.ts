@@ -6,6 +6,8 @@
 
 import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
 import { game } from "../content/index.ts";
+import { fight } from "../content/keys.ts";
+import { STARTS } from "../content/starts.ts";
 import { FINAL_NAMES, art, figureUrl, finalUrl, stage } from "./art.tsx";
 import { INTRO } from "./intro.ts";
 import { backdropOf } from "./scene.tsx";
@@ -28,9 +30,9 @@ const card = (kind: string): Picture => art.picture(`card/${kind}`);
 /** The car a card stands as on the train, and at work. */
 const car = (kind: string): readonly Picture[] => [figureUrl(ART.car(kind), "idle"), figureUrl(ART.car(kind), "attack")];
 
-/** The foes of an act's fights as its days come: the first day's, the other fights', the hard one's, the boss's. */
-function foesOf(act: number): readonly string[] {
-  const first = game.content.acts[act - 1]?.coldOpens.map(String) ?? [];
+/** The foes of an act's fights as its days come: the first day's (or `now`'s, a start's own fight), the other fights', the hard one's, the boss's. */
+function foesOf(act: number, now?: string): readonly string[] {
+  const first = now === undefined ? (game.content.acts[act - 1]?.coldOpens.map(String) ?? []) : [now];
   const at = { normal: 1, elite: 2, boss: 3 } as Readonly<Record<string, number>>;
   const order = (c: { readonly id: unknown; readonly tier: string }) => (first.includes(String(c.id)) ? 0 : (at[c.tier] ?? 1));
   const cases = Object.values(game.content.cases).filter((c) => c.act === act);
@@ -43,7 +45,7 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
   const deck = [...new Set(run === undefined ? game.content.starterDeck.map(String) : run.deck.map((c) => String(c.card)))];
   const cards = Object.values(game.content.cards);
   const offers = OFFERED.flatMap((r) => cards.filter((c) => c.rarity === r).map((c) => String(c.id)));
-  const [now = "", ...later] = foesOf(act);
+  const [now = "", ...later] = foesOf(act, o?.start === undefined ? undefined : String(fight(STARTS[o.start.id].fight)));
   return [
     ...(run === undefined ? INTRO.screens!.flatMap((s) => filesOf(art, s.picture)) : []),
     art.picture(backdropOf(act)),
