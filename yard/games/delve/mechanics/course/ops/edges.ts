@@ -16,6 +16,7 @@
 import type { Count, CourseCardData, CourseTuning, LaidCard, Tier } from "../../types.ts";
 import { TIER_NAMES } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
+import { stepsAt } from "../tiers.ts";
 import { counted } from "../standing.ts";
 import { countWords } from "./counts.ts";
 import { is } from "./family.ts";
@@ -90,12 +91,12 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "timesPer" | "twiceIf">
   // `n` tiers higher. A stone lifts every card; the Anvil lifts only edges, and more.
   liftEdges: {
     part: "P-edge",
-    fields: { at: is.word("right"), n: is.count },
+    fields: { at: is.word("right"), n: is.whole },
     fire: (op, x) => {
-      for (const b of x.reach(op.at, x.end)) if (edgeAt(x, b)) x.w.gain[b]! += op.n;
+      for (const b of x.reach(op.at, x.end)) if (edgeAt(x, b)) x.w.gain[b]! += stepsAt(op.n, x.s.tier);
     },
-    words: (op) => `every edge to its right fires ${tiersWord(op.n)} higher`,
-    worth: (op, _n, thing, r) => FOE_HP * op.n * r.b.step * EDGE_SHARE * rightAtLeaf(thing.at, thing.width, r.c.len),
+    words: (op, s) => `every edge to its right fires ${tiersWord(s.n(op.n))} higher`,
+    worth: (op, _n, thing, r) => FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * EDGE_SHARE * rightAtLeaf(thing.at, thing.width, r.c.len),
     scales: () => [],
   },
   // Hone (S15, cap 7): the next card fires `n` tiers higher for the rest of the fight. A4 r2 (LN456): Keld's Mark gives
@@ -103,12 +104,13 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "timesPer" | "twiceIf">
   // (`at` "self"). Its tiers add each time it fires, with no top.
   tierKeep: {
     part: "P-edge",
-    fields: { at: is.oneOf(["next", "right", "self"]), n: is.count, edges: is.opt((v) => v === true) },
+    fields: { at: is.oneOf(["next", "right", "self"]), n: is.whole, edges: is.opt((v) => v === true) },
     fire: (op, x) => {
+      const n = stepsAt(op.n, x.s.tier);
       const kept = (x.c.kept ??= {});
       const keep = (uid: number, b: number): void => {
-        kept[String(uid)] = (kept[String(uid)] ?? 0) + op.n;
-        x.port.emit("kept", op.n, { card: uid, block: b });
+        kept[String(uid)] = (kept[String(uid)] ?? 0) + n;
+        x.port.emit("kept", n, { card: uid, block: b });
       };
       if (op.at === "self") return keep(x.s.uid, x.b);
       for (const b of x.reach(op.at, x.end)) {
@@ -117,14 +119,14 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "timesPer" | "twiceIf">
         keep(s.uid, b);
       }
     },
-    words: (op) =>
+    words: (op, s) =>
       op.at === "self"
-        ? `each time it fires, it fires ${tiersWord(op.n)} higher for the rest of the fight`
-        : `${op.at === "next" ? "the next card" : op.edges === true ? "every edge to its right" : "every card to its right"} fires ${tiersWord(op.n)} higher for the rest of the fight`,
+        ? `each time it fires, it fires ${tiersWord(s.n(op.n))} higher for the rest of the fight`
+        : `${op.at === "next" ? "the next card" : op.edges === true ? "every edge to its right" : "every card to its right"} fires ${tiersWord(s.n(op.n))} higher for the rest of the fight`,
     // As `tier` is priced at the leaf (value.ts `opYield`): its tiers on the blocks it reaches, at one Work; on itself,
     // one tier at the next fire.
     worth: (op, _n, thing, r) =>
-      FOE_HP * op.n * r.b.step * (op.at === "self" ? 1 : op.at === "next" ? nextAtLeaf(thing.at, thing.width, r.c.len) : (op.edges === true ? EDGE_SHARE : 1) * rightAtLeaf(thing.at, thing.width, r.c.len)),
+ FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * (op.at === "self" ? 1 : op.at === "next" ? nextAtLeaf(thing.at, thing.width, r.c.len) : (op.edges === true ? EDGE_SHARE : 1) * rightAtLeaf(thing.at, thing.width, r.c.len)),
     scales: () => [],
   },
   // Edge on Edge (S15): the next card, if an edge, fires once more for each of `count` laid this Work (the edges).
