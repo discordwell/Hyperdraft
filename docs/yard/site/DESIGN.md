@@ -274,6 +274,19 @@ can send a well-formed chunk and only the replay checks one.
 Out: text to stdout and `runs.txt`; `runs.json` (every table with counts, and what was refused); `runs.html`, one
 static page of the tables and two bar charts with no outside scripts. Default `<first --from>/report/`, outside git.
 
+### One run at a time: `pnpm yard read-runs`
+
+`yard runs` reads everyone as numbers; `harness/cmd/read-runs.ts` reads each run a person played, soon after it is
+logged, whether or not they say so. It watches the fetched folder. A run that ended, or whose log has been still for ten
+minutes, gets a page: how it ended and where, health by fight, what was offered, taken and passed, rests and hard fights,
+a card held and looked at and never played, a choice still open where the run was left, the longest pauses. The
+strongest player and the player with habits then play from the same start on the same build, and their runs are set beside
+it (`--beside none` leaves them out). The pages go to `~/.yard/run-pages` or `--out`, never into a checkout. The command's
+own head lists its flags.
+
+It reads only what is on this machine: `fetch-runs.sh` (below) has to run on a schedule where the site's host can be
+reached, into the folder the watch reads.
+
 ## 6. Fetching
 
 `scripts/roguelike/fetch-runs.sh [DIR]` (default `$YARD_HOSTED_RUNS`, else `~/.yard/hosted-runs`):
