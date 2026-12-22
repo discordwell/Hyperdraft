@@ -602,6 +602,8 @@ export class Scene {
             const u = clamp((this.clock - t0) / run);
             l.surge = land * u * u;
             if (u < 1) this.after(0.012, tick);
+            // One that misses, or lands for nothing, has no "struck" to clear it: it stood in the dark lane of the next turn (2026-12-22).
+            else this.after(0.4, () => { if (l.surge === land) l.surge = -1; });
           };
           tick();
           if (uid === this.board.hunter?.uid) this.glide(a, { x: a.x - 130, y: a.y + 38, rot: -0.12 }, run, quick);
