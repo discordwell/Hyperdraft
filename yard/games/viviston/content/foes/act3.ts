@@ -1,4 +1,4 @@
-// The Roads: the anchorage over the city. Who they are is in story/ships.ts.
+// The Shadow: the Still, between the city and its light. Who they are is in story/ships.ts.
 
 import { type Act, type C, foe, type FoeKind, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
@@ -7,7 +7,7 @@ import { graze, GRAZES } from "./common.ts";
 /** Whose trouble is it? */
 export const monitor = foe({
   act: 3, hull: 83, pull: 18, wreck: 9, parts: CARRIES.monitor, n: { every: 3, lights: 1, graze: 2 },
-  text: "Shoots at the city: every {every:word} turns a light goes out. Scrapes us for {graze} a turn, even caught.",
+  text: "Shades the city: every {every:word} turns a light goes out. Burns us for {graze} a turn, even caught.",
   plan: (_f, turn, _roll, n) => [turn % n.every === 0 ? { t: "light", n: n.lights } : { t: "load", in: n.every - (turn % n.every) }, graze(n.graze)],
   does: GRAZES,
 });
@@ -16,7 +16,7 @@ const open = (f: SeenFoe): boolean => f.memo["held"] === 1 || f.acts.some((a) =>
 /** Do you wait for it, or leave a hand there? */
 export const oyster = foe({
   act: 3, hull: 64, pull: 20, wreck: 9, parts: CARRIES.oyster, n: { hit: 18, every: 2, graze: 1 },
-  text: "Shut, it can't be hurt. It opens to fire, and stays open while there's a hand on it. Scrapes us for {graze} a turn, even caught.",
+  text: "Shut, it can't be hurt. It opens to fire, and stays open while there's a hand on it. Burns us for {graze} a turn, even caught.",
   plan: (f, turn, roll, n) => [(turn + f.slot) % n.every === 0 ? { t: "shot", rib: roll(5), n: n.hit } : { t: "load", n: n.hit, in: 1 }, graze(n.graze)],
   does: GRAZES,
   on: {
@@ -49,7 +49,7 @@ export const blockship = foe({
 /** What are you saving, if not for this? */
 export const ram = foe({
   act: 3, hull: 92, pull: 21, wreck: 10, parts: CARRIES.ram, n: { hit: 43, turns: 3, graze: 1 },
-  text: "Comes in every {turns:word} turns, with everything at once. Scrapes us for {graze} each time it sets out, even caught.",
+  text: "Comes in every {turns:word} turns, with everything at once. Burns us for {graze} each time it sets out, even caught.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit, in: n.turns - 1 }, graze(n.graze)],
   does: GRAZES,
 });
@@ -58,7 +58,7 @@ export const ram = foe({
 const metIt = (c: C, f: SeenFoe): boolean => c.s.did.some((d) => d.verb !== "drop" && (d.on === f.id || d.at === f.id));
 export const duellist = foe({
   act: 3, hull: 57, pull: 12, wreck: 8, parts: CARRIES.duellist, n: { hit: 14, graze: 2 },
-  text: "Caught or not, it lets one hand near it a turn, to take hold or to throw, and scrapes us for {graze}.",
+  text: "Caught or not, it lets one hand near it a turn, to take hold or to throw, and burns us for {graze}.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,
   on: {
@@ -70,7 +70,7 @@ export const duellist = foe({
 /** Do you use them before it takes them? */
 export const lighter = foe({
   act: 3, hull: 71, pull: 17, wreck: 8, parts: CARRIES.lighter, n: { hit: 10, graze: 1 },
-  text: "Lifts a container off us every turn. Broken, it drops the lot. Scrapes us for {graze} a turn, even caught.",
+  text: "Lifts a container off us every turn. Broken, it drops the lot. Burns us for {graze} a turn, even caught.",
   plan: (_f, _turn, roll, n) => [{ t: "lift" }, { t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,
 });
