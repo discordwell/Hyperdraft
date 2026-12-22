@@ -10,6 +10,8 @@ import { FULL_ENGINE, saltOf } from "./parts.ts";
 
 const files = import.meta.glob<string>("../../../../../art-runs/yard-last-train/final/night-line/gear/*.webp", { eager: true, query: "?url", import: "default" });
 const fileOf = (name: string): string | undefined => Object.entries(files).find(([path]) => path.endsWith(`/${name}.webp`))?.[1];
+/** The bare carriage's painting (flatcar.webp), across. */
+const FLAT_W = 1144;
 const box = SIZES["char.engine.idle"]!.box;
 export const ENGINE_WIDTH = box[2] - box[0];
 export const DRIVER = 84 * FULL_ENGINE / ENGINE_WIDTH;
@@ -251,7 +253,7 @@ function assemble(paint: Paint, group: Container, art: string): Run | null {
   if (!id) return null;
   const bounds = SIZES[`char.${id}.idle`]?.box;
   if (!bounds && id !== "car_flat") return null;
-  const width = id === "car_flat" ? 1144 : bounds![2] - bounds![0];
+  const width = id === "car_flat" ? FLAT_W : bounds![2] - bounds![0];
   if (id === "hangman") return locomotive(paint, group, width);
   if (id === "company_town") return town(paint, width);
   if (id === "town_model" || id === "model_one") return model(paint, group, width);
@@ -293,8 +295,8 @@ function sheetOf(name: string, then: (source: ImageSource) => void): () => void 
  * cars at under half, and their wheels at the whole of it.
  */
 function sentAt(id: string | null, w: number): number {
-  const painted = SIZES[`char.${id}.idle`];
-  return painted === undefined ? 1 : w / painted.w;
+  const painted = id === "car_flat" ? FLAT_W : SIZES[`char.${id}.idle`]?.w;
+  return painted === undefined ? 1 : w / painted;
 }
 
 export function makeGear(): Gear {

@@ -134,8 +134,8 @@ describe("the wheels on a drawing", () => {
     vi.stubGlobal("Image", class { width = 4096; height = 4096; onload: (() => void) | null = null; set src(_: string) { queueMicrotask(() => this.onload?.()); } });
     const gear = makeGear();
     return Promise.resolve().then(() => {
-      for (const art of [ART.engine, ART.car("headbutt")]) {
-        const { w, h } = SIZES[`char.${art}.idle`]!;
+      for (const art of [ART.engine, ART.car("headbutt"), ART.flat]) {
+        const { w, h } = art === ART.flat ? { w: 1144, h: 255 } : SIZES[`char.${art}.idle`]!;
         const at = { id: "engine", art, x: 0, y: 0, w: 500, h: 160, turn: 0 };
         const going = { moving: true, way: 0, scale: 1, pace: 1, rush: 0, stride: 0, standing: [at] } as unknown as Going;
         const wheels = (share: number): number[][] => {
