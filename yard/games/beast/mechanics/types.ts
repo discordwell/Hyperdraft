@@ -924,6 +924,7 @@ export const OUT_KINDS = [
   "stepsOver",
   "pulled",
   "squeezed",
+  "stepsOut",
 ] as const;
 export type OutKind = (typeof OUT_KINDS)[number];
 

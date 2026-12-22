@@ -65,9 +65,10 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   tapper: { name: "The Thing in the Wall", role: "regular", nerve: 36, push: 10, cls: "euclid", moves: [move("Tap", "reach", 3), move("Tap Tap", "reach", 3, 2), move("Knock", "reach", 8)] },
   // A grip, then three touches of gold: 5, 9.
   gold: { name: "The Thing in Gold", role: "regular", nerve: 16, push: 5, cls: "keter", moves: [move("Gilded Grip", "reach", 5), move("Golden Touch", "reach", 3, 3)] },
-  // One of two: a step out, a reach from both doorways, a lean through. Two of them a room hit 14, 16 and 22. A plain
-  // fight's since A4 r3, as the Barricade's three guards are (42 of nerve, 18 to 27 a turn).
-  twin: { name: "The Same Thing", role: "regular", nerve: 18, push: 7, cls: "keter", moves: [move("Step Out", "reach", 7), move("Both Doorways", "reach", 4, 2), move("Lean Through", "reach", 11)] },
+  // One of two: a step out, a reach from both doorways, a lean through. Two of them a room hit 12, 12 and 18: a little
+  // less than the 14, 16 and 22 of before their question (mechanics/cage/foes/twin.ts; 2026-12-22). A plain fight's since
+  // A4 r3, as the Barricade's three guards are (42 of nerve, 18 to 27 a turn).
+  twin: { name: "The Same Thing", role: "regular", nerve: 18, push: 7, cls: "keter", moves: [move("Step Out", "reach", 6), move("Both Doorways", "reach", 3, 2), move("Lean Through", "reach", 9)] },
   // Long arms, then grey fingers: 6, 9. Alone in its room.
   old_wing: { name: "The Thing in the Old Wing", role: "regular", nerve: 24, push: 8, cls: "keter", moves: [move("Long Arms", "reach", 6), move("Grey Fingers", "reach", 3, 3)] },
   // SCP-173 (LN703, LN716): a scrape closer, then the snap. 6, 14; a card aimed at it each turn keeps it still. Measured

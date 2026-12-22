@@ -229,6 +229,24 @@ function WalksIn(props: { readonly t: Signed; readonly faint: boolean; readonly 
   );
 }
 
+/** One in the cage that steps back out as the door shuts (mechanics/cage/foes/twin.ts): the other doorway, open at the cage's far side, and the way it goes. */
+function StepsOut(props: { readonly who: string; readonly faint: boolean; readonly cage: Rect; readonly u: number }) {
+  const { who, faint, cage, u } = props;
+  const [w, h] = [118 * u, 128 * u];
+  const at = { x: cage.x + cage.w - 6 * u, y: cage.y + cage.h - h, w, h };
+  const ink = faint ? PALETTE.pink : INK;
+  const tip = { title: "It steps back out", line: `The door shuts, and ${who} steps out of the other doorway. Shut both of them in at once and they stay.` };
+  return (
+    <Said tip={tip} attrs={{ "data-steps-out": who, ...(faint ? { "data-preview": "" } : {}) }} at={at}>
+      <svg width={w} height={h} viewBox="0 0 118 128" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible", opacity: faint ? 0.85 : 1 }}>
+        <path d="M6 126V8H62V126Z" fill={PALETTE.steel} stroke={ink} strokeWidth="4" strokeLinejoin="round" strokeDasharray={faint ? "6 4" : undefined} />
+        <path d="M15 126V17H53V126Z" fill={INK} />
+        <path d="M24 62H76V46L112 72L76 98V82H24Z" fill={PALETTE.lemon} stroke={ink} strokeWidth="3.5" strokeLinejoin="round" strokeDasharray={faint ? "6 4" : undefined} />
+      </svg>
+    </Said>
+  );
+}
+
 /** Every sign of the things' own rules that stands in the room. */
 export function Signs(props: SignsProps) {
   const u = props.u ?? 1;
@@ -248,6 +266,7 @@ export function Signs(props: SignsProps) {
   const ate = (uid: number): number | null => does.find((s) => s.foe === uid && (s.kind === "eatsInside" || s.kind === "eatsOutside"))?.n ?? null;
   // The signs of a kind as the turn ends, pale where only the card held would bring them.
   const ending = (kind: FoeSign["kind"]) => props.ends.filter((s) => s.kind === kind).map((s) => ({ s, faint: !props.endsNow.some((x) => x.kind === kind && x.foe === s.foe && x.n === s.n) }));
+  const nameOf = (uid: number): string => props.things.find((t) => t.x.uid === uid)?.x.name ?? "It";
   // Everyone who waited goes in behind the one it waited for. Only a play aimed for good says so, never the least of several.
   const runs = loose.filter((t) => props.preview?.runsIn.includes(t.x.uid) === true);
   const goes = runs.some((t) => handUp(t.x)) ? runs : [];
@@ -269,6 +288,7 @@ export function Signs(props: SignsProps) {
         );
       })}
       {ending("walksIn").flatMap(({ s, faint }) => loose.filter((t) => t.x.uid === s.foe).map((t) => <WalksIn key={`walks-${s.foe}`} t={t} faint={faint} cage={props.cage} stage={props.stage} u={u} />))}
+      {ending("stepsOut").slice(0, 1).map(({ s, faint }) => <StepsOut key="steps-out" who={nameOf(s.foe)} faint={faint} cage={props.cage} u={u} />)}
       {goes.length > 0 && <Goes from={goes.map((t) => t.box)} cage={props.cage} stage={props.stage} u={u} />}
       {props.things.flatMap((t) => {
         const n = props.typed[String(t.x.uid)];

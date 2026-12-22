@@ -565,6 +565,7 @@ export type SignMark = { readonly key: string; readonly glyph: GlyphName; readon
 export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   slips: "burst",
   stepsOver: "burst",
+  stepsOut: "burst",
   walksIn: "push",
   cuts: "hit",
   sits: "lost",

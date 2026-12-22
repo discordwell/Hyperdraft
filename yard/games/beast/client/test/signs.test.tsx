@@ -248,6 +248,16 @@ describe("the end of the turn, by Act 1's own rules", () => {
     expect(drawn(page(playIn(f, 0)), "data-walks-in")).toEqual([]);
     expect(press(f).heads).toBe(1);
   });
+
+  it("the other doorway stands open for one of the Same Thing, and not for two", () => {
+    const f = foeFight([{ key: "twin", in: true }, { key: "twin", fright: 13 }], ["hello", "duck"], { bars: 20 });
+    const other = lineOf(f, 0).name;
+    expect(drawn(page(f), "data-steps-out")).toEqual([{ v: other, then: false }]);
+    const g = foeFight([{ key: "twin", in: true }, { key: "twin", fright: 14 }], ["hello"], { bars: 20 });
+    expect(drawn(page(g, 0), "data-steps-out")).toEqual([]);
+    const alone = foeFight([{ key: "twin", fright: 14 }, "twin"], ["hello"], { bars: 20 });
+    expect([drawn(page(alone), "data-steps-out"), drawn(page(alone, 0), "data-steps-out")]).toEqual([[], [{ v: lineOf(alone, 0).name, then: true }]]);
+  });
 });
 
 describe("the Extra Dog on the stage", () => {
