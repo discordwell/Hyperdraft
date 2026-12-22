@@ -72,6 +72,35 @@ describe("the strikes of a round", () => {
   });
 });
 
+describe("the keepsakes that change a round", () => {
+  const wall: TestHunt = { kin: { wall: { power: 1, toughness: 8 } }, comes: { 2: ["wall"] } };
+
+  it("Sea Glass: nothing blocks four who strike together, and three are blocked", () => {
+    const [g, s] = at(wall, { keepsakes: ["sea_glass"], floor: [body(2, 2), body(2, 2), body(2, 2), body(2, 2)] });
+    expect([hurt(g, s, "1:s,2:s,3:s,4:s"), hurt(g, s, "1:s,2:s,3:s")]).toEqual([8, 4]);
+  });
+
+  it("Glim's Rod: the kin block the smallest first", () => {
+    const [g, s] = at(wall, { keepsakes: ["glims_rod"], floor: [body(3, 5), body(2, 5)] });
+    const [g2, s2] = at(wall, { floor: [body(3, 5), body(2, 5)] });
+    expect([hurt(g, s, "1:s,2:s"), hurt(g2, s2, "1:s,2:s")]).toEqual([3, 2]);
+  });
+
+  it("Bill Chip: the first to strike has Through and 1 more for each turn of the fight, and only the first", () => {
+    const [g, s] = at({ kin: { wall: { power: 5, toughness: 3 } }, comes: { 2: ["wall"] } }, { keepsakes: ["bill_chip"], floor: [body(5, 5), body(1, 5)] });
+    // Alone: 5 and 2, past a toughness of 3 and 1 more. Beside another: the wall meets the small one, and 7 lands whole.
+    expect([hurt(g, s, "1:s"), hurt(g, s, "1:s,2:s")]).toEqual([3, 7]);
+  });
+
+  it("Gizzard Stone: those that guard or eat gulp too, after the strikers", () => {
+    const gulper: TestCard = { power: 1, toughness: 1, keywords: [{ kw: "gulp", n: 2 }] };
+    const h: TestHunt = { turns: [[wait], [strike(1, "heavy")]] };
+    const [g, s] = at(h, { fall: 5, keepsakes: ["gizzard_stone"], floor: [card("gulper", gulper), card("gulper", gulper), body(1, 1)] }, { gulper });
+    const after = endTurn(g, s, "1:g>h,2:s,3:g>h").state;
+    expect([1, 2, 3].map((id) => follower(g, after, id)?.growth)).toEqual([2, 2, 0]);
+  });
+});
+
 describe("the rest of the turn's end", () => {
   it("those told to eat eat two each, in the order they joined, while there is food", () => {
     const [g, s] = at({}, { fall: 3, floor: [body(1, 1), body(1, 1), body(1, 1)] });
