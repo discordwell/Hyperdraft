@@ -119,3 +119,23 @@ def test_the_ability_of_a_token_that_was_given_up_for_it_has_a_name():
         D.apply(s.g, D.PASS)
     t = Table(s)
     assert [h.label for h in t.do("Clue: Sacrifice: draw a card")][-1] == "Clue's ability happens"
+
+
+def test_a_block_that_is_told_says_what_the_fight_will_come_to():
+    """The board of the step "they block" said that whoever was not blocked did nothing."""
+    s = Scene(mine=("Vorstclaw", "Attended Knight"), theirs=("Wall of Omens",), their_hand=("Into the Roil",), their_lands=4, colours="G")
+    s.attack("Vorstclaw", "Attended Knight")
+    while s.g.ask.kind != "block":
+        D.apply(s.g, D.PASS)
+    boards = {}
+    s.g.witness = lambda kind, source, facts: boards.setdefault(kind, view.board(DraftGame(s.g, (0,)), SEATS[0])["combat"])
+    D.apply(s.g, ("block", ((s.id("Wall of Omens"), s.id("Vorstclaw")),)))
+    assert boards["block"]["stage"] == "blocked" and boards["block"]["result"]["foe"] == 18
+    assert sorted(lane["through"] for lane in boards["block"]["lanes"]) == [0, 2]
+
+
+def test_a_creature_is_not_offered_as_the_target_of_its_own_damage():
+    """A second click on Mogg Fanatic, after combat, gave it up to shoot itself."""
+    t = Table(Scene(mine=("Mogg Fanatic", "Attended Knight"), theirs=("Vorstclaw",), colours="RW"))
+    aims = [a.label for a in t.moves().values() if a.label.startswith("Mogg Fanatic: Sacrifice")]
+    assert len(aims) == 4 and not any(label.endswith("your Mogg Fanatic") for label in aims)

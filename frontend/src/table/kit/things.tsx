@@ -1,6 +1,6 @@
 /** The marks a board is made of: a thing (card, unit, hero), a place, a row with gaps, a number, and buttons for moves. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
-import { usePlay } from '../here';
+import { NOT_YET, usePlay } from '../here';
 import type { Move } from '../types';
 import { endMoveOf, endWordOf, thing } from './acting';
 import { UNKNOWN, valueAt, type Value } from './compare';
@@ -159,7 +159,8 @@ export interface MoveButtonProps {
   autoFocus?: boolean;
 }
 
-const NEW_MS = 300; // the click that brought a button up, or the second half of a double click, is not meant for it
+const NEW_MS = 300; // the click that brought a button up, or the second half of a double click, is not meant for it:
+const NEAR = 24; // one so soon after it came, and no further from where the pointer lay then
 
 /** A button for one move: resting on it previews it. Pressed and slid off, it does nothing. */
 export function MoveButton({ move, children, className = '', twice = false, autoFocus }: MoveButtonProps) {
@@ -168,10 +169,11 @@ export function MoveButton({ move, children, className = '', twice = false, auto
   const touched = useRef(false);
   const [ready, setReady] = useState(false); // clicked once: again does it
   const born = useRef(0);
-  const cameUnder = useRef<{ x: number; y: number } | null>(null); // where the pointer lay when this button took its place there
+  const came = useRef({ x: 0, y: 0 }); // where the pointer lay when this button took its place there
+  const cameUnder = useRef<{ x: number; y: number } | null>(null); // the same, until it has been moved
   useLayoutEffect(() => {
     born.current = performance.now();
-    cameUnder.current = { ...pointer.current! };
+    cameUnder.current = came.current = { ...pointer.current! };
   }, [move.label, pointer]);
   const own = useRef(move);
   own.current = move;
@@ -208,7 +210,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       onFocus={(e) => e.target.matches(':focus-visible') && !off && rest(move)}
       onBlur={() => rest(null, move)}
       onClick={(e) => {
-        if (e.detail > 0 && performance.now() - born.current < NEW_MS) return;
+        if (e.detail > 0 && performance.now() - born.current < NEW_MS && Math.hypot(e.clientX - came.current.x, e.clientY - came.current.y) < NEAR) return;
         if (off) play.note(move.why_not!, `move:${move.id}`);
         else if (twice && !ready && e.detail > 0 && (touched.current || twice === 'card')) {
           rest(move);
@@ -237,7 +239,12 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     ref(own.current);
     return () => ref(null);
   }, [bind]);
-  const end = (game.endMove ?? endMoveOf)(table.moves);
+  // The button stays where it is while a move is on its way, and while one's own move is still being shown: one can end the
+  // turn before the last blow has come back.
+  const plays = table.watching && !table.lookingBack && table.page?.turn === 'you' && table.steps.slice((table.step?.n ?? 0) + 1).every((s) => s.by === 'you');
+  const offered = (game.endMove ?? endMoveOf)(plays ? table.page!.moves : table.moves), last = useRef(offered), waits = table.busy || sent;
+  if (!waits) last.current = offered;
+  const end = waits ? last.current : offered;
   const reminder = end && ENDS_TURN.test(end.kind) ? typeof game.reminder === 'function' ? game.reminder(board) : game.reminder : null;
   const stop = hold?.picked.length && !sent && asked.whole.length === 1 && !asked.spots.has('table') ? asked.whole[0] : null;
   /** Who hurries the other side along must not end the turn that comes, nor let an attack through, by one press too many. */
@@ -256,7 +263,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       {!table.page?.watch && <button
         type="button" className="t-button t-undo" aria-disabled={!undo.can || undefined}
         title={undo.can ? 'Take the last move back' : undo.why ?? undefined}
-        onClick={() => (undo.can ? void undo.take() : note(undo.why ?? 'Nothing to undo', 'controls'))}
+        onClick={() => (undo.can ? void undo.take() : note(waits || plays ? NOT_YET : undo.why ?? 'Nothing to undo', 'controls'))}
       >
         <span aria-hidden>↶</span> Undo
         {!undo.can && undo.why && table.yours && <small>{undo.why}</small>}

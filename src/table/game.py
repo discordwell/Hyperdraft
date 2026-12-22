@@ -127,6 +127,11 @@ class TableGame:
         answer carries on as if it did not, and is not sure."""
         return self.hand.apply(game, action), True
 
+    def worlds(self, game: Any, seat: str) -> Optional[list[Any]]:
+        """Every deal of what ``seat`` cannot see that its next move could tell apart (``fork.as_world``), where the game
+        can list them: a preview then calls sure only what is. None: ``looks`` deals are drawn."""
+        return None
+
     def heard(self, game: Any, action: Action) -> str:
         """What the other side is told of ``action``, taken in ``game``: its label, unless that names something hidden
         ("Plays a secret"); "" for what does not concern it."""
@@ -185,6 +190,12 @@ class TableGame:
             if here is None or not port.apply(game, here).ok:
                 return False
         return True
+
+    def searched(self, game: Any, seat: str, until: float, seed: int) -> list[tuple[Action, int, float, float]]:
+        """For a game whose own search reads a move's chance better than playing lines on does: each of ``seat``'s moves, how
+        often the search tried it by ``until`` (time.monotonic), how many of those it won, and the sum of the squares of
+        the results. It looks at a bounded number of matches however late ``until`` is. Empty: ``lines`` are weighed."""
+        return []
 
     def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         """The best few ways to play ``seat``'s turn from here, best first, each up to the first thing it turns up.

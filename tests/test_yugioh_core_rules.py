@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import random
-from dataclasses import replace
 
 import pytest
 
@@ -84,8 +83,9 @@ def test_what_a_side_sees_is_the_same_whatever_the_hidden_cards_are(decks):
                     (a.id, a.label, a.disabled_reason) for a in HAND.legal(game, d)]
         move = rng.choice(PORT.legal(game, d))
         other = SEATS[1 - SEATS.index(d.seat)]
-        if move.kind == "set":
-            assert game.duel.name[move.source] not in GAME.heard(game, move)
+        if move.kind == "set":  # what was given up for it is named, and may be another of the same
+            assert GAME.heard(game, move).count(game.duel.name[move.source]) <= sum(
+                game.duel.name[t] == game.duel.name[move.source] for t in move.targets)
         assert PORT.apply(game, move).ok, other
 
 
@@ -126,14 +126,25 @@ def test_a_guess_at_a_card_that_let_something_pass():
     assert s.at("their Ring of Destruction") == "grave"
 
 
+def test_a_card_that_brings_a_monster_back_asks_which_one_then_how_it_stands():
+    """On the page the monster touched always came back in defence: only a card out of the hand has a place it is put in."""
+    game = new_game(DECKS["goat"], DECKS["warrior"], 1)
+    game.duel = Scene(hand=["Monster Reborn", "Sangan"], grave=["Luster Dragon"], theirs=["Kuriboh"]).d
+    moves = HAND.legal(game, PORT.decision(game))
+    back = [m for m in moves if m.kind == "play" and m.source == "Monster Reborn"]
+    assert [(m.placement, m.targets) for m in back] == [(None, ("Luster Dragon",))] * 2
+    assert len({m.modes for m in back}) == 2 and {m.label.rsplit(", ", 1)[1] for m in back} == {"in attack", "in defence"}
+    assert {m.placement for m in moves if m.source == "Sangan"} == {"atk", "set"}
+
+
 def test_a_look_ahead_shows_the_attack_through():
     """Resting on an attack shows what comes of it when it is let happen, unsure where the other side may answer."""
     match = Match("6" * 16, Setup("yugioh", ("goat", "warrior"), 0, "regular", 9))
     d = match.game.duel = Scene(mine=["Luster Dragon"], theirs=["Sangan", "Kuriboh/set"], their_backs=["Trade-In"],
                                 their_deck=["Mirror Force"], plain=False).d
+    match._settle([])  # the match lists the moves of the position it was handed
+    match._publish()
     assert d.ask.seat == 0
-    hand = match.rules.hand
-    match.now = replace(match.now, moves=tuple(hand.legal(match.game, hand.decision(match.game))))
     seen = match.preview("attack:Luster Dragon:their Sangan")
     assert not seen["sure"] and seen["board"]["foe"]["life"] == 7100
     seen = match.preview("attack:Luster Dragon:their Kuriboh")
@@ -167,3 +178,11 @@ def test_what_wrong_guesses_ruled_out_still_leaves_a_spell_or_trap():
     assert dealt() == {("Mirror Force", "Trade-In")}
     s.d.spell("their Trade-In").seen = tuple((Y.NOT, what) for what in Y.GUESSES)  # nothing fits
     assert dealt() == {("Mirror Force", "Trade-In"), ("Trade-In", "Mirror Force")}
+
+
+def test_a_sorcerer_does_not_banish_a_sheep_of_his_own():
+    """The learned judge counts a Sheep a little below nothing, and Hard was seen banishing its own."""
+    s = Scene(mine=["Chaos Sorcerer", "Sheep Token/def"], theirs=["Luster Dragon"])
+    assert s.can("use", "Chaos Sorcerer", "Sheep Token")
+    tried = [m[2] for m in bot.worth_trying(s.d, 0, s.moves()) if m[0] == "use"]
+    assert tried == [("their Luster Dragon",)]

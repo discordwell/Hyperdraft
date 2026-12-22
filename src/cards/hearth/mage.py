@@ -12,7 +12,7 @@ spell(M, "moon_spark", "Moon Spark", 1, "Deal {3} damage to a minion. Ember: Dea
       ember=lambda g, me, card, t: g.hit(t, 1, card.id, me), ember_target="any:character")
 
 spell(M, "star_charts", "Star Charts", 3, "Burn a card. Its Ember happens twice.", "kamigawa/reality_chip_bearer",
-      lambda g, me, src, t: g.question(me, "star_charts", "Which card do you burn?", cards=g.sides[me].hand),
+      lambda g, me, src, t: g.question(me, "star_charts", "Which card do you burn?", cards=g.sides[me].hand, into="hearth"),
       chosen=lambda g, me, ask, id: g.burn_from_hand(me, id, more=1),
       playable=lambda g, me: None if len(g.sides[me].hand) > 1 else "You have no other card")
 

@@ -15,7 +15,7 @@ and a reader sees one state or the next. A copy is read back and compared, file 
 a half copied build is never live.
 
 On the machine that publishes:
-    describe BUILD PIN OUT                  OUT/version.json for BUILD (PIN: {id, commit, art, note, date}); prints
+    describe BUILD PIN OUT                  OUT/version.json for BUILD (PIN: {id, commit, art, note, news, date}); prints
                                             the version, and the art folder its client reads as it starts, if it does
     prove SITE COPY...                      each copied version, as a visitor of SITE gets it
     shown SITE ID VERSION                   that SITE lists that version and opens its page
@@ -137,6 +137,8 @@ def described(build: Path, pin: dict) -> dict:
         "art": {"folder": folder, "style": style} if folder and style and f"art/{style}/status.json" in files else None,
         "commit": pin["commit"],
         "note": pin.get("note"),
+        # {said, at}: what is new, one line of at most 90 letters, and when; the front page shows it until the game is opened.
+        "news": pin.get("news"),
         "date": pin.get("date"),
     }
     row["version"] = named(row, files)

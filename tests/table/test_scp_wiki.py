@@ -12,14 +12,15 @@ from src.cards.scp.site import CREWS, SITES
 from src.wiki import scp as wiki
 from src.wiki.checks import proof_faults
 from tests.ai.scp.test_rules import hold, is_door, laid, pass_turn, site
+from tests.client import client_source
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_how_a_match_is_won():
     s = site()
-    assert s.seat == GUARDS and s.money == [C.START_MONEY] * 2 and len(s.hand[THIEVES]) == C.START_HAND
-    assert len(s.hand[GUARDS]) == C.START_HAND + 1, "the guards go first, and a turn begins with a card"
+    assert s.seat == GUARDS and s.money == [C.START_MONEY] * 2 and len(s.hand[THIEVES]) == C.START_HAND[THIEVES]
+    assert len(s.hand[GUARDS]) == C.START_HAND[GUARDS] + 1, "the guards go first, and a turn begins with a card"
     s.acts = 20
     c = hold(s, GUARDS, lambda card: card.kind == MONSTER)
     s.score[GUARDS] = C.TARGET[GUARDS] - s.cards[c].worth
@@ -208,7 +209,7 @@ def test_every_card_of_every_deck_stands_in_it_with_its_picture():
 
 def test_the_board_and_the_wiki_mean_the_same_words():
     """A word the board explains means the same in the wiki, and a card's page is where the board says it is."""
-    said = (ROOT / "frontend/src/table/games/scp/words.ts").read_text()
+    said = client_source("games/scp/words.ts")
     terms = re.findall(r"""^  '?([a-z ]+)'?: (['"])(.+)\2,$""", said.split("TERMS")[1].split("};")[0], re.M)
     there = {g.term.lower(): g.sentence for g in wiki.build().glossary}
     both = [(word, text) for word, _quote, text in terms if word in there and word != "office"]

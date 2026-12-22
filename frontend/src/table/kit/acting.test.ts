@@ -70,6 +70,18 @@ describe('what a hand may do with the legal moves', () => {
     expect(waysOf(two, held('a'), question(two, held('a'), nowhere))).toEqual({ ways: two, aimless: true });
   });
 
+  it('never spends a thing by a second click on it: what it can do to itself is a button', () => { // Mogg Fanatic, clicked twice, shot itself
+    const moves = [move('them', { source: 'a', targets: ['b'] }), move('itself', { source: 'a', targets: ['a'] })];
+    const asked = question(moves, held('a'));
+    expect(answer(moves, held('a'), thing('a'))).toBeNull();
+    expect(answer(moves, held('a'), thing('b'))).toEqual({ kind: 'move', move: moves[0] });
+    expect(waysOf(moves, held('a'), asked, false)?.ways).toEqual([moves[1]]);
+    const used = moves.map((m) => ({ ...m, placement: 'use:0' })), after = held('a', place('use:0'));
+    expect(answer(used, after, thing('a'))).toBeNull();
+    expect(waysOf(used, after, question(used, after), false)?.ways).toEqual([used[1]]);
+    expect(answer([used[1]], held('a'), place('use:0'))?.kind).toBe('more'); // and choosing the use is not doing it yet
+  });
+
   it('lights places and targets at once when the choice starts from nothing', () => {
     const moves = [move('nap', { placement: 'nap' }), move('hit', { targets: ['x'] }), move('no', { placement: 'full', why_not: 'It is full' })];
     expect([...question(moves, held(null)).spots.keys()]).toEqual([place('nap'), thing('x')]);

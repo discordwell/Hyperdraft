@@ -49,7 +49,8 @@ class Per:
 
 
 Amount = Union[int, Per]
-MIRROR = Per(1, "mirror")  # an attack as hard as the enemy in front could hit
+ALL = 99  # so much heals everything, or fells whatever it hits
+MIRROR = Per(1, "mirror")  # an attack as hard as the hardest of theirs could hit
 
 
 @dataclass(frozen=True)
@@ -198,6 +199,18 @@ class State:
 
     __slots__ = ("book", "sides", "turn", "active", "phase", "ending", "looking", "place", "seed", "winner", "cause",
                  "events")
+    book: Book
+    sides: list[Side]
+    turn: int
+    active: int
+    phase: str
+    ending: int
+    looking: tuple[Held, ...]
+    place: Optional[tuple[str, Card, int]]  # its id, the card, who laid it
+    seed: int
+    winner: Optional[int]
+    cause: str
+    events: Optional[list[dict[str, Any]]]
 
     def copy(self) -> "State":
         s = State.__new__(State)
@@ -280,6 +293,7 @@ def traits(st: State, b: Being) -> Traits:
         haunts = st.book.haunts
         found = _traits[key] = Traits([*b.form.powers, *(p for g in b.gifts for p in haunts[g].powers)])
         assert not any(p.when == "always" and p.does[0].op == "health" for p in b.form.powers)  # printed in its health
+        assert not any(d.op in AURAS for g in b.gifts for p in haunts[g].powers for d in p.does)  # ``aura`` asks the form alone
     return found
 
 
@@ -287,13 +301,21 @@ def own(st: State, b: Being, what: str) -> int:
     return traits(st, b).always.get(what, 0)
 
 
+#: what a creature gives to all of its side, or takes from the other
+AURAS = frozenset(("all claws", "all claws when new", "small claws", "all hide", "all free step", "hold foes", "no free blow", "feeds", "ghost light"))
+_auras: dict[Card, dict[str, int]] = {}
+
+
 def aura(st: State, side: int, what: str) -> int:
     """What a side's creatures and the place give all of that side."""
-    n, me = 0, st.sides[side]
-    if me.front is not None:
-        n = traits(st, me.front).always.get(what, 0)
-    for b in me.bench:
-        n += traits(st, b).always.get(what, 0)
+    n = 0
+    for b in st.sides[side].beings():
+        found = _auras.get(b.form)
+        if found is None:
+            held = Traits(b.form.powers).always
+            found = _auras[b.form] = {name: k for name, k in held.items() if name in AURAS}
+        if found:
+            n += found.get(what, 0)
     if st.place is not None:
         n += _placed(st.place[1]).get(what, 0)
     return n
@@ -378,6 +400,8 @@ def force(st: State, side: int, b: Being, a: Attack, on: Optional[Being] = None)
     n = _mirrored(st, side) if a.hit == MIRROR else amount(st, side, b, a.hit)
     for d in a.does:
         if d.op == "harder" and holds(st, side, b, d.when):
+            if d.n == ALL and on is not None:
+                return left(st, on)
             n += amount(st, side, b, d.n)
     if n <= 0:
         return 0
@@ -387,21 +411,21 @@ def force(st: State, side: int, b: Being, a: Attack, on: Optional[Being] = None)
     if b.hurt:
         n += own(st, b, "claws when hurt")
     if b.stood == st.turn:
-        n += own(st, b, "claws when new")
+        n += own(st, b, "claws when new") + aura(st, side, "all claws when new")
     if on is not None:
         n -= own(st, on, "hide") + aura(st, 1 - side, "all hide") + on.guard
     return max(n, 0)
 
 
 def _mirrored(st: State, side: int) -> int:
-    """The hardest the enemy in front could hit, whatever lights it holds."""
-    foe = st.sides[1 - side].front
-    return max((amount(st, 1 - side, foe, a.hit) * a.times for a in foe.form.attacks if a.hit != MIRROR),
-               default=0) if foe else 0
+    """The hardest any of theirs could hit, whatever lights it holds, wherever it stands."""
+    return max((amount(st, 1 - side, b, a.hit) * a.times for b in st.sides[1 - side].beings() for a in b.form.attacks if a.hit != MIRROR),
+               default=0)
 
 
-def cost(st: State, side: int, b: Being, a: Attack) -> int:
-    return a.cost
+def cost(st: State, side: int, a: Attack) -> int:
+    """How many lights this attack asks for now."""
+    return a.cost or aura(st, side, "no free blow")
 
 
 def step_cost(st: State, side: int) -> int:
@@ -409,7 +433,7 @@ def step_cost(st: State, side: int) -> int:
     b = st.sides[side].front
     if own(st, b, "free step") or aura(st, side, "all free step"):
         return 0
-    return b.form.size - 1 + aura(st, side, "dear step")
+    return b.form.size - 1
 
 
 def feeds(st: State, side: int) -> int:
@@ -503,8 +527,8 @@ def aimed(st: State, side: int, aim: str, actor: Optional[Being], before: tuple[
         return [g[0] for s in (me, foe) for g in s.ghosts]
     if aim == "hand":
         return [h[0] for h in me.hand]
-    if aim == "pile":
-        return [h[0] for h in me.pile]
+    if aim == "pile":  # one of each: two alike are the same to take
+        return list({c.id: id for id, c in reversed(me.pile)}.values())
     raise ValueError(aim)
 
 
@@ -564,8 +588,8 @@ def moves(st: State) -> list[Move]:
         if st.turn > 1:
             foe = st.sides[1 - who]
             for n, a in enumerate(front.form.attacks):
-                if len(front.lights) >= a.cost:
-                    aims = [(t,) for t in aimed(st, who, a.aim, front)] if a.aim else []
+                if len(front.lights) >= cost(st, who, a):
+                    aims: list[tuple[str, ...]] = [(t,) for t in aimed(st, who, a.aim, front)] if a.aim else []
                     out += [Move("attack", front.id, t, n=n) for t in aims or [()]]
     out.append(Move("end"))
     return out
@@ -577,19 +601,27 @@ def why_not_step(st: State, side: int) -> str:
     if me.stepped:
         return "One has stepped back this turn"
     if b.asleep:
-        return "It is asleep"
-    if b.stuck or aura(st, 1 - side, "hold foes"):
-        return "It is held fast"
+        return f"{b.form.name} is asleep"
+    if (b.stuck or aura(st, 1 - side, "hold foes")) and not aura(st, side, "all free step"):
+        return f"{b.form.name} is held fast"
     if len(b.lights) < step_cost(st, side):
-        return f"Stepping back costs {step_cost(st, side)} of its lights"
+        return f"To step back, {b.form.name} must leave {step_cost(st, side)} light{'s' * (step_cost(st, side) > 1)}. It holds {len(b.lights) or 'none'}"
     return ""
+
+
+def held(st: State, side: int) -> bool:
+    """Whether the one in front is held where it stands."""
+    front = st.sides[side].front
+    return front is not None and front.stuck and not aura(st, side, "all free step")
 
 
 def playable(st: State, side: int, card: Card) -> bool:
     """Whether a charm would do anything at all."""
     me, foe = st.sides[side], st.sides[1 - side]
     for d in card.does:
-        if d.op == "swap" and (me.front is None or me.front.stuck):
+        if d.op == "swap" and card.aim[0] == "bench" and (me.front is None or held(st, side)):
+            return False
+        if d.op == "swap" and card.aim[0] == "foe bench" and foe.front is not None and own(st, foe.front, "rooted"):
             return False
         if d.op == "relight" and me.candles >= CANDLES:
             return False
@@ -597,7 +629,7 @@ def playable(st: State, side: int, card: Card) -> bool:
             return False
         if d.op == "refill" and (len(me.hand) - 1 >= d.n or not me.deck):
             return False
-        if d.op == "reap" and (me.front is None or not me.front.lights or me.front.asleep or not me.deck):
+        if d.op == "gather" and (me.front is None or not any(b.lights for b in me.bench)):
             return False
         if d.op == "back" and len(me.bench) >= BENCH:
             return False
@@ -647,7 +679,7 @@ def do(st: State, m: Move) -> None:
     side = st.sides[who]
     if kind == "take":
         chosen = next(h for h in st.looking if h[0] == m.source)
-        rest = [h for h in st.looking if h is not chosen]
+        rest = [h for h in st.looking if h[0] != m.source]
         st.looking, st.phase = (), "main"
         side.hand.append(chosen)
         side.deck[:0] = rest
@@ -664,6 +696,9 @@ def do(st: State, m: Move) -> None:
         st.tell("lay", side=who, id=b.id)
         if m.targets or not card.aim:
             _happen(st, who, b, "laid", m.targets)
+        for p in st.place[1].powers if st.place is not None else ():
+            if p.when == "laid":
+                run(st, who, b, p.does, ())
     elif kind == "feed":
         _feed(st, who, m)
     elif kind == "grow":
@@ -728,6 +763,9 @@ def _come_forward(st: State, side: int, b: Being) -> None:
         s.estate = ()
     st.tell("front", side=side, id=b.id)
     _happen(st, side, b, "came")
+    across = st.sides[1 - side].front
+    if across is not None:
+        _happen(st, 1 - side, across, "foe came")
 
 
 def _change_places(st: State, side: int, id: str) -> None:
@@ -814,7 +852,7 @@ def _attack(st: State, who: int, m: Move) -> None:
     st.tell("attack", side=who, id=b.id, on=on.id if on else None, n=m.n)
     if on is None:
         _put_out(st, 1 - who, 1)
-        st.cause = "nobody stood in front"
+        st.cause = "the front was empty"
     else:
         for _ in range(a.times):
             dealt = force(st, who, b, a, on)
@@ -934,6 +972,12 @@ def run(st: State, side: int, b: Optional[Being], does: tuple[Do, ...], targets:
                 _come_forward(st, side, again)
             else:
                 me.bench.append(again)
+        elif op == "gather":  # each on the bench gives the front its newest light
+            for x in me.bench:
+                if x.lights and me.front is not None:
+                    given = x.lights[-1:]
+                    _lose_lights(st, side, x, 1)
+                    _gain_lights(st, me.front, given)
         elif op == "feast":  # b eats every ghost on the table
             for ghost in [*me.ghosts, *foe.ghosts]:
                 _eat(st, side, b, take_ghost(st, ghost[0]))
@@ -964,14 +1008,13 @@ def _to_one(st: State, side: int, b: Optional[Being], d: Do, op: str, n: int, x:
         _gain_lights(st, x, (d.light,) * n)
     elif op == "unlight":
         _lose_lights(st, owner, x, n)
-    elif op == "reap":  # a card for each light it holds
-        _draw(st, owner, len(x.lights))
     elif op == "gulp":  # it is fed the next n cards of the deck
         for _ in range(min(n, len(me.deck))):
             held = me.deck.pop()
             me.pile.append(held)
             st.tell("feed", side=side, id=held[0], to=x.id)
             _gain_lights(st, x, held[1].lights)
+            _happen(st, owner, x, "fed")
     elif op == "steal":  # the newest light of x comes to b
         if x.lights:
             light = x.lights[-1]

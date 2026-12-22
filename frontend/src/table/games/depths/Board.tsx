@@ -95,6 +95,7 @@ function beside(stage: Stage, boats: Berth[], m: Metrics, a: XY, b: XY, along: n
     const c = stage.where(o.id);
     return c && o.seen !== 'dark' ? [{ x: c.x, y: c.y + clamp(o.high * 0.31, m.phone ? 17 : 26, m.pitch * 0.47) - 4, w: Math.max(o.long * 0.95, s * 2), h: s * 0.95 }] : [];
   });
+  taken.push({ ...a, w: s * 1.7, h: s * 1.7 }); // the torpedo itself
   const spots = along.flatMap((t) => [[0, -0.8], [0, 0.9], [0, -1.7], [0, 1.8], [-2.2, 0], [2.2, 0]].map(([x, y]) => ({
     x: clamp(mix(a.x, b.x, t) + x * s, box.w / 2 + 4, m.W - box.w / 2 - 4), y: clamp(mix(a.y, b.y, t) + y * s, m.water - s, m.hand - box.h / 2),
   })));

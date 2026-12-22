@@ -112,7 +112,7 @@ class Minecraft(TableGame):
             "turn": w.turn + 1, "active": "you" if w.me == me else "foe",
             "clock": {"now": "night" if dark else "day", "next": "day" if dark else "night", "turns_until_next": first - w.turn,
                       "coming": ["night" if C.night_at(w, w.turn + n) else "day" for n in range(8)],
-                      "fog": w.turn < w.fog},
+                      "fog": w.turn < w.fog, "fog_lifts_in": max(0, w.fog - w.turn), "blood_moon": C.blood(w)},
             "lanes": [{"name": name, "lit": C.lane_lit(w, n), "torch": w.torch[n], "room": C.LANE_ROOM,
                        "you": ground(me, n), "foe": ground(1 - me, n)} for n, name in enumerate(C.LANES)],
             "you": side(me), "foe": side(1 - me),
@@ -170,8 +170,10 @@ class Minecraft(TableGame):
 
 
 def _words(spec: C.Card) -> dict[str, Any]:
-    """``says`` is the card's own words, ``text`` the same with its keywords spelled out."""
-    return {"keywords": [name for key, (name, _) in KEYWORDS.items() if key in spec.keys], "says": spec.text, "text": full_text(spec)}
+    """``says`` is the card's own words, ``text`` the same with its keywords spelled out. ``comes``: where a mob comes into
+    play, "light", "dark" or "light or dark"."""
+    said = {"keywords": [name for key, (name, _) in KEYWORDS.items() if key in spec.keys], "says": spec.text, "text": full_text(spec)}
+    return said | {"comes": "light or dark" if "both" in spec.keys else "light" if spec.kind == C.FOLK else "dark"} if spec.mob else said
 
 
 def _numbers(spec: C.Card) -> dict[str, Any]:
@@ -210,7 +212,7 @@ def _told(board: dict[str, Any]) -> str:
 
     clock = board["clock"]
     out = [f"Turn {val(board['turn'])}, {val(clock['now'])}: {val(clock['next'])} in {val(clock['turns_until_next'])} turns"
-           + (", fog: no lane is lit" if clock["fog"] is True else "")]
+           + (f", fog: nothing is lit, lifts in {val(clock['fog_lifts_in'])} turns" if clock["fog"] is True else "")]
     for lane in board["lanes"]:
         out.append(f"The {lane['name']}: {'lit' if lane['lit'] is True else 'dark' if lane['lit'] is False else '?'}"
                    + (", a torch in it" if lane["torch"] is True else ""))

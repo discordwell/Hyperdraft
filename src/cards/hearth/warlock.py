@@ -27,7 +27,7 @@ minion(W, "fire_imp", "Grinning Goblin", 1, 3, 2, "When played: Take 2 damage. E
 
 
 def _hungry(g, me, src, t):
-    g.question(me, "feed_the_fire", "Which card do you burn?", cards=g.sides[me].hand, note=t)
+    g.question(me, "feed_the_fire", "Which card do you burn?", cards=g.sides[me].hand, note=t, into="hearth")
 
 
 def _fed(g, me, ask, id):
@@ -43,7 +43,7 @@ spell(W, "feed_the_fire", "Feed the Fire", 1,
 
 def _rite(g, me, src, t):
     drawn = {c.id for c in g.draw(me, 2)}
-    g.question(me, "blood_rite", "Which of them do you burn?", cards=[c for c in g.sides[me].hand if c.id in drawn])
+    g.question(me, "blood_rite", "Which of them do you burn?", cards=[c for c in g.sides[me].hand if c.id in drawn], into="hearth")
 
 
 spell(W, "blood_rite", "Midnight Rite", 2, "Draw 2 cards. Burn one of them and take damage equal to its printed cost.", "kamigawa/dark_ritual", _rite,
@@ -77,7 +77,7 @@ spell(W, "heart_drinker", "Drink the Heart", 3, "Deal {3} damage to any target. 
 
 def _hoof(g, me, m, seat, info):
     if info["minion"] is m and m.hp > 0:
-        g.question(me, "burning_mare", "Which card do you burn?", cards=g.sides[me].hand)
+        g.question(me, "burning_mare", "Which card do you burn?", cards=g.sides[me].hand, into="hearth")
 
 
 minion(W, "burning_mare", "Burning Mare", 5, 5, 5, "Charge. After this attacks, burn a card.", "ravnica/carnival_hellsteed",
@@ -109,7 +109,7 @@ spell(W, "last_fire", "The Last Fire", 8, "Melt your whole hearth. Deal 2 damage
 def _gate(g, me, m, t, left=3):
     if len(g.sides[me].board) < 6:
         g.question(me, "demon_gate", "Who steps out of the fire?", cards=stones(g, me, lambda c: c.d.kind == "minion"),
-                   note=left, skip="No more")
+                   note=left, skip="No more", into="table")
 
 
 def _stepped(g, me, ask, id):

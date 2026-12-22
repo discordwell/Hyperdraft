@@ -18,7 +18,8 @@ function modeName(move: Move, board: DuelBoard) {
     const n = board.unseen.filter((c) => c.kind !== 'monster' && fits(c.answers)).reduce((sum, c) => sum + c.left, 0);
     return <span className="yg-guess"><Sign name={said === 'neither' ? 'asks' : MOMENTS[said].sign} /><b>{GUESSES[said]}</b><small>{n} of their cards</small></span>;
   }
-  if (move.placement === 'atk' || move.placement === 'def') return <span className="yg-guess"><Sign name={move.placement === 'atk' ? 'blade' : 'shield'} /><b>{move.placement === 'atk' ? 'In attack' : 'In defence'}</b></span>;
+  const stands = /\+(atk|def)$/.exec(move.id)?.[1];
+  if (stands) return <span className="yg-guess"><Sign name={stands === 'atk' ? 'blade' : 'shield'} /><b>{stands === 'atk' ? 'In attack' : 'In defence'}</b></span>;
   const own = move.label.split(': ');
   return own.length > 1 ? own[own.length - 1].replace(/^./, (c) => c.toUpperCase()) : undefined;
 }
@@ -39,7 +40,8 @@ function about(card: Card, id: string, board: DuelBoard) {
   if (out.length) said.push(`It does not answer ${out.map((k) => (k === 'neither' ? 'neither' : MOMENTS[k]?.words ?? k)).join(' or ')}.`);
   if (board.guess.at.includes(id)) said.push(board.guess.done ? 'You have made your guess this turn.' : `Guess what it answers, on your turn. Right: it is destroyed. Wrong: you lose ${board.guess.cost}.`);
   else if (card.hidden && card.kind === 'back') said.push('Once it lets an attack or a summon pass, you may guess what it answers.');
-  if (card.why_not && card.yours) said.push(`${card.why_not}.`);
+  if (card.frozen) said.push('Frozen: it can neither attack nor change how it stands through its side’s next turn.');
+  else if (card.why_not && card.yours) said.push(`${card.why_not}.`);
   const [atk, def] = card.printed ?? [], now = card.atk !== atk || card.def !== def;
   return {
     text: said.filter(Boolean).join('\n'),
@@ -88,7 +90,7 @@ export default defineGame<DuelBoard>({
   DeckFace: DeckStone,
   terms,
   about,
-  reminder: 'They see what your face-down cards let pass',
+  reminder: (board) => (board.you.backs.some((id) => id !== null && !board.cards[id]?.up) ? 'They see what your face-down cards let pass' : null),
   intro: [
     { title: 'Your face-down cards answer', text: 'Drag a card into the small row to lay it face-down. When they attack or summon, it asks you: now, or not yet? Once it lets something pass, they may guess what it waits for.', picture: <AnswerScreen /> },
     { title: 'The higher number stands', text: 'Drag a monster onto what it should attack. The weaker one breaks, and its side loses the difference. Summon one monster a turn; the strongest cost you others.', picture: <StrengthScreen /> },
