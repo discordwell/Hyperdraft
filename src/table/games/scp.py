@@ -4,18 +4,20 @@
 """
 from __future__ import annotations
 
+import random
 from typing import Any, Optional
 
 from src.ai.core.port import Action
-from src.ai.scp import registry
-from src.ai.scp.port import HAND, PORT, SEATS, card_id
+from src.ai.scp import quick, registry
+from src.ai.scp.bot import LEVELS, think
+from src.ai.scp.port import HAND, PORT, SEATS, card_id, redeal
 from src.cards.scp.site import CREWS, DECKS, SITES
 from src.engine import scp_core as C
 from src.engine.scp_core import GUARDS, MONSTER, OFFICE, THIEVES
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
-NAMES = {"wall": "Wall", "shot": "Shot", "alarm": "Alarm"}
+MOST_IN_A_LINE = 12
 
 
 def art(card: C.Card) -> str:
@@ -36,6 +38,39 @@ class SCP(TableGame):
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
+
+    def heard(self, game: Any, action: Action) -> str:
+        """The other side hears a card go face down into a cell, not which one."""
+        s = game.site
+        move = next((m for m in s.moves() if PORT.action(s, m).id == action.id), None)
+        return action.label if move is None else PORT.action(s, move).label
+
+    def library(self, game: Any, seat: str) -> list[str]:
+        s = game.site
+        return [s.cards[c].name for c in s.deck[SEATS.index(seat)]]
+
+    def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
+        """The three best first moves of the search, each played on by the quick player in one guess at what is hidden,
+        up to the first thing it turns up."""
+        s, me, rng = game.site, SEATS.index(seat), random.Random(seed)
+        turn = s.to_move()
+        if turn is None or turn[0] != me:
+            return []
+        _best, worth = think(s, me, rng, LEVELS["hard"])
+        out = []
+        for _value, move in worth[:3]:
+            world, line = s.clone(), []
+            redeal(world, me, rng)
+            while len(line) < MOST_IN_A_LINE:
+                line.append(self.hand.action(world, move))
+                if line[-1].chance or move == ("end",):
+                    break
+                world.do(move)
+                if (turn := world.to_move()) is None or turn[0] != me:
+                    break
+                move = quick.pick(world, rng)
+            out.append(tuple(line))
+        return out
 
     # ---------------------------------------------------------------- what a seat sees
     def board(self, game: Any, seat: str) -> dict[str, Any]:

@@ -8,7 +8,7 @@ from typing import Any
 from src.ai.core import bench
 from src.ai.core.bench import Caps, RandomLegal
 from src.ai.core.seeds import bot_rng
-from src.ai.scp.bot import Bot
+from src.ai.scp.bot import Bot, Quick
 from src.ai.scp.port import PORT, SEATS, Game
 from src.cards.scp.site import CREWS, DECKS, FRONT, SITES
 from src.engine import scp_core as C
@@ -18,6 +18,7 @@ CAPS = Caps(turns=C.MAX_TURNS // 2 + 1, decisions=1500)
 
 BOTS: dict[str, bench.Factory] = {
     "random": lambda seed, deck: lambda seat: RandomLegal(seat, bot_rng(seed)),
+    "quick": lambda seed, deck: lambda seat: Quick(seat, bot_rng(seed)),
     "regular": lambda seed, deck: lambda seat: Bot(seat, "regular", bot_rng(seed)),
     "hard": lambda seed, deck: lambda seat: Bot(seat, "hard", bot_rng(seed)),
 }

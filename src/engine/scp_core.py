@@ -571,27 +571,27 @@ class Site:
         if f is not None and self.over is None:
             f(self, c, side)
 
-    def _do_play(self, c: int, target: Any = None) -> None:
+    def _do_play(self, c: int, *target: Any) -> None:
         card, side = self.cards[c], self.seat
         self.acts -= 1
         self.money[side] -= card.cost
         self.hand[side].remove(c)
-        self.tell("play", side=side, card=c, target=target)
+        self.tell("play", side=side, card=c, target=target[0] if target else None)
         if card.kind in (ORDER, JOB):
             self.gone[side].append(c)
         else:
             self.table[side].append(c)
         f = card.on.get("play")
         if f is not None:
-            f(self, c) if target is None else f(self, c, target)
+            f(self, c, *target)
 
-    def _do_use(self, c: int, target: Any = None) -> None:
+    def _do_use(self, c: int, *target: Any) -> None:
         on = self.cards[c].on
         self.acts -= on.get("use_acts", 0)
         self.money[self.seat] -= on.get("use_cost", 0)
         self.once.add(c)
-        self.tell("use", side=self.seat, card=c, target=target)
-        on["use"](self, c) if target is None else on["use"](self, c, target)
+        self.tell("use", side=self.seat, card=c, target=target[0] if target else None)
+        on["use"](self, c, *target)
 
     def _do_pick(self, x: Any) -> None:
         seat, kind, c, options = self.asks.pop()

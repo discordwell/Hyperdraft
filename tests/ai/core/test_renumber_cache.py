@@ -7,11 +7,9 @@ import random
 import re
 from typing import Any, Iterable
 
-from src.ai.core.bench import RandomLegal
 from src.ai.core.fork import game_ids, renumber, state_digest
-from src.ai.scp import registry as R
-from src.ai.scp.port import PORT
 from src.engine import scp_actions as A
+from tests.test_scp_actions import new_game
 
 # The module, not the function ``src.ai.core`` exports under the same name.
 F = importlib.import_module("src.ai.core.fork")
@@ -61,13 +59,15 @@ class Band(enum.Enum):
 
 
 def scp_event_log() -> tuple[list, set[str]]:
-    """A seeded SCP game played 12 half-turns by random-legal bots: its event log as plain pairs, and its ids."""
-    game = R.build_match(5, "SCP_dr_light", "SCP_black_lodge_cell", "x", "y").game
+    """A seeded SCP game played 12 half-turns with random moves: its event log as plain pairs, and its ids."""
+    game, *_seats = new_game(rng_seed=5)
     A.start(game)
-    bots = {pid: RandomLegal(pid, random.Random(k)) for k, pid in enumerate(game.state.players)}
-    while (d := PORT.decision(game)) is not None and game.state.turn_number <= 12:
-        assert PORT.apply(game, bots[d.seat].decide(game, d, PORT)).ok
-    return [[e.type.name, R._plain(e.payload)] for e in game.state.event_log], game_ids(game)
+    rng = random.Random(1)
+    while (d := A.decision(game)) is not None and game.state.turn_number <= 12:
+        moves = [a for a in A.legal_actions(game, d.seat) if not a.disabled_reason]
+        assert A.apply(game, rng.choice(moves))[0]
+    return [[e.type.name, {str(k): v if isinstance(v, (str, int)) else repr(v) for k, v in e.payload.items()}]
+            for e in game.state.event_log], game_ids(game)
 
 
 # The cases of tests/server/test_client_state_snapshots.py's renumber tests, and an SCP game's event log.

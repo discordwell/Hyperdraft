@@ -263,10 +263,12 @@ def redeal(s: Site, side: int, rng: random.Random) -> None:
     and the order of both decks. A laid card is a monster as often as the thieves would think so, seeing what they see."""
     s.rng = rng.getrandbits(64)
     other = 1 - side
+    s.deck[side].sort()
     rng.shuffle(s.deck[side])
     if side == GUARDS:
         hand, deck = s.hand[THIEVES], s.deck[THIEVES]
         if s.watch[GUARDS]:
+            deck.sort()
             rng.shuffle(deck)
             return
         hidden = sorted(hand + deck)

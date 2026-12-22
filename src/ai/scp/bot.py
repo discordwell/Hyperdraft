@@ -15,7 +15,7 @@ from typing import Any, Optional
 from src.ai.core.port import Action, Decision
 from src.ai.scp import quick, value
 from src.ai.scp.port import SEATS, redeal
-from src.engine.scp_core import GUARDS, MONSTER, THIEVES, Site
+from src.engine.scp_core import GUARDS, Site
 
 
 @dataclass(frozen=True)
@@ -29,14 +29,17 @@ LEVELS = {"regular": Budget(40, 1, .12), "hard": Budget(700, 3)}
 MOST_STEPS = 220
 
 
-def same(s: Site, m: tuple) -> Any:
-    """Two moves with one key do the same thing (two copies of a card in hand)."""
-    if m[0] in ("play", "lay", "door", "use", "drop") and s.cards[m[1]].kind != "boss" and m[1] not in s.table[s.seat]:
-        rest = tuple(s.cards[x].key if m[0] == "use" and i else x for i, x in enumerate(m[2])) if len(m) > 2 and isinstance(m[2], tuple) and m[0] == "use" else m[2:]
-        return (m[0], s.cards[m[1]].key, *rest) if not isinstance(rest, tuple) or m[0] != "use" else (m[0], s.cards[m[1]].key, rest)
-    if m[0] == "use" and len(m) > 2 and isinstance(m[2], tuple):
-        return m[0], m[1], m[2][0], s.cards[m[2][1]].key
-    return m
+WITH_A_CARD = {"play", "lay", "door", "use", "drop"}
+
+
+def same(s: Site, m: tuple) -> tuple:
+    """Two moves with one key do the same thing: two copies of a card in hand are one choice."""
+    if m[0] not in WITH_A_CARD:
+        return m
+    card, rest = s.cards[m[1]], m[2:]
+    if m[0] == "use" and card.key == "archivist":  # the card it puts in the cell comes from the hand
+        rest = (rest[0][0], s.cards[rest[0][1]].key)
+    return (m[0], m[1] if m[0] == "use" else card.key, *rest)
 
 
 def choices(s: Site) -> list[tuple]:
@@ -109,3 +112,13 @@ class Bot:
         s: Site = game.site
         move, _worth = think(s, SEATS.index(decision.seat), self.rng, self.budget)
         return port.action(s, move)
+
+
+class Quick:
+    """The rule-of-thumb player alone: two milliseconds a match, for tests and rough tables of a new card."""
+
+    def __init__(self, seat: str, rng: random.Random):
+        self.seat, self.rng = seat, rng
+
+    def decide(self, game: Any, decision: Decision, port: Any) -> Action:
+        return port.action(game.site, quick.pick(game.site, self.rng))
