@@ -111,7 +111,7 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
     script: [
       expect({ check: "enemyHp", enemy: "King", is: 750 }),
       work("{Sledge}@0,{Brace1}@3,{Brace2}@4,{Brace3}@5"),
-      expect({ check: "enemyHp", enemy: "King", is: 738 }),
+      expect({ check: "enemyHp", enemy: "King", is: 735 }),
     ],
   },
 ];
