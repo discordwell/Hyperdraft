@@ -66,6 +66,24 @@ In the two long fights on half her lights.
 
 Give It Back does not lose by them. Its plan spends cards, so every card more is fuel, and one deck of three may be like that.
 
+### Half way through a run: is there a reason to leave a card lying?
+
+The first deck and six cards of one plan, no part, in the two long fights on half her lights, played by THREE. One card more, on the same seeds, foes and shuffle; 288 fights each. Over all 165 offers of three:
+
+| Deck | Without | The middle card | It costs, in 100 offers | The best card | It helps, in 100 offers |
+|---|---|---|---|---|---|
+| One Great Side: 2 Hard Over, 2 Held Breath, 2 Fighters | 86 | -2.4 | 76 | -1.5 | 32 |
+| The Boats: 2 Roll Call, 2 Fighters, 2 Tugs | 60 | +5.3 | 12 | +7.5 | 99 |
+| Give It Back: 2 Grit, 2 Trapdoors, 2 Shutters | 83 | +1.1 | 52 | +1.9 | 74 |
+
+The aim was a middle card that costs in most offers and a best card that helps in about half. One Great Side has the first and Give It Back is about even. The Boats has neither: nearly any card helps it.
+One card moves a deck by a few points, and each such number can be 3 or 4 off either way, so the shares are rough. These stand out clearly:
+
+- Roll Call costs all three decks, 14, 9 and 9, and The Boats is its own deck.
+- One Great Side loses by Bombers (9), a Trapdoor (7) and a Torpedo (6).
+- The Boats gains by a Winch (11), a Hard Over (9) and a Grit (9), none of them its own, and by its own Fighters (8).
+- One Great Side already wins 86, so there is little room for a card to help it.
+
 ## For whoever goes on with this
 
 What stands: five fights, four decks, eleven rewards, six parts, a voyage of three fights in `../board/voyage.js`, the refresher, and eight moving pictures. It plays by mouse and by touch.
@@ -77,6 +95,7 @@ What stands: five fights, four decks, eleven rewards, six parts, a voyage of thr
 
 What is open:
 
+- Roll Call is a bad pick in every deck counted, its own too, and half way through a run The Boats is no plan yet: nearly any other card helps it.
 - Give Hard Over nothing instead of 1 while she has not swung, and a dull player falls from 24 to 16 of 100. One Great Side then loses about 8.
 - Two Freighters is too easy for a deck of nothing but Charges.
 - In the voyage 4 lights come back between fights (`mends`). It was never compared with another number.
