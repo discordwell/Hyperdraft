@@ -52,6 +52,8 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "bear": return told.blows > 1 ? `hears-${Math.min(HEARS, told.blows - 1)}` : null;
     // The Den Mother crouches with her teeth bared while a blow of the row is still to come that she will snap at.
     case "dam": return said(told.will, "snaps") > said(told.done, "snaps") ? "bristles" : null;
+    // Its teeth are bared for what it will bring down.
+    case "gnawer": return said(told.will, "gnaws") > said(told.done, "gnaws") ? "gapes" : null;
     // Cold hangs at its mouth while it has a block to freeze that struck it.
     case "thaw": return said(told.will, "frost") > said(told.done, "frost") ? "cold" : null;
     // The ore on its back, a lump each.
@@ -85,6 +87,11 @@ export const STOPPED = "stopped";
 export const ROLLS_INTO = "rolls-into";
 /** A Digger's own move as its turn starts: to its side of the seam (the block `n`) and its pick into it, before its blow. */
 export const DIGS_SEAM = "digs-seam";
+/** The Great Digger's own moves: into the ground at its own place, once it has struck; and up through the block `n` it cracked, before it strikes. */
+export const GOES_UNDER = "goes-under";
+export const COMES_UP = "comes-up";
+/** A Root Gnawer's own move where something of hers has stood longest: to that thing (its block `n`), its teeth in it, and it worries it until it comes down. */
+export const GNAWS = "gnaws";
 /** The Thaw's own move as its turn starts: it draws breath and blows cold down over the course; and the cold on its way to one block, the beat's `n`. */
 export const FREEZES = "freezes";
 export const COLD_TO = "cold-to";

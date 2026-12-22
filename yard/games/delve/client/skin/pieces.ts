@@ -338,6 +338,17 @@ export function looseOre(v: View, o: Spilt, to: number, bag: number) {
   }
 }
 
+/** Earth and stones thrown up where one digs himself in or comes up, at (`x`, `y`), from `t0` to `t1`. */
+export type Clods = { readonly x: number; readonly y: number; readonly t0: number; readonly t1: number };
+export function clods(v: View, o: Clods) {
+  const cell = v.k*v.unit, all = o.t1-o.t0;
+  for (let i = 0; i < 26; i++) {
+    const a = chance(i, 2)-.5, b = chance(i, 7), late = .62*i/26*all, s = (v.t-o.t0-late)/(260+b*160);
+    if (s <= 0 || s >= 1) continue;
+    chip(v, i%4 === 0 ? I.granite : i%4 === 1 ? I.stone : i%4 === 2 ? I.peat : I.furDeep, [o.x+(a*8+a*34*s)*cell, o.y-(4*s*(1-s)*(9+b*17))*cell], 1+Math.round(b*2), 1);
+  }
+}
+
 /** Cold on its way from a mouth at (`x`, `y`) to the block at `to`, from `t0` to `t1`. */
 export type Cold = { readonly x: number; readonly y: number; readonly to: number; readonly t0: number; readonly t1: number };
 /** It rolls down and spreads as it goes, and is off the stage's foot over the block. */

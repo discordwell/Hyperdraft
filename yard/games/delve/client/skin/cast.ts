@@ -73,6 +73,7 @@ const DOING: Readonly<Record<string, Partial<Blow>>> = {
   // The Den Mother low and ready to snap. The Bear: its head comes up, it shows its teeth, and its front comes off the
   // ground; no higher than its number hangs.
   bristles: { low: 3, tilt: -7, nod: 6, jaw: 4, reach: -2, stride: 12 },
+  gapes: { low: 1, nod: -4, jaw: 4, reach: -2 },
   cold: { nod: -6, jaw: 1 },
   "hears-1": { nod: 12, reach: -1, low: 1 },
   "hears-2": { tilt: 11, rise: -4, low: 3, jaw: 4, stride: 14 },
