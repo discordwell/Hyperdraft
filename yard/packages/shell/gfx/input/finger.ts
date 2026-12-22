@@ -160,7 +160,7 @@ export async function opened(page: Page, query = "hooks=1&motion=off"): Promise<
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
 }
 
-/** Loads the scripted frames' fights at rest, one after another, until `found` says one is the one wanted. */
+/** Loads the scripted frames' fights at rest, one after another, until `found` says one is the one wanted; its controls take a press by then. */
 export async function fightWhere<T>(page: Page, found: () => T | null, never?: () => boolean): Promise<T> {
   const saves = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|names|rest|scene|staging)/.test(t))).map((f) => f.save));
   for (const save of saves) {
@@ -168,7 +168,10 @@ export async function fightWhere<T>(page: Page, found: () => T | null, never?: (
     await page.evaluate(() => (window as unknown as Win).__yard.settled());
     if ((await page.evaluate(() => document.body.getAttribute("data-page-over"))) !== null) continue;
     const r = await page.evaluate(found);
-    if (r !== null) return r;
+    if (r !== null) {
+      await pressable(page);
+      return r;
+    }
     if (never !== undefined && (await page.evaluate(never))) break;
   }
   throw new Error("no scripted frame draws the fight at rest the spec needs");
