@@ -14,6 +14,7 @@ import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, fro
 import { handTopple, layFelled, layLent, lookBeforeWork, markLent, returnLent } from "./deals.ts";
 import { fires } from "./forecast.ts";
 import { courseHub } from "./events.ts";
+import { SWING_NOISE } from "../../content/digs.ts";
 import { forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf, withFree } from "./forge.ts";
 import { atPoint, keptRow, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
@@ -567,6 +568,8 @@ const RULES: readonly MechRule[] = [
   { id: "course.harder-pay", text: `A harder fight, when it is won, pays ore beyond what was dug there, in its place's metal: ${COURSE_TUNING.harderOre[0]} on the meadow, ${COURSE_TUNING.harderOre[1]} in the caves, ${COURSE_TUNING.harderOre[2]} in the Old Country, about one raise at the forge.` },
   // 2026-12-22 (digon.ts), read off the tuning (`digOnOre`, `digOnMost`, `digOnLevels`).
   { id: "course.dig-on", text: `After a fight won, but not the act's boss's, Wren may dig on: ${COURSE_TUNING.digOnOre[0]} ore of the place's metal on the meadow, ${COURSE_TUNING.digOnOre[1]} in the caves, ${COURSE_TUNING.digOnOre[2]} in the Old Country. Each time, one of what that fight's noise sends goes ahead to wait with the act's boss, or makes the one who waits there come ${COURSE_TUNING.digOnLevels} levels heavier. She may dig on ${timesWord(COURSE_TUNING.digOnMost)} after a fight, until she goes on.` },
+  // 2026-12-22 (digsite.ts), read off content/digs.ts (`SWING_NOISE`).
+  { id: "course.dig-event", text: `At some Events Wren digs. Each swing breaks one block that touches open space, gives her what the block holds, and makes ${SWING_NOISE} noise on the act's count. Things sleep in the rock. One wakes once it has heard the swings its page shows, and then waits in her next fight, or bites as she climbs out. A loose stone falls on her once the block under it is gone. She may stop after any swing, and climbing out of a hole makes noise too.` },
   // Raises while the ore lasts (LN43; forge.ts `forgeMenu`), read off the tuning's prices (`forgeOre`) and its seams'
   // metals (`seamMetal`).
   { id: "course.forge", text: forgeRule(COURSE_TUNING) },

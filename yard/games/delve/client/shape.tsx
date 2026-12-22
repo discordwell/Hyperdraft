@@ -84,6 +84,8 @@ export const ROW_BLOCK = "row";
 
 /** Who waits with the act's boss, and the boss's name as his fight says it. */
 export type AtBoss = { readonly boss: string; readonly who: ArrivalView };
+/** Who waits in the next fight (2026-12-22; an event that is dug woke him), and the stops of the map that fight may be. */
+export type AtNext = { readonly who: ArrivalView; readonly stops: readonly string[] };
 
 /**
  * The face open after a fight won (2026-12-22, dig on; mechanics/course/digon.ts): the ore a press takes and its metal, how
@@ -117,6 +119,8 @@ export type DelveObs = {
   readonly paid?: OrePay | null;
   /** Between fights: who waits with the act's boss (2026-12-22; mechanics/noise/waits.ts); absent while nobody does, and in a fight. */
   readonly atBoss?: AtBoss;
+  /** Between fights: who waits in the next fight (2026-12-22), and the stops of the map it may be; absent while nobody does, and in a fight. */
+  readonly atNext?: AtNext;
   /** On the page after a fight won, never a boss's: the face she may dig on in, open or dug out; absent on every other page. */
   readonly face?: OpenFace;
   /**
@@ -606,6 +610,12 @@ export type Shape = {
 /** The stage's figures: Wren, each foe by its EnemyUid, and an arrival the noise has told, waiting past the light. */
 export const HERO: FigureId = "hero";
 export const foeFigure = (uid: number): FigureId => `e${uid}`;
+/**
+ * Wren as the one struck while she is out in her row (2026-12-22, the coordinator: "the Den Mother's "-4" rises from Wren,
+ * where she stands"): the shell writes a blow's number over the struck figure's plate, or where a zone of its name lies
+ * (packages/shell/src/stage/fx/fx.ts), and skin/theatre.tsx keeps this one's on her. The stage takes it for HERO.
+ */
+export const HERO_OUT: FigureId = "hero-out";
 /** `k` is the arrival's index in the noise's `told`, from 0 (facts.tsx and table.tsx read it so). */
 export const toldFigure = (k: number): FigureId => `told${k}`;
 
