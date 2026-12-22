@@ -525,11 +525,12 @@ def strike(s: State, i: int, r: Robot, n: int, by: Optional[tuple[int, Robot]] =
     return n
 
 
-def hurt(s: State, i: int, n: int, cause: str) -> None:
+def hurt(s: State, i: int, n: int, cause: str, by: Optional[str] = None) -> None:
+    """A workshop loses ``n``. ``by``: the robot that got through to it."""
     if n > 0:
         s.seats[i].life -= n
         s.cause = cause
-        note(s, "workshop", seat=SEATS[i], amount=n)
+        note(s, "workshop", seat=SEATS[i], amount=n, by=by)
 
 
 def regain(s: State, i: int, n: int) -> None:
@@ -648,7 +649,7 @@ def resolve_fight(s: State) -> None:
         if cap is not None:
             left = min(left, cap)
         if left > 0:
-            hurt(s, d, left, r.card.name)
+            hurt(s, d, left, r.card.name, r.id)
             went.append((r, left, cards))
     for r, left, cards in went:
         for c in cards:
@@ -686,8 +687,9 @@ def fight(s: State) -> None:
 
 
 def forecast(s: State) -> State:
-    """The attack under way, fought out in a copy with the blocks as they stand now."""
+    """The attack under way, fought out in a copy with the blocks as they stand now. Its log says what happened."""
     c = clone(s)
+    c.log = []
     if c.phase == "main" and c.sent:
         fight(c)
     if c.phase == "block":
@@ -707,6 +709,11 @@ def hold(s: State) -> None:
 def compute_on(turn: int) -> int:
     """What a turn of the match gives: one more each turn of your own, and the second to start is one ahead."""
     return min(COMPUTE_CAP, COMPUTE_BASE + turn // 2)
+
+
+def overtime(turn: int) -> int:
+    """What whoever starts this turn of the match loses to the clock."""
+    return OVERTIME_STEP * ((turn - OVERTIME) // 2 + 1) if turn >= OVERTIME else 0
 
 
 def start_turn(s: State) -> None:
@@ -729,7 +736,7 @@ def start_turn(s: State) -> None:
     seat.bonus = seat.saved = seat.programs = seat.built = seat.welded = 0
     note(s, "turn", seat=SEATS[i], turn=s.turn)
     if s.turn >= OVERTIME:
-        hurt(s, i, OVERTIME_STEP * ((s.turn - OVERTIME) // 2 + 1), "overtime")
+        hurt(s, i, overtime(s.turn), "overtime")
         settle(s)
     if s.phase == "over":
         return

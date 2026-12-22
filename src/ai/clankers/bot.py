@@ -49,6 +49,7 @@ class Level:
     reply: bool
 
 
+QUICKEST = Level(beam=1, depth=6, ends=1, attacks=1, after=1, reply=False)
 REGULAR = Level(beam=3, depth=5, ends=3, attacks=1, after=1, reply=False)
 QUICK = Level(beam=6, depth=7, ends=8, attacks=2, after=2, reply=True)
 HARD = Level(beam=18, depth=9, ends=36, attacks=3, after=4, reply=True)
@@ -288,8 +289,10 @@ _FIGHTING = ("send", "back", "fight", "end")
 
 
 class Bot:
-    def __init__(self, seat: str, level: Level, rng: random.Random, weights: Weights = Weights()):
-        self.seat, self.me = seat, SEATS.index(seat)
+    """``sees``: the position it is given is already a deal of what its seat cannot see."""
+
+    def __init__(self, seat: str, level: Level, rng: random.Random, weights: Weights = Weights(), sees: bool = False):
+        self.seat, self.me, self.sees = seat, SEATS.index(seat), sees
         self.level, self.rng, self.w = level, rng, weights
         self.plan: list[str] = []
         self.turn = 0  # the turn the plan is for
@@ -320,7 +323,8 @@ class Bot:
                 return m
             self.plan = []
         world = C.clone(s)
-        deal_hidden(world, self.me, self.rng)
+        if not self.sees:
+            deal_hidden(world, self.me, self.rng)
         self.plan = self._turn(world)
         m = parse(self.plan.pop(0))
         return m if m in legal else legal[-1]
@@ -395,7 +399,19 @@ class Bot:
                     n += self.w.ready * p
         return n
 
+    def lines(self, s: C.State, most: int) -> list[list[str]]:
+        """The best few ways to play the turn from this dealt position, best first."""
+        if C.to_move(s)[1] == "block":
+            blocks = self._block(s)
+            return [[" ".join(blocks), *self.plan, "hold"]] if blocks != ("hold",) else [["hold"]]
+        return [moves for _, moves in self._plans(s)[:most]]
+
     def _turn(self, root: C.State) -> list[str]:
+        found = self._plans(root)
+        return found[0][1] if found else [" ".join(C.moves(root)[0])]
+
+    def _plans(self, root: C.State) -> list[tuple[float, list[str]]]:
+        """Whole turns from here with what each is worth, best first."""
         lv, me = self.level, self.me
         if root.asks:
             lines = self._beam(root, lv.beam, max(2, lv.depth - 2))
@@ -403,13 +419,11 @@ class Bot:
         else:
             lines = self._beam(root, lv.beam, lv.depth)
         lines.sort(key=lambda x: -x.score)
-        best: Optional[tuple[float, list[str]]] = None
+        found: list[tuple[float, list[str]]] = []
         for line in lines[:lv.ends]:
             s = line.s
             if s.phase == "over":
-                n = worth(s, me, self.w)
-                if best is None or n > best[0]:
-                    best = (n, list(line.moves))
+                found.append((worth(s, me, self.w), list(line.moves)))
                 continue
             if s.asks:
                 continue
@@ -420,12 +434,8 @@ class Bot:
                     _attack(t, sent, blocks)
                 n, rest = self._finish(t)
                 moves = list(line.moves) + [f"send {x}" for x in sent] + (["fight"] if sent else rest + ["end"])
-                n -= 0.01 * len(moves)
-                if best is None or n > best[0] + 1e-9:
-                    best = (n, moves)
-        if best is None:
-            return [" ".join(C.moves(root)[0])]
-        return best[1]
+                found.append((n - 0.01 * len(moves), moves))
+        return sorted(found, key=lambda x: -x[0])
 
     def _finish(self, s: C.State) -> tuple[float, list[str]]:
         """What is left to build after the attack, then the other side's turn as far as it can be seen."""
@@ -489,6 +499,15 @@ def _twins(s: C.State, i: int) -> set[str]:
             out.add(x)
         seen.add(name)
     return out
+
+
+def play_on(s: C.State, rng: random.Random, level: Level = QUICKEST) -> Optional[int]:
+    """Play a dealt position to its end with a quick player on both sides, and say who won. ``s`` is used up."""
+    bots = [Bot(seat, level, rng, sees=True) for seat in SEATS]
+    s.log = None
+    while (who := C.to_move(s)) is not None:
+        C.do(s, bots[who[0]].move(s))
+    return s.winner
 
 
 def make(level: Level, **weights: float) -> Callable[[str, random.Random], Bot]:

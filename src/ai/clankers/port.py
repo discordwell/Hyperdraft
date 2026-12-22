@@ -23,6 +23,15 @@ class ClankersGame:
         self.plays: list[dict[str, int]] = [{}, {}]
         self.digest = ""
 
+    def copied(self) -> "ClankersGame":
+        """A whole copy, for ``fork``: nothing of the two is shared that a move changes."""
+        c = ClankersGame(C.clone(self.state))
+        c.state.log = [] if self.state.log is not None else None
+        c.plays, c.digest = [dict(p) for p in self.plays], self.digest
+        if hasattr(self, "_core_world_seat"):
+            c._core_world_seat = self._core_world_seat
+        return c
+
 
 def new_game(seed: int, first: str, second: str) -> ClankersGame:
     return ClankersGame(C.new_game(seed, first, second))
@@ -40,7 +49,7 @@ def _shows(s: C.State, m: C.Move) -> bool:
     i = C.to_move(s)[0]
     c = C.clone(s)
     C.do(c, m)
-    return c.active == s.active and c.seen[i] > s.seen[i] or c.active != s.active and i != s.active and c.seen[i] > s.seen[i]
+    return c.seen[i] > s.seen[i]
 
 
 class Port:
@@ -98,7 +107,8 @@ class Port:
         return Result(True, "", tuple(e["what"] for e in s.log or ()))
 
     def view(self, game: ClankersGame, seat: str) -> View:
-        return View.of(seat, self.facts(game) | {"hands": None})
+        s, i = game.state, SEATS.index(seat)
+        return View.of(seat, {"position": repr(position(s, i)), "hand": [s.names[x].name for x in s.seats[i].hand]})
 
     def outcome(self, game: ClankersGame) -> Optional[Outcome]:
         s = game.state
@@ -113,9 +123,8 @@ class Port:
     def redeal(self, fork: ClankersGame, seat: str, rng: random.Random) -> None:
         deal_hidden(fork.state, SEATS.index(seat), rng)
 
-    def facts(self, game: ClankersGame) -> dict[str, Any]:
-        s = game.state
-        return {"turn": s.turn, "phase": s.phase, "key": repr(position(s))}
+    def key(self, game: ClankersGame) -> tuple:
+        return position(game.state)
 
 
 def deal_hidden(s: C.State, i: int, rng: random.Random) -> None:
@@ -130,8 +139,12 @@ def deal_hidden(s: C.State, i: int, rng: random.Random) -> None:
     theirs.hand, theirs.lib = known + pool[:n], pool[n:]
 
 
-def position(s: C.State) -> tuple:
-    """The position as a value: two copies with the same one are the same."""
+def position(s: C.State, seen_by: Optional[int] = None) -> tuple:
+    """The position as a value: two copies with the same one are the same. ``seen_by``: only what that seat sees."""
+    def hand(i: int) -> tuple:
+        x = s.seats[i]
+        return tuple(sorted(s.names[c].name for c in x.hand if seen_by in (None, i) or c in x.known)) + (len(x.hand),)
+
     def piece(p: C.Piece) -> tuple:
         return p.card.name, p.dmg, p.plus, p.extra, p.used
 
@@ -141,8 +154,8 @@ def position(s: C.State) -> tuple:
 
     return (s.phase, s.fought, s.turn, tuple(sorted(piece(p) for p in s.yard)), len(s.asks), tuple(
         (x.life, x.compute, x.programs, x.built, x.welded, x.saved, x.bonus, len(x.lib),
-         tuple(sorted(s.names[c].name for c in x.hand)), tuple(sorted(robot(r) for r in x.floor)),
-         tuple(sorted(piece(m) for m in x.machines)), len(x.spent)) for x in s.seats))
+         hand(i), tuple(sorted(robot(r) for r in x.floor)),
+         tuple(sorted(piece(m) for m in x.machines)), len(x.spent)) for i, x in enumerate(s.seats)))
 
 
 PORT, HAND = Port(False), Port(True)
