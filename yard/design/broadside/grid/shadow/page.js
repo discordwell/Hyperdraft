@@ -11,7 +11,7 @@ document.head.append(Object.assign(document.createElement('style'), { textConten
 const root = document.getElementById('table'), { cards, kinds } = WORDS
 const DARK = '#000106', EDGE = '#eaf3ff', THEN = '#ffb35c', GOLD = '#ffe39a', HARM = '#ff5a6b', FOE = '#5f9dff'
 const same = (a, b) => String(a) === String(b), short = (id) => cards[id].short ?? cards[id].name, has = (cells, c) => cells.some((q) => same(q, c))
-let foes = new Map(), broke = [] // who stood on the board when the turn ended, and where she has come down on somebody since
+let foes = new Map(), broke = [] // who stood on the board when the turn ended, and where in this fight she has come down on somebody
 let was = null // what stood there when the turn ended, for as long as it plays: { me, then, chips }
 
 /** A place in cells from her middle: t ahead, o to starboard. */
@@ -23,7 +23,7 @@ const far = (me, [x, y]) => Math.abs(x - me.at[0]) + Math.abs(y - me.at[1])
 /** What the two dark places are is said on turn one; after that they need no word. */
 function ahead(t, f) {
   const next = f.turns[0], me = f.seen.me, after = next.after.me
-  was = { me, then: after, chips: f.seen.me.bays }
+  was = { me, then: after, chips: f.seen.me.bays }; if (f.seen.turn === 1) broke = []
   ice(t, me, after)
   const { low } = t.scene, arrow = (q, size, color, text, cls, past) => { const [x, z] = t.scene.flat(from(q, 3.45, 0)), a = t.scene.face(q.face); low.tip([x, z], a, size, color, 1); if (f.seen.turn === 1) t.tag(t.scene.flat(from(q, past ? 4.5 : 2.4, 0)), 0, text, `${cls}${past ? ' past' : ''}`) }
   if (!same(me.at, after.at) || me.face !== after.face) arrow(after, 30, EDGE, 'next turn', 'when', me.face !== after.face)
@@ -55,7 +55,7 @@ function floes(t, [x, y]) {
 function marks(t, future) {
   const sc = t.scene, v = t.seen
   if (!future?.turns.length) { if (was && t.busy) { ice(t, was.me, was.then); for (const c of was.chips) bay(t, was.me, c, v) } return }
-  if (!t.busy) broke = []; if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.hull }]))
+  if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.hull }]))
   const next = future.turns[0], now = t.over ? future.seen : v // with a card over a bay: as it would be
   const hits = next.shots.flatMap((s) => s.hits).concat(next.bumps).filter((h) => h.to === 'me' && h.card)
   const lost = outOf(hits), then = rules.left(future.state, lost)
@@ -83,7 +83,7 @@ function bay(t, me, c, v, hits = []) {
   t.tag(to, beside ? sc.UP : 4, `${c.id ? `<i>${short(c.id)}</i><b>${n}</b>` : ''}${out ? '<em>shot out first</em>' : ''}${c.tug ? `<em>Tug, ${c.tug} ${c.tug === 1 ? 'hit' : 'hits'}</em>` : ''}`, `chip${hits.length ? ' struck' : ''}${out ? ' out' : ''}${c.n === null ? ' holds' : ''}`).style.setProperty('--tone', cards[c.id ?? 'tug'].tone)
 }
 /** Where a foe's words stand: away from her rail, where the marks of her bays are. */
-const outer = (t, q) => { const { me } = t.seen, dx = q.at[0] - me.at[0], dy = q.at[1] - me.at[1]; return me.facing[0] && Math.abs(dx) < 4 ? (dy < 0 ? 'up' : 'down') : dx < 0 ? 'west' : 'east' }
+const outer = (t, q) => { const { me } = t.seen, [a, b] = me.facing, dx = q.at[0] - me.at[0], dy = q.at[1] - me.at[1], ahead = dx * a + dy * b, abeam = dy * a - dx * b; return Math.abs(ahead) < 4.5 ? (abeam < 0 ? 'up' : 'down') : ahead < 0 ? 'west' : 'east' }
 /** A foe: its size, when it fires, and what this turn does to it. */
 function foe(t, q, { turns: [next, later] }) {
   const last = next.events.filter((e) => e.t === 'hit' && e.to === q.id).at(-1), gone = next.gone.find((e) => e.id === q.id && e.why !== 'left'), soon = !gone && later?.gone.find((e) => e.id === q.id && e.why === 'crushed')
@@ -91,11 +91,11 @@ function foe(t, q, { turns: [next, later] }) {
   if (under || soon) { for (const c of q.cells) t.scene.low.hatch(t.scene.poly(c), GOLD, under ? 0.9 : 0.4, 0.7); t.outline(t.scene.low, q.cells, GOLD, 1, under ? { w: 4, y: 0.8 } : { w: 3, dash: 8, y: 0.8 }) }
   const said = gone ? (under ? 'crushed' : 'wrecked') : soon ? 'crushed the turn after' : q.aims ? 'fires now' : q.fires === 1 ? '' : q.fires === 2 ? 'fires next turn' : `fires in ${q.fires - 1} turns`
   const more = [!gone && q.wake && 'in her wake: past any card', q.held && `held ${q.held === 1 ? 'this turn' : 'for two turns'}`].filter(Boolean)
-  t.tag(t.scene.flat(q.at), 4, `<b>${last && gone?.why !== 'crushed' ? `${last.took} of ${q.hull}` : q.hull}</b><span class="${gone || soon ? '' : q.aims ? 'now' : ''}">${said}${more.map((m) => `<em>${m}</em>`).join('')}</span>`, `needs ${outer(t, q)}${gone ? ` lost ${gone.why}` : soon ? ' soon' : ''}`)
+  t.tag(t.scene.flat(q.at), 4, `<b>${last && gone?.why !== 'crushed' ? `${last.took} of ${q.hull}` : q.hull}</b><span class="${gone || soon ? '' : q.aims ? 'now' : ''}">${said}${more.map((m) => `<em>${m}</em>`).join('')}</span><u>${kinds[q.kind].name}</u>`, `needs ${outer(t, q)}${gone ? ` lost ${gone.why}` : soon ? ' soon' : ''}`, true)
 }
 function due(t, v) {
   const sc = t.scene
-  for (const q of v.comes) { const x = q.cells.reduce((a, c) => a + c[0], 0) / q.cells.length, y = q.cells.reduce((a, c) => a + c[1], 0) / q.cells.length; t.outline(sc.low, q.cells, FOE, q.in === 1 ? 0.95 : 0.5, { w: 2, dash: 7 }); t.tag(sc.flat([x, y]), 0, `<b>${q.size}</b><span>${kinds[q.kind].name}, ${q.in === 1 ? 'next turn' : `in ${q.in} turns`}</span>`, `needs comes ${y >= 1 ? 'over' : x > v.size[0] / 2 ? 'west' : 'east'}`) }
+  for (const q of v.comes) { const x = q.cells.reduce((a, c) => a + c[0], 0) / q.cells.length, y = q.cells.reduce((a, c) => a + c[1], 0) / q.cells.length; t.outline(sc.low, q.cells, FOE, q.in === 1 ? 0.95 : 0.5, { w: 2, dash: 7 }); t.tag(sc.flat([x, y]), 0, `<b>${q.size}</b><span>${kinds[q.kind].name}, ${q.in === 1 ? 'next turn' : `in ${q.in} turns`}</span><u></u>`, `needs comes over`, true) }
 }
 /** The button says before it is pressed what it does: how many bays, and whom they wreck. */
 let read = null

@@ -21,7 +21,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   let rules = toy // a toy that gives make('square' | 'hex') can be played on both, and the menu says so
   const phone = options.phone ?? Math.min(innerWidth, innerHeight) < 500, kinds = words.kinds ?? {}, cards = words.cards ?? {}, decks = Object.keys(rules.DECKS ?? {})
   root.className = `tb${phone ? ' phone' : ''}`; root.innerHTML = ''
-  root.classList.toggle('open', !!rules.OPEN)
+  const wide = !!(rules.OPEN && rules.deals); root.classList.toggle('open', wide) // the futures of the wheel in rows, on the left
   const canvas = el('canvas', '', '', root), tags = el('div', 'tb-tags', '', root), top = el('div', 'tb-top', '', root), left = el('div', 'tb-left', '', root), info = el('div', 'tb-info', '', root), right = el('div', 'tb-right', '', root), hand = el('div', 'tb-hand', '', root), voice = el('div', 'tb-voice', '', root), ghost = el('div', 'tb-ghost', '', root), say = el('div', 'tb-say', '', root), first = el('p', 'tb-first', '', root), panel = el('div', 'tb-panel', '', root)
   const sc = makeScene(canvas, { kinds, phone }), her = words.hull ?? 'hull', some = (n) => `${n} ${n === 1 ? words.hullOne ?? her.replace(/s$/, '') : her}`
   const choice = { lineup: rules.LINEUPS[0].id, deck: decks[0], hard: 'hard', seed: options.seed ?? 1, grid: options.grid ?? toy.GRID, ship: SHIP }
@@ -40,7 +40,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     V = rules.see(S); const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, rules.OPEN); else sc.field(rules.GRID, w, h, rules.TURNS); layout(); refresh(); sc.settle(bodies(V)); draw()
   }
   /** What stands now: read once after every change. */
-  const dealt = (state) => rules.deals(state).map((d) => { const end = rules.over(d.state); return { ...d, over: end, V: rules.see(d.state), before: rules.before(d.state), F: end ? null : future(rules, d.state, 1), crash: d.events.filter((e) => e.t === 'hit' && e.to === 'me' && e.who) } })
+  const dealt = (state) => rules.deals(state).map((d) => { const end = rules.over(d.state); return { ...d, over: end, V: rules.see(d.state), before: rules.before(d.state), shut: rules.shut?.(d.state), F: end ? null : future(rules, d.state, 1), crash: d.events.filter((e) => e.t === 'hit' && e.to === 'me' && e.who) } })
   function refresh() {
     V = rules.see(S); legal = rules.over(S) ? [] : rules.legal(S).filter((k) => !guide || guide.only(k.key)); F = rules.over(S) ? null : future(rules, S); now = rules.over(S) || V.me.sides ? {} : sides(rules, S); peek = null; gaze = null; held = null
     D = base = rules.over(S) || !rules.deals ? [] : dealt(S)
@@ -98,8 +98,21 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const bow = (b) => { const f = sc.face(b.face), [cx, cz] = sc.flat(b.at), far = Math.max(...b.cells.map((c) => { const [x, z] = sc.flat(c); return (x - cx) * Math.cos(f) + (z - cz) * Math.sin(f) })); return [cx + Math.cos(f) * far, cz + Math.sin(f) * far, f] }
   const astern = (x, z, t) => { const a = rules.TURNS ? sc.face(V.me.face) + Math.PI : t, d = rules.TURNS ? 1.05 : 0.85; return [x - Math.cos(a) * sc.S * d, z - Math.sin(a) * sc.S * d] } // where the picture turns with her, beside the arrow: behind it stand the marks of her guns
   const outline = (p, cells, color, k, { w = 2.4, dash = 0, wash = 0, y } = {}) => { if (wash) for (const c of cells) p.poly(sc.poly(c), color, wash, y); for (const { cell, face } of sc.rim(cells)) p.line(sc.edge(cell, face), w, color, k, { dash, y }) }
-  const tag = (pos, h, html, cls) => { const e = el('div', `tag ${cls}`, html, tags); e.pos = pos; e.h = h; place(e); return e }
-  const place = (e) => { const [x, y] = sc.px(e.pos, e.h); e.style.transform = `translate(-50%,-50%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` }
+  const tag = (pos, h, html, cls, rim = false) => { const e = el('div', `tag ${cls}`, html, tags); e.pos = pos; e.h = h; e.rim = rim; place(e); return e }
+  /** A label with `rim` never leaves the picture: when its place does, it stands at the rim (data-rim: which one) and --to says which way. */
+  const rimmed = (e, [x, y]) => {
+    const half = phone ? 13 : 22, [top, low] = free(x), l = phone ? 14 : 24, r = innerWidth - l, u = Math.max(l, Math.min(r, x)), out = u !== x || y < top + half || y > low - half, [t, b] = out ? free(u, phone ? 60 : 90) : [top, low], down = y < innerHeight / 2 ? 1 : -1; let v = Math.max(t + half, Math.min(b - half, y))
+    e.wide ??= e.offsetWidth; if (out) for (const q of tags.children) { if (q === e) break; if (q.stands && Math.abs(q.stands[1] - v) < half * 1.7 && Math.abs(q.stands[0] - u) < (q.wide + e.wide) / 2 + 8) v = q.stands[1] + down * half * 1.8 } // one under the other
+    e.stands = out ? [u, v] : null
+    const way = /west/.test(e.className) ? -1 : /east/.test(e.className) ? 1 : 0, a = x + way * 30, z = a + way * e.wide; e.classList.toggle('tight', !out && !!way && cover.some((q) => q.left < Math.max(a, z) && q.right > Math.min(a, z) && q.top < y + 12 && q.bottom > y - 12)) // a button lies where its words would stand
+    e.classList.toggle('low', !out && y > low - (phone ? 44 : 64)) // no room under it for its words
+    if (out) { e.dataset.rim = x > r ? 'right' : x < l ? 'left' : y > v ? 'bottom' : 'top'; e.style.setProperty('--to', `${Math.atan2(y - v, x - u).toFixed(3)}rad`) } else delete e.dataset.rim
+    return out ? [u, v] : [x, y]
+  }
+  /** What lies over the board: the cards, the line over them, the buttons. free(x): from where to where the board is seen there, `wide` to each side. */
+  let cover = []; const grounded = () => { cover = [...root.querySelectorAll('.tb-hand .card, .tb-first:not(:empty), .tb-right, .tb-top, .tb-left, .tb-way.stands, .tb-guide')].map((e) => e.getBoundingClientRect()).filter((q) => q.height && q.width) }
+  const free = (x, wide = 0) => { let t = 0, b = innerHeight; for (const q of cover) if (x + wide > q.left - 8 && x - wide < q.right + 8) { if (q.top + q.bottom < innerHeight) t = Math.max(t, q.bottom); else b = Math.min(b, q.top) } return [t, b] }
+  const place = (e) => { const at = sc.px(e.pos, e.h), [x, y] = e.rim ? rimmed(e, at) : at; e.style.transform = `translate(-50%,-50%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` }
   const hers = (c) => V.me.cells.some((q) => same(q, c))
   function fly(cell, html, cls) { if (!html) return; const e = tag(sc.flat(cell), hers(cell) ? sc.UP + 20 : 25, `<span>${html}</span>`, `fly ${cls}`); setTimeout(() => e.remove(), cls === 'why' ? 1700 : 1100) }
 
@@ -113,8 +126,11 @@ export function mountTable(root, toy, words = {}, given = {}) {
     six.paint({ V: seen, F: f, still: !!d, hot: over ?? hot, focus, before: d?.before })
     for (const [k, is] of [['now', 'brings'], ['next', 'waits name']]) if (seen.me[k]) tag(sc.flat(seen.me.at), sc.UP, k === 'now' ? esc(cards[seen.me[k]].name) : `<i>${esc(cards[seen.me[k]].name)}</i>`, `${is} whole`)
     six.slots(seen.me, seen.me.sides, { lost: taken(f?.turns[0]), hot, open: held ? new Set(places.map((q) => q.side).filter(Boolean)) : null, over })
-    say.innerHTML = d ? `<b>${d.wheel === null ? 'Next turn' : ['The turn after, if she swings to port', 'The turn after, if she goes straight on', 'The turn after, if she swings to starboard'][d.wheel + 1]}</b>${phone ? `<ul>${six.says(d)}</ul>` : ''}` : V.turn === 1 && !held && !guide && words.first ? `${words.first}${F?.turns[0]?.shots.some((s) => !s.mine) ? '' : ` ${words.calm ?? ''}`}` : ''
-    say.classList.toggle('future', !!d); root.classList.toggle('gazing', !!d); root.classList.remove('plays')
+    // a side that cannot hurt who stands before it says so while a card is held over it (it fires next turn), or while it is pointed at
+    const side = over ?? hot, then = over ? D[0] : null, who = side && !d && !(then?.over) ? Object.entries((then ? then.shut : rules.shut?.(S)) ?? {}).find(([, on]) => on.includes(side))?.[0] : null
+    if (who) { const all = then ? then.V : V, at = V.me.sides.find((q) => q.side === side).cells[1] ?? V.me.sides.find((q) => q.side === side).cells[0]; tag(sc.flat(at), sc.UP, `${then ? 'Next turn it c' : 'C'}annot hurt the ${esc(kinds[all.foes.find((q) => q.id === who).kind].name)}`, 'shut') }
+    say.innerHTML = d ? `<b>${d.wheel === null ? 'Next turn' : ['The turn after, if she swings to port', 'The turn after, if she goes straight on', 'The turn after, if she swings to starboard'][d.wheel + 1]}</b>${phone ? `<ul>${six.says(d)}</ul>` : ''}` : V.turn === 1 && !held && !guide && !trip?.leg && words.first ? `${words.first}${F?.turns[0]?.shots.some((s) => !s.mine) ? '' : ` ${words.calm ?? ''}`}` : ''
+    say.classList.toggle('future', !!d); const opens = !d && V.turn === 1, ask = opens && top.querySelector('[data-do=how]')?.getBoundingClientRect(); say.classList.toggle('opens', opens); say.style.left = ask ? `${Math.round(ask.right + (phone ? 6 : 20))}px` : ''; root.classList.toggle('gazing', !!d); root.classList.remove('plays')
   }
   /** Shows a whole future on the board; null brings the present back. */
   let cool = false // a card was just put to the wheel from its row: the present stands until the pointer has left the rows
@@ -129,7 +145,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   const rows = () => six.rows(D, { chosen: chosen(), gaze, helm: V.me.orders.find((o) => o.in === 1)?.text, card: V.me.ordered && cards[V.me.ordered]?.name })
   function draw() {
-    hold()
+    hold(); grounded()
     const { low, high } = sc; low.clear(); high.clear(); tags.querySelectorAll('.tag:not(.fly)').forEach((e) => e.remove()); root.classList.toggle('carrying', !!(drag || lifted))
     if (V.me.sides) { if (busy) { say.innerHTML = ''; root.classList.add('plays'); deck() } else drawSix(); low.done(); high.done(); return }
     if (busy && !drag && !lifted && (!peek || swings)) { options.marks?.(api, null); low.done(); high.done(); return }
@@ -262,7 +278,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
       info.hidden = false; info.innerHTML = `<h3>${esc(hot[0].toUpperCase() + hot.slice(1))}<span>${q.brings || ''}</span></h3><p>${n ? `${n} ready${fresh ? `, ${fresh} from next turn (dashed)` : ''}.` : fresh ? `${fresh} from next turn (dashed).` : 'Empty.'} ${who.length ? `Before it: ${who.map((b) => `${esc(kinds[b.kind]?.name ?? b.kind)} ${b.hull}`).join(', ')}.` : 'Nobody before it now.'}${i % 3 ? '' : ' Hits here count double.'}</p>${n ? `<p class="does">${q.fires ? 'Press to hold.' : `Press to fire: ${q.brings} to each in its lane.`}</p>` : ''}`; return
     }
     const bolted = words.parts ? V.me.parts ?? [] : [], shown = focus?.startsWith('part:') ? [bolted[Number(focus.slice(5))]] : !focus && V.turn === 1 && !past.length ? bolted : [] // named once, as the fight begins
-    if (shown.length) { info.hidden = false; info.innerHTML = shown.map((q) => `<h3>${esc(words.parts[q.id].name)}<span>row ${q.row ?? ''}</span></h3><p>${esc(words.parts[q.id].text)}</p>`).join(''); return }
+    if (shown.length) { info.hidden = false; info.innerHTML = shown.map((q) => `<h3>${esc(words.parts[q.id].name)}${q.row ? `<span>row ${q.row}</span>` : ''}</h3><p>${esc(words.parts[q.id].text)}</p>`).join(''); return }
     const q = focus && bodies(V).find((b) => b.id === focus); info.hidden = !q; if (!q) return
     const w = kinds[q.id === 'me' ? 'her' : q.kind] ?? { name: q.kind, text: '' }, t = F?.turns[0], shots = t?.shots.filter((s) => s.by === q.id) ?? [], dmg = (s) => s.hits.reduce((n, h) => n + (h.to === 'me' ? h.dmg : 0), 0), path = t?.paths.get(q.id)
     const does = [path?.length > 1 ? `moves ${path.length - 1}` : 'stays', ...shots.map((s) => (s.mine ? `fires ${ordinal(s.n)}` : dmg(s) ? `fires ${ordinal(s.n)}, for ${dmg(s)}` : `fires ${ordinal(s.n)}, and misses her`))]
@@ -370,10 +386,10 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const o = standing.find((q) => keyOf(q) === k); if (o) press(o.key)
   })
 
-  function layout() { const w = innerWidth, h = innerHeight; sc.resize(w, h, rules.OPEN ? (phone ? [126, 28, w - 60, h - 88] : [456, 62, w - 70, h - 176]) : phone ? [118, 30, w - 118, h - 92] : [236, 58, w - 236, h - 178]); for (const e of tags.children) place(e); if (S) draw() }
+  function layout() { const w = innerWidth, h = innerHeight; sc.resize(w, h, wide ? (phone ? [126, 28, w - 60, h - 88] : [456, 62, w - 70, h - 176]) : rules.OPEN ? (phone ? [118, 24, w - 118, h - 92] : [236, 40, w - 190, h - 202]) : phone ? [118, 30, w - 118, h - 92] : [236, 58, w - 236, h - 178]); for (const e of tags.children) place(e); if (S) draw() }
   addEventListener('resize', layout)
-  let t0 = 0; const frame = (t) => { requestAnimationFrame(frame); const dt = Math.min(0.1, (t - t0) / 1000 || 0); t0 = t; if (S && sc.tick(dt)) for (const e of tags.children) place(e) }
+  let t0 = 0; const tick = (t) => { requestAnimationFrame(tick); const dt = Math.min(0.1, (t - t0) / 1000 || 0); t0 = t; if (S && sc.tick(dt)) for (const e of tags.children) place(e) }
   const api = { draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, choice, scene: sc, spots, root, tag, fly, outline }
   const was = options.state ? null : paused(); if (was) { const { ship, ...rest } = was.choice; Object.assign(choice, rest); trip = was.trip ?? null }
-  begin(options.state ?? was?.S); requestAnimationFrame(frame); if (/dawn/.test(location.hash)) options.dawn(api); return api
+  begin(options.state ?? was?.S); requestAnimationFrame(tick); if (/dawn/.test(location.hash)) options.dawn(api); return api
 }

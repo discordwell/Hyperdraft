@@ -1,11 +1,13 @@
 // Her Shadow, the fight itself: she says where she will be, and what cannot leave it is crushed. Rules only; the state is plain JSON and follows from its seed.
-// How she lies, goes and swings is ../rules/board.mjs: 3 by 7, rigid, about her middle, never nearer than three to an edge.
+// How she lies, goes and swings is ../rules/board.mjs: 3 by 7, rigid, about her middle. The board has no edge: W by H is the window that goes with her,
+// every x and y in the state is counted in it, and [ox, oy] is where it lies. ./rules.mjs hands out places on the board itself.
 // t counts cells ahead of her middle, o cells to her starboard. Bays 0, 1, 2 are port bow, middle, stern; 3, 4, 5 the same to starboard.
 import { board, long } from '../rules/board.mjs'
 
-export const W = 16, H = 12
+export const W = 32, H = 28
+const MIDDLE = [W / 2, H / 2], ROOM = [5, 4] // so far she goes from the middle of the window before it follows
 export const RULES = {
-  reach: 4, orders: 2, hand: 4, lights: 12, ahead: 2, full: 2, scrape: 2, run: 3,
+  reach: 4, orders: 2, hand: 4, lights: 12, ahead: 2, full: 2, run: 3, told: 2, // told: so many turns before it comes a foe is seen coming
   tugs: true, // in steam every card that is no small ship goes out as a Tug
   seen: true, // when the Anchor falls, they choose again where to go: only who cannot leave is caught
   wake: true, // a foe that fires out of her wake fires past every card: whoever stays in one place opens the ice all around her
@@ -64,12 +66,12 @@ const kept = new Map()
 export function course(s, by = s.helm?.in === 1 ? s.helm.by : 0) {
   const k = (s.y * W + s.x) * 16 + s.face * 4 + by + 1
   if (!kept.has(k)) {
-    const p = her(s), swept = new Uint8Array(W * H); let steps = 0, scrape = false
+    const p = her(s), swept = new Uint8Array(W * H)
     for (const n of B.nums(p)) swept[n] = 1
     if (by) { const q = B.turnsBy(p, by); for (const n of q.nums) swept[n] = 1; p.face = q.face }
-    else for (; steps < RULES.ahead; steps++) { const q = B.goes(p); if (!q.fits) { scrape = true; break } const left = B.nums(p); for (const n of q.nums) swept[n] = 1; p.at = q.at; for (const n of left) if (!B.nums(p).includes(n)) swept[n] = 0 }
+    else for (let i = 0; i < RULES.ahead; i++) { const q = B.goes(p), left = B.nums(p); for (const n of q.nums) swept[n] = 1; p.at = q.at; for (const n of left) if (!B.nums(p).includes(n)) swept[n] = 0 }
     const lies = new Uint8Array(W * H), cells = B.cells(p); for (const n of B.nums(p)) lies[n] = 1
-    kept.set(k, { x: p.at[0], y: p.at[1], face: p.face, by, steps, scrape, swept, lies, box: [Math.min(...cells.map((c) => c[0])), Math.min(...cells.map((c) => c[1])), Math.max(...cells.map((c) => c[0])), Math.max(...cells.map((c) => c[1]))] })
+    kept.set(k, { x: p.at[0], y: p.at[1], face: p.face, by, swept, lies, box: [Math.min(...cells.map((c) => c[0])), Math.min(...cells.map((c) => c[1])), Math.max(...cells.map((c) => c[0])), Math.max(...cells.map((c) => c[1]))] })
   }
   return kept.get(k)
 }
@@ -80,18 +82,18 @@ export function rnd(s) { s.seed = (s.seed * 1664525 + 1013904223) >>> 0; return 
 export const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 function draw(s, n) { for (let i = 0; i < n; i++) { if (!s.deck.length) { s.deck = shuffle(s, s.pile); s.pile = [] } if (!s.deck.length) return; s.hand.push({ uid: `${s.turn}.${i}`, id: s.deck.pop() }) } }
 
-/** foes: [the turn at whose end it comes (0: there from the start), kind, x, y, face]. The seed moves each a little along its edge. */
+/** foes: [0, kind, x, y, face], there from the start, the seed moves each a little; or [the turn at whose end it comes, kind, ahead of her, to her starboard, face against hers]. */
 export function newFight(seed, foes, { deck, lights = RULES.lights }) {
-  const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: 2, x: 4, y: 0, face: 0, lights, lightsMax: lights, orders: RULES.orders, helm: null, anchored: 0, fire: 0, steam: 0, bays: Array(6).fill(null), tugs: Array(6).fill(null),
+  const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: 2, ox: -8, oy: -8, x: 12, y: 0, face: 0, lights, lightsMax: lights, orders: RULES.orders, helm: null, anchored: 0, fire: 0, steam: 0, bays: Array(6).fill(null), tugs: Array(6).fill(null),
     hand: [], deck: [], pile: [], foes: [], boats: [], torps: [], late: [], wake: [], warned: 0, next: 1, over: null }
   for (let i = 0; i < 5; i++) rnd(s)
-  s.y = (H >> 1) - 2 + Math.floor(rnd(s) * 4)
+  s.y = 12 + Math.floor(rnd(s) * 4)
   for (const [t, kind, x, y, face] of foes) {
-    const n = FOES[kind].wide, y2 = Math.max(0, Math.min(H - n, y + Math.floor(rnd(s) * 3) - 1))
-    if (t) s.late.push({ t, kind, x, y: y2, face }); else s.foes.push(foe(s, kind, x, y2, face))
+    const a = Math.floor(rnd(s) * 3) - 1
+    if (t) s.late.push({ t, kind, from: [x, y + a, face] }); else s.foes.push(foe(s, kind, x - s.ox, y + a - s.oy, face))
   }
   s.deck = shuffle(s, deck.slice()); draw(s, RULES.hand)
-  const g = grid(s), to = course(s); for (const f of s.foes) { moves(s, f, g, to); f.aims = 0 } // nobody has aimed yet on turn one
+  spot(s); const g = grid(s), to = course(s); for (const f of s.foes) { moves(s, f, g, to); f.aims = 0 } // nobody has aimed yet on turn one
   settle(s)
   return s
 }
@@ -145,7 +147,7 @@ export function marksOf(s, id) {
   const now = asNow(s, id)
   if (now === 'fighters') return [...s.foes.filter((f) => FOES[f.kind].size === 1).map(fid), ...s.torps.filter((p) => !p.mine).map((p) => `s${p.id}`)]
   if (now === 'anchor') return s.helm || s.fire ? [] : ['w-1', 'w1']
-  if (now === 'winch') return s.foes.filter((f) => !f.pulled && hauls(s, f).length).map(fid)
+  if (now === 'winch') return s.foes.filter((f) => !f.pulled && FOES[f.kind].go && hauls(s, f).length).map(fid)
   return []
 }
 /** The places the Winch pulls a foe through: straight toward her, the longer way first. */
@@ -206,7 +208,7 @@ export function end(s) {
   s.anchored = 0; for (const f of s.foes) { f.took = 0; f.pulled = 0; aim(s, f) }
   s.steam = s.fire === 2 ? 1 : 0; s.fire = 0; s.orders = RULES.orders; s.turn++
   for (const c of s.bays) if (c) c.waited++
-  s.pile.push(...s.hand.map((c) => c.id)); s.hand = []; draw(s, RULES.hand); settle(s)
+  s.pile.push(...s.hand.map((c) => c.id)); s.hand = []; draw(s, RULES.hand); follow(s); spot(s); settle(s)
   if (!s.warned && !s.steam && s.foes.some((f) => f.aims && inWake(s, f))) s.warned = s.turn // the first turn on which her wake matters
   return s
 }
@@ -314,6 +316,7 @@ function moves(s, f, g, to, me = 10 + s.foes.indexOf(f)) {
   const push = (x, y, k) => { SEEN[y * W + x] = k + 1; LINE[end++] = y * W + x }; push(f.x, f.y, 0)
   if (f.kind === 'ferry') { for (const way of [1, -1]) for (let k = 1; k <= go; k++) { const x = f.x + D[f.face][0] * k * way, y = f.y + D[f.face][1] * k * way; if (!free(g, x, y, z, me)) break; push(x, y, k) } }
   else for (let q = 0; q < end; q++) { const c = LINE[q], k = SEEN[c]; if (k > go) break; const x = c % W, y = (c - x) / W; for (const [dx, dy] of D) { const a = x + dx, b = y + dy; if (a < 0 || b < 0 || a + z > W || b + z > H || SEEN[b * W + a] || !free(g, a, b, z, me)) continue; push(a, b, k) } }
+  const loose = f.kind === 'ferry' && !f.held && Math.abs(D[f.face][0] ? f.y - to.y : f.x - to.x) > K.reach + 2 ? 1 : 0 // too far from its chain to hit her: it lays the chain anew, toward her
   for (let q = 0; q < end; q++) {
     const c = LINE[q], k = SEEN[c] - 1, x = c % W, y = (c - x) / W; let bad = 0; for (let a = 0; a < z; a++) for (let b = 0; b < z; b++) bad += danger[(y + b) * W + x + a]
     const mx = x + (z - 1) / 2, my = y + (z - 1) / 2, t = (mx - to.x) * hx + (my - to.y) * hy, o = -(mx - to.x) * hy + (my - to.y) * hx, far = Math.abs(mx - to.x) + Math.abs(my - to.y)
@@ -321,7 +324,7 @@ function moves(s, f, g, to, me = 10 + s.foes.indexOf(f)) {
     if (f.kind === 'toll') base -= far; else if (f.kind === 'chaser') base -= (Math.abs(t + 4) + Math.abs(o)) * 1.5; else if (f.kind === 'freighter') base -= Math.abs(Math.abs(o) - 2.5) * 2 + Math.abs(t); else if (f.kind === 'depot') base += Math.min(9, far) * 0.5
     if (base + 31 <= best) continue
     for (let d = 0; d < 4; d++) {
-      if (f.kind === 'ferry' && (d - f.face + 4) % 2) continue // it runs on its chain, forward or back
+      if (f.kind === 'ferry' && (d - f.face + 4) % 2 !== loose) continue // it runs on its chain, forward or back
       const [dx, dy] = D[d]; let v = base - d * 0.001, hit = 0, fx = 0, fy = 0
       const row = dx ? y <= y1 && y + z - 1 >= y0 : x <= x1 && x + z - 1 >= x0, gap = d === 0 ? x0 - (x + z - 1) : d === 1 ? y0 - (y + z - 1) : d === 2 ? x - x1 : y - y1
       if (row && gap >= 1 && gap <= K.reach) for (let r = 0; r < z; r++) { const px = x + (dx > 0 ? z - 1 : 0) + (dx ? 0 : r), py = y + (dy > 0 ? z - 1 : 0) + (dy ? 0 : r)
@@ -347,8 +350,7 @@ function sail(s) {
   guns()
   if (by) { const q = B.turnsBy(p, by), was = B.nums(p); s.face = q.face; s.helm = null; say({ t: 'turn', id: 'me', at: [s.x, s.y], face: s.face, by, pivot: 0 }); under(s, q.nums); wake(s, was); guns() }
   else for (let i = 0; i < RULES.ahead && !s.over; i++) {
-    const q = B.goes(p); if (!q.fits) { s.lights -= RULES.scrape; say({ t: 'hit', by: 'edge', to: 'me', dmg: RULES.scrape, stopped: 0, cell: cell(s, 3, 0) }); if (s.lights <= 0) s.over = 'lost'; break }
-    const was = B.nums(p); [s.x, s.y] = p.at = [...q.at]; say({ t: 'go', id: 'me', at: [s.x, s.y] }); under(s, q.nums); wake(s, was); guns()
+    const q = B.goes(p), was = B.nums(p); [s.x, s.y] = p.at = [...q.at]; say({ t: 'go', id: 'me', at: [s.x, s.y] }); under(s, q.nums); wake(s, was); guns()
   }
 }
 function wake(s, was) { const now = B.nums(her(s)); for (const n of was) if (!now.includes(n) && !s.wake.includes(n)) s.wake.push(n) }
@@ -387,9 +389,20 @@ function push(s, f, way, n) { // each space it cannot go counts one more, for it
     say({ t: 'crash', id: fid(f) }); reach(s, f, n, 'gust'); if (q) reach(s, q, n, 'gust'); return
   }
 }
+/** Where a foe that is still to come will come up: seen from her as she lies when it is told. */
+function spotted(s, { t, kind, from: [a, o, r] }) { const n = FOES[kind].wide, [x, y] = cell(s, a, o); return { t, kind, x: Math.max(0, Math.min(W - n, x)), y: Math.max(0, Math.min(H - n, y)), face: (s.face + r) % 4 } }
+function spot(s) { s.late = s.late.map((q) => (q.from && q.t - s.turn < RULES.told ? spotted(s, q) : q)) }
+/** The window follows her. What is so far behind that it falls out of it is lost, a foe comes along at its rim. */
+function follow(s) {
+  const dx = Math.abs(s.x - MIDDLE[0]) > ROOM[0] ? MIDDLE[0] - s.x : 0, dy = Math.abs(s.y - MIDDLE[1]) > ROOM[1] ? MIDDLE[1] - s.y : 0; if (!dx && !dy) return
+  const put = (q, n = 1) => ({ ...q, x: Math.max(0, Math.min(W - n, q.x + dx)), y: Math.max(0, Math.min(H - n, q.y + dy)) }), in1 = (q) => IN(q.x + dx, q.y + dy)
+  s.ox -= dx; s.oy -= dy; s.x += dx; s.y += dy; s.foes = s.foes.map((f) => put(f, wideOf(f))); s.late = s.late.map((q) => (q.from ? q : put(q, FOES[q.kind].wide)))
+  s.torps = s.torps.filter(in1).map((p) => put(p)); s.boats = s.boats.map((p) => put(p))
+  s.wake = s.wake.map((n) => ({ x: n % W, y: Math.floor(n / W) })).filter(in1).map(({ x, y }) => (y + dy) * W + x + dx)
+}
 function come(s) { // who is due comes on; when something lies there, as near to it as there is room
   for (const q of s.late.slice()) if (q.t <= s.turn || !s.foes.length) {
-    const g = grid(s), z = FOES[q.kind].wide, all = []; for (let x = 0; x <= W - z; x++) for (let y = 0; y <= H - z; y++) if (free(g, x, y, z)) all.push([Math.abs(x - q.x) + Math.abs(y - q.y), x, y])
-    const [, x, y] = all.sort((a, b) => a[0] - b[0])[0]; s.late = s.late.filter((r) => r !== q); const f = foe(s, q.kind, x, y, q.face); f.count = 0; s.foes.push(f); say({ t: 'new', piece: bodyOf(f) })
+    const p = q.from ? spotted(s, q) : q, g = grid(s), z = FOES[q.kind].wide, all = []; for (let x = 0; x <= W - z; x++) for (let y = 0; y <= H - z; y++) if (free(g, x, y, z)) all.push([Math.abs(x - p.x) + Math.abs(y - p.y), x, y])
+    const [, x, y] = all.sort((a, b) => a[0] - b[0])[0]; s.late = s.late.filter((r) => r !== q); const f = foe(s, q.kind, x, y, p.face); f.count = 0; s.foes.push(f); say({ t: 'new', piece: bodyOf(f) })
   }
 }

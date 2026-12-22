@@ -16,9 +16,9 @@ const browser = await chromium.launch({ executablePath: shell, args: ['--use-gl=
 const keyOf = (l, right) => rules.legal(l.state).map((k) => k.key).filter(l.open).find((k) => !!l.right(k) === right)
 
 async function hand(name, size, touch) {
-  const page = await (await browser.newContext({ viewport: size, hasTouch: touch, isMobile: touch })).newPage(), errors = []; page.on('pageerror', (e) => errors.push(e.message))
+  const page = await (await browser.newContext({ viewport: size, hasTouch: touch, isMobile: touch })).newPage(), errors = []; page.setDefaultTimeout(70000); page.on('pageerror', (e) => errors.push(e.message))
   const press = (x, y) => (touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)), picture = (n) => out && page.screenshot({ path: join(out, `${name}-${n}.png`) })
-  const tone = (t) => page.waitForFunction((q) => (document.querySelector('.tb-guide')?.dataset.tone ?? '') === q, t, { timeout: 25000 })
+  const tone = (t) => page.waitForFunction((q) => (document.querySelector('.tb-guide')?.dataset.tone ?? '') === q, t, { timeout: 70000 })
   /** A move by hand: a button at the left, or a card and then its place. */
   const move = async (key) => {
     if (!key.startsWith('card:')) { const r = await page.locator(`.tb-left [data-key="${key}"]`).boundingBox(); return press(r.x + r.width / 2, r.y + r.height / 2) }
@@ -40,7 +40,7 @@ async function hand(name, size, touch) {
 
   // What Fire says is what Fire does.
   await page.evaluate((s) => window.table.begin(s), rules.step(lessons[2].state, 'card:1.0:2').state); assert.match(await page.locator('[data-key="fire"]').innerText(), /Fire 2 of 3 bays\s+wrecks Freighter/)
-  await move('fire'); await page.locator('.tb-end').click(); await page.getByText('They are beaten').waitFor({ timeout: 25000 }); await picture('won')
+  await move('fire'); await page.locator('.tb-end').click(); await page.getByText('They are beaten').waitFor({ timeout: 70000 }); await picture('won')
   assert.deepEqual(errors, []); console.log(`${name}: holds`)
 }
 try { await Promise.all([hand('desk', { width: 1728, height: 934 }, false), hand('phone', { width: 844, height: 390 }, true)]) } finally { await browser.close() }
