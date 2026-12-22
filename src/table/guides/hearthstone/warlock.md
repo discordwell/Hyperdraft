@@ -2,7 +2,7 @@
 
 Burn more cards than anyone. Pay in blood, win in fire.
 
-You are the fastest: nine in ten of your matches are over within seven turns each, one way or the other.
+You are the fastest: more than eight in ten of your matches are over within seven turns each, and most of the others you lose.
 
 Early, burn and burn: every stone is mana now. Your largest minions get cheap there, or wait for Lord Under the Fire.
 
@@ -12,7 +12,7 @@ Late, Lord Under the Fire calls up to three minions out of your hearth at once: 
 
 ## What to keep
 
-Feed the Fire and Pyre Tender (7 more matches won in 100 each).
+Pyre Tender (12 more matches won in 100) and Feed the Fire (9 more).
 
 Pit Lord is better burned first than played on turn three, when his 4 life are too dear.
 

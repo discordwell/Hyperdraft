@@ -35,11 +35,11 @@ The Retainers are nothing until Banner Bearer, Drill Captain or The Field Marsha
 
 ## Against Priest
 
-Hurry: of the matches that end within seven turns each it wins two in ten, of those of ten turns each and more seven in ten. What you burn is its deck as well: Ash Reader copies a stone, Steal the Fire takes one, Speaker for the Ashes calls the best minion in your hearth. Burn your giant late, or take it back before it has 7 mana. Mercy Turned makes its healing hurt you: kill it. Open Heart takes 2 off your whole side and costs 1 less for each minion there: four small ones make it cost 2.
+Hurry: of the matches that end within seven turns each it wins one in three, of those of ten turns each and more seven in ten. What you burn is its deck as well: Ash Reader copies a stone, Steal the Fire takes one, Speaker for the Ashes calls the best minion in your hearth. Burn your giant late, or take it back before it has 7 mana. Mercy Turned makes its healing hurt you: kill it. Open Heart takes 2 off your whole side and costs 1 less for each minion there: four small ones make it cost 2.
 
 ## Against Rogue
 
-Last out: it wins six in ten of the matches that end within seven turns each and three in ten of those of ten turns each and more. Its strong turn needs many cheap cards: count its hand and the stones that cost 0 or 1. Smoke Bomb returns your dearest minion, so two middling ones are better than a large one. Its power swaps a stone for a card of its hand every turn, so any stone can be played at once and any Ember happens again. Night Smuggler makes each of them 2 cheaper: kill it. Out of the Dark brings a Shade with Charge for every card it has taken back: count `taken_back`.
+Last out: it wins six in ten of the matches that end within seven turns each and one in four of those of ten turns each and more. Its strong turn needs many cheap cards: count its hand and the stones that cost 0 or 1. Smoke Bomb returns your dearest minion, so two middling ones are better than a large one. Its power swaps a stone for a card of its hand every turn, so any stone can be played at once and any Ember happens again. Night Smuggler makes each of them 2 cheaper: kill it. Out of the Dark brings a Shade with Charge for every card it has taken back: count `taken_back`.
 
 ## Against Shaman
 
