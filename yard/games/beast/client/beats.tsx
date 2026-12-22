@@ -40,7 +40,7 @@ import { CAGE, DARE } from "../mechanics/types.ts";
 import { gameAt } from "./acts.ts";
 import type { BeastEvent, BeastObs, GlyphName, Shape } from "./shape.tsx";
 import { HERO, MARK_GLYPH, ZONE, thingFigure } from "./shape.tsx";
-import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo } from "./skin/acts.ts";
+import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } from "./skin/acts.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type EventCue = Extract<Cue<BeastEvent>, { readonly t: "event" }>;
@@ -504,11 +504,15 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   // Its pop is the landing's (`frightBeats`), with a `panic` stamp.
   panicked: (_e, cue, at) => frightBeats(cue, at),
   // After the card's beats: its afraid pose and the stamp; the next scene lays it in the cage (the stage walks it), and
-  // he runs home behind the first of them.
+  // he runs home behind the first of them. One that runs in with no panic wears the exact break's mark, the one its
+  // forecast showed (2026-12-22).
   ran: (e, cue, at) => {
     const foe = foeOf(e);
-    const first = !earlier(cue).some((x) => isCage(x, "ran"));
-    return foe === null ? [] : [...(first && at.level !== "off" ? [{ beat: "pose", who: HERO, pose: CHASE, as: "play", ms: CHASE_MS } as const] : []), { beat: "pose", who: thingFigure(foe), pose: "hit" }, ...stampOn(thingFigure(foe), "runs", at)];
+    if (foe === null) return [];
+    const before = earlier(cue);
+    const chase = at.level !== "off" && !before.some((x) => isCage(x, "ran")) ? [{ beat: "pose", who: HERO, pose: CHASE, as: "play", ms: CHASE_MS, at: [thingFigure(foe)] } as const] : [];
+    const panicked = before.some((x) => isCage(x, "panicked") && foeOf(x) === foe);
+    return [...chase, { beat: "pose", who: thingFigure(foe), pose: "hit" }, ...stampOn(thingFigure(foe), panicked ? "runs" : "exact", at)];
   },
   // He leans on the door himself: a hit on him for its price, which Block does not stop (2.6). The door shuts after it.
   held: (e) => (e.n > 0 ? [{ beat: "hit", who: HERO, amount: e.n, blocked: false, by: null }] : []),
@@ -518,9 +522,12 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   // A Hundred Days shuts its one by itself: a beat, then its cell on the caged event after.
   locked: (_e, _cue, at) => [hold(HOLD.door, at)],
   burst: (_e, cue, at) => burstBeats(cue, at),
-  // Everything in the cage calms, back to its nerve or halfway there (Duck): its stamp on each, and a moment for the
-  // plate's push to fall.
-  calmed: (e, cue, at) => (e.n === 0 ? [] : [hold(HOLD.power, at, e.n), ...[...insideAt(cue, at)].flatMap((uid) => stampOn(thingFigure(uid), "calm", at))]),
+  // Everything in the cage calms, back to its nerve or halfway there (Duck), or the one thing it names (There, There):
+  // its stamp on each, and a moment for the plate's push to fall.
+  calmed: (e, cue, at) => {
+    const foe = foeOf(e);
+    return e.n === 0 ? [] : [hold(HOLD.power, at, e.n), ...(foe === null ? [...insideAt(cue, at)] : [foe]).flatMap((uid) => stampOn(thingFigure(uid), "calm", at))];
+  },
   // A hider found: its Hiding chip goes and its intent shows.
   found: (_e, _cue, at) => [hold(HOLD.power, at)],
   prized: (e, _cue, at) => {
@@ -551,6 +558,9 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     return foe === null ? [] : stampOn(thingFigure(foe), MARK_GLYPH.parts, at);
   },
   allOne: () => [],
+  // The deals' (cage/deals.ts): the cards' own flights show a hand that comes back; a card gone for good holds a moment.
+  back: () => [],
+  gone: (_e, _cue, at) => [hold(HOLD.power, at)],
   // Core's `arrived` brings the figure in; the cage's is its word for it.
   arrived: () => [],
   // A guard's Cut the Bars: its act's attack is set on the act's start, and the bars it took hold a moment.
@@ -625,7 +635,13 @@ function brawlBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
 }
 const isBrawl = (e: BeastEvent): boolean => e.e === "mech" && e.by === CAGE && e.ev === "build:brawl";
 
+/** A pool family's events that say what a card did to one thing, as the mark that thing then wears. */
+const FAMILY_STAMPS: Readonly<Partial<Record<string, GlyphName>>> = { "clean:stopped": MARK_GLYPH.stopped, "clean:halved": MARK_GLYPH.halved };
+
 function cageBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
+  const mark = FAMILY_STAMPS[e.ev];
+  const foe = foeOf(e);
+  if (mark !== undefined && foe !== null) return stampOn(thingFigure(foe), mark, at);
   const of = (CAGE_BEATS as Readonly<Record<string, (e: Mech, cue: EventCue, at: At) => readonly Beat[]>>)[e.ev] ?? FAMILY_BEATS[e.ev];
   return of !== undefined ? of(e, cue, at) : isBrawl(e) ? brawlBeats(e, cue, at) : [];
 }
@@ -693,19 +709,22 @@ function aimOf(play: Block<BeastEvent>, at: At): number | null {
 /**
  * A play's start: his act for the card, the card's own flight, and his attack for its blows. The act goes to what the card
  * scares, or with no blow of its own to the thing it is about (`aimOf`), and all the card does waits for its blow. With
- * blows it runs as long as they do: he stays for the last of them (the shell's `Act.at`).
+ * blows it runs as long as they do: he stays for the last of them (the shell's `Act.at`), and where a thing then runs in,
+ * until it does (`ran`).
  */
 function playBeats(play: Block<BeastEvent>, at: At): readonly Beat[] {
   const face = faceOf(play, at);
   const scare = scareOf(play, at);
   const uid = cardOf(play);
-  const act = face === null ? null : actNamed(artSlug(face.card));
+  // With motion off he goes nowhere: the pose he always had.
+  const act = face === null || at.level === "off" ? null : actNamed(artSlug(face.card));
   const goes = act === null || !goesTo(act) || scare !== null ? null : aimOf(play, at);
+  const waits = act !== null && goesTo(act) && flat(play).some((e) => isCage(e, "ran"));
   return [
-    { beat: "pose", who: HERO, pose: face === null ? "play" : artSlug(face.card), as: "play", ...(act === null || scare !== null ? {} : { ms: ACT_MS }), ...(goes === null ? {} : { at: [thingFigure(goes)] }) },
+    { beat: "pose", who: HERO, pose: face === null || act === null ? "play" : waits ? staying(artSlug(face.card)) : artSlug(face.card), as: "play", ...(act === null || scare !== null ? {} : { ms: ACT_MS }), ...(goes === null ? {} : { at: [thingFigure(goes)] }) },
     ...(uid === null ? [] : [{ beat: "card", uid, from: ZONE.hand, to: ZONE.played } as const]),
     ...(scare === null ? [] : [scare]),
-    ...(act === null || at.level === "off" ? [] : [hold(ACT_LEAD, at)]),
+    ...(act === null ? [] : [hold(ACT_LEAD, at)]),
   ];
 }
 

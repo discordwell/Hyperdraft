@@ -52,9 +52,9 @@ type CardCommon = {
    * must hold, as Junk that `leaves: "never"` stays. Ask beast T7-keep-answer, 2026-12-12 (ledger LN153: a means every
    * deck holds from the first fight to deal with a thing past its nerve; the shop offered to take that card out). A copy
    * beside another may go (beast T5 r5, LN255: kept by kind, six of the starter's ten could never leave, and the remover
-   * thinned only the four cards left). Absent: the shop may take it.
+   * thinned only the four cards left). "every": it takes no copy of it (delve's bodies, 2026-12-22). Absent: the shop may take it.
    */
-  readonly kept?: true;
+  readonly kept?: true | "every";
   /**
    * A basic card, which a module's setting adds to the deck and takes out of it, free, between fights (mechanic.ts
    * `Settings`; ask T3-settings, LN2030: pelagic's basic sources). The shop's paid removal never offers it and the
@@ -1298,6 +1298,13 @@ export type Content = {
    * `narrated` is, and the hero's own words are drawn under his name.
    */
   readonly narration?: "marked";
+  /**
+   * The deal the run plays under, by its id (deals.ts): set by the deal's own tuning and never by a pack, so content with
+   * none hashes as it did before there were deals. A deal's rule reads it by `playsDeal`.
+   */
+  readonly deal?: string;
+  /** The cards and relics a run under this deal is never offered (deals.ts `DealFile.leaves`): no reward, shop shelf, first choice or prize shows them. */
+  readonly notOffered?: readonly string[];
   /**
    * A day of the lead board with one way on and nothing else of the day's own to do (a forced day's one route, rules 120
    * and 132; one lead and no day off; walkBeat alone). `on`: the run goes straight on to that way's fight as the step
