@@ -84,7 +84,7 @@ export const STREETS = {
     for (const [a, b] of [[-9.9, -0.4], [-0.4, 6.8], [6.8, 16.5], [16.5, 26], [-19, -9.9]]) k.road.stroke([[a, 0.4], [a, 5.1], [b, 5.1], [b, 0.4]], { w: 0.17, k: 1.1 })
     k.road.fill([[0, 0.7], [6.4, 0.7], [6.4, 4.8], [0, 4.8]], { k: 0.5, color: '#fff2d2' })
     const m = new Geo(); for (const [x, c] of [[-10, '#8d6bd8'], [-0.4, '#8d6bd8'], [6.8, '#8d6bd8'], [16.5, '#8d6bd8'], [26, '#8d6bd8'], [-19, '#8d6bd8']]) m.at(x, 0.3, -0.8, () => meter(m, c)); put(k, m)
-    const cup = (c) => (h) => { h.with(c, { r: 0.3, d: 0 }, () => { h.at(0, 0.62, 0.42, () => { h.lathe([[0.1, 0], [0.13, 0.22], [0.11, 0.22], [0.1, 0.19]], 12); h.at(0.15, 0.11, 0, [Math.PI / 2, 0, 0], () => hoop(h, 0.06, 0.02, 10, 5)) }) }); h.with('#7a4a34', { r: 0.3, d: 0 }, () => h.at(0, 0.81, 0.42, () => h.lathe([[0.11, 0], [0, 0.005]], 12))) }
+    const cup = (c) => (h) => { h.with(c, { r: 0.3, d: 0 }, () => { h.at(0, 0.55, 0.42, () => { h.lathe([[0.1, 0], [0.13, 0.22], [0.11, 0.22], [0.1, 0.19]], 12); h.at(0.15, 0.11, 0, [Math.PI / 2, 0, 0], () => hoop(h, 0.06, 0.02, 10, 5)) }) }); h.with('#7a4a34', { r: 0.3, d: 0 }, () => h.at(0, 0.74, 0.42, () => h.lathe([[0.11, 0], [0, 0.005]], 12))) }
     const he = k.add(someone({ coat: '#ffffff', hair: '#8a5a3a', long: 1 }, -3.6, 3.32, 2.7, { a: -0.35, pose: 'hold', seed: 3, held: cup('#ffc31f') })), she = k.add(someone({ coat: '#ff8fb4', hair: '#f0d9a0', bun: 1, long: 1 }, 12.5, 3.32, 2.7, { a: -0.75, pose: 'hold', seed: 8, held: cup('#ffffff') }))
     const pell = k.add(someone('pell', 2.7, 0.3, -1.3, { a: -0.1, pose: [[0.26, -0.2, 0.26], [0.26, -0.2, 0.26]] }))
     return { says: pell.mouth, tick(t, fx) { he.nod(t, 0.3); she.nod(t, 0.3); pell.nod(t, 0.4); steam(fx, -3.8, 4.9, 3.4, t, 0.8); steam(fx, 12, 4.9, 3.2, t + 1, 0.8)
@@ -164,7 +164,7 @@ export const STREETS = {
         g.at(-0.2, 0, 0.75, () => {
           g.with(WHITE, () => { for (const s of [-1, 1]) for (const q of [-1, 1]) g.bar([s * 1.5, 0, q * 0.4], [s * 1.5, 0.7, q * 0.4], 0.06, 5) }); for (let i = 0; i < 12; i++) g.with(i % 2 ? '#fffaf0' : '#ffcf24', { r: 0.9, d: 0 }, () => { g.box(-1.65 + i * 0.3, 0.7, 0, 0.3, 0.08, 1.1, { bev: 0 }); g.box(-1.65 + i * 0.3, 0.34, 0.53, 0.3, 0.38, 0.05, { bev: 0 }) })
           g.at(0.75, 0.78, 0, () => { pitcher(g) }); for (const [x, z] of [[-1.5, 0.2], [-1.15, 0.25], [-1.35, -0.1]]) g.at(x, 0.78, z, () => g.with('#ff8fb4', { r: 0.4, d: 0 }, () => g.lathe([[0.1, 0], [0.14, 0.32], [0.12, 0.32], [0.1, 0.05]], 10)))
-          g.with({ c: '#ffdf2e', r: 0.5, d: 0 }, () => { for (const [x, y, z] of [[-0.55, 0.92, 0.1], [-0.25, 0.92, 0.22], [-0.4, 0.92, -0.15], [-0.4, 1.12, 0.05]]) g.scale(1, 1, 1, () => ball(g, x, y, z, 0.16, 8)) })
+          g.with({ c: '#ffdf2e', r: 0.5, d: 0 }, () => { for (const [x, y, z] of [[-0.55, 0.92, 0.1], [-0.25, 0.92, 0.22], [-0.4, 0.92, -0.15], [-0.4, 1.12, 0.05]]) blob(g, x, y, z, 0.16, 10) })
         })
       })
     })
@@ -181,10 +181,10 @@ export const STREETS = {
     const g = new Geo(), mum = put(k, (tug(g, '#ff5a63', '#fff0d6', '#39a7b8', [0.05, 0.1, 1]), g)); mum.scale.setScalar(1.5)
     const one = (look) => { const s = new Geo(); tug(s, '#ffcf2e', '#fff6e4', '#ff6a5c', look); return s.bake({ maxEdge: 0.9 }) }
     const line = k.add(many(one([0.45, 0.05, 1]), 5)), last = k.add(many(one([1, 0.35, 0]), 1)); last.scale.setScalar(0.62)
-    const jo = k.add(someone('jo', 0.2, 0, 5.8, { a: -0.8, pose: [[0.42, 0.12, 0.2], [0.42, 0.12, 0.2]] })), M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), E = new T.Euler(), one3 = new T.Vector3(0.62, 0.62, 0.62), hop = (t, i) => Math.abs(Math.sin(t * 2.6 - i * 0.7)) * 0.16
+    const jo = k.add(someone('jo', 0.2, 0, 5.8, { a: -0.8, pose: [[0.42, 0.12, 0.2], [0.42, 0.12, 0.2]] })), M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), E = new T.Euler(), small = new T.Vector3(0.62, 0.62, 0.62), hop = (t, i) => Math.abs(Math.sin(t * 2.6 - i * 0.7)) * 0.16
     return { says: jo.mouth, tick(t, fx) {
       mum.position.set(10.4, Math.abs(Math.sin(t * 1.8)) * 0.08, -2.4); mum.rotation.z = Math.sin(t * 1.8) * 0.02
-      for (let i = 0; i < 5; i++) line.setMatrixAt(i, M.compose(P.set(5.2 - i * 2.55, hop(t, i), -2.3 + Math.sin(i * 2) * 0.15), Q.setFromEuler(E.set(0, 0, Math.sin(t * 2.6 - i * 0.7) * 0.05)), one3)); line.instanceMatrix.needsUpdate = true
+      for (let i = 0; i < 5; i++) line.setMatrixAt(i, M.compose(P.set(5.2 - i * 2.55, hop(t, i), -2.3 + Math.sin(i * 2) * 0.15), Q.setFromEuler(E.set(0, 0, Math.sin(t * 2.6 - i * 0.7) * 0.05)), small)); line.instanceMatrix.needsUpdate = true
       last.position.set(-7.4, 0, -1.2); last.rotation.set(0, -1.25, Math.sin(t * 1.3) * 0.05); jo.nod(t, 0.5); steam(fx, 8.7, 5.4, -2.4, t, 1.5); for (let i = 0; i < 5; i++) steam(fx, 4.5 - i * 2.55, 2.3 + hop(t, i), -2.3, t + i * 0.37, 0.5, 3) } }
   } },
 
@@ -231,7 +231,7 @@ export const STREETS = {
     g.with('#5a4a86', { r: 0.5, d: 0 }, () => g.box(0, 2.35, -0.85, 7.0, 0.22, 0.5)); g.at(1.35, 2.42, -1.15, [1.12, 0, 0], () => { g.with('#43305f', { r: 0.4, d: 0 }, () => { hoop(g, 0.78, 0.1, 28, 8); for (const a of [0, 2.1, 4.2]) g.bar([0, 0, 0], [Math.sin(a) * 0.75, 0, Math.cos(a) * 0.75], 0.07, 5) }); g.with('#ffc31f', { r: 0.3, d: 0 }, () => g.lathe([[0.24, -0.05], [0.24, 0.08], [0, 0.12]], 16)) })
     g.with('#2c2547', { r: 0.5, d: 0 }, () => { for (const x of [-2.6, 0.6]) g.bar([x, 2.52, -0.42], [x + 1.5, 2.95, -0.5], 0.045, 4) })
     g.with(WHITE, () => g.bar([-3.6, 3.0, -0.7], [-4.6, 2.85, -0.3], 0.07, 6)); g.with(green, () => g.box(-4.95, 2.2, -0.2, 0.95, 1.25, 0.4, { bev: 0.12, bb: 0.12 }))
-    S.funnel(g, -4.6, 1.4, -7.4, 1.05, 5.0, { rake: 0, band: HUE.stop }); g.with('#8d6bd8', { r: 0.4, d: 0 }, () => { for (const x of [-2, 2]) g.bar([x, 5.4, -2.4], [x, 6.0, -2.4], 0.1, 6) })
+    S.funnel(g, -4.6, 1.4, -7.4, 1.05, 5.0, { rake: 0, band: HUE.stop }); g.with('#8d6bd8', { r: 0.4, d: 0 }, () => { for (const x of [-1.8, 1]) g.bar([x, 5.4, -2.4], [x, 6.0, -2.4], 0.1, 6) })
     put(k, g, { cell: 0.1 })
     const sign = S.student().parts.sign; sign.removeFromParent(); sign.scale.setScalar(1.5); sign.position.set(-0.4, 5.6, -2.4); k.add(sign)
     const pell = k.add(someone('pell', -1.75, 2.55, -2.1, { a: 0.12, sit: true, pose: [[-0.02, -0.26, 0.2], [-0.02, -0.26, 0.2]] }))
@@ -275,7 +275,7 @@ function ferry(g, r) {
 }
 /** Lemonade in a glass pitcher as tall as the ones who made it. */
 function pitcher(g) {
-  g.with({ c: '#ffe23a', g: 0.35, r: 0.12, d: 0 }, () => g.lathe([[0.4, 0.05], [0.52, 0.5], [0.46, 1.0], [0, 1.0]], 20)); g.with({ c: '#e6f6ff', r: 0.05, m: 0.3, d: 0 }, () => { g.lathe([[0.44, 0], [0.44, 0.05]], 20); g.lathe([[0.46, 1.0], [0.42, 1.2], [0.5, 1.42], [0.46, 1.42], [0.38, 1.2], [0.42, 1.02]], 20); g.at(0.62, 0.72, 0, [Math.PI / 2, 0, 0], () => g.lathe(Array.from({ length: 9 }, (_, i) => { const a = i / 8 * 6.28318; return [0.36 + Math.cos(a) * 0.07, Math.sin(a) * 0.07] }), 14, { from: -1.9, to: 1.9 })) })
+  g.with({ c: '#ffe23a', g: 0.35, r: 0.12, d: 0 }, () => { turned(g, [[0.4, 0.05], [0.48, 0.25], [0.52, 0.5], [0.51, 0.75], [0.46, 1.0]], 24); g.lathe([[0.46, 1.0], [0, 1.0]], 24) }); g.with({ c: '#e6f6ff', r: 0.05, m: 0.3, d: 0 }, () => { g.lathe([[0.44, 0], [0.44, 0.05]], 20); g.lathe([[0.46, 1.0], [0.42, 1.2], [0.5, 1.42], [0.46, 1.42], [0.38, 1.2], [0.42, 1.02]], 20); g.at(0.62, 0.72, 0, [Math.PI / 2, 0, 0], () => g.lathe(Array.from({ length: 9 }, (_, i) => { const a = i / 8 * 6.28318; return [0.36 + Math.cos(a) * 0.07, Math.sin(a) * 0.07] }), 14, { from: -1.9, to: 1.9 })) })
   g.with('#fff7c0', { r: 0.4, d: 0 }, () => { for (const [x, z] of [[-0.12, 0.1], [0.2, -0.1]]) g.at(x, 1.0, z, () => g.box(0, 0, 0, 0.24, 0.12, 0.24, { bev: 0.03 })) }); g.with('#ff5f9a', { r: 0.4, d: 0 }, () => g.bar([0.05, 0.9, 0.1], [-0.3, 1.95, 0.1], 0.04, 6))
 }
 /** A tugboat with lamps for eyes, bow to +X. look: where the eyes look. */

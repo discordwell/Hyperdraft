@@ -7,13 +7,14 @@ import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { terms } from "../wiki/terms.ts";
 import { board } from "./board.tsx";
 import { CSS } from "./css.ts";
-import type { Fought, Model, Shape } from "./engine.ts";
+import type { Fought, Model, Picked, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
 import { FightPage } from "./fight.tsx";
 import { Handbook } from "./handbook/over.tsx";
 import { fresh, letGo, update } from "./local.ts";
 import { Looking } from "./look.tsx";
-import { ChartPage, DockPage, EndPage, OfferPage, PickPage, ShopPage, Title } from "./screens.tsx";
+import { ChartPage, DockPage, OfferPage, PickPage, ShopPage, Title } from "./screens.tsx";
+import { END_CSS, EndPage } from "./ending.tsx";
 import { SEAM_CSS, SeamPage } from "./seam.tsx";
 import { SOUND } from "./sound/index.ts";
 import { STOP_CSS, StopPage } from "./stop.tsx";
@@ -25,7 +26,7 @@ const styled = (Of: View<Shape>): View<Shape> => (props) => {
   if (document.getElementById("bs-css") === null) {
     const at = document.createElement("style");
     at.id = "bs-css";
-    at.textContent = CSS + VOICES_CSS + STOP_CSS + SEAM_CSS;
+    at.textContent = CSS + VOICES_CSS + STOP_CSS + SEAM_CSS + END_CSS;
     document.head.append(at);
   }
   return <><Of {...props} /><Handbook /></>;
@@ -63,11 +64,12 @@ export default defineGame<Shape>({
   stage: { poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => "<svg xmlns='http://www.w3.org/2000/svg'/>" }), pool: null },
   slice: {
     init: () => fresh,
-    model: (i): Model => ({ obs: i.shown ?? i.obs, newest: i.obs, purse: i.view ?? { hull: 0, hullMax: 1, gold: 0 }, legal: new Set(i.legal.map((l) => l.key)), local: i.local, shell: i.shell }),
+    model: (i): Model => ({ obs: i.shown ?? i.obs, newest: i.obs, purse: i.view ?? { hull: 0, hullMax: 1, gold: 0 }, legal: new Set(i.legal.map((l) => l.key)), local: i.local, shell: i.shell, profile: i.profile }),
     update: (local, msg) => update(local, msg),
     onStep(step, local) {
       const fought = step.shown.find((e): e is Fought => "e" in e && e.e === "fought");
-      return { ...local, picked: null, look: null, played: fought === undefined ? null : { n: (local.played?.n ?? 0) + 1, step: fought } };
+      const picked = step.shown.find((e): e is Picked => "e" in e && e.e === "card");
+      return { ...local, picked: null, look: null, last: picked ?? null, played: fought === undefined ? null : { n: (local.played?.n ?? 0) + 1, step: fought } };
     },
     cancel: letGo,
   },

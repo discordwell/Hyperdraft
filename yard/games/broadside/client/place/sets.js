@@ -5,9 +5,11 @@ import { lerp } from '../board/look/kit.js'
 import * as S from '../board/look/ships.js'
 import { film, Paint, lot, streetLamps, trafficLight } from '../board/look/road.js'
 import { Fx, honk, smoke } from '../board/look/effects.js'
+import { her } from '../her.js'
 import { gnats, post } from './props.js'
 import { gift, prize, won } from './cabin.js'
 import { map } from './map.js'
+import { garage, station } from './shops.js'
 
 /** a sign turned a little towards the eye, as a sign on a road is */
 const FACING = { x: [1, 0, 0.10], y: [0, -1, 0] }
@@ -29,7 +31,7 @@ const kerb = {
     sc.add(streetLamps([[-15, -3.9, Math.PI / 2], [-1.5, -3.9, Math.PI / 2], [26, -3.9, Math.PI / 2]].map(([x, z, a]) => ({ x, z, a })), road)); sc.add(road.done())
     sc.add(S.fleet([{ kind: 'saloon', x: -14, z: -0.6, a: 0, c: '#7fb3d8' }, { kind: 'van', x: -25, z: -0.6, a: 0, c: '#d490ae' }, { kind: 'barge', x: 34, z: 8.6, a: 0, c: '#ffc31f' }]))
     const posts = [4.6, 6.1].map((h) => post([{ x: 5.8, z: -4.15, h }, { x: 8.2, z: -4.15, h }])); sc.add(...posts)
-    const you = S.student(); you.parts.sign.scale.setScalar(1.75); you.parts.sign.position.y += 0.1; sc.add(you); you.place(0, 0, 0)
+    const you = her('kerb'); sc.add(you); you.place(0, 0, 0)
     const light = trafficLight(20.4, -5.2, { show: 'red', face: Math.PI / 2 + 0.5 }); sc.add(light)
     const plan = new Paint({ order: -30, y: 0.05 }), fx = new Fx({ puffs: 200, flares: 40, rings: 20, streaks: 60, shards: 10 }); sc.add(plan, fx)
     const fly = gnats(sc, 46, (k, t, i) => { const s = (k[0] + t * (0.008 + k[1] * 0.008)) % 1; return [lerp(-34, 40, i % 2 ? s : 1 - s), 1.0 + k[2] * 6, lerp(-9, 9, k[3]) + Math.sin(s * 20 + i) * 1.2, i % 2 ? 0 : Math.PI] })
@@ -58,4 +60,4 @@ const street = {
   },
 }
 
-export const SETS = { kerb, street, gift, won, prize, map }
+export const SETS = { kerb, street, gift, won, prize, map, station, garage }

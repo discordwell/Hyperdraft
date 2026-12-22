@@ -6,6 +6,7 @@ import { Geo, many, rng, lerp, clamp, smooth, area, inset, rect, col } from '../
 import * as S from '../board/look/ships.js'
 import { film, Paint, guardRail, along } from '../board/look/road.js'
 import { Fx, smoke } from '../board/look/effects.js'
+import { her } from '../her.js'
 import { gnats } from './props.js'
 
 const HALF = 2.3, PLAZA = 6.2, DOM = [-78, 78, -52, 46], STEP = 0.75
@@ -88,8 +89,8 @@ export const map = {
   reach: 60, lit: [0, 0], haze: [60, 0.0015, 0, 1],
   eye: () => ({ at: [0, 200, 95], to: [0, 0, 0], wide: 0.462, tall: 0.2, near: 60 }),
   build(st, act) {
-    const sc = st.scene, you = S.student({ door: true }), [make, size] = BOSS[act] ?? BOSS.dawn, boss = make(), plan = new Paint({ order: -30, y: 0.06 }), fx = new Fx({ puffs: 160, flares: 20, rings: 12, streaks: 20, shards: 4 })
-    you.scale.setScalar(0.62); you.parts.sign.scale.setScalar(1.5); boss.scale.setScalar(size); sc.add(you, boss, plan, fx); const fly = gnats(sc, 60, (k, t, i) => { const s = (k[0] + t * (0.005 + k[1] * 0.006)) % 1; return [lerp(-60, 60, i % 2 ? s : 1 - s), 2 + k[2] * 3, lerp(-28, 28, k[3]) + Math.sin(s * 20 + i) * 2, i % 2 ? 0 : Math.PI] })
+    const sc = st.scene, you = her('map'), [make, size] = BOSS[act] ?? BOSS.dawn, boss = make(), plan = new Paint({ order: -30, y: 0.06 }), fx = new Fx({ puffs: 160, flares: 20, rings: 12, streaks: 20, shards: 4 })
+    boss.scale.setScalar(size); sc.add(you, boss, plan, fx); const fly = gnats(sc, 60, (k, t, i) => { const s = (k[0] + t * (0.005 + k[1] * 0.006)) % 1; return [lerp(-60, 60, i % 2 ? s : 1 - s), 2 + k[2] * 3, lerp(-28, 28, k[3]) + Math.sin(s * 20 + i) * 2, i % 2 ? 0 : Math.PI] })
     let key = '', still = null, d = null, t0 = 0, now = 0
     return {
       set(data) {
