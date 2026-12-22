@@ -6,7 +6,7 @@
 // Two checks. Every text of nine whole runs is held as recorded, so a sentence that changes is seen: three runs each of
 // two small test games, and three of the first game as frozen in fixtures/, each into its third act. Until 2026-12-22
 // the record was of the live first game, and each new card or fight of it made the record false. These contents stand
-// still, and the players here read nothing but the actions offered, so no change to a game or a bot touches it. When the
+// still, and the players here know only what is on the screen, so no change to a game or a bot touches it. When the
 // text code or the rules change on purpose, record it again:
 //
 //   node_modules/.bin/vitest run --project game packages/sim/test/text-digest.test.ts -u
