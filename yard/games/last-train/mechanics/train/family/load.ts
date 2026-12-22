@@ -523,8 +523,8 @@ export const LOAD: Family<
     fewerCinders: { stack: "add", says: (a) => alone(`a Highball throws ${a.n} fewer ${a.n === 1 ? "Cinder" : "Cinders"}`), worth: (a) => a.n },
     softCinders: { stack: "least", says: (a, w) => alone(`a Cinder you hold at the end of your turn burns you for ${a.n}, not ${w.ash.burn}`), worth: () => 0.5 },
     moreHeat: { stack: "times", says: (a) => clause(`your carriages generate ${asMuch(a.n)} Heat`), worth: (a) => (a.n - 1) * MEANS.heat * PRICE.heat },
-    burnLate: { stack: "add", says: (a) => alone(`alight carriages last ${a.n === 1 ? "a turn" : `${numberWord(a.n)} turns`} longer`), worth: (a) => a.n },
-    fireproof: { stack: "any", says: (a, w) => alone(`${carriagesOf(a.who, w)} never burns up`), worth: () => 2 },
+    burnLate: { stack: "add", says: (a) => alone(`alight carriages burn up ${a.n === 1 ? "a turn" : `${numberWord(a.n)} turns`} later`), worth: (a) => a.n },
+    fireproof: { stack: "any", says: (a, w) => alone(`${carriagesOf(a.who, w)} never burns up`, "when it would, its fire goes out"), worth: () => 2 },
     spareFires: {
       stack: "add",
       says: (a) => alone(a.n === 1 ? "the first carriage that would burn up each fight doesn't: its fire goes out" : `the first ${numberWord(a.n)} carriages that would burn up each fight don't: their fires go out`),
@@ -536,6 +536,6 @@ export const LOAD: Family<
       worth: () => HERD * COW,
     },
     // A cow counts in every hit of its carriage and in every card that counts cows, so twice in a turn or so.
-    cowsCount: { stack: "times", says: (a) => alone(`every cow counts ${times(a.n)}`), worth: (a) => (a.n - 1) * 2 * HERD * COW },
+    cowsCount: { stack: "times", says: (a) => alone(`every cow counts as ${numberWord(a.n)}`), worth: (a) => (a.n - 1) * 2 * HERD * COW },
   },
 };

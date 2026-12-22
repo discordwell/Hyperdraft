@@ -25,7 +25,7 @@ describe("the Dining Car's cards", () => {
       grows: [SCALE_COUNTS.drawn],
     },
     whistle_stop: { says: "Play: Deal # damage for each extra card drawn this turn. Couple: Deal # damage for each extra card drawn this turn.", grows: [SCALE_COUNTS.drawnPast] },
-    kitchen_car: { says: "Play: Deal # damage for each card you've played this turn. Couple: Whenever you play a card, deal # damage.", grows: [SCALE_COUNTS.cardsPlayed] },
+    kitchen_car: { says: "Play: Deal # damage for each card you've played this turn, this one too. Couple: Whenever you play a card, deal # damage.", grows: [SCALE_COUNTS.cardsPlayed] },
     milk_run: { says: "Play: Deal # damage and draw a card. Couple: Deal # damage; # if you've drawn an extra card this turn." },
     graze: {
       says: "Play: Gain # Block. The next card you play this turn costs # less. Couple: Every third card you play in a turn, gain # Block.",

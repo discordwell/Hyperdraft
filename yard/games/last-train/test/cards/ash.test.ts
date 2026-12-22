@@ -45,8 +45,8 @@ describe("the Ash cards", () => {
       grows: [SCALE_COUNTS.cinders],
     },
     fire_drill: {
-      says: "Play: Gain # Block. Put out every fire on your train. Couple: Alight carriages last a turn longer.",
-      plus: "Play: Gain # Block. Put out every fire on your train. Couple: Alight carriages last two turns longer.",
+      says: "Play: Gain # Block. Put out every fire on your train. Couple: Alight carriages burn up a turn later.",
+      plus: "Play: Gain # Block. Put out every fire on your train. Couple: Alight carriages burn up two turns later.",
     },
     slingshot: { says: "Play: Put # Cinders in your hand. This turn you can play Cinders for free. Each deals # damage. Couple: You can play Cinders for free. Each deals # damage.", grows: [SCALE_COUNTS.cinders] },
     ashes_to_ashes: { says: "Play: Put # Cinders in your hand, then burn every Cinder in it. Deal # damage to every foe for each. Couple: Whenever a Cinder burns, deal # damage to every foe.", grows: [SCALE_COUNTS.cinders] },

@@ -382,7 +382,7 @@ export const PASS: Family<
     tuned: { stack: "any", says: tunedSays, worth: (a) => (howMany(a.who) * ONE_MORE) / 2 },
     boxcars: {
       stack: "add",
-      says: (a) => (a.n === 1 ? alone("an empty boxcar rides at the back in every fight", "it does nothing, and it takes a hit like any carriage") : alone(`${numberWord(a.n)} empty boxcars ride at the back in every fight`, "they do nothing, and they take a hit like any carriage")),
+      says: (a) => (a.n === 1 ? alone("a boxcar rides behind your carriages in every fight", "it does nothing, and it takes a hit like any carriage") : alone(`${numberWord(a.n)} boxcars ride behind your carriages in every fight`, "they do nothing, and they take a hit like any carriage")),
       worth: (a) => a.n * 1.5,
     },
     noWideOpen: { stack: "any", says: () => alone("you can't go Wide open"), worth: () => -2 },

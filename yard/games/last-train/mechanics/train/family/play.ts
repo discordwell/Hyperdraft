@@ -69,7 +69,7 @@ export const PLAY: Family<never, "cardsPlayed" | "laid", "played" | "coupled", "
   tallies: {
     cardsPlayed: {
       reads: (ctx) => ctx.s.turn.count.played ?? 0,
-      each: "card you've played this turn",
+      each: { played: "card you've played this turn, this one too", coupled: "card you've played this turn" },
       many: "cards you've played this turn",
       asks: (least) => `if you've played ${least === 1 ? "a card" : `${numberWord(least)} cards`} this turn`,
       mean: 2,

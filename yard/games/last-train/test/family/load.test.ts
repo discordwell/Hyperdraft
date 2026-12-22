@@ -111,7 +111,7 @@ describe("Stampede: damage for each cow aboard your train", () => {
 
   it("says so", () => {
     expect(playedSays(all(5), { do: "gather", who: "cab" })).toBe("Deal 5 damage to every foe for each cow aboard your train. The cows go back to the cab.");
-    expect(fittingWords([{ do: "while", what: "cowsCount", n: 3 }])).toBe("Every cow counts three times.");
+    expect(fittingWords([{ do: "while", what: "cowsCount", n: 3 }])).toBe("Every cow counts as three.");
   });
 });
 
@@ -307,7 +307,7 @@ describe("Fire Drill: fires put out, or longer lived", () => {
 
   it("says so", () => {
     expect(playedSays(...drill)).toBe("Gain 8 Block. Put out every fire on your train.");
-    expect([1, 2].map((n) => coupledSays({ do: "while", what: "burnLate", n }))).toEqual(["Alight carriages last a turn longer.", "Alight carriages last two turns longer."]);
+    expect([1, 2].map((n) => coupledSays({ do: "while", what: "burnLate", n }))).toEqual(["Alight carriages burn up a turn later.", "Alight carriages burn up two turns later."]);
   });
 });
 
@@ -343,7 +343,7 @@ describe("Fireproof Paint and Fire Bucket: carriages that don't burn up", () => 
   });
 
   it("say so", () => {
-    expect(fittingWords([{ do: "while", what: "fireproof", who: "front" }])).toBe("Your front carriage never burns up.");
+    expect(fittingWords([{ do: "while", what: "fireproof", who: "front" }])).toBe("Your front carriage never burns up. When it would, its fire goes out.");
     expect(fittingWords([{ do: "while", what: "spareFires", n: 2 }])).toBe("The first two carriages that would burn up each fight don't: their fires go out.");
   });
 });
