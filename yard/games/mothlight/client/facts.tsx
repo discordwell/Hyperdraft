@@ -36,7 +36,9 @@ function heldChip(p: PartView): { readonly glyph: string; readonly n: number | n
 }
 
 export const facts: FactsTable<Shape> = {
-  budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 12 },
+  // His wins in a row (2026-12-22): 8 words on the title, 14 on the new-run page with what a new run gives up, and 18 on
+  // an ending with what beat Pip and the ways to another run.
+  budgets: { title: 24, newRun: 30, run: 40, reward: 30, service: 40, rest: 20, ending: 30 },
   paid: (field, log) => {
     if (field !== "energy") return undefined;
     for (const cue of cuesOf(log)) {
