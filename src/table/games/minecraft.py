@@ -7,13 +7,15 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action
 from src.ai.minecraft import registry
-from src.ai.minecraft.bot import Bot
+from src.ai.minecraft.bot import Bot, answer
 from src.ai.minecraft.port import PORT, ROW, SEATS, MinecraftGame, act_id, materials
 from src.cards.minecraft.world import DECKS, KEYWORDS
 from src.engine import minecraft_core as C
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
+
+QUICK_TURNS = 80  # of a match played out to weigh a line
 
 NAMES = {
     "builder": ("Builder", "A village behind walls and torches, working until its golems march."),
@@ -22,8 +24,6 @@ NAMES = {
     "compleated": ("Compleated Dominion", "Oil that no Bed wakes you from, and three praetors behind it."),
     "horrors": ("Box of Horrors", "Things that strike from the dark, steal your hand and put out your torches."),
 }
-FACES = {"builder": "Iron Golem", "miner": "Diamond Sword", "raider": "Creeper", "compleated": "Atraxa, Grand Unifier",
-         "horrors": "The Man from the Fog"}
 
 
 def _named(amounts: tuple) -> dict[str, int]:
@@ -40,13 +40,16 @@ class Minecraft(TableGame):
     id, name, port = "minecraft", "Minecraft", PORT
 
     def decks(self) -> list[Deck]:
-        return [Deck(key, NAMES[key][0], NAMES[key][1], FACES[key]) for key in DECKS]
+        return [Deck(key, NAMES[key][0], NAMES[key][1]) for key in DECKS]
 
     def first_match(self) -> tuple[str, str]:
         return "raider", "miner"
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
+
+    def heard(self, game: MinecraftGame, action: Action) -> str:
+        return PORT.heard(game, action)
 
     def library(self, game: MinecraftGame, seat: str) -> list[str]:
         w = game.world
@@ -86,7 +89,8 @@ class Minecraft(TableGame):
             told = {"id": SEATS[i], "health": max(0, s.hp), "max_health": C.HEALTH, "oil": s.oil, "oil_limit": C.OIL,
                     "materials": dict(zip(C.MATERIALS, s.mats)), "hand": hand, "hand_size": len(s.hand), "library": len(s.library),
                     "graveyard": [face(c) for c in s.grave], "gear": {slot: face(c) if c else None for slot, c in zip(C.SLOTS, s.gear)},
-                    "strike": C.fist(w, i), "armor": C.armor(w, i), "acted": s.acted, "bed": rest.id if rest else None,
+                    "strike": C.fist(w, i), "armor": C.armor(w, i), "acted": s.acted,
+                    "stands": "home" if s.out is None else C.LANES[s.out], "bed": rest.id if rest else None,
                     "base": [{"piece": piece(w.pieces[p]) if p else None, "lit": C.square_lit(w, i, q)} for q, p in enumerate(w.grid[i])]}
             if own:
                 told["crafts"] = {name: _named(C.recipe_cost(w, i, name)) for name in C.RECIPES}
@@ -144,6 +148,14 @@ class Minecraft(TableGame):
         return out
 
     # ── what an AI at the table asks of our search ──────────────────────────
+
+    def play_out(self, game: MinecraftGame, seat: str, seed: int) -> float:
+        w, me = game.world, SEATS.index(seat)
+        for _ in range(QUICK_TURNS):
+            if w.over is not None:
+                break
+            answer(w)
+        return 0.5 if w.over not in (0, 1) else float(w.over == me)
 
     def lines(self, game: MinecraftGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         found = Bot(seat, "hard", random.Random(seed)).lines(game.world, seconds, time.monotonic)
@@ -214,7 +226,8 @@ def _told(board: dict[str, Any]) -> str:
         gear = [one(g) for g in s["gear"].values() if g]
         out.append(f"{word}: {val(s['health'])} health, {'a Bed to wake in' if s['bed'] else 'no Bed'}, oil {val(s['oil'])} of {s['oil_limit']},"
                    f" own strike {val(s['strike'])}, armor {val(s['armor'])}{', ' + '; '.join(gear) if gear else ''}."
-                   f" {'Has acted' if s['acted'] is True else 'May act'}. Materials: {_mats(s['materials'])}. Deck {val(s['library'])}.")
+                   f" {'Has acted' if s['acted'] is True else 'May act'}, stands {'at ' if s['stands'] == 'home' else 'in the '}{val(s['stands'])}."
+                   f" Materials: {_mats(s['materials'])}. Deck {val(s['library'])}.")
         held = [q["piece"] for q in s["base"] if q["piece"]]
         out.append(f" base: {'; '.join(one(p, True) for p in held) or 'empty'}")
         dark = [f"{ROW[n // 3]} {C.LANES[n % 3]}" for n, q in enumerate(s["base"]) if q["lit"] is False and not q["piece"]]

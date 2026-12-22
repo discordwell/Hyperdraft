@@ -1,6 +1,6 @@
 """Measured matches: replay, determinism, no clock, the balance shape and the port loop.
 
-SCP's legacy bots are the real path (``src/ai/scp/registry.py``); a take-1-or-2
+SCP's quick bots are the real path (``src/ai/scp/registry.py``); a take-1-or-2
 pile game written here drives ``play_port``.
 """
 from __future__ import annotations
@@ -36,7 +36,7 @@ def _games(result: dict[str, Any]) -> list[tuple]:
 # ---------------------------------------------------------------- Proof 1: replay
 PROBE = (
     "from src.ai.core import bench\n"
-    "r = bench.run(bench.load('scp'), 'legacy', 'legacy-easy', 20)\n"
+    "r = bench.run(bench.load('scp'), 'quick', 'random', 20)\n"
     "for g in r['games']:\n"
     "    print('GAME', *g['pairing'], g['index'], g['game'], g['outcome'], g['cause'], g['turns'], g['digest'])\n"
 )
@@ -66,7 +66,7 @@ def _first_game_that_differs(first: dict[str, Any], second: dict[str, Any]) -> s
 
 
 def test_the_same_run_twice_gives_the_same_json_but_for_timing():
-    first, second = (bench.run(SCP, "legacy", "legacy-medium", 12) for _ in range(2))
+    first, second = (bench.run(SCP, "quick", "random", 12) for _ in range(2))
     strip = [json.dumps({k: v for k, v in r.items() if k != "ms"}) for r in (first, second)]
 
     assert strip[0] == strip[1], _first_game_that_differs(first, second)
@@ -75,19 +75,19 @@ def test_the_same_run_twice_gives_the_same_json_but_for_timing():
 
 # ---------------------------------------------------------------- Proof 3: no clock in the path
 def test_clocks_jumping_an_hour_per_call_change_no_game(monkeypatch):
-    plain = bench.run(SCP, "legacy", "legacy-easy", 5)
+    plain = bench.run(SCP, "quick", "random", 5)
     for name in ("perf_counter", "time", "monotonic", "thread_time"):
         hours = itertools.count(0.0, 3600.0)
         monkeypatch.setattr(time, name, lambda hours=hours: next(hours))
-    jumped = bench.run(SCP, "legacy", "legacy-easy", 5)
+    jumped = bench.run(SCP, "quick", "random", 5)
 
     assert _games(jumped) == _games(plain)
-    assert jumped["ms"]["legacy"]["p50"] == pytest.approx(3_600_000)  # the meter did read the jumping clock
+    assert jumped["ms"]["quick"]["p50"] == pytest.approx(3_600_000)  # the meter did read the jumping clock
 
 
 @pytest.fixture(scope="module")
 def mirror() -> dict[str, Any]:
-    return bench.run(SCP, "legacy", "legacy", 200)
+    return bench.run(SCP, "quick", "quick", 200)
 
 
 # ---------------------------------------------------------------- Proof 6: the balance-loop shape
@@ -243,10 +243,10 @@ def test_the_yardstick_prints_the_same_share_whoever_plays_the_matches(tmp_path)
     summaries = []
     for cores in ("1", "2"):
         out = tmp_path / f"{cores}.json"
-        run = subprocess.run([sys.executable, "scripts/yardstick.py", "scp", "legacy", "legacy-easy", "--games", "8",
+        run = subprocess.run([sys.executable, "scripts/yardstick.py", "scp", "quick", "random", "--games", "8",
                               "--cores", cores, "--json", str(out)], cwd=REPO, capture_output=True, text=True, env=env)
         assert run.returncode == 0, run.stdout + run.stderr
-        assert "legacy beats legacy-easy" in run.stdout
+        assert "quick beats random" in run.stdout
         summaries.append(json.loads(out.read_text())["summary"])
     assert summaries[0]["pairs"] == 4
     assert [summaries[0][k] == summaries[1][k] for k in ("share", "first", "turns", "never_played")] == [True] * 4
