@@ -291,7 +291,9 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   // One component for the pictures' panel, made once, so a picture is not drawn again at every change of the page.
   const pictures = dressed(Pictures);
   return {
+    // One page to React, so Maren goes on without a cut from the title to how hard and back.
     title: Title,
+    newRun: Title,
     run: dressed(Run),
     layer: layerOf,
     fight: Fight,

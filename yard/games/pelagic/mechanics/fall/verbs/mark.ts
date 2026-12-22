@@ -6,7 +6,7 @@ import type { EncSim, EnemyUid } from "../../../../../packages/core/src/index.ts
 import { enemyByUid } from "../../../../../packages/core/src/index.ts";
 import type { Cause, FallState, Follower, Who } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
-import { foeMark, foeRead, keepsakeStatic, stands, topOf } from "../floor.ts";
+import { foeMark, foeRead, keepsakeStatic, stands, stingWears, topOf } from "../floor.ts";
 import { FALL_SOURCE, foeTakes, holdsStill, showMarks } from "../foes.ts";
 import { happen, tell } from "../queue.ts";
 import { MOST } from "./food.ts";
@@ -68,3 +68,5 @@ export const NUMB = "numb ";
 export const numb = (s: FallState, uid: EnemyUid, fight: boolean): void => void (s.flags[`${fight ? "" : "turn."}${NUMB}${uid}`] = 1);
 /** What a foe's strikes are weaker by now. */
 export const weakBy = (s: FallState, uid: EnemyUid): number => (s.flags[`${NUMB}${uid}`] === 1 || s.flags[`turn.${NUMB}${uid}`] === 1 ? foeRead(s, uid).stung : 0);
+/** What they will be weaker by as they land: the hunt's turn starts with its Sting, which then has worn off by this much. */
+export const willWeakBy = (es: EncSim, s: FallState, uid: EnemyUid): number => Math.max(0, weakBy(s, uid) - (weakBy(s, uid) > 0 ? stingWears(es, s) : 0));

@@ -216,6 +216,15 @@ export class Water {
     this.take({ t: "play", card: card as never, target: how.at === undefined ? null : this.foe(how.at), ...(text === "" ? {} : { how: text }) });
     return this;
   }
+  /** Plays guests of the hand, one after another, on to a follower. */
+  board(host: string, ...guests: readonly string[]): this {
+    for (const k of guests) {
+      const card = this.cardIn(this.es.enc.piles.hand, k);
+      if (card === undefined) throw new Error(`no ${k} in the hand: ${this.hand.join(", ")}`);
+      this.take({ t: "play", card: card as never, target: null, how: `on=f${this.follower(host).id}` });
+    }
+    return this;
+  }
   act(k: string, how: Let = {}): this {
     const at = how.at === undefined ? "" : `>e${this.foe(how.at)}`;
     const named = this.things(how.name ?? []);
@@ -333,8 +342,8 @@ export type After = Partial<Pick<Water, "floor" | "kin" | "hand" | "spent" | "de
 export type Row = readonly [given: Given, does: (w: Water) => unknown, after: After];
 
 /** Plays a row, and gives what came of it beside what it says. */
-export function played([given, does, after]: Row): { readonly is: object; readonly said: object } {
-  const w = new Water(given);
+export function played([given, does, after]: Row, pack: Game = game): { readonly is: object; readonly said: object } {
+  const w = new Water(given, pack);
   does(w);
   const { also, ...said } = after;
   const is = Object.fromEntries(Object.keys(said).map((k) => [k, w[k as keyof typeof said]]));
