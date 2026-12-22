@@ -9,6 +9,7 @@ import { comingAfter } from "../skin/heirs.ts";
 import { tellsOf } from "../skin/tells.ts";
 import { makeFoe } from "../skin/foes.ts";
 import type { Tells } from "../skin/foes/kit.ts";
+import { SAG, join } from "../skin/foes/kit.ts";
 import { poses, sheet } from "../sprites.ts";
 
 const keys = Object.keys(game.content.enemies);
@@ -60,6 +61,26 @@ it("shows on a foe's body what its rule asks of you", () => {
   // Struck, the spines come out.
   const reach = (hit: number) => { const foe = makeFoe("moth_3_urchin"); foe.animate(4, 0, hit); return new THREE.Box3().setFromObject(foe.root, true).getSize(new THREE.Vector3()).x; };
   expect(reach(1)).toBeGreaterThan(reach(0) * 1.15);
+});
+
+it("hangs the two harbour lamps on one chain, whole while either lunges, and lets it go when one stands alone", () => {
+  const ends = (company: number, blow: number) => {
+    const two = ["moth_1_port", "moth_1_star"].map((key, i) => {
+      const foe = makeFoe(key), place = new THREE.Group().add(foe.root);
+      place.position.set(i === 0 ? 0.4 - 0.9 * blow : 2.2, 0.3 * blow * (1 - i), 0);
+      foe.animate(4.3, i === 0 ? blow : 0, 0, null, { company });
+      place.updateWorldMatrix(true, true);
+      return foe.tie!;
+    });
+    join(two[0]!, two[1]!);
+    return two.map((t) => t.part.localToWorld(new THREE.Vector3(100 * t.way, -SAG, 0)));
+  };
+  for (const blow of [0, 1]) {
+    const [left, right] = ends(1, blow);
+    expect(Math.hypot(left!.x - right!.x, left!.y - right!.y)).toBeLessThan(0.001);
+  }
+  const [left, right] = ends(0, 0);
+  expect(right!.x - left!.x).toBeGreaterThan(0.5);
 });
 
 it("tells a body the light you hold, its health, its own rule's number and the move it shows", () => {
