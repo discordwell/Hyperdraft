@@ -110,6 +110,7 @@ button.t-term { cursor: help; text-decoration: underline dotted; text-underline-
   .t-inspect-face { width: 230px; padding-bottom: 0; }
   .t-inspect-words { width: 100%; padding: 12px 18px 18px; }
   .t-controls .t-button { min-height: 44px; padding: 0 12px; }
+  .t-undo small { display: none; }
   .t-announce-card { left: 50%; top: 27%; translate: -50% -50%; width: 170px; }
   .t-banner span { font-size: 28px; }
 }

@@ -1,15 +1,11 @@
 /** A person's own AI at the table: how it gets to its seat, and what it says from there. No key of theirs comes here. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Guest, Page } from './types';
+import type { Guest } from './types';
 
 const NAME = 'hyperdraft';
 export const guestAddress = (): string => `${location.origin}/mcp`;
 export const guestCommand = (): string => `claude mcp add --transport http ${NAME} ${guestAddress()}`;
 export const guestWords = (code: string): string => `Take the seat with code ${code} at Hyperdraft and play the match to its end. Play to win.`;
-
-/** Who sits across, in words: the AI's name once it sits, otherwise the deck. */
-export const across = (page: Omit<Page, 'steps'>): string =>
-  (page.guest?.side === 'foe' ? page.guest.name ?? 'Your AI' : page.decks.foe.name);
 
 type App = 'claude' | 'code' | 'other';
 const APPS: Record<App, string> = { claude: 'Claude app', code: 'Claude Code', other: 'Another AI' };

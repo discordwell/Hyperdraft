@@ -1,0 +1,347 @@
+"""The rules of the cat house, played: every place, every breed, every head and every power does what its words say."""
+from __future__ import annotations
+
+import random
+
+import pytest
+
+from src.ai.cat_house.port import PORT, cat_id, heard
+from src.cards.cats.house import CATS, DECKS, HEADS
+from src.engine import cat_house as E
+from src.table.game import Setup
+from src.table.match import Match
+
+PLACE = {name: i for i, name in enumerate(E.PLACES)}
+
+
+class Nobody(E.Head):
+    text = ""
+
+
+NOBODY = Nobody("nobody", "Nobody")
+
+
+def cat(key: str) -> E.Cat:
+    """A cat of the pool, or a plain one with no power: "sneaky:5"."""
+    if ":" not in key:
+        return CATS[key]
+    breed, number = key.split(":")
+    return E.Cat(key, key, int(number), breed, E.Power())
+
+
+class Table:
+    """Two hands and what already lies in the houses ("fluffy:3@couch"), by the cats' keys; side 0 leads."""
+
+    def __init__(self, mine: str, theirs: str, lies: str = "", their_lies: str = "", heads=("nobody", "nobody"),
+                 round: int = 2, later: tuple[str, str] = ("", "")):
+        homes = [[tuple(item.split("@")) for item in side.split()] for side in (lies, their_lies)]
+        hands, libraries = (mine.split(), theirs.split()), [x.split() for x in later]
+        decks = [tuple(cat(k) for k in [*hands[s], *(k for k, _ in homes[s]), *libraries[s]]) for s in (0, 1)]
+        named = {**HEADS, "nobody": NOBODY}
+        self.h = h = E.deal(((named[heads[0]], decks[0]), (named[heads[1]], decks[1])), 1)
+        h.library = [[], []]
+        for s in (0, 1):
+            n = len(hands[s])
+            h.hand[s] = [E.SIDE * s + i for i in range(n)]
+            for i, (_, place) in enumerate(homes[s]):
+                h.lay(E.SIDE * s + n + i, s, PLACE[place])
+            h.library[s] = [E.SIDE * s + n + len(homes[s]) + i for i in range(len(libraries[s]))]
+        h.round = round
+        h.events = []
+
+    def cat(self, key: str, side: int) -> int:
+        return next(c for c in self.h.hand[side] if self.h.cats[c].key == key)
+
+    def trick(self, lead: str, place: str, answer: str) -> "Table":
+        E.play(self.h, 4 * self.cat(lead, self.h.leader) + PLACE[place])
+        E.play(self.h, 4 * self.cat(answer, 1 - self.h.leader))
+        return self
+
+    def choose(self, cat: str, to: str = "couch") -> "Table":
+        wanted = next(m for m in E.legal(self.h) if m != E.PASS and self.h.cats[m >> 2].key == cat and m & 3 == PLACE[to])
+        E.play(self.h, wanted)
+        return self
+
+    def at(self, side: int, place: str) -> set[str]:
+        return {self.h.cats[c].key for c in self.h.lie[side][PLACE[place]]}
+
+    @property
+    def scores(self) -> tuple[int, int]:
+        return E.score(self.h, 0), E.score(self.h, 1)
+
+
+def fight(lead: str, answer: str, place: str = "sunbeam", **more) -> int:
+    """The side that wins the trick, each with one more cat in hand."""
+    t = Table(lead + " sneaky:0", answer + " sneaky:0", **more).trick(lead, place, answer)
+    return next(e["winner"] for e in t.h.events if e["kind"] == "fight")
+
+
+# ── The places ───────────────────────────────────────────────────────────────
+
+
+def test_the_winner_takes_both_cats_home_to_the_place_at_stake():
+    t = Table("sneaky:7", "scrappy:5").trick("sneaky:7", "bowl", "scrappy:5")
+    assert t.at(0, "bowl") == {"sneaky:7", "scrappy:5"} and t.scores == (6, 0)
+    t = Table("sneaky:5", "scrappy:7").trick("sneaky:5", "couch", "scrappy:7")
+    assert t.at(1, "couch") == {"sneaky:5", "scrappy:7"} and t.scores == (0, 0)
+
+
+def test_the_bigger_number_wins_and_a_tie_goes_to_the_lead():
+    assert fight("sneaky:6", "sneaky:5") == 0
+    assert fight("sneaky:5", "sneaky:6") == 1
+    assert fight("sneaky:6", "scrappy:6") == 0
+
+
+def test_each_cat_on_the_couch_makes_your_cats_one_better():
+    assert fight("sneaky:5", "sneaky:7") == 1
+    assert fight("sneaky:5", "sneaky:7", lies="sneaky:1@couch sneaky:2@couch") == 0
+    assert fight("sneaky:5", "sneaky:7", lies="sneaky:1@couch sneaky:2@couch", their_lies="sneaky:3@couch") == 1
+
+
+def test_the_sunbeam_pays_two_a_cat_and_the_bowl_three_until_it_is_too_much():
+    assert Table("sneaky:5", "sneaky:4", lies="sneaky:1@sunbeam sneaky:2@bowl sneaky:3@bowl").scores == (2 + 6, 0)
+    full = Table("sneaky:5", "sneaky:4", lies="sneaky:0@bowl sneaky:1@bowl sneaky:2@bowl sneaky:3@bowl")
+    assert full.scores[0] == 12 and not E.sick(full.h, 0)
+    full.trick("sneaky:5", "bowl", "sneaky:4")
+    assert E.sick(full.h, 0) and full.scores[0] == -6
+    assert any(e["kind"] == "sick" and e["side"] == 0 for e in full.h.events)
+
+
+def test_ten_rounds_the_lead_changes_and_the_second_hand_comes_after_the_fifth():
+    d = list(DECKS.values())
+    h = E.deal(((d[0].head, d[0].cats), (d[1].head, d[1].cats)), 7)
+    rng, rounds = random.Random(7), []
+    while h.phase != E.OVER:
+        if h.phase == E.LEAD:
+            rounds.append(h.round)
+            assert min(map(len, h.hand)) == (6 - h.round if h.round < 6 else 11 - h.round)
+        E.play(h, rng.choice(E.legal(h)))
+    assert rounds == list(range(1, 11))
+
+
+# ── The breeds ───────────────────────────────────────────────────────────────
+
+
+def test_a_sleek_cat_leads_two_better():
+    assert fight("sleek:5", "sneaky:7") == 0
+    assert fight("sleek:5", "sneaky:8") == 1
+    assert fight("sneaky:6", "sleek:5") == 0
+
+
+def test_a_fluffy_cat_stays_with_its_owner_when_it_loses():
+    t = Table("fluffy:3", "sneaky:6").trick("fluffy:3", "sunbeam", "sneaky:6")
+    assert t.at(0, "sunbeam") == {"fluffy:3"} and t.at(1, "sunbeam") == {"sneaky:6"}
+    t = Table("sneaky:6", "fluffy:3").trick("sneaky:6", "sunbeam", "fluffy:3")
+    assert t.at(0, "sunbeam") == {"sneaky:6"} and t.at(1, "sunbeam") == {"fluffy:3"}
+
+
+def test_when_a_scrappy_cat_leads_the_smaller_number_wins():
+    assert fight("scrappy:1", "sneaky:9") == 0
+    assert fight("scrappy:9", "sneaky:1") == 1
+    assert fight("sneaky:9", "scrappy:1") == 0  # as the answer it is only small
+    assert fight("scrappy:3", "sneaky:4", lies="sneaky:0@couch sneaky:1@couch") == 1  # your own couch is in the way
+
+
+def test_a_cat_led_under_the_blanket_is_hidden_until_it_is_answered():
+    t = Table("sneaky:5 sleek:5", "sneaky:7 fluffy:9", later=("sneaky:2", "fluffy:7"))
+    E.play(t.h, 4 * t.cat("sneaky:5", 0) + PLACE["couch"])
+    view = PORT.view(t.h, "p2").data
+    assert view["covered"] and view["lead"] is None and view["place"] == "couch"
+    dealt = set()
+    for seed in range(20):
+        w = t.h.copy()
+        E.redeal(w, 1, random.Random(seed))
+        dealt.add(w.cats[w.trick.lead].key)
+    assert dealt == {"sneaky:5", "sneaky:2"}  # only a Sneaky cat can lie under it, and it may be either
+
+
+# ── The heads ────────────────────────────────────────────────────────────────
+
+
+def test_karens_couch_helps_twice():
+    assert fight("sneaky:5", "sneaky:9", lies="sneaky:1@couch sneaky:2@couch", heads=("karen", "nobody")) == 0
+    assert fight("sneaky:5", "sneaky:9", lies="sneaky:1@couch sneaky:2@couch") == 1
+
+
+def test_sir_reginalds_cats_get_up_for_the_sunbeam():
+    more = HEADS["reginald"].better_for[E.SUNBEAM]
+    assert fight("sneaky:5", f"sneaky:{5 + more}", "sunbeam", heads=("reginald", "nobody")) == 0
+    assert fight("sneaky:5", f"sneaky:{5 + more}", "bowl", heads=("reginald", "nobody")) == 1
+
+
+def test_princess_mayhems_bowl_holds_more():
+    room = HEADS["mayhem3"].room
+    bowl = " ".join(f"sneaky:{i}@bowl" for i in range(E.BOWL_HOLDS + room))
+    assert Table("sneaky:5", "sneaky:4", lies=bowl, heads=("mayhem3", "nobody")).scores[0] == 3 * (E.BOWL_HOLDS + room)
+    assert Table("sneaky:5", "sneaky:4", lies=bowl).scores[0] < 0
+
+
+def test_garys_cats_all_lead_unseen():
+    t = Table("fluffy:9", "sneaky:4", heads=("gary", "nobody"))
+    E.play(t.h, 4 * t.cat("fluffy:9", 0))
+    assert PORT.view(t.h, "p2").data["covered"]
+
+
+def test_greg_is_better_after_a_loss():
+    t = Table("sneaky:6 sneaky:1", "sneaky:4 sneaky:2", heads=("nobody", "greg")).trick("sneaky:6", "couch", "sneaky:4")
+    assert t.h.next == [0, HEADS["greg"].after_loss]
+    t.trick("sneaky:2", "couch", "sneaky:1")
+    assert t.h.next == [0, 0]
+
+
+def test_nobody_naps_next_to_the_zoomies():
+    assert Table("sneaky:5", "sneaky:4", lies="sneaky:1@sunbeam sneaky:2@sunbeam", heads=("nobody", "zoomies")).scores == (2, 0)
+
+
+# ── The powers ───────────────────────────────────────────────────────────────
+
+
+def beats(key: str, place: str = "sunbeam", leads: bool = True, **more) -> int:
+    """The biggest plain number the cat beats there."""
+    lead = (lambda n: (key, f"sneaky:{n}")) if leads else (lambda n: (f"sneaky:{n}", key))
+    return max((n for n in range(30) if fight(*lead(n), place, **more) == (0 if leads else 1)), default=-1)
+
+
+def test_powers_that_change_the_fight():
+    assert beats("pillow", their_lies="sneaky:1@sunbeam") == beats("pillow") + 4
+    assert beats("marshmallow", lies="sneaky:1@sunbeam sneaky:2@sunbeam") == beats("marshmallow") + 4
+    assert fight("sneaky:5", "sneaky:4", their_lies="sneaky:1@couch sneaky:2@couch") == 1
+    assert fight("sneaky:5", "sneaky:4", their_lies="sneaky:1@couch sneaky:2@couch", lies="delilah@bowl") == 0
+    assert beats("whispertoes") == 11 and beats("whispertoes", leads=False) < 4
+    assert beats("shadowloaf", leads=False) == 29  # anything that is 8 or better
+    assert fight("sneaky:7", "shadowloaf") == 0
+
+
+def test_one_tooth_is_enough_when_it_is_close():
+    n = CATS["eduardo"].number
+    assert [fight(f"sneaky:{n + d}", "eduardo") for d in (3, 4)] == [1, 0]
+    assert [fight("eduardo", f"sneaky:{n + d}") for d in (-3, -4)] == [0, 1]  # he leads: the smaller wins but for that
+
+
+def test_powers_that_pay():
+    assert Table("sneaky:6", "tufts").trick("sneaky:6", "couch", "tufts").scores[1] == 4
+    assert Table("sneaky:6", "sneaky:1", lies="tabitha@couch").scores[0] == 5
+    t = Table("pomf", "sneaky:1", lies="sneaky:2@sunbeam sneaky:3@sunbeam").trick("pomf", "sunbeam", "sneaky:1")
+    assert t.h.bonus[0] == 2
+    assert Table("sneaky:6", "sneaky:1", lies="landlord@bowl", their_lies="sneaky:2@couch sneaky:3@couch").scores[0] == 3 + 2
+    assert Table("sneaky:6", "sneaky:1", lies="mittens@couch sneaky:2@couch").scores[0] == 2
+    three = "loafington@sunbeam sneaky:2@sunbeam sneaky:3@sunbeam"
+    assert Table("sneaky:6", "sneaky:1", lies=three).scores[0] == 6
+    assert Table("sneaky:6", "sneaky:1", lies=three + " sneaky:4@sunbeam").scores[0] == 12
+    assert Table("sneaky:6", "sneaky:1", lies="eclipse@sunbeam sneaky:2@sunbeam").scores[0] == 2
+    assert Table("sneaky:6", "sneaky:1", lies="toby@sunbeam").scores[0] == 4
+
+
+def test_powers_at_the_bowl():
+    four = "sneaky:1@bowl sneaky:2@bowl sneaky:3@bowl sneaky:4@bowl"
+    assert Table("sneaky:6", "sneaky:0", lies="cinnamon@bowl " + four).scores[0] == 5 - 4
+    assert Table("sneaky:6", "sneaky:0", lies="snuggles@bowl " + four).scores[0] == 15
+    assert Table("sneaky:6", "sneaky:0", lies="hairball@bowl sneaky:1@bowl sneaky:2@bowl").scores[0] == -3
+    both = Table("sneaky:6", "sneaky:0", lies="dinners@bowl", their_lies=four)
+    assert both.scores == (3, -5)  # he eats at both houses, and one more is too many next door
+    twin = Table("sneaky:4", "sneaky:5", lies="twin@sunbeam")
+    assert twin.scores[0] == 2 and E.couch(twin.h, 0) == 1  # she is on the couch as well
+
+
+def test_powers_that_move_cats():
+    assert Table("sneaky:9", "crumpet").trick("sneaky:9", "sunbeam", "crumpet").at(1, "couch") == {"crumpet"}
+    t = Table("bartholomew", "sneaky:1", later=("sneaky:3", "")).trick("bartholomew", "sunbeam", "sneaky:1")
+    assert t.at(0, "sunbeam") == {"bartholomew", "sneaky:1", "sneaky:3"} and t.h.library[0] == []
+    t = Table("doctor", "sneaky:1", lies="sneaky:2@bowl sneaky:3@bowl").trick("doctor", "couch", "sneaky:1")
+    assert t.at(0, "sunbeam") == {"sneaky:2", "sneaky:3"} and t.at(0, "couch") == {"doctor", "sneaky:1"}
+    t = Table("carnage", "sneaky:1", their_lies="sneaky:2@couch sneaky:3@couch").trick("carnage", "couch", "sneaky:1")
+    assert t.at(1, "couch") == {"carnage"}
+    t = Table("kevin", "sneaky:1", their_lies="sneaky:2@sunbeam").trick("kevin", "sunbeam", "sneaky:1")
+    assert t.at(1, "sunbeam") == {"kevin"} and t.at(1, "bowl") == {"sneaky:1", "sneaky:2"}
+    t = Table("mayhem", "sneaky:9", lies="sneaky:1@bowl", their_lies="sneaky:2@bowl sneaky:3@bowl").trick(
+        "mayhem", "bowl", "sneaky:9")
+    assert t.at(0, "bowl") == {"mayhem", "sneaky:9", "sneaky:2", "sneaky:3"} and t.at(1, "bowl") == {"sneaky:1"}
+    t = Table("phantom", "sneaky:1").trick("phantom", "couch", "sneaky:1")
+    assert t.at(1, "couch") == {"sneaky:1"} and [t.h.cats[c].key for c in t.h.hand[0]] == ["phantom"]
+    t = Table("sneaky:9", "knives").trick("sneaky:9", "couch", "knives")
+    assert t.at(0, "couch") == {"knives"} and len(t.h.gone) == 1
+    t = Table("biscuit sneaky:0", "sneaky:1 sneaky:2").trick("biscuit", "couch", "sneaky:1")
+    assert t.h.next == [3, 0]
+
+
+def test_powers_that_ask_leave_the_choice_to_the_winner():
+    t = Table("whiskers", "sneaky:1").trick("whiskers", "couch", "sneaky:1")
+    assert t.h.phase == E.PLACE and E.to_move(t.h) == 0
+    E.play(t.h, PLACE["bowl"])
+    assert t.at(0, "bowl") == {"whiskers", "sneaky:1"}
+    t = Table("duchess", "sneaky:1", lies="sneaky:2@bowl").trick("duchess", "couch", "sneaky:1")
+    assert t.choose("sneaky:2", "sunbeam").at(0, "sunbeam") == {"sneaky:2"}
+    t = Table("burglar", "sneaky:1", their_lies="pomf@sunbeam sneaky:2@bowl").trick("burglar", "couch", "sneaky:1")
+    assert t.choose("pomf").at(0, "sunbeam") == {"pomf"}
+    t = Table("inkblot", "sneaky:1", lies="stranger@couch").trick("inkblot", "bowl", "sneaky:1")
+    points = t.h.bonus[0]
+    assert t.choose("stranger").at(0, "couch") == set() and t.h.bonus[0] > points
+    t = Table("pancake sneaky:4", "sneaky:1 sneaky:2", their_lies="").trick("pancake", "bowl", "sneaky:1").choose("sneaky:1")
+    assert sorted(t.h.cats[c].key for c in t.h.hand[0]) == ["sneaky:1", "sneaky:4"]
+    t.trick("sneaky:2", "couch", "sneaky:1")  # a cat from their deck fights for the hand that holds it
+    assert t.at(1, "couch") == {"sneaky:1", "sneaky:2"}
+    fed = Table("earl", "sneaky:9", their_lies="sneaky:1@bowl sneaky:2@bowl sneaky:3@bowl").trick("earl", "couch", "sneaky:9")
+    assert fed.choose("earl", "bowl").scores == (0, -5) and fed.at(0, "couch") == set()
+
+
+def test_the_prima_donna_leads_again():
+    t = Table("primadonna sneaky:0", "sneaky:1 sneaky:2").trick("primadonna", "couch", "sneaky:1")
+    assert t.h.leader == 0 and t.h.round == 3
+    t = Table("sneaky:1 sneaky:0", "primadonna sneaky:2").trick("sneaky:1", "couch", "primadonna")
+    assert t.h.leader == 1
+
+
+def test_gary_junior_opens_their_hand():
+    t = Table("garyjunior sneaky:0", "sneaky:3 sneaky:4").trick("garyjunior", "couch", "sneaky:3")
+    assert PORT.view(t.h, "p1").data["seen"] and not PORT.view(t.h, "p2").data["seen"]
+
+
+# ── The whole pool ───────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_the_books_agree_with_the_room(seed):
+    """What the houses add up as cats come and go is what the cats lying there add up to."""
+    rng = random.Random(seed)
+    pool = [CATS[k] for k in rng.sample(sorted(CATS), 28)]
+    heads = [HEADS[k] for k in rng.sample(sorted(HEADS), 2)]
+    h = E.deal(((heads[0], tuple(pool[:14])), (heads[1], tuple(pool[14:]))), seed)
+    while h.phase != E.OVER:
+        E.play(h, rng.choice(E.legal(h)))
+        fresh = h.copy()
+        fresh.totals = [[0] * len(h.totals[0]) for _ in range(2)]
+        fresh.lie = [[[], [], []], [[], [], []]]
+        for side in (0, 1):
+            for cat, place in E.cats_at(h, side):
+                fresh.lay(cat, side, place)
+        assert fresh.totals == h.totals
+        assert E.score(h, 0) == sum(E.points(h, 0).values())
+        everywhere = [*h.hand[0], *h.hand[1], *h.library[0], *h.library[1], *h.gone,
+                      *(c for s in (0, 1) for c, _ in E.cats_at(h, s))]
+        on_the_floor = [c for c in (h.trick.lead, h.trick.answer) if c is not None and c not in everywhere]
+        assert len(everywhere) + len(on_the_floor) == 28 and len(set(everywhere)) == len(everywhere)
+
+
+def test_a_covered_lead_is_named_to_its_owner_only():
+    h = Table("knives unobserved", "sleek:7 sleek:6").h
+    said = {a.id: (a.label, heard(h, a)) for a in PORT.legal(h, PORT.decision(h))}
+    assert said[f"lead:{cat_id(0)}:bowl"] == ("Knives for the bowl", "Someone under a blanket, for the bowl")
+    assert said[f"lead:{cat_id(1)}:bowl"] == ("The Unobserved for the bowl", "Someone under a blanket")
+    h.seen[1] = 1  # it was woken from a house in plain sight
+    assert heard(h, PORT.legal(h, PORT.decision(h))[0]) == "Knives for the couch"
+
+
+def test_every_board_and_every_look_ahead_can_be_told_in_words():
+    """In a look ahead, whatever something hidden decides is an "unsure" in place of the value."""
+    match, rng, unsure = Match("0" * 16, Setup("cats", ("Shadow Cats", "Greg's Diary"), 0, "regular", 4)), random.Random(4), 0
+    while match.ended is None:
+        while match.foe_step():
+            pass
+        for move in match.legal():
+            shown = match.preview(move.id)
+            told = match.rules.tell(shown["board"])
+            unsure += not shown["sure"]
+            assert "You: " in told and "They: " in told and "unsure" not in told
+        if match.legal():
+            match.act(rng.choice(match.legal()).id)
+    assert unsure
