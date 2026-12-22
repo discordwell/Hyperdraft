@@ -38,18 +38,78 @@ function sheet(j: Joint, across: number, down: number, at: (u: number, v: number
   }
 }
 
-/** A frilled arm that hangs from the joint: `wide` is half its breadth at a place along it (0 to 1), `folds` how often it is gathered. */
+/**
+ * A frilled arm, drawn straight down from the joint: a stalk with a ruffle along each side. `wide` is half its breadth at a
+ * place along it (0 to 1), `folds` how often it is gathered. It is matt, so that the folds are shaded and not all edge.
+ */
 function frill(j: Joint, long: number, wide: (v: number) => number, folds: number, turn: number, color: string, lining: string) {
-  sheet(j, 4, Math.ceil(folds * 4), (u, v) => {
-    const e = 2 * u - 1, w = wide(v), a = v * folds * TAU + turn
-    const x = e * w * (1 + .22 * sin(a + 1.3 * e)), z = w * .75 * e * e * sin(a + 1.6 * (e > 0 ? 1 : -1))
-    return [x * cos(turn) + z * sin(turn) * .5, -long * v + 1.5 * abs(e) * cos(a), z * cos(turn) + x * sin(turn)]
-  }, color, lining)
+  const at = (u: number, v: number): V => {
+    const e = 1 - 2 * u, w = wide(v), a = v * folds * TAU, side = abs(e) ** 1.3
+    const x = e * w * (1 + .12 * side * cos(a + (e > 0 ? 0 : 2.2))), z = .62 * w * side * sin(a + (e > 0 ? 0 : 2.2)), way = turn + .7 * v
+    return [x * cos(way) + z * sin(way), -long * v, z * cos(way) - x * sin(way)]
+  }
+  sheet(j, 6, Math.ceil(folds * 5), at, color, lining, 6)
+  j.tube(color, Array.from({ length: 9 }, (_, i): Knot => [0, -long * i / 8, 0, max(.2, .2 * wide(i / 8))]), 6, undefined, 2)
+}
+
+type Lie = { turn: (u: number) => number, taut?: number, spread?: number, ripple?: (u: number) => number }
+
+/**
+ * A long part in one skin, drawn straight down from the joint, `long` in all. In each frame it is laid on a line that is
+ * turned as `turn` says at each `u` of its way (0 to 1), `taut` times as long and `spread` times as broad, and stands out by `ripple`.
+ */
+function supple(j: Joint, long: number) {
+  const n = 32, step = long / n, line = Array.from({ length: n + 1 }, () => ({ x: 0, y: 0, z: 0, a: 0, slope: 0 }))
+  let drawn: ArrayLike<number> = [], facing: ArrayLike<number> = [], laid = false
+  return ({ turn, taut = 1, spread = 1, ripple = () => 0 }: Lie) => {
+    line.forEach((to, i) => {
+      const from = line[i - 1], a = turn((i - .5) / n)
+      to.x = from ? from.x + step * taut * sin(a) : 0
+      to.y = from ? from.y - step * taut * cos(a) : 0
+      to.z = ripple(i / n)
+      to.a = turn(i / n)
+      to.slope = from ? (from.z - to.z) / step : 0
+    })
+    // Where a point goes, and into `leans` the cosine and the sine of the turn there and the slope of the ripple.
+    const leans: V = [1, 0, 0]
+    const at = (x: number, y: number, z: number): V => {
+      const s = T.MathUtils.clamp(-y / step, 0, n), i = min(n - 1, Math.floor(s)), k = s - i, from = line[i]!, to = line[i + 1]!
+      const a = lerp(from.a, to.a, k), up = (y + s * step) * taut, across = x * spread, c = cos(a), d = sin(a)
+      leans[0] = c
+      leans[1] = d
+      leans[2] = lerp(from.slope, to.slope, k)
+      return [lerp(from.x, to.x, k) + across * c - up * d, lerp(from.y, to.y, k) + across * d + up * c, z + lerp(from.z, to.z, k)]
+    }
+    const mesh = j.children.find(child => child instanceof T.Mesh)
+    if (!mesh) {
+      // The flat drawing has no mesh. It is laid once, at rest.
+      if (!laid) j.deform(at)
+      laid = true
+      return
+    }
+    const place = mesh.geometry.getAttribute('position'), normal = mesh.geometry.getAttribute('normal')
+    if (!drawn.length) {
+      drawn = place.array.slice()
+      facing = normal.array.slice()
+      mesh.traverse(it => { it.frustumCulled = false })
+    }
+    for (let i = 0; i < drawn.length; i += 3) {
+      const [x, y, z] = at(drawn[i]!, drawn[i + 1]!, drawn[i + 2]!), [c, d, slope] = leans
+      const nx = facing[i]!, nz = facing[i + 2]!, ny = facing[i + 1]! - slope * nz
+      place.array[i] = x
+      place.array[i + 1] = y
+      place.array[i + 2] = z
+      normal.array[i] = nx * c - ny * d
+      normal.array[i + 1] = nx * d + ny * c
+      normal.array[i + 2] = nz
+    }
+    place.needsUpdate = normal.needsUpdate = true
+  }
 }
 
 // ---- mauve stinger ---------------------------------------------------------------------------------------------------------
 
-const mauve = { bell: mix(p.lure, p.pink, .5), under: mix(p.lure, p.wine, .35), wart: mix(p.lure, p.wine, .5), lit: p.core, arm: mix(p.lure, p.pink, .25), frill: p.pearl }
+const mauve = { bell: mix(p.lure, p.pink, .5), under: mix(p.lure, p.wine, .35), wart: mix(p.lure, p.wine, .5), lit: p.core, arm: mix(p.lure, p.pink, .25), frill: mix(p.lure, p.pearl, .6), fold: mix(p.lure, p.wine, .22) }
 
 // Warts all over its bell, and they sting as its arms do: so it rams. It lights up when it is touched.
 function mauveStinger({ body: j, moves }: Rig) {
@@ -72,7 +132,7 @@ function mauveStinger({ body: j, moves }: Rig) {
   }
   for (let i = 0; i < 4; i++) {
     const a = i * PI / 2 + .5, x = cos(a), z = sin(a), arm = bell.joint(5 * x, -3, 5 * z)
-    frill(arm, 60 - 8 * (i % 2), v => 9 * (1 - v) ** .6 + .3, 3.5, i * 1.9, mauve.frill, mauve.arm)
+    frill(arm, 60 - 8 * (i % 2), v => 9 * (1 - v) ** .6 + .3, 3.5, i * 1.9, mauve.frill, mauve.fold)
     moves.push(({ t, strike, recoil, coil }) => {
       arm.rotation.z = x * (.2 - .25 * strike) + .1 * sin(t * 1.8 - 1 + i)
       arm.scale.y = 1 + .15 * strike - .3 * coil - .45 * recoil
@@ -101,7 +161,7 @@ function mauveStinger({ body: j, moves }: Rig) {
 
 // ---- sea nettle ------------------------------------------------------------------------------------------------------------
 
-const nettle = { gold: mix(p.heat, p.cream, .22), stripe: mix(p.red, p.cloak, .45), under: mix(p.heat, p.cloak, .4), frill: p.cream, fold: mix(p.heat, p.cream, .5), arm: mix(p.red, p.cloak, .4) }
+const nettle = { gold: mix(p.heat, p.cream, .22), stripe: mix(p.red, p.cloak, .45), under: mix(p.heat, p.cloak, .4), frills: [mix(p.cream, p.foam, .5), mix(p.cream, p.cloak, .22), mix(p.cream, p.cloak, .08)], fold: mix(p.cream, p.cloak, .45), arm: mix(p.red, p.cloak, .4) }
 
 // It swims with arms three times as long as itself behind it, and strikes by turning over: they come round like whips, the ends last.
 function seaNettle({ body: j, moves }: Rig) {
@@ -116,38 +176,32 @@ function seaNettle({ body: j, moves }: Rig) {
       return [r * cos(a), 27 * cos(q) - 2 - hem * 3.4 * abs(cos((i + .5 + (u - .5) * 2 * half) * PI / 2 + PI / 4)), r * sin(a)]
     }, dark ? nettle.stripe : nettle.gold, nettle.under)
   }
-  const chain = (root: Joint, parts: number, long: number, lag: number, curl: number, draw: (part: Joint, k: number) => void) => {
-    const links: Joint[] = []
-    for (let k = 0; k < parts; k++) {
-      const link = k ? links[k - 1]!.joint(0, -long) : root
-      draw(link, k)
-      links.push(link)
-    }
+  // Every arm is one skin, and bends as a rope of so many parts would.
+  const trail = (arm: Joint, long: number, parts: number, lag: number, curl: number) => {
+    const lay = supple(arm, long)
     moves.push(({ t, coil, strike, recoil, sink }) => {
       // Half way round, the ends are still where they were.
-      const whip = 4 * strike * (1 - strike)
-      links.forEach((link, k) => {
-        const u = (k + 1) / parts
-        link.rotation.z = (k ? (.16 + .14 * u) : .08) * sin(t * 1.9 - k * 1.05 - lag) * (1 - .55 * strike)
-          - whip * .42 + strike * .1 * k - coil * .2 + recoil * (k ? curl : -.5) + sink * .12
-        link.scale.y = 1 + .14 * strike - .16 * recoil
+      const whip = 4 * strike * (1 - strike), sway = (k: number) => sin(t * 1.9 - k * 1.05 - lag) * (1 - .55 * strike)
+      const root = .12 * sway(0) - .5 * recoil
+      lay({
+        taut: 1 + .5 * strike - .3 * recoil,
+        turn: u => {
+          const k = max(0, u) * parts
+          return root + .19 * k ** .8 * sway(k * .8) - whip * .42 * k + strike * .05 * k * k - coil * .2 * k + recoil * curl * k + sink * .12 * k
+        }
       })
     })
   }
   for (let i = 0; i < 3; i++) {
-    const a = i * TAU / 3 + .9, x = cos(a), z = sin(a), parts = 6, long = 26
-    chain(head.joint(6 * x, 2, 6 * z), parts, long, i * .8, .95, (part, k) => {
-      const from = k / parts, wide = (v: number) => 8.6 * (1 - (from + v / parts) ** 1.6) ** .8 + .3
-      frill(part, long * 1.05, wide, 2, i * 1.1, nettle.frill, nettle.fold)
-    })
+    const a = i * TAU / 3 + .9, arm = head.joint(9 * cos(a), 2, 12 - 12 * i), long = 156 - 14 * i
+    frill(arm, long, v => 11 * (1 - v ** 1.5) ** .8 + .2, 8, [.35, -.3, .75][i]!, nettle.frills[i]!, nettle.fold)
+    trail(arm, long, 6, i * .8, .95)
   }
   for (let i = 0; i < 5; i++) {
-    const a = (i + .3) * TAU / 5, x = cos(a), z = sin(a), long = 40 - 4 * (i % 3)
-    chain(head.joint(21 * x, -5, 21 * z), 3, long, 1 + i * 1.3, .42, (part, k) => {
-      const r = 2.1 - .55 * k
-      part.oval(nettle.arm, 0, 0, 0, r)
-      part.tube(nettle.arm, [[0, 1, 0, r], [1.6 * (k % 2 ? 1 : -1), -long * .5, 0, r - .28], [0, -long, 0, k === 2 ? .2 : r - .55]], 0, undefined, 3)
-    })
+    const a = (i + .3) * TAU / 5, arm = head.joint(21 * cos(a), -5, 21 * sin(a)), long = 120 - 12 * (i % 3)
+    arm.oval(nettle.arm, 0, 3, 0, 2.2)
+    arm.tube(nettle.arm, Array.from({ length: 9 }, (_, k): Knot => [1.5 * sin(k * 2.1 + i) * min(1, k), 3 - (long + 3) * k / 8, 0, 2.2 - .25 * k]), 0, undefined, 4)
+    trail(arm, long, 3, 1 + i * 1.3, .42)
   }
   moves.push(({ t, breath: b, coil: c, strike: a, recoil: h, sink: s, leave }) => {
     const pulse = sin(t * 1.9)
@@ -175,7 +229,7 @@ function lionsMane({ body: j, moves }: Rig) {
     }
     sheet(bell, 6, 4, (u, v) => at(u, v * .62), lion.crown)
     sheet(bell, 6, 3, (u, v) => at(u, .62 + v * .38), i % 2 ? lion.hem : mix(lion.hem, ember, .5), lion.under)
-    bell.tube(lion.rib, [.12, .3, .48, .64].map((v): Knot => { const [x, y, z] = at(.5, v); return [x, y, z, 2.4 * v + .9, .8] }), 0, undefined, 2)
+    bell.tube(lion.rib, [.1, .22, .34, .46, .58].map((v, k): Knot => { const [x, y, z] = at(.5, v); return [x, y, z, [.1, 1.5, 2.2, 1.7, .1][k]!, [.1, .9, 1.1, .9, .1][k]!] }), 0, undefined, 3)
   }
   for (let k = 0; k < 9; k++) {
     const a = (k + .5) * TAU / 9, x = cos(a), z = sin(a), lock = bell.joint(23 * x, -4, 20 * z)
@@ -221,78 +275,67 @@ function limb(j: Joint, color: string, path: Knot[], belly?: string, steps = 4) 
 
 // ---- blanket octopus -------------------------------------------------------------------------------------------------------
 
-const blanket = { coat: mix('#637996', p.drift, .3), belly: p.pearl, cape: mix(p.red, p.wine, .3), lining: mix(p.red, p.pink, .4), rod: mix(p.red, p.pupil, .3), patch: p.lure }
+const blanket = { coat: mix('#637996', p.drift, .3), belly: p.pearl, cape: mix(p.red, p.wine, .3), lining: mix(p.red, p.pink, .4), cup: p.pearl, patch: p.lure }
 
-// She swims mantle first with her cape behind her, the end of it still on its roll. Threatened, she turns about and snaps
-// the whole of it out at a foe like a towel.
+// Four of her eight arms are as long as she is again and again, and carry a web between them: she wears it like a cape.
+// Threatened, she swings the whole of it over her head and snaps it out at a foe like a towel.
 function blanketOctopus({ body: j, moves }: Rig) {
-  const her = j.joint(16, 0, 8), cape = j.joint(16, 0, 0), long = 17, count = 10, out = 5
-  her.tube(blanket.coat, plump([[-9, -1, 0, 8], [3, 0, 0, 13.5], [16, 4, 0, 16], [30, 7, 0, 15], [41, 9, 0, 9], [46, 10, 0, .3]]), 3, blanket.belly, 1)
-  her.oval(blanket.coat, -1, 0, 3, 13, 12.5, 12, 0, 3, blanket.belly)
-  eye(her, 1, 2.6, 12.5, 7, p.heat)
-  for (const [y, z, turn, size] of [[-6, 7, .75, 1], [-9, 2, 1.35, .9], [5, 8, -.45, .85], [-3, 10, .2, .8]] as const) {
-    const arm = her.joint(-7, y, z)
-    limb(arm, blanket.coat, [[0, 0, 0, 4.2 * size], [-13 * size, -2, 2, 3.4 * size], [-26 * size, -7, 3, 2.6 * size], [-34 * size, -2, 4, 1.9 * size], [-31 * size, 4, 5, 1.2], [-27 * size, 2, 5, .2]], blanket.belly)
-    moves.push(({ t, strike, recoil, sink }) => {
-      arm.rotation.z = turn + .12 * sin(t * 2.2 + y) - .35 * strike * turn - .5 * recoil * turn + .3 * sink
-      arm.scale.x = 1 - .3 * recoil
+  const her = j.joint(0, 0, 10), cape = j.joint(-2, 2), long = 94
+  her.oval(blanket.coat, 10, 15, -3, 17.5, 21, 16.5, -.55, 3, blanket.belly)
+  her.oval(blanket.coat, 1, 0, 0, 14, 12.5, 13, 0, 3, blanket.belly)
+  eye(her, 6, 2.5, 11.5, 7.4, p.heat)
+  // Her other four are short.
+  for (const [x, y, z, turn, size] of [[9, -5, 5, -.3, 1], [4, -8, 8, -1.05, .95], [-3, -8, 6, -1.75, .9], [-8, -5, 8, -2.5, .85]] as const) {
+    const arm = her.joint(x, y, z)
+    limb(arm, blanket.coat, ([[0, 0, 0, 5], [11, -2, 1, 4.1], [22, -4, 2, 3], [31, 1, 3, 2.2], [30, 8, 3, 1.5], [25, 8, 3, .2]] as const).map(([a, b, c, r]): Knot => [a * size, b * size, c, r * size]), blanket.belly)
+    moves.push(({ t, strike, recoil, coil, sink }) => {
+      arm.rotation.z = turn + .1 * sin(t * 2.2 + x) + .3 * strike * (turn + 1.6) - .3 * coil - .5 * recoil * (turn + 1.4) + .3 * sink
+      arm.scale.x = 1 + .1 * strike - .25 * recoil
     })
   }
-  // Half the height of the cape at a place along it, 0 at her head and 1 at the end.
-  const tall = (s: number) => 9 + 27 * sin(PI * (.08 + .5 * s)) ** 1.2
-  const panels = Array.from({ length: count }, (_, k) => {
-    const panel = cape.joint(), at = (u: number, v: number): V => {
-      const s = (k + v) / count, e = 2 * u - 1
-      return [-long * v, e * tall(s), 3.4 * cos(e * PI * 2) * ease(s, 0, .2) + 1.5 * sin(v * TAU)]
+  // The cape is drawn hanging straight down: half its breadth at a place along it, 0 at her head and 1 at the hem.
+  const wide = (s: number) => 6 + 29 * sin(PI * (.03 + .45 * min(1, s))) ** 1.1, ribs = [-1, -.36, .36, 1]
+  for (let row = 0; row < 3; row++) {
+    // Three webs, one between each arm and the next, bellied out and cut away at the hem. Each has its own row of eyes,
+    // so that the flat drawing (profile.ts) lays them over their own cloth.
+    const at = (u: number, s: number, proud = 0): V => [lerp(ribs[row + 1]!, ribs[row]!, u) * wide(s), -long * s, 5 * sin(PI * u) * ease(s, 0, .3) + proud]
+    sheet(cape, 4, 12, (u, v) => at(u, v * (1 - .15 * sin(PI * u))), blanket.cape, blanket.lining)
+    for (const [i, s] of [.3, .49, .69].entries()) {
+      const r = 3.4 + 1.7 * i, across = r / (wide(s) * .7)
+      sheet(cape, 4, 5, (u, v) => {
+        const lat = (v - .5) * PI
+        return at(.5 + (2 * u - 1) * cos(lat) * across, s + sin(lat) * r * 1.15 / long, 1.3)
+      }, blanket.patch)
     }
-    // Each stretch runs on under the next, so that no bend opens a gap between them.
-    // Its three rows are made apart, so that the flat drawing (profile.ts) lays each row's spots over its own cloth.
-    for (const [low, high] of [[-1, -.36], [-.36, .36], [.36, 1]] as const) {
-      sheet(panel, 4, 2, (u, v) => at((lerp(low, high, u) + 1) / 2, v * 1.28), blanket.cape, blanket.lining)
-    }
-    for (const e of [-1, -.36, .36, 1]) {
-      const [x, y, z] = at((e + 1) / 2, 0), [x1, y1, z1] = at((e + 1) / 2, 1.2), edge = abs(e) === 1
-      const r = edge ? 2.8 - .1 * k : 1.5
-      panel.tube(blanket.rod, [[x, y, z, r], [(x + x1) / 2, (y + y1) / 2, (z + z1) / 2 + .6, r], [x1, y1, z1, r]], 0, undefined, 2)
-    }
-    if (k) for (const row of [-.68, 0, .68]) {
-      const h = .125 + .02 * (k % 2)
-      sheet(panel, 3, 4, (u, v) => {
-        const lat = (v - .5) * PI, [a, b, c] = at((row + 1) / 2 + (2 * u - 1) * cos(lat) * h, .56 + sin(lat) * .33)
-        return [a, b, c + 1.7]
-      }, blanket.patch, blanket.patch)
-    }
-    return panel
-  })
-  const roll = cape.joint()
-  for (const [r, y, ink] of [[8, 0, blanket.lining], [5.6, 1, blanket.rod], [3.4, 1.8, blanket.lining]] as const) {
-    roll.tube(ink, [[0, -36 - y, 0, r], [0, -12, 0, r * 1.04], [0, 12, 0, r * 1.04], [0, 36 + y, 0, r]], 0, undefined, 2)
-    for (const s of [-1, 1]) roll.oval(ink, 0, s * (36 + y), 0, r, r * .3, r)
   }
+  for (const e of ribs) {
+    const edge = abs(e) === 1, r = edge ? 4.4 : 3.2, end = wide(1) * e
+    const path = [0, .15, .32, .5, .68, .85, 1].map((s): Knot => [e * wide(s), -long * s, 2, r * (1 - .62 * s)])
+    cape.tube(blanket.coat, [...path, [end * 1.05, -long * 1.1, 2, r * .3], [end * 1.05 + e * 5, -long * 1.17, 2, r * .22], [end * 1.05 + e * 9, -long * 1.12, 2, .15]], 0, undefined, 4)
+    for (let i = 0; i < 12; i++) {
+      const s = .17 + i * .07, size = r * (1 - .62 * s) * .5
+      cape.oval(blanket.cup, e * wide(s), -long * s, 2 + r * (1 - .62 * s) * .8, size, size, size * .6)
+    }
+  }
+  // The arms' ends reach past the hem.
+  const lay = supple(cape, 1.2 * long)
   moves.push(({ t, breath: b, coil: c, strike: a, recoil: h, sink: s, leave }) => {
-    // Its places along the cape, one by one: how far each stretch is off the roll, and which way it runs.
-    const open = out + .5 * sin(t * .8) + (count - out) * max(ease(a, .15, .8), s) - 1.6 * c - 2.4 * h
-    let x = 0, y = 0, way = 0
-    panels.forEach((panel, k) => {
-      const length = T.MathUtils.clamp(open - k, 0, 1), turn = ease(a, .015 * k, .8 + .02 * k)
-      way = -PI * turn * 1.02 + .16 * sin(t * 2 - k * .8) * (1 - .5 * a) * (1 - s) * min(1, .4 + k * .2) - .12 * c * k + .3 * h + s * (.9 - .1 * k)
-      panel.position.set(x, y, -.5 * k)
-      panel.rotation.z = way
-      panel.visible = length > 0
-      panel.scale.setScalar(length ? 1 : 0)
-      panel.scale.x = length * (1 + .16 * a)
-      x -= cos(way) * long * length * (1 + .16 * a)
-      y -= sin(way) * long * length * (1 + .16 * a)
+    const live = 1 - s
+    lay({
+      taut: 1 + .3 * a - .22 * c - .3 * h + .25 * leave,
+      spread: 1 + .05 * b - .3 * c - .3 * h + .1 * a,
+      ripple: way => 5.5 * sin(t * 1.9 - way * 8.5) * min(1, 2.8 * way),
+      turn: way => {
+        // It streams out behind her; it goes over her head to the front, the hem last.
+        const u = 1.2 * way
+        return -PI / 2 - PI * 1.03 * ease(a, .12 * u, .76 + .2 * u) + .2 * sin(t * 1.9 - u * 4.2) * min(1, .35 + u) * live * (1 - .7 * a)
+          - .35 * c * u + 1.5 * h * u + s * (.9 - .5 * u)
+      }
     })
-    const left = max(0, (count - open) / (count - out))
-    roll.position.set(x, y, -3)
-    roll.rotation.z = way
-    roll.visible = left > .02
-    roll.scale.set(roll.visible ? .3 + .7 * left : 0, roll.visible ? tall(min(1, open / count)) / 36 : 0, roll.visible ? .3 + .7 * left : 0)
-    her.rotation.z = .1 * b + 2.75 * ease(a, 0, .7) + .25 * c + .4 * h - .5 * s
-    her.scale.set(1 + .05 * sin(t * 2.2) * (1 - a) - .12 * h, 1 - .05 * sin(t * 2.2) * (1 - a) + .1 * h, 1)
-    j.rotation.set(.3, -.12 + .05 * b, .06 + .04 * b + .06 * a)
-    j.position.set(20 - 42 * a + 6 * c - 8 * h, 2.5 * b - 6 * a - 30 * s + 40 * leave, 40)
+    her.rotation.z = .05 * b + .3 * a + .2 * c + .35 * h - .5 * s
+    her.scale.set(1 + .04 * sin(t * 2.2) - .1 * h, 1 - .04 * sin(t * 2.2) + .08 * h, 1)
+    j.rotation.set(.2, -.12 + .05 * b, .04 * b + .06 * a)
+    j.position.set(20 - 52 * a + 6 * c - 8 * h, 2.5 * b - 6 * a - 30 * s + 40 * leave, 40)
     j.scale.setScalar(1)
   })
 }
@@ -320,6 +363,11 @@ function boxerCrab({ body: j, moves }: Rig) {
   const trunk = j.joint()
   // The ground lies a little back, so that the flat drawing (profile.ts) lays every tile over it.
   trunk.oval(boxer.line, 0, 0, -8, 27, 17, 17)
+  // The rest of it closes the shell at the edges, where the tiles turn away. The flat drawing leaves out a lining.
+  sheet(trunk, 14, 7, (u, v) => {
+    const way = u * TAU, r = v * 2.4
+    return [27 * sin(r) * cos(way), 17 * sin(r) * sin(way), 17 * cos(r)]
+  }, '', boxer.line)
   const seeds: [number, number][] = []
   for (const [y, n, off] of [[-.62, 4, .25], [-.08, 5, 0], [.45, 5, .3], [.95, 4, 0]] as const) {
     for (let i = 0; i < n; i++) seeds.push([(i - (n - 1) / 2) * (2.7 / n) * (1 + .5 * max(0, y)) + off * .5, y + .12 * sin(i * 2.4 + n)])
@@ -342,7 +390,7 @@ function boxerCrab({ body: j, moves }: Rig) {
     const upper = j.joint(s * 20, 1, 11), fore = upper.joint(19), glove = fore.joint(17)
     limb(upper, boxer.leg, [[0, 0, 0, 4], [10, -1, 0, 4.2], [19, 0, 0, 3.4]])
     limb(fore, boxer.leg, [[0, 0, 0, 3.8], [9, 0, 0, 4.4], [17, 0, 0, 3]])
-    for (const [on, x] of [[upper, 11], [fore, 8]] as const) on.tube(boxer.band, [[x - 2, -.6, 0, 4.7], [x + 2, -.5, 0, 4.7]], 0, undefined, 2)
+    for (const [on, x, y] of [[upper, 11, -.6], [fore, 8, 0]] as const) on.tube(boxer.band, [[x - 2, y, 1, 5], [x + 2, y, 1, 5]], 0, undefined, 2)
     for (const y of [-1, 1]) glove.tube(boxer.leg, [[-3, y * 2, 3, 2.4], [3, y * 7, 5, 2], [9, y * 8, 7, .3]], 0, undefined, 3)
     // The anemone, its mouth away from the claw.
     const bloom = glove.joint(8)
@@ -390,7 +438,7 @@ function hoffCrab({ body: j, moves }: Rig) {
   // `side` is the shoulder one stands at: 0 is the one in front. Of the two behind, only what it leaves in sight is made.
   const one = (x: number, y: number, z: number, size: number, lag: number, side: -1 | 0 | 1) => {
     const self = j.joint(x, y, z), near = side === 0, coat = near ? hoff.coat : hoff.mate, hands = near ? [-1, 1] : [side]
-    self.tube(coat, plump([[-12, -23, 0, 2.1], [-9, -19, 0, 7, 8], [-5, -10, 0, 13, 12], [0, 4, 0, 17, 13.5], [1, 17, 0, 15.5, 13], [2, 27, 0, 11, 11], [3, 33, 0, .4]], 10), 0, hoff.under, 1)
+    self.tube(coat, plump([[-14, -25, 0, .2], [-9, -19, 0, 7, 8], [-5, -10, 0, 13, 12], [0, 4, 0, 17, 13.5], [1, 17, 0, 15.5, 13], [2, 27, 0, 11, 11], [3, 33, 0, .4]], 10), 0, hoff.under, 1)
     if (near) for (let i = 0; i < 3; i++) self.oval(i % 2 ? hoff.under : coat, -14 - i * 5, -20 - i * 1.5 + i * i, -2, 6.9 - i, 5.4 - i * .7, 6.9 - i, .3 - i * .4)
     // Blank eyes under a short beak, and two feelers.
     self.tube(coat, [[3, 26, 9, 4], [5, 26, 15, 2.8], [6, 24.6, 20, .3]], 0, hoff.under, 2)
@@ -398,8 +446,9 @@ function hoffCrab({ body: j, moves }: Rig) {
       self.oval(p.dusk, 4 + s * 7.4, 24, 11 - s, 3, 2.8, 2.2)
       self.tube(coat, [[4 + s * 4, 29, 6, 1.7], [6 + s * 9, 39, 7, 1.4], [8 + s * 17, 42, 7, .2]], 0, undefined, 3)
     }
+    const tops = [0, 1, 2, 3, 4].map(r => 16 - r * (near ? 6.6 : 9))
     const fur = (near ? [[7, 1.15], [8, 1.3], [7, 1.15], [5, .8], [3, .42]] as const : [[5, 1.1], [5, 1], [3, .5]] as const).map(([count, half], r) => {
-      const row = self.joint(0, 16 - r * (near ? 6.6 : 9))
+      const row = self.joint(0, tops[r])
       for (let i = 0; i < count; i++) {
         const a = .12 + ((i + .5) / count * 2 - 1) * half, w = sin(i * 2.7 + r * 1.9), long = (near ? 13 : 14) + 3 * sin(i * 1.9 + r * 3)
         row.tube(hoff.hair[(i * 2 + r) % 3]!, [[15 * sin(a), 3, 12 * cos(a), 1.95], [18.4 * sin(a) + w, -1, 15.6 * cos(a) + 1, 2.9], [19 * sin(a) - w * 2, -long * .6, 16 * cos(a) + 1.4, 2.3], [18 * sin(a) + w * 3.4, -long, 15.4 * cos(a) + 1, .2]], 0, undefined, 3)
@@ -429,7 +478,10 @@ function hoffCrab({ body: j, moves }: Rig) {
       self.rotation.set(0, .34 - .1 * sway + .3 * a, .05 * sway - .16 * c + (near ? .3 : -.12) * a + .16 * h - sink * (near ? 1.35 : -.7 * side))
       self.scale.set(size * (1 + (near ? .14 : 0) * a + .015 * b), size * (1 - .06 * c - .16 * h), size)
       fur.forEach((row, r) => {
-        row.rotation.set(-.07 * sin(t * 1.9 - r * .7 - lag) * live - .62 * a + .2 * h, 0, .08 * sin(t * 1.5 - r * .6 - lag) + .3 * a)
+        const out = -.07 * sin(t * 1.9 - r * .7 - lag) * live - .62 * a + .2 * h
+        row.rotation.set(out, 0, .08 * sin(t * 1.5 - r * .6 - lag) + .1 * a)
+        // It swings from its roots at the front of the chest, and so stays below the eyes.
+        row.position.set(0, tops[r]! + 3 - 3 * cos(out) + 13 * sin(out), 13 - 13 * cos(out) - 3 * sin(out))
         row.scale.y = 1 + .25 * a - .1 * h
       })
       for (const { s, set } of legs) set.rotation.z = s * (-.05 * sway - .1 * a + .2 * h) - .3 * a
@@ -481,12 +533,14 @@ function oldSeepWorm({ body: j, moves }: Rig) {
       links.push(link)
     }
     const top = 23.5 * size
-    links[2]!.tube(old.ring, [[0, top - 3, 0, 2.7], [0, top, 0, 4], [0, top + .8, 0, 3]], 0, undefined, 2)
+    // The collar is a cup. The plume is gathered inside its rim, so that neither cuts through the other.
+    const cup = [[2.5, -4.5], [3.4, -2.6], [4.7, .4], [4.9, 1.3], [4.4, 1.6], [3.7, .6], [3, -2]].map(([x, y]) => new T.Vector2(x, y))
+    links[2]!.paint(new T.LatheGeometry(cup, j.detail ? 28 : 10).translate(0, top, 0), old.ring)
     const plume = links[2]!.joint(0, top)
-    plume.tube(old.heart, [[0, -5, 0, 2.2], [0, 4, 0, 2.2], [0, 8, 0, 1.4]], 0, undefined, 2)
+    plume.tube(old.heart, [[0, -5, 0, 1.4], [0, 3, 0, 1.5], [0, 8, 0, 1.4]], 0, undefined, 2)
     for (let q = -2; q <= 2; q++) {
       const z = q % 2 ? -1.2 : 1.4, up = 14.5 - abs(q) * 1.6
-      plume.tube(q % 2 ? mix(old.plume, p.pupil, .2) : old.plume, [[q * .8, -2, z, 1.6], [q * 2.4, up * .5, z, 2.6], [q * 4.8, up, z, .3]], 0, undefined, 3)
+      plume.tube(q % 2 ? mix(old.plume, p.pupil, .2) : old.plume, [[q * .4, -3, z * .6, 1.4], [q * .8, 2, z * .8, 1.7], [q * 2.6, up * .55, z, 2.7], [q * 4.8, up, z, .3]], 0, undefined, 3)
     }
     moves.push(({ t, breath, coil, strike, recoil, sink }) => {
       const pull = ease(strike, .03 * i, .8 + .03 * i), slow = sin(t * .8 + i * 1.7) * (1 - sink)
