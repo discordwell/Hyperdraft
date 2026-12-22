@@ -6,7 +6,7 @@ import type { ActionId, CaseDef, Game, GameState } from "../../src/index.ts";
 import { caseId, cloneState, createLog, enemyDef, newRun, observe, seed, startEncounter, step } from "../../src/index.ts";
 import { fixture } from "../../../sim/test/contract/fixture.ts";
 
-const ID = caseId("scaffold_flags");
+const ID = caseId("scaffold_first");
 const kase = fixture.content.cases[ID]!;
 const kind = enemyDef(fixture.content, kase.enemies[0]!.enemy);
 const order = kind.pattern.then.kind === "cycle" ? kind.pattern.then.order : [];
