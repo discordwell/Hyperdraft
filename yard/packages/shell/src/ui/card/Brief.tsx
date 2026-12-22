@@ -41,8 +41,10 @@ export function BriefFace(props: { readonly face: CardFace; readonly w: number; 
   const now = fit.key === key ? fit.step : 0;
   const name = useRef<HTMLSpanElement>(null);
   const tight = low && w < ABREAST;
-  // Where the cost and the foot need the picture's height, a name takes one line or none.
-  const s = BRIEF_NAMES[low ? "low" : "tall"].filter((x) => !tight || !x.wrap)[now];
+  const s = BRIEF_NAMES[low ? "low" : "tall"][now];
+  // The name comes first, then the cost: on a narrow low face a name of two lines leaves the picture's corner too low for
+  // the foot as well, and the foot waits for the tap that shows the card whole.
+  const footed = foot !== null && !(tight && s?.wrap === true);
   useLayoutEffect(() => {
     const el = name.current;
     if (el === null) return;
@@ -58,7 +60,7 @@ export function BriefFace(props: { readonly face: CardFace; readonly w: number; 
         {/* No taller than it is wide: a picture is twice as wide as high, and a tall window would show only its middle. */}
         <div className="card-window" style={{ position: "relative", flex: "1 1 0", minHeight: 0, ...(low ? {} : { maxHeight: Math.round(inner * 0.9) }), overflow: "hidden", ...(low ? { border: "none" } : { borderRadius: 3 }) }}>
           {f.art !== null ? <Art artKey={f.art} w={inner} h={Math.round(inner / 2)} style={{ position: "absolute", inset: 0 }} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.round(inner * 0.4)} />}
-          {low && foot !== null && <span style={{ position: "absolute", right: 0, ...(tight ? { bottom: 0 } : { top: 0 }), display: "inline-flex" }}>{foot}</span>}
+          {low && footed && <span style={{ position: "absolute", right: 0, ...(tight ? { bottom: 0 } : { top: 0 }), display: "inline-flex" }}>{foot}</span>}
         </div>
         {s !== undefined && (
           <span ref={name} className="display" data-card-name="true" data-fit-name={now} style={{ flex: "none", ...line }}>

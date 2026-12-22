@@ -73,3 +73,10 @@ export function afterInks(s: PgState, inks: number): PgState {
   ledger.turn.inked = 0;
   return { ...s, inner: inner as unknown as PgState["inner"] };
 }
+
+/** The turn with `n` mana stones that have no colour yet, as a fight of Act 2 (one) or 3 (two) opens. */
+export function withStones(s: PgState, n: number): PgState {
+  const inner = structuredClone(s.inner) as unknown as { screen: { enc: { mech: { fall: { stones: object } } } } };
+  inner.screen.enc.mech.fall.stones = { n, colours: null };
+  return { ...s, inner: inner as unknown as PgState["inner"] };
+}
