@@ -49,12 +49,12 @@ import { rulesAt } from "../mechanics/train/words.ts";
 import type { Act } from "../mechanics/types.ts";
 import type { ComesRow, Held as HeldOver, Rest } from "./ahead.tsx";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
-import { BurntAfter, CarriageWork, Comes, GoneMark, InTheWay, NextTurn, NowBlock, NowHit, CHIP_W, SIGHT, Sight, WorkLines, chipsAt, sightX, burntLine, comesHeight, comesOf, comesWidth, countAfter, cowsLine, goneAt, goneLine, neverActs, shownAhead, workLine, workOf } from "./ahead.tsx";
+import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, GoneMark, InTheWay, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, burntLine, chipsAt, comesHeight, comesOf, comesWidth, countAfter, cowsLine, goneAt, goneLine, neverActs, shownAhead, sightX, workLine, workOf } from "./ahead.tsx";
 import { aspectOf, hasOwnCar } from "./art.tsx";
 import { BAR_LAYER, FITTING } from "./chart.tsx";
 import { over as sceneOver } from "./pages.tsx";
 import type { LeverPlace } from "./layout.tsx";
-import { EDGE, INTENT, NUMBER, SLOT, SLOT_WORDS, captionRoom, crateRect, firstClear, intentRect, leverPlace, leverRect, leverRim, meets } from "./layout.tsx";
+import { EDGE, INTENT, NUMBER, SLOT, SLOT_WORDS, captionRoom, crateRect, firstClear, intentRect, leverPlace, leverRect, leverRim, meets, undoPlace } from "./layout.tsx";
 import type { NotchFace } from "./lever.tsx";
 import { Lever } from "./lever.tsx";
 import { GroundCount, HeldRings, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneHand, PhoneNotch, PhoneSheet, heldDrops, phoneDrop, useDragged } from "./phone/band.tsx";
@@ -965,6 +965,8 @@ export function Fight(props: Props) {
             {f.coupled === null && f.marked === null && lostNow.get(f.flatcar) !== undefined && <LostCar lost={lostNow.get(f.flatcar)!} card={cardName(lostNow.get(f.flatcar)!.card)} onHook={hook.includes(cardName(lostNow.get(f.flatcar)!.card))} rect={spot.chip} />}
             {f.marked !== null && <MarkedChip f={f} card={f.marked} rect={raised} work={`${goneLine(gone, false)}${turn === null ? "" : workLine(turn.cars, f.marked.uid, nameOfFoe)}`} held={heldBy(f)} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
             {gone !== null && <GoneMark at={gone} now={alight} chip={raised} length={spot.drop.w} />}
+            {alight && <PlainFire car={spot.box} />}
+            {top !== null && <CowsMark n={f.coupled?.cows ?? 0} chip={raised} />}
             {turn !== null && top !== null && (details || heldAt === f.flatcar || (rest?.on === "carriage" && rest.flatcar === f.flatcar)) && <CarriageWork chips={workOf(turn.cars, heldAt === f.flatcar && heldCard !== null ? heldCard : top.uid)} over={raised} gap={10} under={phone !== null} />}
             {turn !== null && top === null && heldAt === f.flatcar && heldCard !== null && <CarriageWork chips={workOf(turn.cars, heldCard)} over={raised} gap={10} under={phone !== null} />}
           </div>
@@ -1090,7 +1092,7 @@ export function Fight(props: Props) {
         {choice !== null && <ChoicePrompt choice={choice} />}
         <Details on={details} onToggle={() => send({ kind: "local", msg: { t: "details", on: !details } })} style={{ position: "absolute", left: 14, bottom: 14 }} />
         {done !== null && <span style={{ position: "absolute", right: 20, bottom: 24 }}><Done actionKey={done} /></span>}
-        <span style={{ position: "absolute", left: lever.hub.x - 201 * lever.k, top: lever.hub.y - 178 * lever.k - l.bandTop }}>
+        <span style={{ position: "absolute", left: undoPlace(lever).x, top: undoPlace(lever).y - l.bandTop }}>
           <UndoButton named style={{ minWidth: 44, minHeight: 40, padding: "2px 3px", fontSize: 13 }} />
         </span>
       </div>

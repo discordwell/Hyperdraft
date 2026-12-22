@@ -181,6 +181,6 @@ describe("the land going by", () => {
   it("asks for none where the build has not all of them", () => {
     expect(landFiles(1, {})).toBeNull();
     expect(landFiles(1, all(1, "sheet"))).toBeNull();
-    expect(landFiles(4, all(4))).toBeNull();
+    expect(landFiles(4 as never, all(4))).toBeNull();
   });
 });

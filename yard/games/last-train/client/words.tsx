@@ -39,12 +39,15 @@ export const END_TURN_LINE = `The cards you laid couple on${TRAIN.firesAtCouplin
 /** What a Highball does, in the same order. */
 export const HIGHBALL_LINE = `The cards you laid couple on${TRAIN.firesAtCoupling ? " and activate" : ""}, then your whole train makes one more pass before the foes act, and your Drag is gone.`;
 
-/** What Wide open does, and what it costs him a turn later. */
-export const WIDE_LINE = `Sets your whole train alight, then makes one more pass: every carriage activates twice, in it and in your next turn's. As that turn ends they all burn up. Each is destroyed, and deals ${TRAIN.burnUp} damage to every foe.`;
+/** What Wide open does, and what it costs him a turn later. Regression (a player's look, 2026-12-22): "activates twice, in it and in your next turn's" took three readings. */
+export const WIDE_LINE = `Sets your whole train alight. Every carriage activates twice now and twice next turn, then burns up: it is destroyed and deals ${TRAIN.burnUp} damage to every foe.`;
 
 /** The Cinders a pull throws. Regression (two players' looks, 2026-12-21): "It can throw Cinders", where the number is known. */
 export const throwsLine = (cinders: number): string => ` It throws ${cinders === 0 ? "no Cinder" : cinders === 1 ? "1 Cinder" : `${cinders} Cinders`} onto your next draw.`;
 export const highballLine = (cinders: number): string => `${HIGHBALL_LINE}${throwsLine(cinders)}`;
+
+/** The arm's grip, pointed at: the two ways to pull it. */
+export const LEVER_GRIP = { mouse: "Pull it to a notch and let go, or press the notch itself.", touch: "Pull it to a notch and let go, or tap the notch itself.", keys: "Press a notch to end the turn there." } as const;
 
 /** What Runaway Boiler does as the turn ends there. */
 export const burnsLine = (n: number): string => (n === 0 ? "" : ` Your boiler burns you for ${n}.`);

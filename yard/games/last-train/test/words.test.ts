@@ -14,7 +14,7 @@ import { wordsAlike } from "../../../harness/checks/page/look-alike.check.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { plan } from "../bible/plan.ts";
 import type { CardKey } from "../content/keys.ts";
-import { CARD_KEYS, CINDER, FITTING_KEYS, OWNER_KEYS, card } from "../content/keys.ts";
+import { CARD_KEYS, CINDER, FITTING_KEYS, OWNER_KEYS, card, fitting } from "../content/keys.ts";
 import { ash } from "../mechanics/ash/index.ts";
 import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
 import { train } from "../mechanics/train/index.ts";
@@ -168,9 +168,10 @@ describe("a card's words, read from its acts", () => {
   });
 
   it("the Cinder: it can't be played, lays for the lay floor as a dead carriage, and burns for the ash's number; on fork F2's other arm it stays", () => {
-    expect(cardTextAt({ game, combat: null }, game.content.cards[CINDER]!, 0)).toBe("Can't be played. In your hand as your turn ends, it burns up and costs you 2 health, or 1 with Asbestos Gloves. Lay it for 1 as a dead carriage. Gone when the fight ends.");
+    expect(cardTextAt({ game, combat: null }, game.content.cards[CINDER]!, 0)).toBe("Can't be played. In your hand as your turn ends, it burns you for 2. Lay it for 1 as a dead carriage.");
+    expect(cardTextAt({ game, combat: null, relics: [fitting("asbestos_gloves")] }, game.content.cards[CINDER]!, 0), "with Asbestos Gloves").toContain("burns you for 1.");
     const hot = withPath(withPath(game, "tuning.mech.ash.burn", 3), "tuning.mech.train.layFloor", 2);
-    expect(cardTextAt({ game: hot, combat: null }, hot.content.cards[CINDER]!, 1)).toBe("Can't be played. In your hand as your turn ends, it burns up and costs you 3 health, or 1 with Asbestos Gloves. Lay it for 2 as a dead carriage. Gone when the fight ends.");
+    expect(cardTextAt({ game: hot, combat: null }, hot.content.cards[CINDER]!, 1)).toBe("Can't be played. In your hand as your turn ends, it burns you for 3. Lay it for 2 as a dead carriage.");
     const stay = withPath(game, "tuning.mech.ash.cinders", "stay");
     expect(cardTextAt({ game: stay, combat: null }, stay.content.cards[CINDER]!, 0)).toBe(cinderWords(TRAIN_TUNING, { ...ASH_TUNING, cinders: "stay" }));
     expect(cinderWords(TRAIN_TUNING, { ...ASH_TUNING, cinders: "stay" })).not.toMatch(/burns/);

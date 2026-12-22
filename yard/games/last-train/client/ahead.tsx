@@ -137,17 +137,20 @@ export function sumWords(ns: readonly number[]): string {
 /** What it makes in all, with its plus: "2 ×2" would read as Block there already. */
 const made = (ns: readonly number[]): string => `+${ns.reduce((a, b) => a + b, 0)}`;
 
+/** The damage a carriage deals: its hits as a person adds them; where they go to several foes, what they come to. */
+const dealt = (deals: CarWork["deals"]): string => (new Set(deals.map((d) => d.foe)).size > 1 ? `${deals.reduce((a, d) => a + d.n, 0)} in all` : sumWords(deals.map((d) => d.n)));
+
 /** Everything one card's carriage does this turn, as chips, in the order a card lists them. */
 export function workOf(cars: readonly CarWork[], card: number): readonly WorkChip[] {
   const mine = cars.filter((w) => w.card === card);
   const of = (f: (w: CarWork) => number): number[] => mine.map(f).filter((n) => n > 0);
-  const deals = mine.flatMap((w) => w.deals.map((d) => d.n));
+  const deals = mine.flatMap((w) => w.deals);
   const heat = of((w) => w.heat);
   const block = of((w) => w.block);
   const draws = of((w) => w.draws);
   const energy = of((w) => w.energy);
   return [
-    ...(deals.length === 0 ? [] : [{ glyph: "hit", text: sumWords(deals) }]),
+    ...(deals.length === 0 ? [] : [{ glyph: "hit", text: dealt(deals) }]),
     ...(heat.length === 0 ? [] : [{ glyph: "heat", text: made(heat) }]),
     ...(block.length === 0 ? [] : [{ glyph: "guard", text: made(block) }]),
     ...(draws.length === 0 ? [] : [{ glyph: "draw", text: made(draws) }]),
@@ -297,7 +300,10 @@ export function burntLine(a: TurnAhead | null, uid: number): string {
   return ` End your next turn too, and once your carriages burn up it has ${b.n}${b.sure ? "" : " or less"}.`;
 }
 
-/** The same on the plate, small, under the number this turn leaves it: a flame and the health then. */
+/**
+ * The same on the plate, small, under the number this turn leaves it: a flame, and the health then after the arrow every
+ * number to come stands behind. Regression (a player's look, 2026-12-22): without it, it read as the fire's damage.
+ */
 export function BurntAfter(props: { readonly uid: number; readonly plate: Rect; readonly a: TurnAhead | null; readonly u: number }) {
   const b = burntOf(props.a, props.uid);
   // A foe that falls this turn has said so.
@@ -306,6 +312,9 @@ export function BurntAfter(props: { readonly uid: number; readonly plate: Rect; 
   return (
     <span data-burnt-of={props.uid} data-burnt={b.falls ? 0 : b.n} data-tip-clear="" aria-hidden="true" className="display" style={{ position: "absolute", left: plate.x + plate.w - 6, top: plate.y + plate.h, transform: "translate(-100%, -60%)", display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 6px", borderRadius: 5, background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", border: "1px solid var(--game-ink-plum)", fontSize: 15 * u, lineHeight: 1.1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
       <Glyph name="light" size={14 * u} />
+      <svg width={6 * u} height={9 * u} viewBox="0 0 9 13" aria-hidden="true">
+        <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />
+      </svg>
       {b.falls ? <Glyph name={FALLS} size={16 * u} /> : <span>{`${b.sure ? "" : "≤"}${b.n}`}</span>}
     </span>
   );
@@ -343,6 +352,42 @@ export function GoneMark(props: { readonly at: GoneAt; readonly now: boolean; re
     <span data-gone={props.at} aria-hidden="true" className="display" style={{ position: "absolute", left: chip.x + 16, top: chip.y + chip.h - 11, display: "inline-flex", alignItems: "center", gap: 2, height: 16, boxSizing: "border-box", padding: words !== null ? "0 4px 0 2px" : "0 1px", borderRadius: 4, background: hot ? "var(--game-ink-raspberry)" : "var(--plate)", color: hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)", border: `1.5px ${props.now ? "solid" : "dashed"} ${hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)"}`, fontSize: 12, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
       <Glyph name="light" size={12} />
       {words !== null && <span>{words}</span>}
+    </span>
+  );
+}
+
+/**
+ * How many cows ride a carriage, on the corner of its card: each adds 1 to every number the carriage makes. Regression
+ * (a player's look, 2026-12-22): seven of them leapt from one carriage to the next, and only a tooltip counted them.
+ */
+export function CowsMark(props: { readonly n: number; readonly chip: Rect }) {
+  if (props.n === 0) return null;
+  return (
+    <span data-cows={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.chip.x - 8, top: props.chip.y - 9, display: "inline-flex", alignItems: "center", gap: 2, height: 18, boxSizing: "border-box", padding: "0 4px 0 2px", borderRadius: 9, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "1.5px solid var(--game-ink-plum)", fontSize: 13, lineHeight: 1, pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
+      <Glyph name="cows" size={14} />
+      <span>{props.n}</span>
+    </span>
+  );
+}
+
+/** Where the page draws its fights itself, with no canvas (the shell's `StageFallback`), a carriage alight burns on the page. */
+const PLAIN_FIRE = ".lt-plain-fire{display:none}body:has([data-stage=fallback]) .lt-plain-fire{display:block}";
+const TONGUES = [[0.2, 0.62], [0.42, 0.95], [0.64, 0.74], [0.84, 0.9]] as const;
+export function PlainFire(props: { readonly car: Rect }) {
+  const { x, y, w, h } = props.car;
+  const high = Math.min(h, w * 0.28);
+  const tongue = (cx: number, tall: number, k: number): string => {
+    const [b, t] = [w * 0.085 * k, high * tall * k];
+    return `M${cx - b} ${high}C${cx - b * 1.5} ${high - t * 0.45} ${cx - b * 0.2} ${high - t * 0.55} ${cx + b * 0.5} ${high - t}C${cx + b * 0.5} ${high - t * 0.7} ${cx + b * 1.6} ${high - t * 0.45} ${cx + b} ${high}Z`;
+  };
+  return (
+    <span className="lt-plain-fire" data-plain-fire="" aria-hidden="true" style={{ position: "absolute", left: x, top: y + h * 0.72 - high, width: w, height: high, pointerEvents: "none" }}>
+      <style>{PLAIN_FIRE}</style>
+      <svg width={w} height={high} style={{ overflow: "visible" }}>
+        <path d={TONGUES.map(([at, tall]) => tongue(w * at, tall, 1)).join("")} style={{ fill: "var(--game-ink-brim)", stroke: "var(--game-ink-plum)", strokeWidth: 2.5, strokeLinejoin: "round" }} />
+        <path d={TONGUES.map(([at, tall]) => tongue(w * at, tall, 0.66)).join("")} style={{ fill: "var(--game-ink-lemon)" }} />
+        <path d={TONGUES.map(([at, tall]) => tongue(w * at, tall, 0.36)).join("")} style={{ fill: "var(--game-ink-white)" }} />
+      </svg>
     </span>
   );
 }

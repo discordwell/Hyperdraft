@@ -184,6 +184,9 @@ export type LtView = {
 
 // ---- the views' own state ------------------------------------------------------------------------------------------
 
+/** Cards made in a fight, by uid: each one's kind and tier. */
+export type Made = Readonly<Record<string, { readonly card: string; readonly tier: number }>>;
+
 export type Local = {
   /** A card picked up, waiting for its target or its flatcar. */
   readonly aim: number | null;
@@ -210,6 +213,8 @@ export type Local = {
   readonly fallen?: readonly Fallen[];
   /** The foes the last step both brought in and felled (slice.tsx `briefBy`), drawn while it plays out. */
   readonly brief?: readonly EnemyView[];
+  /** The cards made in this fight by uid (slice.tsx `madeBy`): the deck holds none of them (absent for none). */
+  readonly made?: Made;
   /**
    * The shop's deck open to take a card off Daisy's hands (LN539, the owner, 2026-12-19: the removal is one control with
    * its price, the deck opens only on a press of it, and its way back removes no card and takes no money); absent shut.
@@ -303,6 +308,7 @@ export type Model = {
   readonly fallen?: readonly Fallen[];
   /** The foes the last step both brought in and felled (slice.tsx `briefBy`), drawn while it plays out. */
   readonly brief?: readonly EnemyView[];
+  readonly made?: Made;
   readonly removing?: true;
   readonly ending?: Ending;
   readonly saying?: { readonly by: string; readonly text: string };
@@ -420,7 +426,7 @@ export const GLYPHS = [
   // the run bar and the piles
   "health", "gold", "deck", "relic", "energy", "draw", "discard",
   // the train's counts and acts
-  "heat", "drag", "cinder", "flatcar", "couple", "whistle", "highball", "fire",
+  "heat", "drag", "cinder", "cows", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
   // the turn as it is laid out (ahead.tsx)
