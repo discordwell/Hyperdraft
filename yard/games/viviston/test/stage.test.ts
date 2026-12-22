@@ -208,3 +208,31 @@ test("a note stands on no number while there is a place without one", () => {
   const numbers = [{ x: 382, y: 190, r: 14 }], p = beside(at, 187, 28, numbers, [{ x: 420, y: 120, r: 90 }, { x: 230, y: 230, r: 60 }], 8, page);
   for (const q of numbers) expect(Math.hypot(Math.max(p.x - q.x, 0, q.x - p.x - 187), Math.max(p.y - q.y, 0, q.y - p.y - 28))).toBeGreaterThanOrEqual(q.r);
 });
+
+test("an act taken back leaves the board at the fight before it, also when the act before that one was a whole turn", async () => {
+  const stage = up(), at = (s: object): Fight => s as unknown as Fight, page = (s: ReturnType<typeof board>, more: Partial<Shown>): Shown => ({ see: at(s), next: at(s), played: null, clock: () => null, legal: new Set(keys(K, s)), ...more });
+  const first = board({ hand: ["palm", "palm"], foes: ["picket"], wounds: { 2: 5 } }), turn = step(K, first, "end"), second = turn.state, grab = keys(K, second).find((k) => k.startsWith("grab:")) as string, third = step(K, second, grab);
+  const ended = { n: 1, key: "end", events: turn.events as readonly Ev[] }, grabbed = { n: 2, key: grab, events: third.events as readonly Ev[] };
+  stage.show(page(first, {}));
+  await opens(stage);
+  stage.show(page(first, { next: at(second), played: ended, clock: () => 0, legal: new Set() }));
+  frame?.(16);
+  stage.show(page(second, { played: ended }));
+  frame?.(32);
+  stage.show(page(third.state, { played: grabbed }));
+  frame?.(48);
+  // Undo: the fight as it was, and the act played last is the turn again.
+  stage.show(page(second, { played: ended }));
+  for (let i = 4; i < 90; i++) frame?.(i * 16);
+  expect(stage.busy).toBe(false);
+  expect((stage as unknown as { view: Fight }).view.arms.every((a) => a.on === null)).toBe(true);
+  // And the same act, done again, is played like any other; so it is after all has been taken back.
+  stage.show(page(third.state, { played: grabbed }));
+  expect((stage as unknown as { view: Fight }).view.arms.some((a) => a.on !== null)).toBe(true);
+  stage.show(page(first, {}));
+  frame?.(1600);
+  expect(stage.busy).toBe(false);
+  stage.show(page(first, { next: at(second), played: ended, clock: () => 0, legal: new Set() }));
+  expect(stage.busy).toBe(true);
+  stage.dispose();
+});

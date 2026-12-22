@@ -171,7 +171,8 @@ export class Stage {
     this.moves = [...s.legal].flatMap((k) => moveOf(k) ?? []);
     if (was === null) void ready({ hands: s.see.arms.map((a) => this.o.rules.looks(a).looks), foes: s.see.foes.map((f) => f.kind) }).then(() => { this.open = true; this.sat = 0; });
     if (this.view === null || was === null) { this.view = clone(s.see); this.played = s.played?.n ?? -1; return; }
-    if (s.played !== null && s.played.n !== this.played) {
+    // An undo brings the count of the act before it back with it: that act has been seen, and nothing plays it.
+    if (s.played !== null && s.played.n > this.played) {
       this.played = s.played.n;
       for (const e of s.played.events) if (e.t === "call" && e.id != null && e.by != null) this.sent.set(e.id, { by: this.o.rules.who(foeOf(was.see, e.by)?.kind ?? ""), turn: (s.next ?? s.see).turn });
       const to = s.next ?? s.see, less = s.played.events.filter((e) => e.t === "room" && (e.n ?? 0) < 0);
@@ -180,7 +181,10 @@ export class Stage {
       if (s.played.key === "end") this.voice({ t: "ends", n: s.played.events.filter((e) => ["wound", "block", "blank", "lob"].includes(e.t)).length });
       this.view = clone(this.playing.ms > 0 ? was.see : s.see);
       if (this.playing.ms === 0) { for (const e of s.played.events) this.voice(e); this.playing = null; }
-    } else if (s.see !== was.see && (this.playing === null || s.clock() === null)) this.settle(s);
+    } else {
+      this.played = s.played?.n ?? 0;
+      if (s.see !== was.see && (this.playing === null || s.clock() === null)) this.settle(s);
+    }
     if (this.grab !== null && this.legalFor(this.grab.by).length === 0) this.grab = null;
     // What is pressed before the next frame is already where it belongs.
     this.home = this.layout(this.view);
