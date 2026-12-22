@@ -77,11 +77,13 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
         const r = press.el.getBoundingClientRect();
         const own = press.el.cloneNode(true) as HTMLElement;
         own.removeAttribute('data-card');
-        Object.assign(own.style, { position: 'absolute', left: `${-r.width / 2}px`, top: `${-Math.min(r.height / 2, 130)}px`, width: `${r.width}px`, height: `${r.width * 1.393}px`, margin: '0', transform: 'none' });
+        Object.assign(own.style, { position: 'absolute', left: `${-r.width / 2}px`, top: `${-Math.min(r.height / 2, 130)}px`, width: `${r.width}px`, height: `${r.width * 1.393}px`, margin: '0', transform: 'none', transformOrigin: '50% 130px', transition: 'transform .16s' });
         copy.current?.replaceChildren(own);
       }
-      if (copy.current) copy.current.style.transform = `translate(${e.clientX}px, ${e.clientY}px) rotate(2deg)`;
       const over = placeAt(e.clientX, e.clientY);
+      const own = copy.current?.firstElementChild as HTMLElement | null | undefined;
+      if (copy.current) copy.current.style.transform = `translate(${e.clientX}px, ${e.clientY}px) rotate(2deg)`;
+      if (own) own.style.transform = over === 'mine' ? `scale(${Math.min(1, 84 / own.offsetWidth)})` : 'none'; // small over the pile: what it does there is to be seen
       if (live.current.carried?.over !== over || !live.current.carried) setCarried({ name: press.name, over });
     };
     const up = (e: PointerEvent) => {

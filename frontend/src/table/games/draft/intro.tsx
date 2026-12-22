@@ -2,6 +2,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Screen } from '../../module';
 import { Painting, Skull } from '../../kit';
+import { Cloth, Pane, PeopleDefs, Person } from './car';
 import './intro.css';
 
 const PACK = [
@@ -10,16 +11,19 @@ const PACK = [
 ];
 const TAKEN = [2, 5];
 
+const VIEW = ['W', 'W', 'U', 'U', 'B', 'B', 'R', 'G', 'G'] as const;
 const Passing = () => (
   <div className="di di-pass" aria-hidden>
-    <b className="di-ada">Ada</b><i className="di-arrow">←</i>
+    <PeopleDefs />
+    <Cloth at="" />
+    <div className="dr-window" data-window=""><span className="di-ada"><Person name="Ada" flip /></span><div className="dr-panes" data-panes="">{VIEW.map((c, i) => <Pane key={i} of={c} />)}</div></div>
     <div className="di-pack">
       {PACK.map((id, i) => {
         const k = TAKEN.indexOf(i);
         return <span key={id} data-taken={k < 0 ? undefined : k} style={{ '--k': i - 3 } as CSSProperties}><Painting art={`cube/face/${id}`} width={190} /></span>;
       })}
     </div>
-    <div className="di-mine">Yours</div>
+    <span className="di-cleo"><Person name="Cleo" /></span>
   </div>
 );
 

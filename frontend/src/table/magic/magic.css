@@ -66,15 +66,15 @@
 
 .mx-horizon { --lw: min(12.4cqh, calc((100cqw - var(--rail) - var(--right) - 40px) / var(--n))); display: flex; justify-content: center; align-items: stretch; }
 .mx-land { position: relative; width: var(--lw); border-radius: 0; }
-.mx-land > span { position: absolute; inset: 0; overflow: hidden; transition: filter .3s, transform .3s; }
-.mx-land img { position: absolute; left: calc(var(--k) * -100%); width: 700%; max-width: none; height: 100%; }
-.mx-land[data-land=W] img { object-position: 50% 66%; } .mx-land[data-land=U] img { object-position: 50% 60%; } .mx-land[data-land=B] img { object-position: 50% 74%; }
-.mx-land[data-land=R] img { object-position: 50% 30%; } .mx-land[data-land=G] img { object-position: 50% 34%; }
-.mx-horizon[data-who=foe] .mx-land:first-child > span { border-bottom-left-radius: 14px; } .mx-horizon[data-who=foe] .mx-land:last-child > span { border-bottom-right-radius: 14px; }
-.mx-horizon[data-who=you] .mx-land:first-child > span { border-top-left-radius: 14px; } .mx-horizon[data-who=you] .mx-land:last-child > span { border-top-right-radius: 14px; }
-.mx-land[data-tapped] > span { filter: brightness(.38) saturate(.55); }
-.mx-land[data-pays] > span { filter: brightness(.62) saturate(.7); box-shadow: inset 0 0 0 3px #fff; }
-.mx-land[data-pays]::before { content: ''; position: absolute; inset: 0; z-index: 1; box-shadow: inset 0 0 0 3px rgb(255 255 255 / .85); }
+.mx-slice { position: absolute; inset: 0; overflow: hidden; transition: filter .3s, transform .3s; }
+.mx-slice img { position: absolute; left: calc(var(--k) * -100%); width: 700%; max-width: none; height: 100%; }
+.mx-slice[data-land=W] img { object-position: 50% 66%; } .mx-slice[data-land=U] img { object-position: 50% 60%; } .mx-slice[data-land=B] img { object-position: 50% 74%; }
+.mx-slice[data-land=R] img { object-position: 50% 30%; } .mx-slice[data-land=G] img { object-position: 50% 34%; }
+.mx-horizon[data-who=foe] .mx-land:first-child > .mx-slice { border-bottom-left-radius: 14px; } .mx-horizon[data-who=foe] .mx-land:last-child > .mx-slice { border-bottom-right-radius: 14px; }
+.mx-horizon[data-who=you] .mx-land:first-child > .mx-slice { border-top-left-radius: 14px; } .mx-horizon[data-who=you] .mx-land:last-child > .mx-slice { border-top-right-radius: 14px; }
+.mx-land[data-tapped] > .mx-slice { filter: brightness(.38) saturate(.55); }
+.mx-land[data-pays] > .mx-slice { filter: brightness(.62) saturate(.7); box-shadow: inset 0 0 0 3px #fff; }
+.mx[data-dress=plain] .mx-land[data-pays]::before { content: ''; position: absolute; inset: 0; z-index: 1; box-shadow: inset 0 0 0 3px rgb(255 255 255 / .85); }
 .mx-land[data-ghost] { opacity: .75; }
 
 .mx-mana { position: absolute; left: calc(var(--rail) + 12px); display: flex; align-items: center; gap: 4px; padding: 3px 10px 3px 12px; border-radius: 20px; background: rgb(255 255 255 / .86); font: 800 22px/1.2 var(--t-font); z-index: 3; }
@@ -112,6 +112,7 @@
 .mx-unit[data-tapped] > .mx-unit-in { transform: rotate(5deg) scale(.95); filter: saturate(.55) brightness(.74); }
 .mx-unit[data-sick]:not([data-tapped]) > .mx-unit-in > .t-painting { filter: saturate(.6) brightness(1.06) contrast(.92); }
 .mx-worn { position: absolute; left: 8%; top: -15%; z-index: 0; display: flex; gap: 4px; }
+.mx-unit[data-same] { margin-left: calc(var(--w) * -.7 - var(--gap)); }
 .mx-tab { width: calc(var(--w) * .27); height: calc(var(--w) * .3); overflow: hidden; border: 3px solid var(--edge); border-bottom: 0; border-radius: 7px 7px 0 0; background: var(--edge); }
 .mx-skull { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; border-radius: inherit; background: rgb(30 8 16 / .5); color: #fff; font-size: min(70px, calc(var(--w) * .38)); pointer-events: none; }
 .mx-other { position: relative; width: calc(var(--w) * .56); aspect-ratio: .84; flex: none; }

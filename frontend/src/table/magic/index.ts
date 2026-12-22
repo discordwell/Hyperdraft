@@ -1,5 +1,6 @@
 /** Magic's board and cards, for every game played by Magic's rules: the draft, and the constructed decks. */
-export { MagicTable } from './board';
+export { magicTable } from './board';
+export { plain, type Dress } from './dress';
 export { Face as MagicFace } from './face';
 export { magic } from './rules';
 export { Cost, Pip, frameOf, ground, withSigns, NAMES } from './mana';

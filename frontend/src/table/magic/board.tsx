@@ -1,25 +1,26 @@
 /**
  * A match of Magic on two mats that meet in the middle of the table; the game that uses it lays them on a table of its own.
- * A side's lands are the landscape at the back of its mat, one slice of a painting each, and go dark when they are tapped.
+ * A side's lands stand at its back in one row. How all of it looks is its dress (`dress.tsx`).
  * In a fight the attackers come to the middle and blockers stand before them, each pair tied together, and every one that
  * will fall, what gets through and both lives after it are shown before anybody agrees to it.
  */
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Move, Who } from '../types';
 import type { BoardProps } from '../module';
 import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Stat, Thing, usePlay } from '../kit';
 import { Face } from './face';
-import { Cost, Pip, frameOf, ground, landColour, withSigns } from './mana';
+import { plain, type Dress } from './dress';
+import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
 import { Signs } from './signs';
-import { COLOURS, drawn, has, type Combat, type MagicBoard, type Lane, type Side } from './shape';
+import { COLOURS, drawn, has, type Card, type Colour, type Combat, type MagicBoard, type Lane, type Side } from './shape';
 
 const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
-const SLICES = 7; // pieces of a painting before it begins again
+const Worn = createContext<Dress>(plain);
 
 // ------------------------------------------------------------------------------------------------ what stands on the table
 
 /** A creature: its painting, its name, its words, and power and toughness as they are now. */
-function Creature({ id, ghost = false, doom, mark }: { id: string; ghost?: boolean; doom?: boolean; mark?: ReactNode }) {
+function Creature({ id, ghost = false, doom, mark, same }: { id: string; ghost?: boolean; doom?: boolean; mark?: ReactNode; same?: boolean }) {
   const { card: find, board } = usePlay<MagicBoard>();
   const card = find(id);
   const worn = board.you.others.concat(board.foe.others).filter((o) => board.cards[o]?.on === id);
@@ -29,7 +30,7 @@ function Creature({ id, ghost = false, doom, mark }: { id: string; ghost?: boole
   return (
     <Thing
       id={id} ghost={ghost} className="mx-unit" data-frame={frameOf(card)} data-tapped={card?.tapped ? '' : undefined}
-      data-sick={card?.sick ? '' : undefined} data-doom={doom ? '' : undefined} style={{ '--worn': worn.length } as CSSProperties}
+      data-sick={card?.sick ? '' : undefined} data-same={same ? '' : undefined} data-doom={doom ? '' : undefined} style={{ '--worn': worn.length } as CSSProperties}
     >
       {worn.length > 0 && <span className="mx-worn">{worn.map((o) => <Attached key={o} id={o} />)}</span>}
       <span className="mx-unit-in">
@@ -66,29 +67,30 @@ function Standing({ id, ghost }: { id: string; ghost: boolean }) {
   );
 }
 
-/** A side's lands: its horizon. Each is the next piece of the painting of its kind. */
+/** A side's lands, those of a kind together. */
 function Horizon({ who }: { who: Who }) {
+  const { Land, Empty } = useContext(Worn);
   const { zone, card, preview } = usePlay<MagicBoard>();
   const lands = zone(`${who}.lands`);
   const kind = (id: string) => COLOURS.indexOf(landColour(card(id)?.name) ?? 'G');
   const sorted = lands.map((l, i) => ({ ...l, i })).sort((a, b) => kind(a.id) - kind(b.id) || a.i - b.i);
   const seen: Record<string, number> = {};
   return (
-    <div className="mx-horizon" data-who={who} style={{ '--n': Math.max(1, lands.length) } as CSSProperties}>
+    <div className="mx-horizon" data-who={who} data-panes="" style={{ '--n': Math.max(1, lands.length) } as CSSProperties}>
       {sorted.map((l) => {
         const c = card(l.id);
         const nth = (seen[c?.name ?? ''] = (seen[c?.name ?? ''] ?? -1) + 1);
         const then = preview && (preview.board as MagicBoard).cards[l.id];
+        const pays = !!then && !l.ghost && !!then.tapped && !c?.tapped;
         return (
           <Thing
-            key={l.id} id={l.id} ghost={l.ghost} className="mx-land" data-tapped={c?.tapped ? '' : undefined}
-            data-pays={then && !l.ghost && then.tapped && !c?.tapped ? '' : undefined} data-land={landColour(c?.name) ?? undefined}
-            style={{ '--k': nth % SLICES } as CSSProperties}
+            key={l.id} id={l.id} ghost={l.ghost} className="mx-land" data-tapped={c?.tapped ? '' : undefined} data-pays={pays ? '' : undefined}
           >
-            <span>{c && <Painting art={drawn(c.art)} width={620} />}</span>
+            <Land card={c} colour={landColour(c?.name)} nth={nth} tapped={!!c?.tapped} pays={pays} />
           </Thing>
         );
       })}
+      {Empty && <Empty lands={lands.length} />}
     </div>
   );
 }
@@ -109,16 +111,20 @@ function Mana({ who }: { who: Who }) {
 
 /** A player: life, large, and what the fight on the table will leave of it. */
 function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | null }) {
-  const { board, preview } = usePlay<MagicBoard>();
+  const { board, preview, table } = usePlay<MagicBoard>();
+  const { Life, Portrait } = useContext(Worn);
   const side = board[who];
   const after = fight?.result?.[who];
   const showAfter = after !== undefined && after !== side.life && !preview?.change(`${who}.life`);
   return (
     <Thing id={side.id} className="mx-player" data-who={who} data-low={side.life <= 5 ? '' : undefined} label={name}>
+      {Portrait && <Portrait who={who} name={name} deck={table.page!.decks[who].id} waits={table.yours} />}
       <span className="mx-who">{name}</span>
       <span className="mx-life">
-        <Stat of={`${who}.life`} label="Life" />
-        {showAfter && <em data-way={after! < side.life ? 'bad' : 'good'} data-dead={after! <= 0 ? '' : undefined}>{after! <= 0 ? <Skull /> : after}</em>}
+        <Life
+          who={who} now={<Stat of={`${who}.life`} label="Life" />}
+          after={showAfter && <em data-way={after! < side.life ? 'bad' : 'good'} data-dead={after! <= 0 ? '' : undefined}>{after! <= 0 ? <Skull /> : after}</em>}
+        />
       </span>
     </Thing>
   );
@@ -286,15 +292,23 @@ function Buttons() {
 
 // ------------------------------------------------------------------------------------------------ the table
 
+/** What makes two tokens one and the same to look at. */
+const alike = (c: Card | undefined): string | null => (c?.token ? [c.name, c.power, c.toughness, c.tapped, c.sick, c.damage, JSON.stringify(c.counters), c.keywords].join('|') : null);
+
 function Half({ who, side, fight, held }: { who: Who; side: Side; fight: Combat | null; held: string | null }) {
   const { zone, board } = usePlay<MagicBoard>();
   const out = new Set((board.combat?.lanes ?? []).flatMap((l) => [l.attacker, ...l.blockers]));
   const home = zone(`${who}.creatures`).filter((c) => !out.has(c.id));
   const others = zone(`${who}.others`).filter((c) => !board.cards[c.id]?.on && !out.has(c.id));
-  const n = home.length + others.length * 0.6;
+  const seen = new Map<string, number>(home.map((c, i) => [c.id, i]));
+  const kinds = home.map((c) => alike(board.cards[c.id]));
+  const place = (id: string) => { const i = seen.get(id)!; return kinds[i] === null ? i : kinds.indexOf(kinds[i]); };
+  home.sort((a, b) => place(a.id) - place(b.id) || seen.get(a.id)! - seen.get(b.id)!);
+  const same = (i: number) => i > 0 && alike(board.cards[home[i].id]) !== null && alike(board.cards[home[i].id]) === alike(board.cards[home[i - 1].id]);
+  const n = home.reduce((sum, _, i) => sum + (same(i) ? 0.3 : 1), 0) + others.length * 0.6;
   const row = (
     <>
-      {home.map((c) => <Creature key={c.id} id={c.id} ghost={c.ghost} mark={who === 'foe' ? couldOf(fight, held, c.id) : undefined} />)}
+      {home.map((c, i) => <Creature key={c.id} id={c.id} ghost={c.ghost} same={same(i)} mark={who === 'foe' ? couldOf(fight, held, c.id) : undefined} />)}
       {others.map((c) => <Standing key={c.id} {...c} />)}
     </>
   );
@@ -303,7 +317,11 @@ function Half({ who, side, fight, held }: { who: Who; side: Side; fight: Combat 
     : <div className="mx-row" data-who={who} style={style}>{row}</div>;
 }
 
-export function MagicTable({ board, table }: BoardProps<MagicBoard>) {
+/** The board of a match, in `dress`. */
+export const magicTable = (dress: Dress) => (props: BoardProps<MagicBoard>) => <Worn.Provider value={dress}><Table {...props} /></Worn.Provider>;
+
+function Table({ board, table }: BoardProps<MagicBoard>) {
+  const { name: dress, Ground } = useContext(Worn);
   const { preview, hold, card } = usePlay<MagicBoard>();
   const page = table.page!;
   const then = (preview?.board as MagicBoard | undefined)?.combat ?? null;
@@ -312,14 +330,13 @@ export function MagicTable({ board, table }: BoardProps<MagicBoard>) {
   const attacking = hold?.source && !hold.picked.length && has(board.cards[hold.source], 'Creature') ? hold.source : null;
   const known = board.foe.hand.length;
   /** A deck named by its colours says them from the start; another shows them as its lands come. */
-  const colours = (who: Who) => (/^[WUBRG]{1,5}$/.test(page.decks[who].id) ? [...page.decks[who].id]
+  const colours = (who: Who): Colour[] => (/^[WUBRG]{1,5}$/.test(page.decks[who].id) ? [...page.decks[who].id] as Colour[]
     : COLOURS.filter((c) => board[who].lands.some((l) => landColour(board.cards[l]?.name) === c)));
   return (
-    <div className="mx" data-fight={fighting ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind}>
-      <div className="mx-mat" data-who="foe" style={ground(colours('foe'))} />
-      <div className="mx-mat" data-who="you" style={ground(colours('you'))} />
+    <div className="mx" data-dress={dress} data-fight={fighting ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind}>
+      <Ground board={board} colours={{ you: colours('you'), foe: colours('foe') }} />
 
-      <div className="mx-far">
+      <div className="mx-far" data-window="down">
         <Player who="foe" name={page.guest?.side === 'foe' ? page.guest.name ?? 'Your AI' : page.decks.foe.name} fight={fight} />
         <Horizon who="foe" />
         <div className="mx-backs" aria-label={`${board.foe.hand_size} cards in hand`}>
@@ -336,7 +353,7 @@ export function MagicTable({ board, table }: BoardProps<MagicBoard>) {
       </Place>
       <Half who="you" side={board.you} fight={fight} held={null} />
 
-      <div className="mx-near">
+      <div className="mx-near" data-window="up">
         <Player who="you" name={page.watch ? page.guest?.name ?? 'Your AI' : 'You'} fight={fight} />
         <Horizon who="you" />
         <Mana who="you" />

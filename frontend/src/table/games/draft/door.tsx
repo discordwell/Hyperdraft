@@ -2,12 +2,22 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Level } from '../../types';
+import { Cloth, PeopleDefs, Person } from './car';
 import { draft, kept, runOf } from './run/api';
+import { Window } from './run/Window';
 import { Wrap } from './wrap';
 import './door.css';
 
-/** The table itself is the door's picture. */
-export const Picture = () => null;
+const NONE = { W: 0, U: 0, B: 0, R: 0, G: 0 };
+const At = ({ name, flip }: { name: string; flip?: boolean }) => <span className="dr-bust"><Person name={name} flip={flip} /></span>;
+/** The car itself is the door's picture: three sit at the table already. */
+export const Picture = () => (
+  <div className="dr-car">
+    <PeopleDefs />
+    <Cloth at="" />
+    <Window count={NONE} lit left={<At name="Ada" flip />} right={<><At name="Cleo" /><At name="Bruno" /></>} />
+  </div>
+);
 
 const LEVELS: [Level, string][] = [['regular', 'Regular'], ['hard', 'Hard']];
 

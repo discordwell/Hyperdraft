@@ -1,0 +1,45 @@
+/* The dining car. The wall is lacquer, the frames are nickel, the numbers are painted on the glass. */
+.dr-light, .dr-cloth { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.dr-num { display: inline-block; vertical-align: middle; overflow: visible; }
+.dr-window { position: relative; z-index: 2; display: flex; align-items: center; gap: 9px; padding: 0 14px var(--sill); --sill: 13px; background: linear-gradient(90deg, transparent, rgb(255 240 200 / .16) 50%, transparent), linear-gradient(#0d3a45, #1c6470 55%, #124652); box-shadow: 0 5px 12px rgb(50 36 90 / .3); }
+.dr-window::after { content: ''; position: absolute; inset: auto 0 0; height: var(--sill); background: linear-gradient(#5b7180, #f7f8f2 22%, #fffdf0 26%, #f2e3c6 70%, #b7a3b4); }
+.dr-panes { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: stretch; justify-content: center; gap: 9px; padding: 9px 0 7px; }
+.dr-pane { position: relative; flex: 1 1 0; min-width: 0; border-radius: 15px 15px 8px 8px; padding: 4px; background: linear-gradient(135deg, #f7f8f2, #a9b8bf 22%, #5b7180 50%, #dfe7e4 62%, #7c909c); box-shadow: 0 3px 9px rgb(4 18 30 / .55); }
+.dr-glass { position: absolute; inset: 4px; overflow: hidden; border-radius: 11px 11px 5px 5px; background: #0c3a47; isolation: isolate; }
+.dr-glass canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.dr-shutter, .dr-blind { position: absolute; inset: 0; transform: translateY(-101%); transition: transform .3s cubic-bezier(.3, .8, .3, 1); }
+.dr-shutter { background: linear-gradient(90deg, rgb(5 20 40 / .45), rgb(255 255 240 / .12) 35%, rgb(5 20 40 / .35)), repeating-linear-gradient(#2b7681 0, #1a5b67 5px, #0c3a47 9px 10px); }
+.dr-pane[data-shut] .dr-shutter { transform: none; transition-duration: .16s; }
+.dr-blind { bottom: 10%; border-bottom: 4px solid #f0e2c0; background: repeating-linear-gradient(90deg, rgb(150 190 240 / .13) 0 4px, transparent 4px 7px, rgb(8 14 40 / .16) 7px 10px), linear-gradient(#1d3767, #31538f); box-shadow: 0 6px 5px rgb(16 14 50 / .35); }
+.dr-pane[data-blind] .dr-blind { transform: none; }
+.dr-pane > .dr-count { position: absolute; left: 50%; top: 9%; transform: translateX(-50%); font-size: 40px; line-height: 0; color: #fffaf0; }
+.dr-pane > .mx-pip { position: absolute; left: 50%; bottom: 9px; transform: translateX(-50%); font-size: 19px; }
+
+.dr-person { display: block; overflow: visible; }
+.dr-lamp { position: relative; z-index: 3; flex: none; display: block; width: 86px; height: 134px; align-self: end; margin: 0 8px; pointer-events: none; }
+.dr-lamp svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dr-lamp::before { content: ''; position: absolute; inset: -50px -110px; background: radial-gradient(closest-side, rgb(255 236 168 / .75), rgb(255 226 150 / .28) 45%, transparent); opacity: 0; transition: opacity .5s; }
+.dr-lamp .on { opacity: 0; transition: opacity .5s; } .dr-lamp[data-lit] .on, .dr-lamp[data-lit]::before { opacity: 1; }
+
+.dr-die { position: relative; display: inline-grid; place-items: center; width: 116px; aspect-ratio: 1; filter: drop-shadow(0 9px 6px rgb(40 30 80 / .45)); }
+.dr-die > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .dr-die > b { position: relative; font-size: 46px; line-height: 0; }
+
+/* the guard's disc */
+.dr-go { position: relative; flex: none; display: grid; place-items: center; width: 124px; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; color: #14243c; font: 600 22px/1.02 var(--t-font); text-align: center; cursor: pointer; filter: drop-shadow(0 8px 6px rgb(40 30 80 / .4)); transition: transform .15s cubic-bezier(.2, .9, .25, 1), filter .2s; touch-action: manipulation; }
+.dr-go .dr-disc { position: absolute; inset: 0; width: 100%; height: 100%; } .dr-go > span { position: relative; max-width: 82%; }
+.dr-go:hover:not(:disabled) { transform: translateY(-3px) scale(1.03); } .dr-go:active:not(:disabled) { transform: translateY(2px) scale(.97); }
+.dr-go:has([data-green]) { color: #fffaf0; } .dr-go:disabled { cursor: default; filter: drop-shadow(0 3px 2px rgb(40 30 80 / .3)); }
+
+/* a luggage label: what has not happened yet */
+.dr-tag { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 5px 16px 5px 36px; background: #fff0b8; color: #14243c; clip-path: polygon(15px 0, 100% 0, 100% 100%, 15px 100%, 0 68%, 0 32%); font: 600 20px/1.05 var(--t-font); }
+.dr-tag::before { content: ''; position: absolute; left: 11px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: #6d5b86; box-shadow: 0 0 0 4px #d9453a; }
+.dr-tagged { display: inline-block; filter: drop-shadow(0 4px 3px rgb(40 30 80 / .45)); } .dr-tag[data-tone=good] { background: #c9f2d2; } .dr-tag[data-tone=bad] { background: #ffc4b2; }
+.dr-coin { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fdfcf6, #c9ccd4 70%, #9ea6b6); box-shadow: inset 0 0 0 1px rgb(20 36 60 / .3), 0 2px 2px rgb(20 16 50 / .35); color: #14243c; font: 700 16px/1 var(--t-font); }
+.dr-cardback { display: block; width: 100%; height: 100%; }
+
+@media (max-width: 700px) {
+  .dr-window { gap: 4px; padding-inline: 8px; --sill: 6px; } .dr-panes { gap: 4px; padding: 5px 0 4px; } .dr-pane { border-radius: 8px 8px 4px 4px; padding: 2px; } .dr-glass { inset: 2px; border-radius: 6px 6px 3px 3px; }
+  .dr-pane > .dr-count { font-size: 18px; top: 10%; } .dr-pane > .mx-pip { font-size: 13px; bottom: 5px; } .dr-shutter { background-size: auto, 100% 6px; } .dr-blind { border-bottom-width: 2px; }
+  .dr-go { width: 92px; font-size: 17px; } .dr-tag { min-height: 34px; font-size: 16px; padding-left: 32px; } .dr-coin { width: 22px; height: 22px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .dr-shutter, .dr-blind, .dr-lamp *, .dr-lamp::before, .dr-go { transition: none; } }

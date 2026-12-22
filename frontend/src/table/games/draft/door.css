@@ -7,8 +7,13 @@
 .dr-door-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .t-button.dr-door-go { min-height: 60px; padding: 0 30px; font-size: 23px; font-weight: 800; }
 .dr-door-ways .t-continue { min-height: 60px; margin: 0; font-size: 18px; }
-.t-table[data-game=draft][data-page=door] .t-door-head h1 { font-size: 64px; } .t-table[data-game=draft][data-page=door] .t-door-head p { display: none; }
+.t-table[data-game=draft] .t-door { padding-top: 196px; gap: 16px; }
+.t-table[data-game=draft] .t-door-picture { position: absolute; inset: 0 auto 0 calc(50% - 50vw); width: 100vw; background: none; } .t-door-picture .dr-window { height: 178px; padding-top: 46px; padding-inline: 34px; } .t-door-picture .dr-bust { width: 96px; }
+.t-table[data-game=draft] .t-door-nav { position: absolute; left: 48px; top: 12px; margin-left: 100px; color: #fff5dc; font-size: 15px; } .t-table[data-game=draft] .t-door-nav a { color: inherit; opacity: .85; }
+.t-table[data-game=draft] .t-door-head { position: absolute; left: 48px; top: 7px; color: #fff5dc; } .t-table[data-game=draft] .t-door-head h1 { font: 700 27px/1.1 var(--t-font); } .t-table[data-game=draft] .t-door-head p { display: none; }
+.t-table[data-game=draft] .t-door .t-button:not(.t-main) { box-shadow: 0 0 0 1px rgb(20 36 60 / .16), 0 3px 6px rgb(40 30 80 / .28); } .t-table[data-game=draft] .t-door .t-button[aria-checked=true] { color: #fffaf0; }
 @media (max-width: 700px) {
+  .t-table[data-game=draft] .t-door-foot { background: #f6ecdc; box-shadow: 0 -4px 14px rgb(40 30 80 / .3); } .t-button.dr-door-go { padding: 0 14px; font-size: 20px; white-space: nowrap; }
   .dr-door { grid-template-columns: 1fr; justify-items: center; gap: 12px; } .dr-door-packs .dr-wrap { width: 128px; } .dr-door h2 { font-size: 28px; } .dr-door p { margin: 6px 0 14px; font-size: 17px; }
-  .dr-door h3 { justify-self: start; margin: 8px 0 0; font-size: 21px; } .t-button.dr-door-go { flex: 1; } .t-table[data-game=draft][data-page=door] .t-door-head h1 { font-size: 44px; }
+  .dr-door h3 { justify-self: start; margin: 8px 0 0; font-size: 21px; } .t-button.dr-door-go { flex: 1; } .t-table[data-game=draft] .t-door { padding-top: 124px; } .t-door-picture .dr-window { height: 108px; padding: 42px 8px var(--sill); } .t-door-picture .dr-bust { display: none; } .t-table[data-game=draft] .t-door-head { left: 16px; } .t-table[data-game=draft] .t-door-nav { left: 16px; margin-left: 84px; }
 }
