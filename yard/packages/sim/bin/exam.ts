@@ -1,8 +1,8 @@
 // The exam of the strongest test player: wherever a person has played, does it win at least as often, and does it find
 // the decks the person won with. Where it does not, the page says whether its choosing or its playing is at fault.
 //
-//   node packages/sim/bin/exam.ts --runs DIR --out DIR [--game ID]... [--player P]... [--kinds FILE] [--deck-runs N] [--minutes M] [--workers W]
-//   node packages/sim/bin/exam.ts --play DIR [--only TEXT]... [--minutes M] [--workers W]
+//   node packages/sim/bin/exam.ts --runs DIR --out DIR [--game ID]... [--player P]... [--kinds FILE] [--deck-runs N] [--minutes M] [--limit M] [--workers W]
+//   node packages/sim/bin/exam.ts --play DIR [--only TEXT]... [--minutes M] [--limit M] [--workers W]
 //
 //   --runs DIR      recorded runs of a person (*.jsonl, in it or in folders in it), outside any checkout. Each is replayed
 //                   on the build that wrote it (harness/cmd/read-runs.ts)
@@ -17,6 +17,8 @@
 //   --deck-runs N   runs of each player on each build, about: each start is played as often as that takes (default 40)
 //   --minutes M     for all of it. When the time is up it says what it has, and how much of the exam that is. Run again,
 //                   it goes on from its rows. 0 plays nothing (default: until it is done)
+//   --limit M       give a run up after this many minutes by the clock (default 30). On a machine that others fill, a
+//                   long run is a slow one, and the long runs are the ones that are won: give it more there
 //   --workers W     processes at once (default: the machine's worker slots)
 //   --play DIR      only plays: DIR is a bare/ folder, copied here. It holds builds, seeds and lists of card ids, and
 //                   nothing of a person or of how a run of theirs went. Copy its rows/ back and run the first form again
@@ -48,9 +50,6 @@ import { nameOf } from "../src/kit-runner.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const RUNNER = join(YARD, "packages/sim/bin/play-build.ts");
-/** A run still going after this many minutes is given up. */
-const LIMIT = "30";
-
 class Say extends Error {}
 
 const rowsIn = (file: string): KitRow[] => (existsSync(file) ? readRows(readFileSync(file, "utf8")) : []);
@@ -155,11 +154,11 @@ atEnd(() => children.forEach((c) => c.kill("SIGTERM")));
 type Ended = "done" | "stopped" | { readonly cannot: string };
 
 /** The machine's slots an exam plays on, held from its first job to its last: a job that asked for its own would wait behind everybody again. */
-type Slots = Pick<Lease, "held" | "env">;
+type Slots = Pick<Lease, "held" | "env"> & { /** A run still going after this many minutes is given up. */ readonly limit: number };
 
 /** One command of play-build.ts, stopped at `until` or once `enough` says so. */
 function playBuild(args: readonly string[], slots: Slots, until: number, enough: () => boolean = () => false): Promise<Ended> {
-  const child = spawn(process.execPath, [RUNNER, ...args, "--workers", String(slots.held), "--limit", LIMIT], { cwd: YARD, stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, ...slots.env } });
+  const child = spawn(process.execPath, [RUNNER, ...args, "--workers", String(slots.held), "--limit", String(slots.limit)], { cwd: YARD, stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, ...slots.env } });
   children.add(child);
   let said = "";
   let stopped = false;
@@ -255,25 +254,26 @@ function choose(bare: string, j: Job): void {
 }
 
 /** Plays what is still to be played, one job after another, until the time is up. */
-async function playAll(bare: string, asked: readonly Job[], workers: number, until: number): Promise<void> {
+async function playAll(bare: string, asked: readonly Job[], { workers, limit, until }: { readonly workers: number; readonly limit: number; readonly until: number }): Promise<void> {
   const jobs = asked.filter((j) => isOpen(bare, j));
   if (Date.now() >= until || jobs.length === 0) return;
   const slots = lease(workers, { what: "exam" });
   try {
     await Promise.race([slots.ready(), new Promise((up) => until < Infinity && setTimeout(up, until - Date.now()).unref())]);
     slots.setWant(slots.held);
-    await playEach(bare, jobs, slots, until);
+    await playEach(bare, jobs, slots, limit, until);
   } finally {
     slots.release();
   }
 }
 
-async function playEach(bare: string, jobs: readonly Job[], slots: Lease, until: number): Promise<void> {
+async function playEach(bare: string, jobs: readonly Job[], lease: Lease, limit: number, until: number): Promise<void> {
   const cannot = join(bare, "cannot.json");
   const not: Record<string, string> = existsSync(cannot) ? readJson(cannot) : {};
   for (const j of jobs) {
     if (Date.now() >= until) return;
-    if (slots.excess > 0 && slots.held > 1) slots.give(1);
+    if (lease.excess > 0 && lease.held > 1) lease.give(1);
+    const slots: Slots = { held: lease.held, env: lease.env, limit };
     if (j.rows in not || !isOpen(bare, j)) continue;
     if (j.best !== undefined && !existsSync(join(bare, "cards", j.cards!))) choose(bare, j);
     if (j.what === "runs" && j.cards !== undefined && !existsSync(join(bare, "cards", j.cards))) {
@@ -311,6 +311,7 @@ async function main(): Promise<void> {
       kinds: { type: "string" },
       "deck-runs": { type: "string", default: "40" },
       minutes: { type: "string" },
+      limit: { type: "string", default: "30" },
       workers: { type: "string", default: String(capacity()) },
       play: { type: "string" },
       only: { type: "string", multiple: true, default: [] },
@@ -326,6 +327,7 @@ async function main(): Promise<void> {
   const from = Date.now();
   const workers = number("workers", v.workers, 1);
   const until = v.minutes === undefined ? Infinity : from + number("minutes", v.minutes, 0) * 60_000;
+  const at = { workers, limit: number("limit", v.limit, 1), until };
   const mine = (jobs: readonly Job[]): Job[] => jobs.filter((j) => v.only.length === 0 || v.only.some((t) => `${j.rows}|${j.starts}`.includes(t)));
   const told = ({ played, of }: { readonly played: number; readonly of: number }): string => `${played} of ${of} runs are played${played < of ? `; the same command goes on from there` : ""}`;
 
@@ -333,7 +335,7 @@ async function main(): Promise<void> {
     const bare = resolve(v.play);
     const jobs = mine(readJson<Job[]>(join(bare, "jobs.json")));
     if (jobs.length === 0) throw new Say(`no job there is named ${v.only.join(" or ")}`);
-    await playAll(bare, jobs, workers, until);
+    await playAll(bare, jobs, at);
     return console.log(told(doneOf(bare, jobs)));
   }
 
@@ -350,7 +352,7 @@ async function main(): Promise<void> {
   const plan = planOf(read.sat, { players, deckRuns: number("deck-runs", v["deck-runs"], 1), kinds });
   const bare = join(out, "bare");
   layOut(bare, plan);
-  await playAll(bare, mine(plan.jobs), workers, until);
+  await playAll(bare, mine(plan.jobs), at);
   const cannot = join(bare, "cannot.json");
   const done = doneOf(bare, plan.jobs);
   const textOf = (file: string): string => (existsSync(join(bare, "cards", file)) ? readFileSync(join(bare, "cards", file), "utf8") : "");
