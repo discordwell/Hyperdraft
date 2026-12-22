@@ -95,6 +95,8 @@ export type ActThreeThing = {
   readonly moves: NonEmpty<Move>;
   /** The name of the turn a room has it wait before its own order, for nothing, its next hit over its head (`actThreeWaits`). */
   readonly waits?: string;
+  /** A room has it wait two turns (`Piece.waits`). */
+  readonly long?: true;
   /** Moves it has that neither its opener nor its cycle reaches: its own rule puts them in (mechanics/cage/foes `puts`), or the gate sets them (the spider's Derealizing). */
   readonly besides?: readonly Move[];
   readonly hides?: true;
@@ -196,7 +198,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // A moth a car's size: 6, then 10. What it asks is in mechanics/cage/foes/big_moth.ts (2026-12-22; 20/9, 5 and 9 before).
   big_moth: { name: "Floodlight Moth", role: "regular", nerve: 23, push: 10, cls: "safe", moves: [move("Batter", "fist", 6), move("Dive at the Light", "fist", 10)] },
   // Drain Hands' (12/4; 4, 3x3): one grab, then feeling about three times.
-  storm_arm: { name: "Storm Drain Arm", role: "regular", nerve: 23, push: 8, cls: "euclid", moves: [move("Grab", "reach", 6), move("Feel About", "reach", 4, 3)] },
+  storm_arm: { name: "Storm Drain Arm", role: "regular", nerve: 23, push: 8, cls: "euclid", moves: [move("Grab", "reach", 6), move("Feel About", "reach", 4, 3)], waits: "Reach Up", long: true },
   // Night Guard's (14/5; 6, 9), with no cut: he keeps bars from going up (mechanics/cage/foes/gate_guard.ts). 2026-12-22: 18/18 and 22/15
   // were tried, so that taking him first is dear. They cost 11 to 18 health more a room, and not reading him still cost nothing.
   gate_guard: { name: "Gatehouse Guard", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Baton", "club", 9), move("Hold the Line", "club", 13)] },
@@ -332,10 +334,11 @@ function effectOf(m: Move): Op[] {
 
 const isActThree = (key: string): key is ActThreeThingKey => Object.hasOwn(ACT_THREE_THINGS, key);
 
-/** What a room has a thing open with where it waits a turn (content/act3 `Piece.hitFirst`), for `ActThreeThing.waits`. */
-export function actThreeWaits(key: string): readonly ActionDef["id"][] {
-  if (!isActThree(key) || ACT_THREE_THINGS[key].waits === undefined) throw new Error(`content/act3: ${key} has no turn it waits`);
-  return waitIds(`a3_${key}`);
+/** What a room has a thing open with where it waits a turn or two (content/act3 `Piece.hitFirst`, `waits`), for `ActThreeThing.waits`. */
+export function actThreeWaits(key: string, turns = 1): readonly ActionDef["id"][] {
+  const t = isActThree(key) ? ACT_THREE_THINGS[key] : undefined;
+  if (t?.waits === undefined || turns > (t.long === true ? 2 : 1)) throw new Error(`content/act3: ${key} has no ${turns} turns it waits`);
+  return waitIds(`a3_${key}`, turns > 1);
 }
 
 /** The enemy a thing of Act 3 makes: `beast_a3_<key>`, Act 3's, its opener once, then its moves cycling in order. */
@@ -344,7 +347,8 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
   // A move may stand in the opener and in the cycle (the same object): one action, listed once.
   const all = [...new Set([...(t.opener ?? []), ...t.moves, ...(t.besides ?? [])])];
   const defs = all.map((m, i): ActionDef => ({ id: actionId(`${PREFIX}a3_${key}_${i + 1}`), name: m.name, effect: effectOf(m), ...(m.how === null ? {} : { how: m.how }) }));
-  const wait: ActionDef[] = t.waits === undefined ? [] : [{ id: actThreeWaits(key)[0]!, name: t.waits, effect: [{ op: "mech", id: CAGE, ev: "winds" satisfies CageEnemyEv, n: hitOf((t.opener ?? t.moves)[0]!) } as Op] }];
+  const waits = (id: ActionDef["id"], ev: CageEnemyEv): ActionDef => ({ id, name: t.waits!, effect: [{ op: "mech", id: CAGE, ev, n: hitOf((t.opener ?? t.moves)[0]!) } as Op] });
+  const wait: ActionDef[] = t.waits === undefined ? [] : [waits(actThreeWaits(key)[0]!, "winds"), ...(t.long === true ? [waits(actThreeWaits(key, 2)[0]!, "windsLong")] : [])];
   const actions: NonEmpty<ActionDef> = [defs[0]!, ...defs.slice(1), ...wait];
   const idOf = (m: Move): ActionDef["id"] => defs[all.indexOf(m)]!.id;
   const opener = (t.opener ?? []).map(idOf);

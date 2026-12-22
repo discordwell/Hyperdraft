@@ -100,10 +100,11 @@ describe.each(["regular", "hard"] as const)("Through the Walls on %s", (difficul
   });
 });
 
-// 2026-12-22: a room where a run lost most of its health on turn two, as everything in it struck together.
+// 2026-12-22: two rooms where a run lost most of its health on turn two, as everything in them struck together.
 describe.each(["regular", "hard"] as const)("one after the other on %s", (difficulty) => {
   it.each([
     ["barricade", [0, 15, 21]],
+    ["a3_storm_drains", [6, 17, 20]],
   ] as const)("%s has one more thing strike each turn", (key, hits) => {
     const came: number[] = [];
     let s = enter(key, difficulty);
