@@ -1,4 +1,4 @@
-# Delve!: the build of 22 December 2026, 18:21 (c1e3409a0), read by 18:30
+# Delve!: the build of 22 December 2026, 18:21 (c1e3409a0), read by 18:24
 
 - **On Hard the strongest test player won 23 of 44 runs, so 38 to 66 in 100**; on 95f91ba08, the build before, 19 of the same 44. The lost ones ended in Act 1 (1), Act 2 (10) and Act 3 (10).
 - **Six kinds of deck, each forced, 44 runs each:** Light 25, Cracks 15, Ore 12, Walls 8, Cairns 8, Edges 4. Before: 23, 8, 14, 6, 5, 3.
