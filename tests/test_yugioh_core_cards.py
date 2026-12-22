@@ -174,6 +174,16 @@ def _():
     assert s.pick("Kuriboh").at("Kuriboh") == "hand"
 
 
+@plays("The White Stone of Legend")
+def _():
+    s = Scene(mine=["The White Stone of Legend"], hand=["Dark Hole"], deck=["Kuriboh", "Blue-Eyes White Dragon"]).do("play", "Dark Hole")
+    assert s.at("Blue-Eyes White Dragon") == "hand" and s.at("The White Stone of Legend") == "grave"
+    s = Scene(hand=["Lightning Vortex", "The White Stone of Legend"], theirs=["Luster Dragon"], deck=["Blue-Eyes White Dragon"])
+    assert s.do("play", "Lightning Vortex").at("Blue-Eyes White Dragon") == "hand"  # a discard is enough
+    s = Scene(hand=["Lightning Vortex", "The White Stone of Legend"], theirs=["Luster Dragon"], deck=["Kuriboh"])
+    assert s.do("play", "Lightning Vortex").at("Kuriboh") == "deck"
+
+
 @plays("Sinister Serpent")
 def _():
     s = Scene(grave=["Sinister Serpent"], first=1).do("end")
@@ -235,6 +245,9 @@ def _():
     assert s.atk("their Thousand-Eyes Restrict") == 3000
     s.do("play", "Mystical Space Typhoon", "Blue-Eyes White Dragon")
     assert s.atk("their Thousand-Eyes Restrict") == 0 and s.at("Blue-Eyes White Dragon") == "grave"
+    s = Scene(mine=["Thousand-Eyes Restrict", "Luster Dragon"], theirs=["Sangan"])
+    assert {m[1] for m in s.moves("attack")} == {"Thousand-Eyes Restrict"}
+    assert not Scene(mine=["Thousand-Eyes Restrict", "Thousand-Eyes Restrict"], theirs=["Sangan"]).moves("attack")
 
 
 @plays("Mobius the Frost Monarch")

@@ -14,7 +14,6 @@ from src.engine import yugioh_core as Y
 from src.engine.yugioh_core import ATK, CARDS, DEF, MONSTER, PASS, SET, Card, Duel, Mon, Move
 
 BLUFF = 0.04  # what a spell laid down for show is worth
-FLAG = True
 LET_BE = 0.25  # an answer must be worth this much more than silence
 
 
@@ -40,7 +39,8 @@ _EXTRA = {"Thousand-Eyes Restrict": 0.9, "Command Knight": 0.35, "Breaker the Ma
           "Tribe-Infecting Virus": 0.4, "Mataza the Zapper": 0.4, "Don Zaloog": 0.25, "Twin-Headed Behemoth": 0.3,
           "Lava Golem": -2.3, "Ojama Token": -0.45, "Goblin Attack Force": -0.1, "D.D. Warrior Lady": 0.3,
           "Black Luster Soldier - Envoy of the Beginning": 0.8, "Stealth Bird": 0.6, "Elemental HERO Wildheart": 0.2,
-          "Amazoness Swords Woman": 0.25, "Five-Headed Dragon": 0.8, "Cannon Soldier": 0.2, "Kaibaman": 0.3, "Black Dragon's Chick": 0.2}
+          "Amazoness Swords Woman": 0.25, "Five-Headed Dragon": 0.8, "Cannon Soldier": 0.2, "Kaibaman": 0.3, "Black Dragon's Chick": 0.2,
+          "The White Stone of Legend": 0.3}
 _STANDING = {"Wave-Motion Cannon": 0.7, "Gravity Bind": 1.3, "Messenger of Peace": 1.0, "Level Limit - Area B": 1.0,
              "Swords of Revealing Light": 0.9, "Nightmare Wheel": 0.7, "The A. Forces": 0.7, "Mountain": 0.2, "Snatch Steal": 0.3,
              "Call of the Haunted": 0.0, "Premature Burial": 0.0, "Axe of Despair": 0.0}
@@ -86,7 +86,7 @@ def worth(d: Duel, seat: int) -> float:
 
 # ------------------------------------------------------------------------------------------------ keeping and taking
 
-_KEEP = {"Sinister Serpent": 0.05, "Treeborn Frog": 0.1, "Pot of Greed": 2.0, "Graceful Charity": 1.8,
+_KEEP = {"Sinister Serpent": 0.05, "The White Stone of Legend": 0.05, "Treeborn Frog": 0.1, "Pot of Greed": 2.0, "Graceful Charity": 1.8,
          "Black Luster Soldier - Envoy of the Beginning": 1.9, "Snatch Steal": 1.4, "Premature Burial": 1.2,
          "Monster Reborn": 1.3, "Heavy Storm": 1.1, "Mirror Force": 1.4, "Ring of Destruction": 1.4,
          "Torrential Tribute": 1.2, "Metamorphosis": 1.0, "Scapegoat": 1.1, "Raiza the Storm Monarch": 1.2,
@@ -522,10 +522,9 @@ def rate(d: Duel, me: int, move: Move, fear: float) -> float:
         if card.kind == MONSTER:
             return _land(d, me, card, picks, SET)
         waits = 0.0 if d.phase == "after" or d.turn == 1 or not d.up(me) else -0.1
-        if FLAG:
-            down = sum(1 for b in d.back[me] if b is not None)
-            if down >= 2 and Y.unseen(d, 1 - me, "Heavy Storm") > 0:
-                waits -= 0.2 * (down - 1)
+        down = sum(1 for b in d.back[me] if b is not None)
+        if down >= 2 and Y.unseen(d, 1 - me, "Heavy Storm") > 0:
+            waits -= 0.2 * (down - 1)
         if card.kind == Y.TRAP:
             return 0.35 + waits
         return 0.2 + waits if card.answers else BLUFF - 0.1
@@ -555,7 +554,7 @@ def rate(d: Duel, me: int, move: Move, fear: float) -> float:
 
 def odds(d: Duel, me: int, b: Any) -> dict[str, float]:
     """How likely each guess at their face-down card is right."""
-    w = {n: guess(d, CARDS[n], b) * Y.unseen(d, 1 - me, n) for n in Y.could_hide(d, 1 - me)}
+    w = {n: guess(d, CARDS[n], b) * Y.unseen(d, 1 - me, n) for n in Y.could_hide(d, 1 - me) if Y.may_be(CARDS[n], b)}
     total = sum(w.values()) or 1.0
     return {what: sum(v for n, v in w.items() if Y.guessed_right(CARDS[n], what)) / total for what in Y.GUESSES}
 

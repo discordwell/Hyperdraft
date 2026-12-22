@@ -1,7 +1,7 @@
 """The Yu-Gi-Oh! cards the table plays, for ``src/engine/yugioh_core.py``: each card once, with what it does beside
 the words that say so. The words follow the game's own; a card's moments (``answers``) are drawn as signs.
 
-``tests/yugioh/test_core_cards.py`` plays every one of them and checks the board against its text.
+``tests/test_yugioh_core_cards.py`` plays every one of them and checks the board against its text.
 """
 from __future__ import annotations
 
@@ -340,7 +340,7 @@ def swallow(d: Duel, me: int, cid: str, picks: tuple) -> None:
 monster("Thousand-Eyes Restrict", 63519819, 1, "DARK", "Spellcaster", 0, 0,
         "Once a turn: swallow 1 of their monsters and take on its ATK and DEF; it falls in this one's place. No other "
         "monster can attack or change how it stands.", sub="fusion", tags="eats freeze", use=_eyes_use, used=_eyes_used,
-        lock=lambda d, side, seat, m: m.card.name != "Thousand-Eyes Restrict")
+        lock=lambda d, side, seat, m: True)
 
 monster("Dark Balter the Terrible", 80071763, 5, "DARK", "Fiend", 2000, 1200,
         "The strong body Metamorphosis makes of a level 5 monster.", sub="fusion")
@@ -746,6 +746,16 @@ monster("Black Dragon's Chick", 36262024, 1, "DARK", "Dragon", 800, 500,
 
 monster("Kaibaman", 34627841, 3, "LIGHT", "Warrior", 200, 700,
         "Give it up: summon Blue-Eyes White Dragon from your hand.", **_calls("Blue-Eyes White Dragon"))
+
+
+def _stone_calls(d: Duel, me: int, cid: str) -> None:
+    for big in by_name(d, monsters_in(d, d.deck[me], lambda c: c.name == "Blue-Eyes White Dragon"))[:1]:
+        Y.later(d, "from_deck", me, big)
+
+
+monster("The White Stone of Legend", 79814787, 1, "LIGHT", "Dragon", 300, 250,
+        "When it goes to the graveyard, from wherever it was: take Blue-Eyes White Dragon from your deck.",
+        on={"buried": _stone_calls})
 
 monster("Five-Headed Dragon", 99267150, 12, "DARK", "Dragon", 5000, 5000,
         "Only a LIGHT monster can destroy it in battle.", sub="fusion", tags="fears_light no_special")

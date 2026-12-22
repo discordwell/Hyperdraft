@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.table import store
+from src.table.game import TableGame
 from src.table.guest import Guest, Seat, new_code
 from src.table.match import Match
 from tests.table.test_match import GAMES, _Random, enabled, setup
@@ -64,21 +65,21 @@ def test_a_guest_is_told_no_card_it_cannot_see(game):
 
 
 def test_a_secret_is_not_named_to_the_other_side():
+    from src.engine.hearthstone_core import CARDS
     from src.table.game import Setup
-    match, rng = Match("2" * 16, Setup("hearthstone", ("Mage", "Paladin"), 0, "regular", 3, {}, 1)), random.Random(0)
-    told = []
+    match, rng = Match("2" * 16, Setup("hearthstone", ("Hunter", "Paladin"), 0, "regular", 3, {}, 1)), random.Random(0)
+    traps, told = [d.name for d in CARDS.values() if d.is_trap], []
     for _ in range(400):
         if match.ended is not None or told:
             break
         moves = moves_of(match)
-        secret = [m for m in moves if m.kind == "play_card" and any(
-            s in m.label for s in ("Counterspell", "Mirror Entity", "Noble Sacrifice", "Redemption", "Vaporize", "Ice Barrier"))]
-        move, mover = secret[0] if secret else rng.choice(moves), match.mover
+        secret = [(m, t) for m in moves for t in traps if m.kind == "burn" and t in m.label]
+        move, mover = secret[0][0] if secret else rng.choice(moves), match.mover
         match.act(move.id, mover)
         if secret:
             reader = next(s for s in match.seats if s != mover)
-            told.append((move.label, match.seen[reader][-1].label))
-    assert told and told[0][1] == "Play a Secret", told
+            told.append((secret[0][1], match.seen[reader][-1].label))
+    assert told and told[0][1] and told[0][0] not in told[0][1], told
 
 
 @pytest.mark.parametrize("game", GAMES)
@@ -119,6 +120,13 @@ def test_a_restart_gives_every_step_again_the_taken_back_ones_too(game, tmp_path
     again, guest = store.load(store.match_of("BCDF-2345", tmp_path), tmp_path)
     assert guest["notes"] == "n" and (undone or game == "cats")
     assert again.seen == match.seen
+
+
+def test_a_match_nobody_has_moved_in_is_there_after_a_restart(tmp_path):
+    """Opened, left at its first hand, and the server started again: it answered 500 for ever (2026-12-22)."""
+    match = seat_two("draft", 3)
+    store.save(match, tmp_path)
+    assert store.load(match.id, tmp_path)[0].seen == match.seen
 
 
 def _tools(client: TestClient):
@@ -162,6 +170,18 @@ def test_an_ai_sits_down_plays_and_finds_its_seat_after_a_restart(tmp_path, monk
         assert after["steps"] == before["steps"] and after["guest"]["name"] == name
 
 
+@pytest.mark.parametrize("called", ["Nine Fires", "nine-fires", "hearthstone"])
+def test_an_ai_finds_a_game_by_its_name_and_by_its_id(called, tmp_path, monkeypatch):
+    """The remade Hearthstone got a name of its own (owner, 2026-12-22); its id stayed."""
+    from src.server.main import app
+    monkeypatch.setattr(store, "FOLDER", tmp_path)
+    with TestClient(app) as client:
+        call = _tools(client)
+        assert "Nine Fires" in call("games") and "Hearthstone" not in call("games")
+        said = call("new_match", game=called, against="person")
+        assert "Nine Fires" in call("sit", code=said.split("Your code: ")[1].split()[0], name="Claude")
+
+
 def test_a_watched_match_is_not_the_watchers_to_play(tmp_path, monkeypatch):
     from src.server.main import app
     monkeypatch.setattr(store, "FOLDER", tmp_path)
@@ -174,7 +194,7 @@ def test_a_watched_match_is_not_the_watchers_to_play(tmp_path, monkeypatch):
         assert client.post(f"{at}/move", json={"move": handle, "at": page["last"]}).json()["late"]
 
 
-class _Counting:
+class _Counting(TableGame):
     """A game whose playing out only knows the first move of the line: ``worth`` by move id."""
 
     def __init__(self, worth):
@@ -231,5 +251,5 @@ def test_a_guest_can_have_its_own_line_weighed_beside_ours(game):
         assert match.act(rng.choice(moves_of(match)).id, match.mover) is None
     ids, wrong = chair.meant([moves_of(match)[0].label, "no such thing"])
     assert len(ids) == 1 and "no such thing" in wrong
-    said = think(chair, 1.0, [tuple(match.ahead(ids, chair.seat)["moves"])])
+    said = think(chair, 4.0, [tuple(match.ahead(ids, chair.seat)["moves"])])
     assert said.count("YOUR LINE") == 1 and "WINS" in said

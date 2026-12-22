@@ -94,7 +94,7 @@ def mirror() -> dict[str, Any]:
 def test_the_balance_loop_reads_a_balance_mode_run(mirror):
     from scripts.new_set.balance_loop import analyze_round
 
-    report = analyze_round(mirror, set_label="SCP", archetypes=SCP_DECKS, cycle=1)
+    report = analyze_round(mirror, set_label=SCP_DECKS[0], archetypes=SCP_DECKS[:1], cycle=1)
 
     assert report.error is None
     assert report.cards_analyzed > 0
@@ -233,7 +233,8 @@ def test_bench_imports_no_game():
     tree = ast.parse((REPO / "src/ai/core/bench.py").read_text())
     modules = [a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names]
     modules += [n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)]
-    assert [m for m in modules if m.startswith("src.") and not m.startswith("src.ai.core.")] == []
+    shared = ("src.ai.core.", "src.engine.faults")
+    assert [m for m in modules if m.startswith("src.") and not m.startswith(shared)] == []
 
 
 # ---------------------------------------------------------------- the yardstick

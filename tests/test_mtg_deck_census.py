@@ -80,8 +80,7 @@ The gaps:
   opponent, as each target where one is legal (as `Target`s, as the port and
   the cast's own target choice hand them); each choice the cast asks (an
   additional cost) takes its first options; then the top of the stack
-  resolves (`StackManager.resolve_top`, with `HYPERDRAFT_STRICT_STACK` set,
-  so a resolve that raises fails the census instead of hiding its ask).
+  resolves (`StackManager.resolve_top`; a resolve that raises fails the census).
 - `mana_condition`: a text mana ability whose "Activate only if" clause is not
   one of the three forms the engine reads ("you control a(n) X [or a(n) Y]",
   "you control N or more [untapped] Xs", "there is a(n) X card in your
@@ -119,7 +118,6 @@ from __future__ import annotations
 import ast
 import asyncio
 import inspect
-import os
 import re
 import textwrap
 from collections import Counter
@@ -129,7 +127,7 @@ from pathlib import Path
 import pytest
 
 from src.cards import ALL_CARDS
-from src.cards.set_registry import SET_REGISTRIES
+from src.cards.set_registry import SET_REGISTRIES, SETS
 from src.decks import ALL_DECKS, Deck, load_deck
 from src.engine import ActionType, AttackDeclaration, Event, EventType, Game, PlayerAction
 from src.engine.queries import get_power
@@ -163,6 +161,15 @@ def served_cards() -> dict:
 
 def is_custom(key: str) -> bool:
     return not key.startswith("MTG::")
+
+
+def card_set(key: str, card_def):
+    """The set a served card comes from: a custom card's domain, else the printed set whose registry holds this very
+    definition (the one `ALL_CARDS` keeps). None for a card from neither."""
+    if is_custom(key):
+        return key.split("::", 1)[0]
+    return next((code for code, cards in SET_REGISTRIES if SETS[code].set_type in ("standard", "universes_beyond")
+                 and cards.get(card_def.name) is card_def), None)
 
 
 def is_faceless(card_def) -> bool:
@@ -451,15 +458,7 @@ def resolution_choice(card_def):
         game.submit_choice(choice.id, choice.player, picked)
     top = game.stack.items[-1] if game.stack.items else None
     assert top is not None and getattr(top, "card_id", None) == card.id, f"{card_def.name} did not reach the stack"
-    strict = os.environ.get("HYPERDRAFT_STRICT_STACK")
-    os.environ["HYPERDRAFT_STRICT_STACK"] = "1"  # a resolve that raises would hide its ask: fail on it
-    try:
-        game.stack.resolve_top()
-    finally:
-        if strict is None:
-            del os.environ["HYPERDRAFT_STRICT_STACK"]
-        else:
-            os.environ["HYPERDRAFT_STRICT_STACK"] = strict
+    game.stack.resolve_top()
     choice = game.state.pending_choice
     accepted = {oid for req in _requirements(card_def, game.state, you.id, chosen)
                 for oid in targeting.get_legal_targets(req, card, you.id)}

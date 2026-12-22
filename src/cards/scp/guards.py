@@ -20,19 +20,14 @@ monster, door, post, order, trap, boss = (_of(k) for k in (MONSTER, DOOR, POST, 
 
 
 # ------------------------------------------------------------------ monsters: whoever gets one gets what it does
-def _money(n):
-    return lambda s, c, side: s.gain(side, n)
-
-
-def _knife(s, c, side):
+def _sings(s, c, side):
     if side == GUARDS:
-        s.burn(2, "card")
-    else:
-        for _ in range(min(2, len(s.hand[GUARDS]))):
-            x = s.hand[GUARDS].pop(s.roll(len(s.hand[GUARDS])))
-            s.seen.discard(x)
-            s.discard(x)
-            s.tell("drop", side=GUARDS, card=x)
+        s.gain(GUARDS, 5)
+
+
+def _grows(s, c, side):
+    if side == GUARDS:
+        s.draw(GUARDS, 3)
 
 
 def _slow(s, c, side):
@@ -45,34 +40,21 @@ def _saint(s, c, place):
 
 
 def _ocean(s, c, place):
-    if s.money[THIEVES] < 4:
+    if s.money[THIEVES] < 3:
         s.tell("stays", card=c, place=place)
         return True
-    s.gain(THIEVES, -4)
+    s.gain(THIEVES, -3)
 
 
 def _mirror(s, c, place):
-    """The guards may trade it for a card in their hand before it is taken."""
-    if place == OFFICE or not s.hand[GUARDS] or c in s.marks:
+    """Once a match it slips out of a cell that is opened, back to the guards' hand."""
+    if place == OFFICE or c in s.marks:
         return False
-    s.marks[c] = 1
-    s.ask(GUARDS, "trade", c, [-1] + s.hand[GUARDS])
-    return "wait"
-
-
-def _traded(s, c, kind, x, options):
-    place = s.run.place
-    if x < 0:
-        s.take_away(c, place)
-        return
-    cell = s.cells[place]
-    s.hand[GUARDS].remove(x)
+    s.marks.add(c)
+    s.empty(place)
     s.hand[GUARDS].append(c)
-    s.marks.pop(c, None)
-    cell.card = x
-    s.seen.discard(c)
-    s.tell("trade", place=place, card=x, was=c)
-    s.reveal(place)
+    s.tell("slips", place=place, card=c)
+    return True
 
 
 def _flood(s, c, side):
@@ -110,13 +92,13 @@ def _watch(s, c, side):
 
 
 monster("vending", "The Singing Vending Machine", "core/singing-vending-machine",
-        "Whoever gets it gains 5 money.", need=2, worth=1, _won=_money(5))
+        "When you lock it up, gain 5 money.", need=1, worth=1, _won=_sings)
 monster("mold", "The Oracle Mold", "core/oracle-mold",
-        "Whoever gets it draws 3 cards.", need=2, worth=1, _won=lambda s, c, side: s.draw(side, 3))
+        "When you lock it up, draw 3 cards.", need=1, worth=1, _won=_grows)
 monster("knife", "The Helpful Knife", "core/the-helpful-knife",
-        "Whoever gets it: the other side loses 2 cards at random.", need=2, worth=1, _won=_knife)
+        "Whoever gets it, the thieves lose 2 cards.", need=2, worth=1, _won=lambda s, c, side: s.burn(2, "card"))
 monster("colony", "The Paperclip Colony", "core/paperclip-colony",
-        "Worth 1 more for each Colony its new owner already has.", need=2, worth=1,
+        "Worth 1 more for each Colony its new owner already has.", need=1, worth=1,
         _worth=lambda s, c, side: 1 + sum(s.cards[x].key == "colony" for x in s.won[side]))
 monster("saint", "The Concrete Saint", "core/the-concrete-saint",
         "The thieves lose 2 cards before they can carry it out.", need=3, worth=2, _found=_saint)
@@ -125,8 +107,7 @@ monster("patient", "Patient Zero of Yesterday", "core/patient-zero-of-yesterday"
 monster("moth", "The Moth in the Camera", "core/moth-in-the-camera",
         "Whoever gets it sees the other side's hand from now on.", need=3, worth=2, _won=_watch)
 monster("mirror", "The Mirror That Interviews You", "core/the-mirror-that-interviews-you",
-        "When it is found in a cell, you may trade it for a card in your hand first.", need=3, worth=2,
-        _found=_mirror, _answer=_traded)
+        "The first time it is found in a cell, it goes back to your hand.", need=3, worth=2, _found=_mirror)
 monster("rain", "Rain Inside the Elevator", "core/rain-inside-the-elevator",
         "Carrying it out costs the thieves all their money.", need=3, worth=2, _won=_flood)
 monster("static", "Red Room Static", "core/red-room-static",
@@ -135,7 +116,7 @@ monster("heaven", "Unlicensed Heaven", "core/unlicensed-heaven",
         "Whoever gets it takes up to 2 cards back from their discard pile.", need=3, worth=2,
         _won=_heaven, _answer=_heaven_picks)
 monster("ocean", "The Basement Ocean", "core/basement-ocean",
-        "The thieves must pay 4 to carry it out, or it stays.", need=4, worth=3, _found=_ocean)
+        "The thieves must pay 3 to carry it out, or it stays.", need=4, worth=3, _found=_ocean)
 monster("clockwork", "The Clockwork Saint", "core/clockwork-saint",
         "Needs 1 heat less for each of your turns it has waited in its cell.", need=5, worth=3,
         _need=lambda s, c, place: s.cards[c].need - (max(0, (s.turn - s.cells[place].laid) // 2) if place > 0 else 0))
@@ -176,34 +157,34 @@ def _sirens(s, c):
             s.heat(p, 1)
 
 
-door("zero", "Containment Door Zero", "core/containment-door-zero", "", door=WALL, strength=4, cost=2)
+door("zero", "Containment Door Zero", "core/containment-door-zero", "", door=WALL, strength=5, cost=2)
 door("vault", "The Black Vault", "core/black-vault", "It opens again when the thieves' turn ends.",
-     door=WALL, strength=7, cost=2, _reopens=True)
+     door=WALL, strength=8, cost=2, _reopens=True)
 door("lastdoor", "Last-Door Protocol", "core/last-door-protocol",
-     "2 stronger for each other closed door here.", door=WALL, strength=2, cost=1,
+     "2 stronger for each other closed door here.", door=WALL, strength=3, cost=1,
      _strong=lambda s, c, p: 2 * _closed_here(s, c, p))
 door("hallway", "The Recursive Hallway", "core/recursive-hallway",
-     "1 stronger each time it is broken.", door=WALL, strength=3, cost=1, _when_broken=_grow)
+     "1 stronger each time it is broken.", door=WALL, strength=4, cost=1, _when_broken=_grow)
 door("labyrinth", "The Bureaucratic Labyrinth", "core/bureaucratic-labyrinth",
-     "As strong as the thieves have cards in hand.", door=WALL, strength=0, cost=1,
+     "As strong as the thieves have cards in hand.", door=WALL, strength=1, cost=1,
      _strong=lambda s, c, p: len(s.hand[THIEVES]))
 door("lattice", "The Silver Lattice", "szb/szb-silver-lattice-anomaly",
-     "Breaking it wrecks it.", door=WALL, strength=5, cost=1, _when_broken=lambda s, c: s.wreck(c))
-door("desk", "The Night Desk", "szb/szb-night-desk-anomaly", "", door=SHOT, strength=2, cost=0, bite=1)
+     "Breaking it wrecks it.", door=WALL, strength=6, cost=1, _when_broken=lambda s, c: s.wreck(c))
+door("desk", "The Night Desk", "szb/szb-night-desk-anomaly", "", door=SHOT, strength=3, cost=0, bite=1)
 door("team", "The Doorbreaker Team", "core/mtf-doorbreaker",
-     "It also arrests one of the crew.", door=SHOT, strength=4, cost=2, bite=1, _bit=_taken, _answer=_arrested)
-door("guillotine", "The Paper Guillotine", "szb/szb-paper-guillotine-anomaly", "", door=SHOT, strength=5, cost=3, bite=3)
+     "It also arrests one of the crew.", door=SHOT, strength=5, cost=2, bite=1, _bit=_taken, _answer=_arrested)
+door("guillotine", "The Paper Guillotine", "szb/szb-paper-guillotine-anomaly", "", door=SHOT, strength=6, cost=3, bite=3)
 door("rook", "Commander Slate Rook", "kbo/kbo-hero-commander-slate-rook",
-     "Burns as many cards as there is heat behind it, at least 1.", door=SHOT, strength=3, cost=1, bite=1,
+     "Burns as many cards as there is heat behind it, at least 1.", door=SHOT, strength=4, cost=1, bite=1,
      _bites=lambda s, c, p: max(1, s.cells[p].heat if p else s.run.heat if s.run else 0))
-door("lowalarm", "The Low Alarm", "szb/szb-low-alarm-anomaly", "", door=ALARM, strength=2, cost=0, bite=1)
+door("lowalarm", "The Low Alarm", "szb/szb-low-alarm-anomaly", "", door=ALARM, strength=3, cost=0, bite=1)
 door("choir", "The Camera Choir", "szb/szb-camera-choir-anomaly", "1 more heat for each other closed alarm on the site.",
-     door=ALARM, strength=4, cost=1, bite=1,
+     door=ALARM, strength=5, cost=1, bite=1,
      _bites=lambda s, c, p: 1 + sum(1 for x in s.cells for d in x.doors if d != c and d in s.shut and s.cards[d].door == ALARM))
 door("siren", "The Leaked Siren", "szb/szb-leaked-siren-anomaly",
-     "It also puts 1 heat on every other laid card.", door=ALARM, strength=3, cost=1, bite=1, _bit=_sirens)
+     "It also puts 1 heat on every other laid card.", door=ALARM, strength=4, cost=1, bite=1, _bit=_sirens)
 door("theater", "The Blindfold Theater", "szb/szb-blindfold-theater-anomaly",
-     "After it there is no turning back.", door=ALARM, strength=3, cost=1, bite=1, _bit=_no_way_back)
+     "After it there is no turning back.", door=ALARM, strength=4, cost=1, bite=1, _bit=_no_way_back)
 FRONT = door("front", "The Front Desk", "core/site-19-intake-wing", "", door=WALL, strength=4, cost=0)
 
 
@@ -295,7 +276,7 @@ def _rescue(s, c, target):
     cell.card, cell.laid, cell.moved = x, s.turn, -1
     s.seen.add(x)
     s.tell("rescue", place=p, card=x)
-    s.heat(p, 1)
+    s.heat(p, 2)
 
 
 def _wells(s, c):
@@ -307,6 +288,10 @@ def _well(s, c, kind, x, options):
     s.hand[GUARDS].append(x)
     s.tell("fetch", side=GUARDS, card=x)
     s.shuffle(s.deck[GUARDS])
+
+
+def _overtime(s, c):
+    s.flags["fewer"] = s.flags.get("fewer", 0) + 3
 
 
 def _cover(s, c):
@@ -336,8 +321,7 @@ order("relocation", "Witness Relocation", "core/witness-relocation",
       _targets=lambda s, c: s.laid(), _play=_relocate)
 order("broadcast", "The Amnestic Broadcast", "core/class-a-amnestic-broadcast",
       "Burn 1 of the thieves' cards, and 1 more for each break-in last turn, up to 3.", cost=2, _play=_broadcast)
-order("directive", "The Midnight Directive", "core/o5-midnight-directive", "3 more actions this turn.", cost=3,
-      _play=lambda s, c: setattr(s, "acts", s.acts + 3))
+order("directive", "The Midnight Directive", "core/o5-midnight-directive", "You have 3 more actions next turn.", cost=2, _play=_overtime)
 order("bonfire", "Paperwork Bonfire", "core/paperwork-bonfire", "Throw away your hand and draw as many cards.",
       _if=lambda s, c: len(s.hand[GUARDS]) > 1, _play=_bonfire)
 order("coverstory", "The Cover Story", "core/false-flag-cover-story", "Show the thieves your hand and gain 6 money.",
@@ -345,7 +329,7 @@ order("coverstory", "The Cover Story", "core/false-flag-cover-story", "Show the 
 order("deepwell", "The Deepwell Archive", "core/deepwell-archive", "Look at the top 6 cards of your deck and take one.", cost=1,
       _play=_wells, _answer=_well)
 order("rewrite", "The Rewritten Report", "core/incident-report-rewrite",
-      "Take a stolen monster back, with its points. It lies face up in an empty cell with 1 heat.", cost=3,
+      "Take a stolen monster back, with its points. It lies face up in an empty cell with 2 heat.", cost=2,
       _targets=_rescues, _play=_rescue)
 
 
@@ -389,15 +373,16 @@ def _first_close(s, c, d, p):
 
 
 def _swept(s, c, place, x):
-    s.gain(GUARDS, 4)
+    s.gain(GUARDS, 2)
     s.draw(GUARDS, 1)
 
 
 VELA = boss("vela", "Warden Vela Cross", "kbo/kbo-hero-warden-vela-cross",
             "The first door you close each turn costs 2 less.", _price=_first_close)
 VALE = boss("vale", "Director Ana Vale", "acw/acw-hero-director-ana-vale",
-            "Every lie burns 1 card more.", _stake=lambda s, c: 1)
+            "When the thieves open a lie, gain 2 money.", _lie=lambda s, c, x, heat: s.gain(GUARDS, 2))
 REM = boss("rem", "Captain Nora Rem", "oar/oar-hero-captain-nora-rem",
-           "The first heat you put on a card each turn takes no action.", _free_heat=lambda s, c: "heat" not in s.once)
+           "When the thieves break in, every other laid card gets 1 heat.",
+           _run=lambda s, c, p: [s.heat(q, 1) for q in s.laid() if q != p])
 SALT = boss("salt", "Chairwoman Inez Salt", "eth/eth-hero-chairwoman-inez-salt",
-            "When a monster is stolen, gain 4 money and draw a card.", _steal=_swept)
+            "When a monster is stolen, gain 2 money and draw a card.", _steal=_swept)

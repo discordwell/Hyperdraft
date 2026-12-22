@@ -10,7 +10,7 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 
 **The guards win with 6 points, the thieves with 9.** A monster is worth its points to whichever side ends up with it.
 
-**The guards** have 4 actions a turn. They lay cards face down in cells: any card, a monster or not. A laid card that is not a monster is a lie. They put heat on laid cards, 1 for each action. When a monster has as much heat as it needs, and has lain there since an earlier turn, they lock it up: it leaves the cell and scores. They set doors face down in the corridors, also before the office.
+**The guards** have 4 actions a turn. They lay cards face down in cells: any card, a monster or not. A laid card that is not a monster is a lie. They put heat on laid cards, 1 for each action and 5 at most on one card. When a monster has as much heat as it needs, and has lain there since an earlier turn, they lock it up: it leaves the cell and scores. They set doors face down in the corridors, also before the office.
 
 **The thieves** have 3 actions a turn. They play crew, who break doors, and gear and jobs. For 1 action they break into a cell with a card in it, or once a turn into the office.
 
@@ -29,7 +29,7 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 
 **The thieves' hand is their life.** If they must burn a card and have none, the guards have won.
 
-**The rest.** A turn begins with a card from the deck. For 1 action either side draws a card or gains 2 money. Whoever ends a turn with more than 6 cards throws some away. An empty deck is made again from the discard pile. After round 30 the side nearer its target wins.
+**The rest.** A turn begins with a card from the deck. For 1 action either side draws a card or gains 2 money. Whoever ends a turn with more than 6 cards throws some away. An empty deck is made again from the discard pile. Guards who have not won by the end of round 30 have lost.
 
 ## What a turn asks
 
@@ -42,14 +42,14 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 | Site | Boss | What it wants |
 |---|---|---|
 | The Long Corridor | Warden Vela Cross: the first door closed each turn costs 2 less | One cell behind three doors, and the big monsters in it |
-| The Black Files | Director Ana Vale: every lie burns 1 card more | Lies hot enough to burn the thieves out |
-| The Night Shift | Captain Nora Rem: the first heat each turn takes no action | Small monsters in every cell, locked up the next turn |
-| The Second Chance | Chairwoman Inez Salt: when a monster is stolen, 4 money and a card | To lose a monster early, get strong on it, and take it back |
+| The Black Files | Director Ana Vale: a lie that is opened brings 2 money | Full cells, and lies hot enough to burn the thieves out |
+| The Night Shift | Captain Nora Rem: each break-in puts 1 heat on every other laid card | Small monsters in every cell, locked up the next turn |
+| The Second Chance | Chairwoman Inez Salt: when a monster is stolen, 2 money and a card | To lose a monster early, get strong on it, and take it back |
 
 | Crew | Boss | What it wants |
 |---|---|---|
-| The Graves Job | Felicity Graves: a stolen monster brings 4 money | A breaker for every kind of door, and then several cells in one turn |
-| The Red Rite | Sister Redline: burn 2 cards to walk through a wall, 1 through an alarm | Cards that like to burn |
+| The Graves Job | Felicity Graves: a stolen monster brings 3 money | A breaker for every kind of door, and then several cells in one turn |
+| The Red Rite | Sister Redline: once a turn, burn 2 cards to walk through any closed door | Cards that like to burn |
 | The Wreckers | Captain Ferro Kane: the first door broken each turn is wrecked | A site without doors and guards without money |
 | The Serpent's Hand | Serpent-Speaker Ilya: once a turn, for 1 money, look at a laid card | To know which cell to open |
 

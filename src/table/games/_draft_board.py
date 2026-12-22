@@ -99,8 +99,8 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
     if o.zone == "bf":
         out.update(damage=o.dmg, tapped=o.tapped, on=o.att, counters={"+1/+1": o.plus} if o.plus else {},
                    held=[g.obj[i].card.name for i, _ in o.link if g.obj[i].zone == "exile"])
-        if len(c.acts) > 1:
-            out["modes"] = [a.label for a in c.acts]
+    if c.acts:
+        out["uses"] = [{"label": a.label, "cost": words_of(a.cost) if a.cost.value or a.cost.x else "", "tap": a.tap} for a in c.acts]
     return {k: x for k, x in out.items() if k in ("name", "types", "line", "text") or not (x is None or x is False or x == [] or x == {})}
 
 
@@ -187,8 +187,8 @@ def fight(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
     lanes = [{"attacker": show(a), "at": foe, "blockers": [show(b) for b, x in blocks if x == a], "dies": False, "kills": [],
               "through": 0} for a in attackers]
     out: dict[str, Any] = {"by": "you" if g.active == me else "foe", "stage": stage, "lanes": lanes, "result": None, "strikes": [], "could": []}
-    if stage == "done":
-        return out
+    if stage == "done" or g.ask is not None and g.ask.kind not in ("main", "respond", "attack", "block"):
+        return out  # a question lies open: what is chosen (a creature to sacrifice) may change the fight
     after, strikes = played_out(g, me, tuple(attackers), tuple(blocks), stage)
     dead = [i for i in g.bf if g.obj[i].stamp != after.obj[i].stamp or after.obj[i].zone != "bf"]
     out["result"] = {"you": after.life[me], "foe": after.life[1 - me], "dies": dead}
@@ -227,7 +227,8 @@ def played_out(g: D.Game, me: int, attackers: tuple, blocks: tuple, stage: str) 
         if a.kind in ("main", "respond"):
             D.apply(h, D.PASS)
         elif a.kind == "attack":
-            D.apply(h, ("attack", tuple(dict.fromkeys(attackers + tuple(D.must_attack(h))))))
+            able = D.can_attack(h, h.active)
+            D.apply(h, ("attack", tuple(dict.fromkeys([i for i in attackers if i in able] + D.must_attack(h)))))
         elif a.kind == "block":
             D.apply(h, ("block", blocks if D.check_blocks(h, blocks) is None else ()))
         elif a.kind == "mulligan":

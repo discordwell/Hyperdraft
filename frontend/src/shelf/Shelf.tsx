@@ -11,15 +11,17 @@
  * I can't play block world yet)". Every Play starts its game; no screen stands between.
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useShelf, type Roguelike } from '../roguelike/games';
 import { useRunsInProgress } from '../roguelike/visit';
 import { DOOR, DRAFT, doorOf, playOf } from '../routes';
 import { table, TableError } from '../table/api';
 import { forget, leftMatches, type Left } from '../table/memory';
-import { CARD_GAMES, type CardGame } from './cards';
-import { gamesOnTable } from './onTable';
+import { hasModule } from '../table/module';
+import { NOT_OPENED, useOpening } from '../table/opening';
+import { CARD_GAMES, COMING, type CardGame } from './cards';
 import { Picture } from './Picture';
+import { useReturns } from './returns';
 import './shelf.css';
 
 export function ShelfPage() {
@@ -63,7 +65,7 @@ function Roguelikes() {
       <div className="shelf-big" aria-busy={shelf.state === 'loading'}>
         {games.map((g, i) => (
           <article key={g.id} className={i < large ? 'shelf-box shelf-half' : 'shelf-box'} data-testid={`shelf-${g.id}`}>
-            <a className="shelf-picture" href={g.href} tabIndex={-1} aria-hidden="true"><Picture id={g.id} name={g.title} cover={g.cover} first={i < 2} /></a>
+            <a className="shelf-picture" href={g.href} tabIndex={-1} aria-hidden="true"><Picture id={g.id} name={g.title} cover={g.cover} size="large" first={i < 2} /></a>
             <div className="shelf-words">
               <h2>{g.title}</h2>
               {g.hook !== null && <p>{emphasised(g.hook)}</p>}
@@ -84,14 +86,14 @@ const emphasised = (text: string): ReactNode[] => text.split(/\*([^*]+)\*/g).map
 
 /* ─── The card games ─── */
 
-/** The list, and after it whatever else the server has on the table. */
+/** The list, and after it whatever else the server has on the table and this client can draw. */
 function useCardGames(): readonly CardGame[] {
   const [games, setGames] = useState(CARD_GAMES);
   useEffect(() => {
     let here = true;
-    gamesOnTable().then((served) => {
-      const more = served.filter((g) => !CARD_GAMES.some((c) => c.id === g.id));
-      if (here && more.length) setGames([...CARD_GAMES, ...more.map((g) => ({ id: g.id, name: g.name, line: '' }))]);
+    table.games().then((served) => {
+      const more = served.filter((g) => hasModule(g.id) && !CARD_GAMES.some((c) => c.id === g.id));
+      if (here && more.length) setGames([...CARD_GAMES, ...more.map((g) => COMING.find((c) => c.id === g.id) ?? { id: g.id, name: g.name, line: '' })]);
     }, () => {});
     return () => {
       here = false;
@@ -103,9 +105,12 @@ function useCardGames(): readonly CardGame[] {
 /** The matches this browser left standing. One the server no longer has is forgotten, and its box says Play again. */
 function useLeft(): Readonly<Record<string, Left>> {
   const [left, setLeft] = useState(leftMatches);
+  const returns = useReturns();
   useEffect(() => {
     let here = true;
-    for (const { id } of Object.values(left)) {
+    const now = leftMatches();
+    setLeft(now);
+    for (const { id } of Object.values(now)) {
       table.look(id, Number.MAX_SAFE_INTEGER).then((page) => page.over !== null, (e) => e instanceof TableError && (e.status === 404 || e.status === 410)).then((gone) => {
         if (!gone) return;
         forget(id);
@@ -115,28 +120,15 @@ function useLeft(): Readonly<Record<string, Left>> {
     return () => {
       here = false;
     };
-    // Once a visit: what was left when the page opened.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [returns]);
   return left;
 }
 
 function CardGames({ linked = false }: { linked?: boolean }) {
-  const go = useNavigate();
   const games = useCardGames();
   const left = useLeft();
-  const [opening, setOpening] = useState<string | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
-  const play = async (id: string) => {
-    setOpening(id);
-    setFailed(null);
-    try {
-      go(await (await import('./openMatch')).openFirstMatch(id));
-    } catch {
-      setFailed(id);
-      setOpening(null);
-    }
-  };
+  const { busy, failed, open } = useOpening();
+  const play = (id: string) => open(id, async () => (await import('./openMatch')).openFirstMatch(id));
   const Heading = linked ? 'h2' : 'h1';
   return (
     <section aria-labelledby="card-games" className="shelf-cards">
@@ -146,18 +138,18 @@ function CardGames({ linked = false }: { linked?: boolean }) {
             play them well." The button leads to the first card game's door with that choice made. */}
         <p className="shelf-guest">Hook up your own AI and it will actually play them well. <Link to={`${doorOf(CARD_GAMES[0].id)}?guest=foe`}>Hook it up</Link></p>
       </div>
-      <div className="shelf-small">
+      <div className="shelf-small" data-many={games.length > 10 || undefined}>
         {games.map((g) => (
           <article key={g.id} className="shelf-box" data-testid={`shelf-${g.id}`}>
             <Link className="shelf-picture" to={doorOf(g.id)} aria-label={`${g.name}: decks and rules`}><Picture id={g.id} name={g.name} faces={g.faces} /></Link>
             <div className="shelf-words">
               <h3>{g.name}</h3>
-              <p>{failed === g.id ? <span role="alert">The match did not open. Try again.</span> : g.line}</p>
+              <p>{failed === g.id ? <span role="alert">{NOT_OPENED}</span> : g.line}</p>
             </div>
             <div className="shelf-ways">
               {left[g.id]
                 ? <Link className="shelf-play" data-again to={playOf(left[g.id].id)} aria-label={`Continue ${g.name}`}>Continue</Link>
-                : <button type="button" className="shelf-play" disabled={opening !== null} aria-busy={opening === g.id} aria-label={`Play ${g.name}`} onClick={() => void play(g.id)}>Play</button>}
+                : <button type="button" className="shelf-play" disabled={busy === g.id} aria-busy={busy === g.id} aria-label={`Play ${g.name}`} onClick={() => play(g.id)}>Play</button>}
             </div>
           </article>
         ))}

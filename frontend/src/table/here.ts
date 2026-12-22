@@ -24,9 +24,12 @@ export interface Look {
   at?: HTMLElement;
 }
 
+/** Where a note stands that is about what the pointer just did. */
+export const POINTER = 'pointer';
+
 export interface Note {
   words: string;
-  /** The element it stands at, by key; none: over the board. */
+  /** The element it stands at, by key, or `POINTER`; none: over the board. */
   at: string | null;
   n: number;
 }
@@ -45,8 +48,10 @@ export interface Play<B extends Board = Board> {
   /** The move that letting go now would make. */
   aimed: Move | null;
   preview: Preview | null;
-  /** The same thing several ways (a mode, a number): the person is asked which. */
+  /** Several things to do with what is held, or several ways to do it: the person is asked which. */
   ways: Move[] | null;
+  /** Things to do with it beside aiming it at what is lit. */
+  beside: Move[] | null;
   /** The hand card under the pointer or finger. */
   raised: string | null;
   looking: Look | null;
@@ -67,13 +72,17 @@ export interface Play<B extends Board = Board> {
   /** Rest on a move's button: it is previewed until null. */
   rest: (move: Move | null) => void;
   drop: () => void;
-  note: (words: string, at?: string | null) => void;
+  /** Say something where it is needed; null takes it away. */
+  note: (words: string | null, at?: string | null) => void;
   look: (id: string | null, pinned?: boolean, at?: HTMLElement) => void;
 
-  /** A ref for the element that stands for a key: "thing:<id>", "place:<name>", "stat:<path>", "zone:<path>". */
+  /** A ref for the element that stands for a key: "thing:<id>", "ghost:<id>", "place:<name>", "theirs:<name>" (a place as
+   * the other side's moves call it), "stat:<path>", "zone:<path>". */
   bind: (key: string) => (el: HTMLElement | null) => void;
   el: (key: string) => HTMLElement | null;
   keys: () => string[];
+  /** Something on the board stands for this spot. */
+  stands: (spot: Spot) => boolean;
 }
 
 export const Here = createContext<Play | null>(null);

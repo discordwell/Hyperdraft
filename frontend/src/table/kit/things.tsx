@@ -1,8 +1,8 @@
 /** The marks a board is made of: a thing (card, unit, hero), a place, a row with gaps, a number, and buttons for moves. */
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { usePlay } from '../here';
 import type { Move } from '../types';
-import { endMoveOf, thing } from './acting';
+import { endMoveOf, endWordOf, thing } from './acting';
 import { UNKNOWN, valueAt, type Value } from './compare';
 import { Skull, Question, Back } from './icons';
 
@@ -28,13 +28,13 @@ export function Thing({ id, children, ghost = false, label, className = '', ...r
   return (
     <div
       {...rest}
-      ref={ghost ? undefined : play.bind(thing(id))}
+      ref={play.bind(ghost ? `ghost:${id}` : thing(id))}
       className={`t-thing ${className}`}
       data-thing={id}
       data-ghost={ghost ? '' : undefined}
       data-can={standing ?? undefined}
       data-aimed={aim === thing(id) ? '' : undefined}
-      data-held={hold?.source === id ? play.by ?? '' : undefined}
+      data-held={hold?.source === id ? (play.ways ? 'tap' : play.by ?? '') : undefined}
       data-fate={fate?.kind}
       data-acting={doing?.source === id ? '' : undefined}
       data-spent={table.coming?.source === id ? '' : undefined}
@@ -54,26 +54,37 @@ export function Thing({ id, children, ghost = false, label, className = '', ...r
 }
 
 export interface PlaceProps extends Html {
-  /** The move's `placement`. */
-  name: string;
+  /** What your moves call it: their `placement`. A place that only the other side uses has none. */
+  name?: string;
+  /** What the other side's moves call it, for it to be lit when they use it. Your hearth has the `name` "hearth", theirs
+   * has it as `theirs`; a pile that both put things on has both. Without it nothing is lit. */
+  theirs?: string;
   children?: ReactNode;
   label?: string;
+  /** It must be hit: a card let go elsewhere on the board does not go here, even when it can go nowhere else. */
+  exact?: boolean;
 }
 
 /** Somewhere a thing can be put, or a place that can itself be picked. */
-export function Place({ name, children, label, className = '', ...rest }: PlaceProps) {
-  const play = usePlay();
+export function Place({ name, theirs, children, label, exact, className = '', ...rest }: PlaceProps) {
+  const { bind, open: isOpen, aim, table: { coming } } = usePlay();
   const spot = `place:${name}`;
-  const open = play.open(spot);
+  const open = name !== undefined && isOpen(spot);
+  const ref = useCallback((el: HTMLElement | null) => {
+    if (name !== undefined) bind(`place:${name}`)(el);
+    if (theirs !== undefined) bind(`theirs:${theirs}`)(el);
+  }, [bind, name, theirs]);
+  const used = !!coming && coming.placement !== null && coming.placement === (coming.by === 'foe' ? theirs : name);
   return (
     <div
       {...rest}
-      ref={play.bind(spot)}
+      ref={ref}
       className={`t-place ${className}`}
       data-place={name}
+      data-exact={exact ? '' : undefined}
       data-can={open ? 'spot' : undefined}
-      data-aimed={open && play.aim === spot ? '' : undefined}
-      data-struck={play.table.coming?.placement === name ? '' : undefined}
+      data-aimed={open && aim === spot ? '' : undefined}
+      data-struck={used ? '' : undefined}
       role={open ? 'button' : undefined}
       tabIndex={open ? 0 : undefined}
       aria-label={label}
@@ -185,7 +196,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
 
 /** Undo and the button that ends the turn. Every board stands these by its hand; without them the frame does, in the corner. */
 export function Controls({ children, className = '' }: { children?: ReactNode; className?: string }) {
-  const { game, table, board, bind, asked, hold, ways, make, drop, sent, note } = usePlay();
+  const { game, table, board, bind, asked, hold, make, drop, sent, note } = usePlay();
   const own = useRef<HTMLDivElement>(null);
   const { undo } = table;
   useLayoutEffect(() => {
@@ -194,7 +205,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     return () => ref(null);
   }, [bind]);
   const end = (game.endMove ?? endMoveOf)(table.moves);
-  const stop = hold && !sent && asked.whole.length > 0 && asked.spots.size > 0 && !asked.spots.has('table') ? asked.whole : null;
+  const stop = hold?.picked.length && !sent && asked.whole.length === 1 && !asked.spots.has('table') ? asked.whole[0] : null;
   return (
     <div ref={own} className={`t-controls ${className}`}>
       {!table.page?.watch && <button
@@ -206,9 +217,9 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
         {!undo.can && undo.why && table.yours && <small>{undo.why}</small>}
       </button>}
       {children}
-      {stop ? <button type="button" className="t-button t-end" onClick={() => make(stop[0])}>Done</button>
-        : hold && !sent && !ways ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
-          : end ? <MoveButton move={end} className="t-end">{(game.endWord ?? (() => 'End turn'))(end, board)}</MoveButton>
+      {stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>Done</button>
+        : hold && !sent ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
+          : end ? <MoveButton move={end} className="t-end">{(game.endWord ?? endWordOf)(end, board)}</MoveButton>
             : table.watching && (
               <button type="button" className="t-button t-end" data-quiet="" onClick={table.next}>{table.thinking ? 'Thinking' : 'Next'}</button>
             )}

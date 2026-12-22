@@ -33,6 +33,14 @@ export function copyOf(el: HTMLElement): HTMLElement {
   return copy;
 }
 
+/** Words that float over the board, moved until they are wholly in the window. */
+export function within(el: HTMLElement | null): void {
+  if (!el) return;
+  const half = el.offsetWidth / 2 + 8;
+  const x = parseFloat(el.style.left);
+  el.style.left = `${Math.max(half, Math.min(window.innerWidth - half, x))}px`;
+}
+
 const centre = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
 interface Drawn {
@@ -71,7 +79,7 @@ class Mover extends Component<Drawn & { play: Play }> {
     const next = step === prev.step || (step.n === prev.step.n + 1 && step.kind !== 'undo');
     const board = play.el('zone:board')?.getBoundingClientRect();
     const fates = fatesOf(prev.board, now, play.game.dies ?? diesByDefault);
-    const announced = document.querySelector('.t-announce-card')?.getBoundingClientRect();
+    const announced = step.source === null ? undefined : [...document.querySelectorAll<HTMLElement>('.t-announce-card')].find((c) => c.dataset.card === step.source)?.querySelector('.t-announce-face')?.getBoundingClientRect();
 
     // Where everything stands now, before any of it is set moving.
     const stands = new Map<string, DOMRect>();
@@ -107,6 +115,7 @@ class Mover extends Component<Drawn & { play: Play }> {
       const fate = fates.get(key.slice(6));
       if (!was.copy || !fate || play.el(key) || !was.rect.width || typeof was.copy.animate !== 'function') continue;
       const rest = was.copy;
+      rest.dataset.gone = fate.kind; // for a game that draws its own end of a thing
       const at = landed && thing(landed.id) === key ? landed.rect : was.rect;
       Object.assign(rest.style, {
         position: 'fixed', left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`,
@@ -144,6 +153,7 @@ class Mover extends Component<Drawn & { play: Play }> {
       float.style.animationDelay = `${Math.min(nth++, 6) * 50}ms`;
       float.onanimationend = () => float.remove();
       this.over.append(float);
+      within(float);
     }
   }
 

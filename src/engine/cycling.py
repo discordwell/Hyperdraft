@@ -29,6 +29,7 @@ from __future__ import annotations
 
 from typing import Callable, Optional, TYPE_CHECKING
 
+from . import faults
 from .types import (
     Event,
     EventType,
@@ -162,18 +163,15 @@ def _build_cycle_effect(
             ))
 
         if rider_effect_fn is not None:
-            try:
-                rider_events = list(rider_effect_fn(obj, state) or [])
-            except Exception:
-                rider_events = []
-            events.extend(rider_events)
+            rider = faults.effect(state, obj.id, "cycling", rider_effect_fn, obj, state)
+            events.extend(rider)
             events.append(Event(
                 type=EventType.CYCLING_TRIGGERED,
                 payload={
                     'player': obj.controller,
                     'card_id': obj.id,
                     'card_name': obj.name,
-                    'rider_event_count': len(rider_events),
+                    'rider_event_count': len(rider),
                 },
                 source=obj.id,
                 controller=obj.controller,

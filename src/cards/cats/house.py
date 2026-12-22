@@ -8,11 +8,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from src.engine.cat_house import (BOWL, COUCH, FLUFFY, PASS, SCRAPPY, SLEEK, SNEAKY, SUNBEAM, Adds, Cat, Head, Power,
-                                  cats_at, score)
+from src.engine.cat_house import (BOWL, COUCH, FLUFFY, FULL_SUN, PASS, SCRAPPY, SLEEK, SLEEK_LEADS, SNEAKY, SUN_POINTS,
+                                  SUNBEAM, BOWL_HOLDS, Adds, Cat, Head, Power, cats_at, score)
 
 BREED_TEXT = {
-    SLEEK: "Leads 2 better.",
+    SLEEK: f"Leads {SLEEK_LEADS} better.",
     FLUFFY: "Too heavy to take: stays with its owner when it loses.",
     SCRAPPY: "When it leads, the smaller number wins.",
     SNEAKY: "Leads under a blanket: nobody sees it until it is answered.",
@@ -35,8 +35,9 @@ class Unimpressed(Power):
 
 
 class Rent(Power):
-    text = "At the end: 1 point for each cat on their couch."
-    adds = Adds(rent=1)
+    rent = 1
+    text = f"{rent} point for each cat on their couch."
+    adds = Adds(rent=rent)
 
 
 class HasOpinions(Power):
@@ -62,8 +63,9 @@ class ShowsTheDoor(Power):
 
 
 class HerCouch(Power):
-    text = "While she is on the couch, every cat on it is worth 1 point."
-    adds = Adds(on=COUCH, couch_each=1)
+    each = 2
+    text = f"While she is on the couch, every cat on it is worth {each} points."
+    adds = Adds(on=COUCH, couch_each=each)
 
 
 class Sits(Power):
@@ -74,15 +76,17 @@ class Sits(Power):
 
 
 class Dignity(Power):
-    text = "4 points when he loses."
+    consolation = 4
+    text = f"{consolation} points when he loses."
 
     def lost(self, h, t, side):
-        h.score_more(side, 4, t.other)
+        h.score_more(side, self.consolation, t.other)
 
 
 class Treasure(Power):
-    text = "5 points to the house she lies in."
-    adds = Adds(points=5)
+    worth = 5
+    text = f"{worth} points to the house she lies in."
+    adds = Adds(points=worth)
 
 
 # ── Fluffy ───────────────────────────────────────────────────────────────────
@@ -96,37 +100,43 @@ class Admired(Power):
 
 
 class GuardsTheBowl(Power):
-    text = "The bowl he eats at holds 2 more."
-    adds = Adds(on=BOWL, room=2)
+    room = 2
+    text = f"The bowl he eats at holds {room} more."
+    adds = Adds(on=BOWL, room=room)
 
 
 class Kneads(Power):
-    text = "When he lies down, your next cat is 3 better."
+    gift = 3
+    text = f"When he lies down, your next cat is {gift} better."
 
     def lands(self, h, side, place, cat):
-        h.next[side] += 3
+        h.next[side] += self.gift
 
 
 class Furniture(Power):
-    text = "On the couch he makes your cats 3 better, not 1."
-    adds = Adds(on=COUCH, couch_better=2)
+    soft = 3
+    text = f"On the couch he makes your cats {soft} better, not 1."
+    adds = Adds(on=COUCH, couch_better=soft - 1)
 
 
 class Wronged(Power):
-    text = "4 better while you are behind."
+    anger = 4
+    text = f"{anger} better while you are behind."
 
     def better(self, h, cat, side, place, leads, other):
-        return 4 if score(h, side) < score(h, 1 - side) else 0
+        return self.anger if score(h, side) < score(h, 1 - side) else 0
 
 
 class LongLoaf(Power):
-    text = "The sunbeam he lies in is worth 3 a cat, once 4 lie there."
-    adds = Adds(on=SUNBEAM, sun_full=1)
+    more = 1
+    text = f"The sunbeam he lies in is worth {SUN_POINTS + more} a cat, once {FULL_SUN} lie there."
+    adds = Adds(on=SUNBEAM, sun_full=more)
 
 
 class Bun(Power):
-    text = "Worth 5 at the bowl, sick or not."
-    adds = Adds(own_points=5)
+    worth = 5
+    text = f"Worth {worth} at the bowl, sick or not."
+    adds = Adds(own_points=worth)
 
 
 class DoctorsOrders(Power):
@@ -138,10 +148,11 @@ class DoctorsOrders(Power):
 
 
 class Squishes(Power):
-    text = "2 better for each of your cats already lying there."
+    each = 2
+    text = f"{each} better for each of your cats already lying there."
 
     def better(self, h, cat, side, place, leads, other):
-        return 2 * h.totals[side][place]
+        return self.each * h.totals[side][place]
 
 
 class Large(Power):
@@ -163,13 +174,15 @@ class RuinsTheCouch(Power):
 
 
 class Yowls(Power):
-    text = "Your cats are 3 worse while he is in your house."
-    adds = Adds(better=-3)
+    worse = 3
+    text = f"Your cats are {worse} worse while he is in your house."
+    adds = Adds(better=-worse)
 
 
 class BlocksTheSun(Power):
-    text = "The sunbeam she lies in is worth 1 less a cat."
-    adds = Adds(on=SUNBEAM, sun_each=-1)
+    less = 1
+    text = f"The sunbeam she lies in is worth {less} less a cat."
+    adds = Adds(on=SUNBEAM, sun_each=-less)
 
 
 class Loud(Power):
@@ -186,7 +199,8 @@ class EatsNextDoor(Power):
     offers = ("Send them to their bowl", "Take them home")
 
     def asks(self, h, t):
-        return [PASS, 4 * t.best + BOWL]
+        home = [cat for cat in (t.best, t.other) if (h.where(cat) or (None,))[0] == t.winner]  # one may have run off
+        return [PASS, 4 * home[0]] if home else [PASS]
 
     def chose(self, h, t, move):
         for cat in (t.other, t.best):
@@ -196,10 +210,11 @@ class EatsNextDoor(Power):
 
 
 class CloseEnough(Power):
-    text = "Wins when it is close: 3 apart or less."
+    close = 3
+    text = f"Wins when it is close: {close} apart or less."
 
     def claims(self, mine, theirs):
-        return abs(mine - theirs) <= 3
+        return abs(mine - theirs) <= self.close
 
 
 class TradesPlaces(Power):
@@ -214,8 +229,9 @@ class TradesPlaces(Power):
 
 
 class SpoilsTheBowl(Power):
-    text = "The bowl it lies at holds 2 fewer."
-    adds = Adds(on=BOWL, room=-2)
+    fewer = 2
+    text = f"The bowl it lies at holds {fewer} fewer."
+    adds = Adds(on=BOWL, room=-fewer)
 
 
 class ComesBack(Power):
@@ -239,7 +255,8 @@ class NotEvenThePlace(Power):
 
 
 class SacrificesWereMade(Power):
-    text = "When she wins, you may send one of your cats away for 4 points."
+    price = 4
+    text = f"When she wins, you may send one of your cats away for {price} points."
     offers = ("Send {cat} away", "Keep them all")
 
     def asks(self, h, t):
@@ -248,7 +265,7 @@ class SacrificesWereMade(Power):
     def chose(self, h, t, move):
         side, place = h.where(move >> 2)
         h.leave(move >> 2, side, place)
-        h.score_more(side, 4, t.best)
+        h.score_more(side, self.price, t.best)
 
 
 class BothWorlds(Power):
@@ -295,17 +312,19 @@ class Burgles(Power):
 
 
 class LooksLikeNothing(Power):
-    text = "11 when she leads."
+    leading = 11
+    text = f"{leading} when she leads."
 
     def better(self, h, cat, side, place, leads, other):
-        return 11 - h.cats[cat].number if leads else 0
+        return self.leading - h.cats[cat].number if leads else 0
 
 
 class BestNotSteppedOn(Power):
-    text = "Beats any cat that is 8 or better."
+    big = 8
+    text = f"Beats any cat that is {big} or better."
 
     def claims(self, mine, theirs):
-        return theirs >= 8
+        return theirs >= self.big
 
 
 def _cat(key: str, name: str, number: int, breed: str, power: type[Power], flavor: str) -> Cat:
@@ -319,14 +338,14 @@ CATS: dict[str, Cat] = {c.key: c for c in (
     _cat("whiskers", "Mister Whiskers", 7, SLEEK, HasOpinions, "He has Opinions."),
     _cat("primadonna", "The Prima Donna", 7, SLEEK, Encore, "She is not finished."),
     _cat("duchess", "Duchess Velvet", 6, SLEEK, ShowsTheDoor, "Velveteen is a lifestyle."),
-    _cat("mittens", "Mittens McSophisticated", 5, SLEEK, HerCouch, "The couch is HERS."),
+    _cat("mittens", "Mittens McSophisticated", 6, SLEEK, HerCouch, "The couch is HERS."),
     _cat("crumpet", "Crumpet", 4, SLEEK, Sits, "Crumpet, as is her birthright, sits."),
     _cat("tufts", "Lord Tufts", 3, SLEEK, Dignity, "The dignity remains."),
     _cat("tabitha", "Tabitha", 5, SLEEK, Treasure, "Just Tabitha."),
     _cat("pomf", "Empress Pomf", 8, FLUFFY, Admired, "The fluff has spoken."),
     _cat("snuggles", "Sergeant Snuggles", 6, FLUFFY, GuardsTheBowl, "Reporting for duty. Duty is dinner."),
     _cat("biscuit", "Biscuit", 7, FLUFFY, Kneads, "Biscuit kneads the air. Biscuit IS the bakery."),
-    _cat("ottoman", "Ottoman", 6, FLUFFY, Furniture, "People have put their feet on him."),
+    _cat("ottoman", "Ottoman", 7, FLUFFY, Furniture, "People have put their feet on him."),
     _cat("pillow", "Pillow Princess", 6, FLUFFY, Wronged, "She has been wronged."),
     _cat("loafington", "Sir Reginald Loafington II", 3, FLUFFY, LongLoaf, "The loaf legacy continues."),
     _cat("cinnamon", "Cinnamon Bun", 4, FLUFFY, Bun, "A bun, you understand."),
@@ -336,20 +355,20 @@ CATS: dict[str, Cat] = {c.key: c for c in (
     _cat("carnage", "Maximum Carnage", 10, SCRAPPY, RuinsTheCouch, "The curtains are ruined."),
     _cat("stranger", "The Yowling Stranger", 9, SCRAPPY, Yowls, "The neighborhood weeps at 4 a.m."),
     _cat("eclipse", "Eclipse", 8, SCRAPPY, BlocksTheSun, "She likes the window. All of it."),
-    _cat("kevin", "Loud Kevin", 6, SCRAPPY, Loud, "KEVIN."),
+    _cat("kevin", "Loud Kevin", 7, SCRAPPY, Loud, "KEVIN."),
     _cat("earl", "The Bedraggled Earl", 5, SCRAPPY, EatsNextDoor, "Title intact. Dignity, less so."),
     _cat("eduardo", "One-Tooth Eduardo", 5, SCRAPPY, CloseEnough, "Eduardo has one tooth. It's enough."),
     _cat("mayhem", "Princess Mayhem the Fourth", 4, SCRAPPY, TradesPlaces, "The Mayhem dynasty endures."),
-    _cat("hairball", "Hairball", 7, SCRAPPY, SpoilsTheBowl, "Nobody is hungry now."),
+    _cat("hairball", "Hairball", 9, SCRAPPY, SpoilsTheBowl, "Nobody is hungry now."),
     _cat("phantom", "The Alley Phantom", 2, SCRAPPY, ComesBack, "She prefers the shadows anyway."),
     _cat("garyjunior", "Gary Junior", 2, SCRAPPY, Watches, "Gary's son. Gary's eye. (Different eye.)"),
     _cat("unobserved", "The Unobserved", 9, SNEAKY, NotEvenThePlace, "By the time you see this cat, it has already won."),
     _cat("inkblot", "Madam Inkblot", 6, SNEAKY, SacrificesWereMade, "Sacrifices were made."),
     _cat("twin", "The Penumbra Twin", 6, SNEAKY, BothWorlds, "She sleeps in both worlds."),
     _cat("knives", "Knives", 6, SNEAKY, DoNotPet, "Yes, the name fits. No, do not pet her."),
-    _cat("dinners", "Two Dinners", 7, SNEAKY, TwoDinners, "Nobody has fed him. Ask anyone."),
+    _cat("dinners", "Two Dinners", 8, SNEAKY, TwoDinners, "Nobody has fed him. Ask anyone."),
     _cat("pancake", "Midnight Pancake", 5, SNEAKY, WakesSomebody, "The hours between 1 and 4 a.m. belong to Pancake."),
-    _cat("delilah", "Jealous Delilah", 5, SNEAKY, Jealous, "Your couch looks softer."),
+    _cat("delilah", "Jealous Delilah", 7, SNEAKY, Jealous, "Your couch looks softer."),
     _cat("burglar", "The Cat Burglar", 3, SNEAKY, Burgles, "She was never here. Neither was your cat."),
     _cat("whispertoes", "Whispertoes", 3, SNEAKY, LooksLikeNothing, "Looks like nothing. Bites like everything."),
     _cat("shadowloaf", "The Shadow Loaf", 1, SNEAKY, BestNotSteppedOn, "A loaf in the dark. Best not stepped on."),
@@ -360,33 +379,34 @@ CATS: dict[str, Cat] = {c.key: c for c in (
 
 
 class Karen(Head):
-    text = "Each cat on your couch makes the others 2 better, not 1."
     couch_gives = 2
+    text = f"Each cat on your couch makes the others {couch_gives} better, not 1."
 
 
 class Reginald(Head):
-    text = "Your cats are 2 better when the sunbeam is at stake."
-    better_for = (0, 2, 0)
+    keeps = SUNBEAM
+    text = "Nothing goes wrong in the sunbeam: your cats lie down in yours even when they lose."
 
 
 class MayhemTheThird(Head):
-    text = "Your bowl holds 6."
-    room = 2
+    room = 3
+    text = f"Your bowl holds {BOWL_HOLDS + room}."
 
 
 class Gary(Head):
-    text = "All your cats lead under the blanket."
-    unseen = True
+    eyes = True
+    text = "You always see their hand."
 
 
 class Greg(Head):
-    text = "After you lose a trick, your next cat is 3 better."
-    after_loss = 3
+    hits_back = True
+    after_loss = 2
+    text = f"After you lose a trick you lead the next, and that cat is {after_loss} better."
 
 
 class Zoomies(Head):
-    text = "Nobody naps: their sunbeam is worth 1 a cat."
     their_sun = -1
+    text = f"Nobody naps: their sunbeam is worth {SUN_POINTS + their_sun} a cat."
 
 
 HEADS: dict[str, Head] = {h.key: h for h in (
@@ -413,15 +433,15 @@ def _deck(name: str, line: str, head: str, cats: str) -> CatDeck:
 
 DECKS: dict[str, CatDeck] = {d.name: d for d in (
     _deck("Couch Empire", "Fill the couch early and win everything after.", "karen",
-          "mittens crumpet ottoman brigadier whiskers primadonna pomf biscuit toby marshmallow duchess burglar pancake landlord"),
+          "mittens crumpet ottoman twin toby brigadier whiskers primadonna pomf biscuit inkblot duchess burglar bartholomew"),
     _deck("Naptime Tyrants", "Pile them up in the sunbeam, where nothing can go wrong.", "reginald",
-          "bartholomew loafington pomf pillow marshmallow toby doctor cinnamon biscuit snuggles brigadier tabitha duchess tufts"),
+          "bartholomew loafington landlord pillow marshmallow toby doctor biscuit twin tabitha duchess cinnamon primadonna delilah"),
     _deck("Snack Rush", "Eat more than anybody should.", "mayhem3",
-          "snuggles cinnamon dinners doctor toby pomf eduardo earl whiskers landlord carnage pancake kevin tabitha"),
-    _deck("Shadow Cats", "They never see what is coming.", "gary",
-          "unobserved inkblot twin knives whispertoes shadowloaf burglar delilah pancake dinners stranger garyjunior eduardo mayhem"),
+          "snuggles cinnamon dinners doctor mayhem pomf eduardo earl whiskers brigadier carnage delilah tabitha eclipse"),
+    _deck("Shadow Cats", "You see every cat they hold. They see a blanket.", "gary",
+          "unobserved delilah twin knives whispertoes shadowloaf burglar eclipse pancake dinners hairball phantom eduardo kevin"),
     _deck("Greg's Diary", "Lose well, then win big.", "greg",
-          "tufts phantom pillow stranger inkblot knives loafington ottoman mayhem biscuit bartholomew carnage twin garyjunior"),
+          "tufts phantom knives crumpet cinnamon brigadier biscuit loafington pillow eduardo hairball inkblot mayhem garyjunior"),
     _deck("Naptime Denial", "Their house is the one that suffers.", "zoomies",
-          "eclipse hairball earl dinners phantom shadowloaf delilah kevin landlord whispertoes unobserved eduardo primadonna crumpet"),
+          "eclipse hairball earl kevin inkblot landlord dinners phantom burglar mayhem shadowloaf whispertoes stranger primadonna"),
 )}

@@ -34,6 +34,7 @@ from __future__ import annotations
 
 from typing import Callable, Optional, Any
 
+from . import faults
 from .types import (
     Event,
     EventType,
@@ -508,12 +509,7 @@ def _execute_library_search(
 
     # Run the on_chosen rider, if any (e.g. "then put a +1/+1 counter on it").
     if on_chosen is not None:
-        try:
-            extra = on_chosen(choice, moved, state) or []
-        except Exception:
-            extra = []
-        if extra:
-            follow_ups.extend(extra)
+        follow_ups.extend(faults.effect(state, cb.get("source_id"), "ability", on_chosen, choice, moved, state))
 
     return follow_ups
 

@@ -17,6 +17,7 @@ from src.engine.types import ZoneType
 
 _LIKE = re.compile(r"^Activate ([^:]+): ")
 _MODES = re.compile(r" \[modes [^\]]*\]")
+_ASKED_LATER = re.compile(r" \(choose one \([^)]*\)\)")     # what an additional cost lets its caster choose: its own move
 _X = re.compile(r" \(X=(\d+)\)")
 _TRIGGER = re.compile(r"\b(when|whenever|at the beginning)\b", re.I)
 _BY_EVENT = {"ETB trigger": "enters", "Death trigger": "dies", "Attack trigger": "attack", "Block trigger": "block",
@@ -42,7 +43,7 @@ class Words:
             return ident in self.state.zones[f"hand_{self.reader}"].objects
         if obj.zone == ZoneType.LIBRARY:
             return False
-        return not obj.state.face_down or obj.controller == self.reader
+        return not obj.state.face_down or (obj.controller == self.reader and obj.zone != ZoneType.EXILE)
 
     def card(self, ident: str) -> str:
         """A card's name, with its place among those of its name that lie beside it."""
@@ -109,7 +110,7 @@ class Words:
         if a.kind in ("keep", "mulligan"):
             return "Keep this hand" if a.kind == "keep" else "Mulligan: seven new cards, one of them to the bottom for each"
         label = _LIKE.sub(r"\1: ", a.label.split(" → ")[0])
-        label = _X.sub(r" with X = \1", _MODES.sub("", label))
+        label = _X.sub(r" with X = \1", _ASKED_LATER.sub("", _MODES.sub("", label)))
         obj = self.state.objects.get(a.source or "")
         if obj is not None and self.sees(a.source):
             label = label.replace(obj.name, self.card(a.source), 1)

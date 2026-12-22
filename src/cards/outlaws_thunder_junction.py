@@ -26,6 +26,7 @@ from src.engine import (
     make_becomes_plotted_trigger, make_saddle_trigger, make_becomes_saddled_trigger,
     set_saddle_threshold,
 )
+from src.engine.queries import is_creature
 from typing import Optional, Callable
 from src.cards.interceptor_helpers import (
     make_as_enters, make_etb_trigger, make_death_trigger, make_attack_trigger,
@@ -3000,7 +3001,7 @@ def bristly_bill_spine_sower_setup(obj: GameObject, state: GameState) -> list[In
                       source=o.id)
                 for c in st.objects.values()
                 if c.zone == ZoneType.BATTLEFIELD and c.controller == o.controller
-                and CardType.CREATURE in c.characteristics.types and c.state.counters.get('+1/+1', 0) > 0]
+                and c.state.counters.get('+1/+1', 0) > 0 and is_creature(c, st)]
 
     from src.engine.activated import register_activated_ability
     register_activated_ability(obj, cost="{3}{G}{G}", effect_fn=double,
@@ -5491,7 +5492,7 @@ def return_the_favor_resolve(targets: list, state: GameState) -> list[Event]:
         return []
     stack_item_id: Optional[str] = None
     for sitem in stack.get_items():
-        if sitem.card_id == target_card_id and getattr(sitem, "can_be_copied", True):
+        if getattr(sitem, 'card_id', None) == target_card_id and getattr(sitem, "can_be_copied", True):
             stack_item_id = sitem.id
             break
     if stack_item_id is None:

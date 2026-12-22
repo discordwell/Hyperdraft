@@ -9,9 +9,11 @@ Two duelists, 8000 life points each, five decks of 40 cards from the years aroun
 - **Monsters** come in attack, or face-down in defence. Level 5 and 6 cost a tribute, level 7 and up cost 2. A monster changes how it stands once a turn, not on the turn it came.
 - **An attack** compares ATK with ATK, or with DEF when the target stands in defence. The lower one falls. Between two in attack its side loses the difference; against defence only an attacker that is too weak costs its side. With no monster in the way the whole ATK hits the player.
 - **A face-down spell or trap works from the turn after it was set.** When a monster attacks, when one is summoned, when a card is played, when a turn ends, or when the card itself is about to be hit, its owner is asked: answer with this, with that, or let it happen. The question comes only when a card there can answer, and it holds the numbers. An answer can be answered; the last one works first.
-- **Guess.** What a face-down card has let pass is written on it for both sides to read. Once on your turn, also in the middle of the battle, point at one of theirs that has let an attack or a summon pass and say what it answers: an attack, a summon, or neither. Right: it is destroyed. Wrong: you lose 1500 and it stays hidden.
+- **Guess.** What a face-down card has let pass is written on it for both sides to read. Once on your turn, also in the middle of the battle, point at one of theirs that has let an attack or a summon pass and say what it answers: an attack, a summon, or neither. Right: it is destroyed. Wrong: you lose 1500, it stays hidden, and both sides know what it is not.
 - **Silence says nothing.** The other side is never told whether you had a card to answer with. Our bot sees no hidden card: it deals the hidden ones anew each time it thinks, and goes by what your cards let pass.
 - A card that says "1 monster" asks which one.
+
+**The bots.** Regular takes every face-down card for nothing and attacks into it, and answers at the first chance that does any good. Hard weighs what a face-down card may be, and saves an answer for something worse.
 
 ## What a turn asks of you
 
@@ -25,14 +27,14 @@ Which of their cards to walk into, and with what. A weak attack first may draw t
 | Goat Control | Four sheep to hide behind, trades that leave it a card ahead, and Thousand-Eyes Restrict to swallow the one big monster |
 | Monarchs | A small monster given up for a king that breaks something as it lands, again and again |
 | Burn | Nobody may attack while everything they own costs them life points |
-| Dragons | Blue-Eyes and Red-Eyes straight from the hand, then five dead dragons made into one with 5000 ATK |
+| Dragons | Blue-Eyes fetched by a stone, Blue-Eyes and Red-Eyes straight from the hand, then five dead dragons made into one with 5000 ATK |
 
 The first match is Warriors against Goat Control.
 
 ## What the board must show
 
 - **The question**, at the moment it is asked: what is happening, both numbers, what falls and who loses how much if you let it, and your cards that can answer. Nothing else moves until it is settled. (`moment`, `moment.clash`, `chain`)
-- **Every face-down card**: whose, whether it works yet, what it has let pass, and that it may now be guessed at, for how much. (`cards[id].live`, `let_pass`, `guess.at`, `guess.cost`; the `guess` moves have the card as their source and the three answers as `modes`)
+- **Every face-down card**: whose, whether it works yet, what it has let pass, what a wrong guess has ruled out, and that it may now be guessed at, for how much. (`cards[id].live`, `let_pass`, `ruled_out`, `guess.at`, `guess.cost`; the `guess` moves have the card as their source and the three answers as `modes`)
 - **Every attack before it is made**: which falls and what it costs, or a question mark when the target is face-down. (`clashes`)
 - How each monster stands, its numbers now beside the printed ones, whether it can still attack and if not, why. (`stands`, `atk`, `def`, `printed`, `ready`, `why_not`)
 - What holds what: an equip or trap and its monster, a swallowed monster and its eater. (`held_by`, `holds`)

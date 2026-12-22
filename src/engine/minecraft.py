@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Literal, Optional
 
+from . import faults
 from .types import (
     CardDefinition,
     CardType,
@@ -328,7 +329,7 @@ def play_card(
         events.append(Event(type=EventType.MC_PLAY_CARD, payload={"player": player_id, "card_id": card_id}, source=card_id))
         on_play = getattr(obj.card_def, "mc_on_play", None)
         if callable(on_play):
-            for ev in on_play(obj, state, target_id):
+            for ev in faults.effect(state, card_id, "effect", on_play, obj, state, target_id):
                 game.emit(ev)
                 events.append(ev)
         events.extend(_move_object(game, obj, ZoneType.GRAVEYARD, source=card_id))
@@ -363,7 +364,7 @@ def play_card(
     events.append(Event(type=EventType.MC_PLAY_CARD, payload={"player": player_id, "card_id": card_id}, source=card_id))
     on_play = getattr(obj.card_def, "mc_on_play", None)
     if callable(on_play):
-        for ev in on_play(obj, state, target_id):
+        for ev in faults.effect(state, card_id, "effect", on_play, obj, state, target_id):
             game.emit(ev)
             events.append(ev)
     cleanup_references(state)
@@ -1405,11 +1406,7 @@ def register_minecraft_system_interceptors(game) -> None:
             hook = getattr(obj.card_def, "mc_on_event", None)
             if not callable(hook):
                 continue
-            try:
-                emitted = hook(obj, state, event) or []
-            except Exception:
-                emitted = []
-            for ev in emitted:
+            for ev in faults.effect(state, obj.id, "ability", hook, obj, state, event):
                 g.emit(ev)
 
     def cleanup_handler(event: Event, state: GameState) -> InterceptorResult:

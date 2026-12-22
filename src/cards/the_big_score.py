@@ -23,6 +23,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+from src.engine.queries import is_creature
 from typing import Optional, Callable
 from src.cards.interceptor_helpers import make_etb_trigger
 import re
@@ -320,7 +321,7 @@ def harvester_of_misery_setup(obj: GameObject, state: GameState) -> list[Interce
     """Enters: every other creature gets -2/-2 until end of turn."""
     def enters(event: Event, st: GameState) -> list[Event]:
         return [_shrink(o.id, obj.id) for o in st.objects.values()
-                if o.zone == ZoneType.BATTLEFIELD and o.id != obj.id and CardType.CREATURE in o.characteristics.types]
+                if o.zone == ZoneType.BATTLEFIELD and o.id != obj.id and is_creature(o, st)]
     return [make_etb_trigger(obj, enters)]
 
 

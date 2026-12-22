@@ -508,7 +508,8 @@ def _compose(snapshot: Snapshot, fights: list, also_dead: tuple = (), boost: int
     for step in (0, 1):
         for fight, ids, target in fights:
             for seat, d1, d2 in fight.life:
-                life[seat] += d2 if step else d1
+                if seat in life:        # not a planeswalker that has left: the attack on it goes nowhere
+                    life[seat] += d2 if step else d1
             for seat, g1, g2 in fight.gain:
                 g = g2 if step else g1
                 if g and (gains[step] if not (optimistic and stoppers) else seat == defender):

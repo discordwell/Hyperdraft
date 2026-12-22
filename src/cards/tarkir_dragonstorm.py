@@ -23,6 +23,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+from src.engine.queries import is_creature
 from typing import Callable
 
 from src.cards.interceptor_helpers import (
@@ -1270,23 +1271,14 @@ def dispelling_exhale_resolve(targets: list, state: GameState) -> list[Event]:
     return events
 
 
-def spectral_denial_resolve(targets: list, state: GameState) -> list[Event]:
-    """Resolve Spectral Denial: Counter target spell unless controller pays {X}.
-
-    Phase 5b: target picking happens at cast time via ``target_requirements``.
-    """
-    caster_id, spell_id = _find_spell_on_stack(state, "Spectral Denial")
-    events: list[Event] = []
-    if not (targets and targets[0]):
-        return events
-    class _SyntheticChoice:
-        source_id = spell_id
-        player = caster_id
-    synth = _SyntheticChoice()
-    for t in targets[0]:
-        tid, is_player = normalize_target(t, state)
-        events.extend(_spectral_denial_execute(synth, [tid], state))
-    return events
+def spectral_denial_resolve(targets: list, state: GameState, x_value: int = 0) -> list[Event]:
+    """Spectral Denial: counter target spell unless its controller pays {X}."""
+    _, spell_id = _find_spell_on_stack(state, "Spectral Denial")
+    target = state.objects.get(normalize_target(targets[0][0], state)[0]) if targets and targets[0] else None
+    if target is None or target.zone != ZoneType.STACK:
+        return []
+    return counter_unless_paid(state, spell_id=target.id, payer=target.controller, source_id=spell_id,
+                               mana_cost=f"{{{x_value}}}")
 
 
 # =============================================================================
@@ -1732,8 +1724,13 @@ def ugin_eye_of_the_storms_setup(obj: GameObject, state: GameState) -> list[Inte
                 and (event.payload.get('caster') or event.controller) == obj.controller
                 and not event.payload.get('colors'))
 
-    def exile_on(event: Event, st: GameState) -> InterceptorResult:
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=exile_a_coloured_permanent(st))
+    def when(filter_fn, duration: str) -> Interceptor:
+        return Interceptor(
+            id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT, filter=filter_fn,
+            handler=lambda event, st: InterceptorResult(action=InterceptorAction.REACT,
+                                                        new_events=exile_a_coloured_permanent(st)),
+            duration=duration, is_triggered_ability=True, effect_fn=lambda event, st: exile_a_coloured_permanent(st),
+            description="Exile up to one coloured permanent")
 
     def plus_two(o: GameObject, st: GameState, targets) -> list[Event]:
         return [Event(type=EventType.LIFE_CHANGE, payload={'player': o.controller, 'amount': 3}, source=o.id),
@@ -1770,12 +1767,7 @@ def ugin_eye_of_the_storms_setup(obj: GameObject, state: GameState) -> list[Inte
     make_loyalty_ability(obj, cost=0, ability_id="0", effect_fn=zero, description="0: Add {C}{C}{C}.")
     make_loyalty_ability(obj, cost=-11, ability_id="-11", effect_fn=minus_eleven,
                          description="−11: Exile any number of colorless nonland cards from your library; cast them free this turn.")
-    return make_planeswalker_setup(obj, 7) + [
-        Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
-                    filter=this_cast, handler=exile_on, duration='forever'),
-        Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
-                    filter=colourless_cast, handler=exile_on, duration='while_on_battlefield'),
-    ]
+    return make_planeswalker_setup(obj, 7) + [when(this_cast, 'forever'), when(colourless_cast, 'while_on_battlefield')]
 
 
 UGIN_EYE_OF_THE_STORMS = make_planeswalker(
@@ -3303,7 +3295,7 @@ def craterhoof_behemoth_setup(obj: GameObject, state: GameState) -> list[Interce
     X the number of creatures you control."""
     def enters(event: Event, st: GameState) -> list[Event]:
         mine = [o for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD and o.controller == obj.controller
-                and CardType.CREATURE in o.characteristics.types]
+                and is_creature(o, st)]
         x = len(mine)
         events = []
         for o in mine:
@@ -3927,7 +3919,7 @@ def _return_to_owners_hand(oid: str, state: GameState, source_id: str) -> list[E
         return []
     if obj.zone == ZoneType.STACK:
         stack = state._game.stack
-        stack.items[:] = [item for item in stack.items if item.card_id != oid]
+        stack.items[:] = [item for item in stack.items if getattr(item, 'card_id', None) != oid]
     return [Event(type=EventType.ZONE_CHANGE,
                   payload={'object_id': oid, 'from_zone_type': obj.zone, 'to_zone_type': ZoneType.HAND,
                            'to_zone': f'hand_{obj.owner}'},
@@ -4781,7 +4773,7 @@ def mistrise_village_setup(obj: GameObject, state: GameState) -> list[Intercepto
         st.turn_data[key] = False
         spell_id = event.payload.get('spell_id')
         for item in st._game.stack.items:
-            if spell_id in (item.card_id, item.source_id):
+            if spell_id in (getattr(item, 'card_id', None), item.source_id):     # an ability that waits has no card
                 item.can_be_countered = False
         return InterceptorResult(action=InterceptorAction.REACT)
 

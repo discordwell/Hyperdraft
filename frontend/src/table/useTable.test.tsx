@@ -58,7 +58,7 @@ describe('the match as the client holds it', () => {
   });
 
   it('shows the beats of a step one after another, the person\'s own too, and only then its board', async () => {
-    answers = [page([step(0, null)], 'you'), page([step(1, 'you', { beats: [{ kind: 'hit' }, { kind: 'fall' }] })], 'you')];
+    answers = [page([step(0, null)], 'you'), page([step(1, 'you', { beats: [{ kind: 'hit', words: 'Hit' }, { kind: 'fall', words: 'Falls' }] })], 'you')];
     const { result } = renderHook(() => useTable('x', 1000));
     await later(0);
     await act(async () => { await result.current.act('m'); });
@@ -69,11 +69,36 @@ describe('the match as the client holds it', () => {
     expect([result.current.step?.n, result.current.beat, result.current.yours]).toEqual([1, null, true]);
   });
 
+  it('holds up a card nobody has seen until it can be read, shorter when it comes again, and goes on to what it does when asked', async () => {
+    const board = { turn: 1, you: {}, foe: {}, cards: { a: { name: 'Bolt', text: 'Deal 3.' }, b: { name: 'Bolt', text: 'Deal 3.' }, t: { name: 'Jaws', text: 'Bites.' } } };
+    const none = { ...board, cards: {} };
+    const one = { ...board, cards: { a: board.cards.a } };
+    answers = [page([step(0, null, { board: none })], 'foe'), page([
+      step(1, 'foe', { source: 'a', board: one }), step(2, 'foe', { source: 'b', board, beats: [{ kind: 'hit', words: 'Hit' }, { kind: 'trap', source: 't' }] }),
+    ], 'you')];
+    const { result } = renderHook(() => useTable('x', 1000));
+    await later(0);
+    await later(210);
+    expect(result.current.shows).toEqual({ id: 'a', fresh: true });
+    await later(1700);
+    expect(result.current.coming?.n).toBe(1);
+    await later(200);
+    expect([result.current.step?.n, result.current.coming]).toEqual([1, null]);
+    await later(460);
+    expect(result.current.shows).toEqual({ id: 'b', fresh: false });
+    act(() => result.current.next());
+    expect([result.current.step?.n, result.current.beat?.kind]).toEqual([1, 'hit']);
+    act(() => result.current.next());
+    expect(result.current.shows).toEqual({ id: 't', fresh: true });
+    act(() => result.current.next());
+    expect(result.current.step?.n).toBe(2);
+  });
+
   it('changes the numbers beat by beat as the game reads them, and leaves out what it does not show', async () => {
     const hits = [{ kind: 'hit', on: 'imp', left: 2 }, { kind: 'count' }, { kind: 'hit', on: 'imp', left: 1 }];
     const at = (health: number) => ({ turn: 1, you: {}, foe: {}, cards: { imp: { name: 'Imp', health } } });
     answers = [page([step(0, null, { board: at(3) })], 'foe'), page([step(1, 'foe', { beats: hits, board: at(1) })], 'you')];
-    const game = { beat: (b: Beat) => (b.kind === 'hit' ? { ...b, set: { 'imp.health': b.left } } : null) };
+    const game = { beat: (raw: Record<string, unknown>): Beat | null => (raw.kind === 'hit' ? { kind: 'hit', set: { 'imp.health': raw.left } } : null) };
     const { result } = renderHook(() => useTable('x', 1000, game));
     const seen = new Set<unknown>();
     for (let i = 0; i < 60; i++) {

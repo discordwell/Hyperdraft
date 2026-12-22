@@ -2,13 +2,13 @@
 
     python scripts/yardstick.py hearthstone                  Hard on both seats, over the served decks: which deck wins
     python scripts/yardstick.py hearthstone hard regular     how often Hard beats Regular, same deals, seats swapped
-    python scripts/yardstick.py finance hard hard:search_nodes=24,worlds=1     the same bot with another budget
+    python scripts/yardstick.py finance hard hard:nodes=200,worlds=1     the same bot with other settings
     python scripts/yardstick.py scp hard my_bot.py:make      a bot of your own: ``make(seed, deck)`` returns seat -> bot
     python scripts/yardstick.py scp hard --decks "Containment,Black Lodge Cell"      only these decks
     python scripts/yardstick.py finance hard --seconds 300   five times as sure
 
-A bot is a label of the game's ladder registry (``src/ai/<game>/registry.py``), with anything of its planner or its
-budget set after a colon. Every match comes from ``--seed``, so the same line plays the same matches again.
+A bot is a label of the game's ladder registry (``src/ai/<game>/registry.py``), with any of its settings (its budget,
+level or weights) changed after a colon. Every match comes from ``--seed``, so the same line plays the same matches again.
 
 "72 in 100, give or take 9" is a 95% margin. A deck table made in a minute is rough: read the margins, and give a
 close pairing more time before you change a card for it.
@@ -47,15 +47,24 @@ GRACE = 0.35  # of the time given: how long a match under way when it ends may s
 
 # ---------------------------------------------------------------- the bots
 def _value(text: str) -> Any:
-    try:
-        return json.loads(text)
-    except ValueError:
-        return text
+    for read in (json.loads, float):
+        try:
+            return read(text)
+        except ValueError:
+            pass
+    return text
+
+
+def _fields(held: Any) -> Sequence[str]:
+    """The names in a bot's settings: a dataclass or a NamedTuple."""
+    if dataclasses.is_dataclass(held) and not isinstance(held, type):
+        return [f.name for f in dataclasses.fields(held)]
+    return getattr(held, "_fields", ())
 
 
 class Tuned:
-    """A bot whose planner's fields, or its budget's, are set from outside. A planner made at the first decision
-    is set after it."""
+    """A bot with some of its settings changed: whatever it, its planner, mind or thinker keeps in a dataclass or a
+    NamedTuple (a budget, a level, weights). A planner made at the first decision is changed after it."""
 
     def __init__(self, bot: Any, changes: dict[str, Any]):
         self.bot, self.changes, self.done = bot, changes, False
@@ -64,16 +73,23 @@ class Tuned:
         return getattr(self.bot, name)
 
     def _set(self) -> None:
-        planner = getattr(self.bot, "planner", None)
-        if planner is None:
+        if getattr(self.bot, "planner", self) is None:
             return
-        budget = {k: v for k, v in self.changes.items() if hasattr(planner.budget, k)}
-        planner.budget = dataclasses.replace(planner.budget, **budget)
+        parts = [self.bot, *(part for name in ("planner", "mind", "thinker") if (part := getattr(self.bot, name, None)))]
         for name, value in self.changes.items():
-            if name not in budget:
-                if not hasattr(planner, name):
-                    raise SystemExit(f"neither the planner nor its budget has {name!r}")
-                setattr(planner, name, value)
+            found = False
+            for part in parts:
+                for slot, held in list(getattr(part, "__dict__", {}).items()):
+                    if name in _fields(held) and not _fields(part):
+                        setattr(part, slot, held._replace(**{name: value}) if isinstance(held, tuple) else
+                                dataclasses.replace(held, **{name: value}))
+                        found = True
+            if not found and name in getattr(parts[-1], "__dict__", {}):
+                setattr(parts[-1], name, value)
+                found = True
+            if not found:
+                has = sorted({f for part in parts for held in getattr(part, "__dict__", {}).values() for f in _fields(held)})
+                raise SystemExit(f"this bot has no setting {name!r}; it has {', '.join(has)}")
         self.done = True
 
     def decide(self, game: Any, decision: Any, port: Any) -> Any:

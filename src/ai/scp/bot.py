@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass, replace
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from src.ai.core.port import Action, Decision
 from src.ai.scp import quick, value
@@ -23,9 +23,10 @@ class Budget:
     tries: int  # plays of the next turns, over all moves
     ahead: int  # turns played out after this one
     keep: float = 0.0  # chance to take the quick player's move instead of looking
+    seconds: float = 1.5  # at the table no move takes longer
 
 
-LEVELS = {"regular": Budget(40, 1, .12), "hard": Budget(700, 3)}
+LEVELS = {"regular": Budget(40, 1, .12), "hard": Budget(700, 2)}
 MOST_STEPS = 220
 
 
@@ -45,7 +46,8 @@ def same(s: Site, m: tuple) -> tuple:
 
 
 def choices(s: Site) -> list[tuple]:
-    """The moves worth telling apart. A door before an empty cell counts once for all cells that look alike."""
+    """The moves worth telling apart. A door before an empty cell counts once for all cells that look alike, and no
+    turn ends with actions left: money is always there to take."""
     out, seen = [], set()
     blank = {}
     for p in range(1, len(s.cells)):
@@ -54,6 +56,8 @@ def choices(s: Site) -> list[tuple]:
             blank.setdefault((tuple(s.cards[d].key + str(d in s.shut) for d in cell.doors)), p)
     alike = set(blank.values())
     for m in s.moves():
+        if m[0] == "end" and s.acts > 0:
+            continue
         if m[0] in ("lay", "door") and m[2] and s.cells[m[2]].card < 0 and m[2] not in alike:
             continue
         key = same(s, m)
@@ -64,17 +68,22 @@ def choices(s: Site) -> list[tuple]:
 
 
 def play_on(s: Site, r: random.Random, until: int) -> float:
-    """The guards' chance after the quick player has played both sides up to the start of turn ``until``."""
-    pick = quick.pick
-    for _ in range(MOST_STEPS):
-        if s.over is not None or s.turn >= until and s.run is None and not s.asks:
+    """The guards' chance after the quick player has played both sides up to the start of turn ``until``. A win soon is
+    worth a little more than the same win later, or a bot with the match in hand would put it off for ever."""
+    pick, start = quick.pick, s.turn
+    for step in range(MOST_STEPS):
+        if s.over is not None:
+            late = min(.1, .01 * (s.turn - start) + .001 * step)
+            return 1 - late if s.over[0] == GUARDS else late
+        if s.turn >= until and s.run is None and not s.asks:
             break
         s.do(pick(s, r))
     return value.guards_chance(s)
 
 
-def think(s: Site, seat: int, r: random.Random, budget: Budget) -> tuple[tuple, list[tuple[float, tuple]]]:
-    """The best move for ``seat`` and what each was worth to it."""
+def think(s: Site, seat: int, r: random.Random, budget: Budget,
+          clock: Optional[Callable[[], float]] = None) -> tuple[tuple, list[tuple[float, tuple]]]:
+    """The best move for ``seat`` and what each was worth to it. Without a ``clock`` it takes all its tries."""
     left = choices(s)
     if len(left) == 1:
         return left[0], [(0.5, left[0])]
@@ -87,8 +96,11 @@ def think(s: Site, seat: int, r: random.Random, budget: Budget) -> tuple[tuple, 
     each = max(1, budget.tries // rounds)
     until = s.turn + 1 + budget.ahead
     order = left[:]
+    late = clock() + budget.seconds if clock else 0.0
     while True:
         for _ in range(max(2, each // len(order))):
+            if clock and clock() > late and tries[order[0]]:
+                break
             world = s.clone()
             redeal(world, seat, r)
             luck = r.getrandbits(32)
@@ -109,10 +121,11 @@ class Bot:
     def __init__(self, seat: str, level: str, rng: random.Random, **changes: Any):
         self.seat, self.level, self.rng = seat, level, rng
         self.budget = replace(LEVELS[level], **changes)
+        self.clock: Optional[Callable[[], float]] = None  # the table gives it one; a measured match has none
 
     def decide(self, game: Any, decision: Decision, port: Any) -> Action:
         s: Site = game.site
-        move, _worth = think(s, SEATS.index(decision.seat), self.rng, self.budget)
+        move, _worth = think(s, SEATS.index(decision.seat), self.rng, self.budget, self.clock)
         return port.action(s, move)
 
 
