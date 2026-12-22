@@ -332,9 +332,9 @@ const act1: Scene[] = [
     host("It's in its cell, and my camera's on it. It isn't going anywhere."),
     { lines: [say("keeper", "Its page says to keep looking at it."), host("Easy. I look at everything.")] }),
   elite("a1-sobbing", 1, 7, "Don't Look",
-    host("SCP-096 is out of its cell, sobbing, and a night guard is backing away from it. He looked at its face."),
-    host("It's in its cell with a bag over its head. The guard's shut in too, and he's facing the wall."),
-    { lines: [say("keeper", "Its page says never look at its face. Every look makes it angrier."), host("Then I won't look. I'll just be very loud.")] }),
+    host("SCP-096 is out of its cell, sobbing, and two night guards are backing away from it. One of them looked at its face."),
+    host("It's in its cell with a bag over its head. The guards are shut in too, and they're facing the wall."),
+    { lines: [say("keeper", "Its page says never look at its face. One look, and it runs at you."), host("Then I won't look. I'll just be very loud.")] }),
   elite("a1-bears", 1, 7, "Bear Hugs",
     host("There's a teddy bear out of the toy cupboard, SCP-1048, and it's building more bears. One's already done."),
     host("Every bear is shut in, and the big one still wants a hug."),
@@ -452,7 +452,7 @@ const act2: Scene[] = [
     { optional: { name: "Read the page", pays: [{ kind: "tip" }] } }),
   find("a2-filing", 2, 2, "The Filing Room", host("There are two clerks in with the files, and neither of them will tell me what he's about to do."), host("Every drawer with a clerk in it has my chalk on it now."),
     { lines: [host("Alphabetical. I love it.")], optional: { name: "Shut every drawer", pays: [{ kind: "gold" }] } }),
-  find("a2-canteen", 2, 2, "The Canteen", host("A clerk and a guard are asleep in the lunch queue, with a rat and something very quiet. I get one hand, and then the door shuts."), host("Whoever's still asleep can have the pudding.")),
+  find("a2-canteen", 2, 2, "The Canteen", host("A clerk and a guard are asleep in the lunch queue, with a rat and something small from Lab Four. I get one hand, and then the door shuts."), host("Whoever's still asleep can have the pudding.")),
   fight("a2-meeting", 2, 2, "The Meeting", host("There's a meeting in here that's been going since the doors opened, and the Head of the Table says it isn't over."), host("The meeting's over."),
     { lines: [host("Any other business? No? Great!")], optional: { name: "Take the minutes", pays: [{ kind: "tip" }] } }),
   fight("a2-overtime", 2, 3, "Overtime", host("Nobody's told the clerks in here to stop work. They've seen me, there's a rat in with them, and they're still filing."), host("They've each got a cell, and they're all still working in it."),
@@ -738,10 +738,10 @@ export const story: Bible = {
     { path: "fight/end-turn", text: "End turn", story: false },
     // 10: the credit the licence asks for the one entry the game takes (LN12 (2), LN198; research/licence.md 5). The
     // Credits drawer and the wiki's credits page show it beside the line for the SCP Wiki and its authors.
-    { path: "credits/entries/scp-3125", text: "\"SCP-3125\" (\"The Escapee\") by qntm, from the SCP Wiki, page scp-3125, licensed under CC BY-SA 3.0. The last boss is based on it.", story: false },
+    { path: "credits/entries/scp-3125", text: "\"SCP-3125\" (\"The Escapee\") by qntm, from the SCP Wiki, page scp-3125, licensed under CC BY-SA 3.0. A fight of Act 3 is based on it.", story: false },
     // A4 r3, the act-one author (LN709: the Grey Man credits There Is No Antimemetics Division; each SCP's name its entry).
     // The act-three author, 2026-12-21 (LN709: SCP-3125 credits it too): the last fight is named beside the Grey Man.
-    { path: "credits/entries/antimemetics-division-hub", text: "\"There Is No Antimemetics Division\" by qntm, from the SCP Wiki, page antimemetics-division-hub, licensed under CC BY-SA 3.0. The Grey Man, Act 1's boss, and SCP-3125, the last boss, are based on it.", story: false },
+    { path: "credits/entries/antimemetics-division-hub", text: "\"There Is No Antimemetics Division\" by qntm, from the SCP Wiki, page antimemetics-division-hub, licensed under CC BY-SA 3.0. The Grey Man, Act 1's boss, and SCP-3125, in Act 3, are based on it.", story: false },
     { path: "credits/entries/scp-173", text: "\"SCP-173\" (\"The Sculpture - The Original\") by Moto42, from the SCP Wiki, page scp-173, licensed under CC BY-SA 3.0. A Hard fight of Act 1 is based on it.", story: false },
     { path: "credits/entries/scp-096", text: "\"SCP-096\" (\"The Shy Guy\") by Dr Dan, from the SCP Wiki, page scp-096, licensed under CC BY-SA 3.0. A Hard fight of Act 1 is based on it.", story: false },
     { path: "credits/entries/scp-1048", text: "\"SCP-1048\" (\"Builder Bear\") by trennerdios, from the SCP Wiki, page scp-1048, licensed under CC BY-SA 3.0. A Hard fight of Act 1 is based on it.", story: false },

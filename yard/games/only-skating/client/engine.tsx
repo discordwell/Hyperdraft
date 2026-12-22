@@ -15,39 +15,15 @@ import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, 
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { heldBy } from "../mechanics/line/fit.ts";
 import type { Shape } from "./shape.tsx";
+import { undoable, walk } from "./undo.ts";
 import { traceIn } from "./trace.tsx";
 import { godsIn, seizedOf, turnIn } from "./turn.tsx";
 
 export type { Local, Model, Msg, Shape } from "./shape.tsx";
 
 const asBlocks = (log: Log<GameEvent>): EventBlock[] => log as unknown as EventBlock[];
-
-function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): boolean {
-  for (const x of entries) if ("block" in x ? walk(x.children, test) : test(x)) return true;
-  return false;
-}
-
-/**
- * Undo (SPEC §6.9): a play or a hand choice is undoable when its events revealed nothing: no card out of the unseen
- * pile or into `revealed`, no shuffle, no intent, no arrival, no new turn, no end of the fight or the run.
- */
-const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
-function reveals(e: GameEvent): boolean {
-  switch (e.e) {
-    case "cardMoved":
-      return e.from === "unseen" || e.to === "revealed";
-    case "shuffled":
-    case "intent":
-    case "arrived":
-    case "turnStarted":
-    case "encounterEnded":
-    case "runEnded":
-      return true;
-    default:
-      return false;
-  }
-}
 
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
@@ -66,7 +42,7 @@ export const engine: Engine<Shape> = {
     const g = played(state);
     const obs = observe(g, state);
     const trace = traceIn(g, state, obs);
-    return { ...obs, turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), seized: seizedOf(state, obs), ...(trace === null ? {} : { trace }) };
+    return { ...obs, turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), seized: seizedOf(state, obs), held: heldBy(state.run), ...(trace === null ? {} : { trace }) };
   },
   // Every end of the turn is offered, a landing on each foe and the ride among them: each is a control of its own
   // (shape.tsx `END`; every action offered has its control: packages/shell/gfx/run.ts).
@@ -93,7 +69,7 @@ export const engine: Engine<Shape> = {
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
   own: (action) => OWN.has(action.t),
-  undoable: (action, log) => UNDOABLE.has(action.t) && !walk(asBlocks(log), reveals),
+  undoable,
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(asBlocks(log), (e) => {

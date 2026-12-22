@@ -50,7 +50,14 @@ export const own: OwnPlan = {
     },
     vein: { gives: [seams("elite")] },
     bunk: { gives: [`Keld raises it one tier, no higher than ${inActs((act) => tierName(metal(act)))}.`] },
-    bench: { hidden: ACTS.map((act) => ({ title: `What an Event may be in Act ${act}`, lines: EVENTS.filter((e) => e.acts.some((a) => a === act)).map((e) => eventLine(e, act)) })) },
+    // Drawn evenly from the act's own that the run has not met and can do something at (mechanics/course/events.ts `drawable`).
+    bench: {
+      gives: ["None comes twice in a run, and none comes that you could do nothing at."],
+      hidden: ACTS.map((act) => {
+        const all = EVENTS.filter((e) => e.acts.some((a) => a === act));
+        return { title: `What an Event may be in Act ${act}, 1 in ${all.length} each`, lines: all.map((e) => eventLine(e, act)) };
+      }),
+    },
   },
   // By then he holds ore of the last seams, so what a forge does with it is still offered (course/offers.ts).
   late: (run) => ({ ...run, mech: { ...run.mech, [COURSE]: { ore: { [metal(LAST)]: 1 } } satisfies CourseRun } }),
