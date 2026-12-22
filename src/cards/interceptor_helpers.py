@@ -25,10 +25,8 @@ def _mark_triggered_ability(
 ) -> Interceptor:
     """Tag a REACT-priority interceptor as a triggered ability.
 
-    The pipeline reads ``is_triggered_ability`` and ``effect_fn`` directly
-    when queueing the trigger onto ``state.pending_triggers``. The original
-    ``handler`` is preserved for legacy/fallback paths (e.g. tests that
-    flip is_triggered_ability=False to disable trigger queueing).
+    The pipeline reads ``is_triggered_ability`` and ``effect_fn`` when it queues the trigger onto
+    ``state.pending_triggers``; the interceptor's ``handler`` is not called.
     """
     interceptor.is_triggered_ability = True
     interceptor.effect_fn = effect_fn
@@ -918,14 +916,12 @@ def make_cost_reduction(
 # an opponent's spell or ability targets the warded permanent:
 #   * ``make_ward`` is a REACT-priority interceptor with
 #     ``is_triggered_ability=True``. The pipeline queues a TriggeredStackItem
-#     onto ``state.pending_triggers`` instead of firing the effect inline.
+#     onto ``state.pending_triggers``.
 #   * Targets are committed to a stack item; priority emits one
 #     ``EventType.TARGET_CHOSEN`` per chosen target. Ward triggers off those.
 #   * As the trigger resolves, ``counter_unless_paid`` asks the targeting
 #     player to pay the ward cost.
-#   * In auto-resolve mode (default for tests) the trigger drains inline
-#     after the REACT phase.
-#   * Under the priority loop, the Ward trigger goes on top of the stack
+#   * The Ward trigger goes on top of the stack
 #     and resolves *before* the spell that targeted the warded creature
 #     (LIFO), per CR 603.
 # A waterbend ward cost (``custom_cost="Waterbend {4}"``, The Unagi of Kyoshi
@@ -1036,10 +1032,6 @@ def make_ward(
     Per CR 603 the trigger goes onto the stack (via ``TriggeredStackItem``)
     and resolves in the next priority window — *before* the spell that
     targeted the warded creature, since both sit on the stack in LIFO order.
-
-    In auto-resolve mode (``state.options.auto_resolve_triggers=True``,
-    default for tests) the trigger drains inline immediately after the
-    REACT phase.
     """
     return make_granted_ward(
         source_obj, lambda target, state: target.id == source_obj.id,

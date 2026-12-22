@@ -261,34 +261,6 @@ def process_pending_triggers(state: GameState, stack_manager: 'StackManager') ->
     return pushed
 
 
-def auto_resolve_pending_triggers(state: GameState, stack_manager: 'StackManager') -> list[Event]:
-    """Auto-resolve all pending triggers without a player priority window.
-
-    Used when ``state.options.auto_resolve_triggers`` is True (default in
-    tests). Drains the queue (APNAP order) and resolves each trigger in
-    LIFO order, just as the priority loop would after every player passed.
-    Returns the flat list of events produced by all resolutions.
-    """
-    if not state.pending_triggers:
-        return []
-
-    # Push triggers onto the stack in APNAP order, then resolve top-down.
-    pushed = process_pending_triggers(state, stack_manager)
-    if not pushed:
-        return []
-
-    out: list[Event] = []
-    # Resolve only items we just pushed. We use a sentinel timestamp boundary
-    # to avoid accidentally resolving spells/abilities that were already on
-    # the stack before this drain.
-    boundary = stack_manager.items[-pushed].timestamp - 1 if pushed > 0 else -1
-    while stack_manager.items and stack_manager.items[-1].timestamp > boundary:
-        events = stack_manager.resolve_top()
-        out.extend(events or [])
-
-    return out
-
-
 @dataclass
 class StackEvent:
     """Event emitted when stack changes."""

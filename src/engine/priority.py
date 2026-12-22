@@ -5164,17 +5164,7 @@ class PrioritySystem:
                 break
 
     async def _put_triggers_on_stack(self) -> None:
-        """Put any waiting triggered abilities on the stack (CR 603.3).
-
-        Drains ``state.pending_triggers`` in APNAP order and pushes them
-        onto the stack as TriggeredStackItem entries. Players will then
-        receive priority and may respond before the triggers resolve.
-
-        When ``state.options.auto_resolve_triggers`` is True (the test
-        default), the pipeline already drained these triggers inline before
-        returning, so this is a no-op. When False (production play), this
-        is the canonical path that brings triggers onto the stack.
-        """
+        """Put the abilities that triggered since the last window on the stack (CR 603.3b)."""
         if not self.state.pending_triggers:
             return
         if self.stack is None:

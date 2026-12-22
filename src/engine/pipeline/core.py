@@ -249,15 +249,9 @@ class EventPipeline:
     def _run_react_phase(self, event: Event) -> list[Event]:
         """Run all REACT interceptors. Returns triggered events.
 
-        Two paths:
-          * Plain REACT interceptor (``is_triggered_ability=False``): runs
-            ``handler`` inline and queues the resulting events. Used by
-            replacement-effect telemetry markers, system observers, etc.
-          * Triggered ability (``is_triggered_ability=True``): builds a
-            ``TriggeredStackItem`` from the interceptor's ``effect_fn`` and
-            appends to ``state.pending_triggers``. The pipeline does NOT
-            run effect_fn inline; resolution happens at the next priority
-            window via ``process_pending_triggers`` / ``auto_resolve``.
+        A triggered ability (``is_triggered_ability``) is noted in ``state.pending_triggers`` with the event as it
+        was. In Magic it waits there for the next priority window, which puts it on the stack; in the other games it
+        happens at once. Any other REACT interceptor (a marker, a system observer) runs its ``handler`` here.
         """
         # Imported lazily to avoid circular imports at module load.
         from ..stack import TriggeredStackItem
@@ -298,22 +292,13 @@ class EventPipeline:
             any_queued = True
             self._consume_use(interceptor)
 
-        # If auto_resolve_triggers is True (default), drain immediately so
-        # tests that expect "ETB → effect runs now" continue to pass. The
-        # production server flips this to False for real priority windows.
-        if any_queued and getattr(self.state, 'options', None) is not None \
-                and getattr(self.state.options, 'auto_resolve_triggers', True):
-            triggered_events.extend(self._drain_pending_triggers_inline())
+        if any_queued and self.state.game_mode != "mtg":
+            triggered_events.extend(self._resolve_triggers_now())
 
         return triggered_events
 
-    def _drain_pending_triggers_inline(self, depth: int = 0) -> list[Event]:
-        """Drain ``state.pending_triggers`` and run their effect_fns inline.
-
-        Auto-resolve mode: bypass the priority window entirely. Triggers are
-        ordered APNAP and effects produced by each trigger are emitted into
-        the pipeline's event queue so they process before the next event.
-        """
+    def _resolve_triggers_now(self, depth: int = 0) -> list[Event]:
+        """The events of the abilities that just triggered, in a game with no stack: the active player's first."""
         # Recursion guard for the (rare) case where a trigger keeps queueing
         # itself. 64 is plenty for any sensible card and prevents stack
         # overflow.
@@ -374,7 +359,7 @@ class EventPipeline:
 
         # Recursively drain anything queued during this drain (chained triggers).
         if self.state.pending_triggers:
-            out_events.extend(self._drain_pending_triggers_inline(depth + 1))
+            out_events.extend(self._resolve_triggers_now(depth + 1))
 
         return out_events
 

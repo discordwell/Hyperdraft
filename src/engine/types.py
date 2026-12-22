@@ -1641,36 +1641,14 @@ class PendingChoice:
 
 
 @dataclass
-class GameOptions:
-    """Per-game runtime configuration knobs.
-
-    Lives on ``GameState.options`` to keep tunables out of the GameState dict.
-    Most values default to the most permissive / test-friendly setting; the
-    server flips them at game start when a different default is appropriate
-    for production play.
-    """
-    # CR 603.2: Triggered abilities go on the stack and players receive
-    # priority before they resolve. When True (test-friendly default),
-    # trigger queueing is bypassed and the trigger's effect resolves
-    # immediately when drained — preserves pre-existing test semantics where
-    # ETB triggers fire inline. Set False on the live server to enable real
-    # response windows.
-    auto_resolve_triggers: bool = True
-
-
-@dataclass
 class GameState:
     """Complete game state."""
     players: dict[str, Player] = field(default_factory=dict)
     objects: dict[str, GameObject] = field(default_factory=dict)
     zones: dict[str, Zone] = field(default_factory=dict)
     interceptors: Interceptors = field(default_factory=Interceptors)
-    options: 'GameOptions' = field(default_factory=lambda: GameOptions())
-    # CR 603.2 trigger queue. Triggers accumulate here when they fire but
-    # haven't been put on the stack yet (i.e. between the triggering event
-    # and the next priority window). Drained by ``process_pending_triggers``
-    # in src/engine/stack.py — ordered by APNAP and pushed onto the stack
-    # as TriggeredStackItem entries.
+    # Magic's triggered abilities between the moment they trigger and the next priority window, which puts them on the
+    # stack (``stack.process_pending_triggers``, CR 603.3). The other games have no stack: there they happen at once.
     pending_triggers: list = field(default_factory=list)
     # The effects that were skipped because a card's code tripped (``faults.Fault``), oldest first.
     faults: list = field(default_factory=list)
