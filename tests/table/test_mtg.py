@@ -503,3 +503,13 @@ def test_a_warped_card_says_what_it_was_paid_and_that_it_leaves():
     assert names(match, "you", "creatures") == ["Nova Hellkite"] and match.board()["cards"][match.board()["you"]["creatures"][0]]["warped"] == "{2}{R}"
     do(match, "End turn")
     assert names(match, "you", "creatures") == [] and names(match, "you", "exile") == ["Nova Hellkite"]
+
+
+def test_a_spell_with_modes_does_what_was_chosen_though_the_other_side_could_answer():
+    """Between the cast and what comes of it lay a step for the other side, and every step is a copy of the game: there the
+    spell no longer knew its card, and Iroh's Demonstration did nothing at all."""
+    match = table({"hand": ["Iroh's Demonstration"], "board": ["Mountain"] * 2},
+                  {"hand": ["Shock"], "board": ["Mountain", "Quantum Riddler"]})
+    do(match, next(label for label in labels(match) if label.startswith("Cast Iroh's Demonstration") and "Quantum Riddler" in label))
+    riddler = next(o for o in match.now.game.state.objects.values() if o.name == "Quantum Riddler")
+    assert riddler.state.damage == 4
