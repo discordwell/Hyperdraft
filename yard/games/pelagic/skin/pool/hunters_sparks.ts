@@ -430,7 +430,7 @@ const cookiecutter = (small: boolean) => ({ body, moves }: Rig) => {
 function blackfish({ body, moves }: Rig) {
   const coat = '#464a70', under = '#62678e', web = '#3b3f64', pale = '#dfdbea', saddle = '#8288ae', long = 158
   const whale = body.joint(), trunk = whale.joint(), line = spine(long, 28)
-  const girth = new T.CatmullRomCurve3([29, 33.4, 34, 30.4, 24, 16.4, 10, 6].map((r, i) => new T.Vector3(i, r))), high = (u: number) => girth.getPoint(min(1, max(0, u))).y
+  const girth = new T.CatmullRomCurve3([24.6, 33, 34, 30.4, 24, 16.4, 10, 6].map((r, i) => new T.Vector3(i, r))), high = (u: number) => girth.getPoint(min(1, max(0, u))).y
   trunk.tube(coat, Array.from({ length: 21 }, (_, i): Knot => { const u = i / 20; return [-u * long, 0, 0, high(u), high(u) * (.96 - .3 * u)] }), 0, under, 1)
   // Low and long at the root, and hooked: it stands well forward.
   trunk.fin(web, soft([[-22, 29], [-34, 45], [-52, 58], [-74, 59], [-84, 51], [-72, 50], [-64, 39], [-66, 26], [-46, 24]]), 0, 5)
@@ -467,7 +467,7 @@ function blackfish({ body, moves }: Rig) {
     at.rotation.y = turn
     stare(at, 0, 0, 25.4, 6.8, p.heat, .4)
     at.tube(web, [[-12 * way, 9.6, 24, .6], [-5 * way, 7.4, 28.6, 3.4], [4 * way, 3.6, 30, 3.6], [11 * way, -1.4, 27, .8]], 0, undefined, 3)
-    at.tube(pale, [[-9 * way, 3, 26, .5], [-17 * way, 8, 24.4, 2.4], [-27 * way, 13.6, 20, .4]], 0, undefined, 3)
+    at.tube(pale, [[-11 * way, 3, 27, .5], [-20 * way, 8, 30.6, 2.6], [-33 * way, 13, 29, .4]], 0, undefined, 3)
   }
   // Its wake comes off the flukes: white lines that shorten, and the bubbles on them in three lots, the furthest the first to go.
   const wake = body.joint(), streak = wake.joint()
