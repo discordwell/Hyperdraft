@@ -8,6 +8,8 @@
 
 Look at each before the second list runs. A card must read at 124 by 61 px, which is its window in the hand, cut from its middle. A carriage must have the bare flatcar's six wheels, all on one line, with nothing below them, and its picture at work the same flatcar in the same place. To paint one again, delete it and run its list again; a carriage at rest that changes takes its picture at work with it. The Slag Run has no place of its own to paint: no fight has one yet, and all of them stand on their act's.
 
+`jobs-3.json` (1) stands alone and can run at any time: the opening's first picture once more, `panel.intro_road`, taller by its sky and with a head and a hat on the great rider nearest to us, which the smoke took. Keep it only if it is better than the one that is there. It goes to `final/night-line/panel.intro_road.webp`; then set `aspect` in `yard/games/last-train/client/intro.ts` to its own width over height (leave it out at 1672 by 941), which `art.test.tsx` holds it to.
+
 ## Into the game
 
 1. The game must name them. In `yard/games/last-train/art/tables.ts`: a `car_<id>` row for each carriage in `CARS` (`onFlatcar`, with a line for its work), a line for each card in `CARD_WORDS`, and `slag_ladle` in `art.cast` beside `model_one` (`wide: true, act: 2, height: 1.3`, poses idle, attack, hit). The words are the prompts' own. In `style/poses.json`, `pieces`: `"<id>": ["char.car_{id}.attack"]` for each card. In `client/rail/ride.ts`, `GAITS`: `slag_ladle: "wheels"`. The names here take the foe's key to be `slag_ladle`; if content calls it something else, rename the three files.
