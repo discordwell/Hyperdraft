@@ -40,7 +40,12 @@ async function draw(id: string, rows: readonly (readonly Shot[])[], { high, wide
   }
   const idle = arts.get("idle")!;
   const k = (high * TALL) / Math.max(...[...arts.values()].map((a) => Math.min(1.25 * (idle.bottom - idle.top), a.bottom - a.top)));
-  const wide = Math.max(least, ...[...arts.values()].map((a) => Math.ceil((a.right - a.left) * k) + 40));
+  // In a change of pose both poses stand on the same spot, so its cells are as wide as the two of them reach about it.
+  const reach = (a: PoseArt): readonly [number, number] => { const x = a.placed?.anchor ?? a.feetX; return [(x - a.left) * k, (a.right - x) * k]; };
+  const changes = rows.flat().some((s) => s.was !== undefined);
+  const before = Math.max(...[...arts.values()].map((a) => reach(a)[0]));
+  const after = Math.max(...[...arts.values()].map((a) => reach(a)[1]));
+  const wide = Math.ceil(Math.max(least, changes ? before + after + 30 : 0, ...[...arts.values()].map((a) => (a.right - a.left) * k + 40)));
   sheet.width = wide * cols;
   const g = sheet.getContext("2d")!;
   const back = g.createLinearGradient(0, 0, 0, high);
@@ -66,7 +71,7 @@ async function draw(id: string, rows: readonly (readonly Shot[])[], { high, wide
       };
       const one = stands(s.pose);
       // The painting's middle in the cell's, the feet on one line; in a change both poses stand on the same spot.
-      const x = s.was === undefined ? wide / 2 + (one.ax - (one.art.left + one.art.right) / 2) * k : wide * 0.56;
+      const x = s.was === undefined ? wide / 2 + (one.ax - (one.art.left + one.art.right) / 2) * k : (wide - before - after) / 2 + before;
       g.save();
       g.beginPath();
       g.rect(c * wide, r * high, wide, high);
@@ -76,14 +81,14 @@ async function draw(id: string, rows: readonly (readonly Shot[])[], { high, wide
       g.fillRect(0, 0, wide, high);
       if (s.paint === true) g.drawImage(one.art.texture.source.resource as HTMLCanvasElement, x - one.ax * k, y - one.ay * k, one.art.width * k, one.art.height * k);
       else {
-        const before = stands(s.was ?? s.pose);
-        for (const p of [before, one]) if ((await loadBody(p.file, { x: p.ax, y: p.ay })) === null) throw new Error(`${p.file} has no body: bake it first`);
+        const was = stands(s.was ?? s.pose);
+        for (const p of [was, one]) if ((await loadBody(p.file, { x: p.ax, y: p.ay })) === null) throw new Error(`${p.file} has no body: bake it first`);
         const f = new Standing();
         scene.add(f.root);
         const shown = { tint: null, toward: 0, drain: 0, value: 1, alpha: 1, rim: 0, rimColor: new THREE.Color(0), clip: null, lamp: 0, act: 1, side: id === "augie" ? 1 : -1, sway: 0, now: s.now ?? 0, turn: s.turn ?? 0 } as const;
         const stance = (p: typeof one) => ({ id, ...p, x, y, ground: y, sx: k, sy: k, lean: s.lean ?? 0, turn: 0, body: null, from: s.left === undefined ? null : { left: s.left }, stride: s.stride === undefined ? null : { at: s.stride, of: 4 } });
         const show = (p: typeof one, time: number) => f.show(stance(p), { ...shown, time }, 1, 5 / high, wide / 2, high / 2);
-        show(before, 0);
+        show(was, 0);
         show(one, 100);
         show(one, 100 + s.since);
         renderer.render(scene, camera);

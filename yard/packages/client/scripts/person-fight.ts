@@ -1,0 +1,97 @@
+// A real fight with a person in it, at the owner's window, to judge his body where a player meets it:
+//
+//   node packages/client/scripts/person-fight.ts <out folder> mugger [runner ...]
+//
+//   fight-<id>.png       the first case he fights in, at rest: he is there from the start, comes with a later wave, or is called
+//   fight-<id>-blow.png  the moment his blow lands on the detective, or his own move where he strikes nobody
+//
+// SIZE=844x390 draws another window. The client must have been built (pnpm client:build --game four-dollars).
+
+import { spawn } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "@playwright/test";
+import { noir } from "@yard/content-noir";
+import { artIdOf } from "../src/shared/assets/catalog.ts";
+
+type Figure = { readonly id: string; readonly kind: string; readonly pose: string };
+type Hooks = {
+  readonly __yard: { ready(): Promise<void>; load(s: object): Promise<void>; settled(): Promise<void>; settle(): Promise<void>; act(key: string): Promise<{ ok: boolean }>; legal(): { key: string }[]; readonly clock: { freeze(): void; advance(ms: number): Promise<void>; release(): void } };
+  readonly __yardStage: { probe(): { readonly figures: readonly Figure[] } };
+};
+
+const client = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const [out = "fights", ...ids] = process.argv.slice(2);
+const [width = 1728, height = 934] = (process.env["SIZE"] ?? "1728x934").split("x").map(Number);
+const port = Number(process.env["YARD_SHEET_PORT"] ?? 9727);
+mkdirSync(out, { recursive: true });
+
+/** The cases someone fights in, soonest met first: those he opens before those he joins later, or is called into by another. */
+const casesOf = (id: string): string[] => {
+  const { cases, enemies } = noir.content;
+  const callers = Object.values(enemies).filter((e) => JSON.stringify(e).includes(`"enemy":"${id}"`)).map((e) => String(e.id));
+  const has = (part: unknown, who: readonly string[]): boolean => [...JSON.stringify(part ?? null).matchAll(/"enemy":"(\w+)"/g)].some((m) => who.some((w) => m[1] === w || artIdOf(m[1]!) === w));
+  const all = Object.values(cases);
+  return [...new Set([...all.filter((c) => has(c.enemies, [id])), ...all.filter((c) => has(c.waves, [id])), ...all.filter((c) => has(c.enemies, callers))].map((c) => String(c.id)))];
+};
+
+const site = spawn("node", ["e2e/serve.ts", String(port)], { cwd: client, stdio: "ignore" });
+const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--mute-audio"] });
+try {
+  const page = await browser.newPage({ viewport: { width, height } });
+  page.on("pageerror", (e) => console.log("page:", e.message));
+  const url = `http://127.0.0.1:${port}/play/yard-noir/index.html?hooks=1`;
+  for (let i = 0; !(await fetch(url).then((r) => r.ok, () => false)); i++) {
+    if (i > 60) throw new Error("the build does not answer: build the client first");
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  await page.goto(url);
+  await page.waitForFunction(() => "__yard" in globalThis, null, { timeout: 120_000 });
+  await page.evaluate(() => (globalThis as unknown as Hooks).__yard.ready());
+  const figure = (id: string) => page.evaluate((id) => (globalThis as unknown as Hooks).__yardStage.probe().figures.find((f) => f.id === id) ?? null, id);
+  const load = async (firstTurn: string): Promise<void> => {
+    await page.evaluate(async (firstTurn) => { const y = (globalThis as unknown as Hooks).__yard; await y.load({ firstTurn }); await y.settled(); }, firstTurn);
+    await page.waitForTimeout(1500);
+  };
+  const endTurn = () => page.evaluate(() => { const keys = (globalThis as unknown as Hooks).__yard.legal().map((l) => l.key); return keys.find((k) => k === "endTurn:") ?? keys.find((k) => k.startsWith("endTurn")) ?? null; });
+  for (const id of ids) {
+    let found = false;
+    for (const c of casesOf(id)) {
+      await load(c);
+      for (let turn = 1; turn <= 5; turn++) {
+        if ((await figure(id)) !== null) { found = true; break; }
+        const key = await endTurn();
+        if (key === null) break;
+        await page.evaluate(async (key) => { const y = (globalThis as unknown as Hooks).__yard; await y.act(key); await y.settle(); await y.settled(); }, key);
+        await page.waitForTimeout(800);
+      }
+      if (!found) continue;
+      await page.waitForTimeout(1200);
+      await page.screenshot({ path: join(out, `fight-${id}.png`) });
+      console.log(join(out, `fight-${id}.png`), c);
+      // Turn after turn until he makes his move.
+      for (let turn = 0, struck = false; turn < 4 && !struck; turn++) {
+        const key = await endTurn();
+        if (key === null) break;
+        await page.evaluate((key) => { const y = (globalThis as unknown as Hooks).__yard; y.clock.freeze(); void y.act(key); }, key);
+        for (let i = 0; i < 160 && !struck; i++) {
+          await page.evaluate(() => (globalThis as unknown as Hooks).__yard.clock.advance(50));
+          const pose = (await figure(id))?.pose ?? "";
+          if (!/^(attack|contact)/.test(pose)) continue;
+          // On to where the blow has gone home (a raise is over by then too).
+          for (let k = 0; k < 3; k++) await page.evaluate(() => (globalThis as unknown as Hooks).__yard.clock.advance(50));
+          await page.screenshot({ path: join(out, `fight-${id}-blow.png`) });
+          console.log(join(out, `fight-${id}-blow.png`));
+          struck = true;
+        }
+        await page.evaluate(async () => { const y = (globalThis as unknown as Hooks).__yard; y.clock.release(); await y.settle(); });
+      }
+      break;
+    }
+    if (!found) console.log(`${id}: no fight found`);
+  }
+} finally {
+  await browser.close();
+  site.kill();
+}

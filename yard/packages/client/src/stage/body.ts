@@ -295,7 +295,7 @@ function walking(s: { readonly at: number; readonly of: number }, dir: 1 | -1): 
  * whatever his hips do over it, and the knee takes up the rest (it bends the way it is painted, forward where it is
  * painted straight).
  */
-function planted(body: Body, hips: Turn, stride: Move["stride"], dir: 1 | -1): Pose {
+export function planted(body: Pick<Body, "joints" | "ankles" | "tall">, hips: Turn, stride: Move["stride"], dir: 1 | -1): Pose {
   const out: Partial<Record<Joint, Turn>> = {};
   const lean = hips.z ?? 0;
   const pelvis = body.joints[JOINTS.indexOf("hips")]!;
@@ -332,11 +332,18 @@ function planted(body: Body, hips: Turn, stride: Move["stride"], dir: 1 | -1): P
     // Which side of the line from hip to ankle his knee is painted on.
     const off = (ankle.x - hip.x) * (knee.y - hip.y) - (ankle.y - hip.y) * (knee.x - hip.x);
     const bent = Math.abs(off) > 0.02 * body.tall * Math.hypot(ankle.x - hip.x, ankle.y - hip.y) ? Math.sign(off) : dir;
-    const at = to + bent * Math.acos(Math.max(-1, Math.min(1, (thigh * thigh + far * far - shin * shin) / (2 * thigh * far))));
+    const bend = (d: number): number => Math.acos(Math.max(-1, Math.min(1, (thigh * thigh + d * d - shin * shin) / (2 * thigh * d))));
+    const at = to + bent * bend(far);
     const kx = hx + thigh * Math.cos(at);
     const ky = hy + thigh * Math.sin(at);
-    const upper = round(at - Math.atan2(knee.y - hip.y, knee.x - hip.x));
-    const lower = round(Math.atan2(hy + far * Math.sin(to) - ky, hx + far * Math.cos(to) - kx) - Math.atan2(ankle.y - knee.y, ankle.x - knee.x));
+    // Turned from where the same knee would be as he is painted, so that a leg painted all but straight stays so at rest
+    // whichever way it bends.
+    const rest = Math.atan2(ankle.y - hip.y, ankle.x - hip.x);
+    const was = rest + bent * bend(Math.max(1, Math.hypot(ankle.x - hip.x, ankle.y - hip.y)));
+    const px = hip.x + thigh * Math.cos(was);
+    const py = hip.y + thigh * Math.sin(was);
+    const upper = round(at - was);
+    const lower = round(Math.atan2(hy + far * Math.sin(to) - ky, hx + far * Math.cos(to) - kx) - Math.atan2(ankle.y - py, ankle.x - px));
     out[`leg${side}`] = { z: upper - lean };
     out[`shin${side}`] = { z: lower - upper };
   }
