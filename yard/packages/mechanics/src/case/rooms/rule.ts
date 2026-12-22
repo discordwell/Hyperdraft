@@ -20,8 +20,13 @@ export type HealthForSymbols = { readonly price: number; readonly rises: number;
 /** Your energy is a symbol here (../buy.ts): this much of it for each, on any open step that asks for symbols. */
 export type EnergyForSymbols = { readonly price: number };
 
-/** What a case's data tells this module (content `CaseDef.mech.case`): its Says, money, health or energy as a symbol, and the room rule it is played by, with the rule's own numbers beside its name. */
-export type CaseRoom = { readonly says?: Says; readonly gold?: GoldForSymbols; readonly health?: HealthForSymbols; readonly energy?: EnergyForSymbols; readonly rule?: { readonly id: string } & { readonly [number: string]: Json } };
+/**
+ * What a case's data tells this module (content `CaseDef.mech.case`): its Says, money, health or energy as a symbol, and
+ * the room rule it is played by, with the rule's own numbers beside its name. `hard`: what of it is otherwise on Hard,
+ * so that a rule whose line gives its numbers gives Hard's own there.
+ */
+export type CaseRoom = CaseRules & { readonly hard?: CaseRules };
+export type CaseRules = { readonly says?: Says; readonly gold?: GoldForSymbols; readonly health?: HealthForSymbols; readonly energy?: EnergyForSymbols; readonly rule?: { readonly id: string } & { readonly [number: string]: Json } };
 
 /**
  * A rule one fight has. `id` is the name its case gives it. What it hears and what it may say are the module contract's
@@ -49,7 +54,8 @@ export function keep(es: EncSim, s: Json): void {
 }
 
 export function roomOf(es: EncSim): CaseRoom {
-  return (caseDef(es.game.content, es.enc.caseId).mech?.["case"] ?? {}) as CaseRoom;
+  const room = (caseDef(es.game.content, es.enc.caseId).mech?.["case"] ?? {}) as CaseRoom;
+  return es.run.difficulty === "hard" && room.hard !== undefined ? { ...room, ...room.hard } : room;
 }
 
 export function saysOf(es: EncSim): Says | null {
