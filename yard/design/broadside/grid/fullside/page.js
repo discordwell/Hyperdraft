@@ -46,6 +46,7 @@ function marks(t, future) {
   const falls = new Set(Object.values(t.sides).flatMap((q) => q.shot?.gone ?? []))
   for (const q of now.foes) foe(t, q, falls.has(q.id))
   for (const q of now.small) if (q.mine && q.kind === 'barge') t.tag(sc.flat(q.at), 6, q.hull, `keeps ${from(now.me, q.at)[1] < 0 ? 'port' : ''}`)
+  for (const q of now.small) if (q.mine && q.hits) t.tag(sc.flat(q.at), 6, q.hits, 'keeps')
   coming(t, future)
 }
 
