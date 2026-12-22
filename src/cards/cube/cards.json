@@ -2057,19 +2057,19 @@
 "toughness": "2"
 },
 {
-"line": "Ripscale Predator",
-"name": "Ripscale Predator",
-"cost": "{4}{R}{R}",
-"type": "Creature — Dinosaur",
-"text": "Menace (This creature can't be blocked except by two or more creatures.)",
-"rarity": "uncommon",
+"line": "Burning Sun's Avatar",
+"name": "Burning Sun's Avatar",
+"cost": "{3}{R}{R}{R}",
+"type": "Creature — Dinosaur Avatar",
+"text": "When this creature enters, it deals 3 damage to target opponent or planeswalker and 3 damage to up to one target creature.",
+"rarity": "rare",
 "colors": "R",
-"set": "gtc",
-"number": "103",
-"artist": "Volkan Baǵa",
-"picture": "3b7d5daf-404d-46e9-b622-e89a1f55e908",
+"set": "xln",
+"number": "135",
+"artist": "Randy Vargas",
+"picture": "146c0cab-5f6b-425d-9f50-33d8da266235",
 "power": "6",
-"toughness": "5"
+"toughness": "6"
 },
 {
 "line": "Llanowar Elves",
@@ -2577,19 +2577,19 @@
 "toughness": "2"
 },
 {
-"line": "Vorstclaw",
-"name": "Vorstclaw",
-"cost": "{4}{G}{G}",
-"type": "Creature — Elemental Horror",
-"text": "",
+"line": "Affectionate Indrik",
+"name": "Affectionate Indrik",
+"cost": "{5}{G}",
+"type": "Creature — Beast",
+"text": "When this creature enters, you may have it fight target creature you don't control. (Each deals damage equal to its power to the other.)",
 "rarity": "uncommon",
 "colors": "G",
-"set": "avr",
-"number": "201",
-"artist": "Lucas Graciano",
-"picture": "7591ee4f-9bfe-4419-84df-abf35d85bb94",
-"power": "7",
-"toughness": "7"
+"set": "grn",
+"number": "121",
+"artist": "Steve Prescott",
+"picture": "b4c8ddc1-d95c-499f-b1d1-f608f8f07b02",
+"power": "4",
+"toughness": "4"
 },
 {
 "line": "Soulherder",
