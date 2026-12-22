@@ -1427,7 +1427,7 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
  */
 export function lostTip(by: LostBy, counts: number, still: string | null = null): string {
   const why =
-    by === "prize" ? "It holds a prize, so it loses its next move." : by === "stopped" ? "It stopped 1 short of its nerve, so it loses its next move." : still !== null ? `${still} can't move while you look at it. You aimed a card at it, so it loses its next move.` : "It loses its next move.";
+    by === "prize" ? "It holds a prize, so it loses its next move." : by === "stopped" ? "It stopped 1 short of its nerve, so it loses its next move." : by === "turn" ? "The Doorman hits this turn, so it waits its turn and makes no move." : still !== null ? `${still} can't move while you look at it. You aimed a card at it, so it loses its next move.` : "It loses its next move.";
   return counts > 0 ? `${why} It still counts that move: its Counted goes up by ${counts}.` : why;
 }
 

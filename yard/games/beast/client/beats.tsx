@@ -31,13 +31,13 @@
 //   medium.
 
 import type { CardDef, CardUid, EnemyDef, GameEvent, HowDone, UnitRef, Zone } from "../../../packages/core/src/index.ts";
-import type { Beat, Block, Cue, CueTable, FigureId, Swing, Weight } from "../../../packages/shell/src/game.ts";
+import type { Beat, Block, Cue, CueTable, FigureId, Swing, WayOut, Weight } from "../../../packages/shell/src/game.ts";
 import { readMs } from "../../../packages/shell/src/stage/timing.ts";
 import { CORNERED, BAG, COUNTED, trophyId } from "../content/keys.ts";
 import { cardDataOf } from "../mechanics/cage/data.ts";
 import type { CageEvent } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
-import { gameAt } from "./acts.ts";
+import { BOSSES_LATER, gameAt } from "./acts.ts";
 import type { BeastEvent, BeastObs, FoeSign, GlyphName, Shape } from "./shape.tsx";
 import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, thingFigure } from "./shape.tsx";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
@@ -108,6 +108,24 @@ function placeOf(cue: EventCue): { readonly list: readonly BeastEvent[]; readonl
   const block = cue.within.at(-1);
   const list = block === undefined ? [cue.event] : flat(block);
   return { list, i: list.indexOf(cue.event) };
+}
+
+/**
+ * The Doorman Unlocked's own little door, open on his front (skin/doorman.ts): everything that comes in while he stands
+ * there comes in through it (the coordinator, 2026-12-22: "let each step out through it, blink, and take its place").
+ */
+const LITTLE_DOOR = { ahead: 0.1, up: 0.2, fits: 0.3 };
+function outOfHisDoor(uid: number, at: At): { readonly out?: WayOut } {
+  const him = enemiesIn(at.before).find((e) => e.enemy === BOSSES_LATER.enemies.unlocked);
+  return him === undefined || (him.uid as number) === uid ? {} : { out: { of: thingFigure(him.uid as number), ...LITTLE_DOOR } };
+}
+
+/** Whether a thing's nerve here went before it came in: it waited at the gate (index.ts `letThrough`), so nothing frightens it as it walks in. */
+function goneAlready(cue: EventCue): boolean {
+  const { list, i } = placeOf(cue);
+  const e = cue.event;
+  const before = list[i - 1];
+  return e.e === "hp" && e.unit.unit === "enemy" && before !== undefined && isCage(before, "arrived") && foeOf(before) === (e.unit.uid as number);
 }
 
 /** Who was shut in the cell a cue's event opens (mechanics/cage/foes/masked.ts), by the uid each was caged under: those that come in right after it. */
@@ -811,10 +829,11 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "hp":
       // A thing's Fright lands; his health lost to a held door is the door's hit (`held`); a thing's nerve given back by
       // a burst is the burst's.
+      if (goneAlready(cue)) return [];
       if (isFright(e)) return frightBeats(cue, at);
       return e.cause === "heal" && e.delta > 0 && !partOfBurst(cue) ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
-      return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right" }];
+      return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...outOfHisDoor(e.enemy as number, at) }];
     case "defeated": {
       const cell = cellOf(cue);
       if (cell !== null) return cell.first ? cellBeats(cell.caught, at) : [];
