@@ -414,11 +414,23 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   /** Why this card cannot be played now, or null. */
   readonly canPlay?: (es: EncSim, s: S, card: CardUid, face: CardFace) => string | null;
   /**
+   * What a hand card's cost may be paid with where her energy is `short` of it by so much: `health` it takes, or null for
+   * nothing; read without changing the state. A price that would leave her with none is refused. `pay` takes it, as the
+   * card leaves the hand. The defining module's only. Absent: a card she has too little energy for is refused.
+   */
+  readonly shortOf?: { readonly health: (es: EncSim, s: S, short: number) => number | null; readonly pay: (es: EncSim, s: S, health: number) => void };
+  /**
    * How much less energy this hand card costs now (ask only-skating T4-cost-less: a blessing's "the first card you play
    * each turn costs 1 less"). Read by `playCost`, so the hand's cost, the refusal and the play itself all read it, and
    * never below 0. Read without changing the state; a risk module's under the L62 comparison. Absent: nothing off.
    */
   readonly costLess?: (es: EncSim, s: S, card: CardUid, face: CardFace) => number;
+  /**
+   * The face a hand card with none of its own (junk) is played with now, or null where it can't be: the defining module's
+   * only (last-train's Slingshot: "You can play Cinders"). Its cost, its target and its play are read off it as off any
+   * card's. Read without changing the state. Absent: none, and junk is never played.
+   */
+  readonly junkFace?: (es: EncSim, s: S, card: CardUid) => CardFace | null;
   /**
    * What a hand card's counted words come to now, where it counts one of the module's things (ask beast T5-card-now:
    * "(15 now)" in the hand and the text game), and the words of its text it stands `after`; null where it counts none.
@@ -967,6 +979,26 @@ export function mechCostLess(es: EncSim, card: CardUid, face: CardFace): number 
     if (less !== undefined) n += Math.max(0, guarded(es, m, "costLess", () => less(es, mechState(es, m), card, face)));
   }
   return n;
+}
+
+/** The face the defining module gives a hand card that has none (`junkFace`), or null. */
+export function mechJunkFace(es: EncSim, card: CardUid): CardFace | null {
+  // The engine's own rule tests play on a game built by hand with no modules.
+  const m = (es.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
+  return m?.junkFace?.(es, mechState(es, m), card) ?? null;
+}
+
+/** The health a hand card takes for the energy she is `short` of (`shortOf`), or null where she cannot pay for it. */
+export function mechShort(es: EncSim, short: number): number | null {
+  const m = (es.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
+  const health = m?.shortOf?.health(es, mechState(es, m), short) ?? null;
+  return health === null || health >= es.run.hp ? null : health;
+}
+
+/** Takes what `mechShort` priced. */
+export function payShort(es: EncSim, health: number): void {
+  const m = es.game.rules.mechanics.defining;
+  m.shortOf?.pay(es, mechState(es, m), health);
 }
 
 /** A hand card's words with what each module's count in them comes to now (`amountNow`): "for each spin on the bar (9 now)". */

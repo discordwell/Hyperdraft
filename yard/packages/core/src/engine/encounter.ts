@@ -1,7 +1,7 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
 import type { PlayedTo } from "../mechanic.ts";
-import { initEncMech, mechAimable, mechPlayedTo, mechRefusal, runFightClose } from "../mechanic.ts";
+import { initEncMech, mechAimable, mechJunkFace, mechPlayedTo, mechRefusal, mechShort, payShort, runFightClose } from "../mechanic.ts";
 import type { CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, Mark, PatternSwap } from "../content.ts";
@@ -210,6 +210,9 @@ export function finishEncounter(es: EncSim): void {
   log.close();
 }
 
+/** The face a hand card is played with now: its own, or what the defining module gives a card with none (mechanic.ts `junkFace`); null where it can't be played. */
+export const faceNow = (es: EncSim, uid: CardUid): CardFace | null => faceOf(es.game, es.run, uid) ?? mechJunkFace(es, uid);
+
 /** Whether the card in hand can be played now: rules 9, 15, 71, 160, 167, each module's refusal (rule 81 is the first game's), and no pending choice. */
 export function canPlayCard(es: EncSim, uid: CardUid): boolean {
   return cannotPlay(es, uid) === null;
@@ -229,12 +232,12 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   const favor = isFavor(es.run, uid);
   if (!favor && enc.turnState.played >= limit) return `you have played ${limit} cards this turn${cite(160)}`;
   if (favorOf(es, uid) === null && !enc.piles.hand.some((h) => h.uid === uid)) return "it is not in your hand";
-  const face = faceOf(es.game, es.run, uid);
+  const face = faceNow(es, uid);
   if (face === null) return wordsOf(es.game).junkRefused ?? `Junk cannot be played${cite(9)}`;
   // Rule 167 with Iron Liver's price (V34d): an Attack card marked to miss costs more, and then hits.
   const cost = playCost(es, uid, face);
   const paid = cost !== face.cost;
-  if (cost > enc.player.energy) return `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
+  if (cost > enc.player.energy && mechShort(es, cost - enc.player.energy) === null) return `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
   // A module that says how a card is played (mechanic.ts Plays) says what it aims at too, and that it aims at nothing now.
   if ((favor || es.game.rules.mechanics.defining.plays === undefined) && needsTarget(face) && targetsOf(es, uid, face).length === 0) {
     if (enc.enemies.length === 0) return `it targets an enemy and none is on the board${cite(71)}`;
@@ -299,7 +302,7 @@ export function playedEffect(es: EncSim, face: CardFace): Effect {
  */
 export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): { readonly face: CardFace; readonly ctx: EffectCtx } {
   const { enc, log } = es;
-  const face = faceOf(es.game, es.run, uid);
+  const face = faceNow(es, uid);
   if (face === null) throw new Error(`card ${uid} cannot be played`);
   if (isFavor(es.run, uid)) {
     enc.piles.resolving = uid;
@@ -315,11 +318,15 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   const dead = held.dead === true;
   const misses = def.type === "attack" && willMiss(es, uid);
   const cost = playCost(es, uid, face);
+  const short = cost - enc.player.energy;
+  const health = short > 0 ? mechShort(es, short) : null;
+  const spent = Math.min(cost, enc.player.energy);
   removeFromHand(es, uid);
-  if (cost !== 0) {
-    enc.player.energy -= cost;
-    log.emit({ e: "energy", delta: -cost, after: enc.player.energy });
+  if (spent !== 0) {
+    enc.player.energy -= spent;
+    log.emit({ e: "energy", delta: -spent, after: enc.player.energy });
   }
+  if (health !== null) payShort(es, health);
   const marked = enc.turnState.nextPlayHasBoth;
   enc.turnState.nextPlayHasBoth = false;
   if (face.keywords.includes("both") || marked) {
@@ -361,7 +368,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
     return useFavor(es, uid);
   }
   const def = defOf(es.game, es.run, uid);
-  const face = faceOf(es.game, es.run, uid);
+  const face = faceNow(es, uid);
   const to = mechPlayedTo(es, uid);
   if (to !== null) landAt(es, uid, to);
   else {
