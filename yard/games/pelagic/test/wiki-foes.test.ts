@@ -68,6 +68,8 @@ describe("a hunter's page", () => {
         lost.push(w.hurt);
         says.push(told(key, turn));
         if (w.state.screen.screen === "encounter") w.clear();
+        // What it stirs up is counted by its rule and not by its turns.
+        if (w.state.screen.screen === "encounter") w.s.fall = 0;
       }
       expect(lost).toEqual(says);
       expect(w.state.screen.screen).toBe(last === 10 ? "encounter" : "reward");
@@ -100,6 +102,7 @@ describe("a hunter's page", () => {
         w.s.followers = [];
         w.end();
         w.clear();
+        w.s.fall = 0;
       }
       w.s.followers = fry;
       w.end([["fry", "g>h2"]]);
@@ -111,7 +114,7 @@ describe("a hunter's page", () => {
   it("gives when it eats, how much, and that its strikes are stronger from the next turn on", () => {
     // The Tiger Shark, which eats every turn, is told so in one line, and is watched in its own hunt below.
     const eaters = FIGHTS.filter(({ key }) => /as turn \d+ starts/.test(linesOf(key, "What it eats").join(" ")));
-    expect(eaters.map((f) => f.key)).toEqual(["a1-shark", "a3-first-slime", "a3-unfed"]);
+    expect(eaters.map((f) => f.key)).toEqual(["a1-shark", "a3-first-slime"]);
     for (const { key } of eaters) {
       const [, turn, most] = /as turn (\d+) starts, it eats up to (\d+)/.exec(linesOf(key, "What it eats").join(" "))!.map(Number);
       const w = new Alone({ hunt: key });
@@ -137,6 +140,19 @@ describe("a hunter's page", () => {
       w.end();
     }
     expect(w.state.screen.screen).toBe("reward");
+  });
+
+  it("of the hungry one says what it does over so much food, and that is what comes", () => {
+    const strikes = (key: string, turn: number): string => linesOf(key, "Turn by turn").find((l) => l.startsWith(`Turn ${turn}.`))!;
+    const heavy = (line: string): number => Number(/heavy strike for (\d+)/.exec(line)![1]);
+    expect(linesOf("a3-unfed", "Its own rule")[0]).toBe("Leave it 3 food, and it eats instead of its heavy strike.");
+    const w = new Alone({ hunt: "a3-unfed", food: 3 });
+    w.end();
+    expect([w.hurt, w.food]).toEqual([sum("a3-unfed", strikes("a3-unfed", 2)) - heavy(strikes("a3-unfed", 2)), 0]);
+    // Nothing is left for it: it makes every strike of its turn, 3 stronger each.
+    w.clear();
+    w.end();
+    expect(w.hurt).toBe(sum("a3-unfed", strikes("a3-unfed", 3)) + 3 * [...strikes("a3-unfed", 3).matchAll(/strike for/g)].length);
   });
 
   it("of one no striker finds says that guards hit it back, and they do, for what they are worth", () => {
@@ -192,6 +208,7 @@ describe("a kin's page", () => {
   /** The moves a kin's page gives it, from the turn it comes. */
   const roundOf = (id: string): string[] => {
     const [round] = enemyParts(id).find((p) => p.title === "Turn by turn")!.lines;
+    if (round!.includes("strikes for its power, and then Grows")) return ["wave"];
     return [...round!.matchAll(/\bit (strike|wait|eat|grow)s?|^It (strike)s/gi)].map(([, a, b]) => (a ?? b)!.toLowerCase());
   };
 

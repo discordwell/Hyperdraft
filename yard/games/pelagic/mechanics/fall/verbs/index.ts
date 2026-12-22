@@ -306,7 +306,9 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   takeit: v("kin", 1, (c, x) => void (isFoe(x) && turnKin(c.es, c.s, x, c.cause))),
   takecard: v("kin keep", 1, (c, x, keep) => {
     const uid = isFoe(x) ? kinCard(c, x, keep ? "run" : "encounter") : null;
-    if (uid !== null) moveCard(c.es, c.s, uid, "hand", c.cause);
+    if (uid === null) return;
+    moveCard(c.es, c.s, uid, "hand", c.cause);
+    tell(c.es, c.s, FALL_EV.back, 1, { who: { c: uid }, foe: { e: Number((x as EnemyState).uid) }, cause: c.cause });
   }),
   // ---- off the floor
   sink: v("b", 1, (c, b) => void (isFollower(b) && sink(c.es, c.s, topOf(c.s, b), c.cause))),

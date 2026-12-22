@@ -380,8 +380,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.swallows:
       return `${who} swallows ${t.foe === undefined ? "a kin" : foeFrom(es, t, t.foe)}`;
     case FALL_EV.back:
-      // One the hunt had, grown as it was, comes as its card is printed.
-      return `${who} comes to your hand${now === null ? "" : `, ${now.replace(" in your hand", "")}`}`;
+      // A kin she took is a card now: what it had grown is gone.
+      return t.foe === undefined ? `${who} comes to your hand` : `${who} comes to your hand as a card, ${now ?? "as it is printed"}`;
     case FALL_EV.given:
       return t.gives === undefined ? "" : t.gives === "run" ? grownForRun(es, f, who, n) : givenSaid(es, s, t.gives, who, n);
     case FALL_EV.heals:
