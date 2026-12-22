@@ -209,7 +209,7 @@ def test_hard_does_not_end_its_turn_dead_to_what_lies_open():
 def test_a_win_is_sure_only_when_no_card_of_their_deck_could_stop_it(lies, elsewhere, sure):
     """And what truly lies face-down makes no difference: nobody has seen it."""
     s = Scene(mine=["Luster Dragon"], their_backs=[lies], their_deck=[elsewhere], life=(8000, 1900), plain=False)
-    assert (win.winning(s.d, 2000) is not None) is sure
+    assert (win.winning(s.d, 2000)[0] is not None) is sure
 
 
 def test_what_wrong_guesses_ruled_out_still_leaves_a_spell_or_trap():

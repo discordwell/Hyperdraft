@@ -63,14 +63,16 @@ def veiled(d: Duel, eyes: int) -> tuple[Duel, frozenset, list[str]]:
     return n, frozenset(hidden), pool
 
 
-def winning(d: Duel, nodes: int) -> Optional[Line]:
+def winning(d: Duel, nodes: int) -> tuple[Optional[Line], int]:
     """A line of the side to move that surely wins this turn, up to the first answer or hidden card on which it depends how
-    it goes on. ``nodes`` moves are tried. None: there is none, or it was not found."""
+    it goes on; None when there is none, or it was not found in ``nodes`` moves. And how many moves were tried."""
     me = d.ask.seat
     world, hidden, pool = veiled(d, me)
     if d.ask.kind == "main" and reach(world, me, hidden) < world.lp[1 - me]:
-        return None
-    return Search(me, me, d.turn, nodes, hidden, pool).line(world)
+        return None, 0
+    search = Search(me, me, d.turn, nodes, hidden, pool)
+    world.plain = not search.traps_lie(world)
+    return search.line(world), nodes - search.nodes
 
 
 def handed_over(world: Duel) -> Optional[Duel]:
@@ -209,6 +211,13 @@ class Search:
         self.nodes = theirs.nodes
         return found is not None
 
+    def traps_lie(self, d: Duel) -> bool:
+        """Whether a card the other side holds, or has lying there since an earlier turn, may be one that answers."""
+        foe = 1 - self.me
+        held = [c for c in d.hand[foe] if c in self.hidden] if self.hands else []
+        down = [b for b in d.backs(foe) if not b.up and b.born < d.turn and b.id in self.hidden] if self.traps else []
+        return bool(held or down)
+
     def beats_all(self, outs: list[Duel]) -> bool:
         """Whether it wins from every one of these. The hardest is tried first."""
         foe = 1 - self.me
@@ -237,18 +246,13 @@ class Search:
         """Where a move can lead, each time until ``me`` has something to decide; without those in which it has won. None
         when it does not win in one of them."""
         outs: list[Duel] = []
-        met = set()
         for bare in self.bared(here, m):
             for n in self.made(bare, m):
                 got = self.settled(n)
                 if got is None:
                     return None
-                for o in got:
-                    k = key(o)
-                    if k not in met:
-                        met.add(k)
-                        outs.append(o)
-        return outs
+                outs += got
+        return outs if len(outs) < 2 else list({key(o): o for o in outs}.values())
 
     def settled(self, d: Duel) -> Optional[list[Duel]]:
         on, out = [d], []
