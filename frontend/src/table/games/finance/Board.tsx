@@ -5,13 +5,14 @@ import { Choice, Controls, Pile, Place, Stat, usePlay } from '../../kit';
 import { fetchAll, picture } from './art';
 import { Blows } from './Blows';
 import { Face } from './Face';
-import { Hand, Opening } from './Hand';
+import { Grave, Hand, Opening } from './Hand';
 import { layoutOf, spots } from './layout';
 import { Fitted, Crate, Scraps, Slip, minus } from './signs';
 import { Sky, type Stood } from './Sky';
 import { Capital, KeptRow, Tape, TheirHand } from './Street';
 import { Trader } from './Trader';
-import { list, num, type Card, type FinanceBoard } from './types';
+import { drawn, list, num, type Card, type FinanceBoard } from './types';
+import TERMS from './terms.json';
 import { endMove } from './words';
 
 const WHO = ['foe', 'you'] as const;
@@ -49,13 +50,13 @@ function Till({ pumping }: { pumping: boolean }) {
   const air = open('place:pump'), pay = open('place:cash');
   return (
     <div className="fi-till">
-      <Place name="cash" exact className="fi-cash" label="Your Cash">
+      <Place name="cash" exact className="fi-cash" label="Your Cash" title={TERMS.Cash}>
         <Stat of="you.cash" floats={false} label="Your Cash" />
-        <small>{pay ? 'Pay back' : 'Cash'}</small>
+        <small data-now={pay ? '' : undefined}>{pay ? 'Pay back' : 'Cash'}</small>
       </Place>
-      <Place name="pump" exact className="fi-pump" label="Borrow" data-pumping={pumping ? '' : undefined}>
+      <Place name="pump" exact className="fi-pump" label="Borrow" title={TERMS.Debt} data-pumping={pumping ? '' : undefined}>
         <Fitted name="handle" className="fi-handle" /><Fitted name="pump" />
-        {air && <small>Borrow</small>}
+        <small data-now={air ? '' : undefined}>Borrow</small>
       </Place>
       <Pile of="you.library" label="Your library" className="fi-pile"><Crate />{board.you.library < 4 && <span className="fi-dry" title={`With no card left to draw you lose ${board.you.empty_draw_costs} Capital`}><Slip>{board.you.library ? '!' : minus(-board.you.empty_draw_costs)}</Slip></span>}</Pile>
       <Pile of="you.discard" label="Your discard" className="fi-pile"><Scraps /></Pile>
@@ -87,7 +88,7 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
   const stood = useRef(new Map<string, Stood>());
   const rows = WHO.map((who) => {
     const zone = play.zone(`${who}.floor`);
-    return { who, zone, at: spots(lay, who, zone.map((c) => play.card(c.id))) };
+    return { who, zone, at: spots(lay, who, zone.map((c) => drawn(play.card(c.id)))) };
   });
   useEffect(() => {
     const base = own.current?.getBoundingClientRect();
@@ -148,6 +149,7 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
       {board.phase === 'block' && table.yours && !play.hold && <p className="fi-say">They attack for {force}. Drag a Trader onto an attacker to block it.</p>}
       <div className="fi-ledge" />
       <Till pumping={!!air} />
+      {!deal && <Grave />}
       {!deal && <Hand />}
       {deal && <Opening />}
       <div className="fi-controls" data-end={play.hold ? 'hold' : end?.kind ?? 'wait'} data-off={end?.why_not ? '' : undefined}>

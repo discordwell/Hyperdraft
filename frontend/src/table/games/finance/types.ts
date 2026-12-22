@@ -1,5 +1,5 @@
 /** The board as `src/table/games/finance.py` sends it. A previewed one has `Unsure` where something hidden decides: read numbers with `num`. */
-import type { Board, Who } from '../../types';
+import { isUnsure, type Board, type Who } from '../../types';
 
 export type Kind = 'trader' | 'gear' | 'order' | 'hidden' | 'fixture';
 
@@ -88,3 +88,10 @@ export interface FinanceBoard extends Board {
 /** A number of a board that may be a previewed one, or null where it cannot be known. */
 export const num = (v: unknown): number | null => (typeof v === 'number' ? v : null);
 export const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+/** A card as it can be drawn. In a preview one may come that nobody knows yet: it is a balloon without a face. */
+export function drawn(card: Card | undefined): Card | undefined {
+  if (!card) return undefined;
+  if (isUnsure(card) || isUnsure(card.draw) || isUnsure(card.name) || isUnsure(card.kind)) return { name: '', kind: 'order', house: null, draw: 'balloon' };
+  return Object.fromEntries(Object.entries(card).filter(([, v]) => !isUnsure(v))) as Card;
+}

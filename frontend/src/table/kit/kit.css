@@ -86,7 +86,8 @@
 .t-end { font: 700 17px var(--t-display); }
 
 /* ---- over the board */
-.t-held { position: fixed; left: 0; top: 0; z-index: 52; pointer-events: none !important; will-change: transform; }
+.t-held { position: fixed; left: 0; top: 0; z-index: 52; will-change: transform; }
+.t-held, .t-held * { pointer-events: none !important; } /* the copy under the pointer is never what one lets go over */
 .t-held-card { filter: drop-shadow(0 14px 16px rgb(0 0 0 / .45)); scale: 1.12; transition: scale .12s; }
 .t-held[data-aimed] .t-held-card { scale: 1; }
 .t-held-card::after { display: none; }
@@ -97,7 +98,7 @@
 .t-line[data-quiet] { z-index: 20; opacity: .8; }
 .t-line[data-good] g path, .t-line[data-good] circle { fill: var(--t-good); }
 .t-announce-card { position: fixed; left: 5vw; top: 50%; z-index: 48; width: min(250px, 40vw); translate: 0 -54%; pointer-events: none !important; filter: drop-shadow(0 20px 40px rgb(0 0 0 / .5)); animation: t-announce .22s cubic-bezier(.2, .8, .25, 1); }
-.t-announce-words { margin: 10px 0 0; padding: 10px 14px 12px; border-radius: 10px; background: var(--t-panel); color: var(--t-panel-ink); font-size: 17px; line-height: 1.35; text-align: center; text-wrap: balance; }
+.t-announce-card .t-announce-words { margin: 10px 0 0; padding: 10px 14px 12px; border-radius: 10px; background: var(--t-panel); color: var(--t-panel-ink); font-size: 17px; line-height: 1.35; text-align: center; text-wrap: balance; }
 .t-note { position: fixed; z-index: 80; max-width: min(320px, calc(100vw - 16px)); padding: 8px 14px; border-radius: 9px; background: #14191c; color: #fff; font-weight: 600; white-space: pre-line; box-shadow: 0 6px 24px rgb(0 0 0 / .4); pointer-events: none; animation: t-rise .14s; }
 .t-banner { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; pointer-events: none !important; animation: t-banner 1.3s both; }
 .t-banner span { padding: 10px 44px 12px; border-radius: 99px; background: var(--t-ink); color: var(--t-ground); font: 700 40px/1.1 var(--t-display); }
@@ -108,6 +109,7 @@
 .t-inspect[data-pinned] { pointer-events: auto !important; }
 .t-inspect-face { flex: none; width: 290px; padding: 10px; }
 .t-inspect-words { display: grid; align-content: start; gap: 10px; width: 300px; padding: 16px 40px 16px 8px; font-size: 16px; line-height: 1.45; }
+.t-inspect-words > p, .t-announce-words { white-space: pre-line; }
 .t-inspect-name { font: 700 21px/1.1 var(--t-display); }
 .t-inspect-line { margin-top: -6px; opacity: .7; font-size: 14px; }
 .t-inspect dl { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: 14.5px; }
@@ -127,7 +129,7 @@ button.t-term { cursor: help; text-decoration: underline dotted; text-underline-
   .t-controls { position: relative; z-index: 32; } /* a card lifted out of the hand does not cover them */
   .t-choice { bottom: 12px; padding: 12px 8px; }
   .t-announce-card { left: 50%; top: 32%; translate: -50% -50%; width: 200px; }
-  .t-announce-words { margin: 8px -35px 0; font-size: 15.5px; }
+  .t-announce-card .t-announce-words { margin: 8px -35px 0; font-size: 15.5px; }
   .t-banner span { font-size: 28px; }
 }
 

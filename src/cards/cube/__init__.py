@@ -168,13 +168,14 @@ def build(printed: dict) -> Card:
         printed_cost=printed["cost"], type_line=printed["type"], **rules)
 
 
-from src.cards.cube import white, blue, black, red, green, gold, plain  # noqa: E402,F401  they fill RULES
+from src.cards.cube import white, blue, black, red, green, gold, plain, bench  # noqa: E402,F401  they fill RULES
 
 _printed = json.loads(PRINTED.read_text())
 TOKENS = [c["name"] for c in _printed if "Token" in c["type"].split()]
 for _entry in _printed:
     build(_entry)
-CUBE: tuple[str, ...] = tuple(c["name"] for c in _printed if c["name"] not in TOKENS and c["name"] not in BASIC)
+CUBE: tuple[str, ...] = tuple(c["name"] for c in _printed if c["name"] not in TOKENS and c["name"] not in BASIC and "bench" not in c)
+BENCH: tuple[str, ...] = tuple(c["name"] for c in _printed if c["name"] not in TOKENS and "bench" in c)  # in no pack: bench.py
 BASICS = {c: n for n, c in BASIC.items()}
 
 

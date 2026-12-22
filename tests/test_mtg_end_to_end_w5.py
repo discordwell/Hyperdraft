@@ -75,8 +75,9 @@ def _cub_table():
     return game, you, elves
 
 
-def test_an_auto_paid_llanowar_elves_with_badgermole_cub_adds_the_extra_green():
+def test_an_auto_paid_llanowar_elves_and_badgermole_cubs_extra_green_pay_for_two():
     game, you, elves = _cub_table()
+    forest = next(o for o in game.state.objects.values() if o.name == "Forest")
     bear = _put(game, you.id, "Grizzly Bears", ZoneType.HAND)
     cast = [la for la in game.priority_system.get_legal_actions(you.id)
             if la.type == ActionType.CAST_SPELL and la.card_id == bear.id]
@@ -86,7 +87,7 @@ def test_an_auto_paid_llanowar_elves_with_badgermole_cub_adds_the_extra_green():
     taps = [e.payload for e in game.state.event_log
             if e.type == EventType.TAP and e.payload.get("object_id") == elves.id]
     assert taps == [{"object_id": elves.id, "for_mana": True}]
-    assert _green(game, you.id) == 1  # the Cub's {G}; the Forest and the Elves paid {1}{G}
+    assert _green(game, you.id) == 0 and not forest.state.tapped  # the Elves and the Cub's {G} paid {1}{G}
 
 
 def test_a_hand_tapped_llanowar_elves_with_badgermole_cub_adds_two_green():

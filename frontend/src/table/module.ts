@@ -54,6 +54,8 @@ export interface GameModule<B extends Board = Board> {
   line: string;
   /** The game it grew out of, told in small letters on its door. */
   grewFrom?: string;
+  /** Whose work it builds on and under what licence: told in small letters on its door and at the foot of its wiki. */
+  credit?: ReactNode;
   theme: Theme;
   /** The address of a font stylesheet to load, if the game has its own. */
   fonts?: string;
@@ -62,7 +64,7 @@ export interface GameModule<B extends Board = Board> {
   intro: readonly [Screen, Screen];
 
   /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
-  Picture?: ComponentType;
+  Picture?: ComponentType<{ you: string; foe: string }>;
   /** A deck's face card on the door. Default: its `art`. */
   DeckFace?: ComponentType<{ deck: Deck }>;
   /** Something that stands first on the door, above the decks (Magic: the draft). */
@@ -74,6 +76,8 @@ export interface GameModule<B extends Board = Board> {
   /** What each word on the cards means, for hover. The key is the word as it is printed. */
   terms?: Readonly<Record<string, string>>;
   about?: (card: CardOf<B>, id: string, board: B) => About;
+  /** How the signs a card prints in a text or a cost ("{2}{W}") are drawn. Default: as they are written. */
+  signs?: (text: string) => ReactNode;
   /** What it means to draw from an empty deck: said to who points at a deck. */
   emptyDeck?: string;
   /** The game has a wiki page (`/draft/<id>/wiki`). */
@@ -90,6 +94,8 @@ export interface GameModule<B extends Board = Board> {
   /** What the strip and the banner call this turn. Default: "Turn 4". */
   turnName?: (board: B) => string;
 
+  /** What the strip says while it is your move, where that is not always your turn. Default: "Your turn". */
+  yourMove?: (board: B) => string;
   /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */
   banner?: (board: B) => string | null;
 

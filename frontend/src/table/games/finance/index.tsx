@@ -9,6 +9,9 @@ import type { Card, FinanceBoard } from './types';
 import { endMove, endWord, tell } from './words';
 import './finance.css';
 
+/** The words of its text that a stranger may not know: Attack, Health and Cash are drawn on every card. */
+const termsIn = (card: Card) => ['Rate', 'Credit', 'Debt', 'Capital'].filter((t) => card.text?.includes(t));
+
 const KINDS: Record<Card['kind'], string> = { trader: 'Trader', gear: 'Gear, worn by a Trader', order: 'Order', hidden: 'Order, laid face down', fixture: 'Fixture' };
 
 export default defineGame<FinanceBoard>({
@@ -30,14 +33,12 @@ export default defineGame<FinanceBoard>({
   about: (card) => ({
     line: card.kind && !card.face_down ? KINDS[card.kind] : undefined,
     text: [
-      card.text,
-      card.credit ? `Credit ${card.credit}: it can carry ${card.credit} Debt.` : null,
       card.due_if_it_dies ? `If it dies ${card.side === 'foe' ? 'they' : 'you'} pay ${card.due_if_it_dies}.` : null,
       card.spent ? 'Spent: it cannot block until its side’s next turn.' : card.just_came && card.side === 'you' && !card.can_attack ? 'It came this turn and can attack from the next.' : null,
       card.bet_against ? `Bet against ${card.bet_against}.` : null,
       ...(card.gear ?? []).map((g) => `Wears ${g.name}${g.text ? `: ${g.text}` : '.'}`),
     ].filter(Boolean).join('\n'),
-    terms: (card.keywords ?? []).map((k) => ({ fast: 'Fast', slips: 'Slips past', tramples: 'Tramples', insured: 'Insured' })[k] ?? ''),
+    terms: [...(card.keywords ?? []).map((k) => ({ fast: 'Fast', slips: 'Slips past', tramples: 'Tramples', insured: 'Insured' })[k] ?? ''), ...termsIn(card), ...(card.credit ? ['Debt'] : [])],
   }),
   intro: [
     { title: 'Borrow on your Traders', text: 'Every Debt is 1 Cash now and 1 more Attack. If the Trader dies, you pay its Debt.', picture: <BorrowScreen /> },

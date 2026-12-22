@@ -30,7 +30,7 @@
 .mx-landcard { position: absolute; inset: 0; display: block; overflow: hidden; border: 3.5cqw solid #17130f; border-radius: 4.6cqw; box-shadow: 0 1cqw 3cqw rgb(20 16 24 / .45); }
 .mx-landcard .mx-pip { position: absolute; left: 4cqw; top: 4cqw; font-size: 20cqw; }
 .mx-landcard b { position: absolute; left: 0; right: 0; bottom: 0; padding: 26cqw 6cqw 5cqw; background: linear-gradient(transparent, rgb(12 10 8 / .78)); color: #fff; font: 800 13cqw/1 var(--t-font); }
-.mx-tiny { width: 100%; aspect-ratio: 5 / 7; overflow: hidden; border: 3px solid var(--edge); border-radius: 5px; }
+.mx-tiny .t-painting { background: color-mix(in srgb, var(--edge) 45%, #fff); } .mx-tiny { width: 100%; aspect-ratio: 5 / 7; overflow: hidden; border: 3px solid var(--edge); border-radius: 5px; }
 .mx-back { width: 100%; }
 .t-face.mx-back .t-face-in { --t-frame: #3a2f45; border-width: 4cqw; background: radial-gradient(ellipse 58% 62% at 50% 50%, #b98f52 0 38%, #6b4a34 40% 60%, #3a2f45 62%); }
 
@@ -90,9 +90,10 @@
 .mx-heaps .t-pile-count { font-size: 15px; background: var(--mx-ink); color: #fff; }
 
 .mx .mx-low .t-pile-count, .mx[data-dress] .mx-low .t-pile-count { background: var(--t-bad); color: #fff; }
-.mx-backs { position: absolute; top: -26px; right: calc(var(--right) + 4px); display: flex; z-index: 2; pointer-events: none; }
+.mx-backs { position: absolute; top: -26px; right: calc(var(--right) + 4px); display: flex; align-items: flex-start; z-index: 2; pointer-events: none; }
 .mx-backs > .mx-back { width: 52px; margin: 0 -8px; }
-.mx-backs > .t-thing { pointer-events: auto; }
+.mx-backs > .t-thing { pointer-events: auto; } .mx-backs > .t-thing:has([data-won]) { width: 74px; margin: 6px 0 0; }
+.mx-won { position: absolute; right: -4%; top: 26%; padding: .2em .6em .2em 1.1em; border-radius: 3px; background: #ffe08a; color: var(--mx-ink); font: 700 15px/1.15 var(--t-font); box-shadow: 0 2px 5px rgb(0 0 0 / .4); clip-path: polygon(.5em 0, 100% 0, 100% 100%, .5em 100%, 0 50%); }
 
 /* ---- rows and creatures */
 .mx-row { --w: min(calc((var(--row) - 14px) * 1.34), calc((100cqw - 60px) / var(--n) - var(--gap))); left: 0; right: 0; height: var(--row); display: flex; align-items: center; justify-content: center; gap: var(--gap); border-radius: 0; }
@@ -107,7 +108,8 @@
 .mx-pt [data-way=up] { color: #0c7a43; } .mx-pt [data-way=down] { color: #b3202f; }
 .mx-pt .t-then { font-size: .8em; }
 .mx-counters { position: absolute; right: 3cqw; top: 3cqw; min-width: 1.5em; padding: .12em .3em; border-radius: 1em; background: #0f8a4b; color: #fff; font: 800 max(13px, 9.5cqw)/1.1 var(--t-font); text-align: center; box-shadow: 0 1px 4px rgb(0 0 0 / .5); }
-.mx-damage { position: absolute; right: 31cqw; bottom: 1cqw; min-width: 1.5em; padding: .16em .3em; border-radius: 1em; background: var(--t-bad); color: #fff; font: 800 max(12px, 8.5cqw)/1.1 var(--t-font); text-align: center; }
+.mx-damage { position: absolute; right: 31cqw; bottom: 1cqw; min-width: 1.5em; padding: .16em .3em; border-radius: 1em; background: var(--t-bad); color: #fff; font: 800 max(12px, 8.5cqw)/1.1 var(--t-font); text-align: center; animation: mx-pop .16s .26s backwards; }
+.mx-damage.mx-hurt { z-index: 2; box-shadow: 0 0 0 2px var(--mx-paper); font-size: max(15px, 12cqw); animation: none; }
 .mx-signs { position: absolute; left: 2.5cqw; top: 2.5cqw; display: flex; flex-wrap: wrap; gap: 1.5cqw; max-width: 70cqw; }
 .mx-signs i { display: grid; place-items: center; width: max(17px, 12.5cqw); height: max(17px, 12.5cqw); border-radius: 50%; background: rgb(255 253 246 / .94); color: var(--mx-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .4); }
 .mx-signs svg { width: 72%; height: 72%; }
@@ -124,6 +126,22 @@
 .mx-could { position: absolute; left: 50%; bottom: -14px; z-index: 6; display: flex; gap: 3px; padding: 3px 5px; border-radius: 16px; background: var(--mx-paper); box-shadow: 0 2px 8px rgb(0 0 0 / .4); transform: translateX(-50%); }
 .mx-could i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-style: normal; font-size: 20px; }
 .mx-could i[data-whose=you] { background: var(--t-bad); } .mx-could i[data-whose=foe] { background: var(--t-good); } .mx-could i[data-whose=none] { background: #6d747b; }
+
+/* ---- blows and spells where they land */
+.mx-blows { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
+.mx-blow { position: absolute; width: clamp(96px, 17cqh, 150px); aspect-ratio: 1; margin: calc(clamp(96px, 17cqh, 150px) / -2); display: grid; place-items: center; }
+.mx-blow > * { grid-area: 1 / 1; } .mx-blow svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 5px 5px rgb(20 20 50 / .4)); opacity: 0; animation: mx-mark 560ms var(--late) forwards; }
+/* thrown: small on its way, whole when it lands */
+.mx-blow[data-thrown] :is(.mx-m-cut, .mx-m-pop) { animation: none; } .mx-blow[data-thrown] { animation: mx-thrown 170ms calc(var(--late) - 170ms) ease-in backwards; } .mx-blow[data-thrown] svg { rotate: var(--turn); animation: mx-mark 730ms calc(var(--late) - 170ms) forwards; }
+.mx-blow b { opacity: 0; color: #fff; font: 900 46px/1 var(--t-font); -webkit-text-stroke: 9px #14243c; paint-order: stroke fill; animation: mx-hurt 540ms calc(var(--late) + 60ms) forwards; }
+.mx-m-cut { stroke-dasharray: 1; animation: mx-cut 130ms calc(var(--late) + var(--after)) ease-out both; } .mx-m-pop { transform-origin: 0 0; animation: mx-pop 190ms calc(var(--late) + var(--after)) cubic-bezier(.2, 1.6, .5, 1) both; }
+.mx-m-jaw { animation: mx-jaw 170ms calc(var(--late) - 60ms) cubic-bezier(.6, 0, 1, .6) both; } .mx-m-jaw[data-low] { --way: -1; }
+@keyframes mx-mark { 0% { opacity: 1; } 68% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes mx-thrown { from { translate: var(--dx) var(--dy); scale: .4; } to { translate: 0 0; scale: 1; } }
+@keyframes mx-hurt { 0% { opacity: 0; scale: .5; } 22% { opacity: 1; scale: 1.25; } 40% { scale: 1; } 75% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -18px; } }
+@keyframes mx-cut { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes mx-pop { from { scale: .2; } to { scale: 1; } }
+@keyframes mx-jaw { from { transform: translateY(calc(var(--way, 1) * -46px)); } to { transform: none; } }
 
 /* ---- the fight */
 .mx-front { left: 0; right: 0; top: calc(var(--far) + var(--row)); height: var(--mid); display: grid; place-items: center; }
@@ -162,16 +180,16 @@
 .mx-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .t-hand.mx-hand { position: absolute; left: 200px; right: 250px; top: calc(var(--far) + 2 * var(--row) + var(--mid) + var(--near) + 14px); }
 .mx-buttons { right: 20px; bottom: 16px; z-index: 14; display: grid; gap: 8px; width: 200px; }
-.mx-beside { display: flex; justify-content: flex-end; gap: 6px; }
+.mx-beside { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .mx-small.t-button { flex: 1; min-height: 36px; padding: 0 8px; background: rgb(255 253 246 / .75); color: var(--mx-ink); font-size: 14px; white-space: nowrap; }
-.mx-stop.t-button { flex: none; width: 40px; filter: grayscale(1); opacity: .7; } .mx-stop.mx-on.t-button { background: #fff; filter: none; opacity: 1; box-shadow: 0 0 0 3px var(--t-accent); }
+.mx-stop.t-button { flex: none; opacity: .72; } .mx-stop.mx-on.t-button { background: #fff; opacity: 1; box-shadow: 0 0 0 3px var(--t-accent); }
 .mx-buttons .t-end { min-height: 58px; font-size: 20px; line-height: 1.1; }
 /* On the line between the two sides, where it covers nothing that can be the answer; in a fight, just over the hand. */
 .mx-asked { left: 50%; bottom: calc(100% - (var(--far) + var(--row) + var(--mid) / 2)); translate: 0 50%; z-index: 13; display: flex; align-items: center; gap: 14px; max-width: min(760px, 94cqw); padding: 7px 20px 7px 8px; border-radius: 14px; background: var(--mx-paper); box-shadow: 0 10px 34px rgb(20 14 30 / .35); transform: translateX(-50%); }
 .mx[data-fight] .mx-asked, .mx-asked[data-kind=mulligan] { translate: none; bottom: calc(100% - (var(--far) + 2 * var(--row) + var(--mid) + var(--near)) - 6px); }
 .mx-asked p { font: 700 20px/1.25 var(--t-font); }
 .mx-asked-from { flex: none; width: 62px; height: 46px; overflow: hidden; border-radius: 8px; }
-.mx-answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .mx-answers .t-button { background: #ece7da; color: var(--mx-ink); } .mx-answers .t-main { background: var(--t-accent); color: var(--t-accent-ink); }
+.mx-answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .mx-answers .t-button { min-height: 48px; font-size: 19px; background: #ece7da; color: var(--mx-ink); } .mx-answers .t-main { background: var(--t-accent); color: var(--t-accent-ink); }
 .mx-new-hand { display: grid; } .mx-new-hand small { font-weight: 500; font-size: 13px; }
 .mx-asked[data-kind=mulligan] { padding: 14px 20px; } .mx-asked[data-kind=mulligan] .mx-answers { margin: 0; } .mx-asked[data-kind=mulligan] .t-button { min-height: 54px; font-size: 19px; }
 
@@ -208,7 +226,7 @@
   .mx-beside { gap: 4px; } .mx-small.t-button { min-height: 44px; font-size: 13px; }
   .mx-stack { right: 6px; width: 104px; top: 38cqh; } .mx-item { width: 104px; } .mx-item:not([data-next]) { width: 92px; margin-right: 12px; } .mx-item + .mx-item { margin-top: -120px; }
   .mx-ability { font-size: 11px; } .mx-ability .t-painting { height: 54px; }
-  .mx-asked { width: max-content; } .mx-asked p { font-size: 16px; } .mx-asked-from { width: 56px; height: 44px; }
+  .mx-asked { width: max-content; } .mx-asked[data-kind=mulligan] { width: min(94cqw, 380px); } .mx-asked[data-kind=mulligan] > div, .mx-asked[data-kind=mulligan] .mx-answers { width: 100%; flex-wrap: nowrap; } .mx-asked[data-kind=mulligan] .t-button { flex: 1; padding: 6px 8px; font-size: 17px; } .mx .mx-asked:not([data-kind=mulligan]) { translate: none; bottom: 88px; } .mx-asked p { font-size: 16px; } .mx-asked-from { width: 56px; height: 44px; }
   .mx-buried { bottom: 26cqh; max-width: 98cqw; overflow-x: auto; justify-content: flex-start; } .mx-buried-card { flex: none; width: 92px; }
   .mx-again { bottom: 60px; } .mx-again-card { width: 50px; }
   .mx-use { padding: 12px; font-size: 14px; white-space: normal; }

@@ -1,12 +1,12 @@
 /** A Trader is a balloon on a rope: its Debt is the air in it. Under it stand its Attack, its Credit and its Health, and each can be touched. */
 import type { CSSProperties } from 'react';
 import { MoveButton, Stat, Thing, usePlay } from '../../kit';
-import type { Move } from '../../types';
+import { isUnsure, type Move } from '../../types';
 import { sprite } from './art';
 import type { Layout, Spot } from './layout';
 import { slipWidth } from './layout';
 import { Drawn, Fitted, Sign, Slip, Star } from './signs';
-import { list, num, type Card, type FinanceBoard } from './types';
+import { drawn, list, num, type Card, type FinanceBoard } from './types';
 
 const mine = (moves: Move[], id: string, kind: string) => moves.filter((m) => m.kind === kind && m.source === id);
 
@@ -45,13 +45,13 @@ function Credit({ id, card, debt, lay, room }: { id: string; card: Card; debt: n
 
 export function Trader({ id, ghost, spot, lay, z }: { id: string; ghost: boolean; spot: Spot; lay: Layout; z: number }) {
   const { board, table, preview, card: find } = usePlay<FinanceBoard>();
-  const card = find(id);
+  const card = drawn(find(id));
   if (!card) return null;
   const { phone, u } = lay;
   const who = card.side === 'foe' ? 'foe' : 'you';
   const then = preview?.board as FinanceBoard | undefined;
   const debt = num(then?.cards[id]?.debt) ?? card.debt ?? 0;
-  const attack = then?.attack !== undefined ? then.attack : board.attack;
+  const attack = then?.attack === undefined || isUnsure(then.attack) ? board.attack : then.attack;
   const lined = !!attack && list(attack.line).includes(id);
   const active = board.active === who;
   const rest = !lined && (card.spent || (card.just_came && active && !card.can_attack)) && !ghost;
@@ -69,7 +69,7 @@ export function Trader({ id, ghost, spot, lay, z }: { id: string; ghost: boolean
     <Thing
       id={id} ghost={ghost} className="fi-trader" data-who={who} data-lined={lined ? '' : undefined} data-rest={rest ? '' : undefined}
       label={`${card.called ?? card.name}, ${card.attack} Attack, ${card.health} Health, ${debt} Debt`}
-      style={{ left: spot.x - wide / 2, top: spot.y + step - h, width: wide, height: h + foot, zIndex: z, '--h': `${h}px`, '--rope': `${who === 'you' ? lay.ledge - spot.y - step + h * 0.2 : 230 * u}px` } as CSSProperties}
+      style={{ left: spot.x - wide / 2, top: spot.y + step - h, width: wide, height: h + foot, '--z': z, '--h': `${h}px`, '--rope': `${who === 'you' ? lay.ledge - spot.y - step + h * 0.2 : 230 * u}px` } as CSSProperties}
     >
       <i className="fi-rope" />
       <span className="fi-body" style={{ '--sway': `${(z * 0.73) % 4}s` } as CSSProperties}>

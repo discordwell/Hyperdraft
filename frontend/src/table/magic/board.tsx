@@ -8,6 +8,7 @@ import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSP
 import type { Move, Who } from '../types';
 import type { BoardProps } from '../module';
 import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Stat, Thing, usePlay } from '../kit';
+import { Blows } from './Blows';
 import { Face } from './face';
 import { plain, type Dress } from './dress';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
@@ -21,8 +22,9 @@ const Worn = createContext<Dress>(plain);
 
 /** A creature: its painting, its name, its words, and power and toughness as they are now. */
 function Creature({ id, ghost = false, doom, mark, same }: { id: string; ghost?: boolean; doom?: boolean; mark?: ReactNode; same?: boolean }) {
-  const { card: find, board } = usePlay<MagicBoard>();
+  const { card: find, board, preview } = usePlay<MagicBoard>();
   const card = find(id);
+  const hurt = ((preview?.board as MagicBoard | undefined)?.cards[id]?.damage ?? 0) - (card?.damage ?? 0);
   const worn = board.you.others.concat(board.foe.others).filter((o) => board.cards[o]?.on === id);
   const [p, t] = card?.base ?? [];
   const more = (now: number | undefined, printed: number | undefined) => (now === undefined || printed === undefined || now === printed ? undefined : now > printed ? 'up' : 'down');
@@ -44,6 +46,7 @@ function Creature({ id, ghost = false, doom, mark, same }: { id: string; ghost?:
         )}
         {!!counters && <span className="mx-counters" title={`${counters} +1/+1 counters`}><Stat of={`${id}.counters.+1/+1`}>+</Stat></span>}
         {!!card?.damage && <span className="mx-damage" title="Damage this turn"><Stat of={`${id}.damage`} good="down" floats={false} /></span>}
+        {hurt > 0 && !doom && <span className="mx-damage mx-hurt">−{hurt}</span>}
       </span>
       {doom && <span className="mx-skull"><Skull /></span>}
       {mark}
@@ -248,6 +251,13 @@ export function Uses() {
   );
 }
 
+/** What is asked for, in the words that stand on the card that asks: "Exile another target permanent." */
+function asking(prompt: string, text = ''): string {
+  const part = text.replace(/ ?\([^)]*\)/g, '').split(/\n|(?<=\.) /).find((s) => s.toLowerCase().includes(prompt.toLowerCase()));
+  const said = part?.replace(/^(When|Whenever|At)\b[^,]*, /, '').replace(/ ?—$/, '') ?? '';
+  return prompt.length < 5 || !said || said.length > 130 ? prompt : said[0].toUpperCase() + said.slice(1);
+}
+
 /** A question the game asks, with the answers that are on no card. */
 export function Asked() {
   const { board, table, card } = usePlay<MagicBoard>();
@@ -259,15 +269,15 @@ export function Asked() {
     <div className="mx-asked" data-kind={ask.kind}>
       {source && <span className="mx-asked-from" data-look={ask.source!}><Painting art={drawn(source.art)} width={90} /></span>}
       <div>
-        {ask.kind !== 'mulligan' && <p>{withSigns(ask.prompt)}</p>}
-        {words.length > 0 && <div className="mx-answers">{words.map((m) => <MoveButton key={m.id} move={m} className={m.kind === 'keep' ? 't-main' : ''}>{answerOf(m)}</MoveButton>)}</div>}
+        {ask.kind !== 'mulligan' && <p>{withSigns(asking(ask.prompt, source?.text))}</p>}
+        {words.length > 0 && <div className="mx-answers">{words.map((m) => <MoveButton key={m.id} move={m} className={m.kind === 'keep' ? 't-main' : ''}>{answerOf(m, source?.name)}</MoveButton>)}</div>}
       </div>
     </div>
   );
 }
 
 const SHORT: Record<string, string> = { '["pick",true]': 'Yes', '["pick",false]': 'No', '["pick",null]': 'None' };
-const answerOf = (m: Move): ReactNode => (m.kind === 'mulligan' ? <span className="mx-new-hand">New hand<small>seven cards, and each time one goes to the bottom</small></span> : SHORT[m.kind]) ?? SHORT[m.id] ?? m.label;
+const answerOf = (m: Move, asks = ''): ReactNode => (m.kind === 'mulligan' ? <span className="mx-new-hand">New hand<small>seven cards, and each time one goes to the bottom</small></span> : SHORT[m.kind]) ?? SHORT[m.id] ?? withSigns(m.label.replace(`${asks}: `, ''));
 
 const BESIDE = ['send_all', 'combat', 'end'];
 const WORDS: Record<string, string> = { send_all: 'All attack', combat: 'To combat', end: 'End turn' };
@@ -283,7 +293,7 @@ function Buttons() {
     <div className="mx-buttons">
       <div className="mx-beside">
         {moves.filter((m) => BESIDE.includes(m.kind) && m !== main).map((m) => <MoveButton key={m.id} move={m} className="mx-small">{WORDS[m.kind]}</MoveButton>)}
-        {hold && <MoveButton move={hold} className={`mx-small mx-stop ${wary ? 'mx-on' : ''}`}><span title={hold.label} aria-hidden>✋</span><span className="mx-hidden">{hold.label}</span></MoveButton>}
+        {hold && <MoveButton move={hold} className={`mx-small mx-stop ${wary ? 'mx-on' : ''}`}><span title={hold.label} aria-hidden>Ask me</span><span className="mx-hidden">{hold.label}</span></MoveButton>}
       </div>
       <Controls />
     </div>
@@ -360,6 +370,7 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
         <Heaps who="you" side={board.you} />
       </div>
       <Stack />
+      <Blows />
       <Hand className="mx-hand" fan={9}>{(c) => <Face id={c.id} card={card(c.id)} size="hand" />}</Hand>
       <Buried />
       <Buttons />
