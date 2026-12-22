@@ -12,3 +12,7 @@ Resting still rounds
 6. The side was still too pale. Added dark promenade cliff faces, bright continuous promenade lines and stronger district lights. This is the baseline still.
 
 Ugliest things after round six are the intentionally simple cloud forms, the repeated block vocabulary in the far city, and the gun flashes still reading as bright beads before the full volley is seen.
+
+Stranger test on `rest-v2.png`
+
+The stranger answered roughly 1 kilometre, perhaps 1–1.5 km, inferred from the cropped ends and the ship's height compared with the skyline. They called it a city-sized futuristic aircraft carrier or ocean liner. The answer is in kilometres, but the estimate is low. A row of 180 m craft and clearer 700 m turret bodies were added for the next still.

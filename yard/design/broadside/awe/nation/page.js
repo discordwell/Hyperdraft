@@ -193,13 +193,23 @@ for (const z of [-5400, -2700, 0, 2700, 5400]) {
   const base = new T.Mesh(new T.CylinderGeometry(350, 390, 120, 24), greenMat); base.position.set(850, 1075, z); shipVisual.add(base)
   const cap = new T.Mesh(new T.CylinderGeometry(250, 280, 50, 24), hullBrightMat); cap.position.set(850, 1145, z); shipVisual.add(cap)
   const barrel = new T.Mesh(new T.CylinderGeometry(55, 70, 700, 12), hullBrightMat); barrel.rotation.z = Math.PI / 2; barrel.position.set(1320, 1100, z); shipVisual.add(barrel)
-  const door = box(shipVisual, 32, 205, 200, 1310, 480, z, deepMat)
-  const flash = new T.Mesh(new T.SphereGeometry(125, 12, 8), fireMat); flash.scale.set(1.8, .65, .65); flash.position.set(1710, 1100, z); flash.visible = false; shipVisual.add(flash)
-  const ray = line([new T.Vector3(1380, 1100, z), new T.Vector3(2200, 1100, z)], new T.LineBasicMaterial({ color: '#e4f5d1', transparent: true, opacity: .9, blending: T.AdditiveBlending })); ray.visible = false; shipVisual.add(ray)
+  const door = box(shipVisual, 32, 205, 200, 1450, 520, z, deepMat)
+  box(shipVisual, 18, 228, 220, 1474, 520, z, greenMat)
+  const flash = new T.Mesh(new T.SphereGeometry(125, 12, 8), fireMat); flash.scale.set(1.8, .65, .65); flash.position.set(1870, 1100, z); flash.visible = false; shipVisual.add(flash)
+  const ray = line([new T.Vector3(1510, 1100, z), new T.Vector3(2450, 1100, z)], new T.LineBasicMaterial({ color: '#e4f5d1', transparent: true, opacity: .9, blending: T.AdditiveBlending })); ray.visible = false; shipVisual.add(ray)
   const glow = box(shipVisual, 70, 20, 820, 1300, 970, z, new T.MeshBasicMaterial({ color: '#bceec6', transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false })); gunGlow.push(glow)
   turrets.push({ z, door, flash, ray })
 }
 const sideBurn = box(shipVisual, 20, 24, 15000, 1315, 520, 0, new T.MeshBasicMaterial({ color: '#c9edc7', transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }))
+
+// A row of ordinary 180 m craft beside her makes the metre ladder visible.
+const fleet = new T.Group(); scene.add(fleet)
+for (let i = 0; i < 15; i++) {
+  const craft = new T.Group(); craft.position.set(1900 + (i % 3) * 230, 770 + (i % 4) * 55, -6200 + i * 880)
+  box(craft, 180, 24, 44, 0, 0, 0, greenMat); box(craft, 68, 18, 30, 0, 22, -4, hullBrightMat); box(craft, 12, 12, 20, 0, 40, -10, glowMat); craft.rotation.y = i % 2 ? .04 : -.03; fleet.add(craft)
+}
+// a few nearer tenders are still small enough to read as people-scale motes
+for (let i = 0; i < 9; i++) { const tender = new T.Mesh(new T.BoxGeometry(42, 12, 18), greenMat); tender.position.set(2450 + (i % 3) * 38, 610 + (i % 3) * 22, -4200 + i * 900); fleet.add(tender) }
 
 // Small 180 m ship crosses under the bow and fires once.
 const scout = new T.Group(); scene.add(scout)
@@ -283,7 +293,7 @@ orderBar.addEventListener('click', (e) => { const b = e.target.closest('button')
 canvas.addEventListener('pointerdown', () => { if (activeAt(now)) fastForward(); else issue('ahead') })
 addEventListener('keydown', (e) => { if (e.key === 'm' || e.key === 'M') { muted = !muted; if (audio) muted ? audio.suspend() : audio.resume(); return } if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); fastForward(); return } const k = e.key.toLowerCase(); if (k === 'a' || e.key === 'ArrowLeft') issue('port'); else if (k === 'd' || e.key === 'ArrowRight') issue('starboard'); else if (k === 'w' || e.key === 'ArrowUp') issue('ahead'); else if (k === 'f' || e.key === 'Enter') issue('fire') })
 
-function resize() { width = innerWidth; height = innerHeight; renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix(); camera.position.set(8600, 1050, 6800); camera.lookAt(0, 420, 0); camera.updateMatrixWorld() }
+function resize() { width = innerWidth; height = innerHeight; renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix(); camera.position.set(7200, 1700, 11800); camera.lookAt(0, 420, 0); camera.updateMatrixWorld() }
 addEventListener('resize', resize); resize()
 if (q.get('scene') === 'fire') issue('fire'); if (q.get('scene') === 'ahead') issue('ahead'); if (q.get('scene') === 'fire') now = +(q.get('clock') ?? q.get('t') ?? 1.7)
 window.setClock = (seconds) => { now = +seconds || 0; animate(now); render() }; window.issue = issue; window.fastForward = fastForward
