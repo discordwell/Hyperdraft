@@ -354,17 +354,17 @@ Each thing a deck can run on has cards that make it, cards that spend it, and ca
 | **Grind** | | Layback, Body Armour, Caveman | Bluntslide, Pop Out, Feeble |
 | **Hands** | | | Fingerflip, Nosebone, and Look, No Hands |
 
-## Eight decks, as a player tells them
+## Nine decks, as a player tells them
 
 None is named for a kind of trick. The sums are the game's own, at a spot that favours neither spin nor grind.
 
 **The slam deck.** "I fall on purpose. Slam Section and Loose Board are out. Hospital Flip is 12 points and a fall, and the fall hands me two cards and an energy. Drop In is three cards and another fall. Then a second Hospital Flip and two Kickflips. That's three falls for 12 health. I drew nine cards, Loose Board did 32, the Swellbow gave me 30 Block, and I landed 105 with 4 energy left. I start the next turn with none, so there had better not be one."
 Cards: Slam Section, Loose Board, Hospital Flip, Drop In, Disaster, Crash Test, Take the Hit, Handplant. Parts: Swellbow, Knee Pads, Loose Trucks.
 
-**The purse.** "I had 150 coin and three flips that land for 60. An Energy Drink pays for them and leaves me two energy over. Put Money on It once and they land for 120. Mine was fixed, so I put down everything I had, 140, and landed 480. Then I walked straight past the shop."
-Cards: Energy Drink, Put Money on It, Hush Money, Lunch Money, Photo Incentive, Cover Shot, Whiplash Claim. Parts: Bail Money, Sponsor's Sticker, Hat on the Ground, and The Strongbox, which wants you to keep it. The same 140 is 28 on every landing.
+**The purse.** "150 coin, and Money Talks goes out first. An Energy Drink pays for a Double Flip and a Kickflip, and that's a landing of 61. Then Put Money on It, and I put on all I have, 140. Every coin is a point and every ten is one more on the multiplier. It lands for 2,756. I haven't a coin left, so I walk straight past the shop."
+Cards: Money Talks, Energy Drink, Put Money on It, Hush Money, Lunch Money, Photo Incentive, Cover Shot, Whiplash Claim. Parts: Bail Money, Sponsor's Sticker, Hat on the Ground, and The Strongbox, which wants you to keep it.
 
-**The full hand.** "Nine cards and 3 energy, and I like it that way. Show Off with eight left is 35 points. Juggling Act with seven left is eight flips. Hold My Drink with six left, and I land 176. Next turn I have 9 energy, and with Cargo Shorts the six are still there."
+**The full hand.** "Nine cards and 3 energy, and I like it that way. Show Off with eight left is 35 points. Juggling Act with seven left is eight flips, and that would land for 153. Hold My Drink with six left, and it lands for 440. With Cargo Shorts those six are still there next turn."
 Cards: Show Off, Juggling Act, Hold My Drink, Blindside, Call It a Night, Curl Up, Too Cool, Easy Come, Eat It. Parts: Cargo Shorts, Thin Soles, Shopping Cart.
 
 **The deck of twelve.** "Two Styles down, ten cards going round. Overrotate puts up two spins. Scout finds the pile empty, so the deck goes round: 2 energy, and two spins are four. Stalefish, White Knuckles, Switch Up, and it goes round again: 2 more energy, and everything on the bar doubles. A 360 on top and I land 192 with 4 energy left. Offer me a card. Go on."
@@ -379,10 +379,13 @@ Cards: Slow Grind, Hung Up, No Comply, Backspin, Run It Back, Broken Record, Blu
 **The burner.** "The bar is there to be burnt. Shrapnel and Easy Come are out. Kitchen Sink puts up all four kinds and Push turns them into 4 energy. That's 32 damage. Overrotate, Hang On, Rail Ride, and Powerslide burns those five for Block. I did 72 damage and never landed. I hold 28 Block and 4 energy, and I draw nine more cards next turn."
 Cards: Push, Shrapnel, Easy Come, Powerslide, Bank It, Kitchen Sink, Too Easy, It's All a Ledge. Part: Sawdust.
 
-**The one that never lands.** "Six tricks up, five grinds on the bar, three foes. I ride. Noise Complaint is 24 to each of them, Rot is 30, and they close in for 8, so Pit Pass gives each of them 16. That's 210, and I still have the line."
+**The one that never lands.** "Three foes. Noise Complaint and Rot are out, then Hangtime, and I only play the rest to stay up. My third ride takes 78 off each of them. My fourth takes 138. By then the line would land for 3,311, and I still have no reason to land it."
 Cards: Noise Complaint, Rot, Rail Burn, Axle Stall, Hurricane, Shrapnel, Ledge Hog, Let It Ride, Hangtime. Parts: Pit Pass, The Provost's Whistle, Training Wheels, Long Ride Home.
 
-Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd Surf, Tough Crowd, Barricade, Dominoes, Cannonball, and the Crossed Ledger, which turns the Bailiffs you owe on everyone else. **The blood deck** is Seeing Stars, Primo, Break a Leg, Sleep When You're Dead, Knee Pads and Blood Tape. **The Styles deck** is any three Styles with Steeze, Encore and Pro Model.
+**The crowd.** "Suet stands there alone, and that's no good to me. Say Yes: two Bailiffs walk in, and I have 2 more energy and two cards. Crowd Surf, Tough Crowd, Dominoes, Barricade for 18 Block, and I ride. Now a Kickflip, and Cannonball lands the lot on all three. Both Bailiffs go down, and Dominoes takes what each of them started with off Suet as well. That's 429 off him on my second turn."
+Cards: Say Yes, Crowd Surf, Tough Crowd, Barricade, Dominoes, Cannonball, Come At Me, Chicken. Parts: Crossed Ledger, which turns the Bailiffs you owe on everyone else, and Pit Pass.
+
+Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break a Leg, Sleep When You're Dead, Knee Pads and Blood Tape. **The Styles deck** is any three Styles with Steeze, Encore and Pro Model.
 
 ## Hard edges, decided
 

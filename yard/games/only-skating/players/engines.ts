@@ -33,14 +33,14 @@ export const ENGINES: Readonly<Record<string, readonly CardKey[]>> = {
   flip2: ["clean_catch", "ghost_ride", "kitchen_sink", "everything_at_once", "sticky_feet", "quick_feet"],
 };
 
-/** Nine cards and two parts of a plan, as a run that found it holds them at Act 2's boss: each kind of trick, the long ride, and the pool page's own decks (docs/yard/only-skating/pool.md, "Eight decks"). */
+/** Nine cards and two parts of a plan, as a run that found it holds them at Act 2's boss: each kind of trick, the long ride, and the pool page's own decks (docs/yard/only-skating/pool.md, "Nine decks"). */
 export const PLANS: Readonly<Record<string, { readonly cards: readonly CardKey[]; readonly parts: readonly PartKey[] }>> = {
   spins: { cards: ["frontside_180", "three_sixty", "windmill", "blur", "overrotate", "big_spin", "vertigo", "red_mist", "storm_eye"], parts: ["bell_metal_bearings", "marble_bearings"] },
   big: { cards: ["three_sixty", "overrotate", "carve", "kinetic", "cover_shot", "did_you_see_that", "blur", "where_am_i", "backspin"], parts: ["bell_metal_bearings", "marble_bearings"] },
   flips: { cards: ["kickflip", "double_flip", "sticky_feet", "quick_feet", "showboat", "clean_catch", "double_take", "tre_flip", "nightmare_flip"], parts: ["bolts", "brass_kicktail"] },
   grinds: { cards: ["handrail", "darkslide", "caveman", "jersey_barrier", "axle_stall", "layback", "bluntslide", "ledge_hog", "sparks"], parts: ["organ_trucks", "toe_caps"] },
   grips: { cards: ["hang_on", "stalefish", "roast_beef", "break_a_leg", "hold_tight", "late_grab", "ambidextrous", "look_no_hands", "death_grip"], parts: ["grip_tape_halo", "slate_tape"] },
-  ride: { cards: ["let_it_ride", "long_way_round", "slow_grind", "handrail", "barricade", "hurricane", "chicken", "hangtime", "bomb_the_hill"], parts: ["long_ride_home", "training_wheels"] },
+  ride: { cards: ["let_it_ride", "long_way_round", "slow_grind", "handrail", "barricade", "hurricane", "chicken", "hangtime", "bomb_the_hill"], parts: ["long_ride_home", "pit_pass"] },
   slam: { cards: ["slam_section", "loose_board", "hospital_flip", "hospital_flip", "drop_in", "disaster", "crash_test", "take_the_hit", "handplant"], parts: ["swellbow", "knee_pads"] },
   purse: { cards: ["energy_drink", "put_money_on_it", "hush_money", "lunch_money", "photo_incentive", "cover_shot", "whiplash_claim", "money_talks", "double_flip"], parts: ["bail_money", "sponsors_sticker"] },
   hand: { cards: ["show_off", "juggling_act", "hold_my_drink", "blindside", "call_it_a_night", "curl_up", "too_cool", "easy_come", "eat_it"], parts: ["cargo_shorts", "thin_soles"] },
