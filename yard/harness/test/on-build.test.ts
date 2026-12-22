@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { testVolume } from "../run/disk.ts";
 import type { BuildReader } from "../run/on-build.ts";
-import { commitOf, copyBuild, copyBytes, readOnBuild, runOnBuild } from "../run/on-build.ts";
+import { commitOf, copyBuild, copyBytes, readOnBuild, runOnBuild, standIns } from "../run/on-build.ts";
 import { stateHash } from "../../packages/protocol/src/runlog/hash.ts";
 import { CONFIG_DIR, run as git } from "./stage/scratch.ts";
 import { YARD } from "./toy.ts";
@@ -157,6 +157,13 @@ writeFileSync(join(out, "read.json"), JSON.stringify(read));
   git(repo, ["commit", "-qm", "a build with an old reader"]);
   return git(repo, ["rev-parse", "--short=8", "HEAD"]).trim();
 }
+
+describe("a run whose build's commit was never pushed", () => {
+  it("is read on another build of the same game and content that the repository holds, and on no other", () => {
+    const wrote = (commit: string, contentHash: string, game = "toy") => ({ game, commit, contentHash, schema: 1 });
+    expect([...standIns(repo, [wrote("deadbee1", "hash-b"), wrote(A, "hash-a"), wrote("deadbee2", "hash-a"), wrote("deadbee3", "hash-a", "other")])]).toEqual([["deadbee2", A]]);
+  });
+});
 
 describe("a build whose client and run reader have a fault since mended", () => {
   const C = writeOldReader(repo, "");

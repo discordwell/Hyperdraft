@@ -24,6 +24,28 @@ export function commitOf(build: string | null): { readonly commit: string; reado
   return { commit: build.replace(/-dirty$/, ""), dirty: build.endsWith("-dirty") };
 }
 
+/** Whether the repository holds the commit. */
+export const holdsCommit = (repo: string, commit: string): boolean => gitTry(repo, ["cat-file", "-e", `${commit}^{commit}`]).code === 0;
+
+/** The build a run log's header names, and the game. */
+export type Wrote = { readonly game: string; readonly commit: string; readonly contentHash: string; readonly schema: number };
+
+/**
+ * For each build of `wrote` whose commit the repository does not hold (a checkpoint that was never pushed), another of
+ * them it does hold, of the same game, content and schema: the same rules, so it can replay the runs. The replay itself
+ * says whether it did: it checks the hashes the log carries.
+ */
+export function standIns(repo: string, wrote: readonly Wrote[]): ReadonlyMap<string, string> {
+  const held = new Map([...new Set(wrote.map((w) => w.commit))].map((c) => [c, holdsCommit(repo, c)]));
+  const same = (a: Wrote, b: Wrote): boolean => a.game === b.game && a.contentHash === b.contentHash && a.schema === b.schema;
+  const out = new Map<string, string>();
+  for (const w of wrote) {
+    const other = held.get(w.commit) === true ? undefined : wrote.find((o) => held.get(o.commit) === true && same(o, w));
+    if (other !== undefined) out.set(w.commit, other.commit);
+  }
+  return out;
+}
+
 /** What of a commit's yard folder is copied: its code. Art, notes, runs and recorded playtests are left out. */
 const LEFT_OUT = ["yard/packages/client/public", "yard/playtests", "yard/notes", "yard/runs", "yard/node_modules"] as const;
 
@@ -254,7 +276,7 @@ function unpack(repo: string, commit: string, root: string, paths: readonly stri
  * copy that cannot be made. The caller removes it.
  */
 export function copyBuild(o: Pick<OnBuildOptions, "repo" | "commit" | "yard" | "scratch" | "volume" | "floor">): BuildCopy | { readonly why: string } {
-  if (gitTry(o.repo, ["cat-file", "-e", `${o.commit}^{commit}`]).code !== 0) return { why: `its build's commit ${o.commit} cannot be found in this repository` };
+  if (!holdsCommit(o.repo, o.commit)) return { why: `its build's commit ${o.commit} cannot be found in this repository` };
   const bytes = copyBytes(o.repo, o.commit);
   const base = o.scratch ?? tmpdir();
   mkdirSync(base, { recursive: true });
