@@ -1,0 +1,62 @@
+// The last page's two pictures: the same water and the same three beacons, all answered, or only those the run lit.
+
+import { FLAME, H, Paint, W, nights } from "./kit.ts";
+import { beam, lampOf, shore, tower } from "./places.ts";
+
+const SEA = 326;
+/** Each tower: where its foot stands, its height, and the rock under it. */
+const TOWERS = [[250, SEA - 14, 262, 230], [980, SEA - 8, 140, 130], [1330, SEA - 6, 88, 90]] as const;
+
+export function won(): string {
+  const p = new Paint(nights[1], SEA, 21);
+  p.sky({ x: 640, y: 92, r: 34 }, 0.6);
+  const lamps = TOWERS.map(([x, y, h]) => [x, lampOf(y, h)] as const);
+  p.add(beam(p, ...lamps[0]!, 4, 1300, 4.5, 0.85), beam(p, ...lamps[1]!, 185, 900, 5, 0.75), beam(p, ...lamps[1]!, 3, 700, 4, 0.5), beam(p, ...lamps[2]!, 188, 1000, 5, 0.65));
+  const far = shore(p, 2) + TOWERS.map(([x, y, h, rock]) => tower(p, x, y, h, true, { rock })).join("");
+  p.add(far);
+  p.haze(0.45);
+  // The ferry, her row of windows and the one light held up at her rail.
+  const [x, y] = [610, SEA + 40];
+  const hull = `M${x - 176} ${y - 40}L${x + 150} ${y - 34}Q${x + 172} ${y - 34} ${x + 186} ${y - 56}Q${x + 172} ${y - 6} ${x + 140} ${y + 8}H${x - 150}Q${x - 176} ${y - 8} ${x - 176} ${y - 40}Z`;
+  const smoke = [0, 1, 2, 3, 4].map(i => `<ellipse cx="${x - 60 - i * 46}" cy="${y - 150 - i * 15}" rx="${24 + i * 14}" ry="${11 + i * 5}" opacity="${0.32 - i * 0.055}"/>`).join("");
+  const ferry = `<g fill="${p.night.haze}" filter="${p.soft(7)}">${smoke}</g>` +
+    p.solid(`M${x - 40} ${y - 88}L${x - 36} ${y - 142}H${x - 8}L${x - 4} ${y - 88}Z`, ["#6b3b46", "#2c1c30"], { cool: [3, 0], more: `<rect x="${x - 44}" y="${y - 130}" width="44" height="10" fill="${FLAME.glow}" opacity=".5"/>` }) +
+    p.solid(`M${x - 128} ${y - 40}V${y - 74}H${x + 82}L${x + 94} ${y - 40}Z`, [p.night.far, p.night.mid], { cool: [2, 3] }) + p.solid(`M${x - 76} ${y - 72}V${y - 98}H${x + 44}L${x + 52} ${y - 72}Z`, [p.night.far, p.night.mid], { cool: [2, 3] }) +
+    p.solid(hull, [p.night.mid, p.night.deep], { cool: [1, 4], hot: { x: x + 140, y: y - 60, r: 150 }, edge: [0, 4] }) +
+    `<g fill="${FLAME.glow}">${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="${x - 116 + i * 25}" y="${y - 64}" width="13" height="13" rx="2"/>`).join("")}${[0, 1, 2, 3].map(i => `<rect x="${x - 62 + i * 27}" y="${y - 91}" width="14" height="11" rx="2"/>`).join("")}</g>` +
+    `<path d="M${x + 118} ${y - 36}v-46M${x - 176} ${y - 52}H${x - 126}M${x + 92} ${y - 50}H${x + 172}M${x + 60} ${y - 98}V${y - 168}M${x + 60} ${y - 160}L${x + 180} ${y - 52}" stroke="${p.night.near}" stroke-width="3"/>` +
+    // Her, at the rail, with her light up.
+    `<path d="M${x + 140} ${y - 38}q-9 -14 -4 -30q-11 -8 -20 -2q6 8 18 12M${x + 140} ${y - 38}q10 -14 5 -30q9 -7 16 -2q-4 9 -14 12" fill="${p.night.near}"/><circle cx="${x + 140}" cy="${y - 72}" r="7" fill="${p.night.near}"/><path d="M${x + 142} ${y - 62}L${x + 156} ${y - 92}" stroke="${p.night.near}" stroke-width="4"/>`;
+  p.water(far + ferry);
+  p.add(ferry, p.glow(x + 158, y - 98, 130, 0.95), p.lantern(x + 158, y - 88, 22), ...lamps.map(([lx, ly], i) => p.glow(lx, ly, [210, 120, 80][i]!, 0.95)));
+  p.glitter(x + 150, 260, 60, FLAME.glow, 0.8, y + 12);
+  p.glitter(x - 20, 80, 220, FLAME.glow, 0.42, y + 12);
+  TOWERS.forEach(([lx, ly, h], i) => p.glitter(lx, [260, 170, 120][i]!, h * 0.22, FLAME.glow, 0.6, ly + 14));
+  p.add(p.foam(x - 190, x + 180, y + 9, 0.6));
+  // Pip on the near rock, his light up to hers.
+  const hot = { x: 1420, y: 352, r: 260 };
+  p.add(p.rock(1180, 540, 560, 138, { hot }), p.pip(1420, 412, 132, { flip: true, pose: "play" }), p.sparks(1390, 330, 200, 220, 36, FLAME.glow));
+  p.add(`<rect y="600" width="${W}" height="${H - 600}" fill="${p.lin([[0, p.night.deep, 0], [1, p.night.deep, 0.85]])}"/>`);
+  return p.svg();
+}
+
+/** The beacons of the acts before this one still burn: they are what the run leaves. */
+export function lost(act: number): string {
+  const p = new Paint(nights[1], SEA, 21);
+  p.sky({ x: 640, y: 130, r: 50 }, 0.5);
+  const lamps = TOWERS.slice(0, act - 1).map(([x, y, h]) => [x, lampOf(y, h)] as const);
+  lamps.forEach(([x, y], i) => p.add(beam(p, x, y, [4, 185][i]!, [1300, 900][i]!, 4.5, 0.6)));
+  const far = shore(p, 2) + TOWERS.map(([x, y, h, rock], i) => tower(p, x, y, h, i < lamps.length, { rock })).join("");
+  p.add(far);
+  p.haze(0.3);
+  p.water(far);
+  p.glitter(640, 330, 74, p.night.moon, 0.62);
+  lamps.forEach(([x, y], i) => { p.add(p.glow(x, y, [210, 120][i]!, 0.9)); p.glitter(x, [260, 170][i]!, TOWERS[i]![2] * 0.22, FLAME.glow, 0.5, TOWERS[i]![1] + 14); });
+  p.add(p.rock(1120, 545, 620, 150, {}));
+  // The lantern on its side, one thread of smoke, and a wing.
+  p.add(`<g transform="translate(1452 412) rotate(74)">${p.lantern(0, 0, 74, false)}<path d="M-14 -52L-18 -10M15 -52L18 -10" stroke="${p.night.rim}" stroke-opacity=".6" stroke-width="2"/></g>`);
+  p.add(`<path d="M1516 384q-26 -34 -4 -66t2 -70q-18 -34 6 -70" stroke="${p.night.haze}" stroke-width="7" stroke-opacity=".4" fill="none" stroke-linecap="round" filter="${p.soft(4)}"/><path d="M1516 384q-26 -34 -4 -66t2 -70" stroke="${p.night.rim}" stroke-width="2.500" stroke-opacity=".6" fill="none"/>`);
+  p.add(p.pip(1368, 432, 112, { lit: false, pose: "hit" }));
+  p.add(`<rect y="580" width="${W}" height="${H - 580}" fill="${p.lin([[0, p.night.deep, 0], [1, p.night.deep, 0.85]])}"/>`);
+  return p.svg();
+}

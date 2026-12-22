@@ -180,6 +180,7 @@ function choiceFrames(g: Game, push: (id: string, s: GameState) => void) {
     return result;
   };
   const fight = play(run, "takeRelic:moth_flint");
+  startEncounter({ game: g, state: fight, log: createLog(false) }, { caseId: g.content.acts[0].coldOpens[0]!, soured: false, street: null });
   const choose = play(fight, "play:3");
   push("fight-choice", choose);
   push("fight-exhausted", play(play(choose, "chooseCard:7"), "doneChoosing"));
@@ -231,7 +232,6 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         seen.add(id);
         push(id, s);
         if (enemies === 1) push("fight-deck", s, ["drawer:deck"]);
-        if (enemies === 1 && o.run.map !== undefined) push("fight-map", s, ["drawer:map"]);
         if (enemies === 1) push("fight-hand-15", withHand(s, 15));
         if (enemies === 2) {
           push("fight-statuses", withEncounter(s, (enc) => {
