@@ -16,7 +16,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-#: Modules that call each other are compiled together.
+#: Modules that call each other are compiled together. The Dockerfile copies them into its stage ``cores``.
 CORES = {
     "hearthstone": ["src/engine/hearthstone_core.py", "src/ai/hearthstone/bot.py", "src/ai/hearthstone/judge.py"],
     "yugioh": ["src/engine/yugioh_core.py", "src/ai/yugioh/sense.py", "src/ai/yugioh/judge.py", "src/ai/yugioh/bot.py"],
@@ -82,5 +82,5 @@ if __name__ == "__main__":
         try:
             compiled(CORES[name], Path(sys.argv[1]).resolve())
             print(name, "compiled")
-        except subprocess.CalledProcessError:
-            print(name, "does not compile: plain Python it is")
+        except (subprocess.CalledProcessError, FileNotFoundError) as why:  # this game only: the others keep theirs
+            print(name, "does not compile: plain Python it is.", why)
