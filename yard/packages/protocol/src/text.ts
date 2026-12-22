@@ -623,11 +623,13 @@ function fence(v: FenceView, w: Words): string[] {
   // A first shelf that is traded for (core `FenceView.trade`) names no price: a card's rarity is what pays for it.
   const card = (c: FenceCardView, only: string, trade: boolean) => `  ${cardHead(c.card)}${rarityOf(c.card)}${only}, ${c.sold ? (trade ? "traded" : "sold") : trade ? "for a card of yours" : `${c.price} ${moneyWord(w)}`}: ${c.card.text}`;
   const { trade } = v;
+  // The card on the same tray, which comes with it (content `FenceDef.trays`).
+  const beside = (c: { readonly with?: CardFaceView }): string[] => (c.with === undefined ? [] : [`    with ${cardHead(c.with)}${rarityOf(c.with)}: ${c.with.text}`]);
   return [
     `${w.dayOffName.fence}:`,
     ...(trade === undefined ? [] : [`  Give a card of yours for one of the same rarity. A starting card and ${trade.starter} ${moneyWord(w)} pay for a common. What you get is as well made as the card you give.`]),
-    ...cardsForSale(v).map((c) => card(c.slot, c.shelf === "second" ? ", sold only here" : "", trade !== undefined && c.shelf === "first")),
-    ...v.relics.map((r) => `  ${r.name}, ${r.sold ? "sold" : `${r.price} ${moneyWord(w)}`}: ${r.text}`),
+    ...cardsForSale(v).flatMap((c) => [card(c.slot, c.shelf === "second" ? ", sold only here" : "", trade !== undefined && c.shelf === "first"), ...beside(c.slot)]),
+    ...v.relics.flatMap((r) => [`  ${r.name}, ${r.sold ? "sold" : `${r.price} ${moneyWord(w)}`}: ${r.text}`, ...beside(r)]),
     `  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} ${moneyWord(w)}`}`,
     // The cards whose last copy the removal keeps, and the game's why (Words.keptWhy; beast promise 14).
     ...(v.kept === undefined || v.kept.length === 0 ? [] : [`  Never your last ${orList(v.kept)}${w.keptWhy === undefined ? "" : `: ${w.keptWhy}`}.`]),

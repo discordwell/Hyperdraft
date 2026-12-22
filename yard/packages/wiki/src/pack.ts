@@ -279,6 +279,7 @@ export function packSource(g: PackGame, data: PackWikiData = {}, terms?: GameTer
     ...(data.exampleStyle === undefined ? {} : { exampleStyle: data.exampleStyle }),
     ...(data.lastAct === undefined ? {} : { lastAct: data.lastAct }),
     ...(data.foldsFrom === undefined ? {} : { foldsFrom: data.foldsFrom }),
+    ...(data.comesBack === undefined ? {} : { comesBack: data.comesBack }),
   };
 }
 
