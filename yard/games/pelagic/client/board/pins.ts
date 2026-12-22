@@ -61,10 +61,15 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
       const q = lamp(c);
       out.set("lamp", { x: q.x - 34, y: Math.max(22, q.y + 2), fade: c.fade });
     }
-    // Before whom he will eat, on the way his arm takes to it: what it puts on his strikes.
+    // Before whom he will eat, on the way his arm takes to it: what it puts on his strikes. Of his own, whose numbers stand
+    // close by on that way, before its head instead, where its strike would have gone.
     if (c !== null && b.hunter.fate?.word === "smallest") for (const x of b.hunter.fate.meals) {
       const a = body(x.who);
       if (a === null) continue;
+      if (!x.hers) {
+        out.set(`meal:${x.who}`, { x: a.x - lerp(a.w, a.h, clamp(a.lie)) * 0.5 - 28 / m.k, y: a.y, fade: a.fade });
+        continue;
+      }
       const to = jawsOf({ ...c, f: -1 });
       const d = Math.hypot(to.x - a.x, to.y - a.y) || 1;
       const off = Math.min(d * 0.6, Math.max(a.w, a.h) * 0.62 + 40);
