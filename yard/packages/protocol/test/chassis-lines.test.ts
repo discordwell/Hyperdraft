@@ -326,7 +326,7 @@ describe("the lead board's days ahead and its harder lead, in the game's words (
   const lead = (title: string, harder: boolean, redPencil: boolean) => ({ lead: title, title, text: "", hints: [], routes: [], lastDay: 4, reward: "15 gold.", pays: [], cold: "it goes cold.", goesCold: { cold: "day" }, redPencil, soured: false, sameCase: [], pushedOutNext: false, ...(harder ? { harder: true } : {}) });
   const board = (words: Partial<Words>): Observation => {
     const o = fight(words);
-    const screen = { view: "board", leads: [lead("The Quiet Yard", true, false), lead("Big Sal", true, true), lead("The Docks", false, false)], offDutyLeft: 0, offDutyNot: null, offDutyUsable: 0, restHeals: 0, mustFollow: null, noDaysOff: true, ahead: { day: 1, lastDay: 9, days: [{ day: 5, kind: "midpoint", name: "The Docks" }, { day: 9, kind: "boss", name: "The Ragman" }], people: { boss: { title: "The Ragman's Den", who: { name: "The Ragman" }, day: 9 }, midpoint: { title: "The Docks", who: null, day: 5 } } } };
+    const screen = { view: "board", leads: [lead("The Quiet Yard", true, false), lead("Big Sal", true, true), lead("The Docks", false, false)], offDutyLeft: 0, offDutyNot: null, offDutyUsable: 0, offDutyLosers: [], restHeals: 0, mustFollow: null, noDaysOff: true, ahead: { day: 1, lastDay: 9, days: [{ day: 5, kind: "midpoint", name: "The Docks" }, { day: 9, kind: "boss", name: "The Ragman" }], people: { boss: { title: "The Ragman's Den", who: { name: "The Ragman" }, day: 9 }, midpoint: { title: "The Docks", who: null, day: 5 } } } };
     return { ...o, legal: [], screen } as never;
   };
   it("says what lies ahead and marks a lead to a harder fight where the game words them, and nothing new where it does not", () => {
