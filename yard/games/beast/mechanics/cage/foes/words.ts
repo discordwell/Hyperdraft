@@ -30,7 +30,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   burns: ({ who }) => `${who} burns open the last cell you shut.`,
   eatsInside: ({ who }) => `${who} eats the noise, so nothing in the cage hears it.`,
   eatsOutside: ({ who }) => `${who} eats the noise, so nothing loose hears it.`,
-  stepsIn: ({ who, on }) => `${who} steps in front of ${on}, and the card lands on him.`,
+  stepsIn: ({ who, on }) => `${who} steps in front of ${on} and takes the card.`,
   tomorrow: ({ who }) => `${who} waits until tomorrow. It runs in with your next turn's first card.`,
 };
 

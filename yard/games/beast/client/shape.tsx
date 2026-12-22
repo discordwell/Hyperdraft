@@ -102,8 +102,8 @@ export type EndOffer = {
   readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };
 };
 
-/** It waits for others, so it has its hand up: at its nerve and kept out of the cage by another, or from the start where it goes in last (mechanics/cage/foes/head.ts). */
-export const handUp = (x: Pick<CageThing, "waits" | "fright" | "nerve" | "foe">): boolean => x.waits === true && x.foe?.n === undefined && (x.fright >= x.nerve || x.foe?.ask === "head");
+/** Its nerve is gone and something keeps it out of the cage, so it has its hand up. */
+export const handUp = (x: Pick<CageThing, "waits" | "fright" | "nerve" | "foe">): boolean => x.waits === true && x.foe?.n === undefined && x.fright >= x.nerve;
 
 /** The bars the cage's plate counts: those the door is judged on, which are fewer than are up while the Thing in the Old Wing is in the cage (`CageView.counted`). */
 export const barsDrawn = (c: Pick<CageView, "bars" | "counted">): number => (c.counted?.inside === true ? c.counted.bars : c.bars);

@@ -55,32 +55,23 @@ const tagged = (markup: string, attr: string): readonly { readonly v: string; re
   });
 const drawn = (markup: string, attr: string) => tagged(markup, attr).map(({ v, then }) => ({ v, then }));
 
-describe("the Head of the Table's hand", () => {
-  // Hello, Everybody! frightens all of them 2, and its noise 2 more.
-  const f = foeFight([{ key: "head", fright: 25 }, { key: "clerk", fright: 9 }, { key: "clerk", fright: 4 }], ["hello", ["surprise", 0]], { bars: 14 });
+describe("a Lab Specimen's hand", () => {
+  const near = { key: "specimen", fright: 8 };
+  const f = foeFight([near, near, near, "specimen"], ["hello"], { bars: 14 });
   const hands = (g: FoeFight, held: number | null = null) => drawn(page(g, held), "data-hand-up").map((x) => ({ ...x, v: g.things.indexOf(Number(x.v)) }));
 
-  it("is up on it alone, at its nerve or not, as long as anyone else is loose", () => {
-    expect(hands(f)).toEqual([{ v: 0, then: false }]);
-    expect(hands(foeFight(["head", "clerk"], ["duck"]))).toEqual([{ v: 0, then: false }]);
-    const g = playIn(f, 0);
-    expect(hands(g)).toEqual([{ v: 0, then: false }]);
-    expect([0, 1, 2].map((i) => [lineOf(g, i).inCage, lineOf(g, i).waits])).toEqual([[false, true], [true, undefined], [false, undefined]]);
-    expect(hands(foeFight(["head"], ["duck"]))).toEqual([]);
-  });
-
-  it("goes into the cage behind the last of the others, drawn before the play", () => {
-    const g = playIn(f, 0);
-    expect(page(g)).not.toContain("data-goes");
-    const near = foeFight([{ key: "head", fright: 25 }, { key: "clerk", fright: 9 }], ["hello"], { bars: 14 });
-    expect(page(near)).not.toContain("data-goes");
-    expect(page(near, 0)).toContain("data-goes");
-    expect([0, 1].map((i) => lineOf(playIn(near, 0), i).inCage)).toEqual([true, true]);
+  it("is up on the one that two in the cage keep out at its nerve, drawn before the play, and on none short of its nerve", () => {
+    expect(hands(f)).toEqual([]);
+    expect(hands(f, 0)).toEqual([{ v: 2, then: true }]);
+    expect(hands(playIn(f, 0))).toEqual([{ v: 2, then: false }]);
   });
 
   // Regression (2026-12-22): the plate of one that waits past its nerve said "-1 more Fright to break".
   it("names no Fright left to an exact break once its nerve is gone", () => {
-    expect(page(f)).not.toMatch(/-\d+ more Fright to break/);
+    const g = playIn(f, 0);
+    expect(lineOf(g, 2)).toMatchObject({ waits: true, inCage: false });
+    expect(lineOf(g, 2).fright).toBeGreaterThan(lineOf(g, 2).nerve);
+    expect(page(g)).not.toMatch(/-\d+ more Fright to break/);
   });
 });
 
