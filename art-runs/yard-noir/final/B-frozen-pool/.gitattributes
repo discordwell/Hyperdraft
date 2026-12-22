@@ -1,9 +1,11 @@
 # Paintings that went in as plain files, not through Git LFS (games/four-dollars/art/arrivals.ts writes this list).
 bg.case.after_hours_at_lindauers.webp -filter -diff -merge
 bg.case.air.webp -filter -diff -merge
+bg.case.both_sides_of_the_street.webp -filter -diff -merge
 bg.case.box_forty_one.webp -filter -diff -merge
 bg.case.captain_royce.webp -filter -diff -merge
 bg.case.cuffed_to_the_witness.webp -filter -diff -merge
+bg.case.day_twenty.webp -filter -diff -merge
 bg.case.dutch_albrechts_funeral.webp -filter -diff -merge
 bg.case.election_night.webp -filter -diff -merge
 bg.case.everybody_sit_down.webp -filter -diff -merge
@@ -24,6 +26,7 @@ bg.case.ring_the_bell.webp -filter -diff -merge
 bg.case.soldier_dace.webp -filter -diff -merge
 bg.case.taken_for_a_ride.webp -filter -diff -merge
 bg.case.ten_cards.webp -filter -diff -merge
+bg.case.the_back_room_at_dunphys.webp -filter -diff -merge
 bg.case.the_bailiff_comes_up.webp -filter -diff -merge
 bg.case.the_breakwater_light.webp -filter -diff -merge
 bg.case.the_client_wants_to_go.webp -filter -diff -merge
@@ -49,6 +52,7 @@ bg.case.the_women_at_the_gate.webp -filter -diff -merge
 bg.case.the_wrong_husband.webp -filter -diff -merge
 bg.case.three_minutes_with_victor.webp -filter -diff -merge
 bg.case.too_heavy.webp -filter -diff -merge
+bg.case.two_undertakers.webp -filter -diff -merge
 bg.case.visiting_hours.webp -filter -diff -merge
 bust.agnes_bloor.webp -filter -diff -merge
 bust.alderman_fitch.webp -filter -diff -merge
@@ -188,7 +192,10 @@ bust.window_dummy_1.webp -filter -diff -merge
 bust.window_dummy_2.webp -filter -diff -merge
 bust.young_wife.webp -filter -diff -merge
 card.company_credit.webp -filter -diff -merge
+card.cup_of_coffee.webp -filter -diff -merge
+card.good_scotch.webp -filter -diff -merge
 card.lit_stick.webp -filter -diff -merge
+card.over_the_side.webp -filter -diff -merge
 card.sealed_letter.webp -filter -diff -merge
 card.sign_it.webp -filter -diff -merge
 card.signed_statement.webp -filter -diff -merge
@@ -411,5 +418,8 @@ person.sparrow_quinn.webp -filter -diff -merge
 person.telegram_boy.webp -filter -diff -merge
 person.the_tollman.webp -filter -diff -merge
 person.young_wife.webp -filter -diff -merge
+relic.a_quiet_week.webp -filter -diff -merge
 relic.duchess.webp -filter -diff -merge
+relic.somebody_elses_coat.webp -filter -diff -merge
 relic.the_first_call.webp -filter -diff -merge
+relic.the_local_goes_in_first.webp -filter -diff -merge
