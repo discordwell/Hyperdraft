@@ -5,9 +5,11 @@
 //   node packages/sim/bin/readiness.ts judge --drafter WAY GAME=DIR ...
 //
 // score: each kept state's readiness trials, --k fights a case, by the trials' quick pilot; a row a state in
-//   DIR/WAY.ready.jsonl. It reads the states and never a run's end. A row that is there is not made again.
+//   DIR/WAY.ready.jsonl. It reads the states and never a run's end. A row that is there is not made again. The runs must be
+//   this build's own.
 //   Rows of two builds, two players or two numbers of samples are never read together.
-// judge: every pair of ways of every game, wins against scores, then runs of WAY against each other, and the verdict.
+// judge: every pair of ways of every game, wins against scores, then runs of WAY against each other, and the verdict; no
+//   verdict while a way lacks a seed another has played, or a kept start its score.
 
 import { appendFileSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -81,7 +83,7 @@ if (command === "score") {
     if (existsSync(file) && !readFileSync(file, "utf8").endsWith("\n")) appendFileSync(file, "\n");
     const had = alike(dir, readyOf(dir, way), ["commit", "plays", "samples"], { commit, plays, samples });
     const done = new Set(had.map((r) => `${r.seed}|${r.act}`));
-    for (const { seed, starts } of runsOf(dir, way)) for (const s of starts) if ((wanted?.has(seed) ?? true) && (acts?.includes(s.act) ?? true) && !done.has(`${seed}|${s.act}`)) todo.push({ way, seed, act: s.act, state: s.state });
+    for (const { seed, starts } of alike(dir, runsOf(dir, way), ["commit"], { commit, plays, samples })) for (const s of starts) if ((wanted?.has(seed) ?? true) && (acts?.includes(s.act) ?? true) && !done.has(`${seed}|${s.act}`)) todo.push({ way, seed, act: s.act, state: s.state });
   }
   todo.sort((a, b) => a.seed - b.seed || a.act - b.act || (a.way < b.way ? -1 : 1));
   let made = 0;
@@ -100,14 +102,17 @@ if (command === "score") {
     const [game = "", at = ""] = a.split(/=(.*)/s);
     const dir = resolve(at);
     const ways = existsSync(dir) ? waysIn(dir) : [];
-    if (ways.length === 0) throw new Error(`${a}: no runs there; give GAME=DIR`);
+    const none = ways.filter((way) => runsOf(dir, way).length === 0);
+    if (ways.length === none.length) throw new Error(`${a}: no runs there; give GAME=DIR`);
+    if (none.length > 0) throw new Error(`${a}: no runs of ${none.join(", ")} there`);
     const runs = ways.flatMap((way) => alike(dir, runsOf(dir, way), ["plays"]));
     const scores = ways.flatMap((way) => readyOf(dir, way));
     const commit = alike(dir, runs, ["commit"])[0]!.commit;
     alike(dir, scores, ["commit", "plays", "samples"], scores[0] && { ...scores[0], commit });
+    const scored = new Set(scores.map((r) => `${r.way}|${r.seed}|${r.act}`));
     return {
       game,
-      runs: runs.map((r) => ({ way: r.way, seed: r.seed, won: r.result === "won" })),
+      runs: runs.map((r) => ({ way: r.way, seed: r.seed, won: r.result === "won", unscored: r.starts.map((s) => s.act).filter((act) => !scored.has(`${r.way}|${r.seed}|${act}`)) })),
       starts: scores.flatMap((r) => { const loss = lostIn(r, "ready"); return loss === null ? [] : [{ way: r.way, seed: r.seed, act: r.act, loss }]; }),
     };
   });
