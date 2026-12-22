@@ -906,6 +906,7 @@ export function Card(props: CardProps) {
         </div>
       )}
       {f.also !== undefined && <CardAlso mark={f.also} left={pad} top={pad + disc + 5} />}
+      {f.pinned !== undefined && slots?.pinned?.(f.pinned, h)}
       {given !== null && <Marks rows={given} left={pad + picture} top={underName} w={marksIn - 2 * pad - picture} bottom={pad} lay={lay} />}
       {/* A spine: under the cost, the card's glyph, on the card's own ink, where the fan leaves it in sight. */}
       {props.spine === true && f.glyph !== null && given === null && (

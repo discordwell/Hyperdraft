@@ -20,6 +20,8 @@ import { trainTuning } from "../mechanics/train/tuning.ts";
 import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import { moveDoes } from "../../../packages/wiki/src/said.ts";
 import { hasOwnCar } from "./art.tsx";
+import { foeSign, signNumber } from "./foe-signs.ts";
+import { RIDER_TALL, trainInFight } from "./road.tsx";
 import { DROP_UNDER, INTENT, trainLayout } from "./layout.tsx";
 import type { Place, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { isPhoneLayout, phoneFoeDrop, phoneTrainLayout } from "./phone/fight.tsx";
@@ -142,7 +144,8 @@ export function layoutInputOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial
   // A carriage that burns up leaves its place as it was until the step has played: a train that drew in at each of eight
   // would have the rest, and the cards over them, on the move the whole time.
   const held = (m.shown?.fight?.train.flatcars ?? []).flatMap((f) => (f.alight !== null && cars[String(f.flatcar)] === ART.empty ? [f.flatcar] : []));
-  return { flatcars: n, cars, foes, ...(laden.length === 0 ? {} : { laden }), ...(held.length === 0 ? {} : { held }) };
+  const roof = Math.max(0, ...trainInFight(o, []).seated.flatMap(({ key, seat: at }) => (at === "back" ? [RIDER_TALL[key]] : [])));
+  return { flatcars: n, cars, foes, ...(roof === 0 ? {} : { roof }), ...(laden.length === 0 ? {} : { laden }), ...(held.length === 0 ? {} : { held }) };
 }
 
 /** The train's layout for the page's box, or null off a fight. */
@@ -255,16 +258,6 @@ export function statusChips(s: Statuses): StatusChip[] {
 
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
-/** The train's words in an intent (an enemy's word to the train), each by its own glyph: what it does to the train. */
-export function trainGlyph(ev: string): string {
-  if (ev === "drag") return "drag";
-  if (ev.startsWith("board:")) return "board";
-  if (ev === "hook" || ev === "pull") return ev;
-  if (ev === "town") return "build";
-  if (ev.startsWith("light:")) return "light";
-  return "act";
-}
-
 const foeTable = game.content.enemies as Readonly<Record<string, { readonly name: string; readonly mech?: Readonly<Record<string, unknown>> } | undefined>>;
 
 /** A foe kind's role on the train (content foes.ts `data.role`: the Hangman's engine, his hook car, the Town), or null. */
@@ -358,7 +351,7 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null, hangman
     case "card":
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
     case "mech":
-      return { glyph: trainGlyph(p.ev), n: p.n > 0 ? p.n : null, times: 1, tip: p.ev === "drag" ? `${said(trainLine(p.ev, p.n, p.text))} ${drags ?? DRAG_RULE}` : said(trainLine(p.ev, p.n, p.text, hangman)) };
+      return { glyph: foeSign(p.ev)?.glyph ?? "act", n: signNumber(p.ev, p.n), times: 1, tip: p.ev === "drag" ? `${said(trainLine(p.ev, p.n, p.text))} ${drags ?? DRAG_RULE}` : said(trainLine(p.ev, p.n, p.text, hangman)) };
     default:
       return { glyph: "act", n: null, times: 1, tip: i.text };
   }

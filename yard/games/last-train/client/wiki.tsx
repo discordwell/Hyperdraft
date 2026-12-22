@@ -143,6 +143,13 @@ const TITLED: Readonly<Record<string, string>> = {
   Hook: "t:hook",
   Pull: "t:intent",
   Builds: "t:model",
+  "Freezes a carriage": "t:intent",
+  "Turns the train": "t:intent",
+  "Takes money": "t:intent",
+  "Halves your Heat": "t:heat",
+  "Tips a carriage": "t:intent",
+  "Cuts a carriage off": "t:intent",
+  "Kicks a carriage off": "t:intent",
   Junk: "t:intent",
 };
 

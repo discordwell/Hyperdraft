@@ -59,6 +59,8 @@ import { EDGE, HAND_LAY, INTENT, NUMBER, captionRoom, crateRect, firstClear, int
 import type { LaidPlace } from "./laid.tsx";
 import { LaidGhost, LaidRing, laidHeld as laidOver, liftLaid, useLaidHeld } from "./laid.tsx";
 import type { NotchFace } from "./lever.tsx";
+import { BILL } from "./road.tsx";
+import { BILL_IS_ON, BILL_WORDS } from "./stop.tsx";
 import { Lever } from "./lever.tsx";
 import { GroundCount, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneNotch, PhoneSheet, TAB_GHOST, Tab, tabSpots } from "./phone/band.tsx";
 import { BAR_PARTS, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, phoneHandTabs, plateOver } from "./phone/fight.tsx";
@@ -357,8 +359,8 @@ function HookLoad(props: { readonly names: readonly string[]; readonly kinds: re
 /** The line said on the open ground, over the rings a held card lights there. Regression (played, 2026-12-22): the ring between two foes ran through Clinker's words. */
 const OVER_RINGS = "calc(var(--z-live) + 2)";
 
-/** A hand card's face, with the health playing it now takes for the energy she is short of. */
-const faceNow = (h: HeldCard): CardFace => (h.health === undefined ? faceOf(h) : { ...faceOf(h), also: { glyph: "health", text: String(h.health) } });
+/** A hand card's face, with the health playing it now takes for the energy she is short of, and the Devil's bill of sale if one is on it. */
+const faceNow = (h: HeldCard, billed: boolean): CardFace => ({ ...faceOf(h), ...(h.health === undefined ? {} : { also: { glyph: "health", text: String(h.health) } }), ...(billed ? { pinned: BILL } : {}) });
 
 /**
  * Each plate on a layer of its own for good. Its arrival fades its opacity (ui/presence.ts), and a hit that moves its
@@ -757,10 +759,12 @@ export function Fight(props: Props) {
     const answer = m.legal.find((x) => x.action.t === "inner" && x.action.action.t === "chooseCard" && x.action.action.card === (h.uid as never))?.key ?? null;
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];
     const line = phone !== null ? heldTabLine(h.text, ways.length > 0, kind, h.health === undefined ? "" : owesLine(h.health)) : handLine({ plays: plays.length, target: targetName(plays), lays: lays.length, over: lays.filter((x) => x.over === true).length, highball: playsHighball(String(h.card), h.tier), cinders: handCinders(String(h.card), h.tier, coupledNow, fight?.fewerCinders ?? 0), coupled: coupledNow, aimed: aim === h.uid, dead: deadCar(String(h.card)), touch: kind === "touch", ...(h.health === undefined ? {} : { health: h.health }) });
-    const face = { uid: h.uid, face: faceNow(h), ways };
+    const billed = o.billed?.includes(h.uid) === true;
+    const words = { title: h.name, line: billed && phone === null ? `${line} ${BILL_IS_ON}. ${BILL_WORDS.line}` : line };
+    const face = { uid: h.uid, face: faceNow(h, billed), ways };
     if (choice === null) {
       const waits = ways.length === 0 && !onNewestTurn(m) && h.cost !== null && h.cost <= (energy ?? 0);
-      return { ...face, waits, says: costSays(h, plays, energy ?? 0), tip: whyNot(m, h, { title: h.name, line }), ...(ways.length > 0 ? {} : { why: refusal(m, h) }) };
+      return { ...face, waits, says: costSays(h, plays, energy ?? 0), tip: whyNot(m, h, words), ...(ways.length > 0 ? {} : { why: refusal(m, h) }) };
     }
     // Regression (the kit, 2026-12-22): a card the game asked you to choose said it can't be played or laid now.
     return { ...face, answer, says: choiceSays(h.uid, answer), tip: { title: h.name, line: answer === null ? CHOOSE_LINE.no : CHOOSE_LINE[kind === "touch" ? "tap" : "press"] } };

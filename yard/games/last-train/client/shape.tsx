@@ -452,6 +452,7 @@ export const GLYPHS = [
   "heat", "drag", "cinder", "cows", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
+  "freeze", "turn", "rob", "halve", "tip", "cut", "kick",
   // the turn as it is laid out (ahead.tsx)
   "falls", "aim", "light", "in-the-way",
   // Rattled, on a foe's plate by the status's id
@@ -601,6 +602,8 @@ export type LayoutInput = {
   readonly laden?: readonly number[];
   /** The bare flatcars that keep a loaded one's place: a carriage burned up on each in the step still playing. */
   readonly held?: readonly number[];
+  /** How high the riders on the caboose stand over its roof, in engine heights: the Drag's count stands over their heads. */
+  readonly roof?: number;
 };
 
 /** A figure's idle picture's width over its height (art.tsx `aspectOf`), the stand-in's where it has none. */

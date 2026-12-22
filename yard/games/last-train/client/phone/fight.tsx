@@ -384,7 +384,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const heat: Rect = { x: Math.max(SIDE, x0 + 0.3 * El - COUNT.w / 2), y: Math.min(rail - COUNT.h, rail - 0.55 * Eh - COUNT.h / 2), w: COUNT.w, h: COUNT.h };
   const lastChip = cars.length === 0 ? null : cars[cars.length - 1]!.chip;
   const dragX = Math.max(lastChip === null || lastChip.y > rail ? 0 : lastChip.x + lastChip.w + 2, caboose.feet.x - COUNT.w / 2);
-  const dragY = Math.max(BAR_H, caboose.box.y - CHIP.gap - COUNT.h);
+  const dragY = Math.max(BAR_H, caboose.box.y - (input.roof ?? 0) * engine.box.h - CHIP.gap - COUNT.h);
   const dragCount: Rect = { x: Math.min(W - SIDE - COUNT.w, dragX), y: dragY, w: COUNT.w, h: COUNT.h };
 
   // ---- every foe's spot and plate, then its intent's point (the bottom middle of its drawn chips)

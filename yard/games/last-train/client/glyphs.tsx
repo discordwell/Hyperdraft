@@ -75,6 +75,20 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   hook: { svg: line("M12 2v4M12 6a1.5 1.5 0 1 1 0 .01M12 9v6a4 4 0 0 1-8 0v-1.5M4 13.5l2.5 1.5"), title: "Hook" },
   // Pull: a rope pulling a car off its line.
   pull: { svg: `${FLATCAR}${line("M12 12V5l7-2M16 3.5l3-.5-.8 2.8")}`, title: "Pull" },
+  // Freezes a carriage: a snowflake.
+  freeze: { svg: line("M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.3 3.8l2.7 2.4 2.7-2.4M9.3 20.2l2.7-2.4 2.7 2.4", 2), title: "Freezes a carriage" },
+  // Turns the train: two arrows, each after the other.
+  turn: { svg: line("M4 10a8.3 8.3 0 0 1 14.6-3.4M20 14a8.3 8.3 0 0 1-14.6 3.4M19.5 2.5v4.7h-4.7M4.5 21.5v-4.7h4.7", 2.4), title: "Turns the train" },
+  // Takes money: the punched ticket of the run bar, and down it goes.
+  rob: { svg: `${line("M2 4.5h14v8.5H2zM5.5 4.5V13", 2)}${dot(10.8, 8.7, 1.9)}${line("M19.5 8v12.5M16 17l3.5 3.5L23 17", 2.4)}`, title: "Takes money" },
+  // Halves your Heat: Heat's flame, only its lower half burning.
+  halve: { svg: `${line("M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.4-5.2C9.6 10 10.6 11 11.6 11 11.2 8 11 5 12 2Z", 1.6)}${fill("M7 13h10a5 5 0 0 1-10 0Z")}${line("M2.5 13H21.5", 1.8)}`, title: "Halves your Heat" },
+  // Tips a carriage: one leaning off the rail it stood on.
+  tip: { svg: `${line("M2 21.5h20", 2.2)}<g transform="rotate(30 6 18) translate(0 -2.5)">${FLATCAR}${line("M4 15V9.5h16V15", 1.8)}</g>`, title: "Tips a carriage" },
+  // Cuts a carriage off: two carriages, and the stroke between them.
+  cut: { svg: `${fill("M1 8.5h6.5v7H1ZM16.5 8.5H23v7h-6.5Z")}${line("M14.5 3l-5 18", 2.4)}`, title: "Cuts a carriage off" },
+  // Kicks a carriage off: Boards' boot, and the way the carriage goes.
+  kick: { svg: `${FLATCAR}${fill("M3.5 2h4v6H12a1.5 1.5 0 0 1 0 3H3.5Z")}${line("M15 6h6.5M18.5 3l3 3-3 3", 2)}`, title: "Kicks a carriage off" },
   // Builds: the Company Town's crane setting down a new model.
   build: { svg: `${line("M4 22V4h14M4 8l6-4M14 4v6")}${fill("M11 13h6v6h-6Z")}`, title: "Builds" },
   junk: { svg: line("M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"), title: "Junk" },

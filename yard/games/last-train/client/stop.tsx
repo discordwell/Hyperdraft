@@ -345,11 +345,14 @@ const LIT = `
 
 // ---- his bill on a card -----------------------------------------------------------------------------------------------------
 
+/** What his bill of sale on a card says. */
+export const BILL_WORDS = { title: "The Devil's bill of sale", line: "He takes this card and a carriage as Act 3 starts." } as const;
+export const BILL_IS_ON = `${BILL_WORDS.title} is on this card`;
 /** One of his bills of sale nailed on a card, over the corner of its picture, clear of its words. `h`: the card's height. */
 export function BillOn(props: { readonly h: number; readonly tips?: false }) {
-  const tip = useTip({ title: "The Devil's bill of sale", line: "He takes this card and a carriage as Act 3 starts." });
+  const tip = useTip(BILL_WORDS);
   return (
-    <span {...(props.tips === false ? {} : tip)} data-bill="" role="img" aria-label="The Devil's bill of sale is on this card" style={{ position: "absolute", right: "5%", top: "24%", display: "block", transform: "rotate(7deg)", zIndex: 1 }}>
+    <span {...(props.tips === false ? {} : tip)} data-bill="" role="img" aria-label={BILL_IS_ON} style={{ position: "absolute", right: "5%", top: "24%", display: "block", transform: "rotate(7deg)", zIndex: 1 }}>
       <Standing art={BILL} h={Math.round(props.h * 0.29)} />
     </span>
   );

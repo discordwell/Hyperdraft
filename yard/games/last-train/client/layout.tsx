@@ -545,7 +545,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const heatAt: Point = { x: x0 + 0.3 * El, y: rail - 0.55 * Eh };
   // The Drag over the caboose's roof, as a car's chip stands over its car. Regression (T7 r1 p1, looker-screen 5): on
   // its side, at ten flatcars, the count covered most of the caboose.
-  const dragAt: Point = { x: caboose.feet.x, y: Math.max(bar.h + 2 + COUNT.h / 2, caboose.box.y - CHIP.gap - COUNT.h / 2) };
+  const dragAt: Point = { x: caboose.feet.x, y: Math.max(bar.h + 2 + COUNT.h / 2, caboose.box.y - (input.roof ?? 0) * Eh - CHIP.gap - COUNT.h / 2) };
   // A foe felled this fight keeps its place, and nothing of it is drawn (shape.tsx `Fallen`).
   const gone = new Set(foes.flatMap((f) => (f.gone === true ? [f.uid] : [])));
   return {

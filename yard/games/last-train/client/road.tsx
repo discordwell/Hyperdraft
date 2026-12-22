@@ -38,6 +38,18 @@ export function drawnTrain(t: RunTrain): DrawnTrain {
   };
 }
 
+/**
+ * The same train while it fights: its carriages stand bare until a card is coupled on, so a bill is nailed to the ones
+ * whose card has one (`coupled`: each carriage's card, by its uid), and whoever sat on a carriage's roof sits on the
+ * caboose's, since the roofs are where the cards stand and the foes climb aboard.
+ */
+export function trainInFight(o: LtObs, coupled: readonly { readonly flatcar: number; readonly card: number | null }[]): Pick<DrawnTrain, "bills" | "seated"> {
+  return {
+    bills: coupled.flatMap((c) => (c.card !== null && o.billed?.includes(c.card) === true ? [c.flatcar] : [])),
+    seated: trainNow(o).seated.map((s) => (typeof s.seat === "number" ? { ...s, seat: "back" } : s)),
+  };
+}
+
 /** The run's train as it stands now; three bare carriages where the page knows of none. */
 export function trainNow(o: LtObs | null): DrawnTrain {
   return o?.road === undefined ? { cars: [ART.empty, ART.empty, ART.empty], bills: [], seated: [] } : drawnTrain(o.road.train);
