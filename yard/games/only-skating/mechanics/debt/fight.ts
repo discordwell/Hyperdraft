@@ -149,12 +149,15 @@ export function debtHears(es: EncSim, s: DebtState, heard: readonly MechEvent[])
   yoursHit(es, landed.about?.foe ?? null);
 }
 
-/** Every Bailiff on her side hits once: the foe she landed on, or if it is down the one with the most health. */
+/**
+ * Every Bailiff on her side hits once: the foe she landed on, or if it is down the one with the most health of those it
+ * was landed among. Who steps in as a landing clears the room was not there for it, so nothing of it carries on to them.
+ */
 function yoursHit(es: EncSim, on: EnemyUid | null): void {
   for (const { hits: n, ...his } of yoursHits(es, emptyBar())) {
     if (es.enc.outcome !== null) return;
     const open = es.enc.enemies.filter((e) => hurtable(es, e.uid) > 0);
-    const foe = open.find((e) => e.uid === on) ?? open.sort((a, b) => b.hp - a.hp)[0];
+    const foe = open.find((e) => e.uid === on) ?? open.filter((e) => !e.justIn).sort((a, b) => b.hp - a.hp)[0];
     if (n <= 0 || foe === undefined) continue;
     emitMech(es, DEBT, DEBT_EV.helps, his.debt, () => `${capital(bailiffName(his.god))} hits ${foeLabel(es, foe.uid)} for you.`, { foe: foe.uid });
     dealHit(es, { src: "module", id: DEBT }, null, { unit: "enemy", uid: foe.uid }, Math.min(n, hurtable(es, foe.uid) + foe.block), false);
