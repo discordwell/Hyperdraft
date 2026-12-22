@@ -76,7 +76,7 @@ type ThingTwo = {
   /** Run once, in order, before the cycle. */
   readonly opener?: readonly Move[];
   readonly moves: NonEmpty<Move>;
-  /** Moves the cycle never comes to, which only its own rule shows (mechanics/cage/foes `shows`). */
+  /** Moves the cycle never comes to, which only its own rule puts in (mechanics/cage/foes `puts`). */
   readonly apart?: readonly Move[];
   readonly hides?: true;
   readonly counts?: number;

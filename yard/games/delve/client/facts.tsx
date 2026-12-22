@@ -41,12 +41,12 @@ export const PRESS_TAG = "press";
 export const RESTED_TAG = "rested";
 /** A frame's tag that opens one of the bunk's lists (`night:sit`, `night:burn`), as a press on its choice does. */
 export const NIGHT_TAG = "night";
+/** A frame's tag that opens the deck at the trader's to take a card out, as a press on the take-out tile does. */
+export const REMOVING_TAG = "removing";
 /** G2: a frame's tag that opens a card's peek (`peek:<uid>`, the uid the page draws the card under), as a right-click does. */
 export const PEEK_TAG = "peek";
 /** G2: a frame's tag that goes on from a won run's summary to its credits, as a press on CONTROL.credits does. */
 export const CREDITS_TAG = "credits";
-/** ADDENDUM-12 (2026-12-19; LN539): a frame's tag that opens the trader's deck for her removal, as a press on CONTROL.remove does. */
-export const REMOVING_TAG = "removing";
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
 
@@ -70,7 +70,8 @@ export const facts: FactsTable<Shape> = {
   // loop failed on every title frame. A1 r2 (2026-12-12): the map's rest and trader are pages of their own; the rest's is
   // the run page with its heal said, the trader's says what she does in a line over her cards. A4 r3 (2026-12-19,
   // LN490): the trunk's hook (ce99a7eac) is 24 words and stands as it is, so the title holds 31 words and its budget is 31.
-  budgets: { title: 31, newRun: 30, run: 24, rest: 26, service: 30, reward: 30, ending: 20 },
+  // The wins in a row (2026-12-22) are 8 words more on the title and at most 14 on an ending, with what beat her.
+  budgets: { title: 39, newRun: 30, run: 24, rest: 26, service: 30, reward: 30, ending: 34 },
   truth: (o) => {
     const run = o.inner.run;
     const t: Record<string, number> = {
@@ -132,8 +133,8 @@ export const facts: FactsTable<Shape> = {
   // piles.
   where: (o) => {
     const e = o.inner.screen;
-    // At the trader, and between fights, each card of the deck, which her removal's claim says leaves it (views.tsx
-    // `Trader`; A1 r2), and a card burned at the bunk's (bunk.tsx `NightPick`).
+    // At the trader, and between fights, each card of the deck, which her removal's claim says leaves it (A1 r2), and
+    // a card burned at the bunk's (both takeout.tsx).
     if (e.view === "fence" || e.view === "board") return Object.fromEntries(o.inner.run.deck.map((c) => [`card:${c.uid}`, "deck"]));
     if (e.view !== "encounter") return {};
     const at: Record<string, string> = {};
@@ -323,14 +324,14 @@ const TOUGH = { hp: 999, maxHp: 999 } as const;
 const withGold = (x: S, gold: number): S => ({ ...x, inner: { ...x.inner, run: { ...x.inner.run, gold } } });
 
 /**
- * The gold at the trader that pays for her removal and still reaches her cheapest card after it, on either of her shelves
- * (core `cardsForSale`; ADDENDUM-12, 2026-12-19: it read her first shelf alone).
+ * The gold at the trader that pays for her removal and still reaches the cheaper of her own cards after it, the ones for
+ * gold (core `cardsForSale`; her first shelf's are for a card of the pack: 2026-12-22).
  */
 function staysAfterRemoval(s: S): number {
   const o = engine.observe(s).inner.screen;
   if (o.view !== "fence") throw new Missed(`the trader's stop opened ${o.view}`);
-  const unsold = cardsForSale(o).filter((c) => !c.slot.sold).map((c) => c.slot.price);
-  if (unsold.length === 0) throw new Missed("the trader sells no card");
+  const unsold = cardsForSale(o).filter((c) => c.shelf === "second" && !c.slot.sold).map((c) => c.slot.price);
+  if (unsold.length === 0) throw new Missed("the trader sells no card for gold");
   return o.removalPrice + Math.min(...unsold);
 }
 
@@ -658,8 +659,9 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         // gold for her removal and her cheapest card, so her page after it still offers a card (her page stays after
         // any removal: ADDENDUM-15 item 3, content `FenceDef.stays`).
         if (id === FRAME.trader) moment("the trader after her removal", () => push(FRAME.traderRemoved, withGold(at, staysAfterRemoval(at)), [`${PRESS_TAG}:${innerKey(at, "removeCard")}`]));
-        // ADDENDUM-12 (2026-12-19; LN539): her deck opened over her page for her removal, nothing taken yet.
-        if (id === FRAME.trader) moment("the trader's deck opened for her removal", () => push(FRAME.traderRemoving, at, [REMOVING_TAG]));
+        // 2026-12-22: the first trade the pack can make, taken on the page, hers in the pack and marked as new.
+        if (id === FRAME.trader) moment("the trader after a trade", () => push(FRAME.traderTraded, at, [`${PRESS_TAG}:${innerKey(at, "tradeCard")}`]));
+        if (id === FRAME.trader) moment("the deck opened at the trader's", () => push(FRAME.traderRemoving, at, [REMOVING_TAG]));
         // A4 r3 (2026-12-19; LN469, LN480): an event once its choice is taken (screens.json Treasure: what was found, or
         // what it cost), the first it lists that is not Walk on, then Go on. The bench's prize stop and its keepsakes
         // fixture are gone with it.
@@ -1057,7 +1059,7 @@ export const frames: FrameSource<Shape> = {
     // G2: `credits` goes on from a won run's summary to its credits; `peek:<uid>` opens that card's peek, after every
     // press, since a step closes it.
     if (tags.includes(CREDITS_TAG)) send({ kind: "local", msg: { t: "credits" } });
-    // ADDENDUM-12 (LN539): `removing` opens the trader's deck for her removal, after every press, since a step shuts it.
+    // After every press, since a step shuts it.
     if (tags.includes(REMOVING_TAG)) send({ kind: "local", msg: { t: "removing", open: true } });
     const peek = tags.find((t) => t.startsWith(`${PEEK_TAG}:`));
     if (peek !== undefined) send({ kind: "local", msg: { t: "peek", card: Number(peek.slice(PEEK_TAG.length + 1)) } });
