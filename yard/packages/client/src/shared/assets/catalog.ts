@@ -89,6 +89,8 @@ export const namesOf = (id: string): readonly string[] => [PAINTED[id] ?? id].fl
 const paintingOf = (id: string): string => namesOf(id)[0]!;
 /** The one pose somebody is ever seen in, where it is not his rest: under a towel in a barber's chair (assets/acts/ `keeps`). */
 const KEEPS: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.keeps ?? {}));
+/** Whether somebody is ever seen in one pose, and so in what he sits in: a row of barber's chairs. */
+export const keepsPose = (id: string): boolean => KEEPS[id] !== undefined;
 const { bodies: bodied, faces: faced } = KNOWN;
 
 /** Whether somebody of the new fights is painted, so his face is his own wherever a face is shown. */
@@ -128,7 +130,7 @@ export const artIdOf = (id: string): string => (standsAsHimself(id) ? paintingOf
 /** The painting of an enemy in a pose, without its ending. A boss painted with one blow gives it both times. */
 export function enemyFile(id: string, pose: string): string {
   const art = artIdOf(id);
-  if (KEEPS[id] !== undefined && standsAsHimself(id)) return `char.${art}.${KEEPS[id]}`;
+  if (bodied.has(`char.${art}.${KEEPS[id]}`)) return `char.${art}.${KEEPS[id]}`;
   const blow = /^attack\d$/.test(pose) && !bodied.has(`char.${art}.${pose}`) && bodied.has(`char.${art}.attack`) ? "attack" : undefined;
   return `char.${art}.${POSE_FILE[art]?.[pose] ?? blow ?? pose}`;
 }
