@@ -33,6 +33,13 @@ describe("the kit's files", () => {
     }
   });
 
+  it("import by name only what core has had since the oldest build they are laid on; any later name is looked for first", () => {
+    const since = new Set(["cloneState", "legalAction", "observe", "rollCardOffer"]);
+    const named = KIT.flatMap((f) => [...readFileSync(join(SRC, f), "utf8").matchAll(/^import \{([^}]*)\} from "@yard\/core"/gm)].flatMap((m) => m[1]!.split(",").map((n) => n.trim()).filter((n) => n !== "" && !n.startsWith("type "))));
+    expect(named.length).toBeGreaterThan(0);
+    expect(named.filter((n) => !since.has(n))).toEqual([]);
+  });
+
   it("go into a folder of their own, once, whoever lays them; another kit goes beside it, and the build's files stay as they were", () => {
     const yard = testDir("yard-kit-");
     const src = join(yard, "packages/sim/src");

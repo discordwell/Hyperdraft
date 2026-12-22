@@ -39,8 +39,9 @@
 //
 // A kit file: it runs in builds from before it, on their own players.
 
-import type { Action, CardId, Game, HubView, LegalAction, Observation, RngKey } from "@yard/core";
-import { cloneState, legalAction, modulesOf, observe, rollCardOffer } from "@yard/core";
+import * as core from "@yard/core";
+import type { Action, CardId, Game, HubView, LegalAction, Mechanic, Observation, RngKey } from "@yard/core";
+import { cloneState, legalAction, observe, rollCardOffer } from "@yard/core";
 import type { Bot, Decision } from "../src/bots.ts";
 import type { PublicModel } from "../src/model.ts";
 import { mix, mixString, publicModel, unit } from "../src/model.ts";
@@ -51,6 +52,9 @@ import { habitsOf, isCareful, knows, passes, placeOf } from "./habits-rule.ts";
 
 export type { Habit, HabitsName } from "./habits-rule.ts";
 export { HABITS, isHabits } from "./habits-rule.ts";
+
+/** The game's modules. The oldest builds do not list them, and none of theirs acts between fights (this is a kit file, kit.ts). */
+const modulesOf = (game: Game): readonly Mechanic[] => (core as { readonly modulesOf?: typeof core.modulesOf }).modulesOf?.(game) ?? [];
 
 /** The build's own `stopActs`. A build from before it has no act that stands in a rest's place, so there are none to find (this is a kit file, kit.ts). */
 const stopActs = (obs: Observation): Observation["legal"] => (runPolicy as { readonly stopActs?: typeof runPolicy.stopActs }).stopActs?.(obs) ?? [];
