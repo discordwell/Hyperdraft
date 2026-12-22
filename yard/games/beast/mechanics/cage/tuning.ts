@@ -62,7 +62,7 @@ export const CAGE_POOL: CagePoolTuning = { scaffoldBars: 4, bullhornAimed: 1, pa
  */
 export const burstFright = (nerve: number, t: Pick<CageTuning, "burstBps">, padded = false): number => Math.floor((nerve * (padded ? CAGE_POOL.paddedBps : t.burstBps)) / 10000);
 
-/** The panic the `n`th card drawn after the turn's deal gives the cage, by arm: 0 none, 1 one each, 2 one more than the last from none, 3 one every second card, 4 one more every second card. */
+/** The panic the `n`th card drawn after the turn's deal gives the cage, by arm: 0 none, 1 one each, 2 one more than the last from none, 3 one every second card, 4 one more every second card, 5 one more than the last after two free. */
 export function digPrice(n: number, t: Pick<CageTuning, "dig">): number {
   switch (t.dig) {
     case 1:
@@ -73,6 +73,8 @@ export function digPrice(n: number, t: Pick<CageTuning, "dig">): number {
       return n % 2 === 0 ? 1 : 0;
     case 4:
       return Math.floor(n / 2);
+    case 5:
+      return Math.max(0, n - 2);
     default:
       return 0;
   }
