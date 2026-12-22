@@ -219,9 +219,6 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, {
 /** The train's free flatcars. */
 const freeOf = (s: TrainState): number => Math.max(0, s.flatcars - Object.values(s.cars).filter((uid) => uid !== undefined).length);
 
-/** The flatcars the foes' shown intents name, as `turn.named` keeps them. */
-const namedBy = (foes: readonly FoeView[]): string[] => [...new Set(foes.flatMap((f) => f.names))].sort((a, b) => a - b).map(String);
-
 /** A copy of the train on the leaf's fight, whose runs write nothing: its state, its foes' health and Block, its port and its tally. */
 type Copy = { readonly s: TrainState; readonly hp: Map<number, { hp: number; block: number }>; readonly ctx: TrainCtx; readonly at: { ran: Ran; hand: HandCard[]; drawn: number } };
 
@@ -239,14 +236,13 @@ function copyOf(base: TrainCtx, leaf: Leaf, foes: readonly FoeView[], health: (f
  * follows a foe's fall; then the turn's end's Runaway Boiler clause on the Heat left. Past the next run, a free flatcar
  * takes a car of Drag (the header). Returns the run's tally.
  */
-function runOf(c: Copy, leaf: Leaf, k: number, named: readonly string[]): Ran {
+function runOf(c: Copy, leaf: Leaf, k: number): Ran {
   const { s, ctx, at } = c;
   at.ran = freshRan();
   if (k > 0) at.hand = [];
   if (k === 1) s.drag = Math.max(0, s.drag - freeOf(s));
   s.turn = freshTurn();
   s.turn.drawn = leaf.hand.draw;
-  s.turn.named = [...named];
   hearOpeningDraw(ctx);
   runTrain(ctx, "run");
   settleFoes(ctx);
@@ -270,7 +266,6 @@ const blockOf = (r: Ran, h: HandRates): number => r.block + extraPlays(h, r.ener
 export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly Ran[]; readonly dealt: number; readonly felled: number; readonly share: number; readonly health: number } {
   const foes = base.port.foes();
   const health = foes.reduce((n, f) => (replaced(foes, f.uid) ? n : n + f.hp + FOE_BLOCK * (leaf.foeBlock[f.uid] ?? 0)), 0);
-  const named = namedBy(foes);
   const c = copyOf(base, leaf, foes, (f) => f.hp);
   const perTurn = leaf.hand.plays * leaf.hand.dmg;
   /** Where the hand's hits land: where the train's do, but past a model to its Town, where a played attack is aimed (promise 18). */
@@ -300,7 +295,7 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
   let dealt = 0;
   for (let k = 0; k < HORIZON && !c.ctx.port.over(); k++) {
     // The run's tally as the run leaves it: the hand's fells after it are not the run's.
-    const ran = { ...runOf(c, leaf, k, named) };
+    const ran = { ...runOf(c, leaf, k) };
     runs.push(ran);
     // The hand: the plays the run added are the train's, and the train's Heat its spenders spend; then its own plays.
     const fixed = Math.min(c.s.heat, leaf.hand.spend);
@@ -318,8 +313,8 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
 
   // The train's Block, on a copy whose foes stand through both runs.
   const steady = copyOf(base, leaf, foes, () => Number.MAX_SAFE_INTEGER);
-  const next = foes.length === 0 ? 0 : blockShare(blockOf(runOf(steady, leaf, 0, named), leaf.hand), leaf.hits, leaf.typicalHits);
-  const later = foes.length === 0 ? 0 : blockShare(blockOf(runOf(steady, leaf, 1, named), leaf.hand), 0, leaf.typicalHits);
+  const next = foes.length === 0 ? 0 : blockShare(blockOf(runOf(steady, leaf, 0), leaf.hand), leaf.hits, leaf.typicalHits);
+  const later = foes.length === 0 ? 0 : blockShare(blockOf(runOf(steady, leaf, 1), leaf.hand), 0, leaf.typicalHits);
   return { runs, dealt, felled: runs[0]?.felled ?? 0, share: (next + later) / 2, health };
 }
 

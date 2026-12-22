@@ -211,7 +211,7 @@ export function layBoards(whole: Game): ReadonlyMap<ActNo, Laid> {
       const wayOf = (r: ReadonlyMap<ActNo, Played>): StopId[] => r.get(act)!.days.map((d) => d.took);
       const byHard = (all: typeof any) => all.map(wayOf).map((stops) => ({ n: stops.filter((s) => s === HARD).length, stops }));
       const holds = any.map((r) => ({ ...tally([...r.get(act)!.came.values()]), ...off }));
-      return [act, countedAct({ kinds, rows, holds, ways: any.map(wayOf), most: byHard(most), fewest: byHard(fewest), met, where: (_, n) => [...says(game, act, runs), ...hardShares(n, "runs", wordsOf(game).fight)] })];
+      return [act, countedAct({ kinds, rows, holds, ways: any.map(wayOf), most: byHard(most), fewest: byHard(fewest), met, where: (_shares, n) => [...says(game, act, runs), ...hardShares(n, "runs", wordsOf(game).fight)] })];
     }),
   );
 }

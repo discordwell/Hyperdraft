@@ -23,6 +23,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, gameForRun, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, RunLayer, Send, ViewProps } from "../../../packages/shell/src/game.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -32,7 +33,6 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
-import { NARROW } from "../../../packages/shell/src/layout/screens.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { MapInks } from "../../../packages/shell/src/ui/RunMap.tsx";
@@ -40,7 +40,7 @@ import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
-import { MarkSaid } from "./wiki.tsx";
+import { MarkSaid, foePage } from "./wiki.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { BERTHS } from "../content/keys.ts";
@@ -48,7 +48,9 @@ import { offerPrice } from "../mechanics/train/runstate.ts";
 import type { Trouble } from "../mechanics/types.ts";
 import type { BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
+import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
+import { stripFor } from "./strip.tsx";
 import { PhoneRunBody } from "./phone/chart.tsx";
 import { PhoneIntroRoom } from "./phone/intro.tsx";
 
@@ -80,7 +82,7 @@ function cap(s: string): string {
 export const INK = "var(--game-chart-ink, var(--on-paper))";
 export const PAPER = "var(--game-chart-paper, var(--paper))";
 const SOOT = "var(--game-soot, var(--ink))";
-const LAMP = "var(--game-lamp, var(--focus))";
+export const LAMP = "var(--game-lamp, var(--focus))";
 const SHUT = "var(--game-shut, var(--line))";
 export const DEVIL = "var(--game-devil, var(--hot))";
 /** The cab wall the chart is pinned on (the kept style's chart: iron plates, slate). */
@@ -179,15 +181,28 @@ export const UNKNOWN_SAYS = "you see what it is when you get there";
  * The map as its stops' tooltips say it (RunMap `stopSays`): a fight's pay from its data (`paysLine`), and every other
  * stop's words with the money said plainly (T7 r1's cold read: a control says money, never the trade's word).
  */
-export function chartWords(map: MapFacts): MapFacts {
+export function chartWords(map: MapFacts, act: number | null = null): MapFacts {
+  // The last stop is named by who waits there. Regression (a player's look, 2026-12-21): it said "End of the line" on
+  // the Devil's own chart, even when pointed at.
+  const boss = act === null ? undefined : bossName(act);
   return {
     ...map,
+    ...(boss === undefined ? {} : { kinds: { ...map.kinds, [LAST_STOP]: boss } }),
     stops: map.stops.map((s) => {
       const more = ((s as { readonly modules?: readonly { readonly words: string }[] }).modules ?? []).map((m) => m.words);
       const says = s.kind === UNKNOWN_STOP ? UNKNOWN_SAYS : s.pays === undefined ? (s.says ?? "").replace(MONEY, "money") : (paysLine(s.pays, more, goldOfStop(s.kind)) ?? "");
       return { ...s, says };
     }),
   };
+}
+
+/** The page behind the last stop in the chart's key, whose word is the name of who waits there. */
+const KEY_PAGES = { [LAST_STOP]: "t:boss" };
+
+/** Who waits at the end of an act's line, by the name of his fight ("The Devil Himself"). */
+export function bossName(act: number): string | undefined {
+  const a = game.content.acts.find((x) => x.act === act);
+  return a === undefined ? undefined : game.content.cases[a.boss.fallback]?.name;
 }
 
 /** The trouble marks a stop can carry (content/fights.ts, a case's `marks`: story strings chart/mark/*), by trouble. */
@@ -218,10 +233,31 @@ export function Mark(props: { readonly mark: string; readonly size: number }) {
   );
 }
 
-/** Each stop's marks, as the map hangs them under it (RunMap `under`, by stop id). */
-export function underOf(map: MapFacts): Readonly<Record<string, ReactNode>> {
+/** The most room the last stop's figure and name take under it. */
+const WAITING = { w: 96, h: 58 } as const;
+
+/** Who waits at the end of the line, drawn and named under the act's last stop. */
+function Waiting(props: { readonly act: number }) {
+  const boss = game.content.acts.find((x) => x.act === props.act)?.boss.fallback;
+  const foe = boss === undefined ? undefined : game.content.cases[boss]?.enemies[0]?.enemy;
+  const name = bossName(props.act);
+  // The map's marks take no pointer; this one says who he is, and has his page (none for a foe the wiki keeps to itself).
+  const tip = useTip({ title: name ?? "", line: `The boss at the end of Act ${props.act}.` }, { focusable: false, page: foe === undefined ? null : foePage(foe as string) });
+  return name === undefined || foe === undefined ? null : (
+    <span {...tip} data-waiting={foe} style={{ pointerEvents: "auto", display: "flex", flexDirection: "column", alignItems: "center", width: WAITING.w, color: INK, transform: "translateX(-10px)" }}>
+      <span style={{ width: WAITING.w, height: WAITING.h }}>
+        <Art artKey={`char/${foe as string}/idle`} w={WAITING.w} h={WAITING.h} fit="contain" alt="" />
+      </span>
+      <span className="display" style={{ fontSize: 15, lineHeight: 1.1, textAlign: "center" }}>{name}</span>
+    </span>
+  );
+}
+
+/** Each stop's marks, as the map hangs them under it (RunMap `under`, by stop id); under the last, who waits there (`act`). */
+export function underOf(map: MapFacts, act: number | null = null): Readonly<Record<string, ReactNode>> {
   return Object.fromEntries(
     map.stops.flatMap((s) => {
+      if (s.kind === LAST_STOP && act !== null) return [[s.id, <Waiting key={s.id} act={act} />] as const];
       const marks = marksOf(s);
       if (marks.length === 0) return [];
       return [
@@ -277,7 +313,7 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
         }
         right={
           <>
-            <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a flatcar." }} />
+            <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a carriage." }} />
             {o.run.relics.map((r) => (
               <ThingHeld key={r.relic} thing={heldOf(pageObs(props.model), r)} size={FITTING} />
             ))}
@@ -298,7 +334,7 @@ export function heldOf(o: Pick<LtObs, "berths" | "inner"> | null, r: { readonly 
   const flatcar = BERTHS[r.relic as keyof typeof BERTHS];
   const uid = flatcar === undefined ? undefined : o?.berths?.find((b) => b.flatcar === flatcar)?.card;
   const card = uid === undefined ? undefined : o?.inner.run.deck.find((c) => (c.uid as unknown as number) === uid);
-  return { picture: `relic/${r.relic}`, name: card === undefined ? r.name : `${r.name}: ${card.name}`, text: card === undefined ? r.text : `${card.name} rides on flatcar ${flatcar} in every fight. ${r.text}` };
+  return { picture: `relic/${r.relic}`, name: card === undefined ? r.name : `${r.name}: ${card.name}`, text: card === undefined ? r.text : `${card.name} rides on carriage ${flatcar} in every fight. ${r.text}` };
 }
 
 // ---- what the stop stood on offers ---------------------------------------------------------------------------------
@@ -361,6 +397,8 @@ export function runParts(m: Model): RunParts {
   return { stops: stopsOpen(m.legal), choice, berth, offer, plain };
 }
 
+/** The chart's painted frame past its sheet (`ChartSheet`'s shadow), clear of the strip over it. */
+const CHART_FRAME = 10;
 /** The height of Water's choice under the map. */
 const CHOICE_H = 96;
 /** The height of a plain row: a note, or the plain controls. */
@@ -397,10 +435,14 @@ export function ChoiceButton(props: { readonly item: ChoiceItem; readonly heal: 
       {what === "rest" ? (
         // What the drink does, said on its control: Daisy's health rises by the board's own heal (B5.29-page-says).
         <span className="display" {...saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: props.heal, on: [key] })}>
-          {name} +<span data-value-of={VALUE.restHeal}>{props.heal}</span>
+          {name} <Glyph name="health" size={20} style={{ verticalAlign: "-3px", margin: "0 1px 0 4px" }} />+<span data-value-of={VALUE.restHeal}>{props.heal}</span>
         </span>
       ) : (
-        <span className="display">{name}</span>
+        // Regression (a player's run, 2026-12-22): it said its name alone, and what it does was behind a hover.
+        <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1 }}>
+          <span className="display">{name}</span>
+          <span style={{ fontSize: 13 }}>{cap(W.dayOffAction[what])}</span>
+        </span>
       )}
     </ActionButton>
   );
@@ -422,7 +464,7 @@ function PlainRow(props: { readonly keys: readonly ActionKey[]; readonly style: 
 
 /** A Pick-up the last step made, said in its place under the map until the next step (shape.tsx `Local.picked`). */
 export function pickedWords(flatcars: number): TipWords {
-  return flatcars > 0 ? { title: `A flatcar picked up: ${flatcars} now`, line: "Riders climbed aboard with a flatcar. Your train has one more place for a card." } : { title: "No room for a flatcar", line: "Your train has all the flatcars it can pull, so the riders paid their fare in money." };
+  return flatcars > 0 ? { title: `A carriage picked up: ${flatcars} now`, line: "Riders climbed aboard with a carriage. Your train has one more place for a card." } : { title: "No room for a carriage", line: "Your train has all the carriages it can pull, so the riders paid their fare in money." };
 }
 
 function PickedNote(props: { readonly flatcars: number; readonly style: CSSProperties }) {
@@ -442,14 +484,8 @@ function PickedNote(props: { readonly flatcars: number; readonly style: CSSPrope
 
 // ---- The Offer's cards ---------------------------------------------------------------------------------------------
 
-/** A price's line under an offered card. */
-const PRICE_H = 26;
-
-/** The Offer's row for `n` cards: a Berth's row with each card's price under it. */
-export function offerLayout(n: number): { readonly scrolls: boolean; readonly h: number } {
-  const b = berthLayout(n);
-  return { scrolls: b.scrolls, h: n === 0 ? 0 : b.h + PRICE_H };
-}
+/** A price's line under an offered card, and its gap. */
+const PRICE_H = 28;
 
 /**
  * The Offer's cards (the train's stop act `offer`): its heading, the stop's word and what it pays, then each card of
@@ -457,8 +493,8 @@ export function offerLayout(n: number): { readonly scrolls: boolean; readonly h:
  * the scrip rises by the card's price and the deck is a card smaller (B5.29-page-says). Rolling on, a stop of the next
  * row on the map, leaves every card where it is.
  */
-export function OfferRow(props: { readonly offer: readonly OfferItem[]; readonly o: Observation; readonly style?: CSSProperties }) {
-  const lay = offerLayout(props.offer.length);
+export function OfferRow(props: { readonly offer: readonly OfferItem[]; readonly o: Observation; readonly lay: DeckRow; readonly style?: CSSProperties }) {
+  const { lay } = props;
   const { word, says } = stopWords(props.o);
   return (
     <div data-region="offer" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: lay.h - 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, ...props.style }}>
@@ -468,10 +504,10 @@ export function OfferRow(props: { readonly offer: readonly OfferItem[]; readonly
           <Words text={says === "" ? word : `${word}: ${says}`} />
         </span>
       </span>
-      <div data-zone="offer" className="row" style={{ alignSelf: "stretch", gap: BERTH_GAP, flexWrap: "nowrap", justifyContent: lay.scrolls ? "flex-start" : "center", ...(lay.scrolls ? { overflowX: "auto", overflowY: "hidden", paddingBottom: SCROLLBAR } : {}) }}>
+      <div data-zone="offer" style={rowsStyle(lay)}>
         {props.offer.map((x) => {
           const c = props.o.run.deck.find((d) => (d.uid as unknown as number) === x.card);
-          return c === undefined ? null : <OfferCard key={x.key} item={x} face={faceOf(c)} />;
+          return c === undefined ? null : <OfferCard key={x.key} item={x} face={faceOf(c)} size={lay.face} />;
         })}
       </div>
     </div>
@@ -482,13 +518,14 @@ export function OfferCard(props: { readonly item: OfferItem; readonly face: Retu
   const tip = useTip(props.item.tip);
   const { key, price } = props.item;
   // At a desk the price under the card says what it is, pointed at; a finger holds the card, whose own words say it.
+  const desk = useForm() === "desk";
   const pays = useTip({ title: `Pays ${price}`, line: props.item.tip.line }, { focusable: false, page: "t:the-offer" });
   return (
     <span className="col" style={{ alignItems: "center", gap: 2 }}>
       <ActionButton actionKey={key} tip={tip} attrs={{ "data-way": "offer" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         <Card face={props.face} w={(props.size ?? BERTH_FACE).w} h={(props.size ?? BERTH_FACE).h} zone="offer" kindWord={false} />
       </ActionButton>
-      <span className="display" {...(props.size === undefined ? pays : {})} {...saysAttrs({ what: "gains", of: VALUE.gold, n: price, on: [key] })} style={{ display: "inline-flex", alignItems: "center", gap: 4, height: PRICE_H - 4, fontSize: "var(--fs-md)" }}>
+      <span className="display" {...(desk ? pays : {})} {...saysAttrs({ what: "gains", of: VALUE.gold, n: price, on: [key] })} style={{ display: "inline-flex", alignItems: "center", gap: 4, height: PRICE_H - 4, fontSize: "var(--fs-md)" }}>
         <Glyph name="gold" size={18} />
         <span>+{price}</span>
       </span>
@@ -503,28 +540,54 @@ export function OfferCard(props: { readonly item: OfferItem; readonly face: Retu
 export type BerthItem = { readonly key: string; readonly fitting: string; readonly flatcar: number; readonly card: number };
 
 /**
- * The face a Berth's cards are drawn at: the hand's, which holds every card's words with its title whole
- * (test/faces.test.tsx; a smaller face cuts the picture to nothing or the words). The row is one row at that size,
- * which scrolls sideways where the page is too narrow for every card offered, so the face never changes with the
- * window. Regression (early slice, verifier r3, its blocker): drawn at 72 by 100, Armour Plate's name read "ARMC
- * PLATE" and its words stopped at "4 BLOCK for each car a".
+ * The face the deck's cards are drawn at in a row at the page's foot: the hand's, which holds every card's words with its
+ * title whole (test/faces.test.tsx), or down to the least one where there are more of them (`deckRow`). Regression (early
+ * slice, verifier r3, its blocker): drawn at 72 by 100, Armour Plate's name read "ARMC" and its words ran out of the card.
  */
 export const BERTH_FACE = { w: SLOT.w, h: SLOT.h } as const;
 const BERTH_GAP = 8;
+/** The Berth's gap over its heading and under its cards. */
+const BERTH_AROUND = 16;
 /** The Berth's heading row: its fitting's picture and what it asks. */
 const BERTH_HEAD = 40;
 /** A Berth's card set, said in the row's place: its height. */
 export const BERTH_SET_H = BERTH_HEAD + 16;
-/** The cards a row shows whole at the narrowest page, inside the paper's insets: past it the row scrolls. */
-const BERTH_PER = Math.floor((NARROW.w - 2 * PAD + BERTH_GAP) / (BERTH_FACE.w + BERTH_GAP));
-/** Room under a row that may scroll, for a scrollbar the browser draws beside its body. */
+/** Room beside rows that may scroll, for a scrollbar the browser draws beside its body. */
 const SCROLLBAR = 14;
+/** The fight's closing line's row under the reward's heading (pages.tsx `Haul`): a line of --fs-md and its gap. */
+export const CLOSE_ROW = 32;
+/**
+ * The reward page's height besides its card: the heading, the fight's closing line and what the fight paid, SKIP, the
+ * gaps and the padding. Regression (T7 r1 p1, the gate's screen.covered): with the closing line drawn and the room left
+ * as before it, SKIP stood 8 px under the Berth's "Pick a card for carriage 2" at 1024 by 768 and 1280 by 720.
+ */
+export const REWARD_AROUND = 210 + CLOSE_ROW;
 
-/** A Berth's row for `n` cards: whether it may scroll, and the height it takes off the bottom of the page. */
-export function berthLayout(n: number): { readonly scrolls: boolean; readonly h: number } {
-  const scrolls = n > BERTH_PER;
-  return { scrolls, h: n === 0 ? 0 : BERTH_HEAD + 6 + BERTH_FACE.h + (scrolls ? SCROLLBAR : 0) + 16 };
+export type DeckRow = { readonly face: { readonly w: number; readonly h: number }; readonly foot: number; readonly per: number; readonly scrolls: boolean; readonly h: number };
+
+/**
+ * `n` cards of the deck laid at the bottom of the page for a Berth or The Offer (`foot`: a line under each): every one of them whole, side by side in one row while the page is
+ * wide enough, else in two or more, at the hand's face or down to the least one, under the reward page's own cards. A
+ * page too short for its rows scrolls them down. Regression (a player's look, 2026-12-21: "each card overlaps the next
+ * and the last runs off the page"): one row held them all, each drawn over the one before.
+ */
+export function deckRow(n: number, size: { readonly w: number; readonly h: number }, foot = 0): DeckRow {
+  if (n === 0) return { face: BERTH_FACE, foot, per: 0, scrolls: false, h: 0 };
+  const width = size.w - 2 * PAD - 2 * SCROLLBAR;
+  const most = Math.max(1, Math.floor((width + BERTH_GAP) / (FACE_LEAST.w + BERTH_GAP)));
+  const rows = Math.ceil(n / most);
+  const per = Math.ceil(n / rows);
+  const around = BERTH_HEAD + 6 + BERTH_AROUND;
+  const room = Math.max(BERTH_FACE.h, size.h - BAR_H - REWARD_AROUND - SLOT.h - around);
+  const byH = ((room - (rows - 1) * BERTH_GAP) / rows - foot) / FACE_RATIO;
+  const w = Math.floor(Math.max(FACE_LEAST.w, Math.min(BERTH_FACE.w, (width - (per - 1) * BERTH_GAP) / per, byH)));
+  const h = Math.round(w * FACE_RATIO);
+  const all = rows * (h + foot) + (rows - 1) * BERTH_GAP;
+  return { face: { w, h }, foot, per, scrolls: all > room, h: around + Math.min(all, room) };
 }
+
+/** The rows `deckRow` laid, as a grid. */
+const rowsStyle = (lay: DeckRow): CSSProperties => ({ display: "grid", gridTemplateColumns: `repeat(${lay.per}, ${lay.face.w}px)`, gridAutoRows: lay.face.h + lay.foot, justifyContent: "center", alignSelf: "stretch", minHeight: 0, gap: BERTH_GAP, ...(lay.scrolls ? { overflowX: "hidden", overflowY: "auto" } : {}) });
 
 /** The Berth's fitting as the run holds it: its name and its words (the fitting's own), else its key's. */
 export function fittingOf(o: Observation, fitting: string): { readonly name: string; readonly text: string } {
@@ -550,24 +613,24 @@ export function BerthHead(props: { readonly fitting: string; readonly title: str
  * under a reward, so every card offered is in reach at once. Regression (early slice, verifier r3 finding 4): a bed's
  * glyph and three small tiles said nothing of what the row was for.
  */
-export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly style?: CSSProperties }) {
-  const lay = berthLayout(props.berth.length);
+export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly lay: DeckRow; readonly style?: CSSProperties }) {
+  const { lay } = props;
   const first = props.berth[0]!;
   const fitting = fittingOf(props.o, first.fitting);
   return (
     <div data-region="berth" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: lay.h - 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, ...props.style }}>
       <BerthHead fitting={first.fitting} title={fitting.name} line={fitting.text}>
         <span>
-          <Words text={`Pick a card for flatcar ${first.flatcar}`} />
+          <Words text={`Pick a card for carriage ${first.flatcar}`} />
         </span>
       </BerthHead>
-      <div data-zone="berth" className="row" style={{ alignSelf: "stretch", gap: BERTH_GAP, flexWrap: "nowrap", justifyContent: lay.scrolls ? "flex-start" : "center", ...(lay.scrolls ? { overflowX: "auto", overflowY: "hidden", paddingBottom: SCROLLBAR } : {}) }}>
+      <div data-zone="berth" style={rowsStyle(lay)}>
         {props.berth.map((b) => {
           const c = props.o.run.deck.find((x) => (x.uid as unknown as number) === b.card);
           const name = c?.name ?? "this card";
           return (
-            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Put ${name} on flatcar ${b.flatcar}`, line: `It rides there in every fight from now on, coupled free from the first turn.` }}>
-              {c !== undefined && <Card face={faceOf(c)} w={BERTH_FACE.w} h={BERTH_FACE.h} zone="berth" kindWord={false} />}
+            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Put ${name} on carriage ${b.flatcar}`, line: `It rides there in every fight from now on, coupled free from the first turn.` }}>
+              {c !== undefined && <Card face={faceOf(c)} w={lay.face.w} h={lay.face.h} zone="berth" kindWord={false} />}
             </BerthCard>
           );
         })}
@@ -579,7 +642,7 @@ export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly
 export function BerthCard(props: { readonly actionKey: string; readonly tip: TipWords; readonly children: ReactNode }) {
   const tip = useTip(props.tip);
   return (
-    <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-way": "berth" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
+    <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-way": "berth" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, flex: "none", textTransform: "none" }}>
       {props.children}
     </ActionButton>
   );
@@ -593,7 +656,7 @@ export function BerthDone(props: { readonly set: BerthSet; readonly o: Observati
     <div data-region="berth-set" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: BERTH_SET_H - 8, display: "flex", justifyContent: "center", alignItems: "center", ...props.style }}>
       <BerthHead fitting={fitting} title={`${f.name}: ${props.set.name}`} line={f.text}>
         <span>
-          <Words text={`${props.set.name} rides on flatcar ${props.set.flatcar}`} />
+          <Words text={`${props.set.name} rides on carriage ${props.set.flatcar}`} />
         </span>
       </BerthHead>
     </div>
@@ -606,11 +669,13 @@ export function BerthDone(props: { readonly set: BerthSet; readonly o: Observati
 const HEAD_H = 36;
 
 /** Under the map, bottom up: each part the page draws there, with its height. */
-function underMap(m: Model, o: Observation, parts: RunParts): { readonly h: number; readonly nodes: readonly ReactNode[] } {
+function underMap(m: Model, o: Observation, parts: RunParts, size: DesignBox["size"]): { readonly h: number; readonly nodes: readonly ReactNode[] } {
   const rows: { readonly h: number; readonly node: (style: CSSProperties) => ReactNode }[] = [];
-  if (parts.berth.length > 0) rows.push({ h: berthLayout(parts.berth.length).h, node: (style) => <BerthRow key="berth" berth={parts.berth} o={o} style={style} /> });
+  const berth = deckRow(parts.berth.length, size);
+  const offer = deckRow(parts.offer.length, size, PRICE_H);
+  if (parts.berth.length > 0) rows.push({ h: berth.h, node: (style) => <BerthRow key="berth" berth={parts.berth} o={o} lay={berth} style={style} /> });
   else if (m.berthed !== undefined) rows.push({ h: BERTH_SET_H, node: (style) => <BerthDone key="berth-set" set={m.berthed!} o={o} style={style} /> });
-  if (parts.offer.length > 0) rows.push({ h: offerLayout(parts.offer.length).h, node: (style) => <OfferRow key="offer" offer={parts.offer} o={o} style={style} /> });
+  if (parts.offer.length > 0) rows.push({ h: offer.h, node: (style) => <OfferRow key="offer" offer={parts.offer} o={o} lay={offer} style={style} /> });
   if (parts.choice.length > 0) rows.push({ h: CHOICE_H, node: (style) => <ChoiceRow key="choice" o={o} choice={parts.choice} style={{ position: "absolute", left: PAD, right: PAD, height: CHOICE_H - 8, ...style }} /> });
   if (m.picked !== undefined) rows.push({ h: NOTE_H, node: (style) => <PickedNote key="picked" flatcars={m.picked!} style={{ position: "absolute", left: PAD, right: PAD, height: NOTE_H - 8, ...style }} /> });
   if (parts.plain.length > 0) rows.push({ h: NOTE_H, node: (style) => <PlainRow key="plain" keys={parts.plain} style={{ position: "absolute", left: PAD, right: PAD, height: NOTE_H - 8, ...style }} /> });
@@ -624,11 +689,11 @@ function underMap(m: Model, o: Observation, parts: RunParts): { readonly h: numb
 }
 
 /** The act's chart on its sheet, in `box`: the shell's map in the chart's inks, each stop's marks hung under it. */
-export function ChartSheet(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly x: number; readonly y: number; readonly w: number; readonly h: number }) {
+export function ChartSheet(props: { readonly act: number; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly x: number; readonly y: number; readonly w: number; readonly h: number }) {
   const inset = 8;
   return (
     <div data-region="chart" style={{ position: "absolute", left: props.x, top: props.y, width: props.w, height: props.h, borderRadius: 6, background: PAPER, color: INK, boxShadow: `0 0 0 2px ${INK}, 0 0 0 6px ${CAB_WALL}, 0 0 0 8px ${DEVIL}` }}>
-      <RunMap map={chartWords(props.map)} open={props.open} w={Math.max(0, props.w - 2 * inset)} h={Math.max(0, props.h - 2 * inset)} glyphs={mapGlyphs()} inks={CHART_INKS} here={HERO} direction="across" under={underOf(props.map)} style={{ position: "absolute", left: inset, top: inset }} />
+      <RunMap map={chartWords(props.map, props.act)} open={props.open} w={Math.max(0, props.w - 2 * inset)} h={Math.max(0, props.h - 2 * inset)} glyphs={mapGlyphs()} inks={CHART_INKS} here={HERO} keyPages={KEY_PAGES} direction="across" under={underOf(props.map, props.act)} style={{ position: "absolute", left: inset, top: inset }} />
     </div>
   );
 }
@@ -654,17 +719,20 @@ function FittingKey() {
   );
 }
 
+/** The heading's two ends over the moving land: each on a flat ground of its own, so its words stay still and plain. */
+const HEAD_CHIP: CSSProperties = { background: CAB_WALL, borderRadius: 6, padding: "4px 10px" };
+
 /** The heading over the map: the act's name, and the key to the trouble marks on the stops ahead and to a fitting. */
-function ChartHead(props: { readonly o: Observation; readonly map: MapFacts | null; readonly top: number }) {
+function ChartHead(props: { readonly o: Observation; readonly map: MapFacts | null; readonly top: number; readonly over?: boolean }) {
   const marks = props.map === null ? [] : marksAhead(props.map);
   const fitting = props.map !== null && props.map.stops.some((s) => s.been === undefined && s.pays?.relic === true);
   return (
     <div data-region="chart-head" className="row" style={{ position: "absolute", left: PAD, right: PAD, top: props.top, height: HEAD_H, alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "nowrap" }}>
-      <span className="display" style={{ fontSize: "var(--fs-md)", whiteSpace: "nowrap" }}>
+      <span className="display" style={{ fontSize: "var(--fs-md)", whiteSpace: "nowrap", ...(props.over === true ? HEAD_CHIP : {}) }}>
         {game.content.acts[props.o.run.act - 1]?.name ?? ""}
       </span>
       {(marks.length > 0 || fitting) && (
-        <span data-region="chart-key" className="row" style={{ gap: 14, alignItems: "center", flexWrap: "nowrap", fontSize: "var(--fs-sm)" }}>
+        <span data-region="chart-key" className="row" style={{ gap: 14, alignItems: "center", flexWrap: "nowrap", fontSize: "var(--fs-sm)", ...(props.over === true ? HEAD_CHIP : {}) }}>
           {marks.map((w) => (
             <MarkSaid key={w} trouble={troubleOfMark(w)} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}>
               <Mark mark={w} size={18} />
@@ -678,24 +746,33 @@ function ChartHead(props: { readonly o: Observation; readonly map: MapFacts | nu
   );
 }
 
+/** How tall the strip of land over the chart is on this page (strip.tsx), 0 for none: what the page and its stage both read. */
+export function stripOf(m: Model, box: DesignBox): number {
+  const o = pageObs(m)?.inner;
+  return o === undefined || box.form === "phone" ? 0 : stripFor(box.size.h, underMap(m, o, runParts(m), box.size).h);
+}
+
 /**
  * The run's body between fights: the heading, the act's chart and under it what the stop stood on offers, in the box
  * under the bar from `top` down (the water tower's page keeps its note over it).
  */
-export function RunBody(props: { readonly model: Model; readonly box: DesignBox; readonly top: number }) {
+export function RunBody(props: { readonly model: Model; readonly box: DesignBox; readonly top: number; readonly strip?: number }) {
   const m = props.model;
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;
   const map = mapOf(o);
   const parts = runParts(m);
-  const under = underMap(m, o, parts);
-  const y = props.top + HEAD_H;
+  const under = underMap(m, o, parts, props.box.size);
+  // The strip where the land goes by under the run's train (the stage's, scene.tsx `runScene`); the heading stands on it.
+  const strip = props.strip ?? 0;
+  const y = props.top + (strip === 0 ? HEAD_H : strip + CHART_FRAME);
   const { w, h } = props.box.size;
+  const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
   return (
     <>
-      <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0, background: CAB_WALL }} />
-      <ChartHead o={o} map={map} top={props.top} />
-      {map !== null && <ChartSheet map={map} open={parts.stops} x={PAD} y={y} w={w - 2 * PAD} h={Math.max(0, h - y - under.h - 8)} />}
+      <div aria-hidden="true" style={{ position: "absolute", left: -left, right: -right, top: BAR_H + strip, bottom: 0, background: CAB_WALL }} />
+      <ChartHead o={o} map={map} top={props.top + (strip === 0 ? 0 : 6)} over={strip > 0} />
+      {map !== null && <ChartSheet act={o.run.act} map={map} open={parts.stops} x={PAD} y={y} w={w - 2 * PAD} h={Math.max(0, h - y - under.h - 8)} />}
       {under.nodes}
     </>
   );
@@ -705,7 +782,7 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
 export function RunPage(props: Props) {
   return (
     <div data-region="run" style={{ position: "absolute", inset: 0 }}>
-      {props.box.form === "phone" ? <PhoneRunBody model={props.model} size={props.box.size} /> : <RunBody model={props.model} box={props.box} top={BAR_H} />}
+      {props.box.form === "phone" ? <PhoneRunBody model={props.model} size={props.box.size} /> : <RunBody model={props.model} box={props.box} top={BAR_H} strip={stripOf(props.model, props.box)} />}
       <TrainBar model={props.model} send={props.send} />
     </div>
   );

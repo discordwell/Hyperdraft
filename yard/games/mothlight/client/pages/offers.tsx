@@ -122,7 +122,7 @@ export function Reward(props: PageProps) {
   if (o !== null && choice !== null && choice.choice !== "card") return <Things {...props} choice={choice} />;
   const { legal } = props.model;
   const cards = choice?.choice === "card" ? choice.options : [];
-  const skip = legal.filter((l) => l.action.t !== "takeCard" && l.action.t !== "takeRelic");
+  const skip = legal.filter((l) => l.action.t !== "takeCard" && l.action.t !== "takeRelic" && l.action.t !== "travel");
   const phone = props.box.form === "phone";
   return (
     <Shore

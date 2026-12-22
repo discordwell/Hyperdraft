@@ -27,10 +27,11 @@ import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import { finishCardPlay } from "./encounter.ts";
 import { spendLimit } from "./turn.ts";
+import { aboutToAttack } from "./intents.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
 import { opsIn, progressSteps } from "../query.ts";
-import { faceOf } from "./lookup.ts";
+import { faceOf, touchable } from "./lookup.ts";
 import { kitHolds } from "../run/kit.ts";
 
 /** Pushes the effect and drives the stack until it is empty, paused or the encounter ended. */
@@ -171,6 +172,10 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.progress.meter?.filled ?? 0;
     case "enemies":
       return enc.enemies.length;
+    case "beaten":
+      return enc.defeated.length;
+    case "aboutToAttack":
+      return enc.enemies.filter((e) => aboutToAttack(es, e)).length;
     case "energy":
       return enc.player.energy;
     case "playedThisTurn":
@@ -181,6 +186,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.piles.exhausted.length;
     case "scriedThisEncounter":
       return enc.scried;
+    case "spentThisEncounter":
+      return enc.spent ?? 0;
     case "spendLimit":
       return spendLimit(es);
     case "block":
@@ -210,6 +217,8 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     case "targetDefeated":
       // Rule 70: the card chose a target, and it is no longer on the board (killed or fled, rule 58).
       return ctx.target !== null && !es.enc.enemies.some((e) => e.uid === ctx.target);
+    case "targetAboutToAttack":
+      return es.enc.enemies.some((e) => e.uid === ctx.target && aboutToAttack(es, e) === cond.is);
     case "subjectHas": {
       // F2: "a boot card" is a card that shows a boot, and a wild counts as any one (rule 2); "a Drink card" one with a
       // Drink operation (rule 173). Nothing where the subject is not a card.
@@ -241,7 +250,7 @@ export function selectEnemies(es: EncSim, sel: Sel, ctx: EffectCtx): EnemyUid[] 
     case "chosen":
       return onBoard(es, ctx.target);
     case "allEnemies":
-      return row.map((e) => e.uid);
+      return (actorOf(ctx)?.unit === "player" ? touchable(es) : row).map((e) => e.uid);
     case "player":
       return [];
     case "self":
