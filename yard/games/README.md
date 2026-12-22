@@ -1,7 +1,7 @@
 # The games
 
-`pnpm yard new --game <id> --from "<one sentence>"` makes one here that plays at an address at once. The road is `docs/yard/HOW.md`; this page says
-where things are.
+`pnpm yard new "<one sentence>" --game <id>`, run from `yard/` as every command here is, makes one that plays at an address at once. The road is
+`docs/yard/HOW.md`; this page says where things are.
 
 ## The files of a game
 
@@ -15,27 +15,26 @@ where things are.
 | `client/views.tsx`, `event.tsx` | every other page: map, shop, rest, rewards, events |
 | `client/skin.tsx`, `art.tsx`, `glyphs.tsx`, `dress.tsx` | its look: colours and type, pictures, symbols, frames |
 | `client/beats.tsx`, `audio.ts` | what a thing that happens looks like and sounds like |
-| `client/engine.tsx`, `slice.tsx`, `facts.tsx` | how the page plays the rules, and what the page tells a test. Rarely touched |
-| `wiki/` | its rule words, for the wiki made from the pack |
+| `client/engine.tsx`, `slice.tsx`, `facts.tsx`; `wiki/` | how the page plays the rules and what it tells a test, rarely touched; its rule words |
 
 ## A card
 
-A card is data: a cost and a list of verbs, `face(1, hit(6), block(4))`. The forty verbs are in `packages/core/src/ops.ts`, and its text is
-printed from them (`packages/core/src/text/render.ts`), so a card cannot say one thing and do another. A foe's moves are the same verbs.
+A card is data: a cost and a list of verbs, `face(1, hit(6), block(4))`. The forty verbs are in `packages/core/src/ops.ts`, a foe's moves are the
+same ones, and a card's text is printed from them (`packages/core/src/text/render.ts`), so it cannot say one thing and do another.
 
 ## A rule of its own
 
-When the game's idea is not a verb, it is a module: hooks at the start and end of a turn, state in the fight and in the run, its own words on the
-page. The starter's is `plain`, at the end of `content/index.ts`, and does nothing. `games/mothlight/mechanics/wick.ts` is a whole one in 68
-lines; what a module may do is `packages/core/src/mechanic.ts`. A game the shared rules do not fit writes its own and says
-`"rules": "own"` in `game.json` (`games/broadside`).
+When the game's idea is not a verb, it is a module: hooks as a turn starts and ends, state in the fight and in the run, words of its own. The
+starter's is `plain`, at the end of `content/index.ts`, and holds only its events: give it `keepsBlock: () => 5` and up to 5 Block stays from turn
+to turn. `games/mothlight/mechanics/wick.ts` is a whole one in 68 lines, and `packages/core/src/mechanic.ts` lists what a module may do. A game the
+shared rules do not fit writes its own and says `"rules": "own"` in `game.json` (`games/broadside`).
 
 ## The commands
 
-| | |
+| Command | What it does |
 |---|---|
 | `pnpm yard play --game X --live` | serves it, and shows each save |
-| `pnpm yard playable --game X` | plays it through: sixty runs of the rules and one in a browser. Before every link |
+| `pnpm yard playable --game X` | plays it through in under a minute: sixty runs of the rules and one in a browser. Before every link |
 | `pnpm play --game X` | the same game in the terminal, for reading what a fight really says |
 | `pnpm sim:runs --game X --skill expert --runs 60` | how often it is won, how long it runs, where runs end |
 | `pnpm client:build --game X`, then `pnpm gfx:hand --game X` | takes up the cards of every kind of hand in a browser and says which do not answer. It reads the last build |

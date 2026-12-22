@@ -147,7 +147,9 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   const words = (x: unknown): string => (x instanceof Error ? x.message.split("\n")[0]! : String(x));
   try {
     try {
-      await startRun(page, url, { seed, difficulty: "regular" });
+      // With motion on, the figures' breath redraws the stage every frame: 90 ms each with no graphics card, and a card
+      // played takes fifty frames.
+      await startRun(page, url, { seed, difficulty: "regular", resting: true });
     } catch (x) {
       return await found("stuck", `the page did not start a run: ${words(x)}`);
     }
@@ -256,7 +258,9 @@ async function main(argv: readonly string[]): Promise<number> {
   } catch (x) {
     return crash(`threw: ${thrown(x)}`);
   }
+  const asked = performance.now();
   return withBrowser(`the page run of ${m.id}`, async (env) => {
+    const waited = Math.round((performance.now() - asked) / 1000);
     Object.assign(process.env, env);
     const server = await serve(0, dist);
     try {
@@ -269,7 +273,7 @@ async function main(argv: readonly string[]): Promise<number> {
       }
       try {
         const p = await play(browser, server.url, client, run.seed, run.newPick, flag("--plant") ?? null);
-        return write({ game: m.id, seed: run.seed, said: `a run played in a browser: ${p.result ?? (p.finding === null ? "still going" : "not finished")} in ${p.n} actions (${run.said})`, finding: p.finding, logged: p.logged });
+        return write({ game: m.id, seed: run.seed, said: `a run played in a browser: ${p.result ?? (p.finding === null ? "still going" : "not finished")} in ${p.n} actions (${run.said})${waited < 3 ? "" : `, after ${waited} s of waiting for another's browser to close`}`, finding: p.finding, logged: p.logged });
       } finally {
         await browser.close();
       }
