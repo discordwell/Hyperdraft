@@ -98,7 +98,7 @@ export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   // Left alone it is soon the worst of them; on the turn it Grows it does nothing else, and the turn after that it may block.
   "kin-waver": { name: "Waver", family: "legs", bodies: [[1, 2], [1, 3], [1, 4]], moves: [{ grow: 2 }, "strike"] },
   // It never strikes, so it can block every turn.
-  "kin-sponge": { name: "Sponge", family: "legs", bodies: [[0, 5], [0, 8], [0, 11]], moves: ["wait", "wait"] },
+  "kin-sponge": { name: "Sponge", family: "legs", bodies: [[0, 5], [0, 7], [0, 9]], moves: ["wait", "wait"] },
 };
 
 // ---- the hunters ----------------------------------------------------------------------------------------------------------
