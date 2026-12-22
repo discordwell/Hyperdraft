@@ -552,10 +552,11 @@ function bossStop(r: Reader, name: string, bosses: ReadonlyMap<number, readonly 
 function withOwn(s: Stop, own: OwnPlan): Stop {
   const o = own.stops?.[s.id];
   if (o === undefined) return s;
-  const { instead, gives, offers, ...rest } = o;
+  const { instead, gives, offers, hidden, ...rest } = o;
   const lines = [...(instead === true ? [] : (s.gives ?? [])), ...(gives ?? [])];
   const all = [...(s.offers ?? []), ...(offers ?? [])];
-  return { ...s, ...rest, ...(lines.length > 0 ? { gives: lines } : {}), ...(all.length > 0 ? { offers: all } : {}) };
+  const shut = [...(s.hidden ?? []), ...(hidden ?? [])];
+  return { ...s, ...rest, ...(lines.length > 0 ? { gives: lines } : {}), ...(all.length > 0 ? { offers: all } : {}), ...(shut.length > 0 ? { hidden: shut } : {}) };
 }
 
 // ---------------------------------------------------------------------------
