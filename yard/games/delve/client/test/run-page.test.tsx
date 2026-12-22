@@ -11,7 +11,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameState, RelicId } from "../../../../packages/core/src/index.ts";
+import type { Game, GameState, RelicId } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, legalAction, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -23,6 +23,7 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { harderPay, harderPayWords, oreOf } from "../../mechanics/course/forge.ts";
 import { metalInk } from "../bar.tsx";
+import { DIG_ON_KEY } from "../digon.tsx";
 import { HARDER, HERE_ART, MARK_H, harderAhead, layerOf, mapGlyphs, placeArt, sectionFit, stopCentres, stopPays } from "../grid.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
@@ -49,8 +50,8 @@ const isHarder = (kind: string): boolean => {
  * the row one the pack takes; between fights the step `pick` chooses (by default: the first choice and every card left,
  * a fight's stop taken where one is open, the trader left), Wren's health topped up at each step, until `stop`.
  */
-function play(seedN: number, stop: (o: DelveObs) => boolean, pick: (o: DelveObs) => string = onward): GameState | null {
-  let s = newRun(game, { seed: seed(seedN), difficulty: "regular" });
+function play(seedN: number, stop: (o: DelveObs) => boolean, pick: (o: DelveObs) => string = onward, g: Game = game): GameState | null {
+  let s = newRun(g, { seed: seed(seedN), difficulty: "regular" });
   for (let i = 0; i < 1200 && s.screen.screen !== "over"; i++) {
     s = { ...s, run: { ...s.run, hp: 999, maxHp: 999 } };
     const o = obsOf(s);
@@ -61,19 +62,19 @@ function play(seedN: number, stop: (o: DelveObs) => boolean, pick: (o: DelveObs)
       for (const h of o.inner.screen.hand)
         for (let at = 0; at < len; at++) {
           const next = [...row, { uid: h.uid, at }].sort((a, b) => a.at - b.at);
-          if (legalAction(game, s, `endTurn:${next.map((l) => `${l.uid}@${l.at}`).join(",")}`) !== null) {
+          if (legalAction(g, s, `endTurn:${next.map((l) => `${l.uid}@${l.at}`).join(",")}`) !== null) {
             row = next;
             break;
           }
         }
-      const r = step(game, s, { t: "endTurn", payload: row.map((l) => `${l.uid}@${l.at}`).join(",") });
+      const r = step(g, s, { t: "endTurn", payload: row.map((l) => `${l.uid}@${l.at}`).join(",") });
       if (!r.ok) throw new Error(`a row the pack took was refused: ${JSON.stringify(r.rejected)}`);
       s = r.state;
       continue;
     }
-    const a = legalAction(game, s, pick(o));
+    const a = legalAction(g, s, pick(o));
     if (a === null) throw new Error(`not legal: ${pick(o)}`);
-    const r = step(game, s, a.action);
+    const r = step(g, s, a.action);
     if (!r.ok) throw new Error(`refused: ${JSON.stringify(r.rejected)}`);
     s = r.state;
   }
@@ -93,7 +94,7 @@ function onward(o: DelveObs): string {
 /** The first run's first reward that offers the forge, and the run page after it (the card left, so the ore is kept). */
 function pages(): { readonly reward: DelveObs; readonly board: GameState } {
   for (let n = 1; n <= 12; n++) {
-    const r = play(n, (o) => o.inner.screen.view === "reward" && o.inner.screen.opening !== true && (o.inner.screen.hub?.length ?? 0) > 0);
+    const r = play(n, (o) => o.inner.screen.view === "reward" && o.inner.screen.opening !== true && forgeOffers(o, o.legal).length > 0);
     const b = play(n, (o) => o.inner.screen.view === "board" && (o.inner.screen.hub?.length ?? 0) > 0);
     if (r !== null && b !== null) return { reward: obsOf(r), board: b };
   }
@@ -102,9 +103,12 @@ function pages(): { readonly reward: DelveObs; readonly board: GameState } {
 
 const { reward, board } = pages();
 
+/** The pack with every foe at 1 health: the walk above lays its hand left to right, and comes to Act 3 whatever a foe can do. */
+const quick: Game = { ...game, content: { ...game.content, enemies: Object.fromEntries(Object.entries(game.content.enemies).map(([k, v]) => [k, { ...v, hp: 1 }])) as Game["content"]["enemies"] } };
+
 /** A run page of each act whose map holds a harder stop ahead beside the stops open now. */
 const boards = ([1, 2, 3] as const).map((act) => {
-  const s = play(7, (o) => o.inner.screen.view === "board" && o.inner.run.act === act && harderAhead(o.inner.run.map!).length > 0);
+  const s = play(7, (o) => o.inner.screen.view === "board" && o.inner.run.act === act && harderAhead(o.inner.run.map!).length > 0, onward, quick);
   if (s === null) throw new Error(`no run page of act ${act} with a harder stop ahead`);
   return s;
 });
@@ -403,14 +407,15 @@ describe("the run page as the place it is", () => {
 });
 
 describe("the reward", () => {
-  it("gives every legal action a control: each card, skip, each forge offer", () => {
+  it("gives every legal action a control: each card, skip, dig on, each forge offer", () => {
     const m = modelOf(reward);
-    const { cards, skip, forge, rest } = rewardParts(m);
+    const { cards, skip, forge, dig, rest } = rewardParts(m);
     expect(cards.length).toBeGreaterThan(0);
     expect(skip).not.toBeNull();
     expect(forge.length).toBeGreaterThan(0);
     expect(rest).toEqual([]);
-    const drawn = [...cards.map((c) => c.key), skip, ...forge.map((f) => f.key)].map((k) => k as string).sort();
+    expect(dig).toBe(DIG_ON_KEY);
+    const drawn = [...cards.map((c) => c.key), skip, dig, ...forge.map((f) => f.key)].map((k) => k as string).sort();
     expect(drawn).toEqual(keysOf(m.legal));
   });
 

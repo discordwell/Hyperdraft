@@ -220,7 +220,7 @@ function packWords(): readonly (readonly [string, string])[] {
     ...game.statuses!.map((st) => [String(st.id), `${st.name} ${st.note ?? ""}`] as const),
     ...c.acts.map((a) => [`act ${a.act}`, a.name] as const),
     ...noise.rules.map((r) => [r.id, r.text] as const),
-    ...(["marked", "told", "arrived", "neverCame"] as const).flatMap((ev) => [1, 2].map((n) => [`noise.${ev}.${n}`, tellOf(ev, n) ?? ""] as const)),
+    ...(["marked", "told", "arrived", "neverCame", "waits"] as const).flatMap((ev) => [1, 2].map((n) => [`noise.${ev}.${n}`, tellOf(ev, n) ?? ""] as const)),
   ];
 }
 
