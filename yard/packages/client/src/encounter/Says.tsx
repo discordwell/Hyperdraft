@@ -121,7 +121,13 @@ function Pay(props: { readonly pay: PayingView; readonly size: number }) {
 /** Whether every way the case can pay stands in a list under it: where there is more than one, and the picture has the room. */
 const listed = (m: EncounterModel): boolean => m.layout.phone !== true && waysListed(m.enc);
 
-/** Every way the case can pay, under its steps, the one it would pay as the room stands lit; none is where what closes it decides. */
+/** How far in from the left the list reaches where it hangs under the steps, in design pixels. */
+const LIST_REACH = 290;
+
+/**
+ * Every way the case can pay, under its steps, the one it would pay as the room stands lit; none is where what closes it
+ * decides. Where a bystander stands at the left it hangs beside the steps, or it would lie over his head and his words over it.
+ */
 export function PaysList(props: { readonly m: EncounterModel; readonly under: boolean }) {
   const { m } = props;
   const paying = listed(m) ? m.enc.paying : undefined;
@@ -129,8 +135,9 @@ export function PaysList(props: { readonly m: EncounterModel; readonly under: bo
   const things = m.layout.phone === true ? null : thingsOf(m.enc);
   if (paying === undefined && lesson === undefined && things === null) return null;
   const u = m.layout.u;
+  const beside = m.extras.some((e) => e.kind === "person" && e.feet.x < LIST_REACH * u);
   return (
-    <div data-region="pays" role="group" aria-label="What it pays" className="enc-pays-list" style={{ top: `calc(100% + ${(props.under ? PAYS.tabs : PAYS.bare) * u}px)`, fontSize: Math.max(13, 16 * u) }}>
+    <div data-region="pays" role="group" aria-label="What it pays" className="enc-pays-list" style={{ ...(beside ? { top: 0, left: `calc(100% + ${8 * u}px)` } : { top: `calc(100% + ${(props.under ? PAYS.tabs : PAYS.bare) * u}px)` }), fontSize: Math.max(13, 16 * u) }}>
       {lesson !== undefined && <span className="enc-pays" data-pays="open">{lesson}</span>}
       {things?.map((t) => (
         <span key={t.name} className="enc-pays" data-pays={t.inside ? "now" : "not"} aria-label={`${t.name}: ${t.says}, ${t.inside ? "still inside" : "carried out"}.`} style={t.inside ? undefined : { textDecoration: "line-through" }}>
