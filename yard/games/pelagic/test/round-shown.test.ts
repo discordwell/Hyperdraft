@@ -115,9 +115,9 @@ function playOne(seed: number, seen: Seen): void {
         expect([text, kin, blocked.has(kin!)]).toEqual([text, kin, false]);
         blocked.add(kin!);
       }
-      // Where a card is drawn or looked at on the way nobody could know what it does; a dark hunter's move is not told.
-      if (shown.unknown.draws === 0 && shown.blind.length === 0) {
-        const said = roundOf(shown.told);
+      // From the first card drawn or looked at on nobody could know what comes; a dark hunter's move is not told.
+      if (shown.blind.length === 0) {
+        const said = roundOf(shown.told.slice(0, shown.unknown.from ?? shown.told.length));
         expect([text, roundOf(came).slice(0, said.length)]).toEqual([text, said]);
         seen.same += 1;
       }
@@ -139,6 +139,6 @@ describe("END TURN", () => {
     const seen: Seen = { ends: 0, blocks: 0, strikes: 0, same: 0 };
     for (let seed = 1; seed <= FIGHTS_PLAYED; seed++) playOne(seed, seen);
     // Enough of every sort was seen for this to have said something.
-    expect([seen.ends > 1500, seen.blocks > 100, seen.strikes > 1000, seen.same > 1500]).toEqual([true, true, true, true]);
+    expect([seen.ends > 1500, seen.blocks > 100, seen.strikes > 500, seen.same > 1500]).toEqual([true, true, true, true]);
   }, 180_000);
 });

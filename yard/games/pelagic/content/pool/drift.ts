@@ -29,7 +29,7 @@ export const DRIFT: Cards = {
     },
     practised: {
       text: "When it is hit, drop 1 food for each damage it takes.",
-      rule: ["struck: drop(n)"],
+      rule: ["struck: drop(took)"],
     },
     fact: "Sheds an arm when caught, and grows it again.",
   }),
@@ -200,7 +200,7 @@ export const DRIFT: Cards = {
     },
     practised: {
       text: "For the rest of the fight, as your turn starts, drop 1 food, and 1 more than the last time. A follower gulps 1 of it.",
-      rule: ["keep: starts: tally(1); drop(num); gulp(big,1)"],
+      rule: ["keep: starts: tally(1); drop(num); gulp(big_eater,1)"],
     },
     fact: "A fall of scraps from the light above. It never stops, and most of the deep lives on it.",
   }),
@@ -252,12 +252,12 @@ export const DRIFT: Cards = {
     cost: cost(2, "drift"),
     plain: {
       text: "A follower gulps the whole fall.",
-      rule: ["cast: gulp(aim,99)"],
+      rule: ["cast: gulp(aim,all)"],
       ask: one("mine"),
     },
     practised: {
       text: "A follower gulps the whole fall, then strikes now.",
-      rule: ["cast: gulp(aim,99); strike(aim)"],
+      rule: ["cast: gulp(aim,all); strike(aim)"],
       ask: one("mine"),
     },
   }),
