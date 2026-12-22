@@ -108,8 +108,8 @@ test('a foe that is hit for too little stands there whole, and that is told once
   assert.deepEqual(told.slice(0, 2), [2, 0])
 })
 
-test('a fight ends: a Depot Ship left alone breaks off once its boats are out', () => { // 22 December: it sent them for ever, and 2 fights of 100 did not end
-  let s = board([['depot', 4, -8, 1]]), n = 0
+test('a fight ends: a Depot Ship left alone breaks off once its ice is thrown', () => { // 22 December: it sent Toll Boats for ever, and 2 fights of 100 did not end
+  let s = { ...board([['depot', 4, -8, 1]]), lights: 99 }, n = 0
   while (!rules.over(s) && n++ < 30) s = rules.step(s, 'end').state
   assert.equal(rules.over(s), 'won')
 })

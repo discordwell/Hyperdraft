@@ -14,3 +14,4 @@
 .tag s{text-decoration:none}.phone .tag s{display:none}.phone .tag.chip em{font-size:9.5px;padding:1px 2px}.phone .tag.chip.out em{display:none}
 .tb canvas{transition:filter .5s}.tb.dark canvas{filter:brightness(.5) saturate(.75)}
 .tag.needs.falls b{border-color:#ff5a6b;color:#ffd3d8}.tag.needs.falls:not(.there){opacity:.75}.tag.needs.falls.there b{background:#ff5a6b;border-style:solid;color:#fff}
+.phone .tag.falls s{display:none}.phone .tag.falls em{font-size:11px}
