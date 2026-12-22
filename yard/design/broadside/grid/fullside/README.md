@@ -134,14 +134,18 @@ The last one stands. Pairs of one plan play 48 fights each, mixed ones 24; the t
 
 - A third of the plan's cards in an offer were the card she had already taken, half of them with Grit and Trapdoor. So a card she has taken is not offered again (`fresh` in `VOYAGE`).
 
-**The second offer now**, whole voyages on Hard, the last fight from the same offer with each card and with none, always with the same part (`count/offer.mjs`, seeds 501 to 980; 422 of 480 voyages come so far). Won of 100:
+**The second offer now**, whole voyages on Hard, the last fight from the same offer with each card and with none, always with the same part (`count/offer.mjs`, seeds 501 to 980; 418 of 480 voyages come so far). Won of 100:
 
 | First card | The plan's card | A wrong one | None | The plan's card leads by |
 |---|---|---|---|---|
-| Any | **54** | 37 | 33 | 16, 3 off either way |
-| Held Breath, Hard Over, Fighters | 56 | 47 | 45 | 9, 4 off |
-| Bombers, Tug, Roll Call | 45 | 36 | 33 | 10, 5 off |
-| Grit, Trapdoor | 59 | 28 | 21 | 31, 5 off |
+| Any | **57** | 35 | 33 | 22, 3 off either way |
+| Held Breath, Hard Over, Fighters | 60 | 44 | 44 | 16, 4 off |
+| Bombers, Tug, Roll Call | 59 | 34 | 31 | 25, 5 off |
+| Grit, Trapdoor | 51 | 27 | 22 | 24, 4 off |
+
+Each of the eight gives something in its own plan (4 by Fighters, 10 by Roll Call, 19 to 45 by the others) and at most 8 in another (Held Breath). Whole voyages: THREE 51 of 100 (192), fights won 97, 90 and 58; TWO 1 (96).
+
+Before Roll Call and Held Breath were changed, the lead was 16: 54, 37 and 33. From that count:
 
 - With an Anchor nearly everything wins: 81, 73 and 64. With any other part the plan's card leads by 13 to 25.
 - Fighters and Roll Call as the second card of their own plan won no more than none there (47 against 57, 28 against 47, each 10 off). Both counted again behind six first cards, 36 last fights a pair on the same seeds (a mean of two pairs is 6 off, of four 4):

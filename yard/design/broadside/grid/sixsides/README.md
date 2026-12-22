@@ -37,16 +37,16 @@ The player with 12 dropped what pays two turns later. It said that Volunteers is
 
 ## Hard, and what each thing gives
 
-Counted on the evening of 2026-12-22 with 48 boards, after the offers and the last ones were changed (see below), and just before the Hulks were set apart.
+Counted on the evening of 2026-12-22 with 48 boards and 99 voyages for each player, on the rules as they stand. NOW was counted before the last changes.
 
 | Player | Come home, of 100 | First fight | Second | Third |
 |---|---|---|---|---|
-| THREE | 55 (Give It Back 17 of 33, All on One Side 21, The Crowd 17) | 100 won, 10.5 lights left | 76, 6.7 left | 73, 5.7 left |
-| NEXT | 15 | 94, 9.6 left | 40, 5.9 left | 41, 5.0 left |
+| THREE | 57 (Give It Back 21 of 33, All on One Side 16, The Crowd 19) | 98 won, 10.9 lights left | 79, 6.3 left | 73, 5.4 left |
+| NEXT | 15 | 92, 10.0 left | 32, 6.6 left | 52, 5.9 left |
 | NOW | none | 2 | 0 | |
 
-By fight, THREE and NEXT: the first 100 and 94, Morning Tolls 75 and 37, The Freighter 76 and 42, Close Behind 73 and 41 (only who came so far). None of the 374 fights that were won was won without the wheel.
-The same count before those changes gave THREE 49 and 50 (two times 99 voyages) and NEXT 14, with The Crowd at 29 of 66. The first fight has become easier, because the last one or two small ones run. The voyage has not, as far as 99 voyages can tell.
+By fight, THREE and NEXT: the first 98 and 92, Morning Tolls 79 and 28, The Freighter 80 and 35, Close Behind 73 and 52 (only who came so far). Of the 365 fights that were won, 5 were won without the wheel.
+Before one Gun Drill, the new Beacon, the last ones that run and the Hulks that lie apart, it was THREE 49 and 50 (two times 99 voyages) and NEXT 14. The first fight has become easier, because the last small ones run. Whether the voyage has too, 99 voyages cannot tell: 57 is give or take 5.
 
 The bar: THREE 50 to 55, NEXT under 20, NOW none, and 6 to 9 lights left after a fight that is won. The gap between the two matters more than the height. A test player who read the page lost The Freighter by one light and called it fair, so it stays as it is.
 Until the evening of 2026-12-22 it was 68 and 31. What changed it: Morning Tolls has one heavy ship more and two Toll Boats fewer, and Close Behind a second Freighter and one Chaser fewer. A Freighter needs a full side, and that is two turns of orders.

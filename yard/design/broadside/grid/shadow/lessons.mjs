@@ -1,5 +1,5 @@
 // The five positions she is learned in and the moving pictures of "Where to be", as states of our own rules. The words are ../names/shadow.json.
-import { W, newFight, settle } from './core.mjs'
+import { CARDS, W, newFight, settle } from './core.mjs'
 import { LESSONS, WHERE } from './words.mjs'
 
 /** foes: [kind, x, y, face, { held, aims, count, to: [x, y, face] }]. bays and tugs by number: 0 to 2 port from the bow, 3 to 5 starboard. She lies along the board with her middle at `at`. */
@@ -7,7 +7,7 @@ export function board(foes, { at = [6, 6], face = 0, bays = {}, tugs = [], hand 
   const s = newFight(1, foes.map(([kind, x, y, f]) => [0, kind, x, y, f]), { deck: [] })
   const [ox, oy] = [s.ox, s.oy]; Object.assign(s, { x: at[0] - ox, y: at[1] - oy, face, orders, steam, helm, late, wake: wake.map(([x, y]) => (y - oy) * W + x - ox), hand: hand.map((id, i) => ({ uid: `1.${i}`, id })), deck })
   for (const [b, c] of Object.entries(bays)) { const [card, waited = 0] = [c].flat(); s.bays[b] = { card, takes: card === 'shutter' ? 2 : 1, waited } }
-  for (const b of tugs) s.tugs[b] = { id: s.next++, holds: 2, card: 'tug' }
+  for (const b of tugs) s.tugs[b] = { id: s.next++, holds: CARDS.tug.holds, card: 'tug' }
   s.torps = torps.map(([x, y, f]) => ({ id: s.next++, kind: 'torpedo', x: x - ox, y: y - oy, face: f }))
   s.foes.forEach((f, i) => { const [, x, y, way, more = {}] = foes[i]; Object.assign(f, { x: x - ox, y: y - oy, face: way, aims: more.aims ?? 0, held: more.held ?? 0, count: more.count ?? 0 }) })
   settle(s); s.foes.forEach((f, i) => { const to = foes[i][4]?.to; if (to) f.to = { ...f.to, x: to[0] - ox, y: to[1] - oy, face: to[2] } })
