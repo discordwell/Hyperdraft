@@ -193,6 +193,8 @@ export type TraitDef = { readonly id: string; readonly name: string; readonly sa
 export type EnemyDef = {
   readonly id: EnemyId;
   readonly name: string;
+  /** The name is his own ("Mr. Osgood"), so he is never one of a kind of thing: no "each", no "the". An elite and a boss always read so. */
+  readonly named?: true;
   readonly acts: readonly ActNo[];
   readonly role: string;
   readonly hp: number;

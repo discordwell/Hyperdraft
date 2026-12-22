@@ -22,11 +22,11 @@ const at = (enemy: EnemyId) => ({ target: { sel: "named", enemy } }) as const;
 export const undertakers: Fight = {
   enemies: [
     {
-      id: PLUMB, name: "Mr. Plumb", acts: [1], role: "minion", hp: 28, triggers: [],
+      id: PLUMB, name: "Mr. Plumb", named: true, acts: [1], role: "minion", hp: 28, triggers: [],
       pattern: cycle([], [action("cane_across_the_hat", "Cane Across the Hat", [damage(QUARREL, at(OSGOOD))], "club"), action("plumbs_hands_off", "Hands Off the Customer", [attack(HANDS_OFF)], "club")]),
     },
     {
-      id: OSGOOD, name: "Mr. Osgood", acts: [1], role: "minion", hp: 36, triggers: [],
+      id: OSGOOD, name: "Mr. Osgood", named: true, acts: [1], role: "minion", hp: 36, triggers: [],
       pattern: cycle([], [action("receipt_book", "The Receipt Book", [damage(QUARREL, at(PLUMB))], "fist"), action("osgoods_hands_off", "County Property", [attack(HANDS_OFF)], "fist")]),
     },
   ],

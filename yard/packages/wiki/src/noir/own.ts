@@ -2,9 +2,10 @@
 // the rules its pages cite, its decks' names, its five symbols and Drunk's table. The builder prints them where any
 // game's lines go; another game's are its own.
 
+import type { CaseId, Game } from "@yard/core";
 import { drunkChances, drunkFree } from "@yard/core";
 import type { Model } from "../model.ts";
-import type { WikiOwn } from "../own.ts";
+import type { OwnPart, WikiOwn } from "../own.ts";
 import { noirManual } from "./manual.ts";
 
 /** Rule 165, which gives Drunk its chances: its section's page states them as a table, from the tuning the game runs on. */
@@ -18,6 +19,16 @@ function drunkTable(model: Model): string {
     rows.push(`<tr><td>${d}</td><td>${c.miss / 100}%</td><td>${c.dead / 100}%</td></tr>`);
   }
   return `<table class="mini"><caption>Drunk as your turn starts</caption><thead><tr><th>Drunk</th><th>Attack misses</th><th>Symbols dead</th></tr></thead><tbody><tr><td>0 to ${drunkFree(t)}</td><td>0%</td><td>0%</td></tr>${rows.join("")}</tbody></table>`;
+}
+
+/** A fight's odd rule, as the fight says it at its start, and the day its people have grown by. */
+function caseParts(id: string, game: Game): readonly OwnPart[] {
+  const c = game.content.cases[id as CaseId];
+  const says = (c?.mech?.["case"] as { readonly says?: { readonly line: string } } | undefined)?.says;
+  return [
+    ...(says === undefined ? [] : [{ title: "The odd rule", lines: [says.line] }]),
+    ...(c?.grows === undefined ? [] : [{ title: "Later", lines: [`From day ${c.grows.from} its people have ${c.grows.healthBps / 100 - 100}% more health.`] }]),
+  ];
 }
 
 export const noirOwn: WikiOwn = {
@@ -39,4 +50,5 @@ export const noirOwn: WikiOwn = {
   symbols: ["boot", "lens", "lips", "key", "book"],
   ruleTables: { [DRUNK_RULE]: drunkTable },
   flagsRule: 103,
+  caseParts,
 };

@@ -163,7 +163,7 @@ describe("what a case pays", () => {
     const bosses = facts.filter((c) => c.def.tier === "boss" && c.def.act < last);
     expect(new Set(bosses.map((c) => c.def.act))).toEqual(new Set([1, 2]));
     for (const c of bosses) {
-      expect(c.pays, c.def.name).toBe(`${eco.gold.boss} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 boss relics; 1 of 3 rare cards; then ${eco.bossHealMissing.regular / 100}% of your missing HP between the acts (Hard ${eco.bossHealMissing.hard / 100}%) (rules 100, 101 and 186)`);
+      expect(c.pays, c.def.name).toBe(`${goldText(eco.gold.boss)} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 boss relics; 1 of 3 rare cards; then ${eco.bossHealMissing.regular / 100}% of your missing HP between the acts (Hard ${eco.bossHealMissing.hard / 100}%) (rules 100, 101 and 186)`);
     }
   });
 
@@ -174,9 +174,9 @@ describe("what a case pays", () => {
     const elites = facts.filter((c) => c.def.tier === "elite");
     expect(new Set(elites.map((c) => c.def.act))).toEqual(new Set([1, 2, 3]));
     const normal = facts.find((c) => c.def.tier === "normal")!;
-    const elite = `${eco.gold.elite} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics`;
+    const elite = `${goldText(eco.gold.elite)} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics`;
     for (const c of elites) expect(c.pays, c.def.name).toBe(`${elite}; its take, 1 of 5 cards (a power, a rare and 3 at elite odds), or skip (rules 96 and 100)`);
-    expect(normal.pays).toBe(`${eco.gold.normal} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 cards, or skip (rules 96 and 100)`);
+    expect(normal.pays).toBe(`${goldText(eco.gold.normal)} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 cards, or skip (rules 96 and 100)`);
   });
 
   // LN540 (BRIEF 5.56): a tier's gold may be a range (core content `Gold`); the page says it as one, never as an object.

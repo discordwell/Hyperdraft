@@ -145,6 +145,6 @@ describe("the elite's glossary line", () => {
     const eco = source.game.content.economy;
     const elite = wiki.terms.find((t) => t.id === "elite")!;
     const choice = 2 + eco.offerSize;
-    expect(elite.short).toContain(`It pays ${eco.gold.elite} gold, a choice of ${eco.eliteRelicOffer} relics and a choice of ${choice} cards.`);
+    expect(elite.short).toContain(`It pays ${goldText(eco.gold.elite)} gold, a choice of ${eco.eliteRelicOffer} relics and a choice of ${choice} cards.`);
   });
 });
