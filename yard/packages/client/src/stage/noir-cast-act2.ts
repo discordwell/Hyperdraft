@@ -45,4 +45,28 @@ export const act2Bodies: Readonly<Record<string, Body>> = {
   perley_hoyt: { like: "lamplighter" },
   jimmy_zelenko: { like: "debtor", cut: [0x6b5b45, 0xd8c7a0, 0.9, "cap", 0.22] },
   captain_nye: { like: "yard_bull", cut: [0x24405a, 0xe8d9a8, 1.14, "police", 0.06] },
+  // The Roxy: whoever is after the man in the cheap seats. Air: one of the mayor's divers, off duty from standing by him.
+  roxy_dick: { like: "precinct_dick" },
+  roxy_torpedo: { like: "torpedo" },
+  pier_diver: { like: "diver" },
+  // Everybody Sit Down: a family in evening clothes, and the doctor who signed for the old man.
+  julian_voorhees: { like: "torpedo", cut: [0x2b2f45, 0xf0e6d2, 0.92, "", -0.05] },
+  mrs_voorhees: { like: "nightbird", cut: [0x5b3b63, 0xe9dfe8, 1.06, "", 0.02] },
+  voorhees_cousin_1: { like: "bookkeeper", cut: [0x7a7440, 0xe8ddaa, 1.04, "", 0.04] },
+  voorhees_cousin_2: { like: "nightbird", cut: [0x3f6b5c, 0xd6eadb, 0.92, "cloche", 0] },
+  family_doctor: { like: "professor", cut: [0x4a3f38, 0xd9cbb4, 1.1, "", 0.06] },
+  // The Judge's Private Bottle: the judge at his desk, and two nephews who see people out.
+  judge_birdsall: { like: "judge_amory" },
+  judges_nephew_1: { like: "bouncer", cut: [0x3c4a5e, 0xd8cdb8, 1.2, "", 0.04] },
+  judges_nephew_2: { like: "goon", cut: [0x5e4a3c, 0xe2d3b0, 1.06, "derby", 0.08] },
+  // The Numbers Man, round with nickels. The Bag Man: three of one suit and one hat, so nobody can say which.
+  the_numbers_man: { like: "bookkeeper", cut: [0x6a4b7c, 0xf0cf7a, 1.36, "derby", 0.06] },
+  man_with_a_bag: { like: "bookkeeper", cut: [0x4d5562, 0xc8b48a, 1, "felt", 0.12] },
+  // Bread over the Wall: the man on the gate. Too Heavy: two men on a crate they won't leave.
+  gate_guard: { like: "flatfoot" },
+  ferry_bootlegger: { like: "bootlegger" },
+  // Dutch Albrecht's Funeral: two gangs in black, and a cousin who has been at the wake since noon.
+  dutchs_torpedo: { like: "torpedo", cut: [0x23222b, 0xd9d4c7, 1, "felt", 0.02] },
+  narrows_man: { like: "peacoat" },
+  cousin_otto: { like: "debtor", cut: [0x4b2f3a, 0xe3c39c, 1.16, "", 0.2] },
 };

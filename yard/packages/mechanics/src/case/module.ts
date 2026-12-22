@@ -9,8 +9,8 @@ import { endTurnSpend } from "./spend.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
 import { owe } from "./rival.ts";
-import { deedOf, sawBlow, sawDown, sawTurn } from "./deeds.ts";
-import { roomRule, ruleOf } from "./rooms/index.ts";
+import { deedOf, didDeed, sawBlow, sawDown, sawTurn } from "./deeds.ts";
+import { heardBy, roomRule, ruleOf } from "./rooms/index.ts";
 import { keep, saysOf } from "./rooms/rule.ts";
 import type { CaseRoom, Says } from "./rooms/rule.ts";
 
@@ -166,6 +166,7 @@ export const caseModule: Mechanic = {
   canPlay: (es, s, card, face) => ruleOf(es)?.canPlay?.(es, s, card, face) ?? null,
   draw: (es, s, n) => ruleOf(es)?.draw?.(es, s, n) ?? n,
   spendLimit: (es, s, n) => ruleOf(es)?.spendLimit?.(es, s, n) ?? n,
+  keepsEnergy: (es, s) => ruleOf(es)?.keepsEnergy?.(es, s) ?? false,
   keepsBlock: (es, s) => ruleOf(es)?.keepsBlock?.(es, s) ?? 0,
   foesKeepBlock: (es, s) => ruleOf(es)?.foesKeepBlock?.(es, s) ?? false,
   keepsHand: (es, s) => ruleOf(es)?.keepsHand?.(es, s) ?? [],
@@ -182,7 +183,7 @@ export const caseModule: Mechanic = {
     answered: (es, s, foe) => ruleOf(es)?.foes?.answered?.(es, s, foe),
     reach: (es, s, foe) => ruleOf(es)?.foes?.reach?.(es, s, foe) ?? true,
     takes: (es, s, foe, amount) => ruleOf(es)?.foes?.takes?.(es, s, foe, amount) ?? amount,
-    struck: (es, s, foe) => ruleOf(es)?.foes?.struck?.(es, s, foe),
+    struck: (es, s, foe, source) => ruleOf(es)?.foes?.struck?.(es, s, foe, source),
     traits: (es, s, foe) => ruleOf(es)?.foes?.traits?.(es, s, foe) ?? [],
     acted: (es, s, foe) => ruleOf(es)?.foes?.acted?.(es, s, foe),
   },
@@ -191,6 +192,7 @@ export const caseModule: Mechanic = {
     if (who !== undefined && es.enc.phase === "player") sawBlow(es, who.enemy, hit.amount);
   },
   symbolsOf: (es, s, card, shows) => ruleOf(es)?.symbolsOf?.(es, s, card, shows) ?? shows,
+  counter: (es, s, of, ctx) => ruleOf(es)?.counter?.(es, s, of, ctx) ?? 0,
   value: (es, s, runWorth) => ruleOf(es)?.value?.(es, s, runWorth) ?? 0,
   // What it is worth is this fight's, and a win carries none of it out.
   wonValue: () => 0,
@@ -203,6 +205,8 @@ export const caseModule: Mechanic = {
     afterDraw: (es, s) => ruleOf(es)?.hooks?.afterDraw?.(es, s),
     cardDrawn: (es, s, card) => ruleOf(es)?.hooks?.cardDrawn?.(es, s, card),
     cardPlayed: (es, s, card, next) => ruleOf(es)?.hooks?.cardPlayed?.(es, s, card, next),
+    cardDone: (es, s, card, target) => ruleOf(es)?.hooks?.cardDone?.(es, s, card, target),
+    statusApplied: (es, s, put) => ruleOf(es)?.hooks?.statusApplied?.(es, s, put),
     blockComing: (es, s, n) => ruleOf(es)?.hooks?.blockComing?.(es, s, n) ?? n,
     turnEnd: (es, s, end) => {
       const p = spendOf(end.payload);
@@ -216,8 +220,14 @@ export const caseModule: Mechanic = {
   },
   observe: caseView,
   narrate: (view, words) => caseLines(view as CaseView, words),
-  // A card's one word to the case: `owe`, on the page a storekeeper keeps (rival.ts).
-  cardOp: { apply: (es, _s, _ev, n) => owe(es, n), text: (_ev, n) => `owe ${typeof n === "number" ? n : n.base}` },
+  // A card's words to the case: `owe`, on the page a storekeeper keeps (rival.ts), and `over`, once more on a step that
+  // waits for something to go over (deeds.ts).
+  cardOp: { apply: (es, _s, ev, n) => (ev === "over" ? didDeed(es, n) : owe(es, n)), text: (ev, n) => (ev === "over" ? "it goes over the wall" : `owe ${typeof n === "number" ? n : n.base}`) },
+  turnAhead: (es, s) => ruleOf(es)?.turnAhead?.(es, s),
+  enemyOp: {
+    apply: (es, s, ev, n, by) => ruleOf(es)?.hears?.[ev]?.apply(es, s, n, by),
+    text: (ev, n) => heardBy(ev)?.text(n) ?? ev,
+  },
   // What is owed grows with nothing of the module's own; an amount owed per a count of core's is read from the card.
   scales: () => [],
   hub: callersHub,
