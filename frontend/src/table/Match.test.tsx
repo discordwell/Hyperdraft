@@ -805,6 +805,26 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['rock-elf']));
   });
 
+  // The first of "up to two targets" bore no mark and said nothing of what it came to (the draft's Travel Preparations, 2026-12-22).
+  it('the first of two targets is marked, what comes of stopping there is shown, and "Done" stops there', async () => {
+    const cards = { ...board().cards, elf: { name: 'Elf', health: 1 } }, two = { units: ['imp', 'elf'] };
+    first = page([step(0, board({ cards }, two))], { moves: [['imp'], ['elf'], ['imp', 'elf'], ['elf', 'imp']].map((t) => move(`bolt-${t.join('-')}`, { source: 'bolt', targets: t })) });
+    preview = { ok: true, sure: true, board: board({ cards: { ...cards, imp: { name: 'Imp', health: 1 } } }, two) };
+    await sit();
+    const imp = screen.getByLabelText('Imp');
+    under(imp);
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointerup', window, 40, 100);
+    await waitFor(() => expect(imp.querySelector('.t-chosen')).not.toBeNull());
+    expect(screen.getByLabelText('Elf').querySelector('.t-chosen')).toBeNull();
+    await waitFor(() => expect(sent[sent.length - 1]?.body.move).toBe('bolt-imp'));
+    await waitFor(() => expect(imp.querySelector('.t-then')).toHaveTextContent('1'));
+    expect(moves()).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
   // Kindling's Clockwright strikes and takes back a card of the used pile, which nothing on the board stands for (2026-12-22).
   it('what is still to be chosen and lies nowhere on the board is asked in a row of cards, and the blow is seen before that', async () => {
     const cards = { ...board().cards, oak: { name: 'Oak' }, elm: { name: 'Elm' } };
