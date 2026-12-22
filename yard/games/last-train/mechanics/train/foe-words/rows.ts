@@ -17,8 +17,10 @@ export type Said = { readonly n: number; readonly by: number | null; readonly ca
 export type FoeWordRow = {
   /** Does it. The foes are settled after it. */
   readonly does: (ctx: TrainCtx, said: Said) => void;
-  /** Its clause in the intent, a verb first: "adds 2 Drag to your train". */
-  readonly says: (n: number, car: FoeCar | null) => string;
+  /** Its clause in the intent, a verb first: "adds 2 Drag to your train". `lands`: in a fight, what a word with a `hit` lands for now. */
+  readonly says: (n: number, car: FoeCar | null, lands?: number) => string;
+  /** The damage of a word that deals Daisy one hit, on the train and the foes as they stand, before the foe's Strength: the intent shows it as a hit. Absent: it deals none. */
+  readonly hit?: (ctx: TrainCtx, said: Said) => number;
   /** The flatcar it is about now, which the screen brackets while the word is shown. Absent: it is about none. `foes`: the board. */
   readonly names?: (ctx: TrainCtx, said: Said, foes: readonly FoeView[]) => number | null;
   readonly unbuilt?: true;

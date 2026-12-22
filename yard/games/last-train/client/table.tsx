@@ -288,7 +288,7 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null): Intent
       const car = carAimed(p.flags);
       const dealt = p.hits > 1 ? `${p.hits} hits of ${p.perHit}` : `${p.perHit} damage`;
       if (car !== null) return { glyph: "car-hit", n: p.perHit, times: p.hits, tip: `${said(`${dealt} to ${car}`)} ${CAR_HIT_RULE}` };
-      return { glyph: "hit", n: p.perHit, times: p.hits, tip: said(dealt) };
+      return { glyph: "hit", n: p.perHit, times: p.hits, tip: said(p.text ?? dealt) };
     }
     case "block":
       // T7 r2's cold read: "Stoke Up: gains 6 Block." wanted its subject (2 of 3).

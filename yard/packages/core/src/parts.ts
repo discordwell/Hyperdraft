@@ -19,7 +19,7 @@ import { statusKit, statusTableOf } from "./statuses.ts";
 import type { EncSim } from "./rules.ts";
 import type { EffectCtx } from "./state.ts";
 import { arriving } from "./engine/forecast.ts";
-import { mechEnemyOpText } from "./mechanic.ts";
+import { mechEnemyOpHit, mechEnemyOpText } from "./mechanic.ts";
 import { walkMove } from "./engine/walk.ts";
 import { waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
@@ -53,7 +53,8 @@ export type GoalView =
 export type PartView =
   /** Hits on you (rules 64 to 67), each `perHit` before your Block. `how` is drawn as the glyph; an action with no `how` is content the lint refuses. */
   /** `flags`: the attack's hit words (ops.ts AttackOp), for a screen to mark the hit ("reach", "batter", "rime:2"); absent with none. */
-  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[] }
+  /** `text`: a hit that a word to a game's module deals (Mechanic.enemyOp `hit`), as the module words it; absent for an attack. */
+  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[]; readonly text?: string }
   /** Block an enemy gains, itself or the enemy on its left (rule 72). */
   | { readonly part: "block"; readonly amount: number; readonly to: "self" | "left" }
   /** Block every enemy of a type gains (rule 72), as the screen names it (`name`): the Divers' Mayor Hale. */
@@ -157,6 +158,14 @@ function arrival(es: EncSim, enemy: EnemyId, count: number): ArrivalView {
   return { enemy, name: enemyDef(es.game.content, enemy).name, count };
 }
 
+/** Hits on you as they would land: the statuses of the two read, and those that count by then. No hits, no number. */
+function landing(at: PartsAt, amount: number, hits: number, actor: StatusStacks | null, attack: boolean): Extract<PartView, { part: "hit" }> {
+  const { es, how } = at;
+  if (hits === 0) return { part: "hit", how, hits, perHit: 0, byThen: [] };
+  const perHit = computeHit(amount, actor, es.enc.player.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  return { part: "hit", how, hits, perHit, byThen: byThen(at, actor, attack) };
+}
+
 function partOf(at: PartsAt, op: Op): PartView | null {
   const { es, ctx } = at;
   switch (op.op) {
@@ -168,10 +177,8 @@ function partOf(at: PartsAt, op: Op): PartView | null {
       // An attacker that has left the board deals nothing (attack.ts).
       if (op.op === "attack" && ctx.source.src === "enemy" && actor === null) return { part: "hit", how: at.how, hits: 0, perHit: 0, byThen: [] };
       const hits = Math.max(0, evalAmount(es, op.times, ctx));
-      const attack = isAttack(ctx.source, op.op);
-      const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, es.enc.player.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
       const flags = op.op === "attack" && op.flags !== undefined && op.flags.length > 0 ? { flags: [...op.flags] } : {};
-      return { part: "hit", how: at.how, hits, perHit: hits === 0 ? 0 : perHit, byThen: hits === 0 ? [] : byThen(at, actor, attack), ...flags };
+      return { ...landing(at, evalAmount(es, op.amount, ctx), hits, actor, isAttack(ctx.source, op.op)), ...flags };
     }
     case "gainBlock": {
       const amount = selectEnemies(es, op.target, ctx).length === 0 ? 0 : Math.max(0, op.amount);
@@ -233,8 +240,14 @@ function partOf(at: PartsAt, op: Op): PartView | null {
       return { part: "tip", gold: tipPays(es.game, es.run) === null ? TIP_GOLD : null };
     case "heal":
       return { part: "heal", amount: Math.max(0, evalAmount(es, op.amount, ctx)) };
-    case "mech":
-      return { part: "mech", by: op.id, ev: op.ev, n: evalAmount(es, op.n, ctx), text: mechEnemyOpText(es.game, op) };
+    case "mech": {
+      const n = evalAmount(es, op.n, ctx);
+      const actor = actorStatuses(es, ctx);
+      const hit = ctx.source.src === "enemy" && actor !== null ? mechEnemyOpHit(es, op, n, ctx.source.enemy) : null;
+      if (hit === null) return { part: "mech", by: op.id, ev: op.ev, n, text: mechEnemyOpText(es.game, op) };
+      const lands = landing(at, hit, hit > 0 ? 1 : 0, actor, true);
+      return { ...lands, text: mechEnemyOpText(es.game, op, lands.perHit) };
+    }
     default:
       // A card's or a passive's operation: no intent or case effect holds one (ops.ts OPS_ALLOWED_IN).
       return null;

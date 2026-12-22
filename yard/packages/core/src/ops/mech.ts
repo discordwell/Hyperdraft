@@ -5,10 +5,13 @@
 // operation with a `target` does nothing once its enemy is gone (rule 70).
 // Text: the module's words for it ("rimes 1 block", "put up 3 bars"): a card's in the player's voice, an enemy's in its.
 
-import type { Game, OpModule } from "../rules.ts";
-import { mechCardOp, mechCardOpText, mechEnemyOp, mechEnemyOpText, modulesOf } from "../mechanic.ts";
+import type { Game, OpModule, TextCtx } from "../rules.ts";
+import type { MechOp } from "../ops.ts";
+import { mechCardOp, mechCardOpText, mechEnemyOp, mechEnemyOpHit, mechEnemyOpText, modulesOf } from "../mechanic.ts";
 import { evalAmount, selectEnemies } from "../engine/interpreter.ts";
+import { enemyByUid } from "../engine/lookup.ts";
 import { quantity, voiceOf } from "../text/grammar.ts";
+import { shownAttack } from "./attack.ts";
 
 export const mech: OpModule<"mech"> = {
   execute(op, ctx, es) {
@@ -19,10 +22,18 @@ export const mech: OpModule<"mech"> = {
     mechCardOp(es, op, n, { card: ctx.source.card, target, ...(ctx.how === undefined ? {} : { how: ctx.how }) });
   },
   text(op, tc) {
-    if (voiceOf(tc) === "it" || !takesCards(tc.game, op.id)) return mechEnemyOpText(tc.game, op);
+    if (voiceOf(tc) === "it" || !takesCards(tc.game, op.id)) return mechEnemyOpText(tc.game, op, landsNow(op, tc));
     return mechCardOpText(tc.game, op, (noun) => quantity(tc, op.n, noun), tc.relics ?? tc.combat?.es.run.relics);
   },
 };
+
+/** What an enemy's word that deals a hit lands for on the fight this text is of (Mechanic.enemyOp `hit`); absent off a fight, for no foe's word, and for one that deals none. */
+function landsNow(op: MechOp, tc: TextCtx): number | undefined {
+  const by = tc.combat?.ctx.source;
+  if (tc.combat === null || by?.src !== "enemy" || enemyByUid(tc.combat.es, by.enemy) === null) return undefined;
+  const hit = mechEnemyOpHit(tc.combat.es, op, evalAmount(tc.combat.es, op.n, tc.combat.ctx), by.enemy);
+  return hit === null ? undefined : hit > 0 ? shownAttack(tc, hit) : 0;
+}
 
 /** Whether the module a mech operation names takes a card's operation (`cardOp`). */
 const takesCards = (game: Game, id: string): boolean => modulesOf(game).some((m) => m.id === id && m.cardOp !== undefined);
