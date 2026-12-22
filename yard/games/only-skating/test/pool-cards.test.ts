@@ -80,8 +80,8 @@ describe("the pool's words", () => {
           "Pay all your coin to add 1 to the multiplier for every 15.",
         ],
         [
-          "+6 to the line. A hand trick. Gain 3 Block. Ride: add 1 to the multiplier.",
-          "+6 to the line. Two hand tricks. Gain 3 Block. Ride: add 1 to the multiplier.",
+          "+6 to the line. A hand trick. Gain 3 Block. Ride: add 1 to the multiplier for each ride on this line.",
+          "+6 to the line. Two hand tricks. Gain 3 Block. Ride: add 1 to the multiplier for each ride on this line.",
         ],
         [
           "+4 to the line. A grind. Gain 4 Block. This stays in the line when you land.",
@@ -96,8 +96,8 @@ describe("the pool's words", () => {
           "+6 to the line. Two hand tricks. Land the line on every foe and draw 1 card for each foe it hits. Your turn goes on.",
         ],
         [
-          "Discard your hand to draw that many more cards next turn.",
           "Discard your hand to draw that many more cards and gain 1 more energy next turn.",
+          "Discard your hand to draw 1 more card and gain 1 more energy next turn for each card.",
         ],
         [
           "+3 to the line. A spin. Discard your hand to put a spin on the bar for each card.",
@@ -228,8 +228,8 @@ describe("the pool's words", () => {
           "Style. When a foe hits you, the last trick in your line happens again.",
         ],
         [
-          "+3 to the line. A flip. While this is in the line, nothing comes off the bar.",
-          "+3 to the line. A flip. While this is in the line, nothing comes off the bar and you can't wipe out.",
+          "+3 to the line. A flip. While this is in the line, you can't wipe out.",
+          "+3 to the line. A flip. While this is in the line, you can't wipe out and nothing comes off the bar.",
         ],
         [
           "+5 to the line. Ride: gain 1 energy next turn for each ride on this line.",
@@ -336,8 +336,8 @@ describe("the pool's words", () => {
           "+3 to the line. A spin. This stays in the line when you land. Land: triple this trick's points.",
         ],
         [
-          "+2 to the line. A grind. Gain 4 Block. Turn everything on the bar into grinds.",
-          "+2 to the line. A grind. Gain 4 Block. Turn everything on the bar into grinds. Gain 2 Block for each grind on the bar.",
+          "+2 to the line. A grind. Gain 4 Block. Turn everything on the bar into grinds. Add 1 to the multiplier for each grind on the bar.",
+          "+2 to the line. A grind. Gain 4 Block. Turn everything on the bar into grinds. Add 1 to the multiplier for each grind on the bar.",
         ],
         [
           "+4 to the line. A hand trick. While this is in the line, when you lose health, draw 1 more card next turn.",
@@ -348,7 +348,7 @@ describe("the pool's words", () => {
           "+14 to the line. Two flips and a spin. Costs 1 less for each symbol on the bar.",
         ],
         [
-          "+20 to the line. Two flips. Costs 1 less for each trick you have played this turn.",
+          "+20 to the line. Two flips. Costs 1 less for each trick in the line.",
           "+20 to the line. Two flips. Costs 1 less for each trick in the line.",
         ],
         [
@@ -388,8 +388,8 @@ describe("the pool's words", () => {
           "Put up to two cards from your hand on top of your draw pile to gain 1 energy for each.",
         ],
         [
-          "+4 to the line, plus 8 for each ride on this line. Gain 5 Block.",
-          "Pocket. +4 to the line, plus 8 for each ride on this line. Gain 5 Block.",
+          "+4 to the line. Gain 5 Block. Add 1 to the multiplier for each ride on this line.",
+          "Pocket. +4 to the line. Gain 5 Block. Add 1 to the multiplier for each ride on this line.",
         ],
       ]
     `);
@@ -459,9 +459,16 @@ describe("the purse", () => {
 });
 
 describe("what outlasts a landing", () => {
-  it("Let It Ride: each ride adds 1 to the multiplier", () => {
+  it("Let It Ride: the first ride adds 1 to the multiplier and the second 2 more", () => {
     const s = played(["let_it_ride"]);
-    expect([line(ride(s)).mult, line(ride(ride(s))).mult]).toEqual([1, 2]);
+    expect([line(ride(s)).mult, line(ride(ride(s))).mult]).toEqual([1, 3]);
+  });
+  it("Long Way Round: 1 to the multiplier for each ride behind it, and nothing on a line just begun", () => {
+    const mult = (rides: number): number => {
+      const s = edit(game, at(["long_way_round"]), (es) => void ((es.enc.mech!["line"] as unknown as LineState).ridden = rides));
+      return line(cast(s, "long_way_round").state).mult;
+    };
+    expect([mult(0), mult(3)]).toEqual([0, 3]);
   });
   it("Hung Up: it stays in the line with its points and its grind; fixed, the trick before it too", () => {
     const s = land(played(["kickflip", "hung_up"]));
@@ -518,10 +525,10 @@ describe("symbols a card puts on the bar", () => {
 });
 
 describe("the hand as a price", () => {
-  it("Call It a Night: the hand goes, and as many more cards come next turn; fixed, an energy too", () => {
+  it("Call It a Night: the hand goes, and as many more cards and an energy come next turn; fixed, an energy for each", () => {
     const s = cast(at(["call_it_a_night", "ollie", "ollie", "ollie"]), "call_it_a_night").state;
-    expect([hand(s), hand(ride(s)), energy(ride(s))]).toEqual([0, 5 + 3, 3]);
-    expect(energy(ride(cast(at(["call_it_a_night", "ollie"], "dummy", ["call_it_a_night"]), "call_it_a_night").state))).toBe(4);
+    expect([hand(s), hand(ride(s)), energy(ride(s))]).toEqual([0, 5 + 3, 4]);
+    expect(energy(ride(cast(at(["call_it_a_night", "ollie", "ollie"], "dummy", ["call_it_a_night"]), "call_it_a_night").state))).toBe(5);
     expect(canPlay(at(["call_it_a_night"]), "call_it_a_night")).toBe(false);
   });
   it("Blindside: a spin for each card thrown away, and its own", () => {
@@ -690,7 +697,7 @@ describe("landing 4: the long ride, the grinds and the hands", () => {
     const fall = (fixed: readonly CardKey[] = []): GameState => cast(withBlock(at(["timber"], "seer_pair", fixed), 14), "timber").state;
     expect([lost(fall()), block(fall()), lost(fall(["timber"]))]).toEqual([[23, 23], 0, [34, 34]]);
   });
-  it("Everything Is a Ledge: Block gained puts a grind up, and the Block a grind gives puts up no other", () => {
+  it("It's All a Ledge: Block gained puts a grind up, and the Block a grind gives puts up no other", () => {
     const s = played(["everything_is_a_ledge", "brace"]);
     expect(line(s).bar.grind).toBe(1);
     const trucks = edit(game, at(["everything_is_a_ledge", "brace"]), (es) => void es.run.relics.push(part("organ_trucks")));
@@ -742,14 +749,14 @@ describe("landing 4: the long ride, the grinds and the hands", () => {
     const after = ride(s);
     expect([line(after).landings, lost(after)[0]! > 0]).toEqual([1, true]);
   });
-  it("No Comply: nothing decays and nothing is emptied; fixed, she can't wipe out and spends no Grip", () => {
-    const s = withBlock(grip(played(["ollie_180", "five_o", "no_comply"], "bite"), 2), 0);
-    expect([line(ride(s)).bar, line(ride(s)).grip]).toEqual([line(s).bar, 1]);
-    const slid = played(["ollie_180", "no_comply", "powerslide"]);
-    expect([block(slid), line(slid).bar]).toEqual([10, { spin: 1, grind: 0, hands: 0, flip: 1 }]);
-    const safe = ride(played(["ollie_180", "no_comply"], "bite", ["no_comply"]));
+  it("No Comply: she can't wipe out and spends no Grip; fixed, nothing decays and nothing is emptied either", () => {
+    const safe = ride(played(["ollie_180", "no_comply"], "bite"));
     expect(energy(safe)).toBe(energy(ride(grip(played(["ollie_180"], "bite"), 5))));
-    expect(line(ride(grip(played(["no_comply"], "bite", ["no_comply"]), 2))).grip).toBe(2);
+    expect(line(ride(grip(played(["no_comply"], "bite"), 2))).grip).toBe(2);
+    const s = withBlock(grip(played(["ollie_180", "five_o", "no_comply"], "bite", ["no_comply"]), 2), 0);
+    expect([line(ride(s)).bar, line(ride(s)).grip]).toEqual([line(s).bar, 2]);
+    const slid = played(["ollie_180", "no_comply", "powerslide"], "dummy", ["no_comply"]);
+    expect([block(slid), line(slid).bar]).toEqual([10, { spin: 1, grind: 0, hands: 0, flip: 1 }]);
   });
   it("Bomb the Hill: 1 energy next turn for the first ride, 2 for the second", () => {
     const usual = energy(ride(grip(played(["ollie"]), 9)));
@@ -768,8 +775,8 @@ describe("landing 5: what the bar loses, and what she does without", () => {
     const after = cast(s, "push").state;
     expect([energy(after) - energy(s), line(after).bar]).toEqual([4, { spin: 0, grind: 0, hands: 0, flip: 0 }]);
     expect(line(playAll(at([...four, "kickflip", "push"], "dummy", ["push"]), [...four, "kickflip", "push"])).bar).toEqual({ spin: 0, grind: 0, hands: 0, flip: 1 });
-    // Held up by No Comply, it pays and nothing goes.
-    expect(line(played(["ollie_180", "no_comply", "push"])).bar).toEqual({ spin: 1, grind: 0, hands: 0, flip: 1 });
+    // Held up by a fixed No Comply, it pays and nothing goes.
+    expect(line(played(["ollie_180", "no_comply", "push"], "dummy", ["no_comply"])).bar).toEqual({ spin: 1, grind: 0, hands: 0, flip: 1 });
   });
   it("Shrapnel: 5 to the weakest for each symbol the bar loses, by a card or a ride; fixed, to every foe", () => {
     const s = played(["shrapnel", "ollie_180", "five_o", "push"], "seer_pair");
@@ -924,10 +931,10 @@ describe("landing 6: a dare, a full hand, and what each landing leaves bigger", 
     expect([line(s).cards.map((c) => [c.key, c.points]), line(s).trickPoints, line(land(s)).trickPoints]).toEqual([[["broken_record", 6]], 6, 12]);
     expect(line(land(played(["broken_record"], "dummy", ["broken_record"]))).trickPoints).toBe(9);
   });
-  it("Ledge Hog: everything on the bar is a grind; fixed, 2 Block for each", () => {
+  it("Ledge Hog: everything on the bar is a grind, and each adds 1 to the multiplier", () => {
     const keys: readonly CardKey[] = ["ollie_180", "double_flip", "ledge_hog"];
     expect(line(played(keys)).bar).toEqual({ spin: 0, grind: 4, hands: 0, flip: 0 });
-    expect(block(played(keys, "dummy", ["ledge_hog"])) - block(played(keys))).toBe(8);
+    expect(line(played(keys)).mult).toBe(4);
   });
   it("Eat It: a card more next turn for a wound; fixed, a Grip too", () => {
     const s = (keys: readonly CardKey[], fixed: readonly CardKey[] = []): GameState => ride(grip(played(keys, "bite", fixed), 5));
@@ -938,11 +945,8 @@ describe("landing 6: a dare, a full hand, and what each landing leaves bigger", 
   it("Gazelle Flip and Impossible: cheaper for what is up there, and never under 0", () => {
     const g = (fixed: readonly CardKey[] = []): number => cost(playAll(at(["ollie_180", "double_flip", "gazelle_flip"], "dummy", fixed), ["ollie_180", "double_flip"]), "gazelle_flip");
     expect([g(), g(["gazelle_flip"])]).toEqual([2, 1]);
-    const i = (fixed: readonly CardKey[], end = false): number => {
-      const s = playAll(at(["ollie_180", "ollie_flip", "impossible"], "dummy", fixed), ["ollie_180", "ollie_flip"]);
-      return cost(end ? edit(game, s, (es) => void ((es.enc.mech!["line"] as unknown as LineState).tricksThisTurn = 0)) : s, "impossible");
-    };
-    expect([i([]), i([], true), i(["impossible"], true)]).toEqual([3, 5, 3]);
+    const i = (fixed: readonly CardKey[] = []): number => cost(playAll(at(["ollie_180", "ollie_flip", "impossible"], "dummy", fixed), ["ollie_180", "ollie_flip"]), "impossible");
+    expect([i(), i(["impossible"])]).toEqual([2, 1]);
   });
   it("Did You See That?: a 720 halves what they do about it", () => {
     const s = (keys: readonly CardKey[]): number => { const x = grip(played([...keys, "nine_hundred"], "bite"), 5); return hp(x) - hp(land(x)); };

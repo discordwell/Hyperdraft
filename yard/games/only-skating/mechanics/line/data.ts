@@ -106,6 +106,12 @@ export function cardFxOf(card: CardDef): CardFx | null {
   return out;
 }
 
+/** What playing a card costs her, to show on it: its cost, or all the energy she holds for one whose words spend it all (Full Send). */
+export function costShown(card: CardDef | undefined, tier: number, cost: number | null, her?: Her): number | null {
+  const all = card !== undefined && her?.energy !== undefined && (cardFxOf(card)?.fx[at(tier)] ?? []).some((c) => c.purse === "energy" && c.spend === "all");
+  return all ? Math.max(cost ?? 0, her.energy) : cost;
+}
+
 /** The kind a card is filed under, a Style's too, or null for a plain card and one the line knows nothing of. */
 export function kindOf(card: CardDef): Kind | null {
   const raw = card.type === "junk" ? undefined : card.mech?.[LINE];
@@ -193,7 +199,7 @@ export function isPlain(d: CardLine, tier: number): boolean {
 }
 
 /** What changes a card of hers: the parts she holds, the first kind the ground she is on favours (null off a fight), and the points each of her cards has for good. */
-export type Her = { readonly relics: readonly string[]; readonly spot: Kind | null; readonly notches: Notches };
+export type Her = { readonly relics: readonly string[]; readonly spot: Kind | null; readonly notches: Notches; /** The energy she holds, in a fight. */ readonly energy?: number };
 /** Nobody's: a card as it is printed. */
 export const PRINTED: Her = { relics: [], spot: null, notches: {} };
 
