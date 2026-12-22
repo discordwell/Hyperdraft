@@ -40,7 +40,7 @@ describe("Horn-blower", () => {
   // Regression (2026-12-22, a run played through in the browser): in the dark his call is not shown, so nobody comes in the
   // forecast, and it threw looking for the one he called; the page stopped there.
   it("in the dark nothing is said of his call before Work, and the Miner comes all the same", () => {
-    const f = foeFight([HORN], QUIET, { hard: true, before: (_es, c) => void (c.place = "hall") });
+    const f = foeFight([HORN], QUIET, { hard: true, before: (_es, c) => void Object.assign(c, { place: "hall" }) });
     expect(shown(f).signs).toEqual([]);
     const { next, signs } = press(f);
     expect([read(next, game).enc.enemies.map((e) => e.enemy), signs.map((x) => x.kind)]).toEqual([["delve_household", "delve_hornblower"], ["calls"]]);

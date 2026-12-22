@@ -50,6 +50,8 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   // Lifted by her row to the most it can be, his Rise in it.
   household: { Pick: (_n, _rise, on) => onEither(MINERS_PICK.most, on) },
   hound: {},
+  // As written with one of them standing; two each strike half as hard.
+  hungry: {},
 };
 
 /** A blow past walls that a foe strikes in her Work beside its move, once a turn at most, each hit of it with the foe's Rise in it. */
