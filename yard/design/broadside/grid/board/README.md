@@ -87,7 +87,7 @@ steeply it looks down (0.9 without it). While she swings nothing is previewed (`
 | `cards` | the ids that can be offered. After each fight but the last, three of them lie there, and None beside them |
 | `parts` | `[{ id, moves }]`. Before the last fight three lie there, and one has to be taken. One of the three is always a part with `moves: true`, a new way to move |
 | `mends` | how many lights come back between two fights (0 without it), or `{ regular, hard }` |
-| `gives` | optional, `{ copies, instead }`: a card is taken so many times, and as many of `instead` leave the deck. What was taken is handed to `start` as `taken`; `words.offer` is the line over the cards |
+| `copies` | optional: a card is taken so many times. What was taken is handed to `start` as `taken`; `words.offer` is the line over the cards |
 | `words.seat` | not in VOYAGE but in the words: `(id, has) => svg`, her from above with the place of that part lit, for a toy where a part sits somewhere. The page shows it beside the three parts while one is pointed at or chosen |
 | `deck` | the ids of the starting deck, if it is not the first of `DECKS` |
 
@@ -114,3 +114,7 @@ In the first look with `near(p, k)`: `k` is 1 while the eye stands in her town a
 
 **Three rows at the wheel.** A toy without `deals` that exports `before(state)`, `{ f3: ['port'] }` with `port`, `starboard`, `bow` or `stern`, gets them: with the pointer on a wheel order, who will stand before
 which side the turn after, for port, for straight on and for starboard. On a phone the row of the order just given stands under it. What stands before her bow or her stern is dim: she has no guns there.
+
+If the toy also exports `stands(state)`, `{ f3: { gun: 'gun 4', mute: 'Shutter', now: true, costs: 0 } }`, the rows are short: a line for bow and one for stern with everybody no gun faces there (`gun` is null), and in red `costs`, the lights nothing can save there; a line for each foe that shoots at a gun at that very END (`now`);
+and all the others in one line, "and 2 later, at guns", which names a gun whose card cannot fire (`mute`). The sum of the red stands beside the name of the swing. Keep what a card can still stop out of `costs`: with that in, the first turn of a hard fight said -12, -17 and -12, and it frightened where nothing was lost.
+A foe in `see` may bring `adds`, words after what its fire costs, and `says`, a line of its own in its box.

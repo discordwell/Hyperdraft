@@ -20,6 +20,8 @@ const SITS = {
   fires: 'Once a turn, an order: she draws ahead at once, and all beside her fall back two guns. Behind her they cannot shoot.',
 }
 
+/** What a shot costs, said where the foe that fires it is told. (The lead, 2026-12-22, when somebody had read that a loaded gun costs 1 on Hard and a Chaser's shot cost none: "say it as it is, where the shot stands".) */
+const COSTS = 'An open gun costs 2 lights, on Hard a loaded one 1.'
 const LEE = 'Hides behind a Freighter on its side, and does not shoot from there.'
 export const PEOPLE = given.said
 export const WHERE = given.where.paragraphs.map(({ title, text }) => ({ title, text: text.replace('timer is 0', 'timer says now') }))
@@ -27,11 +29,14 @@ export const LESSONS = given.lessons
 export const WORDS = {
   title: given.title, hull: 'lights', hullOne: 'light', size: true, first: given.first,
   // the timer stands beside a foe as `in 2`, `in 1`, `now`: its size is the only bare number it has
-  turn: turn.map((l) => l.replace('Every foe has a timer, and shows a pale place where it goes next. When you end the turn, those at 0 fire', 'Beside every foe stands its timer: in 2, in 1, now. A pale place shows where it goes next. When you end the turn, those at now fire').replace('A hit on an open gun costs 2 lights.', 'A hit on an open gun costs 2 lights. On Hard a hit on a loaded gun costs 1 as well.').replace('She has 12 lights.', 'She has 12 lights on Hard, 18 on Regular.').replace('Wreck them all to win.', 'Wreck them to win. When only one is left, it turns away, unless it is astern of her or one hit of it could sink her.')),
+  turn: turn.map((l) => l.replace('Every foe has a timer, and shows a pale place where it goes next. When you end the turn, those at 0 fire', 'Beside every foe stands its timer: in 2, in 1, now. A pale place shows where it goes next. When you end the turn, those at now fire').replace('A hit on an open gun costs 2 lights.', 'A hit on an open gun costs 2 lights. On Hard a hit on a loaded gun costs 1 as well. The Chaser hits for 1: an open gun costs 1 light, a loaded one none.').replace('She has 12 lights.', 'She has 12 lights on Hard, 18 on Regular.').replace('Wreck them all to win.', 'Wreck them to win. When only one is left, it turns away, unless it is astern of her or one hit of it could sink her.')),
   hard: { regular: 'She has 18 lights, and a loaded gun stops a hit whole.', hard: 'She has 12 lights, more foes come, and a loaded gun stops 1 of a hit, not all of it.' },
   decks: Object.fromEntries(['first', 'great', 'boats', 'anvil'].map((id, i) => [id, given.decks[i].name])),
   about: Object.fromEntries(['first', 'great', 'boats', 'anvil'].map((id, i) => [id, given.decks[i].text])),
+  held: '<i>no light</i><b>0</b>', // on a gun that stops a hit whole; the short one is for a phone. (The lead, 2026-12-22: "say it as it is, where the shot stands")
   last: { astern: 'turn a side to it', sinks: 'could sink her' }, // on the last one alone: why it has not turned away
+  // in a Freighter's box, before it is too late to turn. (The lead, 2026-12-22: "A hit astern costs 2 more than her two end guns suggest"; and why it shows no timer.)
+  astern: '2 of them at her stern, where she has no gun', inWay: (name) => `The ${name} is in its way. When that is gone, it comes on.`,
   free: 'Free this turn', freeGun: 'Free, in an open gun', // on a small ship that a Roll Call has brought home
   cards: {
     shell: card('charge', RED), shutter: card('shutter', GREEN, { text: 'Takes two hits. Does not fire, but counts 1 when another gun of its side does.' }), // the lead, 2026-12-22: "alone on a side the number is 0: say when it counts"
@@ -40,17 +45,17 @@ export const WORDS = {
     double: card('hardOver', RED, { short: 'Over', text: 'Counts 1, and 3 on the turn after she swings. Costs no order while the wheel is over.' }), // the lead named it, 2026-12-22: what a helmsman says when the wheel is as far as it goes
     breath: card('heldBreath', RED, { short: 'Breath', text: 'Counts 1, and 2 more for each turn it waits, up to 7. It stops nothing of a hit.' }),
     lamp: card('rollCall', GOLD, { short: 'Calls', text: 'Counts 0. When its side fires, all small ships, lost ones too, come back, free this turn. Once a fight.' }), // the lead's card, 2026-12-22: "every small ship that is out or was lost this fight comes back to your hand"
-    grudge: card('grit', RED, { text: 'Counts 1 for each card knocked out this fight, up to 5.' }), trap: card('trapdoor', VIOLET, { short: 'Trap', text: 'Counts nothing. When it is knocked out, its attacker is hit for 5. Does not fire.' }),
-    fighters: card('fighters', BLUE), bombers: card('bombers', BLUE, { goes: 'On one no gun faces', text: "Next turn, hit a foe in no gun's row for 4, and 1 more for each other small ship out. Then out for this fight." }), tow: card('winch', VIOLET, { goes: 'Along her side', text: 'Costs no order. Pull a foe beside you one or two guns along, either way.' }),
-    torpedo: card('torpedo', VIOLET, { text: 'Now: runs 3 spaces a turn, and hits what it meets for 1 more than the number of the side it left.', goes: 'Out past a gun of a side that is ready' }),
+    grudge: card('grit', RED, { text: 'Counts 1 for each card knocked out this fight, up to 5.' }), trap: card('trapdoor', VIOLET, { short: 'Trap', text: 'Counts 0. Whoever knocks it out is hit for 5. Costs no order in a gun a foe stands before.' }),
+    fighters: card('fighters', BLUE, { text: "Take a foe's next shot, or a torpedo of theirs. After a loss, the next cost 2 orders." }), bombers: card('bombers', BLUE, { goes: 'On one no gun faces', text: 'Next turn, hit a foe no gun faces for 4, and 1 for each other small ship out. Come home.' }), tow: card('winch', VIOLET, { goes: 'Along her side', text: 'Costs no order. Pull a foe beside you one or two guns along, either way.' }),
+    torpedo: card('torpedo', VIOLET, { text: 'Runs 3 spaces a turn. Hits what it meets for 1 more than the number of the side it left.', goes: 'From a ready side' }),
   },
   parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, text: SITS[id] ?? given.parts[was].text }])),
   seat,
   kinds: {
     her: { name: 'She', text: 'Five guns a side. None at her ends.' },
-    toll: foe('tollBoat', { piece: 'layer', text: `${given.foes.tollBoat.text} ${LEE}` }) /* five fighters cannot be seen at this height */, fireboat: foe('fireBoat'), pilot: foe('chaser'), torpedoer: foe('torpedoBoat', { text: `${given.foes.torpedoBoat.text} ${LEE}` }),
-    breaker: foe('freighter', { text: given.foes.freighter.text.replace('2 spaces a turn', '1 space a turn') }),
-    torpedo: { name: given.things['their torpedo'].name, text: given.things['their torpedo'].text.replace('Runs 2 spaces a turn and hits', 'Reaches her at the end of next turn and hits'), piece: 'torpedo' },
+    toll: foe('tollBoat', { piece: 'layer', text: `${given.foes.tollBoat.text} ${COSTS} ${LEE}` }) /* five fighters cannot be seen at this height */, fireboat: foe('fireBoat', { text: `${given.foes.fireBoat.text} ${COSTS}` }), pilot: foe('chaser', { text: given.foes.chaser.text.replace('An open one costs 1 light.', 'An open gun costs 1 light, a loaded one none.') }), torpedoer: foe('torpedoBoat', { text: `${given.foes.torpedoBoat.text} ${LEE}` }),
+    breaker: foe('freighter', { text: given.foes.freighter.text.replace('2 spaces a turn', '1 space a turn').replace('three middle guns.', `three middle guns. ${COSTS} Astern, it hits both guns 5 and her stern.`) }),
+    torpedo: { name: given.things['their torpedo'].name, text: given.things['their torpedo'].text.replace('Runs 2 spaces a turn and hits', 'Reaches her at the end of next turn and hits').replace('Any shot stops it.', `Any shot stops it. ${COSTS}`), piece: 'torpedo' },
     barge: { name: given.cards.tug.name, text: given.cards.tug.text, piece: 'tugs' },
   },
 }

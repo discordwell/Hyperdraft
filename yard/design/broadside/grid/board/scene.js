@@ -234,7 +234,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         if (on1 || (B.open && !big)) go(p, 'move', { to: [x, z] }, s); else { if (big) sound('deep', p); carry(a.id, a.to, 0, s) }
         along(s); does(s); await wait(big ? s * 0.9 : small(a, list) ? s * 0.25 : s * 0.6)
       } else if (a.do === 'turn' && p) {
-        const s = big ? 3 : 0.34, turn = p.at0.turn + wrap(face(a.face) - p.at0.turn)
+        const s = big ? 3 + (Math.abs(a.by) > 1 ? 1.5 : 0) : 0.34, turn = p.at0.turn + wrap(face(a.face) - p.at0.turn)
         if (big) for (const d of a.does) { const q = d.why === 'crushed' && on.get(d.id); if (q) d.f = reached(p, turn, q) }
         go(p, 'turn', { turn }, s)
         if (String(a.from) !== String(a.to)) { const f = p.at0.turn, k = (a.pivot ?? 0) * S, c = [p.at0.x + Math.cos(f) * k, p.at0.z + Math.sin(f) * k]; carry(a.id, a.to, 0, s, slowly, (u) => { const t = f + (turn - f) * u; return [c[0] - Math.cos(t) * k, c[1] - Math.sin(t) * k] }) }
