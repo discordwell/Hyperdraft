@@ -1269,7 +1269,7 @@ describe("a card's line of glyphs, op by op", () => {
     twice: { op: "twice", at: "next" },
     widen: { op: "widen", n: 1 },
     muffle: { op: "muffle", at: "right" },
-    topple: { op: "topple", who: "front" },
+    topple: { op: "topple", who: "front", more: { m: 1, plus: 0 } },
     stone: { op: "stone", who: "night", size: one },
     light: { op: "light" },
     edgeTier: { op: "edgeTier", count: "edges" },
