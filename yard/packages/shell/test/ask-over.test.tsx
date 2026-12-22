@@ -6,11 +6,13 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App, ASK_WORDS } from "../src/app/App.tsx";
 import { PartsContext, StoreContext } from "../src/app/context.tsx";
 import type { GameShape, StageProps } from "../src/game.ts";
 import type { Store } from "../src/app/store.ts";
+import { NO_PAST, withRun } from "../src/session/past.ts";
+import { memoryStore, writePast } from "../src/session/save.ts";
 import { tiny } from "./fixture/game.tsx";
 import { tagsWith, testStore } from "./helpers.ts";
 
@@ -119,6 +121,29 @@ describe("the window's asks", () => {
     expect(first).not.toContain('data-region="app"');
     expect(first).not.toContain('data-region="fight"');
     expect(tagsWith(first, { "data-region": "turn" })).toHaveLength(1);
+  });
+
+  // Regression (2026-12-22): the first thing a phone showed of every game was "Turn the phone." on a bare ground.
+  it("shows a phone held upright the game's name and picture, his wins in a row and the way back to the other games, round the words that ask", () => {
+    const storage = memoryStore();
+    writePast(storage, tiny.ns, [..."LWWW"].reduce((p, x) => withRun(p, { won: x === "W", difficulty: "hard", at: null, where: null, by: null }).past, NO_PAST));
+    const { store } = testStore({ game: { ...tiny, forms: ["desk", "phone"], cover: { ground: "bg/lot", figure: "hero" } }, storage });
+    const game = store as unknown as Store<GameShape>;
+    vi.stubEnv("VITE_YARD_HOME", "/roguelike/");
+    const upright = appAt(game, 390, 844);
+    expect(upright).toContain(`>${tiny.words.title}</h1>`);
+    expect(tagsWith(upright, { "data-art": "bg/lot" })).toHaveLength(1);
+    expect(tagsWith(upright, { "data-art": "hero" })).toHaveLength(1);
+    expect(upright).toContain("3 in a row on Hard. Your best.");
+    expect(upright).toContain(ASK_WORDS.turn);
+    const way = tagsWith(upright, { href: "/roguelike/" });
+    expect(way).toHaveLength(1);
+    expect(way[0]).toContain("min-height:44px");
+    // A build whose site names no shelf has no way to offer; a desk's window is asked as it always was.
+    vi.stubEnv("VITE_YARD_HOME", "");
+    expect(appAt(game, 390, 844)).not.toContain('data-control="other-games"');
+    expect(appAt(game, 600, 1000, false)).not.toContain('data-region="cover"');
+    vi.unstubAllEnvs();
   });
 
   it("asks a phone-form game too small either way, in the landscape region", () => {
