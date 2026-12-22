@@ -40,6 +40,7 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "a2-first-lamp": "A small light bobbing in the dark, and a fish's open jaws under it.",
   "a2-first-teeth": "A thin fish whose teeth do not fit in its mouth.",
   "a2-first-cold": "Squid of Carmine's pack, cold and tired, who were told to keep going.",
+  "a2-seal": "A big grey seal that dives to a kilometre and sleeps on the way down. It has a black bladder on its nose, and blows it up when it is woken.",
   "a2-fangtooth": "A small fish. For its size nothing in the sea has bigger teeth.",
   "a2-red": "It hunts by a red light that hardly anything down here can see. If you can see it, it has already seen you.",
   "a2-giant": "A giant squid with an eye bigger than Bosun. She leaves you alone if you keep your lights low, and nobody did.",
@@ -111,7 +112,11 @@ function turnLines(key: FightKey): string[] {
   const from = h.turns.length + 1;
   const each = h.own?.word === "fewer" ? h.own.each : null;
   const eats = (t: Turn): string => (eaten(t) === 0 ? "" : `It eats up to ${eaten(t)} food, and then `);
-  const hunts = h.turns.slice(1).map((t, i) => `Turn ${i + 2}. ${cap(`${eats(t)}${turnSaid(t, start, { each })}`)}.`);
+  const sleep = h.own?.word === "sleeps" && h.awake !== undefined ? { until: h.own.until, awake: h.awake } : null;
+  // One that sleeps, left alone: it wakes by itself.
+  const as = (t: Turn, turn: number): Turn => (sleep === null || turn < sleep.until ? t : sleep.awake[(turn - sleep.until) % sleep.awake.length]!);
+  const hunts = h.turns.slice(1).map((t, i) => `Turn ${i + 2}. ${cap(`${eats(t)}${turnSaid(as(t, i + 2), start, { each })}`)}.`);
+  const woken = sleep === null ? [] : [`Those are its turns if nothing hurts it. Woken sooner, it makes ${and(sleep.awake.map((t, i) => `${i === 0 ? "" : i === sleep.awake.length - 1 ? "at last " : "then "}${turnSaid(t, start, { each })}`))}, a turn each from the turn it wakes, and begins again.`];
   const more = `${grows} stronger`;
   const all = ragesThrough(given(HUNTERS, key));
   const begins = `From turn ${from} it frenzies${all ? ", and all its strikes have Through" : ""}.`;
@@ -126,7 +131,7 @@ function turnLines(key: FightKey): string[] {
   // A strike for 1 is no less on Regular.
   const same = h.turns.flatMap((t, i) => (t.some((m) => m.does === "strike" && m.n <= EASIER.strike) ? [i + 1] : []));
   const hard = `On Hard each strike is ${EASIER.strike} stronger${same.length === 0 ? "" : `, but not on turn${same.length === 1 ? "" : "s"} ${and(same.map(String))}`}.`;
-  return [`Turn 1. It circles${start === 0 ? "" : `, and Grows ${start}`}. Nothing strikes and nothing eats.`, ...hunts, frenzy, hard];
+  return [`Turn 1. It ${sleep === null ? "circles" : "sleeps"}${start === 0 ? "" : `, and Grows ${start}`}. Nothing strikes and nothing eats.`, ...hunts, ...woken, frenzy, hard];
 }
 
 /** Who comes to a hunt, and when. */

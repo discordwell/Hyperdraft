@@ -17,7 +17,7 @@ import { ROSE } from "./ledger.ts";
 import type { Deeds, With, Yield } from "./middling.ts";
 import { NOTHING, deedsOf, keepsakeYield, plus, priceOf } from "./middling.ts";
 import { costNow, eachRise, less, offNow } from "./mana.ts";
-import { EATEN, ringPlaces, strikesLeft } from "./own.ts";
+import { EATEN, WOKE, ringPlaces, strikesLeft } from "./own.ts";
 import { deedDone } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -43,7 +43,8 @@ function actOf(a: ActionDef): Act {
   }
   return { strikes, eats: n.eat, grows: n.grow, rakes: n.rake, tails: n.tail };
 }
-type Pattern = { readonly opener: readonly Act[]; readonly cycle: readonly Act[] };
+/** `awake`: of a hunter that sleeps, its turns from the one it wakes on. */
+type Pattern = { readonly opener: readonly Act[]; readonly cycle: readonly Act[]; readonly awake: readonly Act[] };
 const patterns = new WeakMap<object, Map<string, Pattern>>();
 function patternRead(es: EncSim, enemy: string): Pattern {
   let of = patterns.get(es.game.content);
@@ -54,7 +55,7 @@ function patternRead(es: EncSim, enemy: string): Pattern {
     const { pattern } = enemyDef(es.game.content, enemyId(enemy));
     const read = (id: Parameters<typeof actionDef>[1]): Act => actOf(actionDef(pattern, id, es.run.difficulty));
     const then = pattern.then.kind === "cycle" ? pattern.then.order : [];
-    of.set(key, (p = { opener: pattern.opener.map(read), cycle: then.map(read) }));
+    of.set(key, (p = { opener: pattern.opener.map(read), cycle: then.map(read), awake: pattern.actions.filter((x) => x.id.startsWith("turn_2_w")).map((x) => read(x.id)) }));
   }
   return p;
 }
@@ -95,7 +96,7 @@ const risesOf = (es: EncSim, s: FallState, hunter: EnemyState): Rises | null => 
 type Ahead = {
   readonly health: number;
   readonly turn: number;
-  readonly hunter: { readonly health: number; readonly growth: number; readonly sting: number; readonly pattern: Pattern; readonly taken: number; readonly frenzies: number; readonly grow: number; readonly rises: Rises | null; readonly own: OwnRule | null; readonly eaten: number };
+  readonly hunter: { readonly health: number; readonly growth: number; readonly sting: number; readonly pattern: Pattern; readonly taken: number; readonly frenzies: number; readonly grow: number; readonly rises: Rises | null; readonly own: OwnRule | null; readonly eaten: number; /** The turn a hunter that sleeps woke on, or null. */ readonly woke: number | null };
   readonly kin: readonly Kin[];
   readonly coming: Readonly<Record<string, readonly string[]>>;
   readonly mine: readonly Body[];
@@ -235,7 +236,7 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
     health: es.run.hp, turn: es.enc.turn,
     hunter: {
       health: hunter.hp, growth: mark.growth + (s.flags["turn.ate"] ?? 0), sting: mark.stung, pattern: patternRead(es, hunter.enemy), taken: hunter.cursor.taken,
-      frenzies: foe?.stages?.frenzies ?? 99, grow: foe?.stages?.grow ?? 1, rises: risesOf(es, s, hunter), own: foe?.own ?? null, eaten: s.flags[EATEN] ?? 0,
+      frenzies: foe?.stages?.frenzies ?? 99, grow: foe?.stages?.grow ?? 1, rises: risesOf(es, s, hunter), own: foe?.own ?? null, eaten: s.flags[EATEN] ?? 0, woke: s.flags[WOKE] ?? null,
     },
     kin: kinOf(es).map((e) => ({ power: kinPower(es, s, e), health: e.maxHp, pattern: patternRead(es, e.enemy), taken: e.cursor.taken, tapped: foeRead(s, e.uid).tapped, shell: foeOf(es.game, e.enemy)?.shell ?? 0 })),
     coming,
@@ -267,7 +268,8 @@ const LOTS: readonly Lot[] = [
 
 /** How the rest of the fight goes in this way: the health she ends it on, and the turns it takes. */
 export type Outlook = { readonly health: number; readonly turns: number };
-function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
+/** `holds`: how many turns she lets a hunter that sleeps lie before she strikes it. */
+function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Outlook {
   let lost = 0;
   let hunter = a.hunter.health;
   let rises = a.hunter.rises;
@@ -280,6 +282,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
   const { own } = a.hunter;
   const buried = own?.word === "buried";
   let eaten = a.hunter.eaten;
+  let { woke } = a.hunter;
   let food = a.food;
   let mana = a.mana;
   let heldSources = a.sources + lot.sources;
@@ -368,6 +371,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
       places = ringPlaces(turn, own.least, a.floor);
       crowded();
     }
+    if (own?.word === "sleeps" && (k > holds || turn >= own.until)) woke ??= turn;
+    const sleeps = own?.word === "sleeps" && woke === null;
     if (turn > a.hunter.frenzies) growth += a.hunter.grow;
     for (const b of [...mine]) {
       b.fresh = b.busy = false;
@@ -441,7 +446,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
     }
 
     // What the hunt will do this round.
-    const h = actAt(a.hunter.pattern, a.hunter.taken + k - 1);
+    const h = woke !== null && turn < a.hunter.frenzies ? (a.hunter.pattern.awake[(turn - woke) % a.hunter.pattern.awake.length] ?? WAITS) : actAt(a.hunter.pattern, a.hunter.taken + k - 1);
     // Of one that strikes once for so much health it has, as many as it has now: what she takes off it first is not seen here.
     const made = own?.word === "fewer" ? h.strikes.slice(0, strikesLeft(hunter, own.each)) : h.strikes;
     const strikes: { n: number; through: boolean }[] = made.map((x) => ({ n: x.n + growth, through: x.through }));
@@ -510,7 +515,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
 
     // The strikes, and the kin that block them.
     const out: Body[] = [];
-    for (const b of mine) if (!b.busy && !b.fresh && b.young <= 0 && b.power > 0) out.push(b);
+    if (!sleeps) for (const b of mine) if (!b.busy && !b.fresh && b.young <= 0 && b.power > 0) out.push(b);
     out.sort((x, y) => y.power - x.power);
     const struck = h.tails > 0 ? new Set(out) : null;
     for (const x of kin) {
@@ -538,7 +543,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
       }
 
     // The hunt's turn: its Sting first, then what no guard met, for as long as the hunter is likely to stand.
-    hits += Math.max(0, sting);
+    hits = sleeps ? 0 : hits + Math.max(0, sting);
     sting = Math.max(0, sting - 1);
     hunter -= hits;
     dealt += hits;
@@ -595,16 +600,20 @@ const felt = (h: number): number => (h >= 0 ? h - 10 * Math.exp(-h / 7) : 0.6 * 
 /** The rest of the fight, played out in each of the ways. */
 export function outlooks(es: EncSim, s: FallState, hunter: EnemyState): readonly Outlook[] {
   const a = aheadOf(es, s, hunter);
-  return WAYS.map((way) => {
-    let health = 0;
-    let turns = 0;
-    for (const lot of LOTS) {
-      const o = playedOut(es, a, way, lot);
-      health += o.health / LOTS.length;
-      turns += o.turns / LOTS.length;
-    }
-    return { health, turns };
-  });
+  // One that sleeps she may strike in her next turn, or in any after it until it wakes by itself.
+  const holds = a.hunter.own?.word === "sleeps" && a.hunter.woke === null ? Math.max(0, a.hunter.own.until - a.turn - 1) : 0;
+  return WAYS.flatMap((way) =>
+    Array.from({ length: holds + 1 }, (_, held) => {
+      let health = 0;
+      let turns = 0;
+      for (const lot of LOTS) {
+        const o = playedOut(es, a, way, lot, held);
+        health += o.health / LOTS.length;
+        turns += o.turns / LOTS.length;
+      }
+      return { health, turns };
+    }),
+  );
 }
 
 // ---- the module's members --------------------------------------------------------------------------------------------------------

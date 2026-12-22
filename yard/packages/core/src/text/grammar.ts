@@ -8,7 +8,7 @@ import type { Game, TextCtx } from "../rules.ts";
 import type { StatusKey } from "../statuses.ts";
 import { CLASSIC_STATUSES, statusNameIn, statusTableOf } from "../statuses.ts";
 import type { EnemyId } from "../ids.ts";
-import { enemyDef } from "../engine/lookup.ts";
+import { cardDef, enemyDef } from "../engine/lookup.ts";
 import { evalAmount, selectUnits } from "../engine/interpreter.ts";
 import { blockWord, encounterWord, pluralOf, wordsOf } from "./words.ts";
 
@@ -176,6 +176,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     }
     case "filledSteps":
       return "filled step";
+    case "timesPlayed":
+      return `${cardDef(tc.game.content, c.card).name} you've played this ${encounterWord(wordsOf(tc.game))}`;
     case "stepsLeft":
       return "step still to fill";
     case "symbolsOnCase":
@@ -264,6 +266,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
     }
     case "filledSteps":
       return "the number of filled steps";
+    case "timesPlayed":
+      return `how often you've played ${cardDef(tc.game.content, c.card).name} this ${encounterWord(wordsOf(tc.game))}`;
     case "stepsLeft":
       return "the number of steps still to fill";
     case "symbolsOnCase":
@@ -399,6 +403,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if your spend limit is ${n} ${less}`;
     case "filledSteps":
       return `if ${n} ${more} steps are filled`;
+    case "timesPlayed":
+      return `if you've played ${cardDef(tc.game.content, c.card).name} ${n} ${more} times this ${encounterWord(wordsOf(tc.game))}`;
     case "stepsLeft":
       return !atLeast && n === 1 ? "if only 1 step is still to fill" : `if ${n} ${more} steps are still to fill`;
     case "symbolsOnCase":

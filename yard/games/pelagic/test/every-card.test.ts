@@ -12,7 +12,7 @@ import { fallEndTurn } from "../mechanics/fall/payload.ts";
 import { fallOf } from "../mechanics/state.ts";
 import { fightOf, flat, packWith, read } from "./helpers/fight.ts";
 
-const PLAYED = Number(process.env["FIGHTS"] ?? 200);
+const PLAYED = Number(process.env["FIGHTS"] ?? 150);
 const FIRST = Number(process.env["FIRST"] ?? 1);
 
 /** A small keyed generator: the same picks on every machine. */
@@ -60,7 +60,9 @@ function wrong(g: Game, s: GameState): string | null {
 function playOne(seed: number, played: Set<string>): void {
   const roll = dice(seed);
   const pick = <T>(xs: readonly T[]): T => xs[roll(xs.length)]!;
-  const deck = [...SOURCES, ...SOURCES, ...Array.from({ length: 16 }, () => pick(CARDS))];
+  // Some of every deck are cards nobody has played yet, so that none is missed by luck.
+  const left = CARDS.filter((c) => !played.has(c));
+  const deck = [...SOURCES, ...SOURCES, ...Array.from({ length: 16 }, (_, i) => pick(i % 4 === 0 && left.length > 0 ? left : CARDS))];
   const fight = pick(FIGHTS);
   const keepsakes = [...new Set(Array.from({ length: roll(6) }, () => pick(KEEPSAKES)))];
   let s = fightOf(all, idOf(fight.key), deck, { seed: seed + 1, act: fight.act, hp: 60 + roll(60), keepsakes, practised: deck.map((_, i) => i).filter(() => roll(2) === 0) });

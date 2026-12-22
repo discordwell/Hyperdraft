@@ -49,6 +49,7 @@ export const FIGHTS: readonly { readonly key: string; readonly act: 1 | 2 | 3; r
   { key: "a2-first-lamp", act: 2, tier: "normal", family: "lure" },
   { key: "a2-first-teeth", act: 2, tier: "normal", family: "jaws" },
   { key: "a2-first-cold", act: 2, tier: "normal", family: "flashes" },
+  { key: "a2-seal", act: 2, tier: "normal", family: "eye" },
   { key: "a2-fangtooth", act: 2, tier: "elite", family: "jaws" },
   { key: "a2-red", act: 2, tier: "elite", family: "lure" },
   { key: "a2-giant", act: 2, tier: "elite", family: "eye" },

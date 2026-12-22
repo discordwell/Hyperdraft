@@ -13,13 +13,13 @@ import type { EncSim, EnemyState, EnemyUid, HitAnswer, IncomingHit } from "../..
 import { cloneState, computeHit, createLog, encSim, enemyByUid, enemyDef, evalAmount, hitFactors, opsIn, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
 import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
-import { FALL_EV } from "../types.ts";
+import { FALL_EV, payloadText } from "../types.ts";
 import { FALL_SOURCE, acts, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
 import { anyStatic, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
-import { ownBitten, ownHears } from "./own.ts";
+import { ownBitten, ownHears, ownHeeds } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
-import { bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
-import { setOut, strikersOf } from "./round.ts";
+import { ENDED, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
+import { fallTurnEnd, setOut, strikersOf } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 import { draw } from "./verbs/card.ts";
 import { sting, weakBy, willWeakBy } from "./verbs/mark.ts";
@@ -239,6 +239,21 @@ export function shownStrikes(es: EncSim): readonly ShownStrike[] {
     }
   }
   return out;
+}
+
+/**
+ * The strikes the hunt shows with her orders standing so. Where the hunter's hang on them (own.ts `heeds`), her turn is
+ * ended on a copy with those that strike and eat, and the hunter's strikes are read as its own turn begins there. The
+ * kin's are the ones shown now: whether a kin still stands to make its strike the forecast tells. Pure.
+ */
+export function strikesOn(es: EncSim, s: FallState, orders: readonly Order[]): readonly ShownStrike[] {
+  const now = shownStrikes(es);
+  if (s.flags[ENDED] === 1 || !ownHeeds(es, s)) return now;
+  const at = copyOf(es);
+  const did = orders.flatMap(({ follower, kind }) => (kind === "s" || kind === "e" ? [{ follower, kind }] : []));
+  fallTurnEnd(at, fallOf(at)!, { payload: payloadText({ orders: did, spend: [] }), heard: [] });
+  const its = (x: ShownStrike): boolean => typeof x.ref === "string";
+  return at.enc.outcome === null ? [...shownStrikes(at).filter(its), ...now.filter((x) => !its(x))] : now;
 }
 
 // ---- the hunt's strikes, as they land ----------------------------------------------------------------------------------------------
