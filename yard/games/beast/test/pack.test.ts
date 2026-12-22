@@ -86,7 +86,7 @@ const SIM_FOES: Readonly<Record<ThingKey, readonly [number, number, ThingData["c
   chair: [8, 3, "safe", [[5, 1], [5, 1]]],
   guard: [14, 5, "euclid", [[6, 1], [9, 1]]],
   hands: [10, 4, "euclid", [[3, 2], [7, 1]]],
-  rats: [19, 7, "euclid", [[3, 3], [5, 1]]],
+  rats: [19, 2, "euclid", [[3, 3], [5, 1]]],
   eyes: [29, 11, "keter", [[8, 1], [5, 1], [11, 1]]],
   monitor: [34, 13, "keter", [[11, 1], [6, 1], [14, 1]]],
   grey: [68, 23, "keter", [[6, 1], [8, 1], [4, 2], [14, 1]]],

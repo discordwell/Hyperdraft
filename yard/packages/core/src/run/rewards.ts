@@ -308,7 +308,7 @@ export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: Case
  * key's stream (rng.ts drawFrom), so an owned relic changes the draw only
  * where it would have been drawn (rule 129).
  */
-function rollRelics(run: RunState, key: RngKey, pool: RelicId[], count: number, start: number): RelicId[] {
+export function rollRelics(run: RunState, key: RngKey, pool: RelicId[], count: number, start: number): RelicId[] {
   const out: RelicId[] = [];
   for (let i = 0; i < count; i++) {
     const relic = drawFrom(run.seed, key, start + i, pool, (r) => r);
@@ -483,6 +483,7 @@ export function closeCase(es: EncSim): void {
     }
     if (grant.grant === "relic" && grant.tier === "boss") bonus.push({ choice: "bossRelic", key });
     if (grant.grant === "namedRelic" && !run.relics.includes(grant.relic)) giveRelic(es, grant.relic);
+    if (grant.grant === "relicOf") bonus.push({ choice: "relicOf", relics: grant.relics });
     if (grant.grant === "maxHp") raiseMostHealth(es, grant.amount);
     if (grant.grant === "piece") dealFindOf(es, { id: def.id, tier: def.tier, find: grant.find }, gainGold);
     if (grant.grant === "deck") bonus.push({ choice: "deck", does: grant.does, n: grant.n, ...(grant.held === true ? { of: enc.piles.hand.map((h) => h.uid) } : {}) });
@@ -601,6 +602,7 @@ function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choic
     return { choice: "card", options, ...(roll.take === true ? { take: true as const } : {}), ...whole };
   }
   if (roll.choice === "thing") return { choice: "thing", options: rollThings(game, run, roll) };
+  if (roll.choice === "relicOf") return { choice: "eliteRelic", options: roll.relics.filter((r) => !run.relics.includes(r)) };
   const dealt = relicPool(game, run, roll.choice === "bossRelic" ? ["boss"] : ORDINARY);
   // One of a stash's comes from its own list; a fight's own is always there.
   if (roll.choice === "prizeRelic" && roll.of !== undefined) return { choice: "prizeRelic", options: roll.of.filter((r) => !run.relics.includes(r)) };

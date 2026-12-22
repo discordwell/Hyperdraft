@@ -741,6 +741,8 @@ export type RewardRoll =
   /** `of`: these and no others, the ones held already left out. */
   | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number; readonly of?: readonly RelicId[] }
   | { readonly choice: "thing"; readonly key: RngKey; readonly shows: number; readonly of: readonly PrizeThing[] }
+  /** One of these by name (`RewardGrant` relicOf), those he holds by then left out: no roll. */
+  | { readonly choice: "relicOf"; readonly relics: readonly RelicId[] }
   /**
    * A prize stop's stated cards (content `PrizeCard` cards), offered as a card choice as the data lists them. `key`: the
    * roll of each card's tier under `Economy.offerTierByAct` (A4 r2 fixer, 2026-12-19; the second game's LN439); a roll
