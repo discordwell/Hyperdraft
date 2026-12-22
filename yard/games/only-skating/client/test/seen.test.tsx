@@ -348,10 +348,13 @@ describe("undo", () => {
   // shell's undo kept the slice the play left, which counted none of its pictures seen.
   it("takes back a fight's first play with the fight's opening scene left gone through", () => {
     const { frames } = script();
-    // A scene the map plays as the run comes to a fight (not a seam between acts, which the slice holds itself).
-    const opening = frames.find((f) => f.tags.includes("scene:0") && !f.tags.some((t) => t.startsWith("seam:")) && (f.save as GameState | null)?.screen.screen === "encounter");
-    if (opening === undefined) throw new Error("no scripted scene over a fight");
-    const store = storeOf(opening.save as GameState);
+    // The run's roads all wait for her now, so a scene plays on the map; the core may still play one over a fight it
+    // walks her into (content `MapRules`), so the fight here is given the scene a map frame of the same act holds.
+    const save = (f: (typeof frames)[number] | undefined): GameState => structuredClone(f!.save) as GameState;
+    const opening = save(frames.find((f) => f.id === "fight"));
+    const played = save(frames.find((f) => f.tags.includes("scene:0") && !f.tags.some((t) => t.startsWith("seam:")) && (f.save as GameState | null)?.run.act === opening.run.act));
+    opening.run.map!.scenes = [...played.run.map!.scenes!];
+    const store = storeOf(opening);
     const over = () => client.views.over?.(store.getSnapshot().model)?.name ?? null;
     expect(over()).toMatch(/^scene/);
     for (let i = 0; i < 20 && over() !== null; i++) store.send({ kind: "local", msg: { t: "scene" } });

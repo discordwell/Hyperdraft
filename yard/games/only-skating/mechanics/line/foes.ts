@@ -341,8 +341,10 @@ export function foesCheck(game: Game): readonly MechFault[] {
     const party = foeLineOf(game, e.id)?.party ?? null;
     const said = new Set<string>();
     const sizedBy = { lantern: [0, 0], oath: [0, 0] } as Record<"lantern" | "oath", [number, number]>;
-    for (const a of e.pattern.actions) {
-      const ops = flatOps([...a.effect, ...(a.hardEffect ?? [])]);
+    // Each move as it is made on each setting: a Hard one is a move of its own (core `hardEffect`).
+    const moves = e.pattern.actions.flatMap((a) => [a.effect, ...(a.hardEffect === undefined ? [] : [a.hardEffect])].map((effect) => ({ a, effect })));
+    for (const { a, effect } of moves) {
+      const ops = flatOps(effect);
       const attacks = ops.filter((o) => o.op === "attack");
       for (const o of ops) {
         if (o.op === "mech" && o.id === LINE) {

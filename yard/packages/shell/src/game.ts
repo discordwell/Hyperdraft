@@ -769,7 +769,16 @@ export type CardFace = {
   readonly id?: string;
   /** Its tier where the game has several (0 the card as dealt), for `GameClient.upgradesOf` to read back. */
   readonly tier?: number;
+  /**
+   * What it gives, as rows of icons and numbers: printed under the name where the face is too small for its text (a
+   * phone's hand, a fan with its names in sight: `CardProps.spine`), so the card is read without being lifted. Absent,
+   * its `glyph` alone stands there.
+   */
+  readonly marks?: readonly (readonly CardMark[])[];
 };
+
+/** One icon with its number, an icon alone, or a number or sign alone. */
+export type CardMark = { readonly glyph?: string; readonly text?: string };
 
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
 export type CardSlots = {
@@ -1029,6 +1038,8 @@ export type GameWords = {
    * game whose rests heal the same on both). Absent: "Harder fights and less healing."
    */
   readonly hard?: string;
+  /** What the regular setting is beside it, said on the page's REGULAR. Absent: "Play at normal difficulty." */
+  readonly regular?: string;
   /**
    * What the game takes from elsewhere, credited part by part (packages/protocol credits.ts; asks G5-shell-credits,
    * T1-credits; B5.26-licence): drawn on the shell's credits page, reached from the title and the settings, and on the
