@@ -180,7 +180,9 @@ def _hand_ground(act: tuple, w: C.World, seat: str) -> dict[str, Any]:
         if act[2] in ("base", "torch"):
             return {"source": source, "placement": f"{act[2]}{lane}"}
         return {"source": source, "targets": (SEATS[1 - SEATS.index(seat)] if act[2] == "you" else act[2],)}
-    source, at = (act[1], act[2]) if kind == "play" else (w.ask.source, act[1])
+    if kind == "choose":  # nothing to pick up: the places and mobs asked for are lit themselves
+        return {"targets": (act[1],)} if act[1] in w.names else {"placement": act[1]}
+    source, at = act[1], act[2]
     if at is None:
         return {"source": source}
     return {"source": source, "targets": (at,)} if at in w.names else {"source": source, "placement": at}

@@ -52,6 +52,8 @@ export interface Play<B extends Board = Board> {
   ways: Move[] | null;
   /** Things to do with it beside aiming it at what is lit. */
   beside: Move[] | null;
+  /** Pointed out as the answer to what is asked, and not given yet: the same again, or the big button, does it. */
+  marked: Move | null;
   /** The hand card under the pointer or finger. */
   raised: string | null;
   looking: Look | null;
@@ -69,8 +71,9 @@ export interface Play<B extends Board = Board> {
   open: (spot: Spot) => boolean;
 
   make: (move: Move) => void;
-  /** Rest on a move's button: it is previewed until null. */
-  rest: (move: Move | null) => void;
+  /** Rest on a move's button: it is previewed until null. `was`: only if that is the one rested on, for a button that goes
+   * away (a preview may take it off the board while another one is rested on). */
+  rest: (move: Move | null, was?: Move) => void;
   drop: () => void;
   /** Say something where it is needed; null takes it away. */
   note: (words: string | null, at?: string | null) => void;

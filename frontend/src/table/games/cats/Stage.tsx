@@ -34,6 +34,9 @@ export interface Spot extends Seat {
   won?: boolean;
 }
 
+/** A name that needs smaller letters for its line. */
+export const isLong = (name = '') => (name.length > 22 ? '' : undefined);
+
 /** The number of a cat in the hand: as an answer the one it has now; as a lead the one it has at every place, or at the least. */
 export function numberOf(mark: Mark | undefined, card: CatCard | undefined, over: PlaceName | null): number | string | null {
   if (!mark) return card?.number ?? null;
@@ -67,7 +70,8 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
 export function useSpots(at: Layout, over: PlaceName | null, bout: boolean): Spot[] {
   const play = usePlay<CatsBoard>(), { board, zone, card: find } = play, { trick } = board, settled = bout || board.phase !== 'answer'; // before that nobody is seen to have won
   const out: Spot[] = [...lying(at, board, zone, find, 'you'), ...lying(at, board, zone, find, 'foe')];
-  const home = new Set(out.filter((s) => !s.ghost).map((s) => s.id));
+  // Who has gone somewhere from the last trick, home, back to a hand or out into the garden, is not on the sill any more.
+  const home = new Set([...out, ...['you.hand', 'foe.hand', 'gone'].flatMap(zone)].filter((s) => !s.ghost).map((s) => s.id));
 
   // The two on the sill, theirs on the left and yours on the right, whoever leads.
   const put = (id: string | null | undefined, who: Who, ghost: boolean, tag: number | null | undefined, lead: boolean) => {
@@ -137,7 +141,7 @@ export function Stander({ spot, at, bout, order }: { spot: Spot; at: Layout; bou
   const { card, box, where, id, ghost } = spot, air = useLeap(spot), s = at.s, key = card?.key;
   const play = usePlay<CatsBoard>(), held = play.hold?.source === id && !ghost, up = where === 'hand' && !ghost && (held || (play.raised === id && !play.hold));
   const [px, py] = [spot.x - box.x, spot.y - box.y], u = spot.u * s;
-  const live = where === 'hand' || where === 'sill' ? 2 : 1;
+  const first = where === 'hand' || where === 'sill';
   // In a trick that is being settled each breed has its own way to win.
   const fights = bout && where === 'sill' ? (spot.won ? card?.breed : 'lost') : undefined;
   const away = at.stand[spot.who === 'you' ? 'foe' : 'you'].x - spot.x;
@@ -150,17 +154,17 @@ export function Stander({ spot, at, bout, order }: { spot: Spot; at: Layout; bou
     >
       <span className="cats-act" style={{ left: px, top: py }}>
         {spot.covered && spot.who === 'foe' ? <Drawing name="blanket" u={u} />
-          : key && (air ? <Cat k={key} pose="leap" u={u} flip={air === 'left'} live={0} style={{ top: -box.h * 0.3 }} />
-            : <Cat k={key} pose={spot.pose} mood={spot.mood} u={u} flip={spot.flip} live={ghost ? 0 : live} />)}
+          : key && (air ? <Cat k={key} pose="leap" u={u} flip={air === 'left'} live={false} style={{ top: -box.h * 0.3 }} />
+            : <Cat k={key} pose={spot.pose} mood={spot.mood} u={u} flip={spot.flip} live={!ghost} first={first} />)}
         {spot.covered && spot.who === 'you' && !air && <Drawing name="drape" u={u} />}
         {!key && <span className="cats-nobody">?</span>}
         {!air && spot.tag != null && <Tag r={r} won={spot.won} style={{ left: tx, top: ty }}>{spot.tag}</Tag>}
-        {where === 'sill' && !air && spot.won && bout && <Margin />}
+        {where === 'sill' && !air && spot.won && bout && <Margin side={away > 0 ? 'right' : 'left'} />}
       </span>
       {where === 'hand' && !ghost && (
         <>
-          {key && <span className="cats-dangle" aria-hidden><Cat k={key} pose="dangle" u={at.hand.u * s * 1.05} live={0} /><Tag r={at.tag} style={{ left: 0, top: tagAt(key, 'dangle', at.hand.u * s * 1.05)[1] }}>{spot.tag ?? '?'}</Tag></span>}
-          <span className="cats-label"><b>{card?.name}</b><span>{card?.short}</span></span>
+          {key && <span className="cats-dangle" aria-hidden><Cat k={key} pose="dangle" u={at.hand.u * s * 1.05} live={false} /><Tag r={at.tag} style={{ left: 0, top: tagAt(key, 'dangle', at.hand.u * s * 1.05)[1] }}>{spot.tag ?? '?'}</Tag></span>}
+          <span className="cats-label"><b data-long={isLong(card?.name)}>{card?.name}</b><span>{card?.short}</span></span>
           {spot.mark?.wins != null && spot.mark.against != null && spot.mark.number != null && (
             <span className="cats-by" data-wins={spot.mark.wins ? '' : undefined}>{spot.mark.wins ? 'wins' : 'loses'}{spot.mark.why === 'power' ? '' : ` by ${Math.abs(spot.mark.number - spot.mark.against)}`}</span>
           )}
@@ -170,8 +174,9 @@ export function Stander({ spot, at, bout, order }: { spot: Spot; at: Layout; bou
   );
 }
 
-function Margin() {
+/** by how much, on the side the winner comes from: ahead of it there may be no room */
+function Margin({ side }: { side: 'left' | 'right' }) {
   const { board: { trick } } = usePlay<CatsBoard>();
   const by = trick?.number != null && trick.answer_number != null ? Math.abs(trick.number - trick.answer_number) : 0;
-  return by && trick?.why !== 'power' ? <span className="cats-margin">{signed(by)}</span> : null;
+  return by && trick?.why !== 'power' ? <span className="cats-margin" style={{ [side]: 'calc(40px * var(--k))' }}>{signed(by)}</span> : null;
 }

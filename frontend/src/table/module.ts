@@ -31,6 +31,8 @@ export interface Screen {
 /** What `Inspect` shows about a card beside its face. */
 export interface About {
   text?: string;
+  /** What is told under it while the other side plays it. Null: nothing, the table shows it. Default: `text`. */
+  announced?: string | null;
   /** Words under the name: the kind of card, its class. */
   line?: string;
   flavour?: string;
@@ -67,6 +69,8 @@ export interface GameModule<B extends Board = Board> {
   Picture?: ComponentType<{ you: string; foe: string }>;
   /** A deck's face card on the door. Default: its `art`. */
   DeckFace?: ComponentType<{ deck: Deck }>;
+  /** A picture the game draws itself, for an `art` that is no file. It fills its box, about `width` px wide (the wiki shows cards and decks by it). */
+  Art?: ComponentType<{ art: string; width: number }>;
   /** Something that stands first on the door, above the decks (Magic: the draft). */
   DoorTop?: ComponentType;
   /** What there is between the matches of a run (`/draft/<id>/run/<run>`), and where the end of one of its matches leads
@@ -80,6 +84,10 @@ export interface GameModule<B extends Board = Board> {
   signs?: (text: string) => ReactNode;
   /** What it means to draw from an empty deck: said to who points at a deck. */
   emptyDeck?: string;
+  /** Running out of cards costs nothing here: a deck that runs low says so without alarm. */
+  calmDeck?: boolean;
+  /** The one rule of the game that people forget, in a few words: it stands by the button that ends the turn. Null: not now. */
+  reminder?: string | ((board: B) => string | null);
   /** The game has a wiki page (`/draft/<id>/wiki`). */
   wiki?: boolean;
 
@@ -104,6 +112,8 @@ export interface GameModule<B extends Board = Board> {
   endMove?: (moves: Move[]) => Move | undefined;
   /** Its word. Default: "End turn", or the move's label when it ends something else. */
   endWord?: (move: Move, board: B) => string;
+  /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
+  pickWord?: (move: Move, board: B) => string;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
   modeName?: (move: Move, board: B) => ReactNode;
 

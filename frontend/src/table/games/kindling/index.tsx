@@ -1,6 +1,7 @@
 /** Kindling: small paper creatures on a table at night. What each may become stands as a shadow on the wall, and you feed it light. */
 import { defineGame } from '../../module';
 import { beat } from './beat';
+import { DeckFace, DoorPicture } from './Door';
 import { Lights, Shadows } from './Screens';
 import { signs } from './signs';
 import { Slip } from './Slip';
@@ -21,12 +22,16 @@ export default defineGame<KinBoard>({
   fonts: 'https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Young+Serif&display=swap',
   Board: KinTable,
   Face: Slip,
+  Picture: DoorPicture,
+  DeckFace,
+  reminder: 'An attack ends your turn',
   intro: [
     { title: 'What you feed it is what it becomes', text: 'Burn any card at a creature and its light stays there. When all the cups in a shadow are full, the creature steps into it.', picture: <Shadows /> },
     { title: 'Six candles', text: 'When one of yours falls, one, two or three of your candles go out: the larger it was, the more. The fallen stay as ghosts, and either side may feed on them.', picture: <Lights /> },
   ],
   terms: TERMS,
   signs,
+  emptyDeck: 'A turn that begins with an empty deck puts out one of that side’s candles.',
   wiki: true,
   about,
   beat,

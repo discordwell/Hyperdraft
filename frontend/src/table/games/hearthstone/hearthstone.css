@@ -61,6 +61,7 @@
 /* ---- a card in the hand or a pile: glass that has not been set yet */
 .hs-card { position: relative; display: block; width: 100%; aspect-ratio: 146 / 190; container-type: inline-size; }
 .hs-held { display: block; width: 100%; height: 100%; position: relative; }
+.hs-held:not([data-lit]) { --day: .24; }
 .hs-card > .hs-glass[data-shape=round] { inset: 9cqw 1cqw auto; height: auto; aspect-ratio: 1; }
 .hs-card > .hs-glass[data-shape=plate] { inset: 0 11cqw; }
 .hs-card .hs-gem { --g: 32cqw; }
@@ -69,6 +70,16 @@
 .hs-card .hs-health { right: -4cqw; bottom: -4cqw; }
 .hs-plate { position: absolute; left: 50%; bottom: 2cqw; z-index: 2; display: flex; gap: 7cqw; min-width: 44cqw; justify-content: center; translate: -50% 0; padding: 2cqw 8cqw 2.5cqw; background: #f3e8cf; color: #3b1519; font-size: 19cqw; line-height: 1; box-shadow: 0 0 0 1.4cqw var(--came), 0 3cqw 5cqw rgb(20 10 10 / .4); clip-path: none; border-radius: 3cqw; }
 .hs-plate:empty { display: none; }
+/* In a full hand the next card covers the right side of this one: its health moves in beside its attack, and over it when even that is covered.
+ * (The first child of a hand is the frame's gauge.) */
+.t-hand:has(> :nth-child(9)) > :not(:last-child) .hs-health { right: 10cqw; }
+.t-hand:has(> :nth-child(10)) > :not(:last-child) .hs-health { right: 21cqw; }
+.t-hand:has(> :nth-child(11)) > :not(:last-child) .hs-health { right: 31cqw; }
+.t-hand:has(> :nth-child(10)) > :not(:last-child) .hs-plate { left: 36%; }
+.hs[data-phone] .t-hand:has(> :nth-child(6)) > :not(:last-child) .hs-health { right: 28cqw; }
+.hs[data-phone] .t-hand:has(> :nth-child(7)) > :not(:last-child) .hs-health { right: 42cqw; }
+.hs[data-phone] .t-hand:has(> :nth-child(8)) > :not(:last-child) .hs-health { right: auto; left: -4cqw; bottom: 25cqw; }
+.hs[data-phone] .t-hand:has(> :nth-child(7)) > :not(:last-child) .hs-plate { left: -3cqw; translate: 0; min-width: 0; padding-inline: 5cqw; }
 .hs-tabs { position: absolute; left: -2cqw; top: 31cqw; z-index: 2; display: grid; justify-items: start; gap: 3cqw; }
 .hs-tab { display: flex; align-items: center; gap: 2cqw; padding: 2cqw 3cqw; border-radius: 0 3cqw 3cqw 0; font-size: 14cqw; line-height: 1; color: #fff3d6; background: #a5300c; box-shadow: 0 0 0 1.2cqw var(--came); }
 .hs-tab .hs-effect { font-size: 13cqw; }
@@ -76,8 +87,8 @@
 .hs-tab[data-tab=trap] { background: #4a2d7a; }
 .hs-held:not([data-lit]) .hs-gem-body { filter: brightness(.72) saturate(.7); }
 .hs-held[data-far] .hs-cost .hs-gem-body::before { background: linear-gradient(155deg, #d5c4c4, #a08a90); }
-.hs-held[data-wakes] { animation: hs-wake 1s infinite alternate ease-in-out; }
-@keyframes hs-wake { from { filter: brightness(1); } to { filter: brightness(1.25) drop-shadow(0 0 calc(12 * var(--u)) #ffd873); } }
+.hs-held[data-wakes]::before { content: ''; position: absolute; inset: 3% 2%; border-radius: 12%; box-shadow: 0 0 calc(14 * var(--u)) calc(7 * var(--u)) #ffd873; animation: hs-wake 1s infinite alternate ease-in-out; }
+@keyframes hs-wake { from { opacity: .2; } to { opacity: 1; } }
 
 .hs-back { display: block; position: relative; width: 100%; aspect-ratio: 44 / 58; --day: .8; }
 
@@ -99,6 +110,7 @@
 .t-table[data-game=hearthstone]:has(.hs[data-aim=hearth]) .t-held-card { clip-path: polygon(50% 12%, 86% 44%, 50% 78%, 14% 44%); scale: 1.05; filter: brightness(1.5) saturate(1.5) drop-shadow(0 0 14px #ff9a2e); }
 .t-table[data-game=hearthstone]:has(.hs[data-aim=hearth]) .t-held-card :is(.hs-gem, .hs-tabs, .hs-plate) { opacity: 0; }
 .t-table[data-game=hearthstone]:has(.hs[data-aim=hearth]) .t-held-card { --day: 1; }
+.t-table[data-game=hearthstone]:has(.t-held:not([hidden])) .hs :is(.hs-power, .hs-stone)[data-held] { opacity: .3; } /* it is in your hand now */
 .t-moving .hs-stone[data-gone] > .hs-glass { animation: hs-melt .36s forwards; }
 .t-moving .hs-stone[data-gone] > .hs-gem { display: none; }
 @keyframes hs-melt { to { transform: scale(1.25, .3) translateY(120%); filter: brightness(2.4) blur(2px); } }
@@ -165,7 +177,7 @@
 .hs-stone[data-lit] > .hs-glass { filter: drop-shadow(0 0 calc(7 * var(--u)) rgb(255 214 120 / .8)); }
 .hs-trough[data-who=foe] .hs-stone[data-lit] > .hs-glass { filter: drop-shadow(0 0 calc(6 * var(--u)) rgb(170 214 255 / .8)); }
 .hs-stone[data-spends] { animation: hs-spend .6s infinite alternate ease-in-out; }
-@keyframes hs-spend { to { transform: translateY(calc(-5 * var(--u))) scale(.9); filter: brightness(1.35); } }
+@keyframes hs-spend { to { transform: translateY(calc(-5 * var(--u))) scale(.9); } }
 .hs-stone[data-dim] > .hs-glass, .hs-stone[data-falls] > .hs-glass { filter: grayscale(.75) brightness(.55); }
 .hs-stone::after { inset: 0 !important; clip-path: none; border-radius: 0 !important; }
 .hs-stone:is([data-can=use], [data-can=spot], [data-aimed], [data-struck])::after { box-shadow: none; inset: -6% !important; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%, 7% 50%, 50% 93%, 93% 50%, 50% 7%, 7% 50%, 0 50%); background: var(--t-can); }
@@ -181,6 +193,7 @@
 .hs-mouth { position: absolute; overflow: hidden; background: radial-gradient(ellipse at 50% 100%, #ffb44a, #b3380e 45%, #3a0f0a 85%); }
 .hs-fire { position: absolute; left: 0; bottom: 0; width: 100%; height: 88%; transform-origin: 50% 100%; transition: transform .4s cubic-bezier(.2, 1.2, .3, 1); overflow: visible; }
 .hs-fire path { animation: hs-lick 1.2s infinite alternate ease-in-out; }
+.t-play[data-holding] .hs-kiln:not([data-fire=roars]) .hs-fire path { animation-play-state: paused; } /* one thing moves at a time */
 @keyframes hs-lick { from { transform: scale(1, .82) skewX(-4deg); } to { transform: scale(.94, 1.08) skewX(5deg); } }
 [data-fire=glows] .hs-fire { transform: scale(.9, .2); }
 [data-fire=roars] .hs-fire { transform: scale(1.12, 1.35); }
@@ -222,6 +235,7 @@
 /* ---- what is left, and what is gone */
 .hs-piles { display: flex; align-items: center; justify-content: space-between; gap: calc(12 * var(--u)); }
 .hs-deck { position: relative; display: block; }
+.hs-deck[data-low] .t-pile-count { background: var(--t-bad); color: #fff; } /* the last cards */
 .hs-piles .t-pile { width: calc(44 * var(--u)); height: calc(58 * var(--u)); }
 .hs-piles .t-pile-count { right: calc(-9 * var(--u)); bottom: calc(-6 * var(--u)); min-width: 0; padding: 1px calc(6 * var(--u)); font-size: max(12px, calc(15 * var(--u))); background: #2b2630; color: #fbeecb; border-radius: 5px; }
 .hs-deck .hs-back { box-shadow: 2px 2px 0 #2b2630, 4px 4px 0 #6a5c4c, 6px 6px 0 #2b2630; }
@@ -257,11 +271,12 @@
 .hs-controls .t-undo small { font-size: max(11px, calc(12.5 * var(--u))); }
 
 /* ---- said on the iron between the rows */
-.hs-ask { left: 50%; top: calc(106 * var(--u)); z-index: 12; display: flex; align-items: center; gap: 14px; max-width: 94%; translate: -50% -50%; padding: 9px 10px 9px 20px; background: #f3e8cf; color: #3b1519; font: 700 calc(21px) / 1.15 var(--t-display); box-shadow: 0 0 0 3px var(--came), 0 8px 26px rgb(0 0 0 / .5); border-radius: 5px; }
+.hs-ask { left: 50%; top: calc(38 * var(--u)); z-index: 12; display: flex; align-items: center; gap: 14px; max-width: 94%; translate: -50% -50%; padding: 9px 10px 9px 20px; background: #f3e8cf; color: #3b1519; font: 700 calc(21px) / 1.15 var(--t-display); box-shadow: 0 0 0 3px var(--came), 0 8px 26px rgb(0 0 0 / .5); border-radius: 5px; }
 .hs-ask:not(:has(button)) { padding-right: 20px; }
+.hs-ask small { display: block; margin-top: 3px; font: 400 15px / 1.25 var(--t-font); text-align: center; }
 .hs-ask .t-button { background: #8e1527; color: #fff6e2; }
 .hs-lie { position: static !important; }
-.hs-ask ~ .hs-unsure { top: calc(148 * var(--u)); }
+.hs-ask ~ .hs-unsure { top: calc(100 * var(--u)); }
 .hs-unsure { left: 50%; top: calc(106 * var(--u)); z-index: 12; width: max-content; translate: -50% -50%; padding: 5px 14px; border-radius: 4px; background: #2b2630; color: #fbeecb; }
 .hs-opening { left: 50%; top: calc(164 * var(--u)); z-index: 10; display: flex; justify-content: center; gap: calc(26 * var(--u)); translate: -50% 0; }
 .hs-dealt { width: calc(196 * var(--u)); border-radius: 0; transition: transform .2s, filter .2s; }
@@ -299,8 +314,10 @@
 .hs[data-phone] .hs-controls .t-undo { left: calc(4 * var(--u)); bottom: calc(6 * var(--u)); width: calc(76 * var(--u)); min-height: 44px; font-size: 15px; }
 .hs[data-phone] .hs-unsure { top: calc(172 * var(--u)); font-size: 13px; }
 .hs[data-phone] .hs-ask { top: calc(80 * var(--u)); font-size: 17px; width: max-content; }
-.hs[data-phone] .hs-opening { top: calc(160 * var(--u)); gap: calc(8 * var(--u)); width: 96%; }
-.hs[data-phone] .hs-dealt { flex: 0 1 calc(120 * var(--u)); width: auto; min-width: 0; }
+.hs[data-phone] .hs-opening { top: calc(112 * var(--u)); gap: calc(10 * var(--u)) calc(8 * var(--u)); width: calc(374 * var(--u)); flex-wrap: wrap; }
+.hs[data-phone] .hs-opening:not(:has(> :nth-child(5))) { width: calc(260 * var(--u)); }
+.hs[data-phone] .hs-dealt { width: calc(119 * var(--u)); }
+.hs[data-phone] .hs-dealt[data-back] { transform: scale(.94) rotate(-3deg); }
 .hs[data-phone] .hs-dealt .hs-scroll { font-size: 11.5px; padding: 6px 5px; line-height: 1.2; }
 
 /* ---- the introduction, the door */
@@ -344,3 +361,4 @@
 @media (max-width: 700px) {
   .hs-screen { zoom: .56; }
 }
+.hs[data-phone] .hs-piles[data-who=foe] .t-pile[data-low] .t-pile-count { right: auto; left: 0; }

@@ -19,8 +19,7 @@ from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 from src.table.telling import value
 
-TYPES = {"C": "Colorless", "R": "Fire", "W": "Water", "G": "Grass", "L": "Lightning", "P": "Psychic", "D": "Darkness",
-         "F": "Fighting", "M": "Metal", "N": "Dragon"}
+TYPES = C.TYPE_NAMES
 KINDS = {"pokemon": "Pokémon", "item": "Item", "supporter": "Supporter", "stadium": "Stadium", "tool": "Tool",
          "energy": "Energy"}
 STAGES = ("Basic", "Stage 1", "Stage 2")
@@ -106,6 +105,10 @@ class Pokemon(TableGame):
                 beat["seat"] = "you" if b["seat"] == me else "foe"
             if what == "damage":
                 beat["type"] = TYPES[self._face(before, after, b["by"]).type]
+            elif what == "look":
+                if beat.get("seat") != "you" or after.asked is not None and after.asked.look:
+                    continue  # they lie before you while you choose
+                beat["arts"] = [picture(after.cards[c]) for c in b["private"]]
             elif what in CARDS_MOVED:
                 shown = b.get("private") if beat["seat"] == "you" else None
                 shown = shown or b.get("cards")
@@ -168,20 +171,26 @@ class Pokemon(TableGame):
                 "phase": "over" if g.over else g.phase, "second_attack": g.again,
                 "stadium": shown(g.stadium[0], side=who[g.stadium[1]]) if g.stadium else None,
                 "you": you, "foe": foe,
-                "ask": self._ask(g, a, shown) if a is not None and a.seat == me else None,
+                "ask": self._ask(g, a, shown, cards) if a is not None and a.seat == me else None,
                 "foe_is_asked": a.prompt if a is not None and a.seat != me and a.where in ("play", "words") else None,
                 "cards": cards}
 
     @staticmethod
-    def _ask(g: Game, a: C.Ask, shown: Any) -> dict[str, Any]:
+    def _ask(g: Game, a: C.Ask, shown: Any, cards: dict[str, Any]) -> dict[str, Any]:
         """The question before the person. ``where`` is what the options are, so the board can light them up where
         they lie: in play, in the hand, attached Energy, cards from the deck or the discard pile, or plain words."""
         if a.where in ("deck", "discard", "hand", "energy"):
             for o in a.options:
                 shown(o)
+        looked = [shown(c) for c in a.look]
         picked = [shown(c) for c in a.data[0]] if a.then is C._pick_more and a.where != "play" else []
+        if a.where in ("deck", "discard"):
+            s = g.seats[a.seat]
+            there = Counter(g.cards[c].name for c in a.look or (s.deck if a.where == "deck" else s.discard) if c not in picked)
+            for o in a.options:
+                cards[o]["copies_here"] = there[g.cards[o].name]
         return {"words": a.prompt, "where": a.where, "options": list(a.options), "picked": picked, "source": a.source or None,
-                "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": [shown(c) for c in a.look]}
+                "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": looked}
 
     @staticmethod
     def _mon(g: Game, me: int, m: Mon, cards: dict[str, Any]) -> str:
@@ -195,7 +204,7 @@ class Pokemon(TableGame):
         def strike(i: int, a: Attack) -> dict[str, Any]:
             cost = g.cost(whose, m, a)
             known = {"name": a.name, "cost": [TYPES[c] for c in cost], "text": a.text, "printed": f"{a.damage or ''}{a.sign}",
-                     "paid": g.can_pay(whose, m, a), "short": max(0, len(cost) - len(m.energy)),
+                     "paid": g.can_pay(whose, m, a), "missing": [TYPES[c] for c in g.unpaid(whose, m, a)],
                      "damage": g.base(whose, m, a), "most": a.most(g, whose, m) if a.most is not None else None}
             if front and target is not None:
                 n = g.forecast(whose, m, a)
@@ -203,6 +212,11 @@ class Pokemon(TableGame):
                 known |= {"now": n, "now_most": most, "leaves": max(0, g.left(target) - n),
                           "knocks_out": 0 < g.left(target) <= n,
                           "weakness": bool(g.face(target).weak == card.type and n)}
+                if g.attacks_twice(whose, m):  # both blows, and what they leave together
+                    known |= {"attacks_twice": True, "leaves": max(0, g.left(target) - 2 * n),
+                              "knocks_out": 0 < g.left(target) <= 2 * n}
+                if why := C.why_still(g, whose, m):
+                    known["cannot"] = why
             return known
 
         unseen = 10 * g.asked.data[1].count(m.id) if theirs_to_spread(g, me) else 0  # told with the last of them
@@ -291,8 +305,10 @@ class Pokemon(TableGame):
             attacks = card.get("attacks") if isinstance(card, dict) else None
             for a in attacks if isinstance(attacks, list) else ():
                 if "now" in a:
-                    paid = "ready" if a["paid"] is True else f"needs {value(a['short'])} more Energy" if a["short"] else "needs other Energy"
-                    lines.append(f"{words} {value(a['name'])}: {value(a['now_most'])} damage to the other Active, {paid}.")
+                    lacks = ["any" if x == "Colorless" else value(x) for x in a["missing"]] if isinstance(a["missing"], list) else ["?"]
+                    paid = value(a["cannot"]) if a.get("cannot") else "ready" if a["paid"] is True else f"needs {', '.join(lacks)} Energy"
+                    twice = ", twice" if a.get("attacks_twice") is True else ""
+                    lines.append(f"{words} {value(a['name'])}: {value(a['now_most'])} damage to the other Active{twice}, {paid}.")
         if isinstance(board["ask"], dict) and "words" in board["ask"]:
             lines.append(value(board["ask"]["words"]))
         return "\n".join(lines)

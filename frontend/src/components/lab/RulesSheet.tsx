@@ -4,10 +4,10 @@
  * Hit `?` anywhere in the app, or a page's Rules button, and the current
  * game's one-page rules reference slides in from the right. Esc or
  * click-outside to close. The game is the one the page names with
- * `usePageRulesSheet` (the Draft page, its wiki and the SCP board do), else
- * the one in the path (`/deckbuilder/<game>`, `/game/:id/<suffix>`, `/cats`,
- * `/clankers`), else MTG. App mounts the sheet outside `<Routes>`, so it
- * reads the path itself: route params are always empty here.
+ * `usePageRulesSheet` (a game's wiki does), else the one in the path
+ * (`/deckbuilder/<game>`, `/game/:id/<suffix>`), else MTG. App mounts the
+ * sheet outside `<Routes>`, so it reads the path itself: route params are
+ * always empty here.
  *
  * A game's rules are its sheet, `data/rulesSheets/<game>.md`, while that
  * file exists. A game's wiki unit deletes its sheet; from then on the same
@@ -107,18 +107,10 @@ interface RulesSheetProps {
 
 // Order matches the URL→engine map below; checked in priority order.
 const ROUTE_SUFFIX_TO_ENGINE: Array<[RegExp, GameModeId]> = [
-  [/\/game\/[^/]+\/hs(?:\/|$)/, 'hearthstone'],
   [/\/game\/[^/]+\/pkm(?:\/|$)/, 'pokemon'],
   [/\/game\/[^/]+\/ygo(?:\/|$)/, 'yugioh'],
   [/\/game\/[^/]+\/mc(?:\/|$)/, 'minecraft'],
   [/\/game\/[^/]+\/depths(?:\/|$)/, 'depths'],
-  [/\/game\/[^/]+\/scp(?:\/|$)/, 'scp'],
-  // Cats lives on /cats and /game/:matchId/cats.
-  [/\/game\/[^/]+\/cats(?:\/|$)/, 'cats'],
-  [/^\/cats(?:\/|$)/, 'cats'],
-  // Clankers lives on /clankers and /game/:matchId/clankers.
-  [/\/game\/[^/]+\/clankers(?:\/|$)/, 'clankers'],
-  [/^\/clankers(?:\/|$)/, 'clankers'],
   // /deckbuilder/<game> names its game in a segment, read by resolveEngine.
 ];
 
@@ -146,7 +138,7 @@ function resolveEngine(override: string | undefined, pageSheet: GameModeId | nul
     const hit = getLabEngine(deckbuilderGame);
     if (hit) return hit;
   }
-  // 4. URL suffix patterns (/game/:id/hs, /cats, …)
+  // 4. URL suffix patterns (/game/:id/hs, …)
   const fromPath = engineFromPath(pathname);
   if (fromPath) {
     const hit = getLabEngine(fromPath);

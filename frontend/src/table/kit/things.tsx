@@ -1,5 +1,5 @@
 /** The marks a board is made of: a thing (card, unit, hero), a place, a row with gaps, a number, and buttons for moves. */
-import { useCallback, useEffect, useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { usePlay } from '../here';
 import type { Move } from '../types';
 import { endMoveOf, endWordOf, thing } from './acting';
@@ -153,22 +153,34 @@ export interface MoveButtonProps {
   move: Move;
   children?: ReactNode;
   className?: string;
-  /** On a phone the first tap shows what it does and the second does it. Off: press and hold to see. */
-  twice?: boolean;
+  /** On a phone the first tap shows what it does and the second does it. Off: press and hold to see. `card`: it is drawn as
+   * a card, which a mouse too may click only to look at. */
+  twice?: boolean | 'card';
   autoFocus?: boolean;
 }
+
+const NEW_MS = 300; // the click that brought a button up, or the second half of a double click, is not meant for it
 
 /** A button for one move: resting on it previews it. Pressed and slid off, it does nothing. */
 export function MoveButton({ move, children, className = '', twice = false, autoFocus }: MoveButtonProps) {
   const play = usePlay();
   const { rest, make, bind, aimed } = play;
   const touched = useRef(false);
-  useEffect(() => () => rest(null), [rest]);
+  const [ready, setReady] = useState(false); // clicked once: again does it
+  const born = useRef(0);
+  useLayoutEffect(() => { born.current = performance.now(); }, [move.label]);
+  const own = useRef(move);
+  own.current = move;
+  useEffect(() => () => rest(null, own.current), [rest]);
+  useEffect(() => {
+    if (aimed !== move) setReady(false);
+  }, [aimed, move]);
   const off = move.why_not !== null;
   return (
     <button
       type="button"
       ref={bind(`move:${move.id}`)}
+      data-move={move.id}
       className={`t-button ${className}`}
       autoFocus={autoFocus}
       aria-disabled={off || undefined}
@@ -182,21 +194,28 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       onPointerUp={() => touched.current && !twice && rest(null)}
       onPointerCancel={() => rest(null)}
       onFocus={(e) => e.target.matches(':focus-visible') && !off && rest(move)}
-      onBlur={() => rest(null)}
-      onClick={() => {
+      onBlur={() => rest(null, move)}
+      onClick={(e) => {
+        if (e.detail > 0 && performance.now() - born.current < NEW_MS) return;
         if (off) play.note(move.why_not!, `move:${move.id}`);
-        else if (twice && touched.current && aimed !== move) rest(move);
-        else make(move);
+        else if (twice && !ready && e.detail > 0 && (touched.current || twice === 'card')) {
+          rest(move);
+          setReady(true);
+        } else make(move);
       }}
     >
       {children ?? move.label}
+      {ready && (twice === 'card' ? <b className="t-again">{move.label}</b> : <small className="t-again-word">Tap again</small>)}
     </button>
   );
 }
 
-/** Undo and the button that ends the turn. Every board stands these by its hand; without them the frame does, in the corner. */
+const ENDS_TURN = /^end/;
+const labelOf = (move: Move) => move.label;
+
+/** Undo and the button that ends the turn, with the game's reminder over it. Every board stands these by its hand; without them the frame does, in the corner. */
 export function Controls({ children, className = '' }: { children?: ReactNode; className?: string }) {
-  const { game, table, board, bind, asked, hold, make, drop, sent, note } = usePlay();
+  const { game, table, board, bind, asked, hold, marked, make, drop, sent, note } = usePlay();
   const own = useRef<HTMLDivElement>(null);
   const { undo } = table;
   useLayoutEffect(() => {
@@ -205,6 +224,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     return () => ref(null);
   }, [bind]);
   const end = (game.endMove ?? endMoveOf)(table.moves);
+  const reminder = end && ENDS_TURN.test(end.kind) ? typeof game.reminder === 'function' ? game.reminder(board) : game.reminder : null;
   const stop = hold?.picked.length && !sent && asked.whole.length === 1 && !asked.spots.has('table') ? asked.whole[0] : null;
   return (
     <div ref={own} className={`t-controls ${className}`}>
@@ -219,7 +239,8 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       {children}
       {stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>Done</button>
         : hold && !sent ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
-          : end ? <MoveButton move={end} className="t-end">{(game.endWord ?? endWordOf)(end, board)}</MoveButton>
+          : marked && !sent ? <button type="button" className="t-button t-end" onClick={() => make(marked)}>{(game.pickWord ?? labelOf)(marked, board)}</button>
+          : end ? <MoveButton move={end} className="t-end">{(game.endWord ?? endWordOf)(end, board)}{reminder && <span className="t-reminder">{reminder}</span>}</MoveButton>
             : table.watching && (
               <button type="button" className="t-button t-end" data-quiet="" onClick={table.next}>{table.thinking ? 'Thinking' : 'Next'}</button>
             )}
