@@ -31,7 +31,7 @@ export function saysOf(id: TermId): { readonly title: string; readonly line: str
 }
 
 /** What each kind of card means, on its face's kind line: the terms' own words. */
-export const KINDS: Readonly<Record<string, string>> = { attack: saysOf("attack").line, skill: saysOf("skill").line, habit: saysOf("power").line, junk: saysOf("junk").line };
+export const KINDS: Readonly<Record<string, string>> = { attack: saysOf("attack").line, skill: saysOf("skill").line, power: saysOf("power").line, junk: saysOf("junk").line };
 
 // ---- cards ---------------------------------------------------------------------------------------------------------------
 
