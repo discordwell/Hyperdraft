@@ -1,0 +1,240 @@
+// The things that ask a question of their own (2026-12-22): the table, and every place the cage asks it. A new question
+// is a file beside this one and a line in `FOES`; nothing else in the cage names a kind of thing. The cage's points
+// reach a thing through the family `foes`, its own moves through core's `FoeRules` (cage/index.ts), and the rest through
+// the functions below, each called at its one place in rules.ts and index.ts.
+
+import type { CagePort, CageState, CardInfo, Cell, FoeState, OutKind, RuleCtx, ThingView } from "../../types.ts";
+import type { Family, FoldCtx, PointCtx, Points } from "../ops/family.ts";
+import { stubFamily } from "../ops/family.ts";
+import type { CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf } from "./foe.ts";
+import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
+import { specimen } from "./specimen.ts";
+
+/** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
+export const FOES: Readonly<Record<string, Foe>> = {
+  specimen,
+};
+
+/** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */
+export const keyOf = (enemy: string): string => enemy.replace(/^beast_(a\d_)?/, "");
+
+/** What a kind asks, as every screen says it; null for one that asks nothing. */
+export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
+
+/** What a kind asks, for its wiki page: on Regular and on Hard where the two differ, then the rest of its rule. */
+export function ruleOf(enemy: string): readonly string[] {
+  const foe = FOES[keyOf(enemy)];
+  if (foe === undefined) return [];
+  const [regular, hard] = [foe.says(false), foe.says(true)];
+  return [...(regular === hard ? [regular] : [`On Regular: ${regular}`, `On Hard: ${hard}`]), ...(foe.more ?? [])];
+}
+
+/** What a screen sees of what a thing holds; null for one that asks nothing. */
+export function askOf(s: CageState, uid: number): Omit<FoeState, "own"> | null {
+  const me = s.foes?.[uid];
+  if (me === undefined) return null;
+  const { own: _own, ...seen } = me;
+  return seen;
+}
+
+// ---- who is asked ------------------------------------------------------------------------------------------------------
+
+type Asked = { readonly foe: Foe; readonly me: FoeState; readonly uid: number };
+
+/** Every thing that asks a question and has not gone, front to back; `s.foes` alone says who they are. */
+function asking(s: CageState): readonly Asked[] {
+  if (s.foes === undefined) return [];
+  return Object.entries(s.foes).flatMap(([uid, me]) => (FOES[me.ask] === undefined ? [] : [{ foe: FOES[me.ask]!, me, uid: Number(uid) }]));
+}
+
+const selfOf = (s: CageState, { me, uid }: Asked): FoeSelf => ({ s, uid, me, inside: s.inCage.includes(uid) });
+
+function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
+  const { s, port, ctx, kit } = p;
+  const now = (): ThingView | undefined => port.things().find((th) => th.uid === uid);
+  return {
+    s, port, ctx, kit, uid, me,
+    hard: ctx.hard === true,
+    get th() {
+      const th = now();
+      if (th === undefined) throw new Error(`foes/${me.ask}.ts: thing ${uid} is off the board`);
+      return th;
+    },
+    get inside() {
+      return s.inCage.includes(uid);
+    },
+    get move() {
+      const th = now();
+      return th === undefined || th.justIn === true ? null : (th.move ?? null);
+    },
+    get nth() {
+      return asking(s).filter((a) => a.me.ask === me.ask && a.uid < uid).length;
+    },
+    sign: (kind, on, n) => port.sign({ foe: uid, kind, on, ...(n === undefined ? {} : { n }) }),
+    strike: (amount) => port.strike(uid, amount),
+  };
+}
+
+/** Asks the hook `k` of every thing still on the board that has it, front to back, each read as its turn in the line comes. */
+function each<K extends keyof Foe>(p: PointCtx, k: K, ask: (hook: NonNullable<Foe[K]>, x: FoeCtx) => void): void {
+  for (const a of asking(p.s)) {
+    const hook = a.foe[k];
+    if (hook === undefined || p.s.foes?.[a.uid] === undefined || !p.port.things().some((th) => th.uid === a.uid)) continue;
+    ask(hook as NonNullable<Foe[K]>, ctxOf(p, a));
+  }
+}
+
+// ---- as it comes and goes ------------------------------------------------------------------------------------------------
+
+/** Gives every thing on the board that asks a question its state, where it has none: as it comes in, and as each turn starts. */
+export function foesEnter(p: PointCtx): void {
+  for (const th of p.port.things()) {
+    const ask = keyOf(th.enemy);
+    const foe = FOES[ask];
+    if (foe === undefined || p.s.foes?.[th.uid] !== undefined) continue;
+    const me: FoeState = { ask };
+    (p.s.foes ??= {})[th.uid] = me;
+    foe.enters?.(ctxOf(p, { foe, me, uid: th.uid }));
+  }
+}
+
+/** A thing's rule ends as it leaves the board or the fight closes (`falls`), and its state with it; one that got out goes on with nothing gathered. */
+export function foeFalls(p: PointCtx, uid: number, how: Fall): void {
+  const a = asking(p.s).find((x) => x.uid === uid);
+  if (a === undefined) return;
+  a.foe.falls?.(ctxOf(p, a), how);
+  if (how === "burst" || how === "out") delete a.me.gathered;
+  else delete p.s.foes![uid];
+}
+
+/** The fight has closed: every thing still on the board gives back what it holds. */
+export function foesClose(p: PointCtx): void {
+  for (const a of asking(p.s)) foeFalls(p, a.uid, "close");
+}
+
+// ---- his turn --------------------------------------------------------------------------------------------------------------
+
+/** Why no thing lets this card be played now, the first that says so; null where it can be. */
+export function foesShut(p: PointCtx, card: CardInfo): string | null {
+  let why: string | null = null;
+  each(p, "shuts", (hook, x) => void (why ??= hook(x, card)));
+  return why;
+}
+
+/** Where a card aimed at a thing lands, by uid: each thing in turn sends on what the one before it left; null where none does. */
+export function foesReach(p: PointCtx, card: CardInfo, at: number): readonly number[] | null {
+  let on: readonly number[] = [at];
+  let sent = false;
+  each(p, "reaches", (hook, x) => {
+    on = on.flatMap((uid) => {
+      const th = p.port.things().find((t) => t.uid === uid);
+      const to = th === undefined ? null : hook(x, card, th);
+      if (to !== null) sent = true;
+      return to ?? [uid];
+    });
+  });
+  return sent ? [...new Set(on)] : null;
+}
+
+/** Whether a thing is kept out of the cage now, by its own rule or another's. */
+export const foesWait = (s: CageState, port: CagePort, th: ThingView): boolean => asking(s).some((a) => a.foe.waits?.({ ...selfOf(s, a), row: port.things() }, th) === true);
+
+/** Everything that ran in together is in. */
+export const foesRanIn = (p: PointCtx): void => each(p, "ranIn", (hook, x) => hook(x));
+
+/** A card of his is done. */
+export const foesDone = (p: PointCtx, card: CardDone): void => each(p, "done", (hook, x) => hook(x, card));
+
+// ---- the push --------------------------------------------------------------------------------------------------------------
+
+/** What a thing's own rule adds to its number: what it has gathered, and what its company adds now. */
+export function foesPush(s: CageState, ctx: RuleCtx, uid: number): number {
+  const me = s.foes?.[uid];
+  if (me === undefined) return 0;
+  return (me.gathered ?? 0) + (FOES[me.ask]?.pushes?.({ ...selfOf(s, { foe: FOES[me.ask]!, me, uid }), ctx, hard: ctx.hard === true }) ?? 0);
+}
+
+/** Who of the loose things leans on the bars from outside. */
+export const foesOutside = (s: CageState, loose: readonly ThingView[]): readonly ThingView[] =>
+  loose.filter((th) => asking(s).some((a) => a.uid === th.uid && a.foe.outside?.(selfOf(s, a)) === true));
+
+// ---- the door ----------------------------------------------------------------------------------------------------------------
+
+/** The steps before the bars are counted, in order. */
+const BEFORE_DOOR = ["types", "walks", "pulls"] as const;
+
+/** Whether any thing on the board may change the cage before a door at the turn's end is judged. */
+export const foesWalkIn = (s: CageState): boolean => asking(s).some((a) => BEFORE_DOOR.some((k) => a.foe[k] !== undefined));
+
+/** His turn ends, before the bars are counted: each step of the whole row, front first. */
+export function foesWalk(p: PointCtx): void {
+  for (const k of BEFORE_DOOR) each(p, k, (hook, x) => (x.th.justIn === true ? undefined : hook(x)));
+}
+
+/** Who in the cage gets out as this door shuts, and how: each judged on the door as it stands, before any gets out. */
+export function foesSlip(p: PointCtx, door: DoorAt): readonly { readonly uid: number; readonly kind: OutKind }[] {
+  const out: { uid: number; kind: OutKind }[] = [];
+  each(p, "slips", (hook, x) => {
+    const kind = x.inside ? hook(x, door) : null;
+    if (kind !== null) out.push({ uid: x.uid, kind });
+  });
+  return out;
+}
+
+/** A door has shut without them. */
+export const foesShutOut = (p: PointCtx, door: { readonly cell: Cell; readonly held: boolean; readonly mid: boolean }): void => each(p, "shut", (hook, x) => hook(x, door));
+
+// ---- its own move (core `FoeRules`, wired in cage/index.ts) --------------------------------------------------------------------
+
+/** One thing's question with what its hooks are given; null for a thing that asks none. */
+export function foeAt(p: PointCtx, uid: number): { readonly foe: Foe; readonly x: FoeCtx } | null {
+  const a = asking(p.s).find((y) => y.uid === uid);
+  return a === undefined ? null : { foe: a.foe, x: ctxOf(p, a) };
+}
+
+// ---- the cage's points ------------------------------------------------------------------------------------------------------
+
+type AnyRun = (x: FoeCtx, p: object) => void;
+type AnyFold = (x: FoeFold, p: object) => number;
+const mine = (p: object, uid: number): boolean => "th" in p && (p.th as ThingView).uid === uid;
+
+/** A point that changes the fight, asked of every thing on the board. */
+const run =
+  (k: (typeof RUN_POINTS)[number]) =>
+  (p: PointCtx): void =>
+    each(p, "at", (at, x) => (at[k] as AnyRun | undefined)?.(x, { ...p, mine: mine(p, x.uid) }));
+
+/** A point that folds a number (`field`), asked of every thing that asks a question. */
+const fold =
+  (k: (typeof FOLD_POINTS)[number], field: string) =>
+  (p: FoldCtx): number =>
+    asking(p.s).reduce(
+      (n, a) => {
+        const h = a.foe.at?.[k] as AnyFold | undefined;
+        return h === undefined ? n : h({ ...selfOf(p.s, a), ctx: p.ctx, hard: p.ctx.hard === true }, { ...p, [field]: n, mine: mine(p, a.uid) });
+      },
+      (p as unknown as Record<string, number>)[field]!,
+    );
+
+/** The number each folded point hands on (ops/index.ts `at`). */
+const FIELD: Readonly<Record<(typeof FOLD_POINTS)[number], string>> = {
+  loud: "n", hush: "n", hears: "n", noisePanic: "rough", room: "room", heads: "heads", barsLeft: "left", holdPrice: "price", cut: "n", hypeRead: "hype", barsPut: "n", hypeGiven: "n",
+};
+
+const runs = Object.fromEntries(RUN_POINTS.map((k) => [k, run(k)])) as Pick<Points, (typeof RUN_POINTS)[number]>;
+const folds = Object.fromEntries(FOLD_POINTS.map((k) => [k, fold(k, FIELD[k])])) as unknown as Pick<Points, (typeof FOLD_POINTS)[number]>;
+
+/** The family through which the cage's points ask the table: it builds no card's word and no trophy. */
+export const foes: Family = {
+  ...stubFamily("foes", "P-foes", []),
+  at: {
+    ...runs,
+    ...folds,
+    turnStart: (p) => {
+      foesEnter(p);
+      runs.turnStart!(p);
+    },
+    afterDraw: (p) => each(p, "starts", (hook, x) => hook(x)),
+    burst: (p) => foeFalls(p, p.th.uid, "burst"),
+  },
+};

@@ -23,11 +23,12 @@ import type { Difficulty, EncounterView, EnemyView, Game, GameState, Observation
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { CageThing, CageView, DoorForecast, FamilyMark, ThingMark } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
-import type { DoorPayload, GateStage, ThingClass } from "../mechanics/types.ts";
+import type { DoorPayload, FoeSign, GateStage, ThingClass } from "../mechanics/types.ts";
 
-export type { CageThing, CageView, DareView, DoorForecast, DoorPayload, FamilyMark, ThingClass, ThingMark };
+export type { CageThing, CageView, DareView, DoorForecast, DoorPayload, FamilyMark, FoeSign, ThingClass, ThingMark };
 
 /**
  * An end of the turn the page offers: the cage's door ends (`press`, `hold`) and, at the open door of SCP-3125's room only,
@@ -124,6 +125,9 @@ export type PlayPreview = {
   readonly chalk: number;
   /** The things this play sends running into the cage (2.4: at their nerve, after the card's act). */
   readonly runsIn: readonly number[];
+  /** What the things' own rules do as the card plays, and what they would then do as he ends the turn (`CageTurn.signs`). */
+  readonly does: readonly FoeSign[];
+  readonly signs: readonly FoeSign[];
   readonly things: Readonly<Record<string, ThingAfter>>;
 };
 
@@ -150,6 +154,8 @@ export type CageTurn = {
    * module carries it; 0 until then and with none).
    */
   readonly chalk: number;
+  /** What the things' own rules would do as he ends the turn now, to the end of their moves, in order: the signs of the forecast's own copy (mechanics/cage/foes; 2026-12-22). */
+  readonly signs: readonly FoeSign[];
 };
 
 /** One cell of his block (12.2, 5): shut in an earlier fight, its days the plan's rows climbed since (a hundred more for A Hundred Days). */
@@ -266,6 +272,8 @@ export type Local = {
 export type CageTold = {
   readonly ran: readonly number[];
   readonly burst: boolean;
+  /** Those that got out by a thing's own rule and not by a burst (mechanics/cage/foes; 2026-12-22): loose again. */
+  readonly out?: readonly number[];
   /**
    * The dares judged since the step began, in the order the dare told them (`won`, `lost`): the page marks its open dares
    * so as they are judged, the fight's last door's among them. Regression (T7 r10 p1, looker-rules 7, 2026-12-15): a dare
@@ -531,6 +539,10 @@ export type GlyphName = (typeof GLYPHS)[number];
 export const CLASS_GLYPH: Readonly<Record<ThingClass, GlyphName>> = { safe: "safe", euclid: "euclid", keter: "keter" };
 /** A cage mark's chip, by the mark's id (`ThingMark.id`; ask T4-cage-marks). */
 export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", parts: "parts", tally: "tally", stopped: "oneShort", halved: "push" };
+/** What a thing's own rule will do to something, drawn on it before it happens. */
+export type SignMark = { readonly key: string; readonly glyph: GlyphName; readonly n: number | null; readonly tip: TipWords };
+/** The mark of what a thing's own rule does, by the sign's kind (mechanics/cage/foes; 2026-12-22): on whatever it touches before it happens, and its stamp as it does. */
+export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = { slips: "burst", stepsOver: "burst" };
 /** A pool family's mark's chip, by its count's id (`FamilyMark.id`). */
 export const FAMILY_GLYPH: Readonly<Record<FamilyMark["id"], GlyphName>> = { creeped: "creeped", jittery: "jittery", onCamera: "onCamera", guest: "guest" };
 
@@ -697,6 +709,8 @@ export type ThingLineProps = {
   /** A calm on the cage shows every remaining amount, including a thing already at zero. */
   readonly calming?: boolean;
   readonly pick: CardPick | null;
+  /** What the things' own rules will do to it (cage.tsx `signMarks`). */
+  readonly signs?: readonly SignMark[];
   /**
    * The control laid over the whole plate while a card held can go to this thing (fight.tsx `PlatePlay`): a click on
    * the plate plays the card there, as a click on its figure does (LN503, 2026-12-19). Absent, the plate takes no click.

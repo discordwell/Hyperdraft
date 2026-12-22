@@ -15,6 +15,7 @@ import type { Block, Committed, Delivered, Log, Slice } from "../../../packages/
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, writeHistory } from "./history.tsx";
 import { seamAt, seamOf } from "./seam.ts";
+import { outIn } from "../mechanics/cage/foes/forecast.ts";
 import type { BeastEvent, CageTold, Healed, Local, Shape } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
@@ -33,7 +34,13 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   }
   if (e.e !== "mech" || e.by !== CAGE) return told;
   const was = told ?? { ran: [], burst: false };
-  if (e.ev === "ran" && e.about?.foe !== undefined) return { ...was, ran: [...was.ran, e.about.foe as unknown as number] };
+  // One that got out by a thing's own rule stands where it stood (mechanics/cage/foes).
+  const out = outIn(e);
+  if (out !== null) return { ...was, ran: was.ran.filter((uid) => uid !== out), out: [...(was.out ?? []), out] };
+  if (e.ev === "ran" && e.about?.foe !== undefined) {
+    const uid = e.about.foe as unknown as number;
+    return { ...was, ran: [...was.ran, uid], ...(was.out === undefined ? {} : { out: was.out.filter((x) => x !== uid) }) };
+  }
   if (e.ev === "burst") return { ...was, ran: [], burst: true };
   // A door shuts on everything in the cage (rules.ts `door`: `shut`, then the bars its cell `taken`).
   if (e.ev === "shut") return { ...was, shut: was.shut ?? 0 };

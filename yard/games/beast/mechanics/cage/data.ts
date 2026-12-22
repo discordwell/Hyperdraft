@@ -4,10 +4,11 @@
 import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, StatusDef } from "../../../../packages/core/src/index.ts";
 import { statusTableOf } from "../../../../packages/core/src/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
-import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, Route, RouteRole, StepJudge, StepPay, Tally, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
+import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, Route, RouteRole, RuleCtx, StepJudge, StepPay, Tally, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TALLY_OF, TROPHY_KEYS } from "../types.ts";
 import { kindId } from "./cards.ts";
 import type { KindKey } from "./cards.ts";
+import { cageTuning } from "./tuning.ts";
 
 type Obj = { readonly [key: string]: Json };
 const isObj = (v: Json | undefined): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -223,6 +224,9 @@ export function trophiesOf(es: Pick<EncSim, "run">): Trophies {
   for (const [k, id] of trophyIds) out[k] = held.has(id);
   return out;
 }
+
+/** The rules' context in this fight: the game's cage tuning, the run's trophies and its difficulty. */
+export const ruleCtx = (es: Pick<EncSim, "game" | "run">): RuleCtx => ({ t: cageTuning(es.game), r: trophiesOf(es), ...(es.run.difficulty === "hard" ? { hard: true as const } : {}) });
 
 // ---- the check -----------------------------------------------------------------------------------------------------
 

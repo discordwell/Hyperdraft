@@ -19,7 +19,7 @@
 
 import type { Amount, CardDef, CardFace, CardNow, CardUid, EncSim, EnemyDef, EnemyId, Game, Json, MechEvent, MechRule, Op, TextCtx, Words } from "../../../../packages/core/src/index.ts";
 import { blockWord, faceOf, hitFactors, quantity, sentence, wordsOf } from "../../../../packages/core/src/index.ts";
-import type { BuiltTrophyKey, CagePort, CageState, CageTuning, DoorPayload, IdleWhy, PoolCardEv, RuleCtx, Tally, ThingClass, ThingView } from "../types.ts";
+import type { BuiltTrophyKey, CagePort, CageState, CageTuning, DoorPayload, FoeState, IdleWhy, PoolCardEv, RuleCtx, Tally, ThingClass, ThingView } from "../types.ts";
 import type { TrophyKey } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, LOUD_BY, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
@@ -28,7 +28,9 @@ import { UNLOCKED_SAYS } from "../../content/act3/script.ts";
 import type { ScriptLine } from "../../content/act3/script.ts";
 import { story } from "../../bible/story.ts";
 import { GIVEAWAY_TROPHIES, givenBy } from "./ops/giveaway.ts";
-import { cageOps, queueOf, trophiesOf } from "./data.ts";
+import { cageOps, queueOf, ruleCtx, trophiesOf } from "./data.ts";
+import { atTheDoor } from "./foes/forecast.ts";
+import { askOf, foesWait, saysOf } from "./foes/index.ts";
 import { betterNow, firstBlockIsQuiet, goneOncePlayed, holdsWholeDeck } from "./deals.ts";
 import { cardDefOf, kindId } from "./cards.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
@@ -45,7 +47,7 @@ import { partLeft } from "./parts.ts";
 import { TALLY_NAME, tallySays } from "./tally-words.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
-import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, loose, ownPanic, panicIn, pickLock, pickRunners, pushOf, short, spareShare, spookedOn, kitOf } from "./rules.ts";
+import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, loose, ownPanic, panicIn, pickLock, pickRunners, pushOf, short, slipping, spareShare, spookedOn, kitOf } from "./rules.ts";
 import { CAGE_POOL, CAGE_TUNING, burstFright, cageTuning, popperRule, tallyPrice } from "./tuning.ts";
 
 // ---- numbers, fractions and lists as a person says them -----------------------------------------------------------
@@ -850,6 +852,9 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
       return n === 1 ? "The card you played is back in your hand." : `The ${numberWord(n)} cards you have played are back in your hand.`;
     case "gone":
       return "The card you played is gone for good.";
+    // A thing's own rule is said in its own words as it acts (foes/words.ts); this is the line where they cannot be.
+    case "sign":
+      return `${it} ${verb("does", "do")} what only ${verb("it does", "they do")}.`;
     case "idle":
       return IDLE_SAID[IDLE_WHY[n] ?? "noCard"];
     // T5 r7, looker-screen S3: a trophy that changes a number names itself where it changes it.
@@ -957,9 +962,6 @@ const HYPE_GAINS: ReadonlySet<string> = new Set(["hypeUp", "tinHype", "ringHype"
 
 // ---- the end-turn control ------------------------------------------------------------------------------------------
 
-/** The rules' context in a fight: the game's cage tuning and the run's trophies (as index.ts `ruleCtx`, read here so this file needs no index.ts). */
-const ctxOf = (es: EncSim): RuleCtx => ({ t: cageTuning(es.game), r: trophiesOf(es) });
-
 /** The cage's state in a fight, or null before it keeps one. */
 const stateOf = (es: EncSim): CageState | null => (es.enc.mech?.[CAGE] as unknown as CageState | null | undefined) ?? null;
 
@@ -979,42 +981,50 @@ export type DoorForecast = {
   readonly takes: number;
   /** The bars a held door would leave up, where it leaves any (Measure Twice's better face, 2026-12-22); absent with none. */
   readonly leaves?: number;
+  /** Who of the cage slips the door that shuts, and is not in its cell (cage/foes; 2026-12-22); absent with none. */
+  readonly slips?: readonly number[];
+  /** The cage as the door will judge it, where something walks in or is taken out before it (cage/foes; 2026-12-22): its bars, its push and who is in it. Absent: as it is now. */
+  readonly then?: { readonly bars: number; readonly push: number; readonly inside: readonly number[] };
 };
 
 /** The door's forecast from the cage and the board, read through the rules. */
 export function doorForecast(s: CageState, port: CagePort, ctx: RuleCtx): DoorForecast {
-  const heads = s.inCage.length;
-  const by = heads === 0 ? 0 : short(s, port, ctx);
-  const press = heads === 0 ? "none" : by === 0 ? "shut" : "burst";
-  const hold = heads > 0 && by > 0 && canHold(s, port, ctx) ? holdPrice(s, port, ctx) : null;
-  const holdOff = heads > 0 && by > 0 && hold === null && ctx.t.door === "held" ? holdPrice(s, port, ctx) : null;
+  const inside = s.inCage.length;
+  const by = inside === 0 ? 0 : short(s, port, ctx);
+  const press = inside === 0 ? "none" : by === 0 ? "shut" : "burst";
+  const slips = press === "shut" ? slipping(s, port, ctx, { held: false, mid: false, hundred: false }).map((x) => x.uid) : [];
+  const heads = inside - slips.length;
+  const hold = by > 0 && canHold(s, port, ctx) ? holdPrice(s, port, ctx) : null;
+  const holdOff = by > 0 && hold === null && ctx.t.door === "held" ? holdPrice(s, port, ctx) : null;
   // As rules.ts `door` takes them (`barsLeftBy`): every bar, or all but the share of the surplus it keeps.
   const takes = press !== "shut" ? 0 : s.bars - barsLeftBy(s, ctx, { held: false, mid: false }, cagePush(s, port, ctx), s.bars);
   const leaves = hold === null ? 0 : barsLeftBy(s, ctx, { held: true, mid: false }, cagePush(s, port, ctx), s.bars);
-  return { heads, short: by, press, hold, holdOff, takes, ...(leaves > 0 ? { leaves } : {}) };
+  return { heads, short: by, press, hold, holdOff, takes, ...(leaves > 0 ? { leaves } : {}), ...(slips.length > 0 ? { slips } : {}) };
 }
 
 /** What ending the turn does in a fight now, or null before the cage keeps a state (the dare reads it: T5 r7, S6). `spare`: the bars past the push, which a bet on a tight door reads (2026-12-22). */
 export function endForecast(es: EncSim): (DoorForecast & { readonly spare: number }) | null {
   // Another defining module (a test's stand-in) keeps a state of its own, with no door to forecast.
   if (es.game.rules.mechanics.defining.rules !== CAGE_RULES) return null;
-  const s = stateOf(es);
-  if (s === null) return null;
-  const [port, ctx] = [cagePort(es, null), ctxOf(es)];
-  return { ...doorForecast(s, port, ctx), spare: Math.max(0, s.bars - cagePush(s, port, ctx)) };
+  const now = stateOf(es);
+  if (now === null) return null;
+  const door = atTheDoor(es);
+  const [s, port, ctx] = [stateOf(door)!, cagePort(door, null), ruleCtx(door)];
+  const push = cagePush(s, port, ctx);
+  const moved = s.bars !== now.bars || push !== cagePush(now, cagePort(es, null), ctx) || s.inCage.join() !== now.inCage.join();
+  return { ...doorForecast(s, port, ctx), spare: Math.max(0, s.bars - push), ...(moved ? { then: { bars: s.bars, push, inside: s.inCage } } : {}) };
 }
 
-/** The panic in the cage now (a dare on a clean break reads it beside the door's forecast). */
+/** The panic in the cage as the door at this turn's end will judge it (a dare on a clean break reads it beside the door's forecast). */
 export function panicNow(es: EncSim): number {
-  const s = stateOf(es);
-  return s === null ? 0 : panicIn(s);
+  return stateOf(es) === null ? 0 : panicIn(stateOf(atTheDoor(es))!);
 }
 
 /** The control's words for a payload, given the door's forecast (or none, off a fight): LN17, LN24, it says what it does. */
 export function doorName(payload: DoorPayload | string, f: DoorForecast | null): string {
   if (payload === "hold") return f === null || f.hold === null ? "End turn: hold the door" : `End turn: hold the door (take ${f.hold})`;
   if (f === null || f.press === "none") return "End turn";
-  if (f.press === "shut") return `End turn: shut the door on ${numberWord(f.heads)}`;
+  if (f.press === "shut") return `End turn: shut the door on ${f.heads === 0 ? "nobody" : numberWord(f.heads)}`;
   return `End turn: the cage bursts (${f.heads} ${f.heads === 1 ? "gets" : "get"} out)`;
 }
 
@@ -1024,9 +1034,7 @@ export function doorName(payload: DoorPayload | string, f: DoorForecast | null):
  * plain "End turn" for an empty cage.
  */
 export function payloadName(payload: DoorPayload | string, fight?: EncSim): string {
-  const s = fight === undefined ? null : stateOf(fight);
-  if (fight === undefined || s === null) return doorName(payload, null);
-  return doorName(payload, doorForecast(s, cagePort(fight, null), ctxOf(fight)));
+  return doorName(payload, fight === undefined ? null : endForecast(fight));
 }
 
 const NO_NOISE = ", and its noise would frighten nothing";
@@ -1139,6 +1147,10 @@ export type CageThing = {
   readonly family: readonly FamilyMark[];
   /** The equal parts its nerve is in (types.ts `ThingData.parts`); absent for a nerve that is whole. */
   readonly parts?: number;
+  /** What it asks of him and what it holds (cage/foes; 2026-12-22): `says`, its rule in a sentence. Absent for a thing that asks nothing. */
+  readonly foe?: Omit<FoeState, "own"> & { readonly says: string };
+  /** Something keeps it out of the cage now, whatever its Fright (cage/foes `waits`). Absent: at its nerve it runs in. */
+  readonly waits?: true;
 };
 
 /** The cage as a player sees it (13.1 `observe`; asks T3-cage-screen, T3-noise-count, T4-cage-marks). */
@@ -1305,6 +1317,8 @@ export function cageView(
       marks,
       family: family.get(th.uid) ?? [],
       ...(th.parts === undefined ? {} : { parts: th.parts }),
+      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysOf(th.enemy, ctx.hard === true)! } }))(askOf(s, th.uid)),
+      ...(foesWait(s, port, th) ? { waits: true as const } : {}),
     };
   });
   const nextDraw = loose(s, port).reduce((sum, th) => sum + (th.tally?.of === "drawn" ? tallyNext(s, th.uid, th.tally) : 0), 0);
@@ -1384,10 +1398,12 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const waiting = line.map((e) => (es.game.content.enemies[e as never] as EnemyDef | undefined)?.name ?? e);
   const hand = es.enc.piles.hand.map((h) => h.uid);
   const now = Object.fromEntries(hand.map((uid) => [String(uid), cageAmounts(es, uid)] as const).filter(([, a]) => a.length > 0));
-  const view = cageView(things, names, s, port, ctxOf(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es), line.filter((e) => past.includes(e)).length);
+  const view = cageView(things, names, s, port, ruleCtx(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es), line.filter((e) => past.includes(e)).length);
   const giving = givingNow(es, s, port);
   const better = betterNow(es, s);
-  return { ...view, ...(better.length > 0 ? { better } : {}), ...(Object.keys(now).length > 0 ? { now } : {}), ...(giving === null ? {} : { giving }) } as unknown as Json;
+  const end = endForecast(es);
+  const { spare: _spare, ...door } = end ?? { ...view.door, spare: 0 };
+  return { ...view, door, ...(better.length > 0 ? { better } : {}), ...(Object.keys(now).length > 0 ? { now } : {}), ...(giving === null ? {} : { giving }) } as unknown as Json;
 }
 
 /** What the card asking for cards to use up would make of those given so far (`CageView.giving`), or null where none asks or its Loud is not by them. */
@@ -1444,12 +1460,13 @@ const CLASS_NAMES: Readonly<Record<ThingClass, string>> = { safe: "Safe", euclid
 function thingLine(x: CageThing): string {
   // Panic and class by the words the cards say them in (T5 r7, looker-first-timer F9: "2 past it", "(Safe)").
   const past = x.panic > 0 ? `, panic ${x.panic}` : "";
+  const asks = x.foe === undefined ? "" : ` ${x.foe.says}`;
   const where = x.inCage ? `in the cage, pushing ${x.push}` : `loose; in the cage it would push ${x.push}`;
   const out = x.out > 0 ? ` It got out ${x.out === 1 ? "once" : x.out === 2 ? "twice" : `${x.out} times`}.` : "";
   const named = (m: ThingMark): string => (m.id !== "spooked" || m.n === undefined || m.n === 1 ? m.name : `${m.name} ${m.n}`);
   const marks = x.marks.length > 0 ? ` ${x.marks.map((m) => `${named(m)}: ${m.tip.charAt(0).toLowerCase()}${m.tip.slice(1)}`).join(" ")}` : "";
   const family = x.family.length > 0 ? ` ${x.family.map((m) => `${m.name} ${m.n}: ${m.tip.charAt(0).toLowerCase()}${m.tip.slice(1)}`).join(" ")}` : "";
-  return `${x.name} (class ${CLASS_NAMES[x.cls]}): Fright ${x.fright} of nerve ${x.nerve}${past}; ${where}.${out}${marks}${family}`;
+  return `${x.name} (class ${CLASS_NAMES[x.cls]}): Fright ${x.fright} of nerve ${x.nerve}${past}; ${where}.${out}${asks}${marks}${family}`;
 }
 
 /** The text game's lines for the view (`narrate`): the cage, what the end of the turn does, Hype, the big noise, what is down, the cells, each thing. */
@@ -1462,17 +1479,25 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
       ? `Cage: empty, ${v.bars} ${barsNoun(v.bars)} up.`
       : `Cage: ${nameList(inside.map((x) => x.name))}, pushing ${v.push} against ${v.bars} ${barsNoun(v.bars)}${v.door.short > 0 ? `: ${v.door.short} short` : ""}.`,
   ];
-  const takes = (n: number): string => (n === 0 ? "" : n === v.bars ? `, and the cell takes every bar` : `, and the cell takes ${n} ${barsNoun(n)}`);
+  const up = v.door.then?.bars ?? v.bars;
+  const takes = (n: number): string => (n === 0 ? "" : n === up ? `, and the cell takes every bar` : `, and the cell takes ${n} ${barsNoun(n)}`);
+  // What walks in, or is taken out, before the door is judged (cage/foes; 2026-12-22).
+  const { then } = v.door;
+  if (then !== undefined) {
+    const [come, go] = [v.things.filter((x) => !x.inCage && then.inside.includes(x.uid)), inside.filter((x) => !then.inside.includes(x.uid))].map((xs) => nameList(xs.map((x) => x.name)));
+    const moved = [come === "" ? "" : `${come} will be in`, go === "" ? "" : `${go} will be out`].filter((w) => w !== "").join(", and ");
+    lines.push(`  As the turn ends${moved === "" ? "" : `, ${moved}`}: pushing ${then.push} against ${then.bars} ${barsNoun(then.bars)}${v.door.short > 0 ? `, ${v.door.short} short` : ""}.`);
+  }
   if (v.door.press === "none") lines.push("  End of turn: the cage is empty, and its bars stay up.");
   // The Old Padlock is named only where it leaves bars standing (T5 r9, looker-first-timer F4: "takes every bar (The Old
   // Padlock leaves the bars it does not need)" where the push met the bars). A3 r1: half of them, at every door.
-  else if (v.door.press === "shut") lines.push(`  End of turn: the door shuts on ${numberWord(v.door.heads)}${takes(v.door.takes)}${v.padlock && v.door.takes < v.bars ? " (The Old Padlock leaves half the bars it does not need)" : ""}.`);
+  else if (v.door.press === "shut") lines.push(`  End of turn: the door shuts on ${v.door.heads === 0 ? "nobody" : numberWord(v.door.heads)}${takes(v.door.takes)}${v.padlock && v.door.takes < up ? " (The Old Padlock leaves half the bars it does not need)" : ""}.`);
   else {
     // What a burst does, said before it (T5 r7, looker-first-timer F15), and why no hold is offered (F5).
     const one = v.door.heads === 1;
     // T5 r8, looker-first-timer F1: what the burst does to the bars, said before it as the door's line says what a cell
     // takes. A4 r3 (LN704, LN717): no longer every bar, but what the things that get out break with their hits.
-    const gone = v.bars === 0 ? "" : `, and each point of ${one ? "its" : "their"} hits breaks one of the ${v.bars} ${barsNoun(v.bars)} before it reaches you`;
+    const gone = up === 0 ? "" : `, and each point of ${one ? "its" : "their"} hits breaks one of the ${up} ${barsNoun(up)} before it reaches you`;
     // A3 r1 (the fixer's F10): The Padded Cage lets them out nearer their nerve, still Cornered.
     const at = v.padded ? `${shareOf(CAGE_POOL.paddedBps / 100, one ? "its nerve" : "their nerve")} (The Padded Cage)` : `half ${one ? "its" : "their"} nerve`;
     const burst = `the cage bursts: ${v.door.heads} ${one ? "gets" : "get"} out at ${at}, Cornered${gone}`;
@@ -1480,7 +1505,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
     // Spare Key named where it sets the price (T5 r9, looker-screen S5).
     const key = v.spareKey === null ? "" : `, ${v.spareKey} a bar under Spare Key`;
     // A held door shuts with the bars short, so its cell takes every bar (rules.ts `short`, `door`) but those a card keeps.
-    const held = `hold the door (take ${v.door.hold}${key})${takes(v.bars - (v.door.leaves ?? 0))}`;
+    const held = `hold the door (take ${v.door.hold}${key})${takes(up - (v.door.leaves ?? 0))}`;
     lines.push(`  End of turn: ${v.door.hold === null ? burst : `${held}, or ${burst}`}${off}.`);
   }
   if (v.own > 0) lines.push(`  The cage's own panic: ${v.own}, on no thing in it.`);

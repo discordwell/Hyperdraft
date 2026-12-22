@@ -8,7 +8,7 @@ import { applyCardEv, emptyCage } from "../../mechanics/cage/rules.ts";
 import { CAGE_TUNING } from "../../mechanics/cage/tuning.ts";
 import { KINDS } from "../../mechanics/cage/cards.ts";
 import type { KindKey, KindOp } from "../../mechanics/cage/cards.ts";
-import type { CageEvent, CagePort, CageState, CageTuning, RuleCtx, Tally, ThingClass, ThingView, TrophyKey, Trophies } from "../../mechanics/types.ts";
+import type { CageEvent, CagePort, CageState, CageTuning, FoeSign, RuleCtx, Tally, ThingClass, ThingView, TrophyKey, Trophies } from "../../mechanics/types.ts";
 import { TROPHY_KEYS, key } from "../../mechanics/types.ts";
 
 /** A thing as a test writes it. `fright` may run past `nerve`: the rest is its panic. `hit` is its shown hit. */
@@ -73,6 +73,8 @@ export type Room = {
   /** The cage's state as each batch was caged: the marks and cells written by then, and who was still in the cage. */
   readonly atCage: Array<{ readonly marks: number; readonly cells: number; readonly inCage: readonly number[] }>;
   readonly events: Emitted[];
+  /** What the things did by their own rules (cage/foes), in order. */
+  readonly signs: FoeSign[];
   /** The thing with this uid, on the board or caged. */
   readonly thing: (uid: number) => FakeThing;
   /** A thing's Fright as the port reads it. */
@@ -135,6 +137,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
   const caged: number[][] = [];
   const atCage: Room["atCage"] = [];
   const events: Emitted[] = [];
+  const signs: FoeSign[] = [];
   const hero: Hero = { health: opts.health ?? 70, block: opts.block ?? 0, hand: 0, pile: opts.pile ?? 30, used: opts.used ?? 0 };
   const thing = (uid: number): FakeThing => {
     const x = all.find((t) => t.uid === uid);
@@ -208,6 +211,14 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     emit: (ev: CageEvent, n: number, foe?: number) => {
       events.push(foe === undefined ? { ev, n } : { ev, n, foe });
     },
+    sign: (sign) => {
+      signs.push(sign);
+    },
+    strike: (_by, n: number) => {
+      const stopped = Math.min(n, hero.block);
+      hero.block -= stopped;
+      hero.health -= n - stopped;
+    },
     // ---- the pool's verbs (A3 r1 contract; types.ts `CagePort`) ----
     card: () => playing.card ?? opts.card ?? null,
     firstCard: () => turn.first,
@@ -259,7 +270,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     const d = x.hit + x.cornered + x.count;
     return x.star ? Math.floor(d * 0.75) : d;
   };
-  return { s, port, ctx: opts.ctx ?? ctxOf(), hero, board, caged, atCage, events, thing, fright, hits, said: (ev) => events.filter((e) => e.ev === ev), playing, turn };
+  return { s, port, ctx: opts.ctx ?? ctxOf(), hero, board, caged, atCage, events, signs, thing, fright, hits, said: (ev) => events.filter((e) => e.ev === ev), playing, turn };
 }
 
 /** The rules' card-word act, or a planted copy of it. */

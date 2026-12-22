@@ -39,7 +39,8 @@ import type { CageEvent } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { gameAt } from "./acts.ts";
 import type { BeastEvent, BeastObs, GlyphName, Shape } from "./shape.tsx";
-import { HERO, MARK_GLYPH, ZONE, thingFigure } from "./shape.tsx";
+import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, thingFigure } from "./shape.tsx";
+import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo } from "./skin/acts.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -186,6 +187,8 @@ function thingsBefore(at: At): ReadonlyMap<number, { readonly inCage: boolean; r
 function insideAt(cue: EventCue, at: At): Set<number> {
   const inside = new Set<number>([...thingsBefore(at)].flatMap(([uid, x]) => (x.inCage ? [uid] : [])));
   for (const e of earlier(cue)) {
+    const out = outIn(e);
+    if (out !== null) inside.delete(out);
     if (isCage(e, "ran")) {
       const f = foeOf(e);
       if (f !== null) inside.add(f);
@@ -513,6 +516,12 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     const chase = at.level !== "off" && !before.some((x) => isCage(x, "ran")) ? [{ beat: "pose", who: HERO, pose: CHASE, as: "play", ms: CHASE_MS } as const] : [];
     const panicked = before.some((x) => isCage(x, "panicked") && foeOf(x) === foe);
     return [...chase, { beat: "pose", who: thingFigure(foe), pose: "hit" }, ...stampOn(thingFigure(foe), panicked ? "runs" : "exact", at)];
+  },
+  // What a thing does by a rule of its own (mechanics/cage/foes): the mark it wore before it, stamped on what it touches.
+  sign: (e, _cue, at) => {
+    const sign = signIn(e);
+    if (sign === null) return [];
+    return [hold(HOLD.power, at), ...stampOn(thingFigure("thing" in sign.on ? sign.on.thing : sign.foe), SIGN_GLYPH[sign.kind], at)];
   },
   // He leans on the door himself: a hit on him for its price, which Block does not stop (2.6). The door shuts after it.
   held: (e) => (e.n > 0 ? [{ beat: "hit", who: HERO, amount: e.n, blocked: false, by: null }] : []),

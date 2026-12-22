@@ -50,14 +50,14 @@ import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { STORY_URLS, lensSmudgeSvg, look, onLens, warmPictures } from "./art.tsx";
-import { CageCounts, CagePlate, Count, DareChips, Ends, ThingLine, breakPreview, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, WARN } from "./cage.tsx";
+import { CageCounts, CagePlate, Count, DareChips, Ends, ThingLine, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, signMarks, WARN } from "./cage.tsx";
 import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK, TIMELINE_H } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
 import { gameAt } from "./acts.ts";
 import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
-import type { BeastObs, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
+import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, thingFigure } from "./shape.tsx";
 import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
@@ -1146,12 +1146,14 @@ function OneWayCard(props: { readonly name: string; readonly actionKey: ActionKe
  * What a thing's figure says on hover: where it stands, and what takes it into the cage (2.4). Regression (round 1's
  * looker-screen, 2026-12-12): a thing past its nerve said "Loose. Frighten it to its nerve".
  */
-export function figureLine(stand: ThingStand, x: { readonly fright: number; readonly nerve: number } | null): string {
+export function figureLine(stand: ThingStand, x: CageThing | null): string {
   if (stand === "coming") return "Not in the fight yet. It comes in when everything here is shut in.";
   if (stand === "shut") return "Caught. It's shut in a cell for the rest of the fight.";
-  if (stand === "cage") return "In the cage. No card can aim at it now. When you end the turn, the door shuts on it if the bars hold.";
+  // What it asks of him comes first (mechanics/cage/foes; 2026-12-22).
+  if (stand === "cage") return `${asksOf(x)}In the cage. No card can aim at it now. When you end the turn, the door shuts on it if the bars hold.`;
   if (x === null) return "Loose.";
-  return `Loose. Fright ${x.fright} of ${x.nerve}: at ${x.nerve} it runs into the cage.`;
+  if (x.waits === true) return `${asksOf(x)}Loose. Fright ${x.fright} of ${x.nerve}. Something keeps it out of the cage for now, whatever its Fright.`;
+  return `${asksOf(x)}Loose. Fright ${x.fright} of ${x.nerve}: at ${x.nerve} it runs into the cage.`;
 }
 
 /**
@@ -1160,6 +1162,12 @@ export function figureLine(stand: ThingStand, x: { readonly fright: number; read
  * the reference (round 1's first-timer, 2026-12-11: a click on the moth showed its tooltip and played nothing). Pointed
  * at, it is the thing pointed at (`onOver`): a card held shows what it would do aimed there.
  */
+/** A card of his deck by its name, wherever it is. */
+export const cardNamed = (o: BeastObs, uid: number): string => {
+  const c = o.run.deck.find((x) => (x.uid as unknown as number) === uid);
+  return (c === undefined ? undefined : game.content.cards[c.card as never] as { readonly name: string } | undefined)?.name ?? "your card";
+};
+
 /** A figure's wiki page as FigureTip takes it: none where the wiki holds no page for the thing (wiki.tsx `foePage`). */
 const pageOf = (enemy: string): { readonly thing?: string } => {
   const page = foePage(enemy);
@@ -1972,7 +1980,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 <IntentRow figure={t.figure} intent={intentOf(sign.enemy, caught, played, cage?.waiting, sign.prized)} u={1} style={sign.style} />
               </div>
             )}
-            {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} play={play} />}
+            {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c))} play={play} />}
             {t.stand === "loose" && goesTo.includes(uid) && <AimRing figure={t.figure} box={ringAround(figureBox(s, e.enemy as string, played), rect)} over={dragOver === uid || (drag === null && overThing === uid)} />}
           </div>
         );

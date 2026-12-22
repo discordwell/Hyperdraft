@@ -6,14 +6,12 @@
 
 import type { CardFace, CardNow, EncSim, Op } from "../../../../packages/core/src/index.ts";
 import { partsNow } from "../../../../packages/core/src/index.ts";
-import type { CageCardEv, CageRun, CageState, PoolCardEv, RuleCtx } from "../types.ts";
+import type { CageCardEv, CageRun, CageState, PoolCardEv } from "../types.ts";
 import { CAGE } from "../types.ts";
-import { trophiesOf } from "./data.ts";
 import type { PointCtx, WordNow } from "./ops/family.ts";
 import { acts, at, familyOf } from "./ops/index.ts";
-import { cagePort } from "./port.ts";
-import { kitOf, panicIn, shareFloor } from "./rules.ts";
-import { cageTuning } from "./tuning.ts";
+import { pointOf } from "./point.ts";
+import { panicIn, shareFloor } from "./rules.ts";
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 
@@ -81,9 +79,7 @@ export function amountsNow(face: CardFace, now: CardNow): (c: ClauseAt) => Amoun
     const es = parts?.(op);
     const s = es === undefined ? null : stateOf(es);
     if (es === undefined || s === null) return null;
-    const port = cagePort(es, inHand);
-    const ctx: RuleCtx = { t: cageTuning(es.game), r: trophiesOf(es) };
-    return { s, port, ctx, kit: kitOf(s, port, ctx) };
+    return pointOf(es, s, inHand);
   };
   return ({ op: i, floor }) => {
     const op = face.effect[i];

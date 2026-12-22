@@ -108,7 +108,7 @@ export function cagedOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { re
  */
 export function standOf(m: Pick<Model, "obs" | "shown" | "view" | "told">, uid: number): ThingStand {
   const told = m.told ?? null;
-  const inCage = told !== null && told.ran.includes(uid) ? true : told !== null && told.burst ? false : lineOf(cageOf(pageObs(m)), uid)?.inCage === true;
+  const inCage = told !== null && told.ran.includes(uid) ? true : told !== null && (told.burst || told.out?.includes(uid) === true) ? false : lineOf(cageOf(pageObs(m)), uid)?.inCage === true;
   if (uid >= COMING_UID) return "coming";
   if (cagedOf(m).some((c) => c.uid === uid)) return inCage && wonByThisStep(m) ? "cage" : "shut";
   return inCage ? "cage" : "loose";
