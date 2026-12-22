@@ -5,8 +5,8 @@ import { DECK, LAKE, STACKS, STEM, STEPS, half } from './body.js'
 import { lin, U } from './skin.js'
 
 const M = 1 / 20, STACK = STACKS[2], BRIDGE = { x: -860, y: 1826, z: 34, w: 310 }
-/** where the eye ends: over the lip of the stack at her stern, starboard. Her bridge stands before the lamp, and past it her towns run down to the bow */
-export const eyes = { high: { x: -154, y: 53, z: 22, yaw: 1.42, pitch: -0.10, fov: 58 } }
+/** where the eye ends: beyond her stern and to starboard, three quarters of a kilometer from the nearest stone of her. Close by she is plain blocks; from there her towns are a grain, her walls are windows, and her bridge stands before the lamp */
+export const eyes = { high: { x: -207, y: 63, z: 87, yaw: 1.19, pitch: -0.07, fov: 53 } }
 
 /** [door, place], in units of the table */
 export function folk() {

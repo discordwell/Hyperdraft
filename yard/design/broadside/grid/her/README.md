@@ -17,6 +17,11 @@ She may also give:
 - `hear(on)` when she has a voice of her own.
 - `cast(false)`: the ice takes no shadow of the sun from her, for a toy in which her shadow is a rule and drawn by the toy.
 
+## Her part in the first lamp
+`dawn.js` and what `skin.js` knows of the night (`uNight`, `uMorn`, `uAir`, `uHouse`, the first three shared with `../organ/look.js`). In the fights `uNight` is 0 and nothing is different. While the first lamp plays her lights burn cold and go
+out where the morning comes; a district that was dark after the fight (`uOut`) stays dark until then; her gates sound with the part of her they are in. Close by she is plain blocks, so the eye stands beyond her stern and nothing of her is nearer
+than six hundred meters.
+
 ## What the dam costs
 
 Counted 2026-12-22 in the sample at 1728 x 934, drawn without a graphics card on a busy machine (load 9 to 13), the clock held. Milliseconds for one picture, the fastest of fourteen, in three runs. Only the ratio means anything: nobody has measured a real graphics card or a phone.

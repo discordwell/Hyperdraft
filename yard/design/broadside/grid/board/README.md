@@ -85,5 +85,16 @@ the toy's business. The names and texts come from `words.cards` and `words.parts
 `options.dawn?.(table)` is called when the last fight is won, and awaited before the last page. `table.voyage` is `{ seed, leg, deck, parts, lights, offer }`, or null.
 Everything but the pages runs in node, so whole voyages can be counted: `sail`, `fight`, `beaten`, `take`.
 
+## What the address of a toy can open
+- `#dawn` opens the first lamp at once (`../pieces/dawn.js`): the end of a won voyage. `#fight` opens a fight without the refresher.
+- `#speed`, alone or with another (`#dawn#speed`), puts a corner on the page that says how long a picture takes on that machine. A press copies it. `picture` is the time from one to the next, and never shorter than the screen allows;
+  `worst` the longest; `script` what the page itself works; `card` what the graphics card works, which is the number to look at. `card?` means that the browser does not tell, and the page stops now and then to find out.
+
+A guest has the stage through `scene.lend(make)`: `make({ R, cam, space, ship, her })` gives `{ frame(dt, clock), leave() }`, and until the next fight only that is drawn. Whatever the table paints hangs in two groups
+which the guest hides, so it may paint as often as it likes. `../pieces/dawn.check.mjs` moves a mouse over the ice and counts what is drawn.
+
+A ship takes part in the first lamp with `dawn(p, m)`: `m` is `{ night, glow, guns, sing, house, lamp, age(j), day(x), since(x), lights }` for the instant, or null when it is over. `folk()` gives where people come out and where they stand,
+`stays()` what else of hers is drawn, and `eyes` where the eye stands (`{ low, high }`, as `EYE` in dawn.js). All but `dawn` can be left out.
+
 **Three rows at the wheel.** A toy without `deals` that exports `before(state)`, `{ f3: ['port'] }` with `port`, `starboard`, `bow` or `stern`, gets them: with the pointer on a wheel order, who will stand before
 which side the turn after, for port, for straight on and for starboard. On a phone the row of the order just given stands under it. What stands before her bow or her stern is dim: she has no guns there.
