@@ -58,13 +58,6 @@ export const KNOWN: readonly Known[] = [
   // class); the Spur's and the Long Stair's went with their cases.
   {
     check: "faces",
-    match: /^the chips of 2 covers \d+% of bouncer's face$|^a pour chip covers \d+% of bouncer's face$|^3 covers \d+% of w:1:1's face$/,
-    where: /^run\/newcomer\/regular\/1056017\/487@/,
-    owner: "staging",
-    why: "The Bag Man (Lantern Row): the Bouncer waits right behind the Bootlegger, whose chips and body cover his face; the wave's waiting spot is content's.",
-  },
-  {
-    check: "faces",
     match: /^augie covers \d+% of t:1:0's face$/,
     where: /^run\/expert\/regular\/1056003\/424@/,
     owner: "screen",
