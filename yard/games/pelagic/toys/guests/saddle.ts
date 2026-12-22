@@ -58,12 +58,14 @@ function backOf(art: string): readonly number[] {
 }
 
 /** Where along each back they sit, tail to head, where a fair place is not simply before and behind its middle. */
-const ALONG: Readonly<Record<string, readonly [number, number]>> = { deep_mantis_shrimp: [-0.3, -0.02], cloak_anemone: [-0.2, 0.2] };
+const ALONG: Readonly<Record<string, readonly [number, number]>> = { deep_mantis_shrimp: [-0.34, 0.02], cloak_anemone: [-0.2, 0.2] };
+/** How far over the back, where the animal is so low that a guest set down on it would hide it. */
+const OVER: Readonly<Record<string, number>> = { deep_mantis_shrimp: 0.1 };
 
 /** The `i`th of `n` places on a back. One alone sits in the middle and moves over when a second comes. */
 export function seatOf(art: string, i: number, n: number): Seat {
   const subject = subjectOf(art);
-  const id = subject?.id ?? "";
+  const id: string = subject?.id ?? "";
   const [rear, fore] = ALONG[id] ?? [-0.24, 0.13];
   const x = n < 2 ? (rear + fore) / 2 + 0.03 : i === 0 ? fore : rear;
   const back = backOf(art);
@@ -76,5 +78,5 @@ export function seatOf(art: string, i: number, n: number): Seat {
   const eye = subject === null ? null : eyeOf(subject.id);
   // Never over the host's own eye.
   const y = Math.min(at(x), eye !== null && Math.abs(eye.x - x) < 0.16 ? eye.y + 0.5 - eye.r * 1.6 : 1);
-  return { x, y: y - 0.5, lean: clamp((at(x + 0.12) - at(x - 0.12)) * 0.9, -0.35, 0.35) };
+  return { x, y: y - 0.5 - (OVER[id] ?? 0), lean: clamp((at(x + 0.12) - at(x - 0.12)) * 0.9, -0.35, 0.35) };
 }

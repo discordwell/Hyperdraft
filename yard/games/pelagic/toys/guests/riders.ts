@@ -37,7 +37,7 @@ export type Rider = {
 };
 
 /** A guest's size, against a follower's: a little more of it on a phone, where all is small. */
-export const small = (m: Measure): number => (m.phone ? 0.62 : 0.52);
+export const small = (m: Measure): number => (m.phone ? 0.62 : 0.57);
 export const guestSize = (art: string, m: Measure): Size => {
   const { w, h } = sizeOf(art, "fish");
   return { w: w * small(m), h: h * small(m) };
@@ -49,7 +49,7 @@ export function placeOn(a: Actor, art: string, i: number, n: number, m: Measure,
   const own = guestSize(art, m);
   const ex = a.f * seat.x * a.w;
   // It sits a little into the back, and rises straight up off it.
-  const ey = seat.y * a.h - own.h * 0.34 * a.s;
+  const ey = seat.y * a.h - own.h * 0.37 * a.s;
   const c = Math.cos(a.rot);
   const s = Math.sin(a.rot);
   return { x: a.x + ex * c - ey * s + lift * (n < 2 ? 0 : i === 0 ? 16 : -16), y: a.y + ex * s + ey * c - lift * (own.h * 0.5 + 16), rot: a.rot * (1 - 0.8 * lift) + a.f * seat.lean * (1 - lift) };
@@ -70,8 +70,8 @@ export class Riders {
     this.seen.set(uid, { x: p.x, y: p.y });
   }
 
-  /** Everyone aboard this frame. `from`: where one that is new starts (its card, in the hand), or null for its place itself. */
-  step(want: readonly Seated[], s: Scene, dt: number, from: (uid: number) => Pt | null): void {
+  /** Everyone aboard this frame. `looked`: whose guests come forward, for their cards are laid out. `from`: where one that is new starts (its card, in the hand), or null for its place itself. */
+  step(want: readonly Seated[], s: Scene, dt: number, from: (uid: number) => Pt | null, looked: FigureId | null): void {
     const { m } = s;
     const here = new Set(want.map((q) => q.uid));
     for (const q of want) {
@@ -123,7 +123,7 @@ export class Riders {
         if (d > most) Object.assign(r, { x: x + ((r.x - x) * most) / d, y: y + ((r.y - y) * most) / d });
       }
       r.rot = ease(r.rot, p.rot + 0.05 * Math.sin(s.clock * 1.9 + r.seed) + clamp((x - r.x) / 60, -0.3, 0.3) + (q.goes ? 0.5 : 0), 16, dt);
-      r.s = ease(r.s, host.s * (1 + 0.1 * r.lift), 13, dt);
+      r.s = ease(r.s, host.s * (1 + 0.1 * r.lift) * (looked === q.host ? 1.2 : 1), 13, dt);
       r.fade = ease(r.fade, 1, 12, dt);
       r.f = ease(r.f, host.f, 17, dt);
       r.act = Math.max(ease(r.act, 0, 5, dt), clamp(host.strike) * 0.9);
@@ -188,6 +188,10 @@ export class Riders {
     return [...this.all.values()].filter((r) => r.mode === "swims" || r.mode === "sinks").map((r) => this.figure(r, s));
   }
 
+  /** One that a host's strike has brought: it swims from there to where the others wait. */
+  born(uid: number, art: string, from: Pt, to: Pt): void {
+    this.all.set(uid, { uid, art, x: from.x, y: from.y, vx: -120, vy: 0, rot: 0, s: 0.4, fade: 1, f: 1, lift: 0, pale: 0, grip: 0, act: 0, host: null, mode: "swims", to, beat: 0, seed: 1 });
+  }
   /** Its host has sunk: it swims on. */
   letGo(uid: number, to: Pt): void {
     const r = this.all.get(uid);
@@ -201,10 +205,10 @@ export class Riders {
     return Object.assign(r, { mode: "sinks" as const, to, host: null });
   }
   /** One that is a creature of its own again takes over where its rider was. */
-  handOver(uid: number, a: Actor): boolean {
+  handOver(uid: number, a: Actor, m: Measure): boolean {
     const r = this.all.get(uid);
     if (r === undefined) return false;
-    Object.assign(a, { x: r.x, y: r.y, rot: r.rot, v: {}, s: (guestSize(r.art, { phone: false } as Measure).h * r.s) / Math.max(1, a.size.h) });
+    Object.assign(a, { x: r.x, y: r.y, rot: r.rot, v: {}, s: (guestSize(r.art, m).h * r.s) / Math.max(1, a.size.h) });
     this.all.delete(uid);
     return true;
   }

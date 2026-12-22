@@ -44,6 +44,18 @@ export function givenOf(f: GuestFight, x: Fish): readonly Given[] {
   return all.filter((g) => g.n > 0);
 }
 
+/** What one guest gives the host it is on: its own part of that line. */
+export function givesOf(f: GuestFight, x: Fish, g: Held): readonly Given[] {
+  switch (giftOf(g.key)) {
+    case "gulp": return [{ what: "gulp", n: guestsOf(f, x.id).length }];
+    case "sting": return [{ what: "sting", n: STING }];
+    case "wake": return [{ what: "wake", n: 1 }];
+    case "ward": return [{ what: "ward", n: 1 }];
+    case "fry": return [{ what: "fry", n: 1 }];
+    case null: return [];
+  }
+}
+
 /** A guest's figure while it is aboard: it is no creature of its own, so the stage has none for it. */
 export const riderFig = (g: Held): FigureId => `g${g.uid}`;
 
@@ -352,6 +364,8 @@ function hunt(r: Water, fates: Fates, struck: (x: Fish, n: number, foe: Kin | Hu
   }
   if (f.over !== null) return;
   settle("hunt");
+  // Those that struck and still guard are back in their places before it comes.
+  if (f.fish.some((x) => x.order.kind === "s" && x.order.guards !== undefined && stillGuards(f, x))) r.say({ t: "own", what: "back", who: "hero" as FigureId, n: 0, secs: 0.4 });
 
   const blow = (foe: Kin | Hunter, ref: StrikeRef, n: number): void => {
     const guard = f.fish.filter((x) => x.order.guards === ref && ((x.order.kind === "g" && !x.tapped) || (x.order.kind === "s" && stillGuards(f, x)))).sort((a, b) => sizeOf(a) - sizeOf(b))[0];
