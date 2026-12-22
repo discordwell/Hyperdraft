@@ -191,15 +191,15 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // A few bodies worth most, fed: one too many sinks the smallest.
   "a1-humpback": { name: "Humpback", health: 30,
     own: { word: "ring", least: 3, says: "Each turn its ring takes one of your places, down to three." },
-    turns: [[grow(1)], [heavy(5)], [heavy(5), light(2)], [heavy(5), heavy(4), light(2)], [heavy(6), heavy(4), light(2)], [heavy(6), heavy(5)], [heavy(6), heavy(4)], [heavy(7), heavy(4)]],
-    frenzy: [[heavy(6), light(3), light(3)]] },
+    turns: [[grow(1)], [heavy(5)], [heavy(6), light(2)], [heavy(6), heavy(5), light(2)], [heavy(7), heavy(5), light(2)], [heavy(6), heavy(4)], [heavy(6), light(2)], [heavy(7)]],
+    frenzy: [[heavy(7), light(4), light(3)]] },
   // Which guard is to live through his sword, and on which turn: it is 2 heavier each turn, and so is what the guard gets.
   // Then many small guards, or an end to him.
   "boss-1": { name: "Broadbill", health: 66,
     own: { word: "sword", says: "A guard that lives through his sword keeps it, and he frenzies." },
     turns: [[grow(1)], [light(3), light(2)], [sword(7)], [sword(9), light(2)], [sword(11), light(2)], [sword(13), light(2)]],
     frenzy: [[sword(15), light(3)]],
-    turned: { turns: [[light(2), light(2), light(1)]], frenzy: true } },
+    turned: { turns: [[light(2), light(2), light(2)]], frenzy: true } },
   // ---- Act 2, the Sparks
   // A small body you can spare: it calls the smallest in front of it.
   "a2-first-lamp": { name: "Dragonfish", health: 52, dark: true,
@@ -323,7 +323,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   "boss-3": { name: "Carmine", health: 100, how: "reach",
     own: { word: "smallest", risen: 2, says: "Each turn he eats the smallest creature and strikes with its power." },
     turns: [[grow(1)], [light(5), light(3)], [heavy(10), light(3)], [light(6), light(3)], [heavy(11), light(3)], [light(5), heavy(7), light(3)], [heavy(12), light(3)]],
-    frenzy: [[light(5), heavy(8), light(3)]], second: { health: 130, each: 10 },
+    frenzy: [[light(5), heavy(8), light(3)]], second: { health: 115, each: 10 },
     turned: { turns: [[heavy(5), heavy(5), heavy(5)]], frenzy: false } },
 };
 

@@ -180,6 +180,27 @@ export function showEnemyIntent(es: EncSim, uid: EnemyUid, turn: number): void {
   e.intent = show(es, { actor: "enemy", uid }, enemyDef(es.game.content, e.enemy).pattern, e.cursor, turn);
 }
 
+/**
+ * In a fight an earlier build saved: a foe, or the Scene, about to make a move its pattern no longer has shows the one the
+ * pattern has at that place now (Pelagic's lead, 2026-12-22: 13 of 82 old fights were refused for a move renamed since).
+ */
+export function showMovesGone(es: EncSim): void {
+  const again = (actor: IntentActor, at: { readonly cursor: PatternCursor; intent: ShownIntent | null }, turn: number): void => {
+    const pattern = patternOf(es.game, es, actor);
+    const has = (id: ActionId): boolean => id === HESITATE.id || pattern!.actions.some((a) => a.id === id);
+    if (pattern === null || at.intent === null || at.intent.hesitate || has(at.intent.action)) return;
+    const { cursor } = at;
+    // Back to where it stood before it chose; a move it opened with (`first`) was not counted.
+    cursor.taken = Math.max(cursor.from ?? 0, cursor.taken - 1);
+    cursor.lastPick = cursor.prevPick;
+    if (cursor.first !== undefined) cursor.first = cursor.first.filter(has);
+    at.intent = show(es, actor, pattern, cursor, turn);
+  };
+  const { turn, enemies, scene } = es.enc;
+  for (const e of enemies) again({ actor: "enemy", uid: e.uid }, e, e.justIn ? turn + 1 : turn);
+  again({ actor: "scene" }, scene, turn);
+}
+
 /** Somebody a rule wakes in the middle of a turn: he makes this move as the turn ends, just in or not, whatever he showed (showMove, ops/changeIntent.ts, only changes what an acting foe shows). */
 export function rouse(es: EncSim, uid: EnemyUid, action: ActionId): void {
   const e = enemyByUid(es, uid);

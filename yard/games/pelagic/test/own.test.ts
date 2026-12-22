@@ -266,7 +266,7 @@ describe("Carmine", () => {
     expect(endAhead(w.es, strike)).toMatchObject({ own: { turned: 3, now: "He has risen: he eats four a turn, and strikes 1 harder each turn." }, meals: [] });
     w.take({ t: "endTurn", payload: strike });
     const view = fallView(w.es, w.s);
-    expect([w.es.enc.enemies.map((e) => e.hp), view.arrivals, view.hunter!.second, view.hunter!.stages.length]).toEqual([[131], [], null, 2]);
+    expect([w.es.enc.enemies.map((e) => e.hp), view.arrivals, view.hunter!.second, view.hunter!.stages.length]).toEqual([[118], [], null, 2]);
     // One fry is left of the three: he eats all four that stand there.
     const { length } = w.s.followers;
     expect([length, endAhead(w.es, "")!.meals.length, comes(w).length]).toEqual([4, 4, 3]);

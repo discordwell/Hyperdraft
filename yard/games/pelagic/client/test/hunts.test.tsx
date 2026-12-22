@@ -30,13 +30,15 @@ function boardIn(s: PgState): Board | null {
 }
 
 type Turn = { readonly was: Board; readonly now: Board | null };
-/** `turns` turns of a hunt as the page has them, with those `sends` picks sent to strike. */
-function turns(given: Given, count: number, sends: (ready: readonly number[]) => readonly number[]): readonly Turn[] {
-  let state: PgState = { inner: new Water(given).state, draft: NO_DRAFT, spending: false };
+type Sent = Omit<FallPayload["orders"][number], "follower">;
+/** `turns` turns of a hunt as the page has them, with those `sends` picks sent to strike, or to do `as`; `hp` hers as it begins. */
+function turns(given: Given, count: number, sends: (ready: readonly number[]) => readonly number[], as: Sent = { kind: "s" }, hp?: number): readonly Turn[] {
+  const { state: made } = new Water(given);
+  let state: PgState = { inner: hp === undefined ? made : { ...made, run: { ...made.run, hp, maxHp: hp } }, draft: NO_DRAFT, spending: false };
   const out: Turn[] = [];
   for (let i = 0; i < count; i++) {
     const fall = mechOf(engine.observe(state))!.fall;
-    const orders = sends(fall.followers.filter((f) => f.ready).map((f) => f.id)).map((follower) => ({ follower, kind: "s" as const }));
+    const orders = sends(fall.followers.filter((f) => f.ready).map((f) => f.id)).map((follower) => ({ follower, ...as }));
     const spend = fall.hand.map((c) => c.card as number).slice(0, Math.max(0, fall.hand.length - 8));
     const draft: FallPayload = { orders, spend };
     const planned: PgState = { ...state, draft };
@@ -92,5 +94,47 @@ describe("a hunter's own rule on the page", () => {
     const { own } = was.hunter!;
     expect(own!.then).toBeLessThan(own!.count!.n);
     expect(was.lanes.filter((l) => l.comes).length).toBeLessThanOrEqual(own!.then!);
+  });
+
+  it("the food her orders leave is what the Rattails wear, and what each of their strikes is stronger by", () => {
+    const given: Given = { hunt: "a3-rattails", floor: FLOOR, food: 12, health: 60 };
+    const [full, eaten] = [turns(given, 3, none).at(-1)!.was, turns(given, 3, (ids) => ids.slice(0, 1), { kind: "e" }).at(-1)!.was];
+    for (const b of [full, eaten]) expect(b.hunter!.own!.will).toBe(b.hunter!.own!.wears);
+    expect(eaten.hunter!.own!.wears).toBeLessThan(full.hunter!.own!.wears);
+    const bare = (b: Board): readonly number[] => b.lanes.map((l) => l.amount - b.hunter!.own!.wears);
+    expect(bare(eaten)).toEqual(bare(full));
+  });
+
+  it("an arm of the Brisinga's is down for each that is told to strike, and a strike comes with it", () => {
+    const given: Given = { hunt: "a3-brisinga", floor: FLOOR, health: 80 };
+    const [two, one, nobody] = [2, 1, 0].map((n) => turns(given, 2, (ids) => ids.slice(0, n)).at(-1)!.was) as [Board, Board, Board];
+    expect([two, one, nobody].map((b) => b.hunter!.own!.wears)).toEqual([2, 1, 0]);
+    expect([two, one, nobody].map((b) => b.lanes.filter((l) => l.comes).length - nobody.lanes.length)).toEqual([2, 1, 0]);
+  });
+
+  it("a strike at the Lizardfish is seen to be lost, and a guard's bite to land", () => {
+    const given: Given = { hunt: "a3-lizardfish", floor: FLOOR, health: 80 };
+    const struck = turns(given, 2, (ids) => ids.slice(0, 2)).at(-1)!.was;
+    const sent = struck.fish.filter((f) => f.order.kind === "s");
+    expect([sent.length, sent.every((f) => f.lost && f.strike === null), struck.hunter!.after]).toEqual([2, true, struck.hunter!.hp]);
+    const kept = turns(given, 2, (ids) => ids.slice(0, 1), { kind: "g", guards: "h" }).at(-1)!.was;
+    expect([kept.fish.some((f) => f.lost), kept.hunter!.after < kept.hunter!.hp]).toEqual([false, true]);
+  });
+
+  it("the Goosebeak's last breath wins the hunt, with its health on it and hers lost to its last strikes", () => {
+    const last = turns({ hunt: "a3-goosebeak", floor: ["wreckfish"], health: 80 }, 9, none, undefined, 400).at(-1)!;
+    expect([last.was.turn, last.now]).toEqual([7, null]);
+    expect(last.was.hunter).toMatchObject({ leaves: true, dies: false, after: last.was.hunter!.hp });
+    expect(last.was.hunter!.own).toMatchObject({ wears: 1, will: 0, then: 0 });
+    expect([last.was.verdict, last.was.maren.after < last.was.maren.hp]).toEqual(["wins", true]);
+  });
+
+  it("a Waver that waves says what it will be, and is that", () => {
+    let seen = 0;
+    for (const { was, now } of turns({ hunt: "a3-wavers", floor: FLOOR, health: 80 }, 4, none)) for (const k of was.kin) if (k.does === "grow") {
+      seen++;
+      expect(now!.kin.find((x) => x.uid === k.uid)!.plate).toMatchObject({ power: k.then!.power, toughness: k.then!.toughness });
+    }
+    expect(seen).toBeGreaterThan(1);
   });
 });

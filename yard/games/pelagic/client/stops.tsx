@@ -416,7 +416,7 @@ export function Reward(props: Props) {
   const card = choice.choice === "card";
   const takes = card ? choice.options.map((f) => keyWhere(m.legal, (a) => a.t === "takeCard" && a.card === f.card)) : [];
   const offers = keepsakeOffers(m, relicsOffered(choice));
-  // SKIP a card, or LEAVE a keepsake where it may be left (a boss's may not).
+  // SKIP a card, or LEAVE a keepsake.
   const on = card ? keyWhere(m.legal, (a) => a.t === "skipCard") : keyWhere(m.legal, (a) => a.t === "leaveRelic");
   const drawn = new Set<string>([...takes, ...offers.map((r) => r.key), on].flatMap((k) => (k === null ? [] : [k])));
   const others = othersOf(m, drawn);

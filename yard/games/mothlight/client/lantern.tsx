@@ -33,14 +33,23 @@ export const numbers = (ns: readonly number[]): string => (ns.length < 2 ? ns.jo
 type Won = NonNullable<WickView["won"]>;
 export const keeps = (won: Won): boolean => won.last === "lit" || won.last === "kept" || won.last === "given";
 
-/** What a win on the right energy brings: Flame for the next fight, or the health a beacon gives for the lights it takes. */
-export const stakeSaid = ({ beacon }: WickView, won: Won, lantern: Lantern): string =>
-  beacon > 0 ? `+${keeps(won) ? won.gave : beacon * (lantern.lit + 1)} max health` : `+${flameOf(keeps(won) ? won.lit : lantern.lit + 1)} next fight`;
-
 export function stakeTip(wick: WickView | null, on: string): { readonly title: string; readonly line: string } {
   const won = wick?.won ?? null, kept = won !== null && keeps(won), beacon = (wick?.beacon ?? 0) > 0;
   const pays = won !== null && won.pays > 0 ? ` You pay ${won.pays} gold.` : "";
   return { title: !kept ? `Win with exactly ${on} energy left` : beacon ? "Win now and the beacon takes your lights" : "Win now and the lantern stays lit", line: `${beacon ? beaconRule : `${wick?.everyWin === true ? KEEP_IT_LIT.face : carryRule} ${darkRule}`}${pays}` };
+}
+
+/**
+ * What a win would do, a line for each way it can go, and whether it is the way it would go now: Flame for the next fight
+ * on the right energy (at a beacon, the most health it gives for the lights), or the health the lights give as they go out.
+ * In one order always, so only the light on them moves.
+ */
+export function stakes({ beacon, warms }: WickView, won: Won, lantern: Lantern, on: string): readonly { readonly says: string; readonly glyph?: string; readonly now: boolean }[] {
+  const now = keeps(won), most = now ? won.gave : beacon * (lantern.lit + 1), flame = flameOf(now ? won.lit : lantern.lit + 1);
+  if (warms === 0) return [{ says: now ? "Win now" : `Win on ${on}`, now }, { says: beacon > 0 ? `+${most} max health` : `+${flame} next fight`, now }];
+  // A beacon's line says "max" as well, and with "Win" before it stands wider than its column.
+  const win = `${on.length > 1 || beacon > 0 ? "On" : "Win on"} ${on}`;
+  return [beacon > 0 ? { says: `${win}: +${most} max`, glyph: "health", now } : { says: `${win}: +${flame}`, glyph: "grit", now }, { says: `If not: heal ${warms}`, now: !now }];
 }
 
 /** By the end of the turn: what winning now would do to the lantern. Nothing for one that is never lit. */
@@ -52,7 +61,14 @@ export function LanternStake({ lantern, wick }: { readonly lantern: Lantern; rea
   return (
     <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 15, lineHeight: 1.2, whiteSpace: "nowrap", color: kept ? "var(--focus)" : "var(--line)" }}>
       <Glyph name={kept ? "lantern" : "lantern-out"} size={30} />
-      <span>{kept ? "Win now" : `Win on ${on}`}<br />{stakeSaid(wick, won, lantern)}</span>
+      <span>
+        {stakes(wick, won, lantern, on).map(({ says, glyph, now }) => (
+          <span key={says} style={{ display: "flex", alignItems: "center", gap: 3, color: now ? "var(--focus)" : "var(--line)" }}>
+            {says}
+            {glyph !== undefined && <Glyph name={glyph} size={15} />}
+          </span>
+        ))}
+      </span>
     </span>
   );
 }
@@ -94,11 +110,11 @@ function Moths({ lit }: { readonly lit: number }) {
 type Said = { readonly title: string; readonly line: string };
 
 /** What the reward's page says the fight did to it, and what that brings in the next one. */
-function after({ lit, last, gave = 0 }: Lantern, act: number): Said | null {
+function after({ lit, last, gave = 0, healed = 0 }: Lantern, act: number): Said | null {
   if (last === null) return null;
   if (last === "given") return { title: "The beacon took your lights", line: `+${gave} max health. One stays lit` };
   if (last === "lit" || (last === "kept" && lit > 0)) return { title: lit === 1 && last === "lit" ? "Your lantern is lit" : "Still lit", line: `+${flameOf(lit)} Flame next fight` };
-  return { title: last === "out" ? "Your lantern went out" : "Your lantern is dark", line: act > 1 ? "The next foes start with Flame" : "Win with exactly 1 energy left to light it" };
+  return { title: last === "out" ? "Your lantern went out" : "Your lantern is dark", line: healed > 0 ? `Its light healed you ${healed}` : act > 1 ? "The next foes start with Flame" : "Win with exactly 1 energy left to light it" };
 }
 
 /** The run's own lantern as it stands now. `told`: over a reward, with what the last fight did to it. */

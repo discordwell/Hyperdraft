@@ -337,12 +337,11 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
   };
 }
 
-/** A card face's behaviour as data: what it does, not what it costs, shows or is called. */
-function effectKey(def: CardDef, upgraded: boolean): string {
+/** A card face's behaviour as data: all it holds but what it costs and shows, so whatever a face learns to do is in it. */
+export function effectKey(def: CardDef, upgraded: boolean): string {
   if (def.type === "junk") return JSON.stringify({ junk: def.leaves, lastBossAsks: def.lastBossAsks, says: def.says });
-  const face = upgraded ? def.upgraded : def.base;
-  const passives = "passives" in face ? face.passives : null;
-  return JSON.stringify({ type: def.type, keywords: [...face.keywords].sort(), effect: face.effect, spent: face.spent ?? [], passives });
+  const { cost: _cost, symbols: _symbols, keywords, ...does } = upgraded ? def.upgraded : def.base;
+  return JSON.stringify([def.type, [...keywords].sort(), Object.entries({ spent: [], ...does }).sort(([a], [b]) => (a < b ? -1 : 1))]);
 }
 
 export type Face = { readonly who: string; readonly text: string; readonly effect: string };

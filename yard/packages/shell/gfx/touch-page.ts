@@ -10,8 +10,11 @@ type Box = { readonly x: number; readonly y: number; readonly w: number; readonl
 /** Where the game stands. `over`: a panel drawn over the page; `pending`: the page's word for a choice the rules wait on. */
 export type Now = { readonly revision: number; readonly here: string | null; readonly kind: string; readonly over: string | null; readonly pending: string | null; readonly legal: readonly string[] };
 
-/** One legal use of a card of the hand: where it goes. `table`: anywhere over it. `spot`: a named place that is no foe. */
-export type Way = { readonly key: string; readonly to: "table" | "foe" | "spot"; readonly name: string; readonly drop: string | null };
+/**
+ * One legal use of a card of the hand: where it goes. `table`: anywhere over it. `spot`: a named place that is no foe.
+ * `then`: the places to press in turn once the card is pressed, where the page plays it so and by no drag.
+ */
+export type Way = { readonly key: string; readonly to: "table" | "foe" | "spot"; readonly name: string; readonly drop: string | null; readonly then: readonly string[] };
 
 /** Something drawn that a player would press. `on`: it says itself that it is the one chosen already. `leaves`: a link to another page. */
 export type Control = { readonly name: string; readonly nth: number; readonly at: Point; readonly box: Box; readonly undo: boolean; readonly card: boolean; readonly on: boolean; readonly leaves: boolean; readonly key: string | null };
@@ -36,6 +39,8 @@ export type TouchPage = {
   drop(sel: string): Point | null;
   /** The controls away from the hand that carry one of these actions. */
   places(keys: readonly string[]): readonly Point[];
+  /** Whether a card of the hand says it is the one picked up. */
+  up(sel: string): boolean;
   /** What stands to be pressed, and what is drawn over the page, by their names: another list is another page. */
   stands(): string;
   /** The page as drawn, for telling whether anything on it changed. */
@@ -148,8 +153,9 @@ export function touchPage(): void {
         if (!its) return [];
         const drag = g.find((s) => s.kind === "drag");
         const to = drag?.kind === "drag" ? drag.to : null;
+        const then = to === null && g[0]?.kind === "click" && g[0].at.includes(card) ? g.slice(1).flatMap((s) => (s.kind === "click" ? [s.at] : [])) : [];
         const at = /^play:\d+:(e\d+)$/.exec(l.key)?.[1] ?? null;
-        return [{ key: l.key, name: l.name, to: /^play:\d+$/.test(l.key) ? "table" : at !== null ? "foe" : "spot", drop: at !== null && all(`[data-drop="${at}"]`).length > 0 ? `[data-drop="${at}"]` : to }];
+        return [{ key: l.key, name: l.name, to: /^play:\d+$/.test(l.key) ? "table" : at !== null ? "foe" : "spot", drop: at !== null && all(`[data-drop="${at}"]`).length > 0 ? `[data-drop="${at}"]` : to, then }];
       }),
 
     answers: () =>
@@ -215,6 +221,8 @@ export function touchPage(): void {
         const p = meets(el);
         return p === null ? [] : [p];
       }),
+
+    up: (sel) => all(sel).some((el) => chosen(el) || [...el.querySelectorAll("*")].some(chosen)),
 
     stands: () => [...all('[role="dialog"], dialog[open]').filter(shown).map((d) => d.getAttribute("aria-label") ?? ""), ...page.controls().map((c) => c.name)].join("|"),
 

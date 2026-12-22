@@ -4,7 +4,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Fetching } from "../src/art/ahead.ts";
-import { Ahead, plainOrder } from "../src/art/ahead.ts";
+import { Ahead, comesNext, plainOrder } from "../src/art/ahead.ts";
 import { LOOK_MS, QUIET_LOOKS, askFor, awaited, forgetComing, hasCome, hasLanded, quiet } from "../src/art/coming.ts";
 import type { CardFace, GameClient, GameShape } from "../src/game.ts";
 
@@ -192,5 +192,14 @@ describe("a game that gives no order of its own", () => {
     const things = ["card/ram.webp", "relic/bell.webp", null, "enemy/eel.idle.webp", "enemy/eel.hit.webp"];
     expect(plainOrder(game, false, pages)).toEqual(["panel/road.webp", ...things]);
     expect(plainOrder(game, true, pages)).toEqual(things);
+  });
+
+  it("has the title's and the new-run page's before any of them, and none of those once a run is on, as a game with an order of its own", () => {
+    const [near, intro, card] = [["https://here/hero.webp"], "panel/road.webp", "card/ram.webp"];
+    expect(comesNext(game, null, ["c:ram"], near)).toEqual([...near, intro, card]);
+    expect(comesNext(game, {}, ["c:ram"], near)).toEqual([card]);
+    const own = { ...game, nextPictures: (obs: unknown) => [obs === null ? "deck.webp" : "offer.webp"] };
+    expect(comesNext(own, null, ["c:ram"], near)).toEqual([...near, "deck.webp"]);
+    expect(comesNext(own, {}, ["c:ram"], near)).toEqual(["offer.webp"]);
   });
 });
