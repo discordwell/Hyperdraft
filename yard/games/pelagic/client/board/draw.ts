@@ -39,7 +39,7 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     h: a.size.h * k,
     rot: a.rot,
     f: a.f,
-    sy: Math.cos(Math.PI * clamp(a.roll, 0, 1.12)),
+    roll: clamp(a.roll, 0, 1.12),
     motion: motionOf(a, s.calm),
     light: 1 - 0.42 * clamp(a.sleep) - 0.16 * clamp(s.mood.dusk),
     pale: 0.86 * clamp(a.dead),
@@ -203,7 +203,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
       if (c === undefined || h === undefined || !l.live) continue;
       const far = smooth(70, 170, Math.hypot(c.x - h.x, c.y - h.y)) * clamp(l.open);
       if (far < 0.02) continue;
-      const shape = { art: c.art, h: c.size.h, rot: 0, f: -1, sy: 1 };
+      const shape = { art: c.art, h: c.size.h, rot: 0, f: -1, roll: 0 };
       const home = s.goingHome(l.way.lane.foe);
       drawFlat(g, { ...shape, x: h.x, y: h.y }, act, 0.42 * far, C.ink);
       if (home !== null && home >= 1) drawFlat(g, { ...shape, x: h.x, y: h.y }, act, 0.8 * far);
