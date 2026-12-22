@@ -45,7 +45,7 @@ export type Keywords = { readonly keywords: Readonly<Record<string, string>>; re
  * - a word the shell would also mark where the wiki finds no term is left out (`leftOut`): Through, the keyword, would
  *   put its meaning on "lives through the hunt's turn" (ask T7-keyword-case);
  * - two terms found by the same word in two cases share one keyword, with the meaning of the term the texts name by it
- *   most: Tend 2 and a follower's tend are one keyword, and so are a follower's eats and the hunt's Eats.
+ *   most: a follower's eats and the hunt's Eats are one keyword.
  * A keyword is written as the texts write it most, since the shell titles its tip with it.
  */
 export function keywordsOf(texts: readonly string[], t: GameTerms, title: string): Keywords {
@@ -112,7 +112,7 @@ export const DRAWERS: Readonly<Record<string, string>> = {
 
 /**
  * The game's words for the shell, all but the title, the hook, the intro and the credits, which index.tsx gives (the
- * manifest's, intro.ts and credits.ts). No `block`: Pelagic gives Maren no Block (mechanics/ink/observe.ts), and no
+ * manifest's, intro.ts and credits.ts). No `block`: Pelagic gives Maren no Block, and no
  * plate draws one.
  */
 export const GAME_WORDS: Pick<GameWords, "drawers" | "keywords" | "kinds" | "hard"> = {

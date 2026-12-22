@@ -13,5 +13,5 @@ const tricks: Scenes = { ...glow, ...drift, ...heat, ...pairs, ...hers }
 /** The picture drawn for this one card, by its id; none for a card nobody has drawn yet. A source carries its marks. */
 export function sceneOf(id: string, colours: readonly Colour[]): string | undefined {
   const place = places[id]?.()
-  return place === undefined ? tricks[id]?.() : place + colours.map((c,i) => stamp(c,1488-186*i,610,170)).join('')
+  return place === undefined ? tricks[id]?.() : place + colours.map((c,i) => stamp(c,1488-186*i,505,170)).join('')
 }

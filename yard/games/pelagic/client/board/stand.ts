@@ -30,15 +30,16 @@ export function homes(kin: readonly Kin[], m: Measure): ReadonlyMap<number, Pt> 
   // One that lies turned now and will strike when it wakes stands taller than a row: they go two deep.
   const deep = n > 3 || (n > 1 && strikes.some((k) => k.tapped));
   const pitch = n < 2 ? 0 : Math.min(92, 216 / (n - 1));
-  strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? 176 : 0), y: y((n < 2 ? 436 : 474 - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
+  strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : 176) : 0), y: y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
   // Eaters along the seabed, a second row over the first past three of them, its place under who strikes taken last.
-  eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + (i < 3 ? i * 178 : ((i + 1) % 3) * 178 + 40), y: y(i < 3 ? 604 : 494) }));
+  const eat = m.phone ? 208 : 178;
+  eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + (i < 3 ? i * eat : ((i + 1) % 3) * eat + 40), y: y(i < 3 ? 604 : 494) }));
   const feeding = Math.min(3, eats.length);
-  const near = deep ? m.front + 300 : n > 0 ? m.front + 150 : m.front - 110;
+  const near = deep ? m.front + (m.phone ? 336 : 300) : n > 0 ? m.front + 150 : m.front - 110;
   const low = slept.length > 0 || deep;
   const rows = [
     { x: W - 62, y: slept.length > 0 ? 430 : 412, to: near },
-    { x: W - 62, y: low ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (feeding - 0.5) * 178 : near },
+    { x: W - 62, y: low ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (feeding - 0.5) * eat : near },
   ];
   // No closer than their numbers are wide, which a small phone writes large beside them.
   const plate = (letter(m, 20, 13) * 3.1) / m.k;
@@ -85,14 +86,15 @@ export function berth(i: number | undefined, m: Measure): Pt {
   const at = i === undefined ? undefined : SIX[i];
   if (at === undefined) return { x: m.wait.x, y: m.wait.y };
   const [col, row] = at;
-  const top = TOP + 48;
+  // Under the MATH button, which is a finger high on a phone.
+  const top = TOP + (m.phone ? 82 : 48);
   const high = (m.H - 5 - top) / 3;
   // A body and the numbers under it, in the middle of its share of the column.
   return { x: m.col * (col + 0.5), y: top + row * high + (high - 118) / 2 + 46 };
 }
 
 /** Where one that makes room for a seventh goes down: beside the heap. */
-export const edgeAt = (m: Measure, i = 0): Pt => ({ x: m.food.x - 150 - i * 74, y: m.y(604) });
+export const edgeAt = (m: Measure, i = 0): Pt => ({ x: m.food.x - 150 - i * 104, y: m.y(604) });
 
 /** Where a fish stands whose Act waits for what it names: over the button it was let go on. */
 export function actsAt(m: Measure): Pt {
@@ -127,6 +129,8 @@ export const buttonAt = (m: Measure, which: "eat" | "act"): Pt & { readonly r: n
 /** How big a fish is drawn for what it has eaten and will eat now. */
 export const grown = (n: number): number => 1 + 0.04 * Math.min(6, n);
 export const fishScale = (f: Pick<Fish, "view" | "ate">): number => grown(f.view.growth) * (f.ate > 0 ? 1 + 0.05 * Math.min(4, f.ate) : 1);
+/** On a phone, whose numbers are written as large as ever, one that waits behind Maren fills its place, so it is more than its numbers. */
+export const roomy = (f: Pick<Fish, "art" | "order" | "pulled">, m: Measure): number => (m.phone && f.order.kind === "w" && f.pulled === null ? Math.min(1.38, (m.col - 8) / fishSize(f).w) : 1);
 
 /** From how many attackers on they stand in ranks: past this a free crowd's lines run through one another. */
 export const CROWD = 4;
@@ -237,7 +241,7 @@ export function laneWays(lanes: readonly Lane[], at: ReadonlyMap<number, Pt>, m:
     .map((lane) => {
       const p = byHunter(lane.ref) ? null : at.get(lane.foe);
       // On a phone a little higher: its number is written as large there, and stands clear of his life.
-      const S: Pt = p === undefined || p === null ? { x: m.hunter.x - Math.min(176, hunter.w * 0.48), y: m.hunter.y + (m.phone ? 70 : 92) + 44 * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
+      const S: Pt = p === undefined || p === null ? { x: throwsFrom(m, hunter), y: m.hunter.y + (m.phone ? 66 : 92) + (m.phone ? 54 : 44) * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
       return { lane, S };
     })
     .sort((a, b) => a.S.y - b.S.y);
@@ -256,11 +260,21 @@ export function laneWays(lanes: readonly Lane[], at: ReadonlyMap<number, Pt>, m:
 }
 
 /** How far along its lane the hunter's strike says what it is: clear of his life, which a small screen writes wider toward it. */
-export function hunterTag(b: Pick<Board, "hunter">, m: Measure): number {
-  if (b.hunter === null) return 46;
+export function hunterTag(b: Pick<Board, "hunter" | "lanes">, m: Measure): number {
+  const first = m.phone ? 104 : 46;
+  if (b.hunter === null) return first;
   const box = lifeBox(m, { moves: b.hunter.after !== b.hunter.hp, doubt: false, marks: statusesOn(b.hunter.foe) });
-  return 46 + (m.hunterBar.x * m.k - (box.w - box.more) / 2 - lifeLeft(m, m.hunterBar.x, box, false)) / m.k;
+  const left = lifeLeft(m, m.hunterBar.x, box, false);
+  const wide = first + (m.hunterBar.x * m.k - (box.w - box.more) / 2 - left) / m.k;
+  // A narrow hunter throws from over its own life, and one that strikes twice from level with it: all its numbers stand
+  // side by side with it, none on its heart (Pelagic's screen, 2026-12-22: the second strike's number stood on it).
+  const marks = Math.max(0, ...b.lanes.filter((l) => byHunter(l.ref)).map((l) => l.flags.length));
+  const half = (letter(m, 20, 13) * 1.16 * (2 + (m.phone ? 0 : marks))) / 2;
+  return Math.max(wide, throwsFrom(m, hunterSize(b)) + (half + 8 - left) / m.k);
 }
+
+/** Where the hunter's strikes leave it, across the water. */
+const throwsFrom = (m: Measure, hunter: Size): number => m.hunter.x - Math.min(176, hunter.w * 0.48);
 
 /** How many statuses stand on a life. */
 export const statusesOn = (e: { readonly statuses: object }): number => Object.values(e.statuses).filter((n) => typeof n === "number" && n > 0).length;
@@ -268,9 +282,15 @@ export const statusesOn = (e: { readonly statuses: object }): number => Object.v
 /** Where the `j`th of `n` guards stands in a lane, the first to be met nearest the foe. */
 export function guardSpot(l: LaneWay, j: number, n: number, m: Measure): Pt & { readonly s: number; readonly rot: number } {
   const first = Math.min(l.gx + (n - 1) * 64, l.way.pts[0]!.x - 150);
-  const step = n < 2 ? 0 : Math.min(174, (first - m.maren.x - 160) / (n - 1));
-  const s = reachX(l.way, first - j * step);
-  const q = along(l.way, s);
+  const step = n < 2 ? 0 : Math.min(174, (first - m.maren.x - (m.phone ? 230 : 160)) / (n - 1));
+  let s = reachX(l.way, first - j * step);
+  let q = along(l.way, s);
+  // On a phone the lowest of them stands clear of her life, which is written as large there as ever.
+  if (m.phone && Math.abs(q.y - m.marenBar.y) < 64) {
+    const box = lifeBox(m, { moves: true, doubt: true, marks: 2 });
+    s = Math.min(s, reachX(l.way, Math.max(q.x, (lifeLeft(m, m.marenBar.x, box, true) + box.w) / m.k + plateW(m) + 52 + (n - 1 - j) * 90)));
+    q = along(l.way, s);
+  }
   // A long row of them stands in two ranks, so each one's numbers are its own.
   const rank = n > 3 ? m.y(j % 2 === 1 ? 34 : -34) : 0;
   return { x: q.x, y: q.y + rank, s, rot: Math.atan2(-q.dy, -q.dx) };
@@ -302,7 +322,7 @@ export type Rest = {
   readonly table: ReadonlyMap<number, Pt & { readonly side: 1 | -1 }>;
 };
 
-export const hunterSize = (b: Board): Size => (b.hunter === null ? { w: 300, h: 180 } : sizeOf(b.hunter.art, b.hunter.boss ? "boss" : "hunter"));
+export const hunterSize = (b: Pick<Board, "hunter">): Size => (b.hunter === null ? { w: 300, h: 180 } : sizeOf(b.hunter.art, b.hunter.boss ? "boss" : "hunter"));
 export const MAREN = (): Size => sizeOf("maren", "maren");
 
 export function restOf(b: Board, m: Measure, spots: Spots, held: number | null = null): Rest {
@@ -318,7 +338,8 @@ export function restOf(b: Board, m: Measure, spots: Spots, held: number | null =
   const six = placesOfSix(spots, b.fish);
   let gone = 0;
   for (const f of b.fish) {
-    const size = fishSize(f);
+    const wide = roomy(f, m);
+    const size = { w: fishSize(f).w * wide, h: fishSize(f).h * wide };
     let p: Pt = m.wait;
     if (f.dies === "now" && f.room) p = edgeAt(m, gone++);
     else if (b.acting === f.id) p = actsAt(m);

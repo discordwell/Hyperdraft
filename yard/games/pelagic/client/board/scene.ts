@@ -7,6 +7,7 @@
 // from draw.ts and cast.ts. Time is handed in, so a frozen page and a test step it by hand.
 
 import type { Beat, FigureId } from "../../../../packages/shell/src/game.ts";
+import { figureOf } from "../../skin/roster.ts";
 import { readComes, refOf } from "../beats.tsx";
 import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
@@ -20,7 +21,7 @@ import { homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.t
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
 import type { LaneWay, Spots } from "./stand.ts";
-import { MAREN, attackers, atTable, beside, crowded, fishScale, fishSize, grown, guardSpot, holders, homes, hunterSize, kinSize, laneWays, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, stations } from "./stand.ts";
+import { MAREN, attackers, atTable, beside, crowded, fishScale, fishSize, grown, guardSpot, holders, homes, hunterSize, kinSize, laneWays, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, roomy, stations } from "./stand.ts";
 
 /** The fish in the hand: where it is and the order it would take there, or, `act`, that it would Act. `stuck`: carried by a click, not a press. */
 export type Hand = { readonly id: number; x: number; y: number; order: OrderChoice; act: boolean; /** What it was told before it was taken up: the board draws it as it would be where it is. */ readonly told: OrderChoice; side: 1 | -1; no: number; refused: Refusal | null; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
@@ -103,7 +104,7 @@ export class Actor implements Moving {
 
 export type Rope = Moving & { readonly kin: number; fish: number; t: number; on: boolean; wave: number; phase: number; taut: number; ring: number; snap: number; bend: number; at: number; back: boolean; from: Pt | null; tip: Pt | null; w: number };
 export type LaneNow = Moving & { way: LaneWay; open: number; stop: number; past: number; surge: number; live: boolean; guarded: boolean };
-export type RunNow = Moving & { open: number; n: number; free: boolean; way: Way | null; end: Pt | null; from: number | null };
+export type RunNow = Moving & { open: number; bend: number; n: number; free: boolean; way: Way | null; end: Pt | null; from: number | null };
 export type Place = Moving & { key: string; order: OrderChoice["kind"]; cx: number; cy: number; rx: number; ry: number; square: number; ok: boolean; over: boolean; lit: number; on: number };
 /** Food. `of`: whose mouth it is meant for; `hop`: when it sets out for it; `by`: who has it now and swallows it. */
 export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null };
@@ -567,7 +568,10 @@ export class Scene {
   }
 
   private own(b: Extract<Beat, { readonly beat: "own" }>, secs: number): void {
-    if (b.move === "join" || b.move === "arrive") return this.come(b.who, readComes(b.to), b.move === "arrive", secs);
+    if (b.move === "join" || b.move === "arrive") {
+      const { kind, from } = readComes(b.to);
+      return this.come(b.who, { art: kind === "" ? "" : figureOf(b.move === "arrive" ? "foe" : "follower", kind), from }, b.move === "arrive", secs);
+    }
     const a = this.actor(b.who);
     if (a === undefined) return;
     const at = b.to === undefined ? undefined : this.actor(b.to);
@@ -1139,6 +1143,26 @@ export class Scene {
     for (let j = 0; j < n; j++) this.pearls.push({ v: {}, x: x + (j - (n - 1) / 2) * 20, y: y + 8, r: 2, i: this.made++, alpha: 1, w: 6, gone: false, of: null, hop: 0, by: null });
   }
 
+  /**
+   * How far a free fish's current bends to run round the kin that hold others: over one whose catch is under it, under one
+   * whose catch is over it, so it crosses no held one's line.
+   */
+  private around(way: Way, id: number): number {
+    let [over, under] = [0, 0];
+    for (const [kin, x] of this.stops) {
+      const k = this.actor(FIG.foe(kin));
+      const S = way.pts[0]!;
+      if (k === undefined || x.way === null || x.fish === id || S.x > k.x - k.w * 0.6) continue;
+      const from = Math.max(S.x, x.way.pts[0]!.x);
+      const y = along(way, reachX(way, k.x)).y;
+      // Its numbers hang under it, so the way below it is the longer one.
+      if (along(way, reachX(way, from)).y < along(x.way, reachX(x.way, from)).y) over = Math.max(over, y - (k.y - k.h * 0.5 - 12));
+      else under = Math.max(under, k.y + k.h * 0.5 + 34 - y);
+    }
+    // Between two it takes the middle. A way answers a pull on its first arm by less than half.
+    return clamp((over > 0 && under > 0 ? (under - over) / 2 : under - over) * 2.1, -190, 190);
+  }
+
   // ---- where everyone should be --------------------------------------------------------------------------------------------------
 
   private direct(): void {
@@ -1310,7 +1334,7 @@ export class Scene {
         g.rot = Math.PI / 2;
       }
       // What it eats this turn is on it already, and stays when it has eaten.
-      g.s *= fishScale(f);
+      g.s *= fishScale(f) * roomy(f, m);
       this.hung(c, g);
       c.goal = g;
     }
@@ -1630,7 +1654,7 @@ export class Scene {
     }
     for (const [id, r] of free) {
       const run = this.runs.get(id);
-      if (run === undefined) this.runs.set(id, { v: {}, open: 0, way: null, end: null, ...r });
+      if (run === undefined) this.runs.set(id, { v: {}, open: 0, bend: 0, way: null, end: null, ...r });
       else Object.assign(run, r);
     }
     for (const [id, r] of this.runs) {
@@ -1677,7 +1701,10 @@ export class Scene {
       const E = { x: m.hunter.x - (H?.size.w ?? 300) * 0.38, y: m.hunter.y + 14 + (i - (ids.length - 1) / 2) * 34 };
       const d = E.x - S.x;
       // Level with where it starts till it is past where the defenders stand, so it runs through none of their lines.
-      r.way = swimway(S, { x: S.x + d * 0.62, y: S.y }, { x: E.x - d * 0.22, y: E.y }, E);
+      const by = (up: number): Way => swimway(S, { x: S.x + d * 0.62, y: S.y + up }, { x: E.x - d * 0.22, y: E.y + up * 0.4 }, E);
+      r.way = by(0);
+      follow(r, "bend", this.around(r.way, id), 9, dt);
+      if (Math.abs(r.bend) > 1) r.way = by(r.bend);
       r.end = E;
     });
 

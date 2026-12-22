@@ -16,11 +16,14 @@ import { game } from "../../content/index.ts";
 import { cues } from "../beats.tsx";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
+import type { Pt, Way } from "../board/measure.ts";
 import { measureOf } from "../board/measure.ts";
 import { Scene } from "../board/scene.ts";
+import type { Spots } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Model, PgState, Shape } from "../shape.tsx";
+import { FIG } from "../shape.tsx";
 import { layoutFor } from "../table.tsx";
 
 const DESK: DesignBox = (() => {
@@ -123,5 +126,39 @@ describe("a step told in the water", () => {
       for (const k of goes) expect(first.get(k.fig), `${t.key}: ${k.name}`).toBe(true), sunk++;
     }
     expect(sunk).toBeGreaterThan(0);
+  });
+});
+
+/** Whether two ways cross. */
+function cross(a: Way, b: Way): boolean {
+  const side = (u: Pt, v: Pt, w: Pt): number => (v.x - u.x) * (w.y - u.y) - (v.y - u.y) * (w.x - u.x);
+  return a.pts.some((q, i) => i > 0 && b.pts.some((z, j) => j > 0 && side(a.pts[i - 1]!, q, b.pts[j - 1]!) * side(a.pts[i - 1]!, q, z) < 0 && side(b.pts[j - 1]!, z, a.pts[i - 1]!) * side(b.pts[j - 1]!, z, q) < 0));
+}
+
+describe("two or three that attack", () => {
+  it("have no held one's line cross a free one's current, wherever each was let go", () => {
+    // Regression (2026-12-22): the kin that hold stand apart from each other, so one's line could run down through the current of the fish beside its catch.
+    const turns = told.filter((x) => x.key.startsWith("endTurn"));
+    const boards = turns.flatMap((t) => {
+      const could = boardOf(modelOf({ ...t.before, draft: null }))!.fish.filter((f) => !f.fresh && !f.tapped).slice(0, 3);
+      const m = modelOf({ ...t.before, draft: { orders: could.map((f) => ({ follower: f.id, kind: "s" as const })), spend: [] } });
+      return could.length < 3 ? [] : [{ m, b: boardOf(m)! }];
+    });
+    const kin = boards.flatMap((x) => x.b.kin).find((k) => k.holds !== null)!;
+    const { m, b } = boards[0]!;
+    const out = b.fish.filter((f) => f.order.kind === "s");
+    let pairs = 0;
+    for (const held of [1, 2]) for (let i = 0; i < 24; i++) {
+      const spots: Spots = new Map(out.map((f, j) => [f.id, { x: (0.13 + i * 0.618 + j * 0.37) % 1, y: (0.41 + i * 0.414 + j * 0.29) % 1, side: 1, at: j + 1 }]));
+      const holding = out.slice(0, held).map((f, j) => ({ ...kin, uid: 90 + j, fig: FIG.foe(90 + j), holds: { ...kin.holds!, fish: f.id } }));
+      const s = new Scene({ ...b, kin: holding, fish: b.fish.map((f) => (out.includes(f) ? { ...f, strike: { n: 5, at: "h" as const } } : f)) }, measureOf(layoutFor(m, DESK)!.stage, false), spots);
+      s.settle();
+      for (let k = 0; k < 90; k++) s.step(0.016);
+      for (const [id, run] of s.runs) for (const stop of s.stops.values()) if (run.way !== null && stop.way !== null && stop.fish !== id) {
+        pairs++;
+        expect(cross(run.way, stop.way), `${held} held, places ${i}`).toBe(false);
+      }
+    }
+    expect(pairs).toBeGreaterThan(20);
   });
 });

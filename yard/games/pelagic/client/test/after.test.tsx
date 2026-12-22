@@ -37,7 +37,7 @@ import type { FallEv, Keyword, Told, ToldOf } from "../../mechanics/types.ts";
 import { FALL, FALL_EV, payloadText } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import type { After, FallPayload, Outcome, PgState, Shape } from "../shape.tsx";
-import { VALUE } from "../shape.tsx";
+import { VALUE, mechOf } from "../shape.tsx";
 import { dice, loose, looseOrders } from "./loose.ts";
 import { afterOf, orderOf, outcomeOf, played, problemIn, quiet } from "../turn.tsx";
 
@@ -239,8 +239,12 @@ describe("the numbers on the board before END TURN", () => {
         for (const [uid, f] of Object.entries(a.foes)) {
           const e = at.inner.screen.screen === "encounter" ? at.inner.screen.enc.enemies.find((x) => (x.uid as number) === Number(uid)) : undefined;
           if (Number(uid) === hunter && f.hp !== e?.hp) always.set(VALUE.foeAfter(Number(uid)), String(f.hp));
-          if (Number(uid) !== hunter && f.eats > 0) always.set(VALUE.foeEats(Number(uid)), String(f.eats));
         }
+        // What each that shows Eat gets, the hunter too, and 0 where nothing is left for it; one that is dead by then gets none.
+        for (const x of o.eats) if (x.foe === hunter || a.foes[x.foe]?.dies === null) always.set(VALUE.foeEats(x.foe), String(x.n));
+        // On a phone what a kin grows to says that it eats.
+        const grows = o.eats.filter((x) => x.foe !== hunter && x.n > 0 && x.body !== null).map((x) => VALUE.foeEats(x.foe));
+        const frenzy = mechOf(engine.observe(at))!.fall.hunter?.stage === 3;
         for (const [id, f] of Object.entries(a.followers)) {
           const body = o.strikers[Number(id)] ?? f.body;
           const now = fallOf(quiet(at.inner))!.followers.find((x) => x.id === Number(id))!;
@@ -248,6 +252,8 @@ describe("the numbers on the board before END TURN", () => {
           always.set(VALUE.powerThen(Number(id)), String(body.power));
           always.set(VALUE.toughnessThen(Number(id)), String(body.toughness - now.damage));
         }
+        // In its frenzy every strike that lands on her says its number.
+        if (frenzy) for (const x of o.strikes) if (x.comes && x.reaches > 0) always.set(VALUE.reaches(x.ref), `−${x.reaches}`);
         const math = new Map(always);
         for (const [id, f] of Object.entries(a.followers)) {
           if (f.strike !== null) math.set(VALUE.strikes(Number(id)), String(f.strike.n));
@@ -257,7 +263,8 @@ describe("the numbers on the board before END TURN", () => {
         for (const x of o.strikes) if (x.comes) math.set(VALUE.reaches(x.ref), x.reaches > 0 ? `−${x.reaches}` : "0");
         const verdict = hunter !== null && a.foes[hunter]?.dies != null && a.hp > 0 ? "wins" : a.hp === 0 ? "dies" : null;
         verdicts[verdict ?? "none"]++;
-        for (const box of [boxOf(1440, 900, "desk"), boxOf(844, 390, "phone")]) for (const [on, want] of [[false, always], [true, math]] as const) {
+        for (const box of [boxOf(1440, 900, "desk"), boxOf(844, 390, "phone")]) for (const [on, all] of [[false, always], [true, math]] as const) {
+          const want = new Map([...all].filter(([k]) => box.form === "desk" || !grows.includes(k)));
           live.setMath(on);
           const html = pageOf(at, box);
           const where = `fight ${from}: ${payloadText(d)} at ${box.size.w}x${box.size.h}${on ? " with MATH" : ""}`;
