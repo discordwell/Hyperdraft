@@ -47,7 +47,8 @@ function elements(markup: string): El[] {
       continue;
     }
     if (m[1] === "/") {
-      at = at.parent ?? at;
+      // A shape's closing tag closes nothing: it was never gone into.
+      if (!VOID.has(m[2]!.toLowerCase())) at = at.parent ?? at;
       continue;
     }
     const attrs: Record<string, string> = {};

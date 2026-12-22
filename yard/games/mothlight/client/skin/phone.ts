@@ -142,7 +142,7 @@ const CSS = `
 .ph-stop-word[data-end] { top: 100%; width: 92px; white-space: normal; text-wrap: balance; text-align: center; }
 .ph-note { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 17px; color: rgb(${LAMP}); ${RIM} }
 .ph-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 14px; padding: 6px 12px; ${RIM} }
-.ph-foot::before { content: ""; position: absolute; z-index: -1; left: ${-PAST}px; right: ${-PAST}px; top: -14px; bottom: ${-PAST}px; background: linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.82) 22px); }
+.ph-foot::before { content: ""; position: absolute; pointer-events: none; z-index: -1; left: ${-PAST}px; right: ${-PAST}px; top: -14px; bottom: ${-PAST}px; background: linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.82) 22px); }
 .ph-foot { isolation: isolate; }
 .ph-foot > :is(button.go, button.quiet) { flex: none; min-width: 116px; min-height: calc(48px * var(--k, 1)); border-radius: 999px; font-size: 19px; line-height: 1; }
 .ph-foot > button.go, .ph-dark button.go { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; box-shadow: 0 0 20px rgba(${LAMP}, 0.32); }

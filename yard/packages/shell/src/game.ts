@@ -968,9 +968,9 @@ export type CardSlots = {
    */
   readonly frame?: "rarity" | "game";
   /**
-   * How large a held card's upgrades are drawn on a desk, in design px, for a game that offers its cards large; its
-   * explanation then stands beside the card where a side has room, so the two are read together. Absent: the shell's
-   * sizes, and the place of any explanation.
+   * The size a held card's upgrades are laid out at on a desk, in design px, for a game that offers its cards large: each
+   * is drawn from there as large as the card it is of (never smaller than this), and its explanation stands beside the
+   * card where a side has room, so the two are read together; the card is marked `data-held-card` meanwhile. Absent: the shell's sizes, and the place of any explanation.
    */
   readonly upgrade?: { readonly w: number; readonly h: number };
 };
@@ -1146,6 +1146,8 @@ export type IntroScreen = {
   readonly picture: string;
   /** The words under the picture, in order. */
   readonly lines: readonly IntroLine[];
+  /** The painting's own shape, width over height, where it is not the plate's (1672 by 941): its frame takes it, and none of the painting is cut. */
+  readonly aspect?: number;
 };
 
 /**
@@ -1167,6 +1169,8 @@ export type Intro = {
    * Absent: none, the introduction from the box's top.
    */
   readonly phoneBar?: number;
+  /** The same on the desk (app/Intro.tsx `introLayout`): the height in design px of the bar the game draws over the introduction. Absent: none. */
+  readonly bar?: number;
 } & (
   | {
       /** The page's words, a short paragraph each. */
@@ -1181,7 +1185,7 @@ export type Intro = {
 );
 
 /** An intro's screens: its own, or its one page of words as one screen with no picture. */
-export function introScreens(intro: Intro): readonly { readonly picture: string | null; readonly lines: readonly IntroLine[] }[] {
+export function introScreens(intro: Intro): readonly { readonly picture: string | null; readonly lines: readonly IntroLine[]; readonly aspect?: number }[] {
   return intro.screens ?? [{ picture: null, lines: intro.lines }];
 }
 

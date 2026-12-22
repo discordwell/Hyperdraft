@@ -178,11 +178,15 @@ function thingsOf(source: PlanSource, own: OwnPlan, pooled: ReadonlySet<string>)
   return [...cards, ...relics, ...(own.things ?? [])];
 }
 
-/** The cards and relics of the content that the plan says nothing of: no offer brings them, the deck does not start with them, and `own.from` is silent. */
+/**
+ * The cards and relics of the content that the plan says nothing of: no offer brings them, the deck does not start with them, and
+ * `own.from` is silent. A relic whose own place is nowhere (core's `RelicPlace`) is out of the game by its own word, and is none of them.
+ */
 export function unplanned(source: PlanSource, plan: RunPlan): string[] {
   const said = new Set(plan.things.map((t) => t.id));
   const cards = Object.values(source.game.content.cards).filter((c) => c.type !== "junk");
-  return [...cards.map((c) => cardId(c.id)), ...Object.values(source.game.content.relics).map((r) => relicId(r.id))].filter((id) => !said.has(id));
+  const relics = Object.values(source.game.content.relics).filter((r) => r.place?.at !== "none");
+  return [...cards.map((c) => cardId(c.id)), ...relics.map((r) => relicId(r.id))].filter((id) => !said.has(id));
 }
 
 // ---------------------------------------------------------------------------
@@ -286,6 +290,15 @@ function comes(game: Game, draws: readonly Draw[]): Pick<Offer, "improved" | "no
   return { note: `A card comes at ${says.join("; at ")}.` };
 }
 
+/** How many cards a fight's own page shows where the game's module counts them by how it was fought (core `Mechanic.offer`), that rule, and what the odds on the page count. */
+function earned(game: Game, tier: CaseTier, draws: readonly Draw[]): { readonly span: NonNullable<Offer["span"]>; readonly says: string; readonly odds: string } | null {
+  const offer = game.rules.mechanics.defining.offer;
+  const span = offer?.span(game, tier);
+  if (offer === undefined || span === undefined || span.least === span.most) return null;
+  const n = draws.reduce((a, d) => a + (d.times ?? 1), 0);
+  return { span, says: offer.says, odds: `The chances on this page count ${n} a ${wordsOf(game).fight}.` };
+}
+
 /** A page of cards by act, as the game's module has it where it weighs them. */
 function pageOffers(r: Reader, tier: CaseTier, at: readonly ActNo[], every: number): Offer[] {
   return byAct(
@@ -294,9 +307,11 @@ function pageOffers(r: Reader, tier: CaseTier, at: readonly ActNo[], every: numb
       const drawn = pageDraws(r, tier);
       const own = r.own.page?.(drawn, tier, act);
       const draws = own?.draws?.map((d) => (d.odds === undefined ? d : { ...d, odds: fitted(r, d.pool, d.odds) })) ?? drawn;
+      if (draws.length === 0) return null;
       const came = comes(r.game, draws);
-      const note = [came.note, own?.note].filter((n) => n !== undefined).join(" ");
-      return draws.length === 0 ? null : { how: "choose", ...came, ...own, ...(note === "" ? {} : { note }), draws };
+      const counted = earned(r.game, tier, draws);
+      const note = [counted?.says, came.note, own?.note, counted?.odds].filter((n) => n !== undefined).join(" ");
+      return { how: "choose", ...came, ...(counted === null ? {} : { span: counted.span }), ...own, ...(note === "" ? {} : { note }), draws };
     },
     every,
   );
