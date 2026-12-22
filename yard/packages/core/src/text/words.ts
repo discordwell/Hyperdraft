@@ -6,6 +6,7 @@
 // The case track's and the risk resource's own words (steps, symbols, the spend, Drunk) are their mechanic's, and move
 // with it behind the mechanic contract (X4).
 
+import type { PassPay } from "../content.ts";
 import type { Game } from "../rules.ts";
 
 export type Words = {
@@ -325,6 +326,13 @@ export function payWithoutZero(says: string, gold: number): string {
   const at = Math.min(...ends);
   return says.slice(at + (says.startsWith(", ", at) ? 2 : 5));
 }
+
+/**
+ * What passing a card pays (rewards.ts `passPay`) in the game's words, each part with its sign: "+2 health, +5 gold". A
+ * part that pays nothing now is not said.
+ */
+export const passSaid = (pay: PassPay, w: Pick<Words, "money" | "health" | "heroHealth">): string =>
+  [...(pay.health > 0 ? [`+${pay.health} ${heroHealthWord(w)}`] : []), ...(pay.gold > 0 ? [`+${pay.gold} ${moneyWord(w)}`] : [])].join(", ");
 
 /** The player's Block by the game's word for it. */
 export const blockWord = (w: Words): string => w.block ?? "Block";

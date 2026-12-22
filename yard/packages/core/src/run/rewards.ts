@@ -1,7 +1,7 @@
 // Closing a case and its rewards (rules 96, 100-102, 123-125). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
-import type { ByRarity, CaseTier, EndingSays, EndingSlot, Line, PlayableCardDef, RelicRarity, StopDoes } from "../content.ts";
+import type { ByRarity, CaseTier, EndingSays, EndingSlot, Line, PassPay, PlayableCardDef, RelicRarity, StopDoes } from "../content.ts";
 import { goldRange } from "../content.ts";
 import type { RelicId } from "../ids.ts";
 import type { Effect } from "../ops.ts";
@@ -500,6 +500,18 @@ function mayLeave(game: Game, choice: RewardChoice["choice"]): boolean {
   return choice === "prizeRelic" || (choice !== "card" && game.content.leaveRelics === "any");
 }
 
+/**
+ * What passing `choice` pays as the run stands (content `Economy.passPays`): the health she gains now, none when whole,
+ * and the money. The page reads it before the press and the press pays it, so the two are one number. Null where a pass
+ * gains nothing: a game that pays none, a relic choice, the run's own first choice.
+ */
+export function passPay(game: Game, run: RunState, choice: RewardChoice): PassPay | null {
+  const pays = game.content.economy.passPays;
+  if (pays === undefined || choice.choice !== "card" || choice.opening === true) return null;
+  const pay = { health: Math.min(pays.health, run.maxHp - run.hp), gold: pays.gold };
+  return pay.health > 0 || pay.gold > 0 ? pay : null;
+}
+
 /** Answers the open choice and opens the next; when none is left, follow-ups join (leads.addFollowUps) and the day ends, the act moves on, or the run is won. */
 export function rewardAction(sim: Sim, action: Action): void {
   const screen = sim.state.screen;
@@ -516,7 +528,13 @@ export function rewardAction(sim: Sim, action: Action): void {
   } else if (head.choice !== "card" && action.t === "takeRelic") {
     if (!head.options.includes(action.relic)) throw new Error(`relic ${action.relic} is not offered`);
     giveRelic(sim, action.relic);
-  } else if (!(head.choice === "card" && action.t === "skipCard") && !(mayLeave(sim.game, head.choice) && action.t === "leaveRelic")) {
+  } else if (head.choice === "card" && action.t === "skipCard") {
+    const pay = passPay(sim.game, sim.state.run, head);
+    if (pay !== null) {
+      healRun(sim, pay.health);
+      if (pay.gold > 0) gainGold(sim, pay.gold);
+    }
+  } else if (!(mayLeave(sim.game, head.choice) && action.t === "leaveRelic")) {
     throw new Error(`${action.t} does not answer a ${head.choice} choice`);
   }
   screen.queue.shift();
