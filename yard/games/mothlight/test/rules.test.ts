@@ -539,6 +539,7 @@ describe("10. Happens twice", () => {
   it("doubles every third card of the turn, plays before it counted; upgraded it counts on", () => {
     const s = play(fight(["third", "dust", "fold", "fold", "fold", ...FILL], { relics: ["star", "clock"] }), "play:1", "play:2", "play:3");
     expect(page(s).block).toBe(2 + 12);
+    expect([s, play(s, "play:4")].map((x) => wickOf(page(x))!.third)).toEqual([3, 2]);
     const on = play(fight(["third+", "fold", "fold", "fold", "fold", ...FILL], { relics: ["star"] }), "play:1", "endTurn:");
     const first = page(on).hand[0]!.uid;
     const second = page(on).hand[1]!.uid;
