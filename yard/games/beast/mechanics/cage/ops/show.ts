@@ -38,7 +38,7 @@ import { SHOW_KINDS } from "../pool/show.ts";
 import { BAR, BLOCK, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
-import type { Family, Points, Quantity, TrophyRule, WordAct } from "./family.ts";
+import type { Family, Points, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
 import { famOf } from "./index.ts";
 
 /** The family's fight state (`CageState.fam.show`). */
@@ -218,6 +218,12 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     default:
       return null;
   }
+}
+
+/** What a word that counts would give now, as `apply` reads it (ops/family.ts `Family.now`). */
+function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
+  if (fight === null) return null;
+  return ev === "blockByHype" ? n * fight.kit.hype() : null;
 }
 
 // ---- the worth -------------------------------------------------------------------------------------------------------
@@ -438,6 +444,7 @@ export const show: Family = {
   apply,
   text,
   worth,
+  now,
   grows: GROWS,
   line,
   counts,

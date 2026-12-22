@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EnemyUid, GameState } from "../../../../packages/core/src/index.ts";
-import { cardTextAt } from "../../../../packages/core/src/index.ts";
+import { cardTextAt, observe } from "../../../../packages/core/src/index.ts";
 import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
 import { game } from "../../content/index.ts";
 import { COUNTED, STARSTRUCK } from "../../content/keys.ts";
@@ -20,7 +20,7 @@ import { POOL_WORDS, key } from "../../mechanics/types.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import { T, terms } from "../../wiki/terms.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
-import { cageIn, deckOf, edit, endTurn, fightOf, frightOf, inHand, play, putIn, read, stacksOn, thingAt, toHand } from "../helpers/cage-fixture.ts";
+import { cageIn, deckOf, edit, endTurn, fightOf, fixture, frightOf, inHand, play, putIn, read, stacksOn, thingAt, toHand } from "../helpers/cage-fixture.ts";
 import type { Room, ThingSpec } from "../helpers/fake-room.ts";
 import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
 
@@ -411,6 +411,35 @@ describe("Lose Count takes off what has grown", () => {
     const him = thingAt(s, 0);
     const after = cast(s, "lose_count", him);
     expect([stacksOn(after, him, COUNTED), hitsFor(s), hitsFor(after)]).toEqual([0, 6 + 5, 6]);
+  });
+});
+
+// ---- the number now --------------------------------------------------------------------------------------------------
+
+describe("the number a count makes now is on the card's face in the hand", () => {
+  /** A hand card's words as every screen reads them. */
+  const words = (s: GameState, k: KindKey): string => {
+    const enc = observe(fixture, s).screen;
+    if (enc.view !== "encounter") throw new Error("no fight");
+    return enc.hand.find((c) => c.uid === inHand(s, k)[0])!.text;
+  };
+
+  it("Short Circuit's better face says what the room's Starstruck makes it, and lands that", () => {
+    const s = fight("mixed", [["short_circuit", 1]], (es) => es.enc.enemies.forEach((e, i) => void ((e.statuses as unknown as Record<string, number>)[STARSTRUCK] = i)));
+    expect(words(s, "short_circuit")).toContain("and 6 more for each Starstruck on any loose thing, then take them all off (23 now).");
+    const eyes = thingAt(s, 0);
+    expect(frightOf(cast(s, "short_circuit", eyes), eyes)).toBe(23 + 2);
+  });
+
+  it("Free Samples' better face says its Block for what is loose, and gives that", () => {
+    const s = fight("mixed", [["free_samples", 1]], (es, c) => putIn(es, c, es.enc.enemies[2]!.uid));
+    expect(words(s, "free_samples")).toContain("Gain 3 Block for each loose thing (6 now).");
+    expect(read(cast(s, "free_samples")).enc.player.block).toBe(6);
+  });
+
+  it("a count on the thing he has not aimed at yet says no number", () => {
+    const s = fight("mixed", [["got_you", 1], "shout_out", ["selfie", 1], ["lose_count", 1], ["prize", 1], "over_shoulder"], (es) => void ((es.enc.enemies[0]!.statuses as unknown as Record<string, number>)[STARSTRUCK] = 2));
+    for (const k of ["got_you", "shout_out", "selfie", "lose_count", "prize", "over_shoulder"] as const) expect([k, words(s, k)]).toEqual([k, expect.not.stringContaining("now)")]);
   });
 });
 

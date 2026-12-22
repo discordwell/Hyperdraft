@@ -17,10 +17,10 @@
 // This file reads the fight through the rules (rules.ts), the port (port.ts) and the data (data.ts), and never through
 // index.ts: index.ts reads `CAGE_RULES` as it loads, so a cycle through it would read the list before it is made.
 
-import type { Amount, CardDef, EncSim, EnemyDef, EnemyId, Game, Json, MechEvent, MechRule, Op, TextCtx, Words } from "../../../../packages/core/src/index.ts";
-import { blockWord, faceOf, hitFactors, quantity, sentence, wordsOf } from "../../../../packages/core/src/index.ts";
+import type { Amount, CardDef, CardFace, CardNow, EncSim, EnemyDef, EnemyId, Game, Json, MechEvent, MechRule, Op, TextCtx, Words } from "../../../../packages/core/src/index.ts";
+import { blockWord, faceOf, hitFactors, partsNow, quantity, sentence, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { BuiltTrophyKey, CagePort, CageState, CageTuning, DoorPayload, IdleWhy, PoolCardEv, RuleCtx, ThingClass, ThingView } from "../types.ts";
-import type { TrophyKey } from "../types.ts";
+import type { CageRun, TrophyKey } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
 import { TROPHY_NUMBERS } from "../../content/relics.ts";
@@ -30,13 +30,14 @@ import { story } from "../../bible/story.ts";
 import { GIVEAWAY_TROPHIES } from "./ops/giveaway.ts";
 import { cageOps, trophiesOf } from "./data.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
+import type { WordNow } from "./ops/family.ts";
 import { guestTip } from "./ops/crowd.ts";
 import { CREEPED_TIP, asFright } from "./ops/dread.ts";
 import { jitteryTip } from "./ops/marks.ts";
 import { cagePort } from "./port.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
-import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, pickLock, pickRunners, pushOf, short, spareShare, spookedOn } from "./rules.ts";
+import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, kitOf, pickLock, pickRunners, pushOf, short, spareShare, spookedOn } from "./rules.ts";
 import { CAGE_POOL, CAGE_TUNING, burstFright, cageTuning, popperRule } from "./tuning.ts";
 
 // ---- numbers, fractions and lists as a person says them -----------------------------------------------------------
@@ -315,14 +316,14 @@ const CASHED: Readonly<Record<string, { readonly by: string; readonly says: stri
 
 /**
  * A card that hits more than once (ops/aims.ts `aimAgain`) is its act written once for each hit: the act of one hit, how
- * many there are, and what the card does after them; null for a card that hits once.
+ * many there are, and where on its face the last one ends; null for a card that hits once.
  */
-function hitsOf(effect: readonly Op[]): { readonly act: readonly Op[]; readonly times: number; readonly after: readonly Op[] } | null {
+function hitsOf(effect: readonly Op[]): { readonly act: readonly Op[]; readonly times: number; readonly end: number } | null {
   const again = effect.flatMap((op, i) => (op.op === "mech" && op.id === CAGE && op.ev === "aimAgain" ? [i] : []));
   if (again.length === 0) return null;
   const first = effect.findIndex((op) => op.op === "mech" && op.id === CAGE && op.ev === "aimed") + 1;
   const act = effect.slice(first, again[0]);
-  return { act, times: again.length + 1, after: effect.slice(again[again.length - 1]! + 1 + act.length) };
+  return { act, times: again.length + 1, end: again[again.length - 1]! + 1 + act.length };
 }
 
 /** A whole number's words as core words an amount: "6 bars", or the amount per a count as core says it. */
@@ -377,14 +378,61 @@ function otherClause(tc: TextCtx, op: Extract<Op, { op: "mech" }>, held: readonl
   return m?.cardOp === undefined ? op.ev : m.cardOp.text(op.ev, op.n, quantityOf(tc, op.n), { game: tc.game, held });
 }
 
+/** A clause of a card as its face says it: its last operation by its place on the face, and the floor's before it where one clause says both. */
+type Clause = { ev: string; text: string; op: number; floor: number | null };
+
+/**
+ * The number a count makes now, on a card's face (the cards round, 2026-12-22): the operation that counts, by its place
+ * on the face, the floor's said with it, and the whole the play would give for both.
+ */
+export type AmountNow = { readonly op: number; readonly floor: number | null; readonly n: number };
+
+/** What word `ev` would give now, or null for a word that counts nothing known now. */
+const giveNow = (ev: string): ((n: number, p: WordNow) => number | null) | undefined => {
+  const now = familyOf(ev)?.now;
+  return now === undefined ? undefined : (n, p) => now(ev as PoolCardEv, n, p);
+};
+
+/** Reads what the operation at a place of a card's face would give now, the card read in `now`. */
+function readerNow(face: CardFace, now: CardNow): (op: number) => number | null {
+  const { run, fight, inHand } = now;
+  const parts = fight === null || inHand === null ? null : partsNow(fight, inHand);
+  const inFight = fight === null ? null : stateOf(fight);
+  const cells = [...((run.mech?.[CAGE] as unknown as CageRun | undefined)?.cells ?? []), ...(inFight?.cells ?? [])];
+  const at = (op: number): WordNow["fight"] => {
+    const es = parts?.(op);
+    const s = es === undefined ? null : stateOf(es);
+    if (es === undefined || s === null) return null;
+    const port = cagePort(es, inHand);
+    const ctx = ctxOf(es);
+    return { s, port, ctx, kit: kitOf(s, port, ctx) };
+  };
+  return (i) => {
+    const op = face.effect[i];
+    if (op === undefined || op.op !== "mech" || op.id !== CAGE || typeof op.n !== "number") return null;
+    return giveNow(op.ev)?.(op.n, { run, cells, fight: at(i) }) ?? null;
+  };
+}
+
+/** What a floor gives by itself: a cage word's number, or core's Block. */
+const floorOf = (op: Op | undefined): number => (op === undefined ? 0 : op.op === "block" && typeof op.amount === "number" ? op.amount : op.op === "mech" && typeof op.n === "number" ? op.n : 0);
+
+/** The clause's number now, or null where it counts nothing known now, or its count is none and the floor says it all. */
+function amountOf(face: CardFace, c: Clause, read: (op: number) => number | null): AmountNow | null {
+  const got = read(c.op);
+  if (got === null || (c.floor !== null && got === 0)) return null;
+  return { op: c.op, floor: c.floor, n: got + (c.floor === null ? 0 : floorOf(face.effect[c.floor])) };
+}
+
 /**
  * A card's whole words at a tier (13.1 `cardText`), or null for a card the cage does not word (junk, and a card that
  * carries no cage word). Sentences in this order: another module's word first (a dare card opens with its dare), then
  * each of its operations in order (a power's rule leads its face), a reader said with its floor; "Used up." where the
  * face is used up; "Stays in your hand." where it stays (core `pocket`); its Loud last, "Loud N." or "Quiet.". `aimed` leads an aimed card's face and says nothing: the first
- * aimed word names "a thing", and the words after it say "it".
+ * aimed word names "a thing", and the words after it say "it". Read in a run or a fight (`now`), a clause that counts
+ * something ends with the whole it would give now.
  */
-export function cageCardText(game: Game, card: CardDef, tier: number, held?: readonly string[]): string | null {
+export function cageCardText(game: Game, card: CardDef, tier: number, held?: readonly string[], now?: CardNow): string | null {
   if (card.type === "junk") return null;
   const face = tier > 0 ? card.upgraded : card.base;
   const isCage = (op: Op): op is Extract<Op, { op: "mech" }> => op.op === "mech" && op.id === CAGE;
@@ -393,17 +441,19 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
   const said = saidIn(game, held);
   const aimedCard = face.effect.some((op) => isCage(op) && op.ev === "aimed");
   const lead: string[] = [];
-  const body: { ev: string; text: string }[] = [];
+  const body: Clause[] = [];
   let loud: string | null = null;
   let named = false;
   const hits = hitsOf(face.effect);
   if (hits !== null) {
     // One hit's acts in one clause, what a mark does left to its own tip, then how many there are.
     const act = hits.act.flatMap((op, i) => (isCage(op) ? [clauseOf(op.ev, typeof op.n === "number" ? op.n : 0, quantityOf(tc, op.n), i === 0 ? "a thing" : "it", said).split(":")[0]!] : [chassisClause(tc, op)]));
-    body.push({ ev: "aimAgain", text: `${act.join(" and ")}, ${timesWord(hits.times)}` }, { ev: "aimAgain", text: "each time counts as a card you aim at it" });
+    const last = { ev: "aimAgain", op: hits.end - 1, floor: null };
+    body.push({ ...last, text: `${act.join(" and ")}, ${timesWord(hits.times)}` }, { ...last, text: "each time counts as a card you aim at it" });
     named = true;
   }
-  for (const op of hits?.after ?? face.effect) {
+  for (const [i, op] of face.effect.entries()) {
+    if (i < (hits?.end ?? 0)) continue;
     if (op.op !== "mech") {
       // A3 r2 (judge-true-text TT-6): Gift Card's draw and Block are one sentence, so it does not open "Draw a card." as
       // Encore and Check the Locks do, which stay (page.look-alike).
@@ -411,6 +461,7 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
       if (op.op === "block" && prev !== undefined && prev.ev === "draw" && body.length === 1) {
         prev.text = `${prev.text} and ${coreClause(tc, op)}`;
         prev.ev = "block";
+        prev.op = i;
         continue;
       }
       // A put-back after a draw, one sentence: "on top" is of the pile just drawn from, and Triple Dog Dare's last words
@@ -418,9 +469,10 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
       if (op.op === "topdeck" && prev !== undefined && prev.ev === "draw") {
         prev.text = `${prev.text}, then put ${op.n === 1 ? "a card" : `${op.n} cards`} back on top for next turn`;
         prev.ev = op.op;
+        prev.op = i;
         continue;
       }
-      body.push({ ev: op.op, text: chassisClause(tc, op) });
+      body.push({ ev: op.op, text: chassisClause(tc, op), op: i, floor: null });
       continue;
     }
     if (!isCage(op)) {
@@ -447,6 +499,7 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
     if (more !== undefined && last !== undefined && last.ev === more.floor) {
       last.text = `${last.text}, and ${times === 1 ? q(() => "") : k * times} more ${more.each}`;
       last.ev = op.ev;
+      [last.floor, last.op] = [last.op, i];
       continue;
     }
     const cashed = CASHED[op.ev];
@@ -460,6 +513,7 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
     if (op.ev === "hypeByNoise" && last !== undefined && last.ev === "hype") {
       last.text = `${last.text}, and Hype equal to ${k === 100 ? "all the big noise this turn" : shareOf(k, "the big noise this turn")}`;
       last.ev = op.ev;
+      [last.floor, last.op] = [last.op, i];
       continue;
     }
     // A3 r1 (the fixer's F2): Squeeze In's floor of bars and its share of the push, one clause, so a used-up card does not
@@ -467,28 +521,38 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
     if (op.ev === "barsByPush" && last !== undefined && last.ev === "bars") {
       last.text = `${last.text}, and bars equal to ${shareOf(k, "the push in the cage")}`;
       last.ev = op.ev;
+      [last.floor, last.op] = [last.op, i];
       continue;
     }
     // Lights Flicker's stack and its cash-in, one sentence, so its last words stay on the card in a full hand.
     if (op.ev === "tickNow" && last !== undefined && last.ev === "creepLoose") {
       last.text = `${last.text}, then turn all Creeped Out into ${asFright(k)}`;
       last.ev = op.ev;
+      last.op = i;
       continue;
     }
     // What a calm pays, said with the floor before it: Hold Still's bars, Quiet on Set!'s card (LN743).
     if (op.ev === "barsByCalm" && last !== undefined && last.ev === "bars") {
       last.text = `${last.text}, and as many more as ${shareOf(k, "the panic calmed")}`;
       last.ev = op.ev;
+      [last.floor, last.op] = [last.op, i];
       continue;
     }
     if (op.ev === "drawByCalm" && last !== undefined && last.ev === "draw") {
       last.text = `${last.text}, and 1 more for every ${q(() => "")} panic calmed`;
       last.ev = op.ev;
+      [last.floor, last.op] = [last.op, i];
       continue;
     }
-    body.push({ ev: op.ev, text: times === 1 ? clauseOf(op.ev, k, q, who, said) : clauseOf(op.ev, k * times, (noun) => quantity(tc, k * times, noun), who, said) });
+    body.push({ ev: op.ev, text: times === 1 ? clauseOf(op.ev, k, q, who, said) : clauseOf(op.ev, k * times, (noun) => quantity(tc, k * times, noun), who, said), op: i, floor: null });
   }
-  const sentences = [...lead, ...body.map((b) => b.text)].map(sentence);
+  // The number a count makes now, at the end of its clause: "Gain 1 Block for each Hype (6 now)."
+  const read = now === undefined ? null : readerNow(face, now);
+  const numbered = body.map((b) => {
+    const n = read === null ? null : amountOf(face, b, read);
+    return n === null ? b.text : `${b.text} (${n.n} now)`;
+  });
+  const sentences = [...lead, ...numbered].map(sentence);
   if (face.keywords.includes("exhaust")) sentences.push("Used up.");
   // A3 r1 (synthesis 9.6): core's `pocket`, a card that stays in his hand as the turn ends (Air Horn, Wall of Sound).
   // A3 r2 (judge-true-text, minor): "Stays in your hand." after the act read as the card staying once played; core's

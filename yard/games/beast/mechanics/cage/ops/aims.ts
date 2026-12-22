@@ -22,7 +22,7 @@ import type { CageState, PoolCardEv, ScalesCount, ThingView } from "../../types.
 import { POOL_WORDS, key } from "../../types.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
-import type { Family, Quantity, WordAct } from "./family.ts";
+import type { Family, Quantity, WordAct, WordNow } from "./family.ts";
 import { softenedBy } from "./marks.ts";
 
 /** The family's fight state (`CageState.fam.aims`), plain JSON. */
@@ -144,6 +144,17 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   }
 }
 
+/**
+ * What a word that counts the room would give now (ops/family.ts `Family.now`). The marks, the aims, the points lost and
+ * the move taken are its target's, so the aim's preview says those.
+ */
+function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
+  if (fight === null) return null;
+  if (ev === "scareByStars") return n * starsLoose(fight.kit.loose());
+  if (ev === "blockByLoose") return n * fight.kit.loose().length;
+  return null;
+}
+
 // ---- worth --------------------------------------------------------------------------------------------------------------
 
 /** The leaf's price of a point of nerve and a point of Hype, and the probe's fight (value.ts `FOE_HP`, `A_FIGHT`; ops/marks.ts says why they are written again). */
@@ -206,6 +217,7 @@ export const aims: Family = {
   apply,
   text,
   worth,
+  now,
   grows: GROWS,
   line,
   counts: () => [],
