@@ -9,7 +9,7 @@
 
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { CardFace, CardSlots } from "../../game.ts";
+import type { CardFace, CardMark, CardSlots } from "../../game.ts";
 import type { Says } from "../../page.ts";
 import { saysAttrs } from "../../page.ts";
 import { useForm } from "../../app/box.ts";
@@ -63,6 +63,11 @@ export type CardProps = {
    */
   readonly inSight?: number | undefined;
   /**
+   * How much of a spine's width is in sight for what the card gives (`CardFace.marks`), where that is more than its name
+   * was given: a fan's spine too narrow for its name still has room for an icon and its number. Absent, `inSight`.
+   */
+  readonly marksIn?: number | undefined;
+  /**
    * What its cost mark says playing it takes (page.ts `Says`: `costs`, of the field the cost is paid from, on its play
    * keys), so the generated sweep holds the mark to what a play takes; none for a face that is not played from here.
    */
@@ -99,6 +104,42 @@ function useFlying(uid: number): boolean {
  * the browser takes the finger's move for a pan of the page and cancels the drag a few px in.
  */
 const DRAGGED: CSSProperties = { touchAction: "none" };
+
+/**
+ * A mark's size on a spine: its number's px, the most its icon is drawn at and the least (smaller where a row holds many,
+ * then the row wraps), and the narrowest box marks are drawn in: an icon over its number.
+ */
+const MARK = { text: 19, icon: 22, iconLeast: 14, gap: 3, apart: 8, least: 30 } as const;
+
+/** `CardFace.marks` in their box: a row each, centred, a row's icons drawn as large as they all fit. */
+function Marks(props: { readonly rows: readonly (readonly CardMark[])[]; readonly left: number; readonly top: number; readonly w: number; readonly bottom: number }) {
+  return (
+    <div data-card-marks="" aria-hidden="true" style={{ position: "absolute", left: props.left, width: props.w, top: props.top, bottom: props.bottom, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-evenly", pointerEvents: "none" }}>
+      {props.rows.map((row, i) => {
+        const icons = row.filter((m) => m.glyph !== undefined).length;
+        const letters = row.reduce((n, m) => n + (m.text?.length ?? 0), 0);
+        const pairs = row.filter((m) => m.glyph !== undefined && m.text !== undefined).length;
+        const apart = pairs > 0 ? MARK.apart : MARK.gap;
+        const gaps = apart * (row.length - 1) + MARK.gap * pairs;
+        const icon = icons === 0 ? 0 : Math.max(MARK.iconLeast, Math.min(MARK.icon, Math.floor((props.w - gaps - letters * MARK.text * 0.6) / icons)));
+        return (
+          <span key={i} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", columnGap: apart, maxWidth: "100%" }}>
+            {row.map((m, k) => (
+              <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: MARK.gap }}>
+                {m.glyph !== undefined && <Glyph name={m.glyph} size={icon} />}
+                {m.text !== undefined && (
+                  <span className="display" style={{ fontSize: MARK.text, lineHeight: 1 }}>
+                    {m.text}
+                  </span>
+                )}
+              </span>
+            ))}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
 
 /** The frame: a rounded box (radius r) inside a w by h box, inset by half the stroke. */
 export function framePath(w: number, h: number, s: number, r: number): string {
@@ -527,6 +568,8 @@ export function Card(props: CardProps) {
   if (props.faceDown === true) return <CardBack w={w} h={h} />;
   const stroke = 3;
   const pad = narrow ? 5 : 7;
+  const marksIn = props.marksIn ?? props.inSight ?? 0;
+  const given = props.spine === true && f.marks !== undefined && marksIn - 2 * pad >= MARK.least ? f.marks : null;
   const band = slots?.band === undefined ? 0 : narrow ? 26 : 30;
   const disc = narrow ? 22 : 26;
   const nameStep = names[now.name]!;
@@ -622,8 +665,10 @@ export function Card(props: CardProps) {
           {slots.band(f)}
         </div>
       )}
+      {/* A spine with room for it: what the card gives, under its name or its cost, where the game says it (CardFace.marks). */}
+      {given !== null && <Marks rows={given} left={pad} top={pad + (named === null ? disc + 2 : Math.max(disc, 32) + 2)} w={marksIn - 2 * pad} bottom={pad} />}
       {/* A spine: under the cost, the card's glyph, on the card's own ink, where the fan leaves it in sight. */}
-      {props.spine === true && f.glyph !== null && (
+      {props.spine === true && f.glyph !== null && given === null && (
         <span data-card-spine="" style={{ position: "absolute", left: pad, top: pad + disc + 10, width: disc, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
           <Glyph name={f.glyph} size={disc} />
         </span>
