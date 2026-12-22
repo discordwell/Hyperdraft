@@ -25,3 +25,7 @@ export const hashed = (path: string, hash: string): string => `assets/${path.rep
 
 /** A file's name without its folder, its hash and its ending: "card.jab". */
 export const nameOf = (url: string): string => NAMED.exec(url.slice(url.lastIndexOf("/") + 1))?.[1] ?? "";
+
+/** The small copies (small-copy.ts): the largest window each kind's fills, in the screen's own pixels, and what its name adds to its painting's. */
+export const SMALL = { card: { w: 320, h: 160 }, bust: { w: 160, h: 160 } } as const;
+export const SMALL_NAME = "small";

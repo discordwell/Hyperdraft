@@ -326,7 +326,7 @@ export function termsFor(g: Game): GameTerms {
       name: "Trick",
       kind: "term",
       forms: ["trick", "tricks"],
-      short: "A card that puts its symbols on the bar as well as its points in your line. A card with no symbol is plain.",
+      short: "A card that puts a symbol on the bar: a spin, a grind, a hand trick or a flip. An Ollie puts none: it is a plain card, and no trick.",
       rules: only("line.trick"),
     },
     { id: "bar", name: "Bar", kind: "term", forms: ["bar"], short: "Where your tricks put their symbols: spins, grinds, hand tricks and flips. It empties when you land.", rules: only("line.trick", "line.decay", "line.landing") },

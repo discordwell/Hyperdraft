@@ -36,18 +36,19 @@ import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { EncounterView } from "../../../packages/core/src/index.ts";
+import { capitalize } from "../../../packages/core/src/index.ts";
 import { sceneOf } from "../content/act1.ts";
 import { castName } from "../content/act2.ts";
 import { game } from "../content/index.ts";
 import { PARK } from "../content/park.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { cardFxOf, cardLineOf, isPlain, kindOf } from "../mechanics/line/data.ts";
-import type { Her } from "../mechanics/line/glance.ts";
+import type { Her } from "../mechanics/line/data.ts";
 import { clauseWords } from "../mechanics/line/effects.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { RunBar } from "./bar.tsx";
 import type { LineChip } from "./line.tsx";
-import { PartPops } from "./pops.tsx";
+import { PartPops, SentMark } from "./pops.tsx";
 import { LandingCount } from "./sum.tsx";
 import { LINE_UID, LandMark, Line, SkateMark, Sticker, bibleWord, featTerm, landRect, landings, lineFace, offWords, skateEnd } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
@@ -345,7 +346,7 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
 }
 
 /** What the parts she holds, on this fight's ground, change of a card in her hand. */
-export const herOf = (o: Pick<SkateObs, "run">, mech: FightMech | null): Her => ({ relics: o.run.relics.map((r) => r.relic as string), spot: mech?.line.spot.kinds[0] ?? null });
+export const herOf = (o: Pick<SkateObs, "run">, mech: FightMech | null): Her => ({ relics: o.run.relics.map((r) => r.relic as string), spot: mech?.line.spot.kinds[0] ?? null, notches: mech?.line.notches ?? {} });
 
 /** The cards of the line as its chips draw them, each with the kind its card is filed under and what it does from the line. */
 export function lineChips(v: LineView, o: SkateObs): LineChip[] {
@@ -393,7 +394,7 @@ export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] 
 export const PARK_RULE = {
   start: "At 1 health she stops. Land on her again.",
   hangs: "What holds her up hits harder every turn. Land on her again.",
-  receiver: "It takes whatever Block you have left, and wears it.",
+  receiver: "It takes the Block you have left, and hits you with half.",
 } as const;
 
 /** What one of the Last Park's two says in the fight (the bible's `a4-boss`), as captions under their name. */
@@ -442,10 +443,10 @@ export function spokenLines(line: { readonly name: string; readonly says: string
 }
 
 /** The pending choice's prompt, in the band over the sticker's place, never over the hand. */
-function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number } }) {
+function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; readonly own?: { readonly pick: string } } }) {
   return (
     <span data-region="choice" data-words="prompt" className="display" style={{ position: "absolute", right: 20, bottom: 100, fontSize: "var(--fs-lg)" }}>
-      {props.choice.choice === "topdeck" ? "On top" : "Exhaust"} <span data-value-of="choice-left">{props.choice.remaining}</span>
+      {props.choice.own !== undefined ? capitalize(props.choice.own.pick) : props.choice.choice === "topdeck" ? "On top" : "Snap"} <span data-value-of="choice-left">{props.choice.remaining}</span>
     </span>
   );
 }
@@ -573,6 +574,7 @@ export function Fight(props: Props) {
             {/* LN503: where a card held can go, a target ring at the foe's feet beside its plate's. */}
             {aimedAt && <span data-aim-ring={DROP.foe(uid)} aria-hidden="true" style={{ position: "absolute", left: f.land.x - AIM_RING / 2, top: f.land.y + LAND_OVER_FEET - AIM_RING / 4, width: AIM_RING, height: AIM_RING / 2, borderRadius: "50%", border: "3px dashed var(--hot)", boxSizing: "border-box", pointerEvents: "none", zIndex: "var(--z-live)" }} />}
             <IntentRow figure={plate.figure} intent={intentOf(e, enc)} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
+            {mech !== null && <SentMark line={mech.line} foe={uid} name={name} relics={o.run.relics} at={{ x: f.plate.x, y: f.intent.y }} size={34} />}
             <Plate plate={aimed} name={name(uid)} rect={f.plate} actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
             {/* Not while their turn replays: the next turn's marks stood at a foe's place as he lunged at her (T7 r2, looker-screen 7). */}
             {end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} rect={landRect(f)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} />}
@@ -684,7 +686,7 @@ export function Fight(props: Props) {
           ) : (
             // The newest turn's: the control is what is legal now. Drawn from the page's turn while a landing replays, it
             // stood disabled with no reason on the screen (screen.pending-choice, 110 faults; the fixer, 2026-12-15).
-            <Sticker turn={m.obs?.turn ?? null} open={(mech?.line.cards.length ?? 0) > 0} lead={mech?.line.lead ?? null} offWords={offWords(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} ready={ready} hp={m.obs?.run.hp ?? null} />
+            <Sticker turn={m.obs?.turn ?? null} open={(mech?.line.cards.length ?? 0) > 0} lead={mech?.line.lead ?? null} offWords={offWords(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={m.shell.replayKind === "other"} ready={ready} hp={m.obs?.run.hp ?? null} />
           )}
         </div>
       </div>

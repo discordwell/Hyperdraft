@@ -22,7 +22,7 @@ describe("rare relics", () => {
     expect(spendLimit(s)).toBe(3);
   });
   it("Prize Belt: a bleed-out in the enemy turn adds nothing, and last turn's spends do not carry", () => {
-    let s = begin("v4_frail", ["mark", "jab"], { relics: ["prize_belt"] });
+    let s = begin("v4_frail", ["rub_salt_in", "jab"], { relics: ["prize_belt"] });
     s = play(play(s, 1, 1), 2, 2);
     expect(spendLimit(s)).toBe(3);
     s = end(s);
@@ -275,7 +275,7 @@ describe("relics with part 4 vocabulary", () => {
     expect(my(s, "grit")).toBe(2);
   });
   it("Lead Pipe: a bleed-out in the enemy turn gives none", () => {
-    const s = end(play(begin("v4_frail", ["mark"], { relics: ["lead_pipe"] }), 1, 1));
+    const s = end(play(begin("v4_frail", ["rub_salt_in"], { relics: ["lead_pipe"] }), 1, 1));
     expect(enc(s).enemies.length).toBe(2);
     expect(my(s, "grit")).toBe(0);
   });
@@ -285,9 +285,9 @@ describe("relics with part 4 vocabulary", () => {
     const s = scryAllBack(play(begin("v4_two", ["snoop"], { relics: ["field_glasses"] }), 1));
     expect([hp(s, 1), hp(s, 2)]).toEqual([197, 197]);
   });
-  it("Field Glasses: Dragnet's Scry 3 adds 3 to its own 5", () => {
+  it("Field Glasses: Dragnet's Scry 3 adds 3 to the 3 it deals for each of the 3 cards in the window", () => {
     const s = scryAllBack(play(begin("v4_two", ["dragnet"], { relics: ["field_glasses"] }), 1));
-    expect([hp(s, 1), hp(s, 2)]).toEqual([192, 192]);
+    expect([hp(s, 1), hp(s, 2)]).toEqual([188, 188]);
   });
 
   // "At the end of your turn, if your window holds 2 or more cards, next turn, gain 1 energy."
@@ -306,8 +306,8 @@ describe("relics with part 4 vocabulary", () => {
   });
 
   // "Whenever you apply Bleeding to an enemy, deal 3 damage to it."
-  it("Switchblade: Size Him Up deals 3", () => {
-    const s = play(begin("v4_post", ["mark"], { relics: ["switchblade"] }), 1, 1);
+  it("Switchblade: A Little Pressure's Bleeding deals 3", () => {
+    const s = play(begin("v4_post", ["a_little_pressure"], { relics: ["switchblade"] }), 1, 1);
     expect(hp(s, 1)).toBe(197);
   });
   it("Switchblade: Cheap Shot is 6 + 3; Sweet Talk (Shaken) gives nothing", () => {
@@ -428,14 +428,14 @@ describe("relics with part 4 vocabulary", () => {
 
   // "At the start of your turn, if 3 or more cards are Exhausted this encounter, gain 1 energy."
   it("Ashtray: 3 Exhausted cards make next turn 4 energy", () => {
-    let s = begin("v4_post", ["knuckle_up", "double_shift", "bluff"], { relics: ["ashtray"] });
-    s = play(play(play(s, 1), 2), 3, 1);
+    let s = begin("v4_post", ["squeeze", "everybody_freeze", "bluff"], { relics: ["ashtray"] });
+    s = play(play(play(s, 1, 1), 2), 3, 1);
     s = end(s);
     expect(energy(s)).toBe(4);
   });
   it("Ashtray: 2 Exhausted cards give nothing", () => {
-    let s = begin("v4_post", ["knuckle_up", "double_shift"], { relics: ["ashtray"] });
-    s = end(play(play(s, 1), 2));
+    let s = begin("v4_post", ["everybody_freeze", "bluff"], { relics: ["ashtray"] });
+    s = end(play(play(s, 1), 2, 1));
     expect(energy(s)).toBe(3);
   });
 

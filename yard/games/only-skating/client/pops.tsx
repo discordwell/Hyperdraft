@@ -10,7 +10,8 @@ import { game } from "../content/index.ts";
 import type { PartKey } from "../content/keys.ts";
 import { fewestKind } from "../mechanics/line/data.ts";
 import { PART_ROWS, partKey } from "../mechanics/line/parts.ts";
-import { KIND_WORD } from "../mechanics/line/say.ts";
+import { KIND_WORD, numberWord } from "../mechanics/line/say.ts";
+import type { LineView } from "../mechanics/types.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
 import { ART } from "./shape.tsx";
 
@@ -22,15 +23,18 @@ const POP_MS = 1500;
 const POPS = 3;
 const POP_H = 44;
 
-/** The pops once a cue is heard: a part that did something joins those still up, over the last of them, and the oldest goes. */
+/** The pops once a cue is heard: a part that did something joins those still up, over the last of them, and the oldest goes. One still up that does it again says the two together, in its own place. */
 export function poppedAt(d: Pick<Delivered<GameEvent>, "cue" | "at" | "seq" | "replay">, pops: readonly PartPop[]): readonly PartPop[] {
   const c = d.cue;
   if (c.t !== "event" || c.event.e !== "mech" || c.event.by !== LINE || c.event.ev !== LINE_EV.fired) return pops;
   const relic = c.event.about?.relic;
   if (relic === undefined) return pops;
-  const up = pops.filter((p) => d.at - p.at < POP_MS);
+  const still = pops.filter((p) => d.at - p.at < POP_MS);
+  const same = still.find((p) => p.relic === relic);
+  const up = still.filter((p) => p !== same);
   const last = up.at(-1);
-  return [...up, { relic, n: c.event.n, at: d.at, row: last === undefined ? 0 : (last.row + 1) % POPS, k: `${d.replay}:${d.seq}` }].slice(-POPS);
+  const row = same?.row ?? (last === undefined ? 0 : (last.row + 1) % POPS);
+  return [...up, { relic, n: c.event.n + (same?.n ?? 0), at: d.at, row, k: `${d.replay}:${d.seq}` }].slice(-POPS);
 }
 
 const FRAMES = `@keyframes skate-pop { 0% { opacity: 0; transform: translateX(-10px) scale(.7) } 12% { opacity: 1; transform: none } 78% { opacity: 1; transform: none } 100% { opacity: 0; transform: translateY(-14px) } }
@@ -87,6 +91,32 @@ export function PartNote(props: { readonly part: PartKey; readonly relics: Obser
       <ThingHeld thing={{ picture: ART.part(held.relic), name: held.name, text: held.text }} size={size} />
       <b style={{ fontSize: props.phone === true ? 13 : 18 }}>{props.says ?? held.text}</b>
     </div>
+  );
+}
+
+/** What her parts change about fixing: the copies come along, and a Rest is good for more than one card. */
+export function FixNotes(props: { readonly o: Observation; readonly phone?: boolean }) {
+  const { run, screen } = props.o;
+  if (screen.view !== "study") return null;
+  const note = { relics: run.relics, phone: props.phone === true };
+  const atRest = run.map?.stops.find((s) => s.id === run.map?.at)?.kind === "rest";
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px 24px" }}>
+      <PartNote part="stencil" {...note} />
+      {atRest && <PartNote part="all_nighter" says={screen.back === true ? `Fix ${numberWord(screen.left)} cards.` : `Fix ${numberWord(screen.left)} more.`} {...note} />}
+    </div>
+  );
+}
+
+/** Beside a Bailiff's intent under the Crossed Ledger: whose his hits are now. */
+export function SentMark(props: { readonly line: LineView; readonly foe: number; readonly name: (uid: number) => string; readonly relics: Observation["run"]["relics"]; readonly at: { readonly x: number; readonly y: number }; readonly size: number }) {
+  const to = props.line.sent.find((x) => x.from === props.foe)?.to;
+  const held = props.relics.find((r) => r.relic === ("crossed_ledger" satisfies PartKey as string));
+  if (to === undefined || held === undefined) return null;
+  return (
+    <span data-sent={to} style={{ position: "absolute", left: props.at.x, top: props.at.y - props.size, zIndex: "var(--z-live)" }}>
+      <ThingHeld thing={{ picture: ART.part(held.relic), name: held.name, text: `He hits ${props.name(to)}, not you.` }} size={props.size} />
+    </span>
   );
 }
 

@@ -418,7 +418,7 @@ const KNOWN = new Set(`
   Wrapped You Your Big Four Packard Front Mr Sloane Wrapping Public Library Nothing Ball Saturday Through Men Nineteen
   An X Read Bring Who Chalk
   Crale Sons Sabo Janos Strand Lieutenant Lt Flatfoot Six Is Two Can Attack Drop Undertaker Door Sit Eat Get My
-  All And Costs Cousins Go Here Hold Last Look Out Some Take Tear Thanks There Those Want Well Where Will Would
+  All And Boots Costs Cousins Go Here Hold Last Look Out Some Take Tear Thanks There Thirty Those Want Well Where Will Would
 `.split(/\s+/).filter((w) => w !== ""));
 
 describe("names (rule 7 of section 11.2)", () => {
