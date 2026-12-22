@@ -269,8 +269,8 @@ export type LineState = {
 
 /** One item of what a landing deals, as the Land button shows it, item by item (2.3, promise 3): "17 × 1.5 + 6". */
 export type LandingItem = {
-  readonly what: "tricks" | "spin" | "plain" | "signature" | "seven20" | "codex" | "blessing" | "part" | "sand" | "mark";
-  /** The item's number: points added, or a multiplier (`spin`, `signature`, `blessing` at a share). */
+  readonly what: "tricks" | "spin" | "plain" | "seven20" | "codex" | "blessing" | "part" | "sand" | "mark";
+  /** The item's number: points added, or a multiplier (`spin`, `blessing` at a share). */
   readonly n: number;
   readonly words: string;
 };
@@ -284,8 +284,6 @@ export type Landing = {
   /** The multiplier on trick points: spin's figure and the additions for each trick and for the kinds (LN665, LN666). */
   readonly times: number;
   readonly seven20: boolean;
-  /** Fifths the signature line adds (0 to 3; promise 17). */
-  readonly signature: number;
   readonly items: readonly LandingItem[];
   /** The foes it fells, by uid, in the order it carries (promise 5); Velvet stops at 1 and nothing carries past her. */
   readonly fells: readonly number[];
@@ -479,7 +477,7 @@ export type LineView = {
 export type DebtView = {
   readonly arm: Arm;
   readonly places: readonly { readonly act: number; readonly blessing: { readonly id: BlessingId; readonly name: string; readonly god: Kind; readonly awake: boolean } | null; readonly dark: boolean }[];
-  readonly owed: readonly { readonly id: number; readonly god: Kind; readonly blessing: BlessingId | null; readonly bailiff: "standing" | "out" | null }[];
+  readonly owed: readonly { readonly id: number; readonly god: Kind; readonly blessing: BlessingId | null; readonly bailiff: "standing" | "out" | null; /** What pays it in this act (feats.ts `askWords`). */ readonly asks: string }[];
   readonly letGo: number;
   readonly seen: readonly Seen[];
   /** The gods' line said in this fight's last step, or null. */
@@ -510,8 +508,6 @@ export type LineTuning = {
   readonly closing: { readonly first: number; readonly times: number };
   /** A wipe-out: health more, and energy less next turn (2.4). */
   readonly wipeOut: { readonly hp: number; readonly energy: number };
-  /** The signature line (2.3): `step` a kind, at `at` or more of one kind with no other above `bound`; fork signature's arm caps the kinds. */
-  readonly signature: { readonly arm: "three" | "two" | "off"; readonly step: number; readonly at: number; readonly bound: number };
   /** The spots' bonuses (2.9): Block a grind symbol, saves a flip, off the closing-in hit a Grip, symbols the Ultimate bonus adds. */
   readonly spot: { readonly grindBlock: number; readonly flipSaves: number; readonly handsOff: number; readonly ultimateExtra: number };
   /** The codex arm's own line rules (3): the length rule, and Block for riding with two of a kind. */

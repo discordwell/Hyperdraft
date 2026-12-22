@@ -1,13 +1,12 @@
-// The bar (T4 unit line-bar; synthesis 2.2 to 2.5, 2.9, 3): what a play puts on it, spin's multiplier, the signature
-// line, the riding god trick and decay, on planted fights of the fixture (test/helpers/fixture.ts `plantFight`), so each
-// runs whatever state the turn's hooks are in. Promises 9, 12, 17 and 29 (spin's step, a grind spot's Block, the
+// The bar (T4 unit line-bar; synthesis 2.2 to 2.5, 2.9, 3): what a play puts on it, spin's multiplier, the riding god trick and decay, on planted fights of the fixture (test/helpers/fixture.ts `plantFight`), so each
+// runs whatever state the turn's hooks are in. Promises 9, 12 and 29 (spin's step, a grind spot's Block, the
 // Ultimate bonus); the landing's own examples are test/landing.test.ts's.
 
 import { describe, expect, it } from "vitest";
 import type { EncSim, Game, GameState } from "../../../packages/core/src/index.ts";
 import { STARTER } from "../content/keys.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
-import { applyDecay, decayOf, printOf, putOnBar, rideTrickOf, signatureFifths, spinTimes } from "../mechanics/line/bar.ts";
+import { applyDecay, decayOf, printOf, putOnBar, rideTrickOf, spinTimes } from "../mechanics/line/bar.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import type { Bar, BlessingId, DebtRun, Kind, LineState, LineTuning } from "../mechanics/types.ts";
 import { barOf, emptyBar } from "../mechanics/types.ts";
@@ -53,32 +52,6 @@ describe("spin's multiplier", () => {
     const at = (arm: "session" | "codex", n: number) => Math.round(spinTimes(T, arm, n, true) * 1000) / 1000;
     expect([1, 2, 3, 4, 5, 7].map((n) => at("session", n))).toEqual([1.333, 1.667, 2, 4.667, 5.333, 6.667]);
     expect([1, 3, 4, 5].map((n) => at("codex", n))).toEqual([1.167, 1.5, 2.333, 2.667]);
-  });
-});
-
-describe("the signature line", () => {
-  /** Promise 17's example: a fifth for each other kind beside four or more of one, none above two; none alone or for an even mix. */
-  function promise17(t: LineTuning): void {
-    expect(signatureFifths(t, bar({ spin: 4, grind: 1 }))).toBe(1);
-    expect(signatureFifths(t, bar({ spin: 5, grind: 2, hands: 2 }))).toBe(2);
-    expect(signatureFifths(t, bar({ hands: 4, spin: 1, grind: 1, flip: 1 }))).toBe(3);
-    expect(signatureFifths(t, bar({ spin: 6 })), "one kind alone").toBe(0);
-    expect(signatureFifths(t, bar({ spin: 4, grind: 3 })), "another kind above two").toBe(0);
-    expect(signatureFifths(t, bar({ spin: 4, grind: 4, hands: 4, flip: 4 })), "an even mix has no lead").toBe(0);
-    expect(signatureFifths(t, bar({ spin: 3, grind: 1, flip: 1 })), "three of a kind").toBe(0);
-  }
-
-  it("promise 17: a landing with four or more of one kind and no other above two is a fifth harder for each other kind", () => {
-    promise17(T);
-  });
-
-  it("fork signature's arms: `two` pays two other kinds at most, `off` none", () => {
-    expect(signatureFifths({ ...T, signature: { ...T.signature, arm: "two" } }, bar({ hands: 4, spin: 1, grind: 1, flip: 1 }))).toBe(2);
-    expect(signatureFifths({ ...T, signature: { ...T.signature, arm: "off" } }, bar({ spin: 4, grind: 1 }))).toBe(0);
-  });
-
-  it("break: a signature line that pays an even mix, caught by promise 17", () => {
-    failsAsExample(() => promise17({ ...T, signature: { ...T.signature, bound: 9 } }));
   });
 });
 

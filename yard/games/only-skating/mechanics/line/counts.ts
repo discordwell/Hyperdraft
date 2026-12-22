@@ -11,8 +11,8 @@
 //
 // The claims are the sentences' (11.5), placed where this engine shows each move (core `CountGate`, sim counts.ts):
 // the closing-in hit and Dead Hang's hold are the turn's end's (9.1: core has no hook at the end of the foes' turn, so
-// the hit is dealt as their turn opens), and Grip, the wipe-out and decay settle at her next turn's start. Beside a lead
-// of four, every other kind on the bar makes a landing a fifth harder (the signature line, 2.3, promise 17), so grind,
+// the hit is dealt as their turn opens), and Grip, the wipe-out and decay settle at her next turn's start. Every
+// symbol on the bar makes a landing harder (the multiplier's additions, LN665, LN666), so grind,
 // Hands and flip each claim the landing's hurt as well as their own job.
 //
 // This file does not import index.ts: index.ts reads `lineCounts()` as the engine asks, and a cycle through it would read
@@ -78,8 +78,8 @@ function kindCount(id: Kind, name: string, says: string, claims: CountClaims, me
   };
 }
 
-/** The signature line's hurt as she lands, which every kind beside a lead of four makes (2.3). */
-const SIGNATURE = { move: "hurts", when: "turn-end" } as const;
+/** Every symbol's hurt as she lands: its part of the multiplier (LN665, LN666). */
+const MIX = { move: "hurts", when: "turn-end" } as const;
 
 export function lineCounts(): readonly CountDef<LineState>[] {
   return [
@@ -129,7 +129,7 @@ export function lineCounts(): readonly CountDef<LineState>[] {
       {
         raisedBy: ["card"],
         loweredBy: ["turn"],
-        does: [{ move: "guards", when: "card" }, { move: "guards", when: "turn-start" }, { move: "guards", when: "turn-end" }, SIGNATURE],
+        does: [{ move: "guards", when: "card" }, { move: "guards", when: "turn-start" }, { move: "guards", when: "turn-end" }, MIX],
       },
       "grind",
     ),
@@ -141,7 +141,7 @@ export function lineCounts(): readonly CountDef<LineState>[] {
       {
         raisedBy: ["card"],
         loweredBy: ["turn"],
-        does: [{ move: "guards", when: "turn-end" }, SIGNATURE],
+        does: [{ move: "guards", when: "turn-end" }, MIX],
       },
       "Hands",
     ),
@@ -153,7 +153,7 @@ export function lineCounts(): readonly CountDef<LineState>[] {
       {
         raisedBy: ["card"],
         loweredBy: ["turn"],
-        does: [{ move: "count", when: "turn-start" }, SIGNATURE],
+        does: [{ move: "count", when: "turn-start" }, MIX],
       },
       "flip",
     ),

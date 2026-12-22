@@ -395,7 +395,6 @@ describe("the line's rules", () => {
     expect(text("line.closing")).toContain("2, then 4, 8, 16, doubling each turn");
     expect(text("line.closing")).toContain("Your Block stops it.");
     expect(text("line.wipe-out")).toContain("you lose 4 more health and have one energy less next turn. You keep the line.");
-    expect(text("line.signature")).toBe("Signature line: four or more of one kind, and no other kind above two. That landing is a fifth harder for each other kind on the bar.");
     expect(text("line.spot-grind")).toBe("At a grind spot, gain 3 Block for each grind you put on the bar.");
     for (const k of ["line.last-rail", "line.dead-hang", "line.four-under", "line.lead"]) expect(rules.map((r) => r.id)).toContain(k);
   });
@@ -417,7 +416,7 @@ describe("the line's rules", () => {
     expect(lineRules().find((r) => r.id === "line.spin")!.text).toBe("Spin multiplies a landing: ×1.25 for one spin, ×1.5 for two, ×1.75 for three. Four spins is a 720: ×4. Each spin past four adds 0.5.");
   });
 
-  it("the rules follow the switches: the codex arm's own rules, the god tricks' fork, the signature line's, spin on every point", () => {
+  it("the rules follow the switches: the codex arm's own rules, the god tricks, spin on every point", () => {
     const ids = (t: LineTuning) => rulesAt(t).map((r) => r.id);
     const text = (t: LineTuning, id: string) => rulesAt(t).find((r) => r.id === id)?.text;
     const codex = { ...LINE_TUNING, bargain: "codex" as const };
@@ -427,8 +426,6 @@ describe("the line's rules", () => {
     expect(text(codex, "line.grip")).toContain("Grip lasts until you land.");
     expect(text(codex, "line.decay")).toContain("flips too");
     expect(text(codex, "line.length")).toBe("Your longest kind adds to a landing. Each of its symbols adds 4 times its length. Each adds 6 more if another kind is on the bar, and 28 more for each turn the line rode.");
-    expect(ids({ ...LINE_TUNING, signature: { ...LINE_TUNING.signature, arm: "off" } })).not.toContain("line.signature");
-    expect(text({ ...LINE_TUNING, signature: { ...LINE_TUNING.signature, arm: "two" } }, "line.signature")).toContain(", two fifths at most.");
     expect(text(LINE_TUNING, "line.landing")).toContain("The multiplier works on the points of tricks.");
     // LN665, LN666: the additions, said at the tuning's numbers.
     expect(text(LINE_TUNING, "line.mix")).toBe("Each symbol on the bar adds 0.25 to the multiplier, on top of spin's. Two kinds on the bar add 0.5 more. Three kinds add 1. All four add 2.");

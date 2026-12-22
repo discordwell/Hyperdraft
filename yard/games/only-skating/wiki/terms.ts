@@ -412,14 +412,6 @@ export function termsFor(g: Game): GameTerms {
     },
     ...godTricks,
     {
-      id: "signature-line",
-      name: "Signature line",
-      kind: "term",
-      forms: ["signature line"],
-      short: after("line.signature", "Signature line") ?? "",
-      rules: only("line.signature"),
-    },
-    {
       id: "spot",
       name: "Spot",
       kind: "term",
@@ -573,7 +565,7 @@ export function termsFor(g: Game): GameTerms {
 
   const roles = rolesOf(g, reading);
   const terms: GameTerm[] = drafts
-    // A rule word whose rule this tuning does not play (the signature line switched off) is no term of it.
+    // A rule word whose rule this tuning does not play is no term of it.
     .filter((x) => x.short !== "")
     .map((x) => ({
       id: x.id,

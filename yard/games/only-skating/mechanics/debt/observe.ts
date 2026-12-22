@@ -8,6 +8,7 @@
 
 import type { CountDef, EncSim, EnemyUid, Game, Json, MechEvent, MechRule, Words } from "../../../../packages/core/src/index.ts";
 import { gods, story } from "../../bible/story.ts";
+import { askWords } from "../feats.ts";
 import { LINE_TUNING } from "../line/tuning.ts";
 import { bailiffsStanding } from "../state.ts";
 import type { Arm, DebtState, DebtTuning, DebtView, Kind, LineTuning } from "../types.ts";
@@ -62,7 +63,7 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
   const view: DebtView = {
     arm,
     places,
-    owed: s.owed.map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, bailiff: standing.has(d.id) ? "standing" : s.out.includes(d.id) ? "out" : null })),
+    owed: s.owed.map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, bailiff: standing.has(d.id) ? "standing" : s.out.includes(d.id) ? "out" : null, asks: askWords(d.god, now, s.seen) })),
     letGo: s.letGo.length,
     seen: [...s.seen],
     // The state keeps which debts went this fight (`said`), not the step: the owner's line stays up for the fight it was said in.
@@ -77,6 +78,7 @@ export function debtNarrate(view: Json, _words: Words): readonly string[] {
   if (v.owed.length > 0) {
     lines.push(`You owe the gods ${v.owed.length === 1 ? "a debt" : `${v.owed.length} debts`}: ${list(v.owed.map((d) => godsOwn(d.god)))}.`);
     for (const d of v.owed) {
+      lines.push(`To pay ${gods[d.god].name}: ${d.asks}`);
       if (d.bailiff === "standing") lines.push(`${God(d.god)}'s Bailiff is here for it.`);
       if (d.bailiff === "out") lines.push(`${God(d.god)}'s Bailiff is out for this fight.`);
     }

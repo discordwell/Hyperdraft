@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { EncSim } from "../../../packages/core/src/index.ts";
 import type { DebtAsk, Settlement, SettleIn } from "../mechanics/feats.ts";
-import { COUNTER_REACH, counterWords, featsOf, featsOn, seenOf, settle } from "../mechanics/feats.ts";
+import { COUNTER_REACH, askWords, counterWords, featsOf, featsOn, seenOf, settle, waysToPay } from "../mechanics/feats.ts";
 import { featsInput } from "../mechanics/state.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import type { Arm, Bar, Debt, DebtState, Kind, Seen } from "../mechanics/types.ts";
@@ -351,5 +351,30 @@ describe("the settlement's own shape", () => {
       for (const k of KINDS) expect(used[k]).toBeLessThanOrEqual(b[k]);
       expect(s.letGo.length).toBe(Math.min(3, featsOn(b, 1).length));
     }
+  });
+});
+
+// The offer never said which feat a god asks, and a Hat Trick already seen paid nothing: what the offer draws is read
+// off the settlement's own forms, so it is held to the settlement here.
+describe("the ways to pay a debt, as the offer draws them", () => {
+  it("names exactly the symbols the settlement lets that god's debt go for, and none it has seen", () => {
+    for (const god of KINDS)
+      for (const act of [1, 2, 3, 4])
+        for (const seen of [[], ["hatTrick"], [`ultimate-${god}`]] as Seen[][])
+          for (const w of waysToPay(god, act, seen)) {
+            const need = { ...w.needs };
+            for (const k of KINDS.filter((x) => x !== god).slice(0, w.others)) need[k] += 1;
+            const at = `${god} act ${act} ${w.feat} seen ${seen.join()}`;
+            expect(settle(input(need, act, asks(god), { seen })).letGo, at).toHaveLength(w.seen ? 0 : 1);
+            for (const k of KINDS) if (need[k] > 0) expect(settle(input({ ...need, [k]: need[k] - 1 }, act, asks(god), { seen })).letGo, `${at}, a ${k} short`).toHaveLength(0);
+          }
+  });
+
+  it("says them as a person would", () => {
+    expect(askWords("flip", 1)).toBe("Land 4 flips in one line, or a flip and two other kinds.");
+    expect(askWords("flip", 1, ["hatTrick"])).toBe("Land 4 flips in one line. They've seen the other one.");
+    expect(askWords("flip", 1, ["hatTrick", "ultimate-flip"])).toBe("Nothing you land in Act 1 pays it: the gods have seen it all.");
+    expect(askWords("hands", 2)).toBe("Land 4 Hands and one of each other kind in one line.");
+    expect(askWords("grind", 3)).toBe("Land 4 of every kind in one line.");
   });
 });
