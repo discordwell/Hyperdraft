@@ -337,6 +337,9 @@ function trainBeats(e: Mech, inTurn: boolean, soaked: boolean): readonly Beat[] 
       return [{ beat: "status", who: FIG.caboose, glyph: "drag", delta: e.n }];
     case "heat":
       return [{ beat: "status", who: FIG.engine, glyph: "heat", delta: e.n }];
+    // A Cinder put on the fire takes with a small breath of it, and is gone from the hand.
+    case "burned":
+      return [heard("card.draw", { rate: 0.62, gain: -7 }), { beat: "hold", ms: 150 }];
     case "board":
     case "swap":
     case "run":
