@@ -145,7 +145,7 @@ export type RelicDef = {
    */
   readonly mech?: Json;
   /**
-   * Max HP the relic adds as it is given, with the HP to match (pelagic's Mussel Shell, "+6 most health"; the T4 fixer,
+   * Max HP the relic adds as it is given, with the HP to match, or takes where it is below 0, HP over the new most lost (pelagic's Mussel Shell, "+6 most health"; the T4 fixer,
    * 2026-12-19: no rule of core raised a run's max HP, so the relic was worded and priced and did nothing). Absent: none.
    */
   readonly maxHp?: number;
@@ -154,7 +154,18 @@ export type RelicDef = {
    * the T4 fixer, 2026-12-19: each boss gave either boss's keepsake). Absent: every act.
    */
   readonly acts?: readonly ActNo[];
+  /** Where it comes from, for one that is not dealt at every stash, shop and fight its rarity is. Absent: dealt anywhere. */
+  readonly place?: RelicPlace;
 };
+
+/**
+ * The place a relic comes from (run/rewards.ts):
+ * - `case`: the relic choice of these fights always has it, until the run holds it; `too`: it is dealt anywhere as well;
+ * - `prize`: one of a prize stop's relics is always from those that say so;
+ * - `none`: nothing gives it any more, and a run that holds it keeps it.
+ * A place with nothing left to give deals an ordinary relic.
+ */
+export type RelicPlace = { readonly at: "case"; readonly cases: readonly CaseId[]; readonly too?: true } | { readonly at: "prize" } | { readonly at: "none" };
 
 // ---------------------------------------------------------------------------
 // Enemies and Scenes (rules 46-63, 139)
@@ -756,6 +767,8 @@ export type SecondShelf = {
 export type FenceDef = {
   readonly cards: number;
   readonly relics: number;
+  /** How many of them are always relics only the shop sells (rarity `fence`), while any is left to sell; the others are then never one. Absent: any relic may be any. */
+  readonly ownRelics?: number;
   readonly halfPrice: number;
   readonly secondShelf?: SecondShelf;
   readonly stays?: "open";

@@ -10,16 +10,17 @@
 // Wheels' card after a ride; a wipe-out's energy and Afterglow's after a ride. "After a ride" is read as the closing-in
 // count above 0 at the turn's draw: only a landing sets it back, and a fight opens at 0 (promise 7).
 
-import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { addBlock, defOf, emitMech, faceOf, pushEffect, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
+import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, EncSim, EnemyUid, PlayedTo } from "../../../../packages/core/src/index.ts";
+import { addBlock, defOf, emitMech, faceOf, loseForRun, pushEffect, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { blessingsCounted, blessingWorks } from "../state.ts";
 import type { ActKey, CardLine, Kind, LineCard, LineState, Reader } from "../types.ts";
 import { CARD_ACTS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
 import type { At } from "./effects.ts";
 import { ACTS, COUNTS, costHeard, countSaid, fire, firePlay, fxNow, heldNow, standing, stood } from "./effects.ts";
-import { blessingSize, blockOf, holds, printOf, putOnBar } from "./bar.ts";
-import { cardLineOf, pointsAt, symbolsAt } from "./data.ts";
+import { blessingSize, blockOf, holds, printOf, putOnBar, seconds } from "./bar.ts";
+import { cardLineOf, isPlain, pointsAt, symbolsAt } from "./data.ts";
 import { hushedNow, trickAgainstSign } from "./habits.ts";
+import { partDid } from "./parts.ts";
 import { lockPlayed } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
 import { trickOpWords } from "./words.ts";
@@ -63,8 +64,9 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   const trick = barSize(add) > 0;
   const stale = trick && ((d.kind !== null && d.kind === staleKind(es, s)) || hushedNow(es, s));
   let points = Math.max(0, n);
-  if (trick && s.tricksThisTurn === 0 && holds(es, "shrine_nose")) points += t.parts.shrineNose;
-  if (trick && holds(es, "cracked_deck")) points += t.parts.crackedDeck * blessingsCounted(es);
+  const nose = trick && s.tricksThisTurn === 0 && holds(es, "shrine_nose") ? t.parts.shrineNose : 0;
+  const cracked = trick && holds(es, "cracked_deck") ? t.parts.crackedDeck * blessingsCounted(es) : 0;
+  points += nose + cracked;
   let read = 0;
   if (d.reader !== undefined) {
     const pays = readerPays(es, s, uid, d.reader, tier);
@@ -79,6 +81,11 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   }
   s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !trick, put: { ...add }, ...(stale ? { stale } : {}) });
   if (add.spin > 0) s.windUps = 0;
+  if (!stale) {
+    partDid(es, "shrine_nose", nose);
+    partDid(es, "cracked_deck", cracked);
+  }
+  if (holds(es, "bell_metal_bearings")) partDid(es, "bell_metal_bearings", seconds(s, add).length * t.parts.bellMetal);
   costHeard(es, s, uid);
   if (firstGrind(s, d, tier) && (faceOf(es.game, es.run, uid)?.cost ?? 0) > 0) stood(es, s, "freeGrind");
   putOnBar(es, s, add);
@@ -126,12 +133,44 @@ export const lineCardOp: {
 /** Whether a card would be, or is as it joins, the turn's first grind trick. */
 const firstGrind = (s: LineState, d: CardLine, tier: number): boolean => s.printed.grind === 0 && symbolsAt(d, tier).grind > 0;
 
+/** A card with points and no symbol, which joins the line plain. */
+function plainCard(es: EncSim, uid: CardUid): boolean {
+  const at = dataOf(es, uid);
+  return at !== null && isPlain(at.d, at.tier);
+}
+
+/** The cost printed on a card of the hand as her parts have it: 0 on a plain one under Razor Tail, else Flat Bar's on every one. */
+export function lineCosts(es: EncSim, _s: LineState, card: CardUid, face: CardFace): number {
+  if (holds(es, "razor_tail") && plainCard(es, card)) return 0;
+  return holds(es, "flat_bar") ? lineTuning(es.game).parts.flatCost : face.cost;
+}
+
+/**
+ * Where a card goes as its play finishes, by her parts: a plain one Snaps under Razor Tail, and the fight's first leaves
+ * the deck for good under the Wood Chipper, but never the last card that adds to a line, as at the shop. A Style stays in
+ * play for this fight and is gone after it.
+ */
+export function linePlayedTo(es: EncSim, s: LineState, card: CardUid): PlayedTo | null {
+  s.plays = (s.plays ?? 0) + 1;
+  const face = faceOf(es.game, es.run, card);
+  if (face === null) return null;
+  const snaps = holds(es, "razor_tail") && plainCard(es, card);
+  if (snaps) partDid(es, "razor_tail", 1);
+  else if (holds(es, "flat_bar") && face.cost !== lineTuning(es.game).parts.flatCost) partDid(es, "flat_bar", lineTuning(es.game).parts.flatCost);
+  const chipped = s.plays === 1 && holds(es, "wood_chipper") && es.run.deck[card]?.lifetime === "run" && removable(es.game, es.run).some((c) => c.uid === card);
+  if (chipped) {
+    loseForRun(es, card);
+    partDid(es, "wood_chipper", 1);
+  }
+  return snaps || (chipped && defOf(es.game, es.run, card).type !== "habit") ? "exhausted" : null;
+}
+
 /** How much less a card in hand costs now: what its own words say (`cheaper`), and all of it for the turn's first grind trick under Wax. */
 export function lineCostLess(es: EncSim, s: LineState, card: CardUid, face: CardFace): number {
   const own = heldNow(es, s, card, "cheaper");
   const at = dataOf(es, card);
   const free = at !== null && firstGrind(s, at.d, at.tier) && standing(es, s, "freeGrind") > 0;
-  return free ? Math.max(0, face.cost) : own;
+  return free ? Math.max(0, lineCosts(es, s, card, face)) : own;
 }
 
 /** Why a card cannot be played now: a grind trick on a roped turn. */
@@ -152,6 +191,7 @@ export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
   for (const uid of s.next.back) if (es.enc.piles.discard.includes(uid as CardUid)) toHandOrDiscard(es, uid as CardUid);
   s.next.back = [];
   const night = s.rode && holds(es, "night_wheels") ? lineTuning(es.game).parts.nightWheels : 0;
+  partDid(es, "night_wheels", night);
   const wings = s.rode && blessingWorks(es, "wings") ? blessingSize(es, "wings", "cards", 0) : 0;
   const owed = s.next.draw;
   s.next.draw = 0;

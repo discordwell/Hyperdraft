@@ -11,7 +11,6 @@ import type { CSSProperties, MouseEvent } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { BarItem, RunBar as ShellRunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -24,9 +23,10 @@ import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import type { Arm, BlessingId } from "../mechanics/types.ts";
 import { debtBoard } from "./skin/ui.ts";
 import { BehindItem } from "./grid.tsx";
+import { PartHeld } from "./pops.tsx";
 import { GODS_SAY_INK, debtMeans, godName, owedWords } from "./offer.tsx";
 import type { Gods as GodsView, Kind, RunBarProps } from "./shape.tsx";
-import { ART, CONTROL, FIG, KINDS, TERM, VALUE, godGlyph, isUnder, kindGlyph, mechOf, pageObs } from "./shape.tsx";
+import { CONTROL, FIG, KINDS, TERM, VALUE, godGlyph, isUnder, kindGlyph, mechOf, pageObs } from "./shape.tsx";
 import { KIND_FOR } from "./line.tsx";
 
 /** The bar's height on a page, in design px. */
@@ -147,7 +147,7 @@ export function RunBar(props: RunBarProps & { readonly map?: boolean }) {
           {o.run.relics.length > 0 && !phone && (
             <span data-region="parts" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
               {o.run.relics.map((p) => (
-                <ThingHeld key={p.relic} thing={{ picture: ART.part(p.relic), name: p.name, text: p.text }} />
+                <PartHeld key={p.relic} part={p} pops={m.pops ?? []} />
               ))}
             </span>
           )}

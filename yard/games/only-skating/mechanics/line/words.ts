@@ -19,15 +19,14 @@
 
 import type { ActionCardDef, Amount, CardDef, CardOpTextAt, Game, MechRule, Op, RelicDef } from "../../../../packages/core/src/index.ts";
 import { andList, capitalize, effectText, wordsOf } from "../../../../packages/core/src/index.ts";
-import type { PartKey } from "../../content/keys.ts";
-import { PART_KEYS, part } from "../../content/keys.ts";
 import type { Arm, CardAct, CardLine, Clause, LineTuning, Reader } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE } from "../types.ts";
 import { spinTimes } from "./bar.ts";
-import { cardFxOf, cardLineOf } from "./data.ts";
+import { cardFxOf, cardLineOf, isPlain } from "./data.ts";
 import { ACTS, clauseWords, countSaid, shareOf } from "./effects.ts";
 import { GREETING } from "./hand.ts";
-import { GOD_TRICK_NAME, KIND_WORD, figure, numberWord, shareWord, symbolWords } from "./say.ts";
+import { partKey, partWords } from "./parts.ts";
+import { GOD_TRICK_NAME, KIND_WORD, figure, numberWord, symbolWords } from "./say.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 
 export { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord, symbolWords } from "./say.ts";
@@ -63,8 +62,8 @@ const isAct = (ev: string): ev is CardAct => (CARD_ACTS as readonly string[]).in
 /** The sentences of a card's clauses: what it does as it is played (`now`), or what it does later. */
 const fxSentences = (fx: readonly Clause[], now: boolean, style: boolean, arm: Arm): string[] => fx.filter((c) => (c.on === "play") === now).map((c) => clauseWords(c, style, arm));
 
-/** A card's words at a tier from its line data `d` and its face at that tier (`held`: the run's relics, for core's words). */
-export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "kind" | "symbols" | "reader" | "fx">, tier: number, held?: readonly string[]): string {
+/** A card's words at a tier from its line data `d` and its face at that tier (`held`: the run's relics, for core's words; `snaps`: one of them makes it Snap). */
+export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "kind" | "symbols" | "reader" | "fx">, tier: number, held?: readonly string[], snaps = false): string {
   const arm = lineTuning(game).bargain;
   const face = tier > 0 ? card.upgraded : card.base;
   const tc = { game, combat: null, ...(held === undefined ? {} : { relics: held }) };
@@ -94,7 +93,7 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
   // Where the card goes is said first (B5.29-look-alike): past "+N to the line." two flips open alike, "A flip.", and
   // one that exhausts or stays in hand would read as the other until its last word. Core's keywords in core's words.
   const kept = [...(face.keywords.includes("both") ? ["Both."] : []), ...(face.keywords.includes("pocket") ? ["Pocket."] : [])];
-  const leaves = face.keywords.includes("exhaust") ? [`${wordsOf(game).exhaust ?? "Exhaust"}.`] : [];
+  const leaves = snaps || face.keywords.includes("exhaust") ? [`${wordsOf(game).exhaust ?? "Exhaust"}.`] : [];
   return [...kept, ...leaves, ...out].filter((s) => s !== "").join(" ");
 }
 
@@ -106,8 +105,11 @@ export function lineCardText(game: Game, card: CardDef, tier: number, held?: rea
   if (card.type === "junk") return null;
   const does = cardFxOf(card);
   if (card.type === "habit") return does === null ? null : [`${STYLE}.`, ...does.fx[at(tier)].map((c) => clauseWords(c, true, lineTuning(game).bargain))].join(" ");
-  const d = cardLineOf(game, card) ?? (does === null ? null : { ...does, symbols: [{}, {}] as const });
-  return d === null ? null : dataWords(game, card, d, tier, held);
+  const line = cardLineOf(game, card);
+  // Razor Tail's plain cards say that they Snap, as a card that Snaps by itself does.
+  const snaps = line !== null && isPlain(line, tier) && held?.includes("razor_tail") === true;
+  const d = line ?? (does === null ? null : { ...does, symbols: [{}, {}] as const });
+  return d === null ? null : dataWords(game, card, d, tier, held, snaps);
 }
 
 /** The trick operation's clause (the card op's `text`), as core words a face op by op: "+9 to the line". */
@@ -120,48 +122,10 @@ export function trickOpWords(ev: string, n: Amount, said: (noun: (n: number) => 
 
 // ---- the parts --------------------------------------------------------------------------------------------------------
 
-
-/** A part's words by key at a tuning (6.3; synthesis 3 for the two the arms make differ), as the relic's `says`. */
-export function partWords(key: PartKey, t: LineTuning = LINE_TUNING): string {
-  const p = t.parts;
-  const blessings = countSaid("blessings", t.bargain);
-  switch (key) {
-    case "bell_metal_bearings":
-      return `The second trick of a kind you play in a turn puts ${p.bellMetal === 1 ? "one more symbol" : `${numberWord(p.bellMetal)} more symbols`} of that kind on the bar.`;
-    case "folded_deck":
-      return `Each flip saves ${numberWord(p.foldedDeck)} more symbol${p.foldedDeck === 1 ? "" : "s"} from decay.`;
-    case "slate_tape":
-      return `Start each fight with ${p.slateTape} Grip.`;
-    case "organ_trucks":
-      return `Gain ${p.organTrucks} Block for each grind you put on the bar.`;
-    case "gods_wheels":
-      return t.bargain === "codex" ? `Gain ${p.codexWheels} more energy on each fight's first turn.` : `Every landing deals ${shareWord(p.wheelsShare)} more ${blessings}.`;
-    case "cracked_deck":
-      return `Every trick adds ${p.crackedDeck} more to the line ${blessings}.`;
-    case "wire_pads":
-      return `Start each fight with ${p.wirePads} Block.`;
-    case "shrine_nose":
-      return `Your first trick each turn adds ${p.shrineNose} more to the line.`;
-    case "brass_kicktail":
-      return `Gain ${p.brassKicktail} Block for each spin you put on the bar.`;
-    case "toe_caps":
-      return `Gain ${p.toeCaps} Block at the start of each turn.`;
-    case "night_wheels":
-      return `After you ride on, draw ${p.nightWheels === 1 ? "1 more card" : `${p.nightWheels} more cards`} next turn.`;
-    case "marble_bearings":
-      return `Gain ${p.marbleBearings} Block for each Ultimate you land.`;
-    case "patchwork_deck":
-      return `Gain ${p.patchworkDeck} Block when you land three kinds or more.`;
-    case "trench_wheels":
-      // The codex arm's Trench Wheels doubles the length rule's pay for the turns the line rode (synthesis 3).
-      return t.bargain === "codex" ? "Your longest kind adds twice as much for each turn the line rode." : `Every landing deals ${p.trenchWheels} more ${countSaid("paidRides", t.bargain)}.`;
-  }
-}
-
 /** A board part's words (core `relicText`): the line's for each of the pack's parts, at the game's tuning; null for any other relic. */
 export function lineRelicText(game: Game, relic: RelicDef): string | null {
-  const key = PART_KEYS.find((k) => part(k) === relic.id);
-  return key === undefined ? null : partWords(key, lineTuning(game));
+  const key = partKey(relic.id);
+  return key === null ? null : partWords(key, lineTuning(game));
 }
 
 // ---- the rules --------------------------------------------------------------------------------------------------------
