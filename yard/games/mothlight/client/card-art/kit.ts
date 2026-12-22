@@ -150,14 +150,5 @@ export function ribbon(at: string): string {
   const there = edge(1), back = edge(-1).reverse();
   return `M${r1(there[0]![0])} ${r1(there[0]![1])}${curve(there)}L${r1(back[0]![0])} ${r1(back[0]![1])}${curve(back)}Z`;
 }
-
-/** A smooth line by way of its points. */
-export function curve(at: readonly (readonly [number, number])[], open = "M"): string {
-  const mid = (i: number): string => `${r1((at[i]![0] + at[i + 1]![0]) / 2)} ${r1((at[i]![1] + at[i + 1]![1]) / 2)}`, to = (i: number): string => `${r1(at[i]![0])} ${r1(at[i]![1])}`, end = at.length - 1;
-  return `${open}${to(0)}L${mid(0)}` + at.slice(1, end).map((_, i) => `Q${to(i + 1)} ${mid(i + 1)}`).join("") + `L${to(end)}`;
-}
-/** A band of changing width along a line: a wake, a tail, a coil of smoke. `at` gives the line and `wide` half the band's width, both from 0 to 1. */
-export function ribbon(at: (t: number) => readonly [number, number], wide: (t: number) => number, steps = 10): string {
-  const side = (k: number): (readonly [number, number])[] => Array.from({ length: steps + 1 }, (_, i) => { const t = i / steps, [x, y] = at(t), [x1, y1] = at(t - 0.004), [x2, y2] = at(t + 0.004), l = Math.hypot(x2 - x1, y2 - y1) || 1, w = wide(t) * k; return [x - ((y2 - y1) / l) * w, y + ((x2 - x1) / l) * w] as const; });
-  return `${curve(side(1))}${curve(side(-1).reverse(), "L")}Z`;
-}
+/** The numbers a ribbon takes, read off a line that is worked out: where it is and how wide it is there, both from 0 to 1. */
+export const traced = (at: (t: number) => readonly [number, number], wide: (t: number) => number, steps = 10): string => Array.from({ length: steps + 1 }, (_, i) => [...at(i / steps), Math.max(0.1, wide(i / steps))].map(r1).join(" ")).join(" ");
