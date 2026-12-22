@@ -2,14 +2,14 @@
 //   node sixsides/count/count.mjs voyages [NOW,NEXT,THREE] [100]      whole voyages, a card of one plan taken of each offer, a third of them for each plan
 //   node sixsides/count/count.mjs gives [none,drill,crew,...] [48]     what a card or a part gives in a whole voyage, and how often it does something in the fight right after
 //   node sixsides/count/count.mjs middle [back,two,crowd] [192]        half way through a run: what the middle card of an offer costs, and what the best one gives
-// CORES: how many run at once, 3. FROM: the first seed, 0. WIDE: how many boards THREE keeps in `middle`, 8.
+// CORES: how many run at once, 3. FROM: the first seed, 0.
 import { execFile } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import * as R from '../rules.mjs'
 import { beaten, fight, sail, take, where } from '../../board/voyage.js'
 import { PLAYERS } from './players.mjs'
 
-const HERE = fileURLToPath(import.meta.url), PLANS = ['back', 'two', 'crowd'], POOLS = R.VOYAGE.cards, CARDS = POOLS.flat(), PARTS = R.VOYAGE.parts.map((p) => p.id), FROM = +(process.env.FROM ?? 0), WIDE = +(process.env.WIDE ?? 8)
+const HERE = fileURLToPath(import.meta.url), PLANS = ['back', 'two', 'crowd'], POOLS = R.VOYAGE.cards, CARDS = POOLS.flat(), PARTS = R.VOYAGE.parts.map((p) => p.id), FROM = +(process.env.FROM ?? 0)
 const round = (x, n = 0) => x.toFixed(n), sum = (a) => a.reduce((x, y) => x + y, 0), avg = (a) => (a.length ? sum(a) / a.length : 0), pc = (a, b) => round(100 * a / (b || 1)), off = (a, b) => round(100 * Math.sqrt(a / b * (1 - a / b) / b))
 
 /** Whether `id` did something in this turn: s is the board before END, `keys` the turn. A card that was only laid, or knocked out, did nothing. */
@@ -24,9 +24,9 @@ function did(id, s, keys, events) {
   return events.some((e) => e.t === 'use' && e.id === id)
 }
 /** One fight to its end. */
-function play(s, who, id, wide) {
+function play(s, who, id) {
   let uses = 0, wheel = 0
-  while (!R.over(s)) { const keys = PLAYERS[who](s, wide); s = keys.reduce((q, k) => R.step(q, k).state, s); if (keys.some((k) => k.startsWith('wheel'))) wheel++; const r = R.step(s, 'end'); if (id && did(id, s, keys, r.events)) uses++; s = r.state }
+  while (!R.over(s)) { const keys = PLAYERS[who](s); s = keys.reduce((q, k) => R.step(q, k).state, s); if (keys.some((k) => k.startsWith('wheel'))) wheel++; const r = R.step(s, 'end'); if (id && did(id, s, keys, r.events)) uses++; s = r.state }
   return { s, won: R.over(s) === 'won', uses, wheel }
 }
 /** A voyage from where it is to its end: `choose` says what is taken of an offer. */
@@ -48,7 +48,7 @@ const JOBS = {
   // The first deck and two of the plan's own card, as after the first offer; then this card twice, both in the first hand; 10 lights, and a part by the seed.
   middle: (plan, id, seed) => {
     const two = (c) => Array(R.VOYAGE.copies).fill(c), deck = [...R.DECKS.first, ...two({ back: 'returnFire', two: 'duet', crowd: 'safeSwing' }[plan])], got = id === 'none' ? [] : two(id)
-    return R.LINEUPS.filter((l) => !l.soft).map((l) => { const { s, won } = play(R.start(500 + seed, l.id, 'hard', { deck: [...deck, ...got], parts: [PARTS[seed % PARTS.length]], lights: 10, taken: got }), 'THREE', null, WIDE); return [won ? 1 : 0, won ? s.hull : 0] })
+    return R.LINEUPS.filter((l) => !l.soft).map((l) => { const { s, won } = play(R.start(500 + seed, l.id, 'hard', { deck: [...deck, ...got], parts: [PARTS[seed % PARTS.length]], lights: 10, taken: got }), 'THREE', null); return [won ? 1 : 0, won ? s.hull : 0] })
   },
 }
 const [, , what, ...args] = process.argv

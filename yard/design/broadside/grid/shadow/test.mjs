@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as rules from './rules.mjs'
 import { board, lessons, where } from './lessons.mjs'
+import { PARTS } from './core.mjs'
 import { WORDS } from './words.mjs'
 import { future } from '../board/future.js'
 
@@ -68,7 +69,7 @@ test('the board has no edge: she goes on for ever, and on the board nobody jumps
     assert.ok(far(a.me.at, b.me.at) <= rules.OPEN[0]); const open = new Set(b.me.wake.map(String)); assert.ok(a.me.cells.every((c) => open.has(String(c)) || b.me.cells.some((q) => String(q) === String(c))), 'her wake begins where she lay')
     for (const f of b.foes) { const was = a.foes.find((q) => q.id === f.id); if (was && !moved.has(f.id) && far(f.at, b.me.at) < 9) assert.deepEqual(f.at, was.at) }
   })
-  let s = board([['depot', 9, 0, 1]]); const x = rules.see(s).me.at[0]; s.lights = 99
+  let s = board([['depot', 9, 0, 1]]); const x = rules.see(s).me.at[0]; s.lights = 99; s.foes[0].wait = 99 // it throws nothing, so it stays
   for (let i = 0; i < 12; i++) s = rules.step(s, 'end').state
   assert.equal(rules.see(s).me.at[0] - x, 24)
 })
@@ -107,8 +108,8 @@ test('a foe that is hit for too little stands there whole, and that is told once
   assert.deepEqual(told.slice(0, 2), [2, 0])
 })
 
-test('a fight ends: a Depot Ship left alone breaks off once its boats are out', () => { // 22 December: it sent them for ever, and 2 fights of 100 did not end
-  let s = board([['depot', 4, -8, 1]]), n = 0
+test('a fight ends: a Depot Ship left alone breaks off once its ice is thrown', () => { // 22 December: it sent Toll Boats for ever, and 2 fights of 100 did not end
+  let s = { ...board([['depot', 4, -8, 1]]), lights: 99 }, n = 0
   while (!rules.over(s) && n++ < 30) s = rules.step(s, 'end').state
   assert.equal(rules.over(s), 'won')
 })
@@ -116,4 +117,7 @@ test('a fight ends: a Depot Ship left alone breaks off once its boats are out', 
 test('In the dark the wheel answers at once, whether it was ordered before the lights went out or after', () => { // 22 December: ordered first, it still came a turn late
   const s = { ...board([['freighter', 1, 8, 2]], { orders: 2 }), lights: 3 }, press = (q, key) => rules.step(q, key).state, wheel = rules.legal(s).find((k) => k.key.startsWith('wheel')).key
   for (const both of [[wheel, 'dark'], ['dark', wheel]]) { const q = both.reduce(press, s); assert.equal(q.helm.in, 1); assert.notEqual(press(q, 'end').face, s.face) }
+})
+test('Twin Breech says what it does', () => { // 22 December: the words said 2 more and the middle bays counted 1 more
+  assert.match(WORDS.parts.breech.text, new RegExp(`count ${PARTS.breech.more} more`))
 })

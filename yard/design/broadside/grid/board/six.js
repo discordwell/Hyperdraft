@@ -74,7 +74,8 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
         const l = s.lines[0], k = one(s.by); l.cells.forEach((c) => { if (!own.has(String(c))) low.poly(sc.poly(c, 0.9), HARM, 0.34 * k, 0.5) })
         for (const h of s.hits) if (h.to === 'me') { const key = String(h.cell); end.set(key, [...(end.get(key) ?? []), { from: foes.find((b) => b.id === s.by)?.at ?? l.cells[0], h, k }]) }
       }
-      for (const all of end.values()) { const n = all.reduce((q, { h }) => q + h.full, 0), twice = all.some(({ h }) => /^(bow|stern)$/.test(h.side)); const a = sc.flat(all[0].from), b = sc.flat(all[0].h.cell), u = 0.64 * sc.S / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1); tag([b[0] + (a[0] - b[0]) * u, b[1] + (a[1] - b[1]) * u], sc.UP * 0.7, `${n}${twice ? '<i>double here</i>' : ''}`, `strikes${all[0].k < 1 ? ' dim' : ''}`) }
+      // A shot counts for the side it comes at, and it can come down before the places of the next one: then it says which. (A player laid a Shutter on the wrong half, 2026-12-22.)
+      for (const all of end.values()) { const n = all.reduce((q, { h }) => q + h.full, 0), twice = all.some(({ h }) => /^(bow|stern)$/.test(h.side)), on = [...new Set(all.map(({ h }) => h.side))], off = !twice && on.length === 1 && !me.sides.find((s) => s.side === on[0]).cells.some((c) => String(c) === String(all[0].h.cell)); const a = sc.flat(all[0].from), b = sc.flat(all[0].h.cell), u = 0.64 * sc.S / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1); tag([b[0] + (a[0] - b[0]) * u, b[1] + (a[1] - b[1]) * u], sc.UP * 0.7, `${n}${twice ? '<i>double here</i>' : off ? `<i>on ${on[0]}</i>` : ''}`, `strikes${all[0].k < 1 ? ' dim' : ''}`) }
       for (const h of t.bumps) if (h.to === 'me' && h.cell) { over.add(String(h.cell)); tag(beyond(h.cell), 12, `✕ <b>${hit(h)}</b>`, 'hit') }
       if (!still) {
         const lights = new Map(); for (const s of t.shots) for (const h of s.hits) if (h.to === 'me' && (h.dmg || h.guard)) lights.set(h.side, { dmg: (lights.get(h.side)?.dmg ?? 0) + h.dmg, guard: h.guard || lights.get(h.side)?.guard })
@@ -128,7 +129,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     return { run, hits, aims, falls, harm: [...run, ...hits].reduce((q, h) => q + h.dmg, 0), first: [
       ...(run.length ? [`<li class="bad">Runs over ${run.length > 1 ? `${run.length} things` : one(run[0].who)}${cost(run)}</li>`] : []),
       ...(free.length ? [`<li class="two"><div>Runs over ${free.length > 1 ? `${free.length} foes` : one(free[0].kind)}, free</div></li>`] : []),
-      ...(hits.length ? [`<li class="bad${sent.length ? ' sent' : ''}"><div>${bare.length ? `${n} ${n === 1 ? 'hit' : 'hits'} on ${at.length > 1 ? `${at.length} sides` : side(at[0])}` : words.guard[0].toUpperCase() + words.guard.slice(1)}</div>${bare.length ? cost(bare) : ''}${sent.length ? `<span>${falls ? `wrecks ${falls}` : 'sent back'}</span>` : bare.length && bare.length < hits.length ? `<span>${esc(words.guards?.(sum(hits.filter((h) => h.guard))) ?? words.guard)}</span>` : ''}</li>`] : []),
+      ...(hits.length ? [`<li class="bad${sent.length ? ' sent' : ''}"><div>${bare.length ? `${n} ${n === 1 ? 'hit' : 'hits'} on ${at.length > 2 ? `${at.length} sides` : beside(at)}` : words.guard[0].toUpperCase() + words.guard.slice(1)}</div>${bare.length ? cost(bare) : ''}${sent.length ? `<span>${falls ? `wrecks ${falls}` : 'sent back'}</span>` : bare.length && bare.length < hits.length ? `<span>${esc(words.guards?.(sum(hits.filter((h) => h.guard))) ?? words.guard)}</span>` : ''}</li>`] : []),
       ...list.filter((q) => q.on.length).map(who)], rest: list.filter((q) => !q.on.length).map(who) }
   }
   const side = (n) => `<u data-side="${n}">${n}</u>`

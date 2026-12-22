@@ -25,45 +25,47 @@ From the folder above. Three processes run at once; `CORES=6` makes it six. NOW 
 
 | Question | Command | Takes, three at once | Off by |
 |---|---|---|---|
-| Is Hard on its bar? Whole voyages by player and plan | `node sixsides/count/count.mjs voyages` | 4 minutes for 100 voyages of each player | 5 of 100; 9 for one plan |
-| What does a card or a part give, and does it do anything in the very next fight? | `node sixsides/count/count.mjs gives drill,crew` | 1 minute for each, 48 voyages | 7 of 100 with 48 voyages, 3.5 with 192 |
-| What does the middle card of an offer cost? | `node sixsides/count/count.mjs middle two 64` | 21 minutes for one plan, 192 fights a deck | 3 fights of 100; the share of offers by 13 |
+| Is Hard on its bar? Whole voyages by player and plan | `node sixsides/count/count.mjs voyages` | 14 minutes for 100 voyages of each player | 5 of 100; 9 for one plan |
+| What does a card or a part give, and does it do anything in the very next fight? | `node sixsides/count/count.mjs gives drill,crew` | 2 minutes for each, 48 voyages | 7 of 100 with 48 voyages, 3.5 with 192 |
+| What does the middle card of an offer cost? | `node sixsides/count/count.mjs middle two 64` | an hour for one plan, 192 fights a deck | 3 fights of 100; the share of offers by 13 |
 
-`middle` draws 27 possible offers from one deck: the first deck with two cards of one plan, as after the first fight, 10 lights, and each hard fight but the first. Each of the nine cards comes twice, both in the first hand, against taking none. Half of the seeds put the three cards of an offer in order, and the other half say what the middle one did, so that luck does not choose the card and praise it too.
+`middle` draws 27 possible offers from one deck: the first deck with two cards of one plan, as after the first fight, 10 lights, and each hard fight but the first. Each of the nine cards comes twice, both in the first hand, against taking none on the same seeds. Half of the seeds put the three cards of an offer in order, and the other half say what the middle one did, so that luck does not choose the card and praise it too.
 "Costs in so many offers" jumps, because a card that is worth nothing is over or under none by luck. So look first at what the middle card is worth in fights, and at the number behind "give or take", which comes from drawing the same seeds again 200 times.
+
+**How wide a player thinks.** After each turn it looks at, a player keeps the best boards and drops the rest. With 12 boards THREE brought 49 of 100 voyages home, with 24 it was 57, with 48 it was 68, on the same seeds. Of 48 of them, 33 came home with 48 boards and 34 with 192, so it stays at 48, for NEXT too. A fourth of them at most may have the same wheel and the same sides that fire: without that rule 20 of 48 came home.
+The player with 12 dropped what pays two turns later. It said that Volunteers is the worst card (31 of 100, where none was 46), and that was the player and not the card.
 
 ## Hard, and what each thing gives
 
-Counted 2026-12-22, at e6d3fb108.
+Counted 2026-12-22 with 48 boards.
 
 | Player | Come home | First fight | Second | Third |
 |---|---|---|---|---|
-| THREE | 49 of 100 (Give It Back 16 of 33, All on One Side 17 of 34, The Crowd 16 of 33) | 87 won, 8.6 lights left | 77, 6.2 left | 73, 5.7 left |
-| NEXT | 13 of 100 | 64, 8.1 left | 38, 7.3 left | 54, 4.9 left |
+| THREE | 68 of 100 (Give It Back 22 of 33, All on One Side 23 of 34, The Crowd 23 of 33) | 95 won, 9.3 lights left | 84, 7.1 left | 85, 6.5 left |
+| NEXT | 31 of 100 | 78, 8.3 left | 53, 7.3 left | 76, 5.5 left |
 | NOW | none of 100 | 2 | 0 | |
 
-The bar: THREE 35 to 50, NEXT under 15, NOW none, and 6 to 9 lights left after a fight that is won. Of 306 fights that were won, 3 were won without the wheel.
+The bar: THREE 50 to 55, NEXT under 20, NOW none, and 6 to 9 lights left after a fight that is won. So Hard is too easy, and the second and the third fight are being made to ask for more foresight. The Freighter already does: THREE wins 77 of 100 there and NEXT 36.
+Of 395 fights that were won, 5 were won without the wheel.
 
 THREE, whole voyages after a first fight that is won, with this card or part and nothing else (48 each, give or take 7). "Used" is how often it does what its own words say in the very next fight.
 
 | Card, taken twice | Come home, of 100 | Used | Part | Come home, of 100 | Used |
 |---|---|---|---|---|---|
-| none | 46 | | none | 31 | |
-| Gun Drill | 63 | 1.2 | Slipway | 56 | 2.5 |
-| Duet | 56 | 1.1 | Second Crew | 52 | 2.6 |
-| Long Swing | 56 | 1.4 | Set Her Over | 46 | 1.4 |
-| Beacon | 54 | 1.0 | Iron Bow | 42 | 1.3 |
-| Winch | 48 | 1.2 | | | |
-| Safe Swing | 48 | 1.0 | | | |
-| Return Fire | 46 | 1.3 | | | |
-| Alarm Bell | 42 | 1.3 | | | |
-| Volunteers | 31 | 3.2 | | | |
-
-The middle card for All on One Side, 192 fights a deck: it costs in none of 100 offers (give or take 13) and is worth 8 fights of 100 (3). So a card is still taken without a thought there.
+| none | 63 | | none | 58 | |
+| Gun Drill | 88 | 1.2 | Slipway | 77 | 2.2 |
+| Beacon | 75 | 1.3 | Second Crew | 67 | 2.7 |
+| Duet | 73 | 1.1 | Iron Bow | 65 | 1.1 |
+| Long Swing | 73 | 1.3 | Set Her Over | 63 | 1.1 |
+| Return Fire | 71 | 1.1 | | | |
+| Alarm Bell | 71 | 1.2 | | | |
+| Volunteers | 71 | 2.8 | | | |
+| Winch | 71 | 1.2 | | | |
+| Safe Swing | 67 | 1.0 | | | |
 
 ## Tried and left out
 
-Each was counted as above on 2026-12-22, with 48 voyages or 48 fights a deck, so 7 of 100 either way is luck.
+Each was counted on 2026-12-22 with 48 voyages or 48 fights a deck, so 7 of 100 either way is luck, and with the player that kept 8 or 12 boards. So read each number only beside the one it is compared with.
 
 | What | What it did |
 |---|---|
@@ -77,4 +79,5 @@ Each was counted as above on 2026-12-22, with 48 voyages or 48 fights a deck, so
 | Alarm Bell that counts nothing when it rings | 38 of 100, where none was 44 |
 | Stand: once a fight she stands still | 33 of 100, and no part at all is 31. The Slipway has its place |
 | Crossfire: a foe hit by two sides takes double, and a full side does not | It came up in every fourth fight, 0.27 times a fight. Second Crew has its place |
-| A Slipway that launches a Tug every turn she has none | 67 of 100. It takes two turns |
+| A Slipway that launches a Tug every turn she has none | 67 of 100, where no part was 31. It takes two turns |
+| On Hard, Torpedo Boats for two Toll Boats in Morning Tolls; or a row of Hulks across her way | With 48 boards: 96 and 90 of 100 fights won, and 94 without. NEXT 79 and 88, and 88 without |
