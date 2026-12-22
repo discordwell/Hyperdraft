@@ -409,7 +409,7 @@ def test_a_bet_counts_every_cat_that_may_come_and_no_more():
     found = bet(t.h, 0, t.cat("brigadier", 0), E.BOWL)
     assert [(key, beats) for key, _, beats in found["rivals"]] == [
         ("sleek:9", False), ("biscuit", False), ("fluffy:2", False), ("toby", False)]
-    assert found["lost"] is None and found["won"]["you"]["points"] == [3, 6] and found["won"]["foe"]["points"] == [0, 6]
+    assert found["lost"] is None and found["won"]["you"]["points"] == [3, 3, 6] and found["won"]["foe"]["points"] == [0, 3, 6]
     t.h.seen[0] = sum(1 << c for c in t.h.hand[1])  # all of their hand is known: the deck is out of it
     assert len(bet(t.h, 0, t.cat("brigadier", 0), E.BOWL)["rivals"]) == 3
 

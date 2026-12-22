@@ -115,6 +115,7 @@ class Cats(TableGame):
             for place, text in zip((*E.PLACES, "points"), (*_says(h, side), _sum(h, side))):
                 cards[f"{who}_{place}"] = {"name": f"{'Your' if side == me else 'Their'} {place}", "kind": "place",
                                            "key": place, "text": text}
+            cards[f"{who}_points"]["number"] = E.score(h, side)
             return {"head": {"key": head.key, "name": head.name, "text": says},
                     "hand": [show(c) for c in hand], "hand_size": len(h.hand[side]), "library": len(h.library[side]),
                     **{E.PLACES[p]: [show(c) for c in h.lie[side][p]] for p in range(3)},
@@ -127,7 +128,8 @@ class Cats(TableGame):
         for cat in unknown:
             cards[f"~{h.cats[cat].key}"] = face(cat)  # what they still have, by name and not by where it is
         held = len([c for c in h.hand[1 - me] if not h.seen[me] >> c & 1])
-        cards["foe_unseen"] = {"name": "Behind the hedge", "kind": "place", "key": "hedge", "text": _still(h, unknown, held)}
+        cards["foe_unseen"] = {"name": "Behind the hedge", "kind": "place", "key": "hedge",
+                               "text": _still(h, unknown, held), "number": held}
         return {"turn": min(h.round, E.ROUNDS), "rounds": E.ROUNDS, "phase": h.phase, "leader": WHO[h.leader != me],
                 "trick": self._trick(h, me, show), "marks": self._marks(h, me), "bets": _bets(h, me) if bet else {},
                 "you": house(me), "foe": house(1 - me), "gone": [show(c) for c in h.gone], "cards": cards}
@@ -195,19 +197,19 @@ def _says(h: E.House, side: int) -> tuple[str, str, str]:
 
 
 def _sum(h: E.House, side: int) -> str:
-    """Where a house's points come from, in words that add up to its score."""
+    """Where a house's points come from, in words that add up to its score (which stands beside them)."""
     p, by = E.points(h, side), []
     lying = [(h.cats[c], place) for c, place in E.cats_at(h, side)]
     for name, n in (("sunbeam", p["sunbeam"]), ("bowl", p["bowl"]), ("couch", p["couch"])):
         if n:
-            by.append(f"{n} {'on' if name == 'couch' else 'at'} the {name}" if name != "sunbeam" else f"{n} in the sunbeam")
+            by.append(f"{n} {dict(couch='on', bowl='at').get(name, 'in')} the {name}")
     for spec, _ in lying:
         n = spec.power.adds.points + spec.power.adds.rent * h.totals[1 - side][E.ON_COUCH]
         if n:
             by.append(f"{n} for {spec.name}")
     if h.bonus[side]:
         by.append(f"{h.bonus[side]} from what cats did in earlier rounds")
-    return f"{E.score(h, side)}: {', '.join(by)}." if by else "None yet."
+    return f"{', '.join(by)}." if by else "None yet."
 
 
 def _still(h: E.House, unknown: list[int], held: int) -> str:
