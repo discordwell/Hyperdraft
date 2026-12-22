@@ -7,7 +7,7 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { buildRefusal } from "../../cmd/play.ts";
+import { buildRefusal } from "../../cmd/stage-play.ts";
 import { commonDir } from "../../run/lanes.ts";
 import { clientImports, conesLacking, copyRecordPath, readCopy } from "../../run/play-copy.ts";
 import { checkpoint, copyStage, endStage, startStage } from "../../run/stage.ts";
@@ -59,7 +59,7 @@ describe("a stop's play copy", () => {
     checkpoint({ repo: s.repo, game: "demo", stage: "T7", unit: "slice", paths: ["yard/games/demo/art/slice.md"] });
     const r = landed(await endStage({ repo: s.repo, game: "demo", stage: "T7", runs }));
     const said = r.lines.join("\n");
-    expect(said).toMatch(new RegExp(`the play copy for stop 1 is built at ${r.merged.slice(0, 12)} in the graphics lane .*play/demo/stop-1.*\`pnpm yard play --game demo\` serves it`));
+    expect(said).toMatch(new RegExp(`the play copy for stop 1 is built at ${r.merged.slice(0, 12)} in the graphics lane .*play/demo/stop-1.*\`pnpm yard stage-play --game demo\` serves it`));
     expect(said).toContain("demo's client imports art-runs/yard-demo/final/print; the trunk's checkout lacks art-runs/yard-demo/final/print, so it serves the copy and cannot build the client until `git sparse-checkout add art-runs/yard-demo/final/print`");
 
     const copy = readCopy(join(runs, "demo"), 1)!;

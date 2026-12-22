@@ -113,7 +113,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   const dir = join(resolve(values.runs ?? join(YARD, "runs")), game!);
   if (!existsSync(join(dir, "run.json"))) {
-    console.error(`yard ask: no run at ${dir}; \`pnpm yard new\` starts one`);
+    console.error(`yard ask: no run at ${dir}; \`pnpm yard stage-new\` starts one`);
     return 2;
   }
   const at = new Date(values.now ?? new Date().toISOString()).toISOString();

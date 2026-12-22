@@ -116,7 +116,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   const dir = join(resolve(values.runs ?? join(YARD, "runs")), values.game);
   if (!existsSync(runPaths(dir).state)) {
-    console.error(`yard wait: no run at ${dir}; \`pnpm yard new\` starts one`);
+    console.error(`yard wait: no run at ${dir}; \`pnpm yard stage-new\` starts one`);
     return 2;
   }
   const out = await waitForJob({ dir, game: values.game, lines, toEnd: values["to-end"], say: (l) => console.log(l) });
