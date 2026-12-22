@@ -39,7 +39,7 @@ ADDRESS = "/mcp"
 CALL_S = 50.0  # one call, whatever it waits for: an app gives up on a tool that says nothing for a minute
 WAIT_S = 45.0  # of it for the other side
 THINK_S = 10.0  # when it asks
-GLANCE_S = 4.0  # with every turn
+GLANCE_S = 4.0  # with every turn, or as many times that as its game asks for (``TableGame.glance``)
 LEAST_S = 1.5  # less than this is no time to think
 NO_TIME = "No lines could be weighed for you in the time this call had: ask `think`."
 #: Where the lines a guest names are looked at: forty moves take seconds, and must not hold up the matches of others.
@@ -158,7 +158,8 @@ async def _second_look(seated: table.Seated, chair: Seat, moves: Sequence[str], 
     """Ask once, instead of playing it, about a line that wins much less often than the best we know. One that nobody has
     weighed is weighed first: most of what a small model loses it loses by lines of its own. All of that has a few seconds,
     however many others ask at once: then the line is played unweighed."""
-    match, until = seated.match, min(until - LEAST_S, time.monotonic() + 2 * GLANCE_S)
+    match, glance = seated.match, GLANCE_S * seated.match.rules.glance
+    until = min(until - LEAST_S, time.monotonic() + 2 * glance)
     if chair.warned == len(match.log) or not chair.worth_thinking():
         return
     try:
@@ -167,7 +168,7 @@ async def _second_look(seated: table.Seated, chair: Seat, moves: Sequence[str], 
     except Late:
         return
     if line and known(chair, line) is None:
-        await _thought(chair, GLANCE_S, until, [line])
+        await _thought(chair, glance, until, [line])
     if line and (words := doubt(chair, line)):
         chair.warned = len(match.log)
         raise Asked(words)
@@ -186,7 +187,7 @@ async def _told(seated: At, chair: Place, until: float) -> str:
     said = await asyncio.to_thread(chair.report)
     if not chair.mine or not chair.worth_thinking():
         return said
-    return f"{said}\n\n{await _thought(chair, GLANCE_S, until)}"
+    return f"{said}\n\n{await _thought(chair, GLANCE_S * chair.match.rules.glance, until)}"
 
 
 def _made(played: Sequence[str], stopped: Optional[str]) -> str:

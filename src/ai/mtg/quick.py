@@ -45,7 +45,11 @@ def play_out(world: Any, seat: str, seed: int, turns: int = TURNS) -> float:
     if world.is_game_over():
         winner = world.get_winner()
         return 0.5 if winner is None else float(winner == seat)
-    return 1.0 / (1.0 + math.exp(-W.value(world, W.Eye.of(world, seat), WORK) / SWING))
+    return _chance(W.value(world, W.Eye.of(world, seat), WORK, W.QUICK))
+
+
+def _chance(stands: float) -> float:
+    return 1.0 / (1.0 + math.exp(max(-30.0, min(30.0, -stands / SWING))))
 
 
 def _means(world: Any, seat: str) -> tuple:
@@ -64,10 +68,10 @@ def _move(world: Any, d: Decision) -> Action:
     if d.kind in ("attack", "block"):
         snapshot = combat.snapshot_of(world, d.seat if d.kind == "attack" else P._other(world, d.seat))
         if d.kind == "attack":
-            pairs = combat.plan_attack(snapshot, W.SCORE, WORK).attacks
+            pairs = combat.plan_attack(snapshot, W.QUICK, WORK).attacks
             return Action("attack:" + ",".join(f"{a}>{t}" for a, t in pairs), "", "attack")
         attacks = tuple((a.attacker_id, a.defending_player_id) for a in world.combat_manager.combat_state.attackers)
-        pairs = combat.plan_blocks(snapshot, attacks, W.SCORE).blocks
+        pairs = combat.plan_blocks(snapshot, attacks, W.QUICK).blocks
         return Action("block:" + ",".join(f"{b}>{a}" for b, a in pairs), "", "block")
     if d.kind == "mulligan":
         return Action("keep", "Keep", "keep")

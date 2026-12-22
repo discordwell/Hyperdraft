@@ -23,7 +23,8 @@ HARD = TIERS["hard"]
 LIGHT = replace(HARD, nodes=12, width=1, depth=3, picks=4, attack=800, wins=(12, 2))   # carries on what another way began
 OTHERS = 3          # sets of things to do beside Hard's own
 CLOSE = 6.0         # what our search thinks a way may be worth less than the best and still be weighed
-OWN_SHARE = 0.6     # of the time, what goes to Hard's own turn
+OWN_SHARE = 0.4     # of the time, what goes to the search for Hard's own turn
+A_STEP = 0.15       # seconds for each decision after that
 _PASS = Action("pass", "Pass", "pass")
 
 
@@ -43,6 +44,7 @@ def ways(game: Any, seat: str, deck: Optional[str], seconds: float, seed: int, m
     tried, bot.tried = bot.tried, None
     if d.kind == "main":
         idle = bot._value(world, W.Eye.of(world, seat))
+        bot.tier = replace(HARD, seconds=A_STEP)
         own = _carried_on(world, seat, bot, [], [first])
         return _apart([own, *_other_fights(game, seat, bot, own), *_other_turns(tried, idle, seat, deck, seed, until), _held_back(game, seat, bot)])[:most]
     if d.kind == "attack":
@@ -97,7 +99,7 @@ def _other_turns(tried: list, idle: float, seat: str, deck: Optional[str], seed:
         if len(out) > OTHERS or time.monotonic() > until or node.value < max(idle, order[0].value - CLOSE):
             break
         made = [("choice" if a.kind == "choose" else "main", a) for a in node.way]
-        out.append(made if node.blind else _carried_on(node.world, seat, _bot(seat, deck, seed, 0.3, LIGHT), made))
+        out.append(made if node.blind else _carried_on(node.world, seat, _bot(seat, deck, seed, A_STEP, LIGHT), made))
     return out
 
 

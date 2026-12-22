@@ -1155,7 +1155,7 @@ def _crack_back(snapshot: Snapshot, score: Score, prune: Optional[Callable[[floa
     attack lowers it; ``_PRUNED`` as soon as one gives a value ``prune`` takes; ``_OUT`` when the work
     budget ran out first. A creature no
     blocker can stop always attacks, one with no power never does, and the rest are tried in every
-    subset (the 8 with the most power), the biggest first. Each attacks the player, or, when the old
+    subset (the 8 with the most power; with a score that ``sorts`` fewer: all, all but one, none), the biggest first. Each attacks the player, or, when the old
     attacker has planeswalkers, at most ``CRACK_AT_WALKERS`` of them attack its planeswalkers
     (``_crack_assignments``). A score that does not look so far (``strikes_back`` false) sees none."""
     if not getattr(score, "strikes_back", True):
@@ -1173,7 +1173,8 @@ def _crack_back(snapshot: Snapshot, score: Score, prune: Optional[Callable[[floa
     solver = _BlockSolver(snapshot, score, work)
     walkers = snapshot.defender_walkers
     best = None
-    for size in range(len(contested), -1, -1):
+    sizes = list(range(len(contested), -1, -1))
+    for size in sizes if len(contested) <= getattr(score, "sorts", MAX_ATTACKERS) else [*sizes[:2], 0]:
         for subset in itertools.combinations(contested, size):
             chosen = free | {u.id for u in subset}
             sent = [u.id for u in snapshot.units if u.id in chosen]

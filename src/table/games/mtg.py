@@ -56,6 +56,7 @@ from src.ai.mtg.stops import step_name
 from src.ai.mtg.words import Words, plain
 from src.cards.mtg import CARDS
 from src.engine.types import EventLog
+from src.table import telling
 from src.table.game import Dealt, Deck, Happening, Setup, TableGame
 from src.table.games import _mtg_board as view
 from src.table.games._ladder import deal_from
@@ -66,6 +67,9 @@ _WORLD = "_core_world_seat"  # a copy the bots or a preview look into (``src/ai/
 _TOLD = "_table_told"
 _OWN_AFFAIR = (*PLACING, "mark", "first", "mana")  # what a person does with their own things before it is a move
 LINES = 7           # ways to play a turn it offers an AI to weigh
+AHEAD = 0.75        # wins that Hard's own line starts with when the lines are weighed (``trust``)
+KEEPS = 6.0         # and its rule for an opening hand, which knows what the quick player cannot: a counterspell, a sweeper
+_UNSAID = frozenset({*"WUBRGC", "pool", "land_drop", "tapped", "library", "sick", "cost", "printed"})  # of what a move changes
 _GO, _TO_COMBAT, _END = (Action(f"go:{what}", "", kind) for what, kind in (("attack", "attack"), ("combat", "combat"), ("end", "end")))
 _LETS_GO = ("pass", "go:end", "go:combat")  # moves that do nothing themselves: their step shows the board as it was
 
@@ -183,6 +187,9 @@ def _readers(game: Any) -> list[str]:
 class MagicTable(TableGame):
     id, name, port, hand = "mtg", "Magic", _BotPort(), _PersonPort()
     asides = frozenset({"stop", "hold", "mana"})
+    waves = frozenset({"pass", "block:"})   # it lets a spell happen, and blocks nothing
+    glance = 2.0        # a match played on takes a tenth of a second
+    replies = 0         # what they do on their turn is in the matches played on
     #: Nothing in the rules reads what has happened longer ago than the move it happened in.
     passing = {"GameState.event_log": EventLog(), "Interceptors._by_priority": None, "PrioritySystem._zone_abilities": {}}
 
@@ -208,6 +215,18 @@ class MagicTable(TableGame):
 
     def tell(self, board: dict[str, Any]) -> str:
         return tell(board)
+
+    def changes(self, before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+        return [said for said in telling.changes(before, after, _UNSAID) if not said.endswith("may leave your hand")]
+
+    def line(self, moves: Sequence[Action]) -> list[str]:
+        """Who attacks and who blocks is said once, when it is declared."""
+        declared = any(a.id in ("go:attack", "go:block") for a in moves)
+        return [a.label for a in moves if not declared or a.kind not in ("send", "home", "guard", "unguard")]
+
+    def trust(self, game: Any, seat: str) -> float:
+        d = P.PORT.decision(game)
+        return KEEPS if d is not None and d.kind == "mulligan" else AHEAD
 
     def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         """What Hard would do first, then the best other ways to go about it (``advice.ways``), as a person makes them."""
