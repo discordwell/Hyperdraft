@@ -14,6 +14,7 @@ from src.engine.activated import register_activated_ability
 from src.engine.library_search import _shuffle_library
 from src.engine.pending_choice_helpers import create_choice_and_resolve
 from src.engine.queries import is_creature
+from src.engine.turn_state import cards_drawn_this_turn
 from src.engine.spell_resolve import _flatten_targets
 from src.engine.targeting import spell_filter, target_spell, TargetFilter, TargetRequirement
 from src.engine.turn_state import _get_rng
@@ -518,22 +519,15 @@ def the_unagi_of_kyoshi_island_setup(obj: GameObject, state: GameState) -> list[
     ward_ic = make_ward(obj, custom_cost="Waterbend {4}")
 
     def opp_second_draw_filter(event: Event, st: GameState) -> bool:
-        # The card counts the opponent's draws itself: it read a turn_data key
-        # nothing writes, so it never fired.
         if event.type != EventType.DRAW:
             return False
         drawer = event.payload.get('player')
         if not drawer or drawer == obj.controller or drawer not in st.players:
             return False
-        seen_key = f"{obj.id}_unagi_draws_{drawer}"
-        before = st.turn_data.get(seen_key, 0)
-        st.turn_data[seen_key] = before + int(event.payload.get('amount', event.payload.get('count', 1)) or 1)
-        fired_key = f"{obj.id}_unagi_fired_{drawer}"
-        return before < 2 <= st.turn_data[seen_key] and not st.turn_data.get(fired_key)
+        drawn = cards_drawn_this_turn(drawer, st)       # with this draw, and with those from before the Unagi came
+        return drawn - int(event.payload.get('amount', event.payload.get('count', 1)) or 1) < 2 <= drawn
 
     def unagi_react(event: Event, st: GameState) -> list[Event]:
-        drawer = event.payload.get('player')
-        st.turn_data[f"{obj.id}_unagi_fired_{drawer}"] = True
         return [Event(
             type=EventType.DRAW,
             payload={'player': obj.controller, 'amount': 2},
@@ -604,7 +598,7 @@ def _three_steps_ahead_legal_copy_targets(spell, state):
     """Artifacts and creatures the caster controls."""
     return [obj.id for obj in state.objects.values()
             if obj.zone == ZoneType.BATTLEFIELD and obj.controller == spell.controller
-            and (CardType.ARTIFACT in obj.characteristics.types or CardType.CREATURE in obj.characteristics.types)]
+            and (CardType.ARTIFACT in obj.characteristics.types or is_creature(obj, state))]
 
 
 _THREE_STEPS_AHEAD_MODES = [

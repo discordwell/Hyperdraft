@@ -709,6 +709,21 @@ def test_of_two_legends_with_one_name_the_player_keeps_the_one_they_choose():
     assert match.board()["you"]["creatures"] == ready and "Attack them with Gran-Gran" in labels(match)
 
 
+def test_the_unagi_counts_the_cards_drawn_before_it_came():
+    """It counted from its own arrival: flashed in after their draw, the next card they drew was their first (as-printed, 2026-12-22)."""
+    match = table({"board": ["Island"] * 5, "hand": ["The Unagi of Kyoshi Island"]}, {"board": ["Island"] * 5, "hand": ["Quantum Riddler"]},
+                  active="foe", at="draw", bot=lambda: Passer(["Cast Quantum Riddler"]))
+    do(match, "Cast The Unagi of Kyoshi Island")
+    assert len(names(match, "you", "hand")) == 3, "its two, and the one of your own next turn"
+
+
+def test_a_land_that_is_a_creature_can_be_copied():
+    match = table({"board": ["Island"] * 7 + ["Plains", "Restless Anchorage"], "hand": ["Three Steps Ahead"]}, {})
+    do(match, "Restless Anchorage: {1}{W}{U}")
+    do(match, "Cast Three Steps Ahead on your Restless Anchorage")
+    assert names(match, "you", "lands").count("Restless Anchorage") == 1 and names(match, "you", "creatures") == ["Restless Anchorage"]
+
+
 def test_what_jeskai_revelation_returns_takes_no_damage_in_the_hand():
     match = table({"board": ["Island", "Mountain", "Plains"] * 3, "hand": ["Jeskai Revelation"]}, {"board": ["Demon Wall"]})
     do(match, "Cast Jeskai Revelation on their Demon Wall")
