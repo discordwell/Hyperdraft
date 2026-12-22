@@ -9,6 +9,7 @@ Hard looks at many lines and several worlds; Regular at few lines, one world, an
 """
 from __future__ import annotations
 
+import math
 import random
 import time
 from dataclasses import dataclass
@@ -18,19 +19,24 @@ from src.engine.hearthstone_core import (CARDS, HAND_MAX, HEARTH_MAX, LIFESTEAL,
                                          Card, Game, Minion, Move)
 
 WIN = 10_000.0
-AVERAGE_CARD = 2.7  # a card not yet seen
-BODY, ATTACK, HEALTH = 0.7, 1.05, 0.95  # a minion, each point of its Attack, each of its health
-CARD, CARD_COST = 1.9, 0.28  # a card in the hand, each mana of its printed cost
-FAR = 0.8  # how much of that is left for each mana it is out of reach
-LIVES = 1.0  # life, against everything else
-TRAP_SET, GLOWING = 2.2, 1.6
-STONES = 1.0
-INVEST = 0.12  # each mana of a stone's printed cost: it gets cheaper there and can come back
-RIPE = 0.12  # each mana it has got cheaper there
-WEAPON = 0.75  # each point of its Attack, each time it can still strike
+# What things are worth, in points of about one Attack in play. Fitted to who won, over 17,000 positions of Hard playing
+# itself; the lead that wins three matches in four is ``LEAD``.
+LEAD = 16.0
+AVERAGE_CARD = 2.6  # a card not yet seen
+BODY, ATTACK, HEALTH, EXTRA = 2.2, 1.05, 0.76, 1.3  # a minion, each point of its Attack, of its health, of its card's ``worth``
+CARD, CARD_COST, CHEAPER = 1.9, 0.23, 1.2  # a card in the hand, each mana of its printed cost, each it costs less
+FULL_HAND = 3.7  # each card past the eighth
+LIFE_LOW, LIFE_MID, LIFE_HIGH = 3.5, 2.15, 1.05  # each point up to 10, up to 20, above
+TRAP_SET, GLOWING = 4.5, 2.8
+INVEST = 0.23  # each mana of a stone's printed cost: it gets cheaper there and can come back
+RIPE = 0.1  # each mana it has got cheaper there
+WEAPON = 0.95  # each point of its Attack, each time it can still strike
 UNSWUNG = 0.65  # each point of a weapon's Attack that was not used this turn
 MANA_LEFT = 0.55  # mana still to be spent after something was turned up
-STONE = (4.6, 4.5, 4.2, 3.8, 3.3, 2.8, 2.3, 1.8, 1.4, 1.0)  # the first stone, the second, ...
+DIM = 3.7  # a stone that gives nothing next turn
+DECK_LOW, DECK_OUT, TIRED = 3.0, 4.8, 10.0  # each card fewer than eight in the deck, than four, each draw from the empty deck
+DEAD, NEAR, KILL, CLOSE = 9.0, 1.25, 3.3, 0.35  # what stands across can finish the hero next turn, or nearly
+STONE = (12.0, 11.0, 10.3, 6.8, 4.4, 2.9, 2.2, 1.8, 1.1)  # the first stone, the second, ...
 
 
 @dataclass(frozen=True)
@@ -41,6 +47,10 @@ class Level:
     worlds: int
     answer: int  # positions the enemy's answer looks at, 0 for none
     ceiling: float  # seconds, when a clock is given
+    plays: int = 0  # matches played on in all to weigh the finals against each other, 0 for none
+    ahead: int = 120  # turns each of them is played on before it is judged
+    scale: float = LEAD  # the lead that wins three matches in four, in points of ``value``
+    mix: float = 0.0
 
 
 LEVELS = {
@@ -51,98 +61,104 @@ LEVELS = {
 
 # ── what a position is worth ─────────────────────────────────────────────────
 
-def minion_value(g: Game, seat: int, m: Minion, louder: float = 0.8) -> float:
+def minion_value(g: Game, seat: int, m: Minion, louder: float = 0.3) -> float:
     """``louder``: what a point of damage on every spell is worth to its owner."""
     d = CARDS[m.key]
     atk, hp, kw = m.atk, m.hp, m.kw
     if hp <= 0:
         return 0.0
-    v = BODY + ATTACK * atk + HEALTH * hp + d.worth
+    v = BODY + ATTACK * atk + HEALTH * hp + EXTRA * d.worth
     if kw:
         if kw & SHIELD:
-            v += 0.9 + 0.35 * atk
+            v += 0.9 + 0.95 * atk
         if kw & TAUNT:
-            v += 0.4 + 0.15 * hp
+            v += 2.4
         if kw & WINDFURY:
-            v += 0.6 * atk
+            v += atk
         if kw & LIFESTEAL:
-            v += 0.4 * atk
+            v += 0.9 * atk
         if kw & POISON:
             v += 2.0
         if kw & STEALTH:
-            v += 0.8
+            v += 1.3
     if d.spell_damage:
         v += louder
-    if atk == 0 and not d.worth:
-        v -= 0.6
     if m.frozen and g.active != seat:
-        v -= 0.35 * atk
+        v -= 1.2 * atk
     return v
 
 
 def life_value(n: int) -> float:
     """What ``n`` life and armour are worth: the last points most."""
-    if n <= 0:
-        return -30.0
-    v = 0.0
-    if n > 20:
-        v += 0.28 * (min(n, 45) - 20)
-        n = 20
-    if n > 10:
-        v += 0.42 * (n - 10)
-        n = 10
-    return v + 0.95 * n - 9.5
+    return LIFE_LOW * min(n, 10) + LIFE_MID * min(max(n - 10, 0), 10) + LIFE_HIGH * min(max(n - 20, 0), 25)
 
 
-def card_value(g: Game, seat: int, card: Card, stones: int) -> float:
+_LIFE = [life_value(n) for n in range(80)]
+
+
+def _card_value(d: Any, cost: int, less: int, extra: int, stones: int) -> float:
     """A card in the hand: more when it is big, less when it is far from being playable."""
-    d = CARDS[card.key]
     if d.trap is not None:
-        return 2.2 if stones < HEARTH_MAX else 0.4
-    cost = max(0, d.cost - card.less)
-    if d.price is not None:
-        cost = max(0, cost - d.price(g, seat, card))
-    v = CARD + CARD_COST * min(d.cost, 9) + 0.25 * (card.atk + card.hp)
-    late = cost - stones - 2
-    if late > 0:
-        v *= FAR ** late
-    if card.less > 0:
-        v += 0.5 * card.less
-    return v
+        return 4.0 if stones < HEARTH_MAX else 0.4
+    return CARD + CARD_COST * min(d.cost, 9) + 0.4 * extra + CHEAPER * min(less, d.cost)
+
+
+_WORTH: dict[tuple, float] = {}  # (key, what it costs less, what it gained, stones) -> its worth
+_LOUD: dict[str, bool] = {}  # whether spell damage helps the card
 
 
 def side_value(g: Game, seat: int, known: Optional[frozenset]) -> float:
     """``known``: the ids whose names count; any other card in the hand counts as an average one."""
     s = g.sides[seat]
-    v = LIVES * life_value(s.life + s.armor)
-    louder = 0.8
-    if known is not None:
-        louder = 0.2 + 0.6 * min(3, sum("{" in CARDS[c.key].text for c in s.hand if c.id in known))
-    for m in s.board:
-        v += minion_value(g, seat, m, louder)
     n = len(s.hearth)
-    v += STONES * _STONES[n]
-    for stone in s.hearth:
-        d = CARDS[stone.card.key]
-        if stone.down:
-            v += TRAP_SET
-        elif d.glow is not None or d.glow_aura is not None:
-            v += GLOWING
-        v += INVEST * d.cost + RIPE * min(stone.card.less, d.cost)
     hand = s.hand
+    life = s.life + s.armor
+    v = _LIFE[life if life < 80 else 79] if life > 0 else 0.0
+    louder = 0.3
     if known is None:
         v += AVERAGE_CARD * len(hand)
     else:
+        loud = 0
         for card in hand:
-            v += card_value(g, seat, card, n) if card.id in known else AVERAGE_CARD
+            if card.id not in known:
+                v += AVERAGE_CARD
+                continue
+            key = card.key
+            if key not in _LOUD:
+                _LOUD[key] = "{" in CARDS[key].text
+            loud += _LOUD[key]
+            less = card.less
+            d = CARDS[key]
+            if d.price is not None:
+                v += _card_value(d, max(0, d.cost - less) - d.price(g, seat, card), less, card.atk + card.hp, n)
+                continue
+            at = (key, less, card.atk + card.hp, n)
+            worth = _WORTH.get(at)
+            if worth is None:
+                worth = _WORTH[at] = _card_value(d, d.cost - less, less, card.atk + card.hp, n)
+            v += worth
+        louder = 0.6 * (loud if loud < 3 else 3)
+    for m in s.board:
+        v += minion_value(g, seat, m, louder)
+    v += _STONES[n]
+    for card, down in s.hearth:
+        d = CARDS[card.key]
+        if down:
+            v += TRAP_SET
+        elif d.glow is not None or d.glow_aura is not None:
+            v += GLOWING
+        v += INVEST * d.cost + RIPE * (card.less if card.less < d.cost else d.cost)
     if len(hand) > HAND_MAX - 2:
-        v -= 1.8 * (len(hand) - HAND_MAX + 2)
+        v -= FULL_HAND * (len(hand) - HAND_MAX + 2)
     if s.weapon is not None:
         v += WEAPON * s.blade[0] * min(s.blade[1], 3)
     if s.dim:
-        v -= 1.15 * min(s.dim, n)
-    if len(s.deck) < 4:
-        v -= 1.2 * (4 - len(s.deck)) + 0.6 * s.tired
+        v -= DIM * min(s.dim, n)
+    left = len(s.deck)
+    if left < 8:
+        v -= DECK_LOW * (8 - left)
+        if left < 4:
+            v -= DECK_OUT * (4 - left) + TIRED * s.tired
     return v
 
 
@@ -169,24 +185,21 @@ def value(g: Game, me: int, known: Optional[frozenset] = None) -> float:
     """How good the position is for ``me``."""
     if g.over:
         return 0.0 if g.winner is None else WIN if g.winner == me else -WIN
-    foe = 1 - me
-    v = side_value(g, me, known) - side_value(g, foe, None)
-    # Whoever is about to be hit feels it now.
-    hit = reach(g, foe if g.active == me else me)
-    if g.active == me:
-        v -= unswung(g, me)
-        left = g.sides[me].life + g.sides[me].armor - hit
-        if left <= 0:
-            v -= 26
-        elif left <= 6:
-            v -= 1.1 * (7 - left)
-    else:
-        left = g.sides[foe].life + g.sides[foe].armor - hit
-        if left <= 0:
-            v += 14
-        elif left <= 6:
-            v += 0.7 * (7 - left)
-    return v
+    v = side_value(g, me, known) - side_value(g, 1 - me, None)
+    mover = g.active  # its turn is all but over: the other one strikes next
+    sides = g.sides
+    danger = 0.0
+    left = sides[mover].life + sides[mover].armor - reach(g, 1 - mover)
+    if left <= 0:
+        danger = -DEAD
+    elif left < 7:
+        danger = -NEAR * (7 - left)
+    left = sides[1 - mover].life + sides[1 - mover].armor - reach(g, mover)
+    if left <= 0:
+        danger += KILL
+    elif left < 7:
+        danger += CLOSE * (7 - left)
+    return v + danger - unswung(g, me) if mover == me else v - danger
 
 
 # ── the moves worth looking at ───────────────────────────────────────────────
@@ -351,6 +364,8 @@ def ranked(game: Game, me: int, level: Level, rng: random.Random,
     lines = _search(worlds[0], me, level.width, level.nodes, known, late)[:level.finals]
     if len(lines) == 1:
         return [lines[0].moves]
+    if level.plays:
+        return _weigh(game, me, lines, level, rng, late)
     judged = []
     for line in lines:
         total = 0.0
@@ -371,6 +386,49 @@ def ranked(game: Game, me: int, level: Level, rng: random.Random,
             break
     judged.sort(key=lambda x: -x[0])
     return [moves for _, moves in judged]
+
+
+def _chance(g: Game, me: int, scale: float) -> float:
+    if g.over:
+        return 0.5 if g.winner is None else float(g.winner == me)
+    hand = lambda i: frozenset(c.id for c in g.sides[i].hand) | frozenset(s.card.id for s in g.sides[i].hearth)
+    lead = value(g, me, hand(me))
+    return 1 / (1 + math.exp(max(-60.0, min(60.0, -lead * 1.0986 / scale))))
+
+
+def _weigh(game: Game, me: int, lines: list[_Line], level: Level, rng: random.Random, late) -> list[tuple[Move, ...]]:
+    """The lines in the order of how often they win, each played on in the same deals; the worse half drops out each round."""
+    from src.ai.hearthstone.port import redeal
+    won = [0.0] * len(lines)
+    n = [0] * len(lines)
+    alive = list(range(len(lines)))
+    out: list[int] = []
+    rounds = max(1, (len(lines) - 1).bit_length())
+    lead = lambda x: 1 / (1 + math.exp(max(-60.0, min(60.0, -x * 1.0986 / level.scale))))
+    prior = [level.mix * lead(line.score - lines[0].score) for line in lines]
+    for round_ in range(rounds):
+        for _ in range(max(1, level.plays // rounds // len(alive))):
+            w = game.clone()
+            redeal(w, me, rng)
+            for i in alive:
+                g = w.clone()
+                for mv in lines[i].moves:
+                    if g.over or g.seat != me or mv not in g.legal():
+                        break
+                    g.do(mv)
+                g = quick(g, game.turn + level.ahead)
+                won[i] += _chance(g, me, level.scale)
+                n[i] += 1
+            if late():
+                break
+        alive.sort(key=lambda i: -(won[i] / n[i] + prior[i]))
+        if late():
+            break
+        if round_ < rounds - 1:
+            half = (len(alive) + 1) // 2
+            out = alive[half:] + out
+            alive = alive[:half]
+    return [lines[i].moves for i in alive + out]
 
 
 def quick(g: Game, until: int) -> Game:
