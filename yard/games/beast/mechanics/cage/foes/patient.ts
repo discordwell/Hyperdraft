@@ -3,7 +3,7 @@
 // one goes first, and it is out of the way for nothing. Its panic alone changed no turn for somebody who knew it.
 
 import type { Foe } from "./foe.ts";
-import { stepsIn } from "./gate_guard.ts";
+import { stepsIn } from "./runner.ts";
 
 export const patient: Foe = {
   says: () => "Aim at SCP-049 and it steps in front. In the cage it pushes only with its panic.",

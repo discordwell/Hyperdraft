@@ -58,7 +58,7 @@ describe("a thing's wiki page", () => {
   });
 
   it("is a boss's own for each shape it comes back in", () => {
-    for (const id of Object.values(wikiData.comesBack!.as).flat()) expect(thingPage(foes[id]!.name), id).toMatch(/^e:/);
+    for (const id of Object.values(wikiData.comesBack!).flat()) expect(thingPage(foes[id]!.name), id).toMatch(/^e:/);
   });
 });
 

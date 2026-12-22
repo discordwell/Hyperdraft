@@ -639,14 +639,15 @@ export type CageState = {
    * The card being played, taken whole for the things that read one (cage/foes; 2026-12-22): who was in the cage before
    * it, and the Fright it has given each thing by its act, its hits, what its aim sets off and its noise. Not Fright that
    * is no card's own: Creeped Out's with his first card, the Chalk's, the echo's, a door's. `missed`: whom it would have
-   * reached and missed whole, by uid (cage/foes `misses`). Kept until the card is done.
+   * reached and missed whole, by uid (cage/foes `misses`). `unbuilt`: the bars it would have put up and a thing kept down
+   * (cage/foes `barsPut`). Kept until the card is done.
    */
-  whole?: { readonly in: readonly number[]; readonly given: { [uid: string]: number }; missed?: readonly number[] };
+  whole?: { readonly in: readonly number[]; readonly given: { [uid: string]: number }; missed?: readonly number[]; unbuilt?: number };
   /** The loudest sound a card has made this turn, as it landed (cage/foes): the card, the noise, and the part of it that may panic a thing. Absent: no sound yet. */
   sound?: { readonly card: number; readonly landed: number; readonly rough: number };
   /** The name of the last card he played this turn, kept in a fight with a thing that asks a question (cage/foes). Absent: none yet. */
   last?: string;
-  /** How often a thing's rule has let each thing out of the cage in this fight, one squeezed out not counted, by uid (cage/foes; rules.ts `wornOut`). Absent: none has. */
+  /** How often a thing's rule has let each thing out of the cage in this fight, by uid (cage/foes; rules.ts `wornOut`). Absent: none has. */
   gotOut?: { [uid: string]: number };
   /** While a burned cell's things come in, so that one of them knows where it comes from (cage/foes `enters`). */
   opening?: true;
@@ -906,7 +907,6 @@ export const OUT_KINDS = [
   "slips",
   "stepsOver",
   "pulled",
-  "squeezed",
   "stepsOut",
 ] as const;
 export type OutKind = (typeof OUT_KINDS)[number];
@@ -915,6 +915,7 @@ export type OutKind = (typeof OUT_KINDS)[number];
 export const ACT_KINDS = [
   "follows",
   "cutsBars",
+  "noBars",
   "walksIn",
   "rams",
   "cuts",

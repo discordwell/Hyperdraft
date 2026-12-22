@@ -57,7 +57,7 @@ describe("a thing's own acts", () => {
   });
 
   it("keep its foot on the floor however it tips or grows", () => {
-    for (const name of ["forgets", "squeezed", "caps"]) {
+    for (const name of ["forgets", "barks", "caps"]) {
       const { root, animate } = makeCast("enemy/beast_a2_clerk");
       animate(0, 0, 0, { name, began: 1, at: 0.2, to: null, blows: { landed: 0, of: 0, next: 0 } });
       root.updateMatrixWorld(true);
@@ -208,10 +208,12 @@ describe("the rules as they are played", () => {
     expect(acts(laid, "swells")).toEqual([{ who: rats, at: [], answers: [], waits: true }]);
   });
 
-  it("have the Gate Guard step before the one he aims at, and everything that hears the Kennel Dog start at its bark", () => {
-    const g = foeFight(["gate_guard", "monitor"], ["surprise"], { bars: 14 });
-    const [guard, aimed] = g.things.map(thingFigure);
-    expect(acts(cuesOf(g, playKey(g, 0, 1)), "stepsIn")).toEqual([{ who: guard, at: [aimed], answers: [aimed], waits: true }]);
+  it("have the Thing from the Bottom step before the one he aims at, the Gatehouse Guard keep his bars down, and everything that hears the Kennel Dog start at its bark", () => {
+    const g = foeFight(["runner", "monitor"], ["surprise"], { bars: 14 });
+    const [big, aimed] = g.things.map(thingFigure);
+    expect(acts(cuesOf(g, playKey(g, 0, 1)), "stepsIn")).toEqual([{ who: big, at: [aimed], answers: [aimed], waits: true }]);
+    const b = foeFight(["gate_guard", { key: "monitor", in: true }], ["put_up_bars"], { bars: 14 });
+    expect(acts(cuesOf(b, playKey(b, 0)), "noBars")).toMatchObject([{ who: thingFigure(b.things[0]!), waits: true }]);
     const d = foeFight(["kennel_dog", "monitor", "clerk"], ["encore"], { bars: 14 });
     const [dog, ...others] = d.things.map(thingFigure);
     expect(acts(cuesOf(d, playKey(d, 0)), "barks")).toEqual([{ who: dog, at: [], answers: others, waits: true }]);

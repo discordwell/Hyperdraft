@@ -21,7 +21,9 @@ function breaks(key: string): boolean {
 }
 
 describe("turn one of Act 1's rooms", () => {
-  it.each(ROOMS.filter((p) => p.act === 1).map((p) => p.key))("%s takes no health that a play could not have saved", (key) => {
+  const rooms = ROOMS.filter((p) => p.act === 1).map((p) => p.key);
+
+  it.each(rooms)("%s takes no health that a play could not have saved", (key) => {
     expect(breaks(key)).toBe(false);
   });
 });
