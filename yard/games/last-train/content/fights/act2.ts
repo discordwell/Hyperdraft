@@ -19,7 +19,7 @@ export const ACT2_FIGHTS = {
   a2_band: { kind: "plain", trouble: "aboard", scene: "a2-band", room: ["tuba", "drum"] },
   // Your Heat halves and the carriage you coupled last freezes. What do you spend before he does, and what do you lay last?
   a2_cold: { kind: "plain", trouble: "alongside", scene: "a2-cold", room: ["cold_front"] },
-  // 32 into the front of your train, 10 a carriage until it stops. What stands there, and how much of it do you block?
+  // It rolls into the front of your train, and each carriage stops 10 of it. What stands there, and how much of it do you block?
   a2_second: { kind: "hard", trouble: "alongside", scene: "a2-second", room: ["model_two"] },
   // He charges for every carriage. How long a train can you pay for?
   a2_sums: { kind: "hard", trouble: "aboard", scene: "a2-sums", room: ["auditor"] },

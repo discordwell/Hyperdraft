@@ -1,6 +1,8 @@
 // The foes of Act 2, the Steerworks, at Hard's numbers (rows.ts). A row's comment ends with the numbers the design drew for
 // it (`grown:`) and, for a foe the build of 41 kinds of card had, that build's (`small:`): its health, then its hits in the
-// order of its moves. Between the two a hit stands about half way.
+// order of its moves. Most foes have about the design's health and hit for less than its number: against that, the act's
+// good decks lost a third of their health to a plain fight and fell to a hard one (players/act-fights.ts). They gain more
+// Strength than the design gave them, for behind Block alone a player could sit three of these fights out (test/waiting.test.ts).
 
 import type { FoeRows } from "./rows.ts";
 import { block, drag, everyFoe, hit, move, onCar, word } from "./rows.ts";
@@ -44,7 +46,8 @@ export const ACT2_FOES = {
     first: move("Serve Papers", null, [word("board:third")], 1),
     cycle: [move("Tag the Carriage", "hook", [onCar(9, "car:mine")], 1), move("Collect", "fist", [hit(8)], 1)],
   },
-  // He climbs onto nothing: he walks beside the line with his bag out. grown: 50; 10, 11
+  // He climbs onto nothing: he walks beside the line with his bag out. He acts before the Repossessor (his room), so her
+  // Block meets the bag first. grown: 50; 10, 11
   bailiff: {
     name: "Bailiff", role: "regular", hp: 42, data: { at: "alongside" },
     cycle: [move("Pass the Bag", "reach", [hit(7), word("rob", 8)], 1), move("Strong Arm", "fist", [hit(9)], 1)],
@@ -60,7 +63,8 @@ export const ACT2_FOES = {
     first: move("Take the Back Seat", "club", [word("board:rear"), hit(6)]),
     cycle: [move("Low Note", "club", [hit(12)], 1), move("Blow the Doors Off", "club", [onCar(10, "car:mine")], 1)],
   },
-  // Every hit of both grows by what it plays. grown: 46; 7
+  // Every hit of both grows by what it plays, by more than either gains of its own, and it is the soft one: so it is
+  // the one to fell first, while the train's hits are the Tuba's. grown: 46; 7 and 2 Strength
   drum: {
     name: "The Drum", role: "regular", hp: 36, data: { at: "aboard" },
     first: move("Take the Front Seat", null, [word("board:front")]),
@@ -72,21 +76,22 @@ export const ACT2_FOES = {
     cycle: [move("Cold Snap", "reach", [word("halve"), word("freeze:newest"), hit(10)], 1), move("Whiteout", "reach", [hit(14)], 2), move("Pack It Hard", "club", [block(8), hit(10)], 1)],
   },
   // ---- the hard fights ----
-  // 32 is three carriages and 2 health where nothing meets it (foe-words/hurt.ts `through`). grown: 195; 13, 32, 20
+  // Rolling out it goes through three carriages where nothing meets it (foe-words/hurt.ts `through`). grown: 195; 13, 32, 20
   model_two: {
     name: "Model Two", role: "elite", hp: 170, data: { at: "alongside" },
     cycle: [move("Warm Up", "club", [block(10), hit(10)], 2), move("Roll Out", "club", [onCar(25, "car:front", true)], 1), move("Flatten", "club", [hit(15)], 1)],
   },
-  // His bill is one hit, so Block meets the whole of it. grown: 195; 12, 4 a carriage, 9, 14, 24
+  // Two of his three moves are a bill, so a carriage that brings little costs more than it brings, and a train that burned
+  // up the turn before is billed for nothing. A bill is one hit, so Block meets the whole of it. grown: 195; 12, 4 a carriage, 9, 14, 24
   auditor: {
-    name: "The Auditor", role: "elite", hp: 175, data: { at: "aboard" },
-    first: move("Open the Books", "reach", [word("board:third"), hit(8)]),
-    cycle: [move("Carriage Charge", null, [word("bill", 4)], 1), move("Carry the One", "reach", [block(12), hit(10)], 2), move("Final Demand", null, [word("bill", 6)], 1)],
+    name: "The Auditor", role: "elite", hp: 170, data: { at: "aboard" },
+    first: move("Open the Books", "reach", [word("board:third"), hit(10)]),
+    cycle: [move("Carriage Charge", null, [word("bill", 3)], 1), move("Carry the One", "reach", [block(12), hit(11)], 2), move("Final Demand", null, [word("bill", 5)], 1)],
   },
   // grown: 190; 17, 14, 12
   turntable: {
-    name: "The Turntable", role: "elite", hp: 190, data: { at: "ahead" },
-    cycle: [move("Skip a Groove", "club", [hit(17)], 1), move("Turn the Tables", "club", [word("turn"), hit(14)], 1), move("Slow Number", "club", [drag(2), hit(12), block(10)])],
+    name: "The Turntable", role: "elite", hp: 180, data: { at: "ahead" },
+    cycle: [move("Skip a Groove", "club", [hit(16)], 1), move("Turn the Tables", "club", [word("turn"), hit(13)], 1), move("Slow Number", "club", [drag(2), hit(11), block(10)])],
   },
   // ---- the boss ----
   // Its move is one word to the train, whose words say both ways: with fewer than two of its models standing it builds the
