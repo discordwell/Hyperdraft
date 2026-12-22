@@ -71,11 +71,11 @@ describe("a laid card shows what it counts in the Work as laid", () => {
     const x = laid([["burst", 0], ["pick", 3]]);
     const took = x.o.turn!.dug[x.row[1]!.uid]!.reduce((a, b) => a + b, 0);
     expect(took).toBeGreaterThan(0);
-    // 2 for the first ore at stone, and 2 more for each after it than for the one before.
-    expect(x.text(0)).toContain(`{glyph:hit}${took * (took + 1)}`);
+    // The ore it shakes loose itself, then what the Pick took: 2 for the first at stone, and 2 more for each after it than for the one before.
+    expect(x.text(0)).toContain(`{glyph:hit}${(took + 1) * (took + 2)}`);
     expect(x.o.turn!.idle).toEqual([]);
     const none = laid([["burst", 0]]);
-    expect([none.o.turn!.idle.map((i) => i.why), none.text(0).includes("{glyph:hit}0")]).toEqual([["empty"], true]);
+    expect([none.o.turn!.idle, /\{glyph:hit\}2(?!\d)/.test(none.text(0))]).toEqual([[], true]);
   });
   it("Night Eyes shows all the tiers the next card gains", () => {
     const x = laid([["eyes", 0, 3], ["brace", 1]]);

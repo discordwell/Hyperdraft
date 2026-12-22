@@ -730,6 +730,12 @@ export type StageFigure = {
   readonly kind: "fighter" | "bystander" | "waiting" | "down";
   /** Drawn in the ground's dark ink with a pale rim: a figure past the light. */
   readonly dark: boolean;
+  /**
+   * The figure it stood there as until now, under another id: one still to come, drawn dark in its place, that comes into
+   * the fight under its own name. The stage carries that figure on, so it steps into the light where it stands. Read as
+   * the scene first names this one, where that one is in the scene no more. Absent: it is new to the stage, and walks in.
+   */
+  readonly was?: FigureId;
   /** How bright a fighter is drawn, 1 (absent) as its picture is: less for one out of the turn's work (a car that sits out). */
   readonly value?: number;
   /**
@@ -840,6 +846,11 @@ export type StageTable = {
   looks(art: string): {
     readonly hit: HitLook;
     readonly defeat: DefeatLook;
+    /**
+     * How long it is left as it fell before it goes (its ink, its fade), in ms at Normal: a figure whose own fall the
+     * game draws is down before it is gone. The replay goes on meanwhile; only a new picture waits for it. Absent, 0.
+     */
+    readonly goesAfter?: number;
     readonly enters?: EnterLook;
     /** No shadow and no light of the shell's under it: a vehicle on a rail, whose ground the game draws. */
     readonly floor?: false;

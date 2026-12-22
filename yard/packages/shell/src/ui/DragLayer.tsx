@@ -11,16 +11,18 @@ import { BACK_MS, drags, refit } from "./drag.ts";
 
 /**
  * `sizeAt`: the size a held card takes over a place that is not its own size (a board's slot smaller than a hand card),
- * so it covers no more than its place; null where it keeps the size it was lifted at. `brief`: the card in the hand is
+ * so it covers no more than its place; null where it keeps the size it was lifted at; with `above`, it hangs whole that
+ * far over the pointer, clear of the numbers of what it is on. `brief`: the card in the hand is
  * drawn with no words (Card `brief`), where it is lifted that small. `clear`: over which drops it is seen through, so it
  * never hides what it is about to land on; a number says how much of it is left (0 where the page already draws what it is
  * about to become).
  */
-export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => { readonly w: number; readonly h: number } | null; readonly store?: DragStore; readonly brief?: boolean; readonly clear?: (over: string | null) => boolean | number }) {
+export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => { readonly w: number; readonly h: number; readonly above?: number } | null; readonly store?: DragStore; readonly brief?: boolean; readonly clear?: (over: string | null) => boolean | number }) {
   const store = props.store ?? drags;
   const held = useSyncExternalStore(store.subscribe, store.get, store.get);
   const size = held === null ? null : (props.sizeAt?.(held) ?? null);
-  const s = held === null || size === null ? held : refit(held, size, held);
+  const fit = held === null || size === null ? held : refit(held, size, held);
+  const s = fit === null || size?.above === undefined ? fit : { ...fit, grab: { x: size.w / 2, y: size.h + size.above } };
   const back = useSyncExternalStore(store.subscribe, store.getBack, store.getBack);
   const face = s === null ? null : props.faceOf(s.uid);
   const backFace = back === null ? null : props.faceOf(back.uid);

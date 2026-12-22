@@ -297,6 +297,24 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     expect(pathTo(t.draw(), ring), "Duck held").toBeNull();
   });
 
+  // Regression (a first-time player, 2026-12-22): a full copy of the card dragged stayed in the hand.
+  it.each(["desk", "phone"] as const)("leaves its place in the hand empty while it is dragged, on a %s", (form) => {
+    const s = oneThing();
+    const [card, other] = [cardIn(s, "surprise"), cardIn(s, "duck")];
+    const t = table(s, form === "desk" ? boxAt(1728, 934) : boxAt(712, 300, "phone"));
+    const place = (uid: number) => (form === "desk" ? handCard(uid) : `[data-hand-card="${uid}"][data-tab=""]`);
+    const empty = (uid: number) => pathTo(t.draw(), place(uid))!.some((tag) => /[";]opacity:0[";]/.test(tag));
+    expect([empty(card), empty(other)]).toEqual([false, false]);
+    drags.set({ uid: card, from: "hand", x: 700, y: 100, grab: { x: 0, y: 0 }, w: 120, h: 170, over: null });
+    try {
+      expect([empty(card), empty(other)]).toEqual([true, false]);
+      expect(t.draw()).toContain(`data-drag-ghost="${card}"`);
+    } finally {
+      drags.set(null);
+    }
+    expect(empty(card)).toBe(false);
+  });
+
   it("dropped anywhere on the stage, away from the thing, is played on it", () => {
     const s = oneThing();
     const [moth] = thingsOf(s, "moth");
