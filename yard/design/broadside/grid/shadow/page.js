@@ -120,13 +120,14 @@ function bay(t, me, c, v, hits = []) {
 }
 /** Where a foe's words stand: away from her rail, where the marks of her bays are. */
 const outer = (t, q) => { const { me } = t.seen, [a, b] = me.facing, dx = q.at[0] - me.at[0], dy = q.at[1] - me.at[1], ahead = dx * a + dy * b, abeam = dy * a - dx * b; return Math.abs(ahead) < 4.5 ? (abeam < 0 ? 'up' : 'down') : ahead < 0 ? 'west' : 'east' }
+const gives = (e) => `${e.lights} ${e.lights === 1 ? 'light' : 'lights'}`
 /** A foe: its size, when it fires, and what this turn does to it. */
 function foe(t, q, { turns: [next] }, { turns: [come, later] }) {
   const last = next.events.filter((e) => e.t === 'hit' && e.to === q.id).at(-1), gone = next.gone.find((e) => e.id === q.id && e.why !== 'left') ?? come.gone.find((e) => e.id === q.id && e.why === 'crushed'), soon = !gone && later?.gone.find((e) => e.id === q.id && e.why === 'crushed')
   const under = gone?.why === 'crushed'
   if (under || soon) { for (const c of q.cells) t.scene.low.hatch(t.scene.poly(c), GOLD, under ? 0.9 : 0.4, 0.7); t.outline(t.scene.low, q.cells, GOLD, 1, under ? { w: 4, y: 0.8 } : { w: 3, dash: 8, y: 0.8 }) }
   const said = gone ? (under ? 'crushed' : 'wrecked') : soon ? 'crushed the turn after' : q.aims ? 'fires now' : q.fires === 1 ? '' : q.fires === 2 ? 'fires next turn' : `fires in ${q.fires - 1} turns`
-  const more = [!gone && (q.throws ? `its ice goes past every card, ${q.hull} left` : q.wake && 'in her wake: only a Tug stops it'), !gone && next.events.some((e) => e.t === 'gone' && e.held?.some((h) => h.id === q.id)) && 'the ice will hold it', q.held && `held ${q.held === 1 ? 'this turn' : 'for two turns'}`].filter(Boolean)
+  const more = [!gone && (q.throws ? `its ice goes past every card, ${q.hull} left` : q.wake && 'in her wake: only a Tug stops it'), (gone ?? soon)?.lights && `${gives(gone ?? soon)} back`, !gone && next.events.some((e) => e.t === 'gone' && e.held?.some((h) => h.id === q.id)) && 'the ice will hold it', q.held && `held ${q.held === 1 ? 'this turn' : 'for two turns'}`].filter(Boolean)
   t.tag(t.scene.flat(q.at), 4, `<b>${last && gone?.why !== 'crushed' ? `${last.took} of ${q.hull}` : q.hull}</b><span class="${gone || soon ? '' : q.aims ? 'now' : ''}">${said}${more.map((m) => `<em>${m}</em>`).join('')}</span><u>${kinds[q.kind].name}</u>`, `needs ${outer(t, q)}${gone ? ` lost ${gone.why}` : soon ? ' soon' : ''}`, true)
 }
 function due(t, v) {
@@ -158,7 +159,7 @@ function land(what, d, t) {
     return true
   }
   if (what === 'hit' && d.to !== 'me' && d.size) { t.fly(d.cell, d.took >= d.size ? `${d.took}` : `${d.took} of ${d.size}`, d.took >= d.size ? 'good' : 'weak'); return true }
-  if (what === 'gone' && d.why === 'crushed') { const q = foes.get(d.id); broke.push({ cells: q?.cells ?? [d.at], wide: d.wide }); for (const h of d.held ?? []) t.fly(h.at, 'held', 'held'); t.scene.jolt(d.wide ? 1.3 : q?.size > 3 ? 1 : 0.7); t.scene.sound('deep'); t.fly(d.at, `crushed<i>${q ? kinds[q.kind].name : ''}</i>`, 'crush'); t.draw(); return true }
+  if (what === 'gone' && d.why === 'crushed') { const q = foes.get(d.id); broke.push({ cells: q?.cells ?? [d.at], wide: d.wide }); for (const h of d.held ?? []) t.fly(h.at, 'held', 'held'); t.scene.jolt(d.wide ? 1.3 : q?.size > 3 ? 1 : 0.7); t.scene.sound('deep'); t.fly(d.at, `crushed<i>${d.lights ? `${gives(d)} come${d.lights === 1 ? 's' : ''} back` : q ? kinds[q.kind].name : ''}</i>`, 'crush'); t.draw(); return true }
   return false
 }
 

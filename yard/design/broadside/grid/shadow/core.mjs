@@ -22,7 +22,7 @@ export const FOES = {
   chaser: { size: 3, wide: 1, go: 4, hits: 2, reach: 3, every: 2, worth: 12 },
   freighter: { size: 4, wide: 2, go: 3, hits: 2, reach: 3, every: 2, both: 1, worth: 25 },
   ferry: { size: 5, wide: 2, go: 3, hits: 6, reach: 6, every: 2, clears: 1, worth: 30 },
-  laden: { size: 7, wide: 2, go: 3, hits: 2, reach: 3, every: 2, both: 1, worth: 40, as: 'freighter', throws: 3, ice: 1 }, // the same, full of ice, and that is what it throws: 1 less after each time it fires, three times (the lead, 2026-12-22: a fight may not stand still). No card and no Tug stops the ice, or waiting costs nothing and every deck wins alike
+  laden: { size: 9, wide: 2, go: 3, hits: 2, reach: 3, every: 2, both: 1, worth: 40, as: 'freighter', throws: 4, ice: 1, gives: 3 }, // gives: lights that come back when she crushes it (the lead, 2026-12-22). the same, full of ice, and that is what it throws: 1 less after each time it fires, four times (the lead, 2026-12-22: a fight may not stand still). No card and no Tug stops the ice, or waiting costs nothing and every deck wins alike
   depot: { size: 5, wide: 2, go: 0, hits: 3, reach: 99, every: 4, sends: 1, worth: 25 },
 }
 /** count: what it brings when it goes off. No count: it never fires. */
@@ -33,7 +33,7 @@ export const CARDS = { // Anchor, Fighters and Bombers go out once a fight: what
   hands: { count: (s, c, b) => [0, 1, 2].filter((i) => s.bays[(b < 3 ? 3 : 0) + i]).length },
   echo: { copies: 1, count: (s, c, b) => { const q = b % 3 && s.bays[b - 1]; return q && CARDS[q.card].count ? CARDS[q.card].count(s, q, b - 1) : 0 } },
   roll: { count: (s, c, b) => (fullSide(s, b - (b % 3)) ? 3 : 0) },
-  escort: { count: (s) => s.boats.length + s.torps.filter((p) => p.mine).length + s.tugs.filter(Boolean).length },
+  escort: { count: (s) => 1 + s.boats.length + s.torps.filter((p) => p.mine).length + s.tugs.filter(Boolean).length },
   gust: { count: () => 1, pushes: 3 },
   hook: { count: () => 1, holds: 2 },
   shutter: { takes: 2 },
@@ -394,7 +394,8 @@ function under(s, nums) {
   for (const f of s.foes.slice()) if (cellsOf(f).some(([x, y]) => on(x, y))) {
     const near = low ? s.foes.filter((q) => q !== f && FOES[q.kind].go && cellsOf(q).some(([x, y]) => cellsOf(f).some(([a, b]) => Math.max(Math.abs(x - a), Math.abs(y - b)) <= low.wide))) : []
     for (const q of near) q.held = low.holds
-    gone(s, f, 'crushed', low && { wide: low.wide, held: near.map((q) => ({ id: fid(q), at: midOf(q) })) }); for (const q of near) say({ t: 'state', id: fid(q), is: 'held' })
+    const lights = Math.max(0, Math.min(FOES[f.kind].gives ?? 0, s.lightsMax - s.lights)); s.lights += lights // its ice goes into her boilers
+    gone(s, f, 'crushed', { lights, ...(low && { wide: low.wide, held: near.map((q) => ({ id: fid(q), at: midOf(q) })) }) }); for (const q of near) say({ t: 'state', id: fid(q), is: 'held' })
   }
   for (const p of s.boats) if (on(p.x, p.y)) { const g = grid(s); for (let r = 1; r < 9; r++) { const to = D.map(([dx, dy]) => [p.x + dx * r, p.y + dy * r]).find(([x, y]) => IN(x, y) && !g[y * W + x]); if (to) { [p.x, p.y] = to; say({ t: 'shove', id: `s${p.id}`, at: to, by: 'me' }); break } } }
 }

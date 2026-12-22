@@ -155,12 +155,15 @@ else if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const jobs = o.who.split(',').flatMap((who) => ups.map((lineup) => ({ who, lineup, deck, left: +o.left || undefined, seeds }))), out = await count(jobs, cores, set)
     jobs.forEach((j, i) => { const t = out[i]; console.log(`${j.who.padEnd(6)} ${j.lineup.padEnd(8)} wins ${pc(t.won, t.n)} of 100, ${(t.lights / (t.won || 1)).toFixed(1)} lights left, ${(t.turns / t.n).toFixed(1)} turns, ${(t.crushed / t.n).toFixed(1)} crushed, two or more in ${pc(t.two, t.n)} of 100${t.late ? `, ${t.late} of ${t.n} never end` : ''}`) })
   } else if (what === 'cards') {
-    const pool = R.VOYAGE.cards, plan = o.plan.split(','), jobs = plan.flatMap((p) => [null, ...pool].flatMap((c) => ups.map((lineup) => ({ who: o.who, lineup, deck: [...R.DECKS.first, ...PLANS[p].add, ...(c ? [c] : [])], left: +o.left, seeds, p, c })))), out = await count(jobs, cores, set)
+    const pool = R.VOYAGE.cards, plan = o.plan.split(','), jobs = plan.flatMap((p) => [null, ...pool].flatMap((c) => ups.map((lineup) => ({ who: o.who, lineup, deck: [...R.DECKS.first, ...PLANS[p].add, ...(c ? [c] : [])], left: +o.left, seeds: c ? seeds : [seeds[0], seeds[1] * 4], p, c })))), out = await count(jobs, cores, set)
     const rate = (p, c) => { let a = 0, n = 0; jobs.forEach((j, i) => { if (j.p === p && j.c === c) { a += out[i].won; n += out[i].n } }); return (100 * a) / n }
     for (const p of plan) {
       const none = rate(p, null), by = pool.map((c) => [c, rate(p, c) - none]).sort((a, b) => b[1] - a[1]), offers = by.flatMap((a, i) => by.slice(i + 1).flatMap((b, k) => by.slice(i + k + 2).map((c) => [a[1], b[1], c[1]])))
       console.log(`${p}: wins ${none.toFixed(0)} of 100. One more: ${by.map(([c, v]) => `${c} ${v > 0 ? '+' : ''}${v.toFixed(0)}`).join(', ')}\n  the middle card of an offer costs in ${pc(offers.filter((q) => q[1] < 0).length, offers.length)} of 100 offers, the best one helps in ${pc(offers.filter((q) => q[0] > 0).length, offers.length)}`)
     }
+  } else if (what === 'plans') {
+    const plan = (o.plan === 'side,under,boats' ? 'pass,side,under,boats' : o.plan).split(','), jobs = plan.flatMap((p) => ups.map((lineup) => ({ who: o.who, lineup, deck: [...R.DECKS.first, ...PLANS[p].add], left: +o.left, seeds, p }))), out = await count(jobs, cores, set)
+    console.log(plan.map((p) => `${p} ${ups.map((u) => { const t = out[jobs.findIndex((j) => j.p === p && j.lineup === u)]; return `${pc(t.won, t.n)}${t.late ? ` (${t.late} of ${t.n} never end)` : ''}` }).join('/')}`).join(', '))
   } else if (what === 'parts') {
     const parts = o.part ? o.part.split(',') : ['none', ...R.VOYAGE.parts.map((p) => p.id)], jobs = o.who.split(',').flatMap((who) => o.plan.split(',').map((p) => ({ who, own: PLANS[p].own, parts, seeds, p }))), out = await count(jobs, cores, set)
     jobs.forEach((j, i) => { const t = out[i]; console.log(`${j.who} ${j.p}: ${t.came} of ${t.n} voyages came to the last fight. Won with ${parts.map((p) => `${p} ${t[p]}`).join(', ')}${t.late ? `; ${t.late} of ${t.came * parts.length} last fights never end` : ''}`) })
