@@ -1,14 +1,15 @@
 /** What stands and lies in the hall: the robots with their numbers, the yard, the machines at the back, the two AIs. */
-import { memo, useMemo, type CSSProperties } from 'react';
+import { memo, useId, useMemo, type CSSProperties } from 'react';
 import { Thing, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import type { Who } from '../../types';
 import { cutOf, hangOf } from './art';
-import { styleOf, type Blow } from './beat';
+import { ARRIVES, HITS, styleOf, type Blow } from './beat';
 import type { Foreseen } from './foresee';
 import { across, inPack, sizeOf, type Hall, type Lying, type Spot } from './layout';
 import { Chains, Cutout, Duo, Machine, Pips, Tags, partsOf, usePart } from './Machine';
 import { Digits, Live, Sign } from './signs';
+import SAID from './said.json';
 import { isPart, shopOf, type Card, type Clankers, type Robot } from './types';
 
 const aboutTo = <T,>(seen: ReadonlyMap<string, T>, id: string): T | undefined => (seen.has(id) ? seen.get(id) : undefined);
@@ -59,7 +60,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who }: {
         <span className="clk-sums" style={{ fontSize: px(spot.r), '--spread': `${spot.spread}em`, top: box.h + px(lift) - px(phone ? 3 : 6) } as CSSProperties}>
           <Live of={`${id}.power`} kind="blade" n={robot.power} next={power} off={hangs || tired} turns={!!robot.may_attack || robot.sent} side={-1} label="power" />
           <Pips robot={robot} parts={parts} lost={seen.lost} extra={coming && isPart(coming) ? coming : undefined} />
-          <Live of={`${id}.body`} kind="nut" n={robot.body} next={body} gone={gone} label="body" />
+          <Live of={`${id}.body`} kind="nut" n={robot.body} next={body} gone={gone} label="body" late={(acts || struckNow) && !still() ? HITS * 1000 : 0} />
           {robot.stays_exhausted_next_turn && <Lock />}
           {dear && <Sign kind="dial" n={price} className="clk-dear" />}
         </span>
@@ -94,22 +95,64 @@ export function YardAt({ id, board, at, hall, taken }: { id: string; board: Clan
   );
 }
 
+/** How far down a workshop is, seen on its AI: a hole for each third, then smoke and a lean; at nothing it hangs over, dark. */
+const wornOf = (left: number): number => (left <= 0 ? 4 : [0.6, 0.35, 0.15].filter((part) => left <= part * SAID.numbers.workshop).length);
+/** Where they have gone in, and how large, in hundredths of its width and height. */
+const HOLES = [[31, 30, 8], [70, 47, 10], [40, 70, 12]] as const;
+
+/** A hole torn into it: soot around it, thin tears out of it, embers inside. */
+function hole([x, y, r]: readonly [number, number, number], tall: number): { cx: number; cy: number; r: number; torn: string } {
+  const cy = (y / 100) * tall, n = 26;
+  const chance = (i: number) => (Math.abs(Math.sin(i * 12.9898 + x * 78.233)) * 43758.5453) % 1;
+  const torn = Array.from({ length: n }, (_, i) => {
+    const a = ((i + chance(i + 40) * 0.8) / n) * Math.PI * 2, tear = i % 7 === 3 || i === 12;
+    const d = r * (tear ? 1.35 + chance(i) * 0.75 : 0.72 + chance(i) * 0.42);
+    return `${(x + Math.cos(a) * d).toFixed(1)} ${(cy + Math.sin(a) * d * 0.86).toFixed(1)}`;
+  });
+  return { cx: x, cy, r, torn: `M${torn.join('L')}Z` };
+}
+
+/** What the blows have left on it. */
+const Worn = memo(function Worn({ src, level, tall }: { src: string; level: number; tall: number }) {
+  const cut = `url(${src}) center / 100% 100% no-repeat`, id = useId();
+  return (
+    <span className="clk-worn">
+      <span style={{ mask: cut, WebkitMask: cut }}>
+        <svg viewBox={`0 0 100 ${tall}`}>
+          <radialGradient id={`${id}soot`}><stop offset=".25" stopColor="#140d10" stopOpacity=".85" /><stop offset="1" stopColor="#140d10" stopOpacity="0" /></radialGradient>
+          <radialGradient id={`${id}fire`} cy=".72"><stop stopColor="#ffb04a" /><stop offset=".28" stopColor="#a8360f" /><stop offset=".68" stopColor="#1b1012" /></radialGradient>
+          {HOLES.slice(0, level).map((h) => hole(h, tall)).map(({ cx, cy, r, torn }) => (
+            <g key={cx}><circle cx={cx} cy={cy} r={r * 2.7} fill={`url(#${id}soot)`} /><path d={torn} transform="translate(.7 .9)" fill="#ffe9c4" opacity=".6" /><path d={torn} fill={`url(#${id}fire)`} stroke="#120c0e" strokeWidth=".7" strokeLinejoin="round" /></g>
+          ))}
+        </svg>
+      </span>
+      {level > 1 && Array.from({ length: level }, (_, i) => <i key={i} style={{ '--n': i } as CSSProperties} />)}
+    </span>
+  );
+});
+
 /** The AI whose workshop this is, on its box, and how much of the workshop is left. */
 export function Core({ who, board, hall, next, open, at }: { who: Who; board: Clankers; hall: Hall; next: unknown; open?: string; at: { x: number; y: number } }) {
   const { table } = usePlay();
   const side = board[who], card = board.cards[side.core], cut = cutOf(card);
+  const blow = table.beat as (typeof table.beat & Blow) | null, hurt = blow?.side === who && !!blow.through && !still();
   const { s, phone } = hall, h = phone ? 88 : 262, wide = phone ? 96 : 238;
   const w = cut ? Math.min(wide, (h * cut.w) / cut.h) : wide, high = cut ? (w * cut.h) / cut.w : h;
   const mid = across(hall, who, phone ? 146 : 742 * hall.k), foot = phone ? hall.wall + 12 : 348;
   const box = phone ? 100 : 236, deep = phone ? 17 : 52;
+  const worn = wornOf(side.workshop);
+  const late = hurt ? (blow.kind === 'clash' ? ARRIVES : blow.source ? HITS : 0) * 1000 : 0;
   return (
-    <Thing id={side.core} className="clk-core" data-shop={shopOf(card.name)} data-side={who} data-hit={table.beat?.targets?.includes(side.core) ? '' : undefined} label={`${card.name}, workshop ${side.workshop}`}
-      style={{ left: (mid - box / 2) * s, top: (foot - high) * s, width: box * s, height: (high + deep) * s, '--row': 300 } as CSSProperties}>
+    <Thing id={side.core} className="clk-core" data-shop={shopOf(card.name)} data-side={who} data-worn={worn || undefined} data-hit={hurt || table.beat?.targets?.includes(side.core) ? '' : undefined} label={`${card.name}, workshop ${side.workshop}`}
+      style={{ left: (mid - box / 2) * s, top: (foot - high) * s, width: box * s, height: (high + deep) * s, '--row': 300, '--late': `${late}ms` } as CSSProperties}>
       <span className="clk-box" style={{ height: (deep + (phone ? 4 : 10)) * s }} />
-      <Cutout card={card} className="clk-ai" style={{ width: w * s, height: high * s, left: ((box - w) / 2) * s, top: 0 }} />
+      <span className="clk-ai" style={{ width: w * s, height: high * s, left: ((box - w) / 2) * s, top: 0 }}>
+        <Cutout card={card} />
+        {cut && worn > 0 && <Worn src={cut.src} level={Math.min(3, worn)} tall={Math.round((100 * cut.h) / cut.w)} />}
+      </span>
       <span className="clk-front-box" style={{ height: deep * s }} />
       <span className="clk-shop" style={{ left: (at.x - mid + box / 2) * s, top: (at.y - foot + high) * s, fontSize: (phone ? 19 : 43) * s }}>
-        <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={next === 0} side={who === 'you' ? 1 : -1} label="workshop" />
+        <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={next === 0} side={who === 'you' ? 1 : -1} label="workshop" late={late} />
         {open && next !== undefined && <span className="clk-if"><small>{open}</small></span>}
       </span>
     </Thing>
