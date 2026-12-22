@@ -1,5 +1,5 @@
 // Her Shadow on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md.
-import { FIGHTS, WORDS } from './words.mjs'
+import { FIGHTS, NOTES, WORDS } from './words.mjs'
 import { B, CARDS, FOES, H, ROWS, RULES, W, asNow, bodyOf, canFire, canLay, cell, cellsOf, clone, count, course, end, fid, fire, fullSide, grid, inWake, lay, lineOf, listen, newFight, shuffle, smallOf, tugOf, wheel } from './core.mjs'
 
 export const GRID = 'square'
@@ -32,7 +32,7 @@ export function legal(s) {
   if (canFire(s)) keys.push({ key: 'fire', kind: 'fire', text: 'Fire', hot: 'F' })
   const g = grid(s)
   for (const c of s.hand) {
-    const id = asNow(s, c.id), add = (k, to, where) => keys.push({ key: `card:${c.uid}:${k}`, kind: 'card', text: NAMES[id], card: c.uid, to, undo: `${NAMES[id]}, ${where}` })
+    const id = asNow(s, c.id), add = (k, to, where) => keys.push({ key: `card:${c.uid}:${k}`, kind: 'card', text: NAMES[id], card: c.uid, to, undo: `${NAMES[c.id]}${id === c.id ? '' : ' as a Tug'}, ${where}` })
     if (id === 'fighters') { for (const f of s.foes) if (FOES[f.kind].size === 1) add(fid(f), { id: fid(f) }, WORDS.kinds[f.kind].name); for (const p of s.torps) if (!p.mine) add(`s${p.id}`, { id: `s${p.id}` }, 'their torpedo') }
     else for (let b = 0; b < 6; b++) if (canLay(s, c.id, b, g)) add(b, { own: outer(s, b) }, BAYS[b])
   }
@@ -54,7 +54,7 @@ export function see(s) {
   if (s.fire) orders.push({ text: 'every loaded bay fires', in: 1 })
   const ready = (q) => !!s.fire && [0, 1, 2].some((i) => count(s, q + i) > 0)
   return {
-    turn: s.turn, size: [W, H], crew: [s.orders, RULES.orders], hand: s.hand.map((c) => ({ uid: c.uid, id: asNow(s, c.id), was: c.id })), piles: { draw: s.deck.length, spent: s.pile.length }, steam: !!s.steam,
+    turn: s.turn, size: [W, H], crew: [s.orders, RULES.orders], hand: s.hand.map((c) => (asNow(s, c.id) === c.id ? c : { ...c, as: { text: NOTES.asTug, goes: WORDS.cards.tug.goes } })), note: s.steam ? NOTES.steam : s.wake.length && s.turn < 4 ? NOTES.wake : undefined, piles: { draw: s.deck.length, spent: s.pile.length }, steam: !!s.steam,
     me: {
       id: 'me', kind: 'her', n: 0, at: [s.x, s.y], face: s.face, facing: [...B.dirs[s.face]], cells: B.cells(me).map((c) => [...c]), hull: Math.max(0, s.lights), hullMax: s.lightsMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },
       ready: { port: ready(0), starboard: ready(3) }, orders, fires: !!s.fire, full: { port: fullSide(s, 0), starboard: fullSide(s, 3) }, shadow: over(s) ? [] : cellsIn(go.swept), scrapes: go.scrape, wake: s.wake.map((i) => [i % W, Math.floor(i / W)]),

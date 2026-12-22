@@ -94,7 +94,7 @@ export function newFight(seed, foes, { deck, lights = RULES.lights }) {
   return s
 }
 const foe = (s, kind, x, y, face) => ({ id: s.next++, kind, x, y, face, held: 0, aims: 0, count: s.next % 2, took: 0, to: null })
-export const bodyOf = (f) => ({ id: fid(f), kind: f.kind, n: f.id, at: midOf(f), face: f.face, facing: [...D[f.face]], cells: cellsOf(f), hull: FOES[f.kind].size, hullMax: FOES[f.kind].size, big: FOES[f.kind].wide === 2 ? 2.2 : 1.5 })
+export const bodyOf = (f) => ({ id: fid(f), kind: f.kind, n: f.id, at: midOf(f), face: f.face, facing: [...D[f.face]], cells: cellsOf(f), hull: FOES[f.kind].size, hullMax: FOES[f.kind].size, big: FOES[f.kind].wide === 2 ? 3.1 : 2.1 })
 export const smallOf = (p) => ({ id: `s${p.id}`, kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: 1, hullMax: 1, mine: !!p.mine, big: 1.4 })
 
 // ---------------------------------------------------------------- hits
@@ -263,7 +263,7 @@ function theyGo(s) {
   }
 }
 /** Everybody says now where they go at the end of this turn, one after the other. It holds whatever is laid afterwards. */
-function settle(s) { const c = clone(s), g = grid(c), to = course(c); c.foes.forEach((f, i) => { moves(c, f, g, to); s.foes[i].to = { x: f.x, y: f.y, face: f.face, count: f.count } }) }
+export function settle(s) { const c = clone(s), g = grid(c), to = course(c); c.foes.forEach((f, i) => { moves(c, f, g, to); s.foes[i].to = { x: f.x, y: f.y, face: f.face, count: f.count } }) }
 /** Turns towards her where it stands, when she has come to rest: along that line it fires at the next END. */
 function aim(s, f) {
   const K = FOES[f.kind], fires = K.sends ? f.count % 2 === 1 : K.every === 1 || f.count === 1, was = f.face

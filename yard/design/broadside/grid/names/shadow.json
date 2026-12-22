@@ -32,6 +32,11 @@
     { "was": "the wheel", "name": "wheel, swing", "means": "She swings a quarter, on the spot, at the end of next turn." },
     { "was": "small ship", "name": "small ship", "means": "Goes out on the board and acts by itself. Tug, Fighters, Bombers, Torpedo." }
   ],
+  "notes": {
+    "steam": "She has just fired, and her bays are full of steam. No card goes in this turn. Any card can go out as a Tug.",
+    "asTug": "Goes out as a Tug: takes two hits for its bay.",
+    "wake": "Her wake is open water. A foe that fires from it hits past any card."
+  },
   "cards": {
     "charge": { "was": "Gun Deck", "name": "Charge", "text": "Counts 1.", "goes": "On an open bay", "piece": null },
     "doubleCharge": { "was": "new", "name": "Double Charge", "text": "Counts 2.", "goes": "On an open bay", "piece": null },
