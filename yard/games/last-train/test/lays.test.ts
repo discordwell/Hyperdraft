@@ -36,7 +36,7 @@ describe("a card laid in the turn", () => {
     expect(trainIn(laid).turn.laid).toEqual([hand[1]]);
   });
 
-  it("taken back, it is in its old place in the hand with its energy, and nothing is left of it", () => {
+  it("promise 2: taken back, it is in its old place in the hand with its energy, and nothing is left of it", () => {
     const { s, hand } = fightWith(game, { hand: ["headbutt", "steam_hammer", "brace"], energy: 3 });
     const back = lift(lay(s, hand[1]!, 2), hand[1]!);
     expect([energy(back), handOf(back)]).toEqual([3, [...hand]]);
@@ -81,7 +81,7 @@ describe("a card laid in the turn", () => {
     expect(refusal(full, `lift:${hand[1]!}`)).toBe("your hand is full, so Headbutt has no place in it");
   });
 
-  it("stays once a card played has counted the cards laid, and says why; one laid after it is still free to come back", () => {
+  it("promise 2: it stays once a card played has counted the cards laid, and says why; one laid after it is still free to come back", () => {
     const { s, hand } = fightWith(game, { hand: ["rivet_gun", "headbutt", "brace"], energy: 3 });
     const shot = play(lay(s, hand[1]!, 1), hand[0]!, read(s).enc.enemies[0]!.uid, game).state;
     expect(refusal(shot, `lift:${hand[1]!}`)).toBe("a card you played counted Headbutt, so it stays on carriage 1");

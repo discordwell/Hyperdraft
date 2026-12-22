@@ -204,9 +204,9 @@ describe("promise 1: a card can be laid on any empty carriage for what playing i
   });
 });
 
-// ---- promise 2: a lay is only marked until the whistle ---------------------------------------------------------------
+// ---- promise 2: a lay does nothing until the whistle -------------------------------------------------------------------
 
-describe("promise 2: naming a lay changes nothing before the whistle, and an end without it couples nothing", () => {
+describe("promise 2: a lay named with the end of the turn changes nothing before the whistle, and an end without it couples nothing", () => {
   it("promise 2: every member read with a payload naming lays leaves section 9's fight as it was", () => {
     const x = section9(1);
     const before = held(x);

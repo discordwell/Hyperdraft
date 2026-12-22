@@ -15,15 +15,15 @@ import { story } from "./story.ts";
 
 /**
  * Section 12.2's promises in order, then the four the late notes placed here: promise N is `PROMISES[N - 1]`. A test
- * names each by its number ("promise 7"). Promise 2 is worded past 12.2: a lay rides the end of the turn's payload, so
- * lifting a card off is the screen's and the engine holds no state for it (the T3 referee's finding 13). Promises 20
- * and 21 are LN284's (a boss's fall, the Berth's form); 22 to 24 are LN286's (a Pick-up at the cap, the back car,
- * The Offer's price), rules A1 wires into the run's stops. Promises 1, 4 and 5 name the owner's rules they keep (LN214,
- * LN218, LN215: `engine.promise-examples` holds each such row to a promise that names it; the A1 architect, 2026-12-20).
+ * names each by its number ("promise 7"). Promise 2 is worded past 12.2: a lay is an act of the turn, paid for as it is
+ * made (mechanics/train/lays.ts), since a card played in the same turn may count it. Promises 20 and 21 are LN284's (a
+ * boss's fall, the Berth's form); 22 to 24 are LN286's (a Pick-up at the cap, the back car, The Offer's price), rules A1
+ * wires into the run's stops. Promises 1, 4 and 5 name the owner's rules they keep (LN214, LN218, LN215:
+ * `engine.promise-examples` holds each such row to a promise that names it; the A1 architect, 2026-12-20).
  */
 export const PROMISES = [
   "Every card in hand can be played, or laid on any empty carriage, for the same cost and never less than 1 (LN214).",
-  "A laid card is only marked until the whistle: naming it in the end of the turn changes nothing of the fight before the whistle, and an end of the turn without it couples nothing.",
+  "A card laid is paid for and stands on its carriage, and does nothing until the whistle; until then it can be taken back, with what it cost, unless a card played has counted it. The whistle couples the cards laid and no others.",
   "At the whistle the laid cards couple and each activates once, in carriage order.",
   "A coupled card is out of the draw for the fight and back in the deck after it (LN218).",
   "At each turn's start, after the draw, every coupled carriage activates once, from carriage 1 to the last, and a card a carriage draws lands in this turn's hand (LN215).",

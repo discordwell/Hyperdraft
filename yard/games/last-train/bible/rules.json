@@ -327,7 +327,7 @@
     },
     {
       "n": 2,
-      "text": "A laid card is only marked until the whistle: naming it in the end of the turn changes nothing of the fight before the whistle, and an end of the turn without it couples nothing.",
+      "text": "A card laid is paid for and stands on its carriage, and does nothing until the whistle; until then it can be taken back, with what it cost, unless a card played has counted it. The whistle couples the cards laid and no others.",
       "rules": [
         "train.lay",
         "train.whistle"
