@@ -158,7 +158,7 @@ _new = object.__new__
 
 class Seat:
     __slots__ = ("capital", "cash", "cash_most", "hand", "library", "discard", "floor", "fixtures", "hidden",
-                 "dry", "orders", "lost", "paid", "cheaper")
+                 "dry", "orders", "lost", "paid")
 
     def __init__(self) -> None:
         self.capital = CAPITAL
@@ -173,7 +173,6 @@ class Seat:
         self.orders = 0                                # orders played this turn
         self.lost = 0                                  # its Traders that died this turn
         self.paid = 0                                  # Rate paid in the whole match
-        self.cheaper = 0                               # off the next order this turn
 
     def copy(self) -> "Seat":
         s = _new(Seat)
@@ -182,7 +181,7 @@ class Seat:
         s.floor = [p.copy() for p in self.floor]
         s.fixtures = [p.copy() for p in self.fixtures]
         s.hidden = [p.copy() for p in self.hidden]
-        s.dry, s.orders, s.lost, s.paid, s.cheaper = self.dry, self.orders, self.lost, self.paid, self.cheaper
+        s.dry, s.orders, s.lost, s.paid = self.dry, self.orders, self.lost, self.paid
         return s
 
     @property
@@ -192,7 +191,7 @@ class Seat:
     def key(self) -> tuple:
         return (self.capital, self.cash, self.cash_most, tuple(sorted(c for c, _ in self.hand)), len(self.library),
                 tuple(p.key() for p in self.floor), tuple(p.key() for p in self.fixtures),
-                tuple(p.key() for p in self.hidden), self.orders, self.lost, self.cheaper)
+                tuple(p.key() for p in self.hidden), self.orders, self.lost)
 
 
 @dataclass
@@ -209,7 +208,7 @@ class Ask:
 
 class Floor:
     __slots__ = ("seats", "active", "phase", "day", "turn", "tape", "extra", "sent", "blocks", "fought", "ask",
-                 "winner", "cause", "count", "log", "first", "_core_world_seat")
+                 "winner", "cause", "count", "log", "first", "quiet", "_core_world_seat")
 
     def __init__(self) -> None:
         self.seats = [Seat(), Seat()]
@@ -227,6 +226,7 @@ class Floor:
         self.winner: Optional[int] = None
         self.cause = ""
         self.count = 0                                 # pieces made during the match (tokens)
+        self.quiet = False                             # on a copy for looking ahead: no face-down order springs
         self.log: Optional[list[dict[str, Any]]] = None  # what the last move did, in order; None while a bot thinks
 
     def copy(self) -> "Floor":
@@ -235,7 +235,7 @@ class Floor:
         f.first, f.active, f.phase, f.day, f.turn = self.first, self.active, self.phase, self.day, self.turn
         f.tape, f.extra = self.tape[:], self.extra[:]
         f.sent, f.blocks, f.fought, f.ask = self.sent[:], dict(self.blocks), self.fought, self.ask
-        f.winner, f.cause, f.count, f.log = self.winner, self.cause, self.count, None
+        f.winner, f.cause, f.count, f.quiet, f.log = self.winner, self.cause, self.count, self.quiet, None
         return f
 
     def copied(self) -> "Floor":
@@ -310,8 +310,6 @@ class Floor:
 
     def cost(self, card: Card, seat: int) -> int:
         n = card.price(self, seat) if card.price is not None else card.cost
-        if card.kind in (ORDER, HIDDEN):
-            n -= self.seats[seat].cheaper
         return n if n > 0 else 0
 
     def can_attack(self, p: Piece) -> bool:
@@ -440,6 +438,17 @@ class Floor:
         p.words = p.words | card.keywords
         self.tell("wear", id=p.id, gear=cid, card=card.name)
 
+    def wear_out(self, p: Piece, word: str) -> None:
+        """The gear that gave ``p`` the keyword ``word`` has done its work and goes, with its numbers."""
+        spent = [g for g in p.gear if word in g[1].keywords]
+        p.gear = tuple(g for g in p.gear if g not in spent)
+        for cid, card, owner in spent:
+            p.attack -= card.attack
+            p.health -= card.health
+            p.credit -= card.credit
+            if not cid.startswith("t"):
+                self.seats[owner].discard.append((cid, card))
+
     def came(self, p: Piece) -> None:
         for fn, q in self.hooks("comes"):
             if q is not p:
@@ -487,6 +496,7 @@ class Floor:
                     p.words = p.words - {INSURED}
                     p.damage = 0
                     self.clear(p)
+                    self.wear_out(p, INSURED)
                     self.tell("insured", id=p.id)
                     if self.health(p) > 0:
                         continue
@@ -519,7 +529,7 @@ class Floor:
         """The hidden orders, of the seat whose turn it is not, that wait for this: one after another, each at what
         ``what()`` names by then (None: there is nothing left for it, and it goes on waiting)."""
         s = self.seats[1 - self.active]
-        for h in list(s.hidden):
+        for h in () if self.quiet else list(s.hidden):
             card = h.card
             if card.springs != moment or self.winner is not None:
                 continue
@@ -583,7 +593,7 @@ def _begin(f: Floor) -> None:
     s = f.seats[f.active]
     s.cash_most = min(CASH_MOST, s.cash_most + 1)
     s.cash = s.cash_most
-    s.orders = s.lost = s.cheaper = 0
+    s.orders = s.lost = 0
     f.seats[1 - f.active].lost = 0
     for p in s.floor + s.fixtures:
         p.spent = p.new = p.used = False
@@ -945,9 +955,11 @@ def _play(f: Floor, me: int, cid: str, aims: tuple) -> Optional[str]:
         return why
     f.cash(me, -f.cost(card, me))
     del s.hand[at]
-    f.tell("play", id=cid, card=card.name, seat=me, aims=list(aims))
+    if card.kind == HIDDEN:
+        f.tell("lay", id=cid, seat=me)                 # not which one: both sides read this
+    else:
+        f.tell("play", id=cid, card=card.name, seat=me, aims=list(aims))
     if card.kind in (ORDER, HIDDEN):
-        s.cheaper = 0
         s.orders += 1
     if card.kind == ORDER:
         s.discard.append((cid, card))
@@ -983,6 +995,20 @@ def _play(f: Floor, me: int, cid: str, aims: tuple) -> Optional[str]:
     return None
 
 
+def may_spring(f: Floor, move: Move) -> bool:
+    """Whether ``move`` is one a face-down order of the other seat can wait for, and one lies there."""
+    if f.phase != "main" or not f.seats[1 - f.active].hidden:
+        return False
+    return move[0] in ("fight", "borrow") or move[0] == "play" and any(
+        cid == move[1] and card.kind == TRADER for cid, card in f.seats[f.active].hand)
+
+
+def drew(before: Floor, after: Floor) -> bool:
+    """Whether a card came out of a library, or should have, between two positions."""
+    return after.ask is not None or any(
+        a.library != b.library or a.dry != b.dry for a, b in zip(before.seats, after.seats))
+
+
 def turns_up(f: Floor, move: Move) -> bool:
     """Whether ``move`` shows something its seat cannot see yet: a card out of a library, or a face-down order that may
     spring. The move is tried on a copy, so no card has to say so itself."""
@@ -991,13 +1017,8 @@ def turns_up(f: Floor, move: Move) -> bool:
         return True
     if kind in ("swap", "pick", "repay", "send", "back", "block", "unblock"):
         return False
+    if not f.quiet and may_spring(f, move):
+        return True
     g = f.copy()
-    watched = g.seats[1 - g.active].hidden if g.phase == "main" else []
-    if watched:
-        if kind in ("fight", "borrow"):
-            return True
-        if kind == "play" and any(cid == move[1] and card.kind == TRADER for cid, card in g.seats[g.active].hand):
-            return True
-    before = [(len(s.library), s.dry) for s in g.seats]
     apply(g, move)
-    return g.ask is not None or before != [(len(s.library), s.dry) for s in g.seats]
+    return drew(f, g)

@@ -2,7 +2,7 @@
 
 Trade early, then land one praetor and protect it. Your cheap bodies are bigger than theirs, so make them block or bleed.
 
-Watch the oil. Compleated Steve and Phyrexian Crusader leave oil for what reaches the player, and Mycosynth Garden adds one each morning. Three hits and a Garden are often enough for 8, and the Bed does not help against it. Count from 4 oil on.
+Watch the oil. Compleated Steve and Phyrexian Crusader leave oil for what reaches the player, a Compleated Villager leaves one as it dies, and Mycosynth Garden adds one each morning. Three hits and a Garden are often enough for 8, and the Bed does not help against it. Count from 4 oil on.
 
 ## What to keep
 
@@ -11,6 +11,10 @@ Putrefy for the thing that would beat you: a Golem, a Dragon, a Beacon. Glisteni
 ## Lines
 
 Hurt it first, then Glistening Oil: Disfigure or a strike brings a big mob to 2, one redstone makes it yours.
+
+Phyrexian Walker stops a strike dead: nothing goes past it into your base. An awake Walker holds a lane against one big mob for as long as it lives.
+
+Phyrexian Crusader cannot be guarded by folk: against Builder and Miner it is oil every turn. Every two oil makes Compleated Steve one stronger.
 
 Glissa destroys whatever she hits and whatever hits her, so an awake Glissa holds a lane against anything that does not fly.
 

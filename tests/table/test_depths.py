@@ -85,7 +85,7 @@ def test_nobody_is_asked_about_a_silent_shot_they_cannot_pay_to_see():
     s = sea({"Stalker": MID}, {"Triton": MID})
     s.find(s.boats["Triton"])
     C.do(s, Move("fire", "Stalker", ("Triton",), dark=True))
-    assert s.shot is None and s.boats["Triton"].damage == 2
+    assert s.shot is None and s.boats["Triton"].damage == CARDS["Stalker"].power
 
 
 def test_a_launched_boat_can_guard_at_once_but_acts_only_from_the_next_turn():
@@ -98,14 +98,12 @@ def test_a_launched_boat_can_guard_at_once_but_acts_only_from_the_next_turn():
     assert Move("guard", "Hammerhead", ("Triton",)) in C.moves(s)
 
 
-def test_the_light_sinks_shows_what_lies_in_it_and_loads_more_torpedoes():
-    s = sea({}, {"Triton": PERISCOPE}, torpedoes=0)
+def test_the_light_sinks_and_shows_what_lies_in_it():
+    s = sea({}, {"Triton": PERISCOPE})
     assert not s.seen(s.boats["Triton"])
     while s.round <= C.LIGHT_EVERY:
-        s.sides[0].torpedoes = s.sides[1].torpedoes = 0
         C.do(s, Move("end"))
     assert s.light == PERISCOPE and s.seen(s.boats["Triton"])
-    assert s.sides[s.active].torpedoes == C.TORPEDOES + C.DAWN_TORPEDOES
 
 
 def test_a_sunk_flagship_ends_the_match():
@@ -124,12 +122,30 @@ def test_twin_screws_do_what_a_dive_does_twice():
     assert s.sides[0].torpedoes == 2
 
 
-def test_whisper_below_makes_the_enemy_forget():
-    s = sea({"Triton": MID}, hand=("Whisper Below",))
+def test_a_cold_layer_keeps_the_light_out_and_makes_looking_there_dearer():
+    s = sea({"Triton": MID}, hand=("Cold Layer", "Whisper Below"))
+    s.shift = CRUSH
+    s.relight()
     s.find(s.boats["Triton"])
-    C.do(s, Move("play", "Whisper Below", ("Triton",)))
-    boat = s.boats["Triton"]
-    assert (boat.depth, boat.known, s.seen(boat)) == (DEEP, False, False)
+    C.do(s, Move("play", "Cold Layer", (MID,)))
+    C.do(s, Move("play", "Whisper Below"))
+    assert not s.seen(s.boats["Triton"]) and s.price(s.boats["Triton"]) == 3
+    assert [s.lit[d] for d in C.DEPTHS] == [True, True, False, True, True]
+
+
+def test_a_phantom_grows_unseen_and_a_guess_at_a_shape_knows_how_far():
+    s = sea(hand=("Phantom",))
+    C.do(s, Move("launch", "Phantom", depth=DEEP))
+    for _ in range(4):
+        C.do(s, Move("end"))
+    boat = s.boats["Phantom"]
+    assert (boat.extra, boat.known) == (2, False)
+    s.sides[0].hand, s.sides[0].library = [], []
+    redeal(s, 1, random.Random(1))
+    assert boat.extra == 2
+    s.find(boat)
+    C.do(s, Move("end"))
+    assert boat.extra == 2
 
 
 def _walk(seed: int, moves: int):
@@ -166,7 +182,7 @@ def test_a_bot_sees_what_its_seat_sees_and_no_more(seed):
             redeal(two, side, random.Random(99))
             redeal(one, side, random.Random(7))
             redeal(two, side, random.Random(7))
-            assert [b.card.name for b in one.boats.values()] == [b.card.name for b in two.boats.values()]
+            assert [(b.card.name, b.extra) for b in one.boats.values()] == [(b.card.name, b.extra) for b in two.boats.values()]
             assert [[h.card.name for h in s.hand] for s in one.sides] == [[h.card.name for h in s.hand] for s in two.sides]
 
 

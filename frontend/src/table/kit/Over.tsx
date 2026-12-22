@@ -16,7 +16,7 @@ export function Held() {
   const targets = [...asked.spots.keys()].some((s) => s.startsWith('thing:')) || (sent && play.aim?.startsWith('thing:'));
   const from = hold?.picked.length ? [...hold.picked].reverse().map(el).find((e) => e !== null) ?? null : null;
   const lines = !!source && (targets || hold!.picked.length > 0);
-  const carried = !!source && !lines && by !== 'tap';
+  const carried = !!source && !lines && !ways && by !== 'tap';
 
   useLayoutEffect(() => {
     const box = card.current;
@@ -55,7 +55,7 @@ export function Held() {
   return (
     <>
       <div ref={card} className="t-held" data-aimed={aim ? '' : undefined} hidden={!carried} />
-      {lines && !ways && <Line from={() => (from ?? el(thing(source!)))?.getBoundingClientRect() ?? null}
+      {lines && !ways && !(play.aimed && !aim) && <Line from={() => (from ?? el(thing(source!)))?.getBoundingClientRect() ?? null}
         to={() => (aim && aim !== TABLE ? el(aim)?.getBoundingClientRect() ?? null : null)} follow={!sent && by !== 'tap'} sure={!!aim && aim !== TABLE} />}
     </>
   );
