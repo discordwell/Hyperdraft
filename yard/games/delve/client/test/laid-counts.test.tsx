@@ -100,12 +100,12 @@ describe("a laid Pay Dirt says whether the pack can pay", () => {
   const holding = (n: number) => (_: CourseState, s: GameState) => {
     s.run.mech = { ...s.run.mech, [COURSE]: { ...(s.run.mech?.[COURSE] as object), ore: { "2": n } } } as never;
   };
-  it("with too little ore it keeps its words, wears the idle mark, and says why; the turn's end says it too", () => {
+  it("with too little ore it keeps what it spends and a hit of 0, wears the idle mark, and says why; the turn's end says it too", () => {
     const x = laid([["paydirt", 0]], (c, s) => {
       holding(1)(c, s);
       c.dug = 4;
     });
-    expect(x.text(0).replaceAll("\u00a0", " ")).toContain("-2{glyph:ore}: {glyph:hit}25 all");
+    expect(x.text(0).replaceAll("\u00a0", " ")).toContain("-2{glyph:ore}: {glyph:hit}0");
     const idle = x.o.turn!.idle;
     expect(idle).toEqual([{ at: 0, uid: x.row[0]!.uid, why: "short", held: 1 }]);
     expect(idleWords(idle[0]!, KINDS.paydirt.course).line).toBe("It spends 2 ore and your pack holds 1, so it does nothing. Ore dug this fight reaches your pack once you win.");

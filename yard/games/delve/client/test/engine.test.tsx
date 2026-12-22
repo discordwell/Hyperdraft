@@ -556,7 +556,8 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
       expect(b.fires, b.name).toEqual(t.fires.filter((f) => f.uid === b.uid));
       expect(b.fires.map((f) => f.at), b.name).toEqual([-1]);
     }
-    expect(t.beside.find((b) => b.uid === room)!.n).toBe(0);
+    // The lights it is (2026-12-22): one, and one more for each foe fallen.
+    expect(t.beside.find((b) => b.uid === room)!.n).toBe(1);
     expect(t.beside.find((b) => b.uid === lamp)!.n).toBe(0);
   });
 });

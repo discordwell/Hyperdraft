@@ -1425,8 +1425,8 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
       guarded = true;
     } else if (op.op === "spendOre" && hits !== null) {
       // 2026-12-22 (played: Pay Dirt laid with too little ore showed its width and its tier and nothing else): what it
-      // spends stays on the face, before the hits it deals, or before its own words when the pack cannot pay.
-      parts.push(hits === "" ? line : `-${op.n}${g("ore")}: ${hits}`);
+      // spends stays on the face, before the hits it deals, a hit of 0 when the pack cannot pay.
+      parts.push(`-${op.n}${g("ore")}: ${hits === "" ? `${g("hit")}0` : hits}`);
       shown = true;
     } else if (hits === null || !line.includes(g("hit")) || (hits === "" && read === 0)) parts.push(line);
     else if (!shown) {
