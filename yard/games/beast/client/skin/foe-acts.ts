@@ -32,7 +32,7 @@ export type Aimed = { readonly across: number; readonly up: number; readonly tal
 export type FoeAct = {
   /** How long it runs, in ms at Normal. */
   readonly ms: number;
-  /** Whom it goes for: him, the thing its sign is on, or nobody. */
+  /** Whom it goes for: him, the thing its sign is on or the cell of it, or nobody. */
   readonly aim: "him" | "on" | "none";
   /** How it stands `t` ms in. */
   readonly at: (t: number, to: Aimed | null) => FoePose;
@@ -71,6 +71,9 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
     ms: 760, aim: "on",
     at: (t, to) => ({ across: short(to, 0.8, 0.7) * trip(t, 0, L, L + 60, 760), spin: 2 * PI * ease(t, 0, L) - 2 * PI * ease(t, L + 60, 760), tip: -0.24 * swell(t, 200, L, 470) }),
   },
+  // The Thing in Gold sweeps over and lays his card back in his hand; played again, it swells with it.
+  handsBack: { ms: 820, aim: "him", at: (t, to) => ({ across: short(to, 0.75, -2) * trip(t, 0, L, 420, 820), up: leap(t, 0, L, 0.18) + leap(t, 440, 800, 0.1), tip: 0.24 * trip(t, 120, L, 420, 640) }) },
+  harder: { ms: 700, aim: "none", at: (t) => ({ tall: 1 + 0.22 * trip(t, 0, 240, 420, 700), wide: 1 + 0.18 * trip(t, 0, 240, 420, 700), tip: 0.05 * sin(t / 16) * trip(t, 100, 240, 420, 640), attack: 0.8 * trip(t, 60, L, 420, 700) }) },
   // The Thing in the Wall knocks twice, and goes.
   walksIn: { ms: 520, aim: "none", at: (t) => ({ attack: swell(t, 0, 90, 190) + swell(t, 200, L, 430), tip: 0.12 * (swell(t, 0, 90, 190) + swell(t, 200, L, 430)) }) },
   // The Same Thing turns on its heel in the other doorway.
@@ -84,12 +87,12 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
     ms: 820, aim: "him",
     at: (t, to) => ({ across: short(to, 0.7, -2) * trip(t, 30, L, L + 90, 820), up: leap(t, 30, L, 0.5) + leap(t, L + 100, 780, 0.22), tall: 1 + 0.1 * swell(t, 40, 180, 280) - 0.24 * swell(t, L - 30, L + 20, 480), wide: 1 + 0.14 * swell(t, L - 30, L + 20, 480), tip: 0.3 * trip(t, 180, L, L + 90, 560), attack: trip(t, 170, L, L + 90, 560) }),
   },
-  // The Typewriter clatters at his card a hop a key, bangs its carriage home as the noise lands, and types its way back.
+  // The Typewriter clatters at his card a hop a key and bangs its carriage home, and the noise that lands then cuts it short.
   types: {
     ms: 900, aim: "none",
     at: (t) => {
-      const keys = Math.abs(sin((t / 75) * PI)) * (1 - ease(t, 230, 270) + trip(t, 420, 480, 780, 880));
-      return { across: -0.95 * ease(t, 0, 260) * (1 - ease(t, 430, 900)), up: 0.16 * keys + leap(t, L - 40, L + 150, 0.34), tip: 0.13 * sin((t / 75) * PI) * (1 - ease(t, 230, 270)) - 0.36 * swell(t, L - 60, L + 20, 470), attack: max(0.55 * keys, trip(t, L - 60, L, L + 90, 520)) };
+      const keys = Math.abs(sin((t / 65) * PI)) * (1 - ease(t, 175, 200) + trip(t, 420, 480, 780, 880));
+      return { across: -0.95 * ease(t, 0, 195) * (1 - ease(t, 380, 900)), up: 0.16 * keys + leap(t, 190, 460, 0.42), tip: 0.13 * sin((t / 65) * PI) * (1 - ease(t, 175, 200)) - 0.4 * swell(t, 180, 250, 470), attack: max(0.55 * keys, trip(t, 180, 250, 380, 520)) };
     },
   },
   // Security throws the net over his cards, and shakes them out again.
@@ -102,8 +105,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   forgets: { ms: 640, aim: "none", at: (t) => ({ spin: 0.7 * sin((t / 640) * 8 * PI) * swell(t, 0, 200, 640), up: leap(t, 380, 600, 0.12), tall: 1 + 0.16 * trip(t, 0, 120, 380, 640) }) },
   // The White one turns its back on him until tomorrow.
   tomorrow: { ms: 900, aim: "none", at: (t) => ({ spin: 2.6 * trip(t, 0, L, 620, 900), tall: 1 - 0.12 * trip(t, 60, L, 620, 900) }) },
-  // The Masked man leans into his torch.
-  burns: { ms: 920, aim: "none", at: (t) => ({ attack: trip(t, 0, 200, 640, 920), across: -0.35 * trip(t, 0, 240, 640, 920) + 0.02 * sin(t / 14) * trip(t, 160, 260, 600, 700), tip: 0.14 * trip(t, 0, 240, 640, 920) }) },
+  // The Masked man goes to the cell and leans his torch into its bars.
+  burns: { ms: 1100, aim: "on", at: (t, to) => ({ attack: trip(t, 100, 240, 700, 900), across: short(to, 0.8, -0.35) * trip(t, 0, 240, 720, 1100) + 0.02 * sin(t / 14) * trip(t, 200, 280, 640, 720), tip: (to !== null && to.across > 0 ? -0.18 : 0.18) * trip(t, 60, 260, 700, 900) }) },
 
   // ---- Act 3
   // The Gate Guard strides in front of the one he aims at, stands there for the card, and goes back.

@@ -110,6 +110,14 @@ function placeOf(cue: EventCue): { readonly list: readonly BeastEvent[]; readonl
   return { list, i: list.indexOf(cue.event) };
 }
 
+/** Who was shut in the cell a cue's event opens (mechanics/cage/foes/masked.ts), by the uid each was caged under: those that come in right after it. */
+function letOut(cue: EventCue): readonly number[] {
+  const { list, i } = placeOf(cue);
+  const next = list.slice(i + 1);
+  const end = next.findIndex((e) => signIn(e) !== null);
+  return (end < 0 ? next : next.slice(0, end)).flatMap((e) => (e.e === "arrived" && e.was !== undefined ? [e.was as number] : []));
+}
+
 /** The events of the step's outermost block around a cue's event, before it. */
 function earlier(cue: EventCue): readonly BeastEvent[] {
   const root = cue.within[0];
@@ -404,16 +412,39 @@ function scareOf(play: Block<BeastEvent>, at: At): Beat | null {
   return { beat: "attack", who: HERO, at: [...new Set(own.map((l) => thingFigure(l.uid)))], hits: own.length, swing: "sweep", weight: "medium" };
 }
 
-/** A landing's cue: a blow's hit; a volley's first landing carries every pop of it, the rest none (they fold with it). */
+/**
+ * What a thing's body does as its own rule works, and what the things it touches do (skin/foe-acts.ts): what the rule does
+ * lands `FOE_LEAD` in, and it runs on under what comes next. `cell`: who is in the cell its sign is on.
+ */
+function ruleBeats(sign: FoeSign, cell: readonly number[], at: At): readonly Beat[] {
+  if (at.level === "off") return [];
+  const { ms, aim } = FOE_ACTS[sign.kind];
+  const touched = [..."thing" in sign.on ? [sign.on.thing] : cell, ...(sign.to ?? [])].filter((uid) => uid !== sign.foe).map(thingFigure);
+  return [
+    { beat: "pose", who: thingFigure(sign.foe), pose: sign.kind, as: "attack", ms, at: aim === "him" ? [HERO] : aim === "on" ? touched : [] },
+    ...touched.map((who) => ({ beat: "pose", who, pose: ANSWERS, as: "hit", ms: foeActOf(ANSWERS)!.ms }) as const),
+  ];
+}
+
+/** What rolls off each thing a play frightens (mechanics/cage/foes/chair.ts): the log says it once the card is done, when the chair may be in the cage. */
+const rollsIn = (cue: EventCue): readonly FoeSign[] => {
+  const block = frightBlock(cue.within);
+  return block === null ? [] : flat(block).flatMap((e) => signIn(e) ?? []).filter((s) => s.kind === "rolls");
+};
+const rolledAsHit = (cue: EventCue, chair: number): boolean => flat(frightBlock(cue.within)!).some((e) => isLanding(e) && landedOn(e) === chair);
+
+/** A landing's cue: a blow's hit; a volley's first landing carries every pop of it, the rest none (they fold with it). A chair in it rolls what is spare on to the next. */
 function frightBeats(cue: EventCue, at: At): readonly Beat[] {
   const block = frightBlock(cue.within);
   const groups = groupsOf(block, block === null ? [cue.event] : flat(block), at);
   const g = groups.find((x) => x.landings.some((l) => l.events.includes(cue.event)));
   if (g === undefined) return [];
   const head = g.landings[0]!;
-  if (g.kind === "blow") return head.events[0] === cue.event ? popOf(head, at) : [];
   if (head.events[0] !== cue.event) return [];
-  return [hold(HOLD.volley, at, Math.max(...g.landings.map((l) => l.amount))), ...g.landings.flatMap((l) => popOf(l, at))];
+  const first = (uid: number): boolean => groups.find((x) => x.landings.some((l) => l.uid === uid)) === g;
+  const rolls = rollsIn(cue).filter((s) => g.landings.some((l) => l.uid === s.foe) && first(s.foe)).flatMap((s) => ruleBeats(s, [], at));
+  const pops = [...g.landings.flatMap((l) => popOf(l, at)), ...rolls];
+  return g.kind === "blow" ? pops : [hold(HOLD.volley, at, Math.max(...g.landings.map((l) => l.amount))), ...pops];
 }
 
 // ---- doors and bursts (2.5, 2.6) -----------------------------------------------------------------------------------
@@ -521,17 +552,12 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     return [...chase, { beat: "pose", who: thingFigure(foe), pose: "hit" }, ...stampOn(thingFigure(foe), panicked ? "runs" : "exact", at)];
   },
   // What a thing does by a rule of its own (mechanics/cage/foes): the mark it wore before it, stamped on what it touches.
-  sign: (e, _cue, at) => {
+  sign: (e, cue, at) => {
     const sign = signIn(e);
     if (sign === null) return [];
-    // What its body does as its rule works, and what the things it touches do (skin/foe-acts.ts): it lands as the hold
-    // ends, and runs on under what comes next.
-    const { ms, aim } = FOE_ACTS[sign.kind];
-    const touched = ["thing" in sign.on ? [sign.on.thing] : [], sign.to ?? []].flat().filter((uid) => uid !== sign.foe).map(thingFigure);
-    const act: readonly Beat[] = at.level === "off" ? [] : [
-      { beat: "pose", who: thingFigure(sign.foe), pose: sign.kind, as: "attack", ms, at: aim === "him" ? [HERO] : aim === "on" ? touched : [] },
-      ...touched.map((who) => ({ beat: "pose", who, pose: ANSWERS, as: "hit", ms: foeActOf(ANSWERS)!.ms }) as const),
-    ];
+    // One whose Fright rolled off it rolled as it was hit (`frightBeats`).
+    if (sign.kind === "rolls" && rolledAsHit(cue, sign.foe)) return [];
+    const act = ruleBeats(sign, "cell" in sign.on ? letOut(cue) : [], at);
     return [...act, hold(HOLD.foe, at), ...stampOn(thingFigure("thing" in sign.on ? sign.on.thing : sign.foe), SIGN_GLYPH[sign.kind], at)];
   },
   // He leans on the door himself: a hit on him for its price, which Block does not stop (2.6). The door shuts after it.

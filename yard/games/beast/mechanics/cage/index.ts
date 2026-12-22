@@ -497,9 +497,10 @@ export const cage: Mechanic = {
       if (ev === "forget") return forget(es, st, n, by);
       if (ev === "swing") return swing(es, st, n, by);
       if (ev === "burn") {
+        // Said before it opens, so that the page shows him at the cell and then who comes out of it.
         const { port, kit } = pointOf(es, st);
-        const cell = kit.openCell();
-        if (cell !== null && by !== null) port.sign({ foe: by, kind: "burns", on: { cell } });
+        if (st.cells.length > 0 && by !== null) port.sign({ foe: by, kind: "burns", on: { cell: st.cells.length - 1 } });
+        kit.openCell();
         return;
       }
       // A4 r3: a spider's Derealizing does nothing at its move; the gate takes it away as the turn ends (gate.ts).
