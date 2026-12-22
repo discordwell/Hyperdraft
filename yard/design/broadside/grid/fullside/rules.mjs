@@ -1,6 +1,6 @@
 // Full Side on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md. Squares only.
 import { WORDS } from './words.mjs'
-import { CARDS, FAR, GUNS, NEAR, OUT, SEAT, SIZE, START, away, bodyOf, cell, cellsOf, clone, end, fire, fires, free, gunCell, helmFree, hides, inLane, last, lay, listen, newFight, shoots, shuffle, strength, value, wheel, zone } from './core.mjs'
+import { CARDS, FAR, GUNS, NEAR, OUT, SEAT, SIZE, START, away, bodyOf, cell, cellsOf, clone, end, fire, fires, free, gunCell, helmFree, hides, inLane, last, lay, listen, newFight, ring, shoots, shuffle, strength, value, wheel, zone } from './core.mjs'
 
 export const GRID = 'square', TURNS = { pitch: 0.74 } // the picture turns with her: port is always up, starboard always down
 // Counted 2026-12-22 with the design's players, 10 to 12 fights each. The first fight: THREE 12 of 12 in 4 turns with one swing, NEXT 8, and nobody who leaves the wheel alone.
@@ -95,7 +95,18 @@ function play(s, uid, place, along) {
 const BEFORE = { L: 'port', R: 'starboard', front: 'bow', back: 'stern' }
 export const before = (s) => Object.fromEntries(s.pieces.filter((p) => p.side === 'foe' && p.kind !== 'torpedo').map((p) => [bodyOf(s, p).id, [BEFORE[zone(p)]].filter(Boolean)]))
 /** Before which gun of that side: { f3: '4' }, a Freighter before three of them: '2 to 4'. (The lead, 2026-12-22: "say the gun as well".) */
-export const gun = (s) => Object.fromEntries(s.pieces.filter((p) => p.side === 'foe' && SIDE[zone(p)]).map((p) => { const g = GUNS.filter((i) => Math.abs(p.f - 2 + i) <= (p.kind === 'breaker' ? 1 : 0)).map((i) => i + 1); return [bodyOf(s, p).id, g.length > 1 ? `${g[0]} to ${g.at(-1)}` : `${g[0]}`] }))
+export const gun = (s) => Object.fromEntries(s.pieces.filter((p) => p.side === 'foe' && SIDE[zone(p)]).map((p) => { const g = faced(p).map((i) => i + 1); return [bodyOf(s, p).id, g.length > 1 ? `${g[0]} to ${g.at(-1)}` : `${g[0]}`] }))
+const faced = (p) => GUNS.filter((i) => Math.abs(p.f - 2 + i) <= (p.kind === 'breaker' ? 1 : 0))
+/** What a foe's place means, for the rows at the wheel: { f3: { gun: 'gun 4, Shutter', costs: 2, wait: 1 } }: the gun that faces it, and what lies there if that does not fire; the lights it takes when it fires, as her guns stand; in how many turns.
+ *  (Asked for on 2026-12-22: somebody read "stern: Fire Boat 4, Freighter 5" as "out of the way" and lost most of 11 lights there, and swung two Chasers before a Shutter.) */
+export function stands(s) {
+  const at = gun(s), seen = see(s).foes
+  return Object.fromEntries(s.pieces.filter((p) => p.side === 'foe' && p.kind !== 'torpedo').map((p) => {
+    const id = bodyOf(s, p).id, S = zone(p), q = seen.find((o) => o.id === id), lies = SIDE[S] ? faced(p).map((g) => s.guns[S][g]?.card ?? null) : []
+    const mute = lies.length && lies.every((c) => !c || !CARDS[c].shoots) ? (lies.some(Boolean) ? WORDS.cards[lies.find(Boolean)].name : lies.length > 1 ? 'all open' : 'open') : ''
+    return [id, { gun: at[id] ? `gun ${at[id]}${mute ? `, ${mute}` : ''}` : zone(p) === 'corner' ? '' : 'no gun faces it', costs: q.threat, wait: q.wait }]
+  }))
+}
 /** Where a lifted card cannot go, and why. */
 export function refuses(s, uid) {
   const c = s.hand.find((q) => q.uid === uid); if (!c || CARDS[c.id].ship || CARDS[c.id].now) return []
@@ -106,14 +117,21 @@ function threat(s, p) {
   if (p.kind === 'torpedo' || (p.kind === 'breaker' && zone(p) === 'front')) return null
   const t = clone(s); t.pieces = t.pieces.filter((q) => q.id === p.id || q.side === 'mine'); t.late = []; t.helm = null; const q = t.pieces.find((o) => o.id === p.id); q.wait = 0; q.fighters = 0; q.to = [q.f, q.l]
   if (p.kind === 'breaker') { const z = zone(p); if (z === 'corner') return null; q.f = z === 'back' ? -NEAR : 0; q.l = z === 'L' ? -NEAR : z === 'R' ? NEAR : 0; q.hits = q.l < 0 ? 1 : -1 }
-  if (p.kind === 'torpedoer') return null
-  return quiet(() => { end(t); return s.hull - Math.max(0, t.hull) })
+  // its torpedo is home one END after it was launched
+  return quiet(() => { t.hull = 99; end(t); if (p.kind === 'torpedoer') end(t); return 99 - t.hull })
 }
+/** At which END a Freighter hits, if nothing more is ordered: 0 is this one. Played ahead, as the rest of the board is, for a friend in its way may leave, or come.
+ *  (2026-12-22, somebody saw one astern without a timer, and next turn it hit in 1: the Fire Boat before it had gone.) */
+function hitsIn(s, p) {
+  return quiet(() => { const t = clone(s); t.hull = 99; for (let k = 0; k < 4 && !t.over; k++) { const q = t.pieces.find((o) => o.id === p.id); if (!q) return null; if (q.hits) return k; end(t) } return null })
+}
+/** Who stands in a Freighter's way and holds it off. */
+const holds = (s, p) => (p.kind === 'breaker' && p.wait === 9 ? s.pieces.find((q) => q !== p && q.side === 'foe' && q.kind !== 'torpedo' && zone(q) === zone(p) && ring(q) < ring(p) && Math.abs(SIDE[zone(p)] ? q.f : q.l) <= 1) : null)
 /** The side of her it stands beside, if that side has a gun that would fire now and none of those faces it. */
 function bare(s, p) { const S = zone(p); return SIDE[S] && fires(s, S) && !GUNS.some((g) => s.guns[S][g]?.ready && CARDS[s.guns[S][g].card].shoots && inLane(s, S, g).includes(p)) ? SIDE[S] : null }
 export function see(s) {
   const mine = [], theirs = [], small = []
-  for (const p of s.pieces) { const b = bodyOf(s, p); if (p.side === 'foe' && p.kind !== 'torpedo') theirs.push({ ...b, wait: (p.kind === 'breaker' && p.wait === 9) || hides(s, p) ? null : p.wait, hides: hides(s, p), quiet: p.quiet, bare: bare(s, p), last: last(s) === p ? (zone(p) === 'back' ? 'astern' : 'sinks') : null, get threat() { return threat(s, p) }, carries: p.fighters ? 'fighters' : p.bombers ? 'bombers' : null, due: p.due }); else (p.side === 'mine' ? mine : small).push(p.hits ? { ...b, hits: p.hits } : b) }
+  for (const p of s.pieces) { const b = bodyOf(s, p); if (p.side === 'foe' && p.kind !== 'torpedo') theirs.push({ ...b, wait: p.kind === 'breaker' ? hitsIn(s, p) : hides(s, p) ? null : p.wait, held: holds(s, p)?.kind, hides: hides(s, p), quiet: p.quiet, bare: bare(s, p), last: last(s) === p ? (zone(p) === 'back' ? 'astern' : 'sinks') : null, get threat() { return threat(s, p) }, carries: p.fighters ? 'fighters' : p.bombers ? 'bombers' : null, due: p.due }); else (p.side === 'mine' ? mine : small).push(p.hits ? { ...b, hits: p.hits } : b) }
   const facing = cell(s, 1, 0).map((v, i) => v - cell(s, 0, 0)[i]), hers = []
   for (let l = -1; l <= 1; l++) for (let f = 3; f >= -3; f--) hers.push(cell(s, f, l))
   const orders = []
