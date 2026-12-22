@@ -10,7 +10,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { faceOf } from "../table.tsx";
-import { Place, Quiet, RelicPicture, wideOf } from "./place.tsx";
+import { Place, Quiet, pictureOf, RelicPicture, wideOf } from "./place.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
 import type { AnswerView, ChoiceView, LineView } from "./view.ts";
 
@@ -24,7 +24,7 @@ export function Dark(props: { readonly box: DesignBox; readonly act: number; rea
   const left = wideOf(props.box) - 690;
   const none = choice.answers.every(a => a.not !== null);
   return (
-    <Place box={props.box} region="dark" picture={[choice.id, props.act]} shade={`linear-gradient(90deg, transparent 42%, ${night(0.5)} 64%, ${night(0.72)})`}>
+    <Place box={props.box} region="dark" picture={pictureOf(choice.id, props.act)} shade={`linear-gradient(90deg, transparent 42%, ${night(0.5)} 64%, ${night(0.72)})`}>
       <style>{roadStyle}</style>
       {asked !== null ? <Burn choice={asked} cards={props.deck.filter(c => asked.burns!.some(uid => uid === c.uid))} wide={wideOf(props.box)} back={() => setAsking(null)} /> : (
         <div style={{ position: "absolute", left, top: 0, bottom: 0, width: 620, display: "flex", flexDirection: "column", justifyContent: "center", gap: 14 }}>

@@ -12,7 +12,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import type { Lantern } from "../../mechanics/wick.ts";
 import { art } from "../art.tsx";
-import { HIGH, Mark, Place, paint, wideOf } from "./place.tsx";
+import { HIGH, Mark, Painted, Place, paint, pictureOf, wideOf } from "./place.tsx";
 import type { Point } from "./skin/chart.ts";
 import { PLACES, chartArt } from "./skin/chart.ts";
 import { night, roadStyle, shadowText, warm } from "./skin/look.ts";
@@ -108,7 +108,8 @@ export function Chart(props: Props): ReactNode {
   const picture = useMemo(() => {
     const legs = [...map.stops.filter(s => s.row === 0).map(s => [START(k), spots[s.id]!] as const), ...map.paths.map(([a, b]) => [spots[a]!, spots[b]!] as const)];
     const keep = [...Object.values(spots), START(k), ...Array.from({ length: act - 1 }, (_, i) => farBeacon(i)), ...legs.flatMap(([p, q]) => [0.2, 0.4, 0.6, 0.8].map(t => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t })))];
-    return svgUrl(chartArt(act, hashId(Object.keys(spots).join() + map.paths.join()), wide, HIGH, keep, { x: BEACON.x * k, y: BEACON.y }));
+    const seed = hashId(Object.keys(spots).join() + map.paths.join());
+    return { key: `chart-${act}-${seed}-${Math.round(wide)}`, svg: () => chartArt(act, seed, wide, HIGH, keep, { x: BEACON.x * k, y: BEACON.y }) };
   }, [spots, act]);
   const store = useStore();
   const sent = useRef(false);
@@ -131,7 +132,7 @@ export function Chart(props: Props): ReactNode {
   const near = map.next.flatMap(id => { const s = map.stops.find(stop => stop.id === id)!; return ["cove", "shop", "wreck"].includes(s.kind) ? [s.kind] : s.kind === "dark" ? [road.dark[id]] : []; }).filter(id => id !== undefined).join();
   useEffect(() => {
     if (near === "") return;
-    const t = setTimeout(() => near.split(",").forEach(id => void paint([id, act])), 500);
+    const t = setTimeout(() => near.split(",").forEach(id => void paint(pictureOf(id, act))), 500);
     return () => clearTimeout(t);
   }, [near, act]);
 
@@ -148,15 +149,15 @@ export function Chart(props: Props): ReactNode {
     <Place box={props.box} region="chart">
       <style>{roadStyle}</style>
       <div className={props.moving ? "road-moving" : undefined} style={{ position: "absolute", inset: 0 }} onPointerDown={lit ? props.onLit : undefined}>
-        <img src={picture} alt="" draggable={false} style={{ position: "absolute", left: 0, top: 0, width: wide, height: HIGH }} />
+        <Painted of={picture} />
         <Names act={act} k={k} />
         <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle ${reach * 1.9}px at ${pip.x}px ${pip.y}px, ${night(0)} 40%, ${night(0.34)} 60%, ${night(0.6)} 100%)`, opacity: lit ? 0 : 1, transition: "opacity 1.2s" }} />
-        {road.reach > 0 && <div style={{ position: "absolute", left: pip.x - pool, top: pip.y - 20 - pool, width: pool * 2, height: pool * 2, background: `radial-gradient(closest-side, ${warm(0.62)}, ${warm(0.26)} 26%, ${warm(0.09)} 58%, transparent)`, mixBlendMode: "screen", transition: `left ${SAIL_MS}ms ease-in-out, top ${SAIL_MS}ms ease-in-out`, pointerEvents: "none" }} />}
+        {road.reach > 0 && <div style={{ position: "absolute", left: pip.x - pool, top: pip.y - 20 - pool, width: pool * 2, height: pool * 2, background: `radial-gradient(closest-side, ${warm(0.62)}, ${warm(0.26)} 26%, ${warm(0.09)} 58%, transparent)`, transition: `left ${SAIL_MS}ms ease-in-out, top ${SAIL_MS}ms ease-in-out`, pointerEvents: "none" }} />}
         <svg width={wide} height={HIGH} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }} fill="none" strokeLinecap="round">
           {map.stops.filter(s => s.row === 0).map(s => {
             const gone = taken.includes(s.id);
             const faint = map.at !== null && !gone;
-            return faint ? null : <Course key={s.id} d={course(START(k), spots[s.id]!, 40, 36)} gone={gone} on={over === s.id} dim={way !== null && over !== s.id} />;
+            return faint ? null : <Course key={s.id} d={course(START(k), spots[s.id]!, 14, 36)} gone={gone} on={over === s.id} dim={way !== null && over !== s.id} />;
           })}
           {map.paths.map(([a, b]) => {
             const i = taken.indexOf(a), gone = i >= 0 && taken[i + 1] === b;

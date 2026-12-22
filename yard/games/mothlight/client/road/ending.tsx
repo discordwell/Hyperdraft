@@ -9,7 +9,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import type { Shape } from "../engine.tsx";
 import { faceOf } from "../table.tsx";
-import { Mark, Place, Quiet, RelicPicture, wideOf } from "./place.tsx";
+import { Mark, Place, Quiet, pictureOf, RelicPicture, wideOf } from "./place.tsx";
 import { glow, night, roadStyle, shadowText, warm } from "./skin/look.ts";
 import { MARKS, markOf } from "./skin/marks.ts";
 import type { RoadView, WayView } from "./view.ts";
@@ -22,7 +22,7 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
   const lit = road.way.filter(w => w.lit).length;
   const burned = road.best === 0 ? "Your lantern never stayed lit." : `Your lantern stayed lit for ${road.best} ${road.best === 1 ? "fight" : "fights in a row"}.`;
   return (
-    <Place box={props.box} bare region="ending" picture={[won ? "won" : "lost", run.act]} shade={`linear-gradient(180deg, transparent 34%, ${night(0.72)} 56%, ${night(0.92)})`}>
+    <Place box={props.box} bare region="ending" picture={pictureOf(won ? "won" : "lost", run.act)} shade={`linear-gradient(180deg, transparent 34%, ${night(0.72)} 56%, ${night(0.92)})`}>
       <style>{roadStyle}</style>
       <div className="road-moving" style={{ position: "absolute", left: 64, right: 64, top: 372, bottom: 34, display: "grid", gridTemplateRows: "auto auto 1fr auto", gap: 16 }}>
         <header style={{ textShadow: shadowText }}>

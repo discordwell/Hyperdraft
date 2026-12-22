@@ -11,15 +11,16 @@ import { picture } from "./skin/pictures/index.ts";
 import { ROAD } from "./skin/look.ts";
 
 export const HIGH = 898;
-/** Which picture, and the act whose night it is. */
-export type Picture = readonly [string, number];
-/** The last few pictures, each painted once into pixels: a page laid over the picture itself would wait on its clouds and
+/** A picture: what it is called, and what draws it. */
+export type Picture = { readonly key: string; readonly svg: () => string };
+export const pictureOf = (id: string, act: number): Picture => ({ key: `${id}-${act}`, svg: () => picture(id, act as 1 | 2 | 3) });
+
+/** The last few pictures, each painted once into pixels: a page laid over the drawing itself would wait on its clouds and
  * its water, piece by piece, each time it is drawn. */
 const painted = new Map<string, Promise<HTMLCanvasElement>>();
-const KEPT = 5;
+const KEPT = 6;
 /** Paints a picture, or finds it painted; the chart asks for the next stops' before they are sailed to. */
-export function paint([id, act]: Picture): Promise<HTMLCanvasElement> {
-  const key = `${id}-${act}`;
+export function paint({ key, svg }: Picture): Promise<HTMLCanvasElement> {
   const known = painted.get(key) ?? new Promise<HTMLCanvasElement>(done => {
     const image = new Image();
     image.onload = () => {
@@ -30,7 +31,7 @@ export function paint([id, act]: Picture): Promise<HTMLCanvasElement> {
       canvas.getContext("2d", { willReadFrequently: true })!.drawImage(image, 0, 0, canvas.width, canvas.height);
       done(canvas);
     };
-    image.src = svgUrl(picture(id, act as 1 | 2 | 3));
+    image.src = svgUrl(svg());
   });
   painted.delete(key);
   painted.set(key, known);
@@ -38,14 +39,13 @@ export function paint([id, act]: Picture): Promise<HTMLCanvasElement> {
   return known;
 }
 
-function Painted({ of }: { readonly of: Picture }) {
+export function Painted({ of }: { readonly of: Picture }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [id, act] = of;
   useLayoutEffect(() => {
     let gone = false;
-    void paint([id, act]).then(canvas => { if (!gone) ref.current?.replaceChildren(canvas); });
+    void paint(of).then(canvas => { if (!gone) ref.current?.replaceChildren(canvas); });
     return () => { gone = true; };
-  }, [id, act]);
+  }, [of.key]);
   return <div ref={ref} className="road-picture" aria-hidden="true" />;
 }
 
