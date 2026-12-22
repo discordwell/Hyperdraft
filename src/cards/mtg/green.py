@@ -16,7 +16,7 @@ from src.engine.bending import earthbend, make_earthbend_etb_trigger
 from src.engine.mana import ManaType
 from src.engine.pending_choice_helpers import create_choice_and_resolve
 from src.engine.planeswalker import make_loyalty_ability, make_planeswalker_setup
-from src.engine.queries import has_ability, is_creature
+from src.engine.queries import get_subtypes, has_ability, is_creature
 from src.engine.steady import kept
 from src.engine.targeting import target_creature, TargetFilter, TargetingSystem, TargetRequirement
 from src.engine.turn_state import _get_rng
@@ -648,7 +648,7 @@ def sapling_nursery_setup(obj: GameObject, state: GameState) -> list[Interceptor
                       source=o.id)
                 for p in st.objects.values()
                 if p.zone == ZoneType.BATTLEFIELD and p.controller == o.controller
-                and ({'Treefolk', 'Forest'} & set(p.characteristics.subtypes))]
+                and ({'Treefolk', 'Forest'} & get_subtypes(p, st))]
 
     register_activated_ability(
         obj, cost="{1}{G}, Exile this enchantment", effect_fn=harden,
