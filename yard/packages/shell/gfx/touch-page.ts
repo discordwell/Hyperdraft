@@ -175,15 +175,20 @@ export function touchPage(): void {
     stands: () => [...all('[role="dialog"], dialog[open]').filter(shown).map((d) => d.getAttribute("aria-label") ?? ""), ...page.controls().map((c) => c.name)].join("|"),
 
     drawn: () => {
+      // Every element by its marks and its own words, a long one by its length and how it starts: a page may carry its
+      // pictures in it, twenty megabytes that never change.
+      const short = (t: string): string => (t.length > 4000 ? `${t.length}${t.slice(0, 80)}` : t);
+      const out: string[] = [location.href];
+      for (const e of document.querySelectorAll("body, body *")) {
+        out.push(e.tagName);
+        for (const a of e.attributes) out.push(a.name, short(a.value));
+        for (const n of e.childNodes) if (n.nodeType === Node.TEXT_NODE) out.push(short((n as Text).data));
+        if (e.scrollTop + e.scrollLeft !== 0) out.push(`${e.scrollTop},${e.scrollLeft}`);
+        if (e instanceof HTMLInputElement || e instanceof HTMLSelectElement) out.push(e.value, String((e as HTMLInputElement).checked));
+      }
       const s = y().stage?.() ?? null;
-      const typed = [...document.querySelectorAll<HTMLInputElement>("input, select")].map((i) => `${i.value}${i.checked}`);
-      let scrolled = 0;
-      for (const e of document.querySelectorAll("*")) scrolled += e.scrollTop + e.scrollLeft;
-      const all = [document.body.outerHTML, typed.join(), scrolled, location.href, s === null ? "" : JSON.stringify(s.figures.map((f) => [f.id, f.pose, f.act?.name]))].join("\n");
-      // Its sum alone: a page with its pictures in it is megabytes, and seconds on their way out of the browser.
-      let sum = 0;
-      for (let i = 0; i < all.length; i++) sum = (Math.imul(sum, 31) + all.charCodeAt(i)) | 0;
-      return `${all.length}:${sum}`;
+      if (s !== null) out.push(JSON.stringify(s.figures.map((f) => [f.id, f.pose, f.act?.name])));
+      return out.join("\n");
     },
 
     words: () => [page.stands(), ...page.said().map((s) => `${s.what}${s.grey} ${s.text}`), ...page.controls().map((c) => `${c.on}`)].join("\n"),
