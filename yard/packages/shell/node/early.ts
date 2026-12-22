@@ -149,11 +149,13 @@ export function titlesOf(game: Client, draw: Draw, title: string): EarlyTitles {
 
 /**
  * How the title before the script looks unlike the title: its buttons are dim (but one he pressed, which is kept), and
- * his wins in a row and the marks of his last runs have their room and nothing in it.
+ * his wins in a row and the marks of his last runs have their room and nothing in it. A finger held on it selects no
+ * words, as on the app (theme/touch.ts).
  */
 const EARLY_CSS = `[${EARLY}] button { opacity: 0.5; cursor: progress; }
 [${EARLY}] [${KEPT_PRESS}] { opacity: 1; }
-[${EARLY}] [data-region="streak"], [${EARLY}] [data-region="last-runs"] { visibility: hidden; }`;
+[${EARLY}] [data-region="streak"], [${EARLY}] [data-region="last-runs"] { visibility: hidden; }
+@media (pointer: coarse) { [${EARLY}] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }`;
 
 /** What the build puts in the page for it. */
 export type EarlyTitle = { readonly css: string; readonly early: string; readonly script: string; readonly faces: readonly Face[] };
