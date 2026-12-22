@@ -151,7 +151,7 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], racks: readonly Ra
     const up = i % 3 !== 1, ph = !up ? 0.9 + 1.2 * rm() : i % 2 ? 0.28 + 0.42 * rm() : 2.35 + 0.5 * rm(), a = up && i % 4 !== 3 ? FORE + 1.6 - 5 * rm() : AFT + 0.5 - 0.4 * rm(), b = end + 0.8 + 1.3 * rm(), P: V3[] = [];
     for (let q = 0; q <= 7; q++) { const t = q / 7, x = lerp(a, b, t); P.push(B.at(x, (lerp(ph, 1.45 + (ph - 1.45) * 0.55, smooth(0.45, 1, t)) + 0.08 * Math.sin(t * 5.5 + i * 2.4)) * s, 0.98)); }
     const w = lerp(0.055, 0.15, g) * (0.7 + 0.6 * rm());
-    S.tube(P, [0.02, w * 0.8, w, w * 1.1, w, w * 1.1, w * 0.8, 0.03], { k: 0.17, is: i % 3 === 1 ? 'tendon' : 'skin', fine: 3 });
+    S.tube(P, [0.02, w * 0.8, w, w * 1.1, w, w * 1.1, w * 0.8, 0.03], { k: 0.17, is: i % 5 === 1 ? 'tendon' : 'skin', fine: 3 });
   }
   // from the cheek, down and back into the belly
   for (let i = 0; i < 5; i++) for (const s of both) S.tube([B.at(FORE + 0.1, (1.02 + 0.25 * i) * s, 0.99), B.at(FORE + 0.8, (1.0 + 0.25 * i + 0.07 * Math.sin(i * 2.1)) * s, 1.0), B.at(FORE + 1.7 - 0.1 * i, (1.15 + 0.29 * i) * s, 1.0), B.at(FORE + 3.1 - 0.25 * i, (1.45 + 0.27 * i) * s, 0.985)], [0.1, 0.075 + 0.025 * Math.sin(i * 1.7 + 1), 0.06, 0.025], { k: 0.16, fine: 3 });

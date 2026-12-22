@@ -1,12 +1,12 @@
 // The Lanes: pickets, privateers and people who sell things. Who they are is in story/ships.ts.
 
-import { type Act, type C, foe, type SeenFoe, type SeenThing } from "../../fight/types.ts";
+import { type Act, type C, foe, type Hand, type SeenFoe, type SeenThing } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
 
 /** What it takes if there is something to take, and otherwise the shot it had planned. Told again after every act of hers. */
 function takesOrFires(c: C, f: SeenFoe, prey: SeenThing | undefined): void {
   const a = f.acts[0];
-  if (!a) return;
+  if (a?.t !== "shot" && a?.t !== "seize") return;
   if (prey && a.id !== prey.id) {
     if (a.t === "shot") {
       c.memo(f, "rib", a.rib ?? 0);
@@ -101,13 +101,16 @@ export const limpet = foe({
   plan: (f, _turn, _roll, _n, c) => [c.s.arms.some((a) => a.stuck === f.id) ? { t: "none" } : { t: "stick" }],
   on: {
     look: (c, f) => {
-      if (f.acts[0]?.t !== "stick") return;
+      if (c.caught(f)) for (const a of c.s.arms) if (a.stuck === f.id) c.stick(a, null);
+      const act = f.acts[0];
+      if (act?.t !== "stick" || c.s.arms.some((a) => a.id === act.id && a.stuck === null)) return;
       const meant = (id: string): boolean => c.s.foes.some((g) => g.id !== f.id && g.acts[0]?.t === "stick" && g.acts[0].id === id);
-      let best = c.s.arms.find((a) => a.id === f.acts[0]?.id && a.stuck === null);
-      if (best) return;
+      let best: Hand | undefined;
       for (const a of c.s.arms) if (a.stuck === null && !meant(a.id) && a.grip > (best?.grip ?? 0)) best = a;
-      c.setActs(f, [best ? { t: "stick", id: best.id } : { t: "none" }]);
+      if (best) c.setActs(f, [{ t: "stick", id: best.id }]);
     },
+    // It has the hand, and what was in it falls.
+    night: (c, f) => { for (const a of [...c.s.arms]) if (a.stuck === f.id && a.on !== null) c.letGo(a); },
   },
 });
 
@@ -115,7 +118,7 @@ export const limpet = foe({
 export const fireship = foe({
   act: 1, hull: 24, pull: 5, wreck: 6, parts: CARRIES.fireship, n: { fuse: 3, first: 14, more: 8, tires: 2 }, light: true,
   text: "Goes off after {fuse:word} turns, {more} harder each turn. Tires hands by {tires}. Can be thrown at once.",
-  plan: (_f, _turn, roll, n) => [{ t: "blast", rib: roll(5), n: n.first, in: n.fuse, always: true }],
+  plan: (_f, _turn, roll, n) => [{ t: "blast", rib: roll(5), n: n.first, in: n.fuse - 1, always: true }],
   on: {
     weight: (_c, f, _n, w) => f.acts[0]?.n ?? w,
     tire: (_c, _f, n) => n.tires,

@@ -1,7 +1,9 @@
 // One at the end of each act (story/ships.ts, BOSSES), and whoever they send.
 
-import { type Act, foe } from "../../fight/types.ts";
+import { type Act, type C, foe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
+
+const asked = (c: C): number => c.s.did.filter((d) => d.verb === "grab" || d.verb === "pass" || d.verb === "throw").length;
 
 /** What do you ask for first, when the first thing comes late? */
 export const usualChannels = foe({
@@ -14,11 +16,9 @@ export const usualChannels = foe({
     return turn % 3 === 0 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
   },
   on: {
-    putsOff: (c, f, n) => {
-      if (c.caught(f)) return false;
-      const asked = c.s.did.filter((d) => d.verb === "grab" || d.verb === "pass" || d.verb === "throw").length;
-      return asked < (f.hull * n.half <= f.max ? n.both : n.one);
-    },
+    // What was put off last turn has been done by now, and is not this turn's.
+    turn: (c, f) => c.memo(f, "late", asked(c)),
+    putsOff: (c, f, n) => !c.caught(f) && asked(c) - Number(f.memo["late"] ?? 0) < (f.hull * n.half <= f.max ? n.both : n.one),
   },
 });
 

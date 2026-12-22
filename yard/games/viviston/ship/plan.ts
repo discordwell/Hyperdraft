@@ -76,7 +76,7 @@ function racksOf(parts: readonly Part[], bare: boolean, tone: number): Rack[] {
 export function toneOf(parts: readonly Part[]): number {
   let w = 0;
   for (const p of parts) if (!isCrate(p)) w += (p.size ?? 1) * (1 + 0.3 * (p.level ?? 0)) * (p.kind === 'arm' ? 0.15 : (p.size ?? 1) < 0.9 ? 0.12 : 1);
-  return 1 - Math.exp(-((w / 13) ** 1.35));
+  return 1 - Math.exp(-((w / 16.5) ** 2));
 }
 export const STEPS = 9;
 export const stepOf = (tone: number) => Math.round(tone * STEPS) / STEPS;

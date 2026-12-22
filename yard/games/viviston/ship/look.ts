@@ -75,7 +75,7 @@ void main(){
   int part = int(anim.w*255.+.5); float own = anim.y, u = anim.x;
   vec4 st = texelFetch(states, ivec2(part,0), 0), root = texelFetch(states, ivec2(part,1), 0), push = texelFetch(states, ivec2(part,2), 0);
   if (part > 0) {
-    float near = smoothstep(.12,.55, distance(p, root.xyz)); p = mix(root.xyz, p, 1. - (1.-st.x)*own*near);
+    float near = smoothstep(.0,.32, distance(p, root.xyz)); p = mix(root.xyz, p, 1. - (1.-st.x)*own*near);
     p = mix(p, root.xyz, st.z*.22*own*near);
     p += push.xyz*own*mix(1., pow(u,1.3), push.w);
   }
@@ -157,7 +157,7 @@ void main(){
   base *= mix(vec3(1.), vec3(.55,.40,.46), vState.z);                       // a wound greys and darkens
   float gore = 0., rim = 0.;
   for (int i=0;i<5;i++){ vec4 w=wounds[i]; if (w.w<.01) continue; vec3 d=vec3(vPos.x-w.x, vPos.y-w.y, abs(vPos.z)-abs(w.z)); d.x += d.y*.45; float s=min(1.,w.w*3.), k=length(d*vec3(1./(.10+w.w*.20),1./(.26+w.w*.34),1.1)); k += ((fine-.5)*.55+(mid-.5)*.4)*smoothstep(.2,1.,k); gore=max(gore, smoothstep(1.02,.86,k)*s); rim=max(rim, smoothstep(2.1,1.,k)*s); }
-  gore *= 1.-metal; ao *= 1.-.55*gore; base = mix(base, C(.60,.38,.43), rim*.65); base = mix(base, mix(C(.13,.04,.09), C(.40,.18,.24), po*po), gore); wet = max(wet, gore); skin *= 1.-gore;
+  gore *= 1.-metal; ao *= 1.-.55*gore; base = mix(base, C(.60,.38,.43), rim*.65); base = mix(base, mix(C(.10,.03,.07), C(.36,.13,.20), smoothstep(.35,.75,fi+.25*(mid-.5))), gore); wet = max(wet, gore); skin *= 1.-gore;
   float flesh = 1.-metal, live = skin + wet + ten*.7 + bone*.15;
 
   // ---- how it shines
@@ -197,7 +197,7 @@ void main(){
   float gl = glow*(1.-ink*.0)*(.75+.25*sin(time*1.3+vPos.x*4.)) ;
   col += ember*gl*gl*2.1*(.35+.65*pow(nv,1.4)) + ember*glow*.12;
   col += ember*run*(vein*.55+.05)*(.25+thin)*skin*.35;
-  col += C(.75,.95,.92)*gore*gore*smoothstep(.35,.75,po)*(.10+.05*sin(time*2.4+vPos.x*3.));
+  col += C(.95,.62,.62)*gore*gore*smoothstep(.5,.75,mid)*(.16+.07*sin(time*2.4+vPos.x*3.));
   float li = vState.y; col += li*(C(.70,1.,.92)*(.10+.65*pow(1.-nv,2.2)) + base*.35);
   col += vState.w*C(1.,.97,.90)*(.35+.9*pow(1.-nv,2.));
   #ifdef SHEET

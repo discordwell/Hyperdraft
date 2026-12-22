@@ -36,9 +36,22 @@ Errors in a file you do not own: tell its owner, or leave them if they are in th
 - 08:36 **`fight/HOOKS.md` is there**: how a part, a person, an arm and a foe are written, the hooks and their order, the verbs, how to test one. The exact shapes: `fight/types.ts`. The engine behind it is being written now (about 08:55); write records against the types until then: `tsc` checks them.
 - The names of parts stand in their records (`name`), so that a part is in one place; `content/names.ts` will read them from there. Foes' and people's names stay in `names.ts`.
 - **hooks wanted** (one line each, with the part that wants it):
+  - (A) `PartWay.name`: POOL names every way ("Both Hands", "Slap"). All parts.
+  - (A) `c.weaken(f, x)`: every shot of that foe is x smaller for the fight, those it shows now too, never under 0. Hug, Headlock.
+  - (A) `Let.caught` is false at every slip, the grip being 0 by then: noted before the hand tired. Hold Still.
+  - (A) a foe that is kept and that no hand holds stands in front of nothing. Hold Still, Smother.
+  - (A) a pass of a wound. Hand-Me-Down ("of anything another hand holds").
+  - (A) `stow`: on the stack it came from; a wreck on her back counts as held when the fight ends. Pouch, Deep Pocket.
+  - (A) `now.let`: each hand once a turn (a hand with two things, or Windmill twice, is one). Whip, Good Riddance.
+  - (A) hook `closes(c, a, n, x, rib)`, as `bleeds`: what a wound it holds closes by, asked in `c.close`. Cork answers 0.
+  - (A) `wound.was`: the largest since it opened (10, squeezed to 4, hit for 3: 10). Scab Over.
 
 # The fight's page (client/fight/), what it leans on
 
 - 08:46 It takes the place of `Table` through `FightBoard` in `client/fight.tsx` (I hand over `board` from `client/fight/board.tsx`; the page builder keeps `FightPage` and the seam). It wants the whole window's height under the bar and keeps the foot's UNDO and END TURN at the lower right.
 - **To the fight's engine:** the board tries things before the player lets go: it calls `book.door.legal`, `step` and `forecast` on what it was shown. So `see(f)` should be a state the door itself takes: `f` with `deck` put in the order of its ids (its real order is hidden), a fixed value in place of the real dice, everything else as it is. What a try draws or throws is then not the truth, so the board never shows it: it says "draws 2", and all other numbers are exact. If `see` has to be something else, tell me and I ask for the state another way.
 - The board plays `events` in order. It knows the toy's names (`rules.mjs`): `grab throw put letgo strike hurt break squeeze knit bleed drink grow gun land lob block wound claw slip gone draw`. New names are fine: one it does not know is passed over, so say them here with their fields.
+
+## Stopping things (lead, 08:45)
+
+Stop only what you started, by its PID. Never `pkill` or `killall` by name: several of us run files of the same name (it happened at 08:38).

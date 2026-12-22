@@ -12,7 +12,7 @@ import { toy } from "./toy.ts";
 const q = new URLSearchParams(location.search), $ = (id: string) => document.getElementById(id) as HTMLElement;
 let see = toy.start({ seed: +(q.get("seed") ?? 2), fight: q.get("fight") ?? "pikes", deck: q.get("deck") ?? "plain" }) as Fight;
 let ship: Ship | null = null;
-if (q.get("her") !== "0") { ship = createShip($("her"), { quality: "high" }); void ship.set(partsOf(STARTER_BODY)); ship.fold(true); const at = innerHeight * 0.66; ship.view({ from: "side", zoom: 0.8 / 0.86, x: 0, y: at / innerHeight - 0.5 }); }
+if (q.get("her") !== "0") { ship = createShip($("her"), { quality: "high" }); void ship.set(partsOf(STARTER_BODY)); ship.arms(false); const at = innerHeight * 0.66; ship.view({ from: "side", zoom: 0.8 / 0.86, x: 0, y: at / innerHeight - 0.5 }); }
 const back: Fight[] = [];
 let played: { n: number; key: string; events: readonly never[] } | null = null, began: number | null = null, before = see;
 const board = mount($("layers"), $("page"), {

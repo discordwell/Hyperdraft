@@ -230,12 +230,12 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   let folded = 0, foldTo = 0;
   const write = (P: Plan, t: THREE.DataTexture, still: boolean) => {
     const d = t.image.data as Float32Array;
-    for (let i = 0; i < ARMS; i++) { const o = (i + 1) * 4, a = P.arms[i]!; d.set([1 - folded * 0.97, 0, 0, 0], o); d.set([a[0], a[1] + 0.3, a[2] * 0.75, 0], o + MOST * 4); d.set([0, 0, 0, 0], o + MOST * 8); }
+    for (let i = 0; i < ARMS; i++) { const o = (i + 1) * 4, a = P.arms[i]!; d.set([1 - folded * 0.97, 0, 0, 0], o); d.set([a[0], a[1] + 0.42, a[2] * 0.6, 0], o + MOST * 4); d.set([0, 0, 0, 0], o + MOST * 8); }
     for (const p of P.placed) {
       const l = still ? undefined : lives.get(p.part.id), o = p.index * 4;
       if (p.index >= MOST) break;
       d.set([(l ? l.grow : 1) * (ARMED.has(p.part.kind) ? 1 - 0.97 * folded : 1), l ? l.litNow : (p.part.lit ?? 0), l ? l.hurt : (p.part.hurt ?? 0), l ? l.flash : 0], o);
-      { const n = p.frame.n, q = 0.22 * p.frame.z; d.set(p.part.kind === 'container' ? [...p.root, 0] : [p.root[0] - n[0] * q, p.root[1] - n[1] * q, p.root[2] - n[2] * q, 0], o + MOST * 4); }
+      { const n = p.frame.n, q = 0.42; d.set(p.part.kind === 'container' ? [...p.root, 0] : [p.root[0] - n[0] * q, p.root[1] - n[1] * q, p.root[2] - n[2] * q, 0], o + MOST * 4); }
       d.set(l ? [l.push.x, l.push.y, l.push.z, l.whole] : [0, 0, 0, 0], o + MOST * 8);
     }
     t.needsUpdate = true;

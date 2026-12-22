@@ -29,8 +29,8 @@ const CAP = 4096;
 
 export class Mesher {
   readonly field: Field;
-  private readonly px = new Float32Array(CAP); private readonly py = new Float32Array(CAP); private readonly pz = new Float32Array(CAP);
-  private readonly d = new Float32Array(S3); private readonly e = new Float32Array(CAP);
+  private readonly px: Float32Array = new Float32Array(CAP); private readonly py: Float32Array = new Float32Array(CAP); private readonly pz: Float32Array = new Float32Array(CAP);
+  private readonly d: Float32Array = new Float32Array(S3); private readonly e: Float32Array = new Float32Array(CAP);
   private readonly cell = new Int32Array(S3);
   private readonly few = new Uint16Array(65535);
   private reach: Float32Array = new Float32Array(0);
