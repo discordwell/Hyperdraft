@@ -58,9 +58,11 @@ The painted places are drawn once each into a canvas kept off the graphics card 
 
 ## Numbers on 2026-12-22
 
-The searching test player (`t2`, runs from the `dev` seeds), on Hard: 57 of 160 won, 23% of ordinary fights won on turn 1, no run lost in Act 1. On Regular 39 of 60. These are a bot's numbers: they compare two builds, and do not say how often a person wins.
+The searching test player (`t2`, runs from the `dev` seeds), walking the road: on Hard 49 of 123 won, 31% of ordinary fights won on turn 1, no run lost in Act 1, 15.7 fights in a won run. On Regular 64 of 80. These are a bot's numbers: they compare two builds, and do not say how often a person wins.
 
-The seed deals each act one of its hard fights and one of its bosses, and what the last run met goes to the bottom of the pile (`packages/core/src/run/deal.ts`).
+It picks its way, its answers and what it buys by `worth` and the same weights as in the other games. It gives some choices the same answer every time (the net, the cat, the hermit, the shark), and works on its wings at four coves of five, so its answers do not say which of a choice's answers is best.
+
+The seed deals each act its boss, and the one the last run met goes to the bottom of the pile (`packages/core/src/run/deal.ts`). The hard fights are the chart's.
 
 Set on the same decks, the hard fights of Acts 2 and 3 cost 10 to 14 of about 50 health and the dearest ordinary ones 9 to 10.
 
