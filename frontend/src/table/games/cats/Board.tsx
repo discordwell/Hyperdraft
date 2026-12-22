@@ -27,6 +27,13 @@ export function makeAhead() {
   at.curtains.forEach((c, i) => void bake({ what: 'curtain', w: c.w, h: c.h, px, flip: i === 1 }, LATER));
 }
 
+/** Paints the cats of two decks as they first come into sight: yours on your blanket, theirs on the sill. */
+export function catsAhead(yours: readonly string[], theirs: readonly string[]) {
+  const { w, h } = windowBox(), { hand, standU, s } = layoutOf(w, h);
+  for (const k of yours) void bake(catJob(k, 'sit', hand.u * s), LATER);
+  for (const k of theirs) void bake(catJob(k, 'sit', standU * s), LATER);
+}
+
 function useLayoutOf(box: React.RefObject<HTMLElement>): Layout {
   // The first drawing goes by the window: a board that stands later has no places yet when the frame looks for them.
   const [size, setSize] = useState(windowBox);

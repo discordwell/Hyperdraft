@@ -195,8 +195,7 @@
 .cats-card[data-breed=sleek] { background-color: #35528c; } .cats-card[data-breed=fluffy] { background-color: #8c4f74; } .cats-card[data-breed=scrappy] { background-color: #9a4a3c; } .cats-card[data-breed=sneaky] { background-color: #3d3560; }
 .cats-card-tag { left: calc(var(--u) * 24px); top: calc(var(--u) * 24px); }
 .cats-card[data-size=hand], .cats-card[data-size=unit] { padding-top: 0; margin-bottom: 1.6em; overflow: visible; }
-.cats-card-points, .cats-card-many { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
-.cats-card-many { color: #fff; }
+.cats-card-points { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
 .cats-card-name { position: absolute; inset: 100% -6px auto; padding-top: 4px; text-align: center; font: italic 700 13.5px/1 var(--t-display); }
 .t-inspect-face .cats-card, .t-announce-face .cats-card { width: 100%; }
 
