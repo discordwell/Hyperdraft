@@ -6,7 +6,8 @@
 // or 768 high. Only a viewport the box would shrink below 60% of itself in asks
 // for landscape. React and Pixi both place from these rectangles, so a sprite
 // and its plate never disagree. A game may also lay its pages out in a phone's
-// box (`Form`, `FORMS`, `boxOf`), the same rule over a phone's range.
+// box (`Form`, `FORMS`, `boxOf`), the same rule over a phone's range, and may
+// ask for a desk box as wide as the window (`WIDEST`, `boxFor` `fills`).
 
 import type { DesignBox } from "../game.ts";
 import type { Rect, Size } from "../page.ts";
@@ -15,6 +16,11 @@ export type { DesignBox, Rect, Size };
 
 export const WIDE: Size = { w: 1440, h: 900 };
 export const NARROW: Size = { w: 1024, h: 768 };
+/**
+ * The widest desk box of a game that fills the window (game.ts `GameClient.fillsWindow`): a window of 2 by 1. A wider one
+ * keeps a band of ground at each side, past which no page has anything to say.
+ */
+export const WIDEST = 1800;
 /**
  * The smallest the box is drawn, as a share of its design size: below it (a phone, a window a few hundred pixels
  * across) the client asks for landscape.
@@ -68,11 +74,17 @@ const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.m
  * box's, shorter than any layout is drawn for, and the box clipped the bottom of every screen; and a window shorter than
  * 700 (a laptop's browser, or one at 125%) showed only the landscape ask. The desk box is what it always was, to the
  * bit (test/forms.test.ts holds it to a frozen copy of the function before the phone form).
+ *
+ * `fills` is a game's that asks for its window whole (game.ts `GameClient.fillsWindow`): where a window is wider than the
+ * desk box's shape, the box is widened to it, up to `WIDEST`, its height and scale as they were, so nothing but the
+ * width changes; `fx` stays 1 there, so a page places by `size.w`. Regression (the owner's window, 2026-12-22): at 1728
+ * by 934 a plain band 117 px wide stood at each side of every page.
  */
-export function boxFor(viewport: Size, form: Form = "desk"): BoxResult {
+export function boxFor(viewport: Size, form: Form = "desk", fills = false): BoxResult {
   const { narrow, wide, minScale } = FORMS[form];
-  const size = { w: clamp(viewport.w, narrow.w, wide.w), h: clamp(viewport.h, narrow.h, wide.h) };
-  const scale = Math.min(viewport.w / size.w, viewport.h / size.h);
+  const held = { w: clamp(viewport.w, narrow.w, wide.w), h: clamp(viewport.h, narrow.h, wide.h) };
+  const scale = Math.min(viewport.w / held.w, viewport.h / held.h);
+  const size = fills && form === "desk" && held.w * scale < viewport.w ? { w: Math.min(WIDEST, viewport.w / scale), h: held.h } : held;
   if (scale < minScale) return { ok: false, reason: form === "desk" ? "landscape" : viewport.h > viewport.w ? "turn" : "small" };
   return {
     ok: true,
@@ -93,13 +105,14 @@ export const DESK_ONLY: readonly Form[] = ["desk"];
 /**
  * The box a game gets: its first form that fits the window inside its insets, placed inside them. None fitting, a
  * window held upright that would fit turned is asked to turn (`turn` for a phone-form game, `landscape` for a desk-only
- * one); any other, a window already on its side among them, gets `small`, which never asks for a turn.
+ * one); any other, a window already on its side among them, gets `small`, which never asks for a turn. `fills`: a desk
+ * box as wide as the window (`boxFor`).
  */
-export function boxOf(viewport: Size, forms: readonly Form[], insets: Insets = NO_INSETS): BoxResult {
+export function boxOf(viewport: Size, forms: readonly Form[], insets: Insets = NO_INSETS, fills = false): BoxResult {
   const room = { w: Math.max(0, viewport.w - insets.left - insets.right), h: Math.max(0, viewport.h - insets.top - insets.bottom) };
   const list = forms.length === 0 ? DESK_ONLY : forms;
   for (const form of list) {
-    const r = boxFor(room, form);
+    const r = boxFor(room, form, fills);
     if (!r.ok) continue;
     if (insets.left === 0 && insets.top === 0) return r;
     return { ok: true, box: { ...r.box, offset: { x: r.box.offset.x + insets.left, y: r.box.offset.y + insets.top } } };

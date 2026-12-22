@@ -203,6 +203,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   sort: { face: (c, o) => faceOf(c as unknown as CardView, c.uid, o), line: (choice) => LOOK_LINE(choice.cards.length) },
   // The kit's stage 2 (2026-12-19): the owner asked to play beast on a phone, by touch alone, held sideways (phone/).
   forms: ["desk", "phone"],
+  // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
+  fillsWindow: true,
 };
 
 /**
