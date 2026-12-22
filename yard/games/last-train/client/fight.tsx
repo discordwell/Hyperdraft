@@ -880,6 +880,7 @@ export function Fight(props: Props) {
         const sightKey = phone === null ? (aims.get(f.uid) ?? null) : null;
         const eyed = rests?.on === "foe" && rests.uid === f.uid && rests.sight === true;
         const never = neverActs(turn, f.uid);
+        const then = fight?.after?.[String(f.uid)] ?? null;
         const falls = turn?.foes[String(f.uid)]?.falls != null;
         const struck = meant.get(f.uid)!;
         const struckNow = now?.foes[String(f.uid)];
@@ -889,11 +890,11 @@ export function Fight(props: Props) {
             {falls && !m.shell.busy && stands(f.uid) && struckNow === undefined && <FallsMark uid={f.uid} rect={f.box} />}
             {/* A foe that falls before it can act: what it meant to do is struck out. */}
             <span data-never-acts={never ? f.uid : undefined} style={{ opacity: never ? 0.4 : 1 }}>
-              <Meant later={e.justIn} name={e.name} figure={plate.figure} intent={plate.intent} at={f.intent} u={phone === null ? 1 : PHONE.u} then={fight?.after?.[String(f.uid)] ?? null} />
+              <Meant later={e.justIn} name={e.name} figure={plate.figure} intent={plate.intent} at={f.intent} u={phone === null ? 1 : PHONE.u} then={then} />
             </span>
             {never && <span aria-hidden="true" style={{ position: "absolute", left: struck.x - 4, top: struck.y + struck.h / 2 - 1, width: struck.w + 8, height: 4, borderRadius: 2, background: "var(--game-devil)", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }} />}
             {(eyed || sighted === f.uid) && enc.enemies.length > 1 && stands(f.uid) && <Sight plate={plateAt} x={sightX(plateAt, [...meant.values()], phone === null ? badgeWide(badge?.signs.length ?? 0) : 0)} line={AIM_RULE} ghost={eyed ? "to" : rests?.on === "foe" && rests.sight === true ? "from" : null} press={phone === null ? SIGHT : PHONE.tap} />}
-            {badge !== null && stands(f.uid) && <FoeBadge plate={plateAt} badge={badge} page={foePage(String(e.enemy))} press={phone === null ? SIGHT : PHONE.tap} {...(phone === null ? {} : { over: f.intent, tail: f.place.at === "ahead" ? "left" : "right" })} />}
+            {badge !== null && stands(f.uid) && <FoeBadge plate={plateAt} badge={badge} page={foePage(String(e.enemy))} press={phone === null ? SIGHT : PHONE.tap} {...(phone === null ? {} : { over: f.intent, tail: f.place.at === "ahead" ? "left" : "right", worded: e.justIn || then !== null })} />}
             {!m.shell.busy && <BurntAfter uid={f.uid} plate={plateAt} a={turn} u={phone === null ? 1 : PHONE.u} />}
             {struckNow !== undefined && <NowHit n={struckNow.took} sure={struckNow.sure} falls={falls} over={f.box} />}
             {/* Its press moves the sight as the figure's does, so a rest on it says what the figure's does. */}

@@ -550,6 +550,8 @@ const onEdge = (plate: Rect, x: number, press: number): CSSProperties => ({
 
 /** How far over the foot of a phone's intent chips the foot of a badge stands: clear of them. */
 const OVER_INTENT = 31;
+/** How much higher it stands for a word over those chips: that its move is for next turn, or the move after it. */
+const OVER_WORD = 14;
 /** What each sign after the first adds to a badge's width. */
 const NEXT_SIGN = 21;
 /** How wide the badge of a foe with `n` things of its own is; 0 for one with none, which has no badge. */
@@ -558,9 +560,10 @@ export const badgeWide = (n: number): number => (n === 0 ? 0 : SIGHT + NEXT_SIGN
  * What a foe has of its own (it stands in the way, it pricks): their signs, their rules behind a hover. On the left end of
  * its plate's edge; on a phone (`over`: the point its intent stands over), where that edge has room for its intent and the
  * sight and no more, over its intent at its tail's end (`tail`): at the other it lay over the head of a foe that runs with
- * the train, and over Daisy's plate for one ahead, who faces it.
+ * the train, and over Daisy's plate for one ahead, who faces it. `worded`: a word stands over that intent, and the
+ * badge of one that runs with the train stands clear over its end too.
  */
-export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; readonly press: number; readonly page: string | null; readonly over?: Point; readonly tail?: "left" | "right" }) {
+export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; readonly press: number; readonly page: string | null; readonly over?: Point; readonly tail?: "left" | "right"; readonly worded?: boolean }) {
   const { signs, rules } = props.badge;
   const { plate, press, over } = props;
   const said = signs.map((s) => s.title).join(", ");
@@ -569,7 +572,7 @@ export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; r
   const room = Math.max(press, w);
   const left = over === undefined || props.tail === "left" ? plate.x + EDGE_IN - (SIGHT + room - w) / 2 : plate.x + plate.w - EDGE_IN + (SIGHT - room - w) / 2;
   return (
-    <span {...tip} data-foe-badge={signs.map((s) => s.glyph).join(" ")} role="img" aria-label={said} style={{ ...(over === undefined ? onEdge(plate, 0, press) : { ...onEdge(plate, 0, press), top: over.y - OVER_INTENT - press, placeItems: "end center" }), left, width: room }}>
+    <span {...tip} data-foe-badge={signs.map((s) => s.glyph).join(" ")} role="img" aria-label={said} style={{ ...(over === undefined ? onEdge(plate, 0, press) : { ...onEdge(plate, 0, press), top: over.y - OVER_INTENT - (props.worded === true && props.tail !== "left" ? OVER_WORD : 0) - press, placeItems: "end center" }), left, width: room }}>
       <span style={{ width: w, height: SIGHT, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "space-evenly", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--on-plate)" }}>
         {signs.map((s) => <Glyph key={s.glyph} name={s.glyph} size={18} />)}
       </span>
