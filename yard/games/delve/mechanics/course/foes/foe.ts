@@ -109,4 +109,6 @@ export type Foe = {
   readonly raises?: (x: FoeCtx) => number;
   /** What it strikes for a turn by what it holds, on average over its order, before her Guard. */
   readonly blows?: (x: FoeCtx) => number;
+  /** While it stands, everything on the course moves one block right each turn and falls off its end. */
+  readonly pushes?: true;
 };

@@ -24,7 +24,7 @@ import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKi
 import { placeIndex } from "../types.ts";
 import { cardData, frontOf, isNight, metalOf, widthOf } from "./data.ts";
 import { counted, driveTimes, foldSteps, temperTiers } from "./standing.ts";
-import { foesOwn, shutBlocks } from "./foes/index.ts";
+import { foesOwn, foesPush, shutBlocks } from "./foes/index.ts";
 import { countAtLeaf, fedCount, feedWeight, isLight, isOtherWall, lightStands, onCourse, rise } from "./ops/counts.ts";
 import { keptData } from "./keepsakes.ts";
 import { lodeTerm } from "./ops/dig.ts";
@@ -591,12 +591,16 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
   const paid = carried - leaf.foesTerm * foesHold(es, r, horizon, foeHp);
   // What stands is worth what it yields past the leaf, only while the fight goes on.
   if (c.built.length === 0) return paid;
-  const whole = Math.floor(horizon);
-  const part = horizon - whole;
+  // Under a foe that pushes the course along, a thing has the Works before it comes to the end and falls (2026-12-22).
+  const pushed = foesPush(c);
+  const left = (x: Built): number => (pushed && onCourse(x) ? c.len - x.at - x.width + 1 : HORIZON);
+  const works = (...of: readonly Built[]): number => Math.min(horizon, Math.max(...of.map(left)));
   let stands = 0;
   for (const thing of c.built) {
     const d = data(thing.card);
     const grows = d.spike?.grows ?? 0;
+    const whole = Math.floor(works(thing));
+    const part = works(thing) - whole;
     // 2026-12-22: at the tier it will fire at, with what it keeps and what a Hone adds at each Work (Freeze and Thaw, honed).
     // A wall's mend is left at its own: priced as it climbs, the search honed walls and never struck (`poolTerms`, kept).
     const kept = d.wall === undefined ? (c.kept?.[String(thing.uid)] ?? 0) : 0;
@@ -608,15 +612,19 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
       if (share > 0) stands += share * workYield(r, then === 0 ? thing : { ...thing, tier: thing.tier + then }, thing.n + k * grows);
     }
   }
-  if (!c.litAlways && c.built.some((x) => isLight(data(x.card)) && x.dark !== true)) stands += lightWorth(es, c, t, horizon);
+  const lit = (): number => works(...c.built.filter((x) => x.dark !== true && (isLight(data(x.card)) || x.lamp === true)));
+  if (!c.litAlways && c.built.some((x) => isLight(data(x.card)) && x.dark !== true)) stands += lightWorth(es, c, t, lit());
   // A4 r3 (LN468): a wall that holds a Lamp Niche's light is a light while it stands, priced once as any light is.
-  else if (!c.litAlways && c.built.some((x) => x.lamp === true && lightStands(x, data))) stands += lightWorth(es, c, t, horizon);
+  else if (!c.litAlways && c.built.some((x) => x.lamp === true && lightStands(x, data))) stands += lightWorth(es, c, t, lit());
 
   // Round 4's term: what the Cairns standing add to a Drive Home's hits over Drive Home alone (`rise` of them), each
   // turn the fight has left that the deck draws one.
   const drive = drawShare(es, c, t, (cd) => cd.ops.some((o) => o.op === "hitStanding"));
   const cairns = rise(fedCount(c, data, "cairn"));
-  if (leaf.driveTerm > 0 && cairns > 0) stands += horizon * leaf.driveTerm * drive * FOE_HP * cairns * m;
+  // Pushed along, they add at each Work what those still on the course do: the share of `cairns` over the Works.
+  const then = (work: number): number => rise(fedCount({ ...c, built: c.built.filter((x) => left(x) >= work) }, data, "cairn"));
+  const stay = pushed ? Array.from({ length: Math.ceil(horizon) }, (_, i) => Math.min(1, horizon - i) * then(i + 1)).reduce((a, n) => a + n, 0) / (horizon * cairns) : 1;
+  if (leaf.driveTerm > 0 && cairns > 0) stands += horizon * leaf.driveTerm * drive * FOE_HP * cairns * m * stay;
 
   // Round 5's Fold term: the walls standing while a Fold is still in the deck, at what they add to it once it stands.
   if (leaf.foldTerm > 0 && fold === null) {
@@ -630,7 +638,7 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
         const more = foldSteps(op, c, data, t) * magnitudeAt(t, best.tier);
         const add = walls.reduce((a, w) => a + mendOf(r, w), 0) + more * (walls.length + 1);
         const share = drawShare(es, c, t, (cd) => foldOf(cd) !== undefined);
-        stands += horizon * leaf.foldTerm * share * FOE_HP * add;
+        stands += works(...walls) * leaf.foldTerm * share * FOE_HP * add;
       }
     }
   }
@@ -660,7 +668,7 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
         room = Math.max(room, right);
       }
       const lift = magnitudeBetween(t, placeTier(c.place) + tiers) - m;
-      stands += horizon * leaf.temperTerm * draws * FOE_HP * lift * Math.min(room, edges);
+      stands += works(...tempers) * leaf.temperTerm * draws * FOE_HP * lift * Math.min(room, edges);
     }
   }
 
