@@ -12,8 +12,21 @@ const HEAVY = "scaffold_heavy";
 const cards = scaffold.content.cards as Readonly<Record<string, CardDef>>;
 const look = cards[LOOK] as CardDef & { type: "skill" };
 const never = { ...look.base, cost: 9, effect: [] };
-/** The scaffold with its draw card never playable: it does nothing a card never played would not. */
-const dud: Game = { ...scaffold, content: { ...scaffold.content, cards: { ...scaffold.content.cards, [LOOK]: { ...look, base: never, upgraded: never } } as Game["content"]["cards"] } };
+const heavy = cards[HEAVY] as CardDef & { type: "attack" };
+const strong = { ...heavy.base, cost: 1, effect: [{ op: "damage" as const, amount: 40, times: 1, target: { sel: "chosen" as const } }] };
+const tougher = (hp: number): number => Math.round(hp * 2.5);
+/**
+ * The scaffold with its draw card never playable (it does nothing a card never played would not), its heavy hit at 40
+ * for 1 energy, and foes with two and a half times the health, so that a starter alone does not win every run.
+ */
+const planted: Game = {
+  ...scaffold,
+  content: {
+    ...scaffold.content,
+    cards: { ...scaffold.content.cards, [LOOK]: { ...look, base: never, upgraded: never }, [HEAVY]: { ...heavy, base: strong, upgraded: strong } } as Game["content"]["cards"],
+    enemies: Object.fromEntries(Object.entries(scaffold.content.enemies).map(([k, e]) => [k, { ...e, hp: tougher(e.hp), ...(e.hardBaseHp === undefined ? {} : { hardBaseHp: tougher(e.hardBaseHp) }) }])) as Game["content"]["enemies"],
+  },
+};
 
 const arm = (id: string, added: readonly string[], draft: CensusArm["draft"] = "none"): CensusArm => ({ id, player: "p", added, draft });
 
@@ -25,8 +38,8 @@ async function play(game: Game, name: string, arms: readonly CensusArm[], runs =
 }
 
 describe("whole runs by arm", () => {
-  it("prices a card never playable as the dead card run for run, and a plain heavy hit above it", async () => {
-    const m = await play(dud, "arms-dud", [arm("dead", [CENSUS_DEAD]), arm("look", [LOOK]), arm("heavy", [HEAVY])]);
+  it("prices a card never playable as the dead card run for run, and a far heavier hit above it", async () => {
+    const m = await play(planted, "arms-planted", [arm("dead", [CENSUS_DEAD]), arm("look", [LOOK]), arm("heavy", [HEAVY])]);
     expect(pairBy(m.get("look")!, m.get("dead")!, scoreOf)).toMatchObject({ mean: 0, n: 24 });
     expect(m.get("look")!.runs).toEqual(m.get("dead")!.runs);
     expect(pairBy(m.get("heavy")!, m.get("dead")!, scoreOf).lo).toBeGreaterThan(0);
