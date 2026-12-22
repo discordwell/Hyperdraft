@@ -8,6 +8,7 @@ import { Face } from './Face';
 import { Field, useFight } from './Field';
 import { Fight } from './Fight';
 import { courtOf, type Court } from './layout';
+import { Ruin } from './Ruin';
 import { Shards } from './Shards';
 import { Life, Piles, Theirs } from './Sides';
 import { MOMENTS, Sign } from './signs';
@@ -46,6 +47,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       <img className="yg-floor" src={FLOORS[court.floor.name]} alt="" draggable={false} style={{ left: court.floor.left, top: court.floor.top, width: court.floor.width, height: court.floor.height }} />
       <div className="yg-dusk" />
       <svg className="yg-defs" aria-hidden><defs><pattern id="yg-grain" width="180" height="180" patternUnits="userSpaceOnUse"><image href={grain} width="180" height="180" /></pattern></defs></svg>
+      <Ruin />
       <Life side="foe" /><Life side="you" />
       <Theirs />
       <Piles side="foe" /><Piles side="you" />

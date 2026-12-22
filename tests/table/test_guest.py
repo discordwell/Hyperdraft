@@ -380,3 +380,24 @@ def test_a_bare_handle_that_could_be_two_moves_is_none():
     moves = [Action('["cast","c1",["c2"]]', "One", "cast"), Action('["cast",["c1"],"c2"]', "Two", "cast"), Action('["pass"]', "Pass", "pass")]
     assert telling.find(moves, "cast,c1,c2") is None and telling.find(moves, '["cast", "c1", ["c2"]]') is None
     assert telling.find(moves, "pass").label == "Pass" and telling.find(moves, "") is None
+    assert "One" in telling.no_move(moves, "cast,c1,c2") and "Two" in telling.no_move(moves, "cast,c1,c2")
+
+
+@pytest.mark.parametrize("game", ["draft", "finance"])
+def test_every_move_has_a_handle_of_its_own_and_loose_names_find_the_one_they_can_mean(game):
+    """Haiku wrote ["play","c3",[]] with a bracket or a quote wrong, or as play:c3, and one call in five moved nothing (2026-12-22)."""
+    from src.table import telling
+    match, rng, loose = seat_two(game, 8), random.Random(5), 0
+    for _ in range(150):
+        if match.ended is not None:
+            break
+        moves = match.legal(match.mover)
+        for m in moves:
+            assert [x for x in moves if telling.short(x.id) == telling.short(m.id)] == [m] and telling.find(moves, telling.short(m.id)) is m
+            start = ":".join(telling.short(m.id).split(":")[:2])
+            if ":" in start and not m.disabled_reason:
+                alike = [x for x in moves if not x.disabled_reason and telling.short(x.id).split(":")[:2] == start.split(":")]
+                loose += len(alike) == 1
+                assert telling.find(moves, start) is (m if len(alike) == 1 else next((x for x in moves if telling.short(x.id) == start), None))
+        assert match.act(rng.choice(moves_of(match)).id, match.mover) is None
+    assert loose > 20

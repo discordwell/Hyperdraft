@@ -149,7 +149,7 @@ def known(chair: Seat, line: Line) -> Optional[Weighed]:
 def doubt(chair: Seat, line: Line) -> Optional[str]:
     """What to tell a seat that is about to play a weighed ``line`` much worse than the best; None when it is good enough."""
     ours, (_, fared) = known(chair, line), chair.weighed
-    if ours is None or fared[0].mean - ours.mean < WORSE:
+    if ours is None or fared[0].mean - ours.mean < max(WORSE, fared[0].margin):  # a few deals say nothing yet
         return None
     rate = lambda w: f"{100 * w.mean:.0f}% (+-{max(1.0, 100 * w.margin):.0f})"
     return (f"Nothing is played yet. In the deals we played on, your line wins {rate(ours)} and the best one {rate(fared[0])}: "

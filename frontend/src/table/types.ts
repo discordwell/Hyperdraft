@@ -12,6 +12,8 @@ export const isUnsure = (v: unknown): v is Unsure => typeof v === 'object' && v 
 /** Every game's board has the two sides and its cards by id; the rest is the game's own (`src/table/games/<id>.py`). */
 export interface Board {
   turn: number;
+  /** Whose turn it is, in a game where the other side may answer in it. */
+  active?: Who | null;
   you: Record<string, unknown>;
   foe: Record<string, unknown>;
   cards: Record<string, { name: string } & Record<string, unknown>>;

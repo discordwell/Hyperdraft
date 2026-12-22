@@ -12,6 +12,7 @@ from typing import Any, Callable, Optional
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action, Decision, GamePort
 from src.ai.core.seeds import bot_rng
+from src.ai.pokemon import win
 from src.ai.pokemon.policy import Policy
 from src.ai.pokemon.port import PORT, SEATS, Move
 from src.ai.pokemon.think import Effort, Tried, comes_to, likely, line, options, weigh
@@ -20,7 +21,7 @@ from src.engine.pokemon_core import ITEM, SUPPORTER, Game
 
 EFFORTS = {
     "regular": Effort(wide=1, deals=0, ahead=0),
-    "hard": Effort(wide=8, deals=40, ahead=2),
+    "hard": Effort(wide=8, deals=40, ahead=2, win=1500, safe=150),
 }
 CEILING_S = 3.0  # with a clock only: a person is waiting
 
@@ -34,19 +35,62 @@ class Bot:
         self.clock: Optional[Callable[[], float]] = None
         self.nodes = 0  # turns played on
         self.tried: list[Tried] = []  # what it weighed for its last move; nothing where it did not have to think
+        self.plan: Optional[tuple[Game, win.Line]] = None  # the rest of a sure win, and the position it goes on from
+        self.sought: tuple = ()  # what it knew when it last looked for one
 
     def decide(self, game: Game, decision: Decision, port: GamePort) -> Action:
         return PORT.action(game, self.me, self.move(game))
 
     def move(self, game: Game) -> Move:
         self.tried = []
+        if game.mover == self.me and game.phase != "setup" and (sure := self.sure(game)) is not None:
+            return sure
         moves = options(game)
         if len(moves) == 1:
             return moves[0]
         tried = self.weighed(game)
         if self.level == "regular":
             return next((t.move for t in tried if not self.wasted(game, t.move)), tried[0].move)
-        return tried[0].move
+        return self.spared(game, tried[0].move)
+
+    def sure(self, game: Game) -> Optional[Move]:
+        """The next move of a line that wins this turn whatever comes, once such a line is found."""
+        if not self.budget.win:
+            return None
+        line = self.planned(game) or self.found(game)
+        if line is None:
+            return None
+        self.plan = (win.made(win.blind(game, self.me), line[0]), line[1:])
+        return line[0]
+
+    def planned(self, game: Game) -> Optional[win.Line]:
+        """The rest of the plan, with the cards that came in place of the ones it could not know."""
+        plan, self.plan = self.plan, None
+        if plan is None or not plan[1] or plan[0].turn != game.turn:
+            return None
+        names = win.renamed(plan[0], game, self.me)
+        line = tuple([tuple([names.get(x, x) for x in move]) for move in plan[1]])
+        return line if win.follows(win.blind(game, self.me), self.me, line) else None
+
+    def found(self, game: Game) -> Optional[win.Line]:
+        """A look for one, as often as there is something new to go by."""
+        s, foe = game.seats[self.me], game.seats[1 - self.me]
+        known = (game.turn, len(s.deck), len(s.prizes), s.looked, foe.active and foe.active.id)
+        if known == self.sought:
+            return None
+        self.sought = known
+        line = win.winning(game, self.me, self.budget.win)
+        return line if line is not None and len(line) <= self.budget.most else None
+
+    def spared(self, game: Game, move: Move) -> Move:
+        """``move``, unless it ends the turn open to a win that lies in sight and another line does not."""
+        if not self.budget.safe or game.mover != self.me or move[0] not in ("attack", "end", "pick", "stop") or game.turn < 2:
+            return move
+        after = win.made(win.blind(game, self.me), move)
+        if after.over or after.turn == game.turn and win.C.mover(after) == self.me or not win.threatened(after, self.me, 500):
+            return move
+        line = win.refuge(game, self.me, self.policy, self.budget.safe, 500)
+        return move if line is None else line[0]
 
     def wasted(self, game: Game, move: Move) -> bool:
         """A card spent for nothing: one that finds nothing, a Technical Machine nobody then attacks with, or one that pulls
