@@ -357,54 +357,76 @@ function strip(color: string, proud: number, cols: number, rows: readonly number
   return { at: points, faces, proud, color }
 }
 
+/** Where one point of the cloth is in a posture. What does not change from frame to frame is worked out once, when it is sewn. */
+type Sewn = (m: Motion, to: T.Vector3) => T.Vector3
+const rest: Motion = { t: 0, breath: 0, strike: 0, coil: 0, recoil: 0, sink: 0, leave: 0 }
+
 /**
- * Cloth that lives: every patch lies on the one surface `lie`, and is laid again where that is now in each frame, so that a
- * wave runs through it and through what is painted on it.
+ * Cloth that lives: every patch lies on the one surface that `sew` gives, and is laid again where that is now in each frame,
+ * so that a wave runs through it and through what is painted on it.
  */
-function cloth(j: Joint, patches: readonly Patch[], lie: (u: number, v: number, m: Motion) => V, still: Motion) {
-  const a = new T.Vector3(), b = new T.Vector3(), out = new T.Vector3(), e = .012
-  const lay = (points: { [i: number]: number }, normals: { [i: number]: number }, m: Motion, only?: Patch) => {
-    let i = 0
-    for (const patch of only ? [only] : patches) for (const [u, v] of patch.at) {
-      const [x, y, z] = lie(u, v, m), p1 = lie(u + e, v, m), p2 = lie(u, v + (v > .98 ? -e : e), m), way = v > .98 ? -1 : 1
-      out.crossVectors(a.set(p1[0] - x, p1[1] - y, p1[2] - z), b.set(p2[0] - x, p2[1] - y, p2[2] - z)).multiplyScalar(way)
+function cloth(j: Joint, patches: readonly Patch[], sew: (u: number, v: number) => Sewn) {
+  const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), e = .012
+  const pieces = patches.map(({ at, faces, proud, color }) => {
+    const points = at.map(([u, v]) => {
+      const here = sew(u, v), end = v > .98 ? -1 : 1
+      here(rest, c)
+      const out = sew(u + e, v)(rest, new T.Vector3()).sub(c).cross(sew(u, v + end * e)(rest, b).sub(c)).multiplyScalar(end)
       if (out.lengthSq() < 1e-9) out.set(0, 1, .2)
-      out.normalize()
-      points[i] = x + out.x * patch.proud; points[i + 1] = y + out.y * patch.proud; points[i + 2] = z + out.z * patch.proud
-      normals[i] = out.x; normals[i + 1] = out.y; normals[i + 2] = out.z
-      i += 3
-    }
-  }
-  for (const patch of patches) {
-    const points: number[] = [], normals: number[] = [], g = new T.BufferGeometry()
-    lay(points, normals, still, patch)
-    g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-    g.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
-    g.setIndex([...patch.faces])
-    j.paint(g, patch.color)
-  }
+      return { here, out: out.normalize() }
+    })
+    const g = new T.BufferGeometry(), spot = new T.Vector3()
+    g.setAttribute('position', new T.Float32BufferAttribute(points.flatMap(({ here, out }) => here(rest, spot).addScaledVector(out, proud).toArray()), 3))
+    g.setAttribute('normal', new T.Float32BufferAttribute(points.flatMap(({ out }) => out.toArray()), 3))
+    g.setIndex([...faces])
+    j.paint(g, color)
+    return { points, faces, proud }
+  })
   return (m: Motion) => {
     // The flat drawing has no mesh: it is drawn from the cloth at rest.
-    const mesh = j.children.find(c => c instanceof T.Mesh)
+    const mesh = j.children.find(child => child instanceof T.Mesh)
     if (!mesh) return
-    const points = mesh.geometry.getAttribute('position'), normals = mesh.geometry.getAttribute('normal')
-    lay(points.array, normals.array, m)
-    points.needsUpdate = normals.needsUpdate = true
+    const place = mesh.geometry.getAttribute('position'), normal = mesh.geometry.getAttribute('normal')
+    normal.array.fill(0)
+    let first = 0
+    for (const { points, faces, proud } of pieces) {
+      points.forEach(({ here, out }, i) => {
+        here(m, a).addScaledVector(out, proud)
+        place.setXYZ(first + i, a.x, a.y, a.z)
+      })
+      for (let i = 0; i < faces.length; i += 3) {
+        const corners = [first + faces[i]!, first + faces[i + 1]!, first + faces[i + 2]!] as const
+        c.fromBufferAttribute(place, corners[0])
+        a.fromBufferAttribute(place, corners[1]).sub(c).cross(b.fromBufferAttribute(place, corners[2]).sub(c))
+        for (const n of corners) normal.setXYZ(n, normal.getX(n) + a.x, normal.getY(n) + a.y, normal.getZ(n) + a.z)
+      }
+      first += points.length
+    }
+    for (let i = 0; i < first; i++) {
+      a.fromBufferAttribute(normal, i).normalize()
+      normal.setXYZ(i, a.x, a.y, a.z)
+    }
+    place.needsUpdate = normal.needsUpdate = true
   }
 }
 
-const rest: Motion = { t: 0, breath: 0, strike: 0, coil: 0, recoil: 0, sink: 0, leave: 0 }
+/** How far the body under the cloak stands out from its middle, and how much the skirt adds, at `v` of the way down. */
+const stout = (v: number) => 26 * sin(min(1, 1.35 * v) * PI / 2) ** .85
+const skirt = (v: number) => ease(v, .42, .9)
 /** Where the cloak's edge crosses its front, from the shoulder down. */
 const edge = (v: number) => PI * (.3 + .36 * v ** .8)
 /** The cloak: `u` the angle round it, from the foe's side by the front to the back; `v` from the crown to the hem, that rolls under. */
-function cloak(u: number, v: number, { t, breath: b, strike: a, coil: c, recoil: h, sink }: Motion): V {
-  const shut = max(h, .7 * c), hang = min(v, .88), roll = max(0, v - .88) / .12 * 2.7
-  const turn = u + 1.3 * shut * hang * hang, wave = turn * 8 - t * 1.7 * (1 - sink)
-  const back = max(0, -cos(u)) ** 2, front = max(0, cos(u)) ** 2, lap = 2.6 * (1 - ease(u, edge(hang) - .02, edge(hang) + .24)) * ease(hang, 0, .3)
-  const flare = (14 + 1.2 * b + 7 * a - 20 * shut + 6 * sink) * ease(hang, .42, .9), pleat = 4.4 * hang ** 2.4 * sin(wave)
-  const r = 26 * sin(min(1, 1.35 * hang) * PI / 2) ** .85 + flare + pleat + lap + 2.6 * sin(roll) * .7 - 2.6 * (1 - cos(roll)) * .7
-  const y = 21 - (36 - 9 * sink + 5 * shut) * hang ** 1.5 + 2.4 * hang ** 3 * sin(wave + 1.3) + hang ** 2 * (10 * back * (1 - shut) + 13 * front * a) - 2.6 * sin(roll) * .7 - 2.6 * (1 - cos(roll)) * .7
-  return [r * cos(u) * 1.1 - 13 * hang ** 2 * back * (1 - shut), y, r * sin(u) * .78]
+function cloak(u: number, v: number): Sewn {
+  const hang = min(v, .88), roll = max(0, v - .88) / .12 * 2.7, low = hang * hang, x = cos(u), z = sin(u)
+  const back = low * max(0, -x) ** 2, front = low * max(0, x) ** 2, lap = 2.6 * (1 - ease(u, edge(hang) - .02, edge(hang) + .24)) * ease(hang, 0, .3)
+  const girth = stout(hang) + lap + 1.8 * (sin(roll) - 1 + cos(roll)), top = 21 - 1.8 * (sin(roll) + 1 - cos(roll))
+  const wide = skirt(hang), pleat = 4.4 * hang ** 2.4, lift = 2.4 * hang ** 3, fall = hang ** 1.5
+  return ({ t, breath: b, strike: a, coil: c, recoil: h, sink }, to) => {
+    // Struck, it draws itself shut, and its pleats wind round it.
+    const shut = max(h, .7 * c), wave = 8 * (u + 1.3 * shut * low) - t * 1.7 * (1 - sink)
+    const r = girth + (14 + 1.2 * b + 7 * a - 20 * shut + 6 * sink) * wide + pleat * sin(wave)
+    return to.set(r * x * 1.1 - 13 * back * (1 - shut), top - (36 - 9 * sink + 5 * shut) * fall + lift * sin(wave + 1.3) + 10 * back * (1 - shut) + 13 * front * a, r * z * .78)
+  }
 }
 
 function cloakAnemone({ body: j, moves }: Rig) {
@@ -425,22 +447,25 @@ function cloakAnemone({ body: j, moves }: Rig) {
   const rows = (from: number, to: number, n: number) => Array.from({ length: n + 1 }, (_, i) => lerp(from, to, i / n))
   const round = (u: number) => lerp(-.3, PI + .3, u)
   const dot = (angle: number, v: number, r: number): Patch => {
-    const n = 9 * fine, wide = r / (26 * sin(min(1, 1.35 * v) * PI / 2) ** .85 + 14 * ease(v, .42, .9))
+    const n = 9 * fine, wide = r / (stout(v) + 14 * skirt(v))
+    // Two rings and a middle, so that it bends with the cloth under it.
+    const ring = (k: number) => Array.from({ length: n }, (_, i): XY => [angle * PI + k * wide * cos(i * TAU / n), v + k * r / 36 * sin(i * TAU / n)])
     return {
-      at: [...Array.from({ length: n }, (_, i): XY => [angle * PI + wide * cos(i * TAU / n), v + r / 36 * sin(i * TAU / n)]), [angle * PI, v]],
-      faces: Array.from({ length: n }, (_, i) => [i, (i + 1) % n, n]).flat(), proud: 1.1, color: spot,
+      at: [...ring(1), ...ring(.55), [angle * PI, v]], proud: 1.1, color: spot,
+      faces: Array.from({ length: n }, (_, i) => { const k = (i + 1) % n; return [i, k, n + k, i, n + k, n + i, n + i, n + k, 2 * n] }).flat(),
     }
   }
   // The far side closes it for the ink round it. The flat drawing leaves out a piece whose first corner is not its first point.
-  const far = strip(coat, 0, 12 * fine, [0, .1, .25, .45, .65, .88], (u, v) => [lerp(PI + .3, TAU - .3, u), v])
+  const far = strip(coat, 0, 10 * fine, [0, .1, .25, .45, .65, .88], (u, v) => [lerp(PI + .3, TAU - .3, u), v])
   const redraw = cloth(drape, [
     { ...far, faces: [...far.faces.slice(1, 3), far.faces[0]!, ...far.faces.slice(3)] },
-    strip(coat, 0, 34 * fine, [...rows(0, .84, 7 * fine), .88], (u, v) => [round(u), v]),
-    strip(trim, 0, 34 * fine, rows(.86, 1, 4 * fine), (u, v) => [round(u), v]),
+    strip(coat, 0, 28 * fine, [...rows(0, .84, 6 * fine), .88], (u, v) => [round(u), v]),
+    strip(trim, 0, 28 * fine, rows(.86, 1, 3 * fine), (u, v) => [round(u), v]),
     strip(trim, .9, 1 + fine, rows(.1, .88, 6 * fine), (u, v) => [edge(v) + (.5 - u) * -.11, v]),
-    dot(.62, .24, 5), dot(.36, .4, 3.2), dot(.8, .44, 3.8), dot(.52, .52, 5.4), dot(.2, .56, 4.6), dot(.68, .68, 4), dot(.36, .72, 4.8),
-    dot(.9, .7, 4.4), dot(.08, .74, 3.2), dot(.5, .8, 2.8), dot(.78, .8, 2.6),
-  ], cloak, rest)
+    // None lies on the edge.
+    dot(.66, .26, 5), dot(.82, .42, 3.8), dot(.66, .54, 5.2), dot(.84, .67, 4.2), dot(.68, .78, 3), dot(.96, .72, 3.6),
+    dot(.3, .3, 3.4), dot(.2, .5, 4.8), dot(.37, .57, 4.2), dot(.07, .7, 3.4), dot(.25, .75, 4.6), dot(.47, .79, 2.8),
+  ], cloak)
   moves.push(m => {
     const { t, breath: b, strike: a, coil: c, recoil: h, sink } = m, live = 1 - sink, shut = max(h, .7 * c)
     redraw(m)
