@@ -1410,7 +1410,7 @@ describe("a foe's crowded line", () => {
     const laid = page([{ uid: STONE.uids[0]! as unknown as number, at: 0 }] as never);
     for (const kept of ['data-mark="stuck"', "→"]) expect(laid.line).toContain(kept);
     const folded = /data-lists="([^"]*)"[^>]*data-folded/.exec(laid.line)?.[1]?.split(" | ") ?? [];
-    for (const mark of ["The front foe", "Lit"]) expect(laid.line.includes(`aria-label="${mark}.`) !== folded.includes(mark), mark).toBe(true);
+    for (const [glyph, mark] of [["front", "The front foe"], ["lit", "Lit"]] as const) expect(laid.line.includes(`data-mark="${glyph}"`) !== folded.includes(mark), mark).toBe(true);
     const size = /font-size:([\d.]+)px/.exec(laid.line.slice(laid.line.indexOf('data-mark="stuck"')))![1];
     expect(Number(size)).toBeGreaterThanOrEqual(18 * READ_SCALE);
   });
