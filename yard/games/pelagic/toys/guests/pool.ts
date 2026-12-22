@@ -10,7 +10,7 @@ import type { Fish } from "../base/fight.ts";
 import { isGuest } from "./cards.ts";
 import { guestSize } from "./riders.ts";
 import type { GuestFight } from "./rule.ts";
-import { givenOf, guestsOf } from "./rule.ts";
+import { givenOf, guestsOf, strikesOf } from "./rule.ts";
 
 /** How big one that waits is drawn (client/board/scene.ts `direct`). */
 const WAITS = 0.88;
@@ -75,7 +75,9 @@ export function waitingPlaces(f: GuestFight, waiting: readonly Fish[], m: Measur
     let y = Math.min(Math.max(top, m.wait.y + m.y(30) - used / 2 + (c === 0 ? 14 : -14)), foot - used);
     for (const x of col) {
       const q = cells.get(x.id)!;
-      out.set(x.id, { x: m.wait.x + 4 + (c === 0 ? -wide : wide), y: y + q.up });
+      // The long plate of one that strikes more than once keeps clear of the heart on Maren's bar.
+      const lean = m.phone && c === 1 && strikesOf(f, x) > 1 ? 14 : 0;
+      out.set(x.id, { x: m.wait.x + 4 + (c === 0 ? -wide : wide) - lean, y: y + q.up });
       y += q.up + q.down + air;
     }
   }
