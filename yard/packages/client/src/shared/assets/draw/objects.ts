@@ -101,6 +101,7 @@ export const OBJECTS = {
   window: "M-12 -14h24v28h-24z M-12 0h24 M0 -14v28 M-15 14h30",
   /** A telephone's handset, hung by its cord. */
   receiver: "M-15 -3c5 -9 25 -9 30 0l-6 4l-4 -4h-10l-4 4z M9 4c6 4 -6 6 0 10",
+  coat: "M-5 -13l-10 6l4 9l4 -2v14h14v-14l4 2l4 -9l-10 -6l-5 5z M0 -8v22",
   lock: "M-10 -1h20v14h-20z M-6 -1v-5c0 -9 12 -9 12 0v5 M0 5v4",
 } as const;
 
@@ -124,6 +125,14 @@ const LEXICON: readonly (readonly [RegExp, ObjectName])[] = [
   [/window/, "window"],
   [/with a lock/, "lock"],
   [/her hat/, "hat"],
+  // And those of Act 2: a day of calls, a coat, a crowd in caps, a doctor's drop, a camera, a quiet clock, a bill on a wall.
+  [/first call/, "cards"],
+  [/else's coat/, "coat"],
+  [/goes in first/, "heads"],
+  [/hard feelings/, "drop"],
+  [/picture in the/, "camera"],
+  [/quiet week/, "clock"],
+  [/rates in print/, "poster"],
   // A booth, not the boot its letters hold.
   [/corner booth/, "booth"],
   [/shot glass|one for the road/, "shotglass"],

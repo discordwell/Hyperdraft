@@ -282,12 +282,14 @@ export type Rig = {
   /** The catalog id: "augie", an enemy id, or a person id. */
   id: string;
   role: string;
-  /** The pose it stands in at rest: Augie's step's pose (encounter v2 2.6), "idle" for everyone else. */
+  /** The pose it stands in at rest: Augie's step's pose (encounter v2 2.6), "seated" for one who sits to wait, "idle" for everyone else. */
   rest: string;
   /** A waiting figure's wave. */
   wave: number | null;
   /** The opening a figure is seen through (a way's, the cab's window), on the canvas: it is drawn clipped to it; null for none. */
   clip: readonly { readonly x: number; readonly y: number }[] | null;
+  /** The foot of the pole a figure stands on top of, on the canvas (scene.ts `StagePerson.pole`); null for none. */
+  pole: { readonly x: number; readonly y: number } | null;
   /** Where the face of a figure seen from the chest up through an opening shows, on the canvas; null otherwise. */
   face: { readonly x: number; readonly y: number } | null;
   /** +1 faces right (Augie), -1 faces left (enemies): the way toward the other side. */
@@ -444,6 +446,9 @@ export type DirectorEnv = {
   guards?(card: number): boolean;
 };
 
+/** How long a pole takes to go over with whoever is on it and to come back, ms. */
+const SHAKES = { over: 170, back: 260 } as const;
+
 /** The key a person's old painting fades out under when a beat repaints them (`Director.repaint`). */
 function paintedOut(who: Who, id: string): Who {
   return `${who}~${id}` as Who;
@@ -465,6 +470,7 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     rest: "idle",
     wave: null,
     clip: null,
+    pole: null,
     face: null,
     side,
     weight: "medium",
@@ -633,6 +639,7 @@ export class Director {
       this.put(e.uid, e.id, e.role, e.feet.x, e.feet.y, e.height, -1, t);
       this.lay(e.uid, e.down === true, known ? t : null);
       this.darken(e.uid, e.dark === true, known ? t : null);
+      if (e.sits !== undefined) this.seat(e.uid, e.sits, known ? t : null);
     }
     for (const p of scene.people) {
       // Painted into the plate (the trapped sandhog in Section Four): placed for its name, never drawn over the painting.
@@ -640,7 +647,7 @@ export class Director {
       const key = p.key as Who;
       live.add(key);
       this.putExtra(key, "person", p.drawn, "person", null, p.feet.x, p.feet.y, p.height, false, t);
-      Object.assign(this.rigs.get(key)!, { clip: p.clip, face: p.face });
+      Object.assign(this.rigs.get(key)!, { clip: p.clip, face: p.face, pole: p.pole ?? null });
     }
     for (const w of scene.waiting) {
       if (this.cameIn.has(w.wave)) continue;
@@ -816,7 +823,11 @@ export class Director {
       return;
     }
     const moved = Math.abs(r.slot.final() - x) > 0.5 || Math.abs(r.feetY - y) > 0.5;
-    if (moved && !this.reduced && !this.snapped && swap === null) {
+    if (moved && r.pole !== null && !this.reduced && !this.snapped && swap === null) {
+      // The pole he is on leans: over too far, back, and there it stays.
+      const by = x - r.slot.final();
+      r.slot.to(t, SHAKES.over, x + by * 0.8, ease.out).to(t + SHAKES.over, SHAKES.back, x - by * 0.4, ease.inOut).to(t + SHAKES.over + SHAKES.back, SHAKES.back, x, ease.inOut);
+    } else if (moved && !this.reduced && !this.snapped && swap === null) {
       const ms = walkMs(x - r.slot.final(), this.width);
       r.slot.to(t, ms, x, ease.inOut);
       r.dy.set(t, r.feetY + r.dy.at(t) - y).to(t, ms, 0, ease.inOut);
@@ -1785,7 +1796,8 @@ export class Director {
     // When it comes into its rest painting: later than `back` through a recover painting.
     let home = back;
     if (h.through > 0) {
-      const hurt = h.through >= STAGGER_AT && this.has(v, "stagger") ? "stagger" : hurtPose(v);
+      // A man hit in his chair is rocked in it: his flinch is painted on his feet.
+      const hurt = v.rest === "seated" && !h.kill ? v.rest : h.through >= STAGGER_AT && this.has(v, "stagger") ? "stagger" : hurtPose(v);
       v.pose.cut(t, hurt);
       // A kill holds the painting into the fall (`hp`): no way back to rest.
       if (!h.kill) home = this.backToRest(v, hurt, back);
@@ -2150,6 +2162,18 @@ export class Director {
     if (t === null || this.reduced || this.snapped) return void (r.value.place(value), r.pool.place(pool));
     r.value.to(t, BEAM_MS, value, ease.inOut);
     r.pool.to(t, BEAM_MS, pool, ease.inOut);
+  }
+
+  /** He sits down to wait, or gets up to act (scene.ts `sits`). `t` null: at once. In the middle of an act he does so after it. */
+  private seat(uid: number, sits: boolean, t: number | null): void {
+    const r = this.rigs.get(uid);
+    const rest = sits ? "seated" : "idle";
+    if (r === undefined || r.rest === rest) return;
+    const from = r.rest;
+    r.rest = rest;
+    if (r.pose.final() !== from) return;
+    if (t === null || this.reduced || this.snapped) return void r.pose.place(rest);
+    r.pose.cut(Math.max(t, r.pose.lastAt()), rest, this.blendMs(r, from, rest));
   }
 
   /** Somebody who lay beaten gets to his feet. */

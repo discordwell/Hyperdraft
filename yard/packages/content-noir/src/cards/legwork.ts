@@ -27,7 +27,7 @@ const ifWindow = (n: number, then: Effect): Effect => [{ op: "if", cond: windowH
 const ifWindowShows = (n: number, ...then: Effect): Effect => [{ op: "if", cond: { cond: "compare", of: { count: "differentSymbols", in: "window" }, atLeast: n }, then, else: [] }];
 const nextTurn = (...effect: Effect): Effect => [{ op: "delay", effect }];
 const onScry = (...effect: Effect): Passives => ({ triggers: [{ on: "scried", when: null, effect }], statics: [] });
-const keepAnEyeOut = (...also: Effect): Passives => ({ triggers: [{ on: "turnStart", when: null, effect: [block(perAttacker(3)), ...also] }], statics: [] });
+const keepAnEyeOut = (each: number, ...also: Effect): Passives => ({ triggers: [{ on: "turnStart", when: null, effect: [block(perAttacker(each)), ...also] }], statics: [] });
 /** You were watching as he came for you. */
 const everyMoveHeMakes = (...effect: Effect): Passives => ({ triggers: [{ on: "enemyAttacked", when: null, effect }], statics: [] });
 const casingTheJoint: Passives = { triggers: [{ on: "turnEnd", when: null, effect: [damage({ base: 0, per: 3, of: window }, { target: allEnemies })] }], statics: [] };
@@ -40,7 +40,7 @@ export const legworkCards: readonly CardDef[] = [
   {
     id: cardId("canvass"), name: "Canvass", rarity: "common", archetype: "legwork", type: "skill", symbols: ["lens", "lips"],
     base: face(1, [scry(4), ...ifWindowShows(4, fill(1))]),
-    upgraded: face(1, [scry(4), ...ifWindowShows(4, { op: "hunch" })]),
+    upgraded: face(1, [scry(4), ...ifWindowShows(3, { op: "hunch" })]),
   },
   {
     id: cardId("shoe_leather"), name: "Shoe Leather", rarity: "common", archetype: "legwork", type: "attack", symbols: ["lens"],
@@ -107,8 +107,8 @@ export const legworkCards: readonly CardDef[] = [
   // The doubled pool (plan 2026-12-19, section 4, Legwork): 13 more, in the plan's order.
   {
     id: cardId("keep_an_eye_out"), name: "Keep an Eye Out", rarity: "common", archetype: "legwork", type: "habit", symbols: ["wild"],
-    base: habit(1, keepAnEyeOut()),
-    upgraded: habit(1, keepAnEyeOut({ op: "if", cond: { cond: "compare", of: { count: "aboutToAttack" }, atMost: 0 }, then: [draw(1)], else: [] })),
+    base: habit(1, keepAnEyeOut(3)),
+    upgraded: habit(1, keepAnEyeOut(4, { op: "if", cond: { cond: "compare", of: { count: "aboutToAttack" }, atMost: 0 }, then: [draw(1)], else: [] })),
   },
   {
     id: cardId("police_whistle"), name: "Police Whistle", rarity: "common", archetype: "legwork", type: "skill", symbols: ["lens"],

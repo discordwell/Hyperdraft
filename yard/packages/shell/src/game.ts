@@ -616,6 +616,8 @@ export type Weight = "small" | "medium" | "heavy" | "boss";
 /** How an attack is made. */
 export type Swing = "blow" | "shot" | "throw" | "bite" | "sweep" | "raise";
 
+/** A way open on the body of `of`, whom one steps out of: `ahead` of its middle toward the way it faces and `up` from its feet, each a share of its height, and `fits`, the share of its height that stands in the opening. */
+export type WayOut = { readonly of: FigureId; readonly ahead: number; readonly up: number; readonly fits: number };
 /** How a figure goes down (Beat "defeat"). */
 export type FallHow = "fall" | "flee" | "down";
 
@@ -628,14 +630,16 @@ export type Beat =
    * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
    * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
    * `over`: whom the blow was aimed at, where `who` has stepped in front to take it: a move that goes there goes to that one's place.
+   * `after`: how much later than its cue it lands, in ms at Normal, one of a ripple that passes along the row: no flash on it.
+   * `toward`: the way it throws, 1 to the right, where it does not come from the other side.
    */
-  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId }
+  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1 }
   | { readonly beat: "guard"; readonly who: FigureId; readonly amount: number }
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /** A status stamp slams onto the figure and drops to its plate. */
   | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number }
-  /** A figure comes in from an edge, or, one that fell, gets up `from` the floor where it lay. */
-  | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor" }
+  /** A figure comes in from an edge, or, with `out`, out of a way open on another figure's body; or, one that fell, gets up `from` the floor where it lay. */
+  | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor"; readonly out?: WayOut }
   /** A figure goes: it falls, or it flees. `down`: it goes over and lies in the dark where it stood, still in the scene, until its `arrive` from the floor gets it up. */
   | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight }
   /**
@@ -802,8 +806,11 @@ export type StageScene = {
   readonly hidden?: true;
 };
 
-/** How a figure takes a hit: a flash toward the skin's stage flash, or none. */
-export type HitLook = "flash" | "none";
+/**
+ * How a figure takes a hit: a flash toward the skin's stage flash, or none; or `own`, one that answers with its own body
+ * (stage/director.ts `Struck`, cinema/scene.tsx `Cast`): the stage shoves it, and its lean, hop and turn are its own.
+ */
+export type HitLook = "flash" | "none" | "own";
 /**
  * How a figure goes down: ink draining into its shadow, two tinted copies slipping out of register, stone, a fade; or
  * `stays`, for a game whose defeat is no death (a game that cages its foes): it falls into its defeat pose (with

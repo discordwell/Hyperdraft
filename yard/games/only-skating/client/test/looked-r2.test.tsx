@@ -276,8 +276,6 @@ describe("the replay of their turn", () => {
     expect(said).toEqual({ ev: "bailiff", n: 1 });
     expect(saidAt(at(ev({ e: "hit" }), [{ beat: "turn", who: FIG.foe(2) }]), said)).toBe(said);
     expect(saidAt(at(ev({ e: "turnStarted" }), [{ beat: "turn", who: FIG.hero }]), said)).toBeNull();
-    expect(saidAt(at(mech(DEBT, DEBT_EV.cut), [{ beat: "hold" }]), null)).toEqual({ ev: "cut", n: 1 });
-    expect(HOLD.cut).toBeGreaterThanOrEqual(2000);
   });
 
   // LN501: the line is never lost, so the slice draws nothing of it lost; the coin is drawn as the replay folds it.

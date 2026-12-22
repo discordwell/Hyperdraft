@@ -13,8 +13,8 @@ import type { EncSim, EnemyDef, EnemyId, EnemyState, EnemyUid, Game, RunState, S
 import { addEnemy, arrivalOrigin, changeStacks, defeatEnemies, emitMech, opsIn } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { caseLineOf, foeLineOf } from "../line/data.ts";
-import { debtRunOf } from "../state.ts";
-import type { BailiffOn, Debt, DebtState, FoeDebt, Kind } from "../types.ts";
+import { bailiffsYours, debtRunOf, landedNow } from "../state.ts";
+import type { BailiffOn, BarRead, Debt, DebtState, FoeDebt, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS } from "../types.ts";
 import { debtTuning } from "./tuning.ts";
 
@@ -67,7 +67,7 @@ function firstHit(game: Game, act: number, held: number, god: Kind): number {
   return Math.max(0, Math.round(t.bailiff.hit[actAt(act)]! * (1 + t.bailiff.perBlessing * held) * cut));
 }
 
-/** His health and first hit for a debt (session): by act, 35% harder for each blessing she held when she took it, the Carver's half again. */
+/** His health and first hit for a debt: by act, 35% harder for each blessing she held when she took it, the Carver's half again. */
 export function bailiffSize(game: Game, run: RunState, debt: Debt): { readonly hp: number; readonly hit: number } {
   return bailiffFor(game, debt.god, run.act, heldWhenTaken(run, debt));
 }
@@ -75,6 +75,16 @@ export function bailiffSize(game: Game, run: RunState, debt: Debt): { readonly h
 /** The Bailiff a debt to this god would send in an act, taken with `held` blessings held: his health and his first hit (the offer's price). */
 export function bailiffFor(game: Game, god: Kind, act: number, held: number): { readonly hp: number; readonly hit: number } {
   return { hp: debtTuning(game).bailiff.hp[actAt(act)]!, hit: firstHit(game, act, held, god) };
+}
+
+/** What a Bailiff on her side hits for in an act, for each trick of his god's kind she has landed this fight. */
+export const perTrick = (game: Game, act: number): number => debtTuning(game).yours.per[actAt(act)]!;
+
+/** What each Bailiff on her side hits for as this bar lands, counting those of the debts it pays (`paying`). */
+export function yoursHits(es: EncSim, bar: BarRead, paying: readonly number[] = []): readonly { readonly debt: number; readonly god: Kind; readonly per: number; readonly hits: number }[] {
+  const per = perTrick(es.game, es.run.act);
+  const landed = landedNow(es);
+  return bailiffsYours(es, paying).map((b) => ({ ...b, per, hits: per * (landed[b.god] + bar[b.god]) }));
 }
 
 /** The god whose Bailiff Sign Here calls in: the Catch, who deals. */
