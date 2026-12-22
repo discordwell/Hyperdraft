@@ -5,7 +5,7 @@
 // the shell's face as `PgFace` until the shell's face has a field for it (ask T7-face-head).
 
 import type { CardDef, CardFaceView, CardId } from "../../../packages/core/src/index.ts";
-import { cardLabel, mechCardHead, mechCardText, tierMark } from "../../../packages/core/src/index.ts";
+import { mechCardHead, mechCardText, tierMark } from "../../../packages/core/src/index.ts";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { cardOf, faceAt } from "../mechanics/fall/data.ts";
@@ -52,16 +52,15 @@ export const KIND_WORD: Readonly<Record<CardKind, string>> = { follower: "follow
 
 /**
  * A face as the shell's frame draws it, with its head (ask T4-card-head): its picture is the card's art key (a drawing
- * made in code, LN2038), its title its name, and a practised card says so by the game's own word (core `cardLabel`;
- * the plain tier's word is left off, so the hand's words at rest stay few). `cost` is null: the head's marks are the
- * cost (the skin's `card.cost` slot reads them through `headOfFace`).
+ * made in code, LN2038), its title its name alone: a practised card is told by the frame's plus and second line.
+ * `cost` is null: the head's marks are the cost (the skin's `card.cost` slot reads them through `headOfFace`).
  */
 export function faceOf(c: CardFaceView, uid: number): PgFace {
   const head = headOf(c.card, c.tier);
   const words = c.head ?? head?.words ?? null;
   return {
     uid,
-    title: c.tier > 0 ? cardLabel(c) : c.name,
+    title: c.name,
     text: c.text,
     kind: head === null ? c.type : KIND_WORD[head.kind],
     rarity: c.rarity,
