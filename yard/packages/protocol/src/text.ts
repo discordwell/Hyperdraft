@@ -186,14 +186,17 @@ function intent(i: IntentView | null, hidden: boolean, names: Vocabulary, plainE
 }
 
 function step(s: StepView | OptionalStepView, n: string, open: boolean): string {
-  const mark = s.filled ? "[done]" : open ? "[now] " : "      ";
+  const life = "life" in s ? s.life : undefined;
+  const mark = life?.lost === true ? "[lost]" : s.filled ? "[done]" : open ? "[now] " : "      ";
   const progress = s.filled || s.size === null ? "" : `, ${s.placed} of ${s.size}`;
   // Rule 138: a filled step's on-fill effect has happened, so only an open step says it.
   const onFill = s.filled || s.onFill === null ? "" : `. ${s.onFill}`;
   // Rule 193: the kit's piece the step is worked with; rules 105, 141: what gave it its start.
   const piece = "piece" in s && s.piece !== undefined ? `, with ${s.piece.name} (${s.piece.kind})` : "";
   const started = "startedBy" in s && s.startedBy !== undefined ? `. Started by: ${s.startedBy.join("; ")}` : "";
-  return `  ${mark} ${n}${s.name}: ${s.text}${progress}${piece}${started}${onFill}`;
+  // Whose life the step is: what filling it takes off him, and how near he is to spending it.
+  const lives = life === undefined || s.filled ? "" : `. Filled, ${life.name} loses ${life.each} health for good${life.left === null ? "" : `; the next ${life.left} dealt him first, and ${life.risen} gets up as his`}`;
+  return `  ${mark} ${n}${s.name}: ${s.text}${progress}${piece}${started}${lives}${onFill}`;
 }
 
 /**
@@ -375,7 +378,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push(shared === null ? "Hand:" : `Hand (${shared}):`);
   if (v.hand.length === 0) lines.push("  empty");
   for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null || h.why === shared ? "" : ` [cannot play: ${h.why}]`}`);
-  if (v.rack !== undefined) lines.push("Owes you one (ask any time on your turn, once, for nothing):", ...v.rack.map(({ card: f }) => `  ${f.name}: ${f.text}${f.why === null ? "" : ` [cannot ask: ${f.why}]`}`));
+  if (v.rack !== undefined) lines.push("Owes you one (once: ask any time on your turn, for nothing; or spend like a card):", ...v.rack.map(({ card: f }) => `  ${f.name} [${f.symbols.join(" ")}]: ${f.text}${f.why === null ? "" : ` [cannot ask: ${f.why}]`}`));
   // X4c: a game with no card that scries has no window to show.
   if (uses("window")) lines.push(...cardList("Window", v.window, card));
   if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, card));

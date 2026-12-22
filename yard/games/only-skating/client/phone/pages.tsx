@@ -17,8 +17,7 @@ import { saysAttrs } from "../../../../packages/shell/src/page.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
-import { ActionButton, TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { Captions } from "../../../../packages/shell/src/ui/Caption.tsx";
+import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { drawerWidth } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, phoneOfferWidth } from "../../../../packages/shell/src/ui/Offer.tsx";
@@ -27,13 +26,14 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
-import { MapKey, ZineMap, keyFaces, layerOf, stopsOpen, zineGeometry } from "../grid.tsx";
+import { MapKey, ZineMap, keyFaces, lastDoor, layerOf, stopsOpen, zineGeometry } from "../grid.tsx";
+import { EndingPage } from "../end.tsx";
 import { GodsAnswer, Offer, WalkOn, deckTricks, godsAnswer, godsLine, offerParts } from "../offer.tsx";
-import { OfferNotes, PartNote } from "../pops.tsx";
+import { FixNotes, OfferNotes, PartNote } from "../pops.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
 import { ART, FIG, PLATE, VALUE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
-import { FightWon, PlaceBehind, ToldLine, fixCloser, fixName, lossLine, overPictures } from "../views.tsx";
+import { FightWon, PlaceBehind, ToldLine, fixCloser, fixName, lossLine, lossWhere, overPictures } from "../views.tsx";
 import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
 import { PartForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
@@ -316,7 +316,14 @@ function PhoneRun(props: Props) {
   const r = columnRoom(props);
   return (
     <Page {...props} region="run" map={false}>
-      {o !== null && map !== undefined && <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} />}
+      {o !== null && map !== undefined && (
+        <div style={{ position: "relative" }}>
+          <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} />
+          <div style={{ position: "absolute", left: 6, top: 4 }}>
+            <PartNote part="bolt_cutters" relics={o.run.relics} phone />
+          </div>
+        </div>
+      )}
     </Page>
   );
 }
@@ -364,11 +371,18 @@ function PhoneRest(props: Props) {
   const rest = m.legal.find((l) => l.action.t === "offDuty" && l.action.what === "rest");
   const fix = m.legal.find((l) => l.action.t === "offDuty" && l.action.what === "study");
   const names = game.words?.dayOffName;
+  const door = lastDoor(m);
   const r = columnRoom(props);
   const size = Math.round(Math.max(PHONE.tap * 2, Math.min(160, r.h - PHONE.gap, (r.w - PHONE.gap * 3) / 2)));
   return (
     <Page {...props} region="rest" behind={<PlaceBehind o={pageObs(props.model)} w={props.box.size.w} h={props.box.size.h} region="rest" />}>
+      <PartNote part="all_nighter" relics={o.run.relics} phone />
       <div className="row" style={{ gap: PHONE.gap * 2, justifyContent: "center", flexWrap: "nowrap", flexShrink: 0 }}>
+        {door !== null && (
+          <Choice k={door.key} glyph="boss" word="Drop in" size={size} tip={{ title: door.name, line: "The last fight." }} claim={{}}>
+            {door.name}
+          </Choice>
+        )}
         {rest !== undefined && (
           <Choice k={rest.key} glyph="rest" word={names?.rest ?? "Rest"} size={size} tip={{ title: heal > 0 ? `Rest: heal ${heal}` : "Rest", line: heal > 0 ? `Sleep here and get ${heal} health back.` : "You are at full health: a rest heals nothing." }} claim={heal > 0 ? saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: heal, on: [rest.key] }) : {}}>
             <span data-value-of={VALUE.restHeal}>+{heal}</span>
@@ -376,7 +390,7 @@ function PhoneRest(props: Props) {
         )}
         {fix !== undefined && <Choice k={fix.key} glyph="upgrade" word={names?.study ?? "Fix"} size={size} tip={{ title: names?.study ?? "Fix", line: stopSaysOf(o, "make") ?? "Make a card of your deck better." }} claim={{}} />}
       </div>
-      <Actions legal={m.legal} except={(l) => l.action.t === "offDuty"} />
+      <Actions legal={m.legal} except={(l) => l.action.t === "offDuty" || l.key === door?.key} />
     </Page>
   );
 }
@@ -500,7 +514,7 @@ function PhoneFix(props: Props) {
               </ActionButton>
             )}
           </div>
-          {o !== null && <PartNote part="stencil" relics={o.run.relics} phone />}
+          {o !== null && <FixNotes o={o} phone />}
           <Offered zone={ZONE.fix} size={size} take={LOOK_TAP} onLook={look} cards={cards.map((c) => ({ face: c, key: legal.find((l) => l.action.t === "upgrade" && l.action.card === c.uid)?.key ?? null, uid: c.uid, at: fixName(c.uid) }))} />
         </Page>
       )}
@@ -530,22 +544,7 @@ function PhoneEnding(props: Props) {
         <Art artKey={isUnder(o) ? PLATE.undercity : ART.plate(o?.run.act ?? 1)} w={w} h={h} fit="cover" />
         <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
       </div>
-      {!playing && <h1 style={{ position: "relative", margin: 0, fontSize: 40, lineHeight: 1 }}>{won ? "You won" : "You lost"}</h1>}
-      {!playing && named !== null && (
-        <p data-ending={ending} className="display" style={{ position: "relative", margin: 0, fontSize: "var(--fs-lg)", color: "var(--game-brass, var(--hot))" }}>
-          {named}
-        </p>
-      )}
-      {!playing && said !== null && (
-        <div data-loss-act={o?.run.act ?? 1} style={{ position: "relative", maxWidth: w - 2 * PHONE.edge }}>
-          <Captions lines={[{ by: said.by, text: said.text }]} words="story" />
-        </div>
-      )}
-      {!playing && (
-        <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })} style={{ position: "relative", minHeight: PHONE.tap }}>
-          TITLE
-        </TipButton>
-      )}
+      {!playing && <EndingPage model={props.model} send={props.send} box={props.box} said={said} named={named} where={won ? null : lossWhere(o)} plate={isUnder(o) ? PLATE.undercity : ART.plate(o?.run.act ?? 1)} />}
     </div>
   );
 }

@@ -123,8 +123,6 @@ function engineWith(x: number, feet: number, h: number): readonly Stood[] {
 export const STAGINGS: Readonly<Record<string, Staging>> = {
   // Buck climbs into the cab: Clinker at the fire, Daisy at the throttle.
   "a1-switch": { picture: "panel/home_cab", focus: 0.94, stood: [{ art: "stoker", x: 0.29, feet: 0.95, h: 0.42, turned: true }, { art: ART.hero, x: 0.525, feet: 0.95, h: 0.42 }, { art: "ox", x: 0.815, feet: 0.965, h: 0.52 }] },
-  // He sits his horse on the ridge and watches his town go dark.
-  "a2-close": { picture: "bg/steerworks/flats", low: 0.6, stood: [{ art: "enemy/company_town", x: 0.3, feet: 0.84, h: 0.56, dusk: 0.62 }, { art: "enemy/devil_rider", x: 0.8, feet: RAIL + 0.03, h: 0.24, dusk: 0.45 }, { art: "stoker", x: 0.62, feet: 0.89, h: 0.3 }] },
 };
 
 /**
@@ -173,7 +171,7 @@ export function atRest(cars: readonly string[]): Staging {
  * Where a window wider than a painted scene cuts it, by the scene: from the sky more than from the ground, where its
  * people stand low; a scene not here is cut a little more from the sky than from the ground.
  */
-const PAINTED: Readonly<Record<string, number>> = { a3_end_3: 0.4, a3_end_5: 0.12 };
+const PAINTED: Readonly<Record<string, number>> = { a2_close: 0.4, a3_end_3: 0.4, a3_end_5: 0.12 };
 const PAINTED_LOW = 0.6;
 
 /** A painted scene as a staging of nobody: its picture, cut where its people are whole. */
