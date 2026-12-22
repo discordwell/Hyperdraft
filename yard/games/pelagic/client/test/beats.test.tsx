@@ -1,16 +1,18 @@
 // Pelagic's cue table (beats.tsx), laid out by the shell's own replay timeline (packages/shell/src/stage/timeline.ts)
 // over real steps of the client's engine from the scripted frames: a card's blow winds up before the hit it is owed; at a
-// turn's end her strikers go in together and all of it lands at once, on the kin or the hunter the engine says; each strike
-// of the hunt's runs down its lane before whoever stands in it takes it; and whoever goes is seen to go. From yard/:
+// turn's end her strikes go in one after another, each on the kin or the hunter the engine says, in its order; each strike
+// of the hunt's runs down its own lane before whoever stands in it takes it; whoever goes is seen to go and whoever comes
+// to come; and a long chain is counted after its first links, and ends on the true board. From yard/:
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/beats.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { ActionKey, Beat, FrameRecord } from "../../../../packages/shell/src/game.ts";
+import type { GameEvent } from "../../../../packages/core/src/index.ts";
+import type { ActionKey, Beat, Block, FrameRecord } from "../../../../packages/shell/src/game.ts";
 import { MOMENT_TAG } from "../../../../packages/shell/src/page.ts";
 import { Strikes } from "../../../../packages/shell/src/stage/beats.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
-import { cues } from "../beats.tsx";
+import { FULL_LINKS, cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { frames, proposedKey } from "../facts.tsx";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
@@ -36,7 +38,7 @@ function stepLaid(s: PgState, key: string): Step {
   return { key, before, after, laid, state: r.state };
 }
 
-/** A fight played on by a plain policy (a scry's first answer, a play with no foe, then one at a foe, then her fish where the fall proposes, then END TURN), while it lasts. */
+/** A fight played on by a plain policy (her stones' colours, a scry's first answer, a play with no foe, then one at a foe, an ink where nothing else can be played, then her fish where the fall proposes, then END TURN), while it lasts. */
 function fightSteps(s0: PgState, n: number): Step[] {
   const out: Step[] = [];
   let s = s0;
@@ -45,7 +47,8 @@ function fightSteps(s0: PgState, n: number): Step[] {
     const legal = engine.legal(o);
     const pack = (t: string) => legal.filter((l) => l.action.t === "pack" && l.action.action.t === t);
     const plays = pack("play");
-    const key = pack("scryPlace")[0]?.key ?? plays.find((l) => !/:e\d+$/.test(l.key))?.key ?? plays[0]?.key ?? proposedKey(o) ?? o.turn?.end.key ?? null;
+    const mech = (what: string) => legal.find((l) => l.key.startsWith(`mech:fall:${what}`))?.key;
+    const key = mech("stones") ?? pack("scryPlace")[0]?.key ?? plays.find((l) => !/:e\d+$/.test(l.key))?.key ?? plays[0]?.key ?? mech("ink") ?? mech("act") ?? proposedKey(o) ?? o.turn?.end.key ?? null;
     if (key === null) break;
     const st = stepLaid(s, key);
     out.push(st);
@@ -106,36 +109,40 @@ const own = (st: Step): { readonly i: number; readonly b: Own }[] => beats(st.la
 describe("a turn's end", () => {
   const ends = walks.filter((st) => st.key.startsWith("endTurn:"));
 
-  it("sends her strikers in together, and lands all of it at once, each on the foe the engine says and for what it says", () => {
-    let clashes = 0;
-    let together = 0;
+  it("sends her strikes in one after another in the engine's order, each on the foe it says and for what it says", () => {
+    let strikes = 0;
+    let after = 0;
     for (const st of ends) {
       const ev = eventsOf(st);
-      const met = ev.flatMap((e) => (e.e === "mech" && (e.ev === "strike" || e.ev === "block") && e.about?.block !== undefined && e.about.foe !== undefined ? [`${FIG.follower(e.about.block)} on ${FIG.foe(e.about.foe as number)}`] : []));
+      // Each blow on a kin, and each strike on the hunter, in the order they were told.
+      const met = ev.flatMap((e) => (e.e === "mech" && (e.ev === "strike" || e.ev === "blow") && e.about?.block !== undefined && e.about.foe !== undefined ? [`${FIG.follower(e.about.block)} on ${FIG.foe(e.about.foe as number)} ${e.n}`] : []));
       const lunges = own(st).filter((x) => x.b.move === "lunge");
-      const lands = own(st).filter((x) => x.b.move === "land");
-      expect(lands.map((x) => `${x.b.who} on ${x.b.to}`), st.key).toEqual(met);
-      expect([...new Set(met.map((x) => x.split(" ")[0]))].sort(), st.key).toEqual(lunges.map((x) => x.b.who).sort());
-      if (met.length === 0) continue;
-      clashes++;
-      if (lunges.length > 1) together++;
-      expect(new Set(lunges.map((x) => x.i)).size, `${st.key}: one cue for them all`).toBe(1);
-      expect(new Set(lands.map((x) => x.i)).size, `${st.key}: one cue for all that lands`).toBe(1);
-      const a = st.laid[lunges[0]!.i]!;
-      const b = st.laid[lands[0]!.i]!;
-      expect(b.at, `${st.key}: they have come in as it lands`).toBe(a.at + a.dur);
-      // The hunter's life falls as it lands, and not before.
-      const hunter = st.before.screen.view === "encounter" ? st.before.screen.enemies.find((e) => lands.some((x) => x.b.to === FIG.foe(e.uid as number)) && !(mechOf(st.before)!.fall.kin.some((k) => k.uid === (e.uid as number)))) : undefined;
-      if (hunter === undefined) continue;
-      const hp = (c: Laid<Shape>) => c.view.encounter?.enemies.find((e) => e.uid === hunter.uid)?.hp ?? 0;
-      const falls = st.laid.find((c) => c.at >= a.at && hp(c) < hunter.hp);
-      expect(falls === undefined || falls.at >= b.at, st.key).toBe(true);
+      const lands = own(st).filter((x) => x.b.move === "land" && x.b.who.startsWith("f") && (x.b.n ?? 0) > 0);
+      expect(lands.map((x) => `${x.b.who} on ${x.b.to} ${x.b.n}`), st.key).toEqual(met);
+      strikes += lunges.length;
+      lunges.forEach((x, i) => {
+        const next = lunges[i + 1];
+        const mine = lands.filter((y) => y.i > x.i && (next === undefined || y.i <= next.i));
+        for (const y of mine) {
+          expect(y.b.who, `${st.key}: who goes in is who lands`).toBe(x.b.who);
+          expect(st.laid[y.i]!.at, `${st.key}: it has come in as it lands`).toBeGreaterThanOrEqual(st.laid[x.i]!.at + st.laid[x.i]!.dur);
+        }
+        if (next === undefined) return;
+        after++;
+        for (const y of mine) expect(st.laid[next.i]!.at, `${st.key}: the next goes once it has landed`).toBeGreaterThanOrEqual(st.laid[y.i]!.at + st.laid[y.i]!.dur);
+      });
+      // The hunter's life falls as each lands, and not before.
+      const hp = (i: number, foe: string) => st.laid[i]?.view.encounter?.enemies.find((e) => FIG.foe(e.uid as number) === foe)?.hp;
+      for (const y of lands) {
+        const [was, now] = [hp(y.i - 1, y.b.to!), hp(y.i, y.b.to!)];
+        if (was !== undefined && now !== undefined) expect(now, `${st.key}: ${y.b.to}'s life falls as it lands`).toBeLessThan(was);
+      }
     }
-    expect(clashes).toBeGreaterThan(20);
-    expect(together).toBeGreaterThan(5);
+    expect(strikes).toBeGreaterThan(20);
+    expect(after).toBeGreaterThan(5);
   });
 
-  it("runs each strike of the hunt's down its lane before whoever stands in it takes it, and lands nothing a guard or the ink stopped on Maren", () => {
+  it("runs each strike of the hunt's down its own lane before whoever stands in it takes it, and lands nothing a guard or the ink stopped on Maren", () => {
     let guards = 0;
     let reached = 0;
     for (const st of ends) {
@@ -155,6 +162,9 @@ describe("a turn's end", () => {
         }
       }
       for (const x of moves.filter((q) => q.b.move === "struck")) expect(moves.some((q) => q.i < x.i && q.b.move === "wind" && q.b.who === x.b.to), `${st.key}: ${x.b.to} drew back first`).toBe(true);
+      // One that strikes twice draws back twice, each time for the lane its blow then comes down.
+      const refs = eventsOf(st).flatMap((e) => (e.e === "mech" && (e.ev === "guard" || e.ev === "reaches" || e.ev === "missed") ? [String((e.about?.own as { strike: { ref: unknown } }).strike.ref)] : []));
+      expect(moves.filter((q) => q.b.move === "wind" && q.b.to !== undefined).map((q) => q.b.to), st.key).toEqual(refs.filter((x, i) => refs.indexOf(x) === i));
     }
     expect(guards + reached).toBeGreaterThan(20);
   });
@@ -170,11 +180,15 @@ describe("a turn's end", () => {
       const foes = (o: PgObs) => new Set(o.screen.view === "encounter" ? o.screen.enemies.map((e) => FIG.foe(e.uid as number)) : []);
       for (const [was, now] of [[fol(st.before), fol(st.after)], [foes(st.before), foes(st.after)]] as const) for (const id of was) if (!now.has(id)) {
         gone++;
-        if (!b.some((x) => (x.beat === "defeat" && x.who === id) || (x.beat === "own" && (x.move === "die" || x.move === "fell") && x.who === id))) faults.push(`${st.key}: ${id} goes and is not seen to`);
+        if (!b.some((x) => (x.beat === "defeat" && x.who === id) || (x.beat === "own" && ["die", "fell", "leave", "into"].includes(x.move) && x.who === id))) faults.push(`${st.key}: ${id} goes and is not seen to`);
       }
       const ate = eventsOf(st).reduce((n, e) => n + (e.e === "mech" && (e.ev === "eat" || e.ev === "gulp" || e.ev === "hunt-eats") ? e.n : 0), 0);
       expect(own(st).filter((x) => x.b.move === "eat").reduce((n, x) => n + (x.b.n ?? 0), 0), st.key).toBe(ate);
       eaten += ate;
+    }
+    for (const st of walks) {
+      const joins = eventsOf(st).flatMap((e) => (e.e === "mech" && e.ev === "join" ? [FIG.follower(e.about!.block!)] : []));
+      expect(own(st).filter((x) => x.b.move === "join").map((x) => x.b.who), st.key).toEqual(joins);
     }
     expect(gone).toBeGreaterThan(5);
     expect(eaten).toBeGreaterThan(5);
@@ -194,5 +208,25 @@ describe("a card played", () => {
       zones.add(flights[0]!.to);
     }
     expect([...zones]).toEqual(expect.arrayContaining([ZONE.floor, ZONE.sources]));
+  });
+});
+
+describe("a long chain", () => {
+  const hit = (n: number, id: number) => {
+    const own = { who: { e: 1 }, cause: { by: "follower", key: "king_crab", id } };
+    return [
+      { e: "hit", source: { src: "module", module: "fall" }, attacker: null, target: { unit: "enemy", uid: 1 }, amount: n, attack: false, absorbed: 0 },
+      { e: "mech", by: "fall", ev: "hit", n, about: { foe: 1, own } },
+    ];
+  };
+  it("plays its first links in full and counts the rest, a moment for each, and says every number there is", () => {
+    const st = walks.find((x) => x.key.startsWith("endTurn:"))!;
+    const links = 14;
+    const block = { block: "endTurn", label: "", children: Array.from({ length: links }, (_, i) => hit(i + 1, i % 2)).flat() } as unknown as Block<GameEvent>;
+    const at = { view: st.laid[0]!.view, obs: st.after, before: st.before, level: "light" as const };
+    const beats = block.children.flatMap((event) => cues.beats({ t: "event", event: event as GameEvent, within: [block] }, at)).flatMap((b) => (b.beat === "own" ? [b] : []));
+    expect(beats.map((b) => b.move)).toEqual([...Array<string>(FULL_LINKS).fill("bolt"), ...Array<string>(links - FULL_LINKS).fill("tick")]);
+    expect(beats.slice(FULL_LINKS).map((b) => b.ms)).toEqual(Array<number>(links - FULL_LINKS).fill(90));
+    expect(beats.reduce((n, b) => n + (b.n ?? 0), 0)).toBe((links * (links + 1)) / 2);
   });
 });

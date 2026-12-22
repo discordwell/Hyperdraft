@@ -75,7 +75,8 @@ const boards: readonly { readonly b: Board; readonly u: Measure }[] = [playOf(3,
   .flatMap((s) => {
     const m = modelOf(s);
     const b = boardOf(m);
-    return b === null ? [] : [{ b, u: measureOf(layoutFor(m, DESK)!.stage, false) }];
+    // While her stones wait for their colours nothing is promised, and nothing is played over.
+    return b === null || b.outcome === null ? [] : [{ b, u: measureOf(layoutFor(m, DESK)!.stage, false) }];
   });
 
 describe("the rehearsal of a planned turn", () => {
