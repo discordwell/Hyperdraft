@@ -222,7 +222,8 @@ function chainLink(net: Piece) {
 }
 
 // Fence Walker — four long knuckled stilts carrying a small mesh-draped wet teal body and a round cyan plate on a reed neck.
-// Sways and steps one foot, stabs down with the leading stilt, staggers back with two feet up and neck whipped back.
+// Sways and steps one foot, stabs down with the leading stilt, staggers back with two feet up and neck whipped back. While
+// its next move will land on him (`stalks`, foe-acts.ts `STANCES`), that stilt is up with its claw at him; the blow brings it down.
 const fenceWalker: Build = kit => {
   const { body, joint, move } = kit;
   kit.turn(.25);
@@ -246,13 +247,14 @@ const fenceWalker: Build = kit => {
   face.ball(porcelain, 0, 0, 2.2, 10.65, 10.65, 1.85);
   face.rotation.y = -.14;
   for (const side of sides) face.ball(0x104551, side * 3.85 - .65, .6, 3.94, 1.68, 1.84, .74);
+  const raised = (time: number, hit: number): number => kit.stands('stalks', time) * (1 - hit);
   move((time, attack, hit) => {
     // Tip above the hip sockets so the planted feet stay on their marks.
     body.rotation.x = body.rotation.z = 0;
-    dome.position.set(1.2 * sin(time * 1.8) + .5 * attack + .5 * hit, 90 + 1.3 * sin(time * 3.6) - 1 * attack - 5 * hit, 0);
+    dome.position.set(1.2 * sin(time * 1.8) + .5 * attack + .5 * hit + 4 * raised(time, hit), 90 + 1.3 * sin(time * 3.6) - 1 * attack - 5 * hit, 0);
     dome.rotation.z = .06 * sin(time * 1.8) + .03 * attack - .2 * hit;
     net.rotation.z = -.1 * sin(time * 1.8 - .7) - .08 * attack + .22 * hit;
-    neck.rotation.z = .11 * cos(time * 1.8) + .03 * attack - .24 * hit;
+    neck.rotation.z = .11 * cos(time * 1.8) + .03 * attack - .24 * hit + .34 * raised(time, hit);
     neck.scale.y = (1 + .34 * attack) / dome.scale.y;
     face.scale.y = 1 / (1 + .34 * attack);
   });
@@ -294,6 +296,11 @@ const fenceWalker: Build = kit => {
         (outer ? 65 : 58) + side * 1.5 + 3 * step + .3 * lift + 2 * stab - 3 * hit, z * 1.2);
       tip.set(side * (outer ? 20 : 9) - 2.5 * stab - 3 * step + .35 * lift,
         .3 + 7 * step + lift + 13 * sin(PI * stab), z * 1.4);
+      const up = lead ? raised(time, hit) : 0;
+      if (up > 0) {
+        knee.lerp(aim.set(-29, 95, z * 1.2 + 6), up);
+        tip.lerp(aim.set(-46 - 3 * sin(time * 3.1), 52 + 4 * sin(time * 3.1), z * 1.4 + 10), up);
+      }
       span(thigh, hip, knee, 22);
       span(shin, knee, tip, 50);
     });

@@ -20,8 +20,8 @@ describe("the Fence Walker", () => {
     expect([slam.signs.map((s) => s.kind), cage.cells, cage.bars]).toEqual([["stepsOver"], [], 0]);
   });
 
-  it("beside a crawler on Hard, both are held by bars that fit their push of 16, with no more than 1 to spare", () => {
+  it("beside a crawler on Hard, both are held by bars that fit their push of 14, with no more than 1 to spare", () => {
     const heads = (bars: number): number => asShown(foeFight([{ key: "fence_walker", in: true }, { key: "crawler", in: true }, "monitor"], [], { hard: true, bars })).heads;
-    expect([16, 17, 18].map(heads)).toEqual([2, 2, 1]);
+    expect([14, 15, 16].map(heads)).toEqual([2, 2, 1]);
   });
 });

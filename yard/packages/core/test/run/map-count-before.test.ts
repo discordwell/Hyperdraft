@@ -128,20 +128,20 @@ describe("a count that names its acts", () => {
   // The second act here has no elite rooms, so the elites' count names the first.
   const counts: MapRules["counts"] = { elite: { ...RULES.counts!["elite"]!, acts: [1] } };
   const plain = twoActs({ ...RULES, counts });
-  const named = twoActs({ ...RULES, counts: { ...counts, rest: { ways: 2, before: { row: 4, least: 1 }, acts: [2] } } });
+  const named = twoActs({ ...RULES, counts: { ...counts, rest: { ways: 2, before: { row: 4, least: 3 }, acts: [2] } } });
   const mapIn = (game: Game, act: 1 | 2, s: number): MapState => makeMap(game, { ...initialRun(game, { seed: seed(s), difficulty: "regular" }), act }, act);
   const early = (map: MapState): number => map.stops.filter((s) => s.kind === "rest" && s.row < 4).length;
 
   it("holds on their maps and leaves every other act's as it was", () => {
-    let none = 0;
+    let fewer = 0;
     for (let n = 1; n <= 200; n++) {
       const s = n * 7919 + 1;
       expect(mapIn(named, 1, s), `seed ${n}`).toEqual(mapIn(plain, 1, s));
       const second = mapIn(named, 2, s);
       expect(mapFaults(named, second), `seed ${n}`).toEqual([]);
-      expect(early(second), `seed ${n}`).toBeGreaterThanOrEqual(1);
-      if (early(mapIn(plain, 2, s)) === 0) none++;
+      expect(early(second), `seed ${n}`).toBeGreaterThanOrEqual(3);
+      if (early(mapIn(plain, 2, s)) < 3) fewer++;
     }
-    expect(none).toBeGreaterThan(0);
+    expect(fewer).toBeGreaterThan(0);
   });
 });
