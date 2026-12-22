@@ -25,9 +25,11 @@ import { useTip } from "./Tip.tsx";
 
 /**
  * A glyph and its number on the bar, its words a tooltip; a button when it opens something. `valueOf` names the
- * engine's field the number shows (page.ts `data-value-of`), so the screen checks hold it to the engine's.
+ * engine's field the number shows (page.ts `data-value-of`), so the screen checks hold it to the engine's. `here`: what
+ * it opens is the page already on the screen, so it stands pressed and a press does nothing. Regression (the Beast's
+ * player of whole runs, 2026-12-22): the map's button on the map laid a second, smaller map beside it.
  */
-export function BarItem(props: { readonly glyph: string; readonly n?: number | string | undefined; readonly tip: TipWords; readonly label: string; readonly onClick?: (() => void) | undefined; readonly valueOf?: string | undefined; readonly control?: string | undefined }) {
+export function BarItem(props: { readonly glyph: string; readonly n?: number | string | undefined; readonly tip: TipWords; readonly label: string; readonly onClick?: (() => void) | undefined; readonly valueOf?: string | undefined; readonly control?: string | undefined; readonly here?: boolean }) {
   const tip = useTip(props.tip);
   const phone = useForm() === "phone";
   const body = (
@@ -45,7 +47,7 @@ export function BarItem(props: { readonly glyph: string; readonly n?: number | s
       </span>
     );
   return (
-    <button type="button" {...tip} data-control={props.control} aria-label={props.label} onClick={props.onClick} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }}>
+    <button type="button" {...tip} data-control={props.control} aria-label={props.label} {...(props.here === true ? { "aria-pressed": true } : { onClick: props.onClick })} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...(props.here === true ? { background: "var(--ground)", color: "var(--paper)", boxShadow: "inset 0 0 0 2px var(--line)", cursor: "default" } : {}) }}>
       {body}
     </button>
   );

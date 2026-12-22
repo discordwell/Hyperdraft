@@ -14,6 +14,7 @@ import { game } from "../content/index.ts";
 import { RISE } from "../content/statuses.ts";
 import { FOES, shutBlocks } from "../mechanics/course/foes/index.ts";
 import { SPEAR } from "../mechanics/course/foes/watch.ts";
+import { SHOCK } from "../mechanics/course/foes/eel.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
 import { allOps } from "../mechanics/course/ops/counts.ts";
@@ -138,6 +139,16 @@ describe("Hard's foes", () => {
       expect(e.hardBaseHp, e.name).toBeUndefined();
     }
   });
+});
+
+// Regression (2026-12-22): Hard's growth of a foe's hits also grew the number its rule holds. The Eel's Shock hit for 8 a
+// block where its line and the page said 6, and the Miner's page gave his Pick 14 where he strikes for 18.
+it("a move whose number is its foe's rule's says that number on Hard, whatever the foe's other hits gain", () => {
+  const says = (key: string, move: string): readonly number[] => {
+    const e = game.content.enemies[`delve_${key}` as never] as EnemyDef;
+    return [...new Set(movesOf(e, "hard")[e.pattern.actions.findIndex((x) => x.name === move)])];
+  };
+  expect([says("eel", "Shock"), says("household", "Pick"), says("thief", "Snatch")]).toEqual([[SHOCK[1]], [MINERS_PICK.from[1]], [THIEF.snatch[1]]]);
 });
 
 it("every foe whose blow is counted has it here at its worst", () => {

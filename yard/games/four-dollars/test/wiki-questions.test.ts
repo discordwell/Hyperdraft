@@ -205,11 +205,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       {
         setup: inCase("big_sals_back_office", {
           relics: [relicId("brass_knuckles")],
-          deck: [card("Bourbon", "bourbon"), ...[1, 2, 3, 4].map((n) => card(`DC${n}`, "double_cross", true))],
-          shuffles: [["Bourbon", "DC1", "DC2", "DC3", "DC4"]],
+          deck: [card("Bourbon", "bourbon"), ...[1, 2, 3, 4].map((n) => card(`BJ${n}`, "blackjack", true))],
+          shuffles: [["Bourbon", "BJ1", "BJ2", "BJ3", "BJ4"]],
           enemies: { Goon: 1, Sal: 2, Collector: 3, Again: 4, Third: 5 },
         }),
-        script: [play("Bourbon"), play("DC1", "Goon"), play("DC2", "Sal"), play("DC3", "Collector"), check({ check: "enemies", are: ["Again"] }), play("DC4", "Again"), check({ check: "enemies", are: ["Third"] }, { check: "screen", is: "encounter" })],
+        script: [play("Bourbon"), play("BJ1", "Goon"), play("BJ2", "Sal"), play("BJ3", "Collector"), check({ check: "enemies", are: ["Again"] }), play("BJ4", "Again"), check({ check: "enemies", are: ["Third"] }, { check: "screen", is: "encounter" })],
       },
     ],
   },
@@ -532,11 +532,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       {
         setup: inCase("big_sals_back_office", {
           relics: [relicId("brass_knuckles")],
-          deck: [card("Bourbon", "bourbon"), ...[1, 2, 3, 4].map((n) => card(`DC${n}`, "double_cross", true))],
-          shuffles: [["Bourbon", "DC1", "DC2", "DC3", "DC4"]],
+          deck: [card("Bourbon", "bourbon"), ...[1, 2, 3, 4].map((n) => card(`BJ${n}`, "blackjack", true))],
+          shuffles: [["Bourbon", "BJ1", "BJ2", "BJ3", "BJ4"]],
           enemies: { Goon: 1, Sal: 2, Collector: 3, Again: 4 },
         }),
-        script: [play("Bourbon"), play("DC1", "Goon"), play("DC2", "Sal"), play("DC3", "Collector"), check({ check: "enemies", are: ["Again"] }, { check: "screen", is: "encounter" })],
+        script: [play("Bourbon"), play("BJ1", "Goon"), play("BJ2", "Sal"), play("BJ3", "Collector"), check({ check: "enemies", are: ["Again"] }, { check: "screen", is: "encounter" })],
       },
     ],
     pack: () => {
@@ -587,12 +587,13 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "boss-how": {
     says: "fact",
-    shows: "The Ledger Cage: the Ragman at 0 HP with a step empty and the case is open; the last step filled and it closes. Every boss case has a step for him and steps for symbols.",
+    shows: "The Ledger Cage: the Ragman at 0 HP with a step empty and the case is open; the last step filled and it closes. Every boss case has a step that needs him down, and asks for symbols.",
     plays: [bossRun],
     pack: () => {
       const bosses = cases.filter((c) => c.tier === "boss");
       expect(bosses.length).toBeGreaterThan(0);
-      expect(bosses.filter((c) => !asks(c, "defeat") || !asks(c, "symbols")).map((c) => c.id)).toEqual([]);
+      const goals = (c: CaseDef, goal: "symbols" | "defeat"): boolean => stepsOf(c).some((s) => s.goals.some((g) => g.goal === goal));
+      expect(bosses.filter((c) => !goals(c, "defeat") || !goals(c, "symbols")).map((c) => c.id)).toEqual([]);
     },
   },
   "boss-heal": {

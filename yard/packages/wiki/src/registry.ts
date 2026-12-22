@@ -75,6 +75,12 @@ export type GameTerms = {
    * id (`t:cornered`, `u:cage.hand`). The ask finds the page by them, in any case; no text marks one and no page shows one.
    */
   readonly asks?: Readonly<Record<string, readonly string[]>>;
+  /**
+   * The foes held back until their act (by page, `e:rosa_asleep`) whom no answer names before it: people the player knows
+   * as no foe, so that where they wait is what the scene does. Regression (2026-12-22): "who is Rosa Quill?" was told that
+   * she waits in Act 3.
+   */
+  readonly unsaid?: readonly string[];
   /** What the game says of itself that is no term, thing or rule (a stop of its map, how a run ends), each a page `u:<id>`. */
   readonly pages?: readonly OwnPage[];
 };
@@ -197,7 +203,7 @@ export const OTHER_WORDS = "Other words for it: ";
 export type AskRule = { readonly id: string; readonly title: string; readonly text: string };
 
 /** A page the file holds back until the run has reached its act: a foe first met there (pack.ts `PackWikiData.foldsFrom`). */
-export type LaterPage = AskPage & { readonly act: number };
+export type LaterPage = AskPage & { readonly act: number; /** No answer names it before its act (`GameTerms.unsaid`). */ readonly unsaid?: true };
 
 /**
  * `later`: the pages held back, which a reader that knows nothing of them passes over; absent for a game with none.
