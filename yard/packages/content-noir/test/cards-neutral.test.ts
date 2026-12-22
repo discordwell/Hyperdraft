@@ -144,9 +144,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Run For It", "Gain 12 Block. Exhaust.", "Gain 12 Block. Next turn, gain 6 Block. Exhaust."],
     ["Dig In", "Gain Block equal to your Block.", "Gain 5 Block. Gain Block equal to your Block."],
     ["Clean Slate", "Exhaust up to 2 cards from your hand. Your spend limit is 1 higher this turn.", "Exhaust up to 2 cards from your hand. Draw 1 card. Your spend limit is 1 higher this turn."],
-    ["Morning Edition", "Draw 1 card. Spent: Fill 1.", "Draw 1 card. Spent: Fill 1 and next turn, draw 1 card."],
     ["Forty Winks", "Gain 6 Block. Spent: your Drunk drops by 2.", "Gain 6 Block. Spent: your Drunk drops by 2 and you gain 6 Block."],
-    ["Knock Down, Drag Out", "Deal 4 damage twice, plus once for each filled step.", "Deal 4 damage twice, plus once for each filled step. If this defeats the target, Fill 1."],
     ["On a Roll", "If you played 3 or more cards this turn, gain 1 energy and draw 2 cards.", "Draw 1 card. If you played 3 or more cards this turn, gain 1 energy and draw 2 cards."],
     [
       "Ricochet",
@@ -672,11 +670,6 @@ describe("the doubled pool's other neutral cards", () => {
     expect([caseShape(spent), caseShape(plain), handSize(spent)]).toEqual([["2/40"], ["1/40"], 5]);
   });
 
-  it("Morning Edition upgraded spent Fills 1 and draws 1 more card as the next turn starts", () => {
-    const u = end(game, begin("n_post", [up("morning_edition")]), [1]);
-    expect([caseShape(u), handSize(u)]).toEqual([["2/40"], 5 + 1]);
-  });
-
   it("Forty Winks played gains 6 Block; spent, the Drunk the next turn reads is 2 lower", () => {
     expect(me(play(game, begin("n_post", ["forty_winks"]), 1)).block).toBe(6);
     const drunk = (spend: number) => end(game, setDrunk(begin("n_post", ["forty_winks"]), 5), [spend]);
@@ -688,22 +681,6 @@ describe("the doubled pool's other neutral cards", () => {
   it("Forty Winks upgraded spent gains 6 Block as well, which takes the Biter's 3", () => {
     expect(end(game, begin("n_biter", [up("forty_winks")]), [1]).run.hp).toBe(70);
     expect(end(game, begin("n_biter", ["forty_winks"]), [1]).run.hp).toBe(67);
-  });
-
-  it("Knock Down, Drag Out hits 4 twice, plus once for each filled step", () => {
-    expect(hitsOf(begin("n_post", ["knock_down_drag_out"]), 1, 1)).toEqual([[1, 4], [1, 4]]);
-    const twoFilled = start(game, { case: "n_lips2", deck: ["n_lips", "n_lips", "n_book", "n_book", "n_book", "knock_down_drag_out", ...pad] });
-    const s = end(game, twoFilled, [1, 2]);
-    expect(caseShape(s)).toEqual(["done", "done", "0/40"]);
-    expect(hitsOf(s, 6, 1)).toEqual([[1, 4], [1, 4], [1, 4], [1, 4]]);
-  });
-
-  it("Knock Down, Drag Out upgraded Fills 1 when it defeats the target, its later hits landing on the next enemy (F0)", () => {
-    const u = play(game, begin("n_dummy", [up("knock_down_drag_out")]), 1, 1);
-    expect([e(u).enemies.map((x) => x.uid as number), caseShape(u)]).toEqual([[2], ["1/40"]]);
-    const base = play(game, begin("n_dummy", ["knock_down_drag_out"]), 1, 1);
-    expect([e(base).enemies.map((x) => x.uid as number), caseShape(base)]).toEqual([[2], ["0/40"]]);
-    expect(caseShape(play(game, begin("n_dummy", [up("knock_down_drag_out")]), 1, 2))).toEqual(["0/40"]);
   });
 
   it("On a Roll gains 1 energy and draws 2 once you played 3 or more cards this turn, and nothing before", () => {

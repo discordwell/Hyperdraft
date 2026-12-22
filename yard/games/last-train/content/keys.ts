@@ -1,9 +1,6 @@
-// The ids the pack, the modules, the forks and the tests name each other by (the T4 architect, 2026-12-13). Owned by
-// the architect: a unit that needs another id asks the integrator. The probe pack (synthesis 12.5): 30 card kinds and
-// the Cinder, 15 fittings (13 of 8.3, the Berth in its three kinds), 16 foes and 14 fights over three acts, each act
-// with a plain fight of each trouble mark and its boss, and the two hard fights of 12.5. The Devil Himself and his fight
-// are this stage's, past 12.5: the probe then holds the owner's three bosses (LN220) and every act a foe does on the
-// train (LN219), Reach included.
+// The ids the pack, the modules, the forks and the tests name each other by: 39 card kinds and the Cinder, 15 fittings
+// (13 of them given, fittings.ts), 17 foes and 15 fights over three acts. Each act has a plain fight of each trouble mark
+// and its boss, and Acts 1 and 3 a hard fight. The fifteenth, the Slag Run, is opened alone (starts.ts) and never dealt.
 //
 // Keys keep no word of the title (the story's rule, test/story.test.ts): no key says "train", "last", "out" or "hell".
 
@@ -24,8 +21,11 @@ export const SAMPLE_KEYS = [
   "hot_box", "stokers_pride", "scalding_jet", "pressure_valve", "spark_shower", "blowdown",
 ] as const;
 
-export type CardKey = (typeof STARTER_KEYS)[number] | (typeof OWNER_KEYS)[number] | (typeof MENDED_KEYS)[number] | (typeof SAMPLE_KEYS)[number];
-export const CARD_KEYS: readonly CardKey[] = [...STARTER_KEYS, ...OWNER_KEYS, ...MENDED_KEYS, ...SAMPLE_KEYS];
+/** The nine new cards of `first`, at least one from each of the seven builds: fire, cows, and what hears a card played, a Cinder burned, a hit stopped. */
+export const FIRST_KEYS = ["well_done", "trip_hammer", "kitchen_car", "ash_blanket", "cow_tipping", "powder_car", "kerosene", "cowhand", "buckshot"] as const;
+
+export type CardKey = (typeof STARTER_KEYS)[number] | (typeof OWNER_KEYS)[number] | (typeof MENDED_KEYS)[number] | (typeof SAMPLE_KEYS)[number] | (typeof FIRST_KEYS)[number];
+export const CARD_KEYS: readonly CardKey[] = [...STARTER_KEYS, ...OWNER_KEYS, ...MENDED_KEYS, ...SAMPLE_KEYS, ...FIRST_KEYS];
 
 /** A card kind's id in the content. */
 export const card = (key: CardKey): CardId => cardId(key);
@@ -56,6 +56,8 @@ export const FOE_KEYS = [
   // a plain foe of each trouble mark, an act each (Ahead, Alongside, Aboard)
   "yard_bull", "heeler", "rustler",
   "rail_gang", "committee_man", "repo_man",
+  // the Slag Run's
+  "slag_ladle",
   "tie_burner", "outrider", "coyote",
   // the hard fights of 12.5
   "brand_inspector", "drover",
@@ -67,16 +69,16 @@ export const foe = (key: FoeKey): EnemyId => enemyId(key);
 
 // ---- fights (12.5), each the story's piece of its name (bible/story.ts) -------------------------------------------
 
-/** A fight's place: its act, its tier and its trouble mark, and the story's scene it is. */
 export type FightKey = (typeof FIGHT_KEYS)[number];
 export const FIGHT_KEYS = [
   "a1_gate", "a1_heelers", "a1_rustlers", "a1_inspector", "a1_hangman",
-  "a2_gang", "a2_committee", "a2_repo", "a2_town",
+  "a2_gang", "a2_committee", "a2_repo", "a2_slag", "a2_town",
   "a3_ties", "a3_outriders", "a3_coyotes", "a3_drovers", "a3_devil",
 ] as const;
 export const fight = (key: FightKey): CaseId => caseId(key);
 
-export const FIGHTS: Readonly<Record<FightKey, { readonly act: 1 | 2 | 3; readonly tier: "normal" | "elite" | "boss"; readonly trouble: "ahead" | "alongside" | "aboard"; readonly scene: string }>> = {
+/** A fight's place: its act, its tier and its trouble mark, and the story's scene it is. `alone`: no chart deals it; it is opened by itself (starts.ts). */
+export const FIGHTS: Readonly<Record<FightKey, { readonly act: 1 | 2 | 3; readonly tier: "normal" | "elite" | "boss"; readonly trouble: "ahead" | "alongside" | "aboard"; readonly scene: string; readonly alone?: true }>> = {
   a1_gate: { act: 1, tier: "normal", trouble: "ahead", scene: "a1-gate" },
   a1_heelers: { act: 1, tier: "normal", trouble: "alongside", scene: "a1-first-dogs" },
   a1_rustlers: { act: 1, tier: "normal", trouble: "aboard", scene: "a1-thieves" },
@@ -85,6 +87,7 @@ export const FIGHTS: Readonly<Record<FightKey, { readonly act: 1 | 2 | 3; readon
   a2_gang: { act: 2, tier: "normal", trouble: "ahead", scene: "a2-first-gang" },
   a2_committee: { act: 2, tier: "normal", trouble: "alongside", scene: "a2-vote" },
   a2_repo: { act: 2, tier: "normal", trouble: "aboard", scene: "a2-paper" },
+  a2_slag: { act: 2, tier: "normal", trouble: "ahead", scene: "a2-slag", alone: true },
   a2_town: { act: 2, tier: "boss", trouble: "alongside", scene: "a2-boss" },
   a3_ties: { act: 3, tier: "normal", trouble: "ahead", scene: "a3-first-ties" },
   a3_outriders: { act: 3, tier: "normal", trouble: "alongside", scene: "a3-first-riders" },
@@ -93,5 +96,8 @@ export const FIGHTS: Readonly<Record<FightKey, { readonly act: 1 | 2 | 3; readon
   a3_devil: { act: 3, tier: "boss", trouble: "alongside", scene: "a3-boss" },
 };
 
-/** Section 9's example fight: The Rail Gang, 75 health, against Daisy at 80 with four flatcars and the starter and the owner's three. */
-export const EXAMPLE = { fight: "a2_gang" as FightKey, foeHp: 75, hp: 80, flatcars: 4, deck: [...STARTER, "coal_shovel", "steam_hammer", "salvage_crew"] as readonly CardKey[] };
+/** The fights a run meets on the chart. */
+export const DEALT_FIGHTS: readonly FightKey[] = FIGHT_KEYS.filter((k) => FIGHTS[k].alone !== true);
+
+/** Section 9's example fight: The Rail Gang, 99 health on Regular, against Daisy at 80 with four flatcars and the starter and the owner's three. */
+export const EXAMPLE = { fight: "a2_gang" as FightKey, foeHp: 99, hp: 80, flatcars: 4, deck: [...STARTER, "coal_shovel", "steam_hammer", "salvage_crew"] as readonly CardKey[] };

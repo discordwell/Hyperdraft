@@ -25,7 +25,7 @@ export type FoeCtx = PointCtx &
     /** Its place among its own kind on the board, from 0. */
     readonly nth: number;
     /** Says what it does, once. */
-    readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number) => void;
+    readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number, to?: FoeSign["to"]) => void;
     /** It takes cards of his hand, by uid: in no pile of his, on its line in the page (`me.holds`), and his again as it is shut in or gets out. */
     readonly take: (cards: readonly number[]) => void;
     /** It gives back what it holds, or those named: to his hand, and past a full hand to his discard pile. */
@@ -71,7 +71,7 @@ export type FoePoints = { readonly [K in RunPoint]?: (x: FoeCtx, p: Omit<GivenAt
 
 /** One kind of thing's question. Every hook is asked front to back, and may be left out. */
 export type Foe = {
-  /** Its question as a player reads it, one sentence of 20 words at most: first on its hover, in the text game, on its wiki page. */
+  /** Its question as a player reads it, one sentence or two of 20 words at most in all: first on its hover, in the text game, on its wiki page. */
   readonly says: (hard: boolean) => string;
   /** What its hover says in place of `says` once its rule is done for the fight (`me.spent`). */
   readonly spent?: string;
@@ -117,6 +117,8 @@ export type Foe = {
   readonly ranIn?: (x: FoeCtx) => void;
   /** A card of his is done, its run-in with it: once for the whole card. */
   readonly done?: (x: FoeCtx, card: CardDone) => void;
+  /** Whether a card of his, by uid, comes back to his hand and not to where its face sends it. Asked as its play finishes, after `done`; past a full hand it is discarded. */
+  readonly handsBack?: (x: FoeSelf, card: number) => boolean;
 
   // ---- as his turn ends ----
   // Four steps before the bars are counted, each asked of every thing that is loose as the step starts and still is as its
@@ -131,6 +133,8 @@ export type Foe = {
   readonly pulls?: (x: FoeCtx, at: { readonly inCage: readonly number[]; readonly nth: number }) => void;
   /** The bars it asks for, which the plate by the bars shows while it is in the cage: at most `spare` past the push, or at least `wall` up. */
   readonly bars?: (hard: boolean) => BarsAsked;
+  /** How many of the bars up now count at a door while it is in the cage (rules.ts `barsCounting`). The least any thing in there asks for is what counts. */
+  readonly counts?: (x: FoeSelf) => number;
   /** How it gets out as a door shuts on the cage it is in, in the turn or at its end; null, and it is shut in. All are judged on the same bars, before any gets out. */
   readonly slips?: (x: FoeCtx, door: DoorAt) => OutKind | null;
   /** A door has shut without it, and it is still on the board. */
