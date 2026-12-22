@@ -44,8 +44,7 @@ export const GAP = 6;
 export const clamp01 = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
 export const lerp = (a: number, b: number, f: number): number => a + (b - a) * f;
 
-/** How far a box stands between the phone's narrow and wide sizes, 0 to 1, by width and by height. */
-export const phoneFx = (s: Size): number => clamp01((s.w - PHONE_NARROW.w) / (PHONE_WIDE.w - PHONE_NARROW.w));
+/** How far a box stands between the phone's narrow and wide sizes, 0 to 1, by height. */
 export const phoneFy = (s: Size): number => clamp01((s.h - PHONE_NARROW.h) / (PHONE_WIDE.h - PHONE_NARROW.h));
 
 /** A box wholly inside a `w` by `h` box. */
