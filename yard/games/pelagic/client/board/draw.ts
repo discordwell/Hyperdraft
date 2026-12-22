@@ -10,7 +10,8 @@ import { FIG } from "../shape.tsx";
 import type { Figure } from "./cast.ts";
 import { drawFlat } from "./cast.ts";
 import type { Pt, Way } from "./measure.ts";
-import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
+import { TAU, along, clamp, lerp, smooth, swimway } from "./measure.ts";
+import { IN_INK, blinded, eyeOn, flash, out, pooled, scald, veil } from "./cloud.ts";
 import type { G } from "./skin-paint.ts";
 import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, rim, shut, sign, stillWater, sting, strand, tentacle, threads } from "./skin-paint.ts";
 import type { Actor, Rope, Scene } from "./scene.ts";
@@ -101,6 +102,13 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   sign(g, "wait", m.wait.x, m.wait.y - m.wait.ry + 26, 21, show * 0.62, clock);
   sign(g, "bed", m.food.x - (feeds === 0 ? 190 : 214), m.food.y - (feeds === 0 ? 14 : 44), feeds === 0 ? 26 : 17, show * 0.66, clock);
 
+  // Her ink, gathered behind her before it goes out.
+  if (s.pool !== null) {
+    const full = smooth(0, 0.2, clock - s.pool.at) * smooth(0, 0.25, s.pool.till - clock);
+    veil(g, m, 0.3 * full);
+    pooled(g, m, clock, full, s.clouds.map((c) => IN_INK[c.colour]));
+  }
+
   // The hunt's strikes, each along its lane. One that never comes leaves only still water.
   const rows = [...s.lanes.values()].sort((a, z) => a.way.row - z.way.row);
   for (const l of rows) {
@@ -119,7 +127,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
     }
     // The rehearsal's swells on it now (rehearse.ts).
     const swells = s.swells(lane.ref).map((u) => u * way.len);
-    const spent = s.past.struck.has(lane.foe);
+    const spent = s.past.struck.has(lane.ref);
     stillWater(g, way, blunt ? stop + 60 : 20, way.len - 6, wide * 0.92, L, blunt ? open : clamp(1 - l.open) * (spent ? 0 : 0.8));
     const quiet = lane.reaches > 0 && !blunt ? 34 : 0;
     current(g, way, 0, stop, wide * 0.5, wide, L, clock, { blunt, alpha: open, surge: l.surge, swells, quiet });
@@ -386,7 +394,41 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     }
     g.restore();
   }
+  shots(g, s, act);
+  ink(g, s);
   losses(g, s);
+}
+
+/** What is thrown across the water by a card, an answer or a keepsake: a short current, in the colours of whose it is. */
+function shots(g: G, s: Scene, act: Act): void {
+  for (const q of s.shots) {
+    const u = (s.clock - q.at) / q.secs;
+    if (u <= 0) continue;
+    const dx = q.to.x - q.from.x;
+    const way = swimway(q.from, { x: q.from.x + dx * 0.4, y: q.from.y - 26 }, { x: q.to.x - dx * 0.3, y: q.to.y - 10 }, q.to);
+    const head = way.len * clamp(u) ** 1.3;
+    current(g, way, Math.max(0, head - 190), Math.max(4, head), q.w * 0.3, q.w, LOOKS[act][q.hers ? "run" : "strike"], s.clock, { alpha: 1 - clamp((s.clock - q.at - q.secs) / 0.14) });
+  }
+}
+
+/** The ink over the board: the wave of each colour as it goes out, and what it leaves on whoever it takes hold of. */
+function ink(g: G, s: Scene): void {
+  const { m, clock } = s;
+  for (const q of s.glows) {
+    const a = s.actor(q.who);
+    if (a === undefined) continue;
+    const t = clock - q.at;
+    const on = smooth(0, 0.1, t) * (1 - smooth(0.5, 0.9, t));
+    const big = q.who === s.board.hunter?.fig;
+    if (q.kind === "blind") blinded(g, eyeOn(a), big ? 118 : 60, clock, on);
+    else scald(g, a, a.w * (big ? 0.6 : 0.92), a.h * (big ? 0.7 : 1), clock, on * (big ? 0.62 : 1));
+  }
+  for (const c of s.clouds) {
+    const t = clock - c.at;
+    // What Drift gives draws together before her, where its ghosts come from.
+    out(g, m, t, [IN_INK[c.colour]], c.colour === "drift" ? [{ x: m.maren.x + 90, y: m.maren.y + 50 }] : []);
+    if (c.colour === "glow") flash(g, m, t - 0.12);
+  }
 }
 
 /** What each blow takes, as it lands: over everything. */
