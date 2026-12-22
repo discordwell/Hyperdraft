@@ -54,6 +54,13 @@ describe("the Clerk", () => {
     expect(cuts(playIn({ ...next, hand: [duck] }, 0))).toEqual([]);
   });
 
+  it("does not sort the hand the rules count from: Office Security's net takes the card he drew last, whatever its name", () => {
+    const names = ["put_up_bars", "surprise", "found_you", "encore", "bump"] as const;
+    const f = foeFight(["clerk", "security"], names);
+    expect(read(f.s, f.game).enc.piles.hand.map((h) => h.uid)).toEqual(f.hand.slice(0, 4));
+    expect(lineOf(f, 1).foe?.holds).toEqual([f.hand[4]]);
+  });
+
   it("one that hides cuts too", () => {
     const f = foeFight(["clerk", "security"], ["put_up_bars", "duck"], { before: (es) => void Object.assign(es.enc, { caseId: pieceCaseId({ key: "a2_department" }) }) });
     expect(lineOf(f, 0).marks.map((m) => m.id)).toContain("hiding");
