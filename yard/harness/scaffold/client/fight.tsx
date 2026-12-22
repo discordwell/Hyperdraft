@@ -16,6 +16,7 @@ import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
+import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
@@ -92,33 +93,10 @@ function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "
   );
 }
 
-/** The Powers in play: each a small name that says what it does when pointed at. */
-function Powers(props: { readonly cards: readonly { readonly uid: number; readonly name: string; readonly text: string }[]; readonly x: number; readonly y: number }) {
-  return (
-    <div data-region="powers" className="col" style={{ position: "absolute", left: props.x, top: props.y, gap: 6, zIndex: "var(--z-live)" }}>
-      {props.cards.map((c) => <PowerTag key={c.uid} name={c.name} text={c.text} />)}
-    </div>
-  );
-}
-function PowerTag(props: { readonly name: string; readonly text: string }) {
-  const tip = useTip({ title: props.name, line: props.text });
-  return <span {...tip} className="display" style={{ display: "inline-flex", gap: 6, alignItems: "center", padding: "3px 10px", background: "var(--ink)", border: "1px solid var(--line)", borderRadius: 6 }}><Glyph name="act" size={16} />{props.name}</span>;
-}
-
 /** A foe where its figure stands: pointing at it says what its plate says. */
 function FigureTip(props: { readonly name: string; readonly line: string; readonly rect: Rect }) {
   const tip = useTip({ title: props.name, line: props.line });
   return <span {...tip} aria-hidden="true" style={at(props.rect)} />;
-}
-
-/** What the end of the turn leaves you with, from the engine's own count of what is coming. */
-function EndSays(props: { readonly hp: number; readonly takes: number }) {
-  const left = Math.max(0, props.hp - props.takes);
-  return (
-    <span data-region="end-says" className="display" style={{ position: "absolute", right: 20, bottom: 98, fontSize: "var(--fs-lg)", ...(left === 0 ? { color: "var(--hot)" } : {}) }}>
-      {props.takes === 0 ? "No damage" : left === 0 ? "You die" : <>Health {props.hp} &rarr; {left}</>}
-    </span>
-  );
 }
 
 /** What the held card would do to a foe: its health after, or that it falls. */
@@ -192,8 +170,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         }
         variant={o.run.tuning?.name ?? null}
       />
-      <Powers cards={enc.habits.map((h) => ({ uid: h.uid as unknown as number, name: h.name, text: h.text }))} x={l.stage.x + 16} y={l.stage.y + 16} />
-      <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />
+      <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={null} phone={box.form === "phone"} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + 16, maxWidth: l.stage.w / 2 }} />
+      <Plate plate={heroPlate(o, enc, v, hp, choice === null && end !== null)} name="You" rect={hero.plate} />
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
         const plate = enemyPlate(e, v, enc.intentsHidden);
@@ -225,7 +203,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           <Counter glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" onOpen={() => send({ kind: "drawer", open: "discard" })} />
         </div>
         {choice !== null && <ChoicePrompt choice={choice} />}
-        {choice === null && end !== null && <EndSays hp={hp} takes={enc.incoming.afterBlock} />}
         <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10 }}>
           <UndoButton />
           {done !== null ? (

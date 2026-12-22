@@ -163,6 +163,12 @@ export type Words = {
    * what reached health, as before.
    */
   readonly hitOnce?: true;
+  /**
+   * What a fight is called in rules text, a noun: "2 cards Exhausted this fight", "At the start of each fight, draw 2
+   * cards.". A game that gives it also has a trigger held to one turn said as a person says it, "At the start of turn 3",
+   * and turn 1 as the start of the fight. Absent: "encounter", and "At the start of your turn, if it is turn 3".
+   */
+  readonly encounter?: string;
   /** The run's money, as a noun after its count: "22 gold". Absent: "gold" (ask beast T4-money-words: prize money). */
   readonly money?: string;
   /**
@@ -336,6 +342,9 @@ export const passSaid = (pay: PassPay, w: Pick<Words, "money" | "health" | "hero
 
 /** The player's Block by the game's word for it. */
 export const blockWord = (w: Words): string => w.block ?? "Block";
+
+/** What the game calls a fight, mid-sentence (Words.encounter). */
+export const encounterWord = (w: Words): string => w.encounter ?? "encounter";
 
 /** A figure's health by the game's word for it, mid-sentence (Words.health). */
 export const healthWord = (w: Pick<Words, "health">): string => w.health ?? "HP";

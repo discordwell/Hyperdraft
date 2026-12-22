@@ -8,7 +8,7 @@ Draw 1 · Main phase (play Basics, evolve, attach one Energy, play Trainers, ret
 
 ## Win condition
 
-Take all 6 of your Prize cards. You take one each time you knock out an opposing Pokémon — so KOs *are* the score. Decking out and having an empty Bench when your Active is KO'd both also lose.
+Take all 6 of your Prize cards. A KO of an opposing Pokémon ex takes 2 Prizes; any other KO takes 1. Decking out and having an empty Bench when your Active is KO'd both also lose.
 
 ## One quirk to know
 

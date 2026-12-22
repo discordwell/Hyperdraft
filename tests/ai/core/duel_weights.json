@@ -1,0 +1,5 @@
+{
+  "weights": {
+    "default": {"life": 1.0, "hand": 0.2, "hand_value": 0.4, "grunts": 1.5}
+  }
+}

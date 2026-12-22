@@ -10,8 +10,42 @@ import type {
   CardData,
   LegalActionData,
   ActionType,
+  PendingChoice,
   PlayerActionRequest,
 } from '../types';
+
+/** The two Magic choices the board answers itself, by clicks on creatures. */
+export type CombatChoiceType = 'declare_attackers' | 'declare_blockers';
+
+/** One option of a combat choice as the server sends it (MTG-5): its id is
+ *  `<attacker>><defender>` or `<blocker>><attacker>`. */
+interface CombatOption {
+  id: string;
+  label?: string;
+  attacker_id?: string;
+  defender_id?: string;
+  blocker_id?: string;
+}
+
+/** The person's pending attack or block choice, or null. */
+export function combatChoiceOf(gameState: GameState | null, playerId: string | null): PendingChoice | null {
+  const choice = gameState?.pending_choice;
+  if (!choice || !playerId || choice.player !== playerId) return null;
+  return choice.choice_type === 'declare_attackers' || choice.choice_type === 'declare_blockers' ? choice : null;
+}
+
+function combatOptions(choice: PendingChoice): CombatOption[] {
+  return choice.options.filter((o): o is CombatOption => typeof o === 'object' && o !== null && 'id' in o);
+}
+
+/** The option ids a combat selection names, in the order they were made;
+ *  pairs the choice does not offer are left out. */
+export function combatOptionIds(choice: PendingChoice, picks: Map<string, string>): string[] {
+  const offered = new Set(combatOptions(choice).map((o) => o.id));
+  return Array.from(picks.entries())
+    .map(([mine, theirs]) => `${mine}>${theirs}`)
+    .filter((id) => offered.has(id));
+}
 
 // Auto-pass modes
 export type AutoPassMode =
@@ -25,9 +59,11 @@ export interface UIState {
   selectedCardId: string | null;
   selectedAction: LegalActionData | null;
 
-  // Combat
-  selectedAttackers: string[];
+  // Combat, answering the person's declare_attackers / declare_blockers
+  // choice. Both maps keep the order the picks were made in.
+  selectedAttackers: Map<string, string>; // attacker_id -> defender_id (a player or a planeswalker)
   selectedBlockers: Map<string, string>; // blocker_id -> attacker_id
+  pendingBlocker: string | null; // the blocker clicked, waiting for the attacker it blocks
 
   // Auto-pass settings
   autoPassMode: AutoPassMode;
@@ -65,10 +101,13 @@ interface GameStore {
   selectCard: (cardId: string | null) => void;
   selectAction: (action: LegalActionData | null) => void;
 
-  // Combat
+  // Combat: a click on a card while the person's attack or block choice is open
+  combatClick: (cardId: string) => void;
   toggleAttacker: (creatureId: string) => void;
-  setBlocker: (blockerId: string, attackerId: string | null) => void;
-  clearCombatSelections: () => void;
+  aimAttacker: (defenderId: string) => void;
+  selectBlocker: (creatureId: string) => void;
+  assignBlock: (attackerId: string) => void;
+  combatSelection: () => string[];
 
   // Auto-pass
   setAutoPassMode: (mode: AutoPassMode) => void;
@@ -88,17 +127,28 @@ interface GameStore {
   // Helpers
   getMyBattlefield: () => CardData[];
   getOpponentBattlefield: () => CardData[];
-  getOpponentId: () => string | null;
   isMyTurn: () => boolean;
   canAct: () => boolean;
   hasActionsOtherThanPass: () => boolean;
 }
 
+/**
+ * Whether `state` was built before the one shown, for the same match. A move's answer and the socket's push travel
+ * apart, so the state the bot's turn begins with can land after the prompt the bot's attack opened.
+ */
+function isOlder(state: GameState, shown: GameState | null): boolean {
+  return (
+    shown !== null && shown.match_id === state.match_id &&
+    shown.state_seq != null && state.state_seq != null && state.state_seq < shown.state_seq
+  );
+}
+
 const initialUIState: UIState = {
   selectedCardId: null,
   selectedAction: null,
-  selectedAttackers: [],
+  selectedAttackers: new Map(),
   selectedBlockers: new Map(),
+  pendingBlocker: null,
   autoPassMode: 'no_actions', // Default to smart auto-pass
   autoPassUntilTurn: null,
   autoPassStoppedReason: null,
@@ -130,17 +180,28 @@ function loadSavedConnection() {
   }
 }
 
+// The saved connection only restores a match after a reload; the store is
+// the page's truth. Where storage is blocked, reading `window.localStorage`
+// itself can throw, so both writes swallow the error and the match goes on.
 function saveConnection(matchId: string, playerId: string, isSpectator: boolean) {
   if (typeof window === 'undefined') return;
-  window.localStorage.setItem(
-    CONNECTION_STORAGE_KEY,
-    JSON.stringify({ matchId, playerId, isSpectator }),
-  );
+  try {
+    window.localStorage.setItem(
+      CONNECTION_STORAGE_KEY,
+      JSON.stringify({ matchId, playerId, isSpectator }),
+    );
+  } catch {
+    // Storage blocked: nothing to restore after a reload.
+  }
 }
 
 function clearSavedConnection() {
   if (typeof window === 'undefined') return;
-  window.localStorage.removeItem(CONNECTION_STORAGE_KEY);
+  try {
+    window.localStorage.removeItem(CONNECTION_STORAGE_KEY);
+  } catch {
+    // Storage blocked: nothing was saved.
+  }
 }
 
 const savedConnection = loadSavedConnection();
@@ -163,12 +224,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
   setConnected: (connected) => set({ isConnected: connected }),
 
   setGameState: (state) =>
-    set((prev) => ({
+    set((prev) => (isOlder(state, prev.gameState) ? prev : {
       gameState: state,
-      // Clear combat selections when phase changes
+      // A combat selection answers one choice: a new choice (or none) starts
+      // empty. A refused answer keeps the same choice open, and the picks.
       ui:
-        prev.gameState?.phase !== state.phase
-          ? { ...prev.ui, selectedAttackers: [], selectedBlockers: new Map() }
+        prev.gameState?.pending_choice?.id !== state.pending_choice?.id
+          ? { ...prev.ui, selectedAttackers: new Map(), selectedBlockers: new Map(), pendingBlocker: null }
           : prev.ui,
     })),
 
@@ -204,49 +266,93 @@ export const useGameStore = create<GameStore>((set, get) => ({
     })),
 
   // Combat
+  combatClick: (cardId) => {
+    const { gameState, playerId } = get();
+    const choice = combatChoiceOf(gameState, playerId);
+    if (!choice) return;
+    const options = combatOptions(choice);
+    if (choice.choice_type === 'declare_attackers') {
+      if (options.some((o) => o.attacker_id === cardId)) get().toggleAttacker(cardId);
+      else if (options.some((o) => o.defender_id === cardId)) get().aimAttacker(cardId);
+    } else if (options.some((o) => o.blocker_id === cardId)) {
+      get().selectBlocker(cardId);
+    } else if (options.some((o) => o.attacker_id === cardId)) {
+      get().assignBlock(cardId);
+    }
+  },
+
+  // A creature named in an attack option: on, aimed at the opposing player,
+  // or off.
   toggleAttacker: (creatureId) =>
     set((state) => {
-      const { selectedAttackers } = state.ui;
-      const newAttackers = selectedAttackers.includes(creatureId)
-        ? selectedAttackers.filter((id) => id !== creatureId)
-        : [...selectedAttackers, creatureId];
-      return {
-        ui: {
-          ...state.ui,
-          selectedAttackers: newAttackers,
-        },
-      };
-    }),
-
-  setBlocker: (blockerId, attackerId) =>
-    set((state) => {
-      const newBlockers = new Map(state.ui.selectedBlockers);
-      if (attackerId) {
-        newBlockers.set(blockerId, attackerId);
+      const choice = combatChoiceOf(state.gameState, state.playerId);
+      if (!choice) return state;
+      const attackers = new Map(state.ui.selectedAttackers);
+      if (attackers.has(creatureId)) {
+        attackers.delete(creatureId);
       } else {
-        newBlockers.delete(blockerId);
+        const mine = combatOptions(choice).filter((o) => o.attacker_id === creatureId);
+        const atPlayer = mine.find((o) => o.defender_id && state.gameState?.players[o.defender_id]);
+        const option = atPlayer ?? mine[0];
+        if (!option?.defender_id) return state;
+        attackers.set(creatureId, option.defender_id);
       }
-      return {
-        ui: {
-          ...state.ui,
-          selectedBlockers: newBlockers,
-        },
-      };
+      return { ui: { ...state.ui, selectedAttackers: attackers } };
     }),
 
-  clearCombatSelections: () =>
-    set((state) => ({
-      ui: {
-        ...state.ui,
-        selectedAttackers: [],
-        selectedBlockers: new Map(),
-      },
-    })),
+  // Aim the attacker picked last at a planeswalker (or back at the player).
+  aimAttacker: (defenderId) =>
+    set((state) => {
+      const choice = combatChoiceOf(state.gameState, state.playerId);
+      const last = Array.from(state.ui.selectedAttackers.keys()).pop();
+      if (!choice || !last) return state;
+      if (!combatOptions(choice).some((o) => o.id === `${last}>${defenderId}`)) return state;
+      const attackers = new Map(state.ui.selectedAttackers);
+      attackers.delete(last);
+      attackers.set(last, defenderId);
+      return { ui: { ...state.ui, selectedAttackers: attackers } };
+    }),
+
+  // A creature that can block: picked, waiting for its attacker; clicked
+  // again, unpicked and unassigned.
+  selectBlocker: (creatureId) =>
+    set((state) => {
+      if (state.ui.pendingBlocker === creatureId) {
+        const blockers = new Map(state.ui.selectedBlockers);
+        blockers.delete(creatureId);
+        return { ui: { ...state.ui, pendingBlocker: null, selectedBlockers: blockers } };
+      }
+      return { ui: { ...state.ui, pendingBlocker: creatureId } };
+    }),
+
+  // The picked blocker blocks this attacker; a second assignment replaces the first.
+  assignBlock: (attackerId) =>
+    set((state) => {
+      const choice = combatChoiceOf(state.gameState, state.playerId);
+      const blocker = state.ui.pendingBlocker;
+      if (!choice || !blocker) return state;
+      if (!combatOptions(choice).some((o) => o.id === `${blocker}>${attackerId}`)) return state;
+      const blockers = new Map(state.ui.selectedBlockers);
+      blockers.delete(blocker);
+      blockers.set(blocker, attackerId);
+      return { ui: { ...state.ui, selectedBlockers: blockers, pendingBlocker: null } };
+    }),
+
+  // The option ids Confirm sends through /choice.
+  combatSelection: () => {
+    const { gameState, playerId, ui } = get();
+    const choice = combatChoiceOf(gameState, playerId);
+    if (!choice) return [];
+    return combatOptionIds(
+      choice,
+      choice.choice_type === 'declare_attackers' ? ui.selectedAttackers : ui.selectedBlockers,
+    );
+  },
 
   // Build action request
   buildActionRequest: () => {
     const { playerId, ui } = get();
-    const { selectedAction, selectedAttackers, selectedBlockers } = ui;
+    const { selectedAction } = ui;
 
     if (!playerId || !selectedAction) return null;
 
@@ -264,24 +370,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (selectedAction.ability_id) {
       request.ability_id = selectedAction.ability_id;
       request.source_id = selectedAction.source_id || undefined;
-    }
-
-    // Add combat declarations
-    if (selectedAction.type === 'DECLARE_ATTACKERS' && selectedAttackers.length > 0) {
-      const opponentId = get().getOpponentId();
-      request.attackers = selectedAttackers.map((id) => ({
-        attacker_id: id,
-        defending_player: opponentId || '',
-      }));
-    }
-
-    if (selectedAction.type === 'DECLARE_BLOCKERS' && selectedBlockers.size > 0) {
-      request.blockers = Array.from(selectedBlockers.entries()).map(
-        ([blockerId, attackerId]) => ({
-          blocker_id: blockerId,
-          attacker_id: attackerId,
-        })
-      );
     }
 
     return request;
@@ -308,13 +396,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const { gameState, playerId } = get();
     if (!gameState || !playerId) return [];
     return gameState.battlefield.filter((c) => c.controller !== playerId);
-  },
-
-  getOpponentId: () => {
-    const { gameState, playerId } = get();
-    if (!gameState || !playerId) return null;
-    const opponents = Object.keys(gameState.players).filter((id) => id !== playerId);
-    return opponents[0] || null;
   },
 
   isMyTurn: () => {
@@ -373,6 +454,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
     // Can't auto-pass if not our turn to act
     if (!gameState || gameState.priority_player !== playerId) {
       return { shouldPass: false };
+    }
+
+    // A choice of ours is open: it is answered on /choice, and the server
+    // refuses a pass until it is ("Choose first: ...").
+    if (gameState.pending_choice && gameState.pending_choice.player === playerId) {
+      return { shouldPass: false, reason: 'Choice open' };
     }
 
     const hasOtherActions = gameState.legal_actions.some((a) => a.type !== 'PASS');

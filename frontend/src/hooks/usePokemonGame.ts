@@ -1,24 +1,119 @@
 /**
- * usePokemonGame Hook
+ * usePokemonGame: the Pokémon match the view draws, and the two ways the person answers it.
  *
- * Pokemon TCG-specific game actions and state management.
+ * The client computes no legality of its own. The server sends, at the person's own decision, every move the
+ * board may show (`mode_state.actions`, `offered_pokemon_actions`): the legal ones, and the refused ones with the
+ * engine's reason. Each carries the request that sends it. `send` posts one and resolves to the engine's answer
+ * (`{ ok, reason }`), which the kit's `useRefusal` shows at the control.
  */
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useGameStore } from '../stores/gameStore';
 import { useSocket } from './useSocket';
 import { matchAPI } from '../services/api';
-import type { CardData, PlayerData, ActionType, GameLogEntry } from '../types';
+import type { LogEntry, SubmitAnswer } from '../components/draft';
+import type { ActionType, CardData, GameState, PendingChoice, PlayerData } from '../types';
+
+/** The `/action` request a move is sent as (`pkm.py`'s `_request_for`). */
+export interface PKMRequest {
+  action_type: string;
+  card_id: string | null;
+  source_id: string | null;
+  /** `[target]`, then the Energy the move discards when it names them. */
+  targets: string[][];
+}
+
+/** One Energy a move discards. */
+export interface PKMDiscard {
+  id: string;
+  name: string;
+  /** The type code, as `CardData.attached_energy` gives it ("R", "W", ...). */
+  type: string;
+}
+
+/** One move the board may show: legal when `disabled_reason` is null. */
+export interface PKMOffer {
+  id: string;
+  /** The engine's move: PKM_PLAY_BASIC, PKM_EVOLVE, PKM_ATTACH_ENERGY, PKM_PLAY_ITEM, PKM_PLAY_SUPPORTER,
+   *  PKM_PLAY_STADIUM, PKM_RETREAT, PKM_USE_ABILITY, PKM_USE_STADIUM, PKM_ATTACK or PKM_END_TURN. */
+  type: string;
+  label: string;
+  payload: Record<string, unknown>;
+  request: PKMRequest;
+  disabled_reason: string | null;
+  /** An attack's damage to the opposing Active, after Weakness and Resistance. */
+  damage?: number | null;
+  /** The Energy this move discards, where the player chooses it. */
+  discard?: PKMDiscard[];
+}
+
+export interface PKMModeState {
+  actions: PKMOffer[];
+  /** The person's own open choice: each option that is a card, by option id. */
+  choice_cards: Record<string, CardData>;
+}
+
+export function pkmModeState(state: GameState | null | undefined): PKMModeState {
+  const mode = (state?.mode_state ?? {}) as Partial<PKMModeState>;
+  return { actions: mode.actions ?? [], choice_cards: mode.choice_cards ?? {} };
+}
+
+/** The seats, read from a state for one viewer. */
+export interface PKMSeats {
+  me: PlayerData | null;
+  opponent: PlayerData | null;
+  opponentId: string | null;
+  myActive: CardData | null;
+  opponentActive: CardData | null;
+  myBench: CardData[];
+  opponentBench: CardData[];
+  myDiscard: CardData[];
+  opponentDiscard: CardData[];
+}
+
+export function pkmSeats(state: GameState, playerId: string): PKMSeats {
+  const opponentId = Object.keys(state.players).find((id) => id !== playerId) ?? null;
+  return {
+    me: state.players[playerId] ?? null,
+    opponent: opponentId ? state.players[opponentId] ?? null : null,
+    opponentId,
+    myActive: state.active_pokemon?.[playerId] ?? null,
+    opponentActive: opponentId ? state.active_pokemon?.[opponentId] ?? null : null,
+    myBench: state.bench?.[playerId] ?? [],
+    opponentBench: opponentId ? state.bench?.[opponentId] ?? [] : [],
+    myDiscard: state.graveyard?.[playerId] ?? [],
+    opponentDiscard: opponentId ? state.graveyard?.[opponentId] ?? [] : [],
+  };
+}
+
+/** The game log as the kit's `ActionLog` reads it. */
+export function pkmLog(state: GameState | null | undefined): LogEntry[] {
+  return (state?.game_log ?? []) as LogEntry[];
+}
+
+/** The person's own open choice, or null. */
+export function myChoice(state: GameState, playerId: string): PendingChoice | null {
+  const choice = state.pending_choice as PendingChoice | null | undefined;
+  return choice && choice.player === playerId ? choice : null;
+}
+
+/** It is nobody's turn once the game is over. */
+export function isMyTurn(state: GameState | null | undefined, playerId: string | null): boolean {
+  return !!state && !!playerId && !state.is_game_over && state.active_player === playerId;
+}
 
 export function usePokemonGame() {
-  const store = useGameStore();
-  const {
-    matchId,
-    playerId,
-    gameState,
-    setGameState,
-    setError,
-  } = store;
+  const { matchId, playerId, gameState: storedState, setGameState, setError } = useGameStore();
+
+  // The store outlives a match. After Back to Draft and a new match it still holds the last game's state, whose
+  // players are not this match's, so the board drew nothing. A state from another match is cleared, and the
+  // view fetches this match's state.
+  const gameState = storedState && storedState.match_id === matchId ? storedState : null;
+  useEffect(() => {
+    if (storedState && storedState.match_id !== matchId) {
+      useGameStore.setState({ gameState: null });
+    }
+  }, [storedState, matchId]);
 
   const { isConnected } = useSocket({
     matchId: matchId || undefined,
@@ -27,226 +122,29 @@ export function usePokemonGame() {
     onError: (msg) => setError(msg),
   });
 
-  // Generic action sender
-  const sendPKMAction = useCallback(async (
-    actionType: ActionType,
-    opts: {
-      cardId?: string;
-      sourceId?: string;
-      targets?: string[][];
-    } = {}
-  ) => {
-    if (!playerId || !matchId) return;
-
-    const request = {
-      action_type: actionType,
+  /** Sends one offered move; resolves to the engine's answer. */
+  const send = useCallback(async (request: PKMRequest): Promise<SubmitAnswer> => {
+    if (!playerId || !matchId) return { ok: false, reason: 'No match' };
+    const result = await matchAPI.submitAction(matchId, {
+      action_type: request.action_type as ActionType,
       player_id: playerId,
-      card_id: opts.cardId,
-      source_id: opts.sourceId,
-      targets: opts.targets || [],
-    };
-
-    try {
-      const result = await matchAPI.submitAction(matchId, request);
-      if (result.success && result.new_state) {
-        setGameState(result.new_state);
-      } else if (!result.success) {
-        setError(result.message);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed');
-    }
-  }, [playerId, matchId, setGameState, setError]);
-
-  // Play a card from hand (basic Pokemon, trainer)
-  const playCard = useCallback((cardId: string) => {
-    sendPKMAction('PKM_PLAY_CARD' as ActionType, { cardId });
-  }, [sendPKMAction]);
-
-  // Attach energy to a Pokemon
-  const attachEnergy = useCallback((energyCardId: string, targetPokemonId: string) => {
-    sendPKMAction('PKM_ATTACH_ENERGY' as ActionType, {
-      cardId: energyCardId,
-      targets: [[targetPokemonId]],
+      card_id: request.card_id ?? undefined,
+      source_id: request.source_id ?? undefined,
+      targets: request.targets,
     });
-  }, [sendPKMAction]);
+    if (result.success && result.new_state) setGameState(result.new_state);
+    return { ok: result.success, reason: result.success ? null : result.message };
+  }, [playerId, matchId, setGameState]);
 
-  // Attack with active Pokemon
-  const attack = useCallback((attackIndex: number) => {
-    sendPKMAction('PKM_ATTACK' as ActionType, {
-      targets: [[String(attackIndex)]],
-    });
-  }, [sendPKMAction]);
+  /** Answers the person's open choice; resolves to the engine's answer. */
+  const submitChoice = useCallback(async (choiceId: string, selected: string[]): Promise<SubmitAnswer> => {
+    if (!playerId || !matchId) return { ok: false, reason: 'No match' };
+    const result = await matchAPI.submitChoice(matchId, choiceId, playerId, selected);
+    if (result.success && result.new_state) setGameState(result.new_state);
+    return { ok: result.success, reason: result.success ? null : result.message };
+  }, [playerId, matchId, setGameState]);
 
-  // Retreat active Pokemon
-  const retreat = useCallback((benchPokemonId: string) => {
-    sendPKMAction('PKM_RETREAT' as ActionType, {
-      targets: [[benchPokemonId]],
-    });
-  }, [sendPKMAction]);
+  const myTurn = useMemo(() => isMyTurn(gameState, playerId), [gameState, playerId]);
 
-  // Evolve a Pokemon
-  const evolve = useCallback((evolutionCardId: string, targetPokemonId: string) => {
-    sendPKMAction('PKM_EVOLVE' as ActionType, {
-      cardId: evolutionCardId,
-      sourceId: targetPokemonId,
-    });
-  }, [sendPKMAction]);
-
-  // Use a Pokemon's ability
-  const useAbility = useCallback((pokemonId: string) => {
-    sendPKMAction('PKM_USE_ABILITY' as ActionType, {
-      sourceId: pokemonId,
-    });
-  }, [sendPKMAction]);
-
-  // End turn
-  const endTurn = useCallback(() => {
-    sendPKMAction('PKM_END_TURN' as ActionType);
-  }, [sendPKMAction]);
-
-  // Check if it's my turn
-  const isMyTurn = useMemo((): boolean => {
-    if (!gameState || !playerId) return false;
-    return gameState.active_player === playerId;
-  }, [gameState, playerId]);
-
-  // Get my player data
-  const myPlayer = useMemo((): PlayerData | null => {
-    if (!gameState || !playerId) return null;
-    return gameState.players[playerId] || null;
-  }, [gameState, playerId]);
-
-  // Get opponent player data
-  const opponentPlayer = useMemo((): PlayerData | null => {
-    if (!gameState || !playerId) return null;
-    const oppId = Object.keys(gameState.players).find(id => id !== playerId);
-    return oppId ? gameState.players[oppId] : null;
-  }, [gameState, playerId]);
-
-  const opponentId = useMemo((): string | null => {
-    if (!gameState || !playerId) return null;
-    return Object.keys(gameState.players).find(id => id !== playerId) || null;
-  }, [gameState, playerId]);
-
-  // Get active Pokemon per player
-  const myActivePokemon = useMemo((): CardData | null => {
-    if (!gameState?.active_pokemon || !playerId) return null;
-    return gameState.active_pokemon[playerId] || null;
-  }, [gameState, playerId]);
-
-  const opponentActivePokemon = useMemo((): CardData | null => {
-    if (!gameState?.active_pokemon || !opponentId) return null;
-    return gameState.active_pokemon[opponentId] || null;
-  }, [gameState, opponentId]);
-
-  // Get bench per player
-  const myBench = useMemo((): CardData[] => {
-    if (!gameState?.bench || !playerId) return [];
-    return gameState.bench[playerId] || [];
-  }, [gameState, playerId]);
-
-  const opponentBench = useMemo((): CardData[] => {
-    if (!gameState?.bench || !opponentId) return [];
-    return gameState.bench[opponentId] || [];
-  }, [gameState, opponentId]);
-
-  // Stadium card
-  const stadiumCard = useMemo((): CardData | null => {
-    return gameState?.stadium_card || null;
-  }, [gameState]);
-
-  // Graveyard (discard pile) data
-  const myGraveyard = useMemo((): CardData[] => {
-    if (!gameState?.graveyard || !playerId) return [];
-    return gameState.graveyard[playerId] || [];
-  }, [gameState, playerId]);
-
-  const opponentGraveyard = useMemo((): CardData[] => {
-    if (!gameState?.graveyard || !opponentId) return [];
-    return gameState.graveyard[opponentId] || [];
-  }, [gameState, opponentId]);
-
-  // Game log
-  const gameLog = useMemo((): GameLogEntry[] => {
-    return gameState?.game_log || [];
-  }, [gameState]);
-
-  // Check if energy can be attached
-  const canAttachEnergy = useCallback((card: CardData): boolean => {
-    if (!isMyTurn || !myPlayer) return false;
-    if (myPlayer.energy_attached_this_turn) return false;
-    return card.types?.includes('ENERGY') || false;
-  }, [isMyTurn, myPlayer]);
-
-  // Check if a card can be played from hand
-  const canPlayCard = useCallback((card: CardData): boolean => {
-    if (!isMyTurn) return false;
-    const types = card.types || [];
-
-    // Basic Pokemon - can play if bench has room
-    if (types.includes('POKEMON') && card.evolution_stage === 'Basic') {
-      return (myBench.length < 5);
-    }
-
-    // Evolution - need a valid target on field
-    if (types.includes('POKEMON') && (card.evolution_stage === 'Stage 1' || card.evolution_stage === 'Stage 2')) {
-      return true; // Simplified - server validates
-    }
-
-    // Item trainer - always playable
-    if (types.includes('ITEM')) return true;
-
-    // Supporter - once per turn
-    if (types.includes('SUPPORTER')) {
-      return !myPlayer?.supporter_played_this_turn;
-    }
-
-    // Stadium - once per turn
-    if (types.includes('STADIUM')) return true;
-
-    // Energy - can attach once per turn
-    if (types.includes('ENERGY')) {
-      return !myPlayer?.energy_attached_this_turn;
-    }
-
-    return false;
-  }, [isMyTurn, myPlayer, myBench]);
-
-  return {
-    // State
-    gameState,
-    matchId,
-    playerId,
-    isConnected,
-    myPlayer,
-    opponentPlayer,
-    opponentId,
-    myActivePokemon,
-    opponentActivePokemon,
-    myBench,
-    opponentBench,
-    stadiumCard,
-    myGraveyard,
-    opponentGraveyard,
-    gameLog,
-
-    // Actions
-    playCard,
-    attachEnergy,
-    attack,
-    retreat,
-    evolve,
-    useAbility,
-    endTurn,
-
-    // Queries
-    isMyTurn,
-    canPlayCard,
-    canAttachEnergy,
-
-    // UI
-    setError,
-    error: store.ui.error,
-  };
+  return { gameState, matchId, playerId, isConnected, isMyTurn: myTurn, send, submitChoice, setError };
 }

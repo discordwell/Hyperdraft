@@ -13,7 +13,7 @@ import { TipButton } from "./Button.tsx";
 export const QUIET: CSSProperties = { background: "transparent", color: "inherit", border: "var(--stroke-hair) solid currentColor" };
 
 /** The main control of an ending: `label` is the game's ("Next video"), and the difficulty the next run plays is said after it. */
-export function AgainButton<G extends GameShape>(props: { readonly label: string; readonly difficulty: Difficulty; readonly send: Send<G>; readonly style?: CSSProperties | undefined }) {
+export function AgainButton<G extends GameShape>(props: { readonly label: string; readonly difficulty: Difficulty; readonly send: Send<G>; readonly className?: string | undefined; readonly style?: CSSProperties | undefined }) {
   const store = useStore();
   const on = DIFFICULTY_NAME[props.difficulty];
   return (
@@ -21,6 +21,7 @@ export function AgainButton<G extends GameShape>(props: { readonly label: string
       words={{ title: props.label, line: `Start a new run on ${on} now.` }}
       data-control="again"
       data-move-on="new-run"
+      className={props.className}
       style={props.style}
       onClick={() => props.send({ kind: "newRun", difficulty: props.difficulty, variant: store.currentSession()?.variant() ?? null, again: true })}
     >
@@ -30,9 +31,9 @@ export function AgainButton<G extends GameShape>(props: { readonly label: string
 }
 
 /** The quiet way to the new-run page, where the other difficulty is. */
-export function ChooseButton<G extends GameShape>(props: { readonly send: Send<G>; readonly style?: CSSProperties | undefined }) {
+export function ChooseButton<G extends GameShape>(props: { readonly send: Send<G>; readonly className?: string | undefined; readonly style?: CSSProperties | undefined }) {
   return (
-    <TipButton words={{ title: "Choose how hard", line: "Pick Regular or Hard, then start a run." }} data-control="choose-run" data-move-on="new-run" style={{ ...QUIET, ...props.style }} onClick={() => props.send({ kind: "newRunPage" })}>
+    <TipButton words={{ title: "Choose how hard", line: "Pick Regular or Hard, then start a run." }} data-control="choose-run" data-move-on="new-run" className={props.className} style={props.className === undefined ? { ...QUIET, ...props.style } : props.style} onClick={() => props.send({ kind: "newRunPage" })}>
       Choose how hard
     </TipButton>
   );

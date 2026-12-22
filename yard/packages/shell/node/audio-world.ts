@@ -10,8 +10,8 @@ import type { AudioWorld, DrawnBed } from "../src/audio/player.ts";
 /** What a take or a loop was drawn from: the table's own object, by identity. */
 export type Drawn = { readonly sound: AudioSound; readonly variant: number } | { readonly bed: DrawnBed };
 
-/** A source the page started: what it plays, when, and whether its path to the output is heard. */
-export type Started = { readonly drawn: Drawn | null; readonly at: number; readonly heard: boolean; readonly loop: boolean };
+/** A source the page started: what it plays, when, from how far in, how fast, and whether its path to the output is heard. */
+export type Started = { readonly drawn: Drawn | null; readonly at: number; readonly from: number; readonly rate: number; readonly heard: boolean; readonly loop: boolean };
 
 class Param {
   value: number;
@@ -126,10 +126,11 @@ export class RecordingWorld implements AudioWorld {
         const src = Object.assign(new Node("source"), {
           buffer: null as Buffer | null,
           loop: false,
+          playbackRate: new Param(1),
           onended: null as (() => void) | null,
-          start(at = world.now) {
+          start(at = world.now, from = 0) {
             const drawn = src.buffer?.drawn ?? null;
-            world.started.push({ drawn, at, heard: heardFrom(src, destination), loop: src.loop });
+            world.started.push({ drawn, at, from, rate: src.playbackRate.value, heard: heardFrom(src, destination), loop: src.loop });
             if (drawn !== null && "bed" in drawn) world.bedNodes.push({ what: drawn.bed, node: src, stopped: false });
           },
           stop() {

@@ -31,7 +31,7 @@ import type { Sym } from "../symbols.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
-import { defeatedWord, wordsOf } from "./words.ts";
+import { defeatedWord, encounterWord, wordsOf } from "./words.ts";
 import { kitHolds } from "../run/kit.ts";
 import { walkMove } from "../engine/walk.ts";
 
@@ -67,7 +67,7 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
 function junkText(leaves: "encounter" | "act" | "never", w: Words): string {
   switch (leaves) {
     case "encounter":
-      return "Leaves your deck when the encounter ends.";
+      return `Leaves your deck when the ${encounterWord(w)} ends.`;
     case "act":
       return `Leaves your deck when ${w.bossBeaten}.`;
     case "never":
@@ -350,15 +350,17 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
   const spent = trigger.on !== "cardSpent" ? null : trigger.when?.cond === "paired" ? "a Paired card" : trigger.when?.cond === "subjectHas" ? subjectCard(trigger.when.has) : null;
   const cond = trigger.when === null || spent !== null ? "" : `${conditionText(vtc, trigger.when)}, `;
   const only = trigger.effect.length === 1 ? trigger.effect[0] : undefined;
+  const words = wordsOf(tc.game);
   switch (trigger.on) {
     case "encounterStart":
       // Grit lasts the encounter (rule 73), so gaining it at the start is starting with it.
       if (cond === "" && only?.op === "gainGrit") {
         const grit = hitBonusStatus(statusTableOf(tc.game));
-        if (lasts(tc, grit)) return `Start each encounter with ${quantity(vtc, only.n, () => gameStatusName(tc.game, grit))}.`;
+        if (lasts(tc, grit)) return `Start each ${encounterWord(words)} with ${quantity(vtc, only.n, () => gameStatusName(tc.game, grit))}.`;
       }
-      return `At the start of each encounter, ${cond}${body}.`;
+      return `At the start of each ${encounterWord(words)}, ${cond}${body}.`;
     case "turnStart":
+      if (words.encounter !== undefined && trigger.when?.cond === "turnIs") return `At the start of ${trigger.when.turn === 1 ? `each ${words.encounter}` : `turn ${trigger.when.turn}`}, ${body}.`;
       return `At the start of your turn, ${cond}${body}.`;
     case "cardDrawn":
       if (cond === "" && only?.op === "setPaired") return sentence(body);
@@ -425,7 +427,7 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
       return mod.when === undefined ? sentence(change) : `${capitalize(conditionText(tc, mod.when))}, ${change}.`;
     }
     case "firstDrinkFree":
-      return "The first Drink card you play in each encounter adds no Drunk.";
+      return `The first Drink card you play in each ${encounterWord(wordsOf(tc.game))} adds no Drunk.`;
     case "hunchThreshold":
       return mod.n > 5 ? "Hunch never happens." : `Hunch needs ${mod.n} different symbols, not ${tuning.hunch.threshold}.`;
     case "floorRule": {

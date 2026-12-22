@@ -208,7 +208,21 @@ export const HIT_FLAGS: readonly HitFlag[] = ["cue", "loot", "lantern", "oath", 
  * `velvet` stops at 1 (2.10, promise 30), `receiver` stands up out of her when she is hit at 1 (promise 31), `rails` is a
  * rails' Bailiff on Velvet's account (LN633), `boss` an act's boss.
  */
-export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velvet" | "receiver" | "rails" };
+export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velvet" | "receiver" | "rails"; readonly habit?: FoeHabit };
+
+/**
+ * What one of the Management does to her skating for as long as it stands (`line/habits.ts`, its words from `habitTrait`).
+ * It is no move, so no turn of its cycle is without it:
+ * - `worms` (a Handful): in her bearings, `n` spins of each landing count for nothing;
+ * - `upLate` (Bedtime): its hits are `n` more for each turn she rides on, until she lands on it;
+ * - `hush` (Quiet Please): her `n`th trick of each turn scores nothing;
+ * - `unimpressed` (the Inspector): a landing under `n` does nothing to it;
+ * - `keeps` (Lost Property): it takes the last card left in her hand as her turn ends, `n` at most, until it falls;
+ * - `signs` (Old No): each turn a sign against the kind she played most in her last; each trick of that kind hits her for `n`.
+ */
+export type HabitKey = "worms" | "upLate" | "hush" | "unimpressed" | "keeps" | "signs";
+export const HABIT_KEYS: readonly HabitKey[] = ["worms", "upLate", "hush", "unimpressed", "keeps", "signs"];
+export type FoeHabit = { readonly does: HabitKey; readonly n: number };
 /** A Bailiff's debt data, `mech.debt` on his definition: the god whose coin he collects in (2.8). */
 export type FoeDebt = { readonly god: Kind };
 
@@ -290,7 +304,9 @@ export type LineState = {
   marked: boolean;
   /** For her next turn: a trick of the same kind as the one before it scores nothing (`cardop.ts` `staleKind`). */
   heckled: boolean;
-  /** Tricks a Wright holds out of her discard pile, by the Wright's uid. */
+  /** The kind of trick Old No's sign forbids this turn, or null (`habits.ts`). */
+  sign: Kind | null;
+  /** Tricks a Wright holds out of her discard pile, and cards Lost Property ate out of her hand, by the holder's uid. */
   seized: { readonly by: number; readonly uid: number }[];
   /** Each foe she landed on this turn. */
   landedOn: number[];
@@ -512,6 +528,18 @@ export type EndPrice = {
 /** A landing on one foe with its words (2.3, promise 3): "17 × 1.5 = 25. The Kick lets one go." */
 export type LandPrice = { readonly payload: string; readonly foe: number; readonly words: string; readonly landing: Landing; readonly letsGo: number };
 
+/**
+ * The Management's hold on her now: the spins its worms take off each landing; which trick of a turn scores nothing and
+ * whether that is the next one; the kind its sign forbids and what each costs; and the card it eats if she ends her turn
+ * now, by uid.
+ */
+export type ManagementView = {
+  readonly worms: number;
+  readonly hush: { readonly nth: number; readonly next: boolean } | null;
+  readonly sign: { readonly kind: Kind; readonly hits: number } | null;
+  readonly eats: number | null;
+};
+
 /** The line as a screen reads it (`observe`'s `mech.line`). */
 export type LineView = {
   /** `framed`: the foe who holds it in a frame, by uid; it scores only in a landing on that foe. */
@@ -527,6 +555,8 @@ export type LineView = {
   readonly marks: { readonly grabbedBy: number | null; readonly roped: boolean; readonly whistled: boolean; readonly sand: number; readonly marked: boolean; readonly heckled: boolean };
   /** The kind of trick that would score nothing now: the last one's, on a heckled turn. */
   readonly stale: Kind | null;
+  /** What the Management's foes standing now do to her (`line/habits.ts`). */
+  readonly management: ManagementView;
   readonly tricksThisTurn: number;
   readonly lands: readonly LandPrice[];
   readonly ride: EndPrice;

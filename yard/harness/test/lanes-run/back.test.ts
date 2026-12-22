@@ -1,4 +1,4 @@
-// The owner's "this is wrong, go back" (`yard back`, DESIGN 1.4), proved on a fixture run. `yard new` starts the game in
+// The owner's "this is wrong, go back" (`yard back`, DESIGN 1.4), proved on a fixture run. `yard stage-new` starts the game in
 // a scratch repository with a bare remote and the game's own lanes, its runs folder in that repository; `advance` runs every
 // stage in its lane; each workflow is the real shape script in the stub runtime (brief/test/runtime.ts), with stub agents
 // that do what a brief says about the lane and the late notes; the checks are the dry run's scripted registry. No agent
@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type AdvanceOptions, type AdvanceOut, type Launch, advance as advanceRun } from "../../cmd/advance.ts";
 import { main as backMain } from "../../cmd/back.ts";
-import { newGame } from "../../cmd/new.ts";
+import { newGame } from "../../cmd/stage-new.ts";
 import { main as noteMain } from "../../cmd/note.ts";
 import { readLateNotes } from "../../brief/late-notes.ts";
 import { recordedJudge } from "../../intake/judge.ts";
@@ -171,10 +171,10 @@ beforeAll(async () => {
   writeFileSync(join(root, "script.json"), "{}");
   harness.write("intake/carry.json", "{\n}\n");
   Object.assign(process.env, { YARD_WORKER_MD: worker, YARD_DRYRUN_STATE: join(dir, "state.json"), YARD_DRYRUN_SCRIPT: join(root, "script.json") });
-  // The run folder lives in the repository, as `yard new` keeps it: the scratch trunk's ignore line for it goes.
+  // The run folder lives in the repository, as `yard stage-new` keeps it: the scratch trunk's ignore line for it goes.
   writeFileSync(join(lanes.repo, ".gitignore"), "");
   git(lanes.repo, ["commit", "-qam", "runs are tracked"]);
-  // Git LFS for the art lines `yard new` proves with a test picture, as on a machine with `git lfs install`.
+  // Git LFS for the art lines `yard stage-new` proves with a test picture, as on a machine with `git lfs install`.
   for (const [k, v] of [["filter.lfs.clean", "git-lfs clean -- %f"], ["filter.lfs.smudge", "git-lfs smudge -- %f"], ["filter.lfs.process", "git-lfs filter-process"], ["filter.lfs.required", "true"]]) git(lanes.repo, ["config", k!, v!]);
   const said: string[] = [];
   const code = await newGame({
@@ -198,12 +198,12 @@ beforeAll(async () => {
     ],
     say: (l) => void said.push(l),
   });
-  if (code !== 0) throw new Error(`yard new: ${said.join("\n")}`);
-  report.push("## yard new", "", ...said.map((l) => `    ${l}`), "");
+  if (code !== 0) throw new Error(`yard stage-new: ${said.join("\n")}`);
+  report.push("## yard stage-new", "", ...said.map((l) => `    ${l}`), "");
 }, 120_000);
 
 describe.skipIf(spawnSync("git", ["lfs", "version"]).status !== 0)("the owner sends a fixture run back to the story, keeping the mechanic", () => {
-  it("yard new, then intake through the first stop", async () => {
+  it("yard stage-new, then intake through the first stop", async () => {
     const out = await toStop();
     expect(out.standing).toBe("at a stop");
     const s = readState(dir);

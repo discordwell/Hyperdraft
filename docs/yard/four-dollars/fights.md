@@ -510,12 +510,12 @@ A campaign train on the lake trestle, election eve · plate `case/coffee_in_the_
 
 *He is worth as much as the people clapping for him.*
 
-- **Says:** "Everyone clapping mends him 5, and puts 3 on his speech."
-- **Who:** Mayor Hale, 250. T1 he waves. Then in turn: a speech, 6, and 3 more for each other person in the room; and he turns to the crowd, who mend him 5 each. Two bandsmen (14) and two committee ladies (16) clap, and do nothing else. A Torpedo from the gun car. On even turns the train slows at a halt and one well-wisher (16) gets on, while fewer than six are aboard.
-- **Asks:** *Through the gun car*, boot or key 3. Then together *The paymaster's book, into his own microphone*, book or lens 5: the clapping stops, everyone who was clapping leaves, and nobody else gets on; and *Stop the train*, key or boot 4, on the trestle. Beat Hale.
+- **Says:** "Everyone clapping mends him 8, and puts 7 on his speech."
+- **Who:** Mayor Hale, 250. T1 he waves. Then in turn: a speech, 12, and 7 more for each other person in the room; and he cuts the ribbon, 15 twice. A bandsman (14) and a committee lady (16) clap, mending him 8 each a turn, and do nothing else. A Torpedo from the gun car. On even turns the train slows at a halt and a well-wisher (16) gets on, never more than two of them.
+- **Asks:** *Through the gun car*, boot or key 3. Then together *The paymaster's book, into his own microphone*, book or lens 4: the clapping stops, everyone who was clapping leaves, and nobody else gets on; and *Stop the train*, key or boot 4, on the trestle. Beat Hale.
 - **Pays:** the boss's prize, and the close the story has: the book is stamped ASHWORTH TRUST, and he steps off the platform into the lake like a man going home.
 - **Asks you:** the people who make him strong have done nothing. Clearing them works for a turn or two. The book works for good.
-- **Best:** clear the front pair, live through two turns, and read the book. **Wrong:** leave the band alone because it cannot hurt you. That speech is 21.
+- **Best:** clear the front pair, live through two turns, and read the book. **Wrong:** leave the band alone because it cannot hurt you. That speech is 47.
 - **Cost** 25 · Works today
 
 #### 30. Election Night
@@ -701,8 +701,8 @@ The City Hall elevator · plate `case/the_hill_account`, passing behind the cage
 *There's room for three, so the best man to have in the elevator is one who is no trouble.*
 
 - **Says:** "The car holds three. Drop a man, and the doors open for the next one."
-- **Who:** Cleo runs the car, and is not in it. Aboard: a tax clerk (14) who steps on your foot for 3, Alderman Fitch (30) and his cigar, 1 Shaken a turn, and a Precinct Dick. Then, one for each empty place: a Bouncer (34, 11), then four Torpedoes.
-- **Asks:** together *Eleventh floor*, key or boot 5, and *What the alderman is carrying*, lens or lips 3; if you drop him, it is in his coat and asks 2 more.
+- **Who:** Cleo runs the car, and is not in it. Aboard: a tax clerk (14) who steps on your foot for 3, Alderman Fitch (30) and his cigar, 1 Shaken a turn, and a Precinct Dick. Then, one for each empty place, as the turn ends: a Bouncer (34, 11), then four Torpedoes.
+- **Asks:** together *Eleventh floor*, key or boot 4, and *What Fitch is carrying*, lens or lips 4; if you drop him, it is in his coat and asks 2 more (once part 1 is in).
 - **Pays:** 16 to 24 gold, and a card one tier better.
 - **Rewards:** leaving people alone.
 - **Best:** Shaken on the Dick, and ride with the clerk. **Wrong:** clear the car, and go up with a Bouncer and two Torpedoes.
@@ -766,8 +766,8 @@ Registration day, the school in the Ninth Ward · plate `case/the_school_on_cabl
 *Five people have to get through the door, and no two of them are the same.*
 
 - **Says:** "Five voters, five different symbols."
-- **Who:** Honest Abe Zucker, ward heeler, 34, who is registering the graveyard. In turn he buys you a drink (1 Drunk) and votes a Repeater (18, 7), never more than three at once: the same man in a new hat. They stop when Zucker does. A Flatfoot on T2.
-- **Asks:** *Five voters*, one each of boot, lens, lips, key and book. Then *Strike the dead from the list*, book or lens 3.
+- **Who:** Honest Abe Zucker, ward heeler, 34, who is registering the graveyard. Two Repeaters (18, 8) are at the desk already. In turn he stands you a drink (1 Drunk) and, when no Repeater is left, votes one: the same man in a new hat. A Flatfoot on T3.
+- **Asks:** *Five voters*, one each of boot, lens, lips, key and book. Then together *Strike the dead from the list*, book or lens 3, and *Walk them out past Zucker*, boot or lips 3.
 - **Pays:** 14 to 20 gold, and you strike a name of your own: remove a card.
 - **Rewards:** mixed hands, and Hunch.
 - **Best:** two cards that show four symbols between them make a Hunch, and its wild is the fifth. All five through the door on one turn. **Wrong:** chase the Repeaters.
@@ -1214,7 +1214,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 
 **All of them** play by rules 1 to 8, and:
 
-- **The asks come down.** In Acts 2 and 3 an ordinary case asks 9 at most, all steps together, as Hard shows it, and no step more than 5. An opening, a midpoint or an elite asks 11 at most. Today those of Act 3 ask 11 to 15.
+- **The asks come down.** In Act 2 an ordinary case asks 9 at most, all steps together, as Hard shows it, and no step more than 5. An opening, a midpoint or an elite asks 11 at most. In Act 3 an ordinary case asks 11 at most too, and no step more than 6; Stop the Presses, the last car, the Dead Cart, Two Drunks, the Paddy Wagon and Coffee in the Jungle ask 9. (They asked 11 to 15. Played at 9, every one was closed in about two turns by careful and careless players alike, before anybody they put down could stand up again, for 6 health where 10 was hoped. At 11 it is three turns.)
 - **They stop arriving on the same turns.** 41 of 46 ordinary cases send their people on the same turns today.
   - *Somebody comes late,* on T4 or T5, as now: Closing Time at the Anchor, Ninth Street Shakedown, Sorkin Writes Everything Down, Two Drunks Swinging, The Ragman's Cart, Crates Off the Molly B., Rosa Hears Things, Glass Plates, The New Lamp, The Dead Cart.
   - *Everybody is here when you walk in,* the biggest of the late ones with them, and nobody comes later: Down in the Wine Cellar, The Shell Game, The Paddy Wagon, Coffee in the Jungle, Dips on the Trolley, The Hill Account, The Numbers Man, The Man in the Rain, The Last Car Up the Hill.
@@ -1367,17 +1367,18 @@ What you did for people, what you can prove, and what you let him have. All thre
 | Kid Donnelly | Down in the Third | Hits one person for 30 in Act 1, 45, 60. He never misses | boot |
 | Mr. Plumb | Two Undertakers | Takes away one person, no elite and no boss, with 20 health or less in Act 1, 30, 40; or anyone lying down, for good | lens |
 | Sparrow Quinn | Day Twenty | Scry 8, then draw 2 | lens |
-| Mrs. Abernathy | Mrs. Abernathy Goes In | 12 to everybody, 24 if you have had a drink this fight | book |
+| Mrs. Abernathy | Mrs. Abernathy Goes In | 12 to everybody, 24 if you are Drunk 1 or more | book |
 | Jimmy Zelenko | The Old Man's Last Box | Fills 3 on any step | key |
 | Captain Toomey | Too Heavy | Gets you out. The fight ends and pays nothing. Not at a boss | key |
-| Local 12 | Bread over the Wall | 30 Block, and it stays next turn | boot |
+| Local 12 | Bread over the Wall | 20 Block, and 20 more at the start of your next turn | boot |
 | Emil Ostrow | Glass Plates | Flash powder: nobody acts this turn | lens |
-| Judge Birdsall | The Judge's Private Bottle | One step takes any symbol for the rest of the fight | book |
+| Judge Birdsall | The Judge's Private Bottle | The step that asks the most takes any symbol for the rest of the fight | book |
 | Mrs. Sabo | The Wrong Husband | Heals 20 | lips |
 | Madame Zofia | Five at Table | Any card from your discard pile, or an Exhausted one, to your hand, free | lips |
 | Caspar Lund | The Client Wants to Go | Pays for one thing at the Fence, any price | book |
 | Lt. Strand | Strand at My Door | Arrests one person who is no elite and no boss | any |
 
+- **On the screen** they are calling cards in the left margin of the fight, named, with OWE YOU ONE over them. A press raises the man's card with what he does; a drag, or a press on somebody, throws it. Between fights they lie on the run's bar. The first two still to be made are Madame Zofia's (a pick out of a pile) and Caspar Lund's (the Fence).
 - **At the last boss** a favor you still hold can be spent tonight, or it stands up as a witness. In the Courtroom it swears the witness of its symbol whole. At the Ashworth House the ritual step of its symbol starts 2 full. On the Incline it fills 2 of a name.
 - **What it asks you:** Emil's flash in Act 2, when you are at 11 health, or a window dark in Act 3.
 

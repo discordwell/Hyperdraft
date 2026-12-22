@@ -5,6 +5,7 @@
 // one text function (bible part 3 section 2). `OpRegistry` is a mapped type,
 // so leaving an operation out of a game's rules is a type error.
 
+import type { DeckKind } from "./deck-kinds.ts";
 import type { Content, CaseDef, Goal, StepDef, Tuning } from "./content.ts";
 import type { Mechanics } from "./mechanic.ts";
 import type { EffectCtx, CaseProgress, EncounterState, Frame, GameState, RunState } from "./state.ts";
@@ -112,7 +113,7 @@ export type OpModule<K extends OpKind> = {
 export type OpRegistry = { readonly [K in OpKind]: OpModule<K> };
 
 /** Operations whose modules live in mechanics/case and mechanics/drink. */
-export type CaseOpKind = "fill" | "spendLimit" | "rewriteStep" | "advance" | "meter";
+export type CaseOpKind = "fill" | "spendLimit" | "rewriteStep" | "advance" | "meter" | "anySymbol";
 export type DrinkOpKind = "drink" | "setDrunk" | "addDrunk" | "restoreSymbols";
 export type CoreOpKind = Exclude<OpKind, CaseOpKind | DrinkOpKind>;
 export type CoreOps = { readonly [K in CoreOpKind]: OpModule<K> };
@@ -166,6 +167,8 @@ export type Game = {
   readonly statuses?: StatusTable;
   /** The game's words for what the chassis's sentences name (text/words.ts). Absent ones are the chassis's. */
   readonly words?: Partial<Words>;
+  /** The kinds of deck it means to be won with (deck-kinds.ts; read it by `deckKindsOf`). Beside `content`, so stating it moves no content hash. */
+  readonly deckKinds?: readonly DeckKind[];
 };
 
 /** The game with some of section 9's tuning numbers changed, for the playtest bots' forks. Content stays immutable. */

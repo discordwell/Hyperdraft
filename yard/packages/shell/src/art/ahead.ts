@@ -6,6 +6,7 @@
 
 import type { GameClient, GameShape } from "../game.ts";
 import { LOOK_MS, QUIET_LOOKS, awaited, hasCome, hasLanded } from "./coming.ts";
+import { filesOf } from "./resolve.ts";
 
 /** One picture on its way: whether it came, and a way to let it go. */
 export type Fetching = { readonly done: Promise<boolean>; cancel(): void };
@@ -119,7 +120,7 @@ export const sparing = (): boolean => (globalThis.navigator as { readonly connec
  * of every card, trophy and foe its wiki has a page of (`pages`, wiki/pages.ts), in the wiki's order.
  */
 export function plainOrder<G extends GameShape>(game: GameClient<G>, started: boolean, pages: Iterable<string>): readonly (string | null)[] {
-  const intro = started ? [] : (game.words.intro?.screens ?? []).map((s) => game.art.picture(s.picture));
+  const intro = started ? [] : (game.words.intro?.screens ?? []).flatMap((s) => filesOf(game.art, s.picture));
   const things = Array.from(pages, (page): readonly (string | null)[] => {
     const id = page.slice(2);
     if (page.startsWith("c:")) {
