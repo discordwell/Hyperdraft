@@ -40,7 +40,7 @@ import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { boutsNow, doorBars } from "./ops/build.ts";
 import { halvedNow, stoppedNow } from "./ops/clean.ts";
 import { guestNow } from "./ops/crowd.ts";
-import { asFright, creepedNow } from "./ops/dread.ts";
+import { creepedNow } from "./ops/dread.ts";
 import { jitteryTip } from "./ops/marks.ts";
 import { onCameraNow } from "./ops/show.ts";
 import type { AmountNow } from "./now.ts";
@@ -603,13 +603,6 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     // Scaffolding's better face: its rule, with its own bars at every door in place of the other copies'.
     if (op.ev === "scaffoldMore" && last !== undefined && last.ev === "scaffold") {
       last.text = `this fight, a shut door takes only the bars it needs, and puts up ${q(() => "")} more`;
-      last.ev = op.ev;
-      last.op = i;
-      continue;
-    }
-    // Lights Flicker's stack and its cash-in, one sentence, so its last words stay on the card in a full hand.
-    if (op.ev === "tickNow" && last !== undefined && last.ev === "creepLoose") {
-      last.text = `${last.text}, then turn it all into ${asFright(k)}`;
       last.ev = op.ev;
       last.op = i;
       continue;

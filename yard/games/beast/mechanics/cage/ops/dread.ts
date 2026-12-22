@@ -41,8 +41,9 @@
 // the cards that gave it so the parts add up to the share of the whole.
 
 import type { CountDef, EncSim, Json } from "../../../../../packages/core/src/index.ts";
+import { faceOf } from "../../../../../packages/core/src/index.ts";
 import type { CageState, CagePort, PoolCardEv, RuleCtx, ScalesCount, ThingView, TrophyKey } from "../../types.ts";
-import { POOL_WORDS, key } from "../../types.ts";
+import { CAGE, POOL_WORDS, key } from "../../types.ts";
 import { BAR, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
@@ -436,8 +437,8 @@ function shareWord(n: number): string {
   }
 }
 
-/** What a cash-in turns Creeped Out into, for its clause and the sentence that joins it to a stack (words.ts `cageCardText`): "three times the Fright". */
-export const asFright = (k: number): string => (k >= 200 ? `${shareWord(k)} the Fright` : `${k === 100 ? "" : `${shareWord(k).replace(/ of$/, "")} `}as much Fright`);
+/** What a cash-in turns Creeped Out into: "three times the Fright". */
+const asFright = (k: number): string => (k >= 200 ? `${shareWord(k)} the Fright` : `${k === 100 ? "" : `${shareWord(k).replace(/ of$/, "")} `}as much Fright`);
 
 /** A word's clause on a card, lower case; an aimed word said of `who`. */
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
@@ -457,8 +458,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "hauntTwo":
       return `this fight, every loose thing gains Creeped Out ${num} with each of your first 2 cards each turn`;
     case "tickNow":
-      // A3 r1 fixer (page.look-alike): "and is gone" read as the card leaving, beside Cold Spot's same opening.
-      return `turn the Creeped Out on every loose thing into ${asFright(k)}`;
+      return `turn all Creeped Out into ${asFright(k)}`;
     case "scareByCreep":
       return k === 100 ? `frighten ${who} 1 for each Creeped Out on it` : `frighten ${who} by ${shareWord(k)} its Creeped Out`;
     case "creepByFright":
@@ -604,6 +604,15 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
 const SHORT = 0.5;
 
 /**
+ * The most a cash-in kept in his hand (Lights Flicker) lands of a stack, in percent; 0 with none. Counted at the leaf with
+ * the landings the stack still has, so a search keeps the card until it runs a thing in (2026-12-22).
+ */
+function cashHeld(es: EncSim): number {
+  const at = es.enc.piles.hand.flatMap((h) => faceOf(es.game, es.run, h.uid)?.effect ?? []);
+  return Math.max(0, ...at.map((o) => (o.op === "mech" && o.id === CAGE && o.ev === "tickNow" && typeof o.n === "number" ? o.n : 0)));
+}
+
+/**
  * The family's state at a search's leaf, in health (value.ts `cageValue`; judge-buildable 5): the next two landings on
  * each loose thing, as far as its nerve left (Overnight Challenge's gives first, Double Feature's and Blackout Curtains'
  * landings more), less the panic the next landing puts past its nerve (none under Night Light, nor under Found Footage
@@ -618,6 +627,7 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
   const loose = es.enc.enemies.filter((e) => !s.inCage.includes(e.uid));
   if (loose.length === 0) return 0;
   const haunt = d.haunt.reduce((a, h) => a + h.n, 0);
+  const cash = cashHeld(es);
   let v = 0;
   let most = 0;
   for (const e of loose) {
@@ -625,7 +635,7 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
     most = Math.max(most, stack);
     const spooks = ctx.r.blackout ? s.spooked.filter((u) => u === e.uid).length : 0;
     const lands = (2 * stack + 3 * haunt) * (1 + spooks + d.doubleTick.length);
-    v += FOE_HP * Math.min(lands, e.hp);
+    v += FOE_HP * Math.min(lands + share(stack, cash), e.hp);
     const first = (stack + haunt) * (1 + spooks + d.doubleTick.length);
     const spills = ctx.r.night_light || (ctx.r.found_footage && loose.length > 1);
     if (!spills && first > e.hp) v -= BAR * (first - e.hp) * SHORT;
