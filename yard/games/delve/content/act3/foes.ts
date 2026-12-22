@@ -36,6 +36,8 @@ import type { Num } from "../hard.ts";
 import { hardBase, onEither } from "../hard.ts";
 import { holds } from "../kit.ts";
 import { RISE } from "../statuses.ts";
+import type { TurnOne } from "../turn-one.ts";
+import { slotOn } from "../turn-one.ts";
 
 // ---- the parts of a move -------------------------------------------------------------------------------------------
 
@@ -74,7 +76,7 @@ type Foe = {
   readonly hp: Num;
   readonly role: "regular" | "elite" | "boss";
   readonly moves: readonly Move[];
-  /** Moves its own rule makes (mechanics/course/foes), never in its order. */
+  /** Moves its own rule makes (mechanics/course/foes) or a fight opens it on (`turnOne`), never in its order. */
   readonly asides?: readonly Move[];
   /** Of its kind who come in together, each opens one move further on in its order. */
   readonly opensApart?: true;
@@ -142,12 +144,14 @@ const FOES = {
   hound: {
     name: "Stone Hound", hp: [48, 54], role: "regular",
     moves: [move("Bite", "bite", hit([11, 16])), move("Worry", "bite", hit([6, 8], 2)), move("Bay", "bite", hit([6, 8]), rise(2))],
+    asides: [move("Growl", null, rise(2))],
   },
   // New (2026-12-22, the foes' critic: nobody asked about the hand). He takes the best card she leaves in it each turn
   // (mechanics/course/foes/toll.ts), so he strikes hard enough at every move to be felled first or feared.
   toll: {
     name: "Toll-taker", hp: [135, 150], role: "regular",
     moves: [move("Cudgel", "club", hit([17, 24])), move("Two Knocks", "club", hit([9, 13], 2)), move("Boot", "fist", hit([14, 20]))],
+    asides: [move("Raise the Cudgel", null, guard(12))],
   },
   // New. A weak caller who brings a strong foe (B5.13-weak-caller): he sounds the King's call and a King's Miner comes,
   // one a call, while fewer than two stand; otherwise he jabs. Struck down, the calling stops.
@@ -194,11 +198,11 @@ export const ACT3_FOE_KEYS = Object.keys(FOES) as Act3Key[];
 export const act3FoeId = (key: Act3Key): EnemyId => enemyId(`delve_${key}`);
 
 /** The foes of one wave, front first, each on the move it opens on. */
-export function act3Slots(keys: readonly Act3Key[]): readonly EnemySlot[] {
+export function act3Slots(keys: readonly Act3Key[], turnOne: TurnOne = {}): readonly EnemySlot[] {
   return keys.map((key, i) => {
     const f: Foe = FOES[key];
     const nth = keys.slice(0, i).filter((k) => k === key).length % f.moves.length;
-    return { enemy: act3FoeId(key), cast: null, ownStep: null, ...(f.opensApart !== true || nth === 0 ? {} : { opensOn: actionId(`${key}_${nth + 1}`) }) };
+    return { enemy: act3FoeId(key), cast: null, ownStep: null, ...(f.opensApart !== true || nth === 0 ? {} : { opensOn: actionId(`${key}_${nth + 1}`) }), ...slotOn(turnOne[i]) };
   });
 }
 
