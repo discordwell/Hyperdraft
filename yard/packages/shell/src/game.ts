@@ -342,10 +342,11 @@ export type DesignBox = {
    */
   readonly form?: Form;
   /**
-   * How far the window reaches past the box at its sides, in design px, for a game whose stage is drawn out to them
-   * (`StageTable.bleeds`). Absent: the box is all there is.
+   * How far the window reaches past the box, in design px: at its sides for a game whose stage is drawn out to them
+   * (`StageTable.bleeds`), and above and below too in the phone form of one whose pages are (`GameClient.bleeds`), under
+   * a notch and a home bar: a place for scenery, where nothing is read or pressed. Absent: the box is all there is.
    */
-  readonly bleed?: { readonly left: number; readonly right: number };
+  readonly bleed?: { readonly left: number; readonly right: number; readonly top?: number; readonly bottom?: number };
 };
 
 export type ViewProps<G extends GameShape> = { readonly box: DesignBox; readonly model: ModelOf<G>; readonly send: Send<G> };
@@ -1471,6 +1472,11 @@ export type GameClient<G extends GameShape> = {
    * (`fx` and `between()` stop at 1440). Absent: the box stops at 1440 by 900 and stands in the middle, as it always did.
    */
   readonly fillsWindow?: boolean;
+  /**
+   * Whether its phone pages draw their scenery out to the window's edges: the box then says what lies past it
+   * (`DesignBox.bleed`) and does not clip. Absent: the box is clipped, and the page's ground stands round it.
+   */
+  readonly bleeds?: boolean;
   /**
    * How long a control that moves the game on stands in the open before it takes a press, in ms (ui/settle.ts): a click
    * meant for what stood there before goes nowhere. Absent: it takes one at once, as it always did.
