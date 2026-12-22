@@ -331,7 +331,8 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
   };
   const stop = (): boolean => spent(counter);
   const ranked = growUnderBeam(es, search, all, beam, rank, undefined, stop);
-  if (ranked === null) throw new Error(`leafValue: the defining module ${game.rules.mechanics.defining.id} offered no payload`);
+  // A turn that cannot end yet (Pelagic's stones wait for their colours): worth less than anything that goes on.
+  if (ranked === null) return { value: 10 * w.loss, payload: payloadsOf(game).none(es), kind: "unended" };
   let best: ScoredPayload = { value: value.get(ranked.payload)!, payload: ranked.payload };
   // The kill probe (HT-a item 1): a row that ends the fight pays only once it is whole, and its first cards rank below a
   // guard's on the leaf, so the beam dropped it (on the second game, the largest turns a search five times as wide found
