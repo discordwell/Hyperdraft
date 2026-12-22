@@ -7,7 +7,7 @@ import { begin } from "./begin.ts";
 import { K } from "./numbers.ts";
 import { bendTo, type Clipboard, doneBy, goal } from "./item.ts";
 import { bearing, chase, covers, inWake, PARTS, plot, tow } from "./plot.ts";
-import type { Block, Due, Ev, Fight, Foe, Gun, Item, Kind, Load, Mine, Wake } from "./state.ts";
+import type { Block, Due, Ev, Fight, Foe, Gun, Item, Kind, Load, Mine, Plan, Wake } from "./state.ts";
 import { type AtFight, type Count, HELD, type Kit } from "./verbs.ts";
 import { pocket } from "../rules/fight-door.ts";
 import type { FightSetup } from "../rules/fight-door.ts";
@@ -30,7 +30,7 @@ export type FightBook = {
 };
 
 /** What fires at what, and from where. */
-type Shot = { readonly gap: number; readonly reach: number; readonly close: boolean; readonly run: number; readonly count: number; readonly helm: number; readonly bx: number; readonly by: number; readonly again?: true };
+type Shot = { readonly gap: number; readonly reach: number; readonly close: boolean; readonly run: number; readonly count: number; readonly helm: number; readonly bx: number; readonly by: number; /** The way you were driving there. */ readonly h: number; readonly again?: true };
 /** What a card counts by of a shot, and whether the harm a wreck does not need goes on. */
 type Aim = Pick<Shot, "count" | "helm" | "run"> & { readonly over?: boolean };
 type Stamp = Pick<Ev, "at" | "by" | "act" | "side" | "close" | "aims" | "tar" | "m" | "again" | "answer" | "wake" | "card">;
@@ -107,6 +107,11 @@ export function rulesOf(book: FightBook) {
     decoy() {
       const e = drive(TRY, s.me.x, s.me.y, s.me.h, s.plan.len, s.plan.turn, s.helm.back === 1);
       plot(s, kinds, { reach, most }, { x: e.x[e.n]!, y: e.y[e.n]!, h: e.h[e.n]! });
+      for (const f of s.foes) f.plan = cut(f.plan, s.helm.zone);
+    },
+    zone() {
+      for (const f of s.foes) f.plan = cut(f.plan, 1);
+      s.helm.zone = (s.helm.zone ?? 0) + 1;
     },
     recall(n) {
       const back = s.helm.went.filter((uid) => s.gone.includes(uid) && !kitOf(s, uid).helm.some((u) => u.v === "recall")).slice(-n);
@@ -172,6 +177,11 @@ export function rulesOf(book: FightBook) {
   // -------------------------------------------------------------------------
   // Who aims at you, and what stands between.
 
+  /** The first half of a course, or the half of that. */
+  const cut = (p: Plan, times = 0): Plan => (times === 0 ? p : { ...p, len: r3(p.len / 2 ** times), turn: r3(p.turn / 2 ** times) });
+  /** The course of a driver that follows, to a place. */
+  const tail = (s: Fight, f: Foe, x: number, y: number): Plan => cut(chase(f, kindOf(f), x, y), s.helm.zone);
+
   /** What stands between two places and takes the honks for what is behind it. */
   function between(s: Fight, x1: number, y1: number, x2: number, y2: number, but: Foe | null): Foe | null {
     let found: Foe | null = null;
@@ -197,7 +207,7 @@ export function rulesOf(book: FightBook) {
       const k = kindOf(f);
       const guns = bearing(f, k);
       if (guns.length === 0) continue;
-      const p = k.wish === "follow" ? chase(f, k, x, y) : f.plan;
+      const p = k.wish === "follow" ? tail(s, f, x, y) : f.plan;
       const b = k.chain ? PARTS[chain.indexOf(f)]! : course(HERS, f, p);
       if (guns.some((u) => covers(b, k.r, u, x, y, K.BODY)) && (guns.some((u) => u.side === "touch") || k.chain || between(s, b.x[b.n]!, b.y[b.n]!, x, y, f) === null)) at.add(f.id);
     }
@@ -210,10 +220,10 @@ export function rulesOf(book: FightBook) {
   };
   /** Those who follow are drawn to where your drive would end now. */
   function follow(s: Fight): void {
-    const tail = s.foes.filter((f) => kindOf(f).wish === "follow");
-    if (tail.length === 0) return;
+    const them = s.foes.filter((f) => kindOf(f).wish === "follow");
+    if (them.length === 0) return;
     const e = drive(TRY, s.me.x, s.me.y, s.me.h, s.plan.len, s.plan.turn, s.helm.back === 1);
-    for (const f of tail) f.plan = chase(f, kindOf(f), e.x[e.n]!, e.y[e.n]!);
+    for (const f of them) f.plan = tail(s, f, e.x[e.n]!, e.y[e.n]!);
   }
   /** Who aims at you in the turn that is being ended. */
   let aimed: ReadonlySet<string> = new Set();
@@ -230,6 +240,7 @@ export function rulesOf(book: FightBook) {
     f.hp = Math.max(0, f.hp - dmg);
     ev.push({ ...e, t: "hit", to: f.id, dmg, hp: f.hp });
     if (f.hp > 0) return;
+    s.wrecks++;
     ev.push({ t: "dies", to: f.id, x: f.x, y: f.y, ...(e.at === undefined ? {} : { at: e.at }), ...(e.by === undefined ? {} : { by: e.by }), ...(e.act === undefined ? {} : { act: e.act }) });
     // One that was driven into is in pieces; any other wreck stays where it is, on a road where they do.
     if (book.acts[s.act - 1]?.wrecks && e.card !== "ram" && !f.towed && !kindOf(f).chain) s.blocks.push({ id: f.id, kind: f.kind, r: kindOf(f).r * 0.9, x: f.x, y: f.y, h: f.h });
@@ -268,7 +279,7 @@ export function rulesOf(book: FightBook) {
     if (!foe || alarm === 0) return;
     const gap = Math.hypot(foe.x - s.me.x, foe.y - s.me.y) - kindOf(foe).r;
     for (let i = 0; i < alarm && foe.hp > 0; i++) {
-      honk(s, side, foe, { gap, reach: 99, close: gap <= K.CLOSE, run: 0, count: 0, helm: 0, bx: s.me.x, by: s.me.y }, ev, { ...(e.at === undefined ? {} : { at: e.at }), ...(e.act === undefined ? {} : { act: e.act }), by: "me", answer: 1 });
+      honk(s, side, foe, { gap, reach: 99, close: gap <= K.CLOSE, run: 0, count: 0, helm: 0, bx: s.me.x, by: s.me.y, h: s.me.h * RAD }, ev, { ...(e.at === undefined ? {} : { at: e.at }), ...(e.act === undefined ? {} : { act: e.act }), by: "me", answer: 1 });
     }
     unload(s, side);
   }
@@ -289,34 +300,45 @@ export function rulesOf(book: FightBook) {
     const m = (at ? K.AIMS : 1) * (tar ? (f.tarBy ?? 2) : 1) * pent;
     const z: Stamp = { ...e, side, close: c.close, ...(at ? { aims: at } : {}), ...(tar ? { tar } : {}), ...(c.again ? { again: 1 } : {}) };
     if (beam && c.gap <= K.REACH && !c.again) hurtFoe(s, f, (K.SMALL + s.drill) * m * (c.close ? 2 : 1), ev, { ...z, m: m * (c.close ? 2 : 1), card: "small" });
-    let push = 0;
+    let push = beam && c.gap <= K.REACH && !c.again ? loaded(s, "nudge") : 0;
+    let along = false;
     let crash = 1;
     let pile = 0;
+    let ditch: Kit["ditch"] = 0;
+    const whole = f.hp === f.max;
+    const hello = Math.max(1, ...s.ports[side].map((l) => { const n = kitOf(s, l.c); return n.helloSide ? n.hello : 1; }));
     let hooked = false;
     let spun = false;
     const over = s.ports[side].some((l) => kitOf(s, l.c).over === 2);
     const hers = sideOf(f.x, f.y, f.h, c.bx, c.by);
     const open = honksFrom(f, hers);
     for (const [l, k, w] of acts(s, side)) {
-      if (k.stays || (k.hold > 0 && l.old === undefined) || (c.again && k.again === 0) || (beam && c.gap > c.reach)) continue;
+      if (k.stays || (side === "stern" && !k.rear) || (k.hold > 0 && l.old === undefined) || (c.again && k.again === 0) || (beam && c.gap > c.reach)) continue;
       if (l.f === undefined && k.then.length > 0) tongue.run(hands(s), k.then);
       l.f = 1;
-      const by = m * (c.close ? k.close : 1) * (open ? 1 : k.blind);
+      const by = m * (c.close ? k.close : 1) * (open ? 1 : k.blind) * (whole ? Math.max(hello, k.hello) : 1);
+      const stood = f.hp > 0;
       const behind = k.through > 0 ? lineBehind(s, f, c.bx, c.by).slice(0, k.through === 1 ? 1 : 99) : [];
       shoot(s, k, w, f, { ...c, over }, by, ev, { ...z, m: by, card: l.c });
+      if (stood && f.hp <= 0 && k.parts > 0) {
+        s.more += k.parts;
+        if (k.partsBack) l.keep = 1;
+      }
       for (const o of behind) {
         const looks = aimed.has(o.id);
         const mo = (looks ? K.AIMS : 1) * (o.tar === s.turn ? (o.tarBy ?? 2) : 1) * pent;
         shoot(s, k, w, o, { ...c, over }, mo, ev, { ...e, side, m: mo, card: l.c, ...(looks ? { aims: looks } : {}) });
       }
-      push += k.push;
+      push += k.push + Math.round((k.sling * Math.abs(s.plan.turn)) / 90);
+      along ||= k.along;
+      ditch = Math.max(ditch, k.ditch) as Kit["ditch"];
       crash = Math.max(crash, k.crash);
       pile += k.pile;
       if (k.spin > 0 && (l.spin === undefined || k.spin === 2)) { l.spin = 1; spun = !spun; }
       if (k.tow > 0 && (l.tow === undefined || k.tow === 2)) { l.tow = 1; hooked = true; }
       if (k.mute > 0 && f.hp > 0) hush(f, k.mute === 2 ? "all" : hers, ev, { ...z, card: l.c });
     }
-    if (push > 0 && f.hp > 0) shove(s, f, Math.atan2(f.y - c.by, f.x - c.bx), push, { crash, pile }, ev, z);
+    if (push > 0 && f.hp > 0) shove(s, f, along ? c.h : Math.atan2(f.y - c.by, f.x - c.bx), push, { crash, pile, ditch }, ev, z);
     if (spun && f.hp > 0 && !kindOf(f).chain) { f.h = norm(f.h + 180); ev.push({ ...z, t: "spin", to: f.id, h: f.h }); }
     if (hooked && f.hp > 0 && !kindOf(f).chain) { f.towed = side; ev.push({ ...z, t: "hook", to: f.id }); }
   }
@@ -354,6 +376,8 @@ export function rulesOf(book: FightBook) {
     if (of === "met") return f.met ?? 0;
     if (of === "passes") return s.passes;
     if (of === "bite") return worst(s, f);
+    if (of === "wrecks") return s.wrecks;
+    if (of === "duds") return Object.keys(s.cards).filter((uid) => !steers(s, uid)).length;
     if (of === "bites") return s.foes.reduce((n, o) => n + (at.has(o.id) ? worst(s, o) : 0), 0);
     return SIDES.reduce((n, side) => n + s.ports[side].length, of === "aboard" ? s.helm.n : 0);
   }
@@ -381,7 +405,7 @@ export function rulesOf(book: FightBook) {
       hurtFoe(s, f, dmg, ev, { ...e });
       if (c.over) carry(s, f, dmg - had, ev, e);
     }
-    const burn = k.burn + (once > 0 ? rule(s, "hot") : 0) + (k.kindle > 0 ? k.kindle * s.foes.filter((o) => o.hp > 0 && o.burn > 0).length : 0);
+    const burn = k.burn + (once > 0 ? rule(s, "hot") : 0) + (k.fuse ? (once + s.drill) * k.times : 0) + (k.kindle > 0 ? k.kindle * s.foes.filter((o) => o.hp > 0 && o.burn > 0).length : 0);
     if (burn > 0 && k.spread > 0) for (const o of s.foes) if (o !== f && o.hp > 0 && Math.hypot(o.x - f.x, o.y - f.y) <= k.spread) alight(o, k.burn, ev, e);
     if (f.hp <= 0) return;
     alight(f, burn, ev, e);
@@ -410,10 +434,10 @@ export function rulesOf(book: FightBook) {
   }
   const has = (s: Fight, what: "haze" | "fuelWide" | "litterAll"): boolean => SIDES.some((side) => s.ports[side].some((l) => kitOf(s, l.c)[what]));
   /** What the cards that stay in the sides add up to. */
-  const loaded = (s: Fight, what: "save" | "heavy" | "fuel" | "glare" | "litter"): number => SIDES.reduce((n, side) => s.ports[side].reduce((m, l) => m + kitOf(s, l.c)[what], n), 0);
+  const loaded = (s: Fight, what: "save" | "heavy" | "fuel" | "glare" | "litter" | "nudge"): number => SIDES.reduce((n, side) => s.ports[side].reduce((m, l) => m + kitOf(s, l.c)[what], n), 0);
 
   /** How a shove crashes: how many times as hard, and what each crash adds to every later one. */
-  type Force = { readonly crash: number; readonly pile: number; /** What each space costs you, when it is you that is shoved. */ readonly me?: number };
+  type Force = { readonly crash: number; readonly pile: number; /** Who misses a turn for it. */ readonly ditch?: Kit["ditch"]; /** What each space costs you, when it is you that is shoved. */ readonly me?: number };
   /** What can stand in the way of another, and be shoved on by it. */
   type Body = Foe | Block | "me";
   const placeOf = (s: Fight, o: Body): { x: number; y: number } => (o === "me" ? s.me : o);
@@ -460,11 +484,26 @@ export function rulesOf(book: FightBook) {
     };
     ev.push({ ...e, t: "crash", to: idOf(f), n: left, x: cx, y: cy, ...(met === null ? {} : { from: idOf(met) }) });
     s.pile += how.pile;
+    seen(s, e);
+    for (const o of how.ditch === 2 ? [f, met] : how.ditch === 1 && met === null ? [f] : []) {
+      if (o === null || !isFoe(o) || isHeavy(o)) continue;
+      o.plan = { len: 0, turn: 0 };
+      o.halted = s.turn;
+      ev.push({ ...e, t: "stop", to: o.id });
+      hush(o, "all", ev, e);
+    }
     crash(f);
     if (met !== null) crash(met);
     ignite(s, [f, met].filter((o): o is Foe => o !== null && isFoe(o)), ev, e);
     if (met === null) return;
     if ((!isFoe(met) || met.hp > 0) && !isHeavy(met)) slide(s, met, dir, left, how, ev, e);
+  }
+  /** The most any card in the ship has of something. */
+  const best = (s: Fight, what: "plow" | "sweep" | "witness" | "hang" | "seat" | "feud"): number => Math.max(0, ...SIDES.flatMap((side) => s.ports[side].map((l) => kitOf(s, l.c)[what])));
+  /** Somebody saw that crash. */
+  function seen(s: Fight, e: Stamp): void {
+    const eye = best(s, "witness");
+    if (eye === 2 || (eye === 1 && (e.act ?? 0) > 0)) s.more++;
   }
   /** With fuel on the road a crash is a fire. */
   function ignite(s: Fight, crashed: readonly Foe[], ev: Ev[], e: Stamp): void {
@@ -484,8 +523,8 @@ export function rulesOf(book: FightBook) {
     const keep = SIDES.some((at) => s.ports[at].some((l) => { const n = kitOf(s, l.c).loader; return n === 2 || (n === 1 && at === side); }));
     s.ports[side] = s.ports[side].flatMap((l): Load[] => {
       if (l.f === undefined) return [l];
-      const { f: _f, tow: _t, spin: _s, w, ...rest } = l;
-      if (keep && !kitOf(s, l.c).once) return [w === undefined ? rest : { ...rest, w: 0 }];
+      const { f: _f, tow: _t, spin: _s, keep: stays, w, ...rest } = l;
+      if ((keep || stays) && !kitOf(s, l.c).once) return [w === undefined ? rest : { ...rest, w: 0 }];
       discard(s, l.c);
       return [];
     });
@@ -501,7 +540,7 @@ export function rulesOf(book: FightBook) {
     const b = drive(MINE, me.x, me.y, me.h, p.len, p.turn, back);
     const half = back ? b.n / 2 : b.n;
     const prow = Math.max(rule(s, "bull"), ...s.ports.bow.map((l) => kitOf(s, l.c).prow));
-    const plow = Math.max(0, ...SIDES.flatMap((side) => s.ports[side].map((l) => kitOf(s, l.c).plow)));
+    const [plow, sweep] = [best(s, "plow"), best(s, "sweep")];
     const rammed = new Set<string>();
     const far = (side: Side): number => Math.max(1, ...s.ports[side].map((l) => kitOf(s, l.c).far));
     const reachOf = { port: K.REACH * far("port"), starboard: K.REACH * far("starboard") };
@@ -562,12 +601,17 @@ export function rulesOf(book: FightBook) {
       }
       if (stopped) break;
       for (const q of s.mines) {
-        if (q.dead || q.mine) continue;
+        if (q.dead || (q.mine && sweep === 0)) continue;
         const dx = q.x - x;
         const dy = q.y - y;
         const along = dx * c + dy * sn;
-        if (dx * dx + dy * dy < 0.72) { stand(k); boom(s, q, null, ev, at(k)); hurtMe(s, q.hit, q.x, q.y, ev, { ...at(k), card: "mine" }); }
-        else if (along <= 0 && along > -K.HALF && Math.abs(dy * c - dx * sn) <= K.REACH) boom(s, q, null, ev, { ...at(k), card: "small" });
+        const off = Math.abs(dy * c - dx * sn);
+        if (sweep > 0 && (dx * dx + dy * dy < 0.72 || (sweep === 2 && Math.abs(along) <= K.HALF && off <= K.CLOSE))) {
+          boom(s, q, null, ev, { ...at(k), card: "sweep" });
+          s.saved += q.hit;
+        } else if (q.mine) continue;
+        else if (dx * dx + dy * dy < 0.72) { stand(k); boom(s, q, null, ev, at(k)); hurtMe(s, q.hit, q.x, q.y, ev, { ...at(k), card: "mine" }); }
+        else if (along <= 0 && along > -K.HALF && off <= K.REACH) boom(s, q, null, ev, { ...at(k), card: "small" });
       }
       for (const f of s.foes) {
         if (f.hp <= 0 || f.towed || passed.has(f.id)) continue;
@@ -583,7 +627,7 @@ export function rulesOf(book: FightBook) {
         if (s.item.who === f.id && s.item.side === side && gap <= K.CLOSE) pays(s, ev, at(k));
         const from = { x: f.x, y: f.y };
         const wall = between(s, x, y, f.x, f.y, f);
-        const shot: Shot = { gap, reach: reachOf[side], close: gap <= K.CLOSE, run: k * b.ds, count, helm: s.helm.n, bx: x, by: y };
+        const shot: Shot = { gap, reach: reachOf[side], close: gap <= K.CLOSE, run: k * b.ds, count, helm: s.helm.n, bx: x, by: y, h: b.h[k]! };
         ev.push({ ...at(k), t: "pass", to: f.id, side, gap: r3(gap) });
         if (wall) ev.push({ ...at(k), t: "cover", to: wall.id, from: f.id });
         honk(s, side, wall ?? f, shot, ev, at(k));
@@ -621,6 +665,12 @@ export function rulesOf(book: FightBook) {
     frontAndBack(s, ev, b, last, count, at(b.n));
     for (const side of SIDES) unload(s, side);
     if (count >= 3) s.more += rule(s, "parade");
+    const [hang, seat] = [count >= K.HANG ? best(s, "hang") : 0, best(s, "seat")];
+    s.top += Math.min(1, hang);
+    const under = s.foes.filter((f) => f.hp > 0 && aimed.has(f.id)).length;
+    const louder = (hang === 2 ? 1 : 0) + (seat === 2 ? under : Math.min(seat, under));
+    s.drill += louder;
+    if (louder > 0) ev.push({ ...at(b.n), t: "drill", n: s.drill });
   }
   /** The examiner's item is done: it pays at once what a fight can hold, and the rest when the fight is won. */
   function pays(s: Fight, ev: Ev[], e: Stamp): void {
@@ -648,14 +698,16 @@ export function rulesOf(book: FightBook) {
   /** Whatever is near her when she is there is shoved away, the nearest last, so that there is room for it to go. */
   function burst(s: Fight, ev: Ev[], e: Stamp): void {
     let by = 0;
+    let ditch: Kit["ditch"] = 0;
     for (const side of SIDES) for (const [l, k] of acts(s, side)) {
       if (k.burst === 0) continue;
       by += k.burst;
+      ditch = Math.max(ditch, k.ditch) as Kit["ditch"];
       l.f = 1;
     }
     if (by === 0) return;
     const gap = (f: Foe): number => Math.hypot(f.x - s.me.x, f.y - s.me.y) - kindOf(f).r;
-    for (const f of s.foes.filter((o) => o.hp > 0 && gap(o) <= K.NEAR).sort((p, q) => gap(q) - gap(p))) if (f.hp > 0) shove(s, f, Math.atan2(f.y - s.me.y, f.x - s.me.x), by, { crash: 1, pile: 0 }, ev, e);
+    for (const f of s.foes.filter((o) => o.hp > 0 && gap(o) <= K.NEAR).sort((p, q) => gap(q) - gap(p))) if (f.hp > 0) shove(s, f, Math.atan2(f.y - s.me.y, f.x - s.me.x), by, { crash: 1, pile: 0, ditch }, ev, e);
   }
   /** The front honks once she is there, at everything in line; what was in the back lies along the way she came. */
   function frontAndBack(s: Fight, ev: Ev[], b: Drive, last: number, passed: number, e: Stamp): void {
@@ -669,7 +721,15 @@ export function rulesOf(book: FightBook) {
         return a > 0 ? [[a, f]] : [];
       }).sort((p, q) => p[0] - q[0]);
       ev.push({ ...e, t: "bow", n: line.length });
-      for (const [a, f] of line) honk(s, "bow", between(s, me.x, me.y, f.x, f.y, f) ?? f, { gap: a - kindOf(f).r, reach: 99, close: false, run: last * b.ds, count: count++, helm: s.helm.n, bx: me.x, by: me.y }, ev, e);
+      for (const [a, f] of line) honk(s, "bow", between(s, me.x, me.y, f.x, f.y, f) ?? f, { gap: a - kindOf(f).r, reach: 99, close: false, run: last * b.ds, count: count++, helm: s.helm.n, bx: me.x, by: me.y, h: me.h * RAD }, ev, e);
+    }
+    // And the back at everything in line behind.
+    if (s.ports.stern.some((l) => kitOf(s, l.c).rear)) {
+      const line = s.foes.flatMap((f): [number, Foe][] => {
+        const a = f.hp > 0 ? ahead(me.x, me.y, (me.h + 180) * RAD, f.x, f.y, kindOf(f).r, K.FRONT) : -1;
+        return a > 0 ? [[a, f]] : [];
+      }).sort((p, q) => p[0] - q[0]);
+      for (const [a, f] of line) honk(s, "stern", between(s, me.x, me.y, f.x, f.y, f) ?? f, { gap: a - kindOf(f).r, reach: 99, close: false, run: last * b.ds, count: count++, helm: s.helm.n, bx: me.x, by: me.y, h: me.h * RAD }, ev, e);
     }
     // Every card left in the hand flies out behind her.
     const litter = loaded(s, "litter");
@@ -680,7 +740,7 @@ export function rulesOf(book: FightBook) {
       s.mines.push({ ...at, hit: litter + s.drill, mine: 1 });
       ev.push({ t: "mine", ...at, by: "me", at: r3(j / b.n) });
     }
-    const laid = s.ports.stern.filter((l) => !kitOf(s, l.c).stays);
+    const laid = s.ports.stern.filter((l) => !kitOf(s, l.c).stays && !kitOf(s, l.c).rear);
     if (laid.length === 0) return;
     const p: number[] = [];
     for (let i = 0; i <= last; i++) p.push(r3(b.x[i]!), r3(b.y[i]!));
@@ -747,7 +807,7 @@ export function rulesOf(book: FightBook) {
     return { end, into, slides };
   }
   /** How many times as hard drivers hit each other. */
-  const feud = (s: Fight): number => Math.max(1, ...SIDES.flatMap((side) => s.ports[side].map((l) => kitOf(s, l.c).feud)));
+  const feud = (s: Fight): number => Math.max(1, best(s, "feud"));
   /** A driver honks at you from a place, unless smoke or another ship is in between: whether you were hit. */
   function honkedAt(s: Fight, f: Foe, x: number, y: number, hit: number, ev: Ev[], e: Stamp): boolean {
     const wall = between(s, x, y, s.me.x, s.me.y, f);
@@ -788,6 +848,7 @@ export function rulesOf(book: FightBook) {
         if (into === null || (into !== "me" && !isFoe(into))) continue;
         const { x, y } = placeOf(s, into);
         ev.push({ ...e(last), t: "crash", to: into === "me" ? "me" : into.id, from: f.id, x: r3((f.x + x) / 2), y: r3((f.y + y) / 2) });
+        seen(s, e(last));
         if (into === "me") hurtMe(s, hit, f.x, f.y, ev, e(last), f);
         else hurtFoe(s, into, hit * blame, ev, e(last));
         stops({ ...e(last), by: idOf(into) });
@@ -826,6 +887,7 @@ export function rulesOf(book: FightBook) {
     if (into !== null && into !== "me" && !isFoe(into)) {
       const e: Stamp = { at: r3(last / b.n), act };
       ev.push({ ...e, t: "crash", to: f.id, from: into.id, x: r3((f.x + into.x) / 2), y: r3((f.y + into.y) / 2) });
+      seen(s, e);
       stops({ ...e, by: into.id });
       ignite(s, [f], ev, e);
       if (f.hp <= 0) return;
@@ -885,7 +947,7 @@ export function rulesOf(book: FightBook) {
       if (part === 0) tow(course(HERS, f, f.plan), chain);
       if (f.hp <= 0) continue;
       // It goes where you are now, unless something stopped it.
-      if (kindOf(f).wish === "follow" && f.tar !== s.turn + 1 && f.halted !== s.turn) f.plan = chase(f, kindOf(f), s.me.x, s.me.y);
+      if (kindOf(f).wish === "follow" && f.tar !== s.turn + 1 && f.halted !== s.turn) f.plan = tail(s, f, s.me.x, s.me.y);
       f.len = Math.max(kindOf(f).run[0], f.plan.len);
       driveFoe(s, f, part >= 0 ? PARTS[part]! : course(HERS, f, f.plan), ev, act);
     }
@@ -913,6 +975,8 @@ export function rulesOf(book: FightBook) {
     for (const f of s.foes) if (kindOf(f).parks) f.open = f.open === 1 ? 0 : 1;
     for (const d of s.due) if (d.turn <= s.turn) enter(s, d);
     s.due = s.due.filter((d) => d.turn > s.turn);
+    s.drill -= s.fade;
+    s.fade = 0;
     s.helm = { turn: 0, thrust: 0, n: 0, skid: 0, back: 0, went: [] };
     s.plan = { len: s.me.len, turn: 0, swing: 0 };
     s.gone.push(...s.hand);
@@ -960,7 +1024,7 @@ export function rulesOf(book: FightBook) {
     const s: Fight = {
       fight: setup.group, act: setup.act, turn: 1, rng: (Math.imul(setup.seed, 2654435761) ^ 0x51ed27) | 0, hp: setup.hull, max: setup.hullMax,
       me: { x: -7, y: 0, h: 0, len: 5 }, plan: { len: 5, turn: 0, swing: 0 }, helm: { turn: 0, thrust: 0, n: 0, skid: 0, back: 0, went: [] },
-      ports: { port: [], starboard: [], bow: [], stern: [] }, drill: 0, pile: 0, passes: 0, saved: 0, top: K.TOP, more: 0, skin: 0,
+      ports: { port: [], starboard: [], bow: [], stern: [] }, drill: 0, pile: 0, fade: 0, wrecks: 0, passes: 0, saved: 0, top: K.TOP, more: 0, skin: 0,
       cards: Object.fromEntries(setup.deck.map((c) => [c.uid, { ...c }])), draw: [], hand: [], gone: [], out: [],
       arts: setup.artifacts.map((h) => h.id), artifacts: setup.artifacts.map((h) => ({ ...h, counts: { ...h.counts } })), rules: { ...setup.rules },
       foes: [], due: [], wakes: [], mines: [], blocks: [], item: { kind: "spot", x: 0, y: 0, h: 0, last: 0, pay: [], worth: 0, done: "no" }, n: 0, foesMax: 0, earned: [],

@@ -12,6 +12,8 @@ export const K = {
   FRONT: 8,
   /** How far behind the ship it hits a honk still goes. */
   BEHIND: 6,
+  /** So many ships passed in one drive teach her something. */
+  HANG: 2,
   /** How near a ship must be to where your drive ends to be shoved off. */
   NEAR: 3,
   /** The small horns both sides carry without a card. */
