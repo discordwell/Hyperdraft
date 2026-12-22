@@ -10,8 +10,9 @@
 // - The whistle: the light on the engine. A card marked flies from the hand onto its flatcar and back when lifted; it
 //   couples from there onto its car; a car knocked loose, uncoupled or pulled off is struck and its card flies to where
 //   it goes. Drag stamps the caboose, Heat the engine. A foe felled is left behind: it falls away, the train never stops.
-// - The train's own motion (rail/scenery.ts) hears three cues: `pass` as the turn ends and the cars run, `highball` in
-//   its place when the whistle is blown, held a moment while the train gathers speed, and `car` as each car's turn comes.
+// - The train's own motion (rail/scenery.ts) hears four cues: `pass` as the first car of a run is about to fire,
+//   `highball` as the whistle is blown, held a moment while the train gathers speed, `car` as each car's turn comes, and
+//   `ran` as the last has fired.
 // - Block, statuses, healing and arrivals are the template's; the page cuts where a fight starts or ends, the day turns
 //   or the run ends.
 //
@@ -22,6 +23,7 @@
 import type { EnemyView, GameEvent, Observation, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, CueTable, FigureId, LogEntry, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { KINDS as CARDS } from "../mechanics/train/cards.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { BLOCK, FIG, ZONE, cardKind } from "./shape.tsx";
@@ -114,33 +116,40 @@ function actorOf(block: Block<LtEvent>, within: readonly Block<LtEvent>[], at: A
   return row.find((e) => named(e) === block.label) ?? null;
 }
 
-/** A car's fire: its card's pose, then its shot at the foes it hits, else a held beat. */
-function carBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
+/** The car blocks beside `b`, in the order they fire: one run of the train, or the cars a card or a turn's end sets off. */
+const carsBeside = (b: Block<LtEvent>, within: readonly Block<LtEvent>[]): readonly Block<LtEvent>[] => within.at(-1)?.children.filter((x): x is Block<LtEvent> => isBlock(x) && x.block === BLOCK.car) ?? [b];
+
+/** A car's fire: its card's pose, then its shot at the foes it hits, else a held beat; the first of a run starts the pass. */
+function carBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
   const flatcar = Number(b.label);
   const who = FIG.car(flatcar);
   const fire = b.children.findLast((x): x is Mech => !isBlock(x) && isTrain(x) && x.ev === "fire");
   const card = fire?.about?.card as number | undefined;
   const pose: Beat = { beat: "pose", who, pose: (card === undefined ? null : kindOf(card, at)) ?? "fire" };
   const shot = shotAt(who, foesHit(flat(b)));
-  return [{ beat: "scenery", cue: "car", who, n: flatcar }, pose, shot ?? { beat: "hold", ms: 200 }];
+  const cars = carsBeside(b, within);
+  return [...(cars[0] === b ? [{ beat: "scenery", cue: "pass", n: cars.length } as Beat] : []), { beat: "scenery", cue: "car", who, n: flatcar }, pose, shot ?? { beat: "hold", ms: 200 }];
 }
 
 function playBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
   const card = playedCard(b);
   const kind = card === null ? null : kindOf(card, at);
   const shot = shotAt(FIG.hero, foesHit(flat(b, BLOCK.car)));
-  // A card that runs the train from the hand (Open Her Up): the whistle blows as it is played.
-  if (b.children.some((x) => isBlock(x) && x.block === BLOCK.car)) return [{ beat: "scenery", cue: "highball", ms: WHISTLE_MS }, ...(kind === null ? [] : [{ beat: "pose", who: FIG.hero, pose: kind } as Beat]), ...(shot === null ? [] : [shot])];
+  // A card that runs the whole train from the hand (Open Her Up): the whistle blows as it is played.
+  if (kind !== null && runsTrain(kind)) return [{ beat: "scenery", cue: "highball", ms: WHISTLE_MS }, ...(kind === null ? [] : [{ beat: "pose", who: FIG.hero, pose: kind } as Beat]), ...(shot === null ? [] : [shot])];
   return [...(kind === null ? [] : [{ beat: "pose", who: FIG.hero, pose: kind } as Beat]), ...(shot === null ? [] : [shot])];
 }
+
+/** Whether a card's Play is a highball (Open Her Up's "Highball now"). */
+const runsTrain = (kind: string): boolean => (CARDS as Readonly<Record<string, (typeof CARDS)[keyof typeof CARDS] | undefined>>)[kind]?.played[0]?.some((a) => a.do === "highball") ?? false;
 
 /** How long the train gathers speed at a highball before its first car fires. */
 export const WHISTLE_MS = 480;
 
-/** The turn's end: the light on the engine, and the train told to run, or to run hard where the whistle was blown. */
+/** The turn's end: the light on the engine, and the whistle where it was blown. */
 function endBeats(b: Block<LtEvent>): readonly Beat[] {
   const hard = flat(b).some((e) => isTrain(e) && e.ev === "highball");
-  return [{ beat: "turn", who: FIG.engine }, hard ? { beat: "scenery", cue: "highball", ms: WHISTLE_MS } : { beat: "scenery", cue: "pass" }];
+  return [{ beat: "turn", who: FIG.engine }, ...(hard ? [{ beat: "scenery", cue: "highball", ms: WHISTLE_MS } as Beat] : [])];
 }
 
 /** A foe's act: the light on it, then its blow at the cars its act takes off (loose, hook, pull), else at Daisy. */
@@ -238,11 +247,12 @@ function eventBeats(e: LtEvent, at: At): readonly Beat[] {
 export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
     if (cue.t === "event") return eventBeats(cue.event, at);
-    if (cue.t !== "block" || cue.edge !== "start") return [];
+    if (cue.t !== "block") return [];
     const b = cue.block;
+    if (cue.edge === "end") return b.block === BLOCK.car && carsBeside(b, cue.within).at(-1) === b ? [{ beat: "scenery", cue: "ran" }] : [];
     switch (b.block) {
       case BLOCK.car:
-        return carBeats(b, at);
+        return carBeats(b, cue.within, at);
       case "play":
         return playBeats(b, at);
       case "enemyAct":

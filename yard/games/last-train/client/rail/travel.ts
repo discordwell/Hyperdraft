@@ -1,0 +1,90 @@
+// How fast the train goes, and how far it has gone: one number the land, the wheels and the smoke all read, so the rods
+// always pump at the ground's own pace. Pure but for its own state; the frame times are the shell's (stage/scenery.ts).
+//
+// It cruises while the player thinks, runs quicker while the turn's cars fire, and at a highball gathers speed until the
+// land blurs, holds it while the cars run, and settles again. A long train is heavy: it takes longer to gather and longer
+// to settle, and each car feels the pull after the one before it (`rushAt`).
+
+import { CRUISE, HARD, RUN } from "./parts.ts";
+
+/** Ms to gather a highball's speed and to lose it again, for a train of no cars, and what each car adds. */
+const GATHER = { ms: 420, car: 26 } as const;
+const SETTLE = { ms: 1500, car: 90 } as const;
+const RUN_UP = 260;
+const RUN_DOWN = 700;
+/** Without a word that the cars have fired, a run ends this long after its last one. */
+const LAST_CAR = 1600;
+/** How long the pull is remembered: long enough for the last car of the longest train to feel it. */
+const KEPT = 1600;
+
+export class Travel {
+  way = 0;
+  clock = 0;
+  pace = 1;
+  private cars = 0;
+  /** What the train is doing: cruising, running (its cars fire) or running hard. */
+  private doing: "cruise" | "run" | "hard" = "cruise";
+  private from = 1;
+  private since = 0;
+  private until = Number.POSITIVE_INFINITY;
+  private readonly past: { readonly at: number; readonly rush: number }[] = [];
+
+  load(cars: number): void {
+    this.cars = cars;
+  }
+
+  private turn(to: "cruise" | "run" | "hard"): void {
+    this.doing = to;
+    this.from = this.pace;
+    this.since = this.clock;
+  }
+
+  whistle(): void {
+    this.turn("hard");
+    this.until = this.clock + 6000;
+  }
+
+  /** A car is about to fire: the train runs quicker, or goes on running hard. */
+  car(): void {
+    if (this.doing === "cruise") this.turn("run");
+    this.until = this.clock + LAST_CAR;
+  }
+
+  ran(): void {
+    if (this.doing !== "cruise") this.turn("cruise");
+    this.until = Number.POSITIVE_INFINITY;
+  }
+
+  /** A fight opens at speed, and settles as the camera comes to rest. */
+  open(pace: number): void {
+    this.pace = pace;
+    this.turn("cruise");
+  }
+
+  step(dt: number): void {
+    this.clock += dt;
+    if (this.clock >= this.until) this.ran();
+    const u = (ms: number): number => Math.min(1, (this.clock - this.since) / ms);
+    const goal = this.doing === "hard" ? HARD : this.doing === "run" ? RUN : 1;
+    const ms = this.doing === "hard" ? GATHER.ms + GATHER.car * this.cars : this.doing === "run" ? RUN_UP : this.from > RUN + 0.2 ? SETTLE.ms + SETTLE.car * this.cars : RUN_DOWN;
+    const k = u(ms);
+    // Gathering starts slow and bites; settling lets go at once and trails off.
+    const e = this.doing === "cruise" ? 1 - (1 - k) ** 2.2 : k * k * (3 - 2 * k);
+    this.pace = this.from + (goal - this.from) * e;
+    this.way += CRUISE * this.pace * dt;
+    this.past.push({ at: this.clock, rush: this.rush });
+    while (this.past.length > 2 && this.past[0]!.at < this.clock - KEPT) this.past.shift();
+  }
+
+  /** 0 at a run's pace and under, 1 at a highball's height. */
+  get rush(): number {
+    return Math.max(0, Math.min(1, (this.pace - RUN) / (HARD - RUN)));
+  }
+
+  /** The rush `ago` ms ago: what a car down the line feels now. */
+  rushAt(ago: number): number {
+    const at = this.clock - ago;
+    for (let i = this.past.length - 1; i >= 0; i--) if (this.past[i]!.at <= at) return this.past[i]!.rush;
+    return this.past[0]?.rush ?? 0;
+  }
+}

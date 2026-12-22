@@ -1,0 +1,79 @@
+// What the train's motion is made of (scenery.ts puts it together): how the train is going this frame, which every part
+// draws from, and what each part is. The land (land.ts) goes by under the train, the running gear (gear.ts) turns under
+// the painted engine and cars, the smoke (smoke.ts) streams back over them, and the ride (ride.ts) sways each vehicle.
+//
+// The train heads left, so everything of the land goes to the right. Lengths are stage px unless said. A frame that is
+// not `moving` (motion off, a frozen page) is the rest picture: `way`, `clock` and `rush` 0, the same whenever taken.
+
+import type { Container } from "pixi.js";
+import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import type { SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
+import type { Running } from "../scene.tsx";
+
+/** A figure of the scene where it stands this frame, its ride counted: the middle of its foot, and its size. */
+export type Standing = { readonly id: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly turn: number };
+
+export type Going = {
+  readonly moving: boolean;
+  /** Ms since the frame before (0 at rest), and the motion's own clock: it stands while the page's does. */
+  readonly dt: number;
+  readonly clock: number;
+  /** How far the land has gone by at the rail since the page opened, in px at the train's largest size (`scale` 1). */
+  readonly way: number;
+  /** Px a ms the rail goes by now, at `scale` 1. */
+  readonly speed: number;
+  /** `speed` over the cruising speed: 1 while the player thinks, up to `HARD` at a highball's height. */
+  readonly pace: number;
+  /** 0 cruising to 1 at a highball's height: what blurs, streaks and throws sparks. */
+  readonly rush: number;
+  /** How large the train is drawn against its largest (1): the land on the rail is drawn to the same scale. */
+  readonly scale: number;
+  /** The rail's row. */
+  readonly rail: number;
+  readonly view: SceneryView;
+  readonly page: Running["page"];
+  readonly act: 1 | 2 | 3;
+  /** The Heat in the boiler, and how that burns: 0 cold to 1, half way at 8. */
+  readonly heat: number;
+  readonly fire: number;
+  readonly engine: Standing;
+  /** Every figure on the stage, the engine among them. */
+  readonly standing: readonly Standing[];
+};
+
+/** The engine and tender's length at the train's largest size on the desk (layout.tsx `ENGINE_MOST`): `scale` 1. */
+export const FULL_ENGINE = 557;
+/** Px a ms the rail goes by at `scale` 1 while the player thinks. */
+export const CRUISE = 0.4;
+/** A highball's pace at its height, and a run's as the turn's cars fire. */
+export const HARD = 3.6;
+export const RUN = 1.7;
+
+/** The land: every layer of the act's place, going by. */
+export type Land = {
+  /** Behind the train, and in front of it (what passes between it and the eye: thin and quick, never over a plate). */
+  readonly back: Container;
+  readonly front: Container;
+  /** The act now standing; the pictures it starts to load. */
+  place(act: 1 | 2 | 3): readonly Promise<unknown>[];
+  /** Whether the act's pictures are in, so it can stand in the painted backdrop's place. */
+  ready(): boolean;
+  draw(g: Going): void;
+  destroy(): void;
+};
+
+/** The running gear: wheels, rods and whatever carries a foe on the rails, on each figure's own drawing. */
+export type Gear = {
+  dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, g: Going): void;
+  destroy(): void;
+};
+
+/** The smoke, the steam, the sparks and the dust, behind the figures and over them. */
+export type Smoke = {
+  readonly back: Container;
+  readonly front: Container;
+  draw(g: Going): void;
+  /** The whistle blown, a car fired: a burst where it happened, now. */
+  burst(kind: "whistle" | "fire" | "knock", at: Standing): void;
+  destroy(): void;
+};
