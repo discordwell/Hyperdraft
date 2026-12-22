@@ -1,16 +1,29 @@
 import { defineGame } from '../../module';
 import { Painting } from '../../kit';
+import { slug } from '../../kit/Inspect';
 import { Board } from './Board';
 import { beat, tell } from './beats';
-import { DEPTH_NAMES, type Card, type DepthsBoard } from './board';
+import { DEPTH_NAMES, isBoat, sideOf, type Card, type DepthsBoard } from './board';
 import { Face } from './Face';
-import { Hidden, Path } from './Screens';
+import { DoorSea, Hidden, Path } from './Screens';
+import { Price } from './signs';
 import TERMS from './terms.json';
 import './depths.css';
 
 const reaches = (c: Card) => (c.top === undefined || c.floor === undefined ? '' : c.top === c.floor ? `${DEPTH_NAMES[c.top]} only` : `${DEPTH_NAMES[c.top]} to ${DEPTH_NAMES[c.floor]}`);
 const paid = ([t, s]: readonly [number, number]) => [t && `${t} ${t === 1 ? 'Torpedo' : 'Torpedoes'}`, s && `${s} Sonar`].filter(Boolean).join(' and ') || 'nothing';
 const KINDS: Partial<Record<Card['kind'], string>> = { order: 'Order', standing: 'Standing order: it stays', mine: 'Mine', boat: 'Boat' };
+
+/** How a boat in the water stands, in words: who sees it, and whether it can still fire. */
+function stands(card: Card, id: string, board: DepthsBoard): string {
+  if (!isBoat(card) || card.kind !== 'boat') return '';
+  const mine = sideOf(board, id) === 'you';
+  const lit = board.depths[card.depth!].lit && card.seen;
+  const seen = lit ? 'In the light: both sides see it.' : mine
+    ? card.seen ? 'They have found it, and see it until it dives.' : `They see only a shadow here${card.they_know_it ? ', and know which boat it is' : ''}.`
+    : card.seen ? 'You have found it, and see it until it dives.' : 'It has gone dark: look at it before you fire.';
+  return `${seen}${card.loaded ? '' : ` ${mine ? 'Your' : 'Their'} next turn loads its torpedo again.`}`;
+}
 
 export default defineGame<DepthsBoard>({
   id: 'depths',
@@ -23,22 +36,28 @@ export default defineGame<DepthsBoard>({
   },
   Board,
   Face,
+  Picture: DoorSea,
   DeckFace: ({ deck }) => <Painting art={deck.art} width={320} />,
   intro: [
     { title: 'You cannot shoot what you cannot see', text: 'A boat in the dark is only a shadow. Pay Sonar to look at it, then fire. A boat that fires is seen; a boat that dives is gone again.', picture: <Hidden /> },
     { title: 'Every depth between takes one off', text: 'A torpedo hits hardest at its own depth, and a loaded boat on its way can take the blow and fire back. Sink their Flagship.', picture: <Path /> },
   ],
   terms: TERMS,
-  about: (card) => {
+  wiki: true,
+  signs: (text) => {
+    const price = /^(?:(\d+) Torpedo(?:es)?)?(?: and )?(?:(\d+) Sonar)?$/.exec(text); // a price that stands alone; in a sentence it is words
+    return text && price ? <span className="dp-wiki-price" aria-label={text}><Price of={[Number(price[1] ?? 0), Number(price[2] ?? 0)]} /></span> : text;
+  },
+  about: (card, id, board) => {
     if (card.kind === 'dark') return { line: `Paid for with ${paid(card.paid ?? [0, 0])}`, text: `Nobody on your side has found it. Looking costs ${card.look} Sonar.` };
     const place = card.kind === 'boat' || card.kind === 'mine' ? reaches(card) : '';
-    return { text: card.text || undefined, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: card.keys };
+    return { text: [card.text, stands(card, id, board)].filter(Boolean).join('\n') || undefined, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: card.keys, wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
   },
   emptyDeck: 'With no card left to draw nothing happens: you play on with what you have.',
   beat: (raw, board, step) => beat(raw, board, step),
   tell,
   turnName: (board) => `Round ${board.round}`,
-  modeName: (move) => (move.modes[0] ? 'Stay dark: 1 Sonar' : 'Be seen'),
+  modeName: (move) => (move.modes[0] ? `Stay dark: ${/(\d+ Sonar)/.exec(move.label)?.[1] ?? 'Sonar'}` : 'Be seen'),
   endWord: (move) => (move.kind === 'let' ? 'Brace' : 'End turn'),
   banner: (board) => (board.shot ? null : 'Your turn'),
 });

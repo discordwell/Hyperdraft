@@ -42,6 +42,10 @@ export interface Card {
   fresh?: boolean;
   moved?: boolean;
   aims?: Record<string, Aim>;
+  /** What diving costs one of my boats. */
+  dive?: number;
+  /** One of mine that the other side has seen before, or that has done what only it does. */
+  they_know_it?: boolean;
   [key: string]: unknown;
 }
 
