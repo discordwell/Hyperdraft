@@ -13,6 +13,42 @@
   "spritePxPerUnit": 1882
  },
  "characters": {
+  "agnes_bloor": {
+   "height": 0.3484,
+   "canvas": [
+    689,
+    725
+   ],
+   "baseline": 721,
+   "anchor": 361,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.572,
+    0.1983,
+    0.0815
+   ]
+  },
+  "amos_crale": {
+   "height": 0.5211,
+   "canvas": [
+    1029,
+    1083
+   ],
+   "baseline": 1079,
+   "anchor": 539,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5024,
+    0.1875,
+    0.0921
+   ]
+  },
   "ashworth": {
    "height": 0.4326,
    "canvas": [
@@ -709,6 +745,24 @@
     "hit"
    ]
   },
+  "lonnie_pike": {
+   "height": 0.4284,
+   "canvas": [
+    846,
+    891
+   ],
+   "baseline": 887,
+   "anchor": 443,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5136,
+    0.2293,
+    0.0833
+   ]
+  },
   "ma_mulcahy": {
    "height": 0.3189,
    "canvas": [
@@ -906,6 +960,24 @@
     "idle",
     "attack",
     "hit"
+   ]
+  },
+  "pallbearer": {
+   "height": 0.42,
+   "canvas": [
+    830,
+    873
+   ],
+   "baseline": 869,
+   "anchor": 435,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5147,
+    0.1724,
+    0.0736
    ]
   },
   "peacoat": {
@@ -1156,6 +1228,24 @@
     0.0726
    ]
   },
+  "sweets_malloy": {
+   "height": 0.2858,
+   "canvas": [
+    567,
+    596
+   ],
+   "baseline": 592,
+   "anchor": 296,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4877,
+    0.2481,
+    0.1374
+   ]
+  },
   "the_conductor": {
    "height": 0.4621,
    "canvas": [
@@ -1217,6 +1307,24 @@
     "idle",
     "attack",
     "hit"
+   ]
+  },
+  "victor": {
+   "height": 0.63,
+   "canvas": [
+    1245,
+    1308
+   ],
+   "baseline": 1304,
+   "anchor": 652,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.384,
+    0.2591,
+    0.1224
    ]
   },
   "well_wisher": {
@@ -1344,6 +1452,21 @@
    "baseline": 715,
    "anchor": 405,
    "facing": "left"
+  },
+  "colonel_bixby": {
+   "height": 0.2605,
+   "canvas": [
+    447,
+    498
+   ],
+   "baseline": 494,
+   "anchor": 230,
+   "facing": "right",
+   "head": [
+    0.3765,
+    0.1009,
+    0.1559
+   ]
   },
   "company_guard": {
    "height": 0.42,
@@ -4632,6 +4755,15 @@
    "raining": false
   },
   "bg/case/the_dolan_brothers": {
+   "raining": false
+  },
+  "bg/case/soldier_dace": {
+   "raining": false
+  },
+  "bg/case/the_undertaker": {
+   "raining": false
+  },
+  "bg/case/three_minutes_with_victor": {
    "raining": false
   }
  },

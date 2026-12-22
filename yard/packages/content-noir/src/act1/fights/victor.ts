@@ -25,7 +25,7 @@ export const victor: Fight = {
     // He is a bear on any day: half of him at the least.
     grows: { ...GETS_READY, healthBps: [5000, 10000] },
     mech: says(`The bear hugs for ${HUG.base}, and twice your Block.`, `Hug: ${HUG.base} + 2 x your Block`),
-    place: { plate: "bg/case/the_ragmans_cart_act1", mirror: false, ways: [] },
+    place: { plate: "bg/case/three_minutes_with_victor", mirror: false, ways: [] },
     opening: { who: { by: "person", person: BIXBY }, says: "He likes you." },
     people: [{ who: BIXBY, at: 0.08 }],
     enemies: [slot(VICTOR)],
@@ -47,7 +47,7 @@ export const victor: Fight = {
   card: { says: "Ten dollars to any man who goes three minutes with the bear. The last man left his satchel under the straw.", by: "bust/cobbler" },
   where: { district: "narrows", spot: [0.19, 0.86] },
   close: {
-    speaker: "bust/cobbler", knows: ["docks", "street"],
+    speaker: "bust/cobbler", head: "bust/victor", knows: ["docks", "street"],
     cracked: ["He sat down on his own, they tell me. Nobody hurt him. The Colonel slept through the whole thing."],
     hands: {},
   },
