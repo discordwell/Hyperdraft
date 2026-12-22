@@ -30,6 +30,7 @@ const TERMS: GameTerms = {
       { id: "block-wagon", q: "Does Block protect my wagons?", a: "Yes. A hit takes your Block first." },
       { id: "block-stays", q: "Does Block carry over to the next turn?", a: "No. It goes as your turn begins.", also: ["how long does Block last", "do I keep my Block"] },
     ],
+    "t:wagon": [{ id: "wagon-why", q: "Why didn't my wagon hit anything?", a: "Mud stopped it.", also: ["what's stopping my wagons"] }],
   },
 };
 const compiled = compileTerms(TERMS, "Stub");
@@ -47,6 +48,11 @@ describe("a question the game has answered", () => {
       ["Which wagon will Mud stop", "mud-count"],
     ] as const)
       expect(asked(q), q).toBe(id);
+  });
+
+  // Regression (2026-12-22): "why didnt my card fill the step" was only offered the question that "why didn't ..." has answered at once.
+  it("is known with the apostrophes a phone's typing leaves out or bends", () => {
+    for (const q of ["why didnt my wagon hit anything", "Why Didnt my wagon hit anything?", "why didn’t my wagon hit anything", "whats stopping my wagons"]) expect(asked(q), q).toBe("wagon-why");
   });
 
   // Regression (2026-12-22): how alike the words were took a question for its neighbour, and gave its answer.

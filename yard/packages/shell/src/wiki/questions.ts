@@ -33,6 +33,11 @@ const LITTLE = new Set([
   ),
 ]);
 
+/** The short forms as they are typed with no apostrophe ("didnt", "whats"), each with its own; none is a word by itself. */
+const SHORT = new Map(words("i'm i've you're they're that's there's what's who's where's how's don't doesn't didn't isn't aren't wasn't weren't can't couldn't won't wouldn't shouldn't haven't hasn't").map((w) => [w.replace("'", ""), w]));
+/** A question with its apostrophes straight, and put back where the typing left them out. */
+const typed = (q: string): string => q.replace(/’/gu, "'").replace(/\p{L}+/gu, (w) => SHORT.get(w.toLowerCase()) ?? w);
+
 /**
  * What a question wants back, by how it opens: a way to do it, a yes or a no, a number, a reason, a time, one of some,
  * what follows. Two that name the same things and want something else are two questions.
@@ -52,7 +57,7 @@ const OPENS: readonly (readonly [Kind, RegExp])[] = [
 ];
 const POLITE = /^(?:(?:so|and|but|ok|okay|hey|hello|wait|please|tell me|explain)[ ,]+)+/;
 function kindOf(q: string): Kind {
-  const s = q.toLowerCase().replace(/’/gu, "'").trim().replace(POLITE, "");
+  const s = q.toLowerCase().trim().replace(POLITE, "");
   return OPENS.find(([, re]) => re.test(s))?.[0] ?? "bare";
 }
 /** A word less its ending, so "caged" is said by "cage", "hits" by "hit" and "stopping" by "stop". */
@@ -92,7 +97,7 @@ function gistOf(q: string, names: Names, less: ReadonlySet<string>): ReadonlySet
     at = h.end;
   }
   rest += q.slice(at);
-  const others = (rest.toLowerCase().replace(/’/gu, "'").match(/[\p{L}\p{N}]+(?:'\p{L}+)?/gu) ?? []).filter((w) => !less.has(w)).map(stemOf);
+  const others = (rest.toLowerCase().match(/[\p{L}\p{N}]+(?:'\p{L}+)?/gu) ?? []).filter((w) => !less.has(w)).map(stemOf);
   return new Set([...said.map((h) => h.term.id), ...others.map((w) => names.stems.get(w) ?? w)]);
 }
 
@@ -111,7 +116,7 @@ function indexOf(pages: readonly AskPage[], terms: CompiledTerms | null): Index 
   if (had !== undefined && had.terms === terms) return had.index;
   const names = naming(pages, terms);
   const answered = pages.flatMap((p) => (p.questions ?? []).map((question): Answered => ({ page: p.id, question })));
-  const wordings = answered.flatMap((of) => [of.question.q, ...(of.question.also ?? [])].map((q): Wording => ({ of, kind: kindOf(q), all: allOf(q, names), gist: gistOf(q, names, LITTLE) })));
+  const wordings = answered.flatMap((of) => [of.question.q, ...(of.question.also ?? [])].map(typed).map((q): Wording => ({ of, kind: kindOf(q), all: allOf(q, names), gist: gistOf(q, names, LITTLE) })));
   const saidBy = new Map<string, Set<Answered>>();
   for (const w of wordings) for (const t of w.gist) saidBy.set(t, (saidBy.get(t) ?? new Set()).add(w.of));
   const index: Index = { names, wordings, weight: (t) => Math.log(1 + answered.length / (saidBy.get(t)?.size ?? 1)) };
@@ -119,8 +124,9 @@ function indexOf(pages: readonly AskPage[], terms: CompiledTerms | null): Index 
   return index;
 }
 
-/** The question of the game's own that `q` is, in its words or one of its other wordings; null where none is, or two are. */
-export function questionAsked(q: string, pages: readonly AskPage[], terms: CompiledTerms | null): Answered | null {
+/** The question of the game's own that `asked` is, in its words or one of its other wordings; null where none is, or two are. */
+export function questionAsked(asked: string, pages: readonly AskPage[], terms: CompiledTerms | null): Answered | null {
+  const q = typed(asked);
   const { names, wordings } = indexOf(pages, terms);
   const all = allOf(q, names);
   if (all === "") return null;
@@ -146,8 +152,9 @@ const OFFERED = 0.2;
 /** The most questions offered under an answer. */
 const MOST_OFFERED = 3;
 
-/** The game's own questions nearest to `q`, but for the one it is, nearest first: for the player to choose from. */
-export function questionsLike(q: string, pages: readonly AskPage[], terms: CompiledTerms | null): readonly Answered[] {
+/** The game's own questions nearest to `asked`, but for the one it is, nearest first: for the player to choose from. */
+export function questionsLike(asked: string, pages: readonly AskPage[], terms: CompiledTerms | null): readonly Answered[] {
+  const q = typed(asked);
   const { names, wordings, weight } = indexOf(pages, terms);
   const gist = gistOf(q, names, LITTLE);
   const itself = questionAsked(q, pages, terms);
