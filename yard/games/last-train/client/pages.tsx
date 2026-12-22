@@ -7,7 +7,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
-import { wordsOf } from "../../../packages/core/src/index.ts";
+import { relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -375,7 +375,7 @@ export function Reward(props: Props) {
         </div>
       ) : (
         <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
-          {choice.options.map((r) => (
+          {relicsOffered(choice).map((r) => (
             <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={keyOf("takeRelic", r.relic)} width={offerWidth(choice.options.length)} take={{ title: `Take ${r.name}`, line: `Bolt this ${RELIC} on for the rest of the run.` }} moveOn="relic" />
           ))}
         </div>

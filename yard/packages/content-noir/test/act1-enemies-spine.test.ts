@@ -217,7 +217,7 @@ describe("Act 1 enemies (story section 10)", () => {
     expect(text(NIGHTBIRD, "whistle")).toBe("Whistle: 1 Mack arrives, up to 1 Mack");
     expect(text(RAGPICKER, "rags")).toBe("Rags: adds a Bruise to your discard pile");
     expect(text(PROFESSOR, "class_is_in_session")).toBe("Class Is in Session: 1 Pickpocket arrives, up to 1 Pickpocket");
-    expect(text(RAGMAN, "foreclose")).toBe("Collect: 5 damage once for each Debtor on the board");
+    expect(text(RAGMAN, "foreclose")).toBe("Collect: 5 damage once for each Debtor");
     expect(text(RAGMAN, "call_in_a_debt")).toBe("Call Another Debtor: 1 Debtor arrives, up to 2 Debtors and gains 2 Grit");
     expect(text(RAGMAN, "open_the_ledger")).toBe("Call a Debtor: 1 Debtor arrives, up to 2 Debtors");
     expect(text(RAGMAN, "count_it_twice")).toBe("Two Hooks: 9 damage twice and gains 2 Grit");

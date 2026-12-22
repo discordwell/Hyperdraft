@@ -16,7 +16,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   stepsOut: ({ on }) => `${on} steps back out of the other doorway as the door shuts.`,
   walksIn: ({ who }) => `Not one sound this turn, so ${who} walks into the cage by itself.`,
   rams: ({ who, n }) => `A door shut without ${who}, and it rams you for ${n}.`,
-  cuts: ({ who, on, n }) => `${who} cuts you for ${n}: ${on} is out of order.`,
+  cuts: ({ who, on, n }) => `${who} cuts you for ${n}: ${on} left in your hand.`,
   sits: ({ who }) => `${who} sits and stares, and does nothing.`,
   types: ({ who, on, n }) => `${who} types ${on}, and its noise lands again: Loud ${n}.`,
   barks: ({ on, n }) => `The barking makes the noise of ${on} land ${n} harder.`,
@@ -33,8 +33,8 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   eatsInside: ({ who }) => `${who} eats the noise, so nothing in the cage hears it.`,
   eatsOutside: ({ who }) => `${who} eats the noise, so nothing loose hears it.`,
   stepsIn: ({ who, on }) => `${who} steps in front of ${on} and takes the card.`,
-  swells: ({ on, n }) => `${on} swells: in the cage it pushes ${n} harder.`,
-  copies: ({ who, n }) => `${who} copies your scare: half of it is ${n}, and that is its hit.`,
+  swells: ({ on, n }) => `${on} swells: it pushes ${n} harder this turn.`,
+  copies: ({ who, n }) => `${who} copies your card, and pushes ${n} harder from now on.`,
   winds: ({ who, n }) => `${who} winds up, and hits for ${n} next turn.`,
   windsLong: ({ who, n }) => `${who} winds up, and hits for ${n} the turn after next.`,
   tomorrow: ({ who }) => `${who} waits until tomorrow. It runs in with your next turn's first card.`,
@@ -42,8 +42,8 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
 
 /** A sign in words: `thing` and `card` name one by its uid. */
 export function signText(s: FoeSign, thing: (uid: number) => string, card: (uid: number) => string): string {
-  const on = "thing" in s.on ? thing(s.on.thing) : "card" in s.on ? card(s.on.card) : "";
-  return WORDS[s.kind]({ who: thing(s.foe), on, n: s.n ?? 0 });
+  const on = "thing" in s.on ? thing(s.on.thing) : "card" in s.on ? card(s.on.card) : "cards" in s.on ? (s.on.cards.length === 1 ? `${card(s.on.cards[0]!)} is` : `${s.on.cards.length} cards are`) : "";
+  return WORDS[s.kind]({ who: thing(s.foe), on, n: (s.n ?? 0) * ("cards" in s.on ? s.on.cards.length : 1) });
 }
 
 /** Said of a thing that has got out as often as it can (rules.ts `wornOut`). */

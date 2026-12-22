@@ -211,7 +211,7 @@ describe("a step whose fill calls the next wave is still progress", () => {
     expect(actions.find((a) => a.startsWith("end "))).toContain("snoop");
     expect(progressSteps(enc(after).progress)[1]!.filled).toBe(true);
     expect(enc(after).enemies.some((e) => e.enemy === "ragman")).toBe(true);
-  }, 60_000);
+  });
 });
 
 describe("an enemy's statuses count only for the turns it has left", () => {

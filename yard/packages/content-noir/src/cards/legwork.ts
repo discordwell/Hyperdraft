@@ -8,7 +8,7 @@
 
 import type { CardDef, Condition, Count, Effect, HabitFace, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, chosen, damage, draw, face, fill, gainEnergy, ifAttacking, ifQuiet, perAttacker, scry } from "../dsl.ts";
+import { ANY_NUMBER, allEnemies, apply, block, chosen, damage, draw, face, fill, gainEnergy, ifAttacking, ifQuiet, perAttacker, scry } from "../dsl.ts";
 
 const window: Count = { count: "windowSize" };
 const windowHolds = (n: number): Condition => ({ cond: "compare", of: window, atLeast: n });
@@ -27,7 +27,7 @@ const ifWindow = (n: number, then: Effect): Effect => [{ op: "if", cond: windowH
 const ifWindowShows = (n: number, ...then: Effect): Effect => [{ op: "if", cond: { cond: "compare", of: { count: "differentSymbols", in: "window" }, atLeast: n }, then, else: [] }];
 const nextTurn = (...effect: Effect): Effect => [{ op: "delay", effect }];
 const onScry = (...effect: Effect): Passives => ({ triggers: [{ on: "scried", when: null, effect }], statics: [] });
-const keepAnEyeOut = (n: number): Passives => ({ triggers: [{ on: "turnStart", when: null, effect: [block(perAttacker(n))] }], statics: [] });
+const keepAnEyeOut = (each: number, ...also: Effect): Passives => ({ triggers: [{ on: "turnStart", when: null, effect: [block(perAttacker(each)), ...also] }], statics: [] });
 /** You were watching as he came for you. */
 const everyMoveHeMakes = (...effect: Effect): Passives => ({ triggers: [{ on: "enemyAttacked", when: null, effect }], statics: [] });
 const casingTheJoint: Passives = { triggers: [{ on: "turnEnd", when: null, effect: [damage({ base: 0, per: 3, of: window }, { target: allEnemies })] }], statics: [] };
@@ -40,29 +40,29 @@ export const legworkCards: readonly CardDef[] = [
   {
     id: cardId("canvass"), name: "Canvass", rarity: "common", archetype: "legwork", type: "skill", symbols: ["lens", "lips"],
     base: face(1, [scry(4), ...ifWindowShows(4, fill(1))]),
-    upgraded: face(1, [scry(6), ...ifWindowShows(4, fill(2))]),
+    upgraded: face(1, [scry(4), ...ifWindowShows(3, { op: "hunch" })]),
   },
   {
     id: cardId("shoe_leather"), name: "Shoe Leather", rarity: "common", archetype: "legwork", type: "attack", symbols: ["lens"],
     base: { ...face(1, [damage(8)]), spent: [damage(4, { target: allEnemies })] },
-    upgraded: { ...face(1, [damage(10)]), spent: [damage(8, { target: allEnemies })] },
+    upgraded: { ...face(1, [damage(8)]), spent: [damage({ base: 4, per: 4, of: { count: "filledSteps" } }, { target: allEnemies })] },
   },
   {
     id: cardId("peephole"), name: "Peephole", rarity: "common", archetype: "legwork", type: "skill", symbols: ["wild"],
     base: { ...face(0, [scry(2)]), spent: [block(perAttacker(3))] },
-    upgraded: { ...face(0, [scry(2)]), spent: [block(perAttacker(6))] },
+    upgraded: { ...face(0, [scry(2)], ["both"]), spent: [block(perAttacker(3))] },
   },
   {
     id: cardId("stakeout"), name: "Stakeout", rarity: "common", archetype: "legwork", type: "skill", symbols: ["lens"],
     base: face(1, [block({ base: 4, per: 2, of: window })]),
-    upgraded: face(1, [block({ base: 5, per: 3, of: window })]),
+    upgraded: face(1, [scry(3), block({ base: 4, per: 2, of: window })]),
   },
   {
     id: cardId("paper_trail"), name: "Paper Trail", rarity: "uncommon", archetype: "legwork", type: "attack", symbols: ["lens", "book"],
     // 2026-12-06, BRIEF 5.10 (scaling): it grows with every card the deck has dug through this fight (the multiply
     // design). On the window (3 a card, 2 energy) it was a dead end: the window is drawn from every turn and stays small.
     base: face(1, [damage({ base: 3, per: 2, of: { count: "scriedThisEncounter" } })]),
-    upgraded: face(1, [damage({ base: 3, per: 3, of: { count: "scriedThisEncounter" } })]),
+    upgraded: face(1, [damage({ base: 3, per: 2, of: scried }), { op: "if", cond: { cond: "compare", of: scried, atLeast: 10 }, then: [fill(2)], else: [] }]),
   },
   {
     id: cardId("follow_the_trail"), name: "Follow the Trail", rarity: "uncommon", archetype: "legwork", type: "skill", symbols: ["lens"],
@@ -77,7 +77,7 @@ export const legworkCards: readonly CardDef[] = [
   {
     id: cardId("dragnet"), name: "Dragnet", rarity: "uncommon", archetype: "legwork", type: "attack", symbols: ["lens"],
     base: face(2, [scry(3), damage({ base: 0, per: 3, of: window }, { target: allEnemies })]),
-    upgraded: face(2, [scry(3), damage({ base: 0, per: 5, of: window }, { target: allEnemies })]),
+    upgraded: face(1, [scry(3), damage({ base: 0, per: 3, of: window }, { target: allEnemies })]),
   },
   {
     id: cardId("long_way_round"), name: "Long Way Round", rarity: "uncommon", archetype: "legwork", type: "habit", symbols: ["book", "wild"],
@@ -102,13 +102,13 @@ export const legworkCards: readonly CardDef[] = [
   {
     id: cardId("case_board"), name: "Case Board", rarity: "rare", archetype: "legwork", type: "habit", symbols: ["lens", "book"],
     base: habit(1, caseBoard(gainEnergy(1), draw(1))),
-    upgraded: habit(1, caseBoard(gainEnergy(1), draw(2))),
+    upgraded: habit(1, caseBoard(gainEnergy(1), draw(1), fill(1))),
   },
   // The doubled pool (plan 2026-12-19, section 4, Legwork): 13 more, in the plan's order.
   {
     id: cardId("keep_an_eye_out"), name: "Keep an Eye Out", rarity: "common", archetype: "legwork", type: "habit", symbols: ["wild"],
     base: habit(1, keepAnEyeOut(3)),
-    upgraded: habit(1, keepAnEyeOut(5)),
+    upgraded: habit(1, keepAnEyeOut(4, { op: "if", cond: { cond: "compare", of: { count: "aboutToAttack" }, atMost: 0 }, then: [draw(1)], else: [] })),
   },
   {
     id: cardId("police_whistle"), name: "Police Whistle", rarity: "common", archetype: "legwork", type: "skill", symbols: ["lens"],
@@ -123,7 +123,7 @@ export const legworkCards: readonly CardDef[] = [
   {
     id: cardId("tail_him"), name: "Tail Him", rarity: "common", archetype: "legwork", type: "attack", symbols: ["boot", "lens"],
     base: face(1, [damage(7), ifQuiet([draw(1)])]),
-    upgraded: face(1, [damage(11), ifQuiet([draw(2)])]),
+    upgraded: face(1, [damage(7), ifQuiet([draw(1), fill(1)])]),
   },
   {
     // Legwork's second power (economy.powers).
@@ -147,7 +147,7 @@ export const legworkCards: readonly CardDef[] = [
   {
     id: cardId("sweat_him"), name: "Sweat Him", rarity: "uncommon", archetype: "legwork", type: "skill", symbols: ["lens"],
     base: face(1, [apply("shaken", 2), { op: "if", cond: shakenEnough, then: [fill(2)], else: [] }]),
-    upgraded: face(1, [apply("shaken", 3), { op: "if", cond: shakenEnough, then: [fill(2)], else: [] }]),
+    upgraded: face(1, [apply("shaken", 2), fill({ base: 0, per: 1, of: { count: "statusStacks", status: "shaken", target: chosen, every: 2 } })]),
   },
   {
     // Two scries, so whatever watches for a scry fires twice (T5: lint 12 counts each).
@@ -158,7 +158,7 @@ export const legworkCards: readonly CardDef[] = [
   {
     id: cardId("throw_out_the_duds"), name: "Throw Out the Duds", rarity: "uncommon", archetype: "legwork", type: "skill", symbols: ["lens", "wild"],
     base: { ...face(0, [{ op: "exhaustFromHand", n: 3 }]), spent: [damage({ base: 0, per: 3, of: { count: "exhausted" } }, { target: allEnemies })] },
-    upgraded: { ...face(0, [{ op: "exhaustFromHand", n: 3 }]), spent: [damage({ base: 0, per: 5, of: { count: "exhausted" } }, { target: allEnemies })] },
+    upgraded: { ...face(0, [{ op: "exhaustFromHand", n: ANY_NUMBER }]), spent: [damage({ base: 0, per: 3, of: { count: "exhausted" } }, { target: allEnemies })] },
   },
   {
     // T2: a Hesitate Exhausts on both faces.
@@ -169,7 +169,7 @@ export const legworkCards: readonly CardDef[] = [
   {
     id: cardId("caught_red_handed"), name: "Caught Red-Handed", rarity: "rare", archetype: "legwork", type: "attack", symbols: ["boot", "lens"],
     base: face(2, [ifAttacking([{ op: "changeIntent", target: chosen, to: "hesitate" }, damage(24)], [damage(12)])], ["exhaust"]),
-    upgraded: face(2, [ifAttacking([{ op: "changeIntent", target: chosen, to: "hesitate" }, damage(36)], [damage(12)])], ["exhaust"]),
+    upgraded: face(2, [ifAttacking([{ op: "changeIntent", target: chosen, to: "hesitate" }, damage(24), fill(2)], [damage(12)])], ["exhaust"]),
   },
   {
     // V31's whole hand to the draw pile, built and unused until now.

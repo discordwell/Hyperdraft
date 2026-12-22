@@ -169,12 +169,26 @@ const page = (id: string): string => {
   if (save === undefined || save === null) throw new Error(`no frame ${id}`);
   return drawn(save);
 };
-const drawn = (save: unknown): string => {
+const drawn = (save: unknown, box = phoneBox(844, 390)): string => {
   const store = new Store<GameShape>({ randomSeed: () => 1, strict: false, game: client as unknown as GameClient<GameShape>, clock: still, storage: null, replayer: createReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(save as never);
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Page, { box: phoneBox(844, 390) })));
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Page, { box })));
 };
+
+// Regression (750 by 340, 2026-12-22): the cards stood taller than their room, and the last line of each faded over Skip.
+it("lays a reward's cards out whole on every phone 340 high or more", () => {
+  const { save } = client.frames.scripted().find((f) => f.id === "reward")!;
+  for (const [w, h] of [[750, 340], ...PHONES.filter(([, h]) => h >= 340)] as const) {
+    const html = drawn(save, phoneBox(w, h));
+    expect.soft(html, `${w} by ${h}`).toContain('data-zone="reward"');
+    expect.soft(html, `${w} by ${h}`).not.toContain("data-scrolls");
+  }
+});
+
+it("shows a run's deal in the strip over every page, as the desk's bar does", () => {
+  expect(page("fight-deal")).toContain("data-run-deal");
+});
 
 it("reads what is offered before it takes it: a tap on a card or a lantern opens it, and only its own button takes it", () => {
   for (const [id, deed] of [["reward", "takeCard"], ["reward-relic", "takeRelic"]] as const) {

@@ -23,6 +23,8 @@ export type CagePays = {
 };
 
 export function paysOf(s: CageState, port: CagePort, ctx: RuleCtx): CagePays {
+  // A one-hand room pays by its own signs (one-hand.ts).
+  if (s.oneHand !== undefined) return { at: 0, rungs: [], shut: [] };
   const mixed = ctx.r.mixed_bag;
   const all = port.things();
   const inside = s.inCage.flatMap((uid) => all.filter((th) => th.uid === uid));
@@ -77,6 +79,8 @@ const spanOf = (game: Game, tier: CaseTier): { readonly least: number; readonly 
 /** The cards a won fight gives (core `Mechanic.offer`): the fight's fan and the reward's cards are both this number. */
 export const cageOffer: FightOffer = {
   now: (es, s) => {
+    // A one-hand room pays by its rungs and shows no cards (one-hand.ts).
+    if ((s as unknown as CageState).oneHand !== undefined) return 0;
     const { least, most } = spanOf(es.game, caseDef(es.game.content, es.enc.caseId).tier);
     return Math.min(most, Math.max(least, 1 + fullestCell(s as unknown as CageState, cagePort(es, null), ruleCtx(es)).heads));
   },

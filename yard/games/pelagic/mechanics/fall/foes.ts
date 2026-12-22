@@ -156,7 +156,7 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     } else tell(es, s, FALL_EV.stays, 0, own);
   },
   text: (ev, n) => {
-    if (ev === "eat") return `eats up to ${n} from the fall`;
+    if (ev === "eat") return `eats up to ${n} food`;
     if (ev === "grow") return `its strikes grow by ${n}`;
     if (ev === "rake") return `rakes every follower for ${n}`;
     if (ev === "wait") return "waits, so it can block in your next turn";

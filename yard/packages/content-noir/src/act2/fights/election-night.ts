@@ -4,8 +4,10 @@
 
 import type { ActionDef, EnemyDef, EnemyId, EnemySlot, NonEmpty, StepKey, Sym } from "@yard/core";
 import { caseId, enemyId, stepKey } from "@yard/core";
-import { action, attack, cycle, defeat, fleeAll, gainBlock, says, self, step, summon, symbols, together, wave } from "../../dsl.ts";
+import { action, attack, cycle, defeat, fleeAll, gainBlock, later, says, self, step, summon, symbols, together, wave } from "../../dsl.ts";
+import { TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
+import { RANG_BOSS } from "../flags.ts";
 
 export const ELECTION_NIGHT = caseId("election_night");
 export const HALE_1889 = enemyId("hale_1889");
@@ -17,11 +19,10 @@ export const THE_THIRD = stepKey("recount_the_third");
 export const THE_CUT = stepKey("recount_the_cut");
 
 /** What one step asks. The one whose Hale steps down after a step was filled asks MORE than this. */
-const RECOUNT = 7;
+const RECOUNT = 8;
 const MORE = 4;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
-/** 110 on Hard. */
 const hale = (id: EnemyId, name: string, pattern: NonEmpty<ActionDef>): EnemyDef => ({ id, name, acts: [2], role: "boss", hp: 100, triggers: [], pattern: cycle([], pattern) });
 const recount = (key: StepKey, name: string, him: EnemyId, at: number, ...of: NonEmpty<Sym>) =>
   step(key, name, [symbols(RECOUNT, ...of), defeat(him)], { at, pose: of[0] === "lips" ? "lips" : "book", onFill: [fleeAll(him)], names: him });
@@ -41,7 +42,7 @@ const people: readonly EnemyDef[] = [
     action("a_word_from_our_sponsor", "A Word from Our Sponsor", [attack(24), { op: "mend", amount: 15, target: self }], "club"),
   ]),
   {
-    id: SPECIAL, name: "Special", acts: [2], role: "minion", hp: 31, triggers: [],
+    id: SPECIAL, name: "Special Officer", acts: [2], role: "minion", hp: 31, triggers: [],
     pattern: cycle([], [action("badge_and_stick", "Badge and Stick", [attack(12)], "club")]),
   },
 ];
@@ -54,10 +55,10 @@ export const electionNight: Fight = {
       "Each learns from the last",
       { rule: { id: "learns", men: [{ enemy: HALE_1889, step: FIRST_WARD }, { enemy: HALE_1909, step: THE_THIRD }, { enemy: HALE_1929, step: THE_CUT }], takesBps: 5000, more: MORE } },
     ),
-    place: { plate: "bg/case/union_hall_thursday_night", mirror: false, ways: [] },
+    place: { plate: "bg/case/election_night", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: HALE_1889 }, says: "The count is wrong, sir. It has always been wrong in my favor." },
     people: [],
-    enemies: [slot(HALE_1889)],
+    enemies: [slot(HALE_1889), later(RANG_BOSS, TORPEDO)],
     waves: [wave([slot(HALE_1909)], null), wave([slot(HALE_1929)], null)],
     scene: { name: "The Rotunda", pattern: null },
     beats: [

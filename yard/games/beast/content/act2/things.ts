@@ -27,7 +27,7 @@
 //   that turn puts out a wrong copy of him (a call), and left alone it rebuilds itself (a mend). Safe, as the wiki has it.
 // - SCP-049, the Plague Doctor: he cures what he calls the Pestilence, and the cured get up as his patients. His second
 //   move cures one more, who comes into the fight; his touch is his big hit. Euclid.
-// - SCP-106, the Old Man: everything he touches rots, the cage's bars too. Every move he makes cuts bars off the cage,
+// - SCP-106, the Old Man: everything he touches rots, the cage's bars too. Every hit of his cuts bars off the cage,
 //   so a cage never holds him for long (fights.boss-acts: no old wall holds a Hard room's thing for good). Keter. Alone.
 //
 // Patterns. Each thing moves in a fixed order the screen shows (no move fires on a turn's number, nothing counts down):
@@ -48,7 +48,7 @@ import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
-import { waitOf } from "../things.ts";
+import { hitOf, waitOf } from "../things.ts";
 
 /** Act 2's kinds, by key: the enemy id is `beast_a2_<key>`. */
 export const ACT_TWO_THING_KEYS = [
@@ -63,8 +63,8 @@ type Move = {
   readonly how: HowDone | null;
   readonly hit: number;
   readonly times: number;
-  /** The cage's word it also says: `cut` n bars, or `call` the case's nth call (mechanics/types.ts `CageEnemyEv`). */
-  readonly cage?: { readonly ev: "cut" | "call" | "burn"; readonly n: number };
+  /** The cage's word it also says: `cut` n bars, `call` the case's nth call, or `winds` for a next move of n (mechanics/types.ts `CageEnemyEv`). */
+  readonly cage?: { readonly ev: "cut" | "call" | "burn" | "winds"; readonly n: number };
   /** Nerve it mends on itself. */
   readonly mend?: number;
 };
@@ -93,6 +93,9 @@ const calls = (name: string, nth: number, how: HowDone | null = null, n = 0): Mo
 /** A move that hits and cuts n bars off the cage, or hits several times and cuts. */
 const rots = (name: string, how: HowDone, n: number, times: number, bars: number): Move => ({ name, how, hit: n, times, cage: { ev: "cut", n: bars } });
 
+/** A move said over the thing for a whole turn before it comes: the turn it winds up, by that turn's name, then the move. */
+const woundUp = (name: string, m: Move): readonly [Move, Move] => [{ name, how: null, hit: 0, times: 1, cage: { ev: "winds", n: hitOf(m) } }, m];
+
 /**
  * The big first turn a drawing deck lands on Act 2's boss and Hard rooms (A4 r3, the fixer, 2026-12-21; LN746, from the
  * balance paper's section for the builders of the new bosses, run/notes/balance-paper-2026-12-21.md): the owner's two
@@ -108,9 +111,9 @@ export const BIG_TURN = { fright: 190, bars: 60, elite: 150 } as const;
 export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // The guards with nets: a shot of the net gun, then a swing of the bolt cutters. 7, 10. The net is in mechanics/cage/foes/security.ts.
   security: { name: "Office Security", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Net Gun", "gun", 7), hit("Bolt Cutters", "club", 10)], waits: "Load the Net Gun" },
-  // The clerks hiding in drawers and at their desks: two paper cuts, then the stapler. 6, 6. What each asks is in
-  // mechanics/cage/foes/clerk.ts (2026-12-22).
-  clerk: { name: "Clerk", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Paper Cut", "knife", 3, 2), hit("Throw the Stapler", "club", 6)] },
+  // The clerks hiding in drawers and at their desks: two paper cuts, then the stapler. 4, 4, for he cuts for each card left
+  // over as well (mechanics/cage/foes/clerk.ts; 2026-12-22: it was 6, 6).
+  clerk: { name: "Clerk", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Paper Cut", "knife", 2, 2), hit("Throw the Stapler", "club", 4)] },
   // A typewriter typing by itself: three keys, then the carriage. 6, 8. It types his loudest card (cage/foes/typewriter.ts).
   typewriter: { name: "Typewriter", role: "regular", nerve: 12, push: 5, cls: "safe", moves: [hit("Clatter", "club", 2, 3), hit("Carriage Return", "club", 8)] },
   // Lab Two's rats, the size of cats. 6, 8. What each asks is in mechanics/cage/foes/lab_rat.ts (2026-12-22).
@@ -148,10 +151,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     moves: [{ name: "1:1", how: null, hit: 0, times: 1, mend: 8 }, hit("Fine", "knife", 3, 3), hit("Very Fine", "knife", 12), hit("Rough", "club", 8), cuts("Coarse", "club", 4, 3)],
     apart: [calls("A Wrong Copy", 0)],
   },
-  // A wrong copy of the Beast, out of SCP-914: it has his catchphrase wrong and his prize wrong. Either hits with half of
-  // his biggest scare of the turn (mechanics/cage/foes/copy.ts), so 4, the least it does, is all that is written here
-  // (2026-12-22; 4 twice and 9 before).
-  copy: { name: "Wrong Copy", role: "regular", nerve: 15, push: 6, cls: "euclid", moves: [hit("Subscribe and Like!", "fist", 4), hit("Wrong Prize", "fist", 4)] },
+  // A wrong copy of the Beast, out of SCP-914: it has his catchphrase wrong and his prize wrong. It pushes harder
+  // for every card it copies (mechanics/cage/foes/copy.ts), so its own push is 3, from 6, and its hits 4 (2026-12-22).
+  copy: { name: "Wrong Copy", role: "regular", nerve: 15, push: 3, cls: "euclid", moves: [hit("Subscribe and Like!", "fist", 4), hit("Wrong Prize", "fist", 4)] },
   // SCP-049 (LN703): he diagnoses the Pestilence, cures one more of the staff (a call: the cured one gets up as his
   // patient and joins the fight), then his touch and his bone saw, round and round. 5, nothing, then 12 and 6.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 46/17 to 160/24.
@@ -165,17 +167,21 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // One of the staff SCP-049 has cured, up and walking about: a shamble, then a grab. 5, 8. It steps in front of him, and
   // in the cage it pushes only with its panic (mechanics/cage/foes/patient.ts), so its own push is 0, from 7 (2026-12-22).
   patient: { name: "Cured Patient", role: "regular", nerve: 18, push: 0, cls: "euclid", moves: [hit("Shamble", "fist", 5), hit("Grab", "fist", 8)] },
-  // SCP-106 (LN703), alone: every move rots bars off the cage. Out of the wall first, then corrosion, his pocket
-  // dimension and the rot, round and round. 7, 8, 14, 9; 2, 3, 2 and 4 bars.
+  // SCP-106 (LN703), alone: every hit rots bars off the cage. Out of the wall first, then corrosion, a turn his pocket
+  // opens, his pocket dimension and the rot, round and round. 7, 8, none, 14, 9; 2, 3, none, 2 and 4 bars.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 62/22 to 170/30, the biggest, as he stands alone.
   // 2026-12-22, the Hard tuning: kept. 47 arrivals: 81% won, and all 26 at 35 health or more, for 19 health.
+  // 2026-12-22, the players' runs: he ended 8 of the 33 that met him. The 14 of his pocket dimension did it: in 18 of the
+  // 40 turns it came no play kept its loss to 5. So it is said a whole turn ahead, as the first blows of Act 1 are.
+  // At those runs' own doors, four shuffles each, he costs who comes in with 45 health or more 15 where he cost 21, and
+  // ends none of 60 fights where he ended 8. Under 45 he ends 15 of 72 where he ended 27.
   scp_106: {
     name: "SCP-106", role: "elite", nerve: 170, push: 30, cls: "keter",
     opener: [rots("Out of the Wall", "reach", 7, 1, 2)],
-    moves: [rots("Corrode", "reach", 4, 2, 3), rots("Pocket Dimension", "reach", 14, 1, 2), rots("Rot the Bars", "reach", 9, 1, 4)],
+    moves: [rots("Corrode", "reach", 4, 2, 3), ...woundUp("Open the Pocket", rots("Pocket Dimension", "reach", 14, 1, 2)), rots("Rot the Bars", "reach", 9, 1, 4)],
   },
-  // O-5 (LN702: the site director, renamed) calls her guard to the lift, then holds him, tells him to stand aside, and
-  // brings the shutters down. She counts (12.4): each move she makes or loses, every hit after it is 1 more.
+  // O-5 (LN702: the site director, renamed) calls her guard to the lift, then holds him, tells him to stand aside,
+  // reaches for the switch and brings the shutters down. Her hits rise by her own rule (mechanics/cage/foes/director.ts).
   director: {
     // 2026-12-21, LN702, the owner: "The Act 2 boss is still the site director but is renamed O-5".
     // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN`): 72/22 to 200/30, so a first turn of 190 Fright with 60 bars up
@@ -183,9 +189,13 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     // 2026-12-22, the Hard tuning: her count 2 to 1, then her nerve 200 to 175 (193 on Hard, still past that first turn).
     // On 33 arrivals from whole Hard runs, two shuffles each, the search player beat her 59% of the time before, 73% at
     // a count of 1 and 74% at both (14 points more, 4 to 23), and lost 22 health in her room, not 32.
-    name: "O-5", role: "boss", nerve: 175, push: 30, cls: "safe", counts: 1,
+    // 2026-12-22, later: the count of 1 a move, made or lost, went for her rule, and Shutters Down (11) is said a turn
+    // ahead. In the players' fights it took 13 health a time with her guard still loose, and 3 without him: he makes no
+    // move that turn now. What that took off her went onto hits he sees coming (6, 3 twice and 11 before): the same 55
+    // boards of players' Hard runs lose 24 of 47 health to her, 25 before, and 14 of the runs end there, 16 before.
+    name: "O-5", role: "boss", nerve: 175, push: 30, cls: "safe",
     opener: [calls("Security to the Lift", 0)],
-    moves: [hit("Hold Him", "fist", 6), hit("Stand Aside", "fist", 3, 2), hit("Shutters Down", "club", 11)],
+    moves: [hit("Hold Him", "fist", 9), hit("Stand Aside", "fist", 4, 2), ...woundUp("Reach for the Switch", hit("Shutters Down", "club", 21))],
   },
 };
 

@@ -161,14 +161,21 @@ export function lost(s: Sign, now: number): boolean {
   return s.waits.runs === true ? false : waited > (FAR.test(s.waits.tool) ? 15 : 2) * MIN;
 }
 
+/**
+ * Those lost at one look and still at the next. A command that has just ended has no process and no answer yet: its
+ * answer is written a moment later. Regression (2026-12-22): a call of five minutes was told lost two seconds after its end.
+ */
+export const stillLost = (before: readonly Sign[], again: readonly Sign[], now: number): readonly Sign[] =>
+  again.filter((s) => lost(s, now) && before.some((b) => b.session === s.session && b.name === s.name && b.last === s.last && lost(b, now)));
+
 const clock = (ms: number): string => new Date(ms).toISOString().slice(11, 16);
-export function line(s: Sign, now: number): string {
+export function line(s: Sign, now: number, gone: boolean = lost(s, now)): string {
   const quiet = Math.floor((now - s.last) / MIN);
   const w = s.waits;
   const what =
     w.on === "model"
       ? quiet < 2 ? "at work" : "waits for the model's next word"
-      : lost(s, now)
+      : gone
         ? `LOST: its ${w.tool} call of ${clock(w.since)} has no answer${w.runs === false ? " and no process" : ""} (${w.said}). Or it waits for a person's yes`
         : `${w.tool}${w.runs === true ? " runs" : ""} since ${clock(w.since)} (${w.said})`;
   const mail = s.unread.length === 0 ? "" : `. ${s.unread.length === 1 ? "A message" : `${s.unread.length} messages`} not read since ${clock(Math.min(...s.unread))}`;

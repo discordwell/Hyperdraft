@@ -281,10 +281,12 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     expect(tile).toHaveLength(1);
     expect(tile[0]).toContain('data-tone="optional"');
     expect(tile[0]).not.toContain("data-current");
-    expect(tile[0]).toContain(`data-tip="${opt.name} · optional"`);
-    expect(tile[0]).toContain("If it fills: 10 gold.");
+    // The step and its pay are one control, not pressed, and it carries the step's words.
+    const control = tagsWith(band, { "data-control": "optional-first", "aria-pressed": "false", "data-tip": `${opt.name} · optional` });
+    expect(control).toHaveLength(1);
+    expect(control[0]).toContain("If it fills: 10 gold.");
     // After it, its reward as the coin and "+10" (mock r-rain), from rewardParts.
-    expect(opt.rewardParts).toEqual([{ part: "reward", grant: { grant: "gold", amount: 10 } }]);
+    expect(opt.rewardParts).toMatchObject([{ part: "reward", grant: { grant: "gold", amount: 10 } }]);
     expect(tagsWith(band, { "data-reward": "coin", "data-reward-n": "+10" })).toHaveLength(1);
   });
 
@@ -294,8 +296,8 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     const e = exampleSession(noir, "client-pier-nine", "start").obs().screen as EncounterView;
     const parts = [
       { part: "flag", flag: flagId("cufflink"), meaning: "x" },
-      { part: "reward", grant: { grant: "gold", amount: 10 } },
-      { part: "reward", grant: { grant: "card", tier: "normal" } },
+      { part: "reward", grant: { grant: "gold", amount: 10 }, says: "10 gold" },
+      { part: "reward", grant: { grant: "card", tier: "normal" }, says: "a card" },
       { part: "heal", amount: 3 },
     ] as unknown as NonNullable<EncounterView["optional"]>["rewardParts"];
     const band = bandOf({ ...e, optional: { ...e.optional!, rewardParts: parts } }, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });

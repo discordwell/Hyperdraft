@@ -137,11 +137,14 @@ export function untangle(points: readonly { readonly x: number; readonly y: numb
 
 /** A map pin's box for parting (§3.3): its ring and the tag under it, the ring's middle `top` below the box's top. */
 export const PIN_BOX = { w: 136, h: 76, top: 26 } as const;
+/** What a tag's second row, the kind of lead it is, adds to that box's height. */
+export const KIND_ROW = 17;
 
-/** Where the map's pins stand: parted by `separate`, and on a phone then untangled. */
-export function pinSpots(points: readonly { readonly x: number; readonly y: number }[], fixed: readonly Box[], bounds: Box, phone: boolean): { x: number; y: number }[] {
-  const at = separate(points, fixed, PIN_BOX.w, PIN_BOX.h, PIN_BOX.top, 60, bounds);
-  return phone ? untangle(at, fixed, PIN_BOX.w, PIN_BOX.h, PIN_BOX.top, bounds) : at;
+/** Where the map's pins stand: parted by `separate`, and on a phone then untangled; `kinds`, whether one of their tags has its second row. */
+export function pinSpots(points: readonly { readonly x: number; readonly y: number }[], fixed: readonly Box[], bounds: Box, phone: boolean, kinds = false): { x: number; y: number }[] {
+  const h = PIN_BOX.h + (kinds ? KIND_ROW : 0);
+  const at = separate(points, fixed, PIN_BOX.w, h, PIN_BOX.top, 60, bounds);
+  return phone ? untangle(at, fixed, PIN_BOX.w, h, PIN_BOX.top, bounds) : at;
 }
 
 /** The run bar's height over a place's picture. */
