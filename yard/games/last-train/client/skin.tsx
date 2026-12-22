@@ -128,7 +128,9 @@ export const nightLine: Skin = {
     stage: { keyline: INK.steel, flash: INK.white, pool: INK.lemon, dark: INK.slateDeep, rim: INK.steel, shade: INK.plumDeep },
   },
   fonts: {
-    faces: { display: stack(FACES.display), body: stack(FACES.body), mono: "Menlo, Consolas, monospace" },
+    // A card's rules are in the words' face wherever it stands: inside a button (the hand, a reward, the shop) they would
+    // take the button's condensed one.
+    faces: { display: stack(FACES.display), body: stack(FACES.body), mono: "Menlo, Consolas, monospace", card: stack(FACES.body) },
     load: (fonts) => loadFaces(fonts, [`700 20px "${FACES.display.family}"`, `400 16px "${FACES.body.family}"`, `600 16px "${FACES.body.family}"`]),
   },
   game: {

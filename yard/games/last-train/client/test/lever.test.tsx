@@ -313,6 +313,17 @@ describe("the sight", () => {
     const held = presentedHand(modelOf(s))!.hand[0]!.uid;
     expect(drawn(s, (m) => ({ ...m, aim: held })).filter((e) => e.attrs["data-action-key"] === key)).toEqual([]);
   });
+
+  // Regression (the merge with the shell's hand, 2026-12-22): the hand marks the open ground for a card held, down to the
+  // band and over the lever's rim, and a press on the rim's faces played the card.
+  it("leaves the lever its presses: it stands over the places marked for a card held, and under the plates with none", () => {
+    const s = slag();
+    const held = presentedHand(modelOf(s))!.hand[0]!.uid;
+    const over = (els: readonly El[]): number => Number(/z-index:calc\(var\(--z-live\) ([+-] \d+)\)/.exec(els.find((e) => e.attrs["data-region"] === "lever")!.attrs["style"]!)![1]!.replace(" ", ""));
+    const HAND_PLACES = 1; // packages/shell/src/ui/hand/Hand.tsx: the layer the places of a card held stand in
+    expect(over(drawn(s))).toBeLessThan(0);
+    expect(over(drawn(s, (m) => ({ ...m, aim: held })))).toBeGreaterThan(HAND_PLACES);
+  });
 });
 
 describe("a card laid over a loaded carriage", () => {

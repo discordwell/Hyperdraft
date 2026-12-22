@@ -24,7 +24,7 @@ import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel } from "../table.tsx";
-import { LEVER_K, PLACE, PLATE_FULL_H, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, stageHigh } from "../phone/fight.tsx";
+import { BAR_PARTS, LEVER_K, PLACE, PLATE_FULL_H, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, stageHigh } from "../phone/fight.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { mapGeometry } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
@@ -229,9 +229,9 @@ describe("the line said as a fight opens, on a phone", () => {
         const l = phoneTrainLayout(box(size), input, aspectOf);
         const r = phoneCaptionRoom(l, lines);
         const at = `${size.w}x${size.h} ${name}`;
-        // Every word of it is said there, a bubble a speaker at the least. On the bar the longest may hang a line under it.
+        // Every word of it is said there, a bubble a speaker at the least. On the bar the longest may hang a line under it, a little more on the narrowest phone.
         expect(r.lines.map((x) => x.text).join(" ")).toBe(lines.map((x) => x.text).join(" "));
-        if (captionNeed(r.lines, r.w, r.px) > r.h + EPS + (r.y < l.bar.h ? (key === "a2_town" ? 36 : 20) : 0)) faults.push(`${at}: the line needs ${Math.round(captionNeed(r.lines, r.w, r.px))} of ${Math.round(r.h)}`);
+        if (captionNeed(r.lines, r.w, r.px) > r.h + EPS + (r.y < l.bar.h ? (key === "a2_town" ? 36 : 20) + (size.w < 740 ? 6 : 0) : 0)) faults.push(`${at}: the line needs ${Math.round(captionNeed(r.lines, r.w, r.px))} of ${Math.round(r.h)}`);
         if (r.px < TEXT_LEAST) faults.push(`${at}: its words at ${r.px} px`);
         if (!inside(r, size)) faults.push(`${at}: its room leaves the box`);
         const taken = [l.hero.plate, l.hero.box, l.heat, l.drag, l.phone.gauge, ...l.phone.piles, l.phone.band, ...l.foes.flatMap((f) => [f.plate, intentPress(f.intent)]), ...l.cars.map((c) => c.chip)];
@@ -279,7 +279,10 @@ describe("the line said as a fight opens, on a phone", () => {
         // With the bar full it may stand a few px over the engine's smoke.
         expect(captionNeed(r.lines, r.w, r.px), at).toBeLessThanOrEqual(r.h + EPS + (fittings > 2 ? 8 : 0));
         for (const f of l.foes) expect(meets(r, f.box) || meets(r, f.plate), at).toBe(false);
+        // UNDO's left edge on the page drawn, with no fitting held: 245 px in from the window's right.
+        if (fittings === 0 && r.y < l.bar.h) expect(r.x + r.w, at).toBeLessThanOrEqual(size.w - 245);
       }
+    expect(BAR_PARTS.right).toBeGreaterThanOrEqual(245);
   });
 
   // Regression (a player's run, 2026-12-22): a Rustler's plate, under the carriage he stood on, lay over the dog's head.

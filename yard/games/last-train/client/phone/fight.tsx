@@ -516,8 +516,12 @@ export const PHONE_CAPTION = { least: 200, most: 420, high: 2 * lineH(13) + 8, g
 /** Where the opening line stands on a phone, the size its words are drawn at there, and its breaths as they are drawn there. */
 export type CaptionRoom = Rect & { readonly px: number; readonly lines: readonly Said[] };
 
-/** What stands on the bar at a phone's left (the money, the day) and right (the deck, the rules, the settings), and what each fitting held adds. */
-const BAR_PARTS = { left: 2 * TAP + 40, right: 4 * TAP, fitting: TAP + 4 } as const;
+/**
+ * What stands on the bar at a phone's left (the money, the day) and right (UNDO, the deck, the rules, the settings), and
+ * what each fitting held adds. Regression (seen at 750 by 340, 2026-12-22): the right was counted as four taps alone,
+ * without the 14 px between them, the bar's side and the deck's wider number, so the opening line lay over UNDO.
+ */
+export const BAR_PARTS = { left: 2 * TAP + 40, right: 4 * TAP + 3 * 14 + 12 + 18, fitting: TAP + 4 } as const;
 
 /** One speaker's breaths as one line: a phone has the height for one bubble a speaker where the desk has it for each breath. */
 export function oneBreath(lines: readonly Said[]): readonly Said[] {
