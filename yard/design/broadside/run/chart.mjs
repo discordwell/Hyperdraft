@@ -1,5 +1,5 @@
 // One seed, one chart. Lanes she can always go straight on in, and water to cross over by. What stands on it is dealt from the table and never rolled.
-// `node chart.mjs [seed]` draws the three charts of a run.
+// `node chart.mjs [seed]` draws the three charts of a run; `node chart.mjs passes [seeds]` counts what one way through them can meet.
 import { fileURLToPath } from 'node:url'
 import { dice } from './dice.mjs'
 import { POOLS, ROADS, RUNNING } from './table.mjs'
@@ -18,6 +18,11 @@ export function* ways(chart, row = 0, lane = null) {
     if (row === chart.rows.length - 1) yield [l]
     else for (const next of on(chart, row, l)) for (const rest of ways(chart, row + 1, next)) yield [l, ...rest]
   }
+}
+/** How many of each kind one way through it passes: the least, the mean and the most of all its ways (`Act.passes` of the wiki's plan). */
+export function passes(chart) {
+  const all = [...ways(chart)].map((way) => way.map((lane, row) => chart.rows[row][lane].kind)), kinds = [...new Set(chart.rows.flat().map((s) => s.kind))]
+  return Object.fromEntries(kinds.map((kind) => { const n = all.map((way) => way.filter((k) => k === kind).length); return [kind, { least: Math.min(...n), mean: n.reduce((a, b) => a + b, 0) / n.length, most: Math.max(...n) }] }))
 }
 /** Whether the kinds may stand so: looked at stop by stop, from the last row back. */
 function stands(kinds, chart, road) {
@@ -58,7 +63,14 @@ function filled(kinds, R, die, gone) {
   }))
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('passes')) {
+  const runs = +process.argv.at(-1) || 100, to = (n) => (n / runs).toFixed(1)
+  for (const [road, R] of ROADS.entries()) {
+    const got = {}
+    for (const seed of range(runs)) for (const [kind, n] of Object.entries(passes(chart(seed, road)))) for (const k in n) { got[kind] ??= { least: 0, mean: 0, most: 0 }; got[kind][k] += n[k] }
+    console.log(`${R.name}. The least, the mean and the most a way passes, over ${runs} charts: ${Object.entries(got).map(([kind, n]) => `${kind} ${to(n.least)}, ${to(n.mean)}, ${to(n.most)}`).join('; ')}`)
+  }
+} else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const mark = { fight: 'fight', hard: 'HARD', hail: 'hail', wreck: 'wreck', quiet: 'quiet', works: 'Works' }, wide = mark.fight.length + 1
   for (const road of range(ROADS.length)) {
     const c = chart(process.argv.at(-1), road), lines = [`${c.end.toUpperCase()}`]

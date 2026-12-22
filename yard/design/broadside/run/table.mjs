@@ -7,13 +7,13 @@ export const REGULAR = { mended: 2, lampMends: 1, foes: 0.9 }
 
 /** The first stop of a road comes before row 1 and the lamp after the last row; neither is counted in `rows`. `holds`: what the free rows hold, in every run the same. */
 export const ROADS = [
-  { id: 'harbor', name: 'The Harbor', abreast: 3, rows: 9, crossings: 0.7, hardFrom: 4, fires: 1, places: 3,
+  { id: 'harbor', name: 'The Harbor', where: 'in the Harbor', abreast: 3, rows: 9, crossings: 0.7, hardFrom: 4, fires: 1, places: 3,
     first: 'fight', last: ['quiet', 'works', 'quiet'], holds: { fight: 8, hard: 3, hail: 5, wreck: 1, quiet: 2, works: 2 }, falseLights: 0,
     pages: ['about', 'astern', 'over', 'stand'], end: 'The Harbormaster' },
-  { id: 'dark', name: 'The Dark', abreast: 4, rows: 9, crossings: 0.7, hardFrom: 2, fires: 4, places: 5,
+  { id: 'dark', name: 'The Dark', where: 'in the Dark', abreast: 4, rows: 9, crossings: 0.7, hardFrom: 2, fires: 4, places: 5,
     first: null, last: ['quiet', 'quiet', 'quiet', 'quiet'], holds: { fight: 11, hard: 4, hail: 9, wreck: 3, quiet: 2, works: 3 }, falseLights: 3, // of the nine lights on the chart
     pages: ['anchor', 'roll', 'drift', 'makeWay'], end: 'The Decoy' },
-  { id: 'mile', name: 'The Last Mile', abreast: 2, rows: 6, crossings: 0.8, hardFrom: 1, fires: 8, places: 7,
+  { id: 'mile', name: 'The Last Mile', where: 'on the Last Mile', abreast: 2, rows: 6, crossings: 0.8, hardFrom: 1, fires: 8, places: 7,
     first: null, last: ['quiet', 'works'], holds: { fight: 4, hard: 3, hail: 2, wreck: 0, quiet: 1, works: 0 }, falseLights: 0,
     pages: ['letThemBy', 'castOff'], end: 'The Prompt' },
 ]
@@ -78,14 +78,14 @@ export const PROMISES = {
 export const STOPS = {
   bell: { name: 'The Bell', road: 'harbor', at: 'first', choices: { desk: [{}, { desk: 1 }], drawer: [{}, { drawer: 1 }], leave: [{}, {}] } },
   sixBehind: { name: 'Six Behind One', road: 'harbor', at: 'hail', ship: 'tug', choices: { wait: [{ next: 'underWay' }, { promise: 'six' }], aboard: [{ petition: 1 }, { ship: 'tug' }], on: [{}, {}] } },
-  yard: { name: "The Breaker's Yard", road: 'harbor', at: 'hail', ship: 'fighters', choices: { pay: [{ goodwill: 30 }, { machine: 'small' }], once: [{ lights: 2 }, { drill: 1 }], boy: [{ next: 'tailed' }, { ship: 'fighters' }], leave: [{}, {}] } },
-  mouth: { name: 'Two in the Mouth', road: 'harbor', at: 'hail', ship: 'third', choices: { grain: [{ next: 'tailed' }, { goodwill: 25 }], us: [{ petition: 1 }, { ship: 'third' }], wait: [{}, {}] } },
+  yard: { name: "The Breaker's Yard", road: 'harbor', at: 'hail', ship: 'fighters', choices: { pay: [{ goodwill: 30 }, { machine: 'small' }], once: [{ lights: 2 }, { drill: 1 }], boy: [{ next: 'tailed' }, { ship: 'fighters' }], leave: [{}, { goodwill: 8 }] } },
+  mouth: { name: 'Two in the Mouth', road: 'harbor', at: 'hail', ship: 'third', choices: { grain: [{ next: 'tailed' }, { goodwill: 25 }], us: [{ petition: 1 }, { ship: 'third' }], wait: [{}, { lights: 1 }] } },
   chain: { name: 'The Chain', road: 'harbor', at: 'last', choices: { light: [{ lights: 2 }, { promise: 'harbor' }], ask: [{ now: 'first' }, { order: 'seldom' }], on: [{}, {}] } },
   leaveOn: { name: 'Leave a Light On', road: 'dark', at: 'first', choices: { lit: [{ next: 'tailed' }, { promise: 'behind' }], back: [{ lights: 1 }, { order: 'seldom' }], ten: [{}, {}] } },
   circles: { name: 'The Boat That Circles', road: 'dark', at: 'hail', ship: 'third', choices: { round: [{ next: 'turned' }, { drill: 1 }], hoist: [{ next: 'cold' }, { ship: 'third' }], tea: [{}, {}] } },
   crate: { name: 'The Crate', road: 'dark', at: 'hail', ship: 'fighters', choices: { carry: [{ carry: 'crate' }, { promise: 'crate' }], open: [{ lights: 2 }, { goodwill: 25 }], boatman: [{ next: 'first' }, { ship: 'fighters' }], back: [{}, {}] } },
   decoy: { name: 'The Decoy', road: 'dark', at: 'last', choices: { dark: [{ lights: 2 }, { fewer: 1 }], signal: [{ now: 'first' }, { machine: 'small' }], on: [{}, {}] } },
-  mooring: { name: 'The Mooring', road: 'mile', at: 'first', choices: { tie: [{ next: 'cold' }, { lights: 4 }], sign: [{ petition: 1 }, { goodwill: 30 }], by: [{}, {}] } },
+  mooring: { name: 'The Mooring', road: 'mile', at: 'first', choices: { tie: [{ next: 'cold' }, { lights: 4 }], sign: [{ petition: 1 }, { goodwill: 30 }], by: [{}, { goodwill: 10 }] } },
   adrift: { name: 'Adrift', road: 'mile', at: 'hail', ship: 'tug', choices: { night: [{ lights: 2 }, { promise: 'prompt' }], line: [{ petition: 1 }, { ship: 'tug' }], past: [{}, {}] } },
   prompt: { name: 'The Prompt', road: 'mile', at: 'last', choices: { tell: [{ now: 'first' }, { order: 'old' }], place: [{}, {}] } },
 }
@@ -100,15 +100,15 @@ const COSTS = {
 const GIVES = {
   lights: (n) => `${many(n, 'light')} back`, goodwill: (n) => `${n} goodwill`, drill: () => 'One order drilled, and you say which', order: (r) => (r === 'old' ? 'An old order' : 'An order seldom given'), machine: (size) => `A ${size} machine`,
   ship: (id) => `${{ tug: 'A Tug comes', fighters: 'Fighters come', third: 'A small ship comes' }[id]} along`, fewer: () => 'One of them fewer in the last fight',
-  promise: (id) => `A promise, kept ${PROMISES[id].at === 'first' ? 'on' : 'at the end of'} ${ROADS.find((r) => r.id === PROMISES[id].road).name}`, desk: () => 'One order of the three, drilled, in the first hand', drawer: () => 'The last order the last captain learned',
+  promise: (id) => `A promise, kept ${ROADS.find((r) => r.id === PROMISES[id].road).where}`, desk: () => 'One order of the three, drilled, in the first hand', drawer: () => 'The last order the last captain learned',
 }
 const said = (verbs, what) => { const all = Object.entries(what).map(([v, x]) => verbs[v](x)); return all.length ? `${all.join('. ')}.` : 'Nothing.' }
 /** A choice, or a promise kept, as the page says it. */
 export const told = ([costs, gives]) => ({ costs: said(COSTS, costs), gives: said(GIVES, gives) })
 
-/** The wise one's numbers for the page of a run beside ours: docs/yard/research/spire-economy.md, sections 2, 5 to 8. `null`: it has no such thing. */
+/** What a run of Slay the Spire pays, to stand beside ours: docs/yard/research/spire-economy.md, sections 2 and 5 to 8. */
 export const SPIRE = {
-  fights: 22, hard: '3 to 5', last: 3, rests: 7, shops: '2 to 3', events: 9, treasure: 3, wrecks: null,
+  fights: 22, hard: '3 to 5', last: 3, rests: 7, shops: '2 to 3', events: 9, treasure: 3,
   money: 'about 720 and 99', shown: 84, old: 9, deck: '24 to 25', improved: 'a third to a half', machines: '12 to 16', minutes: 64, offers: 'about 28 of three', each: '1.8, 0.6, 0.5', won: '9, whoever plays',
 }
 
