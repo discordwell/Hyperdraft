@@ -6,10 +6,11 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../../packages/core/src/index.ts";
-import { cardTextAt, goldText, relicText, topTier } from "../../../../packages/core/src/index.ts";
+import type { Action, ActionKey as CoreKey, GameState } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, cardTextAt, cloneState, goldText, legalActions, newRun, relicText, seed, step, topTier } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape, TutorialSeen } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { NewRun } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -18,19 +19,26 @@ import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.
 import { playerSaid } from "../../../../packages/wiki/src/said.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
+import { forgetPages, setGameTerms, setThingPages, thingPageNamed } from "../../../../packages/shell/src/wiki/pages.ts";
 import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
+import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/keys.ts";
+import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
+import { QUESTIONS } from "../../wiki/questions.ts";
 import { terms } from "../../wiki/terms.ts";
+import { likes, watching } from "../dress.tsx";
+import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { TAKES_THING } from "../shape.tsx";
 import { statusLine } from "../table.tsx";
 import { deadLine, whyReason } from "../fight.tsx";
-import { bossThing } from "../grid.tsx";
-import { cardFace, foePage, tutorial, upgradesFor, upgradesOf } from "../wiki.tsx";
+import { bossThing, mapGlyphs } from "../grid.tsx";
+import { PALETTE } from "../skin.tsx";
+import { cardFace, foePage, tipPage, tutorial, upgradesFor, upgradesOf } from "../wiki.tsx";
 
 const compiled = compileTerms(terms, client.words.title);
 
@@ -199,6 +207,163 @@ describe("a thing's wiki page", () => {
       expect(columns.length, `${size.w}x${size.h}`).toBe(enemies.length);
       for (const tag of columns) expect(tag, `${size.w}x${size.h}`).toMatch(new RegExp(`data-thing="e:(${enemies.join("|")})"`));
     }
+  });
+});
+
+/** A room's fight with these cards in hand, and with these played. */
+function roomWith(key: string, deck: readonly KindKey[], plays: readonly (readonly [KindKey, number | null])[] = []): GameState {
+  let s = encounterState(game, { caseId: pieceCaseId({ key }), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: 70 }, 1);
+  for (const [k, at] of plays) {
+    const hand = s.screen.screen === "encounter" ? s.screen.enc.piles.hand : [];
+    const legal = legalActions(game, s).find((l) => l.action.t === "play" && l.action.target === at && hand.some((h) => h.uid === (l.action as Extract<Action, { t: "play" }>).card && s.run.deck[h.uid]!.card === kindId(k)));
+    if (legal === undefined) throw new Error(`${k} cannot be played at ${at}`);
+    const r = step(game, s, legal.action, { events: false });
+    if (!r.ok) throw new Error(`${k} was refused`);
+    s = r.state;
+  }
+  return s;
+}
+/** The act's map with the first room behind him: the page between two fights. */
+function between(act = 1): GameState {
+  const s = cloneState(newRun(game, { seed: seed(7), difficulty: "regular" }));
+  const first = s.run.map!.stops.find((x) => x.row === 0)!;
+  s.run.map!.at = first.id;
+  s.run.map!.taken.push(first.id);
+  s.run.act = act as GameState["run"]["act"];
+  s.run.day = 2;
+  s.run.closed.push(pieceCaseId({ key: "lockers" }));
+  s.screen = { screen: "board" };
+  return s;
+}
+const DESK = { w: 1440, h: 900 };
+const HELD = { w: 844, h: 390 };
+const drawnOn = (s: GameState): readonly (readonly [string, string])[] => [["a desk", page(s, DESK)], ["a phone", page(s, HELD, "phone")]];
+const answerOf = (id: string): string => Object.values(QUESTIONS).flat().find((x) => x.id === id)!.a;
+/** The sign over a thing, as the page draws it: its glyph's name, its number and how many times. */
+function signOver(markup: string, fig: string): { readonly glyph: string | undefined; readonly n: string | undefined; readonly times: string | undefined; readonly said: string } {
+  const at = markup.indexOf(`data-intent-of="${fig}"`);
+  if (at < 0) throw new Error(`no sign over ${fig}`);
+  const tag = /<span[^>]*data-chip-glyph="[^>]*>/.exec(markup.slice(at))![0];
+  const attr = (n: string) => new RegExp(`${n}="([^"]*)"`).exec(tag)?.[1];
+  const after = markup.slice(at + markup.slice(at).indexOf(tag));
+  return { glyph: attr("data-chip-glyph"), n: attr("data-chip-n"), times: attr("data-chip-times"), said: after.slice(0, after.indexOf("</div>")).replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]*>/g, "") };
+}
+const FIVE = (k: KindKey): KindKey[] => Array.from({ length: 5 }, () => k);
+
+// The client's half of the answers that say what a sign means (wiki/questions.ts): what the page draws for it. What the
+// thing then does, test/wiki-questions.test.ts plays, by the same question's id.
+describe("the signs the answers name, as the pages draw them", () => {
+  it("next-move: a hit's spiky mark has its number, and 2×4 is what two hits of 4 say", () => {
+    for (const [on, markup] of drawnOn(roomWith("third_chair", FIVE("put_up_bars")))) {
+      expect(signOver(markup, "e1"), on).toEqual({ glyph: "hit", n: "4", times: "2", said: "2×4" });
+      expect(signOver(markup, "e2"), on).toEqual({ glyph: "hit", n: "6", times: "1", said: "6" });
+    }
+    expect(answerOf("next-move")).toContain("2×4 is two hits of 4");
+  });
+
+  it("call-sign: the door with an arrow is over the thing that calls one in, and over no other", () => {
+    for (const [on, markup] of drawnOn(roomWith("room_1048", FIVE("put_up_bars")))) expect([signOver(markup, "e1").glyph, signOver(markup, "e2").glyph], on).toEqual(["call", "hit"]);
+    expect(glyphs.call.title).toBe("Calls one in");
+  });
+
+  it("hiding-mark: the question mark is over a hiding thing until a card is aimed at it", () => {
+    for (const [on, markup] of drawnOn(roomWith("padded", FIVE("under_bed")))) expect(signOver(markup, "e1").glyph, on).toBe("unread");
+    for (const [on, markup] of drawnOn(roomWith("padded", FIVE("under_bed"), [["under_bed", 1]]))) expect(signOver(markup, "e1").glyph, on).toBe("hit");
+  });
+
+  it("the intent's page: two bars with a cross are a cut of so many bars", () => {
+    const s = roomWith("a2_burned", FIVE("duck"));
+    const r = step(game, s, legalActions(game, s).find((l) => l.key === ("endTurn:press" as CoreKey))!.action, { events: false });
+    if (!r.ok) throw new Error("the turn did not end");
+    const cuts = [...page(r.state, DESK).matchAll(/data-chip-glyph="cut"[^>]*data-chip-n="(\d+)"|data-chip-n="(\d+)"[^>]*data-chip-glyph="cut"/g)].map((m) => m[1] ?? m[2]);
+    expect(cuts).toEqual(["3", "3"]);
+  });
+
+  // The proposed answer read "0/34" off the line; on a desk a thing with no Fright on it shows its 0 alone, and its nerve
+  // by the target, so the answer says what each number is and names the target.
+  it("nerve-numbers: the line gives Fright, then nerve; the target what is left, and the class's box the push", () => {
+    const drawn = drawnOn(roomWith("room_096", ["surprise", "hello", "duck", "duck", "duck"], [["surprise", 1], ["hello", null]]));
+    for (const [on, markup] of drawn) {
+      const line = markup.slice(markup.indexOf('data-thing-line="e1"'));
+      const at = (x: string) => line.indexOf(x);
+      expect(at('data-value-of="fright:e1">10<'), on).toBeGreaterThan(0);
+      expect(at('data-value-of="nerve:e1">34<'), on).toBeGreaterThan(at('data-value-of="fright:e1">10<'));
+      expect(at('data-value-of="fright-left:e1">24<'), on).toBeGreaterThan(0);
+      expect(line.slice(0, at('data-value-of="fright-left:e1"')), on).toContain(`aria-label="${glyphs.target.title}"`);
+      expect(at('data-value-of="push:e1">13<'), on).toBeGreaterThan(0);
+    }
+    expect(answerOf("nerve-numbers")).toContain("at 10/34 it takes 24 more");
+  });
+
+  it("views: the eye and the thumb at the top count what he has shut in cells, and more for each", () => {
+    for (const [on, markup] of drawnOn(moths())) {
+      expect(markup, on).toMatch(new RegExp(`data-tip="Watching"[\\s\\S]{0,1600}>${watching(0)}<`));
+      expect(markup, on).toMatch(new RegExp(`data-tip="Likes"[\\s\\S]{0,1600}>${likes(0)}<`));
+    }
+    for (const n of [0, 1, 5]) expect([watching(n + 1) > watching(n), likes(n + 1) > likes(n)]).toEqual([true, true]);
+  });
+
+  it("hold-or-burst: under Hold Door stands the health it takes, under End Turn the hits coming if the cage bursts", () => {
+    // A moth pushing 8 on no bars: held, 16 health; burst, its Batter for 6.
+    for (const [on, markup] of drawnOn(roomWith("tenant", ["surprise", "surprise", "duck", "duck", "duck"], [["surprise", 1], ["surprise", 1]]))) {
+      const under = (payload: string): string => {
+        const from = markup.slice(markup.indexOf(`data-end-under="${payload}"`));
+        return from.slice(0, 4000).replace(/<svg[\s\S]*?<\/svg>/g, "");
+      };
+      expect(under("hold"), on).toMatch(/−(<[^>]*>)*16</);
+      expect(under("press"), on).toMatch(/data-hits-after="press"[^>]*>(<[^>]*>)*6</);
+    }
+  });
+
+  it("red-ring, upgrade and the map's page: each room's mark is the sign the words give it", () => {
+    const marks = { fight: "fight", hard: "hard", odd: "unknown", stores: "stores", rest: "rest", shop: "shop", [LAST_STOP]: "boss" };
+    for (const act of [1, 2]) expect(mapGlyphs(game, act), `act ${act}`).toMatchObject(marks);
+    // The last act's boss stands behind another sign, so the page gives the stairs to the first two alone.
+    expect(mapGlyphs(game, 3)[LAST_STOP]).not.toBe("boss");
+    // The ring is red, the one red mark among them, round the plain fight's own cross.
+    const red = Object.values(marks).filter((g) => glyphs[g as keyof typeof glyphs].svg.includes(PALETTE.greaseRed));
+    expect(red).toEqual(["hard"]);
+    expect(terms.terms.find((t) => t.id === "map")!.page.join(" ")).toContain("a cross in a red ring is a Hard fight");
+    for (const [on, markup] of drawnOn(between())) expect(markup, on).toContain('data-stop-kind="hard"');
+  });
+});
+
+describe("the popouts that open the run's own pages", () => {
+  const held = new Set(shellAskFile(game, "beast", client.words.title, terms).pages.map((p) => p.id));
+
+  it("opens the map's page from a room's sign, and Rest's, the Shop's and the boss's own from theirs", () => {
+    expect(held.has("t:map")).toBe(true);
+    const boss = bossThing(game, 1);
+    expect(boss).not.toBeNull();
+    const own: Readonly<Record<string, string>> = { rest: "t:rest", shop: "t:shop", [LAST_STOP]: boss! };
+    for (const [on, markup] of drawnOn(between())) {
+      const stops = [...markup.matchAll(/<[^>]*data-stop-kind="([^"]+)"[^>]*>/g)].map((m) => [m[1]!, /data-thing="([^"]*)"/.exec(m[0])?.[1]] as const);
+      expect(new Set(stops.map(([kind]) => kind)).size, on).toBeGreaterThan(5);
+      for (const [kind, to] of stops) expect(to, `${kind} on ${on}`).toBe(own[kind] ?? "t:map");
+    }
+  });
+
+  it("opens the bonus's page from its sign in the fight", () => {
+    expect(held.has("t:bonus")).toBe(true);
+    for (const [on, markup] of drawnOn(roomWith("tenant", FIVE("duck")))) expect(/<[^>]*data-step="open"[^>]*>/.exec(markup)?.[0], on).toContain('data-thing="t:bonus"');
+  });
+
+  it("opens a cell's page from the watchers and the likes, and Hard's from a new run's two settings", () => {
+    // Drawn by the shell with no page of their own, so it asks the game by the title (packages/shell/src/ui/Tip.tsx `pageOfOpen`).
+    setGameTerms(terms, client.words.title);
+    setThingPages(client.wiki?.thingPage);
+    try {
+      expect(["Watching", "Likes", "Regular", "Hard"].map(thingPageNamed)).toEqual(["t:cell", "t:cell", "t:hard", "t:hard"]);
+      expect(["Settings", "Hard fight", "Lean In Hard", "Take one"].map(thingPageNamed)).toEqual([null, null, null, null]);
+    } finally {
+      forgetPages();
+    }
+    expect(["t:cell", "t:hard"].every((p) => held.has(p))).toBe(true);
+    for (const [on, markup] of drawnOn(moths())) for (const tip of ["Watching", "Likes"]) expect(new RegExp(`<[^>]*data-tip="${tip}"[^>]*>`).exec(markup)?.[0], `${tip} on ${on}`).not.toContain("data-thing");
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    const setup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(NewRun)));
+    for (const tip of ["Regular", "Hard"]) expect(new RegExp(`<[^>]*data-tip="${tip}"[^>]*>`).exec(setup)?.[0], tip).not.toContain("data-thing");
+    expect(tipPage("Hard fight")).toBeNull();
   });
 });
 

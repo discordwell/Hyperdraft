@@ -936,7 +936,7 @@ export const terms: GameTerms = {
       id: T.map,
       name: "Map",
       kind: "term",
-      forms: ["[Mm]ap"],
+      forms: ["Map", "map"],
       short: "The plan of the act: every room and every way between them, seen from the start.",
       page: [
         `A run is ${acts} acts, one map each. First come ${actsNamed.join(", then ")}. Each act ends with its boss.`,
@@ -950,7 +950,7 @@ export const terms: GameTerms = {
       id: T.trophy,
       name: "Trophy",
       kind: "term",
-      forms: ["[Tt]rophy", "[Tt]rophies"],
+      forms: ["Trophy", "trophy", "Trophies", "trophies"],
       short: "A thing you keep for the whole run. Its words say what it does for you.",
       page: ["You keep a trophy for the whole run. Its words say what it does for you."],
       rules: [],
@@ -973,7 +973,7 @@ export const terms: GameTerms = {
       id: T.bonus,
       name: "Bonus",
       kind: "term",
-      forms: ["[Bb]onus", "[Bb]onuses"],
+      forms: ["Bonus", "bonus", "Bonuses", "bonuses"],
       short: "An extra thing to do in a room, for a small reward.",
       page: [
         "A thumbs up beside you in a fight means the room has a bonus. Its words say what to do and what it pays: a little health, a little prize money, one more card to pick, or the name of a fight ahead. Some ask for the room's prize money in return.",
