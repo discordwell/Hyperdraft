@@ -88,16 +88,21 @@ export type EndOffer = {
   /**
    * What the cell takes of the bars standing as the door shuts (`does: "shut"`; none otherwise), so its line gives the
    * reason the rules give: `spare`, the bars past the push, which the cell did not need; `kept`, those of the standing
-   * bars it leaves (none, all of `spare` under Scaffolding or Measure Twice, half of them under The Old Padlock). The
+   * bars it leaves (none, all of `spare` under Scaffolding or Measure Twice, half of them under The Old Padlock, more
+   * than `spare` with Measure Twice made better, which leaves half of those it needed too); `taken`, the rest of them. The
    * rest of `barsLeft` went up as the door shut. Regression (A3 r2, the verifier): the line named The Old Padlock while
    * Measure Twice left every spare bar, and said the cell took only what it needed of bars Folding Chairs put up.
    */
-  readonly cellBars: { readonly spare: number; readonly kept: number };
+  readonly cellBars: { readonly spare: number; readonly kept: number; readonly taken: number };
   /** This end takes the last of his health, so the run ends: its press stepped on a copy, never told from a hidden move. */
   readonly endsRun: boolean;
   /** The dares this end judges: each won one's pay, each lost one's forfeit (next turn's start), each owed at the next fight. */
   readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };
 };
+
+/** The cage words that pick their own things: Last One In, A Hundred Days, and Cage Match at each face (`CageView.picks`). */
+export const CAGE_PICKS = ["lockOne", "runNow", "brawl", "brawlOn"] as const;
+export type CagePick = (typeof CAGE_PICKS)[number];
 
 /**
  * What one card would do if played now, read by playing it on a copy of the state (2.4: the push a thing will have is on
@@ -109,6 +114,8 @@ export type PlayPreview = {
   readonly push: number;
   readonly door: DoorForecast;
   readonly block: number;
+  /** His health after the play: Final Round holds a short door for some of it (2026-12-22). */
+  readonly hp: number;
   /** His Hype after the play, as the cage holds it, whether or not the cage's view shows it (LN675). */
   readonly hype: number | null;
   readonly noise: number | null;
@@ -657,7 +664,7 @@ export type ThingLineProps = {
   readonly preview: PlayPreview["things"][string] | null;
   /** A calm on the cage shows every remaining amount, including a thing already at zero. */
   readonly calming?: boolean;
-  readonly pick: "runNow" | "lockOne" | null;
+  readonly pick: CagePick | null;
   /**
    * The control laid over the whole plate while a card held can go to this thing (fight.tsx `PlatePlay`): a click on
    * the plate plays the card there, as a click on its figure does (LN503, 2026-12-19). Absent, the plate takes no click.

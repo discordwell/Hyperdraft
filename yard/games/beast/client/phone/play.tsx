@@ -36,14 +36,14 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { lensSmudgeSvg, look } from "../art.tsx";
-import { CagePlate, CageCounts, Count, DareChips, END_TURN_WORDS, HOLD_WORDS, useEndGate, endLine, frightLine, hitsLine, pushOfLine, CLASS_NAME, WARN } from "../cage.tsx";
+import { CagePlate, CageCounts, Count, DareChips, END_TURN_WORDS, HOLD_WORDS, useEndGate, endLine, frightLine, hitsLine, playNow, pushOfLine, CLASS_NAME, WARN } from "../cage.tsx";
 import type { Dress } from "../dress.tsx";
 import { DiscFace } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
-import { BlockAfter, CellOver, ChoicePrompt, DECK_LINE, DrawnBox, ForfeitNote, Ghost, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, cellDrawn, choiceSays, deadLine, dropKey, endsNow, figureLine, playSays, playsOf, takesThing, whyReason } from "../fight.tsx";
+import { CellOver, ChoicePrompt, DECK_LINE, DrawnBox, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, cellDrawn, choiceSays, deadLine, dropKey, endsNow, figureLine, playSays, playsOf, takesThing, whyReason } from "../fight.tsx";
 import type { FreePlay } from "../fight.tsx";
 import { chapterAct } from "../seam.ts";
-import type { BeastObs, CageThing, CageTurn, DareView, Model, PlayPreview, Shape } from "../shape.tsx";
+import type { BeastObs, CagePick, CageThing, CageTurn, DareView, Model, PlayPreview, Shape } from "../shape.tsx";
 import { CLASS_GLYPH, CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, thingFigure } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
 import { cardNumbers, enemyShown, faceOf, fallenOf, intentOf, loudNumber, movesLine, traitsLine, thingNow, caughtByEvery } from "../table.tsx";
@@ -82,8 +82,8 @@ export type PhoneFightBits = {
   readonly aimedAt: (uid: number) => PlayPreview["things"][string] | null;
   /** The card held calms something in the cage: each thing in there then shows the panic it keeps. */
   readonly calming: boolean;
-  readonly pick: "runNow" | "lockOne" | null;
-  readonly pickOn: number | null;
+  readonly pick: CagePick | null;
+  readonly pickOn: readonly number[];
   readonly things: readonly { readonly uid: unknown; readonly name: string; readonly enemy: unknown }[];
   readonly caged: readonly { readonly uid: number; readonly name: string; readonly enemy: string }[];
   readonly said: readonly { readonly by: string | null; readonly text: string }[];
@@ -197,7 +197,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           <ForfeitNote landed={b.landed} style={{ fontSize: 13, padding: "0 8px" }} />
         </div>
       )}
-      {b.preview !== null && b.preview.block !== (m.view?.encounter?.block ?? enc.block) && <BlockAfter n={b.preview.block} plate={{ ...l.heroPlate, y: l.heroPlate.y + 22 }} />}
+      {b.preview !== null && <HeroAfter preview={b.preview} block={m.view?.encounter?.block ?? enc.block} hp={m.view?.hp ?? b.o.run.hp} plate={{ ...l.heroPlate, y: l.heroPlate.y + 3 }} />}
       {/* What a column reads (his counts, the corner's dares, the cage's plate) is read by its column's tap: under a finger
           these are words, not presses. */}
       <div data-read-by-column="" style={{ pointerEvents: "none" }}>
@@ -376,7 +376,7 @@ function chipsFor(b: PhoneFightBits, uid: number, block: Parameters<typeof lineC
   const e = b.things.find((t) => (t.uid as unknown as number) === uid);
   const shown = e === undefined ? null : enemyShown(e as never, b.m.view?.encounter ?? null);
   const now = thingNow(x, shown);
-  return lineChips(now, shown, block, b.pickOn === uid ? b.pick : null, b.aimedAt(uid), b.calming);
+  return lineChips(now, shown, block, b.pickOn.includes(uid) ? b.pick : null, b.aimedAt(uid), b.calming);
 }
 
 /** The least a line is wide to draw its push in its own row; narrower, the push is one of its chips over its top edge. */
@@ -709,7 +709,8 @@ function ReadBand(props: { readonly bits: PhoneFightBits; readonly card: HandCar
   const dead = props.card.playable && playsOf(b.m.legal, props.card.uid).length > 0 ? null : deadLine(props.card);
   // A card that can't be played keeps the play's place for WHY?, which opens the wiki on the engine's own reason.
   const r = phoneReadBand(room, props.play !== null || dead !== null);
-  const text = dead === null ? face.text : `${face.text} ${dead.line}`;
+  const now = dead === null && props.play !== null ? playNow(b.cage, b.pick, b.preview) : null;
+  const text = [face.text, dead?.line ?? now].filter((w) => w !== null).join(" ");
   const px = bandHolds(r.words, face.title, text) ?? 12;
   const openTip = useTip({ title: "See the card", line: "Its whole face, and the card made better." });
   const closeTip = useTip({ title: "Put it down", line: "" });

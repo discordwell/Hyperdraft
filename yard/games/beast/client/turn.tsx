@@ -95,7 +95,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
   };
 }
 
-const NO_CELL_BARS: EndOffer["cellBars"] = { spare: 0, kept: 0 };
+const NO_CELL_BARS: EndOffer["cellBars"] = { spare: 0, kept: 0, taken: 0 };
 
 /**
  * What the cell a door shuts takes of the bars standing (`EndOffer.cellBars`): the bars past the push, and those it
@@ -104,7 +104,7 @@ const NO_CELL_BARS: EndOffer["cellBars"] = { spare: 0, kept: 0 };
  */
 function cellBarsOf(cage: CageView, mech: readonly MechEvent[]): EndOffer["cellBars"] {
   const taken = said(mech, CAGE, "taken").reduce((a, n) => a + n, 0);
-  return { spare: Math.max(0, cage.bars - cage.push), kept: Math.max(0, cage.bars - taken) };
+  return { spare: Math.max(0, cage.bars - cage.push), kept: Math.max(0, cage.bars - taken), taken };
 }
 
 /** The ends the pack offers now, `press` first (cage `endTurn.menu`). */
@@ -139,6 +139,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       push: cage.push,
       door: cage.door,
       block: r.state.screen.enc.player.block,
+      hp: r.state.run.hp,
       hype: cageStateOf(r.state)?.hype ?? null,
       noise: cage.noise,
       chalk: (cage as CageView & { readonly chalk?: number }).chalk ?? 0,

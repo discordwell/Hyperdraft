@@ -48,7 +48,7 @@ import { REFUSED, numberWord } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { STORY_URLS, lensSmudgeSvg, look, onLens, warmPictures } from "./art.tsx";
-import { CageCounts, CagePlate, DareChips, Ends, ThingLine, breakPreview, endKeyStale, endKeyTaken } from "./cage.tsx";
+import { CageCounts, CagePlate, DareChips, Ends, ThingLine, breakPreview, endKeyStale, endKeyTaken, picksOn, playNow } from "./cage.tsx";
 import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
@@ -987,10 +987,10 @@ export function oneWayTip(name: string, picked: boolean, on: string | null): { r
   return { title: `Play ${name}`, line: on === null ? "Click it twice, or drag it into the room." : `Click it twice, or drag it onto ${on}.` };
 }
 
-/** A card with one play: a click picks it up and a second plays it (`cardClick`, the hand's click capture). */
-function OneWayCard(props: { readonly name: string; readonly actionKey: ActionKey; readonly picked: boolean; readonly on: string | null; readonly raise: Raised | null; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+/** A card with one play: a click picks it up and a second plays it (`cardClick`, the hand's click capture). `now`: what it would do now (cage.tsx `playNow`). */
+function OneWayCard(props: { readonly name: string; readonly actionKey: ActionKey; readonly picked: boolean; readonly on: string | null; readonly now: string | null; readonly raise: Raised | null; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
   const words = oneWayTip(props.name, props.picked, props.on);
-  const tip = useSaid({ ...words, line: raiseLine(words.line, props.raise) }, { anchor: () => handTipAnchor() });
+  const tip = useSaid({ ...words, line: raiseLine(props.now === null ? words.line : `${props.now} ${words.line}`, props.raise) }, { anchor: () => handTipAnchor() });
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} style={props.style} attrs={props.attrs}>
       {props.children}
@@ -1474,14 +1474,24 @@ export function OutCards(props: { readonly cards: readonly HandCard[]; readonly 
 /** The fight's page. No text on it is selected by a drag. */
 const PAGE: CSSProperties = { position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" };
 
-/** His Block after a card held or pointed at (`PlayPreview.block`), drawn by his plate while it differs from his Block now. */
-export function BlockAfter(props: { readonly n: number; readonly plate: Rect }) {
-  return (
-    <span data-preview-of={HERO} className="display" style={{ position: "absolute", left: props.plate.x + props.plate.w - 70, top: props.plate.y - 30, display: "inline-flex", alignItems: "center", gap: 3, zIndex: "var(--z-live)" }}>
-      <Glyph name="block" size={18} />
-      <Ghost n={props.n} />
+/**
+ * His Block and his health after a card held or pointed at (`PlayPreview`), drawn by his plate, each while it differs
+ * from what he has now. The health is what Final Round's door costs him, seen before the play (2026-12-22).
+ */
+export function HeroAfter(props: { readonly preview: PlayPreview; readonly block: number; readonly hp: number; readonly plate: Rect }) {
+  const { preview: pv, plate } = props;
+  const parts = [
+    { glyph: "health", now: props.hp, then: pv.hp },
+    { glyph: "block", now: props.block, then: pv.block },
+  ] as const;
+  const shown = parts.filter((p) => p.then !== p.now);
+  // One over the other, clear of the Hype and the turn's chips, which stand in a row to their left.
+  return shown.map(({ glyph, then }, i) => (
+    <span key={glyph} data-preview-of={HERO} data-preview-what={glyph} className="display" style={{ position: "absolute", left: plate.x + plate.w - 70, top: plate.y - 30 - 24 * (shown.length - 1 - i), display: "inline-flex", alignItems: "center", gap: 3, zIndex: "var(--z-live)" }}>
+      <Glyph name={glyph} size={18} />
+      <Ghost n={then} />
     </span>
-  );
+  ));
 }
 
 export function Fight(props: Props & { readonly dress?: Dress | null }) {
@@ -1560,7 +1570,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // The cage's pick a card held or pointed at makes (Last One In, A Hundred Days; T3-noise-count (3)).
   const heldCard = card === null ? null : (held.hand.find((h) => h.uid === card) ?? null);
   const pick = heldCard === null ? null : pickOf(o, heldCard);
-  const pickOn = pick === null || cage === null ? null : cage.picks[pick];
+  const pickOn: readonly number[] = pick === null || cage === null ? [] : picksOn(cage, pick);
   const startCardDrag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
     startDrag({
       uid,
@@ -1668,7 +1678,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </span>
         </div>
       )}
-      {preview !== null && preview.block !== (v?.block ?? enc.block) && <BlockAfter n={preview.block} plate={l.heroPlate} />}
+      {preview !== null && <HeroAfter preview={preview} block={v?.block ?? enc.block} hp={hp} plate={l.heroPlate} />}
       {/* No number of the fight before the replay has dealt it (the recipe, step 6: a step that cuts to a fight through
           another cut draws its page before the fight's start folds in). */}
       {dealt && cage !== null && <CageCounts cage={cage} chalk={shownTurn?.chalk ?? 0} box={l.counts} preview={preview} held={pageObs(m)?.hype} />}
@@ -1704,7 +1714,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {/* The thing as drawn takes a card dropped on it too, however wide it reaches (the Rat Swarm's heap). */}
             {t.stand === "loose" && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ ...at(figureBox(s, e.enemy as string, played)), pointerEvents: "none" }} />}
             {t.stand !== "cage" && <IntentRow figure={t.figure} intent={intentOf(shown, caught, played)} u={1} style={{ position: "absolute", left: s.intent.x, top: s.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />}
-            {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} calming={calming} pick={pickOn === uid ? pick : null} play={play} />}
+            {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} play={play} />}
             {t.stand === "loose" && goesTo.includes(uid) && <AimRing figure={t.figure} box={ringAround(figureBox(s, e.enemy as string, played), rect)} over={dragOver === uid || (drag === null && overThing === uid)} />}
           </div>
         );
@@ -1786,7 +1796,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
               // The keyboard's one step (LN503, 2026-12-19): Enter plays a card with one play at once, a card that takes
               // a thing with one thing to go to among them, and so does a second click on it held. A card with a choice
               // of things is picked up by Enter and put down by a second click (`AimCard`).
-              <OneWayCard name={h.name} actionKey={plays[0]!.key} picked={aim === h.uid} on={plays[0]!.target === null ? null : (enc.enemies.find((e) => (e.uid as unknown as number) === plays[0]!.target)?.name ?? null)} raise={raise} style={style} attrs={fan}>
+              <OneWayCard name={h.name} actionKey={plays[0]!.key} picked={aim === h.uid} on={plays[0]!.target === null ? null : (enc.enemies.find((e) => (e.uid as unknown as number) === plays[0]!.target)?.name ?? null)} now={plays[0]!.target === null ? playNow(cage, pickOf(o, h), nowTurn?.previews[plays[0]!.key] ?? null) : null} raise={raise} style={style} attrs={fan}>
                 {face}
               </OneWayCard>
             ) : (

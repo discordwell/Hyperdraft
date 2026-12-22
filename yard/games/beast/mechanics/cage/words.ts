@@ -30,7 +30,7 @@ import { story } from "../../bible/story.ts";
 import { GIVEAWAY_TROPHIES } from "./ops/giveaway.ts";
 import { cageOps, trophiesOf } from "./data.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
-import { doorBars } from "./ops/build.ts";
+import { boutsNow, doorBars } from "./ops/build.ts";
 import { guestTip } from "./ops/crowd.ts";
 import { CREEPED_TIP, asFright } from "./ops/dread.ts";
 import { jitteryTip } from "./ops/marks.ts";
@@ -39,7 +39,7 @@ import { amountsNow } from "./now.ts";
 import { cagePort } from "./port.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
-import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, pickLock, pickRunner, pushOf, short, spareShare, spookedOn, statusNames } from "./rules.ts";
+import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, kitOf, pickLock, pickRunner, pushOf, short, spareShare, spookedOn, statusNames } from "./rules.ts";
 import { CAGE_POOL, CAGE_TUNING, burstFright, cageTuning, popperRule } from "./tuning.ts";
 
 // ---- numbers, fractions and lists as a person says them -----------------------------------------------------------
@@ -495,14 +495,12 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
   const said = clausesOf(game, card, tier, held);
   if (said === null) return null;
   const { face, lead, body, loud } = said;
-  // The number a count makes now, at the end of its clause: "Gain 1 Block for each Hype (6 now)." A clause that goes on in
-  // a second sentence counts in its first: "gain that much Block (5 now). Do it again until only one still pushes".
+  // The number a count makes now, at the end of its clause: "Gain 1 Block for each Hype (6 now)." Cage Match's
+  // better face counts before it says "Do it again".
   const read = now === undefined ? null : amountsNow(face, now);
   const numbered = body.map((b) => {
     const amount = read?.(b) ?? null;
-    if (amount === null) return b.text;
-    const [counts, ...then] = b.text.split(/(?=\. )/);
-    return `${counts} (${amount.n} now)${then.join("")}`;
+    return amount === null ? b.text : b.text.replace(/(?=\. Do it again)|$/, ` (${amount.n} now)`);
   });
   const sentences = [...lead, ...numbered].map(sentence);
   if (face.keywords.includes("exhaust")) sentences.push("Used up.");
@@ -803,6 +801,8 @@ export type DoorForecast = {
   readonly holdOff: number | null;
   /** The bars a door that shuts as the turn ends takes (T5 r7, F1); 0 where none shuts. */
   readonly takes: number;
+  /** The bars a held door would leave up, where it leaves any (Measure Twice's better face, 2026-12-22); absent with none. */
+  readonly leaves?: number;
 };
 
 /** The door's forecast from the cage and the board, read through the rules. */
@@ -814,7 +814,8 @@ export function doorForecast(s: CageState, port: CagePort, ctx: RuleCtx): DoorFo
   const holdOff = heads > 0 && by > 0 && hold === null && ctx.t.door === "held" ? holdPrice(s, port, ctx) : null;
   // As rules.ts `door` takes them (`barsLeftBy`): every bar, or all but the share of the surplus it keeps.
   const takes = press !== "shut" ? 0 : s.bars - barsLeftBy(s, ctx, { held: false, mid: false }, cagePush(s, port, ctx), s.bars);
-  return { heads, short: by, press, hold, holdOff, takes };
+  const leaves = hold === null ? 0 : barsLeftBy(s, ctx, { held: true, mid: false }, cagePush(s, port, ctx), s.bars);
+  return { heads, short: by, press, hold, holdOff, takes, ...(leaves > 0 ? { leaves } : {}) };
 }
 
 /** What ending the turn does in a fight now, or null before the cage keeps a state (the dare reads it: T5 r7, S6). */
@@ -952,7 +953,16 @@ export type CageView = {
    * is not in his hand). T5 r5 triage F6: read from the whole deck, the line named a play of a card in the draw pile or
    * used up, which a player read as a play he had now (promise 10).
    */
-  readonly picks: { readonly runNow: number | null; readonly lockOne: number | null };
+  readonly picks: {
+    readonly runNow: number | null;
+    readonly lockOne: number | null;
+    /**
+     * Who Cage Match would set on each other now, at its plain face (`brawl`) and its better one (`brawlOn`), the hardest
+     * pusher first; empty where fewer than two push, absent while no such card is in his hand.
+     */
+    readonly brawl?: readonly number[];
+    readonly brawlOn?: readonly number[];
+  };
   /** The numbers the hand's counts make now, by card (now.ts): its words say them, and a narrow face shows them. Absent with none. */
   readonly now?: Readonly<Record<string, readonly AmountNow[]>>;
   /** Cells shut this fight, and the things shut in them. */
@@ -1063,6 +1073,7 @@ export function cageView(
   const pool = poolShown(s, ctx, say);
   fight.push(...pool.fight);
   turn.push(...pool.turn);
+  const fighters = (on: boolean): readonly number[] => [...new Set(boutsNow(s, kitOf(s, port, ctx), on).flatMap((b) => b.two.map((th) => th.uid)))];
   return {
     bars: s.bars,
     push: cagePush(s, port, ctx),
@@ -1076,7 +1087,7 @@ export function cageView(
     padlock: ctx.r.padlock && spareShare(s, ctx) < 100,
     padded: ctx.r.padded,
     chalk: s.chalk.ready + s.chalk.pending,
-    picks: { runNow: hand.has("runNow") ? pickRunner(s, port, ctx) : null, lockOne: hand.has("lockOne") ? pickLock(s, port, ctx) : null },
+    picks: { runNow: hand.has("runNow") ? pickRunner(s, port, ctx) : null, lockOne: hand.has("lockOne") ? pickLock(s, port, ctx) : null, ...(hand.has("brawl") ? { brawl: fighters(false) } : {}), ...(hand.has("brawlOn") ? { brawlOn: fighters(true) } : {}) },
     cells: s.cells.length,
     caged: s.cells.reduce((a, c) => a + c.heads, 0),
     things: lines,
@@ -1181,8 +1192,8 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
     const off = v.door.holdOff === null ? "" : `; holding the door would cost ${v.door.holdOff}, the last of your health`;
     // Spare Key named where it sets the price (T5 r9, looker-screen S5).
     const key = v.spareKey === null ? "" : `, ${v.spareKey} a bar under Spare Key`;
-    // A held door shuts with the bars short, so its cell takes every bar (rules.ts `short`, `door`), said as a burst's is.
-    const held = `hold the door (take ${v.door.hold}${key})${v.bars === 0 ? "" : ", and the cell takes every bar"}`;
+    // A held door shuts with the bars short, so its cell takes every bar (rules.ts `short`, `door`) but those a card keeps.
+    const held = `hold the door (take ${v.door.hold}${key})${takes(v.bars - (v.door.leaves ?? 0))}`;
     lines.push(`  End of turn: ${v.door.hold === null ? burst : `${held}, or ${burst}`}${off}.`);
   }
   if (v.hype !== null) lines.push(`  Hype: ${v.hype}.`);
@@ -1194,6 +1205,8 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   const name = (uid: number): string => v.things.find((x) => x.uid === uid)?.name ?? `thing ${uid}`;
   if (v.picks.runNow !== null) lines.push(`  Last One In would run ${name(v.picks.runNow)} into the cage.`);
   if (v.picks.lockOne !== null) lines.push(`  A Hundred Days would shut ${name(v.picks.lockOne)} in a cell of its own.`);
+  for (const who of new Set([v.picks.brawl, v.picks.brawlOn].flatMap((x) => (x === undefined ? [] : [x.map(name).join("\n")]))))
+    lines.push(who === "" ? "  Cage Match would do nothing now: it needs two in the cage that push." : `  Cage Match would set ${nameList(who.split("\n"))} on each other.`);
   if (v.cells > 0) lines.push(`  Shut in this fight: ${v.caged}, in ${numberWord(v.cells)} ${v.cells === 1 ? "cell" : "cells"}.`);
   for (const x of v.things) lines.push(`  ${thingLine(x)}`);
   // A4 (story 6.2): the queue at the front gate, first in line first, so none comes through unannounced.

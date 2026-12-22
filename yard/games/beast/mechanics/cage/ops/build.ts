@@ -192,7 +192,7 @@ function brawl(w: WordAct, on: boolean): void {
 function now(ev: PoolCardEv, n: number, { fight, cells }: WordNow): number | null {
   if (ev === "barsByCaught") return n > 0 ? Math.floor(thingsIn(cells) / n) : 0;
   if (fight === null) return null;
-  const { s, port, kit } = fight;
+  const { s, port, ctx, kit } = fight;
   switch (ev) {
     case "blockToBars":
       return pct(port.blockNow(), n);
@@ -203,6 +203,9 @@ function now(ev: PoolCardEv, n: number, { fight, cells }: WordNow): number | nul
       return 1 + n * s.cells.length;
     case "barsByDrew":
       return n * stateOf(s).drew;
+    // The health a door held now would cost: none where the bars hold, or the cage is empty.
+    case "holdNow":
+      return s.inCage.length === 0 || kit.short() === 0 ? 0 : holdingAt(s, n, () => holdPrice(s, port, ctx));
     default:
       return null;
   }

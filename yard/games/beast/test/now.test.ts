@@ -90,7 +90,7 @@ function given(s: GameState, uid: CardUid, a: AmountNow, aimed: boolean): number
   const port = cagePort(es, uid);
   const c = cageOf(es);
   const ctx = ruleCtx(es);
-  const now = () => [c.bars, c.hype, es.enc.player.block, es.enc.piles.hand.length, frightOf(c, port.things()[0]!), famOf(c, "dread").creep[`${es.enc.enemies[0]!.uid}`]?.["-1"] ?? 0, Object.values(famOf(c, "dread").creep[`${es.enc.enemies[0]!.uid}`] ?? {}).reduce((x, y) => x + y, 0)];
+  const now = () => [port.health(), c.bars, c.hype, es.enc.player.block, es.enc.piles.hand.length, frightOf(c, port.things()[0]!), famOf(c, "dread").creep[`${es.enc.enemies[0]!.uid}`]?.["-1"] ?? 0, Object.values(famOf(c, "dread").creep[`${es.enc.enemies[0]!.uid}`] ?? {}).reduce((x, y) => x + y, 0)];
   // Read with no target, the parts before it made no guest of the thing it is aimed at.
   for (const op of ops) if (aimed && op.op === "mech" && op.ev === "guest") applyCardEv(c, port, "guest", op.n as number, target, ctx);
   const before = now();

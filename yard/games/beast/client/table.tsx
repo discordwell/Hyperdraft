@@ -29,8 +29,8 @@ import { SCENE_ART, figureReach, figureScale, look, reachDrawn } from "./art.tsx
 import { gameAt } from "./acts.ts";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
-import type { BeastObs, CageThing, CageTurn, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, Model, Placed, SceneOf, ThingStand } from "./shape.tsx";
-import { HERO, SCENE_FIGURE, thingFigure } from "./shape.tsx";
+import type { BeastObs, CagePick, CageThing, CageTurn, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, Model, Placed, SceneOf, ThingStand } from "./shape.tsx";
+import { CAGE_PICKS, HERO, SCENE_FIGURE, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenFigures, fallenPlaces, fallenShares } from "./fallen.tsx";
 import { lastRoom, rowRoom, sharesOf } from "./shares.ts";
@@ -955,14 +955,14 @@ export function betOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, 
 
 /**
  * Which of the cage's picks a card in hand makes when played (T3-noise-count (3)): Last One In runs a loose thing in now,
- * A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own. The cage's view says which thing
- * each would take (`CageView.picks`), and the thing's line marks it while such a card is held or pointed at.
+ * A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, Cage Match sets the hardest
+ * pushers in it on each other. The cage's view says which thing each would take (`CageView.picks`), and the thing's line marks it while such a card is held or pointed at.
  */
-export function pickOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): "runNow" | "lockOne" | null {
+export function pickOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): CagePick | null {
   const face = faceDef(o, c);
   if (face === null) return null;
-  const evs = cageOps(face.effect).map((x) => x.ev);
-  return evs.includes("lockOne") ? "lockOne" : evs.includes("runNow") ? "runNow" : null;
+  const evs: readonly string[] = cageOps(face.effect).map((x) => x.ev);
+  return CAGE_PICKS.find((p) => evs.includes(p)) ?? null;
 }
 
 /**
