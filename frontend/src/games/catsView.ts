@@ -1,5 +1,5 @@
 /**
- * The Cats client state and the person's two requests.
+ * The state of the Cats of the old sessions, as the watch page and the replays draw it (the game itself is `table/games/cats`).
  *
  * `src/server/modes/cats.py` (`CatsModeAdapter.client_fields`) sends, relative to the viewer ("me"
  * and "opponent"):
@@ -11,17 +11,9 @@
  * The types below are that payload as the board reads it; `catsView` gathers it with the seats'
  * names and the match's `match_config`. Frames recorded before a field existed lack it, so the
  * `mode_state` fields are optional.
- *
- * The person's requests are `CATS_PLAY_CARD` with `card_id` and `CATS_CHOOSE_PILE` with
- * `pile_name` `pile_<pile>`. `submit` resolves to the server's answer, `{ ok, reason }`, for the
- * kit's `useRefusal`.
  */
-import { useCallback, useMemo } from 'react';
-import { useGameStore } from '../stores/gameStore';
-import { useSocket } from './useSocket';
-import { matchAPI } from '../services/api';
-import type { LogEntry, SubmitAnswer } from '../components/draft';
-import type { ActionType, CreateMatchRequest, GameState, PlayerActionRequest } from '../types';
+import type { LogEntry } from '../components/draft';
+import type { CreateMatchRequest, GameState } from '../types';
 
 export type CatsCategory = 'Sleek' | 'Fluffy' | 'Scrappy' | 'Sneaky';
 export type CatsCardType = 'Cat' | 'Mood' | 'Snack' | 'Trinket' | 'Commander';
@@ -211,57 +203,4 @@ export function catsView(gameState: GameState | null, playerId: string | null): 
     names: { me: me?.name ?? 'You', opponent: opponent?.name ?? 'Opponent' },
     matchConfig: gameState.match_config ?? null,
   };
-}
-
-/** `types/game.ts`'s request type has no `pile_name` (the field the server reads for a claim). */
-export type CatsRequest = PlayerActionRequest & { pile_name?: string };
-
-export function catsRequest(action: CatsAction, playerId: string): CatsRequest {
-  return action.type === 'CATS_PLAY_CARD'
-    ? { action_type: 'CATS_PLAY_CARD' as ActionType, player_id: playerId, card_id: action.cardId }
-    : { action_type: 'CATS_CHOOSE_PILE' as ActionType, player_id: playerId, pile_name: `pile_${action.pile}` };
-}
-
-export interface UseCatsGameResult {
-  /** Null until a state of this match has arrived. */
-  view: CatsView | null;
-  submit: (action: CatsAction) => Promise<SubmitAnswer>;
-  isConnected: boolean;
-}
-
-export function useCatsGame(): UseCatsGameResult {
-  const matchId = useGameStore((s) => s.matchId);
-  const playerId = useGameStore((s) => s.playerId);
-  const gameState = useGameStore((s) => s.gameState);
-  const setGameState = useGameStore((s) => s.setGameState);
-  const setError = useGameStore((s) => s.setError);
-
-  const { isConnected } = useSocket({
-    matchId: matchId || undefined,
-    playerId: playerId || undefined,
-    isSpectator: false,
-    onError: (message) => setError(message),
-  });
-
-  // A state left in the store by another match is not this match's.
-  const view = useMemo(
-    () => (gameState && gameState.match_id === matchId ? catsView(gameState, playerId) : null),
-    [gameState, matchId, playerId],
-  );
-
-  const submit = useCallback(
-    async (action: CatsAction): Promise<SubmitAnswer> => {
-      if (!matchId || !playerId) return { ok: false, reason: 'Not connected to a match.' };
-      try {
-        const answer = await matchAPI.submitAction(matchId, catsRequest(action, playerId));
-        if (answer.success && answer.new_state) setGameState(answer.new_state);
-        return { ok: answer.success, reason: answer.success ? null : answer.message };
-      } catch (err) {
-        return { ok: false, reason: err instanceof Error ? err.message : null };
-      }
-    },
-    [matchId, playerId, setGameState],
-  );
-
-  return { view, submit, isConnected };
 }

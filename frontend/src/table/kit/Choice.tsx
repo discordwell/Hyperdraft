@@ -42,9 +42,9 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
       const id = cardOf(m);
       return <span data-look={id}><Face id={id} card={card(id)} size="hand" /></span>;
     }
-    const word = game.modeName?.(m, board);
-    if (m.why_not !== null) return <><span className="t-choice-word">{word ?? m.label}</span><small>{m.why_not}</small></>;
-    return word === undefined && numbers ? <span className="t-choice-number" aria-label={m.label}>{m.x}</span> : <span className="t-choice-word">{word ?? m.label}</span>;
+    const name = game.modeName?.(m, board), word = typeof name === 'string' && game.signs ? game.signs(name) : name, label = game.signs?.(m.label) ?? m.label;
+    if (m.why_not !== null) return <><span className="t-choice-word">{word ?? label}</span><small>{m.why_not}</small></>;
+    return word === undefined && numbers ? <span className="t-choice-number" aria-label={m.label}>{m.x}</span> : <span className="t-choice-word">{word ?? label}</span>;
   };
   return (
     <div ref={own} className="t-choice" data-at={at === undefined ? undefined : ''} role="dialog" aria-label={typeof title === 'string' ? title : 'Choose one'}>

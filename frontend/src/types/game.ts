@@ -482,7 +482,7 @@ export interface GameState {
   finance_turn_data?: Record<string, unknown>;
   finance_stack?: FinanceStackItem[];
   finance_pending_response?: FinancePendingResponse | null;
-  // Cats engine — nested payload; useCatsGame.ts projects it into CatsState
+  // Cats engine — nested payload; games/catsView.ts projects it into CatsState
   cats?: unknown;
   // Clankers engine — nested payload filled by ClankersModeAdapter.client_fields
   // (src/server/modes/clankers.py); useClankersGame.ts projects it into
