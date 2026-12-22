@@ -3,7 +3,8 @@
 // relative links: serve the folder from any path, or open index.html. The
 // build's report (checks.html) goes to report/ beside the output, never into it. `--game ID` names the game (default
 // four-dollars), whose wiki module its manifest names; one whose manifest names none is built from its pack alone
-// (which-game.ts).
+// (which-game.ts). `--advise`, as the site's shelf builds it: a check that fails is said, and the pages, which are
+// written by then, are not held back for it (a gate advises, 2026-12-21).
 
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -45,6 +46,7 @@ writeFileSync(join(reportDir, "checks.html"), result.report.replace("<head>", `<
 console.log(report(result));
 console.log(`wrote ${result.files.size} files to ${out}, and the build's report to ${join(reportDir, "checks.html")}`);
 if (!result.ok) {
-  console.error("wiki build failed: a check above failed");
-  process.exit(1);
+  const advise = args.includes("--advise");
+  console.error(advise ? "a check above failed: advice, the pages are written" : "wiki build failed: a check above failed");
+  if (!advise) process.exit(1);
 }

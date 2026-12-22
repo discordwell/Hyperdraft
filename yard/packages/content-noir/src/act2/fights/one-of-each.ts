@@ -6,7 +6,6 @@ import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, personId } from "@yard/core";
 import { action, always, attack, cycle, says, step, summon, symbols, together, wave } from "../../dsl.ts";
 import { FLATFOOT } from "../enemies.ts";
-import { GROWS } from "../../act1/fights/fight.ts";
 import type { Fight } from "../fight.ts";
 
 const ONE_OF_EACH = caseId("one_of_each");
@@ -32,7 +31,7 @@ const voter = (key: string, name: string, sym: "boot" | "lens" | "lips" | "key" 
 
 export const oneOfEach: Fight = {
   kase: {
-    id: ONE_OF_EACH, name: "One of Each", act: 2, tier: "normal", street: false, grows: GROWS,
+    id: ONE_OF_EACH, name: "One of Each", act: 2, tier: "normal", street: false,
     mech: says("Five voters, five different symbols.", "Five voters, five symbols"),
     place: { plate: "bg/case/the_school_on_cable_street", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: ZUCKER }, says: "He's voted here since he died." },

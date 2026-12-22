@@ -148,7 +148,7 @@ export type FightSetup = {
   readonly seed: number;
   /**
    * The run's difficulty, Regular when absent. Hard adds its junk to the deck (rule 135) and sizes elites and bosses up:
-   * the owner plays the Fell on Hard first, and the first minute was measured on Regular alone (T5 r3 looker-rules R3).
+   * the first minute was measured on Regular alone, and Hard must hold it too (T5 r3 looker-rules R3).
    */
   readonly difficulty?: Difficulty;
 };

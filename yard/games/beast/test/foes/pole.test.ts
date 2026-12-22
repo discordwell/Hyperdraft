@@ -1,12 +1,11 @@
-// The Thing up the Flagpole (mechanics/cage/foes/pole.ts): one card gives it 6 Fright at most, 5 on Hard, and it counts
-// the extra cards he draws (test/tally.test.ts holds the count).
+// The Thing up the Flagpole (mechanics/cage/foes/pole.ts): one card gives it 6 Fright at most, 5 on Hard.
 
 import { describe, expect, it } from "vitest";
 import { legalActions } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import { famOf } from "../../mechanics/cage/ops/index.ts";
-import { act, cageIn, edit, frightOf, putIn, read, thingAt } from "../helpers/cage-fixture.ts";
+import { act, cageIn, frightOf, read, thingAt } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn, viewOf } from "../helpers/foe-fight.ts";
 
@@ -82,12 +81,15 @@ describe("the Thing up the Flagpole", () => {
     expect(played).toBeGreaterThan(150);
   });
 
-  it("counts what he draws while it is loose, said once on its hover", () => {
-    const f = foeFight(["pole", "monitor"], ["head_count", "head_count"]);
-    const g = playIn(playIn(f, 0), 1);
-    expect([viewOf(g).own, viewOf(g).nextDraw]).toEqual([1, 2]);
-    expect(lineOf(f, 0).foe?.says).toBe("Each card frightens it by 6 at most, and each extra card you draw shakes the cage.");
-    const caged = edit(g.s, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid), g.game);
-    expect(viewOf({ ...g, s: caged }).nextDraw).toBeNull();
+  it("asks that and no more: its hover says so, four full cards run it in, five on Hard, and his draws cost nothing (2026-12-22)", () => {
+    for (const [hard, cards] of [[false, 4], [true, 5]] as const) {
+      let f: FoeFight = foeFight(["pole", "monitor"], [...Array.from({ length: 5 }, () => "jump_scare" as const), "head_count", "head_count"], { hard });
+      expect(lineOf(f, 0).foe?.says).toBe(`One card frightens it by ${hard ? 5 : 6} at most, however hard it hits.`);
+      f = playIn(playIn(f, 5), 6);
+      expect([lineOf(f, 0).marks, viewOf(f).push]).toEqual([[], 0]);
+      for (let i = 0; i < cards - 1; i++) f = playIn(f, i, 0);
+      expect(cageIn(f.s, f.game).inCage).toEqual([]);
+      expect(cageIn(playIn(f, cards - 1, 0).s, f.game).inCage).toContain(f.things[0]);
+    }
   });
 });

@@ -101,35 +101,6 @@ export function paintShore(canvas: HTMLCanvasElement, act: number, w: number, h:
   quay(ctx, night, s, act, w, h, random, f.cloud);
 }
 
-/** The act's beacon, burning, laid on a coast already painted: for a picture that holds still. */
-export function paintBeacon(canvas: HTMLCanvasElement, act: number, w: number, h: number, scale: number): void {
-  const ctx = canvas.getContext("2d")!;
-  const { beacon, u, horizon } = spotsOf(act, w, h);
-  const toward = beacon.x > w / 2 ? -1 : 1;
-  ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  ctx.globalCompositeOperation = "lighter";
-  const long = 900 * u;
-  const beam = ctx.createLinearGradient(beacon.x, 0, beacon.x + toward * long, 0);
-  beam.addColorStop(0, alpha(flame.glow, 0.6));
-  beam.addColorStop(0.4, alpha(flame.glow, 0.2));
-  beam.addColorStop(1, alpha(flame.glow, 0));
-  ctx.fillStyle = beam;
-  ctx.beginPath();
-  ctx.moveTo(beacon.x, beacon.y - 5 * u);
-  ctx.lineTo(beacon.x + toward * long, beacon.y - 150 * u);
-  ctx.lineTo(beacon.x + toward * long, beacon.y + 60 * u);
-  ctx.lineTo(beacon.x, beacon.y + 5 * u);
-  ctx.fill();
-  glow(ctx, beacon.x, beacon.y, 210 * u, flame.glow, 0.7);
-  glow(ctx, beacon.x, beacon.y, 26 * u, flame.heart, 1);
-  for (let i = 0; i < 26; i++) {
-    ctx.fillStyle = alpha(flame.glow, 0.34 * (1 - i / 26));
-    const wide = (16 + 16 * Math.abs(Math.sin(i * 1.7))) * u;
-    ctx.fillRect(beacon.x - wide / 2 + Math.sin(i * 2.3) * 5 * u, horizon + (4 + i * 6) * u, wide, 2 * u);
-  }
-  ctx.globalCompositeOperation = "source-over";
-}
-
 function sky(ctx: Ctx, n: Night, s: Spots, act: number, w: number, random: () => number, cloud: (x: number, y: number) => number) {
   const { horizon, u, moon } = s;
   const g = ctx.createLinearGradient(0, 0, 0, horizon);

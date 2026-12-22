@@ -109,10 +109,11 @@ export type Piece = {
 /** Ruth, behind him at the picture's left: she walks with him through the yard (story 7.3). */
 const RUTH_BEHIND: Person = { who: RUTH, at: 0.07 };
 
-/** The ways the later waves come in by: a floodlight pole, the street lights outside the gate, the kennel run, the gatehouse door, the gate itself. */
+/** The ways the later waves come in by: a floodlight pole, the street lights outside the gate, the kennel run, the drain grate, the gatehouse door, the gate itself. */
 const POLE_TOP: Way = { id: wayId("pole_top"), at: { x: 0.85, lift: 0.3 } };
 const STREET_LIGHTS: Way = { id: wayId("street_lights"), at: { x: 0.85, lift: 0.3 } };
 const RUN: Way = { id: wayId("kennel_run"), at: 0.9 };
+const GRATE: Way = { id: wayId("grate"), at: 0.8 };
 const GATEHOUSE_DOOR: Way = { id: wayId("gatehouse_door"), at: 0.9 };
 const QUEUE: Way = { id: wayId("queue"), at: 0.95 };
 
@@ -140,9 +141,10 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // The tracking dogs: three out, two more down the run. He counts them back in, and there is one too many.
   { key: "a3_kennels", scene: "a3-kennels", kind: "fight", things: ["kennel_dog", "kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog", "kennel_dog"], via: RUN }], people: [RUTH_BEHIND] },
 
-  // Row 4. Two arms up out of the drain and a crawler between them. 2026-12-22: no arm and crawler after them, for the
-  // Floodlights' reason: over six turns and 38 health, with the arms' rule or without it.
-  { key: "a3_storm_drains", scene: "a3-storm-drains", kind: "fight", things: ["storm_arm", "crawler", "storm_arm"], people: [RUTH_BEHIND] },
+  // Row 4. Two arms up out of the drain and a crawler between them, then one more crawler up the grate. 2026-12-22: no arm
+  // with that one, for the Floodlights' reason: over six turns and 38 health, with the arms' rule or without it. With no
+  // second wave it was over in two turns for grown Hard decks; the crawler makes it three, at no more health.
+  { key: "a3_storm_drains", scene: "a3-storm-drains", kind: "fight", things: ["storm_arm", "crawler", "storm_arm"], then: [{ things: ["crawler"], via: GRATE }], people: [RUTH_BEHIND] },
   // The last guards with a dog between them, then one with a net out of the gatehouse door. 2026-12-22: Office Security in
   // place of a third Gatehouse Guard: nobody else in Act 3 asks anything of a deck that draws or keeps its cards.
   { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "fight", things: ["gate_guard", "kennel_dog", "gate_guard"], then: [{ things: ["security"], via: GATEHOUSE_DOOR }], people: [RUTH_BEHIND] },
