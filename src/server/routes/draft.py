@@ -15,15 +15,16 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Literal, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from src.ai.draft.run import NAMES, Drafting, Refused, Run
+from src.server.quiet import touched
 from src.server.routes import table
 from src.table import store
 from src.table.game import Setup
 
-router = APIRouter(prefix="/draft", tags=["draft"])
+router = APIRouter(prefix="/draft", tags=["draft"], dependencies=[Depends(touched)])
 _ID = re.compile(r"[0-9a-f]{16}")
 KEEP_S = 60 * 24 * 3600
 _open: "OrderedDict[str, Drafting]" = OrderedDict()     # the runs asked for lately; every one is on disk

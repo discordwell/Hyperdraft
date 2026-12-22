@@ -107,7 +107,8 @@ monster("patient", "Patient Zero of Yesterday", "core/patient-zero-of-yesterday"
 monster("moth", "The Moth in the Camera", "core/moth-in-the-camera",
         "Whoever gets it sees the other side's hand from now on.", need=3, worth=2, _won=_watch)
 monster("mirror", "The Mirror That Interviews You", "core/the-mirror-that-interviews-you",
-        "The first time it is found in a cell, it goes back to your hand.", need=3, worth=2, _found=_mirror)
+        "The first time it is found in a cell, it goes back to your hand.", need=3, worth=2, _found=_mirror,
+        _spent="It has gone back to your hand once. The next time it is found, it is stolen.")
 monster("rain", "Rain Inside the Elevator", "core/rain-inside-the-elevator",
         "Carrying it out costs the thieves all their money.", need=3, worth=2, _won=_flood)
 monster("static", "Red Room Static", "core/red-room-static",

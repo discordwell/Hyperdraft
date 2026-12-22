@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { Controls, Hand, MoveButton, Painting, Pile, Stat, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { Sign } from './marks';
-import { box, spot, unit, type Site } from './plan';
+import { box, spot, unit, type Rect, type Site } from './plan';
 import { SAYS } from './words';
 import type { Scp } from './types';
 import { useCarry } from './useCarry';
@@ -55,12 +55,14 @@ function Tokens({ s, onFlame }: { s: Site; onFlame: (at: { x: number; y: number 
   const fx = flame?.x, fy = flame?.y;
   useEffect(() => onFlame(fx === undefined || !thieves ? null : { x: fx, y: fy! }), [fx, fy, onFlame, thieves]);
   const then = play.preview?.change('you.actions')?.to, left = actions - (at ? 1 : 0), most = Math.max(actions, each);
+  const at0: Rect = s.phone ? [6, 616, 66, 664] : [1424, 660, 1540, 772], cols = most > 4 ? 3 : 2, rows = Math.ceil(most / cols); // the lamps fit their box, however many
+  const lamp = Math.min(s.phone ? 18 : 38, (at0[2] - at0[0]) / cols - (s.phone ? 3 : 8), (at0[3] - at0[1]) / rows - (s.phone ? 3 : 8));
   const spent = (i: number) => (!at && typeof then === 'number' && i >= then && i < left ? '' : undefined); // what the move you hold would cost
   return (
     <>
       <div
         ref={play.bind('zone:tokens')} className="scp-tokens" data-own-touch="" data-side={side} data-free={free ? '' : undefined} data-hint={hint ? '' : undefined}
-        style={s.phone ? box([6, 616, 66, 664]) : box([1424, 660, 1540, 772])} onPointerDown={free ? take : undefined} role="img" data-say={what} aria-label={`Actions left: ${actions}`}
+        style={{ ...box(at0), '--cols': cols, '--lamp': unit(lamp) } as CSSProperties} onPointerDown={free ? take : undefined} role="img" data-say={what} aria-label={`Actions left: ${actions}`}
       >
         {Array.from({ length: most }, (_, i) => (thieves
           ? <span key={i} className="scp-token" data-spent={spent(i)} style={{ '--i': i, '--n': most } as CSSProperties}><Match burnt={i >= left} /></span>
