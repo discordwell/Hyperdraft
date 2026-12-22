@@ -1,9 +1,10 @@
 // The Old Man's Last Box (docs/yard/four-dollars/fights.md, 36): a bank that failed, two in the morning, and an old man who
-// wants to open one more. The box opens in one turn or not at all, and the watchman comes round every other one.
+// wants to open one more. The box opens in one turn or not at all, the watchman comes round every other one, and after him the police do.
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { SYMBOLS, caseId, enemyId, leadId, stepKey } from "@yard/core";
 import { action, always, attack, cycle, says, self, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
+import { FLATFOOT } from "../enemies.ts";
 import { JIMMY_ZELENKO } from "../../favors.ts";
 import type { Fight } from "../fight.ts";
 
@@ -42,7 +43,8 @@ export const lastBox: Fight = {
     opening: { who: { by: "enemy", enemy: JIMMY }, says: "Shh. She's telling me about herself." },
     people: [],
     enemies: [slot(JIMMY)],
-    waves: [wave([slot(HOYT)], 4), wave([slot(HOYT)], 6), wave([slot(HOYT)], 8), wave([slot(HOYT)], 10), wave([slot(HOYT)], 12)],
+    // He is easily told; the ones who come after him are not.
+    waves: [wave([slot(HOYT)], 4), wave([slot(HOYT)], 6), ...[8, 9, 10, 11, 12].map((turn) => wave([slot(FLATFOOT)], turn))] as [ReturnType<typeof wave>, ...ReturnType<typeof wave>[]],
     scene: { name: "The Merchants' Vault", pattern: null },
     beats: [together(step(BOX, "The box", [symbols(6, "key", "lens")], { at: 0.45, pose: "key" }))],
     optional: { key: stepKey("let_jimmy_listen"), name: "Let Jimmy listen", goal: symbols(2, ...(SYMBOLS as readonly [(typeof SYMBOLS)[number], ...(typeof SYMBOLS)[number][]])), reward: [], does: "the box asks 1 less" },

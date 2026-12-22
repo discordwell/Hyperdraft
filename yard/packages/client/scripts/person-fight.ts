@@ -78,7 +78,7 @@ try {
     const save = firstTurnState(noir, id);
     // Nobody plays a card here, and whoever comes on the third turn has to find Augie alive.
     save.run.hp = save.run.maxHp = 900;
-    await page.evaluate(async (save) => { const y = (globalThis as unknown as Hooks).__yard; await y.loadSave(save); await y.settled(); }, save as object);
+    await page.evaluate(async (save: string) => { const y = (globalThis as unknown as Hooks).__yard; await y.loadSave(JSON.parse(save)); await y.settled(); }, JSON.stringify(save));
     await page.waitForFunction(() => "__yardStage" in globalThis, null, { timeout: 60_000 });
     await page.waitForTimeout(1500);
   };

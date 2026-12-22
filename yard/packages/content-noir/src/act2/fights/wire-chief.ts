@@ -12,7 +12,7 @@ const WIRE_CHIEF = caseId("the_wire_chief");
 const VOSS = enemyId("cyril_voss");
 
 /** How many stand in the vault at once, himself among them. */
-const HOLDS = 4;
+const HOLDS = 5;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const quiet = action("the_lines_hum", "The Lines Hum", []);

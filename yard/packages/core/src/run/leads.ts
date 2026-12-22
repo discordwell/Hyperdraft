@@ -692,7 +692,7 @@ const goldPay = (g: GoldRange): Pick<LeadPay, "gold" | "goldRange"> => ({ gold: 
 /** Every pay a case can end in: one, by its tier, or one for each of its own ways (content `CaseDef.pays`), in their order. */
 export function rewardsOf(game: Game, run: RunState, kase: PaidCase, soured: boolean, stop?: StopPay): LeadPay[] {
   const pay = rewardOf(game, run, kase, soured, stop);
-  return kase.pays === undefined ? [pay] : kase.pays.map((w) => ({ ...withoutGold(pay), ...goldPay(goldBounds(w.gold)), card: pay.card && w.card, ...(w.owes === undefined ? {} : { owes: favorDef(game.content, w.owes).name }), says: w.says }));
+  return kase.pays === undefined ? [pay] : kase.pays.map((w) => ({ ...withoutGold(pay), ...goldPay(goldBounds(w.gold)), card: pay.card && w.card, relic: pay.relic || w.relic === true, ...(w.owes === undefined ? {} : { owes: favorDef(game.content, w.owes).name }), says: w.says }));
 }
 
 const withoutGold = ({ gold: _gold, goldRange: _range, ...rest }: LeadPay): Omit<LeadPay, "gold" | "goldRange"> => rest;

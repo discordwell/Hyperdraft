@@ -187,6 +187,7 @@ export function condShare(c: Condition | null, rates: PlayRates): number {
     case "passed":
       return 0.05;
     case "stepDone":
+    case "busy":
       return 0.5;
     case "turnIs":
       // Once an encounter, if it gets there; a per-turn hook fires `turns` times, so the share of fires is reach / turns.
@@ -771,8 +772,10 @@ export function cardFeatures(game: Game, card: string, upgraded: boolean, rates:
  * which a relic that sets it replaces (only boss relics do, so the elite and Fence pools pass none).
  */
 export function relicFeatures(def: RelicDef, deckSize: number, rates: PlayRates, healBase = 0, game?: Game): Features {
-  const x: Features = {};
   const perEncounter = Math.max(1, deckSize) / Math.max(1, rates.plays);
+  const inDeck = game === undefined || rates.deck === undefined ? undefined : modulesOf(game).find((m) => m.relicInDeck !== undefined)?.relicInDeck;
+  if (inDeck !== undefined) return { misc: inDeck(game!, def.id, rates.deck as readonly CoreDeckCard[]) * perEncounter };
+  const x: Features = {};
   const floor = floorOf(def.passives, rates, game?.content.tuning);
   const fires = (h: string) => (h === "floor" ? floor : undefined) ?? hookRate(rates, h) ?? (h === "encounterStart" || h === "caseClosed" ? 1 : 0);
   passiveFeatures(def.passives, (h) => fires(h) * perEncounter, Math.max(1, rates.turns) * perEncounter, rates, x, healBase, game?.content.tuning);

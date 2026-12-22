@@ -40,7 +40,7 @@ export const dolans: Fight = {
     id: CASE, name: "The Dolan Brothers", act: 1, tier: "elite", street: false,
     grows: GETS_READY,
     mech: says(`Hit one and not the other, and the other gets mad: ${MAD} Grit. The last one standing swings twice.`, "Hit both, or one gets mad", { rule: { id: "brothers", grit: MAD } }),
-    place: { plate: "bg/case/the_ledger_cage", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_dolan_brothers", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: RAY }, says: "That's my brother." },
     people: [],
     enemies: [slot(RAY), slot(ROY)],
@@ -61,7 +61,7 @@ export const dolans: Fight = {
   card: { says: "The Dolans cut meat for the Ragman, and not only meat. Hit one and you've got the other to talk to.", by: "bust/cobbler" },
   where: { district: "narrows", spot: [0.38, 0.62] },
   close: {
-    speaker: "bust/cobbler", knows: ["docks", "street"],
+    speaker: "bust/cobbler", head: "bust/ray_dolan", knows: ["docks", "street"],
     cracked: ["They're still at it down there. Thirty-one years, and it turns out neither one could stand the other."],
     hands: {},
   },

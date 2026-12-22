@@ -13,11 +13,12 @@ import type { CSSProperties, ReactNode } from "react";
 import { useRef, useState } from "react";
 import type { CardView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Size, ViewProps } from "../../../packages/shell/src/game.ts";
-import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { WAY_BACK, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "./card.tsx";
+import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
@@ -371,6 +372,7 @@ function NightList(props: { readonly picks: readonly RaisedCard[]; readonly o: D
   const [over, setOver] = useState<ActionKey | null>(null);
   const faces = useRef<HTMLDivElement | null>(null);
   const backTip = useTip({ title: "Back", line: "The night is still yours to spend." });
+  useOpenedByPress();
   const at = picks.find((p) => p.key === over) ?? picks[0]!;
   const uid = at.card.uid as unknown as number;
   const now = faceOf(at.card, uid, o.inner);
@@ -408,7 +410,7 @@ function NightList(props: { readonly picks: readonly RaisedCard[]; readonly o: D
             </p>
           </div>
         </div>
-        <UiButton control={CONTROL.nightBack} tip={backTip} onClick={() => props.send({ kind: "local", msg: SHUT_NIGHT })}>
+        <UiButton control={WAY_BACK} tip={backTip} onClick={() => props.send({ kind: "local", msg: SHUT_NIGHT })}>
           Back
         </UiButton>
       </div>
