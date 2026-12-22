@@ -11,8 +11,9 @@
 // --asks     only whether what each card asks can be answered: the one thing `pnpm yard playable` holds a build for
 // --minutes  how long it may have gone for when it stops trying the upgraded cards, which come last
 //
-// It says one thing that means nobody can play on: a state that waits, and nothing drawn that answers it. That exits 1.
-// Every other line is advice, worst first, and exits 0. Each line has the command that shows it.
+// It says one thing that means the game cannot be gone on with: a state that waits, and nothing drawn that answers it, or
+// only UNDO, which takes the play back. That exits 1. Every other line is advice, worst first, and exits 0. Each line has
+// the command that shows it.
 //
 // A game with rules of its own cannot be given a card: it is played to its first fight (own-player.ts), and what is on
 // offer there is used. What it did not reach it says nothing of.
@@ -32,7 +33,7 @@ import { anyPick, fightOf, type S } from "./own-player.ts";
 import { ownGame } from "./own-walk.ts";
 import { MACHINE_EXIT, needClient } from "./steps.ts";
 import { type Met, type Touched, holds, linesOf, say } from "./touch-lines.ts";
-import { CACHE, type Fight, type Frame, type PoolCard, askingOf, baseTier, cardNamed, drawsSlowly, fightsOf, framesOf, hasEnergy, loadSave, openPage, pagesOf, plainFight, poolOf, still, withCards } from "./touch-state.ts";
+import { CACHE, type Fight, type Frame, type PoolCard, askingOf, baseTier, cardNamed, drawsSlowly, fightsOf, framesOf, hasEnergy, loadSave, openPage, pagesOf, plainFight, poolOf, still, tellingFight, withCards } from "./touch-state.ts";
 import type { Browser } from "./whole.ts";
 
 const PAGES = 3;
@@ -77,7 +78,8 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
   const tier = baseTier(fights);
   const pays = hasEnergy(fights);
   const base = await plainFight(first.page, fights);
-  const two = await plainFight(first.page, fights, 2);
+  // Two foes to choose between, one that told two apart for a card before the others.
+  const pairs = fights.filter((f) => f.foes > 1 && f !== base);
   if (base === null) throw new Error(`the page has no fight at rest among its ${frames.length} frames whose hand can be played`);
   const toWalk = o.cards.length === 0 ? pool.filter((c) => !c.junk).map((card) => ({ card, up: false })) : o.cards.map((n) => {
     const up = n.endsWith("+");
@@ -91,12 +93,15 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
   const met: Met[] = [];
   const unknown: string[] = [];
   const unplayed: { card: PoolCard; up: boolean }[] = [];
+  const untold: string[] = [];
   let used = 0;
+  let aimed = 0;
   const asked = new Set<string>();
   const label = (card: PoolCard, up: boolean): string => `${card.name}${up ? "+" : ""}`;
-  /** One card on one fight. Null when this build has no such card. */
-  const walk = async (t: Toucher, card: PoolCard, up: boolean, fight: Fight, how: { asksOnly?: boolean; placesOnly?: boolean }): Promise<CardRead | null> => {
-    const { save, uids } = withCards(fight, [card.id], { tier: tier + (up ? 1 : 0), pays });
+  /** One card on one fight, its foes well on the plain one and as they stand on any other (`stands`: there too). Null when this build has no such card. */
+  const walk = async (t: Toucher, card: PoolCard, up: boolean, fight: Fight, how: { asksOnly?: boolean; placesOnly?: boolean; stands?: boolean }): Promise<CardRead | null> => {
+    const well = fight === base && how.stands !== true;
+    const { save, uids } = withCards(fight, [card.id], { tier: tier + (up ? 1 : 0), pays, well });
     t.load = () => loadSave(t.page, save);
     try {
       await t.load();
@@ -105,7 +110,7 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
       return null;
     }
     const r = await t.card(uids[0]!, card.name, how);
-    const state = `state ${label(card, up)}${fight === base ? "" : ` on ${fight.id}`}`;
+    const state = `state ${label(card, up)}${well ? "" : ` on ${fight.id}`}`;
     met.push(...r.faults.map((f) => ({ ...f, on: label(card, up), card: true, state })));
     if (r.asked.length > 0) asked.add(card.id);
     return r;
@@ -139,25 +144,31 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
     if (r === null) return void unknown.push(card.name);
     if (!r.legal) return void unplayed.push({ card, up });
     used++;
-    // A card aimed at one of several foes: each foe is tried where there are two.
-    const aimed = !only && two !== null && two !== base && r.played.some((p) => p.endsWith("on the foe"));
-    if (aimed && met.length === mark) await walk(t, card, up, two, { placesOnly: true });
+    // A card aimed at one of several foes: each foe is tried, in a fight where the rules tell the two apart for this card.
+    if (only || pairs.length === 0 || met.length !== mark || !r.played.some((p) => p.endsWith("on the foe"))) return;
+    const pair = await tellingFight(t.page, pairs, card.id, { tier: tier + (up ? 1 : 0), pays });
+    if (pair === null) return void untold.push(label(card, up));
+    pairs.splice(pairs.indexOf(pair), 1);
+    pairs.unshift(pair);
+    aimed++;
+    await walk(t, card, up, pair, { placesOnly: true });
   };
 
   await run(toWalk.map(({ card, up }) => cardJob(card, up, o.asks)));
   lap("cards");
-  // A card no rule let be played there is looked for in the page's other fights, a handful to a hand.
-  const others = fights.filter((f) => f !== base).slice(0, 40);
+  // A card no rule let be played there is tried in the page's own fights as they stand, a handful to a hand: one may need a
+  // foe already hurt.
+  const others = fights.slice(0, 40);
   let left = unplayed.splice(0);
   for (let i = 0; i < others.length && left.length > 0; i++) {
     const fight = others[i]!;
     for (let j = 0; j < left.length; j += 6) {
       const some = left.slice(j, j + 6);
-      const { save, uids } = withCards(fight, some.map((c) => c.card.id), { tier, pays });
+      const { save, uids } = withCards(fight, some.map((c) => c.card.id), { tier, pays, well: false });
       const can = await loadSave(first.page, save).then(() => first.page.evaluate((us) => us.map((u) => (window as unknown as { __touch: TouchPage }).__touch.ways(u).length > 0), uids)).catch(() => []);
       const now = some.filter((_, k) => can[k] === true);
       for (const c of now) {
-        const r = await walk(crew[0]!, c.card, c.up, fight, { asksOnly: o.asks });
+        const r = await walk(crew[0]!, c.card, c.up, fight, { asksOnly: o.asks, stands: true });
         if (r?.legal === true) used++;
         left = left.filter((x) => x !== c);
       }
@@ -183,11 +194,10 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
   let grown = 0;
   if (!o.asks && o.cards.length === 0) {
     const kinds: readonly Frame[] = [{ id: base.id, tags: [], save: base.save }, ...pagesOf(frames)];
-    // The bar's controls stand on every page: each is pressed once, on the first page that has it.
-    const seen = new Set<string>();
     pagesUsed = await run(kinds.map((f): Job => async (t) => {
       const kind = await opens(t, f);
-      const got = await t.controls((c) => (c.card && kind === "fight") || c.on || seen.has(c.name) || (seen.add(c.name), false));
+      // The bar stands on every page, and each page draws its own: a Map that opens on one may be dead on another.
+      const got = await t.controls((c) => (c.card && kind === "fight") || c.on);
       pressed += got.pressed.length;
       met.push(...got.faults.map((x) => ({ ...x, on: `${x.control} (the ${kind} page)`, card: false, state: `state ${f.id}` })));
     }));
@@ -203,7 +213,8 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
     ...(left.length === 0 ? [] : [`not reached, no fight tried let them be played: ${left.map((c) => label(c.card, c.up)).join(", ")}`]),
     ...(unknown.length === 0 ? [] : [`not drawn in a hand by this page: ${unknown.join(", ")}`]),
     ...(pagesUsed === 0 ? [] : [`${pressed} controls on ${pagesUsed} pages`]),
-    ...(grown === 0 ? [] : [`${grown} upgraded cards for what they ask`]),
+    ...(aimed + untold.length === 0 ? [] : [`${aimed} aimed cards at each of two foes${untold.length === 0 ? "" : `, and no fight here tells two apart for ${untold.join(", ")}`}`]),
+    ...(pagesUsed === 0 ? [] : [grown === toWalk.length ? `${grown} upgraded cards for what they ask` : `${grown} of ${toWalk.length} upgraded cards for what they ask, and the ${o.minutes} minutes were gone (--minutes gives it more)`]),
   ].join("; ");
   return { game: o.m.id, said, lines: linesOf(met, o.look), seconds, laps };
 }

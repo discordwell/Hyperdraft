@@ -15,6 +15,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { atEnd } from "../../packages/tmp/src/index.ts";
 import { GIT_ENV, gitTry, refuseNever, sha } from "./lanes.ts";
 
 export type Timed = { readonly code: number | null; readonly out: string; readonly err: string; readonly hung: boolean; readonly ms: number };
@@ -38,14 +39,24 @@ const groupAlive = (pid: number | undefined): boolean => {
   }
 };
 
+/** The groups running now. A group of its own hears nothing of this process being stopped, so this process tells it. */
+const running = new Set<number>();
+const stopRunning = (): void => {
+  for (const pid of running) killGroup(pid, "SIGTERM");
+};
+
 /**
  * Runs a command in a process group of its own. At `limitMs` the whole group is killed and the run is `hung`. When
- * the command ends, whatever it left in its group is killed too: a stage's end leaves no process of its own.
+ * the command ends, whatever it left in its group is killed too: a stage's end leaves no process of its own. Nor does
+ * one that is stopped: a `yard playable` stopped by hand left its browser run holding the machine's one browser slot for
+ * 25 minutes (2026-12-22).
  */
 export function runTimed(cmd: string, args: readonly string[], cwd: string, limitMs: number, env: NodeJS.ProcessEnv = process.env, credit?: () => number): Promise<Timed> {
   return new Promise((done) => {
     const started = Date.now();
+    atEnd(stopRunning);
     const child = spawn(cmd, [...args], { cwd, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+    if (child.pid !== undefined) running.add(child.pid);
     let out = "";
     let err = "";
     let hung = false;
@@ -59,6 +70,7 @@ export function runTimed(cmd: string, args: readonly string[], cwd: string, limi
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      if (child.pid !== undefined) running.delete(child.pid);
       killGroup(child.pid, "SIGKILL");
       const until = Date.now() + 5000;
       const settle = () => {

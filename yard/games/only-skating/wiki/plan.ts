@@ -69,6 +69,9 @@ const size = (act: ActNo) => debtPrice(game, "grind", act, 0, []).now.bailiff;
 const [under] = MAP.detours!;
 const fights = under!.road.filter((k) => k === "door" || k === "under").length;
 
+/** The cards a boss takes out of her deck, which core's page of a fight does not say (its case's `onClose`). */
+const BOSS_TAKES = [...new Set(Object.values(game.content.cases).flatMap((c) => c.onClose.flatMap((op) => (op.op === "reward" && op.grant.grant === "deck" && op.grant.does === "remove" ? [op.grant.n] : []))))].map((n) => `Each of the others lets you take ${n === 1 ? "a card" : `${numberWord(n)} cards`} out of your deck.`);
+
 /**
  * The game with every part on offer whatever she holds, each as likely: who takes no debt and drafts by chance would never
  * be shown the parts that ask for one (line/data.ts `lineOffersRelic`), and which parts suit a deck (line/fit.ts
@@ -93,6 +96,8 @@ export const own: OwnPlan = {
         `Each time you land he hits too, for ${inActs((a) => t.yours.per[a - 1]!)}, for each trick of his god's kind you've landed in that fight.`,
       ],
     },
+    boss: { gives: BOSS_TAKES },
+    under_hard: { gives: ["And a board part nothing else in the run gives, not the same one every run."] },
     door: { gives: [`A side road in Act ${under!.act}: ${numberWord(fights)} fights and a Stash, then a ladder back up, or one hard fight first.`] },
   },
   taken: "A blessing's chance is for one you leave the others for, and a part that only works beside something else you have is counted for a run that has it. After a hard fight or a boss and in a shop, one of the parts suits your deck, so parts that do come more often than this.",

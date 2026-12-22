@@ -68,8 +68,9 @@ const UNHURT = 1_000_000_000;
 /** Rule 55: how many of this summon would arrive now. */
 export function arriving(es: EncSim, op: SummonOp): number {
   if (nobodyComes(es.game, es.run) && !isAbout(caseHere(es), op.enemy)) return 0;
-  if (op.upTo === null) return op.count;
-  return Math.max(0, Math.min(op.count, op.upTo - hereOf(es, op.enemy)));
+  const room = op.upTo === null ? op.count : op.upTo - hereOf(es, op.enemy);
+  const left = op.inAll === undefined ? op.count : op.inAll - es.enc.arrived.filter((o) => o.includes(`/${op.enemy}#`)).length;
+  return Math.max(0, Math.min(op.count, room, left));
 }
 
 /**

@@ -654,11 +654,13 @@ const mask: Build = kit => {
   // The stage gives the Mask a short throw. Snap out of the collar early, then pay out the last length of ooze.
   move((time, amount, hit) => {
     const attack = throwMask(amount);
+    // Nobody wears it: the mask lies in front of its empty coat, its face up (foe-acts.ts `fell`).
+    const off = kit.stands('fell', time), on = 1 - off;
     body.rotation.z = .018 * attack - .025 * hit;
-    robe.rotation.z = -.09 - attack * .11 + .03 * sin(time) - hit * .08;
+    robe.rotation.z = -.09 - attack * .11 + .03 * sin(time) * on - hit * .08 + .24 * off;
     robe.position.y = 9 + .7 * sin(time * 2);
-    face.position.set(-6 - attack * 87, 78 - attack * 20 + sin(PI * attack) * 9, 14 + attack * 36);
-    face.rotation.set(-.1 + .13 * attack, -.11 + .13 * sin(time * 2), .29 * sin(time * 2 - .8) + hit * .46 + attack * .17);
+    face.position.set(-6 - attack * 87 - 26 * off, (78 - attack * 20 + sin(PI * attack) * 9) * on, 14 + attack * 36 + 26 * off);
+    face.rotation.set(-.1 + .13 * attack - 1.36 * off, (-.11 + .13 * sin(time * 2)) * on, (.29 * sin(time * 2 - .8) + hit * .46 + attack * .17) * on + .5 * off);
     face.scale.setScalar(1 + .32 * attack);
     target.copy(face.position).sub(neck.position);
     neck.scale.z = target.length() / 72;
