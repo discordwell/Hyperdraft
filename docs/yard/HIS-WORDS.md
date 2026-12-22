@@ -4,6 +4,11 @@
 example ("I was simply spitballing", 12-04). A line goes when code comes to hold it. Dates are UTC. The page is public, as
 `BRIEF.md` is, where every line stands with its context. How he plays is not here.*
 
+**Each game its own**
+- "I like not providing a single structure": tell every game to offer three artifacts, or how many things a shop has, and it "is inevitably going to end up with just a bunch of kind of shitty Slay the Spire clones". (12-22)
+- Small touches: in Pelagic "you pick an artifact at the artifact spots and you're simply given a random one when you beat an elite [...] this kind of small variance in gameplay. I actually like that." (12-22)
+- A game leans into one thing. Pelagic is "built around 'you're going to take damage' and minimizing how much inevitable damage you take. And really leaning into that." (12-22)
+
 **Power and risk**
 - "You want the player to feel like they're breaking the game a little bit but you want them to have more than one way of doing that." (12-10)
 - "Use the extra overtuned as a base and then dial it slightly down because that's easier than dialing up." (12-08)
@@ -56,5 +61,5 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - Between acts, a scene "to cap off the previous act and to provide motivation for the new act". (12-07) Short: "I kinda skip through it to get straight to the gameplay." (12-20)
 - A pitch is one sentence a person would say, not "like a freshman writing his resume". (12-19) His name for the other kind is "claudeslop".
 
-*Held by code, now or soon, and so not above:* the map ahead, shops, gold, removal, right-click upgrades, explanations, UNDO,
+*Held by code, now or soon, and so not above:* the map ahead, right-click upgrades, explanations, UNDO,
 putting a card back, sound, phones, streaks.
