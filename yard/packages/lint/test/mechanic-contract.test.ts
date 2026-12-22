@@ -1,6 +1,5 @@
-// `mechanic.contract` (src/mechanic-contract.ts; X4): a pass
-// on a game whose plan and modules fit the contract (X4's fixture game), and a fail on each thing it holds: a risk
-// module that declares a write of the defining module's (its plant), one that writes it at run time though it declares
+// `mechanic.contract` (src/mechanic/contract.ts): a pass on a game whose plan and modules fit the contract (the
+// contract's fixture game), and a fail on each thing it holds: a risk module that declares a write of the defining module's (its plant), one that writes it at run time though it declares
 // none, a plan with two growth systems, and a plan naming a module the game does not have.
 
 import { describe, expect, it } from "vitest";
