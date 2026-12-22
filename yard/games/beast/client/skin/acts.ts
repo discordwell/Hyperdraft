@@ -43,7 +43,7 @@ export const CHASE_MS = 640;
 export const ACTS: Readonly<Record<string, CardAct>> = {
   // ---- the starter
   surprise: { motion: "pounce" },
-  put_up_bars: { motion: "bars", hand: "bars" },
+  put_up_bars: { motion: "bars", hand: "bars", fly: "clang" },
   duck: { motion: "duck" },
   hello: { motion: "wave", stand: "end", fly: "voice" },
 
@@ -53,7 +53,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   steel_bars: { motion: "weld", hand: "torch" },
   take_cover: { motion: "duck", hand: "shield" },
   read_rules: { motion: "read", hand: "scroll" },
-  previously_on: { motion: "read", hand: "television" },
+  previously_on: { motion: "read", hand: "television", stand: "behind" },
   lights_out: { motion: "lights", hand: "cord", fly: "dark" },
   lean_on_it: { motion: "slam", fly: "dust" },
   hold_still: { motion: "hush", stand: "cage" },

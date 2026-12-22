@@ -1,13 +1,14 @@
 // `pnpm client:build [--game <id>]`: builds the client the game's manifest names (packages/core/src/manifest.ts
 // `clientOf`). A client with its own build runs that build where it is, as before the shell (the first game's writes
 // its own dist/); a client the shell draws is built by the shell for that game alone, into dist/<id>/, with its
-// save-format.json beside the page (`writeSaveFormat`) and, for a game that names its terms (its wiki/terms.ts), the
-// wiki's words as wiki/ask.json (`writeShellAsk`; packages/wiki/src/ask.ts).
+// save-format.json beside the page (`writeSaveFormat`), for a game that names its terms (its wiki/terms.ts) the wiki's
+// words as wiki/ask.json (`writeShellAsk`; packages/wiki/src/ask.ts), and for a game with a wiki/build.ts its own page of
+// its rules as wiki/index.html (`buildOwnWiki`).
 //
 //   node packages/shell/bin/build.ts [--game ID] [--dry-run]     --dry-run prints the command and runs nothing
 
 import { spawnSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Manifest } from "../../core/node/manifest.ts";
 import { SHELL, clientOf, gameArg, readManifest } from "../../core/node/manifest.ts";
@@ -65,6 +66,22 @@ export async function writeShellAsk(m: Manifest, dist: string): Promise<string |
   return writeAsk(m, dist);
 }
 
+/**
+ * Builds a game's own page of its rules beside its client, for a game whose rules are its own and not core's (its lead
+ * asked, 2026-12-22): the game's `wiki/build.ts`, run with `--out <dist>/wiki`, writes `index.html` there, next to
+ * the words `writeShellAsk` put beside the page. Packages/wiki makes the pages of a game whose manifest names a `wiki`,
+ * so that game's are never made here. The page's path, or null for a game with none.
+ */
+export function buildOwnWiki(m: Manifest, dist: string): string | null {
+  const builder = join(m.root, "yard", "games", m.id, "wiki", "build.ts");
+  if (m.wiki !== undefined || !existsSync(builder)) return null;
+  const status = spawnSync(process.execPath, [builder, "--out", join(dist, "wiki")], { cwd: join(m.root, "yard"), stdio: "inherit", env: process.env }).status;
+  if (status !== 0) throw new Error(`games/${m.id}/wiki/build.ts failed (${status ?? "no status"})`);
+  const page = join(dist, "wiki", "index.html");
+  if (!existsSync(page)) throw new Error(`games/${m.id}/wiki/build.ts wrote no wiki/index.html`);
+  return page;
+}
+
 /** How a game's client is built: in which folder, the command, and the environment it adds. */
 export type BuildCommand = { readonly cwd: string; readonly cmd: string; readonly args: readonly string[]; readonly env: Readonly<Record<string, string>>; readonly dist: string };
 
@@ -85,7 +102,7 @@ export function shellModule(id: string | undefined): { readonly id: string; read
   return { id, module: join(m.root, c.module) };
 }
 
-/** Builds the game's client (`buildCommand`) and, for a game the shell draws, its save format and its ask file; throws on a failure. */
+/** Builds the game's client (`buildCommand`) and, for a game the shell draws, its save format, its ask file and its own wiki page if it has one; throws on a failure. */
 export async function buildClient(m: Manifest): Promise<BuildCommand> {
   const b = buildCommand(m);
   const status = spawnSync(b.cmd, b.args, { cwd: b.cwd, stdio: "inherit", env: { ...process.env, ...b.env } }).status;
@@ -93,6 +110,7 @@ export async function buildClient(m: Manifest): Promise<BuildCommand> {
   if (clientOf(m)?.kind === "shell") {
     await writeSaveFormat(m, b.dist);
     await writeShellAsk(m, b.dist);
+    buildOwnWiki(m, b.dist);
   }
   return b;
 }

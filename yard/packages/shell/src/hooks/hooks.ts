@@ -183,7 +183,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       const shell = store.getSnapshot().shell;
       return session.ahead().map((a) => {
         // The page it leads to, as the game routes a model of that moment.
-        const model = game.slice.model({ obs: a.after, shown: a.after, view: a.view, legal: a.legal, local: game.slice.init(), shell });
+        const model = game.slice.model({ obs: a.after, shown: a.after, view: a.view, legal: a.legal, local: game.slice.init(), shell, profile: game.engine.profiles.fresh });
         return { key: a.key as string, page: pageKindOf(shell, game.views.route(model, shell)), state: stateHash(a.after), commits: a.commits, options: a.legal.length };
       });
     },

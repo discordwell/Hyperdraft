@@ -12,6 +12,7 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useSyncExternalStore } from "react";
+import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { ActionKey, Legal, Rect } from "../../../../packages/shell/src/game.ts";
 import type { Says } from "../../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../../packages/shell/src/page.ts";
@@ -21,6 +22,7 @@ import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { drags, designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
+import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/PlayHere.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE } from "../shape.tsx";
@@ -213,6 +215,8 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
   const closeTip = useTip(SHEET_CLOSE);
   const s = phoneCardSheet(props.room);
   const { card } = props;
+  // A picked card says what to do next (LN4015); one only read, why nothing comes next.
+  const next = WHERE_IT_GOES[useInputKind()];
   const px = sheetHolds(s.words, card.name, card.text) ?? 12;
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
   return (
@@ -235,7 +239,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
       <div data-sheet-words="" style={{ ...rel(s.words), overflowY: "auto", overscrollBehavior: "contain" }}>
         <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
           {card.name}
-          <span style={{ fontSize: TEXT_LEAST, opacity: 0.8, marginLeft: 6, fontFamily: "var(--font-body)", textTransform: "none" }}>{props.held ? "" : "can't go anywhere now"}</span>
+          <span style={{ fontSize: TEXT_LEAST, opacity: 0.8, marginLeft: 6, fontFamily: "var(--font-body)", textTransform: "none" }}>{props.held ? next : "can't go anywhere now"}</span>
         </div>
         {/* The card's own words as its face says them, each keyword's meaning a tap away (LN496: no tooltip lost). */}
         <div data-sheet-line="" data-words="rules" style={{ fontSize: px, lineHeight: 1.32 }}>

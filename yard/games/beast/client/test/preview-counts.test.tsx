@@ -153,7 +153,7 @@ describe("a turn under a deal (2026-12-22)", () => {
     const deal = dealsOf(game).find((d) => d.id === id)!;
     const dealt = gameForRun(game, { tuning: deal.tuning });
     let ends = 0;
-    for (const room of ["moths", "guards", "padded"] as const) {
+    for (const room of ["moths", "guards", "chairs"] as const) {
       const deck = Array.from({ length: 12 }, (_, i) => ({ card: kindId(kinds[i % kinds.length]!), upgraded: false }));
       let s = encounterState(dealt, { caseId: fightId(room), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 3) as BeastState;
       expect(s.run.tuning).toBe(deal.tuning);
