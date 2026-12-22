@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 /**
  * Swallows the click the press under way makes as it ends, wherever that click lands, and only that one. A press's
  * click comes before any new press, so a new press ends the guard; so does a second without one (a touch drag makes no
@@ -72,4 +74,12 @@ export function swallowAgain(first: PressAt, on: EventTarget = window): void {
     },
     { capture: true, once: true },
   );
+}
+
+/** For what a press opens over the page: the second of two quick presses, made where the one that opened it was, presses nothing on it. */
+export function useOpenedByPress(): void {
+  useEffect(() => {
+    const opened = lastPress();
+    if (opened !== null) swallowAgain(opened);
+  }, []);
 }

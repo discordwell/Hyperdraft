@@ -14,7 +14,7 @@ import { PHONE } from "../theme/css.ts";
 import { cardPage } from "../wiki/pages.ts";
 import { ActionButton, UiButton } from "./Button.tsx";
 import { Card } from "./card/Card.tsx";
-import { lastPress, swallowAgain } from "./click.ts";
+import { swallowAgain, useOpenedByPress } from "./click.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
 import { TAP_WHOLE, useTip } from "./Tip.tsx";
 
@@ -84,10 +84,7 @@ export function TakeOut(props: {
     return () => removeEventListener("keydown", shut);
   }, [onBack]);
   // The press that opened the deck may be the first of two quick ones: the second picks no card and shuts nothing.
-  useEffect(() => {
-    const opened = lastPress();
-    if (opened !== null) swallowAgain(opened);
-  }, []);
+  useOpenedByPress();
   const outside = (e: MouseEvent<HTMLDivElement>) => {
     if (e.target instanceof Element && e.target.closest(INSIDE) === null) onBack();
   };
