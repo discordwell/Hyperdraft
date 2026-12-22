@@ -48,7 +48,8 @@
 //   nothing, and a foe that falls to an answer lands no second hit.
 // - **A fight that ends in the middle** (the last foe falls, or Daisy does) stops everything: the act under way deals no
 //   further hit, and no later act, listener, carriage or fire does anything. Money alone is still paid, by the act that won
-//   it and by whatever hears that last foe fall. `won` is heard after.
+//   it and by whatever hears that last foe fall. `won` is heard after,
+//   when the cards made for the fight alone, Cinders and copies, are gone from the hand, the piles and the train.
 // - **An empty train.** A name reaches nobody (`rear`, `front`, `all`): the act does nothing, a `destroy`'s `then` is not
 //   done, cows go to the cab, a hit aimed at a carriage lands on Daisy. A pass with nobody on it still is one.
 // - **A foe that falls between two hits** of one act: the next hit lands where the train aims. `heard` is nobody by then.
