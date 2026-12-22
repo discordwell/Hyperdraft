@@ -84,7 +84,8 @@ export const OVERLAYS = [
 const PAINTED: Readonly<Record<string, string | readonly string[]>> = Object.assign({}, ...looks.map((l) => l.painted ?? {}));
 /** The name a fight's own room goes by, where it is not the case's id (assets/acts/ `rooms`). */
 const ROOM_OF: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.rooms ?? {}));
-const namesOf = (id: string): readonly string[] => [PAINTED[id] ?? id].flat();
+/** Whose paintings a kind goes by: one person's, or several people's who are one of it in turn. */
+export const namesOf = (id: string): readonly string[] => [PAINTED[id] ?? id].flat();
 const paintingOf = (id: string): string => namesOf(id)[0]!;
 /** The one pose somebody is ever seen in, where it is not his rest: under a towel in a barber's chair (assets/acts/ `keeps`). */
 const KEEPS: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.keeps ?? {}));

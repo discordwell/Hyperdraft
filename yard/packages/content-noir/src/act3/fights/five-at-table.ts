@@ -2,13 +2,14 @@
 // the five who sit at it are dead, and the dead do the same thing every turn.
 
 import type { ActionDef, EnemyDef } from "@yard/core";
-import { caseId, enemyId, leadId } from "@yard/core";
+import { caseId, enemyId, leadId, personId } from "@yard/core";
 import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { action, attack, deed, inOrder, says, step, stoppedBy } from "../../dsl.ts";
 import { GETS_UP } from "../enemies.ts";
 
 const CASE = caseId("five_at_table");
+const ZOFIA = personId("madame_zofia");
 
 /** What somebody living takes with him when you call him dead. */
 const INSULT = 15;
@@ -29,9 +30,9 @@ export const fiveAtTable: Fight = {
   kase: {
     id: CASE, name: "Five at Table", act: 3, tier: "normal", street: false,
     mech: says(`Three of these five are dead, and the dead do the same thing every turn. Spend any card on one to say so. Wrong costs ${INSULT} gold.`, "The dead repeat", { rule: { id: "seance", dead: 3, loud: raps.id, acts: [raps.id, kicks.id, stares.id, weeps.id], insult: INSULT } }),
-    place: { plate: "bg/case/somebodys_been_in_her_room", mirror: false, ways: [] },
+    place: { plate: "bg/case/five_at_table", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: five[1].id }, says: "Is there anybody here? Knock once if you are not." },
-    people: [],
+    people: [{ who: ZOFIA, at: { x: 0.94, lift: 0.06 } }],
     enemies: five.map((e) => slot(e.id)),
     waves: [],
     scene: { name: "Madame Zofia's, over the Laundry", pattern: null },
@@ -40,6 +41,7 @@ export const fiveAtTable: Fight = {
     pays: [{ when: [], says: "The table is quiet", gold: 50, card: true }],
   },
   enemies: [...five],
+  people: [{ id: ZOFIA, name: "Madame Zofia" }],
   leads: [
     {
       def: { id: leadId("a3_69_five_at_table"), act: 3, kind: "pool", title: "Five at Table", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [] },
