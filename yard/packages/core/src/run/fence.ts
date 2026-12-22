@@ -13,6 +13,7 @@ import { AT_FENCE, applyHub, hubOffers, mechOfferCards, mechOfferTier, settleRun
 import type { Bps } from "../math.ts";
 import { idiv, mulBps } from "../math.ts";
 import { endDay } from "./days.ts";
+import { economyValue } from "./economy.ts";
 import { onMap } from "./map.ts";
 import { spendOffDuty, topTier } from "./off-duty.ts";
 import type { RewardCard, RewardRarity } from "./rewards.ts";
@@ -116,6 +117,10 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   const cards = shelfCards(game, run, key, (i) => pools[i < attacks ? "attack" : part(i) === "shopOnly" ? "shopOnly" : "reward"], eco.offerOdds[eco.fence.odds ?? "normal"], eco.fence.cards, (c) => eco.cardPrice[c.rarity], (i) => part(i) === "fixed");
   if (eco.fence.trade !== undefined) cards.forEach((c, i) => (cards[i] = asTraded(game, c)));
   const full = cards.map((_, i) => i);
+  // So many hundredths off everything here (`Economy` "fenceLess"), the removal aside.
+  const less = economyValue(game, run, "fenceLess");
+  const off = (price: number): number => price - idiv(price * Math.min(100, less), 100);
+  if (less > 0) cards.forEach((c, i) => (cards[i] = { ...c, price: off(c.price) }));
   for (let h = 0; h < eco.fence.halfPrice && full.length > 0; h++) {
     const [at] = full.splice(rollBelow(run.seed, key, HALF_PRICE_ROLLS + h, full.length), 1);
     const slot = cards[at!]!;
@@ -126,7 +131,7 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   const always = eco.fence.ownRelics ?? 0;
   const ownChoices = always > 0 ? relicPool(game, run, ["fence"]) : [];
   const anyRelic = relicPool(game, run, always > 0 ? ["common", "uncommon", "rare"] : ["common", "uncommon", "rare", "fence"]);
-  for (let j = 0; j < eco.fence.relics; j++) {
+  for (let j = 0; j < eco.fence.relics + economyValue(game, run, "fenceRelics"); j++) {
     const relicChoices = j < always && ownChoices.length > 0 ? ownChoices : anyRelic;
     // Rule 129: an owned relic changes the stock only where it would have been drawn.
     const relic = drawFrom(run.seed, key, RELIC_ROLLS + j, relicChoices, (r) => r);
@@ -134,11 +139,11 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
     relicChoices.splice(relicChoices.indexOf(relic), 1);
     const rarity = relicDef(game.content, relic).rarity;
     if (rarity === "boss") throw new Error(`boss relic ${relic} in the Fence pool`);
-    relics.push({ relic, price: relicPrice(game, rarity), sold: false });
+    relics.push({ relic, price: off(relicPrice(game, rarity)), sold: false });
   }
   const second = eco.fence.secondShelf;
   const own = mechOfferCards(game, run, fenceOnlyCards(game));
-  const secondShelf = second === undefined ? {} : { secondShelf: shelfCards(game, run, rngKeys.fenceSecond(run.act, run.fenceVisits), () => own, eco.offerOdds.normal, second.cards, (c) => secondShelfPrice(game, c)) };
+  const secondShelf = second === undefined ? {} : { secondShelf: shelfCards(game, run, rngKeys.fenceSecond(run.act, run.fenceVisits), () => own, eco.offerOdds.normal, second.cards, (c) => off(secondShelfPrice(game, c))) };
   // A shop that takes no card out (content `FenceDef.removal`) opens with its removal spent, so no reader offers it.
   return { cards, ...secondShelf, relics, removalPrice: removalPrice(game, run), removalUsed: eco.fence.removal === "none" };
 }

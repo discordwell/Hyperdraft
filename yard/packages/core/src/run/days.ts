@@ -31,7 +31,7 @@ import { healRun, panelsOf } from "./rewards.ts";
 import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
-import { ON_BOARD, applyHub, hubOffers, settingOffers, settleRun, stopActHere, stopOffers } from "../mechanic.ts";
+import { ON_BOARD, applyHub, hubOffers, hubStarts, settingOffers, settleRun, stopActHere, stopOffers } from "../mechanic.ts";
 import { choosingAt, dayScenes, ensureMap, mapRulesOf, markActed, onMap, openStops, playSceneAct, rowScenes, settleEvent, stopAt, travel, travelActions, waitsAt } from "./map.ts";
 import { LAST_STOP } from "../content.ts";
 import { actKeepsKit, startKit, topUpKit, topUpPieces } from "./kit.ts";
@@ -85,7 +85,8 @@ export function startDay(sim: Sim): void {
   // module's act does it now (`RowScene.does`), before the row's stops are chosen.
   if (onMap(game)) {
     const map = ensureMap(sim);
-    if (scenes.length > 0) map.scenes = scenes.map((x) => x.scene);
+    // After what the step that ended the day before still shows (a stop's own way out).
+    if (scenes.length > 0) map.scenes = [...(map.scenes ?? []), ...scenes.map((x) => x.scene)];
     for (const x of rowScenes(mapRulesOf(game)!, run.act, run.day - 1)) playSceneAct(sim, x);
     const next = openStops(game, run);
     sim.log.close();
@@ -297,7 +298,7 @@ export function boardAction(sim: Sim, action: Action): void {
     case "follow":
       return followLead(sim, action.lead, action.route);
     case "offDuty":
-      if (action.what === "rest") return rest(sim);
+      if (action.what === "rest") return rest(sim, choosingAt(sim.game, sim.state.run)?.includes("study") === true);
       if (action.what === "study") return openStudy(sim, onMap(sim.game) && choosingAt(sim.game, sim.state.run) !== null);
       return openFence(sim);
     case "walkBeat":
@@ -310,6 +311,9 @@ export function boardAction(sim: Sim, action: Action): void {
       const chosen = choosingAt(sim.game, sim.state.run) !== null && hubOffers(sim.game, sim.state.run).some((h) => h.offer.instead === true && h.action.id === action.id && h.action.payload === action.payload);
       applyHub(sim, action.id, action.payload);
       if (atStop) markActed(sim.state.run.map!, here.stop);
+      // A fight the act starts (mechanic.ts `HubActs.starts`).
+      const fight = sim.state.screen.screen === "board" ? hubStarts(sim.game, sim.state.run) : null;
+      if (fight !== null) return playCase(sim, fight, false, true);
       return chosen ? endDay(sim) : goOnFromBoard(sim);
     }
     case "travel":

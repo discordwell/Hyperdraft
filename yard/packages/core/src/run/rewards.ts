@@ -26,7 +26,7 @@ import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
 import type { OfferPlace } from "../mechanic.ts";
-import { applyHub, hubAtOf, hubOffers, mechOffer, mechOfferCards, mechOfferTier, mechOfferWeight, mechOffersRelic, settleRun } from "../mechanic.ts";
+import { applyHub, hubAtOf, hubOffers, mechEarned, mechOffer, mechOfferCards, mechOfferTier, mechOfferWeight, mechOffersRelic, settleRun } from "../mechanic.ts";
 import { dealFindOf, dealOnClose } from "./kit.ts";
 import { RACK, favorsOf, gainFavor } from "../engine/favors.ts";
 import { workable } from "./off-duty.ts";
@@ -52,10 +52,12 @@ export function healRun(sim: Sim, n: number): number {
   return healed;
 }
 
+/** Money gained, or spent (`delta` below 0). What is gained is heard by the defining module (mechanic.ts `Mechanic.earned`). */
 export function gainGold(sim: Sim, delta: number): void {
   const run = sim.state.run;
   run.gold += delta;
   sim.log.emit({ e: "gold", delta, after: run.gold });
+  if (delta > 0) mechEarned(sim, delta);
 }
 
 /**
@@ -432,6 +434,7 @@ export function closeCase(es: EncSim): void {
     }
     if (grant.grant === "relic" && grant.tier === "boss") bonus.push({ choice: "bossRelic", key });
     if (grant.grant === "namedRelic" && !run.relics.includes(grant.relic)) giveRelic(es, grant.relic);
+    if (grant.grant === "relicOffer") bonus.push({ choice: "statedRelics", relics: grant.relics });
     if (grant.grant === "maxHp") raiseMostHealth(es, grant.amount);
     if (grant.grant === "piece") dealFindOf(es, { id: def.id, tier: def.tier, find: grant.find }, gainGold);
     if (grant.grant === "deck") bonus.push({ choice: "deck", does: grant.does, n: grant.n });
@@ -522,6 +525,7 @@ function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choic
     const whole = economyValue(game, run, "wholeOffer") > 0 ? { all: true as const } : roll.picks === undefined ? {} : { picks: roll.picks };
     return { choice: "card", options, ...(roll.take === true ? { take: true as const } : {}), ...whole };
   }
+  if (roll.choice === "statedRelics") return { choice: "prizeRelic", options: roll.relics.filter((r) => !run.relics.includes(r)) };
   const dealt = relicPool(game, run, roll.choice === "bossRelic" ? ["boss"] : ["common", "uncommon", "rare"]);
   // One of a stash's comes from its own list; a fight's own is always there.
   if (roll.choice === "prizeRelic") return { choice: "prizeRelic", options: rollWithOwn(run, roll.key, relicsOf(game, run, "prize"), 1, dealt, roll.count) };

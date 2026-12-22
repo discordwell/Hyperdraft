@@ -1168,7 +1168,9 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  * - `event`: no fight and nothing of the chassis's own (delve's events, A4 r3, 2026-12-19; LN469, LN480): the day ends as
  *   the stop is entered, and what happens there is the game's modules' acts between fights (`HubActs`), which a module
  *   lists while the run stands on the stop, as acts the game gives (`HubOffer.forced`) so the board waits on one. `says`
- *   is what the map's tooltip says of it.
+ *   is what the map's tooltip says of it. `waits`: its own day waits instead, while any forced act is listed, and ends once
+ *   none is (run/map.ts `eventAt`), so the next row's scene plays after what happens here; an act there may start a fight
+ *   (mechanic.ts `HubActs.starts`), and the scenes the module names show as the run comes to it (`HubActs.scenes`).
  */
 export type StopDoes =
   | { readonly does: "fight"; readonly tier: "normal" | "elite"; readonly cases?: readonly CaseId[]; readonly pays?: StopPay }
@@ -1176,7 +1178,7 @@ export type StopDoes =
   | { readonly does: "study" }
   | { readonly does: "fence" }
   | ({ readonly does: "prize"; readonly gold?: number; readonly relics?: number } & PrizeCard)
-  | { readonly does: "event"; readonly says: string }
+  | { readonly does: "event"; readonly says: string; readonly waits?: true }
   /**
    * One thing or another, in one stop (harness unit HR's not-built; ask beast T3-map-rules (2), the story's Rest room):
    * entering it waits on the player's choice of one of `of` before the next row, and the one taken does what a stop of
@@ -1274,6 +1276,8 @@ export type MapRules = {
   readonly passed?: Readonly<Record<CaseId, FlagId>>;
   /** Scenes each played as the run comes to a row of an act's map, whatever stop it then takes. */
   readonly scenes?: readonly RowScene[];
+  /** The scenes of no row: what is said at an event stop that waits, as its module names them (mechanic.ts `HubActs.scenes`), by id. */
+  readonly stopScenes?: Readonly<Record<string, readonly EndingSlot[]>>;
   /** The lowest row each case may stand on, by case, counted from 0 as the spacing counts (a pool piece's own row). */
   readonly caseRows?: Readonly<Record<CaseId, number>>;
   /**
