@@ -7,6 +7,7 @@
 // nobody got to three). At the feet of each thing left out stands what it would add and what its door would then cost
 // him (`Mores`), and over END TURN what he leaves behind by ending now (`Leaving`), shorter with each one he shuts in.
 
+import { Fragment } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Intent, Rect } from "../../../packages/shell/src/game.ts";
@@ -125,10 +126,25 @@ export function sleepRows(room: RoomNow | undefined, turn: CageTurn | null, uid:
   return [...(sleeps(room, uid) ? [{ title: "Asleep", line: ASLEEP_LINE }] : room?.behind.includes(uid) === true ? [{ title: "Awake", line: BEHIND_LINE }] : []), ...(adds.length === 0 ? [] : [addsTip(adds, name, own?.now !== undefined || more === undefined ? null : doorsFor(turn)(more, null))])];
 }
 
-/** What a sign pays, drawn: its prize money, a card made better, a card taken out, or the trophies themselves. */
+/**
+ * What a sign pays, drawn: its prize money, a card made better, a card taken out, or a trophy, under the trophy's own mark,
+ * two with a stroke between them for one of the two. Regression (a player, 2026-12-22, in the Service Lift): a trophy's
+ * picture stood there alone, a little figure nobody could tell for what it was.
+ */
 function Pays(props: { readonly r: Rung; readonly size: number; /** The number is a sign's own already, and this one repeats it. */ readonly plain?: boolean }) {
   const { r, size } = props;
-  if (r.pays === "trophy") return <>{(r.trophies ?? []).map((t) => <span key={t.relic} style={{ display: "inline-flex", width: size, height: size, flex: "none" }}><Art artKey={`relic/${t.relic}`} w={size} h={size} fit="contain" /></span>)}</>;
+  if (r.pays === "trophy")
+    return (
+      <>
+        <Glyph name="trophy" size={Math.round(size * 0.8)} />
+        {(r.trophies ?? []).map((t, i) => (
+          <Fragment key={t.relic}>
+            {i > 0 && <span aria-hidden="true">/</span>}
+            <span style={{ display: "inline-flex", width: size, height: size, flex: "none" }}><Art artKey={`relic/${t.relic}`} w={size} h={size} fit="contain" /></span>
+          </Fragment>
+        ))}
+      </>
+    );
   if (r.pays !== "money") return <Glyph name={r.pays === "page" ? "raised" : r.pays === "copy" ? "deck" : "exhausted"} size={size} />;
   return (
     <>
@@ -139,6 +155,8 @@ function Pays(props: { readonly r: Rung; readonly size: number; /** The number i
 }
 
 const PAPER: CSSProperties = { display: "inline-flex", alignItems: "center", background: PALETTE.paper, color: PALETTE.ink, border: `2.5px solid ${PALETTE.pink}`, borderRadius: 3, whiteSpace: "nowrap", lineHeight: 1 };
+/** A sign of what would be and is not yet. */
+const WOULD: CSSProperties = { border: `2px dashed ${PALETTE.pink}` };
 const inkOf = (now: "lit" | "held" | "off"): CSSProperties => ({ borderRadius: 4, border: now === "held" ? `1.5px dashed ${PALETTE.ink}` : "1.5px solid transparent", ...(now === "lit" ? { background: PALETTE.pink } : {}) });
 
 /** One sign of the cage's tag: what it pays over a dot for each head it asks, or over the push it asks. */
@@ -174,8 +192,8 @@ interface Feet { readonly x: number; readonly y: number }
 
 /** How big a thing's sign is drawn, and about how much of the row it takes with what it costs beside it. */
 const addSize = (phone: boolean, bed: boolean): number => (phone ? 15 : bed ? 54 : 30);
-const addWide = (rungs: readonly Rung[], costs: number | null, size: number): number =>
-  rungs.reduce((w, r) => w + (r.pays === "money" ? size * 1.8 : size * Math.max(1, r.trophies?.length ?? 1)), size * 0.7) + (costs === 0 ? 0 : size * (costs === null ? 1 : 2));
+const addWide = (rungs: readonly Rung[], costs: number | null, size: number, bed: boolean): number =>
+  rungs.reduce((w, r) => w + (r.pays === "money" ? size * 1.8 : size * (r.trophies === undefined ? 1 : 0.8 + 1.3 * r.trophies.length)), size * (bed ? 0.7 : 2.2)) + (costs === 0 ? 0 : size * (costs === null ? 1 : 2.6));
 
 /**
  * The row each of these signs stands in, 0 at its thing's feet: one that would lie over the next stands a row higher,
@@ -206,8 +224,10 @@ function CopySign(props: { readonly r: Rung; readonly size: number; readonly dra
 
 /**
  * What one thing would add, at its feet: its own bed in a room that asks which, the cage's next sign in one that asks how
- * many. After it what the door would then cost him, once the bars would not hold: its health, or a burst he could not
- * hold. On a phone, where the things are as small as the sign, it stands beside its feet and hides none.
+ * many. After it what the door would then cost him, once the bars would not hold: its health, by the hand on the door, or a
+ * burst he could not hold. A bed's sign is the prize itself; the other's is only what would be, so it is dashed as a card's
+ * foretold numbers are, and says it from the cage on. Regression (a player, 2026-12-22): "a card out, 6 health", solid
+ * under the Night Guard, looked like a price on a button. On a phone, where the things are as small as the sign, it stands beside its feet and hides none.
  */
 function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; readonly bed: boolean; readonly now: "lit" | "held" | "off"; /** Null once it is in. */ readonly then: Then | null; readonly name: string; readonly at: Feet | null; readonly phone: boolean; readonly drawn?: DrawCopy | undefined }) {
   const { rungs, now, phone, then, name } = props;
@@ -222,13 +242,14 @@ function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; re
   const beside = phone ? 8 : whole ? 70 : null;
   const stands: CSSProperties = props.at === null ? {} : { position: "absolute", left: props.at.x + (beside ?? 0), top: props.at.y, transform: beside === null ? "translate(-50%, -100%)" : "translateY(-100%)", zIndex: 2 };
   return (
-    <div {...tip} role="img" aria-label={`${words.title}: ${words.line}`} {...(props.bed ? { "data-sleeps-on": props.uid } : { "data-one-more": props.uid })} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} className="display" style={{ ...PAPER, ...stands, padding: phone ? 1 : 2, fontSize: phone ? 11 : props.bed ? 24 : 20 }}>
+    <div {...tip} role="img" aria-label={`${words.title}: ${words.line}`} {...(props.bed ? { "data-sleeps-on": props.uid } : { "data-one-more": props.uid })} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} className="display" style={{ ...PAPER, ...(props.bed ? {} : WOULD), ...stands, padding: phone ? 1 : 2, fontSize: phone ? 11 : props.bed ? 24 : 20 }}>
       <span style={{ display: "inline-flex", ...(whole ? { flexDirection: "column" } : {}), alignItems: "center", gap: 3, padding: phone ? 1 : "2px 6px", ...inkOf(now) }}>
+        {!props.bed && <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", gap: 1 }}><Glyph name="cage" size={phone ? 11 : 20} />→</span>}
         {rungs.map((r, i) => (r.pays === "copy" ? <CopySign key={i} r={r} size={size} drawn={props.drawn} /> : <Pays key={i} r={r} size={size} />))}
         {now !== "lit" && costs !== 0 && (
           <span data-one-more-costs={costs ?? "burst"} style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: whole ? 0 : phone ? 1 : 4, padding: phone ? "0 1px" : "1px 4px", borderRadius: 4, background: "var(--hot)", color: "var(--on-hot)" }}>
-            <Glyph name={costs === null ? "burst" : "health"} size={phone ? 10 : 18} />
-            {costs !== null && <>−{costs}</>}
+            <Glyph name={costs === null ? "burst" : "hold"} size={phone ? 11 : 20} />
+            {costs !== null && <>−{costs}<Glyph name="health" size={phone ? 9 : 16} /></>}
           </span>
         )}
       </span>
@@ -260,7 +281,7 @@ export function Mores(props: { readonly cage: CageView; readonly turn: CageTurn 
   });
   const row = phone ? signs.filter((x) => x.now === "lit") : [];
   const loose = signs.filter((x) => !row.includes(x));
-  const up = signRows(loose.map((x) => ({ x: x.at.x, wide: addWide(x.rungs, costOf(x.then), addSize(phone, x.bed)) })));
+  const up = signRows(loose.map((x) => ({ x: x.at.x, wide: addWide(x.rungs, costOf(x.then), addSize(phone, x.bed), x.bed) })));
   const mid = row.reduce((sum, x) => sum + x.at.x / row.length, 0);
   return (
     <>
