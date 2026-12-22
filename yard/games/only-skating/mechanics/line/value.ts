@@ -264,18 +264,19 @@ const pricesOf = (t: LineTuning): Prices => ({
   windUp: 0.5 * spinWorth(t),
 });
 
-/** What a card's price is made of, each in foe health as the rules say it, then the energy it costs, and 1 for a Style and 1 for a card that is not a starter's. */
-export type PriceParts = { readonly points: number; readonly plain: number; readonly spin: number; readonly grind: number; readonly hands: number; readonly flip: number; readonly read: number; readonly says: number; readonly style: number; readonly energy: number; readonly styles: number; readonly offered: number };
+/** What a card's price is made of, each in foe health as the rules say it, then the cards it draws, the energy it costs, and 1 for a Style and 1 for a card that is not a starter's. */
+export type PriceParts = { readonly points: number; readonly plain: number; readonly spin: number; readonly grind: number; readonly hands: number; readonly flip: number; readonly read: number; readonly says: number; readonly style: number; readonly draws: number; readonly energy: number; readonly styles: number; readonly offered: number };
 
 /**
  * How much of each part a fight pays, in the run policy's `misc` (0.875 a point of foe health, 1.6 a point of hers a
  * fight). Fitted on 5,000 fights of random decks through Acts 1 and 2 on Hard (players/worths.ts, 2026-12-22), where the
  * rules' own sizes had put a card's price nowhere near what it does (a correlation of 0.13): a card in the deck is one
  * card of many, seen in some fights and played in fewer, a Style is played in place of a trick, a reader is mostly read
- * beside less than its route's landing, an energy buys a whole card, and a run's cards are better than the starter's, so one
+ * beside less than its route's landing, a card drawn is one more she has no energy to play (this takes back what the
+ * policy gives any draw), an energy buys a whole card, and a run's cards are better than the starter's, so one
  * more is worth having. Refit with that file when the pool changes.
  */
-const PAYS: PriceParts = { points: 0.3, plain: 0.3, spin: 0.1, grind: 0.3, hands: 0.1, flip: 0.1, read: 0, says: 0.1, style: 0.1, energy: -3.5, styles: -6.5, offered: 6 };
+const PAYS: PriceParts = { points: 0.3, plain: 0.3, spin: 0.1, grind: 0.3, hands: 0.1, flip: 0.1, read: 0, says: 0.1, style: 0.1, draws: -3, energy: -3.5, styles: -6.5, offered: 6 };
 
 /**
  * A card's price in its parts, by the rules: a trick's points at a landing's usual spin, a plain card's after it; each
@@ -284,7 +285,7 @@ const PAYS: PriceParts = { points: 0.3, plain: 0.3, spin: 0.1, grind: 0.3, hands
  * which the policy weighs as any face's.
  */
 export function priceParts(game: Game, card: CardId, upgraded: boolean): PriceParts {
-  const none: PriceParts = { points: 0, plain: 0, spin: 0, grind: 0, hands: 0, flip: 0, read: 0, says: 0, style: 0, energy: 0, styles: 0, offered: 0 };
+  const none: PriceParts = { points: 0, plain: 0, spin: 0, grind: 0, hands: 0, flip: 0, read: 0, says: 0, style: 0, draws: 0, energy: 0, styles: 0, offered: 0 };
   const def = game.content.cards[card];
   if (def === undefined || def.type === "junk") return none;
   const t = lineTuning(game);
@@ -293,8 +294,8 @@ export function priceParts(game: Game, card: CardId, upgraded: boolean): PricePa
   const style = def.type === "habit";
   const said = fxWorth(cardFxOf(def)?.fx[tier] ?? [], style, prices);
   const d = cardLineOf(game, def);
-  const energy = (upgraded ? def.upgraded : def.base).cost;
-  const is = { energy, styles: style ? 1 : 0, offered: def.rarity === "starter" ? 0 : 1 };
+  const face = upgraded ? def.upgraded : def.base;
+  const is = { draws: face.effect.reduce((n, op) => n + (op.op === "draw" && typeof op.n === "number" ? op.n : 0), 0), energy: face.cost, styles: style ? 1 : 0, offered: def.rarity === "starter" ? 0 : 1 };
   if (d === null) return { ...none, [style ? "style" : "says"]: said, ...is };
   const times = usualTimes(t);
   const plain = isPlain(d, tier);
