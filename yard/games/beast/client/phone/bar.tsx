@@ -39,6 +39,7 @@ export const BAR_ITEM = {
   cells: 56,
   behind: 48,
   owed: 56,
+  ahead: 56,
   map: TAP,
   variant: 52,
   draw: 56,
@@ -58,6 +59,8 @@ export type BarNeeds = {
   /** Hard rooms walked past, a forfeit owed, his cells: drawn only while there are some. */
   readonly behind: boolean;
   readonly owed: boolean;
+  /** Bars a won dare puts up in the next fight. Absent: none. */
+  readonly ahead?: boolean;
   readonly cells: boolean;
   readonly map: boolean;
   /** In a fight: cards out this turn, cards used up. */
@@ -109,6 +112,7 @@ function itemsOf(need: BarNeeds, folds: ReadonlySet<Fold>): { readonly left: rea
   if (need.fight && need.out && !folds.has("piles")) left.push(item("out"));
   if (need.fight && need.used && !folds.has("piles")) left.push(item("used"));
   if (!need.fight && need.owed && !folds.has("owed")) left.push(item("owed"));
+  if (!need.fight && need.ahead === true && !folds.has("owed")) left.push(item("ahead"));
   if (need.variant && !folds.has("variant")) left.push(item("variant"));
   const middle = need.chapter && !folds.has("chapter") ? { name: "chapter", w: BAR_ITEM.chapter, kind: "words" as const, px: 13 } : null;
   const right: Item[] = need.fight ? [...FIGHT_RIGHT] : [...(need.cells ? [item("cells")] : []), item("deck", "control"), ...(need.map ? [item("map", "control")] : []), item("settings", "control")];

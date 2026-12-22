@@ -7,20 +7,30 @@
 //   symbol in its one ink, a skate spot's shape the symbol of the kind it helps, each god's mark the look's (LN617, LN624).
 // - Every final the art run keeps is drawn by the shell's own call for its name; every foe of the pack draws its idle,
 //   attack and hit as a final or a stand-in; Scuff is drawn by her finals whatever gods her key carries.
-// - Every card she can play has a planned move, and the 2D stage draws a final for it (ask T4-card-poses).
+// - The 2D stage draws a final for every card she can play.
 // - No ink is red, the war's rose and the gods' violet keep their roles, and the words read against what they stand on.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LIMITS } from "../../../../harness/targets.ts";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { SHAPE_KIND } from "../../mechanics/types.ts";
 import { FINAL_NAMES, HERO_ART, KIND_POSE, LIFTS, STYLE, art, canvasOf, finalIdOf, look, poseOfCard, stage } from "../art.tsx";
 import { AS, LAND_POSE, WIPE_OUT_POSE } from "../beats.tsx";
+import { Cover } from "../cover.tsx";
 import { glyphs } from "../glyphs.tsx";
+import client from "../index.tsx";
+import type { Shape } from "../shape.tsx";
 import { ART, GLYPHS, KINDS, PARTY_FACES, PLATE, SEVEN_TWENTY, cardSlug, heroArt, placeOfFight } from "../shape.tsx";
 import { FIGURE_INKS, KIND_INK, PALETTE, skins, vigil } from "../skin.tsx";
 import { Theatre } from "../skin/theatre.tsx";
@@ -111,9 +121,30 @@ function balanced(svg: string): boolean {
   return stack.length === 0;
 }
 
+describe("the title", () => {
+  // Regression (2026-12-22): a browser with no 3D had the box of a missing picture where Scuff rides, her final named by
+  // a key the table has none under.
+  it("has the city's plate and her own final under the 3D, and her drawing until it comes", () => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), replayer: fakeReplayer, storage: null });
+    store.toTitle();
+    store.settleNow();
+    const fit = boxFor({ w: 1440, h: 900 });
+    if (!fit.ok) throw new Error("no box at 1440 by 900");
+    const page = createElement(Cover, { box: fit.box, model: store.getSnapshot().model, send: () => {} });
+    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, page));
+    const keys = [...html.matchAll(/data-art="([^"]+)"/g)].map((m) => m[1]!);
+    expect(keys).toHaveLength(2);
+    for (const key of keys) expect(art.picture(key), key).not.toBeNull();
+    const size = { w: 400, h: 400 };
+    expect(art.standIn(keys[1]!)(size)).toBe(art.standIn("hero")(size));
+  });
+});
+
 describe("the stage", () => {
-  it("is the look's Theatre, with the 2D stage as its fallback (LN369, LN527)", () => {
-    expect(stage.renderer).toBe(Theatre);
+  it("is the look's Theatre, with the 2D stage as its fallback (LN369, LN527)", async () => {
+    const part = stage.renderer?.part;
+    await part?.want();
+    expect(part?.now().it).toMatchObject({ Theatre });
     expect(STYLE).toBe("vigil");
   });
 
@@ -299,23 +330,19 @@ describe("the figures", () => {
 });
 
 describe("the pose plan", () => {
-  type Plan = { readonly painted: readonly string[]; readonly code: readonly string[]; readonly cards: Readonly<Record<string, string>> };
+  type Plan = { readonly painted: readonly string[]; readonly code: readonly string[] };
   const plan = JSON.parse(readFileSync(join(import.meta.dirname, "../../style/poses.json"), "utf8")) as Plan;
-  const MOVES = ["flip", "spin", "grind", "grab", "ollie", "play"];
 
   it("plans a pose made in code for the 720, her pop and the beats' own poses (LN331)", () => {
     for (const pose of [SEVEN_TWENTY, "pop", LAND_POSE, WIPE_OUT_POSE]) expect(plan.code, pose).toContain(pose);
     for (const pose of plan.code) expect(plan.painted, pose).not.toContain(pose);
   });
 
-  // Ask T4-card-poses: the T4 r4 pool added 33 cards the plan had no move for.
-  it("plans a move for every card she can play, by its kind of trick, and the 2D stage draws a final for it", () => {
+  it("draws a final for every card she can play on the 2D stage, by its kind of trick (its trick on the 3D stage: vigil.test.tsx)", () => {
     const played = Object.entries(CARDS).filter(([, c]) => c.type !== "junk").map(([id]) => cardSlug(id));
     expect(played.length).toBeGreaterThan(50);
     const hers = stage.poses(ART.hero);
     for (const slug of played) {
-      expect(plan.code, slug).toContain(slug);
-      expect(MOVES, slug).toContain(plan.cards[slug]);
       expect(hers, slug).toContain(poseOfCard(slug));
     }
     expect(poseOfCard("five_forty")).toBe(KIND_POSE.spin);

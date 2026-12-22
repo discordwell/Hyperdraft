@@ -4,8 +4,11 @@
 import type { KitRow } from "./kit-row.ts";
 import { mix, unit } from "./model.ts";
 
-/** One player on the two builds. A side with no rows says why; the two sides' rows are of the same seeds, or are cut to them. */
-export type Played = { readonly player: string; readonly before: readonly KitRow[]; readonly after: readonly KitRow[]; readonly why?: string };
+/**
+ * One player on the two builds. A side with no rows says why; the two sides' rows are of the same seeds, or are cut to
+ * them. `asked`: the runs it was to play on each build; those with no row never came to an end.
+ */
+export type Played = { readonly player: string; readonly before: readonly KitRow[]; readonly after: readonly KitRow[]; readonly asked?: number; readonly why?: string };
 
 type Pair = { readonly before: KitRow; readonly after: KitRow };
 
@@ -109,14 +112,30 @@ function paired(before: readonly KitRow[], after: readonly KitRow[]): Pair[] {
   });
 }
 
+/**
+ * How many more runs each player gets, `most` at the most, when a run of each takes `cost` seconds: they have the same
+ * share of `seconds`, and what a quick player leaves of its share goes to the slower ones.
+ */
+export function shared(cost: readonly number[], seconds: number, most: number): number[] {
+  const runs = cost.map(() => 0);
+  let left = Math.max(0, seconds);
+  const quickFirst = cost.map((each, i) => ({ each, i })).sort((a, b) => a.each - b.each);
+  quickFirst.forEach(({ each, i }, done) => {
+    runs[i] = each === 0 ? most : Math.min(most, Math.floor(left / (cost.length - done) / each));
+    left -= runs[i]! * each;
+  });
+  return runs;
+}
+
 // ---- the table -----------------------------------------------------------------------------------------------------
 
 /** The fights that ended the most runs, each with how many runs met it. */
 export function deadliest(rows: readonly KitRow[], most = 2): { readonly name: string; readonly ended: number; readonly met: number }[] {
-  const ended = new Map<string, { name: string; ended: number }>();
-  for (const { end } of rows) if (end !== null) ended.set(end.case, { name: end.name, ended: (ended.get(end.case)?.ended ?? 0) + 1 });
+  const ended = new Map<string, number>();
+  // By the name on the screen: a fight that comes in two acts may be two cases of the game's, and is one fight to who plays it.
+  for (const { end } of rows) if (end !== null) ended.set(end.name, (ended.get(end.name) ?? 0) + 1);
   return [...ended]
-    .map(([id, e]) => ({ ...e, met: rows.filter((r) => r.fights.some((f) => f.case === id)).length }))
+    .map(([name, n]) => ({ name, ended: n, met: rows.filter((r) => r.fights.some((f) => f.name === name)).length }))
     .sort((a, b) => b.ended - a.ended || a.met - b.met || a.name.localeCompare(b.name))
     .slice(0, most);
 }
@@ -135,7 +154,14 @@ function lineOf(rows: readonly KitRow[], acts: readonly number[]): string[] {
   ];
 }
 
-/** The whole answer: a table, two lines a player, and under it only what changed. */
+/** The runs that never came to an end, in words; null where all did. */
+function lacking({ player, before, after, asked = 0 }: Played): string | null {
+  const [b, a] = [asked - before.length, asked - after.length];
+  if (b <= 0 && a <= 0) return null;
+  return `${player}: ${Math.max(0, b)} of its ${asked} runs before and ${Math.max(0, a)} after never came to an end (given up as too long, or failed) and are left out on both sides. A won run takes longer than a lost one, so the wins may be too few`;
+}
+
+/** The whole answer: a table, two lines a player, and under it what changed and what is missing. */
 export function tableOf(played: readonly Played[]): string {
   const cut = played.map((p) => {
     const pairs = paired(p.before, p.after);
@@ -154,5 +180,6 @@ export function tableOf(played: readonly Played[]): string {
       const its = said.filter((d) => d.player === p.player);
       return its.length === 0 ? [`${p.player}: no difference ${p.after.length} runs can show`] : its.map((d) => `${p.player}: ${d.says}`);
     });
-  return [...grid.map((l) => l.map((x, c) => x.padEnd(wide[c]!)).join("  ").trimEnd()), "", ...changed].join("\n");
+  const missing = played.filter((p) => p.why === undefined).flatMap((p) => lacking(p) ?? []);
+  return [...grid.map((l) => l.map((x, c) => x.padEnd(wide[c]!)).join("  ").trimEnd()), "", ...changed, ...missing].join("\n");
 }

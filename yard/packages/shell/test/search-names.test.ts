@@ -9,7 +9,8 @@ import { describe, expect, it } from "vitest";
 import type { AskPage, GameTerms } from "../../wiki/src/registry.ts";
 import { compileTerms } from "../../wiki/src/registry.ts";
 import { parseAskFile } from "../src/wiki/ask.ts";
-import { answerLocal, rankPages, termPages } from "../src/wiki/search.ts";
+import { termPages } from "../src/wiki/pages.ts";
+import { answerLocal, rankPages } from "../src/wiki/search.ts";
 
 /** A Block keyword, a Guard that stands only inside a thing's name, and the things' names, read before any term. */
 const benchWikiTerms: GameTerms = {

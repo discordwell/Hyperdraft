@@ -140,7 +140,7 @@ export function openFence(sim: Sim): void {
  * enemy a Defeat step names (ruling 11, 2026-12-04: "no beat that only a kill can pass for a deck that may hold no
  * Attack"); never the last copy of a card its def keeps (content `kept`); and never a basic card (content `basic`).
  */
-function removable(game: Game, run: RunState) {
+export function removable(game: Game, run: RunState) {
   const deck = deckCards(run);
   const may = removableAt(game, deck);
   return deck.filter((_, i) => may[i]);
@@ -163,7 +163,7 @@ export function removableAt(game: Game, deck: readonly { readonly card: string }
     if (def.type === "junk") return def.leaves !== "never";
     // A basic card is the setting's to add and remove, free (content `basic`; ask T3-settings).
     if (def.basic === true) return false;
-    if (def.kept === true && copies(def.id) <= 1) return false;
+    if (def.kept === "every" || (def.kept === true && copies(def.id) <= 1)) return false;
     return def.type !== "attack" || attacks > 1;
   });
 }

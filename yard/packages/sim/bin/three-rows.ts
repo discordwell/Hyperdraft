@@ -4,8 +4,8 @@
 //   node packages/sim/bin/three-rows.ts --game ID [--commit SHA | --tree] [--was SHA | --was hosted] [--runs 40] [--workers N] [--good a,b,c] [--out DIR]
 //
 //   --commit SHA    the build with the change; --tree: this checkout as it stands. With neither, the build origin/main hosts
-//   --was SHA       the build before it. hosted (the default): the one origin/main hosts, or, where that is the build with
-//                   the change, the one it hosted before
+//   --was SHA       the build before it. hosted (the default): the one origin/main hosted before that build, or, where it
+//                   never hosted that build, the one it hosts now
 //   --runs N        runs of each player on each build (default: 40, or as many as fit in about five minutes)
 //   --workers N     processes at once (default: the machine's worker slots)
 //   --good a,b,c    the good cards, by id or name, for the player who knows them. Default: found by playing, once for these
@@ -14,22 +14,25 @@
 
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import type { Game } from "@yard/core";
 import { buildsDir, keptBuild, treeBuild } from "../../../harness/run/build-cache.ts";
 import { git } from "../../../harness/run/lanes.ts";
 import { capacity } from "../../lock/src/index.ts";
 import { atEnd } from "../../tmp/src/index.ts";
-import { FIND, TAKE, cardsHash, worthsOf } from "../src/find-cards.ts";
+import { CardStore } from "../src/card-store.ts";
+import { FIND, TAKE, cardsHash } from "../src/find-cards.ts";
+import { HELD, isHeld } from "../src/hold-file.ts";
 import type { KitRow } from "../src/kit-row.ts";
 import { readRows } from "../src/kit-row.ts";
 import { kitHash } from "../src/kit.ts";
-import { brought, releases } from "../src/readings-watch.ts";
+import { brought, hostedBefore } from "../src/readings-watch.ts";
 import { seedsOf } from "../src/seeds.ts";
 import type { Played } from "../src/three-rows.ts";
-import { tableOf } from "../src/three-rows.ts";
+import { shared, tableOf } from "../src/three-rows.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
@@ -40,6 +43,8 @@ const RUNS = 40;
 const MINUTES = 5;
 /** Seeds played first, to see what a run costs. */
 const FIRST = 8;
+/** How often a command looks whether there are runs enough, or a file it waits for is free. */
+const LOOK_MS = 2000;
 
 class Say extends Error {}
 
@@ -83,32 +88,50 @@ const short = (commit: string): string => commit.replace(/^([0-9a-f]{9})[0-9a-f]
 const children = new Set<ReturnType<typeof spawn>>();
 atEnd(() => children.forEach((c) => c.kill("SIGTERM")));
 
-/** One command of play-build.ts, stopped once `enough` says so; or why the build cannot make the player. Runs that failed are left out and said. */
-function playBuild(build: Build, args: readonly string[], runs: number, out: string, workers: number, enough?: () => boolean): Promise<string | null> {
+/** How a command of play-build.ts ended: every run was tried, or there were enough; or it stopped short, and why. */
+type Ended = { readonly how: "whole" } | { readonly how: "cannot" | "broke"; readonly why: string };
+
+/**
+ * Plays runs into `out` with play-build.ts until all were tried or there are `enough`. Where another command writes that
+ * file it is playing the same runs: this one waits for it, and plays what it left.
+ */
+async function playBuild(build: Build, args: readonly string[], runs: number, out: string, workers: number, enough: () => boolean): Promise<Ended> {
+  for (let waited = false; !enough(); waited = true) {
+    const ended = await playOnce(build, args, runs, out, workers, enough);
+    if (ended.how !== "broke" || !ended.why.includes(HELD)) return ended;
+    if (!waited) console.error(`${ended.why}: waiting for it`);
+    while (isHeld(out) && !enough()) await sleep(LOOK_MS);
+  }
+  return { how: "whole" };
+}
+
+function playOnce(build: Build, args: readonly string[], runs: number, out: string, workers: number, enough: () => boolean): Promise<Ended> {
   const child = spawn(process.execPath, [RUNNER, "--game", gameId, ...(build.tree ? ["--tree"] : ["--commit", build.commit]), ...args, "--runs", String(runs), "--workers", String(workers), "--limit", "15", "--out", out], {
     cwd: YARD,
-    stdio: ["ignore", "ignore", "pipe"],
+    stdio: ["ignore", "pipe", "pipe"],
     // The commands of one table share its workers by the machine's worker lock.
     env: { ...process.env, YARD_LOCK_SLOTS: String(Math.max(workers, capacity())) },
   });
   children.add(child);
   let said = "";
+  let tally = "";
   let stopped = false;
-  const watch = enough === undefined ? undefined : setInterval(() => {
+  const watch = setInterval(() => {
     if (!enough()) return;
     stopped = true;
     child.kill("SIGTERM");
-  }, 2000);
+  }, LOOK_MS);
   child.stderr.on("data", (b: Buffer) => void (said = `${said}${b.toString("utf8")}`.slice(-4000)));
+  child.stdout.on("data", (b: Buffer) => void (tally += b.toString("utf8")));
   return new Promise((done, fail) => {
     child.on("error", fail);
-    child.on("close", (code) => {
+    child.on("close", () => {
       children.delete(child);
       clearInterval(watch);
       const cannot = /^this build cannot play it: (.*)/m.exec(said)?.[1];
-      if (cannot !== undefined) return done(cannot);
-      if (code !== 0 && !stopped) console.error(`${out}: ${said.trim().split("\n").at(-1) ?? "stopped"}`);
-      done(null);
+      if (cannot !== undefined) return done({ how: "cannot", why: cannot });
+      // It says what the runs came to once each was tried, those that failed too.
+      done(stopped || tally !== "" ? { how: "whole" } : { how: "broke", why: said.trim().split("\n").at(-1) || "its process was stopped" });
     });
   });
 }
@@ -116,9 +139,9 @@ function playBuild(build: Build, args: readonly string[], runs: number, out: str
 const rowsIn = (file: string): KitRow[] => (existsSync(file) ? readRows(readFileSync(file, "utf8")) : []);
 const hashOf = (text: string): string => createHash("sha256").update(text).digest("hex").slice(0, 8);
 
-/** Says every half minute how many runs are in the files, of `each` that every one of them is to have, for as long as `work` goes on. */
-async function watched<T>(files: readonly string[], each: number, work: Promise<T>): Promise<T> {
-  const tick = setInterval(() => console.error(`  ${files.reduce((s, f) => s + Math.min(each, rowsIn(f).length), 0)} of ${each * files.length} runs`), 30_000);
+/** Says every half minute how many runs there are of those wanted, for as long as `work` goes on. */
+async function watched<T>(there: () => number, wanted: number, work: Promise<T>): Promise<T> {
+  const tick = setInterval(() => console.error(`  ${there()} of ${wanted} runs`), 30_000);
   try {
     return await work;
   } finally {
@@ -126,69 +149,74 @@ async function watched<T>(files: readonly string[], each: number, work: Promise<
   }
 }
 
-/** Plays the runs that say what a build's cards are worth into `file`; or why it cannot. Those that are there count, runs of these cards from elsewhere too (a reading of the build draws them). */
-async function drawRuns(build: Build, file: string, workers: number, until: number): Promise<string | null> {
-  const enough = (): boolean => rowsIn(file).length >= FIND.runs || (Date.now() > until && rowsIn(file).length >= FIND.least);
-  const draw = (player: string, from: number, runs: number): Promise<string | null> => playBuild(build, ["--player", player, "--draft", `random:${TAKE}`, "--seeds", "dev", "--from", String(from)], runs, file, workers, enough);
-  const why = enough() ? null : await draw(FIND.player, FIND.from, FIND.first);
-  if (why !== null || enough()) return why;
+/** The cards of a build whose worths are looked for, by the store's name for them. */
+type Cards = { readonly name: string; readonly build: Build };
+
+/** Plays the runs that say what these cards are worth until they are found, and writes the worths. Runs that are there count, runs of these cards from elsewhere too (a reading of the build draws them). */
+async function findCards({ name, build }: Cards, store: CardStore, workers: number, until: number): Promise<void> {
+  const file = store.drawnFile(name);
+  const there = (): number => store.drawn(name).length;
+  const enough = (): boolean => store.isFound(name) || (Date.now() > until && there() >= FIND.least);
+  const draw = async (player: string, from: number, runs: number): Promise<void> => {
+    const ended = await playBuild(build, ["--player", player, "--draft", `random:${TAKE}`, "--seeds", "dev", "--from", String(from)], runs, file, workers, enough);
+    if (ended.how === "cannot") throw new Say(`the cards' worths cannot be found on this build: ${ended.why}. Name the good ones with --good`);
+    if (ended.how === "broke") throw new Say(`finding the good cards of ${short(build.commit)} broke off after ${there()} runs: ${ended.why}. The same command goes on from there; --good names the cards instead`);
+  };
+  await draw(FIND.player, FIND.from, FIND.first);
   const first = new Set(seedsOf("dev", FIND.first, FIND.from));
-  const dear = secondsOf(rowsIn(file).filter((r) => first.has(r.seed))) > FIND.dear;
-  return draw(dear ? FIND.narrow : FIND.player, FIND.from + FIND.first, FIND.runs - FIND.first);
+  const dear = secondsOf(store.drawn(name).filter((r) => first.has(r.seed))) > FIND.dear;
+  await draw(dear ? FIND.narrow : FIND.player, FIND.from + FIND.first, FIND.runs - FIND.first);
+  if (there() < FIND.least) throw new Say(`only ${there()} of the runs that find the good cards of ${short(build.commit)} came to an end: ${file}.bad says why. The same command tries the others again; --good names the cards instead`);
+  store.write(name, build.game.content.name, store.runsForAll([name]));
 }
 
-/** The files of worths of these builds' cards, found now where nobody has: one a build, or the same one where the cards are the same. */
-async function knownCards(builds: readonly Build[], workers: number): Promise<string[]> {
-  const dir = join(dirname(buildsDir()), "cards");
-  mkdirSync(dir, { recursive: true });
-  const names = builds.map((b) => `${gameId}-${cardsHash(b.game.content)}`);
-  const drawn = (name: string): string => join(dir, `${name}.drawn.jsonl`);
-  const missing = [...new Set(names)].filter((n) => !existsSync(join(dir, `${n}.json`)));
+/** What each build's cards are worth, found now where nobody has: a file a build, all from the same number of runs. */
+async function knownCards(builds: readonly Build[], workers: number): Promise<{ readonly files: readonly string[]; readonly runs: number }> {
+  const store = new CardStore(join(dirname(buildsDir()), "cards"));
+  const all = builds.map((build): Cards => ({ name: `${gameId}-${cardsHash(build.game.content)}`, build }));
+  const missing = all.filter(({ name }, i) => all.findIndex((c) => c.name === name) === i && !store.isFound(name));
   if (missing.length > 0) {
-    const of = (n: string): Build => builds[names.indexOf(n)]!;
-    const until = Date.now() + missing.length * FIND.minutes * 60_000;
-    console.error(`finding out which cards are good on ${missing.map((n) => short(of(n).commit)).join(" and ")}, once for these cards: runs whose cards are drawn at random, for ${missing.length * FIND.minutes} minutes at most`);
-    const why = (await watched(missing.map(drawn), FIND.runs, Promise.all(missing.map((n) => drawRuns(of(n), drawn(n), workers, until))))).find((w) => w !== null);
-    if (why !== undefined) throw new Say(`the cards' worths cannot be found on this build: ${why}. Name the good ones with --good`);
-    for (const n of missing) {
-      const rows = rowsIn(drawn(n));
-      if (rows.length < FIND.least / 2) throw new Say(`only ${rows.length} runs ended: ${drawn(n)}.bad says why. Run the command again, or name the good cards with --good`);
-      writeWhole(join(dir, `${n}.json`), JSON.stringify(worthsOf(of(n).game.content.name, rows), null, 1));
-      console.error(`  ${short(of(n).commit)}: found from ${rows.length} runs`);
-    }
+    const minutes = missing.length * FIND.minutes;
+    console.error(`finding out which cards are good on ${missing.map((c) => short(c.build.commit)).join(" and ")}, once for these cards: runs whose cards are drawn at random, for ${minutes} minutes at most`);
+    const until = Date.now() + minutes * 60_000;
+    const there = (): number => missing.reduce((s, c) => s + Math.min(FIND.runs, store.drawn(c.name).length), 0);
+    await watched(there, FIND.runs * missing.length, Promise.all(missing.map((c) => findCards(c, store, workers, until))));
   }
-  return names.map((n) => join(dir, `${n}.json`));
-}
-
-/** Whole or not at all: a reader never finds half a file. */
-function writeWhole(path: string, text: string): void {
-  writeFileSync(`${path}.${process.pid}`, text);
-  renameSync(`${path}.${process.pid}`, path);
+  const runs = store.runsForAll(all.map((c) => c.name));
+  return { files: all.map((c) => store.write(c.name, c.build.game.content.name, runs)), runs };
 }
 
 /** The cards named, by id: those this build has. One that neither build has is refused. */
 function goodCards(named: string, builds: readonly Build[]): string[][] {
   const asked = named.split(",").map((x) => x.trim()).filter((x) => x !== "");
+  if (asked.length === 0) throw new Say("--good names no card");
   const idIn = (b: Build, x: string): string | undefined => Object.values(b.game.content.cards).find((c) => c.id === x || c.name.toLowerCase() === x.toLowerCase())?.id;
   const lost = asked.filter((x) => builds.every((b) => idIn(b, x) === undefined));
   if (lost.length > 0) throw new Say(`no card of ${gameId} is called ${lost.join(", ")}`);
   return builds.map((b) => asked.flatMap((x) => idIn(b, x) ?? []));
 }
 
-type Arm = { readonly player: "blind" | "habits" | "careful"; readonly build: Build; readonly args: readonly string[]; readonly file: string; why: string | null };
+const PLAYERS = ["blind", "habits", "careful"] as const;
+type Player = (typeof PLAYERS)[number];
+type Arm = { readonly player: Player; readonly build: Build; readonly args: readonly string[]; readonly file: string; why: string | null };
 
 const secondsOf = (rows: readonly KitRow[]): number => rows.reduce((s, r) => s + r.seconds, 0) / Math.max(1, rows.length);
 
-async function playArms(arms: readonly Arm[], runs: number, workers: number): Promise<void> {
-  const able = arms.filter((a) => a.why === null);
-  await watched(able.map((a) => a.file), runs, Promise.all(able.map(async (a) => void (a.why = await playBuild(a.build, [...a.args, "--seeds", "dev", "--from", "0"], runs, a.file, workers)))));
-}
-
-/** The most seeds, up to `RUNS`, whose runs still to play fit in `seconds` of all the workers. */
-function fitting(arms: readonly Arm[], seconds: number): number {
-  const costs = arms.filter((a) => a.why === null).map((a) => ({ each: secondsOf(rowsIn(a.file)), have: rowsIn(a.file).length }));
-  for (let n = RUNS; n > FIRST; n--) if (costs.reduce((s, c) => s + c.each * Math.max(0, n - c.have), 0) <= seconds) return n;
-  return FIRST;
+/** Plays each player's first `runs` seeds on both builds, but for those before `from`, which were tried already. */
+async function playArms(arms: readonly Arm[], runs: Readonly<Record<Player, number>>, workers: number, from: Readonly<Record<Player, number>>): Promise<void> {
+  const able = arms.filter((a) => a.why === null && runs[a.player] > from[a.player]);
+  const wanted = (a: Arm): number[] => seedsOf("dev", runs[a.player] - from[a.player], from[a.player]);
+  const there = (a: Arm): number => {
+    const seeds = new Set(rowsIn(a.file).map((r) => r.seed));
+    return wanted(a).filter((s) => seeds.has(s)).length;
+  };
+  const all = able.reduce((s, a) => s + wanted(a).length, 0);
+  const play = async (a: Arm): Promise<void> => {
+    const ended = await playBuild(a.build, [...a.args, "--seeds", "dev", "--from", String(from[a.player])], wanted(a).length, a.file, workers, () => there(a) === wanted(a).length);
+    if (ended.how === "cannot") a.why = ended.why;
+    if (ended.how === "broke") throw new Say(`${a.player} on ${short(a.build.commit)} broke off: ${ended.why}. The same command goes on from there`);
+  };
+  await watched(() => able.reduce((s, a) => s + there(a), 0), all, Promise.all(able.map(play)));
 }
 
 // ---- the command ---------------------------------------------------------------------------------------------------
@@ -207,14 +235,14 @@ async function main(a: ReadonlyMap<string, string>): Promise<void> {
   const workers = number("workers", capacity());
   const asked = number("runs", RUNS);
 
-  const hosted = releases(REPO, "refs/remotes/origin/main", gameId);
+  const hosted = (before: string): string | undefined => hostedBefore(REPO, "refs/remotes/origin/main", gameId, before) ?? undefined;
   const name = (k: string): string | undefined => {
     const v = a.get(k);
     return v === undefined || v === "hosted" ? undefined : commitOf(v);
   };
-  const changed = a.has("tree") ? null : (name("commit") ?? hosted[0]);
+  const changed = a.has("tree") ? null : (name("commit") ?? hosted(""));
   if (changed === undefined) throw new Say(`origin/main hosts no game '${gameId}': name a build with --commit or --tree`);
-  const was = name("was") ?? hosted.find((c) => c !== changed);
+  const was = name("was") ?? hosted(changed ?? "");
   if (was === undefined) throw new Say(`origin/main hosts no other build of '${gameId}': name the one before with --was`);
   const after = await buildOf(gameId, changed);
   const before = await buildOf(gameId, was);
@@ -222,7 +250,8 @@ async function main(a: ReadonlyMap<string, string>): Promise<void> {
 
   const good = a.get("good");
   const builds = [before, after];
-  const careful = good === undefined ? (await knownCards(builds, workers)).map((f) => ["--player", "strongest", "--cards", f]) : goodCards(good, builds).map((ids) => ["--player", ["strongest", ...ids.map((id) => `--prefer ${id}`)].join(" ")]);
+  const known = good === undefined ? await knownCards(builds, workers) : null;
+  const careful = known === null ? goodCards(good!, builds).map((ids) => ["--player", ["strongest", ...ids.map((id) => `--prefer ${id}`)].join(" ")]) : known.files.map((f) => ["--player", "strongest", "--cards", f]);
 
   const out = resolve(a.get("out") ?? join(dirname(buildsDir()), "three-rows", gameId));
   mkdirSync(out, { recursive: true });
@@ -231,26 +260,35 @@ async function main(a: ReadonlyMap<string, string>): Promise<void> {
     const told = player !== "careful" ? "" : good === undefined ? `-${hashOf(readFileSync(args.at(-1)!, "utf8"))}` : `-${hashOf(args.join())}`;
     return { player, build: builds[i]!, args, file: join(out, `${short(builds[i]!.commit)}.${player}${told}.${kit}.jsonl`), why: null };
   };
-  const arms = (["blind", "habits", "careful"] as const).flatMap((p) => ([0, 1] as const).map((i) => arm(p, i, p === "careful" ? careful[i]! : ["--player", p])));
+  const arms = PLAYERS.flatMap((p) => ([0, 1] as const).map((i) => arm(p, i, p === "careful" ? careful[i]! : ["--player", p])));
 
   const from = Date.now();
-  let runs = asked;
+  const each = (n: number): Record<Player, number> => ({ blind: n, habits: n, careful: n });
+  let runs = each(asked);
+  let tried = each(0);
   if (!a.has("runs")) {
-    await playArms(arms, FIRST, workers);
-    runs = fitting(arms, MINUTES * 60 * workers - ((Date.now() - from) / 1000) * workers);
+    // A blind run searches nothing and costs under a second.
+    runs = { blind: RUNS, habits: FIRST, careful: FIRST };
+    await playArms(arms, runs, workers, tried);
+    tried = runs;
+    const cost = (["habits", "careful"] as const).map((p) => arms.filter((x) => x.player === p && x.why === null).reduce((s, x) => s + secondsOf(rowsIn(x.file)), 0));
+    const more = shared(cost, MINUTES * 60 * workers - ((Date.now() - from) / 1000) * workers, RUNS - FIRST);
+    runs = { blind: RUNS, habits: FIRST + more[0]!, careful: FIRST + more[1]! };
   }
-  await playArms(arms, runs, workers);
+  await playArms(arms, runs, workers, tried);
 
-  const seeds = new Set(seedsOf("dev", runs));
-  const played = (["blind", "habits", "careful"] as const).map((player): Played => {
+  const played = PLAYERS.map((player): Played => {
+    const seeds = new Set(seedsOf("dev", runs[player]));
     const [b, c] = arms.filter((x) => x.player === player) as [Arm, Arm];
     const why = [b.why === null ? null : `before: ${b.why}`, c.why === null ? null : `after: ${c.why}`].filter((w) => w !== null).join("; ");
     const mine = (x: Arm): KitRow[] => rowsIn(x.file).filter((r) => seeds.has(r.seed));
-    return why === "" ? { player, before: mine(b), after: mine(c) } : { player, before: [], after: [], why: `cannot play this game (${why})` };
+    return why === "" ? { player, before: mine(b), after: mine(c), asked: runs[player] } : { player, before: [], after: [], why: `cannot play this game (${why})` };
   });
-  console.log(`${gameId} on Hard, ${runs} runs of each player on each build, on the same seeds${runs < asked ? `: ${asked} would have taken longer than ${MINUTES} minutes (--runs ${asked} plays them)` : ""}`);
+  const cut = PLAYERS.filter((p, i) => played[i]!.why === undefined && runs[p] < asked);
+  console.log(`${gameId} on Hard, the same seeds before and after${cut.length === 0 ? "" : `. ${asked} runs of ${cut.join(" and ")} would have taken longer than ${MINUTES} minutes: --runs ${asked} plays them`}`);
   console.log(`before: ${short(before.commit)}   after: ${short(after.commit)}\n`);
   console.log(tableOf(played));
+  if (known !== null) console.log(`careful was told what the cards are worth from ${known.runs} runs on each side${known.runs < FIND.runs ? `, where ${FIND.runs} are wanted: it knows them less well than it could, before and after alike` : ""}`);
   if (!samePlayers(before, after)) console.log("\nThe two builds' own test players differ too (packages/sim), so part of a difference may be theirs. The blind player is the same.");
   const cost = (p: Arm["player"]): string => `${p} ${secondsOf(arms.flatMap((x) => (x.player === p ? rowsIn(x.file) : []))).toFixed(1)}`;
   console.error(`\n${Math.round((Date.now() - from) / 1000)} s; seconds a run: ${cost("blind")}, ${cost("habits")}, ${cost("careful")}. Rows: ${out}`);
@@ -269,5 +307,6 @@ try {
 } catch (e) {
   if (!(e instanceof Say)) throw e;
   console.error(e.message);
-  process.exitCode = 1;
+  // What still plays or waits for the table ends with it.
+  process.exit(1);
 }

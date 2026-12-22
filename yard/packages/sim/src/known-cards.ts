@@ -14,6 +14,8 @@ export type KnownCards = {
   readonly v: 1;
   /** The game's content by its own name: worths found on another game are refused. */
   readonly game: string;
+  /** The runs they were found from. */
+  readonly runs: number;
   /** Taking none of the cards offered. */
   readonly none: number;
   /** By card id. A card not here is worth 0. */

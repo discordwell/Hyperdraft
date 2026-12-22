@@ -15,4 +15,6 @@ export const rules: Rules = {
 };
 
 export { caseGoals, caseModule, drinkModule };
+export type { EventAt, EventChoice, EventCost, EventDef, EventGain, EventHub } from "./events/index.ts";
+export { costWords, eventAt, eventFaults, eventHub, gainWords } from "./events/index.ts";
 export { endTurnSpend, hasOpenOptional, spendOptions, spendSets, spendableCards } from "./case/index.ts";

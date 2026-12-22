@@ -1,0 +1,85 @@
+// Somebody owes you one (docs/yard/four-dollars/fights.md section 8; content `FavorDef`). The run keeps up to RACK favors
+// (`RunState.favors`). A fight sets each on the rack (`enc.rack`) as a card of its act's strength: thrown from there as a
+// hand card is played, on your turn, for nothing, once. It is no card of the deck: never drawn, spent, kept or counted
+// as a card played, and thrown it leaves the run.
+
+import type { ActNo, CardDef, Content, FavorDef } from "../content.ts";
+import type { CardId, CardUid, EnemyUid, FavorId } from "../ids.ts";
+import type { Op } from "../ops.ts";
+import type { EncSim, Sim } from "../rules.ts";
+import type { EnemyState, RunState } from "../state.ts";
+import { createCard, enemyDef, gainPlace } from "./lookup.ts";
+import { evalAmount } from "./interpreter.ts";
+import { lying } from "./down.ts";
+
+/** How many you carry; one more pushes one out, and you pick which. */
+export const RACK = 3;
+
+export function favorDef(c: Content, id: FavorId): FavorDef {
+  const def = c.favors?.[id];
+  if (def === undefined) throw new Error(`unknown favor ${id}`);
+  return def;
+}
+
+/** The card a favor is thrown as in this act: the one it lists for it, or its last. */
+export function favorCard(c: Content, id: FavorId, act: ActNo): CardId {
+  const cards = favorDef(c, id).cards;
+  return cards[Math.min(act, cards.length) - 1] ?? cards[0]!;
+}
+
+/** The favors the run holds, the oldest first. */
+export const favorsOf = (run: Pick<RunState, "favors">): readonly FavorId[] => run.favors ?? [];
+
+/** Sets the run's favors out as a fight starts. */
+export function setRack(es: EncSim): void {
+  const held = favorsOf(es.run);
+  if (held.length === 0) return;
+  es.enc.rack = held.map((favor) => ({ favor, card: createCard(es.run, favorCard(es.game.content, favor, es.run.act), 0, "favor", gainPlace(es.state)) }));
+}
+
+/** The favor this card is, or null for a card of the deck. */
+export const favorOf = (es: EncSim, uid: CardUid): FavorId | null => es.enc.rack?.find((r) => r.card === uid)?.favor ?? null;
+
+/** Whether a card is a favor's and no card of the deck. */
+export const isFavor = (run: RunState, uid: CardUid): boolean => run.deck[uid]?.lifetime === "favor";
+
+/** Takes a thrown favor off the rack and out of the run. */
+export function useFavor(es: EncSim, uid: CardUid): void {
+  const at = es.enc.rack?.findIndex((r) => r.card === uid) ?? -1;
+  if (at === -1) throw new Error(`card ${uid} is not on the rack`);
+  const [used] = es.enc.rack!.splice(at, 1);
+  dropFavor(es, used!.favor, "used");
+}
+
+/** One favor leaves the run: thrown, or let go for a fourth. */
+export function dropFavor(sim: Sim, favor: FavorId, how: "used" | "letGo"): void {
+  const run = sim.state.run;
+  const at = favorsOf(run).indexOf(favor);
+  if (at === -1) throw new Error(`nobody called ${favor} owes you one`);
+  run.favors = run.favors!.filter((_, i) => i !== at);
+  sim.log.emit({ e: "favor", favor, how });
+}
+
+/** Somebody owes you one from now on. The caller has seen to the rack's room (run/rewards.ts). */
+export function gainFavor(sim: Sim, favor: FavorId): void {
+  const run = sim.state.run;
+  run.favors = [...favorsOf(run), favor];
+  sim.log.emit({ e: "favor", favor, how: "owed" });
+}
+
+/** Whom an operation that takes a person away may take: nobody who is an elite or a boss, and nobody above its health. */
+export function mayTakeAway(es: EncSim, op: Extract<Op, { op: "takeAway" }>, e: Pick<EnemyState, "enemy" | "hp">): boolean {
+  const role = enemyDef(es.game.content, e.enemy).role;
+  if (role === "elite" || role === "boss") return false;
+  return op.atMost === null || e.hp <= evalAmount(es, op.atMost, { source: { src: "case" }, target: null, subject: null, paired: false });
+}
+
+/** The people a card that takes somebody away may be thrown at, those lying down among them; null for any other card. */
+export function takeAwayTargets(es: EncSim, effect: readonly Op[]): EnemyUid[] | null {
+  const op = effect.find((o) => o.op === "takeAway");
+  if (op === undefined || op.op !== "takeAway") return null;
+  return [...es.enc.enemies, ...lying(es).map((d) => d.enemy)].filter((e) => mayTakeAway(es, op, e)).map((e) => e.uid);
+}
+
+/** A favor's card is never offered, sold or dealt. */
+export const isFavorCard = (def: CardDef): boolean => def.type !== "junk" && def.favor === true;

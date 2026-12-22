@@ -8,11 +8,12 @@ import type { KnownCards } from "./known-cards.ts";
 import { TOOK_NONE, drawnOf } from "./reading.ts";
 
 /**
- * The runs that find them. `player`: the strongest without its lookahead between fights: it costs a third to a twentieth
- * as much, and the cards it finds are as good. `narrow`: with a narrower search too, where the `first` few runs of
- * `player` cost more than `dear` seconds each. `from`: where their seeds begin, far from those a table is played on.
- * `runs`: enough for some fifty cards; after 100 a card's number was all luck, and told what 200 to 400 said the
- * strongest player won two to three times as often. A game whose runs are slow stops after `minutes`, with `least` at least.
+ * The runs that find them. `player`: the strongest without its lookahead between fights, which costs as little as a
+ * twelfth as much; where both were tried its cards were as good. `narrow`: with a narrower search too, where the `first`
+ * few runs of `player` cost more than `dear` seconds each. `from`: where their seeds begin, far from those a table is
+ * played on. `runs`: on seeds no worths were found on, told what 400 runs said the strongest player won 85 of 100 on one
+ * game, told what 62 said 38, and untold 13; on another, told what 327 said, 20 of 38, and untold 3. A game whose runs are
+ * slow stops after `minutes`, with `least` at least: that few say little.
  */
 export const FIND = { player: "strongest --bot t2", narrow: "strongest --bot t2 --beam 3 --max-steps 5000", dear: 10, first: 8, from: 5000, runs: 400, least: 120, minutes: 10 } as const;
 
@@ -36,7 +37,7 @@ export function worthsOf(game: string, rows: readonly KitRow[]): KnownCards {
   const worth = new Map(all.map(([id, d]) => [id, (d.gain * spread) / (spread + d.se ** 2)]));
   const none = worth.get(TOOK_NONE) ?? 0;
   worth.delete(TOOK_NONE);
-  return { v: 1, game, none, worth: Object.fromEntries([...worth].sort(([a, x], [b, y]) => y - x || a.localeCompare(b))) };
+  return { v: 1, game, runs: rows.length, none, worth: Object.fromEntries([...worth].sort(([a, x], [b, y]) => y - x || a.localeCompare(b))) };
 }
 
 /** A name for a build's cards as they play: it stays while nothing but their names and words changes. */

@@ -2,25 +2,10 @@
 // often it says one where there is none. The cards' worths (src/find-cards.ts), from made-up runs whose cards were drawn.
 
 import { describe, expect, it } from "vitest";
-import type { KitFight, KitRow } from "../src/kit-row.ts";
+import type { KitRow } from "../src/kit-row.ts";
 import { TAKE, cardsHash, worthsOf } from "../src/find-cards.ts";
-import { deadliest, differences, tableOf } from "../src/three-rows.ts";
-import { unit } from "../src/model.ts";
-
-/** A made-up roll: the same for the same numbers. */
-const roll = (...of: readonly number[]): number => unit(of.reduce((s, x) => s * 1009 + x, 7) >>> 0);
-
-const fight = (act: number, id: string, hpIn: number, hpOut: number): KitFight => ({ act, day: act * 10, case: id, name: `The ${id}`, tier: "normal", hpIn, hpOut, maxHp: 80, turns: 4, won: hpOut > 0 });
-
-function row(seed: number, fights: readonly KitFight[], over: Partial<KitRow> = {}): KitRow {
-  const last = fights.at(-1)!;
-  const lost = !last.won;
-  return {
-    v: 1, game: "made-up", commit: "c", player: "p", seed, difficulty: "hard", salt: 0, result: lost ? "lost" : "won", act: last.act, day: last.day, seconds: 1,
-    end: lost ? { case: last.case, name: last.name, tier: last.tier, hpIn: last.hpIn, maxHp: last.maxHp } : null,
-    fights, cards: [], rests: [], forks: [], gifts: [], deck: [], relics: [], plays: "x", kit: "k", ...over,
-  };
-}
+import { deadliest, differences, shared, tableOf } from "../src/three-rows.ts";
+import { drawnRuns as drawn, fight, roll, row } from "./drawn-runs.ts";
 
 /** A run of three acts that dies in the act `died` says, or wins at 0; each fight costs `cost`. */
 const run = (seed: number, died: number, cost: number): KitRow =>
@@ -46,9 +31,31 @@ describe("the table", () => {
     expect(text).not.toContain("of 2");
   });
 
+  it("counts a fight of one name in two acts as one, though the game has a case for each", () => {
+    const deep = (act: number, hpOut: number) => ({ ...fight(act, `deep${act}`, 60, hpOut), name: "The Deep" });
+    const rows = [row(1, [deep(1, 0)]), row(2, [deep(1, 30), deep(2, 0)]), row(3, [deep(1, 30), fight(2, "reef", 30, 0)])];
+    expect(deadliest(rows)).toEqual([{ name: "The Deep", ended: 2, met: 3 }, { name: "The reef", ended: 1, met: 1 }]);
+  });
+
   it("counts a fight's runs once each, however often a run met it", () => {
     const twice = row(1, [fight(1, "gate", 60, 50), fight(1, "gate", 50, 0)]);
     expect(deadliest([twice, run(2, 0, 5)])).toEqual([{ name: "The gate", ended: 1, met: 1 }]);
+  });
+});
+
+describe("what the table says is missing", () => {
+  const before = [run(1, 1, 10), run(2, 1, 10), run(3, 0, 10)];
+  const after = [run(1, 1, 10), run(2, 1, 10)];
+
+  it("says how many of a player's runs never came to an end, on each side, under the table", () => {
+    const text = tableOf([{ player: "careful", before, after, asked: 4 }]);
+    expect(text).toMatch(/^careful +before +0 of 2 /m);
+    expect(text.split("\n").at(-1)).toMatch(/^careful: 1 of its 4 runs before and 2 after never came to an end .*wins may be too few$/);
+  });
+
+  it("says nothing of it where all did, or where a player has none and the reason is given", () => {
+    const text = tableOf([{ player: "blind", before, after: before, asked: 3 }, { player: "habits", before: [], after: [], asked: 3, why: "cannot play this game" }]);
+    expect(text).not.toContain("never came to an end");
   });
 });
 
@@ -86,20 +93,21 @@ describe("what it says changed", () => {
   });
 });
 
+describe("the runs each player gets in the time there is", () => {
+  it("gives a slow player what the quick ones leave, and nobody more than asked for", () => {
+    expect(shared([1, 10, 100], 3000, 32)).toEqual([32, 32, 26]);
+    expect(shared([100, 1, 10], 600, 32)).toEqual([2, 32, 28]);
+    expect(shared([1, 1, 1], 1000, 32)).toEqual([32, 32, 32]);
+  });
+
+  it("gives none where the time is up, and leaves a player that cannot play out of the sharing", () => {
+    expect(shared([1, 10, 100], -5, 32)).toEqual([0, 0, 0]);
+    expect(shared([1, 0, 100], 1032, 32)).toEqual([32, 32, 10]);
+  });
+});
+
 describe("what cards are worth", () => {
-  const CARDS = Array.from({ length: 30 }, (_, i) => `card${i}`);
-  /** Runs whose cards are drawn at random; a run gets further by what the cards it took are worth, and by luck. */
-  function drawnRuns(n: number, worth: (card: string) => number): KitRow[] {
-    return Array.from({ length: n }, (_, seed) => {
-      const cards = Array.from({ length: 10 }, (_, k): KitRow["cards"][number] => {
-        const offered = [0, 1, 2].map((j) => CARDS[Math.floor(roll(seed, k, j) * CARDS.length)]!);
-        const took = roll(seed, k, 5) < TAKE ? offered[Math.floor(roll(seed, k, 6) * 3)]! : null;
-        return { act: 1 + Math.floor(k / 4), from: "reward", offered, took };
-      });
-      const far = cards.reduce((s, c) => s + (c.took === null ? 0 : worth(c.took)), 0) + roll(seed, 77) * 4;
-      return row(seed, [fight(1, "gate", 60, 50)], { cards, result: far > 5 ? "won" : "lost", act: Math.max(1, Math.min(3, Math.ceil(far))), day: Math.round(far * 100) });
-    });
-  }
+  const drawnRuns = (n: number, worth: (card: string) => number): KitRow[] => drawn(n, TAKE, worth);
 
   it("puts the card that wins runs first and the one that loses them last, and taking none between them", () => {
     const t = worthsOf("made-up", drawnRuns(400, (c) => (c === "card7" ? 1 : c === "card9" ? -1 : 0)));

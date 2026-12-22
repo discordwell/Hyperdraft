@@ -32,6 +32,24 @@ export function askFor(url: string): () => void {
   };
 }
 
+/** The images a page drew whose pictures were still on their way when it did. */
+const drawn = new Set<HTMLImageElement>();
+
+/** Says an image was drawn before its picture came (art/use-coming.ts). */
+export function drawnEarly(img: HTMLImageElement): void {
+  for (const i of drawn) if (i.complete) drawn.delete(i);
+  drawn.add(img);
+}
+
+/** Stops the pictures of pages that are gone, which the browser goes on fetching: what the player waits for has the line. */
+export function letGo(): void {
+  for (const i of drawn) {
+    if (i.isConnected) continue;
+    if (!i.complete) i.removeAttribute("src");
+    drawn.delete(i);
+  }
+}
+
 /** The pictures the page waits for now: those asked for above, and every image of its markup still on its way. */
 export function awaited(): readonly string[] {
   const images = typeof document === "undefined" ? [] : Array.from(document.images).filter((i) => !i.complete && i.src !== "");

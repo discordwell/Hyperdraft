@@ -1,5 +1,5 @@
 // The two players the kit has for a table beside a change: the blind first run (src/blind.ts), and the player told what
-// the cards are worth (src/known-cards.ts), on the made-up game of the map.
+// the cards are worth (src/known-cards.ts), on the made-up game of the map; each by itself, and as a command asks for it.
 
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -9,6 +9,9 @@ import { legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Bot } from "../src/index.ts";
 import { makeBot, parseFlags, publicModel, splitFlags } from "../src/index.ts";
 import { BlindBot, fullest } from "../src/blind.ts";
+import { HabitBot } from "../src/habits.ts";
+import type { Laid, PlayedRow } from "../src/kit-play.ts";
+import { playerOf } from "../src/kit-play.ts";
 import { KnownCardsBot, readKnownCards } from "../src/known-cards.ts";
 import { testDir } from "../../tmp/src/test.ts";
 import { game } from "../../../games/stub-map/content/index.ts";
@@ -81,7 +84,7 @@ describe("the player who knows the cards", () => {
     const worth = Object.fromEntries(cards.map((c, i) => [c, i]));
     const best = (offered: readonly string[]): string => offered.reduce((a, b) => (worth[b]! > worth[a]! ? b : a));
     for (const none of [-1, cards.length - 1.5, cards.length]) {
-      const seen = rewards(new KnownCardsBot(greedy(), { v: 1, game: game.content.name, none, worth }));
+      const seen = rewards(new KnownCardsBot(greedy(), { v: 1, game: game.content.name, runs: 400, none, worth }));
       expect(seen.length).toBeGreaterThan(5);
       expect(seen.map((x) => x.took)).toEqual(seen.map(({ offered }) => (worth[best(offered)]! > none ? best(offered) : null)));
     }
@@ -89,10 +92,41 @@ describe("the player who knows the cards", () => {
 
   it("reads its worths from a file, and refuses one found on another game", () => {
     const file = join(testDir("yard-known-"), "t.json");
-    const table = { v: 1, game: game.content.name, none: 0, worth: {} };
+    const table = { v: 1, game: game.content.name, runs: 400, none: 0, worth: {} };
     writeFileSync(file, JSON.stringify(table));
     expect(readKnownCards(file, game)).toEqual(table);
     writeFileSync(file, JSON.stringify({ ...table, game: "Another" }));
     expect(() => readKnownCards(file, game)).toThrow(/found on Another/);
   });
+});
+
+describe("asked for by name, as a command does", () => {
+  const SEEDS = [1, 2, 3, 4, 5, 6];
+  const rowsOf = async (player: string, laid: Laid = {}): Promise<PlayedRow[]> => {
+    const p = await playerOf({ game: "stub-map", pack: { module: "yard/games/stub-map/content/index.ts", export: "game" }, player, laid });
+    const rows: PlayedRow[] = [];
+    for (const n of SEEDS) rows.push(await p.play({ seed: n, difficulty: "hard", salt: 0 }));
+    return rows;
+  };
+  const fights = (rows: readonly PlayedRow[]) => rows.map((r) => r.fights.map((f) => [f.case, f.turns, f.hpOut]));
+
+  it("blind is the blind player with the whole habits, and no player that searches", async () => {
+    const by = (g: typeof game): Bot => new BlindBot(g);
+    const own = SEEDS.map((n) => played(n, new HabitBot(game, by(game), "full", { salt: 0, make: by }), () => {}).run);
+    const rows = await rowsOf("blind");
+    expect(rows.map((r) => [r.act, r.day, r.deck.map((c) => c.replace("+", ""))])).toEqual(own.map((r) => [r.act, r.day, Object.values(r.deck).map((c) => c.card)]));
+    expect(fights(rows)).not.toEqual(fights(await rowsOf("habits")));
+  }, 60_000);
+
+  it("told of one card far above the rest, a player takes it at every reward that offers it, and untold it does not", async () => {
+    const offers = (rows: readonly PlayedRow[], id: string) => rows.flatMap((r) => r.cards.filter((c) => c.from === "reward" && c.offered.includes(id)));
+    const untold = await rowsOf("--bot greedy");
+    const passed = untold.flatMap((r) => r.cards.filter((c) => c.from === "reward")).flatMap((c) => c.offered.filter((id) => id !== c.took))[0]!;
+    const cards = join(testDir("yard-told-"), "t.json");
+    writeFileSync(cards, JSON.stringify({ v: 1, game: game.content.name, runs: 400, none: 0, worth: { [passed]: 1 } }));
+    const told = offers(await rowsOf("--bot greedy", { cards }), passed);
+    expect(told.length).toBeGreaterThan(0);
+    expect(told.every((c) => c.took === passed)).toBe(true);
+    expect(offers(untold, passed).every((c) => c.took === passed)).toBe(false);
+  }, 60_000);
 });

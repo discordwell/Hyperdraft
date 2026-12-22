@@ -2,10 +2,10 @@
 // `world.cards` is the pool: a card adds `worth` to the run's odds (in log odds) once held. A run meets `rewards` offers
 // of three, and is told what to do with them by its arm, as the test players are.
 
-import type { Arm, Failed, Pilot, Played } from "../src/reading.ts";
+import type { Arm, DeckKind, Failed, Pilot, Played } from "../src/reading.ts";
 import { pilotOf } from "../src/reading.ts";
-import type { Chunk, DeckKind } from "../src/reading-plan.ts";
-import { deckKinds, design, next } from "../src/reading-plan.ts";
+import type { Chunk } from "../src/reading-plan.ts";
+import { deckKinds, design, forced, next } from "../src/reading-plan.ts";
 import { mix, mixString, unit } from "../src/model.ts";
 import type { KitRow } from "../src/kit-row.ts";
 
@@ -22,6 +22,8 @@ export type World = {
   readonly quick?: { readonly times: number; readonly worth: number };
   /** The build before this one, if it is to be played. */
   readonly before?: World;
+  /** What the test players hold the cards worth is another there. */
+  readonly otherList?: boolean;
 };
 
 const FOES = [
@@ -50,14 +52,14 @@ export function playIn(w: World, kinds: readonly DeckKind[], arm: Arm, seed: num
   const pick = <T>(xs: readonly T[]): T => xs[Math.floor(roll() * xs.length)]!;
   const held = new Set<string>();
   const cards: KitRow["cards"][number][] = [];
-  const its = arm.arm === "set" ? (kinds.find((k) => k.name === arm.deck)?.cards ?? []) : [];
+  const [always, never] = arm.arm === "deck" ? forced(kinds, arm.deck) : arm.arm === "set" ? [arm.always, arm.never] : [[], []];
   for (let i = 0; i < w.rewards; i++) {
     const offered = [...new Set([pick(w.cards), pick(w.cards), pick(w.cards)].map((c) => c.id))];
     let took: string | null = pick(offered);
-    if (arm.arm === "drawn") took = roll() < arm.take ? pick(offered) : null;
-    if (arm.arm === "set") {
-      const wanted = offered.filter((c) => !arm.never.includes(c) && (arm.always.includes(c) || its.includes(c)));
-      const open = offered.filter((c) => !arm.never.includes(c));
+    if ((arm.arm === "drawn" || arm.arm === "before") && arm.take !== undefined) took = roll() < arm.take ? pick(offered) : null;
+    if (arm.arm === "set" || arm.arm === "deck") {
+      const wanted = offered.filter((c) => always.includes(c));
+      const open = offered.filter((c) => !never.includes(c));
       took = wanted[0] ?? (open.length === 0 ? null : pick(open));
     }
     if (took !== null) held.add(took);
@@ -81,7 +83,7 @@ export function readWorld(w: World, seconds: number, seedOf: (c: Chunk, i: numbe
   let settled = null;
   let pilot: Pilot | null = null;
   for (;;) {
-    const ask = { whos: ["strongest", "habits"] as const, kinds, given, played, pilot, before: w.before !== undefined, design: settled, gone: played.reduce((s, p) => s + p.row.seconds, 0) / seconds };
+    const ask = { whos: ["strongest", "habits"] as const, kinds, given, played, pilot, alike: false, before: w.before !== undefined, byDrawn: w.otherList ?? false, design: settled, gone: played.reduce((s, p) => s + p.row.seconds, 0) / seconds };
     if (ask.gone >= 1) break;
     const c = next(ask);
     if (c === null) break;

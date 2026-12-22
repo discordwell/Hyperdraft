@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { tempDir } from "../../tmp/src/index.ts";
 import type { Hosted, Watch } from "../src/readings-watch.ts";
-import { READINGS, brought, checked, due, fetched, look, ready } from "../src/readings-watch.ts";
+import { READINGS, brought, checked, due, fetched, hostedBefore, look, ready } from "../src/readings-watch.ts";
 
 /** Nobody's own git settings: the watch's own git calls read them from the environment. */
 const MADE_UP = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t", GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
@@ -100,6 +100,14 @@ describe("the watch over hosted builds", () => {
     release(o, "reef", "aaa3");
     await look(o.w);
     expect(JSON.parse(onTrunk(o, `${READINGS}/reef.json`))).toEqual({ commit: "aaa3", before: "aaa2", last: null });
+  });
+
+  it("the build before one is the one hosted before it, however many have been hosted since", () => {
+    const o = made();
+    const before = (commit: string): string | null => hostedBefore(o.other, "HEAD", "reef", commit);
+    expect(before("aaa1")).toBeNull();
+    for (const c of ["aaa1", "aaa2", "aaa3"]) release(o, "reef", c);
+    expect(["aaa1", "aaa2", "aaa3", "never hosted"].map(before)).toEqual([null, "aaa1", "aaa2", "aaa3"]);
   });
 
   it("reads only the newest of a game's builds, and first the game that moved last", async () => {

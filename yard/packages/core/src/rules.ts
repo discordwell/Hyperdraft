@@ -113,7 +113,7 @@ export type OpModule<K extends OpKind> = {
 export type OpRegistry = { readonly [K in OpKind]: OpModule<K> };
 
 /** Operations whose modules live in mechanics/case and mechanics/drink. */
-export type CaseOpKind = "fill" | "spendLimit" | "rewriteStep" | "advance" | "meter";
+export type CaseOpKind = "fill" | "spendLimit" | "rewriteStep" | "advance" | "meter" | "anySymbol";
 export type DrinkOpKind = "drink" | "setDrunk" | "addDrunk" | "restoreSymbols";
 export type CoreOpKind = Exclude<OpKind, CaseOpKind | DrinkOpKind>;
 export type CoreOps = { readonly [K in CoreOpKind]: OpModule<K> };
