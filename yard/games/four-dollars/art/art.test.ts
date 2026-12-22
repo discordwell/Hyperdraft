@@ -18,7 +18,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { noir } from "../../../packages/content-noir/src/index.ts";
-import { BUSTS, buildCatalog } from "../../../packages/client/src/shared/assets/catalog.ts";
+import { ART_OF, BUSTS, buildCatalog } from "../../../packages/client/src/shared/assets/catalog.ts";
 import type { EnemyDef } from "../../../packages/core/src/index.ts";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { packetPath as packetOf, readAmendments, readSubjects } from "../../../tools/art/catalog.ts";
@@ -1055,7 +1055,8 @@ describe("legs and shoes against every band a character can stand on (packet B, 
     const low: string[] = [];
     for (const [plate, who, why] of pairs) {
       const band = PLATE_SCENES[plate]!.band;
-      const l = legs.get(nameOf(who));
+      // A man who borrows another's paintings (the client's ART_OF) stands in that man's legs and shoes.
+      const l = legs.get(nameOf(who)) ?? legs.get(nameOf(ART_OF[who] ?? who));
       if (l === undefined) throw new Error(`packet B gives no legs and shoes for ${nameOf(who)} (${why})`);
       for (const [part, hex] of [["legs", l.legs], ["shoes", l.shoes]] as const) {
         const d = deltaE(hex, band.hex);
@@ -1542,6 +1543,8 @@ describe("the image jobs, in every style", () => {
         // enemy painted under a person's id wears that person's (skins.ts ENEMY_NAMES: Benny Lusk).
         if (def.id === "debtor" || def.id === "runner" || ENEMY_NAMES[def.id] !== undefined) continue;
         const idle = c.jobs.find((j) => j.key === `char/${def.id}/idle`);
+        // One who borrows another's paintings has no job of his own until somebody paints him.
+        if (idle === undefined && ART_OF[def.id] !== undefined) continue;
         expect(idle, `${skin} ${def.id}`).toBeDefined();
         // Acts 2 and 3's figures and the own skins were painted from their own looks (acts.ts, skins.ts), ahead of content; Act 1's from the story's.
         const look = ACT_FIGURES[def.id]?.look ?? OWN_SKINS[def.id]?.look ?? story.enemyLook(def.name);

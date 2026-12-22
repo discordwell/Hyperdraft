@@ -25,10 +25,13 @@ function files(dir: string): string[] {
 /** A game's colours live in its skin files: a file named skin*, or any file in a folder named skin. */
 const isSkinFile = (p: string): boolean => /(^|\/)skin[^/]*\.tsx?$/.test(p) || /(^|\/)skin\//.test(p);
 
-/** Every client folder the lint covers: the shell's sources, the template and each game's client. */
+/**
+ * Every client folder the lint covers: the shell's sources, the template and each game's client that keeps skin files. A
+ * game that draws its pages in a style sheet of its own (Broadside's) has no skin to reset.
+ */
 function clientFiles(): { readonly f: string; readonly rel: string; readonly text: string }[] {
   const games = existsSync(GAMES) ? readdirSync(GAMES).map((g) => join(GAMES, g, "client")) : [];
-  return [SHELL_SRC, TEMPLATE, ...games].flatMap(files).map((f) => ({ f, rel: relative(YARD, f), text: readFileSync(f, "utf8") }));
+  return [SHELL_SRC, TEMPLATE, ...games].map(files).filter((fs, i) => i < 2 || fs.some((f) => isSkinFile(relative(YARD, f)))).flat().map((f) => ({ f, rel: relative(YARD, f), text: readFileSync(f, "utf8") }));
 }
 
 const COLOUR = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])|\brgba?\(|\bhsla?\(/;

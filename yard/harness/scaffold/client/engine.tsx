@@ -98,6 +98,27 @@ function reveals(e: GameEvent): boolean {
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
 
+/** A card came off the unseen pile, or the pile was shuffled. */
+const drew = (e: GameEvent): boolean => e.e === "shuffled" || (e.e === "cardMoved" && (e.from === "unseen" || e.to === "revealed"));
+
+/** What each card played now would leave each foe with, played on a copy: the health of every foe, by action key and foe. */
+export type Tried = Observation & { readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>> };
+function triesOf(state: GameState): Tried["tries"] {
+  if (state.screen.screen !== "encounter") return {};
+  const g = played(state);
+  const before = observe(g, state);
+  const out: Record<string, Record<number, number>> = {};
+  for (const l of before.legal) {
+    if (l.action.t !== "play") continue;
+    const r = step(g, state, l.action);
+    // A play that draws is not told: what comes off the pile is not hers to know yet.
+    if (!r.ok || walk(r.events, drew)) continue;
+    const after = observe(g, r.state).screen;
+    out[l.key as string] = Object.fromEntries((before.screen as Extract<Observation["screen"], { view: "encounter" }>).enemies.map((e) => [e.uid, after.view === "encounter" ? (after.enemies.find((x) => x.uid === e.uid)?.hp ?? 0) : 0]));
+  }
+  return out;
+}
+
 const played = (state: GameState) => gameForRun(game, state.run);
 
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -108,7 +129,7 @@ export const engine: Engine<Shape> = {
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state) => observe(played(state), state),
+  observe: (state) => ({ ...observe(played(state), state), tries: triesOf(state) }) as Observation,
   // END TURN is offered with nothing spent. Spending cards as a turn ends is a mechanic of the chassis's first game, for
   // cards with symbols; the scaffold's cards have none, so a spend changes nothing, and the template draws no control
   // for it (every action offered has its control: packages/shell/gfx/run.ts). A game whose cards spend draws it.

@@ -1,11 +1,13 @@
-// The run between fights, on the zine's double page (B5.27-run-page; packet section 5; LN20, LN22; LN314 finding 3).
-// The act's map as the engine shows it (`RunLayer.map` = the observation's `run.map`) is drawn as the page of the zine
-// the run is travelled on: the act's skyline along the top and old pencil streets under it (`ART.map(act)`, drawn in
-// code by the look), the route left to right across the gutter, the boss big at the far edge. Her rose pen line is the
-// way taken, dotted pencil the ways ahead, and a stop she left behind is scribbled out. Each fight is its party's face
-// in an inked ring over its spot's shape, a hard fight bigger and ringed twice with the part it pays drawn under it; a
-// Stash is a marker X, a Rest a sleeping bag, a Shop a rose wheel. Where she stands is her own drawing on the stop. The
-// key runs along the bottom margin in plain words, and no word crosses a stop, a road or the skyline.
+// The run between fights, on the zine's double page (B5.27-run-page; packet-vigil.md section 7; LN20, LN22). The act's
+// map as the engine shows it (`RunLayer.map` = the observation's `run.map`) is drawn as the page of the zine the run is
+// travelled on, the act's place across it, dark and worn (`ART.map(act)`, drawn in code by the look), the route left to
+// right across the gutter, the boss big at the far edge. Her pen line, in her verdigris, is the way taken, dotted pencil
+// the ways ahead, and a stop she left behind is scribbled out. Each fight is its party's face in an inked ring with the
+// symbol of each kind of trick its spot helps on a tag at its rim, read from the pack's own spot data (LN616, LN617,
+// LN638: one symbol a kind, the same as on a card and the bar); a hard fight is bigger and ringed twice with the part it
+// pays drawn under it; a Stash, a Rest and a Shop each its own mark. Where she stands is her own drawing on the stop. The
+// key runs along the bottom margin in plain words, the kinds of stop over the four kinds of trick, and no word crosses a
+// stop, a road or the skyline.
 //
 // The shell's `RunMap` draws a stop by its kind's glyph alone, every stop one size and every road ahead solid, so the
 // page is drawn here with its contract (page.ts `ATTR.stop`, `.stopKind`, `.path`, `.stopMark`, `.markOf`, `.markN`,
@@ -19,6 +21,7 @@ import type { Game, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, RunLayer } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -27,11 +30,15 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { PLOT_LINE, keyKinds, mapLayout, stopLine, stopSays } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { parties } from "../bible/story.ts";
 import { game } from "../content/index.ts";
+import type { CaseLine } from "../mechanics/types.ts";
+import { LINE } from "../mechanics/types.ts";
 import { behindCount, mapWithBehind } from "./behind.ts";
-import type { GlyphName, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
-import { ART, FIG, pageObs, partyGlyph, partyOfMark, spotGlyph } from "./shape.tsx";
+import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
+import { ART, FIG, KINDS, TERM, kindGlyph, pageObs, partyGlyph, partyOfMark, stopTerm } from "./shape.tsx";
+import { KIND_FOR, useTermTip } from "./line.tsx";
 import { MAP_SKY } from "./standins.tsx";
 
 // ---- the run layer -------------------------------------------------------------------------------------------------------
@@ -101,6 +108,26 @@ export function marksOf(s: Stop): { readonly party: PartyId | null; readonly spo
   return { party: partyOfMark(s.marks?.[0]), spot: spot !== undefined && (SPOTS as readonly string[]).includes(spot) ? (spot as SpotShape) : null };
 }
 
+/**
+ * The kinds of trick a fight's spot helps (LN616), from the pack's own spot data (its case's line, content/act1.ts
+ * `spotOf`): the case the stop names, by its name; none for a stop that names no case yet (a follow-up dealt as it is
+ * entered, a stop that is no fight).
+ */
+export function spotKindsOf(s: Pick<Stop, "name">, g: Game = game): readonly Kind[] {
+  if (s.name === undefined) return [];
+  for (const c of Object.values(g.content.cases)) {
+    const line = (c.mech as Readonly<Record<string, unknown>> | undefined)?.[LINE] as CaseLine | undefined;
+    if (c.name === s.name && line !== undefined) return line.kinds;
+  }
+  return [];
+}
+
+/** Each kind of trick as the key says it, and in a sentence. */
+const KIND_KEY: Readonly<Record<Kind, string>> = { spin: "Spin", grind: "Grind", flip: "Flip", hands: "Hands" };
+const KIND_SAID: Readonly<Record<Kind, string>> = { spin: "spin", grind: "grind", flip: "flip", hands: "Hands" };
+/** What each kind of trick is for, in two or three words (LN604, LN607, LN609, LN610), for a stop's tooltip. */
+const KIND_GIVES: Readonly<Record<Kind, string>> = { spin: "damage", grind: "Block", hands: "Grip", flip: "keeping the bar" };
+
 /** A party's name as a mark says it, with a capital: "The Levy". */
 const partyName = (p: PartyId): string => {
   const n = parties[p].name;
@@ -114,12 +141,23 @@ const AT_SPOT: Readonly<Record<SpotShape, string>> = { stairs: "on the stairs", 
  * What a stop says when pointed at: its kind and what it holds and pays ("Fight: 15 coin and a card"), then its name and
  * who waits there, where ("Boots on the Stair. The Levy, on the stairs.").
  */
-export function stopWords(s: Stop, word: string): { readonly title: string; readonly line: string } {
+export function stopWords(s: Stop, word: string, act: number | null = null): { readonly title: string; readonly line: string } {
   const says = stopSays(s);
   const { party, spot } = marksOf(s);
-  const who = party === null ? null : `${partyName(party)}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.`;
-  const line = [stopLine(s), who ?? ""].filter((x) => x !== "").join(" ");
+  // Who a fight is against: its party by its marks, else the case's own name where the map gives it, and the boss by the
+  // act's boss (T7 r6, first-timer 11: the boss's tip said its pay and not who, and a fight with no party named no one).
+  const named = s.name ?? (s.kind === LAST_STOP && act !== null ? bossName(act) : null);
+  const who = party !== null ? `${partyName(party)}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.` : named !== null ? `${named}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.` : null;
+  const kinds = spotKindsOf(s);
+  const helps = kinds.length === 0 ? null : `The spot helps ${kinds.map((k) => KIND_SAID[k]).join(" and ")} tricks: ${kinds.map((k) => `${KIND_SAID[k]} for ${KIND_GIVES[k]}`).join(", ")}.`;
+  const line = [stopLine(s), who ?? "", helps ?? ""].filter((x) => x !== "").join(" ");
   return { title: says === "" ? word : `${word}: ${says}`, line };
+}
+
+/** The act's boss by the name of its fight (content `ActDef.boss`, its fallback: the case the map deals at its last stop). */
+export function bossName(act: number, g: Game = game): string | null {
+  const id = g.content.acts.find((a) => a.act === act)?.boss.fallback;
+  return id === undefined ? null : ((g.content.cases as Readonly<Record<string, { readonly name: string } | undefined>>)[id as string]?.name ?? null);
 }
 
 // ---- where the page puts each stop -----------------------------------------------------------------------------------------
@@ -138,6 +176,10 @@ export type ZineGeometry = {
   sizeOf(s: Pick<MapStopFacts, "kind">, open: boolean): number;
 };
 
+/** The key's strip across the page (two rows) and down a drawer's column (its rows wrapped). */
+const KEY_ROWS_H = 56;
+const KEY_COLUMN_H = 96;
+
 /** A hard fight stands a fifth larger, its second ring inside it; the boss half again; a stop open now a little larger, as on RunMap. */
 const HARD = 1.2;
 const BOSS = 1.5;
@@ -153,14 +195,17 @@ const LEAST: Readonly<Record<Orient, number>> = { across: 40, down: 32 };
  * plain stop is the largest at which every stop open now keeps `GAP` clear of its neighbours, in its row and in the next,
  * the skyline's band and the key's strip clear. Pure.
  */
-export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game): ZineGeometry {
+export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game, keyApart = false): ZineGeometry {
   const orient: Orient = w >= h ? "across" : "down";
   const at = mapLayout(map, "down");
   const rows = Math.max(1, ...[...at.values()].map((p) => p.row));
   const count = (row: number): number => [...at.values()].filter((q) => q.row === row).length;
   const widest = Math.max(1, ...[...at.values()].map((p) => count(p.row)));
-  const keyH = w >= 560 ? 36 : 64;
-  const skyH = orient === "across" ? Math.round((h - keyH) * MAP_SKY) + GAP : 0;
+  // The key: the kinds of stop over the four kinds of trick, two rows across the page and more down a drawer's column.
+  const keyH = keyApart ? 0 : w >= 560 ? KEY_ROWS_H : KEY_COLUMN_H;
+  // On a phone (the key apart) the stops take the skyline's band too: the page is short, and every stop kept from the
+  // box's foot is a stop in sight (T7 r6, looker-screen 1). The skyline is still drawn, dim, behind them.
+  const skyH = orient === "across" && !keyApart ? Math.round((h - keyH) * MAP_SKY) + GAP : 0;
   const long = orient === "across" ? w : h - keyH;
   const short = orient === "across" ? h - keyH - skyH : w;
   // The worst neighbours, every stop open: the boss beside a plain stop along the act, two hard fights anywhere.
@@ -227,8 +272,13 @@ function useCourse(map: MapFacts): readonly [readonly string[], (id: string) => 
 
 // ---- the page --------------------------------------------------------------------------------------------------------------
 
-/** The page's inks: the skin's tokens, the game's own where the look gives them (her rose is the shell's hot ink). */
-const INK = { pen: "var(--hot)", pencil: "var(--game-pencil, var(--line))", key: "var(--ink)", paper: "var(--paper)", onPaper: "var(--on-paper)" } as const;
+/**
+ * The page's inks: the skin's tokens, the game's own where the look gives them (her pen is her verdigris, packet 7). A
+ * stop is a slate disc with bone letters in a steel ring over the soot-dark page, and the key a dark band, as the look's
+ * own run page draws them (client/skin/map.ts; packet sections 5 and 7: "never a bright sheet"). T7 r6 (looker-screen 5,
+ * first-timer 5): the stops were cream discs over a cream key band, the brightest things on the page.
+ */
+const INK = { pen: "var(--game-hero, var(--game-verdigris, var(--hot)))", pencil: "var(--game-pencil, var(--line))", key: "var(--game-iron-edge, var(--line))", paper: "var(--game-slate, var(--ink))", onPaper: "var(--paper)", tag: "var(--ink)", page: "var(--game-night, var(--ink))" } as const;
 
 export type ZineMapProps = {
   readonly map: MapFacts;
@@ -239,12 +289,18 @@ export type ZineMapProps = {
   /** The act, for its skyline (`ART.map(act)`). */
   readonly act: number;
   readonly style?: CSSProperties;
+  /**
+   * The key drawn apart from the page (`MapKey`, a phone): the page then keeps no strip for it. On a phone the page is
+   * larger than its box and scrolls both ways, and a key along its foot ran past the box's side and below the window
+   * (T7 r5, the verifier's finding 1: "Hard fight" and "Shop" cut, the key's pictures past the window's bottom).
+   */
+  readonly keyApart?: boolean;
 };
 
 /** The zine's page of the act: every stop and road, the ways open now its controls, the key along the bottom. */
 export function ZineMap(props: ZineMapProps) {
   const { map, w, h } = props;
-  const geo = zineGeometry(map, w, h);
+  const geo = zineGeometry(map, w, h, game, props.keyApart === true);
   const [course, toggle] = useCourse(map);
   const glyphs = mapGlyphs();
   const hard = hardKinds();
@@ -256,14 +312,13 @@ export function ZineMap(props: ZineMapProps) {
   // The party faces the fights on this page wear, for the key's Fight beside its star: each of them where the key has a
   // row to itself, the first alone in a drawer's narrow key (T7 r2, looker-screen 10: the key showed one face, and the
   // act's map wore a bell, a skull mask and others it did not show).
-  const faceParties = [...new Set(map.stops.flatMap((x) => marksOf(x as Stop).party ?? []))];
-  const facesOnMap = faceParties.slice(0, geo.keyH <= 36 ? KEY_FACES : 1).map(partyGlyph);
+  const facesOnMap = keyFaces(map, geo.orient === "across" ? KEY_FACES : 1);
   const unit = geo.stop / 56;
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
   return (
     <div data-region="map" style={{ position: "relative", width: w, height: h, color: INK.onPaper, ...props.style }}>
       {/* The page itself: the act's skyline along the top, old pencil streets, the gutter. A picture, never a control. */}
-      <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: mapH, overflow: "hidden", background: INK.paper }}>
+      <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: mapH, overflow: "hidden", background: INK.page }}>
         <Art artKey={ART.map(props.act)} w={w} h={mapH} fit={geo.orient === "across" ? "fill" : "cover"} />
       </div>
       <svg width={w} height={mapH} viewBox={`0 0 ${w} ${mapH}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
@@ -296,7 +351,7 @@ export function ZineMap(props: ZineMapProps) {
         const open = props.open[s.id];
         const size = geo.sizeOf(s, open !== undefined);
         if (s.lifted !== undefined) return <LiftedStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} x={p.x} y={p.y} size={size} />;
-        return <ZineStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "unknown"} hard={hard.has(s.kind)} x={p.x} y={p.y} size={size} actionKey={open} here={map.at === s.id} planned={course.includes(s.id)} plot={toggle} />;
+        return <ZineStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "unknown"} hard={hard.has(s.kind)} x={p.x} y={p.y} size={size} actionKey={open} here={map.at === s.id} planned={course.includes(s.id)} plot={toggle} kinds={kindsAt(stop, map.at, hard)} act={props.act} />;
       })}
       {/* A stop left behind is scribbled out, over its ring: a picture, never pressed. */}
       {map.stops.flatMap((s) => {
@@ -309,7 +364,17 @@ export function ZineMap(props: ZineMapProps) {
         const stop = s as Stop;
         if (!hard.has(s.kind) || s.been !== undefined || stop.pays?.relic !== true) return [];
         const p = geo.at(s.id);
-        return [<PaysTag key={`${s.id}:pays`} stop={stop} x={p.x} y={p.y + geo.sizeOf(s, props.open[s.id] !== undefined) / 2} />];
+        // Under the ring, clear of it: a press on the ring is the stop's, a press on the tag its own words (desk).
+        return [<PaysTag key={`${s.id}:pays`} stop={stop} x={p.x} y={p.y + geo.sizeOf(s, props.open[s.id] !== undefined) / 2 + 12} />];
+      })}
+      {/* The kinds of trick a fight's spot helps, a tag inside its ring (LN616, LN617): at its foot, or at its head where a
+          hard fight's pay hangs under it. Inside the ring, so it stands on no road and no other stop. */}
+      {map.stops.flatMap((s) => {
+        const at = kindsAt(s as Stop, map.at, hard);
+        if (at === null) return [];
+        const p = geo.at(s.id);
+        const size = geo.sizeOf(s, props.open[s.id] !== undefined);
+        return [<KindsTag key={`${s.id}:kinds`} stop={s.id} kinds={spotKindsOf(s as Stop)} x={p.x} y={p.y + (at === "foot" ? 1 : -1) * size * KINDS_IN} px={Math.max(10, Math.round(size * 0.22))} faded={s.been !== undefined} />];
       })}
       {(map.shut ?? []).map((r) => {
         const p = geo.at(r.from);
@@ -324,12 +389,57 @@ export function ZineMap(props: ZineMapProps) {
           ...(s.waits === undefined ? [] : [<StopMark key={`${s.id}:waits`} stop={s.id} mark="waits" glyph={MARKS.waits} n={s.waits.n} says={s.waits.says} x={p.x} y={p.y} size={size} />]),
         ];
       })}
-      <div className="row small" data-region="map-key" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: geo.keyH, alignItems: "center", alignContent: "center", justifyContent: "center", columnGap: 18, rowGap: 2, flexWrap: "wrap", background: INK.paper, color: INK.onPaper }}>
+      {props.keyApart !== true && <MapKey map={map} faces={facesOnMap} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: geo.keyH }} />}
+    </div>
+  );
+}
+
+/** The party faces a page's fights wear, for the key's Fight beside its star: `most` of them. */
+export const keyFaces = (map: MapFacts, most: number): readonly string[] => [...new Set(map.stops.flatMap((x) => marksOf(x as Stop).party ?? []))].slice(0, most).map(partyGlyph);
+
+/**
+ * The map's key: the kinds of stop, then the four kinds of trick, each kind its term's anchor (LN496, LN606: hovering a
+ * kind says in a line what it is for, and a click opens its page). Along the page's foot on a desk; apart, under the
+ * page's box, on a phone, where every anchor of words is a tap's size (`screen.phone-press-size`).
+ */
+export function MapKey(props: { readonly map: MapFacts; readonly faces: readonly string[]; readonly style?: CSSProperties; readonly kinds?: boolean }) {
+  const glyphs = mapGlyphs();
+  const map = props.map;
+  return (
+    <div className="col small" data-region="map-key" style={{ alignItems: "center", justifyContent: "center", gap: 2, background: INK.tag, color: INK.onPaper, borderTop: `var(--stroke-hair) solid ${INK.key}`, ...props.style }}>
+      <div className="row" style={{ alignItems: "center", justifyContent: "center", columnGap: 18, rowGap: 2, flexWrap: "wrap" }}>
         {keyKinds(map).map((k) => (
-          <KeyItem key={k} glyph={glyphs[k] ?? "unknown"} word={map.kinds[k] ?? k} {...(k === "fight" && facesOnMap.length > 0 ? { also: facesOnMap } : {})} />
+          // Any kind the key words as a fight wears the party faces: the key names "Fight" once, by the kind of the first
+          // such stop ahead, and when that was the act's first fight or a follow-up the faces went (T7 r5 p1, first-timer
+          // 3: after a1-mid the key's Fight was the star alone while the map drew a bell, a dome, a helmet and a skull).
+          <KeyItem key={k} kind={k} glyph={glyphs[k] ?? "unknown"} word={map.kinds[k] ?? k} {...(stopTerm(k) === TERM.stop.fight && props.faces.length > 0 ? { also: props.faces } : {})} />
         ))}
       </div>
+      {props.kinds !== false && (
+        <div data-region="map-key-kinds" className="row" style={{ alignItems: "center", justifyContent: "center", columnGap: 18, rowGap: 0, flexWrap: "wrap" }}>
+          {KINDS.map((k) => (
+            <KeyKind key={k} kind={k} />
+          ))}
+        </div>
+      )}
     </div>
+  );
+}
+
+/**
+ * A kind of trick in the map's key: its symbol and word, its term's anchor (the line's `useTermTip`), its tooltip what it
+ * is for (the line's `KIND_FOR`). On a phone its press area is a tap high. Regression (T7 r5, the verifier's finding 3:
+ * the key's "Spin", "Grind", "Hands" and "Flip" had no popout at all, on the page a player reads the kinds).
+ */
+function KeyKind(props: { readonly kind: Kind }) {
+  const k = props.kind;
+  const { tip, attrs } = useTermTip(TERM.kind[k], (t) => ({ title: t?.name ?? KIND_KEY[k], line: KIND_FOR[k] }));
+  const phone = useForm() === "phone";
+  return (
+    <span {...tip} {...attrs} data-key-kind={k} className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap", ...(phone ? { minHeight: PHONE.tap, minWidth: PHONE.tap, justifyContent: "center" } : {}) }}>
+      <Glyph name={kindGlyph(k)} size={20} />
+      <span>{KIND_KEY[k]}</span>
+    </span>
   );
 }
 
@@ -338,16 +448,52 @@ const KEY_FACES = 4;
 
 /**
  * A kind of stop in the map's key: its glyph and word, and for a fight a party's face beside its star, since most fights
- * wear their party's face (the screen looker's found 4: the key named only the star).
+ * wear their party's face (the screen looker's found 4: the key named only the star). Its glyph and word anchor the
+ * kind's term: what such a stop is, and its page on a click (LN496; T7 r5 p1, looker-rules 9: the key's six stops
+ * explained nothing on any run page).
  */
-function KeyItem(props: { readonly glyph: string; readonly word: string; readonly also?: readonly string[] }): ReactNode {
+function KeyItem(props: { readonly kind: string; readonly glyph: string; readonly word: string; readonly also?: readonly string[] }): ReactNode {
+  const { tip, attrs } = useTermTip(stopTerm(props.kind), (t) => ({ title: t?.name ?? props.word, line: t?.short ?? props.word }));
+  const phone = useForm() === "phone";
+  // On a phone its glyph alone, a tap across, its word in its words: the key stays two rows under the page's box
+  // (looker-screen 13: wrapped to three, it stood over the map's foot).
   return (
-    <span className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap" }}>
-      <Glyph name={props.glyph} size={20} />
+    <span className="row" data-key-stop={props.kind} style={{ gap: 4, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap" }}>
+      <span {...tip} {...attrs} role="img" aria-label={props.word} className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap", ...(phone ? { minHeight: PHONE.tap, minWidth: PHONE.tap, justifyContent: "center" } : {}) }}>
+        <Glyph name={props.glyph} size={20} />
+        {props.also === undefined && !phone && <span>{props.word}</span>}
+      </span>
       {(props.also ?? []).map((g) => (
-        <Glyph key={g} name={g} size={20} />
+        <KeyFace key={g} glyph={g} />
       ))}
-      <span>{props.word}</span>
+      {props.also !== undefined && !phone && <KeyWord kind={props.kind} word={props.word} />}
+    </span>
+  );
+}
+
+/** The word of a kind of stop drawn after its party faces (a fight's), anchoring the kind's term as its glyph does. */
+function KeyWord(props: { readonly kind: string; readonly word: string }) {
+  const { tip, attrs } = useTermTip(stopTerm(props.kind), (t) => ({ title: t?.name ?? props.word, line: t?.short ?? props.word }));
+  return (
+    <span {...tip} {...attrs}>
+      {props.word}
+    </span>
+  );
+}
+
+/**
+ * A party's face in the key, its party named when pointed at (packet 7: the key names each party face it draws). On a
+ * phone it is the picture alone: four faces side by side leave no finger's press room each (the phone run read them at
+ * 20 by 20 against the press floor; T7 r5 integrator), and each fight's stop names its party when held.
+ */
+function KeyFace(props: { readonly glyph: string }) {
+  const party = (Object.keys(parties) as PartyId[]).find((p) => partyGlyph(p) === props.glyph) ?? null;
+  // A click opens what a fight is (LN496; T7 r6, looker-rules 7: the face said "A fight against..." and a click opened nothing).
+  const tip = useTip({ title: party === null ? props.glyph : partyName(party), line: party === null ? "" : `A fight against ${parties[party].name}.` }, { focusable: false, page: `t:${TERM.stop.fight}` });
+  const phone = useForm() === "phone";
+  return (
+    <span {...(phone ? { "aria-hidden": true } : tip)} style={{ display: "inline-flex" }}>
+      <Glyph name={props.glyph} size={20} />
     </span>
   );
 }
@@ -369,13 +515,18 @@ function ZineStop(props: {
   readonly here: boolean;
   readonly planned: boolean;
   readonly plot: (id: string) => void;
+  readonly kinds: "head" | "foot" | null;
+  readonly act: number;
 }) {
   const s = props.stop;
   const open = props.actionKey !== undefined;
   const ahead = !open && s.been === undefined && !props.here;
-  const words = stopWords(s, props.word);
+  const words = stopWords(s, props.word, props.act);
   const line = [props.here ? "Scuff is here." : "", words.line, ahead ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ");
-  const tip = useTip({ title: words.title, line });
+  // Its kind's page (LN496; looker-rules 1: the map's stops opened none): a click on a stop behind her opens it, and a
+  // held stop's explanation carries the way there (a stop open now or ahead takes its own click).
+  const term = stopTerm(s.kind);
+  const tip = useTip({ title: words.title, line }, term === null ? {} : { page: `t:${term}` });
   const size = props.size;
   const ring = props.here || open ? INK.pen : INK.key;
   const look: CSSProperties = {
@@ -399,7 +550,7 @@ function ZineStop(props: {
     overflow: "visible",
   };
   const attrs: Record<string, string> = { [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
-  const face = props.here ? <HerOnTheStop size={size} /> : <StopFace stop={s} word={props.word} glyph={props.glyph} size={size} open={open} />;
+  const face = props.here ? <HerOnTheStop size={size} /> : <StopFace stop={s} word={props.word} glyph={props.glyph} size={size} open={open} kinds={props.kinds} />;
   if (open)
     return (
       <ActionButton actionKey={props.actionKey!} tip={tip} control={`stop-${s.id}`} attrs={attrs} style={look}>
@@ -420,19 +571,43 @@ function ZineStop(props: {
 }
 
 /**
- * What is drawn in a stop's ring: a fight's party face over its spot's shape, else its kind's glyph. A Shop's rose wheel
- * is in her pen's rose only while it is open now: rose is the ink of a way on, and a Shop not reached yet drawn in it
- * read as one (the T7 verifier's finding 12, 2026-12-15).
+ * What is drawn in a stop's ring: a fight's party face, else its kind's glyph; the kinds its spot helps are a tag on its
+ * rim (`KindsTag`), so a spot's shape never stands for a kind (LN617, LN638: a ramp under spin's arrow confused the
+ * two). A Shop's wheel is in her pen's ink only while it is open now: that is the ink of a way on, and a Shop not reached
+ * yet drawn in it read as one (the T7 verifier's finding 12, 2026-12-15).
  */
-export function StopFace(props: { readonly stop: Stop; readonly word: string; readonly glyph: GlyphName; readonly size: number; readonly open: boolean }) {
-  const { party, spot } = marksOf(props.stop);
-  const g = Math.round(props.size * 0.6);
+export function StopFace(props: { readonly stop: Stop; readonly word: string; readonly glyph: GlyphName; readonly size: number; readonly open: boolean; readonly kinds?: "head" | "foot" | null }) {
+  const { party } = marksOf(props.stop);
+  const kinds = props.kinds ?? null;
+  // Beside the kinds' tag the face stands a little smaller, moved off it.
+  const g = Math.round(props.size * (kinds === null ? 0.6 : 0.5));
+  const off = kinds === null ? undefined : { transform: `translateY(${kinds === "foot" ? -12 : 12}%)` };
   const isFight = props.glyph === "fight" || props.glyph === "hard";
-  if (!isFight || party === null) return <Glyph name={props.glyph} size={g} title={props.word} {...(props.glyph === "shop" && props.open ? { style: { color: INK.pen } } : {})} />;
+  if (!isFight || party === null) return <Glyph name={props.glyph} size={g} title={props.word} style={{ ...(props.glyph === "shop" && props.open ? { color: INK.pen } : {}), ...off }} />;
+  return <Glyph name={partyGlyph(party)} size={g} title={`${props.word}: ${partyName(party)}`} {...(off === undefined ? {} : { style: off })} />;
+}
+
+/** How far from a stop's centre its kinds' tag stands, as a share of its size: inside the ring, clear of the face. */
+const KINDS_IN = 0.3;
+
+/** Where a stop's kinds' tag stands: at its foot, at its head where a hard fight's pay hangs under it, or none. */
+function kindsAt(s: Stop, at: string | null, hard: ReadonlySet<string>): "head" | "foot" | null {
+  if (s.lifted !== undefined || s.id === at || spotKindsOf(s).length === 0) return null;
+  return hard.has(s.kind) && s.been === undefined && s.pays?.relic === true ? "head" : "foot";
+}
+
+/**
+ * The kinds of trick a fight's spot helps, each its kind's symbol, on a tag centred on the stop's rim at (`x`, `y`). A
+ * picture: the stop's own tooltip says them in words, and a press on the tag is a press on the stop.
+ */
+function KindsTag(props: { readonly stop: string; readonly kinds: readonly Kind[]; readonly x: number; readonly y: number; readonly px: number; readonly faded: boolean }) {
+  const w = props.kinds.length * (props.px + 2) + 6;
+  const h = props.px + 4;
   return (
-    <span style={{ position: "relative", width: g, height: g, display: "grid", placeItems: "center" }}>
-      {spot !== null && <Glyph name={spotGlyph(spot)} size={Math.round(props.size * 0.86)} style={{ position: "absolute", color: INK.pencil, opacity: 0.55 }} />}
-      <Glyph name={partyGlyph(party)} size={g} title={`${props.word}: ${partyName(party)}`} style={{ position: "relative" }} />
+    <span aria-hidden="true" data-kinds-of={props.stop} data-kinds={props.kinds.join(" ")} style={{ position: "absolute", left: props.x - w / 2, top: props.y - h / 2, width: w, height: h, display: "flex", alignItems: "center", justifyContent: "center", gap: 2, background: INK.tag, border: `var(--stroke-hair) solid ${INK.pencil}`, borderRadius: h / 2, pointerEvents: "none", opacity: props.faded ? 0.55 : 1 }}>
+      {props.kinds.map((k) => (
+        <Glyph key={k} name={kindGlyph(k)} size={props.px} />
+      ))}
     </span>
   );
 }
@@ -464,8 +639,18 @@ function Scribble(props: { readonly x: number; readonly y: number; readonly size
  * picture: the stop's own tooltip says the pay in words, and a press on the sticker is a press on the stop.
  */
 function PaysTag(props: { readonly stop: Stop; readonly x: number; readonly y: number }) {
-  return (
-    <span aria-hidden="true" data-pays-of={props.stop.id} style={{ position: "absolute", left: props.x - 13, top: props.y - 10, width: 26, height: 22, display: "grid", placeItems: "center", background: INK.paper, border: `var(--stroke-hair) solid ${INK.key}`, borderRadius: 4, pointerEvents: "none" }}>
+  // On the desk it says what it is and opens the hard fight's page (T7 r6, first-timer 7: a mark under each hard fight
+  // that nothing explained, and a click on it opened nothing). On a phone it stays a picture: a tag 26 px across is under
+  // a finger's press floor, and the stop's own tap says the pay.
+  const phone = useForm() === "phone";
+  const tip = useTip({ title: "Pays a board part", line: "A hard fight pays a board part as well as coin and a card." }, { focusable: false, page: `t:${TERM.stop.hard}` });
+  const look: CSSProperties = { position: "absolute", left: props.x - 13, top: props.y - 10, width: 26, height: 22, display: "grid", placeItems: "center", background: INK.paper, border: `var(--stroke-hair) solid ${INK.key}`, borderRadius: 4 };
+  return phone ? (
+    <span aria-hidden="true" data-pays-of={props.stop.id} style={{ ...look, pointerEvents: "none" }}>
+      <Glyph name="relic" size={16} />
+    </span>
+  ) : (
+    <span {...tip} role="img" aria-label="Pays a board part" data-pays-of={props.stop.id} style={look}>
       <Glyph name="relic" size={16} />
     </span>
   );
@@ -505,5 +690,5 @@ function LiftedStop(props: { readonly stop: Stop; readonly word: string; readonl
   const says = props.stop.lifted!.says;
   const tip = useTip({ title: props.word, line: says }, { focusable: false });
   const size = props.size * 0.8;
-  return <div {...tip} role="img" aria-label={`${props.word}: ${says}`} {...{ [ATTR.stop]: props.stop.id, [ATTR.stopKind]: props.stop.kind, [ATTR.stopLifted]: "" }} style={{ position: "absolute", left: props.x - size / 2, top: props.y - size / 2, width: size, height: size, borderRadius: 3, background: INK.key, border: `var(--stroke-hair) dashed ${INK.paper}` }} />;
+  return <div {...tip} role="img" aria-label={`${props.word}: ${says}`} {...{ [ATTR.stop]: props.stop.id, [ATTR.stopKind]: props.stop.kind, [ATTR.stopLifted]: "" }} style={{ position: "absolute", left: props.x - size / 2, top: props.y - size / 2, width: size, height: size, borderRadius: 3, background: INK.tag, border: `var(--stroke-hair) dashed ${INK.onPaper}` }} />;
 }

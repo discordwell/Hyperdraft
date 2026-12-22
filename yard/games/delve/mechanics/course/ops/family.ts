@@ -90,7 +90,7 @@ export const is = {
 export type WorkScratch = {
   /** Tiers gained this Work from the left (`tier`, `tierPer`): the Work adds them to the card's tier. */
   readonly gain: number[];
-  /** Extra fires this Work (`twice`, `timesPer`, `repeat`, `refire`): the Work fires the block once more for each. */
+  /** Extra fires this Work (`twice`, `timesPer`, `repeat`, `countLaid`): the Work fires the block once more for each. */
   readonly extra: number[];
   /** Digs made quiet (`muffle`): family `dig` reads it. */
   readonly quiet: boolean[];
@@ -100,9 +100,9 @@ export type WorkScratch = {
   readonly spread: boolean[];
   /**
    * A4 r3 (LN468): a wall built there later this Work holds the light of this card (`lampWalls`, the Lamp Niche to its
-   * left), by its uid; null for none. The Work's `build` reads it.
+   * left), by its uid, and gains `each` health for each light lit then; null for none. The Work reads it as it builds.
    */
-  readonly lampAt: (number | null)[];
+  readonly lampAt: ({ readonly card: number; readonly each: number } | null)[];
   /**
    * What the count `oreBeyond` reads in this Work (2026-12-22, Burst the Vein): the ore beyond the seam's own from before
    * it, and each ore dug in it, once each. Family `dig` adds to it as ore is dug.
@@ -279,7 +279,7 @@ export const QUIET_POOL_PORT: PoolPort = {
   lose: () => undefined,
   strip: () => 0,
   wrenGuard: () => 0,
-  fromDiscard: () => null,
+  backNext: () => undefined,
   reveal: () => undefined,
   drawNext: () => undefined,
   hand: () => [],
@@ -289,9 +289,10 @@ export const QUIET_POOL_PORT: PoolPort = {
   exhaustJunk: () => 0,
   ore: () => 0,
   spendOre: () => false,
-  guardStays: () => undefined,
   reachToWalls: () => undefined,
   marks: () => 0,
   hush: () => undefined,
+  called: () => ({ n: 0, fresh: 0 }),
+  holdBack: () => undefined,
   arrived: () => [],
 };

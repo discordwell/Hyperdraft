@@ -78,7 +78,7 @@ function Receipt(props: { readonly plan: EndTurnPlan; readonly m: EncounterModel
       data-words="tooltip"
       className="paper enc-receipt"
       role="note"
-      style={{ position: "absolute", left: m.layout.clip.x - 48, width: m.layout.clip.w + 48, bottom: m.layout.bottom.y + m.layout.bottom.h - m.layout.clip.y + 8, zIndex: "var(--z-inspect)", padding: "8px 10px", border: "var(--stroke) solid var(--ink)", boxShadow: "var(--shadow-hard)" }}
+      style={{ position: "absolute", left: right(m.layout.clip) - 384, width: 384, bottom: m.layout.bottom.y + m.layout.bottom.h - m.layout.clip.y + 8, zIndex: "var(--z-inspect)", padding: "8px 10px", border: "var(--stroke) solid var(--ink)", boxShadow: "var(--shadow-hard)" }}
     >
       <div className="display" style={{ fontSize: "var(--fs-lg)" }}>
         AT THE END OF THIS TURN
@@ -467,7 +467,7 @@ function UndoButton(props: { readonly m: EncounterModel; readonly reduced: boole
       onClick={() => {
         if (snap.undoDepth > 0) store.undo();
       }}
-      style={at({ x: layout.endTurn.x - side - 12, y: layout.endTurn.y + (layout.endTurn.h - side) / 2, w: side, h: side }, { zIndex: 2, minHeight: 0, minWidth: 0, padding: 0, display: "grid", placeItems: "center", borderStyle: "dashed", opacity: snap.undoDepth === 0 ? 0.55 : 1, ...({ "--cut": "var(--btn)" } as object) })}
+      style={at({ x: layout.endTurn.x - side - (layout.phone === true ? 12 : 8), y: layout.endTurn.y + (layout.endTurn.h - side) / 2, w: side, h: side }, { zIndex: 2, minHeight: 0, minWidth: 0, padding: 0, display: "grid", placeItems: "center", borderStyle: "dashed", opacity: snap.undoDepth === 0 ? 0.55 : 1, ...({ "--cut": "var(--btn)" } as object) })}
     >
       <Sym name="undo" size={Math.max(12, side * 0.55)} />
       <span className="keycap letter" aria-hidden="true" style={{ position: "absolute", right: -6, top: -8 }}>

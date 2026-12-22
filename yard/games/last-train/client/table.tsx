@@ -11,24 +11,15 @@ import { dataOf } from "../mechanics/train/data.ts";
 import type { FlatcarView } from "../mechanics/train/words.ts";
 import type { FoeData, FoeRole } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import { faceWords, rulesAt } from "../mechanics/train/words.ts";
+import { carWords, rulesAt } from "../mechanics/train/words.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
+import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
+import { moveDoes } from "../../../packages/wiki/src/said.ts";
 import { hasOwnCar } from "./art.tsx";
 import { DROP_UNDER, INTENT, trainLayout } from "./layout.tsx";
 import { isPhoneLayout, phoneFoeDrop, phoneTrainLayout } from "./phone/fight.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Model, Paint, Shape, TrainLayout } from "./shape.tsx";
 import { ART, DROP, FIG, cardKind, layKey, liftKey, pageObs, troubleOf } from "./shape.tsx";
-
-/**
- * A marked card's car words: its Coupled face at its tier. The early slice read them where the car will stand
- * (train/words.ts `carWords` with a `Place`, commit 8134389e3), which the trunk's module does not have yet: ask
- * T7-car-words to gameplay. Until it lands the line is the face's words wherever the car stands; `place` is kept so the
- * swap back is the import alone.
- */
-function carWords(_game: typeof game, kind: string, tier: number, _place: { readonly flatcar: number; readonly coupled: readonly number[] }): string | null {
-  const d = dataOf(game)(kind);
-  return d === null ? null : faceWords(d.coupled[tier > 0 ? 1 : 0], "coupled", trainTuning(game));
-}
 
 export const HERO: FigureId = FIG.hero;
 export const enemyId = FIG.foe;
@@ -335,17 +326,19 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
 const addsToHits = (id: string): boolean => (game.statuses ?? []).find((d) => d.id === id)?.behaviour === "hitBonus";
 
 /**
- * A foe's plate: its numbers, and its tooltip's line, its health and its next move. The Hangman's engine's Strength
- * says how much of it the cards on his hook give (`hook`: their names, the train's view).
+ * A foe's plate: its numbers, and its tooltip's line: its health, its next move in its page's words (a plain hit's
+ * intent is its name and a figure, "Stamp 5": `moveDoes`) and the order its moves come in, as its page says it
+ * (`foeOrder`). The Hangman's engine's Strength says how much of it the cards on his hook give (`hook`: their names, the
+ * train's view).
  */
 export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, hook: readonly string[] = []): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   // T7 r2's cold read: "Its next move is hidden." did not read cold (2 of 3).
-  const next = e.intent === null ? "" : hidden ? " You can't see what it does next." : ` Next: ${e.intent.text}.`;
+  const next = e.intent === null ? "" : hidden ? " You can't see what it does next." : ` Next: ${e.intent.name}: ${moveDoes(e.intent.name, e.intent.text)}.`;
   const hooked = foeRole(String(e.enemy)) === "hangman" && hook.length > 0 ? ` ${HOOK_STEP * hook.length} of it is for the ${hook.length === 1 ? "car" : `${hook.length} cars`} its hook took.` : "";
   const statuses = statusChips(p?.statuses ?? e.statuses).map((c) => (hooked !== "" && addsToHits(c.glyph) ? { ...c, tip: `${c.tip}${hooked}` } : c));
-  return { figure: enemyId(e.uid as unknown as number), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent: intentOf(e.intent, hidden), tip: `Health ${hp} of ${e.maxHp}.${next}` };
+  return { figure: enemyId(e.uid as unknown as number), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent: intentOf(e.intent, hidden), tip: `Health ${hp} of ${e.maxHp}.${next} ${foeOrder(game, game.content.enemies[e.enemy]!)}` };
 }
 
 // ---- the train's cards --------------------------------------------------------------------------------------------

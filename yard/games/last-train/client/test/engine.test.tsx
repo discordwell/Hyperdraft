@@ -8,11 +8,11 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState, RngKey } from "../../../../packages/core/src/index.ts";
-import { SCHEMA, cloneState, contentHash, createLog, encounterKey, gameForRun, initialRun, legalAction, observe, rngKeys, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { SCHEMA, buildExampleState, cloneState, contentHash, createLog, encounterKey, gameForRun, initialRun, legalAction, observe, rngKeys, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Difficulty, Log, LogEntry } from "../../../../packages/shell/src/game.ts";
 import { makeBot, seedsOf } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
-import { game } from "../../content/index.ts";
+import { examples, game } from "../../content/index.ts";
 import { EXAMPLE, card, fight } from "../../content/keys.ts";
 import { parsePayload, payloadOf } from "../../mechanics/train/payload.ts";
 import type { TrainRun } from "../../mechanics/types.ts";
@@ -284,6 +284,35 @@ describe("the pack's bridge", () => {
 
   it("names a save of its own shape: core's schema, one past the bench's", () => {
     expect(engine.schema).toBe(SCHEMA * 100 + 2);
+  });
+});
+
+// ---- a Coupling Rod's swap --------------------------------------------------------------------------------------------
+
+// Regression (A1 r1 integrator, from examples-train's finding 2): a swap was told by no event, so the page's fold kept
+// each car on the flatcar it was laid on while the state had moved it, and the shell's replay ended on a mismatch. The
+// fight is the rod-fires-no-rod example's: two Braces coupled, then two Coupling Rods laid behind them.
+describe("a Coupling Rod's swap on the page", () => {
+  it("folds each step's shown log to the cars where the swaps left them, at the whistle and on the next pass", () => {
+    const ex = examples.find((e) => e.id === "rod-fires-no-rod");
+    if (ex === undefined || !("setup" in ex)) throw new Error("the example rod-fires-no-rod is gone");
+    let page: LtState = engine.pack!.enter!(buildExampleState(game, ex.setup));
+    const take = (key: string): Act => {
+      const a = act(page, key as ActionKey);
+      expect(engine.differ(a.folded, engine.present(a.state)), key).toBeNull();
+      page = a.state;
+      return a;
+    };
+    // Deck uids are 1..n in the setup's order: BraceA 1, BraceB 2, RodA 6, RodB 7.
+    take(layKey({ card: 1, flatcar: 1 }));
+    take(layKey({ card: 2, flatcar: 2 }));
+    take(`${END}1@1,2@2`);
+    take(layKey({ card: 6, flatcar: 3 }));
+    take(layKey({ card: 7, flatcar: 4 }));
+    const whistle = take(`${END}6@3,7@4`);
+    expect(whistle.shown.length).toBeGreaterThan(0);
+    // The next pass leaves RodA on 1 and RodB on 2, the Braces behind them.
+    expect(whistle.folded.cars).toEqual({ "1": 6, "2": 7, "3": 1, "4": 2 });
   });
 });
 

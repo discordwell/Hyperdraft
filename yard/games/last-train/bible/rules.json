@@ -1,0 +1,501 @@
+{
+  "rules": [
+    {
+      "id": "train.cars",
+      "by": "train",
+      "text": "Your train is the locomotive, then flatcars numbered from 1, then the caboose. A run starts with three flatcars, and each Pick-up brings one more, up to eight. A card coupled on a flatcar is a car, or carriage.",
+      "kind": "exact",
+      "examples": [
+        "three-flatcars",
+        "pick-up"
+      ]
+    },
+    {
+      "id": "train.lay",
+      "by": "train",
+      "text": "Each card in your hand can be played, or laid on a free flatcar. Either way it costs its cost, but a lay never costs less than 1. A laid card couples on when you end your turn.",
+      "kind": "exact",
+      "examples": [
+        "play-or-lay",
+        "lay-floor",
+        "marked-until-whistle"
+      ]
+    },
+    {
+      "id": "train.coupled",
+      "by": "train",
+      "text": "A coupled card stays on the train and out of your draw until the fight ends or its car leaves the train. It goes back into your deck when the fight ends.",
+      "kind": "stacks",
+      "examples": [
+        "coupled-out-of-draw",
+        "couple-twice"
+      ],
+      "twice": "couple-twice"
+    },
+    {
+      "id": "train.leaves",
+      "by": "train",
+      "text": "A car leaves the train only when it is knocked loose, hooked, pulled off by a foe, or uncoupled by a card. A car knocked loose or pulled off goes to your discard pile and comes round again.",
+      "kind": "pile",
+      "examples": [
+        "loose-comes-round",
+        "cut-loose",
+        "switch-fires-all",
+        "switch-uncoupled",
+        "hook-takes-rear"
+      ],
+      "shuffle": "loose-comes-round"
+    },
+    {
+      "id": "train.run",
+      "by": "train",
+      "text": "At the start of each turn, after you draw, the train makes its pass: the locomotive fires, then every coupled car from flatcar 1 to the last, then the caboose.",
+      "kind": "exact",
+      "examples": [
+        "run-order",
+        "drawn-into-hand",
+        "worked-example"
+      ]
+    },
+    {
+      "id": "train.again",
+      "by": "train",
+      "text": "Activating a car fires it at once. A card fires a given car at most once in a chain. A chain is all that follows from one car firing, one card you play, or one car leaving. A car fired by an activation may activate others, but a car a Coupling Rod fired fires no Coupling Rod.",
+      "kind": "exact",
+      "examples": [
+        "double-shift",
+        "two-shifts",
+        "rod-fires-no-rod"
+      ],
+      "edge": "At an end of the train a Coupling Rod swaps and fires the two cars nearest it, where Double Shift, Open Her Up and Cut Loose at an end act on no car: the rod's words name two carriages, not a side, so they hold wherever two other cars stand (promise 14)."
+    },
+    {
+      "id": "train.sit-out",
+      "by": "train",
+      "text": "A car a foe stands on does not fire. Drag: the rearmost cars, as many as the Drag, sit out each pass.",
+      "kind": "exact",
+      "examples": [
+        "boarder-sits",
+        "drag-two"
+      ]
+    },
+    {
+      "id": "train.aim",
+      "by": "train",
+      "text": "Your cars' hits land first on a foe standing on a car, the frontmost first, then on the first foe ahead, then on the first foe alongside, then on any other foe. A card you play hits the foe you aim it at.",
+      "kind": "exact",
+      "examples": [
+        "aim-aboard-first",
+        "aim-played"
+      ]
+    },
+    {
+      "id": "train.whistle",
+      "by": "train",
+      "text": "When you end your turn, the cards you laid couple on and each fires once, in flatcar order.",
+      "kind": "exact",
+      "examples": [
+        "marked-until-whistle",
+        "whistle-order",
+        "forecast-is-whistle",
+        "worked-example"
+      ]
+    },
+    {
+      "id": "train.highball",
+      "by": "train",
+      "text": "Highball: pay 2 energy as you end your turn, and the whole train runs again. It runs past the Drag and clears it. Each car that ran throws a Cinder onto your next draw.",
+      "kind": "exact",
+      "examples": [
+        "highball-runs-all",
+        "worked-example"
+      ]
+    },
+    {
+      "id": "train.heat",
+      "by": "train",
+      "text": "Heat stays between turns and costs nothing to hold. Heat and Drag are gone when the fight ends.",
+      "kind": "behaviour",
+      "examples": [
+        "heat-stays"
+      ]
+    },
+    {
+      "id": "train.spend",
+      "by": "train",
+      "text": "A card that spends Heat, Block or a Cinder you do not have does nothing, unless it says what it does without.",
+      "kind": "behaviour",
+      "examples": [
+        "spend-short"
+      ]
+    },
+    {
+      "id": "train.foes",
+      "by": "train",
+      "text": "Foes act on the train. A foe ahead lays Drag. A foe alongside hits the car its intent names. A foe aboard climbs onto a car.",
+      "kind": "behaviour",
+      "examples": [
+        "ahead-lays-drag",
+        "alongside-hits-car",
+        "aboard-boards"
+      ]
+    },
+    {
+      "id": "train.car-hit",
+      "by": "train",
+      "text": "A hit on a car meets your Block. If any of it gets past, the car takes up to 10 of it and is knocked loose, and you take the rest.",
+      "kind": "exact",
+      "examples": [
+        "hit-held",
+        "hit-past",
+        "alongside-hits-car"
+      ],
+      "edge": "A hit aimed at a car that has already left lands on you, where a hook or a Devil's pull with no car takes nothing and a boarder climbs onto the car nearest the one named: a hit is damage and always lands somewhere, a hook or a pull takes a car, and a boarder needs one to stand on (alongside-hits-car, aboard-boards)."
+    },
+    {
+      "id": "train.smoke",
+      "by": "train",
+      "text": "A foe in the smoke hides its intent until something hits it this turn.",
+      "kind": "exact",
+      "examples": [
+        "smoke-lifts"
+      ]
+    },
+    {
+      "id": "train.end",
+      "by": "train",
+      "text": "The fight ends when the last foe falls, or the Company Town does. Coupled and hooked cards go back into your deck.",
+      "kind": "behaviour",
+      "examples": [
+        "town-falls",
+        "cars-home"
+      ]
+    },
+    {
+      "id": "train.pick-up-cap",
+      "by": "train",
+      "text": "A Pick-up at eight flatcars brings no flatcar. Its riders pay you 15 scrip instead.",
+      "kind": "exact",
+      "examples": [
+        "pick-up-cap"
+      ],
+      "edge": "A Pick-up stops at the cap of eight and pays scrip, where Long Siding's two flatcars go past the cap: the fitting pays for them with a card fewer drawn each turn, and a Pick-up costs nothing."
+    },
+    {
+      "id": "train.back-car",
+      "by": "train",
+      "text": "Once the Hangman takes your back car, your train is a flatcar short until you beat the Hangman Express.",
+      "kind": "exact",
+      "examples": [
+        "back-car-taken",
+        "back-car-home"
+      ]
+    },
+    {
+      "id": "train.offer",
+      "by": "train",
+      "text": "The Offer pays you the shop's price for the card you leave on the siding. That card is gone for the run.",
+      "kind": "behaviour",
+      "examples": [
+        "offer-pays",
+        "offer-left"
+      ],
+      "edge": "The Offer takes a card from the deck as the shop's removal does: never the deck's last attack, a card its definition keeps, or a card that never leaves. It also takes no junk, which the shop's removal takes when the junk can leave: the Devil pays for a car, and junk is worth none."
+    },
+    {
+      "id": "train.berth",
+      "by": "train",
+      "text": "A Berth's card starts each fight on top of your draw pile. After your first draw it couples free on its flatcar, so its car runs in the fight's first pass.",
+      "kind": "exact",
+      "examples": [
+        "berth-turn-one"
+      ]
+    },
+    {
+      "id": "ash.throw",
+      "by": "ash",
+      "text": "A highball throws one Cinder for each car that ran in it. They land on top of your draw pile at the start of your next turn, before you draw.",
+      "kind": "pile",
+      "examples": [
+        "cinders-on-top",
+        "cinders-shuffle"
+      ],
+      "shuffle": "cinders-shuffle"
+    },
+    {
+      "id": "ash.burn",
+      "by": "ash",
+      "text": "A Cinder still in your hand when your turn ends burns away: at the start of your next turn it is gone and you lose 2 health.",
+      "kind": "exact",
+      "examples": [
+        "cinder-burns"
+      ]
+    },
+    {
+      "id": "ash.gone",
+      "by": "ash",
+      "text": "Cinders are gone when the fight ends.",
+      "kind": "behaviour",
+      "examples": [
+        "cinders-gone"
+      ]
+    },
+    {
+      "id": "ash.apart",
+      "by": "ash",
+      "text": "The ash never touches the train: it costs you cards in your next hand and health, never a car, Heat or Drag.",
+      "kind": "behaviour",
+      "examples": [
+        "ash-apart"
+      ]
+    }
+  ],
+  "promises": [
+    {
+      "n": 1,
+      "text": "Every card in hand can be played, or laid on any free flatcar, for the same cost and never less than 1 (LN214).",
+      "rules": [
+        "train.lay"
+      ],
+      "examples": [
+        "play-or-lay",
+        "lay-floor"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "A laid card is only marked until the whistle: naming it in the end of the turn changes nothing of the fight before the whistle, and an end of the turn without it couples nothing.",
+      "rules": [
+        "train.lay",
+        "train.whistle"
+      ],
+      "examples": [
+        "marked-until-whistle"
+      ]
+    },
+    {
+      "n": 3,
+      "text": "At the whistle the laid cards couple and each fires once, in flatcar order.",
+      "rules": [
+        "train.whistle"
+      ],
+      "examples": [
+        "whistle-order"
+      ]
+    },
+    {
+      "n": 4,
+      "text": "A coupled card is out of the draw for the fight and back in the deck after it (LN218).",
+      "rules": [
+        "train.coupled"
+      ],
+      "examples": [
+        "coupled-out-of-draw",
+        "couple-twice"
+      ]
+    },
+    {
+      "n": 5,
+      "text": "At each turn's start, after the draw, every coupled car fires once, from flatcar 1 to the last, and a card a car draws lands in this turn's hand (LN215).",
+      "rules": [
+        "train.run"
+      ],
+      "examples": [
+        "run-order",
+        "drawn-into-hand"
+      ]
+    },
+    {
+      "n": 6,
+      "text": "A car a boarder stands on does not fire. The rearmost coupled cars, as many as the Drag, do not fire.",
+      "rules": [
+        "train.sit-out"
+      ],
+      "examples": [
+        "boarder-sits",
+        "drag-two"
+      ]
+    },
+    {
+      "n": 7,
+      "text": "An activation fires a car at that moment; in one chain a card sets a given car firing at most once, and a car a Coupling Rod fired fires no Coupling Rod.",
+      "rules": [
+        "train.again"
+      ],
+      "examples": [
+        "double-shift",
+        "two-shifts",
+        "rod-fires-no-rod"
+      ]
+    },
+    {
+      "n": 8,
+      "text": "Heat stays between turns and costs nothing by itself; a spender with too little Heat spends none.",
+      "rules": [
+        "train.heat",
+        "train.spend"
+      ],
+      "examples": [
+        "heat-stays",
+        "spend-short"
+      ]
+    },
+    {
+      "n": 9,
+      "text": "A highball costs 2 energy, runs the whole train again at the whistle, ignores Drag and clears it.",
+      "rules": [
+        "train.highball"
+      ],
+      "examples": [
+        "highball-runs-all"
+      ]
+    },
+    {
+      "n": 10,
+      "text": "A highball's Cinders, one for each car that ran in it, are on top of the next draw. A Cinder in the hand at the whistle burns away and costs 2 health at the next turn's start. Cinders are gone when the fight ends.",
+      "rules": [
+        "ash.throw",
+        "ash.burn",
+        "ash.gone"
+      ],
+      "examples": [
+        "cinders-on-top",
+        "cinder-burns",
+        "cinders-gone"
+      ]
+    },
+    {
+      "n": 11,
+      "text": "The ash changes nothing of the train: it bills only through the draw pile, an exhaust and a loss of health.",
+      "rules": [
+        "ash.apart"
+      ],
+      "examples": [
+        "ash-apart"
+      ]
+    },
+    {
+      "n": 12,
+      "text": "A hit on a car meets Block; if any of it passes, the car takes up to its Hold of it and is knocked loose, its card goes to the discard pile, and Daisy takes the rest.",
+      "rules": [
+        "train.car-hit"
+      ],
+      "examples": [
+        "hit-held",
+        "hit-past"
+      ]
+    },
+    {
+      "n": 13,
+      "text": "Dead Man's Switch fires every other car when it is knocked loose, hooked or uncoupled.",
+      "rules": [
+        "train.leaves"
+      ],
+      "examples": [
+        "switch-fires-all",
+        "switch-uncoupled"
+      ]
+    },
+    {
+      "n": 14,
+      "text": "Each of the owner's eight does what his words say when coupled, and its Coupled face reads his words.",
+      "rules": [],
+      "examples": [],
+      "test": "test/acts.test.ts: promise 14: each of the owner's eight does what his words say when coupled"
+    },
+    {
+      "n": 15,
+      "text": "No rule fires on an announced turn, and no count on the screen counts down.",
+      "rules": [],
+      "examples": [],
+      "test": "test/game.test.ts: promise 15: no foe's move, wave, close or rule of the pack reads a turn's number, and no intent or rule names one or counts down"
+    },
+    {
+      "n": 16,
+      "text": "What the whistle will fire is shown before it is blown, and the whistle fires that.",
+      "rules": [
+        "train.whistle"
+      ],
+      "examples": [
+        "forecast-is-whistle"
+      ]
+    },
+    {
+      "n": 17,
+      "text": "Lingering earns nothing: Heat, Cinders, Drag and the cars are gone when the fight ends, and nothing pays for its length.",
+      "rules": [],
+      "examples": [],
+      "test": "test/module.test.ts: promise 17: lingering earns nothing: Heat, Cinders, Drag and the cars are gone when the fight ends"
+    },
+    {
+      "n": 18,
+      "text": "Every state a foe can drive the train into has an answer the player always holds: Drag, a highball; a boarder, the train's hits; a car lost, its card comes round again; the hook, its car's fall; the Company Town's models, an attack played at the Town.",
+      "rules": [],
+      "examples": [],
+      "test": "test/game.soak.test.ts: promise 18: no fight of the fourteen is left at the cap: by the greedy player on 40 dev seeds, by the searching player on 20"
+    },
+    {
+      "n": 19,
+      "text": "A hidden intent shows once its foe is hit this turn.",
+      "rules": [
+        "train.smoke"
+      ],
+      "examples": [
+        "smoke-lifts"
+      ]
+    },
+    {
+      "n": 20,
+      "text": "Felling the Company Town ends the fight: its models leave with it.",
+      "rules": [
+        "train.end"
+      ],
+      "examples": [
+        "town-falls"
+      ]
+    },
+    {
+      "n": 21,
+      "text": "A Berth's card starts each fight on top of the draw pile and couples free on its flatcar after the first draw, so its car runs on turn 1.",
+      "rules": [
+        "train.berth"
+      ],
+      "examples": [
+        "berth-turn-one"
+      ]
+    },
+    {
+      "n": 22,
+      "text": "A Pick-up brings one flatcar, to the cap of eight; at the cap its riders pay scrip instead.",
+      "rules": [
+        "train.cars",
+        "train.pick-up-cap"
+      ],
+      "examples": [
+        "pick-up",
+        "pick-up-cap"
+      ]
+    },
+    {
+      "n": 23,
+      "text": "From the scene The Back Car until the Hangman Express is beaten, the train is a flatcar short.",
+      "rules": [
+        "train.back-car"
+      ],
+      "examples": [
+        "back-car-taken",
+        "back-car-home"
+      ]
+    },
+    {
+      "n": 24,
+      "text": "The Offer pays the shop's price for the card left on the siding, and the card is gone for the run.",
+      "rules": [
+        "train.offer"
+      ],
+      "examples": [
+        "offer-pays"
+      ]
+    }
+  ]
+}

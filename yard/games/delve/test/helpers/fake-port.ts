@@ -46,14 +46,14 @@ export type FakeFight = {
   // ---- A3 r1: what the pool's verbs read and write in the fake (each verb also records a `pool` call) ----
   /** Stacks of each status on each unit, keyed "<foe uid or wren>:<status>". */
   readonly stacks: Map<string, number>;
-  /** Cards in the discard pile, oldest first, for `fromDiscard`. */
-  readonly discard: { readonly uid: number; readonly card: string; readonly tier: Tier }[];
   /** Ore in the pack, all metals. */
   ore: number;
   /** The cards in the hand, left to right (types.ts `InHand`): none until a test gives them. */
   hand: InHand[];
   /** The noise's marks this fight. */
   marks: number;
+  /** The arrivals told and not yet in, and how many of them were never held back. */
+  called: { n: number; fresh: number };
   /** The foes that arrived this fight. */
   readonly arrived: FoeRef[];
 };
@@ -123,13 +123,7 @@ export function fakeFight(foes: readonly { readonly hp?: number; readonly night?
         return had;
       },
       wrenGuard: () => f.guard,
-      fromDiscard: (pick) => {
-        const i = f.discard.findIndex((d) => pick(d.card));
-        if (i < 0) return null;
-        const [got] = f.discard.splice(i, 1);
-        pool("fromDiscard", got!.uid);
-        return got!;
-      },
+      backNext: (card) => pool("backNext", card),
       reveal: () => pool("reveal"),
       drawNext: (n) => pool("drawNext", n),
       hand: () => f.hand,
@@ -153,14 +147,15 @@ export function fakeFight(foes: readonly { readonly hp?: number; readonly night?
         pool("spendOre", n);
         return true;
       },
-      guardStays: () => pool("guardStays"),
       reachToWalls: () => pool("reachToWalls"),
       marks: () => f.marks,
       hush: (n) => pool("hush", n),
+      called: () => f.called,
+      holdBack: () => pool("holdBack"),
       arrived: () => f.arrived.filter((a) => f.foes.some((x) => x.uid === a && x.hp > 0)),
     },
     stacks: new Map(),
-    discard: [],
+    called: { n: 0, fresh: 0 },
     hand: [],
     ore: 0,
     marks: 0,
