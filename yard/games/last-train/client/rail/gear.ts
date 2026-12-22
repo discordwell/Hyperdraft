@@ -17,7 +17,8 @@ export const AXLES = [501, 671, 839, 1004] as const;
 type Part = keyof typeof CUTS;
 type Sheet = Record<Part, Texture>;
 type Paint = (part: Part, x: number, y: number, scale?: number) => Sprite;
-type Run = (g: Going, at: Standing, pose: string) => void;
+/** Moves a figure's gear on; true when it has drawn the figure whole. */
+type Run = (g: Going, at: Standing, pose: string) => boolean | void;
 
 // Integrate the rail in a foe's own pixels. Pulling the camera back mustn't rewind a wheel.
 function odometer(width: number) {
@@ -278,7 +279,7 @@ export function makeGear(): Gear {
   return {
     dress(who, art, layer, g) {
       layer.visible = g.moving && source !== undefined;
-      if (!layer.visible) return;
+      if (!layer.visible) return false;
       let rig = rigs.get(layer);
       if (!rig || rig.art !== art.art) {
         for (const child of layer.removeChildren()) child.destroy({ children: true });
@@ -293,14 +294,12 @@ export function makeGear(): Gear {
         rig = { art: art.art, run: assemble(paint, group, art.art) };
         rigs.set(layer, rig);
       }
-      if (rig.run === null) return;
+      if (rig.run === null) return false;
       for (let i = 0; i < g.standing.length; ++i) {
         const at = g.standing[i]!;
-        if (at.id === who) {
-          rig.run(g, at, art.pose);
-          return;
-        }
+        if (at.id === who) return rig.run(g, at, art.pose) === true;
       }
+      return false;
     },
     destroy() {
       image.onload = null;

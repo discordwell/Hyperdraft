@@ -466,7 +466,7 @@ export class StageApp {
       v.draw(r, s, this.fills, this.deps.table.pool);
       if (this.scenery !== null) {
         const on = v.dress();
-        if (on !== null) this.scenery.dress(r.who, { art: r.art, pose: s.pose, w: on.pose.width, h: on.pose.height }, on.layer);
+        if (on !== null) v.bare(this.scenery.dress(r.who, { art: r.art, pose: s.pose, w: on.pose.width, h: on.pose.height }, on.layer));
       }
       v.root.zIndex = depthOf(s.ground, r.who === lit, t < r.homing);
       spots.set(r.who, v.spot(s, r));

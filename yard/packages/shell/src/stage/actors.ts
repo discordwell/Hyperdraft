@@ -577,6 +577,11 @@ export class ActorView {
     return { pose: art, layer: this.over };
   }
 
+  /** Whether the scenery's layer has the whole figure in it this frame (`Scenery.dress`), its own drawing left out. */
+  bare(all: boolean): void {
+    this.body.renderable = !all;
+  }
+
   /** Whether a fallen figure is drawn draining now: its body masked to the part still standing. */
   draining(): boolean {
     return this.fig.mask != null;

@@ -191,7 +191,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       return f === undefined ? null : carryOf(f);
     },
     dress(who, at, layer) {
-      if (going !== null) gear.dress(who, at, layer, going);
+      return going !== null && gear.dress(who, at, layer, going);
     },
     camera: () => camera,
     destroy() {

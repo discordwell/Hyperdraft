@@ -62,9 +62,9 @@ export type Land = {
   destroy(): void;
 };
 
-/** The running gear: wheels, rods and whatever carries a foe on the rails, on each figure's own drawing. */
+/** The running gear: wheels, rods and whatever carries a foe on the rails, on each figure's own drawing; true for one it draws whole. */
 export type Gear = {
-  dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, g: Going): void;
+  dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, g: Going): boolean;
   destroy(): void;
 };
 
