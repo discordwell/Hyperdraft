@@ -72,7 +72,7 @@ const SIZES = [...SIZE_GRID.map(([w, h]) => ({ form: "desk" as const, w, h })), 
 
 describe("a look at her deck", () => {
   it("is one panel, each card it shows in the game's own face over one press that takes it, and says where the others go", () => {
-    for (const [card, n, line] of [["goatfish", 2, "Take one card. The other goes to the bottom of your deck."], ["pick-through", 4, "Take one card. The others go to the bottom of your deck."]] as const) {
+    for (const [card, n, line] of [["goatfish", 2, "Take one card. The other goes to the bottom of your deck."], ["feather_star", 3, "Take one card. The others go to your spent pile."]] as const) {
       const s = looking(card);
       const obs = engine.observe(s) as PgObs;
       const keys = engine.legal(obs).filter((l) => (l.key as string).startsWith("scryPlace:"));
@@ -102,12 +102,12 @@ describe("a look at her deck", () => {
   });
 
   it("stands over the hand's top at every size of both forms, its cards tall enough for their words", () => {
-    const s = looking("pick-through");
+    const s = looking("feather_star");
     const m = storeOf(s).getSnapshot().model;
     for (const { form, w, h } of SIZES) {
       const box = boxOf(w, h, form);
       const at = `${form} ${w}x${h}`;
-      const r = takeLayout(box, 4);
+      const r = takeLayout(box, 3);
       const l = layoutFor(m, box)!;
       expect(r.top + r.height, `${at}: clear of the hand`).toBeLessThanOrEqual(l.hand.y + 2);
       expect(r.left, at).toBeGreaterThanOrEqual(0);

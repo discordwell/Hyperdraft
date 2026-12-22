@@ -99,6 +99,8 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "picked-bones": [[{ floor: ["goatfish"], hand: ["cannonball"] }, (w) => w.cast("cannonball", { name: ["goatfish"] }), { food: 2 + 1 }]],
   // The first time a follower sinks each turn, the hunter takes 2.
   "rusty-bell": [[{ floor: ["goatfish", "goatfish"], hand: ["cannonball", "cannonball"] }, (w) => w.cast("cannonball", { name: ["goatfish"] }).cast("cannonball", { name: ["goatfish"] }), { dealt: 1 + 2 + 1 }]],
+  // Each fight starts with the two dearest followers you left at home in your spent pile. (A trick is none.)
+  "whale-rib": [[{ first: "dealt", home: ["krill", "wreckfish", "nip", "coelacanth"] }, nothing, { spent: ["coelacanth", "wreckfish"] }]],
   // Followers that join from your spent pile are Quick and have grown 2.
   "rib-cage": [[{ hand: ["boil-up"], spent: ["vent-shrimp"] }, (w) => w.cast("boil-up").end([["vent-shrimp", "s"]]), { dealt: 6 + 3 }]],
   // Once a fight, as your turn starts, the biggest follower to sink last round joins again.

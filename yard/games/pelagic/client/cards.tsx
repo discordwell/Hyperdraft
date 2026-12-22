@@ -8,6 +8,7 @@ import type { CardDef, CardFaceView, CardId } from "../../../packages/core/src/i
 import { mechCardHead, mechCardText, tierMark } from "../../../packages/core/src/index.ts";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import type { HandView } from "../mechanics/fall/observe.ts";
 import { cardOf, faceAt } from "../mechanics/fall/data.ts";
 import type { CardHead, CardKind, Colour, ManaCost, PgFace } from "./shape.tsx";
 import { ART } from "./shape.tsx";
@@ -75,6 +76,9 @@ export function faceOf(c: CardFaceView, uid: number): PgFace {
     card: c.card,
   };
 }
+
+/** The face with what the card counts now, small after its words, as the pack writes a number it says itself ("(3 now)"). */
+export const withCounts = (f: PgFace, counts: HandView["counts"]): PgFace => (counts.length === 0 ? f : { ...f, text: `${f.text} (${counts.map((c) => `${c.n} ${c.says}`).join(", ")})` });
 
 /** The head a face carries: the one place the shell's face is read as Pelagic's (ask T7-face-head). */
 export function headOfFace(f: CardFace): CardHead | null {

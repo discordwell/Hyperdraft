@@ -23,6 +23,7 @@ import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, 
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { Body, EatView, FallView, FollowerView, KinView } from "../mechanics/fall/observe.ts";
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
+import type { DeckView } from "../mechanics/fall/home.ts";
 import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
 import { parsePayload, payloadText } from "../mechanics/types.ts";
 
@@ -283,8 +284,8 @@ export type Ahead = {
   readonly verdict: "wins" | "dies" | null;
 };
 
-/** Between fights: the settings with their `now`, taken by key (core lists them outside `legal`; this client's `legal` adds them, so each has its control), and her sources in words, which follow her deck by themselves (mechanics/fall/button.ts `sourcesLine`). */
-export type GangView = { readonly settings: readonly SettingView[]; readonly sources: string };
+/** Between fights: the settings with their `now`, taken by key (core lists them outside `legal`; this client's `legal` adds them, so each has its control). */
+export type GangView = { readonly settings: readonly SettingView[] };
 
 /** The pack's observation, and the client's readings beside it. `turn` and `gang` are null where they do not apply. */
 export type PgObs = Observation & {
@@ -292,6 +293,8 @@ export type PgObs = Observation & {
   /** The turn as she has planned it, a look at the deck waiting or not; null off her turn (turn.tsx `planned`). */
   readonly plan: { readonly draft: FallPayload; readonly blocks: readonly KinBlock[]; readonly outcome: Outcome | null } | null;
   readonly gang: GangView | null;
+  /** Her cards, who goes down and who stays home (mechanics/fall/home.ts `deckView`), on every page of a run; null for an observation read with no run beside it. */
+  readonly deck: DeckView | null;
 };
 
 /** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does. */
@@ -324,7 +327,12 @@ export type Local = {
    * this turn: UNDO says it where it stands while nothing is left to take back (undo.tsx; the owner, 2026-12-21).
    */
   readonly kept: Kept | null;
+  /** Who went home and who came back by themselves, told under the bar until she travels on (deck.tsx). */
+  readonly went: Went | null;
 };
+
+/** The cards a step sent home, and those it brought back into the deck, by uid. */
+export type Went = { readonly out: readonly number[]; readonly back: readonly number[] };
 
 /**
  * What a step showed that keeps it from undo: a card drawn, cards seen (a look at the pile), the pile shuffled, a move
@@ -487,12 +495,13 @@ export const ZONE = { hand: "hand", draw: "draw", discard: "discard", exhausted:
  * `data-drop`: where a drag lands. `stage` takes a card that names nothing (a source, a follower, an untargeted trick);
  * `e<uid>`, `f<id>`, `s<uid>`, `c<uid>` a card on the foe, the follower, the laid source or the card it names; `way:<way>`
  * one that may come whole or young; `maren` a card given her as ink, `pearl:<colour>` the colour of one that has none;
- * `act` a follower's Act; `place:<order>` a follower: the attack zone, the water behind Maren, the seabed, the hand's
+ * `pool` a source over her mana, as good as the water; `act` a follower's Act; `place:<order>` a follower: the attack zone, the water behind Maren, the seabed, the hand's
  * band, a lane of the hunt's (the owner, 2026-12-21: "I see a single box, I place my guys in the box").
  */
 export const DROP = {
   stage: "stage",
   maren: "maren",
+  pool: "pool",
   foe: (uid: number) => `e${uid}`,
   follower: (id: number) => `f${id}`,
   source: (uid: number) => `s${uid}`,

@@ -36,14 +36,22 @@ export function cardWeight(game: Game, run: RunState, card: CardId, colours: Rea
   return lean(data, colours) * (owns ? fallTuning(game).offers.bristlemouth : 1);
 }
 
-/** The builds she owns enough cards of, each with how many. The cards she started with count for none. */
+const starts = new WeakMap<Game, ReadonlySet<Build>>();
+/** The builds some card in the game starts. A card names all it is good in, those too whose own cards are not in the game yet. */
+function buildsIn(game: Game): ReadonlySet<Build> {
+  let known = starts.get(game);
+  if (known === undefined) starts.set(game, (known = new Set(Object.values(game.content.cards).flatMap((c) => ((d) => (d?.starts === true ? d.builds.slice(0, 1) : []))(cardOf(game, c.id))))));
+  return known;
+}
+
+/** The builds she owns enough cards of, each with how many. The cards she started with count for none, and no build that nothing in the game starts. */
 export function buildsHeld(game: Game, run: RunState): readonly { readonly build: Build; readonly n: number }[] {
   const n = new Map<Build, number>();
   for (const inst of deckCards(run)) {
     if (cardDef(game.content, inst.card).rarity === "starter") continue;
     for (const b of cardOf(game, inst.card)?.builds ?? []) n.set(b, (n.get(b) ?? 0) + 1);
   }
-  return [...n].filter(([, k]) => k >= fallTuning(game).offers.of).map(([build, k]) => ({ build, n: k })).sort((a, b) => (a.build < b.build ? -1 : 1));
+  return [...n].filter(([b, k]) => k >= fallTuning(game).offers.of && buildsIn(game).has(b)).map(([build, k]) => ({ build, n: k })).sort((a, b) => (a.build < b.build ? -1 : 1));
 }
 
 /** The page's own rolls (core `OfferPlace.roll`), each a number of its own. */

@@ -1,6 +1,5 @@
-// Ask beast T5-shop-remove-ends: taking a card out at the shop ended the visit with no word, where it left nothing to
-// do (core run/fence.ts `leaveIfOneWay`). The cleaners' clean-out says "Ends your visit" exactly where the engine's
-// step ends it.
+// Ask beast T5-shop-remove-ends: paying the cleaners for their work ended the visit with no word, where it left nothing to
+// do (core run/fence.ts `leaveIfOneWay`). Their practice says "Ends your visit" exactly where the engine's step ends it.
 
 import { describe, expect, it } from "vitest";
 import type { FenceView, GameState } from "../../../../packages/core/src/index.ts";
@@ -10,8 +9,7 @@ import { game } from "../../content/index.ts";
 import { STOP } from "../../content/keys.ts";
 import client from "../index.tsx";
 import type { PgState } from "../shape.tsx";
-import { removalEnds } from "../shop.tsx";
-
+import { PRACTISE, PRACTISE_WORDS, practiceEnds } from "../practise.tsx";
 
 /** The client's state holding a pack's state (the engine's `pack.enter`: the draft proposed). */
 function enter(s: GameState): PgState {
@@ -46,32 +44,32 @@ const fenceOf = (s: GameState): FenceView => {
 };
 const page = (s: GameState): string => renderState(client, enter(s), [1440, 900]);
 
-/** Whether the engine's step taking card `uid` out leaves the cleaners. */
-function leaves(s: GameState, uid: number): boolean {
-  const l = legalActions(game, s).find((x) => x.action.t === "removeCard" && x.action.card === uid);
-  if (l === undefined) throw new Error(`no removal of ${uid}`);
+/** Whether the engine's step practising by this key leaves the cleaners. */
+function leaves(s: GameState, key: string): boolean {
+  const l = legalActions(game, s).find((x) => x.key === key);
+  if (l === undefined) throw new Error(`no ${key}`);
   const r = step(game, s, l.action);
-  if (!r.ok) throw new Error("the removal was refused");
+  if (!r.ok) throw new Error("the practice was refused");
   return r.state.screen.screen !== "fence";
 }
 
-describe("a removal that ends the cleaners' visit", () => {
+describe("a practice that ends the cleaners' visit", () => {
   it("is said exactly where the engine's step ends the visit", () => {
     const met = new Set<boolean>();
     for (const n of [1, 4, 7]) {
       const base = atShop(n);
       const f = fenceOf(base);
+      const price = client.engine.observe(enter(base)).deck!.practice;
       const cheapest = Math.min(...f.cards.map((c) => c.price), ...f.relics.map((r) => r.price));
-      for (const gold of [f.removalPrice, f.removalPrice + cheapest]) {
+      for (const gold of [price, price + cheapest]) {
         const s = withGold(base, gold);
-        const uids = legalActions(game, s).flatMap((l) => (l.action.t === "removeCard" ? [l.action.card as number] : []));
-        expect(uids.length).toBeGreaterThan(0);
-        const said = removalEnds(f, gold);
-        for (const uid of uids) expect(said, `card ${uid} at ${gold} catch`).toBe(leaves(s, uid));
-        expect(page(s).includes('data-removal-ends="true"'), `at ${gold} catch`).toBe(said);
+        const keys = legalActions(game, s).flatMap((l) => ((l.key as string).startsWith(PRACTISE) ? [l.key as string] : []));
+        expect(keys.length).toBeGreaterThan(0);
+        const said = practiceEnds(client.engine.observe(enter(s)));
+        for (const key of keys) expect(said, `${key} at ${gold} catch`).toBe(leaves(s, key));
+        expect(page(s).includes(PRACTISE_WORDS.ends), `at ${gold} catch`).toBe(said);
         met.add(said);
       }
-      expect(removalEnds({ ...f, removalUsed: true }, f.removalPrice)).toBe(false);
     }
     expect(met.size).toBe(2);
   });

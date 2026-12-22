@@ -31,9 +31,12 @@ import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
 import { terms } from "../wiki/terms.ts";
 import { FALL } from "../mechanics/types.ts";
+import { p } from "../skin/palette.ts";
 import { RunBar, barHeight } from "./bar.tsx";
 import { faceOf, upgradesOf } from "./cards.tsx";
+import { StaysHome } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
+import { Pass } from "./pass.tsx";
 import type { GlyphName, Model, PgFace, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, VALUE, pageObs, placeOf } from "./shape.tsx";
 
@@ -135,7 +138,7 @@ export function stopLayout(box: DesignBox, o: Observation | null, foot: boolean)
 
 /**
  * The faces of `n` things offered on this page: on a desk, the largest at which all of them stand in the body at once,
- * between the printed size and `LARGE_H`; a deck too long for that takes the smallest of those (a step larger on a wide
+ * between the printed size and `LARGE_H`; a deck too long for that takes the printed size (a step larger on a wide
  * desk), and the body scrolls. `under`: what else the body holds beside them, in px; `each`: what stands under each
  * card; `pair`: each is two faces with an arrow between.
  */
@@ -143,15 +146,14 @@ export function facesFor(box: DesignBox, l: StopLayout, n: number, opts: { reado
   if (box.form === "phone") return l.card;
   const w = l.body.w - 2 * l.pad;
   const h = l.body.h - 2 * l.pad - l.head - l.gap - (opts.under ?? 0);
-  const least = isWide(box) ? 256 : CARD.h;
-  for (let face = LARGE_H; face > least; face -= 4) {
+  for (let face = LARGE_H; face >= CARD.h; face -= 4) {
     const size = sized(face);
     const across = (opts.pair === true ? 2 * size.w + PAIR_ROOM : size.w) + l.gap;
     const down = face + (opts.each ?? 0) + l.gap;
     const rows = Math.ceil(n / Math.max(1, Math.floor((w + l.gap) / across)));
     if (across - l.gap <= w && rows * down - l.gap <= h) return size;
   }
-  return sized(least);
+  return sized(isWide(box) ? 256 : CARD.h);
 }
 /** A pair's arrow, its gaps and its button's edge, beside its two faces. */
 const PAIR_ROOM = 44;
@@ -409,7 +411,7 @@ export function Reward(props: Props) {
   const l = stopLayout(props.box, o, on !== null || others.length > 0);
   const foot = on === null && others.length === 0 ? null : (
     <Foot box={props.box} others={others}>
-      {on !== null && (card ? <MoveOn k={on} word={STOP_WORDS.skip} moveOn="skip" tip={STOP_WORDS.skipTip} box={props.box} /> : <MoveOn k={on} word={STOP_WORDS.leave} moveOn="leave" tip={STOP_WORDS.leaveKeepsakes} box={props.box} />)}
+      {on !== null && (choice.choice === "card" && choice.pass !== undefined ? <Pass k={on} pays={choice.pass} tap={l.tap} /> : card ? <MoveOn k={on} word={STOP_WORDS.skip} moveOn="skip" tip={STOP_WORDS.skipTip} box={props.box} /> : <MoveOn k={on} word={STOP_WORDS.leave} moveOn="leave" tip={STOP_WORDS.leaveKeepsakes} box={props.box} />)}
     </Foot>
   );
   return (
@@ -555,6 +557,7 @@ function Pair(props: { readonly was: CardView; readonly up: CardView; readonly k
         <span aria-hidden="true" className="display">
           →
         </span>
+        <StaysHome uid={props.was.uid} />
         <Card face={faceOf(props.up, -props.up.uid)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
       </ActionButton>
     </span>
@@ -644,6 +647,46 @@ const MET: Readonly<Record<string, string>> = {
   "a3-walkers": "kit_pigs",
 };
 
+/** The cords of the ghost net: a slack mesh hung from two points, torn at one side and ragged at its foot. */
+const CORDS = ((): { readonly mesh: string; readonly rope: string; readonly floats: readonly (readonly [number, number])[] } => {
+  const at = (u: number, v: number): readonly [number, number] => [
+    18 + 264 * u + 9 * v * Math.sin(5 * v + 2.2 * u) - 26 * v * (u - 0.5),
+    16 + 30 * Math.sin(Math.PI * u) + 6 * u + v * (142 + 20 * Math.sin(6.5 * u + 0.6)),
+  ];
+  const point = (u: number, v: number) => at(u, v).map((n) => n.toFixed(1)).join(" ");
+  const torn = (u: number, v: number) => ((u - 0.8) / 0.15) ** 2 + ((v - 0.62) / 0.24) ** 2 < 1;
+  const [across, down, fine] = [11, 7, 6];
+  let mesh = "";
+  for (const way of [1, -1])
+    for (let k = -down; k <= across + down; k++) {
+      let drawing = false;
+      for (let i = 0; i <= down * fine; i++) {
+        const v = i / (down * fine);
+        const u = (k + (way * i) / fine) / across;
+        const here = u >= 0 && u <= 1 && !torn(u, v) && v < 0.88 + 0.12 * Math.sin(k * 2.4);
+        if (here) mesh += `${drawing ? "L" : "M"}${point(u, v)}`;
+        drawing = here;
+      }
+    }
+  const along = Array.from({ length: 25 }, (_, i) => i / 24);
+  return { mesh, rope: along.map((u, i) => `${i === 0 ? "M" : "L"}${point(u, 0)}`).join(""), floats: [0.08, 0.25, 0.42, 0.58, 0.75, 0.92].map((u) => at(u, 0)) };
+})();
+
+/** The old net the fish of The Ghost Net hang in, over their picture. */
+function GhostNet() {
+  return (
+    <svg viewBox="0 0 300 200" preserveAspectRatio="none" fill="none" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+      <path d={CORDS.mesh} stroke={p.ink} strokeOpacity={0.55} strokeWidth={2.6} transform="translate(0.8 1.2)" />
+      <path d={CORDS.mesh} stroke={p.cream} strokeWidth={1.3} />
+      <path d={CORDS.rope} stroke={p.ink} strokeOpacity={0.6} strokeWidth={5} />
+      <path d={CORDS.rope} stroke={p.cream} strokeWidth={3} />
+      {CORDS.floats.map(([x, y]) => (
+        <ellipse key={x} cx={x} cy={y} rx={7} ry={4.6} fill={p.drift} stroke={p.ink} strokeWidth={1.2} />
+      ))}
+    </svg>
+  );
+}
+
 /**
  * An Unknown (screens.json "Event"): a picture, a line or two, and two or three ways, each saying on its button what it
  * costs and what it gives (LN2045). A way that asks a card shows the cards to pick from next; a practice shows each
@@ -668,8 +711,9 @@ export function Unknown(props: Props) {
       {now !== null && (
         <div className="row" style={{ gap: l.gap * 1.5, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", width: "100%", maxWidth: wide ? 1120 : 880 }}>
           {met !== undefined && (
-            <span aria-hidden="true" data-region="met" style={{ width: Math.round(tall * 1.5), height: tall, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
+            <span aria-hidden="true" data-region="met" style={{ width: Math.round(tall * 1.5), height: tall, flex: "none", borderRadius: "var(--radius)", overflow: "hidden", position: "relative" }}>
               <Art artKey={ART.card(met)} w={2 * tall} h={tall} fit="cover" />
+              {now?.piece === "a1-net" && <GhostNet />}
             </span>
           )}
           <div className="col" style={{ gap: l.gap, alignItems: now.step === null ? "stretch" : "center", minWidth: 0, flex: "1 1 auto", maxWidth: wide ? 620 : 520 }}>
@@ -715,7 +759,7 @@ function WayButton(props: { readonly w: Way; readonly tap: number; readonly phon
 }
 
 /** An Unknown's practice: each card beside what it becomes, as the Rest's practice shows it. */
-function StepPairs(props: { readonly cards: readonly StepCard[]; readonly size: Size; readonly gap: number }) {
+export function StepPairs(props: { readonly cards: readonly StepCard[]; readonly size: Size; readonly gap: number }) {
   return (
     <div className="row" data-zone="unknown" style={{ gap: props.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
       {props.cards.map((c) => {
@@ -741,6 +785,7 @@ function PracticePair(props: { readonly was: CardView; readonly up: PgFace; read
         <span aria-hidden="true" className="display">
           →
         </span>
+        <StaysHome uid={props.was.uid} />
         <Card face={props.up} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
       </ActionButton>
     </span>

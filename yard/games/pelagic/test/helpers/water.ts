@@ -8,7 +8,7 @@ import { game } from "../../content/index.ts";
 import { flat } from "./fight.ts";
 import { faceAt, cardOf, idOf } from "../../mechanics/fall/data.ts";
 import { foeMark, kinPower, powerOf, sourcesOf, toughnessOf } from "../../mechanics/fall/floor.ts";
-import { fallOf } from "../../mechanics/state.ts";
+import { fallOf, fallRunOf } from "../../mechanics/state.ts";
 import type { FallState, Follower, Ledger, OrderKind } from "../../mechanics/types.ts";
 import { FALL } from "../../mechanics/types.ts";
 import type { TestHunt } from "./hunt.ts";
@@ -49,6 +49,8 @@ export type Given = {
   readonly deck?: readonly string[];
   readonly spent?: readonly string[];
   readonly sources?: readonly string[];
+  /** Cards of hers left at home, which are in no fight. */
+  readonly home?: readonly string[];
   readonly kin?: readonly string[];
   readonly keepsakes?: readonly string[];
   readonly food?: number;
@@ -95,12 +97,16 @@ export class Water {
       seed: seed(3),
       difficulty: "regular",
       forced: {},
-      deck: [...cards, "source-glow"].map((k) => ({ card: cardId(idOf(read(k).key)), upgraded: read(k).tier === 1, tier: read(k).tier })),
+      deck: [...cards, "source-glow", ...(given.home ?? [])].map((k) => ({ card: cardId(idOf(read(k).key)), upgraded: read(k).tier === 1, tier: read(k).tier })),
       hp: g.content.economy.maxHp,
       gold: 0,
       relics: (given.keepsakes ?? []).map((k) => relicId(idOf(k))),
       flags: [],
     });
+    if (given.home !== undefined) {
+      const home = Object.keys(run.deck).map(Number).sort((a, b) => a - b).slice(-given.home.length);
+      run.mech = { ...run.mech, [FALL]: { ...fallRunOf(run), home } };
+    }
     this.state = { schema: SCHEMA, contentHash: contentHash(g.content), run, screen: { screen: "board" } };
     startEncounter({ game: g, state: this.state, log: createLog(false) }, { caseId: caseId(isOwn(hunt) ? HUNT : idOf(hunt)), soured: false, street: null });
     for (const k of given.kin ?? []) {

@@ -77,8 +77,8 @@ function playPlan(es: EncSim, plan: Plan, counter: SearchCounter): number {
 }
 
 /**
- * Whether a move can be made on this sample as it was on the one it was found on: its card in hand or on the rack, its target standing,
- * and in a game whose modules list moves of their own, their word on it.
+ * Whether a move can be made on this sample as it was on the one it was found on: its card in hand or on the rack, its
+ * target standing, and in a game whose modules list moves of their own, their word on it.
  */
 function holds(es: EncSim, play: Action): boolean {
   if (listsMoves(es.game)) return canMake(es, play);

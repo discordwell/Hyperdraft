@@ -99,6 +99,10 @@ export function floorStatic(es: EncSim, s: FallState, name: string): number {
   }
   return n;
 }
+/** All her followers give of this static together: two that each say "one more" are two more. */
+export function floorSum(es: EncSim, s: FallState, name: string): number {
+  return allMine(s).reduce((n, f) => (wordsNow(es, f).statics === null ? n : n + ownStatic(es, s, f, name)), 0);
+}
 /** The most any follower, kept trick or keepsake of hers gives this static; 0 where none has it. */
 export const anyStatic = (es: EncSim, s: FallState, name: string): number => Math.max(floorStatic(es, s, name), s.kept.length > 0 ? keptStatic(es, s, name) : 0, keepsakeStatic(es, s, name));
 
@@ -146,12 +150,13 @@ export function growthOf(s: FallState, f: Follower): number {
   return top.guests.reduce((n, g) => n + g.growth, top.growth);
 }
 
-export function biggest(es: EncSim, s: FallState, but?: Follower | null): Follower | null {
+/** `eats`: of those that can eat. */
+export function biggest(es: EncSim, s: FallState, but?: Follower | null, eats = false): Follower | null {
   const no = but === undefined || but === null ? null : topOf(s, but);
   let best: Follower | null = null;
   let size = 0;
   for (const f of s.followers) {
-    if (f === no) continue;
+    if (f === no || (eats && eatsNothing(es, s, f))) continue;
     const n = sizeOf(es, s, f);
     if (best === null || n > size || (n === size && f.joined < best.joined)) [best, size] = [f, n];
   }
