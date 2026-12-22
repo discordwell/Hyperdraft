@@ -36,7 +36,10 @@ export function bottle(j: Joint, glass?: T.Material) {
   j.tube(p.ink, [[-2, 5, 0, .45], [0, 4.6, 2, .52], [2, 5, 0, .45]])
 }
 
-export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean) {
+/** Some of Maren's arms laid otherwise than she holds them at rest, by their place in `arms` below. */
+export type Arms = Readonly<Partial<Record<number, Knot[]>>>
+
+export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean | Arms) {
   const dome = j.joint(-4, 9, -4)
   dome.oval(p.rose, -6, 10, -1, 21, 24, 20, .52, 3, p.pink)
   moves.push(({ breath: b, strike: a, recoil: h }) => {
@@ -75,7 +78,8 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean) 
     [[0, -3, 11, 8], [-9, -12, 19, 6.5], [-12, -23, 21, 4.5], [-5, -26, 28, 3.1], [1, -22, 29, 2], [-1, -18, 29, .2]],
   ]
   if (healed) arms[4] = [[14, -1, -1, 6], [24, -2, 2, 5.1], [30, 1, 5, 4.5], [33, 5, 6, 4.3]]
-  if (reach) arms[4] = [[14, 0, -1, 6], [34, 1, 1, 4.7], [54, -4, 2, 3.6], [73, -14, 3, 2.8], [87, -35, 5, 1.5], [88, -45, 7, 0]]
+  if (reach === true) arms[4] = [[14, 0, -1, 6], [34, 1, 1, 4.7], [54, -4, 2, 3.6], [73, -14, 3, 2.8], [87, -35, 5, 1.5], [88, -45, 7, 0]]
+  else if (reach) Object.assign(arms, reach)
   arms.forEach((knots, i) => {
     const [x, y, z] = knots[0]!, arm = j.joint(x, y, z)
     const path = knots.map(([a, b, c, r]): Knot => [a - x, b - y, c - z, r])

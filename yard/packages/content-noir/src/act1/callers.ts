@@ -1,8 +1,9 @@
 // Who calls in Act 1 (docs/yard/four-dollars/fights.md 9), and what comes back of it in the later acts. The numbers are
 // said once: a line about later reads them from here.
 
-import type { CallerDef, CallerGift, CallerPrice, CallerWay, CardDef } from "@yard/core";
+import type { CallerDef, CardDef } from "@yard/core";
 import { cardId } from "@yard/core";
+import { gold, way } from "../callers.ts";
 import { BIG_SAL_OFFICE } from "./cases.ts";
 import { TORPEDO } from "../act2/enemies.ts";
 import { EMIL_OSTROW, KID_DONNELLY, MR_PLUMB, MRS_SABO, SPARROW_QUINN } from "../favors.ts";
@@ -14,8 +15,6 @@ const STATEMENT = cardId("signed_statement");
 /** What an answer can leave in the deck, that no fight gives. */
 export const callerCards: readonly CardDef[] = [{ type: "junk", id: SEALED_LETTER, name: "Sealed Letter", rarity: "special", leaves: "shop", says: "You can open it on the first morning of the Long Night." }];
 
-const way = (id: string, label: string, pays: readonly CallerPrice[], gets: readonly CallerGift[], later?: string): CallerWay => ({ id, label, pays, gets, ...(later === undefined ? {} : { later }) });
-const gold = (n: number) => ({ gold: n });
 
 const ROSA = { asks: 60, back: 30, pays: 140, small: 20, smallBack: 45 } as const;
 const SAL = { big: 120, bigDue: 170, small: 50, smallDue: 65, day: 6 } as const;

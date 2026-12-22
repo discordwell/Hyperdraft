@@ -10,7 +10,7 @@ import { caseSteps } from "../query.ts";
 import type { Bps } from "../math.ts";
 import { idiv, mulBps, mulBpsCeil } from "../math.ts";
 import { adjusted, economyValue } from "./economy.ts";
-import { nobodyComes, runStatics } from "./worn.ts";
+import { isAbout, nobodyComes, runStatics } from "./worn.ts";
 
 /** The symbol way of a step, if it has one (rule 37 allows at most one). */
 export function symbolsWay(goals: StepGoals): SymbolsGoal | null {
@@ -85,10 +85,10 @@ export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured:
   return { ...moved, beats: [first!, ...rest] };
 }
 
-/** The case with what you carry against whoever is still to come: nobody does, or the first of them does so many turns later (ops.ts `arrivals`). */
+/** The case with what you carry against whoever is still to come: nobody does past the one it is about, or the first of them does so many turns later (ops.ts `arrivals`). */
 function heldOff(game: Game, run: RunState, def: CaseDef): CaseDef {
   if (def.waves.length === 0) return def;
-  if (nobodyComes(game, run)) return { ...def, waves: [] };
+  if (nobodyComes(game, run)) return { ...def, waves: def.waves.slice(0, def.waves.findLastIndex((w) => w.enemies.some((s) => isAbout(def, s.enemy))) + 1) };
   const later = runStatics(game, run, "arrivals").reduce((n, s) => n + (s.first === "never" ? 0 : s.first.later), 0);
   const first = def.waves.findIndex((w) => w.turn !== null);
   return later === 0 || first === -1 ? def : { ...def, waves: def.waves.map((w, i) => (i === first ? { ...w, turn: shiftedTurn(w.turn, later) } : w)) };

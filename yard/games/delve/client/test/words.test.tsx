@@ -141,7 +141,7 @@ describe("A4 r2: the keywords say what the pool's cards do (LN443)", () => {
     const d: CourseCardData | undefined = KINDS[c.id.replace(/^delve_/, "") as keyof typeof KINDS]?.course;
     return d === undefined ? [] : [{ name: c.name, d, text: cardText(game, c, 1) ?? "" }];
   });
-  const HITS = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "cairnfall"]);
+  const HITS = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "robWalls", "cairnfall"]);
 
   it("edge: an edge is the card whose words open with Edge, and a card that hits need not be one", () => {
     expect(cards.filter((x) => x.text.startsWith("Edge.") !== (x.d.kind === "edge")).map((x) => x.name)).toEqual([]);

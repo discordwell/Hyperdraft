@@ -76,7 +76,7 @@ describe("who owes you one", () => {
   });
 
   it("takes away whom it may, nobody else, and somebody lying down for good", () => {
-    const s = fight(["mr_plumb", "lt_strand"]);
+    const s = fight(["mr_plumb", "lt_strand"], { at: "two_drunks_swinging_act3" });
     expect(keys(s).filter((k) => k.startsWith(throwKey(s, MR_PLUMB)))).toEqual([]);
     enc(s).enemies[1]!.hp = 20;
     expect(keys(s).filter((k) => k.startsWith(throwKey(s, MR_PLUMB)))).toEqual([throwKey(s, MR_PLUMB, 2)]);

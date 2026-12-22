@@ -18,6 +18,9 @@
 //         from the others
 //   meet  does not know a foe's own rule in its first fight against it (first-meeting.ts)
 //
+// `--habits giftless` is the same person but for one thing: it walks past every gift, so the two played over the same
+// seeds say what the gifts are worth.
+//
 // The habits pick nothing themselves. At those decisions they take the other side out of the legal actions, and the
 // player under them chooses among what is left by its own lights (which hard fight, which gift, which card), so they sit
 // on any player the flags name, `--bot random`, `--route random` and the lookahead's module acts among them. That
@@ -65,17 +68,21 @@ type Preset = Readonly<Record<Habit, Careful>> & {
   readonly meets?: true;
 };
 
+/** The whole person's habits. */
+const FULL = {
+  rest: [[0.25, 0.7], [0.5, 0.25], [0.95, 0.08]],
+  hard: [[Infinity, 0.14]],
+  gift: 0,
+  everywhere: true,
+  pass: [0.15, 0.29, 0.47],
+  meets: true,
+} as const satisfies Preset;
+
 /** The players `--habits` names. */
 export const HABITS = {
   bold: { rest: 0.2, hard: 0.25, gift: 0 },
-  full: {
-    rest: [[0.25, 0.7], [0.5, 0.25], [0.95, 0.08]],
-    hard: [[Infinity, 0.14]],
-    gift: 0,
-    everywhere: true,
-    pass: [0.15, 0.29, 0.47],
-    meets: true,
-  },
+  full: FULL,
+  giftless: { ...FULL, gift: [[Infinity, 1]] },
 } as const satisfies Record<string, Preset>;
 
 export type HabitsName = keyof typeof HABITS;

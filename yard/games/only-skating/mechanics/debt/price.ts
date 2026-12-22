@@ -28,5 +28,6 @@ export function debtPrice(game: Game, god: Kind, act: number, held: number, seen
 export function priceWords(game: Game, p: DebtPrice): string {
   const t = debtTuning(game);
   const next = p.next === null ? "" : ` In Act ${p.next.act}, ${p.next.asks.charAt(0).toLowerCase()}${p.next.asks.slice(1)} His Bailiff has ${p.next.bailiff.hp} health and hits for ${p.next.bailiff.hit}.`;
-  return `A debt to ${gods[p.god].name}. ${p.now.asks} Until then his Bailiff comes to every fight: ${p.now.bailiff.hp} health, a hit of ${p.now.bailiff.hit} that doubles every turn, and ${t.cut.maxHp} of your most health for each fight you win.${next}`;
+  const cut = t.cut.maxHp > 0 ? ` Each fight you win until then takes ${t.cut.maxHp} of your most health.` : "";
+  return `A debt to ${gods[p.god].name}. ${p.now.asks} Until then his Bailiff comes to every fight: ${p.now.bailiff.hp} health, and a hit of ${p.now.bailiff.hit} that doubles every turn.${cut}${next}`;
 }

@@ -193,6 +193,8 @@ export type Site = {
   readonly nav: readonly (readonly [string, string])[];
   /** The line at the foot of every page, with the page it links (the licence, and the credits that state it), or none. */
   readonly foot?: { readonly line: string; readonly to: string; readonly label: string };
+  /** True: the page is set in the game's own faces, which the device has (look.ts `WikiLook.faces`), and fetches none. */
+  readonly ownFaces?: boolean;
 };
 
 /**
@@ -200,6 +202,12 @@ export type Site = {
  * first words in the first view (W1 r1, looker-screen 11: up to 251 px of title over two blank boxes).
  */
 const LONG_TITLE = 40;
+
+/** The site's own faces, from the web. */
+const WEB_FACES = `<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=League+Gothic&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,700;1,8..60,400&display=swap">
+`;
 
 export function page(site: Site, p: PageSpec): string {
   const root = rel(p.path, "");
@@ -219,10 +227,7 @@ export function page(site: Site, p: PageSpec): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${tab === site.title ? esc(site.title) : `${esc(tab)} · ${esc(site.title)}`}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=League+Gothic&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,700;1,8..60,400&display=swap">
-<link rel="stylesheet" href="${esc(rel(p.path, "assets/site.css"))}">
+${site.ownFaces === true ? "" : WEB_FACES}<link rel="stylesheet" href="${esc(rel(p.path, "assets/site.css"))}">
 <script defer src="${esc(rel(p.path, "assets/tips.js"))}"></script>
 <script defer src="${esc(rel(p.path, "assets/search-index.js"))}"></script>
 <script defer src="${esc(rel(p.path, "assets/site.js"))}"></script>

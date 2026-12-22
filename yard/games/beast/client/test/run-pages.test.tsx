@@ -1329,6 +1329,21 @@ describe("the pages between fights", () => {
     each(parts.cards.map((c) => c.k), parts.plain, m);
   });
 
+  // A room one hand long pays a card out of his deck on the same page (seen 2026-12-22: it read "Make one more better" over
+  // nine buttons that said REMOVECARD).
+  it("draws the page that takes a card out of his deck as one: its heading, each card its own button, and his deck kept", () => {
+    const state = structuredClone(PAGES.get("study")!);
+    (state as { screen: unknown }).screen = { ...state.screen, left: 1, does: "remove" };
+    const m = modelOf(obsOf(state));
+    const parts = studyParts(m);
+    expect(parts.cards.length).toBeGreaterThan(0);
+    each(parts.cards.map((c) => c.k), parts.plain, m);
+    const markup = renderPage(state);
+    expect(markup).toContain(">Take one card out of your deck<");
+    expect(markup).toContain(">KEEP THEM ALL<");
+    expect(markup).not.toMatch(/better<|REMOVECARD/);
+  });
+
   // Regression (a first-time player, 2026-12-22, shots 0143 and 0144): a card made better left the row, and the cards after
   // it slid along, so a second press at the same spot made another card better.
   it("keeps every card's place on Ruth's page while cards are made better, the made one marked and no longer a control", () => {
