@@ -285,7 +285,7 @@ class MinecraftPort:
     def facts(self, game: MinecraftGame) -> dict[str, Any]:
         w = game.world
         return {
-            "turn": w.turn, "me": w.me, "torch": list(w.torch), "grid": [list(g) for g in w.grid], "shift": w.shift, "fog": w.fog,
+            "turn": w.turn, "me": w.me, "torch": list(w.torch), "grid": [list(g) for g in w.grid], "shift": w.shift, "fog": w.fog, "rush": w.rush,
             "ask": [w.ask.seat, w.ask.source, list(w.ask.options)] if w.ask else None, "over": w.over, "seed": w.seed, "rolls": w.rolls,
             "names": dict(w.names),
             "seats": [{k: sorted(v) if isinstance(v, frozenset) else list(v) if isinstance(v, (list, tuple)) else v

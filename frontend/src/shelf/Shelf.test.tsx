@@ -61,6 +61,23 @@ describe('the shelf', () => {
     expect(screen.getAllByRole('article')).toHaveLength(sorted().boxes.length);
   });
 
+  // Three finished builds sat for days because the owner never saw that they were there (2026-12-22).
+  it('says over its picture what is new in a game, until it is opened, and again when something newer comes', async () => {
+    const news = (at: string) => ({ games: [{ ...NOIR, news: { said: 'The docks are open.', at } }, { ...DELVE, news: 'A second ending.', date: '2026-12-20T08:00:00Z' }] });
+    served[SHELF_URL] = news('2026-12-21T08:00:00Z');
+    const first = open();
+    expect(await screen.findByText('The docks are open.')).toBeInTheDocument();
+    expect(box('delve').getByText('A second ending.')).toBeInTheDocument();
+    fireEvent.click(box('four-dollars').getByRole('link', { name: 'Play Harrow, 1931' }));
+    fireEvent(window, Object.assign(new Event('pageshow'), { persisted: true }));
+    expect(screen.queryByText('The docks are open.')).toBeNull();
+    expect(box('delve').getByText('A second ending.')).toBeInTheDocument();
+    first.unmount();
+    served[SHELF_URL] = news('2999-01-01T00:00:00Z');
+    open();
+    expect(await screen.findByText('The docks are open.')).toBeInTheDocument();
+  });
+
   it('fills whole rows whatever the number of roguelikes', () => {
     for (let n = 4; n < 20; n++) {
       expect(halves(n) % 2, String(n)).toBe(0);

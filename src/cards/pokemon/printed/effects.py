@@ -555,6 +555,7 @@ def _reconned(g: Game, me: int, pick: str, top: tuple) -> None:
     deck = g.seats[me].deck
     for c in top:
         if c != pick:
+            g.replace((c,))
             deck.remove(c)
             deck.append(c)
 
@@ -741,6 +742,7 @@ def super_rod(g: Game, me: int, target: None) -> None:
 
 def _rodded(g: Game, me: int, got: tuple) -> None:
     s = g.seats[me]
+    g.replace(got)
     for c in got:
         s.discard.remove(c)
         s.deck.append(c)

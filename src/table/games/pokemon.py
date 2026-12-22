@@ -9,8 +9,8 @@ from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action
 from src.ai.pokemon import registry
 from src.ai.pokemon.port import HAND, PORT, SEATS, counters_put, face_down
-from src.ai.pokemon.search import options, play_out
-from src.ai.pokemon.value import Value
+from src.ai.pokemon.policy import Policy
+from src.ai.pokemon.think import run_on
 from src.cards.pokemon.printed.cards import CARDS
 from src.cards.pokemon.printed.decks import FACES, LINES
 from src.engine import pokemon_core as C
@@ -232,7 +232,7 @@ class Pokemon(TableGame):
         if d is None or d.seat != seat:
             return []
         out = []
-        for line in bot.think(game, options(game))[:3]:
+        for line in bot.lines(game, 6):
             world, moves = fork_for_seat(game, seat, port, random.Random(seed)), []
             for move in line:
                 here = port.decision(world)
@@ -244,11 +244,8 @@ class Pokemon(TableGame):
         return [moves for moves in out if moves]
 
     def play_out(self, game: Game, seat: str, seed: int) -> float:
-        """The dealt match played on for both sides by the quickest player that makes sense: 1 if ``seat`` won."""
-        while game.phase == "setup":
-            d = PORT.decision(game)
-            PORT.apply(game, self.bot(d.seat, "", "regular", seed).decide(game, d, PORT))
-        end = play_out(game, Value())
+        """The dealt match played on for both sides at a glance, a hundredth of a second: 1 if ``seat`` won."""
+        end = run_on(game, Policy(), 200)
         return 0.5 if end.winner is None else float(SEATS[end.winner] == seat)
 
     def tell(self, board: dict[str, Any]) -> str:

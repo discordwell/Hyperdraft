@@ -8,6 +8,7 @@ import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSP
 import type { Move, Who } from '../types';
 import type { BoardProps } from '../module';
 import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Stat, Thing, usePlay } from '../kit';
+import { Blows } from './Blows';
 import { Face } from './face';
 import { plain, type Dress } from './dress';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
@@ -201,8 +202,8 @@ function Stack() {
 // ------------------------------------------------------------------------------------------------ the hand and its questions
 
 /** Cards that can be used from a graveyard or aimed at there: they come up when they matter. */
-function Buried() {
-  const { board, table, asked, hold, card } = usePlay<MagicBoard>();
+export function Buried() {
+  const { board, table, asked, hold, card, game: { Face } } = usePlay<MagicBoard>();
   const lying = new Set([...board.you.graveyard, ...board.foe.graveyard, ...board.you.exile]);
   const own = table.moves.filter((m) => m.source !== null && !m.why_not);
   const used = [...new Set(own.map((m) => m.source!).filter((id) => lying.has(id)))];
@@ -222,7 +223,7 @@ function Buried() {
 }
 
 /** What the thing in the hand can do besides: one place for each of its abilities, beside it. */
-function Uses() {
+export function Uses() {
   const { hold, asked, table, card, el } = usePlay<MagicBoard>();
   const box = useRef<HTMLDivElement>(null);
   const source = hold && !hold.picked.length ? hold.source : null;
@@ -249,7 +250,7 @@ function Uses() {
 }
 
 /** A question the game asks, with the answers that are on no card. */
-function Asked() {
+export function Asked() {
   const { board, table, card } = usePlay<MagicBoard>();
   const { ask } = board;
   if (!table.yours || !ask || !['choice', 'target', 'divide', 'mulligan'].includes(ask.kind)) return null;
@@ -267,7 +268,7 @@ function Asked() {
 }
 
 const SHORT: Record<string, string> = { '["pick",true]': 'Yes', '["pick",false]': 'No', '["pick",null]': 'None' };
-const answerOf = (m: Move): ReactNode => SHORT[m.kind] ?? SHORT[m.id] ?? m.label;
+const answerOf = (m: Move): ReactNode => (m.kind === 'mulligan' ? <span className="mx-new-hand">New hand<small>seven cards, and each time one goes to the bottom</small></span> : SHORT[m.kind]) ?? SHORT[m.id] ?? m.label;
 
 const BESIDE = ['send_all', 'combat', 'end'];
 const WORDS: Record<string, string> = { send_all: 'All attack', combat: 'To combat', end: 'End turn' };
@@ -360,6 +361,7 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
         <Heaps who="you" side={board.you} />
       </div>
       <Stack />
+      <Blows />
       <Hand className="mx-hand" fan={9}>{(c) => <Face id={c.id} card={card(c.id)} size="hand" />}</Hand>
       <Buried />
       <Buttons />
