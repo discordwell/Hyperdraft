@@ -229,7 +229,7 @@
 .pk-once > span[data-uses] { scale: 1.18; box-shadow: 0 0 0 4px var(--t-can); }
 
 /* ---- a question */
-.pk-asked { position: absolute; left: 50%; top: calc(642 * var(--u)); z-index: 20; translate: -50% 0; display: flex; align-items: center; gap: calc(12 * var(--u)); padding: calc(7 * var(--u)) calc(10 * var(--u)) calc(7 * var(--u)) calc(22 * var(--u)); min-height: calc(48 * var(--u)); border-radius: calc(30 * var(--u)); background: var(--edge); color: #fff; box-shadow: 0 6px 20px rgb(20 35 60 / .4); font-size: calc(20 * var(--u)); white-space: nowrap; animation: t-rise .18s; }
+.pk-asked { position: absolute; left: 50%; top: calc(624 * var(--u)); z-index: 20; translate: -50% 0; display: flex; align-items: center; gap: calc(12 * var(--u)); padding: calc(7 * var(--u)) calc(10 * var(--u)) calc(7 * var(--u)) calc(22 * var(--u)); min-height: calc(48 * var(--u)); border-radius: calc(30 * var(--u)); background: var(--edge); color: #fff; box-shadow: 0 6px 20px rgb(20 35 60 / .4); font-size: calc(20 * var(--u)); white-space: nowrap; animation: t-rise .18s; }
 .pk-asked:not(:has(button)) { padding-right: calc(22 * var(--u)); }
 .pk-asked .t-button { min-height: calc(40 * var(--u)); padding: 0 calc(20 * var(--u)); border-radius: calc(22 * var(--u)); font-size: calc(18 * var(--u)); }
 .pk-asked .t-main { background: #ffcb1f; color: #1b2b45; }
