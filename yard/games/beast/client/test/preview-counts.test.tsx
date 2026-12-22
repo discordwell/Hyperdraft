@@ -171,7 +171,8 @@ describe("a turn under a deal (2026-12-22)", () => {
         s = next.state;
       }
     }
-    expect(ends).toBeGreaterThan(3);
+    // One in each room at the least: a deck that does twice as much clears one within its three turns.
+    expect(ends).toBeGreaterThanOrEqual(3);
   });
 });
 

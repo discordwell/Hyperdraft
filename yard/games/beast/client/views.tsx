@@ -1691,15 +1691,15 @@ function Ending(props: Dressed) {
   // looker-screen 4, 2026-12-17): it stood in small letters at the card's foot under an empty band of lines, a third of
   // the screen at 2560 wide.
   const wonCard = won && last && page.lines.length === 0;
+  const offer = useEndingOffer(won, o?.run.difficulty ?? "regular") && last;
   // What the run did to his wins in a row (the owner, 2026-12-22: "I want to try streaking on these runs."): under the end
   // card's words; on a lost run's pages, and on a phone whose deals cover those words, over the picture's foot.
   const end = useStore().ended()?.end ?? null;
   const row = end === null ? null : endLine(end);
-  const lines: readonly Said[] = wonCard ? [WON_WORDS, ...(row === null ? [] : [row])].map((text) => ({ by: null, text })) : page.lines;
+  const lines: readonly Said[] = wonCard ? (offer && phone ? [] : [WON_WORDS, ...(row === null ? [] : [row])].map((text) => ({ by: null, text }))) : page.lines;
   const ends = phone ? PHONE_ENDS : undefined;
   // The next run is one press from any page of a lost ending, and from a won run's end card, always at the row's right end,
   // so it holds still while the player goes on through a lost run's two pages (2026-12-22).
-  const offer = useEndingOffer(won, o?.run.difficulty ?? "regular") && last;
   const again = o !== null && <AgainButton label={won ? AGAIN_WORDS.won : AGAIN_WORDS.lost} difficulty={o.run.difficulty} send={props.send} noDeal={offer} style={{ ...MAIN, ...ends, ...(phone ? { flex: last ? "1 0 100%" : "1.4 1 0" } : {}) }} />;
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
