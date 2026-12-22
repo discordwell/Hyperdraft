@@ -2,15 +2,17 @@
 // sees happen, and what it leaves alone.
 
 import { describe, expect, it } from "vitest";
-import { cloneState } from "../../../../packages/core/src/index.ts";
+import { cloneState, step } from "../../../../packages/core/src/index.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { ActionKey, Log, LogEntry } from "../../../../packages/shell/src/game.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
 import { client } from "../index.tsx";
 import type { LtEvent, LtState, Shape } from "../shape.tsx";
 import { openKey } from "../shape.tsx";
+import { crewSays } from "../start.tsx";
 import { redraw, tagsWith } from "./page-at.tsx";
 
 const events = (log: Log<LtEvent>): LtEvent[] => log.flatMap((x: LogEntry<LtEvent>): LtEvent[] => ("children" in x ? events(x.children) : [x]));
@@ -56,6 +58,21 @@ function press(store: Store<Shape>, key: string): void {
 function lose(store: Store<Shape>): void {
   for (let i = 0; i < 60 && store.getSnapshot().model.obs?.start?.at === "fight"; i++) press(store, store.getSnapshot().legal.find((l) => l.action.t === "inner" && l.action.action.t === "endTurn")!.key);
 }
+
+describe("what the crew say in it", () => {
+  it("is a line a turn: fire, then the lever while it can be pulled, then the cows; never the lever once it was pulled", () => {
+    const s = act(door(), openKey("slag")).state;
+    const said = (x: LtState) => crewSays(engine.observe(x))?.text ?? "";
+    expect(said(s)).toContain("alight");
+    const two = act(s, "endTurn:" as ActionKey).state;
+    expect(said(two)).toContain("lever");
+    // Pulled now, by the pack's own step: the lever is not spoken of on the turn after.
+    const r = step(game, two.inner, { t: "endTurn", payload: ":wo" }, { events: false });
+    if (!r.ok) throw new Error(r.rejected.reason);
+    expect(said({ ...two, inner: r.state })).not.toContain("lever");
+    expect(said(act(two, "endTurn:" as ActionKey).state)).toContain("cow");
+  });
+});
 
 describe("the Slag Run beside a run of his", () => {
   it("leaves a run in progress and his last runs as they were, and its last page leads back to that run", () => {
