@@ -26,7 +26,7 @@ export function EndPage(props: Props) {
   const told = endOf(obs, won);
   const scene = painted(told.slot);
   const last = obs.story.findLast((l) => l.what === "won");
-  const how = (won ? [last !== undefined && "id" in last ? END.beat(groupName(last.id), obs.blood) : ""] : [tally.lostTo === null ? "" : END.lostLine(groupName(tally.lostTo)), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== "");
+  const how = (won ? [last !== undefined && "id" in last ? END.beat(groupName(last.id), obs.blood) : ""] : [tally.lostTo === null ? "" : END.lostLine(groupName(tally.lostTo), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== "");
   // She lies as she has become on the right; how she left is a small picture over her.
   const band = [h * (phone ? 0.34 : 0.33), h * (phone ? 0.76 : 0.77)] as const;
   return (

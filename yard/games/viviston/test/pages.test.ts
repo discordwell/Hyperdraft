@@ -6,6 +6,8 @@ import { linesOf, faceOf, named, piles } from "../client/face.ts";
 import { laid, letters, lettersAt, lettersOf } from "../client/fit.ts";
 import { fresh, letGo, update } from "../client/local.ts";
 import { answer, bledOf, picturesOf, sceneAfter, sceneOf } from "../client/say.ts";
+import { nearOf } from "../client/engine.ts";
+import { END } from "../client/words.ts";
 import { SIGNALS } from "../content/signals.ts";
 import { PEOPLE } from "../content/people.ts";
 import { run } from "../content/index.ts";
@@ -116,4 +118,12 @@ test("a lost run says what its last turn took", () => {
   expect(bledOf([{ t: "wound", rib: 1, n: 9 }, { t: "bleed", rib: 1, n: 15 }, { t: "bleed", rib: 3, n: 9 }])).toBe("We bled 24 on the last turn, out of 2 wounds.");
   expect(bledOf([{ t: "bleed", rib: null, n: 5 }])).toBe("We bled 5 on the last turn.");
   expect(bledOf([])).toBe("");
+});
+// Player seven, 2026-12-22: lost to the last ship at 20 of 265, and the page said only who.
+test("a boss's fight that is lost says how much of the ship was left", () => {
+  const foes = [{ id: "f1", hull: 60, max: 265 }, { id: "f2", hull: 28, max: 28 }];
+  expect(nearOf(foes, [{ t: "hurt", id: "f1", left: 41 }, { t: "hurt", id: "f1", left: 20 }, { t: "hurt", id: "f2", left: 3 }])).toEqual({ left: 20, of: 265 });
+  expect(nearOf(foes, [])).toEqual({ left: 60, of: 265 });
+  expect(END.lostLine("Everything in Its Place", { left: 20, of: 265 })).toBe("Lost to Everything in Its Place. It had 20 of 265 left.");
+  expect(END.lostLine("The Picket", null)).toBe("Lost to The Picket.");
 });

@@ -1828,6 +1828,8 @@ export class Fight implements C {
     if (s.over !== null) return;
     // 3. Wounds bleed.
     this.bleed();
+    // Who has broken the last ship is not killed by the same turn's end (player seven, 2026-12-22: the ship was gone, and the fight went on to her death).
+    if (s.blood <= 0 && this.isWon()) s.blood = 1;
     if (this.lost()) return;
     // 4. Is it won?
     if (this.isWon()) return this.won();

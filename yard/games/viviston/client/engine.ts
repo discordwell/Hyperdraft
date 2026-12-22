@@ -5,6 +5,7 @@ import { book, run, tongue } from "../content/game.ts";
 import type { ActionKey, Engine, Legal, Log, LogEntry, ShellState } from "../../../packages/shell/src/game.ts";
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { FightAct } from "../rules/fight-door.ts";
+import type { Fight } from "./fight/seam.ts";
 import type { Observation } from "../rules/observe.ts";
 import type { Act, CardOffer, RunEvent, RunState } from "../rules/types.ts";
 import type { Local, Msg } from "./local.ts";
@@ -16,7 +17,15 @@ import { ABOARD, ARM, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, LIFEBO
 export type Purse = { readonly blood: number; readonly bloodMax: number; readonly containers: number; readonly lights: number; readonly day: number };
 
 /** An act of the fight, with what the fight said it did: what the board plays. */
-export type Fought = { readonly e: "fought"; readonly key: string; readonly kind: string; readonly events: readonly unknown[]; readonly over: boolean };
+export type Fought = { readonly e: "fought"; readonly key: string; readonly kind: string; readonly events: readonly unknown[]; readonly over: boolean; readonly near: Near | null };
+/** What the biggest ship still had, and what it began with, when a boss's fight was lost. */
+export type Near = { readonly left: number; readonly of: number };
+export function nearOf(foes: readonly { readonly id: string; readonly hull: number; readonly max: number }[], events: readonly unknown[]): Near | null {
+  const big = [...foes].sort((a, b) => b.max - a.max)[0];
+  if (big === undefined) return null;
+  const hurt = (events as readonly { readonly t: string; readonly id?: string; readonly left?: number }[]).findLast((e) => e.t === "hurt" && e.id === big.id);
+  return { left: hurt?.left ?? big.hull, of: big.max };
+}
 export type PageEvent =
   | Exclude<RunEvent, { readonly e: "fight" }>
   | Fought
@@ -153,7 +162,8 @@ export const engine: Engine<Shape> = {
     const events = r.events.flatMap((e) => (e.e === "fight" ? [e.event] : []));
     const rest = r.events.filter((e): e is Exclude<RunEvent, { e: "fight" }> => e.e !== "fight");
     const over = r.state.place.at !== "fight" || r.state.asks.length > 0;
-    const fought: readonly Fought[] = action.do === "fight" ? [{ e: "fought", key: key.slice(FIGHT.length), kind: (action.fight as FightAct).kind, events, over }] : [];
+    const near = run.ended(r.state) !== null && s.place.at === "fight" && s.place.rank === "boss" ? nearOf((s.place.fight as Fight | null)?.foes ?? [], events) : null;
+    const fought: readonly Fought[] = action.do === "fight" ? [{ e: "fought", key: key.slice(FIGHT.length), kind: (action.fight as FightAct).kind, events, over, near }] : [];
     return { ok: true, state: r.state, action, log: [...fought, ...rest, { e: "now", purse: purseOf(r.state), reveals: r.reveals }] };
   },
   present: purseOf,

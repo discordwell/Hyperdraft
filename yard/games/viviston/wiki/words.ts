@@ -288,7 +288,7 @@ export const QUESTIONS = {
   wound: [{ id: "held-wound", q: "Does a wound bleed while a hand is on it?", a: "Yes, by what the hand has left of it.", also: ["bleed held closed"] }],
   shot: [{ id: "too-small", q: "What stands at the rib is smaller than the shot. What then?", a: "It breaks, and the rest of the shot goes on into the rib.", also: ["overkill block pierce spill"] }],
   throw: [{ id: "lives-through", q: "I throw a ship and it lives. Do I still hold it?", a: "No. It is free, and does what it showed.", also: ["thrown foe survives"] }, { id: "others-on-it", q: "Two hands hold the same container and one throws it. And the other?", a: "It has let go too, and is limp.", also: ["both hands throw"] }],
-  bleed: [{ id: "both-out", q: "The last ship breaks and her blood runs out as the same turn ends. Has she won?", a: "No. She is lost.", also: ["draw tie die win"] }],
+  bleed: [{ id: "both-out", q: "The last ship breaks and her blood runs out as the same turn ends. Has she won?", a: "Yes. She has 1 blood left.", also: ["draw tie die win"] }],
   scrape: [{ id: "caught-scrapes", q: "Does a caught ship still scrape?", a: "Only if its line says so: \"even caught\", or \"caught or not\".", also: ["graze blood held or not"] }],
   pays: [{ id: "late-wreck", q: "The last ship breaks in my turn and its wreck drifts. Is it lost?", a: "Not until you end the turn. A hand that still has its act can take it.", also: ["loot last wreck"] }],
   aboard: [{ id: "ask-twice", q: "I refuse somebody in a lifeboat. Can I meet them later?", a: "No. Nobody asks twice.", also: ["see again person"] }],

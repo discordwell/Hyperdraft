@@ -345,7 +345,7 @@ describe("Bad Blood", () => {
   it("Ladies First: they lose it before she does, and with none left she bleeds nothing", () => {
     const at = (card: string) => night(board({ hand: [card], foes: [{ hull: 5 }], crates: 1, blood: 5, wounds: { 1: 5 }, on: { a0: "c0" } }));
     expect([at("badBlood+metal").over, at("badBlood+metal").blood]).toEqual(["won", 5]);
-    expect(at("badBlood").over).toBe("lost");
+    expect([at("badBlood").over, at("badBlood").blood]).toEqual(["won", 1]);
     const lives = night(board({ hand: ["badBlood+metal"], foes: [{}], crates: 1, wounds: { 1: 5 }, on: { a0: "c0" } }));
     expect([lives.blood, hull(lives)]).toEqual([65, 95]);
   });

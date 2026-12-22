@@ -154,9 +154,9 @@ export const SEAM = {
 export const END = {
   won: "Delivered", lost: "Lost",
   wonLine: "The gates of Viviston are open, and somebody is counting containers on the quay.",
-  lostLine: (who: string): string => `${who} saw to it.`, beat: (who: string, n: number): string => `We got past ${who} with ${n} blood left.`,
-  arrived: (n: number): string => `${boxes(n)} arrived`, carried: (n: number): string => `${boxes(n)} still in her racks`, lights: (n: number): string => `${lights(n)} still lit`, thrown: (n: number): string => `${n} thrown at people, or shot`,
-  aboard: "Still aboard", nobody: "Nobody but us", home: "Went home", again: (hard: boolean): string => `Once more, ${hard ? "Hard" : "Regular"}`,
+  /** Player seven, 2026-12-22: "it does not say how near it was, which is what I want to know most". */ lostLine: (who: string, near: { readonly left: number; readonly of: number } | null): string => `Lost to ${who}.${near === null ? "" : ` It had ${near.left} of ${near.of} left.`}`, beat: (who: string, n: number): string => `We got past ${who} with ${n} blood left.`,
+  arrived: (n: number): string => `${boxes(n)} arrived`, carried: (n: number): string => `${boxes(n)} still in her racks`, lights: (n: number): string => `${lights(n)} still lit`, thrown: (n: number): string => `${boxes(n)} thrown, or shot`,
+  aboard: "Still aboard", nobody: "Nobody but us", home: "Parts gone home", again: (hard: boolean): string => `Once more, ${hard ? "Hard" : "Regular"}`,
   bled: (n: number, wounds: number): string => `We bled ${n} on the last turn${wounds === 0 ? "" : wounds === 1 ? ", out of one wound" : `, out of ${wounds} wounds`}.`, title: "Title", /** `where` she was lost; null when she arrived. */ days: (n: number, where: string | null): string => `${n === 1 ? "day" : "days"}, ${where === null ? "to Viviston" : `as far as ${where}`}`, day: (n: number): string => `Day ${n}`,
 } as const;
 export const HER = { title: "Her", close: "Close", hint: "Right-click a part to see both ways it can grow.", deck: (n: number): string => `${n} parts`, people: "Aboard", arms: "Arms", from: { start: "with her from the start" } } as const;

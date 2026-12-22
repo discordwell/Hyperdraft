@@ -547,7 +547,7 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
     const both = press(end(press(t, `grab:a1:${id}`)), `throw:${id}:f1`);
     expect(both.arms.filter((a) => ["a0", "a1"].includes(a.id)).map((a) => [a.on, a.limp])).toEqual([[null, true], [null, true]]);
   },
-  "both-out": () => expect(end(board({ hand: ["palm"], foes: [{ hull: 1 }], blood: 3, wounds: { 1: 5 }, on: { a0: "f1" } })).over).toBe("lost"),
+  "both-out": () => { const s = end(board({ hand: ["palm"], foes: [{ hull: 1 }], blood: 3, wounds: { 1: 5 }, on: { a0: "f1" } })); expect([s.over, s.blood]).toEqual(["won", 1]); },
   "late-wreck": () => {
     const t = board({ hand: ["palm", "palm"], foes: [{ hull: 5 }], things: [{ kind: "crate", in: "a0" }] });
     const s = press(end(t), `throw:${t.things[0]?.id}:f1`), wreck = s.things.find((x) => x.kind === "wreck")?.id;
