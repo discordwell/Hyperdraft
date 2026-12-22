@@ -41,6 +41,10 @@ class MinecraftGame:
     world: C.World
     plays: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
     digest: str = ""
+    _core_world_seat: Optional[str] = None  # ``core/fork.py``: the seat this copy was dealt again for
+
+    def copied(self) -> "MinecraftGame":
+        return MinecraftGame(self.world.copy(), [dict(p) for p in self.plays], self.digest, self._core_world_seat)
 
 
 def new_game(decks: tuple[Iterable[str], Iterable[str]], seed: int) -> MinecraftGame:

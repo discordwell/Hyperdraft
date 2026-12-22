@@ -86,6 +86,17 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
     return [fared[i] for i in alive] + sorted((f for i, f in enumerate(fared) if i not in alive), key=lambda f: (-len(f.won), -f.mean))
 
 
+def told_apart(fared: Sequence[Weighed], own: Sequence[Line], most: int) -> list[Weighed]:
+    """The best ``most`` that differ in what is done, not only in where a thing is put; all of ``own``."""
+    met, out = set(), []
+    for w in fared:
+        done = frozenset(Counter((m.kind, m.source, m.targets) for m in w.line).items())
+        if w.line in own or done not in met and len(out) < most:
+            out.append(w)
+        met.add(done)
+    return out
+
+
 def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
     """The best lines for the turn, ``own`` (lines the seat asked about) among them, in words."""
     match, seat = chair.match, chair.seat
@@ -95,7 +106,7 @@ def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
     lines = list(own) + [line for line in rules.lines(match.game, seat, chair.deck, seconds * SEARCHING, seed) if line not in own]
     fared = weigh(rules, match.game, seat, lines, seed, until=start + seconds * PLAYING, keep=own) if lines else []
     before, said = match.board(seat=seat), []
-    for w in fared[:max(SHOWN, len(own))]:
+    for w in told_apart(fared, own, SHOWN):
         shown = match.ahead([m.id for m in w.line], seat)
         if not shown["played"]:
             continue
