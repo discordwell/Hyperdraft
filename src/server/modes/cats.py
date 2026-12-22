@@ -45,6 +45,7 @@ from src.ai.cats.bot import Bot
 from src.ai.cats.port import PORT, SEATS, CatsGame, core_action
 from src.ai.core.seeds import bot_rng, seed_for
 from src.engine import cats_core as C
+from src.server.bot_room import give_way
 from src.server.models import GameLogEntry
 
 from .base import ModeAdapter, broadcast_state, fits_log_line
@@ -464,6 +465,7 @@ class CatsModeAdapter(ModeAdapter):
             await broadcast_state(session)
             if not session.is_finished and session.spectator_delay_ms > 0:
                 await asyncio.sleep(session.spectator_delay_ms / 1000.0)
+            await give_way(session)
 
     async def handle_action(self, session: "GameSession", request: "PlayerActionRequest") -> tuple[bool, str]:
         """Take a person's ``CATS_PLAY_CARD`` or ``CATS_CHOOSE_PILE``, or refuse it with a reason."""
@@ -492,7 +494,7 @@ class CatsModeAdapter(ModeAdapter):
         return True, "Action accepted"
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
-        """The ``cats`` payload and ``mode_state`` (the shapes ``useCatsGame.ts`` reads).
+        """The ``cats`` payload and ``mode_state`` (the shapes ``games/catsView.ts`` reads).
 
         ``mode_state`` holds ``last_trick``, and the board's numbers: ``scores``
         (each seat's running score and caps), ``trinkets`` (each seat's attached

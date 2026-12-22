@@ -4,7 +4,8 @@ A move's id is the rules' own move joined by ":" ("lay:17:2"), so both ports bel
 ``PORT`` is the bots' and says of a hidden card only that it is a card; ``HAND`` is the person's and names their cards.
 
 What a move is about, for the hand that makes it: ``source`` the card it is made with, ``placement`` a place
-("cell/2" for what lies in it, "door/2" for its corridor; 0 is the office), ``targets`` cards and doors.
+("cell/2" for what lies in it, "door/2" for its corridor, "lock/2" for the
+lock on it; 0 is the office), ``targets`` cards and doors.
 Ids: a card anybody may see is "k<number>"; one hidden from the seat goes by where it is ("in/2", "door/2/0", counted
 from the inside), so its id tells nothing.
 """
@@ -15,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
+from src.cards.scp.thieves import RITE
 from src.engine.scp_core import GUARDS, MONSTER, OFFICE, SHOT, THIEVES, TRAP, Site
 
 SEATS = ("guards", "thieves")
@@ -33,9 +35,9 @@ class Game:
     plays: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
 
     def __deepcopy__(self, memo: Any) -> "Game":
-        return self.copy()
+        return self.copied()
 
-    def copy(self) -> "Game":
+    def copied(self) -> "Game":
         return Game(self.site.clone(), [dict(p) for p in self.plays])
 
 
@@ -76,7 +78,20 @@ class Port:
         out = [self.action(s, m) for m in s.moves()]
         if self.own and turn[1] == "main":
             out += self._refused(s, turn[0], {(a.kind, a.source, a.placement) for a in out})
+        if self.own and turn[1] == "door":
+            out += self._unbroken(s, {a.source for a in out if a.kind == "break"})
         return out
+
+    def _unbroken(self, s: Site, on: set) -> list[Action]:
+        """Before a closed door: who would break it and cannot pay, or that nobody can."""
+        run = s.run
+        door = run.path[run.at]
+        who, purse = s.breakers(door), s.money[THIEVES] + run.purse
+        if not who:
+            kind = s.cards[door].door
+            return [Action("nobreak", "Break it", "break", disabled_reason=f"Nobody in your crew breaks {'an' if kind[0] in 'aeiou' else 'a'} {kind}")]
+        return [Action(f"nobreak:{c}", f"{s.cards[c].name} breaks it: {s.toll(door, c, run.place)}", "break", f"k{c}",
+                       disabled_reason=f"It costs {s.toll(door, c, run.place)}, and you have {purse}") for c in who if f"k{c}" not in on]
 
     def _refused(self, s: Site, side: int, on: set) -> list[Action]:
         """What the person may reach for and cannot do now, with the reason."""
@@ -95,12 +110,12 @@ class Port:
                 out.append(Action(f"no:{c}", card.name, "play", f"k{c}", disabled_reason=why))
         if side == GUARDS:
             for p in s.laid():
-                if ("lock", None, f"cell/{p}") not in on and s.cards[s.cells[p].card].kind == MONSTER:
+                if ("lock", None, f"lock/{p}") not in on and s.cards[s.cells[p].card].kind == MONSTER:
                     cell = s.cells[p]
                     need = s.need(cell.card, p)
                     why = (f"It needs {need} heat and has {cell.heat}" if cell.heat < need else
                            "It was laid this turn: it must stay a night first" if cell.laid >= s.turn else "No actions left")
-                    out.append(Action(f"nolock:{p}", f"Lock up {s.cards[cell.card].name} in {place_name(p)}", "lock", placement=f"cell/{p}",
+                    out.append(Action(f"nolock:{p}", f"Lock up {s.cards[cell.card].name} in {place_name(p)}", "lock", placement=f"lock/{p}",
                                       disabled_reason=why))
         else:
             for p in range(len(s.cells)):
@@ -128,7 +143,7 @@ class Port:
             return make(f"Heat {place_name(m[1])}", placement=f"cell/{m[1]}")
         if verb == "lock":
             c = s.cells[m[1]].card
-            return make(f"Lock up {cards[c].name} in {place_name(m[1])}", placement=f"cell/{m[1]}", chance=cards[c].key in DRAWS)
+            return make(f"Lock up {cards[c].name} in {place_name(m[1])}", placement=f"lock/{m[1]}", chance=cards[c].key in DRAWS)
         if verb in ("lay", "door"):
             place = f"{'cell' if verb == 'lay' else 'door'}/{m[2]}"
             if self.own:
@@ -167,7 +182,10 @@ class Port:
             does = "burn" if card.key == "injury" else "sell"
             return make(f"{name}: {does} {s.cards[t].name}", targets=(f"k{t}",), **more)
         if card.key == "fire":
-            return make(f"{name}: {s.cards[t[1]].name}", targets=(f"k{t[1]}",), **more)
+            doors = s.cells[t[0]].doors
+            what = f"door {doors.index(t[1]) + 1} before {place_name(t[0])}" + (
+                "" if s.hidden_from(side, t[1]) else f", {s.cards[t[1]].name}")
+            return make(f"{name}: {what}", targets=(card_id(s, t[1], side),), **more)
         if card.key == "rewrite":
             return make(f"{name}: {s.cards[t[0]].name} to {place_name(t[1])}", targets=(f"k{t[0]}",), placement=f"cell/{t[1]}", **more)
         if card.key == "archivist":
@@ -181,12 +199,14 @@ class Port:
         cards, by = s.cards, s.cards[asker].name
         if kind == "back":
             return make("Take nothing more") if x[0] == "stop" else make(f"Take back {cards[x[0]].name}", targets=(f"k{x[0]}",))
+        if kind == "find" and s.cards[asker].key == "embassy":
+            return make(f"Hire {cards[x].name} for {cards[x].cost}", targets=(f"k{x}",))
         if kind == "find":
             return make(f"Take {cards[x].name}", targets=(f"k{x}",)) if self.own else make("Take a card")
         if kind == "crew":
             return make(f"Arrest {cards[x].name}", targets=(f"k{x}",))
         if kind == "press":
-            return (make("Pay them 4 money", placement=f"cell/{x[1]}") if x[0]
+            return (make("Pay them 4 money") if x[0]
                     else make(f"Show them {place_name(x[1])}", placement=f"cell/{x[1]}"))
         if kind == "heat":
             return make(f"{x[1]} heat on {place_name(x[0])}", placement=f"cell/{x[0]}")
@@ -213,7 +233,8 @@ class Port:
             shot = s.cards[door].door == SHOT
             return make(f"Walk on: {n} of your cards burn" if shot else f"Walk on: {n} heat", chance=blind or shot)
         if verb == "way":
-            return make(f"{s.cards[m[1]].name}: walk past it", source=f"k{m[1]}", chance=blind or s.cards[m[1]].key == "redline")
+            fee = {"redline": f", burning {RITE}", "king": ", and he is gone", "borrowedlock": ", and it is used up"}.get(s.cards[m[1]].key, "")
+            return make(f"{s.cards[m[1]].name}: walk past it{fee}", source=f"k{m[1]}", chance=blind or s.cards[m[1]].key == "redline")
         if verb == "back":
             return make("Turn back", chance=s.watch[THIEVES])
         return make("Open the last door", chance=True)

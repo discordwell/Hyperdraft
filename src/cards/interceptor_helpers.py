@@ -5,8 +5,8 @@ Common patterns for creating interceptors across all card sets.
 """
 
 import re
-from functools import lru_cache
 from typing import Callable, Optional, Any
+from src.engine import faults
 from src.engine import (
     Event, EventType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
@@ -739,6 +739,7 @@ def make_dynamic_pt_boost(
             try:
                 p_mod, t_mod = mod_fn(source, target, state)
             except Exception:
+                faults.tripped(state, source_id, "ability")
                 return InterceptorResult(action=InterceptorAction.PASS)
             mod = p_mod if component_idx == 0 else t_mod
             if mod == 0:
@@ -882,10 +883,12 @@ def make_cost_reduction(
                 if not condition_fn(state):
                     return False
             except Exception:
+                faults.tripped(state, source_id, "price")
                 return False
         try:
             return bool(applies_to(card, pid, state))
         except Exception:
+            faults.tripped(state, source_id, "price")
             return False
 
     def cost_handler(event: Event, state: GameState) -> InterceptorResult:
@@ -2537,12 +2540,7 @@ def create_target_creature_choice(
                 continue
             if effect_fn is None:
                 continue
-            try:
-                produced = effect_fn(target_obj, st)
-            except Exception:
-                produced = []
-            if produced:
-                events.extend(produced)
+            events.extend(faults.effect(st, source_id, "ability", effect_fn, target_obj, st))
         return events
 
     callback_data = {'handler': _on_target_picked}
@@ -4501,10 +4499,10 @@ def make_top_n_land_pick(
 
     def _bottom_in_random_order(cids: list[str], st: GameState) -> None:
         """Bottom each card in ``cids`` (random order) onto the library."""
-        import random as _rnd
         from src.engine.pipeline._shared import _remove_object_from_all_zones
+        from src.engine.turn_state import _get_rng
         ordering = list(cids)
-        _rnd.shuffle(ordering)
+        _get_rng(st).shuffle(ordering)
         lib = st.zones.get(library_key)
         if lib is None:
             return
@@ -4563,7 +4561,7 @@ def make_top_n_land_pick(
                                 st.interceptors[it.id] = it
                                 obj.interceptor_ids.append(it.id)
                         except Exception:
-                            pass
+                            faults.tripped(st, obj.id, "ability")
 
         _bottom_in_random_order(others, st)
         return []
@@ -4784,7 +4782,7 @@ def make_hand_to_battlefield_choice(
             if actual_filter(cobj, state):
                 legal_ids.append(cid)
         except Exception:
-            continue
+            faults.tripped(state, source_id, "choice")
 
     if not legal_ids:
         return []
@@ -4900,7 +4898,7 @@ def reveal_top_n_with_distinct_filter(
         ``[]`` — the choice does the work. If the library is empty or
         ``n <= 0``, nothing happens.
     """
-    import random as _random
+    from src.engine.turn_state import _get_rng
 
     if n <= 0:
         return []
@@ -4950,6 +4948,7 @@ def reveal_top_n_with_distinct_filter(
             else:
                 ineligible_ids.append(cid)
         except Exception:
+            faults.tripped(state, source_id, "choice")
             ineligible_ids.append(cid)
 
     def _route_to_remainder(ids: list[str]) -> list[Event]:
@@ -4959,7 +4958,7 @@ def reveal_top_n_with_distinct_filter(
             return evs
         if remainder == 'bottom_random':
             order = list(ids)
-            _random.shuffle(order)
+            _get_rng(state).shuffle(order)
             lib = state.zones.get(f"library_{player_id}")
             if lib is None:
                 return []
@@ -5374,11 +5373,7 @@ def make_saga_setup(
         # Dispatch the chapter effect (if any).
         cb = handlers_by_chapter.get(chapter)
         if cb is not None:
-            try:
-                produced = cb(source_obj, state) or []
-            except Exception:
-                produced = []
-            new_events.extend(list(produced))
+            new_events.extend(faults.effect(state, saga_id, "chapter", cb, source_obj, state))
         # Final chapter -> sacrifice the Saga (unless the caller opted out
         # or the Saga has already left the battlefield).
         if (sacrifice_after_final
@@ -5408,11 +5403,7 @@ def make_saga_setup(
         new_events: list[Event] = []
         cb = handlers_by_chapter.get(chapter)
         if cb is not None:
-            try:
-                produced = cb(source_obj, state) or []
-            except Exception:
-                produced = []
-            new_events.extend(list(produced))
+            new_events.extend(faults.effect(state, saga_id, "chapter", cb, source_obj, state))
         if (sacrifice_after_final
                 and on_battlefield
                 and chapter >= int(live_final or 0)):
@@ -5668,13 +5659,8 @@ def make_warp_setup(
             try:
                 inner = inner_setup(obj, state) or []
                 interceptors.extend(inner)
-            except Exception as e:
-                # Don't crash the cast pipeline if the inner setup raises;
-                # log and continue. Matches existing engine resilience.
-                import logging
-                logging.getLogger(__name__).warning(
-                    "Warp inner_setup for %s raised: %s", obj.name, e
-                )
+            except Exception:
+                faults.tripped(state, obj.id, "ability")
 
         if is_warp_pending(obj):
             interceptor = schedule_warp_exile_for_object(state, obj, obj.controller)
@@ -9893,12 +9879,22 @@ def becomes_creature(
     return []
 
 
-@lru_cache(maxsize=None)
-def every_creature_type() -> frozenset[str]:
-    """The creature types our cards print, for "all creature types"."""
-    from src.cards import ALL_CARDS
-    return frozenset(s for card in ALL_CARDS.values() if card.characteristics.types == {CardType.CREATURE}
-                     for s in card.characteristics.subtypes)
+# "All creature types": the types a card that has them all gets.
+CREATURE_TYPES = frozenset("""
+    Advisor Aetherborn Alien Ally Angel Ape Archer Archon Armadillo Artificer Assassin Avatar Badger Bard Bat Bear
+    Beast Beaver Berserker Bird Bison Boar Brushwagg Capybara Cat Centaur Citizen Cleric Clown Coward Coyote Crab
+    Crocodile Cyclops Demon Detective Devil Dinosaur Djinn Doctor Dog Dragon Drake Drix Druid Dryad Dwarf Elder
+    Eldrazi Elemental Elephant Elf Elk Eye Faerie Fish Fox Frog Fungus Giant Goat Goblin God Gorgon Gremlin
+    Griffin Hamster Harpy Hellion Hero Hippogriff Homarid Homunculus Horror Horse Human Hydra Hyena Illusion
+    Incarnation Insect Jellyfish Kangaroo Kavu Kirin Kithkin Knight Kor Kraken Lammasu Leech Lemur Leviathan
+    Lhurgoyf Lizard Lobster Mercenary Merfolk Minotaur Mite Mole Mongoose Monk Monkey Moogle Mount Mouse Mutant
+    Nightmare Ninja Noble Noggle Octopus Ogre Ooze Orc Otter Ouphe Ox Peasant Pegasus Performer Phoenix Phyrexian
+    Pilot Pirate Plant Platypus Porcupine Possum Qu Rabbit Raccoon Ranger Rat Rebel Rhino Rogue Salamander Samurai
+    Sand Satyr Scientist Scorpion Scout Seal Serpent Shaman Shapeshifter Shark Sheep Siren Skeleton Skunk Sloth
+    Snail Snake Soldier Sorcerer Specter Sphinx Spider Spirit Squirrel Survivor Symbiote Thrull Treefolk Troll
+    Turtle Unicorn Vampire Varmint Vedalken Villain Wall Warlock Warrior Weasel Weird Whale Wizard Wolf Wolverine
+    Worm Wurm Yeti Zombie
+""".split())
 
 
 def make_animate_ability(obj: GameObject, cost: str, power: int, toughness: int, *, description: str, **how):
@@ -11659,6 +11655,7 @@ def make_room_setup(
             description=f"{door2_cost}: Unlock {door2_name}",
             sorcery_speed=True,
             once_per_turn=False,
+            precondition_fn=lambda o, st: not is_door_unlocked(o, door2_name),
         )
 
         # As it enters, Door 1 is unlocked (no trigger: a door's own "When you unlock this door" is one).

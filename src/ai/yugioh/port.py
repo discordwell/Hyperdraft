@@ -1,7 +1,7 @@
 """The table's and the bots' way into a Yu-Gi-Oh! duel: ``src/engine/yugioh_core.py`` behind ``GamePort``.
 
 A duel's move (verb, card, picks) is an ``Action`` whose id is ``verb:card:pick+pick``, ``source`` the card, ``targets``
-the cards it picks, ``placement`` where a monster comes to stand. ``PORT`` words a move as both sides may read it ("Sets a
+the cards it picks, ``placement`` where a card of the hand is put. ``PORT`` words a move as both sides may read it ("Sets a
 card"); ``HAND`` is the person's own: it names what they hold, lists every copy, and adds the cards that can do nothing
 now with the reason.
 """
@@ -151,7 +151,7 @@ def heard(d: Duel, action_id: str) -> str:
     return _Words(d, -1).of((verb, cid, tuple(p for p in picks.split("+") if p)))
 
 
-MODES = ("hurt", "heal", "hand", "deck", *Y.GUESSES, *sorted({c.race for c in CARDS.values() if c.race}))
+MODES = ("hurt", "heal", "hand", "deck", *Y.GUESSES, *sorted({c.race for c in CARDS.values() if c.race}), ATK, DEF)
 
 
 def _action(d: Duel, move: Move, words: _Words, *, chance: bool = False) -> Action:
@@ -161,10 +161,10 @@ def _action(d: Duel, move: Move, words: _Words, *, chance: bool = False) -> Acti
         where = ATK
     elif verb == "set":
         where = SET
-    elif len(picks) == 2 and picks[1] in (ATK, DEF):
-        where = picks[1]
-    return Action(move_id(move), words.of(move), verb, source=cid or None, targets=tuple(p for p in picks if p in d.name),
-                  modes=(MODES.index(picks[0]),) if picks and picks[0] in MODES else (),
+    # How a monster that is brought back stands is a mode, asked after which one: only a monster from the hand is put in a place.
+    # A pick starts at nothing: the cards to choose from are what lights up, and the question names the card that asks.
+    return Action(move_id(move), words.of(move), verb, source=None if verb == "pick" else cid or None, targets=tuple(p for p in picks if p in d.name),
+                  modes=tuple(MODES.index(p) for p in picks if p in MODES),
                   placement=where, chance=chance,
                   attackers=(cid,) if verb == "attack" else ())
 

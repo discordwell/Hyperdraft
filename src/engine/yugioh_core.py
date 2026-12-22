@@ -28,6 +28,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, NamedTuple, Optional
 
+from src.engine import faults
 from src.engine.types import new_id
 
 START_LP, START_HAND, HAND_LIMIT, SLOTS, FIELD_SPELL = 8000, 5, 6, 5, 5
@@ -35,7 +36,7 @@ ATK, DEF, SET = "atk", "def", "set"  # how a monster stands; SET is face-down in
 MONSTER, SPELL, TRAP = "monster", "spell", "trap"
 FOREVER = 1 << 20  # a turn that does not come
 STAYS = ("continuous", "equip", "field")  # spells and traps that stay on the field after they are played
-MASK = (1 << 64) - 1
+MASK: Any = (1 << 64) - 1
 
 Move = tuple[str, str, tuple[str, ...]]
 PASS: Move = ("pass", "", ())
@@ -82,6 +83,16 @@ class Card:
     guard: Optional[Callable[..., bool]] = None  # (d, its seat, itself, monster) -> the monster cannot be attacked
     gone: Optional[Callable[..., None]] = None  # it left the field (a card that stays)
 
+    def __post_init__(self) -> None:
+        def none(*_: Any) -> list:
+            return []
+
+        def the_same(d: "Duel", seat: int, cid: str, picks: tuple) -> tuple:
+            return picks
+
+        faults.spare(self, self.name, picks=none, pay=0, give=the_same, discard=none, hits=the_same, use=none, call=False,
+                     strength=0, aura=0, lock=False, guard=False)
+
     def __reduce__(self):
         return named, (self.name,)
 
@@ -105,8 +116,11 @@ class Mon:
 
     __slots__ = ("id", "card", "owner", "pos", "born", "moved", "hits", "plus", "temp", "used", "mark", "home",
                  "tired", "base", "seen")
+    card: Card
 
-    def __init__(self, cid: str, card: Card, owner: int, pos: str, turn: int):
+    def __init__(self, cid: str = "", card: Any = None, owner: int = 0, pos: str = "", turn: int = 0):
+        if card is None:  # a copy about to be filled
+            return
         self.id, self.card, self.owner, self.pos, self.born = cid, card, owner, pos, turn
         self.moved = turn  # the last turn it arrived, attacked or changed how it stands
         self.hits = 0  # attacks made this turn
@@ -115,8 +129,8 @@ class Mon:
         self.mark = 0  # a counter some cards keep
         self.home = -1  # the seat it goes back to at the end of the turn
         self.tired = 0  # the last turn it cannot change how it stands
-        self.base = None  # (atk, def) in place of the printed ones
-        self.seen = ()  # face-down: what it let pass (for a guess at what it is)
+        self.base: Optional[tuple[int, int]] = None  # (atk, def) in place of the printed ones
+        self.seen: tuple = ()  # face-down: what it let pass (for a guess at what it is)
 
     def copy(self) -> "Mon":
         new = Mon.__new__(Mon)
@@ -130,12 +144,15 @@ class Back:
     """A spell or trap on the field."""
 
     __slots__ = ("id", "card", "owner", "up", "born", "on", "mark", "seen")
+    card: Card
 
-    def __init__(self, cid: str, card: Card, owner: int, up: bool, turn: int):
+    def __init__(self, cid: str = "", card: Any = None, owner: int = 0, up: bool = False, turn: int = 0):
+        if card is None:  # a copy about to be filled
+            return
         self.id, self.card, self.owner, self.up, self.born = cid, card, owner, up, turn
         self.on = ""  # the monster it holds
         self.mark = 0  # turns counted
-        self.seen = ()  # face-down: the moments it let pass, each (moment, size), and what a guess ruled out, (NOT, moment)
+        self.seen: tuple = ()  # face-down: the moments it let pass, each (moment, size), and what a guess ruled out, (NOT, moment)
 
     def copy(self) -> "Back":
         new = Back.__new__(Back)
@@ -148,6 +165,39 @@ class Duel:
     __slots__ = ("lp", "hand", "deck", "grave", "gone", "extra", "field", "back", "name", "owner", "lists", "turn",
                  "active", "phase", "summoned", "flags", "todo", "ask", "chain", "moment", "attack", "waiting", "spent",
                  "standing", "over", "seed", "known", "log", "shown", "mover", "plain", "silent")
+
+    lp: list[int]
+    hand: list[list[str]]
+    deck: list[list[str]]
+    grave: list[list[str]]
+    gone: list[list[str]]
+    extra: list[list[str]]
+    field: list[list[Optional[Mon]]]
+    back: list[list[Optional[Back]]]
+    name: dict[str, str]
+    owner: dict[str, int]
+    lists: tuple
+    turn: int
+    active: int
+    phase: str
+    summoned: bool
+    flags: dict
+    todo: list
+    ask: Optional[Ask]
+    chain: list[list]
+    moment: Optional[tuple]
+    attack: Optional[list]
+    waiting: list
+    spent: list[str]
+    standing: list[tuple[str, int]]
+    over: Optional[tuple]
+    seed: Any  # 64 bits
+    known: frozenset
+    log: Optional[list]
+    shown: bool
+    mover: int
+    plain: bool
+    silent: frozenset
 
     def copy(self) -> "Duel":
         n = Duel.__new__(Duel)
@@ -385,17 +435,21 @@ def step(f: Callable[..., None]) -> Callable[..., None]:
     """A step that may lie on ``d.todo``, by its function's name."""
     if f.__name__ in OPS:
         raise ValueError(f"two steps are called {f.__name__}")
-    OPS[f.__name__] = f
+    OPS[f.__name__] = f if f.__module__ == __name__ else faults.skips(f, _card_of)
     return f
+
+
+def _card_of(d: Duel, *args: Any) -> str:
+    """The card a step of its own is about: the first one it was given."""
+    return next((d.name[a] for a in args if isinstance(a, str) and a in d.name), "")
 
 
 def run(d: Duel) -> None:
     while d.over is None and d.ask is None:
         if d.waiting and not d.chain:
-            first = [w for w in d.waiting if w[0] == d.active]
-            rest = [w for w in d.waiting if w[0] != d.active]
+            theirs_last = [w for w in d.waiting if w[0] != d.active][::-1] + [w for w in d.waiting if w[0] == d.active][::-1]
             d.waiting = []
-            d.todo.extend(("trigger", w) for w in reversed(first + rest))
+            d.todo += [("trigger", w) for w in theirs_last]
         elif d.todo:
             name, args = d.todo.pop()
             OPS[name](d, *args)
@@ -511,6 +565,7 @@ def bury(d: Duel, cid: str) -> None:
     forget(d, cid)
     if CARDS[d.name[cid]].sub != "token":
         d.grave[d.owner[cid]].append(cid)
+        fire(d, d.owner[cid], cid, "buried")  # from wherever it was
 
 
 # ---- coming and going on the field
@@ -603,10 +658,10 @@ def leave(d: Duel, cid: str) -> Optional[Any]:
                 _unstand(d, cid)
                 _drop_held(d, cid)
                 return m
-        row = d.back[seat]
-        for i, b in enumerate(row):
+        backs = d.back[seat]
+        for i, b in enumerate(backs):
             if b is not None and b.id == cid:
-                row[i] = None
+                backs[i] = None
                 _unstand(d, cid)
                 if b.card.kind == MONSTER:  # swallowed by the monster it lay with
                     eater = d.mon(b.on) if b.on else None
@@ -1114,14 +1169,12 @@ def end_effects(d: Duel, seat: int) -> None:
         for cid in d.grave[s]:
             if ("rises", cid) in d.flags:
                 fire(d, s, cid, "end_in_grave")
-    for row in d.field:
-        for m in row:
-            if m is not None:
-                m.temp = 0
-                if m.home >= 0:
-                    home, m.home = m.home, -1
-                    if not give(d, m.id, home):
-                        destroy(d, [m.id])
+    for m in d.mons(0) + d.mons(1):
+        m.temp = 0
+        if m.home >= 0:
+            home, m.home = m.home, -1
+            if not give(d, m.id, home):
+                destroy(d, [m.id])
 
 
 @step
@@ -1147,6 +1200,7 @@ def _tribute_sets(d: Duel, seat: int, n: int) -> list[tuple[str, ...]]:
     lent = d.flags.get(("lent", seat))
     lent = [m.id for m in d.field[1 - seat] if m is not None and d.flags.get(("lent", m.id)) == d.turn] if lent else []
     pool = lent + mine
+    sets: list[tuple]
     if n == 1:
         sets = [(a,) for a in pool]
     else:
@@ -1442,11 +1496,10 @@ def redeal(d: Duel, seat: int, rng: Any, guess: Optional[Callable[..., float]] =
     loose = [c for c in d.hand[foe] if c not in known] + [c for c in d.deck[foe] if c not in known]
     pool = [d.name[c] for c in loose] + [d.name[b.id] for b in downs] + [d.name[m.id] for m in monsters]
     pool.sort()
+    downs.sort(key=lambda b: -sum(1 for kind, _ in b.seen if kind == NOT))  # the one most is known of takes its card first
     for thing, wants_monster in [(b, False) for b in downs] + [(m, True) for m in monsters]:
-        fit = [n for n in pool if (CARDS[n].kind == MONSTER) == wants_monster and CARDS[n].sub != "field"
-               and (wants_monster or may_be(CARDS[n], thing))]
-        if not fit:
-            fit = pool
+        kin = [n for n in pool if (CARDS[n].kind == MONSTER) == wants_monster and CARDS[n].sub != "field"]
+        fit = kin if wants_monster else [n for n in kin if may_be(CARDS[n], thing)] or kin
         if guess is not None:
             weights = [guess(d, CARDS[n], thing) for n in fit]
             name = rng.choices(fit, weights)[0] if sum(weights) > 0 else rng.choice(fit)

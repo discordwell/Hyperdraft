@@ -38,6 +38,12 @@ class DraftGame:
     placed: list[tuple[str, str]] = field(default_factory=list)
     casts: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
     told: dict[str, list] = field(default_factory=dict)     # what happened inside the last move, by reader (the table's)
+    _core_world_seat: Optional[str] = None      # ``core/fork.py``: the seat this copy was dealt again for
+
+    def copied(self) -> "DraftGame":
+        """A whole copy, as ``src.ai.core.fork`` takes it."""
+        return DraftGame(D.clone(self.g), self.people, self.placed[:], [dict(c) for c in self.casts],
+                         {reader: list(told) for reader, told in self.told.items()}, self._core_world_seat)
 
 
 def write(move: tuple) -> str:
@@ -51,8 +57,9 @@ def read(text: str) -> tuple:
 
 
 def ways(g: D.Game, oid: str, moves: list[tuple]) -> list[tuple]:
-    """The different ways to cast one card among ``moves``: (how, kicked, mode), in the order a player reads them."""
-    found = {(m[2], m[5], m[6]) for m in moves if m[0] == "cast" and m[1] == oid}
+    """The different ways to cast one card among ``moves``: (how, kicked, mode), in the order a player reads them. Evoke
+    is not one of them: it has a place of its own beside the card (``_use``)."""
+    found = {(m[2], m[5], m[6]) for m in moves if m[0] == "cast" and m[1] == oid and m[2] != "evoke"}
     return sorted(found, key=lambda w: (w[0] != "hand", w[1], w[2]))
 
 
@@ -62,7 +69,7 @@ def way_words(card: D.Card, way: tuple) -> str:
         return card.modes[m].label
     if kick:
         return "With kicker"
-    return {"evoke": "Evoke", "flashback": "Flashback"}.get(how, "As printed")
+    return "Flashback" if how == "flashback" else "As printed"
 
 
 class DraftPort:
@@ -121,7 +128,6 @@ class DraftPort:
         elif kind == "pick":
             option = move[1]
             kind = "first" if a.window == "order" else "choose"
-            source = a.source if kind == "first" or option is None else None
             if isinstance(option, str):
                 targets = (option,)
             elif isinstance(option, tuple) and option[0] in ("top", "bottom"):
@@ -183,6 +189,19 @@ def apart(moves: list[Action]) -> list[Action]:
     return out
 
 
+def _side_by_side(moves: list[Action]) -> list[Action]:
+    """Each ability of a card has a place of its own, "use:0", and so has its evoke: the hand says which is meant, and
+    that it is no attack, or no creature that stays."""
+    return [replace(a, placement=use, modes=()) if (use := _use(a)) else a for a in moves]
+
+
+def _use(a: Action) -> Optional[str]:
+    """What of its card a move uses, when it is not the card itself: "use:0", its first ability; "use:evoke"."""
+    if a.kind == "cast":
+        return "use:evoke" if read(a.id)[2] == "evoke" else None
+    return f"use:{read(a.id)[2]}" if a.kind in ("act", "mana") else None
+
+
 class HandPort(DraftPort):
     """The person's port: one decision at a time (module docstring)."""
 
@@ -225,7 +244,7 @@ class HandPort(DraftPort):
             moves += self._guards(game, words)
         else:
             moves.append(self.actions(game, [D.PASS])[0])
-        moves = apart(moves)
+        moves = apart(_side_by_side(moves))
         wary = g.wary >> g.ask.seat & 1
         moves.append(Action("hold", "Ask you only where it matters" if wary else "Ask you every time you could answer", "hold"))
         return moves
@@ -233,16 +252,17 @@ class HandPort(DraftPort):
     @staticmethod
     def _sending(game: DraftGame, words: Words) -> list[Action]:
         g = game.g
-        can, foe = D.can_attack(g, g.active), SEATS[1 - g.active]
-        at = [a for a, _ in game.placed]
-        out = [Action(f"send:{c}", f"{words.yours(c)} attacks", "send", source=c, targets=(foe,)) for c in can if c not in at]
-        out += [Action(f"home:{c}", f"Keep {words.yours(c)} home", "home", source=c) for c in at]
+        can, at, must = D.can_attack(g, g.active), [a for a, _ in game.placed], D.must_attack(g)
+        out = [Action(f"send:{c}", f"{words.yours(c)} attacks", "send", source=c, placement="front") for c in can if c not in at]
+        out += [Action(f"home:{c}", f"Keep {words.yours(c)} home", "home", source=c, placement="home",
+                       disabled_reason=f"{words.name(c)} has to attack" if c in must else None) for c in at]
         if len(can) - len(at) > 1:
             out.append(Action("send_all", "Attack with everybody", "send_all"))
         if at:
-            refused = D.check_attack(g, tuple(at))
+            left = next((i for i in must if i not in at), None)
+            refused = f"{words.name(left)} has to attack too" if left else D.check_attack(g, tuple(at))
             out.append(Action("go:attack", f"Attack: {listed(words.yours(c) for c in at)}", "attack", attackers=tuple(at),
-                              targets=(foe,) * len(at), disabled_reason=refused))
+                              disabled_reason=refused))
         return out
 
     @staticmethod
@@ -250,7 +270,7 @@ class HandPort(DraftPort):
         g, at = game.g, dict(game.placed)
         out = [Action(f"guard:{b}>{a}", f"{words.yours(b)} blocks {words.thing(a)}", "guard", source=b, targets=(a,))
                for b, a in D.block_pairs(g) if at.get(b) != a]
-        out += [Action(f"unguard:{b}", f"{words.yours(b)} does not block", "unguard", source=b) for b in at]
+        out += [Action(f"unguard:{b}", f"{words.yours(b)} does not block", "unguard", source=b, placement="home") for b in at]
         laid = tuple(at.items())
         out.append(Action("go:block", f"Block: {listed(words.yours(b) for b in at)}" if at else "No blocks", "block",
                           blocks=laid, disabled_reason=D.check_blocks(g, laid)))
@@ -286,15 +306,21 @@ class HandPort(DraftPort):
         if what == "combat":
             game.placed = []
             D.apply(g, D.PASS)
+            self._stand(game)
         elif what == "attack":
             able = set(D.can_attack(g, me)) if g.ask.kind == "main" else None
             if able is not None:
                 D.apply(g, D.PASS)
-            ask = g.ask
-            if ask is None or ask.kind != "attack" or (able is not None and set(D.can_attack(g, me)) != able):
+            ask, came = g.ask, ()
+            if ask is not None and ask.kind == "attack" and able is not None:
+                now, must = D.can_attack(g, me), D.must_attack(g)
+                came = tuple(i for i in now if i not in able)
+                if not able <= set(now) or any(i not in must for i in came):
+                    ask = None
+            if ask is None or ask.kind != "attack":
                 self._stand(game)       # something came between: the attack is looked at again
                 return Result(True)
-            group = tuple(a for a, _ in placed)
+            group = tuple(a for a, _ in placed) + came      # who came just now and has to attack goes along
             refused = D.check_attack(g, group)
             if refused:
                 return Result(False, refused)
@@ -317,6 +343,7 @@ class HandPort(DraftPort):
                     break
                 if a.kind == "attack":
                     if D.must_attack(g):
+                        self._stand(game)
                         break
                     D.apply(g, ("attack", ()))
                 elif a.kind == "main":
@@ -329,7 +356,7 @@ class HandPort(DraftPort):
 
     @staticmethod
     def _stand(game: DraftGame) -> None:
-        """What is laid out and can still be there."""
+        """What is laid out and can still be there, and in the attack whoever has no choice."""
         g = game.g
         if g.ask is None:
             game.placed = []
@@ -339,6 +366,9 @@ class HandPort(DraftPort):
         else:
             fine = set(D.can_attack(g, g.active))
             game.placed = [p for p in game.placed if p[0] in fine]
+            if g.ask.kind == "attack":
+                there = {p[0] for p in game.placed}
+                game.placed += [(i, SEATS[1 - g.active]) for i in D.must_attack(g) if i not in there]
 
     def do(self, game: DraftGame, move: tuple) -> Result:
         before = game.g.ask.kind, game.g.step
@@ -351,5 +381,6 @@ class HandPort(DraftPort):
 PORT, HAND = DraftPort(), HandPort()
 
 
-def new_game(lists: tuple[list[str], list[str]], seed: int, people: tuple[int, ...] = ()) -> DraftGame:
-    return DraftGame(D.new_game(lists, seed), people)
+def new_game(lists: tuple[list[str], list[str]], seed: int, people: tuple[int, ...] = (),
+             prizes: tuple[Optional[str], Optional[str]] = (None, None)) -> DraftGame:
+    return DraftGame(D.new_game(lists, seed, prizes), people)

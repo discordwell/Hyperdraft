@@ -1,22 +1,24 @@
-"""Hearthstone on the table: nine classes, and a hearth that burns cards into mana."""
+"""Nine Fires on the table (its id stays ``hearthstone``, which it grew out of): nine classes, and a hearth that burns cards into mana."""
 from __future__ import annotations
 
 import random
 import re
 import time
-from typing import Any
+from typing import Any, Sequence
 
 from src.ai.core.port import Action
 from src.ai.hearthstone import registry
-from src.ai.hearthstone.bot import LEVELS, quick, ranked
-from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth
-from src.engine.hearthstone_core import (BOARD_MAX, CARDS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, MINION, WEAPON, Card, Def,
+from src.ai.hearthstone.judge import judge
+from src.ai.hearthstone.bot import carried_on, keeps, tried, turns
+from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, redeal
+from src.engine.hearthstone_core import (BOARD_MAX, CARDS, DRAWS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, MINION, WEAPON, Card, Def,
                                          Game, Minion, words)
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
-LONG = 120  # turns of both sides: no match is that long
+LINES, WIDTH, NODES = 8, 14, 1600  # turns weighed for a visiting AI, and how widely they are looked for
+AHEAD = 4  # turns of either side a line is played on before the judge says who stands better
 _PART = re.compile(r"\b(Ember|Glow|Trap): ")
 
 
@@ -31,14 +33,15 @@ def printed(d: Def, bonus: int = 0) -> dict[str, Any]:
     out = {"text": text, "in_play": parts[0].strip(), "ember": None, "glow": None, "trap": None}
     for name, text in zip(parts[1::2], parts[2::2]):
         text = text.strip()
-        if name == "Glow" and text == "The same.":
+        if text == "The same.":
             text = out["in_play"]
         out[name.lower()] = text
     return out
 
 
 class Hearthstone(TableGame):
-    id, name, port, hand = "hearthstone", "Hearthstone", PORT, HAND
+    # owner 2026-12-22, on its name: "Nine Fires is a good name."
+    id, name, port, hand = "hearthstone", "Nine Fires", PORT, HAND
 
     def decks(self) -> list[Deck]:
         return [Deck(cls, cls, CARDS[f"hero_{cls}"].text, picture(CARDS[f"hero_{cls}"])) for cls in registry.CLASSES]
@@ -102,14 +105,15 @@ class Hearthstone(TableGame):
                 "power": show(s.power_id, power, bonus=0, power_cost=g.power_cost(i),
                               options=[o.text for o in power.options]),
                 "power_used": s.power_used, "life": s.life, "armor": s.armor,
-                "mana": s.mana, "mana_next_turn": FIRE + len(s.hearth) - min(s.dim, len(s.hearth)),
+                "mana": s.mana, "mana_next_turn": g.mana_next(i),
                 "stones": len(s.hearth), "stones_max": HEARTH_MAX,
                 "hearth": [stone(x) for x in s.hearth], "face_down": [str(x.card.id) for x in s.hearth if x.down],
-                "tended": s.tended, "burns_left": (not s.tended) + s.free_burns,
-                "dim_now": s.dimmed, "dim_next": s.dim, "melted": s.melted, "spell_damage": bonus,
+                "tended": s.tended, "burns_left": g.burns_left(i),
+                "dim_now": s.dimmed, "dim_next": s.dim, "melted": s.melted, "taken_back": s.taken, "spell_damage": bonus,
                 "weapon": weapon,
                 "hand": [held(c) for c in s.hand if own or c.seen], "hand_size": len(s.hand),
                 "deck": len(s.deck), "next_empty_draw": s.tired + 1,
+                "next_turn_draw_hurts": sum(range(s.tired + 1, s.tired + 1 + max(0, DRAWS - len(s.deck)))),
                 "minions": [unit(m) for m in s.board], "minions_max": BOARD_MAX,
                 "graveyard": [card(c) for c in s.grave], "played_this_turn": s.played,
             }
@@ -121,9 +125,10 @@ class Hearthstone(TableGame):
                 asked.update(what=g.ask.what, skip=g.ask.skip or None, at=[str(i) for i in g.ask.at],
                              cards=[str(c.id) if str(c.id) in cards else show(c.id, c.d) for c in g.ask.cards])
         you, foe = side(me), side(1 - me)
-        return {"turn": (g.turn + 1) // 2, "active": "you" if g.active == me else "foe", "phase": g.phase, "ask": asked,
-                "put_back": [str(i) for i in g.tossed] if g.active == me else [],
-                "you": you, "foe": foe, "cards": cards}
+        # A card's place is the first one it is named in, so what only points at cards comes after the sides.
+        return {"turn": (g.turn + 1) // 2, "active": "you" if g.active == me else "foe", "phase": g.phase,
+                "you": you, "foe": foe, "ask": asked,
+                "put_back": [str(i) for i in g.tossed] if g.active == me else [], "cards": cards}
 
     # ── what happened inside a move ──────────────────────────────────────────
     def beats(self, before: Hearth, after: Hearth, action: Action, seat: str) -> list[dict[str, Any]]:
@@ -131,17 +136,23 @@ class Hearthstone(TableGame):
         What the move does by itself is seen on the board after it."""
         g, me, out = after.core, SEATS.index(seat), []
         own = {action.source, *action.targets, None}
+
+        def by(e: dict[str, Any]) -> str:
+            return "you" if e["seat"] == me else "foe"
+
         for e in g.log or []:
             what, src = e["what"], str(e["src"]) if e.get("src") else None
             if what == "trap":
                 card = next(s.card for s in g.sides[e["seat"]].hearth if s.card.id == e["card"])
-                out.append({"kind": "trap", "source": str(e["card"]), "targets": [], "words": card.d.name})
+                out.append({"kind": "trap", "source": str(e["card"]), "targets": [], "words": card.d.name,
+                            "by": by(e), "says": f"springs the trap {card.d.name}"})
             elif what == "tired":
                 out.append({"kind": "tired", "source": None, "targets": [str(g.sides[e["seat"]].hero_id)],
-                            "words": f"No cards left: -{e['n']}", "good": False})
+                            "words": f"No cards left: -{e['n']}", "good": False,
+                            "by": by(e), "says": f"has no card left to draw: \u2212{e['n']}"})
             elif what == "full" and e["seat"] == me:
                 out.append({"kind": "full", "source": None, "targets": [str(g.sides[me].hero_id)], "words": "Hand is full",
-                            "good": False})
+                            "good": False, "by": "you", "says": "has a full hand, and the card is lost"})
             elif what == "hit" and src not in own and str(e["id"]) != action.source:
                 last = out[-1] if out else None
                 if last and last["kind"] == "hit" and last["source"] == src and last["words"] == f"-{e['n']}" \
@@ -164,20 +175,24 @@ class Hearthstone(TableGame):
         return {"cards": sorted(c.d.name for c in [*s.deck, *held, *(x.card for x in s.hearth if x.down)]), "held": len(held)}
 
     def play_out(self, game: Hearth, seat: str, seed: int) -> float:
-        end = quick(game.core, LONG)
-        return 0.5 if not end.over or end.winner is None else float(end.winner == SEATS.index(seat))
+        return carried_on(game.core, SEATS.index(seat), judge(), AHEAD)
+
+    def try_line(self, game: Hearth, seat: str, line: Sequence[Action], seed: int) -> float:
+        moves = [m for a in line for m in HAND.moves(a)]
+        return tried(game.core, SEATS.index(seat), tuple(moves), judge(), AHEAD, seed)
 
     def lines(self, game: Hearth, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         until, me, out = time.monotonic() + seconds, SEATS.index(seat), []
-        if game.core.phase != "main":
-            return super().lines(game, seat, deck, seconds, seed)
-        for moves in ranked(game.core, me, LEVELS["hard"], random.Random(seed), lambda: time.monotonic() >= until)[:3]:
-            world, line = game.copied(), []
+        dealt = game.copied()
+        redeal(dealt.core, me, random.Random(seed))
+        found = keeps(game.core, me) if game.core.phase == "mulligan" else turns(
+            dealt.core, me, judge(), LINES, WIDTH, NODES, lambda: time.monotonic() >= until)
+        for moves in found:
+            world, line = dealt.copied(), []  # the deal they were found in: another may have no such move
             for move in moves:
                 line.append(HAND.action(world, move))
                 world.core.do(move)
-            if line:
-                out.append(tuple(line))
+            out.append(tuple(line))
         return out
 
     def tell(self, board: dict[str, Any]) -> str:

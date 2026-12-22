@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import random
+import time
+from dataclasses import replace
 from typing import Any, Optional
 
 from src.ai.core.port import Action
@@ -32,7 +34,7 @@ class SCP(TableGame):
         return [Deck(d.key, d.name, d.line, art(d.boss), "guards" if d.side == GUARDS else "thieves") for d in SITES + CREWS]
 
     def first_match(self) -> tuple[str, str]:
-        return "serpent", "corridor"
+        return "graves", "nightshift"
 
     def seat_for(self, deck: str) -> Optional[int]:
         return DECKS[deck].side
@@ -51,15 +53,15 @@ class SCP(TableGame):
         return [s.cards[c].name for c in s.deck[SEATS.index(seat)]]
 
     def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
-        """The three best first moves of the search, each played on by the quick player in one guess at what is hidden,
+        """The best first moves of the search, each played on by the quick player in one guess at what is hidden,
         up to the first thing it turns up."""
         s, me, rng = game.site, SEATS.index(seat), random.Random(seed)
         turn = s.to_move()
         if turn is None or turn[0] != me:
             return []
-        _best, worth = think(s, me, rng, LEVELS["hard"])
+        _best, worth = think(s, me, rng, replace(LEVELS["hard"], seconds=seconds), time.monotonic)
         out = []
-        for _value, move in worth[:3]:
+        for _value, move in worth[:8]:
             world, line = s.clone(), []
             redeal(world, me, rng)
             while len(line) < MOST_IN_A_LINE:

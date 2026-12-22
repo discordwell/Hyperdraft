@@ -141,6 +141,12 @@ def _struck_one(g: Game, me: int, pick: str, amount: int) -> None:
     g.hit(me, amount, pick)
 
 
+def under_counters(g: Game, me: int) -> list[str]:
+    """The other seat's Pokémon that damage counters can be put on: a Battle Cage keeps them off the Bench."""
+    s = foe(g, me)
+    return ids([s.active] if g.stadium_name() == "Battle Cage" else s.mons())
+
+
 def spread(n: int) -> Callable:
     """Put ``n`` damage counters on the other seat's Bench in any way."""
     def after(g: Game, me: int) -> None:
@@ -148,20 +154,37 @@ def spread(n: int) -> Callable:
     return after
 
 
-def _spread(g: Game, me: int, pick: Optional[str], left: int) -> None:
+def _spread(g: Game, me: int, pick: Optional[str], left: int, put: tuple[str, ...] = ()) -> None:
     bench = foe(g, me).bench
     floor = 0
     if pick is not None:
         g.hurt(g.mon(pick), 10)
-        left -= 1
+        left, put = left - 1, tuple(sorted((*put, pick)))
         floor = next(i for i, m in enumerate(bench) if m.id == pick)
-    if left > 0 and bench:
+    if left > 0 and bench and g.stadium_name() != "Battle Cage":
         g.ask(me, "counter", f"Put {left} more damage counter{'s' if left > 1 else ''} on their Bench", ids(bench),
-              _spread, left, label="1 damage counter on {}", floor=floor)
+              _spread, left, put, label="1 damage counter on {}", floor=floor)
+
+
+def ghost_eye(g: Game, me: int, a: Attack) -> None:
+    g.hurt(foe(g, me).active, 70)
+
+
+def volt_cyclone(g: Game, me: int) -> None:
+    m = g.seats[me].active
+    if m is not None and m.energy and g.seats[me].bench:
+        g.ask(me, "energy", "Volt Cyclone: move which Energy to the Bench?", g.names(m.energy), _switch_to, "Volt Cyclone",
+              where="energy", label="Move {}", source="Volt Cyclone")
 
 
 def discard_stadium(g: Game, me: int, a: Attack) -> None:
     clear_stadium(g)
+
+
+def scorch(g: Game, me: int) -> None:
+    if g.stadium and g.stadium[1] != me:
+        clear_stadium(g)
+        g.seats[1 - me].barred = g.turn + 1
 
 
 def may_discard_stadium(g: Game, me: int) -> None:
@@ -186,6 +209,16 @@ def shed_own(n: int) -> Callable:
 def _shed_own(g: Game, me: int, got: tuple) -> None:
     for e in got:
         g.shed(g.seats[me].active, e)
+
+
+def shed_everything(g: Game, me: int) -> None:
+    for e in list(g.seats[me].active.energy):
+        g.shed(g.seats[me].active, e)
+
+
+def thunder_wave(g: Game, me: int, a: Attack) -> None:
+    if g.flip("Thunder Wave"):
+        g.afflict(foe(g, me).active, "paralyzed")
 
 
 def call_duskulls(g: Game, me: int, a: Attack) -> None:
@@ -290,7 +323,7 @@ def amp(g: Game, me: int, a: Attack) -> None:
 def motivate(g: Game, me: int) -> None:
     waiting = [c for c in g.seats[me].discard if g.cards[c].kind == ENERGY]
     if waiting and g.seats[me].bench:
-        g.ask(me, "target", "Motivate: attach Energy to", own_bench(g, me), _motivate_who, stop="Nobody",
+        g.ask(me, "target", "Motivate: who gets the Energy?", own_bench(g, me), _motivate_who, stop="Nobody",
               label="Attach to {}", source="Motivate")
 
 
@@ -396,6 +429,13 @@ attack("Scream Tail", "Roaring Scream", run=strike_one(lambda g, me, m: 20 * cou
        most=lambda g, me, m: 20 * counters_on(m))
 attack("Munkidori", "Mind Bend", run=then_do(lambda g, me: g.afflict(foe(g, me).active, "confused")))
 attack("Flutter Mane", "Hex Hurl", run=then_do(spread(2)))
+attack("Lillie's Clefairy ex", "Full Moon Rondo", amount=lambda g, me, m: 20 + 20 * (
+    len(g.seats[me].bench) + len(g.seats[1 - me].bench)))
+attack("Mimikyu", "Ghost Eye", run=ghost_eye)
+attack("Chi-Yu", "Scorching Earth", run=then_do(scorch))
+attack("Zapdos", "Thunder Wave", run=thunder_wave)
+attack("Zapdos", "Thunderbolt", run=then_do(shed_everything))
+attack("Iron Thorns ex", "Volt Cyclone", run=then_do(volt_cyclone))
 attack("Dragapult ex", "Phantom Dive", run=then_do(spread(6)))
 attack("Bloodmoon Ursaluna ex", "Blood Moon", run=then_do(rest))
 attack("Applin", "Tumbling Attack", run=shoot, amount=lambda g, me, m: 10, most=lambda g, me, m: 30)
@@ -555,6 +595,7 @@ def _reconned(g: Game, me: int, pick: str, top: tuple) -> None:
     deck = g.seats[me].deck
     for c in top:
         if c != pick:
+            g.replace((c,))
             deck.remove(c)
             deck.append(c)
 
@@ -573,7 +614,7 @@ ability("Infernal Reign", entry=infernal_reign)
 ability("Quick Search", use=quick_search, can=lambda g, me, m: needs_deck(g, me), shared=True, chance=True)
 for _name, _damage in (("Dusclops", 50), ("Dusknoir", 130)):  # one name, two sizes
     ABILITIES[f"{_name}: Cursed Blast"] = {"use": cursed_blast(_damage),
-                                           "aims": lambda g, me, m: ids(foe(g, me).mons())}
+                                           "aims": lambda g, me, m: under_counters(g, me)}
 ability("Flip the Script", use=lambda g, me, mid, t: g.draw(me, 3), can=fell_last_turn, shared=True, chance=True)
 ability("Shivery Chill", use=shivery_chill, chance=True, can=lambda g, me, m: (
     needs_deck(g, me) if m is g.seats[me].active else "Only while it is Active"))
@@ -594,10 +635,14 @@ ability("Refinement", use=refinement, chance=True, can=lambda g, me, m: (
     needs_deck(g, me) if g.seats[me].hand else "Needs a card to discard"))
 ability("Psychic Embrace", once=False, use=psychic_embrace, aims=embraceable,
         can=lambda g, me, m: None if psychic_in_discard(g, me) else "No Psychic Energy in your discard pile")
-ability("Adrena-Brain", use=adrena_brain, can=brain_can, aims=lambda g, me, m: ids(foe(g, me).mons()))
+ability("Adrena-Brain", use=adrena_brain, can=brain_can, aims=lambda g, me, m: under_counters(g, me))
 ability("Midnight Fluttering")
 ability("Recon Directive", use=recon, can=lambda g, me, m: needs_deck(g, me), chance=True)
 ability("Seasoned Skill")
+ability("Fairy Zone")
+ability("Safeguard")
+ability("Wave Veil")
+ability("Initialization")
 ability("Festival Lead")
 ability("Boom Boom Groove", use=groove, can=groove_can, chance=True)
 
@@ -659,8 +704,8 @@ def _crispin_two(g: Game, me: int, got: tuple) -> None:
 
 def _crispin_who(g: Game, me: int, got: tuple) -> None:
     if got:
-        g.ask(me, "attach", f"Crispin: attach {g.cards[got[0]].name} to", ids(g.seats[me].mons()), _crispin_on, got[0],
-              label="Attach to {}", source="Crispin")
+        g.ask(me, "attach", f"Crispin: who gets the {g.cards[got[0]].name}?", ids(g.seats[me].mons()), _crispin_on, got[0],
+              label=f"Attach {g.cards[got[0]].name} to {{}}", source="Crispin")
     else:
         g.shuffle_deck(me)
 
@@ -684,6 +729,11 @@ def _kieran(g: Game, me: int, pick: str) -> None:
         g.beat("boost", seat=me, n=30)
     else:
         switch_own(g, me, "Kieran")
+
+
+def black_belt(g: Game, me: int, target: None) -> None:
+    g.seats[me].boost += 40
+    g.beat("boost", seat=me, n=40)
 
 
 def switch_own(g: Game, me: int, name: str) -> None:
@@ -741,6 +791,7 @@ def super_rod(g: Game, me: int, target: None) -> None:
 
 def _rodded(g: Game, me: int, got: tuple) -> None:
     s = g.seats[me]
+    g.replace(got)
     for c in got:
         s.discard.remove(c)
         s.deck.append(c)
@@ -820,7 +871,7 @@ def bug_set(g: Game, me: int, target: None) -> None:
 
 def energy_switch(g: Game, me: int, target: None) -> None:
     held = [e for m in g.seats[me].mons() for e in _one_of_each(g, m)]
-    g.ask(me, "energy", "Energy Switch: move which Energy?", held, _switch_to, where="energy", label="Move {}",
+    g.ask(me, "energy", "Energy Switch: move which Energy?", held, _switch_to, "Energy Switch", where="energy", label="Move {}",
           source="Energy Switch")
 
 
@@ -828,10 +879,10 @@ def _one_of_each(g: Game, m: Mon) -> list[str]:
     return g.names(m.energy)
 
 
-def _switch_to(g: Game, me: int, pick: str) -> None:
+def _switch_to(g: Game, me: int, pick: str, source: str) -> None:
     where = next(m for m in g.seats[me].mons() if pick in m.energy)
-    g.ask(me, "attach", f"Energy Switch: {g.cards[pick].name} to", [m.id for m in g.seats[me].mons() if m is not where],
-          _switched, pick, where.id, label="Move it to {}", source="Energy Switch")
+    g.ask(me, "attach", f"{source}: {g.cards[pick].name} to", [m.id for m in g.seats[me].mons() if m is not where],
+          _switched, pick, where.id, label="Move it to {}", source=source)
 
 
 def _switched(g: Game, me: int, pick: str, energy: str, where: str) -> None:
@@ -883,6 +934,7 @@ trainer("Irida", fetch_kinds("Irida", ("a Water Pokémon", lambda card: card.kin
                              ("an Item", kind_of(ITEM))), can=needs_deck, chance=True)
 trainer("Crispin", crispin, can=needs_deck, chance=True)
 trainer("Kieran", kieran)
+trainer("Black Belt's Training", black_belt)
 trainer("Buddy-Buddy Poffin", lambda g, me, t: fill_bench(
     g, me, "Buddy-Buddy Poffin", "put up to 2 small Basics on your Bench", lambda card: basic(card) and card.hp <= 70, 2),
     can=no_room, chance=True)
@@ -910,6 +962,6 @@ trainer("Hyper Aroma", lambda g, me, t: search(
     g, me, "Hyper Aroma", "take up to 3 Stage 1 Pokémon", lambda card: card.stage == 1, 3, to_hand),
     can=needs_deck, chance=True)
 trainer("Artazon", ability={"use": artazon, "can": lambda g, me, m: no_room(g, me), "chance": True})
-for _tool in ("Defiance Band", "Technical Machine: Evolution", "Bravery Charm", "Rescue Board", "Maximum Belt",
-              "Sparkling Crystal", "Beach Court", "Festival Grounds"):
+for _tool in ("Defiance Band", "Technical Machine: Evolution", "Bravery Charm", "Rescue Board", "Maximum Belt", "Vitality Band",
+              "Sparkling Crystal", "Beach Court", "Festival Grounds", "Battle Cage"):
     trainer(_tool)  # they work from where they lie: the core reads them

@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import random
 import re
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi.testclient import TestClient
 
 from src.table import store
+from src.table.game import TableGame
 from src.table.guest import Guest, Seat, new_code
 from src.table.match import Match
 from tests.table.test_match import GAMES, _Random, enabled, setup
@@ -121,6 +123,13 @@ def test_a_restart_gives_every_step_again_the_taken_back_ones_too(game, tmp_path
     assert again.seen == match.seen
 
 
+def test_a_match_nobody_has_moved_in_is_there_after_a_restart(tmp_path):
+    """Opened, left at its first hand, and the server started again: it answered 500 for ever (2026-12-22)."""
+    match = seat_two("draft", 3)
+    store.save(match, tmp_path)
+    assert store.load(match.id, tmp_path)[0].seen == match.seen
+
+
 def _tools(client: TestClient):
     def call(tool: str, **given) -> str:
         said = client.post("/mcp", headers={"accept": "application/json, text/event-stream"}, json={
@@ -162,6 +171,18 @@ def test_an_ai_sits_down_plays_and_finds_its_seat_after_a_restart(tmp_path, monk
         assert after["steps"] == before["steps"] and after["guest"]["name"] == name
 
 
+@pytest.mark.parametrize("called", ["Nine Fires", "nine-fires", "hearthstone"])
+def test_an_ai_finds_a_game_by_its_name_and_by_its_id(called, tmp_path, monkeypatch):
+    """The remade Hearthstone got a name of its own (owner, 2026-12-22); its id stayed."""
+    from src.server.main import app
+    monkeypatch.setattr(store, "FOLDER", tmp_path)
+    with TestClient(app) as client:
+        call = _tools(client)
+        assert "Nine Fires" in call("games") and "Hearthstone" not in call("games")
+        said = call("new_match", game=called, against="person")
+        assert "Nine Fires" in call("sit", code=said.split("Your code: ")[1].split()[0], name="Claude")
+
+
 def test_a_watched_match_is_not_the_watchers_to_play(tmp_path, monkeypatch):
     from src.server.main import app
     monkeypatch.setattr(store, "FOLDER", tmp_path)
@@ -174,7 +195,7 @@ def test_a_watched_match_is_not_the_watchers_to_play(tmp_path, monkeypatch):
         assert client.post(f"{at}/move", json={"move": handle, "at": page["last"]}).json()["late"]
 
 
-class _Counting:
+class _Counting(TableGame):
     """A game whose playing out only knows the first move of the line: ``worth`` by move id."""
 
     def __init__(self, worth):
@@ -219,7 +240,7 @@ def test_the_line_that_wins_most_is_named_first_and_a_line_asked_about_is_weighe
     fared = weigh(game, game, "p1", lines, 1, tries=400, keep=[lines[3]])
     assert fared[0].line[0].id == "good" and 0.8 < fared[0].mean < 1.0
     asked = next(w for w in fared if w.line == lines[3])
-    assert len(asked.won) == len(fared[0].won) > len(next(w for w in fared if w.line == lines[0]).won)
+    assert asked.tries == fared[0].tries > next(w for w in fared if w.line == lines[0]).tries
 
 
 @pytest.mark.parametrize("game", ["minecraft", "yugioh"])
@@ -231,5 +252,107 @@ def test_a_guest_can_have_its_own_line_weighed_beside_ours(game):
         assert match.act(rng.choice(moves_of(match)).id, match.mover) is None
     ids, wrong = chair.meant([moves_of(match)[0].label, "no such thing"])
     assert len(ids) == 1 and "no such thing" in wrong
-    said = think(chair, 1.0, [tuple(match.ahead(ids, chair.seat)["moves"])])
+    said = think(chair, 4.0, [tuple(match.ahead(ids, chair.seat)["moves"])])
     assert said.count("YOUR LINE") == 1 and "WINS" in said
+
+
+def test_a_game_with_a_search_of_its_own_is_asked_for_its_odds():
+    from src.table.thinking import best, think
+    match = seat_two("cats", 4)
+    chair, rng = Seat(match, Guest(new_code())), random.Random(3)
+    while not (chair.mine and match.ask(chair.seat) == "main" and len(moves_of(match)) > 6):
+        assert match.act(rng.choice(moves_of(match)).id, match.mover) is None
+    own = (moves_of(match)[-1],)
+    fared = best(match.rules, match.game, chair.seat, chair.deck, 1.0, 1, [own])
+    assert {w.line[0].id for w in fared} == {m.id for m in moves_of(match)} and len(fared) == len(moves_of(match))
+    assert fared[0].tries == max(w.tries for w in fared) and all(0 <= w.mean <= 1 for w in fared)
+    assert think(chair, 1.0, [own]).count("YOUR LINE") == 1
+
+
+def test_a_guest_is_not_asked_again_only_to_end_its_turn():
+    """Every other call of a small model in Hearthstone was nothing but "end" (2026-12-22)."""
+    match, rng = seat_two("hearthstone", 12), random.Random(2)
+    chair, ended = Seat(match, Guest(new_code())), 0
+    while match.ended is None:
+        if not chair.mine:
+            match.act(rng.choice(moves_of(match)).id, match.mover)
+            continue
+        played, _ = chair.make([rng.choice(moves_of(match)).label])
+        ended += len(played) == 2
+        assert not chair.mine or [a.id for a in moves_of(match)] != ["end"]
+    assert ended
+
+
+def test_a_match_saved_by_two_at_once_is_saved(tmp_path):
+    """A guest's move and the end of the bot's turn save the same match: one took the other's file away, and the
+    guest's call broke (2026-12-22)."""
+    match = seat_two("hearthstone", 3)
+    with ThreadPoolExecutor(8) as pool:
+        for done in [pool.submit(store.save, match, tmp_path, {"code": "BCDF-2345"}) for _ in range(400)]:
+            done.result()
+    assert store.load(store.match_of("BCDF-2345", tmp_path), tmp_path) is not None
+
+
+@pytest.mark.parametrize("game", GAMES)
+def test_a_step_points_at_no_card_only_its_mover_sees(game):
+    """The words of a step hid the card and its ``source`` or ``targets`` held the card's id, which in some games says
+    which card it is: a cat led under a blanket, a door laid unseen (2026-12-22)."""
+    for seed in range(24, 27):
+        match, rng = seat_two(game, seed), random.Random(seed)
+        for _ in range(60):
+            if match.ended is not None:
+                break
+            move, mover = rng.choice(moves_of(match)), match.mover
+            reader = next(s for s in match.seats if s != mover)
+            told, known, own = len(match.seen[reader]), set(match.board(seat=reader)["cards"]), set(match.board(seat=mover)["cards"])
+            assert match.act(move.id, mover) is None
+            own |= set(match.board(seat=mover)["cards"])
+            for step in match.seen[reader][told:]:
+                if step.by == "foe":
+                    assert not {step.source, *step.targets} & (own - known - set(step.board["cards"])), (move.label, step.label)
+
+
+def test_a_card_put_back_before_the_first_turn_is_not_named_to_the_other_side():
+    """The other side read which cards of an opening hand went back under the deck (2026-12-22)."""
+    match = seat_two("clankers", 21)
+    while match.now.moves[0].kind != "back under":
+        assert match.act(moves_of(match)[0].id, match.mover) is None
+    move, reader = match.now.moves[0], next(s for s in match.seats if s != match.mover)
+    name = match.board(seat=match.mover)["cards"][move.source]["name"]
+    assert name in move.label and match.act(move.id, match.mover) is None
+    assert match.seen[reader][-1].kind == "back under" and name not in match.seen[reader][-1].label
+
+
+def test_a_card_that_breaks_in_a_hand_is_not_named_to_the_other_side(monkeypatch):
+    """Both sides were told its name, whether it was skipped or its move taken back (2026-12-22)."""
+    from src.engine import faults
+    from src.engine.hearthstone_core import CARDS
+    monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
+    match = Match("3" * 16, type(setup("hearthstone", 1))("hearthstone", ("Hunter", "Paladin"), 0, "regular", 3, {}, 1))
+    traps, rng, hand = [d.name for d in CARDS.values() if d.is_trap], random.Random(0), match.rules.hand
+    while True:
+        secret = [(m, t) for m in moves_of(match) for t in traps if m.kind == "burn" and t in m.label]
+        if secret:
+            break
+        match.act(rng.choice(moves_of(match)).id, match.mover)
+        assert match.ended is None, "no secret was held"
+    (move, name), mover = secret[0], match.mover
+    reader, real, told = next(s for s in match.seats if s != mover), hand.apply, {s: len(match.seen[s]) for s in match.seats}
+    said = lambda seat: [s.label for s in match.seen[seat][told[seat]:] if s.kind == "fault"]
+
+    monkeypatch.setattr(hand, "apply", lambda game, a: 1 / 0 if a.id == move.id else real(game, a))
+    assert "broke" in match.act(move.id, mover)
+    assert said(reader) and not any(name in words for words in said(reader))
+
+    def trips(game, a):
+        try:
+            1 / 0
+        except ZeroDivisionError:
+            faults.skip(name, "effect", 99)
+        return real(game, a)
+
+    told = {s: len(match.seen[s]) for s in match.seats}
+    monkeypatch.setattr(hand, "apply", trips)
+    assert match.act(next(m for m in moves_of(match) if name not in m.label and m.kind != "end_turn").id, mover) is None
+    assert any(name in words for words in said(mover))
+    assert said(reader) and not any(name in words for words in said(reader))

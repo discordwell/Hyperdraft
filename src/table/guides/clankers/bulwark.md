@@ -1,6 +1,6 @@
 ## The plan
 
-Stay home and be paid for it. Embankment and Bastion Frame first. Then Riot Mortar on robots that do not attack: 2 workshop each, every turn, from as many as you can keep ready. Mortar Lieutenant shoots their robots one by one with nothing hitting back. Every ready robot repairs 2 at the end of your turn, so small attacks do nothing to you.
+Stay home and be paid for it. Embankment and Bastion Frame first. Then Riot Mortar on robots that do not attack: 2 workshop each, every turn, from as many as you can keep ready. Mortar Lieutenant shoots their robots one by one with nothing hitting back. Every ready robot repairs 2 at the end of your turn, and one with no damage takes 1 from their workshop instead: five bodies that stay home are 5 a turn, and small attacks do nothing to you.
 
 Attack when they have exhausted themselves: Counterweight Walker with armour on it hits for half of all its body.
 

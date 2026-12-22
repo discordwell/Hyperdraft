@@ -18,6 +18,7 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional, Sequence
 
+from src.server.bot_room import give_way, long_enough
 from src.server.models import GameLogEntry
 
 if TYPE_CHECKING:
@@ -266,12 +267,13 @@ class ModeAdapter:
                     "turn": getattr(session.game.turn_manager, "turn_number", 0),
                 })
 
-            if session.game.is_game_over():
+            if session.game.is_game_over() or long_enough(session):
                 session.finish_match()
                 await broadcast_state(session)
                 break
 
             await broadcast_state(session)
+            await give_way(session)
 
     # --- Action handling --------------------------------------------------
     async def handle_action(

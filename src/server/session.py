@@ -34,6 +34,7 @@ from .models import (
     PendingTriggerData,
     DivideAllocationData, TargetGroupMetadataData,
 )
+from .bot_room import give_way
 from .modes import get_server_mode_adapter
 
 if TYPE_CHECKING:
@@ -168,6 +169,10 @@ class GameSession:
     # Callbacks
     on_state_change: Optional[Callable[[str, dict], Any]] = None
 
+    # The event loop this game is played on when it is not the server's own (bot against bot, bot_room.py): whoever
+    # reads or changes the game goes through ``bot_room.at(session.home, ...)``.
+    home: Optional[asyncio.AbstractEventLoop] = None
+
     # Pending human action
     _state_seq: int = 0
     _pending_action_future: Optional[asyncio.Future] = None
@@ -246,6 +251,12 @@ class GameSession:
         self._state_seq += 1
         return self._state_seq
 
+    def next_state(self, player_id: Optional[str] = None) -> GameStateResponse:
+        """The state as ``player_id`` sees it now, numbered as the next one sent."""
+        state = self.get_client_state(player_id)
+        state.state_seq = self.next_state_seq()
+        return state
+
     async def _on_action_processed(self, action: Optional[PlayerAction] = None):
         """
         Called when an action is fully processed by the game loop.
@@ -275,6 +286,7 @@ class GameSession:
                 should_delay = False
             if should_delay:
                 await asyncio.sleep(self.spectator_delay_ms / 1000.0)
+        await give_way(self)
 
     def add_player(self, name: str, is_ai: bool = False) -> str:
         """Add a player to the session."""
@@ -2568,6 +2580,9 @@ class GameSession:
         self.replay_frames.append(frame)
 
 
+SESSIONS_MOST = 100  # old matches in memory, half a megabyte each before the first card is played
+
+
 class SessionManager:
     """
     Manages all active game sessions.
@@ -2596,8 +2611,19 @@ class SessionManager:
                 ai_difficulty=ai_difficulty
             )
 
+            self._make_room()
             self.sessions[session_id] = session
             return session
+
+    def _make_room(self) -> None:
+        """Keep fewer than ``SESSIONS_MOST``: the oldest that nobody is playing goes first, then the oldest of all.
+        Games in the bot room are the room's to count and to forget."""
+        ours = [s for s in self.sessions.values() if s.home is None]
+        ours.sort(key=lambda s: s.is_started and not s.is_finished)
+        for session in ours[:max(0, len(ours) - SESSIONS_MOST + 1)]:
+            del self.sessions[session.id]
+            if session.is_started and not session.is_finished:
+                session.finish_match()  # its game loop ends, and lets go of it
 
     def get_session(self, session_id: str) -> Optional[GameSession]:
         """Get a session by ID."""

@@ -5,6 +5,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from src.cards.cube import BENCH
 from src.server.routes import draft, table
 from src.table import store
 
@@ -24,12 +25,25 @@ def restart():
     table._seated.clear()
 
 
+def begins_with_its_prize(match, page):
+    """Both sides see the card the other won last: an eighth card in the first hand."""
+    prizes = {row["seat"]: row["prize"] for row in page["table"]}
+    board = match.board()
+    for side, prize in ((board["you"], page["prize"]), (board["foe"], prizes[page["matches"][-1]["foe"]])):
+        held = [board["cards"][i]["name"] for i in side["hand"]]
+        assert side["hand_size"] == 7 + (prize is not None) and (prize is None or prize in held)
+
+
 def test_a_run_goes_on_after_a_restart_and_ends_with_a_record(client):
     page = client.post("/api/draft", json={"seed": 5}).json()
     run = f"/api/draft/{page['id']}"
+    held = []       # (the pack as it lay there, what the person took)
     while page["phase"] == "pick":
         assert len(page["pack"]) >= page["take"] and all(n in page["cards"] for n in page["pack"])
         ask = {"cards": page["pack"][:page["take"]], "made": page["picks"]["made"]}
+        again = len(held) % 7 >= 4      # a pack comes back after four picks: what the three took out of it is told
+        assert sorted(page["gone"]) == sorted(set(held[-4][0]) - set(held[-4][1]) - set(page["pack"]) if again else [])
+        held.append((page["pack"], ask["cards"]))
         after = client.post(f"{run}/pick", json=ask).json()
         assert after["pool"] == page["pool"] + ask["cards"]
         assert client.post(f"{run}/pick", json=ask).json() == after      # a second tap picks nothing
@@ -49,6 +63,7 @@ def test_a_run_goes_on_after_a_restart_and_ends_with_a_record(client):
         match = client.get(f"/api/table/{page['match']}").json()
         assert match["run"] == page["id"] and match["level"] == "regular"
         seated = client.portal.call(table._at, page["match"])
+        begins_with_its_prize(seated.match, page)
         seated.match.concede(next(s for s in seated.match.seats if (s != seated.match.you) == won))
         page = client.get(run).json()
         if n == 0:      # a card of the deck that lost, once
@@ -56,9 +71,41 @@ def test_a_run_goes_on_after_a_restart_and_ends_with_a_record(client):
             assert client.post(f"{run}/take", json={"card": "Black Lotus"}).status_code == 409
             card = page["spoils"]["cards"][0]
             page = client.post(f"{run}/take", json={"card": card}).json()
-            assert page["pool"][-1] == card and page["won"] == [card] and card in page["cards"]
+            assert page["prize"] == card and page["won"] == [card] and card in page["cards"]
+            assert card not in page["pool"] and client.post(f"{run}/deck", json={"spells": [card], "lands": {}}).status_code == 409
             assert client.post(f"{run}/take", json={"card": card}).status_code == 409
         assert page["phase"] == ("over" if n == 2 else "build")
     assert page["record"] == [2, 1] and len({m["foe"] for m in page["matches"]}) == 3
     assert [row["won"] + row["lost"] for row in page["table"]] == [3] * 4 and len(page["decks"]) == 3
     assert client.post(f"{run}/play").status_code == 409
+
+
+def test_a_draft_goes_on_with_a_card_that_went_to_the_bench(client):
+    """A draft begun before the packs changed answered 500: nobody had a rating for the card any more."""
+    page = client.post("/api/draft", json={"seed": 5}).json()
+    run = f"/api/draft/{page['id']}"
+    while page["phase"] == "pick":
+        page = client.post(f"{run}/pick", json={"cards": page["pack"][:page["take"]], "made": page["picks"]["made"]}).json()
+    path = draft._folder() / f"{page['id']}.json"
+    path.write_text(path.read_text().replace(page["deck"]["spells"][0], BENCH[0]))
+    restart()
+    page = client.get(run)
+    assert page.status_code == 200 and BENCH[0] in page.json()["pool"]
+    assert client.post(f"{run}/play").status_code == 200
+
+
+def test_a_draft_with_a_card_that_has_left_the_packs_says_so(client):
+    """It and its match answered 500 at every look, and the page asked the person to try again for ever."""
+    page = client.post("/api/draft", json={"seed": 5}).json()
+    run = f"/api/draft/{page['id']}"
+    while page["phase"] == "pick":
+        page = client.post(f"{run}/pick", json={"cards": page["pack"][:page["take"]], "made": page["picks"]["made"]}).json()
+    match = client.post(f"{run}/play").json()["match"]
+    while client.get(f"/api/table/{match}", params={"since": 999, "wait": 1}).json()["turn"] != "you":
+        pass        # the other side keeps or sends back its hand, and that is written down
+    gone = page["deck"]["spells"][0]
+    for path in (draft._folder() / f"{page['id']}.json", store.FOLDER / f"{match}.json"):
+        path.write_text(path.read_text().replace(gone, "A Card of Last Month"))
+    restart()
+    assert client.get(f"/api/table/{match}").status_code == 410
+    assert client.get(run).status_code == 410

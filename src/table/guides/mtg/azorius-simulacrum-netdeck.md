@@ -2,17 +2,18 @@
 
 Answer what they play, one for one, sweep when three creatures stand, and win late with something they cannot answer: Marang River Regent, Quantum Riddler, or Ugin.
 
-Act on their turn. Aang's Iceberg has flash; No More Lies and Three Steps Ahead wait for a spell. If nothing came, Coil and Catch (the Regent's other half) or a Lantern uses the mana at their end step.
+Act on their turn. Aang's Iceberg has flash; No More Lies and Three Steps Ahead wait for a spell. If nothing came, Coil and Catch (the Regent's other half) uses the mana at their end step. Stock Up is for the turn on which they have nothing you must answer.
 
 ## What to keep
 
-Three or four lands with both colours and two answers that cost three or less. Seam Rip, Get Lost and Day of Judgment are what you want against creature decks, counterspells against control. A hand with only dear cards goes back.
+Three or four lands with both colours and two answers that cost three or less. Seam Rip, Get Lost and Day of Judgment are what you want against creature decks, counterspells against control. Stock Up makes a hand of lands and one answer good. A hand with only dear cards goes back.
 
 ## Lines
 
 - Day of Judgment on turn four for two good creatures or three small ones. Before it, answer only what would kill you.
 - Seam Rip takes the best thing that costs two or less for one mana: an Ascension costs three, a Cub two.
-- Ugin exiles something when cast, even if he is countered. He exiles again for each colourless spell: the Lanterns count.
+- Ugin exiles something when cast, even if he is countered.
+- Quantum Riddler for two mana (warp) on turn two or three draws a card, and comes back for five as a 4/6 that stops what small creatures you left alive.
 - Three Steps Ahead with five mana counters and draws two; with eight it does all three.
 - The Regent returns two things to their owners' hands: a token is gone for good, and counters are lost. It can also return your own Seam Rip or Iceberg, which then take something new.
 - Aang's Iceberg can be given up for three mana to look at two cards, but what it held returns.

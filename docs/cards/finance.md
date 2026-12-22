@@ -47,12 +47,17 @@ How much to borrow today, on whom, and whether you will be able to stand the bil
 | **Quick Money** | One attacker and a handful of cheap orders in the same turn: borrow, slip past, get ready again, strike twice. |
 | **The Deep End** | You to move first. Its orders lie face down and spring when you attack, borrow or hire, and its Traders grow cheaper and harder to block while they wait. |
 
-## What the board must show
+## The board
 
-- The coming bill beside your Cash at all times, exact: Debt times the Rate of that day, and the Capital it leaves. The same for the rival.
-- The tape: four days, today first, with what you would pay on each of them if nothing changed.
-- On every Trader, its Attack and Health now, its Debt and its open Credit as places that fill up, and what falls due if it dies.
-- While an attack is lined up or being blocked, who dies and where both sides' Capital ends. A preview is of what happens when no face-down order springs, and it says it is not sure (`sure` is false) where one lies that might.
-- Who is spent, who just came, what each Trader wears, and whom a Weasel bets against.
+`frontend/src/table/games/finance/`: a parade on Wall Street. Every sign on it is a rule, and none is there for its looks alone.
 
-There are no paintings of these animals: every card carries the name of its drawing (`draw`, "loan-shark"), and `art` is empty.
+- **A Trader is a balloon, and its Debt is the air in it.** It swells with each Debt. Under it stand a black pin (Attack; the point is up when it may attack, sideways when it is spent, down on their side), its Credit as dashed slips, red where there is a Debt, and a white patch (Health).
+- **Red is money owed, black is an attack, gold is Cash.** Nothing else on the board has these colours.
+- **The Rate is the weather**, and the four flags over the street are the days, today first. The red slips under a flag are the bills of both sides on that day (gold edge yours, blue edge theirs), with a star where one would ruin them. The day's street is one of four pictures. Where a card has moved the Rate for everybody who has yet to pay, the flag shows what is paid, with the day's own struck out beside it; where one side alone pays another Rate, its slip says so.
+- **Capital is a hanging banner.** What the attack lined up now and the coming bill would take is torn off below it, black and red, and the number over the tear is what is left. Both banners do it all the time, theirs too.
+- **Every move is a place**: a Trader brought to the pump borrows, to the coin it pays back, up the street it attacks, back to your side it is called back, onto an attacker it blocks (`PLACE` in `src/ai/finance/port.py`). The slips and the pin under a Trader do the same with one click at a desk.
+- **Every blow is seen** (`Blows.tsx`): a Trader goes to what it hits and strikes in the way of its kind, one of seven. A balloon that dies bursts into scraps. An order or gear flies as its own picture to each thing it is for.
+- **Nothing moves while you hold a card**, and at rest little does: the balloons sway in steps and the rain falls fifteen times a second, so that a computer without a graphics card draws the fullest street, eight against seven, some 39 times a second.
+- A preview is of what happens when no face-down order springs, and it says it is not sure (`sure` is false) where one lies that might.
+
+The balloons are pictures in `frontend/src/table/games/finance/art/`, drawn by `scripts/art/finance/make.py` from the models beside it, a Trader at four fillings. A new card needs a drawing there under its name (`draw`, "loan-shark"). The wiki (`src/wiki/finance.py`) shows the same files through `/api/pic/finance/`.

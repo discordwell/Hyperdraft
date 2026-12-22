@@ -7,16 +7,24 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TableError, table } from './api';
-import { patched } from './kit/compare';
-import type { GameModule } from './module';
+import { cardIn, cardOf, namesHeld, played, type Held } from './beats';
+import { aboutOf, type GameModule } from './module';
 import type { Beat, Board, Move, Page, Preview, Step } from './types';
 
 /** From one of the opponent's moves to the next. */
 export const PACE_MS = 1300;
 /** One beat of a step; many of them go quicker. */
-const beatMs = (pace: number, beats: number) => pace * (beats > 6 ? 0.22 : 0.42);
+export const beatMs = (pace: number, beats: number) => pace * (beats > 6 ? 0.22 : 0.42);
+/** A card held up: long enough to be read when it is new to this match, else to be known again. */
+const READ = 1.9;
+const KNOWN = 0.8;
+/** What comes of the card that was held up just now (it enters, its ability goes off) needs no second look at it. */
+const GOES_ON = { after: 0.15, takes: 0.4 };
 const WAIT_S = 20;
 const RETRY_MS = 1500;
+/** No answer came, or only word from a server that is going down or coming up. */
+const lost = (e: unknown) => !(e instanceof TableError) || [502, 503, 504].includes(e.status);
+const NOT_MADE = 'That did not work. Try it again.';
 
 export interface Table<B extends Board = Board> {
   page: Omit<Page<B>, 'steps'> | null;
@@ -30,6 +38,8 @@ export interface Table<B extends Board = Board> {
   /** What has happened of `coming` so far; `beat` is the last of them, happening now. */
   beats: Beat[];
   beat: Beat | null;
+  /** The card held up over the board for `coming`: the one that is played, or the one its last beat turned up. */
+  shows: Held | null;
   /** Steps are still being shown, or somebody else is thinking. */
   watching: boolean;
   thinking: boolean;
@@ -44,13 +54,13 @@ export interface Table<B extends Board = Board> {
   /** What the last refused move was refused for; cleared by the next one made. */
   refused: string | null;
   over: Page<B>['over'];
-  /** Resolves to the reason the move was refused, or null. */
+  /** Resolves once the server has answered, however long the line is down: to the reason the move was not made, or null when it was. */
   act: (move: Move | string) => Promise<string | null>;
   /** What a move would do. Kept until the match moves on; `reason: "late"` is no answer. */
   look: (move: Move | string) => Promise<Preview<B>>;
   undo: { can: boolean; why: string | null; take: () => Promise<string | null> };
   concede: () => Promise<string | null>;
-  /** Show the next step now. */
+  /** Go on now: from a card that is held up to what it does, and from there to the next step. */
   next: () => void;
   /** While paused no step follows by itself: `next` still shows one. */
   paused: boolean;
@@ -70,22 +80,8 @@ export interface Table<B extends Board = Board> {
 /** More is to come without a move of ours: the other side's, or an AI that sits down at an empty seat. */
 const comes = (page: Omit<Page, 'steps'>): boolean => !page.over && (page.turn === 'foe' || page.guest?.name === null);
 
-/** A step's beats as the game shows them, each with the board it leaves. */
-function played<B extends Board>(step: Step<B> | undefined, before: B | undefined, read: GameModule<B>['beat']): { beat: Beat; board: B }[] {
-  if (!step || !before || step.undoes !== null) return [];
-  const out: { beat: Beat; board: B }[] = [];
-  let board = before;
-  for (const raw of step.beats) {
-    const beat = read ? read(raw, board, step) : raw.targets?.length || raw.words || raw.set ? raw : null;
-    if (!beat) continue;
-    board = patched(board, beat.set);
-    out.push({ beat, board });
-  }
-  return out;
-}
-
 /** `game` reads its own beats; null while it is still loading, and until then nothing goes on. */
-export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, game?: Pick<GameModule, 'beat'> | null): Table<B> {
+export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, game?: Pick<GameModule, 'beat' | 'about'> | null): Table<B> {
   const [page, setPage] = useState<Omit<Page<B>, 'steps'> | null>(null);
   const [steps, setSteps] = useState<Step<B>[]>([]);
   const [shown, setShown] = useState(-1);
@@ -158,24 +154,51 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const next = steps[shown + 1] as Step<B> | undefined;
   const inside = useMemo(() => played(next, current?.board, game?.beat as GameModule<B>['beat']), [next, current, game]);
   const begun = next && beaten.step === next.n ? beaten.beat + 1 : 0; // of the beats of `next`
+  const others = useCallback((s: Step<B> | undefined) => s?.by === 'foe' || (watch && s?.by === 'you'), [watch]);
+
+  const acts = inside.some((b) => b.beat.acts); // what is used is seen to do it itself
+
+  /** The cards `next` holds up: its own, and what each beat turns up. */
+  const holds = useMemo(() => {
+    if (!next || !current) return { own: null, beats: [] };
+    const seen = new Set(steps.slice(1, next.n).flatMap((s) => namesHeld(s, steps[s.n - 1].board)));
+    const hold = (id: string | null, board: B, read = true): Held | null => {
+      if (id === null) return null;
+      const card = next.board.cards[id] ?? board.cards[id];
+      const fresh = read && !!card?.name && !seen.has(card.name) && !!aboutOf(game ?? {}, card, id, next.board).text;
+      if (card?.name) seen.add(card.name);
+      return { id, fresh };
+    };
+    const own = hold(cardOf(next, current.board), current.board, others(next));
+    return { own: acts && !own?.fresh ? null : own, beats: inside.map((b) => hold(cardIn(b.beat), b.board)) };
+    // Not on `steps`: those before `next` do not change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [next, current, inside, game, others]);
   const stopped = paused || waits || game === null;
+  const came = useRef({ step: -1, at: 0 }); // when the step on the screen came there
   useEffect(() => {
+    if (came.current.step !== shown) came.current = { step: shown, at: Date.now() };
     if (!next || (stopped && current)) return; // the deal is always shown
-    const others = (s: Step<B> | undefined) => s?.by === 'foe' || (watch && s?.by === 'you');
     const count = inside.length;
+    const { own } = holds;
+    const known = own && (next.board.cards[own.id] ?? current?.board.cards[own.id])?.name;
+    const goesOn = others(next) && others(current) && !own && next.source !== null && next.source === current?.source;
+    const card = own?.fresh ? READ : known ? KNOWN : acts ? 0.15 : goesOn ? GOES_ON.takes : 0.55;
+    const beat = (i: number) => (holds.beats[i] ? pace * (holds.beats[i]!.fresh ? READ : KNOWN) : beatMs(pace, count) * (inside[i].beat.lasts ?? 1));
     const bare = next.source === null && next.placement === null && next.targets.length === 0;
     let ms: number;
     let then = () => setAnnounced(next.n);
     if (announced < next.n) {
       if (!others(next)) ms = 0;
       else if (bare && !count) ms = pace * 0.5;
-      else ms = pace * (others(current) ? 0.45 : 0.2);
+      else ms = pace * (goesOn ? GOES_ON.after : others(current) ? 0.45 : 0.2);
       if (!count && (bare || !others(next))) then = () => show(next.n);
     } else if (begun < count) {
-      ms = begun > 0 ? beatMs(pace, count) : others(next) ? pace * 0.5 : 0;
+      // What the other side did just now (a block) is seen before our own step (the damage) begins.
+      ms = begun > 0 ? beat(begun - 1) : others(next) ? pace * card : others(current) ? Math.max(0, pace * 0.45 - (Date.now() - came.current.at)) : 0;
       then = () => setBeaten({ step: next.n, beat: begun });
     } else {
-      ms = count ? beatMs(pace, count) : pace * 0.55;
+      ms = count ? beat(count - 1) : pace * card;
       then = () => show(next.n);
     }
     if (ms === 0) {
@@ -185,36 +208,53 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     const timer = setTimeout(then, ms);
     return () => clearTimeout(timer);
     // Not on `steps`: one that arrives while another is shown must not hold it up.
-  }, [current, next, inside, begun, announced, stopped, pace, watch, show]);
+  }, [current, next, shown, inside, holds, begun, announced, stopped, pace, others, show]);
 
   const caughtUp = shown >= last;
   const yours = page?.turn === 'you' && caughtUp && back === null && !busy;
 
+  // One sent is sent again until it is answered: a request names the step it follows, so the server does it once.
+  const left = useRef(false);
+  useEffect(() => {
+    left.current = false;
+    return () => {
+      left.current = true;
+    };
+  }, []);
   const send = useCallback(async (request: (at: number) => Promise<Page<B>>) => {
     setBusy(true);
     setBack(null);
+    const at = held.current.length - 1;
     try {
-      const answer = await request(held.current.length - 1);
-      take(answer);
-      setRefused(answer.refused ?? null);
-      return answer.refused ?? null;
-    } catch (e) {
-      failed(e);
+      while (!left.current) {
+        try {
+          const answer = await request(at);
+          take(answer);
+          const why = answer.refused ?? (answer.late && held.current.length - 1 === at ? NOT_MADE : null);
+          setRefused(why);
+          return why;
+        } catch (e) {
+          failed(e);
+          if (!lost(e)) return NOT_MADE;
+          await new Promise((again) => setTimeout(again, RETRY_MS));
+        }
+      }
       return null;
     } finally {
       setBusy(false);
     }
-  }, [id, take, failed]);
+  }, [take, failed]);
 
   const idOf = (move: Move | string) => (typeof move === 'string' ? move : move.id);
   const at = back ?? Math.min(shown, last);
   const step = steps[at] ?? null;
   const coming = back === null && announced === shown + 1 ? steps[announced] ?? null : null;
   const beats = useMemo(() => (coming ? inside.slice(0, begun).map((b) => b.beat) : []), [coming, inside, begun]);
+  const shows = coming ? holds.beats[begun - 1] ?? (beats.some((b) => b.down) ? null : holds.own) : null;
   const board = (coming && begun ? inside[begun - 1]?.board : null) ?? step?.board ?? null;
 
   return useMemo<Table<B>>(() => ({
-    page, steps, step, board, coming, beats, beat: beats[beats.length - 1] ?? null,
+    page, steps, step, board, coming, beats, beat: beats[beats.length - 1] ?? null, shows,
     watching: page !== null && (page.turn === 'foe' || !caughtUp),
     thinking: page?.turn === 'foe' && caughtUp,
     yours, busy, lookingBack: back !== null, ask: yours ? page!.ask : null, moves: yours ? page!.moves : [],
@@ -235,10 +275,14 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     },
     undo: { can: yours && !!page?.undo.can, why: page?.undo.why ?? null, take: () => send((n) => table.undo<B>(id, n)) },
     concede: () => send((n) => table.concede<B>(id, n)),
-    next: () => show(Math.min(shown + 1, held.current.length - 1)),
+    next: () => {
+      const to = !coming ? -1 : begun === 0 ? 0 : holds.beats.findIndex((c, i) => i >= begun && c !== null);
+      if (coming && to >= 0 && to < inside.length) setBeaten({ step: coming.n, beat: to });
+      else show(Math.min(shown + 1, held.current.length - 1));
+    },
     paused, pause, wait,
     skip: () => show(held.current.length - 1),
     revisit: setBack,
     gone, offline,
-  }), [page, steps, step, board, coming, beats, back, paused, shown, show, caughtUp, yours, busy, watch, refused, gone, offline, id, send]);
+  }), [page, steps, step, board, coming, beats, shows, holds, inside, begun, back, paused, shown, show, caughtUp, yours, busy, watch, refused, gone, offline, id, send]);
 }

@@ -1,0 +1,243 @@
+"""How the bot thinks: the moves a good player would consider, each played on over the next turns on many deals.
+
+``run_on`` plays a dealt game on for both seats, each move the one ``Policy`` likes best. ``weigh`` takes the few first
+moves the policy finds worth a look, plays each on in the same deals of what is hidden, drops the worse half again and
+again, and says how often each wins; where a play-on stops before the end, ``Value`` says who stands better.
+"""
+from __future__ import annotations
+
+import math
+import random
+from dataclasses import dataclass, field
+from typing import Callable, Optional
+
+from src.ai.core.fork import fork_for_seat
+from src.ai.pokemon.facts import LORE, Stores, damage_now, known, lack, might
+from src.ai.pokemon.policy import Policy
+from src.ai.pokemon.port import PORT, SEATS, Move
+from src.ai.pokemon.value import Value
+from src.engine import pokemon_core as C
+from src.engine.pokemon_core import Game, Mon
+
+
+@dataclass
+class Effort:
+    wide: int  # first moves looked at
+    deals: int  # deals each of the best ones is played on in
+    ahead: int  # turns played on after this one
+    sure: float = 0.98  # a move the policy is this sure of is made without a thought
+    doubt: float = 0.004  # a move it finds less likely than this is not looked at
+
+
+# ---------------------------------------------------------------- moves worth a look
+_Z = [random.Random(7).getrandbits(61) for _ in range(400)]
+
+
+def mon_key(g: Game, m: Mon) -> int:
+    k = known(g, m)
+    if k.key == -1:
+        cards = g.cards
+        k.key = hash((k.card.n, sum([_Z[cards[e].n] for e in m.energy]), cards[m.tool].n if m.tool else 0, m.damage,
+                      m.status, m.came if m.came == g.turn else 0, m.grew if m.grew == g.turn else 0,
+                      m.used if m.used == g.turn else 0, len(m.cards), m.marks))
+    return k.key
+
+
+def wanted(g: Game, me: int, m: Mon, letter: str) -> bool:
+    """Whether an Energy of this kind does anything for it."""
+    card = g.face(m)
+    have = "".join(g.letters(m))
+    if card.name == "Chien-Pao ex" and letter == "W":
+        return True
+    if card.name == "Munkidori" and letter == "D":
+        return "D" not in have
+    if any(lack(have + letter, cost) < lack(have, cost) for cost in LORE.costs[card.n]):
+        return True
+    return m is g.seats[me].active and len(have) < g.retreat_cost(m)
+
+
+def throwing(g: Game, listed: list[Move]) -> list[Move]:
+    """Hail Blade's Energy: as many as it takes to Knock Out and no more, those that are missed least first."""
+    me = g.asked.seat
+    mons, target = g.seats[me].mons(), g.seats[1 - me].active
+    thrown = g.asked.data[0]
+    left = g.left(target)
+    enough = thrown and g.dealt(me, mons[0], target, 60 * thrown) >= left
+    if enough:
+        return [("stop",)]
+    least = max((m for m in listed if m[0] == "pick"),
+                key=lambda m: next(len(x.energy) - 3 * (x is mons[0]) for x in mons if m[1] in x.energy))
+    if thrown and g.dealt(me, mons[0], target, 60 * (thrown + sum(g.letters(x).count("W") for x in mons))) < left:
+        return [least, ("stop",)]
+    return [least]
+
+
+def idle(g: Game, me: int, move: Move) -> bool:
+    """A move the rules allow and that does nothing as things stand."""
+    s, foe = g.seats[me], g.seats[1 - me].active
+    if move[0] == "attack":
+        name = g.attacks(s.active)[int(move[1])].name
+        if name == "Blazing Destruction":
+            return not g.stadium
+        return name == "Come and Get You" and (len(s.bench) >= C.BENCH or not any(g.cards[c].name == "Duskull" for c in s.discard))
+    if move[0] == "ability" and len(move) == 2 and g.face(g.mon(move[1])).name == "Iron Bundle":  # spent on nobody's attack
+        stores, spare = Stores(g, me), 0 if s.attached else 1
+        return not any(might(g, me, m, foe, known(g, m).have, spare, stores) for m in s.mons()) and not damage_now(
+            g, 1 - me, foe, s.active, known(g, foe).have, 1)
+    harder = move[0] == "play" and g.cards[move[1]].name == "Black Belt's Training" or move == ("pick", "harder")
+    return harder and foe is not None and "ex" not in g.face(foe).tags
+
+
+def options(g: Game) -> list[Move]:
+    """The moves that may matter: of targets that are alike only the first, and no Energy where it does nothing."""
+    a = g.asked
+    if a is not None and a.source == "Hail Blade":
+        return throwing(g, C.moves(g))
+    listed = PORT.moves(g)
+    me = g.mover if a is None else a.seat
+    listed = [m for m in listed if not idle(g, me, m)] or listed
+    if a is not None:
+        if a.where != "play" or len(listed) < 3:
+            return listed
+        seen: set = set()
+        out = []
+        for move in listed:
+            if move[0] == "pick":
+                m = g.mon(move[1])
+                alike = (mon_key(g, m), m is g.seats[g.owner(m.id)].active, g.owner(m.id))
+                if alike in seen:
+                    continue
+                seen.add(alike)
+            out.append(move)
+        return out
+    s = g.seats[me]
+    seen = set()
+    out = []
+    k: tuple
+    for move in listed:
+        what = move[0]
+        if what in ("energy", "evolve", "play", "ability") and len(move) > 2:
+            m = g.mon(move[2])
+            if what == "energy" and not wanted(g, me, m, g.cards[move[1]].type):
+                continue
+            if what == "ability":
+                name = g.face(g.mon(move[1])).ability.name
+                if name == "Super Cold":
+                    if not wanted(g, me, m, "W"):
+                        continue
+                elif name == "Psychic Embrace":
+                    if g.face(m).name not in ("Drifloon", "Scream Tail") and not wanted(g, me, m, "P"):
+                        continue
+                k = (what, name, mon_key(g, m), m is s.active or m is g.seats[1 - me].active)
+            else:
+                k = (what, g.cards[move[1]].n, mon_key(g, m), m is s.active or m is g.seats[1 - me].active)
+            if k in seen:
+                continue
+            seen.add(k)
+        elif what == "ability":
+            m = g.mon(move[1])
+            k = (what, mon_key(g, m), m is s.active)
+            if k in seen:
+                continue
+            seen.add(k)
+        elif what == "retreat":
+            m = g.mon(move[1])
+            k = (what, mon_key(g, m), tuple(sorted(g.cards[e].n for e in move[2:])))
+            if k in seen:
+                continue
+            seen.add(k)
+        out.append(move)
+    return out
+
+
+# ---------------------------------------------------------------- playing on
+def run_on(g: Game, policy: Policy, until: int) -> Game:
+    """``g`` itself played on until turn ``until`` begins, or to its end."""
+    while not g.over and (g.turn < until or g.asked is not None):
+        moves = options(g)
+        C.make(g, moves[0] if len(moves) == 1 else policy.best(g, C.mover(g), moves))
+    return g
+
+
+def line(world: Game, me: int, move: Move, policy: Policy) -> list[Move]:
+    """``move`` and what ``me`` does after it in this turn, until it is shown a card or a coin."""
+    g, made = world.copied(), [move]
+    C.make(g, move)
+    while not g.shown >> me & 1 and not g.over and C.mover(g) == me and g.turn == world.turn:
+        moves = options(g)
+        made.append(moves[0] if len(moves) == 1 else policy.best(g, me, moves))
+        C.make(g, made[-1])
+    return made
+
+
+def chance(g: Game, me: int, value: Value) -> float:
+    """How likely ``me`` wins from here."""
+    if g.over:
+        return 0.5 if g.winner is None else float(g.winner == me)
+    return value(g, me)
+
+
+@dataclass
+class Tried:
+    move: Move
+    prior: float
+    won: list[float] = field(default_factory=list)
+
+    @property
+    def mean(self) -> float:
+        return sum(self.won) / len(self.won) if self.won else 0.0
+
+    @property
+    def worth(self) -> float:
+        """How well it did; of two that did about as well, the one the policy likes better."""
+        return self.mean + 0.008 * math.log(self.prior + 0.01) if self.won else -1.0
+
+
+def likely(policy: Policy, g: Game, me: int, moves: list[Move]) -> list[Tried]:
+    """The moves with how likely the policy makes them, best first."""
+    scores = policy.scores(g, me, moves)
+    top = max(scores)
+    e = [math.exp(x - top) for x in scores]
+    total = sum(e)
+    return sorted((Tried(m, x / total) for m, x in zip(moves, e)), key=lambda t: -t.prior)
+
+
+FEWEST, STEP = 6, 3  # deals before a move may drop out, and between two looks at who may
+
+
+def behind(t: Tried, best: Tried) -> bool:
+    """Whether ``t`` is surely worse than ``best``, by the deals both were played on in, or as good as the same."""
+    n = min(len(t.won), len(best.won))
+    gaps = [b - a for a, b in zip(t.won, best.won)]
+    mean = sum(gaps) / n
+    error = math.sqrt((sum((x - mean) ** 2 for x in gaps) + 0.01) / (n * (n - 1)))
+    return mean > 2.2 * error or (mean >= 0 and mean + error < 0.006)
+
+
+def weigh(game: Game, me: int, policy: Policy, value: Value, effort: Effort, rng: random.Random,
+          late: Optional[Callable[[], bool]] = None) -> tuple[list[Tried], int]:
+    """The moves of ``game`` (as ``me`` sees it), best first; and how many play-ons that took."""
+    tried = likely(policy, game, me, options(game))
+    if tried[0].prior >= effort.sure or len(tried) == 1:
+        return tried, 0
+    alive = [t for t in tried[:effort.wide] if t.prior >= effort.doubt]
+    until = game.turn + 1 + effort.ahead
+    if game.phase == "setup":  # who begins shows late, and so does what one begins with
+        until += 40 if game.asked.kind == "first" else 4
+    seat, plays = SEATS[me], 0
+    for deal in range(1, effort.deals + 1):
+        world = fork_for_seat(game, seat, PORT, random.Random(rng.getrandbits(64)))
+        for t in alive:
+            g = world.copied()
+            C.make(g, t.move)
+            t.won.append(chance(run_on(g, policy, until), me, value))
+        plays += len(alive)
+        if deal >= FEWEST and deal % STEP == 0:
+            best = max(alive, key=lambda t: t.worth)
+            alive = [t for t in alive if t is best or not behind(t, best)]
+            if len(alive) == 1:
+                break
+        if late is not None and late():
+            break
+    alive.sort(key=lambda t: -t.worth)
+    return alive + sorted((t for t in tried if t not in alive), key=lambda t: (-t.worth, -t.prior)), plays

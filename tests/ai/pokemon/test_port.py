@@ -12,7 +12,11 @@ from src.ai.core.seeds import bot_rng
 from src.ai.pokemon import registry
 from src.ai.pokemon.port import HAND, PORT, SEATS
 from src.cards.pokemon.printed.decks import DECKS
+from src.engine import pokemon_core as C
+from src.table.game import Setup
 from src.table.games.pokemon import GAME
+from src.table.match import UNSURE, Match
+from tests.cards.pokemon.test_printed_cards import attack, position
 
 
 def games(seed: int, n: int = 4):
@@ -56,3 +60,144 @@ def test_the_board_names_nothing_hidden_and_every_move_has_its_own_words():
         assert all(a.disabled_reason for a in moves if a.id not in {b.id for b in moves if not b.disabled_reason})
         assert {a.id for a in PORT.legal(g, d)} <= {a.id for a in moves if not a.disabled_reason}
         assert GAME.tell(json.loads(board))
+
+
+def test_a_set_of_cards_a_bot_picks_in_an_order_of_its_own_can_be_played_again():
+    """Chien-Pao's Hail Blade: the bot named its Energy in an order that the list, which names each set once, leaves
+    out. Five of eight such matches could not be opened again after a restart."""
+
+    class AnyOrder:
+        def __init__(self, seed: int):
+            self.rng, self.unlisted = random.Random(seed), 0
+
+        def decide(self, g, d, port):
+            move = self.rng.choice(C.moves(g))
+            self.unlisted += "|".join(move) not in {a.id for a in port.legal(g, d)}
+            return PORT.action(g, SEATS.index(d.seat), move)
+
+    unlisted = 0
+    for seed in range(4):
+        match = Match("m", Setup("pokemon", ("Chien-Pao", "Gardevoir"), 0, "regular", seed))
+        bot, rng = AnyOrder(seed), random.Random(seed)
+        match.bots = dict.fromkeys(match.bots, bot)
+        for _ in range(80):
+            if match.ended is None and not match.foe_step():
+                match.act(rng.choice([a for a in match.legal() if not a.disabled_reason]).id)
+        assert Match.replay("m", match.setup, match.log).board() == match.board()
+        unlisted += bot.unlisted
+    assert unlisted, "every pick was on the list: this shows nothing"
+
+
+def test_a_preview_never_calls_a_coin_sure():
+    first, looked = ("bench", "opening", "opening_bench", "energy", "evolve"), 0
+    for seed in range(60):
+        match = Match("m", Setup("pokemon", ("Festival", "Charizard"), 0, "regular", seed))
+        for _ in range(60):
+            if match.ended or looked >= 4:
+                break
+            if match.bot_to_move:
+                match.foe_step()
+                continue
+            board = match.board()
+            foe, attacks = board["foe"]["active"], (board["cards"].get(board["you"]["active"]) or {}).get("attacks", ())
+            for i, a in enumerate(attacks):
+                can = any(m.id == f"attack|{i}" and not m.disabled_reason for m in match.legal())
+                if can and a["name"] == "Tumbling Attack" and a["now"] < a["now_most"] and not a["knocks_out"]:
+                    assert match.preview(f"attack|{i}")["board"]["cards"][foe]["hp_left"] == UNSURE
+                    looked += 1
+            moves = [m for m in match.legal() if not m.disabled_reason]
+            match.act(min(moves, key=lambda m: (m.kind not in first, m.kind == "end")).id)
+    assert looked >= 4
+
+
+def test_damage_counters_of_one_attack_are_told_as_one_step():
+    order = {"bench": 0, "pick": 1, "part": 1, "energy": 2, "stop": 3, "end": 4}
+    for seed in range(12):
+        match = Match("m", Setup("pokemon", ("Miraidon", "Dragapult"), 0, "regular", seed))
+        while not match.ended and len(match.steps) < 400:
+            if match.bot_to_move:
+                match.foe_step()
+            else:
+                match.act(min((m for m in match.legal() if not m.disabled_reason), key=lambda m: order.get(m.kind, 9)).id)
+        told = [(a.board, b) for a, b in zip(match.steps, match.steps[1:]) if b.by == "foe" and "damage counter" in b.label]
+        if told:
+            break
+    assert told
+    for board, step in told:
+        many, each = step.label.removeprefix("Puts ").split(" damage counters: ")
+        assert int(many) == 6 == sum(int(x.split(" on ")[0]) for x in each.split(", "))
+        fell = [b for b in step.beats if b["kind"] == "counters"]
+        assert sum(b["n"] for b in fell) == 60
+        assert all(b["left"] == max(0, board["cards"][b["on"]]["hp_left"] - b["n"]) for b in fell)
+
+
+def plate(g: C.Game, seat: int, name: str) -> dict:
+    board = GAME.board(g, SEATS[0])
+    active = board["cards"][board["you" if seat == 0 else "foe"]["active"]]
+    return next(a for a in active["attacks"] if a["name"] == name)
+
+
+def test_what_a_pokemon_shows_that_attacks_twice_is_what_both_blows_do():
+    """Dipplin's plate said 20 while the festival made it hit twice, and 40 were lost."""
+    g = position(["Raikou"], [("Dipplin", "G"), "Applin", "Applin", "Applin"], stadium="Festival Grounds")
+    g.seats[0].active.damage = 40  # 80 left
+    a = plate(g, 1, "Do the Wave")
+    assert (a["now"], a["attacks_twice"], a["leaves"], a["knocks_out"]) == (60, True, 0, True)
+    g.mover = 1
+    attack(g, "Do the Wave")
+    assert "attacks_twice" not in plate(g, 1, "Do the Wave")  # one is made: the second is the last
+    attack(g, "Do the Wave")
+    assert g.over
+
+
+@pytest.mark.parametrize("name, energy, attack_name, missing, why", [
+    ("Dreepy", "R", "Petty Grudge", ["Psychic"], "Needs Psychic Energy"),
+    ("Munkidori", "D", "Mind Bend", ["Psychic"], "Needs Psychic Energy"),
+    ("Raikou", "", "Electro Fall", ["Lightning", "Lightning"], "Needs 2 Lightning Energy"),
+    ("Miraidon ex", "L", "Photon Blaster", ["Lightning", "Colorless"], "Needs Lightning and 1 more Energy"),
+    ("Chien-Pao ex", "WW", "Hail Blade", [], None)])
+def test_an_attack_names_the_energy_it_still_needs(name, energy, attack_name, missing, why):
+    """The beads were filled by their number: a Fire Energy showed as the Psychic one an attack asks for."""
+    g = position([(name, energy)], ["Raikou"])
+    a = plate(g, 0, attack_name)
+    assert (a["missing"], a["paid"]) == (missing, not missing)
+    i = next(i for i, x in enumerate(g.attacks(g.seats[0].active)) if x.name == attack_name)
+    assert C.why_attack(g, 0, i) == why
+
+
+def test_what_is_missing_and_what_can_be_paid_agree():
+    for g, _ in games(9, 6):
+        for i, s in enumerate(g.seats):
+            for m in s.mons():
+                assert all(g.can_pay(i, m, a) == (not g.unpaid(i, m, a)) for a in g.attacks(m))
+
+
+def test_an_attack_that_cannot_be_made_this_turn_says_so_though_it_is_paid():
+    """On the first turn Energy given to the Active was previewed as an attack that is ready."""
+    g = position([("Pidgey", "R")], ["Raikou"], turn=1)
+    assert (plate(g, 0, "Gust")["paid"], plate(g, 0, "Gust")["cannot"]) == (True, "No attack on the very first turn")
+    assert "cannot" not in plate(g, 1, "Electro Fall")
+    g = position([("Miraidon ex", "LLL"), "Raikou"], ["Raikou", "Raikou"])
+    attack(g, "Photon Blaster")
+    g.mover, g.turn, g.asked = 0, 7, None
+    assert plate(g, 0, "Photon Blaster")["cannot"] == "Miraidon ex can't attack this turn"
+
+
+def test_harm_is_seen_to_come_from_the_attack_that_does_it():
+    def told(g: C.Game, move_id: str) -> dict:
+        before, action = g.copied(), PORT.named(g, move_id)
+        PORT.apply(g, action)
+        beats = GAME.beats(before, g, action, SEATS[0])
+        at = next(i for i, b in enumerate(beats) if b["kind"] in ("damage", "counters"))
+        assert beats[at - 1]["kind"] == "strike" and beats[at - 1]["by"] == by
+        return beats[at - 1]
+
+    g = position([("Fezandipiti ex", "RRR")], ["Dreepy", "Ralts"])  # it asks for its target first
+    by = g.seats[0].active.id
+    attack(g, "Cruel Arrow")
+    bench = g.seats[1].bench[0].id
+    assert (one := told(g, f"pick|{bench}"))["name"] == "Cruel Arrow" and one["at"] == [bench]
+    g = position([("Mew ex", "RRR")], [("Dragapult ex", "RP"), "Dreepy"])  # it strikes as the one it copies
+    by = g.seats[0].active.id
+    attack(g, "Genome Hacking")
+    assert told(g, "pick|1")["name"] == "Phantom Dive"

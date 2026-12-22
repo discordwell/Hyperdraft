@@ -1,0 +1,99 @@
+/** SCP's board as the server sends it (`src/table/games/scp.py`). */
+import type { Board } from '../../types';
+
+export type Who = 'you' | 'foe';
+export type SideName = 'guards' | 'thieves';
+export type DoorKind = 'wall' | 'shot' | 'alarm';
+
+/** A card this seat knows. A hidden one is only `{ hidden: true, side }`. */
+export type Card = {
+  name: string;
+  kind: 'monster' | 'door' | 'post' | 'order' | 'trap' | 'crew' | 'gear' | 'job' | 'boss';
+  side: SideName;
+  text: string;
+  art: string;
+  cost: number;
+  need?: number;
+  worth?: number;
+  door?: DoorKind;
+  strength?: number;
+  bite?: number;
+  breaks?: DoorKind[];
+  power?: number;
+  used?: boolean;
+  laid?: boolean;
+  nights?: number;
+  /** The thieves have seen it. */
+  known?: boolean;
+  can_lock?: boolean;
+  shut?: boolean;
+  /** Nobody walks on through it. */
+  holds?: boolean;
+  /** The cheapest price for this crew to break it; null: nobody can. */
+  break_for?: number | null;
+  hidden?: boolean;
+} & Record<string, unknown>;
+
+export type SideState = {
+  side: SideName;
+  score: number;
+  target: number;
+  money: number;
+  actions: number;
+  actions_each: number;
+  boss: string;
+  hand: string[];
+  hand_size: number;
+  hand_limit: number;
+  library: number;
+  graveyard: string[];
+  won: string[];
+  table: string[];
+} & Record<string, unknown>;
+
+export interface Cell {
+  place: string;
+  corridor: string;
+  heat: number;
+  doors: string[];
+  card: string | null;
+  changed?: boolean;
+  lie_burns?: number;
+}
+
+export interface Run {
+  place: string;
+  office: boolean;
+  at: number;
+  met: number;
+  path: string[];
+  purse: number;
+  no_way_back: boolean;
+  door: string | null;
+  heat: number;
+  lie_burns: number;
+}
+
+export interface Scp extends Board {
+  last_turn: number;
+  active: Who;
+  you: SideState;
+  foe: SideState;
+  office: Cell & { open_to_run: boolean };
+  cells: Cell[];
+  run: Run | null;
+  question: { who: Who; kind: string; card: string; cards: string[] } | null;
+  cards: Record<string, Card>;
+}
+
+export const known = (c: Card | undefined): c is Card => c !== undefined && !c.hidden && c.name !== undefined;
+export const sideOf = (board: Scp, side: SideName): Who => (board.you.side === side ? 'you' : 'foe');
+/** The office is place 0, the cells are 1 to 4. */
+export const placesOf = (board: Scp): Cell[] => [board.office, ...board.cells];
+export const placeNumber = (place: string): number => Number(place.split('/')[1]);
+export const placeName = (n: number): string => (n === 0 ? 'The office' : `Cell ${n}`);
+/** The number a move's label ends in: what breaking, closing or walking on costs. */
+export const priceIn = (label: string): number | null => {
+  const at = /: (\d+)/.exec(label);
+  return at ? Number(at[1]) : null;
+};

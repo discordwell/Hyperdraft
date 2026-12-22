@@ -6,7 +6,8 @@ import random
 
 import pytest
 
-from src.ai.hearthstone.port import HAND, PORT, Hearth, deal
+from src.ai.hearthstone.bot import Bot
+from src.ai.hearthstone.port import HAND, PORT, Hearth, deal, move_id
 from src.cards.hearth.decks import CLASSES
 from src.engine.hearthstone_core import CARDS, FIRE, HEARTH_MAX, Card, Minion, Move, Stone
 from src.table.games.hearthstone import GAME
@@ -135,6 +136,64 @@ def test_a_card_that_melts_a_stone_asks_which():
     assert [s.id for s in game.core.sides[me].hearth] == [cheap]
 
 
+def test_a_question_moves_no_card_on_the_board():
+    """The page takes the first place a card is named in for where it stands."""
+    game, me, foe = table("Warrior", "Mage")
+    game.core.sides[me].mana = 5
+    lay(game, me, "old_river", "coal_thrower")
+    before = {id: at for at, id in enumerate_places(GAME.board(game, "p1"))}
+    make(game, f"play:{hold(game, me, 'pour')[0]}:{game.core.sides[foe].hero_id}")
+    board = GAME.board(game, "p1")
+    assert board["ask"]["cards"]
+    after = {id: at for at, id in enumerate_places(board)}
+    assert {id: after[id] for id in before} == before
+
+
+def enumerate_places(board: dict) -> list[tuple[str, str]]:
+    """Every place and the card named there, the last place first."""
+    out = []
+
+    def walk(value, path):
+        if isinstance(value, str) and value in board["cards"]:
+            out.append((path, value))
+        elif isinstance(value, list):
+            for v in value:
+                walk(v, path)
+        elif isinstance(value, dict):
+            for key, v in value.items():
+                if key != "cards" or path:
+                    walk(v, f"{path}.{key}")
+
+    walk(board, "")
+    return out[::-1]
+
+
+def test_a_stone_played_from_the_hearth_is_taken_back_and_played():
+    game, me, foe = table()
+    s = game.core.sides[me]
+    [stone] = lay(game, me, "ember_mountain")
+    lay(game, me, *["old_river"] * 8)
+    s.mana = 9
+    by_steps = game.copied()
+    make(by_steps, f"take:{stone}")
+    straight = [a for a in HAND.legal(game, HAND.decision(game)) if a.id.startswith("back+") and a.source == str(stone)]
+    after = {a.id: a for a in HAND.legal(by_steps, HAND.decision(by_steps)) if a.kind == "play" and a.source == str(stone)
+             and not a.disabled_reason}
+    assert straight and {a.id for a in straight} == {f"back+{id}" for id in after}
+    make(game, straight[0].id)
+    make(by_steps, straight[0].id.removeprefix("back+"))
+    assert HAND.facts(game) == HAND.facts(by_steps)
+
+
+def test_one_of_two_like_stones_played_at_once_is_named_once():
+    """It read "Take back Five Stars no. 1 and play itPlay Five Stars" (2026-12-22)."""
+    game, me, foe = table("Shaman")
+    lay(game, me, *["five_stars"] * 2, *["old_river"] * 6)
+    game.core.sides[me].mana = 9
+    said = [a.label for a in HAND.legal(game, HAND.decision(game)) if a.id.startswith("back+") and "Five Stars" in a.label]
+    assert said == ["Take back Five Stars no. 1 and play it", "Take back Five Stars no. 2 and play it"]
+
+
 @pytest.mark.parametrize("cls", CLASSES)
 def test_every_move_of_every_deck_can_be_made_and_is_told_apart(cls):
     """Whole matches of any legal moves: no card fails, no two moves read the same, no card is lost or doubled."""
@@ -155,3 +214,73 @@ def test_every_move_of_every_deck_can_be_made_and_is_told_apart(cls):
             ids = [c.id for s in g.sides for c in (*s.deck, *s.hand, *s.grave, *(x.card for x in s.hearth), *s.board)]
             assert len(set(ids)) == len(ids)
         assert g.over
+
+
+def test_the_lines_weighed_for_a_visiting_ai_do_not_hang_on_what_it_cannot_see():
+    """They were found in a deal of the hidden cards and then spelled out in the true match, where a face-down trap may
+    be another: it broke, or would have told which trap it is (2026-12-22)."""
+    def seen(trap: str, seed: int) -> list[list[str]]:
+        game, me, foe = table("Warrior", "Hunter")
+        for key in ("red_mask", "anvil_brute", "forge_maiden"):
+            stand(game, me, key)
+        stand(game, foe, "pack_leader")
+        # The same cards, only which of them lies in the hearth differs.
+        kept = [c for c in game.core.sides[foe].deck if c.key not in ("snare", "powder_keg")]
+        other = "powder_keg" if trap == "snare" else "snare"
+        first = next(c for c in game.core.sides[foe].deck if c.key == "snare")
+        second = next(c for c in game.core.sides[foe].deck if c.key == "powder_keg")
+        game.core.sides[foe].deck = kept + [second._replace(key=other)]
+        game.core.sides[foe].hearth.append(Stone(first._replace(key=trap), True))
+        return [[a.label for a in line] for line in GAME.lines(game, "p1", "Warrior", 5.0, seed)]
+
+    for seed in range(12):
+        assert seen("snare", seed) == seen("powder_keg", seed)
+
+
+def test_a_hearth_keeper_gives_the_second_burn_however_it_comes_into_play():
+    """Called out of the hearth it gave none in that turn; played from the hand it did (a player's match, 2026-12-22)."""
+    game, me, foe = table("Warlock", "Mage")
+    s = game.core.sides[me]
+    s.mana = 9
+    first, second, lord = hold(game, me, "coal_thrower", "old_river", "demon_gate")
+    make(game, f"burn:{first}:{game.core.sides[foe].hero_id}")
+    [keeper] = lay(game, me, "hearth_keeper")
+    assert refused(game, f"burn:{second}")
+    make(game, f"play:{lord}")
+    make(game, f"pick:{keeper}")
+    assert not refused(game, f"burn:{second}")
+
+
+def test_life_stops_at_nothing():
+    """Heroes ended on -1 and -2 (a player's match, 2026-12-22)."""
+    game, me, foe = table("Hunter", "Mage")
+    game.core.sides[foe].life = 1
+    make(game, f"attack:{stand(game, me, 'horned_king')}:{game.core.sides[foe].hero_id}")
+    assert game.core.over and game.core.sides[foe].life == 0
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+def test_a_bot_plays_a_card_that_asks_something_first(level):
+    """Halfway through, before the stone is chosen, Molten Steel has done nothing, and the search dropped it there."""
+    game, me, foe = table("Warrior", "Mage")
+    game.core.sides[me].mana, game.core.sides[foe].life = 2, 10
+    lay(game, me, "coal_thrower", "old_river", "lantern_goblin")
+    hold(game, me, "pour", *["anvil_brute"] * 3)
+    bot = Bot(me, level, random.Random(1))
+    while not game.core.over and game.core.active == me:
+        make(game, move_id(bot.move(game.core)))
+    assert game.core.winner == me
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+def test_a_bot_does_not_forget_a_blow_that_costs_nothing(level):
+    """On Hard one turn in twenty-five ended with a minion idle before an open hero (forty matches, 2026-12-22)."""
+    game, me, foe = table("Paladin", "Mage")
+    game.core.sides[me].mana = 0
+    game.core.sides[me].tended = True
+    for _ in range(5):
+        stand(game, me, "retainer")
+    bot = Bot(me, level, random.Random(2))
+    while game.core.active == me:
+        make(game, move_id(bot.move(game.core)))
+    assert game.core.sides[foe].life == 25

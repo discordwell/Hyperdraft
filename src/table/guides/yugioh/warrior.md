@@ -8,7 +8,7 @@ Hold one Warrior in hand once you have three on the field: a sweeping trap must 
 
 ## Lines
 
-Elemental HERO Wildheart attacks first when they have traps set: nothing they can turn up stops him, and after their Torrential Tribute he is the only one standing. Rush Recklessly on him is 2200 no trap can touch.
+Elemental HERO Wildheart attacks first when they have traps set: nothing they can turn up stops him, and after their Torrential Tribute he is the only one standing.
 
 Two Marauding Captains: they can attack no Warrior of yours at all.
 
@@ -28,4 +28,4 @@ The sheep cost them their summon. Clear them with the small attackers and keep t
 
 ## Against Burn
 
-Exiled Force and Heavy Storm open the way. Marauding Captain and Mataza stay under the locks: small monsters still attack.
+Exiled Force, Breaker the Magical Warrior and Heavy Storm open the way. Marauding Captain and Mataza stay under the locks: small monsters still attack.

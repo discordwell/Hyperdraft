@@ -1,0 +1,238 @@
+"""The draft's wiki: the packs, the deck, the three matches, Magic's rules in plain words, and every card with its picture.
+
+`build()` reads the cube (`src/cards/cube/`), the draft (`src/engine/draft_run.py`, `src/ai/draft/run.py`) and the core
+(`src/engine/draft_core.py`). Every number comes through a `{NAME}` slot out of `constants()`. The sentences of
+`KEYWORDS` are the ones a card says on hover (`frontend/src/table/magic/terms.json`); `tests/draft/test_wiki.py` holds
+the two together and plays what the manual says.
+"""
+
+from __future__ import annotations
+
+from src.ai.draft.drafter import DECK, SPELLS
+from src.ai.draft.run import LEAST, NAMES
+from src.cards.cube import BASICS, CUBE
+from src.cards.cube.decks import DECKS, listed
+from src.cards.cube.plans import PLANS
+from src.engine import draft_core as C
+from src.engine import draft_run as R
+from src.engine.draft_core import CARDS, Card
+from src.table.games._draft_board import picture
+
+from . import render, schema
+
+_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+_RULES = "tests/draft/test_wiki.py::"
+
+
+def constants() -> dict[str, object]:
+    return {
+        "CARDS": len(CUBE), "DEALT": R.SEATS * R.PACKS * R.SIZE, "SEATS": _WORDS[R.SEATS].capitalize(), "PACKS": _WORDS[R.PACKS], "PACK": R.SIZE,
+        "TAKE": _WORDS[R.TAKE], "OTHERS": _WORDS[len(NAMES)], "SEEN": R.SEATS * R.TAKE, "POOL": R.PACKS * R.SIZE, "FIRST": NAMES[0], "SECOND": NAMES[1], "THIRD": NAMES[2],
+        "LEAST": LEAST, "SPELLS": SPELLS, "LANDS": DECK - SPELLS, "LIFE": C.START_LIFE, "HAND": _WORDS[C.HAND_SIZE],
+        "ZERO": 0, "ONE": 1, "TWO": 2,
+    }
+
+
+# id, heading, paragraphs, questions, the test that plays it
+MANUAL = (
+    ("packs", "The packs", (
+        "{SEATS} of you sit at the table, and each opens a pack of {PACK} cards. Take {TAKE}, and hand the rest to your neighbour. "
+        "Take {TAKE} of what comes to you, and so on until the packs are empty.",
+        "There are {PACKS} packs each. The first goes round to the left, the second to the right, the third to the left. In the end "
+        "you have {POOL} cards.",
+    ), (
+        ("Can the same card be there twice?", "No. There are {CARDS} different cards, one of each, and {DEALT} of them are in the packs of a draft."),
+        ("Do I see a pack again?", "Yes, the first ones. When it is back, {SEEN} cards are gone, and the page shows which the others took."),
+        ("What do I know of the others?", "How many cards they hold and, once the first packs are empty, the two colours most of theirs are."),
+        ("How many colours should I take?", "Two. With three you will too often hold a card and not the land for it."),
+        ("What should I look for?", "Something to do with two mana, ways to kill a creature, and creatures. Then for what your two colours do together: "
+         "the ready decks below show it for every pair."),
+    ), "test_the_packs_as_the_wiki_tells_it"),
+    ("deck", "Your deck", (
+        "A deck has at least {LEAST} cards. The usual is {SPELLS} of those you took and {LANDS} lands, and one like that is laid out for you.",
+        "Change what you like: put cards in or out, and give or take lands. Lands cost nothing. There are as many as you want.",
+    ), (
+        ("May it have more than {LEAST}?", "Yes. But then you draw your best cards less often."),
+        ("May I change it between two matches?", "Yes."),
+    ), "test_the_deck_as_the_wiki_tells_it"),
+    ("matches", "Three matches", (
+        "You play {FIRST}, {SECOND} and {THIRD} once each, and they play each other. Whoever stands nearest to you is next.",
+        "Win, and you take a card out of the deck you beat. It starts your next match in your hand: an eighth card, and the other side sees it. The others do the same when they win.",
+        "After three matches the draft is over, and what stays is your record.",
+    ), (
+        ("Does it stay?", "It starts every match from then on, until you win another. Then the older one is yours to put into your deck."),
+        ("What if I send that hand back?", "You keep the eighth card."),
+        ("Do they lose the card I take?", "No, you take a copy. Whoever beats you does the same, and you keep yours."),
+        ("What if I lose one?", "You play on."),
+        ("And after the last match?", "No card. There is no match left to play it in."),
+        ("Do I have to take a card?", "No."),
+        ("Can I stop in the middle?", "At any point. The draft waits for you on its door."),
+        ("What if a match ends with no winner?", "It counts as lost."),
+    ), "test_the_three_matches_as_the_wiki_tells_it"),
+    ("start", "How a match begins", (
+        "Each side has {LIFE} life and {HAND} cards. Chance says who begins, and that player does not draw on the first turn.",
+        "Don’t like your hand? Shuffle it in and draw {HAND} new ones. For each time you did, you put a card of your choice under your library.",
+    ), (
+        ("Which hand should I keep?", "One with three or four lands and something to play by the third turn."),
+    ), "test_the_start_as_the_wiki_tells_it"),
+    ("turn", "A turn", (
+        "Your tapped cards stand up again, and you draw a card. Then lay a land, cast what you can pay for, attack once, and cast more if you like.",
+        "Each land gives one mana of its colour a turn. The signs in a card’s corner say what it costs: a colour must be paid with that colour, "
+        "the grey number with any. The table taps your lands for you.",
+        "One land a turn, no more.",
+    ), (
+        ("Does mana last until the next turn?", "No. A land you did not use is only ready again."),
+        ("Before the attack or after it?", "Cast a creature after the attack, mostly: they have to block without knowing it."),
+        ("What if I hold too many cards?", "At the end of your turn you throw cards away until you hold {HAND}."),
+    ), "test_a_turn_as_the_wiki_tells_it"),
+    ("casting", "Casting and answering", (
+        "Creatures, sorceries, artifacts and enchantments are cast on your own turn, before or after the attack. An instant can be cast at any time, "
+        "on their turn too.",
+        "What is cast does not happen at once: the other side may answer. Answers happen first, the last one cast before the others.",
+        "You are asked when you hold something that can answer. With “Ask me” beside the big button you are asked every time.",
+    ), (
+        ("What if a spell’s target is gone when it happens?", "Then nothing happens. The spell is spent."),
+        ("Can I still use a creature’s ability when they kill it?", "Yes, in answer. What you used happens even when the creature is gone."),
+        ("Do they get to answer a land?", "No. Laying a land and tapping for mana happen at once."),
+        ("What does it mean to counter a spell?", "It does not happen, and goes to the graveyard. A creature that was countered never came."),
+    ), "test_casting_as_the_wiki_tells_it"),
+    ("fight", "The fight", (
+        "Drag creatures to the middle to attack. They tap, and always go for the player, never for a creature. A creature cannot attack in the turn "
+        "it came.",
+        "The other side chooses who blocks whom. Only a creature that is not tapped can block. Those that fight hurt each other at the same moment, "
+        "each by its power. An attacker nobody blocks hurts the player.",
+        "Damage as high as its toughness kills a creature. What survives is whole again at the end of the turn.",
+    ), (
+        ("May two of mine block one attacker?", "As many as you like. A creature blocks only one attacker."),
+        ("What if I block and the blocker is killed before the damage?", "The attacker stays blocked and does not hurt you, unless it has trample."),
+        ("Can a creature that attacked block on their next turn?", "No, it is still tapped, unless it has vigilance."),
+        ("What does it mean that a creature is tapped?", "It lies on its side: it has been used. It stands up when its owner’s next turn begins."),
+        ("Can a creature that just came block?", "Yes."),
+        ("Do I see how it will end?", "Yes: who falls and both lives after it, before you agree. A card they play in answer can still change it."),
+    ), "test_the_fight_as_the_wiki_tells_it"),
+    ("cards", "Where cards go", (
+        "What has died, been used up or been thrown away goes to its owner’s graveyard. Some cards bring things back from there. Exiled cards are out of "
+        "the match.",
+        "A token is a creature or thing made by another card. When it leaves the table it is gone.",
+    ), (
+        ("What if a creature leaves and comes back?", "It is a new one: no counters, no damage, nothing attached, and it cannot attack this turn. What it does "
+         "when it enters, it does again."),
+        ("What if I have the same legendary creature twice?", "The older one goes to the graveyard."),
+        ("What becomes of an aura when its creature dies?", "It goes to the graveyard too. Equipment stays on the table."),
+    ), "test_where_cards_go_as_the_wiki_tells_it"),
+    ("winning", "Winning", (
+        "Bring the other side from {LIFE} life to {ZERO}. Whoever has to draw a card and has none left loses too.",
+    ), (
+        ("Can I have more than {LIFE} life?", "Yes, as much as you can gain."),
+        ("What if both fall to {ZERO} at once?", "Nobody wins."),
+    ), "test_winning_as_the_wiki_tells_it"),
+)
+
+_FIGHT, _CARDS, _CAST, _WORD = MANUAL[6][4], MANUAL[7][4], MANUAL[5][4], "test_the_words_as_the_wiki_tells_them"
+#: What the rules call things: said here only.
+THINGS = (
+    ("Tap", "Turn a card on its side: it has been used. It stands up when its owner’s next turn begins.", _FIGHT),
+    ("Token", "A creature or thing that another card made. When it leaves the table it is gone.", _CARDS),
+    ("Exile", "Out of the match, and not in the graveyard.", _CARDS),
+    ("Graveyard", "Where a player’s used and dead cards lie, face up.", _CARDS),
+    ("Sacrifice", "Put one of your own things into the graveyard. Nothing can save it.", _CARDS),
+    ("Counter target spell", "The spell does not happen and goes to the graveyard.", _CAST),
+    ("+{ONE}/+{ONE} counter", "One more power and one more toughness, for as long as the creature is on the table.", _CARDS),
+    ("Mana value", "What a card’s mana cost adds up to, whatever you really paid.", _CAST),
+)
+#: What a card says of itself on hover.
+KEYWORDS = (
+    ("Flying", "Only creatures with flying or reach can block it.", _WORD),
+    ("Reach", "Can block creatures with flying.", _WORD),
+    ("First strike", "Hits before creatures without it. What it kills does not hit back.", _WORD),
+    ("Double strike", "Hits twice: once before the others, and once with them.", _WORD),
+    ("Deathtouch", "Any damage it does to a creature kills it.", _WORD),
+    ("Lifelink", "You gain as much life as the damage it does.", _WORD),
+    ("Trample", "What is left over after killing the blockers hits the player.", _WORD),
+    ("Vigilance", "Does not tap to attack, so it can still block.", _WORD),
+    ("Haste", "Can attack and tap the turn it comes.", _WORD),
+    ("Flash", "Can be cast at any time an instant could.", _WORD),
+    ("Menace", "Only two or more creatures together can block it.", _WORD),
+    ("Indestructible", "Damage and “destroy” do not kill it.", _WORD),
+    ("Shadow", "Only creatures with shadow can block it, and it can block only those.", _WORD),
+    ("Defender", "Cannot attack.", _WORD),
+    ("Prowess", "Gets +{ONE}/+{ONE} until end of turn each time you cast a spell that is no creature.", _WORD),
+    ("Evolve", "Gets a +{ONE}/+{ONE} counter when a creature with more power or more toughness comes to your side.", _WORD),
+    ("Undying", "When it dies without a +{ONE}/+{ONE} counter, it comes back with one.", _WORD),
+    ("Mentor", "When it attacks, another attacker with less power gets a +{ONE}/+{ONE} counter.", _WORD),
+    ("Battle cry", "When it attacks, every other attacker gets +{ONE}/+{ZERO}.", _WORD),
+    ("Ninjutsu", "When nobody blocks one of your attackers, pay this: the attacker goes back to your hand and the ninja attacks in its place.", _WORD),
+    ("Changeling", "Counts as every kind of creature.", _WORD),
+    ("Delve", "Cards of your graveyard can be exiled to pay for it, {ONE} each.", _WORD),
+    ("Cascade", "Turn cards up until one costs less. Cast that one free.", _WORD),
+    ("Rebound", "Cast it a second time, free, at the start of your next turn.", _WORD),
+    ("Flashback", "Can be cast once more from your graveyard, for this cost.", _WORD),
+    ("Evoke", "Cast it for this cost instead: it comes, does its thing and leaves.", _WORD),
+    ("Kicker", "Pay this too, and it does more.", _WORD),
+    ("Cycling", "Pay this and throw the card away to draw one.", _WORD),
+    ("Equip", "Pay this to put it on a creature of yours. Only in your main phase.", _WORD),
+    ("Crew", "Tap creatures with this much power together, and it is a creature until end of turn.", _WORD),
+    ("Outlast", "Pay this and tap it for a +{ONE}/+{ONE} counter. Only in your main phase.", _WORD),
+    ("Adapt", "If it has no +{ONE}/+{ONE} counters, put this many on it.", _WORD),
+    ("Monstrosity", "Once only: put this many +{ONE}/+{ONE} counters on it.", _WORD),
+    ("Investigate", "Make a Clue: pay {TWO} and give it up to draw a card.", _WORD),
+    ("Scry", "Look at the top cards of your library, and leave each there or put it on the bottom.", _WORD),
+    ("Explore", "Turn up your top card. A land goes to your hand; for anything else the creature gets a +{ONE}/+{ONE} counter.", _WORD),
+    ("Populate", "Make a copy of one of your creature tokens.", _WORD),
+    ("Proliferate", "Everything of yours that has a counter gets one more.", _WORD),
+    ("Regenerate", "The next time it would be destroyed this turn, it is tapped instead.", _WORD),
+)
+
+_COLOUR = {"W": "White", "U": "Blue", "B": "Black", "R": "Red", "G": "Green"}
+_GROUPS = (*_COLOUR.values(), "Two colours", "No colour", "Tokens")
+_ALONE = "In no ready deck"
+
+
+def _group(c: Card) -> str:
+    if c.token:
+        return "Tokens"
+    return "No colour" if not c.colors else _COLOUR[next(iter(c.colors))] if len(c.colors) == 1 else "Two colours"
+
+
+def _key(c: Card) -> schema.CardKey:
+    return schema.CardKey(module="src.cards.cube", name=c.name)
+
+
+def _card(c: Card) -> schema.WikiCard:
+    key = _key(c)
+    return render.card(
+        key.module, key.name, apart=c.token, rules_text=c.text, cost=c.printed_cost or None, type_line=c.type_line,
+        face_stats={"Power": c.p, "Toughness": c.t} if c.creature else None, art=picture(c).removeprefix("/api/pic/"), group=_group(c))
+
+
+def _served() -> list[Card]:
+    """The cube, colour by colour and by cost, and what its cards make. Basic lands are not cards one takes."""
+    shown = [CARDS[n] for n in CUBE] + [c for c in CARDS.values() if c.token]
+    return sorted(shown, key=lambda c: (_GROUPS.index(_group(c)), c.mv, c.name))
+
+
+def _ready(pair: str) -> schema.WikiDeck:
+    plan, basics = PLANS[pair], [n for n in listed(pair) if n in BASICS.values()]
+    lands = " and ".join(f"{basics.count(n)} {n}" for n in dict.fromkeys(basics))
+    spells = sorted((CARDS[n] for n in DECKS[pair]), key=lambda c: (c.mv, c.name))
+    return render.deck(plan.name, {_key(c): 1 for c in spells}, line=f"{plan.line} With {lands}.", art=picture(CARDS[plan.sign]).removeprefix("/api/pic/"))
+
+
+def build() -> schema.WikiPayload:
+    numbers = constants()
+    cards = [_card(c) for c in _served()]
+    played = {n for deck in DECKS.values() for n in deck}
+    said = " ".join(c.text for c in _served()).lower()
+    alone = sorted((CARDS[n] for n in CUBE if n not in played), key=lambda c: (_GROUPS.index(_group(c)), c.mv, c.name))
+    return schema.WikiPayload(
+        game="draft",
+        title="Draft",
+        rules_version=render.rules_version(numbers, cards),
+        manual=[render.section(numbers, id, heading, paragraphs, _RULES + proof, questions)
+                for id, heading, paragraphs, questions, proof in MANUAL],
+        glossary=[render.glossary_entry(numbers, term, sentence, _RULES + proof)
+                  for term, sentence, proof in THINGS + tuple(k for k in KEYWORDS if k[0].lower() in said)],
+        cards=cards,
+        decks=[*(_ready(pair) for pair in DECKS),
+               render.deck(_ALONE, {_key(c): 1 for c in alone}, line="The packs hold these too.")],
+    )

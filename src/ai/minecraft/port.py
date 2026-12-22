@@ -148,7 +148,7 @@ def _words_for(w: C.World, act: tuple, after: C.World, seat: int, me: int, own: 
         return f"{who} {at}{_changes(w, after, me, target)}"
     if kind == "craft":
         made, cost = C.MADE[act[1]], materials(C.recipe_cost(w, seat, act[1]))
-        return f"Craft a {made} {spot(act[2], whose)} for {cost}" if act[2] else f"Craft an {made} for {cost}: {whose[0]} strike deals {C.card(made).atk}"
+        return f"Craft a {made} {spot(act[2], whose)} for {cost}" if act[2] else f"Craft an {made} for {cost}: {whose[0]} strike deals {C.fist(after, seat)}"
     if kind == "play":
         name, at = w.names[act[1]], act[2]
         if at is None:
@@ -180,7 +180,9 @@ def _hand_ground(act: tuple, w: C.World, seat: str) -> dict[str, Any]:
         if act[2] in ("base", "torch"):
             return {"source": source, "placement": f"{act[2]}{lane}"}
         return {"source": source, "targets": (SEATS[1 - SEATS.index(seat)] if act[2] == "you" else act[2],)}
-    source, at = (act[1], act[2]) if kind == "play" else (w.ask.source, act[1])
+    if kind == "choose":  # nothing to pick up: the places and mobs asked for are lit themselves
+        return {"targets": (act[1],)} if act[1] in w.names else {"placement": act[1]}
+    source, at = act[1], act[2]
     if at is None:
         return {"source": source}
     return {"source": source, "targets": (at,)} if at in w.names else {"source": source, "placement": at}
@@ -285,7 +287,7 @@ class MinecraftPort:
     def facts(self, game: MinecraftGame) -> dict[str, Any]:
         w = game.world
         return {
-            "turn": w.turn, "me": w.me, "torch": list(w.torch), "grid": [list(g) for g in w.grid], "shift": w.shift, "fog": w.fog,
+            "turn": w.turn, "me": w.me, "torch": list(w.torch), "grid": [list(g) for g in w.grid], "shift": w.shift, "fog": w.fog, "rush": w.rush,
             "ask": [w.ask.seat, w.ask.source, list(w.ask.options)] if w.ask else None, "over": w.over, "seed": w.seed, "rolls": w.rolls,
             "names": dict(w.names),
             "seats": [{k: sorted(v) if isinstance(v, frozenset) else list(v) if isinstance(v, (list, tuple)) else v

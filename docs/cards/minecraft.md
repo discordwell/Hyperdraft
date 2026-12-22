@@ -4,7 +4,7 @@ Two bases of nine squares face each other down three lanes: the **forest**, the 
 
 ## The rules
 
-**Your turn.** You draw a card (you begin with five; the first player's first turn draws none, and the second player begins with one more wood). Then, in any order: act once with your own figure, use each of your mobs once, play cards and craft while your materials last.
+**Your turn.** You draw a card (you begin with five; the first player's first turn draws none, and the second player begins with one more wood and one more stone). Then, in any order: act once with your own figure, use each of your mobs once, play cards and craft while your materials last.
 
 **You act once a turn.** Put your figure down on
 
@@ -17,7 +17,7 @@ You stand there until your next turn. With no guard in that lane, the other side
 |---|---|---|---|
 | Forest | 2 wood | 3 wood | 4 wood |
 | Hills | 2 stone | 2 stone, 1 iron | 2 stone, 2 iron |
-| Cave | 1 iron, 1 redstone | 1 iron, 2 redstone | 1 iron, 1 redstone, 1 diamond |
+| Cave | 1 iron, 1 redstone | 1 iron, 2 redstone | 1 iron, 2 redstone, 1 diamond |
 
 **Workers** mine too, at the depth you have dug, and add something of their own. Each lane is mined once a turn by each side.
 

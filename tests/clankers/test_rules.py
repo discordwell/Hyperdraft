@@ -5,8 +5,10 @@ import random
 
 import pytest
 
+from src.ai.clankers.bot import HARD, Bot
 from src.ai.clankers.port import HAND, PORT, ClankersGame, deal_hidden, position
 from src.engine import clankers_core as C
+from src.table.games.clankers import Clankers
 
 
 def begun(seed: int, first: str, second: str) -> C.State:
@@ -66,6 +68,15 @@ def test_cards_put_back_before_the_first_turn_are_drawn_anew_once():
     assert C.to_move(s) == (1, "mulligan")
     C.do(s, ("keep",))
     assert C.to_move(s) == (0, "main") and s.turn == 1
+
+
+@pytest.mark.parametrize("first,second", [("ethos", "mirth"), ("forge", "bulwark")])
+def test_the_opponent_changes_a_first_hand_with_two_cards_alike(first, second):
+    for seed in range(40):
+        game = ClankersGame(C.new_game(seed, first, second))
+        while (d := PORT.decision(game)) and d.kind == "mulligan":
+            bot = Bot(d.seat, HARD, random.Random(seed))
+            assert PORT.apply(game, bot.decide(game, d, PORT)).ok
 
 
 def test_a_robot_rests_the_turn_it_is_built_and_a_part_works_at_once(s):
@@ -197,7 +208,7 @@ def test_any_moves_at_all_keep_the_match_whole(seed):
         dealt = game.copied()
         deal_hidden(dealt.state, me, random.Random(1))
         assert position(dealt.state, me) == position(s, me)
-        assert PORT.apply(game, rng.choice(able)).ok
+        assert HAND.apply(game, rng.choice(able)).ok
 
 
 def test_the_yard_can_be_bought_from_by_the_other_side_after_the_turn_passes(s):
@@ -253,3 +264,106 @@ def test_each_program_makes_the_next_one_cheaper_for_ethos_and_a_loop_engine_run
     C.do(s, again)
     C.do(s, ("pick", target.id))
     assert C.body(target) < had and len(s.seats[0].spent) == 2 and s.seats[0].programs == 3
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+def test_the_opponents_choose_only_moves_the_table_offers(level):
+    """A bot putting back the second of two alike asked for a move the table lists once, and the match stopped."""
+    from src.ai.clankers import registry
+
+    for seed, (a, b) in enumerate(registry.pairings()):
+        match = registry.build_match(seed, a, b, *(registry.BOTS[level](seed + k, d) for k, d in enumerate((a, b))))
+        while (d := PORT.decision(match.game)) is not None and match.game.state.turn < 6:
+            assert PORT.apply(match.game, match.bots[d.seat].decide(match.game, d, PORT)).ok
+
+
+def test_the_search_goes_on_from_an_attack_half_sent(s):
+    """The lines an AI is shown were empty once a robot had been sent."""
+    from src.ai.clankers.bot import HARD, Bot
+
+    first, _ = stand(s, 0, "Heavy Assembly", "Forge-Cannon"), stand(s, 0, "Sparkbot")
+    C.do(s, ("send", first.id))
+    lines = Bot("p1", HARD, random.Random(1)).lines(s, 4)
+    from src.ai.clankers.port import parse
+    assert lines and all(parse(line[0]) in C.moves(s) for line in lines)
+    assert any("fight" in line for line in lines)
+
+
+def test_a_turn_as_the_wiki_tells_it():
+    s = begun(4, "forge", "ethos")
+    given = [s.seats[0].compute]
+    while s.turn < 7:
+        s.seats[s.active].hand[:] = s.seats[s.active].hand[:2]
+        C.do(s, ("end",))
+        given.append(s.seats[s.active].compute)
+        assert len(s.seats[s.active].hand) == C.HAND
+    first = C.compute_on(1)
+    assert given == [first, first + 1, first + 1, first + 2, first + 2, first + 2, first + 3]  # the second one is a turn ahead, twice
+    s.seats[s.active].hand.clear()
+    s.seats[s.active].lib.clear()
+    left = s.seats[s.active].life
+    C.do(s, ("end",))
+    C.do(s, ("end",))
+    assert s.seats[s.active].life == left and not s.seats[s.active].hand  # an empty deck costs nothing
+
+
+def test_a_program_and_a_machine_as_the_wiki_tells_it(s):
+    theirs = stand(s, 1, "Tinkerling", "Vault Bracer")
+    left = s.seats[1].life
+    salvo, baffle = give(s, 0, "Scrap Salvo"), give(s, 0, "Containment Baffle")
+    C.do(s, ("run", salvo, theirs.id))
+    assert not C.has(s, theirs.id) and s.seats[1].life == left  # past the plate and the chassis, and no further
+    C.do(s, ("set up", baffle))
+    assert [m.card.name for m in s.seats[0].machines] == ["Containment Baffle"]
+    assert not any(m[0] != "act" and baffle in m[1:] for m in C.moves(s))
+
+
+def test_who_is_sent_cannot_stand_in_the_way_of_the_blow_that_comes_back(s):
+    mine = stand(s, 0, "Heavy Assembly")
+    theirs = stand(s, 1, "Carbon-Steel Drudge", "Buzzsaw Arm")
+    hit = theirs.card.power + C.card("Buzzsaw Arm").power
+    assert C.struck_back(s) == C.WORKSHOP - max(0, hit - mine.card.body)
+    C.do(s, ("send", mine.id))
+    foretold = C.struck_back(s)
+    assert foretold == C.WORKSHOP - hit
+    C.do(s, ("fight",))
+    if s.phase == "block":
+        C.do(s, ("hold",))
+    C.do(s, ("end",))
+    s.seats[1].hand.clear()
+    attack(s, theirs)
+    assert s.seats[0].life == foretold
+
+
+def test_a_part_in_the_yard_says_what_it_costs_on_each_robot_and_a_card_played_what_was_paid():
+    """Somebody who welds for less (Assembly Forge's third part) read the full price on the crane and on the card held up."""
+    seen = 0
+    for seed in range(12):
+        game, rng = ClankersGame(begun(seed, "forge", "forge")), random.Random(seed)
+        while (d := HAND.decision(game)):
+            s, acts = game.state, [a for a in HAND.legal(game, d) if not a.disabled_reason]
+            me = C.to_move(s)[0]
+            had, told = s.seats[me].compute, Clankers().board(game, d.seat)
+            a = rng.choice([a for a in acts if a.kind == "yard"] or acts)
+            assert HAND.apply(game, a).ok
+            if a.kind == "yard":
+                paid = had - s.seats[me].compute
+                assert told["cards"][a.source]["cost_on"][a.targets[0]] == paid
+                assert Clankers().board(game, d.seat)["cards"][a.source]["paid"] == paid
+                seen += 1
+    assert seen
+
+
+def test_what_can_be_let_go_on_the_floor_asks_nothing_more():
+    """A drone let go on open floor asked "Build Scout Drone alone" in a box with one choice: what can be aimed at robots
+    and also done without one needs a place of its own on the floor."""
+    for seed in range(12):
+        game, rng = ClankersGame(begun(seed, "mirth", "bulwark")), random.Random(seed)
+        while d := HAND.decision(game):
+            can = [a for a in HAND.legal(game, d) if not a.disabled_reason]
+            aimed = {a.source for a in can if a.source and a.targets}
+            for source in aimed:
+                loose = [a for a in can if a.source == source and not a.targets]
+                assert all(a.placement for a in loose), [a.label for a in loose]
+                assert len({a.placement for a in loose}) == len(loose), [a.label for a in loose]
+            assert HAND.apply(game, rng.choice(can)).ok

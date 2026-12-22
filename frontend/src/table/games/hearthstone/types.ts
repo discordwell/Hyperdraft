@@ -50,6 +50,8 @@ export interface Side {
   hand_size: number;
   deck: number;
   next_empty_draw: number;
+  /** What the draw as its next turn begins will cost its hero. */
+  next_turn_draw_hurts: number;
   minions: string[];
   graveyard: string[];
   [key: string]: unknown;

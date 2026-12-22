@@ -1,0 +1,132 @@
+/** The board as `src/table/games/clankers.py` sends it. */
+import type { Board, Who } from '../../types';
+
+export type Kind = 'core' | 'chassis' | 'weapon' | 'armour' | 'gadget' | 'program' | 'machine';
+
+export interface Act {
+  words: string;
+  cost: number;
+  exhausts: boolean;
+  done_this_turn: boolean;
+}
+
+/** Any card, printed. What a card in play or in a hand has beside it depends on where it is. */
+export interface Card {
+  name: string;
+  kind: Kind;
+  text: string;
+  art: string;
+  printed_cost: number;
+  mounts?: number;
+  takes_mounts?: number;
+  drone?: boolean;
+  /** In a hand. */
+  cost?: number;
+  cost_alone?: number;
+  cost_on?: Record<string, number>;
+  /** The card the last move played: what it cost then. */
+  paid?: number;
+  power?: number;
+  body?: number;
+  can_do?: Act[];
+  /** A part, where it is welded. */
+  on?: string;
+  layer?: number;
+  outermost?: boolean;
+  full_body?: number;
+  /** A robot. */
+  called?: string;
+  side?: Who;
+  chassis_power?: number;
+  chassis_body?: number;
+  chassis_full_body?: number;
+  power_from_others?: number;
+  power_this_turn_only?: number;
+  parts?: string[];
+  free_mounts?: number;
+  ready?: boolean;
+  built_this_turn?: boolean;
+  stays_exhausted_next_turn?: boolean;
+  may_attack?: boolean;
+  why_it_may_not_attack?: string | null;
+  may_attack_next_turn?: boolean;
+  may_block?: boolean;
+  sent?: boolean;
+  hits_smaller_by?: number;
+  hits_the_chassis_first?: boolean;
+  [key: string]: unknown;
+}
+
+export interface Robot extends Card {
+  called: string;
+  side: Who;
+  power: number;
+  body: number;
+  parts: string[];
+  mounts: number;
+  free_mounts: number;
+  ready: boolean;
+  sent: boolean;
+}
+
+export interface Side {
+  id: string;
+  core: string;
+  workshop: number;
+  workshop_when_whole: number;
+  turns_begun: number;
+  compute: number;
+  compute_next_turn: number;
+  hand: string[];
+  hand_size: number;
+  library: number;
+  robots: string[];
+  machines: string[];
+  programs_run: string[];
+  this_turn: { built: number; welded: number; programs: number } | null;
+  /** On its own turn: what is left of its workshop if everybody who stands on the other side now attacks next turn. */
+  workshop_if_they_all_strike_back: number | null;
+  [key: string]: unknown;
+}
+
+export interface Lane {
+  attacker: string;
+  blocker: string | null;
+  through: number;
+  attacker_breaks: boolean;
+  attacker_loses: string[];
+  attacker_body_after: number;
+  blocker_breaks: boolean;
+  blocker_loses: string[];
+  blocker_body_after: number | null;
+}
+
+export interface Attack {
+  by: Who;
+  lanes: Lane[];
+  workshop_after: number;
+  ends_the_match: boolean;
+}
+
+export interface Clankers extends Board {
+  active: Who;
+  to_move: Who | null;
+  phase: 'mulligan' | 'building' | 'attacking' | 'attacked' | 'blocks' | 'question' | 'over';
+  overtime: { from_turn: number; turns_until: number; next_loss: number };
+  you: Side;
+  foe: Side;
+  yard: string[];
+  yard_price: number;
+  attack: Attack | null;
+  question: { side: Who; by: string; words: string } | null;
+  cards: Record<string, Card>;
+}
+
+export const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
+export const isPart = (card: Card | undefined): boolean => card !== undefined && /^(weapon|armour|gadget)$/.test(card.kind);
+/** Which of the four workshops a core stands for. */
+export type Shop = 'forge' | 'ethos' | 'mirth' | 'bulwark';
+export const shopOf = (core: string | undefined): Shop =>
+  (core?.startsWith('MIRTH') ? 'mirth' : core?.startsWith('ETHOS') ? 'ethos' : core?.startsWith('BULWARK') ? 'bulwark' : 'forge');
+/** The name of the files of a card: its painting's. */
+export const fileOf = (card: Pick<Card, 'art'>): string => decodeURIComponent(card.art.split('/').pop() ?? '').replace(/\.png$/, '');

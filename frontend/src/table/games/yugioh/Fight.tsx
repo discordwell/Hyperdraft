@@ -1,0 +1,50 @@
+/** Two numbers that meet: the attacker's against what it runs into, and what the weaker side loses. */
+import { useRef, type CSSProperties } from 'react';
+import { usePlay } from '../../kit';
+import { flat } from './layout';
+import { reach, useBlock, useFight } from './Field';
+import { Sign } from './signs';
+import { useCourt } from './Slab';
+import type { Clash, DuelBoard, Side } from './types';
+
+export function useClash(): Clash | null {
+  const { board, aimed } = usePlay<DuelBoard>(), fight = useFight(), key = fight && `${fight.a}>${fight.t}`;
+  const now = fight && ((aimed ? null : board.moment?.clash) ?? board.clashes[fight.a]?.[fight.t ?? 'face']), last = useRef({ key, clash: now });
+  if (now || last.current.key !== key) last.current = { key, clash: now }; // between letting go and the blow the board says nothing of it
+  return last.current.clash ?? null;
+}
+
+export function Fight() {
+  const court = useCourt(), { board, table, aimed } = usePlay<DuelBoard>(), fight = useFight(), clash = useClash(), blockOf = useBlock();
+  const from = fight && blockOf(fight.a), to = fight?.t ? blockOf(fight.t) : null;
+  if (!fight || !clash || !from) return null;
+  const side: Side = board.you.monsters.includes(fight.a) ? 'you' : 'foe';
+  const [dx, dy] = reach(court, from, to, side), a = flat(court, from, from.h), mid = (a[0][0] + a[1][0] + a[2][0] + a[3][0]) / 4 + dx;
+  // Over the edge of the two that meet, on the side of the middle: both are still seen, and the numbers never reach your life.
+  const x = mid + (mid < court.W * 0.45 ? 1 : -1) * (a[1][0] - a[0][0]) * 0.54;
+  const y = side === 'you' ? a[0][1] + dy : a[2][1] + dy;
+  const target = fight.t ? board.cards[fight.t] : undefined, beat = table.beat as { what?: string } | null;
+  const own = <span className="yg-big" data-tone="attack" data-who={side} key="a"><Sign name="blade" />{clash.attack}</span>;
+  const their = fight.t && (
+    <span className="yg-big" data-tone={target?.stands === 'atk' ? 'attack' : 'guard'} data-who={side === 'you' ? 'foe' : 'you'} key="t">
+      <Sign name={target?.stands === 'atk' ? 'blade' : 'shield'} />{clash.against ?? '?'}
+    </span>
+  );
+  return (
+    <div className="yg-fight" key={`${fight.a}${fight.t}`} data-by={side} data-hit={beat?.what === 'clash' ? '' : undefined} data-seen={aimed ? '' : undefined} style={{ left: x, top: y } as CSSProperties}>
+      {side === 'you' ? <>{their}{own}</> : <>{own}{their}</>}
+    </div>
+  );
+}
+
+/** What each side loses in the attack that is looked at or asked about, as it stands: nothing is sure while a card answers it. */
+export function useLoss(side: Side): { by: number; open: boolean } | null {
+  const { preview, aimed, board, sent } = usePlay<DuelBoard>(), clash = useClash(), fight = useFight();
+  if (preview) {
+    const change = preview.change(`${side}.life`);
+    return change?.by ? { by: change.by, open: !preview.sure } : change?.unsure ? { by: 0, open: true } : null;
+  }
+  if (!clash || !fight || board.chain.length > 0 || (aimed && aimed.kind !== 'attack') || (sent && !aimed)) return null;
+  const by: Side = board.you.monsters.includes(fight.a) ? 'you' : 'foe', n = by === side ? clash.to_attacker : clash.to_target;
+  return n ? { by: -n, open: true } : null;
+}

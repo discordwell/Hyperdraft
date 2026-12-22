@@ -1,15 +1,18 @@
-"""What a position is worth, and a sensible player who moves at once.
+"""What a move looks like at first sight, and a sensible player who moves at once.
 
-``worth(d, seat)`` is the share of matches ``seat`` can hope for, from what lies open. ``quick(d, rng)`` answers any
-decision in some tens of microseconds; the bot plays positions out with it on both sides. Both read only what the seat
-to move may see: a face-down card of the other side counts as one and no more. Values are in cards: 1.0 is about one
-card in hand.
+``quick(d, rng)`` answers any decision in some tens of microseconds; the bot plays positions out with it on both sides. It
+reads only what the seat to move may see: a face-down card of the other side counts as one and no more. ``look`` is in cards:
+1.0 is about one card in hand. ``lean`` adds what our matches taught it. ``worth(d, seat)`` is the share of matches ``seat``
+can hope for by life and cards alone; ``judge.chance`` is the one learned from matches.
 """
 from __future__ import annotations
 
+import json
 import math
+from pathlib import Path
 from typing import Any, Callable
 
+from src.cards.yugioh import core_cards  # noqa: F401  (fills CARDS)
 from src.engine import yugioh_core as Y
 from src.engine.yugioh_core import ATK, CARDS, DEF, MONSTER, PASS, SET, Card, Duel, Mon, Move
 
@@ -39,7 +42,8 @@ _EXTRA = {"Thousand-Eyes Restrict": 0.9, "Command Knight": 0.35, "Breaker the Ma
           "Tribe-Infecting Virus": 0.4, "Mataza the Zapper": 0.4, "Don Zaloog": 0.25, "Twin-Headed Behemoth": 0.3,
           "Lava Golem": -2.3, "Ojama Token": -0.45, "Goblin Attack Force": -0.1, "D.D. Warrior Lady": 0.3,
           "Black Luster Soldier - Envoy of the Beginning": 0.8, "Stealth Bird": 0.6, "Elemental HERO Wildheart": 0.2,
-          "Amazoness Swords Woman": 0.25, "Five-Headed Dragon": 0.8, "Cannon Soldier": 0.2, "Kaibaman": 0.3, "Black Dragon's Chick": 0.2}
+          "Amazoness Swords Woman": 0.25, "Five-Headed Dragon": 0.8, "Cannon Soldier": 0.2, "Kaibaman": 0.3, "Black Dragon's Chick": 0.2,
+          "The White Stone of Legend": 0.3}
 _STANDING = {"Wave-Motion Cannon": 0.7, "Gravity Bind": 1.3, "Messenger of Peace": 1.0, "Level Limit - Area B": 1.0,
              "Swords of Revealing Light": 0.9, "Nightmare Wheel": 0.7, "The A. Forces": 0.7, "Mountain": 0.2, "Snatch Steal": 0.3,
              "Call of the Haunted": 0.0, "Premature Burial": 0.0, "Axe of Despair": 0.0}
@@ -85,7 +89,7 @@ def worth(d: Duel, seat: int) -> float:
 
 # ------------------------------------------------------------------------------------------------ keeping and taking
 
-_KEEP = {"Sinister Serpent": 0.05, "Treeborn Frog": 0.1, "Pot of Greed": 2.0, "Graceful Charity": 1.8,
+_KEEP = {"Sinister Serpent": 0.05, "The White Stone of Legend": 0.05, "Treeborn Frog": 0.1, "Pot of Greed": 2.0, "Graceful Charity": 1.8,
          "Black Luster Soldier - Envoy of the Beginning": 1.9, "Snatch Steal": 1.4, "Premature Burial": 1.2,
          "Monster Reborn": 1.3, "Heavy Storm": 1.1, "Mirror Force": 1.4, "Ring of Destruction": 1.4,
          "Torrential Tribute": 1.2, "Metamorphosis": 1.0, "Scapegoat": 1.1, "Raiza the Storm Monarch": 1.2,
@@ -325,6 +329,15 @@ def _wall(d: Duel, me: int, cid: str, p: tuple) -> float:
     return pain(d.lp[me], c.to_defender) + _burns(d, me, c.to_defender) - 0.75 if c else -1.0
 
 
+def _scorch(d: Duel, me: int, cid: str, p: tuple) -> float:
+    fire = Y.attack_of(d, d.mon(p[0]))
+    v = -_give_up(d, d.mon(p[0])) - 0.6
+    for m in d.up(0) + d.up(1):
+        if m.id != p[0] and Y.defence_of(d, m) <= fire:
+            v += _hit(d, me, m.id)
+    return v + (_saved(d, me) if Y.coming(d) and Y.defence_of(d, d.mon(d.attack[0])) <= fire else 0)
+
+
 def _summoned(d: Duel, me: int) -> float:
     return sum(body(d, m) for m in (d.mon(c) for c in d.moment[2]) if m is not None) if d.moment else 0.0
 
@@ -374,10 +387,7 @@ PLAY: dict[str, Worth] = {
     "Solemn Judgment": _solemn, "My Body as a Shield": _body_shield, "Dragon's Mirror": lambda *a: 1.9,
     "Seven Tools of the Bandit": lambda d, me, cid, p: _LINK.get(d.name[d.chain[-1][0]], 0.9) - pain(d.lp[me], 1000) - 0.4,
     "Compulsory Evacuation Device": _evacuate, "Raigeki Break": _break,
-    "Burst Breath": lambda d, me, cid, p: sum(
-        _hit(d, me, m.id) for s in (0, 1) for m in d.up(s)
-        if m.id != p[0] and Y.defence_of(d, m) <= Y.attack_of(d, d.mon(p[0]))) - _give_up(d, d.mon(p[0])) - 0.6
-    + (_saved(d, me) if Y.coming(d) and Y.defence_of(d, d.mon(d.attack[0])) <= Y.attack_of(d, d.mon(p[0])) else 0),
+    "Burst Breath": _scorch,
     "Just Desserts": lambda d, me, cid, p: _burns(d, me, 500 * len(d.mons(1 - me))) - (0.35 if len(d.mons(1 - me)) > 1 else 0.6),
     "Secret Barrel": lambda d, me, cid, p: _burns(d, me, 200 * (len(d.hand[1 - me]) + len(d.mons(1 - me)) + len(d.backs(1 - me)))) - 0.4,
     "Ojama Trio": lambda d, me, cid, p: 0.55, "Ceasefire": lambda d, me, cid, p: _burns(d, me, 500 * len(
@@ -441,7 +451,9 @@ def _call(d: Duel, me: int, cid: str) -> float:
 def _land(d: Duel, me: int, card: Card, tributes: tuple, pos: str) -> float:
     """Summoning (ATK) or setting (SET) a monster from the hand."""
     foe_top = top_attack(d, 1 - me)
-    fuel = sum(_give_up(d, d.mon(t)) if d.side(t) == me else -body(d, d.mon(t)) for t in tributes)
+    fuel = 0.0
+    for t in tributes:
+        fuel += _give_up(d, d.mon(t)) if d.side(t) == me else -body(d, d.mon(t))
     if pos == SET:
         if tributes:
             return -0.5 - fuel
@@ -566,17 +578,62 @@ def fear_of(d: Duel, me: int) -> float:
 
 # ------------------------------------------------------------------------------------------------ the quick player
 
-def quick(d: Duel, rng: Any) -> Move:
-    """A sensible move at once, a little different each time."""
+HABITS: dict[str, float] = json.loads(Path(__file__).with_name("habits.json").read_text())
+"""What the quick player learned from watching Hard choose (``scripts/table/duel_learn.py``): how much a first look counts
+for each kind of move, and what each card's moves are worth beyond it."""
+VERBS = ("summon", "set", "play", "use", "flip", "turn", "call", "answer")
+LOOKS = {verb: HABITS.get(f"look:{verb}", 3.0) for verb in (*VERBS, "attack", "pick")}
+LEANS = {verb: {name: HABITS.get(f"{verb}:{name}", 0.0) for name in CARDS} for verb in VERBS}
+CLOSES = {verb: HABITS.get(f"closes:{verb}", 0.0) for verb in VERBS}
+ENDS = {phase: HABITS.get(f"end:{phase}", 0.0) for phase in ("main", "battle", "after")}
+PASSES = {what: HABITS.get(f"pass:{what}", 0.0) for what in ("chain", "attack", "summon", "end", "")}
+HOWS = ("direct", "dark", "wins", "trade", "loses", "bounce")
+ATTACKS, FEARS = ([HABITS.get(f"{what}:{how}", 0.0) for how in HOWS] for what in ("attack", "fear"))
+
+
+def lean(d: Duel, me: int, move: Move, v: float) -> float:
+    """How much the quick player is drawn to a move that looks ``v`` cards good."""
+    verb, cid, picks = move
+    if verb == "pass":
+        return PASSES["chain" if d.chain else d.moment[0] if d.moment else ""]
+    if verb == "end":
+        return ENDS[d.phase]
+    if verb == "guess":
+        return 3.0 * v
+    s = LOOKS[verb] * (2.0 if v > 2.0 else -2.0 if v < -2.0 else v)
+    if verb == "pick":
+        return s
+    if verb == "attack":
+        how = 0
+        if picks:
+            t = d.mon(picks[0])
+            if t.pos == SET and t.id not in d.known:
+                how = 1
+            else:
+                c = Y.clash_of(d, d.mon(cid), t)
+                how = (3 if c.attacker_falls else 2) if c.target_falls else 4 if c.attacker_falls else 5
+        live = 0
+        for b in d.back[1 - me]:
+            if b is not None and not b.up and b.born < d.turn:
+                live += 1
+        return s + ATTACKS[how] + FEARS[how] * min(live, 4)
+    s += LEANS[verb][d.name[cid]]
+    if d.phase == "battle" and d.ask.kind == "main" and Y.ends_battle(d, move):
+        s += CLOSES[verb]
+    return s
+
+
+def quick(d: Duel, rng: Any, taught: bool = True) -> Move:
+    """A sensible move at once, a little different each time; by its first look alone unless it was ``taught``."""
     listed = d.ask.moves if d.ask.kind != "main" else [m for m in Y.moves(d) if m[0] != "guess"]
     if len(listed) == 1:
         return listed[0]
-    noise = rng.random
+    me, noise = d.ask.seat, rng.random
     best, top = listed[0], -99.0
     for move, v in zip(listed, look(d, listed)):
-        v += 0.12 * noise()
-        if v > top:
-            best, top = move, v
+        s = lean(d, me, move, v) + 0.4 * noise() if taught else v + 0.12 * noise()
+        if s > top:
+            best, top = move, s
     return best
 
 
@@ -621,28 +678,38 @@ def _pick(d: Duel, me: int, about: tuple, move: Move) -> float:
     return 1.0
 
 
+READS: dict[str, float] = json.loads(Path(__file__).with_name("reads.json").read_text())
+"""What our bots lay face-down, by card, and what each card lets pass, seen in their matches (``scripts/table/duel_learn.py``)."""
+LIES = {name: READS.get(f"back:{name}", -0.5) for name in CARDS}
+HIDES = {name: READS.get(f"mon:{name}", 0.0) for name in CARDS}
+_ANSWERS_A_CARD = frozenset(("chain", "spell", "trap", "stays", "hit"))
+
+
 def guess(d: Duel, card: Card, thing: Any) -> float:
     """How likely a face-down card is this one, from what it has let pass."""
     if isinstance(thing, Mon):
-        if card.sub == "flip":
-            return 3.0
-        return 0.3 if card.level > 4 else 1.0 + (1.0 if card.df >= 1500 or card.atk < 1500 else 0) - \
-            (0.6 if card.atk >= 1800 else 0)
-    if not card.answers:
-        return 0.25 if card.kind == Y.SPELL else 0.6
-    w = 1.0 if card.kind == Y.TRAP else 0.45
-    for kind, size in thing.seen:
-        if kind in card.answers:
-            w *= 0.5 if size >= 1500 or kind == "end" else 0.75
-    return w
+        return math.exp(HIDES[card.name])
+    v: float = LIES[card.name]
+    if thing.seen:
+        passed: dict[str, int] = {}
+        for kind, size in thing.seen:
+            if kind == "chain":
+                if card.answers & _ANSWERS_A_CARD:
+                    passed["chain"] = passed.get("chain", 0) + 1
+            elif kind in card.answers:
+                kind = kind + "+" if kind != "end" and size >= 1500 else kind
+                passed[kind] = passed.get(kind, 0) + 1
+        for kind, n in passed.items():
+            v += min(n, 3) * (READS.get(f"stay:{kind}", 0.0) + READS.get(f"stay:{card.name}:{kind.rstrip('+')}", 0.0))
+    return math.exp(v)
 
 
-def play_out(d: Duel, rng: Any, until: int) -> None:
+def play_out(d: Duel, rng: Any, until: int, taught: bool = True) -> None:
     """Both sides move at once until turn ``until`` begins or the match ends."""
     for _ in range(400):
         if d.over is not None or d.turn >= until:
             return
-        Y.take(d, quick(d, rng))
+        Y.take(d, quick(d, rng, taught))
 
 
-__all__ = ["worth", "quick", "play_out", "guess", "keep", "body", "look", "odds"]
+__all__ = ["worth", "quick", "play_out", "guess", "keep", "body", "look", "lean", "odds"]

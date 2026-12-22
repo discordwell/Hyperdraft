@@ -37,7 +37,7 @@ class Words:
             return "you" if D.seat_of(ref) == self.seat else "them"
         item = next((it for it in g.stack if it.id == ref), None)
         if item is not None:
-            return self.name(item.src) if item.kind == "spell" else f"the ability of {self.name(item.src)}"
+            return item.card.name if item.kind == "spell" else f"the ability of {item.card.name}"
         o = g.obj.get(ref)
         if o is None:
             return "it"
@@ -111,7 +111,7 @@ class Words:
             return "To combat" if g.step == "main1" else "End turn"
         if g.stack:
             top = g.stack[-1]
-            what = self.name(top.src)
+            what = top.card.name
             return f"Let {what} happen" if top.kind == "spell" else f"Let {what}'s ability happen"
         return {"attack": "No answer to the attack", "blocks": "On to the damage", "end": "Let their turn end"}.get(
             a.window if a is not None else "", "Go on")
@@ -125,7 +125,8 @@ class Words:
         if option is False:
             return f"{source}: don't" if source else "No"
         if option is None:
-            return f"{source}: no more" if source else "No more"
+            none = a.none or "no more"
+            return f"{source}: {none}" if source else none[:1].upper() + none[1:]
         if isinstance(option, tuple):
             head = option[0]
             if head == "cast":
@@ -136,8 +137,6 @@ class Words:
                 return f"Put {self.name(option[1])} into the graveyard"
             if head == "colour":
                 return f"Protection from {COLOUR[option[1]]}"
-            if head == "riot":
-                return f"{source} gets " + ("a +1/+1 counter" if option[1] == "counter" else "haste")
             return f"{source}: {option[-1]}"
         if a.window == "order":
             return f"{self.yours(a.source)} hits {self.thing(option)}"

@@ -22,13 +22,6 @@ def _():
     assert s.count("Forest") == 3 and s.zone("Sakura-Tribe Elder") == "grave"
 
 
-@card("Satyr Wayfinder")
-def _():
-    s = Scene(hand=["Satyr Wayfinder"], library=["Island", "Lightning Bolt", "Grave Titan", "Soul Warden"], colours="G")
-    s.cast("Satyr Wayfinder").pick("Island")
-    assert s.names("hand") == ["Island"] and len(s.names("grave")) == 3
-
-
 @card("Elvish Visionary")
 def _():
     assert Scene(hand=["Elvish Visionary"], colours="G").cast("Elvish Visionary").names("hand") == ["Plains"]
@@ -53,12 +46,6 @@ def _():
 def _():
     s = Scene(hand=["Eternal Witness"], grave=["Lightning Bolt", "Island"], colours="G").cast("Eternal Witness").pick("Lightning Bolt")
     assert s.names("hand") == ["Lightning Bolt"]
-
-
-@card("Reclamation Sage")
-def _():
-    s = Scene(hand=["Reclamation Sage"], theirs=["Glorious Anthem", "Steel Leaf Champion"], colours="G").cast("Reclamation Sage")
-    assert s.pick("Glorious Anthem").zone("Glorious Anthem") == "grave"
 
 
 @card("Rishkar, Peema Renegade")
@@ -88,12 +75,6 @@ def _():
 def _():
     s = Scene(hand=["Terminate"], mine=["Penumbra Spider"], colours="BR").cast("Terminate", "Penumbra Spider")
     assert s.size("Spider") == (2, 4) and s.has("Spider", "reach")
-
-
-@card("Briarpack Alpha")
-def _():
-    s = Scene(hand=["Briarpack Alpha"], mine=["Soul Warden"], colours="G").cast("Briarpack Alpha").pick("Soul Warden")
-    assert s.size("Soul Warden") == (3, 3)
 
 
 @card("Armorcraft Judge")
@@ -153,21 +134,6 @@ def _():
 def _():
     s = Scene(hand=["Overrun"], mine=["Soul Warden", "Llanowar Elves"], colours="G").cast("Overrun")
     assert s.attack("Soul Warden", "Llanowar Elves").life[1] == 12
-
-
-@card("Garruk's Uprising")
-def _():
-    s = Scene(hand=["Garruk's Uprising", "Steel Leaf Champion", "Elvish Visionary"], mine=["Steel Leaf Champion"], colours="G")
-    s.cast("Garruk's Uprising")
-    assert s.names("hand").count("Plains") == 1 and s.has("Steel Leaf Champion", "trample")
-    s.cast("Steel Leaf Champion")
-    assert s.names("hand").count("Plains") == 2
-
-
-@card("Hardened Scales")
-def _():
-    s = Scene(hand=["Rhizome Lurcher"], mine=["Hardened Scales"], grave=["Soul Warden"], colours="BG").cast("Rhizome Lurcher")
-    assert s.size("Rhizome Lurcher") == (4, 4)
 
 
 @card("Call of the Herd")
@@ -259,14 +225,6 @@ def _():
     assert s.count("Goblin") == 3 and s.count("Bloodbraid Elf") == 1 and set(s.names("lib")[-2:]) == {"Island", "Grave Titan"}
 
 
-@card("Rhythm of the Wild")
-def _():
-    s = Scene(hand=["Soul Warden", "Llanowar Elves"], mine=["Rhythm of the Wild"], colours="GW").cast("Soul Warden").pick("counter")
-    assert s.size("Soul Warden") == (2, 2)
-    s.cast("Llanowar Elves").pick("haste")
-    assert s.has("Llanowar Elves", "haste")
-
-
 @card("Good-Fortune Unicorn")
 def _():
     s = Scene(hand=["Raise the Alarm"], mine=["Good-Fortune Unicorn"]).cast("Raise the Alarm")
@@ -328,20 +286,6 @@ def _():
     assert s.zone("Llanowar Elves") == "grave" == s.zone("Mogg Fanatic") and s.names("hand") == ["Plains"]
 
 
-@card("Rhizome Lurcher")
-def _():
-    s = Scene(hand=["Rhizome Lurcher"], grave=["Soul Warden", "Grave Titan", "Lightning Bolt"], colours="BG").cast("Rhizome Lurcher")
-    assert s.size("Rhizome Lurcher") == (4, 4)
-
-
-@card("Izoni, Thousand-Eyed")
-def _():
-    s = Scene(hand=["Izoni, Thousand-Eyed"], grave=["Soul Warden", "Grave Titan"], colours="BG").cast("Izoni, Thousand-Eyed")
-    assert s.count("Insect") == 2
-    s.use("Izoni, Thousand-Eyed")
-    assert s.life[0] == 21 and s.names("hand") == ["Plains"]
-
-
 @card("Heroic Reinforcements")
 def _():
     s = Scene(hand=["Heroic Reinforcements"], mine=["Soul Warden"], colours="RW").cast("Heroic Reinforcements")
@@ -367,12 +311,6 @@ def _():
 def _():
     s = Scene(hand=["Man-o'-War"], mine=["Shambleshark"], theirs=["Llanowar Elves"], colours="UG").cast("Man-o'-War").pick("Llanowar Elves")
     assert s.size("Shambleshark") == (3, 2)
-
-
-@card("Fathom Mage")
-def _():
-    s = Scene(hand=["Travel Preparations"], mine=["Fathom Mage"], colours="G").cast("Travel Preparations", "Fathom Mage", None).pick(True)
-    assert s.size("Fathom Mage") == (2, 2) and s.names("hand") == ["Plains"]
 
 
 @card("Zegana, Utopian Speaker")

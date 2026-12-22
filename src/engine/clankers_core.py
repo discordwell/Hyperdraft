@@ -29,9 +29,12 @@ A question a card asks ("take a part from the yard") is an ``Ask`` in ``State.as
 from __future__ import annotations
 
 import importlib
+import threading
 from dataclasses import dataclass, field
 from random import Random
 from typing import Any, Callable, Iterator, NamedTuple, Optional
+
+from src.engine import faults
 
 WORKSHOP = 40
 HAND = 6
@@ -73,6 +76,9 @@ class Card:
     acts: tuple["Act", ...] = ()
     needs: Optional[Callable] = None  # a program: (state, seat) -> its targets, a list of ids; None when it has none
 
+    def __post_init__(self) -> None:
+        faults.spare(self, self.name, power=0, aura=0, price=0, prices=0, dodges=False, needs=(), targets=())
+
     def __reduce__(self):
         return card, (self.name,)
 
@@ -113,6 +119,7 @@ class Asking(NamedTuple):
 ASKS: dict[str, Asking] = {}
 MODULES = tuple(f"src.cards.clankers.CLAN.data.{m}" for m in ("forge", "ethos", "mirth", "bulwark"))
 _CARDS: dict[str, Card] = {}
+_reading = threading.Lock()
 DECKS: dict[str, "DeckList"] = {}
 
 
@@ -127,16 +134,31 @@ class DeckList:
 
 
 def catalog() -> dict[str, Card]:
+    """Every card by name, read when it is first asked for: by one, while whoever else asks waits."""
     if not _CARDS:
-        for module in MODULES:
-            mod = importlib.import_module(module)
-            for c in mod.CARDS:
-                if c.name in _CARDS:
-                    raise ValueError(f"two cards are named {c.name}")
-                _CARDS[c.name] = c
-            for d in mod.DECKS:
-                DECKS[d.id] = d
+        with _reading:
+            if not _CARDS:
+                _fill()
     return _CARDS
+
+
+def _fill() -> None:
+    cards: dict[str, Card] = {}
+    for module in MODULES:
+        mod = importlib.import_module(module)
+        for c in mod.CARDS:
+            if c.name in cards:
+                raise ValueError(f"two cards are named {c.name}")
+            cards[c.name] = c
+        for d in mod.DECKS:
+            DECKS[d.id] = d
+    for key, a in ASKS.items():
+        ASKS[key] = Asking(a.words, faults.skips(a.options, _asker, ()), faults.skips(a.do, _asker))
+    _CARDS.update(cards)
+
+
+def _asker(s: "State", q: Ask, *_: Any) -> str:
+    return q.by
 
 
 def card(name: str) -> Card:
@@ -221,7 +243,7 @@ class Seat:
 
 class State:
     __slots__ = ("seats", "names", "yard", "turn", "active", "phase", "sent", "blocks", "fought", "asks", "off", "winner",
-                 "cause", "next_id", "log", "seen")
+                 "cause", "next_id", "log", "seen", "paid")
 
     def __init__(self) -> None:
         self.seats: list[Seat] = []
@@ -238,6 +260,7 @@ class State:
         self.next_id = 1
         self.log: Optional[list[dict]] = []  # what this move did, in order; None in a bot's copies
         self.seen = [0, 0]  # how many cards each seat has turned up
+        self.paid: Optional[tuple[str, int]] = None  # the card the last move played, and the compute it took
 
     def __getstate__(self):
         return {k: getattr(self, k) for k in self.__slots__}
@@ -256,7 +279,7 @@ def clone(s: State) -> State:
     c.turn, c.active, c.phase = s.turn, s.active, s.phase
     c.sent, c.blocks, c.fought = s.sent[:], dict(s.blocks), s.fought
     c.asks, c.off = s.asks[:], []
-    c.winner, c.cause, c.next_id, c.log, c.seen = s.winner, s.cause, s.next_id, None, s.seen[:]
+    c.winner, c.cause, c.next_id, c.log, c.seen, c.paid = s.winner, s.cause, s.next_id, None, s.seen[:], s.paid
     return c
 
 
@@ -479,6 +502,7 @@ def build(s: State, i: int, c: Card, rid: Optional[str] = None) -> Robot:
 def weld(s: State, i: int, r: Robot, p: Piece) -> None:
     """Weld a part over everything on the robot."""
     p.dmg = 0
+    p.used = p.used or p.card.drone  # a drone stays where it was put this turn
     r.parts.append(p)
     s.seats[i].welded += 1
     note(s, "weld", robot=r.id, part=p.id, seat=SEATS[i])
@@ -545,11 +569,11 @@ def strike(s: State, i: int, r: Robot, n: int, by: Optional[tuple[int, Robot]] =
 
 
 def hurt(s: State, i: int, n: int, cause: str, by: Optional[str] = None) -> None:
-    """A workshop loses ``n``. ``by``: the robot that got through to it."""
+    """A workshop loses ``n`` to ``cause``, a card's name or "overtime". ``by``: the robot that got through to it."""
     if n > 0:
         s.seats[i].life -= n
         s.cause = cause
-        note(s, "workshop", seat=SEATS[i], amount=n, by=by)
+        note(s, "workshop", seat=SEATS[i], amount=n, by=by, cause=cause)
 
 
 def repair(s: State, r: Robot, n: int = 99) -> int:
@@ -705,6 +729,34 @@ def forecast(s: State) -> State:
     if c.phase == "block":
         hold(c)
     return c
+
+
+def struck_back(s: State) -> int:
+    """What is left of the workshop of the seat whose turn it is if every robot that stands on the other side now attacks
+    in its next turn and what is ready here then stands in the way, the most body before the hardest hit. An attack under
+    way is fought out first, as ``forecast`` does."""
+    c = forecast(s) if s.sent else clone(s)
+    i, d = c.active, 1 - c.active
+    if c.phase == "over":
+        return c.seats[i].life
+    c.asks, c.sent, c.blocks, c.fought, c.phase, c.active, c.log = [], [], {}, False, "main", d, None
+    for _, r in robots(c):
+        r.turn = 0
+    for r in c.seats[d].floor:
+        r.ready, r.fresh = not r.stuck, False
+    c.sent = [r.id for r in c.seats[d].floor if why_no_attack(c, r) is None]
+    if not c.sent:
+        return c.seats[i].life
+    fight(c)
+    if c.phase == "block":
+        free = sorted((b for b in c.seats[i].floor), key=body, reverse=True)
+        for r in sorted((find(c, x)[1] for x in c.sent), key=lambda r: power(c, d, r), reverse=True):
+            b = next((b for b in free if can_block(c, i, b, r)), None)
+            if b is not None:
+                free.remove(b)
+                c.blocks[r.id] = b.id
+        hold(c)
+    return max(0, c.seats[i].life)
 
 
 def hold(s: State) -> None:
@@ -911,12 +963,14 @@ def refused(s: State) -> list[tuple[Move, str]]:
 def do(s: State, m: Move) -> None:
     """Make a move of ``moves``. Nothing is checked here: the port asks ``moves`` first."""
     i = to_move(s)[0]
-    seat, kind = s.seats[i], m[0]
+    seat, kind, had = s.seats[i], m[0], s.seats[i].compute
+    s.paid = None
     if kind in ("build", "set up", "run", "weld"):
         x = m[1]
         c = s.names[x]
         r = find(s, m[2])[1] if kind == "weld" else None
         seat.compute -= price(s, i, c, r, alone=kind == "build")
+        s.paid = x, had - seat.compute
         seat.hand.remove(x)
         seat.known -= {x}
         if kind == "build":
@@ -932,6 +986,7 @@ def do(s: State, m: Move) -> None:
         p = next(p for p in s.yard if p.id == m[1])
         r = find(s, m[2])[1]
         seat.compute -= price(s, i, p.card, r, yard=True)
+        s.paid = p.id, had - seat.compute
         s.yard.remove(p)
         weld(s, i, r, p)
     elif kind == "climb":

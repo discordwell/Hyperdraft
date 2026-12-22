@@ -1,12 +1,12 @@
 ## The game
 
-Bring the other hero from 30 life to 0. You draw two cards a turn, and pay for them with cards.
+This is Nine Fires. Bring the other hero from 30 life to 0. You draw two cards a turn, and pay for them with cards.
 
 Your **hearth** gives 1 mana a turn by itself. Once a turn, either **burn** a card from your hand (it becomes a **stone**, 1 mana now and every turn, nine at most) or **take back** a stone (its card returns to your hand, its mana is gone). A card gets 1 cheaper with every turn it lies in the hearth and stays that cheap.
 
 **Ember** happens when a card is burned, for nothing. **Glow** works while the card is a stone. A **Trap** is burned face down and springs once, on the enemy's turn. **Melt** destroys a stone. **Dim 2**: two stones give no mana next turn.
 
-A minion cannot attack in the turn it arrives (Rush: it can attack minions; Charge: anything). Both fighters deal their Attack. Taunt must be attacked first. Six minions a side, ten cards in a hand. Unspent mana is lost. An empty deck hurts: 1, then 2, then 3.
+A minion cannot attack in the turn it arrives (Rush: it can attack minions; Charge: anything). Both fighters deal their Attack. Taunt must be attacked first. Six minions a side, ten cards in a hand. Unspent mana is lost. With an empty deck each draw takes back your oldest stone; with no stone left it hurts: 1, then 2, then 3.
 
 ## Every deck
 
@@ -15,7 +15,7 @@ A minion cannot attack in the turn it arrives (Rush: it can attack minions; Char
 - Take a stone back when its card can be played in the same turn. With a full hearth that is how you go on using it.
 - Look at the cost of each stone in the enemy's hearth: that is what can come down next turn, and it needs that much of the mana it has left without the stone.
 - Two cards a turn means you seldom run out. Spend removal freely; trade minions when the trade is even.
-- From about your twelfth turn the decks are empty. If the match will get there, stop drawing extra cards.
+- From about your twelfth turn the decks are empty, and every turn takes two stones back into your hand: you have two mana less each time, and cheap cards to spend it on. Win before that, or have the larger minions left.
 
 ## Against Mage
 
@@ -39,16 +39,16 @@ What you burn is its deck as well: Ash Reader copies a stone, Steal the Fire tak
 
 ## Against Rogue
 
-Its strong turn needs many cheap cards: count its hand and the stones that cost 0 or 1. Smoke Bomb returns your dearest minion, so two middling ones are better than a large one. Night Smuggler makes every stone 2 cheaper: kill it.
+Its strong turn needs many cheap cards: count its hand and the stones that cost 0 or 1. Smoke Bomb returns your dearest minion, so two middling ones are better than a large one. Its power swaps a stone for a card of its hand every turn: any stone can be played next turn. Night Smuggler makes each of them 2 cheaper: kill it.
 
 ## Against Shaman
 
-Look at `dim_next`: a Shaman that has dimmed three stones does little next turn. That is your turn to spend everything. Kill spirits when it is cheap, for Five Stars gives each of them 3 Attack. Tide Dragon comes for few mana after much dimming and hits twice.
+Look at `dim_next`: a Shaman that has dimmed three stones does little next turn. That is your turn to spend everything. Five Stars gives it the mana of all its stones a second time, once: after that turn it has 1 mana, unless Clear Sky or Eye of the Storm is there. Tide Dragon comes for few mana after much dimming and hits twice.
 
 ## Against Warlock
 
-It hurts itself: Pit Lord costs it 4 life, Grinning Goblin 2, Dark Bargain 2. Keep pressing and it cannot use its own cards. Everything Burns takes 3 off everyone. The Last Fire deals 2 for each stone it has: with nine stones and 8 mana that is 18, so stay above it.
+It hurts itself: Pit Lord costs it 4 life, Grinning Goblin 2, Dark Bargain 2. Keep pressing and it cannot use its own cards: Feed the Fire costs its hero as much as your minion. Everything Burns takes 3 off everyone. The Last Fire deals 2 for each stone it has: with nine stones and 8 mana that is 18, so stay above it.
 
 ## Against Druid
 
-It does little in its first three turns: win then, or have it low. Afterwards keep one answer for each giant (they are in its hearth for you to see, with the price they have fallen to). Awaken costs 6 and brings any of them out.
+It does little in its first three turns: win then, or have it low. Afterwards keep one answer for each giant (they are in its hearth for you to see, with the price they have fallen to). Awaken costs 5, brings any of them out, and it can attack your minions at once.

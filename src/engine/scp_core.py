@@ -19,6 +19,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional
 
+from src.engine import faults
+
 GUARDS, THIEVES = 0, 1
 MONSTER, DOOR, POST, ORDER, TRAP = "monster", "door", "post", "order", "trap"  # the guards' cards; a trap is only good laid
 CREW, GEAR, JOB = "crew", "gear", "job"  # the thieves'
@@ -28,13 +30,15 @@ WALL, SHOT, ALARM = "wall", "shot", "alarm"  # what a closed door does to thieve
 ACTIONS = [4, 3]
 GAIN = 2
 START_MONEY = 5
-START_HAND = 5
+START_HAND = [5, 6]  # the guards go first, and the thieves live by their hand
 HAND_LIMIT = 6
 CELLS = 4  # places 1..CELLS; place 0 is the office
 OFFICE = 0
 DOORS_EACH = 3
-TARGET = [6, 9]
+TARGET = [6, 8]
 LIE_BURNS = 1  # and one more for each heat
+MOST_HEAT = 5  # on one laid card
+BAIL = 2  # what the Hostile Benefactor takes for each card a lie would burn
 MAX_TURNS = 60
 
 Move = tuple
@@ -59,6 +63,11 @@ class Card:
     breaks: tuple[str, ...] = ()
     power: int = 0
     on: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        faults.spare(self, self.name, targets=(), worth=self.worth, need=self.need, bites=self.bite,
+                     sting=lambda s, c, n: n, **dict.fromkeys(("strong", "might", "price", "power", "toll", "stake",
+                                                               "limit", "acts"), 0))
 
     def __reduce__(self):
         return _card, (self.key,)
@@ -166,8 +175,8 @@ class Site:
     # ------------------------------------------------------------------ hooks
     def hook(self, side: int, name: str) -> list[tuple[int, Callable]]:
         """The cards ``side`` has on the table that answer to ``name``. The names: "turn" (its turn begins), "run"
-        (a break-in begins), "closed" (a door is closed), "broken" (a door is broken), "back" (they turned back), "steal", "lock", "lie" (one was opened), "burnt" (cards burned),
-        "laid" (a card is laid), "price" (what closing costs), "toll" (what breaking costs), "might" (a door's
+        (a break-in begins), "closed" (a door is closed), "broken" (a door is broken), "back" (they turned back), "steal", "lock", "lie" (one was opened), "look" (the thieves looked at a
+        laid card), "burnt" (cards burned), "laid" (a card is laid), "price" (what closing costs), "toll" (what breaking costs), "might" (a door's
         strength), "stake" (what a lie burns), "limit" (cards kept), "acts" (actions a turn)."""
         cards = self.cards
         return [(c, cards[c].on[name]) for c in self.table[side] if name in cards[c].on]
@@ -236,7 +245,7 @@ class Site:
 
     def heat(self, place: int, n: int) -> None:
         cell = self.cells[place]
-        n = max(-cell.heat, n)
+        n = min(MOST_HEAT - cell.heat, max(-cell.heat, n))
         if n:
             cell.heat += n
             self.tell("heat", place=place, n=n)
@@ -343,6 +352,10 @@ class Site:
         if c >= 0 and c not in self.seen:
             self.seen.add(c)
             self.tell("look", place=place, card=c)
+            f = self.cards[c].on.get("looked")
+            if f is not None:
+                f(self, c, place)
+            self.fire("look", c)
 
     def bite(self, door: int, place: int) -> int:
         f = self.cards[door].on.get("bites")
@@ -350,6 +363,16 @@ class Site:
 
     def lie_burns(self, c: int, heat: int) -> int:
         """Cards the thieves lose if the laid card is ``c``, a lie, at this heat. ``c`` -1: an ordinary lie."""
+        n = self.lie_takes(c, heat)
+        return n - self.bought_off(n)
+
+    def bought_off(self, n: int) -> int:
+        """How many of ``n`` cards a lie would burn money saves, at ``BAIL`` each."""
+        rich = any("bail" in self.cards[c].on for c in self.table[THIEVES])
+        return min(n, self.money[THIEVES] // BAIL) if rich else 0
+
+    def lie_takes(self, c: int, heat: int) -> int:
+        """What a lie takes from the thieves: cards, before any money pays for them."""
         n = LIE_BURNS + heat
         if c >= 0:
             f = self.cards[c].on.get("sting")
@@ -444,7 +467,7 @@ class Site:
         out: list[Move] = [("end",)]
         cells, cards, acts = self.cells, self.cards, self.acts
         if acts > 0:
-            out.extend(("heat", p) for p in range(1, len(cells)) if cells[p].card >= 0)
+            out.extend(("heat", p) for p in range(1, len(cells)) if cells[p].card >= 0 and cells[p].heat < MOST_HEAT)
             out.append(("gain",))
             out.append(("draw",))
             out.extend(("lock", p) for p in range(1, len(cells)) if self.can_lock(p))
@@ -691,6 +714,7 @@ class Site:
 
     def _do_way(self, c: int) -> None:
         run = self.run
+        self.tell("way", place=run.place, card=run.path[run.at], by=c)
         self.cards[c].on["go"](self, c, run.path[run.at])
 
     def _do_take(self) -> None:
@@ -758,13 +782,16 @@ class Site:
             self._face(c, place)
             return
         heat = cell.heat
-        n = 0 if run.called else self.lie_burns(c, heat)
+        n = 0 if run.called else self.lie_takes(c, heat)
         self.empty(place)
         self.seen.discard(c)
         self.discard(c)
         self.run = None
         if run.called:
             self.gain(THIEVES, heat)
+        saved = self.bought_off(n)
+        n -= saved
+        self.gain(THIEVES, -BAIL * saved)
         self.tell("lie", place=place, card=c, heat=heat, n=n)
         self.burn(n, "lie")
         f = self.cards[c].on.get("lied")
@@ -874,7 +901,7 @@ def deal(guards: tuple[Card, list[Card]], thieves: tuple[Card, list[Card]], seed
     s.plus, s.marks, s.seen, s.watch = {}, set(), set(), [False, False]
     s.run, s.asks, s.once, s.flags, s.over = None, [], set(), {}, None
     for side in (GUARDS, THIEVES):
-        s.draw(side, START_HAND)
+        s.draw(side, START_HAND[side])
         for c, f in s.hook(side, "start"):
             f(s, c)
     s.log = None

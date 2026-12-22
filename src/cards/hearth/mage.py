@@ -11,8 +11,14 @@ spell(M, "moon_spark", "Moon Spark", 1, "Deal {3} damage to a minion. Ember: Dea
       "kamigawa/force_spike", lambda g, me, src, t: g.hit(t, 3, src.id, me, spell=True), "any:minion",
       ember=lambda g, me, card, t: g.hit(t, 1, card.id, me), ember_target="any:character")
 
-spell(M, "star_charts", "Star Charts", 3, "Draw 2 cards. Ember: Draw a card.", "kamigawa/reality_chip_bearer",
-      lambda g, me, src, t: g.draw(me, 2), ember=lambda g, me, card, t: g.draw(me))
+def _charted(g, me, src, t):
+    drawn = {c.id for c in g.draw(me, 2)}
+    hand = g.sides[me].hand
+    hand[:] = [c._replace(less=c.less + 1) if c.id in drawn else c for c in hand]
+
+
+spell(M, "star_charts", "Star Charts", 3, "Draw 2 cards. They cost 1 less. Ember: Draw a card.",
+      "kamigawa/reality_chip_bearer", _charted, ember=lambda g, me, card, t: g.draw(me))
 
 
 def _cold_moon(g, me, src, t):
@@ -67,15 +73,16 @@ spell(M, "echo", "Echo", 1, "A card in your hearth does its Ember again.", "kami
       target_if=lambda g, me, s: s.card.d.ember is not None,
       ember=lambda g, me, card, t: g.hit(t, 1, card.id, me), ember_target="any:character")
 
-minion(M, "moonlit_warden", "Moonlit Warden", 4, 3, 5, "Freezes whatever it damages.", "kamigawa/soratami_mirror_guard",
-       on={"freezes": True}, worth=1)
+minion(M, "moonlit_warden", "Moonlit Warden", 4, 3, 5,
+       "Freezes whatever it damages. Glow: Your Embers freeze what they damage.", "kamigawa/soratami_mirror_guard",
+       on={"freezes": True}, glow={"chill": True}, worth=1)
 
 minion(M, "mirror_twin", "Mirror Twin", 4, 3, 4, "Your Embers happen twice.", "kamigawa/higure_mirror_reflection",
        on={"embers": 1}, worth=2)
 
-minion(M, "scroll_keeper", "Scroll Keeper", 5, 3, 5, "When played: Take a spell back from your hearth. It costs 3 less.",
+minion(M, "scroll_keeper", "Scroll Keeper", 5, 3, 5, "When played: Copy a spell in your hearth into your hand. It costs 3 less.",
        "kamigawa/tamiyo_field_researcher", target="own:stone", target_if=lambda g, me, s: s.card.d.kind == "spell",
-       play=lambda g, me, m, t: t and g.take_back(me, t, 3))
+       play=lambda g, me, m, t: t and g.give(me, g.make(next(s for s in g.sides[me].hearth if s.card.id == t).card.key)._replace(less=3)))
 
 
 def _moon_queen(g, me, m, t):

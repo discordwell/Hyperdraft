@@ -15,6 +15,9 @@ _BITS = {"flying": FLY, "reach": REACH, "first strike": FIRST, "double strike": 
          "unblockable": FREE, "too big for power 2": BIG, "vigilance": WATCH, "past walls": PAST}
 
 
+_ODD = FIRST | DOUBLE | DEATH       # words that make one creature against one more than a comparison
+
+
 class Unit:
     __slots__ = ("id", "p", "t", "f", "worth")
 
@@ -49,6 +52,10 @@ def fight(a: Unit, bs: tuple[Unit, ...]) -> tuple[int, bool, tuple[Unit, ...], i
     if not bs:
         n = a.p * (2 if a.f & DOUBLE else 1)
         return n, False, (), n if a.f & LINK else 0
+    if len(bs) == 1 and not (a.f | bs[0].f) & _ODD:
+        b = bs[0]
+        return (max(0, a.p - b.t) if a.f & TRAMPLE else 0, b.p >= a.t and b.p > 0 and not a.f & SAFE,
+                bs if a.p >= b.t and not b.f & SAFE else (), a.p if a.f & LINK else 0)
     hp = [b.t for b in bs]
     left, through, link = a.t, 0, 0
     alive = [True] * len(bs)
@@ -88,38 +95,58 @@ class Clash:
 
     __slots__ = ("cost", "through", "blocks", "link", "lost", "killed")
 
+    def __init__(self, cost: float, through: int, blocks: tuple[tuple[str, str], ...], link: int, lost: set[str], killed: set[str]):
+        self.cost, self.through, self.blocks, self.link, self.lost, self.killed = cost, through, blocks, link, lost, killed
 
-def best_blocks(att: list[Unit], able: list[Unit], life: int, foe_life: int, bold: float = 1.0) -> Clash:
-    """Blocks that leave the defender best off, by improving one blocker at a time from nothing blocked."""
+
+def best_blocks(att: list[Unit], able: list[Unit], life: int, foe_life: int, known: Optional[dict] = None) -> Clash:
+    """Blocks that leave the defender best off, by improving one blocker at a time from nothing blocked. ``known`` keeps
+    the fights already worked out, for the next call with the same units."""
     n = len(att)
     on: list[tuple[Unit, ...]] = [()] * n
-    memo: dict = {}
+    memo: dict = {} if known is None else known
+    whole, foes = life_value(life), life_value(foe_life)
 
     def one(k: int, bs: tuple[Unit, ...]) -> tuple[int, float, int]:
-        key = (k, bs)
+        a = att[k]
+        key = (a, bs)
         got = memo.get(key)
         if got is None:
-            if att[k].f & MENACE and len(bs) == 1:
-                through, dies, dead, link = fight(att[k], ())
+            if a.f & MENACE and len(bs) == 1:
+                through, dies, dead, link = fight(a, ())
                 loss = 0.05
             else:
-                through, dies, dead, link = fight(att[k], bs)
-                loss = sum(b.worth for b in dead) - (att[k].worth * bold if dies else 0.0)
-            back = sum(min(b.p, att[k].t) for b in bs if b.f & LINK)
-            got = memo[key] = (through - back, loss, link)
+                through, dies, dead, link = fight(a, bs)
+                loss = -a.worth if dies else 0.0
+                for b in dead:
+                    loss += b.worth
+            for b in bs:
+                if b.f & LINK:
+                    through -= min(b.p, a.t)
+            got = memo[key] = (through, loss, link)
         return got
 
-    def total(state: list[tuple[Unit, ...]]) -> float:
-        dmg, loss, link = 0, 0.0, 0
-        for k in range(n):
-            a, b, c = one(k, state[k])
-            dmg += a
-            loss += b
-            link += c
-        out = loss + life_value(life) - life_value(life - dmg)
-        return out + (life_value(foe_life + link) - life_value(foe_life) if link else 0.0)
+    lanes = [one(k, ()) for k in range(n)]      # what each attacker comes to as it is blocked now
+    dmg, loss, link = sum(x[0] for x in lanes), sum(x[1] for x in lanes), sum(x[2] for x in lanes)
 
-    best = total(on)
+    def total(changed: dict[int, tuple[Unit, ...]]) -> float:
+        """What the defender loses if these lanes were blocked like this."""
+        d, out, li = dmg, loss, link
+        for k, bs in changed.items():
+            was, now = lanes[k], one(k, bs)
+            d += now[0] - was[0]
+            out += now[1] - was[1]
+            li += now[2] - was[2]
+        out += whole - life_value(life - d)
+        return out + (life_value(foe_life + li) - foes if li else 0.0)
+
+    def settle(changed: dict[int, tuple[Unit, ...]]) -> None:
+        nonlocal dmg, loss, link
+        for k, bs in changed.items():
+            on[k], lanes[k] = bs, one(k, bs)
+        dmg, loss, link = sum(x[0] for x in lanes), sum(x[1] for x in lanes), sum(x[2] for x in lanes)
+
+    best = total({})
     options = {b.id: [k for k in range(n) if may_block(b, att[k])] for b in able}
     placed: dict[str, int] = {}
     better = True
@@ -131,14 +158,15 @@ def best_blocks(att: list[Unit], able: list[Unit], life: int, foe_life: int, bol
             for k in options[b.id] + ([None] if here is not None else []):
                 if k == here:
                     continue
-                trial = on[:]
+                trial = {}
                 if here is not None:
-                    trial[here] = tuple(x for x in trial[here] if x is not b)
+                    trial[here] = tuple(x for x in on[here] if x is not b)
                 if k is not None:
-                    trial[k] = trial[k] + (b,)
+                    trial[k] = on[k] + (b,)
                 score = total(trial)
                 if score < best - 1e-6:
-                    best, on, better = score, trial, True
+                    best, better = score, True
+                    settle(trial)
                     if k is None:
                         placed.pop(b.id)
                     else:
@@ -150,20 +178,16 @@ def best_blocks(att: list[Unit], able: list[Unit], life: int, foe_life: int, bol
             for c in free[i + 1:]:
                 for k in options[b.id]:
                     if k in options[c.id] and b.id not in placed and c.id not in placed:
-                        trial = on[:]
-                        trial[k] = trial[k] + (b, c)
+                        trial = {k: on[k] + (b, c)}
                         score = total(trial)
                         if score < best - 1e-6:
-                            best, on, better = score, trial, True
+                            best, better = score, True
+                            settle(trial)
                             placed[b.id] = placed[c.id] = k
-    out = Clash()
-    out.cost = best
-    out.blocks = tuple((b.id, att[k].id) for k in range(n) for b in on[k] if not (att[k].f & MENACE and len(on[k]) == 1))
-    out.through = sum(one(k, on[k])[0] for k in range(n))
-    out.link = sum(one(k, on[k])[2] for k in range(n))
-    out.killed = {b.id for k in range(n) for b in fight(att[k], on[k])[2]} if n else set()
-    out.lost = {att[k].id for k in range(n) if on[k] and fight(att[k], on[k])[1]}
-    return out
+    return Clash(cost=best, through=dmg, link=link,
+                 blocks=tuple((b.id, att[k].id) for k in range(n) for b in on[k] if not (att[k].f & MENACE and len(on[k]) == 1)),
+                 lost={att[k].id for k in range(n) if on[k] and fight(att[k], on[k])[1]},
+                 killed={b.id for k in range(n) for b in fight(att[k], on[k])[2]})
 
 
 def ready_blockers(g: D.Game, seat: int, gone: Iterable[str] = ()) -> list[Unit]:
@@ -186,12 +210,13 @@ def strike(att: list[Unit], able: list[Unit], life: int, my_life: int, back: Opt
     ``back`` is (their attackers next turn, my creatures that stay home): what an attack leaves open is counted."""
     must = set(must)
     memo: dict = {}
+    fights: dict = {}
 
     def worth(group: tuple[Unit, ...]) -> tuple[float, Optional[Clash]]:
         key = tuple(u.id for u in group)
         if key in memo:
             return memo[key]
-        clash = best_blocks(list(group), able, life, my_life) if group else None
+        clash = best_blocks(list(group), able, life, my_life, fights) if group else None
         points = clash.cost if clash else 0.0
         if back is not None:
             theirs, home = back
@@ -200,7 +225,7 @@ def strike(att: list[Unit], able: list[Unit], life: int, my_life: int, back: Opt
             come = theirs if clash is None else [u for u in theirs if u.id not in clash.killed]
             left = my_life + (clash.link if clash else 0)
             if come:
-                points -= reply(come, stay, left, life - (clash.through if clash else 0))
+                points -= reply(come, stay, left, life - (clash.through if clash else 0), fights)
         memo[key] = points, clash
         return memo[key]
 
@@ -231,14 +256,55 @@ def strike(att: list[Unit], able: list[Unit], life: int, my_life: int, back: Opt
     return best_score or 0.0, best_group, worth(best_group)[1]
 
 
-def reply(come: list[Unit], stay: list[Unit], life: int, their_life: int) -> float:
+def reply(come: list[Unit], stay: list[Unit], life: int, their_life: int, known: Optional[dict] = None) -> float:
     """What their best simple attack back costs: everybody who does not die for nothing, or everybody."""
     if not stay:
         dmg = sum(u.p * (2 if u.f & DOUBLE else 1) for u in come)
         return life_value(life) - life_value(life - dmg)
-    everyone = best_blocks(come, stay, life, their_life)
+    everyone = best_blocks(come, stay, life, their_life, known)
     worst = everyone.cost
     free = [u for u in come if u.id not in everyone.lost or not any(may_block(b, u) for b in stay)]
     if free and len(free) < len(come):
-        worst = max(worst, best_blocks(free, stay, life, their_life).cost)
+        worst = max(worst, best_blocks(free, stay, life, their_life, known).cost)
     return max(0.0, worst)
+
+
+def most_stopped(att: list[Unit], able: list[Unit]) -> tuple[tuple[str, str], ...]:
+    """The blocks that keep the most damage from the defender, whatever they cost: (blocker, attacker) pairs."""
+    kinds: dict[tuple, list[Unit]] = {}     # two alike are one choice
+    for b in able:
+        kinds.setdefault((b.p, b.t, b.f), []).append(b)
+    best: dict[tuple, tuple[int, tuple]] = {}
+
+    def saved(a: Unit, group: tuple) -> int:
+        bs = tuple(kinds[kind][0] for kind in group)
+        return fight(a, ())[0] - fight(a, bs)[0] + sum(min(b.p, a.t) for b in bs if b.f & LINK)
+
+    def on(k: int, left: tuple) -> tuple[int, tuple]:
+        """From the ``k``th attacker on, with blockers of these kinds: (damage kept off, (kinds, attacker) pairs)."""
+        if k == len(att) or not left:
+            return 0, ()
+        if (k, left) in best:
+            return best[k, left]
+        a, most = att[k], on(k + 1, left)
+        if len(best) < 4000:
+            can = [kind for kind in left if may_block(kinds[kind][0], a)]
+            groups = set() if a.f & MENACE else {(kind,) for kind in can}
+            if a.f & (MENACE | TRAMPLE):
+                groups |= {(b, c) for i, b in enumerate(can) for c in can[i + 1:]}
+            if a.f & TRAMPLE and len(can) > 2:
+                groups.add(tuple(can))
+            for group in sorted(groups):
+                rest = list(left)
+                for kind in group:
+                    rest.remove(kind)
+                n, more = on(k + 1, tuple(rest))
+                n += saved(a, group)
+                if n > most[0]:
+                    most = n, ((group, a.id), *more)
+        best[k, left] = most
+        return most
+
+    free = {kind: list(bs) for kind, bs in kinds.items()}
+    laid = on(0, tuple(sorted(kind for kind, bs in kinds.items() for _ in bs)))[1]
+    return tuple((free[kind].pop().id, a) for group, a in laid for kind in group)

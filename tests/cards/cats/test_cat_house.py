@@ -5,7 +5,9 @@ import random
 
 import pytest
 
-from src.ai.cat_house.port import PORT, cat_id, covered, heard
+from src.ai.cat_house.bets import bet
+from src.ai.cat_house.judge import Judge, features
+from src.ai.cat_house.port import PORT, cat_id, covered, heard, move_of
 from src.cards.cats.house import CATS, DECKS, HEADS
 from src.engine import cat_house as E
 from src.table.game import Setup
@@ -285,7 +287,7 @@ def test_powers_that_ask_leave_the_choice_to_the_winner():
     t.trick("sneaky:2", "couch", "sneaky:1")  # a cat from their deck fights for the hand that holds it
     assert t.at(1, "couch") == {"sneaky:1", "sneaky:2"}
     fed = Table("earl", "sneaky:9", their_lies="sneaky:1@bowl sneaky:2@bowl sneaky:3@bowl").trick("earl", "couch", "sneaky:9")
-    assert fed.choose("earl", "bowl").scores == (0, -5) and fed.at(0, "couch") == set()
+    assert fed.choose("earl").scores == (0, -5) and fed.at(0, "couch") == set()
 
 
 def test_the_prima_donna_leads_again():
@@ -326,6 +328,16 @@ def test_the_books_agree_with_the_room(seed):
         assert len(everywhere) + len(on_the_floor) == 28 and len(set(everywhere)) == len(everywhere)
 
 
+@pytest.mark.parametrize("answer", ["sneaky:1", *sorted(k for k, c in CATS.items() if c.number < 5)])
+def test_the_earls_offer_can_be_taken(answer):
+    """It was refused every time, and the match broke when one of the two cats had run off."""
+    h = Table("earl", answer).trick("earl", "couch", answer).h
+    while h.phase == E.CHOOSE:
+        d = PORT.decision(h)
+        assert all(PORT.apply(h.copy(), a).ok for a in PORT.legal(h, d))
+        assert PORT.apply(h, PORT.legal(h, d)[-1]).ok
+
+
 def test_a_covered_lead_is_named_to_its_owner_only():
     h = Table("knives unobserved", "sleek:7 sleek:6").h
     said = {a.id: (a.label, heard(h, a)) for a in PORT.legal(h, PORT.decision(h))}
@@ -349,3 +361,78 @@ def test_every_board_and_every_look_ahead_can_be_told_in_words():
         if match.legal():
             match.act(rng.choice(match.legal()).id)
     assert unsure
+
+
+@pytest.mark.parametrize("deck", DECKS)
+def test_every_move_offered_has_a_name_of_its_own_and_can_be_made(deck):
+    for seed, other in enumerate(DECKS):
+        a, b = DECKS[deck], DECKS[other]
+        h, rng = E.deal(((a.head, a.cats), (b.head, b.cats)), seed), random.Random(seed)
+        while (d := PORT.decision(h)) is not None:
+            moves = PORT.legal(h, d)
+            assert len({m.id for m in moves}) == len({m.label for m in moves}) == len(moves)
+            assert [move_of(h, m) for m in moves] == E.legal(h)
+            assert PORT.apply(h, rng.choice(moves)).ok
+
+
+def differs(shown, is_, path="") -> list[str]:
+    """Where a preview says for sure what is not so."""
+    if isinstance(shown, dict) and shown.get("unsure"):
+        return []
+    if isinstance(shown, dict) and isinstance(is_, dict):
+        return [d for k in shown if k in is_ and k != "bets" for d in differs(shown[k], is_[k], f"{path}.{k}")]
+    if isinstance(shown, list) and isinstance(is_, list) and len(shown) == len(is_):
+        return [d for i, v in enumerate(shown) for d in differs(v, is_[i], f"{path}.{i}")]
+    return [] if shown == is_ else [f"{path}: {shown} is {is_}"]
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_what_a_preview_calls_sure_is_so(seed):
+    """Three deals of what is hidden agreed by chance, and a guess was shown as a fact: against a cat under the blanket,
+    and when a cat brings a friend, 16 previews in 100 had such a number."""
+    names = [n for n in DECKS if n not in ("Greg's Diary", "Naptime Tyrants")]
+    decks = names[seed % len(names)], ("Shadow Cats", "Couch Empire")[seed % 2]
+    match, rng = Match("0" * 16, Setup("cats", decks, 0, "regular", seed)), random.Random(seed)
+    while match.ended is None:
+        while match.foe_step():
+            pass
+        if not match.legal():
+            break
+        move = rng.choice(match.legal())
+        shown = match.preview(move.id)["board"]
+        match.act(move.id)
+        assert differs(shown, match.board()) == [], move.label
+
+
+def test_a_bet_counts_every_cat_that_may_come_and_no_more():
+    """What a lead may bring lies between what it brings against each cat they may hold."""
+    t = Table("brigadier sneaky:0", "toby sleek:9 fluffy:2", later=("", "biscuit"))
+    found = bet(t.h, 0, t.cat("brigadier", 0), E.BOWL)
+    assert [(key, beats) for key, _, beats in found["rivals"]] == [
+        ("sleek:9", False), ("biscuit", False), ("fluffy:2", False), ("toby", False)]
+    assert found["lost"] is None and found["won"]["you"]["points"] == [3, 3, 6] and found["won"]["foe"]["points"] == [0, 3, 6]
+    t.h.seen[0] = sum(1 << c for c in t.h.hand[1])  # all of their hand is known: the deck is out of it
+    assert len(bet(t.h, 0, t.cat("brigadier", 0), E.BOWL)["rivals"]) == 3
+
+
+def test_the_other_side_hears_of_its_own_couch():
+    t = Table("burglar", "sneaky:0", their_lies="sleek:5@couch").trick("burglar", "bowl", "sneaky:0")
+    take = next(a for a in PORT.legal(t.h, PORT.decision(t.h)) if "sleek:5" in a.label)
+    assert take.label == "Take sleek:5 from their couch" and heard(t.h, take) == "Take sleek:5 from your couch"
+
+
+def test_the_judge_of_one_match_says_what_its_features_weigh():
+    """``Judge`` adds up for speed what ``features`` names for learning: the two must stay one thing."""
+    names = list(DECKS.values())
+    for seed in range(12):
+        rng, weigh = random.Random(seed), random.Random(seed)
+        a, b = names[seed % len(names)], names[(seed * 5 + 1) % len(names)]
+        h, met = E.deal(((a.head, a.cats), (b.head, b.cats)), seed), []
+        while h.phase != E.OVER:
+            if h.phase == E.LEAD:
+                met.append(h.copy())
+            E.play(h, rng.choice(E.legal(h)))
+        weights = {name: weigh.uniform(-1, 1) for at in met for name in features(at)}
+        for at in met:
+            odds = sum(weights[name] * x for name, x in features(at).items())
+            assert Judge(at, weights).odds(at) == pytest.approx(odds)

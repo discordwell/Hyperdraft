@@ -54,8 +54,8 @@ export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; w
           {life && <i data-jewel={life}><Mark sign={life === 'dies' ? 'skull' : 'bell'} /></i>}
         </span>
       )}
-      <Gem kind="attack" of={`${id}.attack`} className="hs-attack" label="Attack" printed={card.printed_attack} floats={false} />
-      <Gem kind="health" of={`${id}.health`} className="hs-health" label="Health" most={card.max_health} printed={card.max_health === card.printed_health ? undefined : card.printed_health} />
+      <Gem kind="attack" of={`${id}.attack`} className="hs-attack" label="Attack" printed={card.printed_attack} floats={false} falls={fate === 'dies'} />
+      <Gem kind="health" of={`${id}.health`} className="hs-health" label="Health" most={card.max_health} falls={fate === 'dies'} printed={card.max_health === card.printed_health ? undefined : card.printed_health} />
     </Thing>
   );
 }
@@ -94,14 +94,17 @@ export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layo
   );
 }
 
+/** So few cards left are the last two turns' worth. */
+const LOW = 4;
+
 /** What is left to draw, and what is gone. */
 export function Piles({ who, side, layout }: { who: Who; side: Side; layout: Layout }) {
   const { card } = usePlay<Hearthstone>();
   const hidden = Math.max(0, side.hand_size - side.hand.length), name = who === 'you' ? 'Your' : 'Their', edge = edgeOf(who);
   const deck = (
-    <span className="hs-deck">
-      <Pile of={`${who}.deck`} label={side.deck ? `${name} deck` : `${name} deck is empty: the next draw hurts ${side.next_empty_draw}`}><Back edge={edge} /></Pile>
-      {side.deck === 0 && <Gem kind="health" n={-side.next_empty_draw} className="hs-burnt" label="The next draw hurts" />}
+    <span className="hs-deck" data-low={side.deck <= LOW ? '' : undefined}>
+      <Pile of={`${who}.deck`} label={`${name} deck`}><Back edge={edge} /></Pile>
+      {side.next_turn_draw_hurts > 0 && <Gem kind="health" n={-side.next_turn_draw_hurts} className="hs-burnt" label="The next turn’s draw hurts" />}
     </span>
   );
   const grave = <Pile of={`${who}.graveyard`} label={`${name} graveyard`} className="hs-grave">{side.graveyard.length ? undefined : <Back edge={edge} />}</Pile>;

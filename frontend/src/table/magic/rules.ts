@@ -1,0 +1,64 @@
+/** What a Magic game gives the frame besides its board (`module.ts`): the main button, how a step reads, what counts as dead. */
+import type { Move, Step } from '../types';
+import type { GameModule } from '../module';
+import { withSigns } from './mana';
+import { TERMS } from './signs';
+import type { MagicBoard } from './shape';
+import { blowOf } from './strikes';
+
+const first = (moves: Move[], kind: string) => moves.find((m) => m.kind === kind);
+
+/** Done with choosing, go on with what is laid out, let things happen, or end the turn. */
+const endMove = (moves: Move[]): Move | undefined => first(moves, 'done') ?? first(moves, 'attack') ?? first(moves, 'block') ?? first(moves, 'pass') ?? first(moves, 'end');
+
+function endWord(move: Move): string {
+  if (move.kind === 'done') return /^Done/.test(move.label) || move.why_not ? 'Done' : 'None';
+  if (move.kind === 'attack') return move.attackers.length ? `Attack with ${move.attackers.length}` : 'No attack';
+  if (move.kind === 'block') return move.blocks.length ? 'Block' : 'No blocks';
+  return move.kind === 'end' ? 'End turn' : /^Let .* happen$/.test(move.label) ? 'Let it happen' : /^Go on/.test(move.label) ? 'Go on' : /^On to the damage/.test(move.label) ? 'Damage' : move.label;
+}
+
+const VERBS: [RegExp, string][] = [
+  [/^Cast /, 'casts '], [/^Play /, 'plays '], [/^Attack with /, 'attacks with '], [/^Attack: /, 'attacks with '], [/^Keep this hand/, 'keeps the hand'],
+  [/^(Mulligan: |Draw a new hand).*/, 'takes a new hand'], [/^No blocks/, 'does not block'], [/^No attack/, 'does not attack'], [/^End turn/, 'ends the turn'],
+  [/^Flash back /, 'casts from the graveyard '], [/^(Your|Their) turn$/, 'begins a turn'], [/^Let /, 'lets '], [/^On to the damage/, 'goes on to the damage'],
+];
+
+/** A step from its verb on. The server's words are the reader's ("Cast Doom Blade → their Goblin"); where the other side
+ * does it, "their Goblin" is the doer's own. */
+export function tell(step: Pick<Step<MagicBoard>, 'label' | 'by'>): string {
+  const foe = step.by === 'foe';
+  const said = step.label.replace(/ → (.*)$/, (_, at: string) => ` on ${foe ? at.replace(/\btheir\b/g, 'their own').replace(/\bthem\b/g, 'themselves') : at.replace(/\byou\b/g, 'yourself')}`);
+  const verb = VERBS.find(([from]) => from.test(said));
+  return verb ? said.replace(verb[0], verb[1]) : `· ${said}`;
+}
+
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'dies'> = {
+  terms: TERMS,
+  signs: withSigns,
+  about: (card) => ({
+    text: card.text.replace(/ ?\([^)]*\)/g, ''), line: card.line,
+    terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())),
+  }),
+  beat: blowOf,
+  tell,
+  turnName: (board) => (board.turn ? `Turn ${Math.ceil(board.turn / 2)}` : 'The first hand'),
+  yourMove: (board) => {
+    const kind = board.ask?.kind, next = board.stack[0];
+    if (kind === 'mulligan') return 'Keep this hand?';
+    if (kind === 'block') return 'They attack';
+    if (kind === 'respond' && next?.by === 'foe') return `Theirs: ${next.name}. Your answer?`;
+    return board.active === 'foe' ? 'Their turn, and you may act' : 'Your turn';
+  },
+  banner: (board) => (board.ask?.kind === 'block' ? 'They attack' : board.active === 'foe' || board.ask?.kind === 'mulligan' ? null : 'Your turn'),
+  endMove,
+  endWord,
+  pickWord: () => 'This one',
+  asking: (board) => board.ask?.source ?? null,
+  modeName: (move, board) => {
+    const card = board.cards[move.source ?? ''], mode = card?.modes?.[move.modes[0]];
+    if (move.kind === 'mana' && move.placement) return `Tap for {${move.placement}}`;
+    return mode ?? (move.x !== null ? `X = ${move.x}` : card && move.label.startsWith(`${card.name}: `) ? move.label.slice(card.name.length + 2) : move.label);
+  },
+  dies: (from, to) => /creatures|others|lanes/.test(from) && (to === null || /graveyard|exile/.test(to)),
+};

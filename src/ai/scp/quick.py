@@ -9,13 +9,13 @@ from __future__ import annotations
 import math
 from typing import Any, Optional
 
-from src.engine.scp_core import (ALARM, CREW, DOOR, DOORS_EACH, GUARDS, MONSTER, OFFICE, SHOT, TARGET, THIEVES, TRAP,
+from src.engine.scp_core import (ALARM, BAIL, CREW, DOOR, DOORS_EACH, GUARDS, MONSTER, MOST_HEAT, OFFICE, SHOT, TARGET, THIEVES, TRAP,
                                  WALL, Site)
 
-GUARD = dict(money=0.45, bank=5.0, lie=0.45, liecell=3.4, moncell=3.8, wide=0.5, lieheat=1.5, monheat=1.8, heatrand=1.0,
-             doors=2.6, stack=1.1, office=0.5, close=1.0, bluffclose=0.7, keep=2.0, bare=0.8)
-THIEF = dict(money=0.45, card=0.9, risk=3.0, point=1.7, deny=1.6, bank=5.0, hand=4.5, office=1.6, unknown=0.9,
-             b0=0.3, bheat=0.25, bnight=0.3, bdoor=0.25, bmoved=0.8, bpool=0.6, bias=0.0)
+GUARD = dict(money=0.652, bank=0.893, lie=4.98, liecell=0.797, moncell=1.71, wide=0.0683, lieheat=0.0502, monheat=0.613,
+             heatrand=-0.00389, doors=1.93, stack=-0.693, office=-0.638, close=4.52, bluffclose=0.395, keep=0.00658, bare=-0.00153)
+THIEF = dict(money=0.555, card=1.08, risk=3.46, point=0.415, deny=6.7, bank=8.95, hand=3.8, office=-0.067,
+             unknown=1.94, b0=0.327, bheat=-0.0953, bnight=0.0549, bdoor=0.28, bmoved=-0.269, bpool=0.753, bias=0.452)
 
 
 # ------------------------------------------------------------------ what the thieves make of a laid card
@@ -113,8 +113,10 @@ def inside(s: Site, place: int, p: dict, chance: float, worth: float, cards: int
         lose = heat * p["card"] + (40 if heat > hand else 0)
         return p["office"] * share * 2 - (1 - share) * lose
     cell = s.cells[place]
-    n = 0 if called else s.lie_burns(-1, cell.heat + heat)
-    lose = n * p["card"] + (p["risk"] * (n - hand + 1) if n >= hand else 0) + (22 if n > hand else 0)
+    takes = 0 if called else s.lie_takes(-1, cell.heat + heat)
+    paid = s.bought_off(takes)
+    n = takes - paid
+    lose = BAIL * paid * p["money"] + n * p["card"] + (p["risk"] * (n - hand + 1) if n >= hand else 0) + (22 if n > hand else 0)
     near = min(1.0, (cell.heat + heat + 1) / 3)
     if cell.card in s.seen:
         worth = s.worth(cell.card, THIEVES) if s.cards[cell.card].kind == MONSTER else worth
@@ -171,7 +173,7 @@ def _gear_value(s: Site, c: int) -> float:
         return 0.4 if key in ("van", "safehouse") else -1
     late = max(0.0, 1 - s.turn / 30)
     return {"halokey": 2.6, "van": 2.8, "briefcase": 2.4, "borrowedlock": 2.0, "safehouse": 2.8, "redstring": 2.6,
-            "chapel": 2.4, "motorcade": 1.8}[key] * (.5 + .7 * late)
+            "chapel": 2.4, "motorcade": 1.8, "benefactor": 2.4}[key] * (.5 + .7 * late)
 
 
 def _burn_value(s: Site, c: int) -> float:
@@ -247,8 +249,9 @@ def thieves_main(s: Site, r: Any, p: dict) -> tuple:
             if len(s.gone[THIEVES]) >= 2:
                 offer(2.2 + .3 * (p["hand"] - len(hand)), ("play", c))
         elif key == "embassy":
-            if len({b for x in s.table[THIEVES] for b in cards[x].breaks}) < 3 and any(cards[x].kind == CREW for x in s.deck[THIEVES]):
-                offer(2.8, ("play", c))
+            if len({b for x in s.table[THIEVES] for b in cards[x].breaks}) < 3 and any(
+                    cards[x].kind == CREW and cards[x].cost <= money for x in s.deck[THIEVES]):
+                offer(3.4, ("play", c))
         elif key == "photograph":
             for place in laid:
                 if s.cells[place].card not in s.seen:
@@ -413,7 +416,7 @@ def guards_main(s: Site, r: Any, p: dict) -> tuple:
             level = (p["monheat"] if real else p["lieheat"]) + (rnd() - .5) * 2 * p["heatrand"]
             if real:
                 level = min(level, s.need(x, q))
-            if cells[q].heat < level:
+            if cells[q].heat < min(level, MOST_HEAT):
                 offer(2.7 - .2 * cells[q].heat, ("heat", q))
     # the other cards
     if acts > 0:
@@ -428,7 +431,7 @@ def guards_main(s: Site, r: Any, p: dict) -> tuple:
                     continue
                 late = max(0.0, 1 - s.turn / 30)
                 offer({"budget": 3.0, "archivist": 2.2, "theatre": 2.4, "anchor": 3.2, "intake": 3.4, "auditor": 2.4,
-                       "janitor": 2.2, "annex": 3.0}[key] * (.5 + .7 * late) - cost, ("play", c))
+                       "janitor": 2.2, "annex": 3.0, "ward": 1.6 + .8 * len(s.won[THIEVES])}[key] * (.5 + .7 * late) - cost, ("play", c))
             elif key == "coverstory":
                 offer(3.2 + (1 if money < p["bank"] else 0) - .15 * money - .3 * len(monsters), ("play", c))
             elif key == "deepwell":

@@ -12,14 +12,16 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
 
     Side    {id, life, hand: [id] (the foe's: those you have seen), hand_size, library: n, top: [id] (the cards on top of
              it you know), creatures, lands, others, graveyard, exile: [id], exile_face_down: n, pool: {"R": 1} (mana already made),
-             mana: {total, "W": n, ...} (what the untapped sources can still make), land_drop: bool}
+             mana: {total, "W": n, ...} (what the untapped sources can still make), land_drop: bool,
+             speed: 0 (none) to 4}
     Card    {name, cost: "{1}{R}" (to cast it now), printed (when that differs), value, line, types: [str], colors: [str], text,
              power, toughness, base: [p, t], damage, counters: {name: n}, keywords: [str], tapped, sick, loyalty,
-             token, on (what it is attached to), modes: [text], art, face}     absent means none or no
+             token, level (of a Class, or how many doors of a room are open: 2 or more), on (what it is attached to), modes: [text], art, face}     absent means none or no
     Item    {id (a spell's is its card's), card, name, by: "you" | "foe", kind: "spell|ability|trigger", text, targets: [id], x}
     Combat  {by: "you" | "foe", stage: "placing|attacked|blocked|done",
              lanes: [{attacker, at: id of a player or planeswalker, blockers: [id], dies: bool, kills: [id], through: n}],
              result: {you: life, foe: life, dies: [id]}     once it is over, if nobody does anything more
+             (the draft adds, where something is still open: lanes most, maybe, open; result between, comes)
              strikes: [{step: 1 | 2, from, to, amount}]     how it gets there
              could: [{blocker, attacker, blocker_dies, attacker_dies}]}     every single block there could be, while placing
     Ask     {kind: "mulligan|main|attack|block|respond|choice|target|divide", prompt, source: id | null,
@@ -28,9 +30,11 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
 Kinds of move (``src/ai/mtg/hand.py`` says what each does): keep, mulligan | land, cast, act, mana (and special, adventure,
 left, right, crew, cycle) | send, home, send_all, attack, combat, end | guard, unguard, block | pass | choose, pick,
 drop, done, first | stop, hold. A ``pick`` names its option after the colon, as JSON; a ``send`` or ``guard`` has the
-creature as its source and what it is put before as its target.
+creature as its source. Its target is the planeswalker or attacker it is put before; one sent at the player goes to the
+place ``front``, and one called back to ``home``.
 
-Steps the table adds inside a move: trigger (an ability has gone on the stack), resolve, attack, block, damage, turn.
+Steps the table adds inside a move: trigger (an ability has gone on the stack), resolve, attack, block, damage, turn. A
+``damage`` has a beat for each attacker: {kind: "blow", source, targets, blows: [[from, to, amount]]}, with what strikes back.
 """
 from __future__ import annotations
 
@@ -45,7 +49,7 @@ from src.ai.core.uncollected import uncollected
 from src.ai.mtg import port as P
 from src.ai.mtg import quick
 from src.ai.mtg import registry
-from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, sit
+from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, placed, sit
 from src.ai.mtg.stops import step_name
 from src.ai.mtg.words import Words, plain
 from src.table.game import Dealt, Deck, Happening, Setup, TableGame
@@ -185,6 +189,9 @@ class MagicTable(TableGame):
             return self._lines(game, seat, deck, seconds, seed)
 
     def _lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
+        me = person(game, seat)
+        if me is not None and me["divide"]:     # our bots leave the order of their damage to the rules
+            return [(a,) for a in self.hand.legal(game, self.hand.decision(game)) if a.kind == "first"]
         bot, world = self.bot(seat, deck, "hard", seed), fork_for_seat(game, seat, self.port, random.Random(seed))
         until, made = time.monotonic() + seconds / 2, []
         while time.monotonic() < until and (d := self.port.decision(world)) is not None and d.seat == seat:
@@ -192,7 +199,7 @@ class MagicTable(TableGame):
             made.append(("several" if several else d.kind, bot.decide(world, d, self.port)))
             if made[-1][1].chance or not self.port.apply(world, made[-1][1]).ok:
                 break
-        found = [_by_hand(made, dict(person(game, seat)["placed"]))]
+        found = [_by_hand(made, dict(placed(game, seat)))]
         d = P.PORT.decision(game)
         if d is not None and d.kind in ("main", "attack"):
             if d.kind == "main":
