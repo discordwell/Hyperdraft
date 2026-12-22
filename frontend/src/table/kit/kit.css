@@ -86,7 +86,8 @@
 .t-end { font: 700 17px var(--t-display); }
 
 /* ---- over the board */
-.t-held { position: fixed; left: 0; top: 0; z-index: 52; pointer-events: none !important; will-change: transform; }
+.t-held { position: fixed; left: 0; top: 0; z-index: 52; will-change: transform; }
+.t-held, .t-held * { pointer-events: none !important; } /* the copy under the pointer is never what one lets go over */
 .t-held-card { filter: drop-shadow(0 14px 16px rgb(0 0 0 / .45)); scale: 1.12; transition: scale .12s; }
 .t-held[data-aimed] .t-held-card { scale: 1; }
 .t-held-card::after { display: none; }
@@ -108,6 +109,7 @@
 .t-inspect[data-pinned] { pointer-events: auto !important; }
 .t-inspect-face { flex: none; width: 290px; padding: 10px; }
 .t-inspect-words { display: grid; align-content: start; gap: 10px; width: 300px; padding: 16px 40px 16px 8px; font-size: 16px; line-height: 1.45; }
+.t-inspect-words > p, .t-announce-words { white-space: pre-line; }
 .t-inspect-name { font: 700 21px/1.1 var(--t-display); }
 .t-inspect-line { margin-top: -6px; opacity: .7; font-size: 14px; }
 .t-inspect dl { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: 14.5px; }

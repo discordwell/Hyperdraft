@@ -24,7 +24,7 @@ card went on top before the shuffle.
 import asyncio
 import contextlib
 
-from mtg_small_cards import CARDS
+from src.cards import ALL_CARDS
 from src.engine import ActionType, Event, EventType, Game, PlayerAction
 from src.engine.mana import ManaType
 from src.engine.turn import Phase, Step
@@ -45,7 +45,7 @@ def _table():
 
 
 def _put(game, owner_id, name, zone=ZoneType.BATTLEFIELD):
-    card_def = CARDS[name]
+    card_def = ALL_CARDS[name]
     obj = game.create_object(name=card_def.name, owner_id=owner_id, zone=zone,
                              characteristics=card_def.characteristics, card_def=card_def)
     obj.entered_zone_at = -1  # here since before this turn
@@ -75,8 +75,9 @@ def _cub_table():
     return game, you, elves
 
 
-def test_an_auto_paid_llanowar_elves_with_badgermole_cub_pays_with_the_extra_green():
+def test_an_auto_paid_llanowar_elves_and_badgermole_cubs_extra_green_pay_for_two():
     game, you, elves = _cub_table()
+    forest = next(o for o in game.state.objects.values() if o.name == "Forest")
     bear = _put(game, you.id, "Grizzly Bears", ZoneType.HAND)
     cast = [la for la in game.priority_system.get_legal_actions(you.id)
             if la.type == ActionType.CAST_SPELL and la.card_id == bear.id]
@@ -86,9 +87,7 @@ def test_an_auto_paid_llanowar_elves_with_badgermole_cub_pays_with_the_extra_gre
     taps = [e.payload for e in game.state.event_log
             if e.type == EventType.TAP and e.payload.get("object_id") == elves.id]
     assert taps == [{"object_id": elves.id, "for_mana": True}]
-    # The Elves' {G} and the Cub's pay {1}{G}: nothing floats, and the Forest is still there to tap.
-    assert _green(game, you.id) == 0
-    assert not next(o for o in game.state.objects.values() if o.name == "Forest").state.tapped
+    assert _green(game, you.id) == 0 and not forest.state.tapped  # the Elves and the Cub's {G} paid {1}{G}
 
 
 def test_a_hand_tapped_llanowar_elves_with_badgermole_cub_adds_two_green():

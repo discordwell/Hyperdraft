@@ -1,0 +1,7 @@
+{
+ "outermost": "The part that was welded on last. It is hit first.",
+ "mounts": "Room for parts on a chassis. Each part takes one, a few big guns take two.",
+ "yard": "The strip between the workshops, where everything lies that came off a robot. On your turn you may weld any of it for 1 compute.",
+ "exhaust": "It can neither attack nor block until its owner’s next turn begins.",
+ "exhausted": "It can neither attack nor block until its owner’s next turn begins."
+}

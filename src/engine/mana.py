@@ -1644,7 +1644,9 @@ class ManaSystem:
             if there is not None:
                 pool.mana.remove(there)
         for unit in plan.left_over:
-            pool.add(unit.colour, snow=unit.source.is_snow, source_id=unit.source.land_id,
+            # A source tapped for what another permanent adds to it still gives its own mana, of a colour it can make.
+            colour = unit.colour or next(c for c in ManaType if c in unit.colours)
+            pool.add(colour, snow=unit.source.is_snow, source_id=unit.source.land_id,
                      restriction=unit.ability.restriction, restriction_text=unit.ability.restriction_text)
         return True
 
