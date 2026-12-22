@@ -376,7 +376,7 @@ test.describe("on a phone, by a finger", () => {
   // the window. Regression: the walk tapped the place it stood at, outside the window, and called 48 of delve's pages
   // unreached. One whose foot no scroll brings back (it does not scroll) is still unreached.
   const tall = (scrolls: boolean) => `<!doctype html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0">
-    <span data-thing="r:adze" data-tip="Adze" style="position:absolute;left:40px;top:150px;width:90px;height:44px;background:#c93">Adze</span>
+    <div data-region="app"><span data-thing="r:adze" data-tip="Adze" style="position:absolute;left:40px;top:150px;width:90px;height:44px;background:#c93">Adze</span></div>
     <script>
       let rev = 0;
       window.__yard = { revision: () => rev, here: () => "fight", settled: async () => {} };

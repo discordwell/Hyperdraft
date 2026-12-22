@@ -12,9 +12,10 @@ import keywordMarked from "../keyword-marked.check.ts";
 import hoverWiki, { missingPages, pageNamed, unmarkedThings } from "../hover-tooltip-click-wiki.check.ts";
 import holds from "../right-click-holds-the-explanation.check.ts";
 import nested from "../nested-explanations-click-to-wiki.check.ts";
-import upgrades, { behindSaid } from "../right-click-shows-upgrades.check.ts";
+import upgrades, { behindSaid, packFaults } from "../right-click-shows-upgrades.check.ts";
 import symbols from "../one-symbol-a-kind-everywhere.check.ts";
-import { codeOf } from "../explain.ts";
+import { codeOf, termNamer } from "../explain.ts";
+import { compileTerms } from "../../../../packages/wiki/src/registry.ts";
 import keywordPlain from "../../../plants/screen/keyword-plain.plant.ts";
 import keywordPlainInside from "../../../plants/screen/keyword-plain-inside.plant.ts";
 import pageMissing from "../../../plants/screen/page-missing.plant.ts";
@@ -467,6 +468,31 @@ describe("the parts", () => {
     expect(got.alone).toEqual(["# gold"]);
     expect(pageNamed("Block 5", { "t:block": "Block" })).toBe("t:block");
     expect(pageNamed("Remove a card: 75 gold", { "t:block": "Block" })).toBeNull();
+  });
+
+  // Regression (harness-words verify r4): a chip whose title names a term whole opens the term's page with no mark, and
+  // three such were called out of their pages' reach.
+  it("reads an anchor whose title names a term whole, its count aside, as the term's own", () => {
+    const frames = [{ frame: "fight", kind: "fight", marks: { unmarked: [{ what: "explained", name: "Rise 2", region: "fight" }, { what: "explained", name: "Rise of the Dummy", region: "fight" }] } }] as never;
+    const titles = { "t:rise": "Rise" };
+    const named = termNamer(compileTerms({ game: "stub", terms: [{ id: "rise", name: "Rise", kind: "term", short: "It climbs.", page: [], rules: [], makes: [], reads: [] }] }));
+    expect(unmarkedThings(frames, titles).faults).toHaveLength(1);
+    expect(unmarkedThings(frames, titles, named)).toEqual({ faults: [], alone: ["Rise of the Dummy"] });
+    expect(termNamer(null)("Rise")).toBeNull();
+  });
+
+  // Regression (harness-words verify r4): in a game whose cards start a tier up, each of its 58 held cards was held to the
+  // pack a tier too low, and its line of glyphs and numbers to the pack's sentence.
+  it("holds a card's upgrades to the tiers above the one it is drawn at, and a face of glyphs to all but its words", async () => {
+    const tuned = { ...PACK_GAME, content: { ...PACK_GAME.content, tuning: { ...PACK_GAME.content.tuning, topTier: 4 } } } as typeof PACK_GAME;
+    const def = Object.values(PACK_GAME.content.cards).find((d) => d.type !== "junk")!;
+    const face = (title: string) => ({ title, cost: null, text: "2 16 +8", page: `c:${def.id}` });
+    const held = (tier: number | undefined, faces: number, title = def.name) => packFaults(tuned, [{ where: "reward (mouse at 1440x900)", at: `card "${def.name}"`, up: { card: { ...face(def.name), upgraded: false, ...(tier === undefined ? {} : { tier }) }, faces: Array.from({ length: faces }, () => face(title)), none: false } as never }]);
+    expect((await held(1, 3)).faults).toEqual([]);
+    // Drawn with no tier of its own, one not marked upgraded is the first: four are above it.
+    expect((await held(undefined, 3)).faults.map((f) => f.message)).toEqual([expect.stringMatching(/draws 3 upgrade faces, and the pack has 4/)]);
+    expect((await held(1, 2)).faults.map((f) => f.message)).toEqual([expect.stringMatching(/draws 2 upgrade faces, and the pack has 3/)]);
+    expect((await held(1, 3, "Another Card")).faults).toHaveLength(1);
   });
 
   // Regression (harness-words, 2026-12-20): last-train's title picture, named the game's title, was called a thing with no
