@@ -13,6 +13,7 @@ import { moduleData } from "../../../packages/discover/src/scalers.ts";
 import type { Ctx } from "../../../harness/checks/types.ts";
 import saidCheck from "../../../harness/checks/mechanic/scales-said.check.ts";
 import scalesCheck from "../../../harness/checks/mechanic/scales.check.ts";
+import { game as beast } from "../content/index.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { plan } from "../bible/plan.ts";
 import { cage } from "../mechanics/cage/index.ts";
@@ -54,12 +55,16 @@ function planted(o: { readonly cardText?: NonNullable<Mechanic["cardText"]>; rea
  * What each of the probe's kinds grows with: the skeleton's `reads` (A3 r1, the synthesis's "Reads" column), section
  * 8.7's twenty-two with Head Count now reading heads (synthesis 9.2) and Lean In Hard a heads reader (P-crowd).
  */
-const GROWS: Readonly<Partial<Record<KindKey, readonly ScalesCount[]>>> = Object.fromEntries(
-  KEYS.flatMap((k) => {
-    const reads = (SKELETON as Readonly<Record<string, { readonly reads: ScalesCount | null }>>)[k]!.reads;
-    return reads === null ? [] : [[k, [reads]]];
-  }),
-);
+const GROWS: Readonly<Partial<Record<KindKey, readonly ScalesCount[]>>> = {
+  ...Object.fromEntries(
+    KEYS.flatMap((k) => {
+      const reads = (SKELETON as Readonly<Record<string, { readonly reads: ScalesCount | null }>>)[k]!.reads;
+      return reads === null ? [] : [[k, [reads]]];
+    }),
+  ),
+  // Its better face pays for every card drawn this turn past his five (2026-12-22).
+  check_locks: ["cards drawn this turn", "cells shut this fight"],
+};
 
 /** A card with one tier's face on both, so a statement reads that face alone. */
 function faceOnly(card: CardDef, tier: number): CardDef {
@@ -107,11 +112,17 @@ function disagreements(g: Game): string[] {
 describe("scales: what each cage card grows with (LN14)", () => {
   // A3 r1 (2026-12-17): the plan now counts the decided pool's scalers, which test/plan.test.ts holds the pack within
   // while A3's authors write it; this test holds the probe's 53 kinds until they do.
-  it("the 53 kinds: the 37 scalers state their counts, every other kind nothing", () => {
+  it("the 53 kinds: the 38 scalers state their counts, every other kind nothing", () => {
     const g = wordsGame();
     expect(KEYS).toHaveLength(53);
     for (const k of KEYS) expect([k, cageScales(g, g.content.cards[kindId(k)]!)]).toEqual([k, GROWS[k] ?? []]);
-    expect(KEYS.filter((k) => cageScales(g, g.content.cards[kindId(k)]!).length > 0)).toHaveLength(37); // 2026-12-22: the better faces of the two prizes, Put Up Bars, Duck, Hello, Everybody! and Slam the Door, and three cards that read this turn and hand; Bump in the Night no more
+    expect(KEYS.filter((k) => cageScales(g, g.content.cards[kindId(k)]!).length > 0)).toHaveLength(38); // 2026-12-22: the better faces of the two prizes, Take Cover, Put Up Bars, Duck, Hello, Everybody! and Slam the Door, and three cards that read this turn and hand; Bump in the Night no more
+  });
+
+  // Regression (2026-12-22): four rebuilt cards said a count in words the plan did not know, or stated one they no longer said.
+  it("every card of the pack says what it grows with, and grows with what it says", async () => {
+    const v = await saidCheck.run(beast, ctx);
+    expect([v.state, v.faults?.map((f) => f.message) ?? []]).toEqual(["pass", []]);
   });
 
   it("the cage states it and words it: its `scales` is cageScales, its `cardText` cageCardText, its card words cageOpText", () => {
