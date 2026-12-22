@@ -135,6 +135,11 @@ class Words:
                 return self.cast(option)
             if head in ("top", "bottom"):
                 return f"Leave {self.name(option[1])} on top" if head == "top" else f"Put {self.name(option[1])} on the bottom"
+            if head == "scry":
+                stay, under = ([self.name(i) for i in part] for part in option[1:])
+                if not stay:
+                    return f"Put {listed(under)} on the bottom"
+                return f"Leave {', then '.join(stay)} on top" + (f" and put {listed(under)} on the bottom" if under else "")
             if head == "grave":
                 return f"Put {self.name(option[1])} into the graveyard"
             if head == "colour":

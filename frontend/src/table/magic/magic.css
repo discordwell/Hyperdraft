@@ -210,6 +210,9 @@
 .mx-answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .mx-answers .t-button { min-height: 48px; font-size: 19px; background: #ece7da; color: var(--mx-ink); } .mx-answers .t-main { background: var(--t-accent); color: var(--t-accent-ink); }
 @media (min-width: 701px) { .mx-ends { left: calc(100% - 210px); } }
 .mx-ends { flex-direction: column; width: max-content; padding: 14px 16px; } .mx-ends .mx-face { width: min(230px, 30cqh); } .mx-ends .mx-answers { flex-wrap: nowrap; margin: 0; }
+.mx-ends:has(.mx-seen) { left: auto; right: 14px; transform: none; } .mx-seen { display: flex; gap: 16px; } .mx-seen > div { display: grid; justify-items: center; gap: 8px; }
+.mx-comes-to { padding: 1px 12px; border-radius: 99px; background: var(--mx-ink); color: #fff; font-size: 15px; } .mx-comes-to[data-at='1'] { background: #6b6a63; } .mx-comes-to[data-at='-1'] { background: none; color: inherit; box-shadow: inset 0 0 0 1.5px currentcolor; }
+.mx-seen .t-button { width: 100%; min-height: 44px; font-size: 18px; background: #ece7da; color: var(--mx-ink); } .mx-ends:has(.mx-seen) > .mx-answers { width: 100%; } .mx-ends:has(.mx-seen) > .mx-answers .t-button { flex: 1; }
 .t-choice-one .mx-face { width: 158px; }
 .mx-new-hand { display: grid; } .mx-new-hand small { font-weight: 500; font-size: 13px; }
 .mx-asked[data-kind=mulligan] { padding: 14px 20px; } .mx-asked[data-kind=mulligan] .mx-answers { margin: 0; } .mx-asked[data-kind=mulligan] .t-button { min-height: 54px; font-size: 19px; }
@@ -252,4 +255,5 @@
   .mx-again { bottom: 60px; } .mx-again-card { width: 50px; }
   .mx-use { padding: 12px; font-size: 14px; white-space: normal; }
   .t-choice-one .mx-face { width: 104px; } .mx-ends .mx-face { width: 176px; } .mx-ends .mx-answers .t-button { font-size: 16px; padding: 0 12px; }
+  .mx-ends:has(.mx-seen) { right: 50%; transform: translateX(50%); padding: 10px 12px; gap: 8px; } .mx-seen { gap: 12px; } .mx-ends .mx-seen .mx-face { width: 158px; } .mx-seen .t-button { font-size: 16px; padding: 0 6px; }
 }
