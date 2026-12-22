@@ -49,8 +49,9 @@ def _light(g, me, src, t):
     g.heal(own_hero(g, me), 2, me)
 
 
-spell(P, "open_heart", "Open Heart", 5, "Deal {2} damage to all enemies. Restore 2 Health to all your characters.",
-      "kamigawa/heart_of_light", _light)
+spell(P, "open_heart", "Open Heart", 6,
+      "Deal {2} damage to all enemies. Restore 2 Health to all your characters. Costs 1 less for each enemy minion.",
+      "kamigawa/heart_of_light", _light, price=lambda g, me, card: len(g.sides[1 - me].board))
 
 
 def _turned(g, me, m, seat, info):

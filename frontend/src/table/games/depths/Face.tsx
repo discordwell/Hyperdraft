@@ -1,5 +1,5 @@
 /** A card: its painting, square and whole, with its price at the head and what the boat is worth at its side. */
-import { Painting } from '../../kit';
+import { Painting, pic } from '../../kit';
 import type { FaceProps } from '../../module';
 import { DEPTHS, DEPTH_NAMES, type Card } from './board';
 import { Plate, Price } from './signs';
@@ -10,6 +10,17 @@ export const Reach = ({ top = 0, floor = 4 }: { top?: number; floor?: number }) 
     {DEPTHS.map((d) => <i key={d} data-on={d >= top && d <= floor ? '' : undefined} />)}
   </span>
 );
+
+const LARGE = 300;
+const asked = new Set<string>();
+/** Fetches the large paintings of these cards, so that one that is held up is not blank at first. */
+export function fetchPaintings(cards: Record<string, Card>): void {
+  for (const { art } of Object.values(cards)) {
+    if (typeof art !== 'string' || asked.has(art)) continue;
+    asked.add(art);
+    new Image().srcset = `${pic(art, LARGE)} 1x, ${pic(art, LARGE * 2)} 2x`;
+  }
+}
 
 export function Face({ card, size }: FaceProps<Card>) {
   if (typeof card?.art !== 'string') { // a shape in the dark, or a card a preview cannot know yet
@@ -25,7 +36,7 @@ export function Face({ card, size }: FaceProps<Card>) {
   const large = size === 'large';
   return (
     <div className="dp-face" data-size={size} data-kind={card.kind}>
-      <Painting art={card.art} width={large ? 300 : size === 'tiny' ? 60 : 170} />
+      <Painting art={card.art} width={large ? LARGE : size === 'tiny' ? 60 : 170} />
       {!card.flagship && <span className="dp-face-price"><Price of={price} /></span>}
       {floats && (
         <span className="dp-face-worth">

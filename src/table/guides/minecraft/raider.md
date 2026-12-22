@@ -18,9 +18,9 @@ Creeper Ambush puts a 6 damage charge on any empty square, lit or not: beside th
 
 Ravager grows with everything of theirs that is destroyed, a torch as well as a golem: let the others strike first.
 
-Pillager Patrol takes one material each evening for every mob you have in their base. It takes what they have most of, so it hurts the one who saves up.
+Pillager Patrol takes one material when your turn ends for every mob you have in their base. It takes what they have most of, so it hurts the one who saves up.
 
-Monster Spawner behind the cave brings a child every evening. At night the child comes into their base, if that column is dark.
+Monster Spawner behind the cave brings a child whenever your turn ends. At night the child comes into their base, if that column is dark.
 
 Phantom strikes for two more once their Bed is gone, so break the Bed first and send it after. At daybreak it flies back to the cave by itself.
 

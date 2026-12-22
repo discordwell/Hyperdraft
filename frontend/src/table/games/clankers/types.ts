@@ -51,6 +51,8 @@ export interface Card {
   why_it_may_not_attack?: string | null;
   may_attack_next_turn?: boolean;
   may_block?: boolean;
+  /** The part welded on it that keeps it from attacking and blocking. */
+  held_by?: string | null;
   sent?: boolean;
   hits_smaller_by?: number;
   hits_the_chassis_first?: boolean;

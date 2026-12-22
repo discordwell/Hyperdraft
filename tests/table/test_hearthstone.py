@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import random
+from math import inf
 
 import pytest
 
@@ -246,7 +247,7 @@ def test_the_lines_weighed_for_a_visiting_ai_do_not_hang_on_what_it_cannot_see()
         second = next(c for c in game.core.sides[foe].deck if c.key == "powder_keg")
         game.core.sides[foe].deck = kept + [second._replace(key=other)]
         game.core.sides[foe].hearth.append(Stone(first._replace(key=trap), True))
-        return [[a.label for a in line] for line in GAME.lines(game, "p1", "Warrior", 5.0, seed)]
+        return [[a.label for a in line] for line in GAME.lines(game, "p1", "Warrior", inf, seed)]  # no clock: one that runs out on a busy machine leaves only "End turn"
 
     for seed in range(12):
         assert seen("snare", seed) == seen("powder_keg", seed)
@@ -274,9 +275,7 @@ def before_a_trap(trap: str) -> tuple[Hearth, int, int]:
     g.sides[me].mana = 9
     mine = stand(game, me, "trapper")
     held = hold(game, me, "pack_mother")[0]
-    of = {c.key: c for c in g.sides[foe].deck if c.key in TRAPS}
-    ids = sorted(c.id for c in of.values())  # which trap has which id says nothing
-    assert len(ids) == len(TRAPS), of
+    ids = [g.make(k).id for k in TRAPS]  # which trap has which id says nothing
     first, *rest = [Card(id, key) for id, key in zip(ids, (trap, *(k for k in TRAPS if k != trap)))]
     g.sides[foe].deck = [c for c in g.sides[foe].deck if c.key not in TRAPS][:3] + rest
     g.sides[foe].hearth.append(Stone(first, True))
@@ -457,6 +456,19 @@ def test_a_bot_does_not_forget_a_blow_that_costs_nothing(level):
     assert game.core.sides[foe].life == 25
 
 
+@pytest.mark.parametrize("level", ["regular", "hard"])
+def test_a_bot_strikes_with_its_weapon_when_nothing_is_in_the_way(level):
+    """The Warrior, at 6 life, never swung a fresh sword at the hero (a player's match, 2026-12-22)."""
+    game, me, foe = table("Warrior", "Mage")
+    game.core.sides[me].mana = 0
+    game.core.sides[me].tended = "burn"
+    game.core.equip(me, game.core.make("ember_blade"))
+    bot = Bot(me, level, random.Random(2))
+    while game.core.active == me:
+        make(game, move_id(bot.move(game.core)))
+    assert game.core.sides[foe].life == 28
+
+
 def test_a_turn_begins_with_the_mana_the_board_told_when_the_deck_is_empty():
     """The deck's end takes the oldest stones back since cards/hearthstone-balance; the board still told of them and of a hurt hero."""
     game, me, foe = table("Mage", "Hunter")
@@ -520,3 +532,43 @@ def test_the_forge_that_melted_a_stone_feeds_itself():
         stones, cards = len(s.hearth), len(s.deck)
         g.do(next(m for m in g.legal() if m.kind == "power"))
         assert (len(s.hearth) - stones, cards - len(s.deck)) == ((1, 1) if melted else (0, 0))
+
+
+def test_a_card_with_a_condition_may_choose_a_hero_too():
+    game, me, foe = table("Rogue", "Mage")
+    g = game.core
+    g.sides[me].mana = 9
+    stand(game, foe, "temple_guardian")
+    first, knives = hold(game, me, "red_cut", "twin_knives")
+    face = g.sides[foe].hero_id
+    assert Move("play", knives, face) not in g.legal(), "nothing was played before it"
+    g.do(Move("play", first, face))
+    left = g.sides[foe].life
+    g.do(Move("play", knives, face))
+    assert g.sides[foe].life < left
+
+
+def test_the_last_fire_throws_its_stones_one_by_one_and_tells_the_whole_blow():
+    """At 7 life a blow of 14 was told as 7, the life that was left, and all of it in one small flame (a stranger, 2026-12-22)."""
+    game, me, foe = table("Warlock", "Rogue")
+    card, = hold(game, me, "last_fire")
+    stones = lay(game, me, *["old_river"] * 7)
+    game.core.sides[me].mana, game.core.sides[foe].life, game.core.sides[foe].armor = 8, 7, 3
+    before = GAME.board(game, SEATS[me])
+    match = seated(game)
+    assert match.act(f"play:{card}") is None
+    step = match.steps[-2]
+    assert [(b["kind"], b["source"]) for b in step.beats] == [("stone", str(s)) for s in stones]
+    seen = [(b["set"]["foe.armor"], b["set"]["foe.life"], b["set"]["foe.damage_this_turn"]) for b in step.beats]
+    assert seen == [(3, 7, 0), (1, 7, 2), (0, 6, 4), (0, 4, 6), (0, 2, 8), (0, 0, 10), (0, 0, 12)], "each lands as the next one leaves"
+    assert step.beats[-1]["set"]["you.hearth"] == []
+    assert before["foe"]["damage_this_turn"] == 0 and step.board["foe"]["damage_this_turn"] == 14 and step.board["foe"]["life"] == 0
+
+
+def test_a_card_that_counts_the_match_says_how_far_it_has_counted():
+    """Nothing told how many Shades Out of the Dark would bring (a stranger, 2026-12-22)."""
+    game, me, foe = table("Mage", "Rogue")
+    dark, = lay(game, foe, "strike_force")
+    game.core.sides[foe].taken = 4
+    board = GAME.board(game, SEATS[me])
+    assert board["cards"][str(dark)]["count"] == 4 and "counts 4 now" in GAME.tell(board)

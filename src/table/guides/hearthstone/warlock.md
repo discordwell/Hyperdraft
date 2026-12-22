@@ -2,7 +2,9 @@
 
 Burn more cards than anyone. Pay in blood, win in fire.
 
-Early, Grinning Goblin on turn one. Burn your largest minion first: it is getting cheap for later, or waiting for Lord Under the Fire.
+You are the fastest: more than eight in ten of your matches are over within seven turns each, and most of the others you lose.
+
+Early, burn and burn: every stone is mana now. Your largest minions get cheap there, or wait for Lord Under the Fire.
 
 In the middle, Ash Fiend, then burn: Feed the Fire, Midnight Rite and each attack of Burning Mare burn cards beside the turn's own, and each makes him larger. Hearth Keeper lets you burn twice every turn. Feed the Fire with a dear card kills any minion and leaves you its stone, for as much of your own life.
 
@@ -10,7 +12,9 @@ Late, Lord Under the Fire calls up to three minions out of your hearth at once: 
 
 ## What to keep
 
-Grinning Goblin, Ash Fiend, Lord Under the Fire or a Red Sky Dragon to burn first, Midnight Rite.
+Pyre Tender (12 more matches won in 100) and Feed the Fire (9 more).
+
+Pit Lord is better burned first than played on turn three, when his 4 life are too dear.
 
 ## Lines
 
@@ -19,10 +23,10 @@ Grinning Goblin, Ash Fiend, Lord Under the Fire or a Red Sky Dragon to burn firs
 - With 16 life left on the other side, eight stones and 8 mana, The Last Fire ends the match.
 - Midnight Rite: burn the cheaper of the two cards you draw, for its printed cost is what it hurts.
 - Dark Bargain with 2 mana over, as long as your life is above 12 or so.
-- Everything Burns also hits both heroes: it can be the last 3.
+- Everything Burns also hits both heroes: it can be the last 3. It melts every stone that lies face down over there: against traps, play it before you attack.
 
 ## Traps
 
-- Your own life: Pit Lord, two goblins and three Bargains are 14 damage you did to yourself. Drink the Heart gives 3 back, once.
+- Your own life: Pit Lord, two goblins and three Bargains are 14 damage you did to yourself. Drink the Heart gives 3 back, and you have two.
 - In a full hearth a burned card only does its Ember and is gone. Take something back first.
 - Minions called out of the hearth do not do what they do when played.

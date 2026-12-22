@@ -2,7 +2,7 @@
 
 Call many small soldiers, and light candles that make them strong.
 
-Early, burn your Glows. Each one makes your power 1 cheaper: with three of them a Retainer a turn is free. Banner Bearer first: from the hearth every Retainer has +1 Attack, and nobody can kill her. Loyal Hound first, then Retainers beside him: he grows with each one.
+Early, burn your Glows: Candle Priestess, Banner Bearer, Drill Captain. Each one makes your power 1 cheaper: with three of them a Retainer a turn is free. Candle Priestess first. With Banner Bearer in the hearth every Retainer has +1 Attack, and nobody can kill her. Loyal Hound first, then Retainers beside him: he grows with each one.
 
 In the middle, Muster, then Drill Captain. Use the power every turn. Break of Day clears small enemies and leaves your line standing, for it hits only them.
 
@@ -10,7 +10,7 @@ Late, The Field Marshal in play makes every new Retainer attack minions at once,
 
 ## What to keep
 
-Loyal Hound, Banner Bearer, Muster, Fox Guard. Burn Lord of the Castle or a Field Marshal first: both come back when the side is ready for them.
+Lord of the Castle, to burn on turn one (20 more matches won in 100): from the hearth he makes your power call two. Put Muster and Break of Day back: they want a side that stands, and cost about 10 in 100 in the first hand.
 
 ## Lines
 

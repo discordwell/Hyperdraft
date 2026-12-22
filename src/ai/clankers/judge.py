@@ -4,8 +4,8 @@
 ``SCALE`` of it is one step in the logarithm of the odds that ``me`` wins.
 
 A robot counts by its power and its body, by the two together, by its free mounts, and by a number of its own for each
-card on it. Of the workshop the last points count most. ``near`` and ``dire`` look at the next two attacks: how much of
-the workshop is left if all that stands there strikes.
+card on it. Of the workshop the last points count most.
+What a machine is worth can hang on what stands across from it (``guards``, ``cap``).
 """
 from __future__ import annotations
 
@@ -43,15 +43,6 @@ def extra(c: C.Card) -> float:
     return got
 
 
-def through(hits: list[int], bodies: list[int], life: int) -> int:
-    """How much of a workshop is left after an attack with these powers, the widest body in the way of the hardest hit."""
-    hits.sort(reverse=True)
-    bodies.sort(reverse=True)
-    for k in range(len(hits)):
-        life -= hits[k] if k >= len(bodies) else max(0, hits[k] - bodies[k])
-    return life
-
-
 class Judge:
     def __init__(self, numbers: dict[str, float]):
         def of(name: str) -> float:
@@ -59,12 +50,11 @@ class Judge:
 
         self.move = of("move")
         self.life = [of("life0"), of("life1"), of("life2"), of("life3")]
-        self.robot, self.power, self.body, self.both, self.tall = of("robot"), of("power"), of("body"), of("both"), of("tall")
+        self.robot, self.power, self.body, self.both = of("robot"), of("power"), of("body"), of("both")
         self.mount, self.rooted, self.shut, self.stuck = of("mount"), of("rooted"), of("shut"), of("stuck")
-        self.guard, self.guards = of("guard"), of("guards")
         self.yard, self.card, self.bonus = of("yard"), of("card"), of("bonus")
-        self.near, self.lethal, self.dire, self.doomed = of("near"), of("lethal"), of("dire"), of("doomed")
         self.extra, self.ready = of("extra"), of("ready")
+        self.guards, self.cap = of("guards"), of("cap")
         self.home, self.lying = numbers.get("home", SEARCH["home"]), numbers.get("lying", SEARCH["lying"])
         self.on = {name: self.extra * extra(c) + of("on." + name) for name, c in C.catalog().items()}
         self.hand = {name: self.card + of("hand." + name) for name in C.catalog()}
@@ -72,6 +62,12 @@ class Judge:
 
         #: how much more often a match is won, in points of 100, with this card kept in the opening hand than with another drawn
         self.keep = {name: of("keep." + name) if "keep." + name in numbers else 8.0 - 3 * c.cost for name, c in C.catalog().items()}
+        #: and how much more than that against one deck
+        self.against = {(name, deck): of(f"keep.{name} against {deck}") for name in C.catalog() for deck in C.decks()}
+
+    def kept(self, c: C.Card, foe: str) -> float:
+        """What it is worth to keep this card in an opening hand against the deck ``foe``; any deck: ""."""
+        return self.keep[c.name] + self.against.get((c.name, foe), 0.0)
 
     def life_worth(self, n: int) -> float:
         got = 0.0
@@ -106,8 +102,6 @@ class Judge:
         elif c.rooted:
             lasting = self.rooted
         n += (self.power + lasting) * power + self.body * b + self.both * power * b / 10
-        if power > 10:
-            n += self.tall * (power - 10)
         if free > 0 and c.kind == C.CHASSIS:
             n += self.mount * (free if free < 3 else 3)
         if r.stuck:
@@ -118,7 +112,7 @@ class Judge:
         """The position for ``me``, whoever moves next."""
         if s.phase == "over":
             return 0.0 if s.winner is None else WON if s.winner == me else -WON
-        return self.sides(s, me) + (1 if s.active == me else -1) * self.next_two(s)
+        return self.sides(s, me) + (1 if s.active == me else -1) * self.next_turn(s)
 
     def sides(self, s: C.State, me: int) -> float:
         """What stands and lies there, whatever is about to happen."""
@@ -134,42 +128,26 @@ class Judge:
                 n += self.robot_worth(r, powers[k] - r.turn if powers[k] > r.turn else 0)
             for m in seat.machines:
                 n += self.on[m.card.name]
+                if "guards" in m.card.on:  # a hit on whoever attacks is worth something against robots that lose a layer by it
+                    n += self.guards * sum(1 for r in s.seats[1 - i].floor if (r.parts[-1] if r.parts else r).body <= m.card.on["guards"])
+                elif "cap" in m.card.on:  # and a cap on every hit, against a tall one
+                    n += self.cap * max([0, *(p - m.card.on["cap"] for p in C.powers(s, 1 - i))])
             total += n if i == me else -n
         return total
 
-    def next_two(self, s: C.State) -> float:
-        """What it is worth to be the one whose turn it is: the attack it can make now, and the one that comes back."""
-        a, d = s.active, 1 - s.active
-        mine, theirs = s.seats[a], s.seats[d]
+    def next_turn(self, s: C.State) -> float:
+        """What it is worth to be the one whose turn it is: the attack it can make now, and the first pick of the yard."""
         n = self.move
         if s.yard:
             lying = [self.laid[p.card.name] for p in s.yard]
             if len(lying) > 4:
                 lying.sort(reverse=True)
             n += sum(lying[:4])
-        back = [p for r, p in zip(theirs.floor, C.powers(s, d)) if not C.flag(r, "rooted") and not C.shut(r)]
-        bodies = []
-        for r in theirs.floor:
-            if r.ready and not C.shut(r):
-                b = C.body(r)
-                bodies.append(b)
-                n -= self.guards + self.guard * (b if b < 12 else 12)
         if not s.fought:
-            hits = []
-            for r, p in zip(mine.floor, C.powers(s, a)):
+            a = s.active
+            for r, p in zip(s.seats[a].floor, C.powers(s, a)):
                 if C.why_no_attack(s, r) is None:
-                    hits.append(p)
                     n += self.ready * p
-            left = through(hits, bodies, theirs.life)
-            if left < 10:
-                n += self.near * (10 - left if left > 0 else 10) / 10
-                if left <= 0:
-                    n += self.lethal
-        left = mine.life - sum(back)
-        if left < 10:
-            n -= self.dire * (10 - left if left > -10 else 20) / 10
-            if left <= 0:
-                n -= self.doomed
         return n
 
 

@@ -1,14 +1,14 @@
 {
- "commit": "3b0f10a14ee14e45141445a504395c07b4fe7201",
+ "commit": "fafab2bc3dbca46c422951ca91b50b8c7058bdc0",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-22T12:24:10Z",
+ "moved": "2026-12-22T19:20:06Z",
  "news": {
-  "said": "The House hits you every turn",
-  "at": "2026-12-22T12:24:10Z"
+  "said": "The end-of-turn number is right",
+  "at": "2026-12-22T19:20:06Z"
  }
 }

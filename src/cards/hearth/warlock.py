@@ -54,6 +54,9 @@ minion(W, "ash_fiend", "Ash Fiend", 3, 2, 3, "After you burn a card, gain +1/+1.
 
 
 def _hell(g, me, src, t):
+    for s in g.sides[1 - me].hearth[:]:
+        if s.down:
+            g.melt(1 - me, s.card.id)
     for seat in (1 - me, me):
         for m in g.sides[seat].board[:]:
             g.hit(m.id, 3, src.id, me, spell=True)
@@ -61,7 +64,7 @@ def _hell(g, me, src, t):
         g.hit(g.sides[seat].hero_id, 3, src.id, me, spell=True)
 
 
-spell(W, "all_burns", "Everything Burns", 4, "Deal {3} damage to everyone.", "ravnica/rix_maadi_dungeon_palace", _hell)
+spell(W, "all_burns", "Everything Burns", 4, "Deal {3} damage to everyone. Melt the enemy's face-down stones.", "ravnica/rix_maadi_dungeon_palace", _hell)
 
 minion(W, "pit_lord", "Pit Lord", 4, 6, 6, "Taunt. When played: Take 4 damage.", "kamigawa/hidetsugu_devouring_chaos", "Taunt",
        play=_scorched(4))
