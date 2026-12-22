@@ -67,15 +67,14 @@ spell(S, "frog_song", "Frog Song", 3, "Turn a minion into a 0/1 Frog with Taunt.
       "any:minion")
 
 
-def _howl(g, me, src, t):
+def _tomorrow(g, me, src, t):
     s = g.sides[me]
-    for m in s.board:
-        m.temp += len(s.hearth)
+    s.mana += len(s.hearth)
     g.dim_next(me, max(0, len(s.hearth) - s.dim))
 
 
-spell(S, "five_stars", "Five Stars", 4, "Your minions have +1 Attack this turn for each stone in your hearth. Dim them all.",
-      "kamigawa/charge_of_the_five_stars", _howl)
+spell(S, "five_stars", "Five Stars", 2, "Your stones give their mana a second time. Dim them all.",
+      "kamigawa/charge_of_the_five_stars", _tomorrow)
 
 minion(S, "wind_drummer", "Wind Singer", 2, 1, 3, "Your other minions have +1 Attack.", "kamigawa/honden_of_seeing_winds",
        aura=lambda g, me, self, m: 1 if m is not self else 0, worth=1.5)

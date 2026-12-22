@@ -27,19 +27,17 @@ minion(W, "fire_imp", "Grinning Goblin", 1, 3, 2, "When played: Take 2 damage. E
 
 
 def _hungry(g, me, src, t):
-    g.hit(own_hero(g, me), 2, src.id, me)
-    g.settle()
-    if not g.over:
-        g.question(me, "feed_the_fire", "Which card do you burn?", cards=g.sides[me].hand, note=t)
+    g.question(me, "feed_the_fire", "Which card do you burn?", cards=g.sides[me].hand, note=t)
 
 
 def _fed(g, me, ask, id):
     card = g.burn_from_hand(me, id)
     g.hit(ask.note, card.d.cost + g.spell_damage(me), id, me)
+    g.hit(own_hero(g, me), card.d.cost, id, me)
 
 
 spell(W, "feed_the_fire", "Feed the Fire", 1,
-      "Take 2 damage. Burn a card. Deal damage equal to its printed cost to a minion.",
+      "Burn a card. Deal damage equal to its printed cost to a minion and to your own hero.",
       "kamigawa/honden_of_cleansing_fire", _hungry, "any:minion", chosen=_fed, playable=lambda g, me: None if len(g.sides[me].hand) > 1 else "You have no other card")
 
 

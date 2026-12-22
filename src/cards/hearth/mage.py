@@ -80,9 +80,9 @@ minion(M, "moonlit_warden", "Moonlit Warden", 4, 3, 5,
 minion(M, "mirror_twin", "Mirror Twin", 4, 3, 4, "Your Embers happen twice.", "kamigawa/higure_mirror_reflection",
        on={"embers": 1}, worth=2)
 
-minion(M, "scroll_keeper", "Scroll Keeper", 5, 3, 5, "When played: Take a spell back from your hearth. It costs 3 less.",
+minion(M, "scroll_keeper", "Scroll Keeper", 5, 3, 5, "When played: Copy a spell in your hearth into your hand. It costs 3 less.",
        "kamigawa/tamiyo_field_researcher", target="own:stone", target_if=lambda g, me, s: s.card.d.kind == "spell",
-       play=lambda g, me, m, t: t and g.take_back(me, t, 3))
+       play=lambda g, me, m, t: t and g.give(me, g.make(next(s for s in g.sides[me].hearth if s.card.id == t).card.key)._replace(less=3)))
 
 
 def _moon_queen(g, me, m, t):

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
 from src.ai.hearthstone.judge import Judge, judge
-from src.engine.hearthstone_core import CARDS, Game, Illegal, Minion, Move
+from src.engine.hearthstone_core import CARDS, STEALTH, Game, Illegal, Minion, Move
 
 END = Move("end")
 OPEN = 0.12  # what mana still unspent after a surprise is worth, each, up to three
@@ -198,6 +198,23 @@ def _apart(found: list[_Line], most: int) -> list[_Line]:
     return out
 
 
+def _free_blows(g: Game, me: int) -> tuple[tuple[Move, ...], bool]:
+    """The minions that could still hit the enemy hero and lose nothing by it do so: two lines that differ only in that
+    look alike to the tries, and nobody forgives a bot that forgets. And whether that turned something up or won."""
+    foe, out = g.sides[1 - me], []
+    if any(s.down for s in foe.hearth):
+        return (), False
+    for id in [m.id for m in g.sides[me].board if not m.kw & STEALTH]:
+        blow = Move("attack", id, foe.hero_id)
+        if blow in g.legal():
+            g = g.clone()
+            g.do(blow)
+            out.append(blow)
+            if g.over or g.blind:
+                return tuple(out), True
+    return tuple(out), False
+
+
 def turns(world: Game, me: int, weigh: Judge, most: int, width: int, nodes: int,
           late: Callable[[], bool] = lambda: False) -> list[tuple[Move, ...]]:
     """The best few ways to play ``me``'s turn in ``world``, a deal of what is hidden, best first, each with the turn's
@@ -207,8 +224,11 @@ def turns(world: Game, me: int, weigh: Judge, most: int, width: int, nodes: int,
     out = []
     for line in _apart(plans(world, me, weigh, width, nodes, known, late), most):
         g = line.game
-        goes_on = g.over or line.moves and g.blind or g.active != me or g.ask is not None
-        out.append(line.moves if goes_on else line.moves + (END,))
+        if g.over or line.moves and g.blind or g.active != me or g.ask is not None:
+            out.append(line.moves)
+        else:
+            blows, goes_on = _free_blows(g, me)
+            out.append(line.moves + blows + (() if goes_on else (END,)))
     return out
 
 
@@ -289,7 +309,7 @@ class Level:
 
 LEVELS = {
     "hard": Level(width=14, nodes=1000, lines=8, tries=90),
-    "regular": Level(width=2, nodes=60, seconds=1.0),
+    "regular": Level(width=2, nodes=300, seconds=1.0),
 }
 
 
