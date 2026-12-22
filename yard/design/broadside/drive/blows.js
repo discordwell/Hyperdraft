@@ -1,0 +1,13 @@
+// blows.js: one card's blow as a picture: SHEET(card, moments) in a page that shows a fight (game.sh at fight:gate). It lays the card in, finds a course and a side where
+// it does something, plays that turn by hand, and puts what is round the two ships at each moment (seconds after it is let go) side by side into one canvas over the page.
+window.SHEET = (ids, moments = [-0.12, 0.2, 0.44, 0.75], w = 430, h = 232) => {
+  const b = window.board, R = b.rules, out = document.querySelector('#sheet') ?? document.body.appendChild(Object.assign(document.createElement('canvas'), { id: 'sheet' })), src = document.querySelector('canvas[data-board]'), said = []
+  Object.assign(out, { width: w * moments.length, height: h * ids.length }); out.style.cssText = 'position:fixed;left:0;top:0;z-index:99999;width:' + w * moments.length + 'px'; const g = out.getContext('2d'), home = window.HOME ??= structuredClone(b.state)
+  ids.forEach((name, row) => {
+    const [id, up] = name.split('+'), s0 = structuredClone(home), uid = s0.hand[0]; s0.cards[uid] = { ...s0.cards[uid], id, level: up === undefined ? 0 : 1 }; for (const f of s0.foes) { f.hp = f.max = 60; if (/flash|bellows/.test(id)) f.burn = 5 }
+    let best = null; for (const key of ['', ...R.legal(s0).map((a) => a.key).filter((k) => k.startsWith('sail'))]) for (const side of ['port', 'starboard', 'bow']) { const a = key ? R.step(s0, R.read(s0, key)).state : s0; if (!R.fits(a, uid, side)) continue; const l = R.read(a, `load:${uid}:${side}`); if (!l) continue; const s = R.step(a, l).state, e = R.step(s, R.read(s, 'end')), n = e.events.filter((v) => v.by === 'me' && !v.act && (v.card === uid || (!v.card && v.t === 'push') || v.t === 'spin' || v.t === 'hook')).length * 10 - e.events.filter((v) => !v.act).length; if (!best || n > best.n) best = { n, s, e } }
+    const { s, e } = best; b.show(s, {}); b.play(s, e.events, R.loadsOf(s), e.state); const ev = b.board.playing.ev, hit = ev.find((v) => v.blow && v.blow !== 'honk') ?? ev.find((v) => v.blow); if (!hit) { said.push(id + ': nothing'); return } said.push(`${id}: ${hit.blow} at ${hit.q.toFixed(2)}`)
+    let t = 0; moments.forEach((m, i) => { const to = hit.q + m; while (t < to - 1e-6) { const d = Math.min(0.04, to - t); b.step(d); t += d } b.render(); const me = b.board.recs.me, f = b.board.recs[hit.to] ?? me, k = src.width / innerWidth, [x, y] = b.board.px((me.x + f.x) / 2, (me.y + f.y) / 2, 1); g.drawImage(src, (x - w * 0.42) * k, (y - h * 0.56) * k, w * 0.84 * k, h * 0.84 * k, w * i, h * row, w - 3, h - 3); if (!i) { g.fillStyle = '#22104a'; g.font = '700 18px sans-serif'; g.fillText(name + ' · ' + hit.blow, 8, h * row + 22) } })
+  })
+  return said
+}

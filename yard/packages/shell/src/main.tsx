@@ -92,6 +92,8 @@ const store: Store<GameShape> = new Store<GameShape>({
   // One tuning on screen unless the game's manifest says it is still in tuning (vite.config.ts from `inTuning`).
   inTuning: import.meta.env["VITE_YARD_IN_TUNING"] === true,
   commit: null,
+  // A run a test or a check plays through the hooks is nobody's: it counts in no row of wins (session/past.ts).
+  uncounted: hooks,
 });
 const named = commitRead.then((c) => {
   if (runlog !== null) runlog.commit = c;
