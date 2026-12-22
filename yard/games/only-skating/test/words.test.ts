@@ -101,6 +101,7 @@ const LINE_SENTENCE: readonly RegExp[] = [
   /^Your next spin trick this turn puts (?:one more spin|\w+ more spins) on the bar\.$/,
   /^Your Block does not fall at the start of your next turn\.$/,
   /^Your first wipe-out this fight costs nothing\.$/,
+  /^Snap (?:a card|up to \w+ cards) from your hand\.$/,
 ];
 
 /** Core's own words for each operation of a card's face at a tier that is no line operation, and for its keywords. */

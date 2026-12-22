@@ -185,6 +185,9 @@ export function turnOf(game: Game, deck: readonly DeckCard[], r: Reads = READS):
       case "fell": return style ? 0.4 : 0.4;
       case "blockGained": return each((f) => (f.block > 0 || f.fx.some((c) => c.do.some((d) => d.act === "block")) ? 1 : 0)) * (style ? 1 : 0.5);
       case "while": return style ? 1 / lasts : 1;
+      case "end": return 1;
+      // A ride takes one of each kind but what a flip saves; a card that empties the bar takes what is there.
+      case "shed": return (r.rides * Math.max(0, KINDS.reduce((a, k) => a + (k === "flip" ? 0 : 1 - Math.exp(-bar[k])), 0) - 0.5 * Math.min(2, bar.flip)) + each((f) => (f.fx.some((c) => c.do.some((d) => d.act === "clear")) ? barSize(bar) : 0))) * (style ? 1 : 0.5);
       case "third": return Math.max(0, tricks - 1.5) / 3;
       default: return undefined;
     }
@@ -208,12 +211,14 @@ export function turnOf(game: Game, deck: readonly DeckCard[], r: Reads = READS):
       case "turn": return points * (meanTimes(t, { ...bar, flip: 0, spin: bar.spin + bar.flip }) - times);
       case "put": return 0;
       case "cheaper": return 0;
+      // A turn's Block is points instead, for as many turns as a line lasts.
+      case "blockPoints": return x * block * times * lasts;
       default: return undefined;
     }
   };
   // What `so` prices is all damage, but Hangtime's, which also keeps the closing-in hit off her.
   const none = (act: ActKey): number | undefined => (!SO.has(act) ? undefined : 0);
-  const keeps = (act: ActKey): number | undefined => (act === "hang" ? 4 * r.rides : act === "wipe" ? 0 : none(act));
+  const keeps = (act: ActKey): number | undefined => (act === "hang" ? 4 * r.rides : act === "blockPoints" ? -block * lasts : act === "wipe" ? 0 : none(act));
   const said = (f: Face, p: Prices): number => (f.fx.length === 0 ? 0 : fxWorth(f.fx, f.style, p, { count, comes, act: p === hurting ? so : p === guarding ? keeps : none }));
   const reader = (f: Face, pays: "points" | "block", tier: 0 | 1 = 0): number => (f.line?.reader === undefined || f.line.reader.pays !== pays ? 0 : f.line.reader.per[tier] * (count(f.line.reader.count) ?? 1));
   const by = (p: Prices): number => cards.reduce((a, f, j) => a + often[j]! * r.says * said(f, p), 0) + styles.reduce((a, f) => a + inPlay * r.style * said(f, p), 0);
@@ -222,7 +227,7 @@ export function turnOf(game: Game, deck: readonly DeckCard[], r: Reads = READS):
 }
 
 /** The acts a turn prices by the deck's own landing (`turnOf`), not by the registry's row. */
-const SO: ReadonlySet<ActKey> = new Set(["pastTwo", "gripTimes", "flipTimes", "allSpin", "stays", "mult", "hang", "freeGrind", "again", "twice", "double", "turn", "put", "cheaper"]);
+const SO: ReadonlySet<ActKey> = new Set(["pastTwo", "gripTimes", "flipTimes", "allSpin", "stays", "mult", "hang", "freeGrind", "again", "twice", "double", "turn", "put", "cheaper", "blockPoints"]);
 
 /** A card's cost as a turn pays it, less what its own words take off by the usual count of landings. */
 const costOf = (f: Face): number => Math.max(0, f.cost - f.fx.reduce((a, c) => a + (c.on === "held" ? c.do.reduce((b, d) => b + (d.act === "cheaper" ? d.n * (d.per === undefined ? 1 : 1.2) : 0), 0) : 0), 0));

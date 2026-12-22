@@ -3316,8 +3316,8 @@
   "rarity": "uncommon",
   "family": null,
   "cost": 0,
-  "text": "Snap. The Catch's Bailiff walks in for this fight. Gain 2 energy and draw 2 cards.",
-  "upgrade": "The Catch's Bailiff walks in for this fight. Gain 2 energy and draw 2 cards.",
+  "text": "Snap. Gain 2 energy and draw 2 cards. The Catch's Bailiff walks in for this fight.",
+  "upgrade": "Gain 2 energy and draw 2 cards. The Catch's Bailiff walks in for this fight.",
   "upgrade_cost": 0,
   "job": "More now, and a hit that doubles every turn he stands.",
   "enables": [
