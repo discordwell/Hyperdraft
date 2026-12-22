@@ -21,12 +21,13 @@
 // Miners, who leave with him (foes.ts header; ask A3-arrivals-long).
 
 import type { CaseDef, CaseId, CaseTier, EnemySlot, Line, WaveDef } from "../../../../packages/core/src/index.ts";
-import { HERO, caseId } from "../../../../packages/core/src/index.ts";
+import { HERO, actionId, caseId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
 import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import { KIT, gives } from "../kit.ts";
 import { bossOpening } from "../told.ts";
+import type { TurnOne } from "../turn-one.ts";
 import type { Act3Key } from "./foes.ts";
 import { KING, act3FoeId, act3Slots } from "./foes.ts";
 import { ACT3_SCENES } from "./scenes.ts";
@@ -47,6 +48,8 @@ export type Act3Fight = {
   readonly scene: string;
   /** The first wave: those standing as the fight opens, front first ("together"). */
   readonly foes: readonly Act3Key[];
+  /** What foes of the first wave do on the foes' first turn, by their place in `foes`. */
+  readonly turnOne?: TurnOne;
   /** A second wave the cleared room brings in, once ("in order"). */
   readonly then?: readonly Act3Key[];
   /** The keeper's thing it gives as it closes (story 7.4), said on its map stop before it is chosen. */
@@ -82,7 +85,9 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // 24 fights with six decks: 17.3 health lost and one fight; a Miner and a Lamp-eater, then two Miners, took 22.0 and two.
   { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "toll"], then: ["household", "hungry"] },
   // Three Stone Hounds together: many small bites.
-  { n: 304, slot: "pool", kind: "normal", name: "Stone Hounds", scene: "a3.hounds", foes: ["hound", "hound", "hound"] },
+  // 2026-12-22 (the first turn): the first bites on turn one and the two behind it growl. All three bites were 48 on
+  // Hard with nothing laid.
+  { n: 304, slot: "pool", kind: "normal", name: "Stone Hounds", scene: "a3.hounds", foes: ["hound", "hound", "hound"], turnOne: { 1: { opensWith: [actionId("hound_4")] }, 2: { opensWith: [actionId("hound_4")] } } },
   // The late fight: his folk in rows before his hall, in order, two ranks of two: a Miner and a Mender, then a Miner and
   // the Horn-blower.
   { n: 305, slot: "late", kind: "normal", name: "The King's Gate", scene: "a3.late", foes: ["household", "tender"], then: ["household", "hornblower"] },
@@ -146,7 +151,7 @@ function caseOf(f: Act3Fight): CaseDef {
   return {
     id, name: f.name, act: 3, tier: f.kind, street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
-    opening: openingOf(f), people: [], enemies: act3Slots(f.foes), waves,
+    opening: openingOf(f), people: [], enemies: act3Slots(f.foes, f.turnOne), waves,
     scene: { name: ACT3_PLACE_NAME, pattern: null },
     beats: [],
     optional: null, rival: null,
