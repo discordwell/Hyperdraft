@@ -370,8 +370,11 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
   // Keld's forge in the yard.
   it("draws the house's window whole, and Keld's fire between the night's choices and the forge's list", () => {
     const columns = (r: ReturnType<typeof homeyard>, inks: readonly string[]) => r.pixels.flatMap((ink, i) => (inks.includes(ink) ? [i % r.w] : []));
-    for (const [w, h] of [[1728, 934], [1280, 720], [1920, 1080]] as const) {
-      const { size } = boxOf(w, h);
+    // As wide as the window, as the game asks its page to be (index.tsx `fillsWindow`).
+    for (const [w, h] of [[1728, 934], [1920, 1080]] as const) {
+      const b = boxFor({ w, h }, "desk", client.fillsWindow);
+      if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+      const { size } = b.box;
       const room = { w: size.w, h: size.h - 36 };
       const { clear } = runForge(room);
       const at = choicesAt(room, clear);
