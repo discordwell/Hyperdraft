@@ -34,7 +34,7 @@ import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { gameAt } from "./acts.ts";
 import { cardPicture } from "./pictured.tsx";
-import { stanced } from "./skin/foe-acts.ts";
+import { DOORMAN_READY, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
@@ -692,6 +692,12 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return !x.inCage && row.slice(row.indexOf(x) + 1).some((y) => !y.inCage) ? "holds" : null;
         case "bear":
           return x.inCage && row.some((y) => y !== x && y.inCage && y.marks.some((k) => k.id === "halved")) ? "hugs" : null;
+        // What he does next, on his body as well as over his head.
+        case "gate_one":
+        case "gate_two": {
+          const next = standing(m).find((e) => (e.uid as unknown as number) === uid)?.intent;
+          return x.inCage || next == null || next.hesitate ? null : (DOORMAN_READY[next.name] ?? null);
+        }
         default:
           return null;
       }

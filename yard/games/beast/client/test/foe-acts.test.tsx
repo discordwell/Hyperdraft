@@ -14,6 +14,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { cueTiming } from "../../../../packages/shell/src/stage/timing.ts";
+import { ACT_THREE_THINGS } from "../../content/act3/things.ts";
 import { game } from "../../content/index.ts";
 import type { SignKind } from "../../mechanics/types.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
@@ -25,7 +26,7 @@ import client from "../index.tsx";
 import { castKind, makeCast } from "../skin/cast.ts";
 import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
-import { ANSWERS, FOE_ACTS, FOE_LEAD, STANCES, foeActOf, stanced, unstanced } from "../skin/foe-acts.ts";
+import { ANSWERS, DOORMAN_READY, FOE_ACTS, FOE_LEAD, STANCES, foeActOf, stanced, unstanced } from "../skin/foe-acts.ts";
 import { sceneOf } from "../table.tsx";
 
 const NAMES = [...Object.keys(FOE_ACTS), ANSWERS];
@@ -110,6 +111,18 @@ describe("how a thing stands while its rule holds it so", () => {
     expect(stance(foeFight(["clerk", "hands"], ["duck"]))).toEqual([null, null]);
     expect(stance(foeFight([{ key: "bear", in: true }, { key: "clerk", in: true }], ["duck"]))).toEqual(["hugs", null]);
     expect(stance(foeFight([{ key: "bear", in: true }, "clerk"], ["duck"]))).toEqual([null, null]);
+  });
+
+  // 2026-12-22: only the signs over the Doorman's head said what he does next; he stood the same before a small hit and his hardest.
+  it("says the Doorman's next move, in both his forms, and nothing once he is in the cage", () => {
+    for (const k of ["gate_one", "gate_two"] as const) {
+      const { opener, moves } = ACT_THREE_THINGS[k];
+      for (const m of [...(opener ?? []), ...moves]) {
+        expect(DOORMAN_READY[m.name], m.name).toBeDefined();
+        expect(stance(foeFight([{ key: k, move: m.name }], ["duck"])), m.name).toEqual([DOORMAN_READY[m.name]]);
+      }
+    }
+    expect(stance(foeFight([{ key: "gate_two", in: true, move: "Every Door at Once" }], ["duck"]))).toEqual([null]);
   });
 
   it("is as big as the push its rule has given it", () => {

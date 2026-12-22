@@ -167,8 +167,30 @@ export const STANCES = {
   hides: (t: number): FoePose => ({ up: 0.34 * ease(t, 0, 320) + 0.01 * sin(t / 420), tall: 1 - 0.36 * ease(t, 0, 320), wide: 1 - 0.26 * ease(t, 0, 320), tip: 0.03 * sin(t / 700) }),
   // The Head of the Table sits up with its gavel in the air while he can aim no card (its arm is act2.ts's).
   order: (t: number): FoePose => ({ tall: 1 + 0.05 * ease(t, 0, 300) }),
+  // The Doorman in both forms, before each of his moves (`DOORMAN_READY`): his limbs, his doors and his bell are doorman.ts's.
+  bows: (t: number): FoePose => ({ tip: 0.06 * ease(t, 0, 360), tall: 1 - 0.04 * ease(t, 0, 360) }),
+  flaps: (t: number): FoePose => ({ tip: 0.05 * ease(t, 0, 300) + 0.03 * sin(t / 100) * ease(t, 200, 400) }),
+  winds: (t: number): FoePose => ({ tip: -0.17 * ease(t, 0, 360) + 0.012 * sin(t / 30) * ease(t, 300, 500), across: 0.09 * ease(t, 0, 360), tall: 1 + 0.09 * ease(t, 0, 360) }),
+  rings: (t: number): FoePose => ({ tip: 0.05 * sin(t / 110) * ease(t, 100, 400), tall: 1 + 0.05 * ease(t, 0, 300) }),
+  reaches: (t: number): FoePose => ({ tip: 0.13 * ease(t, 0, 360) + 0.02 * sin(t / 300), across: -0.05 * ease(t, 0, 360) }),
+  opens: (t: number): FoePose => ({ tip: -0.05 * ease(t, 0, 360), wide: 1 + 0.07 * ease(t, 0, 360), tall: 1 - 0.05 * ease(t, 0, 360) }),
 } as const;
 export type Stance = keyof typeof STANCES;
+/**
+ * How the Doorman stands before each move of his two forms, by its name (content/act3/things.ts), so his body says what
+ * comes next: a bow, his door flapping, his bell, three gloves up, his little door open for whoever comes in, or, before
+ * his hardest hit, his door pulled shut and all of him leaning back from it.
+ */
+export const DOORMAN_READY: Readonly<Record<string, Stance>> = {
+  "After You": "bows",
+  "Mind the Door": "flaps",
+  "Closing Time": "winds",
+  "Ring for Service": "rings",
+  "Past, Present, Future": "reaches",
+  "Key to Every Lock": "opens",
+  "All Doors Open": "opens",
+  "Every Door at Once": "winds",
+};
 /** A thing's art key as it stands, and back: the figure alone, and how it stands. */
 export const stanced = (key: string, stance: Stance | null): string => (stance === null ? key : `${key}+${stance}`);
 export const unstanced = (key: string): readonly [key: string, stance: Stance | null] => {
