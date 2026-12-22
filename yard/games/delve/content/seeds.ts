@@ -38,8 +38,8 @@ export type Partner = { readonly card: KindKey; readonly says: string };
  */
 export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = {
   drive: [
-    { card: "heaped", says: "Every Cairn standing is another blow, and this one counts as two." },
-    { card: "waymark", says: "The Waymark lights the room, and each Cairn adds a blow." },
+    { card: "heaped", says: "Heaped Cairn counts as two, so Drive Home hits four times." },
+    { card: "waymark", says: "The Waymark lights the room, and Drive Home hits twice." },
     { card: "cairn", says: "One Cairn standing makes it two blows, and two make it four." },
   ],
   fold: [
