@@ -167,9 +167,9 @@ def _charge(f, me):
             f.for_now(p, 2)
 
 
-_trader("Charging Bull", 4, 4, 5, 3, "When it attacks, the Traders with Debt beside it get +2 Attack this turn.", BULL,
+_trader("Charging Bull", 4, 5, 5, 3, "When it attacks, the Traders with Debt beside it get +2 Attack this turn.", BULL,
         attacks=_charge)
-_trader("Unicorn", 5, 2, 5, 8, "", BULL)
+_trader("Unicorn", 5, 2, 6, 8, "", BULL)
 
 
 def _moon(f, me, aims):
@@ -349,7 +349,7 @@ _trader("Golden Goose", 3, 1, 5, 1, "When your turn ends and you have no Debt, d
         turn_end=lambda f, me: None if _owes(f, me.seat) else f.draw(me.seat))
 _trader("Fat Cat", 4, 4, 5, 0, "When your turn ends and you have no Debt, gain 2 Capital.", CAT,
         turn_end=lambda f, me: None if _owes(f, me.seat) else f.gain(me.seat, 2, me.id))
-_trader("Hawk", 4, 3, 3, 1, "The Rate is 1 higher.", CAT, (SLIPS,), rate=lambda f, me, seat: 1)
+_trader("Hawk", 4, 4, 3, 1, "The Rate is 1 higher.", CAT, (SLIPS,), rate=lambda f, me, seat: 1)
 _trader("Landlord", 4, 3, 6, 1, "What they pay on their Debt, you gain.", CAT,
         paid=lambda f, me, seat, n: f.gain(me.seat, n, me.id) if seat != me.seat else None)
 _fixture("Trust Fund", 2, "Your Traders without Debt have +1/+1.", CAT,
@@ -363,8 +363,8 @@ def _clean(f: Floor, seat: int) -> int:
 _order("Dividend", 2, "Draw a card for each Trader of yours without Debt, 3 at most.",
        lambda f, me, aims: f.draw(me.seat, min(3, _clean(f, me.seat))), CAT,
        aim=lambda f, seat: _nobody if _clean(f, seat) else [])
-_trader("Elephant", 8, 7, 8, 0, "Costs 1 less for each Trader of yours without Debt.", CAT, (TRAMPLES,),
-        price=lambda f, seat: 8 - _clean(f, seat))
+_trader("Elephant", 7, 7, 8, 0, "Costs 1 less for each Trader of yours without Debt.", CAT, (TRAMPLES,),
+        price=lambda f, seat: 7 - _clean(f, seat))
 
 
 
@@ -491,7 +491,7 @@ _order("Chapter Eleven", 2, "A Trader of yours starts over, as if it just came. 
 
 # ---------------------------------------------------------------- Quick Money: one fast attacker
 
-_trader("Hare", 1, 2, 1, 0, "", HARE, (FAST,))
+_trader("Hare", 1, 2, 2, 0, "", HARE, (FAST,))
 _trader("Hummingbird", 2, 2, 1, 1, "", HARE, (SLIPS,))
 
 
@@ -508,7 +508,7 @@ def _wolf(f, me):
         f.for_now(me, 3)
 
 
-_trader("Lone Wolf", 3, 3, 4, 2, "When it attacks alone, it gets +3 Attack this turn.", HARE, attacks=_wolf)
+_trader("Lone Wolf", 3, 4, 4, 2, "When it attacks alone, it gets +3 Attack this turn.", HARE, attacks=_wolf)
 _trader("Cheetah", 4, 4, 3, 3, "When it takes Capital, draw a card.", HARE, (FAST,),
         hits=lambda f, me, n: f.draw(me.seat))
 
@@ -661,9 +661,9 @@ DECKS: dict[str, dict[str, int]] = {
     "Bear Raid": {"Bear Cub": 2, "Weasel": 2, "Hedgehog": 2, "Bloodhound": 2, "Grizzly": 2, "Black Swan": 2, "Toxic Loan": 2,
                   "Margin Call": 2, "Downgrade": 2, "Rate Hike": 2, "Compound Interest": 2, "Bear Market": 2, "Foreclose": 2,
                   "Short Sale": 2, "Forced Sale": 2},
-    "Old Money": {"Squirrel": 2, "Groundhog": 2, "Cash Cow": 2, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2, "Landlord": 2,
+    "Old Money": {"Squirrel": 2, "Hedgehog": 1, "Cash Cow": 2, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2, "Landlord": 2,
                   "Elephant": 2, "Piggy Bank": 2, "Trust Fund": 2, "Monopoly": 1, "Dividend": 2, "Hot Tip": 2, "Short Sale": 2,
-                  "Forced Sale": 2, "Crash": 1},
+                  "Forced Sale": 2, "Crash": 2},
     "Vulture Fund": {"Cockroach": 2, "Lemmings": 2, "Vulture": 2, "Hyena": 2, "Magpie": 2, "Zombie Company": 2,
                      "Phoenix": 2, "Night Owl": 2, "Dead Cat Bounce": 2, "Default": 2, "Chapter Eleven": 2, "Estate Sale": 2,
                      "Crash": 2, "Short Sale": 2, "Forced Sale": 2},
