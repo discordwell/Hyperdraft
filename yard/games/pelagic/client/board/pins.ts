@@ -67,7 +67,7 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
       const a = body(x.who);
       if (a === null) continue;
       if (!x.hers) {
-        out.set(`meal:${x.who}`, { x: a.x - lerp(a.w, a.h, clamp(a.lie)) * 0.5 - 28 / m.k, y: a.y, fade: a.fade });
+        out.set(`meal:${x.who}`, { x: a.x - lerp(a.w, a.h, clamp(a.lie)) * 0.5 - 28 / m.k, y: a.y + (m.phone ? 13 : 8) / m.k, fade: a.fade });
         continue;
       }
       const to = jawsOf({ ...c, f: -1 });

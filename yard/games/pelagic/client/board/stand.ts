@@ -32,11 +32,12 @@ export const backOf = (m: Measure): Pt => ({ x: m.hunter.x + 24, y: m.hunter.y -
 
 type Homed = Pick<Kin, "uid" | "does" | "tapped" | "art" | "then"> & { readonly view: Pick<Kin["view"], "growth"> };
 /**
- * Whether a phone has no room under its life for the hunter's rule in words: his kin stand there, or will. It is one row at
+ * Whether a phone has no room under its life for the hunter's rule in words: his kin stand there, or will, or it is a boss's
+ * and says what comes later too. It is one row at
  * the top of the water then, of what is so now (kin and their numbers stood under the whole of it, the Hooded Seal's page, 2026-12-22).
  */
 export const folds = (b: Pick<Board, "kin" | "comes" | "hunter">, m: Measure): boolean =>
-  m.phone && b.hunter !== null && b.hunter.own !== null && !atTheTop(b.hunter) && (b.kin.length + b.comes.length > 0 || b.hunter.own.word === "barrels");
+  m.phone && b.hunter !== null && b.hunter.own !== null && !atTheTop(b.hunter) && (b.kin.length + b.comes.length > 0 || b.hunter.boss || b.hunter.own.word === "barrels");
 
 /** Whether kin that rest stand in the lower water on a desk: the hunter's own rule is written over them, under its life. */
 export const lowKin = (b: Pick<Board, "hunter">): boolean => b.hunter !== null && b.hunter.own !== null;

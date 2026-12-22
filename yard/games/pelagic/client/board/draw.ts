@@ -21,7 +21,7 @@ import { paintBoarding, paintPale } from "./skin-pale.ts";
 import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-boss.ts";
 import { paintBottomOver, paintBottomUnder } from "./skin-bottom.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
-import { buttonAt, homes, isUnder, postOf, struckAt, width } from "./stand.ts";
+import { buttonAt, homes, isUnder, postOf, struckAt, width, folds } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
 
@@ -488,7 +488,9 @@ function ink(g: G, s: Scene): void {
 /** What each blow takes, as it lands: over everything. */
 function losses(g: G, s: Scene): void {
   const px = Math.max(34, 22 / s.m.k);
-  for (const d of s.drops) loss(g, d.x, d.y, d.s, px, d.good ? WATER.foeLoss : LOSS, d.age / 1.1);
+  // On a phone that writes a rule along the top of the water, none goes up behind that.
+  const top = folds(s.board, s.m) ? 58 + px * 0.5 + 24 / s.m.k : 0;
+  for (const d of s.drops) loss(g, d.x, Math.max(top, d.y), d.s, px, d.good ? WATER.foeLoss : LOSS, d.age / 1.1);
 }
 
 /** What an Act does, for its button's picture. */
