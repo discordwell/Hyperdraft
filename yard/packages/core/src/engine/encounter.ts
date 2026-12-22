@@ -19,7 +19,7 @@ import { noStatuses, statusTableOf } from "../statuses.ts";
 import { caseDef, defOf, enemyDef, encSim, faceOf, momentOf, touchable } from "./lookup.ts";
 import { effectiveCase, enemyMaxHp } from "../run/difficulty.ts";
 import { closeCase } from "../run/rewards.ts";
-import { formDrawPile, removeFromHand, toDiscard, toDrawTop, toExhausted, toHandOrDiscard, usedUpAsPlayed } from "./zones.ts";
+import { formDrawPile, removeFromHand, toDiscard, toDrawTop, toExhausted, toHandOrDiscard, usedUpAsPlayed, turnUp } from "./zones.ts";
 import { runEffect, drive, runPushed } from "./interpreter.ts";
 import { fireHook, staticTotal } from "./triggers.ts";
 import { markMargin } from "./forks.ts";
@@ -160,6 +160,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   if (def.tier === "normal" && def.enemies.length > 0 && joins !== undefined && run.flags.includes(joins.flag)) newEnemy(es, joins.enemy, { origin: "joined" as EnemyOrigin, cast: null, ownStep: null, from: null });
   lendCaseCards(es);
   formDrawPile(es);
+  turnUp(es);
   setRack(es);
   initEncMech(es);
   fireHook(es, { on: "encounterStart" });

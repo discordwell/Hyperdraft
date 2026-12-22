@@ -239,6 +239,9 @@ const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // A drip bottle.
   numb:
     '<path d="M9.4 1.8 H14.6 V5.4 H13.8 V7.6 C16.6 8.6 18.4 10.8 18.4 13.6 V20 C18.4 21.3 17.4 22.2 16.2 22.2 H7.8 C6.6 22.2 5.6 21.3 5.6 20 V13.6 C5.6 10.8 7.4 8.6 10.2 7.6 V5.4 H9.4 Z"/>',
+  // A shut eye, its lashes down.
+  asleep:
+    '<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M2.6 9.4 C6 14.6 18 14.6 21.4 9.4 M12 13.4 V18 M6.6 12.2 L4.4 16 M17.4 12.2 L19.6 16"/>',
   keep_her_alive:
     '<path fill-rule="evenodd" d="M12 1.6 A10.4 10.4 0 1 0 12 22.4 A10.4 10.4 0 1 0 12 1.6 Z M12 4 A8 8 0 1 1 12 20 A8 8 0 1 1 12 4 Z"/>' +
     '<path d="M12 17.6 C8.4 14.8 6.6 12.8 6.6 10.6 C6.6 8.8 7.9 7.6 9.4 7.6 C10.5 7.6 11.5 8.2 12 9.2 C12.5 8.2 13.5 7.6 14.6 7.6 C16.1 7.6 17.4 8.8 17.4 10.6 C17.4 12.8 15.6 14.8 12 17.6 Z"/>',

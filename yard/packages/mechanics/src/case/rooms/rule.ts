@@ -20,8 +20,8 @@ export type CaseRoom = { readonly says?: Says; readonly gold?: GoldForSymbols; r
  * A rule one fight has. `id` is the name its case gives it. What it hears and what it may say are the module contract's
  * own (core mechanic.ts, where each is described), handed on by ../module.ts for the fight that names it: one more of the
  * contract's is one more line there. What it has to remember through the fight it keeps with `keep` and reads as `s`, null
- * until then. `observe` is what the screens need to show of it (the observation's `mech.case.now`), and `narrate` says
- * that in the text game.
+ * until then. `observe` is what the screens need to show of it (the observation's `mech.case.now`; a `left: { n, of }`
+ * in it is drawn as pips beside the short rule), and `narrate` says that in the text game.
  */
 export type RoomRule<S extends Json = Json> = {
   readonly id: string;

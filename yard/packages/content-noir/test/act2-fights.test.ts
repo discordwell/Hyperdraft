@@ -74,9 +74,9 @@ describe("Soldier Dace", () => {
   it("feels your first hit in a turn, and 1 from every other, until he is told", () => {
     expect(traits(s, "soldier_dace")).toEqual(["first_blow"]);
     const t = play(noir, s, 1, 1);
-    expect(hpOf(t, "soldier_dace")).toBe(94);
+    expect(hpOf(t, "soldier_dace")).toBe(74);
     expect(traits(t, "soldier_dace")).toEqual(["numb"]);
-    expect(hpOf(play(noir, t, 2, 1), "soldier_dace")).toBe(93);
+    expect(hpOf(play(noir, t, 2, 1), "soldier_dace")).toBe(73);
     // A new turn, a new first hit.
     const next = end(noir, t);
     const at = hpOf(next, "soldier_dace");
@@ -86,7 +86,7 @@ describe("Soldier Dace", () => {
   it("feels every hit once the second step is full", () => {
     const told = edit(s, (x) => { for (const b of enc(x).progress.beats.slice(0, 2)) for (const st of b.steps) (st as { filled: boolean }).filled = true; });
     expect(traits(told, "soldier_dace")).toEqual([]);
-    expect(hpOf(play(noir, play(noir, told, 1, 1), 2, 1), "soldier_dace")).toBe(88);
+    expect(hpOf(play(noir, play(noir, told, 1, 1), 2, 1), "soldier_dace")).toBe(68);
   });
 
   it("closes the case when he goes down, whatever anybody has found out", () => {
@@ -109,17 +109,21 @@ describe("The Women at the Gate", () => {
 
   it("sends one man home every 2 symbols, and each man less is a box less a turn", () => {
     const t = end(noir, alone);
-    expect([here(t).length, meter(t)]).toEqual([3, 0]);
+    expect([here(t).length, meter(t)]).toEqual([3, 3]);
     const talk = view(t).hand.slice(0, 2).map((h) => h.uid as number);
     const u = end(noir, t, talk);
-    expect([here(u).length, meter(u)]).toEqual([2, 2]);
+    expect([here(u).length, meter(u)]).toEqual([2, 5]);
   });
 
   it("asks 2 more of the crate once the car is through the gate, and a stopped car goes nowhere", () => {
-    const near = edit(alone, (x) => { enc(x).progress.meter!.filled = 8; enc(x).turn = 2; for (const e of enc(x).enemies) e.justIn = false; });
+    const near = edit(alone, (x) => void (enc(x).progress.meter!.filled = 8));
     expect(caseShape(end(noir, near))[2]).toBe("0/4");
-    const stopped = edit(near, (x) => { const st = enc(x).progress.beats[0]!.steps[1]! as { filled: boolean; placed: number }; st.filled = true; st.placed = 3; });
-    expect(meter(end(noir, end(noir, stopped)))).toBeLessThanOrEqual(9);
+    // One boot more, and it stands where it is with three men on it.
+    const boots = edit(start(noir, { case: "the_women_at_the_gate", deck: Array<string>(12).fill("jab") }), (x) => { const st = enc(x).progress.beats[0]!.steps[1]! as { placed: number }; st.placed = 2; });
+    const stopped = pitch(boots, "jab");
+    expect([caseShape(stopped)[1], here(stopped).filter((e) => e === "ore_car_man").length]).toEqual(["done", 3]);
+    const at = meter(stopped);
+    expect(meter(end(noir, stopped))).toBe(at);
   });
 });
 
