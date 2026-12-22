@@ -363,6 +363,15 @@ describe("the Doorman's look into the bag", () => {
 describe("the Doorman's doors", () => {
   const nerveOf = (s: GameState, enemy: string): number => sim(s).enc.enemies.find((e) => e.enemy === enemy)!.hp;
   const second = (flags: readonly string[] = []): GameState => shutAndEnd(gateFight(flags), [ONE]).state;
+  /** Ends his second form's turns, nothing in the cage, until the first of his line has come in. */
+  const firstIn = (s: GameState): GameState => {
+    for (let turn = 0; turn < 6 && board(s).length === 1; turn++) {
+      s = structuredClone(s);
+      sim(s).run.hp = 70;
+      s = actTold(cageThese(s, []), "endTurn:press").state;
+    }
+    return s;
+  };
   /** Ends the turn with this much Block and nothing in the cage. */
   const endWith = (s: GameState, block: number) => {
     const c = cageThese(s, []);
@@ -388,10 +397,13 @@ describe("the Doorman's doors", () => {
   it("frightens his second form for each thing he let in that is shut in, and never for his own first cell", () => {
     const s = second();
     expect(nerveOf(s, CHAIN.risen)).toBe(ACT_THREE_THINGS.gate_two.nerve);
-    const called = actTold(cageThese(s, []), "endTurn:press").state;
+    const called = firstIn(s);
     expect(board(called)).toEqual([CHAIN.risen, foeId("gate_guard")]);
     const r = shutAndEnd(called, [foeId("gate_guard")]);
-    expect(nerveOf(called, CHAIN.risen) - nerveOf(r.state, CHAIN.risen)).toBe(ALL_ONE);
+    const paid = (ev: string): number => r.events.reduce((n, e) => n + (e.e === "mech" && e.ev === ev ? e.n : 0), 0);
+    expect(paid("allOne")).toBe(ALL_ONE);
+    // His fourth turn is the door that swings back on him where the Block takes it whole.
+    expect(nerveOf(called, CHAIN.risen) - nerveOf(r.state, CHAIN.risen)).toBe(ALL_ONE + paid("swung"));
   });
 
   it("takes one part of his nerve a turn from the cards at most, and says so on his plate", () => {
@@ -421,10 +433,10 @@ describe("the Doorman's doors", () => {
   it("lets a thing the run walked past in with three quarters of its nerve gone, and the yard's own two whole", () => {
     const s = second(WALKED.slice(0, 1));
     const [walked] = queueOf(joined, WALKED.slice(0, 1));
-    const first = actTold(cageThese(s, []), "endTurn:press").state;
+    const first = firstIn(s);
     const thing = sim(first).enc.enemies.find((e) => e.enemy === walked)!;
     expect(thing.hp).toBe(Math.ceil(thing.maxHp / 4));
-    const own = sim(actTold(cageThese(second(), []), "endTurn:press").state).enc.enemies.find((e) => e.enemy === OWN[0])!;
+    const own = sim(firstIn(second())).enc.enemies.find((e) => e.enemy === OWN[0])!;
     expect(own.hp).toBe(own.maxHp);
   });
 
@@ -450,6 +462,19 @@ describe("the Doorman's doors", () => {
     const round = [...t.opener!, ...t.moves, ...t.moves];
     expect(round.filter((m) => lets(m) && m.times > 1)).toEqual([]);
     expect(round.filter((m, i) => lets(m) && round[i + 1] !== undefined && lets(round[i + 1]!))).toEqual([]);
+  });
+
+  // 2026-12-22: with a guest in at the end of its first turn, decks that came with 45 health or more died on his second to
+  // fifth turn with most of his nerve up.
+  it("stands alone for his second form's first two turns, and lets the first in line in on the third", () => {
+    let s = second(WALKED.slice(0, 1));
+    const out: number[] = [];
+    for (let turn = 0; turn < 3; turn++) {
+      sim(s).run.hp = 70;
+      s = actTold(cageThese(s, []), "endTurn:press").state;
+      out.push(board(s).length);
+    }
+    expect(out).toEqual([1, 1, 2]);
   });
 
   it("is the biggest thing in his act in both forms, the second the bigger", () => {
