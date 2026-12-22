@@ -48,7 +48,7 @@ import { SEEN_LINE } from "./fight.tsx";
 import type { GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
 import { forceOf, landedIn, landedOn, landingOn, playbackOf } from "./playback.ts";
-import { DIE, isBelow } from "./skin/below/index.ts";
+import { DIE, RISE, isBelow } from "./skin/below/index.ts";
 import { FIVE_OVER, SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
 import { weightOf as sceneWeight } from "./table.tsx";
 
@@ -171,6 +171,12 @@ function endOf(e: Of<"defeated">, at: At): readonly Beat[] {
   const of = [...foesIn(at.before), ...foesIn(at.obs)].find((f) => f.uid === e.enemy)?.enemy as string | undefined;
   if (of === undefined || e.how === "fled" || at.level === "off" || !isBelow(of)) return [];
   return [{ beat: "pose", who: FIG.foe(e.enemy), pose: DIE, as: "hit", ms: END.ms }, { beat: "hold", ms: END.watched, press: "ends" }];
+}
+
+/** What comes in as the room's next wave: a Handful is what crawls together out of Brother Many, so it gets up from the floor there. */
+function comesIn(e: Of<"arrived">, at: At): readonly Beat[] {
+  const of = foesIn(at.obs).find((f) => f.uid === e.enemy)?.enemy as string | undefined;
+  return of === "handful" && at.level !== "off" ? [{ beat: "pose", who: FIG.foe(e.enemy), pose: RISE, as: "move", ms: END.ms }] : [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right" }];
 }
 
 /** A figure's weight, read where it stands: the step's first observation, then its last (a foe the step felled is gone from the last). */
@@ -442,6 +448,12 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       const by = actorAt(cue, at);
       return by === null ? [] : [stamp(FIG.foe(by), "seized")];
     }
+    case FOE_EV.ate:
+      return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "eaten")];
+    case FOE_EV.signed: {
+      const kind = KINDS[e.n];
+      return kind === undefined ? [] : [stamp(HERO, `no-${kind}`)];
+    }
     case FOE_EV.polished:
     case FOE_EV.eaten:
     case FOE_EV.freed:
@@ -513,7 +525,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
     case "hp":
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
-      return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right" }];
+      return comesIn(e, at);
     case "defeated":
       // Velvet taken by the Receiver goes down into her shadow, not off the stage as a foe that flees (LN620).
       return [...endOf(e, at), { beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && e.enemy !== velvetIn(at) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at) }];

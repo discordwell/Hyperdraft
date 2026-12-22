@@ -15,8 +15,8 @@ export type BelowId = keyof typeof BELOW;
 export const BELOW_IDS = Object.keys(BELOW) as BelowId[];
 export const isBelow = (name: string): name is BelowId => Object.hasOwn(BELOW, name);
 
-/** The move each has for its own end (beats.tsx plays it before the figure goes). */
-export const DIE = 'die';
+/** The move each has for its own end (beats.tsx plays it before the figure goes), and the same run backwards: up out of what lies on the floor. */
+export const DIE = 'die', RISE = 'rise';
 
 /** One of them as the cast holds a figure: feet on the ground, one unit tall at rest. It stays as it fell once it has died. */
 export function belowRig(key: string, id: BelowId, rank: number) {
@@ -31,12 +31,13 @@ export function belowRig(key: string, id: BelowId, rank: number) {
   };
   const animate = (time: number, attack: number, hit: number, act?: { readonly name: string; readonly at: number } | null) => {
     if (act?.name === DIE) { dead = true; show(time, 0, 0, act.at); return; }
+    if (act?.name === RISE) { show(time, 0, 0, 1-ease(0, 1, act.at)); return; }
     show(time, dead ? 0 : attack, dead ? 0 : hit, dead ? 1 : 0);
   };
   const pose = (move: Move, t: number, a = +(move === 'attack'), h = +(move === 'hit')) => show(t, a, h, move === 'defeat' ? 1 : 0);
   animate(0, 0, 0);
   // Its place at rest: what moves in a shader has no box of its own.
   const rest = new T.Box3(new T.Vector3(-.4, -.5, -.3), new T.Vector3(.4, .5, .3));
-  return { root, pose, animate, plays: (name: string) => name === DIE, rest };
+  return { root, pose, animate, plays: (name: string) => name === DIE || name === RISE, rest };
 }
 export { ease };

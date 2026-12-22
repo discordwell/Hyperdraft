@@ -86,7 +86,7 @@ export function habitsAtTurnEnd(es: EncSim, s: LineState): void {
   const uid = es.enc.piles.hand.at(-1)!.uid;
   toExhausted(es, uid);
   s.seized.push({ by: e.by as number, uid: e.uid });
-  emitMech(es, LINE, FOE_EV.ate, e.uid, () => `${foeName(es, e.by)} eats ${defOf(es.game, es.run, uid).name}.`);
+  emitMech(es, LINE, FOE_EV.ate, e.uid, () => `${foeName(es, e.by)} eats ${defOf(es.game, es.run, uid).name}.`, { foe: e.by });
 }
 
 /** The kind with the most in `bar`, the first of the kinds where two are level; null where it holds none. */
