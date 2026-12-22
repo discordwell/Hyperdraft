@@ -21,7 +21,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
   /** The eighteen places on her deck, drawn on her, so that they go and turn with her. loads: [{ side, cells, on, fires }] as `see` gives them. */
   function slots(me, loads, { lost = {}, hits = {}, hot = null, open = null, over = null, quiet = false } = {}) {
     // A side that fires before they do has nothing left to be hit.
-    const p = sc.deck, y = sc.UP + 0.6, out = (s) => (me.early && s.fires ? 0 : lost[s.side] ?? 0); p.clear()
+    const p = sc.deck, y = sc.UP + 0.6, out = (s) => (s.early ? 0 : lost[s.side] ?? 0); p.clear()
     loads.forEach((s, i) => {
       const here = me.sides[i].cells.map((c) => sc.g.spin(sub(c, me.at), -me.face)), ready = s.on.filter((c) => !c.fresh && !c.mute).length, full = ready >= here.length, can = open?.has(s.side), aim = over === s.side
       // A side that is told to fire has room again: what is laid there now lies over what will be gone.
@@ -120,7 +120,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     // What lies under her at the end of the turn before is told a row earlier, unless this very swing brings her over it.
     const mine = (h) => h.to === 'me' && h.full, bumps = t?.bumps.filter(mine) ?? [], run = [...(d.wheel === null ? [] : d.crash.filter((h) => !told.has(h.by))), ...bumps.filter((h) => h.who && h.who !== 'torpedo')], hits = [...(t?.shots.flatMap((s) => (s.guns ? [] : s.hits.filter(mine))) ?? []), ...bumps.filter((h) => !h.who || h.who === 'torpedo')]
     const at = [...new Set(hits.filter((h) => !h.guard).map((h) => h.side))], aims = new Set(hits.map((h) => h.by)), list = d.V.foes.map((b) => ({ b, on: d.before[b.id] ?? [] })).sort((p, q) => q.on.length - p.on.length || q.b.hull - p.b.hull)
-    const who = ({ b, on }) => { const no = d.shut?.[b.id] ?? [], can = on.filter((n) => !no.includes(n)); return `<li class="${can.length > 1 ? 'two' : on.length ? '' : 'none'}"><b>${b.hull}</b>${name(b.kind)}<span>${can.length ? beside(can) : no.length ? 'cannot be hurt there' : 'before no side'}</span></li>` }
+    const who = ({ b, on }) => { const no = d.shut?.[b.id] ?? [], can = on.filter((n) => !no.includes(n)); return `<li class="${can.length > 1 ? 'two' : on.length ? '' : 'none'}"><b>${b.hull}</b>${name(b.kind)}<span>${can.length ? beside(can) : no.length ? 'safe: it points there' : 'before no side'}</span></li>` }
     // a swing that costs nothing: who lies under it and has not hit her
     const all = (d.wheel === null ? t?.events : d.events) ?? [], free = all.filter((e) => e.t === 'hit' && e.by === 'hull' && !all.some((h) => h.to === 'me' && h.who && h.by === e.to)).map((e) => (d.wheel === null ? d.V : D?.[0]?.V)?.foes.find((b) => b.id === e.to)).filter(Boolean)
     // what goes back to those that fired it
