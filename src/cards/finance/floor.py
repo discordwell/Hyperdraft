@@ -195,8 +195,7 @@ _order("Bailout", 2, "Wipe out all your Debt.", _bailout, BULL, aim=lambda f, se
 
 
 TOO_BIG = 8
-_fixture("Too Big to Fail", 2, f"While you have {TOO_BIG} Debt or more, your Rate is 0 and none of it falls due.", BULL,
-         bails=lambda f, me, debt: debt >= TOO_BIG,
+_fixture("Too Big to Fail", 2, f"While you have {TOO_BIG} Debt or more, your Rate is 0.", BULL,
          rate=lambda f, me, seat: -99 if seat == me.seat and f.seats[seat].debt >= TOO_BIG else 0)
 
 
@@ -291,11 +290,11 @@ _order("Downgrade", 1, "A Trader has 3 less Attack and no more Credit, for good.
 
 def _compound(f, me):
     for p in f.seats[_foe(me)].floor:
-        if p.spent:
+        if not p.debt:
             f.indebt(p, 1)
 
 
-_fixture("Compound Interest", 2, "When your turn starts, each of their spent Traders gets 1 Debt and no Cash.", BEAR,
+_fixture("Compound Interest", 2, "When your turn starts, each of their Traders without Debt gets 1, and no Cash.", BEAR,
          turn_start=_compound)
 _fixture("Bear Market", 2, "Their Traders without Debt have 2 less Attack.", BEAR,
          aura=lambda f, me, p: (-2, 0) if p.seat != me.seat and not p.debt else (0, 0))
@@ -354,7 +353,8 @@ _trader("Golden Goose", 3, 1, 5, 1, "When your turn ends and you have no Debt, d
 _trader("Fat Cat", 4, 4, 5, 0, "When your turn ends and you have no Debt, gain 3 Capital.", CAT,
         turn_end=lambda f, me: None if _owes(f, me.seat) else f.gain(me.seat, 3, me.id))
 _trader("Hawk", 4, 4, 3, 1, "The Rate is 1 higher.", CAT, (SLIPS,), rate=lambda f, me, seat: 1)
-_trader("Landlord", 3, 2, 5, 1, "What they pay on their Debt, you gain.", CAT,
+_trader("Landlord", 3, 2, 5, 1, "Their Rate is at least 1. What they pay on their Debt, you gain.", CAT,
+        rate_least=lambda f, me, seat: int(seat != me.seat),
         paid=lambda f, me, seat, n: f.gain(me.seat, n, me.id) if seat != me.seat else None)
 _fixture("Trust Fund", 2, "Your Traders without Debt have +1/+1.", CAT,
          aura=lambda f, me, p: (1, 1) if p.seat == me.seat and not p.debt else (0, 0))
@@ -371,14 +371,16 @@ _trader("Elephant", 7, 7, 8, 0, "Costs 1 less for each Trader of yours without D
         price=lambda f, seat: 7 - _clean(f, seat))
 
 
-
-def _monopoly(f, me):
-    if len(f.seats[me.seat].floor) >= MONOPOLY and not f.seats[_foe(me)].floor:
-        f.win(me.seat, "Monopoly")
+RENT = 1
 
 
-MONOPOLY = 3
-_fixture("Monopoly", 3, f"When your turn starts and you have {MONOPOLY} Traders or more and they have none, you win.", CAT, turn_start=_monopoly)
+def _rent(f, me, attacker):
+    if attacker.seat != me.seat:
+        f.lose(attacker.seat, RENT, "rent", me.id)
+        f.gain(me.seat, RENT, me.id)
+
+
+_fixture("Monopoly", 3, f"Whenever one of their Traders attacks, they pay you {RENT} Capital.", CAT, any_attacks=_rent)
 
 # ---------------------------------------------------------------- Vulture Fund: your dead pay
 
@@ -420,7 +422,8 @@ def _magpie(f, me, aims):
 
 _trader("Magpie", 2, 2, 2, 1, "Once a turn: another Trader of yours dies and you draw a card.", VULTURE,
         use=_magpie, use_aim=lambda f, seat, me: [(p.id,) for p in f.seats[seat].floor if p is not me])
-_trader("Zombie Company", 4, 3, 4, 6, "When it dies you do not pay its Debt.", VULTURE, (DEFAULTS,))
+_trader("Zombie Company", 4, 3, 4, 6, "When it dies, they pay its Debt.", VULTURE, (DEFAULTS,),
+        dies=lambda f, me, debt: f.lose(_foe(me), debt, "zombie", me.id))
 
 
 def _bounce_aim(f, seat):
@@ -665,8 +668,8 @@ DECKS: dict[str, dict[str, int]] = {
     "Bear Raid": {"Bear Cub": 2, "Weasel": 2, "Hedgehog": 2, "Bloodhound": 2, "Grizzly": 2, "Black Swan": 2, "Toxic Loan": 2,
                   "Margin Call": 2, "Downgrade": 2, "Rate Hike": 2, "Compound Interest": 2, "Bear Market": 2, "Foreclose": 2,
                   "Short Sale": 2, "Forced Sale": 2},
-    "Old Money": {"Squirrel": 2, "Hedgehog": 1, "Cash Cow": 2, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2, "Landlord": 2,
-                  "Elephant": 2, "Piggy Bank": 2, "Trust Fund": 2, "Monopoly": 1, "Dividend": 2, "Hot Tip": 2, "Short Sale": 2,
+    "Old Money": {"Squirrel": 2, "Cash Cow": 2, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2, "Landlord": 2,
+                  "Elephant": 2, "Piggy Bank": 2, "Trust Fund": 2, "Monopoly": 2, "Dividend": 2, "Hot Tip": 2, "Short Sale": 2,
                   "Forced Sale": 2, "Crash": 2},
     "Vulture Fund": {"Cockroach": 2, "Lemmings": 2, "Vulture": 2, "Hyena": 2, "Magpie": 2, "Zombie Company": 2,
                      "Phoenix": 2, "Night Owl": 2, "Dead Cat Bounce": 2, "Default": 2, "Chapter Eleven": 2, "Estate Sale": 2,

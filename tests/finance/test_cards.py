@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.cards.finance.floor import DECKS, MONOPOLY, TOO_BIG
+from src.cards.finance.floor import DECKS, RENT, TOO_BIG
 from src.engine import finance_core as C
 from src.engine.finance_core import CARDS
 from tests.finance.table import at, attack, capital, do, hand, size, table
@@ -153,15 +153,6 @@ def test_too_big_to_fail():
     assert capital(f)[0] == 30
 
 
-def test_too_big_to_fail_pays_what_falls_due():
-    f = table(["Too Big to Fail", ("Unicorn", TOO_BIG), ("Hare", 2)], hand=["Forced Sale", "Forced Sale"])
-    assert f.due(0) == 2
-    do(f, "play", "Forced Sale", "Unicorn")
-    assert capital(f)[0] == 30
-    do(f, "play", "Forced Sale", "Hare")
-    assert capital(f)[0] == 28
-
-
 def test_buyout():
     f = table(theirs=[("Grizzly", 1)], hand=["Buyout"])
     do(f, "play", "Buyout", "Grizzly")
@@ -221,11 +212,10 @@ def test_downgrade():
 
 
 def test_compound_interest():
-    f = table(["Compound Interest"], [("Fox", 1), "Hare"], tape=[0, 0, 0, 0])
+    f = table(["Compound Interest", "Dove"], [("Fox", 1), "Hare"], tape=[0, 0, 0, 0])
     do(f, "end")
-    attack(f, "Fox")
     do(f, "end")
-    assert at(f, "Fox").debt == 2 and at(f, "Hare").debt == 0 and f.seats[1].cash == f.seats[1].cash_most
+    assert [at(f, name).debt for name in ("Fox", "Hare", "Dove")] == [1, 1, 0] and f.seats[1].cash == f.seats[1].cash_most
 
 
 def test_bear_market():
@@ -307,6 +297,13 @@ def test_landlord():
     assert capital(f) == (26, 34)
 
 
+def test_landlord_on_a_free_day():
+    f = table([("Fox", 2), "Too Big to Fail", ("Unicorn", TOO_BIG)], ["Landlord", ("Hare", 1)], tape=[0, 0, 0, 0])
+    assert (f.rate(0), f.rate(1)) == (1, 0)
+    do(f, "end")
+    assert capital(f) == (30 - 2 - TOO_BIG, 30 + 2 + TOO_BIG)
+
+
 def test_trust_fund():
     f = table(["Trust Fund", ("Fox", 1), "Hare"])
     assert size(f, "Fox") == (CARDS["Fox"].attack + 1, CARDS["Fox"].health)
@@ -325,10 +322,15 @@ def test_elephant():
 
 
 def test_monopoly():
-    for mine, theirs, winner in (([], MONOPOLY, 1), (["Fox"], MONOPOLY, None), ([], MONOPOLY - 1, None)):
-        f = table(mine, ["Monopoly"] + ["Hare"] * theirs)
-        do(f, "end")
-        assert f.winner == winner
+    f = table(["Fox", "Hare", "Hedgehog"], theirs=["Monopoly"])
+    before = capital(f)
+    attack(f, "Fox", "Hare")
+    paid = 2 * RENT
+    dealt = CARDS["Fox"].attack + CARDS["Hare"].attack
+    assert capital(f) == (before[0] - paid, before[1] + paid - dealt)
+    f = table(["Fox", "Monopoly"])
+    attack(f, "Fox")
+    assert capital(f)[0] == before[0]
 
 
 # ---------------------------------------------------------------- Vulture Fund
@@ -369,7 +371,7 @@ def test_magpie():
 def test_zombie_company():
     f = table([("Zombie Company", 5)], hand=["Forced Sale"])
     do(f, "play", "Forced Sale", "Zombie Company")
-    assert at(f, "Zombie Company") is None and capital(f) == (30, 30)
+    assert at(f, "Zombie Company") is None and capital(f) == (30, 25)
 
 
 def test_dead_cat_bounce():
