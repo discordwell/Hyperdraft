@@ -20,6 +20,7 @@ import { driveTimes, foldGives, goesBeside, perCount, temperTiers, toppleHits } 
 import { courseTuning } from "./tuning.ts";
 import { faceTiers, keptData } from "./keepsakes.ts";
 import { amountAt, digAt, idleAt, sizeAt } from "./tiers.ts";
+import { WHO_WORDS } from "./who.ts";
 
 /** A tier's name: wood to roots-metal, then "roots-metal +N" past it. */
 export function tierName(tier: number): string {
@@ -29,10 +30,6 @@ export function tierName(tier: number): string {
 /** The place's name as the screen says it, by its key (`fell` is the meadow, `salt` the caves, `hall` the Old Country). */
 export const PLACE_NAMES: Readonly<Record<Place, string>> = { fell: "the meadow", salt: "the caves", hall: "the Old Country" };
 
-const WHO_WORDS: Readonly<Record<Who, string>> = { front: "", farthest: "the farthest foe ", every: "every foe ", lit: "every lit foe ", night: "every night thing ", arrived: "every foe that came in this fight " };
-const whoFor = (who: Who): string => WHO_WORDS[who];
-/** The foes a card names, as the object of a sentence ("hits the front foe for ..."). */
-const whoObject = (who: Who): string => whoFor(who).trim() || "the front foe";
 export const tiers = (n: number): string => (n === 1 ? "a tier" : `${n} tiers`);
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const NUMBER_WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight"] as const;
@@ -105,7 +102,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
     case "hit":
       // A3 r1 S38: what a hit deals past its foe's health goes on to the foe behind (Crowbar).
       // A3 r2 (the true-text C8): it carries what is past health and Guard, foe after foe.
-      return `hit ${whoObject(op.who)} for ${n(op.size)}${op.perStatus === undefined ? "" : `, and for ${n(op.perStatus.per)} more for each ${statusName(op.perStatus.status)} it holds`}${op.overflow === undefined ? "" : `. What it deals past that foe's health and Guard hits the next foe${op.overflow === 1 ? "" : ` ${timesWord(op.overflow)} as hard`}, and so on`}${op.refires === true ? `. If that fells it, ${say.name === undefined ? "this card" : `the ${say.name}`} fires again` : ""}`;
+      return `hit ${WHO_WORDS[op.who]} for ${n(op.size)}${op.perStatus === undefined ? "" : `, and for ${n(op.perStatus.per)} more for each ${statusName(op.perStatus.status)} it holds`}${op.overflow === undefined ? "" : `. What it deals past that foe's health and Guard hits the next foe${op.overflow === 1 ? "" : ` ${timesWord(op.overflow)} as hard`}, and so on`}${op.refires === true ? `. If that fells it, ${say.name === undefined ? "this card" : `the ${say.name}`} fires again` : ""}`;
     case "hitStanding": {
       // T3 round 5 (promise 25; synthesis 2.4, section 3): its count is the Cairns standing as it fires. A3 r1 B2 and the
       // true-text judge's T5: its hits are separate, so it says one hit's size and how many it makes (1, 2, 4, 7, 11 for
@@ -114,7 +111,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
         const s = standingWith(op.count, k);
         return driveTimes(op, s.c, s.data);
       };
-      return `hit ${whoObject(op.who)} for ${n(op.size)} ${timesWord(times(0))}, or more with ${FED_WORDS[op.count][1]} standing: ${times(1)} hits with one, ${times(2)} with two, ${times(3)} with three, ${times(4)} with four, and more after`;
+      return `hit ${WHO_WORDS[op.who]} for ${n(op.size)} ${timesWord(times(0))}, or more with ${FED_WORDS[op.count][1]} standing: ${times(1)} hits with one, ${times(2)} with two, ${times(3)} with three, ${times(4)} with four, and more after`;
     }
     case "hitPer": {
       // A3 r1 S15b: `per` may be a Size at the card's tier, and every count but a spike's own is said by ops/counts.ts.
@@ -122,15 +119,15 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // A3 r2 (the true-text C3): one hit of the count times its size, said as one hit, since a rider reads each hit.
       // One that climbs says its first three counts, as the Fold and Drive Home do.
       const each = op.climbs === true ? `${perCount(op, 1, per)} with one${op.burns === true ? "" : ` ${countWords(op.count)}`}, ${perCount(op, 2, per)} with two, ${perCount(op, 3, per)} with three, and more after` : `${per} for each ${countWords(op.count)}`;
-      if (op.count !== "own") return `${op.after === true ? "after this Work, " : ""}${op.burns === true ? "blow up its ore: " : ""}hit ${whoObject(op.who)}${op.climbs === true ? "" : " once,"} for ${each}${op.count === "oreBeyond" ? `. ${ORE_BEFORE}` : ""}`;
+      if (op.count !== "own") return `${op.after === true ? "after this Work, " : ""}${op.burns === true ? "blow up its ore: " : ""}hit ${WHO_WORDS[op.who]}${op.climbs === true ? "" : " once,"} for ${each}${op.count === "oreBeyond" ? `. ${ORE_BEFORE}` : ""}`;
       // A spike that grows (Light the Room, Struck Lode): its hit at each fire, as a person counts them (T7-spike-words:
       // "It hits harder every time it fires", not "its number", which no card shows as a thing).
       // A3 r1 (LN159: Struck Lode's words were 58, over the 40 a card holds): its first hit and what each fire adds.
       if (say.spike && say.grows > 0) {
         const a = per * say.grows;
-        return `it hits ${whoObject(op.who)} for ${a}, ${a} more each fire`;
+        return `it hits ${WHO_WORDS[op.who]} for ${a}, ${a} more each fire`;
       }
-      return `${op.who === "front" ? "the front foe takes" : `${whoFor(op.who).trim()} takes`} ${per} for each point of ${say.spike ? "its number" : "it"}`;
+      return `${WHO_WORDS[op.who]} takes ${per} for each point of ${say.spike ? "its number" : "it"}`;
     }
     case "guard":
       return `Guard ${n(op.size)}`;
@@ -160,8 +157,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // (the true-text judge's T15): on any other foes (Cave-In) the words are not False Dawn's, and a hit of 0 is not said.
       const hit = n(op.size);
       const takes = hit > 0 ? ` and takes ${hit}` : "";
-      if (op.who === "night") return `${whoFor(op.who).trim()} stops still, as it would at dawn, for a turn (it loses its next move)${takes}`;
-      return `${whoObject(op.who)} loses its next move${takes}`;
+      if (op.who === "night") return `${WHO_WORDS[op.who]} stops still, as it would at dawn, for a turn (it loses its next move)${takes}`;
+      return `${WHO_WORDS[op.who]} loses its next move${takes}`;
     }
     case "light": {
       // A3 r1 (LN159: a rule every card of its kind follows is the keyword's; Light the Room's words were 67, a light's
@@ -209,7 +206,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       const others = op.from === 1 ? "other" : "others";
       const out = [
         `each card laid beside a wall gives it ${gives(op.from - 1)}, ${gives(op.from)} with ${numberWord(op.from)} ${others}, ${gives(op.from + 1)} with ${numberWord(op.from + 1)}, and more after`,
-        ...(op.who === null ? [] : [`Walls ${op.who === "front" ? "hit" : `hit ${whoObject(op.who)}`} for what cards give`]),
+        ...(op.who === null ? [] : [`Walls ${op.who === "front" ? "hit" : `hit ${WHO_WORDS[op.who]}`} for what cards give`]),
       ];
       // Fork mason-blow's topple-fold.
       if (t.toppleFold > 0) out.push(`While it stands, Topple hits for the walls' health ${timesWord(t.toppleFold)} more for each wall it throws down`);
@@ -220,7 +217,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       return `${say.spike ? `it shakes ${n(op.n)} ore loose each fire` : `shake ${n(op.n)} ore loose`}${t.lodeHeard ? `, which makes ${say.ring ?? 1} noise` : ""}`;
     // A3 r2 (the true-text C3): each dig from the seam makes one hit of its ore times the number.
     case "oreHits":
-      return `each dig from the seam hits ${whoObject(op.who)} once, for ${op.per} an ore`;
+      return `each dig from the seam hits ${WHO_WORDS[op.who]} once, for ${op.per} an ore`;
   }
 }
 
@@ -252,7 +249,7 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
   // 2026-12-22: a card that acts on the foe it has just named says "it", and a status it has just named, no more than how many.
   if (before.op === "status" && before.who !== "self") {
     if (op.op === "double" && op.who === before.who && op.status === before.status) return `, then ${opText(op, say.tier, say.t, say)}`;
-    if (op.op === "copyStatus" && before.who === op.from && op.status === before.status) return `, then ${op.to === "every" ? "every other foe" : whoObject(op.to)} gains as many as it holds`;
+    if (op.op === "copyStatus" && before.who === op.from && op.status === before.status) return `, then ${op.to === "every" ? "every other foe" : WHO_WORDS[op.to]} gains as many as it holds`;
     if (op.op === "statusByNext" && op.stacks !== "dealt" && op.status === before.status) return `. Each hit of ${REACHED[op.at]} gives the foe it lands on ${say.n(op.stacks)} more`;
     // Spalling Hammer (2026-12-22): its hit is what the foe holds, these with them.
     if (op.op === "hitStatus" && op.who === before.who && op.who === "front" && op.status === before.status && op.per === 1 && !op.clear) return ". Hit it for as many as it holds";
@@ -260,7 +257,7 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
   }
   if (before.op === "strip" && before.gain === true && op.op === "hit" && op.who === before.who) return `. Then hit it for ${say.n(op.size)}`;
   // Crust of Bread (2026-12-22): the hit is for all the foes' last turn took, her walls' part too, so that a turn she sat out behind them pays.
-  if (op.op === "hitPer" && op.count === "lost" && op.per === 1 && before.op === "mend") return `, and hit ${whoObject(op.who)} for what it took from you and your walls`;
+  if (op.op === "hitPer" && op.count === "lost" && op.per === 1 && before.op === "mend") return `, and hit ${WHO_WORDS[op.who]} for what it took from you and your walls`;
   if (op.op === "exhaustJunk" && before.op === "hitPer" && before.count === "hand") return ". Every Rubble among them leaves the fight";
   if (op.op === "guard" && before.op === "guardPer") return `, and ${say.n(op.size)} more`;
   if (op.op === "status" && before.op === "statusPer" && op.who === before.who && op.status === before.status) return `, and ${say.n(op.stacks)} more`;
