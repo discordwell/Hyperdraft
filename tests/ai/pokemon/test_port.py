@@ -80,3 +80,21 @@ def test_a_preview_never_calls_a_coin_sure():
             moves = [m for m in match.legal() if not m.disabled_reason]
             match.act(min(moves, key=lambda m: (m.kind not in first, m.kind == "end")).id)
     assert looked >= 8
+
+
+def test_damage_counters_of_one_attack_are_told_as_one_step():
+    match = Match("m", Setup("pokemon", ("Miraidon", "Dragapult"), 0, "regular", 0))
+    while not match.ended and len(match.steps) < 400:
+        if match.bot_to_move:
+            match.foe_step()
+        else:
+            free = [m for m in match.legal() if not m.disabled_reason]
+            match.act(min(free, key=lambda m: {"bench": 0, "pick": 1, "part": 1, "energy": 2, "stop": 3, "end": 4}.get(m.kind, 9)).id)
+    told = [(a.board, b) for a, b in zip(match.steps, match.steps[1:]) if b.by == "foe" and "damage counter" in b.label]
+    assert told
+    for board, step in told:
+        many, each = step.label.removeprefix("Puts ").split(" damage counters: ")
+        assert int(many) == 6 == sum(int(x.split(" on ")[0]) for x in each.split(", "))
+        fell = [b for b in step.beats if b["kind"] == "counters"]
+        assert sum(b["n"] for b in fell) == 60
+        assert all(b["left"] == max(0, board["cards"][b["on"]]["hp_left"] - b["n"]) for b in fell)
