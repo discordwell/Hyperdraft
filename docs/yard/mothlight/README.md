@@ -37,7 +37,7 @@ Drag a card out of the hand onto the stage or onto a foe. A click or a tap never
 
 ## The road
 
-An act is a chart of nine rows and then its beacon. Every way on is seen from the first day, and so is the keeper's name.
+An act is a chart of nine rows and then its beacon. Every way on is seen from the first day, and so is the keeper's name. Before the beacon every way can still come to a cove, and a fork there is a choice between it and a shop or the dark water (`lastFork` in `content/road.ts`).
 
 | Stop | What it does |
 | --- | --- |
@@ -52,7 +52,11 @@ A lit lantern shows what is in the dark water: one row ahead, and one more for e
 
 A fight added to an act in `content/coasts.ts` is on the road without another word: the lighter half of an act's ordinary fights may stand anywhere, the heavier half from row 3. An act needs about 12 ordinary fights and 3 hard ones for a chart on which no way meets the same fight twice (`mapFaults` in core says what a chart breaks; `test/road.test.ts` asks it of sixty).
 
-A choice is data: two lines and its answers, each a list of `Change`s. The page, the text game and the test players all read what an answer does from that list, so an answer cannot do what it does not say. `worth` in `mechanics/road.ts` puts a rough price in health on each change; the answers of one choice should come out close.
+A choice is data: two lines and its answers, each a list of `Change`s. The page, the text game and the test players all read what an answer does from that list, so an answer cannot do what it does not say. `worth` in `mechanics/road.ts` puts a rough price in health on each change; the answers of one choice should come out close. An answer cannot be given when its price cannot be paid, or when nothing in it would help; if only a part would do nothing, the rest is still given and the page leaves that part out.
+
+Putting the lantern out buys the big things (a rare card, two upgrades, 80 gold, 12 max health) only when it has 2 lights, and the relic when it has 3 (`lanternOut`'s `least`). One light buys health or a little gold.
+
+A chart keeps its picture for the whole act: it is drawn from the act's seed and the ways it began with, because an answer can open new ones.
 
 The levers, in the order they move the win rate: `healAfterCase` and `bossHealMissing`, `eliteBossHp` (Hard), the prices, how often a cove or a shop stands.
 
@@ -60,9 +64,9 @@ The painted places are drawn once each into a canvas kept off the graphics card 
 
 ## Numbers on 2026-12-22
 
-The searching test player (`t2`, runs from the `dev` seeds), walking the road: on Hard 49 of 123 won, 31% of ordinary fights won on turn 1, no run lost in Act 1, 15.7 fights in a won run. On Regular 66 of 83. These are a bot's numbers: they compare two builds, and do not say how often a person wins.
+The searching test player (`t2`, runs from the `dev` seeds), walking the road, with the cards and relics it has now: on Hard 9 of 60 won, 13% of ordinary fights won on turn 1, no run lost in Act 1, the lantern lit after 34% of fights, 20.9 fights in a won run. The cards are still being tuned towards 35 to 45 of 100. With the cards before them the same road gave 52 of 121 on Hard and 64 of 76 on Regular, and the lantern was lit after 70% of fights. These are a bot's numbers: they compare two builds, and do not say how often a person wins.
 
-It picks its way, its answers and what it buys by `worth` and the same weights as in the other games. It gives some choices the same answer every time (the net, the cat, the hermit, the shark), and works on its wings at four coves of five, so its answers do not say which of a choice's answers is best.
+It walks past the dark water where it can (less than one choice an act) and meets three hard fights in two acts; a person may do otherwise. It gives some choices the same answer nearly every time (the net, the cat, the gap, the hermit), and upgrades at four coves of five, so its answers do not say which of a choice's answers is best. An answer that asks for 2 lights is seldom open to it while its lantern goes out after two fights of three (`least` in `content/road.ts`).
 
 The seed deals each act its boss, and the one the last run met goes to the bottom of the pile (`packages/core/src/run/deal.ts`). The hard fights are the chart's.
 

@@ -1,10 +1,12 @@
 // The last page: the light met or put out, then the whole run on one page, and the next one a press away.
 
 import type { CSSProperties } from "react";
+import { useState } from "react";
 import type { CardView, RunView } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, Send } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { AgainButton, ChooseButton } from "../../../../packages/shell/src/ui/Again.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
@@ -22,7 +24,7 @@ const list = (names: readonly string[]): string => (names.length < 2 ? (names[0]
 
 /** What the run came to, in a line, and what its lantern did. */
 export const endedWords = (won: boolean, run: RunView, road: RoadView): string => won ? "Three beacons answer, and the ferry comes in." : `It ended in ${game.content.acts[run.act - 1]!.name}, with ${["no beacon", "one beacon", "two beacons", "three beacons"][road.way.filter(w => w.lit).length]} burning.`;
-export const burnedWords = ({ best }: RoadView): string => best === 0 ? "Your lantern never stayed lit." : `Your lantern stayed lit for ${best} ${best === 1 ? "fight" : "fights in a row"}.`;
+export const burnedWords = ({ best }: RoadView): string => best === 0 ? "Your lantern never stayed lit." : `At its brightest your lantern had ${best === 1 ? "one light" : `${best} lights`}.`;
 
 export function LastPage(props: { readonly box: DesignBox; readonly won: boolean; readonly run: RunView; readonly road: RoadView; readonly send: Send<Shape> }) {
   const { won, run, road } = props;
@@ -95,19 +97,32 @@ function WayStop(props: { readonly x: number; readonly y: number; readonly size:
   );
 }
 
+const DECK_H = 180;
+const WHOLE = { w: 200, h: 280 };
+
+/** The deck at a glance: a picture and a name for each card, the rarest first, in two rows; the one pointed at stands over them whole. */
 function Deck(props: { readonly deck: readonly CardView[]; readonly wide: number }) {
+  const [over, setOver] = useState<number | null>(null);
   const same = new Map<string, CardView[]>();
   for (const c of props.deck) same.set(`${c.card}:${c.tier}`, [...(same.get(`${c.card}:${c.tier}`) ?? []), c]);
   const order = [...same.values()].sort(([a], [b]) => RANK.indexOf(b!.rarity) - RANK.indexOf(a!.rarity) || a!.name.localeCompare(b!.name));
-  const w = 128, h = 180, step = Math.min(w + 12, (props.wide - w) / Math.max(1, order.length - 1));
+  const rows = order.length <= 8 ? 1 : 2, across = Math.ceil(order.length / rows), gap = 12, line = 24;
+  const high = (DECK_H - (rows - 1) * 10) / rows, w = Math.min((high - line) * 2, (props.wide - (across - 1) * gap) / across);
+  const left = (i: number) => (i % across) * (w + gap), top = (i: number) => Math.floor(i / across) * (high + 10);
+  const whole = over === null ? undefined : order[over]?.[0];
   return (
-    <div data-region="deck" style={{ position: "relative", height: h }}>
-      {order.map((cards, i) => (
-        <span key={cards[0]!.uid} className="road-fan" style={{ position: "absolute", left: i * step, top: 0 }}>
-          <Card face={faceOf(cards[0]!)} w={w} h={h} zone="ending" tips />
-          {cards.length > 1 && <span className="display" style={{ position: "absolute", left: 8, bottom: 8, padding: "1px 8px", borderRadius: 6, background: night(0.9), color: "var(--pale)", fontSize: 18 }}>x{cards.length}</span>}
-        </span>
-      ))}
+    <div data-region="deck" style={{ position: "relative", height: DECK_H }} onMouseLeave={() => setOver(null)}>
+      {order.map((cards, i) => {
+        const face = faceOf(cards[0]!), name = `${face.title}${face.upgraded ? "+" : ""}`;
+        return (
+          <div key={cards[0]!.uid} role="img" aria-label={`${name}${cards.length > 1 ? `, ${cards.length} of them` : ""}`} onMouseEnter={() => setOver(i)} style={{ position: "absolute", left: left(i), top: top(i), width: w, height: high }}>
+            <span style={{ display: "block", height: high - line, borderRadius: 6, overflow: "hidden", border: `1px solid ${over === i ? "var(--warm)" : night(0.9)}` }}><Art artKey={face.art!} w={Math.round(w)} h={Math.round(high - line)} /></span>
+            <span style={{ display: "block", marginTop: 4, textAlign: "center", whiteSpace: "nowrap", fontSize: Math.min(16, (w / name.length) * 1.9), lineHeight: "20px", textShadow: shadowText }}>{name}</span>
+            {cards.length > 1 && <span className="display" style={{ position: "absolute", right: 5, top: 5, padding: "0 7px", borderRadius: 6, background: night(0.86), fontSize: 17 }}>x{cards.length}</span>}
+          </div>
+        );
+      })}
+      {whole !== undefined && <div aria-hidden="true" style={{ position: "absolute", zIndex: 2, left: Math.max(0, Math.min(props.wide - WHOLE.w, left(over!) + w / 2 - WHOLE.w / 2)), bottom: DECK_H - top(over!) + 10, pointerEvents: "none", animation: "road-in .15s both" }}><Card face={faceOf(whole)} w={WHOLE.w} h={WHOLE.h} zone="ending" /></div>}
     </div>
   );
 }
