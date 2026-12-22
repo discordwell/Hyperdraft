@@ -160,11 +160,9 @@ export function lineWords(es: EncSim, line: DelayedEffect): string {
   const now: Now = { es, ctx: { source: line.source, target: null, subject: null, paired: false }, known: line.open !== true };
   const does = and(line.effect.map((op) => clause(op, now)));
   const left = line.turns ?? 1;
-  const when = left >= EVER ? "Every turn" : left > 1 ? `Each of your next ${left} turns` : "Next turn";
+  const when = left > 1 ? `Each of your next ${left} turns` : "Next turn";
   return `${when}, ${does}.`;
 }
-/** From this many turns on, a line comes every turn. */
-export const EVER = 900;
 
 const VERB: Partial<Record<Op["op"], string>> = { damage: "deal", block: "gain", draw: "draw", gainEnergy: "gain", gainGrit: "gain", applyStatus: "apply" };
 function clause(op: Op, now: Now): string {

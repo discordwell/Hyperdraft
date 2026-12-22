@@ -360,7 +360,7 @@ describe("8. What is set for next turn", () => {
     expect(lost(play(quiet(now), "endTurn:"))).toEqual([2 * wave + 2]);
   });
 
-  it("happens twice under High Water and is still one line; the Moon Dial brings the first back every turn", () => {
+  it("happens twice under High Water and is still one line; the Moon Dial does the first of each turn now as well", () => {
     const s = play(fight(["highwater", "ripples", "low", ...FILL, ...FILL], { relics: ["table"] }), "play:1", "play:2");
     expect(page(s).nextTurn).toHaveLength(2);
     const next = play(quiet(s), "endTurn:");
@@ -369,10 +369,9 @@ describe("8. What is set for next turn", () => {
     expect(lost(next)).toEqual([2 * (wave + 2)]);
     expect(page(next).hand).toHaveLength(7);
     const dial = play(fight(["ripples", "ripples", "fold", ...FILL, ...FILL], { relics: ["dial"] }), "play:1", "play:2", "play:3");
-    expect(page(dial).nextTurn[0]).toBe(`Every turn, deal ${wave} damage to every foe.`);
-    const once = play(quiet(dial), "endTurn:");
-    expect(lost(once)).toEqual([2 * wave]);
-    expect(lost(play(quiet(once), "endTurn:"))).toEqual([3 * wave]);
+    expect([lost(dial), page(dial).nextTurn.length]).toEqual([[wave], 2]);
+    const next2 = play(quiet(dial), "endTurn:");
+    expect(lost(next2)).toEqual([3 * wave]);
   });
 
   it("counts Night Watch's line for the Tide Table as the turn ends", () => {
@@ -534,7 +533,7 @@ describe("13. Marks", () => {
     const salted = play(s, "play:2:e1");
     expect([marks(salted), lost(salted), flame(salted)]).toEqual([{ bleeding: first + salt + more }, [blow], 4]);
     const lamp = play(fight(["shoal", "match", ...FILL], { relics: ["lamp", "line"] }), "play:1", "play:2");
-    expect([marks(lamp), lost(lamp)]).toEqual([{ bleeding: first + 4 }, [0]]);
+    expect([marks(lamp), lost(lamp)]).toEqual([{ bleeding: first + 6 }, [0]]);
   });
 
   it("bleeds at once for its Bleeding, which then falls by one", () => {

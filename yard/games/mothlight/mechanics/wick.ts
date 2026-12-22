@@ -446,9 +446,11 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   ownOp: { apply: (es, s, ev, n, ctx) => (DOES[ev as Does](es, s, n, ctx), true), text: (ev) => ev },
   lines: {
     set(es, s, line) {
-      const first = !s.set;
+      // What a Power sets as the turn ends is not yours to have now.
+      if (s.set || es.enc.piles.resolving === null) return line;
       s.set = true;
-      return first && holds(es, "dial") ? { ...line, turns: EVER } : line;
+      if (holds(es, "dial")) runLines(es, [line]);
+      return line;
     },
     times: (es) => waves(es),
     text: (es, line) => lineWords(es, line),
@@ -501,7 +503,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       const { turn, piles } = es.enc;
       s.stayed = Object.fromEntries(piles.hand.map((h) => [h.uid, (s.stayed[h.uid] ?? 0) + 1]));
       if (!rules(es, "third").includes(1)) s.plays = 0;
-      Object.assign(s, { caught: 0, drawn: 0, free: 0, wave: 0, twice: 0, hold: false, raft: Math.max(0, s.raft - 1), play: noPlay() });
+      Object.assign(s, { caught: 0, drawn: 0, free: 0, wave: 0, twice: 0, hold: false, set: false, raft: Math.max(0, s.raft - 1), play: noPlay() });
       if (turn !== 1) return;
       openFight(es, s.waiting);
       const flame = flameOf(s.lit, es.game);
@@ -587,8 +589,6 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   },
 };
 
-/** How many turns a line of the Moon Dial still has: more than a fight lasts (words.ts `EVER`). */
-const EVER = 999;
 /** How many times each line of the list happens. */
 const waves = (es: EncSim): number => rules(es, "waves").reduce((n, x) => n + x - 1, 1);
 export const wick = mechanic as unknown as Mechanic;
