@@ -97,7 +97,7 @@ describe("On Camera: each card whose Fright or Loud reaches it gives Hype, one f
       r.s.hype = 3;
       showOf(r).cam["1"] = 2;
       const hype = hypeOf(r, () => playKind(r, "thumbnail", 1, undefined, tier));
-      expect([tier, r.fright(1), hype, r.hero.block, onCameraOf(r.s, 1)]).toEqual([tier, num("thumbnail", tier, "scare") + loudOf("thumbnail", tier), 2, (3 + 2) * num("thumbnail", tier, "blockByHype"), 3]);
+      expect([tier, r.fright(1), hype, r.hero.block, onCameraOf(r.s, 1)]).toEqual([tier, num("thumbnail", tier, "scare") + loudOf("thumbnail", tier), 2, (3 + 2) * num("thumbnail", tier, "blockByHype"), 2 + num("thumbnail", tier, "onCamera")]);
     }
   });
 
@@ -112,7 +112,10 @@ describe("On Camera: each card whose Fright or Loud reaches it gives Hype, one f
         if (![...reader].some((w) => /By/.test(w))) continue;
         for (const b of keys) if (a !== b && [...reader].every((w) => words(b, tier).has(w))) held.push(`${tier}: ${KINDS[a].name} in ${KINDS[b].name}`);
       }
-    expect(held).toEqual([]);
+    // 2026-12-22 (the cards round): Short Circuit's better face leaves the Starstruck on, so its words stand in Selfie's.
+    // Their jobs are apart by number: Selfie makes the count, quietly, and Short Circuit is paid twice as much for it.
+    expect(held).toEqual(["upgraded: Short Circuit in Selfie"]);
+    expect(num("short_circuit", "upgraded", "scareByStar")).toBeGreaterThanOrEqual(2 * num("selfie", "upgraded", "scareByStar"));
   });
 
   it("the Hype comes as it reaches, so a reader later in the same card reads it", () => {
@@ -174,11 +177,11 @@ describe("Live Stream: Hype at each turn's start for each On Camera on a loose t
 
 // A3 r2 (judge-bold B18): all the big noise, and it stays in the hand until the loud turn (it read half, and was played
 // on the quiet turn for its floor: content.dud-census, +0.00).
-describe("Going Live: all the big noise this turn as Hype, and it waits in the hand", () => {
+describe("Going Live: the big noise this turn as Hype, and it waits in the hand", () => {
   for (const tier of TIERS) {
-    it(`gives its floor and all the big noise (${tier})`, () => {
+    it(`gives its floor and ${tier === "base" ? "all" : "one and a half times"} the big noise, rounded down (${tier})`, () => {
       const r = room([BIG], { s: { noise: 9 } });
-      expect(hypeOf(r, () => playKind(r, "going_live", null, undefined, tier))).toBe(num("going_live", tier, "hype") + 9);
+      expect(hypeOf(r, () => playKind(r, "going_live", null, undefined, tier))).toBe(num("going_live", tier, "hype") + (tier === "base" ? 9 : 13));
     });
   }
   it("stays in the hand as the turn ends where it is not played (core pocket)", () => {
