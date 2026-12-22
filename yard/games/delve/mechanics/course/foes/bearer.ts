@@ -21,7 +21,8 @@ function cover({ me, c }: FoeCtx, right: boolean): void {
 export const bearer: Foe = {
   says: () => "Once he has moved, his shield covers half your course. Nothing under it does anything but dig. He turns it to the half that hurt more.",
   more: [
-    "He sets his shield at the end of his first move, over the half of the course that did more harm that Work, or over the right half if neither did. A card laid under it does not fire, unless it digs there: then it digs, and does nothing else. A card that stands is not built.",
+    "He comes in without his shield up, so your first Work has the whole course. He sets it at the end of his first move, over the half of the course that did more harm that Work, or over the right half if neither did.",
+    "A card laid under it does not fire, unless it digs there: then it digs, and does nothing else. A card that stands is not built.",
     "What stands there already stays, and does nothing while the shield is over it: it neither fires nor counts, a wall there takes no hit, and a light there is not lit. It works again once he turns the shield away. Things beside the course are not covered.",
     "A card partly under the shield is under it. On a course of an odd length the middle block is under it on either side.",
     "After his move he turns the shield to the half that did more harm that Work, to any foe, by hits or by the Cracks it laid. If neither did more, or he has lost his move, it stays. It is gone when he falls.",
