@@ -155,3 +155,17 @@ Ways of act1.sh (w2, /tmp/a1/s1-*, s2-*), looks 200 runs from seed 401, bold 24 
 - a kin a turn sooner: looks 42%, 12.9 / 19.2; bold 3.4 (47%) / 7.5 (30%). A sooner kin alone does next to nothing in Stragglers and Threads; the rise is the strikes given to Fangs and the Shark.
 - Whatever bites the bold costs the looks player about twice as much, except a third strike on turn 4 (Fangs: bold +2.8, looks +3.3; the Shark on turn 6 +3.0 and +2.2). On turn 3 it is 1 to 2.5.
 - So next: the third strike on turn 4 (hard: 4 and 6) alone, with a frenzy of two strikes, with the frenzy a turn later still.
+- 18:09, same seeds: a third strike on turn 4 (hard: 4 and 6): looks 43%, 12.8 / 20.8; bold 3.3 (40% free) / 8.9 (12% free). With a frenzy of two strikes: looks 52%, 10.7 / 18.3; bold 2.9 (51%) / 6.7 (20%). With the frenzy at turn 8 and 9: looks 57%, 9.5 / 17.0; bold 2.6 (58%) / 5.8 (25%).
+- The bold bot's search IS the trunk's present one: a167d8d9e, 581a83b79, 3c02d38ef, 6e404d104 are all in ecad85755 and d53258c74.
+- Running s3: three strikes on turns 4 and 5 (hard: 4, 5, 6) with each of those reliefs.
+- Next lot, Rise (the lead: more turns on which a rise is possible, no more strength): tries.ts has giant_larvacean, feather_star, bomber_worm and moray with Rise, some with 1 less body or cost.
+- 18:23, same seeds: three strikes on turns 4 and 5 (hard 4, 5, 6): with a frenzy of two, looks 36%, bold 4.0 (41% free) / 7.9 (20%); with the frenzy at 8 and 9, looks 44%, bold 3.8 (43%) / 7.9 (25%).
+- WHERE THE FREE FIGHTS ARE: the bold bot pays 4.2 at stop 1 (8% free), 2.1 at stop 2, 2.6 at 3 to 5 and 0.9 at 6 to 11 (80% free): the same three hunts meet a deck that has grown. So a hunt with more bite belongs late in the act (core's map rules have `caseRows`: the lowest row a case may stand on), not in the first three stops. Running s4: late hunts from stop 5 with a strike more each turn from 3 on.
+- The bosses are another lane's from 18:20 (workflow bosses): boss-1, boss-2, boss-3 not to be touched.
+
+## How to measure live runs (for the bosses' builder)
+All in ~/coordinator/value-tools; whole measures go to w2 (mine) or w1, never to the shared machine.
+1. One fight, a fixed deck: in yard/, `node games/pelagic/players/measure.ts --deck late --fight boss-3 --n 40 --procs 6` (the searching bot; health it costs, wins, turns; `--deck` names stand in players/decks.ts).
+3. Two builds against each other: the same seeds for both and `pair.py`; about 24 runs tell 10 health of a boss, no less.
+4. A whole act with foes tried without a commit: `mkfoes.sh <commit>`, then `act1.sh <name> <ways.json> 200 401 24 2000001`; ways.json lays turns, health and frenzy over a hunter ("boss-1": {"turns": "G1 | L4 L2 | ..."}); `act1read.py /tmp/a1/<name>-bold.jsonl --short`.
+5. Which turn took what: `byturn.ts <log dir>` on whole runs, or act1read.py without --short.

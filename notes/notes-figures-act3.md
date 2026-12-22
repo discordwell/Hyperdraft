@@ -1,0 +1,11 @@
+# Figures: skin/pool/hunters_bottom.ts (Act 3's new hunters)
+- 18:20 UTC started. Merged pelagic/screen (fast forward). Tools: /tmp/fig-act3/tools (copy of the hunt's soft.ts; BG=#43365c sets the water, a pose may carry a count: idle0:n=3).
+- Keys: rattails, mud_lizardfish, mop_crab (hunter of a3-wavers) + waver (kin), carrier_crab + sponge (kin), brisinga, goosebeak, phantom_jelly.
+- A count the rule shows comes in with the motion: Motion & { n?: number } (food, waves, strikers, breath left, arms down); needs one line in poses.ts Motion by whoever wires the stage.
+- 19:10 all nine drawn and committed once (hunters_bottom.ts). n means: rattails food (8 when not given, full at 14); waver waves 0-3 (1); brisinga strikers 0-6 (0, and then it strikes with two); goosebeak breath 7-0 (7); phantom_jelly ribbons down 0-4 (4). small.sh = every act 3 foe at 100 px on three waters, counts.sh = the counts, flat.ts = flat drawings.
+- Next: index.ts row (shared with the other two makers), roster rows, a look at frames of a strike in time, last polish.
+- 18:30 done at 489277d4b, not pushed. index.ts and roster.ts rows are in (1c956abe4). Also drawn once in the browser: /tmp/fig-act3/web/big.png; strikes in steps st.png, counts counts.png, 100 px small.png in /tmp/fig-act3.
+- Open for whoever wires it: n in poses.ts Motion and in the board's motion; the Sponge's place over and before the crab; the nine keys in the pose list of art/skin.test.ts; one copy of limber/plump/flesh/soft for hunt.ts and the three hunters_*.ts.
+- skin.test.ts fails on "siphonophore: The Long One, Siphonophore" (a card and an old hunter share a body), not from these figures.
+- 18:29 MEND round started (goosebeak, rattails worst; also coils of brisinga and phantom_jelly, mop_crab's strike end, claws). Pictures in /tmp/fig-act3/mend.
+- 18:35 mended in the file, not committed yet: goosebeak (tusks, straight mouth, gape, rams forward), rattails (three bigger fish, teeth, striker clear of the others), phantom_jelly and brisinga coils, mop_crab claws and strike, carrier_crab claws folded at rest. No lids or brows: packet-lime-mat.md forbids them.

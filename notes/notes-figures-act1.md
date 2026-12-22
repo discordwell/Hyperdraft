@@ -1,0 +1,10 @@
+# Figures: skin/pool/hunters_blue.ts (Act 1's new hunters)
+- 18:30 UTC started. pelagic/screen was already merged in (5bfe2671d). Tools: /tmp/fig-act1/tools (soft.ts: a pose may carry a count, idle0:n=3; BG=#43365c sets the water).
+- Keys: barracudinas, tiger_shark, gannets + gannet (kin), snake_mackerel, thresher, humpback.
+- A count the rule shows comes in with the motion, as acts 2 and 3 have it: Motion & { n?: number }, may be a fraction. barracudinas n = fish left (6 when not given); tiger_shark n = food eaten 0-7 (its portrait's 5 when not given); snake_mackerel n = 1 dived; thresher n = 1 tail up, 0 a plain bite (not given: the coil raises it, the strike cracks it); humpback n = places taken 0-3.
+- 18:50 all seven drawn once in hunters_blue.ts, registered in pool/index.ts (not committed yet). Looking at them: `/tmp/fig-act1/tools/s.sh <name> 420 330 3 .75 idle0,coil,strike,hit,idle0:n=1 <key>` -> /tmp/fig-act1/s/<name>.png. art/skin.test.ts forbids a lid or brow over an eye.
+- 19:10 committed: hunters_blue.ts and its row in pool/index.ts. art/skin.test.ts passes but for one red the base has (siphonophore: The Long One and the card Siphonophore). Next: a last look round at small size beside the other acts' foes, then the report.
+- 18:27 done at 2884ce422 (not pushed): the seven bodies, their rows in pool/index.ts and roster.ts (hunter_a1_barracudinas, _tiger, _gannets, _mackerel, _thresher, _humpback, kin_gannet). Seen in the browser too (WebGL sheets in /tmp/fig-act1/web); every posture whole, rest the same after every pose and count.
+- For whoever wires the stage: Motion wants `n?: number` (skin/poses.ts) and client/board/draw.ts motionOf passes it, smoothed. The Thresher's tail tip is an object named 'tip'. art/skin.test.ts's list of new hunters could take the seven keys.
+- 18:29 UTC mending after a stranger's look: Snake Mackerel's strike (keep a bend, lean to her, bigger gape), Thresher's plain bite (n=0), then small ones (Humpback coil, Tiger lunge, Gannets coil).
+- 18:32 mended and committed; a last look at the flat portraits, then the report.

@@ -1,0 +1,11 @@
+# Figures: skin/pool/hunters_sparks.ts (Act 2's new hunters)
+- 18:25 UTC started. pelagic/screen was already merged in. Tools: /tmp/fig-act2/tools (copy of the hunt's soft.ts, with act 3's counts).
+- A count the rule shows comes in with the motion as act 3's maker has it: Motion & { n?: number }, 0 when not given, and it may be a fraction, so that a change of state can be played. Needs one line in poses.ts Motion and one in the stage (client/board/draw.ts motionOf).
+- 19:20 first bodies of all eight stand: hooded_seal, oarfish, big_cookiecutter (hunter), cookiecutter (kin), blackfish, swallower, pram_bug, barrel (kin). Look: /tmp/fig-act2/s.sh <name> <w> <h> <cols> <zoom> <poses> ids... ; poses take counts: idle0:n=2, reach:n=3:held=2; mix_<coil>_<strike>_<recoil>.
+- What n means: seal 0 asleep, 1 awake (a strike wakes it by itself). oarfish: bands gone 0..9. cookiecutter: 0 here, 1 only its two eyes far off. blackfish: -1 far and head on, 0 fresh, 1 half, 2 spent. swallower: belly 0..5, and `held` 0..3 how many sit in it. All may be fractions.
+- Lesson: a fin's depth is also its bevel (.41 of it on every side): a thick fin swells. Mouths are flattened tubes.
+- 18:30 first commit: all eight, their rows in pool/index.ts and roster.ts. Next: the browser (the glass shader), motion in time, polish.
+- 18:45 second commit, all eight done, not pushed. Seen in the browser as well: /tmp/fig-act2/web/wall.png (poses) and states.png (counts); 100 px beside the act's other foes: /tmp/fig-act2/small.sh -> s/sm.png; black shapes: s/inks.png.
+- For whoever wires the stage: Motion wants `n?: number` (and `held?: number` for the Swallower) and client/board/draw.ts motionOf passes them, smoothed. The size and the eye of a foe are taken from its rest with no count, so the sleeping seal has no eye to cross out.
+- Open: art/skin.test.ts's pose list could take the eight keys; its one red (siphonophore) is the base's. `spine` here does what `limber` does in hunt.ts: one shared copy for hunt.ts and the three hunters_*.ts would be better.
+- 18:37 UTC mending after the look: blackfish (strike must not be the idle, meaner, bigger), cookiecutter (coil bends back, lips flare), then smaller notes. pelagic/screen merged (5133bd271).
