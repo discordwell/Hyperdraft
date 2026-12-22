@@ -60,6 +60,9 @@ type Props = ViewProps<Shape>;
 /** The slots a phone's hand always lays, so it stands the same each turn (the desk's five). */
 export const PHONE_SLOTS = 5;
 
+/** Where the top row is free, between her coin and her parts and the gods' marks: who is next in is said there, clear of every foe's intents. */
+const NEXT_IN_X = 200;
+
 /**
  * The fight's layout on a phone box with a place for every foe of the page (table.tsx `laidFoes`), on its place's set
  * (table.tsx `placeIn`): the layout the stage stands its figures by on a phone (table.tsx `sceneOf`), so a plate stands
@@ -398,7 +401,7 @@ export function PhoneFight(props: Props) {
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch />}
       {mech !== null && <PhoneLine line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} />}
-      {mech !== null && dealt && <NextIn next={mech.line.next} short style={{ right: PHONE.edge, top: l.stage.y + 2 }} />}
+      {mech !== null && dealt && <NextIn next={mech.line.next} short style={{ left: NEXT_IN_X, top: PHONE.bar / 2, transform: "translateY(-50%)" }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} phone />}
       {/* Under what her parts do and what is said, which stand over it. */}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} touch />}

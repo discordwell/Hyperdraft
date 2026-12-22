@@ -30,7 +30,8 @@ import { game } from "../../content/index.ts";
 import { MapKey, ZineMap, keyFaces, lastDoor, layerOf, stopsOpen, zineGeometry } from "../grid.tsx";
 import { EndingPage } from "../end.tsx";
 import { GodsAnswer, Offer, WalkOn, blessingCloser, deckTricks, godsAnswer, godsLine, offerParts } from "../offer.tsx";
-import { FixNotes, OfferNotes, PartNote } from "../pops.tsx";
+import { FixNotes, OfferNotes, offerNotes, PartNote } from "../pops.tsx";
+import { PAGE_CARD, PageCard, cardMost, pickSize } from "../pick.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
 import { ART, FIG, PLATE, VALUE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
@@ -48,7 +49,7 @@ import { SmallCard } from "./card.tsx";
 type Props = ViewProps<Shape>;
 
 /** A card offered on a phone at most (the desk's 152 by 212), and the least it is drawn: a deck laid out to scroll. */
-const CARD = { w: 152, h: 212 } as const;
+const CARD = PAGE_CARD;
 const SMALL = { w: 92, h: 128 } as const;
 /** The share of the page's width the gods' offer takes where it stands, and the least it is drawn. */
 const OFFER_SHARE = 0.4;
@@ -167,7 +168,7 @@ function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly exce
 function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey | null; readonly uid: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string; readonly price?: number | undefined; readonly full?: number | undefined; readonly sold?: boolean | undefined; /** The name it is looked at closer by, where taking it costs something (closer.tsx). */ readonly at?: string | undefined; readonly onLook?: ((name: string) => void) | undefined }) {
   const line = props.k === null && props.price !== undefined ? `You need ${props.price} coin.` : props.take;
   const tip = useTip({ title: props.face.name, line });
-  const face = <SmallCard face={faceOf(props.face, props.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} />;
+  const face = props.size.w < CARD.w ? <SmallCard face={faceOf(props.face, props.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} /> : <PageCard face={faceOf(props.face, props.uid)} size={props.size} zone={props.zone} />;
   // A card bought leaves its place empty (T7 r5 p1, first-timer 5), as on the desk.
   if (props.sold === true)
     return (
@@ -203,12 +204,10 @@ function Offered(props: { readonly onLook?: (name: string) => void; readonly car
   );
 }
 
-/** A few cards side by side, as large as the room's height leaves under them and a row of buttons, at least the small size. */
+/** A few cards as large as the room leaves them over a row of buttons (pick.tsx `pickSize`), at least the small size. */
 function fewCards(room: { readonly w: number; readonly h: number }, n: number, under = PHONE.tap + PHONE.gap): { readonly w: number; readonly h: number } {
-  const byH = Math.min(CARD.h, room.h - under);
-  const byW = ((room.w - (n - 1) * PHONE.gap) / Math.max(1, n)) * (CARD.h / CARD.w);
-  const h = Math.round(Math.max(SMALL.h, Math.min(byH, byW)));
-  return { w: Math.round((h * CARD.w) / CARD.h), h };
+  const size = pickSize(n, { w: room.w, h: room.h - under }, PHONE.gap, cardMost(room.h));
+  return size.h < SMALL.h ? SMALL : size;
 }
 
 /** The room a page's own column has: the box less the bar, its edges, and the offer's column where it stands. */
@@ -443,7 +442,8 @@ function PhoneReward(props: Props) {
   // Every reward page a fight pays (a hard fight's part, then its card), with the cut a debt left unpaid took (T7 r5 p1).
   const won = !home && m.won != null;
   // Her closing line under it, where the fight has one (`ToldLine`; T7 r6, first-timer 2).
-  const top = won ? (m.beaten == null ? 32 : 42) + PHONE.gap + (m.told != null ? 30 + PHONE.gap : 0) : 0;
+  const noted = o !== null && choice?.choice === "card" ? offerNotes(o.run, choice.all === true) : 0;
+  const top = (won ? (m.beaten == null ? 32 : 42) + PHONE.gap + (m.told != null ? 30 + PHONE.gap : 0) : 0) + (noted === 0 ? 0 : 28 + PHONE.gap);
   // Two parts or fewer side by side where the column is wide; else one under another, the column scrolling.
   const across = relics.length > 0 && relics.length * Math.min(phoneOfferWidth(relics.length), 240) + (relics.length - 1) * PHONE.gap <= r.w;
   const relicW = across ? Math.floor((r.w - (relics.length - 1) * PHONE.gap) / relics.length) : r.w;
@@ -461,7 +461,7 @@ function PhoneReward(props: Props) {
           {STASH_WORD}
         </h2>
       )}
-      {choice?.choice === "thing" && <StashThings things={choice.options} legal={legal} size={CARD} gap={PHONE.gap * 2} />}
+      {choice?.choice === "thing" && <StashThings things={choice.options} legal={legal} size={fewCards({ w: r.w - PHONE.gap * 2, h: r.h - PHONE.tap }, choice.options.length)} gap={PHONE.gap * 2} />}
       {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.round(r.h * 0.34)} phone />}
       {relics.length > 0 && (
         <div data-region="options" style={{ display: "flex", flexDirection: across ? "row" : "column", width: "100%", gap: PHONE.gap, alignItems: "stretch", justifyContent: "center", flexShrink: 0 }}>
