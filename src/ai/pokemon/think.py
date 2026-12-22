@@ -226,12 +226,3 @@ def weigh(game: Game, me: int, policy: Policy, value: Value, effort: Effort, rng
             break
     alive.sort(key=lambda t: -t.worth)
     return alive + sorted((t for t in tried if t not in alive), key=lambda t: (-t.worth, -t.prior)), plays
-
-
-def lesson(tried: list[Tried], heat: float = 0.05) -> dict[Move, float]:
-    """What the policy should have said: each move as likely as it was, times how well it did."""
-    worst = min(t.mean for t in tried if t.won)
-    best = max(t.mean for t in tried)
-    e = {t.move: (t.prior + 0.01) * math.exp(((t.mean if t.won else worst - heat) - best) / heat) for t in tried}
-    total = sum(e.values())
-    return {m: x / total for m, x in e.items()}

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import json
+import math
 import zlib
 from array import array
 from functools import lru_cache
@@ -363,6 +364,41 @@ class Policy:
                 total += got
             out.append(total)
         return out
+
+    def glance(self, g: Game, me: int, moves: list[tuple[str, ...]]) -> tuple[list[int], list[list[Mark]], list[float]]:
+        """The facts, the marks of each move and how likely each is: what ``push`` learns from."""
+        eyes, here = Eyes(g, me), facts(g, me)
+        named = [eyes.marks(move) for move in moves]
+        scores = []
+        for marks in named:
+            total = 0.0
+            for mark in marks:
+                row = self.rows.get(mark)
+                if row is not None:
+                    for f in here:
+                        total += row[f]
+            scores.append(total)
+        top = max(scores)
+        e = [math.exp(x - top) for x in scores]
+        whole = sum(e)
+        return here, named, [x / whole for x in e]
+
+    def push(self, here: list[int], named: list[list[Mark]], likely: list[float], took: int, step: float) -> None:
+        """Make the move that was taken more likely by ``step``, or less likely where it is below nought."""
+        slopes: dict[Mark, float] = {}
+        for i, marks in enumerate(named):
+            up = (1.0 if i == took else 0.0) - likely[i]
+            if up > 0.002 or up < -0.002:
+                for mark in marks:
+                    slopes[mark] = slopes.get(mark, 0.0) + up
+        for mark, slope in slopes.items():
+            if slope != 0.0:
+                row = self.rows.get(mark)
+                if row is None:
+                    row = self.rows[mark] = array("f", [0.0] * FACTS)
+                by = slope * step
+                for f in here:
+                    row[f] += by
 
     def best(self, g: Game, me: int, moves: list[tuple[str, ...]]) -> tuple[str, ...]:
         scores = self.scores(g, me, moves)
