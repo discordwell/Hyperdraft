@@ -323,12 +323,12 @@ export const DRIFT: Cards = {
     name: "Coelacanth", animal: "coelacanth", rarity: "uncommon", step: 2, builds: ["bones"], starts: true,
     cost: cost(5, "drift"), body: [7, 6],
     plain: {
-      text: "When four followers have sunk in a fight, it joins free, from wherever it is.",
-      rule: ["anywhere sinks yours if n==4: joinfree(me)"],
+      text: "For every four followers that sink in a fight, one Coelacanth joins free, from wherever it is.",
+      rule: ["anywhere sinks yours if n%4==0: joinfree(me,n)"],
     },
     practised: {
-      text: "Each time four followers have sunk in a fight, it joins free, from wherever it is, or a copy does.",
-      rule: ["anywhere sinks yours if n%4==0: joinfree(me,copy=1)"],
+      text: "For every three followers that sink in a fight, one Coelacanth joins free, from wherever it is.",
+      rule: ["anywhere sinks yours if n%3==0: joinfree(me,n)"],
     },
     fact: "Thought dead for 66 million years, until one came up in a net in 1938.",
   }),

@@ -406,16 +406,19 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["bone-worm+"], spent: ["nip", "handsaw-fish"], hand: ["cannonball"], deck: ["scraps", "krill"] }, (w) => w.end().cast("cannonball", { name: ["bone-worm"] }), { dealt: 5, hand: ["handsaw-fish", "krill", "scraps"] }]],
   },
   coelacanth: {
-    // When four followers have sunk in a fight, it joins free, from wherever it is.
+    // For every four followers that sink in a fight, one Coelacanth joins free, from wherever it is. (Of several, one at each fourth.)
     plain: [
       [{ hand: ["coelacanth", "cannonball"], floor: ["fry"], fight: { mysunk: 3 } }, (w) => w.cast("cannonball", { name: ["fry"] }), { floor: ["coelacanth 7/6"], paid: 2, hand: [] }],
       [{ hand: ["cannonball"], deck: ["nip", "coelacanth"], floor: ["fry"], fight: { mysunk: 3 } }, (w) => w.cast("cannonball", { name: ["fry"] }), { floor: ["coelacanth 7/6"], deck: ["nip"] }],
       [{ hand: ["cannonball"], spent: ["coelacanth"], floor: ["fry"], fight: { mysunk: 2 } }, (w) => w.cast("cannonball", { name: ["fry"] }), { floor: [] }],
+      [{ hand: ["coelacanth", "cannonball"], deck: ["coelacanth"], spent: ["coelacanth"], floor: ["fry"], fight: { mysunk: 3 } }, (w) => w.cast("cannonball", { name: ["fry"] }), { floor: ["coelacanth 7/6"] }],
+      [{ hand: ["cannonball"], deck: ["coelacanth"], spent: ["coelacanth"], floor: ["coelacanth", "fry"], fight: { mysunk: 7 } }, (w) => w.cast("cannonball", { name: ["fry"] }), { floor: ["coelacanth 7/6", "coelacanth 7/6"] }],
+      [{ hand: ["down-they-go"], deck: ["coelacanth", "coelacanth", "coelacanth"], floor: ["fry", "fry", "fry", "fry"], fight: { mysunk: 4 } }, (w) => w.cast("down-they-go", { name: ["fry", "fry", "fry", "fry"] }), { floor: ["coelacanth 7/6"] }],
     ],
-    // Each time four followers have sunk in a fight, it joins free, from wherever it is, or a copy does.
+    // For every three followers that sink in a fight, one Coelacanth joins free, from wherever it is.
     practised: [
-      [{ hand: ["cannonball"], spent: ["coelacanth+"], floor: ["fry"], fight: { mysunk: 7 } }, (w) => w.cast("cannonball", { name: ["fry"] }), { floor: ["coelacanth 7/6"] }],
-      [{ hand: ["cannonball"], floor: ["coelacanth+", "fry"], fight: { mysunk: 7 } }, (w) => w.cast("cannonball", { name: ["fry"] }), { floor: ["coelacanth 7/6", "coelacanth 7/6"] }],
+      [{ hand: ["cannonball"], spent: ["coelacanth+"], floor: ["fry"], fight: { mysunk: 2 } }, (w) => w.cast("cannonball", { name: ["fry"] }), { floor: ["coelacanth 7/6"] }],
+      [{ hand: ["cannonball"], deck: ["coelacanth+"], floor: ["coelacanth+", "fry"], fight: { mysunk: 5 } }, (w) => w.cast("cannonball", { name: ["fry"] }), { floor: ["coelacanth 7/6", "coelacanth 7/6"] }],
     ],
   },
   "flapjack-octopus": {

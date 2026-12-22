@@ -206,13 +206,17 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     const key = uid === null ? "" : (cardByUid(c.es, uid)?.key ?? "");
     join(c.es, c.s, { key, power: 0, toughness: 3 }, { cause: c.cause });
   }),
-  joinfree: v("me copy", 1, (c, x, too) => {
-    if (isFollower(x)) {
-      if (too && stands(c.s, x)) copy(c.es, c.s, x, c.cause);
-      return;
+  // With `n`, one of a name for each `n`, the first in order that is off the floor: every copy hears the same sinking.
+  joinfree: v("me n", 1, (c, x, n) => {
+    const uid = isFollower(x) ? null : cardIn(x);
+    if (uid === null || lies(c.es, uid, c.s) === "floor") return;
+    if (n !== undefined) {
+      const { key, tier } = cardByUid(c.es, uid)!;
+      const came = `came.${key}.${tier}`;
+      if (c.s.flags[came] === whole(n)) return;
+      c.s.flags[came] = whole(n);
     }
-    const uid = cardIn(x);
-    if (uid !== null && lies(c.es, uid, c.s) !== "floor") raise(c, uid, false);
+    raise(c, uid, false);
   }),
   copyjoin: v("me full", 1, (c, x, full) => void (isFollower(x) && copy(c.es, c.s, x, c.cause, { growth: Boolean(full) }))),
   ghostcopy: v("temp", 0, (c, temp) => {
