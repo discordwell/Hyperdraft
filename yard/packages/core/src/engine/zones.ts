@@ -30,7 +30,9 @@ export function formDrawPile(es: EncSim): void {
   const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, 1), deckCards(es.run).flatMap((c) => (out.has(c.uid) ? [] : [c.uid])));
   es.enc.shuffles = 1;
   piles.window = [];
-  piles.unseen = order.slice(0, dealtOf(es) ?? order.length);
+  const dealt = dealtOf(es);
+  piles.unseen = order.slice(0, dealt ?? order.length);
+  if (dealt !== undefined) es.enc.undealt = order.slice(dealt);
   es.log.emit({ e: "shuffled", from: "deck", order: [...piles.unseen] });
 }
 

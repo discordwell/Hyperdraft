@@ -623,6 +623,8 @@ export type EncounterState = {
   noRelic?: true;
   /** Gold paid in this encounter, to an enemy (engine/answer.ts) or onto the case. Absent while none is. */
   goldPaid?: number;
+  /** The cards of the deck this fight is played without (content CaseDef.dealt). Absent where all are in it. */
+  undealt?: readonly CardUid[];
   /** Symbols bought with your own health in this fight: each costs more than the one before it. */
   pints?: number;
   /** How often each enemy has been paid off this encounter (engine/answer.ts), by uid, for a price that grows. Absent while none has. */
