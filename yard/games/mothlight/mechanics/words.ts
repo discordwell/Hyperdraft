@@ -8,13 +8,13 @@
 //   ~it ~a  "it" or "a foe" in place of "the foe"; ~bare without whom it reaches; ~once without how often it lands
 
 import type { Amount, CardDef, CardFace, CardNow, Count, DelayedEffect, Effect, EffectCtx, EncSim, Game, Op } from "../../../packages/core/src/index.ts";
-import { computeHit, evalAmount, hitFactors, mechHitBonus, partsInHand, statusTableOf, statusesOf } from "../../../packages/core/src/index.ts";
+import { computeHit, evalAmount, hitFactors, hitOn, mechHitBonus, partsInHand, statusTableOf, statusesOf } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf } from "./kinds.ts";
 import { WICK } from "./kinds.ts";
 
 type Slot = { readonly how: "$" | "#" | "@"; readonly of: "" | "b" | "t"; readonly path: readonly string[]; readonly as: string | null };
 /** The fight as a place's words begin, and what is played there; `known` false where a number can no longer be told. */
-type Now = { readonly es: EncSim; readonly ctx: EffectCtx; readonly known: boolean };
+type Now = { readonly es: EncSim; readonly ctx: EffectCtx; readonly known: boolean; /** What each hit of the card lands for, where one foe takes them all. */ readonly hits: readonly number[] };
 
 const SLOT = /([$#@])([bt]?)(\d+(?:[.!]\d+)*)(?:~(\w+))?/g;
 
@@ -28,7 +28,7 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
   const parts = now?.fight != null && now.inHand !== null ? partsInHand(now.fight, now.inHand) : null;
   const at = (k: number): Now | null => {
     const c = parts?.(k).combat;
-    return c == null ? null : { es: c.es, ctx: c.ctx, known: c.countsUnknown !== true };
+    return c == null ? null : { es: c.es, ctx: c.ctx, known: c.countsUnknown !== true, hits: c.es.enc.enemies.length === 1 ? (c.landed ?? []).map((h) => h.amount) : [] };
   };
   const words = data.says[side].replace(SLOT, (_all, how: Slot["how"], of: Slot["of"], path: string, as: string | undefined) => {
     const steps = path.split(/(?=[.!])/);
@@ -119,13 +119,16 @@ function lands(now: Now, n: number, foe: Now["ctx"]["target"]): number {
   const { es } = now;
   const on = foe === null ? {} : statusesOf(es, { unit: "enemy", uid: foe });
   const more = foe === null ? 0 : mechHitBonus(es, foe, now.ctx.source);
-  return computeHit(n + more, es.enc.player.statuses, on, now.ctx.source.src === "card" && now.ctx.source.attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  const hit = computeHit(n + more, es.enc.player.statuses, on, now.ctx.source.src === "card" && now.ctx.source.attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  return foe === null ? hit : hitOn(es, { unit: "player" }, { unit: "enemy", uid: foe }, hit);
 }
 
 function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
   const whom = op.target.sel === "allEnemies" ? " to every foe" : op.target.sel === "subject" && aimless(op.amount) && typeof op.amount === "number" ? " to it" : "";
   const word = plain("damage");
   if (now === null) return amount(op.amount, word, whom) + times(op.times, null);
+  // A shell that gives way between two hits: each number as it lands.
+  if (new Set(now.hits).size > 1) return `${now.hits.slice(0, -1).join(", ")} and ${now.hits.at(-1)!} damage${whom}`;
   // Every foe gives the same number, or the card says what it does to one with no marks.
   const n = read(op.amount, now, (x, foe) => lands(now, x, foe), true) ?? (aimless(op.amount) ? read(op.amount, now, (x) => lands(now, x, null)) : null);
   if (n !== null) return `${n} damage${whom}${times(op.times, now)}`;
@@ -156,7 +159,7 @@ function phrase(op: Op, now: Now | null, bare: boolean): string {
 
 /** A line of the Next turn list: when it comes, and what it does. */
 export function lineWords(es: EncSim, line: DelayedEffect): string {
-  const now: Now = { es, ctx: { source: line.source, target: null, subject: null, paired: false }, known: line.open !== true };
+  const now: Now = { es, ctx: { source: line.source, target: null, subject: null, paired: false }, known: line.open !== true, hits: [] };
   const does = and(line.effect.map((op) => clause(op, now)));
   const left = line.turns ?? 1;
   const when = left > 1 ? `Each of your next ${left} turns` : "Next turn";
