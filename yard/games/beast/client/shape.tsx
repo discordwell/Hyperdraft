@@ -126,6 +126,8 @@ export type PlayPreview = {
   readonly push: number;
   /** What the cage pays after the play (`CageView.pays`). */
   readonly pays: CageView["pays"];
+  /** What a one-hand room's signs would say after the play (`CageView.oneHand`). */
+  readonly oneHand?: CageView["oneHand"];
   /** The cards a won fight would give after the play, and the cell that wears them (`CageView.offer`). */
   readonly offer?: CageView["offer"];
   readonly door: DoorForecast;
@@ -240,9 +242,9 @@ export type BeastObs = Observation & {
  * what a Hard fight or an act's boss paid on top (core's tier pay, the pack's `economy.gold`; LN540), the number its
  * close drew, and the tier's range it drew from (`lo` to `hi`, one number where the tier is flat); absent after a plain
  * fight. `extra`: every other coin the fight brought, by the name of what brought it (a trophy, the room's bonus, the
- * dares won), less than none for pay given back for the bonus; absent for none. `short`: a word for it where a phone has no room; `glyph`: its mark there, beside others.
+ * dares won), less than none for pay given back for the bonus; absent for none. `rungs`: the pay is a one-hand room's, by its signs, and no cell's. `short`: a word for it where a phone has no room; `glyph`: its mark there, beside others.
  */
-export type Paid = { readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number }; readonly extra?: readonly { readonly name: string; readonly n: number; readonly short?: string; readonly glyph: GlyphName }[] };
+export type Paid = { readonly rungs?: true; readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number }; readonly extra?: readonly { readonly name: string; readonly n: number; readonly short?: string; readonly glyph: GlyphName }[] };
 
 // ---- what the views hold (slice.tsx) ----------------------------------------------------------------------------------
 
@@ -484,6 +486,8 @@ export const VALUE = {
   pays: (k: number) => `pays:${k}`,
   paysMost: (k: number) => `pays-most:${k}`,
   cellPays: (i: number) => `cell-pays:${i}`,
+  /** The prize money on a one-hand room's sign (one-hand.tsx). */
+  rungPays: "rung-pays",
   offerCards: "offer-cards",
   /** A thing's Fright (panic included), its nerve, its panic, what it pushes with, and how many times it got out (its Cornered). */
   fright: (fig: FigureId) => `fright:${fig}`,
@@ -541,7 +545,7 @@ export const GLYPHS = [
   // a thing: its nerve, its panic, its class, running in, a pick (Last One In, A Hundred Days)
   "nerve", "target", "exact", "oneShort", "panic", "safe", "euclid", "keter", "runs", "pick", "loose",
   // a thing's marks and statuses: Cornered, Spooked, Starstruck, a prize, Hiding, the Counting Man's count, the chassis's
-  "cornered", "spooked", "starstruck", "gift", "hiding", "counted", "shaken", "exposed", "bleeding",
+  "cornered", "spooked", "starstruck", "gift", "asleep", "hiding", "counted", "shaken", "exposed", "bleeding",
   // the cards' own marks on a thing: Creeped Out, Jittery, On Camera, Special Guest
   "creeped", "jittery", "onCamera", "guest",
   // 2026-12-22: what a card counts of a thing: any kind of mark on it, and the cards aimed at it this turn

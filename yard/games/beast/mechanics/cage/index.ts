@@ -46,6 +46,7 @@ import { fieldAfterCard } from "./field.ts";
 import { cageScales } from "./scales.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
 import { GATE_ENTER, GATE_WRITTEN, afterDoors, atDoor, gateCleared, gateOf, gateStart, gateTurnEndAfter, gateTurnEndBefore, gateTurnStart, gateView } from "./gate.ts";
+import { asleep, closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand } from "./one-hand.ts";
 import { cageOffer } from "./pays.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
@@ -311,16 +312,19 @@ const FOE_RULES: FoeRules = {
     return a?.foe.puts?.when(a.x) === true ? moveNamed(es, foe, a.foe.puts.move) : picked;
   },
   attack: (es, s, foe, as) => {
+    if (asleep(es, cageOf(s), foe)) return { amount: 0, times: 1 };
     const a = askedOf(es, s, foe, "blow");
     return a?.foe.blow === undefined ? null : a.foe.blow(a.x, as);
   },
   acts: (es, s, foe) => {
+    if (asleep(es, cageOf(s), foe)) return true;
     const a = askedOf(es, s, foe, "acts");
     return a?.foe.acts !== undefined && a.x.move !== null && a.foe.acts(a.x) === true;
   },
   acted: (es, s, foe) => {
     const a = askedOf(es, s, foe, "after");
     if (a?.foe.after !== undefined && a.x.move !== null) a.foe.after(a.x);
+    endOneHand(es, cageOf(s), foe);
   },
 };
 
@@ -348,6 +352,8 @@ export const cage: Mechanic = {
     openingBlock(es, t.firstHandBlock);
     const waiting = queueAt(es);
     const s = emptyCage(writtenOf(es, waiting), trophiesOf(es).biscuit ? t.tin : 0);
+    const oneHand = openOneHand(es);
+    if (oneHand !== undefined) s.oneHand = oneHand;
     if (kept?.better !== undefined) s.better = kept.better;
     if (waiting.length > 0) s.waiting = waiting;
     // A4 r3: the front gate's chain (gate.ts), the Doorman alone at the start.
@@ -375,18 +381,20 @@ export const cage: Mechanic = {
       let owed: StepOwed | undefined;
       const extra: PaidExtra[] = [];
       if (won) {
+        const rungs = s !== null && cageOf(s).oneHand !== undefined;
         const mixed = trophiesOf(es).mixed_bag;
         const doubled = (c: Cell): boolean => mixed && new Set(c.classes).size >= 2;
-        const pay = cells.reduce((sum, c) => sum + cellPay(c, mixed), 0);
+        const pay = rungs ? closeOneHand(es, cageOf(s)) : cells.reduce((sum, c) => sum + cellPay(c, mixed), 0);
         // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2), Mixed Bag named
         // where it doubled a cell (T5 r8, looker-screen S4: the reason's numbers did not add up to the pay). The cells'
         // pay alone: a family's money more (Donation Box) says its own line (A3 r1's integrator, P-giveaway's report).
-        if (pay > 0) cagePort(es, null).emit(cells.some(doubled) ? "paidMixed" : "paid", pay);
+        if (pay > 0) cagePort(es, null).emit(rungs ? "paidRungs" : cells.some(doubled) ? "paidMixed" : "paid", pay);
         if (pay + more > 0) gainGold(es, pay + more);
         // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, met and paid now, or owed to the reward
         // page in place of the prize money just paid (steps.ts).
         const step = s === null ? null : closeStep(es, cageOf(s), pay + more);
         owed = step?.owed;
+        if (rungs && pay > 0) extra.push({ from: "rung", n: pay });
         if (more > 0) extra.push({ from: "trophy", n: more });
         if (step !== null && step.money > 0) extra.push({ from: "step", n: step.money });
       }
@@ -417,6 +425,11 @@ export const cage: Mechanic = {
     // end (the choice at the open door before the door; what a door that shut his second form leaves, and the script's
     // turn ends, after it).
     turnStart: (es: EncSim, s: Json): void => {
+      // A one-hand room has no second turn: what burst out and lost its hit (a prize) has none to wait for.
+      if (es.enc.turn > 1 && cageOf(s).oneHand !== undefined) {
+        es.enc.outcome = "victory";
+        return;
+      }
       if (es.enc.turn === 1) openTrousers(es, keptOf(es));
       const back = comeBack(es);
       if (back > 0) cagePort(es, null).emit("back", back);
@@ -431,6 +444,7 @@ export const cage: Mechanic = {
       if (es.enc.outcome !== null) return;
       endOfTurn(cageOf(s), cagePort(es, null), payloadOf(end.payload), ruleCtx(es));
       gateTurnEndAfter(es, cageOf(s));
+      endOneHand(es, cageOf(s), null);
     },
   },
   // 13.5, G2: a card is refused by the room, never by a target. A Hundred Days and Squeeze In need a thing in the cage;
@@ -588,7 +602,7 @@ export const cage: Mechanic = {
     return st.written <= 0 ? (es.enc.enemies.length === 0 ? 1 : 0) : Math.min(1, caged / st.written);
   },
   // A4 r1 (the fixer): the room's optional step at the leaf (steps.ts `stepValue`), so a searching player plays for it.
-  value: (es: EncSim, s: Json, runWorth = 1) => cageValue(es, cageOf(s), runWorth) + stepValue(es, cageOf(s), runWorth),
+  value: (es: EncSim, s: Json, runWorth = 1) => cageValue(es, cageOf(s), runWorth, oneHandWorth(es, cageOf(s))) + stepValue(es, cageOf(s), runWorth),
   // What each trophy it reads by its id is worth to a run a fight (T5 r7; ask T5-relic-value).
   relicWorth: cageRelicWorth,
   // What one play of each card does through the cage (T5 r8, looker-rules finding 2; ask T5-run-blind).
@@ -613,6 +627,7 @@ export const cage: Mechanic = {
   observe: (es: EncSim, s: Json) => ({
     ...(cageObserve(es, cageOf(s)) as Record<string, Json>),
     ...(stepView(es, cageOf(s)) as unknown as Record<string, Json>),
+    ...(oneHandView(es, cageOf(s), cageOf(atTheDoor(es).enc.mech![CAGE]!).inCage) as unknown as Record<string, Json>),
     ...(gateView(es, cageOf(s)) as unknown as Record<string, Json>),
   }),
   narrate: cageNarrate,

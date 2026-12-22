@@ -305,6 +305,8 @@ export const foesWalkIn = (s: CageState): boolean => asking(s).some((a) => BEFOR
 /** His turn ends, before the bars are counted: each step of the whole row, front first. */
 export function foesWalk(p: PointCtx): void {
   const { s } = p;
+  // A one-hand room left with no card played is walked past, whoever a silent turn would bring in (one-hand.ts).
+  if (s.oneHand !== undefined && p.port.firstCard()) return;
   for (const k of BEFORE_DOOR) {
     const inCage = [...s.inCage];
     const asked: string[] = [];

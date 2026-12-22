@@ -17,6 +17,7 @@ import { fallenIn } from "../art/fallen.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/relics.ts";
 import { trophiesOf } from "../mechanics/cage/data.ts";
+import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import { stepOf } from "../mechanics/cage/steps.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
@@ -159,8 +160,13 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   const dares = (state.run.mech?.[DARE] as unknown as DareRun | undefined)?.paid ?? 0;
   const extra = [
     ...(dares === 0 ? [] : [{ name: "Dares won", n: dares, glyph: "dare" as const }]),
-    ...(block?.extra ?? []).map((x) => (x.from === "trophy" ? { name: TROPHIES.donation_box.name, n: x.n, glyph: "trophy" as const } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, short: "Bonus", glyph: "liked" as const })),
+    ...(block?.extra ?? []).filter((x) => x.from !== "rung").map((x) => (x.from === "trophy" ? { name: TROPHIES.donation_box.name, n: x.n, glyph: "trophy" as const } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, short: "Bonus", glyph: "liked" as const })),
   ];
+  // A one-hand room pays by its signs and no cell's square (mechanics/cage/one-hand.ts).
+  if (oneHandOf(g, last) !== null) {
+    const signs = (block?.extra ?? []).reduce((n, x) => n + (x.from === "rung" ? x.n : 0), 0);
+    return signs === 0 && extra.length === 0 ? undefined : { rungs: true, pay: signs, cells: [], mixed: false, ...(extra.length === 0 ? {} : { extra }) };
+  }
   return pay === 0 && tier === undefined && extra.length === 0 ? undefined : { pay, cells: shut, mixed: shut.some((c) => c.pays > c.heads * c.heads), ...(tier === undefined ? {} : { tier }), ...(extra.length === 0 ? {} : { extra }) };
 }
 

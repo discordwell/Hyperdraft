@@ -463,7 +463,7 @@ function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readon
           <span>{short ? c.pays : `${c.heads}×${c.heads}${c.pays > c.heads * c.heads ? "×2" : ""}`}</span>
         </span>
       ))}
-      <span>=</span>
+      {n > 0 && <span>=</span>}
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2, color: CHALK }}>
         <Glyph name="prize" size={14} />+<span data-value-of={VALUE.paid}>{p.pay}</span>
       </span>

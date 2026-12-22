@@ -34,6 +34,8 @@ import type { ActTwoThingKey } from "./things.ts";
 import { ACT_TWO_ENEMIES, ACT_TWO_THINGS, actTwoThingId } from "./things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_TWO_STEPS } from "./steps.ts";
+import type { OneHandRoom } from "../one-hand.ts";
+import { oneHandData } from "../one-hand.ts";
 
 const ACT: ActNo = 2;
 
@@ -82,6 +84,8 @@ export type Piece = {
   readonly hides?: readonly ActTwoThingKey[];
   /** The things that ask nothing of their own in it (mechanics/types.ts `CaseData.plain`). */
   readonly plain?: readonly ActTwoThingKey[];
+  /** The room is one hand long, and which of the two it is (content/one-hand.ts). */
+  readonly oneHand?: OneHandRoom;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
 };
@@ -113,6 +117,8 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_typing", scene: "a2-typing", kind: "fight", things: ["typewriter", "typewriter", "typewriter"] },
   // Clerks in the drawers: one shows, one hides in its drawer.
   { key: "a2_filing", scene: "a2-filing", kind: "odd", things: ["clerk", "clerk"], hides: ["clerk"] },
+  // One hand long (content/one-hand.ts): four asleep in the canteen queue.
+  { key: "a2_canteen", scene: "a2-canteen", kind: "odd", oneHand: "feeding", things: ["clerk", "lab_rat", "security", "quiet"] },
   // The thing at the head of the table, whose first move calls a clerk to the meeting. 2026-12-22: no clerk from the start.
   // On Hard the room ended 8 of the 23 runs that met it; on the same decks it costs 6 health where it cost 16.
   { key: "a2_meeting", scene: "a2-meeting", kind: "fight", things: ["head"], calls: ["clerk"] },
@@ -124,6 +130,8 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_lab", scene: "a2-lab", kind: "fight", things: ["specimen", "specimen", "specimen", "specimen"] },
   // The thing in the white room with its tally, and one of Lab Four's small things come to wait with it.
   { key: "a2_white_room", scene: "a2-white-room", kind: "odd", things: ["white", "specimen"] },
+  // One hand long: three asleep on the post.
+  { key: "a2_post", scene: "a2-post", kind: "odd", oneHand: "lost", things: ["clerk", "quiet", "vents"] },
   // Row 4. The typewriters on her row, and a clerk filing what they type.
   { key: "a2_desk", scene: "a2-desk", kind: "odd", things: ["typewriter", "clerk", "typewriter"] },
   // What eats every sound, and two of Lab Four's small things hiding behind it.
@@ -190,6 +198,7 @@ function caseOf(p: Piece): CaseDef {
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
   const step = ACT_TWO_STEPS.find((x) => x.piece === p.key);
   const data: CaseData = {
+    ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(actTwoThingId))),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(actTwoThingId) }),
     ...(p.plain === undefined ? {} : { plain: p.plain.map(actTwoThingId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(actTwoThingId) }),

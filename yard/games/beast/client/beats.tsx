@@ -650,6 +650,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   spareKey: () => [],
   paid: () => [],
   paidMixed: () => [],
+  paidRungs: () => [],
   idle: () => [],
 };
 

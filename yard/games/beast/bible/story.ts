@@ -278,6 +278,9 @@ const act1: Scene[] = [
     { optional: { name: "Leave a light on for them", pays: [{ kind: "gold" }] } }),
   fight("a1-drain", 1, 2, "The Drain", host("There are grey hands coming up out of the drain in my floor, feeling for ankles, and a moth has come to watch."), host("One of them found my ankle. They're all shut in now, and I've put the grate back on."),
     { optional: { name: "Shake hands on it", pays: [{ kind: "card" }] } }),
+  // 2026-12-22: the rooms one hand long (content/one-hand.ts), two an act. What is in them is asleep, and each way out is
+  // true whatever he shut in, an empty cage too.
+  find("a1-feeding", 1, 2, "Feeding Time", host("Four of them fell asleep waiting for their dinner. I get one hand, and then the door shuts."), host("Whoever's still asleep can have breakfast.")),
   fight("a1-coat-rack", 1, 2, "The Coat Rack", host("There's an office chair following me down the block, one step behind, with a pile of coats on it. The coats are full of moths."), host("The chair's in a cell, standing one step back from the door."),
     { optional: { name: "Cage it with the coats still on", pays: [{ kind: "card" }] } }),
   fight("a1-laundry", 1, 2, "The Laundry", host("Every dryer in the laundry is still going round, and moths are coming out of all of them."), host("The dryers are stopping, one by one."),
@@ -291,6 +294,7 @@ const act1: Scene[] = [
     { optional: { name: "Leave them an enormous tip", pays: [{ kind: "tip" }] } }),
   find("a1-prizes", 1, 3, "The Prize Cupboard", host("This cupboard's full of things nobody wanted: forty left shoes, a box of keys to nothing, and a cup for second place. The shoes are hopping about."), host("I'm taking the cup. Somebody down here is going to win it."),
     { optional: { name: "Take the lot", pays: [{ kind: "card" }] } }),
+  find("a1-lost", 1, 3, "Lost Property", host("This is everything anybody ever lost down here, and three things have gone to sleep on it. I get one hand, and then the door shuts."), host("Nobody's coming back for the rest tonight.")),
   fight("a1-showers", 1, 4, "The Showers", host("Every shower in the staff block is running, and grey hands are coming up through the plugholes."), host("The hands are shut in, and I've turned the taps off."),
     { optional: { name: "Wash the night off", pays: [{ kind: "heal" }] } }),
   find("a1-fire-door", 1, 4, "The Room With No Door", host("This room's got four blank walls, a brand-new fire door standing open in one of them, a moth round the exit sign, and a guard who's come to shut the door."), host("I've shut the fire door. It swung open again behind me."),
@@ -448,6 +452,7 @@ const act2: Scene[] = [
     { optional: { name: "Read the page", pays: [{ kind: "tip" }] } }),
   find("a2-filing", 2, 2, "The Filing Room", host("There are two clerks in with the files, and neither of them will tell me what he's about to do."), host("Every drawer with a clerk in it has my chalk on it now."),
     { lines: [host("Alphabetical. I love it.")], optional: { name: "Shut every drawer", pays: [{ kind: "gold" }] } }),
+  find("a2-canteen", 2, 2, "The Canteen", host("Four of them have fallen asleep in the lunch queue. I get one hand, and then the door shuts."), host("Whoever's still asleep can have the pudding.")),
   fight("a2-meeting", 2, 2, "The Meeting", host("There's a meeting in here that's been going since the doors opened, and the thing at the head of the table says it isn't over."), host("The meeting's over."),
     { lines: [host("Any other business? No? Great!")], optional: { name: "Take the minutes", pays: [{ kind: "tip" }] } }),
   fight("a2-overtime", 2, 3, "Overtime", host("This whole office is still at its desks, because nobody told them to stop. They've seen me, and they're still filing."), host("They've each got a cell, and they're all still working in it."),
@@ -462,6 +467,7 @@ const act2: Scene[] = [
   find("a2-white-room", 2, 3, "The White Room", host("This room's all white, with the lights on full and a tally on the wall up to ninety-nine. Something in here is waiting for one more day, and one of Lab Four's small things has come to wait with it."), host("I've shut the door for both of them."),
     { lines: [host("One more day. I can do one more day.")], optional: { name: "Give it its hundredth day", pays: [{ kind: "gold" }] } }),
   // 2026-12-19, A4 r1 (act two): the way in names the typewriters its fight deals (an Unknown room deals a fight).
+  find("a2-post", 2, 3, "The Post Room", host("Nobody's picked up their parcels in years, and three things have gone to sleep on them. I get one hand, and then the door shuts."), host("Everything else can go back to whoever sent it.")),
   find("a2-desk", 2, 4, "Her Desk", host("There's a desk in the corner of the typing pool with six years of notes about me pinned over it, all in Ruth's writing. I'm on its monitor right now, the typewriters on her row are typing by themselves, and a clerk's filing every page.", { dates: [{ since: "keeper.came", years: 6 }] }), host("I've put everything back where it was."),
     { names: { people: ["keeper"], objects: ["obj.camera"] }, optional: { name: "Read what she wrote about you", pays: [{ kind: "card" }] } }),
   find("a2-quiet", 2, 4, "The Quiet Room", host("The sign on this lab door asks for silence. Whatever's in there eats every sound it hears, and nothing on this corridor has made one in years. Two of Lab Four's small things are hiding behind it."), host("It's at the back of its cell with every hand it's got over its ears."),
@@ -631,11 +637,13 @@ const act3: Scene[] = [
   // Act 3's pool (12). The watchtower shows the queue before the last fight asks for it.
   fight("a3-fence", 3, 2, "Over the Fence", host("Long thin things are stepping over the fence like it's a garden wall, and every one of them is looking back at me."), host("There's nothing tall left on the fence."),
     { optional: { name: "Close the gap", pays: [{ kind: "card" }] } }),
+  find("a3-bowls", 3, 2, "Four Bowls", host("There are four bowls out behind the kennels, with something asleep at every one. I get one hand, and then the door shuts."), host("I've left the bowls where they were.")),
   fight("a3-floodlights", 3, 3, "The Floodlights", host("There are moths as big as cars battering the floodlights."), host("The floodlights are coming back on, one pole at a time."),
     { optional: { name: "Leave one light on for them", pays: [{ kind: "heal" }] } }),
   fight("a3-kennels", 3, 3, "The Kennels", host("The tracking dogs are out, and one of them is walking on its back legs."), host("I've counted them back in, and there's one too many."),
     { optional: { name: "Read the kennel chart", pays: [{ kind: "tip" }] } }),
   { ...fight("a3-extra-dog", 3, 5, "The Extra Dog", host("The extra dog's sitting in the middle of the yard, waiting for me."), host("It's walked into a kennel of its own and lain down.")), slot: "follow-up", follows: "a3-kennels" },
+  find("a3-kept", 3, 3, "Left at the Gate", host("The gate kept everything it ever took off a visitor, and three things have gone to sleep on the heap. I get one hand, and then the door shuts."), host("The visitors can have the rest back when they ask nicely.")),
   fight("a3-storm-drains", 3, 4, "The Storm Drains", host("Out by the motor pool, there are hands coming up out of a storm drain as wide as a car."), host("The hands have let go of the grate."),
     { optional: { name: "Feel down the drain", pays: [{ kind: "gold" }] } }),
   fight("a3-gatehouse", 3, 4, "The Gatehouse", host("The last guards are holding the gatehouse with a dog, and they've been told I'm the worst thing in the yard."), host("The guards are in cages. From there they can see who's holding the gate."),

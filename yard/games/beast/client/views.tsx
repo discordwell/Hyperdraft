@@ -789,10 +789,11 @@ export function paidParts(p: Paid): readonly PaidPart[] {
 
 /** The pay's title: all of it, and each part by what paid it. */
 export function paidTitle(p: Paid): string {
+  const by = p.rungs === true ? "what you shut in" : "your cells";
   const all = paidParts(p);
-  const parts = [`${p.pay} for your cells`, ...all.filter((x) => x.n >= 0).map((x) => `${x.n} for ${x.said}`)];
+  const parts = [`${p.pay} for ${by}`, ...all.filter((x) => x.n >= 0).map((x) => `${x.n} for ${x.said}`)];
   const back = all.filter((x) => x.n < 0).map((x) => `, less ${-x.n} you gave for ${x.said}`).join("");
-  return parts.length === 1 && back === "" ? `${p.pay} prize money for your cells` : `${paidAll(p)} prize money: ${namesOf(parts)}${back}`;
+  return parts.length === 1 && back === "" ? `${p.pay} prize money for ${by}` : `${paidAll(p)} prize money: ${namesOf(parts)}${back}`;
 }
 
 /**
@@ -800,6 +801,7 @@ export function paidTitle(p: Paid): string {
  * its range, and what this fight drew of it (LN540).
  */
 export function paidLine(p: Paid): string {
+  if (p.rungs === true) return cageLine("paidRungs", p.pay)!;
   const each = p.cells.map((c) => `a cell of ${c.heads} pays ${c.pays}`).join(", ");
   const t = p.tier;
   const tier = t === undefined ? "" : t.lo === t.hi ? ` A ${TIER_SAID[t.of].said} pays ${t.n} more.` : ` A ${TIER_SAID[t.of].said} pays ${t.lo} to ${t.hi} more, and this one paid ${t.n}.`;
@@ -835,7 +837,7 @@ export function CellsPaid(props: { readonly paid: Paid }) {
           <span data-value-of={x.field}>{Math.abs(x.n)}</span>
         </span>
       ))}
-      <span>=</span>
+      {(p.cells.length > 0 || parts.length > 0) && <span>=</span>}
       <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: CHALK }}>
         <Glyph name="prize" size={22} />
         <span>+</span>

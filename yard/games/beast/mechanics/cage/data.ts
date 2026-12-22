@@ -4,7 +4,7 @@
 import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, StatusDef } from "../../../../packages/core/src/index.ts";
 import { statusTableOf } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
-import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, Route, RouteRole, RuleCtx, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
+import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, OneHand, Route, RouteRole, RuleCtx, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
 import { kindId } from "./cards.ts";
 import type { KindKey } from "./cards.ts";
@@ -90,16 +90,19 @@ export function readCard(raw: Json | undefined): CardData | string {
 export function readCase(raw: Json | undefined): CaseData | string {
   if (raw === undefined) return {};
   if (!isObj(raw)) return "is not a record";
-  const bad = extra(raw, ["plain", "hides", "calls", "queue", "waited", "step", "gate"]);
+  const bad = extra(raw, ["oneHand", "plain", "hides", "calls", "queue", "waited", "step", "gate"]);
   if (bad !== null) return bad;
   for (const k of ["plain", "hides", "calls"] as const) if (raw[k] !== undefined && !isIds(raw[k])) return `says ${k} with something other than a list of enemy ids`;
   if (raw["queue"] !== undefined && raw["queue"] !== true) return "says queue with something other than true";
   if (raw["waited"] !== undefined && (!isCount(raw["waited"]) || (raw["waited"] as number) > 99 || raw["queue"] !== true)) return "says waited with something other than a percent under 100 of a queue's";
   const step = raw["step"] === undefined ? undefined : readStep(raw["step"]);
   if (typeof step === "string") return `has a step that ${step}`;
+  const oneHand = raw["oneHand"] === undefined ? undefined : readOneHand(raw["oneHand"]);
+  if (typeof oneHand === "string") return `is one hand long and ${oneHand}`;
   const gate = raw["gate"] === undefined ? undefined : readGate(raw["gate"]);
   if (typeof gate === "string") return `has a front gate that ${gate}`;
   return {
+    ...(oneHand === undefined ? {} : { oneHand }),
     ...(raw["plain"] === undefined ? {} : { plain: raw["plain"] as readonly string[] }),
     ...(raw["hides"] === undefined ? {} : { hides: raw["hides"] as readonly string[] }),
     ...(raw["calls"] === undefined ? {} : { calls: raw["calls"] as readonly string[] }),
@@ -108,6 +111,22 @@ export function readCase(raw: Json | undefined): CaseData | string {
     ...(step === undefined ? {} : { step }),
     ...(gate === undefined ? {} : { gate }),
   };
+}
+
+/** A one-hand room's rungs (types.ts `OneHand`), or why they do not parse: at least one, each reached by how many or by which, all of them the one way, and paying what the cage knows. */
+function readOneHand(raw: Json): OneHand | string {
+  if (!isObj(raw)) return "is not a record";
+  const rungs = raw["rungs"];
+  if (extra(raw, ["rungs"]) !== null || !Array.isArray(rungs) || rungs.length === 0) return "has something other than a list of rungs";
+  for (const r of rungs as readonly Json[]) {
+    if (!isObj(r) || extra(r, ["at", "pays"]) !== null || !isObj(r["pays"])) return "has a rung with something other than what it asks and what it pays";
+    const { at } = r;
+    if (typeof at !== typeof (rungs[0] as Obj)["at"] || !((isCount(at) && at > 0) || (typeof at === "string" && at !== ""))) return "has rungs that do not all ask how many, or all which";
+    const { pays, n, of } = r["pays"];
+    if (typeof pays !== "string" || !["money", "page", "off", "trophy"].includes(pays)) return "has a rung that pays what the cage does not know";
+    if ((pays === "money" && !(isCount(n) && n > 0)) || (pays === "trophy" && !(isCount(of) && of > 0))) return `has a rung that pays no number of ${pays}`;
+  }
+  return raw as unknown as OneHand;
 }
 
 /** The keys of the front gate's chain (types.ts `GateData`; A4 r3, the act-three author): each an id, as a string. */

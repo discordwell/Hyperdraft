@@ -34,6 +34,7 @@ import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { gameAt } from "./acts.ts";
 import { cardPicture } from "./pictured.tsx";
+import { sleeps } from "./one-hand.tsx";
 import { stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
@@ -678,6 +679,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const stanceOf = (uid: number, enemy: string): Stance | null => {
       const x = now(uid);
       if (x === null) return null;
+      if (sleeps(turn?.cage ?? cageOf(o), uid)) return "sleeps";
       if (x.leans === true) return "leans";
       const row = (turn?.cage ?? cageOf(o))!.things;
       switch (keyOf(enemy)) {
