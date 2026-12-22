@@ -94,30 +94,38 @@ export function cardsSection(model: Model, tail: string, text = true): ManualSec
   return { id: "cards", title: "Cards", blocks };
 }
 
-/** Every relic by rarity, its opening the count and `tail` (the game's line on where relics come from). */
+/**
+ * Every relic by rarity, its opening the count and `tail` (the game's line on where relics come from). One that an answer
+ * at the office leaves with you for a case or two (RelicPlace "caller") is told on the screen that gives it, and is left
+ * out: the manual is the game up to the end of Act 1, and those callers come later.
+ */
 export function relicsSection(model: Model, tail: string): ManualSection {
-  const relics = [...model.relics].sort((a, b) => RARITY_ORDER.indexOf(a.def.rarity) - RARITY_ORDER.indexOf(b.def.rarity) || a.def.name.localeCompare(b.def.name));
+  const relics = model.relics.filter((r) => r.def.place?.at !== "caller").sort((a, b) => RARITY_ORDER.indexOf(a.def.rarity) - RARITY_ORDER.indexOf(b.def.rarity) || a.def.name.localeCompare(b.def.name));
   // The game's word for a relic (W1 r1, looker-screen 9: beast's trophies were "Relics" in the manual).
   const one = relicWord(wordsOf(model.game));
   return {
     id: "relics",
     title: cap(pluralOf(one)),
     blocks: [
-      { kind: "p", text: `${model.relics.length} ${pluralOf(one)}.${tail}` },
+      { kind: "p", text: `${relics.length} ${pluralOf(one)}.${tail}` },
       { kind: "table", head: [cap(one), "Rarity", "Text"], rows: relics.map((r) => [r.def.name, cap(relicRarity(r.def.rarity)), r.text]) },
     ],
   };
 }
 
-/** The first act's enemies, each with what it does, under `lede`. */
-export function enemiesSection(model: Model, lede: string): ManualSection {
+/**
+ * The first act's enemies, each with what it does, under `lede`. With `ordinary` false only the hard fights' people and
+ * the bosses say it, and anybody else leaves it to the screen, which shows his next move, and to his page (a game whose
+ * people would take the manual past its words).
+ */
+export function enemiesSection(model: Model, lede: string, ordinary = true): ManualSection {
   const act1 = model.enemies.filter((e) => e.def.acts.includes(1)).sort((a, b) => a.def.name.localeCompare(b.def.name));
   return {
     id: "enemies-act-1",
     title: "Act 1 enemies",
     blocks: [
       { kind: "p", text: lede },
-      { kind: "table", head: ["Enemy", "Role", healthHead(model), "What it does"], rows: act1.map((e) => enemyRow(model, e)) },
+      { kind: "table", head: ["Enemy", "Role", healthHead(model), "What it does"], rows: act1.map((e) => (ordinary || e.def.role === "elite" || e.def.role === "boss" ? enemyRow(model, e) : [...enemyRow(model, e).slice(0, 3), ""])) },
     ],
   };
 }
