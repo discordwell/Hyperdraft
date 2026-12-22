@@ -45,21 +45,21 @@ function AnswerRow({ answer, ask }: { readonly answer: AnswerView; readonly ask:
   const found = answer.lines.length === 1 ? relic : undefined;
   const says = found === undefined ? answer.says : `Take ${found.name}`;
   const tip = useTip({ title: says, line: "", extra: card === undefined ? undefined : { key: `${card.card}${card.upgraded}`, node: <Card face={faceOf(card, 0)} w={200} h={280} zone="shown" /> } });
-  const body = <span style={{ display: "grid", gridTemplateColumns: relic === undefined && card === undefined ? "1fr" : "1fr 92px", gap: 16, alignItems: "center" }}>
+  const body = <span style={{ display: "grid", gridTemplateColumns: card !== undefined ? "1fr 146px" : relic !== undefined ? "1fr 92px" : "1fr", gap: 16, alignItems: "center" }}>
     <span style={{ display: "grid", gap: 6 }}>
       <strong className="display" style={{ fontSize: 25, lineHeight: 1.1, fontWeight: 600 }}>{says}</strong>
       {found !== undefined ? <span style={{ fontSize: 19, lineHeight: 1.32 }}><RulesText text={found.text} size={16} tips={false} /></span> : answer.lines.map(l => <Line key={l.text} line={l} />)}
       {answer.not !== null && <em style={{ fontSize: 17, color: "var(--danger)" }}>{answer.not}.</em>}
     </span>
     {relic !== undefined && <RelicPicture relic={relic.relic} size={92} />}
-    {card !== undefined && <span style={{ pointerEvents: "none", margin: "-6px 0" }}><Card face={faceOf(card, 0)} w={92} h={128} zone="shown" /></span>}
+    {card !== undefined && <span style={{ pointerEvents: "none", margin: "-4px 0" }}><Card face={faceOf(card, 0)} w={146} h={204} zone="shown" /></span>}
   </span>;
   if (answer.burns !== null && answer.not === null) return <button type="button" {...tip} className="road-answer" data-control={`ask-${answer.id}`} onClick={ask}>{body}</button>;
   return <ActionButton actionKey={answer.not === null ? keyOf(answer.id) : null} className="road-answer" control={`answer-${answer.id}`} tip={tip} moveOn="answer">{body}</ActionButton>;
 }
 
 function Line({ line }: { readonly line: LineView }) {
-  const more = line.card?.text ?? line.relic?.text;
+  const more = line.icon === "soot" ? "Soot is a card you cannot play." : line.relic?.text;
   const ink: CSSProperties = { color: line.cost ? "var(--danger)" : "var(--pale)" };
   return (
     <span style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 10, fontSize: 19, lineHeight: 1.32, alignItems: "start" }}>

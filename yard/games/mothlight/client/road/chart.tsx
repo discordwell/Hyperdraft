@@ -200,7 +200,8 @@ function Stop(props: { readonly stop: MapStopView; readonly map: MapView; readon
   /** Dark water the lantern has shown. */
   const shown = !props.dim && s.been === undefined && (s.kind === "dark" || s.kind === "ambush");
   const size = gone ? 34 : s.kind === "hard" ? 58 : open ? 54 : 46;
-  const word = props.map.kinds[s.kind] ?? s.kind;
+  const met = shown && s.kind === "dark" ? s.name : undefined;
+  const word = met ?? props.map.kinds[s.kind] ?? s.kind;
   const look: CSSProperties = { left: props.at.x, top: props.at.y, width: last ? 150 : size + 14, height: last ? 300 : size + 14, ...(last ? { marginTop: -120, marginLeft: 46 } : {}), opacity: gone ? 1 : s.been === "passed" ? 0.16 : props.dim ? 0.3 : 1, color: harder && !gone ? "var(--danger)" : "var(--pale)" };
   const attrs = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" as const } : {}) };
   const over = { onMouseEnter: () => props.onOver(s.id), onMouseLeave: () => props.onOver(null) };
@@ -208,7 +209,7 @@ function Stop(props: { readonly stop: MapStopView; readonly map: MapView; readon
     {(gone || shown) && <span className="road-lamp" style={gone ? undefined : { opacity: 0.6 }} />}
     {open && <span className="road-ring" style={last ? { inset: "240px auto auto -1px", width: 60, height: 60 } : undefined} />}
     {!last && <Mark svg={gone ? MARKS["lamp"]! : markOf(s.kind)} size={size} style={{ filter: `drop-shadow(0 0 5px ${night(0.95)})` }} />}
-    {open && <span className="road-word display" style={{ ...(last ? { top: 300, left: 29 } : {}), color: "var(--pale)" }}>{last ? props.words.title : word}</span>}
+    {(open || met !== undefined) && <span className="road-word display" style={{ ...(last ? { top: 300, left: 29 } : {}), color: met === undefined ? "var(--pale)" : "var(--warm)" }}>{last ? props.words.title : word}</span>}
   </>;
   return (
     <div {...over} style={{ display: "contents" }}>

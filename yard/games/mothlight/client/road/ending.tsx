@@ -47,8 +47,8 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
           {run.relics.map(r => <Relic key={r.relic} relic={r} />)}
           <span style={{ flex: 1 }} />
           <Quiet name="Title" control="to-title" moveOn="title" onClick={() => props.send({ kind: "title" })} />
-          <span className="road-choose"><ChooseButton<Shape> send={props.send} style={{ textTransform: "none", fontSize: 18, letterSpacing: 0, borderRadius: 8, padding: "10px 22px" }} /></span>
-          <AgainButton<Shape> label="Again" difficulty={run.difficulty} send={props.send} style={{ background: "var(--warm)", color: "var(--chart-sea)", border: 0, borderRadius: 10, padding: "16px 38px", fontSize: 26, textTransform: "none", letterSpacing: 0, boxShadow: `0 0 34px ${warm(0.35)}` }} />
+          <ChooseButton<Shape> send={props.send} className="road-quiet" />
+          <AgainButton<Shape> label="Again" difficulty={run.difficulty} send={props.send} className="road-main" />
         </footer>
       </div>
     </Place>
