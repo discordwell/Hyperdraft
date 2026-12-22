@@ -1,11 +1,8 @@
-# Everybody Back In: the build of 22 December 2026, 08:03 (27bc6686e), read by 08:50
+# Everybody Back In: the build of 22 December 2026, 08:46 (4c45a3e7a), read by 09:15
 
-The build of 08:46 (4c45a3e7a) changes some cards and is being played now; this page is made again from it.
-
-- **On Hard the test players hardly win: the strongest 1 of 34 runs, the player with a person's habits none of 34.** Take the rate lightly. In this game the test player plays its cards well and chooses its decks badly, so a person who knows the cards wins more often. Where runs end, and what a fight takes, is the part to trust.
-- **O-5, Act 2's boss, and the Front Gate, the last one, are the walls.** O-5 ended 10 of the 25 strongest runs that met it: they came with 39 health, those that won with 53, and it takes 27. The Front Gate ended 9 of 10, which came with 55 of 70 on average, and once with all 70.
-- The player with habits (takes every gift and every hard fight, improves cards rather than rests) falls earlier: 9 runs in Act 1 and 20 in Act 2. Cell Nine, the fight of Act 1's day 10, ended 6 of them, five of which came to it with 12 health or less; Through the Walls, a hard fight of Act 2, ended 6 of the 10 that met it.
-- **The twelve cards with jobs of their own have not changed how far a run gets**, as far as 30 runs can tell: the strongest won 0.2 fights a run fewer than on the build of 07:12 (between 2.3 fewer and 2.0 more, 13 pairs on the same seeds), the other 1.6 more (2.0 fewer to 5.2 more, 17 pairs).
-- **A middling card in the deck costs little at the Doorman** (24 boards of the rules before, each played with the same shuffles): 42 wins in 100 with the deck as it was, 40 with three middling cards more, 29 with three dead ones. The same measure on this build is being made.
-- Kinds of deck: 45 forced runs so far, one win, too few to tell the six apart.
-- How: 90 runs on Hard in 18 minutes, by test players that see only what a player sees.
+- **It plays as the build of 08:03 (27bc6686e), as far as our players can show.** On the same 34 seeds the strongest won 0.3 fights a run more (0.3 fewer to 0.8 more), the player with a person's habits 0.2 fewer. The cards that changed are the Show's and the Volume's, and our players nearly always leave those (Hype Man 0 of 133 offers, Turn It Up 3 of 126 on the build of 07:12). So this says nothing yet of whether the Show got better; each of the six kinds of deck is being forced now, 40 runs each, and the answer comes on this page.
+- **On Hard the test players hardly win: the strongest 2 of 40 runs, the player with habits none of 40.** Take the rate lightly. In this game the test player plays its cards well and chooses its decks badly, so a person who knows the cards wins more often. Where runs end, and what a fight takes, is the part to trust.
+- **O-5, Act 2's boss, and the Front Gate, the last one, are the walls.** O-5 ended 10 of the 29 strongest runs that met it: those came with 38 health, the ones that won with 55, and it takes 28. The Front Gate ended 11 of 13, which came with 50 of 70.
+- The player with habits (takes every gift and every hard fight, improves cards rather than rests) falls earlier: 12 runs in Act 1 and 22 in Act 2. Cell Nine, the fight of Act 1's day 10, ended 8 of them, and they came to it with about 8 health. O-5 ended 7 of 13 and Through the Walls, a hard fight of Act 2, 6.
+- **A middling card in the deck costs little at the bosses** (the build of 08:03, each board played with the same shuffles): at Act 2's boss 77 wins in 100 with the deck as it was, 73 with three middling cards more, 56 with three dead ones. At the Doorman, on 10 boards so far, 40, 52 and 33.
+- How: 99 runs on Hard in 21 minutes, by test players that see only what a player sees.
