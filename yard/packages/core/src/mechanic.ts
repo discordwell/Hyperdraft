@@ -97,8 +97,8 @@ export type FoeRules<S = Json> = {
   readonly reach?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
   /** What one of your hits comes to on it, its Block still to meet: read wherever one lands or its number is shown. Changes nothing. */
   readonly takes?: (es: EncSim, s: S, foe: EnemyUid, amount: number) => number;
-  /** One of your hits has met it, its Block or its health. */
-  readonly struck?: (es: EncSim, s: S, foe: EnemyUid) => void;
+  /** One of your hits has met it, its Block or its health; `source` says what of yours did it (engine/second.ts `yourDoing`). */
+  readonly struck?: (es: EncSim, s: S, foe: EnemyUid, source: EffectSource) => void;
   /** What stands on it now by this rule, shown beside its kind's own traits (content TraitDef). */
   readonly traits?: (es: EncSim, s: S, foe: EnemyUid) => readonly FoeTrait[];
   /** Its move is made and it still stands. */
@@ -771,6 +771,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly aimed?: (es: EncSim, s: S, card: CardUid, target: EnemyUid) => EnemyUid;
   /** Ask 3: the turn's draw, from the chassis's (rule 13's draw and its statics). */
   readonly draw?: (es: EncSim, s: S, chassis: number) => number;
+  /**
+   * Whether your energy is one store for the whole fight: what is left as a turn ends stays, and a turn's start adds only
+   * what the statics do. Absent, or false: a turn starts with the chassis's own, and what is left is lost.
+   */
+  readonly keepsEnergy?: (es: EncSim, s: S) => boolean;
   /**
    * The hero's Block it keeps through the next turn's start, read before rule 13 drops the rest (ask delve
    * A3-guard-stays: a guard that stands). Absent, or 0: rule 13 drops all of it.
@@ -1574,6 +1579,13 @@ export function mechFoesKeepBlock(es: EncSim): boolean {
   return modulesOf(es.game).some((m) => m.foesKeepBlock !== undefined && guarded(es, m, "foesKeepBlock", () => m.foesKeepBlock!(es, mechState(es, m))));
 }
 
+/** Whether a module keeps your energy from turn to turn (`keepsEnergy`). */
+export function mechKeepsEnergy(es: EncSim): boolean {
+  // The engine's own rule tests play on a game built by hand with no modules.
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return false;
+  return modulesOf(es.game).some((m) => m.keepsEnergy !== undefined && guarded(es, m, "keepsEnergy", () => m.keepsEnergy!(es, mechState(es, m))));
+}
+
 /** The hero's Block the modules keep through the turn's start (`keepsBlock`), summed; 0 when none states it. */
 export function mechKeptBlock(es: EncSim): number {
   let n = 0;
@@ -1737,7 +1749,7 @@ export function mechFoeTakes(es: EncSim, foe: EnemyUid, amount: number): number 
 }
 
 /** One of your hits has met this foe (`FoeRules.struck`). */
-export const runFoeStruck = (es: EncSim, foe: EnemyUid): void => foeRule(es, "struck", (rule, s) => rule(es, s, foe));
+export const runFoeStruck = (es: EncSim, foe: EnemyUid, source: EffectSource): void => foeRule(es, "struck", (rule, s) => rule(es, s, foe, source));
 
 /** What stands on this foe by the modules' rules now (`FoeRules.traits`). */
 export function mechFoeTraits(es: EncSim, foe: EnemyUid): readonly FoeTrait[] {

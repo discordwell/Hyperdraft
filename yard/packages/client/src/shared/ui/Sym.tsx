@@ -230,6 +230,12 @@ const TRAIT_GLYPH: Readonly<Record<string, string>> = {
     '<path d="M11 1.2 H13 V4.2 H11 Z M3.2 4.6 L4.6 3.2 L6.8 5.4 L5.4 6.8 Z M20.8 4.6 L19.4 3.2 L17.2 5.4 L18.6 6.8 Z M1.2 11 H4.2 V13 H1.2 Z M19.8 11 H22.8 V13 H19.8 Z"/>',
   in_the_dark:
     '<path fill-rule="evenodd" d="M12 3 C7.6 3 4.6 6.2 4.6 10.2 C4.6 12.8 5.9 14.7 7.5 16.3 V18.4 H16.5 V16.3 C18.1 14.7 19.4 12.8 19.4 10.2 C19.4 6.2 16.4 3 12 3 Z M12 5.2 C15.2 5.2 17.2 7.4 17.2 10.2 C17.2 12.2 16 13.7 14.3 15.3 V16.2 H9.7 V15.3 C8 13.7 6.8 12.2 6.8 10.2 C6.8 7.4 8.8 5.2 12 5.2 Z M8 19.6 H16 V21.8 H8 Z"/>',
+  // An eye struck out.
+  cant_see_you:
+    '<path fill-rule="evenodd" d="M12 5.4 C17 5.4 20.8 8.6 22.6 12 C20.8 15.4 17 18.6 12 18.6 C7 18.6 3.2 15.4 1.4 12 C3.2 8.6 7 5.4 12 5.4 Z M12 7.8 C8.6 7.8 5.8 9.8 4.2 12 C5.8 14.2 8.6 16.2 12 16.2 C15.4 16.2 18.2 14.2 19.8 12 C18.2 9.8 15.4 7.8 12 7.8 Z M12 9 a3 3 0 1 0 0 6 a3 3 0 1 0 0 -6 Z"/>' +
+    '<path d="M3.6 18.8 L18.8 3.6 L20.6 5.4 L5.4 20.6 Z"/>',
+  // A pistol.
+  hand_in_his_pocket: '<path fill-rule="evenodd" d="M2 5.6 H20.6 V7 H22 V11.4 H12.8 C12.6 13 11.8 13.8 10.2 13.8 H8.8 L7.4 20.4 H2.6 L4.4 11.4 H2 Z M9.2 11.4 L8.9 12.6 H10 C10.8 12.6 11.2 12.2 11.3 11.4 Z"/>',
   // Two figures close, the smaller one in front.
   his_wife_is_there:
     '<g opacity="0.5"><circle cx="8.6" cy="5.6" r="3.4"/><path d="M2.8 21.6 V14.6 C2.8 11.6 5 10 8.6 10 C12.2 10 14.4 11.6 14.4 14.6 V21.6 Z"/></g>' +
@@ -258,6 +264,24 @@ const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // An envelope with an arrow bent back over it.
   returned:
     '<path fill-rule="evenodd" d="M2.4 11 H21.6 V22 H2.4 Z M5.4 13 L12 17.4 L18.6 13 Z"/><path fill="none" stroke="currentColor" stroke-width="2.4" d="M19 9.4 V6.6 C19 5 18 4 16.4 4 H8"/><path d="M9.4 0.4 V7.6 L3.8 4 Z"/>',
+  // A glass, two fingers full.
+  pours:
+    '<path fill-rule="evenodd" d="M4 3 H20 L18 21.4 H6 Z M6.4 5.2 L7 11.4 H17 L17.6 5.2 Z"/>',
+  // A loaf, three cuts across it.
+  takes_a_loaf:
+    '<path fill-rule="evenodd" d="M7 6.4 H17 C20.4 6.4 22.4 8.4 22.4 11 C22.4 12.6 21.6 13.8 20.4 14.4 V19.6 H3.6 V14.4 C2.4 13.8 1.6 12.6 1.6 11 C1.6 8.4 3.6 6.4 7 6.4 Z M7.4 8.8 L6 12.6 H7.8 L9.2 8.8 Z M12 8.8 L10.6 12.6 H12.4 L13.8 8.8 Z M16.6 8.8 L15.2 12.6 H17 L18.4 8.8 Z"/>',
+  // A crate, its boards and its brace.
+  on_the_crate:
+    '<path fill-rule="evenodd" d="M2.4 4 H21.6 V21.4 H2.4 Z M5 6.6 V8.9 H19 V6.6 Z M5 11.2 V14 L10.4 11.2 Z M13.6 11.2 L5 16 V18.8 H7.2 L19 12.2 V11.2 Z M19 15 L12.4 18.8 H19 Z"/>',
+  // A hat held over the heart.
+  wont_go_first:
+    '<path d="M6.4 13 L8 4.4 C8.2 3.4 9 2.8 10 3 L12 3.6 L14 3 C15 2.8 15.8 3.4 16 4.4 L17.6 13 Z"/><path d="M1.6 14.8 H22.4 C22.4 17.6 18 19.6 12 19.6 C6 19.6 1.6 17.6 1.6 14.8 Z"/>',
+  // A bottle on its side.
+  nobody_minds:
+    '<path fill-rule="evenodd" d="M1.8 10.2 H6.8 C8 10.2 8.6 7.6 11 7.6 H20 C21.4 7.6 22.2 8.4 22.2 9.8 V14.2 C22.2 15.6 21.4 16.4 20 16.4 H11 C8.6 16.4 8 13.8 6.8 13.8 H1.8 Z M13 9.8 V14.2 H19 V9.8 Z"/>',
+  // A bag with its handle, and a coin cut out of it.
+  has_the_money:
+    '<path fill-rule="evenodd" d="M8 6.6 V4.6 C8 3 9.2 2 10.6 2 H13.4 C14.8 2 16 3 16 4.6 V6.6 H20 C21.2 6.6 22 7.4 22 8.6 V19.6 C22 20.8 21.2 21.6 20 21.6 H4 C2.8 21.6 2 20.8 2 19.6 V8.6 C2 7.4 2.8 6.6 4 6.6 Z M10.2 6.6 H13.8 V4.2 H10.2 Z M12 9.8 A4.2 4.2 0 1 0 12 18.2 A4.2 4.2 0 1 0 12 9.8 Z"/>',
   // A nail going into a lid.
   on_the_lid:
     '<path d="M2 17 H22 V21.4 H2 Z M9.4 2.4 H14.6 V5 H13.2 V12 L12 14.6 L10.8 12 V5 H9.4 Z"/>',
