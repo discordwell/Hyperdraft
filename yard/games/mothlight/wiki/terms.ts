@@ -92,7 +92,7 @@ const DOES: Readonly<Partial<Record<Does, readonly RoleOf[]>>> = {
   catch: makes(T.catches), spend: makes(T.spend),
   burn: makes(T.burn), burnUpTo: makes(T.burn), burnHand: makes(T.burn), burnTop: makes(T.burn),
   firefly: makes(T.firefly), brighter: reads(T.firefly), shadow: makes(T.shadow),
-  cover: makes(T.light), putOut: reads(T.light), putOutOrHurt: reads(T.light),
+  cover: makes(T.light), putOut: reads(T.light),
   drop: reads(T.block), lose: reads(T.flame), raft: reads(T.block), wave: reads(T.block), calm: reads(T.block, T.stays),
   bleed: reads(T.bleeding), bleedAll: reads(T.bleeding),
   // Drift Net gives what you had, so neither names a way of its own to come by one.
@@ -507,7 +507,7 @@ export const terms: GameTerms = {
         "What a Power or a relic puts on a foe is a mark on it, but no card has marked it then.",
         `These answer a card that marks a foe: ${readersOn("marked")}.`,
         `${card("drift")} moves your marks to a foe.`,
-        ...each(RELICS.gaff, (it) => `When a foe falls, the ${it} gives its marks to another.`),
+        ...each(RELICS.gaff, (it) => `When a foe falls, the ${it} gives twice its marks to another.`),
         ...each(RELICS.marksStay, (it, all) => (all ? `With the ${it} no mark wears off, on foes or on you.` : `With the ${it} no mark on a foe wears off. Your own still do.`)),
         "Every mark is gone when the fight ends.",
       ],

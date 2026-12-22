@@ -11,15 +11,17 @@ import {
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
 import { WICK } from "./kinds.ts";
 import { cardWords, lineWords } from "./words.ts";
+import { DECK_KINDS, kindsIn } from "../content/deck-kinds.ts";
 import { deckWorth, leftStanding, relicInDeck, turnsLeft } from "./worth.ts";
 import type { Road, Waiting } from "./road.ts";
 import { carriedWords, closeFight, drawBy, energyBy, hub, openFight, sees, waitingIn } from "./road.ts";
 
 /**
  * `spark`: Flame for ending a turn on energy that counts as 1. `carry`: Flame the next fight starts with for each light;
- * 0 switches the carried flame off, to measure what it is worth.
+ * 0 switches the carried flame off, to measure what it is worth. `lean`: how much likelier a card of the deck's own kind
+ * is to stand first on a page, once the deck is wholly of that kind.
  */
-export const WICK_TUNING = { spark: 2, carry: 2 };
+export const WICK_TUNING = { spark: 2, carry: 2, lean: 8 };
 export const wickRule = "End your turn with exactly 1 energy to gain 2 Flame: +2 damage per hit for this fight.";
 export const carryRule = "Win a fight with exactly 1 energy left and your lantern stays lit: start the next one with 2 Flame, and 2 more for each win like it in a row. Miss once and it goes out.";
 const options = () => [""];
@@ -224,7 +226,6 @@ const DOES: { readonly [K in Does]: (es: EncSim, s: Fight, n: number, ctx: Effec
   },
   cover: (_es, s, n) => void (s.cover = Math.max(s.cover, n)),
   putOut: (es, s, n) => putOut(es, s, n),
-  putOutOrHurt: (es, s, n) => (s.lit > 0 ? putOut(es, s, 1) : loseHp(es, PLAYER, n, SELF.source)),
   drop: (es, s) => void (s.play.dropped = loseBlock(es, PLAYER, es.enc.player.block)),
   lose: (es, _s, n) => changeStacks(es, PLAYER, "grit", -n),
   raft: (_es, s, n) => void (s.raft = Math.max(s.raft, n)),
@@ -314,7 +315,6 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   twelves: (es) => Math.floor(es.enc.player.block / 12),
   came: (_es, s) => s.now?.n ?? 0,
   brighter: (_es, s) => s.brighter,
-  health: (es) => es.run.hp,
   free: (_es, s) => s.free,
   lastPlays: (_es, s) => s.lastPlays,
   cocoon: (es, s) => (s.now?.card !== undefined && es.run.deck[s.now.card]?.card === key("fold") ? 1 : 0),
@@ -356,7 +356,7 @@ const cost = (es: EncSim, s: Fight, card: CardUid, face: CardFace): number => {
 
 const met = (es: EncSim, need: Need, card: CardUid): boolean => {
   const ctx: EffectCtx = { source: { src: "card", card, attack: false }, target: null, subject: null, paired: false };
-  return evalCondition(es, need.is, ctx) || (need.or !== undefined && evalCondition(es, need.or, ctx));
+  return evalCondition(es, need.is, ctx);
 };
 
 const BEAM = key("beam");
@@ -418,6 +418,12 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   },
   offersCard: (game, run, card) => heldRule(game, run, "neverLit") === null || dataOf(game.content.cards[card]!)?.light !== true,
   offersRelic: (game, run, relic) => heldRule(game, run, "neverLit") === null || (relicDef(game.content, relic).mech as { readonly [WICK]?: { readonly light?: true } } | undefined)?.[WICK]?.light !== true,
+  // The first card of a page leans to what the deck is becoming, so a kind's second and third piece come in time.
+  offerWeight: (game, run, card, { place }) => {
+    if (place > 0) return 1;
+    const held = kindsIn(Object.values(run.deck));
+    return 1 + Math.round(tuned(game).lean * Math.max(0, ...DECK_KINDS.map((k, i) => (k.cards.includes(card) ? held[i]! : 0))));
+  },
   offerTier: (game, run, r, tier) => (r !== null && r.lit > 0 && heldRule(game, run, "reading") !== null ? Math.max(tier, 1) : tier),
   face: lensed,
   deckWorth, relicInDeck, turnsLeft,
@@ -440,9 +446,11 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   ownOp: { apply: (es, s, ev, n, ctx) => (DOES[ev as Does](es, s, n, ctx), true), text: (ev) => ev },
   lines: {
     set(es, s, line) {
-      const first = !s.set;
+      // What a Power sets as the turn ends is not yours to have now.
+      if (s.set || es.enc.piles.resolving === null) return line;
       s.set = true;
-      return first && holds(es, "dial") ? { ...line, turns: EVER } : line;
+      if (holds(es, "dial")) runLines(es, [line]);
+      return line;
     },
     times: (es) => waves(es),
     text: (es, line) => lineWords(es, line),
@@ -473,10 +481,10 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     if (back > 0) dealHit(es, SELF.source, null, { unit: "enemy", uid: hit.source.enemy }, back, false);
   },
   foeFell(es, _s, foe) {
-    if (!holds(es, "gaff")) return;
+    const [times] = rules(es, "gaff");
     const to = standingOr(es, foe.uid);
-    if (to === null) return;
-    for (const id of MARKS) if (foe.statuses[id] > 0) applyStatus(es, { unit: "enemy", uid: to }, id, foe.statuses[id], { ...SELF, source: { src: "relic", relic: relicId("moth_gaff") } });
+    if (times === undefined || to === null) return;
+    for (const id of MARKS) if (foe.statuses[id] > 0) applyStatus(es, { unit: "enemy", uid: to }, id, times * foe.statuses[id], { ...SELF, source: { src: "relic", relic: relicId("moth_gaff") } });
   },
   keepsBlock: (es, s) => (s.raft > 0 ? es.enc.player.block : 0),
   keepsHand: (es, s) => (s.hold ? es.enc.piles.hand.map((h) => h.uid) : []),
@@ -495,7 +503,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       const { turn, piles } = es.enc;
       s.stayed = Object.fromEntries(piles.hand.map((h) => [h.uid, (s.stayed[h.uid] ?? 0) + 1]));
       if (!rules(es, "third").includes(1)) s.plays = 0;
-      Object.assign(s, { caught: 0, drawn: 0, free: 0, wave: 0, twice: 0, hold: false, raft: Math.max(0, s.raft - 1), play: noPlay() });
+      Object.assign(s, { caught: 0, drawn: 0, free: 0, wave: 0, twice: 0, hold: false, set: false, raft: Math.max(0, s.raft - 1), play: noPlay() });
       if (turn !== 1) return;
       openFight(es, s.waiting);
       const flame = flameOf(s.lit, es.game);
@@ -581,8 +589,6 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   },
 };
 
-/** How many turns a line of the Moon Dial still has: more than a fight lasts (words.ts `EVER`). */
-const EVER = 999;
 /** How many times each line of the list happens. */
 const waves = (es: EncSim): number => rules(es, "waves").reduce((n, x) => n + x - 1, 1);
 export const wick = mechanic as unknown as Mechanic;
