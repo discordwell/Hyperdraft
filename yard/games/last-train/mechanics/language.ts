@@ -39,6 +39,9 @@
 //   card left `till: "turnEnd"` holds until the hand has gone.
 // - **Promised for the next turn** (`next`): Block and energy come after that turn's Block has gone and its hand is drawn,
 //   carriages that couple again after them, cards with the draw; then the pass, unless it was promised away.
+// - **A foe's hit** lands in this order: `noHits`, which leaves nothing of it; `softer`; the carriage it names, or the
+//   `decoy`; your Block; what gets past that meets `saves`, then the carriage (`takesAll`, `safe`, `holds`, `carHolds`, or
+//   it takes 10 and is destroyed); and the rest is Daisy's. Then it is heard: `stopped`, `struck`, `foeHits`.
 // - **A fight that ends in the middle** (the last foe falls, or Daisy does) stops everything: the act under way deals no
 //   further hit, and no later act, listener, carriage or fire does anything. `won` is heard after.
 // - **An empty train.** A name reaches nobody (`rear`, `front`, `all`): the act does nothing, a `destroy`'s `then` is not
@@ -192,12 +195,14 @@ export type Which = {
  * Block: `moreBlock`: whenever you gain Block, n more [add]. `keepBlock`: you keep your Block between turns, up to n of it,
  * or all of it [most]. `blockToHeat`: Block you still have as your turn starts becomes n Heat each, before any is kept [most].
  *
- * Foes' hits: `noHits`: they deal nothing, to you or your train [any]. `softer`: the first each turn lands n softer [add].
+ * Foes' hits: `noHits`: they deal nothing, to you, your Block or your train, and are hits all the same [any]. `softer`:
+ * the first each turn lands n softer [add].
  * `takesAll`: a hit on this carriage stops there, however hard (`to: "hand"`: and its card goes to your hand). `holds`:
  * this carriage takes n in all before it is destroyed. `carHolds`: any carriage takes up to n of a hit [most]. `decoy`: a
  * foe that names a carriage names this one. `saves`: a hit that would get past your Block destroys this carriage and
- * deals nothing (`rest`: nor does any other until your next turn). `safe`: the carriages named can't be boarded or
- * destroyed. `worksBoarded`: a carriage with a foe aboard activates all the same [any].
+ * deals nothing, your Block kept too (`rest`: nor does any other until your next turn). `safe`: the carriages named can't
+ * be boarded or destroyed: one takes its part of a hit and stays. `worksBoarded`: a carriage with a foe aboard activates
+ * all the same [any].
  *
  * Your hand: `keepHand`: it stays as your turn ends [any]. `handBack`: the last n cards you played this turn are back in it
  * as the next one starts [add]. `moreDraw`, `moreEnergy`: n more each turn, or fewer, from turn `from` on [add].
@@ -207,8 +212,9 @@ export type Which = {
  * Laying: `freeLays`: a card you lay costs nothing [any]. `laidTimes`: it activates n times as it couples [most].
  *
  * The train: `twice`: the carriages named activate twice in their own turn of a pass [any]; `{ first: n }` is the first n
- * to activate in it, and `rear` nobody where the back carriage is the front one too. `alightTimes`: an alight one activates n times in it, not two [most]. `burnLate`: alight carriages
- * last n turns longer [add]. `fireproof`: those named never burn up: when their time is up the fire goes out [any].
+ * to activate in it, and `rear` nobody where the back carriage is the front one too. `alightTimes`: an alight one
+ * activates n times in it, not two [most]. `burnLate`: a carriage set alight lasts n turns longer [add]. `fireproof`:
+ * those named never burn up: when their time is up the fire goes out [any].
  * `spareFires`: the same, for the first n of each fight [add]. `morePasses`: a Highball makes n more [add]. `tuned`: the
  * carriages named work as if upgraded [any]. `mirror`: this one does what the one ahead of it does, n times [add].
  * `hitsMore`: a hit a carriage lands deals n more [add]. `sharedHerd`: every cow counts as aboard every carriage [any].
@@ -278,9 +284,13 @@ export type Lasts = { readonly till?: Till; readonly uses?: number };
  *   or one Cinder of it, and `then` if anything went. `throw`: n Cinders on your next draw, or into your hand. `drawTo`:
  *   draw until you hold n. `shuffle`: the discard pile into the draw pile.
  * - `couple`: n cards (or all) from the top of the draw pile, the top of the discard pile, those of carriages destroyed
- *   this fight (newest first) or your hand couple on your empty carriages from the front, free; each activates as it
- *   couples, `times` times, but as your turn starts none does: its pass is about to come to them. `return`: this card, or the one heard, back to your hand or onto its own place on the train
- *   next turn. `next`: promised for your next turn, there as it starts; `noPass`: the train makes no pass then.
+ *   this fight (newest first, those still in the discard pile) or your hand couple on your empty carriages from the front,
+ *   free, as many as there is room for; one a card is laid on this turn is not empty. Each activates as it couples, `times`
+ *   times, but as your turn starts none does: its pass is about to come to them. No lay: `laid` counts none of them. Any
+ *   card couples, a Cinder as a carriage that does nothing.
+ * - `return`: this card, or the one heard, from the discard pile back to your hand (as your turn ends: to the next one's),
+ *   or onto its own place on the train next turn. One the Hangman's hook took stays there.
+ * - `next`: promised for your next turn, there as it starts; `noPass`: the train makes no pass then.
  * The train:
  * - `activate`: the carriages named, now, the whole round `times` times. `swap`: the front and back ones (`ends`) or the two
  *   beside this one, or at an end of the train the two nearest it (`sides`); `activate`: each then activates; `again`: then
@@ -289,7 +299,8 @@ export type Lasts = { readonly till?: Till; readonly uses?: number };
  * - `sitOut`: the carriages named miss their own turn in the next pass that comes to it. `tune`: they work as if upgraded
  *   for the rest of the fight. `copy`: n copies of the card on the carriage named into your hand, for this fight.
  * - `highball`: the whole train makes a pass now, as with the lever, `per` times a tally; `clean`: it throws no Cinders.
- * - `cows`: n climb aboard each carriage named, or into the cab. `gather`: every cow of the train climbs there.
+ * - `cows`: n climb aboard each carriage named, or into the cab. `gather`: every cow aboard the train or in the cab climbs
+ *   there, but those that are there already; with no such carriage, into the cab.
  * - `light`: set the carriages named alight. `putOut`: every fire of the train goes out. `drag`: n more or fewer Drag, or
  *   none left.
  * Asking and staying:

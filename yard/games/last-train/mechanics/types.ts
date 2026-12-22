@@ -146,7 +146,8 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "devil" | "herd";
  * - `smoke`: its intent is hidden until something hits it this turn (3.9; the Drovers).
  * - `inWay`: it stands in the train's way: while one does, a carriage's single hits land on one of them (the one in the
  *   sight if it is one, else the weakest of them). A card from the hand, and a hit on every foe, reach past it.
- * - `air`: a card from the hand deals it half, rounded down. `pricks`: each hit it takes costs Daisy n health.
+ * - `air`: a card from the hand deals it half, rounded down. `pricks`: each hit it takes costs Daisy n health, the one that
+ *   fells it too, her Block no help.
  * - `mad`: it gains n Strength when another of its kind falls.
  * - `herd`: felled, it stampedes and costs Daisy `stampede` health; still standing as the fight ends, `spared` cows ride
  *   with her for the rest of the run.
@@ -190,11 +191,13 @@ export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest
  *   Daisy and the rearmost car for n each. Its words say both, so what is shown is what happens.
  * - `light:<car>`: sets the named car alight, for one turn end (n unused).
  * - `tip`: destroys the carriage it stands on. `cut`: your back carriage falls, unless you Highball this turn. `kick`: kicks
- *   loose the carriage it stands on and steps to the next toward the front; from the front one it throws the brake for n.
- * - `bill`: n damage for each loaded carriage. `pack`: n damage for each of its kind standing. `rob`: takes n of your money
- *   if any of the hit before it reached you.
- * - `call`: brings the foe its data names, or with one there hits for n. `halve`: halves your Heat. `freeze:<car>`: the
- *   named car sits out the next pass. `turn`: turns the train end for end.
+ *   loose the carriage it stands on and steps to the next toward the front; from the front one it throws the brake for n, a
+ *   hit on Daisy, and so it does with no carriage left; standing on none, it climbs onto the back one.
+ * - `bill`: one hit of n for each loaded carriage. `pack`: one hit of n for each of its kind standing, itself among them.
+ *   `rob`: takes n of your money if any hit of its this turn has reached you.
+ * - `call`: brings the foe its data names, or with one there hits for n. `halve`: half your Heat goes, rounded down, and is
+ *   not spent. `freeze:<car>`: the named car sits out the next pass. `turn`: turns the train end for end, empty places and
+ *   the foes on it too.
  */
 export type TrainEnemyEv = "drag" | "hook" | "pull" | "town" | "tip" | "cut" | "kick" | "bill" | "pack" | "rob" | "call" | "halve" | "turn" | `${"board" | "light" | "freeze"}:${FoeCar}`;
 
