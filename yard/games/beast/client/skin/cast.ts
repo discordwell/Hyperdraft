@@ -11,6 +11,7 @@ import { SCP_3125_FIGURES } from './scp_3125.ts';
 import { ACT_ONE_ELITES } from './elites1.ts';
 import { ACT_TWO_ELITES } from './elites2.ts';
 import { ACT_THREE_ELITES } from './elites3.ts';
+import { OLD_THINGS } from './old_things.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
 // (beast cast-3d, 2026-12-20: act1.ts, act2.ts, act3.ts) from its own builder, each figure of its own: a key the cast has
@@ -32,6 +33,7 @@ const FIGURES: Readonly<Record<string, Build>> = {
   // The figure pass (2026-12-21; BRIEF 5.69): the bosses, SCP-3125's things and the famous SCPs.
   ...GREY_MAN_FIGURES, ...O5_FIGURES, ...DOORMAN_FIGURES, ...SCP_3125_FIGURES,
   ...ACT_ONE_ELITES, ...ACT_TWO_ELITES, ...ACT_THREE_ELITES,
+  ...OLD_THINGS,
 };
 
 /**
@@ -44,7 +46,8 @@ export function castKind(key: string): string | null {
   return FIGURES[kind] !== undefined || FIRST.has(kind) ? kind : null;
 }
 
-export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
+/** `close`: the Beast's raised hand held in by his head, for a stage with no room beside him; every other figure as it is. */
+export function makeCast(key: string, close = false): { root: THREE.Group; animate: Motion } {
   const kind = castKind(key) ?? 'stand_in';
   const root = new THREE.Group(), rig = new THREE.Group();
   root.name = key;
@@ -155,9 +158,9 @@ export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
       for (const edge of sides) elbow.tuft(grape, edge * 6, 8, 4, 4, 14, edge * .64 + PI);
       const palm = hand(elbow, [0, 24, 3], 1.14, plum, -side, 4, wave);
       motions.push((time, attack, hit) => {
-        arm.rotation.y = -side * (wave ? 1.21 * attack : .22 + .5 * attack);
+        arm.rotation.y = -side * (wave ? (close ? .75 : 0) * (1 - attack) + 1.21 * attack : .22 + .5 * attack);
         arm.rotation.z = side * (.07 * sin(time * 2) + hit * .52);
-        elbow.rotation.z = (wave ? .18 : -1.14) + (wave ? -1.77 : -.46) * attack;
+        elbow.rotation.z = (wave ? (close ? 0 : .18) : -1.14) + (wave ? -1.77 : -.46) * attack;
         elbow.rotation.x = .16 + .32 * attack;
         palm.rotation.z = (wave ? .33 * sin(time * 5) : .27) * (1 - attack);
         palm.rotation.x = .95 * attack;

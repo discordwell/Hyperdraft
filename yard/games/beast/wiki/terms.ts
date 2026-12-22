@@ -21,6 +21,7 @@ import { FIELD_NAME } from "../mechanics/cage/field-words.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { dareTuning } from "../mechanics/dare/tuning.ts";
 import type { CageCardEv, TrophyKey } from "../mechanics/types.ts";
+import { QUESTIONS } from "./questions.ts";
 
 const GAME = "beast";
 
@@ -72,7 +73,7 @@ type TermId = (typeof T)[keyof typeof T];
 /**
  * What a word a card says to the cage makes and reads, by the word (mechanics/types.ts says what each does): `makes` in
  * the card's own play, `later` what a power makes later in the fight (at a turn's start, a door, a run-in), `clears`
- * what the word takes off again before the card is done (Mic Drop calms the cage after its noise), and for a status,
+ * what the word takes off again before the card is done (Mic Drop and Bump in the Night calm the cage after what they frighten runs in), and for a status,
  * whom it is given to and how.
  */
 type Says = {
@@ -110,6 +111,9 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   hype: HYPE,
   draw: NONE,
   calm: { reads: [T.panic] },
+  // What a calm pays, by the panic it took off.
+  barsByCalm: { makes: [T.bars], reads: [T.panic] },
+  drawByCalm: { reads: [T.panic] },
   prizeAll: NONE,
   scaffold: { later: [T.bars], reads: [T.bars] },
   echo: { later: [T.fright] },
@@ -461,9 +465,44 @@ const row = (r: Row): GameTerm => ({ ...r, ...of(r.id as TermId) });
 
 const doorPrice = cage.doorPrice;
 
+/** What a Rest stop gives, from the pack's economy: the share of full health a rest heals, and the cards a Read makes better. */
+const restHeals = `${game.content.economy.restHeal / 100}%`;
+const readMakes = game.content.economy.studyUpgrades;
+
+/**
+ * What a player calls a thing here before they know the game's word for it, the genre's own words among them (exhaust,
+ * upgrade, gold), by the page that answers it. A phrase finds its page over a term said in passing; one word does not.
+ */
+const ASKS: Readonly<Record<string, readonly string[]>> = {
+  [`t:${T.cornered}`]: ["got out", "escaped", "broke out", "hit harder", "hits harder", "more damage", "stronger", "angrier"],
+  [`t:${T.burst}`]: ["get out", "gets out", "getting out", "escape", "escapes", "cage breaks", "cage broke", "breach"],
+  // "Break" is the marks' own word on a thing's line ("3 more Fright to break"), and what he says of it: "without terrifying it".
+  [`t:${T.nerve}`]: ["health", "hit points", "HP", "break a thing", "break an enemy", "break it", "to break", "exact break"],
+  [`t:${T.panic}`]: ["terrify", "terrified", "terrifying", "too scared", "too much Fright", "overkill"],
+  "u:cage.nerve": ["kill", "killed", "die"],
+  [`t:${T.cage}`]: ["catch", "trap", "capture", "contain"],
+  [`t:${T.fright}`]: ["scare", "scared", "fear", "damage", "attack", "hurt"],
+  [`t:${T.starstruck}`]: ["weak", "weaker", "softer"],
+  [`t:${T.spooked}`]: ["vulnerable"],
+  [`t:${T.push}`]: ["how strong", "strength"],
+  [`t:${T.hold}`]: ["pay health"],
+  [`t:${T.loud}`]: ["noise", "noisy"],
+  [`t:${T.intent}`]: ["do next", "next move", "next attack"],
+  [`t:${T.dare}`]: ["bet", "wager"],
+  [`t:${T.block}`]: ["shield", "armor", "armour", "defend", "defence", "defense"],
+  [`t:${T.used}`]: ["exhaust", "exhausted", "disappear", "disappeared", "vanish"],
+  [`t:${T.money}`]: ["gold", "money", "coins", "cash"],
+  [`t:${T.rest}`]: ["heal", "healing", "recover", "health back", "more health"],
+  [`t:${T.read}`]: ["upgrade", "upgrades", "upgraded", "improve"],
+  [`t:${T.shop}`]: ["store", "merchant", "buy", "remove a card"],
+  "u:cage.hand": ["energy", "mana", "cost", "how many cards"],
+};
+
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
+  asks: ASKS,
+  questions: QUESTIONS,
   terms: [
     row({
       id: T.fright,
@@ -487,7 +526,11 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["nerve"],
       short: "How much Fright a thing takes before it runs into the cage.",
-      page: ["A thing's nerve is how much Fright it takes before it runs.", "Nothing is killed: a thing whose Fright reaches its nerve runs into the cage."],
+      page: [
+        "A thing's nerve is how much Fright it takes before it runs.",
+        "Nothing is killed: a thing whose Fright reaches its nerve breaks, and runs into the cage.",
+        "Fright that lands exactly on its nerve breaks it with no panic, and past that each point is panic.",
+      ],
       rules: ["cage.nerve", "cage.run-in"],
     }),
     row({
@@ -496,7 +539,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["panic"],
       short: "Fright past a thing's nerve. In the cage every point of it pushes the bars one harder.",
-      page: ["Fright past a thing's nerve is panic.", "In the cage every point of panic pushes the bars one harder.", "Calming the cage takes it off."],
+      page: ["Fright past a thing's nerve is panic.", "In the cage every point of panic pushes the bars one harder.", "Calming the cage takes it off: all of it, or half with Duck."],
       rules: ["cage.panic"],
     }),
     row({
@@ -609,8 +652,12 @@ export const terms: GameTerms = {
       name: "calm",
       kind: "term",
       forms: ["calm", "calms", "calmed", "calming"],
-      short: "Calming the cage takes off the panic of everything in it.",
-      page: ["Calming the cage takes the panic off everything in it: each falls back to its nerve."],
+      short: "Calming the cage takes panic off everything in it. Duck takes half, and any other calm takes it all.",
+      page: [
+        "Calming the cage takes panic off everything in it.",
+        "Duck leaves each thing half its panic, rounded down.",
+        "Any other calm leaves none: each thing falls back to its nerve. It also pays you for the panic it takes off, in bars, cards or Hype.",
+      ],
       rules: ["cage.panic"],
     }),
     row({
@@ -852,8 +899,9 @@ export const terms: GameTerms = {
       name: "Rest",
       kind: "term",
       forms: ["Rest"],
-      short: "A stop on the map where you rest, or Read to make cards better.",
-      page: ["At a Rest stop you rest, or Read to make cards better."],
+      // 2026-12-21: "How do I heal?" is this page's to answer, and it said neither that resting heals nor how much.
+      short: `A stop on the map where you rest, which heals ${restHeals} of your full health, or Read to make cards better.`,
+      page: [`At a Rest stop you rest and heal ${restHeals} of your full health, or you Read.`],
       rules: [],
     }),
     row({
@@ -861,8 +909,8 @@ export const terms: GameTerms = {
       name: "Read",
       kind: "term",
       forms: ["Read"],
-      short: "At a Rest stop, Read makes cards better in place of resting.",
-      page: ["At a Rest stop, Read makes cards better in place of resting."],
+      short: `At a Rest stop, Read makes as many as ${readMakes} cards better, in place of resting.`,
+      page: [`At a Rest stop, Read makes as many as ${readMakes} cards better, in place of resting.`],
       rules: [],
     }),
     // The map's Shop stop opens this page (client/grid.tsx `t:shop`), so the wiki in the game says what the hatch does.

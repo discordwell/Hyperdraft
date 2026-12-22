@@ -33,18 +33,21 @@ import { ART, CONTROL, HERO, VALUE, ZONE } from "../shape.tsx";
 import { CHALK } from "../skin.tsx";
 import { cardNumbers, faceOf, pageObs, pileCards, presentedHand } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Offer, Offered, TrophyOffered } from "../views.tsx";
 import { ENDS_VISIT, OWN_SHELF, bonusTip, KEPT_LINE, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, OwedItem, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, keptWhy, leaveTip, nanSays, notNow, offerWords, owedNow, paidLine, paidTitle, TIER_SAID, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutTip, takenOutWords, TAKE_OUT } from "../views.tsx";
 import type { BonusOffered } from "../views.tsx";
+import { TO_WIKI, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
+import { TabMarks } from "./marks.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTakeOutLayout, TROPHY_PIC } from "./pages.tsx";
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
 import { TAP, lineH } from "./rect.tsx";
 import { useSheet } from "./sheet.ts";
-import { heldWords, trophyMore, trophyThing, trophyWords } from "./trophies.tsx";
+import { heldWords, trophyThing } from "./trophies.tsx";
 import { useSaid } from "./words.tsx";
 
 type Props = ViewProps<Shape>;
@@ -388,7 +391,7 @@ function TrophyRow(props: { readonly t: TrophyOffered; readonly l: Laid; readonl
   const pic = rectOf(props.l, `trophy ${props.k}`);
   const words = rectOf(props.l, `trophy ${props.k} words`);
   const take = rectOf(props.l, `take ${props.k}`);
-  const tip = useTip(trophyWords(t), { focusable: false });
+  const tip = useTip({ title: t.name, line: t.text }, { focusable: false });
   const takeTip = useTip({ title: `Keep ${t.name}`, line: "It works for the rest of the run." });
   if (pic === null || words === null || take === null) return null;
   const rel = (r: Rect): Rect => ({ ...r, x: r.x - area.x, y: r.y - area.y });
@@ -589,7 +592,7 @@ function Sold(props: { readonly r: Rect; readonly what: string }) {
 /** A trophy on her shelf, a row of the column: its picture, its name, its price; a tap opens its words and BUY. */
 function TrophyShelf(props: { readonly t: TrophyOffered & { readonly price: number; readonly sold: boolean }; readonly r: Rect; readonly open: () => void }) {
   const t = props.t;
-  const tip = useSaid(trophyWords(t, { title: `${t.name}: ${t.price} prize money`, line: `${t.text} Click it to read it and buy it.` }));
+  const tip = useSaid({ title: `${t.name}: ${t.price} prize money`, line: `${t.text} Click it to read it and buy it.` });
   return (
     <UiButton control={`trophy-${t.relic}`} label={`${t.name}, for ${t.price}`} tip={tip} attrs={trophyThing(t.relic)} onClick={props.open} style={{ ...box(props.r), display: "flex", alignItems: "center", gap: 6, padding: "0 6px", minHeight: TAP, textTransform: "none", textAlign: "left", ...(t.k === null ? { opacity: 0.6 } : {}) }}>
       <span aria-hidden="true" style={{ width: 40, height: 40, flex: "none" }}>
@@ -607,14 +610,14 @@ function TrophyShelf(props: { readonly t: TrophyOffered & { readonly price: numb
   );
 }
 
-/** The width of a trophy sheet's More, under its picture. */
-const SHEET_MORE_W = 96;
+/** The width of a trophy sheet's WIKI, under its picture. */
+const SHEET_WIKI_W = 96;
 
-/** A trophy for sale read whole over the hatch: its picture, its name, what it does, BUY (or why not), and More to its page. */
+/** A trophy for sale read whole over the hatch: its picture, its name, what it does, BUY (or why not), and WIKI to its page. */
 function TrophySheet(props: { readonly t: TrophyOffered & { readonly price: number; readonly sold: boolean }; readonly gold: number; readonly room: Rect; readonly close: () => void }) {
   const t = props.t;
-  const more = trophyMore(t.relic);
-  const moreTip = useTip({ title: `More about ${t.name}`, line: "Its page in the rules." });
+  const page = trophyPage(t.relic);
+  const pageTip = useTip({ title: `${t.name}: wiki`, line: "" });
   const w = Math.min(420, props.room.w - 24);
   const x = props.room.x + Math.round((props.room.w - w) / 2);
   return (
@@ -632,10 +635,10 @@ function TrophySheet(props: { readonly t: TrophyOffered & { readonly price: numb
           </span>
         </span>
       </div>
-      {more !== undefined && (
-        <div style={{ position: "absolute", left: x - props.room.x, top: 12 + 72 + 40, width: SHEET_MORE_W, height: TAP, display: "flex" }}>
-          <UiButton control="sheet-more" label={`More about ${t.name}`} tip={moreTip} attrs={trophyThing(t.relic)} onClick={() => (props.close(), more.go())} style={{ flex: 1, minHeight: TAP, fontSize: 15 }}>
-            {more.label}
+      {page !== null && (
+        <div style={{ position: "absolute", left: x - props.room.x, top: 12 + 72 + 40, width: SHEET_WIKI_W, height: TAP, display: "flex" }}>
+          <UiButton control="sheet-wiki" label={`${t.name}: wiki`} tip={pageTip} attrs={trophyThing(t.relic)} onClick={() => (props.close(), openWiki(page))} style={{ flex: 1, minHeight: TAP, fontSize: 15 }}>
+            {TO_WIKI}
           </UiButton>
         </div>
       )}
@@ -750,7 +753,7 @@ function PickTab(props: { readonly c: Offered; readonly o: BeastObs; readonly r:
       style={{ ...box(props.r), touchAction: "pan-y" }}
     >
       <UiButton control={`pick-out:${c.uid}`} label={`Pick ${face.title}`} selected={props.picked} disabled={c.k === null} tip={tip} attrs={{ "data-card-uid": String(c.uid), ...(props.why === null ? {} : { "data-kept": "" }) }} onClick={props.pick} style={{ position: "absolute", left: 0, top: 0, width: props.r.w, height: props.r.h, ...TAB, ...(props.why === null ? {} : { opacity: 0.5 }) }}>
-        <TabBody face={face} card={c.card} o={props.o} />
+        <TabBody face={face} card={c.card} o={props.o} w={props.r.w} />
       </UiButton>
     </span>
   );
@@ -759,21 +762,14 @@ function PickTab(props: { readonly c: Offered; readonly o: BeastObs; readonly r:
 /** A tab's look: a card's paper, its name over its numbers. */
 const TAB: CSSProperties = { boxSizing: "border-box", padding: "4px 6px", minHeight: 0, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "space-between", alignItems: "stretch", textAlign: "left", textTransform: "none", background: "var(--card, var(--paper))", color: "var(--on-card, var(--ink))", borderRadius: 6 };
 
-function TabBody(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation | null }) {
-  const nums = cardNumbers(props.o, props.card).slice(0, 3);
+/** A card's tab inside, `w` px wide with its sides: its name, then its marks. */
+function TabBody(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation | null; readonly w: number }) {
   return (
     <>
       <span className="display" style={{ fontSize: 12, lineHeight: `${lineH(12)}px`, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
         {props.face.title}
       </span>
-      <span aria-hidden="true" style={{ display: "flex", gap: 6, fontSize: 11, lineHeight: 1 }}>
-        {nums.map((x, i) => (
-          <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-            <Glyph name={x.glyph} size={11} />
-            {x.n}
-          </span>
-        ))}
-      </span>
+      <TabMarks numbers={cardNumbers(props.o, props.card)} w={props.w - 2 * (6 + 1)} most={3} />
     </>
   );
 }
@@ -843,7 +839,7 @@ function StudyTab(props: { readonly face: ReturnType<typeof faceOf>; readonly ca
   const tip = useSaid({ title: props.face.title, line: `${props.face.text} Click it to see it made better.` });
   return (
     <UiButton control={`study-${props.face.title}`} label={`Read ${props.face.title}`} tip={tip} onClick={props.open} style={{ ...box(props.r), ...TAB }}>
-      <TabBody face={props.face} card={props.card} o={props.o} />
+      <TabBody face={props.face} card={props.card} o={props.o} w={props.r.w} />
     </UiButton>
   );
 }
@@ -877,7 +873,7 @@ function DrawerTab(props: { readonly card: CardFaceView & { readonly uid: number
   const tip = useSaid({ title: face.title, line: `${face.text}${better}` }, { acts: false });
   return (
     <span {...tip} role="img" aria-label={face.title} data-card-uid={props.card.uid} data-copies={props.n} style={{ ...box(props.r), ...TAB, display: "flex" }}>
-      <TabBody face={face} card={props.shown && raised !== null ? { ...props.card, tier: props.card.tier + 1 } : props.card} o={props.o} />
+      <TabBody face={face} card={props.shown && raised !== null ? { ...props.card, tier: props.card.tier + 1 } : props.card} o={props.o} w={props.r.w - (props.n > 1 ? 18 : 0)} />
       {props.n > 1 && (
         <span className="display" style={{ position: "absolute", right: 6, bottom: 4, fontSize: 12 }}>
           ×{props.n}

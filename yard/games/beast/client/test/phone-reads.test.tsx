@@ -13,17 +13,19 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { forgetPages, setPagesFile } from "../../../../packages/shell/src/wiki/pages.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { STARSTRUCK } from "../../content/keys.ts";
 import { engine } from "../engine.tsx";
 import { frames, script } from "../facts.tsx";
 import { PILE_TIPS } from "../fight.tsx";
 import client from "../index.tsx";
+import { TabMarks } from "../phone/marks.tsx";
 import { PHONE_CSS, PhoneSheet } from "../phone/parts.tsx";
 import { PHONE_SIZES, TAP } from "../phone/rect.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { DRAWER, VALUE, ZONE, thingFigure } from "../shape.tsx";
-import { cageOf, encounterOf, presentedHand } from "../table.tsx";
+import { cageOf, cardNumbers, encounterOf, presentedHand } from "../table.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
 
@@ -109,6 +111,44 @@ describe("a keyword's meaning under a finger", () => {
       if (keywords(band).length > 0 && keywords(face).length > 0 && keywords(words).length > 0) read++;
     }
     expect(read, "a hand card with a keyword in its band, its sheet's face and its sheet's words").toBeGreaterThan(0);
+  });
+});
+
+describe("a card's sheet and the wiki", () => {
+  afterEach(() => forgetPages());
+  // Regression (LN496, 2026-12-22): a card held on a phone opens its sheet, which led to its words' pages and not to its own.
+  it("gives the way to the card's own page under its close mark", () => {
+    const store = framed("fight");
+    const o = engine.observe(record("fight").save as never) as BeastObs;
+    const card = (encounterOf(o)?.hand as unknown as readonly (CardFaceView & { readonly uid: number })[])[0]!;
+    setPagesFile({ v: 1, game: "t", title: "T", build: "", pages: [{ id: `c:${card.card}`, kind: "card", title: card.name, text: "", links: [] }] });
+    const sheet = drawn(store, PHONE, () => createElement(PhoneSheet, { room: { x: 0, y: 0, ...PHONE }, card, uid: card.uid, o, close: () => {} }));
+    const way = tagsWith(sheet, { "data-control": "card-page", "data-wiki-link": `c:${card.card}` });
+    expect(way).toHaveLength(1);
+    const close = tagsWith(sheet, { "data-control": "sheet-close" })[0]!;
+    expect(px(way[0]!, "left")).toBe(px(close, "left"));
+    expect(px(way[0]!, "top")).toBeGreaterThanOrEqual(px(close, "top") + TAP);
+    for (const side of ["width", "height"]) expect(px(way[0]!, side)).toBeGreaterThanOrEqual(TAP);
+  });
+});
+
+describe("a card's marks on its tab", () => {
+  /** What each mark in `markup` writes, by its glyph. */
+  const marksOf = (markup: string) => [...markup.matchAll(/data-card-number="(\w+)"[^>]*>(.*?)<\/span>(?=<span|<\/span>|$)/g)].map((m) => [m[1], m[2]!.replace(/<[^>]*>/g, "")]);
+  const tab = (card: string, w: number, loud: number | null = null, tier = 0) =>
+    marksOf(drawn(framed("fight"), PHONE, () => createElement(TabMarks, { numbers: cardNumbers(null, { card, tier } as never), loud, w, most: 2 })));
+
+  // The coordinator's look, 2026-12-21: at 844 by 390 Mic Drop's tab, a card for every 8 panic, read as "draw 8", Mosh
+  // Pit's Fright, once the panic, as 100, and Duck's calm, half of it, as 50.
+  it("writes a scaler's number as a share or a count of what it reads, never as a plain amount", () => {
+    expect(tab("beast_mosh_pit", 120)).toEqual([["scare", "2"], ["scare", "1×"]]);
+    expect(tab("beast_mosh_pit", 120, null, 1)).toEqual([["scare", "2"], ["scare", "1½×"]]);
+    expect(marksOf(drawn(framed("fight"), PHONE)).filter(([glyph]) => glyph === "calm").map(([, n]) => n)).toEqual(["½×"]);
+  });
+
+  it("drops a mark with no number first where they do not all stand beside its Loud", () => {
+    expect(tab("beast_mic_drop", 120, 6)).toEqual([["calm", ""], ["draw", "1/8"]]);
+    expect(tab("beast_mic_drop", 60, 6)).toEqual([["draw", "1/8"]]);
   });
 });
 

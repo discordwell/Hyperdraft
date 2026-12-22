@@ -16,6 +16,8 @@ export const CARD_CSS = `
   font-size: var(--fs-2xs); line-height: 13px; height: 13px; padding: 0 6px; background: var(--card); color: var(--on-card);
   border-radius: 3px 3px 0 0;
 }
+.card-kind[data-at="left"] { left: 0; transform: none; border-radius: 0 3px 0 0; }
+.card-text { text-transform: none; }
 .card-band {
   position: absolute; left: 5px; right: 5px; bottom: 5px; display: flex; align-items: center; justify-content: center;
   padding: 0 6px; background: var(--ink); color: var(--paper); border-radius: 0 0 calc(var(--radius-card) - 4px) calc(var(--radius-card) - 4px);

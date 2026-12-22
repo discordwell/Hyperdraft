@@ -80,7 +80,7 @@ export type RuleKit = {
   readonly spendHype: () => number;
   /** Draw n cards a card makes him draw, counted for Previously On. */
   readonly draw: (n: number) => void;
-  /** Calm the cage: everything in it falls back to its nerve; returns the panic taken off. */
+  /** Calm the cage whole, as every found calm does: everything in it falls back to its nerve; returns the panic taken off. */
   readonly calm: () => number;
   /** Every loose thing at its nerve runs in, Everybody Back In's echo with it, until no one else runs. */
   readonly runIn: () => void;

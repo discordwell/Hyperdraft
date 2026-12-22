@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { look } from "../art.tsx";
+import { look, stage } from "../art.tsx";
 import { phoneFightLayout } from "../phone/fight.tsx";
 import { PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, TAP, meets } from "../phone/rect.tsx";
 import { thingFigure } from "../shape.tsx";
@@ -10,6 +10,18 @@ import { cast } from "../skin/theatre.tsx";
 import { layoutFrom, sizeOf, type LayoutInput } from "../table.tsx";
 
 describe("inside SCP-3125's room", () => {
+  it("cuts to the same drawn room for the part and the script only after going in", () => {
+    const gate = "beast_a3_gate";
+    const outside = look.backdrop(gate);
+    for (const step of ["one", "two", "door", "left"] as const) expect(look.backdrop(gate, step)).toBe(outside);
+    const inside = look.backdrop(gate, "part");
+    expect(inside).not.toBe(outside);
+    for (const step of ["script", "done"] as const) expect(look.backdrop(gate, step)).toBe(inside);
+    const room = stage.backdrop(inside);
+    if (!("drawn" in room)) throw new Error("missing drawn room");
+    expect(room.drawn({ w: 844, h: 228 })).toContain('width="844" height="228"');
+  });
+
   it("uses the hand for the boss key and keeps the whole cast within the figure budget", () => {
     expect(figureOf(look.figureArt("beast_a3_scp_3125"))).toBe("scp_3125");
     for (const name of ["scp_3125", "portal", "spider", "door", "terminal"]) {

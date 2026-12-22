@@ -124,9 +124,9 @@ const FIGHT = {
   aimed: 6,
   /** Prop Box's statuses and marks on an aimed card's thing, on average: Cornered after a burst, a prize, a mask. */
   marked: 0.3,
-  /** Calms a fight with something in the cage (the starter's two Duck), and the panic each takes off. */
+  /** Calms a fight with something in the cage (the starter's two Duck), and the panic each takes off: half of 4 (LN743). */
   calms: 1,
-  panic: 4,
+  panic: 2,
   /** A guard's cuts a fight, and the bars each cuts (12.1). */
   cuts: 0.5,
   cut: 4,
@@ -208,7 +208,7 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => N.whistle.bars * FIGHT.big * BAR,
   },
   laugh_track: {
-    text: () => `Each time the cage is calmed, gain ${N.laugh_track.hype} Hype for every ${N.laugh_track.per} panic it took off.`,
+    text: () => `Each time the cage is calmed, gain ${N.laugh_track.hype} Hype for ${N.laugh_track.per === 1 ? "each point of" : `every ${N.laugh_track.per}`} panic it took off.`,
     worth: () => hypeWorth(((FIGHT.calms * FIGHT.panic) / N.laugh_track.per) * N.laugh_track.hype),
   },
   catch_release: {

@@ -5,6 +5,7 @@
 // line that tells how a game's run works is the game's own (own.ts), and a
 // fight, health and a card that stays in play are named by its words table.
 
+import type { EnemyDef } from "@yard/core";
 import { andList, caseSlots, hasEnergyPool, pluralOf, relicWord, wordsOf } from "@yard/core";
 import type { Part, Sentence } from "../behaviour.ts";
 import { plainSentence } from "../behaviour.ts";
@@ -102,6 +103,12 @@ function partsOf(model: Model, from: string, parts: readonly OwnPart[]): string 
   return parts.map((p) => `\n<h2>${esc(p.title)}</h2>\n${p.lines.map((l) => `<p>${rich(l, ro(model, from))}</p>`).join("")}`).join("");
 }
 
+/** A foe's traits as a part of its page, each its name and what it says, as its hover in a fight has them; none for a foe with none. */
+function traitsPart(d: EnemyDef): readonly OwnPart[] {
+  const traits = d.traits ?? [];
+  return traits.length === 0 ? [] : [{ title: "Traits", lines: traits.map((t) => `${t.name}: ${t.says}${/[.!?]$/.test(t.says) ? "" : "."}`) }];
+}
+
 /** A foe's health as the game names it, as a heading: "HP", or the game's word with a capital (cases.ts `healthSaid`). */
 function healthHead(model: Model): string {
   const w = healthSaid(model.game);
@@ -188,7 +195,9 @@ function glossaryPage(model: Model): string {
     // The mechanic's page, where the game's terms give one (own.ts `termPages`): its lines past the popout's own line.
     const page = (model.own.termPages?.[t.id] ?? []).filter((l) => l !== t.short);
     const lines = page.length === 0 ? "" : `<ul class="gl-page">${page.map((l) => `<li>${rich(l, ro(model, from, t.id))}</li>`).join("")}</ul>`;
-    return `<div class="gl-entry" id="${termAnchor(t)}"><dt>${t.glyph === undefined ? "" : glyph(t.glyph, "g gl-g")}<span class="gl-name">${esc(t.name)}</span> <span class="gl-kind">${KIND_ONE[t.kind]}</span></dt><dd><p>${rich(t.short, ro(model, from, t.id))}</p>${lines}<p class="gl-meta">${fam}${more.length === 0 ? "" : ` <span class="gl-more">${more.join(" · ")}</span>`}</p></dd></div>`;
+    const answered = model.own.termQuestions?.[t.id] ?? [];
+    const asked = answered.length === 0 ? "" : `<dl class="gl-asked">${answered.map((x) => `<dt>${rich(x.q, ro(model, from, t.id))}</dt><dd>${rich(x.a, ro(model, from, t.id))}</dd>`).join("")}</dl>`;
+    return `<div class="gl-entry" id="${termAnchor(t)}"><dt>${t.glyph === undefined ? "" : glyph(t.glyph, "g gl-g")}<span class="gl-name">${esc(t.name)}</span> <span class="gl-kind">${KIND_ONE[t.kind]}</span></dt><dd><p>${rich(t.short, ro(model, from, t.id))}</p>${lines}${asked}<p class="gl-meta">${fam}${more.length === 0 ? "" : ` <span class="gl-more">${more.join(" · ")}</span>`}</p></dd></div>`;
   };
   // A kind with no term is no group and no jump (W1 r1, looker-screen 14: "Symbols" headed nothing).
   const kinds: Term["kind"][] = (["status", "symbol", "keyword", "term"] as const).filter((k) => model.terms.some((t) => t.kind === k));
@@ -401,7 +410,7 @@ export function cardPage(model: Model, c: CardFacts): string {
   const kin = d.type === "junk" ? model.cards.filter((x) => x.def.type === "junk" && x !== c) : model.cards.filter((x) => x.def.type !== "junk" && (one ? x.def.rarity === d.rarity : x.def.archetype === d.archetype) && x !== c);
   const views = model.examples.filter((v) => v.played.has(d.id) && v.act !== SPOILER_ACT);
   const body = `<div class="hero">
-<div class="card-pair">${cardFace(model, from, c, false, false)}${upgradeShows(c) ? cardFace(model, from, c, true, false) : ""}</div>
+<div class="card-pair${upgradeShows(c) ? "" : " card-one"}">${cardFace(model, from, c, false, false)}${upgradeShows(c) ? cardFace(model, from, c, true, false) : ""}</div>
 <div class="hero-side"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${c.tiers === null ? "" : `
 <h2>Tiers</h2>${tiersList(model, from, c.tiers)}`}
 ${termDefs === "" ? "" : `<h2>Keywords</h2><dl class="term-defs">${termDefs}</dl>`}</div>
@@ -537,7 +546,7 @@ ${intentRows(model, from, e)}
 ${drawnAs(model, from, e)}
 </div></div>
 <h2>What it does</h2>
-${sentencesHtml(model, from, e.behaviour.sentences)}${partsOf(model, from, model.own.enemyParts?.(d.id) ?? [])}
+${sentencesHtml(model, from, e.behaviour.sentences)}${partsOf(model, from, traitsPart(d))}${partsOf(model, from, model.own.enemyParts?.(d.id) ?? [])}
 ${metIn(model, from, e)}${basedOnLine(from, d.id)}`;
   return page({
     path: from,
@@ -935,13 +944,18 @@ function home(model: Model, credited: boolean): string {
   const pick = <T,>(xs: readonly T[], n: number) => xs.filter((_, i) => i % Math.max(1, Math.floor(xs.length / n)) === 0).slice(0, n);
   const act1 = model.enemies.filter((e) => e.def.acts.includes(1));
   const rare = model.cards.filter((c) => c.def.rarity === "rare" || c.def.rarity === "uncommon");
+  // A row of the glyphs the game draws by these names; a game that shares one name with them has no row.
+  const glyphRow = (names: readonly string[]) => {
+    const drawn = names.filter((g) => model.art.glyphs[g] !== undefined);
+    return `<span class="tile-glyphs">${drawn.length < 2 ? "" : drawn.map((g) => glyph(g)).join("")}</span>`;
+  };
   const tiles: (readonly [string, string, string, string])[] = [
     ["cards/index.html", "Cards", "Compare cards and upgrades", pics(pick(rare, 4).map((c) => c.art), "pic-thumb")],
     ...(model.game.content.starterDeck.length === 0 ? [] : [[STARTER_PATH, "Starter deck", "See the cards every run starts with", pics([...new Set(model.game.content.starterDeck)].slice(0, 4).map((id) => model.cards.find((c) => c.def.id === id)?.art ?? `card/${id}`), "pic-thumb")] as const]),
     ["enemies/index.html", "Enemies", "Check health and possible moves", pics(pick(act1, 4).map((e) => e.art), "pic-thumb pic-figure")],
     ["relics/index.html", Relics(model), "Look up effects and rarities", pics(pick(model.relics, 4).map((r) => r.art), "pic-thumb pic-relic")],
     ["glossary.html", "Glossary", "Decode keywords, statuses and icons", `<span class="tile-glyphs">${model.terms.filter((t) => t.glyph !== undefined).slice(0, 8).map((t) => glyph(t.glyph!)).join("")}</span>`],
-    ["rules/index.html", "Rules", "Check timing and rule numbers", `<span class="tile-glyphs">${["chevron", "or", "ko", "folder", "arrive", "spend", "eye", "link"].filter((g) => model.art.glyphs[g] !== undefined).map((g) => glyph(g)).join("")}</span>`],
+    ["rules/index.html", "Rules", "Check timing and rule numbers", glyphRow(["chevron", "or", "ko", "folder", "arrive", "spend", "eye", "link"])],
     ...(model.people.length === 0 ? [] : [["people.html", "People", "Find who appears where", pics(pick(model.people.filter((p) => p.act === 1 && p.art?.kind === "portrait"), 4).map((p) => p.art!.art), "pic-thumb pic-bust")] as const]),
     ["cases/index.html", Fights(model), "Preview enemies and rewards by act", pics(fightPictures(model, pick), "pic-thumb")],
     ["manual.html", "Manual", "Read the full guide or download it", ""],
@@ -1043,7 +1057,7 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
   add("enemies/index.html", enemiesIndex(model));
   for (const e of model.enemies) {
     add(enemyPath(e), enemyPage(model, e));
-    if (!e.spoiler) search.push({ t: e.def.name, k: `Enemy · Act ${e.def.acts.join(", ")}`, u: enemyPath(e), x: e.behaviour.sentences.map(plainSentence).join(" "), m: `${e.def.role} ${e.intents.map((i) => i.text).join(" ")}` });
+    if (!e.spoiler) search.push({ t: e.def.name, k: `Enemy · Act ${e.def.acts.join(", ")}`, u: enemyPath(e), x: e.behaviour.sentences.map(plainSentence).join(" "), m: `${e.def.role} ${e.intents.map((i) => i.text).join(" ")}${(e.def.traits ?? []).map((t) => ` ${t.name}: ${t.says}`).join("")}` });
   }
   add("glossary.html", glossaryPage(model));
   for (const t of model.terms) search.push({ t: t.name, k: t.kind === "status" ? "Status" : t.kind === "symbol" ? "Symbol" : "Keyword", u: termPath(t), x: t.short });

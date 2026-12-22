@@ -39,6 +39,7 @@ import type { Game, LeadPay, Observation, StopKindDef } from "../../../packages/
 import { LAST_STOP, UNKNOWN_STOP, caseSlots, goldText, mulBps } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, RunLayer } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
+import { type Still, useStill } from "../../../packages/shell/src/cinema/still.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -51,9 +52,9 @@ import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
+import { stills } from "./skin/theatre.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { PAGE_MORE, foePage } from "./wiki.tsx";
-import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
+import { foePage } from "./wiki.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 
 /** A stop of the run's plan with its pay as the core gives it (`LeadPay`: with the tier's range, where its gold is one). */
@@ -333,7 +334,7 @@ export function titleBlockOf(sheet: Sheet): Rect {
  * smear the packet puts on its page). Regression (the G2 verifier, 2026-12-17): only Act 3 pinned a page; the stairs of
  * Acts 1 and 2 had none (run-1a, run-act2).
  */
-export type BossPage = { readonly room: Room; readonly title: string | null; readonly figure: string | null };
+export type BossPage = { readonly room: Room; readonly title: string | null; readonly figure: string | null; readonly still?: Still };
 
 /**
  * The act's boss as its page names it: the thing of the act's last fight that comes by no flag (a thing let out of a
@@ -364,6 +365,13 @@ export function bossThing(g: Game, act: number): string | null {
 export function bossPage(g: Game, act: number, room: Room): BossPage {
   const boss = bossOf(g, act);
   return { room, title: boss?.name ?? null, figure: boss?.figure ?? null };
+}
+
+/** The boss's page with the figure its fight draws on it, drawn again when its picture comes; null with no `room` to pin it by. */
+export function useBossPage(g: Game, act: number, room: Room | undefined): BossPage | null {
+  const boss = bossOf(g, act);
+  const still = useStill(stills, boss === null ? null : look.figureArt(boss.figure.replace(/^enemy\//, "")));
+  return room === undefined ? null : { ...bossPage(g, act, room), still };
 }
 
 /**
@@ -403,7 +411,9 @@ const BOSS_PAGE_GAP = 10;
 
 /**
  * The boss's page as the sheet draws it: paper a little askew under a drawing pin, the boss's name for a title, and its
- * drawing under it (the stand-in drawn in code, which the sheet's own picture can hold), else typed lines.
+ * picture under it: the 3D figure the player will meet (`still`), the stand-in drawn in code where the page draws no 3D;
+ * a boss with no figure has typed lines. Regression (seen on the pages, 2026-12-22): O-5's page and the Grey Man's showed
+ * a plain shape with two eyes, long after both were drawn as figures.
  */
 function bossPageSvg(sheet: Sheet, page: BossPage, font: string): string {
   const r = bossPageOf(sheet, page);
@@ -416,7 +426,15 @@ function bossPageSvg(sheet: Sheet, page: BossPage, font: string): string {
   const title = said.map((l, i) => `<text x="${x + r.w / 2}" y="${top + size * (i + 1)}" text-anchor="middle" font-size="${size}" fill="${PALETTE.ink}" ${font}>${l}</text>`).join("");
   const under = said.length === 0 || said[0] === "" ? y + r.h * 0.4 : top + size * said.length + 3;
   const room = { w: r.w - 8, h: y + r.h - 3 - under };
-  const drawing = page.figure === null || room.h < 8 ? null : art.standIn(page.figure)({ w: room.w, h: room.h }).replace(/^<svg /, `<svg x="${x + 4}" y="${under}" `);
+  const still = page.still ?? "none";
+  const drawing =
+    page.figure === null || room.h < 8
+      ? null
+      : still === "waiting"
+        ? ""
+        : still === "none"
+          ? art.standIn(page.figure)({ w: room.w, h: room.h }).replace(/^<svg /, `<svg x="${x + 4}" y="${under}" `)
+          : `<image x="${x + 4}" y="${under}" width="${room.w}" height="${room.h}" href="${still.url}"/>`;
   const lines = [0.5, 0.62, 0.74, 0.86].map((k, i) => `<path d="M${x + r.w * 0.14} ${y + r.h * k}H${x + r.w * (i === 3 ? 0.6 : 0.86)}" stroke="${PALETTE.printLight}" stroke-width="1.4"/>`).join("");
   return `<g data-boss-page="" transform="rotate(-5 ${x + r.w / 2} ${y + r.h / 2})"><rect x="${x}" y="${y}" width="${r.w}" height="${r.h}" fill="${PALETTE.paper}" stroke="${PALETTE.steelDark}" stroke-width="1"/>${title}${drawing ?? lines}<circle cx="${x + r.w / 2}" cy="${y + 4}" r="3.5" fill="${PALETTE.tile}" stroke="${PALETTE.ink}" stroke-width="1.2"/></g>`;
 }
@@ -1012,9 +1030,9 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // The act's last stop names who waits there, as its page by the stair does (G2 r1 p1, the looker-screen: it said "Boss").
   // Its wiki page where its kind is one of the game's terms (LN496: a Rest room, the Shop); `data-thing`, shell-things'.
   // The act's last stop: the page of who waits there (`page`, its boss's), where the wiki holds one. A finger's hold on
-  // the stop opens its words, whose More opens that page (the stop's tap goes there; beast-wiki verify r2, 2026-12-20).
+  // the stop opens its words, whose WIKI opens that page (the stop's tap goes there; beast-wiki verify r2, 2026-12-20).
   const thing = s.kind === "rest" ? "t:rest" : s.kind === "shop" ? "t:shop" : (props.page ?? null);
-  const tip = useSaid({ title: paysTrophy(s) ? `${word}: pays a trophy` : props.boss !== undefined && props.boss !== null && props.boss !== "" ? `${word}: ${props.boss}` : word, line, ...(thing === null ? {} : { more: { label: PAGE_MORE, go: () => openWiki(thing) } }) });
+  const tip = useSaid({ title: paysTrophy(s) ? `${word}: pays a trophy` : props.boss !== undefined && props.boss !== null && props.boss !== "" ? `${word}: ${props.boss}` : word, line });
   const b = props.room.box;
   const look: CSSProperties = {
     position: "absolute",
@@ -1111,7 +1129,7 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
   // The boss's page, pinned beside the act's last stop: the stair, and in the gate's act the gate (story 6.1).
   const lastStop = map.stops.find((s) => s.kind === LAST_STOP);
   const lastRoom = lastStop === undefined ? undefined : sheet.rooms.get(lastStop.id);
-  const page: BossPage | null = lastRoom === undefined ? null : bossPage(g, props.act, lastRoom);
+  const page = useBossPage(g, props.act, lastRoom);
   const middle = sheet.grid.x + sheet.grid.w / 2;
   const edge = { lo: sheet.grid.x, hi: sheet.grid.x + sheet.grid.w };
   return (
@@ -1371,9 +1389,10 @@ export function BlockCard(props: { readonly block: readonly BlockCell[]; readonl
   const moreTip = useTip(moreCells(more), { focusable: false });
   return (
     <div data-region="block" className="col" style={{ width: props.w, flex: "none", alignSelf: "flex-start", gap: CELL_GAP, padding: CELL_PAD, boxSizing: "border-box", background: INK.sheet, color: INK.pencil, border: `1px solid ${INK.faded}`, boxShadow: `2px 3px 0 ${INK.faded}` }}>
-      <span {...head} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, height: BLOCK_HEAD - CELL_GAP, fontSize: "var(--fs-lg)" }}>
-        <Glyph name="cell" size={22} />
-        <span>Locked up</span>
+      {/* On one line, as the key's heading is. Regression (seen on the pages, 2026-12-22): a glyph beside it left the
+          words 108 px, and "UP" stood on a second line over the first cell. */}
+      <span {...head} className="display" style={{ display: "inline-flex", alignItems: "center", height: BLOCK_HEAD - CELL_GAP, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
+        Locked up
       </span>
       <div className="row" style={{ gap: CELL_GAP, flexWrap: "wrap", width: fit.perRow * (CELL + CELL_GAP) - CELL_GAP }}>
         {props.block.slice(0, fit.shown).map((c, i) => (

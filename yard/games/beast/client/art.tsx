@@ -36,6 +36,7 @@ import { ART, HERO_ART, THING_ART } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { DIRECTOR, PORTER, SMUDGE } from "./skin/cast.ts";
 import { Box3, Vector3 } from "three";
+import { CONTAINMENT, drawnRoom } from "./skin/containment.ts";
 import { Theatre, cast } from "./skin/theatre.tsx";
 import { BOSSES_LATER } from "./acts.ts";
 import { game as pack } from "../content/index.ts";
@@ -212,7 +213,8 @@ export function figureReach(key: string): number {
   }
   // An act's thing stands in the 3D cast as its own figure, as wide as that figure stands (beast cast-3d, 2026-12-20): a
   // car-wide moth measured as the 2D heap's narrow box stood over both its neighbours.
-  if (lookOf(key).family === "heap" && fallenRoleOf(key) === null) return castReach(key);
+  const family = lookOf(key).family;
+  if (family === "terminal" || (family === "heap" && fallenRoleOf(key) === null)) return castReach(key);
   const [, , w, h] = drawingOf(key).box.split(" ").map(Number);
   return w! / 2 / h!;
 }
@@ -273,7 +275,7 @@ function stream(seed: string): () => number {
 
 // ---- figures with no final: organic silhouettes in the packet's inks (packet sections 5, 7 and 9) ------------------------
 
-type Family = "beast" | "chair" | "rats" | "monitor" | "hands" | "eyes" | "guard" | "moth" | "heap" | "fallen" | "smudge" | "director";
+type Family = "beast" | "chair" | "rats" | "monitor" | "hands" | "eyes" | "guard" | "moth" | "heap" | "fallen" | "smudge" | "director" | "terminal";
 type Drawing = { readonly box: string; readonly body: string };
 type FigureLook = { readonly family: Family; readonly scale: number; readonly main: string; readonly second: string; readonly accent: string };
 
@@ -431,6 +433,23 @@ const FALLEN_LOOK: Readonly<Record<FallenRole, FigureLook>> = {
   soldier: { family: "fallen", scale: 0.2, main: PALETTE.door, second: PALETTE.doorDark, accent: PALETTE.steel },
 };
 
+/** Ruth at the laptop on the flat stage, her profile above the keys and the open binder on the pull-out shelf. */
+function terminal(l: FigureLook): Drawing {
+  const desk = inked("M6 86H131V105H23V150H10Z", PALETTE.steelDark) + inked("M5 83H126L136 96H4Z", PALETTE.steel);
+  const screen = inked("M13 12L113 4L117 78L18 85Z", PALETTE.grease, 4) +
+    stroke("M31 28L39 33L32 39M47 37L96 33M32 52L83 48M32 64L63 62", PALETTE.pool, 5);
+  const book = inked("M13 86L36 83L42 86L63 84L70 99L44 101L40 98L18 101Z", l.accent, 2) + stroke("M36 86L40 97", PALETTE.steelDark, 3);
+  const seat = stroke("M138 126H177M158 128V151M141 151H175", PALETTE.steel, 8);
+  const legs = stroke("M158 115H119Q106 115 104 129L100 146H86", PALETTE.grease, 17);
+  const coat = inked("M136 70Q123 82 130 112Q147 123 171 116L165 81Q162 69 136 70Z", l.main);
+  const badge = stroke("M141 76L125 103", PALETTE.teal, 3) + flat(box(118, 100, 11, 13), l.accent);
+  const arm = stroke("M153 84L126 92L90 81", l.main, 15) + stroke("M86 81L74 80", l.accent, 10);
+  const face = inked("M119 26Q105 34 110 46L104 54L110 57Q114 76 138 75L158 55L156 22Z", l.accent, 2);
+  const hair = inked("M104 34C98 1 180 -4 171 53Q187 54 193 93Q171 84 163 59L150 71Q140 49 117 32L122 61L111 31Z", l.second);
+  const eye = flat(ellipse(118, 51, 3, 5), PALETTE.ink) + stroke("M113 46L122 45M114 63L120 64", PALETTE.ink, 2);
+  return { box: "0 0 198 158", body: desk + screen + book + seat + legs + coat + badge + arm + face + hair + eye };
+}
+
 /** Anything else: a soft heap with two eyes, its ink by its key. Faces left. */
 function heap(l: FigureLook): Drawing {
   const mass = inked("M10 120C6 80 24 40 60 34C96 28 120 60 120 96C120 108 118 116 116 120Z", l.main);
@@ -541,14 +560,14 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
     beast_a3_gate_two: [1.34, PALETTE.plum, PALETTE.ink, PALETTE.lemon],
     beast_a3_spider: [0.9, PALETTE.creamLight, PALETTE.lilac, PALETTE.paper],
     beast_a3_door: [0.9, PALETTE.door, PALETTE.steelDark, PALETTE.paper],
-    beast_a3_terminal: [0.6, PALETTE.steelDark, PALETTE.ink, PALETTE.nightLight],
+    beast_a3_terminal: [0.72, PALETTE.slate, PALETTE.night, PALETTE.cream],
     beast_a3_portal: [1.0, PALETTE.creamLight, PALETTE.grey, PALETTE.lilac],
   }),
 };
 
-/** The acts' things' looks, each `[height beside the Beast, main ink, second, accent]`, drawn as heaps on the 2D stage. */
+/** The acts' things' looks, each `[height beside the Beast, main ink, second, accent]`, drawn as heaps on the 2D stage except for Ruth at the terminal. */
 function actThings(rows: Readonly<Record<string, readonly [number, string, string, string]>>): Readonly<Record<string, FigureLook>> {
-  return Object.fromEntries(Object.entries(rows).map(([id, [scale, main, second, accent]]) => [id, { family: "heap", scale, main, second, accent }] as const));
+  return Object.fromEntries(Object.entries(rows).map(([id, [scale, main, second, accent]]) => [id, { family: id === "beast_a3_terminal" ? "terminal" : "heap", scale, main, second, accent }] as const));
 }
 
 /** A figure's look by its key: a fallen person's by role, its art id's own, else a heap of its key's hash. */
@@ -577,6 +596,7 @@ function drawingOf(key: string): Drawing {
   const l = lookOf(key);
   const role = fallenRoleOf(key);
   if (role !== null) return fallen(l, role);
+  if (l.family === "terminal") return terminal(l);
   return l.family === "beast" ? beast() : l.family === "chair" ? chair(l) : l.family === "rats" ? rats(l) : l.family === "monitor" ? monitor(l) : l.family === "hands" ? hands(l) : l.family === "eyes" ? eyes(l) : l.family === "guard" ? guard(l) : l.family === "moth" ? moth(l) : l.family === "smudge" ? smudge() : l.family === "director" ? director(l) : heap(l);
 }
 
@@ -1506,13 +1526,15 @@ export function standIns(): readonly StandIn[] {
   ];
 }
 
+const drawnBackdrop = (key: string): Drawn => key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-"));
+
 export const art: ArtTable = {
   picture: (key) => FINALS[(PICTURE_OF[key] ?? key).replaceAll("/", ".")] ?? null,
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key) => {
     if (key === "hero" || key.startsWith("enemy/") || fallenRoleOf(key) !== null) return silhouette(key);
-    if (key.startsWith("bg/")) return hall(key.replace(/\W/g, "-"));
+    if (key.startsWith("bg/")) return drawnBackdrop(key);
     const act = /^map\/act(\d+)$/.exec(key);
     if (act !== null) return plan(Number(act[1]));
     if (key === ART.face) return face;
@@ -1529,7 +1551,7 @@ export const stage: StageTable = {
   // A blow flashes toward paper; a caught thing sits in its cage, and the Beast sulks, for the rest of the fight.
   looks: () => ({ hit: "flash", defeat: "stays" }),
   // A place's plate where the style kept one, else its hall drawn for the stage's size.
-  backdrop: (key) => (FINALS[key.replaceAll("/", ".")] !== undefined ? { picture: key } : { drawn: hall(key.replace(/\W/g, "-")) }),
+  backdrop: (key) => (FINALS[key.replaceAll("/", ".")] !== undefined ? { picture: key } : { drawn: drawnBackdrop(key) }),
   // The floodlight's pale cyan rings on the concrete under whoever acts.
   pool: "rings",
 };
@@ -1593,8 +1615,11 @@ export const look: Look = {
     return own !== undefined ? `enemy/${own}` : (stoodIn(enemy) ?? `enemy/${enemy}`);
   },
   // Act 1's fights stand in the Deep Cells' hall, or in the room the story names, where the style has a plate of it;
-  // the later acts' on their act's plate.
-  backdrop: (caseId) => roomOf(caseId) ?? actPlateOf(caseId) ?? ART.hall,
+  // the later acts' on their act's plate until he steps through the open door.
+  backdrop: (caseId, stage) =>
+    caseId === BOSSES_LATER.cases.gate && (stage === "part" || stage === "script" || stage === "done")
+      ? CONTAINMENT
+      : roomOf(caseId) ?? actPlateOf(caseId) ?? ART.hall,
   cardArt: (card) => {
     const fin = CARD_FINAL[card] ?? card;
     return FINALS[`card.${fin}`] === undefined ? null : `card/${fin}`;

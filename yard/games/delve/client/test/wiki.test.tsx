@@ -18,6 +18,8 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ExplainContext } from "../../../../packages/shell/src/ui/explain.ts";
 import { stepAt } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
+import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
+import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
 import { openWiki, wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
@@ -91,6 +93,32 @@ describe("the wiki's pages of delve's things", () => {
   const ask = shellAskFile(game, "delve", MANIFEST.title, terms);
   const ids = new Set(ask.pages.map((p) => p.id));
 
+  // Regression (2026-12-21): "How do I get a shield?" and "What does exhaust mean?" were answered with "The rules say
+  // nothing on that", and "How do I upgrade a card?" with Ravenous.
+  it("opens the ask box's answer to a question in a player's own words with the page that answers it", () => {
+    const file = parseAskFile(JSON.parse(JSON.stringify(ask)));
+    const compiled = compileTerms(terms, MANIFEST.title);
+    for (const [page, ...asked] of [
+      ["t:guard", "How do I get a shield?", "What does armor do?"],
+      ["t:dark", "Why did the monster hit me through my shield?"],
+      ["t:rise", "Why did it hit harder?", "What does strength do?"],
+      ["t:exposed", "How do I make a monster take more damage?", "What is vulnerable?"],
+      ["t:shaken", "How do I make a foe weaker?"],
+      ["t:cracks", "Is there poison?"],
+      ["t:width", "What does a card cost?", "Is there mana or energy?"],
+      ["t:mend", "How do I heal?"],
+      ["t:used-up", "What does exhaust mean?", "Why did my card disappear?"],
+      ["t:forge", "How do I upgrade a card?"],
+      ["t:gold", "How do I get money?"],
+      ["t:keepsake", "Are there relics?"],
+      ["t:arrival", "Why did another monster come?"],
+      ["t:snap", "Why did it hit me back?"],
+      ["t:rime", "What does frozen mean?"],
+      ["u:course.draw", "How many cards do I draw?"],
+    ] as const)
+      for (const q of asked) expect([q, answerLocal(q, file, compiled).pages[0]], q).toEqual([q, page]);
+  });
+
   it("names, on every thing it draws, a page wiki/ask.json holds", () => {
     const named = new Map<string, string>();
     for (const p of allPages()) for (const m of p.markup.matchAll(/ data-thing="([^"]+)"/g)) named.set(m[1]!, `${p.form} ${p.id}`);
@@ -134,8 +162,9 @@ describe("the wiki's pages of delve's things", () => {
 
 describe("the terms delve draws", () => {
   // Words that read as a term and are none: a fight's name after "Next:" (a heading, not the course's next block), a card's
-  // own name (names are no terms: the kit, 2026-12-19), and an event's choice named in its button.
-  const plainly = (t: { readonly text: string; readonly in: string }): boolean => /^Next: /.test(t.text) || / data-card-title| data-choice=/.test(t.in) || / data-tip="Dig out/.test(t.in);
+  // own name (names are no terms: the kit, 2026-12-19), an event's choice named in its button, and a line of the story
+  // ("Things that eat light come for your lamp."), which marks none (the kit, 2026-12-22).
+  const plainly = (t: { readonly text: string; readonly in: string }): boolean => /^Next: /.test(t.text) || / data-card-title| data-choice=| data-words="(?:line|story)"/.test(t.in) || / data-tip="Dig out/.test(t.in);
   it("marks every term it draws on at least one page", () => {
     const c = compileTerms(terms);
     const drawn = new Map<string, string>();
@@ -149,6 +178,12 @@ describe("the terms delve draws", () => {
     const never = [...drawn].filter(([id]) => !marked.has(id));
     expect(never, never.map(([id, at]) => `${id} at ${at}`).join("\n")).toEqual([]);
     expect(marked.size).toBeGreaterThan(10);
+  });
+
+  it("marks none in a line of the story: a fight's opening, an event's telling", () => {
+    const told = allPages().flatMap((p) => textsOf(p.markup).filter((t) => / data-words="(?:line|story)"/.test(t.in)));
+    expect(told.some((t) => findTerms(compileTerms(terms), t.text).length > 0)).toBe(true);
+    expect(told.filter((t) => t.inTerm).map((t) => t.text)).toEqual([]);
   });
 
   // Regression (the kit's word checks, 2026-12-21): on a phone the rules of a raised card, the words of a held forge tile
@@ -181,6 +216,24 @@ describe("the terms delve draws", () => {
     read("list", "a held list", renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ExplainContext.Provider, { value: { depth: 1, held: true } }, createElement(ListedRows, { rows })))));
     expect(plain, plain.join("\n")).toEqual([]);
     for (const [where, n] of Object.entries(marked)) expect(n, where).toBeGreaterThan(0);
+  });
+
+  // Regression (LN528, 2026-12-22): a hand card is a name tab on a phone, and held it named no card to its explanation, so
+  // it gave neither its page nor its raised faces.
+  it("names the card in each of the hand's tabs, for the explanation a hold opens", () => {
+    const state = firstFight(1);
+    const hand = encounterOf(client.engine.observe(state).inner)?.hand ?? [];
+    const markup = pageAt(state, { w: 750, h: 340 }, "phone", "touch");
+    const tabs = [...markup.matchAll(/<div[^>]* data-tab=""[^>]*>.*?<span[^>]* data-card="([^"]*)" data-card-small=""/gs)].map((m) => m[1]!);
+    expect(hand.length).toBeGreaterThan(0);
+    expect(tabs).toHaveLength(hand.length);
+  });
+
+  // Regression (2026-12-22): a held wolf read "Snaps back 6 6".
+  it("says a listed row's number once", () => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    const names = (rows: Parameters<typeof ListedRows>[0]["rows"]) => [...renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ListedRows, { rows }))).matchAll(/<b>([^<]*)<\/b>/g)].map((m) => m[1]);
+    expect(names([{ glyph: "snap", title: "Snaps back 6", n: 6, line: "" }, { glyph: "hit", title: "Hit", n: 8, line: "" }, { glyph: "front", title: "The front foe", n: null, line: "" }])).toEqual(["Snaps back 6", "Hit 8", "The front foe"]);
   });
 });
 

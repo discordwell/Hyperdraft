@@ -7,13 +7,16 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { AskFile, AskPage } from "../../../wiki/src/registry.ts";
+import type { AskFile, AskPage, Question } from "../../../wiki/src/registry.ts";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
+import { Art } from "../ui/Art.tsx";
 import { Card, FACE_ASPECT, NARROW_UNDER } from "../ui/card/Card.tsx";
 import { Words } from "../ui/Words.tsx";
 import type { ModelAnswer } from "./ask.ts";
 import { askFile, askModel, cutQuestion, hostedPage } from "./ask.ts";
+import type { Answered } from "./questions.ts";
+import { questionsLike } from "./questions.ts";
 import type { Answer } from "./search.ts";
 import { answerLinks, answerLocal, termPages } from "./search.ts";
 import { wiki } from "./store.ts";
@@ -28,6 +31,8 @@ export const WIKI_WORDS = {
   makes: "Makes it",
   reads: "Reads it",
   rests: "Rests on",
+  questions: "Questions",
+  like: "Questions like yours",
   see: "See",
   missing: "No page for that here.",
   why: "Why not?",
@@ -65,6 +70,8 @@ function WikiPanel() {
   const given = store.game.words.terms;
   const [file, setFile] = useState<AskFile | null | undefined>(undefined);
   const [answer, setAnswer] = useState<Drawn | null>(null);
+  // The game's own questions nearest to the one asked: they stay under whatever answers it, and under the answer of one chosen.
+  const [like, setLike] = useState<readonly Answered[]>([]);
   const seq = useRef(0);
   const root = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -108,16 +115,23 @@ function WikiPanel() {
     const reason = kind === "why" && state.why !== null ? state.why.reason : null;
     const local: Answer = reason !== null ? { answer: reason, pages: [] } : answerLocal(question, file ?? null, terms, given);
     setAnswer({ ...local, from: reason !== null ? "rules" : "wiki", seq: n });
-    // What a term is, and nothing more, is its own page's to say: the model is not asked (search.ts `meaningAsked`).
-    if (!hostedPage() || local.term !== undefined) return;
+    setLike(kind === "why" ? [] : questionsLike(question, pages, terms));
+    // What a term is, and nothing more, is its own page's to say, and so is the answer to a question of the game's own:
+    // the model is not asked (search.ts `meaningAsked`, questions.ts `questionAsked`).
+    if (!hostedPage() || local.term !== undefined || local.asked !== undefined) return;
     const why = reason !== null && state.why !== null ? { action: state.why.action, reason, ...(store.game.wiki?.why?.(snap.model) ?? {}) } : undefined;
     // Its pages are kept whole: they are read against the wiki file when drawn (`answerLinks`), which may have come in
     // since the question was asked (a Why asks as the panel opens, before the file is read).
     void askModel(question, { kind, ...(why === undefined ? {} : { state: why }) }).then((m) => {
       if (m === null || seq.current !== n) return;
+      // Regression (2026-12-21): "Why did the monster hit harder after it got out?" had its page's words at once, and then
+      // the model, sent other pages, put "I can only answer questions about ..." in their place.
+      if (!m.held && (local.named === true || reason !== null)) return;
       setAnswer(modelDrawn(m, n, reason));
     });
   };
+  /** One of the game's own questions, chosen from those offered: its answer, which no model's then takes the place of. */
+  const choose = (x: Answered) => setAnswer({ answer: x.question.a, pages: [x.page], asked: x.question.q, named: true, from: "wiki", seq: ++seq.current });
   // A refused action's Why: its reason at once, and the model's answer where the page is the site's.
   const whyAsked = useRef(false);
   useEffect(() => {
@@ -157,7 +171,7 @@ function WikiPanel() {
         </div>
         {file != null && <AskBox tap={tap} onAsk={(q) => ask(q)} />}
         <div ref={body} data-wiki-body="" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", fontSize: phone ? 13 : "var(--fs-sm)", lineHeight: "var(--lh-body)", paddingBottom: 12 }}>
-          {answer !== null && <AnswerView answer={answer} byId={byId} tap={tap} />}
+          {answer !== null && <AnswerView answer={answer} byId={byId} tap={tap} like={like} onChoose={choose} />}
           {page === null ? <WordsIndex pages={pages} tap={tap} /> : <PageView id={page} byId={byId} tap={tap} />}
         </div>
       </div>
@@ -227,10 +241,20 @@ function Links(props: { readonly ids: readonly string[]; readonly byId: Readonly
   );
 }
 
-export function AnswerView(props: { readonly answer: Drawn; readonly byId: ReadonlyMap<string, AskPage>; readonly tap: number }) {
+type AnswerProps = {
+  readonly answer: Drawn;
+  readonly byId: ReadonlyMap<string, AskPage>;
+  readonly tap: number;
+  /** The game's own questions offered under it, and what choosing one does. */
+  readonly like?: readonly Answered[];
+  readonly onChoose?: (x: Answered) => void;
+};
+
+export function AnswerView(props: AnswerProps) {
   const terms = useTerms();
   const store = useStore();
   const title = store.game.words.title;
+  const heads = props.answer.term ?? props.answer.asked;
   // The pages it rests on: those it gives and those it and a Why's reason name, read against the pages the panel holds now.
   const links = useMemo(() => {
     const a = props.answer;
@@ -240,10 +264,10 @@ export function AnswerView(props: { readonly answer: Drawn; readonly byId: Reado
   return (
     <section data-wiki-answer="" data-from={props.answer.from} aria-live="polite" style={{ marginBottom: 12, paddingBottom: 8, borderBottom: "var(--stroke-hair) solid var(--line)" }}>
       {(props.answer.from === "rules" || props.answer.reason !== undefined) && <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.why}</h3>}
-      {/* What a term is: its name over its page's words, as its page has them. */}
-      {props.answer.term !== undefined && (
+      {/* What a term is, or a question of the game's own: its name, or the question, over its page's words for it. */}
+      {heads !== undefined && (
         <h3 data-wiki-meaning="" style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>
-          {props.answer.term}
+          {heads}
         </h3>
       )}
       {/* A Why the model answered: the engine's own reason first, as it was shown at once. */}
@@ -255,7 +279,23 @@ export function AnswerView(props: { readonly answer: Drawn; readonly byId: Reado
       {/* Plain text, never markup: an answer can hold what the player typed. */}
       <p style={{ margin: 0, whiteSpace: "pre-line" }}>{props.answer.answer}</p>
       <Links ids={links} byId={props.byId} tap={props.tap} />
+      <Like of={(props.like ?? []).filter((x) => x.question.q !== props.answer.asked)} tap={props.tap} onChoose={props.onChoose} />
     </section>
+  );
+}
+
+/** The game's own questions nearest to the one asked, each a tap from its answer. */
+function Like(props: { readonly of: readonly Answered[]; readonly tap: number; readonly onChoose: ((x: Answered) => void) | undefined }) {
+  if (props.of.length === 0) return null;
+  return (
+    <div data-wiki-like="" style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 4 }}>
+      <h3 style={{ margin: 0, fontSize: "var(--fs-md)" }}>{WIKI_WORDS.like}</h3>
+      {props.of.map((x) => (
+        <button key={x.question.id} type="button" data-wiki-like-one={x.question.id} onClick={() => props.onChoose?.(x)} style={{ minHeight: props.tap, padding: "4px 8px", textAlign: "left", textTransform: "none", lineHeight: 1.3 }}>
+          {x.question.q}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -273,6 +313,62 @@ export function WordsIndex(props: { readonly pages: readonly AskPage[]; readonly
         ))}
       </div>
     </section>
+  );
+}
+
+/** The questions a page answers, each with its answer under it. */
+function Questions(props: { readonly of: readonly Question[]; readonly own: string | undefined }) {
+  if (props.of.length === 0) return null;
+  return (
+    <section data-wiki-questions="" style={{ marginTop: 10 }}>
+      <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.questions}</h3>
+      <dl style={{ margin: 0 }}>
+        {props.of.map((x) => (
+          <div key={x.id} style={{ margin: "0 0 8px" }}>
+            <dt style={{ fontWeight: 700 }}>
+              <Words text={x.q} not={props.own} way="link" />
+            </dt>
+            <dd style={{ margin: 0 }}>
+              <Words text={x.a} not={props.own} way="link" />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+/** The side of a page's picture, in px: a foe's at rest, a trophy's. */
+const PICTURE = { foe: { desk: 132, phone: 112 }, trophy: { desk: 88, phone: 80 } } as const;
+
+/**
+ * What a page is about, drawn beside its name as the game draws it: a card's face, a trophy's picture, a foe at rest, by
+ * the names every shell game's pictures go by (art/names.ts). Nothing on a word's or a rule's page, nor for a foe with no
+ * picture. Regression (the kit, 2026-12-22): the page of a thing pointed at on the screen was words alone.
+ */
+function PagePicture(props: { readonly page: AskPage }) {
+  const { game } = useStore();
+  const phone = useForm() === "phone";
+  const { kind } = props.page;
+  const id = props.page.id.slice(2);
+  const at: CSSProperties = { float: "right", margin: "0 0 8px 12px" };
+  if (kind === "card") {
+    const face = game.wiki?.cardFace?.(id) ?? null;
+    if (face === null) return null;
+    return (
+      <span data-wiki-picture={props.page.id} style={at}>
+        <Card face={face} w={NARROW_UNDER} h={Math.round(NARROW_UNDER / FACE_ASPECT)} tips={false} kindWord={!phone} />
+      </span>
+    );
+  }
+  if (kind !== "foe" && kind !== "trophy") return null;
+  const foe = kind === "foe" ? game.art.figure(`enemy/${id}`, "idle") : null;
+  if (kind === "foe" && foe === null) return null;
+  const side = PICTURE[kind][phone ? "phone" : "desk"];
+  return (
+    <span data-wiki-picture={props.page.id} style={{ ...at, width: side, height: side }}>
+      {foe === null ? <Art artKey={`relic/${id}`} w={side} h={side} fit="contain" /> : <img src={foe} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} />}
+    </span>
   );
 }
 
@@ -301,6 +397,7 @@ export function PageView(props: { readonly id: string; readonly byId: ReadonlyMa
   ));
   return (
     <article data-wiki-page={p.id} data-wiki-kind={p.kind}>
+      <PagePicture page={p} />
       <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-lg)" }}>{p.title}</h3>
       {p.short !== undefined && (
         <p data-wiki-short="" style={{ margin: "0 0 8px", fontWeight: 700 }}>
@@ -308,6 +405,7 @@ export function PageView(props: { readonly id: string; readonly byId: ReadonlyMa
         </p>
       )}
       {out}
+      <Questions of={p.questions ?? []} own={own} />
       {p.kind === "term" && <Links heading={WIKI_WORDS.makes} ids={p.makes ?? []} byId={props.byId} tap={props.tap} faces />}
       {p.kind === "term" && <Links heading={WIKI_WORDS.reads} ids={p.reads ?? []} byId={props.byId} tap={props.tap} faces />}
       <Links heading={WIKI_WORDS.rests} ids={rests} byId={props.byId} tap={props.tap} />

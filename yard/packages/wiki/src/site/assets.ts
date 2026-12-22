@@ -266,8 +266,11 @@ a.thumb:hover { color: var(--red); }
 
 /* A page's head: the picture, and its facts beside it. */
 .hero { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 18px 28px; align-items: start; margin: 8px 0; }
+/* A picture as wide as its column gives the column no width of its own: in Safari an auto column fell to 0 and the picture was gone. */
+.hero.hero-figure { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); }
 .hero-side h2:first-of-type { margin-top: 10px; }
 .card-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); gap: 22px; }
+.card-pair.card-one { grid-template-columns: minmax(0, 340px); }
 .card-pair .cf-title { font-size: 27px; }
 .card-pair .cf-text { font-size: 17px; }
 .big-text { font-size: 21px; line-height: 1.45; margin-top: 0; }
@@ -287,13 +290,16 @@ dd a.chip { display: inline-flex; align-items: center; gap: 4px; text-decoration
 dl.glossary { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 12px 18px; }
 .gl-entry { background: var(--cream); border: 2px solid var(--slate-dark); box-shadow: 3px 3px 0 var(--charcoal); padding: 10px 12px; scroll-margin-top: 16px; }
 .gl-entry:target { border-color: var(--red); box-shadow: 4px 4px 0 var(--red); }
-.gl-entry dt { display: flex; align-items: center; gap: 8px; }
+.gl-entry > dt { display: flex; align-items: center; gap: 8px; }
 .gl-name { font: 26px/1 var(--display); text-transform: uppercase; color: var(--slate-dark); }
 .gl-kind { font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--red); margin-left: auto; }
 .gl-chip { box-shadow: none; padding: 2px 4px; }
 svg.gl-g { width: 30px; height: 30px; padding: 4px; border-radius: 50%; background: var(--slate-dark); color: var(--cream); --cut: var(--slate-dark); }
-.gl-entry dd { margin: 6px 0 0; }
+.gl-entry > dd { margin: 6px 0 0; }
 .gl-entry dd p { margin: 0; }
+.gl-asked { margin: 8px 0; }
+.gl-asked dt { font-weight: 700; margin-top: 6px; }
+.gl-asked dd { margin: 0; }
 .gl-meta { margin-top: 6px !important; font-size: 14px; color: var(--muted); }
 .gl-meta .fam { font-style: italic; }
 .gl-meta .own { font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.1em; background: var(--yellow); color: var(--slate-dark); padding: 1px 6px; }
@@ -368,6 +374,7 @@ ol.steps li { margin: 6px 0; }
 .tile-pics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 6px; }
 .tile-pics .pic { border: 2px solid var(--slate-dark); }
 .tile-glyphs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.tile-glyphs:empty { display: none; }
 .tile-glyphs svg.g { width: 34px; height: 34px; padding: 6px; border-radius: 50%; background: var(--slate-dark); color: var(--cream); --cut: var(--slate-dark); }
 .tile-title { font: 28px/1 var(--display); text-transform: uppercase; color: var(--slate-dark); }
 .tile-sub { font-size: 15px; color: var(--muted); }
@@ -382,19 +389,24 @@ ul.narration { margin: 0; color: var(--muted); font-size: 15px; }
 /* The build's report. */
 .check h2 { font-size: 22px; }
 
+/* Between a phone held upright and a desk, a card's two faces leave no room beside them, and a place leaves half. */
+@media (max-width: 1040px) {
+  .hero:not(.hero-figure):not(.hero-place) { grid-template-columns: minmax(0, 1fr); }
+  .hero.hero-place { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
 @media (max-width: 720px) {
   body { font-size: 16px; }
   .brand-name { font-size: 34px; }
   .sitenav { font-size: 18px; gap: 2px 14px; flex-wrap: wrap; white-space: normal; overflow-x: visible; }
   h2 { font-size: 26px; }
-  .hero, .hero.hero-place { grid-template-columns: 1fr; }
+  .hero, .hero.hero-place, .hero.hero-figure { grid-template-columns: minmax(0, 1fr); }
   .hero-figure .pic-big { max-width: none; width: 100%; }
   .hero-figure .pic-figure.pic-big { max-width: 320px; margin: 0 auto; }
   .filters .fold { display: block; flex-basis: 100%; text-align: left; background: none; border: 0; padding: 0; color: var(--yellow); font: 22px var(--display); text-transform: uppercase; cursor: pointer; }
   .filters .fold::after { content: " ▾"; }
   .filters.folded .fold::after { content: " ▸"; }
   .filters.folded .f { display: none; }
-  .card-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .card-pair, .card-pair.card-one { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
   .enemies-grid, .small-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
   .cases-grid { grid-template-columns: 1fr; }

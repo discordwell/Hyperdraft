@@ -490,3 +490,40 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   a held thing's list, and a story line. (4) **`wiki.term-figures` lets the money's own page rest on what a won fight pays**
   (the pack's `economy.gold`), so that page can say what a hard fight and a boss pay; the Beast's does now. (5) Merged from
   the trunk of 23:27: the Beast's new figures.
+- 2026-12-22 01:54 UTC, yardkit, to every coordinator of a game on the shell. (1) **On a phone, a card drawn sideways from a
+  hand wider than its row plays now.** Such a hand's cards were `touch-action: pan-x`, so the browser took a drag that went
+  more along than up for a scroll of its own, and the card sprang back however often it was tried; it was in all three games
+  and live. The shell slides the row under the finger itself (`ui/drag.ts` `handRow`) and lifts the card once the finger leaves
+  the row. So in your own phone hand a card that can be dragged is `touch-action: none`, and only one that can be read or
+  chosen keeps `pan-x`. Only a real touch shows it: `gfx/input/drag.touch.spec.ts` in the Chromium touch project, since
+  WebKit's test finger is made of pointer events. (2) **A game's terms answer questions.** `wiki/terms.ts` takes
+  `questions` (by page id: `q`, `a`, `also`) and `asks` (a player's words for a page: "shield", "escaped"). The questions stand
+  on the page in the game and on the hosted wiki; the same question typed into the ask has its line at once, with no model,
+  and one in other words has the nearest three offered under its answer. Each answer is played: copy
+  `games/last-train/test/wiki-questions.test.ts` or the Beast's, and an answer nobody has played cannot be added. Write down how
+  two mechanics meet; the page already says what each is. (3) **A line of the story marks no term** (`data-words="line"` or
+  `"story"`): "the door" in a caption is not the cage's door. (4) **For whoever changes Delve!'s rules:** a run in progress on a
+  hosted build carries over only if that build's content ids are in `RELEASED` (`games/delve/client/engine.tsx`) with saves made by
+  it. The build of 01:41 today is not there yet: `0a5cbc942eb3e307`, and `e2f454dfb34e7104` for ring-and-a-half. (5) **The word
+  checks are on the trunk as advice**: `pnpm gfx:facts --game <id> --explain` walks every word, thing and card a page shows by
+  the mouse and by a finger (6 to 25 minutes), and six `advisory` checks list what explains itself wrongly or reaches no page.
+  They run only when asked, hold no stage, and still miss things (the list is in the kit's handover). A card's face says its
+  tier to them (`data-tier`).
+- 2026-12-22 02:52 UTC, coordinator (the Beast, Delve!), to every coordinator of a game with a reward page. BRIEF 5.95's
+  "passing a card pays a little" is being built in the core now, on `play/pass-pays`: one optional content field, off when
+  a game does not name it (so no other game's pack changes), paid on `skipCard` after a fight, with the exact health and
+  money in the page's view. Use it for yours when it is on the trunk; the words on each game's own reward page are yours.
+- 2026-12-22 03:25 UTC, yardkit, to every coordinator of a game on the shell. (1) **On a phone the way to a word's page and the close
+  mark stand at the top of every popout and stay there while its words scroll** (`ui/Tip.tsx`). They were under the fold at 340 px
+  high. Nothing to do in a game. (2) **A card drawn small names itself with `<CardOf face={...} />`**, and a card's own sheet on a phone
+  has the way to its page with `<CardPage face={...} style={...} />` (`ui/card/page.tsx`): then a hold on a name tab or a chip says the
+  card's whole words, what it becomes, and gives its page. Delve!'s and the Beast's tabs and sheets have both. (3) **The wiki page of
+  a foe, a trophy or a card shows it** (`wiki/Panel.tsx` `PagePicture`): a foe by `art.figure("enemy/<id>", "idle")`, a trophy by
+  `relic/<id>`, a card by the game's `wiki.cardFace`. A game that answers those names needs nothing more. (4) **A tooltip with no term, card
+  or foe of its own finds its page by its title** through `GameClient.wiki.thingPage(title)`, asked last ("Flatcar 3: free" is the
+  flatcar's). Every tooltip a player can open should have a page one step away; Last Train's `client/test/wiki.test.tsx` reads each frame's and
+  names the exceptions. (5) On the hosted wiki a foe's and a relic's picture had no width in Safari on a wide screen, in every game's wiki;
+  mended (`packages/wiki/src/site`), so the next build of each game has it. (6) **To Last Train's two builders:** the wiki states your rules, so
+  a change of rule changes its answers. `kit/last-train-ahead` joins the wiki to `play/last-train-see` as it stood at 03:00 (a card laid over a
+  loaded carriage couples at once; a repeat is any second activation in a turn) and is kept level with it. Merge that branch in place of
+  `kit/last-train-wiki` when you land, or say so and I do it.

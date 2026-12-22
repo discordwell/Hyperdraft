@@ -35,7 +35,7 @@ import type { CardFace } from "../game.ts";
 import type { InputKind } from "../app/input.ts";
 import { inputKind, useInputKind } from "../app/input.ts";
 import { EXPLAIN_DEPTH, EXPLANATION, ExplainContext, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "./explain.ts";
-import { cardPage, hasPage, pagesNow, setGameTerms, subscribePages, termPageNamed, wantPages } from "../wiki/pages.ts";
+import { cardPage, hasPage, pagesNow, setGameTerms, setThingPages, subscribePages, thingPageNamed, wantPages } from "../wiki/pages.ts";
 import { cardFaceOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
 import { PHONE } from "../theme/css.ts";
@@ -43,7 +43,7 @@ import { PHONE } from "../theme/css.ts";
 /**
  * A tooltip's words: a title, one line, a small line of arithmetic, and the key that presses its part (a keycap after
  * the line, drawn only while the keyboard was the last input, shared/app/input.ts). `more`: a way on from the words (a
- * keyword's page), drawn as a control in the popout a finger opened (`[data-tip-more]`).
+ * refusal's Why?), drawn as a control in a held popout (`[data-tip-more]`).
  */
 export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly more?: TipMore | undefined };
 
@@ -717,8 +717,8 @@ export const tips = new Tips();
 /**
  * The wiki page of what an explanation explains: the one it was opened with, else its anchor's: the thing's
  * `data-thing`, the word's term (`data-term`, a status chip's `data-term-of`), the card it is or holds (wiki/pages.ts
- * `cardPage`), else the term its title names whole ("Cracks 2"). Null where none is known; whether the build holds the
- * page is wiki/pages.ts `hasPage`.
+ * `cardPage`), else the term its title names whole ("Cracks 2"), else what the game says of that title (game.ts
+ * `WikiParts.thingPage`). Null where none is known; whether the build holds the page is wiki/pages.ts `hasPage`.
  */
 export function pageOfOpen(o: Pick<Open, "page" | "el" | "from" | "words">): string | null {
   if (o.page != null) return o.page;
@@ -730,7 +730,7 @@ export function pageOfOpen(o: Pick<Open, "page" | "el" | "from" | "words">): str
   if (term !== null) return `t:${term}`;
   const card = cardFaceOf(a);
   if (card !== null) return cardPage(card.face);
-  return termPageNamed(o.words.title);
+  return thingPageNamed(o.words.title);
 }
 
 /** What Tab stops on: links, controls that are not disabled, and anything given a tab index of 0 or more. */
@@ -1107,6 +1107,18 @@ function CardSection(props: { readonly face: CardFace; readonly held: boolean; r
   );
 }
 
+/** An explanation's room inside its edge. */
+const PAD = { y: 7, x: 10 } as const;
+/** A held explanation's head: its title, and its controls at the far side. */
+const HEAD: CSSProperties = { display: "flex", alignItems: "flex-start", gap: 6 };
+/**
+ * A finger's: it stays while the words scroll under it, so the way to the page and the way out are always in reach. What
+ * sticks in a scroller rests inside the scroller's padding, so its top is as far above that: at 0 it lay on the first line.
+ */
+const FINGER_HEAD: CSSProperties = { ...HEAD, flexWrap: "wrap", position: "sticky", top: -PAD.y, zIndex: 1, margin: `-${PAD.y}px -${PAD.x}px 0`, padding: `${PAD.y}px ${PAD.x}px 0`, background: "inherit" };
+/** Its title breaks between words only: as wide as its longest, and then all the room its controls leave. */
+const FINGER_TITLE: CSSProperties = { width: "min-content", flex: "1 0 auto", maxWidth: "100%", paddingTop: 6 };
+
 /** The widest an explanation stands: a card's shows its upgrades' faces side by side, up to three. */
 function widthFor(face: CardFace | null, held: boolean, phone: boolean): number {
   if (face === null || !held) return WIDTH;
@@ -1147,7 +1159,7 @@ function Explanation(props: {
     top: props.place?.y ?? 0,
     visibility: props.place !== null ? "visible" : "hidden",
     maxWidth: widthFor(card?.face ?? null, held, props.phone),
-    padding: "7px 10px",
+    padding: `${PAD.y}px ${PAD.x}px`,
     zIndex: "var(--z-tip)",
     pointerEvents: "none",
     border: "var(--stroke) solid var(--line)",
@@ -1161,11 +1173,26 @@ function Explanation(props: {
       : {}),
   };
   const title = (
-    <div className="display" style={{ fontSize: "var(--fs-lg)", letterSpacing: "var(--track-display)", lineHeight: 1.05, textTransform: "uppercase", ...(held ? { flex: 1, minWidth: 0, paddingTop: finger ? 6 : 2 } : {}) }}>
+    <div className="display" style={{ fontSize: "var(--fs-lg)", letterSpacing: "var(--track-display)", lineHeight: 1.05, textTransform: "uppercase", ...(held ? (finger ? FINGER_TITLE : { flex: 1, minWidth: 0, paddingTop: 2 }) : {}) }}>
       {o.words.title}
     </div>
   );
-  const more = finger && held ? o.words.more : undefined;
+  // A finger's way to the wiki stands in the head, beside the way out. Regression (the kit, 2026-12-22): at the
+  // foot it lay under the fold of every held card at 750 by 340, below what the card becomes.
+  const wiki = (at: CSSProperties) =>
+    toWiki && (
+      <button type="button" data-tip-wiki={page} onClick={() => tips.wiki(page)} style={{ minHeight: tap, ...at }}>
+        {EXPLAIN_WORDS.wiki.toUpperCase()}
+      </button>
+    );
+  const close = props.closes && (
+    <button type="button" data-tip-close="" aria-label="Close" onClick={() => tips.clear()} style={{ flex: "none", minWidth: tap, minHeight: tap, padding: 0, margin: "-3px -6px 0 0" }}>
+      ✕
+    </button>
+  );
+  // Regression (the kit, 2026-12-22): a finger's popout alone drew it, so a mouse could not ask why a card was
+  // refused.
+  const more = held ? o.words.more : undefined;
   // The terms its sentence and its card's words say already, marked there: the rest of its anchor's are listed under.
   const said = `${o.words.line}\n${cardShown ? card.face.text : ""}`;
   return (
@@ -1194,18 +1221,25 @@ function Explanation(props: {
     >
       <ExplainContext.Provider value={{ depth, held }}>
         {held ? (
-          <div style={{ display: "flex", alignItems: "flex-start", gap: 6 }}>
+          <div data-tip-head="" style={finger ? FINGER_HEAD : HEAD}>
             {props.back && (
               <button type="button" data-tip-back="" aria-label="Back" onClick={() => tips.back()} style={{ flex: "none", minWidth: tap, minHeight: tap, padding: 0, margin: "-3px 0 0 -6px" }}>
                 ‹
               </button>
             )}
             {title}
-            <PinMark />
-            {props.closes && (
-              <button type="button" data-tip-close="" aria-label="Close" onClick={() => tips.clear()} style={{ flex: "none", minWidth: tap, minHeight: tap, padding: 0, margin: "-3px -6px 0 0" }}>
-                ✕
-              </button>
+            {finger ? (
+              // A finger's explanation always stays: no pin says so. The two controls keep together, on a row of their own
+              // where the title's longest word leaves them no room.
+              <div style={{ ...HEAD, flex: "none", marginLeft: "auto" }}>
+                {wiki({ flex: "none", padding: "0 10px", fontSize: "var(--fs-md)", marginTop: -3 })}
+                {close}
+              </div>
+            ) : (
+              <>
+                <PinMark />
+                {close}
+              </>
             )}
           </div>
         ) : (
@@ -1245,16 +1279,12 @@ function Explanation(props: {
               tips.clear();
               more.go();
             }}
-            style={{ display: "block", width: "100%", minHeight: TOUCH_MIN, marginTop: 8 }}
+            style={{ display: "block", width: "100%", minHeight: tap, marginTop: 8 }}
           >
             {more.label}
           </button>
         )}
-        {toWiki && (
-          <button type="button" data-tip-wiki={page} onClick={() => tips.wiki(page)} style={{ display: "block", width: "100%", minHeight: tap, marginTop: 8 }}>
-            {EXPLAIN_WORDS.wiki.toUpperCase()}
-          </button>
-        )}
+        {!finger && wiki({ display: "block", width: "100%", marginTop: 8 })}
       </ExplainContext.Provider>
     </div>
   );
@@ -1274,7 +1304,10 @@ export function TipLayer() {
   const store = useContext(StoreContext);
   const phone = useContext(BoxContext)?.form === "phone";
   const input = useInputKind();
-  useEffect(() => setGameTerms(store?.game.words.terms, store?.game.words.title), [store]);
+  useEffect(() => {
+    setThingPages(store?.game.wiki?.thingPage);
+    setGameTerms(store?.game.words.terms, store?.game.words.title);
+  }, [store]);
   // The wiki file is read once the page has drawn, so the first click on a thing opens its page (LN496).
   // Regression (2026-12-21): it was asked for when an explanation was first held, so until then a click on a foe, a card
   // or a trophy opened nothing: only the terms' pages are known without it.

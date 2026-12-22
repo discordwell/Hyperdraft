@@ -752,6 +752,11 @@ export type CardSlots = {
   readonly rarityRoom?: (face: CardFace, w: number) => number;
   readonly band?: (face: CardFace) => ReactNode;
   /**
+   * Where the kind's word stands at the foot of a card's picture: absent or "centre", its middle; "left", its left corner,
+   * for a game that draws a mark of its own in the right one (the Beast's loudness covered the end of "SCARE").
+   */
+  readonly kind?: "centre" | "left";
+  /**
    * Whose ink strokes a card's frame: absent or "rarity", an uncommon or rare face in its rarity's ink over the game's
    * `--card-frame`; "game", always the game's (a card wrapper may set it, as the second game's metal frames do), the
    * rarity marked by its corner alone (ask delve T7-card-metal).
@@ -1256,6 +1261,12 @@ export type WikiParts<G extends GameShape = GameShape> = {
   cardFace?(id: string): CardFace | null;
   /** The fight's state for a refused action's Why: the hand's names, the table, in the game's words; null for none. */
   why?(model: ModelOf<G>): WhyState | null;
+  /**
+   * The page of one of the game's things by the title its tooltip opens with ("Money: 30", "Flatcar 3: free"), null for
+   * none. Asked last: where the anchor names no page, no term and no card, and its title is no term whole (ui/Tip.tsx
+   * `pageOfOpen`), so a tooltip the shell draws from the game's words (a bar item, a stop, an intent) needs no page of its own.
+   */
+  thingPage?(title: string): string | null;
 };
 
 // ---------------------------------------------------------------------------

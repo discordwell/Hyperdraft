@@ -6,6 +6,7 @@
 import type { CardDef, EnemyDef, Game, TextCtx } from "@yard/core";
 import { actionText, cardLabel, cardTextAt, modulesOf, relicText, rulesOf, statusTableOf, tierMark, topTier, withVoice, wordsOf } from "@yard/core";
 import { statusNote } from "@yard/protocol";
+import { hardMove } from "./behaviour.ts";
 import { termsOf } from "./game-terms.ts";
 import type { GameTerms, Ref } from "./registry.ts";
 import { compileTerms, findTerms, termIdOf } from "./registry.ts";
@@ -24,10 +25,10 @@ export function cardTiers(game: Game, def: CardDef): { readonly tier: number; re
   return Array.from({ length: topTier(game) + 1 }, (_, tier) => ({ tier, name: cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) }), text: cardTextAt(tc, def, tier) }));
 }
 
-/** A foe's moves as its intents say them, a line each. */
-export function foeMoves(game: Game, def: EnemyDef): { readonly name: string; readonly text: string }[] {
+/** A foe's moves as its intents say them, a line each; `hard` where Hard's words are others (behaviour.ts `hardMove`). */
+export function foeMoves(game: Game, def: EnemyDef): { readonly name: string; readonly text: string; readonly hard: string | null }[] {
   const tc = withVoice({ game, combat: null }, "it");
-  return def.pattern.actions.map((a) => ({ name: a.name, text: actionText(tc, a, "enemy") }));
+  return def.pattern.actions.map((a) => ({ name: a.name, text: actionText(tc, a, "enemy"), hard: hardMove(game, a)?.intent ?? null }));
 }
 
 /** The keys whose strings the content's lines say, wherever they stand in its acts, fights, leads and people. */
@@ -42,7 +43,11 @@ export function playerSaid(game: Game): Said[] {
     for (const t of cardTiers(game, def)) out.push({ where: `cards.${def.id}@${t.tier}`, ref, text: t.text });
   }
   for (const def of Object.values(game.content.relics)) out.push({ where: `relics.${def.id}`, ref: { kind: "trophy", id: def.id }, text: relicText(tc, def) });
-  for (const def of Object.values(game.content.enemies)) for (const m of foeMoves(game, def)) out.push({ where: `enemies.${def.id}.${m.name}`, ref: { kind: "foe", id: def.id }, text: m.text });
+  for (const def of Object.values(game.content.enemies)) for (const m of foeMoves(game, def)) {
+    const ref: Ref = { kind: "foe", id: def.id };
+    out.push({ where: `enemies.${def.id}.${m.name}`, ref, text: m.text });
+    if (m.hard !== null) out.push({ where: `enemies.${def.id}.${m.name}@hard`, ref, text: m.hard });
+  }
   const w = wordsOf(game);
   for (const d of statusTableOf(game)) out.push({ where: `statuses.${d.id}`, ref: { kind: "status", id: d.id }, text: statusNote(d, w) });
   for (const m of modulesOf(game)) for (const r of rulesOf(game, m)) out.push({ where: `rules.${r.id}`, ref: { kind: "rule", id: r.id }, text: r.text });

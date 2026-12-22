@@ -67,9 +67,13 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   const row = i.roster.filter(uid => uid !== terminal && uid !== portal && i.stands.get(uid) !== "shut");
   // At four and five spiders, make room for each Fright bar (a tap on a phone) before sizing the desk.
   const tear = portal === undefined ? 0 : tap;
-  const placeWidth = Math.max(w * .16, Math.min(w * .26, w - row.length * lineShare - tear));
-  const desk = terminal === undefined ? 0 : Math.min(Math.max(48, heroH * i.sizes.get(terminal)!.scale), placeWidth / width(terminal), h * .52);
-  const edge = right - (terminal === undefined ? 0 : width(terminal) * desk + w * .025);
+  // Share the spare width with the tear on phones, keeping it taller than the seated figure.
+  const gap = w * .025;
+  const spare = w - gap - row.length * lineShare;
+  const share = tap && portal !== undefined && terminal !== undefined ? width(terminal) / (width(terminal) + width(portal) * 1.1) : 1;
+  const placeWidth = Math.max(w * .16, Math.min(w * .35, spare - tear, spare * share));
+  const desk = terminal === undefined ? 0 : Math.min(Math.max(48, heroH * i.sizes.get(terminal)!.scale), placeWidth / width(terminal), h * .58);
+  const edge = right - (terminal === undefined ? 0 : width(terminal) * desk + gap);
   if (terminal !== undefined) place(terminal, right - desk * width(terminal) / 2, ground, desk);
   const margin = portal === undefined ? 0 : Math.min(.25 * w, Math.max(tear, edge - left - row.length * lineShare));
   if (portal !== undefined) {

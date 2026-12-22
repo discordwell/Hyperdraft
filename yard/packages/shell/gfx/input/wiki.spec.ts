@@ -193,20 +193,41 @@ test.describe("on the site's page", () => {
   const HOSTED = "/roguelike/x/";
   test.use({ baseURL: async ({ baseURL }, use) => use(baseURL!.replace(SUBPATH, HOSTED)) });
 
-  test("what a term is goes to no model, its name over its page's words; any other question does", async ({ page }) => {
+  /** The game at that address with a model that answers `answer`: the questions it was asked, and the panel open on its ask box. */
+  async function hosted(page: Page, answer: string, held: boolean) {
     const asked: string[] = [];
     await page.route(`**${HOSTED}**`, async (r) => {
       const url = r.request().url();
       if (new URL(url).pathname === `${HOSTED}ask`) {
         asked.push((r.request().postDataJSON() as { q: string }).q);
-        await r.fulfill({ json: { ok: true, answer: "Words of the model.", pages: [], held: true, from: "model" } });
+        await r.fulfill({ json: { ok: true, answer, pages: [], held, from: "model" } });
       } else await r.fulfill({ response: await r.fetch({ url: url.replace(HOSTED, SUBPATH) }) });
     });
     const t = await termFight(page);
     await page.focus('[data-region=run-bar] [data-control="rules"]');
     await page.keyboard.press("Enter");
-    const box = page.locator("[data-region=wiki] [data-wiki-question]");
-    const answer = page.locator("[data-region=wiki] [data-wiki-answer]");
+    return { t, asked, box: page.locator("[data-region=wiki] [data-wiki-question]"), answer: page.locator("[data-region=wiki] [data-wiki-answer]") };
+  }
+
+  // Regression (2026-12-21): "Why did the monster hit harder after it got out?" opened with the page that says why, and the
+  // model, which had been sent other pages, put "I can only answer questions about ..." in its place.
+  test("a model that finds no answer in the wiki leaves the page the question names, and says so where it names none", async ({ page }) => {
+    const none = "The wiki does not cover that.";
+    const { t, asked, box, answer } = await hosted(page, none, false);
+    await box.fill(`why did ${t.name} go away?`);
+    await box.press("Enter");
+    await expect(answer.locator(`[data-wiki-link="t:${t.id}"]`)).toHaveCount(1);
+    await expect.poll(() => asked.length).toBe(1);
+    await page.waitForTimeout(300);
+    await expect(answer).toHaveAttribute("data-from", "wiki");
+    await box.fill("zyx wvu?");
+    await box.press("Enter");
+    await expect(answer).toHaveAttribute("data-from", "model");
+    await expect(answer).toContainText(none);
+  });
+
+  test("what a term is goes to no model, its name over its page's words; any other question does", async ({ page }) => {
+    const { t, asked, box, answer } = await hosted(page, "Words of the model.", true);
     await box.fill(`how do I get ${t.name}?`);
     await box.press("Enter");
     await expect(answer).toHaveAttribute("data-from", "model");

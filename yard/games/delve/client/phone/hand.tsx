@@ -14,6 +14,7 @@ import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
+import { CardOf } from "../../../../packages/shell/src/ui/card/page.tsx";
 import { arrivedStyle, useArrived } from "../../../../packages/shell/src/ui/presence.ts";
 import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import { glyphs as glyphTable } from "../glyphs.tsx";
@@ -47,7 +48,9 @@ function Tab(props: { readonly item: HandItem; readonly r: Rect; readonly px: nu
     opacity: props.can ? 1 : 0.62,
     transform: props.aimed ? "translateY(-6px)" : undefined,
     transition: "transform var(--t-fast)",
-    touchAction: props.pan ? "pan-x" : "none",
+    // A card a finger can drag takes no pan of the browser's, in a row that scrolls too: its drag slides the row (the
+    // shell's ui/drag.ts `handRow`).
+    touchAction: props.pan && props.onDown === undefined ? "pan-x" : "none",
     display: "flex",
     alignItems: "center",
     overflow: "hidden",
@@ -81,6 +84,7 @@ function Tab(props: { readonly item: HandItem; readonly r: Rect; readonly px: nu
       <span className="display" style={{ fontSize: props.px, lineHeight: `${props.lh}px`, display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "normal", wordBreak: "normal", hyphens: "none", width: "100%" }}>
         {item.faced.face.title}
       </span>
+      <CardOf face={item.faced.face} />
     </div>
   );
 }
@@ -118,6 +122,9 @@ export function listedWords(words: TipWords, rows: readonly Listed[]): TipWords 
 /** The titles a target lists, on the target, for the harness and the tests: what a tap there names. */
 export const listsAttrs = (rows: readonly Listed[]): Readonly<Record<string, string>> => (rows.length === 0 ? {} : { "data-lists": rows.map((x) => x.title).join(" | ") });
 
+/** A row's name with its number, said once: a mark's own title may end in it ("Snaps back 6"). */
+const rowName = (x: Listed): string => (x.n === undefined || x.n === null || x.title.endsWith(` ${x.n}`) ? x.title : `${x.title} ${x.n}`);
+
 /**
  * The rows a popout lists, each a glyph, its name and its words with their terms marked; a row that opens something
  * holds its button. Regression (2026-12-21): the words were plain text, so a held foe, block or pile named Guard, a
@@ -136,7 +143,7 @@ export function ListedRows(props: { readonly rows: readonly Listed[] }): ReactNo
             </span>
           )}
           <span>
-            <b>{x.n === undefined || x.n === null ? x.title : `${x.title} ${x.n}`}</b>
+            <b>{rowName(x)}</b>
             {x.line === "" ? null : <> <Words text={x.line} /></>}
             {x.go !== undefined && (
               <button

@@ -361,7 +361,8 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   const asideWant = i.aside ? 2 * asideHalf * heroH * i.aside.scale * (1 - BACK_SHRINK * i.aside.lift) + GAP : 0;
   const asideW = Math.max(0, Math.min(asideWant, edge - (win.x + w * ACROSS.things) + GAP - i.roster.length * (PLATE_LEAST + GAP)));
   const asideH = asideW > GAP ? (asideW - GAP) / 2 / asideHalf : 0;
-  const { from, to, row, spots, ceiling } = lastRoom(i, win.x + w * ACROSS.things + asideW, edge, stage.y + CAPTION_ROOM, ground, heroH, 110);
+  // Reserve each spider's 86 px minimum plate and its gap before fitting Ruth's desk.
+  const { from, to, row, spots, ceiling } = lastRoom(i, win.x + w * ACROSS.things + asideW, edge, stage.y + CAPTION_ROOM, ground, heroH, 86 + GAP);
   const heroX = win.x + w * ACROSS.hero;
   const hero = stand(HERO, heroX, heroH);
   const heroPlateW = Math.max(PLATE_LEAST, Math.min(PLATE_W + 10, w * 0.24, Math.floor(2 * (cageFrom - GAP / 2 - heroX))));
@@ -612,7 +613,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const at = l.stands.get(SCENE_FIGURE);
     // At the back, behind the things on the 2D stage, which draws in this order.
     if (aside !== null && at !== undefined) figures.splice(1, 0, { id: SCENE_FIGURE, art: aside.art, faces: "left", feet: local(at.feet), height: at.height, weight: "medium", kind: "bystander", dark: false });
-    return { rect: l.stage, backdrop: look.backdrop(enc.case.id as string), figures, acting: null, bandTop: l.bandTop };
+    return { rect: l.stage, backdrop: look.backdrop(enc.case.id as string, cageOf(o)?.gate?.stage), figures, acting: null, bandTop: l.bandTop };
   };
 }
 
@@ -643,29 +644,23 @@ export const sceneOf: SceneOf = (m, box) => sceneWith(dressed)(m, box);
 
 /**
  * The narrowest a hand card is drawn whole, side by side, before the hand fans: its name and its Loud number still read
- * (the second game's hand cards stood at 96 px at 1024 by 768).
+ * (the second game's hand cards stood at 96 px at 1024 by 768). The cards' width alone fans a hand, never their count: a
+ * card's name is what a hand is played by. Regression (seen on the pages, 2026-12-22): past seven cards a hand fanned and
+ * dropped its names, for the words a fight holds at rest (`screen.words-at-rest-fight`), so at 1728 by 934 a hand of
+ * nine, which a deck that draws is dealt, stood as eight blank faces with 114 px of each in sight.
  */
 export const CARD_WHOLE_LEAST = 96;
 const CARD_GAP_LEAST = 4;
-/**
- * The most names a hand shows at rest: a hand's names are words at rest, and the fight's word budget (the owner's,
- * `screen.words-at-rest-fight`, L108) holds seven names beside the screen's own words, not nine (the frame `fight-hand-9`
- * read 33 words at 1280 to 2560 with nine named). A larger hand fans by nameless spines, its names behind the peek.
- */
-export const HAND_WHOLE_MOST = 7;
 
 /**
  * The hand's slots in a row `room` wide, by the shell's rule (ui/hand.ts `handRow`; LN160): a card's size side by side
- * while that fits; else smaller, down to `CARD_WHOLE_LEAST`, for a hand of `HAND_WHOLE_MOST` or fewer; else a fan, bottoms
- * on one line. Regression (the lookers, T7 r1 p1, 2026-12-11): at 1024 by 768 a hand of six fanned with 98 px of each
- * card in sight and drew five of them as spines with no name, so the hand was read by hovering each card.
+ * while that fits; else smaller, down to `CARD_WHOLE_LEAST`; else a fan, bottoms on one line. Regression (the lookers,
+ * T7 r1 p1, 2026-12-11): at 1024 by 768 a hand of six fanned with 98 px of each card in sight and drew five of them as
+ * spines with no name, so the hand was read by hovering each card.
  */
 export function handSlots(count: number, room: number): readonly HandSlot[] {
-  return handRow(count, room, SLOT, SLOT.gap, SLOTS, { wholeLeast: CARD_WHOLE_LEAST, wholeMost: HAND_WHOLE_MOST });
+  return handRow(count, room, SLOT, SLOT.gap, SLOTS, { wholeLeast: CARD_WHOLE_LEAST });
 }
-
-/** Whether a hand of `count` shows its spines' names where the fan leaves them in sight: not past `HAND_WHOLE_MOST` (L108). */
-export const spinesNamed = (count: number): boolean => count <= HAND_WHOLE_MOST;
 
 /**
  * The hand's slots with the cards in them (`filled`, by slot): a fanned card whose right-hand neighbours have been played
@@ -678,7 +673,7 @@ export function revealed(slots: readonly HandSlot[], filled: readonly boolean[])
     if (!r.spine || !filled[i]) return r;
     const j = filled.findIndex((f, k) => k > i && f);
     // A card whose right-hand neighbour is still there keeps the fan's spine: a whole fan is the shell's (ask
-    // T7-fan-names), and its names would pass the fight's word budget (L108).
+    // T7-fan-names).
     if (j === i + 1) return r;
     const room = j < 0 ? Infinity : slots[j]!.x - r.x - CARD_GAP_LEAST;
     if (room >= r.w) return { ...r, spine: false };
@@ -817,8 +812,11 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   // A card for every so much Hype (words.ts: "draw a card for every 4 Hype"). Regression (G2 r2 p0, the first-timer 6,
   // 2026-12-17): Turn It Up's face showed its Hype and its Loud, and dropped its draw.
   drawByHype: { glyph: "draw", per: "hype", as: "every" },
-  // Duck's calm has no number, and is the answer the owner asked to see (LN153): its own glyph alone.
-  calm: { glyph: "calm", bare: true },
+  // The answer the owner asked to see (LN153): its own glyph, alone where it takes all the panic (its number is 0). Duck
+  // leaves half (LN743), and its half stands beside the glyph.
+  calm: { glyph: "calm", per: "panic", as: "share" },
+  barsByCalm: { glyph: "bars", per: "panic", as: "share" },
+  drawByCalm: { glyph: "draw", per: "panic", as: "every" },
   spook: { glyph: "spooked", bare: true },
   star: { glyph: "starstruck", bare: true },
   prize: { glyph: "gift", bare: true },
@@ -925,10 +923,10 @@ export function cardNumbers(o: Pick<Observation, "run"> | null, c: Pick<CardFace
  */
 export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean; readonly as?: "share" | "every" };
 
-/** A share in percent as a face writes it: ½ for 50, ¾ for 75; a share with no fraction of its own, in percent. */
+/** A share in percent as a face writes it: ½ for 50, ¾ for 75, ⅓ for 33 (an exact third, rules.ts `shareFloor`); a share with no fraction of its own, in percent. */
 export function shareMark(pct: number): string {
   const whole = Math.floor(pct / 100);
-  const part = ({ 0: "", 25: "¼", 50: "½", 75: "¾" } as Readonly<Record<number, string>>)[pct % 100];
+  const part = ({ 0: "", 25: "¼", 33: "⅓", 50: "½", 66: "⅔", 75: "¾" } as Readonly<Record<number, string>>)[pct % 100];
   return part === undefined ? `${pct}%` : `${whole === 0 && part !== "" ? "" : whole}${part}`;
 }
 

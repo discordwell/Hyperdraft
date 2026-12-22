@@ -44,9 +44,9 @@ const BOSS = { ...base, case: fightId("boss"), enemies: { C: 1, M1: 2, M2: 3 } }
 const idle = (why: (typeof IDLE_WHY)[number]): string => `idle:${IDLE_WHY.indexOf(why)}`;
 
 /**
- * Two of three moths into the cage with no panic left (Found You! twice, Duck), under Last to Leave's bars: the turn's
- * door shuts on two. Found You! frightens its moth 9 and is Loud 2, so the first runs in at 11 and the second at 13, and
- * Duck calms the cage back to their push of 4 each. The third moth is left at 4.
+ * Two of three moths into the cage with little panic left (Found You! twice, Duck), under Last to Leave's bars: the
+ * turn's door shuts on two. Found You! frightens its moth 9 and is Loud 2, so each moth ends 5 past its nerve; Duck leaves
+ * each 2 of that, and they push 6 each. The third moth is left at 4.
  */
 const TWO_OF_THREE = [card("LtL", "last_to_leave"), card("FoundA", "found_you"), card("FoundB", "found_you"), card("Duck", "duck"), card("Bars", "put_up_bars")];
 
@@ -266,15 +266,16 @@ const DARE_HUNDRED: ModuleExample = {
 
 // LN249: Slam the Door on an empty cage shuts nothing, so it is no door and judges nothing; the dare taken before it is
 // judged by the turn's door, on two or more. A3 r2 (judge-sameness 1.1): Slam's Fright and Loud, then Found You!'s Loud,
-// run the other two moths in with the first, so the turn's door shuts on three and clears the room.
+// run the other two moths in with the first, and Hold Still calms them, so the turn's door shuts on three and clears the
+// room.
 const DARE_SLAM_EMPTY: ModuleExample = {
   id: "dare-slam-empty",
   title: "Slam the Door on an empty cage shuts nothing and judges no dare; the turn's door on two then wins it",
   teaches: [],
   setup: {
     ...MOTHS,
-    deck: [card("LtL", "last_to_leave"), card("Slam", "slam"), card("FoundA", "found_you"), card("FoundB", "found_you"), card("Duck", "duck")],
-    shuffles: [["LtL", "Slam", "FoundA", "FoundB", "Duck"], ["Slam", "FoundA", "FoundB", "Duck"]],
+    deck: [card("LtL", "last_to_leave"), card("Slam", "slam"), card("FoundA", "found_you"), card("FoundB", "found_you"), card("Still", "hold_still")],
+    shuffles: [["LtL", "Slam", "FoundA", "FoundB", "Still"], ["Slam", "FoundA", "FoundB", "Still"]],
   },
   script: [
     { act: { do: "play", card: "LtL", target: null } },
@@ -287,7 +288,7 @@ const DARE_SLAM_EMPTY: ModuleExample = {
       ],
     },
     { act: { do: "play", card: "FoundA", target: "M1" } },
-    { act: { do: "play", card: "Duck", target: null } },
+    { act: { do: "play", card: "Still", target: null } },
     { act: { do: "endTurn", payload: "press" } },
     { expect: [{ check: "events", id: "dare", are: ["won:10/LtL"] }] },
   ],
@@ -394,8 +395,8 @@ const DARE_SLAM_CLEARS: ModuleExample = {
 // the Grey Man's room for its numbers (A4 r1, the integrator, 2026-12-19: Act 1's boss was the run's last fight
 // while the pack had one act). A4 r3 (the integrator, 2026-12-21; LN701): the Grey Man's field takes a card from the
 // hand at every second card of a turn, so four cards are played a turn and the field's two picks are stated: Selfie on
-// turn 1, Put Up Bars on turn 2. Turn 1 shuts the two moths in and frightens the Grey Man to 44 with quiet cards, and
-// his hit takes him from 8 to 2. Turn 2 frightens him to 14, Last One In runs him in, the door shuts on one, and it
+// turn 1, Put Up Bars on turn 2. Turn 1 shuts the two moths in and frightens the Grey Man to 43 of his nerve, and his
+// hit takes him from 8 to 2. Turn 2 frightens him to 11, Last One In runs him in, the door shuts on one, and it
 // loses Last to Leave's dare on two. Its forfeit of 7 finds him at 2 and takes 1.
 const DARE_LAST_FIGHT: ModuleExample = {
   id: "dare-last-fight",
@@ -434,9 +435,9 @@ const DARE_LAST_FIGHT: ModuleExample = {
     { act: { do: "play", card: "TakeA", target: "C" } },
     { act: { do: "endTurn", payload: "press" } },
     { act: { do: "play", card: "LtL", target: null } },
-    // A3 r1: Double Take's better face frightens first, then doubles: he is at 14 of his nerve, past half.
+    // A3 r1: Double Take's better face frightens first, then doubles: he is at 11 of his nerve, past half.
     { act: { do: "play", card: "TakeB", target: "C" } },
-    { expect: [{ check: "enemyHp", enemy: "C", is: 14 }, { check: "hand", is: ["LastIn", "SteelB"] }] },
+    { expect: [{ check: "enemyHp", enemy: "C", is: 11 }, { check: "hand", is: ["LastIn", "SteelB"] }] },
     { act: { do: "play", card: "LastIn", target: null } },
     { act: { do: "play", card: "SteelB", target: null } },
     {

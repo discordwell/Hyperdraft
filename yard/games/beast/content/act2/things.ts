@@ -3,7 +3,7 @@
 // deals one (story 6.2: the Deep Cells' things are in cells, or loose ahead at the front gate).
 //
 // Sizes. Act 2 is synthesis 12.5's: nerve and push half again Act 1's, hits about a seventh more, three or four heads a
-// room, the boss as big as the rooms and counting 2 a move. Each kind is sized from the Act 1 kind it stands in for
+// room, the boss as big as the rooms and counting 1 a move. Each kind is sized from the Act 1 kind it stands in for
 // (content/things.ts): Office Security from the Night Guard (14/5 -> 21/8, hits 6 and 9 -> 7 and 10, Cut the Bars 2 ->
 // 3), the small office things from the Hall Moth and the Office Chair, the Hard rooms' things from the Hall Monitor and
 // the Thing with a Thousand Eyes, and O-5 from the Counting Man (68/23 with two moths -> 96/28 with two guards,
@@ -12,7 +12,11 @@
 // first moves call one more in and hit nothing. Every number is a draft's; A6 tunes them.
 //
 // A4 r3, the fixer (2026-12-21; LN746): O-5 and the three Hard rooms' SCPs are sized past a drawing deck's big turn
-// (`BIG_TURN`), not from Act 1: O-5 200/30, SCP-914 155/20, SCP-049 160/24, SCP-106 170/30.
+// (`BIG_TURN`), not from Act 1: O-5 200/30, SCP-914 155/20, SCP-049 160/24, SCP-106 170/30. The Hard tuning (2026-12-22)
+// brought O-5 to 175/30 and a count of 1, SCP-914 to 137/20 and SCP-049 to 140/24, with gentler hits. Read on 208
+// arrivals at the six Hard rooms of Acts 2 and 3 (whole Hard runs of the player whose decks draw little, a room walked
+// past included), it won 75% before and 84% after (8 points more, 4 to 12). With 35 health or more at the door it won 93%
+// and then all 128, for 19 health, where a plain room of these acts costs it 10 to 12.
 //
 // The Hard rooms (A4 r3, the act-two author, 2026-12-21; LN703, the owner: "The elites really should be famous/popular
 // SCPs! ... Obviously these should scale in power"): three entries of the SCP Wiki (credited in bible/story.ts
@@ -89,10 +93,10 @@ const rots = (name: string, how: HowDone, n: number, times: number, bars: number
  * The big first turn a drawing deck lands on Act 2's boss and Hard rooms (A4 r3, the fixer, 2026-12-21; LN746, from the
  * balance paper's section for the builders of the new bosses, run/notes/balance-paper-2026-12-21.md): the owner's two
  * engine decks shut the Director on turn 1 landing 140 and 193 Fright with 49 to 63 bars standing, and shut an Act 2
- * Hard room on turn 1 in 5 of 6 meetings. O-5 still stands after a turn of `fright` with `bars` up, and each Hard room's
- * SCP after a turn of `elite`: each one's nerve is past the whole turn's Fright, so not even a turn that lands all of it
- * on that one thing runs it in (a Hundred Days needs it in the cage). Rough numbers: the Hard tuning stage sizes them
- * against the drawing player (LN747).
+ * Hard room on turn 1 in 5 of 6 meetings. On Hard, O-5 still stands after a turn of `fright` with `bars` up, and each
+ * Hard room's SCP after a turn of `elite`: each one's nerve is past the whole turn's Fright, so not even a turn that
+ * lands all of it on that one thing runs it in (a Hundred Days needs it in the cage). Rough numbers: the Hard tuning
+ * stage sizes them against the drawing player (LN747).
  */
 export const BIG_TURN = { fright: 190, bars: 60, elite: 150 } as const;
 
@@ -124,40 +128,48 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   quiet: { name: "The Quiet Thing", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [mends("Eat the Noise", "reach", 3, 6), hit("Hush", "reach", 10)] },
   // SCP-914 (LN703), the Hard room before the middle: found on 1:1, it puts out a wrong copy of him; then its dial turns
   // one setting a move, Fine, Very Fine, Rough, Coarse and 1:1, round and round. On Coarse it takes the cage apart; on
-  // 1:1 again it rebuilds itself. 0 on the first turn (its copy hits), then 9, 14, 10, 5 and nothing.
+  // 1:1 again it rebuilds itself. 0 on the first turn (its copy hits), then 9, 12, 8, 4 and nothing.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 40/15 to 155/20, the smallest Hard room of the act.
+  // 2026-12-22, the Hard tuning: 155 to 137 (151 on Hard, just past that turn), hits 14, 10 and 5 to 12, 8 and 4.
+  // 50 arrivals: 86% won to 90%, 18 health lost to 17.
   scp_914: {
-    name: "SCP-914", role: "elite", nerve: 155, push: 20, cls: "safe",
+    name: "SCP-914", role: "elite", nerve: 137, push: 20, cls: "safe",
     opener: [calls("1:1", 0)],
-    moves: [hit("Fine", "knife", 3, 3), hit("Very Fine", "knife", 14), hit("Rough", "club", 10), cuts("Coarse", "club", 5, 3), { name: "1:1", how: null, hit: 0, times: 1, mend: 8 }],
+    moves: [hit("Fine", "knife", 3, 3), hit("Very Fine", "knife", 12), hit("Rough", "club", 8), cuts("Coarse", "club", 4, 3), { name: "1:1", how: null, hit: 0, times: 1, mend: 8 }],
   },
   // A wrong copy of the Beast, out of SCP-914: it has his catchphrase wrong and his prize wrong.
   copy: { name: "Wrong Copy", role: "regular", nerve: 15, push: 6, cls: "euclid", moves: [hit("Subscribe and Like!", "fist", 4, 2), hit("Wrong Prize", "fist", 9)] },
   // SCP-049 (LN703): he diagnoses the Pestilence, cures one more of the staff (a call: the cured one gets up as his
-  // patient and joins the fight), then his touch and his bone saw, round and round. 5, nothing, then 15 and 8.
+  // patient and joins the fight), then his touch and his bone saw, round and round. 5, nothing, then 12 and 6.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 46/17 to 160/24.
+  // 2026-12-22, the Hard tuning: 160 to 140 (154 on Hard), hits 15 and 4 twice to 12 and 3 twice.
+  // 43 arrivals: 67% won to 93%, 26 health lost to 20. It was the one that beat a healthy deck.
   scp_049: {
-    name: "SCP-049", role: "elite", nerve: 160, push: 24, cls: "euclid",
+    name: "SCP-049", role: "elite", nerve: 140, push: 24, cls: "euclid",
     opener: [hit("Diagnose", "reach", 5), calls("The Cure", 0)],
-    moves: [hit("His Touch", "reach", 15), hit("Bone Saw", "knife", 4, 2)],
+    moves: [hit("His Touch", "reach", 12), hit("Bone Saw", "knife", 3, 2)],
   },
   // One of the staff SCP-049 has cured, up and walking about: a shamble, then a grab. 5, 8.
   patient: { name: "Cured Patient", role: "regular", nerve: 18, push: 7, cls: "euclid", moves: [hit("Shamble", "fist", 5), hit("Grab", "fist", 8)] },
   // SCP-106 (LN703), alone: every move rots bars off the cage. Out of the wall first, then corrosion, his pocket
   // dimension and the rot, round and round. 7, 8, 14, 9; 2, 3, 2 and 4 bars.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 62/22 to 170/30, the biggest, as he stands alone.
+  // 2026-12-22, the Hard tuning: kept. 47 arrivals: 81% won, and all 26 at 35 health or more, for 19 health.
   scp_106: {
     name: "SCP-106", role: "elite", nerve: 170, push: 30, cls: "keter",
     opener: [rots("Out of the Wall", "reach", 7, 1, 2)],
     moves: [rots("Corrode", "reach", 4, 2, 3), rots("Pocket Dimension", "reach", 14, 1, 2), rots("Rot the Bars", "reach", 9, 1, 4)],
   },
   // O-5 (LN702: the site director, renamed) calls her guard to the lift, then holds him, tells him to stand aside, and
-  // brings the shutters down. She counts (12.4): each move she makes or loses, every hit after it is 2 more.
+  // brings the shutters down. She counts (12.4): each move she makes or loses, every hit after it is 1 more.
   director: {
     // 2026-12-21, LN702, the owner: "The Act 2 boss is still the site director but is renamed O-5".
     // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN`): 72/22 to 200/30, so a first turn of 190 Fright with 60 bars up
     // leaves her standing, and she makes her move before the next.
-    name: "O-5", role: "boss", nerve: 200, push: 30, cls: "safe", counts: 2,
+    // 2026-12-22, the Hard tuning: her count 2 to 1, then her nerve 200 to 175 (193 on Hard, still past that first turn).
+    // On 33 arrivals from whole Hard runs, two shuffles each, the search player beat her 59% of the time before, 73% at
+    // a count of 1 and 74% at both (14 points more, 4 to 23), and lost 22 health in her room, not 32.
+    name: "O-5", role: "boss", nerve: 175, push: 30, cls: "safe", counts: 1,
     opener: [calls("Security to the Lift", 0)],
     moves: [hit("Hold Him", "fist", 6), hit("Stand Aside", "fist", 3, 2), hit("Shutters Down", "club", 11)],
   },

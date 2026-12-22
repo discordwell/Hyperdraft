@@ -128,6 +128,7 @@ export function sheetParts(s: ReturnType<typeof phoneCardSheet>, layer: number):
     part("words", "words", s.words, { in: "sheet", layer, px: s.rulesPx, rules: true }),
     part("peek", "control", s.peek, { in: "sheet", layer }),
     part("close", "control", s.close, { in: "sheet", layer }),
+    part("page", "control", s.page, { in: "sheet", layer, px: 14 }),
     ...(s.note === null ? [] : [part("note", "words", s.note, { in: "sheet", layer, px: s.rulesPx, rules: true })]),
   ];
 }

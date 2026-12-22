@@ -6,8 +6,8 @@
 // forecast-hold, forecast-burst, last-bursts, last-shut, cells-pay. Which rule each plays and which promise each shows is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts, keys.ts `fightId`) through the real `step`, at the pack's numbers:
-// a hall moth's nerve and push are 8 and 4, its moves Batter 4 then Dive at the Light 6; a night guard's are 14 and 5;
-// the thing with a thousand eyes' 29 and 11 (content/things.ts). The cards are the pack's (mechanics/cage/cards.ts):
+// a hall moth's nerve and push are 8 and 4, its moves Batter 4 then Dive at the Light 6; a night guard's are 14 and 5
+// (content/things.ts); Act 1's own things are read from content/act1/things.ts. The cards are the pack's (mechanics/cage/cards.ts):
 // Surprise! frightens its thing 5 and is Loud 1, Put Up Bars puts up 6, Hello, Everybody! frightens every loose thing 2
 // and is Loud 2, Duck is 5 Block. A3 r1: a find's numbers are its pool part's, so an example reads them from the card
 // (`n`, `loudOf`): Steel Bars' bars, Jump Scare's and Found You!'s Fright and Loud, Lights Out's Loud. A deck's order is its first shuffle's, top first, and a turn draws five; a deck that
@@ -16,6 +16,7 @@
 // end of the turn's forecast.
 
 import type { CaseId, DeckEntry, ExampleSetup, Json, MechCheck, ModuleExample } from "../../../packages/core/src/index.ts";
+import { ACT_ONE_THINGS } from "../content/act1/things.ts";
 import { pieceCaseId } from "../content/fights.ts";
 import { fightId } from "../content/keys.ts";
 import type { Kind, KindKey } from "../mechanics/cage/cards.ts";
@@ -45,6 +46,8 @@ function fight(room: CaseId, deck: readonly DeckEntry[], rest: Partial<ExampleSe
 /** The Tenant (one Hall Moth, Moth) and Hall Moths (three, Moth1 to Moth3 in board order). */
 const TENANT = pieceCaseId({ key: "tenant" });
 const MOTHS = fightId("moths");
+/** SCP-1048 and the bear it has built, the two of Bear Hugs. */
+const BUILDER = ACT_ONE_THINGS.scp_1048, LITTLE = ACT_ONE_THINGS.bear;
 const ONE_MOTH = { Moth: 1 };
 const THREE_MOTHS = { Moth1: 1, Moth2: 2, Moth3: 3 };
 
@@ -88,27 +91,28 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   // ---- cage.push (promise 4) ---------------------------------------------------------------------------------------
   {
     id: "push-by-class",
-    title: "The Keter thing pushes 11 and the Safe moth 4; in the cage the moth pushes the bars with its own 4",
+    title: `SCP-1048, a Keter thing, pushes ${BUILDER.push}, and its Safe Little Bear ${LITTLE.push}; in the cage the bear pushes the bars with its own ${LITTLE.push}`,
     teaches: [],
-    // A Thousand Eyes: the eyes (Keter) and a Hall Moth (Safe).
-    // A3 r1: four Surprise! on the eyes, so the starter's numbers alone bring the moth to its nerve exactly.
-    setup: fight(fightId("eyes"), [card("Hello", "hello"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("SurpriseD", "surprise")], { enemies: { Eyes: 1, Moth: 2 } }),
+    // Bear Hugs, a Hard room the map deals: SCP-1048 and the bear it has built. Until 2026-12-22 this played A Thousand
+    // Eyes, which no map has dealt since the Hard rooms became the famous ones (LN703).
+    // A3 r1: four Surprise! on the big one, so the starter's numbers alone bring the small one to its nerve exactly.
+    setup: fight(pieceCaseId({ key: "room_1048" }), [card("Hello", "hello"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("SurpriseD", "surprise")], { enemies: { Builder: 1, Bear: 2 } }),
     script: [
-      { expect: [seen("things.0.cls", "keter"), ...thing(0, { push: 11 }), seen("things.1.cls", "safe"), ...thing(1, { push: 4 }), seen("push", 0)] },
-      // 2 and Loud 2 on both, then four Surprise! on the eyes, Loud 1 each: the moth at its nerve exactly, with no panic.
+      { expect: [seen("things.0.cls", "keter"), ...thing(0, { push: BUILDER.push }), seen("things.1.cls", "safe"), ...thing(1, { push: LITTLE.push }), seen("push", 0)] },
+      // 2 and Loud 2 on both, then four Surprise! on SCP-1048, Loud 1 each: the bear at its nerve exactly, with no panic.
       play("Hello"),
-      play("SurpriseA", "Eyes"),
-      play("SurpriseB", "Eyes"),
-      play("SurpriseC", "Eyes"),
-      play("SurpriseD", "Eyes"),
-      { expect: [...thing(1, { fright: 8, panic: 0, push: 4, inCage: true }), ...thing(0, { fright: 4 + 4 * 6, inCage: false }), seen("push", 4)] },
+      play("SurpriseA", "Builder"),
+      play("SurpriseB", "Builder"),
+      play("SurpriseC", "Builder"),
+      play("SurpriseD", "Builder"),
+      { expect: [...thing(1, { fright: LITTLE.nerve, panic: 0, push: LITTLE.push, inCage: true }), ...thing(0, { fright: 4 + 4 * 6, inCage: false }), seen("push", LITTLE.push)] },
     ],
   },
 
   // ---- cage.panic (promise 4) --------------------------------------------------------------------------------------
   {
     id: "panic-duck",
-    title: "Every point of Fright past its nerve pushes the bars one harder, and Duck calms the cage back to its nerve",
+    title: "Every point of Fright past its nerve pushes the bars one harder, and Duck takes half of it off, rounded down",
     teaches: [],
     setup: fight(TENANT, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("Hello", "hello"), card("Duck", "duck"), card("BarsA", "put_up_bars")], { enemies: ONE_MOTH }),
     script: [
@@ -119,13 +123,14 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       // Hello, Everybody!'s 2 reaches nothing loose; its Loud 2 reaches the cage: 2 more panic, 2 more push.
       play("Hello"),
       { expect: [events("panicked:2/Hello"), ...thing(0, { fright: 14, panic: 6, push: 10 })] },
-      // Duck takes every point of panic off: it is back at its nerve, still in the cage, pushing its own 4.
+      // Duck leaves it half its panic: 3 past its nerve, still in the cage, pushing its 4 and 3 more.
       play("Duck"),
-      { expect: [events("calmed:6/Duck"), ...thing(0, { fright: 8, panic: 0, push: 4, inCage: true }), { check: "block", is: 5 }] },
+      { expect: [events("calmed:3/Duck"), ...thing(0, { fright: 11, panic: 3, push: 7, inCage: true }), { check: "block", is: 5 }] },
       play("BarsA"),
-      // Shut with none out: the Tenant's bonus pays (A4 r1).
-      end(),
-      { expect: [events("shut:1", "taken:6", "paid:1", "step:1"), { check: "ended", result: "victory" }] },
+      // Its push of 7 is one more than the 6 bars: he holds the door for it. Shut with none out: the Tenant's bonus pays
+      // (A4 r1).
+      end("hold"),
+      { expect: [events("held:2", "shut:1", "taken:6", "paid:1", "step:1"), { check: "ended", result: "victory" }] },
     ],
   },
 

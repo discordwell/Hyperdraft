@@ -22,7 +22,6 @@ import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import type { DragState, DragStore } from "../../../packages/shell/src/ui/drag.ts";
 import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
-import { ExplainContext } from "../../../packages/shell/src/ui/explain.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { glyphs as glyphTable } from "./glyphs.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
@@ -45,8 +44,10 @@ import type { Came, Faced, FightLayout, LineItem, Mark, Waiting } from "./table.
 import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, wavesCameIn, lineKeyOf, LOST_LINE } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { Listed } from "./phone/hand.tsx";
-import { PhoneColumn, PhoneHand, PhonePiles, chipsListed } from "./phone/hand.tsx";
-import { columnOf, headFootLeast, isPhone, phoneFoeLine, phoneRefusal } from "./phone/fight.tsx";
+import { PhoneColumn, PhoneHand, PhonePiles, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
+import type { HeadMark, HeadRow } from "./phone/fight.tsx";
+import { columnOf, headFootLeast, headRows, isPhone, phoneFoeLine, phoneRefusal } from "./phone/fight.tsx";
+import { SIDE } from "./phone/rect.tsx";
 import { HEAD_QUIET, PHONE_HEAD_QUIET_CSS, PHONE_QUIET_CSS, headNamed, namesPrinted, useQuietNames } from "./phone/names.tsx";
 import { foePage, thingPage } from "./things.tsx";
 import { PhoneSheet, SheetRoom } from "./phone/sheet.tsx";
@@ -278,18 +279,39 @@ export const afterDigits = (a: After): number =>
  */
 export const stageWordsInk = (_place: Place): string | undefined => undefined;
 
-/** What a foe's head is drawn from: its intent, the foot of its chips over its figure's head, and the place's stage. */
-type HeadProps = { readonly figure: FigureId; readonly intent: ReturnType<typeof foePlate>["intent"]; readonly p: { readonly x: number; readonly y: number }; readonly place: Place };
+/**
+ * What a foe's head is drawn from: its intent, the foot of its chips over its figure's head, the place's stage, how its
+ * row is drawn beside its neighbours' (phone/fight.tsx `headRows`), and what a joined row's press opens on a phone.
+ */
+type HeadProps = { readonly figure: FigureId; readonly intent: ReturnType<typeof foePlate>["intent"]; readonly p: { readonly x: number; readonly y: number }; readonly place: Place; readonly row?: HeadRow | undefined; readonly says?: { readonly words: TipWords; readonly rows: readonly Listed[]; readonly page: string | null } | undefined };
 
 /** A foe's head: its intent's chips, or the unread stamp. */
 function FoeHead(props: HeadProps) {
   const phone = useForm() === "phone";
+  const u = props.row?.u ?? 1;
   return (
-    <div data-head-of={props.figure} style={{ position: "absolute", left: props.p.x, top: props.p.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", color: stageWordsInk(props.place) }}>
-      {/* On a phone each chip is a tap wide already: the row's gap set two foes' rows over each other (delve-merge, 2026-12-20). */}
-      <IntentRow figure={props.figure} intent={props.intent} u={1} {...(phone ? { style: { gap: 0 } } : {})} />
+    <div data-head-of={props.figure} data-head-scale={u} style={{ position: "absolute", left: props.p.x, top: props.p.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", color: stageWordsInk(props.place) }}>
+      {props.row?.joined === true && props.says !== undefined ? (
+        <JoinedHead figure={props.figure} intent={props.intent} u={u} says={props.says} />
+      ) : (
+        // On a phone each chip is a tap wide already: the row's gap set two foes' rows over each other (delve-merge, 2026-12-20).
+        <IntentRow figure={props.figure} intent={props.intent} u={u} {...(phone ? { style: { gap: 0 } } : {})} />
+      )}
     </div>
   );
+}
+
+/** A foe's intent too wide for its place on a phone: its marks on one plate, one press that opens its column's words. */
+function JoinedHead(props: { readonly figure: FigureId; readonly intent: HeadProps["intent"]; readonly u: number; readonly says: NonNullable<HeadProps["says"]> }) {
+  const tip = useTip(listedWords(props.says.words, props.says.rows), { acts: false, focusable: false, page: props.says.page });
+  return <IntentRow figure={props.figure} intent={props.intent} u={props.u} joined={{ ...tip, ...listsAttrs(props.says.rows) }} />;
+}
+
+/** A foe's intent's marks as its row reckons them (phone/fight.tsx `headRows`); the unread stamp is one mark. */
+export function headMarks(intent: HeadProps["intent"], names: boolean): HeadMark[] {
+  if (intent === null) return [];
+  if (intent.unread) return [{ digits: 0, hits: 0, name: names ? glyphTitle("unread").length : 0 }];
+  return intent.chips.map((c) => ({ digits: digitsOf(c.n), hits: c.times > 1 ? digitsOf(c.times) : 0, name: names ? glyphTitle(c.glyph).length : 0 }));
 }
 
 /**
@@ -394,7 +416,8 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
   if (phone && over === null) return props.head === undefined ? null : <FoeHead {...props.head} />;
   // With Names on, its intent over the line prints its name where the line's chips, a row each, never reach the stop
   // under the run bar a named intent keeps (phone/names.tsx `headNamed`; delve-merge verify-r3 C2).
-  const headName = over === null || headNamed(labels, props.statuses.length + props.marks.length, rowH, LINE_GAP, HEAD_OVER_LINE, over.y + over.h - headFootLeast(true));
+  // A joined row prints none: its press lists each mark by name.
+  const headName = props.head?.row?.joined !== true && (over === null || headNamed(labels, props.statuses.length + props.marks.length, rowH, LINE_GAP, HEAD_OVER_LINE, over.y + over.h - headFootLeast(true)));
   const items = (
     <span data-line-items={props.figure} style={{ display: "contents", pointerEvents: phone ? "none" : "auto" }}>
       {props.statuses.map((c) => (
@@ -678,9 +701,6 @@ export function stageLineOf(o: DelveObs): { readonly by: string | null; readonly
   return line === null ? null : { by: line.narrated === true ? null : line.name, text: line.says };
 }
 
-/** Where words stand that no press reaches: marked, and no anchor of their own. */
-const QUIET_WORDS = { depth: 0, held: false } as const;
-
 /**
  * The stage's line: who says it on a tab over the caption, and the caption the line alone; narration has no tab, as a
  * cutscene draws a narrated line (slice.tsx `pictureOf`). A line holds 12 words at most (core content.ts `Line`, lint
@@ -705,12 +725,7 @@ function StageLine(props: { readonly line: { readonly by: string | null; readonl
           {props.line.by}
         </span>
       )}
-      {/* No press reaches the line, so its terms are marked and are no anchors, as words in an explanation only shown
-          are (Words.tsx `TermWord`). Regression (delve-wiki, 2026-12-21; client/test/phone-walk.test.tsx): with the game's
-          terms given, "light" in the ravine's opening line was an anchor of words no finger reached. */}
-      <ExplainContext.Provider value={QUIET_WORDS}>
-        <Captions lines={[{ by: null, text: props.line.text }]} style={{ maxWidth: "100%" }} />
-      </ExplainContext.Provider>
+      <Captions lines={[{ by: null, text: props.line.text }]} style={{ maxWidth: "100%" }} />
     </div>
   );
 }
@@ -1067,6 +1082,22 @@ export function Fight(props: Props) {
     return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }) };
   });
   const named = namedFirst(marksAll);
+  /** A foe's plate as the page shows it now, and its Guard. */
+  const plateNow = (e: (typeof foes)[number]) => {
+    const uid = e.uid as unknown as number;
+    const now = v.enemies.find((x) => (x.uid as unknown as number) === uid) ?? null;
+    const guard = now?.block ?? e.block;
+    // Once a light in the Work being replayed has fired, a move it brings to view shows (T7 r6 fixer, 2026-12-09,
+    // looker-first-timer F8).
+    const seen = lamp ? (o.turn?.after.foes.find((x) => x.uid === uid)?.seen ?? null) : null;
+    const shown = foePlate(e, now, e.enemy === VILLAIN, guard);
+    // Turned to stone by a card the Work has fired: its move is lost from then on (looker-first-timer F2).
+    return { guard, plate: stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(seen, false, e.justIn) } };
+  };
+  const plates = foes.map(plateNow);
+  // How each foe's marks stand over its head, so none lies over its neighbour's nor over the rim's.
+  const rimHeld = waitingOf(m).length > 0 || (noise !== null && wakesOf(after) !== null);
+  const headRow = headRows(foes.map((e, i) => ({ x: placed(foeFigure(e.uid as unknown as number)).intent.x, marks: headMarks(plates[i]!.plate.intent, names) })), rimHeld ? l.rim.x : box.size.w - SIDE, phone === null ? "desk" : "phone");
   // Wren's health as her next turn starts, when it differs from what she has (her tag; her column lists it too).
   const heroNext = after !== null && (after.hero.next !== hp || after.hero.block !== v.block || dark > 0) ? after : null;
   return (
@@ -1084,19 +1115,12 @@ export function Fight(props: Props) {
       {/* A4 r2 (2026-12-18, LN444): the lights lit, the one count of light, on Wren's plate at the page's left. */}
       <Plate plate={heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null)} name="Wren" rect={hero.plate} style={PLATE_INKS} {...(phone !== null ? { u: PHONE.u } : {})} />
       {heroNext !== null && <NextTag hero={heroNext.hero} dark={dark} won={heroNext.won} r={hero.plate} />}
-      {foes.map((e) => {
+      {foes.map((e, i) => {
         const uid = e.uid as unknown as number;
         const fig = foeFigure(uid);
         const marks = marksAll.find((x) => x.uid === uid)?.marks ?? [];
         const f = placed(fig);
-        const now = v.enemies.find((x) => (x.uid as unknown as number) === uid) ?? null;
-        const guard = now?.block ?? e.block;
-        // Once a light in the Work being replayed has fired, a move it brings to view shows (T7 r6 fixer, 2026-12-09,
-        // looker-first-timer F8).
-        const seen = lamp ? (o.turn?.after.foes.find((x) => x.uid === uid)?.seen ?? null) : null;
-        const shown = foePlate(e, now, e.enemy === VILLAIN, guard);
-        // Turned to stone by a card the Work has fired: its move is lost from then on (looker-first-timer F2).
-        const plate = stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(seen, false, e.justIn) };
+        const { guard, plate } = plates[i]!;
         const next = after?.foes.find((x) => x.uid === uid) ?? null;
         // What the Work as laid would leave of it, when that changes it: the last chip of its line, and on a phone the
         // last row of its column's list, as its line's chips take no press there (verify-r1: read by hover alone).
@@ -1111,12 +1135,12 @@ export function Fight(props: Props) {
             ) : (
               <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={said} page={foePage(e.enemy)} />
             )}
-            {phone === null && <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} />}
+            {phone === null && <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} row={headRow[i]} />}
             <Plate plate={{ ...plate, statuses: [] }} name={called} rect={f.plate} u={plateScale(f.plate.w, plate.maxHp, plate.maxHp)} style={PLATE_INKS} />
             {/* On a phone the after tag stands over the plate's corner, as Wren's does, inside the foe's column: in the line
                 it wrapped under the plate, past the column and over the course's marks (verify-r1). The intent stands in
                 the line's room, over its rows (verify-r2). */}
-            <FoeLine figure={fig} statuses={plate.statuses} marks={marks} named={(g) => named.get(g) === uid} after={phone === null ? foeAfter : null} tag={phone === null ? null : foeAfter} plate={f.plate} won={after?.won === true} clears={clearsRoom(after)} justIn={e.justIn} {...(phone === null ? {} : { head: { figure: fig, intent: plate.intent, p: f.intent, place } })} />
+            <FoeLine figure={fig} statuses={plate.statuses} marks={marks} named={(g) => named.get(g) === uid} after={phone === null ? foeAfter : null} tag={phone === null ? null : foeAfter} plate={f.plate} won={after?.won === true} clears={clearsRoom(after)} justIn={e.justIn} {...(phone === null ? {} : { head: { figure: fig, intent: plate.intent, p: f.intent, place, row: headRow[i], says: { words: said, rows, page: foePage(e.enemy) } } })} />
             {phone !== null && foeAfter !== null && <AfterTag figure={fig} after={foeAfter} r={f.plate} won={after?.won === true} clears={clearsRoom(after)} justIn={e.justIn} />}
           </FoeParts>
         );

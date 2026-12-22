@@ -87,7 +87,7 @@ describe("a card's words, read from its operations", () => {
     const want: Readonly<Record<"surprise" | "put_up_bars" | "duck" | "hello", readonly [string, string]>> = {
       surprise: ["Frighten a thing 5. Loud 1.", "Frighten a thing 8. Loud 1."],
       put_up_bars: ["Put up 6 bars. Quiet.", "Put up 9 bars. Quiet."],
-      duck: ["Gain 5 Block. Calm the cage: everything in it falls back to its nerve. Quiet.", "Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet."],
+      duck: ["Gain 5 Block. Calm the cage halfway: each thing's panic is halved, rounded down. Quiet.", "Gain 8 Block. Calm the cage halfway: each thing's panic is halved, rounded down. Quiet."],
       // T5 r9 (looker-rules finding 2): its Loud under the big line at its base face; its better face is big.
       hello: ["Frighten every loose thing 2. Loud 2.", "Frighten every loose thing 2. Loud 4."],
     };
@@ -140,7 +140,7 @@ describe("a card's words, read from its operations", () => {
   // Regression (A1 r1, the verifier's finding 2): Read Me the Rules said only core's put-back, so a second one played
   // after the first drew the two cards below the card put back, and nothing the player saw said why (cage.put-back).
   it("core's operations on a card are said in core's words, and another module's word in that module's; a card put back says it waits for the next hand", () => {
-    expect(textAt("read_rules", 0)).toBe("Draw 2 cards. Put a card from your hand on top of your draw pile, where it waits for your next hand. Quiet.");
+    expect(textAt("read_rules", 0)).toBe("Draw 2 cards, then put a card back on top for next turn. Quiet.");
     // T5 r9 (looker-rules finding 7): Take Cover 8, its better face 12.
     expect(textAt("take_cover", 1)).toBe("Gain 12 Block. Quiet.");
     // A3 r1: the dares' numbers are P-dares'; the order (the dare first, the cage's words, Used up, the Loud) is the cage's.
@@ -180,6 +180,16 @@ describe("a card's words, read from its operations", () => {
     const read = (await cardWords(game)).filter((r) => r.card.startsWith(PREFIX));
     expect(read).toHaveLength(KEYS.length * 2);
     expect(read.filter((r) => r.words > line)).toEqual([]);
+  });
+
+  // Regression (2026-12-21, found by drawing every card in a full hand): seven faces ran one or two lines past their box,
+  // so the last words of Lights Flicker and Triple Dog Dare never showed. Mosh Pit+ (176 letters under a name of one
+  // line) is the longest that fits a hand of seven at 1728 by 934; look/fits.mjs measures the drawn cards.
+  it("no card says more than its face holds in a full hand", () => {
+    const long = Object.values(pack.content.cards).flatMap((c) =>
+      Array.from({ length: topTier(pack) + 1 }, (_, tier) => ({ card: `${c.name} tier ${tier}`, letters: cardTextAt({ game: pack, combat: null }, c, tier).length })),
+    );
+    expect(long.filter((x) => x.letters > 176)).toEqual([]);
   });
 });
 

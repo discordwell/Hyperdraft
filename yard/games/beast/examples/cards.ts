@@ -15,6 +15,7 @@
 // (mechanics/cage/words.ts `cageView`).
 
 import type { Check, DeckEntry, ExampleSetup, ExampleStep, Json, MechAction, MechCheck, ModuleExample } from "../../../packages/core/src/index.ts";
+import { ACT_ONE_THINGS } from "../content/act1/things.ts";
 import { ACT_TWO_THINGS } from "../content/act2/things.ts";
 import { pieceCaseId } from "../content/fights.ts";
 import { COUNTED } from "../content/keys.ts";
@@ -339,19 +340,26 @@ const revealSpends: ModuleExample = {
   ],
 };
 
+/**
+ * The nerve of SCP-1048 and of the bear it has built: Bear Hugs, a Hard room the map deals. Until 2026-12-22 the two
+ * examples with one big thing played A Thousand Eyes, which no map has dealt since the Hard rooms became the famous ones
+ * (LN703).
+ */
+const BUILDER = ACT_ONE_THINGS.scp_1048.nerve, LITTLE = ACT_ONE_THINGS.bear.nerve;
+
 const unboxingFloor: ModuleExample = {
   id: "unboxing-floor",
-  title: `The Unboxing at Hype 0 still frightens the Thing with a Thousand Eyes ${n("unboxing", "scare")}; at Hype ${WAIT} it frightens it ${n("unboxing", "scare") + WAIT * n("unboxing", "scareByHype")}, and the Hype stays ${WAIT}`,
+  title: `The Unboxing at Hype 0 still frightens SCP-1048 ${n("unboxing", "scare")}; at Hype ${WAIT} it frightens it ${n("unboxing", "scare") + WAIT * n("unboxing", "scareByHype")}, and the Hype stays ${WAIT}`,
   teaches: [],
-  setup: room("eyes", [card("Unboxing1", "unboxing"), W(1), card("Unboxing2", "unboxing"), B(1), S(1), W(2), S(2), D(1), D(2), B(2)], { E: 1, M: 2 }),
+  setup: room("room_1048", [card("Unboxing1", "unboxing"), W(1), card("Unboxing2", "unboxing"), B(1), S(1), W(2), S(2), D(1), D(2), B(2)], { Builder: 1, Bear: 2 }),
   script: [
     // Its floor, then its Loud on both; it says it read no Hype.
-    play("Unboxing1", "E"),
-    expect(left("E", 29 - n("unboxing", "scare") - loudOf("unboxing")), left("M", 8 - loudOf("unboxing")), said("idle:5/Unboxing1")),
+    play("Unboxing1", "Builder"),
+    expect(left("Builder", BUILDER - n("unboxing", "scare") - loudOf("unboxing")), left("Bear", LITTLE - loudOf("unboxing")), said("idle:5/Unboxing1")),
     play("Wait1"),
     // Its floor, and its read for each Hype, then its Loud.
-    play("Unboxing2", "E"),
-    expect(left("E", 29 - 2 * n("unboxing", "scare") - WAIT * n("unboxing", "scareByHype") - 2 * loudOf("unboxing")), left("M", 8 - 2 * loudOf("unboxing")), shown("hype", WAIT)),
+    play("Unboxing2", "Builder"),
+    expect(left("Builder", BUILDER - 2 * n("unboxing", "scare") - WAIT * n("unboxing", "scareByHype") - 2 * loudOf("unboxing")), left("Bear", LITTLE - 2 * loudOf("unboxing")), shown("hype", WAIT)),
   ],
 };
 
@@ -366,19 +374,19 @@ const bigNoise: ModuleExample = {
   id: "big-noise",
   title: `Surprise! (Loud 1) makes no big noise; Jump Scare (Loud ${loudOf("jump_scare")}) makes ${loudOf("jump_scare")}, and Wall of Sound puts up ${n("wall_of_sound", "bars")} bars and ${n("wall_of_sound", "barsByNoise")} for each point, ${WALL}; next turn the big noise is 0`,
   teaches: [],
-  setup: room("eyes", [S(1), card("Jump", "jump_scare"), card("Wall1", "wall_of_sound"), B(1), D(1), card("Wall2", "wall_of_sound"), S(2), D(2), B(2), S(3)], { E: 1, M: 2 }),
+  setup: room("room_1048", [S(1), card("Jump", "jump_scare"), card("Wall1", "wall_of_sound"), B(1), D(1), card("Wall2", "wall_of_sound"), S(2), D(2), B(2), S(3)], { Builder: 1, Bear: 2 }),
   script: [
     expect(shown("noise", 0)),
-    play("Surprise1", "E"),
-    expect(shown("noise", 0), left("E", 23), left("M", 7)),
-    play("Jump", "E"),
-    expect(shown("noise", loudOf("jump_scare")), left("E", 23 - JUMP), left("M", 7 - JUMP_BESIDE)),
+    play("Surprise1", "Builder"),
+    expect(shown("noise", 0), left("Builder", BUILDER - 6), left("Bear", LITTLE - 1)),
+    play("Jump", "Builder"),
+    expect(shown("noise", loudOf("jump_scare")), left("Builder", BUILDER - 6 - JUMP), left("Bear", LITTLE - 1 - JUMP_BESIDE)),
     play("Wall1"),
     expect(shown("bars", WALL)),
     play("Duck1"),
-    // Stare 8 and Batter 4 into 5 Block; the empty cage keeps its bars.
+    // SCP-1048 builds another bear, and the first one's Squeeze 3 stops at 5 Block; the empty cage keeps its bars.
     end(),
-    expect({ check: "turn", is: 2 }, { check: "hp", is: 63 }, shown("noise", 0), shown("bars", WALL)),
+    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, shown("noise", 0), shown("bars", WALL)),
   ],
 };
 
@@ -579,7 +587,7 @@ const FINDS: readonly DeckEntry[] = [card("FoundYou", "found_you"), card("Steel"
 
 const workedExample: ModuleExample = {
   id: "worked-example",
-  title: "The Grey Man and two Hall Moths, with the starter and four finds, under his field: the moths are shut in one cell on turn 2 and the Grey Man in his own on turn 5, at 33 health of 70",
+  title: "The Grey Man and two Hall Moths, with the starter and four finds, under his field: the moths are shut in one cell on turn 2 and the Grey Man in his own on turn 5, the door held one bar short, at 31 health of 70",
   teaches: [],
   setup: room("boss", [...STARTER, ...FINDS], { K: 1, M1: 2, M2: 3 }, {
     shuffles: [
@@ -647,15 +655,16 @@ const workedExample: ModuleExample = {
     // The field takes a Duck.
     play("Steel"),
     expect(hand("Surprise4", "Duck2"), shown("bars", 6 + 2 * STEEL)),
-    // Surprise! takes him 5 past his nerve: he runs in, pushing 28; Duck takes the 5 panic off, and 24 bars hold him.
+    // Surprise! takes him 5 past his nerve: he runs in, pushing 28; Duck leaves 2 of the 5 panic, one more than 24 bars hold.
     play("Surprise4", "K"),
     expect(shown("things.0.inCage", true), shown("push", 28)),
     play("Duck2"),
-    expect(shown("push", 23), shown("door.press", "shut")),
-    end(),
+    expect(shown("push", 25), shown("door.press", "burst")),
+    // He holds the door for the bar short, 2 health, where a burst would let him out.
+    end("hold"),
     // A cell of two and a cell of one: 4 and 1 prize money, and 20 for an act's boss: the number of its 19 to 21 this
     // fight draws (content/index.ts economy.gold; LN540).
-    expect({ check: "ended", result: "victory" }, { check: "turn", is: 5 }, { check: "hp", is: 33 }, { check: "gold", is: 5 + 20 }),
+    expect({ check: "ended", result: "victory" }, { check: "turn", is: 5 }, { check: "hp", is: 31 }, { check: "gold", is: 5 + 20 }),
   ],
 };
 

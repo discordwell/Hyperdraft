@@ -7,10 +7,11 @@ generated.
 | Sheet | Who is on it |
 |---|---|
 | `bosses.jpg` | The Grey Man, O-5, the Doorman, the Doorman Unlocked |
-| `scp-3125.jpg` | The open door, SCP-3125, the portal, a spider entity, the terminal |
+| `scp-3125.jpg` | SCP-3125's room: the open door, SCP-3125, the portal, a spider entity, Ruth at the terminal |
 | `act1.jpg` | SCP-173, SCP-096, SCP-1048, Little Bear |
 | `act2.jpg` | SCP-914, SCP-049, its Cured Patient, SCP-106 |
 | `act3.jpg` | SCP-079, SCP-035, SCP-682 |
+| `redrawn.jpg` | Four older foes drawn new: the Same Thing, the Thing in the Old Wing, the Thing in the White Room, the Quiet Thing |
 | `two-hands.jpg` | The Grey Man and SCP-682, each drawn by Codex and by Opus |
 | `lineup.jpg` | All 53 foes of the game at their own sizes, act by act |
 
