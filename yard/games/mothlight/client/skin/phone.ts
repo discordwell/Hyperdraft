@@ -207,8 +207,9 @@ const CSS = `
 .ph-dark-asks h2 { font-size: 24px; line-height: 1.1; ${RIM} }
 .ph-dark-asks p { margin: 0 0 2px; font-size: 14px; line-height: 1.3; ${RIM} }
 .ph-dark-asks p span { display: block; }
-/* On the lowest windows three answers fit under the story where they can. */
+/* The lowest windows: the lanterns' words stand clear of the buttons under them, and three answers fit under the story where they can. */
 @media (max-height: 400px) {
+  [data-form="phone"] .things[data-of="lantern"] .thing-picture { width: 124px; }
   .ph-dark-asks { gap: 6px; padding: 0 12px 4px 0; }
   .ph-dark-asks h2 { font-size: 21px; line-height: 1; }
   .ph-dark-asks p { margin: -3px 0 0; line-height: 1.2; }
