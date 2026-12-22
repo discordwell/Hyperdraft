@@ -6,6 +6,7 @@ export const WORDS = {
   title: N.title, hull: 'lights', hullOne: 'light', first: N.first, last: N.last, offer: N.offer, calm: 'Nobody fires on turn one.', turn: N.turn, about: { first: 'Charges, and three plain cards: Shutter, Scattershot, Safe Swing.', ...Object.fromEntries(['back', 'two', 'crowd'].map((id, i) => [id, N.decks[i].text])) },
   hard: { regular: 'She has 16 lights, and heavy ships come from anywhere.', hard: 'She has 12 lights. More heavy ships come, and you are told from where.' },
   clock: (n) => (n === 1 ? 'The last turn to win' : `${n} turns left to win`), // "Watch: 6 turns to go" never said what happens at none (a player, 2026-12-22)
+  dread: ([turn, n]) => `Give no order, and turn ${turn} alone costs ${n} lights.`,
   gate: 'safe: it points at that side', guard: 'the Tug takes it', guards: (n) => `the Tug takes ${n}`, crash: 'She runs something over',
   /** On the card that a hit takes, before End turn (a player laid a Charge beside an old Shutter and lost it, 2026-12-22). */
   takes: (n, fires) => `${n > 1 ? `${n} ` : ''}${fires ? 'hit before firing' : 'hit first'}`,
@@ -17,7 +18,7 @@ export const WORDS = {
     late: ['The watch is over', 'Those that are left go home, and there is no reward.'],
   },
   decks: { first: 'First deck', ...Object.fromEntries(['back', 'two', 'crowd'].map((id, i) => [id, N.decks[i].name])) },
-  cards: Object.fromEntries(Object.entries(N.cards).map(([id, c]) => [id, { name: c.name, text: c.text, goes: c.goes, tone: TONE[id], short: SHORT[id] }])),
+  cards: Object.fromEntries(Object.entries(N.cards).map(([id, c]) => [id, { name: c.name, text: c.text, goes: c.goes, when: c.when, tone: TONE[id], short: SHORT[id] }])),
   parts: N.parts,
   kinds: {
     her: { name: 'She', text: 'Two spaces ahead every turn. Nothing slows her.' },

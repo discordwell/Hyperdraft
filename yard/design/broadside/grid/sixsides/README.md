@@ -29,7 +29,7 @@ From the folder above. Three processes run at once; `CORES=6` makes it six. NOW 
 | What does a card or a part give, and does it do anything in the very next fight? | `node sixsides/count/count.mjs gives drill,crew` | 2 minutes for each, 48 voyages | 7 of 100 with 48 voyages, 3.5 with 192 |
 | What does the middle card of an offer cost? | `node sixsides/count/count.mjs middle two 64` | an hour for one plan, 192 fights a deck | 3 fights of 100; the share of offers by 13 |
 
-`middle` draws 27 possible offers from one deck: the first deck with two cards of one plan, as after the first fight, 10 lights, and each hard fight but the first. Each of the nine cards comes twice, both in the first hand, against taking none on the same seeds. Half of the seeds put the three cards of an offer in order, and the other half say what the middle one did, so that luck does not choose the card and praise it too.
+`middle` draws 27 possible offers from one deck: the first deck with two cards of one plan, as after the first fight, 10 lights, and each hard fight but the first. Each card comes as often as in the game (`copies` in `rules.mjs`), all of them in the first hand, against taking none on the same seeds. Half of the seeds put the three cards of an offer in order, and the other half say what the middle one did, so that luck does not choose the card and praise it too.
 "Costs in so many offers" jumps, because a card that is worth nothing is over or under none by luck. So look first at what the middle card is worth in fights, and at the number behind "give or take", which comes from drawing the same seeds again 200 times.
 
 **How wide a player thinks.** After each turn it looks at, a player keeps the best boards and drops the rest. With 12 boards THREE brought 49 of 100 voyages home, with 24 it was 57, with 48 it was 68, on the same seeds. Of 48 of them, 33 came home with 48 boards and 34 with 192, so it stays at 48, for NEXT too. A fourth of them at most may have the same wheel and the same sides that fire: without that rule 20 of 48 came home.
@@ -37,36 +37,43 @@ The player with 12 dropped what pays two turns later. It said that Volunteers is
 
 ## Hard, and what each thing gives
 
-Counted 2026-12-22 with 48 boards.
+Counted on the evening of 2026-12-22 with 48 boards, after the offers and the last ones were changed (see below), and just before the Hulks were set apart.
 
 | Player | Come home, of 100 | First fight | Second | Third |
 |---|---|---|---|---|
-| THREE | 49 (Give It Back 15 of 33, All on One Side 21, The Crowd 13) | 95 won, 9.2 lights left | 76, 6.3 left | 69, 4.6 left |
-| NEXT | 14 | 78, 8.2 left | 35, 5.6 left | 52, 3.3 left |
+| THREE | 55 (Give It Back 17 of 33, All on One Side 21, The Crowd 17) | 100 won, 10.5 lights left | 76, 6.7 left | 73, 5.7 left |
+| NEXT | 15 | 94, 9.6 left | 40, 5.9 left | 41, 5.0 left |
 | NOW | none | 2 | 0 | |
 
-By fight, THREE and NEXT: the first 95 and 78, Morning Tolls 74 and 32, The Freighter 76 and 37, Close Behind 69 and 52 (only who came so far). None of the 332 fights that were won was won without the wheel.
+By fight, THREE and NEXT: the first 100 and 94, Morning Tolls 75 and 37, The Freighter 76 and 42, Close Behind 73 and 41 (only who came so far). None of the 374 fights that were won was won without the wheel.
+The same count before those changes gave THREE 49 and 50 (two times 99 voyages) and NEXT 14, with The Crowd at 29 of 66. The first fight has become easier, because the last one or two small ones run. The voyage has not, as far as 99 voyages can tell.
 
 The bar: THREE 50 to 55, NEXT under 20, NOW none, and 6 to 9 lights left after a fight that is won. The gap between the two matters more than the height. A test player who read the page lost The Freighter by one light and called it fair, so it stays as it is.
 Until the evening of 2026-12-22 it was 68 and 31. What changed it: Morning Tolls has one heavy ship more and two Toll Boats fewer, and Close Behind a second Freighter and one Chaser fewer. A Freighter needs a full side, and that is two turns of orders.
 Small ones hurt both players alike. Morning Tolls alone, 48 fights from 10 lights, THREE and NEXT: with four Toll Boats and three Freighters 79 and 50, and with two Toll Boats, three Freighters and an Icebreaker 83 and 29.
 
-What follows was counted with the fights before that change, so read each number beside its "none".
+THREE, whole voyages after a first fight that is won, with this card or part and nothing else (48 each, give or take 7). "None" is the same voyages with nothing taken. "Used" is how often it does what its own words say in the very next fight. Counted on 2026-12-22 on rules that changed through the day, so read each number beside the "none" of its own row.
 
-THREE, whole voyages after a first fight that is won, with this card or part and nothing else (48 each, give or take 7). "Used" is how often it does what its own words say in the very next fight.
+| Card | Come | Come home, of 100 | None | Used |
+|---|---|---|---|---|
+| Gun Drill | one | 65 | 46 | 0.7 |
+| Return Fire | two | 58 | 42 | 1.2 |
+| Beacon | one | 58 | 46 | 0.8 |
+| Duet | two | 54 | 42 | 1.0 |
+| Alarm Bell | two | 50 | 42 | 1.0 |
+| Long Swing | two | 50 | 46 | 1.4 |
+| Winch | two | 48 | 46 | 1.3 |
+| Safe Swing | two | 42 | 42 | 0.9 |
+| Volunteers | two | 42 | 42 | 3.0 |
 
-| Card, taken twice | Come home, of 100 | Used | Part | Come home, of 100 | Used |
-|---|---|---|---|---|---|
-| none | 63 | | none | 58 | |
-| Beacon | 75 | 1.3 | Slipway | 77 | 2.2 |
-| Gun Drill (96 voyages; none was 66) | 74 | 0.9 | Second Crew | 67 | 2.7 |
-| Duet | 73 | 1.1 | Iron Bow | 65 | 1.1 |
-| Long Swing | 73 | 1.3 | Set Her Over | 63 | 1.1 |
-| Return Fire | 71 | 1.1 | | | |
-| Alarm Bell | 71 | 1.2 | | | |
-| Volunteers | 71 | 2.8 | | | |
-| Winch | 71 | 1.2 | | | |
-| Safe Swing | 67 | 1.0 | | | |
+| Part, on the easier Hard of the afternoon | Come home, of 100 | None | Used |
+|---|---|---|---|
+| Slipway | 77 | 58 | 2.2 |
+| Second Crew | 67 | 58 | 2.7 |
+| Iron Bow | 65 | 58 | 1.1 |
+| Set Her Over | 63 | 58 | 1.1 |
+
+Safe Swing, Volunteers and Winch give this player next to nothing. Whether a person wants them is asked of the next fresh player and not of a count.
 
 ## Tried and left out
 
@@ -81,6 +88,8 @@ Each was counted on 2026-12-22 with 48 voyages or 48 fights a deck, so 7 of 100 
 | The first Beacon, which called the small ones and did not keep them from shooting | 35 of 100, where none was 44 |
 | Scattershot in the offers | 35 of 100, where none was 44, and used 0.7 times a fight. Two are in the first deck. If it counts every foe on the board, 65 of 100 come home with the first deck alone |
 | Gun Drill that lets every side fire first | With 48 boards: 88 of 100, where none was 63. In any deck it was the best card. Now it asks for a side with three cards that fire |
+| Two Gun Drills, or two Beacons that also call Icebreakers | The best cards of any deck: 74 of 100 where none was 66, and 71 where none was 42. A player drew both Drills in the first hand and won three of three. Now one of each comes, and two of every other card |
+| Hulks where the dice put them | On Hard all three courses of a turn ran over one in 2 of 2127 turns, in none of 2144 with 7 spaces between them. With 6 there are still ways to shut all three. 2.5 lights a fight go to Hulks when nobody looks out for them, before and after |
 | Long Swing that also costs no lights | 73 of 100, where none was 44 |
 | Alarm Bell that counts nothing when it rings | 38 of 100, where none was 44 |
 | Stand: once a fight she stands still | 33 of 100, and no part at all is 31. The Slipway has its place |

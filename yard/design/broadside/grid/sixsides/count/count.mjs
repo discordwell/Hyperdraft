@@ -6,7 +6,7 @@
 import { execFile } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import * as R from '../rules.mjs'
-import { beaten, fight, sail, take, where } from '../../board/voyage.js'
+import { beaten, fight, many, sail, take, where } from '../../board/voyage.js'
 import { PLAYERS } from './players.mjs'
 
 const HERE = fileURLToPath(import.meta.url), PLANS = ['back', 'two', 'crowd'], POOLS = R.VOYAGE.cards, CARDS = POOLS.flat(), PARTS = R.VOYAGE.parts.map((p) => p.id), FROM = +(process.env.FROM ?? 0)
@@ -47,7 +47,7 @@ const JOBS = {
   },
   // The first deck and two of the plan's own card, as after the first offer; then this card twice, both in the first hand; 10 lights, and a part by the seed.
   middle: (plan, id, seed) => {
-    const two = (c) => Array(R.VOYAGE.copies).fill(c), deck = [...R.DECKS.first, ...two({ back: 'returnFire', two: 'duet', crowd: 'safeSwing' }[plan])], got = id === 'none' ? [] : two(id)
+    const two = (c) => Array(many(R.VOYAGE.copies, c)).fill(c), deck = [...R.DECKS.first, ...two({ back: 'returnFire', two: 'duet', crowd: 'safeSwing' }[plan])], got = id === 'none' ? [] : two(id)
     return R.LINEUPS.filter((l) => !l.soft).map((l) => { const { s, won } = play(R.start(500 + seed, l.id, 'hard', { deck: [...deck, ...got], parts: [PARTS[seed % PARTS.length]], lights: 10, taken: got }), 'THREE', null); return [won ? 1 : 0, won ? s.hull : 0] })
   },
 }

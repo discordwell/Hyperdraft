@@ -5,7 +5,7 @@
 export const GRID = 'hex'
 export const OPEN = [9.6, 6.7] // no edge: the board goes with her and shows so much of it ahead and abeam, in cells
 export const SIDES = ['bow', 'port bow', 'port stern', 'stern', 'starboard stern', 'starboard bow']
-const AHEAD = 2, ORDERS = 2, DEEP = 3, REACH = 6, HAND = 4, TURNS = 10, TORPEDO = 4, RUNS = 4, HULL = { hard: 12, regular: 16 }, HULKS = 12
+const AHEAD = 2, ORDERS = 2, DEEP = 3, REACH = 6, HAND = 4, TURNS = 10, TORPEDO = 4, RUNS = 4, HULL = { hard: 12, regular: 16 }, HULKS = 12, APART = 7
 
 const D = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]], W = 14, N = 2 * W + 1
 const mod = (n) => ((n % 6) + 6) % 6, at = (q, r) => (r + W) * N + q + W, far = (q, r) => (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2, inside = (q, r) => q >= -W && q <= W && r >= -W && r <= W
@@ -61,7 +61,7 @@ export const CARDS = {
   charge: {}, shutter: { holds: 3, mute: true }, alarmBell: {}, volunteers: { mute: true }, duet: {}, drill: { now: true }, scattershot: {},
   winch: { now: true }, torpedo: { now: true }, longSwing: { wheel: true }, safeSwing: { wheel: true }, returnFire: { wheel: true, ahead: true }, spotter: { now: true, boat: true }, beacon: { now: true, boat: true },
 }
-const of = (n, id) => Array(n).fill(id), DUET = 3, RINGS = 1, LAST = 2, SPOTS = 2, FLIES = 5, TUG = 2
+const of = (n, id) => Array(n).fill(id), DUET = 3, RINGS = 1, SPOTS = 2, FLIES = 5, TUG = 2
 export const DECKS = {
   // The first deck has three plain cards beside its Charges, so that no two hands are the same (a player who was told nothing, 2026-12-22: "every draw was the same").
   first: [...of(7, 'charge'), ...of(2, 'shutter'), ...of(2, 'scattershot'), 'safeSwing'],
@@ -72,10 +72,10 @@ export const DECKS = {
 /** Three fights in a row: ../board/voyage.js. */
 export const VOYAGE = {
   fights: ['first', ['rush', 'wide'], 'close'], mends: 4,
-  // One pool for each plan. A card is taken twice, and both are in the first hand of the next fight: a voyage was won with what she started with, and of three things taken none did anything
+  // One pool for each plan. Of most cards two come, of the two strongest one: with both Gun Drills in the first hand a player walked over The Freighter in four turns (2026-12-22). What comes is in the first hand of the next fight: a voyage was won with what she started with, and of three things taken none did anything
   // (a player who was told nothing, 2026-12-22). On Hard she lays 12 cards a fight and 9 are knocked out, so what only counts when its side fires happens about 3 times, and one such card in 13 less than every second fight.
   // Nothing leaves for them: the deck grows. What else was tried, and what each card gives: README.md.
-  cards: [['returnFire', 'alarmBell', 'volunteers'], ['duet', 'winch', 'drill'], ['longSwing', 'safeSwing', 'beacon']], copies: 2,
+  cards: [['returnFire', 'alarmBell', 'volunteers'], ['duet', 'winch', 'drill'], ['longSwing', 'safeSwing', 'beacon']], copies: { any: 2, drill: 1, beacon: 1 }, fresh: true,
   parts: [{ id: 'ironBow' }, { id: 'crew' }, { id: 'slipway' }, { id: 'over' }],
 }
 const PARTS = { ironBow: [[2.4, 0], 'plating'], crew: [[0.8, 0], 'twin'], slipway: [[-0.8, 0], 'hangar'], over: [[-2.4, 0], 'thruster'] } // where each stands on her, and what stands there
@@ -86,7 +86,7 @@ const card = (c) => ({ ...c })
 const copy = (s) => ({ ...s, side: s.side.map((c) => c.map(card)), foes: s.foes.map((f) => ({ ...f })), torps: s.torps.map((x) => ({ ...x })), spot: s.spot && { ...s.spot }, lure: s.lure && { ...s.lure }, hand: [...s.hand], draw: [...s.draw], spent: [...s.spent] })
 function dice(s) { s.dice = (s.dice + 0x6d2b79f5) >>> 0; let t = Math.imul(s.dice ^ (s.dice >>> 15), 1 | s.dice); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
 /** Small ones: a Beacon calls them. */
-const small = (f) => !KINDS[f.kind].still && KINDS[f.kind].size <= 2
+const small = (f) => !KINDS[f.kind].still && KINDS[f.kind].size <= 3
 const live = (s) => s.foes.filter((f) => !KINDS[f.kind].still)
 const fires = (c) => !c.fresh && !CARDS[c.id].mute
 const ready = (s, i) => { let n = 0; for (const c of s.side[i]) if (fires(c)) n++; return n }
@@ -105,7 +105,8 @@ export function start(seed, lineup = 'first', difficulty = 'hard', deck = 'first
   const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck
   const L = LINEUPS.find((l) => l.id === lineup), charges = (n) => Array.from({ length: n }, () => ({ id: 'charge', fresh: false }))
   const s = { lineup, turn: 1, delay: 2, q: 0, r: 0, h: 0, helm: 0, wheel: 0, reply: 0, parts: [...(has.parts ?? [])], wheelBy: null, helmBy: null, lost: 0, over: 0, left: ORDERS, hull: HULL[difficulty] ?? 12, whole: HULL[difficulty] ?? 12, side: [0, 1, 1, 0, 1, 1].map(charges), fires: 0, guard: 1, fighter: 1, aid: null, foes: [], torps: [], due: [], next: 1, hand: [], draw: [...has.deck].sort(), spent: [], back: [], last: false, early: false, soft: false, eased: false, spot: null, lure: null, dice: (seed * 7919 + lineup.length * 31) >>> 0 }
-  for (let i = 0; i < HULKS; i++) { let q, r; do { q = Math.floor(dice(s) * 31) - 15; r = Math.floor(dice(s) * 31) - 15 } while (far(q, r) < 6 || s.foes.some((f) => f.q === q && f.r === r)); s.foes.push({ id: `i${s.next++}`, kind: 'hulk', q, r, h: 0, wait: 99, aim: false }) }
+  // So far apart that one of the three courses is always free of them: half the lights of a voyage went to Hulks, "I saw them announced, but every other course looked worse" (a player, 2026-12-22). With 6 there are ways to shut all three.
+  for (let n = 0, i = 0; i < HULKS && n < 900; n++) { const q = Math.floor(dice(s) * 31) - 15, r = Math.floor(dice(s) * 31) - 15; if (far(q, r) < 6 || s.foes.some((f) => far(f.q - q, f.r - r) < APART)) continue; i++; s.foes.push({ id: `i${s.next++}`, kind: 'hulk', q, r, h: 0, wait: 99, aim: false }) }
   s.due = (difficulty === 'hard' && L.hard || L).foes.map(([kind, turn, from]) => ({ kind, turn, from, way: Math.floor(dice(s) * 6), off: Math.floor(dice(s) * 7) - 3, far: 7 + Math.floor(dice(s) * 2) }))
   s.hull = has.lights ?? s.hull; arrive(s, 0, []); plan(s)
   for (const id of has.taken ?? []) { s.draw.splice(s.draw.indexOf(id), 1); s.hand.push(id) } // what she has just been given is in her first hand
@@ -249,8 +250,8 @@ function heavy(s, f, full, path, out) {
     if (gone) out.push({ t: 'gone', id: gone.id, at: [q, r], why: 'crushed' })
     if (stop) break
   }
-  let least = 99, h = f.h
-  for (const n of [0, 1, -1]) { const x = mod(f.h + n), d = (along(s, f, x)?.her ? 0 : 10) + far(f.q + D[x][0] * 4 - s.q, f.r + D[x][1] * 4 - s.r); if (d < least) { least = d; h = x } }
+  let least = 99, h = f.h; const lure = small(f) ? s.lure : null, to = lure ?? s
+  for (const n of [0, 1, -1]) { const x = mod(f.h + n), d = (lure || along(s, f, x)?.her ? 0 : 10) + far(f.q + D[x][0] * 4 - to.q, f.r + D[x][1] * 4 - to.r); if (d < least) { least = d; h = x } }
   f.h = h
 }
 /** After how many turns a torpedo from here meets her if she goes straight on; 0 if it does not. */
@@ -306,8 +307,9 @@ function end(s, out) {
   if (s.last) for (const f of live(s)) { s.foes.splice(s.foes.indexOf(f), 1); out.push({ t: 'gone', id: f.id, at: [f.q, f.r], why: 'left' }) }
   else { others(s, out); boats(s, out); arrive(s, s.turn, out) }
   plan(s)
-  // The last two, if they are small and nobody is still to come, shoot once more and run: chasing them took five turns "with nothing much to decide" (a player who was told nothing, 2026-12-22).
-  s.last = !s.due.length && live(s).length <= LAST && !live(s).some((f) => KINDS[f.kind].heavy)
+  // When what is left is less than one Freighter and nobody is still to come, they shoot once more and run: chasing a Torpedo Boat and a Toll Boat took five turns "with nothing much to decide", and an Icebreaker and a
+  // Toll Boat took five again (two players who were told nothing, 2026-12-22).
+  s.last = !s.due.length && live(s).reduce((n, f) => n + KINDS[f.kind].size, 0) < KINDS.freighter.size
   for (const i of s.back) if (s.side[i].length < DEEP) s.side[i].push({ id: 'volunteers', fresh: false }); else s.spent.push('volunteers')
   if (s.guard < 0 && s.parts.includes('slipway') && ++s.lost === TUG) { s.lost = 0; s.guard = 3; out.push({ t: 'use', id: 'slipway' }, { t: 'new', by: 'me', piece: tug(s) }) }
   s.back = []; for (const side of s.side) for (const c of side) c.fresh = false
@@ -327,6 +329,12 @@ function spots(s, n, out) {
 }
 
 // ------------------------------------------------ what the page and the players ask
+/** What is on its way, if nobody gives an order: the first turn that costs 8 lights or more, or else the dearest one, and what it costs. ("By the time a row shows 8, every row does": a player, 2026-12-22.) */
+export function dread(s) {
+  let q = { ...s, hull: 999 }, most = [0, 0]
+  while (most[1] < 8 && over(q) === null) { const { hull, turn } = q; q = step(q, 'end').state; if (hull - q.hull > most[1]) most = [turn, hull - q.hull] }
+  return most
+}
 export const over = (s) => (s.hull <= 0 ? 'lost' : !s.due.length && !live(s).length ? 'won' : s.turn > TURNS ? 'lost' : null)
 /** How it was lost, for the words. */
 export const why = (s) => (s.hull <= 0 ? 'dark' : 'late')

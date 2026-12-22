@@ -103,10 +103,12 @@ steeply it looks down (0.9 without it). While she swings nothing is previewed (`
 | | |
 |---|---|
 | `fights` | one entry for each fight: the id of a line-up, or a list of ids of which the voyage's seed picks one. The first is played with the starting deck |
-| `cards` | the ids that can be offered. After each fight but the last, three of them lie there, and None beside them |
+| `cards` | the ids that can be offered. After each fight but the last, three of them lie there, and None beside them. |
 | `parts` | `[{ id, moves }]`. Before the last fight three lie there, and one has to be taken. One of the three is always a part with `moves: true`, a new way to move |
 | `mends` | how many lights come back between two fights (0 without it), or `{ regular, hard }` |
-| `copies` | optional: a card is taken so many times. What was taken is handed to `start` as `taken`; `words.offer` is the line over the cards |
+| `copies` | optional: how many come with a card, for all alike or `{ any: 2, drill: 1 }`, and the card says it ("One of it"). What was taken is handed to `start` as `taken`; `words.offer` is the line over the cards |
+| `fresh` | optional: a card that has lain in an offer does not come again, whether she took it or left it. With `copies` the same card twice is four of one kind; in Full Side it won 35 of 100 last fights, another card of its plan 62, a wrong one 37. A player of Six Sides was offered twice what they had left lying. A pool needs as many cards as there are offers |
+| `words.cards[id].when` | optional: when one wants it. It stands under the card in an offer, and nowhere else |
 | `words.seat` | not in VOYAGE but in the words: `(id, has) => svg`, her from above with the place of that part lit, for a toy where a part sits somewhere. The page shows it beside the three parts while one is pointed at or chosen |
 | `deck` | the ids of the starting deck, if it is not the first of `DECKS` |
 
