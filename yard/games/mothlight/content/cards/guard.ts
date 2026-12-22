@@ -5,7 +5,7 @@ import { hit, sweep, block, draw, oil, grit, next, does, each, when, sparked, at
 import { spending } from "./glow.ts";
 
 export const guardCards: CardDef[] = [
-  card("shellback", "Shellback", "common", 1, () => [hit(scale(guard, 9))],
+  card("shellback", "Shellback", "common", 1, () => [hit(scale(guard, 11))],
     ["Deal $0.",
     "Deal $0. With 15 or more Block, costs nothing."], { stays: true, less: (up) => (up ? { free: atLeast(guard, 15) } : null) }),
   card("jetty", "Breakwater", "common", 2, (up) => [block(12), (up ? sweep : hit)(just(guard))],
@@ -13,10 +13,10 @@ export const guardCards: CardDef[] = [
   card("reef", "Reef Knot", "common", 1, (up) => [block(5), up ? oil(just(own("twelves"))) : when(atLeast(guard, 12), oil(1))],
     ["Gain $0. With 12 or more Block, gain $1.0.",
     "Gain $0. Gain $1."], { burns: true }),
-  card("raft", "Life Raft", "common", 1, (up) => [block(7), does("raft", 1 + up)],
+  card("raft", "Life Raft", "common", 1, (up) => [block(8), does("raft", 1 + up)],
     ["Gain $0. Your Block stays for your next turn.",
     "Gain $0. Your Block stays for your next #1 turns."]),
-  card("wave", "Turn the Wave", "common", 1, (up) => [block(7), does("wave", 1 + up)],
+  card("wave", "Turn the Wave", "common", 1, (up) => [block(8), does("wave", 1 + up)],
     ["Gain $0. Until your next turn, foes take the damage your Block stops.",
     "Gain $0. Until your next turn, foes take twice the damage your Block stops."]),
   card("cupped", "Cupped Hands", "common", 0, (up) => [does("spend"), each(own("spent"), block(9), ...(up ? [draw(1)] : []))],
@@ -28,7 +28,7 @@ export const guardCards: CardDef[] = [
     "Whenever you gain Flame, gain $t0.0. Gain $1 now."),
   card("glass", "Sea Glass", "uncommon", 1, () => [block(4), block(just(guard))],
     "Gain $0. Then double your Block.", { burns: (up) => up === 0 }),
-  card("breakers", "Breakers", "uncommon", 0, (up) => [does("drop"), sweep(scale(own("dropped"), 12, 2)), ...(up ? [next(block(just(own("dropped"))))] : [])],
+  card("breakers", "Breakers", "uncommon", 1, (up) => [does("drop"), sweep(scale(own("dropped"), 12, 2)), ...(up ? [next(block(just(own("dropped"))))] : [])],
     ["Lose all your Block. Deal $1.",
     "Lose all your Block. Deal $1. Next turn, gain it back."]),
   habit("spray", "Spray", "uncommon", 1, () => [block(5)], (up) => [on(up ? "block" : "cardBlock", [sweep(4)])],
@@ -40,7 +40,7 @@ export const guardCards: CardDef[] = [
   habit("wall", "Sea Wall", "rare", 2, () => [block(6)], (up) => [turnEnd([sweep(just(guard)), ...(up ? [when(sparked, sweep(just(guard)))] : [])])],
     ["Gain $0. When your turn ends, deal $t0.0.",
     "Gain $0. When your turn ends, deal $t0.0, and again with 1 energy left."]),
-  card("mirror", "Mirror Bay", "rare", 2, () => [hit(scale(guard, 7), 3)],
+  card("mirror", "Mirror Bay", "rare", 2, () => [hit(scale(guard, 7), 2)],
     ["Deal $0.",
     "Deal $0. Costs 1 less for each turn it stayed."], { stays: true, less: (up) => (up ? { by: just(own("stayed")) } : null) }),
 ];

@@ -94,7 +94,8 @@ describe("the rehearsal of a planned turn", () => {
     let gone = 0;
     for (const { b } of boards) {
       const s = scoreOf(b);
-      const comes = b.verdict === "wins" ? [] : b.lanes.filter((l) => l.comes && !l.hidden);
+      // A fight won in the hunt's own turn (a Spiny Shell sinks the hunter on her guard) sees the strikes that came before.
+      const comes = b.lanes.filter((l) => l.comes && !l.hidden);
       expect(new Set(s.strikes.map((x) => x.ref))).toEqual(new Set(comes.map((l) => l.ref)));
       // Where the stones wait there is no telling yet.
       if (b.outcome === null) continue;

@@ -233,7 +233,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
     const q = seabedButton(s, kind);
     const who = s.hand?.id ?? b.acting;
     const f = b.fish.find((x) => x.id === who);
-    const on = kind === "act" ? s.hand?.act === true || s.hand === null : s.hand?.order.kind === "e" && !s.hand.act;
+    const on = kind === "act" ? s.hand?.does === "act" || s.hand === null : s.hand?.order.kind === "e" && s.hand.does === null;
     const can = kind === "act" ? f?.act?.can === true : f !== undefined && (f.order.kind === "e" || s.may(f.id, { kind: "e" }));
     greenButton(g, q.x, q.y, q.r, kind === "eat" ? "eat" : deedOf(f?.act ?? null), on && can ? 1 : 0, clock, clamp(mood.down) * (can ? 1 : 0.36));
   }

@@ -254,6 +254,8 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly pl
 
 /** The room of "Pick a card" and its glyph, and of the deck's glyph before the bag's line (bag.tsx `BagLine`). */
 const HEADING_W = 156;
+/** The same where it names two pages ("Pick 1, then 1 more"): a bonus pays a second page of cards (views.tsx `rewardHeading`). */
+const HEADING_MORE_W = 258;
 const BAG_GLYPH = 24;
 /** The bag's line stands beside a heading `w` wide, to the end of its row. */
 const bagBeside = (row: Rect, w: number): Rect => ({ x: row.x + w + GAP, y: row.y, w: row.w - w - GAP, h: row.h });
@@ -270,13 +272,15 @@ export type RewardNeeds = {
   /** The run's opening reward: Nan's picture over her three things. */
   readonly opening: boolean;
   readonly ways: number;
-  /** The fullest cell over the cards it gave (offer.tsx `CardsCell`). */
+  /** The fight's cells over the cards they gave (offer.tsx `CardsCell`). */
   readonly cell?: boolean;
   /** What a card taken does to the bag (bag.tsx `bagWords`), beside the heading; absent for none. */
   readonly bag?: string | null;
+  /** A second page of cards follows, and the heading says so. */
+  readonly more?: boolean;
 };
 
-/** The fullest cell's height over its cards, and the narrowest a card is where there are more than three to choose from. */
+/** Those cells' height over the cards, and the narrowest a card is where there are more than three to choose from. */
 export const REWARD_CELL_H = 46;
 const MANY_FACE_LEAST = 88;
 
@@ -286,7 +290,7 @@ export const TAKE_W = 72;
 
 /**
  * The reward: the heading over the cards offered (each a face of at least 136, or narrower so that four or five all stand
- * in sight, a tap raising its whole face and TAKE), their cell between where the fight's fullest gave them,
+ * in sight, a tap raising its whole face and TAKE), the fight's cells between them where those gave them,
  * or the trophies a row each (its picture, its name and words at 12 px, TAKE); in the column, what the cells paid, the
  * room's way out, Nan's picture on the opening reward, and the way on (SKIP, LEAVE IT) at its foot.
  */
@@ -317,10 +321,11 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
   }
   const c = content(size, true);
   const bag = need.bag ?? null;
-  const beside = bagBeside(c, HEADING_W);
+  const headW = need.more === true ? HEADING_MORE_W : HEADING_W;
+  const beside = bagBeside(c, headW);
   // His sentence on the first card takes three lines on a narrow phone, and the faces under it give up the height.
   const head = bag === null ? 32 : Math.max(32, wrap(bag, 12, beside.w - BAG_GLYPH).lines * lineH(12));
-  parts.push(part("heading", "words", { x: c.x, y: c.y, w: bag === null ? c.w : HEADING_W, h: 32 }, { px: 18 }));
+  parts.push(part("heading", "words", { x: c.x, y: c.y, w: bag === null ? c.w : headW, h: 32 }, { px: 18 }));
   if (bag !== null) parts.push(part("bag", "words", { ...beside, h: head }, { px: 12 }));
   const cellH = need.cell === true && need.cards > 0 ? REWARD_CELL_H : 0;
   const under = c.y + head + (cellH === 0 ? GAP : cellH + 2);

@@ -56,9 +56,10 @@ const blocks = (n: number): string => (n === 1 ? "1 block" : `${n} blocks`);
  * Why the row cannot be worked now, or null (2.2): each card is in the hand and laid once; the row runs left to right,
  * each card after the last block of the one before; each card takes as many touching free blocks as its width, inside
  * the course; no block is taken twice; a card the tuning's `dead` names is not laid (the module leaves it out of the
- * view's hand); and where the view keeps edges apart, no two of them touch. The words name the card and what is in its way, blocks counted from 1.
+ * view's hand); where the view keeps edges apart, no two of them touch; and where it takes one card, there is no second. The words name the card and what is in its way, blocks counted from 1.
  */
 export function rowProblem(v: RowView, row: readonly Laid[], w: RowWords = PLAIN): string | null {
+  if (v.one === true && row.length > 1) return `${w.name(row[1]!.uid)} would be a second card, and you can lay only one card a turn`;
   const seen = new Set<number>();
   let after = 0;
   let prev: Laid | null = null;
@@ -139,7 +140,7 @@ export function fitsBeside(v: RowView, row: readonly Laid[], card: HandCard): Sp
  * no two grown rows differ only in which copy they lay. A row that is not legal grows nothing.
  */
 export function grown(v: RowView, row: readonly Laid[]): Laid[][] {
-  if (rowProblem(v, row) !== null) return [];
+  if (rowProblem(v, row) !== null || (v.one === true && row.length > 0)) return [];
   const last = row.at(-1);
   const from = last === undefined ? 0 : last.at + v.hand.find((h) => h.uid === last.uid)!.width;
   const laid = new Set(row.map((l) => l.uid));
@@ -168,6 +169,7 @@ export function grown(v: RowView, row: readonly Laid[]): Laid[][] {
  * and tier, as `grown`'s rows are.
  */
 export function standPairs(v: RowView): Laid[][] {
+  if (v.one === true) return [];
   const stays = v.hand.filter((h, i) => (h.kind === "stands" || h.kind === "spike") && v.hand.findIndex((x) => x.card === h.card && x.tier === h.tier) === i);
   const out: Laid[][] = [];
   for (const a of stays)
@@ -191,7 +193,7 @@ export function standPairs(v: RowView): Laid[][] {
  * player, Hard, the starter, 61.0% of runs won growing rightward and 88.5% growing by insertion (55 gained, 0 lost).
  */
 export function grownInto(v: RowView, row: readonly Laid[]): Laid[][] {
-  if (rowProblem(v, row) !== null) return [];
+  if (rowProblem(v, row) !== null || (v.one === true && row.length > 0)) return [];
   const width = (uid: number) => v.hand.find((h) => h.uid === uid)!.width;
   const taken = new Array<boolean>(v.len).fill(false);
   for (const l of row) for (let b = l.at; b < l.at + width(l.uid); b++) taken[b] = true;

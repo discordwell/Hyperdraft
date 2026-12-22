@@ -643,7 +643,7 @@
   "family": "hands",
   "cost": 1,
   "text": "A hand trick. Gain 5 Block, plus 4 for each other hand trick you have a Grip for.",
-  "upgrade": "A hand trick and a grind. Gain 5 Block, plus 4 for each other hand trick you have a Grip for.",
+  "upgrade": "Two hand tricks. Gain 5 Block, plus 4 for each other hand trick you have a Grip for.",
   "upgrade_cost": 1,
   "job": "Block by the hands she can hold",
   "enables": [
@@ -1192,8 +1192,8 @@
   "rarity": "uncommon",
   "family": "grind",
   "cost": 2,
-  "text": "+6 to the line. A grind. Gain 12 Block. Land: your Block lasts through your next turn.",
-  "upgrade": "+6 to the line. A grind. Gain 12 Block. Land: your Block lasts through your next turn.",
+  "text": "+6 to the line. A grind. Gain 12 Block. Land: your Block lasts another turn.",
+  "upgrade": "+6 to the line. A grind. Gain 12 Block. Land: your Block lasts another turn.",
   "upgrade_cost": 1,
   "job": "lands without dropping the guard",
   "enables": [
@@ -1519,8 +1519,8 @@
   "rarity": "uncommon",
   "family": "hands",
   "cost": 1,
-  "text": "A hand trick. Spend all your Grip, +7 to the line for each one.",
-  "upgrade": "A hand trick. Spend all your Grip, +7 to the line for each one.",
+  "text": "A hand trick. Spend all your Grip, +7 to the line for each.",
+  "upgrade": "A hand trick. Spend all your Grip, +7 to the line for each.",
   "upgrade_cost": 0,
   "job": "the Grip finisher",
   "enables": [
@@ -1880,8 +1880,8 @@
   "rarity": "uncommon",
   "family": null,
   "cost": 1,
-  "text": "+4 to the line. Gain 5 Block. Add 2 to the multiplier for each ride on this line.",
-  "upgrade": "Pocket. +4 to the line. Gain 5 Block. Add 2 to the multiplier for each ride on this line.",
+  "text": "Gain 7 Block. Add 3 to the multiplier for each ride on this line.",
+  "upgrade": "Pocket. Gain 7 Block. Add 3 to the multiplier for each ride on this line.",
   "upgrade_cost": 1,
   "job": "pays for each ride behind it",
   "enables": [],
@@ -2070,8 +2070,8 @@
   "rarity": "common",
   "family": "spin",
   "cost": 1,
-  "text": "+3 to the line, plus 5 for each foe standing. A spin.",
-  "upgrade": "+3 to the line, plus 5 for each foe standing. A spin. Put a spin on the bar for each foe past the first.",
+  "text": "A spin. Put a spin on the bar and add 5 to the line for each foe standing.",
+  "upgrade": "A spin. Put a spin on the bar and add 9 to the line for each foe standing.",
   "upgrade_cost": 1,
   "job": "Reads the room. Good against four, poor against a boss.",
   "enables": [
@@ -2186,8 +2186,8 @@
   "rarity": "uncommon",
   "family": null,
   "cost": 0,
-  "text": "Pay 15 coin to add 2 to the multiplier.",
-  "upgrade": "Pay all your coin to add 1 to the multiplier for every 10.",
+  "text": "Pay all your coin to add 1 to the multiplier for every 10.",
+  "upgrade": "Pay all your coin to add 1 to the multiplier for every 5.",
   "upgrade_cost": 0,
   "job": "The next shop against this landing.",
   "enables": [
@@ -2240,9 +2240,9 @@
   "rarity": "rare",
   "family": "hands",
   "cost": 2,
-  "text": "+6 to the line. Two hand tricks. Land the line on every foe. Your turn goes on.",
-  "upgrade": "+6 to the line. Two hand tricks. Land the line on every foe and draw 1 card for each. Your turn goes on.",
-  "upgrade_cost": 2,
+  "text": "Three hand tricks. Land on every foe. Your turn goes on.",
+  "upgrade": "Three hand tricks. Land on every foe. Your turn goes on.",
+  "upgrade_cost": 1,
   "job": "The one landing that hits everyone in full.",
   "enables": [
    "hand trick",
@@ -2324,8 +2324,8 @@
   "rarity": "common",
   "family": "grind",
   "cost": 1,
-  "text": "+3 to the line. A grind. Gain 4 Block for each foe standing.",
-  "upgrade": "+3 to the line. A grind. Gain 4 Block for each foe standing. Ride: the same again.",
+  "text": "+3 to the line. A grind. Gain 6 Block for each foe standing.",
+  "upgrade": "+3 to the line. A grind. Gain 6 Block for each foe standing. Ride: the same again.",
   "upgrade_cost": 1,
   "job": "A wall as wide as the room.",
   "enables": [
@@ -2431,8 +2431,8 @@
   "rarity": "uncommon",
   "family": null,
   "cost": 1,
-  "text": "Style. When you ride on, every foe loses 4 health for each trick in the line.",
-  "upgrade": "Style. When you ride on, every foe loses 6 health for each trick in the line.",
+  "text": "Style. When you ride on, every foe loses health equal to half the points in your line.",
+  "upgrade": "Style. When you ride on, every foe loses health equal to the points in your line.",
   "upgrade_cost": 1,
   "job": "A long line hurts them while it is still up.",
   "enables": [
@@ -2502,6 +2502,28 @@
   "new_rule": "price: coin"
  },
  {
+  "key": "money_talks",
+  "name": "Money Talks",
+  "kind": "style",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 1,
+  "text": "Style. When you spend coin, +1 to the line for each.",
+  "upgrade": "Style. When you spend coin, +2 to the line for each.",
+  "upgrade_cost": 1,
+  "job": "What a drink costs is points, and the last bet is the whole line.",
+  "enables": [],
+  "wants": [
+   "coin"
+  ],
+  "builds": [
+   "purse"
+  ],
+  "new": true,
+  "landing": 5,
+  "new_rule": "paid: coin she spends in a fight sets it off"
+ },
+ {
   "key": "hair_trigger",
   "name": "Hair Trigger",
   "kind": "trick",
@@ -2535,7 +2557,7 @@
   "family": "hands",
   "cost": 0,
   "text": "A hand trick. Discard your hand to gain 6 Block for each card.",
-  "upgrade": "A hand trick. Discard your hand to gain 6 Block for each card. Your Block lasts through your next turn.",
+  "upgrade": "A hand trick. Discard your hand to gain 6 Block for each card. Your Block lasts another turn.",
   "upgrade_cost": 0,
   "job": "Gives up the turn and lives.",
   "enables": [
@@ -2586,8 +2608,8 @@
   "rarity": "common",
   "family": "flip",
   "cost": 1,
-  "text": "+6 to the line. A flip. When this fells a foe, gain 10 coin.",
-  "upgrade": "+6 to the line. A flip. When this fells a foe, gain 10 coin and this is back in hand next turn.",
+  "text": "+6 to the line. A flip. When this fells a foe, gain 20 coin.",
+  "upgrade": "+6 to the line. A flip. When this fells a foe, gain 20 coin and this is back in hand next turn.",
   "upgrade_cost": 1,
   "job": "Lands for the last blow, not the biggest.",
   "enables": [
@@ -2670,7 +2692,7 @@
   "family": "flip",
   "cost": 0,
   "text": "+3 to the line. A flip. Spend 1 Grip to gain 1 energy.",
-  "upgrade": "+3 to the line. A flip. Spend all your Grip to gain 1 energy for each one.",
+  "upgrade": "+3 to the line. A flip. Spend all your Grip to gain 1 energy for each.",
   "upgrade_cost": 0,
   "job": "Safety for speed.",
   "enables": [
@@ -2804,8 +2826,8 @@
   "rarity": "common",
   "family": null,
   "cost": 1,
-  "text": "Snap. +6 to the line. Gain 6 coin for each kind on the bar.",
-  "upgrade": "Snap. +6 to the line. Gain 5 coin for each symbol on the bar.",
+  "text": "Snap. +6 to the line. Gain 8 coin for each kind on the bar.",
+  "upgrade": "Snap. +6 to the line. Gain 7 coin for each symbol on the bar.",
   "upgrade_cost": 1,
   "job": "A sponsor pays for a mixed line.",
   "enables": [
@@ -2944,8 +2966,8 @@
   "rarity": "uncommon",
   "family": "hands",
   "cost": 1,
-  "text": "A hand trick. Spend all your Grip to put a spin on the bar for each one.",
-  "upgrade": "A hand trick. Spend all your Grip to put a spin on the bar and add 3 to the line for each one.",
+  "text": "A hand trick. Spend all your Grip to put a spin on the bar for each.",
+  "upgrade": "A hand trick. Spend all your Grip to put a spin on the bar and add 3 to the line for each.",
   "upgrade_cost": 1,
   "job": "Grip becomes a 720.",
   "enables": [
@@ -3051,8 +3073,8 @@
   "rarity": "rare",
   "family": "hands",
   "cost": 1,
-  "text": "+4 to the line. A hand trick. Ride: when a foe hits you, it loses its next turn.",
-  "upgrade": "+4 to the line. Two hand tricks. Ride: when a foe hits you, it loses its next turn.",
+  "text": "+4 to the line. A hand trick. Ride: spend 2 Grip to make every foe lose its turn.",
+  "upgrade": "+4 to the line. Two hand tricks. Ride: spend 1 Grip to make every foe lose its turn.",
   "upgrade_cost": 1,
   "job": "One hit buys a quiet turn. They blink first.",
   "enables": [
@@ -3105,8 +3127,8 @@
   "rarity": "uncommon",
   "family": "flip",
   "cost": 1,
-  "text": "+3 to the line. A flip. In the line: you can't wipe out.",
-  "upgrade": "+3 to the line. A flip. In the line: you can't wipe out and nothing comes off the bar.",
+  "text": "A flip. In the line: you can't wipe out and nothing leaves the bar.",
+  "upgrade": "A flip. In the line: you can't wipe out and nothing leaves the bar. Ride: put a flip on the bar.",
   "upgrade_cost": 1,
   "job": "A ride costs health and nothing else.",
   "enables": [
@@ -3235,8 +3257,8 @@
   "rarity": "uncommon",
   "family": "flip",
   "cost": 1,
-  "text": "+5 to the line. A flip. Land: every foe loses 6 health for each foe standing.",
-  "upgrade": "+5 to the line. A flip. Every foe loses 6 health for each foe standing.",
+  "text": "+5 to the line. A flip. When this fells a foe, the others lose the health it started with.",
+  "upgrade": "+5 to the line. A flip. When this fells a foe, the others lose twice the health it started with.",
   "upgrade_cost": 1,
   "job": "Clears a crowd that one landing cannot reach.",
   "enables": [
@@ -3261,8 +3283,8 @@
   "rarity": "uncommon",
   "family": "hands",
   "cost": 1,
-  "text": "+3 to the line. A hand trick. Land: gain 1 energy next turn for each card left in hand.",
-  "upgrade": "+3 to the line. A hand trick. Ride or land: gain 1 energy next turn for each card left in hand.",
+  "text": "+3 to the line. A hand trick. In the line: each card left in hand adds 1 to the multiplier.",
+  "upgrade": "+3 to the line. A hand trick. In the line: each card left in hand adds 2 to the multiplier.",
   "upgrade_cost": 1,
   "job": "A quiet turn now, a huge one next.",
   "enables": [
@@ -3316,8 +3338,8 @@
   "rarity": "uncommon",
   "family": null,
   "cost": 0,
-  "text": "Snap. Gain 2 energy and draw 2 cards. The Catch's Bailiff walks in for this fight.",
-  "upgrade": "Gain 2 energy and draw 2 cards. The Catch's Bailiff walks in for this fight.",
+  "text": "Snap. Gain 2 energy and draw 2 cards. Two of the Catch's Bailiffs walk in for this fight.",
+  "upgrade": "Gain 2 energy and draw 2 cards. Two of the Catch's Bailiffs walk in for this fight.",
   "upgrade_cost": 0,
   "job": "More now, and a hit that doubles every turn he stands.",
   "enables": [
@@ -3396,8 +3418,8 @@
   "rarity": "uncommon",
   "family": "spin",
   "cost": 0,
-  "text": "A spin. Spend all your energy to put a spin on the bar and add 6 to the line for each one.",
-  "upgrade": "Pocket. A spin. Spend all your energy to put a spin on the bar and add 6 to the line for each one.",
+  "text": "A spin. Spend all your energy to put a spin on the bar and add 6 to the line for each.",
+  "upgrade": "A spin. Spend all your energy to put two spins on the bar for each.",
   "upgrade_cost": 0,
   "job": "What spare energy is for.",
   "enables": [
@@ -3476,9 +3498,9 @@
   "rarity": "common",
   "family": null,
   "cost": 1,
-  "text": "Gain Block equal to half of what is coming at you this turn. Draw 1 card.",
-  "upgrade": "Gain Block equal to half of what is coming at you this turn. Draw 1 card.",
-  "upgrade_cost": 0,
+  "text": "Snap. Gain Block equal to what is coming at you this turn. Draw 1 card.",
+  "upgrade": "Gain Block equal to what is coming at you this turn. Draw 1 card.",
+  "upgrade_cost": 1,
   "job": "A small card on a small turn, a wall on a bad one.",
   "enables": [
    "block",
@@ -3502,7 +3524,7 @@
   "family": "grind",
   "cost": 1,
   "text": "+2 to the line. A grind. Gain 3 Block. Double your Block.",
-  "upgrade": "+2 to the line. A grind. Gain 3 Block. Double your Block. Your Block lasts through your next turn.",
+  "upgrade": "+2 to the line. A grind. Gain 3 Block. Double your Block. Your Block lasts another turn.",
   "upgrade_cost": 1,
   "job": "Doubles the wall.",
   "enables": [
@@ -3525,9 +3547,9 @@
   "rarity": "uncommon",
   "family": "flip",
   "cost": 1,
-  "text": "Style. Each turn, put two flips on the bar for each Style in play.",
-  "upgrade": "Style. Each turn, put two flips on the bar for each Style in play.",
-  "upgrade_cost": 0,
+  "text": "Style. Each Style in play adds 1 to the multiplier.",
+  "upgrade": "Style. Each Style in play adds 2 to the multiplier.",
+  "upgrade_cost": 1,
   "job": "A reason for the third Style.",
   "enables": [
    "flip",
@@ -3609,8 +3631,8 @@
   "rarity": "uncommon",
   "family": "spin",
   "cost": 1,
-  "text": "+5 to the line. A spin. When you land a 720, gain 15 coin.",
-  "upgrade": "+5 to the line. A spin. When you land a 720, gain 5 coin for each spin on the bar.",
+  "text": "+5 to the line. A spin. When you land a 720, gain 30 coin.",
+  "upgrade": "+5 to the line. A spin. When you land a 720, gain 10 coin for each spin on the bar.",
   "upgrade_cost": 1,
   "job": "A small quest that pays.",
   "enables": [
@@ -3712,7 +3734,7 @@
   "family": "spin",
   "cost": 0,
   "text": "A spin. Put a spin on the bar for each landing this fight.",
-  "upgrade": "A spin. Put a spin on the bar for each landing this fight. Land: this is back in hand next turn.",
+  "upgrade": "A spin. Put two spins on the bar for each landing this fight.",
   "upgrade_cost": 0,
   "job": "Small landings add up to a 720.",
   "enables": [
@@ -3789,8 +3811,8 @@
   "rarity": "uncommon",
   "family": "grind",
   "cost": 1,
-  "text": "+2 to the line. A grind. Gain 4 Block. Turn the whole bar into grinds and add 1 to the multiplier for each.",
-  "upgrade": "+2 to the line. A grind. Gain 4 Block. Turn the whole bar into grinds and add 1 to the multiplier for each.",
+  "text": "A grind. Gain 6 Block. Turn the bar into grinds, each adding 1 to the multiplier.",
+  "upgrade": "A grind. Gain 6 Block. Turn the bar into grinds, each adding 1 to the multiplier.",
   "upgrade_cost": 0,
   "job": "A mixed bar becomes one long row of grinds, and the multiplier counts them.",
   "enables": [
@@ -3972,9 +3994,9 @@
   "rarity": "uncommon",
   "family": null,
   "cost": 1,
-  "text": "Style. When you lose health, gain twice that much coin.",
-  "upgrade": "Style. When you lose health, gain twice that much coin.",
-  "upgrade_cost": 0,
+  "text": "Style. When you lose health, gain three times that much coin.",
+  "upgrade": "Style. When you lose health, gain five times that much coin.",
+  "upgrade_cost": 1,
   "job": "Somebody is paying for this.",
   "enables": [
    "coin",
@@ -4179,7 +4201,7 @@
   "family": null,
   "cost": 0,
   "text": "Put a card from your hand on top of your draw pile to gain 2 energy.",
-  "upgrade": "Put up to two cards from your hand on top of your draw pile to gain 2 energy for each.",
+  "upgrade": "Put up to two cards from your hand on top of your draw pile to gain 2 energy apiece.",
   "upgrade_cost": 0,
   "job": "A card for later is energy now.",
   "enables": [
@@ -4504,10 +4526,11 @@
   "name": "Wood Chipper",
   "kind": "keepsake",
   "rarity": "rare",
-  "text": "The first card you play each fight leaves your deck for good.",
-  "job": "Ten fights take the starter out, one card at a time, and she picks which.",
+  "text": "Once a fight you can feed it a card from your hand. Three copies come out, each good for one free play. The card is gone from your deck for good.",
+  "job": "Every fight she can turn one card into three free plays, and never has it again: a weak one to be rid of it, or her best one to win this fight.",
   "enables": [
-   "shuffle"
+   "shuffle",
+   "energy"
   ],
   "wants": [],
   "builds": [
@@ -5170,7 +5193,7 @@
   "name": "Hat on the Ground",
   "kind": "keepsake",
   "rarity": "rare",
-  "text": "Fights pay no coin. The landing that wins one pays 1 coin for every 2 it had to spare.",
+  "text": "Fights pay no coin. The landing that wins one pays 10, and 10 more for each time it could have won the whole fight.",
   "job": "Showing off is the wage.",
   "enables": [
    "coin"

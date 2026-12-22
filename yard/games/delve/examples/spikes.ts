@@ -190,10 +190,10 @@ const FOLD_STRIKE: ModuleExample = {
           id: "course",
           are: [
             "fired:1@0/Fold", "rang:1@0/Fold", "mended:5@0/Fold",
-            "fired:1@1/BraceA", "mended:15@0/Fold", "mended:15@2/WallA",
+            "fired:1@1/BraceA", "mended:15@0/Fold", "wallHits:15@0/Fold", "mended:15@2/WallA", "wallHits:15@2/WallA",
             "fired:1@2/WallA", "mended:5@2/WallA",
             "fired:1@3/WallB", "mended:5@3/WallB",
-            "fired:1@4/WallC", "built:1@4/WallC", "mended:30@3/WallB", ...shaken("WallB"),
+            "fired:1@4/WallC", "built:1@4/WallC", "mended:30@3/WallB","wallHits:30@3/WallB", ...shaken("WallB"),
             // His second move passes the walls.
             LIGHT_OUT,
           ],
@@ -220,7 +220,7 @@ const FOLD_TWO: ModuleExample = {
     { act: { do: "endTurn", payload: "{WallA}@0,{WallB}@1,{FoldA}@2,{FoldB}@3" } },
     {
       expect: [
-        { check: "events", id: "course", are: ["fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/WallB", "built:1@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "mended:24@1/WallB", "fired:1@3/FoldB", "built:1@3/FoldB", "rang:1@3/FoldB", "mended:39@2/FoldA", ...shaken("FoldA"), "walled:8@3/FoldB", LIGHT_OUT] },
+        { check: "events", id: "course", are: ["fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/WallB", "built:1@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "mended:24@1/WallB","wallHits:24@1/WallB", "fired:1@3/FoldB", "built:1@3/FoldB", "rang:1@3/FoldB", "mended:39@2/FoldA","wallHits:39@2/FoldA", ...shaken("FoldA"), "walled:8@3/FoldB", LIGHT_OUT] },
         { check: "observed", id: "noise", at: "heard", is: 2 },
         { check: "enemyHp", enemy: "M", is: 507 },
       ],
@@ -508,7 +508,8 @@ const RAVENOUS: ModuleExample = {
 
 // light.hall, promise 14: in the Old Country no foe's intent shows until a light stands, but for the front Miner's pick
 // (2026-12-22), which lies on the course. Miners who come in together open one move further on each (light.order); the
-// second closes ranks on turn one (content/turn-one.ts), so the light then shows his strike.
+// second closes ranks on turn one (content/turn-one.ts), so the light then shows his strike. Of two that open a fight the
+// first lays his pick every other turn, so the light shows his own move as well.
 const HALL_DARK: ModuleExample = {
   id: "hall-dark",
   title: "In the Old Country no foe's intent shows until a light stands, but for the pick the King's Miner lays on the course",
@@ -527,7 +528,7 @@ const HALL_DARK: ModuleExample = {
     {
       expect: [
         { check: "observed", id: "course", at: "lit", is: true },
-        { check: "intent", actor: "F1", is: "Pick 12" },
+        { check: "intent", actor: "F1", is: "Two Blows 8x2" },
         { check: "intent", actor: "F2", is: "Strike 14" },
         { check: "intent", actor: "F3", is: "Hammer 20 (batters your walls twice as hard)" },
       ],
@@ -535,8 +536,9 @@ const HALL_DARK: ModuleExample = {
   ],
 };
 
-// light.order, promise 27: the dark hides the Mender's next move, never the order of its moves. Unread, it opens on its
-// first (Tend: 20 Guard and 3 Rise), then its second (Hammer, 17 and its Rise); a light then shows the third as its next.
+// light.order, promise 27: the dark hides the Mender's next move, never the order of its moves. It sits turn one out here
+// (2026-12-22). Unread, it opens on its first (Tend: 20 Guard and 3 Rise), then its second (Hammer, 17 and its Rise); a
+// light then shows the third as its next.
 // The King's Miner in front of him (2026-12-22) strikes each Work with his pick, for 12.
 const MOVES_ORDER: ModuleExample = {
   id: "moves-order",
@@ -551,12 +553,13 @@ const MOVES_ORDER: ModuleExample = {
     enemies: { M: 2 },
   },
   script: [
+    { act: { do: "endTurn", payload: "" } },
     { expect: [{ check: "intent", actor: "M", is: "none" }] },
     { act: { do: "endTurn", payload: "" } },
     { afterEnemyTurn: [{ check: "enemyBlock", enemy: "M", is: 20 }, { check: "status", unit: "M", status: RISE, is: 3 }] },
     { expect: [{ check: "intent", actor: "M", is: "none" }] },
     { act: { do: "endTurn", payload: "{Lamp}@0" } },
-    { afterEnemyTurn: [{ check: "hp", is: 26 }] },
+    { afterEnemyTurn: [{ check: "hp", is: 14 }] },
     { expect: [{ check: "intent", actor: "M", is: "Tongs 11x3" }] },
   ],
 };

@@ -372,6 +372,9 @@ describe("a play against SCP-173 and two moths (a first-time player, 2026-12-22)
     for (const a of [looks, away]) expect(engine.undoable({ t: "play" } as never, a.log)).toBe(true);
     const shown = [{ block: "play", label: "", children: [{ e: "intent", actor: 1, action: "x", hesitate: false }] }] as unknown as Log<BeastEvent>;
     expect(engine.undoable({ t: "play" } as never, shown), "a new move shown").toBe(false);
+    // What SCP-096 does at a look was in the card's preview.
+    const crying = foeFight(["scp_096"], ["surprise"]);
+    expect(engine.undoable({ t: "play" } as never, act(crying.s as BeastState, `play:${crying.hand[0]}:e${crying.things[0]}` as ActionKey).log)).toBe(true);
   });
 
   // The number was a thing's place among all that came in, so the two moths were Hall Moth 2 and Hall Moth 3.
@@ -380,6 +383,8 @@ describe("a play against SCP-173 and two moths (a first-time player, 2026-12-22)
     const named = (o: BeastObs): readonly string[] => (o.screen.view === "encounter" ? (o.screen.mech![CAGE] as unknown as CageView).things.map((t) => t.name) : []);
     expect(named(engine.observe(s))).toEqual(["SCP-173", "Hall Moth 1", "Hall Moth 2"]);
     const moth = thing(s, "moth", 1);
+    // The button that plays it says the same name (a first-time player, 2026-12-22: "no Hall Moth 1").
+    expect(engine.name(engine.observe(s), playKey(s, "surprise", moth))).toMatch(/ on Hall Moth 2$/);
     let at: BeastState = s;
     const lines: string[] = [];
     for (let i = 0; i < 3; i++) {

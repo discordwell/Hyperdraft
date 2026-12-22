@@ -92,7 +92,7 @@ export const CARD_BUTTON: CSSProperties = { padding: 0, border: "none", backgrou
 const bare = CARD_BUTTON;
 
 /** A card offered as a reward: pressing it takes it into the deck. Its sentence is its tooltip; its next tier, its peek. */
-export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly size?: { readonly w: number; readonly h: number } }) {
+export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly size?: { readonly w: number; readonly h: number }; readonly attrs?: Readonly<Record<string, string>> }) {
   const f = faceOf(props.face, props.uid, props.o);
   const tip = useSaid(f.said);
   const names = useSnap().shell.settings.labels;
@@ -100,7 +100,7 @@ export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: 
   const at = props.size ?? CARD;
   return (
     <Peekable card={props.face} uid={props.uid} o={props.o} w={at.w} h={at.h}>
-      <ActionButton actionKey={props.k} tip={tip} style={bare}>
+      <ActionButton actionKey={props.k} tip={tip} attrs={props.attrs} style={bare}>
         <Card face={faceFor(f.face, names)} w={at.w} h={at.h} zone={ZONE.reward} tips kindWord={false} />
       </ActionButton>
     </Peekable>
@@ -466,7 +466,7 @@ export function Forge(props: { readonly grid: ForgeGrid; readonly o: DelveObs; r
   const { box, stands, room, cols, h } = props.grid;
   const open = stands.filter((t) => "open" in t).length;
   return (
-    <div data-region="forge" className="col" style={{ background: props.onPlate === true ? "var(--plate)" : undefined, gap: 8, alignItems: "center", flex: "none" }}>
+    <div data-region="forge" {...(props.onPlate === true ? OTHERS_CLEAR : {})} className="col" style={{ background: props.onPlate === true ? "var(--plate)" : undefined, gap: 8, alignItems: "center", flex: "none" }}>
       <span {...tip} role="img" aria-label="The forge" className="row" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
         <Glyph name="forge" size={30} />
         {open === 0 && props.short != null ? (
@@ -529,6 +529,9 @@ export function forgeShort(o: DelveObs): string | null {
   return one === null ? "Your ore is short of every raise here." : `A raise here takes ${one}.`;
 }
 
+/** What may be pressed on the reward: the tooltip of one thing never stands over another (shell Tip.tsx `data-tip-clear`). */
+const OTHERS_CLEAR = { "data-tip-clear": "others" } as const;
+
 /** The height of the reward's line that the fight was won. */
 const WON_H = 32;
 /** Dig on's height in that row, which is as tall while the face stands open (digon.tsx). */
@@ -540,8 +543,12 @@ const RELIC_H = 300;
 /** The height of a keeper's thing taken, as the reward of the fight that gave it shows it (`KitTaken`). */
 const KIT_TAKEN_H = 56;
 
-/** The heal after a fight won, on its reward (T7 r6 fixer, 2026-12-09, looker-first-timer F10), as its tooltip says it. */
-export const healedWords = (n: number): string => `You get back ${n} health.`;
+/**
+ * The heal after a fight won, on its reward (T7 r6 fixer, 2026-12-09, looker-first-timer F10), as its tooltip says it: the
+ * rule with its number (2026-12-22, a first player: +4, then +12, then +5, and nothing said why). `n`: what she got back
+ * as the fight ended; `heals`: what each fight won gives back; what is past that came from what she holds.
+ */
+export const healedWords = (n: number, heals: number, full: number): string => `Each fight you win gives back ${heals} health, up to your full ${full}.${n > heals ? ` Your cards and keepsakes gave ${n - heals} more.` : ""}`;
 
 /**
  * The fight a reward's choice opens, in few words, its tooltip (`nextTip`) saying the rest: the act's end, the act's last
@@ -909,7 +916,7 @@ function Reward(props: Props) {
           </h2>
         )}
         {/* What the fight gave, as marks beside the words that it was won: the health got back, and a harder fight's ore. */}
-        {healed > 0 && <Gain glyph="health" n={healed} size={26} font="var(--fs-xl)" says={{ title: "Health", line: healedWords(healed) }} attrs={{ "data-healed": String(healed) }} />}
+        {healed > 0 && <Gain glyph="health" n={healed} size={26} font="var(--fs-xl)" says={{ title: "Health", line: healedWords(healed, o.heals ?? healed, o.inner.run.maxHp) }} attrs={{ "data-healed": String(healed) }} />}
         {gained !== null && gained.gold > 0 && <Gain glyph="gold" n={gained.gold} size={26} font="var(--fs-xl)" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />}
         {dug.map((x) => (
           <Gain key={x.metal} glyph="ore" n={x.n} size={26} font="var(--fs-xl)" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />
@@ -937,7 +944,7 @@ function Reward(props: Props) {
       {cards.length > 0 && (
         <div className="row" data-zone={ZONE.reward} data-glide="" {...OFFERS} style={{ position: "relative", justifyContent: "center", gap: 18 }}>
           {cards.map(({ partner, ...c }) =>
-            partner === null ? <OfferedCard key={c.uid} face={c.face} uid={c.uid} k={c.key} o={o.inner} /> : <OfferedPair key={c.uid} pair={{ ...c, partner }} o={o.inner} box={pairBox} />,
+            partner === null ? <OfferedCard key={c.uid} face={c.face} uid={c.uid} k={c.key} o={o.inner} attrs={OTHERS_CLEAR} /> : <OfferedPair key={c.uid} pair={{ ...c, partner }} o={o.inner} box={pairBox} />,
           )}
         </div>
       )}
@@ -946,19 +953,21 @@ function Reward(props: Props) {
         <div data-region="options" className="row" style={{ gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
           {/* A4 r2 (2026-12-18; LN449): "Work" keeps one meaning, the turn's act, so a keepsake is kept, not "works". */}
           {relics.map((r) => (
-            <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={r.key} width={offerWidth(relics.length)} words={<Named text={r.text} />} take={takeWords(r)} moveOn="relic" />
+            <div key={r.relic} {...OTHERS_CLEAR} style={{ flex: `0 1 ${offerWidth(relics.length)}px`, minWidth: 0, display: "flex" }}>
+              <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={r.key} width={offerWidth(relics.length)} words={<Named text={r.text} />} take={takeWords(r)} moveOn="relic" />
+            </div>
           ))}
         </div>
       )}
       {skip !== null && (
-        <ActionButton actionKey={skip} moveOn="skip" tip={skipTip}>
+        <ActionButton actionKey={skip} moveOn="skip" tip={skipTip} attrs={OTHERS_CLEAR}>
           Skip
         </ActionButton>
       )}
       {/* "Or none" is a choice where the engine lets a keepsake offered be left (screens.json, Combat rewards and
           Treasure: "taken or left"); a boss's three wait on the core (ask G2-keepsake-leave). */}
       {leave !== null && (
-        <ActionButton actionKey={leave} moveOn="skip" tip={leaveTip}>
+        <ActionButton actionKey={leave} moveOn="skip" tip={leaveTip} attrs={OTHERS_CLEAR}>
           Skip
         </ActionButton>
       )}

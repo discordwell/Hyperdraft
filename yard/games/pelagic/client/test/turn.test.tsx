@@ -146,7 +146,7 @@ describe("a follower's orders", () => {
       expect(sameOrder(orderOf((has ? s : go(s, c.key).state).draft!, Number(id)), c.order), c.key).toBe(true);
       met.add(kind);
     }
-    for (const kind of ["s", "e", "g>h", "g>h2", "g>kin", "r", "w", "s>h", "s>h2", "e>h"]) expect([...met], kind).toContain(kind);
+    for (const kind of ["s", "e", "g>h", "g>h2", "g>kin", "w", "s>h", "s>h2", "e>h"]) expect([...met], kind).toContain(kind);
   });
 
   it("put where it does a second thing, one that can strike or eat and still guard does both; any other does the one", () => {
@@ -168,14 +168,14 @@ describe("a follower's orders", () => {
     expect(both).toBeGreaterThan(0);
   });
 
-  it("of one that joined this turn and is not Quick are a guard, a Rise and a wait alone", () => {
+  it("of one that joined this turn and is not Quick are a guard and a wait alone", () => {
     let n = 0;
     for (const s of turns) {
       const t = engine.observe(s).turn!;
       for (const f of fallOf(quiet(s.inner))?.followers ?? []) {
         if (!f.isNew || ready(quiet(s.inner), fallOf(quiet(s.inner))!, f)) continue;
         const kinds = (t.choices[f.id] ?? []).filter((c) => c.key !== null).map((c) => c.order.kind);
-        expect(kinds.every((k) => k === "g" || k === "r" || k === "w")).toBe(true);
+        expect(kinds.every((k) => k === "g" || k === "w")).toBe(true);
         expect(kinds).toContain("w");
         n++;
       }

@@ -16,7 +16,7 @@ import { runHeld } from "./held.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
-import { mechDraw, mechKeptBlock, mechSpendLimit, runAfterDraw, runDefiningTurnEnd, runGoesOn, runRiskTurnEnd, runTurnStart } from "../mechanic.ts";
+import { mechDraw, mechKeepsEnergy, mechKeptBlock, mechSpendLimit, runAfterDraw, runDefiningTurnEnd, runGoesOn, runRiskTurnEnd, runTurnStart } from "../mechanic.ts";
 import { waveAfterTurnEnd } from "./waves.ts";
 
 /**
@@ -41,7 +41,7 @@ export function runTurnEnd(es: EncSim, payload: string): void {
  * the risk module's and then the defining module's (mechanic.ts
  * runTurnStart: the first game's Drunk drops there); energy set to
  * economy.energy plus energyPerTurn statics (added to the carried energy
- * under energyCarry, V34e); draw tuning.draw plus drawPerTurn statics, as the
+ * under energyCarry, V34e; under a module's `keepsEnergy`, what was left and those statics); draw tuning.draw plus drawPerTurn statics, as the
  * modules size it (mechanic.ts mechDraw; zones.drawCards), each card that is
  * not Junk rolled for a miss and for dead symbols as it joins the hand (rule
  * 166); then turnStart triggers, relics in the order got and then Habits in
@@ -57,6 +57,9 @@ export function startPlayerTurn(es: EncSim): void {
   enc.turn += 1;
   enc.phase = "player";
   const stays = enc.turnState.blockStays === true || hasStatic(es, "blockStays");
+  // What was spent last turn (the `takeBack` operation).
+  if (enc.turnState.spentNow === undefined) delete enc.spentLast;
+  else enc.spentLast = enc.turnState.spentNow;
   // Rule 24: this turn's spend limit changes start from nothing.
   enc.turnState = freshTurnState();
   log.emit({ e: "turnStarted", turn: enc.turn });
@@ -80,7 +83,8 @@ export function startPlayerTurn(es: EncSim): void {
     runTurnStart(es);
     // V34e: with energy carried over, rule 13's "set to 3" is "gain 3".
     const carried = hasStatic(es, "energyCarry") ? player.energy : 0;
-    const energy = carried + Math.max(0, economy.energy + staticTotal(es, "energyPerTurn"));
+    const more = staticTotal(es, "energyPerTurn");
+    const energy = mechKeepsEnergy(es) ? Math.max(0, player.energy + more) : carried + Math.max(0, economy.energy + more);
     if (energy !== player.energy) {
       log.emit({ e: "energy", delta: energy - player.energy, after: energy });
       player.energy = energy;
@@ -149,7 +153,7 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
     decayStatuses(es, "player");
     endDrunkMarks(es);
     // Rule 17: unused energy is lost, but for what energyCarry keeps.
-    const kept = Math.min(enc.player.energy, energyCarryCap(es));
+    const kept = mechKeepsEnergy(es) ? enc.player.energy : Math.min(enc.player.energy, energyCarryCap(es));
     if (enc.player.energy !== kept) {
       log.emit({ e: "energy", delta: kept - enc.player.energy, after: kept });
       enc.player.energy = kept;

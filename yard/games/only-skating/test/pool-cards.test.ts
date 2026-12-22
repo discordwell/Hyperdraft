@@ -229,8 +229,8 @@ describe("the pool's words", () => {
           "Style. When a foe hits you, the last trick in your line happens again.",
         ],
         [
-          "A flip. In the line: you can't wipe out and nothing comes off the bar.",
-          "A flip. In the line: you can't wipe out and nothing comes off the bar. Ride: put a flip on the bar.",
+          "A flip. In the line: you can't wipe out and nothing leaves the bar.",
+          "A flip. In the line: you can't wipe out and nothing leaves the bar. Ride: put a flip on the bar.",
         ],
         [
           "+5 to the line. Ride: gain 1 energy next turn for each ride on this line.",
@@ -377,8 +377,8 @@ describe("the pool's words", () => {
           "Scry 2 for each kind on the bar. Draw 1 card for each kind on the bar.",
         ],
         [
-          "+10 to the line. One of each kind. Gain 4 Block. Costs 1 less for each blessing awake.",
-          "+10 to the line. Two of each kind. Gain 4 Block. Costs 1 less for each blessing awake.",
+          "+10 to the line. One of each kind. Gain 4 Block. Costs 1 less for each blessing you hold.",
+          "+10 to the line. Two of each kind. Gain 4 Block. Costs 1 less for each blessing you hold.",
         ],
         [
           "+5 to the line. Put one of each kind this spot favours on the bar.",

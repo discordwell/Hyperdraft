@@ -24,17 +24,19 @@ const planned = (of: Game): readonly string[] => corePlan({ game: of, wiki: { ti
 
 describe("what a boss heals", () => {
   it("is one line of the plan where it is the same after each", () => {
-    expect(planned(healing(ALL!))).toContain("Heals all the health you have lost.");
-    expect(planned(healing(HALF!))).toContain("Then you heal half of the health you have lost.");
+    expect(planned(healing(ALL!))).toContain("Heals all the health you have lost (nine tenths of it on Hard).");
+    expect(planned(healing(HALF!))).toContain("Then you heal half of the health you have lost (four tenths on Hard).");
+    expect(planned(healing({ regular: 5000, hard: 5000 }))).toContain("Then you heal half of the health you have lost.");
     // An act's own share over the economy's, the same for each.
-    expect(planned(healing(ALL!, HALF, HALF))).toContain("Then you heal half of the health you have lost.");
+    expect(planned(healing(ALL!, HALF, HALF))).toContain("Then you heal half of the health you have lost (four tenths on Hard).");
   });
 
   it("is said by the act it opens where those differ, and a fight's own small heal with it", () => {
     const lines = planned(healing(ALL!, undefined, LESS));
-    expect(lines).toContain("Before Act 2 you heal all of the health you have lost, before Act 3 four tenths of it.");
+    expect(lines).toContain("Before Act 2 you heal all of the health you have lost (nine tenths on Hard), before Act 3 four tenths of it (three tenths on Hard).");
     expect(lines.join(" ")).not.toContain("Heals all the health");
-    expect(lines).toContain(`Heals ${game.content.economy.healAfterCase.regular} health.`);
+    expect(game.content.economy.healAfterCase).toEqual({ regular: 2, hard: 0 });
+    expect(lines).toContain("Heals 2 health (none on Hard).");
   });
 
   it("is each boss's own on its page", () => {

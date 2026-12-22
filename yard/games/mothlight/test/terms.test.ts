@@ -44,13 +44,11 @@ describe("what a term's page says of every card", () => {
   const cards = Object.values(game.content.cards);
   const ops = (v: unknown): readonly Readonly<Record<string, unknown>>[] => (typeof v !== "object" || v === null ? [] : Array.isArray(v) ? v.flatMap(ops) : [v as Readonly<Record<string, unknown>>, ...Object.values(v).flatMap(ops)]);
 
-  it("holds: an attack does damage or puts a status on the foe it is aimed at, and a skill does no damage", () => {
+  it("holds: an attack deals damage, and a skill deals none", () => {
     for (const c of cards) {
       if (c.type !== "attack" && c.type !== "skill") continue;
-      const does = ops(c.base.effect);
-      const damage = does.some((o) => o["op"] === "damage");
-      const puts = does.some((o) => o["op"] === "applyStatus" && (o["target"] as { readonly sel?: string }).sel === "chosen");
-      expect({ card: c.name, attack: c.type === "attack" }).toEqual({ card: c.name, attack: damage || puts });
+      const damage = ops(c.base.effect).some((o) => o["op"] === "damage");
+      expect({ card: c.name, attack: c.type === "attack" }).toEqual({ card: c.name, attack: damage });
     }
   });
 });

@@ -34,11 +34,12 @@ describe("hand card numbers", () => {
     expect(playOut(s, 1, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([4, 4, 4, 4]);
   });
 
-  it("a Paired Jimmy does not count itself among the Paired cards in your hand", () => {
-    const s = begin(["jab", "jimmy", "duck", "snoop", "jab"]);
+  it("a Paired Pass the Hat does not count itself among the Paired cards in your hand", () => {
+    const s = begin(["jab", "pass_the_hat", "duck", "snoop", "jab"]);
     expect(screen(noir, s).hand.find((h) => h.uid === 2)?.paired).toBe(true);
-    expect(textOf(s, 2)).toBe("Deal 3 damage 4 times (twice, and again for each Paired card in your hand).");
-    expect(playOut(s, 2, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([3, 3, 3, 3]);
+    expect(textOf(s, 2)).toBe("Gain 8 Block (4, plus 4 for each Paired card in your hand).");
+    const after = observe(noir, playOut(s, 2, null).state).screen;
+    expect(after.view === "encounter" && after.block).toBe(8);
   });
 
   it("Throw the Book at Him's hits follow its own Exhaust choice, so the screen prints the rule", () => {
@@ -145,6 +146,14 @@ describe("hand card numbers", () => {
 
 // Rule 76 (2026-12-06, BRIEF 5.8): the Exposed you put on an enemy is kept at the coming drop, and the screen says so.
 describe("the kept Exposed on the screen", () => {
+  it("a blow marked to miss says Miss once, in place of all its hits; two branches that come to the same are said once", () => {
+    const s = edit(begin(["double_cross", "bar_brawl", "jab", "snoop", "duck"]), (c) => {
+      for (const h of enc(c).piles.hand) if (h.uid <= 2) h.miss = true;
+    });
+    expect(textOf(s, 1)).toBe("Miss.");
+    expect(textOf(s, 2)).toBe("Miss.");
+  });
+
   it("Rough Up's Exposed is marked as kept until the enemy turn's drop, and lasts into the next turn", () => {
     const s = playOut(begin(["rough_up", "jab", "duck", "snoop", "jab"]), 1, 1).state;
     const o = observe(noir, s);

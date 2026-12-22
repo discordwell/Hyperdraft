@@ -1,7 +1,7 @@
 // The Ash: cards burned out of the fight, what counts them, and what is worth more burned than played.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { hit, sweep, block, draw, oil, grit, does, each, either, sparked, burned, own, scale, just, on, rule, card, habit } from "./kit.ts";
+import { hit, sweep, block, draw, oil, grit, does, each, either, sparked, burned, own, scale, just, atLeast, when, on, rule, card, habit } from "./kit.ts";
 
 const burnt = just(own("burnt"));
 
@@ -9,22 +9,22 @@ export const ashCards: CardDef[] = [
   card("kindling", "Kindling", "common", 0, (up) => [up ? does("burnUpTo", 3) : does("burn"), draw(3)],
     ["Burn a card. Draw $1.",
     "Burn up to #0 cards. Draw $1."], { burns: true }),
-  card("moult", "Moult", "common", 1, (up) => [up ? does("burnUpTo", 3) : does("burn"), block(scale(burned, 3, 2))],
-    ["Burn a card. Gain $1.",
-    "Burn up to #0 cards. Gain $1."]),
-  card("ember", "Live Ember", "common", 1, (up) => [...(up ? [does("burnUpTo")] : []), hit(scale(burned, 9, 6))],
+  card("moult", "Moult", "common", 1, (up) => [up ? does("burnUpTo", 3) : does("burn"), when(atLeast(own("burnt"), 1), block(scale(burned, 3, 2)))],
+    ["Burn a card to gain $1.0.",
+    "Burn up to #0 cards to gain $1.0."]),
+  card("ember", "Live Ember", "common", 1, (up) => [...(up ? [does("burnUpTo")] : []), hit(scale(burned, 11, 6))],
     ["Deal $0.",
     "You may burn a card. Deal $1."]),
-  card("boat", "Paper Boat", "common", 1, () => [block(8)],
+  card("boat", "Paper Boat", "common", 1, () => [block(10)],
     ["Gain $0. When this burns, draw $b0.",
     "Gain $0. When this burns, draw $b0 and gain $b1."], { whenBurns: (up) => [draw(2), ...(up ? [block(6)] : [])] }),
-  card("driftwood", "Driftwood", "common", 1, () => [hit(12)],
+  card("driftwood", "Driftwood", "common", 1, () => [hit(14)],
     ["Deal $0. When this burns, gain $b0 and deal $b1.",
     "Deal $0. When this burns, gain $b0 and deal $b1."], { whenBurns: (up) => [oil(1 + up), sweep(10 + 4 * up)] }),
   card("feed", "Feed the Wick", "common", 0, (up) => [up ? does("burnUpTo", 2) : does("burn"), each(own("burnt"), either(sparked, [grit(6)], [grit(4)]))],
     ["Burn a card. Gain $1.0!0, or #1.0.0 with 1 energy left.",
     "Burn up to #0 cards. For each, gain $1.0!0, or #1.0.0 with 1 energy left."]),
-  card("sootfall", "Sootfall", "common", 1, (up) => [does("burnTop", 2), sweep(up ? scale(burned, 13, 3) : 13)],
+  card("sootfall", "Sootfall", "common", 1, (up) => [does("burnTop", 2), sweep(up ? scale(burned, 15, 3) : 15)],
     "Burn the top #0 cards of your draw pile. Deal $1."),
   habit("tinder", "Tinderbox", "uncommon", 0, (up) => [up ? does("burnUpTo", 3) : does("burn"), draw(burnt)], () => [on("burned", [draw(1)])],
     ["Whenever a card burns, draw a card. Burn a card now.",

@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { legalActions, step } from "../../../../packages/core/src/index.ts";
+import { legalActions, observe, step } from "../../../../packages/core/src/index.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -15,6 +15,9 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
 import { fresh, id, offered } from "../../test/helpers/run.ts";
+import { Water } from "../../test/helpers/water.ts";
+import { FALL } from "../../mechanics/types.ts";
+import { faceOf } from "../cards.tsx";
 import { DECK_WORDS, huntsAhead, moveKey } from "../deck.tsx";
 import { GANG_DRAWER } from "../gang.tsx";
 import client from "../index.tsx";
@@ -99,11 +102,40 @@ describe("the word under the bar", () => {
     const store = taken();
     const [home] = homeOf(obsOf(store));
     const went = () => store.getSnapshot().model.local.went;
-    expect(went()).toEqual({ out: [home], back: [] });
+    expect(went()).toEqual({ out: [home], back: [], grew: [] });
     act(store, "skipCard");
-    expect(went()).toEqual({ out: [home], back: [] });
+    expect(went()).toEqual({ out: [home], back: [], grew: [] });
     act(store, moveKey(home!, "down"));
     expect(went()).toBeNull();
+  });
+});
+
+describe("a card that grows for the run", () => {
+  // Regression (the player of 2026-12-22): a hunt Greenland Shark won said nothing of what it grew, and among the deck's
+  // top cards it read 3/5 where in the hand it was 5/7.
+  it("is told under the bar as the hunt is won, and is as big on its card in the deck", () => {
+    const w = new Water({ hunt: "a1-shark", floor: ["greenland-shark"], health: 3 });
+    const shark = w.follower("greenland-shark");
+    const store = storeAt(w.state);
+    const strike = obsOf(store).turn!.choices[shark.id]!.find((c) => c.order.kind === "s");
+    if (strike?.key != null) act(store, strike.key);
+    act(store, obsOf(store).turn!.end.key!);
+    expect(obsOf(store).screen.view).toBe("reward");
+    expect(store.getSnapshot().model.local.went).toEqual({ out: [], back: [], grew: [shark.card] });
+    const card = obsOf(store).run.deck.find((c) => (c.uid as number) === shark.card)!;
+    expect(faceOf(card, shark.card!).head!.body).toMatchObject({ power: 5, toughness: 7, powerIs: "more", toughnessIs: "more" });
+  });
+
+  it("is as big among the deck's top cards as in the hand", () => {
+    const w = new Water({ hunt: "a1-shark", hand: ["feather-star"], deck: ["greenland-shark", "krill", "krill"] });
+    const uid = Number(Object.entries(w.state.run.deck).find(([, c]) => c.card === id("greenland-shark"))![0]);
+    Object.assign(w.state.run.mech![FALL] as object, { grown: { [uid]: 2 } });
+    w.cast("feather-star");
+    const { screen } = observe(game, w.state);
+    const look = screen.view === "encounter" ? screen.pending : null;
+    const seen = look?.choice === "scryPlace" ? look.revealed.find((c) => (c.uid as number) === uid) : undefined;
+    expect(seen!.head).toMatch(/ 5\/7 follower, grown 2$/);
+    expect(faceOf(seen!, uid).head!.body).toMatchObject({ power: 5, toughness: 7 });
   });
 });
 

@@ -382,13 +382,13 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Noise brings more",
-        text: `Each ore dug and each ring makes noise. Each time the fight's noise comes to a multiple of ${NOISE.mark}, the dark hears you: a tell shows at the start of the next turn, and something comes in a turn or two after, stronger at each noise level.`,
+        text: `Each ore dug and each ring makes noise. Something sleeps in the rock by each fight's seam, and ${NOISE.mark} noise wakes it: it steps in front of the other foes as that Work ends, and strikes the turn after. Nothing more wakes in that fight.`,
         rules: rules("noise.heard", "noise.mark", "noise.bill", "noise.level", "noise.won", "noise.waits"),
       },
       {
         title: "The act remembers",
-        // looker-first-timer F7: the fights' own noise and the first turn's tell, as rule noise.act-count states them.
-        text: `Everything heard goes on to the act's count, each swing at an Event you dig at too, and each fight won adds ${CELL} more, a harder fight ${CELL_HARDER}. Each later fight of the act opens a noise level higher for every ${NOISE.actStep} noise of it, with a tell on its first turn. The count starts again at each new act.`,
+        // looker-first-timer F7: the fights' own noise, as rule noise.act-count states them.
+        text: `Everything heard goes on to the act's count, each swing at an Event you dig at too, and each fight won adds ${CELL} more, a harder fight ${CELL_HARDER}. Each later fight of the act opens a noise level higher for every ${NOISE.actStep} noise of it, so what sleeps there is heavier. The count starts again at each new act.`,
         rules: rules("noise.act-count"),
       },
     ],

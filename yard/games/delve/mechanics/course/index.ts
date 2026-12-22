@@ -6,12 +6,12 @@
 // words and its events' words (words.ts), and rime as an enemy's word. Owned by the T4 unit "course"; where the
 // document's words leave a case open it follows docs/yard/delve/mechanic/synthesis/sim.ts.
 
-import type { CardUid, EncSim, EnemyUid, FoeRules, Game, HitAnswer, IncomingHit, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, FoeRules, Game, HitAnswer, IncomingHit, Json, LandedOnYou, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
 import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, starterTier, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, FeedKind, Place, WallStruck } from "../types.ts";
 import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
-import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, metalOf, placeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
-import { handTopple, layFelled, layLent, lookBeforeWork, markLent, returnLent } from "./deals.ts";
+import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, inLamplight, isNight, laidCards, metalOf, placeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
+import { drawnTo, handTopple, handWaits, layFelled, layLent, lookBeforeWork, markLent, returnLent, sendBack } from "./deals.ts";
 import { fires } from "./forecast.ts";
 import { courseHub } from "./events.ts";
 import { SWING_NOISE } from "../../content/digs.ts";
@@ -23,7 +23,7 @@ import { isLight, isLit, isOtherWall, isWall, lightsLit, lightsOf, onCourse } fr
 import { canDig, digsOf } from "./ops/dig.ts";
 import { countedCard, edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
-import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stayFirst } from "./ops/row.ts";
+import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
 import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, saysOf, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
@@ -101,9 +101,9 @@ function lightStands(es: EncSim, c: CourseState): boolean {
   return isLit(c, dataFn(es.game));
 }
 
-/** Whether a foe is lit now (2.11): every foe is, while a light stands or the fight is lit; on the meadow (`fell`) the front foe stands in the light of Wren's lamp. */
+/** Whether a foe is lit now (2.11): every foe is, while a light stands or the fight is lit; on the meadow (`fell`) whoever stands in the light of Wren's lamp is. */
 function foeLit(es: EncSim, c: CourseState, foe: EnemyUid): boolean {
-  return lit(c, dataFn(es.game)) || (c.place === "fell" && foe === frontOf(es));
+  return lit(c, dataFn(es.game)) || (c.place === "fell" && inLamplight(es, foe));
 }
 
 /**
@@ -195,13 +195,13 @@ function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
  * LN523): told in `beforeBlock`, "Drystone Wall takes 6." came before the wolf's hit that caused it, and so did a bitten
  * foe's status and a wall gone to the discard pile.
  */
-function afterHit(es: EncSim, s: Json): void {
+function afterHit(es: EncSim, s: Json, hit: LandedOnYou): void {
   const c = st(s);
   guardLeft(c, es.enc.player.block);
-  const due = c.due;
-  if (due === undefined) return;
+  const struck = c.due?.walls ?? [];
   delete c.due;
-  tellWalls(es, c, due.walls);
+  tellWalls(es, c, struck);
+  sendBack(es, c, hit, struck);
 }
 
 /** The tiers above its metal a thing that adds to every dig stands at, for the view (tiers.ts `liftAfter`). */
@@ -451,7 +451,7 @@ function observe(es: EncSim, s: Json): Json {
       ...(snapsPast(e.enemy) ? { snapsPast: true } : {}),
       // 2026-12-22: what a foe that asks a question of its own holds and marks (course/foes).
       ...askOf(c, e.uid),
-      ...((says) => (says === null ? {} : { says }))(saysOf(e.enemy, es.run.difficulty === "hard")),
+      ...((says) => (says === null ? {} : { says }))(saysOf(e.enemy, es.run.difficulty === "hard", c.foes?.[e.uid]?.n)),
       ...((has) => (has === null ? {} : { has }))(hasOf(es, c, e.uid)),
       ...(countsRow(e.enemy) ? { counts: true } : {}),
     })),
@@ -603,7 +603,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.stone", text: "A stone a foe leaves lies on its block until a card is laid there. A card that digs breaks it and fires. Any other card breaks it and does not fire. A wide card breaks every stone under it, and nothing that stands can be under one." },
   { id: "course.frozen", text: "A block a foe freezes takes no card in Wren's next turn, and thaws as that Work ends. A block where something stands does not freeze, and the last free block never does." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
-  { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe." },
+  { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp, and stays in it for that turn if another steps in front of it. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe." },
   // T5 r2 (LN27): the meadow's first foes ask for an order.
   // A1 (text.rule-sentence): its first sentence split in two.
   { id: "course.snaps", text: "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and Rise adds nothing to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, nor does one struck by what stood before this Work. The Den Mother snaps past any wall, and only Guard meets it." },
@@ -719,6 +719,7 @@ export const course: Mechanic = {
       ravenous(es, c, r.t);
       // Keepsake point `stay` (Salt Pouch), then what the foes' turn is measured from (Crust of Bread).
       stayFirst(c, port, new Set(laid.map((l) => l.uid)), atPoint("stay", { es, c, n: 0 }));
+      stay(c, port, handWaits(es, c, laid));
       foesTurnStarts(c, es.run.hp, es.enc.player.block);
       foesCount(es, c, laid, end.heard, port.foesAsk?.tally ?? [], cracked);
     },
@@ -766,13 +767,13 @@ export const course: Mechanic = {
     const c = st(s);
     const t = courseTuning(es.game);
     const n = (t.draw === "over" ? drawLength(c) + t.drawOver : t.drawFixed) + (chassis - es.game.content.tuning.draw) + foundDraw(es.game, es.run.deck, t);
-    return atPoint("draw", { es, c, n: es.enc.turn === 1 ? atPoint("firstHand", { es, c, n }) : n });
+    return drawnTo(es, atPoint("draw", { es, c, n: es.enc.turn === 1 ? atPoint("firstHand", { es, c, n }) : n }));
   },
   intentHidden: (es, s, enemy) => {
     const c = st(s);
     // A3 r1 S39: once Night Eyes has fired, no foe's move is hidden for the rest of the fight.
     if (lit(c, dataFn(es.game)) || revealed(c) || seenInDark(es, c, enemy)) return false;
-    const hidden = c.place === "hall" || (c.place === "fell" && courseTuning(es.game).fellDark !== "none" && enemy !== frontOf(es));
+    const hidden = c.place === "hall" || (c.place === "fell" && courseTuning(es.game).fellDark !== "none" && !inLamplight(es, enemy));
     // Keepsake point `reveal` (Pocket Mirror): a hidden move, `block` the foe's uid, shows when the point gives back 1.
     return hidden && atPoint("reveal", { es, c, n: 0, block: enemy }) === 0;
   },

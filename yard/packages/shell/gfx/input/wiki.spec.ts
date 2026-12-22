@@ -11,7 +11,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point, Win } from "./finger.ts";
 import { SUBPATH } from "../serve.ts";
-import { ACT_MS, fightWhere, moveOn, opened, openTip, revision } from "./finger.ts";
+import { ACT_MS, busy, fightWhere, moveOn, opened, openTip, revision, skipPoint } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -65,8 +65,9 @@ async function clickToPage(page: Page, t: Term): Promise<void> {
   }
   await page.mouse.click(t.x, t.y, { button: "right" });
   await expect.poll(() => page.evaluate(() => document.querySelector('#yard-tip[data-pinned="true"] [data-explain-card]') !== null), { message: "a right click on a term in a card holds the card's explanation" }).toBe(true);
+  // The first in sight: a skin may leave out the card's own sentence, where the card stands drawn beside it.
   const word = await page.evaluate((id) => {
-    const r = document.querySelector(`#yard-tip[data-pinned="true"] [data-in-page="t:${id}"]`)!.getBoundingClientRect();
+    const r = [...document.querySelectorAll(`#yard-tip[data-pinned="true"] [data-in-page="t:${id}"]`)].find((e) => e.getClientRects().length > 0)!.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }, t.id);
   await page.mouse.click(word.x, word.y);
@@ -281,7 +282,8 @@ test.describe("on the site's page", () => {
   test("a model that finds no answer in the wiki leaves the page the question names, and says so where it names none", async ({ page }) => {
     const none = "The wiki does not cover that.";
     const { t, asked, box, answer } = await hosted(page, none, false);
-    await box.fill(`why did ${t.name} go away?`);
+    // Beside the name, words no game has a question of its own for: that question's answer would stand here instead.
+    await box.fill(`zyx ${t.name} wvu?`);
     await box.press("Enter");
     await expect(answer.locator(`[data-wiki-link="t:${t.id}"]`)).toHaveCount(1);
     await expect.poll(() => asked.length).toBe(1);
@@ -364,15 +366,6 @@ test("opened during the foe's turn, the replay plays on under it and nothing is 
   expect((await moment(page)).revision).toBe(during.revision);
 });
 
-/** Whether the page is playing a replay (page.ts `data-busy`). */
-const busy = (page: Page) => page.evaluate(() => document.body.getAttribute("data-busy"));
-
-/** A point on the app's page away from the Rules control and the run bar: a press there during a replay is a skip. */
-const skipPoint = (): Point => {
-  const a = document.querySelector("[data-region=app]")!.getBoundingClientRect();
-  return { x: a.left + a.width * 0.3, y: a.top + a.height * 0.45 };
-};
-
 // Regression (shell-wiki verify, round 1): the Rules control clicked during the foe's replay skipped the replay and
 // opened nothing, as any press on the page does then; only the keys reached the wiki mid-replay.
 // Regression (shell-wiki verify, round 2): this spec read the page's busy flag 100 ms after the click, and under load the
@@ -388,7 +381,7 @@ test("the Rules control clicked during the foe's turn opens the wiki, and the re
     const r = document.querySelector('[data-region=run-bar] [data-control="rules"]')!.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   });
-  const away = await page.evaluate(skipPoint);
+  const away = await skipPoint(page);
   await page.mouse.click(end!.x, end!.y);
   await expect.poll(() => busy(page), { timeout: ACT_MS }).toBe("true");
   await page.mouse.click(rules.x, rules.y);

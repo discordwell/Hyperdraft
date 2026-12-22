@@ -1,6 +1,6 @@
 // What the walls and stones of the cards round change shows on the thing they change, before Work (2026-12-22): the
 // Guard a Standing Stone keeps on Wren's tag, a Buttress's hit back on the foe's, the cards counted over a Counting
-// Stones, Drive Home's count after a Set the Foot, an arrival put off a turn at the rim, and a wall that comes back.
+// Stones, a Rocking Stone's count, an arrival put off a turn at the rim, and a wall that comes back.
 // Each is held to what the press then does.
 
 import { createElement } from "react";
@@ -98,6 +98,19 @@ describe("the walls' and stones' marks before Work", () => {
     expect(foe(s).hp - foe(act(s, KEY.work)).hp).toBe(all);
   });
 
+  it("under Stop Hitting Yourself the foe's tag draws all that what she stops hits it back for, the part her Guard stops too", () => {
+    const { s: plain, hand } = bear(["brace"], [["wall", 1, 60]]);
+    const s = act({ ...plain, inner: { ...plain.inner, run: { ...plain.inner.run, tuning: "deal-stop-hitting-yourself" } } }, KEY.lay(hand[0]!, 0));
+    const after = engine.observe(s).turn!.after.foes[0]!;
+    expect(after.back).toHaveLength(2);
+    const all = after.back.reduce((a, b) => a + b, 0);
+    const page = render(s);
+    expect(numberOn(page, `data-after-back="`)).toBe(`-${all}`);
+    expect(page).toContain(`What you stop of its move hits it back 2 times, for ${all} in all.`);
+    expect(page).not.toContain("It strikes your walls and is hit back");
+    expect(foe(s).hp - foe(act(s, KEY.work)).hp).toBe(all);
+  });
+
   it("a Counting Stones draws the cards it has counted as the row is laid, and the fourth card's mark says it fires twice", () => {
     const { s, hand } = bear(["brace", "pick"], [["counting", 0, 0, 2]]);
     const stone = (engine.observe(s).inner.run.deck.find((c) => c.card === kindId("counting"))!.uid as unknown) as number;
@@ -112,17 +125,14 @@ describe("the walls' and stones' marks before Work", () => {
     expect(engine.observe(two).turn!.fires.filter((f) => f.uid === hand[1]).map((f) => f.times)).toEqual([1, 2]);
   });
 
-  it("Drive Home's count after a Set the Foot is every thing standing and the card itself, and its hits are as many", () => {
-    const { s, hand } = bear(["foot", "drive"], [["wall", 0, 10], ["cairn", 1]], 0, 200);
-    const laid = act(s, KEY.lay(hand[0]!, 2), KEY.lay(hand[1]!, 3));
+  it("a Rocking Stone laid beside a Cairn shows the hit of two, Drive Home after it counts both, and they are what the foe takes", () => {
+    const { s, hand } = bear(["foot", "drive"], [["wall", 0, 10], ["cairn", 3]], 0, 200);
+    const laid = act(s, KEY.lay(hand[0]!, 1), KEY.lay(hand[1]!, 2));
     const turn = engine.observe(laid).turn!;
-    // The wall, the Cairn and Set the Foot: three, so 1 + 6 hits.
-    expect(turn.scales[hand[1]!]).toEqual({ op: "hitStanding", count: 3, times: 7 });
-    expect(turn.dealt[hand[1]!]).toHaveLength(7);
-    expect(foe(act(laid, KEY.work)).hp).toBe(foe(s).hp - turn.dealt[hand[1]!]!.reduce((a, d) => a + d.amount, 0));
-    // Laid to its left, Drive Home counts the Cairn alone.
-    const before = engine.observe(act(s, KEY.lay(hand[1]!, 2), KEY.lay(hand[0]!, 3))).turn!;
-    expect(before.scales[hand[1]!]).toEqual({ op: "hitStanding", count: 1, times: 2 });
+    expect(turn.dealt[hand[0]!]!.map((d) => d.amount)).toEqual([10]);
+    expect(turn.scales[hand[1]!]).toEqual({ op: "hitStanding", count: 2, times: 4 });
+    const all = [...turn.dealt[hand[0]!]!, ...turn.dealt[hand[1]!]!].reduce((a, d) => a + d.amount, 0);
+    expect(foe(act(laid, KEY.work)).hp).toBe(foe(s).hp - all);
   });
 
   it("an arrival a Brace the Door puts off wears it at the rim, and one held back before does not", () => {
@@ -131,10 +141,10 @@ describe("the walls' and stones' marks before Work", () => {
     const laid = act(s, KEY.lay(hand[0]!, 0));
     const page = render(laid);
     expect(page).toContain("data-held-back");
-    expect(page).toContain("Held back a turn, it gets here");
+    expect(page).toContain("Held back a turn, it comes in");
     const next = engine.observe(laid).turn!.after.noise!.told[0]!;
     const now = engine.observe(s).turn!.noise!.told[0]!;
-    expect([next.soonest, next.latest]).toEqual([now.soonest + 1, now.latest + 1]);
+    expect(next.turns).toBe(now.turns + 1);
   });
 
   it("a wall a Rebuild throws says it comes back, laid now or standing, and no chip gives it a health", () => {
@@ -145,6 +155,19 @@ describe("the walls' and stones' marks before Work", () => {
     const stood = render(bear(["brace"], [["wall", 0, 10], ["rebuild", 1]]).s);
     expect(stood).toContain("The course throws it: Drystone Wall comes back to your hand next turn, a tier higher.");
     expect(stood).not.toContain("Drystone Wall has 0 health");
+  });
+
+  it("a Turf Wall beside a card that hits says before Work the hit it deals and what is left of it, and the press leaves it so", () => {
+    const { s, hand } = bear(["pick", "brace"], [["turf", 2, 40]], 0, 500);
+    expect(render(act(s, KEY.lay(hand[1]!, 1)))).not.toContain("In this Work it hits");
+    const laid = act(s, KEY.lay(hand[0]!, 1));
+    const page = render(laid);
+    expect(page).toContain("In this Work it hits for 40.");
+    expect(page).toContain("Turf Wall has 25 health. The hit takes 20 from it.");
+    // And over the wall itself (2026-12-22: the foe's number and the wall's went down, and nothing at the wall said why); a card that hits nobody puts nothing there.
+    const mark = (x: string): string | undefined => /data-glyph="hit".*?<span>(\d+)<\/span>/.exec(x.split("data-marks-at=").find((row) => row.startsWith('"2"')) ?? "")?.[1];
+    expect([mark(page), mark(render(act(s, KEY.lay(hand[1]!, 1))))]).toEqual(["40", undefined]);
+    expect(foe(act(laid, KEY.work)).hp).toBe(500 - 5 - 40);
   });
 
   it("each wall a Rob the Walls takes from says before Work what it is left with and what the hit takes, and the press leaves it so", () => {

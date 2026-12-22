@@ -111,13 +111,17 @@ function whiteRoom(kit: Kit) {
   five(head, (x, y) => skin(x + 4.6, y + 12), 1.68);
   five(head, (x, y) => skin(x + 11, y + 5), 1.32);
   five(head, (x, y) => skin(x + .4, y - 15), 1.31, false);
+  // Its eyes are scratched on too, and while it sleeps each is one stroke, with nothing scratched over it.
+  const eyes = joint(head, 0, -1), shut = joint(head, 0, -1);
   for (const s of sides) {
-    const eye: Surface = (x, y) => skin(s * 6 + x, y - 1);
+    const eye: Surface = (x, y) => { const [left, up, depth] = skin(s * 6 + x, y - 1); return [left, up + 1, depth]; };
     for (let i = 0; i < 4; i++) {
-      score(head, eye, 1.1, [-4, 5 - i], [-2, 2 - i], [.2, -.3 - i * .3], [2, -2 - i * .4], [4, -5 - i * .5]);
-      score(head, eye, 1, [-4, -6 + i], [-2, -1 - i * .4], [-.6, -1 + i], [1, 1 + i], [3, 6]);
+      score(eyes, eye, 1.1, [-4, 5 - i], [-2, 2 - i], [.2, -.3 - i * .3], [2, -2 - i * .4], [4, -5 - i * .5]);
+      score(eyes, eye, 1, [-4, -6 + i], [-2, -1 - i * .4], [-.6, -1 + i], [1, 1 + i], [3, 6]);
     }
+    score(shut, eye, 1.3, [-5, 1], [-2.6, -1.2], [0, -2], [2.6, -1.2], [5, 1]);
   }
+  kit.lids(eyes, shut);
   score(head, skin, 1, [-10, -6], [-7, -9], [-1, -10], [3, -9], [7, -7], [11, -6]);
   score(head, skin, .48, [-10, -8], [-6, -10], [2, -9], [6, -9], [10, -5]);
   const elbow: Point = [30, 13, 13], grip: Point = [1, 16, 21];
@@ -257,7 +261,10 @@ function sameThing(kit: Kit) {
   });
   const head = joint(shade, -30, 65, 9);
   head.ball(voidBlue, 0, 0, 0, 14, 16.6, 11);
-  keyhole(head, -1, -1, 10.9, 1.4);
+  const slit = joint(head, -1, -1, 10.9), shut = joint(head, -1, -1, 10.9);
+  keyhole(slit, 0, 0, 0, 1.4);
+  kit.line(shut, dawn, [0, 0, .4], 13);
+  kit.lids(slit, shut);
   const far = joint(frame, 23, 97, 4);
   far.ball(voidBlue, 0, 0, 0, 7, 6, 6);
   for (let i = -1.5; i < 2; i++) {
@@ -271,7 +278,10 @@ function sameThing(kit: Kit) {
   }
   const palm = joint(frame, -31, 38, 10);
   palm.ball(voidBlue, 0, 3, 0, 6.7, 8, 4);
-  keyhole(palm, 0, 3, 3.9, .66);
+  const spy = joint(palm, 0, 3, 3.9), shutToo = joint(palm, 0, 3, 3.9);
+  keyhole(spy, 0, 0, 0, .66);
+  kit.line(shutToo, dawn, [0, 0, .2], 6.5);
+  kit.lids(spy, shutToo);
   for (let i = -1.5; i < 2; i++) {
     const x = i * 3.5, h = 21 - i * i * 2;
     const finger = joint(palm, x, 7, 0);

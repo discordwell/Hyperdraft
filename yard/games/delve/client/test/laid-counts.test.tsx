@@ -48,11 +48,13 @@ const given = (x: { readonly s: GameState; readonly row: readonly Laid[] }): num
   flat(preview(game, x.s, payloadOf(x.row))!.events).reduce((n, e) => n + (e.e === "block" && e.unit.unit === "player" && e.delta > 0 ? e.delta : 0), 0);
 
 describe("a laid card shows the Guard it gives in the Work as laid", () => {
-  it("Brace alone, before a Pick, and fired twice", () => {
+  it("Brace alone, before a Pick that digs, one that only hits, and fired twice", () => {
     expect(laid([["brace", 0]]).text(0)).toContain("{glyph:guard}6");
-    const dug = laid([["brace", 0], ["pick", 1]]);
+    const dug = laid([["brace", 2], ["pick", 3]]), hits = laid([["brace", 0], ["pick", 1]]);
     expect([dug.text(0).includes("{glyph:guard}12"), given(dug)]).toEqual([true, 12]);
-    expect(laid([["swing", 0], ["brace", 1], ["pick", 2]]).text(1)).toContain("{glyph:guard}12×2");
+    expect([hits.text(0).includes("{glyph:guard}6"), given(hits)]).toEqual([true, 6]);
+    const twice = laid([["swing", 1], ["brace", 2], ["pick", 3]]);
+    expect([twice.text(1).includes("{glyph:guard}12×2"), given(twice)]).toEqual([true, 24]);
   });
   it("Dowsing by the ore the seam holds as it fires, and with none it says it changes nothing", () => {
     const x = laid([["dowsing", 0], ["pick", 3]]);

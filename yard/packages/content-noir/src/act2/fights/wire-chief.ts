@@ -11,6 +11,8 @@ import type { Fight } from "../fight.ts";
 const WIRE_CHIEF = caseId("the_wire_chief");
 const VOSS = enemyId("cyril_voss");
 
+/** The calls you hear while you have his headset on, one of which you may take. */
+const OVERHEARD = 3;
 /** How many stand in the vault at once, himself among them. */
 const HOLDS = 5;
 
@@ -27,7 +29,7 @@ const people: readonly EnemyDef[] = [
 export const wireChief: Fight = {
   kase: {
     id: WIRE_CHIEF, name: "The Wire Chief", act: 2, tier: "elite", street: false,
-    mech: says("A symbol you pitched last turn is dead this turn.", "Last turn's symbols are dead", { rule: { id: "heard" } }),
+    mech: says("A symbol you spent last turn is dead this turn.", "Last turn's symbols are dead", { rule: { id: "heard" } }),
     place: { plate: "bg/case/the_wire_chief", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: VOSS }, says: "Say something new. I've heard the rest." },
     people: [],
@@ -41,7 +43,7 @@ export const wireChief: Fight = {
         step("tell_him_something_new", "Tell him something new", [symbols(7, "lips", "book", "boot"), defeat(VOSS)], { at: 0.3, pose: "lips", names: VOSS }),
       ),
     ],
-    optional: null, rival: null, onClose: [eliteTake], followUps: [],
+    optional: null, rival: null, onClose: [eliteTake, { op: "reward", grant: { grant: "nextLead", from: OVERHEARD } }], followUps: [],
   },
   enemies: people,
   leads: [

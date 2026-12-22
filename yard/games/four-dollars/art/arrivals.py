@@ -48,14 +48,16 @@ def touches(body):
 
 
 def look(net, im):
-    """Which way a face looks, and its bust's middle, its side, and how far across the face itself is, in the picture's pixels; None where no face is sure."""
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../packages/client/tools/relief"))
+    """Which way a face looks; its bust's middle, its side, and how far across the face itself is, in the picture's pixels; and how large the head is, with how sure. None where no face is sure."""
     from draft import keypoints
 
     P, sure = keypoints(net, np.asarray(im))
     face = np.arange(23, 91)
     if sure[face].mean() < SURE or sure[0] < SURE:
-        return None, None
+        return None, None, None
+    # The spread of all its marks: a turned or a tilted face changes that far less than its height or its width.
+    marks = P[23:91]
+    big = [float(np.sqrt(((marks - marks.mean(0)) ** 2).sum(1).mean())), float(sure[face].mean())]
     brows, jaw, nose = P[40:50], P[23:40], P[0]
     chin = P[31]
     brow = brows.mean(0)
@@ -68,7 +70,7 @@ def look(net, im):
     neck = (P[5] + P[6]) / 2 if min(sure[5], sure[6]) > SURE else mid
     side = tall / FACE_TALL
     x = 0.65 * mid[0] + 0.35 * min(max(neck[0], mid[0] - 0.4 * side), mid[0] + 0.4 * side)
-    return way, [float(x), float(mid[1]), side, float(mid[0])]
+    return way, [float(x), float(mid[1]), side, float(mid[0])], big
 
 
 def open_(jobs, weights):
@@ -82,7 +84,7 @@ def open_(jobs, weights):
             im = ImageOps.mirror(im)
         if not j["figure"]:
             im.convert("RGB").save(j["raw"], compress_level=1)
-            said.append({"key": j["key"], "pieces": 0, "dropped": 0, "touches": [], "looks": None, "face": None})
+            said.append({"key": j["key"], "pieces": 0, "dropped": 0, "touches": [], "looks": None, "face": None, "big": None, "across": None})
             continue
         if j["wipe"] is not None:
             im = im.convert("RGBA")
@@ -93,17 +95,20 @@ def open_(jobs, weights):
         im, body, pieces, dropped = clean(im)
         im.save(j["raw"], compress_level=1)
         im.save(j["matte"], compress_level=1)
-        way = face = None
+        way = face = big = None
         if not j["key"].startswith("bust."):
             net = net or ort.InferenceSession(weights, providers=["CPUExecutionProvider"])
-            way, face = look(net, im)
+            way, face, big = look(net, im)
         if j["face"] is not None:
             face = [v * im.width for v in j["face"]]
-        said.append({"key": j["key"], "pieces": pieces, "dropped": dropped, "touches": touches(body), "looks": way, "face": face})
+        across = np.where(body.any(0))[0]
+        said.append({"key": j["key"], "pieces": pieces, "dropped": dropped, "touches": touches(body), "looks": way, "face": face, "big": big, "across": [int(across[0]), int(across[-1])]})
     print(json.dumps(said))
 
 
 def faces(cuts):
+    from scipy import ndimage as ndi
+
     for c in cuts:
         im = Image.open(c["from"]).convert("RGBA")
         x, y, side = c["face"][:3]
@@ -112,6 +117,10 @@ def faces(cuts):
         out = im.transform((n * 2, n * 2), Image.EXTENT, box, Image.BICUBIC).resize((n, n), Image.LANCZOS)
         px = np.asarray(out).copy()
         px[round(CUT_AT * n) :, :, 3] = 0
+        # A hand or a hat's feather that reaches into the square from outside it would float there: he alone stays.
+        lab, _ = ndi.label(px[..., 3] > SOLID, np.ones((3, 3)))
+        him = lab == np.bincount(lab.ravel())[1:].argmax() + 1
+        px[..., 3] = np.where(ndi.binary_dilation(him, iterations=2), px[..., 3], 0)
         Image.fromarray(px).save(c["to"], "WEBP", quality=90, alpha_quality=100, method=6)
 
 
@@ -119,8 +128,10 @@ def light(im, reading):
     """Where the light falls from: how much brighter than what lies about it a point is, against which way it faces."""
     from scipy import ndimage as ndi
 
+    from relief import about
+
     r = np.load(reading)
-    x, y, s = (int(v) for v in r["box"])
+    x, y, s = about(im)
     n = r["n"].astype(np.float32)
     t = n.shape[1]
     ys, xs = np.mgrid[0:t, 0:t]
@@ -130,9 +141,9 @@ def light(im, reading):
     q[ok] = im[py[ok].astype(int), px[ok].astype(int)]
     solid = ndi.binary_erosion(q[..., 3] > 0.95, iterations=2)
     w = solid.astype(np.float32)
-    about = lambda v: v - ndi.gaussian_filter(v * w, 12) / (ndi.gaussian_filter(w, 12) + 1e-6)
-    lum = about(np.log(q[..., :3] @ np.array([0.3, 0.59, 0.11], np.float32) + 0.03))[solid]
-    N = np.stack([about(n[i])[solid] for i in range(3)], 1)
+    round_it = lambda v: v - ndi.gaussian_filter(v * w, 12) / (ndi.gaussian_filter(w, 12) + 1e-6)
+    lum = round_it(np.log(q[..., :3] @ np.array([0.3, 0.59, 0.11], np.float32) + 0.03))[solid]
+    N = np.stack([round_it(n[i])[solid] for i in range(3)], 1)
     good = np.abs(lum) < np.percentile(np.abs(lum), 85)
     right, up, _ = np.linalg.lstsq(N[good], lum[good], rcond=None)[0]
     # The painted set's own reads -0.45 to 0.12 across and 0.26 to 0.59 up.
@@ -147,7 +158,7 @@ def stood(jobs, weights):
     said = []
     for j in jobs:
         im = Image.open(j["painting"]).convert("RGBA")
-        _, face = look(net, im) if j["face"] else (None, None)
+        _, face, _ = look(net, im) if j["face"] else (None, None, None)
         head = None if face is None else [round(face[3] / im.width, 4), round(face[1] / im.height, 4), round(1.1 * FACE_TALL * face[2] / im.height, 4)]
         said.append({"key": j["key"], "light": light(np.asarray(im).astype(np.float32) / 255, j["reading"]), "head": head})
     print(json.dumps(said))
@@ -184,6 +195,7 @@ def sheet(files, to):
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../packages/client/tools/relief"))
     what, jobs, *rest = sys.argv[1:]
     with open(jobs) as f:
         jobs = json.load(f)
