@@ -58,7 +58,7 @@ type ActOneThing = Thing & { readonly hides?: true; readonly opener?: readonly M
 export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   // Two quick wheels and then the big one: 8, 10, 8, 10 a turn alone.
   third_chair: { name: "The Third Chair", role: "regular", nerve: 16, push: 5, cls: "safe", moves: [move("Wheel Round", "club", 4, 2), move("Swivel and Charge", "club", 10)] },
-  // Three little kicks, then a stamp: 6 a turn.
+  // Three little kicks, then a stamp: 6 a turn. What it asks is in mechanics/cage/foes/shoes.ts (2026-12-22).
   shoes: { name: "Left Shoes", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [move("Kick", "club", 2, 3), move("Stamp", "club", 6)] },
   // A tap, two taps, a knock. Alone in its room. More nerve than a shout gets through in two turns, for a turn without a
   // sound brings it in by itself (mechanics/cage/foes/tapper.ts).

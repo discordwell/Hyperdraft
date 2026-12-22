@@ -1,85 +1,81 @@
-// The Kennel Dog (mechanics/cage/foes/kennel_dog.ts): every loud card of his is louder while it is not shut in.
+// The Kennel Dog (mechanics/cage/foes/kennel_dog.ts): every noise of his lands harder on what hears it while it is not
+// shut in, and is no louder for what counts loud cards.
 
 import { describe, expect, it } from "vitest";
-import { legalActions, observe } from "../../../../packages/core/src/index.ts";
-import { KIND_KEYS } from "../../mechanics/cage/cards.ts";
-import { act, cageIn, frightOf, read, thingAt } from "../helpers/cage-fixture.ts";
+import { observe } from "../../../../packages/core/src/index.ts";
+import { cageIn, frightOf, read, thingAt } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
-import { asShown, foeFight, lineOf, playIn, viewOf } from "../helpers/foe-fight.ts";
+import { asShown, foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
 
-const fright = (f: FoeFight, i: number): number => frightOf(f.s, thingAt(f.s, i, f.game), f.game);
+const fright = (f: FoeFight): number[] => f.things.map((_, i) => frightOf(f.s, thingAt(f.s, i, f.game), f.game));
 const landed = (f: FoeFight): number => cageIn(f.s, f.game).sound?.landed ?? 0;
-/** The Loud a card of the hand says it lands with, and the dogs' part of it; undefined where it says only what is printed. */
-const says = (f: FoeFight, card: number): { readonly n: number; readonly louder?: number } | undefined => viewOf(f).now?.[String(f.hand[card])]?.find((a) => a.louder !== undefined);
-const words = (f: FoeFight, card: number): string => {
-  const { screen } = observe(f.game, f.s);
-  return screen.view === "encounter" ? screen.hand.find((c) => c.uid === f.hand[card])!.text : "";
-};
+const hand = (f: FoeFight): number => read(f.s, f.game).enc.piles.hand.length;
 
 describe("the Kennel Dog", () => {
-  it.each([[false, 1], [true, 2]] as const)("makes a loud card louder, 1 and 2 on Hard, and the card says so first (hard %s)", (hard, n) => {
-    const f = foeFight(["kennel_dog", "security"], ["encore", "put_up_bars"], { hard });
-    expect(says(f, 0)).toMatchObject({ n: 3 + n, louder: n });
-    expect(words(f, 0)).toContain(`Loud 3 (${3 + n} now).`);
+  it.each([[false, 1], [true, 2]] as const)("a noise lands 1 harder on everything that hears it, 2 on Hard, and the card is as loud as it says (hard %s)", (hard, n) => {
+    const f = foeFight(["kennel_dog", "monitor"], ["encore", "put_up_bars"], { hard });
     const g = playIn(f, 0);
-    expect([landed(g), fright(g, 0), fright(g, 1)]).toEqual([3 + n, 3 + n, 3 + n]);
+    expect([landed(g), fright(g)]).toEqual([3, [3 + n, 3 + n]]);
     expect(g.signs).toEqual([{ foe: f.things[0], kind: "barks", on: { card: f.hand[0] }, n }]);
-    expect(g.said).toEqual([`The barking makes Encore ${n} louder.`]);
-    // A quiet card stays quiet.
+    expect(g.said).toEqual([`The barking makes the noise of Encore land ${n} harder.`]);
+    const { screen } = observe(f.game, f.s);
+    expect(screen.view === "encounter" ? screen.hand[0]!.text : "").toMatch(/Loud 3\.$/);
+    // A quiet card has no noise to bark along with.
     const quiet = playIn(f, 1);
-    expect([says(f, 1), quiet.signs, fright(quiet, 1)]).toEqual([undefined, [], 0]);
+    expect([quiet.signs, fright(quiet)]).toEqual([[], [0, 0]]);
   });
 
-  it("each adds its own, in the open cage too: three make a Loud 1 card Loud 7 on Hard, said once", () => {
-    const f = foeFight([{ key: "kennel_dog", in: true }, "kennel_dog", "kennel_dog", "security"], ["surprise"], { hard: true });
-    expect(says(f, 0)).toMatchObject({ n: 7, louder: 6 });
+  it("each adds its own, in the open cage too, as Fright and as panic", () => {
+    const f = foeFight([{ key: "kennel_dog", in: true }, "kennel_dog", "kennel_dog", "monitor"], ["surprise"], { hard: true });
+    // Surprise!: 5, and Loud 1.
     const g = playIn(f, 0, 3);
-    expect([landed(g), g.signs]).toEqual([7, [{ foe: f.things[0], kind: "barks", on: { card: f.hand[0] }, n: 6 }]]);
+    expect([fright(g).slice(1), lineOf(g, 0).panic]).toEqual([[7, 7, 12], 7]);
+    expect(g.signs).toEqual([{ foe: f.things[0], kind: "barks", on: { card: f.hand[0] }, n: 6 }]);
+  });
+
+  // Regression (the foes' critic, 2026-12-22): added to the card's Loud, three dogs made every Loud 1 card a Loud 7, and a
+  // deck that is paid for loud cards won Loose Dogs on turn 1.
+  it("a small noise stays small for what is paid for a loud card or a big noise", () => {
+    const row = ["kennel_dog", "kennel_dog", "kennel_dog"] as const;
+    const f = foeFight(row, ["surprise", "lights_out"], { hard: true, trophies: ["popper", "whistle"] });
+    const small = playIn(f, 0, 0);
+    const alone = playIn(foeFight(["monitor"], ["surprise", "lights_out"], { hard: true, trophies: ["popper", "whistle"] }), 0, 0);
+    expect([hand(small), cageIn(small.s, small.game).noise, cageIn(small.s, small.game).bars]).toEqual([hand(alone), 0, cageIn(alone.s, alone.game).bars]);
+    expect(cageIn(playIn(f, 1).s, f.game).noise).toBe(5);
   });
 
   it("one shut in barks no more, with the card that shut it in too", () => {
-    const f = foeFight([{ key: "kennel_dog", in: true }, "kennel_dog", "security"], ["slam", "encore"], { hard: true, bars: 20 });
-    expect([says(f, 0)?.n, says(f, 1)?.n]).toEqual([5, 7]);
+    const f = foeFight([{ key: "kennel_dog", in: true }, "kennel_dog", "monitor"], ["slam"], { hard: true, bars: 20 });
     const g = playIn(f, 0);
-    expect([cageIn(g.s, g.game).cells.length, landed(g), says(g, 1)?.n]).toEqual([1, 5, 5]);
+    // Slam the Door: 4 on everything loose, and Loud 3 that one dog barks along with.
+    expect([cageIn(g.s, g.game).cells.length, frightOf(g.s, thingAt(g.s, 1, g.game), g.game), g.signs[0]!.n]).toEqual([1, 9, 2]);
   });
 
   it("a loud card something hushed stays hushed", () => {
-    const f = playIn(foeFight(["kennel_dog", "security"], ["quiet_set", "encore"]), 0);
-    expect(says(f, 1)).toBeUndefined();
-    const g = playIn(f, 1);
-    expect([landed(g), g.signs]).toEqual([0, []]);
+    const g = playIn(playIn(foeFight(["kennel_dog", "monitor"], ["quiet_set", "encore"]), 0), 1);
+    expect([landed(g), fright(g), g.signs]).toEqual([0, [0, 0], []]);
   });
 
-  it("comes before Louder!, which doubles it with the rest", () => {
-    const f = foeFight(["kennel_dog", "security"], ["encore"], { hard: true, before: (_es, c) => void (c.louder = 1) });
-    expect(says(f, 0)).toMatchObject({ n: 10, louder: 2 });
+  it("neither Louder! nor Spooked doubles the barking", () => {
+    const f = foeFight(["kennel_dog", "monitor"], ["encore"], { hard: true, before: (es, c) => void ((c.louder = 1), c.spooked.push(es.enc.enemies[1]!.uid)) });
+    expect(fright(playIn(f, 0))).toEqual([3 * 2 + 2, 3 * 2 * 2 + 2]);
+  });
+
+  it("what does not hear the noise does not hear the barking, whoever stands in front", () => {
+    expect(fright(playIn(foeFight(["kennel_dog", "quiet", "monitor"], ["encore"], { hard: true }), 0))).toEqual([0, 0, 0]);
+    expect(fright(playIn(foeFight(["quiet", "kennel_dog", "monitor"], ["encore"], { hard: true }), 0))).toEqual([0, 0, 0]);
+  });
+
+  it("with a noise that makes no panic it makes none either", () => {
+    const f = foeFight([{ key: "kennel_dog", in: true }, { key: "monitor", fright: 33 }, "monitor"], [["lights_out", 1]], { hard: true });
     const g = playIn(f, 0);
-    expect([landed(g), g.signs[0]!.n]).toEqual([10, 2]);
+    expect([lineOf(g, 0).panic, lineOf(g, 1).panic, fright(g)[2]]).toEqual([0, 0, 9]);
   });
 
-  it("what a Typewriter types is not raised again", () => {
-    const turn = asShown(playIn(foeFight(["typewriter", "kennel_dog", "security"], ["encore"], { hard: true }), 0));
-    expect(turn.signs).toEqual([expect.objectContaining({ kind: "types", n: 5 })]);
-    expect(fright(turn.after, 2)).toBe(10);
-  });
-
-  it("the number on every card of the game is the one it lands with", () => {
-    let loud = 0;
-    for (const k of KIND_KEYS)
-      for (const tier of [0, 1]) {
-        const f = foeFight(["kennel_dog", "kennel_dog", "security"], [[k, tier], "encore", "duck"], { hard: true });
-        const plays = legalActions(f.game, f.s).filter((l) => l.key.startsWith(`play:${f.hand[0]}`));
-        if (plays.length === 0) continue;
-        const { state } = act(f.s, plays[plays.length - 1]!.key, f.game);
-        const after = read(state, f.game);
-        // One that waits for a choice of his lands after it.
-        if (after.enc.pending !== null) continue;
-        const n = cageIn(state, f.game).sound?.landed;
-        expect([k, tier, says(f, 0)?.n]).toEqual([k, tier, n]);
-        if (n !== undefined) loud += 1;
-      }
-    expect(loud).toBeGreaterThan(60);
+  it("it barks along with what a Typewriter types, once each time", () => {
+    const turn = asShown(playIn(foeFight(["typewriter", "kennel_dog", "monitor"], ["encore"], { hard: true }), 0));
+    expect(turn.signs).toEqual([expect.objectContaining({ kind: "types", n: 3 })]);
+    expect(fright(turn.after)[2]).toBe(10);
   });
 
   it("nerve 20, push 8, a nip of 5 on its first turn, then 5 twice and 11", () => {

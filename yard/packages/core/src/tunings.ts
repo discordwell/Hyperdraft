@@ -183,13 +183,15 @@ export function gameForRun(game: Game, run: Pick<RunState, "tuning">): Game {
  * A state saved under one of the game's retired builds (Game.retired), moved onto the game as it is: the state's own
  * numbers stay (an enemy in a fight keeps its HP, a rolled offer its cards) and every card, relic and enemy still to
  * come is read from the content as it is. Its content hash becomes the game's and the tuning it named goes (the game's
- * own then plays it). Null when the state carries none of the retired hashes, names a tuning other than that hash's,
+ * own then plays it). A game with `anyBuild` takes a state of any other build so. Null when the state is this build's or carries
+ * none of the retired hashes, names a tuning other than that hash's,
  * or names a card or relic the content no longer has, or cannot be shown or played on it: such a save is another
  * build's (the one-tuning check, 2026-12-08: Her Mark renamed the relic four_dollars to float, and a loose save that
  * held it was continued and then threw "unknown relic four_dollars" as it was shown).
  */
 export function continueRetired(game: Game, state: GameState): GameState | null {
-  const was = game.retired?.find((r) => r.contentHash === state.contentHash);
+  if (state.contentHash === contentHash(game.content)) return null;
+  const was = game.retired?.find((r) => r.contentHash === state.contentHash) ?? (game.anyBuild === true ? { name: null } : undefined);
   if (was === undefined || (state.run.tuning ?? null) !== was.name) return null;
   const { tuning: _dropped, ...run } = state.run;
   const moved: GameState = { ...state, contentHash: contentHash(game.content), run: { ...run, ...runTuning(game) } };

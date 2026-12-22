@@ -41,7 +41,7 @@ import { foeAt, foeFalls, foesClose, foesEnter, foesReach, foesShut } from "./fo
 import { atTheDoor } from "./foes/forecast.ts";
 import { pointOf } from "./point.ts";
 import { cagePort, cardInfo, dryPort, moveNamed, quietBlock } from "./port.ts";
-import { applyCardEv, breakBars, canHold, emptyCage, endOfTurn, frightenShort, kitOf, pickLock, pickRunners, shareFloor, turnStartRules, find } from "./rules.ts";
+import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, frightenShort, kitOf, pickLock, pickRunners, shareFloor, turnStartRules, find, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { cageScales } from "./scales.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
@@ -269,14 +269,17 @@ function call(es: EncSim, s: CageState, n: number): void {
 
 /**
  * The things one word of a card acts on: the one it is aimed at, unless a thing's own rule sends the card elsewhere
- * (cage/foes `reaches`; 2026-12-22), on others, on more or on none. Read once a card, as it is aimed, and kept until it is
+ * (cage/foes `reaches`; 2026-12-22), on others, on more or on none, and none it misses (`misses`). Read once a card, as it is aimed, and kept until it is
  * done. A word that is not aimed acts once whatever the aim, as does every word of a card nothing sends on.
  */
 function landsOn(es: EncSim, s: CageState, ev: CageCardEv, card: CardUid, target: EnemyUid | null): readonly (number | null)[] {
   if (ev === "aimed") {
     delete s.lands;
-    const on = target === null || s.foes === undefined ? null : foesReach(pointOf(es, s, card), cardInfo(es, card)!, target);
-    if (on !== null) {
+    if (target === null || s.foes === undefined) return [target];
+    wholeOf(s);
+    const to = foesReach(pointOf(es, s, card), cardInfo(es, card)!, target);
+    const on = (to ?? [target]).filter((uid) => !cardMisses(s, uid));
+    if (to !== null || on.length === 0) {
       s.lands = { card, on };
       const port = cagePort(es, card);
       const at = port.things().find((th) => th.uid === target);

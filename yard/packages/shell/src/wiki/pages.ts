@@ -3,9 +3,13 @@
 // before that, or where no file stands beside the page, the pages of the game's terms (`termPages`), the
 // pages the panel draws then. A thing or a word whose page is not among them has no Wiki control and a click inside its
 // explanation does nothing: never a dead link or an empty page. One for the page, as the tooltips' store is.
+//
+// The file holds some pages back, a later act's foes (registry.ts `LaterPage`): each opens once a run in this browser has
+// come to its act (`reachAct`, wiki/reached.ts), or when the player asks for it by name and then presses to see it
+// (`showHeld`; Panel.tsx).
 
 import type { AskFile, AskPage, CompiledTerms, GameTerms } from "../../../wiki/src/registry.ts";
-import { pageOf } from "../../../wiki/src/registry.ts";
+import { pageOf, pagesAt } from "../../../wiki/src/registry.ts";
 import type { CardFace } from "../game.ts";
 import { askFile } from "./ask.ts";
 import { compiledTerms, termNamed, termPage } from "./terms.ts";
@@ -39,6 +43,35 @@ export function pagesOf(file: AskFile | null, terms: GameTerms | undefined): Pag
   return { ids: new Set(pages.map((p) => p.id)), cards: new Map(pages.filter((p) => p.kind === "card").map((p) => [p.title.toLowerCase(), p.id])) };
 }
 
+/** The furthest act a run in this browser has come to, and the pages pressed open before theirs. */
+let reached = 1;
+let pressed: ReadonlySet<string> = new Set();
+
+/** A wiki file as this player may read it: the pages open to them, and in `later` those still held back. */
+export function openPages(f: AskFile): AskFile {
+  const { pages, held } = pagesAt(f, reached);
+  const shown = held.filter((p) => pressed.has(p.id));
+  const { later: _, ...rest } = f;
+  const later = held.filter((p) => !pressed.has(p.id));
+  return { ...rest, pages: shown.length === 0 ? pages : [...pages, ...shown], ...(later.length === 0 ? {} : { later }) };
+}
+
+/** A run has come to this act: its pages open, and those of the acts before it. */
+export function reachAct(act: number): void {
+  if (!(act > reached)) return;
+  reached = act;
+  emit();
+}
+
+/** How far this player's runs have come. */
+export const actReached = (): number => reached;
+
+/** Opens one page before its act, on the player's own press. */
+export function showHeld(id: string): void {
+  pressed = new Set([...pressed, id]);
+  emit();
+}
+
 let file: AskFile | null = null;
 let asking = false;
 let terms: GameTerms | undefined;
@@ -47,7 +80,7 @@ let now: Pages = NONE;
 const listeners = new Set<() => void>();
 
 function emit(): void {
-  now = pagesOf(file, terms);
+  now = pagesOf(file === null ? null : openPages(file), terms);
   for (const l of [...listeners]) l();
 }
 
@@ -109,13 +142,15 @@ export function setThingPages(next: ((title: string) => string | null) | undefin
 /** The page of the thing a tooltip's title names: the term it names whole, else what the game says of it; null for none. */
 export const thingPageNamed = (word: string): string | null => termPageNamed(word) ?? thingPage?.(word) ?? null;
 
-/** Forgets the file and the terms, for tests. */
+/** Forgets the file, the terms and how far the player has come, for tests. */
 export function forgetPages(): void {
   file = null;
   asking = false;
   terms = undefined;
   title = undefined;
   thingPage = undefined;
+  reached = 1;
+  pressed = new Set();
   now = NONE;
 }
 

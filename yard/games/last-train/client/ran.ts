@@ -11,5 +11,5 @@ export const runSaid: NonNullable<GameClient<Shape>["runSaid"]> = (o, end) => {
   return { where: `on day ${day} of ${actSaid(act)}`, by: end === null ? null : whatBeat(end.shown as readonly LogEntry[], end.before.inner) };
 };
 
-/** The main control of an ending, before the difficulty it starts: "Ride again, on Hard". */
-export const AGAIN = "Ride again";
+/** The main control of an ending, before the difficulty it starts, in Daisy's own words on the page of a run lost: "Take it again, on Hard". */
+export const AGAIN = "Take it again";

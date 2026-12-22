@@ -97,7 +97,6 @@ export function setFree(s: TrainState, n: number): void {
     return m === null ? [] : [at(m)];
   });
   s.turn.third = list(s.turn.third);
-  s.turn.named = list(s.turn.named);
   s.flatcars -= taken.size;
 }
 
@@ -183,7 +182,7 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
     on: "fight",
     read: (_es, s) => s.drag,
     set: (_es, s, n) => void (s.drag = whole(n)),
-    says: "How many cars at the back won't fire until I open her up.",
+    says: "How many carriages at the back won't activate until I open her up.",
     claims: {
       // Open Her Up's highball from the hand clears it too. The cars it stops are, in play, Block the next turn lacks
       // (costs); a stopped car that would fell a foe (keeps) and the counts its cars move (count) showed in one fight of
@@ -196,11 +195,11 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
   },
   {
     id: "free",
-    name: "free flatcars",
+    name: "empty carriages",
     on: "fight",
     read: (_es, s) => freeFlatcars(s),
     set: (_es, s, n) => setFree(s, n),
-    says: "Room on the train. Every Pick-up brings a flatcar.",
+    says: "Room on the train. Every Pick-up brings a carriage.",
     claims: {
       // Taken away, a laid card does not couple: its first fire's hit (hurts) and its first fire's Block (guards, in 31 of
       // 44 plain fights). Another count moved (count) in none of the plain runs: not claimed.
@@ -215,7 +214,7 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
   },
   {
     id: "repeats",
-    name: "repeat fires this pass",
+    name: "repeats this pass",
     on: "fight",
     read: (_es, s) => s.run.repeats,
     set: (_es, s, n) => {
@@ -223,7 +222,7 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
       s.turn.repeats = Math.max(0, s.turn.repeats + to - s.run.repeats);
       s.run.repeats = to;
     },
-    says: "How many times my cars went round again.",
+    says: "How many times my carriages went round again.",
     claims: {
       // Each run starts its tally afresh, so taken away between plays it moves nothing at the next turn's start: a played
       // Flywheel reads it (hurts, as a card is played) and nothing else did in play.
@@ -262,7 +261,7 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
     on: "foe",
     read: (es, s) => onFoe(es, "hook", s.hook.length),
     set: (es, s, n, foe) => setHook(es, s, n, foe),
-    says: "The cars the Hangman's hook took: each one makes his engine hit harder.",
+    says: "The carriages the Hangman's hook took: each one makes his engine hit harder.",
     // The run's hits land on the engine first (10.1, its place in the room), so a played attack fells the hook car and
     // drops what it holds. Taken away, its cards are in the discard pile, so the copies part at the turn's end: the
     // engine hits for less (costs) and the cards come round in the hand (hand).
@@ -299,11 +298,11 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
   },
   {
     id: "hardest",
-    name: "the hardest car's damage last pass",
+    name: "the hardest carriage's damage last pass",
     on: "fight",
     read: (es, s) => (devilStands(es) ? hardest(s) : 0),
     set: (_es, s, n) => setHardest(s, n),
-    says: "What my hardest-hitting car did last pass: the Devil reaches for that one.",
+    says: "What my hardest-hitting carriage did last pass: the Devil reaches for that one.",
     // The Devil's Reach is made with it or without it (taken away, he pulls the front car): what changes is which car
     // goes, and so what the next run makes (count, in the foes' turn, where the copies part).
     claims: {
