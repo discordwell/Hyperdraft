@@ -72,7 +72,7 @@ export type EndOffer = {
   readonly out: readonly number[];
   /** Those of `caught` and `out` that are loose now and walk into the cage by themselves before the door is judged (the Thing in the Wall). By uid. */
   readonly walksIn: readonly number[];
-  /** The door clears the room: the fight is won at the press. */
+  /** The door clears the room: the fight is won at the press, and nothing hits him first (mechanics/cage/foes `last`). */
   readonly clears: boolean;
   /**
    * The things' hits on him after this end: all of it, what gets past his Block, and whether a part cannot be known; and
