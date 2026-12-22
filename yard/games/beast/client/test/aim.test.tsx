@@ -159,8 +159,8 @@ const oneThing = (): BeastState => fightOf("tenant", ["surprise", "duck", "put_u
 /** The guards' room: two Night Guards. */
 const twoThings = (): BeastState => fightOf("guards", ["surprise", "duck", "put_up_bars", "surprise", "hello"]);
 
-function boxAt(w: number, h: number): DesignBox {
-  const b = boxFor({ w, h });
+function boxAt(w: number, h: number, form: "desk" | "phone" = "desk"): DesignBox {
+  const b = boxFor({ w, h }, form);
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return b.box;
 }
@@ -432,7 +432,7 @@ describe("a click or a tap never spends a card", () => {
     const s = oneThing();
     const [moth] = thingsOf(s, "moth");
     const card = cardIn(s, k);
-    const phone = boxAt(712, 300);
+    const phone = boxAt(712, 300, "phone");
     const t = table(s, phone);
     const tab = `[data-hand-card="${card}"][data-tab=""]`;
     for (const times of [1, 2, 3, 4]) {

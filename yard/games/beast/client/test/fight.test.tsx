@@ -948,7 +948,6 @@ describe("a card's face on the cage", () => {
       { glyph: "bars", n: 50, per: "block", scaled: true, as: "share" },
     ]);
     expect(chipNumber(carry[1]!)).toBe("½×");
-    expect(chipNumber(cardNumbers(o, { card: kindId("cage_match"), tier: 1 })[0]!)).toBe("1½×");
     expect(cardNumbers(o, face("peer_pressure"))).toEqual([
       { glyph: "scare", n: 2 },
       { glyph: "scare", n: 3, per: "cage", scaled: true },

@@ -122,9 +122,9 @@ const checked = new WeakMap<Content, readonly string[]>();
 /**
  * What is wrong with the economy's ranges and the shop's own cards (LN538, LN540), each in a sentence; none for content
  * that states neither. A fight's gold by tier: whole, 0 or more, a range's least no more than its most and its values
- * no more than one roll draws from. The second shelf: a whole number of cards, priced by a mark-up or by a table (one,
- * not both or neither) of whole numbers of 0 or more, the table's every rarity given. A card only the shop sells: a
- * card with a reward's rarity (common, uncommon or rare), so it has odds and a price; never named where a list of cards
+ * no more than one roll draws from. What a passed card pays: health and gold, each whole and 0 or more. The second
+ * shelf: a whole number of cards, priced by a mark-up or by a table (one, not both or neither) of whole numbers of 0 or
+ * more, the table's every rarity given. A card only the shop sells: a card with a reward's rarity (common, uncommon or rare), so it has odds and a price; never named where a list of cards
  * is offered or given (the run's first choice, a prize stop's stated cards, the decks' powers, the starting deck), since
  * only the shop sells it. A run checks its content as it starts (new-run.ts `initialRun`), once for each content.
  */
@@ -134,6 +134,7 @@ export function economyFaults(content: Content): readonly string[] {
   const eco = content.economy;
   const out: string[] = [];
   for (const tier of ["normal", "elite", "boss"] as const) out.push(...goldFaults(`economy.gold.${tier}`, eco.gold[tier]));
+  if (eco.passPays !== undefined) for (const k of ["health", "gold"] as const) out.push(...wholeFaults(`economy.passPays.${k}`, eco.passPays[k]));
   const second = eco.fence.secondShelf;
   if (second !== undefined) {
     out.push(...wholeFaults("economy.fence.secondShelf.cards", second.cards));
@@ -154,6 +155,7 @@ export function economyFaults(content: Content): readonly string[] {
     for (const c of list ?? []) if (fenceOnly.has(c)) out.push(`${at} offers ${c}, which only the shop sells`);
   };
   offered("firstChoice.cards", content.firstChoice?.cards);
+  for (const [card, partners] of Object.entries(content.firstChoice?.partners ?? {})) offered(`firstChoice.partners.${card}`, partners.map((p) => p.card));
   offered("economy.powers", eco.powers);
   for (const [kind, def] of Object.entries(content.map?.kinds ?? {})) if (def.does.does === "prize") offered(`map.kinds.${kind}`, def.does.cards);
   for (const c of new Set(content.starterDeck)) if (fenceOnly.has(c)) out.push(`starterDeck holds ${c}, which only the shop sells`);

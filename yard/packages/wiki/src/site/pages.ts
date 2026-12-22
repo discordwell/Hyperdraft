@@ -5,8 +5,8 @@
 // line that tells how a game's run works is the game's own (own.ts), and a
 // fight, health and a card that stays in play are named by its words table.
 
-import type { EnemyDef } from "@yard/core";
-import { andList, caseSlots, hasEnergyPool, pluralOf, relicWord, wordsOf } from "@yard/core";
+import type { CardId, EnemyDef } from "@yard/core";
+import { andList, caseSlots, hasEnergyPool, orList, pluralOf, relicWord, wordsOf } from "@yard/core";
 import type { Part, Sentence } from "../behaviour.ts";
 import { plainSentence, traitLines } from "../behaviour.ts";
 import type { CaseFacts, FlagFacts } from "../cases.ts";
@@ -342,16 +342,25 @@ export const STARTER_PATH = "starter.html";
 
 /**
  * The cards a run's first choice offers (content `FirstChoice`), as the starter deck's page says them: when it comes, how
- * many it offers, and which cards it offers them from; none for a game whose run opens on no choice of cards.
+ * many it offers, which cards it offers them from, and the partners each may come with; none for a game whose run opens
+ * on no choice of cards.
  */
 function firstChoiceLine(model: Model): string[] {
   const first = model.game.content.firstChoice;
-  const names = (first?.cards ?? []).flatMap((id) => model.game.content.cards[id]?.name ?? []);
+  const nameOf = (id: CardId): string[] => [model.game.content.cards[id]?.name ?? []].flat();
+  const cards = first?.cards ?? [];
+  const names = cards.flatMap(nameOf);
   if (first === undefined || names.length === 0) return [];
   const fight = wordsOf(model.game).fight;
   const when = first.at === "start" ? `Before the first ${fight}` : `After the first ${fight} is won`;
   const offered = first.draw === undefined || first.draw >= names.length ? "these cards" : `${first.draw} of these cards`;
-  return [`${when}, you are offered ${offered} and may add one to your deck: ${andList(names)}.`];
+  const line = `${when}, you are offered ${offered} and may add one to your deck: ${andList(names)}.`;
+  const pairs = cards.flatMap((id) => {
+    const partners = (first.partners?.[id] ?? []).flatMap((p) => nameOf(p.card));
+    return partners.length === 0 ? [] : [`${nameOf(id).join("")} with ${orList(partners)}`];
+  });
+  if (pairs.length === 0) return [line];
+  return [line, `Each comes with a partner, and you add both: ${pairs.join("; ")}.`];
 }
 
 /**

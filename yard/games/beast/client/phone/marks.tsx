@@ -38,8 +38,8 @@ type BlockWords = Parameters<typeof BLOCK_TIP>[1];
  * A thing's chips in the desk's order (cage.tsx `ThingLine`): its Block, "in your cage", its push by its class's mark,
  * Cornered with the times it got out, its marks (Spooked, a prize, Hiding), its statuses (Starstruck, the Counting Man's
  * count), and while a card is held the card's pick and, last and so nearest the thing, what the card would make of it
- * (cage.tsx `breakPreview`): an exact break, the panic it adds, or the panic a calm leaves. The Fright alone is the
- * line's own dashed number.
+ * (cage.tsx `breakPreview`): an exact break, the panic it adds, the panic a calm leaves, or the push it leaves. The Fright alone
+ * is the line's own dashed number.
  */
 export function lineChips(x: CageThing, e: Pick<EnemyView, "block" | "statuses"> | null, block: BlockWords, pick: CardPick | null, preview: PlayPreview["things"][string] | null, calming = false): readonly LineChip[] {
   const fig = thingFigure(x.uid);
@@ -63,6 +63,7 @@ export function lineChips(x: CageThing, e: Pick<EnemyView, "block" | "statuses">
     const attrs = { "data-preview": "", ...(preview.inCage && !x.inCage ? { "data-runs-in": fig } : {}) };
     if (told.mark === "exact") out.push({ key: "forecast", glyph: "exact", n: null, tip, attrs, tone: "exact" });
     else if (told.mark === "panic") out.push({ key: "forecast", glyph: "panic", n: `+${told.added}`, tip, attrs, field: VALUE.panicAdded(fig), tone: "warn" });
+    else if (told.mark === "push") out.push({ key: "forecast", glyph: CLASS_GLYPH[x.cls], n: `→${preview.push}`, tip, attrs });
     else out.push({ key: "forecast", glyph: "calm", n: preview.panic, tip, attrs, field: VALUE.panicAfter(fig) });
   }
   return out;

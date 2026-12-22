@@ -9,7 +9,7 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { CardUid, EffectSource, EncSim, EnemyState, EnemyUid, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, changeStacks, computeHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, healEnemy, hesitate, hitFactors, loseBlock, loseHp, statusTableOf, toExhausted } from "../../../../packages/core/src/index.ts";
+import { addBlock, changeStacks, computeHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, healEnemy, hesitate, hitFactors, loseBlock, loseHp, statusTableOf, toExhausted, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
@@ -90,7 +90,7 @@ export function cardInfo(es: EncSim, card: CardUid | null): CardInfo | null {
   if (def.type === "junk") return { uid: card, kind: def.id, usedUp: false, aimed: false };
   const tier = es.run.deck[card]?.tier ?? 0;
   const face = tier > 0 ? def.upgraded : def.base;
-  return { uid: card, kind: def.id, usedUp: face.keywords.includes("exhaust"), aimed: def.type === "attack" };
+  return { uid: card, kind: def.id, usedUp: face.keywords.includes("exhaust") || usedUpAsPlayed(es, card), aimed: def.type === "attack" };
 }
 
 /**
@@ -180,6 +180,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
       const e = find(uid);
       touch(e !== undefined && n > 0 && stacksOf(e, COUNTED) > 0);
     },
+    useUpCard: () => touch(true),
     blockNow: real.blockNow,
     loseBlock: (n) => {
       const took = Math.min(Math.max(0, n), real.blockNow());
@@ -283,6 +284,10 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     uncount: (uid, n) => {
       const e = find(uid);
       if (e !== undefined && n > 0) setStacks(uid, COUNTED, Math.max(0, stacksOf(e, COUNTED) - n));
+    },
+    // Only while it resolves: a card's words never run but in its play.
+    useUpCard: () => {
+      if (card !== null && es.enc.piles.resolving === card) useUpAsPlayed(es, card);
     },
     blockNow: () => es.enc.player.block,
     loseBlock: (n) => (n > 0 ? loseBlock(es, PLAYER, n) : 0),
