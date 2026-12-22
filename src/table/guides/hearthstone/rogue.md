@@ -10,9 +10,9 @@ Your power is the engine: for 1 mana a stone comes back to your hand and you may
 
 ## What to keep
 
-Ashborn Falconer, Throwing Stars, and Out of the Dark to burn. Put Twin Knives, Ring of Blades and Silent Visitor back: matches begun with one of them were won 10 to 12 times less often in 100, because there is nothing yet to use it on.
+Out of the Dark, to burn (7 more matches won in 100), and The Lone Shadow. Put Quick Hands and Smoke Bomb back (7 fewer each): there is nothing yet to use them on.
 
-Do not burn Silent Visitor first either. Red Sky Dragon waits for the turn when its 2 damage kills something; then take it back with your power, and burn it again.
+Do not burn Silent Visitor first. Red Sky Dragon waits for the turn when its 2 damage kills something; then take it back with your power, and burn it again.
 
 ## Lines
 
@@ -24,5 +24,5 @@ Do not burn Silent Visitor first either. Red Sky Dragon waits for the turn when 
 
 ## Traps
 
-- The clock is against you: matches that end within seven turns each you win six in ten, those of ten turns each and more three in ten. Hit the hero whenever the trade is not clearly good.
+- The clock is against you: matches that end within seven turns each you win six in ten, those of ten turns each and more one in four. Hit the hero whenever the trade is not clearly good.
 - Do not take back more than you can play in the turn: each one is a mana less.

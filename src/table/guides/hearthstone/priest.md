@@ -2,7 +2,7 @@
 
 Whatever they burn is yours to use, and your healing hurts them.
 
-Stay alive: matches of ten turns each and more you win seven times in ten, those that end within seven only two.
+Stay alive: matches of ten turns each and more you win seven times in ten, those that end within seven only one in three.
 
 Read their hearth every turn: it is your second hand. Early, Ash Reader copies the best card there, Bell Ringer draws a card with each minion you heal, Burning Prayer and Cellar Scorpion hold the table. Smoke Drinker grows with every card either of you burns: against a deck that burns two a turn he is your best early minion.
 
@@ -12,9 +12,9 @@ Late, Morning Star, The Whisper and Speaker for the Ashes win the matches they a
 
 ## What to keep
 
-Nothing in particular: no card made more than 6 matches in 100 of difference here. Take the cheap ones, Bell Ringer first.
+Nothing in particular: no card made a clear difference here. Take the cheap ones, Smoke Drinker first.
 
-Mercy Turned is a good first burn.
+Burn something dear first: The Whisper or Morning Star.
 
 ## Lines
 
