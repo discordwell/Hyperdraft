@@ -10,7 +10,7 @@ import { FIGHT_SPECS } from "../content/fights.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { ahead } from "../mechanics/fall/ahead.ts";
-import { kinBlocks, shownStrikes } from "../mechanics/fall/block.ts";
+import { kinBlocks, strikesOn } from "../mechanics/fall/block.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
 import { leftOf } from "../mechanics/fall/floor.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
@@ -58,7 +58,8 @@ function someOrders(g: Game, s: GameState, roll: (n: number) => number): string 
 
 /** With nobody in the way each strike lands as the number over it, while Maren has the health for it. */
 function numbersHold(at: string, s: GameState): void {
-  const strikes = shownStrikes(read(game, s));
+  const es = read(game, s);
+  const strikes = strikesOn(es, fallOf(es)!, []);
   const idle = ahead(game, s, { t: "endTurn", payload: "" })!;
   // A Beckon puts somebody in its way; one that is Dazzled or stung as her turn ends, or that a card dropped then makes miss, strikes for less or not at all.
   if (idle.unknown.draws > 0 || strikes.some((x) => x.hidden === true || x.flags.includes("beckon")) || idle.told.some((t) => t.ev === "dazzle" || t.ev === "missed" || (t.ev === "stung" && t.who !== undefined && "e" in t.who)) || read(game, idle.after).enc.outcome === "victory") return;
