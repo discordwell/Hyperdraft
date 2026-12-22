@@ -65,7 +65,7 @@ function bodies(id: string, idle: boolean): string[] {
 
 /**
  * Who stands in a scene as it is drawn (`who`): the bystanders, Augie and the foes in their own bodies, whoever waits to
- * come in, and the faces. `light`: the reliefs they are lit by, which come once everybody stands.
+ * come in, and the faces. `light`: the reliefs a body or a painting is lit by, which come once everybody stands.
  */
 function whoStands(enc: EncounterView): { readonly who: readonly string[]; readonly light: readonly string[] } {
   const { people, waiting } = enc.stage;

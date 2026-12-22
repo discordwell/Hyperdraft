@@ -41,6 +41,7 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   ending: "silent",
   leadArrived: "silent",
   leadGone: "silent",
+  relicWorn: "silent",
   told: "silent",
   flag: "silent",
   // Parts of the engine this game does not use.

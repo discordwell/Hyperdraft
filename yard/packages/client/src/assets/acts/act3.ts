@@ -128,6 +128,8 @@ export const act3Look: ActLook = {
     the_man_at_the_gate: "lamplighter",
     old_tuesday: "ragpicker",
     the_colonel: "captain_royce",
+    mrs_van_alst: "nightbird",
+    mr_thorne: "precinct_dick",
     the_widow: "mrs_van_alst",
     the_typist: "agnes_bloor",
     the_banker: "bookkeeper",

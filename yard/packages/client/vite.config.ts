@@ -15,6 +15,7 @@ import type { HomeFile } from "../shell/node/icons.ts";
 import { homeScreenFiles, homeScreenTags } from "../shell/node/icons.ts";
 import { withWaitingPage } from "../shell/node/waiting.ts";
 import { carriesItsFiles } from "./scripts/carry.ts";
+import { weighsFirstScene } from "./scripts/first-scene.ts";
 import { bodyOutlines, madeBodies } from "./scripts/made-bodies.ts";
 import { skin } from "./src/shared/theme/skin.ts";
 
@@ -145,15 +146,17 @@ function titleFace(): Plugin {
 /** The dev server has no build to cut the page's tables: the bodies and their outlines go in whole (src/shared/assets/known.ts). */
 const inDev = async (): Promise<Record<string, string>> => ({ __BODIES__: JSON.stringify(madeBodies()), __OUTLINES__: JSON.stringify(await bodyOutlines()) });
 
+const carries = carriesItsFiles(PUBLIC, OUT);
+
 export default defineConfig(async ({ command }) => ({
   base: "./",
-  plugins: [react(), carriesItsFiles(PUBLIC, OUT), wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace()],
+  plugins: [react(), carries, wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace(), weighsFirstScene(PUBLIC, carries.opens)],
   define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()), ...(command === "serve" ? await inDev() : {}) },
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },
   build: {
     // The rules, the content and the protocol are plain modules: one a script does not use goes with the part that does.
-    rolldownOptions: { treeshake: { moduleSideEffects: [{ test: /packages\/(core|content-noir|mechanics|protocol)\/src\//, sideEffects: false }] } },
+    rolldownOptions: { treeshake: { moduleSideEffects: [{ test: /packages\/(core|content-noir|mechanics|protocol|wiki)\/src\/|games\/four-dollars\/wiki\//, sideEffects: false }] } },
     outDir: "dist",
     target: "es2023",
     sourcemap: true,

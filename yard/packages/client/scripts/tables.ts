@@ -2,9 +2,9 @@
 // page's script, so its first scene weighs the same however many paintings come; the rest is a script of its own that
 // comes behind it. Which pictures the opening's are is the client's to say (src/shared/assets/next.ts `openingKeys`).
 //
-//   node scripts/tables.ts < {"hashes": …, "manifest": …} > {"first": …, "rest": …}
+//   node scripts/tables.ts < {"hashes": …, "manifest": …} > {"first": …, "rest": …, "opens": …}
 //
-// A process of its own: the client's modules read the lists of bodies as they load.
+// `opens` is the pictures of the scene a first run opens on. A process of its own: the client's modules read the lists of bodies as they load.
 
 import { readFileSync } from "node:fs";
 import { noir } from "@yard/content-noir";
@@ -17,7 +17,7 @@ const { hashes, manifest, real } = JSON.parse(readFileSync(0, "utf8")) as { hash
 Object.assign(globalThis, { __BODIES__: madeBodies(), __OUTLINES__: await bodyOutlines() });
 const { KNOWN } = await import("../src/shared/assets/known.ts");
 const { catalogRow, initAssets, paintedFile } = await import("../src/shared/assets/resolve.ts");
-const { openingCases, openingKeys } = await import("../src/shared/assets/next.ts");
+const { openingCases, openingKeys, sceneKeys } = await import("../src/shared/assets/next.ts");
 await initAssets(noir.content, async () => ({ style: "", source: null, real, standins: {} }), async () => manifest);
 
 /** Whose picture a name is: every pose of a figure is his, and a small copy is its painting's. */
@@ -51,4 +51,4 @@ const half = (i: 0 | 1): Tables => {
   const own = art === null ? null : { ...(i === 0 ? more : { hub }), characters: art.characters[i], people: art.people[i], backgrounds: art.backgrounds[i] };
   return { hashes: h[i], manifest: own, tiny: tiny[i], shapes: shapes[i], outlines: outlines[i], made: made[i], poses: poses[i], people: people[i], faces: faces[i], bodies: bodies[i], cases: i === 0 ? openingCases(noir.content) : null };
 };
-process.stdout.write(JSON.stringify({ first: half(0), rest: half(1) }));
+process.stdout.write(JSON.stringify({ first: half(0), rest: half(1), opens: sceneKeys(noir.content, noir.content.acts[0].coldOpens[0]).opens }));

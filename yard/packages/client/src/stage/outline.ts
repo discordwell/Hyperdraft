@@ -1,6 +1,6 @@
 // The outline somebody waits in until his body has come: a dark shape cut from his own body, so on a slow line the first
 // seconds of a fight show the people who are in it and nobody else. The build traces one from every body that stands
-// (scripts/made-bodies.ts) and writes them into the page, a hundred or two bytes each.
+// (scripts/made-bodies.ts) and writes them into the page, a hundred or two bytes each (made.ts).
 
 /** A closed line, in his painting's pixels from its top left, x then y. */
 export type Loop = readonly (readonly [number, number])[];

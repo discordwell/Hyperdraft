@@ -65,17 +65,18 @@ export function carried(dir: string): Carried {
 
 const TABLES = fileURLToPath(new URL("tables.ts", import.meta.url));
 
-/** The bundler's part: the tables into the page, the files into the build. */
-export function carriesItsFiles(dir: string, out: string): Plugin {
+/** The bundler's part: the tables into the page, the files into the build. `opens`: the pictures of a first run's first scene. */
+export function carriesItsFiles(dir: string, out: string): Plugin & { readonly opens: () => readonly string[] } {
   let it: Carried | null = null;
   const read = (): Carried => (it ??= carried(dir));
-  let cut: { readonly first: Tables; readonly rest: Tables } | null = null;
+  let cut: { readonly first: Tables; readonly rest: Tables; readonly opens: readonly string[] } | null = null;
   const tables = () => {
     const { hashes, manifest, real } = read();
     return (cut ??= JSON.parse(execFileSync(process.execPath, [TABLES], { input: JSON.stringify({ hashes, manifest, real }), encoding: "utf8", maxBuffer: 64 << 20, stdio: ["pipe", "pipe", "inherit"] })) as NonNullable<typeof cut>);
   };
   return {
     name: "yard-carry",
+    opens: () => tables().opens,
     apply: "build",
     config: () => ({ build: { copyPublicDir: false } }),
     transform: {
