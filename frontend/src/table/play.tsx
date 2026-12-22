@@ -26,6 +26,17 @@ const UPWARD = 2.2; // how far a finger may go aside for each pixel up and still
 const TWICE_MS = 350; // two clicks closer than this are one act
 const BESIDE = 'Choose what it goes for, or put it back';
 
+/** Where a finger came down in the hand, on which card, and its way from there. */
+interface Way {
+  from: string | null;
+  points: { x: number; y: number }[];
+}
+/** Whether a finger went from the first point to the last without a turn: no point lies off the line between them. */
+function straight(points: Way['points']): boolean {
+  const a = points[0], b = points[points.length - 1], far = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  return points.every((p) => Math.abs((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / far < 14);
+}
+
 const letGo = (was: Grip | null): Grip => (was === 'drag' || was === null ? 'click' : was);
 const NOTHING: Hold = { source: null, picked: [] };
 
@@ -72,7 +83,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   /** The one pointer that acts, from press to release: another finger does not let go of what this one holds. */
   const acting = useRef<number | null>(null);
   /** What the pointer went down on. It outlives a new board: a card is often pulled before the last move has come back. */
-  const pressed = useRef<{ id: string | null; target: Element; x: number; y: number; touch: boolean; slid: boolean; hand: boolean; at: number; told?: boolean } | null>(null);
+  const pressed = useRef<{ id: string | null; target: Element; x: number; y: number; touch: boolean; slid: boolean; hand: boolean; at: number; told?: boolean; way: Way } | null>(null);
   const els = useRef(new Map<string, HTMLElement>());
   const binders = useRef(new Map<string, (el: HTMLElement | null) => void>());
 
@@ -438,7 +449,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (target.closest('button, a, input, select, [data-own-touch]')) return;
       acting.current = e.pointerId;
       const id = dataset(target, 'thing');
-      const press = pressed.current = { id, target, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(target, 'hand') !== null, at: e.timeStamp };
+      const press = pressed.current = { id, target, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(target, 'hand') !== null, at: e.timeStamp, way: { from: id, points: [{ x: e.clientX, y: e.clientY }] } };
       // A touch keeps its element until it ends; the element under it is asked for by point instead.
       if (touch && target.hasPointerCapture?.(e.pointerId)) target.releasePointerCapture(e.pointerId);
       clearTimeout(timer);
@@ -465,7 +476,16 @@ export function PlayProvider({ game, table, children, strip, over }: {
       clearTimeout(timer);
       if (s.by === 'drag' && s.table.yours && !s.sent) return; // else what is held is the last move's
       // On a phone a finger slides along the hand to look through it, and up out of it, even at a flat angle, to take the card.
-      const sliding = press.touch && press.hand && Math.abs(dx) > -dy * UPWARD;
+      // However it went, once it is out of the hand it has one: the card it came from in a straight line, or else the one it had come to.
+      if (press.touch && press.hand) press.way.points.push({ x, y });
+      const top = els.current.get('hand')?.getBoundingClientRect().top;
+      const out = dy < 0 && top !== undefined && y < top - SLACK;
+      if (press.touch && press.hand && out && press.slid && !s.hold) {
+        if (straight(press.way.points)) Object.assign(press, { id: press.way.from, ...press.way.points[0] });
+        press.slid = false;
+        setRaised(null);
+      }
+      const sliding = press.touch && press.hand && !out && Math.abs(dx) > -dy * UPWARD;
       if (sliding) {
         press.slid = true;
         const over = dataset(document.elementFromPoint(x, y), 'thing');

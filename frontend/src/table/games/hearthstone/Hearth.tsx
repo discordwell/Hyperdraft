@@ -21,14 +21,17 @@ function shining(side: Side, now: boolean): number {
 
 export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; layout: Layout }) {
   const trough = layout.trough[who];
-  const { zone, card: find, preview, board } = usePlay<Hearthstone>();
+  const { zone, card: find, preview, board, hold, note } = usePlay<Hearthstone>();
   const k = useScale(), now = board.active === who, stones = zone(`${who}.hearth`);
   const later = preview?.board as Hearthstone | undefined, then = later && typeof later[who]?.mana === 'number' ? later[who] : undefined;
   const lit = shining(side, now), stays = then && now ? shining(then, true) : lit;
   const middles = useMemo(() => beds(trough, side.stones_max), [trough, side.stones_max]);
-  const [bw, bh] = trough.bed, dark = now ? side.dim_now : 0, falls = side.dim_next || (then?.dim_next ?? 0);
+  const [bw, bh] = trough.bed, dark = now ? side.dim_now : 0, falls = side.dim_next || (then?.dim_next ?? 0), drawn = side.next_turn_draw_takes;
   const down = new Set([...side.face_down, ...(then && Array.isArray(then.face_down) ? then.face_down : [])]);
   const open = who === 'you' && now && board.phase === 'main' && side.burns_left > 0;
+  // One card a turn goes in or out: after it, or with it held, no stone has a price.
+  const shut = who === 'you' && now && board.ask?.into !== 'hand' && (side.tended || then?.tended === true);
+  const maybe = (id: string) => !hold && note(['A trap, face down. It may be:', ...side.traps_unseen.map((t) => `${t.name}${t.left > 1 ? ` (${t.left} left)` : ''}: ${t.text}`)].join('\n'), `thing:${id}`);
   const inside = (
     <>
       <Lit className="hs-trough-glass" job={troughJob(layout, who, k, side.stones_max)} />
@@ -41,12 +44,14 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
             data-lit={i < lit && i < stays || s.ghost ? '' : undefined} data-spends={i < lit && i >= stays ? '' : undefined}
             data-dim={dark && i >= side.stones - dark ? '' : undefined} data-falls={!now || !falls ? undefined : i >= stones.length - falls ? '' : undefined}
             data-down={down.has(s.id) ? '' : undefined} label={card?.name ?? 'A trap, face down'}
+            {...(card ? {} : { onClick: () => maybe(s.id), onPointerEnter: (e) => e.pointerType === 'mouse' && maybe(s.id), onPointerLeave: (e) => e.pointerType === 'mouse' && !hold && note(null) })}
           >
             {card ? <Pane art={card.art} shape="stone" edge={who === 'you' ? 'warm' : 'cool'} size={trough.bed} />
               : <Lit job={{ what: 'blind', shape: 'stone', edge: 'cool', w: Math.round(bw * k), h: Math.round(bh * k) }} />}
             {card && down.has(s.id) && <span className="hs-grille" />}
+            {i < drawn && !s.ghost && <i className="hs-drawn" title="The next draw takes it back"><Mark sign="back" /></i>}
             {card?.glow != null && <span className="hs-lamp"><Mark sign="lamp" /></span>}
-            {card && card.trap === null && <Gem kind="mana" of={`${s.id}.cost`} good="down" floats={false} className="hs-price" label="Taken back it costs" />}
+            {card && card.trap === null && <Gem kind="mana" of={`${s.id}.cost`} good="down" floats={false} className={`hs-price ${shut ? 'hs-shut' : ''}`} label="Taken back it costs" />}
           </Thing>
         );
       })}
@@ -79,8 +84,9 @@ export function Fire() {
 export function Kiln({ side, layout }: { side: Side; layout: Layout }) {
   const { board, hold, aim, note, open, preview } = usePlay<Hearthstone>();
   const { w, h } = layout.kiln, got = useBaked(kiln(layout, useScale()));
-  const mine = board.active === 'you' && board.phase === 'main', takes = mine && side.burns_left > 0;
-  const after = (preview?.board as Hearthstone | undefined)?.you?.burns_left, left = mine ? side.burns_left : 0;
+  const mine = board.active === 'you' && board.phase === 'main', asked = board.ask?.by === 'you' ? board.ask : null;
+  const takes = mine && (asked ? asked.into === 'hearth' : side.burns_left > 0);
+  const after = (preview?.board as Hearthstone | undefined)?.you?.burns_left, left = !mine ? 0 : asked?.into === 'hearth' ? 1 : side.burns_left;
   // It flares when it has taken something.
   const [flares, flare] = useState(false), held = useRef(side.hearth.length);
   useEffect(() => {
@@ -92,7 +98,7 @@ export function Kiln({ side, layout }: { side: Side; layout: Layout }) {
     return () => clearTimeout(timer);
   }, [side.hearth.length]);
   const roars = flares || (aim === 'place:hearth' && open('place:hearth')), sinks = !roars && typeof after === 'number' && after < 1;
-  const tell = () => !hold && note([takes ? TERMS.Burn : mine ? 'It has had its card this turn.' : null, TERMS.Stone].filter(Boolean).join('\n'), 'place:hearth');
+  const tell = () => !hold && note([takes ? TERMS.Burn : mine && side.tended ? 'One card a turn goes in or out. This turn it has.' : null, TERMS.Stone].filter(Boolean).join('\n'), 'place:hearth');
   const mouth = (h * 0.44 + (40 * w) / 300) / h;
   return (
     <Place
@@ -105,7 +111,7 @@ export function Kiln({ side, layout }: { side: Side; layout: Layout }) {
       {mine && (
         <span className="hs-pips" data-can={takes ? '' : undefined} aria-label={`${left} to burn`}>
           {Array.from({ length: Math.max(1, left) }, (_, i) => <i key={i} data-on={i < left ? '' : undefined} data-goes={typeof after === 'number' && i >= after && i < left ? '' : undefined}><Mark sign="flame" /></i>)}
-          {takes && !layout.phone && <b>{left > 1 ? 'Burn cards' : 'Burn a card'}</b>}
+          {takes && !layout.phone && <b>{asked ? 'Burn a card' : left > 1 ? 'Burn cards' : side.stones && !side.tended ? 'Burn 1 or take 1 back' : 'Burn a card'}</b>}
         </span>
       )}
     </Place>

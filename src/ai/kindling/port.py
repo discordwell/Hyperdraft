@@ -164,7 +164,7 @@ def move_id(m: Move) -> str:
 
 
 def _draws(does: tuple[C.Do, ...]) -> bool:
-    return any(d.op in ("draw", "refill", "seek", "fall", "reap", "gulp") for d in does)
+    return any(d.op in ("draw", "refill", "seek", "fall", "gulp") for d in does)
 
 
 def turns_up(st: State, m: Move) -> bool:
@@ -243,7 +243,7 @@ def why_not(st: State, listed: list[Move]) -> list[Action]:
         for n, a in enumerate(front.form.attacks):
             if not any(m.kind == "attack" and m.n == n for m in listed):
                 why = ("The side that begins cannot attack in its first turn" if st.turn == 1 else "It is asleep" if front.asleep
-                       else f"It asks for {a.cost} light{'s' * (a.cost > 1)}. It holds {len(front.lights)}")
+                       else f"It asks for {(n_lights := C.cost(st, me, a))} light{'s' * (n_lights > 1)}. It holds {len(front.lights)}")
                 out.append(Action(f"attack:{front.id}:{n}", f"{called(st, front, me)}: {a.name}", "attack", source=front.id,
                                   targets=(foe.id,) if foe else (), modes=(n,), disabled_reason=why))
         why = C.why_not_step(st, me)
@@ -262,8 +262,8 @@ def _why_not_play(st: State, me: int, card: Card) -> str:
             return "Your deck is empty"
         if d.op == "refill" and side.deck:
             return f"You hold {d.n} cards without it"
-        if d.op == "reap":
-            return "Your deck is empty" if not side.deck else "Your creature in front holds no light"
+        if d.op == "gather":
+            return "Nobody on your bench holds a light" if side.front is not None else "Nobody stands in front"
         if d.op == "back" and len(side.bench) >= C.BENCH:
             return "The bench is full"
         if d.op == "swap" and side.front is not None and side.front.stuck:

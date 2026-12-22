@@ -1,7 +1,7 @@
 /* Minecraft: a small land of blocks in its own light, and over it only what the eye needs. Squares, not curves. */
 @font-face { font-family: Blockhand; src: url(/minecraft/blockhand.woff) format('woff'); font-display: block; }
 
-.mc { position: absolute; inset: 0; overflow: hidden; background: #58b3d2; color: #fffaf0; font-family: Blockhand, monospace; user-select: none; -webkit-user-select: none;
+.mc { position: absolute; inset: 0; overflow: clip; background: #58b3d2; color: #fffaf0; font-family: Blockhand, monospace; user-select: none; -webkit-user-select: none;
   --ink: #231a33; --bone: #fffaf0; --heart: #e23245; --stone: #8f8cab; --stone-hi: #b9b6cd; --stone-lo: #625f82; --hole: #241f3f; }
 .mc[data-time=night] { background: #14235a; }
 .mc canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
