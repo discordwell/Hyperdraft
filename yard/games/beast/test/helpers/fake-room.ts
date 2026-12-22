@@ -156,11 +156,14 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     const x = thing(uid);
     return x.nerve - x.left + (s.panic[key(uid)] ?? 0);
   };
-  const view = (x: FakeThing): ThingView => ({
-    uid: x.uid, enemy: x.enemy, nerve: x.nerve, left: x.left, push: x.push, cls: x.cls, hides: x.hides, counts: x.counts,
-    hit: x.hit, times: x.times, blow: x.hesitating ? 0 : hits(x.uid) * x.times, bonus: x.cornered + x.count, star: x.star, stars: x.stars,
-    ...(x.still ? { still: true as const } : {}), ...(x.shy > 0 ? { shy: x.shy } : {}),
-  });
+  const view = (x: FakeThing): ThingView => {
+    const blow = x.hesitating ? 0 : hits(x.uid) * x.times;
+    return {
+      uid: x.uid, enemy: x.enemy, nerve: x.nerve, left: x.left, push: x.push, cls: x.cls, hides: x.hides, counts: x.counts,
+      hit: x.hit, times: x.times, blow: () => blow, bonus: x.cornered + x.count, star: x.star, stars: x.stars,
+      ...(x.still ? { still: true as const } : {}), ...(x.shy > 0 ? { shy: x.shy } : {}),
+    };
+  };
   const port: CagePort = {
     things: () => board.map(view),
     loseNerve: (uid: number, n: number) => {

@@ -710,8 +710,8 @@ export type ThingView = {
   /** Its shown intent's largest hit, and how many times it lands (0 and 0 for none): what Cornered is sized from. */
   readonly hit: number;
   readonly times: number;
-  /** All its shown move would hit him for, each of its hits as its intent shows it (0 for a move that does not hit, or one it loses). */
-  readonly blow: number;
+  /** All its shown move would hit him for, each of its hits as its intent shows it (0 for a move that does not hit, or one it loses). Worked out where it is asked for, of the move it showed as it was read. */
+  readonly blow: () => number;
   /** What Cornered and its count add to each of its hits now. */
   readonly bonus: number;
   /** Starstruck on it now (core `dealsLess` under `STARSTRUCK`): Never Seen Anything Like It counts it. */

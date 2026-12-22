@@ -8,7 +8,7 @@
 // a held door's price is core's `loseHp` on the player, which Block does not stop; the Counting Man's count and fork
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
-import type { ActionId, CardFace, CardUid, EffectSource, EncSim, EnemyId, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, ActionId, CardFace, CardUid, EffectSource, EncSim, EnemyId, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
 import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, showMove, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
@@ -34,9 +34,12 @@ export const stacksOf = (e: EnemyState, id: StatusKey): number => (e.statuses as
  * A thing's shown move's largest hit and how many times it lands, before any status: what Cornered is sized from (2.6).
  * 0 and 0 for a thing that shows no move, hesitates (a prize: the move does not land) or shows a move with no hit.
  */
-export function shownHit(es: EncSim, e: EnemyState): { readonly hit: number; readonly times: number } {
-  if (e.intent === null || e.intent.hesitate) return { hit: 0, times: 0 };
-  const action = enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action);
+export const shownHit = (es: EncSim, e: EnemyState): { readonly hit: number; readonly times: number } => largestHit(moveShown(es, e));
+
+/** The move a thing shows, or undefined for none and for one it loses. */
+const moveShown = (es: EncSim, e: EnemyState): ActionDef | undefined => (e.intent === null || e.intent.hesitate ? undefined : enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action));
+
+function largestHit(action: ActionDef | undefined): { readonly hit: number; readonly times: number } {
   let best = { hit: 0, times: 0 };
   for (const op of action?.effect ?? []) {
     if (op.op !== "attack" || typeof op.amount !== "number" || op.amount <= best.hit) continue;
@@ -57,16 +60,11 @@ function sizedNow(es: EncSim, e: EnemyState, as: FoeAttack): { readonly amount: 
   }
 }
 
-/** The move a thing shows by its name, or undefined for none and for one it loses. */
-const moveShown = (es: EncSim, e: EnemyState): string | undefined => (e.intent === null || e.intent.hesitate ? undefined : enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action)?.name);
-
 /**
- * All a thing's shown move would hit him for, each of its hits as core lands it before Block (`computeHit`, as the intent
+ * All a move of a thing's would hit him for, each of its hits as core lands it before Block (`computeHit`, as the intent
  * draws it): 0 for a move that does not hit, and for a move it loses. Prize Nobody Asked For+ turns it into Fright.
  */
-export function moveBlow(es: EncSim, e: EnemyState): number {
-  if (e.intent === null || e.intent.hesitate) return 0;
-  const action = enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action);
+function blowOf(es: EncSim, e: EnemyState, action: ActionDef | undefined): number {
   let sum = 0;
   for (const op of action?.effect ?? []) {
     if (op.op !== "attack" || typeof op.amount !== "number") continue;
@@ -79,8 +77,8 @@ export function moveBlow(es: EncSim, e: EnemyState): number {
 /** A thing on the board as the rules read it (types.ts `ThingView`): its nerve and what is left of it, its data, its shown hit. */
 export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = hidersIn(es.game, es.enc.caseId)): ThingView {
   const d = thingDataOf(es.game, e.enemy) ?? NO_DATA;
-  const { hit, times } = shownHit(es, e);
   const move = moveShown(es, e);
+  const { hit, times } = largestHit(move);
   return {
     uid: e.uid,
     enemy: e.enemy,
@@ -96,11 +94,11 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     ...(d.parts === undefined ? {} : { parts: d.parts }),
     hit,
     times,
-    blow: moveBlow(es, e),
+    blow: () => blowOf(es, e, move),
     bonus: stacksOf(e, CORNERED) + stacksOf(e, COUNTED),
     star: stacksOf(e, STARSTRUCK) > 0,
     stars: stacksOf(e, STARSTRUCK),
-    ...(move === undefined ? {} : { move }),
+    ...(move === undefined ? {} : { move: move.name }),
     ...(e.justIn ? { justIn: true as const } : {}),
   };
 }
