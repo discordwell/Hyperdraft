@@ -1,7 +1,7 @@
 /** What happens inside a move, one thing after another: a coin, a blow, a Knock Out, a Prize card taken, the cards the other side shows. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { pic, usePlay } from '../../kit';
-import { Back, COLOURS, CONDITIONS, Coin, Glyph } from './signs';
+import { Back, COLOURS, CONDITIONS, Coin, ConditionSign, Glyph } from './signs';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
 const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -122,7 +122,7 @@ function Said({ on, words, way, type, status }: { on?: string; words: string; wa
   if (!spot) return null;
   return (
     <div className="pk-said" data-way={way} style={{ left: spot.x, top: spot.y, '--bead': type ? COLOURS[type] : CONDITIONS[status ?? '']?.colour } as CSSProperties}>
-      {status && <i>{CONDITIONS[status]?.sign}</i>}{words}
+      {status && <i><ConditionSign name={status} /></i>}{words}
     </div>
   );
 }

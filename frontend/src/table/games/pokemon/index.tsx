@@ -158,8 +158,9 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
   const name = card(step.source)?.name ?? 'a card';
   const at = was(step.targets[0])?.name;
   const beats = step.beats as unknown as PkBeat[];
+  const hits = beats.filter((b) => ['damage', 'counters', 'recoil'].includes(b.kind) && b.n).map((b) => `${b.n} to ${was(b.on)?.name}`);
   const out = beats.filter((b) => b.kind === 'ko').map((b) => was(b.on)?.name).filter(Boolean);
-  const tail = out.length ? ` and Knocks Out ${out.join(' and ')}` : '';
+  const tail = `${hits.length ? `: ${hits.join(', ')}` : ''}${out.length ? `${hits.length ? ',' : ''} and Knocks Out ${out.join(' and ')}` : ''}`;
   switch (step.kind) {
     case 'energy': return `attaches ${name} to ${at}`;
     case 'bench': return `puts ${name} on the Bench`;
@@ -168,10 +169,7 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
     case 'play': return `plays ${name}${at ? ` on ${at}` : ''}${tail}`;
     case 'stadium': return `uses ${name}`;
     case 'ability': return `uses ${card(step.source?.split(':')[0])?.ability?.name ?? was(step.source?.split(':')[0])?.ability?.name ?? 'an Ability'}${at ? ` on ${at}` : ''}${tail}`;
-    case 'attack': {
-      const blows = beats.filter((b) => b.kind === 'damage').map((b) => `${b.n} to ${was(b.on)?.name}`);
-      return `attacks with ${step.label.split(':')[0]}${blows.length ? `: ${blows.join(', ')}` : ''}${tail}`;
-    }
+    case 'attack': return `attacks with ${step.label.split(':')[0]}${tail}`;
     case 'pick': case 'part': {
       const cards = beats.find((b) => b.kind === 'find' || b.kind === 'recover' || b.kind === 'discard');
       if (cards?.names?.length) return `${cards.kind === 'discard' ? 'throws away' : 'takes'} ${cards.names.join(', ')}`;

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { Painting, Thing, usePlay } from '../../kit';
 import type { Move, Who } from '../../types';
-import { Bead, COLOURS, CONDITIONS } from './signs';
+import { Bead, COLOURS, CONDITIONS, ConditionSign } from './signs';
 import type { Card, PokemonBoard, Strike } from './types';
 
 /** A whole card's picture. Until it has come, the card is there in its colour, with its name. */
@@ -19,41 +19,76 @@ export function Scan({ card, width, className = '' }: { card: Card; width: numbe
 const share = (left: number, of: number) => Math.max(0, Math.min(100, (100 * left) / Math.max(1, of)));
 const health = (left: number, of: number) => (left * 2 > of ? 'good' : left * 4 > of ? 'worn' : 'low');
 
-/** Hit Points as a bar and a number. What a previewed move would take is cut out of the bar, and the number says what is left. */
-function Hp({ id, card, left }: { id: string; card: Card; left: number }) {
-  const { preview, bind, aimed, board } = usePlay<PokemonBoard>();
+/**
+ * What the aimed move leaves of a Pokémon: `sure` is what is left at least one way or another, `least` what may be left when
+ * a coin or a choice still decides (null: there is no telling).
+ */
+function useLeft(id: string, left: number): { sure: number; least: number | null } {
+  const { preview, aimed, board } = usePlay<PokemonBoard>();
   const change = preview?.change(`${id}.hp_left`) ?? null;
-  const dies = preview?.fate(id)?.kind === 'dies';
+  const by = aimed?.kind === 'attack' && board.you.active ? board.cards[board.you.active] : undefined;
+  const a = by?.attacks?.[Number(aimed?.id.split('|')[1])];
+  const own = by?.hurts_itself_on_tails;
+  if (preview && a?.now !== undefined && (own !== undefined || (a.now_most ?? a.now) > a.now)) {
+    if (aimed!.targets.includes(id)) return { sure: Math.max(0, left - (own === undefined ? a.now : 0)), least: Math.max(0, left - Math.max(a.now, a.now_most ?? 0)) };
+    if (id === board.you.active && own !== undefined) return { sure: left, least: Math.max(0, left - own) };
+  }
+  if (preview?.fate(id)?.kind === 'dies') return { sure: 0, least: 0 };
+  if (change?.unsure) return { sure: left, least: null };
+  const then = typeof change?.to === 'number' ? change.to : left;
+  return { sure: then, least: then };
+}
+
+/** Hit Points as a bar and a number. A previewed move strikes the number out and says the new one, and shows on the bar what goes. */
+function Hp({ id, card, left }: { id: string; card: Card; left: number }) {
+  const { bind } = usePlay<PokemonBoard>();
+  const { sure, least } = useLeft(id, left);
   const hp = card.hp ?? left;
-  const then = dies ? 0 : change && typeof change.to === 'number' ? change.to : null;
-  // A coin or a choice still decides: from what the attack may leave to what it does at least.
-  const by = change?.unsure && aimed?.kind === 'attack' && aimed.targets.includes(id) ? board.cards[board.you.active ?? '']?.attacks?.[Number(aimed.id.split('|')[1])] : undefined;
-  const range = by && by.now !== undefined && by.now_most !== undefined && by.now_most > by.now ? `${Math.max(0, left - by.now_most)}–${Math.max(0, left - by.now)}` : '?';
-  const low = then === null ? left : Math.min(left, then);
+  const open = least !== sure;
   return (
-    <div className="pk-hp" data-health={health(left, hp)} data-change={then !== null && then !== left ? (then < left ? 'bad' : 'good') : change?.unsure ? 'unsure' : undefined}
-      aria-label={`${left} of ${hp} HP`}>
-      <b ref={bind(`hp:${id}`)}>{then !== null && then !== left ? then : change?.unsure ? range : left}</b>
-      <span className="pk-hp-bar"><i data-cut="" style={{ width: `${share(left, hp)}%` }} /><i style={{ width: `${share(low, hp)}%` }} /></span>
+    <div className="pk-hp" data-health={health(left, hp)} data-change={sure < left ? 'bad' : sure > left ? 'good' : undefined} aria-label={`${left} of ${hp} HP`}>
+      {sure !== left && <s>{left}</s>}
+      <b ref={bind(`hp:${id}`)}>{sure}</b>
+      {open && <em>{least === null ? '?' : `${least}?`}</em>}
+      <span className="pk-hp-bar">
+        <i data-cut="" style={{ width: `${share(left, hp)}%` }} />
+        {open && <i data-may="" style={{ width: `${share(sure, hp)}%` }} />}
+        <i style={{ width: `${share(Math.min(left, sure, least ?? sure), hp)}%` }} />
+        {sure > left && <i data-more="" style={{ left: `${share(left, hp)}%`, width: `${share(sure - left, hp)}%` }} />}
+      </span>
       {(card.prizes ?? 1) > 1 && <span className="pk-worth" title={`Worth ${card.prizes} Prize cards`}>{Array.from({ length: card.prizes! }, (_, i) => <i key={i} />)}</span>}
     </div>
   );
 }
 
-/** Attached Energy. One that is asked for is a thing to be picked; one that a move would add or take shows as such. */
+/**
+ * Attached Energy. One that is asked for is a thing to be picked, and one like it on the same Pokémon stands for it; one that
+ * a move would add or take shows as such. While an Energy card may still be attached this turn, its place lies waiting.
+ */
 function Beads({ id, card }: { id: string; card: Card }) {
-  const { preview, asked, card: find } = usePlay<PokemonBoard>();
+  const { preview, asked, card: find, table: { moves }, hold, board, make, rest, aimed, pointer } = usePlay<PokemonBoard>();
   const now = card.energy ?? [];
   const then = preview && (preview.board as PokemonBoard).cards[id]?.energy;
   const later = Array.isArray(then) ? then.filter((e) => typeof e?.id === 'string') : now;
   const coming = later.filter((e) => !now.some((n) => n.id === e.id));
+  const wanted = (e: string) => asked.spots.has(`thing:${e}`);
+  const waits = card.side === 'you' && !coming.length && moves.some((m) => m.kind === 'energy' && m.why_not === null && m.targets[0] === id
+    && (hold ? hold.source === m.source : id === board.you.active));
   return (
     <span className="pk-beads" data-many={now.length + coming.length > 5 ? '' : undefined}>
       {now.map((e) => {
         const bead = <Bead type={e.type} className={later.some((l) => l.id === e.id) ? '' : 'pk-bead-goes'} />;
-        return asked.spots.has(`thing:${e.id}`) ? <Thing key={e.id} id={e.id} className="pk-bead-thing" label={find(e.id)?.name ?? e.type}>{bead}</Thing> : <span key={e.id}>{bead}</span>;
+        if (wanted(e.id)) return <Thing key={e.id} id={e.id} className="pk-bead-thing" label={find(e.id)?.name ?? e.type}>{bead}</Thing>;
+        const like = now.find((o) => o.type === e.type && wanted(o.id));
+        const move = like && moves.find((m) => m.targets[0] === like.id);
+        if (!move) return <span key={e.id}>{bead}</span>;
+        return (
+          <span key={e.id} className="pk-bead-thing" data-own-touch="" data-can="spot" onPointerEnter={(p) => p.pointerType === 'mouse' && rest(move)} onPointerLeave={() => rest(null)}
+            onClick={() => (pointer.current.touch && aimed !== move ? rest(move) : make(move))}>{bead}</span>
+        );
       })}
       {coming.map((e) => <span key={e.id}><Bead type={e.type} className="pk-bead-comes" /></span>)}
+      {waits && <i className="pk-bead-waits" aria-hidden />}
     </span>
   );
 }
@@ -172,7 +207,7 @@ function AbilityTag({ id, card, active }: { id: string; card: Card; active: bool
   const source = active ? `${id}:ability` : id;
   const move = table.moves.find((m) => m.kind === 'ability' && m.source === source);
   const doing = table.coming?.kind === 'ability' && (table.coming.source === id || table.coming.source === `${id}:ability`);
-  if (!card.ability || (!active && !move && !doing && !card.ability_silenced)) return null;
+  if (!card.ability || (!active && !(move && !move.why_not) && !doing && !card.ability_silenced)) return null;
   const words = <><b>{card.ability.name}</b>{active && <p>{card.ability.text}</p>}</>;
   const state = {
     className: active ? 'pk-power' : 'pk-ability',
@@ -191,7 +226,7 @@ function useGrown(name: string): boolean {
     if (last.current === name) return;
     last.current = name;
     setGrown(true);
-    const timer = setTimeout(() => setGrown(false), 900);
+    const timer = setTimeout(() => setGrown(false), 1550);
     return () => clearTimeout(timer);
   }, [name]);
   return grown;
@@ -215,6 +250,7 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
     <Thing id={id} ghost={ghost} className={`pk-mon ${active ? 'pk-active' : 'pk-benched'}`} data-side={whose} data-fallen={card.fallen ? '' : undefined}
       data-grown={grown ? '' : undefined} data-new={!board.cards[id] ? '' : undefined}
       style={{ '--type': COLOURS[card.type ?? 'Colorless'] } as CSSProperties}>
+      {grown && <i className="pk-rays" aria-hidden />}
       <div className="pk-stand">
         {(card.under ?? []).map((_, i) => <span key={i} className="pk-under" style={{ '--under': (card.under?.length ?? 0) - i } as CSSProperties} />)}
         <Scan card={card} width={active ? 360 : 150} />
@@ -228,7 +264,7 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
       <Hp id={id} card={becomes ? { ...card, hp: becomes.hp } : card} left={card.hp_left ?? 0} />
       {(card.conditions?.length || notes.length) ? (
         <span className="pk-conditions">
-          {(card.conditions ?? []).map((c) => <i key={c} style={{ '--c': CONDITIONS[c]?.colour } as CSSProperties} title={c}>{CONDITIONS[c]?.sign ?? c}</i>)}
+          {(card.conditions ?? []).map((c) => <i key={c} style={{ '--c': CONDITIONS[c]?.colour } as CSSProperties} title={c}><ConditionSign name={c} /></i>)}
           {notes.map((n) => <em key={n}>{n}</em>)}
         </span>
       ) : null}
