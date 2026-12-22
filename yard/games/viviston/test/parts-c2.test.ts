@@ -32,12 +32,12 @@ const hush = (s: State): State => ({ ...s, foes: s.foes.map((f) => ({ ...f, acts
 
 describe("Half a Bridge", () => {
   it("gives the foe it holds what another held foe takes", () => {
-    const s = board({ hand: ["halfABridge", "palm"], foes: [{}, {}] });
+    const s = board({ hand: ["halfABridge:2", "palm"], foes: [{}, {}] });
     const after = press(s, "grab:a0:f1", "grab:a1:f2", "end");
     expect([hull(after, "f1"), hull(after, "f2")]).toEqual([100 - 2 - 3, 100 - 3]);
   });
   it("two of them on two foes do not answer each other", () => {
-    const after = press(board({ hand: ["halfABridge", "halfABridge"], foes: [{}, {}] }), "grab:a0:f1", "grab:a1:f2", "end");
+    const after = press(board({ hand: ["halfABridge:2", "halfABridge:2"], foes: [{}, {}] }), "grab:a0:f1", "grab:a1:f2", "end");
     expect([hull(after, "f1"), hull(after, "f2")]).toEqual([96, 96]);
   });
   it("Whole Bridge: from a foe that nobody holds, too", () => {
@@ -157,12 +157,13 @@ describe("The Bilge Pump", () => {
 describe("Paperweight", () => {
   const lies = (s: State) => s.things.find((x) => x.card?.card === "paperweight");
   // It is a thing before the foes come, so the foe is f2.
-  it("lies there as a thing of nine that any hand can hold and throw, and comes round again", () => {
-    const s = board({ hand: ["paperweight", "palm"], foes: [{}] });
+  const stone = Number(PARTS["paperweight"]?.n["x"]);
+  it("lies there as a thing that any hand can hold and throw, and comes round again", () => {
+    const s = board({ hand: ["paperweight:0", "palm"], foes: [{}] });
     const id = lies(s)?.id;
     const thrown = press(s, `grab:a1:${id}`, "end", `throw:${id}:f2`);
-    expect(hull(thrown, "f2")).toBe(91);
-    expect(lies(press(thrown, "end"))?.n).toBe(9);
+    expect(hull(thrown, "f2")).toBe(100 - stone);
+    expect(lies(press(thrown, "end"))?.n).toBe(stone);
   });
   it("takes a place, held or not", () => {
     const s = board({ hand: ["paperweight", "palm"], foes: [{}] });
@@ -172,13 +173,13 @@ describe("Paperweight", () => {
     expect(places("+own")).toBe(1);
   });
   it("Heavier: five more each time it was thrown or broke, and not when it was only let go", () => {
-    const s = board({ hand: ["paperweight+metal", "palm", "palm"], foes: [{}] });
+    const s = board({ hand: ["paperweight+metal:0", "palm", "palm"], foes: [{}] });
     const id = lies(s)?.id;
-    expect(lies(press(s, "end"))?.n).toBe(9);
+    expect(lies(press(s, "end"))?.n).toBe(stone);
     const again = press(s, `grab:a1:${id}`, "end", `throw:${id}:f2`, "end");
-    expect(lies(again)?.n).toBe(9 + 5);
+    expect(lies(again)?.n).toBe(stone + 5);
     const by = again.arms.find((a) => a.on === null)?.id;
-    expect(lies(press(again, `grab:${by}:${lies(again)?.id}`, "end", `throw:${lies(again)?.id}:f2`, "end"))?.n).toBe(9 + 5 + 5);
+    expect(lies(press(again, `grab:${by}:${lies(again)?.id}`, "end", `throw:${lies(again)?.id}:f2`, "end"))?.n).toBe(stone + 5 + 5);
   });
 });
 
@@ -312,7 +313,7 @@ describe("Wisdom Tooth", () => {
     expect(won("+own", { turn: 7 }).earned).toEqual(out);
   });
   it("Impacted: three more grip for each rare part she has, wherever it lies", () => {
-    const s = press(board({ hand: ["wisdomTooth+metal"], deck: ["lap", "palm", "churchOrgan"], foes: [{}] }), "grab:a0:f1", "end");
+    const s = press(board({ hand: ["wisdomTooth+metal:1"], deck: ["lap", "palm", "churchOrgan"], foes: [{}] }), "grab:a0:f1", "end");
     expect(hull(s, "f1")).toBe(100 - 1 - 6);
   });
 });

@@ -60,7 +60,7 @@ function Does({ id }: { readonly id: string }) {
         <p className="hb-picks"><b>{SHIPS_SAY.picks}</b> {say(r.picks)}</p>
       </div>
     ))}
-    <p><Say text={SHIPS_SAY.siege(STEPS)} />{/\d/.test(sheet.rule) && ` ${SHIPS_SAY.asOnHard}`}</p>
+    {sheet.tightens !== null && <p><Say text={SHIPS_SAY.siege[sheet.tightens](STEPS)} />{/\d/.test(sheet.rule) && ` ${SHIPS_SAY.asOnHard}`}</p>}
   </>;
   return (
     <section>

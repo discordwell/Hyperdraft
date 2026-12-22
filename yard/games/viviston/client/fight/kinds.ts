@@ -66,7 +66,7 @@ function port(g: CanvasRenderingContext2D, f: Foe, e: Eye): void {
 /** What is written at a ship besides its number: who it is, and the little it takes from her whatever she does. */
 export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, held: boolean, phone: boolean, e: Eye): void {
   const { z } = e, p = e.p(f.id), r = e.r(f.id), n = grazes(f);
-  if (n > 0) { const x = p.x - r * 0.92, y = p.y + r * 0.74; drop(t, x, y, 7.5 * z, C.hurt); write(t, `−${n}`, x + 11 * z, y + z, 21 * z, "#ff9384", "left"); }
+  if (n > 0) { const m = e.mark(f), x = m.x - 12 * z, y = m.y + 37 * z; drop(t, x, y, 7.5 * z, C.hurt); write(t, `−${n}`, x + 11 * z, y + z, 21 * z, "#ff9384", "left"); }
   // On a phone only what is no ship says what it is; a hand has the room under a ship it holds.
   if (held || (phone && !DRAWN.has(f.kind))) return;
   const says = f.kind === "station" ? (lit(f) ? `${name}, lit` : next(f) ? `${name}, lit next` : name) : f.kind === "cable" ? `${name}: ${f.hull} to haul in` : name;

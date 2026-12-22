@@ -13,7 +13,7 @@ import type { Act, CardInDeck, CardOffer, RunState, Way } from "../rules/types.t
  * when she means to bring them to the last stop, where each is a light.
  */
 export type Habits = { readonly day: number; readonly container: number; readonly part: number; readonly crate: number };
-export const HABITS: Habits = { day: 14, container: 16, part: 2, crate: 4 };
+export const HABITS: Habits = { day: 14, container: 16, part: 2, crate: 8 };
 
 const dear = (s: RunState): number => (s.blood < s.bloodMax * 0.35 ? 1.8 : s.blood < s.bloodMax * 0.6 ? 1.2 : 0.8);
 const bloodWorth = (s: RunState, n: number): number => Math.min(n, s.bloodMax - s.blood) * dear(s);

@@ -85,20 +85,20 @@ it("Take This, grown both ways: it bleeds on the foe, and stays on her as well",
 
 describe("Second Breakfast", () => {
   it("what it squeezes off a foe is blood: its own share, up to the hull there was", () => {
-    const at = (h: number) => night(board({ hand: ["secondBreakfast", "palm"], foes: [{ hull: h }, {}], blood: 50, on: { a0: "f1", a1: "f1" } }));
+    const at = (h: number) => night(board({ hand: ["secondBreakfast:3", "palm"], foes: [{ hull: h }, {}], blood: 50, on: { a0: "f1", a1: "f1" } }));
     expect([hull(at(100)), at(100).blood]).toEqual([94, 53]);
     expect(at(2).blood).toBe(52);
   });
   it("eats a wreck down, and then it is gone", () => {
-    const s = board({ hand: ["secondBreakfast"], foes: [{}], blood: 50, things: [{ kind: "wreck", n: 4, in: "a0" }] });
+    const s = board({ hand: ["secondBreakfast:3"], foes: [{}], blood: 50, things: [{ kind: "wreck", n: 4, in: "a0" }] });
     const one = end(s);
     expect([one.blood, wreck(one)?.n]).toEqual([53, 1]);
     expect([end(one).blood, wreck(end(one))]).toEqual([54, undefined]);
   });
   it("not from a wound, and never over full", () => {
-    const s = night(board({ hand: ["secondBreakfast"], foes: [{}], blood: 50, wounds: { 2: 5 }, on: { a0: "w2" } }));
+    const s = night(board({ hand: ["secondBreakfast:3"], foes: [{}], blood: 50, wounds: { 2: 5 }, on: { a0: "w2" } }));
     expect(s.blood).toBe(48);
-    expect(night(board({ hand: ["secondBreakfast"], foes: [{}], blood: 69, on: { a0: "f1" } })).blood).toBe(70);
+    expect(night(board({ hand: ["secondBreakfast:3"], foes: [{}], blood: 69, on: { a0: "f1" } })).blood).toBe(70);
   });
   it("Family Style: the other hands on it feed her too, on a thing also", () => {
     expect(night(board({ hand: ["secondBreakfast+own:3", "palm", "palm"], foes: [{}, {}], blood: 50, on: { a0: "f1", a1: "f1", a2: "f2" } })).blood).toBe(56);
@@ -137,24 +137,25 @@ describe("Give a Hand", () => {
 });
 
 describe("Idle Hands", () => {
-  it("stays while it is empty and gains 3 a turn; once it has let go it comes back at 1", () => {
-    const s = end(board({ hand: ["idleHands"], deck: ["palm"], foes: [{}] }), 2);
-    expect(arm(s, "a0")?.grip).toBe(7);
+  const more = Number(GROWN.idleHands.n.more);
+  it("stays while it is empty and gains so much a turn; once it has let go it comes back at 1", () => {
+    const s = end(board({ hand: ["idleHands:1"], deck: ["palm"], foes: [{}] }), 2);
+    expect(arm(s, "a0")?.grip).toBe(1 + 2 * more);
     const used = night(press(s, "grab:a0:f1", "drop:a0"));
     expect([arm(used, "a0"), used.gone.some((c) => c.id === "a0")]).toEqual([undefined, true]);
     expect(arm(end(press(s, "grab:a0:f1", "drop:a0")), "a0")?.grip).toBe(1);
   });
   it("Contagious: so does every other hand that did nothing", () => {
-    const s = night(press(board({ hand: ["idleHands+own", "palm", "palm"], foes: [{}] }), "grab:a2:f1", "drop:a2"));
-    expect([arm(s, "a0")?.grip, arm(s, "a1")?.grip, arm(s, "a2")]).toEqual([4, 6, undefined]);
-    const two = night(board({ hand: ["idleHands+own", "idleHands+own", "palm"], foes: [{}] }));
-    expect(two.arms.map((a) => a.grip)).toEqual([4, 4, 6]);
+    const s = night(press(board({ hand: ["idleHands+own:1", "palm", "palm"], foes: [{}] }), "grab:a2:f1", "drop:a2"));
+    expect([arm(s, "a0")?.grip, arm(s, "a1")?.grip, arm(s, "a2")]).toEqual([1 + more, 3 + more, undefined]);
+    const two = night(board({ hand: ["idleHands+own:1", "idleHands+own:1", "palm"], foes: [{}] }));
+    expect(two.arms.map((a) => a.grip)).toEqual([1 + more, 1 + more, 3 + more]);
   });
   it("Devil's Work: hits with all of it, is 1 again, and stays", () => {
-    const s = press(end(board({ hand: ["idleHands+metal"], foes: [{}] }), 2), "strike:a0:f1");
-    expect([hull(s), arm(s, "a0")?.grip]).toEqual([93, 1]);
+    const s = press(end(board({ hand: ["idleHands+metal:1"], foes: [{}] }), 2), "strike:a0:f1");
+    expect([hull(s), arm(s, "a0")?.grip]).toEqual([100 - (1 + 2 * more), 1]);
     expect(arm(night(s), "a0")?.grip).toBe(1);
-    expect(arm(end(s, 2), "a0")?.grip).toBe(4);
+    expect(arm(end(s, 2), "a0")?.grip).toBe(1 + more);
   });
 });
 
@@ -353,7 +354,7 @@ describe("Bad Blood", () => {
 describe("Phantom Limb", () => {
   const slipped = (card: string) => end(board({ hand: [card], deck: ["palm", "palm", "palm", "palm", "palm", "palm"], foes: [{ pull: 20 }], on: { a0: "f1" } }), 2);
   it("slips and holds on, at 1, and five other hands are there", () => {
-    const s = slipped("phantomLimb");
+    const s = slipped("phantomLimb:2");
     expect([arm(s, "a0")?.on, arm(s, "a0")?.grip, s.arms.length]).toEqual(["f1", 1, 6]);
     const later = end(s, 3);
     expect([arm(later, "a0")?.on, hull(later)]).toEqual(["f1", (hull(s) ?? 0) - 3]);
@@ -365,7 +366,8 @@ describe("Phantom Limb", () => {
   });
   it("the grip it had when it grabbed, not when it came", () => {
     const s = end(board({ hand: ["idleHands+own:1", "phantomLimb+own:2"], foes: [{}] }));
-    expect(arm(end(press(s, "grab:a1:f1"), 5), "a1")?.grip).toBe(5);
+    const grown = 2 + Number(GROWN.idleHands.n.more);
+    expect(arm(end(press(s, "grab:a1:f1"), grown), "a1")?.grip).toBe(grown);
   });
   it("put down, it is a hand like any other again", () => {
     const f = ask(press(slipped("phantomLimb"), "drop:a0"));
@@ -412,7 +414,7 @@ describe("The Ticklish Bit", () => {
     expect([s.arms.length, ask(s).emptyHands().filter((a) => !a.limp).length]).toEqual([4 + 4, 1 + 4]);
   });
   it("as the turn ends they are there for the next, and the draw fills only what is still free", () => {
-    const s = end(board({ hand: ["ticklishBit", "palm"], deck: palms, foes: [{}], crates: 2, on: { a0: "c0", a1: "c1" } }), 2);
+    const s = end(board({ hand: ["ticklishBit:2", "palm"], deck: palms, foes: [{}], crates: 2, on: { a0: "c0", a1: "c1" } }), 2);
     expect([held(s, "c0"), held(s, "c1"), s.arms.length]).toEqual([[], [], 5]);
   });
   it("Cold Hands do not", () => {
@@ -426,9 +428,9 @@ describe("The Ticklish Bit", () => {
     expect(end(s, 2).things.map((x) => x.stands)).toEqual([false, false]);
   });
   it("Donkey Kick: a foe let go of so is hurt by all the grip on it, once", () => {
-    const s = press(board({ hand: ["ticklishBit+metal", "palm", "palm", "palm"], deck: palms, foes: [{}, {}], crates: 1, on: { a0: "c0", a1: "f1", a2: "f1" } }), "drop:a0");
+    const s = press(board({ hand: ["ticklishBit+metal:2", "palm", "palm", "palm"], deck: palms, foes: [{}, {}], crates: 1, on: { a0: "c0", a1: "f1", a2: "f1" } }), "drop:a0");
     expect(s.foes.map((f) => f.hull)).toEqual([94, 100]);
-    expect(press(board({ hand: ["ticklishBit+metal"], foes: [{}], on: { a0: "f1" } }), "drop:a0").foes[0]?.hull).toBe(98);
+    expect(press(board({ hand: ["ticklishBit+metal:2"], foes: [{}], on: { a0: "f1" } }), "drop:a0").foes[0]?.hull).toBe(98);
   });
 });
 

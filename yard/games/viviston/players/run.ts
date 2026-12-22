@@ -1,6 +1,6 @@
 // Whole runs, and one table that says what a run is like.
 //
-//   node players/run.ts [--runs 200] [--seed 1] [--difficulty hard|regular] [--day 14] [--container 16] [--part 2] [--crate 4]
+//   node players/run.ts [--runs 200] [--seed 1] [--difficulty hard|regular] [--day 14] [--container 16] [--part 2] [--crate 8]
 //                       [--workers 2] [--seconds 55] [--json file] [--brief 1] [--learn 1] [--try '{"NUMBERS.dark":6}'] [--who TWO] [--act1 TWO,KEEP]
 //
 // Seeds are played from the first on, and no new run starts after --seconds, so a table always comes. The player sees

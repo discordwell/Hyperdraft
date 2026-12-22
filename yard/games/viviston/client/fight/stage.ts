@@ -15,7 +15,7 @@ import type { Playing } from "./play.ts";
 import { play } from "./play.ts";
 import type { Ev, Fight, Foe, Hand, Move, Rules, Thing, Told } from "./seam.ts";
 import type { Eye } from "./kinds.ts";
-import { behind, DRAWN, near, tag } from "./kinds.ts";
+import { behind, DRAWN, grazes, near, tag } from "./kinds.ts";
 import type { Line } from "./teach.ts";
 import { known, learnt, line } from "./teach.ts";
 import { RIBS, foeOf, handOf, handsOn, isWound, moveOf, thingOf } from "./seam.ts";
@@ -225,6 +225,12 @@ export class Stage {
       for (const q of v.things) if (q.home === null) { const p = this.p(q.id), r = this.rib([1, 2, 0, 3, 4][i % 5]!); at.set(q.id, this.going.ids.has(q.id) ? { x: r.x + 40 * this.k, y: r.y - 66 * this.k } : { x: this.w + 200 * this.z, y: p.y - 30 * this.k }); if (this.going.ids.has(q.id)) i++; }
     }
     for (let r = 0; r < RIBS; r++) { const p = this.rib(r); at.set(`w${r}`, { x: p.x, y: p.y }); }
+    // Her hands: the empty ones hang under her, the others are at what they hold.
+    const row = v.arms.map((a) => a.id), step = Math.min(196 * this.z, (this.w * (this.phone ? 0.62 : 0.66)) / Math.max(1, row.length)), low = this.h - (this.phone ? 74 : 200 * this.k);
+    row.forEach((id, i) => at.set(`slot${id}`, { x: this.w * (this.phone ? 0.47 : 0.48) + (i - (row.length - 1) / 2) * step, y: low }));
+    // A ship that clings to a hand is where that hand hangs.
+    const cling = (f: Foe, p: Spot): void => void at.set(f.id, { x: p.x + 30 * this.z, y: p.y - 92 * this.z });
+    for (const f of v.foes) { const a = has(f), p = a === undefined ? undefined : at.get(`slot${a.id}`); if (p !== undefined) cling(f, p); }
     // What is brought to a ship or a hand stands beside it, and no number lies on another.
     const bring = (to: string | null | undefined, r: number): Spot => {
       const p = to == null ? undefined : at.get(to), hand = to != null && handOf(v, to) !== undefined;
@@ -234,9 +240,6 @@ export class Stage {
       return { x: p.x + (dx / l) * far, y: p.y + (dy / l) * far };
     }, meets = this.grab === null ? null : (aim?.to ?? this.under(this.mouse, this.grab.id));
     if (this.grab !== null && at.has(this.grab.id)) at.set(this.grab.id, bring(meets, foeOf(v, this.grab.id) === undefined ? 40 * this.z : this.radius(this.grab.id) * 0.8));
-    // Her hands: the empty ones hang under her, the others are at what they hold.
-    const row = v.arms.map((a) => a.id), step = Math.min(196 * this.z, (this.w * (this.phone ? 0.62 : 0.66)) / Math.max(1, row.length)), low = this.h - (this.phone ? 74 : 200 * this.k);
-    row.forEach((id, i) => at.set(`slot${id}`, { x: this.w * (this.phone ? 0.47 : 0.48) + (i - (row.length - 1) / 2) * step, y: low }));
     const tip = (a: Hand, deep: number): void => {
       if (at.has(a.id) || deep > 9) return;
       const slot = at.get(`slot${a.id}`) as Spot;
@@ -256,7 +259,7 @@ export class Stage {
       at.set(a.id, { x: p.x + r * Math.cos(turn), y: p.y + r * Math.sin(turn) });
     };
     for (const a of v.arms) tip(a, 0);
-    for (const f of v.foes) { const a = has(f), p = a === undefined ? undefined : at.get(a.id); if (p !== undefined) at.set(f.id, { x: p.x + 30 * this.z, y: p.y - 92 * this.z }); }
+    for (const f of v.foes) { const a = has(f), p = a === undefined ? undefined : at.get(a.id); if (p !== undefined) cling(f, p); }
     v.arms.forEach((a, i) => { const p = at.get(`slot${a.id}`); if (p !== undefined) at.set(`place${(a as { at?: number }).at ?? i}`, p); });
     return at;
   }
@@ -481,7 +484,7 @@ export class Stage {
   /** All the numbers that are read, where they stand: of ships, things, hands and wounds. */
   private figures(v: Fight): Mark[] {
     const z = this.z, out: Mark[] = [];
-    for (const f of v.foes) { const m = this.mark(f); out.push({ ...m, r: 27 * z }, { x: m.x + 58 * z, y: m.y, r: 27 * z }); }
+    for (const f of v.foes) { const m = this.mark(f); out.push({ ...m, r: 27 * z }, { x: m.x + 58 * z, y: m.y, r: 27 * z }); if (grazes(f) > 0) out.push({ x: m.x, y: m.y + 36 * z, r: 14 * z }); }
     for (const q of v.things) if (q.home === null) out.push({ ...this.p(q.id), r: 27 * z });
     for (const a of v.arms) out.push({ ...this.p(a.id), r: 27 * z });
     v.wounds.forEach((w, i) => { if (w.n > 0) { const p = this.p(`w${i}`); out.push({ ...p, r: 27 * z }, { x: p.x + 74 * z, y: p.y + 45 * z, r: 26 * z }); } });
@@ -579,14 +582,14 @@ export class Stage {
       }
       for (const q of v.things) if (typeof q.land === "number" && lands.has(q.id)) { const to = lands.get(q.id) as Spot, p = this.p(q.id); this.shot(g, { x: p.x, y: p.y + 40 * z }, to, q.n, false, about !== null && !about.has(q.id) ? 0.22 : 1, about?.has(q.id) === true, true); }
     }
-    const eye: Eye = { z, now: this.now, calm: this.o.calm, p: (id) => this.p(id), r: (id) => this.radius(id), rib: (n) => this.rib(n) }, quiet = (id: string): number => (about !== null && !about.has(id) ? 0.45 : 1);
+    const eye: Eye = { z, now: this.now, calm: this.o.calm, p: (id) => this.p(id), mark: (f) => this.mark(f), r: (id) => this.radius(id), rib: (n) => this.rib(n) }, quiet = (id: string): number => (about !== null && !about.has(id) ? 0.45 : 1);
     behind(g, v, eye, quiet);
+    this.places(t, focus);
     for (const f of v.foes) { t.save(); t.globalAlpha = quiet(f.id); tag(t, f, this.covered(f) ? "" : rules.who(f.kind), handsOn(v, f.id).length > 0, this.phone, eye); t.restore(); }
     for (const f of v.foes) this.foe(g, t, f, end?.state ?? null, about !== null && !about.has(f.id) ? 0.45 : 1);
     this.ships(v, lands, about);
     for (const q of v.things) this.thing(g, t, q, end?.state ?? null, about !== null && !about.has(q.id) ? 0.5 : 1);
     for (let r = 0; r < RIBS; r++) this.wound(t, v, r, end?.events ?? null, about !== null && !about.has(`w${r}`) ? 0.4 : 1);
-    this.places(t, focus);
     this.hands(v, end?.events ?? null, about);
     const read = this.figures(v), had = new Map(this.incoming);
     this.incoming.clear();

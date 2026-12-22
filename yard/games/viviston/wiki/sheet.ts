@@ -44,25 +44,27 @@ function sayActs(k: FoeKind, acts: readonly Act[], share: number, name: (id: str
   return [...said].map(([x, times], i) => { const line = times > 1 ? FOE_SAYS.acts.times(times, x) : x; return i === 0 ? line : line.charAt(0).toLowerCase() + line.slice(1); }).join(", ") || FOE_SAYS.acts.none;
 }
 
-type Asked = { readonly words: Readonly<Record<Difficulty, string>>; readonly key: string; readonly aims: boolean; readonly once: boolean; /** Its plan goes by what has happened to it. */ readonly minds: boolean; /** What being caught does not stop, but for a scrape, which has a word of its own. */ readonly still: readonly string[] };
+type Asked = { readonly words: Readonly<Record<Difficulty, string>>; readonly key: string; readonly aims: boolean; readonly once: boolean; /** The siege adds to it. */ readonly sized: boolean; /** Its plan goes by what has happened to it. */ readonly minds: boolean; /** What being caught does not stop, but for a scrape, which has a word of its own. */ readonly still: readonly string[] };
 /** What it does on a turn, and how often each if the dice choose. */
 function asked(kind: string, k: FoeKind, slot: number, hull: number, turn: number, shares: Readonly<Record<Difficulty, number>>, name: (id: string) => string): Asked {
   let minds = false;
   const f = standsAt(kind, k, slot, hull, () => { minds = true; }), c = nobody(f, turn);
   const still = new Set<string>();
+  let sized = false;
   const seen = new Map<string, { n: number; words: Record<Difficulty, string>; once: boolean; aims: boolean }>();
   for (let i = 0; i < THROWS; i++) {
     let x = i;
     const acts = k.plan(f, turn, (below) => { const r = x % below; x = Math.floor(x / below); return r; }, k.n, c);
     const words = { hard: sayActs(k, acts, shares.hard, name), regular: sayActs(k, acts, shares.regular, name) };
     for (const a of acts) if (a.always === true && a.t !== "graze") still.add(sayActs(k, [a], shares.hard, name));
+    sized ||= acts.some((a) => a.rib !== undefined && a.n !== undefined);
     const had = seen.get(words.hard);
     if (had) had.n++;
     else seen.set(words.hard, { n: 1, words, once: acts.some((a) => a.t === "blast"), aims: acts.some((a) => typeof a.rib === "number") });
   }
   const all = [...seen.values()];
   const say = (d: Difficulty): string => (all.length === 1 ? (all[0]?.words[d] ?? "") : FOE_SAYS.either(all.map((a) => a.words[d])));
-  return { words: { hard: say("hard"), regular: say("regular") }, key: [...seen.keys()].sort().join("|"), aims: all.some((a) => a.aims), once: all.some((a) => a.once), minds, still: [...still] };
+  return { words: { hard: say("hard"), regular: say("regular") }, key: [...seen.keys()].sort().join("|"), aims: all.some((a) => a.aims), once: all.some((a) => a.once), sized, minds, still: [...still] };
 }
 
 function roundOf(turns: readonly Asked[], hangs: string | null): Round {
@@ -89,11 +91,12 @@ export function readSheet(kind: string, k: FoeKind, shares: Readonly<Record<Diff
     else rounds.set(keyOf(turns), { turns, slots: [slot + 1] });
   }
   const low = turnsOf(0, 1);
-  const still = new Set([...low, ...[...rounds.values()].flatMap((r) => r.turns)].flatMap((t) => t.still));
+  const every = [...low, ...[...rounds.values()].flatMap((r) => r.turns)];
+  const still = new Set(every.flatMap((t) => t.still));
   const out = [...rounds.values()].map(({ turns, slots }) => roundOf(turns, rounds.size === 1 ? null : FOE_SAYS.standing(slots)));
   if (!rounds.has(keyOf(low))) out.push(roundOf(low, FOE_SAYS.low));
   const inRounds = out.flatMap((r) => r.moves.map((m) => m.words.hard)).join(" ").toLowerCase();
   // Acts of its own that it only does as an answer to her; one whose number comes with the act has none to say here.
   const own = Object.values(k.does ?? {}).filter((d) => !/\{n\b/.test(d.text)).map((d) => fill(d.text, k.n)).filter((line) => !inRounds.includes(line.replace(/\.$/, "").toLowerCase()));
-  return { hull: k.hull, pull: k.pull, wreck: k.wreck, rule: fill(k.text, k.n), rounds: out, always: [...(k.light === true ? [FOE_SAYS.light] : []), ...(k.meek === true ? [FOE_SAYS.meek] : []), ...own, ...[...still].map(FOE_SAYS.still)] };
+  return { hull: k.hull, pull: k.pull, wreck: k.wreck, rule: fill(k.text, k.n), rounds: out, tightens: !every.some((t) => t.sized) ? null : every.some((t) => t.once) ? "blast" : "shot", always: [...(k.light === true ? [FOE_SAYS.light] : []), ...(k.meek === true ? [FOE_SAYS.meek] : []), ...own, ...[...still].map(FOE_SAYS.still)] };
 }

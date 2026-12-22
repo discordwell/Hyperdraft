@@ -17,8 +17,8 @@ export const ARMS = {
   shyOne: {
     boss: 1, looks: "eye",
     fight: rule({
-      n: {}, text: "What the hand in it holds cannot be hit or taken. It cannot hold a foe.",
-      on: { canGrab: (c, _a, _n, id) => (c.foe(id) ? false : undefined), canStand: (c, a, _n, id) => a === null || !c.held(a).includes(id), safe: () => true },
+      n: {}, text: "What the hand in it holds cannot be hit or taken.",
+      on: { canStand: (c, a, _n, id) => a === null || !c.held(a).includes(id), safe: () => true },
     }),
   },
   nightWatch: {
@@ -36,7 +36,7 @@ export const ARMS = {
   redArm: {
     boss: 2, looks: "heart",
     fight: rule({
-      n: { places: 2, itself: 1 }, text: "{places:word} places, on turns that begin with an open wound. None on others.",
+      n: { places: 3, itself: 1 }, text: "{places:word} places, on turns that begin with an open wound. None on others.",
       on: { room: (c, _a, n, r) => r - n.itself + (c.openWounds().length > 0 ? n.places : 0) },
     }),
   },

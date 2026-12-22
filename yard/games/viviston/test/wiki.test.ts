@@ -49,6 +49,11 @@ describe("the wiki", () => {
     }
   });
 
+  it("says the siege adds to a ship's numbers where it does, and nowhere else", () => {
+    const sum = (id: string, turn: number, lights: number) => board({ hand: [], foes: [id], turn, lights }).foes[0]?.acts.reduce((n, a) => n + (a.n ?? 0), 0) ?? 0;
+    for (const id of Object.keys(book.foes)) expect([1, 2, 3, 4, 5, 6].some((turn) => sum(id, turn, 0) > sum(id, turn, 40)), id).toBe(sheetOf(id).tightens !== null);
+  });
+
   it("names nothing that only comes after a choice elsewhere, unless it is looked up by its name", () => {
     const later = ENTRIES.filter((e) => e.later);
     expect(later.length).toBeGreaterThan(0);
@@ -74,6 +79,17 @@ describe("the wiki", () => {
     for (let act = 1; act <= book.numbers.acts; act++) expect([...poolOf(book, "graveyard", act)].sort(), `graveyards of act ${act}`).toEqual([...buried(book, act)].sort());
   });
 
+  it("leads from a word only where it is the game's word, not where it is only spelled the same", () => {
+    const to = (text: string) => leadsTo(text, undefined, true);
+    expect(to("It hits the next foe.")).toContain("t:next");
+    for (const other of ["Caught through the next turn.", "Filled at the next draw.", "It stays so until the next."]) expect(to(other), other).not.toContain("t:next");
+    expect(to("Grow one part further.")).toContain("t:further");
+    expect(to("Of two as large, the one further left.")).not.toContain("t:further");
+    expect(to("A wound gets smaller.")).toContain("t:number");
+    for (const other of ["Can't be hurt while a smaller one stands.", "It makes its shots 2 larger."]) expect(to(other), other).not.toContain("t:number");
+    expect(to("The thing drifts.")).toContain("t:thing");
+    expect(to("First thing when the turn ends.")).not.toContain("t:thing");
+  });
   it("finds a thing by its name first", () => {
     for (const e of ENTRIES.filter((x) => !x.later)) expect(lookUp(e.title.toUpperCase()).map((x) => x.title)[0], e.title).toBe(e.title);
     expect(lookUp("catch")[0]?.title).toBe("Caught");

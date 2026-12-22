@@ -75,16 +75,18 @@ export class Limbs {
     if (open === null || shutPic === null || skin === null) return;
     const shape = sizeOf(`hand/${kind}-open`)?.hand ?? [0.5, 1, 0.08, 0.5, 0.6, 0.13], other = sizeOf(`hand/${kind}-shut`)?.hand ?? shape, g = (i: number): number => shape[i] as number;
     const seed = hashed(a.id), side = hashed(`${a.id}s`) > 0.45 ? 1 : -1, still = calm ? 0 : 1, palmR = clamp(g(5), 0.11, 0.17), px = a.size / palmR, palmUp = clamp(g(1) - g(4), 0.16, 0.6), wristR = clamp(g(2), 0.05, 0.12) * px;
-    const dx = a.palm.x - a.root.x, dy = a.palm.y - a.root.y, far = Math.hypot(dx, dy) || 1, ux = dx / far, uy = dy / far;
+    // Close by, it comes from deeper in her: between its root and the wrist there is always some arm.
+    const near = Math.hypot(a.palm.x - a.root.x, a.palm.y - a.root.y) || 1, deep = Math.max(0, palmUp * px + a.size * 2.4 - near), root = { x: a.root.x - ((a.palm.x - a.root.x) / near) * deep, y: a.root.y - ((a.palm.y - a.root.y) / near) * deep };
+    const dx = a.palm.x - root.x, dy = a.palm.y - root.y, far = Math.hypot(dx, dy) || 1, ux = dx / far, uy = dy / far;
     // In use it leaves her outwards, bows to one side, and comes to the palm from a little below. With nothing to do it hangs under her, the hand open and down.
     // A hand that sets off turns to where it goes before it gets there.
     let m = this.had.get(a.id); if (m !== undefined && !calm && now > m.last) { const dt = Math.min(now - m.last, 0.05), wx = (a.palm.x - m.px) / dt / a.size, wy = (a.palm.y - m.py) / dt / a.size, l = Math.hypot(wx, wy), off = clamp((l - 4) / 8), k = 1 - Math.exp(-dt * (off > m.go ? 40 : 5)); m.go += (off - m.go) * k; if (off > 0) { m.wx = wx / l; m.wy = wy / l; } }
     const quick = m === undefined || calm ? 0 : m.go, toX = m === undefined ? 0 : m.wx * quick * far * 2, toY = m === undefined ? 0 : m.wy * quick * far * 2, rest = a.on === null && a.lit < 0.5 ? clamp((dy - far * 0.25) / (far * 0.45 + 1)) * (1 - quick) : 0;
     // Hanging, it comes out of her from a little higher up, so that its faded end lies on her and not in the water.
-    const rootY = a.root.y - a.size * 1.9 * rest;
-    const slack = Math.max(0, a.size * 11 - far) * 0.6 + far * 0.30, bow = (uy > 0 ? -side : side) * slack * (0.75 + 0.25 * Math.sin(now * 0.5 + seed * 9) * still);
+    const rootY = root.y - a.size * 1.9 * rest;
+    const slack = Math.min(Math.max(0, a.size * 11 - far) * 0.6 + far * 0.30, Math.max(0, far - palmUp * px) * 0.8), bow = (uy > 0 ? -side : side) * slack * (0.75 + 0.25 * Math.sin(now * 0.5 + seed * 9) * still);
     const grow = (1 - 0.06 * a.tired) * (1 - 0.17 * rest), reach = palmUp * px * grow, mix = (u: number, v: number): number => u + (v - u) * rest, lean = clamp(dx / far, -0.6, 0.6) * 0.5 + (seed - 0.5) * 0.22 + 0.05 * Math.sin(now * 0.6 + seed * 8) * still;
-    const t1x = mix(a.root.x + ux * far * 0.24 - uy * bow * 1.25, a.root.x + side * a.size * 0.45), t1y = mix(a.root.y + uy * far * 0.24 + ux * bow * 1.25 - a.size * 0.8, rootY + (a.palm.y - rootY) * 0.40);
+    const t1x = mix(root.x + ux * far * 0.24 - uy * bow * 1.25, root.x + side * a.size * 0.45), t1y = mix(root.y + uy * far * 0.24 + ux * bow * 1.25 - a.size * 0.8, rootY + (a.palm.y - rootY) * 0.40);
     const hx = a.on === null ? a.palm.x : a.on.x, hy = a.on === null ? a.palm.y : a.on.y, offX = hx - a.palm.x, offY = hy - a.palm.y;
     const up = Math.atan2(-(uy * far * 0.9 - ux * bow * 0.8 + offY * 2 + toY + a.limp * far * 0.9), ux * far * 0.9 + uy * bow * 0.8 + offX * 2 + toX) - Math.PI / 2, down = Math.PI + lean, aim = up + Math.atan2(Math.sin(down - up), Math.cos(down - up)) * rest + a.limp * side * 0.35;
     const t2x = a.palm.x + Math.sin(aim) * (reach + far * 0.24), t2y = a.palm.y + Math.cos(aim) * (reach + far * 0.24) + a.limp * a.size * 2;
@@ -96,17 +98,17 @@ export class Limbs {
       const d = Math.atan2(Math.sin(aim - m.turn), Math.cos(aim - m.turn)); m.spin += s * (d * (130 + 420 * m.go) - m.spin * (13 + 21 * m.go)); m.turn += s * m.spin; m.shut += (a.shut - m.shut) * (1 - Math.exp(-s * 16));
     }
     // While it is under way the arm is drawn out straight behind the hand: a slack one would roll up at its root.
-    const c1x = m.c1x + (a.root.x + ux * far * 0.36 - m.c1x) * quick, c1y = m.c1y + (rootY + uy * far * 0.36 - m.c1y) * quick;
+    const c1x = m.c1x + (root.x + ux * far * 0.36 - m.c1x) * quick, c1y = m.c1y + (rootY + uy * far * 0.36 - m.c1y) * quick;
     const vx = dt > 0 ? (a.palm.x - m.px) / dt : 0, vy = dt > 0 ? (a.palm.y - m.py) / dt : 0; m.px = a.palm.x; m.py = a.palm.y;
     const shake = a.tremble * still * a.size, jx = shake * 0.055 * (Math.sin(now * 71 + seed * 40) + Math.sin(now * 53 + seed * 17)), jy = shake * 0.055 * (Math.sin(now * 64 + seed * 23) + Math.sin(now * 47)), turn = m.turn + 0.035 * Math.sin(now * 0.8 + seed * 7) * still + shake * 0.0012 * Math.sin(now * 58);
     const sx = a.palm.x + jx + Math.sin(turn) * reach, sy = a.palm.y + jy + Math.cos(turn) * reach, ex = sx - Math.sin(turn) * 0.13 * px, ey = sy - Math.cos(turn) * 0.13 * px, bone = this.bone, pull = clamp((a.on === null ? 0.15 : 0.7) * (1 - a.limp) + a.tremble * 0.3);
-    const wide = wristR * (1 - 0.18 * a.tired - 0.2 * a.limp), thick = 2.1; const run0 = far * 1.15; let run = 0, lx = a.root.x, ly = rootY;
+    const wide = wristR * (1 - 0.18 * a.tired - 0.2 * a.limp), thick = 2.1; const run0 = far * 1.15; let run = 0, lx = root.x, ly = rootY;
     // The last stretch lies along the hand, so that arm and wrist are one thing.
     const w2x = ex + Math.sin(turn) * far * 0.2, w2y = ey + Math.cos(turn) * far * 0.2, soft = 0.5 * (1 - quick), k2x = w2x + (m.c2x - w2x) * soft, k2y = w2y + (m.c2y - w2y) * soft;
     for (let i = 0; i < POINTS; i++) {
       const u = i / (POINTS - 1), q = 1 - u, b0 = q * q * q, b1 = 3 * q * q * u, b2 = 3 * q * u * u, b3 = u * u * u, mid = Math.sin(Math.PI * u) * u;
       const lag = mid * still * (a.size * 0.30 * Math.sin(now * 1.15 - u * 5 + seed * 20) + a.size * 0.14 * Math.sin(now * 2.05 - u * 9 + seed * 5)) + shake * 0.05 * Math.sin(now * 61 - u * 14) * mid;
-      const x = b0 * a.root.x + b1 * c1x + b2 * k2x + b3 * ex - uy * lag, y = b0 * rootY + b1 * c1y + b2 * k2y + b3 * ey + ux * lag;
+      const x = b0 * root.x + b1 * c1x + b2 * k2x + b3 * ex - uy * lag, y = b0 * rootY + b1 * c1y + b2 * k2y + b3 * ey + ux * lag;
       run += Math.hypot(x - lx, y - ly); lx = x; ly = y;
       const flare = 1 + 0.55 * Math.exp((-u * run0) / (a.size * 0.9)), taper = thick + (1 - thick) * Math.pow(u, 0.6), muscle = 1 + pull * (0.17 * Math.exp(-(((u - 0.72) / 0.12) ** 2)) + 0.13 * Math.exp(-(((u - 0.36) / 0.14) ** 2)) + 0.05 * Math.sin(now * 3.1 - u * 13)) - 0.05 * Math.sin(u * 9 + seed * 6);
       const r = wide * taper * (1 + (flare - 1) * (1 - u)) * (u > 0.97 ? 1 : muscle); bone.set([x, y, r, run / (wide * thick * 0.8)], i * 4);

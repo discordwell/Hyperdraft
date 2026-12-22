@@ -9,6 +9,7 @@ import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { painted } from "./art.ts";
+import { PartStamp, PartTile } from "./card.tsx";
 import { nameOf } from "./engine.ts";
 import { HIGH, standAt, under } from "./her-layer.tsx";
 import type { MarkName } from "./marks.tsx";
@@ -200,13 +201,13 @@ export function ChartPage(props: Props) {
         {stops.map((s) => <Stop key={s.id} stop={s} at={spot(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} live={live} onLook={look} touch={touch} />)}
         <City lit={model.purse.lights} to={to === null ? model.purse.lights : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={Math.min(Math.max(boss.y, l.bar + l.city + 20), box.size.h - l.strip - l.city - 70)} />
       </div>
-      <StopPaper stop={to} obs={obs} phone={l.phone} touch={touch} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />
+      <StopPaper box={box} stop={to} obs={obs} phone={l.phone} touch={touch} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />
     </Page>
   );
 }
 
 /** What stands at the stop that is pointed at, and what going there costs. */
-function StopPaper({ stop, obs, phone, touch, left, send }: { readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; readonly touch: boolean; readonly left: boolean; readonly send: Props["send"] }) {
+function StopPaper({ box, stop, obs, phone, touch, left, send }: { readonly box: DesignBox; readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; readonly touch: boolean; readonly left: boolean; readonly send: Props["send"] }) {
   const begins = obs.begins.map((b) => beginWords[b]).filter((x) => x !== undefined);
   if (stop === null) {
     if (phone) return null;
@@ -221,8 +222,12 @@ function StopPaper({ stop, obs, phone, touch, left, send }: { readonly stop: See
   }
   const { pays } = stop;
   // Who stands there takes what room it needs, and what they carry has the rest.
-  const who = Math.min(3, stop.foes.length) * 124;
+  const who = Math.min(3, stop.foes.length) * (stop.foes.length > 2 ? 100 : 124);
   const parts = [...new Set(stop.foes.flatMap((f) => f.parts))];
+  // A few stand as cards; more of them in two rows, small, their names whole under them.
+  const few = !phone && parts.length < 5;
+  const cols = few ? parts.length : Math.max(phone ? 6 : 0, Math.ceil(parts.length / 2));
+  const stamp = few ? 122 : phone ? Math.floor(442 / cols) - 8 : Math.floor(Math.min(122, (box.size.w - 850 - who) / cols - 8));
   const bleeds = obs.blood - stop.after.blood;
   const halt = obs.chart.stops.find((s) => s.id === stop.halts);
   return (
@@ -237,11 +242,11 @@ function StopPaper({ stop, obs, phone, touch, left, send }: { readonly stop: See
       </section>
       {stop.group !== null && (
         <>
-          <section className="hf-who" style={phone ? undefined : { flexBasis: who }}>{stop.foes.map((f, i) => <span key={i}><FoePicture id={f.id} w={phone ? 46 : 104} /><b className="hf-order">{nameOf(f.id)}</b></span>)}</section>
+          <section className="hf-who" style={phone ? undefined : { flexBasis: who }}>{stop.foes.map((f, i) => <span key={i}><FoePicture id={f.id} w={phone ? 46 : stop.foes.length > 2 ? 88 : 104} /><b className="hf-order">{nameOf(f.id)}</b></span>)}</section>
           {pays !== null && (
             <section className="hf-may">
               <h3>{CHART.carries}</h3>
-              <div className="hf-row">{parts.map((id) => <Tile key={id} card={{ id, level: 0, way: null }} w={phone ? 58 : Math.floor(Math.min(122, (850 - who - 8 * (parts.length - 1)) / parts.length))} send={send} />)}</div>
+              <div className="hf-row" style={{ maxWidth: cols * (stamp + 8) }}>{parts.map((id) => { const card = { id, level: 0, way: null } as const; return <Tile key={id} card={card} send={send}>{few ? <PartTile card={card} w={122} /> : <PartStamp card={card} w={stamp} h={phone ? 28 : 36} size={phone ? 10 : 13} />}</Tile>; })}</div>
             </section>
           )}
           {pays !== null && !phone && (

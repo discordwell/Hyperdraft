@@ -44,7 +44,7 @@ const lightOf = (c: C, a: Hand): number | null => {
   return first?.id === a.id ? standsAt(c, a.on) : null;
 };
 export const readingLamp = part({
-  id: "readingLamp", name: "Reading Lamp", family: "taken", rarity: "common", looks: "lamp", grip: 2, places: 1, n: { glare: 4 },
+  id: "readingLamp", name: "Reading Lamp", family: "taken", rarity: "common", looks: "lamp", grip: 3, places: 1, n: { glare: 5 },
   text: "Every shot comes to the rib where what it holds stands.",
   job: "chooses where all of them aim",
   on: {
@@ -440,7 +440,7 @@ export const longNose = part({
 /** This shoots at the weakest foe, and stays. */
 const shoots = (c: C, a: Hand, x: number): void => { const f = c.weakest(); if (f) c.hurt(f, x, a); };
 export const niceGun = part({
-  id: "niceGun", name: "The Nice Gun", family: "taken", rarity: "uncommon", looks: "gun", grip: 3, places: 1, n: { less: 3 },
+  id: "niceGun", name: "The Nice Gun", family: "taken", rarity: "uncommon", looks: "gun", grip: 4, places: 1, n: { less: 3 },
   text: "A wreck in it shoots the weakest foe for its number, each turn.",
   job: "a wreck is a gun until it is pay",
   on: { work: (c, a, _n, id) => { const x = c.thing(id); if (x?.kind !== "wreck") return; shoots(c, a, x.n); return 0; } },
@@ -496,7 +496,7 @@ export const hatStand = part({
 /** The hand these Boots have been under since last turn. */
 const booted = (c: C, a: Hand, id: string): Hand | undefined => (a.memo["walks"] === c.s.turn && a.memo["who"] === id ? c.hand(id) : undefined);
 export const goodBoots = part({
-  id: "goodBoots", name: "Good Boots", family: "taken", rarity: "uncommon", looks: "engine", grip: 3, places: 1, n: { x: 2, acts: 2, less: 1 },
+  id: "goodBoots", name: "Good Boots", family: "taken", rarity: "uncommon", looks: "engine", grip: 4, places: 1, n: { x: 2, acts: 2, less: 1 },
   text: "The hand it holds squeezes {x:times} a turn, and tires by {x}.",
   job: "everything twice, and over sooner",
   on: {
@@ -513,7 +513,7 @@ export const goodBoots = part({
     },
   },
   metal: {
-    name: "Left, Right", grip: 4, text: "That hand has {acts:word} acts a turn, too.",
+    name: "Left, Right", grip: 5, text: "That hand has {acts:word} acts a turn, too.",
     on: {
       turn: (c, a) => {
         const b = c.held(a).map((id) => c.hand(id)).find((h) => h !== undefined);

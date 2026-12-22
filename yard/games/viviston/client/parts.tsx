@@ -14,7 +14,7 @@ import type { DesignBox, Send, ViewProps } from "../../../packages/shell/src/gam
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
-import { Does, Grip, Hide, PartCard, PartTile } from "./card.tsx";
+import { Does, Grip, Hide, PartCard } from "./card.tsx";
 import type { Purse, Shape } from "./engine.ts";
 import { nameOf } from "./engine.ts";
 import { faceOf, lineOf, linesOf, waysOf } from "./face.ts";
@@ -86,10 +86,10 @@ export function Peeked({ box }: { readonly box: DesignBox }) {
   return <div className="hf-onher" style={{ left, top: Math.max(barOf(box) + 4, Math.min(box.size.h - h - 8, y0 - h * 0.35)) }}><PartCard card={peek.card} w={w} /></div>;
 }
 /** A part drawn small that is only to be read. */
-export function Tile({ card, w, send }: { readonly card: CardOffer; readonly w: number; readonly send: Send<Shape> }) {
+export function Tile({ card, send, children }: { readonly card: CardOffer; readonly send: Send<Shape>; readonly children: ReactNode }) {
   const el = useRef<HTMLSpanElement>(null);
   const show = (): void => { if (el.current !== null) point.at({ will: point.get().will, card, peek: { card, el: el.current } }); };
-  return <span ref={el} className="hf-tile-at" data-solid="" onPointerEnter={show} onPointerLeave={(e) => { if (e.pointerType !== "touch") point.leave(); }} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: card } }); }}><PartTile card={card} w={w} /></span>;
+  return <span ref={el} className="hf-tile-at" data-solid="" onPointerEnter={show} onPointerLeave={(e) => { if (e.pointerType !== "touch") point.leave(); }} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: card } }); }}>{children}</span>;
 }
 
 /** The card of the part of her that is pointed at. */

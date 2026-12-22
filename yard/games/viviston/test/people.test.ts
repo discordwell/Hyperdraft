@@ -492,9 +492,8 @@ describe("davit", () => {
 });
 
 describe("shyOne", () => {
-  it("keeps what is in it out of every shot, and takes no foe", () => {
+  it("keeps what is in it out of every shot", () => {
     const o: Board = { hand: ["palm"], foes: [shoots(shot(0, 5))], crates: 1, places: ["shyOne", "plain", "plain", "plain", "plain"] };
-    expect(allowed(board(o), "grab:a0:f1")).toBe(false);
     const s = press(board(o), "grab:a0:c0");
     expect(allowed(s, "put:c0:0")).toBe(false);
     expect([thing(night(s), "c0")?.n, wounds(night(s))[0]]).toEqual([7, 5]);
@@ -525,10 +524,10 @@ describe("backDoor", () => {
 });
 
 describe("redArm", () => {
-  it("is two places on a turn that begins with an open wound, and none otherwise", () => {
+  it("is three places on a turn that begins with an open wound, and none otherwise", () => {
     const o: Board = { hand: ["palm"], deck: Array.from({ length: 9 }, () => "palm"), foes: [POST], places: ["plain", "plain", "plain", "plain", "plain", "redArm"] };
     expect(end(board(o)).arms.length).toBe(5);
-    expect(end(board({ ...o, wounds: { 1: 9 } })).arms.length).toBe(7);
+    expect(end(board({ ...o, wounds: { 1: 9 } })).arms.length).toBe(5 + 3);
     expect(end(press(board({ ...o, wounds: { 1: 9 } }), "grab:a0:w1")).arms.length).toBe(5);
   });
 });

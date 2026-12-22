@@ -75,13 +75,15 @@ export const rules: Rules = {
       if (a.acted) return "It has had its act this turn.";
       if (a.on !== null) return "It holds something already.";
     }
+    const taker = a === undefined ? e.hand(to) : undefined;
+    if (taker !== undefined) return taker.stuck !== null ? `${tongue.name(e.foe(taker.stuck)?.kind ?? "")} has that hand fast.` : taker.limp ? "That hand is limp until the turn ends." : taker.acted ? "That hand has had its act this turn." : taker.on !== null ? "That hand holds something already." : null;
     const by = a ?? s.arms.find((q) => q.on === who || q.also.includes(who));
     // A foe that will not have it, whether it speaks for itself or for another: in its own words.
     if (by !== undefined) for (const g of s.foes) {
       const k = e.kind(g), did: Did = { verb: a === undefined ? "throw" : "grab", hand: by.id, on: a === undefined ? who : to, at: a === undefined ? to : null };
       if (k.hooks.forbids?.(e, g, k.n, did) === true || (foe !== undefined && (a === undefined ? k.hooks.canHit?.(e, g, k.n, foe) : k.hooks.canGrab?.(e, g, k.n, foe, by)) === false)) return said(g.kind);
     }
-    if (a !== undefined && handOf(f, to) !== undefined) return rules.tosses(a as unknown as Hand) ? "It throws another hand, if that one is empty." : "It can't hold a hand.";
+    if (a !== undefined && handOf(f, to) !== undefined) return rules.tosses(a as unknown as Hand) ? "It throws another hand, if that one is empty." : "An empty hand can't be held.";
     const flies = e.foe(who), under = e.thing(to);
     if (flies !== undefined && foe !== undefined) return !e.caught(flies) ? "Only a ship that is caught can be thrown." : flies.tame ? null : "Caught this turn. It can be thrown the next.";
     if (under !== undefined && under.home !== null && a !== undefined) return "Another container lies on it.";

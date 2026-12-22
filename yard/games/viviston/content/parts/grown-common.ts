@@ -332,7 +332,7 @@ export const pinkie = part({
 });
 
 export const pouch = part({
-  id: "pouch", name: "Pouch", family: "grown", rarity: "common", looks: "maw", grip: 2, places: 1, n: { wrecks: 0, grown: 0 },
+  id: "pouch", name: "Pouch", family: "grown", rarity: "common", looks: "maw", grip: 3, places: 1, n: { wrecks: 0, grown: 0 },
   text: "Lets go of a container: it is on her back again, whole.",
   job: "the only letting go that mends",
   on: {
@@ -344,8 +344,8 @@ export const pouch = part({
       c.stow(x);
     },
   },
-  own: { name: "Deep Pocket", grip: 3, n: { wrecks: 1 }, text: "A wreck too. It pays when the fight ends." },
-  metal: { name: "Packed Tight", grip: 3, n: { grown: 1 }, text: "What has grown goes back as large as it is." },
+  own: { name: "Deep Pocket", grip: 4, n: { wrecks: 1 }, text: "A wreck too. It pays when the fight ends." },
+  metal: { name: "Packed Tight", grip: 4, n: { grown: 1 }, text: "What has grown goes back as large as it is." },
 });
 
 /** Whether `b` hangs from `a`: in it, or in a hand that hangs from it. */

@@ -36,13 +36,13 @@ const bridges = (c: C, a: Hand, x: number): void => {
 /** Foes already being asked about, while one Drawbridge asks after the next. */
 const asked = new Set<string>();
 export const halfABridge = part({
-  id: "halfABridge", name: "Half a Bridge", family: "taken", rarity: "rare", looks: "cable", grip: 2, places: 1, n: {},
+  id: "halfABridge", name: "Half a Bridge", family: "taken", rarity: "rare", looks: "cable", grip: 3, places: 1, n: {},
   text: "The foe it holds takes every hurt that another held foe takes.",
   job: "makes two of them one",
   on: { anyHurt: (c, a, _n, f, x) => { if (f.id !== a.on && c.holders(f.id).length > 0) bridges(c, a, x); } },
-  own: { name: "Whole Bridge", grip: 3, text: "From a foe that nobody holds, too.", on: { anyHurt: (c, a, _n, f, x) => { if (f.id !== a.on) bridges(c, a, x); } } },
+  own: { name: "Whole Bridge", grip: 4, text: "From a foe that nobody holds, too.", on: { anyHurt: (c, a, _n, f, x) => { if (f.id !== a.on) bridges(c, a, x); } } },
   metal: {
-    name: "Drawbridge", grip: 3, text: "When another held foe is caught, so is this one.",
+    name: "Drawbridge", grip: 4, text: "When another held foe is caught, so is this one.",
     on: {
       catches: (c, _a, _n, f) => {
         if (asked.has(f.id)) return false;
@@ -189,7 +189,7 @@ export const bilgePump = part({
 // With one place of their own.
 
 export const paperweight = part({
-  id: "paperweight", name: "Paperweight", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 9, more: 5 },
+  id: "paperweight", name: "Paperweight", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 12, more: 5 },
   text: "Cannot grab. Any hand can hold it, as a thing of {x}.",
   job: "the stone that comes home",
   // The engine does the rest: such a thing takes a place, and goes among the spent when it breaks or nobody holds it.
@@ -291,7 +291,7 @@ export const fishSlice = part({
 });
 
 export const afterYou = part({
-  id: "afterYou", name: "After You", family: "grown", rarity: "uncommon", looks: "fan", grip: 2, places: 1, n: { still: 1, each: 7 },
+  id: "afterYou", name: "After You", family: "grown", rarity: "uncommon", looks: "fan", grip: 3, places: 1, n: { still: 1, each: 7 },
   text: "Can give a foe what it holds. That foe does nothing this turn.",
   job: "stops a foe of any size, for a price in things",
   on: {
@@ -307,8 +307,8 @@ export const afterYou = part({
       c.seize(f, x);
     },
   },
-  own: { name: "I Insist", grip: 3, text: "One turn for each {each} in the gift, at least one." },
-  metal: { name: "Small Print", grip: 3, text: "When it next acts, it is hurt by the gift's number." },
+  own: { name: "I Insist", grip: 4, text: "One turn for each {each} in the gift, at least one." },
+  metal: { name: "Small Print", grip: 4, text: "When it next acts, it is hurt by the gift's number." },
 });
 
 /** A rare part comes in where it was. */
@@ -318,11 +318,11 @@ const comesOut = (c: C, a: Hand): void => {
   c.earn({ v: "parts", family: "grown", rarity: "rare" });
 };
 export const wisdomTooth = part({
-  id: "wisdomTooth", name: "Wisdom Tooth", family: "grown", rarity: "uncommon", looks: "jaw", grip: 1, places: 1, n: { turns: 7, rare: 3 },
+  id: "wisdomTooth", name: "Wisdom Tooth", family: "grown", rarity: "uncommon", looks: "jaw", grip: 2, places: 1, n: { turns: 7, rare: 3 },
   text: "If it holds when a named ship's fight ends, a rare part grows in its place.",
   job: "a poor hand now for a rare one later",
   on: { fightEnd: (c, a) => { if (c.s.rank !== "fight") comesOut(c, a); } },
-  own: { name: "Early", grip: 2, text: "Any fight of {turns:word} turns will do.", on: { fightEnd: (c, a, n) => { if (c.s.rank !== "fight" || c.s.turn >= n.turns) comesOut(c, a); } } },
+  own: { name: "Early", grip: 3, text: "Any fight of {turns:word} turns will do.", on: { fightEnd: (c, a, n) => { if (c.s.rank !== "fight" || c.s.turn >= n.turns) comesOut(c, a); } } },
   metal: {
     name: "Impacted", text: "+{rare} grip for each rare part she has.",
     on: { power: (c, _a, n, g) => g + n.rare * [...c.s.arms, ...c.s.deck, ...c.s.gone].filter((b) => b.uid !== null && c.part(b.card).rarity === "rare").length },

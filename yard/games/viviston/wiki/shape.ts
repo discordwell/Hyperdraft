@@ -26,6 +26,8 @@ export type Sheet = {
   readonly rounds: readonly Round[];
   /** What else is true of it all the time. */
   readonly always: readonly string[];
+  /** What of it the siege adds to: every act aimed at a rib with a number has more, and nothing else. */
+  readonly tightens: "shot" | "blast" | null;
   /** All of that gives the last fight away, and is shut until it is asked for. */
   readonly last: boolean;
 };

@@ -16,7 +16,7 @@ export const TALL = 1.42;
 const outline = (family: Family, id: string, w: number, h: number): string => (family === "taken" ? plated(id, w, h) : skinned(id, w, h, family === "start" ? 0.55 : 1));
 
 /** A picture on a card: its address, null until it is there, and how much of the card it fills from the left and the top. */
-export type Pic = { readonly url: string | null; readonly w: number; readonly h: number };
+export type Pic = { readonly url: string | null; readonly w: number; readonly h: number; /** No words stand on the card: it does not fade. */ readonly whole?: boolean };
 /**
  * The outline a card's words stand on, in its family's stuff, and its picture, which runs to the card's own edge and fades
  * where the words begin.
@@ -36,7 +36,7 @@ export function Hide({ family, id, w, h, pic }: { readonly family: Family; reado
             <mask id={`${key}m`}><rect width={pic.w} height={pic.h} fill={`url(#${key}g)`} /></mask>
           </defs>
           {/* The dark that is behind every picture stands there until the picture does. */}
-          <g clipPath={`url(#${key}c)`} className="hf-pic"><g mask={`url(#${key}m)`}><rect width={pic.w} height={pic.h} fill="#22383f" />{pic.url !== null && <image href={pic.url} width={pic.w} height={pic.h} preserveAspectRatio="xMidYMid slice" />}</g></g>
+          <g clipPath={`url(#${key}c)`} className="hf-pic"><g mask={pic.whole === true ? undefined : `url(#${key}m)`}><rect width={pic.w} height={pic.h} fill="#22383f" />{pic.url !== null && <image href={pic.url} width={pic.w} height={pic.h} preserveAspectRatio="xMidYMid slice" />}</g></g>
         </>
       )}
       <path className="rim" d={d} />
@@ -103,6 +103,19 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false }: { readonl
 /** How rare: one grain, two or three. */
 export const Grain = ({ rarity }: { readonly rarity: string }) => <i className="hf-grain" data-rarity={rarity}>{Array.from({ length: { common: 1, uncommon: 2, rare: 3 }[rarity] ?? 0 }, (_, i) => <i key={i} />)}</i>;
 
+/** A part smaller still, among many: its picture, and its whole name under it on whatever it lies on. */
+export function PartStamp({ card, w, h, size }: { readonly card: CardOffer; readonly w: number; readonly h: number; /** Its name's letters. */ readonly size: number }) {
+  const face = faceOf(card);
+  return (
+    <span className="hf-stamp" style={{ width: w, fontSize: size }}>
+      <span className="hf-card" data-family={face.family} data-card={card.id} style={{ width: w, height: h }}>
+        <Hide family={face.family} id={card.id} w={w} h={h} pic={{ url: partPicture(card), w, h, whole: true }} />
+        <Grip face={face} size={h * 0.44} />
+      </span>
+      <b>{face.name}</b>
+    </span>
+  );
+}
 /** A part small: its picture, its name and its grip. */
 export function PartTile({ card, w }: { readonly card: CardOffer; readonly w: number }) {
   const face = faceOf(card);

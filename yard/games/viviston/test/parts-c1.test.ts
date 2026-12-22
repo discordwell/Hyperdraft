@@ -40,7 +40,7 @@ describe("taken commons", () => {
     expect(wound(press(s, "grab:a0:f1", "end"), 3)).toBe(4);
   });
   it("Reading Lamp: of two, the one that grabbed first has the light", () => {
-    const s = board({ hand: ["readingLamp", "readingLamp"], wounds: { 1: 20, 2: 20 }, foes: [{ shots: [shot(4, 5)] }] });
+    const s = board({ hand: ["readingLamp:2", "readingLamp:2"], wounds: { 1: 20, 2: 20 }, foes: [{ shots: [shot(4, 5)] }] });
     expect(press(s, "grab:a1:w2", "grab:a0:w1", "end").wounds.map((w) => w.n)).toEqual([0, 18, 23, 0, 0]);
   });
   it("Reading Lamp, Left On: the light stays there until a Lamp holds something else", () => {
@@ -52,8 +52,8 @@ describe("taken commons", () => {
     expect(wound(s, 4)).toBe(5);
   });
   it("Reading Lamp, Glare: whoever shoots there is hurt first, for each shot; broken by it, it does not fire", () => {
-    const s = press(board({ hand: ["readingLamp+metal"], crates: 1, foes: [{ shots: [shot(3, 1), shot(4, 1)] }, { hull: 4, shots: [shot(2, 5)] }] }), "grab:a0:c0", "end");
-    expect(hulls(s)).toEqual([92]);
+    const s = press(board({ hand: ["readingLamp+metal:2"], crates: 1, foes: [{ shots: [shot(3, 1), shot(4, 1)] }, { hull: 4, shots: [shot(2, 5)] }] }), "grab:a0:c0", "end");
+    expect(hulls(s)).toEqual([100 - 2 * Number(TAKEN.readingLamp.n.glare)]);
     expect(inHand(s, "a0")?.n).toBe(5);
   });
 
@@ -64,7 +64,7 @@ describe("taken commons", () => {
   });
   it("Dog Lead and Reading Lamp: alone, a foe does not sink itself; a Front Door and a Gong on it are not hit by its own shot", () => {
     const on = { a0: "f1", a1: "f1", a2: "f1", a3: "f1" };
-    const s = press(board({ hand: ["dogLead", "readingLamp", "frontDoor", "dinnerGong"], on, foes: [{ shots: [shot(0, 7), shot(1, 7)] }] }), "put:f1:2", "end");
+    const s = press(board({ hand: ["dogLead:3", "readingLamp:2", "frontDoor:3", "dinnerGong:3"], on, foes: [{ shots: [shot(0, 7), shot(1, 7)] }] }), "put:f1:2", "end");
     expect(hulls(s)).toEqual([100 - 3 - 2 - 3 - 3]);
     expect(s.wounds.map((w) => w.n)).toEqual([0, 0, 14, 0, 0]);
     expect(arm(s, "a2").grip).toBe(2);

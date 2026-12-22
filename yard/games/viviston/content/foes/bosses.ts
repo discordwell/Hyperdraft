@@ -33,7 +33,7 @@ export const clerk = foe({
 
 /** How many hands do you put on the rope, with holes in you? */
 export const properDistance = foe({
-  act: 2, hull: 72, pull: 16, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", n: { first: 8, big: 14, small: 6, half: 2, porters: 2 },
+  act: 2, hull: 78, pull: 16, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", n: { first: 8, big: 18, small: 8, half: 2, porters: 2 },
   text: "Out of reach until its cable is hauled in. Once it's half gone it backs off, and there's another cable.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
