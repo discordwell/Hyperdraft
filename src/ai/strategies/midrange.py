@@ -476,18 +476,6 @@ class MidrangeStrategy(AIStrategy):
 
         return blocks
 
-    def mulligan_threshold(self, mulligan_count: int) -> float:
-        """
-        Midrange is moderately picky about hands.
-        """
-        thresholds = {
-            0: 0.55,  # Need a reasonable hand
-            1: 0.45,  # Okay with decent
-            2: 0.25,  # Keep most on 5
-            3: 0.05,  # Keep almost anything
-        }
-        return thresholds.get(mulligan_count, 0.0)
-
     # Helper methods
 
     def _has_instant_in_hand(self, state: 'GameState', player_id: str) -> bool:
@@ -504,23 +492,6 @@ class MidrangeStrategy(AIStrategy):
             if card and CardType.INSTANT in card.characteristics.types:
                 return True
         return False
-
-    def _count_opponent_threats(self, state: 'GameState', player_id: str) -> int:
-        """Count threatening opponent creatures."""
-        from src.engine import get_power, is_creature
-
-        opponent_id = self._get_opponent_id(player_id, state)
-        count = 0
-
-        battlefield = state.zones.get('battlefield')
-        if battlefield:
-            for obj_id in battlefield.objects:
-                obj = state.objects.get(obj_id)
-                if obj and is_creature(obj, state) and obj.controller == opponent_id:
-                    power = get_power(obj, state)
-                    if power >= 2:  # Count as threat if 2+ power
-                        count += 1
-        return count
 
     def _count_available_mana(self, state: 'GameState', player_id: str) -> int:
         """Count untapped lands."""

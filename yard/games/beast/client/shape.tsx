@@ -191,6 +191,8 @@ export type BeastObs = Observation & {
   readonly wonLast: string | null;
   /** The forfeits of dares lost as a room cleared, owed at the next fight's first turn (the dare's run state, `owed`). */
   readonly owed: readonly number[];
+  /** The bars the last fight's won dares put up in the next, or put up in this one (the dare's run state, `ahead`); absent with none. */
+  readonly ahead?: number;
   /** The fallen on this fight's floor (`fallenIn`); empty off a fight. */
   readonly fallen: readonly Fallen[];
   /**

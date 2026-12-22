@@ -16,8 +16,10 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import { DARE_KINDS } from "../../mechanics/cage/pool/dares.ts";
 import { BUDGET_DRAWS, CHIP_BARS } from "../../mechanics/dare/cage-side.ts";
 import { dareTuning } from "../../mechanics/dare/tuning.ts";
-import type { CageState, DareState, TrophyKey } from "../../mechanics/types.ts";
-import { CAGE, DARE, key } from "../../mechanics/types.ts";
+import type { CageState, DareCardEv, DareRun, DareState, TrophyKey } from "../../mechanics/types.ts";
+import { CAGE, DARE, barsAhead, key } from "../../mechanics/types.ts";
+import type { DareView } from "../../mechanics/dare/index.ts";
+import { carriedText, dare } from "../../mechanics/dare/index.ts";
 import { cardFaults, cardsOf, plays, says, trophyRuleFaults, wordsOf } from "./kit.ts";
 
 const T = dareTuning(pack);
@@ -77,14 +79,14 @@ const cageTold = (events: readonly EventBlock[]): { readonly ev: string; readonl
 /** Each thing's Fright: its nerve less the nerve it has left, plus its panic. */
 const frights = (s: GameState): number[] => read(s).enc.enemies.map((e) => e.maxHp - e.hp + (cageIn(s).panic[key(e.uid)] ?? 0));
 
-/** A kind's face at a tier: its first operation's number of a cage word, its bet (one head where it is on a door with no panic), what it pays, and its Loud. */
-function face(k: DareKey, tier: number): { readonly n: number; readonly bet: number; readonly pays: number; readonly loud: number } {
+/** A kind's face at a tier: its first operation's number of a cage word, its bet, which of the bets it is and what that pays, and its Loud. */
+function face(k: DareKey, tier: number): { readonly n: number; readonly bet: number; readonly as: DareCardEv; readonly pays: number; readonly loud: number } {
   const f = tier > 0 ? DARE_KINDS[k].upgraded : DARE_KINDS[k].base;
   const ops = f.ops as readonly Readonly<Record<string, number | string>>[];
-  const clean = ops.some((o) => "betClean" in o);
-  const bet = clean ? 1 : (ops.find((o) => "bet" in o)!["bet"] as number);
-  const act = ops.find((o) => !("bet" in o) && !("betClean" in o) && !(o["cage"] === "dared"))!;
-  return { n: ("n" in act ? act["n"] : Object.values(act)[0]) as number, bet, pays: clean ? T.cleanPays : T.paysPerHead * bet, loud: f.loud };
+  const { bet, as } = ops.find((o) => "bet" in o) as unknown as { readonly bet: number; readonly as: DareCardEv };
+  const act = ops.find((o) => !("bet" in o) && !(o["cage"] === "dared"))!;
+  const pays = as === "betTight" ? T.tightPays : as === "betClean" ? T.cleanPays : T.paysPerHead * bet;
+  return { n: ("n" in act ? act["n"] : Object.values(act)[0]) as number, bet, as, pays, loud: f.loud };
 }
 
 // ---- the contract's checks -----------------------------------------------------------------------------------------
@@ -119,10 +121,11 @@ describe("the dares' words (synthesis 5.10, 10; judge-true-text 6): each opens w
     it(`${DARE_KINDS[k].name}`, () => {
       for (const tier of TIERS) {
         const text = cardTextAt({ game: pack, combat: null }, pack.content.cards[kindId(k)]!, tier);
-        const clean = k === "dont_flinch";
-        expect(text.startsWith(clean ? "Dare: next door shuts with no panic in the cage. " : "Dare: next door catches "), text).toBe(true);
-        const more = clean && tier > 0 ? ", and 5 more for each head past the first" : "";
-        expect(text, "the stakes before it is played").toContain(`Won: ${face(k, tier).pays} prize money${more}. Lost: ${T.forfeit} health.`);
+        const { bet, as, pays } = face(k, tier);
+        const door = as === "betTight" ? "shuts, not held, with 2 bars to spare or fewer" : as === "betClean" ? "shuts with no panic in the cage" : "catches ";
+        expect(text.startsWith(`Dare: next door ${door}`), text).toBe(true);
+        const more = as === "betAhead" ? `, and ${T.aheadBars} bars up as your next fight starts` : as === "betClean" && bet > 0 ? `, and ${bet} more for each head past the first` : "";
+        expect(text, "the stakes before it is played").toContain(`Won: ${pays} prize money${more}. Lost: ${T.forfeit} health.`);
         expect(text).toContain("Used up.");
         expect([k, tier, wordCount(text) <= TARGETS["cards.words"].value]).toEqual([k, tier, true]);
       }
@@ -146,8 +149,9 @@ function played(k: DareKey, tier: number, relics: readonly TrophyKey[] = [], at?
  * once its act is done (`done`: the state after it, past a choice its act asks).
  */
 function opened(k: DareKey, tier: number, p: ReturnType<typeof played>, done: GameState = p.after): void {
-  const { bet, pays } = face(k, tier);
-  expect(dareIn(p.after).open.map((d) => [d.bet, d.forfeit, d.pays]), "its dare").toEqual([[bet, T.forfeit, pays]]);
+  const { bet, as, pays } = face(k, tier);
+  const clean = as === "betClean" ? { perHead: bet } : undefined;
+  expect(dareIn(p.after).open.map((d) => [d.bet, d.forfeit, d.pays, d.tight, d.ahead, d.clean]), "its dare").toEqual([[clean === undefined ? bet : 1, T.forfeit, pays, as === "betTight" ? true : undefined, as === "betAhead" ? T.aheadBars : undefined, clean]]);
   expect(cageIn(p.after).dares - cageIn(p.s).dares, "the cage counts the dare taken").toBe(1);
   expect(read(done).enc.piles.exhausted, "used up").toContain(p.uid);
 }
@@ -219,6 +223,76 @@ describe("each dare played through the engine at both faces does what its words 
       const piles = read(after).enc.piles;
       expect([piles.hand.length, [...piles.window, ...piles.unseen][0]]).toEqual([n - 1, back]);
     }
+  });
+});
+
+// ---- the cards round's two bets (2026-12-22) --------------------------------------------------------------------------
+
+/** One moth in the cage 5 past its nerve, a push of 9, under these bars; `kind` in the hand at a tier, with these trophies. */
+function oneIn(kind: DareKey, tier: number, bars: number, relics: readonly TrophyKey[] = [], cagedMoths = 1): GameState {
+  const s = cloneState(handOf(packFight([kind, "slam", "hundred_days", ...Array.from({ length: 10 }, (): KindKey => "surprise")], { tier, relics }), [kind, "slam", "hundred_days"]));
+  const { enc } = read(s);
+  const c = enc.mech![CAGE] as unknown as CageState;
+  for (const e of enc.enemies.slice(0, cagedMoths)) {
+    e.hp = 0;
+    c.inCage.push(e.uid);
+    c.panic[key(e.uid)] = 5;
+  }
+  c.bars = bars;
+  return s;
+}
+/** What the screen shows of the dares. */
+const seenOf = (s: GameState): DareView => dare.observe!(read(s), read(s).enc.mech![DARE]!) as unknown as DareView;
+const won = (r: { readonly events: readonly EventBlock[] }): readonly string[] => flat(r.events).flatMap((e) => (e.e === "mech" && e.by === DARE && e.ev !== "taken" && e.ev !== "forfeit" ? [`${e.ev}:${e.n}`] : []));
+
+describe("Double Dare: a door the bars hold with 2 to spare or fewer", () => {
+  // Its own Loud 2 is panic on the moth in the cage: it pushes 11.
+  const after = (bars: number, relics: readonly TrophyKey[] = []): GameState => playKind(oneIn("double_dare", 0, bars, relics), "double_dare").state;
+
+  it("is won with 0, 1 or 2 to spare and lost with 3, whatever the door shuts on, and the screen says which before the turn ends", () => {
+    for (const [bars, ends] of [[11, "won:15"], [12, "won:15"], [13, "won:15"], [14, "lost:7"], [40, "lost:7"]] as const) {
+      const s = after(bars);
+      const seen = seenOf(s);
+      expect([bars, seen.open.map((d) => d.end)]).toEqual([bars, [ends.split(":")[0]]]);
+      expect([bars, won(act(s, "endTurn:press"))]).toEqual([bars, [ends]]);
+    }
+  });
+
+  it("is lost by a held door and by a burst, and the screen says so", () => {
+    const s = after(10);
+    expect(seenOf(s).open[0]!.end).toBe("either");
+    expect([won(act(s, "endTurn:hold")), won(act(s, "endTurn:press"))]).toEqual([["lost:7"], ["lost:7"]]);
+  });
+
+  it("is judged by a door in the middle of a turn: Slam the Door's wins it, A Hundred Days', which takes no bars, loses it", () => {
+    expect(seenOf(playKind(after(12), "slam").state).open.map((d) => d.now)).toEqual(["won"]);
+    expect(seenOf(playKind(after(12), "hundred_days").state).open.map((d) => d.now)).toEqual(["lost"]);
+  });
+
+  it("the better face gives 1 more Hype for every 3 the cage pushes", () => {
+    const hype = (tier: number, caged: number): number => cageIn(playKind(oneIn("double_dare", tier, 0, [], caged), "double_dare").state).hype;
+    expect([hype(0, 2), hype(1, 0), hype(1, 1), hype(1, 2)]).toEqual([6, 6, 6 + 3, 6 + 6]);
+  });
+});
+
+describe("Last to Leave's better face: 14 bars more, up as the next fight starts", () => {
+  /** The run's dares after a fight cleared on three moths under the dare. */
+  const left = (tier: number, relics: readonly TrophyKey[] = []): { readonly run: DareRun; readonly ends: readonly string[]; readonly after: GameState } => {
+    const s = playKind(oneIn("last_to_leave", tier, 40, relics, 3), "last_to_leave").state;
+    const r = act(s, "endTurn:press");
+    return { run: r.state.run.mech![DARE] as unknown as DareRun, ends: won(r), after: r.state };
+  };
+
+  it("won, it keeps the bars for the next fight, twice as many under Double or Nothing; the plain face keeps none", () => {
+    expect([left(0).run, left(0).ends]).toEqual([{ owed: [], paid: 10 }, ["won:10"]]);
+    expect([left(1).run, left(1).ends]).toEqual([{ owed: [], ahead: T.aheadBars, paid: 10 }, ["won:10", `ahead:${T.aheadBars}`]]);
+    expect(left(1, ["double"]).run.ahead).toBe(2 * T.aheadBars);
+  });
+
+  it("the run line says they wait, and a run saved before them reads as none", () => {
+    expect(carriedText(left(1).run)).toBe(`${T.aheadBars} bars go up as the next fight starts`);
+    expect(carriedText({ owed: [7], ahead: 14 })).toBe("owes a forfeit: 7; 14 bars go up as the next fight starts");
+    expect([carriedText({ owed: [] }), barsAhead({ run: { mech: { [DARE]: { owed: [] } } } } as never), barsAhead({ run: {} } as never)]).toEqual([null, 0, 0]);
   });
 });
 

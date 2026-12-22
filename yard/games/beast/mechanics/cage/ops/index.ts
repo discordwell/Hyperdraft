@@ -93,6 +93,7 @@ export const at = {
   calmed: run("calmed"),
   dared: run("dared"),
   prized: run("prized"),
+  hyped: run("hyped"),
   /** A card's Loud: every family's lift (`loud`), then every hush (`hush`), so a hush holds against every lift. */
   loud: (p: Omit<Parameters<NonNullable<Points["loud"]>>[0], "n">, start: number): number => hush(p, lift(p, start)),
   room: fold("room", "room"),
@@ -104,6 +105,7 @@ export const at = {
   cut: fold("cut", "n"),
   hypeRead: fold("hypeRead", "hype"),
   barsPut: fold("barsPut", "n"),
+  hypeGiven: fold("hypeGiven", "n"),
   /** Prize money more to pay as the fight closes, every family's added. */
   close: (p: Parameters<NonNullable<Points["close"]>>[0]): number => each("close").reduce((n, h) => n + h(p), 0),
 };

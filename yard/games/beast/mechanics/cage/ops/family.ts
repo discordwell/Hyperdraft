@@ -19,7 +19,7 @@
 // imports only inside a function, never as its file loads.
 
 import type { CountDef, EncSim, Game, Json, RunState } from "../../../../../packages/core/src/index.ts";
-import type { CageState, CagePort, CalmPay, CardInfo, Cell, DoorPayload, FamilyId, IdleWhy, PoolCardEv, RuleCtx, ScalesCount, ThingView, Trophies, TrophyKey, TurnMark } from "../../types.ts";
+import type { CageEvent, CageState, CagePort, CalmPay, CardInfo, Cell, DoorPayload, FamilyId, IdleWhy, PoolCardEv, RuleCtx, ScalesCount, ThingView, Trophies, TrophyKey, TurnMark } from "../../types.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 
@@ -79,8 +79,8 @@ export type RuleKit = {
   readonly heads: () => number;
   /** Put up n bars, told. */
   readonly addBars: (n: number) => void;
-  /** Gain n Hype, told. */
-  readonly addHype: (n: number) => void;
+  /** Gain n Hype, told as `ev` (a card's own gain, `hypeUp`, where none is named). */
+  readonly addHype: (n: number, ev?: CageEvent, foe?: number) => void;
   /** His Hype as a card reads it (the `hypeRead` point folded in: Second Camera). */
   readonly hype: () => number;
   /** Spend his Hype as The Big Reveal does (Confetti Cannon's half where he holds it): returns what was spent. */
@@ -145,9 +145,9 @@ export type FoldCtx = { readonly s: CageState; readonly ctx: RuleCtx };
  * called for a family that leaves it out, so a family that builds nothing changes nothing.
  */
 export type Points = {
-  /** A fight starts (the cage's `init`, after its empty cage): Creepy Doll, Toolbox, Old Boombox, Night-Vision Camera, The Tally Wall, Studio Audience. `block`: the run's cells before this fight. */
-  readonly init?: (p: PointCtx & { readonly block: readonly Cell[] }) => void;
-  /** A turn starts (rules.ts `turnStartRules`, after the cage's own): the turn's counters back to none, The Front Row, Teleprompter, Echo Chamber, Live Stream, Night Shift. */
+  /** A fight starts (the cage's `init`, after its empty cage): Creepy Doll, Toolbox, Old Boombox, Night-Vision Camera, The Tally Wall, Studio Audience. `block`: the run's cells before this fight; `ahead`: the bars the last fight's won dares put up in it (types.ts `barsAhead`). */
+  readonly init?: (p: PointCtx & { readonly block: readonly Cell[]; readonly ahead: number }) => void;
+  /** A turn starts (rules.ts `turnStartRules`, after the cage's own): the turn's counters back to none, Teleprompter, Echo Chamber, Live Stream, Night Shift. */
   readonly turnStart?: (p: PointCtx & { readonly turn: number }) => void;
   /**
    * The turn's draw is dealt (the cage's core `afterDraw` hook, after the five): Night Shift's and Teleprompter's cards
@@ -224,6 +224,10 @@ export type Points = {
    * Returns the bars. (A3 r1, P-build's report: the call in addBars is the integrator's.)
    */
   readonly barsPut?: (p: FoldCtx & { readonly card: CardInfo | null; readonly n: number }) => number;
+  /** The Hype he is given, before it is his (rules.ts `addHype`; `card` null at a turn's start or end): Superfan's better face. Returns the Hype. */
+  readonly hypeGiven?: (p: FoldCtx & { readonly card: CardInfo | null; readonly n: number }) => number;
+  /** He gained `n` Hype, whatever gave it: The Front Row. */
+  readonly hyped?: (p: PointCtx & { readonly n: number }) => void;
   /** A dare was taken (its card's `dared`): Poker Chip. */
   readonly dared?: (p: PointCtx) => void;
   /** A thing lost its next move to a prize: Prize Budget. */
@@ -309,7 +313,7 @@ export type Family = {
   };
   /**
    * What a point of Hype is worth to one of its words on a card of the fight's deck, in health (value.ts `hypeRate`,
-   * 3.2): a Hype reader's rate (Premiere Night, The Front Row), 0 for a word that reads no Hype. `loose` the things not
+   * 3.2): a Hype reader's rate (Premiere Night, Thumbnail Face), 0 for a word that reads no Hype. `loose` the things not
    * in the cage. (P-show's report, item 6: the leaf valued Hype by the probe's readers alone.)
    */
   readonly hypeWorth?: (ev: PoolCardEv, n: number, loose: number) => number;

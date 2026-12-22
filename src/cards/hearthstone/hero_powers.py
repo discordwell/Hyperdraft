@@ -5,59 +5,29 @@ Hero powers for the 9 classic heroes.
 """
 
 from src.engine.game import make_hero_power
+from src.engine.hearthstone_targets import PlaySpec, TargetSpec, chosen, declare, heal_event, target_in_play
 from src.engine.types import Event, EventType, GameObject, GameState, CardType
-from src.engine.queries import get_power, get_toughness
+from src.engine.turn_state import _get_rng
 
 
 # Mage Hero Power
 def fireblast_effect(obj: GameObject, state: GameState) -> list[Event]:
-    """Deal 1 damage, preferring lethal face or a killable enemy minion."""
-    # Find opponent's hero
-    opponent_id = None
-    for pid in state.players.keys():
-        if pid != obj.controller:
-            opponent_id = pid
-            break
-
-    if not opponent_id:
+    """Deal 1 damage to the character the move names."""
+    target = target_in_play(chosen(obj, state).targets, state)
+    if target is None:
         return []
-
-    opponent = state.players[opponent_id]
-    if not opponent.hero_id:
-        return []
-
-    target_id = opponent.hero_id
-    if opponent.life + opponent.armor > 1:
-        killable_minions: list[tuple[int, str]] = []
-        battlefield = state.zones.get("battlefield")
-        if battlefield:
-            for minion_id in battlefield.objects:
-                minion = state.objects.get(minion_id)
-                if not minion or minion.controller == obj.controller:
-                    continue
-                if CardType.MINION not in minion.characteristics.types:
-                    continue
-                if minion.state.stealth:
-                    continue
-                remaining_health = get_toughness(minion, state) - minion.state.damage
-                if remaining_health <= 1:
-                    killable_minions.append((get_power(minion, state), minion_id))
-        if killable_minions:
-            killable_minions.sort(reverse=True)
-            target_id = killable_minions[0][1]
-
     return [Event(
         type=EventType.DAMAGE,
-        payload={'target': target_id, 'amount': 1, 'source': obj.id},
+        payload={'target': target.id, 'amount': 1, 'source': obj.id},
         source=obj.id
     )]
 
-FIREBLAST = make_hero_power(
+FIREBLAST = declare(make_hero_power(
     name="Fireblast",
     cost=2,
     text="Deal 1 damage",
     effect=fireblast_effect
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
 
 # Warrior Hero Power
@@ -136,48 +106,18 @@ REINFORCE = make_hero_power(
 
 # Priest Hero Power
 def lesser_heal_effect(obj: GameObject, state: GameState) -> list[Event]:
-    """Restore 2 Health to own hero, or a damaged friendly minion if hero is full."""
-    player = state.players.get(obj.controller)
-    if not player or not player.hero_id:
+    """Restore 2 Health to the character the move names."""
+    target = target_in_play(chosen(obj, state).targets, state)
+    if target is None:
         return []
+    return [heal_event(target, 2, obj.id)]
 
-    if player.life < (getattr(player, 'max_life', 30) or 30):
-        # Emit full heal amount - pipeline's _handle_life_change caps at max_life
-        return [Event(
-            type=EventType.LIFE_CHANGE,
-            payload={'player': obj.controller, 'amount': 2},
-            source=obj.id
-        )]
-
-    damaged_minions = []
-    battlefield = state.zones.get("battlefield")
-    if battlefield:
-        for minion_id in battlefield.objects:
-            minion = state.objects.get(minion_id)
-            if not minion or minion.controller != obj.controller:
-                continue
-            if CardType.MINION not in minion.characteristics.types:
-                continue
-            if minion.state.damage <= 0:
-                continue
-            damaged_minions.append((minion.state.damage, get_power(minion, state), minion_id))
-
-    if not damaged_minions:
-        return []
-
-    damaged_minions.sort(reverse=True)
-    return [Event(
-        type=EventType.LIFE_CHANGE,
-        payload={'object_id': damaged_minions[0][2], 'amount': 2},
-        source=obj.id
-    )]
-
-LESSER_HEAL = make_hero_power(
+LESSER_HEAL = declare(make_hero_power(
     name="Lesser Heal",
     cost=2,
     text="Restore 2 Health",
     effect=lesser_heal_effect
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
 
 # Rogue Hero Power
@@ -305,7 +245,6 @@ def wrath_of_air_setup(obj: GameObject, state: GameState):
 
 def totemic_call_effect(obj: GameObject, state: GameState) -> list[Event]:
     """Summon a random basic Totem (no duplicates of existing totems)."""
-    import random
     totems = [
         ('Healing Totem', 0, 2, [], healing_totem_setup),
         ('Searing Totem', 1, 1, [], None),
@@ -327,7 +266,7 @@ def totemic_call_effect(obj: GameObject, state: GameState) -> list[Event]:
     if not totems:
         return []  # All 4 basic totems already on board
 
-    totem_name, power, toughness, abilities, setup_fn = random.choice(totems)
+    totem_name, power, toughness, abilities, setup_fn = _get_rng(state).choice(totems)
 
     token_data = {
         'name': totem_name,
@@ -434,47 +373,41 @@ SHAPESHIFT = make_hero_power(
 # ============================================================================
 
 def mind_spike_effect(obj: GameObject, state: GameState) -> list[Event]:
-    """Deal 2 damage to a random enemy."""
-    import random
-    from src.cards.interceptor_helpers import get_enemy_targets as _get_enemy_targets
-    enemy_targets = _get_enemy_targets(obj, state)
-    if not enemy_targets:
+    """Deal 2 damage to the character the move names."""
+    target = target_in_play(chosen(obj, state).targets, state)
+    if target is None:
         return []
-    target = random.choice(enemy_targets)
     return [Event(
         type=EventType.DAMAGE,
-        payload={'target': target, 'amount': 2, 'source': obj.id},
+        payload={'target': target.id, 'amount': 2, 'source': obj.id},
         source=obj.id
     )]
 
-MIND_SPIKE = make_hero_power(
+MIND_SPIKE = declare(make_hero_power(
     name="Mind Spike",
     cost=2,
     text="Hero Power: Deal 2 damage.",
     effect=mind_spike_effect
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
 
 def mind_shatter_effect(obj: GameObject, state: GameState) -> list[Event]:
-    """Deal 3 damage to a random enemy."""
-    import random
-    from src.cards.interceptor_helpers import get_enemy_targets as _get_enemy_targets
-    enemy_targets = _get_enemy_targets(obj, state)
-    if not enemy_targets:
+    """Deal 3 damage to the character the move names."""
+    target = target_in_play(chosen(obj, state).targets, state)
+    if target is None:
         return []
-    target = random.choice(enemy_targets)
     return [Event(
         type=EventType.DAMAGE,
-        payload={'target': target, 'amount': 3, 'source': obj.id},
+        payload={'target': target.id, 'amount': 3, 'source': obj.id},
         source=obj.id
     )]
 
-MIND_SHATTER = make_hero_power(
+MIND_SHATTER = declare(make_hero_power(
     name="Mind Shatter",
     cost=2,
     text="Hero Power: Deal 3 damage.",
     effect=mind_shatter_effect
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
 
 # ============================================================================

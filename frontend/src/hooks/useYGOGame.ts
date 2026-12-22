@@ -4,21 +4,60 @@
  * Yu-Gi-Oh!-specific game actions and state management.
  */
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useGameStore } from '../stores/gameStore';
 import { useSocket } from './useSocket';
 import { matchAPI } from '../services/api';
 import type { CardData, PlayerData, ActionType, GameLogEntry } from '../types';
+
+/** One `YgoTarget` declaration of a card: what it takes, how many, and the ids it takes now. */
+export interface YgoTargetPick {
+  what: string;
+  count: number;
+  ids: string[];
+}
+
+/** A card the server names in an activation's options, as the viewer may see it. */
+export interface YgoOptionCard {
+  id: string;
+  name: string;
+}
+
+/** What one of the viewer's cards asks them to pick (`mode_state.ygo_cards`, `modes/ygo.py`). */
+export interface YgoCardPicks {
+  /** A monster in the hand: how many tributes its Normal Summon or Set takes. */
+  tributes?: number;
+  /** Each declaration in order; Lava Golem's is its summon procedure's. */
+  targets?: YgoTargetPick[];
+  /** Each `targets` list the activation takes now, cost picks first. */
+  options?: YgoOptionCard[][];
+  /** A face-up monster whose effect the engine would take now. */
+  effect?: boolean;
+}
+
+export type YgoCards = Record<string, YgoCardPicks>;
+
+const NO_CARDS: YgoCards = {};
 
 export function useYGOGame() {
   const store = useGameStore();
   const {
     matchId,
     playerId,
-    gameState,
+    gameState: storedState,
     setGameState,
     setError,
   } = store;
+
+  // The store outlives a match: after Concede and a new match it still holds
+  // the last match's state, and the board drew that game (play note break 7).
+  // A state from another match is cleared, and the view fetches this one's.
+  const gameState = storedState && storedState.match_id === matchId ? storedState : null;
+  useEffect(() => {
+    if (storedState && storedState.match_id !== matchId) {
+      useGameStore.setState({ gameState: null });
+    }
+  }, [storedState, matchId]);
 
   const { isConnected } = useSocket({
     matchId: matchId || undefined,
@@ -58,14 +97,14 @@ export function useYGOGame() {
     }
   }, [playerId, matchId, setGameState, setError]);
 
-  // Normal Summon a monster
-  const normalSummon = useCallback((cardId: string) => {
-    sendYGOAction('YGO_NORMAL_SUMMON' as ActionType, { cardId });
+  // Normal Summon a monster; a Level 5 or higher one names its tributes.
+  const normalSummon = useCallback((cardId: string, tributes: string[] = []) => {
+    sendYGOAction('YGO_NORMAL_SUMMON' as ActionType, { cardId, targets: tributes.length ? [tributes] : [] });
   }, [sendYGOAction]);
 
-  // Set a monster face-down
-  const setMonster = useCallback((cardId: string) => {
-    sendYGOAction('YGO_SET_MONSTER' as ActionType, { cardId });
+  // Set a monster face-down, with its tributes.
+  const setMonster = useCallback((cardId: string, tributes: string[] = []) => {
+    sendYGOAction('YGO_SET_MONSTER' as ActionType, { cardId, targets: tributes.length ? [tributes] : [] });
   }, [sendYGOAction]);
 
   // Flip Summon a face-down monster
@@ -78,12 +117,10 @@ export function useYGOGame() {
     sendYGOAction('YGO_CHANGE_POSITION' as ActionType, { cardId });
   }, [sendYGOAction]);
 
-  // Activate a spell/trap
-  const activateCard = useCallback((cardId: string, targetId?: string) => {
-    sendYGOAction('YGO_ACTIVATE' as ActionType, {
-      cardId,
-      targets: targetId ? [[targetId]] : [],
-    });
+  // Activate a Spell, a Trap or a monster's effect, with its picks: cost picks
+  // first, then targets.
+  const activateCard = useCallback((cardId: string, picks: string[] = []) => {
+    sendYGOAction('YGO_ACTIVATE' as ActionType, { cardId, targets: picks.length ? [picks] : [] });
   }, [sendYGOAction]);
 
   // Set a spell/trap face-down
@@ -193,16 +230,10 @@ export function useYGOGame() {
     return gameState.banished[opponentId] || [];
   }, [gameState, opponentId]);
 
-  // Extra deck sizes
-  const myExtraDeckSize = useMemo((): number => {
-    if (!gameState?.extra_deck_sizes || !playerId) return 0;
-    return gameState.extra_deck_sizes[playerId] || 0;
-  }, [gameState, playerId]);
-
-  const oppExtraDeckSize = useMemo((): number => {
-    if (!gameState?.extra_deck_sizes || !opponentId) return 0;
-    return gameState.extra_deck_sizes[opponentId] || 0;
-  }, [gameState, opponentId]);
+  // What each of the viewer's cards asks them to pick.
+  const ygoCards = useMemo((): YgoCards => {
+    return (gameState?.mode_state?.ygo_cards as YgoCards | undefined) ?? NO_CARDS;
+  }, [gameState]);
 
   // Current YGO phase
   const ygoPhase = useMemo((): string => {
@@ -232,8 +263,7 @@ export function useYGOGame() {
     oppGraveyard,
     myBanished,
     oppBanished,
-    myExtraDeckSize,
-    oppExtraDeckSize,
+    ygoCards,
     ygoPhase,
     gameLog,
     // Actions

@@ -69,6 +69,12 @@ function num(k: KindKey, tier: number, word: string): number {
   throw new Error(`${k} says no ${word} at tier ${tier}`);
 }
 
+/** The faces whose own count makes their Loud (2026-12-22), each by tier: their last sentence. */
+const LOUD_BY: Readonly<Partial<Record<KindKey, readonly (string | undefined)[]>>> = {
+  encore: [undefined, " As loud as the highest Loud number on a card you have played this turn, and at least Loud 3."],
+  jumble_sale: [" Loud 1 for each used up.", " Loud 1 for each used up."],
+};
+
 describe("a card's words, read from its operations", () => {
   it("every kind has words at both tiers: whole sentences, none empty, nothing unbuilt, its Loud or Quiet last", () => {
     expect(topTier(game)).toBe(1);
@@ -77,9 +83,10 @@ describe("a card's words, read from its operations", () => {
         const text = textAt(k, tier);
         expect([k, tier, text]).toEqual([k, tier, expect.stringMatching(/^[A-Z].*\.$/)]);
         expect([k, tier, text.split(/(?<=\.) /).filter((s) => s.replace(/[.\s]/g, "") === "")]).toEqual([k, tier, []]);
-        // "Already aimed a card" is Got You Again's own sentence; the bare word is the cage's.
-        expect(text).not.toMatch(/not built|undefined|NaN|\[object|\b(aimed(?! a card)|dared|loud)\b/);
-        expect([k, tier, text.endsWith(` ${loudSaid(faceOf(k, tier).loud)}`) || text === loudSaid(faceOf(k, tier).loud)]).toEqual([k, tier, true]);
+        // Encore's better face says "As loud as", the one place a Loud is a word and no number; "already aimed a card" is
+        // Got You Again's own sentence, and the bare word is the cage's.
+        expect(text.replace("As loud as", "")).not.toMatch(/not built|undefined|NaN|\[object|\b(aimed(?! a card)|dared|loud)\b/);
+        expect([k, tier, text.endsWith(LOUD_BY[k]?.[tier] ?? ` ${loudSaid(faceOf(k, tier).loud)}`) || text === loudSaid(faceOf(k, tier).loud)]).toEqual([k, tier, true]);
       }
     }
   });
@@ -99,7 +106,11 @@ describe("a card's words, read from its operations", () => {
     for (const k of KEYS)
       for (const tier of [0, 1]) {
         const text = textAt(k, tier);
-        const loud = faceOf(k, tier).loud;
+        const loud = LOUD_BY[k]?.[tier] === undefined ? faceOf(k, tier).loud : 0;
+        if (LOUD_BY[k]?.[tier] !== undefined) {
+          expect([k, tier, text.split(LOUD_BY[k]![tier]!).length - 1, text.includes("Quiet.")]).toEqual([k, tier, 1, false]);
+          continue;
+        }
         expect([k, tier, text.split(/\bLoud \d+\./).length - 1, text.split("Quiet.").length - 1]).toEqual([k, tier, loud > 0 ? 1 : 0, loud > 0 ? 0 : 1]);
       }
   });
@@ -487,9 +498,9 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
       "a shut door takes only the bars it needs",
       "each thing that runs in frightens every loose thing by a quarter of its own nerve",
       "gain 1 Hype for each head a door shuts on",
-      `every Loud number of ${CAGE_TUNING.bigLoud} or more counts twice`,
+      `every Loud number of ${CAGE_TUNING.bigLoud} or more counts once more`,
     ]);
-    expect(v.turn).toEqual(["every Loud number counts twice", "each card you aim at a thing frightens it by your Hype too"]);
+    expect(v.turn).toEqual(["every Loud number counts once more", "each card you aim at a thing frightens it by your Hype too"]);
   });
 });
 

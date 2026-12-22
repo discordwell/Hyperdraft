@@ -7,14 +7,18 @@
 //   to a thing. The first time a card's Fright or Loud reaches a thing On Camera, that card gives him 1 Hype for each On
 //   Camera on it, at once, so a reader later in the same card reads it. Once a card: a card that reaches it twice pays
 //   once, and each hit of a card that hits more than once is a card aimed at it (`again`). Only a card's Fright pays (a port made for a card); a door that shuts on the thing ends it.
-// - `stream n` (Live Stream, a power): at each turn's start, n Hype for each On Camera on a loose thing.
+// - `stream n` (Live Stream, a power): at each turn's start, n Hype for each On Camera on a loose thing. `hypeTurn n`, its
+//   better face's, a power: at each turn's start, n Hype, whatever is On Camera.
 // - `hypeByNoise n` (Going Live): Hype equal to n percent of the big noise this turn, rounded down.
-// - `hypeBlock n` (The Front Row, a power; B10): at each turn's start, all his Hype is spent and he gains n Block for each
-//   Hype spent. It spends before Live Stream pays, so the Hype banked last turn turns to Block and the stream's Hype is
-//   his to use this turn.
+// - `hypeByLoose n` (Hype Man), `hypeByCamera n` (Like and Subscribe's better face) and `hypeByPush n` (Double Dare's): n
+//   Hype for each loose thing, n for each On Camera on the board, 1 for every n of the push in the cage (2026-12-22).
+// - `hypeBlock n` (The Front Row, a power; B10): each time he gains Hype, whatever gives it, he gains as much Block, and n
+//   more once a card. Copies add. 2026-12-22 (the cards round): it spent all his Hype into Block at each turn's start, so
+//   the Show's guard took the Show's count.
 // - `hypeLoud n` (Superfan, a power): each card that gives Hype is Loud n more for each Hype it gives. The Hype a card
 //   gives is what its own operations raised his Hype by when its Loud step begins (his Hype then, less his Hype as it
-//   began), so the Loud is fixed before the noise lands.
+//   began), so the Loud is fixed before the noise lands. `hypeMore n`, its better face's, a power: a card that gives Hype
+//   gives n more, with the first Hype it gives.
 // - `premiere n` (Premiere Night, aimed; the fixer's F1: not used up): all his Hype is spent, n Fright on its thing for
 //   each Hype spent.
 // - `blockByHype n` (Thumbnail Face; A3 r2 referee G3): n Block for each Hype, as a card reads it, the Hype kept. Thumbnail
@@ -31,7 +35,7 @@
 // state as it found it (index.ts `spentForNothing` compares the cage before and after a dry play).
 
 import type { CountDef, EncSim, Game } from "../../../../../packages/core/src/index.ts";
-import type { CageState, PoolCardEv, RuleCtx, ScalesCount } from "../../types.ts";
+import type { CagePort, CageState, PoolCardEv, RuleCtx, ScalesCount } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
 import { makersOf } from "../../../content/statuses.ts";
 import { SHOW_KINDS } from "../pool/show.ts";
@@ -57,10 +61,17 @@ export type ShowState = {
   liftPrice: number;
   /** Live Stream's Hype a turn for each On Camera on a loose thing, every copy's n added. */
   stream: number;
-  /** The Front Row's Block for each Hype it spends, every copy's n added. */
+  /** The Front Rows down. */
   front: number;
   /** Superfan's Loud for each Hype a card gives, every copy's n added. */
   fan: number;
+  // The better faces' (2026-12-22), each absent where there is none, as in a fight saved before them.
+  /** The card being played has given Hype: what a power adds to a card's Hype comes with the first of it. */
+  gave?: true;
+  /** Live Stream's Hype a turn whatever is On Camera, The Front Row's Block more once a card, Superfan's Hype more a card. */
+  turn?: number;
+  frontMore?: number;
+  more?: number;
 };
 
 const fresh = (): ShowState => ({ cam: {}, paid: [], hit: false, before: 0, liftFan: 0, liftPrice: 0, stream: 0, front: 0, fan: 0 });
@@ -119,9 +130,18 @@ function nextCard(st: ShowState, s: CageState): void {
   st.before = s.hype;
   st.liftFan = 0;
   st.liftPrice = 0;
+  delete st.gave;
 }
 
+/** The On Camera on every thing not shut in, in the cage or out of it. */
+const boardCamera = (s: CageState, port: CagePort): number => port.things().reduce((n, th) => n + onCameraOf(s, th.uid), 0);
+
 // ---- the acts --------------------------------------------------------------------------------------------------------
+
+/** Adds a better face's n to what its copies before it have down. */
+function add(st: ShowState, k: "turn" | "frontMore" | "more", n: number): void {
+  if (n > 0) st[k] = (st[k] ?? 0) + n;
+}
 
 function putOn(w: WordAct, uids: readonly number[]): void {
   if (w.n <= 0) return;
@@ -145,15 +165,35 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       stateOf(w.s).stream += w.n;
       w.port.emit("power", w.n);
       return;
+    case "hypeTurn":
+      add(stateOf(w.s), "turn", w.n);
+      w.port.emit("power", w.n);
+      return;
     case "hypeByNoise":
       w.kit.addHype(share(w.s.noise, w.n));
       return;
-    case "hypeBlock":
-      stateOf(w.s).front += w.n;
+    case "hypeByLoose":
+      w.kit.addHype(w.n * w.kit.loose().length);
+      return;
+    case "hypeByCamera":
+      w.kit.addHype(w.n * boardCamera(w.s, w.port));
+      return;
+    case "hypeByPush":
+      w.kit.addHype(Math.floor(w.kit.cagePush() / w.n));
+      return;
+    case "hypeBlock": {
+      const st = stateOf(w.s);
+      st.front += 1;
+      add(st, "frontMore", w.n);
       w.port.emit("power", w.n);
       return;
+    }
     case "hypeLoud":
       stateOf(w.s).fan += w.n;
+      w.port.emit("power", w.n);
+      return;
+    case "hypeMore":
+      add(stateOf(w.s), "more", w.n);
       w.port.emit("power", w.n);
       return;
     case "premiere": {
@@ -188,10 +228,20 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     // A3 r2 (judge-bold B18): all of it at 100, so the words say the count as the plan's scales words read it.
     case "hypeByNoise":
       return `gain Hype equal to ${k === 100 ? "all the big noise this turn" : shareOf(k, "the big noise this turn")}`;
+    case "hypeTurn":
+      return `for the rest of the fight, at each turn's start, gain ${num} Hype`;
+    case "hypeByLoose":
+      return `gain ${num} Hype for each loose thing`;
+    case "hypeByCamera":
+      return `gain ${num} Hype for each On Camera out there`;
+    case "hypeByPush":
+      return `gain 1 Hype for every ${num} the cage pushes`;
     case "hypeBlock":
-      return `for the rest of the fight, at each turn's start, ${said.held.has("confetti") ? "spend half your Hype" : "spend all your Hype"}: gain ${num} ${said.block} for each Hype spent`;
+      return `for the rest of the fight, each time you gain Hype, gain as much ${said.block}${k > 0 ? `, and ${num} more once a card` : ""}`;
     case "hypeLoud":
       return `for the rest of the fight, each card that gives Hype is Loud ${num} more for each Hype it gives`;
+    case "hypeMore":
+      return `for the rest of the fight, each card that gives Hype gives ${num} more`;
     case "premiere":
       return `${said.held.has("confetti") ? "spend half your Hype" : "spend all your Hype"}: frighten ${who} ${num} for each Hype spent`;
     case "blockByHype":
@@ -214,6 +264,8 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `${SHOW_KINDS.front_row.name}: you gain ${n} Block.`;
     case "show:fan":
       return `${SHOW_KINDS.superfan.name}: this card is Loud ${n} more.`;
+    case "show:more":
+      return `${SHOW_KINDS.superfan.name}: this card gives ${n} more Hype.`;
     case "show:price":
       return `${COMMENTARY.name}: this card is Loud ${n} more.`;
     case "show:drew":
@@ -231,6 +283,12 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
       return n * fight.kit.hype();
     case "hypeByNoise":
       return share(fight.s.noise, n);
+    case "hypeByLoose":
+      return n * fight.kit.loose().length;
+    case "hypeByCamera":
+      return n * boardCamera(fight.s, fight.port);
+    case "hypeByPush":
+      return Math.floor(fight.kit.cagePush() / n);
     case "premiere":
       return n * wouldSpend(fight);
     default:
@@ -263,11 +321,22 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // A stack on a loose thing, paid at each turn's start left.
     case "stream":
       return hype(n * F.turnsAfter);
+    case "hypeTurn":
+      return hype(n * F.turnsAfter);
     case "hypeByNoise":
       return hype((k.noise * n) / 100);
-    // The Hype a reader meets, as Block each turn left, up to a turn's hits.
+    case "hypeByLoose":
+      return hype(n * F.loose);
+    // Its own card put one on every loose thing.
+    case "hypeByCamera":
+      return hype(n * F.loose);
+    case "hypeByPush":
+      return n > 0 ? hype(k.push / n) * k.caged : 0;
+    // The Hype a turn's Show cards give, as Block each turn left, and the better face's n more a card, up to a turn's hits.
     case "hypeBlock":
-      return BLOCK * Math.min(k.hype * n, F.hits) * F.turnsAfter;
+      return BLOCK * Math.min(F.givers * (F.given + n), F.hits) * F.turnsAfter;
+    case "hypeMore":
+      return hype(n * F.givers * F.turnsAfter);
     // The Hype cards' Loud on what is loose, less the panic it puts on the cage.
     case "hypeLoud":
       return n * F.given * F.givers * F.turnsAfter * (FOE_HP * F.loose - BAR * k.caged);
@@ -290,11 +359,12 @@ function value(es: EncSim, s: CageState, _ctx: RuleCtx): number {
   const cam = looseCamera(s, st, uids);
   return (
     // Every On Camera on a loose thing pays the next hand's cards that reach it, and Live Stream at the next turn's start.
-    hype(cam * (F.reach + st.stream)) +
-    // The Front Row turns the Hype he holds to Block at the next turn's start.
-    BLOCK * Math.min(s.hype * st.front, F.hits) +
-    // Superfan's Loud on the next turn's Hype cards.
-    st.fan * F.given * F.givers * (FOE_HP * F.loose - BAR * F.caged)
+    hype(cam * (F.reach + st.stream) + (st.turn ?? 0)) +
+    // The Front Row's Block on the next turn's Hype.
+    BLOCK * Math.min(st.front * (F.givers * F.given + (st.turn ?? 0) + st.stream * cam) + (st.frontMore ?? 0) * F.givers, F.hits) +
+    // Superfan's Loud on the next turn's Hype cards, and the Hype it adds to them.
+    st.fan * F.given * F.givers * (FOE_HP * F.loose - BAR * F.caged) +
+    hype((st.more ?? 0) * F.givers)
   );
 }
 
@@ -304,24 +374,30 @@ const at: Points = {
   init: ({ s }) => {
     stateOf(s).before = s.hype;
   },
-  // The Front Row first, then Live Stream: see the file's head.
-  turnStart: ({ s, port, ctx, kit }) => {
+  turnStart: ({ s, port, kit }) => {
     const st = peek(s);
     if (st === undefined) return;
-    // Confetti Cannon spends half: Hype 1 under it spends none, and says nothing.
-    if (st.front > 0 && s.hype >= (ctx.r.confetti ? 2 : 1)) {
-      const got = kit.spendHype() * st.front;
-      if (got > 0) {
-        port.emit("show:front", got);
-        port.block(got);
-      }
-    }
-    const stream = st.stream * looseCamera(s, st, port.things().map((th) => th.uid));
-    if (stream > 0) {
-      s.hype += stream;
-      port.emit("show:stream", stream);
-    }
+    kit.addHype((st.turn ?? 0) + st.stream * looseCamera(s, st, port.things().map((th) => th.uid)), "show:stream");
     nextCard(st, s);
+  },
+  // Superfan's better face: what a card gives, and once a card the more of it.
+  hypeGiven: ({ s, card, n }) => {
+    const st = peek(s);
+    return st === undefined || card === null || st.gave ? n : n + (st.more ?? 0);
+  },
+  // The Front Row, on every Hype gained; a turn's start and end are no card's, so they add no more.
+  hyped: ({ s, port, n }) => {
+    const st = peek(s);
+    if (st === undefined) return;
+    const first = !st.gave && port.card() !== null;
+    if (first) {
+      st.gave = true;
+      if (st.more !== undefined) port.emit("show:more", st.more);
+    }
+    const block = st.front * n + (first ? (st.frontMore ?? 0) : 0);
+    if (block <= 0) return;
+    port.emit("show:front", block);
+    port.block(block);
   },
   // What the card gave before its Loud lands sets Superfan's and Running Commentary's Loud, said before the noise.
   beforeLoud: ({ s, port, ctx }) => {
@@ -342,7 +418,7 @@ const at: Points = {
     const st = peek(s);
     if (st !== undefined) st.paid = st.paid.filter((u) => u !== th.uid);
   },
-  frightened: ({ s, port, ctx, th, n }) => {
+  frightened: ({ s, port, ctx, kit, th, n }) => {
     if (n <= 0) return;
     const st = peek(s);
     if (st === undefined) return;
@@ -354,8 +430,7 @@ const at: Points = {
     st.hit = true;
     if (cam <= 0) return;
     st.paid.push(th.uid);
-    s.hype += cam;
-    port.emit("show:camera", cam, th.uid);
+    kit.addHype(cam, "show:camera", th.uid);
   },
   played: ({ s, port, ctx, kit }) => {
     const st = peek(s);
@@ -442,7 +517,10 @@ const commentary: TrophyRule = {
 const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   stream: "On Camera things",
   hypeByNoise: "the big noise this turn",
-  hypeBlock: "your Hype",
+  hypeByLoose: "loose things",
+  hypeByCamera: "On Camera things",
+  hypeByPush: "the push in the cage",
+  hypeBlock: "Hype you gain",
   hypeLoud: "Hype a card gives",
   premiere: "your Hype",
   blockByHype: "your Hype",
@@ -466,11 +544,14 @@ export const show: Family = {
   shown: (s, _ctx, say) => {
     const st = peek(s);
     if (st === undefined) return { fight: [], turn: [] };
-    return { fight: [...(st.stream > 0 ? [say("stream", st.stream)] : []), ...(st.front > 0 ? [say("hypeBlock", st.front)] : []), ...(st.fan > 0 ? [say("hypeLoud", st.fan)] : [])], turn: [] };
+    const down = (ev: PoolCardEv, n = 0): string[] => (n > 0 ? [say(ev, n)] : []);
+    // Each Front Row down is its own line: as much Block, and the more of its better faces.
+    const front = Array.from({ length: st.front }, (_, i) => say("hypeBlock", i === 0 ? (st.frontMore ?? 0) : 0));
+    return { fight: [...down("hypeTurn", st.turn), ...down("stream", st.stream), ...front, ...down("hypeMore", st.more), ...down("hypeLoud", st.fan)], turn: [] };
   },
-  // What a point of Hype is worth to a word that spends it (value.ts `hypeRate`): Premiere Night's Fright on one thing,
-  // The Front Row's Block.
-  hypeWorth: (ev, n) => (ev === "premiere" ? n * FOE_HP : ev === "hypeBlock" || ev === "blockByHype" ? n * BLOCK : 0),
+  // What a point of Hype is worth to a word that reads it (value.ts `hypeRate`): Premiere Night's Fright on one thing,
+  // Thumbnail Face's Block.
+  hypeWorth: (ev, n) => (ev === "premiere" ? n * FOE_HP : ev === "blockByHype" ? n * BLOCK : 0),
   // On Camera, for Never Seen This Before's and Prop Box's list (TT-0.4).
   marks: { names: ["On Camera"], on: (s, th) => (onCameraOf(s, th.uid) > 0 ? ["On Camera"] : []) },
 };

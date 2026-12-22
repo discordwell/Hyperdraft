@@ -15,7 +15,6 @@ from typing import Optional
 from src.engine.types import (
     CardDefinition,
     CardType,
-    Characteristics,
     Event,
     EventType,
     GameObject,
@@ -30,305 +29,76 @@ from src.engine.types import (
 from src.cards.interceptor_helpers import (
     make_etb_trigger,
     make_attack_trigger,
-    make_end_step_trigger,
     make_activated_ability,
 )
-
-try:
-    from src.engine.finance import (
-        get_dark_pool,
-        set_dark_pool,
-        ensure_finance_state,
-    )
-    _HAS_FINANCE = True
-except ImportError:
-    _HAS_FINANCE = False
-    get_dark_pool = None  # type: ignore[assignment]
-    set_dark_pool = None  # type: ignore[assignment]
-    ensure_finance_state = None  # type: ignore[assignment]
-
-# Resolve Finance-specific EventTypes at runtime (they're guaranteed in types.py
-# but importing EventType.FIN_MARKET_EVENT directly avoids AttributeError during
-# early import when finance.py might not yet have registered them).
-FIN_MARKET_EVENT: Optional[EventType] = getattr(EventType, "FIN_MARKET_EVENT", None)
-FIN_PLAY_CARD: Optional[EventType] = getattr(EventType, "FIN_PLAY_CARD", None)
-
-
-# =============================================================================
-# Card factory helpers
-# =============================================================================
-
-def _int_cost(mana_cost_str: str) -> int:
-    """Parse '{N}' to N."""
-    s = mana_cost_str.strip("{}")
-    try:
-        return int(s)
-    except ValueError:
-        return 0
-
-
-def make_trader(
-    name: str,
-    cost: str,
-    power: int,
-    toughness: int,
-    *,
-    subtypes: Optional[list[str]] = None,
-    text: str = "",
-    setup_interceptors=None,
-    keywords: Optional[list[str]] = None,
-    domain: str = "FINA",
-    rarity: Optional[str] = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_TRADER},
-        subtypes=set(subtypes or ["Trader"]),
-        power=power,
-        toughness=toughness,
-        mana_cost=cost,
-    )
-    cd = CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        domain=domain,
-        text=text,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
-    return cd
-
-
-def make_order(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    resolve=None,
-    setup_interceptors=None,
-    dark_pool: bool = False,
-    domain: str = "FINA",
-    rarity: Optional[str] = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_ORDER},
-        subtypes={"Dark Pool Order"} if dark_pool else {"Market Order"},
-        mana_cost=cost,
-    )
-    cd = CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        domain=domain,
-        text=text,
-        rarity=rarity,
-        resolve=resolve,
-        setup_interceptors=setup_interceptors,
-    )
-    cd.dark_pool = dark_pool  # type: ignore[attr-defined]
-    return cd
-
-
-def make_strategy(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    resolve=None,
-    domain: str = "FINA",
-    rarity: Optional[str] = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_STRATEGY},
-        subtypes={"Strategy"},
-        mana_cost=cost,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        domain=domain,
-        text=text,
-        rarity=rarity,
-        resolve=resolve,
-    )
-
-
-def make_asset(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    setup_interceptors=None,
-    domain: str = "FINA",
-    rarity: Optional[str] = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_ASSET},
-        subtypes={"Asset"},
-        mana_cost=cost,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        domain=domain,
-        text=text,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_structure(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    setup_interceptors=None,
-    domain: str = "FINA",
-    rarity: Optional[str] = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_STRUCTURE},
-        subtypes={"Structure"},
-        mana_cost=cost,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        domain=domain,
-        text=text,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_derivative(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    setup_interceptors=None,
-    domain: str = "FINA",
-    rarity: Optional[str] = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_DERIVATIVE},
-        subtypes={"Derivative"},
-        mana_cost=cost,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        domain=domain,
-        text=text,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
+from src.cards.finance.fina.rules import (
+    alpha_strike_bonus,
+    alpha_strike_granted_key,
+    count_attacking_traders,
+    gain_liquidity_this_turn,
+    has_alpha_strike,
+    prints_alpha_strike,
+)
+from src.cards.finance.fina.factories import (
+    dark_pool_setup,
+    make_asset,
+    make_derivative,
+    make_order,
+    make_strategy,
+    make_structure,
+    make_trader,
+)
 
 
 # =============================================================================
 # Shared helpers
 # =============================================================================
 
-def _count_attacking_traders(controller: str, state: GameState) -> int:
-    """Count FIN_TRADER objects controlled by `controller` that are attacking."""
-    count = 0
-    bf = state.zones.get("battlefield")
-    if not bf:
-        return 0
-    for oid in list(getattr(bf, "objects", [])):
-        o = state.objects.get(oid)
-        if (o is not None
-                and o.controller == controller
-                and getattr(o.state, "attacking", False)
-                and CardType.FIN_TRADER in o.characteristics.types):
-            count += 1
-    return count
-
-
-def _alpha_strike_bonus(obj: GameObject, state: GameState, power_mod: int = 3) -> list[Event]:
-    """Emit PT_MODIFICATION if this Trader is attacking alone.
-
-    Bug #4 fix: when Direct Market Access is on the battlefield for the
-    controller, the upgrade flag ``fin_alpha_strike_upgrade_<controller>``
-    is set; in that case bump the bonus by +1 (so default 3 becomes 4, and
-    OEF's 4 becomes 5).
-
-    Bug #6 fix: when an Alpha Strike attacker is declared SOLO (count==1),
-    set ``fin_alpha_struck_alone_<controller>`` so Tick Data Archive's
-    next-turn pre-market trigger can fire.
-
-    Bug #2 fix (sequential-call robustness): the emitted PT_MODIFICATION
-    carries ``_tag='alpha_strike'`` so ``FinanceCombatManager`` can revoke
-    it from ``obj.state.pt_modifiers`` if a later ``declare_attackers``
-    call raises the attacker count past 1 (i.e. the attacker is no longer
-    alone). The same revocation step clears ``fin_alpha_struck_alone_<ctrl>``.
-    See ``finance_combat._cleanup_stale_alpha_pt_mods``.
-    """
-    if _count_attacking_traders(obj.controller, state) == 1:
-        # Bug #6: mark that an alpha-striker attacked alone this turn.
-        state.turn_data[f"fin_alpha_struck_alone_{obj.controller}"] = True
-        # Bug #4: Direct Market Access upgrades the bonus by +1.
-        upgrade_key = f"fin_alpha_strike_upgrade_{obj.controller}"
-        bonus = power_mod + (1 if state.turn_data.get(upgrade_key) else 0)
-        return [Event(
-            type=EventType.PT_MODIFICATION,
-            payload={
-                "object_id": obj.id,
-                "power_mod": bonus,
-                "toughness_mod": 0,
-                "duration": "end_of_turn",
-                "_tag": "alpha_strike",
-            },
-            source=obj.id,
-        )]
-    return []
-
-
 def _make_alpha_strike_setup(power_mod: int = 3):
     """Return a setup_interceptors function that wires the standard Alpha Strike bonus."""
     def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         def effect_fn(event: Event, state: GameState) -> list[Event]:
-            return _alpha_strike_bonus(obj, state, power_mod=power_mod)
+            return alpha_strike_bonus(obj, state, printed=power_mod)
         return [make_attack_trigger(obj, effect_fn)]
     return setup
 
 
-def _make_dark_pool_setup(effect_fn_inner):
+def _unblocked_hit_trigger(obj: GameObject, effect, *, alone: bool = False) -> Interceptor:
+    """A trigger for "when this deals unblocked damage to Capital Reserve".
+
+    Unblocked combat damage reaches a player as a LIFE_CHANGE whose reason is
+    ``finance_combat_unblocked`` and whose source is the attacker
+    (``FinanceCombatManager.resolve_combat_damage``). With ``alone``, only
+    when this Trader is its controller's only attacker. ``effect(event,
+    state)`` returns the events to emit.
     """
-    Return a setup_interceptors function that registers a FIN_MARKET_EVENT
-    interceptor for a Dark Pool Order card.
+    def _filter(event: Event, state: GameState) -> bool:
+        return (event.type == EventType.LIFE_CHANGE
+                and event.payload.get("reason") == "finance_combat_unblocked"
+                and event.source == obj.id
+                and (not alone or count_attacking_traders(obj.controller, state) == 1))
 
-    `effect_fn_inner(event, state, obj) -> list[Event]` is the per-card effect.
-    """
-    def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-        def _filter(event: Event, state: GameState) -> bool:
-            if FIN_MARKET_EVENT is None:
-                return False
-            return (event.type == FIN_MARKET_EVENT
-                    and event.payload.get("obj_id") == obj.id)
+    def _handler(event: Event, state: GameState) -> InterceptorResult:
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=effect(event, state))
 
-        def _handler(event: Event, state: GameState) -> InterceptorResult:
-            new_events = effect_fn_inner(event, state, obj)
-            return InterceptorResult(
-                action=InterceptorAction.REACT,
-                new_events=new_events,
-            )
+    icp = Interceptor(
+        id=new_id(),
+        source=obj.id,
+        controller=obj.controller,
+        priority=InterceptorPriority.REACT,
+        filter=_filter,
+        handler=_handler,
+        duration="while_on_battlefield",
+    )
+    icp.is_triggered_ability = True
+    icp.effect_fn = effect
+    return icp
 
-        icp = Interceptor(
-            id=new_id(),
-            source=obj.id,
-            controller=obj.controller,
-            priority=InterceptorPriority.REACT,
-            filter=_filter,
-            handler=_handler,
-            duration="while_on_battlefield",
-        )
-        return [icp]
-    return setup
+
+def _draw_one(obj: GameObject):
+    def effect(event: Event, state: GameState) -> list[Event]:
+        return [Event(type=EventType.DRAW, payload={"player": obj.controller, "count": 1}, source=obj.id)]
+    return effect
 
 
 def _make_phase_start_trigger(phase_name: str, effect_fn_inner, *, controller_only: bool = True):
@@ -386,16 +156,11 @@ def _make_pre_market_setup(effect_fn_inner, *, controller_only: bool = True):
 # Alpha Strike. When this enters, gain 1 Liquidity this turn.
 def _flash_crash_bot_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def etb_fn(event: Event, state: GameState) -> list[Event]:
-        player = state.players.get(obj.controller)
-        if player:
-            player.mana_crystals_available = min(
-                player.mana_crystals,
-                player.mana_crystals_available + 1,
-            )
+        gain_liquidity_this_turn(state, obj.controller, 1)
         return []
 
     def attack_fn(event: Event, state: GameState) -> list[Event]:
-        return _alpha_strike_bonus(obj, state)
+        return alpha_strike_bonus(obj, state)
 
     return [
         make_etb_trigger(obj, etb_fn),
@@ -431,14 +196,13 @@ RETAIL_FLOW_CHASER = make_trader(
 # Alpha Strike. When this attacks alone, opponent cannot play Orders until Market Close.
 def _spoofing_algo_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def attack_fn(event: Event, state: GameState) -> list[Event]:
-        evts = _alpha_strike_bonus(obj, state)
-        if _count_attacking_traders(obj.controller, state) == 1:
-            # Mark a turn_data flag that the opponent's Order play is suppressed.
-            # The turn manager reads 'fin_orders_suppressed_<player_id>' to enforce.
+        evts = alpha_strike_bonus(obj, state)
+        if count_attacking_traders(obj.controller, state) == 1:
+            # The turn manager refuses the opponent's Orders this turn
+            # (FinanceTurnManager._order_refusal).
             for pid in state.players:
                 if pid != obj.controller:
-                    key = f"fin_orders_suppressed_{pid}"
-                    state.turn_data[key] = True
+                    state.turn_data[f"fin_orders_locked_{pid}"] = obj.name
         return evts
 
     return [make_attack_trigger(obj, attack_fn)]
@@ -459,42 +223,9 @@ SPOOFING_ALGO = make_trader(
 # Alpha Strike. When this deals unblocked damage to Capital Reserve, draw a card.
 def _front_running_algo_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def attack_fn(event: Event, state: GameState) -> list[Event]:
-        return _alpha_strike_bonus(obj, state)
+        return alpha_strike_bonus(obj, state)
 
-    # The draw-on-unblocked-damage effect listens for DAMAGE events where
-    # the source is this Trader and the target is a player (Capital Reserve).
-    def dmg_filter(event: Event, state: GameState) -> bool:
-        if event.type != EventType.DAMAGE:
-            return False
-        return (event.payload.get("source") == obj.id
-                and event.payload.get("target_player") is not None)
-
-    def dmg_handler(event: Event, state: GameState) -> InterceptorResult:
-        return InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=[Event(
-                type=EventType.DRAW,
-                payload={"player": obj.controller, "amount": 1},
-                source=obj.id,
-            )],
-        )
-
-    dmg_icp = Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=dmg_filter,
-        handler=dmg_handler,
-        duration="while_on_battlefield",
-    )
-    dmg_icp.is_triggered_ability = True
-    dmg_icp.effect_fn = lambda ev, st: [Event(
-        type=EventType.DRAW,
-        payload={"player": obj.controller, "amount": 1},
-        source=obj.id,
-    )]
-    return [make_attack_trigger(obj, attack_fn), dmg_icp]
+    return [make_attack_trigger(obj, attack_fn), _unblocked_hit_trigger(obj, _draw_one(obj))]
 
 
 FRONT_RUNNING_ALGO = make_trader(
@@ -512,14 +243,9 @@ FRONT_RUNNING_ALGO = make_trader(
 # Alpha Strike. When this attacks alone, gain 1 Liquidity this turn.
 def _tape_painter_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def attack_fn(event: Event, state: GameState) -> list[Event]:
-        evts = _alpha_strike_bonus(obj, state)
-        if _count_attacking_traders(obj.controller, state) == 1:
-            player = state.players.get(obj.controller)
-            if player:
-                player.mana_crystals_available = min(
-                    player.mana_crystals,
-                    player.mana_crystals_available + 1,
-                )
+        evts = alpha_strike_bonus(obj, state)
+        if count_attacking_traders(obj.controller, state) == 1:
+            gain_liquidity_this_turn(state, obj.controller, 1)
         return evts
 
     return [make_attack_trigger(obj, attack_fn)]
@@ -547,7 +273,7 @@ def _colocation_server_setup(obj: GameObject, state: GameState) -> list[Intercep
         return []
 
     def attack_fn(event: Event, state: GameState) -> list[Event]:
-        return _alpha_strike_bonus(obj, state)
+        return alpha_strike_bonus(obj, state)
 
     return [
         make_etb_trigger(obj, etb_fn),
@@ -570,41 +296,19 @@ COLOCATION_SERVER = make_trader(
 # Alpha Strike. When this attacks alone and deals unblocked damage, it deals 1 additional damage.
 def _latency_arbitrageur_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def attack_fn(event: Event, state: GameState) -> list[Event]:
-        return _alpha_strike_bonus(obj, state)
+        return alpha_strike_bonus(obj, state)
 
-    # Listen for unblocked damage to player — deal +1 more.
-    def dmg_filter(event: Event, state: GameState) -> bool:
-        return (event.type == EventType.DAMAGE
-                and event.payload.get("source") == obj.id
-                and event.payload.get("target_player") is not None)
+    def one_more(event: Event, state: GameState) -> list[Event]:
+        # Not "finance_combat_unblocked", so it does not trigger itself.
+        return [Event(
+            type=EventType.LIFE_CHANGE,
+            payload={"player": event.payload.get("player"), "amount": -1,
+                     "source": obj.id, "reason": "latency_arbitrageur"},
+            source=obj.id,
+            controller=obj.controller,
+        )]
 
-    def dmg_handler(event: Event, state: GameState) -> InterceptorResult:
-        target_player = event.payload.get("target_player")
-        return InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=[Event(
-                type=EventType.LIFE_CHANGE,
-                payload={"player": target_player, "amount": -1},
-                source=obj.id,
-            )],
-        )
-
-    dmg_icp = Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=dmg_filter,
-        handler=dmg_handler,
-        duration="while_on_battlefield",
-    )
-    dmg_icp.is_triggered_ability = True
-    dmg_icp.effect_fn = lambda ev, st: [Event(
-        type=EventType.LIFE_CHANGE,
-        payload={"player": ev.payload.get("target_player"), "amount": -1},
-        source=obj.id,
-    )]
-    return [make_attack_trigger(obj, attack_fn), dmg_icp]
+    return [make_attack_trigger(obj, attack_fn), _unblocked_hit_trigger(obj, one_more, alone=True)]
 
 
 LATENCY_ARBITRAGEUR = make_trader(
@@ -639,11 +343,11 @@ def _momentum_igniter_setup(obj: GameObject, state: GameState) -> list[Intercept
             and CardType.FIN_TRADER in o.characteristics.types
         ]
         for oid in affected:
-            state.turn_data[f"fin_alpha_strike_granted_{oid}"] = True
+            state.turn_data[alpha_strike_granted_key(oid)] = True
         return []
 
     def attack_fn(event: Event, state: GameState) -> list[Event]:
-        return _alpha_strike_bonus(obj, state)
+        return alpha_strike_bonus(obj, state)
 
     return [
         make_etb_trigger(obj, etb_fn),
@@ -666,7 +370,7 @@ MOMENTUM_IGNITER = make_trader(
 # Alpha Strike. When this blocks, draw a card.
 def _order_router_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def attack_fn(event: Event, state: GameState) -> list[Event]:
-        return _alpha_strike_bonus(obj, state)
+        return alpha_strike_bonus(obj, state)
 
     def block_filter(event: Event, state: GameState) -> bool:
         return (event.type == EventType.BLOCK_DECLARED
@@ -715,34 +419,13 @@ ORDER_ROUTER = make_trader(
 # Alpha Strike. When this attacks alone and is not blocked, gain 2 Liquidity this turn.
 def _fill_or_kill_executor_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def attack_fn(event: Event, state: GameState) -> list[Event]:
-        return _alpha_strike_bonus(obj, state)
+        return alpha_strike_bonus(obj, state)
 
-    def dmg_filter(event: Event, state: GameState) -> bool:
-        return (event.type == EventType.DAMAGE
-                and event.payload.get("source") == obj.id
-                and event.payload.get("target_player") is not None)
+    def gain(event: Event, state: GameState) -> list[Event]:
+        gain_liquidity_this_turn(state, obj.controller, 2)
+        return []
 
-    def dmg_handler(event: Event, state: GameState) -> InterceptorResult:
-        player = state.players.get(obj.controller)
-        if player:
-            player.mana_crystals_available = min(
-                player.mana_crystals,
-                player.mana_crystals_available + 2,
-            )
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=[])
-
-    dmg_icp = Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=dmg_filter,
-        handler=dmg_handler,
-        duration="while_on_battlefield",
-    )
-    dmg_icp.is_triggered_ability = True
-    dmg_icp.effect_fn = lambda ev, st: []
-    return [make_attack_trigger(obj, attack_fn), dmg_icp]
+    return [make_attack_trigger(obj, attack_fn), _unblocked_hit_trigger(obj, gain, alone=True)]
 
 
 FILL_OR_KILL_EXECUTOR = make_trader(
@@ -762,7 +445,7 @@ FILL_OR_KILL_EXECUTOR = make_trader(
 # (cyc3 nerf went too far; the Lev tax on a 3-cost body without compensation made it unplayable).
 def _speed_advantage_desk_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def attack_fn(event: Event, state: GameState) -> list[Event]:
-        return _alpha_strike_bonus(obj, state)
+        return alpha_strike_bonus(obj, state)
 
     return [
         make_attack_trigger(obj, attack_fn),
@@ -784,7 +467,7 @@ SPEED_ADVANTAGE_DESK = make_trader(
 # Alpha Strike. When this deals damage to a Trader, that Trader does not untap next Pre-Market.
 def _bandwidth_predator_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def attack_fn(event: Event, state: GameState) -> list[Event]:
-        return _alpha_strike_bonus(obj, state)
+        return alpha_strike_bonus(obj, state)
 
     # Listen for DAMAGE where this object is source and target is a Trader.
     def dmg_filter(event: Event, state: GameState) -> bool:
@@ -799,13 +482,16 @@ def _bandwidth_predator_setup(obj: GameObject, state: GameState) -> list[Interce
         return (target_obj is not None
                 and CardType.FIN_TRADER in target_obj.characteristics.types)
 
-    def dmg_handler(event: Event, state: GameState) -> InterceptorResult:
-        target_id = event.payload.get("target")
-        # Mark the target as frozen (won't untap next pre-market).
-        target_obj = state.objects.get(target_id)
+    def freeze(event: Event, state: GameState) -> list[Event]:
+        # The target stays tapped through its controller's next Pre-Market
+        # (FinanceTurnManager._run_pre_market reads and clears ``frozen``).
+        target_obj = state.objects.get(event.payload.get("target"))
         if target_obj is not None:
             target_obj.state.frozen = True
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=[])
+        return []
+
+    def dmg_handler(event: Event, state: GameState) -> InterceptorResult:
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=freeze(event, state))
 
     dmg_icp = Interceptor(
         id=new_id(),
@@ -816,8 +502,10 @@ def _bandwidth_predator_setup(obj: GameObject, state: GameState) -> list[Interce
         handler=dmg_handler,
         duration="while_on_battlefield",
     )
+    # The pipeline runs a triggered ability's effect_fn, not its handler; an
+    # effect_fn that returned [] is why ``frozen`` was never set.
     dmg_icp.is_triggered_ability = True
-    dmg_icp.effect_fn = lambda ev, st: []
+    dmg_icp.effect_fn = freeze
     return [make_attack_trigger(obj, attack_fn), dmg_icp]
 
 
@@ -847,16 +535,11 @@ def _microwave_relay_setup(obj: GameObject, state: GameState) -> list[Intercepto
             and CardType.FIN_TRADER in o.characteristics.types
         )
         if other_trader_count == 0:
-            player = state.players.get(obj.controller)
-            if player:
-                player.mana_crystals_available = min(
-                    player.mana_crystals,
-                    player.mana_crystals_available + 2,
-                )
+            gain_liquidity_this_turn(state, obj.controller, 2)
         return []
 
     def attack_fn(event: Event, state: GameState) -> list[Event]:
-        return _alpha_strike_bonus(obj, state)
+        return alpha_strike_bonus(obj, state)
 
     return [
         make_etb_trigger(obj, etb_fn),
@@ -887,7 +570,7 @@ def _nanosecond_assassin_setup(obj: GameObject, state: GameState) -> list[Interc
 
     def attack_fn(event: Event, state: GameState) -> list[Event]:
         # Enhanced Alpha Strike: +4/+0 instead of +3/+0.
-        return _alpha_strike_bonus(obj, state, power_mod=4)
+        return alpha_strike_bonus(obj, state, printed=4)
 
     return [
         make_etb_trigger(obj, etb_fn),
@@ -1055,21 +738,24 @@ def _dark_pool_flash_order_effect(event: Event, state: GameState, obj: GameObjec
     )
 
 
+def _dark_pool_flash_order_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    return dark_pool_setup(obj, state, lambda event, state: _dark_pool_flash_order_effect(event, state, obj))
+
+
 DARK_POOL_FLASH_ORDER = make_order(
     "Dark Pool Flash Order",
     "{1}",
     text="Dark Pool. When this triggers, deal 2 damage to target Trader.",
     dark_pool=True,
-    setup_interceptors=_make_dark_pool_setup(_dark_pool_flash_order_effect),
+    setup_interceptors=_dark_pool_flash_order_setup,
     rarity="common",
 )
 
 
 # --- Sub-Penny Intercept {1} Market Order ---
-# Target attacking Trader gets -2/-0 until end of Trading Session.
-#
-# Phase 4 migration: humans pick the debuffed attacker via a "target" choice;
-# AI keeps the old "first attacking opp Trader" pick via ``heuristic_pick``.
+# Target Trader gets -2/-0 until Market Close.
+# FIN-6: it once read "Target attacking Trader ... until end of Trading
+# Session", but no Trader is attacking at any moment an Order can be cast.
 def _sub_penny_intercept_resolve(event: Event, state: GameState) -> list[Event]:
     bf = state.zones.get("battlefield")
     if not bf:
@@ -1080,7 +766,6 @@ def _sub_penny_intercept_resolve(event: Event, state: GameState) -> list[Event]:
         if (o := state.objects.get(oid)) is not None
         and o.controller != controller
         and CardType.FIN_TRADER in o.characteristics.types
-        and getattr(o.state, "attacking", False)
     ]
     if not candidates:
         return []
@@ -1098,8 +783,8 @@ def _sub_penny_intercept_resolve(event: Event, state: GameState) -> list[Event]:
         for t in candidates
     ]
 
-    # AI heuristic: preserve old "first attacking opp Trader" pick.
-    best = candidates[0]
+    # A bot shrinks the opponent's strongest Trader.
+    best = max(candidates, key=lambda o: o.characteristics.power or 0)
 
     def _resolve_handler(choice, selected, st):
         tid = selected[0] if selected else best.id
@@ -1123,7 +808,7 @@ def _sub_penny_intercept_resolve(event: Event, state: GameState) -> list[Event]:
         state,
         choice_type="target",
         player_id=controller,
-        prompt="Choose an attacking opposing Trader to give -2/-0",
+        prompt="Choose an opposing Trader to give -2/-0",
         options=options,
         source_id=source_id,
         handler=_resolve_handler,
@@ -1134,7 +819,7 @@ def _sub_penny_intercept_resolve(event: Event, state: GameState) -> list[Event]:
 SUB_PENNY_INTERCEPT = make_order(
     "Sub-Penny Intercept",
     "{1}",
-    text="Target attacking Trader gets -2/-0 until end of Trading Session.",
+    text="Target Trader gets -2/-0 until Market Close.",
     resolve=_sub_penny_intercept_resolve,
     rarity="common",
 )
@@ -1205,6 +890,7 @@ PRE_MARKET_RAID = make_order(
     text="During opponent's Trading Session only: deal 1 damage to target Trader.",
     resolve=_pre_market_raid_resolve,
     rarity="common",
+    opponents_trading_session_only=True,
 )
 
 
@@ -1236,6 +922,7 @@ EXECUTION_GLITCH = make_order(
     text="Counter target Order.",
     resolve=_execution_glitch_resolve,
     rarity="uncommon",
+    counters=frozenset({CardType.FIN_ORDER}),
 )
 
 
@@ -1303,21 +990,26 @@ def _spoofed_bid_effect(event: Event, state: GameState, obj: GameObject) -> list
     )
 
 
+def _spoofed_bid_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    return dark_pool_setup(obj, state, lambda event, state: _spoofed_bid_effect(event, state, obj))
+
+
 SPOOFED_BID = make_order(
     "Spoofed Bid",
     "{2}",
     text="Dark Pool. When this triggers, target Trader gets -3/-0 until Market Close.",
     dark_pool=True,
-    setup_interceptors=_make_dark_pool_setup(_spoofed_bid_effect),
+    setup_interceptors=_spoofed_bid_setup,
     rarity="uncommon",
 )
 
 
 # --- Cancel Order {2} Market Order ---
-# Target Trader cannot attack this turn.
+# Target Trader cannot attack this turn. Cast in response to the opponent's
+# Order or Strategy in their Trading Session, it keeps that Trader home.
 #
-# Phase 4 migration: humans pick the tapped Trader via a "target" choice;
-# AI keeps the old "first untapped opp Trader" pick via ``heuristic_pick``.
+# Humans pick the Trader via a "target" choice; AI keeps the old "first
+# untapped opp Trader" pick via ``heuristic_pick``.
 def _cancel_order_resolve(event: Event, state: GameState) -> list[Event]:
     controller = event.payload.get("controller")
     bf = state.zones.get("battlefield")
@@ -1354,18 +1046,15 @@ def _cancel_order_resolve(event: Event, state: GameState) -> list[Event]:
             tid = tid.get("id") or tid.get("target_id")
         if not tid:
             tid = best.id
-        return [Event(
-            type=EventType.TAP,
-            payload={"object_id": tid},
-            source=source_id,
-            controller=controller,
-        )]
+        # FinanceCombatManager.get_legal_attackers reads this turn flag.
+        st.turn_data[f"fin_cant_attack_{tid}"] = True
+        return []
 
     return create_choice_and_resolve(
         state,
         choice_type="target",
         player_id=controller,
-        prompt="Choose an opposing Trader to tap (it cannot attack this turn)",
+        prompt="Choose an opposing Trader; it cannot attack this turn",
         options=options,
         source_id=source_id,
         handler=_resolve_handler,
@@ -1427,7 +1116,7 @@ def _quote_stuffing_burst_resolve(event: Event, state: GameState) -> list[Event]
         if not tid:
             tid = best.id
         # Grant +3/+0 until Market Close and mark Alpha Strike.
-        st.turn_data[f"fin_alpha_strike_granted_{tid}"] = True
+        st.turn_data[alpha_strike_granted_key(tid)] = True
         return [Event(
             type=EventType.PT_MODIFICATION,
             payload={
@@ -1591,12 +1280,16 @@ def _regulatory_halt_effect(event: Event, state: GameState, obj: GameObject) -> 
     )
 
 
+def _regulatory_halt_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    return dark_pool_setup(obj, state, lambda event, state: _regulatory_halt_effect(event, state, obj))
+
+
 REGULATORY_HALT = make_order(
     "Regulatory Halt",
     "{2}",  # rebalance: removal cost-cut {3} → {2} (strictly worse than Cancel Order {2} at higher cost)
     text="Dark Pool. When this triggers, tap target Trader (it cannot attack this turn).",
     dark_pool=True,
-    setup_interceptors=_make_dark_pool_setup(_regulatory_halt_effect),
+    setup_interceptors=_regulatory_halt_setup,
     rarity="uncommon",
 )
 
@@ -1704,22 +1397,13 @@ VOLATILITY_BOMB = make_order(
 
 # --- Low-Latency Strike {2} Strategy ---
 # Each of your Traders with Alpha Strike may attack this turn even if they have summoning sickness.
-#
-# Bug #3 fix: the finance engine's one-shot effect dispatcher
-# (finance_turn._play_card_action) looks for ``cast_effect`` /
-# ``spell_effect`` / ``effect`` with signature ``(obj, state, targets)``,
-# NOT ``resolve(event, state)``. The original ``resolve=...`` path was
-# never invoked, so Low-Latency Strike was a 2-mana no-op. Provide both
-# a ``resolve`` function (for any caller that uses the legacy event-based
-# signature) and a ``cast_effect`` adapter that the finance engine
-# actually dispatches.
 def _low_latency_strike_resolve(event: Event, state: GameState) -> list[Event]:
     controller = event.payload.get("controller")
     return _low_latency_strike_apply(controller, state)
 
 
 def _low_latency_strike_apply(controller: str, state: GameState) -> list[Event]:
-    """Clear summoning sickness on every controlled Trader."""
+    """Clear summoning sickness on each of ``controller``'s Traders with Alpha Strike."""
     bf = state.zones.get("battlefield")
     if not bf or not controller:
         return []
@@ -1727,14 +1411,10 @@ def _low_latency_strike_apply(controller: str, state: GameState) -> list[Event]:
         o = state.objects.get(oid)
         if (o is not None
                 and o.controller == controller
-                and CardType.FIN_TRADER in o.characteristics.types):
+                and CardType.FIN_TRADER in o.characteristics.types
+                and has_alpha_strike(o, state)):
             o.state.summoning_sickness = False
     return []
-
-
-def _low_latency_strike_cast_effect(obj: GameObject, state: GameState, targets) -> list[Event]:
-    """Adapter for finance_turn one-shot dispatcher: signature (obj, state, targets)."""
-    return _low_latency_strike_apply(obj.controller, state)
 
 
 LOW_LATENCY_STRIKE = make_strategy(
@@ -1744,8 +1424,6 @@ LOW_LATENCY_STRIKE = make_strategy(
     resolve=_low_latency_strike_resolve,
     rarity="uncommon",
 )
-# Bug #3: wire the cast_effect attribute the finance engine actually invokes.
-LOW_LATENCY_STRIKE.cast_effect = _low_latency_strike_cast_effect  # type: ignore[attr-defined]
 
 
 # --- Momentum Ignition {3} Strategy ---
@@ -1757,17 +1435,17 @@ def _momentum_ignition_resolve(event: Event, state: GameState) -> list[Event]:
     if not bf:
         return []
     evts: list[Event] = []
+    forced = state.turn_data.setdefault("fin_forced_attackers", [])
     for oid in getattr(bf, "objects", []):
         o = state.objects.get(oid)
-        if (o is not None
-                and o.controller == controller
-                and CardType.FIN_TRADER in o.characteristics.types
-                and not getattr(o.state, "tapped", False)
-                and not getattr(o.state, "summoning_sickness", False)):
-            # Force attack — mark turn_data so the turn manager forces attackers.
-            state.turn_data.setdefault("fin_forced_attackers", [])
-            state.turn_data["fin_forced_attackers"].append(oid)
-            # Grant +2/+0 for those with Alpha Strike (all in HF archetype).
+        if (o is None
+                or o.controller != controller
+                or CardType.FIN_TRADER not in o.characteristics.types):
+            continue
+        # Each of them attacks this turn if able: the turn manager adds every
+        # one still able to its controller's attack declaration.
+        forced.append(oid)
+        if has_alpha_strike(o, state):
             evts.append(Event(
                 type=EventType.PT_MODIFICATION,
                 payload={
@@ -1928,9 +1606,8 @@ def _acceleration_protocol_resolve(event: Event, state: GameState) -> list[Event
                 },
                 source=src,
             ))
-            # HF Traders with Alpha Strike (turn_data marker or archetype keyword)
-            # get an additional +1/+0.
-            if state.turn_data.get(f"fin_alpha_strike_granted_{oid}"):
+            # Each Trader with Alpha Strike gets an additional +1/+0.
+            if has_alpha_strike(o, state):
                 evts.append(Event(
                     type=EventType.PT_MODIFICATION,
                     payload={
@@ -2017,7 +1694,8 @@ def _hft_feed_colocation_setup(obj: GameObject, state: GameState) -> list[Interc
         target = state.objects.get(target_id) if target_id else None
         return (target is not None
                 and target.controller == obj.controller
-                and CardType.FIN_TRADER in target.characteristics.types)
+                and CardType.FIN_TRADER in target.characteristics.types
+                and has_alpha_strike(target, state))
 
     def _handler(event: Event, state: GameState) -> InterceptorResult:
         # bug #21: queries.get_power reads transformed_event.payload['value'] only.
@@ -2109,46 +1787,15 @@ SPEED_COLOCATION_HUB = make_asset(
 
 # --- Direct Market Access {3} Asset ---
 # Static: your Alpha Strike bonus is +4/+0 instead of +3/+0.
-# Implementation: mark a turn_data/global flag that the bonus is upgraded.
-def _direct_market_access_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    # On ETB, set the upgrade flag; it stays while this Asset is in play.
-    def etb_fn(event: Event, state: GameState) -> list[Event]:
-        state.turn_data[f"fin_alpha_strike_upgrade_{obj.controller}"] = True
-        return []
-
-    # The flag needs to be cleared when this card leaves the battlefield.
-    # We use a ZONE_CHANGE listener for that.
-    def leave_filter(event: Event, state: GameState) -> bool:
-        return (event.type == EventType.ZONE_CHANGE
-                and event.payload.get("object_id") == obj.id
-                and event.payload.get("from_zone_type") == ZoneType.BATTLEFIELD)
-
-    def leave_handler(event: Event, state: GameState) -> InterceptorResult:
-        state.turn_data.pop(f"fin_alpha_strike_upgrade_{obj.controller}", None)
-        return InterceptorResult(action=InterceptorAction.PASS)
-
-    leave_icp = Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=leave_filter,
-        handler=leave_handler,
-        duration="until_leaves",
-    )
-    return [
-        make_etb_trigger(obj, etb_fn),
-        leave_icp,
-    ]
-
-
+# rules.alpha_strike_bonus reads, at the time of the attack, whether the
+# attacker's controller has one on the battlefield (one or more: +4).
 DIRECT_MARKET_ACCESS = make_asset(
     "Direct Market Access",
     "{3}",
     text="Static: your Alpha Strike bonus is +4/+0 instead of +3/+0.",
-    setup_interceptors=_direct_market_access_setup,
     rarity="rare",
 )
+DIRECT_MARKET_ACCESS._raises_alpha_strike_bonus = True
 
 
 # --- High-Speed Network {4} Asset ---
@@ -2158,12 +1805,12 @@ def _high_speed_network_setup(obj: GameObject, state: GameState) -> list[Interce
         if not targets:
             return []
         target_id = targets[0].object_id if hasattr(targets[0], "object_id") else targets[0]
-        st.turn_data[f"fin_alpha_strike_granted_{target_id}"] = True
+        st.turn_data[alpha_strike_granted_key(target_id)] = True
         return []
 
     make_activated_ability(
         obj,
-        cost="{2}, tap",
+        cost="{2}, {T}",
         effect_fn=effect_fn,
         description="Give target Trader Alpha Strike until Market Close.",
         targets_required=1,
@@ -2205,11 +1852,11 @@ def _order_matching_engine_setup(obj: GameObject, state: GameState) -> list[Inte
 
     make_activated_ability(
         obj,
-        cost="tap",
+        cost="{T}",
         effect_fn=effect_fn,
         description="Target Trader you control gets +2/+0 until Market Close.",
         targets_required=1,
-        target_kind="trader",
+        target_kind="fin_trader",
     )
     return []
 
@@ -2236,7 +1883,8 @@ def _low_latency_exchange_setup(obj: GameObject, state: GameState) -> list[Inter
             o = state.objects.get(oid)
             if (o is not None
                     and o.controller == obj.controller
-                    and CardType.FIN_TRADER in o.characteristics.types):
+                    and CardType.FIN_TRADER in o.characteristics.types
+                    and has_alpha_strike(o, state)):
                 evts.append(Event(
                     type=EventType.PT_MODIFICATION,
                     payload={
@@ -2267,12 +1915,9 @@ LOW_LATENCY_EXCHANGE = make_structure(
 
 # --- Ticker Tape Derivative {2} Derivative ---
 # Attach to a Trader: it gains Alpha Strike.
-# Bug #26 fix: the original ETB-based impl set `fin_alpha_strike_granted_` in
-# turn_data, which resets every Market Close.  The grant therefore expired after
-# the very first turn, making TTD a single-turn Alpha grant at best.  The fix
-# registers a *persistent* ATTACK_DECLARED interceptor that fires on behalf of
-# the attached Trader every turn TTD remains attached, calling
-# `_alpha_strike_bonus` exactly as a native Alpha Strike card does.
+# While attached, an ATTACK_DECLARED trigger gives the host the Alpha Strike
+# bonus (rules.alpha_strike_bonus), unless the host prints Alpha Strike itself;
+# rules.has_alpha_strike counts the host as having Alpha Strike either way.
 def _ticker_tape_derivative_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def attack_filter(event: Event, state: GameState) -> bool:
         if event.type != EventType.ATTACK_DECLARED:
@@ -2288,20 +1933,11 @@ def _ticker_tape_derivative_setup(obj: GameObject, state: GameState) -> list[Int
         target = state.objects.get(attached_to)
         if target is None:
             return InterceptorResult(action=InterceptorAction.PASS)
-        # Bug #30 fix: if the attached Trader already has native Alpha Strike
-        # (detected via card text), its own ATTACK_DECLARED interceptor will
-        # call _alpha_strike_bonus independently.  Calling it a second time
-        # here would double-stack the bonus (+6 instead of +3).  Only grant
-        # the alpha bonus when the Trader does NOT have native Alpha Strike.
-        target_text = str(
-            getattr(target.characteristics, "text", None)
-            or getattr(target, "text", None)
-            or ""
-        )
-        if "Alpha Strike" in target_text:
-            # Native Alpha Strike already wired — TTD grant is a no-op here.
+        # A Trader that prints Alpha Strike gets its bonus from its own
+        # attack trigger; "it gains Alpha Strike" adds nothing to it.
+        if prints_alpha_strike(target):
             return InterceptorResult(action=InterceptorAction.PASS)
-        bonus_events = _alpha_strike_bonus(target, state)
+        bonus_events = alpha_strike_bonus(target, state)
         return InterceptorResult(
             action=InterceptorAction.REACT,
             new_events=bonus_events,
@@ -2326,6 +1962,7 @@ TICKER_TAPE_DERIVATIVE = make_derivative(
     text="Attach to a Trader: it gains Alpha Strike.",
     setup_interceptors=_ticker_tape_derivative_setup,
     rarity="common",
+    grants_alpha_strike=True,
 )
 
 
@@ -2369,7 +2006,7 @@ def _speed_amplifier_setup(obj: GameObject, state: GameState) -> list[Intercepto
                 and event.payload.get("attacker_id") == attached_to)
 
     def atk_handler(event: Event, state: GameState) -> InterceptorResult:
-        if _count_attacking_traders(obj.controller, state) == 1:
+        if count_attacking_traders(obj.controller, state) == 1:
             return InterceptorResult(
                 action=InterceptorAction.REACT,
                 new_events=[Event(
@@ -2395,7 +2032,7 @@ def _speed_amplifier_setup(obj: GameObject, state: GameState) -> list[Intercepto
             type=EventType.DRAW,
             payload={"player": obj.controller, "amount": 1},
             source=obj.id,
-        )] if _count_attacking_traders(obj.controller, st) == 1 else []
+        )] if count_attacking_traders(obj.controller, st) == 1 else []
     )
 
     # Bug #5 fix: when the attached host leaves the battlefield (dies, exiles,
@@ -2487,13 +2124,8 @@ def _spoof_bot_flotilla_setup(obj: GameObject, state: GameState) -> list[Interce
             o = state.objects.get(oid)
             if (o is None
                     or o.controller != obj.controller
-                    or CardType.FIN_TRADER not in o.characteristics.types):
-                continue
-            text = str(getattr(o.characteristics, "text", "")
-                       or getattr(o, "text", "")
-                       or (o.card_def and o.card_def.text)
-                       or "")
-            if "Alpha Strike" not in text:
+                    or CardType.FIN_TRADER not in o.characteristics.types
+                    or not has_alpha_strike(o, state)):
                 continue
             evts.append(Event(
                 type=EventType.PT_MODIFICATION,
@@ -2511,7 +2143,7 @@ def _spoof_bot_flotilla_setup(obj: GameObject, state: GameState) -> list[Interce
         return _pump_alpha_strike_traders(state)
 
     def dp_filter(event: Event, state: GameState) -> bool:
-        if FIN_PLAY_CARD is None or event.type != FIN_PLAY_CARD:
+        if event.type != EventType.FIN_PLAY_CARD:
             return False
         if event.payload.get("controller") != obj.controller:
             return False
@@ -2521,8 +2153,7 @@ def _spoof_bot_flotilla_setup(obj: GameObject, state: GameState) -> list[Interce
         played = state.objects.get(played_id)
         if played is None or played.card_def is None:
             return False
-        return bool(getattr(played.card_def, "_dark_pool", False)
-                    or getattr(played.card_def, "dark_pool", False))
+        return bool(getattr(played.card_def, "_dark_pool", False))
 
     def dp_handler(event: Event, state: GameState) -> InterceptorResult:
         return InterceptorResult(
@@ -2566,10 +2197,10 @@ SPOOF_BOT_FLOTILLA = make_trader(
 #   total {3.2} → push to {2} for rare HF spice (pattern 1).
 def _microsecond_sniper_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def attack_fn(event: Event, state: GameState) -> list[Event]:
-        return _alpha_strike_bonus(obj, state)
+        return alpha_strike_bonus(obj, state)
 
     def cast_filter(event: Event, state: GameState) -> bool:
-        if FIN_PLAY_CARD is None or event.type != FIN_PLAY_CARD:
+        if event.type != EventType.FIN_PLAY_CARD:
             return False
         if event.payload.get("controller") != obj.controller:
             return False
@@ -2643,10 +2274,10 @@ MICROSECOND_SNIPER = make_trader(
 #   total {2.45} → fair {2} (rare gets the push).
 def _co_location_master_cycle_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def attack_fn(event: Event, state: GameState) -> list[Event]:
-        return _alpha_strike_bonus(obj, state)
+        return alpha_strike_bonus(obj, state)
 
     def cast_filter(event: Event, state: GameState) -> bool:
-        if FIN_PLAY_CARD is None or event.type != FIN_PLAY_CARD:
+        if event.type != EventType.FIN_PLAY_CARD:
             return False
         if event.payload.get("controller") != obj.controller:
             return False
@@ -2673,25 +2304,6 @@ def _co_location_master_cycle_setup(obj: GameObject, state: GameState) -> list[I
             )],
         )
 
-    def dmg_filter(event: Event, state: GameState) -> bool:
-        if event.type != EventType.DAMAGE:
-            return False
-        if event.payload.get("source") != obj.id:
-            return False
-        return event.payload.get("target_player") is not None
-
-    def dmg_handler(event: Event, state: GameState) -> InterceptorResult:
-        if _count_attacking_traders(obj.controller, state) != 1:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        return InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=[Event(
-                type=EventType.DRAW,
-                payload={"player": obj.controller, "amount": 1},
-                source=obj.id,
-            )],
-        )
-
     cast_icp = Interceptor(
         id=new_id(),
         source=obj.id,
@@ -2709,23 +2321,8 @@ def _co_location_master_cycle_setup(obj: GameObject, state: GameState) -> list[I
         source=obj.id,
     )]
 
-    dmg_icp = Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=dmg_filter,
-        handler=dmg_handler,
-        duration="while_on_battlefield",
-    )
-    dmg_icp.is_triggered_ability = True
-    dmg_icp.effect_fn = lambda ev, st: (
-        [Event(type=EventType.DRAW,
-               payload={"player": obj.controller, "amount": 1},
-               source=obj.id)]
-        if _count_attacking_traders(obj.controller, st) == 1 else []
-    )
-    return [make_attack_trigger(obj, attack_fn), cast_icp, dmg_icp]
+    return [make_attack_trigger(obj, attack_fn), cast_icp,
+            _unblocked_hit_trigger(obj, _draw_one(obj), alone=True)]
 
 
 CO_LOCATION_MASTER_CYCLE = make_trader(

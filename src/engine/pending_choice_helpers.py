@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Optional
 
+from src.engine import faults
 from src.engine.types import Event, GameState, PendingChoice
 
 
@@ -111,18 +112,12 @@ def resolve_pending_choice_inline(state: GameState) -> tuple[list[Event], list]:
 
         events: list[Event] = []
         if game is not None:
-            try:
-                events = game._process_choice(choice, selected) or []
-            except Exception:
-                events = []
+            events = game._process_choice(choice, selected)
         else:
             # Bare test path with no Game wiring. Honor the handler directly.
             handler = (choice.callback_data or {}).get("handler")
             if handler:
-                try:
-                    events = handler(choice, selected, state) or []
-                except Exception:
-                    events = []
+                events = faults.effect(state, choice.source_id, "ability", handler, choice, selected, state)
         return events, selected
     finally:
         state.pending_choice = None

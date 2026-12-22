@@ -168,6 +168,11 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   stream: { later: [T.hype], reads: [T.camera] },
   hypeByNoise: { makes: [T.hype], reads: [T.noise] },
   hypeBlock: { later: [T.block], reads: [T.hype] },
+  hypeByLoose: HYPE,
+  hypeByCamera: { makes: [T.hype], reads: [T.camera] },
+  hypeByPush: { makes: [T.hype], reads: [T.push] },
+  hypeTurn: { later: [T.hype] },
+  hypeMore: { later: [T.hype] },
   // Each card that gives Hype is louder by it, the card's own Hype after it too.
   hypeLoud: { makes: [T.noise] },
   premiere: scare(T.hype),
@@ -177,6 +182,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   stack: { later: [T.bars] },
   loudUp: NONE,
   calmAfter: { clears: [T.panic], reads: [T.panic] },
+  loudAsTop: NONE,
   creep: CREEP,
   creepLoose: CREEP,
   creepOthers: CREEP,
@@ -242,6 +248,10 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   scareLooseByUsed: scare(T.used),
   giveAll: { makes: [T.used] },
   giveaway: { later: [T.fright], reads: [T.used] },
+  blockByUsed: { makes: [T.block], reads: [T.used] },
+  drawByGiven: NONE,
+  // Its Loud is by what it gives away, so its face's own is none: the noise lands all the same.
+  loudByGiven: { makes: [T.fright, T.panic, T.noise] },
   scareByTurns: SCARE,
   scareFirst: SCARE,
   scareByDrawn: SCARE,
@@ -295,7 +305,7 @@ function cardSays(def: CardDef, tier: number): { readonly made: ReadonlyMap<Term
     if (op.op === "block") make(T.block, now);
     if (op.op === "exhaustFromHand") make(T.used, "after a choice");
     if (op.op !== "mech") continue;
-    if (op.id === "dare" && (op.ev === "bet" || op.ev === "betClean")) {
+    if (op.id === "dare") {
       // A dare card opens a dare, and reads those open for its forfeit (dare.step).
       make(T.dare, now);
       reads.push(T.dare);
@@ -917,12 +927,12 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["dares?"],
       // W1 r1, looker-rules F16: the door that clears the room moves a lost dare's forfeit to the next fight (rule dare.cleared).
-      short: `A bet on your next door. Won, it pays ${dare.paysPerHead} prize money for each thing it bets on. Lost, its forfeit of health lands at the start of the next turn, or of your next fight when the door that lost it cleared the room.`,
+      short: `A bet on your next door. Won, it pays ${dare.paysPerHead} prize money for each thing it bets on, or ${dare.tightPays} for a bet on bars to spare. Lost, its forfeit of health lands at the start of the next turn, or of your next fight when the door that lost it cleared the room.`,
       page: [
-        "A dare card bets that the next door you shut holds a number of things or more.",
+        "A dare card bets on the next door you shut: that it holds a number of things or more, or that the bars hold it with only a few to spare.",
         "The next door that shuts after you take it judges it, held or not.",
         "A burst before its door loses it.",
-        `A dare you win pays ${dare.paysPerHead} prize money for each thing it bets on: ${dareSizes.map((n) => `${dare.paysPerHead * n} for ${numberWord(n)}`).join(", ")}.`,
+        `A dare you win pays ${dare.paysPerHead} prize money for each thing it bets on: ${dareSizes.map((n) => `${dare.paysPerHead * n} for ${numberWord(n)}`).join(", ")}, and ${dare.tightPays} for a bet on bars to spare. Some also put ${dare.aheadBars} bars up as your next fight starts.`,
         `Lost, a dare costs you ${dare.forfeit} health at the start of the next turn, and ${dare.step} more for each dare that was still open when you took it.`,
         "Lost by the door that clears the room, its forfeit lands at the start of your next fight's first turn; in the run's last fight it lands at once, but never takes your last health.",
       ],

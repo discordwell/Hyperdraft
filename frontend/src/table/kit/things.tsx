@@ -1,0 +1,223 @@
+/** The marks a board is made of: a thing (card, unit, hero), a place, a row with gaps, a number, and buttons for moves. */
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import { usePlay } from '../here';
+import type { Move } from '../types';
+import { endMoveOf, endWordOf, thing } from './acting';
+import { UNKNOWN, valueAt, type Value } from './compare';
+import { Skull, Question, Back } from './icons';
+
+type Html = Omit<HTMLAttributes<HTMLElement>, 'id' | 'children'>;
+
+export interface ThingProps extends Html {
+  id: string;
+  children?: ReactNode;
+  /** A ghost: the previewed move would put it here. `play.zone()` says which are. */
+  ghost?: boolean;
+  /** What it is called, for a reader. Default: the card's name. */
+  label?: string;
+}
+
+/** Anything with an id that a move can start from or be aimed at. Position it, size it and dress it with `className`. */
+export function Thing({ id, children, ghost = false, label, className = '', ...rest }: ThingProps) {
+  const play = usePlay();
+  const { table, hold, aim, preview } = play;
+  const standing = ghost ? null : play.standing(id);
+  const fate = ghost ? null : preview?.fate(id) ?? null;
+  const doing = table.beat ?? table.coming;
+  const live = standing !== null;
+  return (
+    <div
+      {...rest}
+      ref={ghost ? undefined : play.bind(thing(id))}
+      className={`t-thing ${className}`}
+      data-thing={id}
+      data-ghost={ghost ? '' : undefined}
+      data-can={standing ?? undefined}
+      data-aimed={aim === thing(id) ? '' : undefined}
+      data-held={hold?.source === id ? (play.ways ? 'tap' : play.by ?? '') : undefined}
+      data-fate={fate?.kind}
+      data-acting={doing?.source === id ? '' : undefined}
+      data-spent={table.coming?.source === id ? '' : undefined}
+      data-struck={doing?.targets?.includes(id) ? (table.beat?.good ? 'good' : '') : undefined}
+      role={live ? 'button' : 'group'}
+      tabIndex={live ? 0 : undefined}
+      aria-label={label ?? play.card(id)?.name}
+      aria-disabled={standing === 'no' || undefined}
+    >
+      {children}
+      {fate?.kind === 'dies' && <span className="t-fate" data-kind="dies"><Skull /></span>}
+      {fate?.kind === 'perhaps' && <span className="t-fate" data-kind="perhaps"><Question /></span>}
+      {fate && (fate.kind === 'moves' || fate.kind === 'leaves') && hold?.source !== id && preview?.move.source !== id
+        && <span className="t-fate" data-kind="moves"><Back /></span>}
+    </div>
+  );
+}
+
+export interface PlaceProps extends Html {
+  /** The move's `placement`. */
+  name: string;
+  children?: ReactNode;
+  label?: string;
+  /** It must be hit: a card let go elsewhere on the board does not go here, even when it can go nowhere else. */
+  exact?: boolean;
+}
+
+/** Somewhere a thing can be put, or a place that can itself be picked. */
+export function Place({ name, children, label, exact, className = '', ...rest }: PlaceProps) {
+  const play = usePlay();
+  const spot = `place:${name}`;
+  const open = play.open(spot);
+  return (
+    <div
+      {...rest}
+      ref={play.bind(spot)}
+      className={`t-place ${className}`}
+      data-place={name}
+      data-exact={exact ? '' : undefined}
+      data-can={open ? 'spot' : undefined}
+      data-aimed={open && play.aim === spot ? '' : undefined}
+      data-struck={play.table.coming?.placement === name ? '' : undefined}
+      role={open ? 'button' : undefined}
+      tabIndex={open ? 0 : undefined}
+      aria-label={label}
+    >
+      {children}
+    </div>
+  );
+}
+
+export interface RowProps extends Html {
+  /** What stands before the gap's number in `placement`: "" for "0", "1", ...; "front_" for "front_0". */
+  prefix?: string;
+  children?: ReactNode;
+}
+
+/** Units side by side with a place between each two: the gap nearest the pointer is the one meant. */
+export function Row({ prefix = '', children, className = '', ...rest }: RowProps) {
+  const play = usePlay();
+  const open = [...play.asked.spots.keys()].some((s) => new RegExp(`^place:${prefix}\\d+$`).test(s)) && !play.sent;
+  return (
+    <div {...rest} ref={play.bind(`row:${prefix}`)} className={`t-row ${className}`} data-row={prefix} data-can={open ? 'spot' : undefined}>
+      {children}
+    </div>
+  );
+}
+
+const shown = (v: Value): ReactNode => (v === null || v === undefined ? '' : v === UNKNOWN ? '?' : String(v));
+
+export interface StatProps {
+  /** The value's path: "you.life", `${id}.health`, "foe.hand_size". */
+  of: string;
+  className?: string;
+  style?: CSSProperties;
+  /** An icon or word drawn with the number. */
+  children?: ReactNode;
+  /** Which way is good for the one whose number it is. Default "up"; a cost or a debt is "down". */
+  good?: 'up' | 'down';
+  /** Let the change float off the number when it happens. Off for mana, hand sizes and the like. */
+  floats?: boolean;
+  /** Draw it only when it is not 0. */
+  quiet?: boolean;
+  label?: string;
+}
+
+/** One number of the board. A previewed move shows what it becomes beside it; when it changes, the difference floats up. */
+export function Stat({ of, className = '', style, children, good = 'up', floats = true, quiet, label }: StatProps) {
+  const { board, preview, bind } = usePlay();
+  const now = valueAt(board, of);
+  const change = preview?.change(of) ?? null;
+  if (quiet && !now && !change) return null;
+  const way = !change ? undefined : change.unsure || change.by === null ? 'unsure' : (change.by > 0) === (good === 'up') ? 'good' : 'bad';
+  return (
+    <span
+      ref={floats ? bind(`stat:${of}`) : undefined}
+      className={`t-stat ${className}`} style={style} data-change={way} data-good={good}
+      aria-label={label ? `${label} ${shown(now)}${change ? `, would be ${shown(change.to)}` : ''}` : undefined}
+    >
+      {children}
+      <span className="t-now">{shown(now)}</span>
+      {change && <span className="t-then">{shown(change.to)}</span>}
+    </span>
+  );
+}
+
+export interface MoveButtonProps {
+  move: Move;
+  children?: ReactNode;
+  className?: string;
+  /** On a phone the first tap shows what it does and the second does it. Off: press and hold to see. */
+  twice?: boolean;
+  autoFocus?: boolean;
+}
+
+/** A button for one move: resting on it previews it. Pressed and slid off, it does nothing. */
+export function MoveButton({ move, children, className = '', twice = false, autoFocus }: MoveButtonProps) {
+  const play = usePlay();
+  const { rest, make, bind, aimed } = play;
+  const touched = useRef(false);
+  useEffect(() => () => rest(null), [rest]);
+  const off = move.why_not !== null;
+  return (
+    <button
+      type="button"
+      ref={bind(`move:${move.id}`)}
+      className={`t-button ${className}`}
+      autoFocus={autoFocus}
+      aria-disabled={off || undefined}
+      data-aimed={aimed === move ? '' : undefined}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && !off && rest(move)}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && rest(null)}
+      onPointerDown={(e) => {
+        touched.current = e.pointerType !== 'mouse';
+        if (touched.current && !off && !twice) rest(move);
+      }}
+      onPointerUp={() => touched.current && !twice && rest(null)}
+      onPointerCancel={() => rest(null)}
+      onFocus={(e) => e.target.matches(':focus-visible') && !off && rest(move)}
+      onBlur={() => rest(null)}
+      onClick={() => {
+        if (off) play.note(move.why_not!, `move:${move.id}`);
+        else if (twice && touched.current && aimed !== move) rest(move);
+        else make(move);
+      }}
+    >
+      {children ?? move.label}
+    </button>
+  );
+}
+
+/** Undo and the button that ends the turn. Every board stands these by its hand; without them the frame does, in the corner. */
+export function Controls({ children, className = '' }: { children?: ReactNode; className?: string }) {
+  const { game, table, board, bind, asked, hold, make, drop, sent, note } = usePlay();
+  const own = useRef<HTMLDivElement>(null);
+  const { undo } = table;
+  useLayoutEffect(() => {
+    const ref = bind('controls');
+    ref(own.current);
+    return () => ref(null);
+  }, [bind]);
+  const end = (game.endMove ?? endMoveOf)(table.moves);
+  const stop = hold?.picked.length && !sent && asked.whole.length === 1 && !asked.spots.has('table') ? asked.whole[0] : null;
+  return (
+    <div ref={own} className={`t-controls ${className}`}>
+      {!table.page?.watch && <button
+        type="button" className="t-button t-undo" aria-disabled={!undo.can || undefined}
+        title={undo.can ? 'Take the last move back' : undo.why ?? undefined}
+        onClick={() => (undo.can ? void undo.take() : note(undo.why ?? 'Nothing to undo', 'controls'))}
+      >
+        <span aria-hidden>↶</span> Undo
+        {!undo.can && undo.why && table.yours && <small>{undo.why}</small>}
+      </button>}
+      {children}
+      {stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>Done</button>
+        : hold && !sent ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
+          : end ? <MoveButton move={end} className="t-end">{(game.endWord ?? endWordOf)(end, board)}</MoveButton>
+            : table.watching && (
+              <button type="button" className="t-button t-end" data-quiet="" onClick={table.next}>{table.thinking ? 'Thinking' : 'Next'}</button>
+            )}
+      {table.page?.watch && !table.over && (
+        <button type="button" className="t-button t-pause" aria-pressed={table.paused} onClick={() => table.pause(!table.paused)}>{table.paused ? 'Go on' : 'Pause'}</button>
+      )}
+    </div>
+  );
+}

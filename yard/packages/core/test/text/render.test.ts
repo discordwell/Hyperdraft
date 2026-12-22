@@ -170,6 +170,40 @@ describe("relic text forms", () => {
   });
 });
 
+describe("what a game calls a fight", () => {
+  const relic = (passives: Passives): RelicDef => ({ id: relicId("test"), name: "Test", rarity: "common", passives });
+  const on = (trigger: Passives["triggers"][number]) => relic({ statics: [], triggers: [trigger] });
+  const said = (word?: string) => {
+    const game = makeGame();
+    const at: TextCtx = { game: word === undefined ? game : { ...game, words: { ...game.words!, encounter: word } }, combat: null };
+    const turn = (n: number) => relicText(at, on({ on: "turnStart", when: { cond: "turnIs", turn: n }, effect: [draw(2)] }));
+    return {
+      first: turn(1),
+      third: turn(3),
+      start: relicText(at, on({ on: "encounterStart", when: null, effect: [draw(2)] })),
+      count: relicText(at, on({ on: "turnStart", when: { cond: "compare", of: { count: "exhausted" }, atLeast: 2 }, effect: [draw(1)] })),
+    };
+  };
+
+  it("is an encounter, its turns counted, where the game gives no word", () => {
+    expect(said()).toEqual({
+      first: "At the start of your turn, if it is turn 1, draw 2 cards.",
+      third: "At the start of your turn, if it is turn 3, draw 2 cards.",
+      start: "At the start of each encounter, draw 2 cards.",
+      count: "At the start of your turn, if 2 or more cards are Exhausted this encounter, draw 1 card.",
+    });
+  });
+
+  it("is the game's word where it gives one, and a trigger held to a turn says the turn", () => {
+    expect(said("fight")).toEqual({
+      first: "At the start of each fight, draw 2 cards.",
+      third: "At the start of turn 3, draw 2 cards.",
+      start: "At the start of each fight, draw 2 cards.",
+      count: "At the start of your turn, if 2 or more cards are Exhausted this fight, draw 1 card.",
+    });
+  });
+});
+
 describe("intent text forms", () => {
   const action = (name: string, effect: Effect): ActionDef => ({ id: actionId("a"), name, effect });
 

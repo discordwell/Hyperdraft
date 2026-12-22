@@ -126,7 +126,7 @@ function hypeRate(es: EncSim, ctx: RuleCtx, looseCount: number): number {
       else if (o.ev === "cooldown") per += n * BLOCK;
       else if (o.ev === "megaphone") per += FOE_HP;
       else if (o.ev === "aimed" && ctx.t.hypeRule === "aimed") per += FOE_HP;
-      // A3 r1's integrator: a pool word that reads Hype (Premiere Night, The Front Row), at its family's rate.
+      // A3 r1's integrator: a pool word that reads Hype (Premiere Night, Thumbnail Face), at its family's rate.
       else per += poolHypeWorth(o.ev, n, looseCount);
     }
     best = Math.max(best, per);
@@ -443,7 +443,7 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
     case "megaphone":
       return fright(k.hype) * k.aimed;
     case "louder":
-      return fright(k.loudAfter) * f.loose;
+      return fright(k.loudAfter * n) * f.loose;
     case "bars":
       return bars(n);
     case "double":
@@ -467,7 +467,7 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
     case "calm":
       return BAR * k.panic * (1 - n / 100);
     case "hypeByPanic":
-      return BAR * k.panic + hype(k.panic);
+      return BAR * k.panic + hype(share(k.panic));
     // What the card pays for that panic. Every card that carries one calms whole, so it is read on all of it.
     case "barsByCalm":
       return bars(share(k.panic));
@@ -525,8 +525,9 @@ export function cageCardWorth(game: Game, card: CardId, upgraded: boolean): numb
   // A card it puts back on the draw pile (core `topdeck`, Give It Away) is the first card of his next hand: half a card.
   const back = face.effect.reduce((n, o) => n + (o.op === "topdeck" ? o.n : 0), 0);
   // A reader on the card meets the Hype the card's own words before it made (Turn It Up's draw reads its own gain).
-  // Each card it may use up from the hand (core `exhaustFromHand`) is a point of the Giveaway's count.
-  const gives = face.effect.reduce((n, o) => n + (o.op === "exhaustFromHand" ? o.n : 0), 0);
+  // Each card it may use up from the hand (core `exhaustFromHand`) is a point of the Giveaway's count, three at the most
+  // where he may give away as many as he likes (Jumble Sale).
+  const gives = face.effect.reduce((n, o) => n + (o.op === "exhaustFromHand" ? Math.min(3, o.n) : 0), 0);
   let v = -back * A_FIGHT.card * FOE_HP * 0.5 + gives * A_FIGHT.perUsed * BAR * A_FIGHT.drawn * A_FIGHT.reader;
   let own = 0;
   const ops = cageOps(face.effect);

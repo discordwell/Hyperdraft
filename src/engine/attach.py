@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Optional
 
+from . import faults
 from .types import (
     Event,
     EventType,
@@ -206,11 +207,7 @@ def _cleanup_handler(event: Event, state: GameState) -> InterceptorResult:
                 effect_fn = spec.get("effect_fn")
                 if not callable(effect_fn):
                     continue
-                try:
-                    fired = effect_fn(obj, event, state) or []
-                except Exception:
-                    fired = []
-                new_events.extend(fired)
+                new_events.extend(faults.effect(state, obj.id, "ability", effect_fn, obj, event, state))
             # Helper 5: revoke granted triggered abilities stashed on the
             # equipment / aura side. Also clears _aura_death_specs.
             _revoke_triggered_stash(attached.state)

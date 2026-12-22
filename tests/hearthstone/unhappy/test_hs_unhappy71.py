@@ -42,7 +42,7 @@ from src.cards.hearthstone.priest import (
 from src.cards.hearthstone.hunter import UNLEASH_THE_HOUNDS
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================
