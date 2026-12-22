@@ -107,6 +107,15 @@ describe("The Women at the Gate", () => {
     expect(accepted(noir, jab, { t: "play", card: 1 as never, target: 4 as never })).toBe(true);
   });
 
+  // Found by the test players at the Last Box: a card whose first hit killed the man it was aimed at went on to people nobody can aim at.
+  it("keeps a card's later hits off the men on the car, whoever falls first", () => {
+    const punch = edit(start(noir, { case: "the_women_at_the_gate", deck: Array<string>(12).fill("sucker_punch") }), (x) => void (enc(x).enemies.find((e) => e.uid === 4)!.hp = 1));
+    const health = (x: GameState): string => enc(x).enemies.filter((e) => e.enemy === "ore_car_man").map((e) => e.hp).join();
+    const after = play(noir, punch, 1, 4);
+    expect(here(after)).not.toContain("precinct_dick");
+    expect(health(after)).toBe(health(punch));
+  });
+
   it("sends one man home every 2 symbols, and each man less is a box less a turn", () => {
     const t = end(noir, alone);
     expect([here(t).length, meter(t)]).toEqual([3, 3]);
@@ -170,7 +179,8 @@ describe("The Breakwater Light", () => {
 });
 
 describe("The Wire Chief", () => {
-  const s = start(noir, { case: "the_wire_chief", deck: Array<string>(14).fill("snoop") });
+  // Whoever he rings hits hard, and only the symbols are looked at here.
+  const s = edit(start(noir, { case: "the_wire_chief", deck: Array<string>(14).fill("snoop") }), (x) => void (x.run.hp = 999));
   const shown = (x: GameState) => view(x).hand.filter((h) => h.card === "snoop").map((h) => ({ counts: h.symbols, dead: h.struck ?? [] }));
 
   it("counts nothing for a symbol you pitched last turn, shows it struck on the card, and counts it again after", () => {

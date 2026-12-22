@@ -41,7 +41,7 @@ const people: readonly EnemyDef[] = [
     action("a_word_from_our_sponsor", "A Word from Our Sponsor", [attack(24), { op: "mend", amount: 15, target: self }], "club"),
   ]),
   {
-    id: SPECIAL, name: "Special", acts: [2], role: "minion", hp: 31, triggers: [],
+    id: SPECIAL, name: "Special Officer", acts: [2], role: "minion", hp: 31, triggers: [],
     pattern: cycle([], [action("badge_and_stick", "Badge and Stick", [attack(12)], "club")]),
   },
 ];
