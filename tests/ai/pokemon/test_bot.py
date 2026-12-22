@@ -24,7 +24,7 @@ def turn(g: C.Game, level: str = "hard") -> list[tuple[str, ...]]:
 
 @pytest.mark.parametrize("level", ("regular", "hard"))
 def test_it_does_not_pay_its_only_energy_to_retreat_and_then_not_attack(level):
-    g = position([("Charmander", "R", 60), "Pidgeot ex"], [("Dragapult ex", "RP")], deck=("Pidgey",) * 10)
+    g = position([("Charmander", "R"), "Pidgeot ex"], ["Dreepy", "Dreepy"], deck=("Pidgey",) * 10)
     assert "retreat" not in [m[0] for m in turn(g, level)]
 
 

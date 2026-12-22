@@ -1,8 +1,8 @@
 """The Pokémon bots. ``Bot(seat, level, rng)`` answers ``decide(game, decision, port)`` for any decision of its seat.
 
-It plays the few moves that ``Policy`` finds worth a look on over the next turns, in many deals of what it cannot see
-(``think.weigh``), and makes the one that fares best. Hard looks at more moves, in more deals, and past the other
-side's answer; Regular looks to the end of its own turn.
+It plays the few moves that ``Policy`` finds worth a look on, in many deals of what it cannot see (``think.weigh``),
+and makes the one that fares best. Hard looks past the other side's answer, with a policy that was taught by what its
+moves led to over the whole match. Regular sees to the end of its own turn, and so did the one who taught it.
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from typing import Any, Callable, Optional
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action, Decision, GamePort
 from src.ai.core.seeds import bot_rng
-from src.ai.pokemon.policy import Policy
+from src.ai.pokemon.policy import ROWS, Policy, kept
 from src.ai.pokemon.port import PORT, SEATS, Move
 from src.ai.pokemon.think import Effort, Tried, likely, line, options, weigh
 from src.ai.pokemon.value import Value
@@ -20,8 +20,9 @@ from src.engine.pokemon_core import Game
 
 EFFORTS = {
     "regular": Effort(wide=4, deals=6, ahead=0),
-    "hard": Effort(wide=8, deals=60, ahead=3),
+    "hard": Effort(wide=8, deals=60, ahead=1),
 }
+TAUGHT = {"regular": ROWS.with_name("policy_regular.bin"), "hard": ROWS}
 CEILING_S = {"regular": 1.0, "hard": 3.0}  # with a clock only: a person is waiting
 
 
@@ -30,7 +31,7 @@ class Bot:
                  policy: Optional[Policy] = None, value: Optional[Value] = None):
         self.seat, self.me, self.level, self.rng = seat, SEATS.index(seat), level, rng
         self.budget = effort or EFFORTS[level]
-        self.policy, self.value = policy or Policy(), value or Value()
+        self.policy, self.value = policy or Policy(kept(TAUGHT[level])), value or Value()
         self.clock: Optional[Callable[[], float]] = None
         self.nodes = 0  # turns played on
         self.tried: list[Tried] = []  # what it weighed for its last move; nothing where it did not have to think
