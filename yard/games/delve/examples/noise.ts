@@ -223,9 +223,9 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       // The first crawler comes in at level 1, as its tell was owed; the mark's tell is owed at level 2.
       expect(noiseSaid("marked:2", "arrived:1", "told:2"), { check: "enemyHp", enemy: "CrawlerA", is: 38 }, heard("told.0.level", 2)),
       work(braces(7, 5)),
-      // The second: 30% more health, and each of its hits 2 harder. A crawler at the first level, unlit in the caves,
-      // bites 13 (its Bite, and 3 for the dark's Ravenous).
-      expect(noiseSaid("arrived:2"), { check: "enemyHp", enemy: "CrawlerB", is: 49 }, { check: "intent", actor: "CrawlerA", is: "Bite 13" }, { check: "intent", actor: "CrawlerB", is: "Bite 15" }),
+      // The second: 30% more health, and each of its hits 2 harder. A crawler at the first level bites 10: the Stair
+      // Watch's lamp settles the dark's Ravenous.
+      expect(noiseSaid("arrived:2"), { check: "enemyHp", enemy: "CrawlerB", is: 49 }, { check: "intent", actor: "CrawlerA", is: "Bite 10" }, { check: "intent", actor: "CrawlerB", is: "Bite 12" }),
     ],
   },
   {
