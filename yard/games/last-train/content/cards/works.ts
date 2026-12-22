@@ -91,8 +91,8 @@ export const WORKS_CARDS = {
   double_header: {
     name: "Double-Header", rarity: "rare", cost: [3, 2], paint: "bone",
     played: [
-      [{ do: "activate", who: "all" }],
-      [{ do: "activate", who: "all" }],
+      [{ do: "activate", who: "all", times: 2 }],
+      [{ do: "activate", who: "all", times: 2 }],
     ],
     coupled: [
       [{ do: "activate", who: "allAhead" }],

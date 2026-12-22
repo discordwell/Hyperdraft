@@ -36,7 +36,7 @@ describe("the Works' cards", () => {
     },
     friction: { says: "Play: Gain # Heat, and # more for each repeat this turn. Couple: Whenever a carriage repeats, generate # Heat for each time it has activated this turn.", grows: [SCALE_COUNTS.repeats] },
     crankshaft: { says: "Play: Deal # damage. It doubles for each time your front carriage has repeated this turn. Couple: Deal # damage. Each time it repeats this turn, the damage doubles.", grows: [SCALE_COUNTS.repeats] },
-    double_header: { says: "Play: Every carriage on your train activates. Couple: Every carriage ahead of it activates again." },
+    double_header: { says: "Play: Every carriage on your train activates twice. Couple: Every carriage ahead of it activates again." },
     perpetual_mootion: { says: "Play: Draw a card for each carriage on your train. Couple: Whenever a carriage repeats, draw a card.", grows: [SCALE_COUNTS.cars] },
   });
 
@@ -96,10 +96,10 @@ describe("the Works' cards", () => {
     expect(end(ride({ cars: ["crankshaft+", "double_shift", "double_shift"] })).dealt).toBe(5 + 10 + 20);
   });
 
-  it("Double-Header: every carriage activates; coupled, every one ahead of it does again; better, it costs 1 less", () => {
+  it("Double-Header: every carriage activates twice; coupled, every one ahead of it does again; better, it costs 1 less", () => {
     const cars = ["headbutt", "headbutt", "coal_shovel"] as const;
-    expect(playCard(ride({ hand: ["double_header"], cars, energy: 3 }), 0)).toMatchObject({ dealt: 4, heat: 3, energy: 0 });
-    expect(playCard(ride({ hand: ["double_header+"], cars, energy: 3 }), 0)).toMatchObject({ dealt: 4, heat: 3, energy: 1 });
+    expect(playCard(ride({ hand: ["double_header"], cars, energy: 3 }), 0)).toMatchObject({ dealt: 8, heat: 6, energy: 0 });
+    expect(playCard(ride({ hand: ["double_header+"], cars, energy: 3 }), 0)).toMatchObject({ dealt: 8, heat: 6, energy: 1 });
     for (const header of ["double_header", "double_header+"] as const) expect(end(ride({ cars: ["headbutt", "headbutt", header, "headbutt"] })).dealt).toBe(4 + 4 + 2);
   });
 
