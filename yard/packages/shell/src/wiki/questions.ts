@@ -168,8 +168,13 @@ export function questionChosen(asked: string, pages: readonly AskPage[]): Answer
   return null;
 }
 
-/** What each reading of a question adds to how well it fits: 1 for its nearest wording, and these beside it. */
-const FIT = { wordings: 1, answer: 0.8, kind: 0.4, page: 0.45 } as const;
+/**
+ * What each reading of a question adds to how well it fits: 1 for its nearest wording, and these beside it. An answer
+ * says things in passing, so its words count for half of a wording's.
+ * Regression (2026-12-22, one game's own test): "How do I win a fight?" had the answer of "How do I get health back?",
+ * which ends "Winning a fight heals nothing by itself."
+ */
+const FIT = { wordings: 1, answer: 0.5, kind: 0.4, page: 0.45 } as const;
 /** What a word that says little counts for, beside another as rare. */
 const LITTLE_SAYS = 0.6;
 /** A fit under this is another matter, and is not offered. */
