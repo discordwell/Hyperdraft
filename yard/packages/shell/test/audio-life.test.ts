@@ -41,7 +41,7 @@ function page(world = new RecordingWorld(), table: GameAudio<TinyShape> = TABLE)
     (fn) => ((show = fn), () => undefined),
   );
   if (player === null) throw new Error("the table is not heard");
-  return { world, store, player, press: () => press!(), shown: (on: boolean) => show!(on), el: (src: string) => world.elements.find((e) => e.src === src) as El | undefined };
+  return { world, store, player, press: () => press!(), shown: (on: boolean) => show!(on), el: (src: string) => world.elements[world.files.indexOf(src)] as El | undefined };
 }
 
 describe("the shell's sound on a phone", () => {
@@ -69,8 +69,9 @@ describe("the shell's sound on a phone", () => {
     p.press();
     await flush();
     // On the title: the home bed is drawn; both file beds' elements were made and loaded inside the press.
-    expect(p.world.elements.map((e) => e.src).sort()).toEqual(["fight.webm", "hard.webm"]);
+    expect([...p.world.files].sort()).toEqual(["fight.webm", "hard.webm"]);
     expect(p.el("fight.webm")!.loads).toBe(1);
+    expect(p.el("fight.webm")!.src, "and no file is asked for before its bed is wanted").toBe("");
     expect(p.el("hard.webm")!.loads).toBe(1);
     p.store.newRun("regular");
     await flush();
@@ -93,12 +94,12 @@ describe("the shell's sound on a phone", () => {
     expect(p.world.elements).toEqual([]);
     p.store.newRun("regular");
     await flush();
-    expect(p.world.elements.map((e) => e.src)).toEqual(["fight.webm"]);
+    expect(p.world.files).toEqual(["fight.webm"]);
     expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
     p.store.toTitle();
     p.store.newRun("regular");
     await flush();
-    expect(p.world.elements.map((e) => e.src)).toEqual(["fight.webm"]);
+    expect(p.world.files).toEqual(["fight.webm"]);
     expect(p.world.bedsHeard()).toContain("fight.webm");
     expect(p.player.probe().errors).toEqual([]);
   });
@@ -170,12 +171,13 @@ describe("a track and the page's pictures", () => {
     p.press();
     await flush();
     const fight = p.el("fight.webm")!;
-    expect(fight.preload, "nothing of the track is asked for yet").toBe("none");
+    // Regression (2026-12-22): with its file on it, Chrome read 100 KB of each track before the first fight's pictures.
+    expect(fight.src, "nothing of the track is asked for yet").toBe("");
     expect(fight.loads, "and the press has touched it, so it may play outside one").toBeGreaterThan(0);
     expect(fight.paused).toBe(true);
     still();
     await flush();
-    expect(fight.preload).toBe("auto");
+    expect(fight.src).toBe("fight.webm");
     expect(fight.paused).toBe(false);
     p.shown(false);
     p.shown(true);
