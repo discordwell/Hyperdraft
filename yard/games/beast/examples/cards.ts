@@ -428,25 +428,23 @@ const LO = (n: number): DeckEntry => card(`LightsOut${n}`, "lights_out");
 
 const hundredDays: ModuleExample = {
   id: "hundred-days",
-  title: "Two chairs and a night guard in a cage 26 bars short: A Hundred Days shuts the guard, the hardest pusher, in a cell of its own for a hundred days, and the 6 bars stay up",
+  title: "Two chairs and a night guard in a cage 5 bars short: A Hundred Days shuts the guard, the hardest pusher, in a cell of its own for a hundred days, and the 6 bars stay up",
   teaches: [],
-  setup: room("chairs", [LO(1), LO(2), card("Jump", "jump_scare"), card("Hundred", "hundred_days"), B(1), S(1), S(2), S(3), B(2), B(3)], { C1: 1, C2: 2, G: 3 }),
+  setup: room("chairs", [LO(1), LO(2), card("Hundred", "hundred_days"), B(1), S(1), S(2), S(3), B(2), B(3)], { C1: 1, C2: 2, G: 3 }),
   script: [
     play("Bars1"),
-    // Loud 5 twice: each chair 10 of 8, so both run in with 2 panic; the guard 10 of 14.
+    // Loud 5 twice: each chair takes 8 of its 10, and the 4 they roll on bring the guard to 14 of 14 (foes/chair.ts).
     play("LightsOut1"),
     play("LightsOut2"),
-    expect(shown("things.0.inCage", true), shown("things.1.inCage", true), left("G", 4)),
-    // Jump Scare's 12 takes the guard 8 past its nerve, and its Loud 3 lands in the cage too: chairs push 8, the guard 16.
-    play("Jump", "G"),
-    expect(shown("push", 32), shown("bars", 6), shown("picks.lockOne", 3)),
+    expect(shown("things.0.inCage", true), shown("things.1.inCage", true), shown("things.2.inCage", true)),
+    expect(shown("push", 11), shown("bars", 6), shown("picks.lockOne", 3)),
     play("Hundred"),
     expect(
       said("locked:100/Hundred"),
       { check: "enemies", are: ["C1", "C2"] },
       shown("cells", 1),
       shown("bars", 6),
-      shown("push", 16),
+      shown("push", 6),
       pile("exhausted", "Hundred"),
     ),
   ],
