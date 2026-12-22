@@ -46,11 +46,11 @@ export function busyTurn(e: Engine): PgState {
 
 /** The turn with `card` in place of its first hand card (same uid), a Wreckfish in the spent pile, and mana of every colour to pay with. */
 export function holding(s: PgState, card: string, tier = 0): { readonly s: PgState; readonly uid: number } {
-  const inner = structuredClone(s.inner) as unknown as { run: { deck: Record<string, { card: string; tier: number }> }; screen: { enc: { piles: { hand: { uid: number }[]; discard: { uid: number }[] }; mech: { fall: { mana: Record<string, number> } } } } };
+  const inner = structuredClone(s.inner) as unknown as { run: { deck: Record<string, { card: string; tier: number }> }; screen: { enc: { piles: { hand: { uid: number }[]; discard: number[] }; mech: { fall: { mana: Record<string, number> } } } } };
   const { hand, discard } = inner.screen.enc.piles;
   const { uid } = hand[0]!;
   Object.assign(inner.run.deck[String(uid)]!, { card, tier });
-  const spent = discard.flatMap((x) => inner.run.deck[String(x.uid)] ?? [])[0];
+  const spent = discard.flatMap((x) => inner.run.deck[String(x)] ?? [])[0];
   if (spent !== undefined) Object.assign(spent, { card: "wreckfish", tier: 0 });
   inner.screen.enc.mech.fall.mana = { glow: 9, drift: 9, heat: 9, any: 9 };
   return { s: { ...s, inner: inner as unknown as PgState["inner"] }, uid };

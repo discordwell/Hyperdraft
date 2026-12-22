@@ -562,7 +562,7 @@ export const VALUE = {
    * and the hunter's health after; Maren's health after; the fall after; what each strike of the hunt's turn lands on her.
    */
   strikes: (follower: number) => `f${follower}:strikes`,
-  /** Its power and toughness with what it eats this turn, on its plate where it eats. */
+  /** Its power and toughness as this turn leaves them, beside what they are, where that is another. */
   powerThen: (follower: number) => `f${follower}:then:power`,
   toughnessThen: (follower: number) => `f${follower}:then:toughness`,
   takes: (follower: number) => `f${follower}:takes`,

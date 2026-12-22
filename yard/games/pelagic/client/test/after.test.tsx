@@ -237,6 +237,7 @@ describe("the numbers on the board before END TURN", () => {
     // positions set as the page sets them; a number is drawn where the preview has it and nowhere else (the owner,
     // 2026-12-21: "a detailed combat overlay option is valuable, in addition to the summary").
     let drawn_ = 0;
+    let grew = 0;
     const verdicts = { dies: 0, wins: 0, none: 0 };
     try {
       for (const { s, from } of turns.filter((_, i) => i % 11 === 0)) for (const d of draftsAt(s, from).slice(0, 3)) {
@@ -260,11 +261,13 @@ describe("the numbers on the board before END TURN", () => {
         const frenzy = mechOf(engine.observe(at))!.fall.hunter?.stage === 3;
         for (const [id, f] of Object.entries(a.followers)) {
           const body = o.strikers[Number(id)] ?? f.body;
-          const now = fallOf(quiet(at.inner))!.followers.find((x) => x.id === Number(id))!;
-          if (f.eats === 0 || body === null) continue;
+          const now = mechOf(engine.observe(at))!.fall.followers.find((x) => x.id === Number(id))!;
+          if (body === null || (body.power === now.plate.power && body.toughness - now.damage === now.plate.toughness)) continue;
           always.set(VALUE.powerThen(Number(id)), String(body.power));
           always.set(VALUE.toughnessThen(Number(id)), String(body.toughness - now.damage));
+          if (f.eats > 0) grew++;
         }
+        for (const x of o.joins) always.set(`ghost${x.id}:power`, String(x.plate.power)).set(`ghost${x.id}:toughness`, String(x.plate.toughness));
         // In its frenzy every strike that lands on her says its number.
         if (frenzy) for (const x of o.strikes) if (x.comes && x.reaches > 0) always.set(VALUE.reaches(x.ref), `−${x.reaches}`);
         const math = new Map(always);
@@ -295,6 +298,7 @@ describe("the numbers on the board before END TURN", () => {
       live.setMath(false);
     }
     expect(drawn_).toBeGreaterThan(400);
+    expect(grew).toBeGreaterThan(0);
     expect(verdicts.none).toBeGreaterThan(5);
   });
 });

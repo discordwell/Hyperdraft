@@ -98,15 +98,19 @@ const Doubt = (props: { readonly size: number; readonly way?: "−" | "+" }) => 
 );
 
 /** A creature's power and toughness, as a Magic card says them. Bright where it is more than printed, in the colour of loss where less. */
-function Plate(props: { readonly fig: string; readonly p: { readonly power: number; readonly toughness: number; readonly powerIs: string; readonly toughnessIs: string }; readonly hers: boolean; readonly size: number; readonly fields: { readonly power: string; readonly toughness: string }; readonly doomed: boolean; /** What the key in the hand makes of it. */ readonly then?: PlateNumbers | null; /** stings.ts `stepAside`. */ readonly aside?: number; readonly children?: ReactNode }) {
+function Plate(props: { readonly fig: string; readonly p: { readonly power: number; readonly toughness: number; readonly powerIs: string; readonly toughnessIs: string }; readonly hers: boolean; readonly size: number; readonly fields: { readonly power: string; readonly toughness: string }; readonly doomed: boolean; /** What this turn makes of it, with the key in the hand. */ readonly then?: PlateNumbers | null; readonly thenFields?: { readonly power: string; readonly toughness: string }; /** Only what it comes to: "→ 5/5". */ readonly brief?: boolean; /** stings.ts `stepAside`. */ readonly aside?: number; readonly children?: ReactNode }) {
   const { p, size } = props;
   const tone = (is: string): string => (is === "more" ? "var(--game-glow)" : is === "less" ? LOSS : "var(--paper)");
   return (
     <span data-plate-of={props.fig} data-body={`${p.power}/${p.toughness}`} data-dies={props.doomed ? "" : undefined} className="display" style={{ ...PILL, position: "relative", left: props.aside, height: Math.round(size * 1.46), padding: `0 ${Math.round(size * 0.46)}px`, gap: 1, borderRadius: size, fontSize: size, background: props.doomed ? DOOM : "var(--ink)", color: "var(--paper)", border: `2px solid ${props.doomed ? LOSS : props.hers ? "var(--line)" : "var(--game-hunt)"}` }}>
-      <span data-value-of={props.fields.power} style={{ color: tone(p.powerIs) }}>{p.power}</span>
-      <span aria-hidden="true">/</span>
-      <span data-value-of={props.fields.toughness} style={{ color: tone(p.toughnessIs) }}>{p.toughness}</span>
-      {props.then != null && <Then p={props.then} />}
+      {!(props.brief === true && props.then != null) && (
+        <>
+          <span data-value-of={props.fields.power} style={{ color: tone(p.powerIs) }}>{p.power}</span>
+          <span aria-hidden="true">/</span>
+          <span data-value-of={props.fields.toughness} style={{ color: tone(p.toughnessIs) }}>{p.toughness}</span>
+        </>
+      )}
+      {props.then != null && <Then p={props.then} was={p} fields={props.thenFields} />}
       {props.children}
     </span>
   );
@@ -118,13 +122,18 @@ const stungNow = (e: { readonly statuses: Statuses }): number => (e.statuses as 
 const fishSting = (f: Fish): number => f.stings?.n ?? (f.dies === null ? f.view.stung : 0);
 const kinSting = (x: Kin): number => x.stings?.n ?? (x.dies === null ? stungNow(x.foe) : 0);
 
+type Numbers = Pick<PlateNumbers, "power" | "toughness">;
 /** What a creature comes to, beside what it is: "2/3 → 4/5". */
-const Then = (props: { readonly p: { readonly power: number; readonly toughness: number } }) => (
-  <span data-then={`${props.p.power}/${props.p.toughness}`} style={{ marginLeft: 4, color: "var(--game-glow)", whiteSpace: "nowrap" }}>
-    <span aria-hidden="true" style={{ fontWeight: 600, color: "var(--paper)" }}>→ </span>
-    {props.p.power}/{props.p.toughness}
-  </span>
-);
+const Then = (props: { readonly p: Numbers; readonly was: Numbers; readonly fields: { readonly power: string; readonly toughness: string } | undefined }) => {
+  const { p, was } = props;
+  const tone = (n: number, before: number): string => (n < before ? LOSS : n > before ? "var(--game-glow)" : "var(--paper)");
+  return (
+    <span data-then={`${p.power}/${p.toughness}`} style={{ marginLeft: 4, whiteSpace: "nowrap" }}>
+      <span aria-hidden="true" style={{ fontWeight: 600 }}>→ </span>
+      <span data-value-of={props.fields?.power} style={{ color: tone(p.power, was.power) }}>{p.power}</span>/<span data-value-of={props.fields?.toughness} style={{ color: tone(p.toughness, was.toughness) }}>{p.toughness}</span>
+    </span>
+  );
+};
 
 /** Food a young one still needs to be grown, as empty dots; what it eats this turn fills them. */
 function Young(props: { readonly need: number; readonly ate: number; readonly size: number }) {
@@ -405,6 +414,8 @@ export function Water(props: Props) {
   const k = u.k;
   const size = letter(u, 20, 13);
   const small = markSize(u);
+  // Two that eat side by side on a phone have no room for both what each is and what it comes to.
+  const brief = u.phone && b.fish.filter((f) => f.order.kind === "e").length > 1;
   const corners = stingCorners(b, u, rest, pinsAt, [...b.fish.filter((f) => fishSting(f) > 0), ...b.kin.filter((x) => kinSting(x) > 0)].map((x) => x.fig));
   const ways = [...rest.ways.values()];
   const names = new Map(b.fish.map((f) => [f.id, f.name]));
@@ -478,7 +489,7 @@ export function Water(props: Props) {
       {b.kin.map((x) => (
         <Pinned key={x.uid} name={`plate:${x.fig}`} at={pin(`plate:${x.fig}`)} k={k} style={{ zIndex: 3 }}>
           <Plate fig={x.fig} p={x.plate} then={x.then} aside={stepAside(u, pin(`plate:${x.fig}`), x)} hers={false} size={size} doomed={x.dies !== null} fields={{ power: VALUE.kinPower(x.uid), toughness: valueField.hp(x.fig) }}>
-            {x.eats !== null && x.dies === null && <WillEat eats={x.eats} size={size} short={phone} />}
+            {x.eats !== null && x.dies === null && <WillEat eats={x.eats} was={x.plate} size={size} short={phone} />}
             {math && !b.playing && x.dies === null && x.takes > 0 && <Note side="right"><Tag size={small} tone="hunt" field={VALUE.foeLoses(x.uid)}>−{x.takes}</Tag></Note>}
             <Held fig={x.fig} statuses={{ ...x.foe.statuses, grown: 0, stung: 0 }} size={Math.round(size * 0.8)} />
             <StungMark fig={x.fig} n={kinSting(x)} sinks={x.stings?.sinks === true} hers={false} size={small} at={corner(corners.get(x.fig), small)} />
@@ -487,7 +498,7 @@ export function Water(props: Props) {
       ))}
       {b.fish.map((f) => (
         <Pinned key={f.id} name={`plate:${f.fig}`} at={pin(`plate:${f.fig}`)} k={k} style={{ zIndex: 3 }}>
-          <Plate fig={f.fig} p={f.plate} then={f.then} aside={stepAside(u, pin(`plate:${f.fig}`), f)} hers size={size} doomed={f.dies !== null} fields={{ power: f.ate > 0 ? VALUE.powerThen(f.id) : VALUE.power(f.id), toughness: f.ate > 0 ? VALUE.toughnessThen(f.id) : VALUE.toughness(f.id) }}>
+          <Plate fig={f.fig} p={f.plate} then={f.then} aside={stepAside(u, pin(`plate:${f.fig}`), f)} hers size={size} doomed={f.dies !== null} fields={{ power: VALUE.power(f.id), toughness: VALUE.toughness(f.id) }} thenFields={{ power: VALUE.powerThen(f.id), toughness: VALUE.toughnessThen(f.id) }} brief={brief && f.order.kind === "e"}>
             {!b.playing && (math || heldId === f.id) && <FishNote f={f} board={b} size={small} />}
             {f.view.young !== null && <Young need={f.view.young} ate={f.ate} size={Math.round(size * 0.46)} />}
             {f.view.strikes > 1 && f.order.kind === "s" && f.dies === null && <span data-strikes={f.view.strikes} style={{ marginLeft: 4, display: "inline-flex", alignItems: "center", gap: 1, fontSize: Math.round(size * 0.86) }}><Glyph name="strike" size={Math.round(size * 0.8)} />×{f.view.strikes}</span>}
@@ -547,7 +558,7 @@ function RiseSlot(props: { readonly rect: Rect; readonly lit: boolean; /** Someb
 }
 
 /** What a foe that shows Eat gets of the food, and what it then is: "2 → 4/5"; 0 where nothing is left for it by then. */
-function WillEat(props: { readonly eats: EatView; readonly size: number; /** On a phone what it grows to says that it eats: three of them side by side have no room for both. */ readonly short: boolean }) {
+function WillEat(props: { readonly eats: EatView; readonly was: Numbers; readonly size: number; /** On a phone what it grows to says that it eats: three of them side by side have no room for both. */ readonly short: boolean }) {
   const { eats: e } = props;
   const small = Math.round(props.size * 0.86);
   return (
@@ -558,7 +569,7 @@ function WillEat(props: { readonly eats: EatView; readonly size: number; /** On 
           <span data-value-of={VALUE.foeEats(e.foe)}>{e.n}</span>
         </>
       )}
-      {e.n > 0 && e.body !== null && <Then p={e.body} />}
+      {e.n > 0 && e.body !== null && <Then p={e.body} was={props.was} fields={undefined} />}
     </span>
   );
 }
@@ -691,7 +702,7 @@ function FishAnchor(props: { readonly f: Fish; /** How much bigger than its own 
         data-order={f.order.kind}
         data-selected={props.picked ? "true" : undefined}
         aria-pressed={props.picked}
-        aria-label={`${f.name}, ${f.plate.power}/${f.plate.toughness}, ${ORDER[f.order.kind].word.toLowerCase()}${f.dies === null ? "" : ", dies"}. Key ${props.n}.`}
+        aria-label={`${f.name}, ${f.plate.power}/${f.plate.toughness}${f.then === null ? "" : `, this turn ${f.then.power}/${f.then.toughness}`}, ${ORDER[f.order.kind].word.toLowerCase()}${f.dies === null ? "" : ", dies"}. Key ${props.n}.`}
         onClick={(e) => e.detail === 0 && (press !== null ? press(f.id) : props.planning && props.onPick())}
         style={{ ...bare, ...ring, boxSizing: "border-box", width: Math.max(tap, size.w * k), height: Math.max(tap, size.h * k), cursor: full ? "not-allowed" : press !== null ? "pointer" : props.planning ? "grab" : "default", touchAction: "none", outline: "none" }}
       />
