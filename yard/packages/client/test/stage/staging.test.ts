@@ -347,7 +347,7 @@ describe("the stage's staging", () => {
     // A Jab leaves him standing: no tag.
     expect(clearTags(session, plays("jab"), e.enemies).size).toBe(0);
     expect(aimChip({ then: "passed", comes: [], text: "the case is passed" })).toMatchObject({ family: "case", sym: "folder", n: null });
-    expect(aimChip({ then: "again", comes: [{ enemy: "goon" as never, name: "Goon", count: 2 }], text: "2 Goons come in again" })).toMatchObject({ sym: "again", n: "2" });
+    expect(aimChip({ then: "again", comes: [{ enemy: "goon" as never, name: "Goon", count: 2, said: "2 Goons" }], text: "2 Goons come in again" })).toMatchObject({ sym: "again", n: "2" });
   });
 
   // Screen look 1, defect 6: the tag on a killing blow at the last one standing was the tell's own paper chip, with no

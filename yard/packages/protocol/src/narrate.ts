@@ -707,10 +707,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       }
       case "relic":
-        // A relic a step's reward gives as the case closes is drawn, not chosen (rule 43); an elite's is chosen of two on the
-        // reward screen since the maintainer's ruling 23 (2026-12-04), as a boss's of three (rules 100, 101).
+        // A relic a step's reward gives as the case closes is drawn, not chosen (rule 43), unless the case names it; an elite's
+        // is chosen of two on the reward screen since the maintainer's ruling 23 (2026-12-04), as a boss's of three (rules 100, 101).
         // The game's word for a relic (ask beast T7-relic-word: "Relic: The Biscuit Tin." where the game says trophy).
-        lines.push(within.includes("encounterEnd") ? `${capital(relicWord(w))}, drawn at random: ${n.relic(e.relic)}.` : `${capital(relicWord(w))}: ${n.relic(e.relic)}.`);
+        lines.push(`${capital(relicWord(w))}${e.drawn === true ? ", drawn at random" : ""}: ${n.relic(e.relic)}.`);
         break;
       case "relicWorn":
         lines.push(`${n.relic(e.relic)} is used up.`);
