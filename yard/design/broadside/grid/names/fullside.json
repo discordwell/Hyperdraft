@@ -1,0 +1,109 @@
+{
+  "about": "The words of Full Side (squares). `was` is the name in the design, the rest is what a player reads. `text` stands on the card. `piece` is one of ../pieces, or null when nothing of it stands on the board. Numbers are the design's. The same word means the same thing in sixsides.json and longside.json.",
+  "title": "Full Side",
+  "first": "The wheel answers one turn late: she swings at the end of next turn.",
+  "turn": [
+    "She has five guns on each side. You draw five cards and give three orders. An order lays a card in an open gun, sends a small ship, or puts the wheel over.",
+    "A card you lay can take a hit at once. It is ready to fire from next turn.",
+    "Fire a side when you like. It costs no order. Every ready gun on it fires along its row, and each shot is as strong as the whole side counts.",
+    "Every foe has a size. A shot that big wrecks it, and what is left of the shot flies on. A smaller shot does nothing at all.",
+    "A gun that fired stays open until next turn.",
+    "End turn: they fire. Each foe has a timer, and at 0 it fires along its row. A loaded gun takes the hit, and its card is knocked out. An open gun lets it through: 2 lights, or 1 for each gun when it is a Line Boat.",
+    "Then each foe goes to the pale place it showed you.",
+    "The wheel: she swings a quarter at the end of next turn. What was behind her comes to the side you turn to, what was ahead to the other side, and what was beside her goes to her ends. One swing at a time.",
+    "Bow and stern have no guns. Foes there can still fire at her.",
+    "She has 12 lights. Nobody fires on turn one. Wreck them all to win."
+  ],
+  "words": [
+    { "was": "gun", "name": "gun", "means": "A place on her side that holds one card. She has five to port and five to starboard, counted from the bow." },
+    { "was": "loaded, laid, ready", "name": "loaded, ready", "means": "A gun with a card in it is loaded. The card can fire, and so is ready, from the turn after you laid it." },
+    { "was": "open gun", "name": "open", "means": "A gun without a card. A hit there costs lights." },
+    { "was": "fire a side", "name": "fire", "means": "All ready guns on a side go off together. They are open afterward." },
+    { "was": "counts, shoots", "name": "counts", "means": "How much a card adds to every shot of its side. A card counts 1 and fires, unless it says otherwise." },
+    { "was": "a foe's number, needs", "name": "size", "means": "How strong a shot must be to wreck a ship." },
+    { "was": "count (of a foe)", "name": "timer", "means": "Turns until a foe fires. At 0 it fires when you end the turn." },
+    { "was": "full side", "name": "full side", "means": "All five guns fire together." },
+    { "was": "out for this fight", "name": "knocked out", "means": "Taken out by a hit. The card is gone until the fight is over." },
+    { "was": "hull", "name": "lights", "means": "What she can lose: 12. At none she stops, and the fight is lost." },
+    { "was": "left, right", "name": "port, starboard", "means": "Her left and her right, looking to the bow. Port is red, starboard is green." },
+    { "was": "front, back, ends", "name": "bow, stern, ends", "means": "Her front, her back, and both of them. No guns there." },
+    { "was": "row, lane", "name": "row", "means": "The line of spaces straight out from a gun." },
+    { "was": "order", "name": "order", "means": "What you can do three times a turn. Firing is not one." },
+    { "was": "the wheel, a swing", "name": "wheel, swing", "means": "She swings a quarter at the end of next turn." },
+    { "was": "small ship", "name": "small ship", "means": "Costs an order to send and then acts by itself." },
+    { "was": "wreck", "name": "wreck", "means": "Out of the fight. Its people are in the lifeboats, and you pick them up." },
+    { "was": "foe", "name": "foe", "means": "A ship of theirs." }
+  ],
+  "cards": {
+    "charge": { "was": "Shell", "name": "Charge", "text": "Counts 1.", "goes": "In an open gun", "piece": null },
+    "shutter": { "was": "Shutter", "name": "Shutter", "text": "Counts 1. Takes two hits. Does not fire.", "goes": "In an open gun", "piece": null },
+    "doubleCharge": { "was": "Double Charge", "name": "Double Charge", "text": "Counts 2.", "goes": "In an open gun", "piece": null },
+    "heldBreath": { "was": "Held Breath", "name": "Held Breath", "text": "Counts 1, and 1 more for each turn it has waited.", "goes": "In an open gun", "piece": null },
+    "towLine": { "was": "Tow", "name": "Tow Line", "text": "Pull a foe beside you up to two guns along.", "goes": "On a foe beside her", "piece": null },
+    "signalLamp": { "was": "Signal Lamp", "name": "Signal Lamp", "text": "Counts 1 for each small ship you have out. Does not fire.", "goes": "In an open gun", "piece": null },
+    "secondWind": { "was": "Old Grudge", "name": "Second Wind", "text": "Counts 1, and 1 more for each card knocked out since you laid it.", "goes": "In an open gun", "piece": null },
+    "trapdoor": { "was": "Powder Trap", "name": "Trapdoor", "text": "When it is knocked out, its attacker takes a shot of 5. Does not fire.", "goes": "In an open gun", "piece": null },
+    "torpedo": { "was": "Torpedo", "name": "Torpedo", "text": "Runs 2 spaces a turn. Counts 5 against whatever it meets first.", "goes": "Out of any gun, or an end", "piece": "torpedo" },
+    "tug": { "was": "Tug", "name": "Tug", "small": true, "text": "Takes two hits for one gun, or a Dredger's whole blow. That gun cannot fire.", "goes": "Beside a gun", "piece": "tugs" },
+    "fighters": { "was": "Fighters", "name": "Fighters", "small": true, "text": "Sit on a foe and take its next shot. Or take out one torpedo.", "goes": "On a foe or a torpedo", "piece": "fighters" },
+    "bombers": { "was": "Bombers", "name": "Bombers", "small": true, "text": "Next turn, hit a foe no gun can see for 1 plus your small ships out.", "goes": "On a foe no gun can see", "piece": "bomber" },
+    "lanternBoat": { "was": "Lantern Boat", "name": "Lantern Boat", "small": true, "text": "Foes count three more loaded guns on its side.", "goes": "Beside her", "piece": "carrier" }
+  },
+  "parts": {
+    "endGuns": { "was": "End Battery", "name": "End Guns", "text": "The two guns beside it fire out over this end, not sideways.", "goes": "Row 1 or 5", "piece": "turret" },
+    "crossPassage": { "was": "Cross Passage", "name": "Cross Passage", "text": "When a side fires, the ready gun across the passage fires too, and counts.", "piece": "twin" },
+    "flightDeck": { "was": "Flight Deck", "name": "Flight Deck", "text": "Small ships that come home go to your hand. Its two guns hold no cards.", "piece": "hangar" },
+    "bellows": { "was": "Magazine", "name": "Bellows", "text": "Cards laid beside it are ready at once. A hit there costs lights too.", "piece": null },
+    "anchor": { "was": "Anchor", "name": "Anchor", "text": "An order, once a fight: she swings this turn. No card is ready next turn.", "piece": "anchor" },
+    "secondEngine": { "was": "Second Engine", "name": "Second Engine", "text": "An order, but not in a swing: everything beside her falls back two guns.", "piece": "thruster" }
+  },
+  "foes": {
+    "tollBoat": { "was": "Dart", "name": "Toll Boat", "size": 1, "text": "Goes to the nearest open gun. Hits one gun, every second turn.", "asks": "Which gun did you leave open?", "piece": "fighters" },
+    "lineBoat": { "was": "Shadow", "name": "Line Boat", "size": 3, "text": "Goes astern, behind your fuller side. Hits all five of its guns, every third turn.", "asks": "Did you order the wheel in time?", "piece": "tow" },
+    "fireBoat": { "was": "Flanker", "name": "Fire Boat", "size": 4, "text": "Keeps its row. Hits two guns, every third turn.", "asks": "Can you keep four guns together while it hits them?", "piece": "corvette" },
+    "dredger": { "was": "Ram", "name": "Dredger", "size": 5, "text": "Comes at your emptier side, 2 spaces a turn. Hits its three middle guns. Glances off your bow, 1 smaller each time.", "asks": "Can an empty side be full in three turns?", "piece": "rammer" },
+    "torpedoBoat": { "was": "Torpedo Boat", "name": "Torpedo Boat", "size": 3, "text": "Stays far out on your emptier side. Sends a torpedo every third turn.", "asks": "The boat, the torpedo, or whoever stands between?", "piece": "carrier" },
+    "prompt": { "was": "her sister (boss, not modelled)", "name": "The Prompt", "text": "Five guns on each side, like you. You see every card it loads.", "asks": "Which of your rows do you win, and which do you give up?", "piece": null }
+  },
+  "things": {
+    "their torpedo": { "was": "torpedo of the Torpedo Boat", "name": "Torpedo", "text": "Runs 2 spaces a turn, three guns wide. Hits whatever it meets first, their own ships too. Any shot stops it.", "piece": "torpedo" }
+  },
+  "decks": [
+    { "was": "Start", "name": "First Orders", "text": "Eight Charges, two Shutters, two Tugs." },
+    { "was": "Great side", "name": "One Great Side", "text": "Load, wait, and fire once. Double Charge, Held Breath." },
+    { "was": "Small ships", "name": "The Boats", "text": "Fill the dark with small ships. Fighters, Bombers, Signal Lamp." },
+    { "was": "Hit me", "name": "Give It Back", "text": "Be hit, and answer harder. Shutter, Second Wind, Trapdoor." }
+  ],
+  "lessons": [
+    { "over": "It fires at port gun 2. Your Charge?", "asks": "A Toll Boat fires at port gun 2 when you end the turn. You have one Charge. Where?", "answer": "Port gun 2. A card takes a hit at once, and fires from next turn.", "wrong": "An open gun lets the hit through: 2 lights." },
+    { "over": "It will move. Where do you load?", "asks": "The Toll Boat is beside starboard gun 2, and shows it will go to gun 4. Where does the Charge go?", "answer": "Starboard gun 4. Load where they will be, not where they are.", "wrong": "Next turn that gun fires, and the row in front of it is empty." },
+    { "over": "Two guns are ready. Fire, or wait?", "asks": "The Torpedo Boat is size 3, and two port guns are ready. Fire now, or load one more?", "answer": "Load any port gun, and fire next turn. Two do nothing. Three wreck it.", "wrong": "The shot does nothing, and both guns stand open." },
+    { "over": "It's behind you, and starboard is loaded.", "asks": "A Line Boat is astern, and your starboard guns are loaded. What is the order?", "answer": "Wheel to starboard. What is behind you comes to that side, the turn after next.", "wrong": "To port, and it comes to the side where nothing is loaded." },
+    { "over": "It hits port guns 3 and 4. Shutter?", "asks": "A Fire Boat hits port guns 3 and 4. Gun 3 holds a Charge, gun 4 is open. Where does the Shutter go?", "answer": "Port gun 4. A card that is knocked out is gone for this fight, so put one there that can take it.", "wrong": "Gun 4 lets the hit through: 2 lights." }
+  ],
+  "where": {
+    "title": "Where to be, if you know cards",
+    "paragraphs": [
+      { "title": "You don't go to a good place. You deal yourself one.", "text": "The wheel is a card that arrives in two turns. Order it before you need it.", "shows": "A pale outline of her lies a quarter round, over the solid one. Two turns tick by, and she swings into the outline." },
+      { "title": "Every gun has a row.", "text": "Your card is at one end of it and their ship at the other. That is all that place means, beside her.", "shows": "Five rows light up straight out from her port side. A Toll Boat stands in the second, and only that one stays lit." },
+      { "title": "Loaded guns are your creatures.", "text": "They block or they attack, and firing taps the whole side. Before you fire, look whose timer is 0.", "shows": "A side fires and stands open. Across from it a timer goes from 1 to 0, and the hit goes in through an open gun." },
+      { "title": "A side is a combo.", "text": "Four guns are not a little better than three. They wreck something that three cannot touch.", "shows": "Three guns fire at a Fire Boat, and the shots fade on it. The same again with four, and it breaks." },
+      { "title": "An open gun is an invitation.", "text": "Toll Boats go to the nearest one. Leave open the gun you want visited, and load the rest.", "shows": "Four loaded guns and one open. A Toll Boat goes to the open one. A card is laid there, and next turn it fires." },
+      { "title": "Load the quiet side, then turn it to them.", "text": "The side under fire is where you spend cards. The far side is where you save them.", "shows": "Hits on port while starboard fills up, card by card. She swings, and the full side lies in front of them." },
+      { "title": "Bow and stern are your discard pile.", "text": "What you can't deal with yet goes there. It still bites, so don't leave it long.", "shows": "She swings, and a Dredger that was beside her is now at her bow and glances off. A small number over it drops by one." },
+      { "title": "Losing a card is a price, not a mistake.", "text": "Ask what this one was going to do in two turns, and what the lights are worth.", "shows": "A Shutter is knocked out. Behind it, on the same side, four Charges stay ready." }
+    ]
+  },
+  "said": {
+    "first full side": { "who": "Teo Marsh", "says": "I've played the hour on one pipe for thirty years. I didn't know they were friends.", "when": "After the last gun, once in a player's life." },
+    "first ship run over": { "who": "Sabine Orr", "says": "Someone in the bow asks whether there was something.", "when": "The first time a Dredger glances off her bow. Nothing is run over in this toy." },
+    "first card lost": { "who": "Una Hale", "says": "That one's out. The crew walked away from it.", "when": "Once a fight, the first time a card is knocked out." },
+    "the wheel ordered": { "who": "Una Hale", "says": "Three thousand on the chain. It will be a while.", "when": "The first time. Later ones are in ../orders/orders.json." },
+    "one light left": { "who": "Sabine Orr", "says": "One light left. We're all in it.", "when": "At once, and nothing else is said that turn." }
+  },
+  "open": [
+    "Bellows: nothing in ../pieces looks like it yet. `plating` can stand in. The design does not say how many lights a hit beside it costs.",
+    "The Prompt: the bible has no sister ship. Nobody else has one like her, so the one with five guns a side is her old escort, which waited for her at the last lamp. It is seven small ships in the bible; the largest of them fights alone here.",
+    "Bombers: 'the small ships you have out' is read as including themselves."
+  ]
+}
