@@ -908,8 +908,8 @@ function headOfTable(kit: Kit) {
   clutch.rotation.z = .65;
   clutch.scale.y = .8;
   move((time, attack, hit) => {
-    // Its gavel is up for as long as it waits for the others (foe-acts.ts `STANCES`).
-    const up = kit.stands('waits', time) * (1 - attack);
+    // Its gavel is up for as long as he can aim no card (foe-acts.ts `STANCES`).
+    const up = kit.stands('order', time) * (1 - attack);
     const breath = sin(time * 2.2), tap = (.5 + .5 * cos(time * 7)) ** 2 * (1 - up);
     chair.position.set(-6 * attack + 6 * hit, .7 * breath - 1.6 * attack, 0);
     chair.rotation.z = .135 * attack - .105 * hit;

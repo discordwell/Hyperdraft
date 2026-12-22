@@ -10,7 +10,7 @@ Paths are from `yard/games/mothlight/`. Written 2026-12-22 on `mothlight/main` w
 | Five pages for what a player asks in none of the game's words: how to win, play a card, heal, take a card out, see an upgrade | `wiki/terms.ts`, `pages` |
 | Forty questions with their answers, and a played proof of each | `wiki/questions.ts`, `test/wiki-questions.test.ts` |
 | The moves of the foes that answer the player: their rule in place of an order | `wiki/foes.ts` |
-| What is held back until a run has met it: foes from Act 2 on, and what a boss turns into | `wiki/index.ts`: `foldsFrom`, `comesBack` |
+| What is held back until a run has met it: foes from Act 2 on, and the page of what rises as a boss falls (that it comes back, the boss's own page says from the start, as its plate does) | `wiki/index.ts`: `foldsFrom`, `comesBack` |
 | Which page a tooltip leads to, by the words it opens with; why a card can't be played | `client/wiki.tsx` |
 | The first fight's guide: three lines about the one saved energy | `client/guide.ts` |
 
@@ -31,7 +31,7 @@ Numbers, cards, relics and foes are read from the game's data. Change a number a
 - **A question**: delete it and its proof.
 - **One word's marks**: delete its term, and what names its id with it; the types say where.
 - **All of it**: take `terms`, `kinds` and `wiki` out of `client/index.tsx`. The words are then plain text, and nothing on the screens opens the wiki.
-- **What a boss turns into, told openly**: take `comesBack` out of `wiki/index.ts`.
+- **The pages of what rises, open from their act on**: take `comesBack` out of `wiki/index.ts`.
 
 After a change: `pnpm wiki:check --game mothlight`, `test/terms.test.ts`, `test/wiki-questions.test.ts`, `client/test/wiki.test.tsx`.
 
@@ -49,7 +49,7 @@ After a change: `pnpm wiki:check --game mothlight`, `test/terms.test.ts`, `test/
    | Firefly | Deal 4 damage. Burns. | It is also gone when the turn ends, unburned. | Deal 4 damage. Burns. Gone when your turn ends. |
 
 3. **"+2 Flame" is typed by hand** in the End turn button and its tooltip, in `client/fight.tsx` and `client/phone/fight.tsx`. A change to `WICK_TUNING` would leave them wrong. `flameOf` in `mechanics/wick.ts` gives the number.
-4. **A boss's plate says what comes** while the first shape still stands ("Comes back: When it falls her choir rises…"). The wiki waits until it has happened. The two should agree; which way is yours.
+4. **A boss's plate says what comes** while the first shape still stands ("Comes back: When it falls her choir rises…"), and the wiki waited until it had happened. Settled the same day: the boss's page says it from the start too.
 5. **The chart's tooltip for dark water you can't see says "A choice, or an ambush."** The wiki names no ambush.
 6. **Two words for one thing**: the chip over a foe says "Hesitate: The enemy skips its next move." (`client/table.tsx`); the cards say "loses its next move".
 7. **Night Heron and the Keeper on Regular** hit 1 harder a blow once cornered, as well as twice: the step down for Regular is shared between the blows. Their marks say only "it strikes twice"; their pages give both numbers.

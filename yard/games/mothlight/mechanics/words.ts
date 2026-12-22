@@ -35,7 +35,7 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
     const op = opAt(of === "b" ? (data.sides[side].whenBurns ?? []) : of === "t" ? "triggers" : face.effect, steps, card, side);
     return fill({ how, of, path: steps, as: as ?? null }, op, of === "" ? at(Number(steps[0])) : null);
   });
-  return [has(face, "pocket") ? "Stays." : "", words, has(face, "exhaust") ? "Burns." : ""].filter((w) => w !== "").join(" ");
+  return [has(face, "pocket") ? "Stays." : "", words, has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
 }
 const has = (face: CardFace, word: CardFace["keywords"][number]): boolean => face.keywords.includes(word);
 
@@ -59,7 +59,7 @@ function opAt(from: Effect | "triggers", steps: readonly string[], card: CardDef
 /** What each count is called: "for each <each>", "equal to <equal>". */
 const EACH: Partial<Record<CountOf, string>> = {
   caught: "time the wick caught this turn", spent: "energy spent", lights: "light in your lantern", stayed: "turn it stayed", lines: "thing set for next turn", watched: "time it has paid",
-  hand: "card in your hand", pile: "card in your draw pile", came: "Flame gained", out: "light put out", burnt: "card burned",
+  hand: "card in your hand", pile: "card in your draw pile", came: "Flame gained", out: "light put out", burnt: "card burned", dropped: "Block lost",
 };
 function each(of: Count): string {
   if (of.count === "mech") return EACH[of.of as CountOf] ?? of.of;
@@ -82,21 +82,20 @@ const plain = (word: string): Noun => (n) => `${n} ${word}`;
 const cards: Noun = (n) => (n === 1 ? "a card" : `${n} cards`);
 const fireflies: Noun = (n) => (n === 1 ? "a Firefly" : `${n} Fireflies`);
 
-/** An amount in words: a number, or the rule it follows. `whom` stands between the number and the rest. */
-function amount(a: Amount, noun: Noun, whom = ""): string {
+/** An amount in words: a number, or the rule it follows. `whom` stands between the number and the rest; `again` names what comes more of. */
+function amount(a: Amount, noun: Noun, whom = "", again = ""): string {
   if (typeof a === "number") return `${number(a, noun)}${whom}`;
   const { base, per, of } = a;
   const word = noun(2).replace(/^2 /, "");
   if (of.count === "mech") {
     if (of.of === "doubled") return `${number(per, noun)}${whom}, doubled for each turn it stayed`;
-    if (of.of === "dropped") return `${per} times that much ${word}${whom}`;
     if (of.of === "twelves") return `${number(per, noun)}${whom} for every 12 Block you have`;
     if (of.of === "keeper") return `${number(base, noun)}, 4 more for each light in your lantern and 1 for each Flame`;
     if (of.of === "brighter") return `${number(base, noun)}${whom}`;
   }
   const same = per === 1 ? equal(of) : null;
   if (same !== null) return base === 0 ? `${word} equal to ${same}${whom}` : `${number(base, noun)}${whom} plus ${same}`;
-  return base === 0 ? `${number(per, noun)}${whom} for each ${each(of)}` : `${number(base, noun)}${whom}, ${per} more for each ${each(of)}`;
+  return base === 0 ? `${number(per, noun)}${whom} for each ${each(of)}` : `${number(base, noun)}${whom}, ${per} more${again} for each ${each(of)}`;
 }
 /** How often a blow lands: " twice", ", once for each card you played this turn". */
 function times(a: Amount, now: Now | null): string {
@@ -152,7 +151,7 @@ function phrase(op: Op, now: Now | null, bare: boolean): string {
   const whom = op.op === "applyStatus" && op.target.sel === "allEnemies" ? " to every foe" : "";
   const n = typeof a === "number" ? a : now === null ? null : read(a, now);
   if (bare) return String(n ?? a);
-  return n === null ? amount(a, noun, whom) : `${n === 0 && noun === cards ? "0 cards" : n === 0 && noun === fireflies ? "0 Fireflies" : number(n, noun)}${whom}`;
+  return n === null ? amount(a, noun, whom, op.op === "applyStatus" ? noun(2).slice(1) : "") : `${n === 0 && noun === cards ? "0 cards" : n === 0 && noun === fireflies ? "0 Fireflies" : number(n, noun)}${whom}`;
 }
 
 /** A line of the Next turn list: when it comes, and what it does. */
@@ -160,11 +159,9 @@ export function lineWords(es: EncSim, line: DelayedEffect): string {
   const now: Now = { es, ctx: { source: line.source, target: null, subject: null, paired: false }, known: line.open !== true };
   const does = and(line.effect.map((op) => clause(op, now)));
   const left = line.turns ?? 1;
-  const when = left >= EVER ? "Every turn" : left > 1 ? `Each of your next ${left} turns` : "Next turn";
+  const when = left > 1 ? `Each of your next ${left} turns` : "Next turn";
   return `${when}, ${does}.`;
 }
-/** From this many turns on, a line comes every turn. */
-export const EVER = 900;
 
 const VERB: Partial<Record<Op["op"], string>> = { damage: "deal", block: "gain", draw: "draw", gainEnergy: "gain", gainGrit: "gain", applyStatus: "apply" };
 function clause(op: Op, now: Now): string {

@@ -3,7 +3,7 @@
 
 import type { ActionId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Json, Mechanic, PatternDef, TraitDef } from "../../../packages/core/src/index.ts";
 import {
-  actionDef, actionText, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, dealHit, defOf, defeatEnemies, drive, emitMech, enemyByUid, enemyDef, enemyMaxHp, healEnemy, toHandOrDiscard,
+  actionDef, actionText, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, dealHit, defOf, defeatEnemies, drive, emitMech, enemyByUid, enemyDef, enemyMaxHp, healEnemy, mechState, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 
 /** Who comes after a boss that falls: `held` where you still hold energy as it falls, `spent` where you hold none. */
@@ -142,6 +142,18 @@ function comeIn(es: EncSim, enemy: EnemyId, hp?: number): EnemyState | null {
   const uid = addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null, ...(hp === undefined ? {} : { hp }) });
   return enemyByUid(es, uid);
 }
+
+/** Who has still to come in, and with what health where not its own: a boss's next shapes, a twin that gets up, what a foe falls into. */
+function toCome(es: EncSim, s: Fight): (readonly [EnemyId, number?])[] {
+  const shapes = (r: Rise) => rises(r, light(es, s) > 0).map((id) => [id] as const);
+  return [
+    ...s.next.flatMap(shapes), ...s.down.map((t) => [t.enemy, t.hp] as const),
+    ...es.enc.enemies.flatMap((e) => traitsOf(es, e.enemy).flatMap((t): (readonly [EnemyId, number?])[] =>
+      t.is === "falls" ? Array.from({ length: t.count }, () => [t.into]) : t.is === "returns" ? t.then.flatMap(shapes) : t.is === "splits" ? [[t.into, Math.floor(e.maxHp / 2)]] : [])),
+  ];
+}
+export const healthToCome = (es: EncSim): number =>
+  toCome(es, mechState(es, foes) as unknown as Fight).reduce((n, [id, hp]) => n + (hp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id))), 0);
 
 /** The next of a boss's shapes comes up: nothing hurts it this turn, and it makes the move it shows as the turn ends. */
 function rise(es: EncSim, s: Fight): void {
@@ -380,17 +392,8 @@ const mechanic: Mechanic<Fight & Json> = {
 
   value(es, s) {
     if (es.enc.outcome !== null) return 0;
-    let n = 0;
-    for (const r of s.next) n -= rises(r, light(es, s) > 0).reduce((t, id) => t + costOf(es, id), 0);
-    for (const t of s.down) n -= costOf(es, t.enemy, t.hp);
-    for (const e of es.enc.enemies) {
-      for (const t of traitsOf(es, e.enemy)) {
-        if (t.is === "falls") n -= t.count * costOf(es, t.into);
-        if (t.is === "returns") for (const r of t.then) n -= rises(r, light(es, s) > 0).reduce((x, id) => x + costOf(es, id), 0);
-        if (t.is === "splits") n -= costOf(es, t.into, Math.floor(e.maxHp / 2));
-        if (t.is === "thief") n -= 3 * (s.took[e.uid]?.length ?? 0);
-      }
-    }
+    let n = -toCome(es, s).reduce((sum, [id, hp]) => sum + costOf(es, id, hp), 0);
+    for (const e of es.enc.enemies) if (traitOf(es, e, "thief")) n -= 3 * (s.took[e.uid]?.length ?? 0);
     return n;
   },
   coming(es, s) {

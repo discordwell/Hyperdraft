@@ -132,6 +132,19 @@ describe("the plan as the bible writes it (story 6.1 to 6.3, synthesis 12.6)", (
     }
   });
 
+  // 2026-12-22: runs that ended at the last guard post (row 9) came to it at half health, and three in four of the later
+  // Hard rooms had led there with no Rest on any way between.
+  it("leaves a Rest on some way from each Hard room to the last guard post", () => {
+    for (const [n, map] of MAPS) {
+      const byId = new Map(map.stops.map((s) => [s.id, s]));
+      const rests = (id: string): boolean => {
+        const s = byId.get(id)!;
+        return s.row < 9 && (s.kind === "rest" || s.to.some(rests));
+      };
+      for (const s of map.stops) if (s.kind === "hard") expect(s.to.some(rests), `seed ${n} ${s.id}`).toBe(true);
+    }
+  });
+
   it("names each kind in the key's plain words, and hides only the Unknown room", () => {
     const words = Object.fromEntries(Object.entries(PLAN.kinds).map(([k, d]) => [k, d.word]));
     // The last guard post is worded Fight, as the cold open and the middle room are; its room is named on the plan (ask

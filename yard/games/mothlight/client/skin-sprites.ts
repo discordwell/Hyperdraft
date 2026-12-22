@@ -18,6 +18,8 @@ export const stuff = {
   rope: { light: "#f0dcae", base: "#cfae78", dark: "#7f6049" },
   paper: { light: "#fffaf0", base: "#efe2c6", dark: "#aa9596" },
   coral: { light: "#ffab90", base: "#ee6a5f", dark: "#9c2f50" },
+  /** The same with no light behind it. */
+  coralOut: { light: "#ee6a5f", base: "#9c2f50", dark: "#5a2342" },
   shell: { light: "#fff0dd", base: "#efc3ae", dark: "#a06a80" },
   pearl: { light: "#ffffff", base: "#d9e6f0", dark: "#8195b8" },
   slate: { light: "#b9ccd9", base: "#768fa8", dark: "#37496a" },
