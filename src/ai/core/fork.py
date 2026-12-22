@@ -3,7 +3,7 @@
 ``fork`` copies a whole ``Game`` by a pickle round trip inside this process.
 What the server and the event loop hang on a game (the ``GameSession`` and its
 bound methods, asyncio futures, events and loops, ``contextvars.Context``,
-sockets) loads as ``None`` in the copy: the planner steps a fork only through
+sockets) loads as ``None`` in the copy: a bot steps a fork only through
 its port's ``apply``, never through a turn manager's handlers.
 
 What a fork shares and what it copies. A card's interceptors are closures, made
@@ -31,8 +31,8 @@ blob holds a number for each and travels with the list the numbers point into.
 
 A plain fork still holds the true hidden future (both libraries' order and the
 state RNG). ``fork_for_seat`` re-deals it from the seat's view first, and is the
-only fork of a true game the planner may call. Its copy is a world, marked by an
-attribute on the game object that the pickle round trip carries; ``fork_world``
+only fork of a true game a bot may call. Its copy is a world, marked by an
+attribute on the game object that the pickle round trip carries; a ``Mold``
 copies a position inside a world and refuses any game that is not one.
 """
 from __future__ import annotations
@@ -349,11 +349,6 @@ class Mold:
         if getattr(world, _WORLD_MARK, None) is None:
             raise ValueError("only a world that fork_for_seat dealt is copied here; this game is not one")
         self.cast = _caster(world)
-
-
-def fork_world(world: Game) -> Game:
-    """One copy of a position inside one world (``Mold`` when more than one is wanted)."""
-    return Mold(world).cast()
 
 
 def redeal_pools(

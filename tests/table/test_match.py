@@ -253,7 +253,7 @@ def test_the_opponent_is_on_the_clock(game):
     or three, because it was handed to a wrapper that had no use for it."""
     match = Match("0" * 16, Setup(game, setup(game, 3).decks, setup(game, 3).you, "hard", 3))
     for bot in match.bots.values():
-        assert match.patience in (getattr(bot, "clock", None), getattr(getattr(bot, "planner", None), "clock", None))
+        assert bot.clock is match.patience
 
 
 def test_the_moves_of_a_long_turn_do_not_each_take_their_whole_time():

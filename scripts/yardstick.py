@@ -71,12 +71,12 @@ def _with(held: Any, name: str, value: Any) -> Any:
     return held._replace(**{name: value}) if isinstance(held, tuple) else dataclasses.replace(held, **{name: value})
 
 
-PARTS = ("planner", "mind", "thinker", "player")  # where a bot at the table keeps the one that thinks
+PARTS = ("mind", "thinker", "player")  # where a bot at the table keeps the one that thinks
 
 
 class Tuned:
-    """A bot with some of its settings changed: whatever it, its planner, mind, thinker or player keeps in a
-    dataclass, a NamedTuple or a dict (a budget, a level, weights). A planner made at the first decision is changed after it."""
+    """A bot with some of its settings changed: whatever it, its mind, thinker or player keeps in a
+    dataclass, a NamedTuple or a dict (a budget, a level, weights)."""
 
     def __init__(self, bot: Any, changes: dict[str, Any]):
         self.bot, self.changes, self.done = bot, changes, False
@@ -85,8 +85,6 @@ class Tuned:
         return getattr(self.bot, name)
 
     def _set(self) -> None:
-        if getattr(self.bot, "planner", self) is None:
-            return
         parts = [self.bot, *(part for name in PARTS if (part := getattr(self.bot, name, None)))]
         for name, value in self.changes.items():
             found = False

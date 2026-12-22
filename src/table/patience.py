@@ -27,8 +27,7 @@ class Patience:
 
 
 def on_the_clock(bot: Any, clock: Callable[[], float]) -> Any:
-    """``bot``, which goes by ``clock`` from now on, whichever part of it thinks."""
-    for thinker in (bot, getattr(bot, "planner", None)):
-        if hasattr(thinker, "clock"):
-            thinker.clock = clock
+    """``bot``, which goes by ``clock`` from now on if it looks at one at all."""
+    if hasattr(bot, "clock"):
+        bot.clock = clock
     return bot
