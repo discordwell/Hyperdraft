@@ -372,6 +372,9 @@ export function foesOwn(es: EncSim, c: CourseState): { readonly blows: number; r
   return { blows, raises };
 }
 
+/** Whether a foe that stands pushes the course along each turn. A foe that has fallen has left `c.foes`. */
+export const foesPush = (c: CourseState): boolean => Object.values(c.foes ?? {}).some((me) => FOES[me.ask]?.pushes === true);
+
 /** The blocks a foe holds shut now: no card may be laid there. */
 export function shutBlocks(c: CourseState): ReadonlySet<number> {
   return new Set(Object.values(c.foes ?? {}).flatMap((me) => FOES[me.ask]?.shuts?.(me, c.len) ?? []));
