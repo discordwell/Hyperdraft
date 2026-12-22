@@ -13,7 +13,7 @@ import type { BlockWhy, Told } from "../../mechanics/types.ts";
 import { FALL_EV } from "../../mechanics/types.ts";
 import { figureOf } from "../../skin/roster.ts";
 import type { FollowerView, Held, KinView, Model, OrderChoice, Outcome, PgObs, StrikeAhead, StrikePart, StrikeRef, TurnView } from "../shape.tsx";
-import { FIG, mechOf } from "../shape.tsx";
+import { FIG, mechOf, stingTaken } from "../shape.tsx";
 import { foesInOrder, isBoss, isHunter } from "../table.tsx";
 import { ahead, orderOf } from "../turn.tsx";
 
@@ -156,8 +156,6 @@ const samePlate = (a: PlateNumbers, b: PlateNumbers): boolean => a.power === b.p
 const other = (then: PlateNumbers | null | undefined, now: PlateNumbers): PlateNumbers | null => (then === null || then === undefined || samePlate(then, now) ? null : then);
 
 const isOf = (t: Told, id: number): boolean => t.who !== undefined && "f" in t.who && t.who.f === id;
-/** What its Sting takes from this foe in a run of the turn's end, or null where it does not come to that. */
-export const stingTaken = (told: readonly Told[], foe: number): number | null => told.find((t) => t.ev === FALL_EV.stung && t.who !== undefined && "e" in t.who && t.who.e === foe)?.n ?? null;
 
 /** What a run does with a guest that rides now: the first of what it tells of it. One that joins has come off a host that went (mechanics/fall/verbs/join.ts `swimOn`). */
 export function guestGoes(told: readonly Told[], id: number): Rider["goes"] {
