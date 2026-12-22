@@ -151,12 +151,13 @@ describe("the parties' words to the line", () => {
     expect(lineHitWords(BARE, "loot")).toBe("whatever your Block doesn't stop, you also lose in coin");
   });
 
-  it("the foes' statuses each add to a hit and last until the line takes them off", () => {
+  it("the foes' statuses each change a hit and last until the line takes them off", () => {
     expect(FOE_STATUSES.map((d) => [d.id, d.behaviour, d.ticks])).toEqual([
       [FOE_STATUS.strongbox, "hitBonus", "never"],
       [FOE_STATUS.lantern, "hitBonus", "never"],
       [FOE_STATUS.oath, "hitBonus", "never"],
       [FOE_STATUS.cue, "hitBonus", "never"],
+      [FOE_STATUS.yanked, "dealsLess", "never"],
     ]);
   });
 });

@@ -18,7 +18,7 @@ import type { BarRead, LinePayload, LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
 import { blessingSize } from "./bar.ts";
 import { foeLineOf } from "./data.ts";
-import { fire } from "./effects.ts";
+import { fire, standing as standing_ } from "./effects.ts";
 import { deal, landingOf, landingShares } from "./landing.ts";
 import { landPrice, ridePrice } from "./observe.ts";
 import { payHeld, rideOn } from "./ride.ts";
@@ -219,7 +219,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
   const bar: BarRead = { ...s.bar };
   const before = velvetOf(es);
   emitLanded(es, s, foe, bar);
-  deal(es, s, foe);
+  const landing = deal(es, s, foe);
   // Velvet: the landing reached her when `deal` put her among the foes landed on this turn.
   if (before !== null && es.enc.outcome === null && s.landedOn.includes(before.uid as number)) {
     const after = enemyByUid(es, before.uid);
@@ -237,9 +237,13 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
     if (kindsOn(bar).length >= 3 && holds(es, "patchwork_deck")) addBlock(es, { unit: "player" }, t.parts.patchworkDeck);
   }
   const landed = s.cards;
+  const kept = standing_(es, s, "keepSpins") > 0 ? bar.spin : 0;
   freshLine(es, s);
+  s.bar.spin = kept;
   // What a landed card does as it lands is done on the empty line her next turn starts from.
-  if (es.enc.outcome === null) fire(es, s, "land", {}, landed);
+  fire(es, s, "land", {}, landed);
+  if (landing.seven20) fire(es, s, "seven20", {}, landed);
+  for (const uid of landing.fells) fire(es, s, "fell", { foe: uid as EnemyUid }, landed);
 }
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */
@@ -267,6 +271,7 @@ const payloadOf = (end: TurnEnd): LinePayload | null => parsePayload(end.payload
 export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   s.rode = false;
   s.tookOnRide = false;
+  s.scratched = false;
   const p = payloadOf(end);
   if (p !== null && p.t === "land" && holdsCard(s) && standing(es, p.foe)) landOn(es, s, p.foe as EnemyUid);
   else if (p !== null && p.t === "skate" && skateFor(es, s) === p.foe) skateWith(es, s, p.foe as EnemyUid);

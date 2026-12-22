@@ -147,6 +147,8 @@ const tuning: SkateGameTuning = {
   waveOffset: 0,
   topTier: 1,
   starterTier: 0,
+  // A Yanked foe deals half (line/foes.ts `YANKED`, the only status that makes a hit smaller).
+  shakenBps: 5000,
   mech: { line: LINE_TUNING, debt: DEBT_TUNING },
 };
 
@@ -213,6 +215,7 @@ const words: Partial<Words> = {
   leaveShop: "leave the shop",
   money: "coin",
   relic: "part",
+  exhaust: "Snap",
   junkRefused: "nothing plays it",
   hardJunk: "Hard puts it in your deck, and nothing takes it out.",
   statusCounts: Object.fromEntries(STATUSES.map((d) => [d.id, "adds" as const])),

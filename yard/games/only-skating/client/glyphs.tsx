@@ -115,6 +115,8 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   // The Lantern Men's lamp (2 harder for each blessing she holds) and the Oathless's broken oath (3 harder for each debt).
   lantern: { svg: pen("M9 4h6M10 4v2.5M14 4v2.5M8 7h8l1 10H7z", 2) + crack("M12 9.5v5", 1.4) + pen("M9 20h6", 2), title: "Lantern" },
   oath: { svg: pen("M6 3.5h12v17H6z", 2) + pen("M9 8h6M9 11.5h6", 1.4) + crack("M8 20l8-8", 1.4), title: "Oath" },
+  // A foe pulled off its feet: a figure tipped back, and the hand's pull on it.
+  yanked: { svg: dot(16.5, 5, 2.3) + pen("M14.5 8.5L9 14.5l4.5 2.5-1.5 4.5M9 14.5L5.5 20", 2.2) + pen("M2.5 7.5h8M5.5 4.5l-3 3 3 3", 1.8), title: "Yanked" },
   marked: { svg: ring(12, 12, 8.5, 2) + crack("M7 17L17 7", 1.6), title: "Marked" },
   whistled: { svg: pen("M3 11h9.5a4.5 4.5 0 1 1-4.3 5.8H3z", 2) + pen("M15 6.5l2-3M18.5 8.5l3-1.5M19 12h2.5", 1.6), title: "Whistled" },
   // ---- intents, by the parties' wants and acts ----

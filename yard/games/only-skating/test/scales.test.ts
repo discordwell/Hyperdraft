@@ -83,6 +83,13 @@ const GROWS: Readonly<Partial<Record<CardKey, readonly CountKey[]>>> = {
   let_go: ["spent"],
   grudge: ["hands"],
   flip_out: ["tricksThisTurn", "tricksInLine"],
+  big_spin: ["landings"],
+  body_armour: ["grip"],
+  long_game: ["grip"],
+  rot: ["grinds"],
+  gravel_rash: ["gained"],
+  ghost_ride: ["before"],
+  powerslide: ["onBar"],
 };
 
 /** Every count a card may name. */

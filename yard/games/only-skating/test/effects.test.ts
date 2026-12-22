@@ -11,6 +11,7 @@ import { POOL } from "../mechanics/line/cards.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
 import type { LineState } from "../mechanics/types.ts";
 import { LINE_EV } from "../mechanics/types.ts";
+import { FOE_STATUS } from "../mechanics/line/foes.ts";
 import { edit, endTurn, fightOf, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { testFight, withTestFoes } from "./helpers/foes.ts";
@@ -60,6 +61,50 @@ describe("spin", () => {
     // A plain card between them is no trick.
     expect(line(played(["kickflip", "ollie", "backspin"])).trickPoints).toBe(18);
   });
+  it("Blur: back in hand after a 720, and not after less", () => {
+    expect(inHand(game, land(played(["nine_hundred", "blur"], "bite")), "blur")).toHaveLength(1);
+    const less = land(played(["blur", "blur"]));
+    expect(line(less).next.back).toEqual([]);
+  });
+  it("Big Spin: 1 less for each landing this fight, on the hand's own price", () => {
+    const cost = (n: number): number | null => {
+      const s = edit(game, at(["big_spin"]), (es) => void ((es.enc.mech!["line"] as unknown as LineState).landings = n));
+      const v = observe(game, s).screen;
+      return v.view === "encounter" ? v.hand.find((c) => c.name === "Big Spin")!.cost : -1;
+    };
+    expect([cost(0), cost(1), cost(2), cost(5)]).toEqual([2, 1, 0, 0]);
+  });
+  it("Revert: every flip on the bar is a spin", () => {
+    const s = played(["kickflip", "one_foot", "sticky_feet", "revert"]);
+    expect([line(s).bar.flip, line(s).bar.spin, line(s).bar.hands]).toEqual([0, 3, 1]);
+  });
+  it("Red Mist: a card and an energy next turn for each foe a landing fells, a landing that fells none paying nothing", () => {
+    const s = edit(game, played(["red_mist", "kickflip"], "seer_pair"), (es) => void (es.enc.enemies[0]!.hp = 1));
+    const after = land(s);
+    expect([read(game, after).enc.piles.hand.length, read(game, after).enc.player.energy]).toEqual([6, 4]);
+    const none = land(played(["red_mist", "one_foot"], "seer_pair"));
+    expect([read(game, none).enc.piles.hand.length, read(game, none).enc.player.energy]).toEqual([5, 3]);
+  });
+  it("Centrifuge: each spin past a 720 adds 1 more, and nothing up to it", () => {
+    const times = (keys: readonly CardKey[]): number => {
+      const s = played(keys);
+      return landingOf(read(game, s), line(s), foeUid(s)).times;
+    };
+    expect(times(["centrifuge", "nine_hundred"])).toBe(times(["nine_hundred"]));
+    expect(times(["centrifuge", "nine_hundred", "three_sixty"]) - times(["nine_hundred", "three_sixty"])).toBe(2);
+  });
+  it("Eye of the Storm: with it in the line every symbol counts as a spin, so two spins and two others are a 720", () => {
+    const s = played(["storm_eye", "kickflip", "one_foot"]);
+    const l = landingOf(read(game, s), line(s), foeUid(s));
+    expect(l.seven20).toBe(true);
+    expect(l.parts.find((p) => p.what === "spin")!.n).toBe(4);
+    // The bar itself is as it was: the gods and the grinds read the tricks she did.
+    expect([line(s).bar.spin, line(s).bar.flip, line(s).bar.hands]).toEqual([2, 1, 1]);
+  });
+  it("Kinetic: a landing leaves the spins on the bar, and nothing else", () => {
+    const s = land(edit(game, played(["kinetic", "nine_hundred", "kickflip"], "bite"), (es) => void (es.enc.enemies[0]!.hp = 999)));
+    expect([line(s).bar, line(s).cards]).toEqual([{ spin: 4, grind: 0, hands: 0, flip: 0 }, []]);
+  });
   it("Vertigo: a spin on the bar at each turn's start, after decay", () => {
     const s = ride(played(["vertigo"]));
     expect(line(s).bar.spin).toBe(1);
@@ -87,6 +132,47 @@ describe("grind", () => {
     expect(blockOf(s)).toBeGreaterThanOrEqual(15);
     expect(line(s).trickPoints).toBe(blockOf(s));
   });
+  it("Not a Scratch: pays a card and an energy when nothing got through last turn, and not when something did", () => {
+    const pays = (s: GameState): readonly number[] => {
+      const before = read(game, s).enc;
+      const uid = inHand(game, s, "not_a_scratch")[0]!;
+      const after = read(game, play(game, s, uid).state).enc;
+      return [after.piles.hand.length - before.piles.hand.length, after.player.energy - before.player.energy];
+    };
+    const fresh = at(["not_a_scratch"]);
+    expect(pays(fresh)).toEqual([0, 0]);
+    const hurt = edit(game, fresh, (es) => void ((es.enc.mech!["line"] as unknown as LineState).scratched = true));
+    expect(pays(hurt)).toEqual([-1, -1]);
+    // A real hit through sets it, and a turn that lets nothing through clears it.
+    expect(line(ride(at([], "bite"))).scratched).toBe(true);
+    expect(line(land(played(["bail_out", "kickflip"]))).scratched).toBe(false);
+  });
+  it("Body Armour: 3 Block for each Grip she holds, its own among them", () => {
+    expect(blockOf(played(["hang_on", "body_armour"])) - blockOf(played(["hang_on"]))).toBeGreaterThanOrEqual(9);
+  });
+  it("Wax: the first grind trick each turn costs nothing, the second its price", () => {
+    const s = at(["wax", "handrail", "handrail"]);
+    const on = playAll(s, ["wax"]);
+    const one = playAll(on, ["handrail"]);
+    const two = playAll(one, ["handrail"]);
+    expect([on, one, two].map((x) => read(game, x).enc.player.energy)).toEqual([19, 19, 18]);
+  });
+  it("Wallride: lands and its Block is still there at her next turn", () => {
+    expect(blockOf(land(played(["wallride"])))).toBeGreaterThanOrEqual(12);
+    expect(blockOf(land(played(["bail_out", "handrail"])))).toBe(0);
+  });
+  it("Rot: every foe loses 2 for each grind on the bar as she rides, through Block", () => {
+    const s = edit(game, played(["rot", "handrail", "handrail"], "seer_pair"), (es) => void es.enc.enemies.forEach((e) => (e.block = 50)));
+    const before = read(game, s).enc.enemies.map((e) => e.hp);
+    const after = read(game, ride(s)).enc.enemies.map((e) => e.hp);
+    expect(before.map((hp, i) => hp - after[i]!)).toEqual([4, 4]);
+  });
+  it("Gravel Rash: Block gained hits the foe with the least health for half as much", () => {
+    const s = edit(game, at(["gravel_rash", "bail_out"], "seer_pair"), (es) => void (es.enc.enemies[1]!.hp = 20));
+    const after = read(game, playAll(s, ["gravel_rash", "bail_out"])).enc.enemies;
+    expect(after[1]!.hp).toBe(15);
+    expect(after[0]!.hp).toBe(read(game, s).enc.enemies[0]!.hp);
+  });
   it("Sparks: a foe that hits her takes 2 for each grind on the bar, through its Block or into her Block alike", () => {
     const s = played(["sparks", "handrail", "handrail"], "seer");
     const before = read(game, s).enc.enemies[0]!.hp;
@@ -113,6 +199,45 @@ describe("hands", () => {
     const s = played(["hang_on", "let_go"]);
     expect([line(s).grip, line(s).trickPoints]).toEqual([0, 3 + 7 * 3]);
   });
+  it("White Knuckles: spends 2 Grip for 2 cards, and nothing with fewer", () => {
+    const one = played(["white_knuckles"]);
+    expect([line(one).grip, read(game, one).enc.piles.hand.length]).toEqual([1, 0]);
+    const s = played(["hang_on", "white_knuckles"]);
+    expect([line(s).grip, read(game, s).enc.piles.hand.length]).toEqual([1, 2]);
+  });
+  it("Long Game: looks at a card for each Grip, then draws", () => {
+    const s = played(["hang_on", "long_game"]);
+    const p = read(game, s).enc.pending;
+    expect(p?.choice.choice === "scryPlace" ? p.choice.revealed.length : null).toBe(3);
+  });
+  it("Yank: a landing spends a Grip and every foe deals half until her next turn", () => {
+    const hurt = (keys: readonly CardKey[]): number => {
+      const s = played(keys, "bite");
+      return s.run!.hp - land(s).run!.hp;
+    };
+    expect(hurt(["yank"])).toBe(Math.floor(hurt(["one_foot"]) / 2));
+    const s = land(played(["yank"], "bite"));
+    expect([line(s).grip, (read(game, s).enc.enemies[0]!.statuses as unknown as Record<string, number>)[FOE_STATUS.yanked] ?? 0]).toEqual([0, 0]);
+  });
+  it("Crash Test: a wipe-out draws 2 more and leaves her an energy up", () => {
+    const s = ride(played(["crash_test", "kickflip"], "bite"));
+    expect([read(game, s).enc.piles.hand.length, read(game, s).enc.player.energy]).toEqual([7, 4]);
+  });
+  it("Hangtime: the closing-in hit is points in the line and no harm to her, each ride's bigger", () => {
+    const s = played(["hangtime", "bail_out", "bail_out", "kickflip"]);
+    const once = ride(s);
+    const twice = ride(once);
+    expect(once.run!.hp).toBe(s.run!.hp);
+    // On the second ride the foe's own hit gets through; the closing-in one is not in the health it takes.
+    expect(mechEvents(endTurn(game, once, "ride").events).filter((e) => e.ev === LINE_EV.rode).map((e) => e.n)).toEqual([0]);
+    expect([line(once).trickPoints - 9, line(twice).trickPoints - 9]).toEqual([2, 2 + 4]);
+  });
+  it("Ambidextrous: each Grip she holds adds 0.5 to the multiplier, named in the sum", () => {
+    const s = played(["ambidextrous", "hang_on"]);
+    const l = landingOf(read(game, s), line(s), foeUid(s));
+    expect(l.parts.find((p) => p.what === "grip")).toEqual({ what: "grip", n: 2, adds: 1 });
+    expect(l.times).toBe(1 + l.parts.reduce((n, p) => n + p.adds, 0));
+  });
   it("Grudge: 8 points for each Grip spent, on Let Go's own", () => {
     const s = played(["grudge", "hang_on", "let_go"]);
     expect(line(s).trickPoints).toBe(3 + 7 * 3 + 8 * 3);
@@ -134,6 +259,37 @@ describe("flip", () => {
   });
   it("Flip Out: 3 points for each trick played this turn, its own among them", () => {
     expect(line(played(["one_foot", "rail_ride", "flip_out"])).trickPoints).toBe(4 + 9);
+  });
+  it("Switch Up: the hand goes to the discard and as many come back", () => {
+    const s = playAll(at(["switch_up", "brace", "ollie", "ollie"]), ["switch_up"]);
+    const p = read(game, s).enc.piles;
+    expect([p.hand.length, p.discard.length]).toEqual([3, 4]);
+  });
+  it("Clean Catch: 6 points for each symbol a flip saves from decay", () => {
+    const s = ride(played(["clean_catch", "kickflip", "one_foot"]));
+    expect([line(s).bar.hands, line(s).trickPoints]).toEqual([1, 9 + 2 + 6]);
+  });
+  it("Ghost Ride: the points of the trick before it, each ride", () => {
+    expect(line(ride(ride(played(["kickflip", "ghost_ride"])))).trickPoints).toBe(9 + 2 + 9 + 9);
+  });
+  it("Kitchen Sink: one of each kind the bar was missing, a Hands with its Grip", () => {
+    const s = played(["kickflip", "kitchen_sink"]);
+    expect([line(s).bar, line(s).grip]).toEqual([{ spin: 1, grind: 1, hands: 1, flip: 2 }, 1]);
+  });
+  it("Déjà Vu: the first trick each turn happens twice, the second once", () => {
+    const s = played(["deja_vu", "kickflip", "kickflip"]);
+    expect([line(s).bar.flip, line(s).trickPoints]).toEqual([3, 27]);
+    // A plain card is no trick: the first trick after it is still the first.
+    expect(line(played(["deja_vu", "ollie", "kickflip"])).bar.flip).toBe(2);
+  });
+  it("Everything at Once: the whole bar doubled, and the card gone until the next fight", () => {
+    const s = played(["hang_on", "kickflip", "everything_at_once"]);
+    expect([line(s).bar, line(s).grip]).toEqual([{ spin: 0, grind: 0, hands: 4, flip: 2 }, 4]);
+    expect(read(game, s).enc.piles.exhausted).toHaveLength(1);
+  });
+  it("Powerslide: 4 Block for each symbol, the bar empty and the points kept", () => {
+    const s = played(["hang_on", "kickflip", "powerslide"]);
+    expect([blockOf(s), line(s).bar, line(s).trickPoints]).toEqual([12, { spin: 0, grind: 0, hands: 0, flip: 0 }, 12]);
   });
   it("Double Take: the trick before it again, its points, print, Block and clauses, and never another copy", () => {
     const one = blockOf(played(["handrail"]));

@@ -104,20 +104,25 @@ export function mixAdds(t: LineTuning, bar: BarRead): number {
  * where a blessing counts it), and the kinds. A part that adds nothing is left out. Whatever else ever adds to the
  * multiplier goes in here, and the screen's sum and the landing have it.
  */
-export function timesParts(t: LineTuning, arm: Arm, bar: BarRead, spins: number, spinSpot: boolean): readonly TimesPart[] {
+export function timesParts(t: LineTuning, arm: Arm, bar: BarRead, spins: number, spinSpot: boolean, more: TimesMore = NO_MORE): readonly TimesPart[] {
   const kinds = kindsOn(bar).length;
   const parts: readonly TimesPart[] = [
     { what: "tricks", n: barSize(bar), adds: t.adds.perTrick * barSize(bar) },
-    { what: "spin", n: spins, adds: spinTimes(t, arm, spins, spinSpot) - 1 },
+    { what: "spin", n: spins, adds: spinTimes(t, arm, spins, spinSpot) - 1 + more.past * Math.max(0, spins - t.seven20) },
     { what: "kinds", n: kinds, adds: t.adds.kinds[kinds] ?? 0 },
+    { what: "grip", n: more.grip, adds: more.grip * more.each },
   ];
   return parts.filter((p) => p.adds !== 0);
 }
 
 /** The whole multiplier on a line's trick points. */
-export function lineTimes(t: LineTuning, arm: Arm, bar: BarRead, spins: number, spinSpot: boolean): number {
-  return timesParts(t, arm, bar, spins, spinSpot).reduce((sum, p) => sum + p.adds, 1);
+export function lineTimes(t: LineTuning, arm: Arm, bar: BarRead, spins: number, spinSpot: boolean, more: TimesMore = NO_MORE): number {
+  return timesParts(t, arm, bar, spins, spinSpot, more).reduce((sum, p) => sum + p.adds, 1);
 }
+
+/** What cards in the line and in play add to the multiplier (`effects.ts` `timesMore`): `past`, more for each spin past a 720; `each`, for each of the `grip` she holds. */
+export type TimesMore = { readonly past: number; readonly grip: number; readonly each: number };
+const NO_MORE: TimesMore = { past: 0, grip: 0, each: 0 };
 
 /** The riding god trick this bar gives a ride (promises 13 to 16): the lead kind's, never the 720's; null with no lead. Fork god-tricks closed on `lead` at T5 r7. */
 export function rideTrickOf(bar: BarRead): Exclude<GodTrick, "seven20"> | null {
@@ -136,10 +141,11 @@ const SESSION_SAVES: readonly Kind[] = ["spin", "grind", "hands"];
  * Session: a flip spent saves one symbol, and one more for each of a flip spot, Folded Deck and Afterglow. Codex: every
  * kind decays, flips too, and each flip held saves one kind (one more for each of a flip spot and Folded Deck) and stays.
  */
-export function decayOf(es: EncSim, s: LineState): { readonly takes: Bar; readonly flipsSpent: number } {
+export function decayOf(es: EncSim, s: LineState): { readonly takes: Bar; readonly flipsSpent: number; readonly saved: number } {
   const t = lineTuning(es.game);
   const takes = emptyBar();
-  if (s.riding === "fourUnder") return { takes, flipsSpent: 0 };
+  const others = KINDS.filter((k) => k !== "flip" && s.bar[k] > 0).length;
+  if (s.riding === "fourUnder") return { takes, flipsSpent: 0, saved: others };
   const edge = blessingWorks(es, "edge");
   const more = (spotPays(s, "flip") ? t.spot.flipSaves : 0) + (holds(es, "folded_deck") ? t.parts.foldedDeck : 0);
   if (t.bargain === "codex") {
@@ -149,20 +155,25 @@ export function decayOf(es: EncSim, s: LineState): { readonly takes: Bar; readon
       if (saves > 0) saves -= 1;
       else takes[k] = 1;
     }
-    return { takes, flipsSpent: 0 };
+    return { takes, flipsSpent: 0, saved: 0 };
   }
   const per = s.noSaves ? 0 : 1 + more + (blessingWorks(es, "afterglow") ? blessingSize(es, "afterglow", "saves", 1) : 0);
   let flipsSpent = 0;
   let left = 0;
+  let saved = 0;
   for (const k of SESSION_SAVES) {
     if (s.bar[k] <= 0 || (k === "spin" && edge)) continue;
     if (left > 0) left -= 1;
     else if (per > 0 && flipsSpent < s.bar.flip) {
       flipsSpent += 1;
       left = per - 1;
-    } else takes[k] = 1;
+    } else {
+      takes[k] = 1;
+      continue;
+    }
+    saved += 1;
   }
-  return { takes, flipsSpent };
+  return { takes, flipsSpent, saved };
 }
 
 /** Applies a decay `decayOf` gave. */

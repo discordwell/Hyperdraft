@@ -29,5 +29,6 @@ export function dataScales(d: CardLine | null): readonly string[] {
 /** The counts a card grows with, by name, over both its tiers. */
 export function lineScales(game: Game, card: CardDef): readonly string[] {
   if (card.type === "junk") return [];
-  return card.type === "habit" ? fxScales((cardFxOf(card)?.fx ?? []).flat()) : dataScales(cardLineOf(game, card));
+  const d = cardLineOf(game, card);
+  return d === null ? fxScales((cardFxOf(card)?.fx ?? []).flat()) : dataScales(d);
 }

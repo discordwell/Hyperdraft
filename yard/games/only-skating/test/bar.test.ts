@@ -155,29 +155,29 @@ describe("decay", () => {
   };
 
   it("session: one spin, grind and Hands go after a ride; a flip is spent in place of the first, spin saved first, then grind, then Hands", () => {
-    expect(decayed({ spin: 2, grind: 1, hands: 1 })).toEqual({ takes: bar({ spin: 1, grind: 1, hands: 1 }), flipsSpent: 0 });
-    expect(decayed({ spin: 2, grind: 1, hands: 1, flip: 1 })).toEqual({ takes: bar({ grind: 1, hands: 1 }), flipsSpent: 1 });
-    expect(decayed({ spin: 2, grind: 1, hands: 1, flip: 2 })).toEqual({ takes: bar({ hands: 1 }), flipsSpent: 2 });
-    expect(decayed({ grind: 1, flip: 3 }), "flips go no other way").toEqual({ takes: emptyBar(), flipsSpent: 1 });
+    expect(decayed({ spin: 2, grind: 1, hands: 1 })).toEqual({ takes: bar({ spin: 1, grind: 1, hands: 1 }), flipsSpent: 0, saved: 0 });
+    expect(decayed({ spin: 2, grind: 1, hands: 1, flip: 1 })).toEqual({ takes: bar({ grind: 1, hands: 1 }), flipsSpent: 1, saved: 1 });
+    expect(decayed({ spin: 2, grind: 1, hands: 1, flip: 2 })).toEqual({ takes: bar({ hands: 1 }), flipsSpent: 2, saved: 2 });
+    expect(decayed({ grind: 1, flip: 3 }), "flips go no other way").toEqual({ takes: emptyBar(), flipsSpent: 1, saved: 1 });
   });
 
   it("each flip saves one more at a flip spot, with Folded Deck and with Afterglow awake", () => {
-    expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.ramp)).toEqual({ takes: bar({ hands: 1 }), flipsSpent: 1 });
-    expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.ramp, { parts: ["folded_deck"] })).toEqual({ takes: emptyBar(), flipsSpent: 1 });
-    expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.rail, { debt: holding(["afterglow"]) })).toEqual({ takes: bar({ hands: 1 }), flipsSpent: 1 });
+    expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.ramp)).toEqual({ takes: bar({ hands: 1 }), flipsSpent: 1, saved: 2 });
+    expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.ramp, { parts: ["folded_deck"] })).toEqual({ takes: emptyBar(), flipsSpent: 1, saved: 3 });
+    expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.rail, { debt: holding(["afterglow"]) })).toEqual({ takes: bar({ hands: 1 }), flipsSpent: 1, saved: 2 });
   });
 
   it("the Kick's Bailiff's hit through: her flips save nothing and none is spent; Four Under: nothing comes off; Edge: spins never decay", () => {
-    expect(decayed({ spin: 1, flip: 2 }, FX.rail, {}, fixture, (s) => void (s.noSaves = true))).toEqual({ takes: bar({ spin: 1 }), flipsSpent: 0 });
-    expect(decayed({ spin: 1, flip: 4 }, FX.rail, {}, fixture, (s) => void (s.riding = "fourUnder"))).toEqual({ takes: emptyBar(), flipsSpent: 0 });
-    expect(decayed({ spin: 3, grind: 1 }, FX.rail, { debt: holding(["edge"]) })).toEqual({ takes: bar({ grind: 1 }), flipsSpent: 0 });
+    expect(decayed({ spin: 1, flip: 2 }, FX.rail, {}, fixture, (s) => void (s.noSaves = true))).toEqual({ takes: bar({ spin: 1 }), flipsSpent: 0, saved: 0 });
+    expect(decayed({ spin: 1, flip: 4 }, FX.rail, {}, fixture, (s) => void (s.riding = "fourUnder"))).toEqual({ takes: emptyBar(), flipsSpent: 0, saved: 1 });
+    expect(decayed({ spin: 3, grind: 1 }, FX.rail, { debt: holding(["edge"]) })).toEqual({ takes: bar({ grind: 1 }), flipsSpent: 0, saved: 0 });
   });
 
   it("codex: every kind decays, flips too; each flip held saves one kind and stays, two at a flip spot", () => {
     const codex = withTuning({ bargain: "codex" });
-    expect(decayed({ spin: 2, grind: 1, hands: 1 }, FX.rail, {}, codex)).toEqual({ takes: bar({ spin: 1, grind: 1, hands: 1 }), flipsSpent: 0 });
-    expect(decayed({ spin: 2, grind: 1, hands: 1, flip: 1 }, FX.rail, {}, codex)).toEqual({ takes: bar({ grind: 1, hands: 1, flip: 1 }), flipsSpent: 0 });
-    expect(decayed({ spin: 2, grind: 1, hands: 1, flip: 1 }, FX.ramp, {}, codex)).toEqual({ takes: bar({ hands: 1, flip: 1 }), flipsSpent: 0 });
+    expect(decayed({ spin: 2, grind: 1, hands: 1 }, FX.rail, {}, codex)).toEqual({ takes: bar({ spin: 1, grind: 1, hands: 1 }), flipsSpent: 0, saved: 0 });
+    expect(decayed({ spin: 2, grind: 1, hands: 1, flip: 1 }, FX.rail, {}, codex)).toEqual({ takes: bar({ grind: 1, hands: 1, flip: 1 }), flipsSpent: 0, saved: 0 });
+    expect(decayed({ spin: 2, grind: 1, hands: 1, flip: 1 }, FX.ramp, {}, codex)).toEqual({ takes: bar({ hands: 1, flip: 1 }), flipsSpent: 0, saved: 0 });
   });
 
   it("decayOf writes nothing, and applyDecay takes what it priced: symbols only, never a point", () => {

@@ -18,9 +18,9 @@ import { computeHit, dealHit, defOf, enemyByUid, hitFactors, statusTableOf } fro
 import { blessingsCounted, blessingWorks } from "../state.ts";
 import type { BlessingId, Landing, LandingItem, LineState, LineTuning, TallyStep } from "../types.ts";
 import { KINDS, LINE, emptyBar, kindsOn } from "../types.ts";
-import { blessingSize, holds, lineTimes, mixAdds, spinTimes, spotPays, timesParts } from "./bar.ts";
+import { blessingSize, holds, lineTimes, spotPays, timesParts } from "./bar.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
-import { loseHealth } from "./effects.ts";
+import { loseHealth, spinsCounted, timesMore } from "./effects.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The line's own source in the narration: "loses 25 to the line". */
@@ -47,7 +47,9 @@ export function isVelvet(es: EncSim, uid: EnemyUid): boolean {
  * no card of the line put there (a landing left it, a blessing) is there from the first. The last step is the landing's
  * own points and `times`.
  */
-export function tallyOf(t: LineTuning, s: LineState, spins: number, times: number): readonly TallyStep[] {
+export function tallyOf(es: EncSim, s: LineState, times: number): readonly TallyStep[] {
+  const t = lineTuning(es.game);
+  const more = timesMore(es, s);
   const spot = spotPays(s, "spin");
   const bar = { ...s.bar };
   const puts = [...s.cards].reverse().map((c) => {
@@ -65,7 +67,7 @@ export function tallyOf(t: LineTuning, s: LineState, spins: number, times: numbe
     if (c.plain) plain += c.points;
     else tricks += c.points;
     if (i === s.cards.length - 1) return { uid: c.uid, key: c.key, points: s.trickPoints, times, plain: s.plainPoints };
-    return { uid: c.uid, key: c.key, points: tricks, times: lineTimes(t, t.bargain, bar, bar.spin + (spins - s.bar.spin), spot), plain };
+    return { uid: c.uid, key: c.key, points: tricks, times: lineTimes(t, t.bargain, bar, spinsCounted(es, s, bar), spot, more), plain };
   });
 }
 
@@ -78,9 +80,10 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
   const t = lineTuning(es.game);
   const arm = t.bargain;
   const items: LandingItem[] = [];
-  const spins = s.bar.spin + (blessingWorks(es, "edge") ? blessingSize(es, "edge", "spins", 1) : 0);
-  const parts = timesParts(t, arm, s.bar, spins, spotPays(s, "spin"));
-  const times = lineTimes(t, arm, s.bar, spins, spotPays(s, "spin"));
+  const spins = spinsCounted(es, s, s.bar);
+  const more = timesMore(es, s);
+  const parts = timesParts(t, arm, s.bar, spins, spotPays(s, "spin"), more);
+  const times = lineTimes(t, arm, s.bar, spins, spotPays(s, "spin"), more);
   const seven20 = spins >= t.seven20;
   items.push({ what: "tricks", n: s.trickPoints, words: String(s.trickPoints) });
   if (times !== 1) items.push({ what: "spin", n: times, words: `× ${said(times)}` });
@@ -147,7 +150,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
     plainPoints: s.plainPoints,
     times,
     parts,
-    tally: tallyOf(t, s, spins, times),
+    tally: tallyOf(es, s, times),
     seven20,
     items,
     fells: carry.fells,
@@ -234,7 +237,8 @@ function reckon(es: EncSim, at: EnemyUid, deals: number): { readonly fells: Enem
  */
 export function landingShares(es: EncSim, s: LineState): { readonly card: CardUid; readonly share: number }[] {
   const t = lineTuning(es.game);
-  const times = spinTimes(t, t.bargain, s.bar.spin, spotPays(s, "spin"));
+  const parts = timesParts(t, t.bargain, s.bar, spinsCounted(es, s, s.bar), spotPays(s, "spin"), timesMore(es, s));
+  const spinAdds = parts.reduce((n, p) => n + (p.what === "spin" ? p.adds : 0), 0);
   const printOfCard = (uid: number, tier: number) => {
     const def = es.run.deck[uid as CardUid] === undefined ? null : defOf(es.game, es.run, uid as CardUid);
     const d = def === null ? null : cardLineOf(es.game, def);
@@ -247,9 +251,9 @@ export function landingShares(es: EncSim, s: LineState): { readonly card: CardUi
   };
   const spun = s.cards.reduce((n, c) => n + spinsOf(c.uid, c.tier), 0);
   const printed = s.cards.reduce((n, c) => n + symbolsOf(c.uid, c.tier), 0);
-  const extra = s.trickPoints * (times - 1);
+  const extra = s.trickPoints * spinAdds;
   // The additions (LN665) go to the cards that put symbols on the bar, by the symbols each prints.
-  const mixed = s.trickPoints * mixAdds(t, s.bar);
+  const mixed = s.trickPoints * (parts.reduce((n, p) => n + p.adds, 0) - spinAdds);
   const byCard = new Map<CardUid, number>();
   for (const c of s.cards) {
     const uid = c.uid as CardUid;
