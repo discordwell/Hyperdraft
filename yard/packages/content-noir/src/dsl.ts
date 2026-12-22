@@ -166,6 +166,9 @@ export const stoppedBy = (answer: Answer, a: ActionDef): ActionDef => ({ ...a, a
 /** An action he drops for another of his, `instead`, this turn, once you do what he minds (core engine/second.ts). Put `instead` in his pattern with `also`. */
 export const until = (when: SecondMove["when"], instead: ActionDef, a: ActionDef): ActionDef => ({ ...a, second: { when, to: instead.id } });
 
+/** A pattern that does its first action until the room's rule, or the action's own second move, picks another of these for him (PatternDef `ruled`). */
+export const untilRuled = (first: ActionDef, ...others: readonly ActionDef[]): PatternDef => ({ actions: [first, ...others], opener: [], then: { kind: "cycle", order: [first.id] }, swaps: [], ruled: true });
+
 /** A pattern with actions beside its own: the second moves of those it has. */
 export const also = (p: PatternDef, ...more: readonly ActionDef[]): PatternDef => ({ ...p, actions: [...p.actions, ...more] });
 
@@ -216,7 +219,7 @@ export function pick(opener: readonly ActionDef[], options: NonEmpty<{ readonly 
  * Rule 184: where its figures wait in the picture (null: out of sight), and the way in it comes by (null: the right
  * edge); the mechanical conversion (A4) waits out of sight and comes in at the edge.
  */
-export function wave(enemies: NonEmpty<EnemySlot>, turn: WaveTurn, upTo?: number, staging: Pick<WaveDef, "waits" | "via"> = {}): WaveDef {
+export function wave(enemies: NonEmpty<EnemySlot>, turn: WaveTurn, upTo?: number, staging: Pick<WaveDef, "waits" | "via" | "onItsTurn"> = {}): WaveDef {
   return { enemies, turn, ...(upTo === undefined ? {} : { upTo }), ...staging };
 }
 

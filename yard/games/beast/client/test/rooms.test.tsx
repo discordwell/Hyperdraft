@@ -23,6 +23,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { makeBot, parseFlags, publicModel } from "../../../../packages/sim/src/index.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
+import { queueOf } from "../../mechanics/cage/data.ts";
 import { CAPTION_LINES, speakerName } from "../dress.tsx";
 import { RUTH_HELD } from "../acts.ts";
 import client from "../index.tsx";
@@ -328,13 +329,14 @@ describe("the ending (screens.json 'Death and victory')", () => {
   });
 
   it("shows the hard rooms walked past as caught at the gate, by who waited there, and none where the last fight read none", () => {
-    // The front gate's queue (story 6.2): the first thing of each Hard room walked past, in the order he walked past them.
+    // The front gate's queue (story 6.2): the first thing of each Hard room walked past, in the line's order.
     const passed = game.content.map!.passed ?? {};
     const rooms = Object.keys(passed).slice(0, 2);
     const run = (f: readonly string[]) => ({ run: { ...obsOf(PAGES.get("card")!).run, flags: f as never } });
     const names = rooms.map((c) => game.content.enemies[game.content.cases[c as never]!.enemies[0]!.enemy]!.name);
-    // The last walked past is the first in, as the Doorman's queue has them (mechanics/cage/data.ts `queueOf`).
-    expect(caughtAtGate(game, run(rooms.map((c) => passed[c as never]!)))).toEqual(names.toReversed());
+    const flags = rooms.map((c) => passed[c as never]!);
+    expect(caughtAtGate(game, run(flags))).toEqual(queueOf(game, flags).map((e) => game.content.enemies[e as never]!.name));
+    expect([...caughtAtGate(game, run(flags))].sort()).toEqual([...names].sort());
     expect(caughtAtGate(game, run([]))).toEqual([]);
     // A game whose last fight reads no walked-past room: none caught.
     const last = game.content.acts.at(-1)!.boss.fallback;

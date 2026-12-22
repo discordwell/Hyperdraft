@@ -382,11 +382,11 @@ describe("street cases", () => {
   it("Rats in the Coal Cellar: a rat up the chute each turn while fewer than 4 are out; the last wave brings none past 4 (turn 5 on this seed)", () => {
     expect(board(S.COAL_CELLAR, 4).map((b) => b.length)).toEqual([4, 4, 4, 4]);
   });
-  it("A Truck Off Pier Nine: no enemies, so attacks cannot be played; the glovebox pays 10 gold", () => {
+  it("A Truck Off Pier Nine: no enemies, so attacks cannot be played; the glovebox pays 10 gold, first or with what the case has no use for", () => {
     const s0 = start(game, { case: S.TRUCK_OFF_THE_PIER, deck: deckOf(plain("book"), plain("boot"), hit("boot"), plain("boot"), plain("boot")) });
     expect(legalActions(game, s0).some((l) => l.action.t === "play" && l.action.card === 3)).toBe(false);
     expect(end(game, s0, [1, 2], true).run.gold).toBe(99 + 10);
-    expect(end(game, s0, [1, 2], false).run.gold).toBe(99);
+    expect(end(game, s0, [1, 2], false).run.gold).toBe(99 + 10);
     expect(view(s0).optional?.reward).toBe("gives 10 gold");
   });
   // Encounter v2's A1 (2026-12-04): its outlast way (Survive 2 enemy turns) and its Defeat-all way are gone; it is talked apart.

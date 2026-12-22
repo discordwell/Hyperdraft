@@ -5,7 +5,7 @@ import { hit, sweep, block, draw, oil, grit, next, does, each, when, sparked, at
 import { spending } from "./glow.ts";
 
 export const guardCards: CardDef[] = [
-  card("shellback", "Shellback", "common", 1, () => [hit(scale(guard, 13))],
+  card("shellback", "Shellback", "common", 1, () => [hit(scale(guard, 11))],
     ["Deal $0.",
     "Deal $0. With 15 or more Block, costs nothing."], { stays: true, less: (up) => (up ? { free: atLeast(guard, 15) } : null) }),
   card("jetty", "Breakwater", "common", 2, (up) => [block(12), (up ? sweep : hit)(just(guard))],
@@ -22,7 +22,7 @@ export const guardCards: CardDef[] = [
   card("cupped", "Cupped Hands", "common", 0, (up) => [does("spend"), each(own("spent"), block(9), ...(up ? [draw(1)] : []))],
     ["Spend all but 1 energy. For each, gain $1.0.",
     "Spend all but 1 energy. For each, gain $1.0 and draw $1.1."], spending),
-  card("keeper", "Lightkeeper", "uncommon", 1, (up) => [block(scale(own(up ? "keeper" : "lights"), 5, up ? 1 : 3))],
+  card("keeper", "Lightkeeper", "uncommon", 1, (up) => [block(scale(own(up ? "keeper" : "lights"), 6, up ? 1 : 4))],
     "Gain $0.", { light: true }),
   habit("anchor", "Anchor Light", "uncommon", 2, (up) => [block(up ? 12 : 7), grit(3)], (up) => [on("flame", [block(up ? just(own("came"), 4) : 7)])],
     "Whenever you gain Flame, gain $t0.0. Gain $1 now."),

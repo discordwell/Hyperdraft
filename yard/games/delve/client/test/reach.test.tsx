@@ -64,8 +64,8 @@ const walls = (s: DelveState) => (courseOf(engine.observe(s))?.blocks ?? []).fla
 
 describe("a foe whose hits pass walls", () => {
   it("the Lamp-thief's Snatch takes health and leaves every wall whole, and its plate says so before it does and the walls while it stands", () => {
-    // It opens on its Snatch as the walls go up.
-    const laid = layAll(fight("delve_fight_306", ["wall", "wall", "brace", "pick", "pick"]), "wall");
+    // It slips in first, past a Work with nothing laid, and shows its Snatch as the walls go up.
+    const laid = layAll(press(fight("delve_fight_306", ["wall", "wall", "brace", "pick", "pick"]), KEY.work), "wall");
     if (laid.inner.screen.screen !== "encounter") throw new Error("no fight");
     const next = laid.inner.screen.enc.enemies[0]!.intent?.action;
     expect(thief.pattern.actions.find((a) => a.id === next)?.name).toBe("Snatch");

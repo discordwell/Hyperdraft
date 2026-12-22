@@ -353,10 +353,10 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
 
     it("counts the room, the cells, the push and the guests", () => {
       expect(says("three", "hello", 1)).toBe("Frighten every loose thing 2, and 1 more for each loose thing (5 now). Loud 2.");
-      expect(says("eyes", "check_locks", 1, cells(2))).toBe("Draw a card, and 1 more for each cell shut this fight (3 now). Put up 5 bars for each card you have drawn this turn after your five (15 now). Quiet.");
+      expect(says("eyes", "check_locks", 1, cells(2))).toBe("Draw a card, and 1 more for each cell shut this fight (3 now). Put up 5 bars for each card drawn after your five (15 now). Quiet.");
       expect(says("eyes", "squeeze_in", 0, inside(0))).toBe("Put up as many bars as the push in the cage, and 3 more (14 now). Used up. Quiet.");
-      expect(says("mixed", "cage_match", 0, inside(0, 0, 0))).toContain("gain it as Block (5 now). Quiet.");
-      expect(says("mixed", "cage_match", 1, inside(0, 0, 0))).toContain("gain it as Block (9 now). Again while two push. Quiet.");
+      expect(says("mixed", "cage_match", 0, inside(0, 0, 0))).toContain("off both as your Block (5 now). Quiet.");
+      expect(says("mixed", "cage_match", 1, inside(0, 0, 0))).toContain("off both as your Block (9 now). Again while two push. Quiet.");
       expect(says("mixed", "cage_match", 0, inside(0))).toContain("(0 now)");
       expect(says("mixed", "slam", 1, both(inside(0), (_es, c) => void (c.bars = 11)))).toContain("(6 now)");
     });
@@ -391,7 +391,7 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
       expect(face(s, u!)).toContain("in this run (8 now). Count them again for each cell shut this fight. Quiet.");
       const done = endTurn(play(s, bars!).state, "press").state;
       expect(done.screen.screen).toBe("reward");
-      expect(deckSays(done)).toBe("Put up 6 bars, and 1 more for every 5 things you have shut in this run (7 now). Count them again for each cell shut this fight. Quiet.");
+      expect(deckSays(done)).toBe("Put up 6 bars, and 1 more for every 5 things shut in this run (7 now). Count them again for each cell shut this fight. Quiet.");
     });
   });
 });

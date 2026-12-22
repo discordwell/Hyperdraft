@@ -341,7 +341,7 @@ describe("synthesis 11's room and deck on the real module, as the frames show it
       expect(byId(id).tags.filter((t) => t.startsWith("case:")), id).toEqual(byId("example-1").tags.filter((t) => t.startsWith("case:")));
       expect(Object.keys(stateOf(id).run.deck).length, id).toBe(starter + 4);
     }
-    expect(thingsOf("example-1")).toHaveLength(3);
+    expect(thingsOf("example-1")).toHaveLength(4);
     expect(thingsOf("example-1").every((x) => !x.inCage && x.fright === 0)).toBe(true);
     expect(fightOf("example-1").hand).toHaveLength(5);
   });

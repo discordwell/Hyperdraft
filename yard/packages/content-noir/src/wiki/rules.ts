@@ -15,7 +15,7 @@ const GOLD = { normal: goldText(economy.gold.normal), elite: goldText(economy.go
 export const playerRules: Readonly<Record<number, string>> = {
   // Symbols and cards
   1: "There are five symbols: boot, lens, lips, key and book, always listed in that order.",
-  2: "A wild counts as any one of the five symbols on a step, for a pair, and where a text says \"a boot card\" or the like. It adds no kind for Hunch or Theory.",
+  2: "A wild counts as any one of the five symbols on a step, for a pair, and where a text says \"a boot card\" or the like. It adds no kind for Hunch, nor where a card counts different symbols.",
   3: "Every card shows 0 to 3 symbols; most show 1 or 2. A few show one more once upgraded.",
   4: "Every card is an Attack, a Skill, a Habit or Junk.",
   5: "A Habit is in play from the moment you play it until the case ends, and its text applies the whole time: what it does as you play it can set off its own \"Whenever\".",
@@ -25,7 +25,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   9: "**Junk** cannot be played or spent, shows no symbols, and says when it leaves your deck.",
   10: "Spending a card never does its text, only its Spent: text, so a spent Drink adds no Drunk and gives no energy.",
   11: "Every card has one upgraded version, printed in full. A card can be upgraded once.",
-  151: "An effect may make a symbol wild, such as a book under Little Black Book. It is then a wild everywhere: any one symbol on a step or for a pair, and no kind for Hunch or Theory (rule 2).",
+  151: "An effect may make a symbol wild, such as a book under Little Black Book. It is then a wild everywhere: any one symbol on a step or for a pair, and no kind for Hunch, nor where a card counts different symbols (rule 2).",
 
   // The turn
   12: "Turn 1 is your first turn in a case. Each turn number covers your turn and the enemy turn after it.",
@@ -37,7 +37,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   18: "Your hand holds at most 10 cards. A card you would draw into a full hand stays on top of your draw pile, and that draw ends.",
   19: "When you need to draw, your hand is not full and your draw pile is empty, your discard pile is shuffled into a new draw pile.",
   20: "If your draw pile and your discard pile are both empty, the rest of that draw is lost.",
-  21: "Your turn ends in this order: you choose the cards to spend, and whether an open optional step fills first; end-of-turn effects happen; Hunch, then effects that watch for it; your symbols are placed, with any wilds those gave; the Floor, then effects that watch for it; each spent card's Spent: text, each followed by effects that watch for that card being spent; the rest of your hand is discarded, except Pocket cards and cards an effect keeps; your Exposed and Shaken drop by 1.",
+  21: "Your turn ends in this order: you choose the cards to spend, and whether an open optional step goes first; end-of-turn effects happen; Hunch, then effects that watch for it; your symbols are placed, with any wilds those gave; the Floor, then effects that watch for it; each spent card's Spent: text, each followed by effects that watch for that card being spent; the rest of your hand is discarded, except Pocket cards and cards an effect keeps; your Exposed and Shaken drop by 1.",
   152: "When you draw several cards, each drawn card's effects, such as Master Plan's and Matchbook's, finish before the next card is drawn.",
   160: "You can play at most 30 cards in one turn.",
   162: "Effects that happen next turn are shown until they happen.",
@@ -51,8 +51,8 @@ export const playerRules: Readonly<Record<number, string>> = {
   25: "Spent cards go to your discard pile, in their order in your hand from left to right, before their symbols are placed.",
   26: "**Hunch:** if the cards you spend in a turn, Both cards included, show 4 different symbols in all, you get 1 wild; if they show all 5, you get 2.",
   27: "Your spent symbols and wilds are placed to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step. The order you pick cards in never matters.",
-  28: "Symbols no open step takes are lost, except when the open beat had only a Defeat left before they were placed: then they are held, up to what the later steps still need, and placed when the next beat opens.",
-  29: "**Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and none of this turn's symbols or wilds went onto a step or was held, you get 1 wild, placed on the case. Symbols held on an earlier turn and placed this turn as a beat opens are not this turn's.",
+  28: "Symbols no open step takes go to the optional step if it takes them (rule 42), and are otherwise lost. When the open beat had only a Defeat left before they were placed, they are held first, up to what the later steps still need, and placed when the next beat opens.",
+  29: "**Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and the case had no use for any of this turn's symbols or wilds, you get 1 wild, placed on the case, whatever the optional step took. Symbols held on an earlier turn and placed this turn as a beat opens are not this turn's.",
 
   // The case
   30: "Every case has steps, in beats that open one after another (rule 183).",
@@ -67,7 +67,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   39: "**Victory:** the case closes the moment the last step fills and its own on-fill effect has happened, or the case is passed (rule 181). Nothing happens after that, not even a \"when any step fills\" reaction or the rest of the effect that filled it.",
   40: "Victory is checked after every hit, every step that fills and every enemy that is defeated or flees; then the game checks whether the room is cleared (rule 180).",
   41: "An **optional step** sits beside the case, never has to be filled, pays something small when it fills, and disappears when the case ends.",
-  42: "The optional step takes symbols only if you choose to fill it first. It then takes as many of this turn's symbols and wilds as it can, chosen to leave the case the most it can use, and the rest go to the case.",
+  42: "The case goes first, and the optional step takes what the case has no use for, before it is lost. Put the optional step first, and it takes as many of this turn's symbols and wilds as it can, chosen to leave the case the most it can use, and the rest go to the case. One that changes the fight itself, such as Hold the lamp, takes none unless you put it first.",
   43: "When an optional step fills, its printed reward happens at once; a card or relic it gives comes when the case closes, after the case's own (rule 96).",
   44: "A **Rewrite** replaces an unfilled step with the step it shows and keeps the progress already on it, up to the new step's size.",
   45: "A Rewrite aimed at a step that has filled does nothing.",
@@ -182,17 +182,17 @@ export const playerRules: Readonly<Record<number, string>> = {
   106: "An act has 12 days, and on each day you do exactly one thing.",
   107: "Act 1's day 1 is its cold open, a fixed case, one of four (rule 150); a later act's day 1 shows the board, with the act's first case on one of its leads; in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, where the Ashworth House takes the form for the kit (rule 193).",
   108: "On every other day to day 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).",
-  109: "You may take at most 4 off-duty actions in an act: none before you have followed a lead in it, and none on the day after another. Unused ones are lost when the act ends.",
+  109: "You may take at most 4 off-duty actions in an act: none before you have followed a lead in it, and none on the day after another. One that the days left no longer have room for is lost: the page shows only those that can still be taken, and says when going out on a lead would lose one.",
   110: "The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the shop** (buy cards and relics, or have a card removed). Looking at one first costs nothing.",
   111: "If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.",
-  112: "Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it is open, what happens if it goes cold, and a red pencil ring if its case holds an elite.",
+  112: "Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it can be followed, what happens if it goes cold, and a red pencil ring if its case holds an elite.",
   113: "A lead's hint symbol is the symbol named by the most steps of its case. A step names each of its symbols once, a Defeat step or way names boot, and an optional step does not count. A tie goes to the symbol named earliest along the case, then to the first in symbol order.",
-  114: "Three leads are on the board on the act's first board day (day 2 in Act 1, day 1 after it), and one new lead arrives on each day after that to day 10.",
+  114: "Three leads are on the board on the act's first board day (day 2 in Act 1, day 1 after it), and one new lead arrives on each day after that to day 10, unless the midpoint takes every day left (rule 120).",
   115: "Each day after the first board day starts in this order: its flags are set (rule 185), leads past their last day go cold, then the day's new lead arrives.",
   185: "Each act sets a calendar flag on days 5 and 9, and the ordinary cases that read them bring harder people.",
   116: "The board holds at most 4 leads that are not follow-ups. When another arrives, the one of them with the earliest last day is pushed out: the older on a tie, and never the midpoint or Hard's first elite. A lead pushed out vanishes; it never sours or sets a flag.",
   117: "Follow-up leads join the board whatever its size, never count toward the 4, and stay open for their full lifespan: their last day is the day they join plus their lifespan.",
-  118: "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays gold but no card and vanishes if it goes cold in turn; or it has a **consequence**: a flag that changes a named later case, after which the lead's own case cannot be played. A consequence whose flag no case still to come reads vanishes instead, and the lead shows so.",
+  118: "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays gold but no card and vanishes if it goes cold in turn; or it has a **consequence**: a flag that changes a named later case, after which the lead's own case cannot be played. A lead that would sour with no day left to follow it, or a consequence whose flag no case still to come reads, vanishes instead, and the lead shows so.",
   119: "Following a lead plays its case. Following one route of a split lead (rule 147) closes the other route.",
   120: "Each act's midpoint lead is day 4's new lead. It never goes cold, and you must follow it on the act's last free day if it is still open then: day 11, or day 10 in an act with a late case.",
   121: "Each act offers 2 elite leads: the first arrives on a rolled day of 2, 3 or 5 (on Act 1's day 2, as one of the three leads), the second on a rolled day from 6 to 9.",
@@ -200,7 +200,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   158: "A lead that would sour on the boss's day, on a late case's day or when the act ends vanishes instead, and the lead shows that it vanishes. Leads still open when the act ends go cold.",
   // The hot tip (story v2 BUILD R7; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed, after the
   // seam's order (186).
-  187: "**A hot tip:** the act's next elite lead that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with no such elite left, the tip pays 15 gold instead.",
+  187: "**A hot tip:** the act's next elite lead that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with no such elite left, or none that could be followed that day, the tip pays 15 gold instead.",
 
   // Rewards, the shop and upgrades
   123: "A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after an elite case.",
@@ -216,7 +216,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   // Difficulty
   130: "You choose Regular or Hard at the start of a run.",
   131: "On Hard, every lead is open 1 day less than on Regular, but never less than 1 day.",
-  132: "On Hard, each act offers 3 elite leads. The third arrives on a rolled day from 3 to 10 other than day 4 and the other elites' days. The first never goes cold and must be followed by day 10, or day 9 in an act with a late case.",
+  132: "On Hard, each act offers 3 elite leads. The third arrives on a rolled day from 3 to 10 other than day 4 and the other elites' days. The first never goes cold and must be followed by day 9, or day 8 in an act with a late case, so the day before the midpoint's last is always yours.",
   133: "On Hard, you heal 3 HP after a case and 90% of your missing HP between acts, rounded down.",
   134: "On Hard, every wave's turn comes 1 turn earlier, never before turn 2.",
   135: "On Hard, your starting deck holds Hangover, a Junk card that can never be removed.",

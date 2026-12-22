@@ -156,9 +156,9 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "mosh":
       return `calm the cage: every loose thing takes ${timesOf(k, "the panic calmed")} as Fright`;
     case "aimByNoise":
-      return `frighten ${who} ${num} for each point of big noise this turn`;
+      return `frighten ${who} ${num} for each point of big noise`;
     case "stack":
-      return `for the rest of the fight, every Loud number of ${said.bigLoud} or more also puts up ${timesOf(k, "that many")} bars as it lands`;
+      return `this fight, each Loud of ${said.bigLoud} or more puts up ${k === 150 ? "half again as many" : timesOf(k, "as many")} bars`;
     case "loudUp":
       // Synthesis 10, the authors' words.
       return `every card you play after this one this turn is Loud ${num} more`;
@@ -167,7 +167,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return "after what it frightens has run in, calm the cage";
     // The face's last sentence, its Loud's (words.ts `clausesOf`).
     case "loudAsTop":
-      return `as loud as the highest Loud number on a card you have played this turn, and at least Loud ${num}`;
+      return `as loud as your loudest card this turn, and at least Loud ${num}`;
     default:
       return ev;
   }
@@ -262,6 +262,8 @@ export const volume: Family = {
   worth,
   now,
   grows,
+  // Mosh Pit's floor of Fright and its calm, one sentence.
+  joins: (ev, k, _q, last) => (ev === "mosh" && last.ev === "scareLoose" ? `${last.text}, then calm the cage: each takes ${timesOf(k, "the panic calmed")} as Fright` : null),
   line,
   counts: (): readonly CountDef[] => [],
   value,

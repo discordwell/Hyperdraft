@@ -81,6 +81,28 @@ describe("the ring of Standing Stones as it turns", () => {
     const apart = (s: typeof seen) => hits(s, (who) => who !== HERO).map((t, _, all) => t - all[0]!);
     expect(apart(seen)).toEqual(apart(still));
   });
+
+  // Regression (2026-12-22, seen in the film): the plate of the one struck went behind the others' for a sixth of a second,
+  // and the number of its blow stayed over the Stone that had turned in at its place, unhurt.
+  it("passes the plate of the one struck under the others', and says where it has gone from its blow", () => {
+    const f = foeFight(RING, row, { lit: true, len: 4 });
+    let passed = 0, went = 0;
+    played(lay(f), (stage) => {
+      const { rigs } = stage.driver.director, off = stage.carried();
+      const plates = f.foes.map((uid) => ({ x: rigs.get(foeFigure(uid))!.slot.final() + (off.get(foeFigure(uid))?.x ?? 0), under: off.get(foeFigure(uid))?.under ?? 0 }));
+      for (const [i, a] of plates.entries()) for (const b of plates.slice(i + 1)) {
+        // A desk's plate is some 220 px wide: nearer than this, one would hide what the other says.
+        if (Math.abs(a.x - b.x) > 160) continue;
+        passed++;
+        expect(Math.abs(a.under - b.under)).toBeGreaterThan(0.9);
+      }
+      const struck = [...off.values()].filter((c) => c.struck);
+      expect(struck.length).toBeLessThan(2);
+      for (const c of struck) went = Math.max(went, c.went);
+    });
+    expect(passed).toBeGreaterThan(5);
+    expect(went).toBeGreaterThan(400);
+  });
 });
 
 describe("the Great Digger as it comes up", () => {

@@ -2,12 +2,14 @@
 // Cards played are noise, and noise is what keeps them off you.
 
 import type { Condition } from "@yard/core";
-import { caseId, enemyId, leadId, stepKey } from "@yard/core";
+import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
 import { action, apply, attack, cycle, deed, gainBlock, says, self, step, symbols, together, wave } from "../../dsl.ts";
 import type { Fight } from "./fight.ts";
 import { GROWS, slot } from "./fight.ts";
 
 const VISITOR = enemyId("visitor");
+/** In bed nine, whom they have come for. */
+const FRANKIE = personId("frankie");
 const CASE = caseId("visiting_hours");
 
 /** So many noisy turns wake the ward. */
@@ -20,13 +22,14 @@ export const visitingHours: Fight = {
     id: VISITOR, name: "Visitor", acts: [1], role: "bruiser", hp: 24, triggers: [],
     pattern: cycle([], [action("the_flowers", "The Flowers", [{ op: "if", cond: NOISY, then: [gainBlock(6)], else: [attack(7), apply("grit", 1, self)] }], "knife")]),
   }],
+  people: [{ id: FRANKIE, name: "Frankie" }],
   case: {
     id: CASE, name: "Visiting Hours", act: 1, tier: "normal", street: false,
     grows: GROWS,
     mech: says("Play more cards in a turn than there are of them, and they stand still.", "Make a noise", { rule: { id: "ward" } }),
-    place: { plate: "bg/case/a_clean_pair_of_hands", mirror: true, ways: [] },
+    place: { plate: "bg/case/visiting_hours", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: VISITOR }, says: "Family." },
-    people: [],
+    people: [{ who: FRANKIE, at: { x: 0.1, lift: 0.05 } }],
     enemies: [slot(VISITOR), slot(VISITOR)],
     waves: [wave([slot(VISITOR)], 3)],
     scene: { name: "Ward C", pattern: null },
