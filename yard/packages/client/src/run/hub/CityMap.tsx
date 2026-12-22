@@ -308,9 +308,15 @@ export function CityMap(props: { readonly frame: Frame }) {
   const news = dayLine(snap.lastEvents, content);
   // The day line stands at the top left; the pins part round it as round a sign (hub look, defect 13: "Gone sour" covered the midpoint's pin).
   const newsBox = news.length === 0 ? [] : [{ x: 16, y: 44, w: 24 + news.reduce((n, x) => n + 12 * x.title.length + 40, 0), h: 32 }];
+  // So does the day strip at the bottom right, with the days off at its left hand and the boss's face over its end: on a
+  // phone the picture runs under them.
+  const { w: screenW, h: screenH } = props.frame.size;
+  const stripW = Math.min(360, screenW * 0.3);
+  const daysW = 28 + stripW + (board.offDutyUsable > 0 ? 20 + 26 * board.offDutyUsable : 0);
+  const days = [{ x: screenW - daysW, y: screenH - 58, w: daysW, h: 58 }, { x: screenW - 150, y: screenH - 100, w: 150, h: 42 }];
   const at = pinSpots(
     pins.map((p) => onPicture(pic, p.spot)),
-    [...fixed, ...names, ...newsBox],
+    [...fixed, ...names, ...newsBox, ...days],
     // A tag runs a little wider than its box with a long row of days: kept 12 px in from the picture's sides, and on the
     // screen where the picture runs past its foot.
     { x: pic.x + 12, y: Math.max(pic.y, 40), w: pic.w - 24, h: Math.min(pic.y + pic.h, props.frame.size.h) - Math.max(pic.y, 40) - 4 },
@@ -337,7 +343,6 @@ export function CityMap(props: { readonly frame: Frame }) {
   // The lead's card over the map: room for its picture with its bringer's face, the title and their speech, which a
   // lead-in lengthens (BUILD-WORDS W5); at 250 x 410 the picture shrank to a strip under a four-line speech.
   const cardW = 264;
-  const stripW = Math.min(360, props.frame.size.w * 0.3);
   const cardH = 456;
   return (
     <div data-region="map" data-hub="map" data-act={act} className="hub">
