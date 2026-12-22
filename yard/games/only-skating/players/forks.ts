@@ -428,7 +428,7 @@ export function forcedStart(game: Game, runSeed: number, blessing: BlessingId): 
   const id = r.nextId;
   const next: DebtRun = {
     ...r,
-    blessings: [...r.blessings, { id: blessing, god, act: 1, debt: id, awake: false }],
+    blessings: [...r.blessings, { id: blessing, god, act: 1, debt: id, awake: true }],
     owed: [...r.owed, { id, god, blessing, act: 1, from: "stash" }],
     nextId: id + 1,
   };

@@ -263,7 +263,7 @@ function RemoveTile(props: { readonly label: string; readonly price: number; rea
   );
 }
 
-/** Why the shop won't take a card, said at the dialog's foot when it is pressed: a finger never saw it in the browser's title. */
+/** Why the shop won't take a card, said at the dialog's foot when it is pressed. Such a card is not `aria-disabled`: a press on a dead thing opens its page of the wiki instead (shared/ui/Tip.tsx). */
 const staysLine = (c: CardView): string => (c.type === "attack" ? "The shop won't take your last Attack." : `${c.name} can't be taken out of your deck.`);
 
 function RemoveDialog(props: { readonly obs: Observation; readonly price: number }) {
@@ -275,34 +275,37 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
   const pick = snap.removal?.pick ?? null;
   const picked = deck.find((c) => c.uid === pick) ?? null;
   return (
-    <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="dialog" style={{ left: "50%", top: "50%", width: 820, maxWidth: "calc(100% - 16px)", height: 720, maxHeight: "calc(100% - 16px)", transform: "translate(-50%, -50%)" }}>
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-        <Fact sym="remove" tone="paper" size={30} tip={{ page: "t:removal", title: "Remove a card", line: "Pick a card to take out of your deck for good." }} />
-        <Price price={props.price} short={0} />
+    <>
+      <div data-dialog-outside="true" aria-hidden="true" onPointerDown={() => store.setRemoval(null)} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)" }} />
+      <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="dialog" style={{ left: "50%", top: "50%", width: 820, maxWidth: "calc(100% - 16px)", height: 720, maxHeight: "calc(100% - 16px)", transform: "translate(-50%, -50%)" }}>
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+          <Fact sym="remove" tone="paper" size={30} tip={{ page: "t:removal", title: "Remove a card", line: "Pick a card to take out of your deck for good." }} />
+          <Price price={props.price} short={0} />
+        </div>
+        <div className="remove-grid">
+          {deck.map((c) => {
+            const can = keyOf(obs, "removeCard", (a) => a.card === c.uid) !== null;
+            return (
+              <div key={c.uid} className="col" style={{ gap: 2, alignItems: "center" }}>
+                <button type="button" className="pick" data-pick="" data-card-uid={c.uid} data-selected={pick === c.uid ? "true" : undefined} data-stays={can ? undefined : "true"} aria-label={`${c.name}${c.upgraded ? "+" : ""}${can ? "" : `. ${staysLine(c)}`}`} onClick={() => store.setRemoval({ pick: c.uid })}>
+                  <CardFace face={c} act={act} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        <div className="row" style={{ alignItems: "center", flexWrap: "nowrap" }}>
+          <span className="serif" style={{ flex: 1 }}>
+            {picked === null ? "" : keyOf(obs, "removeCard", (a) => a.card === picked.uid) === null ? staysLine(picked) : `${picked.name}${picked.upgraded ? "+" : ""} leaves your deck.`}
+          </span>
+          <button type="button" onClick={() => store.setRemoval(null)}>
+            BACK
+          </button>
+          <ActionButton actionKey={pick === null ? null : keyOf(obs, "removeCard", (a) => a.card === pick)} className="btn-big">
+            REMOVE
+          </ActionButton>
+        </div>
       </div>
-      <div className="remove-grid">
-        {deck.map((c) => {
-          const can = keyOf(obs, "removeCard", (a) => a.card === c.uid) !== null;
-          return (
-            <div key={c.uid} className="col" style={{ gap: 2, alignItems: "center" }}>
-              <button type="button" className="pick" data-pick="" data-card-uid={c.uid} data-selected={pick === c.uid ? "true" : undefined} aria-disabled={!can} aria-label={`${c.name}${c.upgraded ? "+" : ""}${can ? "" : `. ${staysLine(c)}`}`} onClick={() => store.setRemoval({ pick: c.uid })}>
-                <CardFace face={c} act={act} />
-              </button>
-            </div>
-          );
-        })}
-      </div>
-      <div className="row" style={{ alignItems: "center", flexWrap: "nowrap" }}>
-        <span className="serif" style={{ flex: 1 }}>
-          {picked === null ? "" : keyOf(obs, "removeCard", (a) => a.card === picked.uid) === null ? staysLine(picked) : `${picked.name}${picked.upgraded ? "+" : ""} leaves your deck.`}
-        </span>
-        <button type="button" onClick={() => store.setRemoval(null)}>
-          BACK
-        </button>
-        <ActionButton actionKey={pick === null ? null : keyOf(obs, "removeCard", (a) => a.card === pick)} className="btn-big">
-          REMOVE
-        </ActionButton>
-      </div>
-    </div>
+    </>
   );
 }

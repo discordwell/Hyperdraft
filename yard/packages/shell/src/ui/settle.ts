@@ -60,7 +60,7 @@ export class Settling {
   }
 }
 
-/** The controls the rule is for: one that sends an action or moves the game on. Not a hand's cards, nor where a card picked up can go (`data-at-once`, by the game): a card is picked up and played as fast as he can. */
+/** The controls the rule is for: one that sends an action or moves the game on. Not a hand's cards, nor where a card picked up can go (`data-at-once`, by ui/hand/Hand.tsx or the game): a card is picked up and played as fast as he can. */
 const MOVES = "[data-action-key], [data-move-on]";
 const EXEMPT = '[data-zone="hand"], [data-at-once]';
 

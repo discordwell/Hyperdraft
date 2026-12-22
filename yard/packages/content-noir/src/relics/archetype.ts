@@ -129,8 +129,10 @@ export const TWO_HEADED_COIN = relic("two_headed_coin", "Two-Headed Coin", "comm
   { on: "cardDrawnPaired", when: null, effect: [apply("bleeding", 1, allEnemies)] },
 ]);
 
-/** Form F1 of the doubled pool: a scry bonus that holds only while its condition does, read as each scry begins. */
-export const SHINER = relic("shiner", "Shiner", "uncommon", [], [{ mod: "scryBonus", n: 2, when: atLeast({ count: "pairedInHand" }, 3) }]);
+/** The black eye is the point: what a blow took off you goes back to the one who threw it, twice over. */
+export const SHINER = relic("shiner", "Shiner", "uncommon", [
+  { on: "enemyAttacked", when: null, effect: [{ op: "damage", amount: { base: 0, per: 2, of: { count: "tookFromYou" } }, times: 1, target: { sel: "subject" } }] },
+]);
 
 // Scholar (book)
 

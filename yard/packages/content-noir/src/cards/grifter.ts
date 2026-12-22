@@ -51,18 +51,18 @@ export const grifterCards: readonly CardDef[] = [
   },
   {
     id: cardId("get_under_his_skin"), name: "Get Under His Skin", rarity: "common", archetype: "grifter", type: "skill", symbols: ["lips"],
-    base: face(1, [apply("exposed", 3), apply("shaken", 1)]),
-    upgraded: face(1, [apply("exposed", 4), apply("shaken", 2)]),
+    base: face(1, [apply("exposed", 2), { op: "takeGrit", target: chosen }]),
+    upgraded: face(1, [apply("exposed", 2, allEnemies), { op: "takeGrit", target: allEnemies }]),
   },
   {
     id: cardId("cheap_shot"), name: "Cheap Shot", rarity: "common", archetype: "grifter", type: "attack", symbols: ["boot", "wild"],
     base: face(1, [damage(6), apply("bleeding", 3)]),
-    upgraded: face(1, [damage(9), apply("bleeding", 4)]),
+    upgraded: face(0, [damage(6), apply("bleeding", 3)]),
   },
   {
     id: cardId("talk_him_down"), name: "Talk Him Down", rarity: "common", archetype: "grifter", type: "skill", symbols: ["key"],
     base: face(1, [apply("shaken", 1), block(perShaken(4, 0))]),
-    upgraded: face(1, [apply("shaken", 2), block(perShaken(4, 0))]),
+    upgraded: face(1, [apply("shaken", 1, allEnemies), block({ base: 0, per: 4, of: { count: "onEnemies", status: "shaken" } })]),
   },
   {
     // Story v3 (2026-12-08): "Mark" on screen is the title's, so the card is Size Him Up; its id, effect and picture stay.
@@ -73,7 +73,7 @@ export const grifterCards: readonly CardDef[] = [
   {
     id: cardId("every_angle"), name: "Every Angle", rarity: "uncommon", archetype: "grifter", type: "attack", symbols: ["lens", "lips"],
     base: face(1, [damage({ base: 5, per: 5, of: { count: "differentStatusesOn", target: { sel: "chosen" } } })]),
-    upgraded: face(1, [damage({ base: 6, per: 6, of: { count: "differentStatusesOn", target: { sel: "chosen" } } })]),
+    upgraded: face(1, [damage(7, { times: { base: 1, per: 1, of: { count: "differentStatusesOn", target: chosen } } })]),
   },
   {
     // 2026-12-06, BRIEF 5.10 (multipliers that need the base first): Spire's Catalyst, in the slot Cold Feet left when
@@ -88,7 +88,7 @@ export const grifterCards: readonly CardDef[] = [
     // it leaves the Bleeding ticking. The old card (Shaken, and Fill 1 at 4 Shaken) was taken on 0 of 65 offers.
     id: cardId("twist_the_knife"), name: "Twist the Knife", rarity: "uncommon", archetype: "grifter", type: "attack", symbols: ["boot"],
     base: face(1, [apply("bleeding", 3), damage(perBleeding(3, 4))]),
-    upgraded: face(1, [apply("bleeding", 4), damage(perBleeding(4, 4))]),
+    upgraded: face(1, [apply("bleeding", 3), damage(perBleeding(3, 4)), { op: "bleedNow", target: chosen }]),
   },
   {
     id: cardId("mutual_friend"), name: "Mutual Friend", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["book"],
@@ -98,7 +98,7 @@ export const grifterCards: readonly CardDef[] = [
   {
     id: cardId("loose_lips"), name: "Loose Lips", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["wild"],
     base: { ...face(0, [apply("shaken", 1, allEnemies)]), spent: [apply("exposed", 1, allEnemies)] },
-    upgraded: { ...face(0, [apply("shaken", 2, allEnemies)]), spent: [apply("exposed", 2, allEnemies)] },
+    upgraded: { ...face(0, [apply("shaken", { base: 0, per: 1, of: { count: "enemies" } }, allEnemies)]), spent: [apply("exposed", 1, allEnemies)] },
   },
   {
     id: cardId("con_artist"), name: "Con Artist", rarity: "rare", archetype: "grifter", type: "habit", symbols: ["lips"],
@@ -118,8 +118,8 @@ export const grifterCards: readonly CardDef[] = [
   // 2026-12-19, the owner: "I'd like you to try doubling the number of cards!" The Grifter's 13 of the doubled pool.
   {
     id: cardId("kick_him_when_down"), name: "Kick Him When He's Down", rarity: "common", archetype: "grifter", type: "attack", symbols: ["lips"],
-    base: face(1, [damage(5), { op: "if", cond: atLeast(shakenOnTarget, 1), then: [apply("bleeding", 6)], else: [] }]),
-    upgraded: face(1, [apply("shaken", 1), apply("bleeding", 6), damage(5)]),
+    base: face(1, [damage(6), { op: "if", cond: { cond: "targetHurt" }, then: [damage(6, { times: 2 })], else: [] }]),
+    upgraded: face(1, [damage(6), { op: "if", cond: { cond: "targetHurt" }, then: [damage(6, { times: 2 })], else: [apply("bleeding", 6)] }]),
   },
   {
     id: cardId("bad_alibi"), name: "Bad Alibi", rarity: "common", archetype: "grifter", type: "skill", symbols: ["lips"],

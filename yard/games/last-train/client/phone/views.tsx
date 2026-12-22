@@ -25,7 +25,7 @@ import { DIFFICULTIES, givesUpLine, streakLine } from "../../../../packages/shel
 import { SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
-import { wordsOf } from "../../../../packages/core/src/index.ts";
+import { relicsOffered, wordsOf } from "../../../../packages/core/src/index.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { LOGO } from "../art.tsx";
@@ -296,7 +296,7 @@ export function PhoneReward(props: Props) {
           </div>
         ) : (
           <div data-region="options" style={{ display: "flex", flexDirection: "column", gap: GAP }}>
-            {choice.options.map((r) => (
+            {relicsOffered(choice).map((r) => (
               <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={keyOf("takeRelic", r.relic)} width={f.content.w} take={{ title: `Take ${r.name}`, line: `Bolt this ${RELIC} on for the rest of the run.` }} moveOn="relic" style={OFFER_IN_COLUMN} />
             ))}
           </div>

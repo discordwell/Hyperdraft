@@ -32,7 +32,7 @@ export const maMulcahy: Fight = {
     id: CASE, name: "Ma Mulcahy's Table", act: 1, tier: "elite", street: false,
     grows: GETS_READY,
     mech: says(`Every other turn is supper: they sit, and mend ${SUPPER}. Hit one then, and all three get up with ${SPOILED} Grit.`, "Hit nobody at supper"),
-    place: { plate: "bg/case/rosa_hears_things", mirror: false, ways: [] },
+    place: { plate: "bg/case/ma_mulcahys_table", mirror: false, ways: [] },
     opening: { who: { by: "person", person: MA }, says: "You'll wash your hands." },
     people: [{ who: MA, at: 0.07 }],
     enemies: [slot(FRANCIS), slot(LITTLE_PAT), slot(BIG_PAT)],
@@ -40,7 +40,7 @@ export const maMulcahy: Fight = {
     scene: { name: "Ma Mulcahy's Boarding House", pattern: null },
     beats: [
       together(
-        step("the_girl_upstairs", "Ask Ma about the girl", [symbols(6, "lips", "lens"), defeat(LITTLE_PAT)], { at: 0.2, pose: "lips", subject: { person: MA }, onFill: [fleeAll(LITTLE_PAT), fleeAll(FRANCIS)] }),
+        step("the_girl_upstairs", "Ask Ma about the girl", [symbols(6, "lips", "lens"), defeat(LITTLE_PAT)], { at: 0.2, pose: "lips", faces: "left", subject: { person: MA }, onFill: [fleeAll(LITTLE_PAT), fleeAll(FRANCIS)] }),
         step("beat_big_pat", "Beat Big Pat", [defeat(BIG_PAT)], { at: 0.34 }),
       ),
     ],
@@ -53,7 +53,7 @@ export const maMulcahy: Fight = {
   card: { says: "Dot ate at Ma Mulcahy's. Go at suppertime. Ma has three boys, and nobody leaves that table hungry or walking.", by: "bust/landlady" },
   where: { district: "flats", spot: [0.31, 0.52] },
   close: {
-    speaker: "bust/landlady", knows: ["flats", "laundry", "street"],
+    speaker: "bust/landlady", head: "bust/big_pat", knows: ["flats", "laundry", "street"],
     cracked: ["She fed you? She never feeds anybody. The girl left by the back stairs, she says, with her shoes in her hand."],
     hands: {},
   },

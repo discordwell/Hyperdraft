@@ -58,8 +58,7 @@ export const CLASSES: readonly ThingClass[] = ["safe", "euclid", "keter"];
  * operation in it).
  *
  * A4 r3 (the act-one author, 2026-12-21; LN703, LN716: each famous SCP keeps what it is known for as its rule in the
- * fight): `still`, it moves only while nobody looks at it (SCP-173): a card aimed at it takes its next move, as a prize
- * does. `shy`, nobody may see its face (SCP-096): each card aimed at it adds this much to its count, so every hit after
+ * fight): `shy`, nobody may see its face (SCP-096): each card aimed at it adds this much to its count, so every hit after
  * lands that much harder; a card's Loud frightens it without looking.
  */
 export type ThingData = {
@@ -67,7 +66,6 @@ export type ThingData = {
   readonly cls: ThingClass;
   readonly hides?: true;
   readonly counts?: number;
-  readonly still?: true;
   readonly shy?: number;
   /**
    * A4 r3 (the act-three author, 2026-12-21; LN699, LN711): a figure of the front gate's scripted fight that is no thing
@@ -143,8 +141,17 @@ export type GateState = { stage: GateStage; since: number; hits?: true };
  *
  * `plain` (2026-12-22): the enemy ids of its room that ask no question of their own there (cage/foes): O-5's guards bring
  * no net.
+ *
+ * `oneHand` (2026-12-22): the room is one hand long and pays by rungs (cage/one-hand.ts).
  */
-export type CaseData = { readonly plain?: readonly string[]; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly again?: true; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
+export type CaseData = { readonly oneHand?: OneHand; readonly plain?: readonly string[]; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly again?: true; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
+
+/** What a rung of a one-hand room pays: prize money, Ruth reading a page (a card made better), a card out of the deck, or one of so many trophies, shown as he walks in. */
+export type RungPay = { readonly pays: "money"; readonly n: number } | { readonly pays: "page" } | { readonly pays: "off" } | { readonly pays: "trophy"; readonly of: number };
+/** A rung of a one-hand room: reached by so many shut in, or by shutting in the thing of this enemy id, and what it pays. */
+export type Rung = { readonly at: number | string; readonly pays: RungPay };
+/** A room one hand long (cage/one-hand.ts): its rungs, all asking how many or all asking which. */
+export type OneHand = { readonly rungs: readonly Rung[] };
 
 /**
  * A room's optional step as the cage judges it (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps; bible/story.ts
@@ -657,6 +664,8 @@ export type CageState = {
   opened?: readonly number[];
   /** Where the card being played lands, while a thing sends its aim elsewhere (cage/foes `reaches`): the card, and the things it lands on. Absent: where it was aimed. */
   lands?: { readonly card: number; readonly on: readonly number[] };
+  /** In a room one hand long (`CaseData.oneHand`), the trophies each rung shows, by content id, drawn as he walked in: none for a rung that pays another thing. */
+  oneHand?: { readonly trophies: readonly (readonly string[])[] };
   /** The front gate's chain (`CaseData.gate`; A4 r3, cage/gate.ts): absent in any other room. */
   gate?: GateState;
   /**
@@ -689,7 +698,7 @@ export type CageRun = {
   /** Under Same Again Porridge: the starters still to be made better by the cards gone (cage/deals.ts). Absent: none. */
   better?: number;
 };
-export type PaidExtra = { readonly from: "trophy" | "step"; readonly n: number };
+export type PaidExtra = { readonly from: "trophy" | "step" | "rung"; readonly n: number };
 
 // ---- the rules, pure functions on a port (20.1, item 2) ------------------------------------------------------------
 
@@ -707,8 +716,7 @@ export type ThingView = {
   readonly cls: ThingClass;
   readonly hides: boolean;
   readonly counts: number;
-  /** Its data's `still` and `shy` (SCP-173 and SCP-096), where it has them. */
-  readonly still?: true;
+  /** Its data's `shy` (SCP-096), where it has it. */
   readonly shy?: number;
   /** Its data's `allOne` and `parts` (the Doorman Unlocked), where it has them. */
   readonly allOne?: number;
@@ -762,6 +770,8 @@ export type CagePort = {
   readonly star: (uid: number) => void;
   /** A prize: it loses its next move (core `hesitate`); false when it had no move to lose. */
   readonly hesitate: (uid: number) => boolean;
+  /** The move it lost is its again, the one it showed (core `resume`); false when it had lost none. */
+  readonly resume: (uid: number) => boolean;
   /** Draw n cards (core `drawCards`); returns how many were drawn. */
   readonly draw: (n: number) => number;
   /** He gains n Block (core `addBlock`). */
@@ -836,7 +846,7 @@ export type CagePort = {
 export type CageEvent =
   | "ran" | "shut" | "held" | "burst" | "locked" | "calmed" | "cut" | "arrived" | "found" | "prized" | "panicked"
   | "barsUp" | "barsDown" | "hypeUp" | "hypeSpent" | "power" | "megaphone" | "louder"
-  | "taken" | "paid" | "paidMixed" | "idle"
+  | "taken" | "paid" | "paidMixed" | "paidRungs" | "idle"
   | "tinHype" | "ringHype" | "pleaserHype" | "bullhorn" | "indoor" | "confetti" | "popper"
   | "earplugs" | "wildHype" | "megaphoneHit" | "spareKey"
   // A4 r1 (the fixer): the room's optional step done, as the fight is won or as its pay is taken in place of the prize money.
@@ -867,7 +877,7 @@ export type PoolEvent = `${FamilyId | "trophies" | "dares"}:${string}`;
 export const CAGE_EVENTS: readonly CageEvent[] = [
   "ran", "shut", "held", "burst", "locked", "calmed", "cut", "arrived", "found", "prized", "panicked",
   "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder",
-  "taken", "paid", "paidMixed", "idle",
+  "taken", "paid", "paidMixed", "paidRungs", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
   "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "watched", "faced",
   "unlocked", "entered", "script", "derealized", "field", "breaks", "swung", "allOne", "part", "back", "gone", "sign",
@@ -898,6 +908,10 @@ export type FoeState = {
   with?: number;
   /** The push it has gathered in this fight, more than its own number; gone once it gets out (rules.ts `pushOf`). */
   gathered?: number;
+  /** He is looking at it, and that alone holds back the move it shows (cage/foes/scp_173.ts): it makes it once he looks away. */
+  watched?: true;
+  /** The steps it has come nearer to him in this fight, for where it stands. */
+  steps?: number;
   /** Its rule is done for this fight, and its hover says so (cage/foes `spent`). */
   spent?: true;
   /** What it alone reads, never shown. */

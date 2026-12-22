@@ -820,6 +820,7 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
       aimAt(s, port, ctx, th);
     },
     prize: (uid) => prize(s, port, ctx, uid),
+    stop: (uid) => void takeMove(s, port, uid),
     marksOn: (th) => statusesOn(s, th),
     idle: (why) => idle(port, why),
   };
@@ -841,9 +842,7 @@ export function find(s: CageState, port: CagePort, aim: ThingView): void {
  */
 function aimAt(s: CageState, port: CagePort, ctx: RuleCtx, aim: ThingView): void {
   find(s, port, aim);
-  // A4 r3 (the act-one author, LN703, LN716): it cannot move while you look at it (SCP-173), and it must not be
-  // looked at (SCP-096). Neither is a prize: no bait reads them.
-  if (aim.still === true && port.hesitate(aim.uid)) port.emit("watched", 0, aim.uid);
+  // A4 r3 (the act-one author, LN703, LN716): it must not be looked at (SCP-096). It is no prize: no bait reads it.
   if ((aim.shy ?? 0) > 0) {
     port.count(aim.uid, aim.shy ?? 0);
     port.emit("faced", aim.shy ?? 0, aim.uid);
@@ -1088,9 +1087,17 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
   }
 }
 
+/** A thing loses its next move for good, one that only his look held back too (cage/foes/scp_173.ts); false when it had none to lose. */
+function takeMove(s: CageState, port: CagePort, uid: number): boolean {
+  const me = s.foes?.[uid];
+  if (me?.watched !== true) return port.hesitate(uid);
+  delete me.watched;
+  return true;
+}
+
 /** A prize (8.5): the thing loses its next move; the cage marks it for the chip and Never Seen Anything Like It. */
 function prize(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): void {
-  if (!port.hesitate(uid)) return;
+  if (!takeMove(s, port, uid)) return;
   if (!s.prized.includes(uid)) s.prized.push(uid);
   port.emit("prized", 0, uid);
   if (acts("prized")) at.prized({ ...pointCtx(s, port, ctx), uid });

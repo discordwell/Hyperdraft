@@ -6,6 +6,7 @@
 // `lightFalloff` (hard bands under skin A). The plate is the stage's size,
 // 1440 by 424, with the floor line at 304 and the characters' feet at 344.
 
+import { boxSvg } from "./box.ts";
 import type { Inks } from "./ink.ts";
 import { circle, cut, ellipse, falloff, inksFor, line, path, poly, rect, seeded, svgDoc, within } from "./ink.ts";
 import type { DistrictId, Dress, Place, Setting } from "./settings.ts";
@@ -247,7 +248,7 @@ function dressing(d: Dress, c: Ctx): string {
 // ---------------------------------------------------------------------------
 // Places
 
-function placeLayers(place: Exclude<Place, "district">, c: Ctx): { readonly wallTop: number; readonly back: string; readonly front: string; readonly wet: boolean } {
+function placeLayers(place: Exclude<Place, "district" | "box">, c: Ctx): { readonly wallTop: number; readonly back: string; readonly front: string; readonly wet: boolean } {
   const { k } = c;
   switch (place) {
     case "street":
@@ -309,6 +310,7 @@ function stones(c: Ctx): string {
 // ---------------------------------------------------------------------------
 
 function compose(id: string, act: number, s: Setting): string {
+  if (s.place === "box") return boxSvg();
   const k = inksFor(act);
   const r = seeded(id);
   const lampX = Math.round(within(r, 500, 700));

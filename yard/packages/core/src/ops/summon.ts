@@ -13,12 +13,12 @@ import type { OpModule } from "../rules.ts";
 import { addEnemy, arrivalOrigin, castName } from "../engine/encounter.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { arriving } from "../engine/forecast.ts";
-import { caseDef } from "../engine/lookup.ts";
 import { enemyCount, enemyNames } from "../text/grammar.ts";
+import { caseHere } from "../run/jobs.ts";
 
 export const summon: OpModule<"summon"> = {
   execute(op, ctx, es) {
-    const kase = caseDef(es.game.content, es.enc.caseId);
+    const kase = caseHere(es);
     const slot = kase.enemies.find((s) => s.enemy === op.enemy);
     const ownStep = slot?.ownStep ?? null;
     // What the room brings comes from where the room acts (the cellar's drain); an enemy's call comes in at the edge.

@@ -28,6 +28,7 @@ const cases = [
   mkCase("street3", { steps: [[sym(2, "boot")], [sym(3, "lens")], [sym(3, "key")], [sym(1, "lips")]] }),
   mkCase("run_off", { steps: [[{ goal: "defeat", enemy: enemyId("ragpicker") }, sym(5, "boot", "lips")]] }),
   mkCase("sal", { tier: "elite", steps: [[sym(3, "key", "lips")], [{ goal: "defeat", enemy: enemyId("big_sal") }], [sym(3, "lens", "book")]] }),
+  mkCase("own", { steps: [[{ ...sym(3, "boot"), hardCount: 5 }]] }),
   mkCase("waves", { waves: [2, [3, 4], [4, 5], null] }),
 ];
 const game = world({ cases, acts: [mkAct(), mkAct({ act: 2, coldOpens: ["cold"] }), mkAct({ act: 3, coldOpens: ["cold"] })] });
@@ -76,6 +77,11 @@ describe("Hard (rules 131-137)", () => {
   it("rule 136: a step whose other way is Defeat counts by its symbol way", () => {
     const def = effectiveCase(game, runAt("hard", 2), C("run_off"), false);
     expect(def.beats[0]!.steps[0].goals).toEqual([{ goal: "defeat", enemy: "ragpicker" }, sym(6, "boot", "lips")]);
+  });
+
+  it("a step with a number of its own for Hard asks that on Hard, in every act, and what it prints on Regular", () => {
+    const at = (d: "regular" | "hard", act: 1 | 2) => sizes(effectiveCase(game, runAt(d, act), C("own"), false));
+    expect([at("regular", 1), at("hard", 1), at("hard", 2)]).toEqual([[3], [5], [6]]);
   });
 
   it("rule 137: on Hard, elites and bosses have 10% more HP, rounded up", () => {
