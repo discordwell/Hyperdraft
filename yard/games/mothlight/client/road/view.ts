@@ -5,6 +5,7 @@ import type { CardFaceView, CardId, CaseId, Game, GameState, RelicId, RunState }
 import { LAST_STOP, bossCase, caseAt, enemyDef, offerView, relicView, stopAt } from "../../../../packages/core/src/index.ts";
 import type { AnswerView as Answers, Passed, Told } from "../../mechanics/road.ts";
 import { answersAt, carriedWords, chartDrawn, choiceAt, choiceHere, lightRow, reachOf, roadOf, sees, wayOf } from "../../mechanics/road.ts";
+import { lightShared } from "../../mechanics/deals.ts";
 import { heldRule, lanternOf } from "../../mechanics/wick.ts";
 
 /** An answer's line with the card or the relic it names, whole, so the page can show it. */
@@ -18,6 +19,8 @@ export type RoadView = {
   readonly reach: number;
   /** A relic keeps the lantern from ever staying lit. */
   readonly never: boolean;
+  /** The Flame a lit lantern gives the next foes, under the deal that shares it. */
+  readonly shared: number;
   /** What this act's chart is drawn from, the same from its first look to its last. */
   readonly drawn: { readonly seed: number; readonly ways: readonly (readonly [string, string])[] };
   readonly omens: readonly string[];
@@ -55,7 +58,7 @@ export function roadView(game: Game, state: GameState): RoadView {
   });
   const last = run.lastEncounter;
   return {
-    row: lightRow(run, r), reach: reachOf(lanternOf(run).lit), never: heldRule(game, run, "neverLit") !== null, drawn: chartDrawn(run), omens: carriedWords(r),
+    row: lightRow(run, r), reach: reachOf(lanternOf(run).lit), never: heldRule(game, run, "neverLit") !== null, shared: lightShared(game, lanternOf(run).lit), drawn: chartDrawn(run), omens: carriedWords(r),
     choice: choosing === null || here === null ? null : {
       stop: here.id, kind: here.kind === "wreck" ? "wreck" : "dark", id: choosing.choice.id, name: choosing.choice.name, lines: choosing.choice.lines,
       answers: answersAt(game, run, r, here, choosing.choice).map(answer => ({ ...answer, lines: answer.lines.map(({ card, relic, ...line }): LineView => ({
