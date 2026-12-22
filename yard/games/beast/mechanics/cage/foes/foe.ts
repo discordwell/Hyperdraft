@@ -34,6 +34,9 @@ export type FoeCtx = PointCtx &
     readonly strike: (amount: number) => void;
     /** What that hit comes to before his Block, with what is on it now: the number its sign says. */
     readonly blowOf: (amount: number) => number;
+
+    /** It shows this move of its own from now, by name, and makes it at its turn. For the turns to come, `shows`. */
+    readonly show: (move: string) => void;
   };
 
 /** A door on the whole cage as it is judged: the bars up, the push of everything in the cage, whether he holds it, and whether a card shuts it in the middle of the turn. */
@@ -71,6 +74,8 @@ export type FoePoints = { readonly [K in RunPoint]?: (x: FoeCtx, p: Omit<GivenAt
 export type Foe = {
   /** Its question as a player reads it, one sentence of 20 words at most: first on its hover, in the text game, on its wiki page. */
   readonly says: (hard: boolean) => string;
+  /** What its hover says in place of `says` once its rule is done for the fight (`me.spent`). */
+  readonly spent?: string;
   /** The rest of its rule, for its wiki page alone, a sentence a line. */
   readonly more?: readonly string[];
 
@@ -85,8 +90,8 @@ export type Foe = {
   readonly outside?: (x: FoeSelf) => boolean;
 
   // ---- his turn ----
-  /** His turn's cards have been dealt. */
-  readonly starts?: (x: FoeCtx) => void;
+  /** His turn's cards have been dealt: the fight's `turn`, from 1. */
+  readonly starts?: (x: FoeCtx, turn: number) => void;
   /** Cards have come to his hand after the deal: he drew, or a thing gave some back. */
   readonly drew?: (x: FoeCtx) => void;
   /** Why this card of his hand cannot be played now, in words after "cannot play:"; null where it can. */

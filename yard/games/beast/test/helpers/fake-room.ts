@@ -264,6 +264,8 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     fromBox: (uids) => {
       hero.hand += uids.length;
     },
+    showMove: () => undefined,
+    cardName: (uid) => `card ${uid}`,
     hand: () => [],
     take: () => void (hero.hand -= 1),
     give: (cards) => void (hero.hand += cards.length),

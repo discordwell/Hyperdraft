@@ -2,7 +2,7 @@
 // Execute: Rule 56: each named enemy's shown intent becomes Hesitate; its pattern cursor is untouched. The Scene's never (rule 49).
 // Text, for example: change an enemy's intent to Hesitate; change every enemy's intent to Hesitate (V17)
 
-import type { EnemyUid } from "../ids.ts";
+import type { ActionId, EnemyUid } from "../ids.ts";
 import type { EncSim, OpModule } from "../rules.ts";
 import { selectEnemies } from "../engine/interpreter.ts";
 
@@ -15,6 +15,19 @@ export function hesitate(es: EncSim, uid: EnemyUid): boolean {
   if (intent === null || intent === undefined || intent.hesitate) return false;
   intent.hesitate = true;
   es.log.emit({ e: "intent", actor: uid, action: intent.action, hesitate: true });
+  return true;
+}
+
+/**
+ * The enemy shows another of its moves in place of the one it shows, and makes that one at its turn; its pattern cursor is
+ * untouched. A verb a module calls for a foe whose rule changes its mind in the middle of a turn (beast, 2026-12-22; its
+ * `FoeRules.move` answers for the turns to come). False when it has no move to show or shows that one.
+ */
+export function showMove(es: EncSim, uid: EnemyUid, action: ActionId): boolean {
+  const intent = es.enc.enemies.find((e) => e.uid === uid)?.intent;
+  if (intent === null || intent === undefined || intent.action === action) return false;
+  intent.action = action;
+  es.log.emit({ e: "intent", actor: uid, action, hesitate: intent.hesitate });
   return true;
 }
 

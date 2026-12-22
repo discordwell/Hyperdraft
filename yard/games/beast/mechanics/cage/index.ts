@@ -26,7 +26,7 @@
 // (types.ts `CaseData` `calls`), each of which comes in at most once, and at the front gate the queue of things walked
 // past (`CaseData` `queue`). So an arrival never lowers `progress` (promise 23).
 
-import type { CardFace, CardUid, EncSim, EnemyUid, FoeRules, Game, Json, Mechanic } from "../../../../packages/core/src/index.ts";
+import type { CardFace, CardUid, EncSim, EnemyUid, FoeRules, Json, Mechanic } from "../../../../packages/core/src/index.ts";
 import { CLEARED_MOST, addEnemy, arrivalOrigin, caseDef, enemyDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, PaidExtra, StepOwed } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, barsAhead, key } from "../types.ts";
@@ -35,12 +35,12 @@ import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
 import { heldBack } from "./box.ts";
 import { cageCounts } from "./counts.ts";
-import { comeBack, firstBlockIsQuiet, holdsWholeDeck, openTrousers, playedStill, porridgePlay, trousersDraw } from "./deals.ts";
+import { comeBack, holdsWholeDeck, openTrousers, playedStill, porridgePlay, trousersDraw } from "./deals.ts";
 import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, ruleCtx, thingDataOf, trophiesOf } from "./data.ts";
 import { foeAt, foeFalls, foesClose, foesEnter, foesReach, foesShut } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { pointOf } from "./point.ts";
-import { cagePort, cardInfo, dryPort } from "./port.ts";
+import { cagePort, cardInfo, dryPort, moveNamed, quietBlock } from "./port.ts";
 import { applyCardEv, breakBars, canHold, emptyCage, endOfTurn, frightenShort, kitOf, pickLock, pickRunners, shareFloor, turnStartRules } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { cageScales } from "./scales.ts";
@@ -145,11 +145,6 @@ function swing(es: EncSim, s: CageState, n: number, by: EnemyUid | null): void {
   const port = cagePort(es, null);
   const lands = frightenShort(s, port, ruleCtx(es), by, n);
   if (lands > 0) port.emit("swung", lands, by);
-}
-
-/** A face is a quiet Block card: it guards him and its Loud number is none (2.2, promise 13). Where a deal makes every Block card of his first deck loud, any Block card. */
-function quietBlock(game: Game, face: CardFace | null): boolean {
-  return face !== null && face.effect.some((o) => o.op === "block") && (!firstBlockIsQuiet(game) || cageOps(face.effect).every((o) => o.ev !== "loud" || o.n === 0));
 }
 
 /**
@@ -297,13 +292,12 @@ const FOE_RULES: FoeRules = {
     if (cageOf(s).foes?.[foe] !== undefined) foeFalls(pointOf(es, cageOf(s)), foe, es.enc.defeated.at(-1)?.caged === foe ? "shut" : "gone");
   },
   move: (es, s, foe, picked) => {
+    // One that came in during the things' own turn has not taken up its rule yet: core tells of arrivals in his turn alone.
+    if (cageOf(s).foes?.[foe] === undefined) foesEnter(pointOf(es, cageOf(s)));
     const a = askedOf(es, s, foe);
     if (a?.foe.shows === undefined) return picked;
     const actions = enemyDef(es.game.content, es.enc.enemies.find((e) => e.uid === foe)!.enemy).pattern.actions;
-    const name = a.foe.shows(a.x, actions.find((m) => m.id === picked)!.name);
-    const move = actions.find((m) => m.name === name);
-    if (move === undefined) throw new Error(`cage/foes/${a.x.me.ask}.ts: it has no move ${name}`);
-    return move.id;
+    return moveNamed(es, foe, a.foe.shows(a.x, actions.find((m) => m.id === picked)!.name));
   },
   attack: (es, s, foe, as) => {
     const a = askedOf(es, s, foe);
@@ -492,6 +486,12 @@ export const cage: Mechanic = {
       if (ev === "open") return open(es, st, n);
       if (ev === "forget") return forget(es, st, n, by);
       if (ev === "swing") return swing(es, st, n, by);
+      if (ev === "burn") {
+        const { port, kit } = pointOf(es, st);
+        const cell = kit.openCell();
+        if (cell !== null && by !== null) port.sign({ foe: by, kind: "burns", on: { cell } });
+        return;
+      }
       // A4 r3: a spider's Derealizing does nothing at its move; the gate takes it away as the turn ends (gate.ts).
       if (ev === "fade") return;
       throw new Error(`a thing says ${ev} to the cage, which hears ${BUILT_ENEMY_EVS.join(", ")} (cage.check refuses it)`);

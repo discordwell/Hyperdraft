@@ -7,6 +7,7 @@ import { runTurnStart } from "../../src/mechanic.ts";
 import { forecastTurn } from "../../src/engine/forecast.ts";
 import { runEnemyTurn } from "../../src/engine/enemy-turn.ts";
 import { addEnemy, arrivalOrigin, defeatEnemies } from "../../src/engine/encounter.ts";
+import { showMove } from "../../src/ops/changeIntent.ts";
 import { actionText } from "../../src/text/render.ts";
 import { coreOps } from "../../src/ops/index.ts";
 import { actionDef } from "../../src/engine/intents.ts";
@@ -56,6 +57,16 @@ describe("a module's rules for its foes", () => {
     const still = fight(rules(false));
     still.enc.enemies[0]!.intent = { action: A.jab, hesitate: true };
     expect([hits(still).length, did]).toEqual([0, []]);
+  });
+
+  it("a module may have a foe show another of its moves, which it then makes, with its pattern where it was", () => {
+    const es = fight({});
+    const foe = es.enc.enemies[0]!;
+    const cursor = { ...foe.cursor };
+    const other = enemyDef(es.game.content, foe.enemy).pattern.actions.find((a) => a.id !== A.jab)!.id;
+    expect(labels(capture(es, () => showMove(es, foe.uid, other)))).toEqual(["[play]", `intent:${foe.uid}:${other}`]);
+    expect([foe.intent, foe.cursor]).toEqual([{ action: other, hesitate: false }, cursor]);
+    expect([showMove(es, foe.uid, other), labels(capture(es, () => runEnemyTurn(es))).some((l) => l.startsWith("hit:player:3"))]).toEqual([false, false]);
   });
 
   it("a hidden move does nothing in a forecast, and what the foe's own rule does is heard there", () => {

@@ -12,6 +12,9 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   stepsOver: ({ on }) => `${on} steps over the bars as the door shuts.`,
   cuts: ({ who, on, n }) => `${who} cuts you for ${n}: ${on} is out of order.`,
   sits: ({ who }) => `${who} sits and stares, and does nothing.`,
+  takes: ({ who, n }) => `${who} takes ${n} ${n === 1 ? "card" : "cards"} of yours.`,
+  givesBack: ({ who, n }) => `You get ${n} ${n === 1 ? "card" : "cards"} back from ${who}.`,
+  burns: ({ who }) => `${who} burns open the last cell you shut.`,
 };
 
 /** A sign in words: `thing` and `card` name one by its uid. */

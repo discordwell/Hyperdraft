@@ -432,17 +432,17 @@ export const POWER_EVS: readonly CageCardEv[] = [
  *
  * `swing` (the Hard tuning, 2026-12-22; the Doorman): said after a move's hits, where none of them got past his Block or
  * his bars the door swings back on the thing, and it takes n Fright, never the last point of its nerve (index.ts
- * `swing`).
+ * `swing`). `burn` (the Masked Man, 2026-12-22): the last cell shut comes open (rules.ts `openCell`).
  */
-export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade" | "swing";
-export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing"];
+export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade" | "swing" | "burn";
+export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn"];
 /**
  * The enemy words built: T4's `cut` and `call`, A4's `open` and `forget` (`cage.check` refuses any other), and A4 r3's
  * `fade` (the act-three author, 2026-12-21; LN711): a spider entity's Derealizing on the script's last turn, which does
  * nothing at its move, as the gate takes every loose spider away when that turn ends (cage/gate.ts). Its intent is the
  * move's icon and words.
  */
-export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing"];
+export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn"];
 
 /**
  * A card's word to the dare (6, 13.2), each one bet. `bet` n: the next door shuts on n heads or more. `betAhead` n: the same bet, and won it also puts bars up as the next
@@ -655,6 +655,8 @@ export type CageState = {
   last?: string;
   /** How often a thing's rule has let each thing out of the cage in this fight, by uid (cage/foes; rules.ts `wornOut`). Absent: none has. */
   gotOut?: { [uid: string]: number };
+  /** While a burned cell's things come in, so that one of them knows where it comes from (cage/foes `enters`). */
+  opening?: true;
   /** The things a burned cell let back in, by uid, while they are on the board (cage/foes `openCell`): the run has counted them as shut in. */
   opened?: readonly number[];
   /** Where the card being played lands, while a thing sends its aim elsewhere (cage/foes `reaches`): the card, and the things it lands on. Absent: where it was aimed. */
@@ -738,7 +740,7 @@ export type ThingView = {
  * aimed, and `words`, the cage's words on its face, for a word that holds from the card's first act on (`stopAtNerve`:
  * Megaphone's Fright lands before the card's own). Absent: none that do.
  */
-export type CardInfo = { readonly uid: number; readonly kind: string; /** Its name as printed (cage/foes; 2026-12-22). */ readonly name?: string; readonly usedUp: boolean; readonly aimed: boolean; readonly words?: readonly string[] };
+export type CardInfo = { readonly uid: number; readonly kind: string; /** Its name as printed (cage/foes; 2026-12-22). */ readonly name?: string; readonly usedUp: boolean; readonly aimed: boolean; readonly words?: readonly string[]; /** A quiet Block card, one of which his first hand always holds (port.ts `quietBlock`). */ readonly quietBlock?: true };
 
 /**
  * The rules' port onto the fight: the one way `cage/rules.ts` reads and writes the encounter. `cage/port.ts` gives the
@@ -816,6 +818,10 @@ export type CagePort = {
   readonly useUpTop: (n: number) => number;
   /** He chooses up to n cards of his hand for the word `ev`, one at a time (core `beginModuleChoice`); the fight waits for him. */
   readonly askHand: (ev: PoolCardEv, n: number) => void;
+  /** A thing shows another of its moves, by name, and makes that one at its turn (core `showMove`). */
+  readonly showMove: (uid: number, move: string) => void;
+  /** A card's name, by its uid. */
+  readonly cardName: (card: number) => string;
   /** The cards of his hand, in its order. */
   readonly hand: () => readonly CardInfo[];
   /** A thing takes a card of his: it is in no pile of his until the thing gives it back (box.ts `held`; cage/foes). */
@@ -899,6 +905,8 @@ export type FoeState = {
   with?: number;
   /** The push it has gathered in this fight, more than its own number; gone once it gets out (rules.ts `pushOf`). */
   gathered?: number;
+  /** Its rule is done for this fight, and its hover says so (cage/foes `spent`). */
+  spent?: true;
   /** What it alone reads, never shown. */
   own?: { readonly [key: string]: number };
 };
@@ -914,6 +922,9 @@ export type OutKind = (typeof OUT_KINDS)[number];
 export const ACT_KINDS = [
   "cuts",
   "sits",
+  "takes",
+  "givesBack",
+  "burns",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 

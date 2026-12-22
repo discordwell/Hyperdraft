@@ -168,9 +168,11 @@ export const facts: FactsTable<Shape> = {
     // observation's discard pile until the turn ends), the discard pile without them, the cards used up, and those in the Cardboard Box
     // (in the observation's exhausted pile, named by `standing`). The cards out are the turn's (`CageTurn.played`), which is null while the hand
     // waits on a choice: then which of the discard pile are out cannot be told, and neither count is given.
-    const boxed = e.standing?.length ?? 0;
+    // Those a thing took lie there too, and its line says them (mechanics/cage/foes; 2026-12-22).
+    const back = e.standing?.length ?? 0;
+    const boxed = back - (cageOf(o)?.things.reduce((n, x) => n + (x.foe?.holds?.length ?? 0), 0) ?? 0);
     const toPlay = playsLeft(gameAt(o), e);
-    Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length - boxed, [VALUE.box]: boxed });
+    Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length - back, [VALUE.box]: boxed });
     // While the game waits on a choice from the hand, no card can be played and the page counts none: a count of 0 there
     // would say that ending the choice frees four cards (Cardboard Box's DONE, 2026-12-22).
     if (e.pending === null) t[VALUE.free] = freeNow(e.hand, toPlay);

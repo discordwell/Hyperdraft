@@ -70,7 +70,7 @@ export function foeFight(row: readonly ThingPut[], hand: readonly Entry[] = [], 
       p.discard = [];
       p.exhausted = [];
       p.window = [];
-      p.hand = cards.slice(0, hand.length).map((uid) => ({ uid, paired: false }));
+      p.hand = [];
       p.unseen = cards.slice(hand.length);
       c.bars = opts.bars ?? 0;
       for (const [i, put] of row.entries()) {
@@ -89,7 +89,9 @@ export function foeFight(row: readonly ThingPut[], hand: readonly Entry[] = [], 
       }
       opts.before?.(es, c);
       const point = pointOf(es, c);
+      // The things take up their rules as the fight opens, and then his hand is dealt.
       foesEnter(point);
+      p.hand = cards.slice(0, hand.length).map((uid) => ({ uid, paired: false }));
       points.afterDraw({ ...point, turn: 1 });
     },
     game,
@@ -143,13 +145,17 @@ export function shown(f: FoeFight, payload: "press" | "hold" = "press"): End {
   return { signs, does: payload === "hold" ? "shut" : door.press, heads, lost };
 }
 
+/** The step's events up to his next turn, whose deal is no part of this turn's end. */
+const thisTurn = (events: readonly EventBlock[]): EventBlock[] =>
+  events.flatMap((b) => (b.block === "turnStart" ? [] : [{ ...b, children: b.children.flatMap((x): EventBlock["children"] => ("block" in x ? thisTurn([x]) : [x])) }]));
+
 /** The turn's end as the step plays it, and the fight after. */
 export function press(f: FoeFight, payload: "press" | "hold" = "press"): End & Told & { readonly after: FoeFight } {
   const { state, events } = act(f.s, `endTurn:${payload}`, f.game);
   const evs = flat(events).flatMap((e) => (e.e === "mech" && e.by === "cage" ? [e] : []));
   const [shut, burst] = [evs.find((e) => e.ev === "shut"), evs.find((e) => e.ev === "burst")];
   const does = burst !== undefined ? "burst" : shut !== undefined || evs.some((e) => e.ev === "taken") ? "shut" : "none";
-  return { ...toldIn(events), does, heads: (shut ?? burst)?.n ?? 0, lost: f.s.run.hp - state.run.hp, after: { ...f, s: state } };
+  return { ...toldIn(thisTurn(events)), does, heads: (shut ?? burst)?.n ?? 0, lost: f.s.run.hp - state.run.hp, after: { ...f, s: state } };
 }
 
 /** Ends the turn and holds it to what was shown before it; gives the turn. */
