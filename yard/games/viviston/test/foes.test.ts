@@ -1,9 +1,11 @@
 // What holds of every ship, whatever its numbers.
 
 import { describe, expect, it } from "vitest";
+import { PARTS } from "../content/cards.ts";
 import { KINDS } from "../content/foes.ts";
 import type { Json } from "../rules/types.ts";
 import type { State } from "../fight/types.ts";
+import { textOf } from "../fight/words.ts";
 import { forecast, keys, step } from "../fight/engine.ts";
 import { ask, board, end, events, K, press } from "./board.ts";
 
@@ -103,5 +105,24 @@ describe("whatever the end of a turn takes from her was in the forecast", () => 
         s = came;
       }
     }
+  });
+});
+
+// A shot's wound bleeds from the next turn on. The needles' bled in the same turn, and nothing said so (2026-12-22).
+describe("a wound that bleeds in the turn it is made is said to", () => {
+  type Hurt = Seen & { readonly rib?: number };
+  /** Whether a rib that was whole is opened by this one, and then bleeds. */
+  const atOnce = (all: readonly Json[], by: string): boolean => {
+    const ev = all as unknown as readonly Hurt[];
+    return ev.some((e, i) => e.t === "wound" && e.by === by && ev.slice(i).some((x) => x.t === "bleed" && x.rib === e.rib));
+  };
+  it.each(Object.keys(KINDS))("%s", (kind) => {
+    const s = board({ hand: ["palm:1"], foes: [kind], on: { a0: "f1" }, turn: 3 });
+    expect(atOnce(events(s, "end"), "f1")).toBe(/bleeding at once/.test(KINDS[kind]!.text));
+  });
+  it.each(Object.keys(PARTS))("the hand %s", (id) => {
+    const s = board({ hand: [id], deck: ["palm", "palm", "palm"], foes: [{ acts: [] }], crates: 1 });
+    const grabs = keys(K, s).filter((k) => k.startsWith("grab:a0:"));
+    expect(grabs.some((k) => atOnce([...events(s, k), ...events(press(s, k), "end")], "a0"))).toBe(/bleeding at once/.test(textOf(PARTS[id]!, null)));
   });
 });

@@ -2,7 +2,7 @@
 // what it costs and what stands at the end of it; one press goes.
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Observation, SeenStop } from "../rules/observe.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
@@ -10,8 +10,10 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { painted } from "./art.ts";
 import { PartStamp, PartTile } from "./card.tsx";
-import { nameOf } from "./engine.ts";
+import { groupName, nameOf } from "./engine.ts";
 import { HIGH, standAt, under } from "./her-layer.tsx";
+import type { Rest } from "./mouse.ts";
+import { mouseAt, moved } from "./mouse.ts";
 import type { MarkName } from "./marks.tsx";
 import { FoePicture, FoeShape, Mark, STOP_MARK } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
@@ -21,7 +23,7 @@ import { beginWords } from "./say.ts";
 import { drawSea } from "./sea.ts";
 import type { Pt } from "./shapes.ts";
 import { dealt } from "./shapes.ts";
-import { ARRIVES } from "../story/seams.ts";
+import { headOf, whoOf, wordsOf } from "./stop.ts";
 import { CHART, STOPS, days, lights } from "./words.ts";
 
 type At = { readonly x: number; readonly y: number };
@@ -35,9 +37,10 @@ function layout(box: DesignBox) {
   const bar = barOf(box);
   const strip = phone ? 0 : 214;
   const city = phone ? 46 : 84;
+  // She can lie to the left of the first stop, where no lane is.
   // The line of words under the bar has its own band: no stop and no lane comes up into it.
   const [head, foot] = phone ? [44, 34] : [96, 46];
-  return { phone, bar, strip, city, x: phone ? 40 : 96, y: bar + head, w: w - (phone ? 40 + 60 + city * 2 : 96 + 96 + city * 2 + 26), h: h - bar - strip - head - foot };
+  return { phone, bar, strip, city, x: phone ? 40 : 146, y: bar + head, w: w - (phone ? 40 + 60 + city * 2 : 146 + 70 + city * 2 + 26), h: h - bar - strip - head - foot };
 }
 
 /** A lane between two stops: it bends a little, the same way each time. */
@@ -71,6 +74,18 @@ function berth(at: At, stops: readonly At[], lanes: readonly At[], w: number, gr
     if (cost < least) [best, least] = [c, cost];
   }
   return best;
+}
+
+/** What she lies at her stop by: from its ring to her side, so that it is plain which ring is hers. */
+function rope(ring: At, her: At, w: number): string {
+  const [dx, dy] = [her.x - ring.x, her.y - ring.y];
+  const far = Math.hypot(dx, dy) || 1;
+  // Where the line meets her body, which is an ellipse for this.
+  const side = 1 - 1 / Math.hypot(dx / (w * 0.44), dy / (w * 0.1));
+  const from = Math.min(1, 9 / far);
+  if (side <= from) return "";
+  const [a, b] = [{ x: ring.x + dx * from, y: ring.y + dy * from }, { x: ring.x + dx * side, y: ring.y + dy * side }];
+  return `M${a.x} ${a.y}Q${(a.x + b.x) / 2} ${(a.y + b.y) / 2 + 10} ${b.x} ${b.y}`;
 }
 
 function Sea({ act, seed }: { readonly act: number; readonly seed: string }) {
@@ -107,17 +122,19 @@ function City({ lit, to, max, r, x, y }: { readonly lit: number; readonly to: nu
   );
 }
 
-function Stop({ stop, at, phone, lit, live, onLook, touch }: { readonly stop: SeenStop; readonly at: At; readonly phone: boolean; readonly lit: boolean; readonly live: boolean; readonly onLook: (id: string) => void; readonly touch: boolean }) {
+function Stop({ stop, act, at, phone, lit, live, onLook, touch }: { readonly stop: SeenStop; readonly act: number; readonly at: At; readonly phone: boolean; readonly lit: boolean; readonly live: boolean; /** Pointed at: by the mouse at this place, or pressed. */ readonly onLook: (id: string, mouse?: PointerEvent) => void; readonly touch: boolean }) {
   const boss = stop.kind === "boss";
   const [w, h] = boss ? (phone ? [84, 48] : [172, 92]) : phone ? [48, 44] : [84, 68];
-  const name = stop.group === null ? STOPS[stop.kind].name : `${STOPS[stop.kind].name}: ${stop.foes.map((f) => nameOf(f.id)).join(", ")}`;
+  const called = wordsOf(stop.kind, act).name;
+  const name = stop.group === null ? called : `${called}: ${stop.foes.map((f) => nameOf(f.id)).join(", ")}`;
   const foe = boss ? (phone ? 78 : 158) : stop.kind === "hard" ? (phone ? 42 : 78) : phone ? 34 : 52;
   const drawn: ReactNode = stop.been ? <i className="hf-spent" /> : stop.group !== null ? (
     <span className="hf-fleet" data-kind={stop.kind} style={boss ? { maxWidth: foe * 1.05 } : undefined}>{stop.foes.map((f, i) => <FoeShape key={i} id={f.id} w={stop.foes.length === 1 || stop.kind === "fight" ? foe : !boss ? foe * 0.72 : i === 0 ? foe * 0.86 : foe * 0.24} />)}{stop.kind === "hard" && <Mark name="lock" size={phone ? 12 : 19} />}</span>
   ) : <span className="hf-buoy"><Mark name={STOP_MARK[stop.kind as keyof typeof STOP_MARK] as MarkName} size={phone ? 20 : 32} /></span>;
   const attrs = { "data-stop": stop.id, "data-kind": stop.kind, "data-been": String(stop.been), "data-lit": String(lit), "data-here": String(stop.here) };
   const style: CSSProperties = { left: at.x - w / 2, top: at.y - h / 2, width: w, height: h };
-  const look = { onPointerEnter: (e: PointerEvent) => { if (e.pointerType !== "touch" && !stop.been) onLook(stop.id); } };
+  const over = (e: PointerEvent): void => { if (e.pointerType !== "touch" && !stop.been) onLook(stop.id, e); };
+  const look = { onPointerEnter: over, onPointerMove: over };
   if (stop.been || !live) return <span className="hf-stop" {...attrs} style={style} role="img" aria-label={name}>{drawn}</span>;
   if (!stop.open) return <button type="button" className="hf-stop" {...attrs} data-open="false" data-solid="" style={style} aria-label={name} {...look} onClick={() => onLook(stop.id)}>{drawn}</button>;
   return (
@@ -166,17 +183,21 @@ export function ChartPage(props: Props) {
     frame = requestAnimationFrame(go);
     return () => cancelAnimationFrame(frame);
   }, [sails]);
-  if (obs === null) return null;
   const live = !model.shell.busy;
+  // A page that closed over a stop leaves the mouse lying on it: its card opens when the mouse has moved.
+  const rest = useRef<Rest>(null);
+  useLayoutEffect(() => { rest.current = mouseAt(); }, [live]);
+  if (obs === null) return null;
   const looked = stops.find((s) => s.id === local.stop && !s.been) ?? null;
   const to = sails !== null ? null : looked;
   const way = sails?.way ?? to?.way ?? [];
   const on = (a: string, b: string): boolean => way.some((id, i) => (id === a && way[i + 1] === b) || (id === b && way[i + 1] === a));
   const here = lies(obs.chart.at);
   const boss = spot(stops.find((s) => s.kind === "boss")?.id ?? "");
-  const look = (id: string): void => {
+  const look = (id: string, mouse?: PointerEvent): void => {
+    if (mouse !== undefined) { if (!moved(rest.current, mouse)) return; rest.current = null; }
     const s = stops.find((x) => x.id === id);
-    if (s === undefined) return;
+    if (s === undefined || (local.stop === id && point.get().will !== null)) return;
     if (local.stop !== id) send({ kind: "local", msg: { m: "stop", stop: id } });
     point.at({ will: daysWill(obs, s.days, s.after) });
   };
@@ -185,7 +206,7 @@ export function ChartPage(props: Props) {
     <Page {...props} at="chart" without="touch" preview={false} stand={{ ...here, w }}>
       <Sea act={obs.act} seed={`${obs.act}/${stops.map((s) => s.x).join()}`} />
       <div className="hf-chart" style={{ top: -l.bar }}>
-        <p className="hf-act" style={{ left: l.phone ? 12 : 40, right: l.phone ? 12 : 40, top: l.bar + (l.phone ? 2 : 10) }}>{local.says ?? ARRIVES[(obs.act as 1 | 2 | 3)]}</p>
+        <p className="hf-act" style={{ left: l.phone ? 12 : 40, right: l.phone ? 12 : 40, top: l.bar + (l.phone ? 2 : 10) }}>{headOf(obs.act, stops, local.says)}</p>
         <svg className="hf-lanes" width={box.size.w} height={box.size.h} aria-hidden="true">
           {lanes.map(({ a, b, days: n, line }) => {
             const lit = on(a, b);
@@ -197,14 +218,22 @@ export function ChartPage(props: Props) {
               </g>
             );
           })}
+          {sails === null && <path className="rope" d={rope(spot(obs.chart.at), here, w)} />}
         </svg>
-        {stops.map((s) => <Stop key={s.id} stop={s} at={spot(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} live={live} onLook={look} touch={touch} />)}
+        {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} live={live} onLook={look} touch={touch} />)}
         <City lit={model.purse.lights} to={to === null ? model.purse.lights : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={Math.min(Math.max(boss.y, l.bar + l.city + 20), box.size.h - l.strip - l.city - 70)} />
       </div>
       <StopPaper box={box} stop={to} obs={obs} phone={l.phone} touch={touch} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />
     </Page>
   );
 }
+
+/** A stop on the way, as we speak of it. */
+const passed = (stop: SeenStop): string => {
+  if (stop.group === null || stop.kind === "boss") return STOPS[stop.kind].name.toLowerCase();
+  const who = groupName(stop.group);
+  return stop.kind === "hard" ? `${STOPS.hard.name.toLowerCase()}, ${who}` : who.charAt(0).toLowerCase() + who.slice(1);
+};
 
 /** What stands at the stop that is pointed at, and what going there costs. */
 function StopPaper({ box, stop, obs, phone, touch, left, send }: { readonly box: DesignBox; readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; readonly touch: boolean; readonly left: boolean; readonly send: Props["send"] }) {
@@ -222,31 +251,35 @@ function StopPaper({ box, stop, obs, phone, touch, left, send }: { readonly box:
   }
   const { pays } = stop;
   // Who stands there takes what room it needs, and what they carry has the rest.
-  const who = Math.min(3, stop.foes.length) * (stop.foes.length > 2 ? 100 : 124);
+  const foes = whoOf(stop.foes);
+  const crowd = foes.length > 3;
+  const tight = !phone && box.size.w < 1600;
+  const who = crowd ? (foes.length > 4 ? (tight ? 3 * 104 + 12 : 3 * 111 + 20) : 2 * 111 + 10) : foes.length * (foes.length > 2 ? 104 : 130) + (foes.length - 1) * 14;
+  const words = wordsOf(stop.kind, obs.act);
   const parts = [...new Set(stop.foes.flatMap((f) => f.parts))];
   // A few stand as cards; more of them in two rows, small, their names whole under them.
   const few = !phone && parts.length < 5;
   const cols = few ? parts.length : Math.max(phone ? 6 : 0, Math.ceil(parts.length / 2));
-  const stamp = few ? 122 : phone ? Math.floor(442 / cols) - 8 : Math.floor(Math.min(122, (box.size.w - 850 - who) / cols - 8));
+  const stamp = few ? 122 : phone ? Math.floor(442 / cols) - 8 : Math.floor(Math.min(122, (box.size.w - (tight ? 706 : 810) - who) / cols - 8));
   const bleeds = obs.blood - stop.after.blood;
   const halt = obs.chart.stops.find((s) => s.id === stop.halts);
   return (
-    <aside className="hf-strip hf-paper" data-solid="" data-left={left} data-fight={stop.group !== null}>
+    <aside className="hf-strip hf-paper" data-solid="" data-left={left} data-tight={tight} data-fight={stop.group !== null}>
       <section className="hf-there">
-        <h2>{STOPS[stop.kind].name}</h2>
+        <h2>{words.name}</h2>
         <p className="hf-cost-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(Math.max(0, stop.after.lights - stop.after.relit))}</span>{stop.after.relit > 0 && <span className="hf-good">, {CHART.relit(stop.after.relit)}</span>}{stop.after.harder > obs.siege.harder && <em className="hf-bad"> {CHART.harder(stop.after.harder)}</em>}</p>
         {bleeds > 0 && <p className="hf-bad">{CHART.bleeds(bleeds)}</p>}
-        {halt !== undefined ? <p className="hf-bad">{CHART.first(halt.group === null ? STOPS[halt.kind].name.toLowerCase() : `${STOPS[halt.kind].name.toLowerCase()} (${nameOf(halt.foes[0]?.id ?? "")})`)}</p> : stop.group === null && <p>{STOPS[stop.kind].line}</p>}
+        {halt !== undefined ? <p className="hf-bad">{CHART.first(passed(halt))}</p> : (stop.group === null || stop.kind === "boss") && <p>{words.line}</p>}
         {begins.length > 0 && stop.group !== null && <p>{begins.map((b) => <em key={b}>{b}. </em>)}</p>}
         {touch && stop.open && <Go k={`go:${stop.id}`}>{CHART.go}</Go>}
       </section>
       {stop.group !== null && (
         <>
-          <section className="hf-who" style={phone ? undefined : { flexBasis: who }}>{stop.foes.map((f, i) => <span key={i}><FoePicture id={f.id} w={phone ? 46 : stop.foes.length > 2 ? 88 : 104} /><b className="hf-order">{nameOf(f.id)}</b></span>)}</section>
+          <section className="hf-who" data-crowd={crowd} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><FoePicture id={f.id} w={phone ? (crowd ? 34 : 46) : crowd ? 62 : foes.length > 2 ? 92 : 104} /><b className="hf-order">{nameOf(f.id)}{f.n > 1 && ` \u00d7${f.n}`}</b></span>)}</section>
           {pays !== null && (
             <section className="hf-may">
               <h3>{CHART.carries}</h3>
-              <div className="hf-row" style={{ maxWidth: cols * (stamp + 8) }}>{parts.map((id) => { const card = { id, level: 0, way: null } as const; return <Tile key={id} card={card} send={send}>{few ? <PartTile card={card} w={122} /> : <PartStamp card={card} w={stamp} h={phone ? 28 : 36} size={phone ? 10 : 13} />}</Tile>; })}</div>
+              <div className="hf-row" style={{ maxWidth: cols * (stamp + 8) }}>{parts.map((id) => { const card = { id, level: 0, way: null } as const; return <Tile key={id} card={card} send={send}>{few ? <PartTile card={card} w={122} /> : <PartStamp card={card} w={stamp} h={phone ? 28 : 36} size={phone ? 10 : tight ? 12 : 13} />}</Tile>; })}</div>
             </section>
           )}
           {pays !== null && !phone && (

@@ -22,19 +22,15 @@ export type PartFace = {
 };
 const WAY: Readonly<Record<Way, string>> = { own: "our way", metal: "the metal's way" };
 
-export function faceOf({ id, way }: Pick<CardOffer, "id" | "way">): PartFace {
-  const v = tongue.card(id, way);
+/** `both`: it has grown its other way as well. */
+export function faceOf({ id, way, both }: Pick<CardOffer, "id" | "way"> & { readonly both?: true }): PartFace {
+  const v = tongue.card(id, both === true ? "both" : way);
   return { id, name: v.name, way: way === null ? null : v.called || WAY[way], grip: v.grip, gripChanged: v.gripChanged, places: v.places, family: v.family, rarity: v.rarity, text: v.text, spans: v.spans };
 }
 /** Both ways a part can go further, or none. */
 export const waysOf = (id: string): readonly CardOffer[] => (tongue.more(id) ? [{ id, level: 1, way: "own" }, { id, level: 1, way: "metal" }] : []);
 
-/** What somebody aboard gives, and what they ask for it. */
-export function linesOf(id: string): { readonly gives: string; readonly asks: string | null } {
-  const text = tongue.personWords(id);
-  // What they ask for it is said last, after a bar or as a sentence of its own.
-  const [, gives = text, asks = null] = /^(.*?)\s*\|\s*(.+)$/.exec(text) ?? /^(.*[.!?])\s+([^.!?]+[.!?])$/.exec(text) ?? [];
-  return { gives, asks };
-}
+/** What somebody aboard gives, and what they ask for it; null from somebody who asks for nothing. */
+export const linesOf = (id: string): { readonly gives: string; readonly asks: string | null } => ({ gives: tongue.personGives(id), asks: tongue.personAsks(id) });
 /** The same as one line, for a tooltip. */
-export const lineOf = (id: string): string => tongue.personWords(id).replace(/\s*\|\s*/, " But: ");
+export const lineOf = (id: string): string => tongue.personWords(id);

@@ -20,7 +20,7 @@ const since = (s: State, was: Partial<State["foes"][number]>): State => ({ ...s,
 
 it("every text has its numbers", () => {
   for (const p of Object.values(GROWN)) for (const way of [null, "own", "metal", "both"] as const) expect(textOf(p, way)).not.toMatch(/[{}]/);
-  expect(textOf(GROWN.nip, null)).toBe("Can grab a bare rib: opens a wound of 5 there. Three new hands come.");
+  expect(textOf(GROWN.nip, null)).toBe("Can grab a bare rib: opens a wound of 5 there, bleeding at once. Three new hands come.");
   expect(textOf(GROWN.boa, "metal")).toBe("Squeezes nothing until it lets go. Then all of it at once, twice.");
   expect(textOf(GROWN.boa, null)).toBe("Each turn on the same foe doubles its squeeze, up to four times its grip. That counts for catching, too.");
   expect(textOf(GROWN.lastGasp, "metal")).toBe("While its grip is 1, it counts as 7. Comes with a grip of 1.");

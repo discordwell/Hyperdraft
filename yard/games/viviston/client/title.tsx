@@ -41,11 +41,12 @@ export function Title({ box, model, send }: Props) {
   // The run that ended on this page is kept, but there is nothing in it to go on with.
   const saved = save.kind === "ok" && store.lastStep()?.ended == null;
   // She stands here as she is in the run that goes on, so that going on with it has nothing to build.
-  const body = useMemo(() => {
+  const waits = useMemo(() => {
     const kept = saved ? store.deviceStore() : null;
     const slot = kept === null ? null : readSlot<Shape>(kept, { game: store.game.ns, schema: engine.schema, contentHash: engine.contentHash });
-    return slot?.kind === "ok" ? bodyOf(engine.observe(slot.envelope.state)) : STARTER_BODY;
+    return slot?.kind === "ok" ? engine.observe(slot.envelope.state) : null;
   }, [saved, store]);
+  const body = useMemo(() => (waits === null ? STARTER_BODY : bodyOf(waits)), [waits]);
   const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: null });
   const press = (difficulty: Difficulty): void => (saved ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty));
   return (
@@ -63,7 +64,7 @@ export function Title({ box, model, send }: Props) {
           </div>
         ) : (
           <div className="hf-ways">
-            {saved && <Way words={TITLE_WORDS.go} control="continue" first onClick={() => send({ kind: "continue" })} />}
+            {saved && <Way words={TITLE_WORDS.go} control="continue" first {...(waits === null ? {} : { which: TITLE_WORDS.waits(waits.difficulty === "hard", waits.act, waits.day) })} onClick={() => send({ kind: "continue" })} />}
             <span className="hf-new"><small>{TITLE_WORDS.fresh}</small><span>{(["hard", "regular"] as const).map((d) => <Way key={d} words={TITLE_WORDS[d]} control={`new-${d}`} first={!saved && d === "hard"} onClick={() => press(d)} row={rowOf(model.profile, d).now} />)}</span></span>
             <Way words={TITLE_WORDS.wiki} control="wiki" onClick={() => openWiki()} />
           </div>
@@ -76,6 +77,6 @@ export function Title({ box, model, send }: Props) {
   );
 }
 
-function Way({ words, control, first = false, row = 0, onClick }: { readonly words: { readonly title: string; readonly line: string }; readonly control: string; readonly first?: boolean; readonly row?: number; readonly onClick: () => void }) {
-  return <button type="button" className={first ? "hf-go" : "hf-plain"} {...useTip(words)} data-control={control} onClick={onClick}>{words.title}{row > 0 && <small>{row}</small>}{first && <Mark name="go" size={18} />}</button>;
+function Way({ words, control, first = false, row = 0, which, onClick }: { readonly words: { readonly title: string; readonly line: string }; readonly control: string; readonly first?: boolean; readonly row?: number; /** Which run it goes on with. */ readonly which?: string; readonly onClick: () => void }) {
+  return <button type="button" className={first ? "hf-go" : "hf-plain"} {...useTip(words)} data-control={control} onClick={onClick}>{which === undefined ? words.title : <span className="hf-which">{words.title}<small>{which}</small></span>}{row > 0 && <small>{row}</small>}{first && <Mark name="go" size={18} />}</button>;
 }

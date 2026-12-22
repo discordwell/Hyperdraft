@@ -1,7 +1,7 @@
 // A hand and what it holds are one to whoever plays, and no word on the board is cut.
 
 import { expect, test } from "vitest";
-import { effect, taken } from "../client/fight/drag.ts";
+import { called, effect, taken } from "../client/fight/drag.ts";
 import { UNDER, pitch, whole } from "../client/fight/ink.ts";
 import { rules } from "../client/fight/rules.ts";
 import { known, learnt, line, stays } from "../client/fight/teach.ts";
@@ -37,19 +37,16 @@ test("an empty hand does what it does itself", () => {
   expect(does(s, "grab:a0:f1")).toMatch(/^Holds: 3 of \d+$/);
 });
 
-test("the words under a hand are whole sentences, for every part grown every way, with seven hands", () => {
+test("the words under a hand are said whole, for every part grown every way, with seven hands", () => {
   const wide = pitch(1728, 1, 7, false).words, lines = (text: string, px: number): string[] => {
     const out: string[] = [];
     let line = "";
-    for (const w of text.split(" ")) { const more = line === "" ? w : `${line} ${w}`; if (more.length * px * 0.52 > wide && line !== "") { out.push(line); line = w; } else line = more; }
+    for (const w of text.split(" ")) { const more = line === "" ? w : `${line} ${w}`; if (more.length * px * 0.5 > wide && line !== "") { out.push(line); line = w; } else line = more; }
     return [...out, line];
   };
   for (const id of Object.keys(PARTS)) for (const way of [null, "own", "metal", "both"] as const) {
     const text = rules.words({} as Fight, { card: id, way } as unknown as Hand), it = whole(text, UNDER, lines), shown = it.lines.join(" ");
-    if (shown === text) continue;
-    const some = shown.slice(0, -2);
-    expect(shown.endsWith(" …"), `${id} ${way}: ${shown}`).toBe(true);
-    expect(text.startsWith(some) && /[.!?]$/.test(some), `${id} ${way}: ${shown}`).toBe(true);
+    expect(shown, `${id} ${way}`).toBe(text);
   }
 });
 
@@ -84,7 +81,7 @@ test("a hand that springs up in a turn comes at the end, and no other moves; wit
 test("a ship that calls somebody says so on its sign, in the turn before", () => {
   const signs: (string | null)[] = [];
   let s = board({ hand: ["palm"], foes: ["usualChannels"] });
-  for (let turn = 0; turn < 3; turn++) { signs.push(rules.notice(s as unknown as Fight, (s as unknown as Fight).foes[0]!)); s = step(K, s, "end").state; if (s.foes.some((f) => f.kind === "clerk")) break; }
+  for (let turn = 0; turn < 3; turn++) { signs.push(rules.notice(s as unknown as Fight, (s as unknown as Fight).foes[0]!, rules.ends(s as unknown as Fight))); s = step(K, s, "end").state; if (s.foes.some((f) => f.kind === "clerk")) break; }
   expect(s.foes.map((f) => f.kind)).toContain("clerk");
   expect(signs.at(-1)).not.toBeNull();
 });
@@ -129,7 +126,7 @@ test("a Duellist that has had its one hand this turn says so, to a hand and to w
   const s = board({ hand: ["palm", "palm", "palm:9"], foes: [{ kind: "duellist" }, { kind: "boom", caught: true }], on: { a2: "f2" }, turn: 3 }), f = (x: object): Fight => x as unknown as Fight;
   expect(rules.refuses(f(s), "a1", "f1")).toBe(null);
   const met = f(step(K, s, "grab:a0:f1").state);
-  for (const who of ["a1", "f2"]) expect(rules.refuses(met, who, "f1")?.text).toBe("One hand a turn. It has had its one.");
+  for (const who of ["a1", "f2"]) expect(rules.refuses(met, who, "f1")?.text).toBe("One hand a turn, and a hit counts. It has had its one.");
 });
 
 test("once a hand has done something and another nothing, the end of the turn says what becomes of that one, and only once", () => {
@@ -144,10 +141,28 @@ test("once a hand has done something and another nothing, the end of the turn sa
   expect(line(f(one), rules, null)).toBe(null);
 });
 
+test("what one hand holds is taken over both ways: brought to the hand that takes, and that hand brought to it", () => {
+  const s = board({ hand: ["handMeDown", "palm:4"], foes: [{ kind: "boom", acts: [] }], on: { a1: "f1" }, turn: 3 });
+  const over = keys(K, s).find((k) => k.startsWith("pass:a0:f1:a1")) as string;
+  expect(over).toBeDefined();
+  expect(pull(s, "a1", "a0")).toBe(over);
+  // It can hold that hand as well: the two lie side by side.
+  expect(taken(s as unknown as Fight, moves(s), "a0").moves.filter((m) => m.to === "a1").map((m) => m.key).sort()).toEqual(["grab:a0:a1", over]);
+  expect(does(s, over)).toBe("Takes it over");
+  expect(step(K, s, over).state.arms.find((a) => a.id === "a0")?.on).toBe("f1");
+  // On the ship itself it takes hold beside the other.
+  expect(pull(s, "a0", "f1")).toBe("grab:a0:f1");
+});
+
+test("where a hand can take over what another holds, and take hold of that hand too, each has its own name", () => {
+  const f = board({ hand: ["palm", "palm"], foes: ["boom"], on: { a1: "f1" } }) as unknown as Fight, it = (verb: Move["verb"]): string => called({ key: "", verb, who: "a0", to: "a1" }, f, rules);
+  expect([it("pass"), it("grab")]).toEqual(["Take it over", "Hold this hand"]);
+});
+
 test("what a hand takes hold of is named before it is let go: a hand, a ship, a container", () => {
   const s = board({ hand: ["palm", "palm"], foes: [{ kind: "picket" }], crates: 1, turn: 3 }), f = s as unknown as Fight;
   const says = (key: string): string => effect(moveOf(key) as Move, f, rules.tries(f, key), null, rules);
-  for (const [to, words] of [["f1", /^(Holds|Catches)/], ["c0", /^Holds the container$/], ["a1", /^Holds the hand$/]] as const) { const key = `grab:a0:${to}`; if (keys(K, s).includes(key)) expect(says(key)).toMatch(words); else expect(to).toBe("a1"); }
+  for (const [to, words] of [["f1", /^(Holds|Catches)/], ["c0", /^Holds the container$/], ["a1", /^Holds this hand$/]] as const) { const key = `grab:a0:${to}`; if (keys(K, s).includes(key)) expect(says(key)).toMatch(words); else expect(to).toBe("a1"); }
 });
 
 test("what is hers is counted as it is paid: a wreck in The Shy One twice", () => {

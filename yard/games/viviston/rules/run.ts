@@ -12,7 +12,7 @@ import type { FightAct, FightResult } from "./fight-door.ts";
 import { dealNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
 import { asked, choiceNo, daysCost, daysMore, eatOf, freeRacks, furtherable, grafted, healOf, joinedParts, relitAt, rulesOf, untold } from "./reckon.ts";
 import type { Hands } from "./run-verbs.ts";
-import { isShown, layGraveyard, layPort, layWrecks, show, shownAt, somebody, strangers } from "./stock.ts";
+import { anySignal, isShown, layGraveyard, layPort, layWrecks, show, shownAt, somebody, strangers } from "./stock.ts";
 import type { Act, Ask, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Group, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Use, Way, Wreck } from "./types.ts";
 
 export type Run = {
@@ -395,13 +395,7 @@ class Work {
   /** The signal that was promised in an act before, or one this run has not shown; null when none is left for this act. */
   nextSignal(): string | null {
     const { s, book } = this;
-    const due = s.promises.find((p) => p.act < s.act)?.id;
-    if (due !== undefined) return due;
-    const pool = Object.keys(book.signals).filter((id) => {
-      const e = book.signals[id] as Signal;
-      return !s.shown.signals.includes(id) && e.after === undefined && (e.acts ?? [s.act]).includes(s.act);
-    });
-    return pool.length > 0 ? pick(die(s.dice, "signals"), pool) : null;
+    return s.promises.find((p) => p.act < s.act)?.id ?? anySignal(book, s);
   }
 
   fightOver(over: "won" | "lost", result: FightResult): void {

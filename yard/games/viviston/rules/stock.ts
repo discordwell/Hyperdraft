@@ -53,6 +53,12 @@ export function somebody(book: Book, s: RunState): string | null {
 }
 export const strangers = (book: Book, s: RunState): string[] => Object.keys(book.people).filter((id) => book.people[id]?.tier === "plain" && !s.shown.people.includes(id));
 
+/** A signal this run has not shown, of those for the act she is in; null when none is left. One that follows from a choice is promised, and not dealt here. */
+export function anySignal(book: Book, s: RunState): string | null {
+  const pool = Object.keys(book.signals).filter((id) => book.signals[id]?.after === undefined && !s.shown.signals.includes(id) && (book.signals[id]?.acts ?? [s.act]).includes(s.act));
+  return pool.length > 0 ? pick(die(s.dice, "signals"), pool) : null;
+}
+
 const DEALS: readonly DealKind[] = ["part", "person", "surgery", "blood"];
 
 /** Every part that a port of an act may sell. */

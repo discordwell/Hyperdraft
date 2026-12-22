@@ -4,8 +4,10 @@ import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import type { Spot } from "../client/fight/arms-types.ts";
 import { beside } from "../client/fight/marks.ts";
 import { rules } from "../client/fight/rules.ts";
-import { type Ev, type Fight, moveOf } from "../client/fight/seam.ts";
-import type { Shown, Stage } from "../client/fight/stage.ts";
+import { type Ev, type Fight, type Move, moveOf } from "../client/fight/seam.ts";
+import type { Goes, Living, Shown, Stage } from "../client/fight/stage.ts";
+import { KINDS } from "../content/foes.ts";
+import { does } from "../client/fight/foretell.ts";
 import { keys, step } from "../fight/engine.ts";
 import type { Act } from "../fight/types.ts";
 import { K, board } from "./board.ts";
@@ -52,13 +54,16 @@ afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 /** The acts the board has asked for, and what stands in the yellow note. */
 let done: string[] = [], noted: string | null = null;
+const lit: number[] = [];
+/** What the bar over the page was told last. */
+let bar: { readonly now: Living; readonly goes: Goes } | null = null;
 /** Whether her body is still being made. */
 let coming = false;
 /** A board of the page's size, before it is shown anything. */
 function up(w = 1728, h = 934, phone = false): Stage {
   const k = w / 1728;
   const stage = new Made({ append: () => undefined, replaceChildren: () => undefined, querySelector: () => null } as unknown as HTMLElement, {
-    rules, calm: true, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: () => undefined, city: null,
+    rules, calm: true, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: () => undefined, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
     her: { place: (id: string) => (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4)) * k, y: 0.58 * h, r: 40 * k } : null), coming: () => coming, under: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [], paint: () => null, lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(w, h, phone ? 34 : 54, phone);
@@ -230,6 +235,121 @@ test("whom a ship is going for is marked, and two wrecks that drift side by side
   }
 });
 
+test("with a hand out that throws hands, the middle of a ship still means to hold it, and a throw has its own place beside it", async () => {
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const foes of [["picket"], ["boom", "picket", "monitor"]]) {
+    const stage = up(w, h, phone), s = board({ hand: ["giveAHand", "palm", "palm"], foes, turn: 3 }), legal = keys(K, s);
+    stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(legal) });
+    await opens(stage);
+    let clock = 0;
+    const draw = (): void => { for (let i = 0; i < 4; i++) frame?.((clock += 60)); }, at = (id: string): Spot => ({ ...(stage as unknown as { p(id: string): Spot }).p(id) });
+    draw();
+    for (let i = 1; i <= foes.length; i++) {
+      const bring = (to: Spot): readonly string[] => { done = []; const from = at("a1"); stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); stage.move({ ...to }); draw(); expect(clashes(), `${w}x${h}, ship ${i} of ${foes.length}`).toEqual([]); stage.up({ ...to }); draw(); return done; };
+      expect(legal).toContain(`throw:a1:f${i}`);
+      expect(bring(at(`f${i}`))).toEqual([`grab:a1:f${i}`]);
+      const from = at("a1"); stage.down(from); stage.move({ x: from.x + 20, y: from.y - 20 });
+      const side = { ...(stage.spot(moveOf(`throw:a1:f${i}`) as Move) as Spot) }; stage.cancel();
+      expect(side.x).toBeGreaterThan(0); expect(side.x).toBeLessThan(w);
+      expect(bring(side)).toEqual([`throw:a1:f${i}`]);
+    }
+    stage.dispose();
+  }
+});
+
+test("a hand that cannot take hold of a ship is not thrown at it from its middle either, and the middle says why", async () => {
+  const stage = up(), s = board({ hand: ["giveAHand", "palm"], foes: ["blockship", "ram"], turn: 3 }), legal = keys(K, s);
+  expect(legal).toContain("throw:a1:f2"); expect(legal).not.toContain("grab:a1:f2");
+  stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(legal) });
+  await opens(stage);
+  let clock = 0;
+  const draw = (): void => { for (let i = 0; i < 4; i++) frame?.((clock += 60)); }, at = (id: string): Spot => ({ ...(stage as unknown as { p(id: string): Spot }).p(id) });
+  draw(); done = []; noted = null;
+  const from = at("a1"), to = at("f2"); stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); stage.move(to); draw(); stage.up(to); draw();
+  expect(done).toEqual([]);
+  expect(noted).toMatch(/^No hand gets past it/);
+  stage.dispose();
+});
+
+test("a container in one hand is taken up also where the palm of another lies half over it", async () => {
+  const stage = up(), s = board({ hand: ["palm:3", "palm:3"], foes: ["boom"], crates: 1, on: { a0: "c0", a1: "f1" }, turn: 3 });
+  stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s)) });
+  await opens(stage);
+  frame?.(60);
+  const { home } = stage as unknown as { home: Map<string, Spot> }, c = home.get("c0") as Spot;
+  home.set("a1", { x: c.x + 24, y: c.y + 12 });
+  expect(stage.under(c)).toBe("c0");
+  expect(stage.under({ x: c.x + 24, y: c.y + 12 })).toBe("a1");
+  // The palm that holds it is still the palm.
+  expect(stage.under(home.get("a0") as Spot)).toBe("a0");
+  stage.dispose();
+});
+
+test("a hand that takes shots takes the shot, though its number lies on a container", async () => {
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+    const stage = up(w, h, phone), s = board({ hand: ["letterbox", "palm"], foes: [{ kind: "picket", acts: [{ t: "shot", n: 9, rib: 4 }] }], crates: 9, turn: 3 }), legal = keys(K, s);
+    expect(legal).toContain("grab:a0:xf1.0");
+    stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(legal) });
+    await opens(stage);
+    let clock = 0;
+    const draw = (): void => { for (let i = 0; i < 4; i++) frame?.((clock += 60)); }, seen = stage as unknown as { home: Map<string, Spot>; incoming: ReadonlyMap<string, Spot> };
+    draw();
+    const shot = { ...(seen.incoming.get("xf1.0") as Spot) }, from = { ...(seen.home.get("a0") as Spot) };
+    // Every place near its number, a container's own middle among them.
+    for (const [dx, dy] of [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14]] as const) {
+      done = [];
+      stage.down(from); stage.move({ x: (from.x + shot.x) / 2, y: (from.y + shot.y) / 2 }); draw();
+      const to = { x: shot.x + dx * (w / 1728), y: shot.y + dy * (w / 1728) };
+      seen.home.set("c0", to);
+      stage.move(to); stage.up(to); draw();
+      expect(done, `${w}x${h}, ${dx} ${dy}`).toEqual(["grab:a0:xf1.0"]);
+    }
+    // Any other hand takes the container there.
+    const palm = { ...(seen.home.get("a1") as Spot) }, box = { ...(seen.home.get("c8") as Spot) };
+    done = [];
+    stage.down(palm); stage.move({ x: (palm.x + box.x) / 2, y: (palm.y + box.y) / 2 }); draw(); stage.move(box); stage.up(box); draw();
+    expect(done, `${w}x${h}, the palm`).toEqual(["grab:a1:c8"]);
+    stage.dispose();
+  }
+});
+
+test("while something is dragged every mark stays where it was when the drag began", async () => {
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (let seed = 0; seed < 4; seed++) {
+    const stage = up(w, h, phone), s = board({ hand: ["letterbox", "palm:3", "palm:4", "palm"], foes: ["boom", "picket", "monitor"].map((kind, i) => ({ kind, acts: [{ t: "shot", n: 5 + i, rib: (seed + i) % 5 }] })), wounds: { [seed]: 6, [(seed + 2) % 5]: 8 }, crates: 6, on: { a1: "f1" }, turn: 3 });
+    stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s)) });
+    await opens(stage);
+    let clock = 0;
+    const seen = stage as unknown as { incoming: ReadonlyMap<string, Spot>; anchors: ReadonlyMap<string, Spot>; p(id: string): Spot }, draw = (): void => { for (let i = 0; i < 4; i++) frame?.((clock += 60)); };
+    const marks = (): Map<string, string> => new Map([...seen.incoming, ...seen.anchors].map(([id, q]) => [id, `${Math.round(q.x)},${Math.round(q.y)}`]));
+    draw();
+    const was = marks();
+    expect(was.size).toBeGreaterThan(4);
+    for (const who of ["a0", "a2", "c5"]) {
+      const from = { ...seen.p(who) };
+      stage.down(from);
+      for (const key of keys(K, s)) { const m = moveOf(key); if (m === null || m.who !== who || m.to === null) continue; const to = stage.spot(m); if (to === null) continue; stage.move({ ...to }); draw(); for (const [id, at] of marks()) if (was.has(id)) expect(`${id} ${at}`, `${w}x${h}, seed ${seed}, ${key}`).toBe(`${id} ${was.get(id)}`); }
+      stage.cancel(); stage.move(from); draw();
+    }
+    stage.dispose();
+  }
+});
+
+test("a light that goes out is told while the turn still plays", async () => {
+  lit.length = 0;
+  const stage = up(), before = board({ hand: ["palm"], foes: [{ kind: "picket", acts: [] }], turn: 12, lights: 9 }), done = step(K, before, "end"), at = (s: object): Fight => s as unknown as Fight;
+  const dark = (done.events as readonly Ev[]).find((e) => e.t === "dark");
+  expect(dark?.left).toBe(8);
+  stage.show({ see: at(before), next: at(before), played: null, clock: () => null, legal: new Set(keys(K, before)) });
+  await opens(stage);
+  frame?.(16);
+  let t = 0;
+  stage.show({ see: at(before), next: at(done.state), played: { n: 1, key: "end", events: done.events as readonly Ev[] }, clock: () => t, legal: new Set() });
+  frame?.(32);
+  for (let i = 3; i < 400 && lit.at(-1) === 9; i++) { t += 16; frame?.(i * 16); }
+  expect(lit).toEqual([9, 8]);
+  expect(stage.busy).toBe(true);
+  stage.dispose();
+});
+
 test("four hands on one wound, and it is hit again: what it comes to and each number has its own place", async () => {
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const n of [1, 2, 3, 4]) for (const rib of [0, 2, 4]) {
     const stage = up(w, h, phone), on = Object.fromEntries(Array.from({ length: n }, (_, i) => [`a${i}`, `w${rib}`]));
@@ -251,4 +371,94 @@ test("a note stands on no number while there is a place without one", () => {
   // Among nothing but numbers it says that there is no place.
   expect(beside(at, 187, 28, Array.from({ length: 400 }, (_, i) => ({ x: (i % 20) * 44, y: Math.floor(i / 20) * 20, r: 14 })), [], 8, page).clear).toBe(false);
   for (const q of numbers) expect(Math.hypot(Math.max(p.x - q.x, 0, q.x - p.x - 187), Math.max(p.y - q.y, 0, q.y - p.y - 28))).toBeGreaterThanOrEqual(q.r);
+});
+
+/** The board as it lies, opened and drawn. */
+async function lies(stage: Stage, s: object): Promise<void> {
+  const at = s as unknown as Fight;
+  stage.show({ see: at, next: at, played: null, clock: () => null, legal: new Set(keys(K, s as Parameters<typeof keys>[1])) });
+  await opens(stage);
+  for (let i = 1; i < 5; i++) frame?.(i * 16);
+}
+
+test("the turn a light is due has a sign at the ship and a number in the bar, until the ship is caught", async () => {
+  const at = (turn: number, on: Readonly<Record<string, string>> = {}) => board({ hand: ["palm:30"], foes: ["monitor"], turn, lights: 13, on }), stage = up();
+  let s = at(1);
+  for (let turn = 1; turn <= 3; turn++) {
+    await lies(stage, s);
+    expect(written.some((q) => q.s.startsWith("Puts out")), `turn ${turn}`).toBe(turn === 3);
+    expect(bar).toMatchObject({ now: { lights: 13 }, goes: turn === 3 ? { lights: 12 } : {} });
+    if (turn < 3) s = step(K, s, "end").state;
+  }
+  const held = keys(K, s).find((k) => /^grab:.*:f1$/.test(k)) as string;
+  await lies(stage, step(K, s, held).state);
+  expect(written.some((q) => q.s.startsWith("Puts out"))).toBe(false);
+  expect(bar?.goes.lights).toBeUndefined();
+  stage.dispose();
+});
+
+test("whatever a ship will do when the turn ends is on the board: a number, a ring on what it is for, or its sign", () => {
+  const seen = new Set<string>();
+  for (const kind of Object.keys(KINDS)) for (const hand of [["palm", "greatArm", "palm"], ["palm:20", "palm:20", "palm:20"]]) {
+    let s = board({ hand, deck: ["palm", "palm", "palm", "palm", "palm", "palm"], foes: [kind, "picket"], crates: 4, wounds: { 1: 4 }, blood: 70, lights: 30 });
+    for (let turn = 1; turn <= 8 && s.over === null; turn++) {
+      for (const key of [`grab:${s.arms[0]?.id}:f2`, `grab:${s.arms[1]?.id}:c0`, `grab:${s.arms[2]?.id}:w1`]) if (keys(K, s).includes(key)) s = step(K, s, key).state;
+      const f = s as unknown as Fight, end = rules.ends(f);
+      for (const foe of f.foes) for (const act of foe.acts) {
+        if (["none", "load"].includes(act.t) || (act.in ?? 0) > 0 || !does(foe, act, end, rules.caught(f, foe))) continue;
+        const number = act.t === "graze" || (act.rib !== undefined && act.n !== undefined), ring = act.id !== undefined || end.events.some((e) => e.t === "seize" && e.by === foe.id);
+        seen.add(act.t);
+        expect(number || ring || rules.notice(f, { ...foe, acts: [act] }, end) !== null, `${kind}, turn ${turn}: ${JSON.stringify(act)}`).toBe(true);
+      }
+      s = step(K, s, "end").state;
+    }
+  }
+  for (const t of ["shot", "graze", "light", "lift", "nurse", "tidy", "snuff", "seize", "leave"]) expect([...seen]).toContain(t);
+});
+
+test("what is hers now is what is paid if it is over when the turn ends: not the wreck that drifts, nor the thing a price leaves out", async () => {
+  const s = board({ hand: ["palm:9", "palm:9"], foes: [{ kind: "picket", hull: 90, acts: [] }], crates: 3, things: [{ kind: "wreck", of: "boom", n: 9 }], on: { a0: "c2", a1: "k1" }, turn: 2 }), f = s as unknown as Fight, of = (people: readonly string[], on: Readonly<Record<string, string>>): readonly string[] => { const it = board({ hand: ["palm:9", "palm:9"], foes: [{ kind: "picket", hull: 90, acts: [] }], crates: 3, things: [{ kind: "wreck", of: "boom", n: 9 }], on, turn: 2, people }); return rules.keeps(rules.paid(it as unknown as Fight)); };
+  const wreck = f.things.find((q) => q.kind === "wreck")?.id as string;
+  expect(of([], { a1: wreck })).toEqual(["c0", "c1", "c2", wreck]);
+  expect(of([], {})).toEqual(["c0", "c1", "c2"]);
+  // Fatoumata: the smallest thing in her hands does not pay.
+  expect(of(["fatoumata"], { a0: "c2", a1: wreck })).toHaveLength(3);
+  const stage = up(), with_ = board({ hand: ["palm:9", "palm:9"], foes: [{ kind: "picket", hull: 90, acts: [] }], crates: 3, things: [{ kind: "wreck", of: "boom", n: 9 }], on: { a0: "c2", a1: wreck }, turn: 2, people: ["fatoumata"] });
+  await lies(stage, with_);
+  frame?.(200);
+  expect(written.filter((q) => q.s === "not paid")).toHaveLength(1);
+  stage.dispose();
+});
+
+test("a container that is thrown is gone from the bar with the throw, and while it is aimed the bar says so", async () => {
+  const s = board({ hand: ["palm:9"], foes: [{ kind: "picket", hull: 90, acts: [] }], crates: 3, on: { a0: "c2" }, turn: 2 }), stage = up(), key = keys(K, s).find((k) => k.startsWith("throw:c2:")) as string;
+  await lies(stage, s);
+  expect(bar?.now.containers).toBe(3);
+  const spots = stage as unknown as { p(id: string): Spot }; stage.down({ ...spots.p("c2") }); stage.move({ ...spots.p("f1") }); frame?.(100); frame?.(116);
+  expect(bar).toMatchObject({ now: { containers: 3 }, goes: { containers: 2 } });
+  stage.cancel();
+  await lies(stage, step(K, s, key).state);
+  expect(bar?.now.containers).toBe(2);
+  expect(bar?.goes.containers).toBeUndefined();
+  stage.dispose();
+});
+
+test("a caught ship says from when it can be thrown, until it can", () => {
+  let s = board({ hand: ["palm:30"], foes: [{ kind: "picket", hull: 200, acts: [] }, { kind: "boom", hull: 200, acts: [] }], turn: 2 });
+  const says = (): boolean => rules.tell(s as unknown as Fight, "f1")?.now?.includes("It can be thrown from the next turn on.") === true, can = (): boolean => keys(K, s).some((k) => k.startsWith("throw:f1:"));
+  expect([says(), can()]).toEqual([false, false]);
+  s = step(K, s, "grab:a0:f1").state;
+  expect([says(), can()]).toEqual([true, false]);
+  s = step(K, s, "end").state;
+  expect([says(), can()]).toEqual([false, true]);
+});
+
+test("a hand is as bright while a ship is pointed at as it was before", async () => {
+  const s = board({ hand: ["palm:3", "palm:4"], foes: ["picket"], turn: 2 }), stage = up();
+  await lies(stage, s);
+  const names = (): number => written.filter((q) => q.s === "3" || q.s === "4").length, seen = stage as unknown as { p(id: string): Spot }, before = names();
+  stage.move({ ...seen.p("f1") });
+  frame?.(200); frame?.(216);
+  expect(names()).toBe(before);
+  stage.dispose();
 });

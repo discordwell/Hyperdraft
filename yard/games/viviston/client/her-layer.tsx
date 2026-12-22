@@ -134,7 +134,8 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
     const wait = setTimeout(() => {
       const it = maybe === null ? null : withMaybe(body, maybe);
       const parts = it?.parts ?? partsOf(body);
-      const close = it !== null && preview;
+      // Who goes home is shown on all of her: near by there would be only what hangs round it.
+      const close = it !== null && preview && maybe?.is !== "home";
       // The eye goes to her place at once, but to a part only when it is there to be looked at.
       if (!close) standAt(box, view);
       show(parts.map((p) => ({ ...p, ...(p.id === lit ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })), () => {
@@ -169,8 +170,11 @@ export function useTouch(on: boolean): void {
   }, [on]);
 }
 
-/** The tendon from what is pointed at to its place on her. */
-export function Tendon({ box }: { readonly box: DesignBox }): ReactNode {
+/**
+ * The tendon from what is pointed at to its place on her. It lies behind everything that is written, and ends where she
+ * is seen: `band`, the heights between which that is, in the page's own pixels.
+ */
+export function Tendon({ box, band }: { readonly box: DesignBox; readonly band?: Stand["band"] }): ReactNode {
   const { el, maybe, lit } = usePoint();
   const path = useRef<SVGPathElement>(null);
   const shade = useRef<SVGPathElement>(null);
@@ -181,7 +185,10 @@ export function Tendon({ box }: { readonly box: DesignBox }): ReactNode {
     const t0 = performance.now();
     const draw = (): void => {
       frame = requestAnimationFrame(draw);
-      const at = part === null ? null : placeOf(part);
+      const found = part === null ? null : placeOf(part);
+      // Of a part looked at close, the place where it is rooted may be out of the picture: then its middle is meant.
+      const [top, bottom] = (band ?? [0, box.size.h]).map((y) => y * box.scale + box.offset.y) as [number, number];
+      const at = found === null || (found.y >= top && found.y <= bottom) ? found : { ...found, x: Math.max(innerWidth * 0.2, Math.min(innerWidth * 0.8, found.x)), y: (top + bottom) / 2 };
       if (at === null || !el.isConnected) return void [path, shade].forEach((p) => p.current?.setAttribute("d", ""));
       const r = el.getBoundingClientRect();
       const grown = Math.min(1, (performance.now() - t0) / 260);
@@ -193,7 +200,7 @@ export function Tendon({ box }: { readonly box: DesignBox }): ReactNode {
     };
     draw();
     return () => cancelAnimationFrame(frame);
-  }, [el, part]);
+  }, [el, part, band?.[0], band?.[1], box]);
   if (el === null || part === null) return null;
   // The page is drawn larger or smaller than the window: the tendon is reckoned in the window's pixels.
   return <svg className="hf-tendon" aria-hidden="true"><g transform={`scale(${1 / box.scale}) translate(${-box.offset.x} ${-box.offset.y})`}><path ref={shade} className="shade" /><path ref={path} className="cord" /></g></svg>;

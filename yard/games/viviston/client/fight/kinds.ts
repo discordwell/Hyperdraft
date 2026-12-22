@@ -3,6 +3,7 @@
 
 import type { Spot } from "./arms-types.ts";
 import { C, drop, fold, font, write } from "./ink.ts";
+import type { Mark } from "./marks.ts";
 import type { Fight, Foe } from "./seam.ts";
 
 /** Where the board has things, and how large. */
@@ -96,12 +97,18 @@ export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: strin
   if (by !== null) write(t, `Sent by ${by}`, p.x, y + 1.25 * px, px, C.lamp, "center", "sans", 400);
 }
 
-/** What a ship forbids or does all this turn, on a sign beside it: nothing that comes at her when the turn ends. */
-export function sign(t: CanvasRenderingContext2D, f: Foe, text: string, phone: boolean, e: Eye): void {
-  const { z } = e, p = e.p(f.id), px = phone ? 12 : 18 * z, lines = fold(t, text, (phone ? 120 : 176 * z), px, "serif", 700), h = (lines.length * 1.18 + 0.8) * px;
+/** Where a sign stands: its corner and its size. */
+export type Plate = Spot & { readonly w: number; readonly h: number };
+/** What a ship forbids or does without a number, on a sign beside it: where it lies on nothing of `read`, or `had`, where it stood. Where that is. */
+export function sign(t: CanvasRenderingContext2D, f: Foe, text: string, phone: boolean, e: Eye, read: readonly Mark[], page: { readonly top: number; readonly right: number }, had: Plate | null): Plate {
+  const { z } = e, p = e.p(f.id), r = e.r(f.id), px = phone ? 12 : 18 * z, lines = fold(t, text, (phone ? 120 : 176 * z), px, "serif", 700), h = (lines.length * 1.18 + 0.8) * px;
   t.font = font(px);
+  const w = Math.max(...lines.map((q) => t.measureText(q).width)) + 1.5 * px, right = p.x + r + 26 * z, left = p.x - r - 26 * z - w, mid = p.x - w / 2, y = p.y - r * 0.3 - h / 2;
   // The long ship has its windows beside it: its sign hangs over its bow.
-  const long = f.kind === "everythingInItsPlace", x = long ? p.x - 60 * z : p.x + e.r(f.id) + 26 * z, y = long ? p.y - 82 * z - h : p.y - e.r(f.id) * 0.3 - h / 2, w = Math.max(...lines.map((q) => t.measureText(q).width)) + 1.5 * px;
-  t.fillStyle = "rgba(13,23,25,.86)"; t.strokeStyle = C.lamp; t.lineWidth = 1.8 * z; t.beginPath(); t.roundRect(x, y, w, h, 3 * z); t.fill(); t.stroke();
-  lines.forEach((q, i) => write(t, q, x + w / 2, y + (0.98 + 1.18 * i) * px, px, C.lamp));
+  const free = f.kind === "everythingInItsPlace" ? [{ x: p.x - 60 * z, y: p.y - 82 * z - h }] : [{ x: right, y }, { x: right, y: y + r }, { x: left, y }, { x: left, y: y + r }, { x: mid, y: p.y + r + 46 * z }, { x: mid, y: p.y - r - 24 * z - h }, { x: right, y: y + 2 * r }, { x: left, y: y + 2 * r }, { x: mid, y: p.y + r + 100 * z }];
+  const bad = (q: Spot, i: number): number => i + 1000 * (Math.max(0, 8 - q.x) + Math.max(0, q.x + w - page.right + 8) + Math.max(0, page.top + 4 - q.y)) + read.reduce((n, m) => { const into = m.r + 3 * z - Math.hypot(Math.max(q.x - m.x, 0, m.x - q.x - w), Math.max(q.y - m.y, 0, m.y - q.y - h)); return n + (into > 0 ? 100 + into * into : 0); }, 0);
+  const at = had ?? free.map((q, i) => ({ q, n: bad(q, i) })).reduce((a, b) => (b.n < a.n ? b : a)).q;
+  t.fillStyle = "rgba(13,23,25,.86)"; t.strokeStyle = C.lamp; t.lineWidth = 1.8 * z; t.beginPath(); t.roundRect(at.x, at.y, w, h, 3 * z); t.fill(); t.stroke();
+  lines.forEach((q, i) => write(t, q, at.x + w / 2, at.y + (0.98 + 1.18 * i) * px, px, C.lamp));
+  return { x: at.x, y: at.y, w, h };
 }

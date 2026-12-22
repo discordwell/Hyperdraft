@@ -16,6 +16,7 @@ export const TITLE_WORDS = {
   regular: { title: "Regular", line: "The Orders hit more softly." },
   hard: { title: "Hard", line: "The game as it is meant. Everything counts." },
   go: { title: "Continue", line: "Go on with the run you left." },
+  waits: (hard: boolean, act: number, day: number): string => `${hard ? "Hard" : "Regular"}, act ${act}, day ${day}`,
   wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
   settings: { title: "Settings", line: "Speed, motion and sound." },
   sure: "You have a run under way. Start over?",
@@ -37,6 +38,7 @@ export const BAR = {
   sound: { on: { title: "Sound is on", line: "Press for silence." }, off: { title: "Sound is off", line: "Press to hear her." } },
   settings: { title: "Settings", line: "Speed, motion and sound." },
   rack: { container: "A container", nothing: "A free rack" },
+  more: (n: number): string => `${n} more aboard`,
 } as const;
 
 export const UNDO = { word: "Undo", yet: "Nothing to undo", kept: "You saw something new", can: { title: "Undo", line: "Takes back the last thing you did." } } as const;
@@ -64,6 +66,8 @@ export const STOPS: Readonly<Record<StopKind, { readonly name: string; readonly 
   signal: { name: "A signal", line: "Somebody is calling." },
   boss: { name: "The blockade", line: "The way out of these waters." },
 };
+/** The last stop of each act, by its own name. */
+export const LAST_STOP = [{ name: "The gate", line: "The way out of the Lanes." }, { name: "The gun", line: "The way out of the Ring." }, { name: "Our berth", line: "Somebody's parked on it." }] as const;
 
 export const CHART = {
   act: ["The Lanes", "The Ring", "The Roads"],
@@ -111,13 +115,16 @@ export const FURTHER = {
   title: "What grows further?", ways: "Which way?", own: "Our own way", metal: "The metal's way",
   pays: (d: number, price: number): string => [d > 0 ? days(d) : "", price > 0 ? boxes(price) : ""].filter((x) => x !== "").join(" and "),
 } as const;
-export const HOME = { title: "Who goes home?", frees: "A rack comes free.", start: "Was here from the start: no rack comes free.", bye: "Goodbye" } as const;
+export const HOME = { title: "Who goes home?", frees: "One that joined us on the way leaves its rack free. The ones from the start never had a rack.", bye: "Goodbye" } as const;
 export const LIFEBOAT = { title: "A lifeboat", yes: "Come aboard", next: "Hear the next one", last: "Leave them the boat", behind: (n: number): string => (n === 0 ? "Nobody is behind this one" : `${n} still behind`) } as const;
 export const PORT = {
   title: "A port", leave: "Cast off",
   wants: (n: number, for_: DealKind): string => `wants ${boxes(n)} for ${{ part: "a part", person: "a passage", surgery: "a day's work", blood: "blood" }[for_]}`,
-  home: { title: "Somebody goes home", wants: "wants nothing for it", name: "One part leaves", line: "It goes ashore for good, and its rack is free. Once." },
-  surgery: "One part grows further", surgeryIs: "Whichever we say, one of its two ways.", blood: (n: number): string => `+${n} blood`, bloodIs: (to: number, most: number): string => `That makes ${to} of ${most}.`,
+  /** What came of a deal that is done. */
+  done: { part: "Paid. It joined us.", person: "Paid. Came aboard.", surgery: "Paid.", blood: "Paid." } satisfies Readonly<Record<DealKind, string>>,
+  home: { title: "Somebody goes home", wants: "wants nothing for it", done: "Done.", name: "One part leaves", line: "It goes ashore for good. If it had a rack, that is free then. Once.", gone: { name: "One part left", line: "It went ashore for good. Nobody else goes here." } },
+  surgery: "One part grows further", surgeryIs: "Whichever we say, one of its two ways.", surgeryGone: { name: "One part grew further", line: "It's sore, and rather pleased with itself." },
+  blood: (n: number): string => (n > 0 ? `+${n} blood` : "Blood"), bloodIs: (to: number, most: number): string => `That makes ${to} of ${most}.`, bloodFull: (n: number): string => `As much as ${n}, for somebody who lacks it.`, bloodGone: "They gave what they had, and sat down for a bit.",
 } as const;
 export const QUIET = {
   title: "Quiet water", costs: (d: number): string => `takes ${days(d)}`,
@@ -126,6 +133,7 @@ export const QUIET = {
 export const GRAVES = {
   title: "A graveyard", held: (held: number, all: number): string => `${held} of ${all} hands full`, done: "Take them", nothing: "Take nothing", lift: "Lift", down: "Put down",
   overboard: (n: number): string => `${n === 1 ? "one thing goes" : `${n} things go`} overboard for it`,
+  behind: (n: number): string => `${boxes(n)} ${n === 1 ? "stays" : "stay"} here: no rack is free`,
 } as const;
 export const SIGNAL = { leave: "Go on" } as const;
 export const SEAM = {
@@ -144,6 +152,7 @@ export const PAIR = { now: "Now", own: "Grown our way", metal: "Grown the metal'
 export const FIGHT = { end: { title: "End the turn", line: "Then they do what they said they would." }, note: "A plain stand-in: the real fight goes here." } as const;
 export const SAID = {
   blood: (n: number): string => (n > 0 ? `${n} blood back` : `${-n} blood lost`),
+  behind: (n: number): string => `${boxes(n)} found no rack. We left ${n === 1 ? "it" : "them"} where somebody will find ${n === 1 ? "it" : "them"}.`,
   containers: (n: number): string => (n > 0 ? `${boxes(n)} taken on` : `${boxes(-n)} gone`),
   days: (n: number): string => `${days(n)} went by`, relit: (n: number): string => `${lights(n)} came on again for what we carry`,
   joined: (name: string): string => `${name} joined`, home: (name: string): string => `${name} went home`, overboard: (name: string): string => `${name} went overboard`, furthered: (name: string): string => `${name} grew further`,

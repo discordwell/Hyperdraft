@@ -6,7 +6,7 @@ import type { CardOffer } from "../rules/types.ts";
 import type { Maybe } from "./her.ts";
 
 /** What a press would leave, as the bar shows it. */
-export type Will = { readonly blood?: number; readonly containers?: number; readonly lights?: number; readonly day?: number; readonly rack?: "take" | "free"; /** The rack whose thing goes overboard. */ readonly goes?: number };
+export type Will = { readonly blood?: number; readonly containers?: number; readonly lights?: number; readonly day?: number; readonly rack?: "take" | "free"; /** How many racks she has then, and how much blood she can hold. */ readonly racks?: number; readonly bloodMax?: number; /** The rack whose thing goes overboard. */ readonly goes?: number };
 export type Pointing = {
   readonly maybe: Maybe | null;
   readonly will: Will | null;
@@ -16,8 +16,8 @@ export type Pointing = {
   readonly el: HTMLElement | null;
   /** Pointed at on her own body, at this place of the window: its card shows there. */
   readonly on: { readonly part: string; readonly x: number; readonly y: number } | null;
-  /** A part drawn small whose whole card shows beside it. */
-  readonly peek: { readonly card: CardOffer; readonly el: HTMLElement } | null;
+  /** A part drawn small, or a part or a person only named, whose whole card shows beside it. */
+  readonly peek: { readonly card: CardOffer | null; readonly who?: string; readonly el: HTMLElement } | null;
   /** The part pointed at, whose two ways further are read beside it. */
   readonly card: CardOffer | null;
 };

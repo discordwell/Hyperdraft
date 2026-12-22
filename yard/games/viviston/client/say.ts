@@ -12,11 +12,17 @@ import { ALSO, DELIVERED, ENDINGS, LAST, SEAMS } from "../story/seams.ts";
 import type { Signal } from "../story/signals.ts";
 import { SIGNALS } from "../story/signals.ts";
 import type { PageEvent } from "./engine.ts";
+import { SAID } from "./words.ts";
 
 export const beginWords: Readonly<Record<string, string>> = BEGIN_WORDS;
 
 const plain = (id: string): string => id.charAt(0).toUpperCase() + id.slice(1);
 const wentHome = (obs: Observation): boolean => obs.story.some((l) => l.what === "home");
+
+/** Who comes back at a signal that has no painting of its own: their photograph, or the first time we met them. */
+const AGAIN: Readonly<Record<string, string>> = { maudBack: "face/maud", wilfWrites: "face/wilf", wilfBack: "face/wilf", usherAgain: "log/usher", usherLast: "face/usher" } satisfies Partial<Record<keyof typeof SIGNALS, string>>;
+/** Where a signal's picture may be, the best place first. */
+export const picturesOf = (id: string): readonly string[] => [`log/${id}`, ...(AGAIN[id] === undefined ? [] : [AGAIN[id]])];
 
 /** The signal's name, its picture in words, what we say of it, and what each choice is called. */
 export function signalWords(id: string, obs: Observation): { readonly name: string; readonly picture: string; readonly says: readonly string[]; choice(id: string): string } {
@@ -116,6 +122,9 @@ function moments(events: readonly PageEvent[], act: Act, now: Observation): Mome
 export function answer(events: readonly PageEvent[], act: Act, now: Observation, before: Observation, told: ReadonlySet<string>): string | null {
   const own = act.do === "choose" && "at" in before.page && before.page.at === "signal" ? thenOf(before.page.id, act.id) : null;
   if (own !== null) return own;
+  // Containers she had and has not any more come before anything she might say of them.
+  const behind = events.find((e) => e.e === "behind");
+  if (behind?.e === "behind") return SAID.behind(behind.n);
   for (const m of moments(events, act, now)) for (const line of SHE_SAYS[m]) if (!told.has(line)) return line;
   return null;
 }

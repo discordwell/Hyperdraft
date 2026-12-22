@@ -13,8 +13,10 @@ export function taken(f: Fight, all: readonly Move[], id: string): Taken {
   // Of a hand that is held only itself is handed on: what it does, it does when it is pulled at itself.
   const theirs = load.flatMap((x) => all.filter((m) => m.who === x && (m.verb === "pass" ? by === undefined || m.key.endsWith(`:${by.id}`) : pressed === undefined || handOf(f, x) === undefined)));
   const own = by === undefined ? [] : all.filter((m) => m.who === by.id && (pressed !== undefined || m.verb === "drop" || m.verb === "use"));
+  // Taking over goes both ways: what is held is brought to the hand that takes it, or that hand to the one that holds it (asked for so by the lead, 2026-12-22).
+  const takes = pressed === undefined ? [] : all.flatMap((m): Move[] => { const from = m.verb === "pass" && m.to === pressed.id ? m.key.split(":")[3] : undefined; return from === undefined ? [] : [{ key: m.key, verb: m.verb, who: pressed.id, to: from }]; });
   const moves: Move[] = [];
-  for (const m of [...theirs, ...own]) if (!moves.some((q) => q.verb === m.verb && q.to === m.to)) moves.push(m);
+  for (const m of [...theirs, ...own, ...takes]) if (!moves.some((q) => q.verb === m.verb && q.to === m.to)) moves.push(m);
   const comes = load.find((x) => thingOf(f, x) !== undefined || (foeOf(f, x) !== undefined && theirs.some((m) => m.who === x)));
   return { id: pressed === undefined ? id : (comes ?? id), hand: by?.id ?? null, load: pressed === undefined ? id : (load.find((x) => thingOf(f, x) !== undefined || foeOf(f, x) !== undefined) ?? null), moves };
 }
@@ -26,8 +28,8 @@ export function called(m: Move, f: Fight, rules: Rules): string {
     case "throw": return a === undefined ? "Throw" : `Throw the ${rules.name(a)}`;
     case "strike": return "Hit";
     case "use": return a === undefined ? "Use" : `Use ${rules.name(a)}`;
-    case "pass": return "Hand it over";
-    default: return "Hold";
+    case "pass": return a === undefined ? "Hand it over" : "Take it over";
+    default: return handOf(f, m.to) === undefined ? "Hold" : "Hold this hand";
   }
 }
 
@@ -40,7 +42,7 @@ export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rul
   const was = m.to === null ? undefined : foeOf(before, m.to), is = m.to === null ? undefined : foeOf(it.state, m.to);
   const loses = (word: string): string => (was === undefined ? word : is === undefined ? `${word}: breaks it` : is.hull === was.hull ? word : `${word}: ${was.hull} to ${is.hull}`);
   switch (m.verb) {
-    case "throw": return loses("Throw");
+    case "throw": return loses(handOf(before, m.who) === undefined ? "Throw" : "Throws the hand");
     case "strike": return loses("Hit");
     case "use": return loses("Use");
     case "drop": return "Lets go";
@@ -52,7 +54,7 @@ export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rul
       if (m.to !== null && isWound(m.to) && end !== null) { const n = end.events.find((e) => e.t === "bleed" && e.rib === Number(m.to?.[1]))?.n ?? 0; return n > 0 ? `Holds: bleeds ${n}` : "Holds it shut"; }
       // What it takes hold of, by name: a hand and a ship can lie over each other (asked for so by the lead, 2026-12-22).
       const thing = m.to === null ? undefined : thingOf(before, m.to), kinds: Readonly<Record<string, string>> = { crate: "the container", wreck: "the wreck", shell: "the shell" };
-      return m.to !== null && handOf(before, m.to) !== undefined ? "Holds the hand" : `Holds ${kinds[thing?.kind ?? ""] ?? "it"}`;
+      return m.to === null ? "Holds" : handOf(before, m.to) !== undefined ? "Holds this hand" : handsOn(before, m.to).length > 0 ? "Holds it too" : `Holds ${kinds[thing?.kind ?? ""] ?? "it"}`;
     }
   }
 }

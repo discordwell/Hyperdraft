@@ -3,49 +3,55 @@
 import { tongue } from "../content/game.ts";
 import type { Observation } from "../rules/observe.ts";
 import type { CardOffer } from "../rules/types.ts";
-import { PartCard } from "./card.tsx";
+import type { ReactNode } from "react";
+import { useEffect } from "react";
+import { PartCard, PartFits, PartTile } from "./card.tsx";
 import { nameOf } from "./engine.ts";
-import { lineOf, waysOf } from "./face.ts";
+import { faceOf, lineOf, waysOf } from "./face.ts";
+import { fit, laid } from "./fit.ts";
 import { armPart, cardPart, personPart } from "./her.ts";
 import { Her, Tendon, useTouch, within } from "./her-layer.tsx";
 import { Face, Mark } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
 import { Water } from "./water.tsx";
 import { OnHer, Peeked, barOf, bodyOf, isPhone } from "./parts.tsx";
-import { fit } from "./pages.tsx";
-import { PartTile } from "./card.tsx";
+import { piles } from "./pages.tsx";
 import { point } from "./point.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { HER, PAIR } from "./words.ts";
 
-const lights = (part: string) => ({
-  "data-solid": "",
-  onPointerEnter: (e: { readonly currentTarget: HTMLElement }) => point.at({ lit: part, el: e.currentTarget }),
-  onPointerLeave: () => point.leave(),
-});
+/** A mark over her lights its part of her. No tendon goes there: it would lie across all of her. */
+const lights = (part: string) => ({ onPointerEnter: () => point.at({ lit: part }), onPointerLeave: () => point.leave() });
 
 export function HerPage(props: Props) {
   const { box, model, send } = props;
   const { obs, local } = model;
   useTouch(local.pair === null);
+  // What was pointed at on the page under this one is not on it.
+  useEffect(() => { point.leave(); return () => point.leave(); }, []);
   if (obs === null) return null;
   const phone = isPhone(box);
   const { w, h } = box.size;
-  const top = phone ? 178 : h * 0.55;
-  const size = fit(obs.deck.length, w - (phone ? 24 : 110), h - top - (phone ? 10 : 34), 1.02, phone ? 90 : 150, phone ? 5 : 10);
+  const top = phone ? 178 : h * 0.5;
+  const view = phone ? within(box, 48, top - 4) : within(box, 78, top - 12);
+  const gap = phone ? 5 : 10;
+  const of = piles([...obs.deck].sort((a, b) => order(a).localeCompare(order(b))));
+  const [across, down] = [w - (phone ? 24 : 110), h - top - (phone ? 10 : 24)];
+  const table = laid(phone ? [] : of.map((p) => faceOf(p.card)), across, down, gap);
+  const tile = fit(of.length, across, down, 1.02, phone ? 90 : 150, gap);
   const close = (): void => send({ kind: "local", msg: { m: "look", look: null } });
   return (
     <div className="hf hf-over-all" data-form={box.form ?? "desk"} data-page="her" data-act={obs.act} style={{ width: w, height: h, ["--bar" as string]: `${barOf(box)}px` }}>
       <Water place="her" act={obs.act} />
-      <Her {...bodyOf(obs)} size={box} view={phone ? within(box, 48, top - 4) : within(box, 78, top - 12)} />
-      <Tendon box={box} />
+      <Her {...bodyOf(obs)} size={box} view={view} />
+      <Tendon box={box} band={view.band} />
       <div className="hf-her-top">
         <h1>{HER.title}</h1><small>{HER.deck(obs.deck.length)}. {!phone && HER.hint}</small>
         <span className="hf-her-crew">{obs.people.map((p) => <Aboard key={p.id} id={p.id} size={phone ? 26 : 48} />)}{obs.arms.map((a, i) => (a === "plain" ? null : <Arm key={i} kind={a} i={i} size={phone ? 24 : 40} />))}</span>
         <button type="button" className="hf-plain" data-control="close" onClick={close}><Mark name="close" size={16} />{HER.close}</button>
       </div>
-      <div className="hf-many" style={{ top, gap: phone ? 5 : 10 }}>
-        {[...obs.deck].sort((a, b) => order(a).localeCompare(order(b))).map((c) => <TileOn key={c.uid} card={c} part={cardPart(c.uid)} w={size} send={send} />)}
+      <div className="hf-many" style={{ top, gap }}>
+        {of.map(({ card, n }) => <On key={card.uid} card={card} peek={table.size === 0} send={send}>{table.size > 0 ? <PartFits card={card} w={table.w} h={table.h} size={table.size} times={n} /> : <PartTile card={card} w={tile} times={n} />}</On>)}
       </div>
       <OnHer box={box} obs={obs} send={send} />
       <Peeked box={box} />
@@ -55,22 +61,22 @@ export function HerPage(props: Props) {
 }
 const order = (c: CardOffer): string => { const v = tongue.card(c.id, c.way); return `${{ start: 0, grown: 1, taken: 2 }[v.family]}${c.id}${c.level}`; };
 
-function TileOn({ card, part, w, send }: { readonly card: Observation["deck"][number]; readonly part: string; readonly w: number; readonly send: Props["send"] }) {
+function On({ card, peek, send, children }: { readonly card: Observation["deck"][number]; /** It is too small for its words. */ readonly peek: boolean; readonly send: Props["send"]; readonly children: ReactNode }) {
   return (
-    <span className="hf-tile-at" data-solid="" data-control="part" onPointerEnter={(e) => point.at({ lit: part, el: e.currentTarget, peek: { card, el: e.currentTarget } })} onPointerLeave={(e) => { if (e.pointerType !== "touch") point.leave(); }} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: card } }); }}>
-      <PartTile card={card} w={w} />
+    <span className="hf-tile-at" data-solid="" data-control="part" onPointerEnter={(e) => point.at({ lit: cardPart(card.uid), el: e.currentTarget, peek: peek ? { card, el: e.currentTarget } : null })} onPointerLeave={(e) => { if (e.pointerType !== "touch") point.leave(); }} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: card } }); }}>
+      {children}
     </span>
   );
 }
 function Aboard({ id, size }: { readonly id: string; readonly size: number }) {
   const tip = useTip({ title: nameOf(id), line: lineOf(id) });
   const on = lights(personPart(id));
-  return <span {...tip} data-solid="" onPointerEnter={(e) => { on.onPointerEnter(e); tip.onPointerEnter?.(e); }} onPointerLeave={(e) => { on.onPointerLeave(); tip.onPointerLeave?.(e); }}><Face id={id} size={size} /></span>;
+  return <span {...tip} data-solid="" onPointerEnter={(e) => { on.onPointerEnter(); tip.onPointerEnter?.(e); }} onPointerLeave={(e) => { on.onPointerLeave(); tip.onPointerLeave?.(e); }}><Face id={id} size={size} /></span>;
 }
 function Arm({ kind, i, size }: { readonly kind: string; readonly i: number; readonly size: number }) {
   const tip = useTip({ title: nameOf(kind), line: lineOf(kind) });
   const on = lights(armPart(i));
-  return <span className="hf-arm-mark" {...tip} data-solid="" onPointerEnter={(e) => { on.onPointerEnter(e); tip.onPointerEnter?.(e); }} onPointerLeave={(e) => { on.onPointerLeave(); tip.onPointerLeave?.(e); }}><Mark name="own" size={size} /></span>;
+  return <span className="hf-arm-mark" {...tip} data-solid="" onPointerEnter={(e) => { on.onPointerEnter(); tip.onPointerEnter?.(e); }} onPointerLeave={(e) => { on.onPointerLeave(); tip.onPointerLeave?.(e); }}><Mark name="own" size={size} /></span>;
 }
 
 /** A part as it is and as both ways would leave it, side by side. */

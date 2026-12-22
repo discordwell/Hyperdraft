@@ -20,6 +20,7 @@
     "test/foretell.test.ts",
     "test/record.test.ts",
     "test/hulls.test.ts",
+    "test/bar.test.ts",
     "players/retell.ts"
   ]
 }

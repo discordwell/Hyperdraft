@@ -14,7 +14,7 @@ import { rulesOf } from "../rules/reckon.ts";
 import type { CardInDeck, CardOffer, Place, RunState, StopKind } from "../rules/types.ts";
 import type { Made, Route, Step } from "../wiki/odds.ts";
 import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "../wiki/exact.ts";
-import { buried, layGraveyard, layPort, layWrecks, show, shownAt, sold, somebody } from "../rules/stock.ts";
+import { anySignal, buried, layGraveyard, layPort, layWrecks, show, shownAt, sold, somebody } from "../rules/stock.ts";
 import { BESIDE, lockedIn, poolOf, reckon, roll, turnsOf } from "../wiki/odds.ts";
 import { BEGIN_RULES, ENTRIES, PART_IDS, RULE_LIST, STOPS, entryAt, groupsWith, holdsBack, leadsTo, linesOf, lookUp, onlyWith } from "../wiki/pages.ts";
 import { RULES as LAW } from "../fight/engine.ts";
@@ -319,6 +319,11 @@ describe("the odds", () => {
           else if (kind === "quiet") for (const c of show(book, s, die(s.dice, "quiet"), shownAt(book, "quiet", "grown", null), rulesOf(book, s).grown)) note(c.id);
           else if (kind === "graveyard") for (const t of layGraveyard(book, s)) note(t.card?.id ?? null, t.hands <= numbers.start.arms);
           else if (kind === "lifeboat") for (let j = 0; j < numbers.lifeboat; j++) note(somebody(book, s));
+          else if (kind === "signal") {
+            const id = anySignal(book, s);
+            if (id !== null) s.shown.signals.push(id);
+            for (const g of book.signals[id ?? ""]?.choices.flatMap((c) => c.gain) ?? []) if (g.v === "card" || g.v === "gain") note(String(g["id"]));
+          }
           k++;
         }
       });
@@ -326,7 +331,7 @@ describe("the odds", () => {
     return out;
   };
 
-  // `WIKI_RUNS=40000` makes it the long check, some eight minutes: it prints the widest gap, which wiki/usual.ts keeps for the page.
+  // `WIKI_RUNS=40000` makes it the long check, some five minutes: it prints the widest gap, which wiki/usual.ts keeps for the page.
   it("are the ones the run deals, after every stop", { timeout: 1_800_000 }, () => {
     const runs = Number(process.env["WIKI_RUNS"] ?? 300), said = reckon(book, route, means), real = dealt(runs);
     const turns = turnsOf(route), counted = new Set<string>();

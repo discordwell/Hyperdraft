@@ -7,11 +7,14 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Fought } from "./engine.ts";
 import { FIGHT } from "./engine.ts";
+import { fighting } from "./bar.ts";
+import type { Living } from "./fight/board.tsx";
 import { Board, ms, useLifted } from "./fight/board.tsx";
 import { under } from "./her-layer.tsx";
 import { Mark } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
 import { Page, isPhone } from "./parts.tsx";
+import type { Will } from "./point.ts";
 import { FIGHT as WORDS } from "./words.ts";
 
 export type BoardProps = {
@@ -38,15 +41,16 @@ export function FightPage(props: Props) {
   const store = useStore();
   const end = useTip({ ...WORDS.end, key: "Space" });
   const [lifted, lift] = useLifted();
-  // The lights that burn now, as the board plays them: the row at the top goes by these while she fights.
-  const [lights, burn] = useState<number | null>(null);
+  // What the board shows at this moment, and what will be different when the turn ends: the bar goes by it while she fights.
+  // What her blood comes to is said large on the board, and would push the whole bar about.
+  const [live, tell] = useState<{ readonly now: Living; readonly goes: Will } | null>(null);
   const page = model.obs?.page;
   if (page === undefined || !("at" in page) || page.at !== "fight") return null;
   const next = model.newest?.page;
   const phone = isPhone(box);
   const { w, h } = box.size;
   return (
-    <Page {...props} model={lights === null ? model : { ...model, purse: { ...model.purse, lights } }} at="fight" stand={{ x: w * 0.5, y: h * (phone ? 0.54 : 0.57), w: w * 0.8 }} without="touch" bare hidden={lifted} foot={<ActionButton actionKey={`${FIGHT}end`} className="hf-go" control="end-turn" moveOn="end-turn" tip={end}>{WORDS.end.title}<Mark name="go" size={18} /></ActionButton>}>
+    <Page {...props} model={{ ...model, purse: fighting(model.purse, live?.now ?? null) }} {...(live === null ? {} : { goes: live.goes })} at="fight" stand={{ x: w * 0.5, y: h * (phone ? 0.54 : 0.57), w: w * 0.8 }} without="touch" bare hidden={lifted} foot={<ActionButton actionKey={`${FIGHT}end`} className="hf-go" control="end-turn" moveOn="end-turn" tip={end}>{WORDS.end.title}<Mark name="go" size={18} /></ActionButton>}>
       <Board
         see={page.fight}
         next={next !== undefined && "at" in next && next.at === "fight" ? next.fight : null}
@@ -58,7 +62,7 @@ export function FightPage(props: Props) {
         under={() => under().her.parentElement as HTMLElement}
         containers={page.at === "fight" ? model.obs?.containers ?? 0 : 0}
         lifted={lift}
-        lights={burn}
+        living={(now, { blood: _, ...goes }) => tell({ now, goes })}
       />
     </Page>
   );

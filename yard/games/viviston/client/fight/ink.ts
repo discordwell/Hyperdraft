@@ -67,8 +67,13 @@ export function whole(text: string, sizes: readonly { readonly px: number; reado
   for (let n = sentences.length - 1; n > 0; n--) { const some = lines(`${sentences.slice(0, n).join(" ")} \u2026`, px); if (some.length <= most) return { lines: some, px }; }
   return { lines: ["\u2026"], px };
 }
-/** The words under a hand, in sizes for a window 934 high. */
-export const UNDER = [{ px: 14.5, most: 3 }, { px: 13, most: 4 }, { px: 12, most: 5 }] as const;
+/**
+ * The words under a hand, in sizes for a window 934 high: as large as they fit whole between the middle of its name and the foot of the
+ * window, `room` below it. They are never cut (asked for so by the lead, 2026-12-22): rather small than half said.
+ */
+export const under = (room: number): readonly { readonly px: number; readonly most: number }[] => [14.5, 13, 12, 11, 10, 9.5, 9].map((px) => ({ px, most: Math.max(1, Math.floor((room - 6.5 - 1.43 * px) / (1.1 * px)) + 1) }));
+/** The room there is under a name on one line. */
+export const UNDER = under(96);
 
 /** A name under a hand, no wider than its place so that it never runs into the next one: smaller, or on more lines. `unit`: pixels for each px of these sizes. */
 export function named(g: CanvasRenderingContext2D, name: string, wide: number, sizes: readonly { readonly px: number; readonly most: number }[], unit: number): { readonly lines: readonly string[]; readonly px: number; readonly fits: boolean } {

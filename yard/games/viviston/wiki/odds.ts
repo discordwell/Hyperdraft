@@ -46,8 +46,8 @@ const rarityOf = (b: Lists, id: string): Shown | null => {
 export const partsOf = (b: Lists, family?: "taken" | "grown"): string[] => Object.keys(b.cards).filter((id) => rarityOf(b, id) !== null && b.cards[id]?.family !== "start" && (family === undefined || b.cards[id]?.family === family));
 export const peopleOf = (b: Lists): string[] => Object.keys(b.people).filter((id) => b.people[id]?.tier === "plain");
 export const groupsOf = (b: Lists, act: number, rank: Rank): string[] => Object.keys(b.groups).filter((id) => b.groups[id]?.act === act && b.groups[id]?.rank === rank);
-/** How often none, one, two or three of an act's fights lie beside the way in, where only some groups may stand (`soft`). Counted on 3,000 charts of the rules; test/wiki.test.ts draws some and compares. */
-export const BESIDE: readonly number[] = [0.334, 0.517, 0.139, 0.01];
+/** How often none, one, two or three of an act's fights lie beside the way in, where only some groups may stand (`soft`). Counted on 30,000 charts of the rules; test/wiki.test.ts draws some and compares. */
+export const BESIDE: readonly number[] = [0.337, 0.503, 0.152, 0.008];
 /** How many fights an act has, and how often. */
 const fightsIn = (b: Lists): readonly (readonly [n: number, p: number])[] => {
   const { stops, extra, more } = b.numbers, p = extra.includes("fight") ? more / extra.length : 0;
@@ -153,6 +153,34 @@ function softLater(b: Lists, soft: number, hard: number, first: boolean, later: 
   return out;
 }
 
+/** The signals that hand something over by name, a part or a person. Those that only follow from a choice at another are not counted anywhere here. */
+const namedBy = (b: Lists, id: string): string[] => Object.keys(b.signals).filter((s) => b.signals[s]?.after === undefined && b.signals[s]?.choices.some((c) => c.gain.some((g) => handsOver(g.v) && g["id"] === id)));
+const handsOver = (verb: string): boolean => verb === "card" || verb === "gain";
+/** The chance, after each stop, that none of these signals has come yet. None comes twice, and all that are left for an act are alike. */
+function unheard(b: Lists, turns: readonly Turn[], of: readonly string[]): number[] {
+  if (of.length === 0) return turns.map(() => 1);
+  // The others that come in the same acts are alike as well, so it is enough to follow how many of each kind were heard.
+  const acts = Array.from({ length: b.numbers.acts }, (_, i) => i + 1), kinds = new Map<string, number>();
+  for (const s of Object.keys(b.signals).filter((x) => b.signals[x]?.after === undefined && !of.includes(x))) {
+    const when = acts.filter((a) => signalsOf(b, a).includes(s)).join();
+    kinds.set(when, (kinds.get(when) ?? 0) + 1);
+  }
+  let at = new Map([["", { heard: [...kinds].map(() => 0), p: 1 }]]);
+  return turns.map((t) => {
+    if (t.kind === "signal") {
+      const next: typeof at = new Map(), good = signalsOf(b, t.act).filter((s) => of.includes(s)).length;
+      const add = (heard: number[], p: number): void => void next.set(heard.join(), { heard, p: (next.get(heard.join())?.p ?? 0) + p });
+      for (const { heard, p } of at.values()) {
+        const left = [...kinds].map(([when, n], k) => (when.split(",").includes(String(t.act)) ? n - (heard[k] as number) : 0)), all = left.reduce((x, n) => x + n, good);
+        if (all === 0) add(heard, p);
+        left.forEach((n, k) => { if (n > 0) add(heard.map((h, j) => (j === k ? h + 1 : h)), (p * n) / all); });
+      }
+      at = next;
+    }
+    return [...at.values()].reduce((x, { p }) => x + p, 0);
+  });
+}
+
 export function reckon(b: Lists, route: Route, means: Means): Map<string, Chance> {
   const turns = turnsOf(route);
   const out = new Map<string, Chance>();
@@ -174,6 +202,7 @@ export function reckon(b: Lists, route: Route, means: Means): Map<string, Chance
 
   for (const id of partsOf(b)) {
     const seen: number[] = [], able: number[] = [];
+    const silent = unheard(b, turns, namedBy(b, id));
     let missed = 1, passed = 1;
     const unnamed = new Map<string, number>(), opens = new Set<number>();
     for (const [i, t] of turns.entries()) {
@@ -187,7 +216,7 @@ export function reckon(b: Lists, route: Route, means: Means): Map<string, Chance
       else if (t.kind === "quiet") p = 1 - (1 - (grown.get(id) ?? 0)) ** t.grow;
       missed *= 1 - p;
       passed *= 1 - (a ?? p);
-      let some = 1;
+      let some = silent[i] as number;
       const miss = (g: string): number => 1 - (fights.get(g)?.get(id) ?? 0);
       for (const [k, n] of unnamed) {
         const [act, r] = k.split(" ") as [string, Rank];
@@ -236,24 +265,9 @@ export function reckon(b: Lists, route: Route, means: Means): Map<string, Chance
   }
   for (const id of plain) out.set(id, people);
 
-  // Somebody only a signal brings: the signal has to be one of those she answers.
+  // Somebody only a signal brings.
   for (const id of Object.keys(b.people).filter((p) => b.people[p]?.tier === "signal")) {
-    const from = Object.keys(b.signals).filter((s) => b.signals[s]?.choices.some((c) => c.gain.some((g) => g.v === "gain" && g["id"] === id)));
-    const seen: number[] = [];
-    let miss = 1;
-    const heard = new Map<string, number>();
-    for (const t of turns) {
-      if (t.kind === "signal") {
-        const here = signalsOf(b, t.act);
-        const left = here.reduce((n, s) => n + 1 - (heard.get(s) ?? 0), 0);
-        for (const s of here) {
-          const p = (1 - (heard.get(s) ?? 0)) / Math.max(1, left);
-          if (from.includes(s)) miss *= 1 - Math.min(1, p / Math.max(1e-9, 1 - (heard.get(s) ?? 0)));
-        }
-        for (const s of here) heard.set(s, Math.min(1, (heard.get(s) ?? 0) + (1 - (heard.get(s) ?? 0)) / Math.max(1, left)));
-      }
-      seen.push(1 - miss);
-    }
+    const seen = unheard(b, turns, namedBy(b, id)).map((p) => 1 - p);
     out.set(id, { seen, able: seen });
   }
   return out;
@@ -357,7 +371,7 @@ export function roll(b: Lists, route: Route, means: Means, runs: number, seed = 
         const s = here[Math.floor(d() * here.length)];
         if (s !== undefined) {
           heard.add(s);
-          for (const c of b.signals[s]?.choices ?? []) for (const g of c.gain) if (g.v === "gain") note(String(g["id"]), true);
+          for (const c of b.signals[s]?.choices ?? []) for (const g of c.gain) if (handsOver(g.v)) note(String(g["id"]), true);
         }
       }
     });

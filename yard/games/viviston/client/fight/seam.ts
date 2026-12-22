@@ -35,11 +35,15 @@ export interface Rules {
   front(f: Fight, rib: number): string | null;
   /** The things she would keep if it ended so. */
   keeps(f: Fight): readonly string[];
+  /** The fight as it is paid if it is over when this turn ends, as things lie. */
+  paid(f: Fight): Fight;
   /** How often such a thing is paid: a wreck in The Shy One twice, a bundle for each in it. */
   pays(f: Fight, id: string): number;
   /** How a hand looks: a name in the ship's `KINDS`, and whether it is taken metal. */
   looks(hand: Hand): { readonly looks: string; readonly metal: boolean };
   name(hand: Hand): string;
+  /** The grip it has when it comes. */
+  fresh(hand: Hand): number;
   /** What the way it has grown is called; null: it has not grown further. */
   grown(hand: Hand): string | null;
   /** Where a hand's own picture is, as `part/palm`: the one on its card. */
@@ -48,8 +52,8 @@ export interface Rules {
   took(f: Fight, by: string): string;
   /** Who a foe is. */
   who(kind: string): string;
-  /** What a ship forbids or does all this turn, in its own words, and what does not come at her when the turn ends; null: nothing. */
-  notice(f: Fight, foe: Foe): string | null;
+  /** What a ship forbids or does all this turn, and what it does at `end` that nothing else on the board shows, in its own words; null: nothing. */
+  notice(f: Fight, foe: Foe, end: Tried | null): string | null;
   /** A hand's words, short enough to stand under it. */
   words(f: Fight, hand: Hand): string;
   /** How large a foe is, 1 an ordinary one. */

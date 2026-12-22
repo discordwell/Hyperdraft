@@ -69,7 +69,7 @@ export const ifEveryoneDidThat = foe({
 /** Can you fight without holding on? */
 export const handsToYourself = foe({
   act: 1, hull: 54, pull: 12, wreck: 12, parts: CARRIES.handsToYourself, frees: "ulla", n: { first: 6, big: 10, small: 6, prick: 3, more: 1, graze: 1 },
-  text: "Hands on it when the turn ends come away with a wound of {prick} each, unless it's caught. Each time, its needles grow by {more}. Scrapes us for {graze} a turn, even caught.",
+  text: "Hands on it when the turn ends come away with a wound of {prick} each, bleeding at once, unless it's caught. Each time, its needles grow by {more}. Scrapes us for {graze} a turn, even caught.",
   plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     return [...(turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)]), { t: "needles", n: n.prick + Number(f.memo["longer"] ?? 0) }, graze(n.graze)];
