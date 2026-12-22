@@ -142,7 +142,7 @@ export const QUIET = {
 } as const;
 export const GRAVES = {
   title: "A graveyard", held: (held: number, all: number): string => `${held} of ${all} hands full`, done: "Take them", nothing: "Take nothing", lift: "Lift", down: "Put down",
-  overboard: (n: number): string => `${n === 1 ? "one thing goes" : `${n} things go`} overboard for it`,
+  overboard: (n: number): string => `${n === 1 ? "one rack" : `${n} racks`} too few: you say what goes overboard`,
   behind: (n: number): string => `${boxes(n)} ${n === 1 ? "stays" : "stay"} here: no rack is free`,
 } as const;
 export const SIGNAL = { leave: "Go on", none: "Sail on" } as const;

@@ -425,7 +425,7 @@ export function GraveyardPage(props: Props) {
           </span>
         ))}
       </div>
-      {obs.racks.free > 0 && page.things.some((t) => t.card !== null) && <p className="hf-under-row"><Exchange obs={obs} room={{ open: true, why: null, overboard: false }} /></p>}
+      {obs.racks.free > 0 && page.overboard === 0 && page.things.some((t) => t.card !== null) && <p className="hf-under-row"><Exchange obs={obs} room={{ open: true, why: null, overboard: false }} /></p>}
     </Page>
   );
 }

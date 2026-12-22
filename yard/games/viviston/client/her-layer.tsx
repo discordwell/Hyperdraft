@@ -174,8 +174,8 @@ export function useTouch(on: boolean): void {
   }, [on]);
 }
 
-/** Whether a tendon goes up from here: its own edge is free, with no word over it, and the place is near enough that it does not lie across her. The part is lit in any case. */
-const reaches = (el: Element, r: DOMRect, x: number): boolean => el.querySelector(".hf-tag") === null && Math.abs(x - (r.left + r.right) / 2) < innerWidth * 0.22;
+/** Whether a tendon goes up from here: its own edge is free, with no word over it and no row of cards above (it came out in pieces between two rows: players five and six, 2026-12-22), and the place is near enough that it does not lie across her. The part is lit in any case. */
+const reaches = (el: Element, r: DOMRect, x: number): boolean => el.querySelector(".hf-tag") === null && Math.abs(x - (r.left + r.right) / 2) < innerWidth * 0.22 && ![...(el.closest(".hf-many")?.querySelectorAll(".hf-take") ?? [])].some((q) => q !== el && q.getBoundingClientRect().bottom <= r.top + 12);
 /**
  * The tendon from what is pointed at to its place on her. It lies behind everything that is written, and ends where she
  * is seen: `band`, the heights between which that is, in the page's own pixels.
