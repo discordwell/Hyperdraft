@@ -394,7 +394,7 @@ function Wiki({ wiki, game, page }: { wiki: WikiPayload; game?: GameModule; page
               </div>
             </section>
           )}
-          <footer>rules {wiki.rules_version}</footer>
+          <footer>{game?.credit && <p>{game.credit}</p>}rules {wiki.rules_version}</footer>
         </div>
       </div>
     </Drawn.Provider></Linked.Provider>

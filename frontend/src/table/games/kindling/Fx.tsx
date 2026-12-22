@@ -137,7 +137,7 @@ export function Fx() {
     if (!layer || !beat) return;
     const base = layer.getBoundingClientRect();
     const told = coming?.beats.length ?? beats.length;
-    const unit = parseFloat(getComputedStyle(layer).getPropertyValue('--u')) || 1;
+    const unit = (parseFloat(getComputedStyle(layer).getPropertyValue('--u')) || 1) * (base.width < base.height ? 0.46 : 1); // on a phone all is smaller
     const rect = (key: string): Point | null => {
       const r = el(key)?.getBoundingClientRect();
       return r && r.width ? { x: r.left - base.left + r.width / 2, y: r.top - base.top + r.height / 2, w: r.width, h: r.height } : null;

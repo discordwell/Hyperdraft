@@ -495,6 +495,7 @@ def _attacks_declared(game: Any, declarations: list) -> None:
         _happened("attack", sent=[[a.attacker_id, a.defending_player_id] for a in game.combat_manager.combat_state.attackers])
         _open_window(game, "after_attackers")
     else:
+        _did(game)
         _go(_cursor(game), "after_attackers")
 
 
@@ -504,6 +505,8 @@ def _blocks_declared(game: Any, declarations: list) -> None:
     _declare(game, "_declare_blockers_step", blocks=declarations)
     if declarations:
         _happened("block", blocks=[[b.blocker_id, b.blocking_attacker_id] for b in declarations])
+    else:
+        _did(game)
     _open_window(game, "divide")
 
 
