@@ -122,7 +122,7 @@ type Board = { readonly act: 1 | 2 | 3; readonly name: string; readonly open: Fi
 const BOARDS: readonly Board[] = [
   // The dogs open the run and the gate comes later, once there is a train to lose. Regression (two players' looks,
   // 2026-12-21): the run opened on the Yard Bull, whose Drag shuts the coupled carriages off from turn 1, so the first
-  // fight was lost by coupling at all. The dogs go for the back carriage, so one coupled there is bait.
+  // fight was lost by coupling at all. The dogs let a train stand before they go for its back (foes.ts `heeler`).
   { act: 1, name: "The Low Country", open: "a1_heelers", pool: "a1_gate", midpoint: "a1_rustlers", hard: "a1_inspector", boss: "a1_hangman" },
   { act: 2, name: "The Steerworks", open: "a2_gang", pool: "a2_committee", midpoint: "a2_repo", hard: null, boss: "a2_town" },
   { act: 3, name: "Over the Moon", open: "a3_outriders", pool: "a3_ties", midpoint: "a3_coyotes", hard: "a3_drovers", boss: "a3_devil" },

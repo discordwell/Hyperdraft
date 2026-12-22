@@ -7,7 +7,7 @@
 //   closes on the story's closing scene, and the next opens on its opening scene, as the story's seams list them
 //   (bible/story.ts `seams`: a1-close then a2-open, a2-close then a3-open).
 // - The chart's row scenes (content/map.ts; story 6.2 and 13, "To A1"; ask T7-scene-days): The First Switch on Act 1's
-//   row 2, and each act's midpoint (row 6) and late scene (row 10), each played as the train comes to its row, whatever
+//   row 1, before the first fight, and each act's midpoint (row 6) and late scene (row 10), each played as the train comes to its row, whatever
 //   stop it then takes. First One's Free (day 1.5) is not one: it is the run's opening choice after the first fight.
 
 import type { EnemyId, EndingSays, EndingSlot, Line, PersonDef, Speaker } from "../../../packages/core/src/index.ts";

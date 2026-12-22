@@ -26,8 +26,11 @@ export type Point = {
  */
 type Sort = { readonly rarity: Rarity; readonly n: number; readonly stands: ReadonlyMap<string, HeldThing>; readonly sets: readonly number[] };
 
-/** Sorts that one offer does not tell apart as things stand: how many they are, what each weighs in the pools it draws from, and the sets a taken one would turn. */
-type Lot = { readonly rarity: Rarity; readonly n: number; readonly weighs: ReadonlyMap<string, number>; readonly sets: readonly number[] };
+/**
+ * Sorts that one offer does not tell apart as things stand: how many they are, what each weighs in the pools it draws from,
+ * the sets a taken one would turn, and in which pools it comes to weigh something else once a thing of a set lies beside it.
+ */
+type Lot = { readonly rarity: Rarity; readonly n: number; readonly weighs: ReadonlyMap<string, number>; readonly sets: readonly number[]; readonly beside: ReadonlyMap<string, { readonly set: number; readonly weight: number }> };
 
 /** One way the run may stand so far, and how likely. Counts are by sort; one that marks nothing stays empty. */
 type Standing = {
@@ -297,10 +300,17 @@ export class Odds {
         }),
       );
       const sets = sort.sets.filter((i) => !s.turned[i]);
+      const beside = new Map(
+        [...weighs.keys()].flatMap((pool) => {
+          const { leans } = sort.stands.get(pool)!;
+          const set = leans?.beside === true ? this.sets.indexOf(leans.once) : -1;
+          return set < 0 || s.turned[set] === true ? [] : [[pool, { set, weight: leans!.weight }] as const];
+        }),
+      );
       const alone = k === MINE || this.owned || this.once;
       if (!alone && weighs.size === 0) return;
-      const key = alone ? `${k}` : `${sort.rarity}|${[...weighs].map(([pool, w]) => `${pool}*${w}`).join("|")}|${sets.join()}`;
-      lots.set(key, { rarity: sort.rarity, n: (lots.get(key)?.n ?? 0) + sort.n, weighs, sets });
+      const key = alone ? `${k}` : `${sort.rarity}|${[...weighs].map(([pool, w]) => `${pool}*${w}`).join("|")}|${sets.join()}|${[...beside].map(([pool, b]) => `${pool}~${b.set}*${b.weight}`).join("|")}`;
+      lots.set(key, { rarity: sort.rarity, n: (lots.get(key)?.n ?? 0) + sort.n, weighs, sets, beside });
     });
     return [...lots.values()];
   }
@@ -325,7 +335,11 @@ export class Odds {
   /** One thing drawn beside those already laid. */
   private draw(d: Place, lots: readonly Lot[], s: Standing, l: Laid, into: (l: Laid, lot: number) => void): void {
     const pool = this.plan.pools[d.pool]!;
-    const left = (gone: readonly number[]): number[] => lots.map((lot, k) => (k === MINE && d.other === true ? 0 : Math.max(0, lot.n - l.of[k]! - (gone[k] ?? 0)) * (lot.weighs.get(d.pool) ?? 0)));
+    const weighs = (lot: Lot): number => {
+      const by = lot.beside.get(d.pool);
+      return by !== undefined && lots.some((other, k) => l.of[k]! > 0 && other.sets.includes(by.set)) ? by.weight : (lot.weighs.get(d.pool) ?? 0);
+    };
+    const left = (gone: readonly number[]): number[] => lots.map((lot, k) => (k === MINE && d.other === true ? 0 : Math.max(0, lot.n - l.of[k]! - (gone[k] ?? 0)) * weighs(lot)));
     let has = left(pool.leaves === "owned" ? s.had : pool.leaves === "seen" ? s.shown : []);
     // Everything of it seen: what he has seen may come again.
     if (sum(has) <= 0 && pool.leaves === "seen") has = left([]);
@@ -388,7 +402,7 @@ export class Odds {
 }
 
 /** How a thing stands in a pool, for its key: two things that stand alike in every pool are drawn alike. A list of no acts is never, and no list is every act. */
-const place = (pool: string, h: HeldThing): string => `${pool}*${h.weight ?? 1}@${h.acts === undefined ? "every" : h.acts.join()}${h.leans === undefined ? "" : `~${h.leans.once}*${h.leans.weight}`}`;
+const place = (pool: string, h: HeldThing): string => `${pool}*${h.weight ?? 1}@${h.acts === undefined ? "every" : h.acts.join()}${h.leans === undefined ? "" : `~${h.leans.once}*${h.leans.weight}${h.leans.beside === true ? "+" : ""}`}`;
 
 /** Every offer a run may make: as it starts, at its stops, and of those who stand there. */
 const offersOf = (plan: RunPlan): readonly Offer[] => [...(plan.opens ?? []), ...plan.stops.flatMap((s) => s.offers ?? []), ...plan.acts.flatMap((a) => Object.values(a.who ?? {}).flatMap((all) => all.flatMap((w) => w.offers ?? [])))];

@@ -1,6 +1,7 @@
-// Plays Last Train's first fight in Chrome as a hand would, a picture at each step: the opening's pages, a card dragged
-// to a foe and one to a carriage each turn, a Highball once a carriage is coupled, the reward, and the map as far as the
-// next stop. A mouse in a window of 1728 by 934, or (--phone) a finger on a phone held sideways, 844 by 390. From yard/:
+// Plays Last Train's first fight in Chrome as a hand would, a picture at each step: the opening's pages, Buck's first
+// card taken, a card dragged to a foe and one to a carriage each turn, a Highball once a carriage is coupled, the reward,
+// and the map as far as the next stop. A mouse in a window of 1728 by 934, or (--phone) a finger on a phone held sideways,
+// 844 by 390. From yard/:
 //
 //   pnpm yard play --game last-train --port 4931                      build and serve; it stays up
 //   node games/last-train/tools/first-fight.ts --url http://127.0.0.1:4931/ --out /tmp/first-fight
@@ -141,7 +142,15 @@ for (let n = 1; (await at('[data-control="intro-continue"]')) !== null && n < 9;
   await press('[data-control="intro-continue"]');
   await rest(300);
 }
-await rest(400);
+// Buck's scene comes first, and the three cards he holds out: the first is taken, and the run goes on to the fight.
+for (let n = 1; (await at('[data-control="scene-continue"]')) !== null && n < 9; n++) {
+  await shot(`buck-${n}`);
+  await press('[data-control="scene-continue"]');
+  await rest(700);
+}
+await shot("bucks-cards");
+await press('[data-action-key^="mech:train:buck:"]');
+await rest(1200);
 await shot("fight-opens");
 
 let over = false;

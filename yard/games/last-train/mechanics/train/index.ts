@@ -1,8 +1,8 @@
 // The defining module, `train`: the units' functions as core's `Mechanic`. Its own work is the fight's state, the moments
 // the engine calls, and the acts a player takes inside a turn. Every member works on port.ts `ctxOf`.
 //
-// - `init`: each Berth's card is moved to the top of the draw pile, so the opening hand holds it (it may order the pile,
-//   never change it).
+// - `init`: each Berth's card, and the card Buck has just brought, is moved to the top of the draw pile, so the opening
+//   hand holds it (it may order the pile, never change it).
 // - `hooks.turnStart`: the turn's tally fresh, and what left with a foe that fell as the foes' turn ended.
 // - The draw (`draw`): the chassis's, less Long Siding's card, and the cards kept as the last turn ended (`next`). It is
 //   asked by every reader of the coming draw, so it writes nothing: `next` is spent after the draw.
@@ -53,8 +53,8 @@ function freshTrain(flatcars: number): TrainState {
   return { flatcars, cars: {}, holds: {}, heat: 0, drag: 0, boarders: {}, hook: [], aim: null, alight: {}, cows: {}, cab: 0, next: { draw: 0, energy: 0 }, built: 0, run: freshRun(), turn: freshTurn(), lastRun: {}, berthsDone: false };
 }
 
-/** Each Berth's card on top of the draw pile, the first flatcar's topmost (LN284): the pile's order changes, never its cards. */
-function berthsOnTop(es: EncSim, cards: readonly number[]): void {
+/** These cards on top of the draw pile, the first topmost (LN284): the pile's order changes, never its cards. */
+function onTop(es: EncSim, cards: readonly number[]): void {
   const pile = es.enc.piles.unseen;
   const top = cards.filter((uid) => pile.includes(uid as CardUid)) as CardUid[];
   if (top.length === 0) return;
@@ -130,7 +130,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
     const t = trainTuning(es.game);
     const r = run ?? trainRunInit(es.game, es.run);
     const s = freshTrain(fightFlatcars(t, r, portOf(es).fittings()));
-    berthsOnTop(es, berthsIn(es, s).map((b) => b.card));
+    onTop(es, [...berthsIn(es, s).map((b) => b.card), ...(r.brought === undefined ? [] : [r.brought])]);
     return s;
   },
   run: { init: trainRunInit, close: trainRunClose, carried: (game, r, fight, run) => trainCarried(game, r, fight?.s ?? null, run ?? null) },

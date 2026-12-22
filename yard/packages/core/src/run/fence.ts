@@ -16,7 +16,7 @@ import { endDay } from "./days.ts";
 import { onMap } from "./map.ts";
 import { spendOffDuty, topTier } from "./off-duty.ts";
 import type { RewardCard } from "./rewards.ts";
-import { fenceOnlyCards, foundTier, gainGold, giveRelic, offerTier, relicPool, rewardCards, rollRarity, shopOnlyCards } from "./rewards.ts";
+import { fenceOnlyCards, foundTier, gainGold, giveRelic, ofUse, offerTier, relicPool, rewardCards, rollRarity, shopOnlyCards } from "./rewards.ts";
 
 // Roll counters within the visit's stream: two per card (rarity, pick), then
 // the half-price picks, then the relics. A pick is a draw (rng.ts drawFrom):
@@ -47,7 +47,8 @@ function shelfCards(game: Game, run: RunState, key: RngKey, poolAt: (slot: numbe
   const eco = game.content.economy;
   const cards: FenceCard[] = [];
   for (let i = 0; i < count; i++) {
-    const left = poolAt(i).filter((c) => !cards.some((s) => s.offer.card === c.id));
+    const laid = cards.map((s) => s.offer.card);
+    const left = ofUse(game, deckCards(run), laid, poolAt(i).filter((c) => !laid.includes(c.id)));
     if (left.length === 0) continue;
     const rarity = rollRarity(odds, 0, rollBelow(run.seed, key, 2 * i, 10000));
     const ofRarity = left.filter((c) => c.rarity === rarity);

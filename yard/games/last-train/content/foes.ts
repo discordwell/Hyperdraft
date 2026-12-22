@@ -96,9 +96,16 @@ export const HARD: Readonly<Record<FoeKey, Foe>> = {
     name: "Yard Bull", act: 1, role: "regular", hp: 58, data: { at: "ahead" },
     cycle: [move("Swing the Lantern", "club", [hit(6)], 1), move("Shut the Gate", "club", [drag(1), hit(5)], 1), move("Bull Rush", "club", [hit(10)], 1)],
   },
+  // The first fight a run meets, so it gives a train time to stand. Each dog bites nothing on the move it catches up, one on
+  // turn 1 and the other on turn 2, and the back carriage is first bitten as turn 2 ends: a card laid on turn 1 has worked
+  // three times by then, and there is a turn to put another behind it. After that one of them goes for Daisy and one for
+  // the back every turn. Regression: a dog bit the back carriage on turn 1, so whatever was laid was gone at once, and the
+  // best way to play the fight was to throw it a card a turn and have no train (players/opening.ts measures it).
   heeler: {
-    name: "Heeler", act: 1, role: "regular", hp: 26, data: { at: "alongside" },
-    cycle: [move("Snap", "bite", [hit(6)], 1), move("Nip the Heels", "bite", [onCar(8, "car:rear")], 1)],
+    name: "Heeler", act: 1, role: "regular", hp: 34, data: { at: "alongside" },
+    waits: move("Snap", "bite", [hit(7)], 1),
+    first: move("Catch Up", null, [], 1),
+    cycle: [move("Nip the Heels", "bite", [onCar(8, "car:rear")], 1), move("Snap", "bite", [hit(7)], 1)],
   },
   rustler: {
     name: "Rustler", act: 1, role: "regular", hp: 30, data: { at: "aboard" },
