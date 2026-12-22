@@ -663,8 +663,11 @@ export type CageState = {
   opened?: readonly number[];
   /** Where the card being played lands, while a thing sends its aim elsewhere (cage/foes `reaches`): the card, and the things it lands on. Absent: where it was aimed. */
   lands?: { readonly card: number; readonly on: readonly number[] };
-  /** In a room one hand long (`CaseData.oneHand`), the trophies each rung shows, by content id, drawn as he walked in: none for a rung that pays another thing. */
-  oneHand?: { readonly trophies: readonly (readonly string[])[] };
+  /**
+   * In a room one hand long (`CaseData.oneHand`): the trophies each rung shows, by content id, drawn as he walked in (none
+   * for a rung that pays another thing), and the things a card of his has woken, by uid.
+   */
+  oneHand?: { readonly trophies: readonly (readonly string[])[]; readonly woken: number[] };
   /** The front gate's chain (`CaseData.gate`; A4 r3, cage/gate.ts): absent in any other room. */
   gate?: GateState;
   /**

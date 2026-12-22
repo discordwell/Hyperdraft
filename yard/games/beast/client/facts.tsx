@@ -110,6 +110,10 @@ function moveChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] 
   const uid = uidOf(x.uid);
   if (turn !== null && turn.ends.length > 0 && turn.ends.every((e) => e.caught.includes(uid))) return { unread: false, chips: [{ glyph: "cage", n: null, times: 1 }] };
   if (x.intentHidden === true) return { unread: true, chips: [] };
+  // What sleeps in a room one hand long, and what a harder one hits him for (one-hand.tsx `idleSign`).
+  const room = turn?.cage.oneHand;
+  const still = room?.asleep.includes(uid) === true ? "asleep" : room?.behind.includes(uid) === true ? "lost" : null;
+  if (still !== null) return { unread: false, chips: [{ glyph: still, n: null, times: 1 }] };
   const i = x.intent;
   if (i === null) return null;
   if (i.hesitate) return { unread: false, chips: [{ glyph: "lost", n: null, times: 1 }] };

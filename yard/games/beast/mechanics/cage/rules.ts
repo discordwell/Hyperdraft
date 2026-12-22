@@ -271,6 +271,8 @@ function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, frigh
   const met = meets(s, port, ctx, th, fright, own);
   const n = met - (fits - lands);
   if (n <= 0) return;
+  // What a card itself frightens wakes in a room one hand long; its noise wakes nothing (one-hand.ts).
+  if (own && how.most === undefined && s.oneHand !== undefined && !s.oneHand.woken.includes(uid)) s.oneHand.woken.push(uid);
   const took = th.left > 0 && lands > 0 ? port.loseNerve(uid, lands) : 0;
   const past = lands - took;
   const by = how.by ?? [];

@@ -37,7 +37,8 @@ import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from
 import { gameAt } from "./acts.ts";
 import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
-import { idles, sleeps } from "./one-hand.tsx";
+import { sleeps } from "./one-hand.tsx";
+import type { RoomNow } from "./one-hand.tsx";
 import { DOORMAN_READY, readyFor, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
@@ -93,7 +94,39 @@ export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly Ene
   const enc = encounterOf(pageObs(m));
   const v = m.view?.encounter ?? null;
   if (enc === null || v === null) return [];
-  return [...enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid)), ...cameIn(m)];
+  const woke = wokeNow(m);
+  return [...enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid)).map((e) => woke.get(e.uid as unknown as number) ?? e), ...cameIn(m)];
+}
+
+/**
+ * The sleepers of a one-hand room (mechanics/cage/one-hand.ts) that the card being played has woken so far, by uid, each as
+ * the step leaves it. They wake on the beat its Fright lands on them and not as the step ends: that is the moment worth
+ * seeing (asked for 2026-12-22). Its noise lands on sleepers too and wakes none, so who wakes is the newest observation's to say.
+ */
+function wokeNow(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, EnemyView> {
+  const page = pageObs(m);
+  const [enc, now] = [encounterOf(page), encounterOf(m.obs)];
+  const asleep = cageOf(page)?.oneHand?.asleep ?? [];
+  if (enc === null || now === null || now === enc || now.case.id !== enc.case.id || asleep.length === 0) return new Map();
+  const still = cageOf(m.obs)?.oneHand?.asleep ?? [];
+  return new Map(
+    enc.enemies.flatMap((e) => {
+      const uid = e.uid as unknown as number;
+      const left = m.view?.encounter?.enemies.find((x) => x.uid === e.uid)?.hp ?? e.hp;
+      const then = now.enemies.find((x) => x.uid === e.uid);
+      return asleep.includes(uid) && !still.includes(uid) && left < e.hp && then !== undefined ? [[uid, then] as const] : [];
+    }),
+  );
+}
+
+/** The one-hand room as the replay has it: the page's own, and those the card has woken so far as the step leaves them. */
+export function roomNow(m: Pick<Model, "obs" | "shown" | "view">): RoomNow | undefined {
+  const room = cageOf(pageObs(m))?.oneHand;
+  const woke = [...wokeNow(m).keys()];
+  if (room === undefined || woke.length === 0) return room;
+  const now = cageOf(m.obs)!;
+  const is = (uids: readonly number[] | undefined): number[] => woke.filter((uid) => uids?.includes(uid) === true);
+  return { ...room, asleep: room.asleep.filter((uid) => !woke.includes(uid)), behind: [...room.behind, ...is(now.oneHand?.behind)], going: is(now.things.filter((x) => x.inCage).map((x) => x.uid)) };
 }
 
 /**
@@ -713,12 +746,12 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const turn = turnShown(m);
     const gotUp = (uid: number, enemy: string): boolean => keyOf(enemy) === "extra_dog" && turn !== null && !turn.signs.some((x) => x.kind === "sits" && x.foe === uid);
     const now = (uid: number): CageThing | null => lineOf(turn?.cage ?? cageOf(o), uid);
+    const room = roomNow(m);
     // How a thing stands for as long as its rule or its next move holds it so (skin/foe-acts.ts `STANCES`; 2026-12-22).
     const stanceOf = (uid: number, enemy: string): Stance | null => {
       const x = now(uid);
       if (x === null) return null;
-      const e = standing(m).find((y) => (y.uid as unknown as number) === uid);
-      if (e !== undefined && sleeps(turn?.cage ?? cageOf(o), enemyShown(e, m.view?.encounter ?? null))) return "sleeps";
+      if (sleeps(room, uid)) return "sleeps";
       if (x.leans === true) return "leans";
       const cage = (turn?.cage ?? cageOf(o))!;
       const row = cage.things;
@@ -754,10 +787,10 @@ export function sceneWith(dress: Dress | null): SceneOf {
       }
     };
     // How it stands while the move over its head will hit him as he ends the turn (skin/foe-acts.ts `READY`; 2026-12-22):
-    // not one it hides, has lost, sleeps through or is shut in before, and not once its blow has landed.
+    // not one it hides, has lost or is shut in before, and not once its blow has landed.
     const readyOf = (uid: number, enemy: string, stand: ThingStand): Stance | null => {
       const move = standing(m).find((y) => (y.uid as unknown as number) === uid);
-      if (move === undefined || move.intentHidden === true || move.intent === null || move.intent.hesitate || idles(turn?.cage ?? cageOf(o), uid)) return null;
+      if (move === undefined || move.intentHidden === true || move.intent === null || move.intent.hesitate || room?.going?.includes(uid) === true) return null;
       if (!move.intent.parts.some((p) => p.part === "hit" && p.perHit * p.hits > 0)) return null;
       if (m.told?.struck?.includes(thingFigure(uid)) === true || (stand === "cage" && caughtByEvery(m.obs?.turn ?? turn, uid))) return null;
       return readyFor(keyOf(enemy), move.intent.name);
