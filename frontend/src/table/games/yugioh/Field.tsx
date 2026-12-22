@@ -247,9 +247,9 @@ function Cords({ block }: { block: (id: string) => Block | null }) {
     const on = id === null ? null : board.cards[id]?.holds, to = on ? block(on) : null;
     if (!id || !to) return [];
     const from = court.back(side, slot, board[side].backs, true), a = court.project(from.x, 0, from.z), b = court.project(to.x, 0, to.z);
-    return [{ id, tone: board.cards[id].kind, d: `M${a.join(' ')}L${b.join(' ')}` }];
+    return [{ id, ties: `${id} ${on}`, tone: board.cards[id].kind, d: `M${a.join(' ')}L${b.join(' ')}` }];
   }));
-  return <svg className="yg-cords" aria-hidden>{cords.map((c) => <path key={c.id} d={c.d} data-tone={c.tone} />)}</svg>;
+  return <svg className="yg-cords" aria-hidden>{cords.map((c) => <path key={c.id} d={c.d} data-tone={c.tone} data-ties={c.ties} />)}</svg>;
 }
 
 export function Field({ risen }: { risen: readonly string[] }) {

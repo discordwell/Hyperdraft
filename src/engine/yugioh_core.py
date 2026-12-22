@@ -262,6 +262,10 @@ class Duel:
         """Free monster places."""
         return self.field[seat].count(None)
 
+    def may_come(self, seat: int) -> int:
+        """How many monsters may still be summoned to this side: none on the turn its Scapegoat was played."""
+        return 0 if self.flag("no_summon", seat) else self.room(seat)
+
     def back_room(self, seat: int) -> int:
         return self.back[seat][:SLOTS].count(None)
 
@@ -362,7 +366,7 @@ def clash_of(d: Duel, a: Mon, t: Optional[Mon]) -> Clash:
 def stand_in(d: Duel, t: Mon) -> str:
     """Who comes out of the graveyard to meet an attack on this monster; "" when nobody does."""
     seat = d.side(t.id)
-    if "decoy" not in t.card.tags or t.pos == SET or seat < 0 or d.room(seat) == 0:
+    if "decoy" not in t.card.tags or t.pos == SET or seat < 0 or d.may_come(seat) == 0:
         return ""
     dead = [c for c in d.grave[seat] if (card := CARDS[d.name[c]]).race == "Dragon" and card.level >= 7 and "no_special" not in card.tags]
     return max(dead, key=lambda c: (CARDS[d.name[c]].atk, c), default="")
@@ -646,6 +650,7 @@ def held_down(d: Duel, m: Mon) -> bool:
 def arrive(d: Duel, seat: int, cids: tuple[str, ...], how: str) -> None:
     """Face-up monsters just landed: the other side may answer, then their own effects come."""
     if cids:
+        d.flags[("came", seat)] = d.turn
         later(d, "landed", seat, cids, how)
         later(d, "moment", "summon", seat, cids, "")
 
@@ -663,7 +668,7 @@ def landed(d: Duel, seat: int, cids: tuple[str, ...], how: str) -> None:
 
 def summon(d: Duel, seat: int, cid: str, pos: str) -> Optional[Mon]:
     """A special summon from anywhere but the field."""
-    if d.room(seat) == 0:
+    if d.may_come(seat) == 0:
         return None
     for zone in (d.hand[seat], d.deck[0], d.deck[1], d.grave[0], d.grave[1], d.extra[seat]):
         if cid in zone:
@@ -1268,9 +1273,10 @@ def moves(d: Duel, every: bool = False) -> list[Move]:
         seen.add(name)
         card = CARDS[name]
         if card.kind == MONSTER:
-            if not d.summoned and "no_normal" not in card.tags and not d.flag("no_summon", seat):
+            if not d.summoned and "no_normal" not in card.tags:
                 for t in _tribute_sets(d, seat, tributes(card)):
-                    out.append(("summon", cid, t))
+                    if not d.flag("no_summon", seat):
+                        out.append(("summon", cid, t))
                     out.append(("set", cid, t))
             if card.call is not None and not d.flag("no_summon", seat) and card.call(d, seat, cid):
                 out.append(("call", cid, ()))

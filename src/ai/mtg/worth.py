@@ -197,10 +197,11 @@ def _wakes(text: str) -> Optional[tuple]:
     return mana_value(cost), int(power), int(toughness), frozenset(k for k in KEYWORDS if k in how)
 
 
-def asleep(state: Any, seat: str) -> list[tuple[str, tuple]]:
-    """The lands ``seat`` can wake on its next turn with all its lands untapped, the strongest first."""
+def asleep(state: Any, seat: str, now: bool = False) -> list[tuple[str, tuple]]:
+    """The lands ``seat`` can wake on its next turn with all its lands untapped, or ``now`` with those that are, the
+    strongest first."""
     lands = [o for o in map(state.objects.get, state.zones["battlefield"].objects)
-             if o.controller == seat and CardType.LAND in o.characteristics.types]
+             if o.controller == seat and CardType.LAND in o.characteristics.types and not (now and o.state.tapped)]
     mana, woken = len(lands), []
     for oid, how in sorted(((o.id, how) for o in lands if o.card_def is not None and not is_creature(o, state)
                             and (how := _wakes(o.card_def.text or "")) is not None), key=lambda w: (-w[1][1], w[0])):
