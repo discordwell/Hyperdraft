@@ -35,7 +35,7 @@ import { setFlag } from "./flags.ts";
 import { jobDef, waysOf } from "./jobs.ts";
 import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
 import { stopPay } from "./map.ts";
-import { wearRelics } from "./worn.ts";
+import { fightsLeft } from "./worn.ts";
 
 export type RewardRarity = keyof ByRarity<number>;
 export type RewardCard = PlayableCardDef & { readonly rarity: RewardRarity };
@@ -106,6 +106,20 @@ export function takeRelicAway(sim: Sim, relic: RelicId): void {
   const gave = relicDef(sim.game.content, relic).maxHp ?? 0;
   if (gave > 0) lowerMostHealth(sim, gave);
   else run.maxHp -= gave;
+}
+
+/** A fight is won and paid: each relic that wears out has one more behind it, and the ones that are done go. */
+function wearRelics(sim: Sim): void {
+  const run = sim.state.run;
+  for (const relic of [...run.relics]) {
+    const left = fightsLeft(sim.game, run, relic);
+    if (left === null) continue;
+    const { [relic]: been, ...others } = run.worn ?? {};
+    run.worn = left <= 1 ? others : { ...others, [relic]: (been ?? 0) + 1 };
+    if (left > 1) continue;
+    takeRelicAway(sim, relic);
+    sim.log.emit({ e: "relicWorn", relic });
+  }
 }
 
 // ---------------------------------------------------------------------------

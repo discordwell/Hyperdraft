@@ -195,8 +195,14 @@ function giftWords(game: Game, run: RunState | null, g: CallerGift): string {
   return `${one ?? "somebody"} owes you one`;
 }
 
-/** A relic's words or a piece's name as they stand in the middle of a sentence: no full stop, and no capital but a name's. */
-const inside = (s: string): string => (/^(A|An|In|It|The|You|Your) /.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s).replace(/\.$/, "");
+/** The words that open a relic's line and take a small letter in the middle of a sentence; a name keeps its capital. */
+const OPENERS: ReadonlySet<string> = new Set(["A", "An", "In", "It", "The", "You", "Your"]);
+
+/** A relic's words or a piece's name as they stand in the middle of a sentence, with no full stop. */
+function inside(s: string): string {
+  const said = s.endsWith(".") ? s.slice(0, -1) : s;
+  return OPENERS.has(said.split(" ")[0]!) ? said.charAt(0).toLowerCase() + said.slice(1) : said;
+}
 
 /** An answer's price and what it brings, in words; `run` null: for a page that is about nobody's run. */
 export function wayWords(game: Game, run: RunState | null, w: CallerWay): { readonly pays: string; readonly gets: string } {
