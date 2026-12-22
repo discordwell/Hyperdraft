@@ -195,8 +195,8 @@ def build() -> schema.WikiPayload:
         rules_version=render.rules_version(numbers, cards),
         manual=[render.section(numbers, id, heading, paragraphs, _RULES + proof, questions)
                 for id, heading, paragraphs, questions, proof in MANUAL],
-        glossary=[*(schema.GlossaryEntry(term=term, icon=None, sentence=says, proof=_RULES + _PLAYED["words"]) for term, says in KEYWORDS.values()),
-                  *(render.glossary_entry(numbers, term, says, _RULES + _PLAYED[where]) for term, says, where in WORDS)],
+        glossary=[*(render.glossary_entry(numbers, term, says, _RULES + _PLAYED[where]) for term, says, where in WORDS),
+                  *(schema.GlossaryEntry(term=term, icon=None, sentence=says, proof=_RULES + _PLAYED["words"]) for term, says in KEYWORDS.values())],
         cards=cards,
         decks=[render.deck(NAMES[key][0], {_key(n): names.count(n) for n in dict.fromkeys(names)}, line=NAMES[key][1],
                            art=picture(f"figure {key}"))

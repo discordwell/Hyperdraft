@@ -283,10 +283,17 @@ function Slide({ on, cards, children }: { on: boolean; cards: number; children: 
       if (from?.slides) { delete el.dataset.sliding; put(x.current + from.speed * 180); }
       from = null;
     };
+    const show = (e: FocusEvent) => { // a card reached with the keys comes into sight
+      const card = (e.target as HTMLElement).getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      if (card.left < box.left) put(x.current + box.left - card.left + 8);
+      else if (card.right > box.right) put(x.current + box.right - card.right - 8);
+    };
+    el.addEventListener('focusin', show);
     el.addEventListener('pointerdown', down);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
-    return () => { el.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+    return () => { el.removeEventListener('focusin', show); el.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
   }, [on]);
   return <div ref={box} className="mc-slide" style={{ '--cards': cards } as CSSProperties}>{children}</div>;
 }
