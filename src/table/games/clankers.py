@@ -18,6 +18,11 @@ from src.table.games._ladder import deal_from
 
 AHEAD, OPENING = 2, 6  # for how many turns a guest's line is played on, and an opening hand
 CROWD = 16  # robots on the floor from which on the quickest player does it: the other takes 30 to 100 ms a try there
+#: what of the board follows from the rest: an AI is not told when it changes
+UNSAID = frozenset({
+    "cost_on", "cost_alone", "turns_begun", "this_turn", "library", "workshop_if_they_all_strike_back", "called", "on", "layer", "outermost",
+    "mounts", "parts", "chassis_power", "chassis_body", "chassis_full_body", "power_from_others", "power_this_turn_only", "may_attack",
+    "why_it_may_not_attack", "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid"})
 PAINTED = {"Affection Module": "affectionexe_add_on"}  # the paintings that are not called what their card is
 
 
@@ -29,10 +34,6 @@ def picture(name: str) -> str:
 class Clankers(TableGame):
     id, name, port, hand = "clankers", "Clankers", PORT, HAND
     passing = {"State.log": []}
-    unsaid = frozenset({
-        "cost_on", "cost_alone", "turns_begun", "this_turn", "library", "workshop_if_they_all_strike_back", "called", "on", "layer", "outermost",
-        "mounts", "parts", "chassis_power", "chassis_body", "chassis_full_body", "power_from_others", "power_this_turn_only", "may_attack", "why_it_may_not_attack",
-        "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid"})
 
     def decks(self) -> list[Deck]:
         return [Deck(d.id, d.name, d.line, picture(d.face)) for d in C.decks().values()]
@@ -49,6 +50,12 @@ class Clankers(TableGame):
     def heard(self, game: ClankersGame, action: Action) -> str:
         """The other side does not hear which card of the opening hand goes back, and what is "their" to the one is "your" to it."""
         return "Puts a card back under the deck" if action.kind == "back under" else re.sub(r"\b[Tt]heirs?\b|\b[Yy]ours?\b", _turned, action.label)
+
+    def guessed(self, game: ClankersGame, action: Action) -> str:
+        return self.heard(game, action)
+
+    def changes(self, before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+        return telling.changes(before, after, UNSAID)
 
     def library(self, game: ClankersGame, seat: str) -> list[str]:
         s = game.state
