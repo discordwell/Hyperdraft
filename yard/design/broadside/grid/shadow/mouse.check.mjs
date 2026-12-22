@@ -34,8 +34,9 @@ async function hand(name, size, touch) {
 
   // A press lifts a card and spends nothing; laid, it is on the bay that was pressed, and Undo names it.
   await page.evaluate((s) => window.table.begin(s), board([['freighter', 6, 9, 3, { aims: 1, to: [7, 9, 3] }]], { hand: ['charge', 'gust'], orders: 2 }))
-  const c = await page.locator('.card').first().boundingBox(); await press(c.x + 40, c.y + 18); assert.equal(await page.evaluate(() => window.table.state.hand.length), 2); await press(size.width - 60, size.height / 2)
-  await move('card:1.0:4'); assert.equal(await page.evaluate(() => window.table.state.bays[4]?.card), 'charge'); assert.match(await page.locator('.tb-right [data-do=undo]').innerText(), /Charge, starboard middle/)
+  const c = await page.locator('.card').first().boundingBox(), next = await page.locator('.card').nth(1).boundingBox(); await press(c.x + 40, c.y + 18); assert.equal(await page.evaluate(() => window.table.state.hand.length), 2); await press(size.width - 60, size.height / 2)
+  await move('card:1.0:4'); assert.equal(await page.evaluate(() => window.table.state.bays[4]?.card), 'charge'); assert.equal((await page.locator('.card').first().boundingBox()).x, next.x, 'the other card keeps its place when one is laid') // 22 December: the hand closed up, and the next press took the wrong card
+  assert.match(await page.locator('.tb-right [data-do=undo]').innerText(), /Charge, starboard middle/)
   await page.locator('.tb-right [data-do=undo]').click(); assert.equal(await page.evaluate(() => window.table.state.hand.length), 2)
 
   // What Fire says is what Fire does.

@@ -24,7 +24,7 @@ test('a lesson is solved by its right move and by no other, and its words tell w
     for (const key of keys) {
       const s = l.then(key).reduce((q, k) => (rules.over(q) ? q : press(q, k)), press(l.state, key)), wrong = typeof l.wrong === 'function' ? l.wrong(key) : l.wrong
       assert.equal(solved[i](s), l.right(key), `${l.over} ${key}`)
-      if (i === 0 && !l.right(key)) assert.ok(s.hull === 6 && wrong.includes('6 lights'), wrong)
+      if (i === 0 && !l.right(key)) assert.ok(s.hull === 8 && wrong.includes('4 lights'), wrong)
     }
   })
 })

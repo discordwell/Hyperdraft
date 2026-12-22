@@ -12,7 +12,7 @@ export const LINEUPS = [
   { id: 'three', deck: 'great', name: 'Three Freighters', about: 'Nine foes, for a strong deck. A full side, and the other one full before the next Freighter.', foes: [[0, 'breaker', 0, -6], [0, 'fireboat', 0, 4], [1, 'toll', 1, -4], [2, 'pilot', -5, 1], [3, 'breaker', 0, 6], [4, 'torpedoer', 0, -6], [5, 'fireboat', 0, -4], [6, 'breaker', 0, -6], [7, 'toll', 1, 4]] },
   { id: 'behind', deck: 'great', name: 'Behind each other', about: 'Nine foes, for a strong deck. The small ones hide behind a Freighter: wait until the row is full, and shoot through both.', foes: [[0, 'breaker', 0, -6], [0, 'toll', 1, -4], [0, 'fireboat', 0, 4], [2, 'pilot', -5, -1], [3, 'breaker', 0, 6], [3, 'toll', 0, 4], [4, 'fireboat', 0, -4], [6, 'breaker', 0, -6], [6, 'torpedoer', 0, -6]] },
 ]
-const more = (...cards) => [...START.slice(1), ...cards]
+const PLAIN = [...Array(8).fill('shell'), 'shutter', 'shutter', 'barge', 'barge'], more = (...cards) => [...PLAIN.slice(1), ...cards] // what the three built decks grew from
 /** Three fights in a row: ../board/voyage.js. */
 export const VOYAGE = {
   fights: ['quay', ['ice', 'night'], ['three', 'behind']], mends: 4,
@@ -22,7 +22,7 @@ export const VOYAGE = {
 export const DECKS = {
   first: START,
   great: more('double', 'double', 'breath', 'breath', 'fighters', 'fighters'), // the Fighters take the shot that is aimed at the side that waits
-  boats: [...START.slice(3), 'barge', 'barge', 'lamp', 'lamp', 'fighters', 'fighters', 'bombers', 'bombers'],
+  boats: [...PLAIN.slice(3), 'barge', 'barge', 'lamp', 'lamp', 'fighters', 'fighters', 'bombers', 'bombers'],
   anvil: more('grudge', 'grudge', 'trap', 'trap', 'shutter'),
 }
 export const PARTS = { great: ['battery', null, 'passage'], boats: [null, null, null, null, 'deck'], anvil: [null, null, 'passage', 'anchor'] }

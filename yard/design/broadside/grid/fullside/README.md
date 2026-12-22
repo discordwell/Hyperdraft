@@ -25,7 +25,9 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 - A Freighter comes on one space a turn, not two.
 - Her torpedo hits for as many guns as are ready on the side it leaves, not for 5. One of them in twelve cards won 71 of 100 hard fights for a player who only looks at this turn.
 - Bombers are out for the fight once they have struck, unless a Flight Deck takes them home.
-- A hit on Double Charge, Held Breath or Roll Call costs lights too. Held Breath ends at 6. Grit counts the cards knocked out this fight, up to 5. Trapdoor counts nothing.
+- Double Charge is the card for the wheel: it counts 3 while the wheel is over, and nothing otherwise. As a plain 2 it was the best card anywhere.
+- The first deck is seven Charges, two Shutters, a Held Breath, a Double Charge and Fighters, not eight Charges, two Shutters and two Tugs.
+- A hit on Held Breath or Roll Call costs lights too. Held Breath ends at 6. Grit counts the cards knocked out this fight, up to 5. Trapdoor counts nothing.
 - A Toll Boat or a Torpedo Boat on the side of a Freighter that comes on hides behind it, and does not shoot from there. So a row forms, and waiting for it pays.
 - She has cells at bow and stern without guns, so that she is the shared ship, three by seven.
 

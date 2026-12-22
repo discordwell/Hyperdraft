@@ -76,8 +76,8 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     // her own small ones: what they are, and what they do
     for (const b of V.small) if (b.mine && !b.rides && !b.on) { outline(low, b.cells, YOU, 0.8, { w: 2, wash: 0.12 }); tag(sc.flat(b.at), 0, `${esc(kinds[b.kind]?.name ?? b.kind)}${b.note ? ` <b>${esc(b.note)}</b>` : ''}`, 'size mine') }
     const sits = new Map(V.small.filter((b) => b.on).map((b) => [b.on, b.note]))
-    // two names that would lie over each other: the nearer one keeps its name, the other its number
-    const named = [], close = (b) => { const [x, y] = sc.px(sc.flat(b.at)); if (named.some(([u, v]) => Math.abs(u - x) < 112 && Math.abs(v - y) < 21)) return true; named.push([x, y]); return false }
+    // a name runs to the right of its number: where another foe's number stands there, the name would seem to be that one's too, so only the last of them keeps its name
+    const at = new Map(foes.map((b) => [b, sc.px(sc.flat(b.at))])), close = (b) => { const [x, y] = at.get(b); return foes.some((o) => { const [u, v] = at.get(o); return o !== b && Math.abs(v - y) < 21 && (u > x || (u === x && o.id > b.id)) && u - x < 112 }) }
     for (const b of foes) {
       const m = marks.get(b.id), gone = t && !still && t.gone.some((e) => e.id === b.id && (e.why === 'destroyed' || e.why === 'crushed'))
       const up = sc.g.spin(sub(b.at, me.at), -me.face)[1] < 0
