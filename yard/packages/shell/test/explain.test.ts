@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import type { CardFace } from "../src/game.ts";
 import type { Held, TipWords } from "../src/ui/Tip.tsx";
+import { setInputKind } from "../src/app/input.ts";
 import { ACTING, TAKES_CLICKS, TipLayer, Tips, clickGoesToPage, pageOfOpen, tips as pageTips } from "../src/ui/Tip.tsx";
 import { GFX_ACTING, GFX_HOLD_KEY } from "../gfx/explain.ts";
 import { EXPLAIN_DEPTH, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "../src/ui/explain.ts";
@@ -395,6 +396,21 @@ describe("a held card's explanation (rule 7)", () => {
     expect(tagsWith(m, { "data-held-mark": "" })).toHaveLength(1);
   });
 
+  it("marks on each upgrade of a card offered what is new against the card before it, and marks nothing on a hand card's", () => {
+    const ups = [face("Strike", true, "Deal 9 damage."), { ...face("Strike", true, "Deal 9 damage. Draw 1."), tier: 2, cost: 0 }];
+    const { store } = testStore({ game: { ...tiny, upgradesOf: () => ups } });
+    const marks = (attrs: Readonly<Record<string, string>>) => {
+      const card = el({ "data-card": "Strike", ...attrs });
+      setCardFace(card, face("Strike", false, "Deal 6 damage."));
+      pageTips.hold({ id: pageTips.id(), words: { title: "Strike", line: "Deal 6 damage." }, el: card, from: card, page: null }, "mouse");
+      const m = render(store, createElement(TipLayer));
+      return { words: [...m.matchAll(/<mark[^>]*>(.*?)<\/mark>/g)].map((x) => x[1]!.replace(/<[^>]*>/g, "").replaceAll("\u00a0", " ")), costs: tagsWith(m, { "data-new": "true" }).length + tagsWith(m, { "data-new": "" }).length };
+    };
+    expect(marks({ "data-pick": "" })).toEqual({ words: ["9", "Draw 1."], costs: 1 });
+    // A hand card says its numbers as they are this turn, and its upgrade's are the printed ones.
+    expect(marks({})).toEqual({ words: [], costs: 0 });
+  });
+
   // Regression (the kit, 2026-12-22): on a phone the Wiki control stood at the foot of every held card, below what
   // the card becomes, so it lay under the fold and the way to the page could not be seen.
   it("puts a finger's way to the wiki in its head, before the card's words, and a mouse's at its foot", () => {
@@ -420,6 +436,22 @@ describe("a held card's explanation (rule 7)", () => {
       const m = render(store, createElement(TipLayer));
       expect(tagsWith(m, { "data-tip-more": "" }), by).toHaveLength(1);
       expect(m).toContain("Why?");
+    }
+  });
+
+  it("names the key that holds it to the keys alone, never to a hover after a key was pressed", () => {
+    const { store } = testStore();
+    const card = el();
+    setInputKind("keys");
+    try {
+      const shown = (from?: HTMLElement) => {
+        pageTips.show(pageTips.id(), { title: "Strike", line: "Deal 6 damage." }, card, false, from);
+        return tagsWith(render(store, createElement(TipLayer)), { "data-tip-hold-key": "" }).length;
+      };
+      expect(shown()).toBe(1);
+      expect(shown(card)).toBe(0);
+    } finally {
+      setInputKind("mouse");
     }
   });
 

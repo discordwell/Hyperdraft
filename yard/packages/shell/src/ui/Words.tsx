@@ -235,7 +235,7 @@ export function PopoutTerms(props: { readonly from: HTMLElement | undefined; rea
       {ids.map((id) => {
         const t = terms.byId.get(id)!;
         return (
-          <InWord key={id} text={t.name} words={{ title: t.name, line: t.short }} page={termPage(id)} depth={props.depth} term={id} chip={{ finger: props.finger }} />
+          <InWord key={id} text={t.name.replace(/ N$/, "")} words={{ title: t.name, line: t.short }} page={termPage(id)} depth={props.depth} term={id} chip={{ finger: props.finger }} />
         );
       })}
     </div>

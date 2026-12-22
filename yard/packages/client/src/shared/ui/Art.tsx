@@ -4,6 +4,7 @@
 import type { CSSProperties } from "react";
 import { useLater } from "../app/later.tsx";
 import { DRAWINGS } from "../app/parts.ts";
+import { usePicturesWait } from "../app/people-first.ts";
 import { pictureIn } from "../assets/small-copy.ts";
 import { resolveAsset, undrawn } from "../assets/resolve.ts";
 import { tinyAt } from "../assets/tiny.ts";
@@ -12,6 +13,8 @@ export function Art(props: { readonly assetKey: string; readonly act: number; re
   const r = resolveAsset(props.assetKey, props.act);
   // A picture drawn in code comes with the drawings, asked for by the first that wants one.
   useLater(DRAWINGS, undrawn(r));
+  // A card's picture lets the people behind it come first (app/people-first.ts).
+  const waits = usePicturesWait() && props.within !== undefined;
   if (r === null || r.url === null) return null;
   // A place shows its small copy, blurred, until its painting has come (tiny.ts): never an empty frame. The copy goes then,
   // so none of it shows through a painting with a hole in it (the office's window).
@@ -21,7 +24,8 @@ export function Art(props: { readonly assetKey: string; readonly act: number; re
   const under: CSSProperties = tiny === null ? {} : { backgroundImage: `url(${tiny})`, backgroundRepeat: "no-repeat", backgroundSize: fit === "fill" ? "100% 100%" : fit, backgroundPosition: props.style?.objectPosition ?? "50% 50%" };
   return (
     <img
-      src={url}
+      src={waits ? undefined : url}
+      data-waits={waits || undefined}
       alt={props.alt ?? ""}
       draggable={false}
       onLoad={tiny === null ? undefined : (e) => { e.currentTarget.style.backgroundImage = "none"; }}

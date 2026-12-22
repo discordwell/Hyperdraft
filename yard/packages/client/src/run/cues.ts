@@ -53,6 +53,7 @@ export const runCues: EventCueTable<RunCue | null> = {
   // Rules 190-192 (Her Mark 4c, K4): a piece flies to its slot on the run bar; a refused find's gold counts as gold does.
   piece: (e) => ({ effect: "fly-to-shelf", target: `[data-kit-piece="${e.piece.kind}"]` }),
   pieceRefused: null,
+  relicWorn: null,
   day: () => ({ effect: "tear", target: "[data-region=calendar]" }),
   leadArrived: (e) => ({ effect: "pin", target: `[data-lead-id="${e.lead}"]` }),
   leadGone: (e) => ({ effect: e.why, target: `[data-lead-id="${e.lead}"]` }),

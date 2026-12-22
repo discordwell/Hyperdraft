@@ -2,9 +2,11 @@
 // gets in and shuts the shell; what stands strikes it until then.
 
 import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { saysOf } from "../mechanics/course/foes/index.ts";
 import { edit, read } from "./helpers/course-fixture.ts";
+import { bareTurn, opening } from "./helpers/first-turn.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, press } from "./helpers/foe-fight.ts";
 
@@ -70,6 +72,17 @@ describe("the Coiled Shell-Beast's shell", () => {
     const first = turn(["pick", "chisel"]);
     const again = edit(first.next, (es) => void (es.enc.piles.hand = [first.f.uids[1]!, first.f.uids[0]!].map((uid) => ({ uid, paired: false }))), game);
     expect(press({ ...first.f, s: again }, `${first.f.uids[1]}@0,${first.f.uids[0]}@1`).hits.map(([, n]) => n)).toEqual([5]);
+  });
+
+  // 2026-12-22 (the first turn): a Snap at once was 33 with nothing laid, in the dark.
+  it("uncoils as its two fights open, and Snaps from the turn after, 2 harder", () => {
+    const shows = (s: GameState) => read(s).enc.enemies.map((e) => game.content.enemies[e.enemy]!.pattern.actions.find((x) => x.id === e.intent!.action)!.name);
+    for (const caseId of ["delve_fight_9", "delve_fight_12"] as const) {
+      const opens = opening(caseId as never, { deck: [], relics: [], flags: [] }, 1);
+      const second = bareTurn(opens);
+      expect([caseId, shows(opens), shows(second)]).toEqual([caseId, ["Uncoil"], ["Snap"]]);
+      expect([opens.run.hp - second.run.hp, second.run.hp - bareTurn(second).run.hp]).toEqual([14 + 3, 30 + 2 + 3]);
+    }
   });
 
   it("has the design's numbers and words", () => {

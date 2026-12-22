@@ -227,11 +227,11 @@ export function guidePlace(t: Box, size: { readonly w: number; readonly h: numbe
 }
 
 /**
- * What a finger or the pointer can press now inside `box` (Tip.tsx `ACTING`, the cards a hand holds), in its design
- * pixels: drawn (a box, not hidden), not disabled, not under an inert layer, and not the guide's own.
+ * What a finger or the pointer can press or drag now inside `box` (Tip.tsx `ACTING`, a named group, the cards a hand
+ * holds), in its design pixels: drawn (a box, not hidden), not disabled, not under an inert layer, and not the guide's own.
  */
 const liveControls = (box: HTMLElement, scale: number): Box[] =>
-  drawn(box, scale, `${ACTING}, [data-card-zone=hand]`, (el) => (el as HTMLButtonElement).disabled !== true && el.getAttribute("aria-disabled") !== "true");
+  drawn(box, scale, `${ACTING}, [data-control], [data-card-zone=hand]`, (el) => (el as HTMLButtonElement).disabled !== true && el.getAttribute("aria-disabled") !== "true");
 
 /** Where everything `what` names is drawn in `box`, in its design pixels: a box, not hidden, not under an inert layer, not the guide's own. */
 function drawn(box: HTMLElement, scale: number, what: string, is: (el: HTMLElement) => boolean = () => true): Box[] {

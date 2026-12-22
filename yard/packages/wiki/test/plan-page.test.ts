@@ -1,9 +1,14 @@
 // The page "Plan a run" (src/plan/page.ts): what it shows of a plan and what it keeps shut, the script it carries, and
 // its look from a game's skin.
 
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
+import type { Manifest } from "@yard/core";
 import { changed } from "../src/plan/changed.ts";
+import { writePlanPage } from "../src/plan/load.ts";
 import { DEEP, contrast, lookOf } from "../src/plan/look.ts";
 import { planPage, planScript } from "../src/plan/page.ts";
 import type { RunPlan } from "../src/plan/plan.ts";
@@ -147,5 +152,32 @@ describe("the page in a game's own colours", () => {
     // Halfway between the words' colour and the ground's, no shade stands further from both than the root of how far they stand apart.
     const least = Math.min(4.5, 0.93 * Math.sqrt(contrast(look.ink!, look.paper!)));
     for (const p of [0.05, 0.3, 0.5, 0.6, 0.8, 1]) expect(contrast(at(p), p > DEEP ? look.paper! : look.ink!), `a cell at ${p}`).toBeGreaterThanOrEqual(least);
+  });
+});
+
+describe("the page beside a built game", () => {
+  it("is written in the letters the game's own page brings, and in none of its own where that page brings none", async () => {
+    const root = mkdtempSync(join(tmpdir(), "plan-"));
+    const face = '@font-face{font-family:"A Face";src:url("./assets/a-1.woff2") format("woff2");font-display:swap;font-weight:400}';
+    const skin = { tokens: { ink: "#111111", paper: "#eeeeee", line: "#888888", focus: "#33aa88", hot: { fill: "#cc3333" }, plate: { health: {} } }, fonts: { faces: { display: '"A Face", serif', body: '"A Face", serif' } } };
+    try {
+      mkdirSync(join(root, "yard/games/toy/wiki"), { recursive: true });
+      writeFileSync(join(root, "yard/games/toy/wiki/plan.ts"), `export const plan = ${JSON.stringify(plan)};\nexport const css = ".toy{}";\n`);
+      const said: string[] = [];
+      const written = async (page: string): Promise<string> => {
+        const dist = mkdtempSync(join(root, "dist-"));
+        writeFileSync(join(dist, "index.html"), page);
+        return readFileSync((await writePlanPage({ root, id: "toy", title: "Toy" } as unknown as Manifest, dist, skin, (line) => said.push(line)))!, "utf8");
+      };
+      const html = await written(`<html><head><style>${face}\n${face.replace("400", "700")}</style></head></html>`);
+      expect(html).toContain('--pl-head:"A Face", serif');
+      expect(html.match(/@font-face/g)).toHaveLength(2);
+      expect(html).toContain(face);
+      expect(html).toContain(".toy{}");
+      expect(await written("<html></html>")).not.toContain("@font-face");
+      expect(said).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

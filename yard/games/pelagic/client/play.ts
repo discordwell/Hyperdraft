@@ -6,6 +6,8 @@
 //
 // - On a thing it can name: one asked for, and it is played there; any number, and the thing is marked (again: unmarked)
 //   and the card stays up.
+// - A guest on one of hers that has room for it: it goes aboard. On one that carries all it can it is refused, and why is
+//   said: the water under that one is not what was meant.
 // - On open water: played, where it asks nothing, or there is nothing to name, or one thing alone that it must name. Else
 //   it stays up, what it can name lit; from there a press on the water lets it go as it stands, where it may.
 // - A card that may come whole or young, and can be paid for both ways, stays up on open water: each way has its place.
@@ -20,8 +22,8 @@ import { DROP } from "./shape.tsx";
 import type { HandHeld, InkCard, TurnView } from "./shape.tsx";
 import { ahead } from "./turn.tsx";
 
-/** What letting a card go over `drop` (a `data-drop`) does: a play, a card still held for its next answer, or back to the hand. */
-export type Dropped = { readonly do: "act"; readonly key: ActionKey } | { readonly do: "hold"; readonly held: HandHeld } | { readonly do: "back" };
+/** What letting a card go over `drop` (a `data-drop`) does: a play, a card still held for its next answer, or back to the hand. `why`: what refused it. */
+export type Dropped = { readonly do: "act"; readonly key: ActionKey } | { readonly do: "hold"; readonly held: HandHeld; readonly why?: string } | { readonly do: "back"; readonly why?: string };
 
 const BACK: Dropped = { do: "back" };
 
@@ -45,6 +47,12 @@ export function namesOf(view: HandView): readonly string[] {
   const { foes, followers, cards, sources } = view.aims;
   return [...foes.map(DROP.foe), ...followers.map(DROP.follower), ...cards.map(DROP.card), ...sources.map(DROP.source)];
 }
+
+/** Those of hers a guest is for, as the drops they stand under: who can carry it, and who carries all it can and says so. */
+export const ridesOf = (view: Pick<HandView, "aboard" | "full">): readonly string[] => [...view.aboard, ...view.full].map(DROP.follower);
+
+/** Why a guest is refused by one that carries as many as it can. */
+export const FULL = "It carries all the guests it can";
 
 /** The things a held card has named, as the drops they stand under. */
 export const markedOf = (held: HandHeld): readonly string[] => [...(held.foe === null ? [] : [DROP.foe(held.foe)]), ...held.things.map((x) => DROP_OF[x.t](x.id))];
@@ -86,6 +94,12 @@ export function dropOn(t: TurnView, view: HandView, was: HandHeld | null, drop: 
   if (drop === null) return BACK;
   const held = was ?? taken(view.card);
   const go = (h: HandHeld): Dropped | null => (takes(t, playKey(h)) ? { do: "act", key: playKey(h) } : null);
+  const host = held.way.way === "guest" ? undefined : view.aboard.find((id) => DROP.follower(id) === drop);
+  if (host !== undefined) {
+    const aboard: HandHeld = { ...held, way: { way: "guest", host } };
+    return go(aboard) ?? { do: "hold", held: aboard };
+  }
+  if (view.full.some((id) => DROP.follower(id) === drop)) return was === null ? { do: "back", why: FULL } : { do: "hold", held: was, why: FULL };
   const named = naming(view, held, drop);
   if (named !== null) {
     const { most } = view.asks!;
@@ -104,17 +118,17 @@ export function dropOn(t: TurnView, view: HandView, was: HandHeld | null, drop: 
   const lone = names.length === 1 && view.asks!.least > 0 && markedOf(held).length === 0 ? naming(view, held, names[0]!) : null;
   if (lone !== null) return go(lone) ?? BACK;
   if (names.length > 0 && was === null) return { do: "hold", held };
-  return go({ ...held, way: { way: only } }) ?? (names.length > 0 ? { do: "hold", held } : BACK);
+  return go({ ...held, way: held.way.way === "guest" ? held.way : { way: only } }) ?? (names.length > 0 ? { do: "hold", held } : BACK);
 }
 
 /**
  * The play to show while the card is held over `drop`: what it would do let go there, or, where it would stay up, what it
- * would do as it stands. Null where it makes none yet, or she has still to say whole or young.
+ * would do as it stands. Null where it makes none yet, where it is refused, or she has still to say whole or young.
  */
 export function keyOver(t: TurnView, view: HandView, was: HandHeld | null, drop: string | null): ActionKey | null {
   const d: Dropped = drop === null ? (was === null ? BACK : { do: "hold", held: was }) : dropOn(t, view, was, drop);
   if (d.do === "act") return d.key;
-  if (d.do === "back" || (asksWay(t, view) && d.held.way.way === "whole")) return null;
+  if (d.do === "back" || d.why !== undefined || (asksWay(t, view) && d.held.way.way === "whole")) return null;
   return takes(t, playKey(d.held)) ? playKey(d.held) : null;
 }
 
@@ -122,7 +136,7 @@ export function keyOver(t: TurnView, view: HandView, was: HandHeld | null, drop:
 export function solePlay(t: TurnView, view: HandView, can: boolean): ActionKey | null {
   if (!can) return null;
   const names = namesOf(view);
-  if (view.young === null && names.length > 1) return null;
+  if (view.aboard.length > 0 || (view.young === null && names.length > 1)) return null;
   const d = dropOn(t, view, null, DROP.stage);
   return d.do === "act" ? d.key : null;
 }
@@ -133,13 +147,18 @@ export function solePlay(t: TurnView, view: HandView, can: boolean): ActionKey |
  */
 export function dropsFor(view: HandView, key: string, by: "drag" | "press"): readonly string[] {
   const [head = "", how = ""] = key.split(">");
-  if (view.young !== null) return [DROP.way(how === "young" || how.startsWith("young;") ? "young" : "whole")];
+  const host = /^on=(f\d+)/.exec(how)?.[1];
   const foe = /:e(\d+)$/.exec(head);
   const named = [...(foe === null ? [] : [DROP.foe(Number(foe[1]))]), ...how.split(";").at(-1)!.split(".").filter((x) => /^[fcs]\d+$/.test(x))];
+  // One that may come young and is let go on what it names comes whole: a young one names nothing.
+  if (view.young !== null && named.length === 0) return [DROP.way(how === "young" ? "young" : "whole")];
+  if (host !== undefined) return [host, ...named];
   // A card with things to name first stays up where it is dropped on open water; and a card of the hand is never dropped on,
   // only pressed: over the hand a card goes back to it.
   const up = by === "drag" && namesOf(view).length > 0 && (named.length === 0 || view.asks?.of === "hand") ? [DROP.stage] : [];
-  return [...up, ...named, ...(named.length === 0 || view.asks?.most !== 1 ? [DROP.stage] : [])];
+  // The last thing it can name plays it; short of that the water does.
+  const most = view.asks?.most ?? 0;
+  return [...up, ...named, ...(named.length === 0 || most === "any" || named.length < most ? [DROP.stage] : [])];
 }
 
 // ---- the ink ------------------------------------------------------------------------------------------------------------------

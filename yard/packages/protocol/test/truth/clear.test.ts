@@ -62,6 +62,8 @@ function alone(s: GameState, uid: EnemyUid): GameState {
 /** Each play that fells the one standing in `s`: the promise against what it did. */
 function check(s: GameState, at: string, bad: string[], seen: Map<string, number>): void {
   const v = observe(noir, s).screen as EncounterView;
+  // Somebody who is not yours to hit is never felled: he leaves as a step fills (The Women at the Gate), which the clear says nothing of.
+  if (v.enemies[0]!.untouchable) return;
   const lone = v.enemies[0]!.uid;
   const promise = promiseOf(v.ifCleared);
   for (const l of legalActions(noir, s)) {

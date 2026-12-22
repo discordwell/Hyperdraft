@@ -49,7 +49,7 @@ export const GLOW: Cards = {
 
   hatchetfish: follower({
     name: "Hatchetfish", animal: "hatchetfish", rarity: "common", step: 3, builds: ["shoal", "ink"],
-    cost: cost(1, "glow"), body: [2, 1], keywords: ["Shoal"],
+    cost: cost(1, "glow"), body: [2, 2], keywords: ["Shoal"],
     plain: {
       text: "Shoal. On a turn you play a trick, nothing can block it.",
       rule: ["static clear: tricks>0"],
@@ -122,12 +122,12 @@ export const GLOW: Cards = {
     name: "Light Up", rarity: "common", step: 3, builds: ["shoal", "ink"],
     cost: cost(1, "glow"),
     plain: {
-      text: "This turn, all followers have +1 power for each trick you have played, this one too.",
-      rule: ["cast: pumpall(tricks,0)"],
+      text: "This turn, all followers have +1 power for each trick you have played, this one too. Draw a card.",
+      rule: ["cast: pumpall(tricks,0); draw(1)"],
     },
     practised: {
-      text: "This turn, all followers have +1 power for each card you have played, this one too.",
-      rule: ["cast: pumpall(cards,0)"],
+      text: "This turn, all followers have +1 power for each card you have played, this one too. Draw a card.",
+      rule: ["cast: pumpall(cards,0); draw(1)"],
     },
   }),
 
@@ -379,11 +379,11 @@ export const GLOW: Cards = {
     name: "Siphonophore", animal: "siphonophore", rarity: "rare", step: 5, builds: ["shoal", "gulp", "sting"],
     cost: cost(2, "glow", "glow"), body: [2, 3],
     plain: {
-      text: "It has every keyword your other followers have, and +1/+1 for each.",
+      text: "It has every keyword your other followers have, and +2/+2 for each.",
       rule: ["static keywords: now"],
     },
     practised: {
-      text: "It has every keyword your other followers have or had this fight, and +1/+1 for each.",
+      text: "It has every keyword your other followers have or had this fight, and +2/+2 for each.",
       rule: ["static keywords: fight"],
     },
     fact: "One animal made of many, each with a single job. Some are longer than a whale.",

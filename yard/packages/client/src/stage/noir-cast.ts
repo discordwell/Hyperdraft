@@ -1,6 +1,7 @@
 import { act1Bodies } from "./noir-cast-act1.ts";
 import { act2Bodies } from "./noir-cast-act2.ts";
 import { act3Bodies } from "./noir-cast-act3.ts";
+import { hasBody } from "./made.ts";
 import * as THREE from "three";
 
 const ink = 0x100f1b, soot = 0x252331, slate = 0x494858, paper = 0xffedca, brass = 0xe3a54b;
@@ -19,8 +20,8 @@ const aliases: Record<string, string> = {
   pale_crawler_act2: "pale_crawler", ashworths_reflection: "ashworth",
 };
 
-/** Whether he keeps his shape of the cast's though the one whose paintings he wears has a body (body.ts). */
-export const keepsShape = (id: string): boolean => bodies[id]?.beast === true;
+/** Whether he keeps his shape of the cast's though the one whose paintings he wears has a body (body.ts): until he has one himself. */
+export const keepsShape = (id: string): boolean => bodies[id]?.beast === true && !hasBody(id);
 
 export type Cut = [cloth: number, light: number, width: number, hat: string, stoop: number];
 const cuts: Record<string, Cut> = {

@@ -16,8 +16,8 @@ import { blockAt, cellAt, type CourseBox, type FightLayout } from "./table.tsx";
 
 /** A cell of a thing's model, of a block's width: a thing is as coarse as the foe it came from. */
 const CELL = .026;
-/** A Crawler's, over a block. */
-const CRAWLER = .017;
+/** A Crawler's, over a block: small enough to hang under the chips of a wall in the narrowest cell there is (1024 by 768, fourteen blocks). */
+const CRAWLER = .0165;
 /** How strongly a thing is drawn where it will be. */
 const FAINT = .42;
 
