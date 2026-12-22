@@ -23,6 +23,7 @@ import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
+import { ON_LAST_TURN } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
 import { BAG, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
@@ -1341,11 +1342,12 @@ export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial
 
 /**
  * A kind of thing's moves in order, for its hover (G2's standing affordance: "Every enemy's hover shows its pattern"), in
- * the words its wiki page has (`foeOrder`). The intent over its head says which comes next. Null for a kind the game lacks.
+ * the words its wiki page has (`foeOrder`). The intent over its head says which comes next, and the hover opens with what
+ * the thing asks, so a move its own rule puts in is named here and not said twice. Null for a kind the game lacks.
  */
 export function movesLine(enemy: string, g: Game = game): string | null {
   const def = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy];
-  return def === undefined ? null : foeOrder(g, def);
+  return def === undefined ? null : foeOrder(g, def, ON_LAST_TURN, true);
 }
 
 /**

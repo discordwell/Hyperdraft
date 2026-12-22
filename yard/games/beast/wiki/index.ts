@@ -20,6 +20,7 @@ import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { packBook } from "../../../packages/wiki/src/pack.ts";
 import rulesFile from "../bible/rules.json" with { type: "json" };
 import { CREDITS } from "../client/credits.ts";
+import { ON_LAST_TURN } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
 import { examples } from "../examples/index.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
@@ -28,6 +29,7 @@ import { CAGE } from "../mechanics/types.ts";
 import { exampleWords } from "./examples.ts";
 import { BASED_ON, LICENCE_LINE, NOTICE } from "./notice.ts";
 import { caseParts, enemyParts, mapStops, runParts } from "./parts.ts";
+import { READINGS } from "./readings.ts";
 
 /** The rule sections by the player's words: the cage's rules, and the dares'. */
 const SECTION_TITLES: Readonly<Record<string, string>> = { cage: "The cage", dare: "Dares" };
@@ -234,6 +236,8 @@ export const wikiData: PackWikiData = {
     enemyParts: (id) => enemyParts(game, id),
     runParts: runParts(game),
     stops: mapStops(game),
-    lines: { flags: "What the run remembers" },
+    readings: READINGS,
+    // The only move the game itself sets that no thing's own rule puts in is the spider's, on the last turn of the act.
+    lines: { flags: "What the run remembers", called: ON_LAST_TURN },
   },
 };
