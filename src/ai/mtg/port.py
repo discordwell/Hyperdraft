@@ -71,6 +71,7 @@ from typing import Any, Optional
 from src.ai.core.fork import redeal_pools
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.ai.mtg import stops
+from src.engine.abilities import enter_hand
 from src.engine.combat import AttackDeclaration, BlockDeclaration
 from src.engine.mana import ManaCost
 from src.engine.priority import ActionType, PlayerAction
@@ -598,7 +599,8 @@ def _window_step(game: Any) -> None:
         ps.game.submit_choice(choice.id, choice.player, _their_choice(game, choice))
         return
     if choice is not None and (script or ps.is_ai_player(choice.player)) and ps.game is not None:
-        ps.game.submit_choice(choice.id, choice.player, ps._auto_choice_fallback(choice))
+        pick = ps._auto_choice_fallback(choice)     # refused, it would be asked again until the window's cap
+        ps.game.submit_choice(choice.id, choice.player, pick if choice.validate_selection(pick)[0] else _their_choice(game, choice))
         return
     if choice is not None:
         _decide_choice(game, choice)
@@ -1455,6 +1457,8 @@ class MTGPort:
                 for oid in state.zones[zone].objects:
                     if oid not in pinned:
                         state.objects[oid].state.face_down = zone == "exile"
+        for oid in state.zones[f"hand_{opp}"].objects:      # or only the card that truly lies there could do what it does from a hand
+            enter_hand(state.objects[oid], state)
 
     def facts(self, game: Any) -> dict[str, Any]:
         return _facts(game)
