@@ -115,6 +115,7 @@ const CSS = `
 .ph-end[data-tight] b { font-size: 16px; }
 .ph-end[data-tight] span { font-size: 13px; }
 .ph-end small[data-lit] { color: rgb(${LAMP}); }
+.ph-end small[data-out] { color: var(--danger); }
 .ph-end [data-falls] { color: #ff9aa4; }
 .ph .ph-warm { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; }
 .ph-ask { display: grid; place-items: center; text-align: center; font-size: 16px; color: rgb(${LAMP}); }
