@@ -279,7 +279,11 @@ function worth(game: Game, run: RunState, r: Json | null, stop: MapStop, change:
 const ON = "on";
 const payloadOf = (answer: string, card?: CardUid): string => (card === undefined ? answer : `${answer}:${card}`);
 
-/** The acts at the stop the run stands on, best first: each answer that can be given, once for each card it may burn. With none, sailing on. */
+/**
+ * The acts at the stop the run stands on, best first: each answer that can be given, once for each card it may burn, and
+ * sailing on, which gives nothing. A wreck has nothing to sail past. Regression (three first players, 2026-12-22): at the
+ * Hermit, the Little Ones and the Ferry's Wake every answer had a price, and there was no way to say no.
+ */
 export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
   const here = choiceHere(run, r);
   if (here === null) return [];
@@ -294,7 +298,7 @@ export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
     });
     return view.burns === null ? [offer(null)] : view.burns.map(uid => offer(run.deck[uid]!));
   });
-  if (offers.length === 0) return [{ payload: ON, name: `${choice.name}: Sail on`, price: "nothing", forced: true }];
+  if (offers.length === 0 || choice.id !== wreck.id) offers.push({ worth: 0, offer: { payload: ON, name: `${choice.name}: Sail on`, price: "nothing", gives: "nothing", forced: true } });
   return offers.sort((a, b) => b.worth - a.worth).map(o => o.offer);
 }
 

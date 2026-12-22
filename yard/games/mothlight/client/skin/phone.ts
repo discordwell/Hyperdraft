@@ -153,7 +153,8 @@ const CSS = `
 .ph-foot { isolation: isolate; }
 .ph-foot > :is(button.go, button.quiet) { flex: none; min-width: 116px; min-height: calc(48px * var(--k, 1)); border-radius: 999px; font-size: 19px; line-height: 1; }
 .ph-foot > button.go, .ph-dark button.go { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; box-shadow: 0 0 20px rgba(${LAMP}, 0.32); }
-.ph-foot > button.quiet { background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); margin-left: auto; }
+.ph-foot > button.quiet, .ph-dark button.quiet { background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); margin-left: auto; }
+.ph-dark button.quiet { border-radius: 999px; margin: 0; }
 .ph-key { flex: 1.7 1 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: calc(13px * var(--k, 1)); }
 .ph-key > span { display: inline-flex; align-items: center; gap: 4px; }
 .ph-light { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; text-align: right; text-wrap: balance; font-size: calc(13px * var(--k, 1)); line-height: 1.25; color: var(--line); }
@@ -193,7 +194,7 @@ const CSS = `
 .shore-page[data-wide]:has(.ph-dark) { grid-template-rows: 0 minmax(0, 1fr) 0; }
 .ph-dark { width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); gap: 12px; }
 .ph-dark-gives { min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 10px; padding: 0 0 10px 10px; }
-.shore .ph-dark-gives button.go { min-height: 50px; min-width: 180px; max-width: 100%; font-size: 18px; }
+.shore .ph-dark-gives :is(button.go, button.quiet) { min-height: 50px; min-width: 180px; max-width: 100%; font-size: 18px; }
 .ph-scrolls { position: relative; min-width: 0; min-height: 0; display: grid; }
 .ph-scrolls > [data-below] { -webkit-mask: linear-gradient(#000 calc(100% - 44px), rgba(0, 0, 0, 0.25)); mask: linear-gradient(#000 calc(100% - 44px), rgba(0, 0, 0, 0.25)); }
 [data-form="phone"] .shore button.ph-more { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); width: ${TAP}; min-width: 0; height: ${TAP}; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid rgba(${MOON}, 0.45); background: rgba(${NIGHT}, 0.92); color: var(--paper); }

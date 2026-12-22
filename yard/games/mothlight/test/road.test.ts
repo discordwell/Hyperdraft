@@ -123,6 +123,14 @@ it.each(choices.map(c => [c.name, c] as const))("%s: every answer does what its 
   }
 });
 
+it.each(choices.map(c => [c.name, c] as const))("%s: you may sail on, and nothing comes of it", (_, choice) => {
+  const { state } = first(choice.act, (s, st) => choiceAt(st.run, s)?.id === choice.id);
+  const after = act(structuredClone(state), "mech:wick:on");
+  for (const of of ["hp", "maxHp", "gold", "deck", "relics"] as const) expect(after.run[of]).toEqual(state.run[of]);
+  expect(roadOf(after).omens).toEqual(roadOf(state).omens);
+  expect(observe(game, after).legal.every(l => l.key.startsWith("travel:"))).toBe(true);
+});
+
 /** A run standing before a choice, at a stop from which every stop of the next row is in reach, or not. */
 const before = (id: string, all: boolean, lit?: number) => {
   const choice = choices.find(c => c.id === id)!;

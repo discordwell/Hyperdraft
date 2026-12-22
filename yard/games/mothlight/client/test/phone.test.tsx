@@ -206,7 +206,7 @@ it("has every action of the road under a finger, each read before it is made", (
       seen.add(a.t);
       if (a.t === "removeCard") expect(html, `${id}: ${key}`).toContain('data-control="burn"');
       else if (a.t === "mech" && a.payload.includes(":")) expect(html, `${id}: ${key}`).toContain(`data-opens="ask-${a.payload.split(":")[0]}"`);
-      else expect(html.includes(`data-opens="${key}"`) || (["offDuty", "leaveFence"].includes(a.t) && html.includes(`data-action-key="${key}"`)), `${id}: ${key}`).toBe(true);
+      else expect(html.includes(`data-opens="${key}"`) || ((["offDuty", "leaveFence"].includes(a.t) || key === "mech:wick:on") && html.includes(`data-action-key="${key}"`)), `${id}: ${key}`).toBe(true);
     }
   }
   expect([...seen].sort()).toEqual(["buyCard", "leaveFence", "mech", "offDuty", "removeCard", "travel"]);
