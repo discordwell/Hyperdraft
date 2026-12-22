@@ -25,7 +25,7 @@ export const CARDS = {
   lamp: { count: () => 0, calls: 1 }, // Roll Call: when its side fires, everybody who is away comes home (the lead, 2026-12-22). Then it is out for the fight: a call that came again and again kept fights going for ever, and won none
   grudge: { count: (s) => Math.min(5, s.lost), shoots: 1 },
   trap: { count: () => 0, bites: 5, free: (s, S, g) => (S ? [[S, g]] : ['L', 'R'].flatMap((T) => GUNS.map((h) => [T, h])).filter(([T, h]) => !s.guns[T][h] && !s.open[T + h])).some(([T, h]) => inLane(s, T, h)[0]?.side === 'foe') }, // free where a foe stands, so that the Winch, which brings one there, and the wheel go with it
-  barge: { ship: 1, free: () => true }, fighters: { ship: 1 }, bombers: { ship: 1 }, torpedo: { ship: 1 }, tow: { now: 1, free: () => true },
+  barge: { ship: 1, free: () => true }, fighters: { ship: 1, price: (s) => (s.out.includes('fighters') ? 2 : 1) }, bombers: { ship: 1 }, torpedo: { ship: 1 }, tow: { now: 1, free: () => true },
 }
 /** Six Charges, two Shutters, and four that each ask something: Held Breath waits, Hard Over is for the wheel, Fighters are spent, and the Winch brings a foe before a gun.
  *  (The lead, 2026-12-22: "a first deck that a card player would call a deck"; then, after a fresh player found that "most hands looked alike": "Try six and one more card with a question".) */
@@ -148,11 +148,13 @@ export const count = (s, S) => s.guns[S].reduce((n, c) => n + (c?.ready ? value(
 export const shoots = (p) => p.side === 'foe' && FOES[p.kind]?.shot !== 'crash'
 /** Costs no order: a small ship that has just been called home, or a card whose own words say so: in gun g of side S, or anywhere. */
 export const free = (s, c, S, g) => !!(c.free || CARDS[c.id].free?.(s, S, g))
+/** What it costs: an order, or none; Fighters two, once some are lost. (Counted 2026-12-22: a second Fighters brought home 22 voyages of 100 more, far above every other card, now 12, and the first deck, which has one, wins what it did. The lead: "A card that is always right is no choice", "rather by what it asks than by a smaller number".) */
+export const price = (s, c, S, g) => (free(s, c, S, g) ? 0 : CARDS[c.id].price?.(s) ?? 1)
 /** i: which card of the hand. A gun card into gun g of side S; a barge beside that gun; fighters and bombers onto x; a torpedo out past gun g of side S; a tow of x along by g. */
 export function lay(s, i, S, g, x) {
   const card = s.hand[i]?.id, C = CARDS[card]
-  const { free: many, own } = s.hand[i] ?? {}, paid = card && !free(s, s.hand[i], S, g)
-  if (!card || (s.orders < 1 && paid) || s.over) return false
+  const { free: many, own } = s.hand[i] ?? {}, costs = card && price(s, s.hand[i], S, g)
+  if (!card || s.orders < costs || s.over) return false
   const t = x !== undefined && s.pieces.find((p) => p.id === x)
   if (card === 'tow') {
     if (!t || t.side !== 'foe' || !beside(zone(t)) || !g || Math.abs(g) > 2 || Math.abs(t.f + g) > 2 || taken(s, t, t.f + g, t.l)) return false
@@ -178,7 +180,7 @@ export function lay(s, i, S, g, x) {
     s.guns[S][g] = { card, ready: s.parts[g] === 'magazine', holds: C.holds ?? 1, waited: 0 }; say({ t: 'use', id: card })
   }
   if (many > 1) s.hand[i] = { ...s.hand[i], free: many - 1 }; else s.hand.splice(i, 1)
-  if (paid) s.orders--
+  s.orders -= costs
   return true
 }
 
@@ -375,7 +377,7 @@ export function end(s) {
   if (s.helm) say({ t: 'order', is: s.helm.in > 1 ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in - 1 })
   for (const a of shots(s)) if (s.pieces.includes(a.p) && !s.over) shoot(s, a)
   if (s.over) return s
-  for (const p of s.pieces.slice()) if (p.bombers && --p.due <= 0) { const n = ships(s) + 3; p.bombers = 0; home(s, 'bombers', !s.parts.includes('deck') && !ships(s)); say({ t: 'shot', id: 'me', cells: [], at: at(s, p) }); hit(s, p, n, 'bombers') }
+  for (const p of s.pieces.slice()) if (p.bombers && --p.due <= 0) { const n = ships(s) + 3; p.bombers = 0; home(s, 'bombers'); say({ t: 'shot', id: 'me', cells: [], at: at(s, p) }); hit(s, p, n, 'bombers') }
   for (const p of heavyLast(s)) if (s.pieces.includes(p) && !s.over) go(s, p)
   if (s.over) return s
   for (const t of s.pieces.filter((p) => p.kind === 'torpedo')) if (!s.over) run(s, t)

@@ -107,6 +107,8 @@ export function play(p, motion, o = {}) {
 
 /** On the ice there lies no shadow of the sun: for a toy in which her shadow is a rule, and drawn by it. */
 export function cast(on) { U.uCast.value = on ? 1 : 0 }
+/** Her own lights: the lamp at her bow, and the rooms of both sides. They go out and come back as softly as they do when she is hurt. */
+let awake = true; export function lamps(on) { awake = on }
 
 /** A ship was there and what stands in its place is to be seen: the curtains round it give way, x and z in the world */
 let roomy = 0
@@ -147,9 +149,9 @@ function shadows(p) {
 function step(p) { const a = p.act; if (!a) return put(p); a.t0 ??= clock; const t = clock - a.t0; if (t < a.len) return a.f(t); p.act = null; Object.assign(p.at0, a.end); put(p); a.done() }
 function live(p, dt) {
   const on = p.sway.children.filter((c) => c.ship === p && c.at0); if (on.length !== p.bolted.length || on.some((c, i) => p.bolted[i].part !== c)) { p.bolted = on.map((part) => ({ part, x: part.at0.x, z: part.at0.z })); const l = {}; for (const q of p.parts) (l[q.side] ??= [])[q.i] = q.want; fill(p, l) }
-  step(p); sway(p, late(p, dt), dt); const m = p.dawn; if (m) { p.dim = p.lamp = m.lamp; p.dims = [m.house, m.house]; p.house = [m.house, m.house]; p.hush = 0 } else if (!p.at0.lights) p.dim = 0; p.lamp += (p.dim - p.lamp) * (1 - Math.exp(-dt * 7))
+  step(p); sway(p, late(p, dt), dt); const m = p.dawn; if (m) { p.dim = p.lamp = m.lamp; p.dims = [m.house, m.house]; p.house = [m.house, m.house]; p.hush = 0 } else if (!p.at0.lights) p.dim = 0; p.lamp += ((awake ? p.dim : 0) - p.lamp) * (1 - Math.exp(-dt * 7))
   p.blows = p.blows.filter((b) => { const t = clock - b.t0; p.sway.rotation.x -= Math.sign(b.z) * 0.014 * b.k * Math.exp(-t * 3) * Math.sin(t * 11); return t <= 1.3 }); p.updateMatrixWorld(true); U.uShip.value.copy(p.matrixWorld); U.uInv.value.copy(p.matrixWorld).invert()
-  for (const i of [0, 1]) { const to = p.dims?.[i] ?? 1; p.house[i] += (to - p.house[i]) * (1 - Math.exp(-dt * (to < p.house[i] ? 9 : 3))) } U.uHouse.value.set(...p.house); U.uHush.value += (p.hush - U.uHush.value) * (1 - Math.exp(-dt * (p.hush ? 5 : 1.4))); if (p.close) U.uHush.value = 0.92 * p.close /* down there it is night: her own lamps are most of the light */
+  for (const i of [0, 1]) { const to = awake ? p.dims?.[i] ?? 1 : 0; p.house[i] += (to - p.house[i]) * (1 - Math.exp(-dt * (to < p.house[i] ? 9 : 3))) } U.uHouse.value.set(...p.house); U.uHush.value += (p.hush - U.uHush.value) * (1 - Math.exp(-dt * (p.hush ? 5 : 1.4))); if (p.close) U.uHush.value = 0.92 * p.close /* down there it is night: her own lamps are most of the light */
   for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)), b = blow ? clock - blow.t0 : 9; p.lit[i] = off ? (b < 0.8 ? (Math.sin(b * 43) + Math.sin(b * 71) > 0 ? 0.9 * (1 - b) : 0.05) : Math.max(0, p.lit[i] - dt * 2)) : Math.min(1, p.lit[i] + dt * 1.5) } if (p.dims) p.woke = clock; if (!m) for (let i = 0; i < LIGHTS; i++) p.shown[i] = p.lit[i] * (p.dims ? 1 : smooth(0, 0.6, clock - p.woke - RANK[i] * 0.12)); else p.shown.set(p.lit) /* after a side they come back one after the other, from her bow */; U.uLit.value.set(p.shown)
   for (const q of p.parts) { if (!p.told && q.want < 1 && clock > q.back) { q.want = 1; voice.breath(part7(q), 1, q.s) } q.air += (q.want - q.air) * (1 - Math.exp(-dt * 2.4)) }
   p.body.breathe((g) => { const q = p.of.get(g), air1 = q && (p.fill ? Math.min(q.air, p.fill(q, g.end ? 0.5 : clamp((q.x + 25 - g.x) / 50))) : q.air); if (m) return g.end || q ? [g.L ? (g.end ? 0 : m.guns) : 1, m.age(q ? part7(q) : g.end > 0 ? 0 : 6)] : [0, -1]; return q ? [air1 * (1 - 0.8 * (p.close ?? 0)), clock - q.shot > 6 ? -1 : clock - q.shot] : g.end ? null : [0, -1] })

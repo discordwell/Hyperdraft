@@ -1,5 +1,5 @@
 // Is there a reason to leave a card lying? Decks half way through a run, alone and with one of the rewards more, on the same seeds, foes and shuffle: the card is slipped in somewhere.
-//   node fullside/count/half.mjs run 144 half.jsonl      THREE plays every seed in the two long fights as they are on Regular, on half her lights; about half an hour on eight cores. The file grows block by block: stop it when you like, and run it again to go on. One deck only: its name as the last word
+//   node fullside/count/half.mjs run 144 half.jsonl      THREE plays every seed in the two long fights on Hard with the 9 lights she comes there with; about half an hour on eight cores. FOES=regular LIGHTS=6 for how it was counted before 2026-12-22 16:30: by then the decks won 91 to 95 of 100 that way without a card, and none could show. The file grows block by block: stop it when you like, and run it again to go on. One deck only: its name as the last word
 //   node fullside/count/half.mjs read half.jsonl         what each reward does, and the middle and the best card of every offer of three
 // An offer is ranked on one half of the fights and judged on the other, both ways, so that luck does not crown a card.
 import { appendFileSync, existsSync, readFileSync } from 'node:fs'
@@ -8,10 +8,10 @@ import * as R from '../rules.mjs'
 import { deckOf, play, queue } from './count.mjs'
 
 /** The first deck and six cards of one plan, no part. */
-const HALF = { great: 'first+2double+2breath+2fighters@', boats: 'first+1lamp+2bombers+2fighters+1barge@', anvil: 'first+2grudge+2trap+2shutter@' }, LINEUPS = ['three', 'behind'], LIGHTS = 6, BLOCK = 12
+const HALF = { great: 'first+2double+2breath+2fighters@', boats: 'first+1lamp+2bombers+2fighters+1barge@', anvil: 'first+2grudge+2trap+2shutter@' }, LINEUPS = ['three', 'behind'], LIGHTS = +(process.env.LIGHTS ?? 9), FOES = process.env.FOES ?? 'hard', BLOCK = 12
 const die = (seed) => { let a = Math.imul(seed + 77, 2654435761) >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
 function begin(seed, lineup, spec, card) {
-  const s = R.start(seed, lineup, 'regular', { ...deckOf(spec), lights: LIGHTS }); if (card === 'none') return s
+  const s = R.start(seed, lineup, FOES, { ...deckOf(spec), lights: LIGHTS }); if (card === 'none') return s
   const row = [...s.hand.map((c) => c.id), ...s.deck.slice().reverse()]; row.splice(Math.floor(die(seed)() * (row.length + 1)), 0, card)
   s.hand = s.hand.map((c, i) => ({ ...c, id: row[i] })); s.deck = row.slice(s.hand.length).reverse(); return s
 }
