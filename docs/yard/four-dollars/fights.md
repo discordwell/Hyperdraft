@@ -1048,7 +1048,7 @@ Supper at the Sabos' · plate `case/rosa_hears_things`, mirrored
 - **Says:** "What lands on one lands on both. Drop them both, and Mrs. Sabo is a widow."
 - **Who:** two of Janos, 100 each (at 70 one good turn made the widow by accident, and a strong hand never had to talk). T1 both say grace. Then 11 each. Mrs. Sabo, by the stove, holding the bread knife.
 - **Asks:** *Ask what only he would know*, lips or lens 4. *Look at the window behind him*, book or lens 3. Then the wrong one stands up alone: 90 health, 22 a turn, nothing shared. Beat him.
-- **Pays:** 20 to 28 gold and a card, and Mrs. Sabo owes you one. Beat them both, and it pays nothing.
+- **Pays:** 20 to 28 gold and a card, and Mrs. Sabo owes you one. Beat them both, and it pays nothing, and the wrong one gets up all the same: a strong deck put both down in a turn or two and was out of the fight unhurt.
 - **Breaks:** swinging first. It is the case where a strong hand is the danger, until the last turn, when it is the answer.
 - **Best:** Block 22, talk for three turns, and keep your big turn for after. **Wrong:** swing.
 - **Cost** 10 · Comes as Neighbor's Trouble · **Needs** own rule (shared damage); favors
