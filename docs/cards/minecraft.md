@@ -4,7 +4,7 @@ Two bases of nine squares face each other down three lanes: the **forest**, the 
 
 ## The rules
 
-**Your turn.** You draw a card (you begin with five; the first player's first turn draws none, and the second player begins with one more wood). Then, in any order: act once with your own figure, use each of your mobs once, play cards and craft while your materials last.
+**Your turn.** You draw a card (you begin with five; the first player's first turn draws none, and the second player begins with one more wood and one more stone). Then, in any order: act once with your own figure, use each of your mobs once, play cards and craft while your materials last.
 
 **You act once a turn.** Put your figure down on
 

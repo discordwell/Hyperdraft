@@ -36,11 +36,12 @@ export const meaning = (word: string): string => {
   return own ? `${own}: ${TERMS[own]}` : word.charAt(0).toUpperCase() + word.slice(1);
 };
 
+/** Those of a card that have a sign. */
+export const signsOf = (card: Card | undefined): string[] => SHOWN.filter((w) => card?.keywords?.includes(w));
+
+export const SignOf = ({ word }: { word: string }) => <svg viewBox="0 0 24 24" aria-label={word}><path d={PATHS[word]} fillRule="evenodd" fill="currentColor" /></svg>;
+
 export function Signs({ card }: { card: Card | undefined }) {
-  const words = SHOWN.filter((w) => card?.keywords?.includes(w));
-  return words.length ? (
-    <span className="mx-signs">
-      {words.map((w) => <i key={w} title={meaning(w)}><svg viewBox="0 0 24 24" aria-label={w}><path d={PATHS[w]} fillRule="evenodd" fill="currentColor" /></svg></i>)}
-    </span>
-  ) : null;
+  const words = signsOf(card);
+  return words.length ? <span className="mx-signs">{words.map((w) => <i key={w} title={meaning(w)}><SignOf word={w} /></i>)}</span> : null;
 }

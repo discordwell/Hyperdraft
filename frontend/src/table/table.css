@@ -187,6 +187,7 @@
   .t-strip-decks, .t-strip[data-said] .t-strip-turn, .t-strip[data-said] .t-strip-name { display: none; }
   .t-strip-said { font-size: 13px; }
   .t-strip .t-icon { width: 40px; height: 40px; }
+  .t-strip .t-icon + .t-icon { margin-left: -6px; }
   .t-shade { place-items: end stretch; padding: 0; }
   .t-shade[data-side] { background: color-mix(in srgb, #0b1110 52%, transparent); pointer-events: auto; place-items: end stretch; padding: 0; }
   .t-sheet, .t-shade[data-side] .t-sheet { width: 100%; max-height: 88dvh; border-radius: 18px 18px 0 0; padding-bottom: max(20px, env(safe-area-inset-bottom)); }

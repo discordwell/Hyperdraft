@@ -29,7 +29,7 @@ async function packs(page, { seed, server, picks }) {
   for (let n = 0; n <= Math.max(...picks) && run.phase === 'pick'; n++) {
     if (picks.includes(n)) {
       await page.goto(`${server}/draft/draft/run/${run.id}`);
-      await page.waitForSelector('main img', { timeout: 90000 });
+      await page.waitForSelector('main img', { state: 'attached', timeout: 90000 });
       taken.push({ name: `pack${n}`, score: run.pack.length, png: await settled(page.locator('main')) });
     }
     run = await ask(`/${run.id}/pick`, { cards: run.pack.slice(0, run.take), made: run.picks.made });
@@ -58,7 +58,7 @@ export async function cardGame(page, { id, recipe, server, all }) {
   const look = async (name) => {
     if (!all && recipe.pick && recipe.pick !== name) return false;
     await page.goto(`${server}/play/${match.id}`);
-    await page.waitForSelector('.t-board [data-thing]', { timeout: 90000 });
+    await page.waitForSelector('.t-board [data-thing]', { state: 'attached', timeout: 90000 }); // the first of them may lie out of sight
     await page.mouse.move(2, 2);
     if (unready) await page.waitForFunction((some) => !document.querySelector(some), unready, { timeout: 90000 });
     const things = await page.evaluate(() => new Set([...document.querySelectorAll('.t-board [data-thing]')].map((t) => t.dataset.thing)).size);
