@@ -17,7 +17,7 @@ export type ReplayGame<G extends GameShape> = { readonly id: string; readonly en
 export type ShellStep<G extends GameShape> = {
   readonly entry: RunLogAction;
   readonly before: ObsOf<G>;
-  /** Every legal action then, by key and name. */
+  /** Every action the engine listed then, by key and name, and the one taken where it listed no such answer. */
   readonly options: readonly { readonly key: string; readonly name: string }[];
   readonly name: string;
   readonly after: ObsOf<G>;
@@ -78,8 +78,11 @@ export function replayShellRun<G extends GameShape>(game: ReplayGame<G>, log: Ru
   let ended: "won" | "lost" | null = null;
   for (const entry of log.actions) {
     const before = e.observe(state);
+    // The step is the judge of a key, not the list: an engine lists only a few of a look's answers and takes any order of
+    // its cards (core scryMenu, scryAnswerProblem). Regression (Pelagic, 2026-12-21): the owner's run r-a9b2e936 stopped
+    // here at action 243, a look at two cards with both let go, an answer the shared look sends and the list leaves out.
     const options = e.legal(before).map((l) => ({ key: l.key as string, name: e.name(before, l.key) }));
-    if (!options.some((o) => o.key === entry.key)) return refuse(`${entry.key} is not legal there`, entry.n);
+    if (!options.some((o) => o.key === entry.key)) options.push({ key: entry.key, name: e.name(before, entry.key as ActionKey) });
     const r = e.step(state, entry.key as ActionKey);
     if (!r.ok) return refuse(`${entry.key} was refused (${r.reason})`, entry.n);
     if (entry.hash !== undefined && stateHash(r.state) !== entry.hash) return refuse("the state after it differs from the one recorded", entry.n);

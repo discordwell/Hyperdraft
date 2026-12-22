@@ -135,6 +135,22 @@ describe("the shell's record of any game", () => {
     expect(started.ok ? null : started.refusal.reason).toBe("this build starts the run in another state");
   });
 
+  it("replays an action the engine takes though its list leaves it out, and refuses one it does not take, at its number", () => {
+    // Regression (Pelagic, 2026-12-21): the owner's run stopped replaying at a look's answer, both cards let go: the look
+    // sends any order of its cards, the list holds a few, and the reader asked the list.
+    const s = Session.newRun(tiny, { seed: 5, difficulty: "hard", variant: null }, { mode: "run", store: memoryStore(), profile: { runs: 0, wins: 0 }, runlog: box(tiny.ns, keeper().transport) });
+    play(s, 5, 40, (keys, r) => keys[Math.floor(r() * keys.length)]!);
+    const log = readRunLog(s.recordLines()!.map((l) => `${JSON.stringify(l)}\n`).join("")).log;
+    const lists = { ...tiny, engine: { ...tinyEngine, legal: () => [] } };
+    const run = replayShellRun(lists, log, null);
+    if (!run.ok) throw new Error(refusalText(run.refusal));
+    expect(tinyEngine.observe(run.run.final)).toEqual(s.obs());
+    expect(run.run.steps.every((x) => x.options.some((o) => o.key === x.entry.key))).toBe(true);
+    const [first, ...rest] = log.actions;
+    const wrong = replayShellRun(tiny, { ...log, footer: null, actions: [{ ...first!, key: "no such thing" }, ...rest] }, null);
+    expect(wrong.ok ? null : wrong.refusal.at).toBe(first!.n);
+  });
+
   it("a record saved with the run reads back, and one that is not a record reads as none", () => {
     expect(RunRecord.resume({ lines: [{ t: "act" }] }, null)).toBeNull();
     expect(RunRecord.resume("x", null)).toBeNull();
