@@ -1,29 +1,33 @@
-// The words of Full Side, in the world of docs/yard/broadside/world-ship/bible.md. The plates say guns; what comes against her is small, quick and new.
+// The words of Full Side: ../names/fullside.json as the lead gave them (2026-12-22), and here only where a rule of ours says something else.
+import given from '../names/fullside.json' with { type: 'json' }
+
+const RED = '#a4492f', GREEN = '#4f7f63', BLUE = '#3f6fa8', GOLD = '#9a7424', VIOLET = '#6a58a6'
+const card = (id, tone, more = {}) => { const { name, text, goes } = given.cards[id]; return { name, text, goes, tone, ...more } }
+const foe = (id, more = {}) => { const { name, text, piece } = given.foes[id]; return { name, text, piece, ...more } }
+const { turn } = given
+
+export const PEOPLE = given.said
+export const WHERE = given.where
+export const LESSONS = given.lessons
 export const WORDS = {
-  title: 'Full Side',
-  decks: { first: 'First deck', great: 'One great side', boats: 'Small ships', anvil: 'Let them hit it' },
+  title: given.title, hull: 'lights', first: given.first,
+  // the timer stands beside a foe as `in 2`, `in 1`, `now`: its size is the only bare number it has
+  turn: turn.map((l) => l.replace('Every foe has a timer, and shows a pale place where it goes next. When you end the turn, those at 0 fire', 'Beside every foe stands its timer: in 2, in 1, now. A pale place shows where it goes next. When you end the turn, those at now fire')),
+  decks: Object.fromEntries(['first', 'great', 'boats', 'anvil'].map((id, i) => [id, given.decks[i].name])),
+  about: Object.fromEntries(['first', 'great', 'boats', 'anvil'].map((id, i) => [id, given.decks[i].text])),
   cards: {
-    shell: { name: 'Shell', text: 'Counts 1. Shoots.', goes: 'In a gun', tone: '#a4492f' },
-    shutter: { name: 'Shutter', text: 'Counts 1. Takes two hits.', goes: 'In a gun', tone: '#4f7f63' },
-    barge: { name: 'Barge', text: 'Takes two shots for the gun behind it, or an Icebreaker’s whole blow.', goes: 'Beside a gun', tone: '#3f6fa8' },
-    double: { name: 'Double Charge', short: 'Double', text: 'Counts 2. Shoots.', goes: 'In a gun', tone: '#a4492f' },
-    breath: { name: 'Held Breath', short: 'Breath', text: 'Counts 1, and 1 more for each turn it has waited. Shoots.', goes: 'In a gun', tone: '#a4492f' },
-    lamp: { name: 'Signal Lamp', short: 'Lamp', text: 'Counts 1 for each small ship you have out.', goes: 'In a gun', tone: '#9a7424' },
-    grudge: { name: 'Old Grudge', short: 'Grudge', text: 'Counts 1, and 1 more for each card knocked out since. Shoots.', goes: 'In a gun', tone: '#a4492f' },
-    trap: { name: 'Powder Trap', short: 'Trap', text: 'Counts 1. Whoever knocks it out is hit for 5.', goes: 'In a gun', tone: '#6a58a6' },
-    fighters: { name: 'Fighters', text: 'Its next shot goes at them instead. Or they stop a torpedo.', goes: 'On a foe', tone: '#3f6fa8' },
-    bombers: { name: 'Bombers', text: 'Only on a foe no gun can see. At the end of next turn: 1 more than your small ships that are out.', goes: 'On a foe', tone: '#3f6fa8' },
-    torpedo: { name: 'Torpedo', text: 'Three cells a turn, straight on. 5 to the first thing it meets.', goes: 'Beside her', tone: '#6a58a6' },
-    tow: { name: 'Tow', text: 'Pull a foe beside you up to two guns along.', goes: 'Along her side', tone: '#6a58a6' },
+    shell: card('charge', RED), shutter: card('shutter', GREEN), barge: card('tug', BLUE),
+    double: card('doubleCharge', RED, { short: 'Double' }), breath: card('heldBreath', RED, { short: 'Breath' }), lamp: card('rollCall', GOLD, { short: 'Roll' }),
+    grudge: card('grit', RED, { short: 'Grit' }), trap: card('trapdoor', VIOLET, { short: 'Trap' }),
+    fighters: card('fighters', BLUE), bombers: card('bombers', BLUE), tow: card('winch', VIOLET, { goes: 'Beside a foe' }),
+    torpedo: card('torpedo', VIOLET, { text: 'Now: runs 3 spaces a turn. Hits the first thing it meets for 5.' }),
   },
+  parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, text: given.parts[was].text }])),
   kinds: {
     her: { name: 'She', text: 'Five guns a side. None at her ends.' },
-    toll: { name: 'Toll Boat', text: 'Goes to the nearest open gun. Shoots one gun, every second turn.', piece: 'corvette' },
-    fireboat: { name: 'Fire Boat', text: 'Keeps its place beside her. Shoots two guns, every third turn.', piece: 'layer' },
-    pilot: { name: 'Pilot', text: 'Goes behind your fuller side. Shoots up all five guns of it, every third turn.', piece: 'tow' },
-    breaker: { name: 'Icebreaker', text: 'Comes at your emptier side, one cell a turn, and breaks the three middle guns. Off her bow it glances, and needs 1 less.', piece: 'rammer' },
-    torpedoer: { name: 'Torpedo Boat', text: 'Far out on your emptier side. A torpedo every third turn, three guns wide. Any shot stops it.', piece: 'bomber' },
-    torpedo: { name: 'Torpedo', text: 'Hits the first thing it meets.', piece: 'torpedo' },
-    barge: { name: 'Barge', text: 'Takes the next two shots at the gun behind it.', piece: 'tugs' },
+    toll: foe('tollBoat', { piece: 'layer' }) /* five fighters cannot be seen at this height */, fireboat: foe('fireBoat'), pilot: foe('chaser'), torpedoer: foe('torpedoBoat'),
+    breaker: foe('freighter', { text: given.foes.freighter.text.replace('2 spaces a turn', '1 space a turn') }),
+    torpedo: { name: 'Torpedo', text: 'Reaches her at the next End turn, three guns wide. Hits whatever it meets first, their own ships too. Any shot stops it.', piece: 'torpedo' },
+    barge: { name: given.cards.tug.name, text: given.cards.tug.text, piece: 'tugs' },
   },
 }
