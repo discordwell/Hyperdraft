@@ -95,7 +95,7 @@
     {
       "id": "course.fold-strike",
       "by": "course",
-      "text": "While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built. The Fold counts the other walls standing, never itself or a second Fold. With two of them each wall gains the Fold's own size once, with three 3 times, with four 6 times, and more after; with one, nothing more. Each wall hits the front foe for all it gains. A wall built while the Fold stands hits at once, for what it will gain, and a Rampart gives that much Guard. With two Folds standing, what each gives adds up, and each rings.",
+      "text": "While Raise the Fold stands and is not flat, each card laid next to a wall, on either side, gives that wall health each time it fires. The Fold is a wall too. It gives its own size, 3 times that with two other walls standing, 6 times with three, 10 times with four, and more after. It never counts itself or a second Fold. Walls hit the front foe for all the health cards give them, and for none of what they gain on their own at each Work. With two Folds standing, what each gives adds up, and each rings.",
       "kind": "exact",
       "examples": [
         "fold-strike",
@@ -417,7 +417,7 @@
     {
       "id": "course.dig-on",
       "by": "course",
-      "text": "After a fight won, but not the act's boss's, Wren may dig on: 1 ore of the place's metal on the meadow, 2 in the caves, 3 in the Old Country. Each time, one of what that fight's noise sends goes ahead to wait with the act's boss, or makes the one who waits there come 4 levels heavier. She may dig on 3 times after a fight, until she goes on.",
+      "text": "After a fight won, but not the act's boss's, Wren may dig on, at most 3 times before she goes on: 1 ore of the place's metal each time on the meadow, 2 in the caves, 3 in the Old Country. One of what that fight's noise sends then waits with the act's boss, never more than one, and each dig gives it more health: 20, 40, then 90 on the meadow, 70, 130, then 250 in the caves, 100, 160, then 500 in the Old Country.",
       "kind": "exact",
       "examples": [
         "dig-on"
@@ -740,7 +740,7 @@
     },
     {
       "n": 28,
-      "text": "While Raise the Fold stands, every wall mends (w-1)w/2 times the Fold's size more, w the walls standing, and strikes the front foe for what it mends; a wall built while the Fold stands strikes at once for the mend it will make; every Fold standing counts, what each gives adds up, and each rings.",
+      "text": "While Raise the Fold stands, each card laid next to a wall gives it w(w+1)/2 times the Fold's size, and never less than once, at each fire, w the other walls standing, and the wall strikes the front foe for it and for nothing it gains by itself; every Fold standing counts, what each gives adds up, and each rings.",
       "rules": [
         "course.fold-strike"
       ],

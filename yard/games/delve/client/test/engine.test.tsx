@@ -23,7 +23,7 @@ import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
-import { driveTimes, foldSteps, goesBeside, temperTiers } from "../../mechanics/course/standing.ts";
+import { driveTimes, foldGives, goesBeside, temperTiers } from "../../mechanics/course/standing.ts";
 import type { CourseOp, CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
@@ -462,7 +462,7 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
     const [w1, w2] = uidsOf(one, "wall");
     const fold = uidsOf(one, "fold")[0]!;
     const laid = layRow(one, [[fold, 0], [w1!, 1], [w2!, 2]]);
-    expect(engine.observe(laid).turn!.scales[fold]).toEqual({ op: "foldMend", count: 2, steps: foldSteps(opOf("fold", "foldMend"), courseAfter(laid), rules.data, rules.t), counts: true });
+    expect(engine.observe(laid).turn!.scales[fold]).toEqual({ op: "foldMend", count: 2, gives: foldGives(opOf("fold", "foldMend"), courseAfter(laid), rules.data, rules.t), counts: true });
 
     const two = fightWith(1, ["wall", "wall", "fold", "fold", "pick"]);
     const [f1, f2] = uidsOf(two, "fold");

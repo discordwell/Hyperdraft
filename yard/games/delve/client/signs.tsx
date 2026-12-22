@@ -72,7 +72,7 @@ const MOVES_BY: { readonly [K in Now]?: FoeSign["kind"] } = { lit: "lamp", cover
 /** What a foe is doing there once `done` has happened: a lamp's light and a shield's shade go with it, and a pick, a bite and a stone are gone once they have struck or broken. */
 const nowAfter = (now: readonly Sign[], done: readonly FoeSign[]): readonly Sign[] =>
   now.flatMap((s) => {
-    if (done.some((d) => s.kind !== "lit" && saidThere(s, d))) return [];
+    if (done.some((d) => (s.kind !== "lit" && saidThere(s, d)) || (s.kind === "covers" && d.kind === "lowers" && d.foe === s.foe))) return [];
     const by = MOVES_BY[s.kind as Now];
     const moved = by === undefined ? undefined : done.findLast((d) => d.kind === by && d.foe === s.foe);
     return [moved === undefined ? s : { ...s, on: moved.on }];
@@ -157,7 +157,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   pushes: { as: "tag", glyph: "pushed", title: "Pushed", rank: 40 },
   calls: { as: "tag", glyph: "horn", title: "Calls", rank: 40 },
   raises: { as: "tag", glyph: "got-up", title: "Got up", rank: 40 },
-  turns: { as: "range", glyph: "turned", title: "The shield turns", rank: 30 },
+  turns: { as: "range", glyph: "turned", title: "The shield goes here", rank: 30 },
+  lowers: { as: "range", glyph: "loosed", title: "The shield comes down", rank: 30, good: true },
   rounds: { as: "tag", glyph: "turned", title: "Goes to the back", rank: 30 },
   comes: { as: "ground", glyph: "crawler", title: "Comes here next", rank: 20 },
   digs: { as: "seam", glyph: "seam", title: "Digs your ore", rank: 9 },
@@ -395,13 +396,13 @@ export function SignGround(props: { readonly on: SignsOn; readonly course: Cours
 /** A phone's hand stands close under the course: a line's number there lies over the blank top of a hand card, not under it. A course that slides (`slides`) is cut at its foot, so its number stands higher. */
 const OVER_HAND = "calc(var(--z-live) + 1)";
 
-/** The half of her course a shield turns to: a dashed rim round its blocks, over the cards' edges, with the turn's arrow. The shield itself is foe-things.tsx's. */
+/** The half of her course a shield goes to, or comes down from: a dashed rim round its blocks, over the cards' edges, with the turn's arrow. The shield itself is foe-things.tsx's. */
 function Turning(props: { readonly sign: Sign; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
   const r = spanBox(props.sign, props.course);
   if (r === null) return null;
   const [over, rim, round] = props.phone ? [3, 1.8, 9] : [9, 3.6, 22];
   return (
-    <span data-sign-range="turns" aria-hidden="true" style={{ position: "absolute", left: r.x - over, top: r.y - over, width: r.w + 2 * over, height: r.h + 2 * over, boxSizing: "border-box", border: `${rim}px dashed ${INK.rose}`, borderRadius: `${round}px ${round}px ${round * 2}px ${round * 2}px`, zIndex: props.phone ? OVER_HAND : 3, pointerEvents: "none" }}>
+    <span data-sign-range={props.sign.kind} aria-hidden="true" style={{ position: "absolute", left: r.x - over, top: r.y - over, width: r.w + 2 * over, height: r.h + 2 * over, boxSizing: "border-box", border: `${rim}px dashed ${lookOf(props.sign).good === true ? INK.moss : INK.rose}`, borderRadius: `${round}px ${round}px ${round * 2}px ${round * 2}px`, zIndex: props.phone ? OVER_HAND : 3, pointerEvents: "none" }}>
       <SignTag sign={props.sign} phone={props.phone} k={props.phone ? 0.9 : 0.74} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${props.slides ? 10 : 60}%)` }} />
     </span>
   );
@@ -486,7 +487,7 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
         <Rime key={`frost-${at}`} cell={cellAt(course, at)} phone={phone} />
       ))}
       {[...runs].map(([key, signs]) => <Stretch key={`stretch-${key}`} sign={signs[0]!} n={blowsOf(signs[0]!, signs)} course={course} phone={phone} slides={slides} />)}
-      {on.range.map((s) => (s.kind === "turns" ? <Turning key={`turns-${s.foe}`} sign={s} course={course} phone={phone} slides={slides} /> : null))}
+      {on.range.map((s) => (s.kind === "turns" || s.kind === "lowers" ? <Turning key={`${s.kind}-${s.foe}`} sign={s} course={course} phone={phone} slides={slides} /> : null))}
       {tags.map((t) => (
         <span key={t.key} style={{ ...place(t.r), display: "grid", placeItems: "center", zIndex: 4, pointerEvents: "none" }}>
           <SignTag sign={t.sign} n={t.n} phone={phone} k={k} />

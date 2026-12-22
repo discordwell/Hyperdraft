@@ -13,7 +13,7 @@ import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { pieceOf } from "../content/kit.ts";
-import { bossName, waitsView } from "../mechanics/noise/index.ts";
+import { bossFoe, bossName, waitsView } from "../mechanics/noise/index.ts";
 import { digOnHere } from "../mechanics/course/digon.ts";
 import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
 import type { Came } from "../mechanics/course/names.ts";
@@ -319,7 +319,7 @@ function nextFight(g: Game, state: GameState, o: Observation): Next | null {
 function atBossOf(g: Game, state: GameState): { readonly atBoss?: AtBoss } {
   if (state.screen.screen === "encounter" || state.screen.screen === "over") return {};
   const who = waitsView(g, state.run);
-  return who === null ? {} : { atBoss: { boss: bossName(g, state.run), who } };
+  return who === null ? {} : { atBoss: { boss: bossName(g, state.run), foe: bossFoe(g, state.run), who } };
 }
 
 /** Between fights, who waits in the next one, and which stops that may be: the first fight on each way open to the run. */
@@ -343,7 +343,7 @@ function atNextOf(g: Game, state: GameState): { readonly atNext?: AtNext } {
 /** On the page after a fight won, the face she may dig on in (mechanics/course/digon.ts). */
 function faceOf(g: Game, state: GameState): { readonly face?: OpenFace } {
   const d = digOnHere(g, state.run, state.run.mech?.[COURSE] ?? null, hubAtOf(state) ?? undefined);
-  return d === null ? {} : { face: { ore: d.ore, metal: d.metal, wait: d.wait, more: d.more, made: d.made, left: d.left, boss: bossName(g, state.run) } };
+  return d === null ? {} : { face: { ore: d.ore, metal: d.metal, wait: d.wait, more: d.more, made: d.made, left: d.left, boss: bossName(g, state.run), foe: bossFoe(g, state.run) } };
 }
 
 /** The ore a harder fight pays beyond what is dug in it (course/forge.ts `harderPay`), as the pages draw and say it; null for any other fight. */
