@@ -76,7 +76,7 @@ scene.add(line(dawnCurve, new T.LineBasicMaterial({ color: '#bce4c0', transparen
 const dawnFar = line([new T.Vector3(-14000, -820, -7600), new T.Vector3(14000, -820, -7600)], new T.LineBasicMaterial({ color: '#b9e5c6', transparent: true, opacity: .4 })); scene.add(dawnFar)
 function cloudPatch(x, z, sx, sz, opacity = .16) {
   const g = new T.Group(); g.position.set(x, -930, z)
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     const puff = new T.Mesh(new T.SphereGeometry(1, 10, 6), new T.MeshBasicMaterial({ color: C.shadow, transparent: true, opacity: opacity * (.65 + rand() * .45), depthWrite: false }))
     puff.position.set((rand() - .5) * sx, (rand() - .5) * 85, (rand() - .5) * sz); puff.scale.set(260 + rand() * 420, 55 + rand() * 90, 150 + rand() * 260); g.add(puff)
   }
@@ -156,12 +156,12 @@ shipVisual.add(new T.Points(districtWindowGeo, new T.PointsMaterial({ size: 10, 
 // Setbacks with rounded corners, the few towers that say kilometres instead of houses.
 const towers = [[-520, -3000, 700], [300, -1450, 820], [-260, 350, 640], [460, 2300, 760], [-430, 4300, 680]]
 for (const [x, z, h] of towers) {
-  for (let level = 0; level < 7; level++) {
-    const hh = 82, r = 230 - level * 21, c = new T.Mesh(new T.CylinderGeometry(r, r + 16, hh, 16), towerMat)
-    c.position.set(x, 1005 + level * 92 + hh / 2, z); shipVisual.add(c)
-    const belt = new T.Mesh(new T.CylinderGeometry(r + 9, r + 9, 8, 16), greenMat); belt.position.set(x, 1005 + level * 92 + 8, z); shipVisual.add(belt)
+  for (let level = 0; level < 4; level++) {
+    const hh = 136, r = 230 - level * 28, c = new T.Mesh(new T.CylinderGeometry(r, r + 16, hh, 16), towerMat)
+    c.position.set(x, 1005 + level * 150 + hh / 2, z); shipVisual.add(c)
+    const belt = new T.Mesh(new T.CylinderGeometry(r + 9, r + 9, 8, 16), greenMat); belt.position.set(x, 1005 + level * 150 + 8, z); shipVisual.add(belt)
   }
-  const crown = new T.Mesh(new T.CylinderGeometry(78, 120, 34, 16), hullBrightMat); crown.position.set(x, 1005 + 7 * 92 + 20, z); shipVisual.add(crown)
+  const crown = new T.Mesh(new T.CylinderGeometry(78, 120, 34, 16), hullBrightMat); crown.position.set(x, 1005 + 4 * 150 + 20, z); shipVisual.add(crown)
 }
 
 // Avenue lamps every 40 m, plus side promenade lamps on all twelve tiers.
@@ -200,16 +200,23 @@ for (const z of [-5400, -2700, 0, 2700, 5400]) {
   const glow = box(shipVisual, 70, 20, 820, 1300, 970, z, new T.MeshBasicMaterial({ color: '#bceec6', transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false })); gunGlow.push(glow)
   turrets.push({ z, door, flash, ray })
 }
-const sideBurn = box(shipVisual, 20, 24, 15000, 1315, 520, 0, new T.MeshBasicMaterial({ color: '#c9edc7', transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }))
+const sideBurn = box(shipVisual, 20, 24, 15000, 1510, 520, 0, new T.MeshBasicMaterial({ color: '#c9edc7', transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }))
 
 // A row of ordinary 180 m craft beside her makes the metre ladder visible.
 const fleet = new T.Group(); scene.add(fleet)
+const fleetHull = new T.InstancedMesh(new T.BoxGeometry(180, 24, 44), greenMat, 15)
+const fleetCab = new T.InstancedMesh(new T.BoxGeometry(68, 18, 30), hullBrightMat, 15)
+const fleetLamp = new T.InstancedMesh(new T.BoxGeometry(12, 12, 20), glowMat, 15)
 for (let i = 0; i < 15; i++) {
-  const craft = new T.Group(); craft.position.set(1900 + (i % 3) * 230, 770 + (i % 4) * 55, -6200 + i * 880)
-  box(craft, 180, 24, 44, 0, 0, 0, greenMat); box(craft, 68, 18, 30, 0, 22, -4, hullBrightMat); box(craft, 12, 12, 20, 0, 40, -10, glowMat); craft.rotation.y = i % 2 ? .04 : -.03; fleet.add(craft)
+  const x = 1900 + (i % 3) * 230, y = 770 + (i % 4) * 55, z = -6200 + i * 880
+  dummy.position.set(x, y, z); dummy.rotation.set(0, i % 2 ? .04 : -.03, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); fleetHull.setMatrixAt(i, dummy.matrix)
+  dummy.position.set(x, y + 22, z - 4); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); fleetCab.setMatrixAt(i, dummy.matrix)
+  dummy.position.set(x, y + 40, z - 10); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); fleetLamp.setMatrixAt(i, dummy.matrix)
 }
-// a few nearer tenders are still small enough to read as people-scale motes
-for (let i = 0; i < 9; i++) { const tender = new T.Mesh(new T.BoxGeometry(42, 12, 18), greenMat); tender.position.set(2450 + (i % 3) * 38, 610 + (i % 3) * 22, -4200 + i * 900); fleet.add(tender) }
+fleetHull.instanceMatrix.needsUpdate = true; fleetCab.instanceMatrix.needsUpdate = true; fleetLamp.instanceMatrix.needsUpdate = true; fleet.add(fleetHull, fleetCab, fleetLamp)
+const tenderMesh = new T.InstancedMesh(new T.BoxGeometry(42, 12, 18), greenMat, 9)
+for (let i = 0; i < 9; i++) { dummy.position.set(2450 + (i % 3) * 38, 610 + (i % 3) * 22, -4200 + i * 900); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); tenderMesh.setMatrixAt(i, dummy.matrix) }
+tenderMesh.instanceMatrix.needsUpdate = true; fleet.add(tenderMesh)
 
 // Small 180 m ship crosses under the bow and fires once.
 const scout = new T.Group(); scene.add(scout)
@@ -276,10 +283,10 @@ function animate(t) {
     const f = turrets[i], pulse = active?.type === 'fire' ? (t - active.start) / (active.end - active.start) : -1, at = i / 6.8
     f.flash.visible = false; f.ray.visible = false; f.door.scale.y = 1
     if (pulse > at - .09 && pulse < at + .22) f.door.scale.y = pulse < at ? .12 : .04
-    if (pulse > at && pulse < at + .30) { const k = 1 - Math.abs(pulse - at - .14) / .08; f.flash.visible = true; f.flash.scale.set(1.8 + k, .65 + k * .4, .65 + k * .4); f.ray.visible = true; f.ray.material.opacity = .4 + k * .5; gunPulse = Math.max(gunPulse, k); const key = active.id + ':' + i; if (!fired.has(key)) { fired.add(key); gunSound(i) } }
-    gunGlow[i].material.opacity = gunPulse * .5
+    if (pulse > at && pulse < at + .13) { const k = 1 - Math.abs(pulse - at - .10) / .08; f.flash.visible = true; f.flash.scale.set(1.8 + k, .65 + k * .4, .65 + k * .4); gunPulse = Math.max(gunPulse, k); const key = active.id + ':' + i; if (!fired.has(key)) { fired.add(key); gunSound(i) } }
+    gunGlow[i].material.opacity = 0; gunGlow[i].visible = false
   }
-  const fire = active?.type === 'fire' ? Math.max(0, 1 - ((t - active.start) / active.end) * 1.1) : 0
+  const fire = active?.type === 'fire' ? Math.max(0, 1 - ((t - active.start) / (active.end - active.start)) * 1.1) : 0
   sideBurn.material.opacity = fire * .64
   sideWindowMat.opacity = .72 + Math.sin(t * 28) * fire * .16
   smoke.visible = commands.some((c) => c.type === 'fire' && t > c.end)

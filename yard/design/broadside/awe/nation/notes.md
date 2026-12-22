@@ -16,3 +16,7 @@ Ugliest things after round six are the intentionally simple cloud forms, the rep
 Stranger test on `rest-v2.png`
 
 The stranger answered roughly 1 kilometre, perhaps 1–1.5 km, inferred from the cropped ends and the ship's height compared with the skyline. They called it a city-sized futuristic aircraft carrier or ocean liner. The answer is in kilometres, but the estimate is low. A row of 180 m craft and clearer 700 m turret bodies were added for the next still.
+
+Second stranger test on `rest-v6.png`
+
+The stranger estimated 1–2 kilometres, perhaps 1.5 km, from the visible hull span against the 100–200 m skyline structures, noting the left end is cropped. They called it a floating megacity or urban aircraft carrier, like a low-poly mobile city. The unit read is now correct, though the estimate remains conservative against the authored 16 km.
