@@ -9,7 +9,7 @@ code is in [DESIGN.md](DESIGN.md).
 
 ## Requirements
 
-Node 25 or later and pnpm 10. Node runs the `.ts` sources directly, so there is
+Node 24 or later and pnpm 10. Node runs the `.ts` sources directly, so there is
 no build step.
 
 ## Commands

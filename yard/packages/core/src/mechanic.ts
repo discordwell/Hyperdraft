@@ -777,6 +777,8 @@ export type CountDef<S extends Json = Json> = {
   readonly name: string;
   /** One number for the fight, or one on each foe. */
   readonly on: "fight" | "foe";
+  /** The number it turns at, where it has one: a screen draws it after the count ("4/10"). Absent: it runs on. */
+  readonly of?: number;
   /** Its value now: a number, or each foe's by uid (a foe it is not on is left out). */
   readonly read: (es: EncSim, s: S) => number | Readonly<Record<number, number>>;
   /** Sets it (one foe's, for a count on each foe), as a card or a rule would. */

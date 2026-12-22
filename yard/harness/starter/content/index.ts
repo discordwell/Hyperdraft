@@ -1,8 +1,8 @@
 // Snow Post: a postman carries the last letters over a winter pass. Twelve cards, three foes, three events
-// (events.ts), two relics, a map of six stops.
+// (events.ts), two relics, a map of six stops, and one rule of its own, the cold (at the foot).
 
-import type { ActionCardDef, ActionDef, CardDef, CardFace, CaseDef, Content, Economy, EnemyDef, Game, HabitCardDef, LeadDef, MapRules, Mechanic, Op, Passives, RelicDef, StatusTable, Tuning, Words } from "../../../packages/core/src/index.ts";
-import { CHASSIS_WORDS, actionId, cardId, caseId, enemyId, indexById, leadId, relicId } from "../../../packages/core/src/index.ts";
+import type { ActionCardDef, ActionDef, CardDef, CardFace, CaseDef, Content, Economy, EncSim, EnemyDef, Game, HabitCardDef, LeadDef, MapRules, Mechanic, Op, Passives, RelicDef, StatusTable, Tuning, Words } from "../../../packages/core/src/index.ts";
+import { CHASSIS_WORDS, actionId, cardId, caseId, dealHit, emitMech, enemyId, indexById, leadId, relicId } from "../../../packages/core/src/index.ts";
 import { eventFaults, eventHub, rules } from "../../../packages/mechanics/src/index.ts";
 import { EVENTS } from "./events.ts";
 
@@ -22,17 +22,20 @@ const power = (id: string, name: string, rarity: HabitCardDef["rarity"], cost: n
 });
 const eachTurn = (...effect: Op[]): Passives => ({ triggers: [{ on: "turnStart", when: null, effect }], statics: [] });
 const status = (id: "exposed" | "shaken" | "bleeding", stacks: number): Op => ({ op: "applyStatus", status: id, stacks, target: chosen });
+// The words of the game's own rule, the cold (at the foot of this file). A card and a foe say them the same way.
+const cold = (n: number): Op => ({ op: "mech", id: "cold", ev: "cold", n });
+const warm = (n: number): Op => ({ op: "mech", id: "cold", ev: "warm", n });
 
 const CARDS: CardDef[] = [
   card("stick", "Walking Stick", "attack", "starter", face(1, hit(6)), face(1, hit(9))),
   card("coat", "Heavy Coat", "skill", "starter", face(1, block(5)), face(1, block(8))),
   card("snowballs", "Snowballs", "attack", "common", face(1, hit(3, 3)), face(1, hit(4, 3))),
-  card("slide", "Loose Snow", "attack", "common", face(1, { op: "damage", amount: 7, times: 1, target: { sel: "allEnemies" } }), face(1, { op: "damage", amount: 11, times: 1, target: { sel: "allEnemies" } })),
+  card("slide", "Loose Snow", "attack", "common", face(1, { op: "damage", amount: 9, times: 1, target: { sel: "allEnemies" } }, cold(2)), face(1, { op: "damage", amount: 13, times: 1, target: { sel: "allEnemies" } }, cold(2))),
   card("sort", "Sort the Bag", "skill", "common", face(1, { op: "scry", n: 3 }, { op: "draw", n: 2 }), face(1, { op: "scry", n: 5 }, { op: "draw", n: 2 })),
   card("repack", "Repack", "skill", "common", face(1, block(8), { op: "topdeck", n: 1 }), face(1, block(12), { op: "topdeck", n: 1 })),
   card("ice", "Thin Ice", "skill", "common", face(1, status("exposed", 2)), face(0, status("exposed", 2))),
   card("frostbite", "Frostbite", "skill", "uncommon", face(1, status("bleeding", 5)), face(1, status("bleeding", 7))),
-  card("flask", "Hot Flask", "skill", "uncommon", once(face(0, { op: "gainEnergy", n: 2 })), once(face(0, { op: "gainEnergy", n: 3 }))),
+  card("flask", "Hot Flask", "skill", "uncommon", once(face(0, { op: "gainEnergy", n: 2 }, warm(4))), once(face(0, { op: "gainEnergy", n: 3 }, warm(4)))),
   card("bag", "Swing the Bag", "attack", "uncommon", face(1, hit({ base: 4, per: 3, of: { count: "playedThisTurn" } })), face(1, hit({ base: 4, per: 5, of: { count: "playedThisTurn" } }))),
   card("horn", "Post Horn", "skill", "rare", once(face(2, { op: "changeIntent", target: chosen, to: "hesitate" })), once(face(1, { op: "changeIntent", target: chosen, to: "hesitate" }))),
   power("walk", "Keep Walking", "rare", 2, eachTurn({ op: "gainGrit", n: 1 }), eachTurn({ op: "gainGrit", n: 2 })),
@@ -59,9 +62,9 @@ const foe = (id: string, name: string, role: "regular" | "boss", hp: number, fir
 });
 
 const FOES = [
-  foe("wolf", "Grey Wolf", "regular", 28, move("bite", "Bite", "bite", strikes(9)), move("snap", "Snap", "bite", strikes(4, 2)), move("howl", "Howl", null, { op: "applyStatus", status: "grit", stacks: 2, target: { sel: "self" } })),
-  foe("thief", "Mail Thief", "regular", 36, move("grab", "Grab", "hook", strikes(7), { op: "applyStatus", status: "shaken", stacks: 1, target: { sel: "player" } }), move("duck", "Duck", null, { op: "gainBlock", amount: 8, target: { sel: "self" } }), move("cut", "Cut the Strap", "knife", strikes(14))),
-  foe("tollman", "Toll Man", "boss", 130, move("toll", "Ask the Toll", "club", strikes(9), { op: "addJunk", card: cardId("slip"), to: "discard" }), move("gate", "Shut the Gate", null, { op: "gainBlock", amount: 12, target: { sel: "self" } }, { op: "applyStatus", status: "grit", stacks: 2, target: { sel: "self" } }), move("lamp", "Swing the Lamp", "flame", strikes(6, 3)), move("collect", "Collect", "club", strikes(24))),
+  foe("wolf", "Grey Wolf", "regular", 28, move("bite", "Bite", "bite", strikes(9)), move("snap", "Snap", "bite", strikes(4, 2)), move("howl", "Howl", null, { op: "applyStatus", status: "grit", stacks: 2, target: { sel: "self" } }, cold(4))),
+  foe("thief", "Mail Thief", "regular", 36, move("grab", "Grab", "hook", strikes(7), { op: "applyStatus", status: "shaken", stacks: 1, target: { sel: "player" } }), move("drift", "Kick Up Snow", null, { op: "gainBlock", amount: 8, target: { sel: "self" } }, cold(4)), move("cut", "Cut the Strap", "knife", strikes(14))),
+  foe("tollman", "Toll Man", "boss", 124, move("toll", "Ask the Toll", "club", strikes(9), { op: "addJunk", card: cardId("slip"), to: "discard" }), move("gate", "Shut the Gate", null, { op: "gainBlock", amount: 12, target: { sel: "self" } }, { op: "applyStatus", status: "grit", stacks: 2, target: { sel: "self" } }, cold(4)), move("lamp", "Swing the Lamp", "flame", strikes(6, 3)), move("collect", "Collect", "club", strikes(24))),
 ];
 
 // ---- fights ---------------------------------------------------------------------------------------------------------
@@ -122,14 +125,15 @@ const economy: Economy = {
 const none = Array.from({ length: 11 }, () => 0);
 const tuning: Tuning = { draw: 5, spendLimit: 0, hunch: { threshold: 99, wilds: 0, allFive: 0 }, floor: null, drunkCap: 10, missByDrunk: none, deadByDrunk: none, margin: null, substitution: null, pairs: false, waveOffset: 0 };
 
+// `note` is what RULES and the mark under a figure say of it.
 const statuses: StatusTable = [
-  { id: "grit", behaviour: "hitBonus", ticks: "never", name: "Grit" },
-  { id: "exposed", behaviour: "takesMore", ticks: "sideEnd", sparesFresh: true, name: "Exposed" },
-  { id: "shaken", behaviour: "dealsLess", ticks: "sideEnd", name: "Shaken" },
-  { id: "bleeding", behaviour: "overTime", ticks: "afterHurt", name: "Frost" },
+  { id: "grit", behaviour: "hitBonus", ticks: "never", name: "Grit", note: "Grit: each of its hits deals that much more, for the rest of the fight." },
+  { id: "exposed", behaviour: "takesMore", ticks: "sideEnd", sparesFresh: true, name: "Exposed", note: "Exposed: attacks on it deal half as much again. It goes down by 1 each turn." },
+  { id: "shaken", behaviour: "dealsLess", ticks: "sideEnd", name: "Shaken", note: "Shaken: its attacks deal a third less. It goes down by 1 each turn." },
+  { id: "bleeding", behaviour: "overTime", ticks: "afterHurt", name: "Frost", note: "Frost: it loses that much health as its turn starts, then the Frost goes down by 1." },
 ];
 
-const words: Words = { ...CHASSIS_WORDS, hero: "The postman", health: "health", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached" };
+const words: Words = { ...CHASSIS_WORDS, hero: "The postman", health: "health", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached" };
 
 const content: Content = {
   name: "first-door", economy, tuning,
@@ -144,12 +148,41 @@ const content: Content = {
   },
 };
 
-/** The game's own module: what a rule of its own would hang on. For now a turn that just ends, and the events. */
+// ---- the rule of its own: the cold. Put the game's idea in its place -------------------------------------------------
+// Cards and foes say its words (`cold` and `warm`, above); the fight keeps its number; the page draws each of its
+// `counts`, and RULES has a page for each with the `rules` under it. The rest a module may do, as turns start and end, as
+// a card is drawn, between fights, is listed in packages/core/src/mechanic.ts.
+
+const FREEZE = 10;
+const BITE = 10;
+type Cold = { readonly n: number };
+const setCold = (es: EncSim, n: number): void => void (es.enc.mech = { ...es.enc.mech, cold: { n } });
+/** Colder by `n`, which may be less than 0. At FREEZE it hurts, and starts again. */
+function chill(es: EncSim, now: Cold, n: number): void {
+  if (now.n + n < FREEZE) return setCold(es, Math.max(0, now.n + n));
+  setCold(es, 0);
+  emitMech(es, "cold", "freeze", BITE, () => "The cold gets in.");
+  dealHit(es, { src: "case" }, null, { unit: "player" }, BITE, false);
+}
+
 const ends = () => [""];
-const plain: Mechanic = {
-  id: "plain", role: "defining", secondWay: false, writes: [], tuning: {}, rules: [], check: (g) => eventFaults(g, EVENTS), hooks: {},
-  hub: eventHub(EVENTS),
+const own: Mechanic<Cold> = {
+  id: "cold", role: "defining", secondWay: false, writes: ["cold", "hp", "block"], tuning: {}, hooks: {},
+  rules: [{ id: "cold.freeze", text: `At ${FREEZE} Cold you take ${BITE} damage, which Block can stop, and it starts again from 0.` }],
+  init: () => ({ n: 0 }),
+  // What a card's word does, and what the card says. `at` has the card and the foe it was aimed at.
+  cardOp: { apply: (es, now, word, n) => chill(es, now, word === "warm" ? -n : n), text: (word, n) => (word === "warm" ? `Warm ${n}` : `Cold ${n}`) },
+  // The same for a foe's move. The page draws `n` over its head, by the glyph of the word's name (client/glyphs.tsx).
+  enemyOp: { apply: (es, now, word, n) => chill(es, now, word === "warm" ? -n : n), text: (word, n) => (word === "warm" ? `takes ${n} off your Cold` : `adds ${n} to your Cold`) },
+  counts: [{
+    id: "cold", name: "Cold", on: "fight", of: FREEZE, says: `Foes and snow make you colder. At ${FREEZE} it hurts.`, read: (_, now) => now.n, set: (es, _, n) => setCold(es, n),
+    // What it is said to do, for the harness to read against play.
+    claims: { raisedBy: ["card", "turn"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "foes" }, { move: "costs", when: "card" }] },
+  }],
+  // The events (events.ts) hang on the game's module too.
+  check: (g) => eventFaults(g, EVENTS), hub: eventHub(EVENTS),
+  // A turn just ends here. A module may ask for more: cards to spend, a way to end it (`EndTurnPayloads`).
   endTurn: { none: () => "", menu: ends, cards: () => [], search: { seeds: ends }, problem: (_, payload) => (payload === "" ? null : "Nothing is spent as a turn ends."), name: () => "end turn" },
 };
 
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: plain } }, statuses, words };
+export const game: Game = { content, rules: { ...rules, mechanics: { defining: own as unknown as Mechanic } }, statuses, words };

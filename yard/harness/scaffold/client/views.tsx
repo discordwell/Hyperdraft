@@ -29,6 +29,7 @@ import { DRESS } from "./dress.tsx";
 import { EventPage, eventOf } from "./event.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
 import { AheadRow, BehindItem, DigGrid, MARKS, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
+import type { MapDirection } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
 import { LIFTS } from "./art.tsx";
@@ -37,6 +38,9 @@ type Props = ViewProps<Shape>;
 
 const CARD = { w: 200, h: 279 } as const;
 const SMALL = { w: 120, h: 167 } as const;
+
+/** Which way the map runs: "up", a climb with the last fight at the top; "down", a way into something; "across", a journey. */
+const MAP_RUNS: MapDirection = "up";
 
 /** The page's observation: the one presented (a step's first, until a cut). */
 const pageObs = (m: Model) => m.shown ?? m.obs;
@@ -142,7 +146,7 @@ function nameOf(k: string): string {
 }
 
 /** Offered cards, each a button that takes it, drawn as the hand draws them. */
-export function Offered(props: { readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly sold?: boolean; readonly was?: CardFaceView }[]; readonly zone: string; readonly small?: boolean }) {
+export function Offered(props: { readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly full?: number | undefined; readonly sold?: boolean; readonly was?: CardFaceView }[]; readonly zone: string; readonly small?: boolean }) {
   // A few cards are drawn large; a whole deck small, in rows of a fixed width, so the page's controls stay on screen
   // and a new window size never moves a card to another row.
   const small = props.small === true || props.cards.length > 5;
@@ -154,17 +158,17 @@ export function Offered(props: { readonly cards: readonly { readonly face: CardF
           <ActionButton actionKey={c.key} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
             <Card face={faceOf(c.face, c.uid)} w={size.w} h={size.h} zone={props.zone} tips />
           </ActionButton>
-          {c.price !== undefined && <Tag price={c.price} sold={c.sold === true} can={c.key !== null} />}
+          {c.price !== undefined && <Tag price={c.price} full={c.full} sold={c.sold === true} can={c.key !== null} />}
         </span>
       ))}
     </div>
   );
 }
 
-/** What a thing for sale costs, under it. */
-const Tag = (props: { readonly price: number; readonly sold: boolean; readonly can: boolean }) => (
+/** What a thing for sale costs, under it; at half price, after what it would cost, struck out. */
+const Tag = (props: { readonly price: number; readonly full?: number | undefined; readonly sold: boolean; readonly can: boolean }) => (
   <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", opacity: props.sold || props.can ? 1 : 0.5 }}>
-    {props.sold ? "SOLD" : <><Glyph name="gold" size={20} />{props.price}</>}
+    {props.sold ? "SOLD" : <><Glyph name="gold" size={20} />{props.full !== undefined && <s aria-label={`was ${props.full}`} style={{ opacity: 0.6, fontSize: "var(--fs-lg)" }}>{props.full}</s>}<span style={props.full === undefined ? undefined : { color: "var(--focus)" }}>{props.price}</span></>}
   </span>
 );
 
@@ -194,7 +198,7 @@ function Layer(props: Dressed) {
     );
   const act = pageObs(props.model)?.run.act ?? 1;
   const w = windowOf(props);
-  return <RunMap map={layer.map} open={stopsOpen(props.model.legal)} w={(w?.w ?? props.box.size.w) - 48} h={(w?.h ?? props.box.size.h - 36) - 48} glyphs={mapGlyphs()} marks={MARKS} backdrop={`map/act${act}`} />;
+  return <RunMap map={layer.map} open={stopsOpen(props.model.legal)} w={(w?.w ?? props.box.size.w) - 48} h={(w?.h ?? props.box.size.h - 36) - 48} glyphs={mapGlyphs()} marks={MARKS} direction={MAP_RUNS} backdrop={`map/act${act}`} />;
 }
 
 /** The act's map, opened over any page (the deck's drawer's kin): looked at, nothing taken from it. */
@@ -202,7 +206,7 @@ function MapDrawer(props: Props) {
   const map = layerOf(props.model).map;
   if (map === undefined) return null;
   // The drawer is a column at the page's side (the shell's Drawer, at most 384 wide): the map is drawn to its width.
-  return <RunMap map={map} open={{}} w={320} h={Math.max(480, props.box.size.h - 140)} glyphs={mapGlyphs()} marks={MARKS} backdrop={`map/act${props.model.obs?.run.act ?? 1}`} />;
+  return <RunMap map={map} open={{}} w={320} h={Math.max(480, props.box.size.h - 140)} glyphs={mapGlyphs()} marks={MARKS} direction={MAP_RUNS} backdrop={`map/act${props.model.obs?.run.act ?? 1}`} />;
 }
 
 /** A rest just taken: what it healed, over the grid's next row, whose cells go on from it. */
@@ -281,7 +285,7 @@ function Fence(props: Dressed) {
         <Bar {...props} />
         <Body region="fence" window={windowOf(props)}>
           <Heading>Shop</Heading>
-          <Offered zone="shop" cards={shop.cards.map((c, i) => ({ face: c.card, key: c.sold ? null : buy(c.card.card), uid: 2000 + i, price: c.price, sold: c.sold }))} />
+          <Offered zone="shop" cards={shop.cards.map((c, i) => ({ face: c.card, key: c.sold ? null : buy(c.card.card), uid: 2000 + i, price: c.price, full: c.full, sold: c.sold }))} />
           {shop.relics.length > 0 && (
             <div className="row" style={{ gap: 18, justifyContent: "center" }}>
               {shop.relics.map((r) => (

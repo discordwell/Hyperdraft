@@ -18,7 +18,7 @@ import { buildClient } from "../../packages/shell/bin/build.ts";
 import { buildBeds, loadAudio } from "../../tools/audio/report.ts";
 import { bundleServer } from "../../tools/play-server/bundle.ts";
 import { DEFAULT_LOGS, PLAY_FILE, playGameOf } from "../../tools/play-server/serve.ts";
-import { type Serving, servedFolder, servingNow, startServing } from "../run/serving.ts";
+import { type Serving, logOf, servedFolder, servingNow, startServing } from "../run/serving.ts";
 
 export const about = "--game <id> [--live | --text]: build a game as this checkout holds it and serve it (--live: a saved change shows at once; --text: in the terminal)";
 
@@ -94,6 +94,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   console.log(`\n${m.title}: ${s.url}${o.variant === undefined ? "" : `index.html?variant=${encodeURIComponent(o.variant)}`}`);
   console.log(o.live ? "It shows the files as they stand: save one, and the page has it. An open run goes on, unless the cards or the numbers changed: then the page starts a new one and says so." : "It is this checkout as it was just now. Run the command again after a change, or with --live to see each change as you save it.");
+  if (o.live) console.log(`A type error in a saved file is said over the page, and in ${logOf(servedFolder(YARD, m.id))}.`);
   console.log(`It stays up after this command. \`kill ${s.pid}\` stops it.`);
   return 0;
 }

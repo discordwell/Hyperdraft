@@ -15,6 +15,7 @@ that keeps them is one more copy of a game he has played. Answer most rows from 
 | What is for sale, and how much of it | five cards at one stop, one at half price | |
 | How you get rid of a card | paid for at the shop, dearer each time | |
 | How an artifact comes | from an event, for a price | |
+| The rule no other game has, and the number it keeps | the cold: foes and snow add to it, and at 10 it hurts | |
 | What a hard fight has that nothing else does | the same cards, better odds | |
 | What makes a card better | an Upgrade stop, two cards | |
 | What you can lose, and what is lost for good | health, one bar | |

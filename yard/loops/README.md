@@ -23,7 +23,7 @@ How to work in each loop is below: [the gameplay loop](#the-gameplay-loop) and
 
 ## Before you start
 
-- Run every command from `yard/`. Node 25 or later and pnpm 10; `pnpm install` once.
+- Run every command from `yard/`. Node 24 or later and pnpm 10; `pnpm install` once.
 - The graphics loop needs Playwright's Chromium (`@playwright/test` 1.65.0, in `~/Library/Caches/ms-playwright`) and
   the art: set `YARD_ART_OUT` to the frozen art folder, for example
   `export YARD_ART_OUT=<main checkout>/art-runs/yard-noir/final/B-frozen-1205c`. Without it the build draws its

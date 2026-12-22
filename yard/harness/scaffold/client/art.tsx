@@ -117,3 +117,6 @@ export const stage: StageTable = {
   backdrop: () => ({ drawn: backdrop }),
   pool: "rings",
 };
+
+/** Whether a figure is drawn by its stand-in: the game has neither its picture nor a stage of its own. */
+export const isStandIn = (key: string): boolean => RENDERER === null && art.figure(key, "idle") === null;

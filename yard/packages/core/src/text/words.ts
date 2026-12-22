@@ -245,6 +245,11 @@ export type Words = {
    */
   readonly hardJunk?: string;
   /**
+   * What a junk card says before how long it lasts, a sentence: "Can't be played." Absent: how long it lasts alone, the
+   * first game's, whose players know the word Junk.
+   */
+  readonly unplayed?: string;
+  /**
    * The noun the narration's "loses N" and "N off its" sentences say a thing loses, where the health word is a label
    * ("nerve left 0/14" and "loses 5 nerve"; ask beast T7-health-forms: "loses 5 nerve left to Surprise!"). Absent:
    * `health`, and for the hero `heroHealth`.

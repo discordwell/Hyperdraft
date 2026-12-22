@@ -68,7 +68,7 @@ const OPENING = '"The road over the pass closes tonight. You have the last bag o
 const next = (id: string): string => `It plays from its opening to an ending with the starter's cards, foes and map. Make it yours, in this order:
   1. \`pnpm yard play --game ${id} --live\`: from now on each file you save is in the browser at once
   2. games/${id}/own.md: its one tension in a sentence, then what it gives, sells and takes, in its own way and not the starter's
-  3. games/${id}/content/index.ts: the opening's words, then the cards, the foes and the map
+  3. games/${id}/content/index.ts: the opening's words, the rule of its own at the foot (the starter's is a cold that climbs), then the cards, the foes and the map
   4. games/${id}/content/events.ts: what happens on the road, and what each choice costs
   5. games/${id}/client/skin.tsx and art.tsx: its colours and its pictures
   6. \`pnpm yard playable --game ${id}\`: plays it for you and says what is broken. games/README.md has the rest`;

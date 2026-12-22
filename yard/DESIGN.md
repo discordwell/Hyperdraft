@@ -47,7 +47,7 @@ behind the mechanic contract (`mechanics: { defining, risk }`,
 `step(content, state, action)` is `step(game, state, action)`.
 
 **Toolchain.** TypeScript 7.0.2, Vitest 5.1.2, fast-check 4.11.0, pnpm 10,
-Node 25. Imports use `.ts` specifiers and every package exports `src/index.ts`,
+Node 24 or later. Imports use `.ts` specifiers and every package exports `src/index.ts`,
 so Node runs the code with no build step (`pnpm play`). Strict settings
 include `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and
 `erasableSyntaxOnly` (no enums or namespaces). `core` compiles with

@@ -52,7 +52,7 @@ function stacks(s: object, id: StatusKey): number {
  * ticks. Players read "Exposed 3" as three times the damage and could not see why a number moved (tier 2 pilot 1,
  * missing information 7 and 17).
  */
-export function statusNote(d: StatusDef, w: Pick<Words, "health"> = {}): string {
+export function statusNote(d: StatusDef, w: Pick<Words, "health" | "encounter"> = {}): string {
   if (d.note !== undefined) return d.note;
   const does: Readonly<Record<StatusDef["behaviour"], string>> = {
     hitBonus: "adds 1 damage per stack to each hit of its owner's attacks",
@@ -61,7 +61,7 @@ export function statusNote(d: StatusDef, w: Pick<Words, "health"> = {}): string 
     overTime: `makes its owner lose ${healthWord(w)} equal to its stacks as its turn starts`,
   };
   const ticks: Readonly<Record<StatusDef["ticks"], string>> = {
-    never: ", until the encounter ends",
+    never: `, until the ${w.encounter ?? "encounter"} ends`,
     sideEnd: `, and loses 1 stack at the end of its owner's side's turn${d.sparesFresh === true ? `, though an enemy keeps its ${d.name} the first time after you put ${d.name} on it` : ""}`,
     afterHurt: ", and then loses 1 stack",
   };

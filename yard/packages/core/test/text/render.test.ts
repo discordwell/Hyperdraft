@@ -3,7 +3,7 @@
 // strings are checked by content-noir's text test. Unit: operations and text (U2).
 
 import { describe, expect, it } from "vitest";
-import type { ActionDef, CardDef, CardFace, Effect, HabitFace, Keyword, Op, Passives, RelicDef, TextCtx } from "../../src/index.ts";
+import type { ActionDef, CardDef, CardFace, Effect, HabitFace, Keyword, Op, Passives, RelicDef, TextCtx, Words } from "../../src/index.ts";
 import {
   actionId,
   actionText,
@@ -355,6 +355,14 @@ describe("the hard setting's junk", () => {
 // Builder B's line (harness unit HU, ask beast T7-junk-words): JunkCardDef.says was added to the content and no text
 // read it, so a junk card still said only its rule.
 describe("a junk card that says what it is for", () => {
+  it("says first that it can't be played, where the game words that", () => {
+    const g = makeGame();
+    const junk = Object.values(g.content.cards).find((c) => c.type === "junk");
+    if (junk === undefined) throw new Error("the fixture has no junk card");
+    const said = (words: Words): string => cardText({ game: { ...g, words } as typeof g, combat: null }, { ...junk, id: "other" } as CardDef, false);
+    expect(said({ unplayed: "Can't be played." })).toBe(`Can't be played. ${said({})}`);
+  });
+
   it("says it after its rule, and its rule alone where the content gives none", () => {
     const g = makeGame();
     const junk = Object.values(g.content.cards).find((c) => c.type === "junk");

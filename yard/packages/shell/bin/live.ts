@@ -1,7 +1,8 @@
 // The page of a game as its files stand, for `pnpm yard play --live`: Vite's dev server on the shell's own config, so a
 // saved file is in the browser within a second or two. Beside the page it answers what a build puts there: the run log's
 // address (tools/play-server/handler.ts) and the wiki's words (`wiki/ask.json`, made again after a change). The page
-// gets one script more, src/app/live.ts, which takes an open run over a reload.
+// gets one script more, src/app/live.ts, which takes an open run over a reload, and says over the page what the compiler
+// says of the files: a browser runs a file with a type error in it, and Vite is silent about it.
 //
 //   node packages/shell/bin/live.ts --game <id> [--port 4840] [--host 127.0.0.1] [--logs DIR]     from yard/
 
@@ -15,10 +16,13 @@ import { createServer } from "vite";
 import { removeDir, tempDir } from "../../tmp/src/index.ts";
 import { runlogHandler } from "../../../tools/play-server/handler.ts";
 import { DEFAULT_LOGS } from "../../../tools/play-server/serve.ts";
+import { typeErrors } from "../node/type-errors.ts";
 
 const YARD = fileURLToPath(new URL("../../../", import.meta.url));
 const SHELL = join(YARD, "packages/shell");
 const PAGE = fileURLToPath(new URL("../src/app/live.ts", import.meta.url));
+/** The message src/app/live.ts hears: the type error the files have now, or "". */
+const TYPES = "yard:types";
 
 const { values: o } = parseArgs({ options: { game: { type: "string" }, port: { type: "string", default: "4840" }, host: { type: "string", default: "127.0.0.1" }, logs: { type: "string", default: DEFAULT_LOGS } } });
 if (o.game === undefined) throw new Error("live.ts: --game <id> names the game");
@@ -34,6 +38,29 @@ async function askFile(): Promise<string> {
   } finally {
     removeDir(dir);
   }
+}
+
+/** Reads the types after a save, one reading at a time, and tells the log and the page what changed in the answer. */
+function typesAfterSaves(server: ViteDevServer): () => void {
+  let said = "";
+  let reading = false;
+  let again = false;
+  const tell = (): void => server.ws.send({ type: "custom", event: TYPES, data: said });
+  server.ws.on("connection", () => said !== "" && tell());
+  const read = async (): Promise<void> => {
+    if (reading) return void (again = true);
+    reading = true;
+    do {
+      again = false;
+      const now = await typeErrors(YARD, id);
+      if (now === said) continue;
+      said = now;
+      console.log(now === "" ? "types: clean again" : now);
+      tell();
+    } while (again);
+    reading = false;
+  };
+  return () => void read();
 }
 
 function live(): Plugin {
@@ -60,8 +87,11 @@ function live(): Plugin {
       });
       // The manifest and the wiki are no modules of the page, so Vite watches neither.
       server.watcher.add(folder);
+      const types = typesAfterSaves(server);
+      types();
       server.watcher.on("change", (file) => {
         ask = null;
+        if (/\.tsx?$/.test(file)) types();
         if (!file.startsWith(`${folder}/`)) return;
         if (basename(file) === "game.json") void server.restart();
         else if (file.startsWith(join(folder, "wiki/"))) server.ws.send({ type: "full-reload" });
