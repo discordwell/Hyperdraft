@@ -7,7 +7,7 @@ import * as THREE from 'three';
 // The dark comes down once an act and `flicker` twice: never more than three changes of light in a second.
 
 export type FlyName =
-  | 'none' | 'bang' | 'voice' | 'rings' | 'confetti' | 'stars' | 'sparks' | 'flash' | 'beam' | 'dust' | 'dark' | 'dim' | 'flicker'
+  | 'none' | 'bang' | 'clang' | 'voice' | 'rings' | 'confetti' | 'stars' | 'sparks' | 'flash' | 'beam' | 'dust' | 'dark' | 'dim' | 'flicker'
   | 'hearts' | 'notes' | 'frost' | 'slime' | 'crumbs' | 'money' | 'parcels' | 'tap';
 
 /** How far toward us the dark hangs, and he before it. The stage's camera is flat, so nothing grows by it. */
@@ -39,7 +39,8 @@ const PARTY = [0xff38ad, 0x72ece0, 0xffc254, 0xfffdf0, 0xa56bff];
 const BURSTS: Readonly<Partial<Record<FlyName, Burst>>> = {
   confetti: { many: 44, colours: PARTY, shape: 'chip', size: .045, wide: 1.1, high: 1.15, fall: 1.5, at: 'hand', lasts: .95 },
   stars: { many: 14, colours: [0xffd84a, 0xfffdf0], shape: 'star', size: .075, wide: .75, high: .7, fall: .4, at: 'goal', lasts: .7 },
-  sparks: { many: 30, colours: [0xffe27a, 0xffa03c, 0xfffdf0], shape: 'chip', size: .022, wide: .62, high: .55, fall: 1.1, at: 'goal', lasts: .5 },
+  sparks: { many: 42, colours: [0xfffdf0, 0xffe27a, 0xffa03c, 0x72ece0], shape: 'chip', size: .028, wide: .72, high: .7, fall: 1.25, at: 'goal', lasts: .58 },
+  clang: { many: 34, colours: [0xffedbf, 0xffd84a, 0xb7d4df, 0xffffff], shape: 'chip', size: .03, wide: .76, high: .62, fall: 1.15, at: 'goal', lasts: .56 },
   dust: { many: 18, colours: [0xb9c3d6, 0x9aa6bd], shape: 'ball', size: .08, wide: 1.15, high: .16, fall: .1, at: 'feet', lasts: .7 },
   hearts: { many: 9, colours: [0xff5c9e, 0xff8fc0], shape: 'heart', size: .085, wide: .5, high: 1, fall: -.05, at: 'goal', lasts: .9 },
   notes: { many: 10, colours: [0xffd84a, 0x72ece0, 0xff8fc0], shape: 'note', size: .08, wide: .9, high: 1, fall: .1, at: 'hand', lasts: .9 },
@@ -139,7 +140,7 @@ export function makeFlies(root: THREE.Object3D): Flies {
     if (b !== undefined) burst(name, b, t, hand, goal, feet.x, face);
     if (name === 'voice') waves(t, hand, goal, false);
     if (name === 'rings') waves(t, hand, goal, true);
-    if (name === 'bang' || name === 'flash' || name === 'tap') {
+    if (name === 'bang' || name === 'clang' || name === 'flash' || name === 'tap') {
       const u = (t - .5) / (name === 'tap' ? .12 : .17);
       if (u >= 0 && u < 1) {
         star ??= hide(new THREE.Mesh(starred(11, .58), plain(0xffe9a0)));
@@ -149,7 +150,7 @@ export function makeFlies(root: THREE.Object3D): Flies {
         // Behind the thing and before him, so the burst frames what it struck.
         star.position.z = name === 'flash' ? 1.4 : -.5;
         star.rotation.z = .3 + u * .25;
-        star.scale.setScalar((name === 'tap' ? .16 : name === 'flash' ? .26 : .5) * (.75 + .45 * (1 - (1 - u) ** 3)));
+        star.scale.setScalar((name === 'tap' ? .16 : name === 'flash' ? .26 : name === 'clang' ? .34 : .42) * (.75 + .45 * (1 - (1 - u) ** 3)));
         star.material.opacity = 1 - u ** 3;
       }
     }

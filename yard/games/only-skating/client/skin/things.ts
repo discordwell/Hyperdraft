@@ -1,6 +1,8 @@
 import * as T from 'three';
-import { random, P } from './palette.ts';
-import { box, group, ring, rgb, rod, weather, type Pt } from './materials.ts';
+import { skull } from './heads.ts';
+import { box, cord, egg, group, loft, plate, ring, rgb, rod, weather, type Pt } from './materials.ts';
+import { P, random } from './palette.ts';
+import { board, wheel } from './props.ts';
 import { rail } from './world.ts';
 
 /**
@@ -98,3 +100,84 @@ export function floor(p: T.Object3D, y = 0, wide = 620, colour: number = P.slate
 /** A steel ring about a place. */
 export const hoop = (p: T.Object3D, colour: number, x: number, y: number, z: number, r: number, wide: number, flat = false): T.Mesh => ring(p, colour, x, y, z, r, wide, flat);
 export const pole = (p: T.Object3D, colour: number, a: Pt, b: Pt, r: number, r2 = r): T.Mesh => rod(p, colour, a, b, r, r2);
+
+/** A board of hers, somewhere else. */
+export function deck(p: T.Object3D, at: Pt, turn: readonly [number, number, number], size = 1): T.Group {
+  const b = board(p); b.position.set(...at); b.rotation.set(turn[0], turn[1], turn[2], 'ZXY'); b.scale.setScalar(size); weather(b, 90); return b;
+}
+/** Where something hits: long slivers every way from a place, square to the lens that stands `round` degrees about her. */
+export function burst(p: T.Object3D, hex: number, at: Pt, far: number, o: { readonly n?: number; readonly round?: number; readonly wide?: number; readonly from?: number } = {}): void {
+  const r = random(33), n = o.n ?? 16, turn = (o.round ?? 0)*Math.PI/180;
+  slivers(p, hex, Array.from({ length: n }, (_, i) => { const a = (i+.35*(r()-.5))/n*Math.PI*2, k = far*(i%2 ? .55 : 1)*(.85+.3*r()), x = Math.cos(a), y = Math.sin(a), near = o.from ?? 6, w = (u: number): Pt => [u*x*Math.cos(turn), u*y, -u*x*Math.sin(turn)], [a0, a1, a2] = w(near); return { head: [at[0]+a0, at[1]+a1, at[2]+a2], back: w(k), wide: (o.wide ?? 3)*(i%2 ? .7 : 1) }; }));
+}
+/** A gleam: four points of light. */
+export const gleam = (p: T.Object3D, hex: number, at: Pt, far: number, round = 0): void => { for (const [n, k, w] of [[4, 1, 2.6], [8, .34, 2]] as const) burst(p, hex, at, far*k, { n, round, wide: w, from: 0 }); };
+
+/** A mixtape, its two reels a skateboard's wheels, and the tape running out of it. */
+export function cassette(p: T.Object3D): T.Group {
+  const g = group(p);
+  box(g, P.deep, 0, 0, 0, 110, 70, 12, 3); box(g, P.wax, 0, 8, 6.4, 94, 42, 1.4, 1); box(g, P.vigil, 0, 23, 7.2, 94, 11, .8); box(g, P.shadow, 0, 5, 7.4, 62, 19, 1.2, 1);
+  for (const s of [-1, 1]) { wheel(g, s*20, 5, 9, 9); for (let i = 0; i < 6; i++) box(g, P.deep, s*20+Math.cos(i*Math.PI/3)*4, 5+Math.sin(i*Math.PI/3)*4, 14, 2, 2, 1); }
+  for (const y of [-7, -11]) box(g, P.deep, 0, y+.5, 7.6, 80, 1, .5);
+  box(g, P.iron, 0, -27, 6, 66, 15, 5, 1); for (const s of [-1, 1]) for (const t of [-1, 1]) rod(g, P.steel, [s*50, t*30, 5], [s*50, t*30, 7.4], 2.2);
+  return g;
+}
+/** A snail that has the rail to itself. */
+export function snail(p: T.Object3D): T.Group {
+  const g = group(p), skin = P.ochre;
+  egg(g, skin, 2, 4, 0, 34, 5, 8); egg(g, skin, -26, 3, 0, 16, 2.6, 5); rod(g, skin, [22, 5, 0], [36, 24, 0], 6.4, 5); egg(g, skin, 37, 25, 0, 6.6, 6, 5.6);
+  for (const z of [-3, 3]) { rod(g, skin, [38, 28, z], [45, 44, z*2.1], 1.4, 1); egg(g, P.wax, 45, 45, z*2.1, 3.2); egg(g, P.deep, 47, 45.6, z*2.1+.6, 1.7); }
+  const turns: Pt[] = Array.from({ length: 46 }, (_, i) => { const t = i/45, a = -.5-t*Math.PI*5, r = 19*(1-t)+1.5; return [-4+r*Math.cos(a), 27+r*Math.sin(a), 0]; });
+  turns.forEach(([x, y], i) => { const r = 8.4*(1-i/52); egg(g, i%3 ? P.bronze : P.brass, x, y, 0, r, r, r*1.45); });
+  egg(g, P.bark, -4, 27, 0, 19, 19, 7); weather(g, 80, -60); return g;
+}
+/** A bedsheet with somebody in it. */
+export function ghost(p: T.Object3D): T.Group {
+  const g = group(p);
+  loft(g, P.wax, [[0, 27, 19, -8], [12, 23, 17, -5], [34, 18, 15, -1], [56, 16, 14, 2], [68, 13, 12, 4], [76, 8, 8, 5], [80, 2, 2, 5]], 1, .085, 4, 48);
+  for (const s of [-1, 1]) { const a = group(g, 2, 50, 0); loft(a, P.wax, [[0, 6, 6, 0], [10, 6, 6, s*14], [18, 5, 5, s*24], [24, 2, 2, s*30]], 1, .08); }
+  for (const x of [6, 16]) { const e = egg(g, P.deep, x, 64, 11.4-(x-6)*.24, 2.9, 4.6, 2); e.rotation.y = (x-6)*.05; } egg(g, P.deep, 11, 54, 12.4, 2.6, 3.4, 2);
+  weather(g, 100, -60); return g;
+}
+/** The kitchen sink. */
+export function sink(p: T.Object3D): T.Group {
+  const g = group(p);
+  box(g, P.wax, 0, 40, 0, 88, 7, 50, 3); loft(g, P.wax, [[8, 26, 14], [14, 34, 19], [38, 39, 21]], .5); box(g, P.steel, 0, 42.5, 4, 70, 3, 34, 1); box(g, P.shadow, 0, 44.2, 4, 64, .6, 30);
+  rod(g, P.nickel, [0, 8, 0], [0, -2, 0], 4); cord(g, P.nickel, [[0, 8, 0], [2, -4, 2], [14, -8, 2], [16, 2, 2], [30, 4, 0]], 3.4);
+  cord(g, P.silver, [[0, 42, -18], [0, 72, -18], [0, 84, -10], [0, 82, 4], [0, 72, 8]], 3.6); rod(g, P.silver, [0, 73, 8], [0, 68, 8], 4.4);
+  for (const s of [-1, 1]) { rod(g, P.silver, [s*18, 43, -18], [s*18, 54, -18], 3); for (const a of [0, Math.PI/2]) box(g, P.silver, s*18, 56, -18, 15, 3.4, 3.4, 1).rotation.y = a+.4; egg(g, s < 0 ? P.ion : P.vigil, s*18, 58.6, -18, 2.4); }
+  rod(g, P.ion, [0, 68, 8], [0, 45, 8], 1.9, 2.6); weather(g, 90, -80); return g;
+}
+/** A soldier's head, long after. */
+export function rotted(p: T.Object3D): T.Group {
+  const g = group(p), h = group(g, 0, 30, 0); h.scale.setScalar(2.7); skull(h, false);
+  loft(h, P.fern, [[3.2, 13.4, 13], [4.4, 13.8, 13.4], [5.2, 9.2, 9], [9, 8.4, 8.2], [12, 6, 6], [13.6, 2, 2]], .96); h.rotation.set(.1, .1, .14);
+  const cap = (x: number, y: number, z: number, k: number, lean: number) => { const m = group(g, x, y, z); m.rotation.z = lean; m.scale.setScalar(k); rod(m, P.bone, [0, 0, 0], [0, 17, 0], 3, 2.2); loft(m, P.vigil, [[14, 12, 12], [16, 12.4, 12.4], [21, 8, 8], [23.4, 2, 2]]); for (let i = 0; i < 5; i++) egg(m, P.wax, Math.cos(i*1.26)*7, 20.4, Math.sin(i*1.26)*7, 1.9, 1, 1.9); };
+  cap(-13, 60, 8, 1.15, .3); cap(4, 65, 0, .8, -.1); cap(22, 54, 8, .95, -.5); cap(-34, 0, 18, .9, .16); cap(38, 0, 14, 1.2, -.14);
+  return g;
+}
+/** A film's slate, for the second time of asking. */
+export function slate(p: T.Object3D): T.Group {
+  const g = group(p); box(g, P.shadow, 0, 0, 0, 96, 60, 4, 1); for (const y of [12, -8]) box(g, P.wax, 0, y, 2.4, 88, 1.4, .6); box(g, P.wax, 16, -18, 2.4, 1.4, 20, .6);
+  const bar = (y: number, tilt: number) => { const b = group(g, -48, y, 0); b.rotation.z = tilt; box(b, P.shadow, 48, 5, 0, 96, 10, 4.4, .6); for (let i = 0; i < 6; i++) plate(b, P.wax, [[4+i*16, 1], [12+i*16, 1], [17+i*16, 9], [9+i*16, 9]], 2.3, .5, 0); };
+  bar(30, 0); bar(41, .42); const two = group(g, -14, -18, 3); cord(two, P.vigil, [[-8, 14, 0], [-4, 20, 0], [5, 20, 0], [8, 13, 0], [2, 4, 0], [-9, -8, 0]], 2.4); rod(two, P.vigil, [-9, -8, 0], [10, -8, 0], 2.4); return g;
+}
+/** A paper with a line to sign on, and the pen. */
+export function contract(p: T.Object3D): T.Group {
+  const g = group(p); box(g, P.vellum, 0, 0, 0, 92, 118, 1.6, .5); for (const y of [59, -59]) rod(g, P.linen, [-48, y, 2], [48, y, 2], 5); for (let i = 0; i < 7; i++) box(g, P.tomb, (i%3)*-4, 42-i*9, 1.2, 72-(i%3)*8, 2.4, .5);
+  for (const s of [-1, 1]) rod(g, P.violet, [-34-s*7, -34, 2], [-34+s*7, -20, 2], 1.8); box(g, P.violet, 8, -36, 1.4, 58, 2.2, .6);
+  const q = group(g, 20, -33, 3); q.rotation.set(.5, .2, -.5); rod(q, P.brass, [0, 0, 0], [0, 12, 0], .3, 1.6); rod(q, P.bone, [0, 10, 0], [0, 70, 0], 1.6, .5);
+  for (const s of [-1, 1]) for (let i = 0; i < 13; i++) plate(q, i%2 ? P.wax : P.edge, [[0, 26+i*4], [s*(12-Math.abs(i-5)*.7), 36+i*4], [s*(10-Math.abs(i-5)*.7), 40+i*4], [0, 32+i*4]], -.4, .8, 0);
+  weather(g, 120, -60); return g;
+}
+/** A weight, and no doubt about it. */
+export function weight(p: T.Object3D): T.Group {
+  const g = group(p); loft(g, P.iron, [[0, 34, 26], [4, 36, 28], [38, 25, 19], [42, 22, 16]], .32); ring(g, P.nickel, 0, 49, 0, 10, 3); box(g, P.wax, 0, 18, 24.6, 34, 14, 1.2, 1).rotation.x = -.2;
+  for (const [x, w] of [[-10, 3], [-2, 7], [8, 7]] as const) box(g, P.deep, x, 18, 25.6, w, 9, 1).rotation.x = -.2; weather(g, 90); return g;
+}
+/** A church candle, half gone. */
+export function candle(p: T.Object3D, h = 46): T.Group {
+  const g = group(p), r = random(9); loft(g, P.wax, [[0, 11, 11], [6, 9.4, 9.4], [h-3, 9, 9], [h, 9.6, 9.6], [h+1, 7, 7]], 1, .05);
+  for (let i = 0; i < 11; i++) { const a = i*.6, l = h*(.3+.6*r()); cord(g, P.wax, [[9*Math.cos(a), h, 9*Math.sin(a)], [10*Math.cos(a), h-l*.6, 10*Math.sin(a)], [10.4*Math.cos(a), h-l, 10.4*Math.sin(a)]], 1.9); egg(g, P.wax, 10.4*Math.cos(a), h-l, 10.4*Math.sin(a), 2.5, 3.2, 2.5); }
+  rod(g, P.deep, [0, h, 0], [0, h+6, 0], .8); loft(g, P.wick, [[h+3, 1, 1], [h+8, 4.6, 4.6], [h+13, 3.6, 3.6], [h+21, .3, .3]]); egg(g, P.flare, 0, h+9, 0, 2.4, 4.4, 2.6); return g;
+}

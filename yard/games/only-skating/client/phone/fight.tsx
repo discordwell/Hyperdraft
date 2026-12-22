@@ -360,7 +360,7 @@ export function PhoneFight(props: Props) {
           })}
         </div>
         <div style={{ position: "absolute", left: l.endColumn.x, top: 0, width: l.endColumn.w, height: bandH, display: "flex", flexDirection: "column", alignItems: "flex-end", justifyContent: "center", gap: Math.max(0, Math.min(4, bandH - PHONE.tap - STICKER_H)) }}>
-          <UndoButton word style={{ minWidth: UNDO_W, padding: 0 }} />
+          <UndoButton style={{ minWidth: UNDO_W, padding: 0 }} />
           {done !== null ? (
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minWidth: l.endColumn.w, minHeight: STICKER_H, fontSize: "var(--fs-lg)" }}>
               Done

@@ -27,18 +27,24 @@ export const SCALES = {
   // A3 r1 (the contract seat, 2026-12-12): the pool's counts (types.ts `Count`), each a word a family's `scales` names.
   /** Light the Room, Lamp in the Eyes, Bright as Day: the lights lit, on the course and beside it (S10; A4 r2, LN444: the one count of light). */
   light: "course:lights lit",
-  /** Burst the Vein (LN167 R5): the ore dug this fight beyond the seam's own. */
+  /** Burst the Vein (LN167 R5): the ore dug this fight beyond the seam's own (2026-12-22: and each ore dug in its Work). */
   oreBeyond: "course:ore dug beyond the seam's own this fight",
   /** Deep Echo, Echo Stone: the times the dark has heard you this fight. */
   marks: "course:times the dark has heard you this fight",
+  /** Dowsing: the ore left in the seam. */
+  oreLeft: "course:ore left in the seam",
   /** Brace the Door: the foes standing. */
   foes: "course:foes standing",
+  /** Night Eyes: the foes in the dark. */
+  dark: "course:foes in the dark",
   /** Every Weak Spot, Tinker's Box: the different statuses on the front foe. */
   statuses: "course:different statuses on the front foe",
   /** Tinker's Kit: the kinds laid or standing this Work. */
   kinds: "course:kinds laid or standing this Work",
   /** Shatter, Hold the Split: the Cracks on the front foe; Feather and Plug doubles every foe's. */
   cracksFront: "course:Cracks on the front foe",
+  /** Clear the Rubble (2026-12-22): the cards left in the hand, those not laid this Work. */
+  hand: "course:cards left in the hand",
   /** Counterweight (A3 r2 fixer, the referee's F15; bold R8): the Guard Wren has as it fires, which it spends. */
   guard: "course:Guard Wren has",
 } as const satisfies Record<Exclude<Count, "own"> | "toppled" | "turns" | "guard", string>;

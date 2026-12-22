@@ -5,8 +5,8 @@
 
 import type { CaseDef, EnemyId, EnemySlot, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
-import { FIRE_UNANSWERED, JOE_NAMED } from "../flags.ts";
-import { TUESDAY } from "../people.ts";
+import { FIRE_UNANSWERED, JOE_NAMED } from "../act1/flags.ts";
+import { TUESDAY } from "../act1/people.ts";
 import { eliteTake } from "../act1/cases.ts";
 import { BLACK_CANDLE, FOREMAN } from "../act2/people.ts";
 import { LAST_WAVE_TURN, action, apply, call, cycle, defeat, fleeAll, inOrder, later, player, setFlag, step, symbols, together, wave } from "../dsl.ts";

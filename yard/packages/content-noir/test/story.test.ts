@@ -25,7 +25,7 @@ import { DOWN_NUMBER_NINE, UNION_HALL_THE_LAST_RALLY } from "../src/act2/spine.t
 import { POLICY_WRITER, WAKE_AT_THE_ANCHOR } from "../src/act2/street.ts";
 import { ASHWORTHS_MIRRORS, ATHENAEUM_CHOIR, EVERY_DEATH, MAN_IN_THE_RAIN, STOP_PRESS } from "../src/act3/cases.ts";
 import { THE_READING_ROOM } from "../src/act3/spine.ts";
-import { FIRE_UNANSWERED, LETTER_FOUND } from "../src/flags.ts";
+import { FIRE_UNANSWERED, LETTER_FOUND } from "../src/act1/flags.ts";
 import { LAPEL_LAMP, WALT_HOME } from "../src/act2/flags.ts";
 import { JOE_PUT_DOWN } from "../src/act3/flags.ts";
 

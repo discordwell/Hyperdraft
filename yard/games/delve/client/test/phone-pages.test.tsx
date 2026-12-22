@@ -997,8 +997,9 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
   // Regression (delve-wiki, 2026-12-21; chromium at 932 by 430 with Names on, the deck opened in the first fight: React's
   // error 185 and a blank page): the drawer's cards scrolled in a box of their own inside the drawer's, so the drawer's
   // box never overflowed while a card's words crossed its foot, and the shell's ScrollMore gave room at that foot and
-  // took it back on every render. On a phone they scroll in the drawer's own box; the desk keeps their box.
-  it("scrolls a drawer's cards in the drawer's own box on a phone, in a box of their own on the desk", () => {
+  // took it back on every render. They scroll in the drawer's own box; on the desk too since the owner's fresh player
+  // saw a card cut across its middle there over an empty band, with nothing to say the list went on (2026-12-22).
+  it("scrolls a drawer's cards in the drawer's own box, on a phone and on the desk", () => {
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.loadFixture(frame("fight"));
     store.setSettings({ labels: true });
@@ -1011,7 +1012,7 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
       const list = drawn(phoneBox(s));
       expect(list, at(s)).not.toMatch(/overflow-y:|max-height:/);
     }
-    expect(drawn(null)).toMatch(/max-height:calc\(100% - \d+px\);overflow-y:auto/);
+    expect(drawn(null)).not.toMatch(/overflow-y:|max-height:/);
   });
 
   // Regression (delve-wiki, 2026-12-21; the delve-merge verdict, not blocking): the unread stamp is drawn 28 px high, 2

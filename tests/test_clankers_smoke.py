@@ -1,7 +1,7 @@
 """Smoke test for the Clankers engine.
 
-Per clankers_contract.md §8, this is the Stage-1 canary that catches contract
-drift between the four parallel scaffold agents (engine, combat, turn, AI).
+Two Easy bots play a whole game on placeholder cards through the engine,
+the combat manager, the turn manager and the AI adapter together.
 
 Verifies:
   1. Two AIs (Easy vs Easy) can run a full game without raising an exception.
@@ -13,10 +13,7 @@ Verifies:
   4. RNG is seeded (state.rng_seed = 42) so the run is deterministic.
 
 The test runs entirely on engine + AI + turn-manager modules; it does NOT
-spin up a Server or asyncio loop. It writes to the contract in
-clankers_contract.md, not to the specific implementation of any sibling
-agent. If a sibling implementation drifts from the contract, this test fails
-loudly.
+spin up a Server or asyncio loop.
 """
 
 from __future__ import annotations

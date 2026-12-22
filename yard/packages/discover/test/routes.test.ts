@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game } from "@yard/core";
 import { noir } from "@yard/content-noir";
+import { touching } from "../src/scalers.ts";
 import type { HandRead, Reading, RoutesMeasured, ScalerRead } from "../src/index.ts";
 import { ROUTE_SHAPE, cardScaler, curveOf, gainOf, handShare, judge, labJob, lateByFight, likeness, readingOf, rides, routesOf, scalersOf, shaped, startOf, verdictOf, windowMean } from "../src/index.ts";
 
@@ -11,6 +12,9 @@ const cards = noir.content.cards as Readonly<Record<string, CardDef>>;
 const scalerOf = (id: string) => cardScaler(noir, cards[id]!, null);
 
 describe("scalers, read from content as data", () => {
+  it("includes Block sources when looking for partners for a Block payoff", () => {
+    expect(touching(noir, ["jab", "duck"], ["block"], null)).toEqual(["duck"]);
+  });
   it("finds what grows with a count the game keeps, and what a lasting trigger feeds", () => {
     // An amount per a status's stacks; a hit repeated against a status that adds to every hit; a repeat per cards played.
     expect(scalerOf("haymaker")?.reads).toEqual(["statusStacks:grit"]);

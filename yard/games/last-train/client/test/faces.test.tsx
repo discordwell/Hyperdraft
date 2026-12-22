@@ -24,32 +24,32 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import type { Rarity } from "../../../../packages/core/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import type { FaceMetrics } from "../../art/faces.ts";
-import { KEYWORD_WORDS, LINE_AT_11, WIDTHS, estimateText, estimateTitle, faceTexts, padOf } from "../../art/faces.ts";
+import type { FaceMetrics, FaceWords as Measured } from "../../art/faces.ts";
+import { LINE_AT_11, WIDTHS, estimateText, estimateTitle, faceTexts, marksOf, padOf } from "../../art/faces.ts";
 import { game } from "../../content/index.ts";
 import { FACE_LEAST, FACE_RATIO, SHOP_CARD, drawerFace } from "../faces.ts";
 import { BERTH_FACE, berthLayout } from "../chart.tsx";
 import { REWARD_CARD, crateOf, deckRows, rewardCard, shedRows } from "../pages.tsx";
+import { terms } from "../../wiki/terms.ts";
+import client from "../index.tsx";
 import { SLOT } from "../layout.tsx";
-import { KEYWORDS } from "../words.tsx";
 
 type Heights = { readonly whole: number; readonly cut: number };
-type Measured = { readonly card: string; readonly tier: number; readonly rarity: string; readonly title: string; readonly text: string; readonly titleAt10: number; readonly at: Readonly<Record<string, Heights>> };
-const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, "faces.json"), "utf8")) as { readonly keywords: readonly string[]; readonly widths: readonly number[]; readonly metrics: FaceMetrics; readonly faces: readonly Measured[] };
+const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, "faces.json"), "utf8")) as { readonly widths: readonly number[]; readonly metrics: FaceMetrics; readonly faces: readonly Measured[] };
 const M = FIXTURE.metrics;
 
 /** A face's words as the test reads them: the browser's measure where there is one, else the estimate. */
 type Face = { readonly title: string; readonly rarity: string; readonly measured: boolean; readonly titleAt10: number; at(w: number): Heights & { readonly widest: number } };
 
 /** The estimate of a text at a face `w` wide: its lines at 11 px in each line box, and its widest line. */
-function estimated(text: string, w: number): Heights & { readonly widest: number } {
-  const e = estimateText(M, text, w - 2 * padOf(w), KEYWORD_WORDS);
+function estimated(f: Pick<Measured, "text" | "marks">, w: number): Heights & { readonly widest: number } {
+  const e = estimateText(M, f.text, w - 2 * padOf(w), f.marks);
   return { whole: e.lines * LINE_AT_11.whole, cut: e.lines * LINE_AT_11.cut, widest: e.widest };
 }
 
 /** Every face a run can deal, as its words stand now. */
 const FACES: readonly Face[] = faceTexts().map((f) => {
-  const m = FIXTURE.faces.find((x) => x.card === f.card && x.tier === f.tier && x.title === f.title && x.text === f.text);
+  const m = FIXTURE.faces.find((x) => x.card === f.card && x.tier === f.tier && x.title === f.title && x.text === f.text && JSON.stringify(x.marks) === JSON.stringify(f.marks));
   return {
     title: f.title,
     rarity: f.rarity,
@@ -57,7 +57,7 @@ const FACES: readonly Face[] = faceTexts().map((f) => {
     titleAt10: m?.titleAt10 ?? estimateTitle(M, f.title),
     at: (w) => {
       const got = m?.at[String(w)];
-      return got === undefined ? estimated(f.text, w) : { ...got, widest: 0 };
+      return got === undefined ? estimated(f, w) : { ...got, widest: 0 };
     },
   };
 });
@@ -116,7 +116,9 @@ function sizesAt(box: DesignBox): readonly { readonly where: string; readonly w:
 
 describe("a card's face, at every size the client draws one", () => {
   it("is read in the client's own words, and every card the game deals is read, measured or estimated", () => {
-    expect([...FIXTURE.keywords]).toEqual(Object.keys(KEYWORDS));
+    // The marks a face is read with are the terms the shell marks by (index.tsx `words.terms`).
+    expect(marksOf("Gain 5 Block.")).toEqual([[7, 12]]);
+    expect(client.words.terms).toBe(terms);
     expect([...FIXTURE.widths]).toEqual([...WIDTHS]);
     expect(FACES.length).toBe(faceTexts().length);
     expect(M.chars.length).toBe(M.text.length);
@@ -131,7 +133,7 @@ describe("a card's face, at every size the client draws one", () => {
     for (const f of FIXTURE.faces) {
       if (estimateTitle(M, f.title) < f.titleAt10 - 0.15) under.push(`${f.title}: title ${estimateTitle(M, f.title).toFixed(1)} under ${f.titleAt10}`);
       for (const w of FIXTURE.widths) {
-        const e = estimated(f.text, w);
+        const e = estimated(f, w);
         const got = f.at[String(w)]!;
         if (e.whole < got.whole - 0.15 || e.cut < got.cut - 0.15) under.push(`${f.title} at ${w}: ${e.whole.toFixed(1)} under ${got.whole}`);
       }

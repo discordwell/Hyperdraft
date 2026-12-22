@@ -81,10 +81,13 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   defeat: (b, c) => fixed(c.level === "off" ? 0 : defeatMs(b.how, b.weight)),
   // A pose shows at least half a second, unless its own move is shorter; what it does may start as it comes on.
   pose: (b, c) => (c.level === "off" ? fixed(0) : { dur: (b.after ?? 0) + Math.min(500, b.ms ?? 500), gap: (b.after ?? 0) + 140 }),
+  // It eases over beside whatever comes next.
+  turned: () => fixed(0),
   // Cards fly overlapping, one every 90 ms.
   card: (_b, c) => (c.level === "off" ? fixed(0) : { dur: 200, gap: 90 }),
   cut: (_b, c) => fixed(c.level === "off" ? 0 : 300),
   hold: (b) => fixed(Math.max(0, b.ms)),
+  own: (b) => fixed(Math.max(0, b.ms)),
 };
 
 /** An attacker's walk home after its last hit, at a level: none at off, where nobody stepped out. */

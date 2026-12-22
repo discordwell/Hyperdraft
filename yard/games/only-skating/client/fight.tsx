@@ -637,7 +637,7 @@ export function Fight(props: Props) {
           </div>
         )}
         <div style={{ position: "absolute", right: 20, bottom: 24, display: "flex", alignItems: "center", gap: 12 }}>
-          <UndoButton word style={{ minHeight: 64, minWidth: 56, padding: 0 }} />
+          <UndoButton style={{ minHeight: 64, minWidth: 56, padding: 0 }} />
           {done !== null ? (
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minWidth: 150, minHeight: 64, fontSize: "var(--fs-xl)" }}>
               Done

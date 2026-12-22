@@ -13,13 +13,14 @@
 // graphics loop's photographs) holds every idle and the rain at rest.
 
 import type { View } from "@yard/core";
-import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
+import { Application, Container, Graphics, ImageSource, Sprite, Texture } from "pixi.js";
 import { catalogRow, occludersOf } from "../shared/assets/resolve.ts";
 import type { Clock } from "../shared/timeline/clock.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
 import type { Timeline } from "../shared/timeline/timeline.ts";
 import { pixiColor, skin } from "../shared/theme/skin.ts";
-import { ActorView, depthOf, inRow } from "./actors.ts";
+import type { Stance } from "./actors.ts";
+import { ActorView, depthOf, inRow, paintingFile, posesOf } from "./actors.ts";
 import { repaintedFrom, type DirectorEnv, type Who } from "./director.ts";
 import { StageDriver } from "./driver.ts";
 import type { Spot } from "./effects.ts";
@@ -34,7 +35,9 @@ import { RainLayer } from "./rain.ts";
 import type { MotionLevel } from "./rig.ts";
 import { sample } from "./rig.ts";
 import { street } from "./cinema.ts";
-import { settingOf } from "../assets/settings.ts";
+import type { Shown } from "./standing.ts";
+import { Foreground, inkOf, loadRelief, Standing } from "./standing.ts";
+import { SHADE } from "./figure-shade.ts";
 import type { StageScene } from "./scene.ts";
 
 export type StageDeps = {
@@ -55,6 +58,12 @@ export type StageDeps = {
    */
   readonly form?: () => Form;
 };
+
+/** What a whole figure is drawn toward in the 3D fight, and how far: paper on a hit, ink out of the light, a reflection's silver. */
+const PAPER = { color: inkOf(skin.color.paper), k: skin.stage.flash };
+const INK = { color: inkOf(skin.color.ink), k: 1 };
+const RIM = inkOf(skin.stage.rim);
+const shadeOf = (id: string) => (SHADE[id] === undefined ? null : { color: inkOf(SHADE[id].color), k: SHADE[id].k });
 
 /** An idle that moved less than this (in the canvas's pixels) since the last render waits for the next frame. */
 const IDLE_STEP = 0.25;
@@ -193,6 +202,15 @@ export class StageApp {
   private readonly loading = new Set<Promise<unknown>>();
   private scene: StageScene | null = null;
   private cinema: ReturnType<typeof street> | undefined;
+  /**
+   * The 3D cast as drawn this frame (cinema.ts), stood at the fight line: over the painting, its act's grade, its lamps and
+   * whoever stands upstage, under the water, the rain and the marks.
+   */
+  private readonly cast = new Sprite();
+  /** The people standing in the 3D fight as their own paintings (standing.ts). */
+  private readonly standing = new Map<Who, Standing>();
+  /** The plate's foreground cut in the 3D fight, as `occluder` is in the 2D one, and what it was cut for. */
+  private front: { readonly key: string; readonly cut: Foreground } | null = null;
   /** The picture on the canvas now, and the one being loaded to replace it. */
   private plateKey = "";
   private plateMirror = false;
@@ -241,7 +259,8 @@ export class StageApp {
     this.dip.visible = false;
     this.occluder.mask = this.occluderMask;
     this.occluder.visible = false;
-    this.figures.addChild(this.occluder, this.occluderMask);
+    this.cast.visible = false;
+    this.figures.addChild(this.occluder, this.occluderMask, this.cast);
     this.look = new LookLayer((p) => this.track(p), this.plate);
     this.world.addChild(this.plate, this.look.back, this.sceneArt, this.floor, this.figures, this.look.front, this.rain.root);
     app.stage.addChild(this.world, this.shade, this.fx.root, this.dip);
@@ -411,6 +430,21 @@ export class StageApp {
     for (const poly of polys) this.occluderMask.poly(poly.flatMap(([x, y]) => [r.x + (this.plateMirror ? 1 - x : x) * r.w, r.y + y * r.h])).fill({ color: 0xffffff });
   }
 
+  /** The plate's foreground cut for the 3D fight, made again when the picture or its place changes. */
+  private cutFront(actors: { add(o: Foreground["mesh"]): unknown }, s: StageScene): void {
+    const polys = occludersOf(this.plateKey);
+    const picture = { x: this.plateMirror ? this.plate.x - this.plate.width : this.plate.x, y: this.plate.y, w: this.plate.width, h: this.plate.height };
+    const key = polys.length === 0 ? "" : `${this.plateKey}|${this.plateMirror}|${picture.x},${picture.y},${picture.w},${picture.h}|${s.width},${s.height}`;
+    if (key === (this.front?.key ?? "")) return;
+    this.front?.cut.destroy();
+    this.front = null;
+    if (polys.length === 0) return;
+    const cuts = polys.map((poly) => poly.map(([x, y]) => ({ x: picture.x + (this.plateMirror ? 1 - x : x) * picture.w, y: picture.y + y * picture.h })));
+    const cut = new Foreground(cuts, 5 / s.height, s.width / 2, s.height / 2);
+    actors.add(cut.mesh);
+    this.front = { key, cut };
+  }
+
   /** A cue lands: drawn at the end of this frame, with the frame's other cues (`late`), so a blow lands on the frame its number shows. */
   onCue(d: Delivered): void {
     this.driver.onCue(d);
@@ -509,7 +543,9 @@ export class StageApp {
     const row: RowFigure[] = [];
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
-      for (const p of v.load(r.id, r.role, scene.act)) void this.track(p);
+      const loads = v.load(r.id, r.role, scene.act);
+      for (const p of loads) void this.track(p);
+      if (loads.length > 0 && this.deps.street) for (const pose of posesOf(r.id, r.role)) void this.track(loadRelief(paintingFile(r.id, r.role, pose)));
       const f = inRow(r) ? v.rowFigure(r) : null;
       if (f !== null) row.push(f);
     }
@@ -520,21 +556,13 @@ export class StageApp {
     const rowK = d.fitRow(end, t);
     this.rowK = rowK;
     this.deps.onRowFit?.(end);
-    if (this.cinema === undefined && this.deps.street) this.cinema = street(this.deps.street, scene.plateKey);
+    if (this.cinema === undefined && this.deps.street) this.cinema = street(this.deps.street);
     const city = this.cinema;
     const seconds = idles && level !== "off" ? now / 1000 : 0;
+    const stood: { readonly who: Who; readonly depth: number; readonly stance: Stance; readonly shown: Shown }[] = [];
     if (city) {
       city.size(1, this.deps.form?.() ?? "desk");
-      const setting = settingOf(scene.caseId, scene.act);
-      const source = this.plate.texture.source.resource;
-      const usePlate = setting.place !== "street" && setting.place !== "district";
-      city.plate(usePlate && source instanceof HTMLCanvasElement ? source : null,
-        this.plate.x / scene.width, this.plate.y / scene.height,
-        this.plate.scale.x * this.plate.texture.width / scene.width, this.plate.height / scene.height);
-      this.plate.visible = false;
-      this.occluder.visible = false;
-      this.look.back.visible = false;
-      this.rain.root.visible = false;
+      this.cutFront(city.actors, scene);
     }
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
@@ -546,11 +574,19 @@ export class StageApp {
       const body = s.body === null ? 0 : (s.body.rise + s.body.nod + s.body.waist) * r.height;
       idleKey += `${Math.round(s.x / IDLE_STEP)},${Math.round((r.height * s.sy) / IDLE_STEP)},${Math.round((r.height * s.rotation) / IDLE_STEP)},${Math.round((r.height * s.skew) / IDLE_STEP)},${Math.round(body / IDLE_STEP)};`;
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
-      if (city && r.kind === "fighter") {
+      const stance = city ? v.stance(r, s) : null;
+      // Whoever fights is a 3D body (noir-cast.ts), never a painting (the owner, 2026-12-12: "Just have one and just have it be
+      // the 3D one"). Someone waiting at a door or a window is still drawn as painted.
+      const painted = stance !== null && stance.art.status === "real" && r.kind !== "fighter";
+      if (painted) {
+        const tint = s.flash ? PAPER : s.ink ? INK : shadeOf(r.id);
+        stood.push({ who: r.who, depth: depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp, t < r.homing), stance, shown: { rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2) } });
+        v.root.visible = v.floor.visible = false;
+      } else if (city && r.kind === "fighter" && !v.awaiting()) {
         const unit = 5 / scene.height;
         const height = r.height * (inRow(r) ? rowK : 1);
-        const left = (s.x + d.punchAt(t) - scene.width / 2) * unit;
-        const up = (scene.height / 2 - s.y - d.punchDownAt(t) + height * .5) * unit;
+        const left = (s.x - scene.width / 2) * unit;
+        const up = (scene.height / 2 - s.y + height * .5) * unit;
         const strength = Math.abs(r.lunge.at(t)) / Math.max(1,height * .45);
         const attack = level === "off" ? 0 : Math.min(1, strength + (/attack|strike|swing|punch|throw/.test(s.pose) ? .65 : 0));
         const actor = city.place(String(r.who), r.who === "augie" ? "hero" : r.id, left, up, height * unit, seconds, attack, s.flash ? 1 : 0, 0, s.alpha, s.value);
@@ -563,6 +599,28 @@ export class StageApp {
       // one acting passes in front of anyone on its line.
       v.root.zIndex = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp, t < r.homing);
       spots.set(r.who, v.spot(s, r));
+    }
+    if (city) {
+      // Drawn back to front, each a step nearer than the one behind, the room's foreground between those upstage and the
+      // fighters. Their picture stands in the world (`cast`), so the punch moves them with it.
+      stood.sort((a, b) => a.depth - b.depth);
+      const unit = 5 / scene.height;
+      const upstage = stood.filter((p) => p.depth < scene.floor - 0.5).length;
+      this.front?.cut.show(upstage);
+      for (const [i, p] of stood.entries()) {
+        let f = this.standing.get(p.who);
+        if (f === undefined) {
+          f = new Standing();
+          city.actors.add(f.root);
+          this.standing.set(p.who, f);
+        }
+        f.show(p.stance, p.shown, i < upstage ? i : i + 1, unit, scene.width / 2, scene.height / 2);
+      }
+      for (const [who, f] of this.standing) {
+        if (stood.some((p) => p.who === who)) continue;
+        f.destroy();
+        this.standing.delete(who);
+      }
     }
     // The stage punch: the picture and its figures together, never the page (4.9).
     this.world.position.set(d.punchAt(t), d.punchDownAt(t));
@@ -577,8 +635,20 @@ export class StageApp {
     const floorTop = scene.augie.feet.y - scene.unit * 0.03;
     this.rain.draw(this.raining, now, scene.reducedMotion || !idles, { w: scene.width, h: Math.min(scene.height, p.y + p.h) }, { x0: scene.width * 0.04, x1: scene.width * 0.96, y0: floorTop, y1: Math.min(scene.bandTop, p.y + p.h) - scene.unit * 0.02 }, scene.width / 1440);
     this.fx.draw(t, d.fx, spots, scene, scene.reducedMotion);
-    city?.draw(seconds);
+    if (city) {
+      city.draw(seconds);
+      this.castFrom(this.deps.street!, scene);
+    }
     return idleKey;
+  }
+
+  /** The 3D canvas as this frame drew it, taken up as the cast's picture in the same frame, before the browser clears it. */
+  private castFrom(canvas: HTMLCanvasElement, scene: StageScene): void {
+    if (this.cast.texture === Texture.EMPTY) this.cast.texture = new Texture({ source: new ImageSource({ resource: canvas }), dynamic: true });
+    else this.cast.texture.source.update();
+    this.cast.visible = true;
+    this.cast.zIndex = scene.floor;
+    this.cast.setSize(scene.width, scene.height);
   }
 
   /**
@@ -656,14 +726,7 @@ export class StageApp {
 
   /** The plate as drawn: its bounds on the canvas, and whether it is flipped (read off the sprite, not intended). */
   private plateDrawn(): NonNullable<StageProbe["plate"]> {
-    // Where the plate stands, drawn by this canvas or, under the 3D street (cinema.ts), as the street's texture with this
-    // sprite hidden: Pixi measures no hidden sprite, so it is measured as shown. Regression (the join of block world's two
-    // lines, 2026-12-13): under the street the probe's plate read 0 wide, and Augie's spot read 547 px off his step's
-    // mark (gfx/input/stage-v2.spec.ts).
-    const shown = this.plate.visible;
-    this.plate.visible = true;
     const b = this.plate.getBounds();
-    this.plate.visible = shown;
     return { key: this.plateKey, mirror: this.plate.scale.x < 0, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) };
   }
 

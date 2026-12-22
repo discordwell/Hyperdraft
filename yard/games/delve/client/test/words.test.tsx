@@ -76,8 +76,9 @@ describe("the roads' face lines (A3 r1)", () => {
   });
 
   it("a hit whose overflow goes on to the next foe carries its mark", () => {
-    expect(opLine({ op: "hit", who: "front", size: s(3), overflow: true }, 1, t)).toBe("{glyph:hit}15↷");
+    expect(opLine({ op: "hit", who: "front", size: s(3), overflow: 2 }, 1, t)).toBe("{glyph:hit}15↷×2");
     expect(opLine({ op: "hit", who: "front", size: s(3) }, 1, t)).toBe("{glyph:hit}15");
+    expect(opLine(KINDS.dazzle.course.ops[0]!, 1, t)).toBe("{glyph:hit}6+5×{glyph:shaken} {glyph:lit}");
   });
 
   it("a wall reads its health by a count, the status it bites with, and the Guard it gives", () => {
