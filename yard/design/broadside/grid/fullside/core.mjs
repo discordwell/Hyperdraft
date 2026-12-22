@@ -98,7 +98,11 @@ for (const [id, more] of Object.entries(DRILLED)) CARDS[`${id}*`] = { ...CARDS[i
  *  (The lead, 2026-12-22: "a first deck that a card player would call a deck"; then, after a fresh player found that "most hands looked alike": "Try six and one more card with a question".) */
 export const START = [...Array(6).fill('shell'), 'shutter', 'shutter', 'breath', 'double', 'fighters', 'tow']
 /** Where each part sits on a voyage: its row, 0 at the bow. guns: it is for the two guns of that row; over: those fire over that end of her. */
-export const SEAT = { battery: { row: 0, guns: 1, over: 1 }, magazine: { row: 1, guns: 1 }, passage: { row: 2, guns: 1 }, anchor: { row: 3 }, fires: { row: 3 }, deck: { row: 4 } }
+export const SEAT = { battery: { row: 0, guns: 1, over: 1 }, ironbow: { row: 0 }, doors: { row: 0 }, magazine: { row: 1, guns: 1 }, mast: { row: 1, guns: 1 }, passage: { row: 2, guns: 1 }, gallery: { row: 2 }, bench: { row: 2 }, anchor: { row: 3 }, fires: { row: 3 }, deck: { row: 4 }, boatyard: { row: 4 } }
+/** Each part gives something and takes something away (the lead, 2026-12-22: "a small one helps, a great one changes how the deck is played. Each takes something away"). What it takes: DEAR, a hit there costs one district more; and in the words of the others. */
+const DEAR = ['battery', 'mast'], has = (s, id) => s.parts.includes(id)
+/** How many cards she draws: a Boat Yard takes one, and so do the Fighters that stand ready on a Flight Deck. */
+const draws = (s) => RULES.hand - has(s, 'boatyard') - (has(s, 'deck') && s.turn % 5 === 1)
 export const GUNS = [0, 1, 2, 3, 4], other = { L: 'R', R: 'L' }, OUT = { L: -1, R: 1 }
 
 // ---------------------------------------------------------------- what is told
@@ -148,7 +152,8 @@ export function newFight(seed, lineup, { deck = START, parts = [], hull = RULES.
     const jf = Math.abs(f) < 3 && !FOES[kind].wide && kind !== 'torpedoer' ? Math.max(-2, Math.min(2, f + Math.floor(rnd(s) * 3) - 1)) : f
     if (t) s.late.push({ t, kind, f: jf, l: l * mirror, wait, quiet }); else come(s, kind, jf, l * mirror, wait ?? 1 + ((s.next - 1) % 2))
   }
-  plans(s); draw(s, RULES.hand); fly(s)
+  if (has(s, 'bench')) s.orders-- // the Workshop's price
+  plans(s); draw(s, draws(s)); fly(s)
   return s
 }
 /** Flight Deck: every fifth turn, from the first, Fighters stand on it that cost no order. They are the deck's own, and go to no pile.
@@ -206,20 +211,21 @@ function hit(s, p, n, by, cell_ = at(s, p)) {
  *  On Hard a loaded gun stops 1 of it, and the rest costs lights. (2026-12-22: when loaded guns stopped everything, a perfect turn cost nothing, and somebody who had never seen the game won a whole voyage on Hard with all 12 lights. "You're going to take damage", and the play is in how little of it.) */
 function hitGun(s, S, g, n, by, who) {
   if (g < 0 || g > 4 || s.over) return
-  const c = S && s.guns[S][g], into = !c || s.parts[g] === 'magazine' || CARDS[c.card].open, where = S ? gunCell(s, S, g) : cell(s, 2 - g, 0)
-  const through = into ? n : s.hard ? n - 1 : 0; s.hull -= through; s.dark += through
+  const c = S && s.guns[S][g], into = !c || s.parts[g] === 'magazine' || has(s, 'doors') || CARDS[c.card].open, where = S ? gunCell(s, S, g) : cell(s, 2 - g, 0)
+  let through = into ? n : s.hard ? n - 1 : 0; if (through && S && DEAR.includes(s.parts[g])) through++; s.hull -= through; s.dark += through
   let lost = null
   if (c) for (const q of s.guns[S]) if (q === c || (q && CARDS[q.card].kin)) q.took = (q.took ?? 0) + 1
-  if (c && --c.holds <= 0) { lost = c.card; s.guns[S][g] = null; s.out.push(lost); s.fallen.push(lost); s.gaps[S + g] = 1; s.lost++; if (CARDS[c.card].bites) s.sprung++ }
+  if (c && --c.holds <= 0) { lost = c.card; s.guns[S][g] = null; if (has(s, 'bench') && !s.lost) s.back.push(lost); else { s.out.push(lost); s.fallen.push(lost) } s.gaps[S + g] = 1; s.lost++; if (CARDS[c.card].bites) s.sprung++ }
   say({ t: 'hit', by, to: 'me', dmg: through, stopped: n - through, cell: where, card: c?.card ?? null, lost: !!lost })
   if (s.hull <= 0) { s.over = 'lost'; return }
   if (lost && CARDS[lost].bites && who && s.pieces.includes(who)) {
     for (const p of [who, ...nearest(s, who).slice(0, CARDS[lost].pair ?? 0)]) hit(s, p, CARDS[lost].bites, 'trap')
   }
+  else if (lost && has(s, 'doors') && who && s.pieces.includes(who)) hit(s, who, DOORS, 'trap')
   if (lost && CARDS[lost].word) { const n = count(s, S) + 1; salvo(s, S, [[S, g, c], ...(CARDS[lost].word > 1 ? firing(s, S) : [])], n) }
 }
 /** Everybody Pays: whoever hits her this turn is hit for 5; with the drilled one before its shot. Says whether it is still there. */
-const PAYS = 5
+const PAYS = 5, DOORS = 3, GALLERY = 4
 function pay(s, p, before) { if (s.pays && !!CARDS[s.pays].first === before && !s.over && s.pieces.includes(p)) hit(s, p, PAYS, 'trap'); return s.pieces.includes(p) }
 
 // ---------------------------------------------------------------- her turn: three orders, and a side fires when she likes
@@ -229,7 +235,7 @@ export const count = (s, S) => s.guns[S].reduce((n, c) => n + (c?.ready ? value(
 /** Fighters have something to take from it. A Freighter does not shoot, it comes on. */
 export const shoots = (p) => p.side === 'foe' && !rams(p)
 /** Costs no order: a small ship that has just been called home, or a card whose own words say so: in gun g of side S, or anywhere. */
-export const free = (s, c, S, g) => !!(c.free || (CARDS[c.id].ship && s.cast >= s.turn) || CARDS[c.id].free?.(s, S, g))
+export const free = (s, c, S, g) => !!(c.free || (CARDS[c.id].ship && (s.cast >= s.turn || has(s, 'boatyard'))) || CARDS[c.id].free?.(s, S, g))
 /** What it costs: an order, or none; Fighters two, once some are lost. (Counted 2026-12-22: a second Fighters brought home 22 voyages of 100 more, far above every other card, now 12, and the first deck, which has one, wins what it did. The lead: "A card that is always right is no choice", "rather by what it asks than by a smaller number".) */
 export const price = (s, c, S, g) => (free(s, c, S, g) ? 0 : CARDS[c.id].price?.(s) ?? 1)
 /** A drilled Winch brings one ahead or astern round to a side: -5 to port, 5 to starboard. */
@@ -286,7 +292,10 @@ export function lay(s, i, S, g, x) {
 /** The guns across her that fire with this side, through a Cross Passage. */
 const across = (s, S) => s.parts.map((p, g) => { const c = s.guns[other[S]][g]; return p === 'passage' && c?.ready && CARDS[c.card].shoots && [other[S], g, c] }).filter(Boolean)
 /** How strong each shot is if this side fires now; 0 if it cannot: a card that only counts does not fire by itself. */
-export const strength = (s, S) => (s.guns[S].some((c) => c?.ready && CARDS[c.card].shoots) ? count(s, S) + across(s, S).reduce((n, [, , c]) => n + value(s, c), 0) : 0)
+export function strength(s, S) {
+  const n = firing(s, S).length, long = has(s, 'gallery'); if (!n || (long && s.guns[S].filter((c) => c?.ready).length < 3)) return 0
+  return count(s, S) + across(s, S).reduce((k, [, , c]) => k + value(s, c), 0) + (long && n === 5 ? GALLERY : 0) + (has(s, 'mast') && ships(s) > 0 ? 1 : 0)
+}
 export const fires = (s, S) => strength(s, S) > 0
 /** Small ships of hers that are away: out on the board, or lost in this fight. */
 const SMALL = ['barge', 'fighters', 'bombers', 'spotter', 'empty']
@@ -401,7 +410,7 @@ function shoot(s, { p, z, hits, torpedo }) {
   const on = hits.map(([S, g]) => (S ? gunCell(s, S, g) : cell(s, 2 - g, 0)))
   if (shotOf(p) === 'rake') cells.push(cell(s, -3, p.l)); else if (!beside(z)) cells.push(cell(s, 3 * Math.sign(p.f), p.l))
   say({ t: 'shot', id: by, cells: [...cells, ...on], at: on.at(-1), ...(shotOf(p) === 'through' && z === 'front' ? { falls: `${by}.${s.turn}` } : {}) })
-  for (const [S, g] of whole(s, hits)) hitGun(s, S, g, shotOf(p) === 'rake' || (shotOf(p) === 'through' && !S) ? 1 : 2, by, p)
+  for (const [i, [S, g]] of whole(s, hits).entries()) hitGun(s, S, g, (shotOf(p) === 'rake' || (shotOf(p) === 'through' && !S) ? 1 : 2) + (!i && z === 'front' && has(s, 'ironbow')), by, p) // the last is the Iron Bow's price
   pay(s, p, false)
 }
 const shotOf = (p) => FOES[p.kind].shot
@@ -447,7 +456,8 @@ function go(s, p) {
   let [f, l] = p.to ?? [p.f, p.l]
   if (rams(p) && p.hits) {
     const z = zone(p), S = p.l < 0 ? 'L' : 'R', by = name(p), barge = s.pieces.find((q) => q.kind === 'barge' && zone(q) === z && Math.abs(q.f) <= 1), cells = line(s, p)
-    if (z === 'front') { p.needs = Math.max(1, p.needs - 1); say({ t: 'shot', id: by, cells: [...cells, cell(s, 3, 0)], at: cell(s, 3, 0) }); say({ t: 'hit', by: 'her bow', to: by, dmg: 1, stopped: 0, cell: at(s, p) }) }
+    if (z === 'front' && has(s, 'ironbow')) { say({ t: 'shot', id: by, cells: [...cells, cell(s, 3, 0)], at: cell(s, 3, 0) }); say({ t: 'hit', by: 'her bow', to: by, dmg: p.needs, stopped: 0, cell: at(s, p) }); gone(s, p) }
+    else if (z === 'front') { p.needs = Math.max(1, p.needs - 1); say({ t: 'shot', id: by, cells: [...cells, cell(s, 3, 0)], at: cell(s, 3, 0) }); say({ t: 'hit', by: 'her bow', to: by, dmg: 1, stopped: 0, cell: at(s, p) }) }
     else if (barge) { say({ t: 'shot', id: by, cells, at: at(s, barge) }); say({ t: 'hit', by, to: name(barge), dmg: barge.needs, stopped: 0, cell: at(s, barge) }); gone(s, barge) }
     else if (pay(s, p, true)) { const on = z === 'back' ? [['L', 4], ['R', 4], [null, 4]] : [[S, 1], [S, 2], [S, 3]]; say({ t: 'shot', id: by, cells: [...cells, ...on.map(([T, g]) => (T ? gunCell(s, T, g) : cell(s, 2 - g, 0)))], at: z === 'back' ? cell(s, -3, 0) : gunCell(s, S, 2) }); for (const [T, g] of whole(s, on)) hitGun(s, T, g, FOES[p.kind].blow, by, p); pay(s, p, false) }
     if (s.over || !s.pieces.includes(p)) return
@@ -511,7 +521,7 @@ export function end(s) {
   if (s.over) return s
   s.fellB = s.fell; s.fell = s.lost - lost; s.pays = null
   s.open = {}; s.orders = RULES.orders; s.pile.push(...s.hand.filter((c) => !c.own).flatMap((c) => Array(c.free ?? 1).fill(c.id))); s.hand = s.back.map((id, i) => ({ uid: `${s.turn}b${i}`, id })); s.back = []
-  plans(s); draw(s, RULES.hand); fly(s)
+  plans(s); draw(s, draws(s)); fly(s)
   return s
 }
 

@@ -76,7 +76,7 @@ function strikes(t, future) {
 /** What stands under a side's number: whom it wrecks if it fires now; if nobody, who is meant and why not. (The lead, 2026-12-22: "name who is meant, and say 'no gun faces the Fire Boat'".) */
 function fireSays(v, side, shot, later) {
   const n = v.me.power[side], the = (q) => `the ${kinds[q.kind].name}`
-  if (!n) return later ? 'next turn' : v.me.loads.some((g) => g.side === side && g.id && !g.laid) ? 'no card here fires' : side
+  if (!n) return later ? 'next turn' : v.me.loads.some((g) => g.side === side && g.id && !g.laid) ? (v.me.parts.some((q) => q.id === 'gallery') ? 'fewer than three' : 'no card here fires') : side
   if (shot?.gone?.length) return `fire: wrecks ${shot.gone.length > 1 ? `${shot.gone.length}${through(v, shot).length ? '<br>flies on through' : ''}` : kinds[[...v.foes, ...v.small].find((q) => q.id === shot.gone[0])?.kind]?.name ?? 1}`
   const bare = v.foes.filter((q) => q.bare === side).sort((a, b) => a.hull - b.hull)[0], weak = v.foes.find((q) => shot?.hits.some((h) => !h.dmg && h.to === q.id))
   return bare && (bare.hull <= n || !weak) ? `no gun faces ${the(bare)}` : weak ? `too small for ${the(weak)}` : 'fire: nobody there'

@@ -14,9 +14,15 @@ const drill = (cards, texts) => ({ ...cards, ...Object.fromEntries(Object.entrie
 /** Asked for on 2026-12-22: a part names the guns it is for. ("I chose half blind": the page did not say which guns are beside it, or across the passage.) */
 const guns = (id) => `port gun ${SEAT[id].row + 1} and starboard gun ${SEAT[id].row + 1}`
 const SITS = {
-  battery: `At the bow. ${guns('battery').replace('p', 'P')} fire out ahead of her when nobody is beside them.`,
-  passage: `Joins ${guns('passage')}. When one side fires, the gun across fires with it, if it is ready.`,
-  deck: 'Every fifth turn from the first, Fighters fly from it and cost no order. Small ships come home to your hand.',
+  battery: `At the bow. ${guns('battery').replace('p', 'P')} fire out ahead of her when nobody is beside them. A hit on one of them costs 1 district more.`,
+  ironbow: 'A Freighter that meets her bow is wrecked. A shot from ahead costs 1 district more.',
+  doors: 'Whoever knocks out a card is hit for 3. Loaded guns stop nothing of a hit.',
+  mast: `Each side counts 1 more while a small ship is out. A hit on ${guns('mast')} costs 1 district more.`,
+  gallery: 'Five guns that fire together count 4 more. A side with fewer than three ready guns does not fire.',
+  bench: 'The first card knocked out in a fight is back in your hand next turn. Every fight begins with two orders.',
+  boatyard: 'Small ships cost no order. You draw four cards, not five.',
+  passage: `Joins ${guns('passage')}. When one side fires, the gun across fires with it, if it is ready, and stands open too.`,
+  deck: 'Every fifth turn from the first, Fighters stand on it in the place of a card, and cost no order. Small ships come home to your hand.',
   magazine: `Between ${guns('magazine')}. Cards there are ready at once, and stop nothing of a hit.`,
   anchor: 'The wheel costs no order and answers at once: she swings at the end of this turn, not of the next.',
   fires: 'Once a turn, an order: she draws ahead at once, and all beside her fall back two guns. Behind her they cannot shoot.',
@@ -102,7 +108,7 @@ export const WORDS = {
     torpedo: ['the side it left.', 'the side it left, and runs on through a wreck.'],
     tow: ['a foe beside you one or two guns along, either way.', 'a foe beside you one or two guns along, either way, or one ahead or astern round to a side.'],
   }),
-  parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, pic: was, text: SITS[id] ?? given.parts[was].text }])),
+  parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, pic: was, text: SITS[id] ?? given.parts[was].text }]).concat(Object.entries({ ironbow: ['Iron Bow', 'ironBow'], doors: ['Blast Doors', 'returnFire'], mast: ['Signal Mast', 'beacon'], gallery: ['Long Gallery', 'breech'], bench: ['Workshop', 'crew'], boatyard: ['Boat Yard', 'slipway'] }).map(([id, [name, pic]]) => [id, { name, pic, text: SITS[id] }]))), // the last six are mine (2026-12-23) until the lead gives others
   seat,
   kinds: {
     her: { name: 'She', text: 'Five guns a side. None at her ends.' },

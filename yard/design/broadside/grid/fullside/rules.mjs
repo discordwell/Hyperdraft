@@ -46,7 +46,7 @@ export const ROAD = {
     plate: [2, 'plain'], putback: [2, 'plain'], gap: [2, 'plain'], word: [2, 'plain'], reckon: [2, 'seldom'], pays: [2, 'old'] },
   drilled: Object.fromEntries(Object.keys(CARDS).filter((id) => id.endsWith('*')).map((id) => [base(id), id])),
   ships: { tug: 'barge', fighters: 'fighters', third: 'bombers' },
-  parts: { battery: 'small', passage: 'small', deck: 'small', magazine: 'great' }, seats: { battery: 0, magazine: 1, passage: 2, anchor: 3, fires: 3, deck: 4 },
+  parts: { battery: 'small', ironbow: 'small', mast: 'small', passage: 'small', bench: 'small', deck: 'small', doors: 'great', magazine: 'great', gallery: 'great', boatyard: 'great' }, seats: Object.fromEntries(Object.entries(SEAT).map(([id, { row }]) => [id, row])),
   ways: ['anchor', 'fires'],
   lineups: FIGHTS,
   fights: { first: road(FIRST), trades: TRADES.map(road) },
@@ -56,7 +56,7 @@ export const ROAD = {
 }
 /** A harder start: one Chaser more, already astern; the wheel over, for no order; everybody's timer one less. */
 const TAIL = [0, 'pilot', -5, -1, 4]
-const PIECE = { battery: 'twin', passage: 'plating', deck: 'hangar', magazine: 'turret', anchor: 'anchor', fires: 'thruster' }
+const PIECE = { battery: 'twin', ironbow: 'plating', doors: 'plating', magazine: 'turret', mast: 'claw', passage: 'plating', gallery: 'twin', bench: 'claw', anchor: 'anchor', fires: 'thruster', deck: 'hangar', boatyard: 'hangar' }
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
 const SIDE = { L: 'port', R: 'starboard' }, OF = { port: 'L', starboard: 'R' }, HULL = { hard: 12, regular: 18 }
 
@@ -66,7 +66,7 @@ export function start(seed, lineup, difficulty = 'hard', deck = LINEUPS.find((l)
   if (typeof deck === 'string') return newFight(seed, foes, { deck: DECKS[deck], parts: PARTS[deck], hull, hard })
   const parts = []; for (const id of deck.parts ?? []) parts[SEAT[id].row] = id
   const s = newFight(seed, foes, { deck: deck.deck, parts, hull, hard, taken: deck.taken }); s.hull = deck.lights ?? hull
-  if (next.includes('underWay')) { wheel(s, seed % 2 ? 1 : -1); s.orders = RULES.orders }
+  if (next.includes('underWay')) { const { orders } = s; wheel(s, seed % 2 ? 1 : -1); s.orders = orders }
   if (next.includes('first')) for (const p of s.pieces) if (p.wait > 0) p.wait--
   return s
 }
