@@ -18,6 +18,7 @@ const count = (of: string) => ({ base: 0, per: 1, of: { count: "mech", id: "own"
 const relic = (key: string, passives: Partial<RelicDef["passives"]>): RelicDef => ({ id: relicId(key), name: key, rarity: "common", passives: { statics: [], triggers: [], ...passives } });
 const RELICS = [
   relic("stay", { statics: [{ mod: "statusesStay" }] }),
+  relic("theirs", { statics: [{ mod: "statusesStay", side: "enemies" }] }),
   relic("bell", { triggers: [{ on: "mech", id: "own", ev: "rang", when: null, effect: [{ op: "block", amount: 3 }] }] }),
   relic("more", { statics: [{ mod: "energyPerTurn", delta: 2, when: { cond: "compare", of: { count: "mech", id: "own", of: "turn" }, atLeast: 2 } }] }),
 ];
@@ -209,15 +210,15 @@ describe("cards of the hand", () => {
 });
 
 describe("statics", () => {
-  it("keeps every status, on both sides, where nothing falls", () => {
-    for (const relics of [[], ["stay"]]) {
+  it("keeps every status, on both sides or on enemies alone, where nothing falls", () => {
+    for (const [relics, left] of [[[], [2, 1]], [["stay"], [3, 2]], [["theirs"], [3, 1]]] as const) {
       const { es, foe } = open([], {}, relics);
       const ctx = { source: { src: "case" }, target: null, subject: null, paired: false } as const;
       applyStatus(es, { unit: "enemy", uid: foe }, "bleeding", 3, ctx);
       applyStatus(es, { unit: "player" }, "shaken", 2, ctx);
       drive(es);
       endTurn(es, "");
-      expect([es.enc.enemies[0]!.statuses.bleeding, es.enc.player.statuses.shaken]).toEqual(relics.length === 0 ? [2, 1] : [3, 2]);
+      expect([es.enc.enemies[0]!.statuses.bleeding, es.enc.player.statuses.shaken]).toEqual(left);
     }
   });
 

@@ -13,12 +13,14 @@ function relic(key: string, name: string, rarity: RelicDef["rarity"], says: stri
 type While = Extract<StaticMod, { mod: "energyPerTurn" }>["when"];
 const more = (delta: number, when?: While): StaticMod => ({ mod: "energyPerTurn", delta, ...(when ? { when } : {}) });
 const cards = (delta: number, when?: While): StaticMod => ({ mod: "drawPerTurn", delta, ...(when ? { when } : {}) });
+/** A gift at the start of each fight, with nothing asked for it. */
+const first = (...effect: Op[]): Trigger => ({ on: "turnStart", when: { cond: "turnIs", turn: 1 }, effect });
 const keep = (which: "leftmost" | "all"): StaticMod => ({ mod: "endOfTurnKeep", which, to: "hand" });
 
 /** `acts: []` keeps a lantern out of what is found later. */
 const lantern = (...r: Parameters<typeof relic>): RelicDef => ({ ...relic(...r), acts: [] });
 export const lanterns = [
-  lantern("flint", "Twin Flint", "rare", "Whenever the wick catches, draw a card.", [on("catch", [draw(1)])]),
+  lantern("flint", "Twin Flint", "rare", "On turn 1, gain 1 energy and draw 2 cards.", [first(oil(1), draw(2))]),
   lantern("storm", "Storm Lantern", "rare", "When you end your turn with 1 energy, gain 5 Block.", [turnEnd([block(5)], sparked)]),
   lantern("coal", "Hot Coals", "rare", "Once 2 cards have burned in a fight, gain 1 more energy each turn.", [more(1, atLeast(burned, 2))]),
   lantern("dark", "Dark Lantern", "rare", "Gain 1 more energy each turn. Your lantern never stays lit.", [more(1), rule("neverLit")]),
@@ -31,22 +33,28 @@ export const relics = [
   relic("fee", "Lamplighter's Fee", "common", "When your lantern would go out, pay 15 gold and it stays lit.", [rule("fee", 15)], true),
   relic("owl", "Owl Feather", "common", "While your lantern is dark, draw 1 more card each turn.", [cards(1, exactly(own("lights"), 0))]),
   relic("stone", "Warm Stone", "common", "Resting puts 2 lights in your lantern.", [rule("stone", 2)], true),
-  relic("shell", "Limpet", "common", "Block you have when you win is there when the next fight starts.", [rule("limpet")]),
+  relic("shell", "Limpet", "common", "On turn 1, gain 10 Block.", [first(block(10))]),
+  relic("kite", "Paper Kite", "common", "On turn 1, draw 2 cards.", [first(draw(2))]),
+  relic("wick", "Dry Wick", "common", "On turn 1, gain 1 energy.", [first(oil(1))]),
+  relic("spyglass", "Spyglass", "common", "On turn 1, apply 2 Exposed to every foe.", [first(status("exposed", 2, "allEnemies"))]),
   relic("ashpan", "Ash Pan", "common", "When you draw Soot or a Shadow, it burns and you draw a card.", [rule("ashpan")]),
   relic("rope", "Charred Rope", "common", "Whenever a card burns, gain 2 Block.", [on("burned", [block(2)])]),
   relic("gaff", "Gaff Hook", "common", "When a foe falls, its marks go to another foe.", [rule("gaff")]),
   relic("hook", "Lantern Hook", "common", "When your turn ends, the leftmost card in your hand stays.", [keep("leftmost")]),
-  relic("kite", "Paper Kite", "common", "The first card you play each turn that costs nothing draws a card.", [on("free", [draw(1)], exactly(own("free"), 1))]),
+  relic("vane", "Weather Vane", "common", "The first card you play each turn that costs nothing draws a card.", [on("free", [draw(1)], exactly(own("free"), 1))]),
   relic("porch", "Porch Lamp", "uncommon", "While your lantern is lit, your first card each turn costs 1 less.", [rule("porch", 1)], true),
-  relic("flame", "Blue Flame", "uncommon", "Winning with 0 energy keeps your lantern lit, but adds no light.", [rule("blue")], true),
+  relic("flame", "Blue Flame", "uncommon", "On turn 1, gain 2 Flame.", [first(grit(2))]),
+  relic("tide", "Rip Tide", "uncommon", "On turn 1, deal 9 damage to every foe.", [first(sweep(9))]),
+  relic("honey", "Honey Pot", "uncommon", "When you win a fight, heal 3.", [{ on: "caseClosed", when: null, effect: [{ op: "heal", amount: 3 }] }]),
+  relic("trimmer", "Wick Trimmer", "uncommon", "Whenever the wick catches, draw a card.", [on("catch", [draw(1)])]),
   relic("lens", "Ground Lens", "uncommon", "First Light hits every foe.", [rule("lens")]),
   relic("whale", "Whalebone", "uncommon", "When your Block stops a whole attack, gain 2 Flame.", [rule("whale", 2)]),
   relic("warmnest", "Warm Nest", "uncommon", "Whenever you play a Cocoon, put a Firefly in your hand.", [on("played", [firefly], exactly(own("cocoon"), 1))]),
-  relic("tide", "Glass Float", "uncommon", "After a turn of 2 cards or fewer, gain 1 more energy.", [more(1, { cond: "compare", of: own("lastPlays"), atMost: 2 })]),
+  relic("float", "Glass Float", "uncommon", "After a turn of 2 cards or fewer, gain 1 more energy.", [more(1, { cond: "compare", of: own("lastPlays"), atMost: 2 })]),
   relic("table", "Tide Table", "uncommon", "When your turn ends, gain 5 Block for each thing set for next turn.", [turnEnd([block(just(own("lines"), 5))])]),
   relic("chime", "Wind Chime", "uncommon", "When your turn ends, deal 2 damage to every foe for each card you played.", [turnEnd([sweep(just(plays, 2))])]),
   relic("lamp", "Salt Lamp", "uncommon", "Whenever you gain Flame, every foe gets 2 Bleeding.", [on("flame", [status("bleeding", 2, "allEnemies")])]),
-  relic("wick", "Double Wick", "rare", "2 energy counts as 1.", [rule("asOne", 2)]),
+  relic("doublewick", "Double Wick", "rare", "2 energy counts as 1.", [rule("asOne", 2)]),
   relic("reading", "Reading Lamp", "rare", "Cards you take while your lantern is lit come upgraded.", [rule("reading")], true),
   relic("line", "Sounding Line", "rare", "Whenever a card marks a foe, gain 1 Flame.", [on("marked", [grit(1)])]),
   relic("dial", "Moon Dial", "rare", "The first thing you set for next turn in a fight comes again every turn.", [rule("dial")]),
@@ -56,6 +64,7 @@ export const relics = [
   relic("chart", "Star Chart", "boss", "Draw 2 more cards each turn. Every fight you win puts a Soot in your deck.", [cards(2), rule("chart")]),
   relic("clock", "Tide Clock", "boss", "2 more energy each turn. Draw 2 fewer cards each turn.", [more(2), cards(-2)]),
   relic("candle", "Black Candle", "boss", "The card that brings you to 1 energy happens twice. End a turn on any other number and lose 3 health.", [rule("candle", 3)]),
-  relic("crown", "Coral Crown", "boss", "Marks never fade, on foes or on you.", [{ mod: "statusesStay" }]),
+  relic("crown", "Coral Crown", "boss", "On turn 1, gain 4 Flame.", [first(grit(4))]),
+  relic("bell", "Drowned Bell", "boss", "Marks on foes never fade.", [{ mod: "statusesStay", side: "enemies" }]),
   relic("coat", "Storm Glass", "boss", "Your hand stays when your turn ends. Draw 2 fewer cards each turn.", [keep("all"), cards(-2)]),
 ];

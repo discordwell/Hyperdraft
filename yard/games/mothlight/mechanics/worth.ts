@@ -1,6 +1,6 @@
 // What the players that measure the game make of a deck and of a turn that has ended. Nothing a person sees reads it.
 
-import type { Amount, CardId, DeckCard, Effect, EncSim, Game, RelicId } from "../../../packages/core/src/index.ts";
+import type { Amount, CardId, CardInstance, DeckCard, Effect, EncSim, Game, RelicId } from "../../../packages/core/src/index.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { CARDS, RELICS } from "./measured.ts";
 
@@ -10,7 +10,7 @@ const PLAN = 5;
 const AGAIN = 0.8;
 const POWER_AGAIN = 0.4;
 /** What a relic gives that no single fight shows: a light kept, a rest, Block carried on, cards that come upgraded, Soot. */
-const BESIDE: Readonly<Record<string, number>> = { fee: 1.5, stone: 0.8, shell: 1, flame: 0.8, reading: 3, chart: -2 };
+const BESIDE: Readonly<Record<string, number>> = { fee: 1.5, stone: 0.8, honey: 3, reading: 3, chart: -2 };
 
 const short = (id: string): string => id.slice("moth_".length);
 
@@ -46,14 +46,17 @@ export function relicInDeck(_game: Game, relic: RelicId, deck: readonly DeckCard
 /** A health of a foe's, as the searching player counts it (sim eval.ts `enemyHp`), and what it already counts for a stack of Bleeding. */
 const FOE = 0.6;
 const COUNTED = 1;
-/** The damage a card is taken to deal on its last play, and the health each point it leaves a foe with costs who has no cards. */
-const LAST = 14;
+/** The damage a card is taken to deal on its last play, its burning included, and the health each point it leaves a foe with costs who has no cards. */
+const LAST = 22;
 const OUT = 0.35;
+
+/** The share of a card's worth that a fight loses with it when it is burned and would have come round again. */
+const GONE = 0.6;
 
 /**
  * What a turn that has ended leaves standing, in health, beside what every game's search counts: what is set for next
- * turn, Bleeding that has turns to run, Block that stays, and burned cards that cards of the deck count. Where every card
- * played burns, it takes what the cards left are not enough to deal.
+ * turn, Bleeding that has turns to run, Block that stays, and burned cards: what the deck loses with them, and what its cards count them
+ * for. Where every card played burns, it takes what the cards left are not enough to deal.
  */
 export function leftStanding(es: EncSim, keeps: boolean, burnsAll: boolean): number {
   const { enemies, delayed, player, piles } = es.enc;
@@ -70,9 +73,20 @@ export function leftStanding(es: EncSim, keeps: boolean, burnsAll: boolean): num
   }
   if (keeps) hp += 0.45 * Math.min(player.block, 24);
   if (burnsAll) hp -= OUT * Math.max(0, enemies.reduce((n, e) => n + e.hp, 0) - LAST * (piles.unseen.length + piles.window.length + piles.hand.length + piles.discard.length));
+  for (const uid of piles.exhausted) hp -= burnedLoss(es, es.run.deck[uid]!);
   let readers = 0;
   for (const uid of [...piles.unseen, ...piles.window, ...piles.discard]) if (BURNED.has(es.run.deck[uid]!.card)) readers++;
   return hp + Math.min(4, readers) * 0.9 * Math.min(piles.exhausted.length, 12);
+}
+
+/** A card that burns by its own word is worth what it is with that; Soot and the starting cards are little missed. */
+function burnedLoss(es: EncSim, { card, tier }: CardInstance): number {
+  const def = es.game.content.cards[card]!;
+  const upgraded = tier > 0;
+  const row = CARDS[short(card)];
+  if (row === undefined || def.type === "habit" || def.type === "junk" || (upgraded ? def.upgraded : def.base).keywords.includes("exhaust")) return 0;
+  const up = upgraded && row.length > 1 ? 1 : 0;
+  return GONE * Math.max(-2, Math.min(6, Math.max(row[up]!, row[up + 2] ?? row[up]!)));
 }
 const BURNED: ReadonlySet<string> = new Set(["ember", "moult", "cinders", "sunrise", "sootfall"].map((k) => `moth_${k}`));
 
