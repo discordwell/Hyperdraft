@@ -67,6 +67,19 @@ A fight, a round of wages or a chain of effects is one move with many parts. `Ta
 
 If the server's beats have other fields, the module's `beat(raw, board, step)` turns each into these, given the board as the beats before it left it. Without it, only those that already have `targets`, `words` or `set` are shown. **Null leaves one out**: show what a person would want to see happen, not all that did. Put any fields of your own in the beat too: your `Board` can read `table.beat` (the one happening now) and `table.beats` (those so far) and draw more. More than six go faster by themselves. The step's own `board` always comes last and is the truth.
 
+## The record
+
+The frame keeps how the person's matches went and shows it by itself: on the door (which decks they have won with too), at the end of a match and on the game's box. **A board needs nothing for it.** `frontend/src/table/record.ts` counts, `YourRecord.tsx` draws: a square is as full as what was won, Hard large, Regular small. A match given up is a loss; one that was only watched, broken off by the game or left standing does not count; one against the person's own AI is kept apart.
+
+A game whose matches come in a run (the draft) says when a run has ended, and the strip then shows runs:
+
+```ts
+import { countRun } from '../../record';
+countRun('draft', { id: run.id, level: run.level, won: 2, lost: 1 });   // each id counts once
+```
+
+Call it only for a run this browser played, not for one that is merely looked at again. At the end of a run `<YourRecord game="draft" />` is the strip; its matches are not counted one by one (their page has `run`).
+
 ## Watching, and an AI in a seat
 
 The other side's moves are shown one at a time at the pace the person set; a click shows the next at once. In a watched match (`table.page.watch`) both sides are shown so, nobody's things can be picked up, and there is Pause in place of Undo: a board needs nothing for it. While the introduction or the panel that connects an AI stands over the board, nothing goes on behind it.

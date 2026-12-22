@@ -99,6 +99,9 @@
   transition: transform .5s cubic-bezier(.2, .7, .2, 1);
 }
 
+.shelf-small .shelf-picture { position: relative; }
+.shelf-picture .t-record { position: absolute; bottom: 0; left: 0; padding: 7px 11px; background: var(--paper-2); color: var(--ink); font: 500 13px/1 var(--font-sans); }
+
 .shelf-box:hover .shelf-picture img { transform: scale(1.025); }
 
 .shelf-faces { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; height: 100%; }
@@ -217,6 +220,7 @@
   .shelf-small .shelf-ways { padding: 0; }
   .shelf-small .shelf-play { min-height: 44px; }
   .shelf-small .shelf-plate { font-size: 24px; }
+  .shelf-picture .t-record { padding: 5px 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

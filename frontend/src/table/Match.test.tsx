@@ -6,6 +6,7 @@ import type { Board, Move, Page, Preview, Step } from './types';
 import MatchPage from './Match';
 import { defineGame, loadGame } from './module';
 import { markIntro } from './memory';
+import { recordOf } from './record';
 import { Controls, Hand, Place, Stat, Thing, usePlay } from './kit';
 
 vi.mock('./module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
@@ -52,6 +53,7 @@ let first: Page | number;
 let preview: Preview;
 let moved: Page;
 beforeEach(() => {
+  localStorage.clear();
   vi.mocked(loadGame).mockResolvedValue(small);
   markIntro('small');
   sent = [];
@@ -213,10 +215,19 @@ describe('a match in the page', () => {
     render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
     expect(await screen.findByText('You won', undefined, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByText('Their king fell')).toBeInTheDocument();
+    expect(recordOf('small').matches).toEqual({}); // somebody else's match, or one that was counted when it ended
     first = { ...page([step(0, board())]), id: 'm2' };
-    fireEvent.click(screen.getByText('Rematch'));
+    fireEvent.click(screen.getByText('Again on Hard'));
     await waitFor(() => expect(sent.map((s) => s.path)).toContain('/m1/again'));
     await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.can).toBe('use'));
+  });
+
+  it('a match given up is a loss in your record, and it is there at the end of the match', async () => {
+    await sit();
+    moved = page([step(1, board(), { by: null, kind: 'over', label: 'conceded' })], { turn: null, moves: [], over: { won: false, cause: 'conceded', turns: 3 } });
+    for (const press of ['Menu', 'Give up', 'Yes, give up']) fireEvent.click(screen.getByRole('button', { name: press }));
+    expect(await screen.findByLabelText(/Your last.*Lost on Hard/, undefined, { timeout: 3000 })).toBeInTheDocument();
+    expect(recordOf('small').matches.hard).toMatchObject({ played: 1, lost: 1 });
   });
 
   it('says so when the match is gone', async () => {

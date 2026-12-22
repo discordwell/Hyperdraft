@@ -116,6 +116,14 @@ describe('a card game on the shelf', () => {
     expect(box('hearthstone').getByRole('button', { name: 'Play Hearthstone' })).toBeEnabled();
   });
 
+  it('counts a match that was lost while nobody looked, and shows it on the box', async () => {
+    localStorage.setItem('hyperdraft:table:left', JSON.stringify({ cats: { id: 'm3', game: 'cats', you: 'A', foe: 'B', level: 'hard', turn: 3, at: 1 } }));
+    served['/api/table/m3'] = { id: 'm3', game: 'cats', level: 'hard', decks: { you: { id: 'a' } }, watch: false, guest: null, over: { won: false, cause: 'x', turns: 9 } };
+    open(<CardShelfPage />);
+    expect(await box('cats').findByRole('img', { name: /Lost on Hard/ })).toBeInTheDocument();
+    expect(box('cats').getByRole('button', { name: 'Play Cats' })).toBeInTheDocument();
+  });
+
   it('goes on with the match that was left, and forgets one the server no longer has', async () => {
     const left = (id: string, game: string) => ({ id, game, you: 'A', foe: 'B', level: 'regular', turn: 3, at: 1 });
     localStorage.setItem('hyperdraft:table:left', JSON.stringify({ hearthstone: left('m1', 'hearthstone'), cats: left('m2', 'cats') }));

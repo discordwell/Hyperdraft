@@ -17,6 +17,8 @@ import { useRunsInProgress } from '../roguelike/visit';
 import { DOOR, DRAFT, doorOf, playOf } from '../routes';
 import { table, TableError } from '../table/api';
 import { forget, leftMatches, type Left } from '../table/memory';
+import { countMatch } from '../table/record';
+import { YourRecord } from '../table/YourRecord';
 import { CARD_GAMES, COMING, type CardGame } from './cards';
 import { gamesOnTable } from './onTable';
 import { Picture } from './Picture';
@@ -106,7 +108,10 @@ function useLeft(): Readonly<Record<string, Left>> {
   useEffect(() => {
     let here = true;
     for (const { id } of Object.values(left)) {
-      table.look(id, Number.MAX_SAFE_INTEGER).then((page) => page.over !== null, (e) => e instanceof TableError && (e.status === 404 || e.status === 410)).then((gone) => {
+      table.look(id, Number.MAX_SAFE_INTEGER).then((page) => {
+        countMatch(page); // it ended after you had gone
+        return page.over !== null;
+      }, (e) => e instanceof TableError && (e.status === 404 || e.status === 410)).then((gone) => {
         if (!gone) return;
         forget(id);
         if (here) setLeft(leftMatches());
@@ -149,7 +154,7 @@ function CardGames({ linked = false }: { linked?: boolean }) {
       <div className="shelf-small" data-many={games.length > 10 || undefined}>
         {games.map((g) => (
           <article key={g.id} className="shelf-box" data-testid={`shelf-${g.id}`}>
-            <Link className="shelf-picture" to={doorOf(g.id)} aria-label={`${g.name}: decks and rules`}><Picture id={g.id} name={g.name} faces={g.faces} /></Link>
+            <Link className="shelf-picture" to={doorOf(g.id)} aria-label={`${g.name}: decks and rules`}><Picture id={g.id} name={g.name} faces={g.faces} /><YourRecord game={g.id} few /></Link>
             <div className="shelf-words">
               <h3>{g.name}</h3>
               <p>{failed === g.id ? <span role="alert">The match did not open. Try again.</span> : g.line}</p>

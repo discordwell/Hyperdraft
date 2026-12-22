@@ -3,7 +3,9 @@ import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { GameModule } from './module';
 import { nameOf, type Teller } from './Log';
+import { LEVEL_WORDS } from './types';
 import type { Table } from './useTable';
+import { GuestRecord, YourRecord } from './YourRecord';
 
 export interface EndProps {
   table: Table;
@@ -39,10 +41,11 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again }: 
             <p>{tell(blow, steps[blow.n - 1]?.board ?? blow.board)}</p>
           </div>
         )}
+        {!page.watch && !page.run && <div className="t-over-record">{page.guest ? <GuestRecord game={page.game} /> : <YourRecord game={page.game} of="matches" level={page.level} />}</div>}
         <div className="t-over-ways">
           {after ? <button ref={main} type="button" className="t-button t-main" onClick={() => go(after.to)}>{after.word}</button> : (
             <>
-              <button ref={main} type="button" className="t-button t-main" disabled={again === 'busy'} onClick={onAgain}>Rematch</button>
+              <button ref={main} type="button" className="t-button t-main" disabled={again === 'busy'} onClick={onAgain}>{page.watch ? 'Watch another' : `Again ${page.guest ? `against ${page.guest.name ?? 'your AI'}` : `on ${LEVEL_WORDS[page.level]}`}`}</button>
               <button type="button" className="t-button" onClick={onDecks}>Other decks</button>
             </>
           )}
