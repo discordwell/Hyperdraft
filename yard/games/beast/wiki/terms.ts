@@ -849,6 +849,7 @@ export const terms: GameTerms = {
         "As a fight closes, each cell pays prize money by the square of its head count.",
         `A Hard fight pays ${goldText(game.content.economy.gold.elite)} more, and the boss of each floor but the last ${goldText(game.content.economy.gold.boss)} more.`,
         "A won dare pays it too.",
+        ...((game.content.economy.passPays?.gold ?? 0) > 0 ? [`Skipping the cards a fight offers pays ${game.content.economy.passPays!.gold}.`] : []),
       ],
       rules: ["cage.win", "dare.won"],
     }),
