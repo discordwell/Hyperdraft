@@ -1,4 +1,5 @@
 import { defineGame } from '../../module';
+import { slug } from '../../kit/Inspect';
 import { magic, type MagicBoard } from '../../magic';
 import { Table } from './Board';
 import { Face } from './Face';
@@ -10,6 +11,7 @@ export default defineGame<MagicBoard>({
   ...magic,
   id: 'mtg',
   name: 'Magic',
+  wiki: true,
   line: 'Twenty life each, and eight decks that have won tournaments.',
   emptyDeck: 'Whoever has to draw from an empty library loses.',
   theme: {
@@ -18,6 +20,7 @@ export default defineGame<MagicBoard>({
   },
   // The attackers stand on their banners: the button need not count them.
   endWord: (move, board) => (move.kind === 'attack' && move.attackers.length ? 'Attack' : magic.endWord!(move, board)),
+  about: (card, id, board) => ({ ...magic.about!(card, id, board), wiki: card.token ? undefined : `card-src-cards-${slug(card.name)}` }),
   Board: Table,
   Face,
   Picture: Door,
