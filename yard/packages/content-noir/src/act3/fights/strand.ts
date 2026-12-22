@@ -24,7 +24,7 @@ const EXHIBITS = [...BALL_EXHIBITS, PAY_BOOK] as const;
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
 const people: readonly EnemyDef[] = [
-  { id: STRAND, name: "Lt. Strand", named: true, acts: [3], role: "caller", hp: 200, triggers: [], pattern: always("the_cuffs", "The Cuffs", [{ op: "cuff", heals: A_NIGHTS_SLEEP }]) },
+  { id: STRAND, name: "Lt. Strand", named: true, acts: [3], role: "caller", hp: 260, triggers: [], pattern: always("the_cuffs", "The Cuffs", [{ op: "cuff", heals: A_NIGHTS_SLEEP }]) },
   { id: GUEST, name: "Masked Guest", acts: [3], role: "minion", hp: 46, triggers: [], pattern: cycle([], [action("reaches_past_him", "Reaches Past Him", [attack(12)], "reach")]) },
 ];
 
