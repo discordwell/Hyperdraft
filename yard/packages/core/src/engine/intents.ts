@@ -19,12 +19,18 @@ import { mechFoeMove, mechHidesIntent } from "../mechanic.ts";
 export const HESITATE: ActionDef = { id: actionId("hesitate"), name: "Hesitate", effect: [] };
 
 /**
- * The pattern's next action for `turn`, advancing the cursor: the opener in
- * order, then the cycle, or a weighted pick rolled now (rule 48) with key
+ * The pattern's next action for `turn`, advancing the cursor: what its slot opens
+ * with (`PatternCursor.first`), the opener in order, then the cycle, or a weighted pick rolled now (rule 48) with key
  * rngKeys.intent(enc, the Scene or the enemy's origin, turn), a stated pick
  * found by rngKeys.statedIntent, and "never twice in a row" honoured.
  */
 export function nextAction(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ActionId {
+  if (cursor.first !== undefined) {
+    const [now, ...rest] = cursor.first;
+    if (rest.length === 0) delete cursor.first;
+    else cursor.first = rest;
+    if (now !== undefined) return now;
+  }
   const index = cursor.taken;
   cursor.taken += 1;
   const opened = pattern.opener[index];
