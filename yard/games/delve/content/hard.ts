@@ -70,7 +70,7 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   // ---- act one: as Regular has it, every foe of it (the owner, 2026-12-10: "Act One being a pushover when you know what
   // you're doing ... I think the balance there, at least, is fine"; asked for again on 2026-12-22). The Ice Cave, the
   // Standing Stones and the Great Tor stood here at 1.28, 1.32 and 1.32 from commit 0d6caf663, only because the reference
-  // player died there in 15% of its runs: with his habits 16 of 55 runs then ended in act one, and 5 of 31 without the rows.
+  // player died there in 15% of its runs: with the bold habits 16 of 55 runs then ended in act one, and 5 of 31 without the rows.
 
   // ---- act two. The Eel's and the Shell-Beast's questions are what makes them hard, so they grow least. The Serpent is
   // six coils of 40 and the Horn-blower stands behind a Watch: as they are.
