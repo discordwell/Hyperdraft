@@ -4,7 +4,8 @@
 // boxes a hand card is dragged onto. One layout for the stage and the table (layout.tsx), so a plate stands under its
 // figure and a card's chip over its car.
 
-import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
+import type { ActionId, CardDef, CardFaceView, EnemyDef, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
+import { cardTextAt, tierMark } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, FigureId, Intent, IntentChip, Legal, PlateModel, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { aimedAt } from "../mechanics/train/aim.ts";
@@ -21,7 +22,7 @@ import { hasOwnCar } from "./art.tsx";
 import { DROP_UNDER, INTENT, trainLayout } from "./layout.tsx";
 import { isPhoneLayout, phoneFoeDrop, phoneTrainLayout } from "./phone/fight.tsx";
 import { daisyAfter, daisyAfterLine, foeAfter, foeAfterLine } from "./ahead.tsx";
-import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Model, Paint, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
+import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Made, Model, Paint, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
 import { ART, DROP, FIG, cardKind, layKey, liftKey, pageObs, troubleOf } from "./shape.tsx";
 
 export const HERO: FigureId = FIG.hero;
@@ -42,9 +43,10 @@ type Faced = CardFaceView & { readonly uid: number };
  * The hand and its piles as the replay has folded them (the presented view), without the cards marked to lay: a marked
  * card stands on its flatcar, out of the hand, until the whistle or a lift. A card leaves the hand when its discard
  * folds and a drawn card comes in when its draw folds. A card is faced from the newest observation, else the page's,
- * else the deck; it can be played only as the newest observation says.
+ * else the deck, else (one made in a fight that ends as it is drawn) the pack; it can be played only as the newest
+ * observation says.
  */
-export function presentedHand(m: Pick<Model, "obs" | "shown" | "view">): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null } | null {
+export function presentedHand(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "made">>): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null } | null {
   const page = encounterOf(pageObs(m));
   if (page === null) return null;
   const newest = encounterOf(m.obs);
@@ -58,12 +60,25 @@ export function presentedHand(m: Pick<Model, "obs" | "shown" | "view">): { reado
   // Until the replay has folded the fight's start in, nothing is dealt.
   const uids = v === null ? [] : v.hand.map((h) => h.uid as unknown as number).filter((uid) => !marked.has(uid));
   const hand = uids.flatMap((uid) => {
-    const f = faces.get(uid);
+    const f = faces.get(uid) ?? madeFace(m.made?.[String(uid)]);
     return f === undefined ? [] : [{ ...f, uid, playable: playable.get(uid) ?? false }];
   });
   // Before the fight's first turn has folded in, the piles are not dealt yet: their counts are not known, not 0.
   if (v === null || v.turn === 0) return { hand, draw: null, discard: null };
   return { hand, draw: v.unseen.length, discard: v.discard.length };
+}
+
+const CARDS = game.content.cards as Readonly<Record<string, CardDef | undefined>>;
+
+/** A card of the pack at a tier as no fight prints it: what an offer, the deck and the wiki show. */
+export function viewAt(def: CardDef, tier: number): CardFaceView {
+  const at = def.type === "junk" ? null : tier > 0 ? def.upgraded : def.base;
+  const text = cardTextAt({ game, combat: null }, def, tier);
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: at?.cost ?? null, symbols: [], upgraded: tier > 0, tier, tierMark: tierMark(game, def, tier), text, upgrade: null };
+}
+function madeFace(made: Made[string] | undefined): CardFaceView | undefined {
+  const def = made === undefined ? undefined : CARDS[made.card];
+  return def === undefined ? undefined : viewAt(def, made!.tier);
 }
 
 /** How heavy a foe moves, by its role. */
@@ -373,6 +388,16 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
 const addsToHits = (id: string): boolean => (game.statuses ?? []).find((d) => d.id === id)?.behaviour === "hitBonus";
 
 /**
+ * A foe whose next move is `next`, its opening no longer than what is left of it. Regression (a player's look,
+ * 2026-12-22): "It opens with Snap, then Catch Up" on the Heeler whose first move was Catch Up (the front one of two
+ * starts a move on: content/foes.ts `startOf`), and it still opened with them turns after it had.
+ */
+export function orderFrom(def: EnemyDef, next: ActionId): Pick<EnemyDef, "id" | "pattern"> {
+  const at = def.pattern.opener.indexOf(next);
+  return { id: def.id, pattern: { ...def.pattern, opener: at < 0 ? [] : def.pattern.opener.slice(at) } };
+}
+
+/**
  * A foe's plate: its numbers, and its tooltip's line: its health, its next move in its page's words (a plain hit's
  * intent is its name and a figure, "Stamp 5": `moveDoes`) and the order its moves come in, as its page says it
  * (`foeOrder`). The Hangman's engine's Strength says how much of it the cards on his hook give (`hook`: their names, the
@@ -387,7 +412,8 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   const statuses = statusChips(p?.statuses ?? e.statuses).map((c) => (hooked !== "" && addsToHits(c.glyph) ? { ...c, tip: `${c.tip}${hooked}` } : c));
   const uid = e.uid as unknown as number;
   const after = foeAfter(turn, uid, e.hp);
-  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent: intentOf(e.intent, hidden, dragLine(turn, uid), hangman, townWork(turn, uid)), tip: `Health ${hp} of ${e.maxHp}.${next} ${foeOrder(game, game.content.enemies[e.enemy]!)}${foeAfterLine(turn, uid)}`, ...(after === undefined ? {} : { after }) };
+  const def = game.content.enemies[e.enemy]!;
+  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent: intentOf(e.intent, hidden, dragLine(turn, uid), hangman, townWork(turn, uid)), tip: `Health ${hp} of ${e.maxHp}.${next} ${foeOrder(game, hidden || e.intent === null ? def : orderFrom(def, e.intent.action))}${foeAfterLine(turn, uid)}`, ...(after === undefined ? {} : { after }) };
 }
 
 // ---- the train's cards --------------------------------------------------------------------------------------------

@@ -25,6 +25,7 @@ import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, Game, Json, Mechanic }
 import { cardDef, defOf, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
 import type { TrainCtx, TrainRun, TrainState } from "../types.ts";
 import { TRAIN, at } from "../types.ts";
+import { card, fitting } from "../../content/keys.ts";
 import { trainTuning } from "./tuning.ts";
 import { trainCheck } from "./data.ts";
 import { namerOf, parsePayload, swingName, swingProblem, trainPayloads } from "./payload.ts";
@@ -219,7 +220,10 @@ const typed: Mechanic<TrainState, TrainRun> = {
       .map((f) => s.cars[at(f)]! as CardUid),
   value: (es, s, runWorth) => trainValue(es, s, runWorth),
   cardWorth: (game, card, upgraded) => trainCardWorth(game, cardDef(game.content, card), upgraded ? 1 : 0),
-  cardText: (game, card, tier) => cardWords(game, card, tier),
+  cardText: (game, card, tier, held) => cardWords(game, card, tier, held),
+  // Brass Boiler works on Runaway Boiler alone. Regression (a player's look, 2026-12-22): the first Find of a run held out
+  // it and one other, and with no Runaway Boiler in the deck that was no choice.
+  offersRelic: (_game, run, relic) => relic !== fitting("brass_boiler") || Object.values(run.deck).some((c) => c.card === card("runaway_boiler")),
   scales: (game, card) => trainScales(game, card),
   counts: TRAIN_COUNTS,
   observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s), carsAimed(es, s)),

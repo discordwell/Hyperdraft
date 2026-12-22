@@ -9,7 +9,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { CardDef, CardFaceView, EnemyView } from "../../../packages/core/src/index.ts";
-import { cardTextAt, tierMark, topTier, wordsOf } from "../../../packages/core/src/index.ts";
+import { topTier, wordsOf } from "../../../packages/core/src/index.ts";
 import type { CardFace, PlateModel, Rect, WhyState } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
@@ -28,18 +28,12 @@ import { pressed } from "./phone/rect.tsx";
 import type { FoePlace, Model, TrainLayout, Trouble } from "./shape.tsx";
 import { faceOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
-import { encounterOf, flatcarCards, laysOf, placeOf, playsOf, presentedHand } from "./table.tsx";
+import { encounterOf, flatcarCards, laysOf, placeOf, playsOf, presentedHand, viewAt } from "./table.tsx";
 
 // ---- cards ---------------------------------------------------------------------------------------------------------
 
 const CARDS = game.content.cards as Readonly<Record<string, CardDef | undefined>>;
 
-/** A card of the pack at a tier as no fight prints it: what an offer, the deck and the wiki show. */
-function viewAt(def: CardDef, tier: number): CardFaceView {
-  const at = def.type === "junk" ? null : tier > 0 ? def.upgraded : def.base;
-  const text = cardTextAt({ game, combat: null }, def, tier);
-  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: at?.cost ?? null, symbols: [], upgraded: tier > 0, tier, tierMark: tierMark(game, def, tier), text, upgrade: null };
-}
 const faceAt = (def: CardDef, tier: number): CardFace => faceOf(viewAt(def, tier), 0);
 
 /** A card held out by its kind (gift.tsx), as a found card starts. Null for a kind the pack lacks. */

@@ -21,7 +21,7 @@ import type { CardDef, Game, Json, MechEvent, MechRule, Words } from "../../../.
 import { wordsOf } from "../../../../packages/core/src/index.ts";
 import type { Act, AshTuning, CardData, CarName, Cond, Hears, Paint, Tally, TrainState, TrainTuning } from "../types.ts";
 import { carNamed } from "../types.ts";
-import { CINDER } from "../../content/keys.ts";
+import { CINDER, fitting } from "../../content/keys.ts";
 import { ASH_TUNING, ashTuning } from "../ash/tuning.ts";
 import { swapPair } from "./acts.ts";
 import { cardData, dataOf } from "./data.ts";
@@ -385,11 +385,14 @@ export function dataWords(d: CardData, tier: number, t: TrainTuning = TRAIN_TUNI
   return `Play: ${faceWords(played, "played", t)} Couple${lay}: ${faceWords(coupled, "coupled", t)}`;
 }
 
-/** The Cinder's words, at the game's numbers (3.6; the ash's `burn` and fork F2's arm, the train's lay floor). */
-export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING): string {
-  // Asbestos Gloves' number stands beside the burn: the face is read with no run, so it can't know they are bolted on.
-  const held = a.cinders === "burn" ? `In your hand as your turn ends, it burns up and costs you ${a.burn} health, or ${a.gloves} with Asbestos Gloves.` : "In your hand as your turn ends, it goes to your discard pile and stays.";
-  return `Can't be played. ${held} Lay it for ${t.layFloor} as a dead carriage. Gone when the fight ends.`;
+/**
+ * The Cinder's words, at the game's numbers (3.6; the ash's `burn` and fork F2's arm, the train's lay floor). `gloves`:
+ * Asbestos Gloves are bolted on, so it burns for theirs. Regression (a player's look, 2026-12-22): the face named the
+ * Gloves in a fight that has none, in so many words that its picture was a strip.
+ */
+export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING, gloves = false): string {
+  const held = a.cinders === "burn" ? `In your hand as your turn ends, it burns you for ${gloves ? a.gloves : a.burn}.` : "In your hand as your turn ends, it goes to your discard pile and stays.";
+  return `Can't be played. ${held} Lay it for ${t.layFloor} as a dead carriage.`;
 }
 
 /**
@@ -403,9 +406,9 @@ export function hardJunkWords(game: Game, card: CardDef, t: TrainTuning = TRAIN_
   return `${stays} Can't be played; lay it for ${t.layFloor} as a dead carriage.${says}`;
 }
 
-/** A card's words at a tier (the module's `cardText`); null for a card that is no train card. */
-export function cardWords(game: Game, card: CardDef, tier: number): string | null {
-  if (card.id === CINDER) return cinderWords(trainTuning(game), ashTuning(game));
+/** A card's words at a tier (the module's `cardText`), read with the fittings `held` where it is in a run; null for a card that is no train card. */
+export function cardWords(game: Game, card: CardDef, tier: number, held: readonly string[] = []): string | null {
+  if (card.id === CINDER) return cinderWords(trainTuning(game), ashTuning(game), held.includes(fitting("asbestos_gloves")));
   if (card.type === "junk" && card.id === game.content.hardJunk) return hardJunkWords(game, card, trainTuning(game));
   if (card.type === "junk" || !("base" in card)) return null;
   const d = cardData(card);

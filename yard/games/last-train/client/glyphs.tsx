@@ -42,6 +42,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   drag: { svg: `${ring(12, 14, 6.5)}${dot(12, 14, 1.8)}${fill("M3 4h7l-1.2 5H4.2Z")}${line("M6.5 9l1.5 2.5")}`, title: "Drag" },
   // A Cinder: a clinker lump with an ember in it.
   cinder: { svg: `${fill("M5 16l2-6 5-3 6 2 2 6-4 4H8Z")}<path d="M11 13.5l2-1.5 1.5 1.8-1.8 1.4Z" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.55"/>`, title: "Cinder" },
+  // The cows aboard: one's head, its ears out.
+  cows: { svg: fill("M7.2 7.6C5.2 8.6 2.6 8 1.4 5.6 3.6 4.6 5.4 4.8 6.6 5.8 6 4.6 6.2 3 7.2 2 7.6 3.6 8.6 4.4 9.8 4.6h4.4c1.2-.2 2.2-1 2.6-2.6 1 1 1.2 2.6.6 3.8 1.2-1 3-1.2 5.2-.2-1.2 2.4-3.8 3-5.8 2l-.6 6.6c1 .8 1.6 2 1.6 3.3 0 2.6-2.4 4.5-5.8 4.5s-5.8-1.9-5.8-4.5c0-1.3.6-2.5 1.6-3.3ZM10 16.4a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2ZM14 16.4a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Z").replace("/>", ' fill-rule="evenodd"/>'), title: "Cows aboard" },
   flatcar: { svg: `${FLATCAR}${line("M4 15v-3M20 15v-3", 1.8)}`, title: "Carriage" },
   // Couple: two knuckles locked.
   couple: { svg: line("M2 12h6.5a2.5 2.5 0 0 1 0 5H6M22 12h-6.5a2.5 2.5 0 0 0 0-5H18M8.5 12h7"), title: "Couple" },

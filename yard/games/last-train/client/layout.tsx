@@ -453,7 +453,19 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
       // where one there would stand over it. Regression (early slice, verifier r4 finding 4): at 1024 by 768 a Heeler's
       // intent stood over flatcar 2's car.
       let bottom = Math.max(feet.y - f.h - INTENT.gap, rail + INTENT.rail + INTENT.h);
-      if (rowPlates.some((r) => meets(r, intentAt(x, bottom)))) bottom = rowY + PLATE.h + INTENT.gap / 2 + INTENT.h;
+      // A plate of the row stands there (a foe's aboard, over this one's head): beside that plate while it is still over
+      // this foe, else beside its head, clear of the next foe's. Regression (a player's look, 2026-12-22): with one Rustler
+      // aboard, the other wore his intent across his legs.
+      if (rowPlates.some((r) => meets(r, intentAt(x, bottom)))) {
+        const under = rowY + PLATE.h + INTENT.gap / 2 + INTENT.h;
+        const others = alongside.flatMap((o, k) => (o === f ? [] : [standing({ x: inside(alongCentres[k]!, alongW[k]!), y: feet.y }, alongW[k]!, o.h)]));
+        const free = (at: Rect): boolean => at.x >= LO && at.x + at.w <= HI && ![...rowPlates, ...others].some((r) => meets(r, at));
+        const over = rowPlates.flatMap((r) => [r.x + r.w + INTENT.gap + INTENT.w / 2, r.x - INTENT.gap - INTENT.w / 2]).filter((to) => Math.abs(to - feet.x) <= w / 2 && free(intentAt(to, bottom)));
+        const byHead = [feet.x - w / 2 - INTENT.w / 2 + INTENT_IN, feet.x + w / 2 + INTENT.w / 2 - INTENT_IN].filter((to) => free(intentAt(to, under)));
+        const to = over.length > 0 ? over.reduce((a, b) => (Math.abs(b - feet.x) < Math.abs(a - feet.x) ? b : a)) : byHead[0];
+        if (to !== undefined) return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: standing(feet, w, f.h), uid: f.uid, place: p, plate: plateRect, intent: { x: to, y: over.length > 0 ? bottom : under } };
+        bottom = under;
+      }
       // Where the window leaves no room over its head (a box under 900 high, the foe at one height), on its plate's right
       // end, over its feet, never on its face. Regression (T7 r2 looker-screen 3): every foe alongside wore its intent
       // across its face or chest.
@@ -593,6 +605,9 @@ export function leverPlace(size: { readonly w: number; readonly h: number }): Le
  * measures (art/faces.ts `WIDTHS`).
  */
 export const endColumn = (size: { readonly w: number; readonly h: number }): number => Math.ceil(size.w - leverRect(leverPlace(size)).x);
+
+/** Where UNDO's corner stands on a desk: over the lever's shoulder, in the corner its rim leaves. */
+export const undoPlace = (p: LeverPlace): Point => ({ x: p.hub.x - LEVER.left * p.k, y: p.hub.y - 178 * p.k });
 
 /** What the lever fills with every notch's press room, for what must keep clear of it on a phone. */
 export const leverPress = (p: LeverPlace): Rect => ({ x: p.hub.x - LEVER.left * p.k, y: p.hub.y - LEVER.press * p.k, w: (LEVER.left + LEVER.right) * p.k, h: (LEVER.press + LEVER.foot) * p.k });

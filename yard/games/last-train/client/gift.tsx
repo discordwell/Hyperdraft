@@ -77,7 +77,7 @@ function Cards(props: { readonly gift: Gift; readonly face: { readonly w: number
         const face = offeredFace(kind);
         if (face === null) return null;
         return (
-          <div key={key} style={{ flex: "none", ...(props.level === "off" ? {} : { animation: `lt-gift-in ${COME_MS}ms ease-out ${i * STEP_MS}ms backwards` }) }}>
+          <div key={key} data-tip-clear="" style={{ flex: "none", ...(props.level === "off" ? {} : { animation: `lt-gift-in ${COME_MS}ms ease-out ${i * STEP_MS}ms backwards` }) }}>
             <OfferedCard face={face} uid={-1 - i} actionKey={key} zone={ZONE.reward} w={props.face.w} h={props.face.h} tip={{ title: `Take ${face.name}`, line: "It joins your deck." }} />
           </div>
         );
@@ -95,7 +95,8 @@ function Ways(props: { readonly gift: Gift; readonly px?: number }) {
           LEAVE THEM
         </Plain>
       )}
-      <span className="display" style={{ marginLeft: "auto", fontSize: props.px ?? "var(--fs-lg)" }}>Take one</span>
+      {/* Words, not a control: it stands where CONTINUE stood. */}
+      <span style={{ marginLeft: "auto", fontSize: props.px ?? "var(--fs-md)", opacity: 0.85 }}>Take one of these cards.</span>
     </div>
   );
 }
