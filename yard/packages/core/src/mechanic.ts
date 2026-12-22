@@ -267,7 +267,7 @@ export type OfferPlace = {
 };
 
 /**
- * One thing a module offers between fights (X4b): its payload, and its name and price as the board says them; `gives`,
+ * One thing a module offers between fights (X4b): its payload, and its name and price ("" where it asks nothing) as the board says them; `gives`,
  * what taking it makes, in a sentence (delve's forge: the card's words a tier up), where the name alone does not say.
  * `forced`: the game gives it, and the player takes it before going on: while one is listed the board offers only the
  * forced acts, no way on and no day's action (only-skating T4 fixer, 2026-12-13; LN318, LN319: the dark gods' gift given
