@@ -9,7 +9,9 @@ from src.ai.core.fork import fork_for_seat
 from src.ai.yugioh.port import HAND, PORT, SEATS, new_game
 from src.cards.yugioh.core_decks import DECKS
 from src.engine import yugioh_core as Y
+from src.table.game import Setup
 from src.table.games.yugioh import GAME
+from src.table.match import Match
 from tests.yugioh_scene import Scene
 
 
@@ -118,3 +120,15 @@ def test_a_guess_at_a_card_that_let_something_pass():
     assert s.at("their Trade-In") == "grave"
     s = watched("Ring of Destruction").do("guess", "their Ring of Destruction", "summon")  # it answers both
     assert s.at("their Ring of Destruction") == "grave"
+
+
+def test_a_look_ahead_shows_the_attack_through():
+    """Resting on an attack shows what comes of it when it is let happen, unsure where the other side may answer."""
+    match = Match("6" * 16, Setup("yugioh", ("goat", "warrior"), 0, "regular", 9))
+    d = match.game.duel = Scene(mine=["Luster Dragon"], theirs=["Sangan", "Kuriboh/set"], their_backs=["Trade-In"],
+                                their_deck=["Mirror Force"], plain=False).d
+    assert d.ask.seat == 0
+    seen = match.preview("attack:Luster Dragon:their Sangan")
+    assert not seen["sure"] and seen["board"]["foe"]["life"] == 7100
+    seen = match.preview("attack:Luster Dragon:their Kuriboh")
+    assert not seen["sure"] and seen["board"]["you"]["life"] in (8000, {"unsure": True})

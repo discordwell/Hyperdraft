@@ -6,7 +6,7 @@ import time
 from typing import Any, Optional
 
 from src.ai.core.fork import fork_for_seat
-from src.ai.core.port import Action
+from src.ai.core.port import Action, Result
 from src.ai.yugioh import registry, sense
 from src.ai.yugioh.bot import best_lines
 from src.ai.yugioh.port import HAND, PORT, SEATS, heard
@@ -41,6 +41,19 @@ class Yugioh(TableGame):
 
     def heard(self, game: Any, action: Action) -> str:
         return heard(game.duel, action.id)
+
+    def foresee(self, game: Any, action: Action, seat: str) -> tuple[Result, bool]:
+        """The move, and what comes of it when the other side lets it happen: not sure where that side is asked."""
+        d, me = game.duel, SEATS.index(seat)
+        result, sure, shown = self.hand.apply(game, action), True, d.shown
+        while d.over is None and d.ask is not None and d.ask.kind == "respond" and d.ask.seat != me:
+            Y.take(d, Y.PASS, me)
+            sure, shown = False, shown or d.shown
+        d.shown = shown
+        return result, sure
+
+    def shows(self, before: Any, after: Any, seat: str, action: Action) -> bool:
+        return after.duel.shown
 
     def library(self, game: Any, seat: str) -> list[str]:
         d = game.duel

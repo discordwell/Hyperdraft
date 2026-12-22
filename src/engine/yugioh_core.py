@@ -1276,10 +1276,11 @@ def ends_battle(d: Duel, move: Move) -> bool:
     return True
 
 
-def take(d: Duel, move: Move) -> None:
-    """Make a move that ``moves`` lists, and run on to the next decision."""
+def take(d: Duel, move: Move, eyes: Optional[int] = None) -> None:
+    """Make a move that ``moves`` lists, and run on to the next decision. ``d.shown`` then says whether that turned up
+    something hidden from ``eyes``, or from the seat that moved."""
     ask, (verb, cid, picks) = d.ask, move
-    d.mover = ask.seat
+    d.mover = ask.seat if eyes is None else eyes
     if d.log is not None:
         d.log = []
     d.shown = False
