@@ -1,0 +1,92 @@
+# Pelagic on the shared hand (branch pelagic/onehand, worktree ~/wt/onehand)
+
+## Progress
+- Read both hands; played today's hand at 1728 by 934 (mouse) and 844 by 390 (finger): 11 kinds of card, ink of 1, 2 and 3 cards, a card too dear, 11 cards held.
+- Merged pelagic/screen d6a5925b9 (the taller cards).
+- This list written before any code.
+
+## What our hand does today, line by line
+SAME = the shared hand does it the same. OTHER = it does it otherwise (which is better, and why). CANNOT = see the `harness:` lines.
+
+### Picking a card up
+1. A press picks a card up, a second press on it puts it back, a press on another card takes that one instead. A press never plays. SAME.
+2. A drag starts after a few pixels; let go over the hand or over nothing the card goes back. SAME.
+3. Escape puts back what is held, pressed or dragged. SAME.
+4. A picked card has a lime outline. OTHER, better: it also stands 12 px out of the row, and a line over it says where to press ("Click where it goes").
+5. Its tooltip says what the card is for by kind ("Drag it onto one of your followers"). OTHER, no worse: the shared words name the place where there is one ("Drag it onto Moon Jelly") and else say to press it and see; the card's own text names the kind.
+6. A right click or a hold opens the card's page and upgrades. SAME (the page comes from the face).
+7. A finger's hold slides along the row and reads each card. Ours has none: OTHER, better.
+
+### The card under the pointer
+8. On a desk it lifts at its own size where it was grabbed. SAME.
+9. Over a thing it may name it shrinks to 84 by 112 and hangs 34 px over the pointer, so its numbers never lie on the numbers it would make (a player's fault mended on 2026-12-22, "4/4" through "4/4"). CANNOT.
+10. Over Maren it takes the size of the place in her arm. CANNOT.
+11. Over a follower that can carry it, it vanishes, for the guest is seen on that back already. CANNOT.
+12. Over the whole and young bubbles it hangs higher, clear of their cost. CANNOT.
+13. On a phone it is 80 by 104 and hangs over the finger. SAME (`ghost`).
+14. It springs back where nothing took it. SAME.
+
+### What the page tells while a card is held (all of it stays ours, read from the shared hand's `useHandNow`)
+15. Who comes, pale, in the place it will have, with its numbers; asleep or awake. SAME, ours.
+16. A guest on its host's back, and what the host becomes ("1/4"). SAME, ours.
+17. Mana left ("36 -> 35"), Maren's life after the turn, each foe's and follower's numbers after, who dies, YOU WIN and YOU DIE. SAME, ours.
+18. The cards a play draws or looks at, as backs at the row's end. SAME, ours.
+19. Merely picked up, a card that needs nothing named already tells all this. OTHER: the shared hand gives no key until the pointer is on a place; we work it out from the card's own ways, so nothing is lost.
+20. Only pointed at in the row it tells nothing. SAME.
+21. Things it may name are ringed white, the one under the pointer lime. SAME in what it means; the ring is the shared one in our colours (`ring`).
+22. The water's edge glows where a drop on open water plays. OTHER, no worse: the shared ring goes round the table; where one thing alone can take the card, that thing lights instead, which says more.
+23. Maren's arms lean to the card, the ink she would make is seen. SAME, ours.
+
+### Where it is dropped
+25. Open water plays a card that needs nothing named. SAME.
+26. A card with one thing it must name: dropped anywhere on the water it goes to that thing. SAME for a drop. Pressed: OTHER, the thing itself must be pressed (ours took a press anywhere on the water). No worse: it is ringed and named ("Click Moon Jelly").
+27. With several things to name, open water keeps it up with them ringed. SAME.
+28. A card that MAY name something: its first drop on open water keeps it up, a press on the water then plays it with nothing. SAME (`any` with nothing to mark, and a way for each thing).
+29. Any number of things: each drop or press marks or unmarks, the water plays it. SAME (`any`).
+30. Exactly two, or one or two: the last it can take plays at once. OTHER by itself (one more press on the water), but SAME once we give the last one as a way.
+31. A guest: on a follower it rides, on the water it swims by itself. SAME (a way for each).
+32. A follower that carries all it can says "Full", and a drop there goes back. SAME (`shut`), and said sooner: over it, before it is let go.
+33. The same by a press: ours refused it. CANNOT: the press falls through to the water and plays the card there.
+34. Whole or young, both payable: two bubbles with their cost and body, a drop or press on either. SAME (two ways at two places, drawn by us). One payable: that one bubble, and anywhere on the water. SAME.
+35. A source on the water or on the pool of sources. SAME (a way at each).
+36. A source that a card names, on the token itself. SAME.
+37. The spent pile opens as a row over the hand while a card that names one of its cards is held. SAME (its cards are places, the row is ours to draw).
+38. Cards of the hand a card names: pressed to mark. SAME; and OTHER, better, they can be dropped on too.
+39. Maren takes any card as ink: on her body or her arms, for a card of no colour one of three. SAME (`gives`, each place `exact`).
+40. An ink of several cards: each waits in an arm, the last makes the ink; a card in an arm comes back by a press or a drag. SAME; the arms stay ours.
+41. When she takes none, a drop on her says why. SAME (`shut`). Pressed: as line 33.
+42. A follower swims in from where its card was let go. SAME, ours.
+
+### A card that cannot be played
+43. It is shaded: dark where it is of no use, light where Maren may still take it, not at all for a card that is only ink. SAME, by our own style on the shared hand's marks.
+44. Too dear, with ink still open: it lifts, Maren takes it, and let go on the water it says why ("1 mana short, even young"). SAME (`why`).
+45. The same card pressed and then the water pressed: ours says why and puts it back. CANNOT: the press does nothing.
+46. Of no use at all: pressed or pulled it shakes and says why over the card. CANNOT on a desk, where only its tooltip says it. On a phone its large face says it. SAME.
+
+### Keys
+47. 1 to 9 pick her FISH (the contract's three ways to give an order). In the shared hand they pick cards. CANNOT have both; the fish keep them.
+48. Tab goes to a card, Enter plays one that has a single way, else picks it up. SAME.
+49. With the card up, arrows go round its places and Enter takes one. Ours has none: OTHER, better.
+50. E ends the turn, M is MATH, a letter gives a picked fish its order. SAME, ours.
+
+### The hand asked a question
+51. ON TOP n / SET ASIDE n: a press on a card answers. SAME (`answer`, `ask`); the words stand over the hand and no longer at the top of the water: better, nearer the cards.
+52. The spend step: press cards to mark them, press again to unmark, BACK, DONE. SAME (`answer`), BACK stays ours.
+53. DONE where fewer may be picked. SAME, ours.
+
+### A full hand
+54. Cards narrow side by side and never lie over one another; the names stay to eleven; past a finger's width the row scrolls and says how many are out of sight. OTHER: the shared row (`layHand`) fans past 72 px each, which on our phone hides names and numbers from five cards up. We keep our row (`slotsOf`), handed in as `spots`: the empty places for followers told to rise hang on it too.
+55. A card too narrow for its words shows its whole face over the row when pointed at, card sized. OTHER, better: the shared look is 224 by 306 and stands clear of the places the card can go.
+56. A narrow card's own face: ours shows cost, picture, name, numbers. The shared one shows cost, picture, name, `marks`; we give the numbers as marks. SAME.
+57. On a phone: the picture with cost, name and numbers in 56 px. The shared narrow face needs more height; we hand in our own (`draw`), and our own large face (`look`).
+58. The new taller cards (166 by 206 at 934 high). SAME: the row's sizes are ours to give.
+
+### Undo
+59. UNDO takes back the card given to an arm last, before any step. SAME, ours. A play is undone by the engine. SAME.
+60. END TURN with half an ink given: the cards come back and the water says what it lacked. SAME, ours.
+
+### Touch
+61. A tap picks up and shows the card large; a tap on a place plays; a tap on the large card puts it back. SAME.
+62. A finger's flick from the row lifts the card, a slide along a long row scrolls it. SAME.
+
+## harness: lines (checked by playing where the line says so)

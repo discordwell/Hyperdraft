@@ -147,3 +147,11 @@ Settle and Hot Light: being tried on w2 (tries-settle, tries-vent).
 - After (all six): plain 9.7, hard 14, Broadbill 31 to the looks player: inside the aims at the head of foes.ts.
 - The bold player, 24 seeds: 23 past for 21; plain fights cost 1.7 for 3.9 and are free 59% for 40%, hard 2.7 for 6.6. Lowest on the way 61 for 50. So whoever knows pays less still.
 - Settle on w2 (45 pairs): a card always -7.0 +-3.6, the other ways about -3 +-3. Hot Light: nothing helps (-0.7, +0.2). Cannonball in Vent decks: nothing (cheap -1.2 +-1.2).
+
+## 17:55 Act 1 on the new deal (d53258c74): the bite for who knows, not for who looks
+Ways of act1.sh (w2, /tmp/a1/s1-*, s2-*), looks 200 runs from seed 401, bold 24 from 2000001. Cost of a plain / a hard fight; past Act 1:
+- as landed: looks 57%, 9.6 / 15.1; bold 2.1 (60% free) / 4.4 (44% free).
+- a strike more every turn from 3 on: looks 18%, 19.6 / 25.7; bold 7.1 (20% free) / 11.8 (5% free).
+- a kin a turn sooner: looks 42%, 12.9 / 19.2; bold 3.4 (47%) / 7.5 (30%). A sooner kin alone does next to nothing in Stragglers and Threads; the rise is the strikes given to Fangs and the Shark.
+- Whatever bites the bold costs the looks player about twice as much, except a third strike on turn 4 (Fangs: bold +2.8, looks +3.3; the Shark on turn 6 +3.0 and +2.2). On turn 3 it is 1 to 2.5.
+- So next: the third strike on turn 4 (hard: 4 and 6) alone, with a frenzy of two strikes, with the frenzy a turn later still.

@@ -94,3 +94,6 @@
 17:32 addendum 62 (Rise pair whole: 7 of 30 with the liking, 9 of 30 without; ~10 turns a run where a rise is possible). Passed to value; asked for the pair again on cef0a348d.
 17:34 new deal of hunts on pelagic/screen; before: a hunt met three times on 40% of roads; after, with today's three plain hunts, 18 to 25%, with eight 0 (rep.ts in ~/play).
 17:36 value: Act 1 on Hard, looks player past it 28% -> 53% by a frenzy one turn later (plain 6 to 7, hard 7 to 8): six tenths of a plain fight's cost to it came from turn 6 on. Price: the bold bot loses 1.7 a plain fight and 59% are free. Asked for harder turns 2 to 5 with the later frenzy.
+17:48 hand's cards taller at his window: a card with four lines of words had a strip of 14 px for its picture. Mend's last suite 383 of 383. Screen workflow finished.
+17:54 addendum 63: players' first word on cef0a348d: Hard 23 of 29, Regular 30 of 30, Carmine 14 health; the test player is stronger too, the swap says about 18:20. Taken as: near the aim (one who knows wins three in four) before Act 1 was eased, so no more easing; Act 3's hunts and Carmine go up. Not acted on Carmine before the swap is read.
+17:59 addendum 64: yardkit joined our shell changes; the Harrow reds were its own and are mended on the trunk; PLAN A RUN takes a game's own faces: comes to us with the next trunk merge. Nothing asked.
