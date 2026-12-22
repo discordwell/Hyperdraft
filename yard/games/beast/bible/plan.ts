@@ -110,7 +110,7 @@ const SCALES_SAID = {
   "Fright on what is loose": /\b(?:half|three quarters(?: of)?|a third of|a quarter of) its Fright\b/i,
   // 2026-12-22: Slam the Door's better face reads the heads its own door shut in.
   "heads in the cage": /\bfor each head (?:in the cage|shut in)\b/i,
-  "the push of each runner": /\b(?:half|three quarters of|a third of|a quarter of|puts up) its push\b/i,
+  "the push of each runner": /\b(?:half|three quarters of|a third of|a quarter of|puts up) its push\b|\bthe push it drives in\b/i,
   // A3 r1's integrator (P-show's report; the fixer's F1): Live Stream reads the stacks on loose things.
   "On Camera things": /\bfor each thing On Camera\b|\bfor each On Camera (?:on a loose thing|out there)\b/i,
   "Starstruck on it": "for each Starstruck on it",

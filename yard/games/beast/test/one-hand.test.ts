@@ -73,6 +73,18 @@ describe("a room one hand long", () => {
     }
   });
 
+  it("shows the bad dream one of them is having as Fright on it already, and it sleeps on", () => {
+    const rooms = ROOMS.filter((c) => (oneHandOf(game, c)!.dreams ?? 0) > 0);
+    expect(rooms).not.toEqual([]);
+    for (const id of rooms) {
+      const { dreams, inside = 0 } = oneHandOf(game, id)!;
+      const { things, oneHand } = cageOf(enter(id));
+      const out = things.slice(inside);
+      expect(out.map((t) => t.fright), id).toEqual(out.map((_, i) => (i === 0 ? dreams : 0)));
+      expect(oneHand!.asleep, id).toEqual(out.map((t) => t.uid));
+    }
+  });
+
   it.each(ROOMS)("%s: walking on costs nothing and pays nothing, and the run goes on", (id) => {
     const s = enter(id);
     const [hp, gold, deck] = [s.run.hp, s.run.gold, Object.keys(s.run.deck)];

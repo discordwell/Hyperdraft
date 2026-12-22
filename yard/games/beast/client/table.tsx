@@ -1167,6 +1167,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   drawTraded: { glyph: "draw", bare: true },
   box: { glyph: "box" },
   hypeByLeft: { glyph: "hype", per: "deck" },
+  blockByLeft: { glyph: "block", per: "deck" },
   leftBack: { glyph: "box", bare: true },
   // The pool's powers, each the power's mark, as the probe's are.
   drawMore: { glyph: "power", bare: true },

@@ -121,8 +121,8 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_typing", scene: "a2-typing", kind: "fight", things: ["typewriter", "typewriter", "typewriter"] },
   // Clerks in the drawers: one shows, one hides in its drawer.
   { key: "a2_filing", scene: "a2-filing", kind: "odd", things: ["clerk", "clerk"], hides: ["clerk"] },
-  // One hand long (content/one-hand.ts): four asleep in the canteen queue.
-  { key: "a2_canteen", scene: "a2-canteen", kind: "odd", oneHand: "feeding", things: ["specimen", "clerk", "lab_rat", "security"] },
+  // One hand long (content/one-hand.ts): four asleep in the canteen queue, the front one badly.
+  { key: "a2_canteen", scene: "a2-canteen", kind: "odd", oneHand: "feeding", things: ["specimen", "clerk", "lab_rat", "white"] },
   // One hand long (content/lift.ts): three asleep before the goods lift's doors.
   { key: "a2_lift", scene: "a2-lift", kind: "odd", oneHand: "lift", things: ["lab_rat", "white", "security"] },
   // One hand long (content/copy-room.ts): three asleep by the photocopier, one of them a copy of him.
