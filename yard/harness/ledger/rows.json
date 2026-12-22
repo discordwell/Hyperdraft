@@ -681,7 +681,7 @@
     "holder": {
       "kind": "pending",
       "unit": "Z2",
-      "then": "check:advisory:balance.newcomer-on-regular",
+      "then": "check:advisory:balance.first-timer-on-regular",
       "told": "A competent first-timer wins about one run in four on Regular."
     },
     "proposed": []

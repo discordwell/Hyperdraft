@@ -79,7 +79,7 @@ export type PolicyTable = {
   readonly rates: PlayRates;
   /**
    * Its weights price a card or relic in the deck it would join (deckRates; the doubled pool's U4, 2026-12-19). A table
-   * without it was fitted on each card's face alone and is read so (the newcomer's, fitted to the players' own picks).
+   * without it was fitted on each card's face alone and is read so.
    */
   readonly readsDeck?: true;
 };

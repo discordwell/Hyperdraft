@@ -5,7 +5,7 @@
 
 import type { Difficulty, Game, Sym } from "@yard/core";
 import { SYMBOLS, withNamedTuning } from "@yard/core";
-import type { Bot, BotOptions, Fallible, RunSpread } from "./bots.ts";
+import type { Bot, BotOptions } from "./bots.ts";
 import { BOT_DEFAULTS, BossSearchBot, RandomBot, SearchBot } from "./bots.ts";
 import { C3_DEFAULTS, EncounterSearchBot } from "./encounter-search.ts";
 import type { RunRow, Stats } from "./metrics.ts";
@@ -50,8 +50,6 @@ export type BotSpec = {
   readonly prefer?: readonly string[];
   /** Study upgrades these first: card ids, or a card type ("attack"); the run policy's order among them and after them (tune-damage-census's forced builds). */
   readonly upgradeFirst?: readonly string[];
-  readonly fallible?: Fallible;
-  readonly spread?: RunSpread;
   /** T2's search numbers (not its weights). */
   readonly t2?: Partial<Omit<T2Params, "weights">>;
   /** C3's skill dial. */
@@ -129,7 +127,7 @@ export function tableOf(spec: BotSpec): PolicyTable {
   return t;
 }
 
-/** The options a spec builds a bot with: its search numbers, weights, variant and fallibility. */
+/** The options a spec builds a bot with: its search numbers, weights and variant. */
 export function botOptions(spec: BotSpec): BotOptions {
   const table = tableOf(spec);
   return {
@@ -137,8 +135,6 @@ export function botOptions(spec: BotSpec): BotOptions {
     t2: { ...BOT_DEFAULTS.t2, ...spec.t2, weights: withNumbers(EVAL_WEIGHTS, spec.eval) },
     run: { weights: withNumbers(spec.line === undefined ? table.weights : { ...table.weights, ...LINE_WEIGHTS }, spec.run), rates: table.rates, ...(spec.policy === undefined ? { deckOverrides: spec.run ?? {} } : {}), ...(spec.removesNone === true ? { removesNone: true } : {}), ...(table.readsDeck === true ? { readsDeck: true } : {}) },
     variant: { archetype: spec.archetype ?? null, omit: new Set(spec.omit ?? []), prefer: new Set(spec.prefer ?? []), upgradeFirst: new Set(spec.upgradeFirst ?? []), ...(spec.line === undefined ? {} : { line: spec.line }) },
-    fallible: spec.fallible ?? null,
-    spread: spec.spread ?? null,
   };
 }
 

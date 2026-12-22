@@ -1,7 +1,7 @@
 // The build model (src/build-value.ts, tune-fights 2026-12-06): fitted to builds the expert's T2 played on the
 // STAND-IN bench, so a refit's labels can value what a decision leaves for later acts (sim:fit --build-value).
 //
-//   node packages/sim/bin/build-value.ts --relics RELICS.json [--runs 60] [--from 400] [--skills expert,mid,...] \
+//   node packages/sim/bin/build-value.ts --relics RELICS.json [--runs 60] [--from 400] [--skills "expert;greedy;..."] \
 //        [--bench-samples 2] [--lambdas 1,3,10,30,100] [--out policy/build-value.json] [--rows ROWS.json] [--workers N]
 //        [--game ID]
 //
@@ -28,7 +28,7 @@ const relicsFile = opt("relics", "");
 if (relicsFile === "") throw new Error("--relics RELICS.json is required");
 const runs = Number(opt("runs", "60"));
 const from = Number(opt("from", "400"));
-const skills = opt("skills", "expert;expert --run elite=1000;mid;newcomer;careless;greedy").split(";");
+const skills = opt("skills", "expert;expert --run elite=1000;greedy").split(";");
 const samples = Number(opt("bench-samples", "2"));
 const lambdas = opt("lambdas", "1,3,10,30,100,300").split(",").map(Number);
 const manifest = manifestOf(gameArg(argv));

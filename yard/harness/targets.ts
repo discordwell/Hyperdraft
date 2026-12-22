@@ -7,7 +7,7 @@
 
 /** Who a target is read on. Unless a target says otherwise: the reference player, on Hard, over the whole run. */
 export type On = {
-  readonly player: "reference" | "newcomer" | "first-timer" | "lab" | "ladder" | "none";
+  readonly player: "reference" | "first-timer" | "lab" | "ladder" | "none";
   readonly difficulty: "hard" | "regular" | "both";
 };
 
@@ -49,7 +49,7 @@ export type Target = Base &
   );
 
 const REFERENCE: On = { player: "reference", difficulty: "hard" };
-const NEWCOMER: On = { player: "newcomer", difficulty: "regular" };
+const FIRST_TIMER: On = { player: "first-timer", difficulty: "regular" };
 
 /** The reference game's per-fight table: base difficulty and first runs, not the strongest player on Hard. */
 const SPIRE_BASE = (cell: string): Population => ({
@@ -465,7 +465,7 @@ export const TARGETS = {
     cls: "advisory",
     source: "reference-unmatched",
     population: SPIRE_BASE("Act 1 normal fights, no damage taken: 40 / 16%. Acts 2 and 3 read 16 / 8% and 22 / 13%"),
-    bandOn: NEWCOMER,
+    bandOn: FIRST_TIMER,
     rows: ["L65"],
     on: REFERENCE,
     waits: "R1 recounts it for the top difficulty and for winning runs. A matched figure may band the reference.",
@@ -478,7 +478,7 @@ export const TARGETS = {
     cls: "advisory",
     source: "reference-unmatched",
     population: SPIRE_BASE("Act 1 normal fights, 90th percentile of health lost: 16 / 20%"),
-    bandOn: NEWCOMER,
+    bandOn: FIRST_TIMER,
     rows: ["L65"],
     on: REFERENCE,
     waits: "R1 recounts it for the top difficulty and for winning runs.",
@@ -491,7 +491,7 @@ export const TARGETS = {
     cls: "advisory",
     source: "reference-unmatched",
     population: SPIRE_BASE("median turns, normal fights: Act 1 3 / 3, Act 2 4 / 5, Act 3 4 / 4"),
-    bandOn: NEWCOMER,
+    bandOn: FIRST_TIMER,
     rows: ["L68", "L77", "L80"],
     on: REFERENCE,
     waits: "R1's matched figure. Then it is a one-sided band. A run that went off has no floor on turns.",
@@ -651,7 +651,7 @@ export const TARGETS = {
     on: { player: "ladder", difficulty: "hard" },
   },
   "skill.gap": {
-    what: "On Regular: the reference's win rate less the newcomer's",
+    what: "On Regular: the reference's win rate less a first-time player's",
     line: "at least 40 points†",
     value: 40,
     unit: "points of win rate",
@@ -662,8 +662,8 @@ export const TARGETS = {
     rows: ["L49"],
     on: { player: "ladder", difficulty: "regular" },
   },
-  "regular.newcomer": {
-    what: "The newcomer's win rate on Regular",
+  "regular.first-timer": {
+    what: "A first-time player's win rate on Regular",
     line: "about one run in four",
     value: 25,
     unit: "% of runs",
@@ -671,8 +671,8 @@ export const TARGETS = {
     source: "owner",
     quote: "About one in four",
     rows: ["L43"],
-    on: NEWCOMER,
-    waits: "A first-timer's recorded runs. Until the newcomer is calibrated on them the rate is reported and marked uncalibrated.",
+    on: FIRST_TIMER,
+    waits: "A first-time player's recorded runs, and a player that plays a game it has not seen before.",
     note: "The ledger's '20 to 30%' is the maintainer's width, with no mark.",
   },
   "regular.generated": {

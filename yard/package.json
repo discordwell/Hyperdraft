@@ -33,7 +33,6 @@
     "sim:forks": "node packages/sim/bin/forks.ts",
     "sim:fights": "node packages/sim/bin/fights.ts",
     "sim:fit": "node packages/sim/bin/fit.ts",
-    "sim:calibrate": "node packages/sim/bin/calibrate.ts",
     "sim:bench": "node packages/sim/bin/sim-bench.ts",
     "sim:spread": "node packages/sim/bin/sim-spread.ts",
     "sim:cases": "node packages/sim/bin/sim-cases.ts",

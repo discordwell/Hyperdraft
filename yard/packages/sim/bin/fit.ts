@@ -40,7 +40,7 @@
 // tune-fights keep their rollouts' builds, so a refit at another weight or model needs no new labels.
 // --hold (fit time, default rest,restLow): weights kept at their priors. T2's labels hold almost no hurt
 // board day, so the terms that scale with missing HP cannot be read from them; label a weaker player
-// (--skill mid) to fit them.
+// (--bot greedy) to fit them.
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

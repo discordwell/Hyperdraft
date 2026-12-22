@@ -1,6 +1,6 @@
 // The shipped players on a map of branching paths (core run/map.ts): every one travels a whole run; the run policy
-// weighs the act ahead, not only the next stop (policy.ts routeFeatures), so it is no "first listed"; the newcomer and
-// the random bot take any path; and the measure of how much a planned route beats a random one (route-gain.ts).
+// weighs the act ahead, not only the next stop (policy.ts routeFeatures), so it is no "first listed"; the
+// random bot takes any path; and the measure of how much a planned route beats a random one (route-gain.ts).
 
 import { describe, expect, it } from "vitest";
 import type { GameState, MapState, MapStop } from "@yard/core";

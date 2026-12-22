@@ -1,7 +1,7 @@
 // Flags shared by bin/sim-runs.ts, bin/sim-ab.ts, bin/fights.ts and the other sim commands.
 //
 //   --game ID                   the game, by its manifest yard/games/ID/game.json (default four-dollars)
-//   --skill expert|mid|newcomer|careless|greedy   a named skill from SKILLS below, spelled out in place (later flags win)
+//   --skill expert|greedy        a named skill from SKILLS below, spelled out in place (later flags win)
 //   --bot random|greedy|t2|c3|p4|rs   the bot (default t2; p4 is T2 with the lookahead run policy; rs is T2 with the route by the route chain on trials)
 //   --runs N                    runs (default 100)
 //   --seeds dev|confirm|frozen  the seed pool (default dev); --from K starts K seeds in
@@ -18,12 +18,10 @@
 //                               grifter, fixer, scholar). Not with --archetype
 //   --omit id / --prefer id     never / always take a card or relic, repeatable
 //   --upgrade-first x           Study upgrades these first: a card id or a card type (attack), repeatable
-//   --fallible EPS              pick among plans within EPS of the best (keyed roll)
-//   --run-temp T                on card rewards and board days, take an option with probability proportional to exp(score / T) (keyed roll; 0 takes the best)
 //   --route random              on a map (core run/map.ts), go on along a path at random, everything else as the bot would (route-gain.ts)
 //   --habits bold               a strong person's habits on top of the player the other flags name (habits.ts): at a rest it makes
 //                               cards better, it takes a hard fight over an easier way, it takes every gift with a catch
-//   --salt N                    the salt of the fallible and run-spread rolls (default 17), so one seed plays many ways
+//   --salt N                    the salt of the rolls of --route random and --draft random (default 17), so one seed plays many ways
 //   --beam N --max-nodes N --samples N   T2's search numbers
 //   --exact-scry 0|1            answer a scry by trying every answer of up to 7 cards (Fork 10's alternative)
 //   --probes 0|1                where the module grows its rows: the kill probe and the loss plateau's ranking (HT-a; off by default)
@@ -88,13 +86,7 @@ export type RunFlags = Config & {
 
 const BOTS: readonly BotKind[] = ["random", "greedy", "t2", "c3", "p4", "first", "rs"];
 
-/**
- * The named skills every sim command reads with `--skill`, so a new
- * calibration changes this table and nothing else. Each is fitted to what its
- * comment says; the measurements behind them are in
- * notes/bots-calibrate.notes.md (2026-12-04), with each preset's Act 1
- * baseline on dev[0..500) and confirm[0..200).
- */
+/** The named skills every sim command reads with `--skill`. */
 export const SKILLS = {
   // The strongest bot: T2's turn search (EVAL_WEIGHTS tuned on fights) with the run policy `pnpm sim:fit` fitted
   // to lookahead labels (policy/run-policy.json). The bible's expert targets read off it. A boss's fight it plays by C3
@@ -102,22 +94,7 @@ export const SKILLS = {
   // turn (the check of Her Mark 5, 2026-12-12: at Mayor Hale the rollout player paid 6.1 HP less a fight on 56 confirm
   // boards). These numbers kept most of that (-5.3 HP on 25 of them) at about three times T2's time a boss's fight.
   expert: { flags: "--bot t2 --boss-c3 4,6,4" },
-  // The expert's run policy with the fight dial at 10: a near-best turn plan at random within 10 HP-equivalents.
-  // Fitted to nothing; the dial's middle, which the forks use as their second policy. It drafts and spends its
-  // days like the expert, so it plans well and fights loosely.
-  mid: { flags: "--bot t2 --fallible 10" },
-  // The model players of playtests/pilot-1 (14 counted runs, players/pilot-1.json): the run policy table and its
-  // spread fitted by conditional logit to their own card rewards and board days (pnpm sim:calibrate --fit), and the
-  // fight dial (fallible) and their rush at the case's named enemy (eval defeatTarget) fitted by playing their own
-  // seeds with many salts against their survival, HP and turns at each fight (pnpm sim:calibrate).
-  // UNCALIBRATED since encounter v2 (game2-players, 2026-12-04): the players played the old rules, and their dial and
-  // rush were never read again against them; its table is refit to their screens by its own command whenever the
-  // features change. A weaker player to read skill against, never a dial to tune to.
-  newcomer: { flags: "--bot t2 --fallible 7 --eval defeatTarget=0.6 --policy newcomer --run-temp 4" },
-  // The newcomer's draft and days with twice its fight dial: a player who fights worse than the model players.
-  // Fitted to nothing; a floor below the newcomer.
-  careless: { flags: "--bot t2 --fallible 14 --eval defeatTarget=0.6 --policy newcomer --run-temp 4" },
-  // G1: one play at a time by the same leaf, with the expert's run policy. The old newcomer proxy.
+  // G1: one play at a time by the same leaf, with the expert's run policy.
   greedy: { flags: "--bot greedy" },
 } as const satisfies Record<string, { readonly flags: string }>;
 
@@ -170,8 +147,6 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   const upgradeFirst: string[] = [];
   let archetype: BotSpec["archetype"];
   let line: string | undefined;
-  let fallible: BotSpec["fallible"];
-  let runTemp: number | undefined;
   let route: "random" | undefined;
   let habits: HabitsName | undefined;
   let salt = 17;
@@ -263,15 +238,6 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
       case "--upgrade-first":
         upgradeFirst.push(next());
         break;
-      case "--fallible":
-        fallible = { epsilon: Number(next()), salt: 17 };
-        break;
-      case "--run-temp": {
-        const v = Number(next());
-        if (!Number.isFinite(v) || v < 0) throw new Error("--run-temp needs a number of 0 or more");
-        runTemp = v;
-        break;
-      }
       case "--route": {
         const v = next();
         if (v !== "random") throw new Error("--route takes random");
@@ -414,8 +380,6 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(omit.length === 0 ? {} : { omit }),
     ...(prefer.length === 0 ? {} : { prefer }),
     ...(upgradeFirst.length === 0 ? {} : { upgradeFirst }),
-    ...(fallible === undefined ? {} : { fallible: { ...fallible, salt } }),
-    ...(runTemp === undefined || runTemp === 0 ? {} : { spread: { temp: runTemp, salt } }),
     ...(route === undefined ? {} : { route: { salt } }),
     ...(habits === undefined ? {} : { habits }),
     ...(Object.keys(t2).length === 0 ? {} : { t2 }),
@@ -489,13 +453,9 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null; re
   if (s.omit !== undefined) parts.push(`omit=${s.omit.join(",")}`);
   if (s.prefer !== undefined) parts.push(`prefer=${s.prefer.join(",")}`);
   if (s.upgradeFirst !== undefined) parts.push(`upgrade-first=${s.upgradeFirst.join(",")}`);
-  if (s.fallible !== undefined) parts.push(`fallible=${s.fallible.epsilon}`);
-  if (s.spread !== undefined) parts.push(`run-temp=${s.spread.temp}`);
   if (s.route !== undefined) parts.push("route=random");
   if (s.habits !== undefined) parts.push(`habits=${s.habits}`);
   if (s.draft !== undefined) parts.push(`draft=${s.draft.kind === "random" ? `random:${s.draft.take}` : s.draft.kind}`);
-  const salt = s.fallible?.salt ?? s.spread?.salt;
-  if (salt !== undefined && salt !== 17) parts.push(`salt=${salt}`);
   if (s.t2 !== undefined) parts.push(Object.entries(s.t2).map(([k, v]) => `${k}=${v}`).join(","));
   if (s.rollouts !== undefined) parts.push(`rollouts=${s.rollouts}`);
   if (s.bossC3 !== undefined) parts.push(`boss-c3=${s.bossC3.width},${s.bossC3.rollouts},${s.bossC3.horizon}`);
