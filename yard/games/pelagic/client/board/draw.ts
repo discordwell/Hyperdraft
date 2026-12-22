@@ -214,7 +214,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   // e.g. one for eat and one for the food-creation ability"), under the fish that is held over them. The second is Act's.
   if (mood.down > 0.02 && mood.two && s.hand !== null) for (const kind of ["eat", "tend"] as const) {
     const q = seabedButton(s, kind);
-    greenButton(g, q.x, q.y, q.r, kind, kind === "eat" && s.hand.order.kind === "e" ? 1 : 0, clock, clamp(mood.down));
+    greenButton(g, q.x, q.y, q.r, kind === "eat" ? "eat" : "stone", kind === "eat" && s.hand.order.kind === "e" ? 1 : 0, clock, clamp(mood.down));
   }
 
   // The shade under the heap, and under the fish in the hand.
