@@ -237,7 +237,7 @@ export type MapState = {
  * 168), each absent otherwise; both go when the card leaves the hand or the
  * turn ends (rule 171). Not statuses (rule 78).
  */
-export type HandCard = { readonly uid: CardUid; paired: boolean; miss?: true; dead?: true };
+export type HandCard = { readonly uid: CardUid; paired: boolean; miss?: true; dead?: true; /** It came back from whoever held it (engine/taken.ts): it costs nothing, and stays in the hand until it is used. */ free?: true };
 
 /**
  * Card zones. The draw pile is `window` followed by `unseen`, top first, so the
@@ -344,8 +344,12 @@ export type StepState = {
   def: StepDef;
   /** Symbols placed on its symbol goal (rule 34). */
   placed: number;
-  /** Nothing more is asked of it: it is filled, or lost. */
+  /** Nothing more is asked of it: it is filled, or lost, or passed over. */
   filled: boolean;
+  /** Its deed (content DeedGoal): how often it is done, and what the last came to (the blow's damage, the health he was left with). Absent until it is. */
+  deeds?: { readonly times: number; readonly last: number };
+  /** Another step of its beat was enough (BeatDef `any`), so it was passed over; absent otherwise. */
+  over?: true;
   /** Somebody's life (StepDef `life`) that his health fell past before their step was filled; absent otherwise. */
   lost?: true;
   /** Rules 141, 193: what gave it its start as the encounter started, in order, each once; absent when nothing did. */
@@ -366,7 +370,7 @@ export type MeterState = {
 };
 
 /** Rule 183: one beat of the case as it now stands, its steps in the case's order. */
-export type BeatState = { readonly steps: StepState[] };
+export type BeatState = { readonly steps: StepState[]; /** Any one of them closes it (BeatDef `any`). */ readonly any?: true };
 
 /** Rules 30, 183: the open beat is the first whose steps have not all filled, so it is derived, not stored (query.ts openSteps). */
 export type CaseProgress = {
@@ -596,6 +600,8 @@ export type EncounterState = {
   unpaid?: true;
   /** Relics somebody here has tagged (ops.ts TagOp), in the order tagged: off for this fight. Absent: none. */
   tagged?: RelicId[];
+  /** Cards of yours that somebody holds, in the order taken (engine/taken.ts): in no pile until they come back. Absent until one is. */
+  taken?: { readonly card: CardUid; readonly by: EnemyUid }[];
   /** Cuffs closed on you (ops.ts CuffOp); the second ends the fight. Absent: none. */
   cuffs?: number;
   /** The fight cost you a day: you wake with so much more health. */
@@ -672,7 +678,7 @@ export type RewardRoll =
    * `joins`: the case's own card reward, joined to this take as one choice (rule 100; run/economy.ts offerSlots).
    * `cards`: how many the defining module gave the fight's own card reward (mechanic.ts `Mechanic.offer`), before relics.
    */
-  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true; readonly joins?: CaseTier; readonly picks?: number; readonly cards?: number }
+  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true; readonly joins?: CaseTier; readonly picks?: number; readonly cards?: number; /** So many of them come made better, whatever their own roll said. */ readonly upgraded?: number }
   /** `of`: the fight that pays it, whose own relic is always among them (content `RelicPlace`). */
   | { readonly choice: "eliteRelic"; readonly key: RngKey; readonly more?: number; readonly of?: CaseId }
   | { readonly choice: "bossRelic"; readonly key: RngKey; readonly of?: CaseId }

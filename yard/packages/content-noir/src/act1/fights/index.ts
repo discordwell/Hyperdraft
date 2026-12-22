@@ -9,13 +9,14 @@ import { cuffed } from "./cuffed.ts";
 import { dance } from "./dance.ts";
 import { dolans } from "./dolans.ts";
 import { duchess } from "./duchess.ts";
+import { farrow } from "./farrow.ts";
 import { iceHouse } from "./ice-house.ts";
 import { maMulcahy } from "./ma-mulcahy.ts";
 import { royce } from "./royce.ts";
 import { undertakers } from "./undertakers.ts";
 import { victor } from "./victor.ts";
 
-export const fights: readonly Fight[] = [dance, undertakers, victor, iceHouse, cuffed, duchess, maMulcahy, dolans];
+export const fights: readonly Fight[] = [dance, undertakers, victor, iceHouse, cuffed, duchess, maMulcahy, dolans, farrow];
 const bosses: readonly BossFight[] = [royce];
 const opens: readonly BossFight[] = [boxFortyOne];
 const all: readonly BossFight[] = [...fights, ...bosses, ...opens];

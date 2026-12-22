@@ -187,7 +187,8 @@ function intent(i: IntentView | null, hidden: boolean, names: Vocabulary, plainE
 
 function step(s: StepView | OptionalStepView, n: string, open: boolean): string {
   const life = "life" in s ? s.life : undefined;
-  const mark = life?.lost === true ? "[lost]" : s.filled ? "[done]" : open ? "[now] " : "      ";
+  const over = "over" in s && s.over === true;
+  const mark = life?.lost === true ? "[lost]" : over ? "[not needed]" : s.filled ? "[done]" : open ? "[now] " : "      ";
   const progress = s.filled || s.size === null ? "" : `, ${s.placed} of ${s.size}`;
   // Rule 138: a filled step's on-fill effect has happened, so only an open step says it.
   const onFill = s.filled || s.onFill === null ? "" : `. ${s.onFill}`;
@@ -311,7 +312,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   let n = 0;
   for (const b of v.beats) {
     const together = b.steps.length > 1;
-    if (together) lines.push("  Together, in any order:");
+    if (together) lines.push(b.any === true ? "  Any one of these is enough:" : "  Together, in any order:");
     for (const s of b.steps) lines.push(`${together ? "  " : ""}${step(s, `${++n}. `, b.state === "open")}`);
   }
   // Rule 28 (ruling 10): what no open step took, held until the next beat opens.
@@ -335,6 +336,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     // only with some; one no card can touch, by neither.
     const life = e.untouchable === true ? "" : e.body === undefined || e.block > 0 ? `${e.body ?? `${healthWord(w)} ${e.hp}/${e.maxHp}`}, ${blockWord(w)} ${e.block}` : e.body;
     lines.push(`  ${who}: ${[life, st].filter((x) => x !== "").join(", ")}; ${move}`);
+    if (e.holds !== undefined) lines.push(`    Holds of yours: ${e.holds.map((c) => c.name).join(", ")}`);
     if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
   }
   // Ask T3-caged: who a module caged this fight, in the game's word ("Scaffold Dummy is roped in.").
@@ -615,10 +617,13 @@ function reward(v: RewardView, w: Words): string[] {
 
 function fence(v: FenceView, w: Words): string[] {
   // The second shelf's cards (core `cardsForSale`, LN538) after the first's, each marked as sold only here.
-  const card = (c: FenceCardView, only: string) => `  ${cardHead(c.card)}${rarityOf(c.card)}${only}, ${c.sold ? "sold" : `${c.price} ${moneyWord(w)}`}: ${c.card.text}`;
+  // A first shelf that is traded for (core `FenceView.trade`) names no price: a card's rarity is what pays for it.
+  const card = (c: FenceCardView, only: string, trade: boolean) => `  ${cardHead(c.card)}${rarityOf(c.card)}${only}, ${c.sold ? (trade ? "traded" : "sold") : trade ? "for a card of yours" : `${c.price} ${moneyWord(w)}`}: ${c.card.text}`;
+  const { trade } = v;
   return [
     `${w.dayOffName.fence}:`,
-    ...cardsForSale(v).map((c) => card(c.slot, c.shelf === "second" ? ", sold only here" : "")),
+    ...(trade === undefined ? [] : [`  Give a card of yours for one of the same rarity. A starting card and ${trade.starter} ${moneyWord(w)} pay for a common. What you get is as well made as the card you give.`]),
+    ...cardsForSale(v).map((c) => card(c.slot, c.shelf === "second" ? ", sold only here" : "", trade !== undefined && c.shelf === "first")),
     ...v.relics.map((r) => `  ${r.name}, ${r.sold ? "sold" : `${r.price} ${moneyWord(w)}`}: ${r.text}`),
     `  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} ${moneyWord(w)}`}`,
     // The cards whose last copy the removal keeps, and the game's why (Words.keptWhy; beast promise 14).

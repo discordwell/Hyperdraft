@@ -18,16 +18,17 @@ import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { CardMarks } from "../shared/ui/card/Card.tsx";
 import { Card } from "../shared/ui/card/Card.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
-import { cardNow, cardWords } from "../shared/ui/card/words.ts";
+import { aimedFace, cardNow, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { dragOf, startPress } from "./drag.ts";
 import { ease, fxOf, lerpRect } from "./fx/fx.ts";
 import { guideMarks } from "./guide.ts";
+import { WantedTag } from "./Holds.tsx";
 import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
-import { playControl } from "./targeting.ts";
+import { aimOf, playControl } from "./targeting.ts";
 import { plainWhy } from "./why.ts";
 
 /** The key that selects the card in slot `index` (SPEC §6.12): 1 to 9, then 0. */
@@ -82,14 +83,15 @@ function ChooseButton(props: { readonly actionKey: string | null; readonly choic
   );
 }
 
-export function HandCard(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean; readonly shownW?: number; /** Playing it pitches the card after it. */ readonly pulls?: boolean }) {
+export function HandCard(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean; readonly shownW?: number; /** Playing it pitches the card after it. */ readonly pulls?: boolean; /** Who takes it as the turn ends, as things stand. */ readonly wantedBy?: number }) {
   const store = useStore();
   const snap = useSnap();
   const fx = fxOf(store);
   const drag = dragOf(store);
   const { m, slot, index } = props;
   const uid = slot.uid;
-  const raw = m.faceOf(uid);
+  const options = m.playsOf(uid);
+  const raw = aimedFace(m.faceOf(uid), snap.aiming === uid ? aimOf(uid, snap.aimAt, options, m.pv.enemies).focus : null);
   const face = raw !== null && "playable" in raw ? raw : null;
   // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
   const tip = useTip(raw === null ? { title: "", line: "" } : cardWords(raw, cardNow(raw, slot.paired)));
@@ -119,7 +121,6 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
     r = lerpRect({ ...arrival.from, w: r.w, h: r.h }, r, ease(p));
     faceDown = arrival.faceDown && p < 0.4;
   }
-  const options = m.playsOf(uid);
   const control = playControl(options);
   const playable = face?.playable ?? control.kind !== "none";
   const cardW = r.w;
@@ -223,6 +224,7 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
             {slotKey(index)}
           </span>
         )}
+        {props.wantedBy !== undefined && <WantedTag m={m} by={props.wantedBy} />}
       </div>
     </div>
   );

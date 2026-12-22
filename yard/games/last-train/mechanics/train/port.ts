@@ -44,7 +44,7 @@ import { CAR_FLAGS, TRAIN, carsNamed } from "../types.ts";
 import { CINDER, FITTING_KEYS } from "../../content/keys.ts";
 import { ashTuning } from "../ash/tuning.ts";
 import { cardData, dataOf, foeDataOf } from "./data.ts";
-import { flatcarNamed } from "./foes.ts";
+import { flatcarNamed, townBuilds } from "./foes.ts";
 import { trainTuning } from "./tuning.ts";
 import { trainTell } from "./words.ts";
 
@@ -90,8 +90,8 @@ function namesOf(es: EncSim, e: EnemyState, s: TrainState | null): number[] {
         for (const flag of op.flags ?? []) if (CAR_FLAGS.includes(flag as CarFlag)) add(flatcarNamed(s, flag, e.uid));
       } else if (op.op === "mech" && op.id === TRAIN) {
         if (op.ev.startsWith("board:") || op.ev.startsWith("light:") || op.ev === "hook" || op.ev === "pull") add(flatcarNamed(s, op.ev, e.uid));
-        // The Company Town shells the rear car once its models stand at their most (foes.ts `town`).
-        else if (op.ev === "town" && modelsStanding(es) >= trainTuning(es.game).townModels) add(flatcarNamed(s, "car:rear", e.uid));
+        // The Company Town shells the rear car when it builds no model (foes.ts `town`).
+        else if (op.ev === "town" && shells(es, e, s)) add(flatcarNamed(s, "car:rear", e.uid));
       }
     }
   };
@@ -102,8 +102,12 @@ function namesOf(es: EncSim, e: EnemyState, s: TrainState | null): number[] {
 /** The flatcars the foes' shown intents name (types.ts `carsNamed`) on a train `s`: the fight's own, or one with the laid cards coupled on. */
 export const carsAimed = (es: EncSim, s: TrainState): number[] => carsNamed(es.enc.enemies.filter((e) => e.hp > 0).map((e) => ({ names: namesOf(es, e, s) })));
 
-/** The Company Town's models on the board. */
-const modelsStanding = (es: EncSim): number => es.enc.enemies.filter((x) => x.hp > 0 && foeDataOf(es.game, x.enemy)?.role === "model").length;
+/** Whether the Company Town's next move shells: it builds no model. */
+function shells(es: EncSim, town: EnemyState, s: TrainState): boolean {
+  const own = foeDataOf(es.game, town.enemy, es.run.difficulty)?.town;
+  const standing = es.enc.enemies.filter((x) => x.hp > 0 && foeDataOf(es.game, x.enemy)?.role === "model").length;
+  return own !== undefined && townBuilds(own, s.built, standing, town.hp, trainTuning(es.game).townModels) === null;
+}
 
 /** `about` as core's: the flatcar from 1 becomes the place from 0. */
 function aboutOf(about: { readonly card?: number; readonly flatcar?: number; readonly foe?: number } | undefined): MechAbout | undefined {
@@ -180,6 +184,7 @@ export function portOf(es: EncSim): TrainPort {
     burn: (uid) => toExhausted(es, uid as CardUid),
     flag: (foe, n) => stacks(foe, "takesMore", n),
     strength: (foe, n) => stacks(foe, "hitBonus", n),
+    pay: (foe, n) => loseHp(es, enemy(foe), n, { src: "enemy", enemy: foe as EnemyUid }),
     addFoe: (key, hp) => {
       const id = enemyId(key);
       return addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp });

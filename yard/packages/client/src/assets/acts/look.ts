@@ -9,9 +9,11 @@ export type ActLook = {
   /** By case id, the room it is played in. */
   readonly settings: Readonly<Record<string, Setting>>;
   /** By the name a case gives an enemy, the person whose portrait it shows, or null for a name with none. */
-  readonly names: Readonly<Record<string, PersonId | null>>;
+  readonly names: Readonly<Record<string, string | null>>;
   /** By enemy id, the enemy whose paintings it wears: one with none of its own borrows a man's here. */
   readonly paintedAs: Readonly<Record<string, string>>;
+  /** By enemy or person id, the name his own paintings go by in the ask lists, where it is not his id. */
+  readonly painted?: Readonly<Record<string, string>>;
   /** By enemy id, how tall one stands beside the detective (1: as tall), where whose paintings he wears does not say. */
   readonly tall?: Readonly<Record<string, number>>;
   /** By person id, the enemy whose painting a bystander stands in where he has none of his own. */

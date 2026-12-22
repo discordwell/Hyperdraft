@@ -333,6 +333,18 @@ export function runReader(r: Reader, start: GameState) {
             }
             continue;
           }
+          // A trade is legal once for each card that pays: the card had for it is offered once a page.
+          if (l.action.t === "tradeCard") {
+            const id = l.action.card;
+            if (seen.has(`trade:${id}`)) continue;
+            seen.add(`trade:${id}`);
+            const n = (game.content.cards as Readonly<Record<string, { readonly name: string } | undefined>>)[id]?.name ?? id;
+            const p = picks.get(`card:${n}`) ?? { kind: "card" as const, name: n, offered: 0, taken: 0 };
+            p.offered++;
+            if (taken?.action.t === "tradeCard" && taken.action.card === id) p.taken++;
+            picks.set(`card:${n}`, p);
+            continue;
+          }
           if (l.action.t === "takeRelic" || l.action.t === "buyRelic") {
             const n = (game.content.relics as Readonly<Record<string, { readonly name: string } | undefined>>)[l.action.relic]?.name ?? l.action.relic;
             const p = picks.get(`relic:${n}`) ?? { kind: "relic" as const, name: n, offered: 0, taken: 0 };

@@ -114,7 +114,7 @@ const madeFrom = (path: string): string | null => (existsSync(path) ? (/^\/\/ ma
 export async function writeTables(pictures: readonly Picture[], into: string, press: () => Promise<Press | null>): Promise<string> {
   const said: string[] = [];
   const rooms = pictures.filter((p) => ROOM.test(p.stem)).sort((a, b) => (a.stem < b.stem ? -1 : 1));
-  const figures = pictures.filter((p) => p.stem.startsWith("char.")).sort((a, b) => (a.stem < b.stem ? -1 : 1));
+  const figures = pictures.filter((p) => /^(?:char|person)\./.test(p.stem)).sort((a, b) => (a.stem < b.stem ? -1 : 1));
   const hashOf = (l: readonly Picture[]) => sha(l.map((p) => `${p.stem} ${sha(readFileSync(p.at))}`).join("\n")).slice(0, 16);
   const table = async <T>(name: string, list: readonly Picture[], what: string, make: (p: Press, file: string) => Promise<T>, text: (rows: ReadonlyMap<string, T>) => string): Promise<void> => {
     const path = join(into, name);

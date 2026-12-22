@@ -13,6 +13,7 @@ import { hashId, pick } from "../shared/assets/draw/seed.ts";
 import { artManifest } from "../shared/assets/resolve.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import { Art } from "../shared/ui/Art.tsx";
+import { motionLevel, systemReduced } from "../stage/level.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { SYMBOL_PAGE, words } from "../shared/theme/symbols.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
@@ -90,9 +91,8 @@ export function symbolCounts(deck: readonly Pick<CardView, "symbols">[]): Readon
 /** Whether the run screens animate: off under reduced motion (the setting, or the system's when it says so) and at Instant. */
 export function useAnim(): boolean {
   const s = useSnap().settings;
-  const [systemReduced] = useState(() => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true);
-  const reduced = s.motion === "reduced" || (s.motion === "system" && systemReduced);
-  return !reduced && s.speed !== "instant";
+  const [reduced] = useState(systemReduced);
+  return motionLevel(s.motion, reduced) !== "off" && s.speed !== "instant";
 }
 
 /**
