@@ -160,7 +160,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   "night-rise": "Followers with something to do as they join. Wreckfish strikes the turn it is cast, goes home on a turn it is spare, and costs 1 less each time.",
   upwelling: "Four followers with something to do as they join. They pay for it, and you cast them all again.",
   "beaked-whale": "Wreckfish, Kitefin Shark and Giant Larvacean, which all do their work again and keep what they have grown.",
-  "firefly-squid": "Feel Around, which puts followers where it finds them, Orange Roughy, which counts every one that joined, and King Crab, which hits for each as they sink again.",
+  "firefly-squid": "Feel Around, which puts followers where it finds them, Krill, whose Shoal counts every one that joined, and King Crab, which hits for each as they sink again.",
   "the-feast": "Spawning Run and Down They Go. A fry costs little to lose, and each one makes all the others bigger.",
   "lions-mane": "Trailing Threads, once. With three followers that is 3 more damage every turn until the hunter falls.",
   "giant-squid": "An ink of Glow, which Dazzles every kin at once. The same turn they are all yours.",
