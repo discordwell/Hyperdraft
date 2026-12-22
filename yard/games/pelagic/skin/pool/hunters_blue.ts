@@ -107,8 +107,8 @@ function limber(j: Joint, long: number, n = 44) {
     at,
     /** Which way it heads at s, in the picture's plane. */
     ahead: (s: number) => { const o = 12 * min(n, max(0, Math.round(s / step))); return Math.atan2(lie[o + 4]!, lie[o + 3]!) },
-    /** `way` is its heading at each part of its length, 0 to 1; the point `hold` of it stands at (x, y). */
-    turn(x: number, y: number, way: (u: number) => number, { taut = 1, hold = 0, yaw = (_: number): number => 0 } = {}) {
+    /** `way` is its heading at each part of its length, 0 to 1; the point `hold` of it stands at (x, y). `swell` is its girth there. */
+    turn(x: number, y: number, way: (u: number) => number, { taut = 1, hold = 0, yaw = (_: number): number => 0, swell = (_: number): number => 1 } = {}) {
       let cx = 0, cy = 0, cz = 0, a = way(0), b = yaw(0)
       for (let i = 0; i <= n; i++) {
         const na = way(i / n), nb = yaw(i / n)
@@ -120,8 +120,8 @@ function limber(j: Joint, long: number, n = 44) {
         }
         a = na
         b = nb
-        const ca = cos(a), sa = sin(a), cb = cos(b), sb = sin(b)
-        lie.set([cx, cy, cz, ca * cb, sa * cb, sb, -sa, ca, 0, -sb * ca, -sb * sa, cb], 12 * i)
+        const ca = cos(a), sa = sin(a), cb = cos(b), sb = sin(b), g = swell(i / n)
+        lie.set([cx, cy, cz, ca * cb, sa * cb, sb, -sa * g, ca * g, 0, -sb * ca * g, -sb * sa * g, cb * g], 12 * i)
       }
       const o = 12 * Math.round(hold * n), dx = x - lie[o]!, dy = y - lie[o + 1]!, dz = -lie[o + 2]!
       for (let i = 0; i <= n; i++) {
@@ -178,7 +178,7 @@ function barracudinas({ body, moves }: Rig) {
       const x = side * 29 * (1 - .24 * coil + .16 * recoil), y = up + 2.4 * sin(t * .9 + own) * live - 7 * coil
       fish.position.set(
         lerp(x, 40 + 15 * (i % 3) + 6 * side, dart) + 9 * over,
-        lerp(y, 6 + (2.5 - i) * 13, dart) - 92 * over * over,
+        lerp(y, 6 + (2.5 - i) * 17, dart) - 92 * over * over,
         near)
       fish.visible = gone < 1
       const bow = (.2 + .1 * sin(t * 1.3 + own)) * (1 - dart) * (i % 2 ? 1 : -1) + .5 * coil
@@ -194,7 +194,7 @@ function barracudinas({ body, moves }: Rig) {
 function thresher({ body, moves }: Rig) {
   const coat = '#8580ab', dark = '#615c86', belly = p.pearl, long = 100, scythe = 164
   const trunk = body.joint(), lie = limber(trunk, long, 26)
-  const mid: Knot[] = [[14, 0, 0, 15, 13], [0, 0, 0, 18.6, 15.6], [-20, 0, 0, 20, 16.4], [-48, 0, 0, 16, 12.4], [-78, 0, 0, 10, 7.2], [-101, 0, 0, 7.6, 4.4]]
+  const mid: Knot[] = [[14, 0, 0, 15, 13], [0, 0, 0, 18.6, 15.6], [-20, 0, 0, 20, 16.4], [-48, 0, 0, 16, 12.4], [-78, 0, 0, 10, 7.2], [-101, 0, 0, 7.4, 4.4], [-109, 0, 0, .2]]
   flesh(trunk, coat, mid, belly, 18)
   trunk.fin(coat, soft([[-24, 15], [-37, 33], [-48, 43], [-52, 42], [-49, 28], [-51, 12]]), 0, 2.4)
   trunk.fin(coat, soft([[-80, 6], [-87, 13], [-91, 13], [-91, 5]]), 0, 1.4)
@@ -203,8 +203,8 @@ function thresher({ body, moves }: Rig) {
   // The tail is a blade: broad where it leaves the body, a notch before the tip.
   const tail = body.joint(), blade = limber(tail, scythe, 40)
   const wide = (u: number) => 7 + 8 * ease(u, 0, .15) - 11.6 * ease(u, .22, .9) + 2.6 * ease(u, .86, .9) - 6 * ease(u, .91, 1)
-  tail.tube(coat, [[7, 0, 0, 7, 4.2] as Knot, ...Array.from({ length: 31 }, (_, i): Knot => { const u = i / 30; return [-u * scythe, 0, 0, max(.1, wide(u)), max(.1, 3.6 - 2.4 * u)] })], 0, undefined, 1)
-  tail.tube(belly, Array.from({ length: 16 }, (_, i): Knot => { const u = .04 + i * .056; return [-u * scythe, -wide(u) * .72, 2.6 - 1.6 * u, 1.9 - 1.3 * u, 1.4] }), 0, undefined, 1)
+  tail.tube(coat, [[13, 0, 0, .2] as Knot, [9, 0, 0, 5.4, 3.4] as Knot, ...Array.from({ length: 31 }, (_, i): Knot => { const u = i / 30; return [-u * scythe, 0, 0, max(.1, wide(u)), max(.1, 4 - 2.8 * u)] })], 0, belly, 1)
+  tail.tube(belly, Array.from({ length: 16 }, (_, i): Knot => { const u = .05 + i * .055; return [-u * scythe, -wide(u) * .72, 2.6 - 1.6 * u, i ? 1.9 - 1.3 * u : .1, 1.4] }), 0, undefined, 1)
   tail.fin(coat, soft([[-4, -5], [-13, -16], [-24, -25], [-22, -14], [-20, -5]]), 0, 2.4)
   const fins = [1, -1].map(s => {
     const fin = body.joint()
@@ -212,14 +212,15 @@ function thresher({ body, moves }: Rig) {
     return { fin, s }
   })
   const head = body.joint(), jaw = head.joint(2, -9)
-  jaw.fin(p.wine, [[-6, 1], [4, 6], [15, 5], [20, 1], [10, -3], [-3, -3]], 0, 9)
-  flesh(jaw, coat, [[-11, 1, 0, 7, 9], [0, -3, 0, 6, 9], [10, -3.4, 0, 4, 7], [18, -2, 0, 2.2, 4], [20.4, -1.4, 0, .1]], belly, 9)
+  jaw.fin(p.wine, [[-6, 1], [4, 2.4], [16, 2], [22, 0], [10, -3], [-3, -3]], 0, 9)
+  flesh(jaw, coat, [[-11, 1, 0, 7, 10], [0, -3.4, 0, 6.4, 10.4], [11, -3.6, 0, 5, 8.6], [21, -1.8, 0, 3.4, 5.4], [26, -.4, 0, .1]], belly, 10)
   flesh(head, coat, [[-15, 0, 0, 15, 13], [-4, 3, 0, 17, 14.6], [8, 4, 0, 15.4, 14], [20, 2.4, 0, 10.4, 10.6], [31, -.6, 0, 6, 6.6], [39, -3.2, 0, 2.6, 3], [41, -4, 0, .1]], coat, 16)
   for (const [x, h] of [[27, 6], [22, 7], [17, 6.4], [12, 5.4]] as const) tooth(head, [x, -5 - (27 - x) * .28, 4 + (27 - x) * .36], [x - 2, -5 - h - (27 - x) * .28, 4 + (27 - x) * .36], 1.7)
-  for (const [x, h] of [[16, 6], [11, 7], [6, 6]] as const) tooth(jaw, [x, -1, 4 + (16 - x) * .36], [x - 2, h - 1, 4 + (16 - x) * .36], 1.6)
+  for (const [x, h] of [[21, 7], [15, 8], [9, 7]] as const) tooth(jaw, [x, 0, 4 + (21 - x) * .4], [x - 2, h, 4 + (21 - x) * .4], 1.8)
   // The groove of its helmet, and one eye for the whole of the head.
   head.tube(dark, plump([[-6, 19.4, 3, .4], [-7.6, 15, 10, 1.7], [-10, 8, 13.6, 1.7], [-9, -2, 15, .3]], 7), 0, undefined, 1)
   eye(head, 8, 5, 10.6, 11.6, '#f1e58a')
+  const throat = maw(head, -5, -5, 20, 10, p.wine, '#3c2242')
   // What the tip of it makes of the water.
   const tip = body.joint(), burst = tip.joint()
   tip.name = 'tip'
@@ -231,14 +232,15 @@ function thresher({ body, moves }: Rig) {
     const live = 1 - sink, up = clamp(n ?? max(coil, strike), 0, 1) * (1 - .8 * recoil) * live, crack = strike * up, bite = strike * (1 - up)
     const swim = t * 1.8
     // It brakes and stands on its nose, and the tail comes over.
-    const pitch = -.5 * crack + .1 * up * (1 - strike) + .22 * coil * (1 - up) - .08 * bite
-    lie.turn(28, 0, u => (.1 * sin(swim - u * 3) * live - .34 * crack - .2 * up) * u + recoil * 1.5 * (u - .35) + .5 * sink * u, { yaw: u => .3 * sin(swim - u * 3) * live * u * (1 - up) })
+    const pitch = -.5 * crack + .1 * up * (1 - strike) + .3 * coil * (1 - up) - .2 * bite
+    lie.turn(28, 0, u => (.1 * sin(swim - u * 3) * live - .34 * crack - .2 * up + .1 * bite + .75 * coil * (1 - up)) * u + recoil * 1.5 * (u - .35) + .5 * sink * u, { yaw: u => .3 * sin(swim - u * 3) * live * u * (1 - up) * (1 - bite), swell: u => 1 + .16 * bite * (1 - u) })
     const root = lie.ahead(long), [rx, ry, rz] = lie.at(long)
-    const trail = (u: number) => -1.02 * ease(u, -.03, .07) * (1 - ease(u, .07, .62)) + .4 * ease(u, .5, 1) + .2 * sin(swim - 2.4 - u * 2.6) * live * u
+    const slack = 1 - bite
+    const trail = (u: number) => (-1.02 * ease(u, -.03, .12) * (1 - ease(u, .1, .62)) + .4 * ease(u, .5, 1) + .2 * sin(swim - 2.4 - u * 2.6) * live * u) * slack - .12 * bite * ease(u, 0, .2) + .5 * coil * ease(u, .1, .5)
     const cocked = (u: number) => -.95 * ease(u, 0, .16) - 1.5 * ease(u, .22, .74) - 1.45 * ease(u, .6, 1) + .05 * sin(t * 3) * u - .3 * coil * u
     const over = (u: number) => -1.25 * ease(u, 0, .12) - 1.5 * ease(u, .1, .34) - .75 * ease(u, .5, 1)
     const limp = (u: number) => .9 * u - .3
-    blade.turn(rx, ry, u => root * (1 - u) + lerp(lerp(trail(u), cocked(u), up), over(u), crack) * live + limp(u) * sink - .9 * recoil * u, { taut: 1 + .12 * crack })
+    blade.turn(rx, ry, u => root * (1 - u) + lerp(lerp(trail(u), cocked(u), up), over(u), crack) * live + limp(u) * sink - .9 * recoil * u, { taut: 1 + .12 * crack + .08 * bite })
     tail.position.z = rz
     const [tx, ty] = blade.at(scythe)
     tip.position.set(tx, ty, 6)
@@ -246,15 +248,18 @@ function thresher({ body, moves }: Rig) {
     burst.scale.setScalar(1.5 * ease(crack, .3, 1))
     burst.rotation.z = 2 * crack
     const [hx, hy, hz] = lie.at(-10, 1)
-    head.position.set(hx + 8 * bite, hy, hz)
-    head.rotation.z = lie.ahead(0) + .02 * breath + .3 * bite + .16 * recoil - .1 * coil
-    jaw.rotation.z = -.3 - .03 * breath - .75 * bite - .2 * crack - .4 * recoil - .3 * sink
+    head.position.set(hx + 14 * bite, hy + 2 * bite, hz)
+    head.scale.setScalar(1 + .5 * bite)
+    head.rotation.z = lie.ahead(0) + .02 * breath + .82 * bite + .16 * recoil - .1 * coil
+    const drop = -.3 - .03 * breath - 1.12 * bite - .2 * crack - .4 * recoil - .3 * sink
+    jaw.rotation.z = drop
+    throat(-.1, drop)
     for (const { fin, s } of fins) {
       fin.position.set(...lie.at(12, -11, s * 10))
       fin.rotation.set(0, s * .3, .08 * sin(t * 1.2 + s) * live + .34 * up + .5 * crack - .45 * bite + .7 * recoil + (s < 0 ? .22 : 0))
     }
     body.rotation.set(.06 + .1 * crack, -.2 + .05 * breath, .02 * breath + pitch + .24 * recoil - .5 * sink + .7 * leave)
-    body.position.set(16 * bite + 4 * crack - 9 * coil - 10 * recoil - 50 * leave, 1.4 * breath + 10 * crack + 4 * recoil - 24 * sink + 70 * leave, 0)
+    body.position.set(40 * bite + 4 * crack - 9 * coil - 10 * recoil - 50 * leave, 1.4 * breath + 10 * crack + 4 * recoil - 24 * sink + 70 * leave, 0)
     body.scale.set(1, 1, 1)
   })
 }
@@ -313,9 +318,9 @@ function tigerShark({ body, moves }: Rig) {
   upper.tube(bar, [[42, 5, 13, .3], [40, 3, 15.4, 1.5], [37, 3.4, 16.4, .3]], 0, undefined, 2)
   moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 5 }: Told) => {
     const live = 1 - sink, slow = t * 1.25, shed = ease(leave, .22, .42), eaten = clamp(n, 0, 7) * (1 - shed)
-    lie.turn(20, 0, u => .16 * coil * u - .12 * strike * u + 1.15 * recoil * (u - .3) + .4 * sink * u, { yaw: u => (.52 * sin(slow - u * 1.9) + .5 * leave * sin(leave * 22 - u * 3)) * live * u + .3 * recoil * u })
-    head.position.set(27 + 20 * strike, 0, 0)
-    head.scale.setScalar(1.1 + .18 * strike)
+    lie.turn(20, 0, u => .16 * coil * u + .5 * strike * u + 1.15 * recoil * (u - .3) + .4 * sink * u, { yaw: u => (.52 * sin(slow - u * 1.9) + .5 * leave * sin(leave * 22 - u * 3)) * live * u + .3 * recoil * u })
+    head.position.set(27 + 22 * strike, 2 * strike, 0)
+    head.scale.setScalar(1.1 + .28 * strike)
     head.rotation.z = .04 + .1 * strike - .1 * coil + .24 * recoil
     // Its mouth never quite shuts.
     const gape = .2 + .05 * sin(t * .9) * live + .2 * coil + .62 * strike - .1 * recoil + .5 * shed * (1 - ease(leave, .5, .7))
@@ -339,13 +344,13 @@ function tigerShark({ body, moves }: Rig) {
       j.scale.setScalar(max(.02, out) * size)
     }
     const h = 27 * sack.scale.y, w = 44 * sack.scale.x
-    put(tyre, 4, -.54 * w, -.36 * h, 15, .2, 1.06)
-    put(plate, 5, .56 * w, -.5 * h, 16, -.42, .9)
+    put(tyre, 4, -.56 * w, -.4 * h, 15, .2, 1.16)
+    put(plate, 5, .58 * w, -.52 * h, 16, -.42, 1.1)
     put(boot, 6, .06 * w, -.8 * h, 13, -1.2, .84)
     // It goes round and round over the heap. To leave it rolls over once, lets the tyre go, and swims up and out.
     const ring = t * .55, roll = 2 * PI * ease(leave, 0, .5), up = ease(leave, .4, 1)
-    body.rotation.set(.1 + roll, -.3 + .24 * sin(ring) * live * (1 - strike) + .16 * strike, .02 * breath - .62 * coil + .06 * strike + .3 * recoil + .8 * up - .4 * sink)
-    body.position.set(7 * (cos(ring) - 1) * live + 16 * strike - 9 * coil - 10 * recoil + 40 * up, 4 * sin(ring) * live - 9 * coil + 130 * up - 24 * sink, 0)
+    body.rotation.set(.1 + roll, -.3 + .24 * sin(ring) * live * (1 - strike) + .16 * strike, .02 * breath - .62 * coil + .24 * strike + .3 * recoil + .8 * up - .4 * sink)
+    body.position.set(7 * (cos(ring) - 1) * live + 38 * strike - 9 * coil - 10 * recoil + 40 * up, 4 * sin(ring) * live - 9 * coil + 8 * strike + 130 * up - 24 * sink, 0)
     body.scale.set(1, 1, 1)
     spat.visible = shed > 0
     spat.position.set(0, 0, 0)
@@ -416,7 +421,7 @@ function gannets({ body, moves }: Rig) {
     for (const { bird, wings, feet, neck, x, z, own, diver, i } of flock) {
       // In the strike they fall in turn, the nearest first.
       const turn = plan.length - 1 - i, fall = ease(strike, .12 * turn, .55 + .14 * turn), out = 1 - fall, side = i % 2 ? 1 : -1
-      const lean = diver ? .5 + .12 * coil : .2 * coil, bob = 1.7 * sin(t * 1.4 + own) * live
+      const lean = (diver ? .5 : 0) + .42 * coil, bob = 1.7 * sin(t * 1.4 + own) * live
       const down = lean * out + 1.06 * fall
       bird.position.set(
         x + 30 * fall - 7 * recoil * side + (diver ? 6 * coil : 0),
@@ -433,8 +438,8 @@ function gannets({ body, moves }: Rig) {
       neck.turn(14, 1, u => lerp(face, root, ease(u, 0, .7)), { hold: 1 })
     }
     wake.position.set(100 - 6 * strike, -20, 0)
-    wake.visible = strike > .3
-    wake.scale.y = ease(strike, .25, 1)
+    wake.visible = strike > .5
+    wake.scale.y = ease(strike, .1, 1)
     body.rotation.set(0, 0, .01 * breath - .06 * leave)
     body.position.set(4 * strike - 5 * recoil, .8 * breath - 4 * coil + 80 * leave, 0)
     body.scale.set(1, 1, 1)
@@ -462,7 +467,7 @@ function gannet({ body, moves }: Rig) {
   })
   moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
     const live = 1 - sink, brake = 4 * ease(strike, 0, .24) * (1 - ease(strike, .2, .5)) * .25
-    const shut = max(ease(strike, .25, .7), .7 * coil), wide = .1 * sin(t * 1.9) * (1 - shut) * live + .7 * brake + .9 * recoil
+    const shut = ease(strike, .25, .7), wide = .1 * sin(t * 1.9) * (1 - shut) * live + .7 * max(brake, coil) + .9 * recoil
     for (const { arm, hand, s } of wings) {
       // The wrist swings back and the hand with it, till both lie along the body.
       const sweep = .38 + .34 * shut - .5 * wide
@@ -514,6 +519,7 @@ function snakeMackerel({ body, moves }: Rig) {
   for (const [x, h, r] of [[33, 9, 1.8], [27, 13, 2.2], [19, 8, 1.8], [12, 9, 1.8]] as const) tooth(upper, [x, -1, 4.4], [x - 2, -1 - h, 4.6], r)
   for (const [x, h, r] of [[43, 11, 2.2], [35, 8, 1.8], [26, 9, 1.9], [17, 7, 1.7]] as const) tooth(jaw, [x, 0, 4], [x - 2, h, 4.2], r)
   eye(upper, 5, 4.4, 6.6, 7.6, '#f4efbe')
+  const throat = maw(head, -5, -1, 30, 8, p.wine, '#3c2242')
   const beads = Array.from({ length: 5 }, (_, i) => {
     const bead = body.joint()
     bead.oval(p.foam, 0, 0, 0, 5 - i * .4, 5 - i * .4, 4, 0, i % 2)
@@ -521,19 +527,24 @@ function snakeMackerel({ body, moves }: Rig) {
   })
   moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 0 }: Told) => {
     const live = 1 - sink, under = clamp(n, 0, 1), swim = t * 2.2
-    // Wound: three lengths of it one over another, and the jaws up out of the front of them. Let go, all of it is one line.
-    const wound = (u: number) => (.86 + .06 * breath + .3 * coil) * (1 - ease(u, .02, .17)) + PI * (ramp(u, .24, .395) - ramp(u, .555, .735)) - .5 * ease(u, .88, 1) + .05 * sin(swim - u * 9) * live
+    // Wound: three lengths of it one over another, and the jaws up out of the front of them.
+    const wound = (u: number) => (.86 + .06 * breath) * (1 - ease(u, .02, .17)) + coil * (1.1 * ease(u, 0, .07) * (1 - ease(u, .1, .24)) - .3 * (1 - ease(u, 0, .06))) + (PI + .42 * coil) * (ramp(u, .24, .395) - ramp(u, .555, .735)) - .5 * ease(u, .88, 1) + .05 * sin(swim - u * 9) * live
+    // Let go, it stands up out of the deep, and its neck comes over at her.
+    const sprung = (u: number) => .3 + 1.5 * ease(u, .02, .42) - .95 * ease(u, .46, .8) + .5 * ease(u, .84, 1)
     const way = (u: number) => {
-      const lying = lerp(wound(u), .11 * sin(swim - u * 7) * live, under), up = lerp(lying, PI / 2 + .04 * sin(u * 6), strike)
-      return lerp(lerp(up, .3 + 2.5 * u, .9 * recoil), .5 - 1.3 * u, sink)
+      const lying = lerp(wound(u), (.11 * sin(swim - u * 7) + .5 * coil * (1 - 2 * u)) * live, under)
+      // A blow throws its head back, and it is a bow with the string let go.
+      return lerp(lerp(lerp(lying, sprung(u), strike), 2.3 - 2.5 * u, .9 * recoil), .5 - 1.3 * u, sink)
     }
-    const hx = lerp(lerp(54 - 8 * coil, 118, under), 44, strike) - 6 * recoil, hy = lerp(lerp(22 - 5 * coil, -34, under), 138, strike) + 44 * recoil
-    lie.turn(hx, hy, way)
+    const hx = lerp(lerp(54 - 22 * coil, 118, under), 92, strike) - 34 * recoil, hy = lerp(lerp(22 - 2 * coil, -34, under), 112, strike) + 62 * recoil
+    lie.turn(hx, hy, way, { swell: u => 1 + .6 * strike * (1 - ease(u, .1, .8)) })
     head.position.set(hx, hy, .4)
     head.rotation.z = way(0) + .06 * sin(t * .8) * live * (1 - strike) - .2 * recoil
-    const gape = .13 + .03 * breath + .2 * coil + .46 * strike + .2 * recoil - .08 * under
+    head.scale.setScalar(1 + .55 * strike)
+    const gape = .13 + .03 * breath + .2 * coil + .58 * strike + .2 * recoil - .08 * under
     upper.rotation.z = gape * .8
     jaw.rotation.z = -gape
+    throat(gape * .8, -gape)
     beads.forEach((bead, i) => {
       const k = (i + (t * .5) % 1) / beads.length
       bead.visible = under > .1
@@ -560,7 +571,7 @@ function humpback({ body, moves }: Rig) {
   }
   const head = body.joint(), upper = head.joint(), jaw = head.joint(-6, -4)
   // The upper jaw is flat and narrow; the lower is a boat, and the throat hangs in it.
-    flesh(upper, coat, [[-20, 0, 0, 25, 24], [-4, 4, 0, 21, 23], [18, 6, 0, 14, 19], [42, 4, 0, 8.6, 14], [62, 1, 0, 5, 8.6], [70, -.6, 0, 2.4, 4], [72, -1, 0, .1]], coat, 16)
+  flesh(upper, coat, [[-20, 0, 0, 25, 24], [-4, 4, 0, 21, 23], [18, 6, 0, 14, 19], [42, 4, 0, 8.6, 14], [62, 1, 0, 5, 8.6], [70, -.6, 0, 2.4, 4], [72, -1, 0, .1]], coat, 16)
   for (const [x, y, z, r] of [[60, 5, 4, 3.2], [49, 9, 6, 3.6], [37, 12.6, 7, 3.8], [25, 16.4, 8, 3.8], [54, 1.6, 9.4, 2.8], [42, 4, 13, 3.1], [30, 6.6, 15.6, 3.2], [13, 20, 7, 3.4]] as const) upper.oval(knob, x, y, z, r, r * .84, r)
   const pouch = jaw.joint(), gape = maw(head, -12, -5, 56, 15, p.wine, '#3c2242')
   flesh(pouch, blend(coat, white, .24), [[-22, -4, 0, 18, 21], [-4, -7, 0, 20, 23], [18, -8, 0, 17, 21.6], [42, -5, 0, 12, 16], [60, 0, 0, 6.4, 9], [70, 3, 0, .2]], '#d9e0e2', 15)
@@ -589,7 +600,7 @@ function humpback({ body, moves }: Rig) {
   })
   moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 0 }: Told) => {
     const live = 1 - sink, slow = t * .5
-    lie.turn(6, 0, u => (-.5 + .12 * sin(slow * 2 - u * 2)) * u * live * (1 - strike) + .3 * strike * u + .4 * coil * u + 1.1 * recoil * (u - .3) + .5 * sink * u)
+    lie.turn(6, 0, u => (-.5 + .12 * sin(slow * 2 - u * 2)) * u * live * (1 - strike) + .3 * strike * u + 1.5 * coil * u + 1.1 * recoil * (u - .3) + .5 * sink * u)
     const [tx, ty] = lie.at(long - 4)
     stock.position.set(tx, ty, 0)
     stock.rotation.set(1.0, 0, 0)
@@ -611,7 +622,7 @@ function humpback({ body, moves }: Rig) {
       bend.turn(...(s > 0 ? [2, 2] : [-4, -20]) as [number, number], u => a + s * (.62 * u * (1 - strike) + .3 * breath * u * .3) + .9 * recoil * s * u)
       wing.position.z = s > 0 ? 28 : -20
     }
-    body.rotation.set(-.1 + .12 * sin(slow) * live - .1 * recoil - 1.5 * sink, -.26 + .06 * sin(slow + 1) * live, .42 + .05 * sin(slow) * live - .34 * coil + .72 * strike - .3 * recoil - .5 * sink)
+    body.rotation.set(-.1 + .12 * sin(slow) * live - .1 * recoil - 1.5 * sink, -.26 + .06 * sin(slow + 1) * live, .42 + .05 * sin(slow) * live - 1.02 * coil + .72 * strike - .3 * recoil - .5 * sink)
     // They stand up from its head, however it lies.
     const upright = -(body.rotation.z + head.rotation.z + rise)
     bursts.forEach((burst, i) => {
