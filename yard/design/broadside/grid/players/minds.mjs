@@ -164,29 +164,30 @@ export function plan(rules, who, state, { theirs, rnd }) {
   // Eight plans, and what each has done by the end of the next turn.
   if (who === 'HIM') return { keys: choose(known, 8, after(2)) };
   if (who === 'NOW') return { keys: choose(rules.now(known), 24, after(1)) };
-  const see = judge(rules, who, known);
-  return { keys: choose(known, 24, (s) => see(s).score) };
+  return { keys: choose(known, 24, judge(rules, who, known)) };
 }
 
 /**
- * How a dull player looks at a turn it could make: state (its orders given, 'end' not yet pressed) -> { score, sign }. It takes the
- * highest score. `sign` is the one thing its name says, higher for more of it: hit less, nearer to the seat behind, moved less, farther away.
+ * The one thing each dull player is named for, higher for more of it: hit less, nearer to the seat behind, moved less, farther away.
+ * `at` is { start: the middle of her cells before, taken, seen }.
  */
+export const SIGN = {
+  HIDE: (grid, { taken }) => -taken,
+  TAIL: (grid, { seen }) => -behind(grid, seen),
+  PARK: (grid, { start, seen }) => -far(start, middle(grid, seen.me.cells)),
+  RUN: (grid, { seen }) => Math.min(12, ...seen.foes.map((f) => gap(grid, seen.me.cells, f.cells))),
+};
+
+/** How a dull player weighs a turn it could make: state (its orders given, 'end' not yet pressed) -> a number. It takes the highest. */
 export function judge(rules, who, state) {
   const grid = rules.GRID;
   if (who === 'NOW') {
     // For NOW the state has to come from now(): it is weighed after one end, as if everything had happened by then.
     const theirs = hulls(rules, state) || 1;
-    return (s) => { const v = worth(rules, comes(rules, s, 1).state, theirs); return { score: v, sign: v }; };
+    return (s) => worth(rules, comes(rules, s, 1).state, theirs);
   }
   const start = middle(grid, rules.see(state).me.cells), afloat = hulls(rules, state);
   const slow = reach(rules, state), ends = Math.max(1, who === 'HIDE' && slow > 0 ? slow + 1 : slow);
-  const sign = {
-    HIDE: ({ taken }) => -taken,
-    TAIL: ({ seen }) => -behind(grid, seen),
-    PARK: ({ seen }) => -far(start, middle(grid, seen.me.cells)),
-    RUN: ({ seen }) => Math.min(12, ...seen.foes.map((f) => gap(grid, seen.me.cells, f.cells))) + (seen.small ?? []).filter((s) => s.mine).length,
-  }[who];
   const score = {
     // The square that takes least, and of those the one that hits most. It waits one end more, to see what her new place takes.
     HIDE: ({ dealt, sign }) => dealt + 3 * sign,
@@ -195,14 +196,14 @@ export function judge(rules, who, state) {
     // Where she is, with her shields up.
     PARK: ({ dealt, taken, sign, seen }) => 4 * sign + total(seen.me.shields) / 2 + dealt / 4 - taken / 4,
     // Away from them, with something of hers in their way.
-    RUN: ({ dealt, taken, sign, seen }) => 3 * sign + (seen.small ?? []).filter((s) => s.mine).length + dealt / 4 - taken / 2,
+    RUN: ({ dealt, taken, sign, seen }) => 3 * sign + 4 * (seen.small ?? []).filter((s) => s.mine).length + dealt / 4 - taken / 2,
   }[who];
   return (s) => {
     const r = comes(rules, s, ends);
     const over = rules.over(r.state), seen = rules.see(r.state);
-    const at = { taken: r.taken, dealt: afloat - hulls(rules, r.state), seen };
-    at.sign = sign(at);
+    const at = { start, taken: r.taken, dealt: afloat - hulls(rules, r.state), seen };
+    at.sign = SIGN[who](grid, at);
     // A loaded side is worth keeping for a shot that hits.
-    return { sign: at.sign, score: over === 'won' ? 1e6 : over === 'lost' ? -1e6 : score(at) + total(seen.me.ready) / 2 };
+    return over === 'won' ? 1e6 : over === 'lost' ? -1e6 : score(at) + total(seen.me.ready) / 2;
   };
 }
