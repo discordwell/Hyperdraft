@@ -35,7 +35,7 @@ Drag a card out of the hand onto the stage or onto a foe. A click or a tap never
 
 ## The road
 
-An act is a chart of nine rows and then its beacon. Every way on is seen from the first day, and so is the keeper's name.
+An act is a chart of nine rows and then its beacon. Every way on is seen from the first day, and so is the keeper's name. Before the beacon every way can still come to a cove, and a fork there is a choice between it and a shop or the dark water (`lastFork` in `content/road.ts`).
 
 | Stop | What it does |
 | --- | --- |
@@ -50,7 +50,11 @@ A lit lantern shows what is in the dark water: one row ahead, and one more for e
 
 A fight added to an act in `content/coasts.ts` is on the road without another word: the lighter half of an act's ordinary fights may stand anywhere, the heavier half from row 3. An act needs about 12 ordinary fights and 3 hard ones for a chart on which no way meets the same fight twice (`mapFaults` in core says what a chart breaks; `test/road.test.ts` asks it of sixty).
 
-A choice is data: two lines and its answers, each a list of `Change`s. The page, the text game and the test players all read what an answer does from that list, so an answer cannot do what it does not say. `worth` in `mechanics/road.ts` puts a rough price in health on each change; the answers of one choice should come out close.
+A choice is data: two lines and its answers, each a list of `Change`s. The page, the text game and the test players all read what an answer does from that list, so an answer cannot do what it does not say. `worth` in `mechanics/road.ts` puts a rough price in health on each change; the answers of one choice should come out close. An answer cannot be given when its price cannot be paid, or when nothing in it would help; if only a part would do nothing, the rest is still given and the page leaves that part out.
+
+Putting the lantern out buys the big things (a rare card, two upgrades, 80 gold, 12 max health) only when it has been lit for 2 fights in a row, and the relic for 3 (`lanternOut`'s `least`). For one fight it buys health or a little gold.
+
+A chart keeps its picture for the whole act: it is drawn from the act's seed and the ways it began with, because an answer can open new ones.
 
 The levers, in the order they move the win rate: `healAfterCase` and `bossHealMissing`, `eliteBossHp` (Hard), the prices, how often a cove or a shop stands.
 

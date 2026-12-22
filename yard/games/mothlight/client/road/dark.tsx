@@ -82,7 +82,7 @@ export function PickCard(props: { readonly title: string; readonly cards: readon
   const { face, size, gap, cols } = fitCards(piles.length, { w: props.wide - 180, h: ROOM_H }, 1, false);
   const w = Math.round(face.w * Math.min(1.12, size)), h = Math.round((w * face.h) / face.w);
   return (
-    <div style={{ position: "absolute", inset: 0, background: night(0.82), display: "flex", flexDirection: "column", alignItems: "center", gap: 18, padding: "40px 60px 34px", animation: "road-in .2s both" }}>
+    <div style={{ position: "absolute", inset: 0, background: night(0.9), display: "flex", flexDirection: "column", alignItems: "center", gap: 18, padding: "40px 60px 34px", animation: "road-in .2s both" }}>
       <h2 className="display" style={{ margin: 0, fontSize: 38, lineHeight: "46px" }}>{props.title}</h2>
       <div data-zone="burn" style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexWrap: "wrap", gap, justifyContent: "center", alignContent: "safe center", width: cols * (w + gap) - gap + 42, padding: "16px 20px" }}>
         {piles.map(({ card, uids }) => (
