@@ -5,9 +5,6 @@
 
 import type { ExplainSpot } from "./explain.ts";
 
-/** Bumped when what `collectMarks` reads changes: a record read by another reads again. */
-export const MARKS_VERSION = 3;
-
 /**
  * A run of a sentence drawn under a term's mark: `[data-term]`, a status chip's `[data-term-of]`, `[data-thing="t:<id>"]`,
  * or in the wiki a link to the term's page (`[data-wiki-link="t:<id>"]`, which takes a press to it).

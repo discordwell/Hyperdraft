@@ -16,7 +16,7 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { atEnd } from "../../packages/tmp/src/index.ts";
-import { GIT_ENV, gitTry, refuseNever, sha } from "./lanes.ts";
+import { GIT_ENV, gitTry, refuseNever } from "./lanes.ts";
 
 export type Timed = { readonly code: number | null; readonly out: string; readonly err: string; readonly hung: boolean; readonly ms: number };
 
@@ -145,17 +145,6 @@ export async function fetchTrunk(repo: string, remote: string, trunk: string, li
   if (r.hung) return { ok: false, code: "fetch.hung", message: `the fetch ran past ${limitS} s and was stopped` };
   if (r.code !== 0) return { ok: false, code: "fetch.failed", message: (r.err || r.out).trim().split("\n").slice(-2).join(" ") };
   return { ok: true };
-}
-
-/** A file that is a picture: these travel through the art store (Git LFS) and need its write token. */
-export const PICTURE = /\.(png|jpe?g|webp|gif|avif|bmp|tiff?)$/i;
-
-/** The pictures among what a push of the trunk would send: files changed since the remote's trunk. */
-export function picturesToPush(repo: string, remote: string, trunk: string): readonly string[] {
-  const there = sha(repo, `refs/remotes/${remote}/${trunk}`);
-  const range = there === null ? [trunk] : [`${there}..${trunk}`];
-  const r = gitTry(repo, ["log", "--format=", "--name-only", "--diff-filter=AMRC", ...range]);
-  return [...new Set(r.out.split("\n").filter((f) => PICTURE.test(f)))];
 }
 
 /** The repository's own art store helper, from its root: it wires a git credential helper that mints a token on demand. */
