@@ -36,6 +36,7 @@ HAND = 6
 DECK = 40
 COMPUTE_BASE, COMPUTE_CAP = 2, 10
 YARD_PRICE = 1
+DRONE_ALONE = 1  # what a drone costs more when it is built alone
 OVERTIME, OVERTIME_STEP = 25, 3
 
 CORE, CHASSIS, WEAPON, ARMOUR, GADGET, PROGRAM, MACHINE = (
@@ -83,6 +84,15 @@ class Act(NamedTuple):
     exhaust: bool = False
     targets: Optional[Callable] = None  # (state, seat, robot, piece) -> ids
     price: Optional[Callable] = None  # (state, seat, target) -> what it costs beside ``cost``
+
+
+def says(c: Card) -> str:
+    """All a card's words: its text, then what it can be told to do."""
+    out = [c.text] if c.text else []
+    for a in c.acts:
+        price = ", for what it costs" if a.price else f", for {a.cost}" if a.cost else ""
+        out.append(f"Once a turn{price}: {a.words[0].lower()}{a.words[1:]}.")
+    return " ".join(out)
 
 
 class Ask(NamedTuple):
@@ -393,9 +403,9 @@ def flag_on(r: Robot, key: str) -> bool:
     return key in r.card.on or any(key in p.card.on for p in r.parts)
 
 
-def price(s: State, i: int, c: Card, r: Optional[Robot] = None, *, yard: bool = False) -> int:
-    """What a card costs now; a part's price is for welding it on ``r``."""
-    n = YARD_PRICE if yard else c.cost
+def price(s: State, i: int, c: Card, r: Optional[Robot] = None, *, yard: bool = False, alone: bool = False) -> int:
+    """What a card costs now; a part's price is for welding it on ``r``, a drone's ``alone`` for building it."""
+    n = YARD_PRICE if yard else c.cost + (DRONE_ALONE if alone and c.drone else 0)
     own = c.on.get("price")
     if own and not yard:
         n += own(s, i)
@@ -806,7 +816,7 @@ def moves(s: State) -> list[Move]:
     out = []
     for x, c in in_hand(s, i):
         if c.kind == CHASSIS or c.drone:
-            if price(s, i, c) <= seat.compute:
+            if price(s, i, c, alone=True) <= seat.compute:
                 out.append(("build", x))
         if c.kind in PARTS:
             out += [("weld", x, r.id) for side, r in weld_targets(s, i, c) if price(s, i, c, r) <= seat.compute]
@@ -861,8 +871,8 @@ def refused(s: State) -> list[tuple[Move, str]]:
 
     for x, c in in_hand(s, i):
         if c.kind == CHASSIS or c.drone or c.kind == MACHINE:
-            if dear(price(s, i, c)):
-                out.append((("set up" if c.kind == MACHINE else "build", x), dear(price(s, i, c))))
+            if dear(price(s, i, c, alone=True)):
+                out.append((("set up" if c.kind == MACHINE else "build", x), dear(price(s, i, c, alone=True))))
         if c.kind in PARTS:
             on = weld_targets(s, i, c)
             cheap = [r for _, r in on if price(s, i, c, r) <= seat.compute]
@@ -903,7 +913,7 @@ def do(s: State, m: Move) -> None:
         x = m[1]
         c = s.names[x]
         r = find(s, m[2])[1] if kind == "weld" else None
-        seat.compute -= price(s, i, c, r)
+        seat.compute -= price(s, i, c, r, alone=kind == "build")
         seat.hand.remove(x)
         seat.known -= {x}
         if kind == "build":
@@ -1044,7 +1054,7 @@ def label(s: State, m: Move) -> str:
     kind = m[0]
     if kind == "build":
         c = s.names[m[1]]
-        return f"Build {_copy(s, i, m[1])} for {price(s, i, c)}"
+        return f"Build {_copy(s, i, m[1])}{' alone' if c.drone else ''} for {price(s, i, c, alone=True)}"
     if kind == "set up":
         return f"Set up {_copy(s, i, m[1])} for {price(s, i, s.names[m[1]])}"
     if kind == "run":

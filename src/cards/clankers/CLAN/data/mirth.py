@@ -79,6 +79,8 @@ def _climbed(s, i, r, p):
     r.ready = True
 
 
+DRONE = "Drone: for 1 more it may be built alone, and then attack at once. Once a turn it may climb onto a robot of yours or off it."
+
 CARDS = (
     C.Card("MIRTHBOT-1", C.CORE, "mirth", text="When a robot of yours breaks, a Tinkerling climbs out of it. "
            "Not out of a Tinkerling.", on={"ally_breaks": _climbs_out}),
@@ -101,12 +103,12 @@ CARDS = (
     chassis("Quickforge Drudge", 4, 2, 6, 1, "Robots you build may attack at once.", on={"built": _wake}),
     chassis("Hum-Swarm Alpha", 4, 2, 6, 2, "Your robots that carry a part have +2 power.", on={"aura": _riders}),
     # drones
-    weapon("Joybuzzer", 1, 2, 1, "Drone.", drone=True),
-    weapon("Scout Drone", 1, 1, 2, "Drone. When its robot gets through to the workshop, draw a card.", drone=True,
+    weapon("Joybuzzer", 1, 2, 1, DRONE, drone=True),
+    weapon("Scout Drone", 1, 1, 2, DRONE + " When its robot gets through to the workshop, draw a card.", drone=True,
            on={"through": lambda s, i, r, p, n: C.draw(s, i, 1)}),
-    weapon("Tickle-Saw", 2, 3, 1, "Drone. Before its robot hits another, it cuts the outermost part off it.",
+    weapon("Tickle-Saw", 2, 3, 1, DRONE + " Before its robot hits another, it cuts the outermost part off it.",
            drone=True, on={"cuts": True}),
-    gadget("Affection Module", 1, 1, 2, "Drone. When it is welded on a robot, that robot is ready.", drone=True,
+    gadget("Affection Module", 1, 1, 2, DRONE + " When it is welded on a robot, that robot is ready.", drone=True,
            on={"weld": _climbed}),
     # programs and machines
     program("Joybomb", 2, "Break a robot of yours. Your other robots have +2 power this turn.", _joybomb, my_robots),

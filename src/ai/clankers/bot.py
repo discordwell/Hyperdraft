@@ -48,12 +48,17 @@ class Level:
     attacks: int
     after: int
     reply: bool
+    tries: int = 0  # how often each of its best ideas is played on to the end by the quickest player
+    ideas: int = 5
 
 
 QUICKEST = Level(beam=1, depth=6, ends=1, attacks=1, after=1, reply=False)
 REGULAR = Level(beam=3, depth=5, ends=3, attacks=1, after=1, reply=False)
 QUICK = Level(beam=6, depth=7, ends=8, attacks=2, after=2, reply=True)
 HARD = Level(beam=18, depth=9, ends=36, attacks=3, after=4, reply=True)
+
+TRIED = replace(HARD, tries=12)
+PATIENCE = 2.0  # seconds a person waits for one of its thoughts
 
 WON = 1e6
 _WEAPONLIKE = {}
@@ -111,7 +116,7 @@ def worth(s: C.State, me: int, w: Weights) -> float:
         seat = s.seats[i]
         n = life_worth(seat.life, w) + w.card * len(seat.hand)
         for r, p in zip(seat.floor, C.powers(s, i)):
-            n += robot_worth(r, p, w)
+            n += robot_worth(r, p - r.turn if p > r.turn else 0, w)
         for m in seat.machines:
             n += w.machine * m.card.cost
         n += 1.0 * (seat.saved + seat.bonus)
@@ -300,6 +305,7 @@ class Bot:
         self.level, self.rng, self.w = level, rng, weights
         self.plan: list[str] = []
         self.turn = 0  # the turn the plan is for
+        self.clock: Optional[Callable[[], float]] = None  # set by the table, where a person waits
 
     # ------------------------------------------------------------ the table's call
     def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
@@ -326,12 +332,47 @@ class Bot:
             if m in legal:
                 return m
             self.plan = []
+        world = self._dealt(s)
+        found = self._plans(world)
+        self.plan = self._tried(s, [moves for _, moves in found]) if found else [" ".join(C.moves(world)[0])]
+        m = parse(self.plan.pop(0))
+        return m if m in legal else legal[-1]
+
+    def _dealt(self, s: C.State) -> C.State:
         world = C.clone(s)
         if not self.sees:
             deal_hidden(world, self.me, self.rng)
-        self.plan = self._turn(world)
-        m = parse(self.plan.pop(0))
-        return m if m in legal else legal[-1]
+        return world
+
+    def _tried(self, s: C.State, ideas: list[list[str]]) -> list[str]:
+        """Of a few ideas, best first, the one that wins most often when the match is played on after it, every idea
+        on the same deals. A win late counts a little less, so that it ends a match it has won."""
+        lv, some = self.level, []
+        for moves in ideas:
+            if moves not in some:
+                some.append(moves)
+        some = some[:lv.ideas]
+        if not lv.tries or len(some) < 2:
+            return some[0]
+        until = None if self.clock is None else self.clock() + PATIENCE
+        won = [0.02 * (len(some) - k) for k in range(len(some))]  # the first idea needs beating
+        left = list(range(len(some)))
+        for n in range(1, lv.tries + 1):
+            world, seed = self._dealt(s), self.rng.random()
+            for k in left:
+                t = C.clone(world)
+                for m in map(parse, some[k]):
+                    if t.phase == "over" or C.to_move(t)[0] != self.me or m not in C.moves(t):
+                        break
+                    C.do(t, m)
+                winner = play_on(t, random.Random(seed))
+                won[k] += 0.5 if winner is None else (winner == self.me) * (1 - 0.004 * (t.turn - s.turn))
+            if n % 4 == 0:
+                best = max(won[k] for k in left)
+                left = [k for k in left if won[k] > best - 0.9 * math.sqrt(n)]
+            if len(left) == 1 or until is not None and self.clock() > until:
+                break
+        return some[max(left, key=lambda k: won[k])]
 
     # ------------------------------------------------------------ blocks
     def _block(self, s: C.State) -> C.Move:
@@ -343,7 +384,7 @@ class Bot:
             options = [lanes.answer(list(s.sent))[1], {}]
             for each in (0.3, 0.6, 1.2, 2.5, 60.0):
                 options.append(lanes._assign(list(s.sent), each))
-            best = None
+            scored = []
             for blocks in options:
                 u = C.clone(s)
                 u.blocks = dict(blocks)
@@ -351,9 +392,9 @@ class Bot:
                 n = worth(u, self.me, self.w)
                 if u.phase != "over" and self.level.reply:
                     n += 0.5 * self._mine_next(u)
-                if best is None or n > best[0]:
-                    best = (n, blocks)
-            self.plan = [f"block {b} {x}" for x, b in best[1].items()]
+                scored.append((n, [f"block {b} {x}" for x, b in blocks.items()] + ["hold"]))
+            scored.sort(key=lambda x: -x[0])
+            self.plan = self._tried(s, [moves for _, moves in scored])
         while self.plan:
             m = parse(self.plan.pop(0))
             if m in C.moves(s):
@@ -409,10 +450,6 @@ class Bot:
             blocks = self._block(s)
             return [[" ".join(blocks), *self.plan, "hold"]] if blocks != ("hold",) else [["hold"]]
         return [moves for _, moves in self._plans(s)[:most]]
-
-    def _turn(self, root: C.State) -> list[str]:
-        found = self._plans(root)
-        return found[0][1] if found else [" ".join(C.moves(root)[0])]
 
     def _plans(self, root: C.State) -> list[tuple[float, list[str]]]:
         """Whole turns from here with what each is worth, best first."""

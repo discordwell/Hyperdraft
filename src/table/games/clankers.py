@@ -48,7 +48,7 @@ class Clankers(TableGame):
         side_of = {me: "you", 1 - me: "foe"}
 
         def printed(c: C.Card) -> dict[str, Any]:
-            told = {"name": c.name, "kind": c.kind, "text": c.text, "art": picture(c.name), "printed_cost": c.cost}
+            told = {"name": c.name, "kind": c.kind, "text": C.says(c), "art": picture(c.name), "printed_cost": c.cost}
             if c.kind == C.CHASSIS:
                 told["mounts"] = c.mounts
             if c.kind in C.PARTS:
@@ -61,6 +61,8 @@ class Clankers(TableGame):
             if c.kind in (C.CHASSIS, *C.PARTS):
                 told |= {"power": c.power, "body": c.body}
             if c.kind in C.PARTS:  # what it costs on each robot it can go on
+                if c.drone:
+                    told["cost_alone"] = C.price(s, i, c, alone=True)
                 told["cost_on"] = {r.id: C.price(s, i, c, r) for _, r in C.weld_targets(s, i, c)}
             cards[x] = told
             return x
@@ -253,7 +255,7 @@ def _told(board: dict[str, Any]) -> str:
             said += f", {val(c['mounts'])} mounts"
         if (c.get("takes_mounts") or 1) != 1:
             said += f", takes {val(c['takes_mounts'])} mounts"
-        return said + f", costs {val(c['cost'])})"
+        return said + f", costs {val(c['cost'])}{', alone ' + val(c['cost_alone']) if 'cost_alone' in c else ''})"
 
     you, foe = board["you"], board["foe"]
     active = you if board["active"] == "you" else foe
