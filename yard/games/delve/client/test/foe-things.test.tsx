@@ -17,7 +17,7 @@ import { runOf } from "../plan.ts";
 import { HERO, HERO_OUT, KEY, foeFigure } from "../shape.tsx";
 import { figure, figureAspect, modelOf, plain, posesOf, tallOf } from "../skin/cast.ts";
 import { FOE_THINGS, foeThing } from "../skin/foe-things.ts";
-import { besideShown, foesDid, layoutOfModel, lying, stillDone } from "../table.tsx";
+import { besideShown, foesDid, layoutOfModel, lying, stillDone, wallsHit } from "../table.tsx";
 
 const block = (at: number, over: object = {}) => ({ at, stands: null, face: false, rime: false, ...over });
 const course = (foes: readonly object[], blocks: readonly object[] = [0, 1, 2, 3, 4].map((at) => block(at))) => ({ foes, blocks }) as unknown as CourseView;
@@ -44,6 +44,18 @@ describe("what the foes have on the course", () => {
     expect(seen(c, new Set([2]))).toEqual([["hound", 2, "behind"], ["hound", 3, "behind"]]);
     expect(seen(c, new Set([2]), [{ foe: 7, kind: "bite", on: { block: 2 }, n: 9 }])).toEqual([["hound-bites", 2, "front"], ["hound", 3, "behind"]]);
     expect([...headsOver(c)]).toEqual([2, 3]);
+  });
+
+  // 2026-12-22, as asked: "What he does to a wall must be seen on the wall (it cracks or falls there), not only read".
+  it("splits a wall as his blow lands on it and has it down in a heap as he breaks it, and leaves neither for the next turn", () => {
+    const hit = (health: number) => {
+      const f = foeFight([{ key: "maren", move: "Break" }], [{ stands: { kind: "wall", health } }], { hard: true, lit: true });
+      const { laid, state } = flights({ inner: f.s, row: [] }), o = engine.observe({ inner: f.s, row: [] }), uid = f.uids[0]! as unknown as number;
+      const how = laid.map((c) => wallsHit({ obs: o, shown: null, view: c.view })[uid]);
+      return [[...new Set(how)], wallsHit({ obs: engine.observe(state), shown: null, view: laid.at(-1)!.view })[uid]];
+    };
+    expect(hit(90)).toEqual([[undefined, "cracks"], undefined]);
+    expect(hit(20)).toEqual([[undefined, "cracks", "falls"], undefined]);
   });
 
   it("draws nothing for a foe with no block of its own", () => {
@@ -94,6 +106,8 @@ describe("what the foes have on the course", () => {
   it("slides what the Mason pushes, throws down what falls off, and takes away what is carried off", () => {
     const done = doneTo([{ foe: 7, kind: "throws", on: { card: 5 } }, { foe: 7, kind: "pushes", on: { card: 4 } }, { foe: 7, kind: "takes", on: { card: 3 } }]);
     expect(goesBy(done, 4, 60)?.transform).toBe("translateX(60px)");
+    // Regression (2026-12-22, seen on the page): a wall pushed onto the next block was drawn behind that block's stone until the turn was over.
+    expect(goesBy(done, 4, 60)?.zIndex).toBeGreaterThan(0);
     expect([5, 3].map((uid) => goesBy(done, uid, 60)?.opacity)).toEqual([0, 0]);
     expect(goesBy(done, 6, 60)).toBeNull();
     // What a rock rolls into jolts, and goes where the rock throws it down.

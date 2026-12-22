@@ -1187,6 +1187,8 @@ describe("a thing's hover", () => {
     const g = gameAt(null);
     const doorman = g.content.enemies[BOSSES_LATER.enemies.doorman]!;
     expect(traitsLine(doorman.id as string)).toContain(HUNDRED_DAYS_ON.gate_one.says);
+    // Regression (2026-12-22): a trait that ends in his own words had a second full stop after them.
+    expect(traitsLine(doorman.id as string)).not.toMatch(/[.!?]"\./);
     expect(render(laterFight(BOSSES_LATER.cases.gate, walkedPast().slice(0, 1))).markup).toContain(HUNDRED_DAYS_ON.gate_one.says);
     const boss = laterFight(fightId("boss"));
     const grey = encOf(boss).enemies.find((e) => g.content.enemies[e.enemy]!.traits?.some((t) => t.name === FIELD_NAME) === true);

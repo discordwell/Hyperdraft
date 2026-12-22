@@ -148,7 +148,7 @@ export function removedBy(step: Pick<Committed<Shape>, "before" | "action">): Ca
 export const cancel = (l: Local): Local | null => {
   if ((l.peek ?? null) !== null) return { ...l, peek: null };
   if (l.removing === true) return { ...l, removing: false };
-  if ((l.picked ?? null) !== null) return { ...l, picked: null };
+  if ((l.picked ?? null) !== null) return { ...l, picked: null, refused: null };
   if ((l.night ?? null) !== null) return { ...l, night: null, nightPick: null };
   return l.aim === null ? null : { ...l, aim: null };
 };
@@ -176,6 +176,7 @@ export const slice: Slice<Shape> = {
     removed: i.local.removed ?? null,
     removing: i.local.removing ?? false,
     picked: i.local.picked ?? null,
+    refused: i.local.refused ?? null,
     shell: i.shell,
   }),
   update: (local, msg) => {
@@ -193,7 +194,9 @@ export const slice: Slice<Shape> = {
       case "removing":
         return { ...local, removing: msg.open };
       case "picked":
-        return { ...local, picked: msg.pick };
+        return { ...local, picked: msg.pick, refused: null };
+      case "refused":
+        return { ...local, picked: msg.why === null ? { mine: msg.uid, hers: null } : null, refused: { uid: msg.uid, why: msg.why, n: (local.refused?.n ?? 0) + 1 } };
       case "night":
         return { ...local, night: msg.open, nightPick: msg.pick ?? null };
     }
@@ -254,6 +257,7 @@ export const slice: Slice<Shape> = {
       removed: removedBy(step),
       removing: false,
       picked: null,
+      refused: null,
     };
   },
   // A turn's `spots` hold every hand card not laid: a pick of any other card, or with no turn open, goes.

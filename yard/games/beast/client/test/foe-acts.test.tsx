@@ -110,6 +110,8 @@ describe("how a thing stands while its rule holds it so", () => {
     expect(stance(foeFight(["clerk", "hands"], ["duck"]))).toEqual([null, null]);
     expect(stance(foeFight([{ key: "bear", in: true }, { key: "clerk", in: true }], ["duck"]))).toEqual(["hugs", null]);
     expect(stance(foeFight([{ key: "bear", in: true }, "clerk"], ["duck"]))).toEqual([null, null]);
+    const dial = foeFight(["scp_914"], ["surprise"]);
+    expect([stance(dial), stance(playIn(dial, 0, 0)), stance(foeFight([{ key: "scp_914", move: "Rough" }], ["duck"]))]).toEqual([["ajar"], ["gapes"], [null]]);
   });
 
   it("is as big as the push its rule has given it", () => {
