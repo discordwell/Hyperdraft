@@ -3,6 +3,7 @@
 import { expect, test } from "vitest";
 import type { Line, Moment } from "../client/fight/speak.ts";
 import { speak } from "../client/fight/speak.ts";
+import { rules } from "../client/fight/rules.ts";
 import type { Ev, Fight } from "../client/fight/seam.ts";
 import { answer, endOf } from "../client/say.ts";
 import { book } from "../content/index.ts";
@@ -112,4 +113,16 @@ test("no card comes from Wilf while he is aboard again", () => {
   expect(back).not.toContain("card from Wilf");
   expect(back).toContain("Wilf's been to look at a flat");
   expect(ends(s)).not.toContain("card from Wilf");
+});
+
+test("she calls a wound shut or stopped only when it bleeds nothing", () => {
+  // Player seven (2026-12-22): "It's shut.", over a wound of 14 under a hand of 4.
+  let said = 0;
+  for (let seed = 1; seed <= 6; seed++) for (const g of GROUPS) for (const { m, line } of lines(fight(g, seed, new Set(), seed % 2 === 0))) {
+    if (!/It's shut|It's stopped/.test(line.says)) continue;
+    const rib = Number(/^grab:[^:]+:w(\d)$/.exec(m.key)?.[1]);
+    expect(rules.ends(m.after).events.filter((e) => e.t === "bleed" && e.rib === rib && (e.n ?? 0) > 0)).toEqual([]);
+    said++;
+  }
+  expect(said).toBeGreaterThan(0);
 });

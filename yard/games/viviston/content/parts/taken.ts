@@ -281,7 +281,7 @@ const joins = (c: C, a: Hand, to: string): void => {
 };
 export const looseOne = part({
   id: "looseOne", name: "The Loose One", family: "taken", rarity: "common", looks: "gun", grip: 3, places: 1, n: { half: 2 },
-  text: "When another hand throws, it throws too, at the same foe.",
+  text: "When another hand throws, it throws what it holds too, at the same foe.",
   job: "a throw that costs no act",
   on: { otherThrew: (c, a, _n, t) => { if (t.act && !isWound(t.to)) joins(c, a, t.to); } },
   own: {

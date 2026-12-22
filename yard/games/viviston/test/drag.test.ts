@@ -221,3 +221,10 @@ test("Cold Hands say that they can't throw, on the card and to whoever tries", (
   for (const who of ["a0", "c0"]) expect(rules.refuses(s, who, "f1")?.text, who).toBe("The Cold Hands can't throw what it holds.");
   expect(PARTS["coldHands"]?.text).toContain("Can't throw.");
 });
+
+test("a hand on a ship brought to a wound is told of the hand, and which one can go there", () => {
+  // Player seven (2026-12-22) was told how to catch the ship.
+  const at = (hand: string[]) => board({ hand, foes: ["picket"], wounds: { 3: 9 }, on: { a0: "f1" }, turn: 2 }) as unknown as Fight;
+  expect(rules.refuses(at(["palm", "seam"]), "f1", "w3")).toEqual({ text: "That hand is busy with the ship. Use an empty one.", light: ["a1"] });
+  expect(rules.refuses(at(["palm"]), "f1", "w3")?.text).toBe("That hand is busy with the ship, and no other is free.");
+});

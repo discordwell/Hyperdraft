@@ -288,7 +288,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-state { position: absolute; left: 40px; bottom: 370px; display: flex; align-items: center; gap: 16px; color: #f0cfc2; } .hf-state > span { display: flex; } .hf-hand-row { position: absolute; left: 0; right: 0; bottom: 88px; display: flex; justify-content: center; gap: 14px; } .hf-hand-row button[data-picked="true"] { transform: translateY(-22px); }
 
 /* The shell's own sheets and its tips. */
-.tip { font-family: var(--font-body); border: none !important; border-radius: 12px 10px 14px 9px !important; background: var(--game-chalk); box-shadow: 0 8px 24px ${T("abyss", 50)} !important; } .tip .display { font-family: var(--font-display); font-weight: 700; text-transform: none; letter-spacing: 0; }
+.tip { font-family: var(--font-body); border: none !important; border-radius: 12px 10px 14px 9px !important; background: var(--game-chalk); box-shadow: 0 8px 24px ${T("abyss", 50)} !important; } .tip .display { font-family: var(--font-display); font-weight: 700; text-transform: none !important; letter-spacing: 0 !important; }
 
 /* A phone on its side. */
 .hf[data-form="phone"] { font-size: 12px; }

@@ -63,7 +63,7 @@ export const PEOPLE = {
       n: { turns: 2 }, text: "Hands can throw a thing the turn they grab it.",
       on: { again: (c, _a, _n, id) => c.thing(id) !== undefined },
       asks: {
-        text: "None is held past {turns:word} turns.",
+        text: "No thing stays in a hand past {turns:word} turns.",
         on: { foesDone: (c, _a, n) => { for (const x of inHands(c)) if (x.held + 1 >= n.turns) for (const a of c.holders(x.id)) c.letGo(a, "made", x.id); } },
       },
     }),
@@ -205,7 +205,7 @@ export const PEOPLE = {
         },
       },
       asks: {
-        text: "As a container.",
+        text: "A wreck comes back as a mere container.",
         on: { foesDone: (c, _a, n) => { for (const x of c.s.things) if (x.home !== null && x.kind === "wreck" && x.memo["fetched"] === 1) c.change(x, "crate", n.x); } },
       },
     }),
@@ -277,7 +277,7 @@ export const PEOPLE = {
   sunny: {
     tier: "plain", looks: "lamp",
     fight: rule({
-      n: { x: 20, pay: 2, take: 1 }, text: "A fight that costs her {x} blood pays {pay:word} containers.",
+      n: { x: 20, pay: 2, take: 1 }, text: "A fight that costs her {x} blood or more pays {pay:word} containers.",
       on: {
         fightStart: (c) => c.note("sunny", "blood", c.s.blood),
         fightEnd: (c, _a, n) => { if (Number(c.noted("sunny", "blood")) - c.s.blood >= n.x) c.earn({ v: "containers", n: n.pay }); },

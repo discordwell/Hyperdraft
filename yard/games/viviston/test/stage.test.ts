@@ -1193,3 +1193,18 @@ test("a line of hers has one row, and nothing lies on it", async () => {
     stage.dispose();
   }
 });
+
+test("a hand told to take what is gone by now says so, and points nowhere", async () => {
+  // Player five (2026-12-22): its dotted line ran to the corner of the screen.
+  const s = board({ hand: ["sling", "palm"], foes: ["usualChannels"], crates: 1, turn: 2 }), told = (key: string): typeof s => ({ ...s, arms: s.arms.map((a) => (a.id === "a0" ? { ...a, waits: key } : a)) }) as typeof s;
+  for (const [key, says] of [["grab:a0:c0", "next turn"], ["grab:a0:c7", "too late: it's gone"]] as const) {
+    const stage = up();
+    await lies(stage, told(key));
+    const orders = (): string[] => written.map((q) => q.s.replaceAll("\u00a0", " ")).filter((q) => q === "next turn" || q.startsWith("too late"));
+    expect(orders()).toEqual([says]);
+    // No ship is left: there is no next turn.
+    await lies(stage, { ...told(key), foes: [] });
+    expect(orders()).toEqual([]);
+    stage.dispose();
+  }
+});

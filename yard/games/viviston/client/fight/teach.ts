@@ -38,7 +38,8 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   // What it had taken lies there again, for this turn: said before all else, and where it came from (player six, 2026-12-22; the words were asked for so by the lead).
   const back = (x: Foe): Thing | undefined => f.things.find((q) => q.id === dropped.get(x.id)), gave = f.foes.find((x) => rules.caught(f, x) && back(x) !== undefined), it = gave === undefined ? undefined : back(gave);
   say("dropped", gave, `${gave !== undefined && rules.goesOn(gave.kind) ? "Caught. It can't fire now." : "Caught. It does nothing now."} It dropped our ${it?.kind === "crate" ? "container" : it?.kind}.`);
-  say("wound", rib < 0 ? undefined : `w${rib}`, "It bleeds until a hand holds.");
+  // "It bleeds until a hand holds." was taken for any hand, and two hands on two wounds of 14 did not save a run (player seven, 2026-12-22).
+  say("wound", rib < 0 ? undefined : `w${rib}`, `Bleeds ${f.wounds[rib]?.n ?? 0} a turn, less the grip of a hand on it.`);
   // Asked for in these words by the lead (2026-12-22): a hand of 8 was put on it, and it went from 6 to 5.
   say("cable", f.foes.find((x) => x.kind === "cable" && !held(x.id)), "Each hand on it hauls in 1.");
   // Only while the long ship is there at the end of the turn too: without it no window fires.

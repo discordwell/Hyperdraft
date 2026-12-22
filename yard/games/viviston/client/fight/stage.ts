@@ -1327,10 +1327,12 @@ export class Stage {
     // Between two bodies of hers there is nothing they could grow out of.
     this.stood ||= this.o.her.under(this.rib(2).x) !== null;
     this.arms.draw(this.stood && this.o.her.under(this.rib(2).x) === null ? [] : list.map(reach), this.now, calm);
-    // What it was told to do waits for the next turn: where it will go, and that it is not there yet.
-    for (const a of v.arms) {
+    // What it was told to do waits for the next turn: where it will go, and that it is not there yet. Where this turn's end is the fight's, there is none.
+    for (const a of this.o.rules.over(v) === null ? v.arms : []) {
       const m = a.waits == null ? null : moveOf(a.waits), to = m === null ? null : this.spot(m), p = this.p(a.id);
       if (to === null) continue;
+      // Another hand threw it away meanwhile: the line ran to the corner of the screen (player five, 2026-12-22).
+      if (to.x < -900) { t.save(); write(t, "too late: it's gone", p.x, p.y - 44 * z, (this.phone ? 12 : 18 * z), C.lamp); t.restore(); continue; }
       t.save(); t.strokeStyle = C.lamp; t.globalAlpha = 0.75; t.lineWidth = 3 * z; t.setLineDash([3 * z, 11 * z]); t.lineCap = "round"; t.beginPath(); t.moveTo(p.x, p.y); t.quadraticCurveTo((p.x + to.x) / 2 + 40 * z, (p.y + to.y) / 2, to.x, to.y); t.stroke(); t.setLineDash([]);
       write(t, "next turn", p.x, p.y - 44 * z, (this.phone ? 12 : 18 * z), C.lamp); t.restore();
     }

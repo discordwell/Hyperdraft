@@ -134,7 +134,11 @@ function heard(m: Moment, act: number): readonly May[] {
     const hand = handOf(before, what), held = foeOf(before, hand?.on);
     if (verb === "drop" && held !== undefined && foeOf(after, held.id) !== undefined) her("foeLetGo", all, 0.6);
     if (verb === "drop" && hand?.on?.[0] === "c") her("containerDropped", all, 0.4);
-    if (verb === "grab" && isWound(on) && handOf(after, what)?.on === on) her("woundHeld", all, 0.25);
+    if (verb === "grab" && isWound(on) && handOf(after, what)?.on === on) {
+      // "It's shut." only of one that is (player seven, 2026-12-22).
+      const open = rules.ends(after).events.some((e) => e.t === "bleed" && e.rib === Number(on[1]) && (e.n ?? 0) > 0);
+      add("her", all, 0.25, hers(m, act, "woundHeld").filter((x) => !open || !/shut|stopped/.test(x)));
+    }
     const busy = (f: Fight): boolean => f.arms.length > 0 && f.arms.every((a) => a.on !== null);
     if (busy(after) && !busy(before)) her("noHandFree", all, 0.2);
   }

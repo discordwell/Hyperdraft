@@ -124,6 +124,8 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   // Brought to nothing at all: to a rib ("r2"), or into the empty sky ("").
   if (to === "" || /^([rw]\d$|x)/.test(to)) {
     if (a !== undefined && a.on === null) return no("There is nothing to hold here.");
+    // Brought to a wound, it is the hand that was meant, and not the ship in it (player seven, 2026-12-22).
+    if (flies !== undefined && !e.caught(flies) && by !== undefined && to[0] === "w") return no(others.length > 0 ? "That hand is busy with the ship. Use an empty one." : "That hand is busy with the ship, and no other is free.", others);
     if (flies !== undefined && !e.caught(flies)) return no("Catch it first. Then it can be thrown, or stand before a rib.");
     if (to === "") return no("Bring it to a ship, or to a rib.");
     // "It stands here already." was said of a rib where the Fourth Warden lets nothing stand, and cost 30 blood (player seven, 2026-12-22): it is said only where the thing does stand, and otherwise whose words are in the way.
