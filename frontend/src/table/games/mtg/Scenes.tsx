@@ -4,11 +4,11 @@ import type { Card } from '../../magic';
 import { useBaked, type Job } from './cloth/bake';
 import { crownOf } from './cloth/plants';
 import type { Dye } from './cloth/dye';
-import { Ribs, Sheet, Tree, u } from './Cloth';
-import { sizeOf } from './cut';
+import { Ground, Ribs, Sheet, Tree, u } from './Cloth';
+import { dyesOf, sizeOf } from './cut';
 import { Face } from './Face';
 import { Body } from './Figure';
-import { cluster } from './layout';
+import { cluster, layout } from './layout';
 import { Blade, Blossom, Standard } from './Signs';
 
 const known = (name: string, cost: string, colors: Card['colors'], power: number, toughness: number): Card =>
@@ -62,6 +62,11 @@ export function FightScene() {
   );
 }
 
-const DOOR = ground(1440, 900, 300, 560, 1);
-/** Behind the door: the bare cloth. */
-export const Door = () => <Sheet of={useBaked(DOOR)?.on} className="ty-door" />;
+/** The bar over the board of a match. */
+const bar = () => (innerWidth < 700 ? 44 : 40);
+
+/** Behind the door: the cloth of the match to come, dyed by both decks, so that it is woven by the time it begins. */
+export function Door({ you, foe }: { you: string; foe: string }) {
+  const l = layout(innerWidth, innerHeight - bar());
+  return <div className="ty-door" style={{ '--u': `${l.u}px` } as CSSProperties}><Ground l={l} dyes={{ you: dyesOf(you), foe: dyesOf(foe) }} /></div>;
+}

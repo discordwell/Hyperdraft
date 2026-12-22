@@ -33,6 +33,8 @@ import random
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional
 
+from src.engine import faults
+
 CAPITAL = 40
 HAND = 5
 SECOND_MORE = 2         # cards the second seat draws beyond that: going first is worth so much
@@ -102,6 +104,8 @@ class Card:
 
     def __post_init__(self) -> None:
         CARDS[self.name] = self
+        faults.spare(self, self.name, aim=(), price=self.cost, aura=(0, 0), rate=0, gives=frozenset(), use_aim=(),
+                     spring_if=False)
 
     def __reduce__(self):
         return _card, (self.name,)

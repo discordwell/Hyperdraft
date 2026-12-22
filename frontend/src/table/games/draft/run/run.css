@@ -93,6 +93,7 @@
 .dr-rest-cards { display: flex; gap: 8px; justify-content: center; } .dr-rest-cards > div { width: var(--cw); }
 .dr-rest .dr-card .t-painting { filter: saturate(.75) brightness(.97); }
 .dr-swap { grid-area: deck; place-self: end center; z-index: 5; display: flex; align-items: center; gap: 14px; margin-bottom: 14px; padding: 8px 10px 8px 14px; border-radius: 14px; background: #fff9ec; font-size: 18px; box-shadow: 0 10px 26px rgb(40 30 80 / .5); } .dr-swap > div { width: 44px; }
+.dr-prize { grid-area: deck; place-self: start end; z-index: 4; display: flex; align-items: center; gap: 10px; max-width: 300px; margin: 8px 6px 0 0; font-size: 17px; line-height: 1.15; } .dr-prize > div { flex: none; width: 38px; } .dr-prize b { display: block; }
 .dr-foe { grid-area: go; display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding-right: 34px; } .dr-foe > .dr-bust { width: 146px; align-self: stretch; } .dr-foe .dr-go { width: 138px; font-size: 25px; }
 
 /* ---- the spoils */
@@ -136,6 +137,7 @@
   .dr-deck { padding: 0 8px; grid-template-rows: 44px minmax(0, 1fr); } .dr-deck::before { inset: 2px; } .dr-deck h2 { gap: 8px; font-size: 14px; } .dr-deck h2 b { font-size: 25px; } .dr-deck h2 em { display: none; } .dr-deck h2 .t-button { min-height: 34px; padding: 0 10px; margin-left: auto; }
   .dr-rest { grid-template-rows: 24px minmax(0, 1fr); margin: 0 8px; overflow: hidden; } .dr-rest h3 { font: 600 14px/24px var(--t-font); } .dr-rest h3 b { font-size: 15px; } .dr-rest-cards { gap: 4px; }
   .dr-build-in > .dr-four { grid-area: go; justify-content: flex-start; align-items: center; gap: 4px; padding: 0 0 0 6px; } .dr-four li { grid-template-columns: auto; justify-items: center; font-size: 11px; } .dr-four li > .dr-bust { grid-row: auto; width: 40px; height: 48px; } .dr-four li:not(:has(.dr-bust)) { align-self: end; } .dr-four b { font-size: 13px; } .dr-four li b { font-size: 13px; } .dr-four strong { font-size: 14px; } .dr-four li > span:not(.dr-bust) { min-height: 14px; }
+  .dr-prize { place-self: end center; margin: 0 0 8px; padding: 6px 12px 6px 8px; border-radius: 12px; background: #fff9ec; font-size: 14px; box-shadow: 0 6px 16px rgb(40 30 80 / .4); } .dr-prize > div { width: 30px; } .dr-prize ~ .dr-swap { margin-bottom: 72px; }
   .dr-foe { padding: 0 10px 0 0; } .dr-foe > .dr-bust { display: none; } .dr-foe .dr-go { width: 96px; font-size: 18px; }
   .dr-spoils-in { grid-template-rows: 70px 46px minmax(0, 1fr) 196px; } .dr-spoils h1 { font-size: 17px; padding: 0 10px; } .dr-spread { margin: 0; overflow-y: auto; align-content: start; padding: 0 8px; } .dr-spread [data-card] { touch-action: pan-y; } .dr-spread .dr-pack-cards { gap: 8px; }
   .dr-spoils .dr-mine { grid-template: 'slices none' minmax(0, 1fr) 'slices go' 96px / minmax(0, 1fr) 100px; padding-right: 8px; } .dr-spoils .dr-mine::before { right: 110px; } .dr-spoils .dr-mine > .dr-go { margin: 0; } .dr-go[data-small] { grid-area: none; width: 70px; font-size: 14px; }

@@ -1,5 +1,5 @@
 /** Your cards in a fan: they overlap to stay inside their box, and the one you touch comes up. */
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { usePlay } from '../here';
 import type { Shown } from './compare';
 import { Thing } from './things';
@@ -16,7 +16,12 @@ export interface HandProps {
 
 export function Hand({ zone = 'you.hand', className = '', fan = 16, children }: HandProps) {
   const play = usePlay();
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement | null>(null);
+  const { bind } = play;
+  const ref = useCallback((el: HTMLDivElement | null) => {
+    box.current = el;
+    bind('hand')(el);
+  }, [bind]);
   const [size, setSize] = useState({ width: 0, card: 0 });
   useLayoutEffect(() => {
     const el = box.current;
@@ -39,7 +44,7 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, children }: 
   const reach = Math.max(0, (size.width - size.card * 1.5) / 2); // a raised card is larger: the outermost still comes up whole
   const { Face } = play.game;
   return (
-    <div ref={box} className={`t-hand ${className}`} data-hand="" role="group" aria-label="Your hand">
+    <div ref={ref} className={`t-hand ${className}`} data-hand="" role="group" aria-label="Your hand">
       <span className="t-hand-gauge" aria-hidden />
       {cards.map((c, i) => {
         const off = i - (n - 1) / 2;

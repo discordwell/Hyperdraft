@@ -13,6 +13,7 @@ from .types import (
     GameState, GameObject, ZoneType, CardType, Color,
     Event, EventType
 )
+from . import faults
 from .queries import get_types, get_colors, has_ability
 
 
@@ -210,7 +211,11 @@ class TargetFilter:
 
         # Custom filter
         if self.custom_filter is not None:
-            if not self.custom_filter(obj, state):
+            try:
+                if not self.custom_filter(obj, state):
+                    return False
+            except Exception:
+                faults.tripped(state, source.id if source else None, "target")
                 return False
 
         return True

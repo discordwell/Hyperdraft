@@ -26,7 +26,7 @@ export function Held() {
   const card = useRef<HTMLDivElement>(null);
   const source = hold?.source ?? null;
   const targets = [...asked.spots.keys()].some((s) => s.startsWith('thing:')) || (sent && play.aim?.startsWith('thing:'));
-  const from = hold?.picked.length ? el(`ghost:${source}`) ?? [...hold.picked].reverse().map(el).find((e) => e !== null) ?? null : null;
+  const from = hold?.picked.length ? el(`ghost:${source}`) ?? [...hold.picked].reverse().map(el).find((e) => e?.getClientRects().length) ?? null : null; // a place that is gone once it is chosen has no edge to start from
   const drawn = useRef(false); // what was a line stays one while its move is on the way, and nothing is asked any more
   if (!sent) drawn.current = !!source && (targets || hold!.picked.length > 0);
   const lines = !!source && drawn.current;
@@ -168,7 +168,7 @@ export function Announce() {
       {held && (
         <div className="t-announce-card" key={`${coming.n} ${held.id}`} data-card={held.id}>
           <div ref={card} className="t-announce-face">{face ? <Face id={held.id} card={face} size="large" /> : <CardBack />}</div>
-          {text && <p className="t-announce-words"><Words text={text} terms={game.terms ?? {}} /></p>}
+          {text && <p className="t-announce-words"><Words text={text} terms={game.terms ?? {}} draw={game.signs} /></p>}
         </div>
       )}
       {lines.map((spot) => (

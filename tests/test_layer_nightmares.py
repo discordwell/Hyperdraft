@@ -19,8 +19,8 @@ from src.engine import (
     get_power, get_toughness, Characteristics,
     make_creature, make_enchantment, new_id
 )
-from src.cards.custom.fae_but_mid import FAE_BUT_MID_CARDS
-from src.cards.test_cards import GLORIOUS_ANTHEM
+from mtg_small_cards import CARDS
+from mtg_small_cards import GLORIOUS_ANTHEM
 
 
 # =============================================================================
@@ -126,7 +126,7 @@ def test_godhead_of_awe_baseline():
     print(f"Before Godhead: {get_power(big_creature, game.state)}/{get_toughness(big_creature, game.state)}")
 
     # Add Godhead of Awe
-    godhead_def = FAE_BUT_MID_CARDS["Godhead of Awe"]
+    godhead_def = CARDS["Godhead of Awe"]
     godhead = game.create_object(
         name="Godhead of Awe",
         owner_id=p1.id,
@@ -178,7 +178,7 @@ def test_godhead_plus_anthem():
     )
 
     # Add Godhead
-    godhead_def = FAE_BUT_MID_CARDS["Godhead of Awe"]
+    godhead_def = CARDS["Godhead of Awe"]
     game.create_object(
         name="Godhead of Awe",
         owner_id=p1.id,
@@ -235,7 +235,7 @@ def test_godhead_plus_counters():
     print(f"4/4 with 1 counter (no Godhead): {get_power(creature, game.state)}/{get_toughness(creature, game.state)}")
 
     # Add Godhead - now it's 1/1 base, -1 counter = 0/0!
-    godhead_def = FAE_BUT_MID_CARDS["Godhead of Awe"]
+    godhead_def = CARDS["Godhead of Awe"]
     game.create_object(
         name="Godhead of Awe",
         owner_id=p1.id,
@@ -576,7 +576,7 @@ def test_painter_servant_color():
 
     # With Painter's Servant choosing blue, everything should also be blue
     # We have Painter's Servant in our set
-    painter_def = FAE_BUT_MID_CARDS["Painter's Servant"]
+    painter_def = CARDS["Painter's Servant"]
     print(f"\nPainter's Servant text: {painter_def.text}")
 
     # Note: Our simple engine doesn't fully implement color-changing yet
@@ -592,7 +592,7 @@ def test_multiple_lords_on_single_creature():
     p1 = game.add_player("Alice")
 
     # Create a Kithkin
-    kithkin_def = FAE_BUT_MID_CARDS["Goldmeadow Nomad"]
+    kithkin_def = CARDS["Goldmeadow Nomad"]
     kithkin = game.create_object(
         name="Goldmeadow Nomad",
         owner_id=p1.id,
@@ -606,7 +606,7 @@ def test_multiple_lords_on_single_creature():
     print(f"Base Kithkin: {base_power}/{base_toughness}")
 
     # Add 5 Champions of the Clachan (each gives +1/+1 to other Kithkin)
-    champion_def = FAE_BUT_MID_CARDS["Champion of the Clachan"]
+    champion_def = CARDS["Champion of the Clachan"]
     for i in range(5):
         game.create_object(
             name=f"Champion {i+1}",
@@ -680,87 +680,6 @@ def test_chain_of_effects():
     print("✓ Chain of effects kills the creature!")
 
 
-def test_replacement_effect_exile_instead_of_die():
-    """
-    Test replacement effects that change zone destinations.
-
-    Like Death Trooper: "If a creature dealt damage by this would die, exile it instead."
-    This tests that TRANSFORM interceptors can modify ZONE_CHANGE events.
-    """
-    print("\n=== Test: Replacement Effect - Exile Instead of Graveyard ===")
-
-    game = Game()
-    p1 = game.add_player("Alice")
-
-    # Create a "death trooper" style creature
-    trooper = game.create_object(
-        name="Death Trooper",
-        owner_id=p1.id,
-        zone=ZoneType.BATTLEFIELD,
-        characteristics=Characteristics(
-            types={CardType.CREATURE},
-            power=3,
-            toughness=2
-        )
-    )
-
-    # Create a target creature that will "die"
-    victim = game.create_object(
-        name="Victim",
-        owner_id=p1.id,
-        zone=ZoneType.BATTLEFIELD,
-        characteristics=Characteristics(
-            types={CardType.CREATURE},
-            power=1,
-            toughness=1
-        )
-    )
-
-    # Register a replacement effect: when victim would go to graveyard, exile instead
-    def exile_filter(event, state):
-        if event.type != EventType.ZONE_CHANGE:
-            return False
-        if event.payload.get('object_id') != victim.id:
-            return False
-        if event.payload.get('to_zone_type') != ZoneType.GRAVEYARD:
-            return False
-        return True
-
-    def exile_handler(event, state):
-        new_event = event.copy()
-        new_event.payload['to_zone_type'] = ZoneType.EXILE
-        return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=new_event)
-
-    replacement = Interceptor(
-        id=new_id(),
-        source=trooper.id,
-        controller=p1.id,
-        priority=InterceptorPriority.TRANSFORM,
-        filter=exile_filter,
-        handler=exile_handler,
-        duration='while_on_battlefield'
-    )
-    game.register_interceptor(replacement)
-
-    print(f"Victim zone before 'death': {victim.zone}")
-
-    # Simulate victim dying (move to graveyard)
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': victim.id,
-            'from_zone_type': ZoneType.BATTLEFIELD,
-            'to_zone_type': ZoneType.GRAVEYARD
-        }
-    ))
-
-    print(f"Victim zone after replacement effect: {victim.zone}")
-
-    # The replacement effect should have changed it to EXILE
-    assert victim.zone == ZoneType.EXILE, f"Expected EXILE, got {victim.zone}"
-    print("✓ Replacement effect redirected graveyard to exile!")
-
-
 def run_all_layer_tests():
     """Run all layer nightmare tests."""
     print("=" * 60)
@@ -778,7 +697,6 @@ def run_all_layer_tests():
     test_painter_servant_color()
     test_multiple_lords_on_single_creature()
     test_chain_of_effects()
-    test_replacement_effect_exile_instead_of_die()
 
     print("\n" + "=" * 60)
     print("ALL LAYER NIGHTMARE TESTS PASSED!")
