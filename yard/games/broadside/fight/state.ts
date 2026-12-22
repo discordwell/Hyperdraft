@@ -4,7 +4,7 @@ import type { Side } from "./geo.ts";
 import type { CardInDeck, Held, Rules, Use } from "../rules/types.ts";
 
 /** A card in a side. `c` is its uid; `g` the bumper it has left; `w` the turns it has waited; `old` was there before this turn. */
-export type Load = { readonly c: string; g?: number; w?: number; old?: 1; /** It honked this turn. */ f?: 1; /** It has hooked a ship this turn. */ tow?: 1; /** It has turned a ship this turn. */ spin?: 1 };
+export type Load = { readonly c: string; g?: number; w?: number; old?: 1; /** It honked this turn. */ f?: 1; /** It has hooked a ship this turn. */ tow?: 1; /** It has turned a ship this turn. */ spin?: 1; /** It stays loaded though it honked this turn. */ keep?: 1 };
 
 /** One gun of a driver. `touch`: what it does by driving into you; `round`: to everything near it, once it stands. */
 export type Gun = { readonly side: Side | "touch" | "round"; readonly reach?: number; readonly hit: number };
@@ -110,12 +110,16 @@ export type Fight = {
   /** The course drawn: length, bend, and how far she swings at its end. */
   plan: { len: number; turn: number; swing: number };
   /** What went to the wheel this turn; `n` counts the cards. */
-  helm: { turn: number; thrust: number; n: number; skid: 0 | 1; back: 0 | 1; /** No bend at all. */ straight?: 1; /** The cards, in the order they went. */ went: string[] };
+  helm: { turn: number; thrust: number; n: number; skid: 0 | 1; back: 0 | 1; /** No bend at all. */ straight?: 1; /** How often every driver's way was halved. */ zone?: number; /** The cards, in the order they went. */ went: string[] };
   ports: Record<Side, Load[]>;
   /** What every honk does more, this fight. */
   drill: number;
   /** What every crash does more for each space, this fight. */
   pile: number;
+  /** How much of that ends with this turn. */
+  fade: number;
+  /** The ships wrecked this fight. */
+  wrecks: number;
   /** How often you have passed a ship, this fight. */
   passes: number;
   /** What the bumpers stopped, kept for the next honk. */
@@ -157,7 +161,10 @@ export type Ev = {
   readonly to?: string;
   readonly from?: string;
   readonly id?: string;
-  readonly side?: Gun["side"] | "all";
+  /** The side it came from, of whoever did it. */
+  readonly side?: Gun["side"];
+  /** The side of `to` that cannot honk now. */
+  readonly quiet?: Side | "all";
   readonly card?: string;
   readonly dmg?: number;
   readonly hp?: number;
