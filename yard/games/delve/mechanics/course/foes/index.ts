@@ -58,6 +58,16 @@ function orderOf(es: EncSim, e: EnemyState): string {
   return (actions.find((m) => m.id === id) ?? actions[0]).name;
 }
 
+/** Whether a foe's move shows in the dark: what it does to Wren's own things is never hidden (rule light.hall). */
+export function seenInDark(es: EncSim, c: CourseState, uid: FoeRef): boolean {
+  const e = enemyByUid(es, uid as EnemyUid);
+  const foe = FOES[c.foes?.[uid]?.ask ?? ""];
+  if (e === null || foe === undefined || e.intent === null) return false;
+  const { opener, then } = patternOf(es, e);
+  const order = [...opener, ...(then.kind === "cycle" ? then.order : then.options.map((o) => o.action))];
+  return foe.seen === true || !order.includes(e.intent.action);
+}
+
 /** Says what a foe does to something of Wren's: the one event of every sign. */
 function say(es: EncSim, sign: FoeSign): void {
   const { on } = sign;

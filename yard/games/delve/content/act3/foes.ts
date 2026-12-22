@@ -27,7 +27,7 @@
 // noise level (the noise module's `hpPerLevel` and `hitPerLevel`), so the kind it grows from sets what a long fight meets
 // (ask A3-arrivals-long, Act 3's part). The King's fight wakes Hall Miners, who leave with him.
 
-import type { ActionDef, Difficulty, EnemyDef, EnemyId, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, Difficulty, EnemyDef, EnemyId, EnemySlot, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { CourseFoeData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
@@ -73,6 +73,8 @@ type Foe = {
   readonly moves: readonly Move[];
   /** Moves its own rule makes (mechanics/course/foes), never in its order. */
   readonly asides?: readonly Move[];
+  /** Of its kind who come in together, each opens one move further on in its order. */
+  readonly opensApart?: true;
   /** Odds for a foe that picks at random, one a move; absent: it cycles. */
   readonly weights?: readonly number[];
   /** A move made once, before the cycle starts. */
@@ -112,6 +114,7 @@ const FOES = {
     name: "King's Miner", hp: [90, 100], role: "regular", acts: [2, 3],
     moves: [move("Strike", "fist", hit([14, 20])), move("Two Blows", "fist", hit([8, 12], 2)), move("Close Ranks", null, guard(12), rise([0, 2]))],
     asides: [move("Pick", "fist", hit(MINERS_PICK.from))],
+    opensApart: true,
   },
   tender: {
     name: "Mender", hp: [180, 200], role: "regular",
@@ -177,6 +180,14 @@ export const ACT3_FOE_KEYS = Object.keys(FOES) as Act3Key[];
 /** An Act 3 foe's content id: `delve_<key>`, as foes.ts names every foe. */
 export const act3FoeId = (key: Act3Key): EnemyId => enemyId(`delve_${key}`);
 
+/** The foes of one wave, front first, each on the move it opens on. */
+export function act3Slots(keys: readonly Act3Key[]): readonly EnemySlot[] {
+  return keys.map((key, i) => {
+    const f: Foe = FOES[key];
+    const nth = keys.slice(0, i).filter((k) => k === key).length % f.moves.length;
+    return { enemy: act3FoeId(key), cast: null, ownStep: null, ...(f.opensApart !== true || nth === 0 ? {} : { opensOn: actionId(`${key}_${nth + 1}`) }) };
+  });
+}
 
 function ops(parts: readonly Part[], on: Difficulty): Op[] {
   return parts.flatMap((p): Op[] => {

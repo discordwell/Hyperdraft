@@ -68,6 +68,8 @@ export type Foe = {
   readonly says: (hard: boolean) => string;
   /** The rest of its rule, for its wiki page: what counts and what does not. */
   readonly more?: readonly string[];
+  /** Its moves show in the dark too, since each is a mark on her own things. A move that is none of its order's (content `asides`) shows without this. */
+  readonly seen?: true;
   /** It comes in: as the fight opens, with a wave, by a call, or got up again. */
   readonly enters?: (x: FoeCtx) => void;
   /** Wren's turn starts, before she draws: the course is as long as it will be and nothing is laid yet. */

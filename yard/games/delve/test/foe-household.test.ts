@@ -2,10 +2,14 @@
 // strikes you in your Work, and what raises your cards raises it." Each turn is played as it was shown (`asShown`).
 
 import { describe, expect, it } from "vitest";
-import { changeStacks } from "../../../packages/core/src/index.ts";
+import type { GameState } from "../../../packages/core/src/index.ts";
+import { changeStacks, observe } from "../../../packages/core/src/index.ts";
+import { encounterState } from "../../../packages/sim/src/index.ts";
+import { act3FightId } from "../content/act3/fights.ts";
 import { RISE } from "../content/statuses.ts";
 import { game } from "../content/index.ts";
 import { rowView } from "../mechanics/course/data.ts";
+import { kindId } from "../mechanics/course/kinds.ts";
 import { courseIn, edit, read } from "./helpers/course-fixture.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, press, stateOfFoe } from "./helpers/foe-fight.ts";
@@ -94,5 +98,17 @@ describe("the King's Miner lays his pick on her course", () => {
     const f = fight([]);
     const old = edit(f.s, (_es, c) => void delete c.foes, game);
     expect(stateOfFoe(press({ ...f, s: old }).next, f.foes[0]!)?.at).toBe(2);
+  });
+
+  it("three who come in together open one move further on each, and in the dark his pick shows and the moves of the two behind him do not", () => {
+    const s = encounterState(game, { caseId: act3FightId(15), difficulty: "hard", soured: false, deck: [{ card: kindId("lamp"), upgraded: false }], relics: [], flags: [], hp: 70 }, 7);
+    const line = (x: GameState) => {
+      const o = observe(game, x).screen;
+      if (o.view !== "encounter") throw new Error("the fight is over");
+      return o.enemies.map((e) => [e.intentHidden === true ? null : e.intent?.name, e.moves?.instead ?? null, e.moves?.next]);
+    };
+    expect(line(s)).toEqual([["Pick", "Pick", undefined], [null, null, 1], [null, null, 2]]);
+    const lit = press({ ...fight(["lamp"], { foes: [MINER, MINER, MINER] }), s }).next;
+    expect(line(lit)).toEqual([["Pick", "Pick", undefined], ["Close Ranks", null, 2], ["Strike", null, 0]]);
   });
 });

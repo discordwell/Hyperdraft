@@ -16,6 +16,7 @@ export const hound: Foe = {
     "It bites just before that block fires, with a card on it or none. Your Guard so far meets the bite, then the walls standing by then.",
     "The bite is its move for the turn. Felled or stilled before the Work comes to its block, it does not bite.",
   ],
+  seen: true,
   enters: (x) => {
     const taken = new Set(Object.values(x.c.foes ?? {}).flatMap((m) => (m.ask === x.me.ask && m.at !== undefined ? [m.at] : [])));
     const at = (x.written ? [...FIRST, ...BROUGHT] : BROUGHT).find((b) => b < x.c.len && !taken.has(b));
