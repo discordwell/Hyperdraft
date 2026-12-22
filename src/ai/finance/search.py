@@ -24,7 +24,6 @@ class Level:
     answers: int        # lines looked at again after the other seat's turn (0: none)
     answer_nodes: int   # positions looked at in that turn
     worlds: int         # deals of the hidden cards the answers are read in
-    ahead: int = 1      # turns played on after one's own: the other seat's answer, one's own next, ...
     finals: int = 0     # the best lines that are then played on to the end of the match (0: none) ...
     matches: int = 0    # ... and how often each of the last two is
 
@@ -226,14 +225,12 @@ def _ended(f: Floor, seat: int, w: Weights) -> float:
 
 
 def answered(f: Floor, seat: int, level: Level, w: Weights = WEIGHTS) -> float:
-    """What ``f`` is worth to ``seat`` once it has ended its turn and the next ``level.ahead`` turns are played."""
+    """What ``f`` is worth to ``seat`` once it has ended its turn and the other seat has had its best."""
     g = f.copy()
     C.apply(g, ("end",))
-    quick = Level(width=3, nodes=level.answer_nodes, answers=0, answer_nodes=0, worlds=1)
-    for _ in range(level.ahead):
-        if g.winner is not None:
-            break
-        g = plan(g, g.active, quick, w)[0].floor.copy()
+    if g.winner is None:
+        quick = Level(width=3, nodes=level.answer_nodes, answers=0, answer_nodes=0, worlds=1)
+        g = plan(g, 1 - seat, quick, w)[0].floor.copy()
         if g.winner is None:
             C.apply(g, ("end",))
     return worth(g, seat, w)
