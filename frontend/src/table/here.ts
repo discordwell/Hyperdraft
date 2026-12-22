@@ -20,6 +20,8 @@ export interface Look {
   id: string;
   /** It stays until sent away, and its words can be hovered. */
   pinned: boolean;
+  /** What it stands beside. Default: the thing of this id. */
+  at?: HTMLElement;
 }
 
 export interface Note {
@@ -66,7 +68,7 @@ export interface Play<B extends Board = Board> {
   rest: (move: Move | null) => void;
   drop: () => void;
   note: (words: string, at?: string | null) => void;
-  look: (id: string | null, pinned?: boolean) => void;
+  look: (id: string | null, pinned?: boolean, at?: HTMLElement) => void;
 
   /** A ref for the element that stands for a key: "thing:<id>", "place:<name>", "stat:<path>", "zone:<path>". */
   bind: (key: string) => (el: HTMLElement | null) => void;

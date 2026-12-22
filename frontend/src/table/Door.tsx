@@ -1,13 +1,16 @@
 /** `/draft/<game>`: a game's door. The even first match is picked already, so one press plays; any two decks can be. */
-import { useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { DRAFT, playOf } from '../routes';
+import { isOldGame } from '../shelf/openMatch';
 import { table as server } from './api';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
-import { leftMatches } from './memory';
+import { keepPicked, lastPicked, leftMatches } from './memory';
 import type { GameModule } from './module';
 import type { Deck, GameOnTable, Level, Who } from './types';
 import { Painting } from './kit/face';
+
+const OldDoor = lazy(() => import('../shelf/OldDoor'));
 
 const WORDS: Record<Level, string> = { regular: 'Regular', hard: 'Hard' };
 
@@ -25,19 +28,26 @@ export default function DoorPage() {
   if (games === 'failed' || loaded.state === 'failed') {
     return <Plain title="The server does not answer."><button type="button" className="t-button t-main" onClick={() => location.reload()}>Try again</button></Plain>;
   }
-  if (loaded.state === 'none') return <Navigate to={DRAFT} replace />;
   if (loaded.state === 'loading' || games === null) return <Waiting />;
   const served = games.find((g) => g.id === id);
-  if (!served) return <Navigate to={DRAFT} replace />;
+  if (loaded.state === 'none' || !served) {
+    return isOldGame(id) ? <Suspense fallback={<Waiting />}><OldDoor key={id} id={id} /></Suspense> : <Navigate to={DRAFT} replace />;
+  }
   return <Dressed game={loaded.game} page="door"><Door key={id} game={loaded.game} served={served} /></Dressed>;
 }
 
 function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   const go = useNavigate();
-  const [you, setYou] = useState(served.first.you);
-  const [foe, setFoe] = useState(served.first.foe);
-  const [level, setLevel] = useState<Level>('regular');
-  const [guest, setGuest] = useState<Who | null>(null);
+  const [was] = useState(() => {
+    const last = lastPicked(game.id);
+    const there = (deck: string) => served.decks.some((d) => d.id === deck);
+    return last && there(last.you) && there(last.foe) ? last : { ...served.first, level: last?.level ?? 'regular' };
+  });
+  const [you, setYou] = useState(was.you);
+  const [foe, setFoe] = useState(was.foe);
+  const [level, setLevel] = useState<Level>(was.level);
+  const [asked] = useSearchParams(); // the shelf's "Hook it up" comes with ?guest=foe
+  const [guest, setGuest] = useState<Who | null>(asked.get('guest') === 'foe' ? 'foe' : null);
   const [state, setState] = useState<'ready' | 'busy' | 'failed'>('ready');
   const left = leftMatches()[game.id];
   const decks = useMemo(() => new Map(served.decks.map((d) => [d.id, d])), [served]);
@@ -54,6 +64,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   };
   const play = () => {
     setState('busy');
+    keepPicked(game.id, { you, foe, level });
     server.open({ game: game.id, deck: you, foe_deck: foe, level, guest: guest ?? undefined }).then((page) => go(playOf(page.id)), () => setState('failed'));
   };
   const { Picture, DoorTop } = game;

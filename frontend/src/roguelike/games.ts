@@ -1,6 +1,6 @@
 /**
  * The roguelike shelf: every YARD game the site serves, read from `/roguelike/games.json`, which the site's build
- * writes from the games' release pins (scripts/roguelike/build-yard.sh; docs/yard/site/DESIGN.md 3). The front door
+ * writes from the games' release pins (scripts/roguelike/build-yard.sh; docs/yard/site/DESIGN.md 3). The shelf
  * (`/`) draws this list first, so a game lands on the shelf when its build does, and nothing here names one.
  */
 import { useEffect, useState } from 'react';
@@ -68,6 +68,3 @@ export function useShelf(): Shelf {
   }, []);
   return shelf;
 }
-
-/** "Regular · Hard". */
-export const difficultiesLine = (g: ShelfGame): string => g.difficulties.map((d) => d.charAt(0).toUpperCase() + d.slice(1)).join(' · ');

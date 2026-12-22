@@ -106,7 +106,7 @@ def play_on(world: Duel, seat: int, move: Move, luck: int, ahead: int) -> float:
     return sense.worth(n, seat)
 
 
-HARD = Mind(tries=600, ahead=4)
+HARD = Mind(tries=1200, ahead=2)
 REGULAR = Mind(tries=60, ahead=2, worlds=2)
 CEILING = {HARD: 3.0, REGULAR: 1.0}  # seconds, when a person waits
 
