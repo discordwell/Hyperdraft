@@ -463,9 +463,8 @@ function unfed({ body, moves }: Rig) {
     tooth(maw, [14, 26.4 * c, 23.6 * s], [22, 26.4 * deep * c, 23.6 * deep * s], 3, p.foam, 3)
   }
   flesh(head, bone, [[-16, -3, 0, 6, 10], [-5, 5, 0, 10, 17], [9, 11, 0, 9.4, 21], [22, 11.4, 0, 6.6, 19], [31, 8, 0, 3.6, 13], [34, 6.6, 0, .1]], old, 14)
-  head.oval(old, 11, 9, 17.4, 9.4, 8.4, 3.4)
-  head.oval(dark, 11, 9, 18.4, 7.8, 6.9, 3, 0, 1)
-  eye(head, 11.4, 8.6, 20, 3.8, p.heat)
+  head.oval(dark, 11, 9.4, 17.4, 8, 7.2, 6.2, 0, 1)
+  eye(head, 11.8, 9.2, 22.4, 4, p.heat)
   const feelers = [1, -1].map(s => {
     const feeler = head.joint(26, 12, s * 9)
     feeler.tube(old, plump([[-3, -1, 0, 2.4], [8, 9, 0, 2.1], [22, 13, s * 2, 1.7], [38, 5, s * 5, .2]], 9), 0, undefined, 1)
@@ -498,6 +497,8 @@ function unfed({ body, moves }: Rig) {
     body.rotation.set(.1, -.56 + .12 * strike, .02 * breath + .12 * coil - .06 * strike + .2 * recoil - .3 * sink)
     body.scale.set(1, 1 + .02 * pant, 1)
     body.position.x += 6 * strike - 60 * leave
+    // The still pictures lay the ink at a fixed depth: the whole of it stands before that.
+    body.position.z = 24
   })
 }
 
@@ -542,6 +543,7 @@ function littleLight({ body, moves }: Rig) {
     body.rotation.set(.04, -.3 + .1 * strike, .06 * sin(t * 2.2 - .7) * live + .2 * coil - .1 * strike + .5 * recoil)
     body.scale.set(1 + .08 * strike, 1 - .04 * strike, 1)
     body.position.x -= 60 * leave
+    body.position.z = 24
   })
 }
 
@@ -630,7 +632,7 @@ function longLegs({ body, moves }: Rig) {
     }
     body.rotation.set(.12, -.2, -.02 * strike + .04 * recoil)
     body.scale.set(1, 1, 1)
-    body.position.set(-60 * leave, 0, 0)
+    body.position.set(-60 * leave, 0, 24)
   })
 }
 
