@@ -489,6 +489,8 @@ export type EnemySlot = {
   readonly ifFlag?: FlagId;
   /** It stands there from the start but sits out the enemies' first turn, as one just in does (rule 54). The first wave's only. */
   readonly late?: true;
+  /** The move of its order it opens on (delve, 2026-12-22: of three alike that come in together each opens on another); absent, the first. */
+  readonly opensOn?: ActionId;
 };
 
 export type CaseTier = "normal" | "elite" | "boss";

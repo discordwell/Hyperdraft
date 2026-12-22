@@ -330,6 +330,9 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
   /** The move a foe's plate lists first: its opener's first, then its cycle's. */
   const firstMove = (p: PatternDef) => p.opener[0] ?? (p.then.kind === "cycle" ? p.then.order[0] : null);
 
+  /** The move further on that a foe of a fight's first wave opens on, as Miners who come in together do; undefined for the rest. */
+  const opensOn = (g: Game, id: string, i: number) => g.content.cases[id as keyof typeof g.content.cases]!.enemies[i]?.opensOn;
+
   /**
    * Every foe of the game's fights, at each fight's start, whose pattern repeats (a cycle): the ones that do not open on
    * the first move their plate lists, by fight and kind. Empty when every one opens on its first.
@@ -338,10 +341,15 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
     const off: string[] = [];
     for (const id of Object.keys(g.content.cases)) {
       const s = opening(g, id);
-      for (const e of read(s, g).enc.enemies) {
+      read(s, g).enc.enemies.forEach((e, i) => {
         const p = g.content.enemies[e.enemy]!.pattern;
-        if (p.then.kind === "cycle" && e.intent?.action !== firstMove(p)) off.push(`${id}: ${e.enemy} opens on ${e.intent?.action}`);
-      }
+        if (p.then.kind !== "cycle") return;
+        const order = [...p.opener, ...p.then.order];
+        const first = opensOn(g, id, i) ?? firstMove(p);
+        const shows = e.intent!.action;
+        // A move that is none of its order's (the Miner's pick) stands over it, and the order runs on under it.
+        if (e.cursor.taken !== order.indexOf(first!) + 1 || (order.includes(shows) && shows !== first)) off.push(`${id}: ${e.enemy} opens on ${shows}`);
+      });
     }
     return off;
   }
@@ -361,7 +369,8 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
    * The text game's half: in each of the Old Country's fights at its start, unlit and with a Lampstone standing beside
    * the course, each foe's line is followed by its moves in the content's order. LN94 (2026-12-11, the maintainer; ask
    * T5-moves-first-turn): a foe that repeats its moves has its first marked next before it has moved, unread or not,
-   * since it opens on that move whatever the dark hides (the content's `firstMoveShown`); once it has moved unread,
+   * since it opens on that move whatever the dark hides (the content's `firstMoveShown`), and of Miners who come in
+   * together the second has its second marked (`opensOn`); once it has moved unread,
    * none is marked. A foe that picks says so and has none marked. Returns what is wrong, by fight and foe; empty when
    * every line is right.
    */
@@ -379,8 +388,10 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
         // A4 (2026-12-18): a foe called in on the foes' turn (the Horn Hall's miner) has not moved yet, so its first is next.
         const there = new Set(read(s, g).enc.enemies.map((e) => e.uid));
         if (lines.length !== foes.length) wrong.push(`${f.name}, ${when}: ${lines.length} lines of moves for ${foes.length} foes`);
+        const seen = view(x, g).enemies;
         foes.forEach((e, i) => {
           const line = lines[i] ?? "";
+          const at = when === "unlit, moved" ? e.cursor.taken - 1 : (e.cursor.from ?? 0);
           const p = g.content.enemies[e.enemy]!.pattern;
           const name = (id: string) => p.actions.find((a) => a.id === id)!.name;
           const order = [...p.opener, ...(p.then.kind === "cycle" ? p.then.order : p.then.options.map((o) => o.action))].map(name);
@@ -388,9 +399,11 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
             inOrder(line, order) &&
             (p.then.kind === "pick"
               ? line.includes("picks at random") && !line.includes("(next)")
-              : when === "unlit, moved" && there.has(e.uid)
-                ? line.includes("which is next is not seen") && !line.includes("(next)")
-                : line.includes(`${order[0]} (next)`) && !line.includes("which is next is not seen"));
+              : !order.includes(name(e.intent!.action))
+                ? line.includes(`this turn ${name(e.intent!.action)} instead`) && !line.includes("(next)")
+                : when === "unlit, moved" && there.has(e.uid) && seen[i]!.intentHidden === true
+                  ? line.includes("which is next is not seen") && !line.includes("(next)")
+                  : line.includes(`${order[at % order.length]} (next)`) && !line.includes("which is next is not seen"));
           if (!right) wrong.push(`${f.name}, ${when}, ${e.enemy}: "${line}"`);
         });
       }
@@ -402,7 +415,7 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
   // the lost move.
   it("promise 27: the rule is the course's, in 2.11's words", () => {
     expect(course.rules.find((r) => r.id === "light.order")?.text).toBe(
-      "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. A foe that loses a move skips it, and its order runs on from the move after.",
+      "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Of King's Miners who come in together, the second opens on the second of his moves and the third on the third. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them.",
     );
   });
 
@@ -426,7 +439,7 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
     expect(offFirst(pack)).toEqual([]);
   });
 
-  it("promise 27: in the Old Country with no light every intent is unread, and each foe's pattern lists its moves in the content's order, lit or not", () => {
+  it("promise 27: in the Old Country with no light every intent is unread but what a foe does on the course or to a light, and each foe's pattern lists its moves in the content's order, lit or not", () => {
     const hall = hallFights();
     expect(hall.length).toBeGreaterThan(0);
     for (const f of hall) {
@@ -434,7 +447,10 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
       // The Lampstone stands beside the course, as after the Work it is laid.
       const lit = edit(s, (es, c) => raise(es, c, deckOf(s, "lamp")[0]!, -1, { width: 0 }), pack);
       const shown = (x: GameState) => view(x, pack).enemies.map((e) => e.intentHidden === true);
-      expect([f.name, shown(s)]).toEqual([f.name, shown(s).map(() => true)]);
+      // 2026-12-22: the front Miner's pick lies on the course, a Hound bites at its block.
+      const kinds = read(s, pack).enc.enemies.map((e) => (e.enemy as string).replace("delve_", ""));
+      const marks = kinds.map((k, i) => (k === "household" ? kinds.indexOf(k) === i : k === "hound"));
+      expect([f.name, shown(s)]).toEqual([f.name, marks.map((m) => !m)]);
       expect([f.name, shown(lit)]).toEqual([f.name, shown(s).map(() => false)]);
       for (const e of read(s, pack).enc.enemies) {
         const p = pack.content.enemies[e.enemy]!.pattern;

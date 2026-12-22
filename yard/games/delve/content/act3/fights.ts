@@ -28,7 +28,7 @@ import type { Piece } from "../kit.ts";
 import { KIT, gives } from "../kit.ts";
 import { bossOpening } from "../told.ts";
 import type { Act3Key } from "./foes.ts";
-import { KING, act3FoeId } from "./foes.ts";
+import { KING, act3FoeId, act3Slots } from "./foes.ts";
 import { ACT3_SCENES } from "./scenes.ts";
 
 /** The act's place name, as fights.ts `PLACE_NAMES.hall` says it: a fight's scene and the act's title. */
@@ -128,18 +128,16 @@ function openingOf(f: Act3Fight): Line {
   return said(o);
 }
 
-const slot = (key: Act3Key): EnemySlot => ({ enemy: act3FoeId(key), cast: null, ownStep: null });
-
 function caseOf(f: Act3Fight): CaseDef {
   const id = act3FightId(f.n);
   // The sack's stolen light shows every foe in the King's fight (kit.ts `KIT_FLAGS`; the course's `litWhen`).
   const course: CourseCaseData = f.kind === "boss" ? { place: "hall", litWhen: KIT.colour } : { place: "hall" };
   const noise: NoiseCaseData = { sends: act3FoeId(f.kind === "boss" ? HALL_SENDS.king : HALL_SENDS.plain) };
-  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: f.then.map(slot) as [EnemySlot, ...EnemySlot[]], turn: null }];
+  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: null }];
   return {
     id, name: f.name, act: 3, tier: f.kind, street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
-    opening: openingOf(f), people: [], enemies: f.foes.map(slot), waves,
+    opening: openingOf(f), people: [], enemies: act3Slots(f.foes), waves,
     scene: { name: ACT3_PLACE_NAME, pattern: null },
     beats: [],
     optional: null, rival: null,

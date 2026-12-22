@@ -266,7 +266,7 @@
     {
       "id": "light.hall",
       "by": "course",
-      "text": "In the Old Country the starlight is too dim to read a move by: no foe's intent shows until a light stands.",
+      "text": "In the Old Country the starlight is too dim to read a move by: no foe's intent shows until a light stands. What a foe does on the course, or to a light, shows all the same.",
       "kind": "behaviour",
       "examples": [
         "hall-dark"
@@ -275,7 +275,7 @@
     {
       "id": "light.order",
       "by": "course",
-      "text": "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. A foe that loses a move skips it, and its order runs on from the move after.",
+      "text": "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Of King's Miners who come in together, the second opens on the second of his moves and the third on the third. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them.",
       "kind": "exact",
       "examples": [
         "moves-order",

@@ -9,8 +9,12 @@ import type { Foe, FoeCtx } from "./foe.ts";
 /** What one of its six coils holds, Regular and Hard: a sixth of its health in content/act2/foes.ts. */
 export const COIL = [30, 40] as const;
 
-/** Its own words about a card: the health it may be taken down to (`end`), what it has taken so far (`took`), and whether the coil's end has been said (`said`). */
-const word = (k: "end" | "took" | "said", card: number): string => `${k}${card}`;
+/** What it holds of each card this Work, by uid: the health the card may take it down to, what the card has taken, and whether its coming to that end has been said. */
+type Struck = { readonly end: number; readonly took: number; readonly said: boolean };
+const struck = (x: FoeCtx, card: number): Struck | undefined => x.me.own?.[card] as Struck | undefined;
+const keep = (x: FoeCtx, card: number, now: Struck): void => {
+  x.me.own = { ...x.me.own, [card]: now };
+};
 
 /** Each card's count begins anew: as Wren's turn starts, and as the foes act, for what a wall strikes back (the design's rule 7). */
 const afresh = (x: FoeCtx): void => {
@@ -18,10 +22,9 @@ const afresh = (x: FoeCtx): void => {
 };
 
 /** Says once that a card has come to the end of a coil, with all it takes. */
-function ends(x: FoeCtx, card: number, took: number): void {
-  if (x.me.own?.[word("said", card)] !== undefined) return;
-  x.me.own = { ...x.me.own, [word("said", card)]: 1 };
-  x.sign("cap", { card }, took);
+function ends(x: FoeCtx, card: number, by: Struck): void {
+  if (!by.said) x.sign("cap", { card }, by.took);
+  keep(x, card, { ...by, said: true });
 }
 
 export const serpent: Foe = {
@@ -35,16 +38,16 @@ export const serpent: Foe = {
   readies: afresh,
   counted: afresh,
   most: (x, hit) => {
-    const e = enemyByUid(x.es, x.foe as EnemyUid)!;
+    const { hp, block } = enemyByUid(x.es, x.foe as EnemyUid)!;
     const size = COIL[x.hard ? 1 : 0];
-    const end = x.me.own?.[word("end", hit.card)] ?? Math.floor((e.hp - 1) / size) * size;
-    x.me.own = { ...x.me.own, [word("end", hit.card)]: end };
-    if (e.hp <= end) ends(x, hit.card, x.me.own[word("took", hit.card)] ?? 0);
-    return Math.max(0, e.hp - end) + (e.hp <= end ? 0 : e.block);
+    const by = struck(x, hit.card) ?? { end: Math.floor((hp - 1) / size) * size, took: 0, said: false };
+    if (hp <= by.end) return ends(x, hit.card, by), 0;
+    keep(x, hit.card, by);
+    return hp - by.end + block;
   },
   landed: (x, hit, dealt, tally) => {
-    const took = harmOf(tally, hit.card, x.foe);
-    x.me.own = { ...x.me.own, [word("took", hit.card)]: took };
-    if (dealt.amount > dealt.lost + (dealt.guard ?? 0)) ends(x, hit.card, took);
+    const by = { ...struck(x, hit.card)!, took: harmOf(tally, hit.card, x.foe) };
+    if (dealt.amount > dealt.lost + (dealt.guard ?? 0)) ends(x, hit.card, by);
+    else keep(x, hit.card, by);
   },
 };

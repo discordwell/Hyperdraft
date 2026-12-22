@@ -281,7 +281,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "next-move": {
     says: "fact",
-    shows: "every foe of the pack at the front: one that repeats its moves makes them in its order twice round in two runs, cards laid or not; one that picks makes only the moves it lists, in another order in another run; a night thing that shies from a light makes the move after the one it lost",
+    shows: "every foe of the pack at the front: one that repeats its moves makes them in its order twice round in two runs, cards laid or not; the front Miner uses his pick instead, and the one behind him makes his in order; one that picks makes only the moves it lists, in another order in another run; a night thing that shies from a light makes the move after the one it lost",
     play: () => {
       const foes = Object.values(game.content.enemies) as EnemyDef[];
       const named = (d: EnemyDef, id: string): string => d.pattern.actions.find((a) => a.id === id)!.name;
@@ -301,13 +301,23 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         const runs = [moves(d, 1), moves(d, 2, ["wedge@1 pick@2", "pick@3", ""])];
         if (d.pattern.then.kind === "cycle") {
           const order = orderOf(d).slice(0, TURNS);
-          for (const run of runs) expect(run.slice(0, order.length), d.name).toEqual(order);
+          // A move of its own that its order does not hold stands in the order's place.
+          const own = d.pattern.actions.map((a) => a.name).filter((n) => !order.includes(n));
+          for (const run of runs) expect(run.slice(0, order.length).map((m, i) => (own.includes(m!) ? order[i] : m)), d.name).toEqual(order);
         } else {
           const listed = d.pattern.then.options.map((o) => named(d, o.action));
           for (const run of runs) for (const move of run) expect(listed, d.name).toContain(move);
           expect(runs[0], d.name).not.toEqual(runs[1]);
         }
       }
+      const miner = foes.find((d) => d.name === "King's Miner")!;
+      const two = fight(["brace"], { place: "salt", foes: [{ ...miner, hp: 90_000 }, { ...miner, hp: 90_000 }], hp: 90_000 });
+      const seen = orderOf(miner).map(() => {
+        const now = [two.next(0), two.next(1)];
+        two.work("");
+        return now;
+      });
+      expect(seen).toEqual(orderOf(miner).map((move) => ["Pick", move]));
       const shy = foes.find((d) => d.pattern.then.kind === "cycle" && (d.mech?.[COURSE] as CourseFoeData | undefined)?.night === true)!;
       const behind = fight(["lamp"], { foes: [IDLE, { ...shy, hp: 90_000 }] });
       expect(behind.next(1)).toBeNull();

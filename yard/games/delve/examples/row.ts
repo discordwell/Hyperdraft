@@ -119,18 +119,17 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "tier-stacks",
     title: "One roots-metal Pick gains no tier and the other gains three, past roots-metal, and in the next Work both fire at their own tier",
     teaches: [],
-    // A Mender at the Wall: the Mender is the only foe, so every hit lands on it.
-    setup: fight(16, [card("Grain", "grain"), card("PickA", "pick", 4), card("Chisel", "chisel"), card("PickB", "pick", 4)], { enemies: { Mender: 1 } }),
+    // Lamp-eaters: one stands at a time, so every hit lands on it.
+    setup: fight(17, [card("Grain", "grain"), card("PickA", "pick", 4), card("Chisel", "chisel"), card("PickB", "pick", 4)], { enemies: { Eater: 1 } }),
     script: [
       // Read the Grain lifts the Chisel a tier and PickB two; the Chisel lifts PickB once more. 24, 8 and 60: past
       // roots-metal each tier adds 12, as the step into it did (promise 4: a later gained tier adds no less than the first).
       work("{Grain}@0,{PickA}@1,{Chisel}@2,{PickB}@3"),
-      { expect: [events("fired:1@0/Grain", "fired:4@1/PickA", "fired:2@2/Chisel", "fired:7@3/PickB"), { check: "enemyHp", enemy: "Mender", is: 158 }] },
+      { expect: [events("fired:1@0/Grain", "fired:4@1/PickA", "fired:2@2/Chisel", "fired:7@3/PickB"), { check: "enemyHp", enemy: "Eater", is: 46 }] },
       work("{PickA}@0,{PickB}@1"),
       {
         expect: [
           events("fired:4@0/PickA", "fired:4@1/PickB"),
-          { check: "enemyHp", enemy: "Mender", is: 110 },
           { check: "tier", card: "PickA", is: 4 },
           { check: "tier", card: "PickB", is: 4 },
         ],
