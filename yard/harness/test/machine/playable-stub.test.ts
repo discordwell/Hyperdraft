@@ -7,6 +7,7 @@ import { testDir } from "../../../packages/tmp/src/test.ts";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { PageRun } from "../../../loops/page-run.ts";
+import type { Touched } from "../../../loops/touch-lines.ts";
 import type { Playable } from "../../run/playable.ts";
 
 const YARD = resolve(import.meta.dirname, "..", "..", "..");
@@ -32,5 +33,20 @@ describe("the shell's stub", () => {
     const bad = node("loops/page-run.ts", "--game", "stub", "--plant", "refused-action", "--out", planted);
     expect(bad.status, bad.stdout + bad.stderr).toBe(1);
     expect((JSON.parse(readFileSync(planted, "utf8")) as PageRun).finding).toMatchObject({ kind: expect.stringMatching(/^(stuck|refused)$/), where: expect.stringContaining("the fight page") });
+  }, 900_000);
+
+  // A card whose question the page never answered (2026-12-20), and one that sprang back from the open table with one foe
+  // standing (2026-12-16): `yard touch` names each where it is laid in the page.
+  it("has each fault that `yard touch` looks for named where it is laid, and the first alone holds", () => {
+    const touched = (plant: string): { readonly status: number | null; readonly kinds: readonly string[] } => {
+      const out = join(dir, `${plant}.json`);
+      const r = node("loops/touch.ts", "--game", "stub", "--plant", plant, "--minutes", "0", "--out", out);
+      return { status: r.status, kinds: (JSON.parse(readFileSync(out, "utf8")) as Touched).lines.map((l) => l.kind) };
+    };
+    const asked = touched("unanswered");
+    expect([asked.status, asked.kinds[0]]).toEqual([1, "no-answer"]);
+    const ground = touched("ground");
+    expect([ground.status, ground.kinds]).toEqual([0, expect.arrayContaining(["ground-dead"])]);
+    expect(ground.kinds).not.toContain("no-answer");
   }, 900_000);
 });
