@@ -15,7 +15,10 @@ import type { PlayedRow, Start } from "../src/kit-play.ts";
 import { CannotPlay, playAll } from "../src/kit-runner.ts";
 import { KIT, kitHash, layKit } from "../src/kit.ts";
 import { testDir } from "../../tmp/src/test.ts";
+import { ownLock } from "./own-lock.ts";
 import { game as stubMap } from "../../../games/stub-map/content/index.ts";
+
+ownLock();
 
 const SRC = join(import.meta.dirname, "../src");
 
