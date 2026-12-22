@@ -188,16 +188,23 @@ function Count(props: { readonly glyph: GlyphName; readonly n: number | string; 
 }
 
 /** The room the line's counts take beside its chips at most. */
-export const COUNTS_W = 550;
+export const COUNTS_W = 590;
 
 /**
  * The room the counts a line draws now take beside its chips (the row's padding, the spot, the points once dealt, the
  * four kinds, Grip, the closing-in hit, and what Dead Hang holds and the sand where they stand), at most COUNTS_W. T7 r2
  * (looker-screen 4): a row that kept the most room for every count drew a long line's chips too narrow for their numbers.
  */
-export function countsW(v: Pick<LineView, "held" | "marks" | "missing" | "spot"> & Partial<Pick<LineView, "lands" | "points">>, dealt: boolean): number {
+export function countsW(v: Pick<LineView, "bar" | "held" | "marks" | "missing" | "spot"> & Partial<Pick<LineView, "lands" | "points">>, dealt: boolean): number {
   const outlines = KINDS.reduce((n, k) => n + Math.min(3, v.missing[k]), 0);
-  const items = [28 + 14 * Math.min(2, v.spot.kinds.length), ...(dealt ? [56] : [32]), ...(dealt && lineTimes({ lands: v.lands ?? [] }) !== 1 ? [TIMES_W, ...((v.points?.plain ?? 0) > 0 ? [PLAIN_W] : [])] : []), 4 * 40 + 12 * outlines, 44, 50, ...(v.held > 0 ? [50] : []), ...(v.marks.sand > 0 ? [56] : [])];
+  const digits = (n: number): number => String(n).length;
+  // The Last Park's spot draws four kinds and a star, and a line that clears it counts in tens at ×25.25 (seen at 1728 px:
+  // its ninth chip ran under the points).
+  const spot = 28 + 14 * (Math.min(4, v.spot.kinds.length) + (v.spot.ultimate ? 1 : 0));
+  const times = lineTimes({ lands: v.lands ?? [] });
+  const points = 32 + 12 * Math.max(2, digits(v.points === undefined ? 0 : times === 1 ? pointsOf({ points: v.points }) : v.points.tricks));
+  const tens = KINDS.reduce((n, k) => n + 10 * Math.max(0, digits(v.bar[k]) - 1), 0);
+  const items = [spot, ...(dealt ? [points] : [32]), ...(dealt && times !== 1 ? [TIMES_W + 10 * Math.max(0, figure(times).length - 4), ...((v.points?.plain ?? 0) > 0 ? [PLAIN_W] : [])] : []), 4 * 40 + 12 * outlines + tens, 44, 50, ...(v.held > 0 ? [50] : []), ...(v.marks.sand > 0 ? [56] : [])];
   return Math.min(COUNTS_W, 20 + items.reduce((a, b) => a + b, 0) + 8 * items.length);
 }
 const CHIP_GAP = 4;

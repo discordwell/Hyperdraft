@@ -43,7 +43,7 @@ const ENEMIES = Object.keys(game.content.enemies);
 /** The parties the style stage built a figure for, by the cast's own names. */
 const BUILT = ["scuff", "velvet", "wheels", "levy", "unbending", "attendant", "alabaster", "greedygut", "bailiff", "pay_wagon", "receiver"];
 /** The foes of the pack whose party is not built yet: each draws the plain stand-in (the packet's glance table). */
-const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "crawler", "bought", "privateer", "huntsman", "swarm_mother", "mummer", "seer"];
+const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "crawler", "bought", "privateer", "huntsman", "swarm_mother", "mummer", "critic", "seer"];
 
 /**
  * A canvas that draws nothing, for the look's run-time textures: the rigs are built in Node, where there is no page.
