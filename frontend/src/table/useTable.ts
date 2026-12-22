@@ -83,7 +83,7 @@ export interface Table<B extends Board = Board> {
 const comes = (page: Omit<Page, 'steps'>): boolean => !page.over && (page.turn === 'foe' || page.guest?.name === null);
 
 /** `game` reads its own beats; null while it is still loading, and until then nothing goes on. */
-export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, game?: Pick<GameModule, 'beat' | 'about'> | null): Table<B> {
+export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, game?: Pick<GameModule, 'beat' | 'about' | 'reads'> | null): Table<B> {
   const [page, setPage] = useState<Omit<Page<B>, 'steps'> | null>(null);
   const [steps, setSteps] = useState<Step<B>[]>([]);
   const [shown, setShown] = useState(-1);
@@ -172,7 +172,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
       if (card?.name) seen.add(card.name);
       return { id, fresh, glance: about?.glance };
     };
-    const own = hold(cardOf(next, current.board), current.board, others(next));
+    const own = hold(cardOf(next, current.board), current.board, others(next) && game?.reads?.(next) !== false);
     return { own: acts && !own?.fresh ? null : own, beats: inside.map((b) => hold(cardIn(b.beat), b.board)) };
     // Not on `steps`: those before `next` do not change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
