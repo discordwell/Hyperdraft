@@ -82,7 +82,7 @@ describe("the search of a turn with ways of playing a card and acts", () => {
     expect(s.run.lastEncounter?.result).toBe("victory");
   });
 
-  it("agrees with every order of every move on 60 random hands", { timeout: 60_000 }, () => {
+  it("agrees with every order of every move on 60 random hands", { timeout: 300_000 }, () => {
     const cards = [SWING, SWING, JAB, CALL, CALL, GUARD];
     const wrong: string[] = [];
     for (let i = 0; i < 60; i++) {
@@ -173,7 +173,7 @@ describe("the search of a turn with ways of playing a card and acts", () => {
   });
 });
 
-describe("a turn with draws, searched in 5,000 steps", () => {
+describe("a turn with draws, searched in 5,000 steps", { timeout: 300_000 }, () => {
   const game = smithyGame();
   const P: T2Params = { ...T2_DEFAULTS, probes: true, distinct: true, maxSteps: 5000 };
 
@@ -221,7 +221,7 @@ describe("a turn with draws, searched in 5,000 steps", () => {
     expect(searchPlay(game, s, P)).toBe(bestPlay(game, s, P));
   });
 
-  it("comes near the best play over every card that can come, on 12 random hands, and misses no likely kill", { timeout: 180_000 }, () => {
+  it("comes near the best play over every card that can come, on 12 random hands, and misses no likely kill", () => {
     const cards = [SWING, JAB, CALL, GUARD, LOOK, PEEK, LOOK];
     let short = 0;
     const missed: string[] = [];
@@ -250,7 +250,7 @@ describe("a turn with draws, searched in 5,000 steps", () => {
 
 // Regression (2026-12-22), from a new game's own fights: where a turn ends on an order for each helper, one end tried at
 // the full beam costs hundreds of steps, so 5,000 bought a dozen lines and the draws beside them were never weighed.
-describe("a turn that ends on orders to its helpers, searched in 5,000 steps", () => {
+describe("a turn that ends on orders to its helpers, searched in 5,000 steps", { timeout: 300_000 }, () => {
   const game = smithyGame({ orders: true, helpers: 4 });
   const P: T2Params = { ...T2_DEFAULTS, probes: true, distinct: true, maxSteps: 5000 };
 

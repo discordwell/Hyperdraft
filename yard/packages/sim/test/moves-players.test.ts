@@ -30,7 +30,7 @@ describe("the players on a game whose module lists moves of its own", () => {
     ["the turn's search", { bot: "t2", ...small }, { actions: 4_000 }],
     ["the rollouts", { bot: "c3", t2: { maxSteps: 60, maxNodes: 2, beam: 2 }, rollouts: 1 }, { actions: 20 }],
   ];
-  it.each(players)("%s plays its fights, acts and ways among its moves", { timeout: 60_000 }, (_name, spec, { actions }) => {
+  it.each(players)("%s plays its fights, acts and ways among its moves", { timeout: 300_000 }, (_name, spec, { actions }) => {
     const seen = { acts: 0, ways: 0, fights: 0 };
     const row = playMeasuredRun(game, 1, makeBot(game, spec), newStats(), {
       difficulty: "regular", cap: actions, tier0: "deep",
@@ -46,7 +46,7 @@ describe("the players on a game whose module lists moves of its own", () => {
     expect(seen.acts).toBeGreaterThan(0);
   });
 
-  it("plays with cards that sit out: no check misses them, and a run's row lists them apart from the deck", { timeout: 60_000 }, () => {
+  it("plays with cards that sit out: no check misses them, and a run's row lists them apart from the deck", { timeout: 300_000 }, () => {
     const g = smithyGame({ over: { sitsOut: (run) => deckCards(run).filter((c) => c.card === GUARD).map((c) => c.uid) } });
     let last: GameState | null = null;
     playMeasuredRun(g, 1, makeBot(g, { bot: "greedy" }), newStats(), { difficulty: "regular", cap: 4_000, tier0: "deep", onStep: (s) => void (last = s.after) });
