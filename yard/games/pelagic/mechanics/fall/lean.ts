@@ -1,43 +1,74 @@
-// The lean (T4 unit fall-run; the architect's headers, 2026-12-19; 11.3, promise 21, F8). A fight's card offer, a hard
-// fight's take, a prize's card and an Unknown's pick lean to the deck's colours by the tuning's weights, never to 0.
-// `leanWeight` is the reward roll's weight for a card (core's `offerWeight`, the fall's member in index.ts; core's prize
-// roll reads it) and the Unknown's pick of three's (gang.ts). The shop's lean (`lean.shop`, `lean.missing`; F12) waits for
-// the trunk's shop shelves (LN2068a): core's shop draws its cards unweighted, and nothing here reads those two yet.
-//
-// A card's weight reads the deck's sources (11.3): the first weight when they hold all of the card's colours, the second
-// when they hold some of them or the card has none, the third when they hold none. Core refuses a weight below 1, so
-// "never to nothing" (LN2031) is held twice. A basic source is kept out of every offer by its rarity (the starter's),
-// never by a weight of 0: its weight is its colour's like any card's.
+// What a card reward offers. The rarity is rolled first (core); among the cards of it, one in the deck's colours comes
+// likelier. In Act 1 one place of a page holds a card a build starts with, and once she owns enough cards of one build,
+// every other page keeps a place for another of it. Which place that is, is rolled, so nothing on the page says so.
 
-import type { CardId, Game, RunState } from "../../../../packages/core/src/index.ts";
-import type { Colour, FallCard } from "../types.ts";
-import { COLOURS } from "../types.ts";
-import { cardOf } from "./data.ts";
+import type { CardId, Game, OfferPlace, RunState } from "../../../../packages/core/src/index.ts";
+import { cardDef, deckCards } from "../../../../packages/core/src/index.ts";
+import type { Build, Colour, FallCard } from "../types.ts";
+import { cardOf, idOf } from "./data.ts";
 import { fallTuning } from "./tuning.ts";
 
-/** A card's colours: its source's colours for a source, else the colours of the pips on its plain face; none, colourless. */
-export function coloursOf(card: FallCard): readonly Colour[] {
-  if (card.source !== undefined) return card.source.colours;
-  const pips = card.faces[0].cost.pips;
-  return COLOURS.filter((c) => (pips[c] ?? 0) > 0);
-}
+/** How likely a card is by its colours: her sources give all of them, some of them or it has none, none of them. */
+const LEAN = { all: 3, some: 2, none: 1 } as const;
+const BRISTLEMOUTH = idOf("bristlemouth");
 
-/** The colours among the deck's sources, basic or not. */
+/** The colours her sources give. */
 export function deckColours(game: Game, run: RunState): ReadonlySet<Colour> {
   const out = new Set<Colour>();
-  for (const inst of Object.values(run.deck)) for (const c of cardOf(game, inst.card)?.source?.colours ?? []) out.add(c);
+  for (const inst of deckCards(run)) {
+    const card = cardOf(game, inst.card);
+    if (card?.kind === "source") for (const c of card.colours) out.add(c);
+  }
   return out;
 }
 
-/** Which of a lean's three weights a card takes against the deck's colours: 0 all held, 1 some or colourless, 2 none. */
-export function leanRank(card: FallCard | null, held: ReadonlySet<Colour>): 0 | 1 | 2 {
-  const cols = card === null ? [] : coloursOf(card);
-  if (cols.length === 0) return 1;
-  const have = cols.filter((c) => held.has(c)).length;
-  return have === cols.length ? 0 : have > 0 ? 1 : 2;
+function lean(card: FallCard, held: ReadonlySet<Colour>): number {
+  const have = card.colours.filter((c) => held.has(c)).length;
+  if (card.colours.length === 0) return LEAN.some;
+  return have === card.colours.length ? LEAN.all : have > 0 ? LEAN.some : LEAN.none;
 }
 
-/** A card's weight in the reward roll for this run's deck: by the colours the deck's sources hold (`lean.reward`). */
-export function leanWeight(game: Game, run: RunState, card: CardId): number {
-  return fallTuning(game).lean.reward[leanRank(cardOf(game, card), deckColours(game, run))];
+/** How likely a card is on any page of this run: by its colours, and Bristlemouth many times as likely once she owns one. */
+export function cardWeight(game: Game, run: RunState, card: CardId, colours: ReadonlySet<Colour> = deckColours(game, run)): number {
+  const data = cardOf(game, card);
+  if (data === null) return 1;
+  const owns = card === BRISTLEMOUTH && deckCards(run).some((c) => c.card === BRISTLEMOUTH);
+  return lean(data, colours) * (owns ? fallTuning(game).offers.bristlemouth : 1);
+}
+
+/** The builds she owns enough cards of, each with how many. The cards she started with count for none. */
+export function buildsHeld(game: Game, run: RunState): readonly { readonly build: Build; readonly n: number }[] {
+  const n = new Map<Build, number>();
+  for (const inst of deckCards(run)) {
+    if (cardDef(game.content, inst.card).rarity === "starter") continue;
+    for (const b of cardOf(game, inst.card)?.builds ?? []) n.set(b, (n.get(b) ?? 0) + 1);
+  }
+  return [...n].filter(([, k]) => k >= fallTuning(game).offers.of).map(([build, k]) => ({ build, n: k })).sort((a, b) => (a.build < b.build ? -1 : 1));
+}
+
+/** The page's own rolls (core `OfferPlace.roll`), each a number of its own. */
+const ROLL = { start: 0, again: 1, place: 2, build: 3 } as const;
+
+/** What a place of a page is kept for: a card a build starts with, another card of a build, or nothing. */
+export function keptFor(game: Game, run: RunState, at: OfferPlace): { readonly starts: true } | { readonly build: Build } | null {
+  // A boss's page is three rares.
+  if (at.tier === "boss" || at.tier === "rare" || at.tier === "power") return null;
+  const start = run.act === 1 ? at.roll(ROLL.start, at.of) : null;
+  if (at.place === start) return { starts: true };
+  const held = buildsHeld(game, run);
+  const others = Array.from({ length: at.of }, (_, i) => i).filter((i) => i !== start);
+  if (held.length === 0 || others.length === 0 || at.roll(ROLL.again, 100) >= fallTuning(game).offers.again) return null;
+  if (at.place !== others[at.roll(ROLL.place, others.length)]) return null;
+  let left = at.roll(ROLL.build, held.reduce((n, b) => n + b.n, 0));
+  for (const b of held) if ((left -= b.n) < 0) return { build: b.build };
+  return null;
+}
+
+/** A card's weight at a place of a reward's page: 0 where the place is kept for another kind of card. */
+export function leanWeight(game: Game, run: RunState, card: CardId, at: OfferPlace): number {
+  const kept = keptFor(game, run, at);
+  const data = cardOf(game, card);
+  if (kept !== null && "starts" in kept) return data?.starts === true ? 1 : 0;
+  if (kept !== null && data?.builds.includes(kept.build) !== true) return 0;
+  return cardWeight(game, run, card);
 }
