@@ -408,8 +408,10 @@ export const TEXT_LAST = [10, 9] as const;
  * Past 11 px, the picture window gives the text its height, down to this share of its own, and last all of it: the words
  * are never cut while the window holds room (ask T7-names-fit-room, the second game's slice, 2026-12-11: with Names on,
  * False Dawn's five marks did not fit an eight-card hand at 1024 by 768 and 1280 by 720 with the window cut to a strip).
+ * Regression (the Beast's cards builder, 2026-12-22): at 1280 by 800 a hand card whose words left it 24 px, 4 under half
+ * its window, stood with no picture, 20 of the game's 252 faces; hence the step just under a half.
  */
-export const ART_STEPS = [1, 0.75, 0.5, 0.25, 0] as const;
+export const ART_STEPS = [1, 0.75, 0.5, 0.43, 0.25, 0] as const;
 /** The text's line box, with the picture window whole and once it gives the text its height. */
 const LINE = { whole: 1.22, cut: 1.15 } as const;
 
@@ -515,11 +517,13 @@ const PICTURE_WORDS = 12;
  * How a face's words and its picture share its room: the first of these that holds the words.
  *   1. the window whole, the words at the largest of `sizes` they fit at, down to the smallest, or to `least`
  *      (CardProps.textLeast) where a game keeps them that large;
- *   2. the words at that size, and the window lower by a step at a time while it still shows a picture (`GLYPH_WINDOW`);
+ *   2. the words at that size, and the window lower by a step at a time, down to half, while it still shows a picture
+ *      (`GLYPH_WINDOW`);
  *   3. under a `least`, the words smaller by a size at a time down to `PICTURE_WORDS`, each with such a window;
- *   4. the picture goes: the words at that size, with a strip of the window or none;
- *   5. under a `least`, the words at the smallest of `sizes`, as if it had not been asked;
- *   6. the words at each of `under`, with as much of the window as they leave.
+ *   4. the same sizes again, with a window under half that still shows a picture;
+ *   5. the picture goes: the words at that size, with a strip of the window or none;
+ *   6. under a `least`, the words at the smallest of `sizes`, as if it had not been asked;
+ *   7. the words at each of `under`, with as much of the window as they leave.
  * Where nothing holds them (`fits` false) they are drawn at the smallest, with the most window that leaves them their
  * height. Regressions, all 2026-12-22: words too wide for the face at any size (delve's Landslide+, then its Lamp Niche)
  * lost their picture, whose height bought them no width; the Beast's Surprise!+, the first card its players raise, stood
@@ -536,10 +540,13 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
   const kept = least === 0 ? last : Math.max(0, sizes.filter((n) => n >= least).length - 1);
   const steps = ART_STEPS.map((_, art) => art);
   const pictured = steps.filter((art) => art === 0 || windowAt(art) >= GLYPH_WINDOW);
+  const half = pictured.filter((art) => ART_STEPS[art]! >= 0.5);
+  const smaller = sizes.flatMap((n, i) => (i > kept && n >= PICTURE_WORDS ? [i] : []));
   const tries: readonly (readonly [size: number, art: number])[] = [
     ...sizes.slice(0, kept + 1).map((_, i) => [i, 0] as const),
-    ...pictured.slice(1).map((art) => [kept, art] as const),
-    ...sizes.flatMap((n, i) => (i > kept && n >= PICTURE_WORDS ? pictured.map((art) => [i, art] as const) : [])),
+    ...half.slice(1).map((art) => [kept, art] as const),
+    ...smaller.flatMap((i) => half.map((art) => [i, art] as const)),
+    ...[kept, ...smaller].flatMap((i) => pictured.slice(half.length).map((art) => [i, art] as const)),
     ...steps.slice(pictured.length).map((art) => [kept, art] as const),
     ...(kept < last ? steps.map((art) => [last, art] as const) : []),
     ...under.flatMap((_, i) => steps.map((art) => [sizes.length + i, art] as const)),
