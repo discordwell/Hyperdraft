@@ -71,6 +71,7 @@ from typing import Any, Optional
 from src.ai.core.fork import redeal_pools
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.ai.mtg import stops
+from src.engine.abilities import enter_hand
 from src.engine.combat import AttackDeclaration, BlockDeclaration
 from src.engine.mana import ManaCost
 from src.engine.priority import ActionType, PlayerAction
@@ -598,14 +599,19 @@ def _window_step(game: Any) -> None:
         ps.game.submit_choice(choice.id, choice.player, _their_choice(game, choice))
         return
     if choice is not None and (script or ps.is_ai_player(choice.player)) and ps.game is not None:
-        ps.game.submit_choice(choice.id, choice.player, ps._auto_choice_fallback(choice))
+        pick = ps._auto_choice_fallback(choice)     # refused, it would be asked again until the window's cap
+        ps.game.submit_choice(choice.id, choice.player, pick if choice.validate_selection(pick)[0] else _their_choice(game, choice))
         return
     if choice is not None:
         _decide_choice(game, choice)
         return
     holder = ps.priority_player
     if rushed is not None and game.stack.is_empty():
-        _decide(cur, holder, _priority_kind(game, holder))
+        kind = _priority_kind(game, holder)
+        if not rushed and kind == "respond":  # nobody's rush: the quick players do nothing outside their main phases
+            _close_window(cur)
+        else:
+            _decide(cur, holder, kind)
         return
     if script is not None or rushed is not None:
         _take(game, PlayerAction(type=ActionType.PASS, player_id=holder), [])
@@ -1113,13 +1119,14 @@ def encode(action: Optional[PlayerAction]) -> str:
                                   ("t", _groups_text(groups))])
 
 
-def _apply_priority(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
+def _apply_priority(game: Any, d: Decision, action_id: str, listed: Optional[list] = None) -> tuple[bool, str]:
+    """``listed``: the engine's legal list, from a caller that has just asked for it."""
     ps = game.priority_system
     if ps.priority_player != d.seat:
         return False, "Not your priority"
     # A Pass is always offered and _take reads no list for it, so it skips the engine's legal list, the most
     # costly call of a playout's pass (MTG-11 round 2).
-    legal = [] if action_id == "pass" else ps.get_legal_actions(d.seat)
+    legal = [] if action_id == "pass" else listed or ps.get_legal_actions(d.seat)
     try:
         action = player_action(game, d.seat, action_id, legal)
     except ValueError as refused:
@@ -1127,47 +1134,58 @@ def _apply_priority(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
     return _take(game, action, legal)
 
 
-def _apply_attack(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
-    cm = game.combat_manager
-    pairs = [p.split(">") for p in action_id.partition(":")[2].split(",") if p]
+def _paired(action_id: str) -> list[list[str]]:
+    return [p.split(">") for p in action_id.partition(":")[2].split(",") if p]
+
+
+def _attack_refused(game: Any, seat: str, pairs: list[list[str]]) -> str:
+    """Why these attackers may not be declared, or nothing."""
     if any(len(p) != 2 for p in pairs):
-        return False, f"Unknown attack {action_id!r}"
-    defenders = _defenders_of(game, d.seat)
-    seen = set()
+        return "Unknown attack"
+    cm, defenders, seen = game.combat_manager, _defenders_of(game, seat), set()
     for attacker, target in pairs:
         if attacker in seen:
-            return False, f"{_name(game, attacker)} can attack only once"
+            return f"{_name(game, attacker)} can attack only once"
         seen.add(attacker)
-        if not cm._can_attack(attacker, d.seat):
-            return False, f"{_name(game, attacker)} can't attack now"
+        if not cm._can_attack(attacker, seat):
+            return f"{_name(game, attacker)} can't attack now"
         if target not in defenders:
-            return False, f"{_name(game, attacker)} can't attack {_name(game, target)}"
+            return f"{_name(game, attacker)} can't attack {_name(game, target)}"
+    return ""
+
+
+def _apply_attack(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
+    pairs = _paired(action_id)
+    if refused := _attack_refused(game, d.seat, pairs):
+        return False, refused
     _decided(game)
     _attacks_declared(game, [AttackDeclaration(attacker_id=a, defending_player_id=t) for a, t in pairs])
     return True, ""
 
 
-def _apply_block(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
-    cm = game.combat_manager
-    pairs = [p.split(">") for p in action_id.partition(":")[2].split(",") if p]
+def _block_refused(game: Any, seat: str, pairs: list[list[str]]) -> str:
+    """Why these blockers may not be declared, or nothing."""
     if any(len(p) != 2 for p in pairs):
-        return False, f"Unknown blocks {action_id!r}"
+        return "Unknown blocks"
     blockers = [b for b, _ in pairs]
     if len(set(blockers)) != len(blockers):
-        return False, "A creature can block only one attacker"
-    legal = set(cm._get_legal_blockers(d.seat))
-    attackers = set(_relevant_attackers(game, d.seat))
+        return "A creature can block only one attacker"
+    legal, attackers = set(game.combat_manager._get_legal_blockers(seat)), set(_relevant_attackers(game, seat))
     for blocker, attacker in pairs:
         if blocker not in legal:
-            return False, f"{_name(game, blocker)} can't block"
+            return f"{_name(game, blocker)} can't block"
         if attacker not in attackers:
-            return False, f"{_name(game, attacker)} is not attacking you"
-    decls = [BlockDeclaration(b, a) for b, a in pairs]
-    _accepted, refused = cm.check_blocks(d.seat, decls)
-    if refused:
-        return False, refused[0][1]
+            return f"{_name(game, attacker)} is not attacking you"
+    refused = game.combat_manager.check_blocks(seat, [BlockDeclaration(b, a) for b, a in pairs])[1]
+    return refused[0][1] if refused else ""
+
+
+def _apply_block(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
+    pairs = _paired(action_id)
+    if refused := _block_refused(game, d.seat, pairs):
+        return False, refused
     _decided(game)
-    _blocks_declared(game, decls)
+    _blocks_declared(game, [BlockDeclaration(b, a) for b, a in pairs])
     return True, ""
 
 
@@ -1363,7 +1381,23 @@ class MTGPort:
             return [Action("keep", "Keep", "keep", chance=True), Action("mulligan", "Mulligan", "mulligan", chance=True)]
         return []
 
-    def apply(self, game: Any, a: Action) -> Result:
+    def named(self, game: Any, move_id: str) -> Optional[Action]:
+        """The move of this id, for one of the attacks, blocks and selections that ``legal`` leaves out: on a wide board
+        there are more than ``MAX_LISTED``."""
+        d, kind = self.decision(game), move_id.partition(":")[0]
+        if d is None:
+            return None
+        if kind == d.kind == "attack" and not _attack_refused(game, d.seat, pairs := _paired(move_id)):
+            return Action(move_id, "", "attack", attackers=tuple(a for a, _ in pairs), targets=tuple(t for _, t in pairs))
+        if kind == d.kind == "block" and not _block_refused(game, d.seat, pairs := _paired(move_id)):
+            return Action(move_id, "", "block", blocks=tuple((b, a) for b, a in pairs))
+        choice = game.state.pending_choice
+        if kind == "choose" and d.kind in ("choice", "target") and choice is not None and choice.validate_selection(selection(move_id))[0]:
+            return Action(move_id, "", "choose")
+        return None
+
+    def apply(self, game: Any, a: Action, listed: Optional[list] = None) -> Result:
+        """``listed``: what ``get_legal_actions`` has just said of this priority, where the caller holds it."""
         d = MTGPort.decision(self, game)  # what the rules wait for, whatever ``HandPort`` calls it to the person
         if d is None:
             return Result(False, "The game is over")
@@ -1371,7 +1405,7 @@ class MTGPort:
         apply = {"main": _apply_priority, "respond": _apply_priority, "attack": _apply_attack,
                  "block": _apply_block, "choice": _apply_choice, "target": _apply_choice,
                  "mulligan": _apply_mulligan}[d.kind]
-        ok, reason = apply(game, d, a.id)
+        ok, reason = apply(game, d, a.id, listed) if apply is _apply_priority else apply(game, d, a.id)
         if not ok:
             return Result(False, reason or "refused")
         if d.kind in ("main", "respond"):
@@ -1423,6 +1457,8 @@ class MTGPort:
                 for oid in state.zones[zone].objects:
                     if oid not in pinned:
                         state.objects[oid].state.face_down = zone == "exile"
+        for oid in state.zones[f"hand_{opp}"].objects:      # or only the card that truly lies there could do what it does from a hand
+            enter_hand(state.objects[oid], state)
 
     def facts(self, game: Any) -> dict[str, Any]:
         return _facts(game)

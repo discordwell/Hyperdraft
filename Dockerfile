@@ -34,6 +34,7 @@ COPY src/ai/draft src/ai/draft
 COPY src/ai/finance src/ai/finance
 COPY src/ai/kindling src/ai/kindling
 COPY src/ai/minecraft src/ai/minecraft
+COPY src/ai/mtg src/ai/mtg
 COPY src/ai/clankers src/ai/clankers
 COPY src/ai/pokemon src/ai/pokemon
 COPY src/ai/scp src/ai/scp

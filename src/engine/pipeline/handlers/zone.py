@@ -5,7 +5,7 @@ SACRIFICE, EXILE, CREATE_TOKEN, TAP/UNTAP, RETURN_TO_HAND/BOUNCE.
 
 from typing import Optional
 
-from ...abilities import register_abilities
+from ...abilities import enter_hand, register_abilities
 from ...types import (
     Event, EventType, GameState, ZoneType, CardType, Color,
 )
@@ -546,10 +546,8 @@ def _handle_zone_change(event: Event, state: GameState):
     # Hand-zone setup (Cycling, Evoke, etc.). Runs when a card moves into the
     # hand zone (drawn, returned, etc.). Cards declare hand-only abilities
     # via card_def.setup_in_hand.
-    if to_zone_type == ZoneType.HAND and obj.card_def:
-        hand_setup = getattr(obj.card_def, 'setup_in_hand', None)
-        if callable(hand_setup):
-            register_abilities(obj, state, hand_setup)
+    if to_zone_type == ZoneType.HAND:
+        enter_hand(obj, state)
 
 
 def _handle_tap(event: Event, state: GameState):

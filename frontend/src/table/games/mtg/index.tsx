@@ -12,6 +12,8 @@ import './tapestry.css';
 /** One of several ways to cast a card: what it costs that way, and what else that means. */
 function wayOf(move: Move, card: Card | undefined): string | undefined {
   if (move.kind !== 'cast' || !card?.cost || move.modes.length) return undefined;
+  const door = card.also?.find((a) => a.how === 'door' && move.label.includes(a.name ?? ''));
+  if (door) return `${door.cost}: ${door.name}`;
   const [, how, much] = / \((warp|kicker|blight|collect evidence) ([^)]+)\)/.exec(move.label) ?? [];
   const also = { warp: `Warp ${much}: leaves at end of turn, and you may cast it again later`, kicker: `${card.cost} and kicker ${much}`,
     blight: `${card.cost} and ${much === '1' ? 'a' : much} -1/-1 counter${much === '1' ? '' : 's'} on a creature of yours`, 'collect evidence': `${card.cost} and evidence: cards worth ${much} in your graveyard are exiled` }[how];
@@ -36,7 +38,7 @@ export default defineGame<MagicBoard>({
   about: (card, id, board) => {
     const about = magic.about!(card, id, board), read = !card.token && window.innerWidth >= 700;
     return {
-      ...about, wiki: card.token ? undefined : `card-src-cards-${slug(card.name)}`, announced: about.text,
+      ...about, wiki: card.token ? undefined : `card-src-cards-${slug(card.room ?? card.name)}`, announced: about.text,
       ...(read && { text: card.warped ? `Cast for its warp cost ${card.warped}: it leaves at end of turn.` : undefined, terms: [...new Set([...about.terms!, ...termsIn(about.text!, TERMS)])] }),
     };
   },
