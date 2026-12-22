@@ -121,7 +121,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     run: () => {
       const s = withEnergy(fight(["beam", ...FILL], { lit: 2, room: "1_beacon", foes: [1] }), 2);
       const over = play(s, "play:1:e1").run;
-      expect(lanternOf(over)).toMatchObject({ lit: 0, last: "given", gave: 6 });
+      expect(lanternOf(over)).toMatchObject({ lit: 1, last: "given", gave: 6 });
       expect(over.maxHp - s.run.maxHp).toBe(6);
     },
   },
@@ -129,7 +129,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "fact", shows: "the first fight of Act 2 with the lantern dark, and with one light",
     run: () => {
       const first = (lit: number) => page(fight(FILL, { room: "2_shore", lit })).enemies[0]!.statuses["grit"] ?? 0;
-      expect([first(0), first(1)]).toEqual([4, 0]);
+      expect([first(0), first(1)]).toEqual([5, 0]);
     },
   },
   "cover-dark": {

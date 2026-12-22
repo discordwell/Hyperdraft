@@ -40,7 +40,7 @@ import type { FightPlace } from "../shape.tsx";
 import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, heroArt, VALUE } from "../shape.tsx";
 import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W, ULTIMATE, featTerm } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
-import { armOf } from "../../mechanics/state.ts";
+import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { BAR_H, END_W, SCUFF_SHARE, intentOf, layoutOf, placeIn, saidRect, scaleOf, slotsOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid as uidInHand, lay, owing, tricksOf, uidOf } from "./pack.tsx";
@@ -590,10 +590,10 @@ describe("a landing mark", () => {
 // LN621, LN622 (2026-12-19): Skate with her, a second control beside the landing, only while it is listed: Velvet stands
 // at 1, Scuff holds eight blessings free and clear, and the 8x4 is landed or in the line.
 describe("Skate with her", () => {
-  /** The Last Park with eight blessings awake and the 8x4 on the bar, Velvet at 1 (planted). */
+  /** The Last Park with eight blessings and the 8x4 on the bar, Velvet at 1 (planted). */
   const theSecret = (): GameState => {
-    const ids = blessingsOf(armOf(game)).slice(0, 8);
-    const s = fightOf(game, fight("a4-park"), STARTER, { act: 3, debt: (r) => ({ ...r, blessings: ids.map((b, i) => ({ id: b.id, god: b.god, act: 1 + Math.floor(i / 2), debt: i + 1, awake: true })), nextId: 9 }) });
+    const ids = blessingsOf(debtTuning(game)).slice(0, 8);
+    const s = fightOf(game, fight("a4-park"), STARTER, { act: 3, debt: (r) => ({ ...r, blessings: ids.map((b, i) => ({ id: b.id, god: b.god, act: 1 + Math.floor(i / 2), debt: i + 1 })), nextId: 9 }) });
     return edit(game, s, (es) => {
       const l = es.enc.mech!["line"] as unknown as { bar: Record<string, number>; cards: unknown[]; trickPoints: number };
       l.bar = { spin: 8, grind: 8, hands: 8, flip: 8 };

@@ -5,6 +5,7 @@ import { cardKey } from "../content/cards.ts";
 import { block, card, draw, energy, grit, habit, hit, kill, next, oil, plays, scale, sweep, turnStart, when } from "../content/cards/kit.ts";
 import { game as built } from "../content/index.ts";
 import type { FoesView } from "../mechanics/foes.ts";
+import * as laid from "./table.ts";
 
 /** Plain cards of the tests' own, so that no change to the pool moves a number here. */
 const PLAIN = [
@@ -165,15 +166,15 @@ describe("what your cards do to its blow", () => {
   });
 
   it("Flinches once it has lost enough in your turn, and not from what it lost before", () => {
-    const s = fight("1_steps", ["diver", "flash", "fold", "fold", "fold", ...FILL]);
+    const s = fight("1_steps", ["diver", "diver", "fold", "fold", "fold", ...FILL]);
     const near = play(s, "play:1:e1");
-    expect(marks(near)).toEqual({ flinches: 4 });
+    expect(marks(near)).toEqual({ flinches: 10 });
     expect(shown(foes(near)[0]!)).toBeGreaterThan(0);
     const over = play(near, "play:2:e1");
     expect(foes(over)[0]!.intent!.hesitate).toBe(true);
     const next = end(over);
     expect(next.run.hp).toBe(s.run.hp);
-    expect(marks(next)).toEqual({ flinches: 16 });
+    expect(marks(next)).toEqual({ flinches: 22 });
     expect(foes(next)[0]!.intent!.hesitate).toBe(false);
   });
 
@@ -317,14 +318,14 @@ describe("the dark in Acts 2 and 3", () => {
   const flames = (s: GameState) => foes(s).map((e) => e.statuses["grit"] ?? 0);
   it("gives every foe Flame, and a lit lantern none", () => {
     const rooms = ["1_shore", "2_shore", "2_nave", "2_deep", "2_beacon", "3_shore", "3_kelp", "3_wake", "3_light"];
-    expect(rooms.map((r) => flames(fight(r, FILL)))).toEqual([[0], [4], [2, 2], [3], [3], [6], [3, 3], [4, 4], [4]]);
+    expect(rooms.map((r) => flames(fight(r, FILL)))).toEqual([[0], [5], [3, 3], [3], [3], [9], [5, 5], [4, 4], [4]]);
     expect(rooms.flatMap((r) => flames(fight(r, FILL, { lit: 1 }))).every((n) => n === 0)).toBe(true);
   });
   it("shows in a foe's first blow, which lands with it", () => {
     const alone = fight("2_shore", FILL);
     const before = alone.run.hp, after = end(alone);
     expect(before - after.run.hp).toBe(shown(foes(alone)[0]!));
-    expect(foes(after)[0]!.statuses["grit"]).toBe(4);
+    expect(foes(after)[0]!.statuses["grit"]).toBe(5);
   });
 });
 
@@ -410,6 +411,17 @@ describe("a boss in its shapes", () => {
     sweep.screen.enc.piles.hand.push({ ...sweep.screen.enc.piles.hand[0]!, uid: cardUid(4) });
     sweep.screen.enc.piles.discard = sweep.screen.enc.piles.discard.filter((c) => c !== cardUid(4));
     expect(names(play(sweep, "play:4"))).toEqual(["The Great Bell"]);
+  });
+
+  // Regression (a first player, 2026-12-22): Dawn Chorus felled two forms of the last boss while the hand was still being drawn.
+  it("is not hurt by what lands as your next turn begins, or as you draw", () => {
+    const s = laid.play(laid.fight(["chorus", "beam", ...FILL, ...FILL, ...FILL], { room: "2_beacon", foes: [1], relics: ["owl"] }), "play:1", "play:2:e1");
+    const risen = laid.page(s).enemies.map((e) => e.hp);
+    expect(names(s)).toEqual(["Chorister", "Chorister", "Chorister"]);
+    const next = laid.play(s, "endTurn:");
+    expect(laid.hand(next)).toHaveLength(6);
+    expect(laid.page(next).enemies.map((e) => e.hp)).toEqual(risen);
+    expect(marks(next)).not.toHaveProperty("rising");
   });
 
   // A reading's player (2026-12-22) left Mother of Bells at 1 health for a hundred turns behind three Cocoons: she never grew, and Pip's Flame did.

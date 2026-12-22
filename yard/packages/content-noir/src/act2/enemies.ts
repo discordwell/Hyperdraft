@@ -123,10 +123,10 @@ export const act2Elites: readonly EnemyDef[] = [
     id: BENNY_LUSK, name: "Benny Lusk", acts: [2], role: "elite", hp: 84,
     pattern: cycle([action("have_a_drink_augie", "Pours a Drink", [{ op: "addCard", card: BOURBON, upgraded: false, temporary: true }])], [
       pistolWhip,
+      action("count_the_envelope", "Count the Envelope", [gainBlock(12), apply("grit", 2, self)]),
+      pistolWhip,
       // 2026-12-07, the join (the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"): up to 1 Flatfoot, was 2.
       action("call_it_in", "Call It In", [summon(FLATFOOT, 1, 1)]),
-      pistolWhip,
-      action("count_the_envelope", "Count the Envelope", [gainBlock(12), apply("grit", 2, self)]),
     ]),
     triggers: [],
   },

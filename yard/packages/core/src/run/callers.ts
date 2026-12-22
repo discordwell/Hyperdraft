@@ -31,6 +31,14 @@ import type { CardId, CaseId, RelicId } from "../ids.ts";
 const wanted = (game: Game, run: RunState) => run.relics.findLast((r) => relicDef(game.content, r).place?.at !== "caller");
 
 const RARITY = { special: 0, starter: 0, common: 0, uncommon: 1, rare: 2 } as const;
+
+/** The best card you may lose, the last you got among equals. A starting card is nobody's best, nor is a dead one. */
+function bestCard(game: Game, run: RunState): CardInstance | undefined {
+  const rarity = (c: CardInstance) => cardDef(game.content, c.card).rarity;
+  return removable(game, run)
+    .filter((c) => rarity(c) !== "starter" && rarity(c) !== "special")
+    .reduce<CardInstance | undefined>((best, c) => (best === undefined || RARITY[rarity(c)] >= RARITY[rarity(best)] ? c : best), undefined);
+}
 /** How many of the things you left behind are laid out. */
 const LAID_OUT = 3;
 /** The best of the cards you were offered and left, the ones left last first among equals. */
@@ -53,6 +61,7 @@ function comes(game: Game, run: RunState, c: CallerDef): boolean {
   const n = c.needs;
   if (n === undefined) return true;
   if ("relic" in n) return wanted(game, run) !== undefined;
+  if ("hurt" in n) return run.hp * 2 < run.maxHp;
   if ("card" in n) return Object.values(run.deck).some((x) => x.card === n.card);
   return !run.closed.includes(n.open);
 }
@@ -87,6 +96,7 @@ function canPay(game: Game, run: RunState, p: CallerPrice): boolean {
   if ("maxHp" in p) return run.maxHp > p.maxHp;
   if ("hp" in p) return run.hp > p.hp;
   if ("relic" in p) return wanted(game, run) !== undefined;
+  if ("card" in p) return bestCard(game, run) !== undefined;
   if ("favor" in p) return favorsOf(run).length > 0;
   // The act's last two days are its own.
   if ("days" in p) return run.day + p.days <= game.content.economy.daysPerAct - 2;
@@ -110,11 +120,12 @@ function drop(sim: Sim, cards: readonly CardInstance[]): void {
   }
 }
 
-function pay(sim: Sim, p: CallerPrice): void {
+function pay(sim: Sim, id: string, p: CallerPrice): void {
   const run = sim.state.run;
   if ("gold" in p) gainGold(sim, -p.gold);
   else if ("maxHp" in p) lowerMostHealth(sim, p.maxHp);
   else if ("relic" in p) takeRelicAway(sim, wanted(sim.game, run)!);
+  else if ("card" in p) drop(sim, [p.card === "best" ? bestCard(sim.game, run)! : drawFrom(run.seed, rngKeys.caller(id, "cut"), 0, removable(sim.game, run), (c) => c.origin)!]);
   else if ("hp" in p) {
     run.hp -= p.hp;
     sim.log.emit({ e: "hp", unit: { unit: "player" }, delta: -p.hp, after: run.hp, cause: "damage" });
@@ -170,6 +181,11 @@ function priceWords(game: Game, run: RunState | null, p: CallerPrice): string {
   if ("relic" in p) {
     const it = run === null ? undefined : wanted(game, run);
     return it === undefined ? "the relic you got last" : `your ${relicDef(game.content, it).name}`;
+  }
+  if ("card" in p) {
+    if (p.card === "any") return "a card of yours, whichever comes up";
+    const best = run === null ? undefined : bestCard(game, run);
+    return best === undefined ? "your best card" : `your ${cardDef(game.content, best.card).name}`;
   }
   if ("favor" in p) {
     const who = run === null ? undefined : favorsOf(run)[0];
@@ -234,7 +250,7 @@ function giftWorth(game: Game, run: RunState, g: CallerGift): number {
   if ("leftBehind" in g) return 84;
   // A hard case's pay and no day gone, against what it hurts.
   if ("tonight" in g) return run.hp * 4 > run.maxHp * 3 ? 60 : -180;
-  if ("sets" in g) return -48;
+  if ("sets" in g) return g.worth ?? -48;
   if ("cards" in g) return (g.cards === "rare" ? 72 : 36) + (g.better === true ? 24 : 0);
   if ("relics" in g) return 54 + 6 * g.relics;
   if ("bossRelics" in g) return 144;
@@ -247,6 +263,7 @@ function priceWorth(p: CallerPrice): number {
   if ("maxHp" in p) return HEALTH * p.maxHp;
   if ("hp" in p) return HEALTH * p.hp;
   if ("relic" in p) return 78;
+  if ("card" in p) return p.card === "best" ? 72 : 12;
   if ("favor" in p) return 54;
   if ("days" in p) return 50 * p.days;
   return "holds" in p ? 36 * (p.n ?? 1) + 12 : 0;
@@ -283,7 +300,7 @@ export const callersHub: HubActs = {
     const c = callerNow(sim.game, run);
     const w = c?.ways.find((x) => callerAct(c, x) === payload);
     if (c === null || w === undefined || !canTake(sim.game, run, w)) throw new Error(`nobody in the chair takes ${payload} now`);
-    for (const p of w.pays ?? []) pay(sim, p);
+    for (const p of w.pays ?? []) pay(sim, c.id, p);
     run.called = [...(run.called ?? []), { id: c.id, way: w.id, act: run.act, day: run.day }];
     const later = w.gets.flatMap((g) => give(sim, c.id, g));
     if (later.length > 0) openGifts(sim, later);

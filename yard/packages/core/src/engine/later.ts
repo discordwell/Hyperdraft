@@ -45,13 +45,21 @@ export function takeDue(es: EncSim): readonly DelayedEffect[] {
   return due;
 }
 
-/** The lines happen, in the order they were set. One aimed at an enemy that has fallen goes to the one with the most health. */
+/**
+ * The lines happen, in the order they were set. One aimed at an enemy that has fallen goes to the one with the most
+ * health. One that stops for a choice, or a choice already open as the turn starts, takes the rest with it: they lie
+ * under it on the paused stack and happen once it is answered.
+ */
 export function runLines(es: EncSim, lines: readonly DelayedEffect[]): void {
   const times = lines.length === 0 ? 1 : mechLineTimes(es);
-  for (const line of lines) {
-    for (let k = 0; k < times && es.enc.outcome === null; k++) {
-      runEffect(es, line.effect, { ...ctxOf(line), target: line.target === undefined ? null : standingOr(es, line.target) }, null);
+  const each = lines.flatMap((line) => Array.from({ length: times }, () => line));
+  const ctx = (line: DelayedEffect): EffectCtx => ({ ...ctxOf(line), target: line.target === undefined ? null : standingOr(es, line.target) });
+  for (let next = each.shift(); next !== undefined && es.enc.outcome === null; next = each.shift()) {
+    if (es.enc.pending !== null) {
+      es.enc.pending.stack.unshift(...[next, ...each].reverse().map((line) => ({ effect: line.effect, next: 0, ctx: ctx(line), done: null })));
+      return;
     }
+    runEffect(es, next.effect, ctx(next), null);
   }
 }
 

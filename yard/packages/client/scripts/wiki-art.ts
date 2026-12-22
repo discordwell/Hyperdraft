@@ -9,7 +9,9 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSyn
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { noir } from "@yard/content-noir";
+import { CAST_AS } from "../src/assets/cast.ts";
 import { hashed } from "../src/shared/assets/carried.ts";
+import { namesOf } from "../src/shared/assets/catalog.ts";
 import "../src/shared/assets/drawings.ts";
 import { artBase, artStatus, catalogRow, initAssets, isReal, resolveAsset } from "../src/shared/assets/resolve.ts";
 import { skin } from "../src/shared/theme/skin.ts";
@@ -85,6 +87,15 @@ function fileOf(key: string): string | null {
   return file;
 }
 
+/** Of an enemy whose kind is several people, each in a painting of his own, everybody but the one his page's picture shows. */
+const others = new Map<string, Set<string>>();
+for (const c of Object.values(noir.content.cases))
+  for (const e of [c.enemies, ...c.waves.map((w) => w.enemies)].flat()) {
+    const him = e.cast?.cast === "fixed" ? CAST_AS[e.cast.name] : undefined;
+    for (const who of [...(him === undefined ? [] : [him]), ...namesOf(e.enemy)])
+      if (who !== namesOf(e.enemy)[0] && isReal(`char/${who}/idle`)) others.set(e.enemy, (others.get(e.enemy) ?? new Set()).add(who));
+  }
+
 copyFileSync(join(client, "scripts/wiki-paint.js"), join(wiki, "assets/paint.js"));
 
 let pages = 0;
@@ -93,6 +104,7 @@ for (const page of htmlFiles(wiki)) {
   if (!html.includes("data-art=")) continue;
   const up = `${relative(dirname(page), dist).split("\\").join("/")}/`;
   const filled = html
+    .replace(/(<span class="pic pic-figure[^"]*">)<img data-art="char\/(\w+)\/idle"([^>]*>)<\/span>/g, (all, frame: string, id: string, rest: string) => all + [...(others.get(id) ?? [])].map((who) => `${frame}<img data-art="char/${who}/idle"${rest}</span>`).join(""))
     .replace(/<img data-art="([^"]+)"/g, (all, key: string) => {
       const file = fileOf(key);
       if (file === null) return all;
