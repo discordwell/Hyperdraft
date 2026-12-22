@@ -6,6 +6,8 @@ import { acts, enemies, fights, leads } from "./coasts.ts";
 import { DECK_KINDS } from "./deck-kinds.ts";
 import { economy } from "./economy.ts";
 import { lanterns, relics } from "./relics.ts";
+import { road } from "./road.ts";
+import { foes } from "../mechanics/foes.ts";
 import { WICK_TUNING, wick } from "../mechanics/wick.ts";
 
 // The wick's own numbers sit under `mech`, where an override reaches them by path (mech.wick.carry=0).
@@ -16,13 +18,13 @@ const tuning: Tuning & { readonly mech: { readonly wick: typeof WICK_TUNING } } 
 };
 
 export const game: Game = {
-  rules: { ...rules, mechanics: { defining: wick } }, statuses: CLASSIC_STATUSES.map(status => status.id === "grit" ? { ...status, name: "Flame" } : status),
+  rules: { ...rules, mechanics: { defining: wick, risk: foes } }, statuses: CLASSIC_STATUSES.map(status => status.id === "grit" ? { ...status, name: "Flame" } : status),
   words: { ...CHASSIS_WORDS, hero: "Pip", health: "health", encounter: "fight", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", opening: "Choose a lantern for the crossing." },
   content: {
     name: "mothlight", acts, cards: indexById(cards), relics: indexById(relics), enemies: indexById(enemies), cases: indexById(fights), leads: indexById(leads), flags: {}, people: {},
     firstChoice: { at: "start", relics: lanterns.map(lantern => lantern.id) },
     starterDeck: ["beam", "beam", "beam", "wake", "wake", "fold", "fold", "fold", "fold", "dust"].map(cardKey), hardJunk: cardKey("soot"),
-    economy,
+    economy, map: road, leaveRelics: "any",
     tuning,
   },
   deckKinds: DECK_KINDS,

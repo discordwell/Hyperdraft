@@ -1,8 +1,6 @@
-// The probe pack (stage T4, round 1; docs/yard/last-train/mechanic/synthesis.md 12.5 and 12.7, as the T4 architect's
-// plan builds it): the 30 card kinds of section 4 and the Cinder at draft numbers, the sixteen foes and fourteen fights
-// of three acts, the fifteen fittings of 8.3, and the two modules, `train` (defining) and `ash` (risk), the run
-// travelled on the chart of the line (content/map.ts, A1). It replaces the scaffold's stand-in. A3 writes the game's pool
-// past these kinds and fittings, A4 the acts' foes and fights. Every number of a card, a foe or a rule here is a draft's.
+// The game: 39 card kinds and the Cinder, the foes and fights of three acts, the fittings, and the two modules, `train`
+// (defining) and `ash` (risk), the run travelled on the chart of the line (content/map.ts). The Slag Run, a fight opened
+// alone, starts from content/starts.ts.
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
@@ -10,6 +8,8 @@
 export { forecastWork } from "../mechanics/train/forecast.ts";
 // The rules' examples (A1; bible/rules.json): the text game plays one by `pnpm play --game last-train --example <id>`.
 export { examples } from "../examples/index.ts";
+// The fights the game opens by themselves: the Slag Run (`pnpm play --game last-train --start slag`).
+export { starts } from "./starts.ts";
 // Hard's junk card, by its old path (the pack's words are content/words.ts).
 export { EAR_TAG } from "./words.ts";
 
@@ -24,6 +24,7 @@ import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
 import type { TrainGameTuning } from "../mechanics/types.ts";
 import { ACTS, CASES, LEADS } from "./fights.ts";
 import { CHART } from "./map.ts";
+import { DECK_KINDS } from "./deck-kinds.ts";
 import { EAR_TAG, words } from "./words.ts";
 import { RELICS } from "./fittings.ts";
 import { PEOPLE } from "./seams.ts";
@@ -53,7 +54,7 @@ const economy: Economy = {
   goldSpread: { normal: 5, elite: 5, boss: 5 },
   // LN286: The Offer pays the shop's price for the card's rarity (runstate.ts `offerPrice`).
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
-  relicPrice: { common: 150, uncommon: 250, rare: 300 },
+  relicPrice: { common: 150, uncommon: 220, rare: 280 },
   removal: { base: 75, step: 25 },
   // Section 11: the shop sells cards, fittings and a removal.
   // The shop stays open until the player leaves it. Regression (two players' looks, 2026-12-21): it shut by itself once
@@ -73,7 +74,8 @@ const economy: Economy = {
   leadsOnDay2: 3,
   leadCap: 4,
   studyUpgrades: 1,
-  hard: { leadLifespan: 0, eliteBossHp: 11000, elites: 1, firstEliteBy: 4, largestStepExtra: 0, waveEarlier: 0 },
+  // Every foe's Hard numbers are its own (foes.ts `HARD`), a boss's among them: nothing is put on top.
+  hard: { leadLifespan: 0, eliteBossHp: 10000, elites: 1, firstEliteBy: 4, largestStepExtra: 0, waveEarlier: 0 },
 };
 
 /**
@@ -131,4 +133,4 @@ const content: Content = {
 const held = (m: unknown): Mechanic => m as Mechanic;
 
 /** The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the train and the ash, and its variants (variants/: as decided, and each fork T5 kept open). */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(train), risk: held(ash) } }, tunings: trainTunings(content), statuses: STATUSES, words };
+export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(train), risk: held(ash) } }, tunings: trainTunings(content), statuses: STATUSES, words, deckKinds: DECK_KINDS };

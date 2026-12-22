@@ -1,0 +1,329 @@
+import { describe, expect, it } from "vitest";
+import type { ActNo, EnemyView, GameState } from "../../../packages/core/src/index.ts";
+import { cardUid, caseId, createLog, encounterKey, legalAction, newRun, observe, relicId, rngKeys, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { cardKey } from "../content/cards.ts";
+import { game } from "../content/index.ts";
+import type { FoesView } from "../mechanics/foes.ts";
+
+type Setup = { readonly hp?: number; readonly foes?: readonly number[] };
+
+/** A Hard fight with this hand, in this order, then what lies under it. */
+function fight(room: string, deck: readonly string[], set: Setup = {}): GameState {
+  const id = caseId("moth_" + room);
+  const state = newRun(game, {
+    seed: seed(1), difficulty: "hard", relics: [relicId("moth_jar")], deck: deck.map((k) => ({ card: cardKey(k), upgraded: false })),
+    forced: { [rngKeys.shuffle(encounterKey(id, null), 1)]: { forced: "order", uids: deck.map((_, i) => cardUid(i + 1)) } },
+  });
+  state.run.act = Number(room[0]) as ActNo;
+  startEncounter({ game, state, log: createLog(false) }, { caseId: id, soured: false, street: null });
+  if (state.screen.screen !== "encounter") throw new Error(room);
+  if (set.hp !== undefined) state.run.maxHp = state.run.hp = set.hp;
+  set.foes?.forEach((hp, i) => ((state.screen as { enc: { enemies: { hp: number }[] } }).enc.enemies[i]!.hp = hp));
+  return state;
+}
+
+function play(state: GameState, ...keys: string[]): GameState {
+  for (const key of keys) {
+    const entry = legalAction(game, state, key);
+    if (!entry) throw new Error(`No ${key} among ${observe(game, state).legal.map((l) => l.key).join(", ")}`);
+    const result = step(game, state, entry.action);
+    if (!result.ok) throw new Error(result.rejected.reason);
+    state = result.state;
+  }
+  return state;
+}
+
+function page(state: GameState) {
+  const s = observe(game, state).screen;
+  if (s.view !== "encounter") throw new Error(s.view);
+  return s;
+}
+const foes = (state: GameState): readonly EnemyView[] => page(state).enemies;
+const hps = (state: GameState): number[] => foes(state).map((e) => e.hp);
+const names = (state: GameState): string[] => foes(state).map((e) => e.name);
+/** Each foe's marks by name, with their numbers. */
+const marks = (state: GameState, i = 0): Record<string, number | null> =>
+  Object.fromEntries(((page(state).mech as { foes: FoesView }).foes.foes[foes(state)[i]!.uid] ?? []).map((m) => [m.id, m.n]));
+/** What a foe's move would take from someone with no Block: the number on its plate. */
+const shown = (e: EnemyView): number => (e.intent?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.perHit * p.hits : 0), 0);
+/** Ends the turn, and holds the fight to the numbers it showed. */
+function end(state: GameState): GameState {
+  const s = page(state);
+  const next = play(state, "endTurn:");
+  expect(state.run.hp - next.run.hp, "what was shown").toBe(Math.max(0, s.enemies.reduce((n, e) => n + shown(e), 0) - s.block));
+  return next;
+}
+
+const FILL = ["fold", "fold", "fold", "fold", "fold"];
+
+describe("whom a card reaches, and with how much", () => {
+  it("Guard takes the first card you aim each turn, and no other", () => {
+    const open = fight("1_pier", ["flash", "flash", "ripples", "fold", "fold"]);
+    expect(marks(open)).toEqual({ guard: null });
+    const first = play(open, "play:1:e2");
+    expect(hps(first)).toEqual([hps(open)[0]! - 5, hps(open)[1]!]);
+    expect(marks(first)).toEqual({});
+    expect(hps(play(first, "play:2:e2"))[1]).toBe(hps(open)[1]! - 5);
+    // A card that hits everyone is not aimed.
+    expect(marks(play(open, "play:3"))).toEqual({ guard: null });
+  });
+
+  it("Crust halves a hit and loses one to each, till it is gone", () => {
+    let s = fight("2_shore", ["flash", "flash", "flash", "flash", "flash", ...FILL]);
+    const crust = marks(s)["crust"]!;
+    s = play(s, "play:1:e1");
+    expect(hps(s)[0]).toBe(foes(s)[0]!.maxHp - 3);
+    expect(marks(s)).toEqual({ crust: crust - 1 });
+    s = play(s, "play:2:e1", "play:3:e1", "play:4:e1", "play:5:e1");
+    const under = fight("2_shore", ["echo", "echo", "spark", "diver", "fold"]);
+    const bare = play(under, "play:1:e1", "play:2:e1");
+    expect(marks(bare)).toEqual({});
+    expect(hps(bare)[0]! - hps(play(bare, "play:4:e1"))[0]!).toBe(12);
+  });
+
+  it("Hide takes from each hit, and in Act 3 one big enough hit cracks it for good", () => {
+    const stone = fight("2_porch", ["flash", "diver", "spark", "fold", "fold"]);
+    expect(hps(stone)[0]! - hps(play(stone, "play:1:e1"))[0]!).toBe(5 - marks(stone)["hide"]!);
+    expect(hps(play(stone, "play:3:e1"))[0]).toBe(hps(stone)[0]);
+    const pearl = fight("3_shore", ["lens", "flash", "diver", "fold", "fold"]);
+    expect(hps(play(pearl, "play:2:e1"))[0]).toBe(hps(pearl)[0]);
+    // Two energy left behind the lens make 17; with a wisp's three they make 24.
+    const wisp = fight("3_shore", ["wisp", "lens", "flash", "fold", "fold"]);
+    const cracked = play(wisp, "play:1", "play:2:e1");
+    expect(hps(wisp)[0]! - hps(cracked)[0]!).toBe(24);
+    expect(marks(cracked)).toEqual({});
+    expect(hps(cracked)[0]! - hps(play(cracked, "play:3:e1"))[0]!).toBe(5);
+  });
+
+  it("Shut gives half until enough cards are played, and is shut again next turn", () => {
+    const s = fight("1_slip", ["flash", "flash", "flash", "fold", "fold", ...FILL]);
+    const after = play(s, "play:1:e1", "play:2:e1", "play:3:e1");
+    expect(hps(s)[0]! - hps(after)[0]!).toBe(3 + 3 + 5);
+    expect(marks(after)).toEqual({});
+    expect(marks(end(after))).toEqual({ shut: 2 });
+  });
+});
+
+describe("what your cards do to its blow", () => {
+  it("Swells with every hit this turn, and is itself again the next", () => {
+    const s = fight("1_shoal", ["flash", "flash", "fold", "fold", "fold", ...FILL]);
+    const blow = shown(foes(s)[0]!);
+    const hit = play(s, "play:1:e1", "play:2:e1");
+    expect(shown(foes(hit)[0]!)).toBe(blow + 6);
+    expect(marks(end(hit))).toEqual({ swells: 0 });
+  });
+
+  it("Flinches once it has lost enough in your turn, and not from what it lost before", () => {
+    const s = fight("1_steps", ["diver", "flash", "fold", "fold", "fold", ...FILL]);
+    const near = play(s, "play:1:e1");
+    expect(marks(near)).toEqual({ flinches: 4 });
+    expect(shown(foes(near)[0]!)).toBeGreaterThan(0);
+    const over = play(near, "play:2:e1");
+    expect(foes(over)[0]!.intent!.hesitate).toBe(true);
+    const next = end(over);
+    expect(next.run.hp).toBe(s.run.hp);
+    expect(marks(next)).toEqual({ flinches: 16 });
+    expect(foes(next)[0]!.intent!.hesitate).toBe(false);
+  });
+
+  it("one drinks the light you hold and the other fears it", () => {
+    const s = fight("2_font", ["fold", "fold", "fold", "fold", "fold", ...FILL]);
+    const at = (state: GameState) => foes(state).map(shown);
+    const none = play(s, "play:1", "play:2", "play:3");
+    expect(at(s)).toEqual([at(none)[0]! + 12, Math.ceil(at(none)[1]! / 2)]);
+    expect(marks(s)).toEqual({ drinks: 12 });
+    end(s);
+    end(none);
+  });
+
+  it("Tolls for each card left in your hand", () => {
+    const s = fight("2_deep", ["flash", "flash", "fold", "fold", "fold", ...FILL], { hp: 200 });
+    const played = play(s, "play:1:e1", "play:2:e1");
+    expect(shown(foes(s)[0]!) - shown(foes(played)[0]!)).toBe(4);
+    end(end(played));
+  });
+
+  it("Counts your cards over the turns, and the fifth costs you a hit Block can take", () => {
+    const s = fight("2_nave", ["fold", "flash", "flash", "flash", "flash", "flash", "fold", "fold", "fold", "fold"], { hp: 200 });
+    const four = play(s, "play:2:e2", "play:3:e2", "play:4:e2", "play:5:e2");
+    expect(marks(four)).toEqual({ counts: 1 });
+    expect(four.run.hp).toBe(200);
+    const blocked = play(four, "play:1");
+    expect(marks(blocked)).toEqual({ counts: 5 });
+    // The fifth card is a Fold: its 6 Block is there before the hit of 6 comes, and is spent on it.
+    expect([blocked.run.hp, page(blocked).block]).toEqual([200, 0]);
+    expect(marks(end(four))).toEqual({ counts: 1 });
+  });
+
+  it("Spines prick for each hit", () => {
+    const s = fight("3_trench", ["spark", "flash", "fold", "fold", "fold"]);
+    expect(play(s, "play:1:e1").run.hp).toBe(s.run.hp - 9);
+    expect(play(s, "play:1:e2").run.hp).toBe(s.run.hp);
+    // What a habit does by itself as your turn starts draws no blood.
+    const chorus = fight("3_trench", ["chorus", ...FILL, ...FILL, ...FILL], { hp: 200 });
+    const sung = end(play(chorus, "play:1"));
+    expect(hps(sung)[0]).toBeLessThan(hps(chorus)[0]!);
+  });
+
+  it("Answers the last card you played with a move it shows", () => {
+    const s = fight("2_mast", ["flash", "fold", "fold", "fold", "fold", ...FILL], { hp: 200 });
+    const move = (state: GameState) => foes(state)[0]!.intent!.name;
+    const attack = play(s, "play:1:e1");
+    expect(move(attack)).not.toBe(move(s));
+    expect(move(play(attack, "play:2"))).toBe(move(s));
+    end(attack);
+    end(play(attack, "play:2"));
+  });
+
+  it("the Star Dial turns with each card, all the way round", () => {
+    let s = fight("3_compass", ["flash", "flash", "flash", "flash", "fold", ...FILL], { hp: 300 });
+    const seen = [foes(s)[0]!.intent!.name];
+    for (const uid of [1, 2, 3, 4]) {
+      s = play(s, `play:${uid}:e1`);
+      seen.push(foes(s)[0]!.intent!.name);
+    }
+    expect(new Set(seen).size).toBe(4);
+    expect(seen[4]).toBe(seen[0]);
+    end(s);
+  });
+
+  it("Cornered strikes twice from half its health down", () => {
+    const s = fight("3_mast", ["flash", ...FILL], { hp: 200, foes: [90] });
+    const low = play(s, "play:1:e1");
+    expect(hps(low)[0]! * 2).toBeLessThanOrEqual(foes(low)[0]!.maxHp);
+    expect(shown(foes(low)[0]!)).toBe(2 * shown(foes(s)[0]!));
+    end(low);
+  });
+
+  it("the Effigy sleeps until it is hit, or until it is alone", () => {
+    const s = fight("2_crypt", ["flash", "flash", ...FILL, ...FILL], { hp: 200, foes: [100, 5] });
+    expect(shown(foes(s)[0]!)).toBe(0);
+    expect(shown(foes(play(s, "play:1:e1"))[0]!)).toBeGreaterThan(0);
+    const alone = play(s, "play:1:e2");
+    expect(shown(foes(alone)[0]!)).toBe(0);
+    expect(shown(foes(end(alone))[0]!)).toBeGreaterThan(0);
+  });
+});
+
+describe("what it takes from you", () => {
+  it("a thief has the last card left in your hand until it falls", () => {
+    const deck = [...FILL, "beam", "beam", "beam", "beam", "wake", "beam", "beam", "beam", "beam", "beam"];
+    const s = end(fight("1_mast", deck, { hp: 200 }));
+    const held = page(s).hand.at(-1)!.uid;
+    const gone = end(s);
+    const cards = (state: GameState) => page(state).hand.length + page(state).discard.length + page(state).unseenCount;
+    expect(marks(gone)).toEqual({ thief: 1 });
+    expect(cards(gone)).toBe(deck.length - 1);
+    if (gone.screen.screen !== "encounter") throw new Error("no fight");
+    // Someone else still stands, so there is a hand for it to come back to.
+    gone.screen.enc.enemies.push({ ...structuredClone(gone.screen.enc.enemies[0]!), uid: 9 as never });
+    gone.screen.enc.enemies[0]!.hp = 1;
+    const back = play(gone, `play:${page(gone).hand[0]!.uid}:e1`);
+    expect(page(back).hand.map((c) => c.uid)).toContain(held);
+  });
+
+  it("the Lamprey mends what its hits take, and Block keeps it from it", () => {
+    const s = fight("3_trench", [...FILL, ...FILL], { hp: 200, foes: [112, 60] });
+    const hurt = end(s);
+    const latch = shown(foes(s)[1]!);
+    expect(hps(hurt)[1]).toBe(60 + latch);
+    expect(hps(end(play(s, "play:1", "play:2", "play:3")))[1]).toBeLessThan(60 + latch);
+  });
+
+  it("the Noon Eater takes Flame with a hit that hurts, and none through Block", () => {
+    const s = fight("3_deep", ["tonight", "fold", "fold", "fold", "fold", "fold", "fold", "fold", "fold", "fold"], { hp: 200 });
+    const lit = play(s, "play:1", "endTurn:");
+    expect(page(lit).statuses["grit"]).toBe(3);
+    const eaten = play(lit, "endTurn:");
+    expect(page(eaten).statuses["grit"]).toBe(0);
+    expect(foes(eaten)[0]!.statuses["grit"]).toBe(3);
+  });
+});
+
+describe("what comes of felling it", () => {
+  it("a twin gets up again unless both fall in one turn", () => {
+    const s = fight("1_lamps", ["flash", "flash", ...FILL, ...FILL], { foes: [5, 5] });
+    const one = play(s, "play:1:e1");
+    const back = end(one);
+    expect([...names(back)].sort()).toEqual(["Port", "Starboard"]);
+    expect(Math.max(...hps(back))).toBe(18);
+    expect(play(one, "play:2:e2").screen.screen).not.toBe("encounter");
+  });
+
+  it("the Rose Window breaks in two at half, each with what is left, and one great blow leaves nothing", () => {
+    const s = fight("2_window", ["flash", "diver", ...FILL], { foes: [84] });
+    const broken = play(s, "play:1:e1");
+    expect(names(broken)).toEqual(["Pane", "Pane"]);
+    expect(hps(broken)).toEqual([79, 79]);
+    // The halves are said to sit this turn out, and do.
+    expect(marks(broken)).toEqual({ new: null });
+    const next = play(broken, "endTurn:");
+    expect(next.run.hp).toBe(broken.run.hp);
+    expect(marks(next)).toEqual({});
+    expect(play(fight("2_window", ["diver", ...FILL], { foes: [12] }), "play:1:e1").screen.screen).not.toBe("encounter");
+  });
+
+  it("a Moon Drop leaves two Droplets", () => {
+    expect(names(play(fight("3_pool", ["flash", ...FILL], { foes: [5] }), "play:1:e1")).sort()).toEqual(["Droplet", "Droplet", "Moon Drop"]);
+  });
+
+  it("the fewer the Sprats, the softer each one hits", () => {
+    const s = fight("1_nets", ["flash", ...FILL], { foes: [5] });
+    const [, ...rest] = foes(s).map(shown);
+    expect(foes(play(s, "play:1:e1")).map(shown)).toEqual(rest.map((n) => n - 1));
+  });
+
+  it("the Mourner burns for each that falls beside it, and the Precentor's choir leaves with him", () => {
+    const wake = fight("3_wake", ["flash", ...FILL], { foes: [190, 5] });
+    expect(foes(play(wake, "play:1:e2"))[0]!.statuses["grit"]).toBe(4);
+    expect(play(fight("2_stalls", ["flash", ...FILL], { foes: [5] }), "play:1:e1").screen.screen).not.toBe("encounter");
+  });
+});
+
+describe("a boss in its shapes", () => {
+  it("comes back as something else, which nothing hurts until your next turn and which strikes this one", () => {
+    const s = fight("2_beacon", ["flash", "flash", "flash", "sweep", "fold", ...FILL], { foes: [5] });
+    const risen = play(s, "play:1:e1");
+    expect(names(risen)).toEqual(["Chorister", "Chorister", "Chorister"]);
+    expect(marks(risen)).toHaveProperty("rising");
+    expect(hps(play(risen, "play:4"))).toEqual(hps(risen));
+    expect(foes(risen).map(shown).every((n) => n > 0)).toBe(true);
+    const next = end(risen);
+    expect(marks(next)).not.toHaveProperty("rising");
+    if (next.screen.screen !== "encounter") throw new Error("no fight");
+    for (const e of next.screen.enc.enemies) e.hp = 1;
+    const sweep = structuredClone(next);
+    if (sweep.screen.screen !== "encounter") throw new Error("no fight");
+    sweep.screen.enc.piles.hand.push({ ...sweep.screen.enc.piles.hand[0]!, uid: cardUid(4) });
+    sweep.screen.enc.piles.discard = sweep.screen.enc.piles.discard.filter((c) => c !== cardUid(4));
+    expect(names(play(sweep, "play:4"))).toEqual(["The Great Bell"]);
+  });
+
+  // A reading's player (2026-12-22) left Mother of Bells at 1 health for a hundred turns behind three Cocoons: she never grew, and Pip's Flame did.
+  it.each(["2_beacon", "2_organ", "3_beacon", "3_light"])("cannot be waited out before it changes: %s", (room) => {
+    let state = fight(room, FILL, { hp: 9999 });
+    const shadows = () => page(state).hand.filter((c) => c.card === cardKey("shadow")).length;
+    const turns = Array.from({ length: 24 }, () => {
+      const seen = { blow: foes(state).reduce((n, e) => n + shown(e), 0), shadows: shadows() };
+      state = play(state, "endTurn:");
+      return seen;
+    });
+    const most = (part: typeof turns, of: "blow" | "shadows") => Math.max(...part.map((t) => t[of]));
+    const early = turns.slice(0, 6), late = turns.slice(-6);
+    expect(most(late, "blow") >= most(early, "blow") + 6 || most(late, "shadows") >= 3).toBe(true);
+  });
+  it("the Eclipse's second shape is the one your light calls", () => {
+    const s = fight("3_beacon", ["flash", "sweep", "fold", "fold", "fold"], { foes: [5] });
+    expect(names(play(s, "play:1:e1"))).toEqual(["The Diamond Ring"]);
+    expect(names(play(s, "play:3", "play:4", "play:5", "play:1:e1"))).toEqual(["Totality"]);
+  });
+});
+
+it("no foe stands in more than a third of a coast's fights", () => {
+  for (const act of [1, 2, 3]) {
+    const fights = Object.values(game.content.cases).filter((c) => c.act === act);
+    const often = new Map<string, number>();
+    for (const f of fights) for (const e of new Set(f.enemies.map((x) => x.enemy as string))) often.set(e, (often.get(e) ?? 0) + 1);
+    for (const [e, n] of often) expect(n * 3, e).toBeLessThanOrEqual(fights.length);
+  }
+});
