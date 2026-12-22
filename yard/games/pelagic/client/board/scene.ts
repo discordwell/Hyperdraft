@@ -616,7 +616,9 @@ export class Scene {
 
     const waiting = b.fish.filter((f) => sameKind(f.order, "w") && f.id !== hand?.id && f.pulled === null);
     const table = atTable(b.fish, this.spots, m);
-    // On a run's first turn, if no hand comes, a waiting fish stirs toward where it could go.
+    // On a fight's first turn, if no hand comes, a waiting fish stirs toward where it could go: the top one up to the
+    // attack zone, or the bottom one out to the lanes where all have just come, so none swims over another's numbers.
+    const stirs = waiting.find((f) => !f.fresh) ?? waiting.at(-1);
     const idle = b.planning && hand === null && b.turn === 1 && this.hover === null && !this.calm && b.fish.every((f) => sameKind(f.order, "w")) ? this.clock - this.touched - 2.4 : -1;
     // Reached for as it stirs, it stays where the pointer met it: it never slips out from under a hand that comes for it.
     if (this.nudge.id === null || this.nudge.id !== this.hover || hand !== null || !b.planning) {
@@ -625,8 +627,8 @@ export class Scene {
       const a = this.actor(FIG.follower(this.nudge.id));
       this.nudge.met ??= a === undefined ? null : { x: a.x, y: a.y };
     }
-    if (idle > 0 && waiting.length > 0) {
-      this.nudge.id = waiting[Math.floor(idle / 3.6) % waiting.length]!.id;
+    if (idle > 0 && stirs !== undefined) {
+      this.nudge.id = stirs.id;
       this.nudge.k = Math.sin(Math.PI * smooth(0, 2.2, idle % 3.6)) ** 1.2;
     }
     const mouth = { x: m.hunter.x - 120, y: m.hunter.y + 26 };
