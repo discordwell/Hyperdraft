@@ -30,10 +30,12 @@ describe("the Little Bear", () => {
     expect(pushes(foeFight([inCage("bear"), inCage("bear")]))).toEqual([3, 3]);
   });
 
-  it("There, There halves every thing with no panic beside the hug, and never the same one twice", () => {
-    const two = foeFight([inCage("bear"), inCage("monitor"), inCage("guard")], [["there_there", 1]]);
-    // The hug has halved the monitor's 13 already, so the card's half leaves it at 6 and takes the bear's 3 and the guard's 5.
-    expect(pushes(playIn(two, 0))).toEqual([1, 6, 2]);
+  it("There, There halves another thing's push beside the hug, and never the same one twice", () => {
+    const three = [inCage("bear"), inCage("monitor"), inCage("guard")];
+    // The hugged monitor's 6 is still the most, so the card's half finds it halved already.
+    expect(pushes(playIn(foeFight(three, [["there_there", 0]]), 0))).toEqual([3, 6, 5]);
+    // The better face halves everything calm in there, the monitor no more than the hug has.
+    expect(pushes(playIn(foeFight(three, [["there_there", 1]]), 0))).toEqual([1, 6, 2]);
     const other = foeFight([inCage("bear"), inCage("monitor"), inCage("guard", 4)], [["there_there", 1]]);
     // The guard pushes hardest past the hug: calmed of its 4 panic, it is halved with the rest.
     expect(pushes(playIn(other, 0))).toEqual([1, 6, 2]);

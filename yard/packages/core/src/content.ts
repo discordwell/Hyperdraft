@@ -570,6 +570,8 @@ export type EnemySlot = {
   readonly opensOn?: ActionId;
   /** It starts this many moves into its pattern, the opener's counted: two of one kind start a move apart. The first wave's only; absent, none. */
   readonly skip?: number;
+  /** Moves of its kind it makes once, in this order, before its own order begins (the Beast, 2026-12-22: the room says who winds up first, and its order says nothing of it); absent, none. */
+  readonly opensWith?: readonly ActionId[];
 };
 
 export type CaseTier = "normal" | "elite" | "boss";

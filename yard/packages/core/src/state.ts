@@ -275,6 +275,8 @@ export type PatternCursor = {
   taken: number;
   /** The place in its order it opened on, from 0 (content `EnemySlot.opensOn`); absent, the first. */
   from?: number;
+  /** The moves still to make before its order begins (content `EnemySlot.opensWith`), which `taken` does not count; absent, none. */
+  first?: readonly ActionId[];
   /** The previous random pick, for "never twice in a row". */
   lastPick: ActionId | null;
   /** The pick before `lastPick`, so the shown intent can be rolled again as it was (publicSample under hideIntents). */

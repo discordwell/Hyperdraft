@@ -404,19 +404,20 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "prize-move",
-    title: "A moth holding a prize loses its move while the other two act, and the prize is used up",
+    title: "A moth holding a prize loses its move while the other two wind up, and the prize is used up",
     teaches: [],
     setup: fight(MOTHS, [card("Prize", "prize"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars")], {
       enemies: THREE_MOTHS,
       shuffles: [["Prize", "BarsA", "BarsB"], ["BarsA", "BarsB"]],
     }),
     script: [
-      play("Prize", "Moth2"),
-      { expect: [events("prized:0/Prize"), seen("things.1.marks.0.name", "Prize"), { check: "pile", pile: "exhausted", is: ["Prize"] }, { check: "incoming", is: 8 }] },
+      { expect: [{ check: "incoming", is: 4 }] },
+      play("Prize", "Moth1"),
+      { expect: [events("prized:0/Prize"), seen("things.0.marks.0.name", "Prize"), { check: "pile", pile: "exhausted", is: ["Prize"] }, { check: "incoming", is: 0 }] },
       end(),
-      // Moth1's and Moth3's Batters land; Moth2 makes none.
-      { afterEnemyTurn: [{ check: "hp", is: 62 }] },
-      { expect: [{ check: "hp", is: 62 }, { check: "pile", pile: "draw", is: [] }] },
+      // Moth1's Batter is lost, and the other two hit nobody on turn one.
+      { afterEnemyTurn: [{ check: "hp", is: 70 }] },
+      { expect: [{ check: "hp", is: 70 }, { check: "pile", pile: "draw", is: [] }] },
     ],
   },
 
@@ -535,8 +536,8 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("BarsA"),
       { expect: [...thing(0, { panic: 4, push: 9, inCage: true }), ...thing(1, { fright: 3, inCage: false }), seen("bars", 12)] },
       end(),
-      // Guard2's Baton lands; the fight goes on.
-      { expect: [events("shut:1", "taken:12"), { check: "enemies", are: ["Guard2"] }, { check: "turn", is: 2 }, { check: "hp", is: 64 }] },
+      // Guard2 winds up; the fight goes on.
+      { expect: [events("shut:1", "taken:12"), { check: "enemies", are: ["Guard2"] }, { check: "turn", is: 2 }, { check: "hp", is: 70 }] },
       // Guard2 3, 9, then the last 5 of its nerve and 1 panic: it pushes 6.
       play("SurpriseD", "Guard2"),
       play("SurpriseE", "Guard2"),

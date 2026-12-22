@@ -552,6 +552,8 @@ export const GLYPHS = [
   "swing", "parts",
   // a thing that holds some of his cards
   "net",
+  // 2026-12-22: a thing that winds up, with what its next move hits for
+  "winds",
   // A4 r3 (LN715): a spider entity's Derealizing, fading out of this world as the turn ends
   "fade",
   // a dare: its bet and its forfeit
