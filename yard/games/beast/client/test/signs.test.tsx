@@ -121,7 +121,7 @@ describe("the Thing in the White Room's day", () => {
     const g = playIn(f, 0, 0);
     expect(frightLine(lineOf(g, 0))).toContain("More Fright now is lost.");
     expect(page(f)).toContain("At 12 Fright its nerve is gone. Fright past that is lost.");
-    expect(page(foeFight(["clerk"], ["surprise"]))).toContain("At exactly 12 Fright it runs into your cage without panic. Each point past that adds one to its push.");
+    expect(page(foeFight(["clerk"], ["surprise"]))).toContain("At exactly 12 Fright he runs into your cage without panic. Each point past that adds one to his push.");
   });
 });
 
@@ -269,6 +269,29 @@ describe("the reason over a thing that loses its next move", () => {
     // Surprise! is 5 and a noise of 1.
     const f = playIn(foeFight([{ key: "kennel_dog", fright: nerve - 7 }], ["cut_to_black", "surprise"], { bars: 20 }), 0);
     expect(lost(playIn(f, 1, 0)).map((x) => x.says)).toEqual(["It stopped 1 short of its nerve, so it loses its next move."]);
+  });
+});
+
+// Regression (2026-12-22): SCP-682, hurt, stood with no sign at all while its next move was to grow back 15 Fright.
+describe("the sign over a thing", () => {
+  it("is there for every move that does something, whatever the move does", () => {
+    const bare = Object.values(pack.content.enemies).flatMap((e) =>
+      e.pattern.actions.flatMap((a) => {
+        if (a.effect.length === 0) return [];
+        const f = foeFight([{ key: keyOf(e.id), fright: 1, move: a.name }], []);
+        const { screen } = observe(f.game, f.s);
+        const x = screen.view === "encounter" ? screen.enemies[0] : undefined;
+        return (intentOf(x!, false)?.chips.length ?? 0) > 0 ? [] : [`${e.name}: ${a.name}`];
+      }),
+    );
+    expect(bare).toEqual([]);
+  }, 60_000);
+
+  it("is the Fright that comes off SCP-682 where it grows back, in the move's own words", () => {
+    const f = foeFight([{ key: "scp_682", fright: 40, move: "Grow It Back" }], []);
+    expect(page(f)).toMatch(/data-glyph="mend"/);
+    const { screen } = observe(f.game, f.s);
+    expect(screen.view === "encounter" && intentOf(screen.enemies[0]!, false)?.chips).toEqual([{ glyph: "mend", n: 15, times: 1, tip: "Grow It Back: it takes 15 Fright off itself." }]);
   });
 });
 

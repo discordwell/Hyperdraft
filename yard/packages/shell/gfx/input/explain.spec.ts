@@ -220,7 +220,12 @@ async function foeTurn(page: Page): Promise<void> {
 test("during the foe's turn a right click holds an explanation and skips nothing, and the first click on a word in it opens the page", async ({ page }) => {
   await opened(page, "hooks=1&motion=light&frozen=1");
   await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
-  const bell = await fightWhere(page, () => (document.querySelector('[data-held="relic/bench_bell"]') !== null && document.querySelector("button[data-move-on][data-action-key]:not(:disabled)") !== null ? true : null)).catch(() => null);
+  const bell = await fightWhere(
+    page,
+    () => (document.querySelector('[data-held="relic/bench_bell"]') !== null && document.querySelector("button[data-move-on][data-action-key]:not(:disabled)") !== null ? true : null),
+    // A fixture's trophy stands on every fight of its game: one fight without it says it for the rest.
+    () => document.querySelector('[data-held="relic/bench_bell"]') === null,
+  ).catch(() => null);
   test.skip(bell === null, "the words fixture's trophy is not on this game's fight");
   const away = await skipPoint(page);
   await foeTurn(page);

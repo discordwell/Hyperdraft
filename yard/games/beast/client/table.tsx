@@ -60,6 +60,9 @@ export const pageObs = (m: Pick<Model, "obs" | "shown">): BeastObs | null => m.s
 /** The encounter the page draws, or null off a fight. */
 export const encounterOf: EncounterOf = (o) => (o !== null && o.screen.view === "encounter" ? o.screen : null);
 
+/** How SCP-914 stands for the move it makes next: its dial at that setting (skin/elites2.ts), by the moves' names (content/act2/things.ts). */
+const DIAL: Readonly<Record<string, Stance>> = { [EVEN]: "ajar", [COPIES]: "gapes", Fine: "fine", "Very Fine": "veryFine", Rough: "rough", Coarse: "coarse" };
+
 /** The game a run plays: the pack under the run's named tuning (Hard's own numbers, where a tuning changes them; acts.ts `gameAt`). */
 export const playedGame = (o: Pick<Observation, "run">): Game => gameAt(o);
 
@@ -691,7 +694,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return x.foe?.misses === true ? "hides" : null;
         case "scp_914": {
           const move = enc.enemies.find((e) => e.uid === uid)?.intent;
-          return move == null || move.hesitate ? null : move.name === EVEN ? "ajar" : move.name === COPIES ? "gapes" : null;
+          return move == null || move.hesitate ? null : (DIAL[move.name] ?? null);
         }
         // They hold the next loose one behind them, and the bear whoever pushes hardest in there with it.
         case "hands":
@@ -1342,10 +1345,11 @@ export function hitWhy(byThen: readonly { readonly status: string; readonly on: 
 
 /**
  * One part of a thing's intent as its chips, with its own words (the move's name and what this part does): a blow, a
- * status, a word to the cage (a cut of the bars), a call. The frames' facts read the intent from the observation,
- * so a part of any other kind (none of beast's things has one) is not drawn. `waiting`: the line behind the Doorman's
- * doors (`CageView.waiting`), whose first All Doors Open lets in. Regression (the Hard tuning, 2026-12-22): that part drew
- * nothing, so no page said on the turn before that anyone was coming in.
+ * status, a word to the cage (a cut of the bars), Fright off itself, a call. The frames' facts read the intent from the
+ * observation, so a part of any other kind (none of beast's things has one) is not drawn. Regression (2026-12-22):
+ * SCP-682's sign went out while its next move was to grow back 15, since Fright off drew nothing. `waiting`: the line
+ * behind the Doorman's doors (`CageView.waiting`), whose first All Doors Open lets in. Regression (the Hard tuning,
+ * 2026-12-22): that part drew nothing, so no page said on the turn before that anyone was coming in.
  */
 export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: Readonly<Record<string, number>> = {}, waiting: readonly string[] = [], counted: string | null = null): IntentChip[] {
   const said = (line: string) => `${i.name}: ${line}.`;
