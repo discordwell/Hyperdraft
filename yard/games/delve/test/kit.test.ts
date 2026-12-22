@@ -13,8 +13,10 @@ import { fightId } from "../content/fights.ts";
 import { foeId } from "../content/foes.ts";
 import type { Piece } from "../content/kit.ts";
 import { KIT, KIT_DOES, KIT_FLAGS } from "../content/kit.ts";
+import { shutBlocks } from "../mechanics/course/foes/index.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import type { CourseState } from "../mechanics/types.ts";
+import { courseIn } from "./helpers/course-fixture.ts";
 
 const STONE = STARTER.map((k) => ({ card: kindId(k), upgraded: true }));
 const THE_KING = foeId("stowe");

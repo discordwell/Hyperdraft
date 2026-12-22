@@ -1276,7 +1276,11 @@ export function Fight(props: Props) {
   // What this Work makes of each foe, and what each will do to another (signs.tsx).
   const signs = signsOn(signsOf(m));
   const signNames = namesOn(m);
-  const asksOf = (uid: number): string => (({ says = "", has = "" } = {}) => `${says} ${has}`.trim())(course?.foes.find((x) => x.uid === uid));
+  /** Its question, then what it has of hers now. */
+  const asksOf = (uid: number): string => {
+    const foe = course?.foes.find((x) => x.uid === uid);
+    return `${foe?.says ?? ""} ${foe?.has ?? ""}`.trim();
+  };
   /** A foe with its move as the row makes it, where it counts the row (2026-12-22, `Outcome.foes` counted). */
   const readNow = (e: (typeof foes)[number]): (typeof foes)[number] => {
     const counted = o.turn?.after.foes.find((x) => x.uid === (e.uid as unknown as number))?.counted;
