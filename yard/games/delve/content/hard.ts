@@ -33,16 +33,17 @@ export type Growth = {
 };
 
 /**
- * Each foe's growth. Sized on dev[0..100), Hard, the reference player (games/delve/players/run-policy.json): 64 of 100
- * runs won on the foes as they were, 38 on these. Confirmed on confirm[600..800): 80 of 200 won, 40.0% [33.5, 46.9]; of
- * the runs that reach each act, 15.0%, 34.1% and 28.6% end in it. A foe that is not named here is as Regular has it.
+ * Each foe's growth. Sized on dev[0..300), Hard, the reference player (t2 with games/delve/players/run-policy.json).
+ * Confirmed on confirm[800..1000), the same seeds before and after: 129 to 79 of 200 won (64.5% to 39.5% [33.0, 46.4]),
+ * the mean fight 4.15 to 4.12 turns. With dev[100..300) it wins 160 of 400, 40.0% [35.3, 44.9], and of the runs that
+ * reach each act 21.8%, 27.2% and 29.8% end in it. A foe that is not named here is as Regular has it.
  */
 const GROWS: Partial<Record<FoeKey, Growth>> = {
   // ---- act one: its plain foes are the first fights', and stay kind to a starter deck; its two harder fights and its boss
-  // grow. At 1.25 and 1.22 the act ended 28% of runs, past its share.
-  thaw: { hits: 1.17 },
-  ringstone: { hits: 1.2, health: 1.1 },
-  tor: { hits: 1.2, rise: 1 },
+  // grow. First written at 1.17, 1.2 and 1.2, where the act ended 15.0% of 200 confirm runs, under its share of about 20.
+  thaw: { hits: 1.28 },
+  ringstone: { hits: 1.32, health: 1.1 },
+  tor: { hits: 1.32, rise: 1 },
 
   // ---- act two: a strong deck lost no health in three plain fights of four, or to either harder foe. A foe whose turn
   // was only its Guard now rises as it holds, so a fight a player draws out gets worse and not safer (LN563: Muffle with
@@ -57,7 +58,9 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   // His Drive breaks walls and his Sweep comes over them, so neither a row of walls nor Guard alone holds him: at the
   // same size with a plain Sweep he ended 0 of 43 runs that met him.
   foreman: { hits: 1.6, health: 1.2, rise: 3, moves: { Sweep: { reach: true } } },
-  maren: { hits: 1.45, health: 1.12, rise: 3 },
+  // First written at 1.45, 1.12 and 3, where he ended 25% of the 150 confirm runs that met him and the act more runs
+  // than the third.
+  maren: { hits: 1.42, health: 1.1, rise: 2 },
 
   // ---- act three
   household: { hits: 1.5, health: 1.12, moves: { "Close Ranks": { rise: 2 } } },
