@@ -55,6 +55,8 @@ export const thief: Foe = {
     "When he falls, every light in his sack is yours for the rest of the fight.",
   ],
   seen: ["Snatch"],
+  // Every other move of his on Hard is the Snatch.
+  shows: ({ hard, move }, picked) => (!hard ? picked : move !== "Snatch" ? "Snatch" : picked === "Snatch" ? "Cosh" : picked),
   has: ({ n = 0 }) => (n === 0 ? "His sack is empty." : `His sack holds ${n} ${n === 1 ? "light" : "lights"}.`),
   enters: ({ me }) => pack(me, Array.from({ length: THIEF.opens }, () => null)),
   readies: ({ me }) => void (me.own = { ...me.own, shook: false }),
@@ -75,6 +77,6 @@ export const thief: Foe = {
   falls: (x) => {
     while (sackOf(x.me).length > 0) loseOne(x);
   },
-  // One move of his three is the Snatch.
-  blows: ({ me, hard }) => (THIEF.snatch[hard ? 1 : 0] * blows(me)) / 3,
+  // One move of his three is the Snatch, on Hard every other.
+  blows: ({ me, hard }) => (THIEF.snatch[hard ? 1 : 0] * blows(me)) / (hard ? 2 : 3),
 };

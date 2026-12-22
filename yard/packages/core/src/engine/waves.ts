@@ -27,7 +27,7 @@ import { addEnemy, castName } from "./encounter.ts";
 import { openBeatIndex, progressSteps } from "../query.ts";
 import { waveMark } from "../stage.ts";
 import { runEffect } from "./interpreter.ts";
-import { LAST_WAVE_AGAIN, runCleared } from "../mechanic.ts";
+import { LAST_WAVE_AGAIN, definingTurnEnds, runCleared } from "../mechanic.ts";
 import { hereOf, lying } from "./down.ts";
 
 /** The waves as the encounter starts: each one's turn as the case, already adjusted (run/difficulty.ts effectiveCase), gives it, one wave a turn. */
@@ -140,7 +140,9 @@ export function callUpTo(es: EncSim, n: number): void {
  * brings no one (rule 55's cap, an enemy its flag leaves out) leaves the room
  * cleared, so the next is brought, except a last wave coming again. Before
  * the room ends that way, a module may bring in what it told (X4c, mechanic.ts
- * `cleared`), and then the room is not cleared.
+ * `cleared`), and then the room is not cleared. A wave that waits for the
+ * turn end (content `WaveDef.afterTurnEnd`) leaves the room empty and the
+ * fight open until it is done (`waveAfterTurnEnd`).
  */
 export function checkCleared(es: EncSim): void {
   const { enc } = es;
@@ -155,6 +157,7 @@ export function checkCleared(es: EncSim): void {
     // boss waits for his people to stand.
     if (lying(es).length > 0 && (next === -1 ? enc.tier !== "normal" : enc.waves[next]!.due !== null && waveSlotsAt(es, next).length > 0)) return;
     if (next !== -1) {
+      if (def.waves[next]?.afterTurnEnd === true && definingTurnEnds()) return;
       bringIn(es, next, "cleared");
       continue;
     }
@@ -170,6 +173,12 @@ export function checkCleared(es: EncSim): void {
     else if (last !== undefined) bringIn(es, enc.waves.length - 1, "again");
     return;
   }
+}
+
+/** The defining module's turn end is done: the wave that waited for it (content `WaveDef.afterTurnEnd`) comes into the room it cleared. */
+export function waveAfterTurnEnd(es: EncSim): void {
+  const next = es.enc.waves.findIndex((w) => w.came === 0);
+  if (next !== -1 && caseDef(es.game.content, es.enc.caseId).waves[next]?.afterTurnEnd === true) checkCleared(es);
 }
 
 /** Rules 39 and 181: how a won encounter ended: with every step filled it was cracked, with a step left it was passed, as a case with no step always is (X4b). */

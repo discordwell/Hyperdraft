@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { CourseState } from "../mechanics/types.ts";
 import type { CardUid, EncSim } from "../../../packages/core/src/index.ts";
 import { toHandOrDiscard } from "../../../packages/core/src/index.ts";
+import { encounterState } from "../../../packages/sim/src/index.ts";
+import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { dataFn } from "../mechanics/course/data.ts";
 import { lightsLit } from "../mechanics/course/ops/counts.ts";
@@ -23,6 +25,23 @@ const signs = (f: FoeFight) => asShown(f).signs.map((s) => [s.kind, s.on]);
 const holding = (n: number) => (es: EncSim, c: CourseState): void => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { n, own: { sack: Array.from({ length: n }, () => null) } });
 
 describe("the Lamp-thief takes the brightest light each turn", () => {
+  it("every other move of his on Hard is the Snatch; on Regular one in three", () => {
+    const moves = (hard: boolean): string[] => {
+      const alone = fight([], { hard });
+      let f = { ...alone, s: encounterState(game, { caseId: fightId(306), difficulty: hard ? "hard" : "regular", soured: false, deck: [], relics: [], flags: [], hp: 900 }, 1) };
+      const out: string[] = [];
+      for (let i = 0; i < 7; i++) {
+        const es = read(f.s, game);
+        const e = es.enc.enemies[0]!;
+        out.push(game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.id === e.intent!.action)!.name);
+        f = { ...f, s: press({ ...f, payload: "" }).next };
+      }
+      return out;
+    };
+    expect(moves(true)).toEqual(["Snatch", "Cosh", "Snatch", "Slip Away", "Snatch", "Cosh", "Snatch"]);
+    expect(moves(false)).toEqual(["Snatch", "Cosh", "Slip Away", "Snatch", "Cosh", "Slip Away", "Snatch"]);
+  });
+
   it.each([[false, 570, [24, 22, 8]], [true, 1349, [27, 36, 14]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {
     expect(read(fight([], { hard }).s, game).enc.enemies[0]!.hp).toBe(hp);
     expect(["Snatch", "Cosh", "Slip Away"].map((move) => asShown(fight(["lamp"], { hard, move, before: (_es, c) => void Object.assign(c, { litAlways: true }) })).lost)).toEqual(blows);

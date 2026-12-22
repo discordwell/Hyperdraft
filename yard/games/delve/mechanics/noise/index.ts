@@ -294,13 +294,14 @@ function tuningFaults(t: NoiseTuningAll): MechFault[] {
 
 /**
  * What an arrival of `kind` at noise `level` weighs (2.10: heavier, not a crowd): its health, the difficulty's
- * (`enemyMaxHp`) and `hpPerLevel` basis points of that for each level above the first, which it comes in at (core's
+ * (`enemyMaxHp`, or `hardHp` where Hard's growth would make a long fight feed on itself) and `hpPerLevel` basis points of that for each level above the first, which it comes in at (core's
  * `Arrival.hp`); and its Rise, `hitPerLevel` for each level above the first.
  */
 export function weightOf(game: Game, run: RunState, kind: string, level: number): { readonly hp: number; readonly rise: number } {
   const t = noiseTuning(game);
   const above = Math.max(0, level - 1);
-  return { hp: heavier(t, enemyMaxHp(game, run, enemyDef(game.content, enemyId(kind))), level), rise: t.hitPerLevel * above };
+  const own = (run.difficulty === "hard" ? t.hardHp?.[kind] : undefined) ?? enemyMaxHp(game, run, enemyDef(game.content, enemyId(kind)));
+  return { hp: heavier(t, own, level), rise: t.hitPerLevel * above };
 }
 
 /** The health of a foe of `hp` that comes at noise `level`. */
@@ -522,7 +523,7 @@ const RULES: readonly MechRule[] = [
     id: "noise.draws-in",
     text: `There is no safe place to wait. When ${T.drawsInAfter} Works in a row bring no foe nearer to falling, the dark draws in: each turn starts with Rise for every foe standing, 1, then 2, then 4, twice as much each turn, until a foe is nearer. A foe is nearer when its health is lower than it has been yet, or it falls. A foe the noise woke counts only once none of the fight's own stands.`,
   },
-  { id: "noise.level", text: `An arrival comes at the fight's noise level when its tell was owed. Each level above the first gives it ${T.hpPerLevel / 100}% more health and ${T.hitPerLevel} more on each hit.` },
+  { id: "noise.level", text: `An arrival comes at the fight's noise level when its tell was owed. Each level above the first gives it ${T.hpPerLevel / 100}% more health and ${T.hitPerLevel} more on each hit. On Hard, what the noise wakes in the second and third acts has less health than a foe of its kind who belongs to the fight.` },
   // 2026-12-22 (Brace the Door): `Told.held`.
   { id: "noise.held-back", text: "A card that holds back what the noise called makes each thing told and not yet in come a turn later than it would have. Nothing is held back twice." },
   {

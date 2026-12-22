@@ -526,6 +526,13 @@ export type WaveDef = {
    * number alone." Its tell and the cleared room's preview say it.
    */
   readonly onIn?: Effect;
+  /**
+   * Rule 180, for a room cleared inside the defining module's turn end (delve's Work, 2026-12-22, as asked: "what comes in
+   * must not be struck by the rest of the row that felled the first"): it comes in once that turn end is done, before the
+   * enemies act, and sits their turn out as any arrival does. Absent, it comes in at once and what is left of the turn end
+   * strikes it.
+   */
+  readonly afterTurnEnd?: true;
 };
 
 export type CaseDef = {

@@ -217,8 +217,10 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
   const callers = caseSteps(c).filter((s) => opsIn(s.onFill).some((op) => op.op === "call")).map((s) => `“${s.name}”`);
   const called = callers.length === 0 ? "" : ` or a step calls the next wave (${andList(callers)}, rule 176)`;
   return c.waves.map((w, i) => {
+    // Content `WaveDef.afterTurnEnd`.
+    const after = w.afterTurnEnd === true ? ", after the turn that cleared it is played out, so nothing in it strikes them" : "";
     const own = w.turn === null ? null : typeof w.turn === "number" ? `Turn ${w.turn}` : `Turn ${w.turn[0]} or ${w.turn[1]}, by a coin tossed as turn ${w.turn[0] - 1}'s intents show (rule 178)`;
-    const when = own === null ? `When the room is cleared (rule 180)${called}` : `${own}, or sooner if the room is cleared (rule 180)${called}`;
+    const when = own === null ? `When the room is cleared (rule 180)${after}${called}` : `${own}, or sooner if the room is cleared (rule 180)${after}${called}`;
     const counts = new Map<string, number>();
     for (const s of w.enemies) counts.set(s.enemy, (counts.get(s.enemy) ?? 0) + 1);
     const who = andList([...counts].map(([enemy, n]) => enemyCount(tc, enemy as never, n)));

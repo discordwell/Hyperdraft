@@ -57,8 +57,9 @@ export type Act3Fight = {
 
 export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // Cold opens: a run meets one (the profile's pick, rule 150).
-  // Three of the King's Miners together: the crowd.
-  { n: 15, slot: "cold-open", kind: "normal", name: "The Miners", scene: "a3.open.folk", foes: ["household", "household", "household"] },
+  // Three of the King's Miners: two, then a third (2026-12-22; all three together cost the strongest player 39 health on
+  // Hard, where the act's hard fights cost 12).
+  { n: 15, slot: "cold-open", kind: "normal", name: "The Miners", scene: "a3.open.folk", foes: ["household", "household"], then: ["household"] },
   // A Miner in front of a Mender, who gets him up again (2026-12-22, the foes' design: a Mender alone asks nothing).
   { n: 16, slot: "cold-open", kind: "normal", name: "A Mender at the Wall", scene: "a3.open.mender", foes: ["household", "tender"] },
   // Two Lamp-eaters together, both past every wall, so one light does not quiet both (2026-12-22, the foes' critic: in

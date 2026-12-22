@@ -105,7 +105,7 @@ export const KING = {
 const CALL_THE_ROWS = "Call the Rows";
 
 /** The Lamp-thief's sack: the lights in it as he comes in, what his Snatch strikes for each, how many blows at most, and what one card must take from him to shake one loose. */
-export const THIEF = { opens: 3, snatch: [8, 9], most: 4, shakes: [30, 40] } as const;
+export const THIEF = { opens: 3, snatch: [8, 9], most: 4, shakes: [30, 100] } as const;
 
 /** The pick the King's Miner lays on the course: what it strikes for, more a tier, and the most it can be (mechanics/course/foes/household.ts). */
 export const MINERS_PICK = { from: [12, 18], tier: [4, 6], most: [30, 40] } as const satisfies Record<string, Num>;
@@ -161,7 +161,7 @@ const FOES = {
   // An elite (story a3.bearer): his shield covers half the course (2026-12-22, the foes' design; mechanics/course/foes/bearer.ts).
   bearer: {
     name: "Shield-bearer", hp: [215, 264], role: "elite",
-    moves: [move("Set the Shield", "club", hit([10, 15])), move("Bash", "club", batter([20, 30])), move("Shove", "fist", hit([12, 17], 2))],
+    moves: [move("Set the Shield", "club", hit([10, 15])), move("Bash", "club", batter([20, 38])), move("Shove", "fist", hit([12, 22], 2))],
   },
   // The King's rank (2026-12-22, the foes' design; mechanics/course/foes/hallminer.ts). They stand in front of him, carry
   // what he takes, and leave the moment he falls.

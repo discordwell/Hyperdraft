@@ -1163,6 +1163,8 @@ export type NoiseTuning = {
   readonly actStep: number;
   /** Turns from a tell to its arrival, the least and the most (2.10: the turn after the tell, or the one after that). */
   readonly delay: readonly number[];
+  /** The health a kind comes in at on Hard, at its first level, where that is not its own there (content/foes.ts): by the kind's id. */
+  readonly hardHp?: Readonly<Record<string, number>>;
   /** Health an arrival gains for each level above the first, in basis points of its own. */
   readonly hpPerLevel: number;
   /** Rise an arrival gains for each level above the first: what each hit adds. */

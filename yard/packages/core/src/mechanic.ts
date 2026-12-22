@@ -15,6 +15,7 @@ import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { EffectSource, EncounterState, EnemyState, GameState, ModuleWord, RunState, StopId } from "./state.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
+import { waveAfterTurnEnd } from "./engine/waves.ts";
 
 /** Plain data: what survives JSON.stringify and JSON.parse unchanged. */
 export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
@@ -968,10 +969,14 @@ export function runBlockGained(es: EncSim, n: number): void {
 /** The defining module's public events of the turn end running now; null outside one. */
 let hearing: { readonly by: MechanicId; readonly heard: MechEvent[] } | null = null;
 
+/** Whether the defining module's turn end runs now: a wave that waits for it (content `WaveDef.afterTurnEnd`) holds back. */
+export const definingTurnEnds = (): boolean => hearing !== null;
+
 /**
  * Turn end (ask 8): the defining module takes the payload, then the risk module hears what it emitted. The risk module
  * hears a turn end that wins the fight too (delve's act's count takes every ore dug, the winning Work's included); what
- * it tells then never comes, as the fight is over before the next turn's start.
+ * it tells then never comes, as the fight is over before the next turn's start. Between the two, a wave that waited for
+ * the defining module's turn end comes into the room it cleared, so the risk module hears a fight that goes on.
  */
 export function runTurnEnd(es: EncSim, payload: string): void {
   const { defining, risk } = es.game.rules.mechanics;
@@ -983,6 +988,7 @@ export function runTurnEnd(es: EncSim, payload: string): void {
   } finally {
     hearing = outer;
   }
+  waveAfterTurnEnd(es);
   const hook = risk?.hooks.turnEnd;
   if (risk !== undefined && hook !== undefined) guarded(es, risk, "turnEnd", () => hook(es, mechState(es, risk), { payload, heard }));
 }
