@@ -17,8 +17,8 @@ export const WALLS_LINES: Lines<"mendWalls" | "guardFrom" | "unbatter" | "hitBac
   unbatter: () => `${g("batter")}${g("reach")}→${g("wall")} ${RIGHT}`,
   // A hit on a wall to its right is hit back.
   hitBack: (op, tier, t) => `${g("wall")}→${g("hit")}${sizeAt(t, op.size, tier)} ${RIGHT}`,
-  // What falls comes back to the hand, tiers higher.
-  rebuild: (op) => `${g("discard")}→${g("card")} ${g("tier")}+${op.n}`,
+  // The wall to its left is thrown at the front foe; what falls comes back to the hand, tiers higher.
+  rebuild: (op) => `←${g("topple")}${g("hit")} ${g("discard")}→${g("card")} ${g("tier")}+${op.n}`,
   // Each wall gains the wall before it, and its number.
   stagger: (op, tier, t) => `${g("wall")}+${g("wall")}+${sizeAt(t, op.size, tier)} ${RIGHT}`,
 };

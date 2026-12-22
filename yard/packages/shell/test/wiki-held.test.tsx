@@ -1,0 +1,88 @@
+// The pages the wiki file holds back (registry.ts `LaterPage`; the page's half: wiki/pages.ts, wiki/reached.ts): a foe of
+// a later act has no page, no link and no answer of its own until a run in this browser has come to its act, or the
+// player asks for it by name and presses to see it. Asked for by Pelagic's lead, 2026-12-22.
+
+import { createElement } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+import type { GameClient } from "../src/game.ts";
+import { storageKey } from "../src/game.ts";
+import { memoryStore } from "../src/session/save.ts";
+import { askModel, parseAskFile } from "../src/wiki/ask.ts";
+import { AnswerView } from "../src/wiki/Panel.tsx";
+import { actReached, forgetPages, hasPage, openPages, reachAct, setPagesFile, showHeld } from "../src/wiki/pages.ts";
+import { followActs } from "../src/wiki/reached.ts";
+import { answerLocal } from "../src/wiki/search.ts";
+import type { TinyShape } from "./fixture/engine.ts";
+import { tiny } from "./fixture/game.tsx";
+import { render, tagsWith, testStore } from "./helpers.ts";
+
+const foe = (id: string, title: string, act?: number) => ({ id: `e:${id}`, kind: "foe", title, text: `Health 30.\nIts moves go in order: Swing.\nSwing: 6 damage.`, links: [], ...(act === undefined ? {} : { act }) });
+const FILE = parseAskFile({ v: 1, game: "tiny", title: "Tiny", build: "x", pages: [foe("crab", "The Crab"), foe("eel", "Moray")], later: [foe("queen", "The Drowned Queen", 2), foe("wyrm", "Old Wyrm", 3), foe("lost", "No Act")] })!;
+
+afterEach(forgetPages);
+
+describe("a page the wiki holds back until its act", () => {
+  it("is read with its act; one that names none is dropped", () => {
+    expect(FILE.later!.map((p) => [p.id, p.act])).toEqual([["e:queen", 2], ["e:wyrm", 3]]);
+  });
+
+  it("opens as a run comes to its act, with those of the acts before it, and no other", () => {
+    setPagesFile(FILE);
+    expect([hasPage("e:crab"), hasPage("e:queen"), hasPage("e:wyrm")]).toEqual([true, false, false]);
+    reachAct(2);
+    expect([hasPage("e:queen"), hasPage("e:wyrm")]).toEqual([true, false]);
+    // A run that starts over takes nothing back.
+    reachAct(1);
+    expect(hasPage("e:queen")).toBe(true);
+  });
+
+  it("is told by its act and no more to a question that names it, with a press that opens it", () => {
+    const before = answerLocal("what does the drowned queen do", openPages(FILE), null);
+    expect(before).toMatchObject({ answer: "The Drowned Queen waits in Act 2. The page opens when you get there.", pages: [], held: "e:queen" });
+    const m = render(testStore().store, createElement(AnswerView, { answer: { ...before, from: "wiki", seq: 1 }, byId: new Map(), tap: 44 }));
+    expect(tagsWith(m, { "data-wiki-held": "e:queen" })).toHaveLength(1);
+    setPagesFile(FILE);
+    showHeld("e:queen");
+    expect([hasPage("e:queen"), hasPage("e:wyrm")]).toEqual([true, false]);
+    expect(answerLocal("what does the drowned queen do", openPages(FILE), null).answer).toContain("Swing: 6 damage");
+  });
+
+  it("gives way to an open page the question names too", () => {
+    expect(answerLocal("does the crab come before the drowned queen", openPages(FILE), null)).toMatchObject({ pages: ["e:crab"] });
+  });
+});
+
+describe("how far this browser's player has come", () => {
+  /** The tiny game with its run standing in an act of the test's choosing. */
+  const at = (run: { act: number }): GameClient<TinyShape> => ({ ...tiny, sort: { ...tiny.sort, observation: () => ({ run }) } });
+
+  it("is the furthest act of any run here, kept for the next page", () => {
+    const storage = memoryStore();
+    const run = { act: 1 };
+    const { store } = testStore({ storage, game: at(run) });
+    const stop = followActs(store as never);
+    expect(actReached()).toBe(1);
+    store.newRun("regular", { seed: 1 });
+    expect(storage.getItem(storageKey(tiny.ns, "reached"))).toBeNull();
+    run.act = 2;
+    store.openDrawer("settings");
+    expect(actReached()).toBe(2);
+    expect(storage.getItem(storageKey(tiny.ns, "reached"))).toBe("2");
+    stop();
+    // Another page, a new run in Act 1: Act 2's pages are open.
+    forgetPages();
+    run.act = 1;
+    followActs(testStore({ storage, game: at(run) }).store as never)();
+    expect(actReached()).toBe(2);
+  });
+
+  it("goes with a question to the site's model, so it is sent the same pages", async () => {
+    const sent: string[] = [];
+    const fetch = async (_: string, init?: RequestInit) => {
+      sent.push(String(init?.body));
+      return new Response("{}", { status: 503 });
+    };
+    await askModel("what does the crab do", { fetch, act: 2 });
+    expect(JSON.parse(sent[0]!)).toEqual({ q: "what does the crab do", kind: "ask", act: 2 });
+  });
+});

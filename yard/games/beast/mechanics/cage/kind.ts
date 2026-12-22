@@ -8,24 +8,30 @@
 // runs there (types.ts `CageCardEv`). Core's `block`, `topdeck`, `scry` and `exhaustFromHand` (a give-away: `giveAway`)
 // are the chassis's; a card's draw is the cage's `draw`, so the cage counts the cards a card has drawn this turn
 // (Previously On); everything else is the cage's (`{ op: "mech", id: "cage", ev, n }`) or the dare's
-// (`{ op: "mech", id: "dare", ev: "bet", n }`). A dare card tells the cage it was taken with its own `dared` operation
+// (`{ op: "mech", id: "dare", ev: "bet", n }`, or another of its bets). A dare card tells the cage it was taken with its own `dared` operation
 // (13.3). The card's words are the cage's (`cardText`, `cage/words.ts`), never written on a kind.
 //
 // A reader with a floor is two operations, the floor and the reader (The Unboxing: `scare` 6, then `scareByHype` 3), so
 // each number has one meaning.
 
 import type { Rarity } from "../../../../packages/core/src/index.ts";
-import type { CageCardEv, CardGroup, Route, RouteRole } from "../types.ts";
+import type { CageCardEv, CardGroup, DareCardEv, Route, RouteRole } from "../types.ts";
 
 /** Every key of the pack's content tables starts with this. */
 export const PREFIX = "beast_";
+
+/**
+ * The hand's cap, above any hand a draw makes: he draws five a turn (`tuning.draw`), and what a card draws comes from
+ * his own deck, so no hand is bigger than the deck. No deck the probe or its players build passes 24 cards (16.1).
+ */
+export const HAND_CAP = 40;
 
 /** One operation of a kind's face, before it is made a core operation. The cage's trailing `loud` is the face's `loud`, never listed here. */
 export type KindOp =
   | { readonly cage: Exclude<CageCardEv, "aimed" | "loud">; readonly n: number }
   | { readonly block: number }
   | { readonly topdeck: number }
-  | { readonly bet: number }
+  | { readonly bet: number; readonly as: DareCardEv }
   // A3 r1 (synthesis 12.2): core's look at the top of the draw pile, and a give-away (core `exhaustFromHand`: up to n
   // cards of the hand used up for the fight).
   | { readonly scry: number }
@@ -65,7 +71,12 @@ export const block = (n: number): KindOp => ({ block: n });
 export const topdeck = (n: number): KindOp => ({ topdeck: n });
 export const scry = (n: number): KindOp => ({ scry: n });
 export const giveAway = (n: number): KindOp => ({ giveAway: n });
-export const bet = (n: number): KindOp => ({ bet: n });
+export const bet = (n: number): KindOp => ({ bet: n, as: "bet" });
+/** A bet on n heads whose win also puts bars up as the next fight starts, and a bet on n bars to spare or fewer (types.ts `DARE_CARD_EVS`). */
+export const betAhead = (n: number): KindOp => ({ bet: n, as: "betAhead" });
+export const betTight = (n: number): KindOp => ({ bet: n, as: "betTight" });
+/** The dare on a door with no panic in the cage, with the prize money more it pays for each head past the first. */
+export const betClean = (n = 0): KindOp => ({ bet: n, as: "betClean" });
 /** A card that hits more than once (2026-12-22): its act `times` times, each hit after the first one more card aimed at its thing (ops/aims.ts `aimAgain`). */
 export const hits = (times: number, ...ops: KindOp[]): readonly KindOp[] => Array.from({ length: times }, (_, i) => (i === 0 ? ops : [c("aimAgain"), ...ops])).flat();
 /** A face: its Loud number, then its operations. */

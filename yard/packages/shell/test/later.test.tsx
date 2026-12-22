@@ -11,8 +11,10 @@ import type { Store } from "../src/app/store.ts";
 import { awaited, drawnEarly, forgetComing, letGo } from "../src/art/coming.ts";
 import type { GameShape } from "../src/game.ts";
 import { Stage, stagePart } from "../src/stage/Stage.tsx";
+import { LAYER_WORDS, PANEL, WikiLayer } from "../src/wiki/Layer.tsx";
+import { wiki } from "../src/wiki/store.ts";
 import { tiny } from "./fixture/game.tsx";
-import { tagsWith, testStore } from "./helpers.ts";
+import { render, tagsWith, testStore } from "./helpers.ts";
 
 beforeEach(() => forgetComing());
 afterEach(() => vi.unstubAllGlobals());
@@ -98,6 +100,30 @@ describe("a part that comes later", () => {
   });
 });
 
+describe("the wiki opened before its words are here", () => {
+  afterEach(() => wiki.close());
+
+  it("is a panel at once, its name and its close mark on it, that says the rules are loading", () => {
+    const { store } = testStore({ game: tiny });
+    wiki.open();
+    const html = render(store, createElement(WikiLayer));
+    expect(tagsWith(html, { "data-region": "wiki" })).toHaveLength(1);
+    expect(tagsWith(html, { "data-wiki-close": "" })).toHaveLength(1);
+    expect(tagsWith(html, { "data-loading": "" })).toHaveLength(1);
+    expect(html).toContain(LAYER_WORDS.coming);
+  });
+
+  it("says what it holds once they are", async () => {
+    const { store } = testStore({ game: { ...tiny, words: { ...tiny.words, terms: { game: "tiny", terms: [{ id: "mud", name: "Mud", kind: "status", short: "Slows the next step.", page: [], rules: [], makes: [], reads: [] }] } } } });
+    expect(await PANEL.want()).toBe(true);
+    wiki.open("t:mud");
+    const html = render(store, createElement(WikiLayer));
+    expect(html).not.toContain(LAYER_WORDS.coming);
+    expect(tagsWith(html, { "data-wiki-page": "t:mud" })).toHaveLength(1);
+    expect(html).toContain("Slows the next step.");
+  });
+});
+
 describe("a fight he comes to before its stage", () => {
   const game = { ...tiny, words: { ...tiny.words, intro: { lines: ["You are the courier."], who: "the courier", doing: "carrying the letter" } } };
 
@@ -109,7 +135,7 @@ describe("a fight he comes to before its stage", () => {
     vi.stubGlobal("window", { innerWidth: 1440, innerHeight: 900, devicePixelRatio: 1, matchMedia: () => ({ matches: false }) });
     return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PartsContext.Provider, { value: { Stage } }, createElement(App))));
   }
-  const waits = (html: string) => tagsWith(html, { "data-loading": "" }).length;
+  const waits = (html: string) => tagsWith(html, { "data-loading-page": "" }).length;
 
   it("is on its way in a browser, and all here where the page draws its fights itself", () => {
     vi.stubGlobal("location", { search: "" });

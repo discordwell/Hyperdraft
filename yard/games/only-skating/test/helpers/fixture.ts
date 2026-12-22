@@ -24,7 +24,7 @@ import { lineCanPlay, lineCardOp, lineDraw } from "../../mechanics/line/cardop.t
 import { line } from "../../mechanics/line/index.ts";
 import { initLine } from "../../mechanics/line/state.ts";
 import { LINE_TUNING } from "../../mechanics/line/tuning.ts";
-import type { ByTier, CardAct, CardLine, CaseLine, DebtTuning, FoeDebt, FoeLine, Kind, LineState, LineTuning, Reader, SkateGameTuning, SpotShape, Symbols } from "../../mechanics/types.ts";
+import type { ByTier, CardAct, CardLine, CaseLine, DebtTuning, FoeDebt, FoeLine, Kind, LineRun, LineState, LineTuning, Reader, SkateGameTuning, SpotShape, Symbols } from "../../mechanics/types.ts";
 import { DEBT, KINDS, LINE, dueFlag } from "../../mechanics/types.ts";
 import type { FightOpts } from "./fight.ts";
 import { fightOf, read } from "./fight.ts";
@@ -323,8 +323,8 @@ export const withContent = (change: (c: Content) => Content, game: Game = fixtur
  * far another unit's members are built.
  */
 function plantingOf(game: Game): Game {
-  const m = game.rules.mechanics.defining as unknown as Mechanic<LineState>;
-  const own: Mechanic<LineState> = {
+  const m = game.rules.mechanics.defining as unknown as Mechanic<LineState, LineRun | null>;
+  const own: Mechanic<LineState, LineRun | null> = {
     id: LINE,
     role: "defining",
     secondWay: false,

@@ -9,7 +9,7 @@ import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow } from "../rng.ts";
 import { cardDef, cardOf, createCard, deckCards, dropFromRun, gainPlace, relicDef } from "../engine/lookup.ts";
-import { AT_FENCE, applyHub, hubOffers, settleRun } from "../mechanic.ts";
+import { AT_FENCE, applyHub, hubOffers, mechOfferCards, settleRun } from "../mechanic.ts";
 import type { Bps } from "../math.ts";
 import { idiv, mulBps } from "../math.ts";
 import { endDay } from "./days.ts";
@@ -90,7 +90,7 @@ export function shelfParts(fence: Pick<FenceDef, "cards" | "fixed" | "shopOnly">
  * any non-boss relic not owned. The last `fence.shopOnly` cards are drawn from
  * the cards sold only here (content `shopOnly`; ask only-skating T3-coin-shop),
  * the rest from the reward pool, which never holds them; the last `fence.fixed`
- * of the reward cards come a tier up.
+ * of the reward cards come a tier up, and the first `fence.attacks` are attacks.
  * Where the game gives the Fence a second shelf (LN538), its cards are the
  * Fence's own (content `fenceOnly`), drawn at a normal case's odds on
  * rngKeys.fenceSecond(act, visit), so the first shelf, the half price and the
@@ -100,8 +100,12 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   const eco = game.content.economy;
   const key = rngKeys.fence(run.act, run.fenceVisits);
   const part = shelfParts(eco.fence);
-  const pools = { reward: rewardCards(game), shopOnly: shopOnlyCards(game) };
-  const cards = shelfCards(game, run, key, (i) => pools[part(i) === "shopOnly" ? "shopOnly" : "reward"], eco.offerOdds[eco.fence.odds ?? "normal"], eco.fence.cards, (c) => eco.cardPrice[c.rarity], (i) => part(i) === "fixed");
+  const attacks = eco.fence.attacks ?? 0;
+  const offered = eco.fence.cards - (eco.fence.shopOnly ?? 0) - (eco.fence.fixed ?? 0);
+  if (attacks < 0 || attacks > offered) throw new Error(`fence.attacks is ${attacks}: from 0 to the ${offered} cards a fight could offer`);
+  const reward = mechOfferCards(game, run, rewardCards(game));
+  const pools = { attack: reward.filter((c) => c.type === "attack"), reward, shopOnly: mechOfferCards(game, run, shopOnlyCards(game)) };
+  const cards = shelfCards(game, run, key, (i) => pools[i < attacks ? "attack" : part(i) === "shopOnly" ? "shopOnly" : "reward"], eco.offerOdds[eco.fence.odds ?? "normal"], eco.fence.cards, (c) => eco.cardPrice[c.rarity], (i) => part(i) === "fixed");
   const full = cards.map((_, i) => i);
   for (let h = 0; h < eco.fence.halfPrice && full.length > 0; h++) {
     const [at] = full.splice(rollBelow(run.seed, key, HALF_PRICE_ROLLS + h, full.length), 1);
@@ -124,7 +128,7 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
     relics.push({ relic, price: relicPrice(game, rarity), sold: false });
   }
   const second = eco.fence.secondShelf;
-  const own = fenceOnlyCards(game);
+  const own = mechOfferCards(game, run, fenceOnlyCards(game));
   const secondShelf = second === undefined ? {} : { secondShelf: shelfCards(game, run, rngKeys.fenceSecond(run.act, run.fenceVisits), () => own, eco.offerOdds.normal, second.cards, (c) => secondShelfPrice(game, c)) };
   // A shop that takes no card out (content `FenceDef.removal`) opens with its removal spent, so no reader offers it.
   return { cards, ...secondShelf, relics, removalPrice: removalPrice(game, run), removalUsed: eco.fence.removal === "none" };
@@ -167,7 +171,7 @@ export function removableAt(game: Game, deck: readonly { readonly card: string }
     if (def.type === "junk") return def.leaves !== "never";
     // A basic card is the setting's to add and remove, free (content `basic`; ask T3-settings).
     if (def.basic === true) return false;
-    if (def.kept === true && copies(def.id) <= 1) return false;
+    if (def.kept === "every" || (def.kept === true && copies(def.id) <= 1)) return false;
     return def.type !== "attack" || attacks > 1;
   });
 }

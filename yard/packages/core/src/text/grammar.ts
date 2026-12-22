@@ -2,6 +2,7 @@
 // phrases every operation's text shares: amounts, counts and units.
 // Unit: operations and text (U2).
 
+import type { EnemyDef } from "../content.ts";
 import type { Amount, Count, Sel } from "../ops.ts";
 import type { Game, TextCtx } from "../rules.ts";
 import type { StatusKey } from "../statuses.ts";
@@ -105,22 +106,24 @@ export function enemyNames(tc: TextCtx, id: EnemyId): string {
   return `${enemyName(tc, id)}s`;
 }
 
+/** Whether an enemy reads by name alone: an elite, a boss, or anyone whose name is his own. */
+export const goesByName = (def: EnemyDef): boolean => def.named === true || def.role === "elite" || def.role === "boss";
+
 /** "1 Sewer Rat", "2 Sewer Rats"; one enemy named with an article reads "the Peacoat", and one of a kind (an elite or a boss) by name alone: "Big Sal". */
 export function enemyCount(tc: TextCtx, id: EnemyId, n: number): string {
   const def = enemyDef(tc.game.content, id);
   const name = def.name;
-  if (n === 1) return name.startsWith("The ") ? midSentence(name) : def.role === "elite" || def.role === "boss" ? name : `1 ${name}`;
+  if (n === 1) return name.startsWith("The ") ? midSentence(name) : goesByName(def) ? name : `1 ${name}`;
   return `${n} ${enemyNames(tc, id)}`;
 }
 
 /**
- * A named selector as a noun: an elite or a boss is one of a kind and reads by name ("the Ragman", "Big Sal"), any
+ * A named selector as a noun: one of a kind reads by name ("the Ragman", "Big Sal"), any
  * other enemy as `each` of its kind ("each Debtor"), a cast name as itself.
  */
 export function namedPhrase(tc: TextCtx, sel: { readonly enemy: EnemyId; readonly cast?: string }, each: "each" | "every"): string {
   if (sel.cast !== undefined) return sel.cast;
-  const role = enemyDef(tc.game.content, sel.enemy).role;
-  return role === "elite" || role === "boss" ? enemyCount(tc, sel.enemy, 1) : `${each} ${enemyName(tc, sel.enemy)}`;
+  return goesByName(enemyDef(tc.game.content, sel.enemy)) ? enemyCount(tc, sel.enemy, 1) : `${each} ${enemyName(tc, sel.enemy)}`;
 }
 
 /** How a unit selector reads as an object: "the target", "it", "you", "itself", "all enemies", "each Goon". */
@@ -175,6 +178,10 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return `${enemyName(tc, c.enemy)} on the board`;
     case "enemies":
       return "enemy on the board";
+    case "beaten":
+      return "man you've beaten here";
+    case "aboutToAttack":
+      return "enemy about to attack";
     case "energy":
       return "energy you have";
     case "playedThisTurn":
@@ -185,6 +192,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return `card Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
       return `card you have scried this ${encounterWord(wordsOf(tc.game))}`;
+    case "spentThisEncounter":
+      return `card you have spent this ${encounterWord(wordsOf(tc.game))}`;
     case "spendLimit":
       return "point of your spend limit";
     case "block":
@@ -215,6 +224,10 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return `the number of ${enemyNames(tc, c.enemy)} on the board`;
     case "enemies":
       return "the number of enemies on the board";
+    case "beaten":
+      return "the number of men you've beaten here";
+    case "aboutToAttack":
+      return "the number of enemies about to attack";
     case "energy":
       return "your energy";
     case "playedThisTurn":
@@ -225,6 +238,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return `the number of cards Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
       return `the number of cards you have scried this ${encounterWord(wordsOf(tc.game))}`;
+    case "spentThisEncounter":
+      return `the number of cards you have spent this ${encounterWord(wordsOf(tc.game))}`;
     case "spendLimit":
       return "your spend limit";
     case "block":
@@ -261,7 +276,13 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     }
     case "enemies":
       return `if ${n} ${more} enemies are on the board`;
+    case "beaten":
+      return `if you've beaten ${n} ${more} men here`;
+    case "aboutToAttack":
+      return atLeast && n === 1 ? "if an enemy is about to attack" : !atLeast && n === 0 ? "if no enemy is about to attack" : `if ${n} ${more} enemies are about to attack`;
     case "enemiesNamed":
+      // A person with a name of his own is there or he is not: "if Mr. Osgood is standing".
+      if (goesByName(enemyDef(tc.game.content, c.enemy)) && n === (atLeast ? 1 : 0)) return `if ${enemyCount(tc, c.enemy, 1)} is ${atLeast ? "" : "not "}standing`;
       return `if ${n} ${more} ${enemyNames(tc, c.enemy)} are on the board`;
     case "pairedInHand":
       return `if ${n} ${more} cards in your hand are Paired`;
@@ -269,12 +290,14 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if ${n} ${more} cards are Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
       return `if you have scried ${n} ${more} cards this ${encounterWord(wordsOf(tc.game))}`;
+    case "spentThisEncounter":
+      return `if you have spent ${n} ${more} cards this ${encounterWord(wordsOf(tc.game))}`;
     case "spendLimit":
       return `if your spend limit is ${n} ${less}`;
     case "filledSteps":
       return `if ${n} ${more} steps are filled`;
     case "meterFilled":
-      return `if ${n} ${more} of the meter's boxes are filled`;
+      return c.page === true ? `if you owe ${n} ${more}` : `if ${n} ${more} of the meter's boxes are filled`;
     case "differentStatusesOn":
       return `if ${c.target.sel === "player" ? "you have" : `${unitPhrase(tc, c.target)} has`} ${n} ${more} different statuses`;
     case "differentSymbols": {
@@ -349,7 +372,8 @@ export function quantity(
   const shown = shownAmount(tc, amount);
   if (shown !== null && (shown !== 0 || (opts.fix !== undefined && opts.fix(0) !== 0))) return known(shown);
   const { base, per, of } = amount;
-  if (base === 0 && per === 1) return words(noun(2), after, "equal to", equalPhrase(tc, of));
+  // The men about to swing are counted one by one, as you would aloud: "draw 1 card for each enemy about to attack".
+  if (base === 0 && per === 1 && of.count !== "aboutToAttack") return words(noun(2), after, "equal to", equalPhrase(tc, of));
   if (base === 0) return words(`${per}`, noun(per), after, "for each", eachPhrase(tc, of));
   const more = per < 0 ? `minus ${-per}` : `plus ${per}`;
   return `${words(`${base}`, noun(base), after)}, ${more} for each ${eachPhrase(tc, of)}`;

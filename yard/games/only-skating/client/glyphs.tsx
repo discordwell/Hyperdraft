@@ -20,7 +20,7 @@ import { KINDS, SHAPE_KIND } from "../mechanics/types.ts";
 import type { GlyphName, Kind, PartyId, SpotShape } from "./shape.tsx";
 import { partyGlyph } from "./shape.tsx";
 import { KIND_INK, PALETTE } from "./skin.tsx";
-import { godMark, icons } from "./skin/ui.ts";
+import { godMark, icons } from "./skin/flat.ts";
 import { SIGN_RED } from "./skin/palette.ts";
 
 type G = { readonly svg: string; readonly title: string };
@@ -127,6 +127,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   collect: { svg: pen("M8 2.5h8v5c0 3-2 4.6-4 5.500-2-.9-4-2.500-4-5.500Z", 2) + pen("M2.500 17c3-2 5-1 7.500.5h4M2.500 21.500h10l8-5.500c-1.500-1.800-3-1.500-4.500-.5L13 17.500", 2), title: "Takes your Block" },
   marked: { svg: ring(12, 12, 8.5, 2) + crack("M7 17L17 7", 1.6), title: "Marked" },
   // A critic's cross through the trick she did twice; a trick of hers behind glass.
+  aim: { svg: pen("M12 4.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15M12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6", 2), title: "Aim" },
   heckled: { svg: pen("M4 5h16v11h-9l-4 4v-4H4z", 2) + crack("M9 8l6 5M15 8l-6 5", 1.8), title: "Heckled" },
   framed: { svg: pen("M3.5 5.5h17v14h-17z", 2.6) + pen("M7 9h10v7H7z", 1.4) + pen("M8 5.5l4-3 4 3", 1.4), title: "Framed" },
   // The Management's (line/habits.ts): a clock past bedtime, worms, a finger on lips, a kind of trick forbidden, a bite gone from a card.

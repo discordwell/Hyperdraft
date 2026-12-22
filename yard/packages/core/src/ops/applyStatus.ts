@@ -49,6 +49,8 @@ export function statusGroupText(tc: TextCtx, ops: readonly ApplyStatusOp[], at: 
     if (first.target.sel === "chosen") return `double the target's ${name}`;
     if (first.target.sel === "allEnemies") return `double each enemy's ${name}`;
   }
+  // "Apply 1 Exposed to all enemies, plus 1 for each filled step": who it falls on comes before what it counts.
+  if (ops.length === 1 && countedOnAll(first) && voiceOf(tc) === "you") return `apply ${quantity(at(0), first.stacks, () => gameStatusName(tc.game, first.status), { after: "to all enemies" })}`;
   const parts = andList(ops.map((op, k) => quantity(at(k), op.stacks, () => gameStatusName(tc.game, op.status))));
   const target = first.target;
   if (voiceOf(tc) === "it") {
@@ -89,4 +91,9 @@ export function statusGroupText(tc: TextCtx, ops: readonly ApplyStatusOp[], at: 
 export function doubles(op: ApplyStatusOp): boolean {
   const n = op.stacks;
   return typeof n !== "number" && n.base === 0 && n.per === 1 && n.of.count === "statusStacks" && n.of.status === op.status && n.of.target.sel === "chosen" && (op.target.sel === "chosen" || op.target.sel === "allEnemies");
+}
+
+/** Whether a status goes on every enemy by a count: its clause says who before how many, so it stands alone. */
+export function countedOnAll(op: ApplyStatusOp): boolean {
+  return op.target.sel === "allEnemies" && typeof op.stacks !== "number";
 }

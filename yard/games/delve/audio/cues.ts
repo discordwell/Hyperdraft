@@ -63,6 +63,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   // Nobody of this game gets up again.
   stoodUp: "silent",
   favor: "silent",
+  answered: "silent",
   encounterStarted: ["fight.start"],
   encounterEnded: "picked",
   runEnded: "picked",
@@ -116,6 +117,7 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   quiet: "course.quiet",
   rang: "course.rang",
   loosed: "course.loosed",
+  packed: "course.quiet",
   walled: "course.walled",
   flat: "course.flat",
   broke: "course.broke",
@@ -161,6 +163,11 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   lamped: null,
   again: null,
   hushed: null,
+  raised: null,
+  returned: null,
+  // A foe that lies down as a wall is heard as one built, and one that gets up as a wall that breaks.
+  landed: "course.built",
+  rose: "course.broke",
   // 2026-12-22: the fourth card a Counting Stones counts is heard as a stone set upright; a Brace the Door as it fires.
   counted: "course.stood",
   barred: null,

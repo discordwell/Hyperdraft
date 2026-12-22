@@ -1,31 +1,59 @@
-// What each card a run offers is worth in fights, beside what the test player's drafter thinks it is: random decks (the
-// starter and two to eight offered cards, most of them of one kind, as a person's deck is through Act 1) fought on Hard by
-// the ladder's reference player, and each card's share of the health kept read out of them all at once (a ridge): how
-// much health a fight one copy of it saves, beside not having it. Where
-// the two columns part, the card's price in value.ts or effects.ts is wrong, or the player plays the card badly.
+// What each card a run offers is worth in fights, beside what the drafter thinks it is: random decks, as a run has them at
+// each act (the starter, offered cards most of them of one kind, some made better, some parts), fought on Hard by the
+// ladder's reference player, and each card's share of the health kept read out of them all at once (a ridge).
 //
+//   node games/only-skating/players/worths.ts --refit 540 [--workers 4] [--out DIR/rows]   plays for 540 seconds, fits, writes
 //   node games/only-skating/players/worths.ts --play 200 --from 1 > rows-1.jsonl     200 seconds of fights, a row each
-//   node games/only-skating/players/worths.ts --read rows-*.jsonl                    the table
+//   node games/only-skating/players/worths.ts --fit rows-*.jsonl                     fits and writes from rows played before
+//   node games/only-skating/players/worths.ts --read rows-*.jsonl                    each card's own share, and its price
 //
-// One process plays on one core: run several, each from its own --from.
+// A deck is priced whole (`mechanics/line/deck.ts`) by what the fit writes to `mechanics/line/deck-fit.ts`: how a turn on
+// paper reads as a turn played, then what each card does beside that. Run it again when cards or foes change much. The
+// table names the cards whose share the price misses: a word of theirs read wrongly, or a card the player plays badly.
 
-import { readFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { openSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { performance } from "node:perf_hooks";
-import type { GameState } from "../../../packages/core/src/index.ts";
-import { SCHEMA, cardId, caseId, contentHash, createLog, initialRun, legalAction, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
-import { botOptions, dot, makeBot, parseFlags, publicModel, rewardFeatures } from "../../../packages/sim/src/index.ts";
+import { fileURLToPath } from "node:url";
+import type { DeckCard, GameState } from "../../../packages/core/src/index.ts";
+import { SCHEMA, cardId, caseId, compareRiskWrites, contentHash, createLog, initialRun, legalAction, observe, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { makeBot, parseFlags, publicModel } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, STARTER, fight } from "../content/keys.ts";
-import { kindOf } from "../mechanics/line/data.ts";
-import { KINDS } from "../mechanics/types.ts";
+import { DECK_KINDS } from "../content/deck-kinds.ts";
+import type { Reads, Stands } from "../mechanics/line/deck.ts";
+import { costsHer, deckOfNames, lineDeckWorth, standsOf, turnOf } from "../mechanics/line/deck.ts";
+import { OWN, READS } from "../mechanics/line/deck-fit.ts";
 import { playerFlags } from "./forks.ts";
+import { QUICK } from "./rows.ts";
 
-type Row = { readonly cards: readonly string[]; readonly fight: string; readonly lost: number };
+/** One fight of a random deck: the cards beside the starter ("+" for one made better), the starter's a shop has taken out, the parts held, the fight, the health it cost. */
+export type Row = { readonly cards: readonly string[]; readonly gone?: readonly string[]; readonly parts?: readonly string[]; readonly fight: string; readonly lost: number };
+
+/** The deck a row was played with, the Hard junk card with it. */
+const deckOfRow = (r: Pick<Row, "cards" | "gone">): string[] => {
+  const left = [...STARTER] as string[];
+  for (const c of r.gone ?? []) left.splice(left.indexOf(c), 1);
+  return [...left, game.content.hardJunk as string, ...r.cards];
+};
 
 export const OFFERED = Object.values(game.content.cards).filter((c) => c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare");
-const REFERENCE = parseFlags(["--game", "only-skating", ...playerFlags("reference")]).spec;
-/** The places a deck is asked to stand: Act 1, its boss, and Act 2, a third of the fights each. */
-const PLACES = [(k: string) => FIGHTS[k]!.act === 1 && FIGHTS[k]!.tier !== "boss", (k: string) => FIGHTS[k]!.act === 1 && FIGHTS[k]!.tier === "boss", (k: string) => FIGHTS[k]!.act === 2 && FIGHTS[k]!.tier !== "boss"].map((f) => Object.keys(FIGHTS).filter(f));
+const REFERENCE = parseFlags(["--game", "only-skating", ...playerFlags("reference"), ...QUICK]).spec;
+/**
+ * The places a deck is asked to stand, as often as each weighs here, with what a run brings there: how many cards beside
+ * the starter, how many of the starter gone at most, how many cards made better, how many parts. Act 1's plain fights say little of a deck, so few are played.
+ */
+const PLACES = [
+  { act: 1, boss: false, often: 1, cards: [1, 7], gone: 1, better: 0.1, parts: 1 },
+  { act: 1, boss: true, often: 1, cards: [2, 9], gone: 2, better: 0.2, parts: 2 },
+  { act: 2, boss: false, often: 2, cards: [3, 14], gone: 3, better: 0.25, parts: 4 },
+  { act: 2, boss: true, often: 1, cards: [4, 16], gone: 4, better: 0.3, parts: 6 },
+  { act: 3, boss: false, often: 2, cards: [5, 20], gone: 6, better: 0.35, parts: 8 },
+  { act: 3, boss: true, often: 1, cards: [6, 22], gone: 7, better: 0.4, parts: 9 },
+].map((p) => ({ ...p, fights: Object.keys(FIGHTS).filter((k) => FIGHTS[k]!.act === p.act && (FIGHTS[k]!.tier === "boss") === p.boss && FIGHTS[k]!.under !== true && FIGHTS[k]!.newcomer !== true) }));
+const PARTS = Object.values(game.content.relics).filter((r) => r.rarity === "common" || r.rarity === "uncommon" || r.rarity === "rare").map((r) => r.id as string);
 
 function* random(from: number): Generator<number, never> {
   let x = (from * 2654435761) >>> 0 || 1;
@@ -40,9 +68,10 @@ function* random(from: number): Generator<number, never> {
 }
 
 /** The health a deck loses in a fight; a fight lost is all of hers and as much again for the health the foes have left. */
-function loses(bot: ReturnType<typeof makeBot>, cards: readonly string[], key: string, n: number): number {
+export function loses(bot: ReturnType<typeof makeBot>, deck: readonly string[], parts: readonly string[], key: string, n: number): number {
   const hp = game.content.economy.maxHp;
-  const run = initialRun(game, { seed: seed(n), difficulty: "hard", forced: {}, hp, gold: 99, relics: [], flags: [], deck: [...STARTER, ...cards].map((c) => ({ card: cardId(c), upgraded: false, tier: 0 })) });
+  const made = deck.map((c) => ({ card: cardId(c.replace("+", "")), upgraded: c.endsWith("+"), tier: c.endsWith("+") ? 1 : 0 }));
+  const run = initialRun(game, { seed: seed(n), difficulty: "hard", forced: {}, hp, gold: 99, relics: parts.map((p) => relicId(p)), flags: [], deck: made });
   let state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   startEncounter({ game, state, log: createLog(false) }, { caseId: caseId(fight(key) as string), soured: false, street: null });
   bot.reset();
@@ -64,40 +93,47 @@ function play(seconds: number, from: number): void {
   const r = random(from);
   const next = (): number => r.next().value;
   const one = <T>(xs: readonly T[]): T => xs[Math.floor(next() * xs.length)]!;
+  const places = PLACES.flatMap((p) => Array.from({ length: p.often }, () => p));
   const t0 = performance.now();
+  compareRiskWrites(false);
   for (let n = from * 100_000; performance.now() - t0 < seconds * 1000; n++) {
-    const kind = one(KINDS);
-    const own = OFFERED.filter((c) => kindOf(c) === kind);
-    const cards = Array.from({ length: 2 + Math.floor(next() * 7) }, () => one(next() < 0.6 ? own : OFFERED).id as string);
-    const key = one(one(PLACES));
-    console.log(JSON.stringify({ cards, fight: key, lost: loses(bot, cards, key, n) } satisfies Row));
+    const at = one(places);
+    const own = new Set<string>(one(DECK_KINDS).cards);
+    const hers = OFFERED.filter((c) => own.has(c.id));
+    const [least, most] = at.cards as [number, number];
+    const cards = Array.from({ length: least + Math.floor(next() * (most - least + 1)) }, () => `${one(next() < 0.6 ? hers : OFFERED).id as string}${next() < at.better ? "+" : ""}`);
+    const parts = [...new Set(Array.from({ length: at.parts }, () => one(PARTS)))];
+    const gone = [...STARTER].sort(() => next() - 0.5).slice(0, Math.floor(next() * (at.gone + 1)));
+    const key = one(at.fights);
+    console.log(JSON.stringify({ cards, gone, parts, fight: key, lost: loses(bot, deckOfRow({ cards, gone }), parts, key, n) } satisfies Row));
   }
 }
 
 /** Each card's effect on the health lost, all cards at once, with every fight's own mean taken out first; `pull` shrinks a card seen little. */
 export function shares(rows: readonly Row[], pull = 20): Map<string, { readonly worth: number; readonly se: number; readonly n: number }> {
-  const ids = OFFERED.map((c) => c.id as string);
+  const ids = [...OFFERED.map((c) => c.id as string), ...new Set<string>(STARTER)];
   const at = new Map(ids.map((k, i) => [k, i]));
-  const means = new Map<string, { sum: number; n: number }>();
-  for (const r of rows) {
-    const m = means.get(r.fight) ?? { sum: 0, n: 0 };
-    means.set(r.fight, { sum: m.sum + r.lost, n: m.n + 1 });
-  }
   const k = ids.length;
-  const mean = rows.reduce((n, r) => n + r.cards.length, 0) / rows.length / k;
+  const counts = rows.map((r) => {
+    const x = new Array<number>(k).fill(0);
+    for (const c of r.cards) x[at.get(c.replace("+", ""))!]!++;
+    for (const c of r.gone ?? []) x[at.get(c)!]!--;
+    return x;
+  });
+  const means = new Map<string, { lost: number; n: number; x: number[] }>();
+  rows.forEach((r, i) => {
+    const m = means.get(r.fight) ?? { lost: 0, n: 0, x: new Array<number>(k).fill(0) };
+    means.set(r.fight, { lost: m.lost + r.lost, n: m.n + 1, x: m.x.map((v, j) => v + counts[i]![j]!) });
+  });
   const A = Array.from({ length: k }, (_, i) => Array.from({ length: k }, (_, j) => (i === j ? pull : 0)));
   const b = new Array<number>(k).fill(0);
   const seen = new Array<number>(k).fill(0);
   let ss = 0;
-  for (const r of rows) {
-    const x = new Array<number>(k).fill(-mean);
-    for (const c of r.cards) {
-      const i = at.get(c)!;
-      x[i]!++;
-      seen[i]!++;
-    }
+  for (const [row, r] of rows.entries()) {
     const m = means.get(r.fight)!;
-    const y = m.sum / m.n - r.lost;
+    const x = counts[row]!.map((v, j) => v - m.x[j]! / m.n);
+    counts[row]!.forEach((v, j) => (seen[j]! += Math.abs(v)));
+    const y = m.lost / m.n - r.lost;
     ss += y * y;
     for (let i = 0; i < k; i++) {
       b[i]! += x[i]! * y;
@@ -119,22 +155,135 @@ export function shares(rows: readonly Row[], pull = 20): Map<string, { readonly 
   return new Map(ids.map((id, i) => [id, { worth: M[i]![k]!, se: sd * Math.sqrt(M[i]![k + 1 + i]!), n: seen[i]! }]));
 }
 
-/** What the drafter scores each card at when it joins the starter, over a skip. */
-function prices(): Map<string, number> {
-  const run = botOptions(REFERENCE).run;
-  const x = rewardFeatures(game, STARTER.map((c) => [c, false] as const), 1, OFFERED.map((c) => [c.id, false] as const), run);
-  return new Map(OFFERED.map((c, i) => [c.id as string, dot(run.weights, x[i]!)]));
+// ---- the reading of a deck, fitted ---------------------------------------------------------------------------------------
+
+type Case = { readonly deck: readonly DeckCard[]; readonly at: Stands; readonly lost: number };
+
+const casesOf = (rows: readonly Row[]): Case[] => {
+  const by = new Map(standsOf(game).map((s) => [s.id, s]));
+  return rows.flatMap((r) => {
+    const at = by.get(fight(r.fight) as string);
+    return at === undefined ? [] : [{ deck: deckOfNames(deckOfRow(r)), at, lost: r.lost }];
+  });
+};
+
+const ownOfRow = (r: Row, own: (card: string) => number): number => r.cards.reduce((n, c) => n + own(c.replace("+", "")), 0) - (r.gone ?? []).reduce((n, c) => n + own(c), 0);
+
+const costOfRow = (r: Row, reads: Reads): number => {
+  const [c] = casesOf([r]);
+  return c === undefined ? 0 : costsHer(game, turnOf(game, c.deck, reads), c.at, reads);
+};
+
+/** How much of what a deck's fights cost beside the same fight's mean these numbers foretell: 1 all of it, 0 none; each fight's own level is left free. */
+function share(fights: readonly { readonly id: string; readonly told: number; readonly lost: number }[]): number {
+  const by = new Map<string, { told: number[]; lost: number[] }>();
+  for (const f of fights) {
+    const m = by.get(f.id) ?? { told: [], lost: [] };
+    m.told.push(f.told);
+    m.lost.push(f.lost);
+    by.set(f.id, m);
+  }
+  let left = 0;
+  let all = 0;
+  for (const { told, lost } of by.values()) {
+    const mt = told.reduce((a, b) => a + b, 0) / told.length;
+    const ml = lost.reduce((a, b) => a + b, 0) / lost.length;
+    lost.forEach((v, i) => {
+      all += (v - ml) ** 2;
+      left += (v - ml - (told[i]! - mt)) ** 2;
+    });
+  }
+  return 1 - left / Math.max(1e-9, all);
+}
+export const foretells = (cases: readonly Case[], r: Reads): number => share(cases.map((c) => ({ id: c.at.id, told: costsHer(game, turnOf(game, c.deck, r), c.at, r), lost: c.lost })));
+const foretellsRows = (rows: readonly Row[], told: (r: Row) => number): number => share(rows.map((r) => ({ id: r.fight, told: told(r), lost: r.lost })));
+
+/** How hard a size, and a card's own share, are held back to where they stood: the more fights speak of one, the less it counts. */
+const OWN_PULL = 100;
+const PULL = 2;
+
+/** Each size moved up and down by a step while the reading foretells more, the step halved when none does. */
+export function fitReads(cases: readonly Case[], from: Reads, say: (r: Reads, score: number) => void, pull = PULL): Reads {
+  let r = { ...from };
+  // A size few of the fights speak of stays near where it stood: each one's distance costs a little, by its logarithm.
+  const scoreOf = (x: Reads): number => foretells(cases, x) - (pull / cases.length) * (Object.keys(x) as (keyof Reads)[]).reduce((n, k) => n + Math.log(x[k] / from[k]) ** 2, 0);
+  let best = scoreOf(r);
+  for (let step = 0.4; step > 0.04; step /= 2)
+    for (let moved = true; moved; ) {
+      moved = false;
+      for (const k of Object.keys(r) as (keyof Reads)[])
+        for (const by of [1 + step, 1 / (1 + step)]) {
+          const next = { ...r, [k]: Math.min(k === "rides" ? 0.9 : 5, r[k] * by) };
+          const score = scoreOf(next);
+          if (score <= best + 1e-5) continue;
+          [r, best, moved] = [next, score, true];
+        }
+      say(r, best);
+    }
+  return r;
+}
+
+const readRows = (files: readonly string[]): Row[] => files.flatMap((f) => readFileSync(f, "utf8").trim().split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as Row));
+
+/** What a card is priced at when it joins the starter beside these cards, in health a fight. */
+export const priceIn = (cards: readonly string[], card: string): number => {
+  const deck = deckOfNames([...STARTER, game.content.hardJunk as string, ...cards]);
+  return lineDeckWorth(game, [...deck, ...deckOfNames([card])]) - lineDeckWorth(game, deck);
+};
+
+/** The rows of `threads` players at once, each its own process, `seconds` long. */
+async function playMany(seconds: number, threads: number, out: string): Promise<string[]> {
+  const from = Math.floor(Date.now() / 1000) % 40_000;
+  return Promise.all(
+    Array.from({ length: threads }, (_, i) => new Promise<string>((done, fail) => {
+      const file = `${out}-${i + 1}.jsonl`;
+      const to = openSync(file, "w");
+      const p = spawn(process.execPath, [fileURLToPath(import.meta.url), "--play", String(seconds), "--from", String(from + i)], { stdio: ["ignore", to, "inherit"] });
+      p.on("exit", (code) => (code === 0 ? done(file) : fail(new Error(`a player stopped with ${code}`))));
+    })),
+  );
+}
+
+const FIT = fileURLToPath(new URL("../mechanics/line/deck-fit.ts", import.meta.url));
+const short = (o: Readonly<Record<string, number>>, digits: number): string => `{ ${Object.entries(o).map(([k, v]) => `${k}: ${Number(v.toFixed(digits))}`).join(", ")} }`;
+
+/** Fits the reading of a deck to these rows, then each card's own share of what it leaves, says how well both foretell fights kept out of them, and writes `deck-fit.ts` from all. */
+function fitTo(files: readonly string[]): void {
+  const rows = readRows(files);
+  const fitOn = (rs: readonly Row[]): { reads: Reads; own: Map<string, number> } => {
+    const reads = fitReads(casesOf(rs), READS, () => {});
+    return { reads, own: new Map([...shares(rs.map((r) => ({ ...r, lost: r.lost - costOfRow(r, reads) })), OWN_PULL)].map(([k, w]) => [k, w.worth])) };
+  };
+  const kept = rows.filter((_, i) => i % 5 === 0);
+  const tried = fitOn(rows.filter((_, i) => i % 5 !== 0));
+  const before = foretellsRows(kept, (r) => costOfRow(r, READS) - ownOfRow(r, (c) => OWN[c] ?? 0));
+  const after = foretellsRows(kept, (r) => costOfRow(r, tried.reads) - ownOfRow(r, (c) => tried.own.get(c) ?? 0));
+  console.log(`${rows.length} fights. Of what a deck adds to a fight's cost, on ${kept.length} kept out of the fit: ${(100 * before).toFixed(0)}% foretold as it stood, ${(100 * after).toFixed(0)}% as fitted.`);
+  const { reads, own } = fitOn(rows);
+  writeFileSync(
+    FIT,
+    `// Written by \`node games/only-skating/players/worths.ts --refit\`: do not edit. What fights say of a deck's price (deck.ts).\n\nimport type { Reads } from "./deck.ts";\n\nexport const READS: Reads = ${short(reads, 3)};\n\nexport const OWN: Readonly<Record<string, number>> = ${short(Object.fromEntries([...own].sort(([a], [b]) => (a < b ? -1 : 1))), 2)};\n`,
+  );
 }
 
 if (process.argv[1]?.endsWith("players/worths.ts") === true) {
   const arg = (name: string): string | undefined => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
   if (arg("--play") !== undefined) play(Number(arg("--play")), Number(arg("--from") ?? 1));
+  else if (process.argv.includes("--refit")) {
+    const files = await playMany(Number(arg("--refit")), Number(arg("--workers") ?? 4), arg("--out") ?? join(tmpdir(), "worths"));
+    fitTo(files);
+  } else if (process.argv.includes("--fit")) fitTo(process.argv.slice(process.argv.indexOf("--fit") + 1).filter((a) => !a.startsWith("--")));
   else {
-    const rows = process.argv.slice(process.argv.indexOf("--read") + 1).flatMap((f) => readFileSync(f, "utf8").trim().split("\n").map((l) => JSON.parse(l) as Row));
+    const rows = readRows(process.argv.slice(process.argv.indexOf("--read") + 1));
     const s = shares(rows);
-    const price = prices();
-    const table = [...s].map(([id, w]) => ({ id, ...w, price: price.get(id)! })).sort((a, b) => b.worth - a.worth);
-    console.log(`${rows.length} fights, ${(rows.reduce((n, r) => n + r.lost, 0) / rows.length).toFixed(1)} health lost a fight`);
+    // A card's price here is its mean one in the decks it was seen in.
+    const seen = new Map<string, number[]>();
+    for (const row of rows) for (const c of new Set(row.cards)) if (!c.endsWith("+")) seen.set(c, [...(seen.get(c) ?? []), priceIn(row.cards.filter((x) => x !== c), c)]);
+    const table = [...s].map(([id, w]) => ({ id, ...w, price: (seen.get(id) ?? []).reduce((a, b) => a + b, 0) / Math.max(1, seen.get(id)?.length ?? 0) })).sort((a, b) => b.worth - a.worth);
+    const m = (f: (r: (typeof table)[number]) => number): number => table.reduce((a, r) => a + f(r), 0) / table.length;
+    const [mw, mp] = [m((r) => r.worth), m((r) => r.price)];
+    const like = m((r) => (r.worth - mw) * (r.price - mp)) / Math.sqrt(m((r) => (r.worth - mw) ** 2) * m((r) => (r.price - mp) ** 2));
+    console.log(`${rows.length} fights, ${(rows.reduce((n, r) => n + r.lost, 0) / rows.length).toFixed(1)} health lost a fight; price and share go together ${like.toFixed(2)}`);
     for (const r of table) console.log(`${r.id.padEnd(20)} ${r.worth.toFixed(1).padStart(6)} ±${r.se.toFixed(1)} (${String(r.n).padStart(4)})   price ${r.price.toFixed(1).padStart(6)}`);
   }
 }

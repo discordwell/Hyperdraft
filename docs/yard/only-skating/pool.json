@@ -4638,7 +4638,7 @@
   "name": "Long Ride Home",
   "kind": "keepsake",
   "rarity": "rare",
-  "text": "What is in the line when a fight ends starts the next one.",
+  "text": "The bar you win a fight with starts the next one.",
   "job": "A fight won without landing pays the next.",
   "enables": [
    "kept trick"

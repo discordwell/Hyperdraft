@@ -10,10 +10,12 @@ import { hasStatic, staticTotal, staticsOf } from "./triggers.ts";
 import { fireHook } from "./triggers.ts";
 import { drive, pushEffect } from "./interpreter.ts";
 import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
+import { runDeals } from "./deals.ts";
+import { runHeld } from "./held.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
-import { mechDraw, mechKeptBlock, runAfterDraw, runTurnEnd, runTurnStart } from "../mechanic.ts";
+import { mechDraw, mechKeptBlock, mechSpendLimit, runAfterDraw, runGoesOn, runTurnEnd, runTurnStart } from "../mechanic.ts";
 
 /**
  * Rule 13, in order: Block removed (not on turn 1); Bleeding; Drunk read for
@@ -43,7 +45,7 @@ export function startPlayerTurn(es: EncSim): void {
   // Rule 13: Block gained before your first turn (a start-of-encounter effect) is kept on turn 1; a module may keep some
   // through every turn's start (`keepsBlock`).
   if (player.block > 0 && enc.turn > 1) {
-    const kept = Math.min(player.block, mechKeptBlock(es));
+    const kept = hasStatic(es, "blockStays") ? player.block : Math.min(player.block, mechKeptBlock(es));
     const removed = player.block - kept;
     if (removed > 0) {
       player.block = kept;
@@ -75,6 +77,7 @@ export function startPlayerTurn(es: EncSim): void {
     fireHook(es, { on: "turnStart" });
     drive(es);
   }
+  if (enc.outcome === null) runDeals(es);
   // V11: effects stored for this turn, after relics and Habits, in the order
   // stored. They go on the stack together, the first on top, so one that
   // pauses for a choice carries the rest into `pending` with it.
@@ -91,7 +94,7 @@ export function startPlayerTurn(es: EncSim): void {
  * Rule 21, in order: the payload (already legal, step 1) goes to the modules'
  * turn end, the defining module's and then the risk module's (mechanic.ts
  * runTurnEnd; the first game's spend does steps 2 to 6 there: turnEnd
- * triggers, Hunch, placement, the Floor, Spent: texts); then (step 7) the rest of the hand is
+ * triggers, Hunch, placement, the Floor, Spent: texts); then what a card still held does (engine/held.ts); then (step 7) the rest of the hand is
  * discarded except Pocket cards and the cards endOfTurnKeep statics keep
  * (zones.discardHandAtEndOfTurn); then (step 8) the player's Exposed and
  * Shaken drop by 1 (rule 76); then the hand's misses and dead symbols end (rule 171);
@@ -100,8 +103,7 @@ export function startPlayerTurn(es: EncSim): void {
  * next turn starts.
  */
 export function endTurn(es: EncSim, payload: string, between?: (es: EncSim) => void): void {
-  endTurnThroughEnemyTurn(es, payload, undefined, between);
-  if (es.enc.outcome !== null) return;
+  if (!endTurnThroughEnemyTurn(es, payload, undefined, between) || es.enc.outcome !== null) return;
   startPlayerTurn(es);
 }
 
@@ -110,12 +112,19 @@ export function endTurn(es: EncSim, payload: string, between?: (es: EncSim) => v
  * the next draw, so a search can value the end of a turn and the screen can
  * forecast it (`watch`, forecast.ts). `between` runs after rule 21 and before
  * the enemy turn, where the fight goes on (sim counts.ts reads there a count
- * the turn's end raised; StepOptions.betweenTurns).
+ * the turn's end raised; StepOptions.betweenTurns). False where the payload left the turn going on
+ * (mechanic.ts `goesOn`): what it did is done, and it is still her turn.
  */
-export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: ActWatch, between?: (es: EncSim) => void): void {
+export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: ActWatch, between?: (es: EncSim) => void): boolean {
   const { enc, log } = es;
   log.open("endTurn", `End of turn ${enc.turn}`);
+  if (runGoesOn(es, payload)) {
+    drive(es);
+    log.close();
+    return false;
+  }
   runTurnEnd(es, payload);
+  if (enc.outcome === null) runHeld(es);
   if (enc.outcome === null) {
     discardHandAtEndOfTurn(es);
     decayStatuses(es, "player");
@@ -128,9 +137,10 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
     }
   }
   log.close();
-  if (enc.outcome !== null) return;
+  if (enc.outcome !== null) return true;
   between?.(es);
   runEnemyTurn(es, watch);
+  return true;
 }
 
 /** V34e: how much energy rule 17 keeps; the largest cap in force, 0 without energyCarry. */
@@ -150,7 +160,8 @@ export function energyCarryCap(es: EncSim): number {
  */
 export function spendLimit(es: EncSim): number {
   const limit = es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta + es.enc.encounterSpendDelta + staticTotal(es, "spendLimitAlways");
-  return Math.max(1, limit);
+  // A card pitched at an enemy is one of the turn's spends (answer.ts), the last one included.
+  return mechSpendLimit(es, Math.max(1, limit) - (es.enc.turnState.answered ?? 0));
 }
 
 /**
