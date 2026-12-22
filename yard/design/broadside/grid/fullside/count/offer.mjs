@@ -29,5 +29,4 @@ const fit = (q) => q.won[fits(q)], wrong = (q) => mean(others(q).map((x) => q.wo
 const line = (l) => `the plan's card ${pc(l.map(fit))}, a wrong one ${pc(l.map(wrong))}, none ${pc(l.map((q) => q.won.none))} (the plan's against a wrong one ${off(l.map((q) => fit(q) - wrong(q)))} off either way)`
 console.log(`${there.length} of ${got.length} voyages come to the last fight, with ${mean(there.map((q) => q.lights)).toFixed(1)} lights. Won of 100 with ${line(there)}`)
 pools.forEach((p, i) => { const l = there.filter((q) => plan(q.first) === i); console.log(`  ${p.join('/')} first, ${l.length} times: ${line(l)}`) })
-for (const [name, l] of [['the same card again', there.filter((q) => fits(q) === q.first)], ['another card of its plan', there.filter((q) => fits(q) !== q.first)]]) console.log(`  the plan's card is ${name}, ${l.length} times: ${line(l)}`)
 for (const x of pools.flat()) { const own = there.filter((q) => fits(q) === x), not = there.filter((q) => others(q).includes(x)), gain = (l) => `${pc(l.map((q) => q.won[x]))} against ${pc(l.map((q) => q.won.none))} with none (${l.length})`; console.log(`  ${x.padEnd(9)} fits: ${gain(own)}; does not: ${gain(not)}`) }
