@@ -272,6 +272,7 @@ export const tiny: GameClient<TinyShape> = defineGame<TinyShape>({
     reach: ["hand"],
     pending: () => null,
   },
+  runSaid: (o) => ({ where: `in fight ${o.fights + 1}`, by: o.result === "lost" ? { name: "The foe", art: "foe" } : null }),
   audio: null,
   hooks: null,
 });
