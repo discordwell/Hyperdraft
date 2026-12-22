@@ -309,11 +309,11 @@ function tuningFaults(t: NoiseTuningAll): MechFault[] {
  * (`enemyMaxHp`, or `hardHp` where Hard's growth would make a long fight feed on itself) and `hpPerLevel` basis points of that for each level above the first, which it comes in at (core's
  * `Arrival.hp`); and its Rise, `hitPerLevel` for each level above the first.
  */
-export function weightOf(game: Game, run: RunState, kind: string, level: number): { readonly hp: number; readonly rise: number } {
+export function weightOf(game: Game, run: RunState, kind: string, level: number, more = 0): { readonly hp: number; readonly rise: number } {
   const t = noiseTuning(game);
   const above = Math.max(0, level - 1);
   const own = (run.difficulty === "hard" ? t.hardHp?.[kind] : undefined) ?? enemyMaxHp(game, run, enemyDef(game.content, enemyId(kind)));
-  return { hp: heavier(t, own, level), rise: t.hitPerLevel * above };
+  return { hp: heavier(t, own, level) + more, rise: t.hitPerLevel * above };
 }
 
 /** The health of a foe of `hp` that comes at noise `level`. */
@@ -353,14 +353,14 @@ function whenComes(t: NoiseTuningAll, x: Told, turn: number): { readonly soonest
  * One arrival comes in now (core `addEnemy` at its weight's health, its Rise by `changeStacks`), is recorded with its
  * uid and level (S44: what Ambush strikes; Rope and Bell's and Toll Jar's pay), and is said.
  */
-function bringIn(es: EncSim, n: NoiseFight, kind: string, level: number, at?: number): void {
-  const w = weightOf(es.game, es.run, kind, level);
-  const k = enemyId(kind);
+function bringIn(es: EncSim, n: NoiseFight, who: Wait, at?: number): void {
+  const w = weightOf(es.game, es.run, who.kind, who.level, who.more);
+  const k = enemyId(who.kind);
   const uid = addEnemy(es, k, { origin: arrivalOrigin(es, k), cast: null, ownStep: null, from: null, hp: w.hp, ...placeOf(es, k), ...(at === undefined ? {} : { at }) });
   if (w.rise > 0) changeStacks(es, { unit: "enemy", uid }, RISE, w.rise);
   n.arrived += 1;
-  n.came = [...(n.came ?? []), { uid, level }];
-  emit(es, "arrived", level);
+  n.came = [...(n.came ?? []), { uid, level: who.level }];
+  emit(es, "arrived", who.level);
 }
 
 /** What a fight won adds to the act's count beside what it heard (LN28; synthesis 12.1): its cell, louder for a harder fight. */
@@ -432,9 +432,9 @@ function drawsView(es: EncSim, n: NoiseFight): DrawsView | null {
 export const drawsWords = (d: DrawsView): string =>
   `${d.own ? "None of the fight's own foes" : "No foe"} has fallen or lost a quarter of its health in ${d.still} turns. ${d.turns <= 1 ? "Next turn" : `In ${d.turns} turns`} the dark draws in: every foe gains Rise ${d.rise}, then twice as much each turn, until one has.`;
 
-export function arrivalView(game: Game, run: RunState, kind: string, level: number): ArrivalView {
-  const w = weightOf(game, run, kind, level);
-  return { kind, name: enemyDef(game.content, enemyId(kind)).name, level, hp: w.hp, rise: w.rise };
+export function arrivalView(game: Game, run: RunState, who: Wait): ArrivalView {
+  const w = weightOf(game, run, who.kind, who.level, who.more);
+  return { kind: who.kind, name: enemyDef(game.content, enemyId(who.kind)).name, level: who.level, hp: w.hp, rise: w.rise };
 }
 
 export const oneOf = (name: string): string => `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
@@ -465,8 +465,8 @@ export const LEAF_PRICES = { enemyHp: 0.6, enemyAlive: 4, hitBonus: 1.5 } as con
  * weight (as the leaf prices a wave still to come, sim eval.ts `wavesToCome`), so its coming in moves nothing but
  * where it is counted. Sized from the leaf's own prices, never fitted to a win rate (docs/yard/harness/X4-contract.md).
  */
-export function arrivalCost(game: Game, run: RunState, kind: string, level: number): number {
-  const w = weightOf(game, run, kind, level);
+export function arrivalCost(game: Game, run: RunState, kind: string, level: number, more = 0): number {
+  const w = weightOf(game, run, kind, level, more);
   return LEAF_PRICES.enemyHp * w.hp + LEAF_PRICES.enemyAlive + LEAF_PRICES.hitBonus * w.rise;
 }
 
@@ -509,8 +509,8 @@ function clearedSay(es: EncSim, s: Json, heard: readonly MechEvent[]): void {
   const n = st(s);
   const passed = hear(es, n, t, heard, "marks");
   if (passed > 0) marked(es, n, t, passed, true);
-  for (const x of n.told) bringIn(es, n, x.kind, x.level);
-  if (n.owed !== null) bringIn(es, n, n.sends, n.owed);
+  for (const x of n.told) bringIn(es, n, x);
+  if (n.owed !== null) bringIn(es, n, { kind: n.sends, level: n.owed });
   n.told = [];
   n.owed = null;
 }
@@ -524,8 +524,11 @@ export const bossOf = (game: Game, run: Pick<RunState, "act">): CaseDef | undefi
 /** That boss as a sentence says him: "the Great Tor". */
 export const bossName = (game: Game, run: Pick<RunState, "act">): string => (bossOf(game, run)?.name ?? "the act's boss").replace(/^The /, "the ");
 
+/** The foe he is, whose head the pages show. */
+export const bossFoe = (game: Game, run: Pick<RunState, "act">): string => bossOf(game, run)?.enemies.find((e) => game.content.enemies[e.enemy]?.role === "boss")?.enemy ?? "";
+
 /** What the noise had told or owed, and not brought in. */
-const unmet = (n: NoiseState): readonly Wait[] => [...n.told.map(({ kind, level }) => ({ kind, level })), ...(n.owed === null ? [] : [{ kind: n.sends, level: n.owed }])];
+const unmet = (n: NoiseState): readonly Wait[] => [...n.told.map(({ kind, level, more }) => ({ kind, level, ...(more === undefined ? {} : { more }) })), ...(n.owed === null ? [] : [{ kind: n.sends, level: n.owed }])];
 
 /**
  * Who goes on to wait with the act's boss if this fight is won as it stands: what the noise had told or owed. None from
@@ -537,7 +540,7 @@ const goesOn = (es: EncSim, n: NoiseState): readonly Wait[] => (leadsOn(es) ? un
 const leadsOn = (es: EncSim): boolean => noiseTuning(es.game).wonFight === "waits" && caseDef(es.game.content, es.enc.caseId).tier !== "boss";
 
 /** What he who waits costs at the leaf (`arrivalCost`). */
-const waitsCost = (game: Game, run: RunState, w: Wait | null): number => (w === null ? 0 : arrivalCost(game, run, w.kind, w.level));
+const waitsCost = (game: Game, run: RunState, w: Wait | null): number => (w === null ? 0 : arrivalCost(game, run, w.kind, w.level, w.more));
 
 /** What a fight won as it stands costs at the act's boss, past who waits there already. */
 function goneOnCost(es: EncSim, n: NoiseState): number {
@@ -551,7 +554,7 @@ export type OneMore = { readonly who: ArrivalView; readonly was: ArrivalView | n
 /** What `w` going to wait in a room would change there: `grows`, the levels he who waits there already gains for it. */
 export const oneMore = (game: Game, run: RunState, w: Wait, grows: number, room: WaitRoom = "boss"): OneMore => {
   const then = joined(waitsIn(run, room), [w], grows)!;
-  return { who: arrivalView(game, run, then.kind, then.level), was: waitsView(game, run, room) };
+  return { who: arrivalView(game, run, then), was: waitsView(game, run, room) };
 };
 
 /** That in words: "A Starving Wolf (16 health) goes to wait with the Great Tor", or how the one who waits grows. */
@@ -574,7 +577,7 @@ export function sendAhead(run: RunState, w: Wait, grows: number, room: WaitRoom 
 /** Who waits with the act's boss, or in the next fight's room, as every screen shows them. */
 export const waitsView = (game: Game, run: RunState, room: WaitRoom = "boss"): ArrivalView | null => {
   const w = waitsIn(run, room);
-  return w === null ? null : arrivalView(game, run, w.kind, w.level);
+  return w === null ? null : arrivalView(game, run, w);
 };
 
 // ---- the module ------------------------------------------------------------------------------------------------------
@@ -719,7 +722,7 @@ export const noise: Mechanic = {
         }
         // In during the player's turn, so just in: it shows its intent now and sits out this turn's foes' turn (L117).
         // One that waited steps in front of the boss, so a row that would fell him meets it first.
-        bringIn(es, n, x.kind, x.level, x.waited === "boss" ? 0 : undefined);
+        bringIn(es, n, x, x.waited === "boss" ? 0 : undefined);
       }
       n.told = waiting;
       if (n.owed !== null) {
@@ -753,15 +756,15 @@ export const noise: Mechanic = {
     const level = levelOf(n);
     // The act's count's share of the level the fight opened at (Bottomless Sack's is not the earlier fights' noise).
     const fromAct = n.level0 - (holds(es.run, "bottomless") ? t.sackLevels : 0);
-    const comes = (at: number): ArrivalView => arrivalView(es.game, es.run, n.sends, arrivalLevel(es.game, es.run, at));
+    const comes = (at: number): ArrivalView => arrivalView(es.game, es.run, { kind: n.sends, level: arrivalLevel(es.game, es.run, at) });
     const view: NoiseView = {
       rings: Math.floor((n.heard % markUnits(t)) / t.unit),
       heard: (n.heard % markUnits(t)) / t.unit,
       of: t.mark,
       level,
       carried: fromAct >= 1 ? arrivalLevel(es.game, es.run, n.level0) : 0,
-      owed: n.owed === null ? null : arrivalView(es.game, es.run, n.sends, n.owed),
-      told: n.told.map((x) => ({ ...arrivalView(es.game, es.run, x.kind, x.level), ...whenComes(t, x, es.enc.turn), ...(x.waited === undefined ? {} : { waited: x.waited }) })),
+      owed: n.owed === null ? null : arrivalView(es.game, es.run, { kind: n.sends, level: n.owed }),
+      told: n.told.map((x) => ({ ...arrivalView(es.game, es.run, x), ...whenComes(t, x, es.enc.turn), ...(x.waited === undefined ? {} : { waited: x.waited }) })),
       ahead: leadsOn(es) ? bossName(es.game, es.run) : null,
       next: comes(level + 1),
       full: full(es, n),
@@ -796,7 +799,7 @@ export const noise: Mechanic = {
     const n = st(s);
     if (es.enc.outcome === "victory") return 0 - goneOnCost(es, n);
     let v = 0 - towardNext(es, n);
-    for (const x of n.told) v -= arrivalCost(es.game, es.run, x.kind, x.level);
+    for (const x of n.told) v -= arrivalCost(es.game, es.run, x.kind, x.level, x.more);
     if (n.owed !== null) v -= arrivalCost(es.game, es.run, n.sends, n.owed);
     return v;
   },

@@ -93,6 +93,13 @@ describe("what a page says", () => {
     expect(l[1]).toContain("won 15 of 30 runs");
   });
 
+  it("a run that never ended says whose fault it likely is, where the row knows", () => {
+    const stuck = (idle: boolean) => row({ result: "capped", idle, act: 2, seed: 777, fights: [{ act: 2, day: 4, case: "f_giant", name: "The Giant", tier: "elite", hpIn: 60, hpOut: 60, maxHp: 70, turns: 100, won: false }] });
+    const first = (idle: boolean): string => lines(read([...plain("strongest", 15, 15), { arm: PLAIN, row: stuck(idle) }]))[0]!;
+    expect(first(true)).toBe("CUT OFF: 1 run never ended in The Giant (Act 2), and the test player stood still there though it could have hurt a foe or worked a step: most likely its fault, not the game's. Seed 777 shows it.");
+    expect(first(false)).toBe("BROKEN: 1 run never ended in The Giant (Act 2), and the test player left no hit and no step undone in its last ten turns: look first whether the game lets that fight end. Seed 777 shows it.");
+  });
+
   it("runs that failed alike are one line, with no folder of this machine in it", () => {
     const why = (day: number): string => `the game refused play:3 (act 2, day ${day}, action 40)\n    at step (/home/someone/builds/x/step.ts:3:1)`;
     const f = read(plain("strongest", 5, 5), { failed: [1, 2, 3].map((d) => ({ arm: PLAIN, seed: d, why: why(d) })) });
