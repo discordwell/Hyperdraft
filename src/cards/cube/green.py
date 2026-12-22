@@ -186,4 +186,5 @@ rule("Beast Within", **spell(_beast, aim(lambda g, s, src, o: True, "Target perm
 rule("Tireless Tracker", Trigger("enters", lambda g, me, e: e["o"].card.land and e["ctl"] == me.ctl, tokens("Clue")),
      Trigger("sacrificed", lambda g, me, e: e["seat"] == me.ctl and e["o"].card.name == "Clue",
              lambda c: c.put(c.me if c.src else None)))
-rule("Vorstclaw")
+rule("Affectionate Indrik", etb(lambda c: fight(c, c.me if c.src else None, c.t()), aim(
+    lambda g, s, src, o: is_creature(o) and o.ctl != s, "It fights a creature of theirs", optional=True)))

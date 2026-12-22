@@ -29,6 +29,7 @@ class Effort:
     ends: int = 0  # how many ends are met with the other seat's turn
     reply_width: int = 0
     reply_nodes: int = 0
+    ahead: int = 1  # turns played on from there: the reply, then on for both
 
 
 # ---------------------------------------------------------------- positions that are the same
@@ -150,6 +151,9 @@ def options(g: Game, value: Optional[Value] = None) -> list[Move]:
 
 
 # ---------------------------------------------------------------- the search
+EMPTY_HANDED = 20.0  # off a turn that pays a Pokémon's last Energy to retreat and then does not attack
+
+
 def turn_passed(g: Game, me: int) -> bool:
     return g.mover != me and g.asked is None
 
@@ -178,11 +182,11 @@ def score(g: Game, me: int, value: Value) -> float:
 
 
 class Node:
-    __slots__ = ("g", "line", "sure", "roots", "score", "over", "skip")
+    __slots__ = ("g", "line", "sure", "roots", "score", "over", "skip", "owes")
 
     def __init__(self, g: Game, line: tuple[Move, ...], sure: int, roots: set[Move], score: float, over: bool,
-                 skip: frozenset = frozenset()):
-        self.g, self.line, self.roots, self.score, self.over = g, line, roots, score, over
+                 owes: bool = False, skip: frozenset = frozenset()):
+        self.g, self.line, self.roots, self.score, self.over, self.owes = g, line, roots, score, over, owes
         self.sure = sure  # how many moves of the line come before the seat is shown something, that one included
         self.skip = skip  # moves whose place is before the last one taken: that order is looked at elsewhere
 
@@ -203,13 +207,15 @@ class Search:
         self.spent += 1
         me = self.me
         g = node.g.copied()
+        owes = node.owes or move[0] == "retreat" and len(move) - 2 == len(g.seats[me].active.energy) > 0
         C.make(g, move)
         shown = g.shown >> me & 1
         if g.asked is not None and g.asked.seat != me:
             settle(g, me, self.value)
         line = (*node.line, move)
-        return Node(g, line, node.sure or (len(line) if shown else 0), node.roots or {move}, score(g, me, self.value),
-                    g.over or turn_passed(g, me))
+        worth = score(g, me, self.value) - (EMPTY_HANDED if owes and move[0] == "end" else 0.0)
+        return Node(g, line, node.sure or (len(line) if shown else 0), node.roots or {move}, worth,
+                    g.over or turn_passed(g, me), owes)
 
     def whole(self, node: Node, move: Move, inner: int) -> list[Node]:
         """The move with every choice it asks for, by the few answers that look best at each: positions in the middle of
@@ -253,7 +259,7 @@ class Search:
                     for child in got:
                         twin = self.seen.get(k := key(child.g))
                         if twin is not None:
-                            twin.roots |= child.roots
+                            twin.roots = twin.roots | child.roots  # not in place: a line's nodes share theirs
                             continue
                         self.seen[k] = child
                         if free:
@@ -311,22 +317,28 @@ def look(world: Game, me: int, value: Value, effort: Effort, late: Optional[Call
                 met |= end.roots
         for end in chosen:
             if not end.g.over:
-                end.score = replied(end.g, me, value, effort, found)
+                end.score = replied(end.g, me, value, effort, found) - (
+                    EMPTY_HANDED if end.owes and end.line[-1][0] == "end" else 0.0)
         ends = chosen
     for end in ends:
+        worth = end.score - 0.001 * len(end.line)  # of two ways to the same, the shorter
         for root in end.roots:
-            if root not in found.best or end.score > found.best[root]:
-                found.best[root] = end.score
+            if root not in found.best or worth > found.best[root]:
+                found.best[root] = worth
                 found.line[root] = end.line[:end.sure or len(end.line)] if end.line[0] == root else (root,)
     return found
 
 
 def replied(g: Game, me: int, value: Value, effort: Effort, found: Look) -> float:
-    """What the position is worth to ``me`` after the other seat's best turn, as far as a quick look finds it."""
-    search = Search(1 - me, value, effort.reply_nodes, 1)
-    ends = search.beam(g, effort.reply_width)
-    found.nodes += search.spent
-    return score(ends[0].g, me, value) if ends else score(g, me, value)
+    """What the position is worth to ``me`` after the other seat's best turn, as far as a quick look finds it, and
+    after the turns that follow, each played as ``play_out`` does."""
+    for turn in range(effort.ahead):
+        if g.over:
+            break
+        search = Search(C.mover(g), value, effort.reply_nodes if turn == 0 else 60, 1)
+        g = search.beam(g, effort.reply_width if turn == 0 else 1)[0].g
+        found.nodes += search.spent
+    return score(g, me, value)
 
 
 def play_out(g: Game, value: Value, nodes: int = 60) -> Game:
