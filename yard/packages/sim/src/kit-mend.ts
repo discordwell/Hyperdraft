@@ -47,7 +47,7 @@ export function withLasting(text: string): Mended {
 /** The lines of a build's eval.ts, `withLasting` made, that the clock changes: each as the build has it, and what stands in its place. */
 const CLOCKED = [
   ["readonly dues: readonly WaveDue[] | null };", "readonly dues: readonly WaveDue[] | null; readonly clock?: Clock };"],
-  ["? v : v + lastingValue(es);", "? v : v + lastingValue(es) - timeCost(ctx.clock, es);"],
+  ["? v : v + lastingValue(es);", "? v : v + lastingValue(es) - timeCost(ctx.clock, es, w);"],
 ] as const;
 
 /** And where a won leaf pays for being hounded: an open one pays it too, and is held under the win as it is. */

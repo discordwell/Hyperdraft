@@ -34,10 +34,11 @@ const burning = (burn: number): Game =>
     },
   });
 
-/** The scaffold's first fight on turn `turn`, against a foe of so much health, with a deck of attacks. */
-function fight(game: Game, turn: number, foe: number): GameState {
-  const deck = Array.from({ length: 10 }, () => ({ card: "scaffold_strike" as never, upgraded: false }));
-  const s = cloneState(encounterState(game, { caseId: caseId("scaffold_first"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 60 }, 7));
+const STRIKES = Array.from({ length: 10 }, () => ({ card: "scaffold_strike" as never, upgraded: false }));
+
+/** The scaffold's first fight on turn `turn`, against a foe of so much health, with a deck of attacks or another. */
+function fight(game: Game, turn: number, foe: number, { deck = STRIKES, seed = 7 } = {}): GameState {
+  const s = cloneState(encounterState(game, { caseId: caseId("scaffold_first"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 60 }, seed));
   if (s.screen.screen !== "encounter") throw new Error("no fight");
   s.screen.enc.turn = turn;
   s.screen.enc.enemies[0]!.hp = foe;
@@ -117,13 +118,49 @@ describe("a boss whose helper is built again bigger each time it falls", () => {
   });
 });
 
+describe("a helper whose fall brings in his master", () => {
+  // The room is cleared by felling the helper, who has 2 health and hurts nobody; the master who then comes has far more.
+  // His coming was read as so much more to do, so the helper was left standing until the run was cut off.
+  const [helper] = Object.values(scaffold.content.enemies);
+  const master = { ...helper!, id: "scaffold_master" as EnemyId, name: "Scaffold Master", role: "boss" as const };
+  const plain = ruled({
+    hooks: { turnStart: (es) => void (es.enc.player.block += 200) },
+    foeFell: (es, _s, e) => void (e.enemy === helper!.id && addEnemy(es, master.id, { origin: "master" as never, cast: null, ownStep: null, from: null, hp: 100 })),
+  });
+  const first = plain.content.cases[caseId("scaffold_first")]!;
+  const game: Game = { ...plain, content: { ...plain.content, enemies: { ...plain.content.enemies, [master.id]: master }, cases: { ...plain.content.cases, [first.id]: { ...first, beats: [] } } } };
+
+  it("is felled soon, and the master after him", () => {
+    const { ended, hp } = played(game, fight(game, ORDINARY + 1, 2), 100);
+    // His 100 health is seventeen Strikes, three a turn.
+    expect(ended).not.toBeNull();
+    expect(ended!).toBeLessThanOrEqual(ORDINARY + 1 + 7);
+    expect(hp).toBe(60);
+  });
+});
+
 describe("a player for whom waiting is right", () => {
-  it("waits while the foe burns down by itself and every play would hurt, long past an ordinary length", () => {
-    const { ended, cards, hp } = played(burning(4), fight(burning(4), ORDINARY + 5, 40), 100);
-    // Seven burns leave 12 of its 40, and two Strikes close the fight: the only turn it plays a card.
-    expect(ended).toBe(ORDINARY + 5 + 7);
+  it.each([40, 120, 160])("waits while a foe of %i health burns down by itself and every play would hurt, long past an ordinary length", (foe) => {
+    const { ended, cards, hp } = played(burning(4), fight(burning(4), ORDINARY + 5, foe), 100);
+    // Four a turn leave 12, and two Strikes close the fight: the only turn it plays a card.
+    expect(ended).toBe(ORDINARY + 5 + (foe - 12) / 4);
     expect(cards).toEqual({ [ended!]: 2 });
     expect(hp).toBe(60 - 2 * 8 + HEALED);
+  });
+
+  it("guards first and strikes with what is left, however late the fight", () => {
+    // 160 health, 12 a turn: five Strikes and five bettered Guards bring it down in some 23 turns with hardly a scratch.
+    const [foe] = Object.values(scaffold.content.enemies);
+    const hits = { ...foe!, pattern: { ...foe!.pattern, actions: (foe!.pattern as { readonly actions: readonly object[] }).actions.map((a) => ({ ...a, effect: [{ op: "attack", amount: 12, times: 1 }] })) } };
+    const game = { ...scaffold, content: { ...scaffold.content, enemies: { [foe!.id]: hits } } } as unknown as Game;
+    const deck = ["strike", "guard"].flatMap((c) => Array.from({ length: 5 }, () => ({ card: `scaffold_${c}` as never, upgraded: c === "guard" })));
+    const left = [1, 2, 3, 4].map((n) => {
+      const s = fight(game, ORDINARY + 1, 160, { deck, seed: 100 + n });
+      const { ended, hp } = played(game, s, 100);
+      expect(ended).not.toBeNull();
+      return hp;
+    });
+    expect(left.reduce((a, b) => a + b, 0) / left.length).toBeGreaterThan(50);
   });
 
   it("does not wait for ever where waiting gains nothing: it pays the health it must", () => {

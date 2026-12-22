@@ -7,16 +7,17 @@
 // the end nearer by itself (a slow burn) owes nothing, so a player who is right to wait goes on waiting. Before that
 // length nothing here is read.
 //
-// What a turn brought nearer is counted on the foes that stood as it began. One who comes in is not the player's delay:
-// a helper of 2 health whose fall brings in his master of 139 was left standing for seventy turns while his fall read as
-// 137 lost. But where somebody comes for each who falls and others still stand, felling him is no way on.
+// What a turn brought nearer is counted on the foes that stood as it began, and one who comes in as the last of them has
+// fallen was on his way whatever the player did: the leaf's price of him is given back. A helper of 2 health whose fall
+// brings in his master of 139 was left standing for seventy turns while his fall read as so much more to do. But where
+// somebody comes for each who falls and others still stand, felling him is no way on.
 //
 // Where one foe's fall alone ends the fight, that foe is all that stands before the end. With his helpers counted too, a
 // boss who builds a bigger helper for each one felled was further from his end after every hit than after none.
 
 import type { EncSim, EnemyUid } from "@yard/core";
 import * as core from "@yard/core";
-import type { LeafContext } from "./eval.ts";
+import type { EvalWeights, LeafContext } from "./eval.ts";
 import { simOf } from "./model.ts";
 
 /** Turns that are an ordinary length: of the fights won in seven games, 99 of 100 had ended by turn 14. */
@@ -66,14 +67,19 @@ function atNextStart(es: EncSim, last: readonly EnemyUid[]): number {
   return copy.enc.outcome === null ? broughtNearer(before, leftAt(copy, last), last) : 0;
 }
 
-/** What a leaf of a search begun with `clock` pays for the time: nothing where the fight has ended. */
-export function timeCost(clock: Clock | undefined, es: EncSim): number {
+/** What a leaf of a search begun with `clock` pays for the time: nothing where the fight has ended. `w`: the leaf's own prices. */
+export function timeCost(clock: Clock | undefined, es: EncSim, w: Pick<EvalWeights, "enemyHp" | "enemyAlive">): number {
   if (clock === undefined || es.enc.outcome !== null) return 0;
   const { late, last, from, owes } = clock;
-  const nearer = broughtNearer(from, leftAt(es, last), last);
+  const now = leftAt(es, last);
+  if (last.length === 0 && cleared(from, now)) return [...now.foes.values()].reduce((n, hp) => n - w.enemyHp * hp - w.enemyAlive, 0);
+  const nearer = broughtNearer(from, now, last);
   const short = owes <= 0 ? 0 : Math.min(1, Math.max(0, 1 - nearer / owes));
   return EACH * late * short + TIE * Math.max(0, sum(from, last) - nearer);
 }
+
+/** Whether all the foes who stood have fallen. */
+const cleared = (from: Left, now: Left): boolean => from.foes.size > 0 && [...from.foes.keys()].every((uid) => !now.foes.has(uid));
 
 function leftAt(es: EncSim, last: readonly EnemyUid[]): Left {
   const { enemies, progress } = es.enc;
@@ -96,8 +102,7 @@ function broughtNearer(from: Left, now: Left, last: readonly EnemyUid[]): number
     if (!now.foes.has(uid)) fell += hp;
   }
   for (const [uid, hp] of now.foes) if (!from.foes.has(uid)) came += hp;
-  const cleared = [...from.foes.keys()].every((uid) => !now.foes.has(uid));
-  return hurt - (cleared ? 0 : Math.min(came, fell)) + from.symbols - now.symbols;
+  return hurt - (cleared(from, now) ? 0 : Math.min(came, fell)) + from.symbols - now.symbols;
 }
 
 const sharesHealth = (es: EncSim, e: EncSim["enc"]["enemies"][number]): boolean => core.enemyDef(es.game.content, e.enemy).shares === true;

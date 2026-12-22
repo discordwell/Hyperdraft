@@ -798,7 +798,7 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
  */
 export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {
   const v = fightValue(es, w, ctx);
-  return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es) - timeCost(ctx.clock, es);
+  return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es) - timeCost(ctx.clock, es, w);
 }
 
 /** What the fight itself is worth at a leaf. */

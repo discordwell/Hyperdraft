@@ -72,7 +72,7 @@ describe("the mend of a build's search", () => {
     eval: now.eval
       .replace(/^import .*"\.\/clock\.ts";\n/gm, "")
       .replace("; readonly clock?: Clock };", " };")
-      .replace(" - timeCost(ctx.clock, es);", ";")
+      .replace(" - timeCost(ctx.clock, es, w);", ";")
       .replace(/  const dogged = .*\n/, "")
       .replace("underTheWin(v - dogged, ", "underTheWin(v, ")
       .replace(" - paid - dogged);", " - paid);"),
@@ -158,7 +158,7 @@ describe("the mend of a build's search", () => {
     for (const f of ["rest-key.ts", "deck-change.ts", "lasting.ts", "clock.ts"]) expect(readFileSync(join(src, f), "utf8")).toBe(readFileSync(join(SRC, f), "utf8"));
     expect(readFileSync(join(src, "own-table.ts"), "utf8")).toBe("the build's own\n");
     expect(readFileSync(join(src, "model.ts"), "utf8")).toContain("restKey(es, true)");
-    expect(readFileSync(join(src, "eval.ts"), "utf8")).toContain("v + lastingValue(es) - timeCost(ctx.clock, es)");
+    expect(readFileSync(join(src, "eval.ts"), "utf8")).toContain("v + lastingValue(es) - timeCost(ctx.clock, es, w)");
     expect(readFileSync(join(src, "turn-search.ts"), "utf8")).toContain("clocked(");
   });
 });
