@@ -24,9 +24,9 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null): { re
   put({ kind: "w" }, Math.min(rect(-80, m.y(190), 178, m.bed.t + 4), Math.hypot((p.x - m.maren.x + 10) / 1.12, p.y - m.maren.y) - 96));
   for (const l of s.lanes.values()) {
     const { lane, way, wide } = l.way;
-    if (lane.hidden || p.x < m.maren.x + 96 || p.x > way.pts[0]!.x + 90) continue;
+    if (p.x < m.maren.x + 96 || p.x > way.pts[0]!.x + 90) continue;
     // A strike that will not come is still a place, and never before one that will.
-    put({ kind: "g", guards: lane.ref }, Math.max(0, nearWay(way, p) - wide * 0.5) - (lane.ref === "h" && p.x > m.zone.r + 134 ? 2 : 0) + (lane.comes ? 0 : 6));
+    put({ kind: "g", guards: lane.ref }, Math.max(0, nearWay(way, p) - wide * 0.5) - (lane.ref === "h" && p.x > m.zone.r + 134 ? 2 : 0) + (lane.comes || lane.hidden ? 0 : 6));
   }
   const side = p.x < m.food.x ? -1 : 1;
   const down = rect(m.bed.l, m.bed.t, m.bed.r, m.H + 80);

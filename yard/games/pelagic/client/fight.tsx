@@ -312,7 +312,7 @@ function MathToggle(props: { readonly rect: Rect; readonly phone: boolean }) {
   const tip = useTip({ title: "Math", line: "Shows the working on the water: what each strike lands and what it is made of, what each creature takes, and the order guards are met in." });
   const { rect } = props;
   return (
-    <button type="button" {...tip} data-control={CONTROL.math} aria-pressed={on} className="display" onClick={() => live.setMath(!on)} style={{ ...at(rect), ...CHIP, minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, fontSize: props.phone ? 13 : 15, fontWeight: 750, letterSpacing: 0.4, zIndex: 13, cursor: "pointer", ...(on ? { background: "var(--paper)", color: "var(--on-paper)", borderColor: "var(--ink)" } : { opacity: 0.86 }) }}>
+    <button type="button" {...tip} data-control={CONTROL.math} aria-pressed={on} className="display" onClick={() => live.setMath(!on)} style={{ ...at(rect), ...CHIP, minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, fontSize: props.phone ? 13 : 15, fontWeight: 750, letterSpacing: 0.4, zIndex: 13, cursor: "pointer", ...(on ? { background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)" } : { opacity: 0.86 }) }}>
       MATH
     </button>
   );
@@ -355,7 +355,7 @@ function Verdict(props: { readonly verdict: Board["verdict"]; readonly doubt: bo
   const tip = useTip({ title: v?.words ?? "This turn", line: v?.line ?? "Nothing ends this turn." });
   if (v === null) return null;
   return (
-    <div {...tip} data-region="verdict" data-verdict={props.verdict!} role="status" className="display" style={{ ...at(props.rect), ...v.look, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, boxSizing: "border-box", border: "2.5px solid", borderRadius: 12, fontSize: 27, fontWeight: 850, lineHeight: 1, letterSpacing: 0.6, whiteSpace: "nowrap" }}>
+    <div {...tip} data-region="verdict" data-verdict={props.verdict!} role="status" className="display" style={{ ...at(props.rect), ...v.look, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, boxSizing: "border-box", borderWidth: 2.5, borderStyle: "solid", borderColor: "currentcolor", borderRadius: 12, fontSize: 27, fontWeight: 850, lineHeight: 1, letterSpacing: 0.6, whiteSpace: "nowrap" }}>
       <Glyph name={props.verdict === "dies" ? "dies" : "strike"} size={24} />
       {v.words}
       {props.doubt && <Glyph name="hidden" size={20} />}

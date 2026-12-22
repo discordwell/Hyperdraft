@@ -99,7 +99,7 @@ function Plate(props: { readonly fig: string; readonly p: { readonly power: numb
 function Tag(props: { readonly size: number; readonly tone: "loss" | "hunt" | "strike" | "plain"; readonly field?: string; readonly children: ReactNode; readonly attrs?: Readonly<Record<string, string>> }) {
   const look: CSSProperties = props.tone === "loss" ? { background: LOSS, color: "var(--ink)", borderColor: "var(--ink)" } : props.tone === "hunt" ? { background: "var(--game-hunt)", color: "var(--ink)", borderColor: "var(--ink)" } : props.tone === "strike" ? PLATE.strike : { background: "var(--ink)", color: "var(--paper)", borderColor: "var(--line)" };
   return (
-    <span {...props.attrs} data-value-of={props.field} className="display" style={{ ...PILL, height: Math.round(props.size * 1.42), minWidth: Math.round(props.size * 1.42), gap: 3, padding: `0 ${Math.round(props.size * 0.4)}px`, borderRadius: props.size, border: "2px solid", fontSize: props.size, ...look }}>
+    <span {...props.attrs} data-value-of={props.field} className="display" style={{ ...PILL, height: Math.round(props.size * 1.42), minWidth: Math.round(props.size * 1.42), gap: 3, padding: `0 ${Math.round(props.size * 0.4)}px`, borderRadius: props.size, borderWidth: 2, borderStyle: "solid", fontSize: props.size, ...look }}>
       {props.children}
     </span>
   );
@@ -138,8 +138,8 @@ function Life(props: { readonly fig: string; readonly at: Pt; readonly k: number
   );
 }
 
-/** A player's statuses, on its life: each its mark and its count, read in the life's own words. */
-function HeldMarks(props: { readonly fig: string; readonly statuses: Partial<Statuses>; readonly size: number }) {
+/** A creature's statuses, beside its numbers: each its mark and its count, read in the life's own words. */
+function HeldMarks(props: { readonly fig: string; readonly statuses: Readonly<Record<string, number>>; readonly size: number }) {
   return (
     <>
       {statusChips(props.statuses as Statuses).map((c) => (
@@ -152,8 +152,6 @@ function HeldMarks(props: { readonly fig: string; readonly statuses: Partial<Sta
   );
 }
 
-/** Small marks beside a creature's numbers: what holds it now. */
-const marksOf = (k: Kin): readonly GlyphName[] => [...(k.dazzled ? (["dazzled"] as const) : [])];
 
 // ---- the hand on a fish ----------------------------------------------------------------------------------------------------
 
@@ -357,7 +355,7 @@ export function Water(props: Props) {
               </span>
             )}
             {math && !b.playing && x.dies === null && x.takes > 0 && <Note side="right"><Tag size={small} tone="hunt" field={VALUE.foeLoses(x.uid)}>−{x.takes}</Tag></Note>}
-            {marksOf(x).map((g) => <span key={g} data-status-of={x.fig} data-status={g} data-status-count="none" style={{ marginLeft: 3, display: "inline-flex" }}><Glyph name={g} size={Math.round(size * 0.9)} /></span>)}
+            <HeldMarks fig={x.fig} statuses={{ ...x.foe.statuses, grown: 0 }} size={Math.round(size * 0.8)} />
           </Plate>
         </Pinned>
       ))}
@@ -365,6 +363,7 @@ export function Water(props: Props) {
         <Pinned key={f.id} name={`plate:${f.fig}`} at={pin(`plate:${f.fig}`)} k={k} style={{ zIndex: 3 }}>
           <Plate fig={f.fig} p={f.plate} hers size={size} doomed={f.dies !== null} fields={{ power: f.ate > 0 ? VALUE.powerThen(f.id) : VALUE.power(f.id), toughness: f.ate > 0 ? VALUE.toughnessThen(f.id) : VALUE.toughness(f.id) }}>
             {!b.playing && (math || heldId === f.id) && <FishNote f={f} board={b} size={small} />}
+            <HeldMarks fig={f.fig} statuses={{ stung: f.view.stung }} size={Math.round(size * 0.8)} />
             {f.doubt && <span style={{ marginLeft: 3, display: "inline-flex" }}><Doubt size={size * 0.8} /></span>}
           </Plate>
         </Pinned>
@@ -388,7 +387,7 @@ function placesOf(b: Board, m: Measure, ways: readonly LaneWay[], rest: Rest): {
   add({ kind: "s" }, { x: m.zone.l, y: m.zone.t, w: m.zone.r - m.zone.l, h: m.zone.b - m.zone.t });
   add({ kind: "w" }, box(m.wait.x - 10, m.wait.y, m.wait.rx * 1.5, m.wait.ry * 1.7));
   add({ kind: "e" }, box(m.food.x - 116, m.food.y - 14, 200, 92));
-  for (const w of ways) if (!w.lane.hidden) {
+  for (const w of ways) {
     const n = b.fish.filter((f) => (f.pulled ?? f.order.guards ?? null) === w.lane.ref && rest.figures.has(f.fig)).length;
     const q = guardSpot(w, n, n + 1, m);
     add({ kind: "g", guards: w.lane.ref }, box(q.x, q.y, 130, w.rows > 4 ? 40 : 64));
