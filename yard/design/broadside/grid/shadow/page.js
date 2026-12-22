@@ -9,7 +9,7 @@ import CSS from './page.css'
 
 document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }))
 const root = document.getElementById('table'), { cards, kinds } = WORDS
-const DARK = '#000106', EDGE = '#eaf3ff', THEN = '#ffb35c', GOLD = '#ffe39a', FOE = '#5f9dff'
+const DARK = '#000106', EDGE = '#eaf3ff', THEN = '#ffb35c', GOLD = '#ffe39a', HARM = '#ff5a6b', FOE = '#5f9dff'
 const same = (a, b) => String(a) === String(b), short = (id) => cards[id].short ?? cards[id].name, has = (cells, c) => cells.some((q) => same(q, c))
 let foes = new Map(), broke = [] // who stood on the board when the turn ended, and where she has come down on somebody since
 let was = null // what stood there when the turn ended, for as long as it plays: { me, then, chips }
@@ -58,13 +58,20 @@ function marks(t, future) {
   if (!t.busy) broke = []; if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.hull }]))
   const next = future.turns[0], now = t.over ? future.seen : v // with a card over a bay: as it would be
   const hits = next.shots.flatMap((s) => s.hits).concat(next.bumps).filter((h) => h.to === 'me' && h.card)
-  for (const c of now.me.bays) bay(t, now.me, c, v, hits.filter((h) => h.bay === c.bay || h.side?.includes(c.bay)))
-  for (const [side, o] of [['port', -1], ['starboard', 1]]) if (now.me.full[side]) { for (let k = -3; k <= 3; k++) sc.high.line([sc.flat(from(now.me, k - 0.5, o * 1.52)), sc.flat(from(now.me, k + 0.5, o * 1.52))], now.me.fires ? 10 : 6, GOLD, now.me.fires ? 1 : 0.7, { y: sc.UP + 0.4 }); t.tag(sc.flat(from(now.me, -4.1, o * 1.5)), 0, 'full side:<br>each counts double', 'fullside') }
+  const lost = outOf(hits), then = rules.left(future.state, lost)
+  for (const c of now.me.bays) bay(t, now.me, c.n === null || lost.has(c.bay) ? c : { ...c, n: then.n[c.bay] || c.n }, v, hits.filter((h) => h.bay === c.bay || h.side?.includes(c.bay)))
+  for (const [side, o] of [['port', -1], ['starboard', 1]]) if (now.me.full[side]) {
+    const holds = then.full[side], bold = holds && now.me.fires
+    for (let k = -3; k <= 3; k++) sc.high.line([sc.flat(from(now.me, k - 0.5, o * 1.52)), sc.flat(from(now.me, k + 0.5, o * 1.52))], bold ? 10 : 6, holds ? GOLD : HARM, bold ? 1 : 0.7, { y: sc.UP + 0.4, dash: holds ? 0 : 9 })
+    t.tag(sc.flat(from(now.me, -4.1, o * 1.5)), 0, holds ? 'full side:<br>each counts double' : 'no full side:<br>one is shot out first', `fullside${holds ? '' : ' broken'}`)
+  }
   for (const q of now.foes) foe(t, q, future)
   due(t, v)
   const open = v.me.wake.filter((w) => !has(v.me.cells, w)); if (open.length && v.note === NOTES.wake) t.tag(sc.flat(open.sort((a, b) => far(v.me, b) - far(v.me, a))[0]), 0, 'her wake', 'wake')
   fires(t, v)
 }
+/** The bays whose cards are shot out this turn: before she fires. */
+const outOf = (hits) => new Set(hits.filter((h) => h.lost && h.card !== 'tug').flatMap((h) => h.side ?? [h.bay]))
 /** One bay. Empty: its outline on her deck. Loaded: a mark beside her rail, and a line to where it lies. */
 function bay(t, me, c, v, hits = []) {
   const sc = t.scene, o = c.side === 'port' ? -1 : 1, at = sc.flat(c.at)
@@ -73,7 +80,7 @@ function bay(t, me, c, v, hits = []) {
   const beside = [...v.foes, ...v.small.filter((q) => !q.rides)].some((q) => q.cells.some((w) => c.cells.some((d) => Math.abs(w[0] - d[0]) + Math.abs(w[1] - d[1]) <= 1))), to = sc.flat([c.at[0] - o * me.facing[1] * (beside ? 0.1 : 1.15), c.at[1] + o * me.facing[0] * (beside ? 0.1 : 1.15)])
   if (!beside) sc.high.line([at, to], 1.6, '#ffffff', 0.7, { y: 2 })
   const out = hits.some((h) => h.lost && h.card !== 'tug'), n = c.id && (c.n === null ? c.takes : c.n)
-  t.tag(to, beside ? sc.UP : 4, `${c.id ? `<i>${short(c.id)}</i><b>${n}</b>` : ''}${c.tug ? `<em>Tug, ${c.tug} ${c.tug === 1 ? 'hit' : 'hits'}</em>` : ''}`, `chip${hits.length ? ' struck' : ''}${out ? ' out' : ''}${c.n === null ? ' holds' : ''}`).style.setProperty('--tone', cards[c.id ?? 'tug'].tone)
+  t.tag(to, beside ? sc.UP : 4, `${c.id ? `<i>${short(c.id)}</i><b>${n}</b>` : ''}${out ? '<em>shot out first</em>' : ''}${c.tug ? `<em>Tug, ${c.tug} ${c.tug === 1 ? 'hit' : 'hits'}</em>` : ''}`, `chip${hits.length ? ' struck' : ''}${out ? ' out' : ''}${c.n === null ? ' holds' : ''}`).style.setProperty('--tone', cards[c.id ?? 'tug'].tone)
 }
 /** Where a foe's words stand: away from her rail, where the marks of her bays are. */
 const outer = (t, q) => { const { me } = t.seen, dx = q.at[0] - me.at[0], dy = q.at[1] - me.at[1]; return me.facing[0] && Math.abs(dx) < 4 ? (dy < 0 ? 'up' : 'down') : dx < 0 ? 'west' : 'east' }
@@ -95,12 +102,14 @@ let read = null
 function fires(t, v) {
   const b = root.querySelector('[data-key="fire"]'); if (!b) return
   const say = (text, cls = '') => { const k = b.querySelector('kbd'); b.className = `fire ${cls}`; b.replaceChildren(Object.assign(document.createElement('span'), { innerHTML: text }), k) }
-  if (v.me.fires) return say('She fires as she goes', 'told')
-  if (b.disabled) return say('Fire')
-  if (read?.state !== t.state) read = { state: t.state, turn: coming(rules, rules.step(t.state, 'fire').state, 1).turns[0] }
-  const goes = new Set(read.turn.events.filter((e) => e.t === 'gun').map((e) => e.bay)).size, loaded = v.me.bays.filter((c) => c.n !== null && c.id && !c.tug).length, wrecks = read.turn.gone.filter((e) => e.why === 'destroyed' && v.foes.some((q) => q.id === e.id) && read.turn.events.some((h) => h.t === 'hit' && h.to === e.id && v.me.bays.some((c) => c.id === h.by || h.by === 'gust'))).map((e) => kinds[v.foes.find((q) => q.id === e.id).kind].name)
+  if (b.disabled && !v.me.fires) return say('Fire')
+  if (read?.state !== t.state) read = { state: t.state, turn: coming(rules, v.me.fires ? t.state : rules.step(t.state, 'fire').state, 1).turns[0] }
+  const { turn } = read, lost = outOf(turn.shots.flatMap((s) => s.hits).concat(turn.bumps).filter((h) => h.to === 'me' && h.card)), out = v.me.bays.filter((c) => lost.has(c.bay) && c.n !== null).length
+  const goes = new Set(turn.events.filter((e) => e.t === 'gun').map((e) => e.bay)).size, loaded = rules.left(t.state, lost).n.filter(Boolean).length, mine = (e) => turn.events.some((h) => h.t === 'hit' && h.to === e.id && (h.by === 'gust' || v.me.bays.some((c) => c.id === h.by)))
+  const wrecks = turn.gone.filter((e) => e.why === 'destroyed' && v.foes.some((q) => q.id === e.id) && mine(e)).map((e) => kinds[v.foes.find((q) => q.id === e.id).kind].name)
   const bays = goes === loaded ? (goes === 1 ? '1 bay' : `${goes} bays`) : `${goes} of ${loaded} bays`
-  say(`Fire ${goes ? bays : ''}<small>${!goes ? 'nobody comes past' : wrecks.length ? `wrecks ${wrecks.length > 2 ? `${wrecks.length} foes` : wrecks.join(', ')}` : 'wrecks nobody'}</small>`, wrecks.length ? 'good' : goes ? '' : 'none')
+  const does = `${out ? `${out} shot out first, ` : ''}${!goes ? 'nobody comes past' : wrecks.length ? `wrecks ${wrecks.length > 2 ? `${wrecks.length} foes` : wrecks.join(', ')}` : 'wrecks nobody'}`
+  say(`${v.me.fires ? 'She fires' : 'Fire'} ${goes ? bays : ''}<small>${does}</small>`, `${v.me.fires ? 'told' : wrecks.length ? 'good' : goes ? '' : 'none'}${out ? ' less' : ''}`)
 }
 
 // ---------------------------------------------------------------- while a turn plays
