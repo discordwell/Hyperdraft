@@ -18,6 +18,9 @@ const words = (s: string): string[] => s.split(" ").filter((x) => x !== "");
  * The seed of a room's first hand, the next hands' after it: 1 where none is named. Out of the Lake (1), Crawlers and the
  * Scaffold stand where they break the rule without their mends of 2026-12-22. The other rooms named have the first
  * seed at which this brief search finds an answer to nine hands of the ten: it needs far more rows to find every one there is.
+ * The Miners (11): dealt again on 2026-12-22, when Behind the Wall, a Guard in one of the ten decks, became a card that
+ * hits. The room is as it was: a lone Miner's pick, 18 with nothing laid, and 3 hands of the 40 from seeds 1 to 40 lose, searched to
+ * their last row.
  */
 const FROM: Readonly<Record<string, number>> = {
   delve_fight_10: 71,
@@ -26,6 +29,7 @@ const FROM: Readonly<Record<string, number>> = {
   delve_a2_lake: 31,
   delve_a2_moss: 11,
   delve_fight_13: 31,
+  delve_fight_15: 11,
   delve_fight_17: 31,
   delve_fight_18: 11,
   delve_fight_20: 11,
