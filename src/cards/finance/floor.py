@@ -665,13 +665,13 @@ _hidden("Poison Pill", 1, "When they attack: each attacker gets 3 Debt, and no C
 
 DECKS: dict[str, dict[str, int]] = {
     "Bull Run": {"Day Trader": 2, "Bull Calf": 2, "Dove": 2, "Stag": 2, "Golden Calf": 2, "Charging Bull": 2, "Unicorn": 2,
-                 "Groundhog": 2, "To the Moon": 2, "Rocket Boots": 2, "Golden Parachute": 1, "Merger": 2,
-                 "Bailout": 2, "Buyout": 2, "Umbrella": 1, "Too Big to Fail": 2},
+                 "Groundhog": 2, "To the Moon": 2, "Rocket Boots": 2, "Golden Parachute": 2, "Merger": 2,
+                 "Bailout": 2, "Buyout": 2, "Umbrella": 1, "Too Big to Fail": 1},
     "Bear Raid": {"Bear Cub": 2, "Weasel": 2, "Hedgehog": 2, "Bloodhound": 2, "Grizzly": 2, "Black Swan": 2, "Toxic Loan": 2,
                   "Margin Call": 2, "Downgrade": 2, "Rate Hike": 2, "Compound Interest": 1, "Night Owl": 1, "Bear Market": 2, "Foreclose": 2,
                   "Short Sale": 2, "Forced Sale": 2},
-    "Old Money": {"Squirrel": 2, "Hedgehog": 1, "Cash Cow": 2, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2, "Landlord": 2,
-                  "Elephant": 2, "Piggy Bank": 2, "Trust Fund": 2, "Monopoly": 1, "Dividend": 2, "Hot Tip": 2, "Short Sale": 2,
+    "Old Money": {"Squirrel": 2, "Hedgehog": 2, "Cash Cow": 2, "Golden Goose": 1, "Night Owl": 1, "Fat Cat": 2, "Hawk": 1, "Landlord": 2,
+                  "Elephant": 2, "Piggy Bank": 2, "Trust Fund": 2, "Monopoly": 2, "Dividend": 2, "Hot Tip": 1, "Short Sale": 2,
                   "Forced Sale": 2, "Crash": 2},
     "Vulture Fund": {"Cockroach": 2, "Lemmings": 2, "Vulture": 2, "Hyena": 2, "Magpie": 2, "Zombie Company": 2,
                      "Phoenix": 2, "Night Owl": 2, "Dead Cat Bounce": 2, "Default": 2, "Chapter Eleven": 2, "Estate Sale": 2,
