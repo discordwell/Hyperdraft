@@ -97,7 +97,7 @@ grown("stormchaser", "Stormchaser", (E, R), ("sizzle",), 7, hit("Chase the Storm
       art=_r("mizzling"), powers=[on("grown", Do("feeds", 1))])
 vast("furnace", "Furnace Wyrm", (E, E, E, ANY), ("skyfork", "stormchaser"), 12, hit("Stoke", 2, 5),
      hit("Burn Everything", 4, 12, Do("unlight", 2)), art=_r("skarrgan_hellkite"))
-vast("monsoon", "Monsoon Wyrm", (E, E, R, R), ("skyfork", "stormchaser"), 13, hit("Downpour", 4, 6, Do("hurt", 2, "foe bench")),
+vast("monsoon", "Monsoon Wyrm", (E, E, R, R), ("skyfork", "stormchaser"), 12, hit("Downpour", 4, 6, Do("hurt", 2, "foe bench")),
      art=_r("niv_mizzet_parun_ex"), powers=[on("fed", Do("draw", 1))])
 
 # ── The workbench: rain and ember ────────────────────────────────────────────
@@ -105,7 +105,7 @@ _of("Workbench", "drift")
 small("bookdrop", "Bookdrop", R, 4, hit("Splash", 1, 1), art=_r("mercurial_mageling"),
       powers=[once(Do("tuck", 0, "target"), Do("draw", 1), aim=("hand",))])
 small("windup", "Windup", E, 4, hit("Unwind", 1, Per(1, "lights")), art=_r("meklet"))
-grown("cogbubble", "Cogbubble", (R, ANY), ("bookdrop", "windup"), 8, hit("Steam", 2, 3, Do("burn", 1, "foe")),
+grown("cogbubble", "Cogbubble", (R, ANY), ("bookdrop", "windup"), 7, hit("Steam", 2, 3, Do("burn", 1, "foe")),
       art=_r("steamcore_weird"), powers=[once(Do("give", 1, "second"), aim=("mine lit", "mine too"))])
 vast("clockwright", "The Clockwright", (E, R, R, ANY), ("cogbubble",), 12, hit("Rewind", 4, 7, Do("regain", 0, "target"), aim="pile"),
      art=_r("melek_izzet_paragon"))
@@ -138,53 +138,53 @@ vast("nightreader", "Nightreader", (L, S, S, ANY), ("gatepaw",), 12, hit("Read A
 
 # ── The fen: leaf and moon ───────────────────────────────────────────────────
 _of("Fen", "moss")
-small("mossling", "Mossling", L, 5, hit("Sticky Hands", 1, 1), art=_r("jarlet"), powers=[always("leaves lights")])
-grown("fenwarden", "Fenwarden", (L, M), ("mossling",), 8, hit("Old Names", 2, Per(1, "ghosts", 3)), art=_r("jaradite"),
+small("mossling", "Mossling", L, 5, hit("Sticky Hands", 1, 2), art=_r("jarlet"), powers=[always("leaves lights")])
+grown("fenwarden", "Fenwarden", (L, M), ("mossling",), 8, hit("Old Names", 2, Per(1, "ghosts", 4)), art=_r("jaradite"),
       powers=[on("grown", Do("draw", 1))])
-grown("rustguard", "Rustguard", (M, M), ("mossling",), 8, hit("Shield Bash", 2, 4), art=_r("erstwhile_trooper"),
+grown("rustguard", "Rustguard", (M, M), ("mossling",), 8, hit("Shield Bash", 2, 5), art=_r("erstwhile_trooper"),
       powers=[always("dim", 1)])
-vast("fenking", "The Fen King", (L, M, M, ANY), ("fenwarden", "rustguard"), 13, hit("Reap", 4, Per(1, "all ghosts", 5)),
+vast("fenking", "The Fen King", (L, M, M, ANY), ("fenwarden", "rustguard"), 13, hit("Reap", 4, Per(1, "all ghosts", 6)),
      art=_r("jarad_golgari_lich_lord_ex"))
 vast("mirewyrm", "Mirewyrm", (L, L, L, ANY), ("fenwarden", "rustguard"), 14, hit("Gape", 3, Per(1, "lights", 2)),
      art=_r("golgari_rotwurm"), powers=[once(Do("swallow", 0, "target"), Do("heal", 4), aim=("other",))])
 
 # ── Crawlers: moon and leaf ──────────────────────────────────────────────────
 _of("Crawlers", "sting")
-small("eightlet", "Eightlet", M, 3, hit("Web", 1, 1, Do("hold", 0, "foe")), art=_r("izolet"))
-small("munch", "Munch", L, 5, hit("Nibble", 1, 1), art=_r("drudge_beetle"), powers=[on("fed", Do("heal", 3))])
-grown("drainsting", "Drainsting", (M, M), ("eightlet", "munch"), 7, hit("Sting", 2, 2, Do("burn", 2, "foe")),
+small("eightlet", "Eightlet", M, 4, hit("Web", 1, 1, Do("hold", 0, "foe")), art=_r("izolet"))
+small("munch", "Munch", L, 5, hit("Nibble", 1, 2), art=_r("drudge_beetle"), powers=[on("fed", Do("heal", 3))])
+grown("drainsting", "Drainsting", (M, M), ("eightlet", "munch"), 7, hit("Sting", 2, 3, Do("burn", 2, "foe")),
       art=_r("sluiceway_scorpion"), powers=[always("sting", 2)])
-grown("webmother", "Webmother", (L, M), ("eightlet", "munch"), 8, hit("Hundred Legs", 2, Per(1, "small", 3)),
+grown("webmother", "Webmother", (L, M), ("eightlet", "munch"), 8, hit("Hundred Legs", 2, Per(1, "small", 4)),
       art=_r("izoni_thousand_eyed"), powers=[always("hold foes")])
-vast("carrion", "The Carrion Priest", (M, M, M, ANY), ("drainsting", "webmother"), 12, hit("Last Rites", 4, Per(1, "out", 5)),
+vast("carrion", "The Carrion Priest", (M, M, M, ANY), ("drainsting", "webmother"), 12, hit("Last Rites", 4, Per(1, "out", 6)),
      art=_r("mazirek_kraul_death_priest"), powers=[on("any fall", Do("heal", 2), Do("draw", 1))])
 
 # ── Night flyers: moon and rain ──────────────────────────────────────────────
 _of("Night Flyers", "fang")
-small("flitter", "Flitter", M, 3, hit("Nip", 1, 2), art=_r("mirklet"), powers=[always("free step")])
-grown("moonwing", "Moonwing", (M, M), ("flitter",), 7, hit("Hit and Run", 2, 4, Do("swap", 0, "target"), aim="bench"),
+small("flitter", "Flitter", M, 4, hit("Nip", 1, 2), art=_r("mirklet"), powers=[always("free step")])
+grown("moonwing", "Moonwing", (M, M), ("flitter",), 7, hit("Hit and Run", 2, 5, Do("swap", 0, "target"), aim="bench"),
       art=_r("duskmantle_seer"))
 grown("coinfang", "Coinfang", (R, M), ("flitter",), 8, hit("Collect", 2, 3, Do("draw", 1)), art=_r("tithe_drinker"))
-vast("hush", "Count Hush", (M, M, M, ANY), ("moonwing", "coinfang"), 12, hit("Hush", 4, 5, Do("sleep", 0, "foe"), Do("drain")),
+vast("hush", "Count Hush", (M, M, M, ANY), ("moonwing", "coinfang"), 12, hit("Hush", 4, 6, Do("sleep", 0, "foe"), Do("drain")),
      art=_r("mirko_vosk_mind_drinker"))
 
 # ── Hoods: rain and moon ─────────────────────────────────────────────────────
 _of("Hoods", "knack")
-small("snitch", "Snitch", M, 4, hit("Pickpocket", 1, 1, Do("steal", 0, "foe")), art=_r("dimir_cutpurse"))
-small("capelet", "Capelet", R, 4, hit("Boo", 1, 1), art=_r("lazlet"), powers=[once(Do("swap", 0, "target"), aim=("bench",))])
-grown("maskling", "Maskling", (R, M), ("snitch", "capelet"), 7, hit("Borrowed Face", 2, Per(1, "mirror")), art=_r("lazander"))
-grown("dreamthief", "Dreamthief", (R, R), ("snitch", "capelet"), 7, hit("Doze", 2, 3), art=_r("notion_thief"),
+small("snitch", "Snitch", M, 4, hit("Pickpocket", 1, 2, Do("steal", 0, "foe")), art=_r("dimir_cutpurse"))
+small("capelet", "Capelet", R, 4, hit("Boo", 1, 2), art=_r("lazlet"), powers=[once(Do("swap", 0, "target"), aim=("bench",))])
+grown("maskling", "Maskling", (R, M), ("snitch", "capelet"), 8, hit("Borrowed Face", 2, Per(1, "mirror")), art=_r("lazander"))
+grown("dreamthief", "Dreamthief", (R, R), ("snitch", "capelet"), 7, hit("Doze", 2, 4), art=_r("notion_thief"),
       powers=[once(Do("eat ghost"), aim=("any ghost",))])
-vast("nobody", "Nobody", (R, M, M, ANY), ("maskling", "dreamthief"), 11, hit("Forget", 4, 5, Do("shrink", 0, "foe")),
+vast("nobody", "Nobody", (R, M, M, ANY), ("maskling", "dreamthief"), 11, hit("Forget", 4, 6, Do("shrink", 0, "foe")),
      art=_r("lazav_dimir_mastermind_ex"))
 
 # ── The tent: ember and moon ─────────────────────────────────────────────────
 _of("Tent", "spite")
-small("rattle", "Rattle", E, 4, hit("Shake", 1, 2, Do("harder", 2, when="one fell")), art=_r("rakdomling"))
+small("rattle", "Rattle", E, 4, hit("Shake", 1, 1, Do("harder", 2, when="one fell")), art=_r("rakdomling"))
 small("cackle", "Cackle", E, 3, hit("Shriek", 1, 2), art=_r("rakdos_cackler"), powers=[on("fall", Do("hurt", 2, "foe"))])
 grown("ringmistress", "Ringmistress", (E, E), ("rattle", "cackle"), 7, hit("Whip", 2, 4), art=_r("rakdomore"),
       powers=[always("small claws", 2)])
-grown("jack", "Jack of Knives", (E, M), ("rattle", "cackle"), 7, hit("Punchline", 2, 7, Do("home")), art=_r("spike_jester"))
+grown("jack", "Jack of Knives", (E, M), ("rattle", "cackle"), 7, hit("Punchline", 2, 6, Do("home")), art=_r("spike_jester"))
 vast("oldruin", "Old Ruin", (E, E, E, ANY), ("ringmistress", "jack"), 13, hit("Encore", 4, 8, Do("burn", 3, "foe")),
      art=_r("rakdos_lord_of_riots_ex"))
 vast("finale", "Grand Finale", (E, E, M, M), ("ringmistress", "jack"), 12, hit("Curtain", 4, 9), art=_r("spawn_of_mayhem"),
@@ -224,7 +224,7 @@ small("acornguard", "Acornguard", L, 6, hit("Thorn Spear", 1, 1), art=_r("saprol
 small("petal", "Petal", L, 3, hit("Pollen", 1, 1), art=_r("emmlet"), powers=[on("fed", Do("heal", 4, "front"))])
 small("alleyreaper", "Alley Reaper", M, 4, hit("Collect the Hurt", 1, 0, Do("hurt", 3, "target"), aim="foe hurt"),
       art=_r("slum_reaper"))
-small("candle_eater", "Candle Eater", M, 5, hit("Snuff", 2, Per(1, "foe out", 1)), art=_r("dinrova_horror"))
+small("candle_eater", "Candle Eater", M, 5, hit("Snuff", 2, Per(1, "foe out", 2)), art=_r("dinrova_horror"))
 small("gryphon", "Gryphon Rider", S, 5, hit("Dive", 1, 1), art=_r("skyknight_vanguard"),
       powers=[on("came", Do("hurt", 2, "foe"))])
 small("musketeer", "Musketeer", E, 4, hit("Riposte", 1, 2), art=_r("fencing_ace"), powers=[always("sting", 2)])

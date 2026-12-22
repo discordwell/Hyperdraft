@@ -33,7 +33,7 @@ def pick(st: State, rng: random.Random) -> Move:
     who, kind = C.to_move(st)
     side, foe = st.sides[who], st.sides[1 - who]
     if kind == "main":
-        return (_grow(st, who, side, rng) or _feed(st, who, side, rng) or _lay(side, rng) or _charm(st, who, side, foe, rng)
+        return (_grow(st, who, side, rng) or _breathe(st, who, side) or _feed(st, who, side, rng) or _lay(side, rng) or _charm(st, who, side, foe, rng)
                 or _step(st, who, side, foe) or _attack(st, who, side) or Move("end"))
     if kind == "promote":
         hit = 0 if foe.front is None else C.left(st, foe.front)
@@ -55,6 +55,13 @@ def _grow(st: State, who: int, side: Side, rng: random.Random) -> Optional[Move]
                 if v > best:
                     best, found = v, Move("grow", b.id, form=f.id)
     return found
+
+
+def _breathe(st: State, who: int, side: Side) -> Optional[Move]:
+    """Cards instead of feeding, when there is little to feed."""
+    if side.fed or len(side.hand) > 4 or C.feeds(st, who) != 1 or len(side.deck) < 8:
+        return None
+    return next((Move("play", id) for id, card in side.hand if len(card.does) > 1 and card.does[1].op == "fast"), None)
 
 
 def _feed(st: State, who: int, side: Side, rng: random.Random) -> Optional[Move]:
@@ -130,14 +137,18 @@ def _use(st: State, who: int, side: Side, foe: Side, id: str, card: Card, mine: 
         return None
     named = [b for b in (*foe.beings(), *side.beings()) if b.id in able]
     theirs = [b for b in named if b not in side.beings()]
-    if op == "hurt" and theirs:
+    if op == "hurt":
+        if not theirs:
+            return None
         b = min(theirs, key=lambda b: C.left(st, b))
         if C.left(st, b) <= n or (foe.front is not None and mine < hit <= mine + n):
             return Move("play", id, (b.id if C.left(st, b) <= n else foe.front.id,))
     elif op == "swap" and aim == "foe bench" and theirs and 0 < mine < hit:
         b = min(theirs, key=lambda b: C.left(st, b))
         return Move("play", id, (b.id,)) if C.left(st, b) <= mine else None
-    elif op in ("shrink", "unlight") and theirs:
+    elif op in ("shrink", "unlight"):
+        if not theirs:
+            return None
         b = max(theirs, key=lambda b: (b.form.size, len(b.lights)))
         return Move("play", id, (b.id,)) if b.form.size > 1 or len(b.lights) > 2 else None
     elif op == "heal" and named:
@@ -146,6 +157,29 @@ def _use(st: State, who: int, side: Side, foe: Side, id: str, card: Card, mine: 
     elif op == "grow":
         grows = [(f.health + 3 * f.size, b.id, f.id) for b in side.beings() for f in C.forms(st, b) if C.missing(b.lights, f.needs)]
         return Move("play", id, (max(grows)[1],), form=max(grows)[2]) if grows else None
+    elif op == "gulp" and len(side.deck) > 8:
+        b = max(side.beings(), key=lambda b: (min((C.missing(b.lights, f.needs) for f in C.forms(st, b)), default=0), b is side.front))
+        return Move("play", id, (b.id,))
+    elif op == "reap" and len(side.deck) > 6:
+        done = [b for b in named if len(b.lights) > 1 and (not C.forms(st, b) and b is not side.front or b is side.front
+                                                           and mine < hit and reach(st, 1 - who, 1) >= C.left(st, b))]
+        return Move("play", id, (max(done, key=lambda b: len(b.lights)).id,)) if done else None
+    elif op == "spend ghost":
+        return Move("play", id, (able[0],))
+    elif op == "dye":
+        for b in named:
+            for f in C.forms(st, b):
+                if C.missing(b.lights, f.needs) == 1:
+                    for light in f.needs:
+                        if light in C.LIGHTS and light != b.lights[-1] and C.fits(b.lights[:-1] + (light,), f.needs):
+                            return Move("play", id, (b.id,), light=light)
+        return None
+    elif op == "fall" and side.candles > 3 and len(side.hand) < 4 and side.bench:
+        b = min(side.beings(), key=lambda b: worth(st, who, b))
+        return Move("play", id, (b.id,)) if b.form.size == 1 else None
+    elif op == "swap" and aim == "bench":
+        m = _step(st, who, side, foe, free=True)
+        return Move("play", id, m.targets) if m else None
     elif op == "back":
         return Move("play", id, (able[0],)) if len(side.bench) < 3 else None
     elif op == "eat ghost":
@@ -153,9 +187,9 @@ def _use(st: State, who: int, side: Side, foe: Side, id: str, card: Card, mine: 
     return None
 
 
-def _step(st: State, who: int, side: Side, foe: Side) -> Optional[Move]:
+def _step(st: State, who: int, side: Side, foe: Side, free: bool = False) -> Optional[Move]:
     front = side.front
-    if front is None or not side.bench or foe.front is None or C.why_not_step(st, who):
+    if front is None or not side.bench or foe.front is None or not free and C.why_not_step(st, who):
         return None
     hit, now = C.left(st, foe.front), _force(st, who, front)
     if now >= hit:
