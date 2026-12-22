@@ -4,7 +4,8 @@
 // the page's numbers are held to the engine's answer for that order, and once let go its draft to the engine's own step.
 // Escape, a press let go where it began and UNDO are held to leave the turn as it was. On a page served by
 // `pnpm yard play --game pelagic --build --port 5301`, from yard/:
-//   node games/pelagic/client/test/hands.browser.ts [--url http://127.0.0.1:5301/] [--turns 12] [--form desk|phone] [--shots DIR]
+//   node games/pelagic/client/test/hands.browser.ts [--url http://127.0.0.1:5301/] [--turns 12] [--form desk|phone] [--shots DIR] [--flat]
+// `--flat` draws the animals flat: with no graphics card the 3D ones stall the page, and a finger's tap lasts long enough to be a hold.
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -22,7 +23,7 @@ import { gameRefOf, loadGame, makeBot } from "../../../../packages/sim/src/index
 import { enginePlayer } from "../../../../loops/player.ts";
 import type { Outcome, PgState, Shape, TurnView } from "../shape.tsx";
 
-const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, turns: { type: "string", default: "12" }, form: { type: "string" }, shots: { type: "string" } } });
+const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, turns: { type: "string", default: "12" }, form: { type: "string" }, flat: { type: "boolean", default: false }, shots: { type: "string" } } });
 const manifest = readManifest("pelagic");
 const client = (await loadShellClient(manifest)) as unknown as GameClient<Shape>;
 const { engine } = client;
@@ -92,7 +93,7 @@ for (const form of (["desk", "phone"] as const).filter((x) => o.form === undefin
   const ctx = await browser.newContext(touch ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1728, height: 934 } });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => fault(form, "page error", e.message));
-  await page.goto(`${o.url}index.html?hooks=1`);
+  await page.goto(`${o.url}index.html?hooks=1${o.flat ? "&nowebgl" : ""}`);
   await page.waitForFunction(() => "__yard" in window, null, { timeout: 120_000 });
   await page.evaluate(() => (window as unknown as { __yard: { ready(): Promise<void> } }).__yard.ready());
   const f: Finger | null = touch ? await finger(page, "chromium") : null;
@@ -138,6 +139,8 @@ for (const form of (["desk", "phone"] as const).filter((x) => o.form === undefin
         const how = (["drag", "press, press", "keys"] as const)[touch ? w % 2 : (w + i + n) % 3]!;
         const at = `${form} turn ${n} fish ${x.id} ${nameOf(c.order)} by ${how}`;
         // A strike whose kin will be dead by then is a place only right on it.
+        // The strikes too swim to their places as one more or fewer comes, and a fish is put in one where it is drawn.
+        await page.waitForTimeout(800);
         const a = await rested(`[data-control="follower:${x.id}"]`);
         const b = await mid(`[data-drop="${nameOf(c.order)}"]`);
         if (a === null || b === null) { fault(at, "nothing drawn"); continue; }

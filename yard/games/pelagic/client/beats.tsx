@@ -43,7 +43,8 @@ const MS = {
   home: { on: 160, off: 0 },
   over: { on: 40, off: 0 },
   grow: { on: 220, off: 160 },
-  fell: { on: 700, off: 200 },
+  fell: { on: 1500, off: 200 },
+  vent: { on: 420, off: 160 },
 } as const;
 type Move = keyof typeof MS;
 
@@ -225,6 +226,10 @@ function eventBeats(e: GameEvent, cue: Extract<Cue<GameEvent>, { readonly t: "ev
           return id === undefined || foe === undefined ? [] : [own(lv, "struck", FIG.follower(id), { to: FIG.foe(foe), n: e.n })];
         case FALL_EV.huntEats:
           return foe === undefined ? [] : [own(lv, "eat", FIG.foe(foe), { n: e.n })];
+        case FALL_EV.vent: {
+          const h = hunterOf(at);
+          return h === null || e.n <= 0 ? [] : [own(lv, "vent", FIG.hero, { to: FIG.foe(h), n: e.n })];
+        }
         // What dies sinks, and is food: its body first where nothing else says it died.
         case FALL_EV.sink: {
           const who = id !== undefined ? FIG.follower(id) : foe !== undefined ? FIG.foe(foe) : null;
@@ -240,6 +245,8 @@ function eventBeats(e: GameEvent, cue: Extract<Cue<GameEvent>, { readonly t: "ev
       if (act !== undefined && e.unit.unit === "enemy" && e.delta > 0 && !flat(act).some((x) => x.e === "mech" && x.by === FALL && x.ev === FALL_EV.huntEats)) return [own(lv, "grow", whoOf(e.unit), { n: e.delta })];
       return act !== undefined || ending ? [] : [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
+      // She falls: her going holds the page till she is down (stage.tsx `setGoing`).
+      if (e.unit.unit === "player" && e.after <= 0 && e.cause !== "heal") return [{ beat: "defeat", who: FIG.hero, how: "fall", weight: "heavy" }];
       return e.cause === "heal" && e.delta > 0 && e.unit.unit === "player" ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
       return [{ beat: "arrive", who: FIG.foe(e.enemy as number), from: "right" }];

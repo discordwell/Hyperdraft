@@ -263,7 +263,7 @@ describe("a fight opens", () => {
     const boss = FIGHTS.find((f) => f.act === 3 && f.tier === "boss")!.key;
     const s = fightOf(pack, idOf(boss), deck, { act: 3, kit: ["kit-first", "kit-freed", "kit-sparks", "kit-unfed", "kit-pigs"] });
     const f = fallIn(pack, s);
-    expect([f.followers.length, f.kitWaiting.length, f.followers.every((x) => !x.isNew)]).toEqual([6, 2, true]);
+    expect([f.followers.length, f.kitWaiting.length, f.followers.every((x) => !x.isNew)]).toEqual([6, 1, true]);
     expect(f.ledger.turn.joined).toBe(0);
   });
   it("with what her keepsakes do as it opens, once", () => {

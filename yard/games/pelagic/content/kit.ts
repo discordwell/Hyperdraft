@@ -24,11 +24,11 @@ export const KIT_CARDS: Readonly<Record<KitPiece, NamedCard>> = {
   "kit-first": piece("The First Ones There", "grenadier", [1, 1], "Gulp 1.", { keywords: ["Gulp 1"] }),
   "kit-freed": piece("The Fish from the Net", "rockfish", [2, 2], "Each hit on it is 1 smaller.", { rule: ["static shell: 1"] }),
   "kit-sparks": piece("The Firefly Squid", "firefly squid", [1, 1], "Shoal. When it joins, Dazzle the biggest kin.", { keywords: ["Shoal"], rule: ["joins: dazzle(big_kin)"] }),
-  // Fed in Act 2 he comes 3/3; the one who stays from Act 3's frozen pack comes 1/1.
-  "kit-deserter": piece("The Squid Left Behind", "squid", [3, 3], "Shoal.", { keywords: ["Shoal"] }),
+  // Fed in Act 2 he comes 2/2; the one who stays from Act 3's frozen pack comes 1/1.
+  "kit-deserter": piece("The Squid Left Behind", "squid", [2, 2], "Shoal.", { keywords: ["Shoal"] }),
   "kit-deserter-late": piece("The Squid Left Behind", "squid", [1, 1], "Shoal.", { keywords: ["Shoal"] }),
-  "kit-unfed": piece("The One That Hasn't Eaten", "giant isopod", [2, 4], "Gulp 4.", { keywords: ["Gulp 4"] }),
-  "kit-pigs": piece("The Sea Pigs", "sea pigs", [1, 3], "Gulp 2.", { keywords: ["Gulp 2"] }),
+  "kit-unfed": piece("The One That Hasn't Eaten", "giant isopod", [1, 3], "Gulp 2.", { keywords: ["Gulp 2"] }),
+  "kit-pigs": piece("The Sea Pigs", "sea pigs", [1, 2], "Gulp 1.", { keywords: ["Gulp 1"] }),
 };
 
 /** One of these is the same at both tiers, so there is nothing to practise. */
