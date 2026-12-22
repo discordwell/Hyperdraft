@@ -522,12 +522,17 @@ export const PHONE_CAPTION = { least: 200, most: 420, high: 2 * lineH(13) + 8, g
 /** Where the opening line stands on a phone, the size its words are drawn at there, and its breaths as they are drawn there. */
 export type CaptionRoom = Rect & { readonly px: number; readonly lines: readonly Said[] };
 
+/** An item of the run bar on a phone: its glyph (18), its gap (5) and `chars` digits at 16 px. */
+const barItem = (chars: number): number => 18 + 5 + Math.ceil(textW(chars, 16, "digits"));
+
 /**
- * What stands on the bar at a phone's left (the money, the day) and right (UNDO, the deck, the rules, the settings), and
- * what each fitting held adds. Regression (seen at 750 by 340, 2026-12-22): the right was counted as four taps alone,
- * without the 14 px between them, the bar's side and the deck's wider number, so the opening line lay over UNDO.
+ * What stands on the bar at a phone's left (the bar's side, three digits of money, the 14 px between items, a day of
+ * two digits, "10/12") and right (UNDO, the deck, the rules, the settings), and what each fitting held adds. Regression
+ * (seen at 750 by 340, 2026-12-22): the right was counted as four taps alone, without the 14 px between them, the bar's
+ * side and the deck's wider number, so the opening line lay over UNDO. And (played at 844 by 390, the same day) the left
+ * was counted as two taps and 40 px, and a line of two rows cut the day's "2/12".
  */
-export const BAR_PARTS = { left: 2 * TAP + 40, right: 4 * TAP + 3 * 14 + 12 + 18, fitting: TAP + 4 } as const;
+export const BAR_PARTS = { money: SIDE + barItem(3) + 14, left: SIDE + barItem(3) + 14 + barItem(5) + GAP, right: 4 * TAP + 3 * 14 + 12 + 18, fitting: TAP + 4 } as const;
 
 /** One speaker's breaths as one line: a phone has the height for one bubble a speaker where the desk has it for each breath. */
 export function oneBreath(lines: readonly Said[]): readonly Said[] {
@@ -556,7 +561,7 @@ export function captionNeed(lines: readonly Said[], w: number, px: number = PHON
  * stretch clear of every figure, plate, intent and count reaching into it; first down to the band (beside the piles),
  * else above the piles; PHONE_CAPTION.most wide, else the whole stretch; its words at 14 px, else 12; the first that
  * holds every breath of `lines` (`captionNeed`), else one bubble a speaker. Where none does (two foes alongside take the
- * ground), that stands on the bar between the day and the deck (`fittings` held stand there too), else over the engine, under the bar.
+ * ground), that stands on the bar between the day and the deck (`fittings` held stand there too), then in the day's place too, else over the engine, under the bar.
  * Regression (a player's run, 2026-12-22): where the ground had no room the line was not said at all, and the first
  * fight's is the one that says which carriage the dogs go for. And (played, 2026-12-22) under the plates by their first
  * line alone, the line said lay over the foot of Daisy's once the turn's own number stood in her second.
@@ -583,13 +588,16 @@ export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fi
         for (const w of [Math.min(PHONE_CAPTION.most, end - x), end - x])
           if (w >= PHONE_CAPTION.least && captionNeed(says, w, px) <= bottom - top) return { x, y: top, w, h: bottom - top, px, lines: says };
   }
-  const bar = { x: BAR_PARTS.left, y: 3, w: Math.min(PHONE_CAPTION.most + 60, l.bar.w - BAR_PARTS.left - BAR_PARTS.right - fittings * BAR_PARTS.fitting), h: l.bar.h - 4 };
+  const barFrom = (x: number): Rect => ({ x, y: 3, w: Math.min(PHONE_CAPTION.most + 60, l.bar.w - x - BAR_PARTS.right - fittings * BAR_PARTS.fitting), h: l.bar.h - 4 });
+  const bar = barFrom(BAR_PARTS.left);
+  // The day's room too, where the line needs it: the page draws no day beside it then.
+  const long = barFrom(BAR_PARTS.money);
   const sky = { x: SIDE, y: l.bar.h + 3, w: Math.max(PHONE_CAPTION.least, (l.cars[0]?.chip.x ?? l.stage.w) - 2 * SIDE), h: Math.min(l.engine.box.y + 16, l.heat.y - 2) - l.bar.h - 3 };
   // Over the engine only where nobody stands or strikes there (a foe on the rail ahead has pushed the train along).
   const open = ![...l.foes.flatMap((f) => [f.box, intentPress(f.intent)]), l.hero.box].some((t) => meets(sky, t));
-  const fit = [bar, ...(open ? [sky] : [])].flatMap((r) => [PHONE_CAPTION.px, PHONE_CAPTION.small].map((px) => ({ ...r, px, lines: said }))).find((r) => r.w >= PHONE_CAPTION.least && captionNeed(said, r.w, r.px) <= r.h);
+  const fit = [bar, long, ...(open ? [sky] : [])].flatMap((r) => [PHONE_CAPTION.px, PHONE_CAPTION.small].map((px) => ({ ...r, px, lines: said }))).find((r) => r.w >= PHONE_CAPTION.least && captionNeed(said, r.w, r.px) <= r.h);
   // The longest of them, on the narrowest phones, hang a line under the bar.
-  return fit ?? { ...(bar.w >= PHONE_CAPTION.least ? bar : sky), px: PHONE_CAPTION.small, lines: said };
+  return fit ?? { ...(long.w >= PHONE_CAPTION.least ? long : sky), px: PHONE_CAPTION.small, lines: said };
 }
 
 // ---- the hand: a row of name tabs ------------------------------------------------------------------------------------
@@ -668,7 +676,7 @@ export function phoneHandTabs(row: Pick<Rect, "w" | "h">, names: readonly string
  * Regression (last-train-phone verify r1 13 and r2, textcover.mjs at every phone size): the sheet stood over the whole
  * bar, and while a card was held the money lay under the card's face.
  */
-export const MONEY_ROOM = SIDE + 18 + 5 + Math.ceil(textW(4, 16, "digits")) + GAP;
+export const MONEY_ROOM = SIDE + barItem(4) + GAP;
 
 /** The room round the sheet's parts. */
 export const SHEET_PAD = 4;
@@ -704,6 +712,18 @@ export function phoneCardSheet(room: Rect): CardSheet {
   const wx = face.x + face.w + 2 * GAP;
   const words: Rect = { x: wx, y: room.y + SHEET_PAD, w: page.x - GAP - wx, h: faceH };
   return { box: room, face, words, close, page };
+}
+
+/**
+ * The part of `room` a held card's sheet takes: from its top down only as far as the card's `name` and `text` need at
+ * the size the whole room gives them, the bar's height at the least. Regression (played at 844 by 390, 2026-12-22): every
+ * sheet took the whole room, and a card of one line hid the head of a foe aboard, whom it was held to strike.
+ */
+export function sheetRoom(room: Rect, name: string, text: string): Rect {
+  const px = sheetHolds(phoneCardSheet(room).words, name, text);
+  if (px === null) return room;
+  for (let h = BAR_H; h < room.h; h += 2) if (sheetHolds(phoneCardSheet({ ...room, h }).words, name, text) === px) return { ...room, h };
+  return room;
 }
 
 /**

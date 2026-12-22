@@ -17,7 +17,7 @@ import { fight as fightId, card, fitting } from "../../content/keys.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
-import { SIGHT, countAfter, shownAhead, workLine } from "../ahead.tsx";
+import { ComesTable, SIGHT, countAfter, shownAhead, workLine } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
@@ -37,7 +37,8 @@ function storeOf(s: LtState): Store<Shape> {
   store.loadFixture(s);
   return store;
 }
-const page = (store: Store<Shape>) => elements(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: store.getSnapshot().model, send: sendOf(store) }))));
+const drawn = (store: Store<Shape>): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: store.getSnapshot().model, send: sendOf(store) })));
+const page = (store: Store<Shape>) => elements(drawn(store));
 
 const start = (key: FightKey, deck: readonly CardKey[], flatcars = 5, relics: readonly FittingKey[] = []): LtState => ({
   inner: fightStart(game, { caseId: fightId(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: relics.map(fitting), hp: 60, maxHp: 80, flatcars, seed: 11 }),
@@ -175,6 +176,31 @@ describe("the turn the page shows", () => {
       handNow.set(null);
     }
     expect(saidOf(page(store))[foe!]).toBeUndefined();
+  });
+
+  // Regression (played, 2026-12-22): the number a held card takes off a foe it fells stood over the skull stamped on it.
+  it("draws one mark on a foe a held card fells: its number, the skull beside it", () => {
+    let s = start("a1_heelers", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"], 5);
+    const fells = (x: LtState): string | undefined => keysOf(x).find((k) => /^play:\d+:e\d+$/.test(k) && shownAhead(storeOf(x).getSnapshot().model, null, { play: k as never }, () => false)?.foes[k.split(":e")[1]!]?.falls != null);
+    for (let i = 0; i < 40 && fells(s) === undefined; i++) s = press(s, keysOf(s).find((k) => /^play:\d+:e\d+$/.test(k)) ?? keysOf(s).find((k) => k.startsWith("endTurn:") && !k.endsWith(":hb"))!);
+    const [, uid, foe] = /^play:(\d+):e(\d+)$/.exec(fells(s)!)!;
+    const store = storeOf(s);
+    handNow.set({ uid: Number(uid), by: "drag", over: DROP.foe(Number(foe)), key: `play:${uid}:e${foe}` as ActionKey, marked: [] });
+    try {
+      const markup = drawn(store);
+      expect(markup).not.toContain(`data-falls="${foe}"`);
+      expect(/<span data-now-hit=.*?<\/span><\/span>|<span data-now-hit=.*$/s.exec(markup)![0].slice(0, 2500)).toContain('data-glyph="falls"');
+    } finally {
+      handNow.set(null);
+    }
+  });
+
+  // Regression (played, 2026-12-22): "no. 3 6", carriage 3 taking 6 of a hit, read as 36.
+  it("draws the number of the carriage that takes a hit on a plate of its own, apart from what it takes", () => {
+    const row = { from: "Rustler", glyph: "car-hit", amount: 8, blocked: 2, car: { flatcar: 3, took: 6 } as never, reached: 0 };
+    const store = storeOf(start("a1_rustlers", ["headbutt"]));
+    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ComesTable, { rows: [row], least: 90, row: 24, px: 16 })));
+    expect(/<span data-comes-car="3"[^>]*border:[^>]*>3<\/span> 6</.test(markup), markup).toBe(true);
   });
 
   it("stands the sight on the foe the carriages hit first: the weakest, and from the moment the player sets it on another, that one", () => {

@@ -22,7 +22,7 @@ import type { NotchFace } from "../lever.tsx";
 import { CONTROL, VALUE, ZONE, faceOf } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
 import type { PhoneTrainLayout } from "./fight.tsx";
-import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_PAD, phoneCardSheet, sheetHolds } from "./fight.tsx";
+import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_PAD, phoneCardSheet, sheetHolds, sheetRoom } from "./fight.tsx";
 import { BAR_H, TAP, TEXT_LEAST, lineH } from "./rect.tsx";
 
 // ---- the hand: a row of name tabs ------------------------------------------------------------------------------------
@@ -84,7 +84,7 @@ export function Tab(props: CardState & { readonly card: Held; readonly spot: Han
 export const SHEET_CLOSE = { title: "Close", line: "Put the card back in your hand." } as const;
 
 /**
- * A card's sheet in `room` (the fight's `phone.sheet`): its picture with its cost, its name and its whole words at 12 px
+ * A card's sheet at the top of `room` (the fight's `phone.sheet`), as low as its words let it be: its picture with its cost, its name and its whole words at 12 px
  * or more beside it, and at the top right, where a right thumb reaches, the way to its wiki page and the close mark.
  * Picked up (`held`), it says what to do next, and the card's places are ringed under the sheet; shown only, it says why
  * it can go nowhere now (`why`, the words its hover says: wiki.tsx `refusal`). Regression (the wiki's check, 2026-12-22): it said "can't go
@@ -92,13 +92,14 @@ export const SHEET_CLOSE = { title: "Close", line: "Put the card back in your ha
  */
 export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard; readonly held: boolean; readonly why: string | null; readonly close: () => void }) {
   const closeTip = useTip(SHEET_CLOSE);
-  const s = phoneCardSheet(props.room);
   const { card } = props;
   // A picked card says what to do next (LN4015); one only read, why it can go nowhere now, the name beginning the sentence
   // ("Brace costs 1 energy, and you have none left.").
   const next = WHERE_IT_GOES[useInputKind()];
   const says = props.held ? next : (props.why ?? "").replace(`${card.name} `, "");
-  const px = sheetHolds(s.words, says === "" || props.held ? card.name : `${card.name} ${says}`, card.text) ?? 12;
+  const title = says === "" || props.held ? card.name : `${card.name} ${says}`;
+  const s = phoneCardSheet(sheetRoom(props.room, title, card.text));
+  const px = sheetHolds(s.words, title, card.text) ?? 12;
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
   return (
     <div

@@ -430,10 +430,12 @@ describe("what a carriage makes", () => {
   });
 
 
-  // Regression: "2 ×2" on a carriage that makes Block read as Block it already had.
-  it("is said as the sum it adds, and its hits as they land", () => {
+  // Regression: "2 ×2" on a carriage that makes Block read as Block it already had; and "+4" (played, 2026-12-22) as Block
+  // against this turn's blow, which only the first 2 meet.
+  it("is said each time with its plus, and its hits as they land", () => {
     const work = (block: number, deals: readonly number[]) => ({ when: "pass", flatcar: 1, card: 7, alight: false, deals: deals.map((n) => ({ foe: 1, n })), heat: 0, block, draws: 0, energy: 0 }) as const;
-    expect(workOf([work(2, []), work(2, [])], 7)).toEqual([{ glyph: "guard", text: "+4" }]);
+    expect(workOf([work(2, []), work(2, [])], 7)).toEqual([{ glyph: "guard", text: "+2 +2" }]);
+    expect(workOf([1, 2, 3, 4].map(() => work(2, [])), 7)).toEqual([{ glyph: "guard", text: "+8" }]);
     expect(workOf([work(0, [3]), work(0, [3])], 7)).toEqual([{ glyph: "hit", text: "3 ×2" }]);
   });
 });

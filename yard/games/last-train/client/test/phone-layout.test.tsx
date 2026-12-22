@@ -24,7 +24,7 @@ import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel } from "../table.tsx";
-import { BAR_PARTS, LEVER_K, PLACE, PLATE_FULL_H, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, plateGrows, sheetHolds, stageHigh } from "../phone/fight.tsx";
+import { BAR_PARTS, LEVER_K, PLACE, PLATE_FULL_H, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, plateGrows, sheetHolds, sheetRoom, stageHigh } from "../phone/fight.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { mapGeometry } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
@@ -393,6 +393,32 @@ describe("the hand on a phone", () => {
         expect(textW(face.title.length, SHEET_TITLE_PX, "display") + GAP + textW(WHERE_IT_GOES.touch.length, TEXT_LEAST), `${size.w}x${size.h}: ${face.title}`).toBeLessThanOrEqual(sheet.words.w);
       }
     }
+  });
+});
+
+describe("a held card's sheet and the bar", () => {
+  // Regression (played by touch at 844 by 390, 2026-12-22): every sheet took the bar and as much again under it, so a
+  // Headbutt picked up, its words one line, hid the head of the rustler aboard it was picked up to strike.
+  it("stands no lower than its words need, and clear of a foe aboard's head where they are a line", () => {
+    for (const size of PHONE_GRID) {
+      const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [{ uid: 1, kind: "rustler", place: { at: "aboard", flatcar: 2 } }] }, aspectOf);
+      for (const f of faceTexts()) {
+        const r = sheetRoom(l.phone.sheet, f.title, f.text);
+        const whole = sheetHolds(phoneCardSheet(l.phone.sheet).words, f.title, f.text);
+        expect(sheetHolds(phoneCardSheet(r).words, f.title, f.text), `${size.w}x${size.h} ${f.title}`).toBe(whole);
+        expect(r.h).toBeGreaterThanOrEqual(BAR_H);
+        expect(phoneCardSheet(r).close.y + TAP).toBeLessThanOrEqual(r.y + r.h);
+      }
+      const hb = sheetRoom(l.phone.sheet, "Headbutt", "Play: Deal 6 damage. Couple: Deal 2 damage.");
+      expect(hb.h, `${size.w}x${size.h}`).toBe(BAR_H);
+      expect(hb.y + hb.h).toBeLessThanOrEqual(l.foes[0]!.box.y + EPS);
+    }
+  });
+
+  // Regression (played by touch at 844 by 390, 2026-12-22): Clinker's two lines on the bar cut the last digit of "2/12".
+  it("leaves the money and the day whole beside a line said on the bar", () => {
+    const item = (text: string): number => Math.max(TAP, 18 + 5 + textW(text.length, 16, "digits"));
+    for (const [money, day] of [["99", "2/12"], ["999", "2/12"], ["141", "10/12"]] as const) expect(BAR_PARTS.left, `${money}, ${day}`).toBeGreaterThanOrEqual(12 + item(money) + 14 + item(day));
   });
 });
 

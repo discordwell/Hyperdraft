@@ -416,7 +416,8 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
         <>
           <Name x={-41} y={phone ? -169 : -170} size={phone ? 20.5 : 20} w={phone ? 47 : 45}>WIDE</Name>
           <Name x={-38.5} y={phone ? -149 : -150.5} size={phone ? 20.5 : 20} w={phone ? 50 : 48}>OPEN</Name>
-          <Price x={-41} y={-129} size={price} energy={f.energy} cinders={cinders} />
+          {/* The notch is narrowest here: with the Cinders beside it, the price in a size its two rims leave room for. */}
+          <Price x={-41} y={-129} size={cinders > 0 ? 13.5 : price} energy={f.energy} cinders={cinders} />
           {f.burns > 0 && <Burns n={f.burns} x={-30} y={phone ? -107 : -104} size={small} as={phone ? "heart" : "rows"} />}
         </>
       );

@@ -134,8 +134,11 @@ export function sumWords(ns: readonly number[]): string {
   return ns.length <= 3 ? ns.join("+") : String(ns.reduce((a, b) => a + b, 0));
 }
 
-/** What it makes in all, with its plus: "2 ×2" would read as Block there already. */
-const made = (ns: readonly number[]): string => `+${ns.reduce((a, b) => a + b, 0)}`;
+/**
+ * What it makes, each time with its plus ("2 ×2" would read as Block there already); past three times, in all. Regression
+ * (played, 2026-12-22): a Brace held over a carriage said "+4", and only the 2 it makes as the turn ends met the blow.
+ */
+const made = (ns: readonly number[]): string => (ns.length <= 3 ? ns.map((n) => `+${n}`).join(" ") : `+${ns.reduce((a, b) => a + b, 0)}`);
 
 /** The damage a carriage deals: its hits as a person adds them; where they go to several foes, what they come to. */
 const dealt = (deals: CarWork["deals"]): string => (new Set(deals.map((d) => d.foe)).size > 1 ? `${deals.reduce((a, d) => a + d.n, 0)} in all` : sumWords(deals.map((d) => d.n)));
@@ -258,6 +261,15 @@ export function Comes(props: { readonly rows: readonly ComesRow[]; readonly rect
   );
 }
 
+/** A carriage's number as its card wears it over the carriage: on a small square plate. Regression (played, 2026-12-22): "no. 3 6", carriage 3 taking 6, read as 36. */
+function CarNumber(props: { readonly n: number; readonly px: number }) {
+  return (
+    <span data-comes-car={props.n} title={`Carriage ${props.n}`} style={{ display: "inline-block", minWidth: props.px + 2, boxSizing: "border-box", padding: "1px 3px", borderRadius: 2, border: "1px solid var(--line)", fontSize: Math.max(11, props.px - 3), textAlign: "center" }}>
+      {props.n}
+    </span>
+  );
+}
+
 /** Its table, `row` px a row, `px` its type, its names at least `least` wide. */
 export function ComesTable(props: { readonly rows: readonly ComesRow[]; readonly least: number; readonly row: number; readonly px: number }) {
   const { px } = props;
@@ -277,7 +289,7 @@ export function ComesTable(props: { readonly rows: readonly ComesRow[]; readonly
           <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.from}</span>
           <span style={cell}>{r.amount}</span>
           <span style={{ ...cell, ...dim(r.blocked) }}>{r.blocked}</span>
-          <span style={{ ...cell, ...dim(r.car?.took ?? 0) }}>{r.car === null ? "0" : <><small style={{ opacity: 0.75 }}>no. {r.car.flatcar} </small>{r.car.took}</>}</span>
+          <span style={{ ...cell, ...dim(r.car?.took ?? 0) }}>{r.car === null ? "0" : <><CarNumber n={r.car.flatcar} px={px} /> {r.car.took}</>}</span>
           <span style={{ ...cell, fontWeight: 700, ...dim(r.reached) }}>{r.reached}</span>
         </span>
       ))}
@@ -394,12 +406,16 @@ export function PlainFire(props: { readonly car: Rect }) {
 
 // ---- small marks on the board -----------------------------------------------------------------------------------------
 
-/** What a card held over a foe takes off each foe it hits, over the foe: the number a release there does. */
-export function NowHit(props: { readonly n: number; readonly sure: boolean; readonly over: Rect }) {
+/**
+ * What a card held over a foe takes off each foe it hits, over the foe: the number a release there does, and the skull
+ * where the foe falls this turn then. Regression (played, 2026-12-22): it stood over the skull stamped on the foe.
+ */
+export function NowHit(props: { readonly n: number; readonly sure: boolean; readonly falls: boolean; readonly over: Rect }) {
   return (
     <span data-now-hit={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.over.x + props.over.w / 2, top: props.over.y + props.over.h * 0.42, transform: "translate(-50%, -50%)", display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px", borderRadius: 8, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--game-ring)", fontSize: 26, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)" }}>
       <Glyph name="hit" size={22} />
       <span>{`${props.sure ? "" : "≤"}${props.n}`}</span>
+      {props.falls && <Glyph name={FALLS} size={26} style={{ color: "var(--game-ring)" }} />}
     </span>
   );
 }

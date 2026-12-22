@@ -311,6 +311,13 @@ describe("the fight page", () => {
     expect(coupled.parent!.attrs["data-tip-line"]).toMatch(/^Carriage 1\. /);
     const sits = m.obs!.fight!.train.flatcars[0]!.sits;
     if (sits !== null) expect(coupled.parent!.attrs["data-tip-line"]).toContain("Sits out");
+    // Regression (played, 2026-12-22): the carriage itself, on the rail, said nothing; only the small card over it did.
+    for (const n of [1, 2]) {
+      const said = select(els, `[data-carriage-said="${n}"]`)[0]!;
+      const over = select(els, `[data-card-zone="${ZONE.car(n)}"]`)[0]!.parent!;
+      expect([said.attrs["data-tip"], said.attrs["data-tip-line"]], `carriage ${n}`).toEqual([over.attrs["data-tip"], over.attrs["data-tip-line"]]);
+    }
+    expect(select(els, `[data-carriage-said="3"]`)).toEqual([]);
   });
 
   it("shows the energy left after the marked lays' cost, and HIGHBALL with its price, pressed only while the engine offers it", () => {

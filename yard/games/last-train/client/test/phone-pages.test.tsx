@@ -172,10 +172,15 @@ describe("the fight on a phone", () => {
     const mouse = onPhone("fight", PHONES[1]!, "mouse").markup;
     const touch = onPhone("fight", PHONES[1]!, "touch").markup;
     const lines = (m: string) => tagsWith(m, { "data-fan": "hand" }).map((t) => attr(t, "data-tip-line") ?? "");
-    // Held, a tab says what its card does, whose words it has no room for. Regression (a player's run, 2026-12-22): it said
-    // how a card is played and never what it does.
+    // Held, a tab says what its card does, whose words it has no room for: the explanation prints them from the card the
+    // tab carries. Regression (a player's run, 2026-12-22): it said how a card is played and never what it does. And
+    // (played, the same day) its line said them too, so a hold read them twice.
     expect(lines(touch).length).toBeGreaterThan(0);
-    for (const x of lines(touch)) expect(faceTexts().some((f) => x.startsWith(f.text)), x).toBe(true);
+    const tabs = tagsWith(touch, { "data-tab": null }).length;
+    expect(tabs).toBe(lines(touch).length);
+    expect(tagsWith(touch.slice(touch.indexOf("data-tab=")), { "data-card": null }).length).toBeGreaterThanOrEqual(tabs);
+    for (const x of lines(touch)) expect(faceTexts().some((f) => x.includes(f.text)), x).toBe(false);
+    for (const x of lines(mouse)) expect(faceTexts().some((f) => x.startsWith(f.text)), x).toBe(true);
     expect(lines(touch).some((x) => x.includes("Drag it"))).toBe(false);
     const free = (m: string) => tagsWith(m, { "data-free-flatcar": null }).map((t) => attr(t, "data-tip-line") ?? "");
     expect(free(mouse).every((x) => x.startsWith(FREE_FLATCAR_LINE.mouse))).toBe(true);
