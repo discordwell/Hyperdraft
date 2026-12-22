@@ -130,6 +130,8 @@ def test_a_look_ahead_shows_the_attack_through():
     match = Match("6" * 16, Setup("yugioh", ("goat", "warrior"), 0, "regular", 9))
     d = match.game.duel = Scene(mine=["Luster Dragon"], theirs=["Sangan", "Kuriboh/set"], their_backs=["Trade-In"],
                                 their_deck=["Mirror Force"], plain=False).d
+    match._settle([])  # the match lists the moves of the position it was handed
+    match._publish()
     assert d.ask.seat == 0
     seen = match.preview("attack:Luster Dragon:their Sangan")
     assert not seen["sure"] and seen["board"]["foe"]["life"] == 7100
