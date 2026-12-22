@@ -921,6 +921,8 @@ export type FoeState = {
   lostBy?: "watched" | "fell";
   /** The steps it has come nearer to him in this fight, for where it stands. */
   steps?: number;
+  /** The cards in its memory, of the three it holds (cage/foes/scp_079.ts). */
+  memory?: number;
   /** Its rule is done for this fight, and its hover says so (cage/foes `spent`). */
   spent?: true;
   /** What it alone reads, never shown. */
@@ -962,6 +964,7 @@ export const ACT_KINDS = [
   "tomorrow",
   "swells",
   "copies",
+  "overflows",
   "winds",
   "windsLong",
 ] as const;

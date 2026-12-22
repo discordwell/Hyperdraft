@@ -154,8 +154,6 @@ export type Foe = {
    * the wiki's check holds the sentence in play against a reading of its own (wiki/readings.ts).
    */
   readonly puts?: { readonly move: string; readonly when: (x: FoeCtx) => boolean };
-  /** Its hits break his bars first, a bar for each point, as a hit of one that has just burst out does (rules.ts `breakBars`). */
-  readonly breaks?: true;
   /** Its attack as it lands now, on its sign and as it lands. */
   readonly blow?: (x: FoeCtx, as: FoeAttack) => { readonly amount: number; readonly times: number };
   /** Before its move; true when this is in its move's place. */

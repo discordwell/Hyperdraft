@@ -2,6 +2,7 @@
 // the page's marks before it does, and the sentences more than one thing's rule needs.
 
 import type { FoeSign, SignKind } from "../../types.ts";
+import { MEMORY } from "./scp_079.ts";
 
 /** The cage's event that carries a sign. */
 export const SIGN = "sign";
@@ -35,6 +36,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   stepsIn: ({ who, on }) => `${who} steps in front of ${on} and takes the card.`,
   swells: ({ on, n }) => `${on} swells: it pushes ${n} harder this turn.`,
   copies: ({ who, n }) => `${who} copies your card, and pushes ${n} harder from now on.`,
+  overflows: ({ on, n }) => `One card too many for ${on}'s memory: it takes ${n} more Fright.`,
   winds: ({ who, n }) => `${who} winds up, and hits for ${n} next turn.`,
   windsLong: ({ who, n }) => `${who} winds up, and hits for ${n} the turn after next.`,
   tomorrow: ({ who }) => `${who} waits until tomorrow. It runs in with your next turn's first card.`,
@@ -52,9 +54,18 @@ const WORN = "It has got out twice and it's worn out, so it stays in.";
 /** Said of a thing the next card he plays misses (cage/foes `misses`). */
 const MISSES = "Your next card misses it.";
 
+/** Whether a thing's memory is full, so that the next card he plays frightens it `TIMES` over (cage/foes/scp_079.ts). It counts none in the cage. */
+export const isFull = (x: { readonly foe?: { readonly memory?: number }; readonly inCage: boolean }): boolean => !x.inCage && x.foe?.memory === MEMORY;
+
+/** What a thing's memory holds, said while it counts. */
+const memoryText = (x: Asking): readonly string[] =>
+  x.foe?.memory === undefined || x.inCage ? [] : [isFull(x) ? "Its memory is full, so your next card frightens it three times over." : `Its memory holds ${x.foe.memory} of ${MEMORY} cards now.`];
+
+type Asking = { readonly foe?: { readonly says: string; readonly misses?: true; readonly memory?: number }; readonly worn?: true; readonly inCage: boolean };
+
 /** What a thing asks of him, a sentence each, as its hover and the text game say it: its rule, what that does to his next card, and that it is worn out. */
-export const asksText = (x: { readonly foe?: { readonly says: string; readonly misses?: true }; readonly worn?: true }): readonly string[] => [
-  ...(x.foe === undefined ? [] : [x.foe.says, ...(x.foe.misses === true ? [MISSES] : [])]),
+export const asksText = (x: Asking): readonly string[] => [
+  ...(x.foe === undefined ? [] : [x.foe.says, ...(x.foe.misses === true ? [MISSES] : []), ...memoryText(x)]),
   ...(x.worn === true ? [WORN] : []),
 ];
 

@@ -102,9 +102,6 @@ export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyO
 /** What a thing asks now: its rule, or that it is done for this fight. */
 export const saysNow = (s: CageState, th: Pick<ThingView, "uid" | "enemy">, hard: boolean): string | null => (s.foes?.[th.uid]?.spent === true ? (FOES[keyOf(th.enemy)]?.spent ?? null) : saysOf(th.enemy, hard));
 
-/** Whether a thing's hits break his bars before they reach him (`Foe.breaks`). */
-export const foeBreaks = (s: CageState, uid: number): boolean => FOES[s.foes?.[uid]?.ask ?? ""]?.breaks === true;
-
 /** What a kind asks of the bars at a door, or null. */
 export const barsOf = (enemy: string, hard: boolean): BarsAsked | null => FOES[keyOf(enemy)]?.bars?.(hard) ?? null;
 

@@ -367,11 +367,11 @@ describe("the sign over a thing", () => {
   });
 });
 
-// Regression (2026-12-22): a phone's END TURN said only "10" where SCP-079 broke five bars and 5 reached him.
-describe("END TURN beside SCP-079, whose hits break his bars first", () => {
+// Regression (2026-12-22): a phone's END TURN said only "10" where the hits broke five bars and 5 reached him.
+describe("END TURN with a cage that will burst, whose hits break his bars first", () => {
   /** Its row: a number it says, and the pictures in it. */
   const row = (bars: number, w: number, h: number) => {
-    const markup = page(foeFight([{ key: "scp_079", move: "Slam Every Door" }], ["duck"], { bars }), null, w, h);
+    const markup = page(foeFight([{ key: "guard", in: true, panic: 40, move: "Throw the Net" }], ["duck"], { bars }), null, w, h);
     const from = markup.indexOf('data-end-under="press"');
     const under = markup.slice(from, from + 6000).split("</button>")[0]!;
     const says = (v: string) => Number(new RegExp(`data-value-of="${v}"[^>]*>(\\d+)<`).exec(under)?.[1] ?? Number.NaN);
@@ -382,6 +382,28 @@ describe("END TURN beside SCP-079, whose hits break his bars first", () => {
     expect(row(4, w, h)).toEqual({ broken: 4, hits: 13, past: 9, blocked: false });
     // The bars take all of it, and his Block has no part in that.
     expect(row(20, w, h)).toEqual({ broken: 13, hits: 13, past: Number.NaN, blocked: false });
+  });
+});
+
+// SCP-079 (2026-12-22; mechanics/cage/foes/scp_079.ts): its screen shows how full its memory is, and once it is, the cards that
+// frighten it say how many times over before one is laid.
+describe("SCP-079's full memory", () => {
+  const f = foeFight(["scp_079", "crawler"], ["duck", "duck", "duck", "surprise", "duck"], { bars: 14 });
+  const tooMany = (markup: string) => [...markup.matchAll(/data-card-uid="(\d+)"|(data-too-many)=/g)].reduce<{ readonly card: number; readonly out: readonly number[] }>((a, x) => (x[1] !== undefined ? { ...a, card: Number(x[1]) } : { ...a, out: [...a.out, a.card] }), { card: 0, out: [] }).out;
+  const full = [0, 1, 2].reduce<FoeFight>((g, i) => playIn(g, i), f);
+
+  it.each([["a desk", 1728, 934], ["a phone", 844, 390]] as const)("is on every card that would frighten it, and on no other, with nothing before and nothing after, on %s", (_, w, h) => {
+    const on = (g: FoeFight) => tooMany(page(g, null, w, h));
+    expect([on(f), on(playIn(playIn(f, 0), 1))]).toEqual([[], []]);
+    expect(on(full)).toEqual([f.hand[3]]);
+    expect(on(playIn(full, 4))).toEqual([]);
+  });
+
+  it("is said over it while the card is held on it, and its plate does not say so again", () => {
+    expect(drawn(page(full), "data-too-many-on")).toEqual([]);
+    const alone = [0, 1, 2].reduce<FoeFight>((g, i) => playIn(g, i), foeFight(["scp_079"], ["duck", "duck", "duck", "surprise"], { bars: 14 }));
+    expect(drawn(page(alone, 3), "data-too-many-on")).toEqual([{ v: String(alone.things[0]), then: true }]);
+    expect(signMarks(turnOf(alone.game, alone.s), turnOf(alone.game, alone.s)!.previews[`play:${alone.hand[3]}:e${alone.things[0]}`]!, alone.things[0]!, () => "", OVER_IT)).toEqual([]);
   });
 });
 
