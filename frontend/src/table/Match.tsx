@@ -103,9 +103,10 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   useLayoutEffect(() => wait(covered), [wait, covered]);
   useEffect(() => {
     if (!over) return;
-    const timer = setTimeout(() => setEnded((was) => (was === 'no' ? 'told' : was)), END_AFTER_MS);
+    const timer = setTimeout(() => setEnded((was) => (was === 'no' ? 'told' : was)), game.ends?.(table.steps) ?? END_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [over]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [over, game]);
 
   const closeIntro = useCallback(() => {
     markIntro(game.id);
@@ -185,6 +186,13 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   };
   const live = useRef(to);
   live.current = to;
+  const words = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => { // on a phone it has two lines, and where they do not hold it three smaller ones
+    const box = words.current;
+    if (!box) return;
+    delete box.dataset.long;
+    if (box.scrollHeight > box.clientHeight + 1) box.dataset.long = '';
+  });
   useEffect(() => {
     if (!table.lookingBack) return;
     const key = (e: KeyboardEvent) => {
@@ -202,7 +210,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
       <header className="t-strip" data-back="">
         <button type="button" className="t-icon" aria-label="The step before" disabled={at <= 0} onClick={() => to(at - 1)}>‹</button>
         <button type="button" className="t-icon" aria-label="The next step" onClick={() => to(at + 1)}>›</button>
-        <span className="t-strip-said">{said ?? step?.label}</span>
+        <span ref={words} className="t-strip-said">{said ?? step?.label}</span>
         <button type="button" className="t-icon" aria-label="What happened" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
         <button type="button" className="t-button t-main" onClick={() => table.revisit(null)}>Back to now</button>
       </header>
@@ -218,7 +226,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
     <header className="t-strip" data-said={said || quiet ? '' : undefined}>
       <Link className="t-strip-name" to={doorOf(game.id)}>{game.name}</Link>
       <span className="t-strip-turn">{game.turnName?.(board!) ?? `Turn ${board!.turn}`}</span>
-      <span className="t-strip-said" aria-live="polite">
+      <span ref={words} className="t-strip-said" aria-live="polite">
         {table.offline ? 'The server does not answer. Trying again.' : said ?? `${news}${whose ?? ''}`}
       </span>
       {calls && <button type="button" className="t-button t-main t-strip-call" onClick={() => setPanel('call')}>Call it back</button>}
@@ -292,9 +300,10 @@ function YourTurn({ table, game }: { table: Table; game: GameModule }) {
   const turn = table.board?.turn ?? 0;
   useEffect(() => {
     if (!table.yours || last.current === turn) return;
+    const say = game.banner ? game.banner(table.board!) : 'Your turn';
+    if (say === null) return; // you only answer: the turn is still to be called out
     last.current = turn;
     setWords(null);
-    const say = game.banner ? game.banner(table.board!) : 'Your turn';
     const timer = setTimeout(() => setWords(say), 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
