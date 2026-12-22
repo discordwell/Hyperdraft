@@ -1,15 +1,7 @@
 // Until a ship is painted: a stand-in with its own outline, put together from pieces of the painted ships and from drawn layers, blown up round or flat, and lit like the paintings.
 // A layer: { on: shapes, off: shapes cut out of it, ramp, thick (how high at the most, in pixels), light, plates (their size), tint, glow, soft }.
-const TAU = Math.PI * 2;
-const poly = (...p) => `stroke none fill white polygon ${p.map(([x, y]) => `${x},${y}`).join(' ')} `;
 export const ball = (x, y, rx, ry = rx) => `stroke none fill white ellipse ${x},${y} ${rx},${ry} 0,360 `;
 const line = (w, ...p) => `stroke white stroke-width ${w} stroke-linecap round stroke-linejoin round fill none polyline ${p.map(([x, y]) => `${x},${y}`).join(' ')} `;
-const path = (d) => `stroke none fill white path '${d}' `;
-const curve = (p, t) => { const n = p.length - 1, i = Math.min(n - 1, Math.floor(t * n)), f = t * n - i, g = (k) => p[Math.max(0, Math.min(n, k))]; return [0, 1].map((k) => { const [a, b, c, d] = [g(i - 1)[k], g(i)[k], g(i + 1)[k], g(i + 2)[k]]; return 0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f ** 3); }); };
-/** A limb through these points, as thick as `r` says at each share of its way. */
-const limb = (r, ...p) => { let s = ''; for (let i = 0; i <= 90; i++) { const [x, y] = curve(p, i / 90); s += ball(x.toFixed(1), y.toFixed(1), Math.max(0.8, r(i / 90)).toFixed(1)); } return s; };
-const taper = (a, b, by = 1) => (t) => a + (b - a) * t ** by;
-const round = (n, f, from = 0) => Array.from({ length: n }, (_, i) => f(from + (i / n) * TAU, i));
 
 /** `skin`: a painted piece of her, { w, h, l }: its light over the light round it, which the stand-ins' flesh is made of. */
 export function forge({ im, inflate, blur, RAMP, noise, smooth, clamp, skin }) {

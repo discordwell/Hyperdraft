@@ -19,6 +19,8 @@ export type Grow = {
   readonly z: number;
   /** how far she has come, 0..1 */
   readonly g: number;
+  /** the bone of her skull lies bare */
+  readonly skull: boolean;
   /** a place on her own outline: dx along her from here, phi round from her back, r of the way out */
   readonly on: (dx: number, phi: number, r?: number) => V3;
   /** how far round she is here */

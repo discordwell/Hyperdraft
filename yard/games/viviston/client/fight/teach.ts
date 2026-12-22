@@ -10,16 +10,29 @@ const KEY = "yard.viviston.fight.seen";
 const seen = new Set<string>(((): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[]; } catch { return []; } })());
 export const known = (what: string): boolean => seen.has(what);
 export function learnt(what: string): void {
+  if (seen.has(what)) return;
   seen.add(what);
   try { localStorage.setItem(KEY, JSON.stringify([...seen])); } catch { /* It is said again another day. */ }
 }
 
 export type Line = { readonly what: string; readonly at: string; readonly text: string };
+/** Lines that ask for something to be done: they may stand a second turn. All others are read in one. */
+const ASKS: ReadonlySet<string> = new Set(["wound", "cable", "shell", "drifts", "half"]);
+/** Whether a line goes on standing where it stands: it is still true of the same thing, and has not had its time. `turn`: when it was first seen. */
+export const stays = (said: Line & { readonly turn: number | null }, now: Line | null, turn: number): boolean => now?.what === said.what && now.at === said.at && (said.turn === null || turn - said.turn < (ASKS.has(said.what) ? 2 : 1));
+/** Where a line stands that is about the end of the turn: beside its button. */
+export const END = "end";
 /** What is new on the board now and has never been spoken of: the first of these. */
 export function line(f: Fight, rules: Rules, dragging: string | null): Line | null {
   const all: (Line | null)[] = [];
   const say = (what: string, thing: { readonly id: string } | string | undefined, text: string): void => { if (thing !== undefined && !known(what)) all.push({ what, at: typeof thing === "string" ? thing : thing.id, text }); };
   const held = (id: string): boolean => handsOn(f, id).length > 0, rib = f.wounds.findIndex((w, i) => w.n > 0 && !held(`w${i}`));
+  // What has been done once needs no words any more (asked for so by the lead, 2026-12-22).
+  if (f.wounds.some((_, i) => held(`w${i}`))) learnt("wound");
+  if (f.foes.some((x) => x.kind === "cable" && held(x.id))) learnt("cable");
+  if (f.foes.some((x) => held(x.id) && rules.caught(f, x))) learnt("half");
+  if (f.things.some((x) => x.kind === "wreck" && held(x.id))) learnt("drifts");
+  if (f.things.some((x) => typeof x.land === "number" && held(x.id))) learnt("shell");
   if (dragging !== null) return null;
   say("wound", rib < 0 ? undefined : `w${rib}`, "It bleeds until a hand holds.");
   say("cable", f.foes.find((x) => x.kind === "cable" && !held(x.id)), "Hands on it haul it in.");
@@ -36,5 +49,8 @@ export function line(f: Fight, rules: Rules, dragging: string | null): Line | nu
   say("drifts", f.things.find((x) => x.kind === "wreck" && !held(x.id)), "It drifts off. Hold it.");
   say("slips", f.arms.find((a: Hand) => a.on !== null && a.grip <= 1), "It slips when the turn ends.");
   say("half", f.foes.find((x) => { const p = rules.pull(f, x), g = rules.gripOn(f, x.id); return p !== null && g > 0 && g < p && !rules.caught(f, x); }), "Fill the ring to catch it.");
+  // Said beside the end of the turn, once one hand has done something and another has not (asked for so by the lead, 2026-12-22).
+  const spent = (id: string): boolean => rules.ends(f).events.some((e) => e.t === "spent" && e.arm === id), idle = f.arms.some((a) => a.acted) && f.arms.some((a) => a.on === null && !a.acted && !a.limp && a.waits == null && spent(a.id));
+  say("idle", idle ? END : undefined, "What does nothing is spent too.");
   return all[0] ?? null;
 }

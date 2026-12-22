@@ -8,9 +8,10 @@ import { SHAPE } from "../../rules/chart.ts";
 import { SHOWN, poolOf, rarities, showsOf } from "../../wiki/odds.ts";
 import { ACTS, STOPS, entryAt, holdsBack, linesOf } from "../../wiki/pages.ts";
 import type { Stop } from "../../wiki/pages.ts";
-import { ACT_NAMES, STOP_NAMES, besideLast, book, nameOf, taleOf, tongue } from "../../wiki/source.ts";
+import { fromOf, outcomesOf, rootOf, signalWhere } from "../../wiki/signals.ts";
+import { STOP_NAMES, besideLast, book, nameOf, signalName, taleOf, tongue } from "../../wiki/source.ts";
 import { type Water, beside, sample, standing } from "../../wiki/waters.ts";
-import { PARTS_SAY, PRESS, SHIPS_SAY, STOPS_SAY, oneIn, percents } from "../../wiki/words.ts";
+import { FOLLOWS_SAY, PARTS_SAY, PRESS, SHIPS_SAY, STOPS_SAY, oneIn, percents } from "../../wiki/words.ts";
 import { Grain } from "../card.tsx";
 import { FoeShape, Mark } from "../marks.tsx";
 import { CHARTS, Chance, Crew, Far, Picture, Say, To, stopMark, useWaters } from "./bits.tsx";
@@ -147,26 +148,17 @@ export function StopsShelf() {
   );
 }
 
-const openSignals = Object.keys(signals).filter((s) => signals[s]?.after === undefined);
-const laterSignals = Object.keys(signals).filter((s) => signals[s]?.after !== undefined);
-const Signals = () => (
-  <section className="hb-signals">
-    <h2>{STOPS_SAY.signals}</h2>
-    <Shut keep what={STOPS_SAY.shut.all}>
-      <div>{openSignals.map((s) => <SignalLine key={s} id={s} />)}</div>
-      {laterSignals.length > 0 && <Shut what={STOPS_SAY.shut.after}><div>{laterSignals.map((s) => <SignalLine key={s} id={s} />)}</div></Shut>}
-    </Shut>
-  </section>
-);
+const openSignals = Object.keys(signals).filter((id) => rootOf(id) === id);
 const pressed = new Set<string>();
 /**
  * What gives something away stands behind a button that says what it will show, and once open, that it hides it again.
  * Until then it is not on the page at all, so that the browser's own search does not find it either.
- * `keep`: once pressed it stays open, on every page that has it.
+ * `keep`: once pressed it stays open, on every page that has it; a name, where more than one shows the like.
  */
-export function Shut({ what, keep = false, children }: { readonly what: string; readonly keep?: boolean; readonly children: ReactNode }) {
-  const [open, setOpen] = useState(keep && pressed.has(what));
-  const press = (): void => { setOpen(!open); if (keep) { if (open) pressed.delete(what); else pressed.add(what); } };
+export function Shut({ what, keep = false, children }: { readonly what: string; readonly keep?: boolean | string; readonly children: ReactNode }) {
+  const name = keep === true ? what : keep;
+  const [open, setOpen] = useState(name !== false && pressed.has(name));
+  const press = (): void => { setOpen(!open); if (name !== false) { if (open) pressed.delete(name); else pressed.add(name); } };
   return (
     <div className="hb-shut">
       <button type="button" aria-expanded={open} onClick={press}><svg viewBox="0 0 12 12" width={12} height={12} aria-hidden="true"><path d="M2.5 1L10.5 6L2.5 11Z" fill="currentColor" /></svg>{open ? PRESS.hide(what) : PRESS.show(what)}</button>
@@ -175,34 +167,47 @@ export function Shut({ what, keep = false, children }: { readonly what: string; 
   );
 }
 
+/** Every choice, what it costs and gives, and under it the signal that follows, with its own choices. */
 function Choices({ id }: { readonly id: string }) {
-  const tale = taleOf(id);
   return (
-    <ul className="hb-choices">{(signals[id]?.choices ?? []).map((c) => {
-      const [price, gain] = [tongue.words(c.price), tongue.words(c.gain)], later = tale.later[c.id];
-      return (
-        <li key={c.id}>
-          <b>{tale.choices[c.id]}</b>
-          <dl><dt>{STOPS_SAY.costs}</dt><dd>{price === "" ? STOPS_SAY.nothing : <Say text={price} own={`u:${id}`} />}</dd><dt>{STOPS_SAY.gets}</dt><dd>{gain === "" ? STOPS_SAY.nothing : <Say text={gain} own={`u:${id}`} />}</dd></dl>
-          {later !== undefined && <Shut what={STOPS_SAY.shut.later}><p><Say text={later} /></p></Shut>}
-        </li>
-      );
-    })}</ul>
+    <ul className="hb-choices">{outcomesOf(id).map(({ id: choice, label, price, gain, more, said, follows }) => (
+      <li key={choice}>
+        <b>{label}</b>
+        <dl>
+          <dt>{STOPS_SAY.costs}</dt><dd>{price === "" ? STOPS_SAY.nothing : <Say text={price} own={`u:${id}`} />}</dd>
+          <dt>{STOPS_SAY.gets}</dt><dd>{gain === "" ? follows.length > 0 ? STOPS_SAY.nothingYet : STOPS_SAY.nothing : <Say text={gain} own={`u:${id}`} />}{more.map((m) => <small key={m}><Say text={m} own={`u:${id}`} /></small>)}{said !== null && <q>{said}</q>}</dd>
+          {follows.map((f) => <Fragment key={f.signal}><dt>{STOPS_SAY.follows}</dt><dd>{FOLLOWS_SAY.when(f.ifFirst)}: <To to={`u:${f.signal}`} quiet className="hb-word">{signalName(f.signal)}</To></dd></Fragment>)}
+        </dl>
+        {follows.map((f) => <div key={f.signal} className="hb-follows"><Story id={f.signal} /></div>)}
+      </li>
+    ))}</ul>
   );
 }
-const where = (id: string): string => { const acts = signals[id]?.acts; return acts === undefined ? STOPS_SAY.anywhere : STOPS_SAY.acts(acts.map((a) => ACT_NAMES[a - 1] ?? "")); };
-const SignalLine = ({ id }: { readonly id: string }) => <article><To to={`u:${id}`} quiet className="hb-signal"><b>{entryAt.get(`u:${id}`)?.title}</b><small>{where(id)}</small></To><Choices id={id} /></article>;
+const Story = ({ id }: { readonly id: string }) => { const { says } = taleOf(id); return <>{says !== "" && <blockquote>{says}</blockquote>}<Choices id={id} /></>; };
+/** One press for all there is to say about a signal. What follows from one is open with it, on its own page too. */
+const Whole = ({ id }: { readonly id: string }) => {
+  const from = fromOf(id);
+  return <Shut keep={rootOf(id)} what={STOPS_SAY.shut.signal}>{from !== null && <p><Say text={FOLLOWS_SAY.from(signalName(from.signal), from.orHome)} own={`u:${id}`} /></p>}<Story id={id} /></Shut>;
+};
+
+function Signals() {
+  const [turns, setTurns] = useState(0), all = openSignals.every((id) => pressed.has(id));
+  const every = (): void => { for (const id of openSignals) if (all) pressed.delete(id); else pressed.add(id); setTurns(turns + 1); };
+  return (
+    <section className="hb-signals">
+      <header><h2>{STOPS_SAY.signals}</h2><button type="button" className="hb-press" onClick={every}>{all ? STOPS_SAY.everything.hide : STOPS_SAY.everything.show}</button></header>
+      <div key={turns}>{openSignals.map((id) => <article key={id}><To to={`u:${id}`} quiet className="hb-signal"><b>{signalName(id)}</b><small>{signalWhere(id)}</small></To><Whole id={id} /></article>)}</div>
+    </section>
+  );
+}
 
 export function SignalPage({ id }: { readonly id: string }) {
-  const tale = taleOf(id), after = signals[id]?.after;
-  const page = (
+  return (
     <article className="hb-page" data-kind="signal">
-      <header><h1>{entryAt.get(`u:${id}`)?.title}</h1><p>{after === undefined ? where(id) : STOPS_SAY.afterwards}</p></header>
-      {tale.says !== "" && <blockquote>{tale.says}</blockquote>}
-      <Choices id={id} />
+      <header><h1>{signalName(id)}</h1><p>{signalWhere(id)}</p></header>
+      <Whole id={id} />
     </article>
   );
-  return after === undefined ? page : <Shut what={STOPS_SAY.shut.after}>{page}</Shut>;
 }
 
 export function StopPage({ kind }: { readonly kind: Stop }) {

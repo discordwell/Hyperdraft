@@ -19,7 +19,7 @@ import { voice } from "./voice.ts";
 const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** `containers`: how many she has on her back, as she is drawn. `lifted`: told which of them the fight has moved. */
-export type Rest = { readonly containers: number; readonly lifted: (parts: readonly string[]) => void };
+export type Rest = { readonly containers: number; readonly lifted: (parts: readonly string[]) => void; /** Told how many lights burn, while a turn plays too. */ readonly lights: (n: number) => void };
 
 export function Board(p: BoardProps & Rest) {
   const at = useRef<HTMLDivElement>(null), up = useRef<Mounted | null>(null), now = useRef(p);
@@ -27,7 +27,7 @@ export function Board(p: BoardProps & Rest) {
   const { box } = p, bar = barOf(box) * box.scale + box.offset.y, phone = isPhone(box);
   useLayoutEffect(() => {
     const it = mount(p.under(), at.current as HTMLElement, {
-      rules, calm: calm(), say: voice, city: painted("place/viviston") ?? painted("sky/viviston"), act: (key) => now.current.act(key),
+      rules, calm: calm(), say: voice, city: painted("place/viviston") ?? painted("sky/viviston"), act: (key) => now.current.act(key), lights: (n) => now.current.lights(n),
       her: {
         place: placeOf, coming: () => document.querySelector<HTMLElement>("canvas[data-her]")?.dataset["her"] === "coming", under: (x) => her()?.under(x) ?? null, wound: (rib, how) => her()?.wound(rib, how), hit: (spot, how) => her()?.hit(spot, how),
         boxes: () => Array.from({ length: now.current.containers }, (_, i) => boxPart(i)), paint: (id) => her()?.paint(id) ?? null, lifted: (parts) => now.current.lifted(parts),

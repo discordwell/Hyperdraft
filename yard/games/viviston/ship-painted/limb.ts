@@ -50,7 +50,7 @@ void main(){float v=uv.y,rim=1.-smoothstep(1.-2.2/max(px,2.),1.,abs(v));
  e+=COLD*pow(1.-edge,2.2)*(.10+.40*smoothstep(-.4,.8,n.y))*.75;
  e=steel(e,ring.z*(1.-flesh(c.rgb))*.9);
  float ld=pow(max(0.,sin(uv.x*.55-now*2.3+seed*6.)),10.);e+=c.rgb*vec3(1.,.5,.45)*ld*.35;
- float gr=dot(e,vec3(.3,.55,.15));e=mix(e,vec3(.62,.60,.585)*(.25+1.25*pow(clamp(gr,0.,1.),.55)),tired*.8);e+=lit1*(c.rgb*.5+COLD*(1.-edge)*.5);
+ float gr=dot(e,vec3(.3,.55,.15));e=mix(e,vec3(.62,.60,.585)*(mix(.25,.03,gone(t))+mix(1.25,1.,gone(t))*pow(clamp(gr,0.,1.),.55)),tired*.8*mix(1.,/* softly: pixel by pixel, creases would speckle */flesh(textureLod(skin,q,3.).rgb),ring.z));e+=lit1*(k*mix(.5,.7,gone(t))+COLD*pow(1.-edge,mix(1.,1.8,max(gone(t),ring.z)))*.5);
  float base=1.-smoothstep(0.,root*2.2,along);e=mix(e,vec3(.32,.265,.30)*(.45+1.5*pow(max(gr,0.),.7)),base*.6*(1.-tired)*(1.-gone(t)));e*=1.-.38*base;float a=rim*smoothstep(.12,.95,along/root+(fbm(uv*vec2(1.3,2.6)+seed)-.5)*.9);
  if(ring.z>0.){/* black plate, riveted, closed round the arm where it leaves her */float w=(along-ring.x)/(ring.y-ring.x),on=smoothstep(-.03,.03,w)*smoothstep(1.03,.97,w),lip=smoothstep(.20,.08,w)+smoothstep(.80,.92,w);
   float th=asin(g)*1.7,near=fract(th+.5)-.5;vec2 b=vec2(near*.95,(w-.5)*.80);float bolt=smoothstep(.13,.10,length(b));vec3 pn=vec3((w-.5)*.35+(smoothstep(.20,.12,w)*-.7+smoothstep(.80,.88,w)*.7)*step(.0,1.)+(bolt>0.?b.y*3.4:0.),g*.92+(bolt>0.?b.x*3.4:0.),0.);
@@ -106,7 +106,7 @@ float cord(vec2 j){float f=fan(j)*1.7,w=grain(j*.9+seed*5.)*2.;return sin(f*4.2+
 float strand(vec2 j){float f=fan(j)*1.7,w=grain(j*.5+seed*5.)*1.6;return pow(.5+.5*sin(f*6.4+seed*9.+w),1.6)*(.65+.35*sin(f*2.3+seed*17.));}
 float hump(vec2 q){float e=edge(q),k=1.-clamp(e/1.25,0.,1.),dome=domeOf(q,seed);for(int i=0;i<2;i++)if(beside[i].z>0.)dome=smax(dome,domeOf((q-beside[i].xy)/beside[i].z,beside[i].w)*beside[i].z,.35);
  vec2 j=q-J;float r=length(j);return sqrt(max(0.,1.-k*k))*1.05+dome+(cord(j)*(.10+.06*pull)+strand(j)*.36*smoothstep(.12,.55,tone))*smoothstep(.6,1.5,r);}
-void main(){float e=edge(p),near=reachOf(p);vec2 b=p-J;/* the way the arm goes she is always whole, up to where it stands clear of her */near=min(near,length(b-way*clamp(dot(b,way),0.,1.6))/2.3);float old=smoothstep(.12,.55,tone),line=near+(.10-.24*strand(p-J))*old+(grain(p*mix(.9,2.6,old)+seed*30.)-.5)*mix(.34,.12,old),a=smoothstep(0.,2./seat.z,e)*(1.-smoothstep(mix(.44,.90,old),1.,line));
+void main(){float e=edge(p),near=reachOf(p);vec2 b=p-J;/* the way the arm goes she is always whole, up to where it stands clear of her */near=min(near,length(b-way*clamp(dot(b,way),0.,1.6))/2.3);float old=smoothstep(.12,.55,tone),line=near+(.10-.24*strand(p-J))*old+(grain(p*mix(.9,2.6,old)+seed*30.)-.5)*mix(.34,.12,old)+/* all of it has run out before the sheet it is drawn on ends */1.5*smoothstep(2.,3.,length(vec2(p.x,min(0.,p.y+1.2)*.94))),a=smoothstep(0.,2./seat.z,e)*(1.-smoothstep(mix(.44,.90,old),1.,line));
  /* each is drawn on its own side only; where two meet, the later one runs out over the earlier */
  float mine=1.;for(int i=0;i<2;i++)if(beside[i].z>0.){float side=length((p-beside[i].xy-J)*vec2(1.,.4))-length((p-J)*vec2(1.,.4))+(grain(p*2.3+seed*3.)-.5)*.5;mine*=under1[i]>.5?smoothstep(-.35,.45,side):smoothstep(-1.5,-.8,side);}a*=mine;
  /* pale, it melts into her; dark and wet, its cords take hold of her one by one: a crisp edge, and a little of their own shade on her skin beyond it */
@@ -115,7 +115,7 @@ void main(){float e=edge(p),near=reachOf(p);vec2 b=p-J;/* the way the arm goes s
  vec2 q=vec2(abs(mod(al*.115+seed*3.,2.)-1.),.20+.60*abs(mod(ac*.36+.5,2.)-1.));vec4 c=texture(skin,q),u=texture(relief,q);vec3 n0=unpack(u);
  vec3 n=normalize(vec3(-s*.85+(way*n0.x+side*n0.y)*.60,1.));vec2 t=vec2(out2.y,-out2.x),m=t*n.x+out2*n.y;n=vec3(m.x,-m.y,n.z);
  float low=smoothstep(-1.4,.9,p.y);vec3 k=mix(vec3(.23,.16,.17),c.rgb,smoothstep(.3,.8,c.a))*mix(vec3(.98,.80,.86),tint,.25+.45*exp(-r*r*.12));k=grown(k,tone,vec2(al,ac)*.6)*(1.-(.50+.15*tone)*low)*mix(1.,mix(.42,1.,smoothstep(1.,.70,line)),old);
- vec3 l=lit(k,normalize(vec3(n0.xy*.6,n0.z)),n,.30*(1.-.7*gone(tone)),.8+.5*gone(tone),mix(1.,smoothstep(1.02,.75,line)*smoothstep(0.,.45,e),old));l+=lit1*c.rgb*.25;o=vec4(show(l)*a,a+(1.-a)*shade);}`;
+ vec3 l=lit(k,normalize(vec3(n0.xy*.6,n0.z)),n,.30*(1.-.7*gone(tone)),.8+.5*gone(tone),mix(1.,smoothstep(1.02,.75,line)*smoothstep(0.,.45,e),old));l+=lit1*k*mix(.25,.4,gone(tone));o=vec4(show(l)*a,a+(1.-a)*shade);}`;
 const HAND_V = `${SCREEN}
 in vec2 at;uniform vec4 seat;/* the wrist x, y, pixels for one picture, turn */uniform vec4 wrists;/* open x, y, shut x, y */uniform float shut,flip,grow;uniform vec2 curl;uniform float palmY;out vec2 a,b;out float reach;out vec2 loc;
 void main(){vec2 l=vec2(at.x*1.5-.75,at.y*1.25-.12);loc=l;float f=clamp((l.y-palmY)/(.95-palmY),0.,1.);reach=f;
@@ -133,7 +133,7 @@ void main(){float m=smoothstep(.28,.62,shut+(reach-.5)*.22+(grain(loc*22.)-.5)*.
  vec4 wa=textureLod(skinA,vec2(wrists.x,wrists.y-.06),4.5);vec3 like=clamp(textureLod(armSkin,vec2(.5),6.).rgb/max(vec3(.02),wa.rgb),.3,1.8);
  if(metal>0.){float s=smoothstep(.05,-.05,loc.y-palmY*.62+(fbm(loc*vec2(16.,12.)+seed*7.)-.5)*.16)*smoothstep(.150,.110,abs(loc.x));vec3 band=texture(armSkin,vec2(fract(seed*3.+loc.y*1.05),.5+clamp(loc.x/.115,-1.,1.)*.45)).rgb;c.rgb=mix(c.rgb,band,s);like=mix(like,vec3(1),s);}
  float t=tone*.66*flesh(c.rgb);vec3 k=grown(c.rgb*tint*mix(like,vec3(1),smoothstep(.02,.55,loc.y)*.75),t,loc*4.),e=lit(k,n0,n,r.a*.6*(1.-.5*gone(t)),1.+.6*gone(t),1.);e+=COLD*pow(1.-clamp(n.z,0.,1.),2.)*smoothstep(-.4,.8,n.y)*.22;e=steel(e,(1.-flesh(c.rgb))*.85);
- float gr=dot(e,vec3(.3,.55,.15));float skinny=smoothstep(.0,.03,gr)*smoothstep(-.06,.10,(c.r-c.b)/(dot(c.rgb,vec3(.33))+.01));e=mix(e,vec3(.62,.60,.585)*(.25+1.25*pow(clamp(gr,0.,1.),.55)),tired*.8*skinny);e+=lit1*(c.rgb*.5+COLD*.25*(1.-n.z));o=vec4(show(e)*al,al);}`;
+ float gr=dot(e,vec3(.3,.55,.15));float skinny=smoothstep(.0,.03,gr)*smoothstep(-.06,.10,(c.r-c.b)/(dot(c.rgb,vec3(.33))+.01));e=mix(e,vec3(.62,.60,.585)*(mix(.25,.03,gone(t))+mix(1.25,1.,gone(t))*pow(clamp(gr,0.,1.),.55)),tired*.8*skinny);e+=lit1*(k*mix(.5,.7,gone(t))+COLD*.25*(1.-n.z));o=vec4(show(e)*al,al);}`;
 
 /** What an arm remembers from one frame to the next, so that what follows the hand comes after it. */
 type Memory = { c1x: number; c1y: number; c2x: number; c2y: number; v: Float32Array; turn: number; spin: number; last: number; shut: number; px: number; py: number; seen: number; go: number; wx: number; wy: number };

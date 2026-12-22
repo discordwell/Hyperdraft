@@ -22,7 +22,7 @@ it("every text has its numbers", () => {
   for (const p of Object.values(GROWN)) for (const way of [null, "own", "metal", "both"] as const) expect(textOf(p, way)).not.toMatch(/[{}]/);
   expect(textOf(GROWN.nip, null)).toBe("Can grab a bare rib: opens a wound of 5 there. Three new hands come.");
   expect(textOf(GROWN.boa, "metal")).toBe("Squeezes nothing until it lets go. Then all of it at once, twice.");
-  expect(textOf(GROWN.boa, null)).toBe("Each turn on the same foe doubles its squeeze, up to eight times its grip. That counts for catching, too.");
+  expect(textOf(GROWN.boa, null)).toBe("Each turn on the same foe doubles its squeeze, up to four times its grip. That counts for catching, too.");
   expect(textOf(GROWN.lastGasp, "metal")).toBe("While its grip is 1, it counts as 7. Comes with a grip of 1.");
   expect(textOf(GROWN.fatLip, "metal")).toBe("Shots make what it holds larger, not smaller. Each one costs it 2 grip. Whoever fired it is hurt by as much.");
   expect(textOf(GROWN.hush, "own")).toBe("A foe that has stayed caught three turns is out of the fight.");
@@ -100,10 +100,10 @@ describe("Second Breakfast", () => {
     expect(s.blood).toBe(48);
     expect(night(board({ hand: ["secondBreakfast:3"], foes: [{}], blood: 69, on: { a0: "f1" } })).blood).toBe(70);
   });
-  it("Family Style: the other hands on it feed her too, on a thing also", () => {
-    expect(night(board({ hand: ["secondBreakfast+own:3", "palm", "palm"], foes: [{}, {}], blood: 50, on: { a0: "f1", a1: "f1", a2: "f2" } })).blood).toBe(50 + 3 + 1);
-    const s = night(board({ hand: ["secondBreakfast+own:3", "palm"], foes: [{}], crates: 1, blood: 50, on: { a0: "c0", a1: "c0" } }));
-    expect([s.blood, s.things[0]?.n]).toEqual([50 + 3 + 1, 7 - 4]);
+  it("Family Style: when the foe breaks, every other hand on it feeds her, and not before", () => {
+    const each = GROWN.secondBreakfast.n.each;
+    const at = (h: number, hands: readonly string[]) => night(board({ hand: ["secondBreakfast+own:3", ...hands], foes: [{ hull: h }, {}], blood: 40, on: Object.fromEntries(["a0", ...hands.map((_, i) => `a${i + 1}`)].map((a) => [a, "f1"])) })).blood;
+    expect([at(50, ["palm", "palm"]), at(9, ["palm", "palm"]), at(3, [])]).toEqual([40 + 3, 40 + 3 + 2 * each, 40 + 3]);
   });
   it("Fit to Burst: what does not fit hurts the weakest foe", () => {
     const s = night(board({ hand: ["secondBreakfast+metal"], foes: [{}, { hull: 10 }], blood: 69, on: { a0: "f1" } }));
@@ -160,19 +160,19 @@ describe("Idle Hands", () => {
 });
 
 describe("Boa", () => {
-  it("left alone it takes 4, 6, 8, 8", () => {
+  it("left alone it takes 4, 6, 8, 4", () => {
     const s = board({ hand: ["boa:4"], foes: [{}], on: { a0: "f1" } });
-    expect([1, 2, 3, 4].map((t) => hull(end(s, t)))).toEqual([96, 90, 82, 74]);
+    expect([1, 2, 3, 4].map((t) => hull(end(s, t)))).toEqual([96, 90, 82, 78]);
   });
-  it("the doubling counts for catching: it keeps a foe that its grip alone would lose", () => {
-    const s = board({ hand: ["boa:4"], foes: [{ pull: 8 }], on: { a0: "f1" } });
+  it("the doubling counts for catching: it keeps a foe that its grip alone would lose, until it is worn out", () => {
+    const s = board({ hand: ["boa:4"], foes: [{ pull: 6 }], on: { a0: "f1" } });
     const caught = (t: number) => { const f = ask(end(s, t)); return f.caught(f.s.foes[0] as State["foes"][number]); };
     expect([ask(s).gripOn("f1"), ask(end(s)).gripOn("f1"), ask(end(s, 2)).gripOn("f1")]).toEqual([4, 6, 8]);
-    expect([caught(1), caught(2), caught(3)]).toEqual([false, true, true]);
+    expect([caught(1), caught(2), caught(3)]).toEqual([true, true, false]);
   });
-  it("in another hand it stops at eight times", () => {
+  it("in another hand it stops at four times", () => {
     const s = board({ hand: ["boa:4", "coldHands:4"], foes: [{ hull: 400 }], on: { a0: "f1", a1: "a0" } });
-    expect([1, 2, 3, 4, 5].map((t) => hull(end(s, t)))).toEqual([396, 388, 372, 340, 308]);
+    expect([1, 2, 3, 4, 5].map((t) => hull(end(s, t)))).toEqual([396, 388, 372, 356, 340]);
   });
   it("what else it holds has its plain grip", () => {
     expect(ask(end(board({ hand: ["boa:4"], foes: [{}], crates: 1, on: { a0: "c0" } }))).gripOn("c0")).toBe(3);
@@ -198,7 +198,7 @@ describe("Boa", () => {
     const s = end(board({ hand: ["boa+metal:4"], foes: [{}], on: { a0: "f1" } }), 2);
     expect(hull(s)).toBe(100);
     expect(hull(press(s, "drop:a0"))).toBe(100 - 2 * (4 + 6));
-    expect(hull(end(s, 2))).toBe(100 - 2 * (4 + 6 + 8 + 8));
+    expect(hull(end(s, 2))).toBe(100 - 2 * (4 + 6 + 8 + 4));
   });
 });
 

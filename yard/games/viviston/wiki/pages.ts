@@ -1,7 +1,6 @@
 // Everything the wiki has a page for, and how a sentence finds it: every part, person, arm, ship, stop, signal and rule.
 // A new one is here the day it is written. The pages themselves are drawn in client/handbook/.
 
-import { SIGNAL_NAMES } from "../content/names.ts";
 import { BEGIN_WORDS } from "../content/words.ts";
 import type { Rank, StopKind, Use } from "../rules/types.ts";
 import { SIEGE } from "../rules/siege.ts";
@@ -10,9 +9,10 @@ import { RULES as LAW } from "../fight/engine.ts";
 import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "./exact.ts";
 import { BEGIN_MORE, WORDS } from "./fight.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "./rulings.ts";
-import { ACT_NAMES, STOP_NAMES, TITLE, besideLast, book, calledBy, nameOf, sheetOf, tongue } from "./source.ts";
+import { ACT_NAMES, STOP_NAMES, TITLE, besideLast, book, calledBy, nameOf, sheetOf, signalName, tongue } from "./source.ts";
+import { STORIES } from "./signals.ts";
 import type { Rule, Shelf } from "./words.ts";
-import { BEGINS, HANDS_BY, PARTS_SAY, QUESTIONS, RULES, SHIPS_SAY, STOPS_SAY, STOP_LINES } from "./words.ts";
+import { BEGINS, FOLLOWS_SAY, HANDS_BY, PARTS_SAY, QUESTIONS, RULES, SHIPS_SAY, STOPS_SAY, STOP_LINES } from "./words.ts";
 
 export type Kind = "part" | "person" | "arm" | "foe" | "stop" | "signal" | "rule";
 export type Entry = {
@@ -120,7 +120,7 @@ export const ENTRIES: readonly Entry[] = [
   ...Object.keys(foes).map((id) => entry({ id: `e:${id}`, kind: "foe", shelf: "ships", title: calledOf(id), short: holdsBack(id) === null ? sheetOf(id).rule : holdsBack(id) === "all" ? SHIPS_SAY.press : (sheetOf(id).looks ?? ""), text: toldOf(id), later: besideLast(id) })),
   ...STOPS.map((k) => entry({ id: `t:${k}`, kind: "stop", shelf: "stops", title: STOP_NAMES[k], short: linesOf[k][0] ?? "", text: linesOf[k].join(" "), forms: STOP_FORMS[k] })),
   // What a signal says, costs and gives is a surprise: it is found by its name, and read on its page.
-  ...Object.keys(signals).map((id) => entry({ id: `u:${id}`, kind: "signal", shelf: "stops", title: (SIGNAL_NAMES as Readonly<Record<string, string>>)[id] ?? id, short: STOPS_SAY.press, later: signals[id]?.after !== undefined })),
+  ...Object.keys(signals).map((id) => entry({ id: `u:${id}`, kind: "signal", shelf: "stops", title: signalName(id), short: STOPS_SAY.press, later: signals[id]?.after !== undefined })),
   ...RULE_LIST.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more, ...asked(r.id)].join(" "), forms: r.forms })),
   ...FIGHT_RULES.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more, ...asked(r.id)].join(" "), forms: r.forms, inFight: r.inFight })),
   ...BEGIN_RULES.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more].join(" "), forms: null })),
@@ -158,19 +158,30 @@ const plain = (s: string): string => s.toLowerCase().normalize("NFD").replace(/[
 const wordsOf = (s: string): string[] => plain(s).split(/[^\p{L}\p{N}+]+/u).filter((w) => w !== "");
 const HAY = ENTRIES.map((e) => ({ e, title: wordsOf(e.title).join(" "), name: e.kind === "foe" ? wordsOf(nameOf(e.id.slice(2))).join(" ") : null, text: plain(e.text), said: [...(e.forms ?? []), ...e.inFight].map((f) => new RegExp(`^(?:${f})$`, "i")) }));
 
-/** What was typed: things named so first, or that a sentence calls so, then those that begin so, then those that say it. What only comes later answers to its name alone. The last ship, looked up by its name, is shown by it, for the chart gives it; its page still waits for a press (the lead, 2026-12-22). */
+const TALES = [...STORIES].map(([id, story]) => ({ id: `u:${id}`, words: new Set(wordsOf(story)) }));
+/** Signals whose story has all these words: said to be there, but not where, nor what comes of it. Short words have to be there as they are. */
+const inStories = (words: readonly string[]): string[] => TALES.filter((t) => words.every((w) => t.words.has(w) || (w.length > 3 && [...t.words].some((x) => x.startsWith(w))))).map((t) => t.id);
+
+/**
+ * What was typed: things named so first, or that a sentence calls so, then those that begin so, then those that say it;
+ * and last the signals that have it in their story. What only comes later answers to its name alone, with "The" or "A"
+ * before it or without. The last ship, looked up by its name, is shown by it, for the chart gives it; its page still
+ * waits for a press (the lead, 2026-12-22).
+ */
 export function lookUp(typed: string): Entry[] {
   const words = wordsOf(typed);
   if (words.length === 0) return [];
-  const all = words.join(" ");
+  const all = words.join(" "), bare = (name: string): string => name.replace(/^(?:the|an?) /, "");
   const rank = (x: (typeof HAY)[number]): number => {
     if (x.title === all || x.name === all) return 0;
-    if (x.e.later) return 9;
+    if (x.e.later) return bare(x.title) === all ? 1 : 9;
     if (x.title.startsWith(all) || x.name?.startsWith(all) || x.said.some((f) => f.test(all))) return 1;
     if (words.every((w) => x.title.includes(w))) return 2;
     if (words.every((w) => ` ${x.text}`.includes(` ${w}`))) return x.e.kind === "rule" || x.e.kind === "stop" ? 3 : 4;
     return words.every((w) => `${x.title} ${x.text}`.includes(w)) ? 5 : 9;
   };
   const byName = (x: (typeof HAY)[number]): boolean => x.name !== null && x.name !== x.title && x.name.startsWith(all);
-  return HAY.map((x) => ({ e: byName(x) ? { ...x.e, title: nameOf(x.e.id.slice(2)) } : x.e, r: rank(x) })).filter((x) => x.r < 9).sort((a, b) => a.r - b.r).map((x) => x.e);
+  const found = HAY.map((x) => ({ e: byName(x) ? { ...x.e, title: nameOf(x.e.id.slice(2)) } : x.e, r: rank(x) })).filter((x) => x.r < 9).sort((a, b) => a.r - b.r).map((x) => x.e);
+  const told = inStories(words).filter((id) => !found.some((e) => e.id === id)).flatMap((id) => { const e = entryAt.get(id); return e === undefined ? [] : [{ ...e, title: FOLLOWS_SAY.found(e.title), short: FOLLOWS_SAY.says(typed.trim()) }]; });
+  return [...found, ...told];
 }

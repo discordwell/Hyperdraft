@@ -39,6 +39,8 @@ const faces = ({ card, way }: Arm): readonly string[] => {
 
 const refused = new WeakMap<Fight, Map<string, Refusal | null>>();
 /** Why not, and what to do instead. */
+/** Whoever lets something be done only so often says that it has been done; its own line is about the turn as a whole (asked for so by the lead, 2026-12-22). */
+const HAD: Readonly<Record<string, string>> = { duellist: "One hand a turn. It has had its one." };
 function refusal(f: Fight, who: string, to: string): Refusal | null {
   const s = state(f), e = new Engine(door.known, s), a = e.hand(who), foe = e.foe(to), can = legal(door.known, s).map((key) => key.split(":"));
   // The first sentence of a ship's own words is the one that says how it is to be had.
@@ -69,7 +71,7 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   // A foe that will not have it, whether it speaks for itself or for another: in its own words.
   if (by !== undefined) for (const g of s.foes) {
     const k = e.kind(g), did: Did = { verb: a === undefined ? "throw" : "grab", hand: by.id, on: a === undefined ? who : to, at: a === undefined ? to : null };
-    if (k.hooks.forbids?.(e, g, k.n, did) === true || (foe !== undefined && (a === undefined ? k.hooks.canHit?.(e, g, k.n, foe) : k.hooks.canGrab?.(e, g, k.n, foe, by)) === false)) return no(said(g.kind));
+    if (k.hooks.forbids?.(e, g, k.n, did) === true || (foe !== undefined && (a === undefined ? k.hooks.canHit?.(e, g, k.n, foe) : k.hooks.canGrab?.(e, g, k.n, foe, by)) === false)) return no(HAD[g.kind] ?? said(g.kind));
   }
   if (a !== undefined && handOf(f, to) !== undefined) return no(rules.tosses(a as unknown as Hand) ? "It throws another hand, if that one is empty." : "Pull it to a ship, a wound or a container.");
   const flies = e.foe(who), under = e.thing(to);

@@ -2,7 +2,7 @@
 
 import { FOES, KINDS } from "../content/foes.ts";
 import { book, tongue } from "../content/game.ts";
-import { ACT_NAMES, NAMES, STOP_NAMES, TITLE } from "../content/names.ts";
+import { ACT_NAMES, NAMES, SIGNAL_NAMES, STOP_NAMES, TITLE } from "../content/names.ts";
 import { ENDINGS, INSIDE, LAST_MEETING, PROVOST, SEAMS } from "../story/seams.ts";
 import type { Say as Said, Scene } from "../story/seams.ts";
 import { BOSSES, HARD, SHIPS } from "../story/ships.ts";
@@ -19,7 +19,7 @@ export const nameOf = (id: string): string => (NAMES as Readonly<Record<string, 
 type ShipTold = { readonly looks: string };
 const shipTold = (id: string): ShipTold | undefined => ({ ...SHIPS, ...HARD, ...BOSSES } as Readonly<Record<string, ShipTold>>)[id];
 const personTold = (id: string): { readonly was: string; readonly habit: string; readonly onHer: string } | undefined => (TOLD as Readonly<Record<string, { readonly was: string; readonly habit: string; readonly onHer: string }>>)[id];
-type TaleTold = { readonly says: readonly string[]; readonly choices: readonly { readonly id: string; readonly label: string; readonly then?: string }[] };
+type TaleTold = { readonly picture: string; readonly says: readonly string[]; readonly choices: readonly { readonly id: string; readonly label: string; readonly then?: string; readonly without?: string }[] };
 /** The last ship's own way is a surprise, and so is whoever stands only beside it. */
 const lastGroup = Object.values(book.groups).find((g) => g.rank === "boss" && g.act === book.numbers.acts);
 const isLast = (id: string): boolean => KINDS[id]?.act === book.numbers.acts ? lastGroup?.foes[0] === id : besideLast(id);
@@ -38,10 +38,12 @@ export function sheetOf(id: string): Sheet {
 /** Foes whose plan calls this one. */
 export const calledBy = (id: string): string[] => Object.keys(FOES).filter((f) => f !== id && sheetOf(f).rounds.some((r) => r.moves.some((m) => m.words.hard.includes(` ${nameOf(id)},`))));
 
+export const signalName = (id: string): string => (SIGNAL_NAMES as Readonly<Record<string, string>>)[id] ?? id;
 export function taleOf(id: string): Tale {
   const told = (TALES as Readonly<Record<string, TaleTold>>)[id];
-  if (told === undefined) return { says: "", later: {}, choices: Object.fromEntries((book.signals[id]?.choices ?? []).map((c) => [c.id, c.id.charAt(0).toUpperCase() + c.id.slice(1)])) };
-  return { says: told.says.join(" "), choices: Object.fromEntries(told.choices.map((c) => [c.id, c.label])), later: Object.fromEntries(told.choices.flatMap((c) => (c.then === undefined ? [] : [[c.id, c.then]]))) };
+  if (told === undefined) return { picture: "", says: "", later: {}, without: {}, choices: Object.fromEntries((book.signals[id]?.choices ?? []).map((c) => [c.id, c.id.charAt(0).toUpperCase() + c.id.slice(1)])) };
+  const each = (of: (c: TaleTold["choices"][number]) => string | undefined): Record<string, string> => Object.fromEntries(told.choices.flatMap((c) => { const line = of(c); return line === undefined ? [] : [[c.id, line]]; }));
+  return { picture: told.picture, says: told.says.join(" "), choices: each((c) => c.label), without: each((c) => c.without), later: each((c) => c.then) };
 }
 /** What somebody was before, what they do all day, and where they are on her; null until the story says. */
 export const wasOf = (id: string): string | null => personTold(id)?.was ?? null;

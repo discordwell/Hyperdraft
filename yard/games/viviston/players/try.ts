@@ -15,6 +15,8 @@ const TABLES: Readonly<Record<string, unknown>> = { CARDS, GROUPS, HELPS, KINDS,
 export function tryOut(json: string): void {
   for (const [path, value] of Object.entries(JSON.parse(json || "{}") as Record<string, unknown>)) {
     const keys = path.split(".");
+    // The engine copies each foe as it is loaded, before this: only what lies in `n` is read again.
+    if (keys[0] === "KINDS" && keys[2] !== "n") throw new Error(`--try: ${path} would change nothing, a foe's ${keys[2]} is read once, as the engine is loaded; only KINDS.<id>.n.<name> can be tried`);
     const last = keys.pop() as string;
     let at: unknown = TABLES;
     for (const k of keys) at = (at as Record<string, unknown> | undefined)?.[k];

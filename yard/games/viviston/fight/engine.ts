@@ -648,7 +648,7 @@ export class Fight implements C {
       if (w) this.trade(first, f.id, w.id);
       else this.release(first, [f.id], "gone");
     } else if (w) this.adrifts(w);
-    const what: Broken = { id: f.id, kind: "foe", of: f.kind, n: worth, rib: f.rib, by, wreck: w?.id ?? null, pull: f.pull, most: f.most };
+    const what: Broken = { id: f.id, kind: "foe", of: f.kind, n: worth, rib: f.rib, by, wreck: w?.id ?? null, pull: f.pull, most: f.most, hands: hs.length };
     this.broken(hs, what);
     this.foeCall(f, "broke", what);
   }
@@ -1197,7 +1197,7 @@ export class Fight implements C {
         if (y) this.vanish(y);
       }
     });
-    if (was && spentAt !== null) this.broken(hs, { id, kind: was.kind, of: was.of, n: 0, rib: was.rib, by: spentAt, wreck: null, pull: 0, most: 0 });
+    if (was && spentAt !== null) this.broken(hs, { id, kind: was.kind, of: was.of, n: 0, rib: was.rib, by: spentAt, wreck: null, pull: 0, most: 0, hands: hs.length });
     done({ to: at, did, left, hit: way.map((w) => w.to) });
   }
   /** How many times over the next throw at a foe hurts it. That throw uses it up. */
@@ -1271,7 +1271,7 @@ export class Fight implements C {
     const { rib, kind, of } = x;
     this.fell(x);
     this.vanish(x);
-    this.broken(hs, { id: x.id, kind, of, n: Math.max(0, x.n), rib, by, wreck: null, pull: 0, most: 0 });
+    this.broken(hs, { id: x.id, kind, of, n: Math.max(0, x.n), rib, by, wreck: null, pull: 0, most: 0, hands: hs.length });
   }
   remove(x: SeenThing): void {
     if (this.s.things.includes(x as Thing)) this.vanish(x as Thing);
@@ -1924,7 +1924,7 @@ export class Fight implements C {
       } else this.vanish(x);
       this.hurt(g, Math.min(n, g.hull) * this.wide(g), x.id);
       if (left > 0) this.adrifts(x);
-      else this.broken(NONE, { id: x.id, kind: x.kind, of: x.of, n: 0, rib: null, by: g.id, wreck: null, pull: 0, most: 0 });
+      else this.broken(NONE, { id: x.id, kind: x.kind, of: x.of, n: 0, rib: null, by: g.id, wreck: null, pull: 0, most: 0, hands: 0 });
     }
     if (this.unseen()) return;
     for (const f of s.foes.slice()) {

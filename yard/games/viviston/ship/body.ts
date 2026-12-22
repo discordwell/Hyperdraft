@@ -43,6 +43,9 @@ export class Body {
   private readonly taken: readonly Taken[];
   /** the bays that hold a crate: nothing grows over those */
   readonly full: readonly boolean[];
+  /** how far the mouth she ends with has opened; past a little of it, the bone of her skull lies bare over the brow */
+  get gape(): number { return smooth(0.2, 0.9, this.head); }
+  get skull(): boolean { return this.gape > 0.12; }
   constructor(g: number, head: number, taken: readonly Taken[], racks: readonly Rack[]) { this.g = g; this.head = head; this.taken = taken; this.full = Array.from({ length: BAYS }, (_, i) => racks.some((r) => r.slot >> 1 === i)); }
   /** how much a crate at x keeps clear, 0..1 */
   clear(x: number): number { const b = (FORE - x) / PITCH; let c = 0; for (let i = 0; i < BAYS; i++) if (this.full[i]) c = Math.max(c, smooth(0.95, 0.55, Math.abs(b - i - 0.5))); return c; }
@@ -166,8 +169,8 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], racks: readonly Ra
   }
 
   // ---- the head: a long shut mouth that will not always be shut
-  const open = smooth(0.2, 0.9, hd), hinge = nose - lerp(3.1, 4.4, hd);
-  if (open > 0.12) jaws(S, B, open, nose, hinge);
+  const open = B.gape, hinge = nose - lerp(3.1, 4.4, hd);
+  if (B.skull) jaws(S, B, open, nose, hinge);
   if (hd > 0.5) crown(S, B, smooth(0.42, 1, hd), hinge);
   if (hd > 0.25) lamps(S, B, smooth(0.2, 1, hd), end);
   for (const s of both) {
@@ -289,7 +292,7 @@ function jaws(S: Sculpt, B: Body, open: number, nose: number, hinge: number): vo
   for (let x = hinge - 0.4; x < nose; x += 0.4) { const t = smooth(hinge - 0.4, hinge + 1.2, x); M.push([x, mid(x) + B.up(x) * lerp(0.75, 0.5, t), 0, B.up(x) * lerp(0.2, 0.56, t), B.up(x) * lerp(0.15, 0.3, t), B.wide(x) * lerp(0.6, 1.03, t)]); }
   const crown = smooth(0.12, 0.5, open), F: Station[] = M.map((m): Station => [m[0], m[1] - 0.12 * (1 - crown), 0, m[3], m[4], m[5] * lerp(0.9, 1, crown)]);
   F.push([nose - 0.02, mid(nose) + 0.02, 0, 0.07, 0.07, 0.05]);
-  if (open > 0.12) S.loft(F, { k: 0.12, is: 'bone', layer: LAYER.INNER });
+  if (B.skull) S.loft(F, { k: 0.12, is: 'bone', layer: LAYER.INNER });
   for (const s of [1, -1]) {
     const a = B.at(hinge - 0.1, 1.85 * s, 0.94), tip: V3 = [nose + lerp(-0.35, 0.12, open), mid(nose) - lerp(0.22, 0.42, open) - drop, 0.03 * s], m1: V3 = [hinge + 1.5, a[1] - 0.62 * open - 0.1, 0.95 * s], m2: V3 = [hinge + 3.3, mid(nose - 1) - 0.72 - drop, 0.55 * s];
     S.tube([a, m1, m2, tip], [0.3, 0.24, 0.17, 0.03], { k: 0.16, is: 'bone', layer: LAYER.INNER, flat: 1.4, blade: [0, 0, 1], fine: 7 });

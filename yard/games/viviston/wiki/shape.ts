@@ -39,9 +39,13 @@ export type Sheet = {
 
 /** A signal in words. */
 export type Tale = {
+  /** What is seen, in words. */
+  readonly picture: string;
   readonly says: string;
   readonly choices: Readonly<Record<string, string>>;
-  /** What a choice turns out to do later, by the choice: a surprise, and shut until it is asked for. */
+  /** What a choice is called once somebody has gone home, where that is something else. */
+  readonly without: Readonly<Record<string, string>>;
+  /** What the game says after a choice. */
   readonly later: Readonly<Record<string, string>>;
 };
 

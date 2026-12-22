@@ -94,8 +94,10 @@ export function toneOf(parts: readonly Part[]): number {
   let w = 0;
   for (const p of parts) if (!isCrate(p) && !isWay(p)) w += (p.size ?? 1) * (1 + 0.3 * (p.level ?? 0)) * (p.kind === 'arm' ? 0.15 : (p.size ?? 1) < 0.9 ? 0.12 : 1);
   const took = 1 - Math.exp(-((w / 16.5) ** 2)), way = parts.find(isWay);
-  // what she took changes her, and so does the way itself: nobody comes to the end of it as she set out
-  return way === undefined ? took : Math.min(1, 0.76 * Math.max(0, way.size ?? 0) ** 1.6 + 0.36 * took);
+  if (way === undefined) return took;
+  // what she took changes her, and so does the way itself: nobody comes to the end of it as she set out, and who arrives has her last shape
+  const far = Math.max(0, way.size ?? 0);
+  return Math.min(1, 0.64 * far ** 1.3 + 0.4 * took + 1.2 * Math.max(0, far - 0.9));
 }
 export const STEPS = 14;
 export const stepOf = (tone: number) => Math.round(tone * STEPS) / STEPS;
@@ -158,7 +160,7 @@ export function plan(all: readonly Part[], seed: number, memory: Map<string, rea
     if (isCrate(part)) { const c = crates.find((k) => k.part === index), q = c?.c ?? F.o; return { part, index, at, around, frame: { ...F, n: [0, 0, 1] as V3 }, root: q, bay: true, mid: q, reach: 0.55, seen: q, wide: 0.6, tip: q, long: 1, metal: false, cloud: [-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [-1, 1].map((d): V3 => [q[0] + a * 0.55, q[1] + b * 0.38, q[2] + d * 0.4]))) }; }
     S.part = index; S.palm = null;
     const p = (f: number, n: number, s: number) => inFrame(F, f, n, s);
-    const G: Grow = { S, F, r, level: part.level ?? 0, p, d: (f, n, s) => [F.f[0] * f + F.n[0] * n + F.s[0] * s, F.f[1] * f + F.n[1] * n + F.s[1] * s, F.f[2] * f + F.n[2] * n + F.s[2] * s], hang: (a, down) => add(a, [0, -down, 0]), z: F.z, g: shape,
+    const G: Grow = { S, F, r, level: part.level ?? 0, p, d: (f, n, s) => [F.f[0] * f + F.n[0] * n + F.s[0] * s, F.f[1] * f + F.n[1] * n + F.s[1] * s, F.f[2] * f + F.n[2] * n + F.s[2] * s], hang: (a, down) => add(a, [0, -down, 0]), z: F.z, g: shape, skull: body.skull,
       on: (dx, phi, r = 1) => body.at(F.o[0] + dx, phi, r), phi: bay === null ? (around * Math.PI) / 2 : 1.35, bay: bay !== null && out === undefined };
     S.seat = { o: F.o, n: F.n, z: F.z };
     const from = S.forms.length, soup = S.threads.n, skins = S.sheets.n;

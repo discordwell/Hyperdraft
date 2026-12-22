@@ -85,6 +85,8 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
     case "gun": s.fires(id, at(e.to ?? ""), n); beam(at(id), at(e.to ?? ""), "#ffe6a3"); break;
     case "act": if (e.act === "graze" && foe !== undefined) { const a = at(foe.id), b = { x: a.x + (s.rib(2).x - a.x) * 0.25, y: s.rib(2).y - 150 * z }; s.add({ k: "beam", a, b, n: 1, color: "#ffb3a5", from: now, life: 0.26 }); } break;
     case "won": s.homeward(); break;
+    // A light of Viviston goes out: the row at the top shows it now, and not when the turn is over.
+    case "dark": if (e.left !== undefined) v.lights = e.left; break;
     case "city": beam(s.window, at(e.to ?? ""), "#ffe6a3"); break;
     case "blast": { const p = at(id); bits(p, "#ffb27a", 40); s.add({ k: "ring", x: p.x, y: p.y, r: 220 * z, color: "#ffb27a", from: now, life: 0.5 }); s.jolt(1); break; }
     case "block": case "blank": case "wound": {

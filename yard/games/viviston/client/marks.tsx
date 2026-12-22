@@ -138,6 +138,8 @@ export function WreckShape({ id, n, w, h }: { readonly id: string; readonly n: n
 const HEAD: Readonly<Record<string, readonly [x: number, y: number, wide: number]>> = {
   abernathys: [0.6, 0.58, 0.8], agnieszka: [0.52, 0.32, 0.64], bashir: [0.5, 0.25, 0.62], colin: [0.57, 0.36, 0.66], esperanza: [0.49, 0.19, 0.46], fatoumata: [0.5, 0.41, 0.44],
   keepDry: [0.49, 0.2, 0.36], lucian: [0.52, 0.28, 0.6], luis: [0.505, 0.31, 0.62], lunt: [0.54, 0.37, 0.74], ngaire: [0.51, 0.2, 0.46], pim: [0.535, 0.145, 0.38],
+  bernadette: [0.34, 0.13, 0.42], obuya: [0.43, 0.22, 0.52], usher: [0.48, 0.1, 0.34], wilf: [0.5, 0.2, 0.44], maud: [0.5, 0.14, 0.38], petty: [0.49, 0.27, 0.62], sunny: [0.49, 0.3, 0.7],
+  junho: [0.5, 0.74, 0.44], wiebke: [0.485, 0.19, 0.5], norm: [0.48, 0.35, 0.8], adeyemi: [0.42, 0.23, 0.5], ifeoma: [0.47, 0.23, 0.54], provost: [0.49, 0.22, 0.52],
   sixtieth: [0.5, 0.2, 0.5], szabo: [0.49, 0.18, 0.46], tam: [0.52, 0.39, 0.82], ulla: [0.5, 0.29, 0.6], warden: [0.48, 0.21, 0.5],
 };
 /** Somebody's face, small. */

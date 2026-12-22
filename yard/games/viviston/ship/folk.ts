@@ -10,8 +10,8 @@ import { BLACK, BRASS, LIGHT, MIRROR, MOSS, STEEL, WHITE } from './tools.ts';
 /** 0..1 along her for a place in the world */
 const along = (x: number) => (8.3 - x) / 16.4;
 
-/** What Lucian Abbey paints on her bow: he puts back all three O's. */
-const HER_NAME = 'GOOD HOPE';
+/** What Lucian Abbey paints on her bow: he puts back all three O's. Her name, settled 2026-12-22. When the skull lies over the second word, the first stands whole and nothing is left of the other. */
+const HER_NAME = 'GOOD HOPE', LATE = 'GOOD     ';
 
 export const FOLK: Readonly<Record<string, Thing>> = {
   // a wide open throat on top, just behind the bow
@@ -59,7 +59,7 @@ export const FOLK: Readonly<Record<string, Thing>> = {
   // netting between the ribs, with knots in it the size of doors
   ngaire: { look: (g) => ({ c: g.on(0.4, 1.1), r: 1.25, cut: true }), at: [along(-1.6), 0.55], draw: (t, g) => { const x0 = FORE - PITCH * 3 - 0.05, w = PITCH * 3, P = (u: number, v: number): V3 => g.on(x0 - w * u - g.F.o[0], lerp(0.74, 1.46, v) + 0.03 * Math.sin(u * 9), 1.1 + 0.03 * Math.sin(v * 3.1)), n = 9, m = 3; for (let i = -m; i <= n; i++) for (const e of [1, -1]) { const Q: V3[] = []; for (let k = 0; k <= m; k++) { const a = (e > 0 ? i + k : i + m - k) / n; if (a < -0.001 || a > 1.001) continue; Q.push(P(a, k / m)); } if (Q.length > 1) g.S.thread(Q, Q.map(() => 0.024), { is: 'tendon', sides: 5, fine: 3, u0: 0.05, u1: 0.05 }); } for (let i = 0; i <= n; i++) for (let k = 0; k <= m; k++) if ((i + k) % 1 === 0) g.S.sac(P(i / n, k / m), [1, 0, 0], [0, 1, 0], 0.06, 0.055, 0.05, { is: 'tendon', k: 0.02, own: 1 }); for (const [u, v] of [[0.3, 0.5], [0.75, 0.6]] as const) { const c = P(u, v); g.S.tube([add(c, [-0.13, 0.05, 0.02]), add(c, [0, -0.09, 0.07]), add(c, [0.12, 0.06, 0.04]), add(c, [-0.02, 0.1, 0.08]), add(c, [-0.06, -0.12, 0.04])], [0.055, 0.06, 0.06, 0.06, 0.05], { is: 'tendon', k: 0.01, fine: 5 }); } void t; } },
   // her name on the bow in fresh white
-  lucian: { look: (g) => ({ c: g.on(0, 0.98), r: 1.5, cut: true }), at: [along(7.2), 0.95], draw: (t, g) => { t.paint(HER_NAME, (u, v) => g.on(u * 0.37, 0.98 - v * 0.29, 1.022 + Math.max(0, -u) * 0.022), 0.028); } },
+  lucian: { look: (g) => ({ c: g.on(0, 0.98), r: 1.5, cut: true }), at: [along(7.2), 0.95], draw: (t, g) => { t.paint(g.skull ? LATE : HER_NAME, (u, v) => g.on(u * 0.37, 0.98 - v * 0.29, (g.skull ? 1.04 : 1.022) + Math.max(0, -u) * 0.022), 0.028); } },
   // a bulge behind the pump
   fatoumata: { at: [along(-5.0), 1.35], draw: (t) => { t.sac([0, 0.0, 0], 0.95, 0.55, 0.62, { k: 0.35 }); t.sac([0.2, 0.1, 0.1], 0.5, 0.5, 0.4, { k: 0.3 }); for (let i = 0; i < 4; i++) t.tube([[-0.8 + 0.2 * i, 0.1, -0.5 + 0.1 * i], [-0.2 + 0.1 * i, 0.55, -0.2 + 0.12 * i], [0.6, 0.35, 0.0 + 0.12 * i]], [0.015, 0.03, 0.012], { is: 'raw', k: 0.05, fine: 4 }); } },
   // a round black shield over the middle rib: we've put a door behind it

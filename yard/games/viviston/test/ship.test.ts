@@ -7,7 +7,7 @@ import { CARDS } from "../content/cards.ts";
 import { PEOPLE } from "../content/people.ts";
 import { FOLK } from "../ship/folk.ts";
 import { MODELS } from "../ship/kinds.ts";
-import { another, blocks, lifted, paintOf, plan, toneOf } from "../ship/plan.ts";
+import { another, blocks, lifted, paintOf, plan, stepOf, toneOf } from "../ship/plan.ts";
 import { THINGS } from "../ship/things.ts";
 import { Yard } from "../ship/yard.ts";
 
@@ -51,6 +51,10 @@ describe("the ship", () => {
     expect(toneOf([a, way(0.1)])).toBeLessThan(toneOf([a, way(0.6)]));
     expect(toneOf([a, way(0.6)])).toBeLessThan(toneOf([a, way(1)]));
     expect(plan([way(0.5), a], 1, new Map(), true).placed.map((q) => q.part.id)).toEqual(["a"]);
+    // eleven things joined her, as in the middle one of many runs that were won: she arrives in her last shape, and not before the last fight
+    const run = Array.from({ length: 11 }, (_, i) => ({ id: `c${i}`, kind: "gland", size: 1.2, level: i % 2 }));
+    expect(stepOf(toneOf([...run, way(1)]))).toBe(1);
+    expect(stepOf(toneOf([...run, way(0.85)]))).toBeLessThan(0.9);
   });
   // the game is built by loading its modules where there is no page: one that asked for the window as it loaded stopped every build
   it("loads where there is no page", async () => {

@@ -125,30 +125,32 @@ const eats = (c: C, a: Hand, x: number, dead?: string): void => {
   const f = over > 0 && has(a, "secondBreakfast", "metal") ? c.weakest(dead) : undefined;
   if (f) c.hurt(f, over, a);
 };
-/** What the other hands at the table pass her: so much each, not all they squeeze, or she would never bleed again (11 blood a fight for each copy, measured 2026-12-22). */
-const fed = (c: C, a: Hand, each: number, id: string): number => (has(a, "secondBreakfast", "own") ? each * c.holders(id).filter((b) => b.id !== a.id).length : 0);
 export const secondBreakfast = part({
-  id: "secondBreakfast", name: "Second Breakfast", family: "grown", rarity: "uncommon", looks: "maw", grip: 2, places: 1, n: { each: 1 },
+  id: "secondBreakfast", name: "Second Breakfast", family: "grown", rarity: "uncommon", looks: "maw", grip: 2, places: 1, n: { each: 2 },
   text: "What it squeezes off a foe or a thing is blood.",
   job: "eats in the middle of a fight, and eats the pay",
   on: {
-    work: (c, a, n, id, g) => {
+    work: (c, a, _n, id, g) => {
       const x = c.thing(id);
       if (c.foe(id)) c.memo(a, "share", g);
       if (!x) return;
-      const bite = Math.min(x.n, g + fed(c, a, n.each, id));
+      const bite = Math.min(x.n, g);
       c.grow(x, -bite, a.id);
       eats(c, a, bite);
     },
     // The squeeze of all hands is one hurt: her share is what this one put in, and no more than came off.
-    hurtHeld: (c, a, n, f, x, by) => {
+    hurtHeld: (c, a, _n, f, x, by) => {
       if (by !== "hands") return;
-      const bite = Math.min(took(f, x), num(a.memo["share"]) + fed(c, a, n.each, f.id));
+      const bite = Math.min(took(f, x), num(a.memo["share"]));
       c.memo(a, "share", 0);
       if (bite > 0) eats(c, a, bite, f.hull <= 0 ? f.id : undefined);
     },
   },
-  own: { name: "Family Style", grip: 2, text: "Every other hand on the same thing feeds her {each}, too." },
+  // As the foe breaks and not every turn: that was 5 to 6 blood a fight for one copy, twice what any other way gave (2026-12-22).
+  own: {
+    name: "Family Style", grip: 2, text: "When the foe it holds breaks, every other hand on it feeds her {each}.",
+    on: { broke: (c, a, n, what) => { if (what.kind === "foe") eats(c, a, n.each * (what.hands - 1)); } },
+  },
   metal: { name: "Fit to Burst", grip: 3, text: "What is too much for her hurts the weakest foe." },
 });
 
@@ -217,7 +219,7 @@ export const idleHands = part({
 /** How often it has doubled: the ends of turns on this foe, and what it brought from the one before. */
 const coils = (a: Hand): number => num(a.memo["coils"]) + a.turns;
 export const boa = part({
-  id: "boa", name: "Boa", family: "grown", rarity: "uncommon", looks: "spine", grip: 5, places: 2, n: { x: 2, most: 8, all: 2 },
+  id: "boa", name: "Boa", family: "grown", rarity: "uncommon", looks: "spine", grip: 4, places: 2, n: { x: 2, most: 4, all: 2 },
   text: "Each turn on the same foe doubles its squeeze, up to {most:times} its grip. That counts for catching, too.",
   job: "pays for not moving",
   on: {
@@ -232,7 +234,7 @@ export const boa = part({
     },
   },
   own: {
-    name: "Still Hungry", grip: 7, text: "When that foe breaks, the doubling goes on with the next.",
+    name: "Still Hungry", grip: 6, text: "When that foe breaks, the doubling goes on with the next.",
     on: {
       broke: (c, a, _n, what) => { if (what.kind === "foe") c.memo(a, "coils", num(a.memo["next"])); },
       canAlso: (c, a, _n, id) => a.memo["coils"] !== undefined && c.foe(id) !== undefined && c.thing(a.on)?.kind === "wreck",
@@ -250,7 +252,7 @@ export const boa = part({
     },
   },
   metal: {
-    name: "One Swallow", text: "Instead: squeezes nothing until it lets go. Then all of it at once, {all:times}.",
+    name: "One Swallow", grip: 5, text: "Instead: squeezes nothing until it lets go. Then all of it at once, {all:times}.",
     now: { text: "Lets go now: {sum}.", n: (_c, a, n) => ({ sum: num(a.memo["sum"]) * n.all }) },
     on: {
       letGo: (c, a, n, l) => {
@@ -350,7 +352,7 @@ export const fatLip = part({
     on: { work: (c, a, _n, id) => { const x = c.thing(id); if (x) c.grow(x, c.gripOn(id) - c.power(a), a.id); } },
   },
   // Two, not one (the lead, 2026-12-22).
-  metal: { name: "Split Lip", grip: 5, n: { cost: 2 }, text: "Whoever fired it is hurt by as much." },
+  metal: { name: "Split Lip", grip: 4, n: { cost: 2 }, text: "Whoever fired it is hurt by as much." },
 });
 
 // ---------------------------------------------------------------------------

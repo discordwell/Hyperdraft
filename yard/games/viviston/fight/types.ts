@@ -222,8 +222,8 @@ export type Let = { readonly id: string; readonly why: Why; readonly rib: number
 export type Hit = { readonly id: string; readonly by: string; readonly rib: number; readonly n: number; /** What the thing loses; less than 0: it grows. */ loss: number; /** What goes on into her. */ through: number };
 /** A throw that is done. `act`: she threw it, and not another part's words. `n`: what it weighed. `did`: what it did in all. `left`: what was left of it. */
 export type Throw = { readonly act: boolean; readonly id: string; readonly to: string; readonly n: number; readonly did: number; readonly left: number; readonly kind: ThingKind | "foe" | "hand" | "wound"; readonly hit: readonly string[]; /** A thing, as it was before. */ readonly was: SeenThing | null };
-/** Something that broke. A foe leaves `wreck`. `pull`, `most`: a foe's pull at the end, and its largest shot. */
-export type Broken = { readonly id: string; readonly kind: ThingKind | "foe"; readonly of: string | null; readonly n: number; readonly rib: number | null; readonly by: string; readonly wreck: string | null; readonly pull: number; readonly most: number };
+/** Something that broke. A foe leaves `wreck`. `pull`, `most`: a foe's pull at the end, and its largest shot. `hands`: how many were on it. */
+export type Broken = { readonly id: string; readonly kind: ThingKind | "foe"; readonly of: string | null; readonly n: number; readonly rib: number | null; readonly by: string; readonly wreck: string | null; readonly pull: number; readonly most: number; readonly hands: number };
 /** A moment that a hand lying in the deck or among the spent may answer. */
 export type Stir = { readonly t: "slip"; readonly hand: Hand; readonly id: string } | { readonly t: "letGo"; readonly hand: Hand; readonly l: Let } | { readonly t: "broke"; readonly what: Broken };
 

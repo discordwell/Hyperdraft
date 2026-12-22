@@ -352,7 +352,7 @@ export const coldHands = part({
   text: "Never tires. Never lets go until what it holds is gone.",
   job: "a promise; the place is gone until the thing is",
   on: { tire: () => 0, slip: () => true, canDrop: () => false, throws: () => false },
-  own: { name: "Frozen Solid", grip: 5, text: "No hand on the same thing tires.", on: { tireOther: (c, a, _n, t, b) => (c.held(a).some((id) => c.held(b).includes(id)) ? 0 : t) } },
+  own: { name: "Frozen Solid", grip: 4, text: "No hand on the same thing tires.", on: { tireOther: (c, a, _n, t, b) => (c.held(a).some((id) => c.held(b).includes(id)) ? 0 : t) } },
   metal: {
     name: "Dead Man's Grip", grip: 5, text: "Then it grabs the next foe.",
     on: {

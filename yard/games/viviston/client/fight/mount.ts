@@ -31,10 +31,13 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   };
   const stage = new Stage(host, { ...o, tell, note(what) {
     note.style.visibility = what === null ? "hidden" : "visible";
-    if (what === null) return;
+    if (what === null) return false;
     if (note.textContent !== what.text) note.textContent = what.text;
     const p = stage.beside(what.at, note.offsetWidth, note.offsetHeight);
     note.style.left = `${p.x}px`; note.style.top = `${p.y}px`;
+    // A lesson never lies on a number: it waits until there is room.
+    if (what.shy && !p.clear) note.style.visibility = "hidden";
+    return p.clear || !what.shy;
   } });
   note.addEventListener("click", () => stage.heard());
   const spot = (e: PointerEvent | MouseEvent) => ({ x: e.clientX, y: e.clientY });

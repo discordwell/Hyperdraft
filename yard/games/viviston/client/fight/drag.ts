@@ -48,9 +48,11 @@ export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rul
     case "sit": return "Sits here";
     case "pass": return "Takes it over";
     default: {
-      if (is !== undefined) { const pull = rules.pull(it.state, is); return rules.caught(it.state, is) ? "Catches it" : pull === null ? "Holds" : `Holds: ${rules.gripOn(it.state, is.id)} of ${pull}`; }
+      if (is !== undefined) { const pull = rules.pull(it.state, is); return rules.caught(it.state, is) ? "Catches it" : pull === null ? "Holds the ship" : `Holds: ${rules.gripOn(it.state, is.id)} of ${pull}`; }
       if (m.to !== null && isWound(m.to) && end !== null) { const n = end.events.find((e) => e.t === "bleed" && e.rib === Number(m.to?.[1]))?.n ?? 0; return n > 0 ? `Holds: bleeds ${n}` : "Holds it shut"; }
-      return "Holds";
+      // What it takes hold of, by name: a hand and a ship can lie over each other (asked for so by the lead, 2026-12-22).
+      const thing = m.to === null ? undefined : thingOf(before, m.to), kinds: Readonly<Record<string, string>> = { crate: "the container", wreck: "the wreck", shell: "the shell" };
+      return m.to !== null && handOf(before, m.to) !== undefined ? "Holds the hand" : `Holds ${kinds[thing?.kind ?? ""] ?? "it"}`;
     }
   }
 }

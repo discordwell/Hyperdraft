@@ -4,9 +4,9 @@ import { expect, test } from "vitest";
 import { effect, taken } from "../client/fight/drag.ts";
 import { UNDER, pitch, whole } from "../client/fight/ink.ts";
 import { rules } from "../client/fight/rules.ts";
-import { learnt, line } from "../client/fight/teach.ts";
+import { known, learnt, line, stays } from "../client/fight/teach.ts";
 import { Seats } from "../client/fight/seats.ts";
-import type { Fight, Hand, Move } from "../client/fight/seam.ts";
+import type { Ev, Fight, Hand, Move } from "../client/fight/seam.ts";
 import { moveOf } from "../client/fight/seam.ts";
 import { PARTS } from "../content/cards.ts";
 import { door as makeDoor } from "../fight/door.ts";
@@ -108,6 +108,46 @@ test("a ship that is caught, by whatever means, is no longer said to want its ri
   expect(line(on({}), rules, null)?.text).toBe("Fill the ring to catch it.");
   expect(rules.caught(on({ caught: true }), on({ caught: true }).foes[0]!)).toBe(true);
   expect(line(on({ caught: true }), rules, null)?.text).not.toBe("Fill the ring to catch it.");
+  // One ring has been filled: it is not said of the next ship either.
+  expect(known("half")).toBe(true);
+  expect(line(on({}), rules, null)).toBe(null);
+});
+
+test("a lesson stands by the thing it was said of, for its time, and no longer", () => {
+  const ours = { what: "wreck", at: "t1", text: "Held at the end, it's ours." }, ring = { what: "half", at: "f1", text: "Fill the ring to catch it." };
+  expect(stays({ ...ours, turn: 3 }, ours, 3)).toBe(true);
+  expect(stays({ ...ours, turn: 3 }, ours, 4)).toBe(false);
+  expect(stays({ ...ours, turn: 3 }, { ...ours, at: "t2" }, 3)).toBe(false);
+  expect(stays({ ...ring, turn: 3 }, { ...ring, at: "f2" }, 3)).toBe(false);
+  expect(stays({ ...ring, turn: 3 }, ring, 4)).toBe(true);
+  expect(stays({ ...ring, turn: 3 }, ring, 5)).toBe(false);
+  // Nobody has seen it yet: there was no room for it.
+  expect(stays({ ...ours, turn: null }, ours, 6)).toBe(true);
+});
+
+test("a Duellist that has had its one hand this turn says so, to a hand and to what is thrown", () => {
+  const s = board({ hand: ["palm", "palm", "palm:9"], foes: [{ kind: "duellist" }, { kind: "boom", caught: true }], on: { a2: "f2" }, turn: 3 }), f = (x: object): Fight => x as unknown as Fight;
+  expect(rules.refuses(f(s), "a1", "f1")).toBe(null);
+  const met = f(step(K, s, "grab:a0:f1").state);
+  for (const who of ["a1", "f2"]) expect(rules.refuses(met, who, "f1")?.text).toBe("One hand a turn. It has had its one.");
+});
+
+test("once a hand has done something and another nothing, the end of the turn says what becomes of that one, and only once", () => {
+  const s = board({ hand: ["palm", "palm"], foes: [{ kind: "boom", acts: [] }], turn: 3 }), f = (x: object): Fight => x as unknown as Fight;
+  for (const what of ["half", "caught", "slips"]) learnt(what);
+  expect(line(f(s), rules, null)).toBe(null);
+  const one = step(K, s, "grab:a0:f1").state;
+  expect(line(f(one), rules, null)).toEqual({ what: "idle", at: "end", text: "What does nothing is spent too." });
+  expect((step(K, one, "end").events as readonly Ev[]).some((e) => e.t === "spent" && e.arm === "a1")).toBe(true);
+  expect(line(f(step(K, one, "grab:a1:f1").state), rules, null)).toBe(null);
+  learnt("idle");
+  expect(line(f(one), rules, null)).toBe(null);
+});
+
+test("what a hand takes hold of is named before it is let go: a hand, a ship, a container", () => {
+  const s = board({ hand: ["palm", "palm"], foes: [{ kind: "picket" }], crates: 1, turn: 3 }), f = s as unknown as Fight;
+  const says = (key: string): string => effect(moveOf(key) as Move, f, rules.tries(f, key), null, rules);
+  for (const [to, words] of [["f1", /^(Holds|Catches)/], ["c0", /^Holds the container$/], ["a1", /^Holds the hand$/]] as const) { const key = `grab:a0:${to}`; if (keys(K, s).includes(key)) expect(says(key)).toMatch(words); else expect(to).toBe("a1"); }
 });
 
 test("what is hers is counted as it is paid: a wreck in The Shy One twice", () => {

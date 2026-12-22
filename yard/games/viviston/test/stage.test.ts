@@ -58,7 +58,7 @@ let coming = false;
 function up(w = 1728, h = 934, phone = false): Stage {
   const k = w / 1728;
   const stage = new Made({ append: () => undefined, replaceChildren: () => undefined, querySelector: () => null } as unknown as HTMLElement, {
-    rules, calm: true, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; }, tell: () => undefined, city: null,
+    rules, calm: true, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: () => undefined, city: null,
     her: { place: (id: string) => (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4)) * k, y: 0.58 * h, r: 40 * k } : null), coming: () => coming, under: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [], paint: () => null, lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(w, h, phone ? 34 : 54, phone);
@@ -110,14 +110,14 @@ test("nothing that is read lies on anything else that is read, however many shot
     for (let act = 0; act < 12 && s.over === null; act++) {
       stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s)) });
       if (act === 0) await opens(stage);
-      for (let i = 0; i < 25; i++) frame?.((clock += 60));
+      for (let i = 0; i < 4; i++) frame?.((clock += 400));
       if (seen.incoming.size > 2) many++;
       expect(clashes(), `${w}x${h}, fight ${seed}, act ${act}`).toEqual([]);
       // The same while something is brought to where it can go.
       const pulls = keys(K, s).flatMap((key) => moveOf(key) ?? []).filter((m) => m.to !== null), pull = pulls[roll(Math.max(1, pulls.length))], from = pull === undefined ? null : seen.p(pull.who), to = pull === undefined ? null : stage.spot(pull);
       if (from !== null && to !== null) {
         stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); stage.move(to);
-        for (let i = 0; i < 25; i++) frame?.((clock += 60));
+        for (let i = 0; i < 4; i++) frame?.((clock += 400));
         expect(clashes(), `${w}x${h}, fight ${seed}, act ${act}, ${pull?.key} dragged`).toEqual([]);
         stage.cancel();
       }
@@ -161,6 +161,34 @@ test("a turn that brings fewer hands than she has places says who took them, for
   stage.dispose();
 });
 
+test("an act taken back leaves the board at the fight before it, also when the act before that one was a whole turn", async () => {
+  const stage = up(), at = (s: object): Fight => s as unknown as Fight, page = (s: ReturnType<typeof board>, more: Partial<Shown>): Shown => ({ see: at(s), next: at(s), played: null, clock: () => null, legal: new Set(keys(K, s)), ...more });
+  const first = board({ hand: ["palm", "palm"], foes: ["picket"], wounds: { 2: 5 } }), turn = step(K, first, "end"), second = turn.state, grab = keys(K, second).find((k) => k.startsWith("grab:")) as string, third = step(K, second, grab);
+  const ended = { n: 1, key: "end", events: turn.events as readonly Ev[] }, grabbed = { n: 2, key: grab, events: third.events as readonly Ev[] };
+  stage.show(page(first, {}));
+  await opens(stage);
+  stage.show(page(first, { next: at(second), played: ended, clock: () => 0, legal: new Set() }));
+  frame?.(16);
+  stage.show(page(second, { played: ended }));
+  frame?.(32);
+  stage.show(page(third.state, { played: grabbed }));
+  frame?.(48);
+  // Undo: the fight as it was, and the act played last is the turn again.
+  stage.show(page(second, { played: ended }));
+  for (let i = 4; i < 90; i++) frame?.(i * 16);
+  expect(stage.busy).toBe(false);
+  expect((stage as unknown as { view: Fight }).view.arms.every((a) => a.on === null)).toBe(true);
+  // And the same act, done again, is played like any other; so it is after all has been taken back.
+  stage.show(page(third.state, { played: grabbed }));
+  expect((stage as unknown as { view: Fight }).view.arms.some((a) => a.on !== null)).toBe(true);
+  stage.show(page(first, {}));
+  frame?.(1600);
+  expect(stage.busy).toBe(false);
+  stage.show(page(first, { next: at(second), played: ended, clock: () => 0, legal: new Set() }));
+  expect(stage.busy).toBe(true);
+  stage.dispose();
+});
+
 test("what can stand before a rib is taken anywhere in its column, and a drop that does nothing says why", async () => {
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const caught of [true, false]) {
     const stage = up(w, h, phone), s = board({ hand: ["palm:9", "palm"], foes: [{ kind: "boom", ...(caught ? { caught: true as const } : { pull: 40 }) }, { kind: "boom", acts: [{ t: "shot", n: 8, rib: 3 }] }], on: { a0: "f1" }, turn: 3 });
@@ -189,6 +217,19 @@ test("what can stand before a rib is taken anywhere in its column, and a drop th
   }
 });
 
+test("whom a ship is going for is marked, and two wrecks that drift side by side each keep their own line", async () => {
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+    const stage = up(w, h, phone), s = board({ hand: ["palm:3", "palm:2"], foes: [{ kind: "lightsOutAtNine", acts: [{ t: "snuff", id: "a0" }] }], on: { a0: "f1" }, turn: 3, things: [{ kind: "wreck", of: "boom" }, { kind: "wreck", of: "picket" }] });
+    stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s)) });
+    await opens(stage);
+    for (let i = 1; i < 12; i++) frame?.(i * 60);
+    expect(written.filter((q) => q.s.startsWith("gone in")).length).toBe(2);
+    expect(clashes(), `${w}x${h}`).toEqual([]);
+    expect([...((stage as unknown as { about(v: Fight, id: string): ReadonlySet<string> | null }).about(s as unknown as Fight, "f1") ?? [])]).toContain("a0");
+    stage.dispose();
+  }
+});
+
 test("four hands on one wound, and it is hit again: what it comes to and each number has its own place", async () => {
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const n of [1, 2, 3, 4]) for (const rib of [0, 2, 4]) {
     const stage = up(w, h, phone), on = Object.fromEntries(Array.from({ length: n }, (_, i) => [`a${i}`, `w${rib}`]));
@@ -206,33 +247,8 @@ test("a note stands on no number while there is a place without one", () => {
   const page = { x: 8, y: 40, right: 836, low: 382 }, at = { x: 382, y: 222, r: 34 };
   // Over the thing it is about hangs a shot's number, and to the sides are large shapes.
   const numbers = [{ x: 382, y: 190, r: 14 }], p = beside(at, 187, 28, numbers, [{ x: 420, y: 120, r: 90 }, { x: 230, y: 230, r: 60 }], 8, page);
+  expect(p.clear).toBe(true);
+  // Among nothing but numbers it says that there is no place.
+  expect(beside(at, 187, 28, Array.from({ length: 400 }, (_, i) => ({ x: (i % 20) * 44, y: Math.floor(i / 20) * 20, r: 14 })), [], 8, page).clear).toBe(false);
   for (const q of numbers) expect(Math.hypot(Math.max(p.x - q.x, 0, q.x - p.x - 187), Math.max(p.y - q.y, 0, q.y - p.y - 28))).toBeGreaterThanOrEqual(q.r);
-});
-
-test("an act taken back leaves the board at the fight before it, also when the act before that one was a whole turn", async () => {
-  const stage = up(), at = (s: object): Fight => s as unknown as Fight, page = (s: ReturnType<typeof board>, more: Partial<Shown>): Shown => ({ see: at(s), next: at(s), played: null, clock: () => null, legal: new Set(keys(K, s)), ...more });
-  const first = board({ hand: ["palm", "palm"], foes: ["picket"], wounds: { 2: 5 } }), turn = step(K, first, "end"), second = turn.state, grab = keys(K, second).find((k) => k.startsWith("grab:")) as string, third = step(K, second, grab);
-  const ended = { n: 1, key: "end", events: turn.events as readonly Ev[] }, grabbed = { n: 2, key: grab, events: third.events as readonly Ev[] };
-  stage.show(page(first, {}));
-  await opens(stage);
-  stage.show(page(first, { next: at(second), played: ended, clock: () => 0, legal: new Set() }));
-  frame?.(16);
-  stage.show(page(second, { played: ended }));
-  frame?.(32);
-  stage.show(page(third.state, { played: grabbed }));
-  frame?.(48);
-  // Undo: the fight as it was, and the act played last is the turn again.
-  stage.show(page(second, { played: ended }));
-  for (let i = 4; i < 90; i++) frame?.(i * 16);
-  expect(stage.busy).toBe(false);
-  expect((stage as unknown as { view: Fight }).view.arms.every((a) => a.on === null)).toBe(true);
-  // And the same act, done again, is played like any other; so it is after all has been taken back.
-  stage.show(page(third.state, { played: grabbed }));
-  expect((stage as unknown as { view: Fight }).view.arms.some((a) => a.on !== null)).toBe(true);
-  stage.show(page(first, {}));
-  frame?.(1600);
-  expect(stage.busy).toBe(false);
-  stage.show(page(first, { next: at(second), played: ended, clock: () => 0, legal: new Set() }));
-  expect(stage.busy).toBe(true);
-  stage.dispose();
 });
