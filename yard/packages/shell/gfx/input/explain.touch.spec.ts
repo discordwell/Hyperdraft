@@ -316,3 +316,40 @@ for (const size of SIZES) {
     });
   });
 }
+
+test.describe("a phone held landscape at 750 by 340, every card a page offers", () => {
+  test.use({ viewport: { width: 750, height: 340 } });
+
+  // Regression (LN528, 2026-12-22): every upgrade stood at 96 by 134 on a phone, and the last lines of one game's longer
+  // cards, a third of them, were cut off inside the face with no way to read them.
+  test("a held card's better card is read whole: its words stand inside its face", async ({ page, browserName }) => {
+    test.skip(!UPGRADES, "the stub gives no upgrades");
+    test.setTimeout(180_000);
+    await opened(page);
+    const f = await finger(page, browserName);
+    const saves = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((x) => x.save !== null && x.tags.some((t) => t.startsWith("page:")) && !x.tags.some((t) => /^(moment|drawer|intro|names|scene|staging)/.test(t))).map((x) => x.save));
+    const held = new Set<string>();
+    const cut: string[] = [];
+    for (const save of saves) {
+      await page.evaluate((x) => (window as unknown as Win).__yard.loadSave(x), save);
+      await page.evaluate(() => (window as unknown as Win).__yard.settled());
+      for (let i = 0; i < (await page.locator("[data-pick]").count()); i++) {
+        const card = await page.evaluate((n) => {
+          const el = document.querySelectorAll<HTMLElement>("[data-pick]")[n]!;
+          el.scrollIntoView({ block: "center", inline: "center" });
+          const r = (el.querySelector(".card-window") ?? el).getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2, name: `${el.getAttribute("data-card")}${el.getAttribute("data-upgraded") === "true" ? "+" : ""}` };
+        }, i);
+        if (held.has(card.name)) continue;
+        held.add(card.name);
+        await hold(page, f, card);
+        await expect.poll(() => chain(page).then((c) => c.length), { message: card.name }).toBe(1);
+        cut.push(...(await page.evaluate((name) => [...document.querySelectorAll<HTMLElement>('[data-explain] [data-upgrade] [data-words="rules"]')].flatMap((t, n) => (t.scrollHeight > t.clientHeight || t.scrollWidth > t.clientWidth ? [`${name}, upgrade ${n + 1}: ${t.scrollHeight} px of words in ${t.clientHeight}`] : [])), card.name)));
+        await page.keyboard.press("Escape");
+        await expect.poll(() => chain(page).then((c) => c.length)).toBe(0);
+      }
+    }
+    test.skip(held.size === 0, "no scripted frame offers cards");
+    expect(cut).toEqual([]);
+  });
+});
