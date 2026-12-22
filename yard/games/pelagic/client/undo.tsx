@@ -45,7 +45,7 @@ export function undoWords(depth: number, key: string | null, name: string | null
 }
 
 /** The mark of what a fish was sent to do: the sign its place in the water wears (board/skin-paint.ts `sign`). */
-const DID: Readonly<Record<keyof typeof VERB, GlyphName>> = { s: "strike", g: "guard", e: "eat", r: "away", w: "wait" };
+const DID: Readonly<Record<keyof typeof VERB, GlyphName>> = { s: "strike", g: "guard", e: "eat", r: "rise", w: "wait" };
 
 /**
  * What a press takes back, short enough to stand whole on UNDO's face: whose step it was, and for a fish the mark of what

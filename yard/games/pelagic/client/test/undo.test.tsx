@@ -225,7 +225,7 @@ describe("UNDO and the spend step (the undo check, 2026-12-21)", () => {
       const face = undoFace(c.key, name);
       const fish = mechOf(engine.observe(two))!.fall.followers.find((f) => f.id === id)!.name;
       expect(face.who).toBe(fish);
-      expect(face.did).toBe({ s: "strike", g: "guard", e: "eat", r: "away", w: "wait" }[c.order.kind]);
+      expect(face.did).toBe({ s: "strike", g: "guard", e: "eat", r: "rise", w: "wait" }[c.order.kind]);
       did.add(face.did!);
     }
     expect(did.size).toBeGreaterThan(1);

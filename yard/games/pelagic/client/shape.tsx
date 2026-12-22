@@ -555,11 +555,11 @@ export const GLYPHS = [
   // mana and the bar
   "glow", "drift", "heat", "generic", "source", "health", "catch", "keepsake", "depth", "gang", "map",
   // orders (3.1) and the round
-  "strike", "guard", "eat", "tend", "wait", "fall", "ink", "dies",
-  // the hunt's intents and marks (3.2 step 3)
-  "call", "grow", "through", "beckon", "gape", "twice", "at-glow", "hidden",
-  // statuses (8.4)
-  "new", "tapped", "grown", "dazzled", "grabbed", "glowing", "inked", "away",
+  "strike", "guard", "eat", "act", "rise", "wait", "fall", "ink", "dies",
+  // the hunt's intents and marks (3.2 step 3), and the hunter's three stages
+  "call", "grow", "through", "beckon", "gape", "hidden", "circles", "hunts", "frenzies",
+  // how a creature stands, and her stones
+  "new", "tapped", "grown", "stung", "dazzled", "stones",
   // the map's stops
   ...STOP_KINDS.map((k) => `stop-${k}` as const),
 ] as const;
