@@ -15,7 +15,7 @@ import { fetchHulls, hullOf } from './scene/hulls';
 import { Berths, lightEdge, measure, type Berth, type Metrics } from './scene/layout';
 import { clamp, mix, type XY } from './scene/maths';
 import { Stage, type Held, type Pose, type View } from './scene/stage';
-import { Chart, Eye, Fathoms, Guard, Plate, Price, To, Wreck } from './signs';
+import { Chart, Eye, Guard, Loss, Plate, Price, To, Wreck } from './signs';
 
 type P = Play<DepthsBoard>;
 type Move = P['table']['moves'][number];
@@ -90,7 +90,7 @@ const covers = (a: { x: number; y: number; w: number; h: number }, b: typeof a) 
 /** Open water for the numbers of a shot from `a` to `b`: beside its line, and off the plates of every boat. */
 function beside(stage: Stage, boats: Berth[], m: Metrics, a: XY, b: XY, was: React.MutableRefObject<number>): XY {
   const s = m.phone ? 42 : 63;
-  const box = { w: s * 3.1, h: s * 1.05 };
+  const box = { w: s * 3.1, h: s * 1.35 };
   const taken = boats.flatMap((o) => {
     const c = stage.where(o.id);
     return c && o.seen !== 'dark' ? [{ x: c.x, y: c.y + clamp(o.high * 0.31, m.phone ? 17 : 26, m.pitch * 0.47) - 4, w: Math.min(o.long * 0.8, s * 3.4), h: s * 0.95 }] : [];
@@ -270,8 +270,6 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
 
 /** What there is to do, in a few words by the button, where it is not plain. */
 const Hint = ({ children }: { children: ReactNode }) => (children ? <p className="dp-hint" role="status">{children}</p> : null);
-
-const Loss = ({ n }: { n: number }) => <span className="dp-loss" title={`${n} less: 1 for each depth between them`}>−{n}<Fathoms /></span>;
 
 /** Something that is carried along by the water. */
 function Rider({ stage, of, at, className = '', children }: { stage: React.RefObject<Stage>; of: string; at: (s: Stage) => { x: number; y: number } | null; className?: string; children: ReactNode }) {
