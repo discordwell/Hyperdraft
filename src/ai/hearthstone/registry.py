@@ -81,7 +81,6 @@ def deal(seed: int, deck_a: str, deck_b: str) -> Game:
     a, b = served()[deck_a], served()[deck_b]
     if a.variant != b.variant:
         raise ValueError(f"{deck_a} ({a.variant}) and {deck_b} ({b.variant}) are not served against each other")
-    random.seed(seed)
     game = Game(mode="hearthstone")
     game.state.rng_seed = seed
     seats = [game.add_player("P1", life=30), game.add_player("P2", life=30)]
@@ -157,6 +156,8 @@ def build_match(seed: int, deck_a: str, deck_b: str, bot_a: Any, bot_b: Any) -> 
 
 
 def play(match: Match, caps: Caps, meter: Meter) -> Played:
+    if any(_is_legacy(bot) for bot in match.bots.values()):
+        random.seed(match.game.state.rng_seed)  # the old bots draw from the process's own generator
     if all(_is_legacy(bot) for bot in match.bots.values()):
         return asyncio.run(_play_legacy(match, caps, meter))
     return _play_port(match, caps, meter)

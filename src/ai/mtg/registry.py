@@ -80,7 +80,6 @@ def deal(seed: int, deck_a: str, deck_b: str) -> Game:
     from src.cards import ALL_CARDS
     from src.decks.deck import load_deck
 
-    random.seed(seed)
     game = Game()
     seats = [game.add_player("P1"), game.add_player("P2")]
     for player, deck in zip(seats, (deck_a, deck_b)):
@@ -181,6 +180,8 @@ def build_match(seed: int, deck_a: str, deck_b: str, bot_a: Any, bot_b: Any) -> 
 
 
 def play(match: Match, caps: Caps, meter: Meter) -> Played:
+    if any(hasattr(bot, "get_action") for bot in match.bots.values()):
+        random.seed(match.game.state.rng_seed)  # the old bots draw from the process's own generator
     if all(hasattr(bot, "get_action") for bot in match.bots.values()):
         return asyncio.run(_play_legacy(match, caps, meter))
     return _play_port(match, caps, meter)
