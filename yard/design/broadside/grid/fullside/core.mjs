@@ -160,7 +160,8 @@ export function lay(s, i, S, g, x) {
     if (s.guns[S][g] || s.open[S + g] || s.parts[g] === 'deck') return false
     s.guns[S][g] = { card, ready: s.parts[g] === 'magazine', holds: C.holds ?? 1, waited: 0 }; say({ t: 'use', id: card })
   }
-  s.hand.splice(i, 1); if (!free) s.orders--
+  if (free > 1) s.hand[i] = { ...s.hand[i], free: free - 1 }; else s.hand.splice(i, 1)
+  if (!free) s.orders--
   return true
 }
 
@@ -174,7 +175,7 @@ const SMALL = ['barge', 'fighters', 'bombers']
 export const away = (s) => s.out.filter((c) => SMALL.includes(c)).length + s.pieces.reduce((n, p) => n + (p.kind === 'barge') + !!p.fighters + !!p.bombers, 0)
 /** All of them come back to the hand, and cost no order this turn. (Counted 2026-12-22: orders are scarce here and cards are not. When each still cost one, the card did nothing for The Boats.) */
 function callHome(s) {
-  const back = (id) => s.hand.push({ uid: `${s.turn}h${s.next++}`, id, free: 1 })
+  const back = (id) => { const c = s.hand.find((q) => q.id === id && q.free); if (c) s.hand[s.hand.indexOf(c)] = { ...c, free: c.free + 1 }; else s.hand.push({ uid: `${s.turn}h${s.next++}`, id, free: 1 }) } // one card for all of a kind: ten cards in a hand cannot be read
   for (const p of s.pieces.slice()) {
     if (p.kind === 'barge') { s.pieces = s.pieces.filter((q) => q !== p); say({ t: 'gone', id: name(p), at: at(s, p), why: 'home' }); back('barge') }
     if (p.fighters) { p.fighters = 0; back('fighters') }
@@ -353,7 +354,7 @@ export function end(s) {
   won(s)
   s.turn++
   if (s.over) return s
-  s.open = {}; s.orders = RULES.orders; s.pile.push(...s.hand.map((c) => c.id)); s.hand = s.back.map((id, i) => ({ uid: `${s.turn}b${i}`, id })); s.back = []
+  s.open = {}; s.orders = RULES.orders; s.pile.push(...s.hand.flatMap((c) => Array(c.free ?? 1).fill(c.id))); s.hand = s.back.map((id, i) => ({ uid: `${s.turn}b${i}`, id })); s.back = []
   plans(s); draw(s, RULES.hand)
   return s
 }
