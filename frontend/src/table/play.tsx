@@ -373,12 +373,15 @@ export function PlayProvider({ game, table, children, strip, over }: {
     return (from !== null && Math.hypot(x - from.x, y - from.y) < AWAY[ofHand ? 'hand' : 'table']) || under?.dataset.thing === held.source;
   }, []);
   /** On a card that stands lifted or under it, down to the hand it came from: a second quick tap falls there while it still
-   * rises. */
+   * rises. Over the place it was taken from too: what is shown of the move can push the hand along, and the card slides
+   * out from under the finger. */
   const beneath = useCallback((x: number, y: number): boolean => {
     const { hold: held, inHand: ofHand, by: grip } = live.current;
     if (!held?.source || !ofHand || grip === 'drag') return false;
-    const card = el(thing(held.source))?.getBoundingClientRect(), hand = el('hand')?.getBoundingClientRect();
-    return !!card && !!hand && x >= card.left && x <= card.right && y >= card.top && y < hand.top;
+    const card = el(thing(held.source))?.getBoundingClientRect(); // where the hand begins is not asked: a board that draws its own does not say
+    if (!card || y < card.top) return false;
+    const from = taken.current?.x ?? card.left, half = card.width / 2;
+    return x >= Math.min(card.left, from - half) && x <= Math.max(card.right, from + half);
   }, [el]);
   /** There, or over the hand or its buttons ("Put back"): only what is lit under the point itself counts there, and let go
    * anywhere else there it is put back. A board marks with `data-hand` where else that is so: a hand it draws itself, one's own
