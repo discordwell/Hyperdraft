@@ -1070,7 +1070,7 @@ export class Store {
     // the stage says (stage/reach.ts).
     // Rule 186: the step that ends an act holds the next act's day 1 behind the seam. Its events fold at once (the seam
     // plays from what they said), and the seam plays from the boss's close to the office.
-    const plan = r.after.screen.view === "board" ? seamPlanOf(r.replay.events, this.session?.told()?.scene != null, r.before, r.after.run.maxHp) : null;
+    const plan = r.after.screen.view === "board" ? seamPlanOf(r.replay.events, this.session?.closeSays() ?? false, r.before, r.after.run.maxHp) : null;
     if (plan !== null) {
       this.timeline.play(r.replay);
       this.timeline.finish();

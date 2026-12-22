@@ -57,7 +57,7 @@ function useExhibits(flags: readonly string[]): readonly { readonly id: string; 
   });
 }
 
-function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
+export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
   const head = useReceiptHead(r.caseName);
   const exhibits = useExhibits(r.flags ?? []);
