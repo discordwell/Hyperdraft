@@ -30,9 +30,12 @@ export function formDrawPile(es: EncSim): void {
   const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, 1), deckCards(es.run).flatMap((c) => (out.has(c.uid) ? [] : [c.uid])));
   es.enc.shuffles = 1;
   piles.window = [];
-  piles.unseen = order;
-  es.log.emit({ e: "shuffled", from: "deck", order: [...order] });
+  piles.unseen = order.slice(0, dealtOf(es) ?? order.length);
+  es.log.emit({ e: "shuffled", from: "deck", order: [...piles.unseen] });
 }
+
+/** How many cards of the deck the case plays with (content CaseDef.dealt), or undefined for all of it. */
+const dealtOf = (es: EncSim): number | undefined => es.game.content.cases[es.enc.caseId]?.dealt;
 
 /**
  * Where a case plays with the coming cards face up (content CaseDef.faceUp), turns up as many as are short of it: at the
@@ -121,7 +124,7 @@ export function shuffleDiscardIntoDraw(es: EncSim): void {
   const out = es.enc.turnState.out ?? [];
   const kept = piles.discard.filter((uid) => out.includes(uid));
   const taken = kept.length === 0 ? piles.discard : piles.discard.filter((uid) => !out.includes(uid));
-  if (taken.length === 0) return;
+  if (taken.length === 0 || dealtOf(es) !== undefined) return;
   const n = es.enc.shuffles + 1;
   const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, n), taken);
   es.enc.shuffles = n;

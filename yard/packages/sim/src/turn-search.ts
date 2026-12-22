@@ -650,7 +650,7 @@ function killCanWin(es: EncSim): boolean {
   const open = openBeatIndex(enc.progress.beats);
   const left = enc.progress.beats.flatMap((b, i) => b.steps.filter((s) => !s.filled).map((s) => ({ s, i })));
   if (left.length > 0 && left.every(({ s, i }) => i === open && s.def.goals.some((g) => g.goal === "defeat"))) return true;
-  return enc.tier === "normal" && enc.waves.every((w) => w.came > 0);
+  return enc.tier === "normal" && es.game.content.cases[enc.caseId]?.shut !== true && enc.waves.every((w) => w.came > 0);
 }
 
 /**

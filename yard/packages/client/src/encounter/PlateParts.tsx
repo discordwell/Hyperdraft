@@ -100,7 +100,7 @@ function StatusPart(props: { readonly status: (typeof STATUSES)[number]; readonl
 function TraitPart(props: { readonly trait: TraitView; readonly u: number; readonly reduced: boolean }) {
   const t = props.trait;
   const tip = useTip({ title: t.name, line: t.says }, { reduced: props.reduced });
-  return <TraitChip id={t.id} label={`${t.name}. ${t.says}`} scale={props.u} attrs={tip} />;
+  return <TraitChip id={t.id} {...(t.n === undefined ? {} : { n: t.n })} label={`${t.name}. ${t.says}`} scale={props.u} attrs={tip} />;
 }
 
 /** A chip of the status row that is not a status (the Drunk chip, Reeling, the next turn's marks) with its tooltip. */

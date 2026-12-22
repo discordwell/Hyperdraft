@@ -242,16 +242,26 @@ const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // A shut eye, its lashes down.
   asleep:
     '<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M2.6 9.4 C6 14.6 18 14.6 21.4 9.4 M12 13.4 V18 M6.6 12.2 L4.4 16 M17.4 12.2 L19.6 16"/>',
+  // Two shoe prints, one ahead of the other.
+  steps_off:
+    '<path d="M4 13.4 C3 10.2 4.4 7.6 6.6 7.6 C8.8 7.6 10 10.2 9.2 13.4 Z M4.3 15 H9 C9 17.2 8.4 18.4 6.6 18.4 C4.9 18.4 4.3 17.2 4.3 15 Z"/>' +
+    '<path d="M13.6 9.4 C12.6 6.2 14 3.6 16.2 3.6 C18.4 3.6 19.6 6.2 18.8 9.4 Z M13.9 11 H18.6 C18.6 13.2 18 14.4 16.2 14.4 C14.5 14.4 13.9 13.2 13.9 11 Z"/>',
+  // An envelope with an arrow bent back over it.
+  returned:
+    '<path fill-rule="evenodd" d="M2.4 11 H21.6 V22 H2.4 Z M5.4 13 L12 17.4 L18.6 13 Z"/><path fill="none" stroke="currentColor" stroke-width="2.4" d="M19 9.4 V6.6 C19 5 18 4 16.4 4 H8"/><path d="M9.4 0.4 V7.6 L3.8 4 Z"/>',
+  // A nail going into a lid.
+  on_the_lid:
+    '<path d="M2 17 H22 V21.4 H2 Z M9.4 2.4 H14.6 V5 H13.2 V12 L12 14.6 L10.8 12 V5 H9.4 Z"/>',
   keep_her_alive:
     '<path fill-rule="evenodd" d="M12 1.6 A10.4 10.4 0 1 0 12 22.4 A10.4 10.4 0 1 0 12 1.6 Z M12 4 A8 8 0 1 1 12 20 A8 8 0 1 1 12 4 Z"/>' +
     '<path d="M12 17.6 C8.4 14.8 6.6 12.8 6.6 10.6 C6.6 8.8 7.9 7.6 9.4 7.6 C10.5 7.6 11.5 8.2 12 9.2 C12.5 8.2 13.5 7.6 14.6 7.6 C16.1 7.6 17.4 8.8 17.4 10.6 C17.4 12.8 15.6 14.8 12 17.6 Z"/>',
 };
 
 /**
- * Rule 188: a trait an enemy carries, drawn where statuses sit (Her Mark 4b, K5): its glyph and no count, its name and
- * what it means (`says`, the rules' text) its tooltip and its accessible name.
+ * Rule 188: a trait an enemy carries, drawn where statuses sit (Her Mark 4b, K5): its glyph, its number where one
+ * fight's rule counts something on him (core FoeTrait `n`), and its name and what it means (`says`, the rules' text) its tooltip and its accessible name.
  */
-export function TraitChip(props: { readonly id: string; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
+export function TraitChip(props: { readonly id: string; readonly n?: number; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
   const u = props.scale ?? 1;
   const glyph = TRAIT_GLYPH[props.id] ?? '<circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/>';
   const pad = useTapPad(anchored(props.attrs));
@@ -260,6 +270,7 @@ export function TraitChip(props: { readonly id: string; readonly label: string; 
       <svg data-trait-glyph={props.id} width={21 * u} height={21 * u} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", color: "var(--glyph)" }}>
         <g fill="currentColor" dangerouslySetInnerHTML={{ __html: glyph }} />
       </svg>
+      {props.n !== undefined && <span style={{ ...NUMBER, fontSize: 19 * u, marginLeft: 3 * u }}>{props.n}</span>}
       {pad.node}
     </span>
   );

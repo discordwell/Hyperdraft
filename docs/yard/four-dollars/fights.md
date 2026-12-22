@@ -1057,13 +1057,14 @@ The department store, the street windows · plate `district/lantern_row`
 
 *The dummies only move when you're not looking.*
 
-- **Says:** "Pitch a lens, or scry, and they hold still. Any other turn they come a step nearer. Three steps, and they have you."
-- **Who:** three dummies in evening clothes, 50 each, *get up*. Each starts three steps off. On a turn you neither pitch a lens nor scry, every one on his feet takes a step. At arm's length each hits for 16 a turn. Look, and they go stiff where they stand, and nobody swings.
-- **Asks:** *The night gate*, key or boot 4, then *Through Housewares*, boot or lips 4. No lens: a lens only holds them.
+- **Says:** "They come a step nearer every turn. Each lens you pitch holds one of them still, and a scry holds them all."
+- **Who:** three dummies in evening clothes, 80 each, *get up*, two steps off; two more come out of the window on T3. As your turn ends each one you are not looking at takes a step, and at arm's length hits for 16. A lens you pitch holds one, the nearest first; a scry holds the lot. The feet under each say how many steps off he is, and the whole row stands nearer as they come.
+- **Asks:** *The night gate*, key or boot 6, then *Through Housewares*, boot or lips 6. No lens: a lens only holds them.
 - **Pays:** 16 to 28 gold and a card.
 - **Rewards:** scry. And a man on the floor is not walking.
-- **Best:** run three turns blind, then look once, at the right moment. **Wrong:** look every turn, and pitch one card at the gate for the rest of the night.
+- **Best:** two turns at the gate while they walk, then a lens for each one who has reached you. **Wrong:** a lens on T1, when nobody is near.
 - **Cost** 8 · Comes as Walk-in, Old File, Cash Up Front · **Needs** own rule; gets up
+- **Built** 2026-12-22. LI_ROWS One lens holding all three cost nothing at all, whatever their health.
 
 #### 64. Strand at My Door
 The landing on Cable Street · the office room, a tall mirror by the coat rack
@@ -1128,13 +1129,14 @@ The Main Post Office, sub-basement · plate `case/sorkin_writes_everything_down`
 
 *Whatever you Exhaust comes back to your hand next turn.*
 
-- **Says:** "Exhausted cards are returned to sender: back in your hand next turn. Each one makes him hit 3 harder."
-- **Who:** Dedrick Loom, postmaster, 110, *gets up*. T1 he stamps. From T2 10, and 3 more for each card that has come back. Two Sorters (48, *get up*), 9 each, on T2 and T4.
-- **Asks:** *Return to sender*, lips or book 4, and *The pigeonhole with your name on it*, key or lens 4.
+- **Says:** "What you Exhaust comes back to your hand next turn. Each one makes Loom hit 4 harder."
+- **Who:** Dedrick Loom, postmaster, 150, *gets up*, 22 from T2 and 4 more for every card that has come back. A Sorter (55, *gets up*), 11 a turn, and another on T4. There is a letter waiting for you, Burn the Letter, so a deck that Exhausts nothing meets the rule too.
+- **Asks:** together *Return to sender*, lips or book 6, and *The pigeonhole with your name on it*, key or lens 6.
 - **Pays:** 16 to 28 gold and a card.
 - **Breaks:** keeping the one-shot card for the last wave. Play it tonight, and tomorrow, and the day after.
 - **Best:** Everybody Freeze every other turn, Deduce every single one. **Wrong:** hold it, as always.
 - **Cost** 10 · Comes as Walk-in, Lesson, Old File · **Needs** own rule; gets up
+- **Built** 2026-12-22. DL_ROWS At 110 health, 10 and 3, it was over in three turns for 2.
 
 #### 69. Five at Table
 Madame Zofia's, over the laundry on Cable Street · plate `case/somebodys_been_in_her_room`
@@ -1152,28 +1154,30 @@ Madame Zofia's, over the laundry on Cable Street · plate `case/somebodys_been_i
 #### 70. The League's Free Clinic
 A whitewashed cellar in the Narrows · plate `case/wine_cellar`
 
-*They'll sell you an answer for 5 health, as often as you like.*
+*They'll sell you an answer for 5 health, three times.*
 
-- **Says:** "Give a pint: 5 health fills 1. Each pint costs 2 more than the last."
-- **Who:** Nurse Ivy Marrow at the desk, not yours to hit. Two Orderlies (48, *get up*), 12 each from T2. Two more on T4.
-- **Asks:** together *The donors' list*, book or lens 4, *The cold room*, lens or key 3, and *Out the back*, key or boot 3.
+- **Says:** "She takes 3 pints of you, no more: 5 health puts 1 on a step, then 8, then 11."
+- **Who:** Nurse Ivy Marrow at the desk, not yours to hit. Two Orderlies (55, *get up*), 12 each from T2. Two more on T4. The pint and its price stand among the symbols of every open step.
+- **Asks:** together *The donors' list*, book or lens 4, *The cold room*, lens or key 4, and *Out the back*, key or boot 4.
 - **Pays:** 16 to 28 gold and a card.
 - **Breaks:** never paying in health when there is a slower way.
-- **Best:** pitch for three turns, then buy the last three for 21 while 48 is on its way. **Wrong:** four pints on T1, before you know how many you need.
-- **Cost** 12 to 32, by your own hand · Comes as Rush Job, Evidence · **Needs** own rule; gets up
+- **Best:** pitch for three turns, then buy the last three for 24 while 48 is on its way. **Wrong:** three pints on T1, before you know how many you need.
+- **Cost** 8 to 32, by your own hand · Comes as Rush Job, Evidence · **Needs** own rule; gets up
+- **Built** 2026-12-22. CL_ROWS With no end to the pints, every strong test player bled himself out of the door for 40 to 50 on the second turn, at any price, so she stops at three.
 
 #### 71. Around the Block
 Cable Street, ten past three · plate `case/the_paddy_wagon_act1`
 
 *The street starts over every fourth turn, and only the case remembers.*
 
-- **Says:** "After every third turn everything is as it was: their health, yours, your deck. Filled symbols stay."
-- **Who:** four men in gray, 60 each. A lap is three turns: on the first they only walk, on the second 4 each, on the third 6 each. Then the street is as it was when you came in: their health, yours, your Habits, your Drunk, every pile. Each new lap they have 2 more Grit, and every lead on your board is a day older. The first lap comes to 40, the second to 56.
-- **Asks:** together *Which window*, lens or lips 4, *Which door*, boot or key 4, and *What's the number*, book or lens 4. Or beat all four inside one lap.
-- **Pays:** 24 to 36 gold and a card.
+- **Says:** "Every third turn the street starts over: their health, yours, your deck. The case keeps what's on it, and every lead is a day older."
+- **Who:** four men in gray, 60 each, *get up*. A lap is three turns: on the first they only walk, on the second 5 each, on the third 8 each. Then the street is as it was when you came in: their health, yours, your Habits, your Drunk, every pile, the same five cards in your hand. Each new lap they have 2 more Grit, and every lead on your board is a day older. Three dots count the lap by END TURN.
+- **Asks:** together *Which window*, lens or lips 5, *Which door*, boot or key 5, and *What's the number*, book or lens 5. Or all four on the floor at once.
+- **Pays:** 32 to 56 gold and a card.
 - **Breaks:** looking after your health, and setting up. Neither lasts here.
 - **Best:** Block only what would kill you, take the rest on the chin, and dig for symbols. The health comes back, and they don't go away. **Wrong:** play your Habits on the first turn of every lap.
 - **Cost** days, not health · Comes as Walk-in, Old File · **Needs** own rule (put the room back)
+- **Built** 2026-12-22. Hard, days 9 to 11: 3 health played carefully (14 fights), 2 one turn ahead, 3 blind (8 each), in about four turns, so one lap and a day off every lead. Four in ten closed with fists by the careful one, one in eight blind.
 
 #### 72. Walk Tuesday Home
 Under the Kessler Viaduct to the mission door · plate `case/the_jungle_under_the_viaduct`
@@ -1189,31 +1193,32 @@ Under the Kessler Viaduct to the mission door · plate `case/the_jungle_under_th
 - **Cost** as much of his as you take on yourself · Comes as Neighbor's Trouble · **Needs** a second move; own rule (your Block covers him); gets up
 
 #### 73. Ten Cards
-A box · no plate: boards, a crack of light, dirt coming through it
+A box · its own plate, drawn in code: boards, a crack of light, dirt coming through it
 
 *You wake up in a box with ten cards, and that's all there is.*
 
-- **Says:** "Ten cards. None drawn after, none thrown away. Your energy comes back every turn."
-- **Who:** an Usher sits on the lid (60, *gets up*). The whole night is on the screen from T1, as the air goes: nothing, then 10, 16, 22, 28.
-- **Asks:** together *Get an arm loose*, boot or lens 2, *The nails*, key or boot 3, and *Which way is up*, lens, lips or book 2. With the Usher down, *The nails* asks 2 less.
-- **The deal:** ten cards from the top of your deck. You may send back up to three, once.
-- **Pays:** 16 to 28 gold. Of the cards still in your hand when the lid opens, pick one: it is upgraded.
-- **Breaks:** counting on next turn's hand.
+- **Says:** "You have 10 cards, and will draw no more. Energy opens the lid too: 1 puts 1 on a step."
+- **Who:** a man sits on the lid (70, does nothing). The top ten cards of your deck are in your hand on T1; what you do not use stays there. The air goes from T2: 8, and 5 more every turn.
+- **Asks:** together *The nails*, key or boot 7, *Get an arm loose*, boot or lens 5, and *Which way is up*, lens, lips or book 5. With the man put down, *The nails* asks 6 less. Only the steps open the lid.
+- **Pays:** gold and a card, and of the cards still in your hand when the lid opens, one made better.
+- **Breaks:** counting on next turn's hand, and leaving energy lying about.
 - **Best:** four to pitch, four to live on, two left to choose from. **Wrong:** play it like a hand of five.
 - **Cost** 10 · its own pay · **Needs** own rule (no draw, no discard); new pay
+- **Built** 2026-12-22. TE_ROWS Before energy counted, a hand played out by T2 left you lying there until the air was gone: one careful player in three died, and one blind one in two.
 
 #### 74. The Funhouse
 The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_crown_hill`, mirrors all round
 
 *After every third turn you and he change places: your health for his.*
 
-- **Says:** "As turn 3 ends you change places. His health is yours, and yours is his."
-- **Who:** the man in the glass, 80, with your face pulled long. T2 12, T3 16, and round again. A Faceless Guest on T4. As turns 3 and 6 end, after everyone has swung, you trade: your health for his. What is over your full health is lost.
-- **Asks:** *Which one is the door*, lens or key 4, and *Break the rest*, boot or key 4.
+- **Says:** "As every third turn ends, you change places with him: his health is yours, and yours is his."
+- **Who:** the man in the glass, 80, with your face pulled long. T2 12, T3 16, and round again. A Faceless Guest on T4. As turns 3 and 6 end, after everyone has swung, you trade: your health for his. What is over your full health is lost. One lying beaten is worth the health he would stand up with, and stands. All through the third turn a chip over the street shows the health you would have, red when it is less than yours, yellow when it is more.
+- **Asks:** together *Which one is the door*, lens or key 6, and *Break the rest*, boot or key 6.
 - **Pays:** 16 to 28 gold and a card.
 - **Breaks:** hitting a man because he is there. Every point you take off him before the trade is a point you will be missing after it.
 - **Best:** go in nearly dead. Let him hit you for two turns, keep your hands in your pockets, trade, and then take him apart with 70 health while he has your 20. **Wrong:** a great first turn. You trade your 65 for his 15.
 - **Cost** the only case in Harrow that can cost less than nothing · Comes as Walk-in, Cash Up Front, Old File · **Needs** own rule (the trade); gets up
+- **Built** 2026-12-22. Hard, days 9 to 11, from the health the boards had: 11 played carefully (18 fights), 9 one turn ahead, 10 blind (8 each). Gone into at 45: 2, 3, and the blind one came out 5 better. Three in four end with fists, which is the point of him.
 
 ### Act 3's new people
 
@@ -1290,7 +1295,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 
 Glass Plates, cracked, also pays a favor (Emil Ostrow, section 8). The Man in the Rain is the best fight in Act 3 today: touch nothing but the numbers above. The Ragman and Hale at Sluice Gate Nine keep their fights.
 
-**The Ashworth House hits back.** *The house hits you every turn, 4 harder each time:* 8 on turn 2, 12 on turn 3, on up, before the glass and behind it, in place of the 7 and 4 Bleeding every other turn. It was the cheapest of the three last cases (0 to 4 health for a careful deck, 20 blind), and with everybody beaten nothing in it hurt, so the last step could wait for ever. Now, on Hard, days 9 to 11: 14 played carefully (3 fights), 30 by the middle player (9), 38 blind (14, three of them lost), in five to seven turns.
+**The Ashworth House hits back.** *The house hits you every turn, 4 harder each time:* 8 on turn 2, 12 on turn 3, on up, before the glass and behind it, in place of the 7 and 4 Bleeding every other turn. It was the cheapest of the three last cases (0 to 4 health for a careful deck, 20 blind), and with everybody beaten nothing in it hurt, so the last step could wait for ever. Now, on Hard, days 9 to 11: 14 played carefully (9 fights), 23 by the middle player (14), 38 blind (14, three of them lost), in five to seven turns.
 
 **The old elites.** Every elite breaks one habit, and no two the same one. The lead says it in a line ("Leave him alone and he counts your money").
 

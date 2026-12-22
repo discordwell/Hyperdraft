@@ -13,15 +13,21 @@ export type Says = { readonly line: string; readonly short: string };
 /** Money is a symbol here (../buy.ts): this much gold is 1 on a step, on these steps, or with none named on every step that asks for symbols. */
 export type GoldForSymbols = { readonly price: number; readonly steps?: readonly StepKey[] };
 
-/** What a case's data tells this module (content `CaseDef.mech.case`): its Says, money as a symbol, and the room rule it is played by, with the rule's own numbers beside its name. */
-export type CaseRoom = { readonly says?: Says; readonly gold?: GoldForSymbols; readonly rule?: { readonly id: string } & { readonly [number: string]: Json } };
+/** Your own health is a symbol here (../buy.ts): this much for the first, and `rises` more for each after it, on any open step that asks for symbols, `most` times in the fight. */
+export type HealthForSymbols = { readonly price: number; readonly rises: number; readonly most: number };
+
+/** Your energy is a symbol here (../buy.ts): this much of it for each, on any open step that asks for symbols. */
+export type EnergyForSymbols = { readonly price: number };
+
+/** What a case's data tells this module (content `CaseDef.mech.case`): its Says, money, health or energy as a symbol, and the room rule it is played by, with the rule's own numbers beside its name. */
+export type CaseRoom = { readonly says?: Says; readonly gold?: GoldForSymbols; readonly health?: HealthForSymbols; readonly energy?: EnergyForSymbols; readonly rule?: { readonly id: string } & { readonly [number: string]: Json } };
 
 /**
  * A rule one fight has. `id` is the name its case gives it. What it hears and what it may say are the module contract's
  * own (core mechanic.ts, where each is described), handed on by ../module.ts for the fight that names it: one more of the
  * contract's is one more line there. What it has to remember through the fight it keeps with `keep` and reads as `s`, null
  * until then. `observe` is what the screens need to show of it (the observation's `mech.case.now`; a `left: { n, of }`
- * in it is drawn as pips beside the short rule), and `narrate` says that in the text game.
+ * in it is drawn as pips beside the short rule, and with `near`, 0 to 1, their whole row stands that much closer to you), and `narrate` says that in the text game.
  */
 export type RoomRule<S extends Json = Json> = {
   readonly id: string;

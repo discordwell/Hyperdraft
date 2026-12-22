@@ -243,6 +243,8 @@ export type PatternDef = {
     | { readonly kind: "cycle"; readonly order: NonEmpty<ActionId> }
     | { readonly kind: "pick"; readonly options: NonEmpty<PickOption> };
   readonly swaps: readonly PatternSwap[];
+  /** Which of its actions comes is the room's rule to say (`FoeRules.move`), never this order: a page about him says so. */
+  readonly ruled?: true;
 };
 
 /** Rule 188: a trait an enemy carries, drawn where statuses sit; no count, never changes, does nothing by itself. `says` is its tooltip (rules text); `hardSays`, that on Hard, where a number in it is one Hard changes (`hardEffect`). `while: "covered"`: it stands only while somebody is in front of him (`behind`). */
@@ -661,6 +663,10 @@ export type CaseDef = {
   readonly windows?: NonEmpty<StepKey>;
   /** So many of the coming cards lie face up on the draw pile all through the fight (engine/zones.ts turnUp). Absent: only what you scry. */
   readonly faceUp?: number;
+  /** Only this many cards of the deck are in the fight, the top of its shuffle: once they are out nothing is shuffled back, so nothing more is drawn. */
+  readonly dealt?: number;
+  /** Beating everybody closes nothing: you are still shut in. Only the steps end it. */
+  readonly shut?: true;
   /** Somebody in the room who is not an enemy at heart: beat them, and the case pays no relic. */
   readonly spare?: EnemyId;
   /** Rule 96: joins the board after the rewards. */

@@ -62,6 +62,8 @@ export type IntentContext = {
   readonly meter: EncounterView["meter"];
   /** The case's steps as they stand, for a Rewrite's name and count. */
   readonly steps: readonly StepView[];
+  /** Your health now, for changing places with somebody. */
+  readonly hp?: number;
 };
 
 /**
@@ -208,6 +210,10 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
       case "cuff":
         out.push(plain("harm", p.n > 1 ? "2" : "1", { title: `${i.name} · ${p.n > 1 ? "The second cuff" : "A cuff"}`, line: `${words("cuff").line} ${p.n > 1 ? "It is the second: you sleep in the cell, and nothing is paid." : "With one on you, you spend one card a turn."}` }));
         break;
+      case "trade":
+        // Red where his is less than you have, so the colour says which way it goes before the number is read.
+        out.push(plain(p.n < (ctx.hp ?? p.n) ? "harm" : "case", String(p.n), { title: `${i.name} · You get ${p.n}`, line: `After everyone has swung, his health is yours, ${p.n}, and yours is his.` }));
+        break;
       case "energy":
         out.push(plain("case", `+${p.n}`, { title: `${i.name} · ${p.n} energy`, line: p.n === 0 ? "Your next card costs nothing, so there is nothing in it for you." : `You have ${p.n} more energy next turn.` }));
         break;
@@ -291,8 +297,9 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
  * owner's rule, BRIEF 5.4; the frame checks found it on the Crowd's case), so it stays in the tooltip.
  */
 export function comingChip(i: IntentView): Chip {
-  const due = i.action.startsWith("interest_due_") ? (i.text.split(" ").at(-1) ?? null) : null;
-  const line = due !== null ? `In ${due} ${due === "1" ? "turn" : "turns"} the Ragman starts gaining 2 Grit every turn.` : i.text === i.name ? words("clock").line : i.text;
+  // A move whose name ends in how many turns are left shows the number on its clock.
+  const due = /_(?:due|in)_\d+$/.test(i.action) ? (i.text.split(" ").at(-1) ?? null) : null;
+  const line = due !== null && !i.action.startsWith("interest_due_") ? `${i.text}.` : due !== null ? `In ${due} ${due === "1" ? "turn" : "turns"} the Ragman starts gaining 2 Grit every turn.` : i.text === i.name ? words("clock").line : i.text;
   return { family: "board", sym: "clock", times: null, n: due, byThen: null, nothing: false, riders: [], faces: [], tip: { title: due !== null ? i.text : i.name, line }, hit: null };
 }
 

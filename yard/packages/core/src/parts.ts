@@ -31,6 +31,7 @@ import { TIP_GOLD, tipPays } from "./run/leads.ts";
 import { grantText } from "./ops/reward.ts";
 import { hisCards, turned } from "./ops/playsYours.ts";
 import { nextToTag } from "./ops/tag.ts";
+import { tradedHealth } from "./ops/trade.ts";
 
 /** Enemies of one type and how many (rules 54, 55, 179). */
 export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number };
@@ -94,6 +95,8 @@ export type PartView =
   | { readonly part: "tag"; readonly relic: RelicId | null; readonly name: string; readonly leaves: boolean }
   /** Every tag comes off your relics. */
   | { readonly part: "untag" }
+  /** You and he change places (ops.ts TradeOp): the health you would have after it and who he is. */
+  | { readonly part: "trade"; readonly n: number; readonly name: string }
   /** A cuff he closes on you as the turn ends (ops.ts CuffOp): which it is, the first or the second. */
   | { readonly part: "cuff"; readonly n: number }
   /** Rule 139: an actor's action that becomes another (null: the Scene). */
@@ -282,6 +285,10 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     }
     case "untag":
       return { part: "untag" };
+    case "trade": {
+      const n = tradedHealth(es, op.with);
+      return n === null ? null : { part: "trade", n, name: enemyDef(es.game.content, op.with).name };
+    }
     case "heal":
       return { part: "heal", amount: Math.max(0, evalAmount(es, op.amount, ctx)) };
     case "mech":
