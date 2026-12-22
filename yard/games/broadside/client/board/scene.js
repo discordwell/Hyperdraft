@@ -55,7 +55,7 @@ const ZONE = (K) => ({
     }`,
 })
 
-export function makeBoard(canvas, { rules, phone = false, still = false }) {
+export function makeBoard(canvas, { rules, phone = false, still = false, calm = () => false }) {
   const { K } = rules, RX = (K.A + 0.55) * F, RZ = (K.B + 0.55) * F // the kerb: where the side of a ship touches whose middle is on the rim
   if (phone) setSoft(6, 10)
   const R = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); R.setPixelRatio(1)
@@ -238,7 +238,7 @@ export function makeBoard(canvas, { rules, phone = false, still = false }) {
       let blasts = []; const both = mineToo && ev.some((v) => v !== e && v.q !== undefined && !v.act && v.by === 'me' && Math.abs(v.q - e.q) < 0.03 && v.side !== e.side)
       cue(e.q, () => {
         const r = recs[by], to = e.t === 'miss' || e.t === 'bow' ? null : e.t === 'hurt' || (e.t === 'cover' && e.from === 'me') ? me : recs[e.to], g = mineToo ? null : guns(r.kind)[0]?.side, sides = mineToo ? [side0] : g === 'round' ? ['left', 'right'] : g === 'bow' ? ['front'] : [to ? facing(r, to) : 'left']
-        blasts = sides.filter((q) => r.ship.count[q]).map((q) => [q, to ? dist(r, to) : (g ? guns(r.kind)[0].reach ?? 5 : K.FRONT) * F * 0.8]); if (blasts.length) on.sound('honk', { me: mineToo, kind: r.kind, size: Math.min(5, 1 + loaded + (e.close && loaded > 2 ? 1 : 0)), both })
+        if (mineToo) quake(0.05 + 0.06 * loaded * (both ? 1.4 : 1)); blasts = sides.filter((q) => r.ship.count[q]).map((q) => [q, to ? dist(r, to) : (g ? guns(r.kind)[0].reach ?? 5 : K.FRONT) * F * 0.8]); if (blasts.length) on.sound('honk', { me: mineToo, kind: r.kind, size: Math.min(5, 1 + loaded + (e.close && loaded > 2 ? 1 : 0)), both })
       })
       show(e.q, 3.4, (q) => { const r = recs[by]; if (r) for (const [side, d] of blasts) r.lean = clamp((r.lean ?? 0) + honk(world.fx, r.ship, side, q, { dist: d, lean: false, power }), -0.3, 0.3) })
     }
@@ -246,12 +246,12 @@ export function makeBoard(canvas, { rules, phone = false, still = false }) {
     const sideHit = (r, e) => { const s = e.by === 'me' ? me : recs[e.by]; return s && s !== r ? facing(r, s) : 'left' }
     // everything that lands on one ship at once is one number
     const sumsUp = new Map(); for (const e of ev) if (e.t === 'hit') { const k = `${e.to}|${e.z.toFixed(2)}`; if (!sumsUp.has(k)) sumsUp.set(k, []); sumsUp.get(k).push(e) }
-    for (const l of sumsUp.values()) { const e = l[0], n = l.reduce((a, v) => a + v.dmg, 0), hp = l.at(-1).hp; cue(e.z, () => { const r = recs[e.to]; if (!r) return; r.hp = hp; land(r, sideHit(r, e), Math.min(6, 2 + l.length), n); on.pop(r.x, r.y, n, e.by === 'me' || e.by === 'fire' ? 'you' : 'them', Math.max(...l.map((v) => v.m || 1))); on.hp(e.to, hp); if (e.by === 'fire') { r.burn = Math.max(0, r.burn - 1); on.burn(e.to, r.burn) } on.sound('hit', { n, m: e.m }) }) }
-    const bang = (e, p, h, power, color) => { const t0 = now(); on.sound('crash', { power }); shake = Math.max(shake, 0.35 * power); show(t0, 4, (z) => crash(world.fx, p, h, z, { power, ...(color ? { color } : {}) })) }, between = (a, b, k) => V(lerp(a.x, b.x, k) * F, 0.9, lerp(a.y, b.y, k) * F)
+    for (const l of sumsUp.values()) { const e = l[0], n = l.reduce((a, v) => a + v.dmg, 0), hp = l.at(-1).hp; cue(e.z, () => { const r = recs[e.to]; if (!r) return; r.hp = hp; land(r, sideHit(r, e), Math.min(6, 2 + l.length), n); on.pop(r.x, r.y, n, e.by === 'me' || e.by === 'fire' ? 'you' : 'them', Math.max(...l.map((v) => v.m || 1))); on.hp(e.to, hp); if (e.by === 'fire') { r.burn = Math.max(0, r.burn - 1); on.burn(e.to, r.burn) } on.sound('hit', { n, m: e.m }); if (e.by === 'me') { quake(Math.min(0.5, n * 0.016)); punch = Math.max(punch, clamp((n - 7) / 18)) } }) }
+    const bang = (e, p, h, power, color) => { const t0 = now(); on.sound('crash', { power }); quake(0.35 * power); show(t0, 4, (z) => crash(world.fx, p, h, z, { power, ...(color ? { color } : {}) })) }, between = (a, b, k) => V(lerp(a.x, b.x, k) * F, 0.9, lerp(a.y, b.y, k) * F)
     for (const e of ev) {
       const r = () => recs[e.to]
       if (e.t === 'burn') cue(e.z + 0.1, () => { const q = r(); if (q) { q.burn = e.burn; on.burn(e.to, e.burn) } })
-      if (e.t === 'dies') cue(e.z, () => { const q = r(); if (!q || q.gone) return; q.gone = true; on.sound('die', { kind: q.kind }); on.hp(e.to, 0); show(now(), 3.6, (z) => { dying(world.fx, q.ship, z, { side: q.hurt.left > q.hurt.right ? 'left' : 'right' }); q.sink = z > 1.3 ? (z - 1.3) ** 2 * 5 : 0; if (z > 3.2) q.ship.visible = false }) })
+      if (e.t === 'dies') cue(e.z, () => { const q = r(); if (!q || q.gone) return; q.gone = true; on.sound('die', { kind: q.kind }); quake(0.45); punch = Math.max(punch, 0.7); on.hp(e.to, 0); show(now(), 3.6, (z) => { dying(world.fx, q.ship, z, { side: q.hurt.left > q.hurt.right ? 'left' : 'right' }); q.sink = z > 1.3 ? (z - 1.3) ** 2 * 5 : 0; if (z > 3.2) q.ship.visible = false }) })
       if (e.t === 'yields') cue(e.z + 0.3, () => { const q = r(); if (q) q.gaveUp = true; on.flag(e.to) })
       if (e.t === 'mute') cue(e.z, () => { const q = r(); if (q) for (const g of q.ship.guns) if (e.side === 'all' || LR[e.side] === g.side) q.ship.setGun(g, 0, 0, (q.out[g.side] = 0)) })
       if (e.t === 'ram') cue(e.z, () => { const q = r(); if (q) bang(e, between(me, q, 0.6), me.h * RAD, 1.25) })
@@ -264,14 +264,16 @@ export function makeBoard(canvas, { rules, phone = false, still = false }) {
       if (e.t === 'hook') cue(e.z, () => { const o = r(); if (o) { o.rope = { side: e.side, t0: now(), x: o.x, y: o.y, h: o.h, r: rules.kindOf(o).r + K.ME + 0.5 }; on.sound('hook') } })
       if (e.t === 'boom') cue(e.z, () => { for (const G of mineCones) hideCone(G, e); bang(e, V(e.x * F, 1.2, e.y * F), 0, 0.8, '#ff5a63') })
       if (e.t === 'mine') cue(e.z, () => { const G = cones([{ x: e.x * F, z: e.y * F, s: 0.72, lit: 1 }]); world.fleet.add(G); mineCones.push(G); on.sound('drop') })
-      if (e.t === 'hurt') cue(e.z, () => { const q = recs[e.from], side = e.side === 'port' ? 'left' : e.side === 'starboard' ? 'right' : q ? facing(me, q) : 'left'; if (e.dmg) land(me, side, Math.min(6, 2 + Math.round(e.dmg / 3)), e.dmg); on.mine(e.hp, e, me.x, me.y); on.sound(e.dmg ? 'hurt' : 'clang', { n: e.dmg }); shake = Math.max(shake, 0.25 + e.dmg * 0.02) })
+      if (e.t === 'hurt') cue(e.z, () => { const q = recs[e.from], side = e.side === 'port' ? 'left' : e.side === 'starboard' ? 'right' : q ? facing(me, q) : 'left'; if (e.dmg) land(me, side, Math.min(6, 2 + Math.round(e.dmg / 3)), e.dmg); on.mine(e.hp, e, me.x, me.y); on.sound(e.dmg ? 'hurt' : 'clang', { n: e.dmg }); quake(0.25 + e.dmg * 0.02) })
     }
     function hideCone(G, e) { G.children.forEach((m) => { if (!m.isInstancedMesh) return; const M = new T.Matrix4(), p = V(); for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); p.setFromMatrixPosition(M); if (Math.hypot(p.x - e.x * F, p.z - e.y * F) < 0.4) { M.makeScale(0, 0, 0); m.setMatrixAt(i, M); m.instanceMatrix.needsUpdate = true } } }) }
     turn.start({ cues, fxs, moves, total: timeline(all).total, next, on, path: mine?.path ?? [], of: mine?.of ?? 1, prog: L.prog, T1: L.T1 })
   }
 
   // -------------------------------------------------------------- the clock
-  let shake = 0, jump = 0 // how far the last turn, as it was played, ended from the state it led to
+  let shake = 0, punch = 0 // how much the picture trembles, and how far it has jumped closer at a hard hit
+  const quake = (n) => { shake = Math.max(shake, n) }
+  let jump = 0 // how far the last turn, as it was played, ended from the state it led to
   const blink = (t) => (Math.sin(t * 7.5) > -0.2 ? 1 : 0.05)
   /** let dt seconds go by. at: how many seconds into its turn she is, when one plays */
   function tick(dt, at = null) {
@@ -307,6 +309,8 @@ export function makeBoard(canvas, { rules, phone = false, still = false }) {
       if (!busy) for (const g of s.guns) { const side = g.side === 'left' ? 'port' : g.side === 'right' ? 'starboard' : 'bow'; let heat = 0; if (id === 'me') heat = p?.s.ports[side].some((l) => !rules.kitOf(p.s, l.c).stays) ? 0.75 + 0.2 * Math.sin(clock * 5 + g.i) : 0.12; else if (f?.open && !(f.mute & BIT[g.side]) && guns(f.kind).some((u) => u.side === side || u.side === 'round' || u.side === 'touch')) heat = 0.5 + 0.3 * Math.sin(clock * 5 + g.i); s.setGun(g, 0, heat, r.out[g.side]) }
     }
     fx.end()
+    if (calm()) shake = punch = 0
+    const zoom = 1 + 0.045 * punch * punch; if (zoom !== cam.zoom) { cam.zoom = zoom; cam.updateProjectionMatrix() } punch = Math.max(0, punch - dt * 2.2)
     if (shake > 0) { shake = Math.max(0, shake - dt * 1.8); cam.position.y += Math.sin(clock * 71) * shake * 0.5; cam.position.x += Math.sin(clock * 57) * shake * 0.5; cam.updateMatrixWorld() }
   }
   const home = V()

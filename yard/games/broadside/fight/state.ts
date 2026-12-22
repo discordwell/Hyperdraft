@@ -63,6 +63,8 @@ export type Foe = {
   tarBy?: number;
   /** The turn in which it was made to stop. */
   halted?: number;
+  /** How often you have passed it. */
+  met?: number;
   /** Towed on this side, while you drive. */
   towed?: Side;
 };
@@ -103,12 +105,14 @@ export type Fight = {
   /** The course drawn: length, bend, and how far she swings at its end. */
   plan: { len: number; turn: number; swing: number };
   /** What went to the wheel this turn; `n` counts the cards. */
-  helm: { turn: number; thrust: number; n: number; skid: 0 | 1; back: 0 | 1; /** The cards, in the order they went. */ went: string[] };
+  helm: { turn: number; thrust: number; n: number; skid: 0 | 1; back: 0 | 1; /** No bend at all. */ straight?: 1; /** The cards, in the order they went. */ went: string[] };
   ports: Record<Side, Load[]>;
   /** What every honk does more, this fight. */
   drill: number;
   /** What every crash does more for each space, this fight. */
   pile: number;
+  /** How often you have passed a ship, this fight. */
+  passes: number;
   /** What the bumpers stopped, kept for the next honk. */
   saved: number;
   top: number;

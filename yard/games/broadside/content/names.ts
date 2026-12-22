@@ -17,6 +17,8 @@ export const CARD_NAMES: Record<keyof typeof CARDS, string> = {
   sledge: "Cut Them Off", spin: "Wrong Way", stare: "Rubberneck", pile: "Pile-Up", save: "Buckle Up", burst: "Double Park", heavy: "Right of Way",
   through: "Pass It On", full: "Everybody In", hold: "Bottled Up", haze: "Heat Haze", slick: "Oil Leak", bump: "Speed Bump", fuel: "Fuel Leak",
   decoy: "Fake Left", recall: "Forgot Something", renew: "Extra Credit", dare: "Game of Chicken",
+  floor: "Floor It", short: "Short Stop", donut: "Donuts", about: "U-Turn", plow: "Hit and Run",
+  blind: "Blind Spot", grudge: "Remember Me", echo: "What He Said", over: "Write-Off", litter: "Litterbug", taste: "Taste of Your Own", feud: "Not My Fault",
   hook: "Tow Rope", chain: "High Beams", lookout: "Look Both Ways", answer: "Car Alarm", tip: "Insurance Claim",
   leak: "Unpaid Ticket", ballast: "Parking Ticket", bag: "The Bag", yellow: "Gloria's Ticket",
 };

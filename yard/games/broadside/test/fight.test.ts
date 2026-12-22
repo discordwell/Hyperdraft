@@ -84,7 +84,7 @@ test("every card, tuned up or not, does something in a fight that an empty place
             if ((a.kind !== "card" && a.kind !== "helm") || a.card !== uid) continue;
             const next = fight.step(s, a).state;
             // A card that only steers is no card: the wheel counts when it does more than any card there.
-            if (a.kind === "helm" ? next.top > s.top || next.helm.skid === 1 || next.helm.back === 1 || next.item.x !== s.item.x || next.item.who !== s.item.who || next.hand.length >= s.hand.length : ends(next) !== plain) worked = true;
+            if (a.kind === "helm" ? next.top > s.top || next.helm.skid === 1 || next.helm.back === 1 || next.me.h !== s.me.h || next.item.x !== s.item.x || next.item.who !== s.item.who || next.hand.length >= s.hand.length : ends(next) !== plain) worked = true;
           }
         }
       });

@@ -28,7 +28,7 @@ export type PageEvent =
   | Exclude<RunEvent, { readonly e: "fight" }>
   | Fought
   /** Ends every step: the numbers as they are now, and whether it showed something that was hidden. */
-  | { readonly e: "now"; readonly purse: Purse; readonly reveals: boolean };
+  | { readonly e: "now"; readonly purse: Purse; readonly reveals: boolean; /** It comes after a turn that plays. */ readonly late: boolean };
 
 export type Model = {
   /** The page being shown: while a step plays, the one it began on. */
@@ -173,7 +173,7 @@ export const engine: Engine<Shape> = {
     const rest = r.events.filter((e) => e.e !== "fight");
     const over = r.state.place.at !== "fight" || r.state.asks.length > 0;
     const fought: readonly Fought[] = action.do === "fight" ? [{ e: "fought", key: key.slice(FIGHT.length), kind: (action.fight as FightAct).kind, events: fight, over }] : [];
-    return { ok: true, state: r.state, action, log: [...fought, ...rest, { e: "now", purse: purseOf(r.state), reveals: r.reveals }] };
+    return { ok: true, state: r.state, action, log: [...fought, ...rest, { e: "now", purse: purseOf(r.state), reveals: r.reveals, late: fought.some((f) => f.kind === "end") }] };
   },
   present: purseOf,
   fold(p, e) {
