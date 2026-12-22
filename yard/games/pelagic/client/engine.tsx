@@ -18,16 +18,16 @@
 // it from the label.
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, foldPlayerEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, andList, contentHash, foldPlayerEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { strikeName } from "../mechanics/fall/payload.ts";
-import { handExtra } from "../mechanics/fall/hand.ts";
 import { theHunter } from "../mechanics/fall/floor.ts";
 import { fallOf } from "../mechanics/state.ts";
-import type { FallPayload, Order, StrikeRef } from "../mechanics/types.ts";
-import { FALL } from "../mechanics/types.ts";
+import { isRefused, parseAct, parseHow } from "../mechanics/how.ts";
+import type { FallPayload, Order, StrikeRef, Thing } from "../mechanics/types.ts";
+import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape } from "./shape.tsx";
 import { KEY, draftOf, mechOf, readKey } from "./shape.tsx";
 import type { TurnKeys } from "./turn.tsx";
@@ -37,6 +37,7 @@ const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 const REFUSED = "That is no longer possible.";
 const END = "endTurn:";
+const MECH = `mech:${FALL}:`;
 
 // ---- the client's own actions -------------------------------------------------------------------------------------
 
@@ -203,6 +204,42 @@ function clientName(o: PgObs, k: ClientKey): string {
   }
 }
 
+/** A foe by its name. */
+const foeName = (o: Observation, uid: number): string => {
+  const e = o.screen.view === "encounter" ? o.screen.enemies.find((x) => (x.uid as number) === uid) : undefined;
+  return e === undefined ? "a foe" : (e.cast ?? e.name);
+};
+/** A card she owns by its name: one in her hand, in a pile, or laid. */
+const cardName = (o: Observation, uid: number): string => o.run.deck.find((c) => (c.uid as number) === uid)?.name ?? "a card";
+/** What a play or an Act names, by their names: " on Whisk and Bosun", " with Nip". */
+function thingsSaid(o: Observation, target: number | null, things: readonly Thing[]): string {
+  const mine = things.filter((x) => x.t === "f").map((x) => followerName(o, x.id));
+  const cards = things.filter((x) => x.t !== "f").map((x) => cardName(o, x.id));
+  const on = [...(target === null ? [] : [foeName(o, target)]), ...mine];
+  return `${on.length === 0 ? "" : ` on ${andList(on)}`}${cards.length === 0 ? "" : ` with ${andList(cards)}`}`;
+}
+
+/**
+ * A card played, an Act, an ink or her stones, named from the key itself, or null for any other key. The pack names only
+ * the keys its menu lists, each thing by its inner number too, which the text game needs and no page shows; and a play of
+ * several marked things is in no menu.
+ */
+function playSaid(o: Observation, key: string): string | null {
+  const p = /^play:(\d+)(?::e(\d+))?(?:>(.*))?$/.exec(key);
+  if (p !== null) {
+    const how = parseHow(p[3] ?? "");
+    if (isRefused(how)) return null;
+    const { way } = how;
+    return `Play ${cardName(o, Number(p[1]))}${way.way === "young" ? " young" : way.way === "guest" ? ` aboard ${followerName(o, way.host)}` : ""}${thingsSaid(o, p[2] === undefined ? null : Number(p[2]), how.things)}`;
+  }
+  if (!key.startsWith(MECH)) return null;
+  const a = parseAct(key.slice(MECH.length));
+  if (isRefused(a)) return null;
+  if (a.act === "stones") return `Stones: ${andList(a.colours.map((c) => COLOUR_WORD[c]))}`;
+  if (a.act === "ink") return `Ink with ${andList(a.cards.map((c) => `${cardName(o, c.card)}${c.colour === undefined ? "" : ` as ${COLOUR_WORD[c.colour]}`}`))}`;
+  return `${followerName(o, a.follower)} acts${thingsSaid(o, a.target, a.things)}`;
+}
+
 /** An action's name, read from its key, so a key no longer offered is still named (a step's, after it). */
 function nameOf(o: PgObs, key: ActionKey): string {
   if (o.turn !== null && key === o.turn.end.key) return o.turn.end.name;
@@ -210,7 +247,7 @@ function nameOf(o: PgObs, key: ActionKey): string {
   if (k !== null) return clientName(o, k);
   const setting = o.gang?.settings.find((x) => (x.key as string) === key);
   if (setting !== undefined) return setting.name;
-  return spokenName(o, key);
+  return playSaid(o, key) ?? spokenName(o, key);
 }
 
 /** The lines a client step says: a change of the draft, never the spend step opened or left. */

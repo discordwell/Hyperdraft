@@ -45,7 +45,7 @@ export function undoWords(depth: number, key: string | null, name: string | null
 }
 
 /** The mark of what a fish was sent to do: the sign its place in the water wears (board/skin-paint.ts `sign`). */
-const DID: Readonly<Record<keyof typeof VERB, GlyphName>> = { s: "strike", g: "guard", e: "eat", r: "away", w: "wait" };
+const DID: Readonly<Record<keyof typeof VERB, GlyphName>> = { s: "strike", g: "guard", e: "eat", r: "rise", w: "wait" };
 
 /**
  * What a press takes back, short enough to stand whole on UNDO's face: whose step it was, and for a fish the mark of what
@@ -56,7 +56,11 @@ export function undoFace(key: string, name: string): { readonly who: string; rea
   const k = readKey(key);
   const said = name.replace(/\.$/, "");
   if (k?.t === "order") return { who: said.split(` ${VERB[k.order.kind]}`)[0]!, did: DID[k.order.kind] };
-  return { who: said.replace(/^Play /, "").replace(/ on .*$/, ""), did: null };
+  // An ink and the stones are named by themselves: the cards and colours of either are more than the button holds.
+  if (/^mech:fall:ink:/.test(key)) return { who: "Ink", did: null };
+  if (/^mech:fall:stones:/.test(key)) return { who: "Stones", did: null };
+  if (/^mech:fall:act:/.test(key)) return { who: said.split(" acts")[0]!, did: "act" };
+  return { who: said.replace(/^Play /, "").replace(/ (?:young|aboard|on|with)\b.*$/, ""), did: null };
 }
 
 /** The arrow of UNDO's mark: back and round. */
