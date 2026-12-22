@@ -111,7 +111,7 @@ export function StonesChoice(props: { readonly n: number; readonly rect: Rect; r
   const tip = useTip({ title: n === 1 ? "Your mana stone" : "Your mana stones", line: `${n === 1 ? "It gives" : "Each gives"} one mana of its colour every turn of this fight. Choose before you play.` }, { page: THING.term(TERM.stones) });
   return (
     <>
-      <div {...tip} data-region="stones" style={{ position: "absolute", left: `min(${rect.x + rect.w / 2 - wide / 2}px, calc(100% - ${wide + 6}px))`, width: wide, boxSizing: "border-box", bottom: `calc(100% - ${rect.y - 8}px)`, zIndex: 20, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 6 : 11, padding: `${phone ? 8 : 14}px ${pad}px`, background: "var(--ink)", border: "2.5px solid var(--game-glow)", borderRadius: 18, boxShadow: "0 0 34px var(--game-lit)" }}>
+      <div {...tip} data-region="stones" style={{ position: "absolute", left: `max(6px, min(${rect.x + rect.w / 2 - wide / 2}px, calc(100% - ${wide + 6}px)))`, width: wide, boxSizing: "border-box", bottom: `calc(100% - ${rect.y - 8}px)`, zIndex: 20, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 6 : 11, padding: `${phone ? 8 : 14}px ${pad}px`, background: "var(--ink)", border: "2.5px solid var(--game-glow)", borderRadius: 18, boxShadow: "0 0 34px var(--game-lit)" }}>
         <div style={{ display: "flex", gap }}>
           {COLOURS.map((c) => <Pearl key={c} colour={c} size={pearl} line={`A ${COLOUR_WORD[c]} stone: one ${COLOUR_WORD[c]} mana every turn of this fight.`} onPress={() => fill(next, c)} onDown={down(c)} />)}
         </div>
