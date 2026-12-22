@@ -31,13 +31,15 @@ shared rules do not fit writes its own and says `"rules": "own"` in `game.json` 
 
 ## A game with rules of its own
 
-`playable`, `play` and `shelf-build` work for it too: they know it only by its client's `engine` (`games/broadside/client/engine.ts`). Three things
+`playable`, `play` and `shelf-build` work for it too: they know it only by its client's `engine` (`games/broadside/client/engine.ts`). Four things
 help them:
 
 - the title begins a run at `data-control="new-regular"` and `"new-hard"`;
 - a control that takes an action says so, `data-action-key="<key>"`. What has none, a drag on a canvas, is taken by the page's hook;
 - the pack gives a door to its fight, `game.content.door` with `forecast` and `value` (`games/broadside/rules/fight-door.ts`). A player then looks an
-  action ahead and meets the later acts. With none, players pick at random and die in the first.
+  action ahead. With none, players pick at random and die in the first act;
+- its own player is `pilot()` in `players/run.ts`: called with nothing it gives a player for one run, from a state to its next key. It is what
+  walks the later acts.
 
 `pnpm play`, `sim:runs` and `gfx:hand` read core's rules and refuse it by name: it brings players of its own (`games/broadside/players/`).
 `node loops/own-walk.ts --game X` is its sixty runs alone, in half a minute.
