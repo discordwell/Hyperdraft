@@ -4,11 +4,15 @@ import { makeTitle } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
 import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
-import { PORTER, figureOf, makeCast, makeFallen } from "./cast.ts";
+import { figureOf, makeCast, makeFallen } from "./cast.ts";
+import { PORTER } from "./names.ts";
 import type { Rect, StageApi, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
 import { ROOM, type Room } from "./hero.ts";
 import { quiet } from "../../../../packages/shell/src/art/coming.ts";
 import { makeWorld } from "./world.ts";
+
+// One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
+export { shots } from "./stills.ts";
 
 // Only the fallen are laid out on the floor instead of built as standing figures.
 export const cast = (key: string) => {

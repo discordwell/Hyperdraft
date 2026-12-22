@@ -14,7 +14,7 @@ import { terms } from "../../wiki/terms.ts";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
 import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
-import { termPages } from "../../../../packages/shell/src/wiki/search.ts";
+import { termPages } from "../../../../packages/shell/src/wiki/pages.ts";
 import client from "../index.tsx";
 import { faceOf, pageObs } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
@@ -147,7 +147,7 @@ describe("the ask box", () => {
   // Regression (2026-12-22, found asking the built game): "How do I heal?" stood on Water's page word for word, and the box
   // gave Water's opening line instead, as three other wordings did.
   it("answers each question of the wiki's own with its own answer, in every wording it lists, with the wiki file read and without", () => {
-    const file = parseAskFile(JSON.parse(JSON.stringify(ask)));
+    const file = parseAskFile(JSON.parse(JSON.stringify(ask)))!;
     let asked = 0;
     for (const pages of [file.pages, termPages(terms)])
       for (const x of pages.flatMap((p) => p.questions ?? []))
@@ -160,7 +160,7 @@ describe("the ask box", () => {
 
   // Regression (2026-12-22): a foe answered with its health alone, and only by its whole name ("Repossessor", "Model T-Bone").
   it("answers of a foe by the short of its name, with every move it makes", () => {
-    const file = parseAskFile(JSON.parse(JSON.stringify(ask)));
+    const file = parseAskFile(JSON.parse(JSON.stringify(ask)))!;
     for (const [kind, ...asked] of [
       ["yard_bull", "What does the bull do?", "how do I beat the yard bull"],
       ["rail_gang", "what does the gang do"],
