@@ -40,9 +40,10 @@ type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" 
  * The marks the row's ops leave on the course's fight state, each until Wren's next turn starts (`rowTurnStart`):
  * `salted`, no block freezes (Sand the Blocks); `reach`, every foe's hit meets the walls before Wren's Guard, one that
  * reaches past walls too (Get Behind the Wall); `stay`, the cards that stay in the hand as this turn ends (Set Aside, Salt
- * Pouch), by uid; `hp`, Wren's health as the foes' turn starts (Crust of Bread). Plain JSON in the save.
+ * Pouch), by uid; `hp` and `walls`, Wren's health and each wall's by its uid as the foes' turn starts, and `mended`,
+ * what is mended of what it took (Crust of Bread). Plain JSON in the save.
  */
-export type RowMarks = { readonly salted?: true; readonly reach?: true; readonly stay?: readonly number[]; readonly hp?: number };
+export type RowMarks = { readonly salted?: true; readonly reach?: true; readonly stay?: readonly number[]; readonly hp?: number; readonly walls?: Readonly<Record<string, number>>; readonly mended?: number };
 
 type Marked = CourseState & { row?: RowMarks };
 
@@ -53,14 +54,18 @@ const mark = (c: CourseState, m: RowMarks): void => {
   (c as Marked).row = { ...rowMarks(c), ...m };
 };
 
-/** The Work is done and the foes' turn comes: what it takes of Wren's health `hp` is what Crust of Bread mends. */
-export const foesTurnStarts = (c: CourseState, hp: number): void => mark(c, { hp });
+/** The Work is done and the foes' turn comes: what it takes of Wren's health `hp` and of her walls' is what Crust of Bread reads. */
+export const foesTurnStarts = (c: CourseState, hp: number): void => mark(c, { hp, walls: Object.fromEntries(c.built.filter((b) => b.health > 0).map((b) => [String(b.uid), b.health])) });
 
 /** Wren's turn starts at health `hp`: what the foes' turn took is counted (`CourseState.lost`), and the row's marks are spent (index.ts `hooks.turnStart` calls it). */
 export function rowTurnStart(c: CourseState, hp: number): void {
   const lost = Math.max(0, (rowMarks(c).hp ?? hp) - hp);
   if (lost > 0) c.lost = lost;
   else delete c.lost;
+  // A wall that broke has left the course, and lost all it had.
+  const walls = Object.entries(rowMarks(c).walls ?? {}).reduce((n, [uid, was]) => n + Math.max(0, was - (c.built.find((b) => String(b.uid) === uid)?.health ?? 0)), 0);
+  if (walls > 0) c.wallsLost = walls;
+  else delete c.wallsLost;
   delete (c as Marked).row;
 }
 
@@ -377,12 +382,16 @@ export const ROW_OPS: Family<RowOp> = {
     () => "frozen blocks thaw, and none freezes before your next Work",
   ),
 
-  // Sand the Blocks (2026-12-22): the Work sands the blocks left empty once it is done, since the card laid on one next turn
-  // is what gains, and what a second fire adds comes on top.
+  // Sand the Blocks (2026-12-22): the Work sands its block and the blocks left empty once it is done, since the card laid on
+  // one next turn is what gains, and what a second fire adds comes on top. Its own block is sanded so that it pays beside a
+  // full row of attacks too, and never does nothing; not every block a card fired from, or each deck would want it.
   sand: op<"sand">(
     { n: is.whole },
-    (o, x) => void (x.w.sand += stepsAt(o.n, x.s.tier)),
-    (o, s) => `every block you leave empty this Work is sanded: next turn the card laid there gains ${tiersWord(s.n(o.n))}`,
+    (o, x) => {
+      x.w.sand += stepsAt(o.n, x.s.tier);
+      for (let b = x.b; b >= 0 && b <= x.end; b++) x.w.sandOn.add(b);
+    },
+    (o, s) => `this block and every block you leave empty this Work are sanded: next turn the card laid there gains ${tiersWord(s.n(o.n))}`,
   ),
 
   // Standing Stone (2026-12-22): its fire does nothing; `guardKept` reads it as Wren's next turn starts. The Guard kept is
@@ -450,12 +459,13 @@ export const ROW_OPS: Family<RowOp> = {
   mend: op<"mend">(
     { size: is.size },
     (o, x) => {
-      const n = Math.min(sizeAt(x.r.t, o.size, x.tier), x.c.lost ?? 0);
+      const mended = rowMarks(x.c).mended ?? 0;
+      const n = Math.min(sizeAt(x.r.t, o.size, x.tier), (x.c.lost ?? 0) - mended);
       if (n <= 0) return;
-      x.c.lost = x.c.lost! - n;
+      mark(x.c, { mended: mended + n });
       x.port.mend(n);
     },
-    (o, s) => `mend the health you lost in the foes' last turn, at most ${s.n(o.size)}`,
+    (o, s) => `mend what the foes' last turn took from you, at most ${s.n(o.size)}`,
   ),
 
   // S45 Clear the Rubble (2026-12-22: it hits for the cards left first, words.ts `addedTo`).

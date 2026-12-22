@@ -476,6 +476,7 @@ function observe(es: EncSim, s: Json): Json {
     loose: c.loose,
     extra: c.extra ?? 0,
     lost: c.lost ?? 0,
+    wallsLost: c.wallsLost ?? 0,
     // A3 r1 (LN167 R5): the ore beyond the seam's own, Burst the Vein's count.
     beyond: c.beyond ?? 0,
     // Only while there is a face a card may be laid on: a thing built on the last block covers it (rule
@@ -720,7 +721,7 @@ export const course: Mechanic = {
       countFallen(es, c);
       if (c.rime.n > 0 && es.enc.turn > c.rime.until) c.rime = { n: 0, until: 0 };
       // The row's marks (Sand the Blocks, Get Behind the Wall) hold until Wren's next turn starts, and what the foes' turn
-      // took is counted for Crust of Bread.
+      // took of Wren's health and her walls' is counted for Crust of Bread.
       rowTurnStart(c, es.run.hp);
       shy(es, c, t);
       ravenous(es, c, t);

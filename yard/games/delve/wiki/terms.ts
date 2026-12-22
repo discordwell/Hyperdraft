@@ -119,6 +119,7 @@ function countTerms(c: Count): TermId[] {
       return [T.cairn, T.wall, T.light, T.edge];
     case "foes":
     case "hand":
+    case "lost":
     case "own":
       return [];
   }
@@ -503,7 +504,7 @@ export const terms: GameTerms = {
       // Lower case, and "Block 2" as the narration names one: the genre's Block is Guard (W1 r1 p1, looker-rules F3).
       forms: ["(?:blocks?|Block(?= \\d))"],
       short: "A place on the course. A card takes as many touching free blocks as its width.",
-      page: ["The course is a row of blocks, counted from the left.", "A card takes as many touching free blocks as its width.", "A thing that stands keeps its block for the fight.", "A frozen block takes no card.", "Sand the Blocks sands the blocks you leave empty: next turn the card laid on one gains tiers."],
+      page: ["The course is a row of blocks, counted from the left.", "A card takes as many touching free blocks as its width.", "A thing that stands keeps its block for the fight.", "A frozen block takes no card.", "Sand the Blocks sands its own block and the blocks you leave empty: next turn the card laid on one gains tiers."],
       rules: ["course.width", "course.stands", "course.full", "course.sand"],
     }),
     row({
