@@ -80,7 +80,7 @@ const harbour = {
   port: foe(1, "port", "Port", "elite", 48, [{ is: "twin", n: 18 }], ["Red glare", hit(8)], ["Swing", hit(5), block(5)]),
   starboard: foe(1, "star", "Starboard", "elite", 48, [{ is: "twin", n: 18 }], ["Green glare", hit(3, 2)], ["Swing", hit(9)]),
   snuffer: foe(1, "snuff", "Old Snuffer", "elite", 98, [{ is: "drinks", n: 3 }], ["Pinch", hit(10)], ["Smother", block(8), hit(7)], ["Snuff", hit(13)]),
-  king: foe(1, "boss", "The Buoy King", "boss", 168, [], ["Black tide", hit(10), block(5)], ["Shipwreck", hit(5, 2)], ["Low water", block(5), hit(6)], ["High water", hit(16)]),
+  king: foe(1, "boss", "The Buoy King", "boss", 145, [{ is: "rights", n: 35 }], ["Black tide", hit(10), block(5)], ["Shipwreck", hit(5, 2)], ["Low water", block(5), hit(6)], ["High water", hit(16)]),
 };
 
 // ---- Act 2, the Drowned Choir: a shell, a hide, and foes who listen to what you play ----

@@ -16,8 +16,8 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { MothObs, Shape } from "../engine.tsx";
 import { AIMED_LOOK, aims, costSaid, costSays, draggedFromHand, endTurnKey, playAt, playsOf } from "../fight.tsx";
-import { WICK_TUNING, carryRule, flameOf, wickOf } from "../../mechanics/wick.ts";
-import { numbers } from "../lantern.tsx";
+import { WICK_TUNING, wickOf } from "../../mechanics/wick.ts";
+import { keeps, numbers, stakeSaid, stakeTip } from "../lantern.tsx";
 import { Loss, outcomeOf, useOver } from "../outcome.tsx";
 import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, marksOf, presentedHand } from "../table.tsx";
 import type { HandCard } from "../table.tsx";
@@ -71,17 +71,16 @@ function Piles({ held, l }: { readonly held: NonNullable<ReturnType<typeof prese
 /** What winning now would do to the lantern. Nothing for one that is never lit. */
 function Stake({ o, enc, l }: { readonly o: MothObs; readonly enc: Encounter; readonly l: PhoneFight }) {
   const wick = wickOf(enc), won = wick?.won ?? null, on = numbers(wick?.ones ?? [1]);
-  const kept = won !== null && (won.last === "lit" || won.last === "kept");
-  const pays = won !== null && won.pays > 0 ? ` You pay ${won.pays} gold.` : "";
-  const tip = useTip({ title: kept ? "Win now and the lantern stays lit" : `Win with exactly ${on} energy left`, line: `${carryRule}${pays}` });
-  if (won === null) return null;
+  const tip = useTip(stakeTip(wick, on));
+  if (won === null || wick === null) return null;
+  const kept = keeps(won);
   return (
     <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="ph-stake display" style={at(l.lantern)}>
       <span>
         <Glyph name={kept ? "lantern" : "lantern-out"} size={16} />
         {kept ? "Win now" : `Win on ${on}`}
       </span>
-      <span>+{flameOf(kept ? won.lit : o.lantern.lit + 1)} next fight</span>
+      <span>{stakeSaid(wick, won, o.lantern)}</span>
     </span>
   );
 }

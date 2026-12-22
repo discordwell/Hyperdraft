@@ -325,7 +325,7 @@ describe("delve's cue table", () => {
     expect(beatsAt([endTurn(pick, hit)], pick, view, null).find((b) => b.beat === "attack")).toMatchObject({ swing: "raise" });
   });
 
-  // 2026-12-22: a Watch throws his spear as he falls, and he is down on the stage by then.
+  // 2026-12-22: a Watch throws his spear as he falls, and that act has begun under the blow that felled him.
   it("strikes Wren with a foe's last act without raising the foe that fell", () => {
     const view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [] } }, row: [], fired: 0 } as unknown as DelveView;
     const own = { foe: 1, kind: "drops", on: { foe: 1 }, n: 5 };
@@ -333,7 +333,7 @@ describe("delve's cue table", () => {
     const hit: DelveEvent = { e: "hit", target: { unit: "player" }, amount: 5, attack: true, absorbed: 0 };
     const fell = { e: "defeated", enemy: 1, how: "killed" } as unknown as DelveEvent;
     expect(beatsAt([endTurn(mech("fired"), sign, hit)], sign, view, null).map((b) => b.beat), "one that stands strikes").toEqual(["attack"]);
-    expect(beatsAt([endTurn(mech("fired"), fell, sign, hit)], sign, view, null).map((b) => b.beat)).toEqual(["hold"]);
+    expect(beatsAt([endTurn(mech("fired"), fell, sign, hit)], sign, view, null)).toEqual([]);
     expect(beatsAt([endTurn(mech("fired"), fell, sign, hit)], hit, view, null)).toEqual([{ beat: "hit", who: HERO, amount: 5, blocked: false, by: null }]);
   });
 

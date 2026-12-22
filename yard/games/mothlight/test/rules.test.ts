@@ -161,18 +161,22 @@ describe("2. The wick catches", () => {
 
 describe("3. Spend all but 1", () => {
   it("leaves 1, counts what went, catches once and cannot be played with 1 or less", () => {
-    const s = fight(["cupped", "pour", "sluice+", "pilotlight", "fold", ...FILL]);
+    const s = fight(["cupped", "pour", "ripples", "pilotlight", "fold", ...FILL]);
     expect(page(play(s, "play:1"))).toMatchObject({ energy: 1, block: 2 * nums("cupped")[1]! });
     expect(flame(play(s, "play:2"))).toBe(2 * nums("pour")[1]!);
     expect(lost(play(s, "play:4", "play:1"))).toEqual([nums("pilotlight")[1]]);
     const one = play(s, "play:4", "play:5");
     expect(legal(one)).not.toContain("play:1");
-    const sluice = play(s, "play:3");
-    const each = nums("sluice+")[1]!;
-    expect(lost(sluice)).toEqual([2 * each]);
-    expect(page(sluice).nextTurn).toEqual([`Next turn, deal ${each} damage to every foe, 2 times.`]);
-    // The turn ended on 1, for 2 Flame.
-    expect(lost(play(quiet(sluice), "endTurn:"))).toEqual([4 * each + 4]);
+  });
+
+  it("Open the Sluice takes the last energy too, for one blow, so Flame counts once and the wick stays dark", () => {
+    const s = play(fight(["sluice+", "sluice+", "match", "fold", "fold", ...FILL]), "play:3");
+    const n = nums("sluice+")[0]!, had = page(s).energy, more = flame(s), out = play(s, "play:1");
+    expect(page(out).energy).toBe(0);
+    expect(lost(out)).toEqual([n * had + more]);
+    expect(page(out).nextTurn).toEqual([`Next turn, deal ${n * had + more} damage to every foe.`]);
+    expect(legal(out)).not.toContain("play:2");
+    expect(flame(play(quiet(out), "endTurn:"))).toBe(more);
   });
 
   it("spends once when it happens twice, and both times count it", () => {

@@ -146,15 +146,18 @@ export async function shelfBuild(id: string, out: string): Promise<ShelfEntry> {
   // The first game's client makes its beds in its own build; a game the shell draws has them made here.
   const audio = await loadAudio(m);
   const unmade = audio === null || c.kind === "app" ? new Map<string, string>() : await makeBeds(audio, yard, audioCache(yard));
-  await buildClient(m);
-  const dist = join(m.root, c.dist);
+  // A game the shell draws is built where it is wanted: dist/<id>/ is the client's build's alone (packages/shell/bin/build.ts `makingBeside`).
+  if (c.kind === "shell") rmSync(out, { recursive: true, force: true });
+  const { dist } = await buildClient(m, c.kind === "shell" ? { into: resolve(out) } : {});
   if (m.wiki !== undefined && c.kind === "shell") wikiInto(id, yard, join(dist, "wiki"));
   const asks = c.kind === "app" ? (await (await import("../../packages/wiki/bin/ask.ts")).writeAsk(m, dist)) !== null : (await (await import("../../packages/wiki/src/load-terms.ts")).loadTerms(m)) !== null;
   for (const f of ["index.html", "save-format.json", ...(m.wiki === undefined ? [] : ["wiki/index.html"]), ...(asks ? ["wiki/ask.json"] : [])])
     if (!existsSync(join(dist, f))) throw new Error(`the client's build has no ${f}`);
-  rmSync(out, { recursive: true, force: true });
-  mkdirSync(out, { recursive: true });
-  cpSync(dist, out, { recursive: true });
+  if (c.kind === "app") {
+    rmSync(out, { recursive: true, force: true });
+    mkdirSync(out, { recursive: true });
+    cpSync(dist, out, { recursive: true });
+  }
   const cover = m.cover === undefined ? null : `cover${extname(m.cover)}`;
   if (m.cover !== undefined) copyFileSync(pathIn(m, m.cover), join(out, cover!));
   const format = JSON.parse(readFileSync(join(dist, "save-format.json"), "utf8")) as SaveFormat;
