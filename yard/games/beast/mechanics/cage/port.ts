@@ -8,8 +8,8 @@
 // a held door's price is core's `loseHp` on the player, which Block does not stop; the Counting Man's count and fork
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
-import type { CardFace, CardUid, EffectSource, EncSim, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
+import type { ActionId, CardFace, CardUid, EffectSource, EncSim, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, showMove, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
@@ -107,6 +107,14 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
 }
 
 /** The card a port is made for, as the rules read it (types.ts `CardInfo`), or null. A3 r1 contract. */
+/** A thing's move by its name, one its pattern picks or one only its own rule shows. */
+export function moveNamed(es: EncSim, uid: EnemyUid, name: string): ActionId {
+  const { enemy } = es.enc.enemies.find((e) => e.uid === uid)!;
+  const move = enemyDef(es.game.content, enemy).pattern.actions.find((m) => m.name === name);
+  if (move === undefined) throw new Error(`${enemy} has no move ${name}`);
+  return move.id;
+}
+
 /** A face is a quiet Block card: it guards him and its Loud number is none (2.2, promise 13). Where a deal makes every Block card of his first deck loud, any Block card. */
 export function quietBlock(game: Game, face: CardFace | null): boolean {
   return face !== null && face.effect.some((o) => o.op === "block") && (!firstBlockIsQuiet(game) || cageOps(face.effect).every((o) => o.ev !== "loud" || o.n === 0));
@@ -231,6 +239,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
       return k;
     },
     askHand: (_ev, n) => touch(Math.min(n, real.handSize()) > 0),
+    showMove: () => touch(true),
     cardName: real.cardName,
     hand: real.hand,
     take: () => touch(true),
@@ -362,6 +371,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       return gone.length;
     },
     askHand: (ev, n) => beginModuleChoice(es, { id: CAGE, ev }, n),
+    showMove: (uid, name) => void showMove(es, asUid(uid), moveNamed(es, asUid(uid), name)),
     cardName,
     hand: () => es.enc.piles.hand.flatMap((h) => cardInfo(es, h.uid) ?? []),
     take: (uid) => toExhausted(es, uid as CardUid),

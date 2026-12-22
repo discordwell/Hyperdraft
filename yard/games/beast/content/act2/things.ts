@@ -63,7 +63,7 @@ type Move = {
   readonly hit: number;
   readonly times: number;
   /** The cage's word it also says: `cut` n bars, or `call` the case's nth call (mechanics/types.ts `CageEnemyEv`). */
-  readonly cage?: { readonly ev: "cut" | "call"; readonly n: number };
+  readonly cage?: { readonly ev: "cut" | "call" | "burn"; readonly n: number };
   /** Nerve it mends on itself. */
   readonly mend?: number;
 };
@@ -77,6 +77,8 @@ type ThingTwo = {
   /** Run once, in order, before the cycle. */
   readonly opener?: readonly Move[];
   readonly moves: NonEmpty<Move>;
+  /** Moves the cycle never comes to, which only its own rule shows (mechanics/cage/foes `shows`). */
+  readonly apart?: readonly Move[];
   readonly hides?: true;
   readonly counts?: number;
   /** What it counts of his turn while it is loose (mechanics/types.ts `Tally`). */
@@ -114,8 +116,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   lab_rat: { name: "Lab Rat", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [hit("Nip and Nip", "bite", 3, 2), hit("Pounce", "bite", 8)] },
   // Lab Four's small things, terrified of him: a nip, then two in a panic. Four of them a room hit 12, 16.
   specimen: { name: "Lab Specimen", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [hit("Nip", "bite", 3), hit("Bite in a Panic", "bite", 2, 2)] },
-  // The burn team's men in masks: a torch twice, then the torch on the bars.
-  masked: { name: "Masked Man", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Torch", "flame", 5, 2), cuts("Burn the Bars", "flame", 6, 3)] },
+  // The burn team's men in masks: a torch twice, then a crowbar, 10, 9; and once a fight the torch on a cell's door
+  // (mechanics/cage/foes/masked.ts).
+  masked: { name: "Masked Man", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Torch", "flame", 5, 2), hit("Crowbar", "club", 9)], apart: [{ ...hit("Burn It Open", "flame", 6), cage: { ev: "burn", n: 1 } }] },
   // The thing at the head of the table calls one more to the meeting, then minutes it and tables it.
   head: { name: "Head of the Table", role: "regular", nerve: 24, push: 9, cls: "euclid", opener: [calls("Any Other Business", 0)], moves: [hit("Minute That", "club", 7), hit("Table It", "club", 11)] },
   // The last one from Lab Four, still growing: each move bigger than the last, then full grown.
@@ -196,7 +199,7 @@ function effectOf(m: Move): Op[] {
 /** The enemy a kind makes: `beast_a2_<key>`, Act 2's, its opener once and its moves cycling in order. */
 export function actTwoThingDef(key: ActTwoThingKey): EnemyDef {
   const t = ACT_TWO_THINGS[key];
-  const all = [...(t.opener ?? []), ...t.moves];
+  const all = [...(t.opener ?? []), ...t.moves, ...(t.apart ?? [])];
   const actions = all.map((m, i): ActionDef => ({
     id: actionId(`${PREFIX}a2_${key}_${i + 1}`),
     name: m.name,
@@ -204,7 +207,7 @@ export function actTwoThingDef(key: ActTwoThingKey): EnemyDef {
     ...(m.how === null || m.hit === 0 ? {} : { how: m.how }),
   }));
   const opened = t.opener?.length ?? 0;
-  const cycle = actions.slice(opened).map((a) => a.id);
+  const cycle = actions.slice(opened, opened + t.moves.length).map((a) => a.id);
   const data: ThingData = { push: t.push, cls: t.cls, ...(t.hides === true ? { hides: true as const } : {}), ...(t.counts === undefined ? {} : { counts: t.counts }), ...(t.tally === undefined ? {} : { tally: t.tally }) };
   return {
     id: actTwoThingId(key),

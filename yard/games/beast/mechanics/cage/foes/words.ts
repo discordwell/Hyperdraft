@@ -13,8 +13,9 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   eatsInside: ({ who }) => `${who} eats the noise, so nothing in the cage hears it.`,
   eatsOutside: ({ who }) => `${who} eats the noise, so nothing loose hears it.`,
   givesBack: ({ who, n }) => `You get ${n} ${n === 1 ? "card" : "cards"} back from ${who}.`,
-  takes: ({ who, n }) => `${who} takes ${n} ${n === 1 ? "card" : "cards"} of yours.`,
+  burns: ({ who }) => `${who} burns open the last cell you shut.`,
   stepsIn: ({ who, on }) => `${who} steps in front of ${on}, and the card lands on him.`,
+  takes: ({ who, n }) => `${who} takes ${n} ${n === 1 ? "card" : "cards"} of yours.`,
   tomorrow: ({ who }) => `${who} waits until tomorrow. It runs in with your next turn's first card.`,
 };
 
