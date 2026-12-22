@@ -32,6 +32,7 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { BAR_H, RunBar } from "./bar.tsx";
+import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
@@ -654,8 +655,7 @@ const LOSS_BY: Readonly<Record<number, string>> = { 3: (game.content.enemies as 
 /**
  * The end of the run: the act's own place behind it, darkened under the words, and on a loss the line the story keeps
  * for that act (T7 r1 p1 fixer, 2026-12-15; the lookers' found 8 and 16: a bare "You lost" on slate). A won run's
- * pictures, the ending its last act chose, play over it first (`overPictures`). The title and new-run pages are the
- * shell's (ask T7-front-pages).
+ * pictures, the ending its last act chose, play over it first (`overPictures`).
  */
 function Ending(props: Props) {
   const o = pageObs(props.model);
@@ -868,6 +868,8 @@ function FormedFight(props: Props) {
 /** The pages. This game dresses none (dress.tsx `DRESS` null, decision 8): `dress` is the client's switch, read by none here. */
 export function viewsOf(_dress: Dress | null, pages: PhonePages = PHONE_PAGES): Views<Shape> {
   return {
+    title: Cover,
+    newRun: Cover,
     run: byForm("run", Run, pages),
     layer: layerOf,
     fight: PhoneFight === Fight ? Fight : FormedFight,
