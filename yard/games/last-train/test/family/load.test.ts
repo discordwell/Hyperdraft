@@ -317,3 +317,260 @@ describe("Fireproof Paint and Fire Bucket: carriages that don't burn up", () => 
     expect(fittingWords([{ do: "while", what: "spareFires", n: 2 }])).toBe("The first two carriages that would burn up each fight don't: their fires go out.");
   });
 });
+
+// ---- Heat made and spent -------------------------------------------------------------------------------------------
+
+describe("Handful of Coal: Heat for every other carriage that has made Heat this pass", () => {
+  const coal: Act = { do: "heat", n: 1, per: "otherHeatCars" };
+  const game = gameWith({ coal_shovel: { coupled: [{ do: "heat", n: 2 }] }, bellows: { cost: 0, coupled: [coal] }, brace: { coupled: nothing } });
+  const makes = (cars: readonly ("coal_shovel" | "bellows" | "brace")[], fires: Readonly<Record<number, number>> = {}): number => trainIn(endsAsSaid(game, lit(game, fightWith(game, { hand: [], cars }).s, fires)).state, game).heat;
+
+  it("counts the carriages before it that made any, not those still to come nor one that made none", () => {
+    expect(makes(["brace", "coal_shovel", "bellows"])).toBe(2 + 1);
+    expect(makes(["bellows", "coal_shovel", "coal_shovel"])).toBe(4);
+    expect(makes(["coal_shovel", "coal_shovel", "bellows"])).toBe(4 + 2);
+  });
+
+  it("never counts itself, though it activates again", () => {
+    expect(makes(["coal_shovel", "bellows"], { 2: 2 })).toBe(2 + 1 + 1);
+  });
+
+  it("two of them count each other once each has made some", () => {
+    expect(makes(["coal_shovel", "bellows", "bellows"])).toBe(2 + 1 + 2);
+  });
+
+  it("says so", () => expect(coupledSays(coal)).toBe("Generate 1 Heat for every other carriage that has made Heat this pass."));
+});
+
+describe("Slow Roast: damage for each Heat made this turn", () => {
+  const roast: Act = { do: "hit", n: 2, per: "heatTurn" };
+  const game = gameWith({
+    headbutt: { cost: 0, played: [roast] },
+    brace: { cost: 0, played: [{ do: "heat", n: 3 }] },
+    coal_shovel: { cost: 0, played: [{ do: "multiply", what: "heat", by: 2 }], coupled: [{ do: "heat", n: 4 }] },
+    blowdown: { cost: 0, played: [{ do: "spend", n: 2 }, { do: "heat", n: 2, back: true }] },
+  });
+  const took = (s: GameState, uid: number): number => foeHp(game, s) - foeHp(game, playsAsSaid(game, s, `play:${uid}:e1`));
+
+  it("counts the Heat of the pass that opened the turn and of the hand, spent or not, and none that doubled or came back", () => {
+    const f = fightWith(game, { hand: [], cars: ["coal_shovel"], draw: ["headbutt", "brace", "blowdown", "coal_shovel"] });
+    let s = endsAsSaid(game, heated(game, f.s, 9)).state;
+    expect(took(s, f.draw[0]!)).toBe(2 * 4);
+    for (const uid of f.draw.slice(1)) s = play(s, uid, null, game).state;
+    expect(trainIn(s, game).heat).toBe((9 + 4 + 3) * 2);
+    expect(took(s, f.draw[0]!)).toBe(2 * (4 + 3));
+  });
+
+  it("says so", () => expect(playedSays(roast)).toBe("Deal 2 damage for each Heat made this turn."));
+});
+
+describe("Steam Curtain, Condenser and Steam Dome: the Heat you spend", () => {
+  const curtain: Act = { do: "if", when: { count: "spentTurn" }, then: [{ do: "block", n: 14 }], else: [{ do: "block", n: 7 }] };
+  const half: Act = { do: "on", hears: "spent", then: [{ do: "heat", n: 1, per: "heard", every: 2, up: true, back: true }] };
+  const thirds: Act = { do: "on", hears: "spent", then: [{ do: "heat", n: 2, per: "heard", every: 3, up: true, back: true }] };
+  const guard: Act = { do: "on", hears: "spent", then: [{ do: "block", n: 3 }] };
+  const game = gameWith(
+    {
+      brace: { cost: 0, played: [curtain], coupled: [guard] },
+      steam_hammer: { cost: 0, played: [{ do: "spend", n: 5, then: [{ do: "hit", n: 1 }] }], coupled: [{ do: "spend", n: 5, then: [{ do: "hit", n: 1 }], else: [{ do: "hit", n: 9 }] }] },
+      firebox_blast: { cost: 0, played: [{ do: "spend", n: "all", then: [{ do: "hit", n: 1 }] }] },
+      bellows: { cost: 0, played: [{ do: "heat", n: 1, per: "spentTurn", back: true }], coupled: [half] },
+      hot_box: { cost: 0, played: [{ do: "heat", n: 2, per: "spentTurn", back: true }], coupled: [thirds] },
+    },
+    { ash_pan: [{ do: "on", hears: "spent", atLeast: 6, then: [{ do: "energy", n: 1 }] }] },
+  );
+  const energy = (s: GameState): number => read(s, game).enc.player.energy;
+
+  it("Steam Curtain gains 7 Block, and 14 once Heat has been spent this turn", () => {
+    const f = fightWith(game, { hand: ["brace", "steam_hammer", "brace"] });
+    const s = heated(game, f.s, 5);
+    expect(blockIn(game, playsAsSaid(game, s, `play:${f.hand[0]!}`))).toBe(7);
+    // A spender that finds too little spends none.
+    expect(blockIn(game, playsAsSaid(game, playsAsSaid(game, heated(game, s, 4), `play:${f.hand[1]!}:e1`), `play:${f.hand[0]!}`))).toBe(7);
+    const spent = playsAsSaid(game, s, `play:${f.hand[1]!}:e1`);
+    expect(blockIn(game, playsAsSaid(game, spent, `play:${f.hand[0]!}`))).toBe(14);
+    // A new turn has spent none.
+    const next = edit(endsAsSaid(game, spent).state, (es) => void es.enc.piles.hand.push({ uid: f.hand[2]!, paired: false }), game);
+    expect(trainIn(next, game).turn.spent).toBe(0);
+  });
+
+  it("Condenser, played, gains back all of it, or twice, and that Heat was not made", () => {
+    const f = fightWith(game, { hand: ["steam_hammer", "bellows", "hot_box"] });
+    const spent = playsAsSaid(game, heated(game, f.s, 6), `play:${f.hand[0]!}:e1`);
+    const back = playsAsSaid(game, spent, `play:${f.hand[1]!}`);
+    expect([trainIn(back, game).heat, trainIn(back, game).turn.heat]).toEqual([1 + 5, 0]);
+    expect(trainIn(playsAsSaid(game, spent, `play:${f.hand[2]!}`), game).heat).toBe(1 + 10);
+  });
+
+  it("Condenser, coupled, gives back half or two thirds of each spend, rounded up, and hears nothing in what it gives", () => {
+    const f = fightWith(game, { hand: ["steam_hammer"], cars: ["bellows"] });
+    expect(trainIn(playsAsSaid(game, heated(game, f.s, 5), `play:${f.hand[0]!}:e1`), game).heat).toBe(3);
+    const g = fightWith(game, { hand: ["steam_hammer"], cars: ["hot_box"] });
+    expect(trainIn(playsAsSaid(game, heated(game, g.s, 5), `play:${g.hand[0]!}:e1`), game).heat).toBe(4);
+    // Two carriages that each answer the one spend.
+    const both = fightWith(game, { hand: ["steam_hammer"], cars: ["bellows", "hot_box"] });
+    expect(trainIn(playsAsSaid(game, heated(game, both.s, 5), `play:${both.hand[0]!}:e1`), game).heat).toBe(3 + 4);
+  });
+
+  it("a carriage's spend in the pass is heard as a card's is, and what comes back is there for the next that spends", () => {
+    const f = fightWith(game, { hand: [], cars: ["bellows", "steam_hammer", "steam_hammer"] });
+    // 7: 5 spent, 3 back, 5 spent again, 3 back. Without the Condenser the second would have had 2.
+    const { state } = endsAsSaid(game, heated(game, f.s, 7));
+    expect([trainIn(state, game).heat, foeHp(game, f.s) - foeHp(game, state)]).toEqual([3, 2]);
+    const curtained = fightWith(game, { hand: [], cars: ["brace", "steam_hammer"] });
+    expect(blockIn(game, endsAsSaid(game, heated(game, curtained.s, 5)).state)).toBe(3);
+  });
+
+  it("one that Drag holds hears nothing in the pass", () => {
+    const f = fightWith(game, { hand: [], cars: ["steam_hammer", "brace"] });
+    expect(blockIn(game, endsAsSaid(game, edit(heated(game, f.s, 5), (_es, t) => void (t.drag = 1), game)).state)).toBe(0);
+  });
+
+  it("Steam Dome gives an energy for 6 at once, and none for 5, nor for 5 and then 5", () => {
+    const f = fightWith(game, { hand: ["steam_hammer", "steam_hammer", "firebox_blast"], energy: 1, fittings: ["ash_pan"] });
+    const s = heated(game, f.s, 16);
+    const twice = playsAsSaid(game, playsAsSaid(game, s, `play:${f.hand[0]!}:e1`), `play:${f.hand[1]!}:e1`);
+    expect(energy(twice)).toBe(1);
+    expect(energy(playsAsSaid(game, twice, `play:${f.hand[2]!}:e1`))).toBe(2);
+  });
+
+  it("say so", () => {
+    expect(playedSays(curtain)).toBe("Gain 7 Block; 14 if you've spent Heat this turn.");
+    expect(coupledSays(guard)).toBe("Whenever you spend Heat, gain 3 Block.");
+    expect([1, 2].map((n) => playedSays({ do: "heat", n, per: "spentTurn", back: true }))).toEqual(["Gain back all the Heat you've spent this turn.", "Gain back twice the Heat you've spent this turn."]);
+    expect([coupledSays(half), coupledSays(thirds)]).toEqual(["Whenever you spend Heat, half of it comes back, rounded up.", "Whenever you spend Heat, two thirds of it comes back, rounded up."]);
+    expect(fittingWords([{ do: "on", hears: "spent", atLeast: 6, then: [{ do: "energy", n: 1 }] }])).toBe("Whenever you spend 6 Heat or more at once, gain 1 energy.");
+  });
+});
+
+// ---- what is destroyed, and what burns -----------------------------------------------------------------------------
+
+describe("Scrap Heap, Ghost Car and Straw Cow: carriages destroyed", () => {
+  const heap: Act = { do: "hit", n: 5, per: "lostFight", plus: 5 };
+  const ghost: Act = { do: "hit", n: 5, per: "lostSelf", plus: 5 };
+  const straw: Act = { do: "if", when: { count: "lostLately" }, then: [{ do: "block", n: 13 }], else: [{ do: "block", n: 7 }] };
+  const game = gameWith({
+    headbutt: { cost: 0, played: [heap], coupled: [{ do: "hit", n: 2, per: "lostFight" }] },
+    trip_hammer: { cost: 0, coupled: [ghost] },
+    armour_plate: { cost: 0, played: [straw] },
+    cut_loose: { cost: 0, played: [{ do: "destroy", who: "rear", to: "hand" }] },
+    kerosene: { cost: 0, played: [{ do: "destroy", who: "rear" }] },
+    brace: { cost: 0, coupled: nothing },
+    dead_mans_switch: { coupled: [heap, { do: "destroy", who: "self" }] },
+    hot_box: { coupled: [{ do: "on", hears: "lost", who: "self", then: [heap] }] },
+  });
+  const took = (s: GameState, key: string): number => foeHp(game, s) - foeHp(game, playsAsSaid(game, s, key));
+
+  it("Scrap Heap deals 5, and 5 more for each destroyed this fight, whichever way it went", () => {
+    const f = fightWith(game, { hand: ["headbutt", "kerosene", "cut_loose"], cars: ["brace", "brace", "headbutt"] });
+    expect(took(f.s, `play:${f.hand[0]!}:e1`)).toBe(5);
+    const one = playsAsSaid(game, f.s, `play:${f.hand[1]!}`);
+    const two = playsAsSaid(game, one, `play:${f.hand[2]!}`);
+    expect([one, two].map((s) => took(s, `play:${f.hand[0]!}:e1`))).toEqual([10, 15]);
+    // It still counts them in the turns after.
+    const back = edit(endsAsSaid(game, two).state, (es) => void es.enc.piles.hand.push({ uid: f.hand[0]!, paired: false }), game);
+    expect(trainIn(back, game).fight.count.lost).toBe(2);
+  });
+
+  it("coupled, it counts them as it activates; one destroyed as it acts has its own loss counted as it answers it", () => {
+    const f = fightWith(game, { hand: ["kerosene"], cars: ["headbutt", "brace"] });
+    expect(dealt(game, f.s)).toBe(0);
+    expect(dealt(game, playsAsSaid(game, f.s, `play:${f.hand[0]!}`))).toBe(2);
+    // Two that each deal and are destroyed: the second counts the first.
+    const pair = fightWith(game, { hand: [], cars: ["dead_mans_switch", "dead_mans_switch"] });
+    expect(dealt(game, pair.s)).toBe(5 + 10);
+    const own = fightWith(game, { hand: ["kerosene"], cars: ["hot_box"] });
+    expect(took(own.s, `play:${own.hand[0]!}`)).toBe(10);
+  });
+
+  it("Ghost Car counts only the times it was destroyed itself, and still does once it is back on the train", () => {
+    const f = fightWith(game, { hand: ["cut_loose", "kerosene"], cars: ["brace", "trip_hammer"] });
+    const off = playsAsSaid(game, f.s, `play:${f.hand[0]!}`);
+    // Laid again it activates as the turn ends and in the next pass, for 10 each time; the Brace that went is nothing to it.
+    expect(dealt(game, playsAsSaid(game, off, `play:${f.hand[1]!}`), `${f.cars[1]!}@2`)).toBe(10 + 10);
+    expect(dealt(game, f.s)).toBe(5);
+  });
+
+  it("Straw Cow gains 13 Block for one destroyed this turn or in the foes' turn before it, and 7 once a turn has passed", () => {
+    const f = fightWith(game, { hand: ["armour_plate", "kerosene"], cars: ["brace", "brace"] });
+    expect(blockIn(game, playsAsSaid(game, f.s, `play:${f.hand[0]!}`))).toBe(7);
+    expect(blockIn(game, playsAsSaid(game, playsAsSaid(game, f.s, `play:${f.hand[1]!}`), `play:${f.hand[0]!}`))).toBe(13);
+    // One that burns up as the turn ends went since that turn.
+    const burnt = endsAsSaid(game, lit(game, f.s, { 1: 1 })).state;
+    const hold = (s: GameState): GameState => edit(s, (es) => void (es.enc.piles.hand = [{ uid: f.hand[0]!, paired: false }]), game);
+    expect(blockIn(game, playsAsSaid(game, hold(burnt), `play:${f.hand[0]!}`))).toBe(13);
+    expect(blockIn(game, playsAsSaid(game, hold(endsAsSaid(game, burnt).state), `play:${f.hand[0]!}`))).toBe(7);
+  });
+
+  it("say so", () => {
+    expect(playedSays(heap)).toBe("Deal 5 damage, and 5 more for each carriage destroyed this fight.");
+    expect(coupledSays({ do: "hit", n: 2, per: "lostFight" })).toBe("Deal 2 damage for each carriage destroyed this fight.");
+    expect(coupledSays(ghost)).toBe("Deal 5 damage, and 5 more for each time it has been destroyed this fight.");
+    expect(playedSays(straw)).toBe("Gain 7 Block; 13 if a carriage was destroyed since your last turn.");
+  });
+});
+
+describe("Hot Hooves: more for each Cinder that has burned this fight", () => {
+  const hooves: Act = { do: "hit", n: 1, per: "burnedFight", plus: 3 };
+  const game = gameWith({ headbutt: { coupled: [hooves] }, clinkers_rake: { cost: 0, played: [{ do: "burn", n: 1, each: [{ do: "block", n: 1 }] }] } });
+
+  it("counts those a card burned and those that burned in the hand as the turn ended", () => {
+    const f = fightWith(game, { hand: ["clinkers_rake", "cinder", "cinder", "cinder"], cars: ["headbutt"] });
+    expect(dealt(game, playsAsSaid(game, f.s, `play:${f.hand[0]!}`))).toBe(3 + 3);
+    const none = fightWith(game, { hand: [], cars: ["headbutt"] });
+    expect(dealt(game, none.s)).toBe(3);
+  });
+
+  it("a cow aboard adds 1 to each number it prints", () => {
+    const f = fightWith(game, { hand: ["cinder", "cinder"], cars: ["headbutt"] });
+    expect(dealt(game, herd(game, f, { 1: 2 }))).toBe(3 + 2 + (1 + 2) * 2);
+  });
+
+  it("says so", () => expect(coupledSays(hooves)).toBe("Deal 3 damage, and 1 more for each Cinder that has burned this fight."));
+});
+
+// ---- in company ----------------------------------------------------------------------------------------------------
+
+describe("the load in company", () => {
+  const game = gameWith({
+    brace: { coupled: [{ do: "block", n: 2 }] },
+    double_shift: { coupled: [{ do: "activate", who: "ahead" }] },
+    bellows: { coupled: [{ do: "gather", who: "self" }, { do: "hit", n: 3 }] },
+    powder_car: { coupled: [{ do: "hit", n: 2 }, { do: "destroy", who: "self" }, { do: "gather", who: "self" }, { do: "hit", n: 2, per: "cows" }] },
+    spark_shower: { coupled: [{ do: "hit", n: 40, to: "all" }, { do: "gather", who: "self" }, { do: "cows", who: "all", n: 1 }] },
+    stokers_pride: { coupled: [{ do: "cows", who: "ahead", n: 1, per: "cowsThere", every: 2, least: 1 }] },
+  });
+
+  it("set off again by the next carriage, it breeds again from what is there by then", () => {
+    const f = fightWith(game, { hand: [], cars: ["brace", "stokers_pride", "double_shift"] });
+    expect(cowsIn(game, endsAsSaid(game, herd(game, f, { 1: 4 })).state)[0]).toEqual([4 + 2 + 3, 0, 0]);
+  });
+
+  it("one that is gone while it acts gathers no cow aboard itself: they wait in the cab, and count for nothing there", () => {
+    const f = fightWith(game, { hand: [], cars: ["powder_car"] });
+    const s = herd(game, f, { 1: 2 });
+    expect(dealt(game, s)).toBe(4);
+    expect(cowsIn(game, endsAsSaid(game, s).state)).toEqual([[], 2]);
+  });
+
+  it("alight, it gathers on both its activations, and its cows climb on as it burns up", () => {
+    const f = fightWith(game, { hand: [], cars: ["bellows", "brace"] });
+    const s = lit(game, herd(game, f, { 1: 1, 2: 2 }), { 1: 2 });
+    expect(dealt(game, s)).toBe(2 * (3 + 3));
+    const burnt = endsAsSaid(game, endsAsSaid(game, s).state).state;
+    expect(cowsIn(game, burnt)).toEqual([[3], 0]);
+  });
+
+  it("with a foe aboard it gathers none, and its cows are gathered from it all the same", () => {
+    const f = fightWith(game, { hand: [], cars: ["bellows", "bellows"] });
+    const s = edit(herd(game, f, { 1: 1, 2: 1 }), (es, t) => void (t.boarders = { "2": es.enc.enemies[0]!.uid as number }), game);
+    expect(cowsIn(game, endsAsSaid(game, s).state)).toEqual([[2, 0], 0]);
+  });
+
+  it("nothing more climbs once the last foe has fallen", () => {
+    const f = fightWith(game, { hand: [], cars: ["spark_shower", "brace"] });
+    const s = edit(herd(game, f, { 2: 2 }), (es) => void (es.enc.enemies[0]!.hp = 40), game);
+    const { said } = endsAsSaid(game, s);
+    expect([said.won, said.cows]).toEqual([true, []]);
+  });
+});
