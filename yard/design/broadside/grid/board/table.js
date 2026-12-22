@@ -6,6 +6,7 @@ import { step as walk } from './cells.js'
 import { bodies, future, sides } from './future.js'
 import { makeScene } from './scene.js'
 import { makeSix, taken } from './six.js'
+import { dawn } from '../pieces/dawn.js'
 import { NAMES, put as another, SHIP } from '../her/ships.js'
 import SAID from '../orders/orders.json'
 
@@ -14,7 +15,8 @@ const el = (tag, cls, html = '', to) => { const e = document.createElement(tag);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const same = (a, b) => String(a) === String(b)
 
-export function mountTable(root, toy, words = {}, options = {}) {
+export function mountTable(root, toy, words = {}, given = {}) {
+  const options = { dawn, ...given } // dawn(table): what a won voyage ends with, a promise. #dawn opens it at once
   let rules = toy // a toy that gives make('square' | 'hex') can be played on both, and the menu says so
   const phone = options.phone ?? Math.min(innerWidth, innerHeight) < 500, kinds = words.kinds ?? {}, cards = words.cards ?? {}, decks = Object.keys(rules.DECKS ?? {})
   root.className = `tb${phone ? ' phone' : ''}`; root.innerHTML = ''
@@ -340,7 +342,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
   function layout() { const w = innerWidth, h = innerHeight; sc.resize(w, h, rules.OPEN ? (phone ? [126, 28, w - 60, h - 88] : [456, 62, w - 70, h - 176]) : phone ? [118, 30, w - 118, h - 92] : [236, 58, w - 236, h - 178]); for (const e of tags.children) place(e); if (S) draw() }
   addEventListener('resize', layout)
   let t0 = 0; const frame = (t) => { requestAnimationFrame(frame); const dt = Math.min(0.1, (t - t0) / 1000 || 0); t0 = t; if (S && sc.tick(dt)) for (const e of tags.children) place(e) }
-  const api = { draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, choice, scene: sc, spots, root, tag, fly, outline }
+  const api = { draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, choice, scene: sc, spots, root, tag, fly, outline }
   const was = options.state ? null : paused(); if (was) { const { ship, ...rest } = was.choice; Object.assign(choice, rest) }
-  begin(options.state ?? was?.S); requestAnimationFrame(frame); return api
+  begin(options.state ?? was?.S); requestAnimationFrame(frame); if (/dawn/.test(location.hash)) options.dawn(api); return api
 }

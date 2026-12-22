@@ -116,4 +116,4 @@ const led = (show) => (t) => { const stood = t.guided ? null : t.state; show(t, 
 const options = { marks, land, ahead, refresher: led((t, back) => refresher(t, lessons, back, [['Where to be', () => pictures(t, 'Where to be', where, back)]])), where: led((t, back) => pictures(t, 'Where to be', where, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
-if (!seen() && !location.hash.includes('fight')) options.refresher(table)
+if (!seen() && !/fight|dawn/.test(location.hash)) options.refresher(table)
