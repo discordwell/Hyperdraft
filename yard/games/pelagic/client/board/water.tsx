@@ -33,7 +33,7 @@ import type { Board, Fish, Kin, Lane } from "./board.ts";
 import { sameOrder } from "./hold.ts";
 import { live, placed } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
-import { along, letter, lifeBox } from "./measure.ts";
+import { along, letter, lifeBox, lifeLeft } from "./measure.ts";
 import { DOOM, LOSS, PLATE } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
 import { plateH, restPins } from "./pins.ts";
@@ -126,8 +126,9 @@ function Tag(props: { readonly size: number; readonly tone: "loss" | "hunt" | "s
 function Life(props: { readonly fig: string; readonly at: Pt; readonly u: Measure; readonly now: number; readonly after: number; readonly most: number; readonly hers: boolean; readonly doubt: boolean; /** How many statuses stand on it. */ readonly marks: number; readonly tip: Record<string, unknown>; readonly children?: ReactNode }) {
   const { u, now, after, most } = props;
   const size = letter(u, 27, 15);
-  const { w, h, more } = lifeBox(u, { moves: after !== now, doubt: props.doubt, marks: props.marks });
-  const left = props.at.x * u.k - (w - more) / 2 - (props.hers ? 0 : more);
+  const box = lifeBox(u, { moves: after !== now, doubt: props.doubt, marks: props.marks });
+  const { w, h } = box;
+  const left = lifeLeft(u, props.at.x, box, props.hers);
   const col = props.hers ? "var(--game-hers)" : "var(--game-hunt)";
   const keep = Math.max(0, Math.min(now, after));
   const pct = (n: number): string => `${(100 * Math.max(0, Math.min(1, n / Math.max(1, most)))).toFixed(1)}%`;

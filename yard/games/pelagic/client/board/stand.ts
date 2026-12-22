@@ -6,7 +6,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { StrikeRef } from "../shape.tsx";
 import type { Board, Fish, Kin, Lane } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
-import { along, clamp, inZone, lerp, letter, lifeBox, reachX, swimway } from "./measure.ts";
+import { along, clamp, inZone, lerp, letter, lifeBox, lifeLeft, reachX, swimway } from "./measure.ts";
 import type { Size } from "./size.ts";
 import { sizeOf } from "./size.ts";
 
@@ -193,7 +193,11 @@ export function laneWays(lanes: readonly Lane[], at: ReadonlyMap<number, Pt>, m:
 }
 
 /** How far along its lane the hunter's strike says what it is: clear of his life, which a small screen writes wider toward it. */
-export const hunterTag = (b: Pick<Board, "hunter">, m: Measure): number => 46 + (b.hunter === null ? 0 : lifeBox(m, { moves: b.hunter.after !== b.hunter.hp, doubt: false, marks: statusesOn(b.hunter.foe) }).more / m.k);
+export function hunterTag(b: Pick<Board, "hunter">, m: Measure): number {
+  if (b.hunter === null) return 46;
+  const box = lifeBox(m, { moves: b.hunter.after !== b.hunter.hp, doubt: false, marks: statusesOn(b.hunter.foe) });
+  return 46 + (m.hunterBar.x * m.k - (box.w - box.more) / 2 - lifeLeft(m, m.hunterBar.x, box, false)) / m.k;
+}
 
 /** How many statuses stand on a life. */
 export const statusesOn = (e: { readonly statuses: object }): number => Object.values(e.statuses).filter((n) => typeof n === "number" && n > 0).length;

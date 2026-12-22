@@ -128,8 +128,10 @@ for (const form of (["desk", "phone"] as const).filter((x) => o.form === undefin
     await page.waitForTimeout(300);
     // A card nothing plays now says why: pressed on a desk, over it; tapped on a phone, on its own face, which a tap puts
     // back. No drag beside the cards selects the page's words (Pelagic's screen, 2026-12-22).
-    const idle = "[data-slot]:has([data-shade])";
-    const shaded = (await page.locator(idle).count()) === 0 ? null : await mid(idle);
+    const shaded = await page.evaluate(() => {
+      const r = document.querySelector("[data-slot]:has([data-shade])")?.getBoundingClientRect();
+      return r === undefined ? null : { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    });
     if (shaded !== null) {
       await press(shaded);
       const why = touch ? '[data-peek] [data-words="why"]' : '[data-region="refused"]';

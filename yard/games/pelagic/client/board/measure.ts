@@ -79,6 +79,12 @@ export function lifeBox(m: Measure, o: { readonly moves: boolean; readonly doubt
   return { w: base + more, h: Math.round(size * 1.5), more };
 }
 
+/** Where a life's left edge stands, in design pixels: about its place, growing toward the open water, and whole on the page. */
+export function lifeLeft(m: Measure, x: number, box: { readonly w: number; readonly more: number }, hers: boolean): number {
+  const left = x * m.k - (box.w - box.more) / 2 - (hers ? 0 : box.more);
+  return Math.max(3, Math.min(m.W * m.k - box.w - 3, left));
+}
+
 /** A place inside the attack zone, from 0 to 1 across and down, and back. */
 export const inZone = (m: Measure, p: Pt): Pt => ({ x: lerp(m.zone.l + 78, m.zone.r - 74, clamp(p.x)), y: lerp(m.zone.t + 50, m.zone.b - 50, clamp(p.y)) });
 export const ofZone = (m: Measure, p: Pt): Pt => ({ x: clamp((p.x - m.zone.l - 78) / (m.zone.r - m.zone.l - 152)), y: clamp((p.y - m.zone.t - 50) / (m.zone.b - m.zone.t - 100)) });
