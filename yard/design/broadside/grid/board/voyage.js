@@ -42,20 +42,23 @@ export function pages(rules, words) {
   const part = (id) => `<div class="card part" data-pic="${esc(parts[id]?.pic ?? id)}"><header>${esc(parts[id]?.name ?? id)}</header><p>${esc(parts[id]?.text)}</p><footer>On her deck</footer></div>`
   const pick = (what, id, html, on) => `<button class="pick${on ? ' on' : ''}" data-pick="${what}:${id}">${html}</button>`
   /** The deck as it is, or as it will be with what is chosen: then what is new is marked. What a new card would do in it is for the player to see. */
-  function deck(v, was = v.deck) {
-    const count = (list) => { const n = new Map(); for (const c of list) n.set(c, (n.get(c) ?? 0) + 1); return n }, n = count(v.deck), old = count(was), by = (id, k) => { const d = k - (old.get(id) ?? 0); return d ? `<em>${d} new</em>` : '' }
-    return `<h3>Your deck, ${v.deck.length} cards</h3><ul class="deck">${[...n].map(([id, k]) => `<li style="--tone:${cards[id]?.tone ?? '#7f8ea8'}"><b>${k}</b><span>${esc(cards[id]?.name ?? id)}</span><i>${by(id, k)}${esc(cards[id]?.text)}</i></li>`).join('')}${v.parts.map((id) => `<li class="part"><b></b><span>${esc(parts[id]?.name ?? id)}</span><i>${esc(parts[id]?.text)}</i></li>`).join('')}</ul>`
+  function deck(v, was = v) {
+    const count = (list) => { const n = new Map(); for (const c of list) n.set(c, (n.get(c) ?? 0) + 1); return n }, n = count(v.deck), old = count(was.deck), by = (id, k) => { const d = k - (old.get(id) ?? 0); return d ? `<em>${d} new</em>` : '' }
+    return `<h3>Your deck, ${v.deck.length} cards</h3><ul class="deck">${[...n].map(([id, k]) => `<li style="--tone:${cards[id]?.tone ?? '#7f8ea8'}"><b>${k}</b><span>${esc(cards[id]?.name ?? id)}</span><i>${by(id, k)}${esc(cards[id]?.text)}</i></li>`).join('')}${v.parts.map((id) => `<li class="part"><b></b><span>${esc(parts[id]?.name ?? id)}</span><i>${was.parts.includes(id) ? '' : '<em>new</em>'}${esc(parts[id]?.text)}</i></li>`).join('')}</ul>`
   }
   /** What the card and the part are for: the fight that comes next, by its name and what it asks. */
-  const next = (v) => { const l = rules.LINEUPS.find((q) => q.id === where(rules, { ...v, leg: v.leg + 1 })); return `<p>Next: <b>${esc(l.name)}</b>. ${esc((v.hard === 'hard' && l.hard || l).about)}</p>` }
+  const next = (v) => { const l = rules.LINEUPS.find((q) => q.id === where(rules, { ...v, leg: v.leg + 1 })); return `Next: <b>${esc(l.name)}</b>. ${esc((v.hard === 'hard' && l.hard || l).about)}` }
   return {
-    /** chosen: { card: undefined | null for none | id, part }, step: 'card' or 'part'. */
-    choice(v, chosen, step) {
-      const n = (id) => many(v.offer.copies, id), then = { ...v, deck: [...v.deck, ...comes(v, chosen.card)] }, what = step === 'card' ? 'card' : 'part', list = v.offer[`${what}s`], c = chosen[what], ready = c !== undefined
-      const go = !ready ? (step === 'card' ? 'Take a card or none' : 'Take a part or none') : `${c ? `Take ${step === 'card' && n(c) > 1 ? `${n(c)} of ` : ''}${(step === 'card' ? cards : parts)[c]?.name ?? c}` : 'Take none'}${step === 'card' && v.offer.parts ? '' : `, on to fight ${v.leg + 2}`}`
-      return `<h2>Fight ${v.leg + 1} of ${all} is won</h2><p>${v.back ? `${v.back} ${v.back === 1 ? words.hullOne ?? lights : lights} come${v.back === 1 ? 's' : ''} back: ` : ''}${v.lights} of ${v.of} ${esc(lights)}.</p>${next(v)}<h3>${step === 'card' ? esc(words.offer ?? 'One card for your deck, or none') : 'One part for the ship, or none'}</h3>`
-        + `<div class="row picks" style="--n:4">${list.map((id) => pick(what, id, step === 'card' ? face(id, n(id)) : part(id) + seat(id, v), c === id)).join('')}${pick(what, '', `<div class="card none"><header>None</header><p>${step === 'card' ? 'The deck stays as it is.' : 'She stays as she is.'}</p></div>`, c === null)}${step === 'part' && words.seat ? `<div class="card none seats">${seat(null, v)}</div>` : ''}</div>`
-        + `${deck(then, step === 'card' ? v.deck : undefined)}<div class="row last"><button data-do="took" class="go"${ready ? '' : ' disabled'}>${esc(go)}</button>${step === 'part' ? '<button data-do="cards">Back to the cards</button>' : ''}<button data-do="menu">Menu</button></div>`
+    /** Card and part on one page, a draft until he goes on. (The owner, by way of the lead, 2026-12-22: "An offer whose choices come one after another is shown at once.") chosen: { card, part }, each undefined, null for none, or an id. */
+    choice(v, chosen) {
+      const { card, part: bolt } = chosen, n = (id) => many(v.offer.copies, id), then = { ...v, deck: [...v.deck, ...comes(v, card)], parts: bolt ? [...v.parts, bolt] : v.parts }, both = !!v.offer.parts
+      const took = card && `${n(card) > 1 ? `${n(card)} of ` : ''}${cards[card]?.name ?? card}`, bolted = bolt && (parts[bolt]?.name ?? bolt), ready = card !== undefined && (!both || bolt !== undefined)
+      const go = !ready ? (both && bolt === undefined ? 'Take a part or none' : 'Take a card or none') : `Take ${!both ? took || 'none' : took && bolted ? `${bolted} and ${took}` : took ? `${took}, no part` : bolted ? `${bolted}, no card` : 'neither'}, on to fight ${v.leg + 2}`
+      const row = (what, list, face, no, more = '') => `<div class="row picks" style="--n:4">${list.map((id) => pick(what, id, face(id), chosen[what] === id)).join('')}${pick(what, '', `<div class="card none"><header>None</header><p>${no}</p></div>`, chosen[what] === null)}${more}</div>`
+      return `<h2>Fight ${v.leg + 1} of ${all} is won</h2><p>${v.back ? `${v.back} ${v.back === 1 ? words.hullOne ?? lights : lights} come${v.back === 1 ? 's' : ''} back: ` : ''}${v.lights} of ${v.of} ${esc(lights)}. ${next(v)}</p>`
+        + (both ? `<h3>One part for the ship, or none</h3>${row('part', v.offer.parts, (id) => part(id) + seat(id, v), 'She stays as she is.', words.seat ? `<div class="card none seats">${seat(null, v)}</div>` : '')}` : '')
+        + `<h3>${esc(words.offer ?? 'One card for your deck, or none')}</h3>${row('card', v.offer.cards, (id) => face(id, n(id)), 'The deck stays as it is.')}`
+        + `${deck(then, v)}<div class="row last"><button data-do="took" class="go"${ready ? '' : ' disabled'}>${esc(go)}</button><button data-do="menu">Menu</button></div>`
     },
     /** why: the line that says what stopped her. */
     end(v, won, why = '') {

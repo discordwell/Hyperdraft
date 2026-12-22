@@ -6,7 +6,7 @@ Written 2026-12-22 by the lead of this game. If the branch and this page disagre
 
 The owner, 2026-12-22: "I want to capture the feeling of being in command of something that's almost unimaginably huge, powerful, ponderous." That stands above every other wish.
 Huge is comparison: people, boats and towns beside her. Powerful is a full side that takes a row away, never a small sum. Ponderous is an order given early that arrives late.
-The world is played straight, with awe: `world-ship/bible.md`. The working name is LAMPLIGHTER. The look and every name are our own; nothing of the company behind Battlefleet Gothic is used, in words or in shapes.
+The world is played straight, with awe, and since the evening of 22 December it is medium-hard: `world-ship/bible.md`. The owner, that evening: "The enemies are a bit too goofy!", "the lamps and letterboxes and suchlike just don't fit", never dreams or light, nor what comes to mind first. So the lamps between the suns are gone. A planet has a ring of ice, a lane through it shuts unless something heavy enough goes along it, she is that something, and her guns are for the ice. She fights with a fortieth of the load, and every gauge goes to forty. The working title is SLOW AHEAD, the ship is the *Lengthsman*, what she loses is districts. The look and every name are our own; nothing of the company behind Battlefleet Gothic is used, in words or in shapes.
 
 ## What there is to play
 
@@ -18,11 +18,11 @@ Everything stands on `broadside/main`, in `yard/design/broadside/grid/`. Each to
 | `sixsides` | Hexes. She goes on by herself; the rows at the left are the futures you can still choose | [design](grid/six-sides.md), `sixsides/` |
 | `shadow` | Squares without an edge. The black in front of her is where she will be; what cannot leave it is crushed | [design](grid/her-shadow.md), `shadow/` |
 
-All three have the refresher, a voyage of three fights with one deck, three strong decks, two real ships, the first look at the start and the first lamp at the end.
+All three have the refresher, a voyage of three fights with one deck, three strong decks, two real ships, the first look at the start and a film at the end: the wall of ice she opens with everything she has (`grid/pieces/wall.js`; until it is in, the old one, `dawn.js`).
 The owner picks one, and the game moves onto it. In reserve is [The Narrows](grid/narrows/design.md), where the small ships are the game; it exists as a model with its players, without a page.
 Not chosen: [The Long Side](grid/long-side.md).
 
-Behind the address of a toy: `#fight` skips the refresher, `#look` is the first look, `#dawn` the first lamp, `#speed` says what a picture costs, `?ship=dam` is the asleep ship.
+Behind the address of a toy: `#fight` skips the refresher, `#look` is the first look, `#dawn` the old last film, `#wall` the new one, `#speed` says what a picture costs, `?ship=dam` is the asleep ship.
 
 ## How to work on it
 
@@ -39,6 +39,7 @@ Shared by all three: `board/` (the table, the scene, the voyage, the refresher),
 
 ## What was decided, and why
 
+- **Whatever has a drawback can be refused, and all choices of one offer stand there at once.** The owner, 22 December. A part has its None as a card has.
 - **A hit must have waited.** Any card that hits without having been loaded, aimed or held lets a player win who looks at this turn only. It was found in every toy: a torpedo, an anchor, fighters, a card for the wheel. The cure each time was the order before the need, or once a fight, never a smaller number.
 - **Hard Over (Full Side) pays on the turn after she swings.** Paying while the wheel was over let the player of this turn win 41 of 100 hard fights; now 24, nearly all of them the two shorter ones (of the long two 2 and 0). Three turns ahead wins 88.
 - **On Hard a perfect turn still costs something (Full Side).** A loaded gun used to stop a hit whole; a fresh player then won a whole voyage on Hard with every light she had, and more foes changed nothing. Now a loaded gun stops 1 of a hit, foes stand on both sides in the same turn, and 2 lights come back between fights, not 4. Three turns ahead brings home 43 of 100 voyages, two turns 3, one turn 1, this turn only none. Regular has none of the three.
@@ -69,8 +70,8 @@ Shared by all three: `board/` (the table, the scene, the voyage, the refresher),
 
 ## The run around the fights (since 22 December, 22:15)
 
-- `world-ship/run.md` is the design, and it is decided: three roads, a chart that is dealt and wholly known, a wheel that answers one stop late on it too, lights as pay, one kind of stop for each thing that grows. `world-ship/first-stops.md` has twelve stops in full words. Every number stands in `yard/design/broadside/run/table.mjs`; the wiki's plan page will read the same table.
-- The Harbor, the first road, is being built around the three toys on the branch `broadside/the-road`: `run/road.mjs` (the rules, plain JSON), `run/README.md` (what a toy brings, `ROAD`), `board/road.js` (the pages). Full Side fills it first. A fresh player won its three fights on Hard with 1 of 12 lights and wanted to sail again, so its Hard is left alone.
+- `world-ship/run.md` is the design, and it is decided: three roads, a chart that is dealt and wholly known, a wheel that answers one stop late on it too, districts at work as pay, one kind of stop for each thing that grows. `world-ship/first-stops.md` has twelve stops in full words. Every number stands in `yard/design/broadside/run/table.mjs`; the wiki's plan page will read the same table.
+- The Harbor, the first road, plays from the desk to the first wall by the mouse, in the menu of each toy as "Sail the Harbor", on the branch `broadside/the-road` (merged into the main line when its next round is in): `run/road.mjs` (the rules, plain JSON), `run/README.md` (what a toy brings, `ROAD`), `board/road.js` (the pages). Full Side fills it first. A fresh player won its three fights on Hard with 1 of 12 lights and wanted to sail again, so its Hard is left alone.
 - `run.md` stands above the old `run.md` of the closed game, which only the numbers of Spire are still read from.
 
 ## What comes next
