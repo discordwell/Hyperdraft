@@ -43,6 +43,12 @@ function leave(): void {
   timer = setTimeout(next, GOING);
 }
 
+/** In a fight a line gives way to the first press: whoever is at the wheel again has read it, or has better to do. The press that brought it does not count. */
+const GLANCE = 700;
+function press(): void {
+  if (now !== null && !now.going && Date.now() - since > GLANCE) leave();
+}
+
 /** What the run's story says now. A run taken up again and a step taken back say nothing twice. */
 function hear(said: Story["now"]): void {
   if (said.n === heard) return;
@@ -54,10 +60,16 @@ function hear(said: Story["now"]): void {
   else timer = setTimeout(leave, news ? Math.max(0, BREATH - (Date.now() - since)) : 0);
 }
 
-export function Voices({ story }: { readonly story: Pick<Story, "now"> | null }) {
+export function Voices({ story, fight }: { readonly story: Pick<Story, "now"> | null; readonly fight: boolean }) {
   const said = useSyncExternalStore((w) => (watchers.add(w), () => void watchers.delete(w)), () => now);
   const n = story?.now.n;
   useEffect(() => { if (story !== null) hear(story.now); }, [n]);
+  useEffect(() => {
+    if (!fight) return;
+    addEventListener("pointerdown", press, true);
+    addEventListener("keydown", press, true);
+    return () => { removeEventListener("pointerdown", press, true); removeEventListener("keydown", press, true); };
+  }, [fight]);
   if (said === null) return null;
   const gloria = said.who === "gloria";
   const name = said.who === "other" ? said.name : (VOICE_NAMES as Readonly<Record<string, string>>)[said.who];
@@ -91,6 +103,11 @@ export const VOICES_CSS = `
 .bv-gloria p { text-wrap: wrap; border-radius: 8px; padding: 10px 24px 12px 46px; margin-left: -34px; font-size: 24px; animation-delay: .1s; }
 .bv-gloria b { color: #d0244c; }
 .bv-gloria .bv-face { width: 78px; height: 78px; z-index: 1; }
+.bs[data-page="fight"] .bv-gloria { inset: calc(var(--bar) + 14px) auto auto 240px; max-width: 356px; margin: 0; }
+.bs[data-page="fight"] .bv-gloria p { font-size: 18px; line-height: 1.15; text-wrap: balance; padding: 6px 15px 8px 30px; margin-left: -23px; }
+.bs[data-page="fight"] .bv-gloria b { font-size: 14px; }
+.bs[data-page="fight"] .bv-gloria .bv-face { width: 54px; height: 54px; }
+.bs[data-page="fight"] .bv-gloria .bv-f { width: 68px; height: 68px; margin: -6px 0; }
 .bv-f { flex: none; width: 104px; height: 104px; margin: -14px 0; z-index: 1; color: #e0143c; background: radial-gradient(circle, #fffdf4 69%, #fffdf400 70%); rotate: -11deg; animation: bv-stamp .2s cubic-bezier(.5, 0, .9, .6); }
 .bv-gloria[data-loud="false"] p { font-size: 15px; } .bv-gloria[data-loud="false"] .bv-face, .bv-gloria[data-loud="false"] .bv-f { scale: .62; }
 @keyframes bv-stamp { from { scale: 3; rotate: -30deg; opacity: 0; } }
@@ -104,5 +121,10 @@ export const VOICES_CSS = `
 .bs[data-form="phone"] .bv-gloria { top: calc(var(--bar) + 7px); max-width: 590px; }
 .bs[data-form="phone"] .bv-gloria p { font-size: 16px; padding: 5px 16px 7px 30px; margin-left: -22px; }
 .bs[data-form="phone"] .bv-f { width: 66px; height: 66px; margin: -10px 0; }
+.bs[data-form="phone"][data-page="fight"] .bv-gloria { inset: calc(var(--bar) + 5px) auto auto 141px; max-width: 224px; }
+.bs[data-form="phone"][data-page="fight"] .bv-gloria p { font-size: 12.5px; padding: 3px 9px 5px 19px; margin-left: -15px; }
+.bs[data-form="phone"][data-page="fight"] .bv-gloria b { font-size: 10.5px; }
+.bs[data-form="phone"][data-page="fight"] .bv-gloria .bv-face { width: 32px; height: 32px; }
+.bs[data-form="phone"][data-page="fight"] .bv-gloria .bv-f { width: 42px; height: 42px; margin: -4px 0; }
 @media (prefers-reduced-motion: reduce) { .bv *, .bv { animation: none !important; } }
 `;
