@@ -174,6 +174,23 @@ export const END_TURN_W = 118;
 /** The slots the table always shows, and a slot's size: a card's. */
 export const SLOTS = 5;
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
+/** A card's size in a hand's row, and the gap between two. */
+export type SlotSize = { readonly w: number; readonly h: number; readonly gap: number };
+/** What a window wider than 1440 design px gives a hand card, at the most, and how fast: seven stand side by side at every width. */
+const SLOT_GROWS = { w: 48, h: 30, perPx: 0.25 } as const;
+/**
+ * A hand card's size in a box: `SLOT` up to 1440 wide, and larger in the room a wider box has (game.ts
+ * `GameClient.fillsWindow`), taller too where the box is as tall as 900, so the picture keeps its height in a low window.
+ * Regression (the owner's window, 2026-12-22): at 1728 by 934 a hand of five stood as cards 120 px wide with words of 11
+ * px, a third of its row empty.
+ */
+export function slotOf(size: { readonly w: number; readonly h: number }): SlotSize {
+  const grown = Math.min(SLOT_GROWS.w, Math.max(0, size.w - 1440) * SLOT_GROWS.perPx) / SLOT_GROWS.w;
+  const high = Math.min(1, Math.max(0, (size.h - 768) / 132));
+  return { w: Math.round(SLOT.w + SLOT_GROWS.w * grown), h: Math.round(SLOT.h + SLOT_GROWS.h * grown * high), gap: SLOT.gap };
+}
+/** The least size the words of a grown hand card are drawn at, in design px (Card `textLeast`): the owner reads his hand without hovering it. */
+export const HAND_WORDS = 14;
 /**
  * A card out this turn, face up in the piles' column, drawn by its spine: wide enough for its Loud chip whole (the
  * chip's one digit is 38 px at its size, in a spine's room of its width less 5 px each side). Regression (T7 r10 p1,
@@ -319,7 +336,7 @@ export type LayoutInput = {
   /** The cells shut this fight, each by its things' uids (`cellGroups`); absent, each shut thing is a cell of its own. */
   readonly cells?: readonly (readonly number[])[];
   readonly fallen: readonly Fallen[];
-  /** How each body lies, carried from the reference floor (`layoutWith`); absent, found here. */
+  /** How each body lies on a phone, carried from the reference floor (`layoutWith`); absent, found there. */
   readonly fallenShares?: ReadonlyMap<FigureId, Lain>;
   /** The case's Scene that acts, standing in the picture and not in the fight (`sceneAsideOf`); absent, none. */
   readonly aside?: AsideSize | null;
@@ -338,7 +355,10 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   const bar: Rect = { x: 0, y: 0, w: W, h: i.framed?.bar ?? BAR_H };
   const win: Rect = i.framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
   const { w } = win;
-  const bandTop = win.y + win.h - BAND_H;
+  const slot = slotOf(i.box.size);
+  // The band grows with its cards.
+  const bandH = BAND_H + slot.h - SLOT.h;
+  const bandTop = win.y + win.h - bandH;
   // Below the usual minimum width the bar and chips wrap. Keep up to two extra rows clear of
   // the figures and the hand. Use all the homes, so aiming or catching a thing never moves the floor.
   const homeWidth = ((w * (1 - ACROSS.things) - EDGE) * rowRoom(i).share + GAP) / Math.max(1, rowRoom(i).most) - GAP;
@@ -502,8 +522,8 @@ export function layoutFrom(i: LayoutInput): FightLayout {
     counts,
     dares: { ...counts, y: counts.y - 34 },
     notes: { ...counts, y: counts.y - 68 },
-    hand: { x: win.x + HAND_X, y: bandTop + 18, w: handW, h: SLOT.h + 8 },
-    ends: { x: endsX + 8, y: bandTop + 34, w: END_COLUMN - 16 - UNDO_W, h: BAND_H - 42 },
+    hand: { x: win.x + HAND_X, y: bandTop + 18, w: handW, h: slot.h + 8 },
+    ends: { x: endsX + 8, y: bandTop + 34, w: END_COLUMN - 16 - UNDO_W, h: bandH - 42 },
     undo: { x: win.x + w - UNDO_W - 4, y: bandTop + 120, w: UNDO_W, h: 44 },
     choice: { x: endsX + 8, y: bandTop + 30, w: END_COLUMN - 16 - UNDO_W, h: 40 },
     done: { x: endsX + 24, y: bandTop + 96, w: END_COLUMN - 48 - UNDO_W, h: 64 },
@@ -514,7 +534,7 @@ export function layoutFrom(i: LayoutInput): FightLayout {
     exhausted: { x: win.x + 8, y: bandTop + 86 + TAG_ABOVE + OUT_CARD.h, w: HAND_X - 16, h: 34 },
     refusal: { x: win.x + 16, y: Math.round(stage.y + stage.h * 0.42), w: w - 32, h: 30 },
     camera,
-    slots: (count) => handSlots(count, handW),
+    slots: (count) => handSlots(count, handW, slot),
   };
 }
 
@@ -656,10 +676,13 @@ const CARD_GAP_LEAST = 4;
  * The hand's slots in a row `room` wide, by the shell's rule (ui/hand.ts `handRow`; LN160): a card's size side by side
  * while that fits; else smaller, down to `CARD_WHOLE_LEAST`; else a fan, bottoms on one line. Regression (the lookers,
  * T7 r1 p1, 2026-12-11): at 1024 by 768 a hand of six fanned with 98 px of each card in sight and drew five of them as
- * spines with no name, so the hand was read by hovering each card.
+ * spines with no name, so the hand was read by hovering each card. A card larger than `SLOT` (`slotOf`) gives a longer
+ * hand its width first, down to `SLOT`'s, and keeps its height, so its words keep their room.
  */
-export function handSlots(count: number, room: number): readonly HandSlot[] {
-  return handRow(count, room, SLOT, SLOT.gap, SLOTS, { wholeLeast: CARD_WHOLE_LEAST });
+export function handSlots(count: number, room: number, slot: SlotSize = SLOT): readonly HandSlot[] {
+  const k = Math.max(SLOTS, count);
+  const w = Math.max(SLOT.w, Math.min(slot.w, Math.floor((room - (k - 1) * slot.gap) / k)));
+  return handRow(count, room, { w, h: slot.h }, slot.gap, SLOTS, { wholeLeast: CARD_WHOLE_LEAST });
 }
 
 /**
@@ -974,9 +997,20 @@ export const LOUD_TITLE_MOST = 20;
  * px), fits the room the chip leaves on a face `w` wide. Where it does not, the chip stands off the title, over the
  * picture. Regression (the first-timer, T7 r3, 2026-12-12): the chip left Megaphone a 49 px name box ("MEGAPH / ONE").
  */
-export function loudBesideTitle(title: string, w: number): boolean {
-  return Math.max(...title.split(/\s+/).map((x) => x.length)) * TITLE_CAP <= w - LOUD_TITLE_ROOM;
+export function loudBesideTitle(title: string, w: number, upgraded = false): boolean {
+  const room = w - LOUD_TITLE_ROOM;
+  // A better card's "+" stands beside both of its title's lines.
+  if (w > SLOT.w) return titleLines(title, Math.floor(room / GROWN_CAP) - (upgraded ? 1 : 0)) <= 2;
+  return Math.max(...title.split(/\s+/).map((x) => x.length)) * TITLE_CAP <= room;
 }
+/** The widest capitals' width in a grown card's title, tracking and all, at the least size its words are drawn at: a title that would go under it beside the chip has its row to itself. */
+const GROWN_CAP = HAND_WORDS * 0.8;
+/** How many lines a title's words take, `most` letters to a line; a word longer than a line, more than any title may. */
+const titleLines = (title: string, most: number): number =>
+  title.split(/\s+/).reduce(
+    (a, x) => (x.length > most ? { n: 99, at: 0 } : a.n > 0 && a.at + 1 + x.length <= most ? { n: a.n, at: a.at + 1 + x.length } : { n: a.n + 1, at: x.length }),
+    { n: 0, at: 0 },
+  ).n;
 const TITLE_CAP = 11 * 0.68;
 const LOUD_TITLE_ROOM = 71;
 
