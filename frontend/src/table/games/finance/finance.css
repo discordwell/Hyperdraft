@@ -1,7 +1,7 @@
 /* Finance: a parade on Wall Street. `--u` is one pixel of the drawing the street was thought out on (1728 wide; 390 on a phone).
    Red is money owed and nothing else. Black is Attack, white Health, gold Cash. */
 :is(.fi, .fi-screen, .fi-door, .fi-card, .t-held-card) { --red: #d42a2f; --red-2: #a8161f; --ink-dark: #1d1430; --cream: #fff4dc; --gold: #f2b32c; }
-.fi { position: absolute; inset: 0; overflow: hidden; container-type: size; }
+.fi { position: absolute; inset: 0; overflow: clip; container-type: size; }
 .fi *, .fi *::before, .fi *::after { box-sizing: border-box; }
 .fi-drawn { position: absolute; pointer-events: none; user-select: none; max-width: none; }
 .fi-fitted { width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; }

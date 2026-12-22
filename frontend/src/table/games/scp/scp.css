@@ -3,7 +3,7 @@
 /* TeX Gyre Adventor Bold, Latin only. GUST e-foundry, GUST Font License (LPPL): https://www.gust.org.pl/projects/e-foundry/licenses */
 @font-face { font-family: Adventor; font-weight: 600 800; font-display: swap; src: url(./adventor-bold.woff2) format('woff2'); }
 
-.scp { --cut: #3a3933; --chalk: #f1efe4; --hot: #ea2345; --tape: #f0d64a; --paper: #f3efe2; position: absolute; inset: 0; overflow: hidden; background: #d9d5c8; color: var(--cut); font-family: var(--t-display); font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+.scp { --cut: #3a3933; --chalk: #f1efe4; --hot: #ea2345; --tape: #f0d64a; --paper: #f3efe2; position: absolute; inset: 0; overflow: clip; background: #d9d5c8; color: var(--cut); font-family: var(--t-display); font-weight: 700; line-height: 1; letter-spacing: -.02em; }
 .t-table:has(.scp) { background: #d3cfc2; }
 .t-table:has(.scp-scene:not([data-gone])) { background: #3c3f3d; }
 .t-table:has(.scp-scene:not([data-gone])) .t-strip { color: #ece6d4; }
@@ -42,7 +42,7 @@
 .scp .t-stat[data-change=unsure] .t-now { font-size: inherit; opacity: 1; }
 
 /* ---- upstairs */
-.scp-room { overflow: hidden; }
+.scp-room { overflow: clip; }
 .scp .t-thing.scp-room, .scp-door, .scp-laid, .scp .t-place { border-radius: 2px; }
 .scp-room > .t-painting { padding: calc(8 * var(--u)) calc(8 * var(--u)) 0; filter: brightness(1.55) contrast(1.02); }
 .scp-room::before, .scp-laid[data-thing]:has(img)::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(112deg, rgb(255 255 255 / 0) 22%, rgb(240 255 250 / .12) 22.4%, rgb(240 255 250 / .06) 33%, rgb(255 255 255 / 0) 33.4%); }
@@ -53,7 +53,7 @@
 .scp-label { display: flex; align-items: center; justify-content: center; gap: .3em; font-size: calc(26 * var(--u)); white-space: nowrap; pointer-events: none; }
 .scp-label .scp-sign { font-size: .9em; }
 .scp-word { font-size: .72em; letter-spacing: -.01em; }
-.scp-window { overflow: hidden; }
+.scp-window { overflow: clip; }
 .scp-window .t-painting { padding: calc(6 * var(--u)) calc(6 * var(--u)) 0; filter: brightness(1.2); animation: scp-in .5s; }
 .scp-plate { padding: calc(12 * var(--u)) calc(16 * var(--u)); max-width: calc(164 * var(--u)); border: calc(3 * var(--u)) solid #f2eddb; outline: calc(3 * var(--u)) solid #2f6d63; border-radius: calc(5 * var(--u)); background: #2f6d63; color: #f2eddb; font-size: calc(21 * var(--u)); line-height: 1.1; box-shadow: 0 calc(4 * var(--u)) calc(8 * var(--u)) rgb(0 0 0 / .3); }
 
@@ -61,7 +61,7 @@
 .scp-cell[data-can=spot] { cursor: pointer; }
 .scp-cell.t-place::after, .scp-shaft.t-place::after { inset: calc(-3 * var(--u)); border-radius: 3px; }
 .t-play:not([data-holding]) .scp-cell[data-can=spot]:not([data-aimed])::after { opacity: 0; }
-.scp-laid { position: absolute; inset: 0; overflow: hidden; }
+.scp-laid { position: absolute; inset: 0; overflow: clip; }
 .scp-laid > .t-painting { position: absolute; top: calc(8 * var(--u)); right: 0; left: 16%; width: 84%; height: calc(100% - 8 * var(--u)); filter: brightness(1.18); animation: scp-in .4s; }
 .scp-cell[data-guards] .scp-laid > .t-painting { left: 36%; width: 64%; }
 .scp-laid-name { position: absolute; z-index: 2; right: 0; bottom: 0; left: 16%; padding: calc(22 * var(--u)) calc(8 * var(--u)) calc(8 * var(--u)); background: linear-gradient(transparent, rgb(12 8 10 / .85) 62%); color: #fff8ea; font-size: calc(17 * var(--u)); line-height: 1.05; text-align: center; text-wrap: balance; }
@@ -74,7 +74,7 @@
 .scp-nights .scp-sign g { fill: currentColor; stroke: none; }
 .scp-number { translate: -100% 0; font-size: calc(30 * var(--u)); opacity: .5; }
 
-.scp-office { position: absolute; inset: 0; overflow: hidden; }
+.scp-office { position: absolute; inset: 0; overflow: clip; }
 .scp-office > .t-painting { filter: brightness(1.9) saturate(.9); }
 .scp-office::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 calc(12 * var(--u)) calc(16 * var(--u)) rgb(0 0 0 / .6), inset calc(9 * var(--u)) 0 calc(13 * var(--u)) rgb(0 0 0 / .45), inset calc(-5 * var(--u)) 0 calc(9 * var(--u)) rgb(0 0 0 / .3); }
 .scp-office[data-done] > .t-painting { filter: brightness(.8) saturate(.6); }
@@ -216,14 +216,14 @@
 .scp-hall { position: absolute; inset: 0; z-index: 11; opacity: 0; visibility: hidden; transition: opacity .28s, visibility 0s .28s; background: linear-gradient(#6d6f69, #63665f 52%, #3f5f57 52.4%, #35534c 88%, #7b7d76 88.4%, #565852); }
 .scp-hall[data-on] { opacity: 1; visibility: visible; transition: opacity .28s .1s, visibility 0s; }
 .scp-light:not([data-lit]) { opacity: 0; }
-.scp-scene { position: absolute; inset: 0; z-index: 12; overflow: hidden; animation: scp-in .28s .12s both; transition: opacity .28s; }
+.scp-scene { position: absolute; inset: 0; z-index: 12; overflow: clip; animation: scp-in .28s .12s both; transition: opacity .28s; }
 .scp-scene[data-gone] { opacity: 0; pointer-events: none; }
 .scp-stage { position: absolute; left: 50%; bottom: 0; width: calc(1728 * var(--u)); height: calc(894 * var(--u)); translate: -50% 0; }
-.scp-doorway { isolation: isolate; overflow: hidden; background: #0a0507; animation: scp-step .34s cubic-bezier(.2, .7, .3, 1); }
+.scp-doorway { isolation: isolate; overflow: clip; background: #0a0507; animation: scp-step .34s cubic-bezier(.2, .7, .3, 1); }
 .scp-doorway::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; box-shadow: inset 0 calc(18 * var(--u)) calc(30 * var(--u)) calc(-8 * var(--u)) rgb(0 0 0 / .8), inset 0 0 calc(22 * var(--u)) rgb(0 0 0 / .5); }
 .scp-cloth { position: absolute; inset: 0; width: 100%; height: 100%; }
 .scp-leaves { position: absolute; inset: 0; z-index: 2; }
-.scp-leaf { position: absolute; top: 0; width: 50%; height: 100%; overflow: hidden; transition: translate .5s cubic-bezier(.7, 0, .25, 1); }
+.scp-leaf { position: absolute; top: 0; width: 50%; height: 100%; overflow: clip; transition: translate .5s cubic-bezier(.7, 0, .25, 1); }
 .scp-leaf .t-painting { position: absolute; top: 0; width: 200%; max-width: none; height: 100%; filter: brightness(1.45) contrast(1.02); }
 .scp-leaf-l { left: 0; box-shadow: 2px 0 0 #0a0506; }
 .scp-leaf-r { left: 50%; }
@@ -343,12 +343,12 @@
 .scp-scene .scp-controls { position: absolute; left: calc(1508 * var(--u)); top: calc(796 * var(--u)); width: calc(208 * var(--u)); }
 
 /* ---- the curtain torn aside */
-.scp-reveal { position: absolute; inset: 0; z-index: 20; overflow: hidden; background: #14090c; pointer-events: none; transition: opacity .24s; }
+.scp-reveal { position: absolute; inset: 0; z-index: 20; overflow: clip; background: #14090c; pointer-events: none; transition: opacity .24s; }
 .scp-reveal[data-gone] { opacity: 0; }
 .scp-reveal-art.t-painting { position: absolute; inset: 0; animation: scp-near 2.6s cubic-bezier(.2, .6, .2, 1) both; filter: brightness(1.25); }
 .scp-reveal-shade { position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgb(10 5 8 / .8)); }
 .scp-reveal[data-outcome=lie] .scp-reveal-shade { background: linear-gradient(rgb(120 6 24 / .25) 40%, rgb(60 2 12 / .88)); }
-.scp-tear { position: absolute; top: 0; width: 56%; height: 100%; overflow: hidden; will-change: transform; }
+.scp-tear { position: absolute; top: 0; width: 56%; height: 100%; overflow: clip; will-change: transform; }
 .scp-tear .scp-cloth { width: 178.6%; }
 .scp-tear-l { left: 0; clip-path: polygon(0 0, 88% 0, 94% 9%, 86% 17%, 95% 28%, 88% 39%, 97% 50%, 89% 61%, 96% 73%, 87% 84%, 95% 93%, 90% 100%, 0 100%); animation: scp-tear-l .62s .06s cubic-bezier(.7, 0, .5, 1) both; }
 .scp-tear-r { right: 0; clip-path: polygon(100% 0, 5.4% 0, 0 9%, 7.2% 17%, 0 28%, 5.4% 39%, 0 50%, 4.4% 61%, 0 73%, 6.2% 84%, 0 93%, 3.4% 100%, 100% 100%); animation: scp-tear-r .62s .06s cubic-bezier(.7, 0, .5, 1) both; }
