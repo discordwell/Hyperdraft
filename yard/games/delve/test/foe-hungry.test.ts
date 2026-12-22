@@ -52,15 +52,16 @@ describe("the Lamp-eater eats her newest light", () => {
   });
 
   it("the moment it falls every light it ate is lit again beside the course, and the rest of that Work counts it", () => {
-    const f = fight([{ stands: "lamp" }, "pick", "ineyes"], { foes: [{ ...EATER, hp: 1 }, { key: "tender" }] });
+    // Behind it a foe that gets nobody up again: a Mender would.
+    const f = fight([{ stands: "lamp" }, "pick", "ineyes"], { foes: [{ ...EATER, hp: 1 }, { key: "gnawer" }] });
     const lamp = f.uids[0]!;
     const ate = edit(f.s, (_es, c) => void (c.foes![f.foes[0]!] = { ask: "hungry", holds: [lamp], own: { held: [takeLight(c, dataFn(game), c.built[0]!)] as never } }), game);
     expect([beside(ate), lit(ate)]).toEqual([[], 0]);
     const t = asShown({ ...f, s: ate });
     expect([given(t), beside(t.next), lit(t.next), stateOfFoe(t.next, f.foes[0]!)]).toEqual([[lamp], [lamp], 1, undefined]);
     const none = press({ ...f, s: edit(ate, (_es, c) => void (c.foes![f.foes[0]!] = { ask: "hungry" }), game) });
-    const onMender = (turn: { readonly hits: readonly (readonly [number, number])[] }) => turn.hits.filter(([foe]) => foe === f.foes[1]).length;
-    expect([onMender(t), onMender(none)], "Lamp in the Eyes strikes once for each light").toEqual([1, 0]);
+    const onSecond = (turn: { readonly hits: readonly (readonly [number, number])[] }) => turn.hits.filter(([foe]) => foe === f.foes[1]).length;
+    expect([onSecond(t), onSecond(none)], "Lamp in the Eyes strikes once for each light").toEqual([1, 0]);
   });
 
   it("a Waymark's light goes out and the Cairn stays and counts; it burns there again when the eater falls", () => {
