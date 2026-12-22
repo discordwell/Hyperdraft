@@ -121,6 +121,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
   return [
     // The words.
     rule("creature", "A creature is anything with power and toughness. Yours are followers, the hunt's are kin. Foes are the kin and the hunter."),
+    rule("body", "A creature's body is its power and its toughness, printed as 2/3: 2 power and 3 toughness. Power is what it deals, and damage takes toughness."),
     rule("floor", `Your followers stand on your floor, which has ${numberWord(t.floor)} places, and at most ${numberWord(t.floor)} kin stand before it.`),
     rule("fall", "The fall is the heap of food both sides eat from."),
     rule("join", "A follower joins when it comes on to your floor, from anywhere, in any way."),
@@ -138,7 +139,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("vent", `To Vent N is to burn up to N food out of the fall. The hunter takes ${t.vent} for each. With no food in the fall it is no Vent.`),
     // A round.
     rule("round", "A round is your turn and the hunt's turn after it. This turn means since your turn started, and a count of this fight never goes back."),
-    rule("wears", "As your turn starts, the damage on your followers wears off and they untap."),
+    rule("wears", "As your turn starts, the damage on every creature wears off, and your followers untap. The hunter's wounds stay."),
     rule("arrive", "New kin arrive as your turn starts, and every foe then shows what it will do this round."),
     rule("starts", "What says as your turn starts happens next: tricks you hold first, then followers in the order they joined, then keepsakes."),
     rule("opening", `A fight opens on ${cards(t.hand.opening)}, ${listed([...new Set(t.draw.sources)].map(numberWord), "or")} of them sources.`),
@@ -201,6 +202,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("threads", "What a kin with Threads hits, or what hits it, is Stung 2."),
     rule("shell", "Each hit on a creature with a shell is 1 smaller."),
     rule("dark", "The numbers of a dark hunter show only while the floor glows. It glows while a follower with Glow among its colours stands on it."),
+    rule("deeds", `A fight has aims of its own beside the win. Each of these deeds pays ${t.deedPays} catch when you win.`),
     rule("win", "You win when the hunter's health is gone, and its kin flee."),
     // Between fights.
     ...(t.collection
