@@ -94,6 +94,8 @@ export default defineGame<DuelBoard>({
   modeName,
   emptyDeck: 'Whoever must draw from an empty deck loses.',
   turnName: (board) => (board.active === 'you' ? `Your turn ${board.own_turn}` : `Their turn ${board.own_turn}`),
+  yourMove: (board) => (board.active === 'you' ? 'Your turn' : 'Your answer'),
+  banner: (board) => (board.active === 'you' ? 'Your turn' : null),
   endWord: (move) => (move.kind === 'pass' ? 'Let it happen' : move.kind === 'end' ? 'End turn' : move.label),
   endMove: (moves) => moves.find((m) => m.kind === 'end' || m.kind === 'pass'),
   cause: (over, _last, _page, whose) => {

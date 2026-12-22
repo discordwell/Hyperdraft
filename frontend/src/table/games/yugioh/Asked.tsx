@@ -119,7 +119,7 @@ export function Chain() {
   const own = board.chain.filter((l) => l.card !== table.shows?.id); // that one the frame holds up, with its words
   if (!own.length) return null;
   return (
-    <div className="yg-chain" data-under={table.shows ? '' : undefined} aria-label="Being played">
+    <div className="yg-chain" key={table.shows ? 'under' : 'over'} data-under={table.shows ? '' : undefined} aria-label="Being played">
       {own.map((l, i) => (
         <div key={l.card} className="yg-link" data-look={l.card} data-by={l.by} data-undone={l.undone ? '' : undefined} style={{ '--i': own.length - 1 - i } as CSSProperties}>
           <Face id={l.card} card={board.cards[l.card]} size="large" />

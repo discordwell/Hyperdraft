@@ -1,6 +1,7 @@
 /** Both sides' monsters and set cards on the floor, each in its hollow; and the monster you hold, which follows your hand. */
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { Place, Thing, usePlay } from '../../kit';
+import { blowOf } from './Blow';
 import { hollow, laid, flat, type Block } from './layout';
 import { Sign } from './signs';
 import { Breaks, Chip, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useSolid } from './Slab';
@@ -14,9 +15,13 @@ export interface Fight {
 }
 
 export function useFight(): Fight | null {
-  const { board, aimed } = usePlay<DuelBoard>();
+  const { board, aimed, sent, table } = usePlay<DuelBoard>();
   const on = (id: string | null) => id !== null && (board.you.monsters.includes(id) || board.foe.monsters.includes(id));
-  if (aimed?.kind === 'attack' && aimed.source) return { a: aimed.source, t: aimed.targets[0] ?? null };
+  // Let go, and on its way there and back: it does not run home first.
+  const last = useRef(aimed), awaits = sent || (table.watching && !table.thinking && !table.coming);
+  if (aimed || !awaits) last.current = aimed;
+  const made = last.current ?? (table.coming && !table.beats.length ? table.coming : null);
+  if (made?.kind === 'attack' && made.source && on(made.source)) return { a: made.source, t: made.targets[0] ?? null };
   const m = board.moment;
   if (m?.kind === 'attack' && m.cards?.length && on(m.cards[0])) return { a: m.cards[0], t: m.target && on(m.target) ? m.target : null };
   return null;
@@ -102,6 +107,7 @@ function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side
   const block = court.monster(side, slot, row, card?.stands ?? 'atk', typeof card?.atk === 'number' ? card.atk : 0), s = useSolid(block);
   const { own, held, goes } = useCarry(id, block, side, ghost ? null : fight, ghost);
   if (!card) return null;
+  const meets = (table.beat as { what?: string } | null)?.what === 'clash' && !!fight;
   const down = card.stands === 'set', now = table.beat as { what?: string; card?: string } | null;
   const done = side === 'you' && board.active === 'you' && board.phase !== 'after' && card.stands === 'atk' && card.ready === false;
   return (
@@ -110,7 +116,7 @@ function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side
       data-side={side} data-tone={down && card.hidden ? side : toneOf(undefined, side)} data-stands={card.stands} data-fights={fight && (goes || fight.t === id) ? '' : undefined}
       data-done={done ? '' : undefined} data-new={now?.what === 'land' && now.card === id ? '' : undefined}
     >
-      <div ref={own} className="yg-body" data-held={held ? '' : undefined} data-goes={goes ? '' : undefined}>
+      <div ref={own} className="yg-body" data-held={held ? '' : undefined} data-goes={goes ? '' : undefined} data-blow={goes && meets ? blowOf(card) : undefined} data-struck={!goes && meets && fight.t === id ? '' : undefined}>
         <Stone of={s}><Top card={card} width={s.size[0]} faded={down} />{!ghost && <Breaks id={id} />}</Stone>
         <span className="yg-edge">
           <Strength id={id} card={card} />

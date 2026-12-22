@@ -69,6 +69,7 @@
 .yg-chip[data-tone=guard] { color: var(--yg-blue); }
 .yg-chip .t-stat { gap: 0; }
 .yg-chip .t-then { background: var(--yg-ink); color: #fff; font: inherit; border-radius: 2px; }
+.yg-mon[data-fights] .yg-strength { opacity: 0; } /* its number is in the fight */
 .yg-edge { position: absolute; inset: 0; z-index: 1; display: flex; align-items: flex-end; justify-content: flex-start; gap: calc(4 * var(--s)); pointer-events: none; }
 .yg-block[data-side=you] .yg-edge { align-items: flex-start; }
 .yg-block .yg-chip { font-size: min(calc(48 * var(--s)), calc(var(--w) * .26)); }
@@ -101,7 +102,7 @@
 .yg-lane { position: absolute !important; }
 .yg-lane.t-place[data-can=spot]::after { inset: 0; border-radius: 0; box-shadow: inset 0 0 0 calc(3 * var(--s)) var(--yg-gold); opacity: .9; background: rgb(255 208 98 / .16); }
 .yg-lane.t-place[data-aimed]::after { box-shadow: inset 0 0 0 calc(5 * var(--s)) var(--yg-gold), 0 0 calc(24 * var(--s)) rgb(255 208 98 / .8); background: rgb(255 208 98 / .28); }
-.yg-lane[data-quiet].t-place::after { display: none; }
+.yg-lane:is([data-quiet], [data-struck]).t-place::after { display: none; }
 .yg-around { display: contents; }
 .yg-home { position: absolute; width: 0; height: 0; }
 .yg-pad { position: absolute !important; }
@@ -205,6 +206,76 @@
 /* the frame's arrow says no more than the monster that goes there itself */
 .t-table:has(.yg-court[data-carry]) .t-line { display: none; }
 
+/* ---- blows: `--light` is the monster's own colour */
+.yg-blow { position: absolute; inset: 0; z-index: 13; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.yg-core { fill: #fffbe8; }
+.yg-glow { fill: var(--light); stroke: var(--light); stroke-width: 14; stroke-linejoin: round; opacity: .75; }
+.yg-stroke { transform-box: fill-box; transform-origin: 0 100%; animation: yg-cut .36s cubic-bezier(.2, .7, .3, 1) both; }
+.yg-blow[data-kind=ram] .yg-stroke, .yg-late .yg-stroke { transform-origin: 50% 50%; animation: yg-burst .4s cubic-bezier(.1, .8, .3, 1) .06s both; }
+.yg-late .yg-stroke { animation-delay: .22s; }
+.yg-jaw { animation: yg-jaw .4s cubic-bezier(.5, 0, .3, 1) both; }
+.yg-jaw .yg-stroke { animation: none; }
+.yg-fire { animation: yg-fire .5s cubic-bezier(.2, .7, .3, 1) both; }
+.yg-zig .yg-core, .yg-zig .yg-glow { fill: none; stroke: #fffbe8; stroke-width: 6; stroke-linejoin: miter; }
+.yg-zig .yg-glow { stroke: var(--light); stroke-width: 20; }
+.yg-zig { animation: yg-flash .42s steps(5) both; }
+.yg-flies { animation: yg-flies .24s cubic-bezier(.5, 0, .9, .6) both; filter: drop-shadow(0 0 7px var(--light)) drop-shadow(0 0 3px var(--light)); }
+.yg-surge { fill: none; stroke: var(--light); stroke-width: 13; stroke-linecap: round; animation: yg-surge .42s cubic-bezier(.2, .6, .4, 1) both; }
+.yg-curl { fill: none; stroke: #f2fff4; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 190; animation: yg-curl .46s cubic-bezier(.2, .6, .4, 1) both; }
+.yg-body { --fore: -1; }
+.yg-mon[data-side=foe] .yg-body { --fore: 1; }
+.yg-body[data-blow=slash] { animation: yg-swing .42s; }
+.yg-body[data-blow=claws], .yg-body[data-blow=bite] { animation: yg-pounce .4s; }
+.yg-body[data-blow=breath] { animation: yg-rear .5s; }
+.yg-body[data-blow=ram] { animation: yg-ram .4s; }
+.yg-body:is([data-blow=star], [data-blow=bolt], [data-blow=shot]) { animation: yg-recoil .4s; }
+.yg-body:is([data-blow=wave], [data-blow=gust]) { animation: yg-sway .46s; }
+.yg-body[data-struck] { animation: yg-taken .4s .1s both; }
+@keyframes yg-cut { 0% { transform: scale(.05); opacity: 0; } 30% { transform: none; opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes yg-burst { 0% { transform: scale(.15); opacity: 1; } 50% { opacity: 1; } 100% { transform: scale(1.15); opacity: 0; } }
+@keyframes yg-jaw { 0% { transform: translateY(-84px); opacity: 0; } 40%, 70% { transform: translateY(-14px); opacity: 1; } 100% { transform: translateY(-22px); opacity: 0; } }
+@keyframes yg-fire { 0% { transform: scale(.4, .06); opacity: .5; } 45% { transform: scale(1, 1); opacity: 1; } 60% { transform: scale(1.06, .98); opacity: 1; } 100% { transform: scale(1.1, 1.05); opacity: 0; } }
+@keyframes yg-flash { 0%, 40% { opacity: 1; } 20% { opacity: .2; } 60% { opacity: .9; } 100% { opacity: 0; } }
+@keyframes yg-flies { from { transform: translateY(var(--d)) rotate(-160deg); } 90% { opacity: 1; } to { transform: none; opacity: 0; } }
+@keyframes yg-surge { 0% { transform: translateY(var(--d)) scaleX(.4); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
+@keyframes yg-curl { 0% { stroke-dashoffset: 190; opacity: 1; } 60% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: -190; opacity: 0; } }
+@keyframes yg-swing { 0% { rotate: 0deg; } 30% { rotate: calc(var(--fore) * -9deg); translate: 0 calc(var(--fore) * -8%); } 60% { rotate: calc(var(--fore) * 8deg); translate: 0 calc(var(--fore) * 7%); } 100% { rotate: 0deg; } }
+@keyframes yg-pounce { 25% { translate: 0 calc(var(--fore) * -14%); scale: .96; } 60% { translate: 0 calc(var(--fore) * 14%); scale: 1.1; } }
+@keyframes yg-rear { 30%, 55% { translate: 0 calc(var(--fore) * -11%); scale: 1.03; } }
+@keyframes yg-ram { 35% { translate: 0 calc(var(--fore) * -26%); } 60% { translate: 0 calc(var(--fore) * 13%); } }
+@keyframes yg-recoil { 40% { translate: 0 calc(var(--fore) * -9%); } }
+@keyframes yg-sway { 30% { rotate: 4deg; scale: 1.04; } 70% { rotate: -4deg; scale: 1.04; } }
+@keyframes yg-taken { 20% { translate: -4% calc(var(--fore) * -4%); } 45% { translate: 4% calc(var(--fore) * -7%); } 70% { translate: -2% 0; } }
+
+/* ---- the great cards */
+.yg-sky, .yg-weather { position: absolute; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; }
+.yg-weather span { position: absolute; width: 0; height: 0; animation-fill-mode: both; }
+.yg-weather span > * { position: absolute; left: 0; top: 0; overflow: visible; transform: translate(-50%, -50%); }
+.yg-weather[data-kind=mirror] i { position: absolute; inset: auto -10% auto; height: 34%; top: var(--water); background: linear-gradient(transparent, rgb(255 251 226 / .95) 40%, rgb(255 226 130 / .8) 60%, transparent); animation: yg-mirror .7s cubic-bezier(.3, 0, .5, 1) both; }
+.yg-weather[data-kind=mirror][data-by=foe] i { animation-name: yg-mirror-down; }
+.yg-weather[data-kind=flood] i { position: absolute; left: 0; right: 0; height: calc(560 * var(--s)); background: linear-gradient(rgb(226 250 255 / .95), rgb(46 160 196 / .86) 9%, rgb(15 88 130 / .82)); animation: yg-flood .86s cubic-bezier(.2, .7, .4, 1) both; }
+.yg-weather[data-kind=flood] i:first-child { bottom: calc(100% - var(--water)); transform-origin: 50% 100%; }
+.yg-weather[data-kind=flood] i:last-child { top: var(--water); transform-origin: 50% 0; background: linear-gradient(rgb(15 88 130 / .82), rgb(46 160 196 / .86) 91%, rgb(226 250 255 / .95)); }
+.yg-weather[data-kind=storm] svg { width: calc(230 * var(--s)); height: calc(230 * var(--s)); fill: none; stroke: #f0fff9; stroke-width: 7; stroke-linecap: round; animation: yg-whirl .85s cubic-bezier(.3, .2, .6, 1) both; }
+.yg-weather[data-kind=storm] [data-wide] svg { width: calc(1300 * var(--s)); height: calc(620 * var(--s)); stroke-width: 4; }
+.yg-weather[data-kind=hole] span::before { content: ''; position: absolute; left: 0; top: 0; width: calc(320 * var(--s)); height: calc(290 * var(--s)); border-radius: 50%; background: radial-gradient(#05030f 52%, #3a1a66 63%, rgb(150 90 255 / .5) 67%, transparent 71%); transform: translate(-50%, -50%); animation: yg-hole .86s cubic-bezier(.3, 0, .4, 1) both; }
+.yg-weather[data-kind=hole] [data-wide]::before { width: calc(1150 * var(--s)); height: calc(900 * var(--s)); }
+.yg-weather:is([data-kind=bolts], [data-kind=swords]) svg { height: calc(330 * var(--s)); width: calc(330 * var(--s)); color: #fff7cf; filter: drop-shadow(0 0 12px #ffd84a); transform: translate(-50%, -84%); animation: yg-strikes .6s cubic-bezier(.5, 0, .9, .5) both; animation-delay: inherit; }
+.yg-weather[data-kind=swords] svg { transform: translate(-50%, -50%) rotate(180deg); animation: yg-drops .7s cubic-bezier(.5, 0, .9, .5) both; }
+.yg-weather[data-kind=ring] span::before { content: ''; position: absolute; width: calc(360 * var(--s)); height: calc(330 * var(--s)); border-radius: 50%; border: calc(34 * var(--s)) solid #ff9a2e; box-shadow: 0 0 calc(40 * var(--s)) #ff5a1f, inset 0 0 calc(40 * var(--s)) #ffe08a; transform: translate(-50%, -50%); animation: yg-ring .7s cubic-bezier(.1, .7, .3, 1) both; }
+.yg-weather[data-kind=quake] svg { width: calc(330 * var(--s)); height: calc(330 * var(--s)); fill: #fff4cf; stroke: #ff7a1f; stroke-width: 8; stroke-linejoin: round; animation: yg-burst .6s cubic-bezier(.1, .8, .3, 1) both; }
+.yg-weather[data-kind=quake] span svg { transform: none; margin: calc(-165 * var(--s)); }
+.yg-weather[data-kind=moon] span::before { content: ''; position: absolute; width: calc(230 * var(--s)); height: calc(230 * var(--s)); border-radius: 50%; box-shadow: inset calc(46 * var(--s)) calc(18 * var(--s)) 0 #fff3b8; transform: translate(-50%, -50%); animation: yg-moon .8s both; }
+@keyframes yg-mirror { from { transform: translateY(0); opacity: 0; } 25% { opacity: 1; } to { transform: translateY(-190%); opacity: 0; } }
+@keyframes yg-mirror-down { from { transform: translateY(-60%); opacity: 0; } 25% { opacity: 1; } to { transform: translateY(120%); opacity: 0; } }
+@keyframes yg-flood { 0% { transform: scaleY(0); opacity: 1; } 45%, 62% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+@keyframes yg-whirl { 0% { transform: translate(-50%, -50%) rotate(-240deg) scale(.4); opacity: 0; } 30%, 70% { opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(140deg) scale(1.15); opacity: 0; } }
+@keyframes yg-hole { 0% { transform: translate(-50%, -50%) scale(0) rotate(0); } 45%, 60% { transform: translate(-50%, -50%) scale(1) rotate(90deg); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(0) rotate(200deg); opacity: 1; } }
+@keyframes yg-strikes { 0% { opacity: 0; } 10% { opacity: 1; } 25% { opacity: .2; } 40% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes yg-drops { 0% { transform: translate(-50%, -190%) rotate(180deg); opacity: 0; } 45%, 75% { transform: translate(-50%, -50%) rotate(180deg); opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(180deg); opacity: 0; } }
+@keyframes yg-ring { from { transform: translate(-50%, -50%) scale(.2); opacity: 1; } 60% { opacity: 1; } to { transform: translate(-50%, -50%) scale(1.4); opacity: 0; } }
+@keyframes yg-moon { 0% { opacity: 0; transform: translate(-50%, -20%) rotate(-40deg); } 40%, 65% { opacity: 1; transform: translate(-50%, -50%); } 100% { opacity: 0; transform: translate(-50%, -60%); } }
+
 /* ---- the question */
 .yg-question { position: absolute; inset: auto calc(24 * var(--s)) calc(34 * var(--s)) auto; z-index: 14; display: grid; justify-items: end; gap: calc(16 * var(--s)); pointer-events: none; }
 .yg-question > * { pointer-events: auto; }
@@ -230,7 +301,13 @@
 .yg-chain[data-under] .yg-link { transform: translate(calc(62px + var(--i) * 34px), calc(-50% - 74px - var(--i) * 40px)) scale(.86); }
 .yg-link[data-undone] .yg-face { filter: grayscale(.9) brightness(.7); }
 .yg-link-no { position: absolute; left: 50%; top: 46%; width: 60%; height: 60%; transform: translate(-50%, -50%); color: #ff5b50; }
+.t-table:has(.yg-court[data-turned]) .t-announce-card { left: 50%; top: 45%; width: min(300px, 56vw); translate: -50% -50%; }
 .t-table:has(.yg-court[data-turned]) .t-announce-face { animation: yg-turn .46s cubic-bezier(.3, 0, .2, 1); }
+.yg-court[data-turned] .yg-chain { animation: yg-aside .3s cubic-bezier(.3, 0, .3, 1); } /* it steps aside, for what it does to be seen */
+.yg-court[data-turned] .yg-link { animation: none; }
+@keyframes yg-aside { from { left: 50%; margin-left: -105px; transform: scale(1.43); } }
+.yg-rays { position: absolute; left: 50%; top: 45%; z-index: 11; width: 180vmax; height: 90vmax; background: repeating-conic-gradient(from 270deg at 50% 100%, rgb(255 244 200 / .0) 0deg 7deg, rgb(255 240 184 / .5) 10deg 13deg, rgb(255 244 200 / 0) 17deg 19deg); transform: translate(-50%, -100%); transform-origin: 50% 100%; mask: radial-gradient(circle at 50% 100%, #000 12%, transparent 48%); will-change: opacity; animation: yg-in .4s both; pointer-events: none; }
+.yg-rays[data-by=foe] { transform: translate(-50%, -100%) rotate(180deg); }
 
 /* ---- a guess */
 .yg-guess { display: grid; justify-items: center; gap: 5px; }
@@ -325,7 +402,7 @@
 .yg[data-phone] .yg-question[data-many] .yg-answers { flex-wrap: wrap; row-gap: 8px; }
 .yg[data-phone] .yg-held .yg-face-numbers .yg-chip[data-tone=attack] { font-size: 20cqw; padding: .16em .24em .08em; }
 .yg[data-phone] .yg-held .yg-chip[data-tone=attack] .yg-sign { display: none; }
-@media (max-width: 700px) { .t-table:has(.yg) .t-announce-card { left: 50%; top: 32%; } .t-choice:has(.yg-guess) .t-choice-row { flex-wrap: nowrap; gap: 6px; } .t-choice:has(.yg-guess) .t-choice-one { flex: 1; padding: 8px 6px; } }
+@media (max-width: 700px) { .t-table:has(.yg-court:not([data-turned])) .t-announce-card { left: 50%; top: 32%; } .t-choice:has(.yg-guess) .t-choice-row { flex-wrap: nowrap; gap: 6px; } .t-choice:has(.yg-guess) .t-choice-one { flex: 1; padding: 8px 6px; } }
 .yg[data-phone] .yg-big { font-size: 44px; }
 .yg[data-phone] .yg-chain { left: 50%; top: 32%; margin-left: -80px; width: 160px; }
 .yg[data-phone] .yg-back .yg-chip { font-size: 12px; }
