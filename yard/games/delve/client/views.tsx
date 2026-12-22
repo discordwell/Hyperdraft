@@ -35,7 +35,7 @@ import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packa
 import { DealOffer, RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { Card, Still } from "./card.tsx";
+import { Card, OFFERS, Still } from "./card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
@@ -54,6 +54,7 @@ import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, useOpenRoom } from "./dig
 import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, HARDER, RunSection, Tag, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
+import { useOfferedNext } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
 import { RUN } from "./skin.tsx";
@@ -883,7 +884,7 @@ function Reward(props: Props) {
         </span>
       )}
       {cards.length > 0 && (
-        <div className="row" data-zone={ZONE.reward} data-glide="" style={{ position: "relative", justifyContent: "center", gap: 18 }}>
+        <div className="row" data-zone={ZONE.reward} data-glide="" {...OFFERS} style={{ position: "relative", justifyContent: "center", gap: 18 }}>
           {cards.map(({ partner, ...c }) =>
             partner === null ? <OfferedCard key={c.uid} face={c.face} uid={c.uid} k={c.key} o={o.inner} /> : <OfferedPair key={c.uid} pair={{ ...c, partner }} o={o.inner} box={pairBox} />,
           )}
@@ -1591,11 +1592,13 @@ export function route(m: Model): Route {
   }
 }
 
-/** A page drawn by the form of the box: the phone's own (phone/views.tsx) on a phone, the desk's elsewhere. */
+/** A page drawn by the form of the box: the phone's own (phone/views.tsx) on a phone, the desk's elsewhere; and while it is open, the pictures of what the next one offers. */
 const byForm =
   (desk: ComponentType<Props>, phone: ComponentType<Props>): ComponentType<Props> =>
-  (props: Props) =>
-    createElement(props.box.form === "phone" ? phone : desk, props);
+  (props: Props) => {
+    useOfferedNext(props.model, props.box);
+    return createElement(props.box.form === "phone" ? phone : desk, props);
+  };
 
 /** The mine entrance (skin/theatre.tsx `Descent`), with a page of the shell's over its left half. */
 function AtTheEntrance(props: { readonly children: ReactNode }) {
@@ -1614,7 +1617,7 @@ export const views: Views<Shape> = {
   newRun: () => <AtTheEntrance><NewRun /></AtTheEntrance>,
   run: byForm(Run, PhoneRun),
   layer: layerOf,
-  fight: Fight,
+  fight: byForm(Fight, Fight),
   reward: byForm(Reward, PhoneReward),
   rest: byForm(Rest, PhoneRest),
   services: { fence: byForm(Trader, PhoneTrader), event: byForm(EventPage, PhoneEvent) },
