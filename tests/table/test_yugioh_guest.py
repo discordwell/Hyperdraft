@@ -103,3 +103,15 @@ def test_no_line_leaves_them_a_win_that_lies_open():
     lines = guide.turns(s.d, 0, random.Random(1), 8, lambda: False)
     assert lines and not any(guide.dead(s.d, line, 600) for line in lines)
     assert all(("play", "Mystical Space Typhoon", ("their Wave-Motion Cannon",)) in line for line in lines if line[-1][0] == "end")
+
+
+def test_doing_one_thing_and_no_more_is_among_the_lines():
+    """Burn before Thousand-Eyes Restrict was offered to do nothing or to lay down its whole hand; the best turn, laying down one
+    card, was left out (2026-12-22)."""
+    hand = ["Messenger of Peace", "Chain Strike", "Compulsory Evacuation Device", "Giant Germ", "Ring of Destruction"]
+    s = Scene(theirs=["Thousand-Eyes Restrict", "Breaker the Magical Warrior", "Man-Eater Bug"], hand=hand, life=(3800, 5500),
+              their_backs=["Dust Tornado", "Scapegoat"], their_hand=["Sinister Serpent", "Sangan", "Heavy Storm"])
+    one = [(("set", card, ()), ("end", "", ())) for card in hand]
+    wins = {line: sum(guide.fares(s.d, 0, line, n) for n in range(150)) for line in one}
+    for seed in range(3):
+        assert max(wins, key=wins.get) in guide.turns(s.d, 0, random.Random(seed), 8, lambda: False)
