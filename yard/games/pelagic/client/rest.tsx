@@ -64,7 +64,7 @@ button[data-place]:is(:hover, :focus-visible):not(:disabled) { outline: none; bo
 [data-lights] > [data-light] { opacity: 0; transition: opacity 120ms ease-out; }
 [data-lights]:is(:hover, :focus-visible) > [data-light] { opacity: 1; }
 [data-lights]:is(:hover, :focus-visible) > .plate { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
-@keyframes pelagic-slept { 0% { opacity: 0; } 22%, 55% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pelagic-slept { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
 `;
 
 /** The den while rest or practise is chosen at. */
@@ -164,7 +164,7 @@ export function Slept(props: { readonly m: Model; readonly o: PgObs; readonly bo
   const top = barHeight(props.box, props.o);
   const { w, h } = props.box.size;
   return (
-    <div aria-hidden="true" data-region="slept" onAnimationEnd={() => end(true)} style={{ position: "absolute", left: 0, top, width: w, height: h - top, overflow: "hidden", pointerEvents: "none", opacity: 0, animation: `pelagic-slept ${SLEPT_MS}ms ease-in-out` }}>
+    <div aria-hidden="true" data-region="slept" onAnimationEnd={() => end(true)} style={{ position: "absolute", left: 0, top, width: w, height: h - top, overflow: "hidden", background: "var(--ink)", pointerEvents: "none", opacity: 0, animation: `pelagic-slept ${SLEPT_MS}ms ease-in-out` }}>
       <style>{DRESS}</style>
       <Art artKey={ART.stop(`${denArt(props.o)}-asleep`)} w={w} h={h - top} />
     </div>
