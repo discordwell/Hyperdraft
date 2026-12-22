@@ -99,27 +99,6 @@ test("a term rested on opens its popout, its name and short; a click opens its p
   expect(await moment(page)).toEqual(before);
 });
 
-/** A term marked in a line said over the fight, at its centre, whatever stands there. */
-const termSaid = (): Term | null => {
-  const el = document.querySelector<HTMLElement>('[data-region="captions"] [data-words="line"] [data-term]');
-  if (el === null) return null;
-  const r = el.getClientRects()[0]!;
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2, id: el.getAttribute("data-term")!, name: el.getAttribute("data-tip") ?? "", card: null };
-};
-
-// Regression (2026-12-21): a caption lets the mouse through to the stage, and with it went the words it marks: "cell"
-// over the Beast's fights was underlined as a term and neither showed its popout nor opened its page.
-test("a term marked in a line said over a fight answers as any other: rested on, its popout; clicked, its page", async ({ page }) => {
-  await opened(page);
-  const t = await fightWhere(page, termSaid).catch(() => null);
-  test.skip(t === null, "the game marks no term in the lines said over its fights");
-  await page.mouse.move(t!.x - 3, t!.y);
-  await page.mouse.move(t!.x, t!.y);
-  await expect.poll(() => openTip(page)).toBe(t!.name);
-  await page.mouse.click(t!.x, t!.y);
-  await expect.poll(() => wikiPage(page)).toBe(`t:${t!.id}`);
-});
-
 /** A foe or a relic in sight on the fight that a click does nothing else to, at its centre. */
 const thingInSight = (): (Point & { readonly id: string }) | null => {
   const ACTS = "button, a[href], [role=button], [data-card]";

@@ -12,6 +12,7 @@ import { readManifest } from "../core/node/manifest.ts";
 import { shellModule } from "./bin/build.ts";
 import type { HomeFile, IconInks } from "./node/icons.ts";
 import { homeScreenFiles, homeScreenTags } from "./node/icons.ts";
+import { withWaitingPage } from "./node/waiting.ts";
 import { yardPack } from "./node/pack.ts";
 import type { BuildFile } from "./src/app/build.ts";
 import { BUILD_FILE } from "./src/app/build.ts";
@@ -51,18 +52,25 @@ function buildFile(commit: string | null): Plugin {
  * checks count.
  */
 function homeScreen(m: Manifest): Plugin {
-  let made: Promise<{ readonly files: readonly HomeFile[]; readonly tags: ReturnType<typeof homeScreenTags> }> | null = null;
+  let made: Promise<{ readonly inks: IconInks; readonly files: readonly HomeFile[]; readonly tags: ReturnType<typeof homeScreenTags> }> | null = null;
   const make = () =>
     (made ??= (async () => {
       const { loadShellClient } = await import("./node/load.ts");
       const client = (await loadShellClient(m)) as unknown as { readonly skin: SkinSet };
       const t = client.skin.skins[0].tokens;
       const inks: IconInks = { ground: t.ground, paper: t.paper, onPaper: t.onPaper, hot: t.hot.fill };
-      return { files: homeScreenFiles(m.title, inks), tags: homeScreenTags(m.title, inks.ground) };
+      return { inks, files: homeScreenFiles(m.title, inks), tags: homeScreenTags(m.title, inks.ground) };
     })());
   return {
     name: "yard-home-screen",
-    transformIndexHtml: { order: "post", handler: async () => (await make()).tags.map((t) => ({ tag: t.tag, attrs: { ...t.attrs }, injectTo: "head" as const })) },
+    transformIndexHtml: {
+      order: "post",
+      handler: async (html) => {
+        const { inks, tags } = await make();
+        // Until the script has come the page shows the game's name (node/waiting.ts).
+        return { html: withWaitingPage(html, m.title, inks), tags: tags.map((t) => ({ tag: t.tag, attrs: { ...t.attrs }, injectTo: "head" as const })) };
+      },
+    },
     async generateBundle() {
       for (const f of (await make()).files) this.emitFile({ type: "asset", fileName: f.name, source: f.bytes });
     },

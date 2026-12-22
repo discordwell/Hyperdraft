@@ -808,9 +808,7 @@ function Reward(props: Props) {
       {o.kit !== undefined && <KitTaken flag={o.kit} />}
       {kind === "opening" && (
         <div data-opening-lines="" style={{ textAlign: "center", fontSize: "var(--fs-lg)" }}>
-          <span data-words="story">
-            <Words text={OPENING_STORY} />
-          </span>
+          <span data-words="story">{OPENING_STORY}</span>
           <br />
           <span data-words="rules">
             <Words text={OPENING_RULE} />
@@ -1716,7 +1714,7 @@ function EventPage(props: Props) {
       {ev.chose === null ? (
         <>
           <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-            <Words text={ev.opening.by === "narrator" ? ev.opening.text : `${ev.host === null ? "" : `${HOSTS[ev.host].name}: `}“${ev.opening.text}”`} />
+            {ev.opening.by === "narrator" ? ev.opening.text : `${ev.host === null ? "" : `${HOSTS[ev.host].name}: `}“${ev.opening.text}”`}
           </p>
           <div data-region="choices" className="col" style={{ gap: 10, alignItems: "stretch", width: "min(640px, 100%)" }}>
             {ev.choices.map((c) => (
@@ -1729,7 +1727,7 @@ function EventPage(props: Props) {
           {/* A4 r3 integrator (2026-12-19): after a choice the page says what came of it, in place of the opening line,
               so the page holds its budget of words (the graphics loop's frame cache: 39 words over 30 with both). */}
           <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-            <Words text={ev.said ?? ""} />
+            {ev.said ?? ""}
           </p>
           <ActionButton actionKey={on} moveOn="leave" tip={goTip}>
             Go on
