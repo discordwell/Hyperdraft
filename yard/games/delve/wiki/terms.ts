@@ -19,6 +19,7 @@ import { game } from "../content/index.ts";
 import { CRACKS, RAVENOUS, RISE, STATUS_ID, UNDERMINED, BLINDED } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import type { Count, CourseCardData, CourseOp, FeedKind, OpName, StatusWord, Who } from "../mechanics/types.ts";
+import { QUESTIONS } from "./questions.ts";
 
 const GAME = "delve";
 
@@ -399,26 +400,37 @@ const MORE_GOLD = ((ways: readonly string[]) => `To gain more gold, ${ways.lengt
  */
 const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.guard}`]: ["shield", "armor", "armour", "defend", "defence", "defense"],
-  [`t:${T.dark}`]: ["through my shield", "through my guard", "ignored my guard"],
+  [`t:${T.dark}`]: ["through my shield", "through my guard", "ignored my guard", "can't see", "hidden intent", "hidden move"],
   [`t:${T.rise}`]: ["strength", "hit harder", "hits harder", "stronger", "more damage"],
   [`t:${T.undermined}`]: ["vulnerable", "take more damage", "takes more damage"],
   [`t:${T.blinded}`]: ["weak", "weaker", "less damage"],
-  [`t:${T.cracks}`]: ["poison", "bleed", "bleeding"],
+  [`t:${T.cracks}`]: ["poison", "bleed", "bleeding", "damage over time"],
   [`t:${T.width}`]: ["energy", "mana", "cost", "costs"],
   [`t:${T.mend}`]: ["heal", "heals", "healing", "recover", "health back"],
   [`t:${T.usedUp}`]: ["exhaust", "exhausted", "disappear", "disappeared", "vanish"],
   [`t:${T.forge}`]: ["upgrade", "upgrades", "upgraded", "improve"],
   [`t:${T.gold}`]: ["money", "coins", "cash"],
   [`t:${T.keepsake}`]: ["relic", "relics"],
-  [`t:${T.arrival}`]: ["another monster", "another enemy", "new monster", "more monsters", "more enemies"],
-  [`t:${T.snap}`]: ["hit me back", "hits me back", "thorns"],
+  [`t:${T.arrival}`]: ["another monster", "another enemy", "new monster", "more monsters", "more enemies", "reinforcements"],
+  [`t:${T.snap}`]: ["hit me back", "hits me back", "strikes back", "thorns"],
   [`t:${T.rime}`]: ["frozen", "freeze", "ice"],
+  [`t:${T.dig}`]: ["mine", "mines", "mined", "mining"],
+  [`t:${T.noise}`]: ["loud", "sound", "sounds"],
+  [`t:${T.light}`]: ["lantern", "torch", "lamp", "lamps"],
+  [`t:${T.wall}`]: ["barrier", "barricade"],
+  [`t:${T.reach}`]: ["past my walls", "through my walls", "ignored my walls"],
+  [`t:${T.edge}`]: ["weapon", "weapons", "attack card", "attack cards", "pickaxe"],
+  [`t:${T.stays}`]: ["permanent", "permanents", "stay in play", "stays in play"],
+  [`t:${T.fire}`]: ["trigger", "triggers", "activate", "activates", "goes off"],
+  [`t:${T.block}`]: ["slot", "slots"],
+  [`t:${T.work}`]: ["end turn", "end my turn", "end the turn"],
 };
 
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
   asks: ASKS,
+  questions: QUESTIONS,
   terms: [
     row({
       id: T.work,
