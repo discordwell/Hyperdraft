@@ -107,7 +107,7 @@ MANUAL = (
         "Whoever has no Capital left is out.",
     ), (
         ("What if both reach {ZERO} at once?", "The side with more left wins. If they are even, the one whose turn it is not."),
-        ("Is there another way to win?", "One card has one: Monopoly."),
+        ("Is there another way to win?", "No. Every match ends when somebody has no Capital left."),
     ), "test_the_start_and_the_end_as_the_wiki_tells_it"),
 )
 

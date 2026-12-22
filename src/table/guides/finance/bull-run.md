@@ -16,7 +16,7 @@ To the Moon on a Trader with 4 Debt or more is 4 Attack and 2 Cash over its pric
 
 Bull Calf gains Health with its Debt, so Debt makes it safe; on every other Trader it makes a target.
 
-Too Big to Fail turns the bill off at 8 Debt. With it on the floor, stop counting Rates and go past 8 with room to spare: when a Trader dies and you fall under, the whole bill is back, and what the dead one owed falls due.
+Too Big to Fail turns the bill off at 8 Debt, and what your dead owe with it. With it on the floor, stop counting Rates, do not repay, and go past 8 with room to spare: when a Trader dies and you fall under, the whole bill is back.
 
 Buyout takes a Trader with its Debt. On a Rate 0 day the new Debt costs nothing tonight.
 

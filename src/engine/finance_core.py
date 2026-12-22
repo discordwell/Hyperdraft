@@ -83,6 +83,7 @@ class Card:
     dies: Optional[Callable] = None                    # (floor, me, debt) it left the floor by dying
     any_dies: Optional[Callable] = None                # (floor, me, dead, debt)
     attacks: Optional[Callable] = None                 # (floor, me) it was sent and the attack begins
+    any_attacks: Optional[Callable] = None             # (floor, me, attacker) a Trader was sent, of either side, and the attack begins
     hits: Optional[Callable] = None                    # (floor, me, n) it took n of their Capital
     fights: Optional[Callable] = None                  # (floor, me, other) it dealt and took damage in a block
     turn_start: Optional[Callable] = None              # (floor, me) its seat's turn begins, after the draw
@@ -93,7 +94,6 @@ class Card:
     paid: Optional[Callable] = None                    # (floor, me, seat, n) a seat paid the Rate
     aura: Optional[Callable] = None                    # (floor, me, trader) -> (attack, health) it adds
     rate: Optional[Callable] = None                    # (floor, me, seat) -> what it adds to that seat's Rate
-    bails: Optional[Callable] = None                   # (floor, me, debt) -> whether nothing falls due for its side, which owes that
     gives: Optional[Callable] = None                   # (floor, me) -> keywords it has only now
     use: Optional[Callable] = None                     # (floor, me, aims) once a turn, on its seat's turn
     use_aim: Optional[Callable] = None                 # (floor, seat, me) -> target tuples
@@ -105,7 +105,7 @@ class Card:
 
     def __post_init__(self) -> None:
         CARDS[self.name] = self
-        faults.spare(self, self.name, aim=(), price=self.cost, aura=(0, 0), rate=0, bails=False, gives=frozenset(), use_aim=(),
+        faults.spare(self, self.name, aim=(), price=self.cost, aura=(0, 0), rate=0, gives=frozenset(), use_aim=(),
                      spring_if=False)
 
     def __reduce__(self):
@@ -334,23 +334,9 @@ class Floor:
         """How much Debt ``p`` can still take by borrowing."""
         return max(0, p.credit - p.debt)
 
-    def bailed(self, seat: int, debt: int) -> bool:
-        """Whether no Debt falls due for ``seat`` while it owes ``debt`` in all."""
-        for p in self.seats[seat].fixtures:
-            if p.card.bails is not None and p.card.bails(self, p, debt):
-                return True
-        return False
-
     def due(self, seat: int, only: Optional[Piece] = None) -> int:
-        """What ``seat`` would pay at once if its Trader ``only`` died, or all of them, one after another."""
-        owes = self.seats[seat].debt
-        n = 0
-        for p in self.seats[seat].floor if only is None else [only]:
-            if p.debt:
-                if DEFAULTS not in p.words and not self.bailed(seat, owes):
-                    n += p.debt
-                owes -= p.debt
-        return n
+        """What ``seat`` would pay at once if its Trader ``only`` died, or all of them."""
+        return sum([p.debt for p in (self.seats[seat].floor if only is None else [only]) if DEFAULTS not in p.words])
 
     # ------------------------------------------------------------ what cards do
     def tell(self, what: str, **facts: Any) -> None:
@@ -498,7 +484,7 @@ class Floor:
             if not cid.startswith("t"):
                 self.seats[owner].discard.append((cid, card))
         p.gear = ()
-        if p.debt and to != "excused" and not self.bailed(p.seat, s.debt + p.debt):
+        if p.debt and to != "excused":
             self.lose(p.seat, p.debt, "due", p.id)
 
     def take(self, p: Piece, seat: int) -> bool:
@@ -670,6 +656,14 @@ def _finish(f: Floor) -> None:
 
 # ---------------------------------------------------------------- the attack
 
+def _set_out(f: Floor, p: Piece) -> None:
+    p.spent = True
+    for fn, _ in f.hooks("attacks", (p,)):
+        fn(f, p)
+    for fn, q in f.hooks("any_attacks"):
+        fn(f, q, p)
+
+
 def _fight(f: Floor) -> None:
     f.fought = True
     f.tell("attack", ids=list(f.sent))
@@ -677,9 +671,7 @@ def _fight(f: Floor) -> None:
         p = f.find(cid)
         if p is None:
             continue
-        p.spent = True
-        for fn, _ in f.hooks("attacks", (p,)):
-            fn(f, p)
+        _set_out(f, p)
     f.settle()
     if f.over():
         return
@@ -749,9 +741,7 @@ def forecast(f: Floor) -> Optional[Floor]:
     if g.phase == "main":
         for cid in list(g.sent):
             p = g.find(cid)
-            p.spent = True
-            for fn, _ in g.hooks("attacks", (p,)):
-                fn(g, p)
+            _set_out(g, p)
         g.settle()
     if g.winner is None:
         _resolve(g)

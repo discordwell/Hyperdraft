@@ -10,7 +10,11 @@ Hare, Grasshopper, Hummingbird, Fox. Ticker on the first turns. Overdraft with a
 
 Orders before the attack: Fox gains 2 for each this turn, Grasshopper slips past after one.
 
-Overdraft on Hummingbird: 3 more damage nobody blocks, and 3 Cash for the rest of the turn.
+Overdraft on Hummingbird: 3 more damage nobody blocks, 3 Cash for the rest of the turn, and 1 more when it hits. After Hours lets it hit and pay again.
+
+With a Ticker on the floor every order after the first of a turn is paid back with a card. Save the cheap ones for one turn.
+
+An Umbrella on the Trader that owes most: when it would die it stays, and its Debt is gone.
 
 After Hours on Lone Wolf: it attacks alone twice, and the second time it has its bonus twice.
 
