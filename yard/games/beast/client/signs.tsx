@@ -8,6 +8,7 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { numberWord } from "../mechanics/cage/words.ts";
 import { dueOf, handUp } from "./shape.tsx";
 import type { CageThing, FoeSign, PlayPreview, ThingAfter } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -21,6 +22,8 @@ export type SignsProps = {
   readonly preview: PlayPreview | null;
   /** What the card held does whichever thing it goes to (`sureOf`). */
   readonly sure: readonly FoeSign[];
+  /** The Fright a Typewriter's noise gives each thing as the turn ends (`CageTurn.typed`), the card held played or not. */
+  readonly typed: Readonly<Record<string, number>>;
   /** Where his voice comes from, and the hand he plays a card with. */
   readonly mouth: Point;
   readonly hand: Point;
@@ -157,6 +160,13 @@ export const landsOn = (pv: PlayPreview | null): { readonly from: number; readon
   return s === undefined || !("thing" in s.on) ? null : { from: s.on.thing, to: s.foe };
 };
 
+/** What every play of a card would come to alike, read off each play's preview; null where they differ, or there is none. */
+export function alike<T>(plays: readonly (PlayPreview | null)[], of: (p: PlayPreview) => T): T | null {
+  const all = plays.flatMap((p) => (p === null ? [] : [of(p)]));
+  const [first] = all;
+  return first === undefined || all.some((x) => JSON.stringify(x) !== JSON.stringify(first)) ? null : first;
+}
+
 /** The aim that bends: his chalk from his hand to the thing he aims at, dashed, and from there to the one that steps in front, whole. */
 function Bends(props: { readonly hand: Point; readonly aimed: Rect; readonly guard: Rect; readonly stage: Rect; readonly u: number }) {
   const { hand, aimed, guard, stage, u } = props;
@@ -205,6 +215,18 @@ export function Signs(props: SignsProps) {
       {hushes.map((x) => <Hush key={String(x.inCage)} who={x.name} inside={x.inCage} eats={ate(x.uid)} cage={props.cage} stage={props.stage} mouth={props.mouth} u={u} />)}
       {bend !== null && <Bends hand={props.hand} aimed={bend[0].box} guard={bend[1].box} stage={props.stage} u={u} />}
       {goes.length > 0 && <Goes from={goes.map((t) => t.box)} cage={props.cage} stage={props.stage} u={u} />}
+      {props.things.flatMap((t) => {
+        const n = props.typed[String(t.x.uid)];
+        if (n === undefined) return [];
+        // Over what is loose, by its next move; on what is in the cage, where the moves stand in one row over the bars.
+        const at = t.x.inCage ? { x: t.box.x + t.box.w / 2 - 32 * u, y: t.box.y + t.box.h * 0.3 } : { x: Math.max(props.stage.x + 4 * u, t.head.x - 112 * u), y: t.head.y - 32 * u };
+        const tip = { title: `${n} more Fright as your turn ends`, line: "The Typewriter types your loudest card, and its noise lands on this one again." };
+        return [
+          <Said key={`typed-${t.x.uid}`} tip={tip} attrs={{ "data-typed-on": String(t.x.uid), "data-typed-n": String(n), "data-preview": "" }} at={{ ...at, w: 66 * u, h: 32 * u }} style={{ display: "flex", justifyContent: "center" }}>
+            <TypedSlip n={n} u={u} />
+          </Said>,
+        ];
+      })}
       {loose.map((t) => {
         const now = handUp(t.x);
         const then = t.after !== null && t.after.waits === true && !now;
@@ -247,7 +269,7 @@ export function CutStamp(props: { readonly n: number; readonly w: number; readon
   const h = small ? 28 : 50;
   const px = small ? 17 : 32;
   return (
-    <span data-cut={String(props.n)} data-preview="" aria-hidden="true" className="display" style={{ position: "absolute", left: small ? 2 : (props.w - w) / 2, top: props.h * 0.3 - h / 2, width: w, height: h, boxSizing: "border-box", padding: 3, borderRadius: 6, border: `3px solid ${PALETTE.greaseRed}`, background: "color-mix(in srgb, var(--chip) 88%, transparent)", color: PALETTE.greaseRed, transform: "rotate(-11deg)", pointerEvents: "none" }}>
+    <span data-cut={String(props.n)} data-preview="" aria-hidden="true" className="display" style={{ position: "absolute", left: small ? 2 : (props.w - w) / 2, top: props.h * (small ? 0.3 : 0.39) - h / 2, width: w, height: h, boxSizing: "border-box", padding: 3, borderRadius: 6, border: `3px solid ${PALETTE.greaseRed}`, background: "color-mix(in srgb, var(--chip) 88%, transparent)", color: PALETTE.greaseRed, transform: "rotate(-11deg)", pointerEvents: "none" }}>
       <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: small ? 1 : 4, width: "100%", height: "100%", boxSizing: "border-box", border: `1.5px solid ${PALETTE.greaseRed}`, borderRadius: 3, fontSize: px, lineHeight: 1 }}>
         <Glyph name="hit" size={px} />
         {props.n}
@@ -262,6 +284,40 @@ export function FiledTab(props: { readonly x: number }) {
   return (
     <span {...tip} data-hand-filed="" role="img" aria-label="Your hand lies from A to Z" className="display" style={{ position: "absolute", left: props.x - 20, top: -13, zIndex: 60, display: "inline-flex", alignItems: "center", height: 24, padding: "0 7px", borderRadius: 4, border: `2px solid ${PALETTE.greaseRed}`, background: "var(--chip)", color: PALETTE.greaseRed, fontSize: 15, lineHeight: 1, whiteSpace: "nowrap", transform: "rotate(-4deg)" }}>
       A TO Z
+    </span>
+  );
+}
+
+/** What the Typewriter types, on a slip of its paper with the holes down both sides: his noise, once more. */
+function TypedSlip(props: { readonly n: number; readonly u: number }) {
+  const { n, u } = props;
+  const holes: CSSProperties = { width: 5 * u, alignSelf: "stretch", backgroundImage: `radial-gradient(circle at 50% 50%, ${PALETTE.steelDark} 0 ${1.6 * u}px, transparent ${1.9 * u}px)`, backgroundSize: `${5 * u}px ${8 * u}px` };
+  return (
+    <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, height: 30 * u, boxSizing: "border-box", padding: `0 ${3 * u}px`, background: "var(--chip)", color: "var(--on-chip)", border: `2px solid ${INK}`, borderRadius: 3, fontSize: 18 * u, lineHeight: 1, whiteSpace: "nowrap" }}>
+      <span style={holes} />
+      <Glyph name="loud" size={17 * u} />+{n}
+      <span style={holes} />
+    </span>
+  );
+}
+
+/** The card a Typewriter would type as the turn ends, by uid, with its noise and how many of them type it. */
+export function typedCard(signs: readonly FoeSign[]): { readonly card: number; readonly n: number; readonly times: number } | null {
+  const by = signs.filter((s) => s.kind === "types");
+  const first = by[0];
+  return first === undefined || !("card" in first.on) ? null : { card: first.on.card, n: first.n ?? 0, times: by.length };
+}
+
+/** On the card a Typewriter would type: one of its keys, struck, with the card's noise on it. */
+export function TypedKey(props: { readonly n: number; readonly times: number; readonly size: number; readonly style?: CSSProperties }) {
+  const { n, times, size } = props;
+  const again = times > 1 ? ` ${numberWord(times)} times` : " again";
+  const tip = useTip({ title: `Your loudest card: Loud ${n}`, line: `The Typewriter types it as your turn ends, and its noise lands${again}.` }, { focusable: false });
+  return (
+    <span {...tip} data-typed={String(n)} data-preview="" role="img" aria-label={`The Typewriter types this card: Loud ${n}${again}`} className="display" style={{ position: "absolute", width: size, height: size, boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 1, borderRadius: size / 2, background: PALETTE.ink, color: PALETTE.paper, border: `${Math.max(2, size * 0.08)}px solid ${PALETTE.steel}`, boxShadow: `0 0 0 2px ${PALETTE.ink}, 0 4px 0 2px ${PALETTE.steelDark}`, fontSize: size * 0.42, lineHeight: 1, ...props.style }}>
+      <Glyph name="loud" size={size * 0.38} />
+      {n}
+      {times > 1 && <span style={{ fontSize: size * 0.26 }}>×{times}</span>}
     </span>
   );
 }

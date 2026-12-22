@@ -135,6 +135,8 @@ export type PlayPreview = {
   /** What the things' own rules do as the card plays, and what they would then do as he ends the turn (`CageTurn.signs`). */
   readonly does: readonly FoeSign[];
   readonly signs: readonly FoeSign[];
+  /** `CageTurn.typed` after the play. */
+  readonly typed: Readonly<Record<string, number>>;
   readonly things: Readonly<Record<string, ThingAfter>>;
 };
 
@@ -163,6 +165,8 @@ export type CageTurn = {
   readonly chalk: number;
   /** What the things' own rules would do as he ends the turn now, to the end of their moves, in order: the signs of the forecast's own copy (mechanics/cage/foes; 2026-12-22). */
   readonly signs: readonly FoeSign[];
+  /** The Fright a Typewriter's noise would give each thing as the turn ends, by uid: his loudest card's, landing once more (foes/typewriter.ts). None without one. */
+  readonly typed: Readonly<Record<string, number>>;
 };
 
 /** One cell of his block (12.2, 5): shut in an earlier fight, its days the plan's rows climbed since (a hundred more for A Hundred Days). */

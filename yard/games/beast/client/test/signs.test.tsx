@@ -125,13 +125,13 @@ describe("a loose Clerk's order", () => {
 
   it("stamps each card that would be cut with what he then hits for, and none on the first card of a turn", () => {
     expect(cuts(f, page(f))).toEqual([]);
-    const g = playIn(f, 1);
-    // After Hello, Everybody! only Duck is out of order.
-    expect(cuts(g, page(g))).toEqual([[2, 1]]);
+    const g = playIn(f, 3);
+    // After Put Up Bars, Duck and Hello, Everybody! are out of order. Duck's own Block stops its cut.
+    expect(cuts(g, page(g))).toEqual([[2, 1], [1, 1]]);
     const { hp } = g.s.run;
-    expect([2, 3].map((i) => hp - playIn(g, i).s.run.hp)).toEqual([1, 0]);
+    expect([0, 1, 2].map((i) => hp - playIn(g, i, i === 0 ? 1 : null).s.run.hp)).toEqual([0, 1, 0]);
     // Two Clerks: one stamp, both cuts.
-    const two = playIn(foeFight(["clerk", "clerk"], ["hello", "duck"], { bars: 8 }), 0);
+    const two = playIn(foeFight(["clerk", "clerk"], ["put_up_bars", "hello"], { bars: 8 }), 0);
     expect(cuts(two, page(two))).toEqual([[1, 2]]);
     expect(two.s.run.hp - playIn(two, 1).s.run.hp).toBe(2);
   });
@@ -144,5 +144,38 @@ describe("a loose Clerk's order", () => {
     const drawn = filedPlaces(first, "t:filed", [cards[0]!, cards[1]!, { uid: 4, name: "Encore" }]);
     expect([...drawn.at]).toEqual([[2, 0], [4, 1], [1, 2]]);
     expect([filesHand(null, first, "t"), filesHand(null, first, "u"), filesHand(null, null, "t")]).toEqual([true, false, false]);
+  });
+});
+
+describe("what a Typewriter types", () => {
+  const f = foeFight(["typewriter", { key: "specimen", fright: 2 }, { key: "specimen", in: true }], ["hello", "surprise", "duck"], { bars: 14 });
+  const lands = (markup: string) => tagged(markup, "data-typed-on").map(({ v, tag }) => [f.things.indexOf(Number(v)), Number(/ data-typed-n="(\d+)"/.exec(tag)![1])]);
+  /** The card with the key on it: the last card drawn before it. */
+  const keyOn = (markup: string): number | null => {
+    const at = markup.indexOf("data-typed=");
+    if (at < 0) return null;
+    const uid = [...markup.slice(0, at).matchAll(/data-card-uid="(\d+)"/g)].at(-1)![1];
+    return f.hand.findIndex((u) => String(u) === uid);
+  };
+
+  it("is shown on his loudest card and on each thing its noise lands on again, held or played", () => {
+    expect([keyOn(page(f)), lands(page(f))]).toEqual([null, []]);
+    const held = page(f, 0);
+    expect(keyOn(held)).toBe(0);
+    expect(lands(held).map(([i]) => i)).toEqual([0, 1, 2]);
+    const g = playIn(f, 0);
+    expect([keyOn(page(g)), lands(page(g))]).toEqual([0, lands(held)]);
+    // Held after it, a quieter card leaves the key where it is.
+    expect(keyOn(page(g, 1))).toBe(0);
+  });
+
+  it("says the Fright the turn's end then gives", () => {
+    const g = playIn(f, 0);
+    const shown = lands(page(g));
+    const night = press(g);
+    expect(night.signs.filter((s) => s.kind === "types")).toMatchObject([{ n: 2 }]);
+    // The Typewriter itself is still loose the next day, with that much more on it.
+    const own = shown.find(([i]) => i === 0)![1]!;
+    expect(lineOf(night.after, 0).fright - lineOf(g, 0).fright).toBe(own);
   });
 });
