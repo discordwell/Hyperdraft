@@ -5,6 +5,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -187,7 +188,7 @@ function Hush(props: { readonly who: string; readonly inside: boolean; readonly 
   );
 }
 
-/** Who a card aimed at a thing lands on instead, of the signs of its play: the big one that is in the way (mechanics/cage/foes/runner.ts). */
+/** Who a card aimed at a thing lands on instead, of the signs of its play: the one that steps in front (mechanics/cage/foes/runner.ts `stepsIn`). */
 export const landsOn = (pv: PlayPreview | null): { readonly from: number; readonly to: number } | null => {
   const s = pv?.does.find((x) => x.kind === "stepsIn");
   return s === undefined || !("thing" in s.on) ? null : { from: s.on.thing, to: s.foe };
@@ -346,10 +347,10 @@ export function WishMark(props: { readonly wish: NonNullable<ReturnType<typeof w
   );
 }
 
-/** Over a thing in the air that the card held goes under (mechanics/cage/foes/shoes.ts). */
+/** Over a thing that is up out of the held card's reach (mechanics/cage/foes/shoes.ts, vents.ts). */
 export function Misses(props: { readonly who: string; readonly uid: number; readonly at: Rect; readonly u: number }) {
   return (
-    <Said tip={{ title: "This card misses it", line: `${props.who} hopped, so nothing this card does reaches it. The rest of the card still works.` }} attrs={{ "data-misses": String(props.uid), "data-preview": "" }} at={props.at} style={{ display: "flex", justifyContent: "center" }}>
+    <Said tip={{ title: "This card misses it", line: `Nothing this card does reaches ${props.who}, up out of its way. The rest of the card still works.` }} attrs={{ "data-misses": String(props.uid), "data-preview": "" }} at={props.at} style={{ display: "flex", justifyContent: "center" }}>
       <Tag faint u={props.u}>MISSES</Tag>
     </Said>
   );
@@ -462,10 +463,7 @@ export function Signs(props: SignsProps) {
         const now = handUp(t.x);
         const then = t.after !== null && t.after.waits === true && !now;
         if (!now && !then) return null;
-        const tip =
-          t.x.foe?.ask === "head"
-            ? { title: "It goes in last", line: "Everyone else who's loose has to run in before it. Fright past its nerve is panic." }
-            : { title: now ? "It's waiting" : "It will wait", line: `Its nerve is gone, and ${t.x.keptBy ?? "something in there"} keeps it out of the cage. More Fright on it is panic.` };
+        const tip = { title: now ? "It's waiting" : "It will wait", line: `Its nerve is gone, and ${t.x.keptBy ?? "something in there"} keeps it out of the cage. More Fright on it is panic.` };
         return (
           <Said key={t.x.uid} tip={tip} attrs={{ "data-hand-up": String(t.x.uid), ...(now ? {} : { "data-preview": "" }) }} at={{ x: Math.min(t.head.x + 50 * u, props.stage.x + props.stage.w - w - 4 * u), y: t.head.y - 36 * u, w, h: w * 1.33 }}>
             <HandUp w={w} faint={!now} />
@@ -529,6 +527,19 @@ export function FiledTab(props: { readonly x: number }) {
   return (
     <span {...tip} data-hand-filed="" role="img" aria-label="Your hand lies from A to Z" className="display" style={{ position: "absolute", left: props.x - 20, top: -13, zIndex: 60, display: "inline-flex", alignItems: "center", height: 24, padding: "0 7px", borderRadius: 4, border: `2px solid ${PALETTE.greaseRed}`, background: "var(--chip)", color: PALETTE.greaseRed, fontSize: 15, lineHeight: 1, whiteSpace: "nowrap", transform: "rotate(-4deg)" }}>
       A TO Z
+    </span>
+  );
+}
+
+/**
+ * On the card that stays in his hand as the turn ends: the trophy that keeps it, stuck on its top edge. The words say
+ * "the leftmost card", and in a hand the Clerk has filed that is not the one that lies leftmost (a player, 2026-12-22).
+ */
+export function StaysNote(props: { readonly by: { readonly relic: string; readonly name: string }; readonly filed: boolean; readonly w: number; readonly size: number }) {
+  const tip = useTip({ title: "Stays in your hand", line: `${props.by.name} keeps this card as your turn ends. ${props.filed ? "You drew it first of those you can play; the Clerk only laid them from A to Z." : "It's the leftmost you can play."}` }, { focusable: false });
+  return (
+    <span {...tip} data-stays="" role="img" aria-label="Stays in your hand" style={{ position: "absolute", left: (props.w - props.size) / 2, top: -props.size / 2, width: props.size, height: props.size, transform: "rotate(-5deg)", zIndex: 2, pointerEvents: "auto", lineHeight: 0 }}>
+      <Art artKey={`relic/${props.by.relic}`} w={props.size} h={props.size} fit="contain" />
     </span>
   );
 }

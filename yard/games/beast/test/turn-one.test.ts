@@ -8,7 +8,9 @@ import { encounterState } from "../../../packages/sim/src/index.ts";
 import { ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
 import { game } from "../content/index.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
+import { signIn } from "../mechanics/cage/foes/forecast.ts";
 import { CAGE } from "../mechanics/types.ts";
+import { act, flat } from "./helpers/cage-fixture.ts";
 
 const DEALT = ACT_ONE_PIECES.filter((p) => p.kind !== "probe");
 
@@ -61,6 +63,12 @@ describe.each(["regular", "hard"] as const)("turn one in Act 1 on %s", (difficul
 });
 
 describe("a thing that winds up", () => {
+  it("says so as it does it, once each, for what it will hit for", () => {
+    const s = enter("guards", "regular");
+    const said = flat(act(s, "endTurn:press", game).events).flatMap((e) => signIn(e) ?? []);
+    expect(said.map((x) => [x.foe, x.kind, x.n])).toEqual(view(s).enemies.map((e) => [e.uid, "winds", 15]));
+  });
+
   it("goes round its own order from the start once the blow is done, and says the wind-up on the screen", () => {
     let s = enter("guards", "regular");
     expect(view(s).enemies.map((e) => e.intent!.text)).toEqual(Array(2).fill("Roll Up His Sleeves: winds up, and hits for 15 next turn"));

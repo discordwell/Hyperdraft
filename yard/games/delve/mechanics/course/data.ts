@@ -6,7 +6,7 @@
 
 import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
 import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
-import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, Tier, TodayOp, WorkRules } from "../types.ts";
+import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, HitFlag, Laid, LaidCard, Place, RowView, Tier, TodayOp, WorkRules } from "../types.ts";
 import { COUNTS, COURSE, DELVE_ARCHETYPES, EDGES, FEED_KINDS, PLACES, STATUS_WORDS } from "../types.ts";
 import { shutBy } from "./foes/index.ts";
 import { edgesApart } from "./deals.ts";
@@ -209,14 +209,7 @@ export function snapsOf(game: Game, enemy: EnemyId): number {
   return parseFoeData(mechOf(game.content.enemies[enemy])).data?.snaps ?? 0;
 }
 
-/** A hit word's rime, as blocks (types.ts HitFlag): `rime` is 1, `rime:N` is N; null for any other word. */
-export function rimeOf(flag: string): number | null {
-  if (flag === "rime") return 1;
-  const m = /^rime:([1-9][0-9]?)$/.exec(flag);
-  return m === null ? null : Number(m[1]);
-}
-
-const HIT_WORDS = (flag: string): boolean => flag === "batter" || flag === "reach" || flag === "stretch" || rimeOf(flag) !== null;
+const HIT_WORDS: ReadonlySet<string> = new Set<HitFlag>(["batter", "reach", "stretch"]);
 
 // ---- reading the content ------------------------------------------------------------------------------------------
 
@@ -407,7 +400,7 @@ export function courseFaults(game: Game): MechFault[] {
       for (const on of ["effect", "hardEffect"] as const)
         (a[on] ?? []).forEach((op, j) => {
           if (op.op !== "attack") return;
-          for (const f of op.flags ?? []) if (!HIT_WORDS(f)) out.push(fault("foe", `enemies.${def.id}.pattern.actions[${i}].${on}[${j}].flags`, `${def.name}'s hit word ${f} is not one the course reads (batter, reach, rime, rime:N)`));
+          for (const f of op.flags ?? []) if (!HIT_WORDS.has(f)) out.push(fault("foe", `enemies.${def.id}.pattern.actions[${i}].${on}[${j}].flags`, `${def.name}'s hit word ${f} is not one the course reads (batter, reach, stretch)`));
         });
     });
   }

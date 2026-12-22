@@ -82,6 +82,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   follows: { ms: 640, aim: "none", at: (t) => ({ up: 0.34 * trip(t, 0, 200, 400, 640), tip: 0.2 * sin(t / 24) * trip(t, 0, 160, 440, 640), attack: 0.7 * trip(t, 60, 220, 380, 640) }) },
   // The Night Guard goes up to the cage and snips twice.
   cutsBars: { ms: 780, aim: "on", at: (t, to) => ({ across: short(to, 0.8, -0.7) * trip(t, 0, 200, 500, 780), tip: 0.16 * trip(t, 80, 220, 480, 700), attack: swell(t, 140, 220, L) + swell(t, L, 380, 500) }) },
+  // What winds up leans away from him, its blow held back, and settles.
+  winds: { ms: 760, aim: "none", at: (t) => ({ tip: -0.3 * trip(t, 0, L, 460, 760) + 0.03 * sin(t / 22) * trip(t, 200, L, 440, 560), attack: 0.5 * trip(t, 60, L, 460, 760), tall: 1 + 0.12 * trip(t, 0, L, 460, 760) }) },
   // Left Shoes jump clear of his card.
   misses: { ms: 560, aim: "none", at: (t) => ({ up: leap(t, 0, 520, 0.42), tip: 0.2 * sin((t / 560) * 2 * PI) * swell(t, 0, 280, 560) }) },
 

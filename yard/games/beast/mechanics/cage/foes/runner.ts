@@ -5,6 +5,13 @@
 
 import type { Foe } from "./foe.ts";
 
+/** Whoever is aimed at that isn't one of its own kind, the card lands on it instead, while it is loose. */
+export const stepsIn: NonNullable<Foe["reaches"]> = (x, _card, at) => {
+  if (x.inside || x.s.foes?.[at.uid]?.ask === x.me.ask) return null;
+  x.sign("stepsIn", { thing: at.uid });
+  return [x.uid];
+};
+
 export const runner: Foe = {
   says: () => "It's so big that a card you aim at anyone else lands on it.",
   more: [
@@ -13,9 +20,5 @@ export const runner: Foe = {
     "Aim at a thing that hides and you still find it.",
     "In the cage it's in nobody's way.",
   ],
-  reaches: (x, _card, at) => {
-    if (x.inside || at.uid === x.uid) return null;
-    x.sign("stepsIn", { thing: at.uid });
-    return [x.uid];
-  },
+  reaches: stepsIn,
 };

@@ -796,7 +796,7 @@ describe("a light that changes the foes' next hits", () => {
   // T7 r3 fixer, 2026-12-09 (looker-rules 1): in the Salt a Lampstone puts each Ravenous eel back to sleep, so its bite
   // lands at 12; before Work the intent still read 15 and the after tag only the eels' health.
   it("forecasts on the foe's tag what its move hits for once the Work is done", () => {
-    const s = inTheDark({ key: "dam", move: "Bite" }, { key: "gnawer", move: "Gnaw" });
+    const s = inTheDark({ key: "dam", move: "Bite" }, { key: "wolf", move: "Bite" });
     const o = engine.observe(s);
     expect(o.turn!.after.foes.every((f) => f.hit === null), "nothing laid changes no hit").toBe(true);
     const laid = lampLaid(s);
@@ -889,8 +889,8 @@ describe("a row that wins before its last card", () => {
   // T7 r3 fixer, 2026-12-09 (looker-rules 2): Drive Home felled the Thaw and the Work stopped; the Pick on the face to its
   // right showed no mark, and the face still said "A Pick or a Mattock laid here digs ore", though nothing was dug.
   it("marks each card that never fires, and says the face it lies on digs nothing", () => {
-    // The Risen Stone's fight, its one foe at 1 health: the card on block 1 fells it, and a card on the face never fires.
-    const s = frame("encounter-delve_fight_2");
+    // The Orchard's Great Digger, its one foe, at 1 health: the card on block 1 fells it, and a card on the face never fires.
+    const s = frame("encounter-delve_a1_orchard");
     if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
     const enc = s.inner.screen.enc;
     const weak: DelveState = { ...s, inner: { ...s.inner, screen: { ...s.inner.screen, enc: { ...enc, enemies: enc.enemies.map((e) => ({ ...e, hp: 1 })) } } } };
@@ -1122,13 +1122,13 @@ describe("a foe's words", () => {
   // T7 r2 fixer, 2026-12-09 (looker-rules 7): the Thaw's hover said "Breath of Rime: hits you for 8. Breath of Rime:
   // freezes...", the move's name before each part.
   it("names the move once in its figure's hover", () => {
-    const thaw = game.content.enemies["delve_thaw" as keyof typeof game.content.enemies]!;
+    const stone = game.content.enemies["delve_ringstone" as keyof typeof game.content.enemies]!;
     const s = frame("encounter-delve_fight_7");
     const e = (engine.observe(s).inner.screen as { readonly enemies: readonly EnemyView[] }).enemies[0]!;
-    const breath: IntentView = { ...e.intent!, name: "Breath of Rime", hesitate: false, parts: [{ part: "hit", how: null, perHit: 5, hits: 1, byThen: [], flags: ["rime:2"] }] };
-    const words = foeWords(thaw.name, 60, 60, breath, false);
+    const topple: IntentView = { ...e.intent!, name: "Topple", hesitate: false, parts: [{ part: "hit", how: null, perHit: 5, hits: 1, byThen: [], flags: ["batter"] }] };
+    const words = foeWords(stone.name, 60, 60, topple, false);
     // Each part a whole sentence (T7 r7 fixer, 2026-12-10, looker-rules 1).
-    expect(words.line).toBe("It has 60 of 60 health. Breath of Rime: it hits you for 5. It freezes the last 2 free blocks of your course until after your next turn.");
+    expect(words.line).toBe("It has 60 of 60 health. Topple: it hits you for 5. The hit strikes walls twice as hard.");
   });
 });
 
@@ -1686,11 +1686,11 @@ describe("a Work that leaves Wren to the foes' hits", () => {
   // Looker-first-timer F1: on the Woken Bear, Wren at 17 and the bear's Maul 18, no wall laid: every foe carried a tag and
   // Wren none, so she read as safe, and the foes' turn ended the run.
   it("tags Wren that she falls when the foes act, and no longer once a wall stands between", () => {
-    const bear = frame("encounter-delve_fight_4");
-    // The Maul as the forecast reads it at full health, then Wren one short of it (the pack's numbers move by round).
-    const maul = engine.observe(bear).turn!.after.hero.struck;
-    expect(maul, "the Maul is shown and lands").toBeGreaterThan(10);
-    const s: DelveState = { ...bear, inner: { ...bear.inner, run: { ...bear.inner.run, hp: maul - 1 } } };
+    const digger = frame("encounter-delve_a1_orchard");
+    // The Heave as the forecast reads it at full health, then Wren one short of it (the pack's numbers move by round).
+    const maul = engine.observe(digger).turn!.after.hero.struck;
+    expect(maul, "the Heave is shown and lands").toBeGreaterThan(10);
+    const s: DelveState = { ...digger, inner: { ...digger.inner, run: { ...digger.inner.run, hp: maul - 1 } } };
     const t = engine.observe(s).turn!;
     expect(t.after.hero.struck).toBe(maul);
     const page = render(s);
@@ -1700,14 +1700,14 @@ describe("a Work that leaves Wren to the foes' hits", () => {
     expect(page).toContain(html(`You fall before your next turn.`));
     expect(page).toContain(html(`Then the foes' hits take ${maul}, more than you have.`));
     expect(page).toContain(`data-value-of="${VALUE.afterHp(HERO)}">0<`);
-    // A Drystone Wall laid takes the Maul's first 10: the rest reaches her, and no tag says she falls.
+    // A Drystone Wall laid takes the first 10 of the Heave: the rest reaches her, and no tag says she falls.
     const walled = layByName(s, [["Drystone Wall", 0]]);
     expect(engine.observe(walled).turn!.after.hero.struck).toBeLessThan(maul - 1);
     const p2 = render(walled);
     expect(tagsWith(p2, { "data-after-falls": HERO })).toHaveLength(0);
     expect(p2).not.toContain("You fall before your next turn");
     // At full health nothing says she falls.
-    expect(tagsWith(render(bear), { "data-after-falls": HERO })).toHaveLength(0);
+    expect(tagsWith(render(digger), { "data-after-falls": HERO })).toHaveLength(0);
   });
 });
 
@@ -1819,9 +1819,9 @@ describe("a reward whose choice opens the next fight at once", () => {
 describe("a card that hits for the ore dug this fight", () => {
   // Looker-first-timer F4: Burst the Vein laid with no ore dug got no tag and no "Changes nothing" chip, and nothing on
   // the fight screen counted the ore dug this fight; its face read "1× ore all".
-  /** The first fight with its Pick made a Burst the Vein, and `dug` ore dug already in this fight. */
+  /** The Orchard's fight with its Pick made a Burst the Vein, and `dug` ore dug already in this fight. */
   function withBurst(dug: number): { readonly s: DelveState; readonly uid: number } {
-    const s = frame("encounter-delve_fight_2");
+    const s = frame("encounter-delve_a1_orchard");
     if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
     const enc = s.inner.screen.enc;
     const uid = enc.piles.hand.find((h) => s.inner.run.deck[h.uid]?.card === kindId("pick"))!.uid;
@@ -2437,7 +2437,7 @@ describe("the ore a Work wins, in the Work being replayed", () => {
     const clock = new ManualClock();
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
     store.setSettings({ speed: "normal" });
-    const { s, uid } = withKind(frame("encounter-delve_fight_2"), "luckyfind");
+    const { s, uid } = withKind(frame("encounter-delve_a1_orchard"), "luckyfind");
     if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
     const enc = s.inner.screen.enc;
     const last = { ...enc, waves: [], enemies: enc.enemies.slice(0, 1).map((e) => ({ ...e, hp: 1, block: 0 })) };

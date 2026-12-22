@@ -176,7 +176,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
 
   // ---- the dares
   last_to_leave: { motion: "dare", hand: "camp_chair", stand: "cage", fly: "none" },
-  dont_flinch: { motion: "dare", stand: "home", fly: "none" },
+  dont_flinch: { motion: "dare", hand: "pegs", stand: "home", fly: "none" },
   bet_i_can: { motion: "dare", hand: "barbell", stand: "end", fly: "dust" },
   double_dare: { motion: "gift", hand: "dice", stand: "home", fly: "none" },
   bet_cant: { motion: "point", hand: "big_glove", stand: "behind", fly: "none" },

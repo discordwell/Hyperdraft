@@ -91,11 +91,9 @@ const RUTH_BEHIND: Person = { who: RUTH, at: 0.07 };
 /** The Thing from the Bottom, hiding behind the guards at the control room's door (story 7.2). */
 const RUNNER_HIDING: Person = { who: RUNNER, at: { x: 0.95, lift: 0.08 } };
 
-// The ways of the second waves of 2026-12-22: the top of the stairs, the back office's door, and the one the burned cage
-// stands by.
+// The ways of the second waves of 2026-12-22: the top of the stairs, and the back office's door.
 const STAIR_TOP: Way = { id: wayId("stair_top"), at: { x: 0.95, lift: 0.06 } };
 const BACK_OFFICE: Way = { id: wayId("back_office"), at: { x: 0.95, lift: 0.06 } };
-const BURNED_DOOR: Way = { id: wayId("burned_door"), at: { x: 0.95, lift: 0.06 } };
 
 /**
  * Act 2's pieces, in the bible's order. 2026-12-22, with a question on every common thing (mechanics/cage/foes): the
@@ -107,7 +105,8 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // 2026-12-22: the second guard comes in once the first is shut in; side by side they hit for 14 on the first
   // turn. On the same decks the room costs 11 health on Hard where it cost 15.
   { key: "a2_nets", scene: "a2-first-nets", kind: "open", things: ["security"], then: { things: ["security"], via: STAIR_TOP }, people: [RUTH_BEHIND] },
-  { key: "a2_rats", scene: "a2-first-rats", kind: "open", things: ["lab_rat", "lab_rat", "lab_rat"], people: [RUTH_BEHIND] },
+  // Two rats. 2026-12-22: there were three. On the same decks the room costs 9 health on Hard where it cost 20.
+  { key: "a2_rats", scene: "a2-first-rats", kind: "open", things: ["lab_rat", "lab_rat"], people: [RUTH_BEHIND] },
 
   // Row 2 (the bible's day 2). Three typewriters typing the same page.
   { key: "a2_typing", scene: "a2-typing", kind: "fight", things: ["typewriter", "typewriter", "typewriter"] },
@@ -120,7 +119,7 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // Security. On Hard the room ended 6 of the 17 runs that met it; on the same decks it costs 5 health where it cost
   // 17, and 14 with the three at once and no Security, most of that on the first turn.
   { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["clerk", "clerk"], then: { things: ["clerk"], via: BACK_OFFICE } },
-  // Four of Lab Four's small things.
+  // Four of Lab Four's small things, which go in by twos (mechanics/cage/foes/specimen.ts).
   { key: "a2_lab", scene: "a2-lab", kind: "fight", things: ["specimen", "specimen", "specimen", "specimen"] },
   // The thing in the white room with its tally, and one of Lab Four's small things come to wait with it.
   { key: "a2_white_room", scene: "a2-white-room", kind: "odd", things: ["white", "specimen"] },
@@ -132,10 +131,11 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_department", scene: "a2-department", kind: "odd", things: ["clerk"], hides: ["clerk"] },
   // Row 5. The last one from Lab Four, alone, after Lab Four.
   { key: "a2_lab_last", scene: "a2-lab-last", kind: "fight", things: ["vents"] },
-  // Two of Lab Four's small things running from a man in a mask, who comes in by the door once they are shut in: his gas
-  // is for a cell, so he comes when there is one. 2026-12-22: he stood between them, and another came after. On the same
-  // decks the room costs 13 health on Hard where it cost 26.
-  { key: "a2_burned", scene: "a2-burned", kind: "fight", things: ["specimen", "specimen"], then: { things: ["masked"], via: BURNED_DOOR } },
+  // A man in a mask between two of Lab Four's small things, which are running from him. 2026-12-22: another came after
+  // him, and for an hour he came in alone once the two were shut in, which asked nothing: with him there from the start,
+  // who goes in first is the question in one turn of three. On the same decks the room costs 10 health on Hard where it
+  // cost 26.
+  { key: "a2_burned", scene: "a2-burned", kind: "fight", things: ["specimen", "masked", "specimen"] },
   // The Hard rooms (A4 r3, 2026-12-21; LN703, LN729, LN730): three famous SCPs, one before the middle room and two after
   // it, by their own rows (content/map.ts `PLAN.counts.hard.before`).
   // Before it (the bible's day 4, own row 3): SCP-914 and the wrong copy walking out of it; on 1:1 it puts out one more.

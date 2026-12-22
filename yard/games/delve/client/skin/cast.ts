@@ -177,6 +177,13 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(hero ? I.ash : I.stone, 6,leg+11,6, 9,4,5, hero ? "weave" : "rock");
     b(hero ? I.peat : I.iron, 9,leg+11,6, 2,4,5);
   }
+  const ore = Number(/^ore-(\d)$/.exec(s.doing)?.[1] ?? 0);
+  if (ore > 0) {
+    // What it has dug, in a creel on its back: a lump for each ore.
+    b(I.furDeep, 9,leg+2,6, 11,9,8, "weave");
+    b(I.wood, 8,leg+10,5, 13,2,10, "grain");
+    for (let i=0;i<ore;i++) b(I.bluesilver, 9+(i%3)*4,leg+12+3*Math.floor(i/3),7+(i%2)*3, 4,4,4, "glass", i%3);
+  }
   if (id === "watch") {
     // His lamp, on a short pole at his far shoulder: the block it lights is the course's (foe-things.tsx).
     b(I.oak, size+4,2,5, 2,neck+9,2, "grain");
@@ -475,6 +482,18 @@ function crag(m: Model, id: string, p: Creature, s: Stance) {
     b(p.accent, x,leg+i*3,-1, 3,3,1, tor ? "glass" : "leaf");
     if (tor) b(I.gold, x,leg+i*3,-1, 1,2,1, "glass");
   }
+  // The cards stuck in it, each cut in at a slant, and a crack from each.
+  const stuck = Number(/^stuck-(\d)$/.exec(s.doing)?.[1] ?? 0);
+  for (let i = 0; i < stuck; i++) {
+    const y = leg+h-5-6*i, x = i%2 ? w-5 : -5;
+    about(m, x+4,y+2, i%2 ? 24 : -24, () => {
+      b(I.paper, x,y-1,-5, 9,11,2, "weave");
+      b(I.azure, x+1,y+4,-5.6, 7,4,1, "glass");
+      b(I.text, x+1,y+8.4,-5.6, 5,1.2,1);
+    });
+    b(I.coal, i%2 ? 3 : 4,y-3,-1.4, 5,1.4,1);
+    b(I.coal, i%2 ? 2 : 8,y-6,-1.4, 1.4,4,1);
+  }
   });
 }
 
@@ -578,12 +597,27 @@ export function headOf(m: Model, key: string, blow: Partial<Blow> = {}) {
   });
 }
 
+/** The earth a digger went down through, and the haft of its mattock out of it. */
+function heap(m: Model) {
+  const b = m.add.bind(m);
+  b(I.peat, -8,0,-3, 30,4,12, "rock", 1);
+  b(I.furDeep, -4,4,-1, 21,4,9, "rock");
+  b(I.peat, 1,8,1, 11,3,6, "rock", 2);
+  b(I.granite, -11,0,-5, 5,3,5, "rock", 2);
+  b(I.granite, 18,3,-3, 5,3,5, "rock", 1);
+  about(m, 8,8, -24, () => {
+    b(I.oak, 7,6,3, 3,18,3, "grain");
+    b(I.copper, 6.5,18,2.5, 4,5,4, "weave", 2);
+  });
+}
+
 /** A whole figure, as part of a model. */
 export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   const id = nameOf(key), p = look(key), lies = pose === "defeat" && key.endsWith(`+${LIES}`) && p.family === "person";
   const s = stance(lies ? "hit" : pose, blow, key);
   // One who lies there for the Mender is flat on his back, his feet to her.
   if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
+  if (s.doing === "under") return heap(m);
   about(m, 7,9, s.spin, () => m.joint(0,s.up,0, () => {
   if (p.family === "person") miner(m, id, p, s, pose === "empty" || s.doing.startsWith("laden") || s.doing === "horn");
   else if (p.family === "stone") crag(m, id, p, s);
