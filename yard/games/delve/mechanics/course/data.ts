@@ -283,7 +283,7 @@ export function courseOf(es: EncSim): CourseState {
 // ---- the row's view of the fight -----------------------------------------------------------------------------------
 
 /** A card's width on the course: its face's cost (section 11); a spike keeps the tuning's `spikeWidth`. */
-function widthOf(es: EncSim, uid: CardUid, data: CourseCardData, t: CourseTuning): number {
+export function widthOf(es: EncSim, uid: CardUid, data: CourseCardData, t: CourseTuning): number {
   return data.kind === "spike" ? t.spikeWidth : (cardFaceOf(es.game, es.run, uid)?.cost ?? 1);
 }
 
