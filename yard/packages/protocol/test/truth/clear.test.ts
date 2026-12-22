@@ -112,7 +112,7 @@ describe("what clearing the room brings is what felling the last one standing do
     expect(seen.get("again") ?? 0).toBeGreaterThan(5);
     expect(seen.get("passed") ?? 0).toBeGreaterThan(20);
     expect(seen.get("cracked") ?? 0).toBeGreaterThan(5);
-  }, 240_000);
+  });
 
   it("the Ledger Cage: the Ragman alone, the keys held for Out the rag chute; his fall cracks the case, and no Ragpicker comes", () => {
     // The look's game (keys-b.json) reached turn 5 this way; here the state is set as it stood: beats 1 and 2 and Dot's
