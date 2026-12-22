@@ -33,7 +33,7 @@ import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
-import { stills } from "./skin/theatre.tsx";
+import { stills } from "./skin/site.tsx";
 import { slice } from "./slice.tsx";
 import { faceOf } from "./table.tsx";
 import { viewsOf } from "./views.tsx";

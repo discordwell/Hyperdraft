@@ -1,9 +1,6 @@
-# Only Skating: the build of 22 December 2026 (f856f7a86), read the same day
+# Only Skating: the build of 22 December 2026 (3d0cdd390), read on 22 December 2026
 
-- **Making the second gift payable worked.** A player with a person's habits (takes every gift and every hard fight, improves cards rather than rests) died in Act 1 in 42 of 77 runs on the build before and in 9 of 77 on this one, on the same seeds (sure). The second fight, the one after the gifts, cost it 34 health; now 15.
-- That player now dies in Act 2 instead: 61 of 77, and it won none (1 before). 43 of the 61 fell in Act 2's second and third fights, and the second cost it 24 health against 13 for the strongest player, who takes few gifts. It looks like the same bill, one act later (likely, not tried).
-- The strongest test player won 8 of 80 runs, and 11 of the same 80 on the build before (too close to call). It ended 1 time in Act 1, 40 in Act 2, 20 in Act 3 and 11 in Act 4.
-- Suet the Cook, Act 2's boss, ended the most of those, 19 of the 58 that met Suet: they came with about 17 of 67 health, those that won with 47. The new last boss, The Last Park, beat 11 of the 19 runs that reached it.
-- **Choosing cards well earned the test player nothing.** With cards drawn at random it won 9 of 73. No kind of deck (flip, grind, spin, hands) and no card of the 71 stands out, for good or bad (too few runs to say that none does).
-- **Adding a card nobody chose costs nothing.** On the build before, in 424 runs where taking or passing was a roll, it neither helped nor hurt in any act (at most half a fight won a run either way). So passing saves the deck nothing here, whether or not it pays.
-- How sure: "sure" is something luck does less than once in 1000 tries. The players see only what a player sees, and play the turns better than they choose cards; a person who knows the cards may do better than they do.
+- The strongest test player won 17 of 38 runs, so 30 to 60 in 100. The lost ones ended in Act 1 (1), Act 2 (6), Act 3 (13) and Act 4 (1). Private View (Act 3's hard fight) ended the most, 7 of the 17 that met it: they came with about 12 of 66 health, those that won it with about 47.
+- The player with a person's habits won 1 of 39 runs, so 13 in 100 at most; fewer than without them (sure). The lost ones ended in Act 1 (4), Act 2 (31) and Act 3 (3), and no one fight ended many more than the rest: 6 at The Huntsman (Act 2's hard fight) is the most.
+- There was no time for enough runs to compare kinds of deck, or single cards.
+- How: 96 runs on Hard in 12 minutes. The player with habits is the strongest one made to choose as people do: it improves cards rather than rest, and takes the hard fight and every gift. "Sure" is something luck does less than once in 1000, "likely" less than once in 20. No build before this one was played.

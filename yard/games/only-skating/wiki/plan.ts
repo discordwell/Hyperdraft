@@ -1,0 +1,96 @@
+// What a run of Only Skating is planned from beside its pack (packages/wiki/src/plan/core.ts `OwnPlan`): the gods'
+// blessings, where they are offered and what a debt asks, and the undercity's side road. The blessings, their words and
+// every number are the debt's own (mechanics/debt), and what is shown where is asked of the function that shows it.
+
+import type { ActNo, GameState, MapState, RunState } from "../../../packages/core/src/index.ts";
+import { initialRun, makeMap, seed } from "../../../packages/core/src/index.ts";
+import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
+import { numberWord, shareWords } from "../../../packages/wiki/src/plan/core.ts";
+import type { Offer, Pool, Thing } from "../../../packages/wiki/src/plan/plan.ts";
+import { gods } from "../bible/story.ts";
+import { game } from "../content/index.ts";
+import { MAP } from "../content/map.ts";
+import { blessingsOf } from "../mechanics/debt/blessings.ts";
+import { PUMP_ACT, offerPlace, shownAt } from "../mechanics/debt/hub.ts";
+import { debtPrice } from "../mechanics/debt/price.ts";
+import { debtRunInit } from "../mechanics/debt/run.ts";
+import { debtTuning } from "../mechanics/debt/tuning.ts";
+import { askWords } from "../mechanics/feats.ts";
+import { debtRunOf } from "../mechanics/state.ts";
+import type { BlessingId, Kind as God } from "../mechanics/types.ts";
+
+const t = debtTuning(game);
+const ACTS = game.content.acts.map((a) => a.act);
+const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
+const blessing = (id: BlessingId): string => `b:${id}`;
+
+/** What pays a debt to a god, act by act, the acts that ask the same together. */
+function asks(god: God): string {
+  const by = new Map<string, ActNo[]>();
+  for (const act of ACTS) by.set(askWords(god, act), [...(by.get(askWords(god, act)) ?? []), act]);
+  return `What pays the debt: ${[...by].map(([says, acts]) => `${acts.length === 1 ? "Act" : "Acts"} ${acts.join(" and ")}, ${lower(says)}`).join(" ")}`;
+}
+
+const BLESSINGS: readonly Thing[] = blessingsOf(t.bargain, t).map((b) => ({
+  id: blessing(b.id),
+  kind: "blessing",
+  name: b.name,
+  forms: [{ text: b.says, figures: { "Debt to": gods[b.god].name } }],
+  from: asks(b.god),
+}));
+
+/** A run at the one Rest of Act 4, on the map of a seed. */
+function atThePump(n: number): RunState {
+  const act = PUMP_ACT as ActNo;
+  const run = { ...initialRun(game, { seed: seed(n), difficulty: "regular" }), act };
+  const map = makeMap(game, run, act);
+  const rest = map.stops.find((s) => s.kind === "rest")!;
+  return { ...run, map: { ...map, at: rest.id, taken: [rest.id] } };
+}
+/** What the gods show where the run stands, on the map as it is or on another (they draw by the whole of it). */
+const shownTo = (run: RunState, on: MapState = run.map!): readonly string[] => {
+  const place = offerPlace(game, run);
+  return place === null ? [] : shownAt(game, { ...run, map: on }, debtRunOf(run) ?? debtRunInit(game, run), place).map(blessing);
+};
+/** What the gods show at the pump room over many runs. They draw by the act's map, and Act 4's is the same in every run. */
+const AT_PUMP = [...new Set(Array.from({ length: 200 }, (_, i) => shownTo(atThePump(i + 1))).flat())];
+
+const pool = (ids: readonly string[]): Pool => ({ holds: ids.map((id) => ({ id })) });
+const EVERY = BLESSINGS.map((b) => b.id);
+const note = `Take any, or walk on: never more than ${numberWord(t.perAct)} an act and ${numberWord(t.perRun)} a run. You owe its god for each, and it works once the debt is paid. None you hold comes again.`;
+const offer = (from: string, more: Partial<Offer> = {}): Offer => ({ how: "choose", take: t.shown, draws: [{ pool: from, times: t.shown }], note, ...more });
+const atRests: readonly Offer[] =
+  AT_PUMP.length === EVERY.length ? [offer("blessings")] : [offer("blessings", { acts: ACTS.filter((a) => a !== PUMP_ACT) }), offer("pump", { acts: [PUMP_ACT], note: `The same ones every run, or the next in line where you hold one. ${note}` })];
+
+/** Who stands against her until a debt is paid: his health and his first hit, act by act. */
+const inActs = (of: (act: ActNo) => number): string => ACTS.map((act) => `${of(act)} in Act ${act}`).join(", ");
+const size = (act: ActNo) => debtPrice(game, "grind", act, 0, []).now.bailiff;
+
+const [under] = MAP.detours!;
+const fights = under!.road.filter((k) => k === "door" || k === "under").length;
+
+export const own: OwnPlan = {
+  kinds: [{ id: "blessing", one: "blessing", many: "blessings" }],
+  things: BLESSINGS,
+  pools: { blessings: pool(EVERY), ...(AT_PUMP.length === EVERY.length ? {} : { pump: pool(AT_PUMP) }) },
+  opens: [offer("blessings", { note: `After your first fight. ${note}` })],
+  stops: {
+    rest: {
+      offers: atRests,
+      gives: [
+        "Until a debt is paid, its god's Bailiff comes to every fight.",
+        `His health is ${inActs((a) => size(a).hp)}.`,
+        `He hits for ${inActs((a) => size(a).hit)}, and twice as hard every turn. The Carver's hits harder by ${shareWords(Math.round((t.manners.cut - 1) * 10000))}, and each blessing you hold as you take one adds ${shareWords(Math.round(t.bailiff.perBlessing * 10000))}.`,
+        `Each fight you win takes ${t.cut.maxHp} of your most health for every debt unpaid.`,
+        "A blessing not yet paid for can be handed back here, and the debt goes with it.",
+      ],
+    },
+    door: { gives: [`A side road in Act ${under!.act}: ${numberWord(fights)} fights and a Stash, then a ladder back up, or one hard fight first.`] },
+  },
+  taken: "A blessing's chance is for one you leave the others for.",
+  deal: {
+    // He walks on from every one, so each offer is drawn from all twelve. The gods draw by the act's whole map, and the road
+    // dealt here has one stop a row, the same in many runs: a stop named by the run stands for the rest of the map.
+    lays: ({ run }: GameState) => ({ free: run.map === undefined ? [] : shownTo(run, run.act === PUMP_ACT ? run.map : { ...run.map, stops: [...run.map.stops, { ...run.map.stops[0]!, id: `run ${run.seed}` }] }), sale: [] }),
+  },
+};
