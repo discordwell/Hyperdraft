@@ -549,6 +549,10 @@ export type CourseState = {
   readonly litAlways: boolean;
   /** Foes that have shied, by EnemyUid: each shies once (2.11). */
   shied: number[];
+  /** 2026-12-22 (Fault Line, passon.ts): Cracks a fallen foe left with no other standing, for the first to come in, and the card that passes them on. */
+  adrift?: { readonly n: number; readonly by: number };
+  /** The course is firing: a foe that falls now is the Work's to see to, not `passesOn`'s. */
+  atWork?: true;
   /**
    * A3 r1 (LN167 R5): ore dug this fight beyond the seam's own (loose ore, Claim Cairn's, Ore Cart's, Mother Lode's second
    * count), what the count `oreBeyond` reads. Absent in a fight saved before the pool: 0. Written by family `dig`.
@@ -1017,6 +1021,7 @@ export const COURSE_EVENTS = {
   // 2026-12-22, the foes' round.
   sign: "a foe did what its own rule does to something of Wren's (n: the number of it, or 1; about: the foe and the card or block, `own` the whole of it, `FoeSign`)",
   raised: "a card gained a tier for the rest of the run (n: the tiers; about: that card)",
+  passedOn: "the Cracks of a foe that fell went on to another (n: how many; about: the card that passes them on, and the foe that has them now)",
   returned: "the King's cards laid this fight went back to him as it was won (n: how many)",
   landed: "a foe that fell joined the deck as a wall (n: its health; about: its card, and the block it lies on where one was free)",
   rose: "a felled foe's wall broke and it got up (n: the health it has; about: its card and the block it left)",

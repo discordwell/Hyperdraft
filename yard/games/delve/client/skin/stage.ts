@@ -6,16 +6,16 @@ import type { Clock, Replayer, StageCue, StageProbe, StageScene, StageTable } fr
 import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
-import { COLD_TO, COMES_UP, GETS_UP, GOES_UNDER, ROUNDS, SPILLS, STOPPED } from "../foe-looks.ts";
+import { COLD_TO, COMES_UP, CRACKS_ON, GETS_UP, GOES_UNDER, ROUNDS, SPILLS, STOPPED } from "../foe-looks.ts";
 import { planOf, rowOf, spotsOf } from "../plan.ts";
-import { HERO, HERO_OUT } from "../shape.tsx";
+import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
 import type { Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
 import { blowsOf, figure, figureAspect, modelOf, plain, tallOf } from "./cast.ts";
 import { BEHIND, Foes, NEARER, OWN_MOVES, RING, passes, type Blow } from "./foes.ts";
 import { buried, contact, drawFigure, shadow, surface } from "./paint.ts";
-import { clods, coldBreath, drawPieces, looseOre, type Clods, type Cold, type Spilt, type View } from "./pieces.ts";
+import { clods, coldBreath, cracksOn, drawPieces, looseOre, type Clods, type Cold, type RunsOn, type Spilt, type View } from "./pieces.ts";
 import { room, unitOf } from "./rooms.ts";
 import { Model, cached } from "./voxels.ts";
 import { wren } from "./wren.ts";
@@ -63,6 +63,8 @@ export class FightStage {
   private spilt: Spilt[] = [];
   /** The Thaw's breath, on its way to each block it freezes. */
   private cold: Cold[] = [];
+  /** The Cracks of fallen foes, on their way to the next. */
+  private running: RunsOn[] = [];
   private scene: StageScene;
   private background: HTMLCanvasElement | null = null;
   private behind = "";
@@ -133,6 +135,7 @@ export class FightStage {
     this.digging.clear();
     this.spilt = [];
     this.cold = [];
+    this.running = [];
   }
 
   /** A cue of the replay: the director's figures take its beats, and Wren her acts. */
@@ -152,6 +155,7 @@ export class FightStage {
       if (b.beat === "own" && (b.move === GOES_UNDER || b.move === COMES_UP)) this.digs(b.who, b.move === COMES_UP, t, dur);
       if (b.beat === "own" && b.move === COLD_TO && b.n !== undefined) this.breathe(b.who, b.n, t, dur);
       if (b.beat === "own" && b.move === SPILLS) this.spill(b.who, b.n ?? 0, t, dur);
+      if (b.beat === "own" && b.move === CRACKS_ON && b.n !== undefined) this.runOn(b.who, foeFigure(b.n), t, dur);
       if ((b.beat !== "attack" && b.beat !== "hit") || b.who === HERO) continue;
       const rig = driver.director.rigs.get(b.who);
       if (rig === undefined) continue;
@@ -265,10 +269,18 @@ export class FightStage {
     if (rig !== undefined && n > 0) this.spilt.push({ x: rig.slot.final()+rig.height*.24, up: rig.height*.5, n, t0: t, t1: t+dur*1.4 });
   }
 
+  /** The Cracks of `from`, which fell, run along the ground to `to`. From Wren's side of him where `from` has left the stage, or is `to`. */
+  private runOn(from: string, to: string, t: number, dur: number) {
+    const { rigs } = this.driver.director, a = rigs.get(from), b = rigs.get(to);
+    if (b === undefined) return;
+    const end = b.slot.final();
+    this.running.push({ from: a === undefined || a === b ? end-b.height*.9 : a.slot.final(), end, tall: b.height/(this.scale(this.hero()?.height ?? 300)*unitOf(this.scene.rect)), t0: t, t1: t+dur*1.9 });
+  }
+
   /** Whether anything on the stage moves, or may still. */
   moving(): boolean {
     const t = this.driver.time.now();
-    return this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || this.ring.size > 0 || [...this.spilt, ...this.cold].some(o => t < o.t1) || [...this.digging.values()].some(o => t < o.t1+DUST) || [...this.rising.values()].some(r => t < r.t1);
+    return this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || this.ring.size > 0 || [...this.spilt, ...this.cold, ...this.running].some(o => t < o.t1) || [...this.digging.values()].some(o => t < o.t1+DUST) || [...this.rising.values()].some(r => t < r.t1);
   }
   /** Whether every figure stands in its own place. */
   placed(): boolean {
@@ -292,6 +304,8 @@ export class FightStage {
     const lively = !reduced && hero !== undefined && actor.moving(now);
     const view: View = { stamp, w, h, unit, k: this.scale(hero?.height ?? 300), floor: hero?.feetY ?? h, t: now };
     if (lively) drawPieces(view, actor, "back");
+    this.running = this.running.filter(o => now < o.t1);
+    if (!reduced) for (const o of this.running) cracksOn(view, o);
     const samples = new Map([...director.rigs.values()].map(rig => {
       if (Number.isNaN(rig.born)) rig.born = now;
       const s = director.sampleOf(rig, now, { now, reduced, idles: !show.frozen && !reduced, level: show.level, scale: w/1440 }), off = this.foes.off(rig.who, now), ring = this.ringAt(rig, now), up = (ring?.behind ?? 0)*BEHIND*rig.height;

@@ -29,7 +29,7 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { COLD_TO, COMES_UP, DIGS_SEAM, FREEZES, GETS_UP, GNAWS, GOES_UNDER, ROLLS_INTO, ROUNDS, SPILLS, STOPPED, TAKES_TOLL } from "./foe-looks.ts";
+import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GETS_UP, GNAWS, GOES_UNDER, ROLLS_INTO, ROUNDS, SPILLS, STOPPED, TAKES_TOLL } from "./foe-looks.ts";
 import { playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
@@ -86,6 +86,8 @@ const HOLD = {
   /** The Thaw has drawn breath and blown, and its cold is on the blocks (2026-12-22). */
   freezes: 640,
   spills: 480,
+  /** The Cracks of one that fell have run on to another, whose count then goes up (2026-12-22). */
+  cracksOn: 420,
   /** The Toll-taker's hand goes out, and the card into his box (2026-12-22). */
   toll: 720,
 } as const;
@@ -452,6 +454,12 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
     case "packed":
       if (e.about?.foe !== undefined) return [{ beat: "own", move: SPILLS, who: foeFigure(e.about.foe as unknown as number), n: e.n, ms: HOLD.spills }];
       return [{ beat: "hold", ms: HOLD.packed }];
+    case "passedOn": {
+      const to = e.about?.foe as number | undefined;
+      const { list, i } = placeOf(cue);
+      const fell = list.slice(0, i).flatMap(flat).findLast((x) => x.e === "defeated");
+      return to === undefined ? [] : [{ beat: "own", move: CRACKS_ON, who: foeFigure(fell?.e === "defeated" ? (fell.enemy as number) : to), n: to, ms: "level" in at && at.level === "off" ? 0 : HOLD.cracksOn }];
+    }
     case "rang": {
       const prev = before(cue)[0];
       return prev !== undefined && isMech(prev, COURSE, "loosed") ? [] : [{ beat: "hold", ms: HOLD.ring }];

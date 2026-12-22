@@ -99,3 +99,5 @@ export const COLD_TO = "cold-to";
 export const ROUNDS = "rounds";
 /** What a felled Digger carried, `n` ore, tumbles out of its creel and goes to her. */
 export const SPILLS = "spills";
+/** The Cracks of one that fell run on along the ground to another (Fault Line): the beat's `who` is the fallen one, its `n` the uid of the one that has them now. */
+export const CRACKS_ON = "cracks-on";
