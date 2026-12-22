@@ -40,6 +40,7 @@ import type { GameArt } from "../art.ts";
 import { foldsFrom } from "../ask.ts";
 import type { WikiGame } from "../build.ts";
 import type { Source } from "../game.ts";
+import { healsBetween } from "../heals.ts";
 import { ART_DIR, finalName } from "../pictures.ts";
 import { layAct, layings } from "./core-acts.ts";
 import type { Laid } from "./core-acts.ts";
@@ -195,6 +196,8 @@ export function unplanned(source: PlanSource, plan: RunPlan): string[] {
 /** The names of core's own pools. */
 const POOL = { cards: "cards", shelf: "shelf", attacks: "shelfAttacks", own: "shopOnly", second: "secondShelf", found: "found", sold: "sold", boss: "boss", powers: "powers", firstCards: "firstCards", firstPartners: "firstPartners", firstRelics: "firstRelics", prize: "prizeOwn", soldOwn: "soldOwn" } as const;
 const LUCK = "rare";
+/** A whole in basis points. */
+const ALL = 10000;
 
 type Rarities = Readonly<Record<Rarity, number>>;
 type Reader = { readonly source: PlanSource; /** The first act whose foes the page tells only on a press (ask.ts `foldsFrom`). */ readonly folds: number; readonly own: OwnPlan; readonly game: Game; readonly run: RunState; readonly pools: Record<string, Pool>; readonly rarity: ReadonlyMap<string, Rarity>; readonly luck: Luck | null };
@@ -538,7 +541,7 @@ function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readon
     return each.length > 0 && each[0] !== "" && each.every((e) => e === each[0]) ? [{ act, says: each[0]! }] : [];
   });
   if (pays.length > 0) out.push(new Set(pays.map((p) => p.says)).size === 1 ? `Pays ${pays[0]!.says}.` : `Pays ${pays.map((p) => `${p.says} in Act ${p.act}`).join(", ")}.`);
-  const heals = tier === "boss" && eco.bossHealMissing.regular >= 10000 ? 0 : eco.healAfterCase.regular;
+  const heals = tier === "boss" && healsBetween(game).every((h) => h.share.regular >= ALL) ? 0 : eco.healAfterCase.regular;
   if (heals > 0) out.push(`Heals ${heals} health.`);
   // What one fight alone does is said by its name, but in an act whose foes a wiki holds back: that act's own are shut.
   const named = [...cases].flatMap(([act, ids]) =>
@@ -619,15 +622,28 @@ function stopOf(r: Reader, g: StopGroup, cases: Fights): Stop {
   }
 }
 
+/** What a boss gives back of the health he has lost, in a line: the same after each, or by the act it opens where those say different shares. */
+function bossHeals(game: Game): string[] {
+  const between = healsBetween(game);
+  const by = new Map<number, ActNo[]>();
+  for (const { into, share } of between) if (share.regular > 0) by.set(share.regular, [...(by.get(share.regular) ?? []), into]);
+  const [first] = [...by];
+  if (first === undefined) return [];
+  if (first[1].length === between.length) return [first[0] >= ALL ? "Heals all the health you have lost." : `Then you heal ${shareWords(first[0])} of the health you have lost.`];
+  const lines = [...by].map(([share, into], i) => {
+    const part = share >= ALL ? "all" : shareWords(share);
+    return `before ${into.length === 1 ? "Act" : "Acts"} ${andList(into.map(String))} ${i === 0 ? `you heal ${part} of the health you have lost` : `${part} of it`}`;
+  });
+  return [`${capitalize(lines.join(", "))}.`];
+}
+
 const beforeLast = (game: Game, bosses: ReadonlyMap<number, readonly CaseId[]>): ReadonlyMap<number, readonly CaseId[]> => new Map([...bosses].filter(([act]) => act !== lastAct(game)));
 
 /** The act's last fight: what the bosses before the last one pay (core `closeCase`). */
 function bossStop(r: Reader, name: string, bosses: ReadonlyMap<number, readonly CaseId[]>): Stop {
   const { game } = r;
-  const eco = game.content.economy;
   const before = acts(game).filter((a) => a !== lastAct(game));
   const cases = beforeLast(game, bosses);
-  const heals = eco.bossHealMissing.regular;
   const relics = choiceAt(r, "boss", cases, before);
   const every = acts(game).length;
   const pays = before.length === 0 ? null : fightGives(r, "boss", cases);
@@ -637,7 +653,7 @@ function bossStop(r: Reader, name: string, bosses: ReadonlyMap<number, readonly 
     name,
     as: "boss",
     gives: [
-      ...(pays === null ? [] : [...pays.gives, ...(heals > 0 ? [heals >= 10000 ? "Heals all the health you have lost." : `Then you heal ${shareWords(heals)} of the health you have lost.`] : [])]),
+      ...(pays === null ? [] : [...pays.gives, ...bossHeals(game)]),
       `${before.length === 0 ? "It ends the run" : "The last one ends the run"} and pays nothing.`,
     ],
     offers: [...relics, ...pageOffers(r, "boss", before, every), ...alike(r, cases).map((o) => ({ ...o, acts: before }))],
