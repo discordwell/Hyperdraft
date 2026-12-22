@@ -1934,7 +1934,7 @@ function SceneOver(props: Dressed) {
   const picture = pictures[n];
   if (picture === undefined) return null;
   const rect = windowOf(props.dress, props.box, pageObs(m));
-  return <ScenePanel at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} />;
+  return <ScenePanel at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} onSkip={() => props.send({ kind: "local", msg: { t: "scene", to: pictures.length } })} />;
 }
 
 // ---- the pages ----------------------------------------------------------------------------------------------------------

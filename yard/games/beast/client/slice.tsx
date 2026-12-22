@@ -117,7 +117,7 @@ export const slice: Slice<Shape> = {
       case "restSeen":
         return { ...local, rest: null };
       case "scene":
-        return { ...local, scene: local.scene + 1 };
+        return { ...local, scene: msg.to ?? local.scene + 1 };
       case "raised":
         return { ...local, raised: !(local.raised ?? false) };
       case "video":
